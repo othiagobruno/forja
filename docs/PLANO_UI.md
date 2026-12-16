@@ -13,18 +13,24 @@ Versão 1, 16/12/2026. Dono: Rodrigo (CTO). Design system: `DESIGN_SYSTEM.md` (m
 
 ## Regras do time (valem para todos)
 
-- Código em `/Users/thiago/Desktop/projetos/forja`, remoto GitHub privado `othiagobruno/forja`.
-- **Commit direto na main** (decisão do usuário, 16/12/2026), sem PR. Cada um trabalha no
-  próprio worktree `/Users/thiago/Desktop/projetos/forja-wt/<nome>` e, a cada commit:
-  `git pull --rebase origin main` → `scripts/check.sh` → `git commit` → `git push origin HEAD:main`.
-  Push recusado = `git pull --rebase origin main` de novo e repetir. Nunca `--force`.
-  Commits pequenos e frequentes; mensagem começa com a área (`editor:`, `core:`, `runtime:`…).
-  Ao terminar a frente, apaga o worktree.
-- Compilação: todos usam `CARGO_TARGET_DIR=/Users/thiago/Desktop/projetos/forja-target` e
-  `CARGO_BUILD_JOBS=12`. O lock do cargo vira fila; o Bevy compila uma vez só.
-  Abrir o editor (janela): um dev por vez. O roteiro de fotos roda só com a Thaís.
-- Nenhum push sem `scripts/check.sh` passando (`cargo check`, `cargo test`,
-  `cargo clippy -- -D warnings`). Mudança visual: fotos do roteiro de teste com a Thaís.
+Decisão do usuário (16/12/2026): **todos trabalham juntos na mesma pasta, na main**. Sem worktree,
+sem cópia do projeto, sem PR. Remoto: GitHub privado `othiagobruno/forja`; tudo sobe com push.
+
+- Pasta única: `/Users/thiago/Desktop/projetos/forja`, branch `main`. Um `target/` só.
+- Mexa só nos arquivos da sua área. Como outros editam a mesma pasta ao mesmo tempo, é **proibido**:
+  `git add -A`, `git add .`, `git commit -a`, `git stash`, `git reset --hard`, `git checkout -- .`,
+  `git restore` em arquivo alheio, `git clean`, `git rebase`, `cargo fmt` no projeto todo, `--force`.
+- A cada commit:
+  1. `git add <só os seus arquivos>`
+  2. `scripts/check.sh` (check + test + clippy -D warnings)
+  3. `git commit -m "<área>: ..."` (`editor:`, `core:`, `runtime:`, `cli:`, `player:`, `docs:`, `test:`)
+  4. `git pull --ff-only origin main`
+  5. `git push origin main`
+- Erro `index.lock`: outro bot está commitando; espere 5 s e repita. Não apague o lock.
+- `check.sh` falhou em arquivo de outra pessoa: não conserte, avise o dono e espere.
+  Mantenha os seus arquivos sempre compilando (salve em passos pequenos).
+- Abrir o editor (janela): um por vez. O roteiro de fotos roda só com a Thaís.
+- Mudança visual: fotos do roteiro de teste com a Thaís.
 - Rodrigo revisa os commits na main depois do push e pede correção quando precisar.
 - Quebrou a main: quem quebrou conserta na hora, antes de qualquer outra coisa.
 - Commits pequenos (até ~400 linhas). Nada de dependência nova sem avisar o Rodrigo.
