@@ -2,6 +2,7 @@
 pub mod history;
 pub mod ops;
 pub mod rename;
+pub mod script_api;
 pub mod validate;
 
 use schemars::JsonSchema;

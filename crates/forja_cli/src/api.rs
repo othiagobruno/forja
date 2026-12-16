@@ -24,7 +24,7 @@ pub fn guide(topic: &str) -> Res {
     let schema = |v: schemars::Schema| serde_json::to_value(v).unwrap();
     Ok(match topic {
         "" | "overview" => json!(include_str!("guide.md")),
-        "script" => json!(include_str!("script.md")),
+        "script" => json!(include_str!("script.md").replace("{{FUNCOES}}", &forja_core::script_api::markdown())),
         "components" => schema(schemars::schema_for!(Components)),
         "object" => schema(schemars::schema_for!(GameObject)),
         "settings" => schema(schemars::schema_for!(SceneSettings)),

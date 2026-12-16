@@ -70,7 +70,7 @@ pub fn restart(world: &mut World) {
 
 pub fn plugin(app: &mut App) {
     let shared = Arc::new(Mutex::new(Shared { rng: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1), ..default() }));
-    app.insert_resource(Scripts { engine: Arc::new(engine(shared.clone())), shared, list: vec![], asts: default() })
+    app.insert_resource(Scripts { engine: Arc::new(engine(shared.clone(), &mut vec![])), shared, list: vec![], asts: default() })
         .init_resource::<Contacts>()
         .add_systems(Startup, load_saves)
         .add_systems(FixedUpdate, (contacts, ground, run).chain().run_if(running));
@@ -86,13 +86,15 @@ fn v3(x: &Dynamic, y: &Dynamic, z: &Dynamic) -> R<Vec3> {
 fn map3(v: Vec3) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into()), ("z".into(), v.z.into())]) }
 fn map2(v: Vec2) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into())]) }
 
-/// Assinatura e descricao de cada funcao. A CLI e o MCP entregam esta lista para as IAs.
-fn engine(sh: Arc<Mutex<Shared>>) -> Engine {
+/// Registra as funcoes de script. Nome e parametros de cada uma estao em `core::script_api::FUNCS`,
+/// que a IA e o editor leem; `reg` recebe (nome, parametros) de cada registro para o teste conferir.
+fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engine {
     let mut e = Engine::new();
     // Um laco infinito vira erro em vez de travar o jogo.
     e.set_max_operations(2_000_000);
     macro_rules! f { ($name:literal, |$s:ident $(, $a:ident : $t:ty)*| -> $r:ty $b:block) => {{
         let sh = sh.clone();
+        reg.push(($name, <[&str]>::len(&[$(stringify!($a)),*])));
         e.register_fn($name, move |$($a: $t),*| -> R<$r> { let mut g = sh.lock().unwrap(); let $s = &mut *g; $b });
     }}; }
     f!("position", |s, id: &str| -> Map { Ok(map3(s.obj(id)?.pos)) });
@@ -343,4 +345,22 @@ fn save(world: &mut World) {
     let Some(data) = with(world, |s| std::mem::take(&mut s.saves_dirty).then(|| serde_json::to_string(&s.saves).unwrap())) else { return };
     if world.contains_resource::<Sandbox>() { return; }
     if let Some(p) = save_path(world) && let Err(e) = core::ops::write(&p, &data) { error(world, format!("progresso nao foi salvo: {e}")); }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Toda funcao registrada esta na tabela de core::script_api, e vice-versa.
+    #[test]
+    fn registry_matches_table() {
+        let mut reg = vec![];
+        engine(Default::default(), &mut reg);
+        let mut table: Vec<_> = core::script_api::FUNCS.iter().map(|f| (f.name, f.params.len())).collect();
+        reg.sort();
+        table.sort();
+        let missing: Vec<_> = reg.iter().filter(|r| !table.contains(r)).collect();
+        let extra: Vec<_> = table.iter().filter(|t| !reg.contains(t)).collect();
+        assert!(missing.is_empty() && extra.is_empty(), "registradas sem entrada em script_api: {missing:?}; na tabela sem registro: {extra:?}");
+    }
 }

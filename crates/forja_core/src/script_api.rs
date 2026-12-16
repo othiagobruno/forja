@@ -1,0 +1,128 @@
+//! Funcoes que os scripts Rhai enxergam. Fonte unica: o motor confere o registro contra esta lista
+//! (teste em forja_runtime), e o manual da IA, o autocompletar do editor e a validacao saem daqui.
+//!
+//! Nome de parametro diz o tipo: `id`, `id2` e `molde` sao ids de objeto; `acao` e nome de botao ou
+//! joystick; `tag`, `arquivo`, `nome` (variavel ou progresso) e `cena` sao textos de outro tipo.
+
+/// Uma funcao de script. Funcoes com o mesmo nome e numero diferente de parametros sao entradas separadas.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Func {
+    pub name: &'static str,
+    pub params: &'static [&'static str],
+    /// O que devolve, em palavras curtas. Vazio = nada
+    pub returns: &'static str,
+    pub doc: &'static str,
+    pub group: &'static str,
+}
+
+impl Func {
+    /// `nome(a, b)`
+    pub fn signature(&self) -> String { format!("{}({})", self.name, self.params.join(", ")) }
+    /// Posicoes dos parametros que recebem id de objeto.
+    pub fn object_params(&self) -> impl Iterator<Item = usize> + '_ {
+        self.params.iter().enumerate().filter(|(_, p)| matches!(**p, "id" | "id2" | "molde")).map(|(i, _)| i)
+    }
+}
+
+const fn f(group: &'static str, name: &'static str, params: &'static [&'static str], returns: &'static str, doc: &'static str) -> Func {
+    Func { name, params, returns, doc, group }
+}
+const XYZ: &[&str] = &["id", "x", "y", "z"];
+
+pub const FUNCS: &[Func] = &[
+    f("Objeto", "position", &["id"], "#{x, y, z}", "Posição do objeto em metros."),
+    f("Objeto", "rotation", &["id"], "#{x, y, z}", "Rotação do objeto em graus."),
+    f("Objeto", "set_position", XYZ, "", "Teleporta o objeto, sem física."),
+    f("Objeto", "translate", XYZ, "", "Move o objeto somando x, y, z à posição, sem física."),
+    f("Objeto", "set_rotation", XYZ, "", "Gira o objeto para estes graus."),
+    f("Objeto", "set_scale", XYZ, "", "Muda o tamanho; 1 = original. Mínimo 0,001."),
+    f("Física", "velocity", &["id"], "#{x, y, z}", "Velocidade em metros por segundo."),
+    f("Física", "set_velocity", XYZ, "", "Define a velocidade de um corpo dinâmico ou cinemático."),
+    f("Física", "impulse", XYZ, "", "Empurrão instantâneo; corpos mais pesados mudam menos."),
+    f("Física", "set_spin", XYZ, "", "Giro contínuo em graus por segundo."),
+    f("Física", "grounded", &["id"], "verdadeiro ou falso", "Há chão logo abaixo (só objetos com script e corpo)."),
+    f("Carro", "drive", &["id", "acelerador", "volante", "freio"], "", "Controla um carro (vehicle): acelerador -1 a 1 (negativo = ré), volante -1 a 1 (positivo = direita), freio 0 a 1. Vale até a próxima chamada."),
+    f("Carro", "speed", &["id"], "número", "Metros por segundo para a frente do objeto; negativo = de ré."),
+    f("Carro", "set_ride_height", &["id", "metros"], "", "Levanta (positivo) ou rebaixa (negativo) o carro."),
+    f("Busca", "exists", &["id"], "verdadeiro ou falso", "O objeto existe na cena."),
+    f("Busca", "has_tag", &["id", "tag"], "verdadeiro ou falso", "O objeto tem esta tag."),
+    f("Busca", "find_tag", &["tag"], "lista de ids", "Todos os objetos com esta tag."),
+    f("Busca", "distance", &["id", "id2"], "número", "Metros entre dois objetos."),
+    f("Criar", "create", &["molde", "x", "y", "z"], "id novo", "Cria uma cópia de um molde (objeto com active: false), com os filhos."),
+    f("Criar", "destroy", &["id"], "", "Remove o objeto e os filhos."),
+    f("Aparência", "set_text", &["id", "valor"], "", "Troca o texto de um text ou button."),
+    f("Aparência", "set_color", &["id", "cor"], "", "Troca a cor (#rrggbb) do mesh ou do texto."),
+    f("Aparência", "set_bar", &["id", "valor"], "", "Enche uma barra de 0 a 1."),
+    f("Aparência", "set_visible", &["id", "visivel"], "", "Mostra (true) ou esconde (false) o objeto."),
+    f("Aparência", "emit", &["id", "n"], "", "Solta n partículas do objeto (até 500)."),
+    f("Som", "play_sound", &["arquivo"], "", "Toca um efeito sonoro (.ogg ou .wav)."),
+    f("Som", "play_sound", &["arquivo", "volume"], "", "Toca um efeito sonoro com volume de 0 a 1."),
+    f("Controles", "axis", &["acao"], "#{x, y}", "Joystick: x e y de -1 a 1, y positivo = para cima."),
+    f("Controles", "pressed", &["acao"], "verdadeiro ou falso", "O botão está apertado."),
+    f("Controles", "just_pressed", &["acao"], "verdadeiro ou falso", "O botão foi apertado neste passo."),
+    f("Controles", "touch", &[], "#{x, y, down}", "Dedo livre na tela; x e y de 0 a 1."),
+    f("Dados", "get_var", &["nome"], "valor", "Valor global do jogo, mantido entre cenas. Sem valor: ()."),
+    f("Dados", "get_var", &["nome", "padrao"], "valor", "Valor global do jogo, ou o padrão se não existir."),
+    f("Dados", "set_var", &["nome", "valor"], "", "Guarda um valor global do jogo."),
+    f("Dados", "save", &["nome", "valor"], "", "Grava progresso no aparelho (fica depois de fechar o app)."),
+    f("Dados", "load", &["nome", "padrao"], "valor", "Lê progresso gravado, ou o padrão."),
+    f("Cena", "load_scene", &["cena"], "", "Troca de cena no fim do passo."),
+    f("Utilidades", "time", &[], "número", "Segundos desde o começo da cena."),
+    f("Utilidades", "random", &["min", "max"], "número", "Sorteio entre min e max; repetível com a mesma semente."),
+    f("Utilidades", "log", &["valor"], "", "Escreve no console."),
+    f("Bot", "bot_axis", &["acao", "x", "y"], "", "Só no bot de run: segura o joystick neste passo."),
+    f("Bot", "bot_press", &["acao"], "", "Só no bot de run: aperta o botão neste passo."),
+];
+
+/// Funcoes que o motor chama no script, todas opcionais.
+pub const CALLBACKS: &[Func] = &[
+    f("Eventos", "on_start", &[], "", "Uma vez, quando o objeto entra no jogo."),
+    f("Eventos", "on_update", &["dt"], "", "A cada passo (60 por segundo); dt em segundos."),
+    f("Eventos", "on_collision", &["other"], "", "Quando encosta em outro objeto; other é o id dele."),
+    f("Eventos", "on_tap", &[], "", "Quando tocam no objeto (precisa de collider)."),
+];
+
+/// A funcao com este nome e numero de parametros.
+pub fn find(name: &str, arity: usize) -> Option<&'static Func> { FUNCS.iter().find(|f| f.name == name && f.params.len() == arity) }
+
+/// Nomes sem repeticao, na ordem da tabela.
+pub fn names() -> Vec<&'static str> {
+    let mut v: Vec<&str> = vec![];
+    for f in FUNCS { if !v.contains(&f.name) { v.push(f.name); } }
+    v
+}
+
+/// Tabela em Markdown para o manual: uma linha por funcao, agrupada.
+pub fn markdown() -> String {
+    let mut s = String::from("| Grupo | Funcao | Devolve | O que faz |\n|---|---|---|---|\n");
+    for f in FUNCS {
+        s += &format!("| {} | {} | {} | {} |\n", f.group, f.signature(), if f.returns.is_empty() { "-" } else { f.returns }, f.doc);
+    }
+    s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_duplicates() {
+        for (i, a) in FUNCS.iter().enumerate() {
+            assert!(!FUNCS[i + 1..].iter().any(|b| a.name == b.name && a.params.len() == b.params.len()), "{} repetida", a.signature());
+            assert!(!a.doc.is_empty(), "{} sem descricao", a.name);
+        }
+    }
+    #[test]
+    fn finds_by_arity() {
+        assert_eq!(find("play_sound", 2).unwrap().params, ["arquivo", "volume"]);
+        assert!(find("play_sound", 3).is_none());
+        assert_eq!(find("distance", 2).unwrap().object_params().collect::<Vec<_>>(), [0, 1]);
+        assert_eq!(find("has_tag", 2).unwrap().object_params().collect::<Vec<_>>(), [0]);
+        assert_eq!(names().iter().filter(|n| **n == "get_var").count(), 1);
+    }
+    #[test]
+    fn markdown_lists_everything() {
+        let m = markdown();
+        for f in FUNCS { assert!(m.contains(&f.signature()), "{}", f.signature()); }
+    }
+}
