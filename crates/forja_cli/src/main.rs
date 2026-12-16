@@ -41,7 +41,12 @@ enum Cmd {
     /// Abre o jogo numa janela
     Play,
     /// Compila o app
-    Build { target: mobile::Target },
+    Build {
+        target: mobile::Target,
+        /// Uma linha JSON por evento (etapa, progresso, log) enquanto compila; o resultado vem na ultima linha
+        #[arg(long)]
+        stream: bool,
+    },
     /// Confere se o computador tem o que precisa para gerar o app (SDK Android, Xcode, Rust) e diz como resolver
     Doctor { target: Option<mobile::Target> },
     /// Servidor MCP
@@ -71,7 +76,8 @@ async fn main() {
         Cmd::Undo { seq } => api::undo(&p, "cli", seq),
         Cmd::Run { plan } => parse(plan).and_then(|x| api::run(&p, x)),
         Cmd::Play => api::play(&p),
-        Cmd::Build { target } => mobile::build(&p, target),
+        Cmd::Build { target, stream: false } => mobile::build(&p, target),
+        Cmd::Build { target, stream: true } => mobile::build_with(&p, target, &mut |e| println!("{e}")),
         Cmd::Doctor { target } => Ok(doctor::report(target)),
         Cmd::Mcp => { if let Err(e) = mcp::serve(p).await { eprintln!("{e}"); std::process::exit(1); } return }
     };

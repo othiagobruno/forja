@@ -16,6 +16,11 @@ pub enum Act { Open(PathBuf), Scene(String), Show, Play, Pause, Stop, Files(Vec<
 
 pub struct Code { pub path: String, pub text: String, pub saved: String, pub error: Option<String> }
 
+/// Um passo de desfazer: a cena de antes e, quando for o caso, os scripts que mudaram junto.
+struct Step { scene: Scene, files: Vec<Edit> }
+/// Texto novo de um arquivo. So e gravado se o disco ainda tiver `now`, para nao apagar trabalho de ninguem.
+pub struct Edit { pub path: String, pub text: String, pub now: String }
+
 pub struct Doc {
     pub root: PathBuf,
     pub project: Project,
@@ -24,8 +29,8 @@ pub struct Doc {
     pub name: String,
     pub scene: Scene,
     disk: String,
-    undo: Vec<Scene>,
-    redo: Vec<Scene>,
+    undo: Vec<Step>,
+    redo: Vec<Step>,
     /// Cena antes da mudanca em andamento; arrastar um valor vira um passo so de desfazer
     base: Option<(Scene, Instant)>,
     pub issues: Vec<Issue>,
@@ -48,6 +53,7 @@ pub struct Ed {
     pub log: Vec<(Level, String)>,
     pub acts: Vec<Act>,
     pub search: String,
+    pub tree: crate::panels::hierarchy::Tree,
     pub new_name: String,
     pub recent: Vec<PathBuf>,
     pub show_ai: bool,
@@ -66,7 +72,7 @@ impl Default for Ed {
     fn default() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: None, log: vec![], acts: vec![], search: String::new(),
+        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: None, log: vec![], acts: vec![], search: String::new(), tree: default(),
             new_name: "Meu Jogo".into(), recent: recent.into_iter().filter(|p| p.join("forja.json").is_file()).collect(), show_ai: false, problems: false, seen: (0, 0), busy: None, tx: tx.into(), rx: rx.into() }
     }
 }
@@ -93,9 +99,7 @@ impl Ed {
         let Some(d) = &mut self.doc else { return };
         if !force && d.base.as_ref().is_none_or(|b| b.1.elapsed().as_millis() < 350) { return; }
         let Some((old, _)) = d.base.take() else { return };
-        d.undo.push(old);
-        if d.undo.len() > 200 { d.undo.remove(0); }
-        d.redo.clear();
+        d.push(old, vec![]);
         if let Err(e) = d.save() { self.say(Level::Error, e); }
     }
     pub fn step(&mut self, back: bool) {
@@ -104,11 +108,45 @@ impl Ed {
         let Some(d) = &mut self.doc else { return };
         let (from, to) = if back { (&mut d.undo, &mut d.redo) } else { (&mut d.redo, &mut d.undo) };
         let Some(s) = from.pop() else { return };
-        to.push(std::mem::replace(&mut d.scene, s));
+        let at = to.len();
+        to.push(Step { scene: std::mem::replace(&mut d.scene, s.scene), files: vec![] });
         let r = d.save();
+        let files = self.write_files(s.files);
+        let d = self.doc.as_mut().unwrap();
+        if back { d.redo[at].files = files } else { d.undo[at].files = files }
         if self.object().is_none() { self.selected = None; }
         if let Err(e) = r { self.say(Level::Error, e); }
         self.acts.push(Act::Show);
+    }
+    /// Muda a cena e scripts juntos, num passo so de desfazer. Devolve quantos scripts mudaram.
+    pub fn edit_files(&mut self, files: Vec<Edit>, f: impl FnOnce(&mut Scene)) -> usize {
+        if self.mode != Mode::Edit || self.doc.is_none() { return 0; }
+        self.commit(true);
+        let back = self.write_files(files);
+        let (n, d) = (back.len(), self.doc.as_mut().unwrap());
+        let old = d.scene.clone();
+        f(&mut d.scene);
+        d.push(old, back);
+        if let Err(e) = d.save() { self.say(Level::Error, e); }
+        self.acts.push(Act::Show);
+        n
+    }
+    /// Grava os textos e devolve como voltar atras. Pula, com aviso, o arquivo que mudou nesse meio tempo.
+    fn write_files(&mut self, files: Vec<Edit>) -> Vec<Edit> {
+        let mut back = vec![];
+        for e in files {
+            let Some(d) = &mut self.doc else { break };
+            let path = d.root.join(&e.path);
+            let typing = self.code.as_ref().is_some_and(|c| c.path == e.path && c.text != c.saved);
+            let err = if typing || std::fs::read_to_string(&path).ok().as_ref() != Some(&e.now) { Some(format!("{} tem mudanças mais novas e ficou como estava.", e.path)) } else { ops::write(&path, &e.text).err() };
+            if let Some(m) = err { self.say(Level::Warn, m); continue; }
+            // Sem isto o proximo poll() diria que a IA mudou o arquivo.
+            if let Ok(t) = std::fs::metadata(&path).and_then(|m| m.modified()) { d.stamps.insert(e.path.clone(), t); }
+            d.issues = validate(&d.root, &d.scene);
+            if let Some(c) = &mut self.code && c.path == e.path { c.text = e.text.clone(); c.saved = e.text.clone(); c.error = None; }
+            back.push(Edit { path: e.path, text: e.now, now: e.text });
+        }
+        back
     }
     pub fn can(&self) -> (bool, bool) { self.doc.as_ref().map(|d| (!d.undo.is_empty() || d.base.is_some(), !d.redo.is_empty())).unwrap_or_default() }
 
@@ -147,8 +185,8 @@ impl Ed {
                     if !chg.is_empty() { p.push(format!("mudou {}", names(&chg))); }
                     if del > 0 { p.push(format!("removeu {del}")); }
                     notes.push((Level::Ai, format!("Cena alterada por fora: {}", if p.is_empty() { "configurações".into() } else { p.join("; ") })));
-                    d.undo.push(std::mem::replace(&mut d.scene, s));
-                    d.redo.clear();
+                    let old = std::mem::replace(&mut d.scene, s);
+                    d.push(old, vec![]);
                     d.issues = validate(&d.root, &d.scene);
                     show = true;
                 }
@@ -175,6 +213,11 @@ fn list_files(root: &Path) -> Vec<String> {
     v
 }
 impl Doc {
+    fn push(&mut self, scene: Scene, files: Vec<Edit>) {
+        self.undo.push(Step { scene, files });
+        if self.undo.len() > 200 { self.undo.remove(0); }
+        self.redo.clear();
+    }
     pub fn open(root: &Path, scene: Option<&str>) -> Result<Doc, String> {
         let root = root.canonicalize().map_err(|e| format!("{}: {e}", root.display()))?;
         let project = ops::load_project(&root)?;

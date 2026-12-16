@@ -3,7 +3,7 @@ use forja_core::{Orientation, Project, ops};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::{fs, path::{Path, PathBuf}, process::Command};
+use std::{collections::VecDeque, fs, io::{BufRead, BufReader, Write}, path::{Path, PathBuf}, process::{Command, Stdio}, sync::mpsc, thread};
 
 #[derive(Deserialize, JsonSchema, Clone, Copy, clap::ValueEnum)]
 #[serde(rename_all = "snake_case")]
@@ -16,14 +16,53 @@ fn engine() -> PathBuf {
 /// Pasta de build do cargo: respeita CARGO_TARGET_DIR (target compartilhado do time).
 fn target_dir() -> PathBuf { std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|| engine().join("target")) }
 fn home(p: &str) -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(p) }
-fn exec(c: &mut Command, what: &str) -> Result<(), String> {
-    let path = std::env::var("PATH").unwrap_or_default();
-    let o = c.env("PATH", format!("{}:{path}", home(".cargo/bin").display())).output().map_err(|e| format!("{what}: {e}"))?;
-    if o.status.success() { return Ok(()); }
-    let t = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
-    let l: Vec<&str> = t.lines().collect();
-    Err(format!("{what} falhou:\n{}", l[l.len().saturating_sub(40)..].join("\n")))
+
+/// Build ao vivo: etapa, progresso de 0 a 1 e cada linha do log, para o painel Build e `forja build --stream`.
+/// Tudo tambem vai para .forja/build.log do projeto.
+struct Feed<'a> { on: &'a mut dyn FnMut(Value), log: Option<fs::File>, stage: &'static str, last: f64 }
+impl Feed<'_> {
+    fn stage(&mut self, stage: &'static str, label: &str, progress: f64) {
+        self.stage = stage;
+        self.last = progress;
+        self.write(&format!("== {label}"));
+        (self.on)(json!({"event": "stage", "stage": stage, "label": label, "progress": progress}));
+    }
+    fn line(&mut self, line: &str) {
+        self.write(line);
+        (self.on)(json!({"event": "log", "stage": self.stage, "line": line}));
+    }
+    fn progress(&mut self, p: f64) {
+        if p - self.last < 0.01 { return; }
+        self.last = p;
+        (self.on)(json!({"event": "progress", "stage": self.stage, "progress": p}));
+    }
+    fn write(&mut self, line: &str) { if let Some(f) = &mut self.log { let _ = writeln!(f, "{line}"); } }
 }
+
+/// Roda uma ferramenta passando cada linha adiante. O progresso anda de `span.0` a `span.1`
+/// contando as linhas que comecam com `step` ate `expected` (estimativa; para perto do fim).
+fn exec(c: &mut Command, what: &str, f: &mut Feed, span: (f64, f64), step: &str, expected: usize) -> Result<(), String> {
+    let path = std::env::var("PATH").unwrap_or_default();
+    let mut child = c.env("PATH", format!("{}:{path}", home(".cargo/bin").display())).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped())
+        .spawn().map_err(|e| format!("{what}: {e}"))?;
+    let (tx, rx) = mpsc::channel::<String>();
+    let pipes: [Box<dyn std::io::Read + Send>; 2] = [Box::new(child.stdout.take().unwrap()), Box::new(child.stderr.take().unwrap())];
+    let readers: Vec<_> = pipes.into_iter().map(|p| { let tx = tx.clone(); thread::spawn(move || for l in BufReader::new(p).lines().map_while(Result::ok) { let _ = tx.send(l); }) }).collect();
+    drop(tx);
+    let (mut tail, mut done) = (VecDeque::new(), 0usize);
+    for l in rx {
+        if l.trim_start().starts_with(step) { done += 1; f.progress(span.0 + (span.1 - span.0) * (done as f64 / expected.max(1) as f64).min(0.95)); }
+        f.line(&l);
+        tail.push_back(l);
+        if tail.len() > 40 { tail.pop_front(); }
+    }
+    readers.into_iter().for_each(|r| { let _ = r.join(); });
+    let st = child.wait().map_err(|e| format!("{what}: {e}"))?;
+    if st.success() { return Ok(()); }
+    Err(format!("{what} falhou:\n{}", Vec::from(tail).join("\n")))
+}
+/// Pacotes do Cargo.lock: teto para o progresso da compilacao.
+fn crates() -> usize { fs::read_to_string(engine().join("Cargo.lock")).map(|s| s.matches("[[package]]").count()).unwrap_or(500) }
 fn copy(from: &Path, to: &Path) -> Result<(), String> {
     fs::create_dir_all(to).map_err(|e| e.to_string())?;
     for e in fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))?.flatten() {
@@ -41,20 +80,36 @@ fn assets(root: &Path, to: &Path) -> Result<(), String> {
 }
 fn xml(s: &str) -> String { s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "\\'") }
 
-pub fn build(root: &Path, t: Target) -> Result<Value, String> {
+pub fn build(root: &Path, t: Target) -> Result<Value, String> { build_with(root, t, &mut |_| {}) }
+
+/// Como `build`, mas avisa cada etapa, o progresso e as linhas do log por `on` enquanto compila.
+/// O resultado sempre traz `log` (arquivo com o log inteiro) e, se falhar, `stage` e `error`.
+pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<Value, String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
+    let log = root.join(".forja/build.log");
+    let _ = fs::create_dir_all(root.join(".forja"));
+    let mut f = Feed { on, log: fs::File::create(&log).ok(), stage: "validate", last: 0.0 };
+    f.stage("validate", "Conferindo cenas e scripts", 0.0);
     let c = crate::api::check(&root)?;
-    if c["ok"] != true { return Ok(json!({"ok": false, "stage": "validate", "issues": c["scenes"]})); }
+    if c["ok"] != true { return Ok(json!({"ok": false, "stage": "validate", "issues": c["scenes"], "log": log})); }
     let p = ops::load_project(&root)?;
     // Falta de ferramenta vira lista com o conserto, e nao um erro do cargo ou do Gradle no meio do build.
+    f.stage("environment", "Conferindo as ferramentas do computador", 0.05);
     let env = crate::doctor::report(Some(t));
-    if env["ok"] != true { return Ok(json!({"ok": false, "stage": "environment", "issues": env["missing"]})); }
-    match t { Target::IosSimulator => ios(&root, &p), Target::Android => android(&root, &p) }
+    if env["ok"] != true { return Ok(json!({"ok": false, "stage": "environment", "issues": env["missing"], "log": log})); }
+    let r = match t { Target::IosSimulator => ios(&root, &p, &mut f), Target::Android => android(&root, &p, &mut f) };
+    match r {
+        Ok(mut v) => { f.stage("done", "Pronto", 1.0); v["log"] = json!(log); Ok(v) }
+        Err(e) => { f.line(&e); Ok(json!({"ok": false, "stage": f.stage, "error": e, "log": log})) }
+    }
 }
 
-fn ios(root: &Path, p: &Project) -> Result<Value, String> {
+fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     const T: &str = "aarch64-apple-ios-sim";
-    exec(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player"]).current_dir(engine()), "compilar para iOS")?;
+    f.stage("compile", "Compilando o jogo para iOS (a primeira vez leva alguns minutos)", 0.10);
+    exec(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player"]).current_dir(engine()),
+        "compilar para iOS", f, (0.10, 0.85), "Compiling ", crates())?;
+    f.stage("package", "Montando o app com os arquivos do jogo", 0.85);
     let app = root.join(".forja/ios/Game.app");
     let _ = fs::remove_dir_all(&app);
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
@@ -87,12 +142,14 @@ fn ios(root: &Path, p: &Project) -> Result<Value, String> {
 <key>UISupportedInterfaceOrientations</key><array>{o}</array>
 </dict></plist>
 "#, id = p.bundle_id, v = p.version)).map_err(|e| e.to_string())?;
-    exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app), "assinar para o simulador")?;
+    f.stage("sign", "Assinando para o simulador", 0.95);
+    exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app), "assinar para o simulador", f, (0.95, 0.99), "", 1)?;
     Ok(json!({"ok": true, "app": app, "bundle_id": p.bundle_id, "bytes": size(&app),
         "next": format!("xcrun simctl install booted '{}' && xcrun simctl launch booted {}", app.display(), p.bundle_id)}))
 }
 
-fn android(root: &Path, p: &Project) -> Result<Value, String> {
+fn android(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
+    f.stage("package", "Preparando o projeto Android com os arquivos do jogo", 0.08);
     let sdk = android_sdk();
     let ndk = android_ndk(&sdk).ok_or("NDK do Android nao encontrado. Rode: forja doctor android")?;
     let java = java_home();
@@ -107,9 +164,13 @@ fn android(root: &Path, p: &Project) -> Result<Value, String> {
         fs::write(&f, s).map_err(|e| e.to_string())?;
     }
     assets(root, &main.join("assets"))?;
+    f.stage("compile", "Compilando o jogo para Android (a primeira vez leva alguns minutos)", 0.10);
     exec(Command::new("cargo").args(["ndk", "-t", "arm64-v8a", "-P", "26", "-o"]).arg(main.join("jniLibs"))
-        .args(["build", "--release", "-p", "forja_player", "--lib"]).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()), "compilar para Android")?;
-    exec(Command::new("sh").arg("gradlew").args(["--no-daemon", "-q", "assembleDebug"]).env("JAVA_HOME", java).env("ANDROID_HOME", &sdk).current_dir(&g), "montar o APK")?;
+        .args(["build", "--release", "-p", "forja_player", "--lib"]).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
+        "compilar para Android", f, (0.10, 0.80), "Compiling ", crates())?;
+    f.stage("gradle", "Montando o APK (Gradle)", 0.80);
+    exec(Command::new("sh").arg("gradlew").args(["--no-daemon", "--console=plain", "assembleDebug"]).env("JAVA_HOME", java).env("ANDROID_HOME", &sdk).current_dir(&g),
+        "montar o APK", f, (0.80, 0.98), "> Task ", 40)?;
     let apk = g.join("app/build/outputs/apk/debug/app-debug.apk");
     if !apk.is_file() { return Err("o Gradle terminou sem gerar o APK".into()); }
     Ok(json!({"ok": true, "apk": apk, "bundle_id": p.bundle_id, "bytes": size(&apk),
@@ -148,5 +209,20 @@ mod tests {
         let dirs = ["9.0.1", "28.2.13676358", "27.0.12077973"].map(PathBuf::from);
         assert_eq!(newest(dirs.into_iter()), Some(PathBuf::from("28.2.13676358")));
         assert_eq!(newest(std::iter::empty()), None);
+    }
+
+    #[test]
+    fn exec_streams_lines_progress_and_tail() {
+        let mut ev = Vec::new();
+        let mut on = |v: Value| ev.push(v);
+        let mut f = Feed { on: &mut on, log: None, stage: "compile", last: 0.0 };
+        let ok = exec(Command::new("sh").args(["-c", "echo '   Compiling a'; echo '   Compiling b'"]), "t", &mut f, (0.0, 1.0), "Compiling ", 4);
+        assert!(ok.is_ok());
+        let err = exec(Command::new("sh").args(["-c", "echo fim >&2; exit 3"]), "montar", &mut f, (0.0, 1.0), "x", 1).unwrap_err();
+        assert!(err.starts_with("montar falhou") && err.contains("fim"), "{err}");
+        let lines: Vec<_> = ev.iter().filter(|e| e["event"] == "log").map(|e| e["line"].as_str().unwrap().trim().to_string()).collect();
+        assert_eq!(lines, ["Compiling a", "Compiling b", "fim"]);
+        let prog: Vec<f64> = ev.iter().filter(|e| e["event"] == "progress").map(|e| e["progress"].as_f64().unwrap()).collect();
+        assert_eq!(prog, [0.25, 0.5]);
     }
 }
