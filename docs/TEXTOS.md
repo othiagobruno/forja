@@ -535,7 +535,8 @@ O editor mostra estes textos pela chave `code`. A IA continua recebendo a mensag
 | `toast.excluido` | Excluído · Desfazer | DS 1.1 §5; com filhos: "{nome} e mais {n} excluídos · Desfazer" |
 | `toast.excluido_varios` | {nome} e mais {n} excluídos · Desfazer | |
 | `toast.renomeou` | "{antigo}" agora se chama "{novo}". | |
-| `toast.renomeou_scripts` | "{antigo}" agora se chama "{novo}". Atualize o nome em: {scripts}. | hoje aviso sem lista |
+| `insp.renomear_nos_scripts` | Atualizar nos scripts | troca o nome antigo pelo novo nos scripts listados |
+| `toast.renomeou_scripts` | "{antigo}" agora se chama "{novo}". Usado em: {scripts}. | com ação `insp.renomear_nos_scripts` |
 | `erro.pasta_sem_projeto` | Esta pasta não tem um jogo do Forja. Escolha a pasta que tem o arquivo forja.json. | |
 | `erro.projeto_ja_existe` | Já existe um jogo nesta pasta. | |
 | `erro.nome_repetido` | Já existe um objeto chamado "{nome}". Escolha outro nome. | hoje junta vazio e repetido |

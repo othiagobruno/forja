@@ -19,7 +19,7 @@ o que estou vendo, o que posso fazer aqui, e como volto atrás.
 | Tema | Decisão v1 |
 |---|---|
 | Salvar | Cena salva sozinha a cada mudança (como hoje). Script salva com ⌘S **e** sozinho ao trocar de aba, ao jogar e ao fechar. Nunca perder trabalho sem perguntar. |
-| Desfazer | ⌘Z desfaz mudanças da pessoa **e** da IA na cena. Scripts: desfazer do próprio editor de texto (fase 2: desfazer script mudado pela IA). |
+| Desfazer | ⌘Z desfaz mudanças da pessoa **e** da IA na cena. Mudanças da IA em scripts se desfazem pela linha do tempo (`.forja/history.jsonl`, Caio). |
 | Nome do objeto | O nome é o que os scripts usam. Renomear avisa quando algum script cita o nome antigo. |
 | Jogo rodando | Enquanto joga, a cena fica travada para edição (como hoje) e isso é dito na tela. |
 | Linguagem | Sem jargão na interface. Termos técnicos aparecem só onde a pessoa precisa deles (nome de arquivo, código). Glossário em `TEXTOS.md` §1. |
@@ -97,7 +97,7 @@ de conexão da IA (ver risco R1 no fim).
 ### Critérios de aceite
 - [ ] Botão Jogar sempre no mesmo lugar, no centro da toolbar; em modo jogo vira Pausar + Parar no mesmo lugar.
 - [ ] Jogar com erros na cena: não roda, abre Problemas e mostra `toast.corrija_antes_de_jogar` com a contagem.
-- [ ] Jogar salva antes os scripts abertos não salvos (hoje não salva: o jogo roda a versão antiga).
+- [ ] Jogar salva antes os scripts abertos não salvos (hoje não salva: o jogo roda a versão antiga). Dono: Caio.
 - [ ] Status bar mostra: modo (`status.editando` / `status.jogando` / `status.pausado`), cena e número de objetos, avisos e erros (clicável → Problemas), estado da IA, FPS quando jogando.
 - [ ] Desfazer/refazer na toolbar com dica que inclui o atalho e "também desfaz o que a IA mudou".
 - [ ] Nenhum ícone feito com emoji ou símbolo solto (`⮪ ⮫ ⟲ ✨ ▶ ■ ✖` saem).
@@ -172,7 +172,7 @@ de conexão da IA (ver risco R1 no fim).
 - [ ] Cada linha tem ícone pelo tipo (câmera, luz, forma, interface, script, vazio), seguindo a cor de `inspector::dot` trocada por ícone.
 - [ ] Molde aparece com a etiqueta `hier.molde` e texto em `text.muted`.
 - [ ] Renomear para um nome que já existe ou vazio: não aplica e mostra `erro.nome_repetido`.
-- [ ] Renomear um objeto citado em script: aplica e mostra `toast.renomeou_scripts` com a lista de scripts (fase 2: oferecer trocar nos scripts).
+- [ ] Renomear um objeto citado em script: aplica, lista os scripts afetados e oferece `insp.renomear_nos_scripts` (troca o nome neles, com um passo de desfazer). Dono: Dev Senior.
 - [ ] Excluir (⌫ ou menu) não pede confirmação, nem com filhos: exclui e mostra `toast.excluido` com a ação Desfazer (DS 1.1 §5). ⌘Z também volta.
 - [ ] Arrastar um corpo dinâmico para dentro de outro objeto mostra o aviso `problema.nested_body` na hora.
 - [ ] Cartão de componente: título, ícone, menu (Remover, Restaurar padrão, Copiar valores, Colar valores).
@@ -181,7 +181,7 @@ de conexão da IA (ver risco R1 no fim).
 - [ ] Arrastar um número (NumberField) gera **um** passo de desfazer, não um por quadro.
 
 **v1:** busca, arrastar para reordenar e trocar pai, renomear inline, menu de contexto, ícones, cartões com menu, seletores de arquivo e objeto, excluir com toast e Desfazer.
-**Fase 2:** multisseleção e edição de vários objetos, ocultar/travar objeto no editor, trocar nome nos scripts automaticamente, colar componente em vários objetos.
+**Fase 2:** multisseleção e edição de vários objetos, ocultar/travar objeto no editor, colar componente em vários objetos.
 
 ---
 
@@ -204,7 +204,7 @@ de conexão da IA (ver risco R1 no fim).
 - [ ] Atalhos W/E/R/⌫ não agem na cena enquanto o foco está no código.
 
 **v1:** abas múltiplas, realce, erro na linha, buscar/substituir, ir para linha, salvar automático ao jogar/trocar, conflito com a IA, criar script com modelo.
-**Fase 2:** autocompletar completo (v1 aceita só nomes de funções), dica de parâmetros, formatar código, desfazer script mudado pela IA na linha do tempo.
+**Fase 2:** autocompletar completo (v1 aceita só nomes de funções), dica de parâmetros, formatar código.
 
 ---
 
@@ -224,8 +224,8 @@ de conexão da IA (ver risco R1 no fim).
 - [ ] Comando copiado mostra toast `toast.copiado`.
 - [ ] Caminho com espaço ou apóstrofo no comando funciona colado no terminal (já tratado hoje; manter teste).
 
-**v1:** passo a passo de conexão, detecção de conectado, linha do tempo com ver/desfazer para cena, sugestões de pedidos.
-**Fase 2:** desfazer script na linha do tempo, chat dentro do editor (precisa aprovação do usuário por causa de chave e custo), botão "pedir para a IA consertar" num problema.
+**v1:** passo a passo de conexão, detecção de conectado, linha do tempo (lida do `.forja/history.jsonl`) com ver/desfazer para cena e scripts, sugestões de pedidos.
+**Fase 2:** botão que registra o MCP sem terminal, chat dentro do editor (precisa aprovação do usuário por causa de chave e custo), botão "pedir para a IA consertar" num problema.
 
 ---
 
@@ -326,10 +326,9 @@ de conexão da IA (ver risco R1 no fim).
 | Preferências | 6 itens + atalhos | tema claro, editar atalhos, idiomas |
 | Paleta | comandos, objetos, arquivos, cenas | argumentos, ações da IA |
 
-## 14. Riscos e dúvidas em aberto
+## 14. Decisões tomadas (Rodrigo, 16/12/2026)
 
-- **R1. "Sem terminal" x conectar IA.** O plano diz que o fluxo completo deve ser feito sem terminal, mas conectar Claude Code ou Codex exige colar um comando no terminal, e o build exige SDKs instalados. Proposta: o aceite v1 aceita esse único passo no terminal; fase 2 avalia um botão que registra o MCP sozinho.
-- **R2. Textos do motor.** As mensagens de `forja_core` (problemas, erros de arquivo) estão sem acento e com termos em inglês (`scale`, `collider`). Proposta: o editor traduz pela chave `code` do problema (`TEXTOS.md` §14), sem mudar o que a IA recebe.
-- **R3. Salvar e desfazer inconsistentes.** Cena salva sozinha, script não; Jogar não salva scripts; desfazer da IA só cobre a cena; renomear quebra scripts em silêncio. Os critérios acima corrigem o que dá na v1.
-- Nota: com o `.forja/history.jsonl` gravado pelo MCP (aprovado para o Caio), a linha do tempo da IA (§8) deve ler dali, e não do vigia de disco: assim ela mostra também as mudanças de script. Se der tempo, "desfazer script mudado pela IA" pode subir de fase 2 para v1.
-- Nota: com a lixeira em `.forja/lixeira` (aprovada para o Caio), excluir arquivo em Arquivos não pede confirmação; mostra toast "Movido para a lixeira" com Desfazer.
+- **R1. Terminal:** aprovado. O aceite v1 permite um único passo no terminal para conectar a IA (e instalar os SDKs do build). O botão que registra o MCP sozinho fica para a fase 2.
+- **R2. Textos do motor:** aprovado. O editor traduz pela chave `code` do problema em `ds/textos.rs` (Fernanda), sem crate nova; a IA continua recebendo o texto atual. Caio é dono das descrições do esquema e dos códigos de problema.
+- **R3. Salvar e desfazer:** Jogar salva scripts abertos e desfazer da IA cobre scripts via `.forja/history.jsonl` (Caio). Renomear avisa e oferece atualizar os scripts (Dev Senior).
+- Com a lixeira em `.forja/lixeira` (Caio), excluir arquivo em Arquivos não pede confirmação; mostra toast "Movido para a lixeira" com Desfazer.
