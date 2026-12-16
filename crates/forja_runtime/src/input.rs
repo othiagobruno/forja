@@ -1,0 +1,85 @@
+//! Toque, mouse e teclado viram acoes com nome. O mesmo caminho serve para celular, computador e testes.
+use crate::{core::ui_rect, *};
+use bevy::input::touch::{TouchInput, TouchPhase};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Default, Clone, Debug)]
+pub struct Touch { pub pos: Vec2, owner: Option<String> }
+#[derive(Resource, Default)]
+pub struct Input {
+    pub held: BTreeSet<String>,
+    /// Acoes que comecaram desde o ultimo passo do jogo
+    pub just: BTreeSet<String>,
+    pub axes: BTreeMap<String, Vec2>,
+    pub touches: BTreeMap<u64, Touch>,
+    /// Toques novos fora dos controles, na posicao da tela
+    pub taps: Vec<Vec2>,
+    /// Entradas do roteiro de teste
+    pub forced_held: BTreeSet<String>,
+    pub forced_axes: BTreeMap<String, Vec2>,
+}
+impl Input {
+    /// Primeiro dedo que nao esta sobre um controle.
+    pub fn free_touch(&self) -> Option<Vec2> { self.touches.values().find(|t| t.owner.is_none()).map(|t| t.pos) }
+}
+
+pub fn plugin(app: &mut App) {
+    app.init_resource::<Input>().add_systems(PreUpdate, gather.after(bevy::input::InputSystems).after(screen_size));
+}
+
+const MOUSE: u64 = u64::MAX;
+
+fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
+    windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>) {
+    if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); return; }
+    let mut ev: Vec<(u64, TouchPhase, Vec2)> = msgs.read().map(|m| (m.id, m.phase, m.position)).collect();
+    if let (Some(m), Ok(w)) = (mouse, windows.single()) && off.is_none() && let Some(p) = w.cursor_position() {
+        if m.just_pressed(MouseButton::Left) { ev.push((MOUSE, TouchPhase::Started, p)); }
+        else if m.pressed(MouseButton::Left) { ev.push((MOUSE, TouchPhase::Moved, p)); }
+        if m.just_released(MouseButton::Left) { ev.push((MOUSE, TouchPhase::Ended, p)); }
+    }
+    let scr = [screen.0.x, screen.0.y];
+    let rect = |r: [f32; 4]| Rect::new(r[0], r[1], r[0] + r[2], r[1] + r[3]);
+    let mut held = inp.forced_held.clone();
+    for (id, phase, pos) in ev {
+        match phase {
+            TouchPhase::Started => {
+                let owner = objs.iter().find_map(|o| {
+                    let c = &o.def.components;
+                    if let Some(b) = &c.button && rect(ui_rect(b.anchor, b.offset, b.size, scr)).contains(pos) { return Some(b.action.clone()); }
+                    if let Some(j) = &c.joystick && rect(ui_rect(j.anchor, j.offset, [j.size; 2], scr)).inflate(16.0).contains(pos) { return Some(j.action.clone()); }
+                    None
+                });
+                if owner.is_none() { inp.taps.push(pos); }
+                // Conta mesmo que o dedo saia antes do proximo passo do jogo.
+                if let Some(a) = &owner && !inp.held.contains(a) { inp.just.insert(a.clone()); }
+                inp.touches.insert(id, Touch { pos, owner });
+            }
+            TouchPhase::Moved => if let Some(t) = inp.touches.get_mut(&id) { t.pos = pos; },
+            TouchPhase::Ended | TouchPhase::Canceled => { inp.touches.remove(&id); }
+        }
+    }
+    let mut axes = BTreeMap::new();
+    let down = |k: KeyCode| keys.as_ref().is_some_and(|x| x.pressed(k)) as i32 as f32;
+    for o in &objs {
+        if let Some(b) = &o.def.components.button {
+            let key = b.key.as_ref().is_some_and(|n| keys.as_ref().is_some_and(|k| k.get_pressed().any(|p| format!("{p:?}") == *n)));
+            if key || inp.touches.values().any(|t| t.owner.as_ref() == Some(&b.action)) { held.insert(b.action.clone()); }
+        }
+        if let Some(j) = &o.def.components.joystick {
+            let mut v = Vec2::new(down(KeyCode::KeyD) + down(KeyCode::ArrowRight) - down(KeyCode::KeyA) - down(KeyCode::ArrowLeft),
+                down(KeyCode::KeyW) + down(KeyCode::ArrowUp) - down(KeyCode::KeyS) - down(KeyCode::ArrowDown));
+            let r = rect(ui_rect(j.anchor, j.offset, [j.size; 2], scr));
+            if let Some(t) = inp.touches.values().find(|t| t.owner.as_ref() == Some(&j.action)) {
+                let d = (t.pos - r.center()) / (r.width() / 2.0);
+                v += Vec2::new(d.x, -d.y);
+            }
+            if let Some(f) = inp.forced_axes.get(&j.action) { v += *f; }
+            let v = v.clamp_length_max(1.0);
+            axes.insert(j.action.clone(), if v.length() < 0.1 { Vec2::ZERO } else { v });
+        }
+    }
+    for a in held.difference(&inp.held.clone()) { inp.just.insert(a.clone()); }
+    inp.held = held;
+    inp.axes = axes;
+}

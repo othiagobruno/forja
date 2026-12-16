@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/forja_core", "crates/forja_runtime", "crates/forja_player", "crates/forja_cli", "crates/forja_editor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+bevy = { version = "0.20.1", features = ["android-game-activity", "wav", "jpeg"] }
+avian3d = { version = "0.8", default-features = false, features = ["3d", "parry-f32", "xpbd_joints", "parallel", "collider-from-mesh", "enhanced-determinism"] }
+rhai = { version = "1.27", features = ["sync", "f32_float", "serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+schemars = "1"
+forja_core = { path = "crates/forja_core" }
+forja_runtime = { path = "crates/forja_runtime" }
+
+# Dependencias otimizadas mesmo em debug: sem isso a fisica e o render ficam lentos demais.
+[profile.dev.package."*"]
+opt-level = 3
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

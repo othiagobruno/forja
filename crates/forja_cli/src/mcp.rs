@@ -1,0 +1,136 @@
+//! Servidor MCP por entrada e saida padrao.
+use crate::{api, mobile};
+use base64::Engine;
+use forja_core::RunPlan;
+use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, model::*, tool, tool_handler, tool_router};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::Value;
+use std::path::PathBuf;
+
+#[derive(Clone)]
+pub struct Forja { root: PathBuf }
+
+#[derive(Deserialize, JsonSchema)]
+struct At<T> {
+    /// Pasta do projeto. Sem isto, usa a pasta em que o servidor foi aberto
+    #[serde(default)]
+    project: Option<PathBuf>,
+    #[serde(flatten)]
+    args: T,
+}
+#[derive(Deserialize, JsonSchema)]
+struct None_ {}
+#[derive(Deserialize, JsonSchema)]
+struct Topic {
+    /// overview, script, components, object, settings, run ou o nome de um componente
+    #[serde(default)]
+    topic: String,
+}
+#[derive(Deserialize, JsonSchema)]
+struct Create {
+    name: String,
+    /// Identificador nas lojas, como com.estudio.jogo
+    bundle_id: String,
+}
+#[derive(Deserialize, JsonSchema)]
+struct Get {
+    scene: String,
+    /// Sem ids: resumo da cena. Com ids: estes objetos completos
+    #[serde(default)]
+    ids: Vec<String>,
+}
+#[derive(Deserialize, JsonSchema)]
+struct Edit {
+    /// Nome da cena. Uma cena nova e criada se nao existir
+    scene: String,
+    /// Objetos a criar ou alterar (JSON Merge Patch). Cada um precisa de "id"; null remove um campo
+    #[serde(default)]
+    upsert: Vec<serde_json::Map<String, Value>>,
+    /// ids a remover, junto com os filhos
+    #[serde(default)]
+    remove: Vec<String>,
+    /// Campos de settings a alterar
+    #[serde(default)]
+    settings: Option<serde_json::Map<String, Value>>,
+}
+#[derive(Deserialize, JsonSchema)]
+struct Write {
+    /// Caminho relativo, como scripts/player.rhai
+    path: String,
+    source: String,
+}
+#[derive(Deserialize, JsonSchema)]
+struct Run { plan: RunPlan }
+#[derive(Deserialize, JsonSchema)]
+struct Build { target: mobile::Target }
+
+fn out(r: api::Res) -> CallToolResult {
+    match r {
+        Ok(Value::String(s)) => CallToolResult::success(vec![ContentBlock::text(s)]),
+        Ok(v) => CallToolResult::success(vec![ContentBlock::text(v.to_string())]),
+        Err(e) => CallToolResult::error(vec![ContentBlock::text(e)]),
+    }
+}
+/// Trabalho pesado fora da fila do servidor.
+async fn slow(f: impl FnOnce() -> api::Res + Send + 'static) -> api::Res { tokio::task::spawn_blocking(f).await.unwrap_or_else(|e| Err(e.to_string())) }
+
+#[tool_router]
+impl Forja {
+    fn at(&self, p: Option<PathBuf>) -> PathBuf { p.map(|p| self.root.join(p)).unwrap_or_else(|| self.root.clone()) }
+
+    #[tool(description = "Manual da engine. Leia 'overview' primeiro; depois 'script' e os componentes que for usar.", annotations(read_only_hint = true))]
+    async fn guide(&self, Parameters(t): Parameters<Topic>) -> CallToolResult { out(api::guide(&t.topic)) }
+
+    #[tool(description = "Cria um projeto de jogo com cena inicial, camera, luz e chao.")]
+    async fn project_create(&self, Parameters(a): Parameters<At<Create>>) -> CallToolResult { out(api::create(&self.at(a.project), &a.args.name, &a.args.bundle_id)) }
+
+    #[tool(description = "Mostra configuracao, cenas e arquivos do projeto.", annotations(read_only_hint = true))]
+    async fn project_info(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { out(api::info(&self.at(a.project))) }
+
+    #[tool(description = "Le uma cena: resumo, ou objetos completos quando recebe ids.", annotations(read_only_hint = true))]
+    async fn scene_get(&self, Parameters(a): Parameters<At<Get>>) -> CallToolResult { out(api::scene_get(&self.at(a.project), &a.args.scene, &a.args.ids)) }
+
+    #[tool(description = "Cria, altera e remove objetos de uma cena numa so chamada, tudo ou nada. Devolve os problemas achados e como corrigir.")]
+    async fn scene_edit(&self, Parameters(a): Parameters<At<Edit>>) -> CallToolResult {
+        let e = a.args;
+        out(api::scene_edit(&self.at(a.project), api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
+    }
+
+    #[tool(description = "Grava um script Rhai e confere a sintaxe, com linha e coluna do erro.")]
+    async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { out(api::script_write(&self.at(a.project), &a.args.path, &a.args.source)) }
+
+    #[tool(description = "Confere todas as cenas e scripts do projeto.", annotations(read_only_hint = true))]
+    async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { out(api::check(&self.at(a.project))) }
+
+    #[tool(description = "Executa o jogo sem janela com um roteiro de entradas. Devolve erros, verificacoes, posicoes e as fotos da tela. Use depois de cada mudanca.")]
+    async fn run(&self, Parameters(a): Parameters<At<Run>>) -> CallToolResult {
+        let root = self.at(a.project);
+        let rep = slow(move || api::run(&root, a.args.plan)).await;
+        let shots: Vec<String> = rep.as_ref().ok().and_then(|r| r["screenshots"].as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect();
+        let mut res = out(rep);
+        for s in shots.iter().take(6) {
+            if let Ok(b) = std::fs::read(s) { res.content.push(ContentBlock::image(base64::engine::general_purpose::STANDARD.encode(b), "image/png")); }
+        }
+        res
+    }
+
+    #[tool(description = "Compila o app para ios_simulator ou android. A primeira vez leva alguns minutos.")]
+    async fn build(&self, Parameters(a): Parameters<At<Build>>) -> CallToolResult {
+        let root = self.at(a.project);
+        out(slow(move || mobile::build(&root, a.args.target)).await)
+    }
+}
+
+#[tool_handler]
+impl ServerHandler for Forja {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions("Forja: motor de jogos mobile operado por IA. Comece por guide(topic: overview).")
+    }
+}
+
+pub async fn serve(root: PathBuf) -> Result<(), String> {
+    let s = Forja { root }.serve(rmcp::transport::stdio()).await.map_err(|e| e.to_string())?;
+    s.waiting().await.map_err(|e| e.to_string())?;
+    Ok(())
+}

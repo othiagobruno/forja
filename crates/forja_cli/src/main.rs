@@ -1,0 +1,71 @@
+//! `forja`: linha de comando e servidor MCP. A saida e sempre JSON; codigo de saida 0 = certo, 1 = problema.
+mod api;
+mod mcp;
+mod mobile;
+use clap::{Parser, Subcommand};
+use serde_json::{Value, json};
+use std::{io::Read, path::PathBuf};
+
+#[derive(Parser)]
+#[command(name = "forja", version, about = "Motor de jogos mobile feito para IAs")]
+struct Cli {
+    /// Pasta do projeto
+    #[arg(short, long, global = true, default_value = ".")]
+    project: PathBuf,
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+#[derive(Subcommand)]
+enum Cmd {
+    /// Cria um projeto
+    New { name: String, bundle_id: String },
+    /// Configuracao, cenas e arquivos
+    Info,
+    /// Manual: overview, script, components, object, settings, run ou um componente
+    Guide { #[arg(default_value = "overview")] topic: String },
+    /// Le uma cena ou objetos dela
+    Scene { name: String, ids: Vec<String> },
+    /// Edita uma cena. JSON com scene, upsert, remove e settings; "-" le da entrada padrao
+    Edit { json: String },
+    /// Grava um script; o codigo vem da entrada padrao
+    Script { path: String },
+    /// Confere todas as cenas e scripts
+    Check,
+    /// Executa sem janela com um roteiro em JSON; "-" le da entrada padrao
+    Run { #[arg(default_value = "{}")] plan: String },
+    /// Abre o jogo numa janela
+    Play,
+    /// Compila o app
+    Build { target: mobile::Target },
+    /// Servidor MCP
+    Mcp,
+}
+fn input(s: String) -> Result<String, String> {
+    if s != "-" { return Ok(s); }
+    let mut b = String::new();
+    std::io::stdin().read_to_string(&mut b).map_err(|e| e.to_string())?;
+    Ok(b)
+}
+fn parse<T: serde::de::DeserializeOwned>(s: String) -> Result<T, String> { serde_json::from_str(&input(s)?).map_err(|e| format!("JSON invalido: {e}")) }
+
+#[tokio::main]
+async fn main() {
+    let c = Cli::parse();
+    let p = c.project;
+    let r: api::Res = match c.cmd {
+        Cmd::New { name, bundle_id } => api::create(&p, &name, &bundle_id),
+        Cmd::Info => api::info(&p),
+        Cmd::Guide { topic } => api::guide(&topic),
+        Cmd::Scene { name, ids } => api::scene_get(&p, &name, &ids),
+        Cmd::Edit { json } => parse(json).and_then(|e| api::scene_edit(&p, e)),
+        Cmd::Script { path } => input("-".into()).and_then(|s| api::script_write(&p, &path, &s)),
+        Cmd::Check => api::check(&p),
+        Cmd::Run { plan } => parse(plan).and_then(|x| api::run(&p, x)),
+        Cmd::Play => api::play(&p),
+        Cmd::Build { target } => mobile::build(&p, target),
+        Cmd::Mcp => { if let Err(e) = mcp::serve(p).await { eprintln!("{e}"); std::process::exit(1); } return }
+    };
+    let (v, ok) = match r { Ok(v) => { let ok = v["ok"] != false; (v, ok) } Err(e) => (json!({"ok": false, "error": e}), false) };
+    match v { Value::String(s) => println!("{s}"), v => println!("{v}") }
+    std::process::exit(if ok { 0 } else { 1 });
+}

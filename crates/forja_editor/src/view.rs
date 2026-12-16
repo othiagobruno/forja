@@ -1,0 +1,272 @@
+//! Area central: cena com camera livre e alcas, ou o jogo rodando dentro de uma tela de celular.
+use crate::{doc::*, theme::*};
+use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
+use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
+use forja_core::{GameObject, Orientation};
+use forja_runtime::{Index, Obj, OffscreenTarget, Screen};
+
+pub const DEVICES: [(&str, f32, f32); 4] = [("iPhone", 393.0, 852.0), ("iPhone Pro Max", 440.0, 956.0), ("Android", 412.0, 915.0), ("iPad", 820.0, 1180.0)];
+
+#[derive(Component)]
+pub struct EditorCam;
+#[derive(Resource)]
+pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, touching: bool }
+impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, touching: false } } }
+struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3 }
+
+pub fn spawn_camera(mut cmd: Commands) {
+    cmd.spawn((EditorCam, Camera3d::default(), Camera { is_active: false, ..default() }, Tonemapping::KhronosPbrNeutral, Projection::Perspective(PerspectiveProjection { fov: 50f32.to_radians(), ..default() })));
+}
+
+/// Estado do motor que a area central le e altera.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct Stage<'w, 's> {
+    pub view: ResMut<'w, View>,
+    images: ResMut<'w, Assets<Image>>,
+    textures: ResMut<'w, EguiUserTextures>,
+    target: Option<ResMut<'w, OffscreenTarget>>,
+    screen: ResMut<'w, Screen>,
+    index: Res<'w, Index>,
+    cams: Query<'w, 's, (Entity, &'static mut Camera, &'static mut RenderTarget, &'static GlobalTransform, Has<EditorCam>), Or<(With<EditorCam>, With<Obj>)>>,
+    things: Query<'w, 's, (&'static Obj, &'static GlobalTransform, Option<&'static Aabb>)>,
+    moves: Query<'w, 's, &'static mut Transform, (With<Obj>, Without<EditorCam>)>,
+    eye: Single<'w, 's, &'static mut Transform, With<EditorCam>>,
+    parents: Query<'w, 's, &'static ChildOf>,
+    rays: MeshRayCast<'w, 's>,
+    touch: MessageWriter<'w, TouchInput>,
+    gizmos: Gizmos<'w, 's>,
+}
+
+impl Stage<'_, '_> {
+    /// Deixa a imagem do tamanho exato em que ela aparece, para ficar nitida.
+    fn fit(&mut self, logical: egui::Vec2, scale: f32) -> egui::TextureId {
+        let px = UVec2::new((logical.x * scale).round().max(8.0) as u32, (logical.y * scale).round().max(8.0) as u32);
+        self.screen.0 = Vec2::new(logical.x, logical.y);
+        if self.view.size != px || self.view.tex.is_none() {
+            let img = self.images.add(Image::new_target_texture(px.x, px.y, TextureFormat::Rgba8UnormSrgb, None));
+            let tex = self.textures.add_image(EguiTextureHandle::Strong(img.clone()));
+            if let Some(t) = &mut self.target {
+                self.textures.remove_image(t.image.id());
+                t.image = img;
+            }
+            self.view.tex = Some(tex);
+            self.view.size = px;
+        }
+        if let Some(t) = &mut self.target {
+            if t.scale != scale { t.scale = scale; }
+            for (_, _, mut r, ..) in &mut self.cams {
+                let same = matches!(&*r, RenderTarget::Image(i) if i.handle == t.image && i.scale_factor == scale);
+                if !same { *r = RenderTarget::Image(ImageRenderTarget { handle: t.image.clone(), scale_factor: scale }); }
+            }
+        }
+        self.view.tex.unwrap()
+    }
+    fn activate(&mut self, editor: bool) {
+        for (_, mut c, _, _, e) in &mut self.cams { let want = e == editor; if c.is_active != want { c.is_active = want; } }
+    }
+}
+
+pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
+    let area = ui.available_rect_before_wrap();
+    ui.painter().rect_filled(area, 0, BG);
+    let (_, mut w, mut h) = DEVICES[ed.device];
+    if ed.landscape { (w, h) = (h, w); }
+    let bezel = 12.0;
+    let k = ((area.width() - 48.0) / w).min((area.height() - 48.0) / h).max(0.1);
+    let rect = egui::Rect::from_center_size(area.center(), egui::vec2(w * k, h * k));
+    st.activate(false);
+    let tex = st.fit(egui::vec2(w, h), k * ui.ctx().pixels_per_point());
+    let p = ui.painter();
+    p.rect_filled(rect.expand(bezel), 34, Color32::from_rgb(8, 9, 11));
+    p.rect_stroke(rect.expand(bezel), 34, Stroke::new(1.5, if ed.mode == Mode::Play { GREEN } else { LINE }), StrokeKind::Outside);
+    egui::Image::new((tex, rect.size())).corner_radius(24).paint_at(ui, rect);
+    let r = ui.allocate_rect(rect, Sense::click_and_drag());
+    if ed.mode != Mode::Play {
+        st.view.touching = false;
+        if ed.mode == Mode::Edit {
+            let t = egui::Rect::from_center_size(rect.center(), egui::vec2(150.0, 40.0));
+            if ui.put(t, egui::Button::new(egui::RichText::new("▶  Jogar aqui").strong().color(Color32::BLACK)).fill(GREEN)).clicked() { ed.acts.push(Act::Play); }
+        }
+        return;
+    }
+    // O mouse vira um dedo. O jogo recebe o mesmo evento que receberia no celular.
+    let (down, pos) = ui.input(|i| (i.pointer.primary_down(), i.pointer.interact_pos()));
+    let Some(pos) = pos else { return };
+    let at = Vec2::new((pos.x - rect.left()) / k, (pos.y - rect.top()) / k);
+    let phase = if down && !st.view.touching && r.contains_pointer() { TouchPhase::Started } else if down && st.view.touching { TouchPhase::Moved } else if st.view.touching { TouchPhase::Ended } else { return };
+    st.view.touching = phase != TouchPhase::Ended;
+    st.touch.write(TouchInput { phase, position: at, window: Entity::PLACEHOLDER, force: None, id: 1 });
+}
+
+const AXES: [Vec3; 3] = [Vec3::X, Vec3::Y, Vec3::Z];
+const COLORS: [Color32; 3] = [RED, GREEN, BLUE];
+
+pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
+    let rect = ui.available_rect_before_wrap();
+    if rect.width() < 20.0 || rect.height() < 20.0 { return; }
+    st.activate(true);
+    let tex = st.fit(rect.size(), ui.ctx().pixels_per_point());
+    egui::Image::new((tex, rect.size())).paint_at(ui, rect);
+    let r = ui.allocate_rect(rect, Sense::click_and_drag());
+    let p = ui.painter().with_clip_rect(rect);
+
+    // Camera livre.
+    let (scroll, pinch, delta, alt, shift) = ui.input(|i| (i.smooth_scroll_delta.y, i.zoom_delta(), i.pointer.delta(), i.modifiers.alt, i.modifiers.shift));
+    if r.hovered() { st.view.dist = (st.view.dist * (-scroll * 0.002).exp() / pinch).clamp(0.5, 400.0); }
+    let rot = Quat::from_euler(EulerRot::YXZ, st.view.yaw, -st.view.pitch, 0.0);
+    let pan = r.dragged_by(egui::PointerButton::Middle) || r.dragged_by(egui::PointerButton::Secondary) || (alt && r.dragged());
+    if pan { let s = st.view.dist * 0.0013; st.view.target += rot * Vec3::new(-delta.x * s, delta.y * s, 0.0); }
+    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-1.5, 1.5); }
+    let rot = Quat::from_euler(EulerRot::YXZ, st.view.yaw, -st.view.pitch, 0.0);
+    **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
+    st.gizmos.grid(Isometry3d::from_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)), UVec2::splat(40), Vec2::splat(1.0), Color::srgba(1.0, 1.0, 1.0, 0.10));
+
+    // A projecao usa a posicao ja atualizada, nao a do quadro anterior.
+    let Some((_, cam, ..)) = st.cams.iter().find(|c| c.4) else { return };
+    let cam = cam.clone();
+    let eye = GlobalTransform::from(**st.eye);
+    let show = |w: Vec3| cam.world_to_viewport(&eye, w).ok().map(|v| Pos2::new(rect.left() + v.x, rect.top() + v.y));
+    let ray_at = |m: Pos2| cam.viewport_to_world(&eye, Vec2::new(m.x - rect.left(), m.y - rect.top())).ok();
+    let mouse = ui.input(|i| i.pointer.interact_pos()).filter(|m| rect.contains(*m));
+
+    // Objetos sem forma visivel ganham uma etiqueta que tambem seleciona.
+    let mut chips: Vec<(String, Pos2)> = vec![];
+    for (o, g, _) in &st.things {
+        let c = &o.def.components;
+        if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() || c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { continue; }
+        if let Some(q) = show(g.translation()) {
+            p.circle(q, 5.0, crate::inspector::dot(c), Stroke::new(1.5, Color32::BLACK));
+            tag(&p, q + egui::vec2(11.0, 0.0), Align2::LEFT_CENTER, &o.def.id);
+            chips.push((o.def.id.clone(), q));
+        }
+    }
+    let boxed = |id: &str, col: Color32, w: f32| {
+        let Some((_, g, a)) = st.index.0.get(id).and_then(|e| st.things.get(*e).ok()) else { return };
+        let (c, h) = a.map(|a| (Vec3::from(a.center), Vec3::from(a.half_extents))).unwrap_or((Vec3::ZERO, Vec3::splat(0.4)));
+        let v: Vec<Option<Pos2>> = (0..8).map(|i| show(g.transform_point(c + h * Vec3::new(if i & 1 == 0 { -1.0 } else { 1.0 }, if i & 2 == 0 { -1.0 } else { 1.0 }, if i & 4 == 0 { -1.0 } else { 1.0 })))).collect();
+        for (a, b) in [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)] { if let (Some(a), Some(b)) = (v[a], v[b]) { p.line_segment([a, b], Stroke::new(w, col)); } }
+    };
+    if let Some(d) = &ed.doc { for (id, t) in &d.flash { boxed(id, BLUE.gamma_multiply((1.0 - t.elapsed().as_secs_f32() / 2.5).max(0.0)), 2.0); } }
+    if let Some(s) = &ed.selected { boxed(s, ACCENT, 1.5); }
+
+    // Alcas do objeto selecionado.
+    let sel = ed.selected.clone().and_then(|s| { let e = *st.index.0.get(&s)?; let g = *st.things.get(e).ok()?.1; Some((s, e, g)) })
+        .filter(|_| ed.mode == Mode::Edit && ed.object().is_some_and(|o| { let c = &o.components; c.text.is_none() && c.button.is_none() && c.joystick.is_none() && c.bar.is_none() }));
+    let mut hot = None;
+    if let Some((id, e, g)) = &sel {
+        let o = g.translation();
+        let len = (eye.translation() - o).length() * 0.16;
+        let Some(c) = show(o) else { return };
+        for i in 0..3 {
+            let line: Vec<Pos2> = if ed.tool == Tool::Rotate {
+                (0..=48).filter_map(|k| { let a = k as f32 / 48.0 * std::f32::consts::TAU; show(o + (AXES[(i + 1) % 3] * a.cos() + AXES[(i + 2) % 3] * a.sin()) * len) }).collect()
+            } else { show(o + axis_dir(ed.tool, g, i) * len).map(|q| vec![c, q]).unwrap_or_default() };
+            let near = mouse.is_some_and(|m| line.windows(2).any(|s| seg_dist(m, s[0], s[1]) < 7.0));
+            let on = st.view.drag.as_ref().map(|d| d.axis == i).unwrap_or(near && hot.is_none());
+            if near && hot.is_none() { hot = Some(i); }
+            let s = Stroke::new(if on { 4.5 } else { 2.8 }, if on { YELLOW } else { COLORS[i] });
+            for w in line.windows(2) { p.line_segment([w[0], w[1]], s); }
+            if let (true, Some(q)) = (ed.tool != Tool::Rotate, line.last()) {
+                if ed.tool == Tool::Scale { p.rect_filled(egui::Rect::from_center_size(*q, egui::vec2(11.0, 11.0)), 2, s.color); } else { p.circle_filled(*q, 6.5, s.color); }
+            }
+        }
+        if r.drag_started_by(egui::PointerButton::Primary) && !alt && let Some(axis) = ui.input(|i| i.pointer.press_origin()).and_then(|m| hot_at(m, &show, ed.tool, g, o, len)).or(hot) && let Some(ray) = mouse.and_then(&ray_at) && let Ok(t) = st.moves.get(*e) {
+            let parent = st.parents.get(*e).ok().and_then(|p| st.things.get(p.parent()).ok()).map(|x| *x.1).unwrap_or_default();
+            let t0 = measure(ed.tool, ray, o, axis_dir(ed.tool, g, axis), axis);
+            st.view.drag = Some(Drag { axis, id: id.clone(), from: *t, parent, t0, world: o });
+        }
+        if let Some(d) = &st.view.drag && let Some(ray) = ui.input(|i| i.pointer.interact_pos()).and_then(&ray_at) && let Ok(mut t) = st.moves.get_mut(*e) {
+            let dir = axis_dir(ed.tool, g, d.axis);
+            let mut v = measure(ed.tool, ray, d.world, dir, d.axis) - d.t0;
+            let pr = d.parent.to_scale_rotation_translation().1;
+            if v.is_finite() {
+                match ed.tool {
+                    Tool::Move => { if shift { v = (v * 2.0).round() / 2.0; } t.translation = d.parent.affine().inverse().transform_point3(d.world + dir * v); }
+                    Tool::Rotate => { if shift { let s = 15f32.to_radians(); v = (v / s).round() * s; } t.rotation = (pr.inverse() * Quat::from_axis_angle(AXES[d.axis], v) * pr * d.from.rotation).normalize(); }
+                    Tool::Scale => { let mut s = d.from.scale; s[d.axis] = (s[d.axis] * (1.0 + v / len)).max(0.02); if shift { s = Vec3::splat(s[d.axis]); } t.scale = s; }
+                }
+                let (id, n) = (d.id.clone(), *t);
+                let tool = ed.tool;
+                ed.edit_quiet(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { write_back(o, n, tool); });
+            }
+        }
+    }
+    if !r.dragged() && st.view.drag.take().is_some() { ed.commit(true); ed.acts.push(Act::Show); }
+
+    if r.clicked() && let Some(m) = mouse && hot.is_none() {
+        let chip = chips.iter().find(|(_, q)| q.distance(m) < 11.0).map(|c| c.0.clone());
+        let hit = chip.or_else(|| {
+            let ray = ray_at(m)?;
+            let mut e = st.rays.cast_ray(ray, &MeshRayCastSettings::default()).first()?.0;
+            loop { if let Ok((o, ..)) = st.things.get(e) { return Some(o.def.id.clone()); } e = st.parents.get(e).ok()?.parent(); }
+        });
+        ed.selected = hit;
+    }
+    let f = ui.input(|i| i.key_pressed(egui::Key::F)) && !ui.ctx().egui_wants_keyboard_input();
+    if (f || r.double_clicked()) && let Some((_, _, g)) = &sel { st.view.target = g.translation(); st.view.dist = st.view.dist.min(14.0); }
+    tag(&p, rect.left_bottom() + egui::vec2(14.0, -14.0), Align2::LEFT_BOTTOM, "Arraste: girar   |   Botão direito ou Alt: mover   |   Rolar: zoom   |   F: focar   |   Shift: encaixar");
+}
+/// Texto com fundo escuro, legivel sobre qualquer cena.
+fn tag(p: &egui::Painter, at: Pos2, a: Align2, t: &str) {
+    let g = p.layout_no_wrap(t.into(), FontId::proportional(11.0), TEXT);
+    let r = a.anchor_size(at, g.size());
+    p.rect_filled(r.expand2(egui::vec2(5.0, 2.0)), 4, Color32::from_rgb(32, 36, 44));
+    p.galley(r.min, g, TEXT);
+}
+fn write_back(o: &mut GameObject, t: Transform, tool: Tool) {
+    let r = |v: f32| (v * 1000.0).round() / 1000.0;
+    match tool {
+        Tool::Move => o.position = t.translation.to_array().map(r),
+        Tool::Scale => o.scale = t.scale.to_array().map(r),
+        Tool::Rotate => { let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ); o.rotation = [x, y, z].map(|a| (a.to_degrees() * 100.0).round() / 100.0); }
+    }
+}
+/// Escala segue os eixos do objeto; mover e girar seguem os do mundo.
+fn axis_dir(tool: Tool, g: &GlobalTransform, i: usize) -> Vec3 { if tool == Tool::Scale { g.rotation() * AXES[i] } else { AXES[i] } }
+fn hot_at(m: Pos2, show: &impl Fn(Vec3) -> Option<Pos2>, tool: Tool, g: &GlobalTransform, o: Vec3, len: f32) -> Option<usize> {
+    (0..3).find(|&i| {
+        let pts: Vec<Pos2> = if tool == Tool::Rotate { (0..=48).filter_map(|k| { let a = k as f32 / 48.0 * std::f32::consts::TAU; show(o + (AXES[(i + 1) % 3] * a.cos() + AXES[(i + 2) % 3] * a.sin()) * len) }).collect() }
+            else { [show(o), show(o + axis_dir(tool, g, i) * len)].into_iter().flatten().collect() };
+        pts.windows(2).any(|s| seg_dist(m, s[0], s[1]) < 8.0)
+    })
+}
+fn seg_dist(p: Pos2, a: Pos2, b: Pos2) -> f32 {
+    let (ab, ap) = (b - a, p - a);
+    let t = (ap.dot(ab) / ab.length_sq().max(0.001)).clamp(0.0, 1.0);
+    (a + ab * t).distance(p)
+}
+/// Posicao do mouse ao longo do eixo, em metros; ou angulo em volta dele, em radianos.
+fn measure(tool: Tool, ray: Ray3d, o: Vec3, dir: Vec3, axis: usize) -> f32 {
+    let d = *ray.direction;
+    if tool == Tool::Rotate {
+        let n = AXES[axis];
+        let k = (o - ray.origin).dot(n) / d.dot(n);
+        let v = ray.origin + d * k - o;
+        return v.dot(AXES[(axis + 2) % 3]).atan2(v.dot(AXES[(axis + 1) % 3]));
+    }
+    // Ponto do eixo mais proximo do raio do mouse.
+    let w = o - ray.origin;
+    let (b, e) = (dir.dot(d), d.dot(w));
+    (b * e - dir.dot(w)) / (1.0 - b * b)
+}
+pub fn orientation(ed: &mut Ed) { if let Some(d) = &ed.doc { ed.landscape = d.project.orientation == Orientation::Landscape; } }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn axis_measure_follows_mouse() {
+        for (x, dir, ax) in [(3.0, Vec3::X, 0), (-2.5, Vec3::X, 0)] {
+            let from = Vec3::new(1.0, 5.0, 9.0);
+            let ray = Ray3d::new(from, Dir3::new(Vec3::new(x, 0.0, 0.0) - from).unwrap());
+            assert!((measure(Tool::Move, ray, Vec3::ZERO, dir, ax) - x).abs() < 1e-3);
+        }
+    }
+    #[test]
+    fn rotation_measure_is_the_angle() {
+        // Giro em Y: de Z para X e positivo, como Quat::from_rotation_y.
+        let hit = Quat::from_rotation_y(0.7) * Vec3::Z * 2.0;
+        let ray = Ray3d::new(hit + Vec3::Y * 4.0, Dir3::NEG_Y);
+        assert!((measure(Tool::Rotate, ray, Vec3::ZERO, Vec3::Y, 1) - 0.7).abs() < 1e-3);
+    }
+}

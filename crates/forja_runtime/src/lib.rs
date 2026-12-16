@@ -1,0 +1,189 @@
+//! Motor da Forja: carrega um projeto, monta a cena e executa fisica, scripts, entrada e interface.
+pub mod auto;
+mod fx;
+mod input;
+pub mod script;
+mod spawn;
+
+use avian3d::prelude::*;
+use bevy::{asset::{AssetLoader, LoadContext, UntypedHandle, io::Reader}, prelude::*};
+use forja_core as core;
+use std::collections::HashMap;
+
+/// Tamanho da tela em pixels logicos.
+#[derive(Resource, Default, Clone, Copy)]
+pub struct Screen(pub Vec2);
+/// Imagem onde a camera desenha quando o jogo nao ocupa a janela (testes e editor).
+#[derive(Resource, Clone)]
+pub struct OffscreenTarget { pub image: Handle<Image>, pub scale: f32 }
+/// Le projeto, cenas e scripts direto desta pasta, sem cache. O editor usa para ver mudancas na hora.
+#[derive(Resource, Clone)]
+pub struct DiskRoot(pub std::path::PathBuf);
+/// Cena montada e parada: sem fisica, scripts nem som.
+#[derive(Resource)]
+pub struct EditMode;
+/// Presente quando o jogo roda sem placa de som nem arquivo de progresso (testes).
+#[derive(Resource)]
+pub struct Sandbox;
+/// Cena pedida por fora; sem isto vale a inicial do projeto.
+#[derive(Resource, Default)]
+pub struct SceneOverride(pub Option<String>);
+
+#[derive(Asset, TypePath)]
+pub struct ProjectAsset(pub core::Project);
+#[derive(Asset, TypePath)]
+pub struct SceneAsset(pub core::Scene);
+#[derive(Asset, TypePath)]
+pub struct ScriptAsset(pub String);
+
+macro_rules! loader {
+    ($l:ident, $a:ident, $ext:literal, $parse:expr) => {
+        #[derive(Default, TypePath)]
+        struct $l;
+        impl AssetLoader for $l {
+            type Asset = $a;
+            type Settings = ();
+            type Error = std::io::Error;
+            async fn load(&self, r: &mut dyn Reader, _: &(), _: &mut LoadContext<'_>) -> Result<$a, std::io::Error> {
+                let mut b = vec![];
+                r.read_to_end(&mut b).await?;
+                let f: fn(&[u8]) -> Result<$a, String> = $parse;
+                f(&b).map_err(std::io::Error::other)
+            }
+            fn extensions(&self) -> &[&str] { &[$ext] }
+        }
+    };
+}
+loader!(ProjectLoader, ProjectAsset, "json", |b| serde_json::from_slice(b).map(ProjectAsset).map_err(|e| e.to_string()));
+loader!(SceneLoader, SceneAsset, "scene.json", |b| serde_json::from_slice(b).map(SceneAsset).map_err(|e| e.to_string()));
+loader!(ScriptLoader, ScriptAsset, "rhai", |b| String::from_utf8(b.to_vec()).map(ScriptAsset).map_err(|e| e.to_string()));
+
+#[derive(Resource, Default)]
+pub enum Flow {
+    #[default]
+    Boot,
+    Project(Handle<ProjectAsset>),
+    Scene(String, Handle<SceneAsset>),
+    Files { scene: Handle<SceneAsset>, files: Vec<(String, UntypedHandle)> },
+    /// Quadros de aquecimento com o tempo parado, para texturas e shaders chegarem a placa de video
+    Warmup(u32),
+    Running,
+    Failed,
+}
+pub fn running(f: Res<Flow>) -> bool { matches!(*f, Flow::Running) }
+
+/// Objeto da cena em execucao.
+#[derive(Component, Clone)]
+pub struct Obj { pub def: core::GameObject }
+#[derive(Resource, Default)]
+pub struct Index(pub HashMap<String, Entity>);
+/// Cena atual: serve de fonte dos moldes usados por spawn().
+#[derive(Resource, Default)]
+pub struct Current { pub name: String, pub scene: Option<core::Scene>, files: Vec<(String, UntypedHandle)> }
+
+pub struct ForjaPlugin;
+impl Plugin for ForjaPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_plugins(PhysicsPlugins::default())
+            .init_asset::<ProjectAsset>().init_asset::<SceneAsset>().init_asset::<ScriptAsset>()
+            .init_asset_loader::<ProjectLoader>().init_asset_loader::<SceneLoader>().init_asset_loader::<ScriptLoader>()
+            .insert_resource(Time::<Fixed>::from_hz(60.0))
+            .insert_resource(bevy::light::DirectionalLightShadowMap { size: 2048 })
+            .init_resource::<Flow>().init_resource::<Index>().init_resource::<Current>()
+            .init_resource::<Screen>().init_resource::<SceneOverride>()
+            .init_resource::<spawn::Cache>()
+            .add_systems(Startup, |mut t: ResMut<Time<Virtual>>| t.pause())
+            .add_systems(PreUpdate, screen_size)
+            .add_systems(Update, flow)
+            .add_plugins((script::plugin, input::plugin, fx::plugin));
+    }
+}
+
+/// Troca a cena em execucao. Tambem serve para recarregar a atual.
+pub fn open_scene(world: &mut World, name: &str) {
+    world.resource_mut::<Time<Virtual>>().pause();
+    spawn::clear(world);
+    script::restart(world);
+    let server = world.resource::<AssetServer>().clone();
+    let f = open(world, &server, name.into());
+    *world.resource_mut::<Flow>() = f;
+}
+/// Remonta a cena parada a partir de uma descricao que ainda esta na memoria do editor.
+pub fn show_scene(world: &mut World, scene: core::Scene) {
+    spawn::clear(world);
+    spawn::scene(world, scene);
+}
+
+fn screen_size(mut s: ResMut<Screen>, w: Query<&Window>, off: Option<Res<OffscreenTarget>>) {
+    if off.is_some() { return; }
+    if let Ok(w) = w.single() { s.0 = Vec2::new(w.width(), w.height()); }
+}
+
+fn flow(world: &mut World) {
+    let server = world.resource::<AssetServer>().clone();
+    let state = std::mem::take(&mut *world.resource_mut::<Flow>());
+    let failed = |h: UntypedHandle| server.load_state(h.id()).is_failed().then(|| format!("{:?}", server.load_state(h.id())));
+    let next = match state {
+        // No editor quem abre a cena e o proprio editor.
+        Flow::Boot if world.contains_resource::<EditMode>() => Flow::Boot,
+        Flow::Boot => Flow::Project(server.load("forja.json")),
+        Flow::Project(h) => {
+            if let Some(e) = failed(h.clone().untyped()) { script::error(world, format!("forja.json: {e}")); Flow::Failed }
+            else if let Some(p) = world.resource::<Assets<ProjectAsset>>().get(&h) {
+                let start = p.0.start_scene.clone();
+                let name = world.resource_mut::<SceneOverride>().0.take().unwrap_or(start);
+                open(world, &server, name)
+            } else { Flow::Project(h) }
+        }
+        Flow::Scene(name, h) => {
+            if let Some(e) = failed(h.clone().untyped()) { script::error(world, format!("cena '{name}': {e}")); Flow::Failed }
+            else if let Some(s) = world.resource::<Assets<SceneAsset>>().get(&h) {
+                let mut files = vec![];
+                for o in &s.0.objects {
+                    let c = &o.components;
+                    if let Some(x) = &c.script && !world.contains_resource::<DiskRoot>() { files.push((x.path.clone(), server.load::<ScriptAsset>(x.path.clone()).untyped())); }
+                    if let Some(x) = &c.model { files.push((x.path.clone(), server.load::<bevy::gltf::Gltf>(x.path.clone()).untyped())); }
+                    for i in [c.sprite.as_ref().map(|x| &x.image), c.mesh.as_ref().and_then(|x| x.texture.as_ref())].into_iter().flatten() {
+                        files.push((i.clone(), server.load::<Image>(i.clone()).untyped()));
+                    }
+                }
+                world.resource_mut::<Current>().name = name;
+                Flow::Files { scene: h, files }
+            } else { Flow::Scene(name, h) }
+        }
+        Flow::Files { scene, files } => {
+            let waiting = files.iter().any(|(_, f)| {
+                let s = server.load_state(f.id());
+                !s.is_failed() && !server.is_loaded_with_dependencies(f.id())
+            });
+            if waiting { Flow::Files { scene, files } } else {
+                for (p, f) in &files {
+                    if server.load_state(f.id()).is_failed() { script::error(world, format!("arquivo '{p}' nao carregou")); }
+                }
+                let def = world.resource::<Assets<SceneAsset>>().get(&scene).unwrap().0.clone();
+                // Segura os arquivos na memoria: os moldes podem precisar deles mais tarde.
+                world.resource_mut::<Current>().files = files;
+                spawn::scene(world, def);
+                Flow::Warmup(5)
+            }
+        }
+        Flow::Warmup(0) => { if !world.contains_resource::<EditMode>() { world.resource_mut::<Time<Virtual>>().unpause(); } Flow::Running }
+        Flow::Warmup(n) => Flow::Warmup(n - 1),
+        Flow::Running => match script::take_scene_request(world) {
+            Some(name) => { world.resource_mut::<Time<Virtual>>().pause(); spawn::clear(world); open(world, &server, name) }
+            None => Flow::Running,
+        },
+        Flow::Failed => Flow::Failed,
+    };
+    *world.resource_mut::<Flow>() = next;
+}
+fn open(world: &mut World, server: &AssetServer, name: String) -> Flow {
+    let Some(root) = world.get_resource::<DiskRoot>().cloned() else {
+        let h = server.load(format!("scenes/{name}.scene.json"));
+        return Flow::Scene(name, h);
+    };
+    match core::ops::load_scene(&root.0, &name) {
+        Ok(s) => { let h = world.resource_mut::<Assets<SceneAsset>>().add(SceneAsset(s)); Flow::Scene(name, h) }
+        Err(e) => { script::error(world, e); Flow::Failed }
+    }
+}

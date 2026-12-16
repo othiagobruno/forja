@@ -1,0 +1,463 @@
+//! Formato de projeto e de cena da Forja. Nao depende do motor grafico: a CLI e o MCP usam so isto.
+pub mod ops;
+pub mod validate;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+pub type V3 = [f32; 3];
+
+fn yes() -> bool { true }
+fn one() -> f32 { 1.0 }
+fn v1() -> V3 { [1.0; 3] }
+fn white() -> String { "#ffffff".into() }
+fn is_true(b: &bool) -> bool { *b }
+fn is_zero(v: &V3) -> bool { *v == [0.0; 3] }
+fn is_one(v: &V3) -> bool { *v == [1.0; 3] }
+
+/// `forja.json`, na raiz do projeto.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Project {
+    pub name: String,
+    /// Identificador do app nas lojas, por exemplo com.estudio.jogo
+    pub bundle_id: String,
+    #[serde(default = "version")]
+    pub version: String,
+    /// Nome da cena inicial, sem pasta nem extensao
+    pub start_scene: String,
+    #[serde(default)]
+    pub orientation: Orientation,
+}
+fn version() -> String { "0.1.0".into() }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Orientation { #[default] Portrait, Landscape }
+
+/// `scenes/<nome>.scene.json`
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Scene {
+    #[serde(default)]
+    pub settings: SceneSettings,
+    #[serde(default)]
+    pub objects: Vec<GameObject>,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields, default)]
+pub struct SceneSettings {
+    pub gravity: V3,
+    pub sky_color: String,
+    pub ambient_color: String,
+    /// Luz ambiente. 80 = escuro, 400 = dia claro
+    pub ambient_brightness: f32,
+    /// Distancia em que a nevoa cobre tudo. null = sem nevoa
+    pub fog_end: Option<f32>,
+    pub bloom: bool,
+}
+impl Default for SceneSettings {
+    fn default() -> Self {
+        Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
+            ambient_brightness: 300.0, fog_end: None, bloom: false }
+    }
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct GameObject {
+    /// Nome unico na cena. Scripts e comandos usam este nome
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+    /// false = nao aparece no jogo, mas serve de molde para `create(id, x, y, z)` nos scripts
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub active: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    /// Metros, Y para cima, -Z para frente
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub position: V3,
+    /// Graus em X, Y, Z
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rotation: V3,
+    #[serde(default = "v1", skip_serializing_if = "is_one")]
+    pub scale: V3,
+    #[serde(default)]
+    pub components: Components,
+}
+
+macro_rules! components {
+    ($($(#[$m:meta])* $name:ident : $ty:ty),* $(,)?) => {
+        /// Cada componente aparece no maximo uma vez por objeto.
+        #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default)]
+        #[serde(deny_unknown_fields)]
+        pub struct Components {
+            $($(#[$m])* #[serde(default, skip_serializing_if = "Option::is_none")] pub $name: Option<$ty>,)*
+        }
+        impl Components {
+            pub fn names(&self) -> Vec<&'static str> {
+                let mut v = vec![]; $(if self.$name.is_some() { v.push(stringify!($name)); })* v
+            }
+        }
+    };
+}
+components! {
+    /// Forma 3D simples com material
+    mesh: Mesh,
+    /// Modelo 3D .glb ou .gltf
+    model: Model,
+    /// Imagem 2D no mundo, sem luz
+    sprite: Sprite,
+    light: Light,
+    camera: Camera,
+    rigidbody: Rigidbody,
+    collider: Collider,
+    script: Script,
+    audio: Audio,
+    particles: Particles,
+    /// Texto na tela
+    text: Text,
+    /// Botao de toque na tela
+    button: Button,
+    /// Joystick virtual na tela
+    joystick: Joystick,
+    /// Barra de progresso na tela (vida, energia)
+    bar: Bar,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Shape { Box, Sphere, Capsule, Cylinder, Cone, Plane, Torus }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Mesh {
+    pub shape: Shape,
+    /// Largura, altura, profundidade em metros
+    #[serde(default = "v1")]
+    pub size: V3,
+    /// #rrggbb ou #rrggbbaa
+    #[serde(default = "white")]
+    pub color: String,
+    #[serde(default)]
+    pub metallic: f32,
+    #[serde(default = "rough")]
+    pub roughness: f32,
+    /// Brilho proprio. 0 = nenhum; acima de 1 aparece com bloom
+    #[serde(default)]
+    pub emissive: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub texture: Option<String>,
+}
+fn rough() -> f32 { 0.7 }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Model {
+    pub path: String,
+    /// Numero da animacao do arquivo que toca em repeticao
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation: Option<usize>,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Sprite {
+    pub image: String,
+    #[serde(default = "one")]
+    pub width: f32,
+    #[serde(default = "one")]
+    pub height: f32,
+    #[serde(default = "white")]
+    pub color: String,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum LightKind { Directional, Point, Spot }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Light {
+    pub kind: LightKind,
+    #[serde(default = "white")]
+    pub color: String,
+    /// directional: lux (10000 = dia). point e spot: lumens (100000 = forte)
+    pub intensity: f32,
+    #[serde(default = "range")]
+    pub range: f32,
+    /// Abertura do spot em graus
+    #[serde(default = "angle")]
+    pub angle: f32,
+    #[serde(default)]
+    pub shadows: bool,
+}
+fn range() -> f32 { 20.0 }
+fn angle() -> f32 { 45.0 }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields, default)]
+pub struct Camera {
+    /// Graus na vertical
+    pub fov: f32,
+    /// Altura visivel em metros; liga a camera 2D (ortografica)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub orthographic: Option<f32>,
+    /// id do objeto para seguir, mantendo a distancia inicial
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub follow: Option<String>,
+    /// Rapidez ao seguir. Maior = mais colado
+    pub follow_speed: f32,
+}
+impl Default for Camera {
+    fn default() -> Self { Self { fov: 60.0, orthographic: None, follow: None, follow_speed: 8.0 } }
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum BodyKind { Dynamic, Static, Kinematic }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Rigidbody {
+    pub kind: BodyKind,
+    #[serde(default = "one")]
+    pub mass: f32,
+    #[serde(default = "one")]
+    pub gravity_scale: f32,
+    #[serde(default)]
+    pub linear_damping: f32,
+    #[serde(default)]
+    pub angular_damping: f32,
+    #[serde(default)]
+    pub lock_rotation: bool,
+    /// Prende o corpo no plano XY, para jogos 2D
+    #[serde(default)]
+    pub lock_2d: bool,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Collider {
+    /// Sem este campo, usa a forma e o tamanho do mesh
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<Shape>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<V3>,
+    /// true = detecta o contato sem bloquear (moeda, linha de chegada)
+    #[serde(default)]
+    pub sensor: bool,
+    #[serde(default = "half")]
+    pub friction: f32,
+    /// 0 = nao quica, 1 = quica por completo
+    #[serde(default)]
+    pub bounce: f32,
+}
+fn half() -> f32 { 0.5 }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Script {
+    /// Caminho do arquivo .rhai
+    pub path: String,
+    /// Valores lidos no script como this.params.nome
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub params: BTreeMap<String, serde_json::Value>,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Audio {
+    /// .ogg ou .wav
+    pub path: String,
+    #[serde(default = "one")]
+    pub volume: f32,
+    #[serde(default)]
+    pub looped: bool,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields, default)]
+pub struct Particles {
+    /// Particulas por segundo. 0 = so quando o script chama emit(id, n)
+    pub rate: f32,
+    pub lifetime: f32,
+    pub speed: f32,
+    /// Abertura do jato em graus. 180 = todas as direcoes
+    pub spread: f32,
+    pub direction: V3,
+    pub gravity: f32,
+    pub size: f32,
+    pub size_end: f32,
+    pub color: String,
+    pub emissive: f32,
+}
+impl Default for Particles {
+    fn default() -> Self {
+        Self { rate: 0.0, lifetime: 0.8, speed: 4.0, spread: 60.0, direction: [0.0, 1.0, 0.0],
+            gravity: -9.0, size: 0.15, size_end: 0.0, color: "#ffd24a".into(), emissive: 0.0 }
+    }
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Anchor {
+    #[default] TopLeft, Top, TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight,
+}
+impl Anchor {
+    /// Fracao da tela, com 0,0 no canto superior esquerdo
+    pub fn fraction(self) -> [f32; 2] {
+        use Anchor::*;
+        let x = match self { TopLeft | Left | BottomLeft => 0.0, Top | Center | Bottom => 0.5, _ => 1.0 };
+        let y = match self { TopLeft | Top | TopRight => 0.0, Left | Center | Right => 0.5, _ => 1.0 };
+        [x, y]
+    }
+}
+
+/// Lado menor da tela, em pontos de projeto. Toda interface e escalada a partir dele.
+pub const UI_SHORT_SIDE: f32 = 390.0;
+
+/// Margem [cima, direita, baixo, esquerda] livre de entalhe e barra do sistema.
+/// Estimada pelo formato da tela; telas alongadas sao tratadas como telas com entalhe.
+pub fn safe_insets(screen: [f32; 2]) -> [f32; 4] {
+    let k = screen[0].min(screen[1]) / UI_SHORT_SIDE;
+    if screen[0].max(screen[1]) / screen[0].min(screen[1]) < 1.9 { [0.0; 4] }
+    else if screen[1] > screen[0] { [54.0 * k, 0.0, 30.0 * k, 0.0] }
+    else { [0.0, 54.0 * k, 20.0 * k, 54.0 * k] }
+}
+
+/// Retangulo [x, y, largura, altura] em pixels logicos, ja dentro da area segura.
+pub fn ui_rect(anchor: Anchor, offset: [f32; 2], size: [f32; 2], screen: [f32; 2]) -> [f32; 4] {
+    let k = screen[0].min(screen[1]) / UI_SHORT_SIDE;
+    let [t, r, b, l] = safe_insets(screen);
+    let f = anchor.fraction();
+    let (w, h) = (size[0] * k, size[1] * k);
+    [l + f[0] * (screen[0] - l - r - w) + offset[0] * k, t + f[1] * (screen[1] - t - b - h) + offset[1] * k, w, h]
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Text {
+    pub text: String,
+    #[serde(default = "font")]
+    pub size: f32,
+    #[serde(default = "white")]
+    pub color: String,
+    #[serde(default)]
+    pub anchor: Anchor,
+    /// Deslocamento em pontos (tela = 390 no lado menor). Y cresce para baixo
+    #[serde(default)]
+    pub offset: [f32; 2],
+}
+fn font() -> f32 { 24.0 }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Button {
+    /// Nome lido em pressed(nome), just_pressed(nome)
+    pub action: String,
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub anchor: Anchor,
+    #[serde(default)]
+    pub offset: [f32; 2],
+    #[serde(default = "btn")]
+    pub size: [f32; 2],
+    #[serde(default = "btn_color")]
+    pub color: String,
+    /// Tecla equivalente no computador, por exemplo Space
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+}
+fn btn() -> [f32; 2] { [88.0, 88.0] }
+fn btn_color() -> String { "#2f6fedcc".into() }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Joystick {
+    /// Nome lido em axis(nome). No computador responde a WASD e setas
+    pub action: String,
+    #[serde(default)]
+    pub anchor: Anchor,
+    #[serde(default)]
+    pub offset: [f32; 2],
+    /// Diametro
+    #[serde(default = "joy")]
+    pub size: f32,
+}
+fn joy() -> f32 { 130.0 }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Bar {
+    /// 0 a 1
+    #[serde(default = "one")]
+    pub value: f32,
+    #[serde(default = "bar_color")]
+    pub color: String,
+    #[serde(default)]
+    pub anchor: Anchor,
+    #[serde(default)]
+    pub offset: [f32; 2],
+    #[serde(default = "bar_size")]
+    pub size: [f32; 2],
+}
+fn bar_color() -> String { "#3ecf6b".into() }
+fn bar_size() -> [f32; 2] { [160.0, 16.0] }
+
+/// Converte #rrggbb ou #rrggbbaa em RGBA de 0 a 1.
+pub fn parse_color(s: &str) -> Option<[f32; 4]> {
+    let h = s.strip_prefix('#')?;
+    if !h.is_ascii() || (h.len() != 6 && h.len() != 8) { return None; }
+    let b = |i: usize| u8::from_str_radix(h.get(i..i + 2)?, 16).ok().map(|v| v as f32 / 255.0);
+    Some([b(0)?, b(2)?, b(4)?, if h.len() == 8 { b(6)? } else { 1.0 }])
+}
+
+/// Roteiro de uma execucao automatica: entradas, capturas e verificacoes.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields, default)]
+pub struct RunPlan {
+    /// Cena a executar. Sem isto, usa a inicial
+    pub scene: Option<String>,
+    /// Quadros a simular, a 60 por segundo
+    pub frames: u32,
+    /// Semente do random(): mesma semente, mesmo resultado
+    pub seed: u64,
+    pub inputs: Vec<InputEvent>,
+    /// Codigo Rhai de um jogador automatico, com fn on_update(dt). Enxerga o jogo com as funcoes de script
+    /// e joga com bot_axis(acao, x, y) e bot_press(acao). Melhor que inputs quando o jogo tem acaso ou alvos moveis
+    pub bot: Option<String>,
+    /// Termina antes de frames quando esta expressao fica verdadeira, por exemplo get_var("state") == "win"
+    pub until: Option<String>,
+    /// Quadros em que a tela e salva em PNG
+    pub screenshots: Vec<u32>,
+    /// Largura e altura das capturas, em pixels
+    pub screen: [u32; 2],
+    /// ids cuja posicao entra no relatorio a cada 10 quadros
+    pub track: Vec<String>,
+    /// Expressoes de script que devem ser verdadeiras no fim, por exemplo get_var("score") >= 3
+    pub expect: Vec<String>,
+}
+impl Default for RunPlan {
+    fn default() -> Self {
+        Self { scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], screen: [390, 844], track: vec![], expect: vec![] }
+    }
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]
+pub enum InputEvent {
+    /// Toque real na tela; x e y de 0 a 1
+    Touch { frame: u32, x: f32, y: f32, #[serde(default = "tap")] frames: u32,
+        /// Arrasta ate este ponto durante o toque
+        #[serde(default)] to: Option<[f32; 2]> },
+    /// Segura um botao pelo nome da acao
+    Button { frame: u32, action: String, #[serde(default = "tap")] frames: u32 },
+    /// Segura um joystick pelo nome da acao; x e y de -1 a 1, y positivo = para cima
+    Axis { frame: u32, action: String, x: f32, y: f32, frames: u32 },
+}
+fn tap() -> u32 { 3 }

@@ -1,0 +1,9 @@
+target/
+dist/
+.forja/
+.DS_Store
+*.log
+templates/android/.gradle/
+templates/android/build/
+templates/android/app/build/
+templates/android/local.properties

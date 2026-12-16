@@ -1,0 +1,15 @@
+[package]
+name = "forja_player"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+[lib]
+name = "forja_player"
+crate-type = ["lib", "cdylib"]
+[dependencies]
+bevy.workspace = true
+forja_runtime.workspace = true
+serde_json.workspace = true
+[target.'cfg(target_os = "ios")'.dependencies]
+objc2 = "0.6.5"
+raw-window-handle = "0.6"

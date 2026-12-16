@@ -1,0 +1,200 @@
+//! O documento aberto: cena, selecao, desfazer e sincronia com o disco (onde a IA tambem escreve).
+use bevy::prelude::*;
+use forja_core::{GameObject, Project, Scene, ops, validate::{Issue, validate}};
+use std::{collections::HashMap, path::{Path, PathBuf}, time::{Instant, SystemTime}};
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Mode { Edit, Play, Paused }
+#[derive(Clone, Copy, PartialEq)]
+pub enum Tab { Scene, Game, Code }
+#[derive(Clone, Copy, PartialEq)]
+pub enum Tool { Move, Rotate, Scale }
+#[derive(Clone, Copy, PartialEq)]
+pub enum Level { Info, Ai, Ok, Warn, Error }
+/// Pedido que precisa do mundo inteiro do motor.
+pub enum Act { Open(PathBuf), Scene(String), Show, Play, Pause, Stop, Files(Vec<String>) }
+
+pub struct Code { pub path: String, pub text: String, pub saved: String, pub error: Option<String> }
+
+pub struct Doc {
+    pub root: PathBuf,
+    pub project: Project,
+    pub scenes: Vec<String>,
+    pub files: Vec<String>,
+    pub name: String,
+    pub scene: Scene,
+    disk: String,
+    undo: Vec<Scene>,
+    redo: Vec<Scene>,
+    /// Cena antes da mudanca em andamento; arrastar um valor vira um passo so de desfazer
+    base: Option<(Scene, Instant)>,
+    pub issues: Vec<Issue>,
+    stamps: HashMap<String, SystemTime>,
+    polled: Instant,
+    /// Objetos que a IA acabou de mexer, para piscarem na tela
+    pub flash: HashMap<String, Instant>,
+}
+
+#[derive(Resource)]
+pub struct Ed {
+    pub doc: Option<Doc>,
+    pub selected: Option<String>,
+    pub mode: Mode,
+    pub tab: Tab,
+    pub tool: Tool,
+    pub device: usize,
+    pub landscape: bool,
+    pub code: Option<Code>,
+    pub log: Vec<(Level, String)>,
+    pub acts: Vec<Act>,
+    pub search: String,
+    pub new_name: String,
+    pub recent: Vec<PathBuf>,
+    pub show_ai: bool,
+    pub problems: bool,
+    pub seen: (usize, usize),
+    pub busy: Option<String>,
+    pub tx: std::sync::Mutex<std::sync::mpsc::Sender<Back>>,
+    pub rx: std::sync::Mutex<std::sync::mpsc::Receiver<Back>>,
+}
+/// Resposta de um trabalho em segundo plano.
+pub enum Back { Folder(PathBuf), NewAt(PathBuf), Built(Result<String, String>) }
+
+fn recent_file() -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja/recent.json") }
+
+impl Default for Ed {
+    fn default() -> Self {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: None, log: vec![], acts: vec![], search: String::new(),
+            new_name: "Meu Jogo".into(), recent: recent.into_iter().filter(|p| p.join("forja.json").is_file()).collect(), show_ai: false, problems: false, seen: (0, 0), busy: None, tx: tx.into(), rx: rx.into() }
+    }
+}
+impl Ed {
+    pub fn say(&mut self, l: Level, m: impl Into<String>) { self.log.push((l, m.into())); if self.log.len() > 500 { self.log.remove(0); } }
+    pub fn remember(&mut self, p: &Path) {
+        self.recent.retain(|x| x != p);
+        self.recent.insert(0, p.into());
+        self.recent.truncate(8);
+        let _ = ops::write(&recent_file(), &serde_json::to_string(&self.recent).unwrap());
+    }
+    pub fn object(&self) -> Option<&GameObject> { let s = self.selected.as_ref()?; self.doc.as_ref()?.scene.objects.iter().find(|o| &o.id == s) }
+    /// Mudanca feita pela pessoa: aparece ja, e e gravada quando ela solta.
+    pub fn edit(&mut self, f: impl FnOnce(&mut Scene)) {
+        let Some(d) = &mut self.doc else { return };
+        if self.mode != Mode::Edit { return; }
+        match &mut d.base { Some(b) => b.1 = Instant::now(), None => d.base = Some((d.scene.clone(), Instant::now())) }
+        f(&mut d.scene);
+        self.acts.push(Act::Show);
+    }
+    /// Como edit, mas sem remontar a cena: quem chama ja mexeu no motor.
+    pub fn edit_quiet(&mut self, f: impl FnOnce(&mut Scene)) { let n = self.acts.len(); self.edit(f); self.acts.truncate(n); }
+    pub fn commit(&mut self, force: bool) {
+        let Some(d) = &mut self.doc else { return };
+        if !force && d.base.as_ref().is_none_or(|b| b.1.elapsed().as_millis() < 350) { return; }
+        let Some((old, _)) = d.base.take() else { return };
+        d.undo.push(old);
+        if d.undo.len() > 200 { d.undo.remove(0); }
+        d.redo.clear();
+        if let Err(e) = d.save() { self.say(Level::Error, e); }
+    }
+    pub fn step(&mut self, back: bool) {
+        if self.mode != Mode::Edit { return; }
+        self.commit(true);
+        let Some(d) = &mut self.doc else { return };
+        let (from, to) = if back { (&mut d.undo, &mut d.redo) } else { (&mut d.redo, &mut d.undo) };
+        let Some(s) = from.pop() else { return };
+        to.push(std::mem::replace(&mut d.scene, s));
+        let r = d.save();
+        if self.object().is_none() { self.selected = None; }
+        if let Err(e) = r { self.say(Level::Error, e); }
+        self.acts.push(Act::Show);
+    }
+    pub fn can(&self) -> (bool, bool) { self.doc.as_ref().map(|d| (!d.undo.is_empty() || d.base.is_some(), !d.redo.is_empty())).unwrap_or_default() }
+
+    /// Confere o disco 3 vezes por segundo. A IA escreve pelo MCP e a tela acompanha.
+    pub fn poll(&mut self) {
+        let Some(d) = &mut self.doc else { return };
+        if d.polled.elapsed().as_millis() < 330 { return; }
+        d.polled = Instant::now();
+        d.flash.retain(|_, t| t.elapsed().as_secs_f32() < 2.5);
+        let mut notes = vec![];
+        let mut reload = vec![];
+        d.scenes = ops::list_scenes(&d.root);
+        d.files = list_files(&d.root);
+        for f in d.files.clone() {
+            let Ok(t) = std::fs::metadata(d.root.join(&f)).and_then(|m| m.modified()) else { continue };
+            match d.stamps.insert(f.clone(), t) {
+                Some(old) if old != t => { if f.ends_with(".rhai") { d.issues = validate(&d.root, &d.scene); } reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
+                None => { d.issues = validate(&d.root, &d.scene); notes.push((Level::Ai, format!("{f} foi criado"))); }
+                _ => {}
+            }
+        }
+        let mut show = false;
+        if d.base.is_none() && let Ok(text) = std::fs::read_to_string(ops::scene_path(&d.root, &d.name).unwrap()) && text != d.disk {
+            d.disk = text.clone();
+            match serde_json::from_str::<Scene>(&text) {
+                Ok(s) => {
+                    let key = |o: &GameObject| serde_json::to_string(o).unwrap();
+                    let old: HashMap<&str, String> = d.scene.objects.iter().map(|o| (o.id.as_str(), key(o))).collect();
+                    let (mut add, mut chg) = (vec![], vec![]);
+                    for o in &s.objects { match old.get(o.id.as_str()) { None => add.push(o.id.clone()), Some(k) if *k != key(o) => chg.push(o.id.clone()), _ => {} } }
+                    let del = d.scene.objects.iter().filter(|o| !s.objects.iter().any(|n| n.id == o.id)).count();
+                    for i in add.iter().chain(&chg) { d.flash.insert(i.clone(), Instant::now()); }
+                    let names = |v: &[String]| if v.len() > 4 { format!("{} e mais {}", v[..4].join(", "), v.len() - 4) } else { v.join(", ") };
+                    let mut p = vec![];
+                    if !add.is_empty() { p.push(format!("criou {}", names(&add))); }
+                    if !chg.is_empty() { p.push(format!("mudou {}", names(&chg))); }
+                    if del > 0 { p.push(format!("removeu {del}")); }
+                    notes.push((Level::Ai, format!("Cena alterada por fora: {}", if p.is_empty() { "configurações".into() } else { p.join("; ") })));
+                    d.undo.push(std::mem::replace(&mut d.scene, s));
+                    d.redo.clear();
+                    d.issues = validate(&d.root, &d.scene);
+                    show = true;
+                }
+                Err(e) => notes.push((Level::Error, format!("A cena no disco tem um erro e nao foi carregada: {e}"))),
+            }
+        }
+        if let Some(c) = &mut self.code && reload.contains(&c.path) && c.text == c.saved && let Ok(t) = std::fs::read_to_string(d.root.join(&c.path)) { c.text = t.clone(); c.saved = t; c.error = None; }
+        for (l, m) in notes { self.say(l, m); }
+        if !reload.is_empty() { self.acts.push(Act::Files(reload)); }
+        if show { if self.object().is_none() { self.selected = None; } self.acts.push(Act::Show); }
+    }
+}
+fn list_files(root: &Path) -> Vec<String> {
+    fn walk(root: &Path, d: &Path, out: &mut Vec<String>) {
+        for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if e.file_name().to_string_lossy().starts_with('.') || p.extension().is_some_and(|x| x.to_string_lossy().starts_with("tmp")) { continue; }
+            if p.is_dir() { walk(root, &p, out); } else if let Ok(r) = p.strip_prefix(root) { out.push(r.to_string_lossy().into()); }
+        }
+    }
+    let mut v = vec![];
+    for d in ["scripts", "models", "images", "sounds"] { walk(root, &root.join(d), &mut v); }
+    v.sort();
+    v
+}
+impl Doc {
+    pub fn open(root: &Path, scene: Option<&str>) -> Result<Doc, String> {
+        let root = root.canonicalize().map_err(|e| format!("{}: {e}", root.display()))?;
+        let project = ops::load_project(&root)?;
+        let name = scene.unwrap_or(&project.start_scene).to_string();
+        let scene = ops::load_scene(&root, &name)?;
+        let disk = std::fs::read_to_string(ops::scene_path(&root, &name)?).map_err(|e| e.to_string())?;
+        let files = list_files(&root);
+        let stamps = files.iter().filter_map(|f| Some((f.clone(), std::fs::metadata(root.join(f)).ok()?.modified().ok()?))).collect();
+        Ok(Doc { issues: validate(&root, &scene), scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), root })
+    }
+    fn save(&mut self) -> Result<(), String> {
+        ops::save_scene(&self.root, &self.name, &self.scene)?;
+        self.disk = std::fs::read_to_string(ops::scene_path(&self.root, &self.name)?).map_err(|e| e.to_string())?;
+        self.issues = validate(&self.root, &self.scene);
+        Ok(())
+    }
+    pub fn free_id(&self, base: &str) -> String {
+        let base = base.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('_');
+        let has = |s: &str| self.scene.objects.iter().any(|o| o.id == s);
+        if !has(base) { return base.into(); }
+        (2..).map(|n| format!("{base}_{n}")).find(|s| !has(s)).unwrap()
+    }
+}

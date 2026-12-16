@@ -1,0 +1,7 @@
+{
+  "name": "Ilha das Moedas",
+  "bundle_id": "com.forja.ilha",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "portrait"
+}

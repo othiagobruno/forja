@@ -1,0 +1,892 @@
+{
+  "settings": {
+    "gravity": [
+      0.0,
+      -9.81,
+      0.0
+    ],
+    "sky_color": "#8fd0f5",
+    "ambient_color": "#ffffff",
+    "ambient_brightness": 330.0,
+    "fog_end": 60.0,
+    "bloom": true
+  },
+  "objects": [
+    {
+      "id": "camera",
+      "position": [
+        0.0,
+        7.5,
+        9.5
+      ],
+      "rotation": [
+        -34.0,
+        0.0,
+        0.0
+      ],
+      "components": {
+        "camera": {
+          "fov": 60.0,
+          "follow": "player",
+          "follow_speed": 6.0
+        }
+      }
+    },
+    {
+      "id": "sun",
+      "rotation": [
+        -52.0,
+        38.0,
+        0.0
+      ],
+      "components": {
+        "light": {
+          "kind": "directional",
+          "color": "#fff1d6",
+          "intensity": 7200.0,
+          "range": 20.0,
+          "angle": 45.0,
+          "shadows": true
+        }
+      }
+    },
+    {
+      "id": "player",
+      "tags": [
+        "player"
+      ],
+      "position": [
+        0.0,
+        1.2,
+        2.0
+      ],
+      "components": {
+        "mesh": {
+          "shape": "capsule",
+          "size": [
+            0.8,
+            1.3,
+            0.8
+          ],
+          "color": "#ff7a3d",
+          "metallic": 0.0,
+          "roughness": 0.4,
+          "emissive": 0.0
+        },
+        "rigidbody": {
+          "kind": "dynamic",
+          "mass": 1.0,
+          "gravity_scale": 1.0,
+          "linear_damping": 0.0,
+          "angular_damping": 0.0,
+          "lock_rotation": true,
+          "lock_2d": false
+        },
+        "collider": {
+          "sensor": false,
+          "friction": 0.0,
+          "bounce": 0.0
+        },
+        "script": {
+          "path": "scripts/player.rhai",
+          "params": {
+            "jump": 6.5,
+            "speed": 5.5
+          }
+        }
+      }
+    },
+    {
+      "id": "eye_l",
+      "parent": "player",
+      "position": [
+        -0.16,
+        0.3,
+        -0.35
+      ],
+      "components": {
+        "mesh": {
+          "shape": "sphere",
+          "size": [
+            0.16,
+            0.16,
+            0.16
+          ],
+          "color": "#20242c",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "eye_r",
+      "parent": "player",
+      "position": [
+        0.16,
+        0.3,
+        -0.35
+      ],
+      "components": {
+        "mesh": {
+          "shape": "sphere",
+          "size": [
+            0.16,
+            0.16,
+            0.16
+          ],
+          "color": "#20242c",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "dust",
+      "parent": "player",
+      "position": [
+        0.0,
+        -0.6,
+        0.0
+      ],
+      "components": {
+        "particles": {
+          "rate": 0.0,
+          "lifetime": 0.5,
+          "speed": 2.5,
+          "spread": 170.0,
+          "direction": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "gravity": -2.0,
+          "size": 0.16,
+          "size_end": 0.0,
+          "color": "#efe3cf",
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "sparkle",
+      "components": {
+        "particles": {
+          "rate": 0.0,
+          "lifetime": 0.6,
+          "speed": 4.0,
+          "spread": 360.0,
+          "direction": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "gravity": -9.0,
+          "size": 0.14,
+          "size_end": 0.0,
+          "color": "#ffd84a",
+          "emissive": 3.0
+        }
+      }
+    },
+    {
+      "id": "level",
+      "components": {
+        "script": {
+          "path": "scripts/level.rhai"
+        }
+      }
+    },
+    {
+      "id": "coin",
+      "active": false,
+      "tags": [
+        "coin"
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cylinder",
+          "size": [
+            0.7,
+            0.12,
+            0.7
+          ],
+          "color": "#ffc933",
+          "metallic": 0.6,
+          "roughness": 0.25,
+          "emissive": 0.5
+        },
+        "collider": {
+          "shape": "sphere",
+          "size": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "sensor": true,
+          "friction": 0.5,
+          "bounce": 0.0
+        },
+        "script": {
+          "path": "scripts/coin.rhai"
+        }
+      }
+    },
+    {
+      "id": "island_1",
+      "position": [
+        0.0,
+        -0.5,
+        0.0
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            10.0,
+            1.0,
+            9.0
+          ],
+          "color": "#7cc96b",
+          "metallic": 0.0,
+          "roughness": 0.9,
+          "emissive": 0.0
+        },
+        "rigidbody": {
+          "kind": "static",
+          "mass": 1.0,
+          "gravity_scale": 1.0,
+          "linear_damping": 0.0,
+          "angular_damping": 0.0,
+          "lock_rotation": false,
+          "lock_2d": false
+        },
+        "collider": {
+          "sensor": false,
+          "friction": 0.5,
+          "bounce": 0.0
+        }
+      }
+    },
+    {
+      "id": "soil_1",
+      "position": [
+        0.0,
+        -1.9,
+        0.0
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            9.0,
+            1.8,
+            8.0
+          ],
+          "color": "#b98556",
+          "metallic": 0.0,
+          "roughness": 1.0,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "island_2",
+      "position": [
+        0.0,
+        -0.5,
+        -10.0
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            8.0,
+            1.0,
+            5.0
+          ],
+          "color": "#7cc96b",
+          "metallic": 0.0,
+          "roughness": 0.9,
+          "emissive": 0.0
+        },
+        "rigidbody": {
+          "kind": "static",
+          "mass": 1.0,
+          "gravity_scale": 1.0,
+          "linear_damping": 0.0,
+          "angular_damping": 0.0,
+          "lock_rotation": false,
+          "lock_2d": false
+        },
+        "collider": {
+          "sensor": false,
+          "friction": 0.5,
+          "bounce": 0.0
+        }
+      }
+    },
+    {
+      "id": "soil_2",
+      "position": [
+        0.0,
+        -1.9,
+        -10.0
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            7.0,
+            1.8,
+            4.0
+          ],
+          "color": "#b98556",
+          "metallic": 0.0,
+          "roughness": 1.0,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "step",
+      "position": [
+        0.0,
+        0.75,
+        -11.0
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            2.4,
+            1.5,
+            1.6
+          ],
+          "color": "#d9d3c7",
+          "metallic": 0.0,
+          "roughness": 0.9,
+          "emissive": 0.0
+        },
+        "rigidbody": {
+          "kind": "static",
+          "mass": 1.0,
+          "gravity_scale": 1.0,
+          "linear_damping": 0.0,
+          "angular_damping": 0.0,
+          "lock_rotation": false,
+          "lock_2d": false
+        },
+        "collider": {
+          "sensor": false,
+          "friction": 0.5,
+          "bounce": 0.0
+        }
+      }
+    },
+    {
+      "id": "bridge",
+      "position": [
+        0.0,
+        -0.35,
+        -6.0
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            2.2,
+            0.7,
+            3.2
+          ],
+          "color": "#c99a62",
+          "metallic": 0.0,
+          "roughness": 0.9,
+          "emissive": 0.0
+        },
+        "rigidbody": {
+          "kind": "static",
+          "mass": 1.0,
+          "gravity_scale": 1.0,
+          "linear_damping": 0.0,
+          "angular_damping": 0.0,
+          "lock_rotation": false,
+          "lock_2d": false
+        },
+        "collider": {
+          "sensor": false,
+          "friction": 0.5,
+          "bounce": 0.0
+        }
+      }
+    },
+    {
+      "id": "raft",
+      "position": [
+        0.0,
+        -0.3,
+        -15.2
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            2.6,
+            0.6,
+            2.6
+          ],
+          "color": "#5aa9e6",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        },
+        "rigidbody": {
+          "kind": "kinematic",
+          "mass": 1.0,
+          "gravity_scale": 1.0,
+          "linear_damping": 0.0,
+          "angular_damping": 0.0,
+          "lock_rotation": false,
+          "lock_2d": false
+        },
+        "collider": {
+          "sensor": false,
+          "friction": 1.0,
+          "bounce": 0.0
+        },
+        "script": {
+          "path": "scripts/mover.rhai",
+          "params": {
+            "period": 5,
+            "x": 0,
+            "z": 1.3
+          }
+        }
+      }
+    },
+    {
+      "id": "island_3",
+      "position": [
+        0.0,
+        -0.5,
+        -21.5
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            9.0,
+            1.0,
+            7.0
+          ],
+          "color": "#7cc96b",
+          "metallic": 0.0,
+          "roughness": 0.9,
+          "emissive": 0.0
+        },
+        "rigidbody": {
+          "kind": "static",
+          "mass": 1.0,
+          "gravity_scale": 1.0,
+          "linear_damping": 0.0,
+          "angular_damping": 0.0,
+          "lock_rotation": false,
+          "lock_2d": false
+        },
+        "collider": {
+          "sensor": false,
+          "friction": 0.5,
+          "bounce": 0.0
+        }
+      }
+    },
+    {
+      "id": "soil_3",
+      "position": [
+        0.0,
+        -1.9,
+        -21.5
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            8.0,
+            1.8,
+            6.0
+          ],
+          "color": "#b98556",
+          "metallic": 0.0,
+          "roughness": 1.0,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "saw",
+      "tags": [
+        "hazard"
+      ],
+      "position": [
+        0.0,
+        0.5,
+        -8.7
+      ],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [
+            1.4,
+            0.25,
+            0.25
+          ],
+          "color": "#e2483d",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.4
+        },
+        "rigidbody": {
+          "kind": "kinematic",
+          "mass": 1.0,
+          "gravity_scale": 1.0,
+          "linear_damping": 0.0,
+          "angular_damping": 0.0,
+          "lock_rotation": false,
+          "lock_2d": false
+        },
+        "collider": {
+          "sensor": false,
+          "friction": 0.5,
+          "bounce": 0.0
+        },
+        "script": {
+          "path": "scripts/mover.rhai",
+          "params": {
+            "period": 3.2,
+            "spin": 240,
+            "x": 2.6,
+            "z": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "score",
+      "components": {
+        "text": {
+          "text": "0",
+          "size": 34.0,
+          "color": "#ffffff",
+          "anchor": "top",
+          "offset": [
+            0.0,
+            6.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "best",
+      "components": {
+        "text": {
+          "text": "",
+          "size": 15.0,
+          "color": "#ffffff",
+          "anchor": "top_right",
+          "offset": [
+            0.0,
+            12.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "life",
+      "components": {
+        "bar": {
+          "value": 1.0,
+          "color": "#ff5d5d",
+          "anchor": "top_left",
+          "offset": [
+            16.0,
+            16.0
+          ],
+          "size": [
+            96.0,
+            14.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "message",
+      "components": {
+        "text": {
+          "text": "",
+          "size": 26.0,
+          "color": "#ffffff",
+          "anchor": "center",
+          "offset": [
+            0.0,
+            -60.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "move",
+      "components": {
+        "joystick": {
+          "action": "move",
+          "anchor": "bottom_left",
+          "offset": [
+            22.0,
+            -18.0
+          ],
+          "size": 130.0
+        }
+      }
+    },
+    {
+      "id": "jump",
+      "components": {
+        "button": {
+          "action": "jump",
+          "label": "Pular",
+          "anchor": "bottom_right",
+          "offset": [
+            -24.0,
+            -26.0
+          ],
+          "size": [
+            96.0,
+            96.0
+          ],
+          "color": "#2f6fedcc",
+          "key": "Space"
+        }
+      }
+    },
+    {
+      "id": "trunk_0",
+      "position": [
+        -4.0,
+        0.5,
+        -3.2
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            1.0,
+            0.3
+          ],
+          "color": "#8a5a3a",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "leaf_0",
+      "position": [
+        -4.0,
+        1.7,
+        -3.2
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cone",
+          "size": [
+            1.5,
+            1.9,
+            1.5
+          ],
+          "color": "#3f9d58",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "trunk_1",
+      "position": [
+        4.1,
+        0.5,
+        -2.6
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            1.0,
+            0.3
+          ],
+          "color": "#8a5a3a",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "leaf_1",
+      "position": [
+        4.1,
+        1.7,
+        -2.6
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cone",
+          "size": [
+            1.5,
+            1.9,
+            1.5
+          ],
+          "color": "#3f9d58",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "trunk_2",
+      "position": [
+        -3.2,
+        0.5,
+        -11.4
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            1.0,
+            0.3
+          ],
+          "color": "#8a5a3a",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "leaf_2",
+      "position": [
+        -3.2,
+        1.7,
+        -11.4
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cone",
+          "size": [
+            1.5,
+            1.9,
+            1.5
+          ],
+          "color": "#3f9d58",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "trunk_3",
+      "position": [
+        3.8,
+        0.5,
+        -23.8
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            1.0,
+            0.3
+          ],
+          "color": "#8a5a3a",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "leaf_3",
+      "position": [
+        3.8,
+        1.7,
+        -23.8
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cone",
+          "size": [
+            1.5,
+            1.9,
+            1.5
+          ],
+          "color": "#3f9d58",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "trunk_4",
+      "position": [
+        -3.8,
+        0.5,
+        -23.0
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cylinder",
+          "size": [
+            0.3,
+            1.0,
+            0.3
+          ],
+          "color": "#8a5a3a",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    },
+    {
+      "id": "leaf_4",
+      "position": [
+        -3.8,
+        1.7,
+        -23.0
+      ],
+      "components": {
+        "mesh": {
+          "shape": "cone",
+          "size": [
+            1.5,
+            1.9,
+            1.5
+          ],
+          "color": "#3f9d58",
+          "metallic": 0.0,
+          "roughness": 0.7,
+          "emissive": 0.0
+        }
+      }
+    }
+  ]
+}

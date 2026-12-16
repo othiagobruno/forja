@@ -1,0 +1,205 @@
+//! Transforma a descricao dos objetos em entidades do motor.
+use crate::{core::*, *};
+use bevy::{camera::{ScalingMode, RenderTarget}, light::CascadeShadowConfigBuilder, core_pipeline::tonemapping::Tonemapping, post_process::bloom::Bloom, world_serialization::{WorldInstanceReady}};
+
+/// Reaproveita malhas e materiais iguais. Objetos iguais viram uma so chamada de desenho.
+#[derive(Resource, Default)]
+pub struct Cache { meshes: HashMap<String, Handle<bevy::prelude::Mesh>>, materials: HashMap<String, Handle<StandardMaterial>> }
+
+pub fn color(s: &str) -> Color {
+    let [r, g, b, a] = parse_color(s).unwrap_or([1.0, 0.0, 1.0, 1.0]);
+    Color::srgba(r, g, b, a)
+}
+pub fn rotation(d: V3) -> Quat { Quat::from_euler(EulerRot::YXZ, d[1].to_radians(), d[0].to_radians(), d[2].to_radians()) }
+
+pub fn mesh(world: &mut World, shape: Shape, s: V3) -> Handle<bevy::prelude::Mesh> {
+    let key = format!("{shape:?}{s:?}");
+    if let Some(h) = world.resource::<Cache>().meshes.get(&key) { return h.clone(); }
+    let r = s[0].min(s[2]) / 2.0;
+    let m: bevy::prelude::Mesh = match shape {
+        Shape::Box => Cuboid::new(s[0], s[1], s[2]).into(),
+        Shape::Sphere => Sphere::new(s[0] / 2.0).mesh().uv(32, 18),
+        Shape::Capsule => Capsule3d::new(r, (s[1] - 2.0 * r).max(0.01)).mesh().longitudes(24).latitudes(12).into(),
+        Shape::Cylinder => Cylinder::new(r, s[1]).mesh().resolution(28).into(),
+        Shape::Cone => Cone { radius: r, height: s[1] }.mesh().resolution(28).into(),
+        Shape::Plane => Plane3d::default().mesh().size(s[0], s[2]).into(),
+        Shape::Torus => bevy::prelude::Torus { minor_radius: s[1] / 2.0, major_radius: (s[0] - s[1]).max(0.01) / 2.0 }.mesh().into(),
+    };
+    let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(m);
+    world.resource_mut::<Cache>().meshes.insert(key, h.clone());
+    h
+}
+
+pub fn material(world: &mut World, c: &str, metallic: f32, roughness: f32, emissive: f32, texture: Option<&str>, unlit: bool) -> Handle<StandardMaterial> {
+    let key = format!("{c}|{metallic}|{roughness}|{emissive}|{texture:?}|{unlit}");
+    if let Some(h) = world.resource::<Cache>().materials.get(&key) { return h.clone(); }
+    let tex = texture.map(|t| world.resource::<AssetServer>().load::<Image>(t.to_string()));
+    let base = color(c);
+    let alpha = if unlit || base.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque };
+    let h = world.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial {
+        base_color: base, base_color_texture: tex, metallic, perceptual_roughness: roughness,
+        emissive: base.to_linear() * emissive, alpha_mode: alpha, unlit, cull_mode: if unlit { None } else { Some(bevy::render::render_resource::Face::Back) }, ..default()
+    });
+    world.resource_mut::<Cache>().materials.insert(key, h.clone());
+    h
+}
+pub fn mesh_material(world: &mut World, m: &core::Mesh) -> Handle<StandardMaterial> {
+    material(world, &m.color, m.metallic, m.roughness, m.emissive, m.texture.as_deref(), false)
+}
+
+fn collider(shape: Shape, s: V3) -> avian3d::prelude::Collider {
+    use avian3d::prelude::Collider as C;
+    let r = s[0].min(s[2]) / 2.0;
+    match shape {
+        Shape::Box => C::cuboid(s[0], s[1], s[2]),
+        Shape::Plane => C::cuboid(s[0], 0.02, s[2]),
+        Shape::Sphere => C::sphere(s[0] / 2.0),
+        Shape::Capsule => C::capsule(r, (s[1] - 2.0 * r).max(0.01)),
+        Shape::Cylinder => C::cylinder(r, s[1]),
+        Shape::Cone => C::cone(r, s[1]),
+        Shape::Torus => C::cylinder(s[0] / 2.0, s[1]),
+    }
+}
+/// Forma e tamanho efetivos do collider.
+pub fn collider_shape(c: &Components) -> Option<(Shape, V3)> {
+    let k = c.collider.as_ref()?;
+    let m = c.mesh.as_ref();
+    Some((k.shape.or(m.map(|m| m.shape))?, k.size.or(m.map(|m| m.size)).unwrap_or([1.0; 3])))
+}
+
+pub fn clear(world: &mut World) {
+    let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<fx::Particle>, With<fx::OneShot>)>>().iter(world).collect();
+    for e in all { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
+    world.resource_mut::<Index>().0.clear();
+    script::reset(world);
+}
+
+pub fn scene(world: &mut World, scene: core::Scene) {
+    let s = scene.settings.clone();
+    world.insert_resource(Gravity(Vec3::from(s.gravity)));
+    world.insert_resource(ClearColor(color(&s.sky_color)));
+    world.insert_resource(GlobalAmbientLight { color: color(&s.ambient_color), brightness: s.ambient_brightness, ..default() });
+    let objs = scene.objects.clone();
+    // Um molde inativo esconde tambem os filhos dele.
+    let active = |o: &GameObject| { let mut c = Some(o); while let Some(x) = c { if !x.active { return false; } c = x.parent.as_ref().and_then(|p| objs.iter().find(|y| &y.id == p)); } true };
+    let live: Vec<GameObject> = objs.iter().filter(|o| active(o)).cloned().collect();
+    world.resource_mut::<Current>().scene = Some(scene);
+    let mut has_camera = false;
+    for mut o in live.iter().cloned() {
+        if o.components.camera.is_some() && std::mem::replace(&mut has_camera, true) { o.components.camera = None; }
+        object(world, o);
+    }
+    for o in &live { link(world, o); }
+}
+fn link(world: &mut World, o: &GameObject) {
+    let Some(p) = &o.parent else { return };
+    let ix = &world.resource::<Index>().0;
+    if let (Some(&c), Some(&p)) = (ix.get(&o.id), ix.get(p)) { world.entity_mut(c).insert(ChildOf(p)); }
+}
+
+/// Copia um molde, com tudo que esta dentro dele.
+pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
+    let Some(scene) = world.resource::<Current>().scene.clone() else { return };
+    let mut family = vec![id.to_string()];
+    let mut i = 0;
+    while i < family.len() {
+        let p = family[i].clone();
+        family.extend(scene.objects.iter().filter(|o| o.parent.as_deref() == Some(&p)).map(|o| o.id.clone()));
+        i += 1;
+    }
+    let name = |x: &str| if x == id { new_id.to_string() } else { format!("{new_id}/{x}") };
+    let mut made = vec![];
+    for f in &family {
+        let Some(mut o) = scene.objects.iter().find(|o| &o.id == f).cloned() else { continue };
+        o.active = true;
+        o.parent = if f == id { None } else { o.parent.as_deref().map(name) };
+        if f == id { o.position = pos.into(); }
+        o.id = name(f);
+        object(world, o.clone());
+        made.push(o);
+    }
+    for o in &made { link(world, o); }
+}
+
+pub fn object(world: &mut World, o: GameObject) {
+    let c = o.components.clone();
+    let tf = Transform { translation: o.position.into(), rotation: rotation(o.rotation), scale: o.scale.into() };
+    let (id, settings) = (o.id.clone(), world.resource::<Current>().scene.as_ref().map(|s| s.settings.clone()).unwrap_or_default());
+    let e = world.spawn((Name::new(id.clone()), Obj { def: o }, tf, Visibility::default())).id();
+    world.resource_mut::<Index>().0.insert(id.clone(), e);
+
+    if let Some(m) = &c.mesh {
+        let (h, mat) = (mesh(world, m.shape, m.size), mesh_material(world, m));
+        world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat)));
+    }
+    if let Some(s) = &c.sprite {
+        let h = { let k = format!("quad{}x{}", s.width, s.height);
+            match world.resource::<Cache>().meshes.get(&k).cloned() { Some(h) => h, None => {
+                let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(Rectangle::new(s.width, s.height));
+                world.resource_mut::<Cache>().meshes.insert(k, h.clone()); h } } };
+        let mat = material(world, &s.color, 0.0, 1.0, 0.0, Some(&s.image), true);
+        world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat), bevy::light::NotShadowCaster));
+    }
+    if let Some(m) = &c.model {
+        let server = world.resource::<AssetServer>().clone();
+        world.entity_mut(e).insert(WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(m.path.clone()))));
+        if let Some(n) = m.animation {
+            let clip = server.load(GltfAssetLabel::Animation(n).from_asset(m.path.clone()));
+            let (graph, node) = AnimationGraph::from_clip(clip);
+            let graph = world.resource_mut::<Assets<AnimationGraph>>().add(graph);
+            world.entity_mut(e).observe(move |on: On<WorldInstanceReady>, mut cmd: Commands, kids: Query<&Children>, mut players: Query<&mut AnimationPlayer>| {
+                for k in kids.iter_descendants(on.entity) {
+                    if let Ok(mut p) = players.get_mut(k) { p.play(node).repeat(); cmd.entity(k).insert(AnimationGraphHandle(graph.clone())); }
+                }
+            });
+        }
+    }
+    if let Some(l) = &c.light {
+        let col = color(&l.color);
+        let mut w = world.entity_mut(e);
+        match l.kind {
+            LightKind::Directional => { w.insert((DirectionalLight { color: col, illuminance: l.intensity, shadow_maps_enabled: l.shadows, ..default() },
+                CascadeShadowConfigBuilder { num_cascades: 2, maximum_distance: 45.0, first_cascade_far_bound: 14.0, ..default() }.build())); }
+            LightKind::Point => { w.insert(PointLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: l.shadows, ..default() }); }
+            LightKind::Spot => { w.insert(SpotLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: l.shadows,
+                outer_angle: (l.angle / 2.0).to_radians(), inner_angle: (l.angle / 2.6).to_radians(), ..default() }); }
+        }
+    }
+    if let Some(k) = &c.camera {
+        let target = world.get_resource::<OffscreenTarget>().cloned();
+        let proj = match k.orthographic {
+            Some(h) => Projection::Orthographic(OrthographicProjection { scaling_mode: ScalingMode::FixedVertical { viewport_height: h }, ..OrthographicProjection::default_3d() }),
+            None => Projection::Perspective(PerspectiveProjection { fov: k.fov.to_radians(), ..default() }),
+        };
+        let mut w = world.entity_mut(e);
+        w.insert((Camera3d::default(), proj, Tonemapping::KhronosPbrNeutral, IsDefaultUiCamera,
+            // Em parte dos aparelhos Android o MSAA derruba o app (bevy#8229).
+            if cfg!(target_os = "android") { Msaa::Off } else { Msaa::Sample4 }));
+        if let Some(t) = target { w.insert(RenderTarget::Image(bevy::camera::ImageRenderTarget { handle: t.image, scale_factor: t.scale })); }
+        if settings.bloom { w.insert(Bloom { intensity: 0.09, ..Bloom::NATURAL }); }
+        if let Some(end) = settings.fog_end {
+            w.insert(DistanceFog { color: color(&settings.sky_color), falloff: FogFalloff::Linear { start: end * 0.4, end }, ..default() });
+        }
+        if let Some(t) = &k.follow { w.insert(fx::Follow { target: t.clone(), speed: k.follow_speed, offset: None }); }
+    }
+    if let Some((shape, size)) = collider_shape(&c) {
+        let k = c.collider.as_ref().unwrap();
+        let mut w = world.entity_mut(e);
+        w.insert((collider(shape, size), Friction::new(k.friction), Restitution::new(k.bounce), CollisionEventsEnabled));
+        if k.sensor { w.insert(Sensor); }
+        if c.rigidbody.is_none() { w.insert(RigidBody::Static); }
+    }
+    if let Some(b) = &c.rigidbody {
+        let kind = match b.kind { BodyKind::Dynamic => RigidBody::Dynamic, BodyKind::Static => RigidBody::Static, BodyKind::Kinematic => RigidBody::Kinematic };
+        let mut lock = LockedAxes::new();
+        if b.lock_rotation { lock = lock.lock_rotation_x().lock_rotation_y().lock_rotation_z(); }
+        if b.lock_2d { lock = lock.lock_translation_z().lock_rotation_x().lock_rotation_y(); }
+        let mut w = world.entity_mut(e);
+        w.insert((kind, Mass(b.mass), GravityScale(b.gravity_scale), LinearDamping(b.linear_damping), AngularDamping(b.angular_damping), lock));
+        if b.kind != BodyKind::Static { w.insert((TransformInterpolation, SleepingDisabled)); }
+    }
+    if let Some(p) = &c.particles { world.entity_mut(e).insert(fx::Emitter { def: p.clone(), debt: 0.0, burst: 0 }); }
+    if let Some(a) = &c.audio { fx::sound(world, &a.path, a.volume, a.looped, Some(e)); }
+    fx::ui(world, e, &c);
+    if let Some(s) = &c.script { script::attach(world, &id, s); }
+}
