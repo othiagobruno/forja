@@ -4,7 +4,6 @@ use bevy::{asset::io::{AssetReader, AssetReaderError, PathStream, Reader, VecRea
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui};
 use forja_core::ops;
 use forja_runtime::{DiskRoot, EditMode, Flow, script};
-use serde_json::Value;
 use std::{path::{Path, PathBuf}, sync::RwLock};
 
 /// Pasta do projeto aberto. Os arquivos do jogo sao lidos daqui, e ela pode mudar com o app aberto.
@@ -39,9 +38,9 @@ pub fn work(world: &mut World) {
                 let dir = p.join(if slug.is_empty() { "jogo" } else { &slug });
                 match ops::create_project(&dir, ed.new_name.trim(), &format!("com.estudio.{}", if slug.is_empty() { "jogo" } else { &slug })) { Ok(()) => ed.acts.push(Act::Open(dir)), Err(e) => ed.say(Level::Error, e) }
             }
-            Back::Built(r) => { ed.busy = None; match r { Ok(m) => ed.say(Level::Ok, m), Err(e) => ed.say(Level::Error, e) } }
         }
     }
+    crate::panels::build::poll(&mut ed);
     ed.commit(false);
     ed.poll();
     let mut show = false;
@@ -132,21 +131,6 @@ pub fn pick(ed: &Ed, new: bool) {
     bevy::tasks::IoTaskPool::get().spawn(async move { if let Some(f) = d.await { let _ = tx.send(if new { Back::NewAt(f.path().into()) } else { Back::Folder(f.path().into()) }); } }).detach();
 }
 pub fn cli() -> PathBuf { std::env::current_exe().map(|p| p.with_file_name("forja")).unwrap_or_else(|_| "forja".into()) }
-pub fn build(ed: &mut Ed, target: &'static str, name: &str) {
-    let Some(root) = ed.doc.as_ref().map(|d| d.root.clone()) else { return };
-    ed.commit(true);
-    ed.busy = Some(format!("Gerando {name}…"));
-    ed.say(Level::Info, format!("Gerando {name}. A primeira vez leva alguns minutos."));
-    let tx = ed.tx.lock().unwrap().clone();
-    let name = name.to_string();
-    std::thread::spawn(move || {
-        let r = std::process::Command::new(cli()).arg("-p").arg(&root).args(["build", target]).output().map_err(|e| e.to_string()).and_then(|o| {
-            let v: Value = serde_json::from_slice(&o.stdout).map_err(|_| String::from_utf8_lossy(&o.stderr).to_string())?;
-            if v["ok"] == true { Ok(format!("{name} pronto: {}", v["apk"].as_str().or(v["app"].as_str()).unwrap_or(""))) } else { Err(v["error"].as_str().map(String::from).unwrap_or_else(|| v.to_string())) }
-        });
-        let _ = tx.send(Back::Built(r));
-    });
-}
 
 /// Monta a janela: barra de cima, console, arvore, inspetor e a area central.
 pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: ResMut<Ed>, mut st: viewport::Stage, mut ready: Local<bool>, mut gallery: Local<Option<bool>>) {

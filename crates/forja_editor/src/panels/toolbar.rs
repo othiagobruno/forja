@@ -1,6 +1,7 @@
 //! Barra de cima (projeto, cena, desfazer, jogar, gerar app) e a fileira de abas da area central.
 use super::{code::save_code, viewport};
-use crate::{app::{build, pick}, doc::*, ds::icons::{self, icon}, theme::*};
+use super::build;
+use crate::{app::pick, doc::*, ds::icons::{self, icon}, theme::*};
 use bevy_egui::egui::{self, Align, Color32, Layout, RichText};
 
 pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
@@ -22,12 +23,14 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
         if ui.add_enabled(r && edit, egui::Button::new(icon(icons::REDO))).on_hover_text("Refazer (⇧⌘Z)").clicked() { ed.step(false); }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if ui.button((icon(icons::AI).color(ACCENT), RichText::new("Conectar IA").color(ACCENT))).clicked() { ed.show_ai = !ed.show_ai; }
-            let busy = ed.busy.clone();
+            let busy = build::status(ed);
             ui.add_enabled_ui(busy.is_none(), |ui| ui.menu_button("Gerar app", |ui| {
-                if ui.button("Android (APK)").clicked() { build(ed, "android", "APK de Android"); }
-                if ui.button("iOS (simulador)").clicked() { build(ed, "ios_simulator", "app de iOS"); }
+                for (i, (_, name)) in build::TARGETS.iter().enumerate() { if ui.button(*name).clicked() { build::start(ed, i); } }
             }));
-            if let Some(b) = busy { ui.spinner(); ui.label(RichText::new(b).color(DIM)); }
+            if let Some((label, p)) = busy {
+                ui.spinner();
+                if ui.add(egui::Label::new(RichText::new(format!("{label} {:.0}%", p * 100.0)).color(DIM)).sense(egui::Sense::click())).on_hover_text("Ver no painel Build").clicked() { ed.build.open = true; }
+            }
         });
     });
     if ed.doc.is_none() { return; }

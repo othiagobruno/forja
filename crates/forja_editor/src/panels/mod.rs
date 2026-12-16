@@ -1,5 +1,6 @@
 //! Paineis da janela do editor. Cada um desenha uma parte da tela e deixa os pedidos em `Ed`.
 pub mod ai;
+pub mod build;
 pub mod code;
 pub mod console;
 pub mod hierarchy;

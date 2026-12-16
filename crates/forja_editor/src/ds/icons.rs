@@ -2,7 +2,7 @@
 //! Use `icon(icons::PLAY)`; num botao com texto, junte os dois: `Button::new((icon(icons::PLAY), "Jogar"))`.
 use super::fonts::icons_family;
 use bevy_egui::egui::RichText;
-pub use egui_phosphor::regular::{ARROW_U_UP_LEFT as UNDO, ARROW_U_UP_RIGHT as REDO, DEVICE_ROTATE as ROTATE_SCREEN, PAUSE, PLAY, SPARKLE as AI, STOP, X as CLOSE};
+pub use egui_phosphor::regular::{ANDROID_LOGO, APPLE_LOGO, ARROW_CLOCKWISE, ARROW_U_UP_LEFT as UNDO, ARROW_U_UP_RIGHT as REDO, CHECK_CIRCLE, COPY, DEVICE_ROTATE as ROTATE_SCREEN, FILE_TEXT, FOLDER_OPEN, HAMMER, PAUSE, PLAY, SPARKLE as AI, STOP, WARNING_CIRCLE, X as CLOSE, X_CIRCLE};
 
 /// Icone pronto para por num rotulo ou botao, sempre na fonte dos icones.
 pub fn icon(glyph: &str) -> RichText { RichText::new(glyph).family(icons_family()) }

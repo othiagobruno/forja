@@ -6,11 +6,13 @@ pub fn tint(l: Level) -> Color32 { match l { Level::Info => TEXT, Level::Ai => B
 pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
     let issues = ed.doc.as_ref().unwrap().issues.clone();
     ui.horizontal(|ui| {
-        if ui.selectable_label(!ed.problems, "Atividade").clicked() { ed.problems = false; }
+        if ui.selectable_label(!ed.problems && !ed.build.open, "Atividade").clicked() { ed.problems = false; ed.build.open = false; }
         let n = issues.len();
-        if ui.selectable_label(ed.problems, RichText::new(format!("Problemas ({n})")).color(if issues.iter().any(|i| i.level == "error") { RED } else if n > 0 { YELLOW } else { TEXT })).clicked() { ed.problems = true; }
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| if !ed.problems && ui.small_button("Limpar").clicked() { ed.log.clear(); });
+        if ui.selectable_label(ed.problems && !ed.build.open, RichText::new(format!("Problemas ({n})")).color(if issues.iter().any(|i| i.level == "error") { RED } else if n > 0 { YELLOW } else { TEXT })).clicked() { ed.problems = true; ed.build.open = false; }
+        if ui.selectable_label(ed.build.open, crate::ds::textos::build::TITULO).clicked() { ed.build.open = true; }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| if !ed.problems && !ed.build.open && ui.small_button("Limpar").clicked() { ed.log.clear(); });
     });
+    if ed.build.open { return super::build::show(ui, ed); }
     egui::ScrollArea::vertical().auto_shrink([false, false]).stick_to_bottom(!ed.problems).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
         if ed.problems {

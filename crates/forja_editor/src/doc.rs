@@ -57,17 +57,18 @@ pub struct Ed {
     pub acts: Vec<Act>,
     pub search: String,
     pub tree: crate::panels::hierarchy::Tree,
+    /// Painel Build: alvo, build em andamento, log e checagem do ambiente
+    pub build: crate::panels::build::Builds,
     pub new_name: String,
     pub recent: Vec<PathBuf>,
     pub show_ai: bool,
     pub problems: bool,
     pub seen: (usize, usize),
-    pub busy: Option<String>,
     pub tx: std::sync::Mutex<std::sync::mpsc::Sender<Back>>,
     pub rx: std::sync::Mutex<std::sync::mpsc::Receiver<Back>>,
 }
 /// Resposta de um trabalho em segundo plano.
-pub enum Back { Folder(PathBuf), NewAt(PathBuf), Built(Result<String, String>) }
+pub enum Back { Folder(PathBuf), NewAt(PathBuf) }
 
 fn recent_file() -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja/recent.json") }
 
@@ -75,8 +76,8 @@ impl Default for Ed {
     fn default() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(),
-            new_name: "Meu Jogo".into(), recent: recent.into_iter().filter(|p| p.join("forja.json").is_file()).collect(), show_ai: false, problems: false, seen: (0, 0), busy: None, tx: tx.into(), rx: rx.into() }
+        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(),
+            new_name: "Meu Jogo".into(), recent: recent.into_iter().filter(|p| p.join("forja.json").is_file()).collect(), show_ai: false, problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
 }
 impl Ed {
