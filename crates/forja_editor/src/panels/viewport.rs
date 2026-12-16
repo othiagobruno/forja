@@ -1,5 +1,5 @@
 //! Area central: cena com camera livre e alcas, ou o jogo rodando dentro de uma tela de celular.
-use crate::{doc::*, ds::{icons::{self, icon}, tokens::{color as tk, space, text as tt}}, theme::*};
+use crate::{doc::*, ds::{icons::{self, icon}, tokens::{color as tk, radius, space, text as tt}}, theme::*};
 use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
 use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
 use forja_core::{GameObject, Orientation};
@@ -36,6 +36,7 @@ pub struct Stage<'w, 's> {
     rays: MeshRayCast<'w, 's>,
     touch: MessageWriter<'w, TouchInput>,
     gizmos: Gizmos<'w, 's>,
+    sky: Res<'w, ClearColor>,
 }
 
 impl Stage<'_, '_> {
@@ -123,7 +124,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
     let rot = cam_rot(&st.view);
     **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
-    grid(&mut st.gizmos, &st.view);
+    grid(&mut st.gizmos, &st.view, st.sky.0);
 
     // A projecao usa a posicao ja atualizada, nao a do quadro anterior.
     let Some((_, cam, ..)) = st.cams.iter().find(|c| c.4) else { return };
@@ -135,14 +136,19 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
 
     // Objetos sem forma visivel ganham uma etiqueta que tambem seleciona.
     let mut chips: Vec<(String, Pos2)> = vec![];
+    let mut dots = vec![];
     for (o, g, _) in &st.things {
         let c = &o.def.components;
         if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() || c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { continue; }
-        if let Some(q) = show(g.translation()) {
-            p.circle(q, 5.0, super::inspector::dot(c), Stroke::new(1.5, Color32::BLACK));
-            tag(&p, q + egui::vec2(11.0, 0.0), Align2::LEFT_CENTER, &o.def.id);
-            chips.push((o.def.id.clone(), q));
-        }
+        if let Some(q) = show(g.translation()) { dots.push((o.def.id.clone(), q, super::inspector::dot(c))); }
+    }
+    // De cima para baixo: quem esta mais abaixo desce o rotulo se encostar no de cima.
+    dots.sort_by(|a, b| a.1.y.total_cmp(&b.1.y).then(a.1.x.total_cmp(&b.1.x)));
+    let mut placed = vec![];
+    for (id, q, col) in dots {
+        p.circle(q, 5.0, col, Stroke::new(1.5, Color32::BLACK));
+        tag_avoiding(&p, q + egui::vec2(11.0, 0.0), Align2::LEFT_CENTER, &id, &mut placed);
+        chips.push((id, q));
     }
     let boxed = |id: &str, col: Color32, w: f32| {
         let Some((_, g, a)) = st.index.0.get(id).and_then(|e| st.things.get(*e).ok()) else { return };
@@ -215,17 +221,19 @@ fn cam_rot(v: &View) -> Quat { Quat::from_euler(EulerRot::YXZ, v.yaw, -v.pitch, 
 
 /// Grade que acompanha o ponto de foco: sempre ha chao em volta, perto ou longe.
 /// Linhas finas a cada passo, mais fortes a cada 10, e os eixos X e Z nas cores do Brasa.
-fn grid(g: &mut Gizmos, view: &View) {
+fn grid(g: &mut Gizmos, view: &View, sky: Color) {
     let step = if view.dist < 40.0 { 1.0 } else if view.dist < 400.0 { 10.0 } else { 100.0 };
     const N: u32 = 80;
     let major = step * 10.0;
     // Preso a multiplos da linha forte: a grade nao "nada" quando a camera anda.
     let center = Vec3::new((view.target.x / major).round() * major, 0.0, (view.target.z / major).round() * major);
     let flat = Isometry3d::new(center, Quat::from_rotation_x(std::f32::consts::FRAC_PI_2));
-    g.grid(flat, UVec2::splat(N), Vec2::splat(step), Color::srgba(1.0, 1.0, 1.0, 0.05));
-    g.grid(flat, UVec2::splat(N / 10), Vec2::splat(major), Color::srgba(1.0, 1.0, 1.0, 0.11));
+    // Linhas escuras sobre ceu claro, claras sobre ceu escuro: a grade aparece em qualquer cena.
+    let (ink, minor, strong) = if is_light(sky) { (0.0, 0.10, 0.22) } else { (1.0, 0.06, 0.13) };
+    g.grid(flat, UVec2::splat(N), Vec2::splat(step), Color::srgba(ink, ink, ink, minor));
+    g.grid(flat, UVec2::splat(N / 10), Vec2::splat(major), Color::srgba(ink, ink, ink, strong));
     let l = step * N as f32 / 2.0;
-    let axis = |i: usize| { let c = COLORS[i]; Color::srgba_u8(c.r(), c.g(), c.b(), 150) };
+    let axis = |i: usize| { let c = COLORS[i]; Color::srgba_u8(c.r(), c.g(), c.b(), 200) };
     g.line(Vec3::new(center.x - l, 0.0, 0.0), Vec3::new(center.x + l, 0.0, 0.0), axis(0));
     g.line(Vec3::new(0.0, 0.0, center.z - l), Vec3::new(0.0, 0.0, center.z + l), axis(2));
 }
@@ -274,12 +282,22 @@ fn axis_view(i: usize, s: f32) -> (f32, f32) {
         _ => (PI, 0.0),
     }
 }
+/// Ceu claro pela luminancia (Rec. 709).
+fn is_light(c: Color) -> bool { let c = c.to_srgba(); 0.2126 * c.red + 0.7152 * c.green + 0.0722 * c.blue > 0.5 }
 /// Texto com fundo escuro, legivel sobre qualquer cena.
-fn tag(p: &egui::Painter, at: Pos2, a: Align2, t: &str) {
-    let g = p.layout_no_wrap(t.into(), FontId::proportional(11.0), TEXT);
-    let r = a.anchor_size(at, g.size());
-    p.rect_filled(r.expand2(egui::vec2(5.0, 2.0)), 4, Color32::from_rgb(32, 36, 44));
-    p.galley(r.min, g, TEXT);
+fn tag(p: &egui::Painter, at: Pos2, a: Align2, t: &str) { tag_avoiding(p, at, a, t, &mut vec![]); }
+/// Como `tag`, mas desce o rotulo ate nao cobrir os que ja foram desenhados.
+fn tag_avoiding(p: &egui::Painter, at: Pos2, a: Align2, t: &str, placed: &mut Vec<egui::Rect>) {
+    let g = p.layout_no_wrap(t.into(), FontId::proportional(tt::CAPTION), tk::TEXT_PRIMARY);
+    let pad = egui::vec2(5.0, 2.0);
+    let mut r = a.anchor_size(at, g.size()).expand2(pad);
+    for _ in 0..8 {
+        if !placed.iter().any(|o| o.intersects(r)) { break; }
+        r = r.translate(egui::vec2(0.0, r.height() + space::S2));
+    }
+    placed.push(r);
+    p.rect_filled(r, radius::XS, tk::BG_ELEVATED);
+    p.galley(r.min + pad, g, tk::TEXT_PRIMARY);
 }
 fn write_back(o: &mut GameObject, t: Transform, tool: Tool) {
     let r = |v: f32| (v * 1000.0).round() / 1000.0;
@@ -338,6 +356,11 @@ mod tests {
             // A camera fica em alvo + rot * Z: deve apontar para o lado clicado.
             assert!((cam_rot(&v) * Vec3::Z).dot(*a * s) > 0.99, "eixo {i} lado {s}");
         } }
+    }
+    #[test]
+    fn grade_escura_no_ceu_claro() {
+        assert!(is_light(Color::srgb_u8(0x8f, 0xd0, 0xf5)), "ceu da Ilha");
+        assert!(!is_light(Color::srgb_u8(0x0e, 0x0f, 0x11)), "fundo do editor");
     }
     #[test]
     fn rotation_measure_is_the_angle() {
