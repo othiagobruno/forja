@@ -20,13 +20,19 @@ sem cópia do projeto, sem PR. Remoto: GitHub privado `othiagobruno/forja`; tudo
 - Mexa só nos arquivos da sua área. Como outros editam a mesma pasta ao mesmo tempo, é **proibido**:
   `git add -A`, `git add .`, `git commit -a`, `git stash`, `git reset --hard`, `git checkout -- .`,
   `git restore` em arquivo alheio, `git clean`, `git rebase`, `cargo fmt` no projeto todo, `--force`.
+- Commit e push **só de dentro de `/Users/thiago/Desktop/projetos/forja`** (nada de worktree, clone ou /tmp).
+  Assim a main local fica sempre igual ou à frente da origin.
 - A cada commit (o índice do git é um só para todos; por isso o commit SEMPRE leva os caminhos):
-  1. `scripts/check.sh` (check + test + clippy -D warnings)
-  2. Arquivo novo: `git add <arquivo novo>` (só os seus). Arquivo que já existe: não precisa de `git add`.
-  3. `git commit -m "<área>: ..." -- <seus caminhos>` (`editor:`, `core:`, `runtime:`, `cli:`, `player:`, `docs:`, `test:`).
+  1. `git pull --ff-only origin main` (antes de tudo)
+  2. `scripts/check.sh` (check + test + clippy -D warnings)
+  3. Arquivo novo: `git add <arquivo novo>` (só os seus). Arquivo que já existe: não precisa de `git add`.
+  4. `git commit -m "<área>: ..." -- <seus caminhos>` (`editor:`, `core:`, `runtime:`, `cli:`, `player:`, `docs:`, `test:`).
      Nunca `git commit` sem `-- <caminhos>`: ele levaria o que os outros deixaram no índice.
-  4. `git pull --ff-only origin main`
   5. `git push origin main`
+  - Push recusado ou pull "Not possible to fast-forward": `git pull --no-rebase origin main` (merge,
+    sem reescrever nada) e push de novo. Se o merge acusar conflito em arquivo de outra área, pare e
+    avise o Rodrigo.
+  - Commite cedo: mudança parada muito tempo sem commit trava o pull dos outros.
 - Erro `index.lock`: outro bot está commitando; espere 5 s e repita. Não apague o lock.
 - `check.sh` falhou em arquivo de outra pessoa: não conserte, avise o dono e espere.
   Mantenha os seus arquivos sempre compilando (salve em passos pequenos).
