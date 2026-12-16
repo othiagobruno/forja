@@ -46,6 +46,9 @@ pub fn build(root: &Path, t: Target) -> Result<Value, String> {
     let c = crate::api::check(&root)?;
     if c["ok"] != true { return Ok(json!({"ok": false, "stage": "validate", "issues": c["scenes"]})); }
     let p = ops::load_project(&root)?;
+    // Falta de ferramenta vira lista com o conserto, e nao um erro do cargo ou do Gradle no meio do build.
+    let env = crate::doctor::report(Some(t));
+    if env["ok"] != true { return Ok(json!({"ok": false, "stage": "environment", "issues": env["missing"]})); }
     match t { Target::IosSimulator => ios(&root, &p), Target::Android => android(&root, &p) }
 }
 
@@ -90,11 +93,9 @@ fn ios(root: &Path, p: &Project) -> Result<Value, String> {
 }
 
 fn android(root: &Path, p: &Project) -> Result<Value, String> {
-    let sdk = std::env::var_os("ANDROID_HOME").map(PathBuf::from).unwrap_or_else(|| home("Library/Android/sdk"));
-    let mut ndks: Vec<_> = fs::read_dir(sdk.join("ndk")).map_err(|_| "NDK do Android nao encontrado. Instale pelo Android Studio".to_string())?.flatten().map(|e| e.path()).collect();
-    ndks.sort();
-    let ndk = ndks.pop().ok_or("NDK do Android nao encontrado")?;
-    let java = std::env::var_os("JAVA_HOME").map(PathBuf::from).unwrap_or_else(|| "/Applications/Android Studio.app/Contents/jbr/Contents/Home".into());
+    let sdk = android_sdk();
+    let ndk = android_ndk(&sdk).ok_or("NDK do Android nao encontrado. Rode: forja doctor android")?;
+    let java = java_home();
     let g = root.join(".forja/android");
     let _ = fs::remove_dir_all(g.join("app/src"));
     copy(&engine().join("templates/android"), &g)?;
@@ -117,4 +118,35 @@ fn android(root: &Path, p: &Project) -> Result<Value, String> {
 fn size(p: &Path) -> u64 {
     if p.is_file() { return p.metadata().map(|m| m.len()).unwrap_or(0); }
     fs::read_dir(p).into_iter().flatten().flatten().map(|e| size(&e.path())).sum()
+}
+
+// Onde ficam as ferramentas. O build e o diagnostico (doctor.rs) usam as mesmas regras.
+pub(crate) fn engine_dir() -> PathBuf { engine() }
+pub(crate) fn android_sdk() -> PathBuf {
+    ["ANDROID_HOME", "ANDROID_SDK_ROOT"].iter().find_map(std::env::var_os).map(PathBuf::from).unwrap_or_else(|| home("Library/Android/sdk"))
+}
+pub(crate) fn java_home() -> PathBuf {
+    std::env::var_os("JAVA_HOME").map(PathBuf::from).unwrap_or_else(|| "/Applications/Android Studio.app/Contents/jbr/Contents/Home".into())
+}
+/// ANDROID_NDK_HOME, ou o NDK mais novo do SDK.
+pub(crate) fn android_ndk(sdk: &Path) -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("ANDROID_NDK_HOME").map(PathBuf::from).filter(|p| p.is_dir()) { return Some(p); }
+    newest(fs::read_dir(sdk.join("ndk")).ok()?.flatten().map(|e| e.path()).filter(|p| p.is_dir()))
+}
+/// Compara versoes numero a numero: 28.2 vem depois de 9.0 (em ordem de texto, seria o contrario).
+fn newest(dirs: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
+    let key = |p: &PathBuf| p.file_name().unwrap_or_default().to_string_lossy().split('.').map(|n| n.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>();
+    dirs.max_by_key(key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn newest_ndk_by_version() {
+        let dirs = ["9.0.1", "28.2.13676358", "27.0.12077973"].map(PathBuf::from);
+        assert_eq!(newest(dirs.into_iter()), Some(PathBuf::from("28.2.13676358")));
+        assert_eq!(newest(std::iter::empty()), None);
+    }
 }

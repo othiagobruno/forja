@@ -1,5 +1,6 @@
 //! `forja`: linha de comando e servidor MCP. A saida e sempre JSON; codigo de saida 0 = certo, 1 = problema.
 mod api;
+mod doctor;
 mod mcp;
 mod mobile;
 use clap::{Parser, Subcommand};
@@ -37,6 +38,8 @@ enum Cmd {
     Play,
     /// Compila o app
     Build { target: mobile::Target },
+    /// Confere se o computador tem o que precisa para gerar o app (SDK Android, Xcode, Rust) e diz como resolver
+    Doctor { target: Option<mobile::Target> },
     /// Servidor MCP
     Mcp,
 }
@@ -63,6 +66,7 @@ async fn main() {
         Cmd::Run { plan } => parse(plan).and_then(|x| api::run(&p, x)),
         Cmd::Play => api::play(&p),
         Cmd::Build { target } => mobile::build(&p, target),
+        Cmd::Doctor { target } => Ok(doctor::report(target)),
         Cmd::Mcp => { if let Err(e) = mcp::serve(p).await { eprintln!("{e}"); std::process::exit(1); } return }
     };
     let (v, ok) = match r { Ok(v) => { let ok = v["ok"] != false; (v, ok) } Err(e) => (json!({"ok": false, "error": e}), false) };

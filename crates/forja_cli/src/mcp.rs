@@ -1,5 +1,5 @@
 //! Servidor MCP por entrada e saida padrao.
-use crate::{api, mobile};
+use crate::{api, doctor, mobile};
 use base64::Engine;
 use forja_core::RunPlan;
 use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, model::*, tool, tool_handler, tool_router};
@@ -64,6 +64,12 @@ struct Write {
 struct Run { plan: RunPlan }
 #[derive(Deserialize, JsonSchema)]
 struct Build { target: mobile::Target }
+#[derive(Deserialize, JsonSchema)]
+struct Doctor {
+    /// android ou ios_simulator. Sem isto, confere os dois
+    #[serde(default)]
+    target: Option<mobile::Target>,
+}
 
 fn out(r: api::Res) -> CallToolResult {
     match r {
@@ -120,6 +126,9 @@ impl Forja {
         let root = self.at(a.project);
         out(slow(move || mobile::build(&root, a.args.target)).await)
     }
+
+    #[tool(description = "Confere se o computador tem o que precisa para gerar o app (SDK Android, NDK, Java, Xcode, alvos do Rust). Devolve o que falta e como resolver.", annotations(read_only_hint = true))]
+    async fn doctor(&self, Parameters(d): Parameters<Doctor>) -> CallToolResult { out(slow(move || Ok(doctor::report(d.target))).await) }
 }
 
 #[tool_handler]
