@@ -1,6 +1,6 @@
 # Brasa: design system do Forja (editor desktop)
 
-Versão 1, 16/12/2026. Dono: Rodrigo (CTO). Implementação: Fernanda (Editor & UX).
+Versão 1.1, 16/12/2026 (contraste revisado com a Thaís). Dono: Rodrigo (CTO). Implementação: Fernanda (Editor & UX).
 
 Referência de estilo: a sobriedade de editores modernos como o Cursor (fundo quase preto,
 bordas discretas, densidade alta, um único acento, IA em painel lateral). **Só a linguagem
@@ -35,17 +35,19 @@ Nenhuma tela usa cor, tamanho ou raio "solto": sempre um token. O clippy não pe
 | `bg.active` | branco 7% | pressionado, aba ativa |
 | `bg.selected` | acento 14% | item selecionado (árvore, lista) |
 | `border.subtle` | `#232529` | divisórias entre painéis |
-| `border.default` | `#2C2F35` | contorno de campos e cartões |
+| `border.default` | `#2C2F35` | contorno de cartões (decorativo) |
+| `border.input` | `#666970` | contorno de campos e controles (3:1, WCAG 1.4.11) |
 | `border.strong` | `#3A3D44` | campo com hover |
 | `text.primary` | `#E6E7EA` | texto principal |
 | `text.secondary` | `#A1A4AB` | rótulos, descrições |
-| `text.muted` | `#6B6F78` | dicas, placeholders, números de linha |
+| `text.muted` | `#82868F` | dicas, placeholders, números de linha |
 | `text.disabled` | `#4A4D54` | desativado |
 | `accent` | `#FF7A3D` | Brasa: ação principal, foco, seleção |
 | `accent.hover` | `#FF8F5C` | |
 | `accent.muted` | acento 16% | fundo de chips e seleção |
 | `on.accent` | `#140A04` | texto sobre o acento |
-| `focus.ring` | acento 60%, 2 px | contorno de foco por teclado |
+| `on.danger / on.success / on.info` | `#140A04` | texto sobre botão de estado (texto claro não passa AA) |
+| `focus.ring` | acento 100%, 2 px, afastado 2 px do controle | contorno de foco por teclado (visível também no botão primário e na seleção) |
 | `success` | `#3FB97A` | ok, jogar |
 | `warning` | `#E5A84B` | avisos |
 | `danger` | `#EF5B5B` | erro, parar, excluir |
@@ -53,10 +55,11 @@ Nenhuma tela usa cor, tamanho ou raio "solto": sempre um token. O clippy não pe
 | `ai` | `#A78BFA` | tudo que a IA fez ou mostra |
 | `axis.x / y / z` | `#EF5B5B / #3FB97A / #5B9BFF` | gizmos e campos de vetor |
 
-Contraste mínimo: texto `primary` e `secondary` com AA (4.5:1) sobre `bg.panel`. Thaís verifica.
+Contraste mínimo: todo texto com AA (4.5:1) sobre o fundo onde aparece; controles e foco com 3:1.
+Tabela calculada em `PLANO_TESTES_UI.md` §1 (Thaís).
 
 Sintaxe (Rhai): palavra-chave `#C792EA`, função `#82AAFF`, texto `#C3E88D`, número `#F78C6C`,
-comentário `#5C6370` (itálico), tipo/const `#FFCB6B`, operador `text.secondary`.
+comentário `#7A818E` (itálico), tipo/const `#FFCB6B`, operador `text.secondary`.
 
 Tema claro: fase 2. Os tokens já nascem com nome semântico para permitir isso.
 
@@ -149,12 +152,18 @@ recolhem (⌘B, ⌘J) e lembram o tamanho entre aberturas (salvo nas preferênci
 | Fechar aba / próxima aba | ⌘W / ⌃Tab |
 | Buscar no arquivo / substituir | ⌘F / ⌥⌘F |
 | Preferências | ⌘, |
-| Lista de atalhos | ⌘⇧/ |
+| Lista de atalhos | ⌘⇧/ (no ABNT2 vira ⌘?; aceitar os dois) |
+| Buscar fora do código (foca a busca do painel ativo) | ⌘F |
+
+Regras de atalho: conferir modificadores exatos (o egui aceita ⌘⇧P como ⌘P); combinações com
+⇧/⌥ são testadas antes das simples. ⌫ exclui sem confirmar e mostra toast "Excluído · Desfazer".
 
 ## 6. Textos (voz)
 
 Português do Brasil, frases curtas, verbo no começo ("Criar jogo", "Abrir projeto").
 Erro diz o que houve e como resolver. Sem "Ops!", sem culpa no usuário. Lara revisa todos.
+Catálogo: `TEXTOS.md`, implementado em `ds/textos.rs` (sem crate nova). Problemas do motor são
+traduzidos no editor pela chave `code` do problema; o texto que a IA recebe não muda.
 
 ## 7. DX (para quem programa o editor)
 

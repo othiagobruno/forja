@@ -1,0 +1,58 @@
+//! Barra de cima (projeto, cena, desfazer, jogar, gerar app) e a fileira de abas da area central.
+use super::{code::save_code, viewport};
+use crate::{app::{build, pick}, doc::*, theme::*};
+use bevy_egui::egui::{self, Align, Color32, Layout, RichText};
+
+pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
+    let d = ed.doc.as_ref().unwrap();
+    let (name, scene, scenes) = (d.project.name.clone(), d.name.clone(), d.scenes.clone());
+    let full = ui.max_rect();
+    ui.horizontal_centered(|ui| {
+        ui.menu_button(RichText::new(name.as_str()).strong(), |ui| {
+            if ui.button("Abrir outro projeto…").clicked() { pick(ed, false); }
+            if ui.button("Tela inicial").clicked() { ed.commit(true); ed.acts.push(Act::Stop); ed.doc = None; }
+        });
+        if ed.doc.is_none() { return; }
+        egui::ComboBox::from_id_salt("cena").selected_text(format!("Cena: {scene}")).show_ui(ui, |ui| {
+            for s in scenes { if ui.selectable_label(s == scene, &s).clicked() && s != scene { ed.acts.push(Act::Scene(s)); } }
+        });
+        let (u, r) = ed.can();
+        let edit = ed.mode == Mode::Edit;
+        if ui.add_enabled(u && edit, egui::Button::new("⮪")).on_hover_text("Desfazer (⌘Z). Também desfaz o que a IA mudou").clicked() { ed.step(true); }
+        if ui.add_enabled(r && edit, egui::Button::new("⮫")).on_hover_text("Refazer (⇧⌘Z)").clicked() { ed.step(false); }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if ui.button(RichText::new("✨ Conectar IA").color(ACCENT)).clicked() { ed.show_ai = !ed.show_ai; }
+            let busy = ed.busy.clone();
+            ui.add_enabled_ui(busy.is_none(), |ui| ui.menu_button("Gerar app", |ui| {
+                if ui.button("Android (APK)").clicked() { build(ed, "android", "APK de Android"); }
+                if ui.button("iOS (simulador)").clicked() { build(ed, "ios_simulator", "app de iOS"); }
+            }));
+            if let Some(b) = busy { ui.spinner(); ui.label(RichText::new(b).color(DIM)); }
+        });
+    });
+    if ed.doc.is_none() { return; }
+    // Jogar fica no meio da janela, sempre no mesmo lugar.
+    let c = egui::Rect::from_center_size(full.center(), egui::vec2(190.0, 32.0));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(c).layout(Layout::left_to_right(Align::Center)), |ui| {
+        if ed.mode == Mode::Edit {
+            ui.add_space(45.0);
+            if ui.add(egui::Button::new(RichText::new("▶  Jogar").strong().color(Color32::BLACK)).fill(GREEN).min_size(egui::vec2(100.0, 30.0))).on_hover_text("⌘P").clicked() { ed.acts.push(Act::Play); }
+        } else {
+            if ui.add(egui::Button::new(if ed.mode == Mode::Paused { "▶ Continuar" } else { "⏸ Pausar" }).min_size(egui::vec2(90.0, 30.0))).clicked() { ed.acts.push(Act::Pause); }
+            if ui.add(egui::Button::new(RichText::new("■  Parar").strong().color(Color32::WHITE)).fill(Color32::from_rgb(190, 60, 60)).min_size(egui::vec2(90.0, 30.0))).on_hover_text("⌘P").clicked() { ed.acts.push(Act::Stop); }
+        }
+    });
+}
+
+pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
+    for (t, n) in [(Tab::Scene, "Cena"), (Tab::Game, "Jogo")] { if ui.selectable_label(ed.tab == t, n).clicked() { ed.tab = t; } }
+    if let Some(c) = &ed.code { let n = format!("{}{}", c.path.rsplit('/').next().unwrap(), if c.text != c.saved { " •" } else { "" }); if ui.selectable_label(ed.tab == Tab::Code, n).clicked() { ed.tab = Tab::Code; } }
+    ui.with_layout(Layout::right_to_left(Align::Center), |ui| match ed.tab {
+        Tab::Scene => for (t, n, k) in [(Tool::Scale, "Escala", "R"), (Tool::Rotate, "Girar", "E"), (Tool::Move, "Mover", "W")] { if ui.selectable_label(ed.tool == t, n).on_hover_text(k).clicked() { ed.tool = t; } },
+        Tab::Game => {
+            egui::ComboBox::from_id_salt("aparelho").selected_text(viewport::DEVICES[ed.device].0).show_ui(ui, |ui| for (i, d) in viewport::DEVICES.iter().enumerate() { ui.selectable_value(&mut ed.device, i, d.0); });
+            if ui.button("⟲").on_hover_text("Girar a tela").clicked() { ed.landscape = !ed.landscape; }
+        }
+        Tab::Code => if ui.button("Salvar").on_hover_text("⌘S").clicked() { save_code(ed); },
+    });
+}

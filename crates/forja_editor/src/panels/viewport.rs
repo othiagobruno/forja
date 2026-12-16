@@ -136,7 +136,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         let c = &o.def.components;
         if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() || c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { continue; }
         if let Some(q) = show(g.translation()) {
-            p.circle(q, 5.0, crate::inspector::dot(c), Stroke::new(1.5, Color32::BLACK));
+            p.circle(q, 5.0, super::inspector::dot(c), Stroke::new(1.5, Color32::BLACK));
             tag(&p, q + egui::vec2(11.0, 0.0), Align2::LEFT_CENTER, &o.def.id);
             chips.push((o.def.id.clone(), q));
         }

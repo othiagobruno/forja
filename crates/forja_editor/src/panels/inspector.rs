@@ -1,6 +1,7 @@
 //! Inspetor gerado a partir do esquema dos componentes: um campo novo na engine aparece aqui sozinho.
-use crate::theme::*;
+use crate::{doc::*, theme::*};
 use bevy_egui::egui::{self, Color32, RichText, Ui};
+use forja_core::GameObject;
 use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
 
@@ -228,4 +229,72 @@ pub fn settings(ui: &mut Ui, v: &mut Map<String, Value>) -> bool { fields(ui, &S
 pub fn dot(c: &forja_core::Components) -> Color32 {
     if c.camera.is_some() { BLUE } else if c.light.is_some() { YELLOW } else if c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { Color32::from_rgb(190, 130, 255) }
     else if c.script.is_some() { ACCENT } else if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() { GREEN } else { DIM }
+}
+
+/// Painel da direita: detalhes do objeto selecionado, ou da cena quando nada esta selecionado.
+pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
+    ui.add_space(6.0);
+    let edit = ed.mode == Mode::Edit;
+    if !edit { ui.label(RichText::new("Pare o jogo para editar").color(YELLOW)); }
+    let d = ed.doc.as_ref().unwrap();
+    let Some(o) = ed.object().cloned() else {
+        ui.label(RichText::new("Cena").size(16.0).strong());
+        ui.label(RichText::new("Selecione um objeto para ver os detalhes dele.").color(DIM));
+        ui.add_space(6.0);
+        let mut v = json!(d.scene.settings);
+        let mut ch = false;
+        ui.add_enabled_ui(edit, |ui| ch = settings(ui, v.as_object_mut().unwrap()));
+        if ch { match serde_json::from_value(v) { Ok(s) => ed.edit(|x| x.settings = s), Err(e) => ed.say(Level::Error, e.to_string()) } }
+        return;
+    };
+    let (files, ids): (Vec<String>, Vec<String>) = (d.files.clone(), d.scene.objects.iter().map(|o| o.id.clone()).collect());
+    let mut v = json!(o);
+    let (mut ch, mut rename) = (false, None);
+    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| ui.add_enabled_ui(edit, |ui| {
+        ui.horizontal(|ui| {
+            let k = egui::Id::new(("nome", &o.id));
+            let mut t: String = ui.data(|d| d.get_temp(k)).unwrap_or_else(|| o.id.clone());
+            let r = ui.add(egui::TextEdit::singleline(&mut t).font(egui::FontId::proportional(15.0)).desired_width(ui.available_width() - 90.0));
+            if r.lost_focus() && t != o.id { rename = Some(t.trim().to_string()); ui.data_mut(|d| d.remove::<String>(k)); } else { ui.data_mut(|d| d.insert_temp(k, t)); }
+            let mut m = !o.active;
+            if ui.checkbox(&mut m, "Molde").on_hover_text("Não aparece no jogo; scripts criam cópias com create(\"nome\", x, y, z)").changed() { v["active"] = json!(!m); ch = true; }
+        });
+        ui.add_space(4.0);
+        for (k, n, s, def) in [("position", "Posição", 0.05, [0.0; 3]), ("rotation", "Rotação", 1.0, [0.0; 3]), ("scale", "Escala", 0.02, [1.0; 3])] {
+            ui.horizontal(|ui| {
+                name(ui, n, 62.0);
+                let mut x = v.get(k).cloned().unwrap_or(json!(def));
+                if vector(ui, &mut x, s) { v[k] = x; ch = true; }
+            });
+        }
+        ui.horizontal(|ui| {
+            name(ui, "Etiquetas", 62.0);
+            let k = egui::Id::new(("tags", &o.id));
+            let mut t: String = ui.data(|d| d.get_temp(k)).unwrap_or_else(|| o.tags.join(", "));
+            let r = ui.add(egui::TextEdit::singleline(&mut t).hint_text("coin, enemy").desired_width(f32::INFINITY));
+            if r.changed() { v["tags"] = json!(t.split(',').map(str::trim).filter(|s| !s.is_empty()).collect::<Vec<_>>()); ch = true; }
+            if r.has_focus() { ui.data_mut(|d| d.insert_temp(k, t)); } else { ui.data_mut(|d| d.remove::<String>(k)); }
+        });
+        ui.add_space(6.0);
+        let comps = v["components"].as_object_mut().unwrap();
+        ch |= components(ui, comps, &Files { files: &files, ids: &ids });
+        ui.add_space(4.0);
+        ui.menu_button("+ Componente", |ui| for c in all() {
+            if !comps.contains_key(&c) && ui.button(title(&c)).clicked() { comps.insert(c.clone(), initial(&c)); ch = true; }
+        });
+    }));
+    if ch {
+        match serde_json::from_value::<GameObject>(v) { Ok(n) => ed.edit(|s| if let Some(x) = s.objects.iter_mut().find(|x| x.id == o.id) { *x = n; }), Err(e) => ed.say(Level::Error, e.to_string()) }
+    }
+    if let Some(n) = rename {
+        if n.is_empty() || ids.contains(&n) { ed.say(Level::Error, format!("O nome '{n}' já existe ou está vazio")); } else {
+            ed.edit(|s| for x in &mut s.objects {
+                if x.id == o.id { x.id = n.clone(); }
+                if x.parent.as_ref() == Some(&o.id) { x.parent = Some(n.clone()); }
+                if let Some(c) = &mut x.components.camera && c.follow.as_ref() == Some(&o.id) { c.follow = Some(n.clone()); }
+            });
+            ed.say(Level::Warn, format!("'{}' agora é '{n}'. Scripts que usam o nome antigo precisam mudar também", o.id));
+            ed.selected = Some(n);
+        }
+    }
 }
