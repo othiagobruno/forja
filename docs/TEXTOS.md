@@ -1,0 +1,580 @@
+# Forja: catálogo de textos do editor (PT-BR)
+
+Versão 1, 16/12/2026. Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+
+## 0. Como usar
+
+- **Chave:** `area.elemento[.variante]`, minúsculas, sem acento, separada por ponto. Ex.: `inicio.criar`.
+- **Variáveis:** entre chaves, `{nome}`, `{n}`. Plural com duas chaves: `_um` e `_varios`.
+- **Onde mora:** sugestão para a Fernanda: `crates/forja_editor/src/ds/textos.rs`, com uma constante
+  ou função por chave (sem dependência nova). Idiomas extras ficam para a fase 2; a chave já permite.
+- **Regras de voz:**
+  1. Verbo no começo nos botões e comandos: "Criar jogo", "Abrir projeto".
+  2. Frases curtas. Ponto final só em frases completas (dicas, erros), nunca em botões.
+  3. Erro = o que houve + como resolver. Sem "Ops!", sem "você errou", sem "falha fatal".
+  4. Reticências (…) só quando o botão abre outra janela ou pede mais dados.
+  5. Atalhos no formato do Mac: ⌘ ⇧ ⌥ ⌃ ⌫; nunca "Ctrl" na v1.
+  6. Termos do glossário (§1) sempre iguais em todas as telas.
+- **Fora do catálogo:** nomes de arquivo, nomes de objeto, código e o texto que a IA recebe pelo MCP.
+
+## 1. Glossário
+
+| Termo na interface | Significa | Não usar |
+|---|---|---|
+| jogo / projeto | a pasta do jogo (`forja.json`) | game, workspace |
+| cena | uma tela ou fase do jogo | scene, level |
+| objeto | item da cena | GameObject, entidade, nó |
+| nome (do objeto) | o `id`, usado nos scripts | id, identificador |
+| componente | parte de um objeto (forma, luz, som…) | component |
+| molde | objeto escondido que os scripts copiam | prefab, template, inativo |
+| etiqueta | marcador para os scripts acharem grupos | tag |
+| script | arquivo de lógica `.rhai` | código-fonte, behaviour |
+| jogar / parar | rodar o jogo no editor | play mode, executar |
+| gerar app | compilar para celular | build, buildar |
+| problema | erro ou aviso de cena ou script | issue, warning |
+| IA | Claude Code, Codex ou outra ligada pelo MCP | agente, bot, LLM |
+
+## 2. Comuns
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `app.nome` | Forja | título da janela |
+| `app.slogan` | Crie jogos de celular junto com a sua IA | tela inicial |
+| `comum.cancelar` | Cancelar | |
+| `comum.salvar` | Salvar | |
+| `comum.nao_salvar` | Não salvar | |
+| `comum.fechar` | Fechar | |
+| `comum.copiar` | Copiar | |
+| `comum.excluir` | Excluir | |
+| `comum.renomear` | Renomear | |
+| `comum.duplicar` | Duplicar | |
+| `comum.desfazer` | Desfazer | |
+| `comum.refazer` | Refazer | |
+| `comum.buscar` | Buscar | placeholder |
+| `comum.escolher` | Escolher… | seletor vazio |
+| `comum.carregando` | Carregando… | |
+| `comum.ok` | Pronto | |
+| `comum.tentar_de_novo` | Tentar de novo | |
+| `comum.abrir_pasta` | Abrir pasta | |
+| `comum.mostrar_detalhes` | Mostrar detalhes | log recolhido |
+| `comum.ocultar_detalhes` | Ocultar detalhes | |
+
+## 3. Tela inicial
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `inicio.novo.titulo` | Novo jogo | |
+| `inicio.novo.nome_placeholder` | Nome do jogo | padrão atual "Meu Jogo" continua |
+| `inicio.novo.nome_invalido` | Use pelo menos uma letra no nome. | botão desativado |
+| `inicio.novo.previa` | Pasta: {pasta} · Pacote: {id} | |
+| `inicio.novo.modelo` | Modelo | fase 2 |
+| `inicio.novo.modelo.branco3d` | Em branco 3D | |
+| `inicio.criar` | Criar jogo… | hoje "Criar…" |
+| `inicio.criar.dialogo` | Onde salvar o jogo | título do seletor de pasta |
+| `inicio.abrir` | Abrir projeto… | hoje "Abrir um projeto…" |
+| `inicio.abrir.dialogo` | Abrir projeto Forja | |
+| `inicio.abrir_existente` | Abrir este projeto | |
+| `inicio.recentes` | Recentes | |
+| `inicio.recente.aberto_em` | Aberto {quando} | "hoje", "ontem", "12/12" |
+| `inicio.recente.sumiu` | Pasta não encontrada | cartão apagado |
+| `inicio.recente.remover` | Remover da lista | |
+| `inicio.vazio.titulo` | Comece seu primeiro jogo | sem recentes |
+| `inicio.vazio.texto` | Crie um jogo em branco e peça para a sua IA montar a primeira fase. | |
+
+## 4. Toolbar, activity bar, abas e status bar
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `barra.projeto.abrir_outro` | Abrir outro projeto… | menu do projeto |
+| `barra.projeto.configuracoes` | Configurações do projeto… | |
+| `barra.projeto.tela_inicial` | Voltar à tela inicial | hoje "Tela inicial" |
+| `barra.cena` | Cena: {nome} | |
+| `barra.cena.nova` | Nova cena… | |
+| `barra.cena.nova.titulo` | Nome da nova cena | diálogo |
+| `barra.desfazer.dica` | Desfazer (⌘Z). Também desfaz o que a IA mudou | |
+| `barra.refazer.dica` | Refazer (⇧⌘Z) | |
+| `barra.jogar` | Jogar | dica: "Jogar (⌘P)" |
+| `barra.pausar` | Pausar | dica "(⌘⇧P)" |
+| `barra.continuar` | Continuar | |
+| `barra.parar` | Parar | dica "(⌘P)" |
+| `barra.gerar_app` | Gerar app | |
+| `barra.gerar_app.android` | Android (APK de teste) | |
+| `barra.gerar_app.ios` | iPhone (simulador) | |
+| `barra.ia` | IA | dica "Painel da IA (⌘L)"; hoje "✨ Conectar IA" |
+| `barra.prefs.dica` | Preferências (⌘,) | |
+| `atividade.hierarquia` | Hierarquia | |
+| `atividade.arquivos` | Arquivos | |
+| `atividade.buscar` | Buscar | |
+| `aba.cena` | Cena | |
+| `aba.jogo` | Jogo | |
+| `aba.nao_salvo.dica` | Mudanças não salvas | ponto na aba |
+| `status.editando` | Editando | |
+| `status.jogando` | Jogando | |
+| `status.pausado` | Pausado | |
+| `status.objetos_um` | {cena} · 1 objeto | |
+| `status.objetos_varios` | {cena} · {n} objetos | |
+| `status.problemas.dica` | {e} erros, {a} avisos. Clique para ver | |
+| `status.ia_desconectada` | IA não conectada | clicável |
+| `status.ia_aguardando` | Aguardando a IA | |
+| `status.ia_conectada` | IA conectada | |
+| `status.fps` | {n} fps | |
+| `status.gerando` | Gerando {alvo}… | |
+
+## 5. Aba Cena
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `cena.adicionar` | Adicionar | hoje "+ Adicionar" (o + vira ícone) |
+| `cena.ferramenta.mover` | Mover | dica "(W)" |
+| `cena.ferramenta.girar` | Girar | "(E)" |
+| `cena.ferramenta.escala` | Escala | "(R)" |
+| `cena.encaixar` | Encaixar | snap; dica "Segure ⇧ para encaixar" |
+| `cena.focar` | Focar na seleção | "(F)" |
+| `cena.dica_navegacao` | Arraste para girar · Botão direito ou ⌥ para mover · Role para aproximar · F para focar · ⇧ para encaixar | hoje com " \| " |
+| `cena.vazia.titulo` | Cena vazia | |
+| `cena.vazia.texto` | Adicione um objeto ou peça para a sua IA montar a cena. | |
+| `cena.travada_jogando` | Pare o jogo para editar a cena | |
+| `cena.ui_editar_no_jogo` | Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor. | |
+
+### 5.1 Menu Adicionar (modelos prontos)
+
+| Chave | Texto | Nome do objeto criado |
+|---|---|---|
+| `add.caixa` | Caixa | box |
+| `add.esfera` | Esfera | sphere |
+| `add.capsula` | Personagem (cápsula) | capsule |
+| `add.cilindro` | Cilindro | cylinder |
+| `add.chao` | Chão | ground |
+| `add.sol` | Sol | sun |
+| `add.lampada` | Lâmpada | lamp |
+| `add.camera` | Câmera | camera |
+| `add.particulas` | Partículas | particles |
+| `add.texto` | Texto na tela | text |
+| `add.botao` | Botão na tela | button |
+| `add.joystick` | Joystick | joystick |
+| `add.barra` | Barra de vida | bar |
+| `add.vazio` | Objeto vazio | object |
+| `add.grupo.formas` | Formas | separadores viram títulos |
+| `add.grupo.luz_camera` | Luz e câmera | |
+| `add.grupo.interface` | Interface | |
+
+## 6. Aba Jogo
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `jogo.aparelho` | Aparelho | iPhone, iPhone Pro Max, Android, iPad (nomes ficam) |
+| `jogo.girar` | Girar a tela | hoje só "⟲" |
+| `jogo.jogar_aqui` | Jogar aqui | |
+| `jogo.mostrar_fps` | Mostrar FPS e objetos | |
+
+## 7. Hierarquia
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `hier.titulo` | Hierarquia | hoje "Objetos" |
+| `hier.buscar` | Buscar objeto | |
+| `hier.sem_resultado` | Nenhum objeto com "{busca}" | |
+| `hier.molde` | molde | etiqueta na linha |
+| `hier.menu.duplicar` | Duplicar | atalho ⌘D à direita (sem espaços manuais) |
+| `hier.menu.renomear` | Renomear | F2 |
+| `hier.menu.excluir` | Excluir | ⌫ |
+| `hier.menu.virar_molde` | Transformar em molde | |
+| `hier.menu.desfazer_molde` | Usar como objeto normal | |
+| `hier.menu.ocultar` | Ocultar no editor | fase 2 |
+| `hier.menu.copiar_nome` | Copiar nome | para usar em script |
+| `hier.menu.adicionar_filho` | Adicionar dentro | |
+| `hier.soltar_raiz` | Solte aqui para tirar do grupo | arrastando |
+| `hier.scripts` | Scripts | lista atual; some quando Arquivos existir |
+
+## 8. Inspetor
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `insp.titulo` | Inspetor | |
+| `insp.pare_para_editar` | Pare o jogo para editar | |
+| `insp.cena.titulo` | Cena | |
+| `insp.cena.dica` | Selecione um objeto para ver os detalhes dele. | |
+| `insp.nome` | Nome | |
+| `insp.nome.dica` | Os scripts usam este nome para achar o objeto. | |
+| `insp.molde` | Molde | |
+| `insp.molde.dica` | Não aparece no jogo. Scripts criam cópias com create("{nome}", x, y, z). | |
+| `insp.posicao` | Posição | |
+| `insp.rotacao` | Rotação | |
+| `insp.escala` | Escala | |
+| `insp.etiquetas` | Etiquetas | |
+| `insp.etiquetas.placeholder` | moeda, inimigo | hoje "coin, enemy" |
+| `insp.etiquetas.dica` | Separe por vírgula. Os scripts acham grupos com find_tag. | |
+| `insp.add_componente` | Adicionar componente | hoje "+ Componente" |
+| `insp.add_componente.buscar` | Buscar componente | |
+| `insp.componente.remover` | Remover componente | |
+| `insp.componente.restaurar` | Restaurar padrão | |
+| `insp.componente.copiar` | Copiar valores | |
+| `insp.componente.colar` | Colar valores | |
+| `insp.nenhum_arquivo` | Nenhum arquivo deste tipo no projeto | |
+| `insp.importar` | Importar arquivo… | fase 2 se depender de Arquivos |
+| `insp.param.titulo` | Parâmetros | |
+| `insp.param.novo` | Nome do parâmetro | placeholder; hoje "novo parâmetro" |
+| `insp.param.add_numero` | Adicionar número | hoje "+ número" |
+| `insp.param.add_texto` | Adicionar texto | |
+| `insp.param.add_sim_nao` | Adicionar sim/não | |
+| `insp.param.remover` | Remover parâmetro | |
+| `insp.param.lista_so_ia` | Listas só podem ser editadas pela IA ou no arquivo. | |
+
+## 9. Componentes, campos e opções
+
+Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
+
+### 9.1 Componentes (`comp.<chave>`)
+
+| Chave | Texto | Hoje |
+|---|---|---|
+| `comp.mesh` | Forma 3D | |
+| `comp.model` | Modelo 3D | |
+| `comp.sprite` | Imagem 2D | |
+| `comp.light` | Luz | |
+| `comp.camera` | Câmera | |
+| `comp.rigidbody` | Corpo físico | |
+| `comp.collider` | Colisão | Colisor |
+| `comp.script` | Script | |
+| `comp.audio` | Som | |
+| `comp.particles` | Partículas | |
+| `comp.text` | Texto na tela | |
+| `comp.button` | Botão na tela | Botão de toque |
+| `comp.joystick` | Joystick | |
+| `comp.bar` | Barra | |
+
+### 9.2 Campos (`campo.<chave>`)
+
+| Chave | Texto | Hoje |
+|---|---|---|
+| `campo.shape` | Forma | |
+| `campo.size` | Tamanho | |
+| `campo.color` | Cor | |
+| `campo.metallic` | Metálico | |
+| `campo.roughness` | Aspereza | |
+| `campo.emissive` | Brilho próprio | |
+| `campo.texture` | Textura | |
+| `campo.path` | Arquivo | |
+| `campo.animation` | Animação | |
+| `campo.image` | Imagem | |
+| `campo.width` | Largura | |
+| `campo.height` | Altura | |
+| `campo.kind` | Tipo | |
+| `campo.intensity` | Intensidade | |
+| `campo.range` | Alcance | |
+| `campo.angle` | Abertura | |
+| `campo.shadows` | Sombras | |
+| `campo.fov` | Campo de visão | |
+| `campo.orthographic` | Visão 2D (altura) | Altura 2D |
+| `campo.follow` | Seguir | |
+| `campo.follow_speed` | Rapidez ao seguir | Rapidez |
+| `campo.mass` | Massa | |
+| `campo.gravity_scale` | Gravidade | |
+| `campo.linear_damping` | Freio ao andar | Freio linear |
+| `campo.angular_damping` | Freio ao girar | Freio de giro |
+| `campo.lock_rotation` | Não girar | Travar giro |
+| `campo.lock_2d` | Só em 2D | Travar em 2D |
+| `campo.sensor` | Só detectar | |
+| `campo.friction` | Atrito | |
+| `campo.bounce` | Quique | |
+| `campo.params` | Parâmetros | |
+| `campo.volume` | Volume | |
+| `campo.looped` | Repetir | |
+| `campo.rate` | Partículas por segundo | Por segundo |
+| `campo.lifetime` | Duração | |
+| `campo.speed` | Velocidade | |
+| `campo.spread` | Abertura | |
+| `campo.direction` | Direção | |
+| `campo.gravity` | Gravidade | |
+| `campo.size_end` | Tamanho final | |
+| `campo.text` | Texto | |
+| `campo.anchor` | Canto da tela | Posição |
+| `campo.offset` | Deslocamento | |
+| `campo.action` | Nome da ação | Ação |
+| `campo.label` | Texto do botão | Rótulo |
+| `campo.key` | Tecla no computador | Tecla |
+| `campo.value` | Valor | |
+| `campo.sky_color` | Cor do céu | Céu |
+| `campo.ambient_color` | Cor da luz ambiente | Luz ambiente |
+| `campo.ambient_brightness` | Força da luz ambiente | Força ambiente |
+| `campo.fog_end` | Névoa até | |
+| `campo.bloom` | Brilho extra (bloom) | Brilho (bloom) |
+| `campo.gravity_cena` | Gravidade da cena | settings.gravity |
+
+As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem acento). Ver risco R2.
+
+### 9.3 Opções (`opcao.<valor>`)
+
+| Chave | Texto | Hoje |
+|---|---|---|
+| `opcao.box` | Caixa | |
+| `opcao.sphere` | Esfera | |
+| `opcao.capsule` | Cápsula | |
+| `opcao.cylinder` | Cilindro | |
+| `opcao.cone` | Cone | |
+| `opcao.plane` | Plano | |
+| `opcao.torus` | Anel | |
+| `opcao.directional` | Sol | |
+| `opcao.point` | Lâmpada | |
+| `opcao.spot` | Holofote | |
+| `opcao.dynamic` | Cai e colide | Dinâmico |
+| `opcao.static` | Parado | |
+| `opcao.kinematic` | Movido por script | Guiado por script |
+| `opcao.top_left` | Cima, esquerda | Cima esq. |
+| `opcao.top` | Cima | |
+| `opcao.top_right` | Cima, direita | Cima dir. |
+| `opcao.left` | Esquerda | |
+| `opcao.center` | Centro | |
+| `opcao.right` | Direita | |
+| `opcao.bottom_left` | Baixo, esquerda | Baixo esq. |
+| `opcao.bottom` | Baixo | |
+| `opcao.bottom_right` | Baixo, direita | Baixo dir. |
+| `opcao.portrait` | Em pé | projeto |
+| `opcao.landscape` | Deitado | projeto |
+
+## 10. Código e Arquivos
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `codigo.salvar` | Salvar | dica "(⌘S)" |
+| `codigo.erro_linha` | Linha {l}, coluna {c}: {mensagem} | faixa no topo |
+| `codigo.novo_script` | Novo script… | |
+| `codigo.novo_script.titulo` | Nome do script | diálogo; sugere `{objeto}.rhai` |
+| `codigo.novo_script.modelo` | // Roda uma vez quando o objeto aparece.\nfn on_start() {\n}\n\n// Roda a cada quadro. dt = segundos desde o último quadro.\nfn on_update(dt) {\n}\n | conteúdo do arquivo novo |
+| `codigo.buscar` | Buscar | |
+| `codigo.substituir` | Substituir | |
+| `codigo.substituir_tudo` | Substituir tudo | |
+| `codigo.ir_para_linha` | Ir para a linha… | |
+| `codigo.resultados` | {i} de {n} | |
+| `codigo.conflito` | A IA mudou este script enquanto você editava. | barra |
+| `codigo.conflito.usar_ia` | Usar a versão da IA | |
+| `codigo.conflito.manter` | Manter a minha | |
+| `arquivos.titulo` | Arquivos | |
+| `arquivos.novo_script` | Novo script… | |
+| `arquivos.nova_cena` | Nova cena… | |
+| `arquivos.mostrar_finder` | Mostrar no Finder | |
+| `arquivos.excluir` | Mover para a lixeira | |
+| `arquivos.excluido` | {arquivo} movido para a lixeira | toast com ação Desfazer |
+| `arquivos.vazio` | Nenhum arquivo ainda. Crie um script ou peça para a IA. | |
+
+## 11. Painel IA
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `ia.titulo` | IA | |
+| `ia.conectar.titulo` | Conecte sua IA | hoje janela "Conectar IA" |
+| `ia.conectar.texto` | Copie o comando, cole no terminal e depois peça o que quiser. O que a IA mudar aparece aqui na hora, e ⌘Z desfaz. | |
+| `ia.conectar.passo1` | 1. Escolha a sua IA | |
+| `ia.conectar.passo2` | 2. Copie o comando | |
+| `ia.conectar.passo3` | 3. Cole no terminal e aperte Enter | |
+| `ia.conectar.passo4` | 4. Peça algo para a IA. Este painel muda sozinho quando ela se conectar. | |
+| `ia.claude_code` | Claude Code | nome do produto |
+| `ia.codex` | Codex | nome do produto |
+| `ia.copiar_comando` | Copiar comando | |
+| `ia.aguardando` | Esperando a primeira mensagem da IA… | |
+| `ia.conectada` | Conectada. Última atividade {quando}. | |
+| `ia.linha_do_tempo` | O que a IA mudou | |
+| `ia.linha_do_tempo.vazia` | Nada ainda. Peça algo para a IA e acompanhe aqui. | |
+| `ia.mudanca.criou` | criou {nomes} | |
+| `ia.mudanca.mudou` | mudou {nomes} | |
+| `ia.mudanca.removeu_um` | removeu 1 objeto | |
+| `ia.mudanca.removeu_varios` | removeu {n} objetos | |
+| `ia.mudanca.e_mais` | {lista} e mais {n} | |
+| `ia.mudanca.configuracoes` | mudou as configurações da cena | |
+| `ia.mudanca.arquivo_criado` | criou {arquivo} | hoje "{f} foi criado" |
+| `ia.mudanca.arquivo_mudou` | mudou {arquivo} | hoje "{f} mudou" |
+| `ia.ver` | Ver | |
+| `ia.desfazer` | Desfazer | |
+| `ia.sugestoes.titulo` | Ideias para pedir | |
+| `ia.sugestoes.1` | Crie uma fase com 10 moedas e um personagem que pula. | |
+| `ia.sugestoes.2` | Adicione um placar no topo e uma tela de vitória. | |
+| `ia.sugestoes.3` | Deixe o jogo mais bonito: cores, luz e partículas ao pegar moeda. | |
+| `ia.sugestoes.4` | Jogue a fase com um bot e me diga se dá para vencer. | |
+| `ia.pedir_para_ia` | Pedir para a IA | atalho para o painel |
+
+## 12. Paleta de comandos e atalhos
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `paleta.placeholder` | Buscar comando, objeto, arquivo ou cena | |
+| `paleta.dica` | > comandos   @ objetos   # arquivos | |
+| `paleta.vazio` | Nada encontrado para "{busca}" | |
+| `paleta.grupo.recentes` | Recentes | |
+| `paleta.grupo.comandos` | Comandos | |
+| `paleta.grupo.objetos` | Objetos | |
+| `paleta.grupo.arquivos` | Arquivos | |
+| `paleta.grupo.cenas` | Cenas | |
+| `paleta.indisponivel.sem_selecao` | Selecione um objeto primeiro | motivo de comando desativado |
+| `paleta.indisponivel.jogando` | Pare o jogo primeiro | |
+| `atalhos.titulo` | Atalhos | ⌘⇧/ |
+
+### 12.1 Comandos (`cmd.*`), um para cada ação
+
+| Chave | Texto | Atalho |
+|---|---|---|
+| `cmd.paleta` | Abrir paleta de comandos | ⌘K |
+| `cmd.jogar` | Jogar ou parar | ⌘P |
+| `cmd.pausar` | Pausar ou continuar | ⌘⇧P |
+| `cmd.salvar` | Salvar | ⌘S |
+| `cmd.desfazer` | Desfazer | ⌘Z |
+| `cmd.refazer` | Refazer | ⇧⌘Z |
+| `cmd.duplicar` | Duplicar objeto | ⌘D |
+| `cmd.excluir` | Excluir objeto | ⌫ |
+| `cmd.renomear` | Renomear objeto | F2 |
+| `cmd.focar` | Focar na seleção | F |
+| `cmd.mover` | Ferramenta Mover | W |
+| `cmd.girar` | Ferramenta Girar | E |
+| `cmd.escala` | Ferramenta Escala | R |
+| `cmd.lateral` | Mostrar ou ocultar barra lateral | ⌘B |
+| `cmd.inferior` | Mostrar ou ocultar painel inferior | ⌘J |
+| `cmd.ia` | Mostrar ou ocultar painel da IA | ⌘L |
+| `cmd.fechar_aba` | Fechar aba | ⌘W |
+| `cmd.proxima_aba` | Próxima aba | ⌃Tab |
+| `cmd.buscar` | Buscar no arquivo | ⌘F |
+| `cmd.substituir` | Substituir no arquivo | ⌥⌘F |
+| `cmd.prefs` | Abrir preferências | ⌘, |
+| `cmd.atalhos` | Ver atalhos | ⌘⇧/ |
+| `cmd.adicionar.{modelo}` | Adicionar {modelo do §5.1} | |
+| `cmd.add_componente` | Adicionar componente | |
+| `cmd.nova_cena` | Nova cena | |
+| `cmd.trocar_cena` | Trocar de cena | |
+| `cmd.novo_script` | Novo script | |
+| `cmd.abrir_projeto` | Abrir projeto | ⌘O |
+| `cmd.tela_inicial` | Voltar à tela inicial | |
+| `cmd.config_projeto` | Configurações do projeto | |
+| `cmd.gerar_android` | Gerar app Android | |
+| `cmd.gerar_ios` | Gerar app iPhone (simulador) | |
+| `cmd.ver_problemas` | Ver problemas | |
+| `cmd.limpar_console` | Limpar console | |
+| `cmd.conectar_ia` | Conectar IA | |
+
+## 13. Build e Configurações do projeto
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `build.titulo` | Build | aba do painel inferior |
+| `build.gerando` | Gerando {alvo}… | |
+| `build.primeira_vez` | A primeira vez leva alguns minutos. | |
+| `build.etapa.conferir` | Conferindo o projeto | |
+| `build.etapa.compilar` | Compilando o motor | |
+| `build.etapa.montar` | Montando o app | |
+| `build.pronto` | {alvo} pronto | toast e painel |
+| `build.cancelar` | Cancelar | |
+| `build.cancelado` | Geração cancelada | |
+| `build.falhou` | Não deu para gerar o {alvo}. | seguido da causa |
+| `build.conserto` | Como resolver: {conserto} | |
+| `build.bloqueado_problemas` | Corrija {n} problemas na cena antes de gerar o app. | |
+| `build.instalar` | Instalar no {aparelho} | fase 2 |
+| `build.alvo.android` | APK de Android | |
+| `build.alvo.ios` | app de iPhone | |
+| `build.ambiente.titulo` | Preparar o computador | |
+| `build.ambiente.ok` | Pronto | |
+| `build.ambiente.falta` | Falta instalar | |
+| `build.ambiente.checando` | Conferindo… | |
+| `build.ambiente.rust` | Rust | |
+| `build.ambiente.alvo_android` | Suporte a Android no Rust | |
+| `build.ambiente.sdk` | Android SDK | |
+| `build.ambiente.ndk` | Android NDK | |
+| `build.ambiente.java` | Java | |
+| `build.ambiente.xcode` | Xcode | |
+| `proj.titulo` | Configurações do projeto | |
+| `proj.nome` | Nome do jogo | |
+| `proj.id_pacote` | Id do pacote | |
+| `proj.id_pacote.dica` | Identifica o jogo nas lojas. Ex.: com.estudio.jogo | |
+| `proj.versao` | Versão | |
+| `proj.orientacao` | Orientação da tela | |
+| `proj.cena_inicial` | Cena inicial | |
+| `proj.icone` | Ícone do app | fase 2 |
+
+## 14. Problemas (texto humano por código de `forja_core::validate`)
+
+O editor mostra estes textos pela chave `code`. A IA continua recebendo a mensagem original.
+
+| Chave | Problema | Como resolver |
+|---|---|---|
+| `problema.duplicate_id` | Há dois objetos com o nome "{objeto}". | Renomeie um deles. |
+| `problema.missing_parent` | "{objeto}" está dentro de um objeto que não existe mais. | Arraste-o para outro lugar na Hierarquia. |
+| `problema.parent_cycle` | "{objeto}" está dentro dele mesmo. | Arraste-o para fora do grupo na Hierarquia. |
+| `problema.bad_path` | O arquivo de "{objeto}" está fora da pasta do jogo. | Escolha um arquivo de dentro do projeto. |
+| `problema.missing_file` | "{objeto}" usa um arquivo que não existe. | Escolha outro arquivo no Inspetor. |
+| `problema.script_syntax` | O script de "{objeto}" tem um erro. | Abra o script na linha indicada. |
+| `problema.bad_color` | Cor inválida em "{objeto}". | Escolha a cor no seletor. |
+| `problema.bad_scale` | A escala de "{objeto}" precisa ser maior que zero. | Use números positivos. |
+| `problema.bad_size` | O tamanho de "{objeto}" precisa ser maior que zero. | Use números positivos. |
+| `problema.collider_without_shape` | A colisão de "{objeto}" não tem forma. | Escolha a forma na Colisão ou adicione uma Forma 3D. |
+| `problema.bad_mass` | A massa de "{objeto}" precisa ser maior que zero. | Use um número positivo. |
+| `problema.body_without_collider` | "{objeto}" tem corpo físico sem colisão e vai atravessar tudo. | Adicione o componente Colisão. |
+| `problema.nested_body` | "{objeto}" cai e colide, mas está dentro de outro objeto. | Tire-o do grupo na Hierarquia. |
+| `problema.missing_target` | A câmera segue "{alvo}", que não existe. | Escolha outro objeto em Seguir. |
+| `problema.no_camera` | A cena não tem câmera. | Adicione uma Câmera. |
+| `problema.many_cameras` | Há mais de uma câmera; só a primeira aparece. | Deixe só uma câmera ou transforme as outras em molde. |
+| `problema.no_light` | A cena não tem luz e vai ficar escura. | Adicione um Sol. |
+| `problema.mobile_shadows` | {n} luzes com sombra deixam o jogo lento no celular. | Deixe sombra só no Sol. |
+| `problema.desconhecido` | {mensagem original} | Para códigos novos ainda sem texto. |
+
+## 15. Console, Problemas, toasts, erros e diálogos
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `console.titulo` | Console | hoje "Atividade" |
+| `console.limpar` | Limpar | |
+| `console.filtro.tudo` | Tudo | |
+| `console.filtro.avisos` | Avisos | |
+| `console.filtro.erros` | Erros | |
+| `problemas.titulo` | Problemas | contagem em Badge, não entre parênteses |
+| `problemas.nenhum` | Nenhum problema nesta cena | |
+| `problemas.mostrar` | Mostrar | seleciona e foca |
+| `toast.projeto_aberto` | {nome} aberto | hoje "Projeto aberto: {nome}" |
+| `toast.projeto_criado` | {nome} criado. Conecte sua IA para começar. | com ação `ia.pedir_para_ia` |
+| `toast.salvo` | Salvo | |
+| `toast.copiado` | Copiado | |
+| `toast.corrija_antes_de_jogar` | Corrija {n} problemas antes de jogar. | |
+| `toast.erro_no_script` | Erro em {arquivo}, linha {l} | ação "Abrir" |
+| `toast.ia_mudou_cena` | A IA {resumo} | ex.: "A IA criou moeda e mudou player" |
+| `toast.ia_mudou_script` | A IA mudou {arquivo} | |
+| `toast.renomeou` | "{antigo}" agora se chama "{novo}". | |
+| `toast.renomeou_scripts` | "{antigo}" agora se chama "{novo}". Atualize o nome em: {scripts}. | hoje aviso sem lista |
+| `erro.pasta_sem_projeto` | Esta pasta não tem um jogo do Forja. Escolha a pasta que tem o arquivo forja.json. | |
+| `erro.projeto_ja_existe` | Já existe um jogo nesta pasta. | |
+| `erro.nome_repetido` | Já existe um objeto chamado "{nome}". Escolha outro nome. | hoje junta vazio e repetido |
+| `erro.nome_vazio` | O nome não pode ficar vazio. | |
+| `erro.nao_gravou` | Não deu para salvar {arquivo}. Confira se a pasta existe e se há espaço no disco. | |
+| `erro.nao_leu` | Não deu para abrir {arquivo}. | |
+| `erro.cena_com_erro_no_disco` | A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança. | hoje sem acento |
+| `erro.id_pacote_invalido` | Use letras minúsculas, números e pontos, como com.estudio.jogo. | |
+| `dialogo.excluir_com_filhos` | Excluir "{nome}" e os {n} objetos dentro dele? | botões Excluir / Cancelar |
+| `dialogo.salvar_antes.titulo` | Salvar as mudanças em {arquivo}? | |
+| `dialogo.salvar_antes.texto` | Se não salvar, as mudanças serão perdidas. | |
+| `dialogo.desfazer_ate` | Desfazer esta mudança e as {n} que vieram depois? | |
+| `dialogo.restaurar_prefs` | Voltar todas as preferências ao padrão? | |
+
+## 16. Preferências
+
+| Chave | Texto |
+|---|---|
+| `prefs.titulo` | Preferências |
+| `prefs.buscar` | Buscar preferência |
+| `prefs.geral` | Geral |
+| `prefs.abrir_ultimo` | Abrir o último projeto ao iniciar |
+| `prefs.aparencia` | Aparência |
+| `prefs.tamanho_interface` | Tamanho da interface |
+| `prefs.reduzir_movimento` | Reduzir movimento |
+| `prefs.codigo` | Editor de código |
+| `prefs.fonte_codigo` | Tamanho da fonte do código |
+| `prefs.salvar_ao_trocar` | Salvar ao trocar de aba |
+| `prefs.cena` | Cena |
+| `prefs.velocidade_camera` | Velocidade da câmera |
+| `prefs.velocidade.lenta` | Lenta |
+| `prefs.velocidade.media` | Média |
+| `prefs.velocidade.rapida` | Rápida |
+| `prefs.atalhos` | Atalhos |
+| `prefs.restaurar` | Restaurar padrões |
+
+## 17. O que muda em relação a hoje (resumo para a revisão)
+
+- Saem os símbolos como ícone: `⮪ ⮫ ⟲ ✨ ▶ ■ ⏸ ✖` e o "+" dentro dos textos dos botões.
+- "Objetos" → "Hierarquia"; "Atividade" → "Console"; "Conectar IA" → "IA" (painel).
+- "Problemas (n)" → "Problemas" com Badge.
+- Placeholders em inglês ("coin, enemy") → português.
+- Menu de contexto com atalho alinhado pelo componente `Menu`, sem espaços manuais ("Duplicar   ⌘D").
+- Mensagens do motor sem acento passam a aparecer só pela tradução da §14.
