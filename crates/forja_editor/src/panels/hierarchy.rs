@@ -171,10 +171,8 @@ pub fn update_scripts(ed: &mut Ed) {
 }
 
 fn icon(c: &Components) -> &'static str {
-    if c.camera.is_some() { ph::VIDEO_CAMERA } else if c.light.is_some() { ph::LIGHTBULB } else if c.vehicle.is_some() { ph::CAR }
-    else if c.text.is_some() { ph::TEXT_T } else if c.button.is_some() || c.joystick.is_some() { ph::GAME_CONTROLLER } else if c.bar.is_some() { ph::APP_WINDOW }
-    else if c.particles.is_some() { ph::SPARKLE } else if c.sprite.is_some() { ph::IMAGE } else if c.mesh.is_some() || c.model.is_some() { ph::CUBE }
-    else if c.script.is_some() { ph::CODE } else if c.audio.is_some() { ph::SPEAKER_HIGH } else { ph::CIRCLE_DASHED }
+    let names = c.names();
+    inspector::glyph(["camera", "light", "vehicle", "text", "button", "joystick", "bar", "particles", "sprite", "mesh", "model", "script", "audio"].into_iter().find(|k| names.iter().any(|n| n == k)).unwrap_or(""))
 }
 
 /// Uma linha visivel: indice do objeto, nivel e, quando tem filhos, se esta aberto.
