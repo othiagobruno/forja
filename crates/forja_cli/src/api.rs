@@ -110,7 +110,15 @@ pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
     let p = ops::inside(root, path)?;
     let before = std::fs::read_to_string(&p).ok();
     ops::write(&p, source)?;
-    let mut out = match script_error(&p) { None => json!({"written": path, "ok": true}), Some(e) => json!({"written": path, "ok": false, "error": e}) };
+    let mut out = match script_error(&p) {
+        None => {
+            let issues: Vec<Value> = forja_core::rhai_lex::check(source).into_iter().map(|(code, line, col, message)| {
+                json!({"level": if code == "wrong_arity" { "error" } else { "warning" }, "code": code, "line": line, "col": col, "message": message})
+            }).collect();
+            json!({"written": path, "ok": !issues.iter().any(|i| i["level"] == "error"), "issues": issues})
+        }
+        Some(e) => json!({"written": path, "ok": false, "error": e}),
+    };
     record(root, by, history::script_change(path, before, source), &mut out);
     Ok(out)
 }

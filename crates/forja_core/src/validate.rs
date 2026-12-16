@@ -41,6 +41,11 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 Ok(p) if !p.is_file() => add("error", "missing_file", id, format!("arquivo '{f}' nao existe"), "crie o arquivo ou corrija o caminho"),
                 Ok(p) if f.ends_with(".rhai") => if let Some(e) = script_error(&p) {
                     add("error", "script_syntax", id, format!("{f}: {e}"), "corrija a linha indicada");
+                } else {
+                    for (code, line, col, m) in crate::rhai_lex::check(&std::fs::read_to_string(&p).unwrap_or_default()) {
+                        let (level, fix) = if code == "wrong_arity" { ("error", "corrija o numero de parametros") } else { ("warning", "corrija o nome da funcao") };
+                        add(level, code, id, format!("{f}:{line}:{col}: {m}"), fix);
+                    }
                 },
                 _ => {}
             }

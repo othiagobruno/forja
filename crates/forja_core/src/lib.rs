@@ -2,6 +2,7 @@
 pub mod history;
 pub mod ops;
 pub mod rename;
+pub mod rhai_lex;
 pub mod script_api;
 pub mod validate;
 
