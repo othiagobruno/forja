@@ -20,10 +20,11 @@ sem cópia do projeto, sem PR. Remoto: GitHub privado `othiagobruno/forja`; tudo
 - Mexa só nos arquivos da sua área. Como outros editam a mesma pasta ao mesmo tempo, é **proibido**:
   `git add -A`, `git add .`, `git commit -a`, `git stash`, `git reset --hard`, `git checkout -- .`,
   `git restore` em arquivo alheio, `git clean`, `git rebase`, `cargo fmt` no projeto todo, `--force`.
-- A cada commit:
-  1. `git add <só os seus arquivos>`
-  2. `scripts/check.sh` (check + test + clippy -D warnings)
-  3. `git commit -m "<área>: ..."` (`editor:`, `core:`, `runtime:`, `cli:`, `player:`, `docs:`, `test:`)
+- A cada commit (o índice do git é um só para todos; por isso o commit SEMPRE leva os caminhos):
+  1. `scripts/check.sh` (check + test + clippy -D warnings)
+  2. Arquivo novo: `git add <arquivo novo>` (só os seus). Arquivo que já existe: não precisa de `git add`.
+  3. `git commit -m "<área>: ..." -- <seus caminhos>` (`editor:`, `core:`, `runtime:`, `cli:`, `player:`, `docs:`, `test:`).
+     Nunca `git commit` sem `-- <caminhos>`: ele levaria o que os outros deixaram no índice.
   4. `git pull --ff-only origin main`
   5. `git push origin main`
 - Erro `index.lock`: outro bot está commitando; espere 5 s e repita. Não apague o lock.
