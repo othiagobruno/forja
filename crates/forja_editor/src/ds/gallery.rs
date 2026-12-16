@@ -1,0 +1,88 @@
+//! Galeria do design system: `forja_editor --galeria`. Cada componente aparece em todos os estados,
+//! lado a lado, para conferir na tela e nas fotos de teste sem depender do mouse.
+use super::{fonts, icons::{self, icon}, tokens::{color as c, space, text}, widgets::*};
+use bevy_egui::egui::{self, RichText, Ui};
+
+/// Abre a galeria quando o app recebe `--galeria`.
+pub fn wanted() -> bool { std::env::args().any(|a| a == "--galeria") }
+
+pub fn show(ui: &mut Ui) {
+    egui::CentralPanel::default().frame(egui::Frame::new().fill(c::BG_APP).inner_margin(space::S24)).show(ui, |ui| {
+        egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+            ui.label(RichText::new("Brasa · galeria de componentes").font(fonts::semibold(text::HEADING)));
+            ui.label(RichText::new("Cada linha é um componente; cada coluna, um estado forçado.").color(c::TEXT_SECONDARY));
+            ui.add_space(space::S16);
+            group(ui, "Ações", |ui, s| {
+                row(ui, "Button primary", s, |ui, s| { ui.add(Button::primary("Jogar").icon(icons::PLAY).shortcut("⌘P").force(s)); });
+                row(ui, "Button secondary", s, |ui, s| { ui.add(Button::new("Abrir projeto").force(s)); });
+                row(ui, "Button ghost", s, |ui, s| { ui.add(Button::new("Cancelar").variant(Variant::Ghost).force(s)); });
+                row(ui, "Button danger", s, |ui, s| { ui.add(Button::new("Excluir").icon(icons::CLOSE).variant(Variant::Danger).force(s)); });
+                row(ui, "IconButton", s, |ui, s| { ui.add(icon_button(icons::UNDO, "Desfazer").force(s)); ui.add(icon_button(icons::REDO, "Refazer").force(s)); });
+            });
+            group(ui, "Ações largas", |ui, s| {
+                // Componentes largos: tres estados por linha, cada um com o nome do estado.
+                for half in s.chunks(3) {
+                    wide(ui, "Button sm / md / lg", half, |ui, s| { for z in [Size::Sm, Size::Md, Size::Lg] { ui.add(Button::new("Salvar").size(z).force(s)); } });
+                }
+                for half in s.chunks(3) {
+                    wide(ui, "Segmented", half, |ui, s| {
+                        let mut pick = 0;
+                        ui.add(Segmented::new(&mut pick, &[(icons::PLAY, "Mover", "W"), (icons::REDO, "Girar", "E"), (icons::ROTATE_SCREEN, "Escala", "R")]).force(s));
+                    });
+                }
+            });
+            group(ui, "Feedback", |ui, _| {
+                line(ui, "Button de verdade", |ui| { ui.add(Button::new("Desativado").enabled(false)); ui.add(Button::new("Com erro").error(true)); });
+                line(ui, "Kbd", |ui| { for k in ["⌘K", "⌘P", "⇧⌘Z", "F2"] { kbd(ui, k); } });
+                line(ui, "Badge", |ui| { for (i, t) in Tone::ALL.into_iter().enumerate() { badge(ui, [0, 2, 12, 7, 3, 1, 140][i], t); } });
+                line(ui, "Chip", |ui| { for (t, n) in Tone::ALL.into_iter().zip(["molde", "selecionado", "ok", "aviso", "erro", "info", "IA mudou"]) { chip(ui, n, t); } });
+                line(ui, "Ícones", |ui| { for g in [icons::PLAY, icons::PAUSE, icons::STOP, icons::UNDO, icons::REDO, icons::AI, icons::ROTATE_SCREEN, icons::CLOSE] { ui.label(icon(g).size(16.0)); } });
+            });
+        });
+    });
+}
+
+const NAME_W: f32 = 170.0;
+const CELL_W: f32 = 196.0;
+const WIDE_W: f32 = 400.0;
+
+fn group(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui, &[State])) {
+    ui.label(RichText::new(title).font(fonts::semibold(text::TITLE)));
+    ui.add_space(space::S8);
+    // So os grupos de controles com estados ganham o cabecalho de estados.
+    if !title.starts_with("Feedback") && !title.ends_with("largas") { ui.horizontal(|ui| {
+        ui.add_space(NAME_W);
+        for s in State::ALL { ui.allocate_ui(egui::vec2(CELL_W, 18.0), |ui| { ui.set_width(CELL_W); ui.label(RichText::new(s.label()).size(text::CAPTION).color(c::TEXT_MUTED)); }); }
+    }); }
+    body(ui, &State::ALL);
+    ui.add_space(space::S32);
+}
+/// Uma linha da grade: o mesmo componente em cada estado.
+fn row(ui: &mut Ui, name: &str, states: &[State], cell: impl Fn(&mut Ui, State)) {
+    ui.horizontal(|ui| {
+        name_cell(ui, name);
+        for &s in states { ui.allocate_ui(egui::vec2(CELL_W, 36.0), |ui| { ui.set_width(CELL_W); ui.horizontal_centered(|ui| cell(ui, s)); }); }
+    });
+    ui.add_space(space::S8);
+}
+/// Linha para componentes largos: poucos estados, cada um com o nome em cima.
+fn wide(ui: &mut Ui, name: &str, states: &[State], cell: impl Fn(&mut Ui, State)) {
+    ui.horizontal(|ui| {
+        name_cell(ui, name);
+        for &s in states {
+            ui.allocate_ui(egui::vec2(WIDE_W, 52.0), |ui| { ui.set_width(WIDE_W); ui.vertical(|ui| {
+                ui.label(RichText::new(s.label()).size(text::CAPTION).color(c::TEXT_MUTED));
+                ui.horizontal(|ui| cell(ui, s));
+            }); });
+        }
+    });
+    ui.add_space(space::S8);
+}
+/// Componentes sem estados de interacao: uma linha com as variantes.
+fn line(ui: &mut Ui, name: &str, body: impl FnOnce(&mut Ui)) {
+    ui.horizontal(|ui| { name_cell(ui, name); body(ui); });
+    ui.add_space(space::S12);
+}
+fn name_cell(ui: &mut Ui, name: &str) {
+    ui.allocate_ui(egui::vec2(NAME_W, 28.0), |ui| { ui.set_width(NAME_W); ui.label(RichText::new(name).color(c::TEXT_SECONDARY)); });
+}
