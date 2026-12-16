@@ -1,6 +1,6 @@
 # Forja: catálogo de textos do editor (PT-BR)
 
-Versão 1.2, 16/12/2026 (carro, junta e problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+Versão 1.3, 16/12/2026 (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
 
 ## 0. Como usar
 
@@ -485,7 +485,7 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `build.titulo` | Build | aba do painel inferior |
+| `build.titulo` | Gerar app | aba do painel inferior; glossário: não usar "build" na tela |
 | `build.gerando` | Gerando {alvo}… | |
 | `build.primeira_vez` | A primeira vez leva alguns minutos. | |
 | `build.etapa.conferir` | Conferindo o projeto | |
@@ -500,10 +500,36 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `build.instalar` | Instalar no {aparelho} | fase 2 |
 | `build.alvo.android` | APK de Android | |
 | `build.alvo.ios` | app de iPhone | |
+| `build.gerar` | Gerar | botão principal do painel |
+| `build.resultado` | {alvo}, {tamanho} em {tempo} | linha do resultado |
+| `build.tamanho` | {n} MB | uma casa decimal com vírgula: "84,0 MB" |
+| `build.tempo_seg` | {s} s | |
+| `build.tempo_min` | {m} min {s} s | segundos com 2 dígitos |
+| `build.chip.pronto` | Pronto | etiqueta do resultado |
+| `build.chip.falhou` | Falhou | etiqueta do resultado |
+| `build.parou_na_etapa` | {alvo}: parou em "{etapa}" | |
+| `build.etapa_nome.validate` | Conferir o projeto | nome da etapa que falhou |
+| `build.etapa_nome.environment` | Ferramentas do computador | |
+| `build.etapa_nome.package` | Montar o pacote | |
+| `build.etapa_nome.compile` | Compilar | |
+| `build.etapa_nome.gradle` | Preparar o Android (Gradle) | |
+| `build.etapa_nome.sign` | Assinar | |
+| `build.problemas_antes_um` | 1 problema para resolver antes | hoje "problema(s)" |
+| `build.problemas_antes_varios` | {n} problemas para resolver antes | |
+| `build.erro_desconhecido` | A geração parou sem explicar o motivo. Abra o registro para ver os detalhes. | hoje "erro desconhecido" |
+| `build.erro_cli_nao_abriu` | Não deu para abrir a ferramenta de geração ({caminho}). Reinstale o Forja. | hoje "nao deu para abrir a CLI" |
+| `build.erro_cli_sem_resposta` | A geração terminou sem resposta. Abra o registro para ver os detalhes. | hoje "a CLI terminou sem resposta" |
+| `build.registro_vazio` | O registro da geração aparece aqui. | hoje "O log do build aparece aqui." |
+| `build.abrir_registro` | Abrir registro | hoje "Abrir log" |
+| `build.abrir_pasta` | Mostrar no Finder | hoje "Abrir pasta"; revela o arquivo gerado |
+| `build.copiar_instalar` | Copiar comando de instalação | dica mostra o comando |
 | `build.ambiente.titulo` | Preparar o computador | |
 | `build.ambiente.ok` | Pronto | |
 | `build.ambiente.falta` | Falta instalar | |
 | `build.ambiente.checando` | Conferindo… | |
+| `build.ambiente.conferir_de_novo` | Conferir de novo | |
+| `build.ambiente.conferir.dica` | Confere o Android SDK, o NDK, o Java, o Xcode e o Rust. | |
+| `build.ambiente.opcional` | opcional | etiqueta ao lado do item |
 | `build.ambiente.rust` | Rust | |
 | `build.ambiente.alvo_android` | Suporte a Android no Rust | |
 | `build.ambiente.sdk` | Android SDK | |

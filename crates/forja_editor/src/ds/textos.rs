@@ -126,7 +126,7 @@ pub mod barra {
 
 pub mod build {
     /// `build.titulo`
-    pub const TITULO: &str = "Build";
+    pub const TITULO: &str = "Gerar app";
     /// `build.gerando`
     pub const GERANDO: &str = "Gerando {alvo}…";
     /// `build.primeira_vez`
@@ -155,6 +155,52 @@ pub mod build {
     pub const ALVO_ANDROID: &str = "APK de Android";
     /// `build.alvo.ios`
     pub const ALVO_IOS: &str = "app de iPhone";
+    /// `build.gerar`
+    pub const GERAR: &str = "Gerar";
+    /// `build.resultado`
+    pub const RESULTADO: &str = "{alvo}, {tamanho} em {tempo}";
+    /// `build.tamanho`
+    pub const TAMANHO: &str = "{n} MB";
+    /// `build.tempo_seg`
+    pub const TEMPO_SEG: &str = "{s} s";
+    /// `build.tempo_min`
+    pub const TEMPO_MIN: &str = "{m} min {s} s";
+    /// `build.chip.pronto`
+    pub const CHIP_PRONTO: &str = "Pronto";
+    /// `build.chip.falhou`
+    pub const CHIP_FALHOU: &str = "Falhou";
+    /// `build.parou_na_etapa`
+    pub const PAROU_NA_ETAPA: &str = "{alvo}: parou em \"{etapa}\"";
+    /// `build.etapa_nome.validate`
+    pub const ETAPA_NOME_VALIDATE: &str = "Conferir o projeto";
+    /// `build.etapa_nome.environment`
+    pub const ETAPA_NOME_ENVIRONMENT: &str = "Ferramentas do computador";
+    /// `build.etapa_nome.package`
+    pub const ETAPA_NOME_PACKAGE: &str = "Montar o pacote";
+    /// `build.etapa_nome.compile`
+    pub const ETAPA_NOME_COMPILE: &str = "Compilar";
+    /// `build.etapa_nome.gradle`
+    pub const ETAPA_NOME_GRADLE: &str = "Preparar o Android (Gradle)";
+    /// `build.etapa_nome.sign`
+    pub const ETAPA_NOME_SIGN: &str = "Assinar";
+    /// `build.problemas_antes_um`
+    pub const PROBLEMAS_ANTES_UM: &str = "1 problema para resolver antes";
+    /// `build.problemas_antes_varios`
+    pub const PROBLEMAS_ANTES_VARIOS: &str = "{n} problemas para resolver antes";
+    /// `build.erro_desconhecido`
+    pub const ERRO_DESCONHECIDO: &str = "A geração parou sem explicar o motivo. Abra o registro para ver os detalhes.";
+    /// `build.erro_cli_nao_abriu`
+    pub const ERRO_CLI_NAO_ABRIU: &str = "Não deu para abrir a ferramenta de geração ({caminho}). Reinstale o Forja.";
+    /// `build.erro_cli_sem_resposta`
+    pub const ERRO_CLI_SEM_RESPOSTA: &str = "A geração terminou sem resposta. Abra o registro para ver os detalhes.";
+    /// `build.registro_vazio`
+    pub const REGISTRO_VAZIO: &str = "O registro da geração aparece aqui.";
+    /// `build.abrir_registro`
+    pub const ABRIR_REGISTRO: &str = "Abrir registro";
+    /// `build.abrir_pasta`
+    pub const ABRIR_PASTA: &str = "Mostrar no Finder";
+    /// `build.copiar_instalar`
+    pub const COPIAR_INSTALAR: &str = "Copiar comando de instalação";
     /// `build.ambiente.titulo`
     pub const AMBIENTE_TITULO: &str = "Preparar o computador";
     /// `build.ambiente.ok`
@@ -163,6 +209,12 @@ pub mod build {
     pub const AMBIENTE_FALTA: &str = "Falta instalar";
     /// `build.ambiente.checando`
     pub const AMBIENTE_CHECANDO: &str = "Conferindo…";
+    /// `build.ambiente.conferir_de_novo`
+    pub const AMBIENTE_CONFERIR_DE_NOVO: &str = "Conferir de novo";
+    /// `build.ambiente.conferir.dica`
+    pub const AMBIENTE_CONFERIR_DICA: &str = "Confere o Android SDK, o NDK, o Java, o Xcode e o Rust.";
+    /// `build.ambiente.opcional`
+    pub const AMBIENTE_OPCIONAL: &str = "opcional";
     /// `build.ambiente.rust`
     pub const AMBIENTE_RUST: &str = "Rust";
     /// `build.ambiente.alvo_android`
@@ -1510,10 +1562,36 @@ pub const TODOS: &[(&str, &str)] = &[
     ("build.instalar", build::INSTALAR),
     ("build.alvo.android", build::ALVO_ANDROID),
     ("build.alvo.ios", build::ALVO_IOS),
+    ("build.gerar", build::GERAR),
+    ("build.resultado", build::RESULTADO),
+    ("build.tamanho", build::TAMANHO),
+    ("build.tempo_seg", build::TEMPO_SEG),
+    ("build.tempo_min", build::TEMPO_MIN),
+    ("build.chip.pronto", build::CHIP_PRONTO),
+    ("build.chip.falhou", build::CHIP_FALHOU),
+    ("build.parou_na_etapa", build::PAROU_NA_ETAPA),
+    ("build.etapa_nome.validate", build::ETAPA_NOME_VALIDATE),
+    ("build.etapa_nome.environment", build::ETAPA_NOME_ENVIRONMENT),
+    ("build.etapa_nome.package", build::ETAPA_NOME_PACKAGE),
+    ("build.etapa_nome.compile", build::ETAPA_NOME_COMPILE),
+    ("build.etapa_nome.gradle", build::ETAPA_NOME_GRADLE),
+    ("build.etapa_nome.sign", build::ETAPA_NOME_SIGN),
+    ("build.problemas_antes_um", build::PROBLEMAS_ANTES_UM),
+    ("build.problemas_antes_varios", build::PROBLEMAS_ANTES_VARIOS),
+    ("build.erro_desconhecido", build::ERRO_DESCONHECIDO),
+    ("build.erro_cli_nao_abriu", build::ERRO_CLI_NAO_ABRIU),
+    ("build.erro_cli_sem_resposta", build::ERRO_CLI_SEM_RESPOSTA),
+    ("build.registro_vazio", build::REGISTRO_VAZIO),
+    ("build.abrir_registro", build::ABRIR_REGISTRO),
+    ("build.abrir_pasta", build::ABRIR_PASTA),
+    ("build.copiar_instalar", build::COPIAR_INSTALAR),
     ("build.ambiente.titulo", build::AMBIENTE_TITULO),
     ("build.ambiente.ok", build::AMBIENTE_OK),
     ("build.ambiente.falta", build::AMBIENTE_FALTA),
     ("build.ambiente.checando", build::AMBIENTE_CHECANDO),
+    ("build.ambiente.conferir_de_novo", build::AMBIENTE_CONFERIR_DE_NOVO),
+    ("build.ambiente.conferir.dica", build::AMBIENTE_CONFERIR_DICA),
+    ("build.ambiente.opcional", build::AMBIENTE_OPCIONAL),
     ("build.ambiente.rust", build::AMBIENTE_RUST),
     ("build.ambiente.alvo_android", build::AMBIENTE_ALVO_ANDROID),
     ("build.ambiente.sdk", build::AMBIENTE_SDK),
