@@ -1,6 +1,6 @@
 # Forja: catálogo de textos do editor (PT-BR)
 
-Versão 1, 16/12/2026. Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+Versão 1.1, 16/12/2026 (alinhada ao DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
 
 ## 0. Como usar
 
@@ -430,10 +430,10 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `cmd.ia` | Mostrar ou ocultar painel da IA | ⌘L |
 | `cmd.fechar_aba` | Fechar aba | ⌘W |
 | `cmd.proxima_aba` | Próxima aba | ⌃Tab |
-| `cmd.buscar` | Buscar no arquivo | ⌘F |
+| `cmd.buscar` | Buscar | ⌘F (no código: no arquivo; fora: busca do painel ativo) |
 | `cmd.substituir` | Substituir no arquivo | ⌥⌘F |
 | `cmd.prefs` | Abrir preferências | ⌘, |
-| `cmd.atalhos` | Ver atalhos | ⌘⇧/ |
+| `cmd.atalhos` | Ver atalhos | ⌘⇧/ (ABNT2: ⌘?) |
 | `cmd.adicionar.{modelo}` | Adicionar {modelo do §5.1} | |
 | `cmd.add_componente` | Adicionar componente | |
 | `cmd.nova_cena` | Nova cena | |
@@ -532,6 +532,8 @@ O editor mostra estes textos pela chave `code`. A IA continua recebendo a mensag
 | `toast.erro_no_script` | Erro em {arquivo}, linha {l} | ação "Abrir" |
 | `toast.ia_mudou_cena` | A IA {resumo} | ex.: "A IA criou moeda e mudou player" |
 | `toast.ia_mudou_script` | A IA mudou {arquivo} | |
+| `toast.excluido` | Excluído · Desfazer | DS 1.1 §5; com filhos: "{nome} e mais {n} excluídos · Desfazer" |
+| `toast.excluido_varios` | {nome} e mais {n} excluídos · Desfazer | |
 | `toast.renomeou` | "{antigo}" agora se chama "{novo}". | |
 | `toast.renomeou_scripts` | "{antigo}" agora se chama "{novo}". Atualize o nome em: {scripts}. | hoje aviso sem lista |
 | `erro.pasta_sem_projeto` | Esta pasta não tem um jogo do Forja. Escolha a pasta que tem o arquivo forja.json. | |
@@ -542,7 +544,6 @@ O editor mostra estes textos pela chave `code`. A IA continua recebendo a mensag
 | `erro.nao_leu` | Não deu para abrir {arquivo}. | |
 | `erro.cena_com_erro_no_disco` | A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança. | hoje sem acento |
 | `erro.id_pacote_invalido` | Use letras minúsculas, números e pontos, como com.estudio.jogo. | |
-| `dialogo.excluir_com_filhos` | Excluir "{nome}" e os {n} objetos dentro dele? | botões Excluir / Cancelar |
 | `dialogo.salvar_antes.titulo` | Salvar as mudanças em {arquivo}? | |
 | `dialogo.salvar_antes.texto` | Se não salvar, as mudanças serão perdidas. | |
 | `dialogo.desfazer_ate` | Desfazer esta mudança e as {n} que vieram depois? | |

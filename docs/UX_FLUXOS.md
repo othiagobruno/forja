@@ -1,6 +1,6 @@
 # Forja: fluxos e critérios de aceite do editor
 
-Versão 1, 16/12/2026. Dona: Lara (Produto). Base: `DESIGN_SYSTEM.md` (Brasa) e `PLANO_UI.md`.
+Versão 1.1, 16/12/2026 (alinhada ao DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Base: `DESIGN_SYSTEM.md` (Brasa) e `PLANO_UI.md`.
 Textos citados entre crases (`inicio.criar`) são chaves de `TEXTOS.md`.
 
 ## 0. Para quem e para quê
@@ -156,7 +156,7 @@ de conexão da IA (ver risco R1 no fim).
 **Dono:** Dev Senior | Unity Clone.
 
 ### Fluxos
-1. **Achar objeto:** busca (`hier.buscar`) filtra e destaca o trecho; Esc limpa.
+1. **Achar objeto:** busca (`hier.buscar`, ⌘F com foco na hierarquia) filtra e destaca o trecho; Esc limpa.
 2. **Organizar:** arrastar uma linha para reordenar; soltar sobre outra para virar filho; soltar no topo da lista para voltar à raiz.
 3. **Renomear:** F2, Enter ou duplo clique → edita na linha → Enter confirma, Esc cancela.
 4. **Ações rápidas:** menu de contexto: Duplicar (⌘D), Renomear (F2), Excluir (⌫), Transformar em molde, Ocultar, Copiar nome.
@@ -173,14 +173,14 @@ de conexão da IA (ver risco R1 no fim).
 - [ ] Molde aparece com a etiqueta `hier.molde` e texto em `text.muted`.
 - [ ] Renomear para um nome que já existe ou vazio: não aplica e mostra `erro.nome_repetido`.
 - [ ] Renomear um objeto citado em script: aplica e mostra `toast.renomeou_scripts` com a lista de scripts (fase 2: oferecer trocar nos scripts).
-- [ ] Excluir objeto com filhos pede confirmação (`dialogo.excluir_com_filhos`); sem filhos, exclui direto (⌘Z volta).
+- [ ] Excluir (⌫ ou menu) não pede confirmação, nem com filhos: exclui e mostra `toast.excluido` com a ação Desfazer (DS 1.1 §5). ⌘Z também volta.
 - [ ] Arrastar um corpo dinâmico para dentro de outro objeto mostra o aviso `problema.nested_body` na hora.
 - [ ] Cartão de componente: título, ícone, menu (Remover, Restaurar padrão, Copiar valores, Colar valores).
 - [ ] Rótulos dos campos em português (tabela `TEXTOS.md` §9) e dica ao passar o mouse com a descrição.
 - [ ] Seletor de arquivo lista só os tipos certos e mostra `insp.nenhum_arquivo` + ação `insp.importar` quando vazio.
 - [ ] Arrastar um número (NumberField) gera **um** passo de desfazer, não um por quadro.
 
-**v1:** busca, arrastar para reordenar e trocar pai, renomear inline, menu de contexto, ícones, cartões com menu, seletores de arquivo e objeto, confirmação ao excluir com filhos.
+**v1:** busca, arrastar para reordenar e trocar pai, renomear inline, menu de contexto, ícones, cartões com menu, seletores de arquivo e objeto, excluir com toast e Desfazer.
 **Fase 2:** multisseleção e edição de vários objetos, ocultar/travar objeto no editor, trocar nome nos scripts automaticamente, colar componente em vários objetos.
 
 ---
@@ -304,6 +304,7 @@ de conexão da IA (ver risco R1 no fim).
 - [ ] Comandos usados recentemente aparecem primeiro com campo vazio.
 - [ ] Comando indisponível no momento (ex.: Duplicar sem seleção) aparece desativado com o motivo, não some.
 - [ ] Todo botão e item de menu do editor tem um comando equivalente (lista em `TEXTOS.md` §12).
+- [ ] ⌘⇧/ e ⌘? (teclado ABNT2) abrem a lista de atalhos.
 - [ ] Esc fecha e devolve o foco para onde estava.
 
 **v1:** comandos, objetos, arquivos, cenas, recentes. **Fase 2:** comandos com argumento ("Ir para linha 40"), ações da IA.
