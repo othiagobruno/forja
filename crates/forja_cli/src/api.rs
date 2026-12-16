@@ -1,5 +1,5 @@
 //! Operacoes da Forja. A CLI e o MCP chamam exatamente estas funcoes.
-use forja_core::{ops, validate::{script_error, syntax_error, validate}, *};
+use forja_core::{history, ops, validate::{script_error, syntax_error, validate}, *};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -71,10 +71,25 @@ pub fn scene_get(root: &Path, scene: &str, ids: &[String]) -> Res {
     ids.iter().map(|id| s.objects.iter().find(|o| &o.id == id).map(|o| json!(o)).ok_or_else(|| format!("objeto '{id}' nao existe"))).collect::<Result<Vec<_>, _>>().map(Value::Array)
 }
 
-pub fn scene_edit(root: &Path, e: SceneEdit) -> Res {
+/// Uma gravacao por vez: o MCP atende chamadas em paralelo e cada edicao le, muda e grava o arquivo inteiro.
+fn writing() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Guarda a mudanca no historico. Falha no historico nao desfaz a edicao: vira aviso na resposta.
+fn record(root: &Path, by: &str, change: Option<history::Change>, out: &mut Value) {
+    let Some(c) = change else { return };
+    match history::record(root, by, None, c) { Ok(n) => out["history"] = json!(n), Err(e) => out["history_error"] = json!(e) }
+}
+
+/// `by` diz quem mudou (mcp, cli) e vai para o historico.
+pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
+    let _w = writing();
     ops::load_project(root)?;
     let exists = ops::scene_path(root, &e.scene)?.exists();
-    let mut s = if exists { ops::load_scene(root, &e.scene)? } else { Scene { settings: Default::default(), objects: vec![] } };
+    let before = if exists { Some(ops::load_scene(root, &e.scene)?) } else { None };
+    let mut s = before.clone().unwrap_or(Scene { settings: Default::default(), objects: vec![] });
     let removed = if e.remove.is_empty() { vec![] } else { ops::remove(&mut s, &e.remove)? };
     let (created, changed) = ops::upsert(&mut s, &e.upsert.into_iter().map(Value::Object).collect::<Vec<_>>())?;
     if let Some(p) = e.settings {
@@ -83,15 +98,37 @@ pub fn scene_edit(root: &Path, e: SceneEdit) -> Res {
         s.settings = serde_json::from_value(v).map_err(|e| format!("settings: {e}"))?;
     }
     ops::save_scene(root, &e.scene, &s)?;
-    Ok(json!({"created": created, "changed": changed, "removed": removed, "issues": validate(root, &s)}))
+    let mut out = json!({"created": created, "changed": changed, "removed": removed, "issues": validate(root, &s)});
+    record(root, by, history::scene_change(&e.scene, before, &s, &created, &changed, &removed), &mut out);
+    Ok(out)
 }
 
-pub fn script_write(root: &Path, path: &str, source: &str) -> Res {
+pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
+    let _w = writing();
     ops::load_project(root)?;
     if !path.ends_with(".rhai") { return Err("o caminho precisa terminar em .rhai".into()); }
     let p = ops::inside(root, path)?;
+    let before = std::fs::read_to_string(&p).ok();
     ops::write(&p, source)?;
-    Ok(match script_error(&p) { None => json!({"written": path, "ok": true}), Some(e) => json!({"written": path, "ok": false, "error": e}) })
+    let mut out = match script_error(&p) { None => json!({"written": path, "ok": true}), Some(e) => json!({"written": path, "ok": false, "error": e}) };
+    record(root, by, history::script_change(path, before, source), &mut out);
+    Ok(out)
+}
+
+/// Ultimas mudancas feitas por fora do editor, da mais nova para a mais antiga, sem o conteudo.
+pub fn history(root: &Path, limit: usize) -> Res {
+    ops::load_project(root)?;
+    Ok(json!({"changes": history::list(root).iter().rev().take(limit.max(1)).map(history::Entry::brief).collect::<Vec<_>>()}))
+}
+
+/// Desfaz uma mudanca do historico, se o arquivo ainda esta como ela deixou.
+pub fn undo(root: &Path, by: &str, seq: u64) -> Res {
+    let _w = writing();
+    ops::load_project(root)?;
+    let e = history::undo(root, seq, by)?;
+    let mut out = e.brief();
+    if let history::Change::Scene { scene, .. } = &e.change && let Ok(s) = ops::load_scene(root, scene) { out["issues"] = json!(validate(root, &s)); }
+    Ok(out)
 }
 
 pub fn check(root: &Path) -> Res {
@@ -154,4 +191,28 @@ pub fn play(root: &Path) -> Res {
     ops::load_project(&root)?;
     let s = Command::new(player()?).arg(&root).env("FORJA_SAVE_DIR", root.join(".forja")).status().map_err(|e| e.to_string())?;
     Ok(json!({"ok": s.success()}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parallel_edits_keep_everything() {
+        let root = std::env::temp_dir().join(format!("forja-api-{}-parallel", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Teste", "com.teste.jogo").unwrap();
+        let jobs: Vec<_> = (0..8).map(|i| {
+            let root = root.clone();
+            std::thread::spawn(move || {
+                let e: SceneEdit = serde_json::from_value(json!({"scene": "main", "upsert": [{"id": format!("o{i}")}]})).unwrap();
+                scene_edit(&root, "mcp", e).unwrap()["history"].as_u64().unwrap()
+            })
+        }).collect();
+        let mut seqs: Vec<u64> = jobs.into_iter().map(|j| j.join().unwrap()).collect();
+        seqs.sort();
+        assert_eq!(seqs, (1..=8).collect::<Vec<_>>(), "cada edicao tem seu numero");
+        let s = ops::load_scene(&root, "main").unwrap();
+        assert!((0..8).all(|i| s.objects.iter().any(|o| o.id == format!("o{i}"))), "nenhuma edicao se perdeu");
+    }
 }

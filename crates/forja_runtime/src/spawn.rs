@@ -5,6 +5,13 @@ use bevy::{camera::{ScalingMode, RenderTarget}, light::CascadeShadowConfigBuilde
 /// Reaproveita malhas e materiais iguais. Objetos iguais viram uma so chamada de desenho.
 #[derive(Resource, Default)]
 pub struct Cache { meshes: HashMap<String, Handle<bevy::prelude::Mesh>>, materials: HashMap<String, Handle<StandardMaterial>> }
+/// Teto do cache. Passou disso, esvazia: quem ja usa continua com o seu, e o que ninguem usa sai da memoria.
+/// Evita crescer sem fim quando um script troca de cor a cada quadro.
+const CACHE_MAX: usize = 512;
+fn remember<T: Clone>(map: &mut HashMap<String, T>, key: String, v: &T) {
+    if map.len() >= CACHE_MAX { map.clear(); }
+    map.insert(key, v.clone());
+}
 
 pub fn color(s: &str) -> Color {
     let [r, g, b, a] = parse_color(s).unwrap_or([1.0, 0.0, 1.0, 1.0]);
@@ -26,7 +33,16 @@ pub fn mesh(world: &mut World, shape: Shape, s: V3) -> Handle<bevy::prelude::Mes
         Shape::Torus => bevy::prelude::Torus { minor_radius: s[1] / 2.0, major_radius: (s[0] - s[1]).max(0.01) / 2.0 }.mesh().into(),
     };
     let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(m);
-    world.resource_mut::<Cache>().meshes.insert(key, h.clone());
+    remember(&mut world.resource_mut::<Cache>().meshes, key, &h);
+    h
+}
+/// Esfera leve das particulas: ~80 triangulos em vez dos ~1.100 da esfera normal.
+pub fn particle_mesh(world: &mut World) -> Handle<bevy::prelude::Mesh> {
+    const KEY: &str = "particle";
+    if let Some(h) = world.resource::<Cache>().meshes.get(KEY) { return h.clone(); }
+    let m: bevy::prelude::Mesh = Sphere::new(0.5).mesh().ico(1).expect("ico(1) e valido");
+    let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(m);
+    remember(&mut world.resource_mut::<Cache>().meshes, KEY.into(), &h);
     h
 }
 
@@ -40,19 +56,21 @@ pub fn material(world: &mut World, c: &str, metallic: f32, roughness: f32, emiss
         base_color: base, base_color_texture: tex, metallic, perceptual_roughness: roughness,
         emissive: base.to_linear() * emissive, alpha_mode: alpha, unlit, cull_mode: if unlit { None } else { Some(bevy::render::render_resource::Face::Back) }, ..default()
     });
-    world.resource_mut::<Cache>().materials.insert(key, h.clone());
+    remember(&mut world.resource_mut::<Cache>().materials, key, &h);
     h
 }
 pub fn mesh_material(world: &mut World, m: &core::Mesh) -> Handle<StandardMaterial> {
     material(world, &m.color, m.metallic, m.roughness, m.emissive, m.texture.as_deref(), false)
 }
 
+const PLANE_DEPTH: f32 = 0.5;
 fn collider(shape: Shape, s: V3) -> avian3d::prelude::Collider {
     use avian3d::prelude::Collider as C;
     let r = s[0].min(s[2]) / 2.0;
     match shape {
         Shape::Box => C::cuboid(s[0], s[1], s[2]),
-        Shape::Plane => C::cuboid(s[0], 0.02, s[2]),
+        // Placa grossa para baixo, com o topo na altura do plano: objeto rapido nao atravessa o chao.
+        Shape::Plane => C::compound(vec![(Vec3::new(0.0, -PLANE_DEPTH / 2.0, 0.0), Quat::IDENTITY, C::cuboid(s[0], PLANE_DEPTH, s[2]))]),
         Shape::Sphere => C::sphere(s[0] / 2.0),
         Shape::Capsule => C::capsule(r, (s[1] - 2.0 * r).max(0.01)),
         Shape::Cylinder => C::cylinder(r, s[1]),
@@ -136,7 +154,7 @@ pub fn object(world: &mut World, o: GameObject) {
         let h = { let k = format!("quad{}x{}", s.width, s.height);
             match world.resource::<Cache>().meshes.get(&k).cloned() { Some(h) => h, None => {
                 let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(Rectangle::new(s.width, s.height));
-                world.resource_mut::<Cache>().meshes.insert(k, h.clone()); h } } };
+                remember(&mut world.resource_mut::<Cache>().meshes, k, &h); h } } };
         let mat = material(world, &s.color, 0.0, 1.0, 0.0, Some(&s.image), true);
         world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat), bevy::light::NotShadowCaster));
     }
@@ -187,7 +205,8 @@ pub fn object(world: &mut World, o: GameObject) {
         let mut w = world.entity_mut(e);
         w.insert((collider(shape, size), Friction::new(k.friction), Restitution::new(k.bounce), CollisionEventsEnabled));
         if k.sensor { w.insert(Sensor); }
-        if c.rigidbody.is_none() { w.insert(RigidBody::Static); }
+        // Com script, o objeto costuma ser movido todo quadro: cinematico custa menos que mover um estatico.
+        if c.rigidbody.is_none() { w.insert(if c.script.is_some() { RigidBody::Kinematic } else { RigidBody::Static }); }
     }
     if let Some(b) = &c.rigidbody {
         let kind = match b.kind { BodyKind::Dynamic => RigidBody::Dynamic, BodyKind::Static => RigidBody::Static, BodyKind::Kinematic => RigidBody::Kinematic };
@@ -203,4 +222,26 @@ pub fn object(world: &mut World, o: GameObject) {
     if let Some(a) = &c.audio { fx::sound(world, &a.path, a.volume, a.looped, Some(e)); }
     fx::ui(world, e, &c);
     if let Some(s) = &c.script { script::attach(world, &id, s); }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cache_esvazia_no_teto() {
+        let mut m: HashMap<String, u32> = HashMap::new();
+        for i in 0..CACHE_MAX { remember(&mut m, i.to_string(), &1); }
+        assert_eq!(m.len(), CACHE_MAX);
+        remember(&mut m, "novo".into(), &2);
+        assert_eq!(m.len(), 1);
+        assert_eq!(m["novo"], 2);
+    }
+
+    #[test]
+    fn plano_tem_topo_na_altura_e_espessura_para_baixo() {
+        let b = collider(Shape::Plane, [4.0, 1.0, 4.0]).aabb(Vec3::ZERO, Quat::IDENTITY, 0.0);
+        assert!(b.max.y.abs() < 1e-4, "topo em {}", b.max.y);
+        assert!((b.min.y + PLANE_DEPTH).abs() < 1e-4, "fundo em {}", b.min.y);
+    }
 }

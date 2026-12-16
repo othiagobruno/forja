@@ -8,6 +8,7 @@ Motor de jogos mobile em Rust. Tudo e texto: cenas em JSON, logica em Rhai. Nao 
 3. `scene_edit` para criar e mudar objetos. `script_write` para a logica. Os dois devolvem os problemas achados.
 4. `run` com um roteiro: simula, toca na tela, tira fotos e confere expressoes em `expect`.
 5. Leia `errors` e `expect` no relatorio, olhe as fotos, corrija e repita.
+6. Errou? `history` lista o que voce mudou; `undo` com o numero volta atras. Desfaca das mais novas para as mais antigas.
 
 ## Regras
 - Unidades: metros, segundos, graus. Y para cima, -Z para frente, X para a direita. 60 passos por segundo.

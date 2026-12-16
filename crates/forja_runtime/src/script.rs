@@ -194,8 +194,13 @@ fn ground(q: Query<(Entity, &Obj, &Transform, Option<&vehicle::Vehicle>), With<R
         if c.script.is_none() { continue; }
         let Some((shape, size)) = spawn::collider_shape(c) else { continue };
         let half = if shape == core::Shape::Sphere { size[0] } else { size[1] } * t.scale.y / 2.0;
+        // Centro e quatro pontos em volta: na beirada da plataforma o centro ja esta no ar, mas o pe ainda apoia.
+        let r = if shape == core::Shape::Sphere { size[0] } else { size[0].min(size[2]) } * t.scale.x.min(t.scale.z) / 2.0 * 0.7;
         let filter = SpatialQueryFilter::from_excluded_entities([e]);
-        let hit = if let Some(car) = car { car.contacts > 0 } else { space.cast_ray_predicate(t.translation, Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some() };
+        let hit = if let Some(car) = car { car.contacts > 0 } else {
+            [Vec3::ZERO, Vec3::X * r, Vec3::NEG_X * r, Vec3::Z * r, Vec3::NEG_Z * r].into_iter()
+                .any(|o| space.cast_ray_predicate(t.translation + o, Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some())
+        };
         if let Some(s) = sc.shared.lock().unwrap().objs.get_mut(&o.def.id) { s.grounded = hit; }
     }
 }
@@ -210,7 +215,7 @@ fn snapshot(world: &mut World) {
         let grounded = old.remove(&o.def.id).is_some_and(|p| p.grounded);
         s.objs.insert(o.def.id.clone(), State { pos: t.translation, rot: Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, scale: t.scale, vel: v.map(|v| v.0).unwrap_or_default(), grounded, tags: o.def.tags.clone() });
     }
-    s.time += 1.0 / 60.0;
+    s.time += world.resource::<Time<Fixed>>().timestep().as_secs_f32();
     if s.templates.is_empty() && let Some(c) = &world.resource::<Current>().scene { s.templates = c.objects.iter().map(|o| o.id.clone()).collect(); }
 }
 
@@ -246,6 +251,7 @@ pub fn run(world: &mut World) {
     sh.lock().unwrap().contacts += pairs.len();
 
     let engine = world.resource::<Scripts>().engine.clone();
+    let dt = world.resource::<Time<Fixed>>().timestep().as_secs_f32();
     let mut list = std::mem::take(&mut world.resource_mut::<Scripts>().list);
     for inst in &mut list {
         let alive = |id: &str| id == BOT || sh.lock().unwrap().objs.contains_key(id);
@@ -259,7 +265,7 @@ pub fn run(world: &mut World) {
             }
         };
         if !inst.started { inst.started = true; call(inst, "on_start", vec![]); }
-        call(inst, "on_update", vec![(1.0f32 / 60.0).into()]);
+        call(inst, "on_update", vec![dt.into()]);
         for (a, b) in &pairs {
             let other = if *a == inst.id { b } else if *b == inst.id { a } else { continue };
             if alive(&inst.id) { call(inst, "on_collision", vec![other.clone().into()]); }

@@ -49,7 +49,7 @@ fn follow(mut cams: Query<(&mut Follow, &mut Transform)>, targets: Query<&Transf
 }
 
 fn particles(world: &mut World) {
-    let dt = 1.0 / 60.0;
+    let dt = world.resource::<Time<Fixed>>().timestep().as_secs_f32();
     let mut dead = vec![];
     let mut alive = 0;
     for (e, mut p, mut t) in world.query::<(Entity, &mut Particle, &mut Transform)>().iter_mut(world) {
@@ -70,7 +70,7 @@ fn particles(world: &mut World) {
         if n > 0 { births.push((em.def.clone(), g.translation(), n)); }
     }
     for (d, at, n) in births {
-        let m = spawn::mesh(world, Shape::Sphere, [1.0; 3]);
+        let m = spawn::particle_mesh(world);
         let mat = spawn::material(world, &d.color, 0.0, 0.8, d.emissive, None, false);
         let dir = Vec3::from(d.direction).try_normalize().unwrap_or(Vec3::Y);
         for _ in 0..n {

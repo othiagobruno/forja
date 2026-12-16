@@ -1,0 +1,21 @@
+{
+  "scene": null,
+  "frames": 3000,
+  "seed": 1,
+  "inputs": [],
+  "bot": "\nfn walk(x, z) {\n    let p = position(\"player\");\n    let dx = x - p.x; let dz = z - p.z;\n    let d = (dx*dx + dz*dz).sqrt();\n    if d > 0.05 { let k = if d > 1.0 { 1.0 } else { d + 0.15 }; bot_axis(\"move\", dx/d*k, -dz/d*k); }\n    d\n}\nfn on_start() {\n    // x, z, pular?\n    this.path = [[-3,0,false],[3,0,false],[0,-3,false],[0,-5.5,false],[0,-7.4,false],[-2,-8.9,false],[-2.6,-10.2,false],[-2.6,-12,false],[2,-12.1,false],[2.4,-9,false],[2.4,-11,false],[0,-11,true],[0,-12.2,false],[0,-99,false],[0,-19,false],[-2,-21,false],[0,-23,false],[2,-21,false]];\n    this.i = 0;\n}\nfn on_update(dt) {\n    if this.i >= this.path.len() || get_var(\"state\") != \"play\" { return; }\n    let t = this.path[this.i];\n    let p = position(\"player\");\n    if t[1] == -99 {\n        // Espera a balsa encostar, sobe, e sai quando ela chega do outro lado.\n        let r = position(\"raft\");\n        if p.z > -12.7 { if r.z > -14.2 { walk(0, -14.2); } return; }\n        if p.z < -17.6 { this.i += 1; return; }\n        if r.z < -16.2 { walk(0, -19); } else { walk(0, r.z); }\n        return;\n    }\n    let saw = position(\"saw\");\n    if this.i == 5 && saw.x < 1.5 { return; }\n    if t[2] && grounded(\"player\") && p.y < 1.0 { bot_press(\"jump\"); }\n    if walk(t[0], t[1]) < 0.35 { this.i += 1; }\n}\n",
+  "until": "get_var(\"state\") != \"play\"",
+  "screenshots": [],
+  "screen": [
+    390,
+    844
+  ],
+  "track": [
+    "player"
+  ],
+  "expect": [
+    "get_var(\"state\") == \"win\"",
+    "get_var(\"score\") == get_var(\"total\")",
+    "get_var(\"total\") >= 10"
+  ]
+}
