@@ -1,5 +1,5 @@
 //! Area central: cena com camera livre e alcas, ou o jogo rodando dentro de uma tela de celular.
-use crate::{doc::*, ds::icons::{self, icon}, theme::*};
+use crate::{doc::*, ds::{icons::{self, icon}, tokens::{color as tk, space, text as tt}}, theme::*};
 use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
 use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
 use forja_core::{GameObject, Orientation};
@@ -100,7 +100,10 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
 }
 
 const AXES: [Vec3; 3] = [Vec3::X, Vec3::Y, Vec3::Z];
-const COLORS: [Color32; 3] = [RED, GREEN, BLUE];
+const COLORS: [Color32; 3] = tk::AXIS;
+const AXIS_NAMES: [&str; 3] = ["X", "Y", "Z"];
+/// Limite de inclinacao da camera: perto de 90 graus, sem virar de cabeca para baixo.
+const PITCH_MAX: f32 = 1.55;
 
 pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let rect = ui.available_rect_before_wrap();
@@ -114,13 +117,13 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     // Camera livre.
     let (scroll, pinch, delta, alt, shift) = ui.input(|i| (i.smooth_scroll_delta.y, i.zoom_delta(), i.pointer.delta(), i.modifiers.alt, i.modifiers.shift));
     if r.hovered() { st.view.dist = (st.view.dist * (-scroll * 0.002).exp() / pinch).clamp(0.5, 400.0); }
-    let rot = Quat::from_euler(EulerRot::YXZ, st.view.yaw, -st.view.pitch, 0.0);
+    let rot = cam_rot(&st.view);
     let pan = r.dragged_by(egui::PointerButton::Middle) || r.dragged_by(egui::PointerButton::Secondary) || (alt && r.dragged());
     if pan { let s = st.view.dist * 0.0013; st.view.target += rot * Vec3::new(-delta.x * s, delta.y * s, 0.0); }
-    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-1.5, 1.5); }
-    let rot = Quat::from_euler(EulerRot::YXZ, st.view.yaw, -st.view.pitch, 0.0);
+    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
+    let rot = cam_rot(&st.view);
     **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
-    st.gizmos.grid(Isometry3d::from_rotation(Quat::from_rotation_x(std::f32::consts::FRAC_PI_2)), UVec2::splat(40), Vec2::splat(1.0), Color::srgba(1.0, 1.0, 1.0, 0.10));
+    grid(&mut st.gizmos, &st.view);
 
     // A projecao usa a posicao ja atualizada, nao a do quadro anterior.
     let Some((_, cam, ..)) = st.cams.iter().find(|c| c.4) else { return };
@@ -205,7 +208,71 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     }
     let f = ui.input(|i| i.key_pressed(egui::Key::F)) && !ui.ctx().egui_wants_keyboard_input();
     if (f || r.double_clicked()) && let Some((_, _, g)) = &sel { st.view.target = g.translation(); st.view.dist = st.view.dist.min(14.0); }
+    orientation_gizmo(ui, rect, &mut st.view);
     tag(&p, rect.left_bottom() + egui::vec2(14.0, -14.0), Align2::LEFT_BOTTOM, "Arraste: girar   |   Botão direito ou Alt: mover   |   Rolar: zoom   |   F: focar   |   Shift: encaixar");
+}
+fn cam_rot(v: &View) -> Quat { Quat::from_euler(EulerRot::YXZ, v.yaw, -v.pitch, 0.0) }
+
+/// Grade que acompanha o ponto de foco: sempre ha chao em volta, perto ou longe.
+/// Linhas finas a cada passo, mais fortes a cada 10, e os eixos X e Z nas cores do Brasa.
+fn grid(g: &mut Gizmos, view: &View) {
+    let step = if view.dist < 40.0 { 1.0 } else if view.dist < 400.0 { 10.0 } else { 100.0 };
+    const N: u32 = 80;
+    let major = step * 10.0;
+    // Preso a multiplos da linha forte: a grade nao "nada" quando a camera anda.
+    let center = Vec3::new((view.target.x / major).round() * major, 0.0, (view.target.z / major).round() * major);
+    let flat = Isometry3d::new(center, Quat::from_rotation_x(std::f32::consts::FRAC_PI_2));
+    g.grid(flat, UVec2::splat(N), Vec2::splat(step), Color::srgba(1.0, 1.0, 1.0, 0.05));
+    g.grid(flat, UVec2::splat(N / 10), Vec2::splat(major), Color::srgba(1.0, 1.0, 1.0, 0.11));
+    let l = step * N as f32 / 2.0;
+    let axis = |i: usize| { let c = COLORS[i]; Color::srgba_u8(c.r(), c.g(), c.b(), 150) };
+    g.line(Vec3::new(center.x - l, 0.0, 0.0), Vec3::new(center.x + l, 0.0, 0.0), axis(0));
+    g.line(Vec3::new(0.0, 0.0, center.z - l), Vec3::new(0.0, 0.0, center.z + l), axis(2));
+}
+
+/// Eixos no canto: mostram para onde a camera olha. Clicar num eixo vira a vista daquele lado.
+fn orientation_gizmo(ui: &mut egui::Ui, rect: egui::Rect, view: &mut View) {
+    const R: f32 = 30.0;
+    let c = rect.right_top() + egui::vec2(-(R + space::S20), R + space::S20);
+    let area = egui::Rect::from_center_size(c, egui::Vec2::splat(2.0 * (R + space::S12)));
+    let resp = ui.interact(area, ui.id().with("orientacao"), Sense::click());
+    let p = ui.painter().with_clip_rect(rect);
+    if resp.hovered() { p.circle_filled(c, R + space::S12, tk::BG_HOVER); }
+    let inv = cam_rot(view).inverse();
+    // (ponta na tela, profundidade, eixo, sinal); o que esta atras e desenhado primeiro.
+    let mut tips: Vec<(Pos2, f32, usize, f32)> = (0..6).map(|k| {
+        let (i, s) = (k % 3, if k < 3 { 1.0 } else { -1.0 });
+        let v = inv * (AXES[i] * s);
+        (c + egui::vec2(v.x, -v.y) * R, v.z, i, s)
+    }).collect();
+    tips.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let mouse = resp.hover_pos();
+    let mut pick = None;
+    for &(q, _, i, s) in &tips {
+        let hot = mouse.is_some_and(|m| m.distance(q) < 9.0);
+        if hot { pick = Some((i, s)); }
+        if s > 0.0 {
+            p.line_segment([c, q], Stroke::new(2.0, COLORS[i]));
+            p.circle_filled(q, if hot { 9.5 } else { 8.0 }, COLORS[i]);
+            p.text(q, Align2::CENTER_CENTER, AXIS_NAMES[i], FontId::proportional(tt::CAPTION), tk::ON_STATE);
+        } else {
+            p.circle(q, if hot { 7.5 } else { 6.0 }, tk::BG_ELEVATED, Stroke::new(1.5, COLORS[i]));
+        }
+    }
+    if resp.clicked() && let Some((i, s)) = pick { (view.yaw, view.pitch) = axis_view(i, s); }
+    resp.on_hover_text("Clique num eixo para ver a cena por aquele lado");
+}
+/// Giro e inclinacao da camera que olha a cena a partir do lado `s` do eixo `i`.
+fn axis_view(i: usize, s: f32) -> (f32, f32) {
+    use std::f32::consts::{FRAC_PI_2, PI};
+    match (i, s > 0.0) {
+        (0, true) => (FRAC_PI_2, 0.0),
+        (0, false) => (-FRAC_PI_2, 0.0),
+        (1, true) => (0.0, PITCH_MAX),
+        (1, false) => (0.0, -PITCH_MAX),
+        (2, true) => (0.0, 0.0),
+        _ => (PI, 0.0),
+    }
 }
 /// Texto com fundo escuro, legivel sobre qualquer cena.
 fn tag(p: &egui::Painter, at: Pos2, a: Align2, t: &str) {
@@ -262,6 +329,15 @@ mod tests {
             let ray = Ray3d::new(from, Dir3::new(Vec3::new(x, 0.0, 0.0) - from).unwrap());
             assert!((measure(Tool::Move, ray, Vec3::ZERO, dir, ax) - x).abs() < 1e-3);
         }
+    }
+    #[test]
+    fn clicar_no_eixo_poe_a_camera_daquele_lado() {
+        for (i, a) in AXES.iter().enumerate() { for s in [1.0, -1.0] {
+            let (yaw, pitch) = axis_view(i, s);
+            let v = View { yaw, pitch, ..default() };
+            // A camera fica em alvo + rot * Z: deve apontar para o lado clicado.
+            assert!((cam_rot(&v) * Vec3::Z).dot(*a * s) > 0.99, "eixo {i} lado {s}");
+        } }
     }
     #[test]
     fn rotation_measure_is_the_angle() {
