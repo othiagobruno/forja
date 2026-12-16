@@ -1,5 +1,5 @@
 //! O app aberto: le os arquivos do projeto, executa o que a interface pede e monta os paineis na janela.
-use crate::{doc::*, panels::{ai::ai_window, code::{code, save_code}, console::console, hierarchy::{delete, duplicate, tree}, inspector::inspect, toolbar::{tabs, toolbar}, viewport, welcome::welcome}, theme::{self, *}};
+use crate::{doc::*, panels::{ai::ai_window, code::{code, save_all, save_code}, console::console, hierarchy::{delete, duplicate, tree}, inspector::inspect, toolbar::{tabs, toolbar}, viewport, welcome::welcome}, theme::{self, *}};
 use bevy::{asset::io::{AssetReader, AssetReaderError, PathStream, Reader, VecReader}, prelude::*, winit::WinitSettings};
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui};
 use forja_core::ops;
@@ -49,6 +49,8 @@ pub fn work(world: &mut World) {
         match a {
             Act::Open(p) => match Doc::open(&p, None) {
                 Ok(d) => {
+                    // Salva os scripts do projeto antigo antes de trocar a raiz.
+                    save_all(&mut ed);
                     stop(world, &mut ed);
                     *ROOT.write().unwrap() = Some(d.root.clone());
                     world.insert_resource(DiskRoot(d.root.clone()));
@@ -56,19 +58,22 @@ pub fn work(world: &mut World) {
                     ed.say(Level::Info, format!("Projeto aberto: {}", d.project.name));
                     ed.doc = Some(d);
                     ed.selected = None;
-                    ed.code = None;
+                    ed.code.clear();
                     viewport::orientation(&mut ed);
                     show = true;
                 }
                 Err(e) => ed.say(Level::Error, e),
             },
             Act::Scene(n) => {
+                save_all(&mut ed);
                 ed.commit(true);
                 let root = ed.doc.as_ref().map(|d| d.root.clone()).unwrap_or_default();
                 match Doc::open(&root, Some(&n)) { Ok(d) => { stop(world, &mut ed); ed.doc = Some(d); ed.selected = None; show = true; } Err(e) => ed.say(Level::Error, e) }
             }
             Act::Show => show = true,
             Act::Play => {
+                // Joga a versao que esta na tela: scripts abertos sao salvos antes.
+                save_all(&mut ed);
                 ed.commit(true);
                 let Some(d) = &ed.doc else { continue };
                 let bad = d.issues.iter().filter(|i| i.level == "error").count();
@@ -85,7 +90,7 @@ pub fn work(world: &mut World) {
                 let mut t = world.resource_mut::<Time<Virtual>>();
                 if ed.mode == Mode::Play { t.pause(); ed.mode = Mode::Paused; } else if ed.mode == Mode::Paused { t.unpause(); ed.mode = Mode::Play; }
             }
-            Act::Stop => { stop(world, &mut ed); show = true; }
+            Act::Stop => { save_all(&mut ed); stop(world, &mut ed); show = true; }
             Act::Files(f) => { let s = world.resource::<AssetServer>().clone(); for p in f.iter().filter(|p| !p.ends_with(".rhai")) { s.reload(p.clone()); } }
         }
     }
@@ -167,9 +172,17 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     if ed.show_ai { ai_window(&ctx, ed); }
 }
 
+/// Tira da fila a primeira tecla `k` com exatamente os modificadores `m`. O egui aceita Shift e Option
+/// a mais; aqui nao, para ⌘⇧P (pausar) nao virar ⌘P (jogar) nem ⌘W virar a ferramenta W.
+fn take_exact(events: &mut Vec<egui::Event>, m: egui::Modifiers, k: egui::Key) -> bool {
+    let at = events.iter().position(|e| matches!(e, egui::Event::Key { key, modifiers, pressed: true, .. } if *key == k && modifiers.matches_exact(m)));
+    at.map(|i| events.remove(i)).is_some()
+}
+
 fn keys(ctx: &egui::Context, ed: &mut Ed) {
     use egui::{Key, Modifiers};
-    let hit = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
+    let hit = |m: Modifiers, k: Key| ctx.input_mut(|i| take_exact(&mut i.events, m, k));
+    if hit(Modifiers::COMMAND | Modifiers::SHIFT, Key::P) && ed.mode != Mode::Edit { ed.acts.push(Act::Pause); }
     if hit(Modifiers::COMMAND, Key::P) { ed.acts.push(if ed.mode == Mode::Edit { Act::Play } else { Act::Stop }); }
     if hit(Modifiers::COMMAND, Key::S) { if ed.tab == Tab::Code { save_code(ed); } else { ed.commit(true); } }
     if ed.mode != Mode::Edit || ctx.egui_wants_keyboard_input() || ed.tab == Tab::Code { return; }
@@ -178,4 +191,21 @@ fn keys(ctx: &egui::Context, ed: &mut Ed) {
     if hit(Modifiers::COMMAND, Key::D) { duplicate(ed); }
     if hit(Modifiers::NONE, Key::Delete) || hit(Modifiers::NONE, Key::Backspace) { delete(ed); }
     for (k, t) in [(Key::W, Tool::Move), (Key::E, Tool::Rotate), (Key::R, Tool::Scale)] { if hit(Modifiers::NONE, k) { ed.tool = t; } }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{Event, Key, Modifiers};
+    fn press(k: Key, m: Modifiers) -> Event { Event::Key { key: k, physical_key: None, pressed: true, repeat: false, modifiers: m } }
+    #[test]
+    fn atalho_exige_os_modificadores_exatos() {
+        let cmd_shift = Modifiers::COMMAND | Modifiers::SHIFT;
+        let mut ev = vec![press(Key::P, cmd_shift)];
+        assert!(!take_exact(&mut ev, Modifiers::COMMAND, Key::P), "⌘⇧P nao pode virar ⌘P");
+        assert!(take_exact(&mut ev, cmd_shift, Key::P));
+        assert!(ev.is_empty(), "a tecla usada sai da fila");
+        let mut ev = vec![press(Key::W, Modifiers::COMMAND)];
+        assert!(!take_exact(&mut ev, Modifiers::NONE, Key::W), "⌘W nao troca de ferramenta");
+    }
 }

@@ -14,7 +14,8 @@ pub enum Level { Info, Ai, Ok, Warn, Error }
 /// Pedido que precisa do mundo inteiro do motor.
 pub enum Act { Open(PathBuf), Scene(String), Show, Play, Pause, Stop, Files(Vec<String>) }
 
-pub struct Code { pub path: String, pub text: String, pub saved: String, pub error: Option<String> }
+/// Um script aberto numa aba. `conflict` guarda a versao que a IA gravou enquanto havia mudanca local.
+pub struct Code { pub path: String, pub text: String, pub saved: String, pub error: Option<String>, pub conflict: Option<String> }
 
 /// Um passo de desfazer: a cena de antes e, quando for o caso, os scripts que mudaram junto.
 struct Step { scene: Scene, files: Vec<Edit> }
@@ -49,7 +50,9 @@ pub struct Ed {
     pub tool: Tool,
     pub device: usize,
     pub landscape: bool,
-    pub code: Option<Code>,
+    /// Scripts abertos, um por aba; `code_at` e a aba ativa.
+    pub code: Vec<Code>,
+    pub code_at: usize,
     pub log: Vec<(Level, String)>,
     pub acts: Vec<Act>,
     pub search: String,
@@ -72,7 +75,7 @@ impl Default for Ed {
     fn default() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: None, log: vec![], acts: vec![], search: String::new(), tree: default(),
+        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(),
             new_name: "Meu Jogo".into(), recent: recent.into_iter().filter(|p| p.join("forja.json").is_file()).collect(), show_ai: false, problems: false, seen: (0, 0), busy: None, tx: tx.into(), rx: rx.into() }
     }
 }
@@ -137,13 +140,13 @@ impl Ed {
         for e in files {
             let Some(d) = &mut self.doc else { break };
             let path = d.root.join(&e.path);
-            let typing = self.code.as_ref().is_some_and(|c| c.path == e.path && c.text != c.saved);
+            let typing = self.code.iter().any(|c| c.path == e.path && c.text != c.saved);
             let err = if typing || std::fs::read_to_string(&path).ok().as_ref() != Some(&e.now) { Some(format!("{} tem mudanças mais novas e ficou como estava.", e.path)) } else { ops::write(&path, &e.text).err() };
             if let Some(m) = err { self.say(Level::Warn, m); continue; }
             // Sem isto o proximo poll() diria que a IA mudou o arquivo.
             if let Ok(t) = std::fs::metadata(&path).and_then(|m| m.modified()) { d.stamps.insert(e.path.clone(), t); }
             d.issues = validate(&d.root, &d.scene);
-            if let Some(c) = &mut self.code && c.path == e.path { c.text = e.text.clone(); c.saved = e.text.clone(); c.error = None; }
+            for c in self.code.iter_mut().filter(|c| c.path == e.path) { c.text = e.text.clone(); c.saved = e.text.clone(); c.error = None; }
             back.push(Edit { path: e.path, text: e.now, now: e.text });
         }
         back
@@ -193,7 +196,17 @@ impl Ed {
                 Err(e) => notes.push((Level::Error, format!("A cena no disco tem um erro e nao foi carregada: {e}"))),
             }
         }
-        if let Some(c) = &mut self.code && reload.contains(&c.path) && c.text == c.saved && let Ok(t) = std::fs::read_to_string(d.root.join(&c.path)) { c.text = t.clone(); c.saved = t; c.error = None; }
+        // Script aberto que mudou no disco: recarrega se nao ha mudanca local; se ha, pergunta (codigo.conflito).
+        for c in self.code.iter_mut().filter(|c| reload.contains(&c.path)) {
+            let Ok(t) = std::fs::read_to_string(d.root.join(&c.path)) else { continue };
+            if t == c.saved { continue; }
+            if c.text == c.saved {
+                notes.push((Level::Info, format!("A IA mudou {}", c.path)));
+                c.error = forja_core::validate::syntax_error(&t);
+                c.text = t.clone();
+                c.saved = t;
+            } else { c.conflict = Some(t); }
+        }
         for (l, m) in notes { self.say(l, m); }
         if !reload.is_empty() { self.acts.push(Act::Files(reload)); }
         if show { if self.object().is_none() { self.selected = None; } self.acts.push(Act::Show); }

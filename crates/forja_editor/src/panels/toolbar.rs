@@ -46,7 +46,7 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
 
 pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
     for (t, n) in [(Tab::Scene, "Cena"), (Tab::Game, "Jogo")] { if ui.selectable_label(ed.tab == t, n).clicked() { ed.tab = t; } }
-    if let Some(c) = &ed.code { let n = format!("{}{}", c.path.rsplit('/').next().unwrap(), if c.text != c.saved { " •" } else { "" }); if ui.selectable_label(ed.tab == Tab::Code, n).clicked() { ed.tab = Tab::Code; } }
+    super::code::tab_strip(ui, ed);
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| match ed.tab {
         Tab::Scene => for (t, n, k) in [(Tool::Scale, "Escala", "R"), (Tool::Rotate, "Girar", "E"), (Tool::Move, "Mover", "W")] { if ui.selectable_label(ed.tool == t, n).on_hover_text(k).clicked() { ed.tool = t; } },
         Tab::Game => {
