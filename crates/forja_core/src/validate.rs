@@ -101,8 +101,20 @@ pub fn script_error(path: &Path) -> Option<String> {
     let src = match std::fs::read_to_string(path) { Ok(s) => s, Err(e) => return Some(e.to_string()) };
     syntax_error(&src)
 }
+/// Limites de memoria dos scripts: um texto, lista ou recursao sem fim vira erro em vez de travar o
+/// aparelho. O motor e a checagem de sintaxe usam os mesmos.
+pub fn limit(e: &mut rhai::Engine) {
+    e.set_max_string_size(65_536);
+    e.set_max_array_size(10_000);
+    e.set_max_map_size(10_000);
+    e.set_max_call_levels(64);
+    e.set_max_expr_depths(64, 32);
+}
+
 pub fn syntax_error(src: &str) -> Option<String> {
-    rhai::Engine::new().compile(src).err().map(|e| {
+    let mut e = rhai::Engine::new();
+    limit(&mut e);
+    e.compile(src).err().map(|e| {
         let m = e.to_string();
         if m.contains("reserved keyword") { format!("{m}. Palavra reservada da linguagem: escolha outro nome") } else { m }
     })

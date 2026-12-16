@@ -92,6 +92,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     let mut e = Engine::new();
     // Um laco infinito vira erro em vez de travar o jogo.
     e.set_max_operations(2_000_000);
+    core::validate::limit(&mut e);
     macro_rules! f { ($name:literal, |$s:ident $(, $a:ident : $t:ty)*| -> $r:ty $b:block) => {{
         let sh = sh.clone();
         reg.push(($name, <[&str]>::len(&[$(stringify!($a)),*])));
@@ -362,5 +363,15 @@ mod tests {
         let missing: Vec<_> = reg.iter().filter(|r| !table.contains(r)).collect();
         let extra: Vec<_> = table.iter().filter(|t| !reg.contains(t)).collect();
         assert!(missing.is_empty() && extra.is_empty(), "registradas sem entrada em script_api: {missing:?}; na tabela sem registro: {extra:?}");
+    }
+
+    /// Script que cresce sem parar vira erro, nao trava nem esgota a memoria.
+    #[test]
+    fn runaway_scripts_stop() {
+        let e = engine(Default::default(), &mut vec![]);
+        for src in ["let s = \"x\"; loop { s += s; }", "let a = []; loop { a.push(1); }", "fn f(n) { f(n + 1) } f(0)", "loop { }"] {
+            assert!(e.run(src).is_err(), "{src}");
+        }
+        assert!(e.run("let a = []; for i in 0..1000 { a.push(i); } let s = \"\"; for i in 0..100 { s += \"abc\"; }").is_ok(), "uso normal continua");
     }
 }
