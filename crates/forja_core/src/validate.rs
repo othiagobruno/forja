@@ -61,6 +61,24 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if c.collider.is_none() { add("warning", "body_without_collider", id, "rigidbody sem collider atravessa tudo".into(), "adicione \"collider\": {}"); }
             if o.parent.is_some() && b.kind == BodyKind::Dynamic { add("warning", "nested_body", id, "corpo dinamico dentro de outro objeto".into(), "deixe o corpo dinamico na raiz"); }
         }
+        if let Some(v) = &c.vehicle {
+            if c.collider.is_none() || c.rigidbody.as_ref().is_none_or(|b| b.kind != BodyKind::Dynamic) {
+                add("error", "vehicle_body", id, "vehicle precisa de corpo dinamico e collider".into(), "adicione \"rigidbody\": {\"kind\": \"dynamic\", \"mass\": 1000} e \"collider\": {}");
+            }
+            if v.wheels.len() < 2 { add("error", "vehicle_wheels", id, "vehicle precisa de pelo menos 2 rodas".into(), "liste as rodas em vehicle.wheels"); }
+            if !v.wheels.iter().any(|w| w.drive) { add("warning", "vehicle_no_drive", id, "nenhuma roda recebe o motor".into(), "use \"drive\": true nas rodas de tracao"); }
+            if [v.wheel_radius, v.max_speed, v.suspension_hz].iter().any(|x| *x <= 0.0) || [v.engine_force, v.brake_force, v.grip, v.suspension_travel, v.suspension_damping].iter().any(|x| *x < 0.0) {
+                add("error", "vehicle_value", id, "valor invalido em vehicle".into(), "wheel_radius, max_speed e suspension_hz maiores que 0; os outros nao podem ser negativos");
+            }
+            for w in &v.wheels {
+                match scene.objects.iter().find(|x| x.id == w.object) {
+                    None => add("error", "missing_wheel", id, format!("a roda '{}' nao existe", w.object), "crie o objeto da roda com parent no carro"),
+                    Some(x) if x.parent.as_deref() != Some(id) => add("error", "wheel_parent", id, format!("a roda '{}' nao e filha do carro", w.object), "defina parent com o id do carro"),
+                    Some(x) if x.components.collider.is_some() => add("warning", "wheel_collider", &x.id, "roda com collider atrapalha a suspensao".into(), "remova o collider da roda"),
+                    _ => {}
+                }
+            }
+        }
         if let Some(t) = c.camera.as_ref().and_then(|m| m.follow.as_ref()) && !parents.contains_key(t.as_str()) {
             add("error", "missing_target", id, format!("camera.follow aponta para '{t}', que nao existe"), "corrija o id");
         }
@@ -88,4 +106,19 @@ pub fn syntax_error(src: &str) -> Option<String> {
         let m = e.to_string();
         if m.contains("reserved keyword") { format!("{m}. Palavra reservada da linguagem: escolha outro nome") } else { m }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn vehicle_problems_are_explained() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        ops::upsert(&mut s, &[json!({"id":"cam","components":{"camera":{}}}), json!({"id":"solta"}),
+            json!({"id":"carro","components":{"vehicle":{"wheels":[{"object":"solta"},{"object":"nada"}],"max_speed":0}}})]).unwrap();
+        let codes: Vec<_> = validate(Path::new("/"), &s).into_iter().map(|i| i.code).collect();
+        for c in ["vehicle_body", "vehicle_no_drive", "vehicle_value", "wheel_parent", "missing_wheel"] { assert!(codes.contains(&c), "{c}: {codes:?}"); }
+    }
 }

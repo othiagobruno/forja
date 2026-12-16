@@ -4,6 +4,7 @@ mod fx;
 mod input;
 pub mod script;
 mod spawn;
+mod vehicle;
 
 use avian3d::prelude::*;
 use bevy::{asset::{AssetLoader, LoadContext, UntypedHandle, io::Reader}, prelude::*};
@@ -95,7 +96,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(Startup, |mut t: ResMut<Time<Virtual>>| t.pause())
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, flow)
-            .add_plugins((script::plugin, input::plugin, fx::plugin));
+            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin));
     }
 }
 

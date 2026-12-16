@@ -10,6 +10,7 @@ pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, grounde
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Sound(String, f32),
+    Drive(String, Vec3), RideHeight(String, f32),
 }
 /// Estado partilhado entre o motor e as funcoes de script.
 #[derive(Default)]
@@ -105,6 +106,9 @@ fn engine(sh: Arc<Mutex<Shared>>) -> Engine {
     f!("set_spin", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Spin(id.into(), v3(&x, &y, &z)? * std::f32::consts::PI / 180.0)); Ok(()) });
     f!("impulse", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Impulse(id.into(), v3(&x, &y, &z)?)); Ok(()) });
     f!("grounded", |s, id: &str| -> bool { Ok(s.obj(id)?.grounded) });
+    f!("drive", |s, id: &str, throttle: Dynamic, steer: Dynamic, brake: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Drive(id.into(), v3(&throttle, &steer, &brake)?)); Ok(()) });
+    f!("set_ride_height", |s, id: &str, h: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::RideHeight(id.into(), num(&h)?)); Ok(()) });
+    f!("speed", |s, id: &str| -> f32 { let o = s.obj(id)?; Ok(o.vel.dot(spawn::rotation(o.rot.into()) * Vec3::NEG_Z)) });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
     f!("find_tag", |s, tag: &str| -> Array { Ok(s.objs.iter().filter(|(_, o)| o.tags.iter().any(|t| t == tag)).map(|(k, _)| k.clone().into()).collect()) });
@@ -184,14 +188,14 @@ fn contacts(mut r: MessageReader<CollisionStart>, mut c: ResMut<Contacts>) {
     c.0.extend(r.read().map(|e| (e.body1.unwrap_or(e.collider1), e.body2.unwrap_or(e.collider2))));
 }
 
-fn ground(q: Query<(Entity, &Obj, &Transform), With<RigidBody>>, space: SpatialQuery, sensors: Query<(), With<Sensor>>, sc: Res<Scripts>) {
-    for (e, o, t) in &q {
+fn ground(q: Query<(Entity, &Obj, &Transform, Option<&vehicle::Vehicle>), With<RigidBody>>, space: SpatialQuery, sensors: Query<(), With<Sensor>>, sc: Res<Scripts>) {
+    for (e, o, t, car) in &q {
         let c = &o.def.components;
         if c.script.is_none() { continue; }
         let Some((shape, size)) = spawn::collider_shape(c) else { continue };
         let half = if shape == core::Shape::Sphere { size[0] } else { size[1] } * t.scale.y / 2.0;
         let filter = SpatialQueryFilter::from_excluded_entities([e]);
-        let hit = space.cast_ray_predicate(t.translation, Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some();
+        let hit = if let Some(car) = car { car.contacts > 0 } else { space.cast_ray_predicate(t.translation, Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some() };
         if let Some(s) = sc.shared.lock().unwrap().objs.get_mut(&o.def.id) { s.grounded = hit; }
     }
 }
@@ -304,6 +308,10 @@ fn apply(world: &mut World) {
                 for x in ui_parts(world, e) { if let Some(mut c) = world.get_mut::<TextColor>(x) { c.0 = spawn::color(&col); } }
             },
             Cmd::Emit(id, n) => if let Some(e) = ent(world, &id) && let Some(mut m) = world.get_mut::<fx::Emitter>(e) { m.burst += n; },
+            Cmd::Drive(id, v) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) {
+                (c.throttle, c.steer, c.brake) = (v.x.clamp(-1.0, 1.0), v.y.clamp(-1.0, 1.0), v.z.clamp(0.0, 1.0));
+            },
+            Cmd::RideHeight(id, h) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { c.ride_height = h.clamp(-0.5, 1.0); },
             Cmd::Sound(p, v) => fx::sound(world, &p, v, false, None),
         }
     }

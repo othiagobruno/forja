@@ -24,6 +24,9 @@ Dentro de funcoes auxiliares `this` nao existe: passe `this.id` como argumento. 
 | set_velocity(id,x,y,z), impulse(id,x,y,z) | corpo dinamico ou cinematico |
 | set_spin(id,x,y,z) | giro em graus por segundo |
 | grounded(id) | ha chao logo abaixo (so objetos com script e corpo) |
+| drive(id,acelerador,volante,freio) | carro (`vehicle`): acelerador -1 a 1 (negativo = ré), volante -1 a 1 (positivo = direita), freio 0 a 1. Vale até a próxima chamada |
+| speed(id) | metros por segundo para a frente do objeto; negativo = de ré |
+| set_ride_height(id,m) | levanta (positivo) ou rebaixa (negativo) o carro |
 | exists(id), has_tag(id,tag), find_tag(tag) | busca; find_tag devolve lista de ids |
 | distance(a,b) | metros entre dois objetos |
 | create(molde,x,y,z), destroy(id) | create devolve o id novo |

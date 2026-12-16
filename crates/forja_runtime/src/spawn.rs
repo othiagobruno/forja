@@ -198,6 +198,7 @@ pub fn object(world: &mut World, o: GameObject) {
         w.insert((kind, Mass(b.mass), GravityScale(b.gravity_scale), LinearDamping(b.linear_damping), AngularDamping(b.angular_damping), lock));
         if b.kind != BodyKind::Static { w.insert((TransformInterpolation, SleepingDisabled)); }
     }
+    if let Some(v) = &c.vehicle { vehicle::attach(world, e, &id, v); }
     if let Some(p) = &c.particles { world.entity_mut(e).insert(fx::Emitter { def: p.clone(), debt: 0.0, burst: 0 }); }
     if let Some(a) = &c.audio { fx::sound(world, &a.path, a.volume, a.looped, Some(e)); }
     fx::ui(world, e, &c);

@@ -115,6 +115,8 @@ components! {
     camera: Camera,
     rigidbody: Rigidbody,
     collider: Collider,
+    /// Carro. Precisa de rigidbody dynamic, collider e rodas como objetos filhos
+    vehicle: Vehicle,
     script: Script,
     audio: Audio,
     particles: Particles,
@@ -257,6 +259,61 @@ pub struct Collider {
     pub bounce: f32,
 }
 fn half() -> f32 { 0.5 }
+
+/// Carro com suspensao. A frente e -Z. Use drive(id, acelerador, volante, freio) no script.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Vehicle {
+    /// Rodas: objetos filhos sem colisor, na posicao em que ficam com o carro parado
+    pub wheels: Vec<Wheel>,
+    #[serde(default = "wheel_radius")]
+    pub wheel_radius: f32,
+    /// Forca total do motor, em newtons. 8 vezes a massa = carro comum; 15 vezes = esportivo
+    #[serde(default = "engine_force")]
+    pub engine_force: f32,
+    #[serde(default = "brake_force")]
+    pub brake_force: f32,
+    /// Metros por segundo. 30 = 108 km/h
+    #[serde(default = "max_speed")]
+    pub max_speed: f32,
+    /// Angulo maximo do volante, em graus
+    #[serde(default = "max_steer")]
+    pub max_steer: f32,
+    /// Aderencia dos pneus. 0.5 = gelo, 1.5 = asfalto, 3 = arcade
+    #[serde(default = "grip")]
+    pub grip: f32,
+    /// Quanto a roda sobe ao passar em um buraco, em metros
+    #[serde(default = "travel")]
+    pub suspension_travel: f32,
+    /// Dureza: 1.5 = macia, 2.5 = normal, 4 = dura. Nao depende da massa
+    #[serde(default = "suspension_hz")]
+    pub suspension_hz: f32,
+    /// 0.2 = balanca muito, 0.6 = normal, 1 = sem balanco
+    #[serde(default = "suspension_damping")]
+    pub suspension_damping: f32,
+}
+fn wheel_radius() -> f32 { 0.35 }
+fn engine_force() -> f32 { 9000.0 }
+fn brake_force() -> f32 { 14000.0 }
+fn max_speed() -> f32 { 30.0 }
+fn max_steer() -> f32 { 32.0 }
+fn grip() -> f32 { 1.8 }
+fn travel() -> f32 { 0.2 }
+fn suspension_hz() -> f32 { 2.2 }
+fn suspension_damping() -> f32 { 0.6 }
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Wheel {
+    /// id do objeto filho que aparece como roda
+    pub object: String,
+    /// Vira com o volante
+    #[serde(default)]
+    pub steer: bool,
+    /// Recebe a forca do motor
+    #[serde(default)]
+    pub drive: bool,
+}
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
 #[serde(deny_unknown_fields)]
