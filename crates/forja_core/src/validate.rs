@@ -66,6 +66,23 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if c.collider.is_none() { add("warning", "body_without_collider", id, "rigidbody sem collider atravessa tudo".into(), "adicione \"collider\": {}"); }
             if o.parent.is_some() && b.kind == BodyKind::Dynamic { add("warning", "nested_body", id, "corpo dinamico dentro de outro objeto".into(), "deixe o corpo dinamico na raiz"); }
         }
+        if let Some(j) = &c.joint {
+            let moves = |o: &GameObject| o.components.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Dynamic);
+            if c.rigidbody.is_none() { add("error", "joint_body", id, "joint precisa de corpo".into(), "adicione \"rigidbody\": {\"kind\": \"dynamic\"}"); }
+            let other = j.to.as_ref().map(|t| (t, scene.objects.iter().find(|x| &x.id == t)));
+            match other {
+                Some((t, _)) if t == id => add("error", "joint_self", id, "joint preso em si mesmo".into(), "escolha outro objeto em to"),
+                Some((t, None)) => add("error", "missing_joint_target", id, format!("joint.to: '{t}' nao existe"), "corrija to, ou remova para prender no mundo"),
+                Some((t, Some(x))) if x.components.rigidbody.is_none() => add("error", "joint_target_body", id, format!("joint.to: '{t}' nao tem corpo"), "adicione rigidbody no outro objeto; static se ele nao se move"),
+                _ => {}
+            }
+            if c.rigidbody.is_some() && !moves(o) && !other.and_then(|(_, x)| x).is_some_and(moves) { add("warning", "joint_static", id, "nenhum dos dois lados do joint se move".into(), "use rigidbody dynamic em pelo menos um"); }
+            if j.axis == [0.0; 3] { add("error", "joint_axis", id, "joint.axis nao pode ser zero".into(), "use [0,1,0], [1,0,0] ou [0,0,1]"); }
+            if j.min.zip(j.max).is_some_and(|(a, b)| a > b) { add("error", "joint_limits", id, "joint.min maior que joint.max".into(), "troque os dois valores"); }
+            if j.length.is_some_and(|l| l < 0.0) || j.spring_hz <= 0.0 || j.spring_damping < 0.0 || [j.break_force, j.motor_force].into_iter().flatten().any(|f| f <= 0.0) {
+                add("error", "joint_value", id, "valor invalido em joint".into(), "spring_hz, break_force e motor_force maiores que 0; length e spring_damping nao podem ser negativos");
+            }
+        }
         if let Some(v) = &c.vehicle {
             if c.collider.is_none() || c.rigidbody.as_ref().is_none_or(|b| b.kind != BodyKind::Dynamic) {
                 add("error", "vehicle_body", id, "vehicle precisa de corpo dinamico e collider".into(), "adicione \"rigidbody\": {\"kind\": \"dynamic\", \"mass\": 1000} e \"collider\": {}");
@@ -130,6 +147,15 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn joint_problems_are_explained() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        let j = |id: &str, v: serde_json::Value| json!({"id": id, "components": {"rigidbody": {"kind": "static"}, "joint": v}});
+        ops::upsert(&mut s, &[json!({"id":"cam","components":{"camera":{}}}), json!({"id":"a","components":{"joint":{"kind":"rope"}}}),
+            j("b", json!({"kind":"hinge","to":"b","axis":[0,0,0],"min":3,"max":1})), j("c", json!({"kind":"spring","to":"nada","spring_hz":0})), j("d", json!({"kind":"fixed","to":"cam"}))]).unwrap();
+        let codes: Vec<_> = validate(Path::new("/"), &s).into_iter().map(|i| i.code).collect();
+        for c in ["joint_body", "joint_self", "joint_axis", "joint_limits", "missing_joint_target", "joint_value", "joint_target_body", "joint_static"] { assert!(codes.contains(&c), "{c}: {codes:?}"); }
+    }
     #[test]
     fn vehicle_problems_are_explained() {
         let mut s = Scene { settings: Default::default(), objects: vec![] };

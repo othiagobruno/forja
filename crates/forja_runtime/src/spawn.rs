@@ -86,7 +86,7 @@ pub fn collider_shape(c: &Components) -> Option<(Shape, V3)> {
 }
 
 pub fn clear(world: &mut World) {
-    let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<fx::Particle>, With<fx::OneShot>)>>().iter(world).collect();
+    let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<fx::Particle>, With<fx::OneShot>, With<joint::Pin>)>>().iter(world).collect();
     for e in all { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
     world.resource_mut::<Index>().0.clear();
     script::reset(world);
@@ -108,6 +108,11 @@ pub fn scene(world: &mut World, scene: core::Scene) {
         object(world, o);
     }
     for o in &live { link(world, o); }
+    for o in &live { join(world, o); }
+}
+/// Depois de ligar os pais, para os dois lados ja estarem no lugar certo.
+fn join(world: &mut World, o: &GameObject) {
+    if let Some(j) = &o.components.joint && let Some(&e) = world.resource::<Index>().0.get(&o.id) { joint::attach(world, e, j); }
 }
 fn link(world: &mut World, o: &GameObject) {
     let Some(p) = &o.parent else { return };
@@ -133,10 +138,13 @@ pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
         o.parent = if f == id { None } else { o.parent.as_deref().map(name) };
         if f == id { o.position = pos.into(); }
         o.id = name(f);
+        // Juntas entre partes do mesmo molde ligam as partes da copia.
+        if let Some(t) = o.components.joint.as_mut().and_then(|j| j.to.as_mut()) && family.contains(t) { *t = name(t); }
         object(world, o.clone());
         made.push(o);
     }
     for o in &made { link(world, o); }
+    for o in &made { join(world, o); }
 }
 
 pub fn object(world: &mut World, o: GameObject) {

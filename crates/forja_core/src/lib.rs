@@ -125,6 +125,8 @@ components! {
     collider: Collider,
     /// Carro. Precisa de rigidbody dynamic, collider e rodas como objetos filhos
     vehicle: Vehicle,
+    /// Prende este corpo a outro objeto ou a um ponto do mundo
+    joint: Joint,
     script: Script,
     audio: Audio,
     particles: Particles,
@@ -267,6 +269,61 @@ pub struct Collider {
     pub bounce: f32,
 }
 fn half() -> f32 { 0.5 }
+
+/// Junta entre este corpo e outro. Na cena, ponha os dois ja na posicao em que ficam presos.
+/// No script: attach(id, id2) prende, detach(id) solta e set_motor(id, velocidade) move.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Joint {
+    pub kind: JointKind,
+    /// id do outro objeto, que tambem precisa de rigidbody. Sem isto, prende no mundo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+    /// Ponto preso, em metros a partir do centro deste objeto. Numa porta, a borda da dobradica
+    #[serde(default)]
+    pub anchor: V3,
+    /// Ponto preso no outro objeto, a partir do centro dele. Sem isto, usa o mesmo lugar de anchor
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_anchor: Option<V3>,
+    /// hinge: em volta de que eixo gira. slider: para que lado corre
+    #[serde(default = "up")]
+    pub axis: V3,
+    /// Limite de baixo: graus na hinge, metros no slider
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min: Option<f32>,
+    /// Limite de cima: graus na hinge, metros no slider
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<f32>,
+    /// rope e spring: comprimento em metros. Sem isto, a distancia que eles tem na cena
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub length: Option<f32>,
+    /// Liga o motor: graus por segundo na hinge, metros por segundo no slider. 0 = segura parado
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motor_speed: Option<f32>,
+    /// Forca maxima do motor. Sem isto, nada segura o motor
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motor_force: Option<f32>,
+    /// Balancos por segundo da mola. 1 = mole, 4 = dura. Nao depende da massa
+    #[serde(default = "spring_hz")]
+    pub spring_hz: f32,
+    /// 0 = balanca para sempre, 0.3 = normal, 1 = nao balanca
+    #[serde(default = "spring_damping")]
+    pub spring_damping: f32,
+    /// Quebra quando a forca passa disto, em newtons. Segurar 1 kg pede cerca de 10
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub break_force: Option<f32>,
+    /// Os dois objetos batem um no outro
+    #[serde(default)]
+    pub collide: bool,
+}
+fn up() -> V3 { [0.0, 1.0, 0.0] }
+fn spring_hz() -> f32 { 2.0 }
+fn spring_damping() -> f32 { 0.3 }
+
+/// fixed = colado; hinge = dobradica, gira num eixo; slider = trilho, corre num eixo; rope = corda; spring = mola
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum JointKind { Fixed, Hinge, Slider, Rope, Spring }
 
 /// Carro com suspensao. A frente e -Z. Use drive(id, acelerador, volante, freio) no script.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]

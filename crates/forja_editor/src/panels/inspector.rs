@@ -13,7 +13,7 @@ pub fn title(c: &str) -> &str {
     match c {
         "mesh" => "Forma 3D", "model" => "Modelo 3D", "sprite" => "Imagem 2D", "light" => "Luz", "camera" => "Câmera", "rigidbody" => "Corpo físico",
         "collider" => "Colisão", "script" => "Script", "audio" => "Som", "particles" => "Partículas", "text" => "Texto na tela", "button" => "Botão na tela",
-        "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", _ => c,
+        "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", "joint" => "Junta", _ => c,
     }
 }
 fn label(f: &str) -> &str {
@@ -26,13 +26,14 @@ fn label(f: &str) -> &str {
         "lifetime" => "Duração", "speed" => "Velocidade", "spread" => "Abertura", "direction" => "Direção", "gravity" => "Gravidade", "size_end" => "Tamanho final",
         "text" => "Texto", "anchor" => "Canto da tela", "offset" => "Deslocamento", "action" => "Nome da ação", "label" => "Texto do botão", "key" => "Tecla no computador", "value" => "Valor",
         "sky_color" => "Cor do céu", "ambient_color" => "Cor da luz ambiente", "ambient_brightness" => "Força da luz ambiente", "wheels" => "Rodas", "wheel_radius" => "Raio da roda", "engine_force" => "Força do motor", "brake_force" => "Força do freio", "max_speed" => "Velocidade máxima", "max_steer" => "Giro do volante",
-        "grip" => "Aderência", "suspension_travel" => "Curso da suspensão", "suspension_hz" => "Dureza da suspensão", "suspension_damping" => "Amortecimento", "object" => "Objeto", "steer" => "Vira com o volante", "drive" => "Recebe o motor", "fog_end" => "Névoa até", "bloom" => "Brilho extra (bloom)", _ => f,
+        "grip" => "Aderência", "suspension_travel" => "Curso da suspensão", "suspension_hz" => "Dureza da suspensão", "suspension_damping" => "Amortecimento", "object" => "Objeto", "to" => "Preso em", "to_anchor" => "Ponto no outro", "axis" => "Eixo", "min" => "Limite mínimo", "max" => "Limite máximo", "length" => "Comprimento",
+        "motor_speed" => "Velocidade do motor", "motor_force" => "Força do motor", "spring_hz" => "Dureza da mola", "spring_damping" => "Amortecimento", "break_force" => "Quebra com força", "collide" => "Batem entre si", "steer" => "Vira com o volante", "drive" => "Recebe o motor", "fog_end" => "Névoa até", "bloom" => "Brilho extra (bloom)", _ => f,
     }
 }
 fn option(o: &str) -> &str {
     match o {
         "box" => "Caixa", "sphere" => "Esfera", "capsule" => "Cápsula", "cylinder" => "Cilindro", "cone" => "Cone", "plane" => "Plano", "torus" => "Anel",
-        "directional" => "Sol", "point" => "Lâmpada", "spot" => "Holofote", "dynamic" => "Cai e colide", "static" => "Parado", "kinematic" => "Movido por script",
+        "fixed" => "Colado", "hinge" => "Dobradiça", "slider" => "Trilho", "rope" => "Corda", "spring" => "Mola", "directional" => "Sol", "point" => "Lâmpada", "spot" => "Holofote", "dynamic" => "Cai e colide", "static" => "Parado", "kinematic" => "Movido por script",
         "top_left" => "Cima, esquerda", "top" => "Cima", "top_right" => "Cima, direita", "left" => "Esquerda", "center" => "Centro", "right" => "Direita",
         "bottom_left" => "Baixo, esquerda", "bottom" => "Baixo", "bottom_right" => "Baixo, direita", _ => o,
     }
@@ -40,7 +41,7 @@ fn option(o: &str) -> &str {
 pub fn glyph(c: &str) -> &'static str {
     match c {
         "mesh" | "model" => ph::CUBE, "sprite" => ph::IMAGE, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
-        "vehicle" => ph::CAR, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
+        "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }
 }
@@ -51,7 +52,7 @@ pub fn initial(c: &str) -> Value {
         "rigidbody" => json!({"kind": "dynamic"}), "script" => json!({"path": ""}), "audio" => json!({"path": ""}), "text" => json!({"text": "Texto", "anchor": "center"}),
         "button" => json!({"action": "jump", "label": "Pular", "anchor": "bottom_right", "offset": [-24, -26]}),
         "joystick" => json!({"action": "move", "anchor": "bottom_left", "offset": [22, -18]}),
-        "bar" => json!({"anchor": "top_left", "offset": [16, 16]}), "vehicle" => json!({"wheels": []}), _ => json!({}),
+        "bar" => json!({"anchor": "top_left", "offset": [16, 16]}), "vehicle" => json!({"wheels": []}), "joint" => json!({"kind": "hinge"}), _ => json!({}),
     }
 }
 pub fn all() -> Vec<String> { SCHEMA["properties"].as_object().unwrap().keys().cloned().collect() }
@@ -253,7 +254,7 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, f: &Fil
             let exts: &[&str] = match (owner, name) {
                 ("script", "path") => &["rhai"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") => &["png", "jpg", "jpeg"], _ => &[],
             };
-            let objects = name == "follow" || name == "object";
+            let objects = matches!(name, "follow" | "object" | "to");
             let list: Vec<&String> = if objects { if name == "object" { f.kids } else { f.ids }.iter().collect() } else { f.files.iter().filter(|p| exts.iter().any(|e| p.ends_with(&format!(".{e}")))).collect() };
             if objects || !exts.is_empty() {
                 let mut ch = false;

@@ -2,6 +2,7 @@
 pub mod auto;
 mod fx;
 mod input;
+mod joint;
 pub mod script;
 mod spawn;
 mod vehicle;
@@ -96,7 +97,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(Startup, |mut t: ResMut<Time<Virtual>>| t.pause())
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, flow)
-            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin));
+            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin));
     }
 }
 
