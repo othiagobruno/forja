@@ -284,6 +284,58 @@ pub mod campo {
     pub const BLOOM: &str = "Brilho extra (bloom)";
     /// `campo.gravity_cena`
     pub const GRAVITY_CENA: &str = "Gravidade da cena";
+    /// `campo.wheels`
+    pub const WHEELS: &str = "Rodas";
+    /// `campo.object`
+    pub const OBJECT: &str = "Objeto da roda";
+    /// `campo.steer`
+    pub const STEER: &str = "Vira com o volante";
+    /// `campo.drive`
+    pub const DRIVE: &str = "Recebe o motor";
+    /// `campo.wheel_radius`
+    pub const WHEEL_RADIUS: &str = "Raio da roda";
+    /// `campo.engine_force`
+    pub const ENGINE_FORCE: &str = "Força do motor";
+    /// `campo.brake_force`
+    pub const BRAKE_FORCE: &str = "Força do freio";
+    /// `campo.max_speed`
+    pub const MAX_SPEED: &str = "Velocidade máxima";
+    /// `campo.max_steer`
+    pub const MAX_STEER: &str = "Ângulo do volante";
+    /// `campo.grip`
+    pub const GRIP: &str = "Aderência";
+    /// `campo.suspension_travel`
+    pub const SUSPENSION_TRAVEL: &str = "Curso da suspensão";
+    /// `campo.suspension_hz`
+    pub const SUSPENSION_HZ: &str = "Dureza da suspensão";
+    /// `campo.suspension_damping`
+    pub const SUSPENSION_DAMPING: &str = "Amortecimento";
+    /// `campo.to`
+    pub const TO: &str = "Preso em";
+    /// `campo.anchor_junta`
+    pub const ANCHOR_JUNTA: &str = "Ponto de encaixe";
+    /// `campo.to_anchor`
+    pub const TO_ANCHOR: &str = "Encaixe no outro objeto";
+    /// `campo.axis`
+    pub const AXIS: &str = "Eixo";
+    /// `campo.min`
+    pub const MIN: &str = "Limite mínimo";
+    /// `campo.max`
+    pub const MAX: &str = "Limite máximo";
+    /// `campo.length`
+    pub const LENGTH: &str = "Comprimento";
+    /// `campo.motor_speed`
+    pub const MOTOR_SPEED: &str = "Velocidade do motor";
+    /// `campo.motor_force`
+    pub const MOTOR_FORCE: &str = "Força do motor";
+    /// `campo.spring_hz`
+    pub const SPRING_HZ: &str = "Dureza da mola";
+    /// `campo.spring_damping`
+    pub const SPRING_DAMPING: &str = "Amortecimento";
+    /// `campo.break_force`
+    pub const BREAK_FORCE: &str = "Força para quebrar";
+    /// `campo.collide`
+    pub const COLLIDE: &str = "Batem entre si";
 }
 
 pub mod cena {
@@ -440,6 +492,10 @@ pub mod comp {
     pub const JOYSTICK: &str = "Joystick";
     /// `comp.bar`
     pub const BAR: &str = "Barra";
+    /// `comp.vehicle`
+    pub const VEHICLE: &str = "Carro";
+    /// `comp.joint`
+    pub const JOINT: &str = "Junta";
 }
 
 pub mod comum {
@@ -479,6 +535,77 @@ pub mod comum {
     pub const MOSTRAR_DETALHES: &str = "Mostrar detalhes";
     /// `comum.ocultar_detalhes`
     pub const OCULTAR_DETALHES: &str = "Ocultar detalhes";
+}
+
+pub mod conserto {
+    /// `conserto.duplicate_id`
+    pub const DUPLICATE_ID: &str = "Renomeie um deles.";
+    /// `conserto.missing_parent`
+    pub const MISSING_PARENT: &str = "Arraste-o para outro lugar na Hierarquia.";
+    /// `conserto.parent_cycle`
+    pub const PARENT_CYCLE: &str = "Arraste-o para fora do grupo na Hierarquia.";
+    /// `conserto.bad_path`
+    pub const BAD_PATH: &str = "Escolha um arquivo de dentro do projeto.";
+    /// `conserto.missing_file`
+    pub const MISSING_FILE: &str = "Escolha outro arquivo no Inspetor.";
+    /// `conserto.script_syntax`
+    pub const SCRIPT_SYNTAX: &str = "Abra o script na linha indicada.";
+    /// `conserto.bad_color`
+    pub const BAD_COLOR: &str = "Escolha a cor no seletor.";
+    /// `conserto.bad_scale`
+    pub const BAD_SCALE: &str = "Use números positivos.";
+    /// `conserto.bad_size`
+    pub const BAD_SIZE: &str = "Use números positivos.";
+    /// `conserto.collider_without_shape`
+    pub const COLLIDER_WITHOUT_SHAPE: &str = "Escolha a forma na Colisão ou adicione uma Forma 3D.";
+    /// `conserto.bad_mass`
+    pub const BAD_MASS: &str = "Use um número positivo.";
+    /// `conserto.body_without_collider`
+    pub const BODY_WITHOUT_COLLIDER: &str = "Adicione o componente Colisão.";
+    /// `conserto.nested_body`
+    pub const NESTED_BODY: &str = "Tire-o do grupo na Hierarquia.";
+    /// `conserto.missing_target`
+    pub const MISSING_TARGET: &str = "Escolha outro objeto em Seguir.";
+    /// `conserto.no_camera`
+    pub const NO_CAMERA: &str = "Adicione uma Câmera.";
+    /// `conserto.many_cameras`
+    pub const MANY_CAMERAS: &str = "Deixe só uma câmera ou transforme as outras em molde.";
+    /// `conserto.no_light`
+    pub const NO_LIGHT: &str = "Adicione um Sol.";
+    /// `conserto.mobile_shadows`
+    pub const MOBILE_SHADOWS: &str = "Deixe sombra só no Sol.";
+    /// `conserto.joint_body`
+    pub const JOINT_BODY: &str = "Adicione o componente Corpo físico.";
+    /// `conserto.joint_self`
+    pub const JOINT_SELF: &str = "Escolha outro objeto em Preso em.";
+    /// `conserto.missing_joint_target`
+    pub const MISSING_JOINT_TARGET: &str = "Escolha outro objeto em Preso em, ou deixe vazio para prender no mundo.";
+    /// `conserto.joint_target_body`
+    pub const JOINT_TARGET_BODY: &str = "Adicione Corpo físico em \"{alvo}\" (Parado, se ele não se mexe).";
+    /// `conserto.joint_static`
+    pub const JOINT_STATIC: &str = "Deixe pelo menos um dos dois como Cai e colide.";
+    /// `conserto.joint_axis`
+    pub const JOINT_AXIS: &str = "Use 1 em X, Y ou Z.";
+    /// `conserto.joint_limits`
+    pub const JOINT_LIMITS: &str = "Troque os dois valores.";
+    /// `conserto.joint_value`
+    pub const JOINT_VALUE: &str = "Use valores positivos em dureza, força do motor e força para quebrar.";
+    /// `conserto.vehicle_body`
+    pub const VEHICLE_BODY: &str = "Adicione Corpo físico (Cai e colide) e Colisão.";
+    /// `conserto.vehicle_wheels`
+    pub const VEHICLE_WHEELS: &str = "Adicione as rodas em Rodas.";
+    /// `conserto.vehicle_no_drive`
+    pub const VEHICLE_NO_DRIVE: &str = "Marque Recebe o motor nas rodas de tração.";
+    /// `conserto.vehicle_value`
+    pub const VEHICLE_VALUE: &str = "Use valores positivos em raio da roda, velocidade máxima e dureza da suspensão.";
+    /// `conserto.missing_wheel`
+    pub const MISSING_WHEEL: &str = "Crie a roda dentro do carro na Hierarquia.";
+    /// `conserto.wheel_parent`
+    pub const WHEEL_PARENT: &str = "Arraste a roda para dentro do carro na Hierarquia.";
+    /// `conserto.wheel_collider`
+    pub const WHEEL_COLLIDER: &str = "Remova o componente Colisão da roda.";
+    /// `conserto.desconhecido`
+    pub const DESCONHECIDO: &str = "{conserto original}";
 }
 
 pub mod console {
@@ -744,6 +871,16 @@ pub mod opcao {
     pub const PLANE: &str = "Plano";
     /// `opcao.torus`
     pub const TORUS: &str = "Anel";
+    /// `opcao.fixed`
+    pub const FIXED: &str = "Colado";
+    /// `opcao.hinge`
+    pub const HINGE: &str = "Dobradiça";
+    /// `opcao.slider`
+    pub const SLIDER: &str = "Trilho";
+    /// `opcao.rope`
+    pub const ROPE: &str = "Corda";
+    /// `opcao.spring`
+    pub const SPRING: &str = "Mola";
     /// `opcao.directional`
     pub const DIRECTIONAL: &str = "Sol";
     /// `opcao.point`
@@ -877,6 +1014,36 @@ pub mod problema {
     pub const NO_LIGHT: &str = "A cena não tem luz e vai ficar escura.";
     /// `problema.mobile_shadows`
     pub const MOBILE_SHADOWS: &str = "{n} luzes com sombra deixam o jogo lento no celular.";
+    /// `problema.joint_body`
+    pub const JOINT_BODY: &str = "\"{objeto}\" tem junta, mas não tem corpo físico.";
+    /// `problema.joint_self`
+    pub const JOINT_SELF: &str = "A junta de \"{objeto}\" está presa nele mesmo.";
+    /// `problema.missing_joint_target`
+    pub const MISSING_JOINT_TARGET: &str = "A junta de \"{objeto}\" está presa em \"{alvo}\", que não existe.";
+    /// `problema.joint_target_body`
+    pub const JOINT_TARGET_BODY: &str = "A junta de \"{objeto}\" está presa em \"{alvo}\", que não tem corpo físico.";
+    /// `problema.joint_static`
+    pub const JOINT_STATIC: &str = "Nenhum dos dois lados da junta de \"{objeto}\" se mexe.";
+    /// `problema.joint_axis`
+    pub const JOINT_AXIS: &str = "O eixo da junta de \"{objeto}\" está zerado.";
+    /// `problema.joint_limits`
+    pub const JOINT_LIMITS: &str = "Na junta de \"{objeto}\", o limite mínimo é maior que o máximo.";
+    /// `problema.joint_value`
+    pub const JOINT_VALUE: &str = "Há um valor inválido na junta de \"{objeto}\".";
+    /// `problema.vehicle_body`
+    pub const VEHICLE_BODY: &str = "O carro \"{objeto}\" precisa de corpo físico e colisão.";
+    /// `problema.vehicle_wheels`
+    pub const VEHICLE_WHEELS: &str = "O carro \"{objeto}\" tem menos de 2 rodas.";
+    /// `problema.vehicle_no_drive`
+    pub const VEHICLE_NO_DRIVE: &str = "Nenhuma roda do carro \"{objeto}\" recebe o motor.";
+    /// `problema.vehicle_value`
+    pub const VEHICLE_VALUE: &str = "Há um valor inválido no carro \"{objeto}\".";
+    /// `problema.missing_wheel`
+    pub const MISSING_WHEEL: &str = "A roda \"{roda}\" do carro \"{objeto}\" não existe.";
+    /// `problema.wheel_parent`
+    pub const WHEEL_PARENT: &str = "A roda \"{roda}\" não está dentro do carro \"{objeto}\".";
+    /// `problema.wheel_collider`
+    pub const WHEEL_COLLIDER: &str = "A roda \"{objeto}\" tem colisão e atrapalha a suspensão.";
     /// `problema.desconhecido`
     pub const DESCONHECIDO: &str = "{mensagem original}";
 }
@@ -1123,6 +1290,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("comp.button", comp::BUTTON),
     ("comp.joystick", comp::JOYSTICK),
     ("comp.bar", comp::BAR),
+    ("comp.vehicle", comp::VEHICLE),
+    ("comp.joint", comp::JOINT),
     ("campo.shape", campo::SHAPE),
     ("campo.size", campo::SIZE),
     ("campo.color", campo::COLOR),
@@ -1176,6 +1345,32 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.fog_end", campo::FOG_END),
     ("campo.bloom", campo::BLOOM),
     ("campo.gravity_cena", campo::GRAVITY_CENA),
+    ("campo.wheels", campo::WHEELS),
+    ("campo.object", campo::OBJECT),
+    ("campo.steer", campo::STEER),
+    ("campo.drive", campo::DRIVE),
+    ("campo.wheel_radius", campo::WHEEL_RADIUS),
+    ("campo.engine_force", campo::ENGINE_FORCE),
+    ("campo.brake_force", campo::BRAKE_FORCE),
+    ("campo.max_speed", campo::MAX_SPEED),
+    ("campo.max_steer", campo::MAX_STEER),
+    ("campo.grip", campo::GRIP),
+    ("campo.suspension_travel", campo::SUSPENSION_TRAVEL),
+    ("campo.suspension_hz", campo::SUSPENSION_HZ),
+    ("campo.suspension_damping", campo::SUSPENSION_DAMPING),
+    ("campo.to", campo::TO),
+    ("campo.anchor_junta", campo::ANCHOR_JUNTA),
+    ("campo.to_anchor", campo::TO_ANCHOR),
+    ("campo.axis", campo::AXIS),
+    ("campo.min", campo::MIN),
+    ("campo.max", campo::MAX),
+    ("campo.length", campo::LENGTH),
+    ("campo.motor_speed", campo::MOTOR_SPEED),
+    ("campo.motor_force", campo::MOTOR_FORCE),
+    ("campo.spring_hz", campo::SPRING_HZ),
+    ("campo.spring_damping", campo::SPRING_DAMPING),
+    ("campo.break_force", campo::BREAK_FORCE),
+    ("campo.collide", campo::COLLIDE),
     ("opcao.box", opcao::BOX),
     ("opcao.sphere", opcao::SPHERE),
     ("opcao.capsule", opcao::CAPSULE),
@@ -1183,6 +1378,11 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.cone", opcao::CONE),
     ("opcao.plane", opcao::PLANE),
     ("opcao.torus", opcao::TORUS),
+    ("opcao.fixed", opcao::FIXED),
+    ("opcao.hinge", opcao::HINGE),
+    ("opcao.slider", opcao::SLIDER),
+    ("opcao.rope", opcao::ROPE),
+    ("opcao.spring", opcao::SPRING),
     ("opcao.directional", opcao::DIRECTIONAL),
     ("opcao.point", opcao::POINT),
     ("opcao.spot", opcao::SPOT),
@@ -1346,7 +1546,56 @@ pub const TODOS: &[(&str, &str)] = &[
     ("problema.many_cameras", problema::MANY_CAMERAS),
     ("problema.no_light", problema::NO_LIGHT),
     ("problema.mobile_shadows", problema::MOBILE_SHADOWS),
+    ("problema.joint_body", problema::JOINT_BODY),
+    ("problema.joint_self", problema::JOINT_SELF),
+    ("problema.missing_joint_target", problema::MISSING_JOINT_TARGET),
+    ("problema.joint_target_body", problema::JOINT_TARGET_BODY),
+    ("problema.joint_static", problema::JOINT_STATIC),
+    ("problema.joint_axis", problema::JOINT_AXIS),
+    ("problema.joint_limits", problema::JOINT_LIMITS),
+    ("problema.joint_value", problema::JOINT_VALUE),
+    ("problema.vehicle_body", problema::VEHICLE_BODY),
+    ("problema.vehicle_wheels", problema::VEHICLE_WHEELS),
+    ("problema.vehicle_no_drive", problema::VEHICLE_NO_DRIVE),
+    ("problema.vehicle_value", problema::VEHICLE_VALUE),
+    ("problema.missing_wheel", problema::MISSING_WHEEL),
+    ("problema.wheel_parent", problema::WHEEL_PARENT),
+    ("problema.wheel_collider", problema::WHEEL_COLLIDER),
     ("problema.desconhecido", problema::DESCONHECIDO),
+    ("conserto.duplicate_id", conserto::DUPLICATE_ID),
+    ("conserto.missing_parent", conserto::MISSING_PARENT),
+    ("conserto.parent_cycle", conserto::PARENT_CYCLE),
+    ("conserto.bad_path", conserto::BAD_PATH),
+    ("conserto.missing_file", conserto::MISSING_FILE),
+    ("conserto.script_syntax", conserto::SCRIPT_SYNTAX),
+    ("conserto.bad_color", conserto::BAD_COLOR),
+    ("conserto.bad_scale", conserto::BAD_SCALE),
+    ("conserto.bad_size", conserto::BAD_SIZE),
+    ("conserto.collider_without_shape", conserto::COLLIDER_WITHOUT_SHAPE),
+    ("conserto.bad_mass", conserto::BAD_MASS),
+    ("conserto.body_without_collider", conserto::BODY_WITHOUT_COLLIDER),
+    ("conserto.nested_body", conserto::NESTED_BODY),
+    ("conserto.missing_target", conserto::MISSING_TARGET),
+    ("conserto.no_camera", conserto::NO_CAMERA),
+    ("conserto.many_cameras", conserto::MANY_CAMERAS),
+    ("conserto.no_light", conserto::NO_LIGHT),
+    ("conserto.mobile_shadows", conserto::MOBILE_SHADOWS),
+    ("conserto.joint_body", conserto::JOINT_BODY),
+    ("conserto.joint_self", conserto::JOINT_SELF),
+    ("conserto.missing_joint_target", conserto::MISSING_JOINT_TARGET),
+    ("conserto.joint_target_body", conserto::JOINT_TARGET_BODY),
+    ("conserto.joint_static", conserto::JOINT_STATIC),
+    ("conserto.joint_axis", conserto::JOINT_AXIS),
+    ("conserto.joint_limits", conserto::JOINT_LIMITS),
+    ("conserto.joint_value", conserto::JOINT_VALUE),
+    ("conserto.vehicle_body", conserto::VEHICLE_BODY),
+    ("conserto.vehicle_wheels", conserto::VEHICLE_WHEELS),
+    ("conserto.vehicle_no_drive", conserto::VEHICLE_NO_DRIVE),
+    ("conserto.vehicle_value", conserto::VEHICLE_VALUE),
+    ("conserto.missing_wheel", conserto::MISSING_WHEEL),
+    ("conserto.wheel_parent", conserto::WHEEL_PARENT),
+    ("conserto.wheel_collider", conserto::WHEEL_COLLIDER),
+    ("conserto.desconhecido", conserto::DESCONHECIDO),
     ("console.titulo", console::TITULO),
     ("console.limpar", console::LIMPAR),
     ("console.filtro.tudo", console::FILTRO_TUDO),

@@ -1,6 +1,6 @@
 # Forja: catálogo de textos do editor (PT-BR)
 
-Versão 1.1, 16/12/2026 (alinhada ao DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+Versão 1.2, 16/12/2026 (carro, junta e problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
 
 ## 0. Como usar
 
@@ -242,6 +242,8 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `comp.button` | Botão na tela | Botão de toque |
 | `comp.joystick` | Joystick | |
 | `comp.bar` | Barra | |
+| `comp.vehicle` | Carro | |
+| `comp.joint` | Junta | |
 
 ### 9.2 Campos (`campo.<chave>`)
 
@@ -300,6 +302,32 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.fog_end` | Névoa até | |
 | `campo.bloom` | Brilho extra (bloom) | Brilho (bloom) |
 | `campo.gravity_cena` | Gravidade da cena | settings.gravity |
+| `campo.wheels` | Rodas | Carro |
+| `campo.object` | Objeto da roda | Carro; hoje "Objeto" |
+| `campo.steer` | Vira com o volante | Carro, por roda |
+| `campo.drive` | Recebe o motor | Carro, por roda |
+| `campo.wheel_radius` | Raio da roda | Carro |
+| `campo.engine_force` | Força do motor | Carro |
+| `campo.brake_force` | Força do freio | Carro |
+| `campo.max_speed` | Velocidade máxima | Carro |
+| `campo.max_steer` | Ângulo do volante | Carro; hoje "Giro do volante" |
+| `campo.grip` | Aderência | Carro |
+| `campo.suspension_travel` | Curso da suspensão | Carro |
+| `campo.suspension_hz` | Dureza da suspensão | Carro |
+| `campo.suspension_damping` | Amortecimento | Carro |
+| `campo.to` | Preso em | Junta |
+| `campo.anchor_junta` | Ponto de encaixe | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface) |
+| `campo.to_anchor` | Encaixe no outro objeto | Junta; hoje "Ponto no outro" |
+| `campo.axis` | Eixo | Junta |
+| `campo.min` | Limite mínimo | Junta |
+| `campo.max` | Limite máximo | Junta |
+| `campo.length` | Comprimento | Junta |
+| `campo.motor_speed` | Velocidade do motor | Junta |
+| `campo.motor_force` | Força do motor | Junta |
+| `campo.spring_hz` | Dureza da mola | Junta |
+| `campo.spring_damping` | Amortecimento | Junta |
+| `campo.break_force` | Força para quebrar | Junta; hoje "Quebra com força" |
+| `campo.collide` | Batem entre si | Junta |
 
 As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem acento). Ver risco R2.
 
@@ -314,6 +342,11 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `opcao.cone` | Cone | |
 | `opcao.plane` | Plano | |
 | `opcao.torus` | Anel | |
+| `opcao.fixed` | Colado | Junta |
+| `opcao.hinge` | Dobradiça | Junta |
+| `opcao.slider` | Trilho | Junta |
+| `opcao.rope` | Corda | Junta |
+| `opcao.spring` | Mola | Junta |
 | `opcao.directional` | Sol | |
 | `opcao.point` | Lâmpada | |
 | `opcao.spot` | Holofote | |
@@ -488,29 +521,85 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 
 ## 14. Problemas (texto humano por código de `forja_core::validate`)
 
-O editor mostra estes textos pela chave `code`. A IA continua recebendo a mensagem original.
+O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code` do problema. A IA continua recebendo a mensagem original. Variáveis: `{objeto}` = objeto do problema; `{alvo}` e `{roda}` = nome citado na mensagem.
 
-| Chave | Problema | Como resolver |
-|---|---|---|
-| `problema.duplicate_id` | Há dois objetos com o nome "{objeto}". | Renomeie um deles. |
-| `problema.missing_parent` | "{objeto}" está dentro de um objeto que não existe mais. | Arraste-o para outro lugar na Hierarquia. |
-| `problema.parent_cycle` | "{objeto}" está dentro dele mesmo. | Arraste-o para fora do grupo na Hierarquia. |
-| `problema.bad_path` | O arquivo de "{objeto}" está fora da pasta do jogo. | Escolha um arquivo de dentro do projeto. |
-| `problema.missing_file` | "{objeto}" usa um arquivo que não existe. | Escolha outro arquivo no Inspetor. |
-| `problema.script_syntax` | O script de "{objeto}" tem um erro. | Abra o script na linha indicada. |
-| `problema.bad_color` | Cor inválida em "{objeto}". | Escolha a cor no seletor. |
-| `problema.bad_scale` | A escala de "{objeto}" precisa ser maior que zero. | Use números positivos. |
-| `problema.bad_size` | O tamanho de "{objeto}" precisa ser maior que zero. | Use números positivos. |
-| `problema.collider_without_shape` | A colisão de "{objeto}" não tem forma. | Escolha a forma na Colisão ou adicione uma Forma 3D. |
-| `problema.bad_mass` | A massa de "{objeto}" precisa ser maior que zero. | Use um número positivo. |
-| `problema.body_without_collider` | "{objeto}" tem corpo físico sem colisão e vai atravessar tudo. | Adicione o componente Colisão. |
-| `problema.nested_body` | "{objeto}" cai e colide, mas está dentro de outro objeto. | Tire-o do grupo na Hierarquia. |
-| `problema.missing_target` | A câmera segue "{alvo}", que não existe. | Escolha outro objeto em Seguir. |
-| `problema.no_camera` | A cena não tem câmera. | Adicione uma Câmera. |
-| `problema.many_cameras` | Há mais de uma câmera; só a primeira aparece. | Deixe só uma câmera ou transforme as outras em molde. |
-| `problema.no_light` | A cena não tem luz e vai ficar escura. | Adicione um Sol. |
-| `problema.mobile_shadows` | {n} luzes com sombra deixam o jogo lento no celular. | Deixe sombra só no Sol. |
-| `problema.desconhecido` | {mensagem original} | Para códigos novos ainda sem texto. |
+### 14.1 O que houve
+
+| Chave | Texto |
+|---|---|
+| `problema.duplicate_id` | Há dois objetos com o nome "{objeto}". |
+| `problema.missing_parent` | "{objeto}" está dentro de um objeto que não existe mais. |
+| `problema.parent_cycle` | "{objeto}" está dentro dele mesmo. |
+| `problema.bad_path` | O arquivo de "{objeto}" está fora da pasta do jogo. |
+| `problema.missing_file` | "{objeto}" usa um arquivo que não existe. |
+| `problema.script_syntax` | O script de "{objeto}" tem um erro. |
+| `problema.bad_color` | Cor inválida em "{objeto}". |
+| `problema.bad_scale` | A escala de "{objeto}" precisa ser maior que zero. |
+| `problema.bad_size` | O tamanho de "{objeto}" precisa ser maior que zero. |
+| `problema.collider_without_shape` | A colisão de "{objeto}" não tem forma. |
+| `problema.bad_mass` | A massa de "{objeto}" precisa ser maior que zero. |
+| `problema.body_without_collider` | "{objeto}" tem corpo físico sem colisão e vai atravessar tudo. |
+| `problema.nested_body` | "{objeto}" cai e colide, mas está dentro de outro objeto. |
+| `problema.missing_target` | A câmera segue "{alvo}", que não existe. |
+| `problema.no_camera` | A cena não tem câmera. |
+| `problema.many_cameras` | Há mais de uma câmera; só a primeira aparece. |
+| `problema.no_light` | A cena não tem luz e vai ficar escura. |
+| `problema.mobile_shadows` | {n} luzes com sombra deixam o jogo lento no celular. |
+| `problema.joint_body` | "{objeto}" tem junta, mas não tem corpo físico. |
+| `problema.joint_self` | A junta de "{objeto}" está presa nele mesmo. |
+| `problema.missing_joint_target` | A junta de "{objeto}" está presa em "{alvo}", que não existe. |
+| `problema.joint_target_body` | A junta de "{objeto}" está presa em "{alvo}", que não tem corpo físico. |
+| `problema.joint_static` | Nenhum dos dois lados da junta de "{objeto}" se mexe. |
+| `problema.joint_axis` | O eixo da junta de "{objeto}" está zerado. |
+| `problema.joint_limits` | Na junta de "{objeto}", o limite mínimo é maior que o máximo. |
+| `problema.joint_value` | Há um valor inválido na junta de "{objeto}". |
+| `problema.vehicle_body` | O carro "{objeto}" precisa de corpo físico e colisão. |
+| `problema.vehicle_wheels` | O carro "{objeto}" tem menos de 2 rodas. |
+| `problema.vehicle_no_drive` | Nenhuma roda do carro "{objeto}" recebe o motor. |
+| `problema.vehicle_value` | Há um valor inválido no carro "{objeto}". |
+| `problema.missing_wheel` | A roda "{roda}" do carro "{objeto}" não existe. |
+| `problema.wheel_parent` | A roda "{roda}" não está dentro do carro "{objeto}". |
+| `problema.wheel_collider` | A roda "{objeto}" tem colisão e atrapalha a suspensão. |
+| `problema.desconhecido` | {mensagem original} |
+
+### 14.2 Como resolver
+
+| Chave | Texto |
+|---|---|
+| `conserto.duplicate_id` | Renomeie um deles. |
+| `conserto.missing_parent` | Arraste-o para outro lugar na Hierarquia. |
+| `conserto.parent_cycle` | Arraste-o para fora do grupo na Hierarquia. |
+| `conserto.bad_path` | Escolha um arquivo de dentro do projeto. |
+| `conserto.missing_file` | Escolha outro arquivo no Inspetor. |
+| `conserto.script_syntax` | Abra o script na linha indicada. |
+| `conserto.bad_color` | Escolha a cor no seletor. |
+| `conserto.bad_scale` | Use números positivos. |
+| `conserto.bad_size` | Use números positivos. |
+| `conserto.collider_without_shape` | Escolha a forma na Colisão ou adicione uma Forma 3D. |
+| `conserto.bad_mass` | Use um número positivo. |
+| `conserto.body_without_collider` | Adicione o componente Colisão. |
+| `conserto.nested_body` | Tire-o do grupo na Hierarquia. |
+| `conserto.missing_target` | Escolha outro objeto em Seguir. |
+| `conserto.no_camera` | Adicione uma Câmera. |
+| `conserto.many_cameras` | Deixe só uma câmera ou transforme as outras em molde. |
+| `conserto.no_light` | Adicione um Sol. |
+| `conserto.mobile_shadows` | Deixe sombra só no Sol. |
+| `conserto.joint_body` | Adicione o componente Corpo físico. |
+| `conserto.joint_self` | Escolha outro objeto em Preso em. |
+| `conserto.missing_joint_target` | Escolha outro objeto em Preso em, ou deixe vazio para prender no mundo. |
+| `conserto.joint_target_body` | Adicione Corpo físico em "{alvo}" (Parado, se ele não se mexe). |
+| `conserto.joint_static` | Deixe pelo menos um dos dois como Cai e colide. |
+| `conserto.joint_axis` | Use 1 em X, Y ou Z. |
+| `conserto.joint_limits` | Troque os dois valores. |
+| `conserto.joint_value` | Use valores positivos em dureza, força do motor e força para quebrar. |
+| `conserto.vehicle_body` | Adicione Corpo físico (Cai e colide) e Colisão. |
+| `conserto.vehicle_wheels` | Adicione as rodas em Rodas. |
+| `conserto.vehicle_no_drive` | Marque Recebe o motor nas rodas de tração. |
+| `conserto.vehicle_value` | Use valores positivos em raio da roda, velocidade máxima e dureza da suspensão. |
+| `conserto.missing_wheel` | Crie a roda dentro do carro na Hierarquia. |
+| `conserto.wheel_parent` | Arraste a roda para dentro do carro na Hierarquia. |
+| `conserto.wheel_collider` | Remova o componente Colisão da roda. |
+| `conserto.desconhecido` | {conserto original} |
 
 ## 15. Console, Problemas, toasts, erros e diálogos
 
