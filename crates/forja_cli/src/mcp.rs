@@ -61,6 +61,17 @@ struct Write {
     source: String,
 }
 #[derive(Deserialize, JsonSchema)]
+struct History {
+    /// Quantas mudancas, das mais novas. Padrao 20
+    #[serde(default)]
+    limit: Option<usize>,
+}
+#[derive(Deserialize, JsonSchema)]
+struct Undo {
+    /// Numero da mudanca, visto em history ou no campo "history" da resposta de scene_edit e script_write
+    seq: u64,
+}
+#[derive(Deserialize, JsonSchema)]
 struct Run { plan: RunPlan }
 #[derive(Deserialize, JsonSchema)]
 struct Build { target: mobile::Target }
@@ -94,11 +105,17 @@ impl Forja {
     #[tool(description = "Cria, altera e remove objetos de uma cena numa so chamada, tudo ou nada. Devolve os problemas achados e como corrigir.")]
     async fn scene_edit(&self, Parameters(a): Parameters<At<Edit>>) -> CallToolResult {
         let e = a.args;
-        out(api::scene_edit(&self.at(a.project), api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
+        out(api::scene_edit(&self.at(a.project), "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
     }
 
     #[tool(description = "Grava um script Rhai e confere a sintaxe, com linha e coluna do erro.")]
-    async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { out(api::script_write(&self.at(a.project), &a.args.path, &a.args.source)) }
+    async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { out(api::script_write(&self.at(a.project), "mcp", &a.args.path, &a.args.source)) }
+
+    #[tool(description = "Lista as ultimas mudancas feitas pela IA ou pela linha de comando, da mais nova para a mais antiga.", annotations(read_only_hint = true))]
+    async fn history(&self, Parameters(a): Parameters<At<History>>) -> CallToolResult { out(api::history(&self.at(a.project), a.args.limit.unwrap_or(20))) }
+
+    #[tool(description = "Desfaz uma mudanca do historico pelo numero. Recusa se a cena ou o script mudou depois; desfaca primeiro as mais novas.")]
+    async fn undo(&self, Parameters(a): Parameters<At<Undo>>) -> CallToolResult { out(api::undo(&self.at(a.project), "mcp", a.args.seq)) }
 
     #[tool(description = "Confere todas as cenas e scripts do projeto.", annotations(read_only_hint = true))]
     async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { out(api::check(&self.at(a.project))) }

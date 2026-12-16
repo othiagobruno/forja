@@ -31,6 +31,10 @@ enum Cmd {
     Script { path: String },
     /// Confere todas as cenas e scripts
     Check,
+    /// Ultimas mudancas feitas pela IA ou pela linha de comando
+    History { #[arg(default_value_t = 20)] limit: usize },
+    /// Desfaz uma mudanca do historico pelo numero
+    Undo { seq: u64 },
     /// Executa sem janela com um roteiro em JSON; "-" le da entrada padrao
     Run { #[arg(default_value = "{}")] plan: String },
     /// Abre o jogo numa janela
@@ -57,9 +61,11 @@ async fn main() {
         Cmd::Info => api::info(&p),
         Cmd::Guide { topic } => api::guide(&topic),
         Cmd::Scene { name, ids } => api::scene_get(&p, &name, &ids),
-        Cmd::Edit { json } => parse(json).and_then(|e| api::scene_edit(&p, e)),
-        Cmd::Script { path } => input("-".into()).and_then(|s| api::script_write(&p, &path, &s)),
+        Cmd::Edit { json } => parse(json).and_then(|e| api::scene_edit(&p, "cli", e)),
+        Cmd::Script { path } => input("-".into()).and_then(|s| api::script_write(&p, "cli", &path, &s)),
         Cmd::Check => api::check(&p),
+        Cmd::History { limit } => api::history(&p, limit),
+        Cmd::Undo { seq } => api::undo(&p, "cli", seq),
         Cmd::Run { plan } => parse(plan).and_then(|x| api::run(&p, x)),
         Cmd::Play => api::play(&p),
         Cmd::Build { target } => mobile::build(&p, target),
