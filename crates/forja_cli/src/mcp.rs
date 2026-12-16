@@ -1,7 +1,7 @@
 //! Servidor MCP por entrada e saida padrao.
 use crate::{api, doctor, mobile, project};
 use base64::Engine;
-use forja_core::RunPlan;
+use forja_core::{RunPlan, history};
 use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, model::*, tool, tool_handler, tool_router};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -100,45 +100,48 @@ async fn slow(f: impl FnOnce() -> api::Res + Send + 'static) -> api::Res { tokio
 #[tool_router]
 impl Forja {
     fn at(&self, p: Option<PathBuf>) -> Result<PathBuf, String> { project_dir(&self.root, p) }
-    /// Roda `f` na pasta do projeto, ou devolve o erro de caminho.
-    fn on(&self, p: Option<PathBuf>, f: impl FnOnce(&Path) -> api::Res) -> CallToolResult { out(self.at(p).and_then(|r| f(&r))) }
+    /// Roda `f` na pasta do projeto, ou devolve o erro de caminho. Marca o contato da IA para o editor.
+    fn on(&self, tool: &str, p: Option<PathBuf>, f: impl FnOnce(&Path) -> api::Res) -> CallToolResult {
+        out(self.at(p).and_then(|r| { let res = f(&r); history::touch_mcp(&r, tool); res }))
+    }
 
     #[tool(description = "Manual da engine. Leia 'overview' primeiro; depois 'script' e os componentes que for usar.", annotations(read_only_hint = true))]
     async fn guide(&self, Parameters(t): Parameters<Topic>) -> CallToolResult { out(api::guide(&t.topic)) }
 
     #[tool(description = "Cria um projeto de jogo com cena inicial, camera, luz e chao.")]
-    async fn project_create(&self, Parameters(a): Parameters<At<Create>>) -> CallToolResult { self.on(a.project, |r| api::create(r, &a.args.name, &a.args.bundle_id)) }
+    async fn project_create(&self, Parameters(a): Parameters<At<Create>>) -> CallToolResult { self.on("project_create", a.project, |r| api::create(r, &a.args.name, &a.args.bundle_id)) }
 
     #[tool(description = "Mostra configuracao, cenas e arquivos do projeto.", annotations(read_only_hint = true))]
-    async fn project_info(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on(a.project, api::info) }
+    async fn project_info(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("project_info", a.project, api::info) }
 
     #[tool(description = "Muda as configuracoes do app (nome, id do pacote, versao, orientacao, cena inicial, icone). Confere tudo antes e nao grava nada se algum campo ficar invalido; devolve o problema e o conserto por campo.")]
-    async fn project_update(&self, Parameters(a): Parameters<At<ProjectSet>>) -> CallToolResult { self.on(a.project, |r| project::set(r, &a.args.changes)) }
+    async fn project_update(&self, Parameters(a): Parameters<At<ProjectSet>>) -> CallToolResult { self.on("project_update", a.project, |r| project::set(r, &a.args.changes)) }
 
     #[tool(description = "Le uma cena: resumo, ou objetos completos quando recebe ids.", annotations(read_only_hint = true))]
-    async fn scene_get(&self, Parameters(a): Parameters<At<Get>>) -> CallToolResult { self.on(a.project, |r| api::scene_get(r, &a.args.scene, &a.args.ids)) }
+    async fn scene_get(&self, Parameters(a): Parameters<At<Get>>) -> CallToolResult { self.on("scene_get", a.project, |r| api::scene_get(r, &a.args.scene, &a.args.ids)) }
 
     #[tool(description = "Cria, altera e remove objetos de uma cena numa so chamada, tudo ou nada. Devolve os problemas achados e como corrigir.")]
     async fn scene_edit(&self, Parameters(a): Parameters<At<Edit>>) -> CallToolResult {
         let e = a.args;
-        self.on(a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
+        self.on("scene_edit", a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
     }
 
     #[tool(description = "Grava um script Rhai e confere a sintaxe, com linha e coluna do erro.")]
-    async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on(a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }
+    async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("script_write", a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }
 
     #[tool(description = "Lista as ultimas mudancas feitas pela IA ou pela linha de comando, da mais nova para a mais antiga.", annotations(read_only_hint = true))]
-    async fn history(&self, Parameters(a): Parameters<At<History>>) -> CallToolResult { self.on(a.project, |r| api::history(r, a.args.limit.unwrap_or(20))) }
+    async fn history(&self, Parameters(a): Parameters<At<History>>) -> CallToolResult { self.on("history", a.project, |r| api::history(r, a.args.limit.unwrap_or(20))) }
 
     #[tool(description = "Desfaz uma mudanca do historico pelo numero. Recusa se a cena ou o script mudou depois; desfaca primeiro as mais novas.")]
-    async fn undo(&self, Parameters(a): Parameters<At<Undo>>) -> CallToolResult { self.on(a.project, |r| api::undo(r, "mcp", a.args.seq)) }
+    async fn undo(&self, Parameters(a): Parameters<At<Undo>>) -> CallToolResult { self.on("undo", a.project, |r| api::undo(r, "mcp", a.args.seq)) }
 
     #[tool(description = "Confere todas as cenas e scripts do projeto.", annotations(read_only_hint = true))]
-    async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on(a.project, api::check) }
+    async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("validate", a.project, api::check) }
 
     #[tool(description = "Executa o jogo sem janela com um roteiro de entradas. Devolve erros, verificacoes, posicoes e as fotos da tela. Use depois de cada mudanca.")]
     async fn run(&self, Parameters(a): Parameters<At<Run>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "run");
         let rep = slow(move || api::run(&root, a.args.plan)).await;
         let shots: Vec<String> = rep.as_ref().ok().and_then(|r| r["screenshots"].as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect();
         let mut res = out(rep);
@@ -151,6 +154,7 @@ impl Forja {
     #[tool(description = "Compila o app para ios_simulator ou android. A primeira vez leva alguns minutos.")]
     async fn build(&self, Parameters(a): Parameters<At<Build>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "build");
         out(slow(move || mobile::build(&root, a.args.target)).await)
     }
 

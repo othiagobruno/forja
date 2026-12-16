@@ -130,6 +130,56 @@ pub fn undo(root: &Path, seq: u64, by: &str) -> Res<Entry> {
     list(root).into_iter().find(|e| e.seq == seq).ok_or_else(|| "o historico nao gravou a volta".into())
 }
 
+/// Ultimo contato da IA pelo MCP, para o editor mostrar "conectada".
+pub const MCP_SEEN: &str = ".forja/mcp.json";
+
+/// Marca que o MCP atendeu uma ferramenta agora. Falha aqui nao atrapalha a ferramenta.
+pub fn touch_mcp(root: &Path, tool: &str) {
+    if root.join("forja.json").is_file() { let _ = ops::write(&root.join(MCP_SEEN), &json!({"time": now(), "tool": tool}).to_string()); }
+}
+
+/// Quando (milissegundos desde 1970) e qual ferramenta o MCP atendeu por ultimo.
+pub fn mcp_seen(root: &Path) -> Option<(u64, String)> {
+    let v: Value = serde_json::from_str(&std::fs::read_to_string(root.join(MCP_SEEN)).ok()?).ok()?;
+    Some((v["time"].as_u64()?, v["tool"].as_str().unwrap_or("").to_string()))
+}
+
+/// Agora, em milissegundos desde 1970 (para comparar com `time` das mudancas).
+pub fn now_ms() -> u64 { now() }
+
+/// Mudancas que ainda valem, da mais antiga para a mais nova, com `true` quando ja foram desfeitas.
+/// As voltas (entradas com `undoes`) nao aparecem: elas marcam a original como desfeita, e refazer
+/// (desfazer a volta) desmarca.
+pub fn timeline(root: &Path) -> Vec<(Entry, bool)> {
+    let all = list(root);
+    let mut undone = std::collections::HashSet::new();
+    for e in &all {
+        let Some(s) = e.undoes else { continue };
+        match all.iter().find(|x| x.seq == s).and_then(|x| x.undoes) {
+            Some(original) => { undone.remove(&original); }
+            None => { undone.insert(s); }
+        }
+    }
+    all.into_iter().filter(|e| e.undoes.is_none()).map(|e| { let u = undone.contains(&e.seq); (e, u) }).collect()
+}
+
+/// Mudancas que ainda valem e vieram depois de `seq`: as que `undo_to(seq)` tambem desfaz.
+pub fn newer(root: &Path, seq: u64) -> Vec<u64> {
+    timeline(root).into_iter().filter(|(e, u)| !u && e.seq > seq).map(|(e, _)| e.seq).collect()
+}
+
+/// Desfaz `seq` e todas as que ainda valem depois dela, da mais nova para a mais antiga.
+/// Para no primeiro arquivo que mudou por fora e devolve quantas voltou junto com o erro.
+pub fn undo_to(root: &Path, seq: u64, by: &str) -> Result<usize, (usize, String)> {
+    let mut todo: Vec<u64> = timeline(root).into_iter().filter(|(e, u)| !u && e.seq >= seq).map(|(e, _)| e.seq).collect();
+    if !todo.contains(&seq) { return Err((0, format!("a mudanca {seq} nao esta no historico ou ja foi desfeita"))); }
+    todo.sort_unstable_by(|a, b| b.cmp(a));
+    for (n, s) in todo.iter().enumerate() {
+        if let Err(e) = undo(root, *s, by) { return Err((n, e)); }
+    }
+    Ok(todo.len())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,6 +255,53 @@ mod tests {
         let seq = record(&root, "mcp", None, scene_change("fase2", None, &s, &[], &[], &[]).unwrap()).unwrap();
         undo(&root, seq, "editor").unwrap();
         assert!(!ops::scene_path(&root, "fase2").unwrap().exists());
+    }
+    #[test]
+    fn timeline_marks_undone_and_redone() {
+        let root = project("timeline");
+        let a = edit(&root, "a");
+        let back = undo(&root, a, "editor").unwrap();
+        assert_eq!(timeline(&root).iter().map(|(e, u)| (e.seq, *u)).collect::<Vec<_>>(), [(a, true)]);
+        undo(&root, back.seq, "editor").unwrap();
+        assert_eq!(timeline(&root).iter().map(|(e, u)| (e.seq, *u)).collect::<Vec<_>>(), [(a, false)], "refazer desmarca");
+    }
+    #[test]
+    fn undo_to_goes_back_in_order() {
+        let root = project("undo_to");
+        let a = edit(&root, "a");
+        let b = edit(&root, "b");
+        let c = edit(&root, "c");
+        assert_eq!(newer(&root, a), [b, c]);
+        assert_eq!(undo_to(&root, b, "editor"), Ok(2));
+        assert!(has(&root, "a") && !has(&root, "b") && !has(&root, "c"));
+        assert!(newer(&root, a).is_empty());
+        assert!(undo_to(&root, b, "editor").is_err(), "ja desfeita");
+    }
+    #[test]
+    fn undo_to_stops_at_outside_change() {
+        let root = project("undo_to_stop");
+        let a = edit(&root, "a");
+        let b = edit(&root, "b");
+        // A pessoa mexe na cena pelo editor depois da IA.
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "pessoa"})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        let (n, e) = undo_to(&root, a, "editor").unwrap_err();
+        assert_eq!(n, 0);
+        assert!(e.contains("mais novas"), "{e}");
+        assert!(has(&root, "b"), "nada foi desfeito");
+        let _ = b;
+    }
+    #[test]
+    fn remembers_mcp_contact() {
+        let root = project("mcp");
+        assert!(mcp_seen(&root).is_none());
+        touch_mcp(&root, "scene_get");
+        let (t, tool) = mcp_seen(&root).unwrap();
+        assert_eq!(tool, "scene_get");
+        assert!(now_ms() >= t && now_ms() - t < 60_000);
+        touch_mcp(&root.join("nao_e_projeto"), "x");
+        assert!(!root.join("nao_e_projeto").exists(), "fora de um projeto nao cria nada");
     }
     #[test]
     fn keeps_only_recent() {

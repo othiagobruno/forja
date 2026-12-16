@@ -1,21 +1,225 @@
-//! Janela "Conectar IA": comandos para ligar o Claude Code ou o Codex a este projeto.
-use crate::{app::cli, doc::*, theme::*};
-use bevy_egui::egui::{self, RichText};
-use std::path::Path;
+//! Painel da IA: como conectar o Claude Code ou o Codex, se a IA esta conectada e a linha do tempo do
+//! que ela mudou (lida de `.forja/history.jsonl`), com "Ver" e "Desfazer".
+use super::code::open_code;
+use crate::{app::cli, doc::*, ds::{icons::icon, tokens::{color, radius, space, text}}};
+use bevy_egui::egui::{self, FontId, RichText};
+use egui_phosphor::regular as ph;
+use forja_core::history::{self, Change, Entry};
+use std::{path::Path, time::{Duration, Instant, SystemTime}};
 
+/// Janela provisoria ate a casca do F1 ter a coluna da direita; o conteudo e `panel`.
 pub fn ai_window(ctx: &egui::Context, ed: &mut Ed) {
-    let root = ed.doc.as_ref().unwrap().root.clone();
     let mut open = true;
-    egui::Window::new("Conectar IA").open(&mut open).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
-        ui.set_width(520.0);
-        ui.label("Cole um destes no terminal. Depois peça o que quiser: o que a IA mudar aparece aqui na hora, e ⌘Z desfaz.");
-        let q = |p: &Path| format!("'{}'", p.display().to_string().replace('\'', "'\\''"));
-        let cmd = format!("{} -p {} mcp", q(&cli()), q(&root));
-        for (n, c) in [("Claude Code", format!("claude mcp add forja -- {cmd}")), ("Codex", format!("codex mcp add forja -- {cmd}"))] {
-            ui.add_space(8.0);
-            ui.horizontal(|ui| { ui.label(RichText::new(n).strong()); if ui.small_button("Copiar").clicked() { ui.ctx().copy_text(c.clone()); } });
-            egui::Frame::new().fill(BG).corner_radius(6).inner_margin(8).show(ui, |ui| { ui.set_width(ui.available_width()); ui.add(egui::Label::new(RichText::new(&c).monospace().small()).wrap()); });
+    egui::Window::new("IA").open(&mut open).collapsible(false).resizable(true).default_width(380.0)
+        .anchor(egui::Align2::RIGHT_TOP, [-space::S12, 56.0]).show(ctx, |ui| panel(ui, ed));
+    if !open { ed.show_ai = false; }
+}
+
+/// O que o painel le do disco; relido no maximo duas vezes por segundo.
+#[derive(Clone)]
+struct Cache { at: Instant, stamp: Option<SystemTime>, items: Vec<(Entry, bool)>, seen: Option<(u64, String)> }
+
+/// Pedido de confirmacao: desfazer `seq` e as `n` que vieram depois.
+#[derive(Clone, Copy)]
+struct Ask { seq: u64, n: usize }
+
+pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
+    let Some(root) = ed.doc.as_ref().map(|d| d.root.clone()) else { return };
+    let id = egui::Id::new("forja_ai").with(&root);
+    let mut cache: Option<Cache> = ui.ctx().data(|d| d.get_temp(id));
+    let stamp = std::fs::metadata(root.join(history::FILE)).and_then(|m| m.modified()).ok();
+    match &mut cache {
+        // O historico pode ter centenas de cenas inteiras: so rele quando o arquivo muda.
+        Some(c) if c.at.elapsed() < Duration::from_millis(500) => {}
+        Some(c) if c.stamp == stamp => { c.at = Instant::now(); c.seen = history::mcp_seen(&root); }
+        _ => cache = Some(Cache { at: Instant::now(), stamp, items: history::timeline(&root), seen: history::mcp_seen(&root) }),
+    }
+    ui.ctx().request_repaint_after(Duration::from_millis(500));
+    let c = cache.clone().unwrap();
+    let now = history::now_ms();
+
+    // Estado da conexao.
+    match &c.seen {
+        Some((t, _)) => {
+            ui.horizontal(|ui| {
+                ui.label(icon(ph::CIRCLE).color(if now.saturating_sub(*t) < 120_000 { color::SUCCESS } else { color::TEXT_MUTED }));
+                ui.label(format!("Conectada. Última atividade {}.", when(now.saturating_sub(*t))));
+            });
+            egui::CollapsingHeader::new("Conectar outra IA").id_salt(id.with("outra")).show(ui, |ui| connect(ui, &root));
+        }
+        None => {
+            ui.label(RichText::new("Conecte sua IA").font(FontId::proportional(text::TITLE)).strong());
+            ui.label(RichText::new("Copie o comando, cole no terminal e depois peça o que quiser. O que a IA mudar aparece aqui na hora, e ⌘Z desfaz.").color(color::TEXT_SECONDARY));
+            connect(ui, &root);
+            ui.add_space(space::S4);
+            ui.label(RichText::new("4. Peça algo para a IA. Este painel muda sozinho quando ela se conectar.").color(color::TEXT_SECONDARY));
+            ui.horizontal(|ui| { ui.spinner(); ui.label(RichText::new("Esperando a primeira mensagem da IA…").color(color::TEXT_MUTED)); });
+        }
+    }
+    ui.separator();
+
+    // Linha do tempo.
+    ui.label(RichText::new("O que a IA mudou").font(FontId::proportional(text::TITLE)).strong());
+    let mut ask: Option<Ask> = ui.ctx().data(|d| d.get_temp(id.with("ask")));
+    let mut go: Option<u64> = None;
+    if c.items.is_empty() {
+        ui.label(RichText::new("Nada ainda. Peça algo para a IA e acompanhe aqui.").color(color::TEXT_SECONDARY));
+        ideas(ui);
+    }
+    egui::ScrollArea::vertical().id_salt(id.with("lista")).auto_shrink([false, true]).show(ui, |ui| {
+        for (e, undone) in c.items.iter().rev() {
+            egui::Frame::new().fill(color::BG_ELEVATED).corner_radius(radius::SM).inner_margin(space::S8).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                let fg = if *undone { color::TEXT_MUTED } else { color::TEXT_PRIMARY };
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(icon(ph::SPARKLE).color(if *undone { color::TEXT_MUTED } else { color::AI }));
+                    let mut t = RichText::new(summary(e)).color(fg);
+                    if *undone { t = t.strikethrough(); }
+                    ui.label(t);
+                });
+                ui.horizontal(|ui| {
+                    let who = if e.by == "cli" { " · linha de comando" } else { "" };
+                    ui.label(RichText::new(format!("{}{who}{}", when(now.saturating_sub(e.time)), if *undone { " · desfeito" } else { "" })).small().color(color::TEXT_MUTED));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if !*undone && ui.button("Desfazer").clicked() {
+                            let n = history::newer(&root, e.seq).len();
+                            if n == 0 { go = Some(e.seq); } else { ask = Some(Ask { seq: e.seq, n }); }
+                        }
+                        if ui.button("Ver").clicked() { show(ed, e); }
+                    });
+                });
+            });
+            ui.add_space(space::S4);
         }
     });
-    if !open { ed.show_ai = false; }
+
+    if let Some(a) = ask {
+        let mut keep = true;
+        egui::Modal::new(id.with("confirma")).show(ui.ctx(), |ui| {
+            ui.label(format!("Desfazer esta mudança e as {} que vieram depois?", a.n));
+            ui.horizontal(|ui| {
+                if ui.button("Desfazer").clicked() { go = Some(a.seq); keep = false; }
+                if ui.button("Cancelar").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) { keep = false; }
+            });
+        });
+        if !keep { ask = None; }
+    }
+    if let Some(seq) = go {
+        match history::undo_to(&root, seq, "editor") {
+            Ok(n) => ed.say(Level::Info, if n == 1 { "Mudança da IA desfeita".into() } else { format!("{n} mudanças da IA desfeitas") }),
+            Err((n, e)) => ed.say(Level::Warn, format!("{n} desfeita(s); parei porque {e}")),
+        }
+        cache = None;
+    }
+    ui.ctx().data_mut(|d| {
+        match cache { Some(c) => { d.insert_temp(id, c); } None => d.remove::<Cache>(id) }
+        match ask { Some(a) => { d.insert_temp(id.with("ask"), a); } None => d.remove::<Ask>(id.with("ask")) }
+    });
+}
+
+/// Passos com o comando pronto para cada IA.
+fn connect(ui: &mut egui::Ui, root: &Path) {
+    let q = |p: &Path| format!("'{}'", p.display().to_string().replace('\'', "'\\''"));
+    let cmd = format!("{} -p {} mcp", q(&cli()), q(root));
+    for (n, c) in [("Claude Code", format!("claude mcp add forja -- {cmd}")), ("Codex", format!("codex mcp add forja -- {cmd}"))] {
+        ui.add_space(space::S8);
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(n).strong());
+            if ui.add(egui::Button::new((icon(ph::COPY), "Copiar comando")).small()).clicked() { ui.ctx().copy_text(c.clone()); }
+        });
+        egui::Frame::new().fill(color::BG_INPUT).corner_radius(radius::SM).inner_margin(space::S8).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.add(egui::Label::new(RichText::new(&c).font(FontId::monospace(text::MONO)).color(color::TEXT_SECONDARY)).wrap());
+        });
+    }
+}
+
+fn ideas(ui: &mut egui::Ui) {
+    ui.add_space(space::S8);
+    ui.label(RichText::new("Ideias para pedir").strong());
+    for s in ["Crie uma fase com 10 moedas e um personagem que pula.", "Adicione um placar no topo e uma tela de vitória.", "Deixe o jogo mais bonito: cores, luz e partículas ao pegar moeda."] {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(s).color(color::TEXT_SECONDARY));
+            if ui.small_button(icon(ph::COPY)).on_hover_text("Copiar").clicked() { ui.ctx().copy_text(s.into()); }
+        });
+    }
+}
+
+/// "Ver": seleciona o que mudou na cena, ou abre o script.
+fn show(ed: &mut Ed, e: &Entry) {
+    match &e.change {
+        Change::Scene { scene, created, changed, .. } => {
+            if ed.doc.as_ref().is_some_and(|d| &d.name != scene) { ed.acts.push(Act::Scene(scene.clone())); }
+            let exists = |id: &String| ed.doc.as_ref().is_some_and(|d| d.scene.objects.iter().any(|o| &o.id == id));
+            if let Some(id) = created.iter().chain(changed).find(|id| exists(id)) { ed.selected = Some(id.clone()); }
+            ed.tab = Tab::Scene;
+        }
+        Change::Script { path, after, .. } => {
+            if after.is_some() { open_code(ed, path); } else { ed.say(Level::Info, format!("{path} foi removido")); }
+        }
+    }
+}
+
+/// Frase curta da mudanca, como "criou moeda, mudou player".
+pub fn summary(e: &Entry) -> String {
+    let names = |l: &[String]| if l.len() > 3 { format!("{} e mais {}", l[..3].join(", "), l.len() - 3) } else { l.join(", ") };
+    match &e.change {
+        Change::Scene { scene, before, after, created, changed, removed } => {
+            if after.is_none() { return format!("removeu a cena {scene}"); }
+            let mut parts = vec![];
+            if before.is_none() { parts.push(format!("criou a cena {scene}")); }
+            if !created.is_empty() { parts.push(format!("criou {}", names(created))); }
+            if !changed.is_empty() { parts.push(format!("mudou {}", names(changed))); }
+            match removed.len() { 0 => {}, 1 => parts.push("removeu 1 objeto".into()), n => parts.push(format!("removeu {n} objetos")) }
+            if parts.is_empty() { parts.push("mudou as configurações da cena".into()); }
+            parts.join(", ")
+        }
+        Change::Script { path, before, after } => {
+            let f = path.rsplit('/').next().unwrap_or(path);
+            match (before, after) { (None, _) => format!("criou {f}"), (_, None) => format!("removeu {f}"), _ => format!("mudou {f}") }
+        }
+    }
+}
+
+/// "agora", "há 5 min", "há 2 h".
+pub fn when(ms: u64) -> String {
+    let s = ms / 1000;
+    match s {
+        0..10 => "agora".into(),
+        10..60 => format!("há {s} s"),
+        60..3600 => format!("há {} min", s / 60),
+        3600..86400 => format!("há {} h", s / 3600),
+        _ => { let d = s / 86400; if d == 1 { "há 1 dia".into() } else { format!("há {d} dias") } }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use forja_core::Scene;
+
+    fn entry(change: Change) -> Entry { Entry { seq: 1, time: 0, by: "mcp".into(), undoes: None, change } }
+    fn scene() -> Option<Box<Scene>> { Some(Box::new(Scene { settings: Default::default(), objects: vec![] })) }
+
+    #[test]
+    fn says_what_changed() {
+        let s = |c: &[&str], m: &[&str], r: usize| entry(Change::Scene { scene: "main".into(), before: scene(), after: scene(),
+            created: c.iter().map(|x| x.to_string()).collect(), changed: m.iter().map(|x| x.to_string()).collect(), removed: (0..r).map(|i| i.to_string()).collect() });
+        assert_eq!(summary(&s(&["moeda"], &["player"], 0)), "criou moeda, mudou player");
+        assert_eq!(summary(&s(&["a", "b", "c", "d", "e"], &[], 1)), "criou a, b, c e mais 2, removeu 1 objeto");
+        assert_eq!(summary(&s(&[], &[], 3)), "removeu 3 objetos");
+        assert_eq!(summary(&s(&[], &[], 0)), "mudou as configurações da cena");
+        let f = |b: Option<&str>, a: Option<&str>| entry(Change::Script { path: "scripts/player.rhai".into(), before: b.map(Into::into), after: a.map(Into::into) });
+        assert_eq!(summary(&f(None, Some("x"))), "criou player.rhai");
+        assert_eq!(summary(&f(Some("x"), Some("y"))), "mudou player.rhai");
+        assert_eq!(summary(&f(Some("x"), None)), "removeu player.rhai");
+    }
+    #[test]
+    fn says_when() {
+        assert_eq!(when(3_000), "agora");
+        assert_eq!(when(42_000), "há 42 s");
+        assert_eq!(when(5 * 60_000), "há 5 min");
+        assert_eq!(when(2 * 3_600_000), "há 2 h");
+        assert_eq!(when(86_400_000), "há 1 dia");
+    }
 }
