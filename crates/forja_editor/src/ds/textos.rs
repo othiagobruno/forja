@@ -1,0 +1,1432 @@
+//! Textos da interface, gerados de docs/TEXTOS.md por crates/forja_editor/gerar_textos.py.
+//! Nao edite a mao: mude o catalogo (Lara) e rode o script. `{nome}` e trocado por `preencher`.
+// O catalogo cobre todas as telas; cada tela passa a usar o seu texto conforme e refeita.
+#![allow(dead_code)]
+
+pub mod aba {
+    /// `aba.cena`
+    pub const CENA: &str = "Cena";
+    /// `aba.jogo`
+    pub const JOGO: &str = "Jogo";
+    /// `aba.nao_salvo.dica`
+    pub const NAO_SALVO_DICA: &str = "Mudanças não salvas";
+}
+
+pub mod add {
+    /// `add.caixa`
+    pub const CAIXA: &str = "Caixa";
+    /// `add.esfera`
+    pub const ESFERA: &str = "Esfera";
+    /// `add.capsula`
+    pub const CAPSULA: &str = "Personagem (cápsula)";
+    /// `add.cilindro`
+    pub const CILINDRO: &str = "Cilindro";
+    /// `add.chao`
+    pub const CHAO: &str = "Chão";
+    /// `add.sol`
+    pub const SOL: &str = "Sol";
+    /// `add.lampada`
+    pub const LAMPADA: &str = "Lâmpada";
+    /// `add.camera`
+    pub const CAMERA: &str = "Câmera";
+    /// `add.particulas`
+    pub const PARTICULAS: &str = "Partículas";
+    /// `add.texto`
+    pub const TEXTO: &str = "Texto na tela";
+    /// `add.botao`
+    pub const BOTAO: &str = "Botão na tela";
+    /// `add.joystick`
+    pub const JOYSTICK: &str = "Joystick";
+    /// `add.barra`
+    pub const BARRA: &str = "Barra de vida";
+    /// `add.vazio`
+    pub const VAZIO: &str = "Objeto vazio";
+    /// `add.grupo.formas`
+    pub const GRUPO_FORMAS: &str = "Formas";
+    /// `add.grupo.luz_camera`
+    pub const GRUPO_LUZ_CAMERA: &str = "Luz e câmera";
+    /// `add.grupo.interface`
+    pub const GRUPO_INTERFACE: &str = "Interface";
+}
+
+pub mod app {
+    /// `app.nome`
+    pub const NOME: &str = "Forja";
+    /// `app.slogan`
+    pub const SLOGAN: &str = "Crie jogos de celular junto com a sua IA";
+}
+
+pub mod arquivos {
+    /// `arquivos.titulo`
+    pub const TITULO: &str = "Arquivos";
+    /// `arquivos.novo_script`
+    pub const NOVO_SCRIPT: &str = "Novo script…";
+    /// `arquivos.nova_cena`
+    pub const NOVA_CENA: &str = "Nova cena…";
+    /// `arquivos.mostrar_finder`
+    pub const MOSTRAR_FINDER: &str = "Mostrar no Finder";
+    /// `arquivos.excluir`
+    pub const EXCLUIR: &str = "Mover para a lixeira";
+    /// `arquivos.excluido`
+    pub const EXCLUIDO: &str = "{arquivo} movido para a lixeira";
+    /// `arquivos.vazio`
+    pub const VAZIO: &str = "Nenhum arquivo ainda. Crie um script ou peça para a IA.";
+}
+
+pub mod atalhos {
+    /// `atalhos.titulo`
+    pub const TITULO: &str = "Atalhos";
+}
+
+pub mod atividade {
+    /// `atividade.hierarquia`
+    pub const HIERARQUIA: &str = "Hierarquia";
+    /// `atividade.arquivos`
+    pub const ARQUIVOS: &str = "Arquivos";
+    /// `atividade.buscar`
+    pub const BUSCAR: &str = "Buscar";
+}
+
+pub mod barra {
+    /// `barra.projeto.abrir_outro`
+    pub const PROJETO_ABRIR_OUTRO: &str = "Abrir outro projeto…";
+    /// `barra.projeto.configuracoes`
+    pub const PROJETO_CONFIGURACOES: &str = "Configurações do projeto…";
+    /// `barra.projeto.tela_inicial`
+    pub const PROJETO_TELA_INICIAL: &str = "Voltar à tela inicial";
+    /// `barra.cena`
+    pub const CENA: &str = "Cena: {nome}";
+    /// `barra.cena.nova`
+    pub const CENA_NOVA: &str = "Nova cena…";
+    /// `barra.cena.nova.titulo`
+    pub const CENA_NOVA_TITULO: &str = "Nome da nova cena";
+    /// `barra.desfazer.dica`
+    pub const DESFAZER_DICA: &str = "Desfazer (⌘Z). Também desfaz o que a IA mudou";
+    /// `barra.refazer.dica`
+    pub const REFAZER_DICA: &str = "Refazer (⇧⌘Z)";
+    /// `barra.jogar`
+    pub const JOGAR: &str = "Jogar";
+    /// `barra.pausar`
+    pub const PAUSAR: &str = "Pausar";
+    /// `barra.continuar`
+    pub const CONTINUAR: &str = "Continuar";
+    /// `barra.parar`
+    pub const PARAR: &str = "Parar";
+    /// `barra.gerar_app`
+    pub const GERAR_APP: &str = "Gerar app";
+    /// `barra.gerar_app.android`
+    pub const GERAR_APP_ANDROID: &str = "Android (APK de teste)";
+    /// `barra.gerar_app.ios`
+    pub const GERAR_APP_IOS: &str = "iPhone (simulador)";
+    /// `barra.ia`
+    pub const IA: &str = "IA";
+    /// `barra.prefs.dica`
+    pub const PREFS_DICA: &str = "Preferências (⌘,)";
+}
+
+pub mod build {
+    /// `build.titulo`
+    pub const TITULO: &str = "Build";
+    /// `build.gerando`
+    pub const GERANDO: &str = "Gerando {alvo}…";
+    /// `build.primeira_vez`
+    pub const PRIMEIRA_VEZ: &str = "A primeira vez leva alguns minutos.";
+    /// `build.etapa.conferir`
+    pub const ETAPA_CONFERIR: &str = "Conferindo o projeto";
+    /// `build.etapa.compilar`
+    pub const ETAPA_COMPILAR: &str = "Compilando o motor";
+    /// `build.etapa.montar`
+    pub const ETAPA_MONTAR: &str = "Montando o app";
+    /// `build.pronto`
+    pub const PRONTO: &str = "{alvo} pronto";
+    /// `build.cancelar`
+    pub const CANCELAR: &str = "Cancelar";
+    /// `build.cancelado`
+    pub const CANCELADO: &str = "Geração cancelada";
+    /// `build.falhou`
+    pub const FALHOU: &str = "Não deu para gerar o {alvo}.";
+    /// `build.conserto`
+    pub const CONSERTO: &str = "Como resolver: {conserto}";
+    /// `build.bloqueado_problemas`
+    pub const BLOQUEADO_PROBLEMAS: &str = "Corrija {n} problemas na cena antes de gerar o app.";
+    /// `build.instalar`
+    pub const INSTALAR: &str = "Instalar no {aparelho}";
+    /// `build.alvo.android`
+    pub const ALVO_ANDROID: &str = "APK de Android";
+    /// `build.alvo.ios`
+    pub const ALVO_IOS: &str = "app de iPhone";
+    /// `build.ambiente.titulo`
+    pub const AMBIENTE_TITULO: &str = "Preparar o computador";
+    /// `build.ambiente.ok`
+    pub const AMBIENTE_OK: &str = "Pronto";
+    /// `build.ambiente.falta`
+    pub const AMBIENTE_FALTA: &str = "Falta instalar";
+    /// `build.ambiente.checando`
+    pub const AMBIENTE_CHECANDO: &str = "Conferindo…";
+    /// `build.ambiente.rust`
+    pub const AMBIENTE_RUST: &str = "Rust";
+    /// `build.ambiente.alvo_android`
+    pub const AMBIENTE_ALVO_ANDROID: &str = "Suporte a Android no Rust";
+    /// `build.ambiente.sdk`
+    pub const AMBIENTE_SDK: &str = "Android SDK";
+    /// `build.ambiente.ndk`
+    pub const AMBIENTE_NDK: &str = "Android NDK";
+    /// `build.ambiente.java`
+    pub const AMBIENTE_JAVA: &str = "Java";
+    /// `build.ambiente.xcode`
+    pub const AMBIENTE_XCODE: &str = "Xcode";
+}
+
+pub mod campo {
+    /// `campo.shape`
+    pub const SHAPE: &str = "Forma";
+    /// `campo.size`
+    pub const SIZE: &str = "Tamanho";
+    /// `campo.color`
+    pub const COLOR: &str = "Cor";
+    /// `campo.metallic`
+    pub const METALLIC: &str = "Metálico";
+    /// `campo.roughness`
+    pub const ROUGHNESS: &str = "Aspereza";
+    /// `campo.emissive`
+    pub const EMISSIVE: &str = "Brilho próprio";
+    /// `campo.texture`
+    pub const TEXTURE: &str = "Textura";
+    /// `campo.path`
+    pub const PATH: &str = "Arquivo";
+    /// `campo.animation`
+    pub const ANIMATION: &str = "Animação";
+    /// `campo.image`
+    pub const IMAGE: &str = "Imagem";
+    /// `campo.width`
+    pub const WIDTH: &str = "Largura";
+    /// `campo.height`
+    pub const HEIGHT: &str = "Altura";
+    /// `campo.kind`
+    pub const KIND: &str = "Tipo";
+    /// `campo.intensity`
+    pub const INTENSITY: &str = "Intensidade";
+    /// `campo.range`
+    pub const RANGE: &str = "Alcance";
+    /// `campo.angle`
+    pub const ANGLE: &str = "Abertura";
+    /// `campo.shadows`
+    pub const SHADOWS: &str = "Sombras";
+    /// `campo.fov`
+    pub const FOV: &str = "Campo de visão";
+    /// `campo.orthographic`
+    pub const ORTHOGRAPHIC: &str = "Visão 2D (altura)";
+    /// `campo.follow`
+    pub const FOLLOW: &str = "Seguir";
+    /// `campo.follow_speed`
+    pub const FOLLOW_SPEED: &str = "Rapidez ao seguir";
+    /// `campo.mass`
+    pub const MASS: &str = "Massa";
+    /// `campo.gravity_scale`
+    pub const GRAVITY_SCALE: &str = "Gravidade";
+    /// `campo.linear_damping`
+    pub const LINEAR_DAMPING: &str = "Freio ao andar";
+    /// `campo.angular_damping`
+    pub const ANGULAR_DAMPING: &str = "Freio ao girar";
+    /// `campo.lock_rotation`
+    pub const LOCK_ROTATION: &str = "Não girar";
+    /// `campo.lock_2d`
+    pub const LOCK_2D: &str = "Só em 2D";
+    /// `campo.sensor`
+    pub const SENSOR: &str = "Só detectar";
+    /// `campo.friction`
+    pub const FRICTION: &str = "Atrito";
+    /// `campo.bounce`
+    pub const BOUNCE: &str = "Quique";
+    /// `campo.params`
+    pub const PARAMS: &str = "Parâmetros";
+    /// `campo.volume`
+    pub const VOLUME: &str = "Volume";
+    /// `campo.looped`
+    pub const LOOPED: &str = "Repetir";
+    /// `campo.rate`
+    pub const RATE: &str = "Partículas por segundo";
+    /// `campo.lifetime`
+    pub const LIFETIME: &str = "Duração";
+    /// `campo.speed`
+    pub const SPEED: &str = "Velocidade";
+    /// `campo.spread`
+    pub const SPREAD: &str = "Abertura";
+    /// `campo.direction`
+    pub const DIRECTION: &str = "Direção";
+    /// `campo.gravity`
+    pub const GRAVITY: &str = "Gravidade";
+    /// `campo.size_end`
+    pub const SIZE_END: &str = "Tamanho final";
+    /// `campo.text`
+    pub const TEXT: &str = "Texto";
+    /// `campo.anchor`
+    pub const ANCHOR: &str = "Canto da tela";
+    /// `campo.offset`
+    pub const OFFSET: &str = "Deslocamento";
+    /// `campo.action`
+    pub const ACTION: &str = "Nome da ação";
+    /// `campo.label`
+    pub const LABEL: &str = "Texto do botão";
+    /// `campo.key`
+    pub const KEY: &str = "Tecla no computador";
+    /// `campo.value`
+    pub const VALUE: &str = "Valor";
+    /// `campo.sky_color`
+    pub const SKY_COLOR: &str = "Cor do céu";
+    /// `campo.ambient_color`
+    pub const AMBIENT_COLOR: &str = "Cor da luz ambiente";
+    /// `campo.ambient_brightness`
+    pub const AMBIENT_BRIGHTNESS: &str = "Força da luz ambiente";
+    /// `campo.fog_end`
+    pub const FOG_END: &str = "Névoa até";
+    /// `campo.bloom`
+    pub const BLOOM: &str = "Brilho extra (bloom)";
+    /// `campo.gravity_cena`
+    pub const GRAVITY_CENA: &str = "Gravidade da cena";
+}
+
+pub mod cena {
+    /// `cena.adicionar`
+    pub const ADICIONAR: &str = "Adicionar";
+    /// `cena.ferramenta.mover`
+    pub const FERRAMENTA_MOVER: &str = "Mover";
+    /// `cena.ferramenta.girar`
+    pub const FERRAMENTA_GIRAR: &str = "Girar";
+    /// `cena.ferramenta.escala`
+    pub const FERRAMENTA_ESCALA: &str = "Escala";
+    /// `cena.encaixar`
+    pub const ENCAIXAR: &str = "Encaixar";
+    /// `cena.focar`
+    pub const FOCAR: &str = "Focar na seleção";
+    /// `cena.dica_navegacao`
+    pub const DICA_NAVEGACAO: &str = "Arraste para girar · Botão direito ou ⌥ para mover · Role para aproximar · F para focar · ⇧ para encaixar";
+    /// `cena.vazia.titulo`
+    pub const VAZIA_TITULO: &str = "Cena vazia";
+    /// `cena.vazia.texto`
+    pub const VAZIA_TEXTO: &str = "Adicione um objeto ou peça para a sua IA montar a cena.";
+    /// `cena.travada_jogando`
+    pub const TRAVADA_JOGANDO: &str = "Pare o jogo para editar a cena";
+    /// `cena.ui_editar_no_jogo`
+    pub const UI_EDITAR_NO_JOGO: &str = "Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor.";
+}
+
+pub mod cmd {
+    /// `cmd.paleta`
+    pub const PALETA: &str = "Abrir paleta de comandos";
+    /// `cmd.jogar`
+    pub const JOGAR: &str = "Jogar ou parar";
+    /// `cmd.pausar`
+    pub const PAUSAR: &str = "Pausar ou continuar";
+    /// `cmd.salvar`
+    pub const SALVAR: &str = "Salvar";
+    /// `cmd.desfazer`
+    pub const DESFAZER: &str = "Desfazer";
+    /// `cmd.refazer`
+    pub const REFAZER: &str = "Refazer";
+    /// `cmd.duplicar`
+    pub const DUPLICAR: &str = "Duplicar objeto";
+    /// `cmd.excluir`
+    pub const EXCLUIR: &str = "Excluir objeto";
+    /// `cmd.renomear`
+    pub const RENOMEAR: &str = "Renomear objeto";
+    /// `cmd.focar`
+    pub const FOCAR: &str = "Focar na seleção";
+    /// `cmd.mover`
+    pub const MOVER: &str = "Ferramenta Mover";
+    /// `cmd.girar`
+    pub const GIRAR: &str = "Ferramenta Girar";
+    /// `cmd.escala`
+    pub const ESCALA: &str = "Ferramenta Escala";
+    /// `cmd.lateral`
+    pub const LATERAL: &str = "Mostrar ou ocultar barra lateral";
+    /// `cmd.inferior`
+    pub const INFERIOR: &str = "Mostrar ou ocultar painel inferior";
+    /// `cmd.ia`
+    pub const IA: &str = "Mostrar ou ocultar painel da IA";
+    /// `cmd.fechar_aba`
+    pub const FECHAR_ABA: &str = "Fechar aba";
+    /// `cmd.proxima_aba`
+    pub const PROXIMA_ABA: &str = "Próxima aba";
+    /// `cmd.buscar`
+    pub const BUSCAR: &str = "Buscar";
+    /// `cmd.substituir`
+    pub const SUBSTITUIR: &str = "Substituir no arquivo";
+    /// `cmd.prefs`
+    pub const PREFS: &str = "Abrir preferências";
+    /// `cmd.atalhos`
+    pub const ATALHOS: &str = "Ver atalhos";
+    /// `cmd.add_componente`
+    pub const ADD_COMPONENTE: &str = "Adicionar componente";
+    /// `cmd.nova_cena`
+    pub const NOVA_CENA: &str = "Nova cena";
+    /// `cmd.trocar_cena`
+    pub const TROCAR_CENA: &str = "Trocar de cena";
+    /// `cmd.novo_script`
+    pub const NOVO_SCRIPT: &str = "Novo script";
+    /// `cmd.abrir_projeto`
+    pub const ABRIR_PROJETO: &str = "Abrir projeto";
+    /// `cmd.tela_inicial`
+    pub const TELA_INICIAL: &str = "Voltar à tela inicial";
+    /// `cmd.config_projeto`
+    pub const CONFIG_PROJETO: &str = "Configurações do projeto";
+    /// `cmd.gerar_android`
+    pub const GERAR_ANDROID: &str = "Gerar app Android";
+    /// `cmd.gerar_ios`
+    pub const GERAR_IOS: &str = "Gerar app iPhone (simulador)";
+    /// `cmd.ver_problemas`
+    pub const VER_PROBLEMAS: &str = "Ver problemas";
+    /// `cmd.limpar_console`
+    pub const LIMPAR_CONSOLE: &str = "Limpar console";
+    /// `cmd.conectar_ia`
+    pub const CONECTAR_IA: &str = "Conectar IA";
+}
+
+pub mod codigo {
+    /// `codigo.salvar`
+    pub const SALVAR: &str = "Salvar";
+    /// `codigo.erro_linha`
+    pub const ERRO_LINHA: &str = "Linha {l}, coluna {c}: {mensagem}";
+    /// `codigo.novo_script`
+    pub const NOVO_SCRIPT: &str = "Novo script…";
+    /// `codigo.novo_script.titulo`
+    pub const NOVO_SCRIPT_TITULO: &str = "Nome do script";
+    /// `codigo.novo_script.modelo`
+    pub const NOVO_SCRIPT_MODELO: &str = "// Roda uma vez quando o objeto aparece.\\nfn on_start() {\\n}\\n\\n// Roda a cada quadro. dt = segundos desde o último quadro.\\nfn on_update(dt) {\\n}\\n";
+    /// `codigo.buscar`
+    pub const BUSCAR: &str = "Buscar";
+    /// `codigo.substituir`
+    pub const SUBSTITUIR: &str = "Substituir";
+    /// `codigo.substituir_tudo`
+    pub const SUBSTITUIR_TUDO: &str = "Substituir tudo";
+    /// `codigo.ir_para_linha`
+    pub const IR_PARA_LINHA: &str = "Ir para a linha…";
+    /// `codigo.resultados`
+    pub const RESULTADOS: &str = "{i} de {n}";
+    /// `codigo.conflito`
+    pub const CONFLITO: &str = "A IA mudou este script enquanto você editava.";
+    /// `codigo.conflito.usar_ia`
+    pub const CONFLITO_USAR_IA: &str = "Usar a versão da IA";
+    /// `codigo.conflito.manter`
+    pub const CONFLITO_MANTER: &str = "Manter a minha";
+}
+
+pub mod comp {
+    /// `comp.mesh`
+    pub const MESH: &str = "Forma 3D";
+    /// `comp.model`
+    pub const MODEL: &str = "Modelo 3D";
+    /// `comp.sprite`
+    pub const SPRITE: &str = "Imagem 2D";
+    /// `comp.light`
+    pub const LIGHT: &str = "Luz";
+    /// `comp.camera`
+    pub const CAMERA: &str = "Câmera";
+    /// `comp.rigidbody`
+    pub const RIGIDBODY: &str = "Corpo físico";
+    /// `comp.collider`
+    pub const COLLIDER: &str = "Colisão";
+    /// `comp.script`
+    pub const SCRIPT: &str = "Script";
+    /// `comp.audio`
+    pub const AUDIO: &str = "Som";
+    /// `comp.particles`
+    pub const PARTICLES: &str = "Partículas";
+    /// `comp.text`
+    pub const TEXT: &str = "Texto na tela";
+    /// `comp.button`
+    pub const BUTTON: &str = "Botão na tela";
+    /// `comp.joystick`
+    pub const JOYSTICK: &str = "Joystick";
+    /// `comp.bar`
+    pub const BAR: &str = "Barra";
+}
+
+pub mod comum {
+    /// `comum.cancelar`
+    pub const CANCELAR: &str = "Cancelar";
+    /// `comum.salvar`
+    pub const SALVAR: &str = "Salvar";
+    /// `comum.nao_salvar`
+    pub const NAO_SALVAR: &str = "Não salvar";
+    /// `comum.fechar`
+    pub const FECHAR: &str = "Fechar";
+    /// `comum.copiar`
+    pub const COPIAR: &str = "Copiar";
+    /// `comum.excluir`
+    pub const EXCLUIR: &str = "Excluir";
+    /// `comum.renomear`
+    pub const RENOMEAR: &str = "Renomear";
+    /// `comum.duplicar`
+    pub const DUPLICAR: &str = "Duplicar";
+    /// `comum.desfazer`
+    pub const DESFAZER: &str = "Desfazer";
+    /// `comum.refazer`
+    pub const REFAZER: &str = "Refazer";
+    /// `comum.buscar`
+    pub const BUSCAR: &str = "Buscar";
+    /// `comum.escolher`
+    pub const ESCOLHER: &str = "Escolher…";
+    /// `comum.carregando`
+    pub const CARREGANDO: &str = "Carregando…";
+    /// `comum.ok`
+    pub const OK: &str = "Pronto";
+    /// `comum.tentar_de_novo`
+    pub const TENTAR_DE_NOVO: &str = "Tentar de novo";
+    /// `comum.abrir_pasta`
+    pub const ABRIR_PASTA: &str = "Abrir pasta";
+    /// `comum.mostrar_detalhes`
+    pub const MOSTRAR_DETALHES: &str = "Mostrar detalhes";
+    /// `comum.ocultar_detalhes`
+    pub const OCULTAR_DETALHES: &str = "Ocultar detalhes";
+}
+
+pub mod console {
+    /// `console.titulo`
+    pub const TITULO: &str = "Console";
+    /// `console.limpar`
+    pub const LIMPAR: &str = "Limpar";
+    /// `console.filtro.tudo`
+    pub const FILTRO_TUDO: &str = "Tudo";
+    /// `console.filtro.avisos`
+    pub const FILTRO_AVISOS: &str = "Avisos";
+    /// `console.filtro.erros`
+    pub const FILTRO_ERROS: &str = "Erros";
+}
+
+pub mod dialogo {
+    /// `dialogo.salvar_antes.titulo`
+    pub const SALVAR_ANTES_TITULO: &str = "Salvar as mudanças em {arquivo}?";
+    /// `dialogo.salvar_antes.texto`
+    pub const SALVAR_ANTES_TEXTO: &str = "Se não salvar, as mudanças serão perdidas.";
+    /// `dialogo.desfazer_ate`
+    pub const DESFAZER_ATE: &str = "Desfazer esta mudança e as {n} que vieram depois?";
+    /// `dialogo.restaurar_prefs`
+    pub const RESTAURAR_PREFS: &str = "Voltar todas as preferências ao padrão?";
+}
+
+pub mod erro {
+    /// `erro.pasta_sem_projeto`
+    pub const PASTA_SEM_PROJETO: &str = "Esta pasta não tem um jogo do Forja. Escolha a pasta que tem o arquivo forja.json.";
+    /// `erro.projeto_ja_existe`
+    pub const PROJETO_JA_EXISTE: &str = "Já existe um jogo nesta pasta.";
+    /// `erro.nome_repetido`
+    pub const NOME_REPETIDO: &str = "Já existe um objeto chamado \"{nome}\". Escolha outro nome.";
+    /// `erro.nome_vazio`
+    pub const NOME_VAZIO: &str = "O nome não pode ficar vazio.";
+    /// `erro.nao_gravou`
+    pub const NAO_GRAVOU: &str = "Não deu para salvar {arquivo}. Confira se a pasta existe e se há espaço no disco.";
+    /// `erro.nao_leu`
+    pub const NAO_LEU: &str = "Não deu para abrir {arquivo}.";
+    /// `erro.cena_com_erro_no_disco`
+    pub const CENA_COM_ERRO_NO_DISCO: &str = "A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança.";
+    /// `erro.id_pacote_invalido`
+    pub const ID_PACOTE_INVALIDO: &str = "Use letras minúsculas, números e pontos, como com.estudio.jogo.";
+}
+
+pub mod hier {
+    /// `hier.titulo`
+    pub const TITULO: &str = "Hierarquia";
+    /// `hier.buscar`
+    pub const BUSCAR: &str = "Buscar objeto";
+    /// `hier.sem_resultado`
+    pub const SEM_RESULTADO: &str = "Nenhum objeto com \"{busca}\"";
+    /// `hier.molde`
+    pub const MOLDE: &str = "molde";
+    /// `hier.menu.duplicar`
+    pub const MENU_DUPLICAR: &str = "Duplicar";
+    /// `hier.menu.renomear`
+    pub const MENU_RENOMEAR: &str = "Renomear";
+    /// `hier.menu.excluir`
+    pub const MENU_EXCLUIR: &str = "Excluir";
+    /// `hier.menu.virar_molde`
+    pub const MENU_VIRAR_MOLDE: &str = "Transformar em molde";
+    /// `hier.menu.desfazer_molde`
+    pub const MENU_DESFAZER_MOLDE: &str = "Usar como objeto normal";
+    /// `hier.menu.ocultar`
+    pub const MENU_OCULTAR: &str = "Ocultar no editor";
+    /// `hier.menu.copiar_nome`
+    pub const MENU_COPIAR_NOME: &str = "Copiar nome";
+    /// `hier.menu.adicionar_filho`
+    pub const MENU_ADICIONAR_FILHO: &str = "Adicionar dentro";
+    /// `hier.soltar_raiz`
+    pub const SOLTAR_RAIZ: &str = "Solte aqui para tirar do grupo";
+    /// `hier.scripts`
+    pub const SCRIPTS: &str = "Scripts";
+}
+
+pub mod ia {
+    /// `ia.titulo`
+    pub const TITULO: &str = "IA";
+    /// `ia.conectar.titulo`
+    pub const CONECTAR_TITULO: &str = "Conecte sua IA";
+    /// `ia.conectar.texto`
+    pub const CONECTAR_TEXTO: &str = "Copie o comando, cole no terminal e depois peça o que quiser. O que a IA mudar aparece aqui na hora, e ⌘Z desfaz.";
+    /// `ia.conectar.passo1`
+    pub const CONECTAR_PASSO1: &str = "1. Escolha a sua IA";
+    /// `ia.conectar.passo2`
+    pub const CONECTAR_PASSO2: &str = "2. Copie o comando";
+    /// `ia.conectar.passo3`
+    pub const CONECTAR_PASSO3: &str = "3. Cole no terminal e aperte Enter";
+    /// `ia.conectar.passo4`
+    pub const CONECTAR_PASSO4: &str = "4. Peça algo para a IA. Este painel muda sozinho quando ela se conectar.";
+    /// `ia.claude_code`
+    pub const CLAUDE_CODE: &str = "Claude Code";
+    /// `ia.codex`
+    pub const CODEX: &str = "Codex";
+    /// `ia.copiar_comando`
+    pub const COPIAR_COMANDO: &str = "Copiar comando";
+    /// `ia.aguardando`
+    pub const AGUARDANDO: &str = "Esperando a primeira mensagem da IA…";
+    /// `ia.conectada`
+    pub const CONECTADA: &str = "Conectada. Última atividade {quando}.";
+    /// `ia.linha_do_tempo`
+    pub const LINHA_DO_TEMPO: &str = "O que a IA mudou";
+    /// `ia.linha_do_tempo.vazia`
+    pub const LINHA_DO_TEMPO_VAZIA: &str = "Nada ainda. Peça algo para a IA e acompanhe aqui.";
+    /// `ia.mudanca.criou`
+    pub const MUDANCA_CRIOU: &str = "criou {nomes}";
+    /// `ia.mudanca.mudou`
+    pub const MUDANCA_MUDOU: &str = "mudou {nomes}";
+    /// `ia.mudanca.removeu_um`
+    pub const MUDANCA_REMOVEU_UM: &str = "removeu 1 objeto";
+    /// `ia.mudanca.removeu_varios`
+    pub const MUDANCA_REMOVEU_VARIOS: &str = "removeu {n} objetos";
+    /// `ia.mudanca.e_mais`
+    pub const MUDANCA_E_MAIS: &str = "{lista} e mais {n}";
+    /// `ia.mudanca.configuracoes`
+    pub const MUDANCA_CONFIGURACOES: &str = "mudou as configurações da cena";
+    /// `ia.mudanca.arquivo_criado`
+    pub const MUDANCA_ARQUIVO_CRIADO: &str = "criou {arquivo}";
+    /// `ia.mudanca.arquivo_mudou`
+    pub const MUDANCA_ARQUIVO_MUDOU: &str = "mudou {arquivo}";
+    /// `ia.ver`
+    pub const VER: &str = "Ver";
+    /// `ia.desfazer`
+    pub const DESFAZER: &str = "Desfazer";
+    /// `ia.sugestoes.titulo`
+    pub const SUGESTOES_TITULO: &str = "Ideias para pedir";
+    /// `ia.sugestoes.1`
+    pub const SUGESTOES_1: &str = "Crie uma fase com 10 moedas e um personagem que pula.";
+    /// `ia.sugestoes.2`
+    pub const SUGESTOES_2: &str = "Adicione um placar no topo e uma tela de vitória.";
+    /// `ia.sugestoes.3`
+    pub const SUGESTOES_3: &str = "Deixe o jogo mais bonito: cores, luz e partículas ao pegar moeda.";
+    /// `ia.sugestoes.4`
+    pub const SUGESTOES_4: &str = "Jogue a fase com um bot e me diga se dá para vencer.";
+    /// `ia.pedir_para_ia`
+    pub const PEDIR_PARA_IA: &str = "Pedir para a IA";
+}
+
+pub mod inicio {
+    /// `inicio.novo.titulo`
+    pub const NOVO_TITULO: &str = "Novo jogo";
+    /// `inicio.novo.nome_placeholder`
+    pub const NOVO_NOME_PLACEHOLDER: &str = "Nome do jogo";
+    /// `inicio.novo.nome_invalido`
+    pub const NOVO_NOME_INVALIDO: &str = "Use pelo menos uma letra no nome.";
+    /// `inicio.novo.previa`
+    pub const NOVO_PREVIA: &str = "Pasta: {pasta} · Pacote: {id}";
+    /// `inicio.novo.modelo`
+    pub const NOVO_MODELO: &str = "Modelo";
+    /// `inicio.novo.modelo.branco3d`
+    pub const NOVO_MODELO_BRANCO3D: &str = "Em branco 3D";
+    /// `inicio.criar`
+    pub const CRIAR: &str = "Criar jogo…";
+    /// `inicio.criar.dialogo`
+    pub const CRIAR_DIALOGO: &str = "Onde salvar o jogo";
+    /// `inicio.abrir`
+    pub const ABRIR: &str = "Abrir projeto…";
+    /// `inicio.abrir.dialogo`
+    pub const ABRIR_DIALOGO: &str = "Abrir projeto Forja";
+    /// `inicio.abrir_existente`
+    pub const ABRIR_EXISTENTE: &str = "Abrir este projeto";
+    /// `inicio.recentes`
+    pub const RECENTES: &str = "Recentes";
+    /// `inicio.recente.aberto_em`
+    pub const RECENTE_ABERTO_EM: &str = "Aberto {quando}";
+    /// `inicio.recente.sumiu`
+    pub const RECENTE_SUMIU: &str = "Pasta não encontrada";
+    /// `inicio.recente.remover`
+    pub const RECENTE_REMOVER: &str = "Remover da lista";
+    /// `inicio.vazio.titulo`
+    pub const VAZIO_TITULO: &str = "Comece seu primeiro jogo";
+    /// `inicio.vazio.texto`
+    pub const VAZIO_TEXTO: &str = "Crie um jogo em branco e peça para a sua IA montar a primeira fase.";
+}
+
+pub mod insp {
+    /// `insp.titulo`
+    pub const TITULO: &str = "Inspetor";
+    /// `insp.pare_para_editar`
+    pub const PARE_PARA_EDITAR: &str = "Pare o jogo para editar";
+    /// `insp.cena.titulo`
+    pub const CENA_TITULO: &str = "Cena";
+    /// `insp.cena.dica`
+    pub const CENA_DICA: &str = "Selecione um objeto para ver os detalhes dele.";
+    /// `insp.nome`
+    pub const NOME: &str = "Nome";
+    /// `insp.nome.dica`
+    pub const NOME_DICA: &str = "Os scripts usam este nome para achar o objeto.";
+    /// `insp.molde`
+    pub const MOLDE: &str = "Molde";
+    /// `insp.molde.dica`
+    pub const MOLDE_DICA: &str = "Não aparece no jogo. Scripts criam cópias com create(\"{nome}\", x, y, z).";
+    /// `insp.posicao`
+    pub const POSICAO: &str = "Posição";
+    /// `insp.rotacao`
+    pub const ROTACAO: &str = "Rotação";
+    /// `insp.escala`
+    pub const ESCALA: &str = "Escala";
+    /// `insp.etiquetas`
+    pub const ETIQUETAS: &str = "Etiquetas";
+    /// `insp.etiquetas.placeholder`
+    pub const ETIQUETAS_PLACEHOLDER: &str = "moeda, inimigo";
+    /// `insp.etiquetas.dica`
+    pub const ETIQUETAS_DICA: &str = "Separe por vírgula. Os scripts acham grupos com find_tag.";
+    /// `insp.add_componente`
+    pub const ADD_COMPONENTE: &str = "Adicionar componente";
+    /// `insp.add_componente.buscar`
+    pub const ADD_COMPONENTE_BUSCAR: &str = "Buscar componente";
+    /// `insp.componente.remover`
+    pub const COMPONENTE_REMOVER: &str = "Remover componente";
+    /// `insp.componente.restaurar`
+    pub const COMPONENTE_RESTAURAR: &str = "Restaurar padrão";
+    /// `insp.componente.copiar`
+    pub const COMPONENTE_COPIAR: &str = "Copiar valores";
+    /// `insp.componente.colar`
+    pub const COMPONENTE_COLAR: &str = "Colar valores";
+    /// `insp.nenhum_arquivo`
+    pub const NENHUM_ARQUIVO: &str = "Nenhum arquivo deste tipo no projeto";
+    /// `insp.importar`
+    pub const IMPORTAR: &str = "Importar arquivo…";
+    /// `insp.param.titulo`
+    pub const PARAM_TITULO: &str = "Parâmetros";
+    /// `insp.param.novo`
+    pub const PARAM_NOVO: &str = "Nome do parâmetro";
+    /// `insp.param.add_numero`
+    pub const PARAM_ADD_NUMERO: &str = "Adicionar número";
+    /// `insp.param.add_texto`
+    pub const PARAM_ADD_TEXTO: &str = "Adicionar texto";
+    /// `insp.param.add_sim_nao`
+    pub const PARAM_ADD_SIM_NAO: &str = "Adicionar sim/não";
+    /// `insp.param.remover`
+    pub const PARAM_REMOVER: &str = "Remover parâmetro";
+    /// `insp.param.lista_so_ia`
+    pub const PARAM_LISTA_SO_IA: &str = "Listas só podem ser editadas pela IA ou no arquivo.";
+    /// `insp.renomear_nos_scripts`
+    pub const RENOMEAR_NOS_SCRIPTS: &str = "Atualizar nos scripts";
+}
+
+pub mod jogo {
+    /// `jogo.aparelho`
+    pub const APARELHO: &str = "Aparelho";
+    /// `jogo.girar`
+    pub const GIRAR: &str = "Girar a tela";
+    /// `jogo.jogar_aqui`
+    pub const JOGAR_AQUI: &str = "Jogar aqui";
+    /// `jogo.mostrar_fps`
+    pub const MOSTRAR_FPS: &str = "Mostrar FPS e objetos";
+}
+
+pub mod opcao {
+    /// `opcao.box`
+    pub const BOX: &str = "Caixa";
+    /// `opcao.sphere`
+    pub const SPHERE: &str = "Esfera";
+    /// `opcao.capsule`
+    pub const CAPSULE: &str = "Cápsula";
+    /// `opcao.cylinder`
+    pub const CYLINDER: &str = "Cilindro";
+    /// `opcao.cone`
+    pub const CONE: &str = "Cone";
+    /// `opcao.plane`
+    pub const PLANE: &str = "Plano";
+    /// `opcao.torus`
+    pub const TORUS: &str = "Anel";
+    /// `opcao.directional`
+    pub const DIRECTIONAL: &str = "Sol";
+    /// `opcao.point`
+    pub const POINT: &str = "Lâmpada";
+    /// `opcao.spot`
+    pub const SPOT: &str = "Holofote";
+    /// `opcao.dynamic`
+    pub const DYNAMIC: &str = "Cai e colide";
+    /// `opcao.static`
+    pub const STATIC: &str = "Parado";
+    /// `opcao.kinematic`
+    pub const KINEMATIC: &str = "Movido por script";
+    /// `opcao.top_left`
+    pub const TOP_LEFT: &str = "Cima, esquerda";
+    /// `opcao.top`
+    pub const TOP: &str = "Cima";
+    /// `opcao.top_right`
+    pub const TOP_RIGHT: &str = "Cima, direita";
+    /// `opcao.left`
+    pub const LEFT: &str = "Esquerda";
+    /// `opcao.center`
+    pub const CENTER: &str = "Centro";
+    /// `opcao.right`
+    pub const RIGHT: &str = "Direita";
+    /// `opcao.bottom_left`
+    pub const BOTTOM_LEFT: &str = "Baixo, esquerda";
+    /// `opcao.bottom`
+    pub const BOTTOM: &str = "Baixo";
+    /// `opcao.bottom_right`
+    pub const BOTTOM_RIGHT: &str = "Baixo, direita";
+    /// `opcao.portrait`
+    pub const PORTRAIT: &str = "Em pé";
+    /// `opcao.landscape`
+    pub const LANDSCAPE: &str = "Deitado";
+}
+
+pub mod paleta {
+    /// `paleta.placeholder`
+    pub const PLACEHOLDER: &str = "Buscar comando, objeto, arquivo ou cena";
+    /// `paleta.dica`
+    pub const DICA: &str = "> comandos   @ objetos   # arquivos";
+    /// `paleta.vazio`
+    pub const VAZIO: &str = "Nada encontrado para \"{busca}\"";
+    /// `paleta.grupo.recentes`
+    pub const GRUPO_RECENTES: &str = "Recentes";
+    /// `paleta.grupo.comandos`
+    pub const GRUPO_COMANDOS: &str = "Comandos";
+    /// `paleta.grupo.objetos`
+    pub const GRUPO_OBJETOS: &str = "Objetos";
+    /// `paleta.grupo.arquivos`
+    pub const GRUPO_ARQUIVOS: &str = "Arquivos";
+    /// `paleta.grupo.cenas`
+    pub const GRUPO_CENAS: &str = "Cenas";
+    /// `paleta.indisponivel.sem_selecao`
+    pub const INDISPONIVEL_SEM_SELECAO: &str = "Selecione um objeto primeiro";
+    /// `paleta.indisponivel.jogando`
+    pub const INDISPONIVEL_JOGANDO: &str = "Pare o jogo primeiro";
+}
+
+pub mod prefs {
+    /// `prefs.titulo`
+    pub const TITULO: &str = "Preferências";
+    /// `prefs.buscar`
+    pub const BUSCAR: &str = "Buscar preferência";
+    /// `prefs.geral`
+    pub const GERAL: &str = "Geral";
+    /// `prefs.abrir_ultimo`
+    pub const ABRIR_ULTIMO: &str = "Abrir o último projeto ao iniciar";
+    /// `prefs.aparencia`
+    pub const APARENCIA: &str = "Aparência";
+    /// `prefs.tamanho_interface`
+    pub const TAMANHO_INTERFACE: &str = "Tamanho da interface";
+    /// `prefs.reduzir_movimento`
+    pub const REDUZIR_MOVIMENTO: &str = "Reduzir movimento";
+    /// `prefs.codigo`
+    pub const CODIGO: &str = "Editor de código";
+    /// `prefs.fonte_codigo`
+    pub const FONTE_CODIGO: &str = "Tamanho da fonte do código";
+    /// `prefs.salvar_ao_trocar`
+    pub const SALVAR_AO_TROCAR: &str = "Salvar ao trocar de aba";
+    /// `prefs.cena`
+    pub const CENA: &str = "Cena";
+    /// `prefs.velocidade_camera`
+    pub const VELOCIDADE_CAMERA: &str = "Velocidade da câmera";
+    /// `prefs.velocidade.lenta`
+    pub const VELOCIDADE_LENTA: &str = "Lenta";
+    /// `prefs.velocidade.media`
+    pub const VELOCIDADE_MEDIA: &str = "Média";
+    /// `prefs.velocidade.rapida`
+    pub const VELOCIDADE_RAPIDA: &str = "Rápida";
+    /// `prefs.atalhos`
+    pub const ATALHOS: &str = "Atalhos";
+    /// `prefs.restaurar`
+    pub const RESTAURAR: &str = "Restaurar padrões";
+}
+
+pub mod problema {
+    /// `problema.duplicate_id`
+    pub const DUPLICATE_ID: &str = "Há dois objetos com o nome \"{objeto}\".";
+    /// `problema.missing_parent`
+    pub const MISSING_PARENT: &str = "\"{objeto}\" está dentro de um objeto que não existe mais.";
+    /// `problema.parent_cycle`
+    pub const PARENT_CYCLE: &str = "\"{objeto}\" está dentro dele mesmo.";
+    /// `problema.bad_path`
+    pub const BAD_PATH: &str = "O arquivo de \"{objeto}\" está fora da pasta do jogo.";
+    /// `problema.missing_file`
+    pub const MISSING_FILE: &str = "\"{objeto}\" usa um arquivo que não existe.";
+    /// `problema.script_syntax`
+    pub const SCRIPT_SYNTAX: &str = "O script de \"{objeto}\" tem um erro.";
+    /// `problema.bad_color`
+    pub const BAD_COLOR: &str = "Cor inválida em \"{objeto}\".";
+    /// `problema.bad_scale`
+    pub const BAD_SCALE: &str = "A escala de \"{objeto}\" precisa ser maior que zero.";
+    /// `problema.bad_size`
+    pub const BAD_SIZE: &str = "O tamanho de \"{objeto}\" precisa ser maior que zero.";
+    /// `problema.collider_without_shape`
+    pub const COLLIDER_WITHOUT_SHAPE: &str = "A colisão de \"{objeto}\" não tem forma.";
+    /// `problema.bad_mass`
+    pub const BAD_MASS: &str = "A massa de \"{objeto}\" precisa ser maior que zero.";
+    /// `problema.body_without_collider`
+    pub const BODY_WITHOUT_COLLIDER: &str = "\"{objeto}\" tem corpo físico sem colisão e vai atravessar tudo.";
+    /// `problema.nested_body`
+    pub const NESTED_BODY: &str = "\"{objeto}\" cai e colide, mas está dentro de outro objeto.";
+    /// `problema.missing_target`
+    pub const MISSING_TARGET: &str = "A câmera segue \"{alvo}\", que não existe.";
+    /// `problema.no_camera`
+    pub const NO_CAMERA: &str = "A cena não tem câmera.";
+    /// `problema.many_cameras`
+    pub const MANY_CAMERAS: &str = "Há mais de uma câmera; só a primeira aparece.";
+    /// `problema.no_light`
+    pub const NO_LIGHT: &str = "A cena não tem luz e vai ficar escura.";
+    /// `problema.mobile_shadows`
+    pub const MOBILE_SHADOWS: &str = "{n} luzes com sombra deixam o jogo lento no celular.";
+    /// `problema.desconhecido`
+    pub const DESCONHECIDO: &str = "{mensagem original}";
+}
+
+pub mod problemas {
+    /// `problemas.titulo`
+    pub const TITULO: &str = "Problemas";
+    /// `problemas.nenhum`
+    pub const NENHUM: &str = "Nenhum problema nesta cena";
+    /// `problemas.mostrar`
+    pub const MOSTRAR: &str = "Mostrar";
+}
+
+pub mod proj {
+    /// `proj.titulo`
+    pub const TITULO: &str = "Configurações do projeto";
+    /// `proj.nome`
+    pub const NOME: &str = "Nome do jogo";
+    /// `proj.id_pacote`
+    pub const ID_PACOTE: &str = "Id do pacote";
+    /// `proj.id_pacote.dica`
+    pub const ID_PACOTE_DICA: &str = "Identifica o jogo nas lojas. Ex.: com.estudio.jogo";
+    /// `proj.versao`
+    pub const VERSAO: &str = "Versão";
+    /// `proj.orientacao`
+    pub const ORIENTACAO: &str = "Orientação da tela";
+    /// `proj.cena_inicial`
+    pub const CENA_INICIAL: &str = "Cena inicial";
+    /// `proj.icone`
+    pub const ICONE: &str = "Ícone do app";
+}
+
+pub mod status {
+    /// `status.editando`
+    pub const EDITANDO: &str = "Editando";
+    /// `status.jogando`
+    pub const JOGANDO: &str = "Jogando";
+    /// `status.pausado`
+    pub const PAUSADO: &str = "Pausado";
+    /// `status.objetos_um`
+    pub const OBJETOS_UM: &str = "{cena} · 1 objeto";
+    /// `status.objetos_varios`
+    pub const OBJETOS_VARIOS: &str = "{cena} · {n} objetos";
+    /// `status.problemas.dica`
+    pub const PROBLEMAS_DICA: &str = "{e} erros, {a} avisos. Clique para ver";
+    /// `status.ia_desconectada`
+    pub const IA_DESCONECTADA: &str = "IA não conectada";
+    /// `status.ia_aguardando`
+    pub const IA_AGUARDANDO: &str = "Aguardando a IA";
+    /// `status.ia_conectada`
+    pub const IA_CONECTADA: &str = "IA conectada";
+    /// `status.fps`
+    pub const FPS: &str = "{n} fps";
+    /// `status.gerando`
+    pub const GERANDO: &str = "Gerando {alvo}…";
+}
+
+pub mod toast {
+    /// `toast.projeto_aberto`
+    pub const PROJETO_ABERTO: &str = "{nome} aberto";
+    /// `toast.projeto_criado`
+    pub const PROJETO_CRIADO: &str = "{nome} criado. Conecte sua IA para começar.";
+    /// `toast.salvo`
+    pub const SALVO: &str = "Salvo";
+    /// `toast.copiado`
+    pub const COPIADO: &str = "Copiado";
+    /// `toast.corrija_antes_de_jogar`
+    pub const CORRIJA_ANTES_DE_JOGAR: &str = "Corrija {n} problemas antes de jogar.";
+    /// `toast.erro_no_script`
+    pub const ERRO_NO_SCRIPT: &str = "Erro em {arquivo}, linha {l}";
+    /// `toast.ia_mudou_cena`
+    pub const IA_MUDOU_CENA: &str = "A IA {resumo}";
+    /// `toast.ia_mudou_script`
+    pub const IA_MUDOU_SCRIPT: &str = "A IA mudou {arquivo}";
+    /// `toast.excluido`
+    pub const EXCLUIDO: &str = "Excluído · Desfazer";
+    /// `toast.excluido_varios`
+    pub const EXCLUIDO_VARIOS: &str = "{nome} e mais {n} excluídos · Desfazer";
+    /// `toast.renomeou`
+    pub const RENOMEOU: &str = "\"{antigo}\" agora se chama \"{novo}\".";
+    /// `toast.renomeou_scripts`
+    pub const RENOMEOU_SCRIPTS: &str = "\"{antigo}\" agora se chama \"{novo}\". Usado em: {scripts}.";
+}
+
+/// Todas as chaves com o texto, na ordem do catalogo. Usado pelo teste e pela paleta de comandos.
+pub const TODOS: &[(&str, &str)] = &[
+    ("app.nome", app::NOME),
+    ("app.slogan", app::SLOGAN),
+    ("comum.cancelar", comum::CANCELAR),
+    ("comum.salvar", comum::SALVAR),
+    ("comum.nao_salvar", comum::NAO_SALVAR),
+    ("comum.fechar", comum::FECHAR),
+    ("comum.copiar", comum::COPIAR),
+    ("comum.excluir", comum::EXCLUIR),
+    ("comum.renomear", comum::RENOMEAR),
+    ("comum.duplicar", comum::DUPLICAR),
+    ("comum.desfazer", comum::DESFAZER),
+    ("comum.refazer", comum::REFAZER),
+    ("comum.buscar", comum::BUSCAR),
+    ("comum.escolher", comum::ESCOLHER),
+    ("comum.carregando", comum::CARREGANDO),
+    ("comum.ok", comum::OK),
+    ("comum.tentar_de_novo", comum::TENTAR_DE_NOVO),
+    ("comum.abrir_pasta", comum::ABRIR_PASTA),
+    ("comum.mostrar_detalhes", comum::MOSTRAR_DETALHES),
+    ("comum.ocultar_detalhes", comum::OCULTAR_DETALHES),
+    ("inicio.novo.titulo", inicio::NOVO_TITULO),
+    ("inicio.novo.nome_placeholder", inicio::NOVO_NOME_PLACEHOLDER),
+    ("inicio.novo.nome_invalido", inicio::NOVO_NOME_INVALIDO),
+    ("inicio.novo.previa", inicio::NOVO_PREVIA),
+    ("inicio.novo.modelo", inicio::NOVO_MODELO),
+    ("inicio.novo.modelo.branco3d", inicio::NOVO_MODELO_BRANCO3D),
+    ("inicio.criar", inicio::CRIAR),
+    ("inicio.criar.dialogo", inicio::CRIAR_DIALOGO),
+    ("inicio.abrir", inicio::ABRIR),
+    ("inicio.abrir.dialogo", inicio::ABRIR_DIALOGO),
+    ("inicio.abrir_existente", inicio::ABRIR_EXISTENTE),
+    ("inicio.recentes", inicio::RECENTES),
+    ("inicio.recente.aberto_em", inicio::RECENTE_ABERTO_EM),
+    ("inicio.recente.sumiu", inicio::RECENTE_SUMIU),
+    ("inicio.recente.remover", inicio::RECENTE_REMOVER),
+    ("inicio.vazio.titulo", inicio::VAZIO_TITULO),
+    ("inicio.vazio.texto", inicio::VAZIO_TEXTO),
+    ("barra.projeto.abrir_outro", barra::PROJETO_ABRIR_OUTRO),
+    ("barra.projeto.configuracoes", barra::PROJETO_CONFIGURACOES),
+    ("barra.projeto.tela_inicial", barra::PROJETO_TELA_INICIAL),
+    ("barra.cena", barra::CENA),
+    ("barra.cena.nova", barra::CENA_NOVA),
+    ("barra.cena.nova.titulo", barra::CENA_NOVA_TITULO),
+    ("barra.desfazer.dica", barra::DESFAZER_DICA),
+    ("barra.refazer.dica", barra::REFAZER_DICA),
+    ("barra.jogar", barra::JOGAR),
+    ("barra.pausar", barra::PAUSAR),
+    ("barra.continuar", barra::CONTINUAR),
+    ("barra.parar", barra::PARAR),
+    ("barra.gerar_app", barra::GERAR_APP),
+    ("barra.gerar_app.android", barra::GERAR_APP_ANDROID),
+    ("barra.gerar_app.ios", barra::GERAR_APP_IOS),
+    ("barra.ia", barra::IA),
+    ("barra.prefs.dica", barra::PREFS_DICA),
+    ("atividade.hierarquia", atividade::HIERARQUIA),
+    ("atividade.arquivos", atividade::ARQUIVOS),
+    ("atividade.buscar", atividade::BUSCAR),
+    ("aba.cena", aba::CENA),
+    ("aba.jogo", aba::JOGO),
+    ("aba.nao_salvo.dica", aba::NAO_SALVO_DICA),
+    ("status.editando", status::EDITANDO),
+    ("status.jogando", status::JOGANDO),
+    ("status.pausado", status::PAUSADO),
+    ("status.objetos_um", status::OBJETOS_UM),
+    ("status.objetos_varios", status::OBJETOS_VARIOS),
+    ("status.problemas.dica", status::PROBLEMAS_DICA),
+    ("status.ia_desconectada", status::IA_DESCONECTADA),
+    ("status.ia_aguardando", status::IA_AGUARDANDO),
+    ("status.ia_conectada", status::IA_CONECTADA),
+    ("status.fps", status::FPS),
+    ("status.gerando", status::GERANDO),
+    ("cena.adicionar", cena::ADICIONAR),
+    ("cena.ferramenta.mover", cena::FERRAMENTA_MOVER),
+    ("cena.ferramenta.girar", cena::FERRAMENTA_GIRAR),
+    ("cena.ferramenta.escala", cena::FERRAMENTA_ESCALA),
+    ("cena.encaixar", cena::ENCAIXAR),
+    ("cena.focar", cena::FOCAR),
+    ("cena.dica_navegacao", cena::DICA_NAVEGACAO),
+    ("cena.vazia.titulo", cena::VAZIA_TITULO),
+    ("cena.vazia.texto", cena::VAZIA_TEXTO),
+    ("cena.travada_jogando", cena::TRAVADA_JOGANDO),
+    ("cena.ui_editar_no_jogo", cena::UI_EDITAR_NO_JOGO),
+    ("add.caixa", add::CAIXA),
+    ("add.esfera", add::ESFERA),
+    ("add.capsula", add::CAPSULA),
+    ("add.cilindro", add::CILINDRO),
+    ("add.chao", add::CHAO),
+    ("add.sol", add::SOL),
+    ("add.lampada", add::LAMPADA),
+    ("add.camera", add::CAMERA),
+    ("add.particulas", add::PARTICULAS),
+    ("add.texto", add::TEXTO),
+    ("add.botao", add::BOTAO),
+    ("add.joystick", add::JOYSTICK),
+    ("add.barra", add::BARRA),
+    ("add.vazio", add::VAZIO),
+    ("add.grupo.formas", add::GRUPO_FORMAS),
+    ("add.grupo.luz_camera", add::GRUPO_LUZ_CAMERA),
+    ("add.grupo.interface", add::GRUPO_INTERFACE),
+    ("jogo.aparelho", jogo::APARELHO),
+    ("jogo.girar", jogo::GIRAR),
+    ("jogo.jogar_aqui", jogo::JOGAR_AQUI),
+    ("jogo.mostrar_fps", jogo::MOSTRAR_FPS),
+    ("hier.titulo", hier::TITULO),
+    ("hier.buscar", hier::BUSCAR),
+    ("hier.sem_resultado", hier::SEM_RESULTADO),
+    ("hier.molde", hier::MOLDE),
+    ("hier.menu.duplicar", hier::MENU_DUPLICAR),
+    ("hier.menu.renomear", hier::MENU_RENOMEAR),
+    ("hier.menu.excluir", hier::MENU_EXCLUIR),
+    ("hier.menu.virar_molde", hier::MENU_VIRAR_MOLDE),
+    ("hier.menu.desfazer_molde", hier::MENU_DESFAZER_MOLDE),
+    ("hier.menu.ocultar", hier::MENU_OCULTAR),
+    ("hier.menu.copiar_nome", hier::MENU_COPIAR_NOME),
+    ("hier.menu.adicionar_filho", hier::MENU_ADICIONAR_FILHO),
+    ("hier.soltar_raiz", hier::SOLTAR_RAIZ),
+    ("hier.scripts", hier::SCRIPTS),
+    ("insp.titulo", insp::TITULO),
+    ("insp.pare_para_editar", insp::PARE_PARA_EDITAR),
+    ("insp.cena.titulo", insp::CENA_TITULO),
+    ("insp.cena.dica", insp::CENA_DICA),
+    ("insp.nome", insp::NOME),
+    ("insp.nome.dica", insp::NOME_DICA),
+    ("insp.molde", insp::MOLDE),
+    ("insp.molde.dica", insp::MOLDE_DICA),
+    ("insp.posicao", insp::POSICAO),
+    ("insp.rotacao", insp::ROTACAO),
+    ("insp.escala", insp::ESCALA),
+    ("insp.etiquetas", insp::ETIQUETAS),
+    ("insp.etiquetas.placeholder", insp::ETIQUETAS_PLACEHOLDER),
+    ("insp.etiquetas.dica", insp::ETIQUETAS_DICA),
+    ("insp.add_componente", insp::ADD_COMPONENTE),
+    ("insp.add_componente.buscar", insp::ADD_COMPONENTE_BUSCAR),
+    ("insp.componente.remover", insp::COMPONENTE_REMOVER),
+    ("insp.componente.restaurar", insp::COMPONENTE_RESTAURAR),
+    ("insp.componente.copiar", insp::COMPONENTE_COPIAR),
+    ("insp.componente.colar", insp::COMPONENTE_COLAR),
+    ("insp.nenhum_arquivo", insp::NENHUM_ARQUIVO),
+    ("insp.importar", insp::IMPORTAR),
+    ("insp.param.titulo", insp::PARAM_TITULO),
+    ("insp.param.novo", insp::PARAM_NOVO),
+    ("insp.param.add_numero", insp::PARAM_ADD_NUMERO),
+    ("insp.param.add_texto", insp::PARAM_ADD_TEXTO),
+    ("insp.param.add_sim_nao", insp::PARAM_ADD_SIM_NAO),
+    ("insp.param.remover", insp::PARAM_REMOVER),
+    ("insp.param.lista_so_ia", insp::PARAM_LISTA_SO_IA),
+    ("comp.mesh", comp::MESH),
+    ("comp.model", comp::MODEL),
+    ("comp.sprite", comp::SPRITE),
+    ("comp.light", comp::LIGHT),
+    ("comp.camera", comp::CAMERA),
+    ("comp.rigidbody", comp::RIGIDBODY),
+    ("comp.collider", comp::COLLIDER),
+    ("comp.script", comp::SCRIPT),
+    ("comp.audio", comp::AUDIO),
+    ("comp.particles", comp::PARTICLES),
+    ("comp.text", comp::TEXT),
+    ("comp.button", comp::BUTTON),
+    ("comp.joystick", comp::JOYSTICK),
+    ("comp.bar", comp::BAR),
+    ("campo.shape", campo::SHAPE),
+    ("campo.size", campo::SIZE),
+    ("campo.color", campo::COLOR),
+    ("campo.metallic", campo::METALLIC),
+    ("campo.roughness", campo::ROUGHNESS),
+    ("campo.emissive", campo::EMISSIVE),
+    ("campo.texture", campo::TEXTURE),
+    ("campo.path", campo::PATH),
+    ("campo.animation", campo::ANIMATION),
+    ("campo.image", campo::IMAGE),
+    ("campo.width", campo::WIDTH),
+    ("campo.height", campo::HEIGHT),
+    ("campo.kind", campo::KIND),
+    ("campo.intensity", campo::INTENSITY),
+    ("campo.range", campo::RANGE),
+    ("campo.angle", campo::ANGLE),
+    ("campo.shadows", campo::SHADOWS),
+    ("campo.fov", campo::FOV),
+    ("campo.orthographic", campo::ORTHOGRAPHIC),
+    ("campo.follow", campo::FOLLOW),
+    ("campo.follow_speed", campo::FOLLOW_SPEED),
+    ("campo.mass", campo::MASS),
+    ("campo.gravity_scale", campo::GRAVITY_SCALE),
+    ("campo.linear_damping", campo::LINEAR_DAMPING),
+    ("campo.angular_damping", campo::ANGULAR_DAMPING),
+    ("campo.lock_rotation", campo::LOCK_ROTATION),
+    ("campo.lock_2d", campo::LOCK_2D),
+    ("campo.sensor", campo::SENSOR),
+    ("campo.friction", campo::FRICTION),
+    ("campo.bounce", campo::BOUNCE),
+    ("campo.params", campo::PARAMS),
+    ("campo.volume", campo::VOLUME),
+    ("campo.looped", campo::LOOPED),
+    ("campo.rate", campo::RATE),
+    ("campo.lifetime", campo::LIFETIME),
+    ("campo.speed", campo::SPEED),
+    ("campo.spread", campo::SPREAD),
+    ("campo.direction", campo::DIRECTION),
+    ("campo.gravity", campo::GRAVITY),
+    ("campo.size_end", campo::SIZE_END),
+    ("campo.text", campo::TEXT),
+    ("campo.anchor", campo::ANCHOR),
+    ("campo.offset", campo::OFFSET),
+    ("campo.action", campo::ACTION),
+    ("campo.label", campo::LABEL),
+    ("campo.key", campo::KEY),
+    ("campo.value", campo::VALUE),
+    ("campo.sky_color", campo::SKY_COLOR),
+    ("campo.ambient_color", campo::AMBIENT_COLOR),
+    ("campo.ambient_brightness", campo::AMBIENT_BRIGHTNESS),
+    ("campo.fog_end", campo::FOG_END),
+    ("campo.bloom", campo::BLOOM),
+    ("campo.gravity_cena", campo::GRAVITY_CENA),
+    ("opcao.box", opcao::BOX),
+    ("opcao.sphere", opcao::SPHERE),
+    ("opcao.capsule", opcao::CAPSULE),
+    ("opcao.cylinder", opcao::CYLINDER),
+    ("opcao.cone", opcao::CONE),
+    ("opcao.plane", opcao::PLANE),
+    ("opcao.torus", opcao::TORUS),
+    ("opcao.directional", opcao::DIRECTIONAL),
+    ("opcao.point", opcao::POINT),
+    ("opcao.spot", opcao::SPOT),
+    ("opcao.dynamic", opcao::DYNAMIC),
+    ("opcao.static", opcao::STATIC),
+    ("opcao.kinematic", opcao::KINEMATIC),
+    ("opcao.top_left", opcao::TOP_LEFT),
+    ("opcao.top", opcao::TOP),
+    ("opcao.top_right", opcao::TOP_RIGHT),
+    ("opcao.left", opcao::LEFT),
+    ("opcao.center", opcao::CENTER),
+    ("opcao.right", opcao::RIGHT),
+    ("opcao.bottom_left", opcao::BOTTOM_LEFT),
+    ("opcao.bottom", opcao::BOTTOM),
+    ("opcao.bottom_right", opcao::BOTTOM_RIGHT),
+    ("opcao.portrait", opcao::PORTRAIT),
+    ("opcao.landscape", opcao::LANDSCAPE),
+    ("codigo.salvar", codigo::SALVAR),
+    ("codigo.erro_linha", codigo::ERRO_LINHA),
+    ("codigo.novo_script", codigo::NOVO_SCRIPT),
+    ("codigo.novo_script.titulo", codigo::NOVO_SCRIPT_TITULO),
+    ("codigo.novo_script.modelo", codigo::NOVO_SCRIPT_MODELO),
+    ("codigo.buscar", codigo::BUSCAR),
+    ("codigo.substituir", codigo::SUBSTITUIR),
+    ("codigo.substituir_tudo", codigo::SUBSTITUIR_TUDO),
+    ("codigo.ir_para_linha", codigo::IR_PARA_LINHA),
+    ("codigo.resultados", codigo::RESULTADOS),
+    ("codigo.conflito", codigo::CONFLITO),
+    ("codigo.conflito.usar_ia", codigo::CONFLITO_USAR_IA),
+    ("codigo.conflito.manter", codigo::CONFLITO_MANTER),
+    ("arquivos.titulo", arquivos::TITULO),
+    ("arquivos.novo_script", arquivos::NOVO_SCRIPT),
+    ("arquivos.nova_cena", arquivos::NOVA_CENA),
+    ("arquivos.mostrar_finder", arquivos::MOSTRAR_FINDER),
+    ("arquivos.excluir", arquivos::EXCLUIR),
+    ("arquivos.excluido", arquivos::EXCLUIDO),
+    ("arquivos.vazio", arquivos::VAZIO),
+    ("ia.titulo", ia::TITULO),
+    ("ia.conectar.titulo", ia::CONECTAR_TITULO),
+    ("ia.conectar.texto", ia::CONECTAR_TEXTO),
+    ("ia.conectar.passo1", ia::CONECTAR_PASSO1),
+    ("ia.conectar.passo2", ia::CONECTAR_PASSO2),
+    ("ia.conectar.passo3", ia::CONECTAR_PASSO3),
+    ("ia.conectar.passo4", ia::CONECTAR_PASSO4),
+    ("ia.claude_code", ia::CLAUDE_CODE),
+    ("ia.codex", ia::CODEX),
+    ("ia.copiar_comando", ia::COPIAR_COMANDO),
+    ("ia.aguardando", ia::AGUARDANDO),
+    ("ia.conectada", ia::CONECTADA),
+    ("ia.linha_do_tempo", ia::LINHA_DO_TEMPO),
+    ("ia.linha_do_tempo.vazia", ia::LINHA_DO_TEMPO_VAZIA),
+    ("ia.mudanca.criou", ia::MUDANCA_CRIOU),
+    ("ia.mudanca.mudou", ia::MUDANCA_MUDOU),
+    ("ia.mudanca.removeu_um", ia::MUDANCA_REMOVEU_UM),
+    ("ia.mudanca.removeu_varios", ia::MUDANCA_REMOVEU_VARIOS),
+    ("ia.mudanca.e_mais", ia::MUDANCA_E_MAIS),
+    ("ia.mudanca.configuracoes", ia::MUDANCA_CONFIGURACOES),
+    ("ia.mudanca.arquivo_criado", ia::MUDANCA_ARQUIVO_CRIADO),
+    ("ia.mudanca.arquivo_mudou", ia::MUDANCA_ARQUIVO_MUDOU),
+    ("ia.ver", ia::VER),
+    ("ia.desfazer", ia::DESFAZER),
+    ("ia.sugestoes.titulo", ia::SUGESTOES_TITULO),
+    ("ia.sugestoes.1", ia::SUGESTOES_1),
+    ("ia.sugestoes.2", ia::SUGESTOES_2),
+    ("ia.sugestoes.3", ia::SUGESTOES_3),
+    ("ia.sugestoes.4", ia::SUGESTOES_4),
+    ("ia.pedir_para_ia", ia::PEDIR_PARA_IA),
+    ("paleta.placeholder", paleta::PLACEHOLDER),
+    ("paleta.dica", paleta::DICA),
+    ("paleta.vazio", paleta::VAZIO),
+    ("paleta.grupo.recentes", paleta::GRUPO_RECENTES),
+    ("paleta.grupo.comandos", paleta::GRUPO_COMANDOS),
+    ("paleta.grupo.objetos", paleta::GRUPO_OBJETOS),
+    ("paleta.grupo.arquivos", paleta::GRUPO_ARQUIVOS),
+    ("paleta.grupo.cenas", paleta::GRUPO_CENAS),
+    ("paleta.indisponivel.sem_selecao", paleta::INDISPONIVEL_SEM_SELECAO),
+    ("paleta.indisponivel.jogando", paleta::INDISPONIVEL_JOGANDO),
+    ("atalhos.titulo", atalhos::TITULO),
+    ("cmd.paleta", cmd::PALETA),
+    ("cmd.jogar", cmd::JOGAR),
+    ("cmd.pausar", cmd::PAUSAR),
+    ("cmd.salvar", cmd::SALVAR),
+    ("cmd.desfazer", cmd::DESFAZER),
+    ("cmd.refazer", cmd::REFAZER),
+    ("cmd.duplicar", cmd::DUPLICAR),
+    ("cmd.excluir", cmd::EXCLUIR),
+    ("cmd.renomear", cmd::RENOMEAR),
+    ("cmd.focar", cmd::FOCAR),
+    ("cmd.mover", cmd::MOVER),
+    ("cmd.girar", cmd::GIRAR),
+    ("cmd.escala", cmd::ESCALA),
+    ("cmd.lateral", cmd::LATERAL),
+    ("cmd.inferior", cmd::INFERIOR),
+    ("cmd.ia", cmd::IA),
+    ("cmd.fechar_aba", cmd::FECHAR_ABA),
+    ("cmd.proxima_aba", cmd::PROXIMA_ABA),
+    ("cmd.buscar", cmd::BUSCAR),
+    ("cmd.substituir", cmd::SUBSTITUIR),
+    ("cmd.prefs", cmd::PREFS),
+    ("cmd.atalhos", cmd::ATALHOS),
+    ("cmd.add_componente", cmd::ADD_COMPONENTE),
+    ("cmd.nova_cena", cmd::NOVA_CENA),
+    ("cmd.trocar_cena", cmd::TROCAR_CENA),
+    ("cmd.novo_script", cmd::NOVO_SCRIPT),
+    ("cmd.abrir_projeto", cmd::ABRIR_PROJETO),
+    ("cmd.tela_inicial", cmd::TELA_INICIAL),
+    ("cmd.config_projeto", cmd::CONFIG_PROJETO),
+    ("cmd.gerar_android", cmd::GERAR_ANDROID),
+    ("cmd.gerar_ios", cmd::GERAR_IOS),
+    ("cmd.ver_problemas", cmd::VER_PROBLEMAS),
+    ("cmd.limpar_console", cmd::LIMPAR_CONSOLE),
+    ("cmd.conectar_ia", cmd::CONECTAR_IA),
+    ("build.titulo", build::TITULO),
+    ("build.gerando", build::GERANDO),
+    ("build.primeira_vez", build::PRIMEIRA_VEZ),
+    ("build.etapa.conferir", build::ETAPA_CONFERIR),
+    ("build.etapa.compilar", build::ETAPA_COMPILAR),
+    ("build.etapa.montar", build::ETAPA_MONTAR),
+    ("build.pronto", build::PRONTO),
+    ("build.cancelar", build::CANCELAR),
+    ("build.cancelado", build::CANCELADO),
+    ("build.falhou", build::FALHOU),
+    ("build.conserto", build::CONSERTO),
+    ("build.bloqueado_problemas", build::BLOQUEADO_PROBLEMAS),
+    ("build.instalar", build::INSTALAR),
+    ("build.alvo.android", build::ALVO_ANDROID),
+    ("build.alvo.ios", build::ALVO_IOS),
+    ("build.ambiente.titulo", build::AMBIENTE_TITULO),
+    ("build.ambiente.ok", build::AMBIENTE_OK),
+    ("build.ambiente.falta", build::AMBIENTE_FALTA),
+    ("build.ambiente.checando", build::AMBIENTE_CHECANDO),
+    ("build.ambiente.rust", build::AMBIENTE_RUST),
+    ("build.ambiente.alvo_android", build::AMBIENTE_ALVO_ANDROID),
+    ("build.ambiente.sdk", build::AMBIENTE_SDK),
+    ("build.ambiente.ndk", build::AMBIENTE_NDK),
+    ("build.ambiente.java", build::AMBIENTE_JAVA),
+    ("build.ambiente.xcode", build::AMBIENTE_XCODE),
+    ("proj.titulo", proj::TITULO),
+    ("proj.nome", proj::NOME),
+    ("proj.id_pacote", proj::ID_PACOTE),
+    ("proj.id_pacote.dica", proj::ID_PACOTE_DICA),
+    ("proj.versao", proj::VERSAO),
+    ("proj.orientacao", proj::ORIENTACAO),
+    ("proj.cena_inicial", proj::CENA_INICIAL),
+    ("proj.icone", proj::ICONE),
+    ("problema.duplicate_id", problema::DUPLICATE_ID),
+    ("problema.missing_parent", problema::MISSING_PARENT),
+    ("problema.parent_cycle", problema::PARENT_CYCLE),
+    ("problema.bad_path", problema::BAD_PATH),
+    ("problema.missing_file", problema::MISSING_FILE),
+    ("problema.script_syntax", problema::SCRIPT_SYNTAX),
+    ("problema.bad_color", problema::BAD_COLOR),
+    ("problema.bad_scale", problema::BAD_SCALE),
+    ("problema.bad_size", problema::BAD_SIZE),
+    ("problema.collider_without_shape", problema::COLLIDER_WITHOUT_SHAPE),
+    ("problema.bad_mass", problema::BAD_MASS),
+    ("problema.body_without_collider", problema::BODY_WITHOUT_COLLIDER),
+    ("problema.nested_body", problema::NESTED_BODY),
+    ("problema.missing_target", problema::MISSING_TARGET),
+    ("problema.no_camera", problema::NO_CAMERA),
+    ("problema.many_cameras", problema::MANY_CAMERAS),
+    ("problema.no_light", problema::NO_LIGHT),
+    ("problema.mobile_shadows", problema::MOBILE_SHADOWS),
+    ("problema.desconhecido", problema::DESCONHECIDO),
+    ("console.titulo", console::TITULO),
+    ("console.limpar", console::LIMPAR),
+    ("console.filtro.tudo", console::FILTRO_TUDO),
+    ("console.filtro.avisos", console::FILTRO_AVISOS),
+    ("console.filtro.erros", console::FILTRO_ERROS),
+    ("problemas.titulo", problemas::TITULO),
+    ("problemas.nenhum", problemas::NENHUM),
+    ("problemas.mostrar", problemas::MOSTRAR),
+    ("toast.projeto_aberto", toast::PROJETO_ABERTO),
+    ("toast.projeto_criado", toast::PROJETO_CRIADO),
+    ("toast.salvo", toast::SALVO),
+    ("toast.copiado", toast::COPIADO),
+    ("toast.corrija_antes_de_jogar", toast::CORRIJA_ANTES_DE_JOGAR),
+    ("toast.erro_no_script", toast::ERRO_NO_SCRIPT),
+    ("toast.ia_mudou_cena", toast::IA_MUDOU_CENA),
+    ("toast.ia_mudou_script", toast::IA_MUDOU_SCRIPT),
+    ("toast.excluido", toast::EXCLUIDO),
+    ("toast.excluido_varios", toast::EXCLUIDO_VARIOS),
+    ("toast.renomeou", toast::RENOMEOU),
+    ("insp.renomear_nos_scripts", insp::RENOMEAR_NOS_SCRIPTS),
+    ("toast.renomeou_scripts", toast::RENOMEOU_SCRIPTS),
+    ("erro.pasta_sem_projeto", erro::PASTA_SEM_PROJETO),
+    ("erro.projeto_ja_existe", erro::PROJETO_JA_EXISTE),
+    ("erro.nome_repetido", erro::NOME_REPETIDO),
+    ("erro.nome_vazio", erro::NOME_VAZIO),
+    ("erro.nao_gravou", erro::NAO_GRAVOU),
+    ("erro.nao_leu", erro::NAO_LEU),
+    ("erro.cena_com_erro_no_disco", erro::CENA_COM_ERRO_NO_DISCO),
+    ("erro.id_pacote_invalido", erro::ID_PACOTE_INVALIDO),
+    ("dialogo.salvar_antes.titulo", dialogo::SALVAR_ANTES_TITULO),
+    ("dialogo.salvar_antes.texto", dialogo::SALVAR_ANTES_TEXTO),
+    ("dialogo.desfazer_ate", dialogo::DESFAZER_ATE),
+    ("dialogo.restaurar_prefs", dialogo::RESTAURAR_PREFS),
+    ("prefs.titulo", prefs::TITULO),
+    ("prefs.buscar", prefs::BUSCAR),
+    ("prefs.geral", prefs::GERAL),
+    ("prefs.abrir_ultimo", prefs::ABRIR_ULTIMO),
+    ("prefs.aparencia", prefs::APARENCIA),
+    ("prefs.tamanho_interface", prefs::TAMANHO_INTERFACE),
+    ("prefs.reduzir_movimento", prefs::REDUZIR_MOVIMENTO),
+    ("prefs.codigo", prefs::CODIGO),
+    ("prefs.fonte_codigo", prefs::FONTE_CODIGO),
+    ("prefs.salvar_ao_trocar", prefs::SALVAR_AO_TROCAR),
+    ("prefs.cena", prefs::CENA),
+    ("prefs.velocidade_camera", prefs::VELOCIDADE_CAMERA),
+    ("prefs.velocidade.lenta", prefs::VELOCIDADE_LENTA),
+    ("prefs.velocidade.media", prefs::VELOCIDADE_MEDIA),
+    ("prefs.velocidade.rapida", prefs::VELOCIDADE_RAPIDA),
+    ("prefs.atalhos", prefs::ATALHOS),
+    ("prefs.restaurar", prefs::RESTAURAR),
+];
+
+
+/// Troca cada `{nome}` do texto pelo valor: `preencher(status::FPS, &[("n", &60)])`.
+pub fn preencher(texto: &str, valores: &[(&str, &dyn std::fmt::Display)]) -> String {
+    let mut t = texto.to_string();
+    for (k, v) in valores { t = t.replace(&format!("{{{k}}}"), &v.to_string()); }
+    t
+}
+/// Escolhe a forma `_um` ou `_varios` pela quantidade.
+pub fn plural<'a>(n: usize, um: &'a str, varios: &'a str) -> &'a str { if n == 1 { um } else { varios } }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn igual_ao_catalogo() {
+        let doc = include_str!("../../../../docs/TEXTOS.md");
+        let linhas: Vec<(String, String)> = doc.lines().filter_map(|l| {
+            let r = l.strip_prefix("| `")?;
+            let (k, resto) = r.split_once("` | ")?;
+            let t = resto.split(" |").next()?.trim();
+            k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.').then(|| (k.to_string(), t.to_string()))
+        }).collect();
+        let gerado: Vec<(String, String)> = TODOS.iter().map(|(k, t)| (k.to_string(), t.to_string())).collect();
+        assert_eq!(gerado, linhas, "docs/TEXTOS.md mudou: rode python3 crates/forja_editor/gerar_textos.py");
+    }
+    #[test]
+    fn preenche_e_escolhe_plural() {
+        assert_eq!(preencher("{cena} · {n} objetos", &[("cena", &"main"), ("n", &3)]), "main · 3 objetos");
+        assert_eq!(plural(1, "um", "varios"), "um");
+    }
+}

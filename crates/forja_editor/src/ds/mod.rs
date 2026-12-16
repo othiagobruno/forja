@@ -3,5 +3,6 @@
 pub mod fonts;
 pub mod gallery;
 pub mod icons;
+pub mod textos;
 pub mod tokens;
 pub mod widgets;
