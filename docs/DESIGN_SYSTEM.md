@@ -37,7 +37,7 @@ Nenhuma tela usa cor, tamanho ou raio "solto": sempre um token. O clippy não pe
 | `border.subtle` | `#232529` | divisórias entre painéis |
 | `border.default` | `#2C2F35` | contorno de cartões (decorativo) |
 | `border.input` | `#666970` | contorno de campos e controles (3:1, WCAG 1.4.11) |
-| `border.strong` | `#3A3D44` | campo com hover |
+| `border.strong` | `#82858D` | campo com hover (mais claro que `border.input`) |
 | `text.primary` | `#E6E7EA` | texto principal |
 | `text.secondary` | `#A1A4AB` | rótulos, descrições |
 | `text.muted` | `#82868F` | dicas, placeholders, números de linha |
