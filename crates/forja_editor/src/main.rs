@@ -2,6 +2,7 @@
 //! Este arquivo so monta o app; a logica fica em `app.rs` e cada parte da tela em `panels/`.
 mod app;
 mod doc;
+mod ds;
 mod panels;
 mod selftest;
 mod theme;

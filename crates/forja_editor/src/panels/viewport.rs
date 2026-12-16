@@ -1,5 +1,5 @@
 //! Area central: cena com camera livre e alcas, ou o jogo rodando dentro de uma tela de celular.
-use crate::{doc::*, theme::*};
+use crate::{doc::*, ds::icons::{self, icon}, theme::*};
 use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
 use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
 use forja_core::{GameObject, Orientation};
@@ -86,7 +86,7 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         st.view.touching = false;
         if ed.mode == Mode::Edit {
             let t = egui::Rect::from_center_size(rect.center(), egui::vec2(150.0, 40.0));
-            if ui.put(t, egui::Button::new(egui::RichText::new("▶  Jogar aqui").strong().color(Color32::BLACK)).fill(GREEN)).clicked() { ed.acts.push(Act::Play); }
+            if ui.put(t, egui::Button::new((icon(icons::PLAY).color(Color32::BLACK), egui::RichText::new("Jogar aqui").strong().color(Color32::BLACK))).fill(GREEN)).clicked() { ed.acts.push(Act::Play); }
         }
         return;
     }

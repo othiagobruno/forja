@@ -1,5 +1,5 @@
 //! Inspetor gerado a partir do esquema dos componentes: um campo novo na engine aparece aqui sozinho.
-use crate::{doc::*, theme::*};
+use crate::{doc::*, ds::{fonts, icons::{self, icon}, tokens::text}, theme::*};
 use bevy_egui::egui::{self, Color32, RichText, Ui};
 use forja_core::GameObject;
 use serde_json::{Map, Value, json};
@@ -76,7 +76,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
             head.show_header(ui, |ui| {
                 ui.label(RichText::new(title(name)).strong());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.small_button("✖").on_hover_text("Remover componente").clicked() { gone = Some(name.clone()); }
+                    if ui.small_button(icon(icons::CLOSE)).on_hover_text("Remover componente").clicked() { gone = Some(name.clone()); }
                 });
             }).body_unindented(|ui| { changed |= fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f); });
         });
@@ -207,7 +207,7 @@ fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str) -> bool {
                 Value::String(s) => ch |= ui.add(egui::TextEdit::singleline(s).desired_width(110.0)).changed(),
                 o => { ui.label(RichText::new(o.to_string()).small().color(DIM)); }
             }
-            if ui.small_button("✖").clicked() { gone = Some(k.clone()); }
+            if ui.small_button(icon(icons::CLOSE)).clicked() { gone = Some(k.clone()); }
         });
     }
     if let Some(k) = gone { m.shift_remove(&k); ch = true; }
@@ -238,7 +238,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     if !edit { ui.label(RichText::new("Pare o jogo para editar").color(YELLOW)); }
     let d = ed.doc.as_ref().unwrap();
     let Some(o) = ed.object().cloned() else {
-        ui.label(RichText::new("Cena").size(16.0).strong());
+        ui.label(RichText::new("Cena").font(fonts::semibold(text::TITLE)));
         ui.label(RichText::new("Selecione um objeto para ver os detalhes dele.").color(DIM));
         ui.add_space(6.0);
         let mut v = json!(d.scene.settings);

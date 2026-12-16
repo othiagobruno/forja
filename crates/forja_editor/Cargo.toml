@@ -6,6 +6,8 @@ publish.workspace = true
 [dependencies]
 bevy.workspace = true
 bevy_egui = "0.43"
+# Icones Phosphor (MIT). 0.14 e a versao que usa o egui 0.36 do bevy_egui 0.43.
+egui-phosphor = "0.14"
 forja_core.workspace = true
 forja_runtime.workspace = true
 serde_json.workspace = true

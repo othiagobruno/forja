@@ -146,7 +146,8 @@ pub fn build(ed: &mut Ed, target: &'static str, name: &str) {
 /// Monta a janela: barra de cima, console, arvore, inspetor e a area central.
 pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: ResMut<Ed>, mut st: viewport::Stage, mut ready: Local<bool>) {
     let ctx = ctx.get_mut().clone();
-    if !*ready { theme::apply(&ctx); *ready = true; }
+    // As fontes novas so valem a partir do quadro seguinte; ate la os icones usam a fonte padrao.
+    if !*ready { theme::apply(&ctx); *ready = true; } else { crate::ds::fonts::loaded(); }
     // Mesmo parado, acorda para ver o que a IA gravou.
     ctx.request_repaint_after(std::time::Duration::from_millis(300));
     let mut root = egui::Ui::new(ctx.clone(), "raiz".into(), egui::UiBuilder::new().layer_id(egui::LayerId::background()).max_rect(ctx.viewport_rect()));

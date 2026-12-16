@@ -1,0 +1,138 @@
+//! Tokens do design system Brasa (docs/DESIGN_SYSTEM.md §2). Unica porta de cor, tamanho e raio do editor.
+//! Cores com transparencia ficam pre-multiplicadas, como o egui espera.
+// A tabela vem inteira do design system; os paineis passam a usar cada token no F1.
+#![allow(dead_code)]
+
+use bevy_egui::egui::Color32;
+
+/// Cor a partir de #rrggbb.
+const fn hex(v: u32) -> Color32 { Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8) }
+/// Cor com opacidade (0 a 255), ja pre-multiplicada.
+const fn alpha(c: Color32, a: u8) -> Color32 {
+    const fn m(x: u8, a: u8) -> u8 { ((x as u16 * a as u16 + 127) / 255) as u8 }
+    Color32::from_rgba_premultiplied(m(c.r(), a), m(c.g(), a), m(c.b(), a), a)
+}
+/// Opacidade em porcentagem, de 0 a 100.
+const fn pct(p: u16) -> u8 { ((p * 255 + 50) / 100) as u8 }
+
+pub mod color {
+    use super::*;
+    pub const BG_APP: Color32 = hex(0x0E0F11);
+    pub const BG_SIDEBAR: Color32 = hex(0x131417);
+    pub const BG_PANEL: Color32 = hex(0x17181B);
+    pub const BG_ELEVATED: Color32 = hex(0x1D1F23);
+    pub const BG_INPUT: Color32 = hex(0x1A1B1F);
+    pub const BG_HOVER: Color32 = alpha(Color32::WHITE, pct(4));
+    pub const BG_ACTIVE: Color32 = alpha(Color32::WHITE, pct(7));
+    pub const BG_SELECTED: Color32 = alpha(ACCENT, pct(14));
+
+    pub const BORDER_SUBTLE: Color32 = hex(0x232529);
+    pub const BORDER_DEFAULT: Color32 = hex(0x2C2F35);
+    pub const BORDER_INPUT: Color32 = hex(0x666970);
+    pub const BORDER_STRONG: Color32 = hex(0x82858D);
+
+    pub const TEXT_PRIMARY: Color32 = hex(0xE6E7EA);
+    pub const TEXT_SECONDARY: Color32 = hex(0xA1A4AB);
+    pub const TEXT_MUTED: Color32 = hex(0x82868F);
+    pub const TEXT_DISABLED: Color32 = hex(0x4A4D54);
+
+    pub const ACCENT: Color32 = hex(0xFF7A3D);
+    pub const ACCENT_HOVER: Color32 = hex(0xFF8F5C);
+    pub const ACCENT_MUTED: Color32 = alpha(ACCENT, pct(16));
+    /// Texto sobre acento e sobre botoes de estado: texto claro nao passa AA.
+    pub const ON_ACCENT: Color32 = hex(0x140A04);
+    pub const ON_STATE: Color32 = hex(0x140A04);
+    pub const FOCUS_RING: Color32 = ACCENT;
+
+    pub const SUCCESS: Color32 = hex(0x3FB97A);
+    pub const WARNING: Color32 = hex(0xE5A84B);
+    pub const DANGER: Color32 = hex(0xEF5B5B);
+    pub const INFO: Color32 = hex(0x5B9BFF);
+    pub const AI: Color32 = hex(0xA78BFA);
+
+    pub const AXIS: [Color32; 3] = [hex(0xEF5B5B), hex(0x3FB97A), hex(0x5B9BFF)];
+
+    /// Realce de sintaxe do Rhai.
+    pub mod syntax {
+        use super::*;
+        pub const KEYWORD: Color32 = hex(0xC792EA);
+        pub const FUNCTION: Color32 = hex(0x82AAFF);
+        pub const STRING: Color32 = hex(0xC3E88D);
+        pub const NUMBER: Color32 = hex(0xF78C6C);
+        pub const COMMENT: Color32 = hex(0x7A818E);
+        pub const CONSTANT: Color32 = hex(0xFFCB6B);
+        pub const OPERATOR: Color32 = TEXT_SECONDARY;
+    }
+}
+
+/// Tamanhos de texto em pontos (§2.2).
+pub mod text {
+    pub const CAPTION: f32 = 11.0;
+    pub const SMALL: f32 = 12.0;
+    pub const BODY: f32 = 13.0;
+    pub const TITLE: f32 = 15.0;
+    pub const HEADING: f32 = 20.0;
+    pub const DISPLAY: f32 = 32.0;
+    pub const MONO: f32 = 12.5;
+}
+
+/// Espacos em pontos (§2.3).
+pub mod space {
+    pub const S2: f32 = 2.0;
+    pub const S4: f32 = 4.0;
+    pub const S6: f32 = 6.0;
+    pub const S8: f32 = 8.0;
+    pub const S12: f32 = 12.0;
+    pub const S16: f32 = 16.0;
+    pub const S20: f32 = 20.0;
+    pub const S24: f32 = 24.0;
+    pub const S32: f32 = 32.0;
+}
+
+/// Raios de canto (§2.3).
+pub mod radius {
+    pub const XS: u8 = 4;
+    pub const SM: u8 = 6;
+    pub const MD: u8 = 8;
+    pub const LG: u8 = 12;
+    pub const FULL: u8 = 255;
+}
+
+/// Alturas e larguras fixas (§2.3).
+pub mod size {
+    pub const CONTROL_SM: f32 = 24.0;
+    pub const CONTROL_MD: f32 = 28.0;
+    pub const CONTROL_LG: f32 = 32.0;
+    pub const ICON: f32 = 14.0;
+    pub const ICON_BAR: f32 = 16.0;
+    pub const TOOLBAR: f32 = 40.0;
+    pub const TAB_BAR: f32 = 34.0;
+    pub const STATUS_BAR: f32 = 24.0;
+    pub const ACTIVITY_BAR: f32 = 44.0;
+    pub const ROW: f32 = 26.0;
+    pub const FOCUS_WIDTH: f32 = 2.0;
+    pub const FOCUS_GAP: f32 = 2.0;
+}
+
+/// Sombras e tempos de animacao (§2.4).
+pub mod motion {
+    pub const HOVER_S: f32 = 0.12;
+    pub const OPEN_S: f32 = 0.16;
+}
+pub mod shadow {
+    /// (deslocamento y, desfoque, opacidade %)
+    pub const POPOVER: (i8, u8, u16) = (8, 24, 40);
+    pub const DIALOG: (i8, u8, u16) = (16, 48, 50);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn transparencias_pre_multiplicadas() {
+        assert_eq!(pct(4), 10);
+        assert_eq!(color::BG_HOVER, Color32::from_rgba_premultiplied(10, 10, 10, 10));
+        assert_eq!(color::BG_SELECTED.a(), 36);
+        assert!(color::BG_SELECTED.r() <= 36);
+    }
+}
