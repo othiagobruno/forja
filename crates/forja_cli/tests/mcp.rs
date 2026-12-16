@@ -1,0 +1,170 @@
+//! O servidor MCP de verdade, falando JSON-RPC pela entrada e saida padrao, como uma IA faria.
+//! Cada chamada espera a resposta antes da proxima: o servidor atende em paralelo.
+use serde_json::{Value, json};
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::mpsc;
+use std::time::Duration;
+
+struct Mcp { child: Child, stdin: ChildStdin, lines: mpsc::Receiver<String>, id: u64 }
+
+impl Mcp {
+    fn open(root: &Path) -> Self {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_forja")).arg("-p").arg(root).arg("mcp")
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit()).spawn().expect("nao abriu forja mcp");
+        let stdin = child.stdin.take().unwrap();
+        let out: ChildStdout = child.stdout.take().unwrap();
+        let (tx, lines) = mpsc::channel();
+        std::thread::spawn(move || for l in BufReader::new(out).lines().map_while(Result::ok) { if tx.send(l).is_err() { break; } });
+        let mut m = Mcp { child, stdin, lines, id: 0 };
+        let init = m.request("initialize", json!({"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "forja-teste", "version": "0"}}));
+        assert!(init["result"]["serverInfo"].is_object(), "initialize falhou: {init}");
+        m.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+        m
+    }
+    fn send(&mut self, v: Value) { writeln!(self.stdin, "{v}").unwrap(); self.stdin.flush().unwrap(); }
+    fn request(&mut self, method: &str, params: Value) -> Value {
+        self.id += 1;
+        let id = self.id;
+        self.send(json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}));
+        loop {
+            let l = self.lines.recv_timeout(Duration::from_secs(60)).unwrap_or_else(|_| panic!("sem resposta para {method} em 60 s"));
+            let Ok(v) = serde_json::from_str::<Value>(&l) else { panic!("saida que nao e JSON-RPC: {l}") };
+            if v["id"] == id { return v; }
+        }
+    }
+    /// Chama uma ferramenta. Devolve (deu erro?, texto).
+    fn call(&mut self, tool: &str, args: Value) -> (bool, String) {
+        let r = self.request("tools/call", json!({"name": tool, "arguments": args}));
+        assert!(r["error"].is_null(), "{tool}: erro de protocolo: {r}");
+        let text = r["result"]["content"].as_array().into_iter().flatten().filter_map(|c| c["text"].as_str()).collect::<Vec<_>>().join("\n");
+        (r["result"]["isError"] == true, text)
+    }
+    fn ok(&mut self, tool: &str, args: Value) -> Value {
+        let (err, text) = self.call(tool, args.clone());
+        assert!(!err, "{tool} {args} falhou: {text}");
+        serde_json::from_str(&text).unwrap_or(Value::String(text))
+    }
+    fn fails(&mut self, tool: &str, args: Value, needle: &str) {
+        let (err, text) = self.call(tool, args.clone());
+        assert!(err, "{tool} {args} deveria falhar, mas devolveu: {text}");
+        assert!(text.contains(needle), "{tool} {args}: a mensagem deveria citar '{needle}': {text}");
+    }
+}
+impl Drop for Mcp { fn drop(&mut self) { let _ = self.child.kill(); let _ = self.child.wait(); } }
+
+struct Tmp(PathBuf);
+impl Tmp {
+    fn new(name: &str) -> Self {
+        let p = std::env::temp_dir().join(format!("forja-mcp-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&p);
+        std::fs::create_dir_all(&p).unwrap();
+        Tmp(p.canonicalize().unwrap())
+    }
+}
+impl Drop for Tmp { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+
+fn ids(summary: &Value) -> Vec<String> { summary["objects"].as_array().into_iter().flatten().filter_map(|o| o["id"].as_str().map(String::from)).collect() }
+
+#[test]
+fn ferramentas_listadas() {
+    let t = Tmp::new("lista");
+    let mut m = Mcp::open(&t.0);
+    let r = m.request("tools/list", json!({}));
+    let names: Vec<&str> = r["result"]["tools"].as_array().expect("sem lista de ferramentas").iter().filter_map(|t| t["name"].as_str()).collect();
+    for n in ["guide", "project_create", "project_info", "scene_get", "scene_edit", "script_write", "history", "undo", "validate", "run", "build"] {
+        assert!(names.contains(&n), "falta a ferramenta {n}: {names:?}");
+    }
+    for t in r["result"]["tools"].as_array().unwrap() {
+        assert!(t["description"].as_str().is_some_and(|d| !d.is_empty()), "ferramenta sem descricao: {t}");
+        assert!(t["inputSchema"].is_object(), "ferramenta sem esquema: {t}");
+    }
+}
+
+#[test]
+fn guia() {
+    let t = Tmp::new("guia");
+    let mut m = Mcp::open(&t.0);
+    let overview = m.ok("guide", json!({"topic": "overview"}));
+    assert!(overview.as_str().is_some_and(|s| s.len() > 200), "overview vazio");
+    let mesh = m.ok("guide", json!({"topic": "mesh"}));
+    assert!(mesh.is_object(), "esquema do componente mesh: {mesh}");
+    m.fails("guide", json!({"topic": "nao_existe"}), "nao existe");
+}
+
+#[test]
+fn projeto_fica_dentro_da_raiz() {
+    let t = Tmp::new("raiz");
+    let mut m = Mcp::open(&t.0);
+
+    let info = m.ok("project_create", json!({"project": "sub/novo", "name": "Teste", "bundle_id": "com.teste.jogo"}));
+    assert_eq!(info["project"]["name"], "Teste", "{info}");
+    assert!(t.0.join("sub/novo/forja.json").is_file(), "o projeto nao foi criado dentro da raiz");
+    assert!(t.0.join("sub/novo/scenes/main.scene.json").is_file());
+
+    // Caminho absoluto dentro da raiz e aceito.
+    let abs = t.0.join("sub/novo");
+    m.ok("project_info", json!({"project": abs}));
+
+    // Fora da raiz: nada e lido nem criado.
+    let fora = t.0.parent().unwrap().to_path_buf();
+    m.fails("project_info", json!({"project": fora}), "caminho invalido");
+    m.fails("project_info", json!({"project": "/Users"}), "caminho invalido");
+    m.fails("project_info", json!({"project": "../fora"}), "caminho invalido");
+    m.fails("project_info", json!({"project": "sub/../../fora"}), "caminho invalido");
+    let vizinho = t.0.parent().unwrap().join(format!("forja-mcp-vizinho-{}", std::process::id()));
+    m.fails("project_create", json!({"project": vizinho, "name": "X", "bundle_id": "com.x.y"}), "caminho invalido");
+    assert!(!vizinho.exists(), "project_create escreveu fora da raiz: {}", vizinho.display());
+
+    m.fails("project_create", json!({"project": "outro", "name": "X", "bundle_id": "Com.X"}), "bundle_id");
+    m.fails("project_create", json!({"project": "sub/novo", "name": "X", "bundle_id": "com.x.y"}), "ja existe");
+}
+
+#[test]
+fn editar_desfazer_e_validar() {
+    let t = Tmp::new("edicao");
+    let mut m = Mcp::open(&t.0);
+    m.ok("project_create", json!({"name": "Teste", "bundle_id": "com.teste.jogo"}));
+
+    let r = m.ok("scene_edit", json!({"scene": "main", "upsert": [{"id": "caixa", "position": [0, 2, 0], "components": {"mesh": {"shape": "box"}}}]}));
+    assert_eq!(r["created"], json!(["caixa"]), "{r}");
+    let seq = r["history"].as_u64().unwrap_or_else(|| panic!("scene_edit sem numero no historico: {r}"));
+    assert!(ids(&m.ok("scene_get", json!({"scene": "main"}))).contains(&"caixa".into()));
+
+    // Tudo ou nada: um item ruim e nada muda.
+    m.fails("scene_edit", json!({"scene": "main", "upsert": [{"id": "boa"}, {"id": "ruim", "components": {"mesh": {"shap": "box"}}}]}), "shap");
+    let objs = ids(&m.ok("scene_get", json!({"scene": "main"})));
+    assert!(!objs.contains(&"boa".into()), "a edicao parcial entrou: {objs:?}");
+
+    // A validacao devolve o problema com o conserto.
+    let r = m.ok("scene_edit", json!({"scene": "main", "upsert": [{"id": "caixa", "scale": [0, 1, 1]}]}));
+    assert!(r["issues"].as_array().is_some_and(|i| i.iter().any(|i| i["code"] == "bad_scale" && i["fix"].is_string())), "{r}");
+    let seq2 = r["history"].as_u64().expect("sem historico");
+    let v = m.ok("validate", json!({}));
+    assert_eq!(v["ok"], false, "{v}");
+
+    // Desfaz da mais nova para a mais antiga.
+    let h = m.ok("history", json!({}));
+    assert!(h.to_string().contains(&seq.to_string()), "historico sem a mudanca {seq}: {h}");
+    m.ok("undo", json!({"seq": seq2}));
+    assert_eq!(m.ok("validate", json!({}))["ok"], true);
+    m.ok("undo", json!({"seq": seq}));
+    let objs = ids(&m.ok("scene_get", json!({"scene": "main"})));
+    assert!(!objs.contains(&"caixa".into()), "undo nao tirou a caixa: {objs:?}");
+}
+
+#[test]
+fn scripts() {
+    let t = Tmp::new("scripts");
+    let mut m = Mcp::open(&t.0);
+    m.ok("project_create", json!({"name": "Teste", "bundle_id": "com.teste.jogo"}));
+    let r = m.ok("script_write", json!({"path": "scripts/bom.rhai", "source": "fn on_update(dt) { let x = 1; }"}));
+    assert_eq!(r["ok"], true, "{r}");
+    let r = m.ok("script_write", json!({"path": "scripts/ruim.rhai", "source": "fn on_update(dt) {\n  let x = ;\n}"}));
+    assert_eq!(r["ok"], false, "{r}");
+    assert!(r["error"].as_str().is_some_and(|e| e.contains("line 2")), "o erro precisa da linha: {r}");
+    m.fails("script_write", json!({"path": "scripts/a.txt", "source": ""}), ".rhai");
+    m.fails("script_write", json!({"path": "../fora.rhai", "source": ""}), "caminho invalido");
+    assert!(!t.0.parent().unwrap().join("fora.rhai").exists());
+}
