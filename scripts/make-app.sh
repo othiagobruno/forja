@@ -5,7 +5,8 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 cargo build --release -p forja_editor -p forja_cli -p forja_player
 A=dist/Forja.app/Contents; rm -rf dist/Forja.app; mkdir -p $A/MacOS $A/Resources
-cp target/release/forja_editor target/release/forja target/release/forja_player $A/MacOS/
+R="${CARGO_TARGET_DIR:-target}/release"
+cp "$R/forja_editor" "$R/forja" "$R/forja_player" $A/MacOS/
 T=$(mktemp -d); sips -s format png -z 1024 1024 assets/icon.svg --out $T/i.png >/dev/null
 mkdir $T/i.iconset
 for s in 16 32 128 256 512; do sips -z $s $s $T/i.png --out $T/i.iconset/icon_${s}x${s}.png >/dev/null; d=$((s*2)); sips -z $d $d $T/i.png --out $T/i.iconset/icon_${s}x${s}@2x.png >/dev/null; done

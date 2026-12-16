@@ -191,7 +191,7 @@ fn ground(q: Query<(Entity, &Obj, &Transform), With<RigidBody>>, space: SpatialQ
         let Some((shape, size)) = spawn::collider_shape(c) else { continue };
         let half = if shape == core::Shape::Sphere { size[0] } else { size[1] } * t.scale.y / 2.0;
         let filter = SpatialQueryFilter::from_excluded_entities([e]);
-        let hit = space.cast_ray_predicate(t.translation.into(), Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some();
+        let hit = space.cast_ray_predicate(t.translation, Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some();
         if let Some(s) = sc.shared.lock().unwrap().objs.get_mut(&o.def.id) { s.grounded = hit; }
     }
 }
@@ -218,7 +218,7 @@ fn tapped(world: &mut World, taps: Vec<Vec2>) -> Vec<String> {
     let Some((cam, g)) = cams.iter().next() else { return vec![] };
     taps.into_iter().filter_map(|p| {
         let ray = cam.viewport_to_world(g, p).ok()?;
-        let hit = space.cast_ray(ray.origin.into(), ray.direction, 500.0, true, &SpatialQueryFilter::default())?;
+        let hit = space.cast_ray(ray.origin, ray.direction, 500.0, true, &SpatialQueryFilter::default())?;
         Some(objs.get(hit.entity).ok()?.def.id.clone())
     }).collect()
 }

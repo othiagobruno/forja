@@ -13,6 +13,8 @@ pub enum Target { IosSimulator, Android }
 fn engine() -> PathBuf {
     std::env::var_os("FORJA_HOME").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap().into())
 }
+/// Pasta de build do cargo: respeita CARGO_TARGET_DIR (target compartilhado do time).
+fn target_dir() -> PathBuf { std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|| engine().join("target")) }
 fn home(p: &str) -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(p) }
 fn exec(c: &mut Command, what: &str) -> Result<(), String> {
     let path = std::env::var("PATH").unwrap_or_default();
@@ -53,7 +55,7 @@ fn ios(root: &Path, p: &Project) -> Result<Value, String> {
     let app = root.join(".forja/ios/Game.app");
     let _ = fs::remove_dir_all(&app);
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
-    fs::copy(engine().join("target").join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
+    fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
     assets(root, &app.join("assets"))?;
     let o = match p.orientation { Orientation::Portrait => "<string>UIInterfaceOrientationPortrait</string>", Orientation::Landscape => "<string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string>" };
     let name = xml(&p.name).replace("\\'", "'");

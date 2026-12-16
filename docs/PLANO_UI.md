@@ -1,0 +1,96 @@
+# Plano: editor desktop completo com o design system Brasa
+
+Versão 1, 16/12/2026. Dono: Rodrigo (CTO). Design system: `DESIGN_SYSTEM.md` (mesma pasta).
+
+## Situação hoje
+
+- Editor em egui (`bevy_egui 0.43`), ~1.300 linhas, quase tudo em `main.rs`.
+- Tem: tela inicial, toolbar, hierarquia simples, inspetor por schema, cena/jogo/código em abas,
+  console + problemas, janela "Conectar IA", gerar APK/iOS, desfazer (inclusive da IA).
+- Falta: design system, ícones, fontes próprias, paleta de comandos, navegador de arquivos,
+  arrastar e soltar na hierarquia, multi-seleção, realce de sintaxe, várias abas de código,
+  busca, painel de build, preferências, layout que se lembra, status bar, toasts, galeria.
+
+## Regras do time (valem para todos)
+
+- Código em `/Users/thiago/Desktop/projetos/forja`, remoto GitHub privado `othiagobruno/forja`.
+- **Commit direto na main** (decisão do usuário, 16/12/2026), sem PR. Cada um trabalha no
+  próprio worktree `/Users/thiago/Desktop/projetos/forja-wt/<nome>` e, a cada commit:
+  `git pull --rebase origin main` → `scripts/check.sh` → `git commit` → `git push origin HEAD:main`.
+  Push recusado = `git pull --rebase origin main` de novo e repetir. Nunca `--force`.
+  Commits pequenos e frequentes; mensagem começa com a área (`editor:`, `core:`, `runtime:`…).
+  Ao terminar a frente, apaga o worktree.
+- Compilação: todos usam `CARGO_TARGET_DIR=/Users/thiago/Desktop/projetos/forja-target` e
+  `CARGO_BUILD_JOBS=12`. O lock do cargo vira fila; o Bevy compila uma vez só.
+  Abrir o editor (janela): um dev por vez. O roteiro de fotos roda só com a Thaís.
+- Nenhum push sem `scripts/check.sh` passando (`cargo check`, `cargo test`,
+  `cargo clippy -- -D warnings`). Mudança visual: fotos do roteiro de teste com a Thaís.
+- Rodrigo revisa os commits na main depois do push e pede correção quando precisar.
+- Quebrou a main: quem quebrou conserta na hora, antes de qualquer outra coisa.
+- Commits pequenos (até ~400 linhas). Nada de dependência nova sem avisar o Rodrigo.
+  Nada de publicar, instalar globalmente ou gastar dinheiro.
+
+## Fases e ordem
+
+```mermaid
+flowchart LR
+  F0[F0 Fundação<br/>Fernanda] --> F1[F1 Casca<br/>Fernanda]
+  F0 --> H[Hierarquia+Inspetor<br/>Dev Senior]
+  F0 --> C[Código+IA+Arquivos<br/>Caio]
+  F0 --> V[Viewport<br/>André]
+  F0 --> B[Build+Projeto<br/>Mateus]
+  F1 --> P[Paleta+Prefs<br/>Fernanda]
+  H & C & V & B & P --> Q[Polimento+QA<br/>Thaís]
+  L[Lara: fluxos, textos, critérios] -.-> F0 & H & C & V & B
+```
+
+**F0 é o gargalo**: só ela mexe na estrutura de `main.rs`. Até o merge dela, os outros estudam
+o código, escrevem a lógica isolada e não tocam em `main.rs`.
+
+## Tarefas por pessoa
+
+### Fernanda (Editor & UX), caminho crítico
+- **F0.1** Separar `main.rs` em `app.rs` + `panels/{toolbar,hierarchy,inspector,viewport,code,console,welcome,ai}.rs`, sem mudar comportamento (roteiro de teste continua passando).
+- **F0.2** `ds/tokens.rs` + fontes Inter/JetBrains Mono embutidas + ícones + `theme::apply` novo.
+- **F0.3** Componentes base do `DESIGN_SYSTEM.md` §3 + galeria `--galeria`.
+- **F1** Casca: toolbar nova, activity bar, abas do editor, painéis recolhíveis que lembram tamanho, status bar, toasts.
+- **F2** Paleta de comandos (⌘K, registro central de comandos que os outros usam), tela de preferências (⌘,), lista de atalhos (⌘⇧/), tela inicial nova (recentes em cartões, modelos).
+
+### Dev Senior | Unity Clone: Hierarquia e Inspetor
+- Hierarquia: ícone por tipo, arrastar para reordenar e mudar o pai, multi-seleção (⇧/⌘), renomear inline (F2), mostrar/ocultar, menu de contexto completo, busca com destaque.
+- Inspetor: seções recolhíveis com ícone, menu do componente (remover, resetar, copiar/colar valores), `Vec3Field`, `ColorField`, seletores de arquivo/objeto, edição de vários objetos ao mesmo tempo (fase 2).
+
+### Caio (Scripts, Core & MCP): Código, IA e Arquivos
+- Editor de código: realce de sintaxe Rhai, várias abas com indicador de não salvo, buscar/substituir, ir para linha, sublinhar erro na linha, autocompletar com a API dos scripts (`script.md`).
+- Painel IA (direita, ⌘L): status da conexão MCP, comandos prontos para Claude Code/Codex, linha do tempo do que a IA mudou com "ver" e "desfazer". Sem chat próprio com chave de API (precisa aprovação do usuário).
+- Navegador de arquivos (activity bar): árvore do projeto, criar script/cena, renomear, excluir (com confirmação), abrir no Finder. Operações em `forja_core::ops` com testes.
+
+### André (Runtime, Render & Física): Viewport
+- Grade infinita discreta, gizmos com cores de eixo do Brasa, gizmo de orientação no canto (clicar = vista), barra flutuante da cena (ferramenta, local/global, snap, vista).
+- Foco na seleção (F), contorno de seleção, clicar para selecionar na cena.
+- Aba Jogo: moldura do aparelho mais limpa, sobreposição opcional de FPS/objetos/física.
+
+### Mateus (Mobile & Builds): Build e Projeto
+- Painel Build (aba no painel inferior): escolher alvo, barra de progresso, log ao vivo, "abrir pasta", erro com o conserto sugerido.
+- Configurações do projeto: nome, id do pacote, ícone, orientação, versão, com validação.
+- Diagnóstico de ambiente (SDK Android, Xcode) mostrado como lista de checagem.
+
+### Lara (Produto)
+- Mapa de fluxos e critérios de aceite por tela (tela inicial, cena, código, IA, build, preferências).
+- Todos os textos da interface (catálogo único), revisão de voz.
+- Priorização: o que é v1 e o que fica para fase 2.
+
+### Thaís (QA)
+- Plano de testes por componente e por tela, checagem de contraste AA.
+- Estender o roteiro `FORJA_EDITOR_TEST` com fotos de todas as telas e da galeria; comparar em cada PR visual.
+- Teste de atalhos e de fluxos completos (criar jogo → editar → jogar → gerar APK).
+
+### Rodrigo (CTO)
+- Dono do `DESIGN_SYSTEM.md`, API do `ds`, revisão e merge, desbloqueio de conflitos.
+
+## Pronto quando
+
+- Nenhuma cor/tamanho fora de `ds::tokens`; nenhum emoji/símbolo solto como ícone.
+- Todas as ações na paleta de comandos; atalhos da tabela funcionando.
+- Roteiro de teste com fotos passando; contraste AA; clippy limpo.
+- Fluxo completo feito só com o editor, sem terminal, por alguém que não programa.

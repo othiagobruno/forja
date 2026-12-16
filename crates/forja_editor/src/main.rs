@@ -247,7 +247,7 @@ fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
     let (name, scene, scenes) = (d.project.name.clone(), d.name.clone(), d.scenes.clone());
     let full = ui.max_rect();
     ui.horizontal_centered(|ui| {
-        ui.menu_button(RichText::new(format!("{name}")).strong(), |ui| {
+        ui.menu_button(RichText::new(name.as_str()).strong(), |ui| {
             if ui.button("Abrir outro projeto…").clicked() { pick(ed, false); }
             if ui.button("Tela inicial").clicked() { ed.commit(true); ed.acts.push(Act::Stop); ed.doc = None; }
         });

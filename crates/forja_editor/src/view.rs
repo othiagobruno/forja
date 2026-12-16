@@ -20,6 +20,7 @@ pub fn spawn_camera(mut cmd: Commands) {
 
 /// Estado do motor que a area central le e altera.
 #[derive(bevy::ecs::system::SystemParam)]
+#[allow(clippy::type_complexity)] // consultas do Bevy
 pub struct Stage<'w, 's> {
     pub view: ResMut<'w, View>,
     images: ResMut<'w, Assets<Image>>,

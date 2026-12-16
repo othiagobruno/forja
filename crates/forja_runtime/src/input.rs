@@ -29,6 +29,7 @@ pub fn plugin(app: &mut App) {
 
 const MOUSE: u64 = u64::MAX;
 
+#[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
 fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
     windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>) {
     if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); return; }

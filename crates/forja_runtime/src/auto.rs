@@ -80,7 +80,7 @@ fn step(world: &mut World) {
         if world.resource::<Time<Virtual>>().delta().is_zero() { world.insert_resource(a); return; }
         a.tick += 1;
         let t = a.tick;
-        if t % 10 == 0 || t == 1 {
+        if t.is_multiple_of(10) || t == 1 {
             for id in &a.plan.track {
                 let p = world.resource::<Index>().0.get(id).and_then(|e| world.get::<Transform>(*e)).map(|x| x.translation);
                 a.track.entry(id.clone()).or_insert(json!([])).as_array_mut().unwrap().push(match p { Some(p) => json!([t, r(p.x), r(p.y), r(p.z)]), None => json!([t, null]) });
