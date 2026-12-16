@@ -6,7 +6,7 @@ use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, mode
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone)]
 pub struct Forja { root: PathBuf }
@@ -94,41 +94,43 @@ async fn slow(f: impl FnOnce() -> api::Res + Send + 'static) -> api::Res { tokio
 
 #[tool_router]
 impl Forja {
-    fn at(&self, p: Option<PathBuf>) -> PathBuf { p.map(|p| self.root.join(p)).unwrap_or_else(|| self.root.clone()) }
+    fn at(&self, p: Option<PathBuf>) -> Result<PathBuf, String> { project_dir(&self.root, p) }
+    /// Roda `f` na pasta do projeto, ou devolve o erro de caminho.
+    fn on(&self, p: Option<PathBuf>, f: impl FnOnce(&Path) -> api::Res) -> CallToolResult { out(self.at(p).and_then(|r| f(&r))) }
 
     #[tool(description = "Manual da engine. Leia 'overview' primeiro; depois 'script' e os componentes que for usar.", annotations(read_only_hint = true))]
     async fn guide(&self, Parameters(t): Parameters<Topic>) -> CallToolResult { out(api::guide(&t.topic)) }
 
     #[tool(description = "Cria um projeto de jogo com cena inicial, camera, luz e chao.")]
-    async fn project_create(&self, Parameters(a): Parameters<At<Create>>) -> CallToolResult { out(api::create(&self.at(a.project), &a.args.name, &a.args.bundle_id)) }
+    async fn project_create(&self, Parameters(a): Parameters<At<Create>>) -> CallToolResult { self.on(a.project, |r| api::create(r, &a.args.name, &a.args.bundle_id)) }
 
     #[tool(description = "Mostra configuracao, cenas e arquivos do projeto.", annotations(read_only_hint = true))]
-    async fn project_info(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { out(api::info(&self.at(a.project))) }
+    async fn project_info(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on(a.project, api::info) }
 
     #[tool(description = "Le uma cena: resumo, ou objetos completos quando recebe ids.", annotations(read_only_hint = true))]
-    async fn scene_get(&self, Parameters(a): Parameters<At<Get>>) -> CallToolResult { out(api::scene_get(&self.at(a.project), &a.args.scene, &a.args.ids)) }
+    async fn scene_get(&self, Parameters(a): Parameters<At<Get>>) -> CallToolResult { self.on(a.project, |r| api::scene_get(r, &a.args.scene, &a.args.ids)) }
 
     #[tool(description = "Cria, altera e remove objetos de uma cena numa so chamada, tudo ou nada. Devolve os problemas achados e como corrigir.")]
     async fn scene_edit(&self, Parameters(a): Parameters<At<Edit>>) -> CallToolResult {
         let e = a.args;
-        out(api::scene_edit(&self.at(a.project), "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
+        self.on(a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
     }
 
     #[tool(description = "Grava um script Rhai e confere a sintaxe, com linha e coluna do erro.")]
-    async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { out(api::script_write(&self.at(a.project), "mcp", &a.args.path, &a.args.source)) }
+    async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on(a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }
 
     #[tool(description = "Lista as ultimas mudancas feitas pela IA ou pela linha de comando, da mais nova para a mais antiga.", annotations(read_only_hint = true))]
-    async fn history(&self, Parameters(a): Parameters<At<History>>) -> CallToolResult { out(api::history(&self.at(a.project), a.args.limit.unwrap_or(20))) }
+    async fn history(&self, Parameters(a): Parameters<At<History>>) -> CallToolResult { self.on(a.project, |r| api::history(r, a.args.limit.unwrap_or(20))) }
 
     #[tool(description = "Desfaz uma mudanca do historico pelo numero. Recusa se a cena ou o script mudou depois; desfaca primeiro as mais novas.")]
-    async fn undo(&self, Parameters(a): Parameters<At<Undo>>) -> CallToolResult { out(api::undo(&self.at(a.project), "mcp", a.args.seq)) }
+    async fn undo(&self, Parameters(a): Parameters<At<Undo>>) -> CallToolResult { self.on(a.project, |r| api::undo(r, "mcp", a.args.seq)) }
 
     #[tool(description = "Confere todas as cenas e scripts do projeto.", annotations(read_only_hint = true))]
-    async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { out(api::check(&self.at(a.project))) }
+    async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on(a.project, api::check) }
 
     #[tool(description = "Executa o jogo sem janela com um roteiro de entradas. Devolve erros, verificacoes, posicoes e as fotos da tela. Use depois de cada mudanca.")]
     async fn run(&self, Parameters(a): Parameters<At<Run>>) -> CallToolResult {
-        let root = self.at(a.project);
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         let rep = slow(move || api::run(&root, a.args.plan)).await;
         let shots: Vec<String> = rep.as_ref().ok().and_then(|r| r["screenshots"].as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect();
         let mut res = out(rep);
@@ -140,7 +142,7 @@ impl Forja {
 
     #[tool(description = "Compila o app para ios_simulator ou android. A primeira vez leva alguns minutos.")]
     async fn build(&self, Parameters(a): Parameters<At<Build>>) -> CallToolResult {
-        let root = self.at(a.project);
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         out(slow(move || mobile::build(&root, a.args.target)).await)
     }
 
@@ -155,8 +157,36 @@ impl ServerHandler for Forja {
     }
 }
 
+/// Pasta do projeto pedida pela IA. So vale dentro da raiz do servidor: a IA nao le nem grava fora dela.
+fn project_dir(root: &Path, p: Option<PathBuf>) -> Result<PathBuf, String> {
+    let Some(p) = p else { return Ok(root.to_path_buf()) };
+    let rel = if p.is_absolute() { p.strip_prefix(root).map(Path::to_path_buf).unwrap_or(p) } else { p };
+    if rel.as_os_str().is_empty() || rel == Path::new(".") { return Ok(root.to_path_buf()); }
+    let s = rel.to_str().ok_or("caminho invalido: use letras comuns no nome da pasta")?;
+    forja_core::ops::inside(root, s).map_err(|e| format!("{e}. O servidor so mexe dentro de {}", root.display()))
+}
+
 pub async fn serve(root: PathBuf) -> Result<(), String> {
+    let root = root.canonicalize().map_err(|e| format!("pasta {}: {e}", root.display()))?;
     let s = Forja { root }.serve(rmcp::transport::stdio()).await.map_err(|e| e.to_string())?;
     s.waiting().await.map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn project_stays_inside_root() {
+        let root = Path::new("/p/jogos");
+        assert_eq!(project_dir(root, None).unwrap(), root);
+        assert_eq!(project_dir(root, Some(".".into())).unwrap(), root);
+        assert_eq!(project_dir(root, Some("ilha".into())).unwrap(), root.join("ilha"));
+        assert_eq!(project_dir(root, Some("/p/jogos/ilha".into())).unwrap(), root.join("ilha"));
+        for bad in ["/Users/thiago", "../fora", "ilha/../../fora", "/p/jogos/../fora", "/p/jogosx"] {
+            let e = project_dir(root, Some(bad.into())).unwrap_err();
+            assert!(e.contains("caminho invalido"), "{bad}: {e}");
+        }
+    }
 }
