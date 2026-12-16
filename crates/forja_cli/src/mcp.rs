@@ -1,5 +1,5 @@
 //! Servidor MCP por entrada e saida padrao.
-use crate::{api, doctor, mobile};
+use crate::{api, doctor, mobile, project};
 use base64::Engine;
 use forja_core::RunPlan;
 use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, model::*, tool, tool_handler, tool_router};
@@ -76,6 +76,11 @@ struct Run { plan: RunPlan }
 #[derive(Deserialize, JsonSchema)]
 struct Build { target: mobile::Target }
 #[derive(Deserialize, JsonSchema)]
+struct ProjectSet {
+    /// Campos a mudar: name, bundle_id, version (como 1.2.3), orientation (portrait ou landscape), start_scene, icon (PNG quadrado dentro do projeto; null tira)
+    changes: serde_json::Map<String, Value>,
+}
+#[derive(Deserialize, JsonSchema)]
 struct Doctor {
     /// android ou ios_simulator. Sem isto, confere os dois
     #[serde(default)]
@@ -106,6 +111,9 @@ impl Forja {
 
     #[tool(description = "Mostra configuracao, cenas e arquivos do projeto.", annotations(read_only_hint = true))]
     async fn project_info(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on(a.project, api::info) }
+
+    #[tool(description = "Muda as configuracoes do app (nome, id do pacote, versao, orientacao, cena inicial, icone). Confere tudo antes e nao grava nada se algum campo ficar invalido; devolve o problema e o conserto por campo.")]
+    async fn project_update(&self, Parameters(a): Parameters<At<ProjectSet>>) -> CallToolResult { self.on(a.project, |r| project::set(r, &a.args.changes)) }
 
     #[tool(description = "Le uma cena: resumo, ou objetos completos quando recebe ids.", annotations(read_only_hint = true))]
     async fn scene_get(&self, Parameters(a): Parameters<At<Get>>) -> CallToolResult { self.on(a.project, |r| api::scene_get(r, &a.args.scene, &a.args.ids)) }

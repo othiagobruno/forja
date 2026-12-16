@@ -1,6 +1,7 @@
 //! Formato de projeto e de cena da Forja. Nao depende do motor grafico: a CLI e o MCP usam so isto.
 pub mod history;
 pub mod ops;
+pub mod project;
 pub mod rename;
 pub mod rhai_lex;
 pub mod script_api;
@@ -33,6 +34,9 @@ pub struct Project {
     pub start_scene: String,
     #[serde(default)]
     pub orientation: Orientation,
+    /// Icone do app: PNG quadrado dentro do projeto (ideal 1024x1024), como images/icone.png
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
 }
 fn version() -> String { "0.1.0".into() }
 

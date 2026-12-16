@@ -1,5 +1,5 @@
 //! Monta o app de iOS (simulador) e o APK de Android, com o projeto dentro.
-use forja_core::{Orientation, Project, ops};
+use forja_core::{Orientation, Project, ops, project};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -93,6 +93,8 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     let c = crate::api::check(&root)?;
     if c["ok"] != true { return Ok(json!({"ok": false, "stage": "validate", "issues": c["scenes"], "log": log})); }
     let p = ops::load_project(&root)?;
+    let pi = project::check(&root, &p);
+    if !pi.is_empty() { return Ok(json!({"ok": false, "stage": "validate", "issues": pi, "log": log})); }
     // Falta de ferramenta vira lista com o conserto, e nao um erro do cargo ou do Gradle no meio do build.
     f.stage("environment", "Conferindo as ferramentas do computador", 0.05);
     let env = crate::doctor::report(Some(t));
@@ -115,6 +117,10 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
     assets(root, &app.join("assets"))?;
+    // Icones soltos + CFBundleIconFiles: o simulador aceita sem catalogo de assets (actool).
+    let icons = [("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.png", 180), ("AppIcon76x76@2x~ipad.png", 152)]
+        .iter().all(|(n, s)| icon(root, p, *s, &app.join(n), f));
+    let icons = if icons { "<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array></dict></dict>\n<key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string><string>AppIcon76x76</string></array></dict></dict>" } else { "" };
     let o = match p.orientation { Orientation::Portrait => "<string>UIInterfaceOrientationPortrait</string>", Orientation::Landscape => "<string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string>" };
     let name = xml(&p.name).replace("\\'", "'");
     fs::write(app.join("Info.plist"), format!(r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -126,7 +132,8 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
 <key>CFBundleDisplayName</key><string>{name}</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>{v}</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>{code}</string>
+{icons}
 <key>LSRequiresIPhoneOS</key><true/>
 <key>MinimumOSVersion</key><string>15.0</string>
 <key>CFBundleSupportedPlatforms</key><array><string>iPhoneSimulator</string></array>
@@ -141,7 +148,7 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
 <key>CADisableMinimumFrameDurationOnPhone</key><true/>
 <key>UISupportedInterfaceOrientations</key><array>{o}</array>
 </dict></plist>
-"#, id = p.bundle_id, v = p.version)).map_err(|e| e.to_string())?;
+"#, id = p.bundle_id, v = p.version, code = code(p))).map_err(|e| e.to_string())?;
     f.stage("sign", "Assinando para o simulador", 0.95);
     exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app), "assinar para o simulador", f, (0.95, 0.99), "", 1)?;
     Ok(json!({"ok": true, "app": app, "bundle_id": p.bundle_id, "bytes": size(&app),
@@ -157,11 +164,14 @@ fn android(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let _ = fs::remove_dir_all(g.join("app/src"));
     copy(&engine().join("templates/android"), &g)?;
     let main = g.join("app/src/main");
-    for f in [g.join("app/build.gradle"), main.join("AndroidManifest.xml"), main.join("res/values/strings.xml")] {
-        let s = fs::read_to_string(&f).map_err(|e| format!("{}: {e}", f.display()))?;
-        let s = s.replace("__ID__", &p.bundle_id).replace("__VERSION__", &p.version).replace("__NAME__", &xml(&p.name))
+    let icons = [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]
+        .iter().all(|(d, s)| icon(root, p, *s, &main.join(format!("res/mipmap-{d}/ic_launcher.png")), f));
+    for file in [g.join("app/build.gradle"), main.join("AndroidManifest.xml"), main.join("res/values/strings.xml")] {
+        let s = fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+        let s = s.replace("__ID__", &p.bundle_id).replace("__VERSION_CODE__", &code(p).to_string()).replace("__VERSION__", &p.version).replace("__NAME__", &xml(&p.name))
+            .replace("__ICON__", if icons { "@mipmap/ic_launcher" } else { "@android:drawable/sym_def_app_icon" })
             .replace("__ORIENTATION__", match p.orientation { Orientation::Portrait => "portrait", Orientation::Landscape => "sensorLandscape" });
-        fs::write(&f, s).map_err(|e| e.to_string())?;
+        fs::write(&file, s).map_err(|e| e.to_string())?;
     }
     assets(root, &main.join("assets"))?;
     f.stage("compile", "Compilando o jogo para Android (a primeira vez leva alguns minutos)", 0.10);
@@ -175,6 +185,19 @@ fn android(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     if !apk.is_file() { return Err("o Gradle terminou sem gerar o APK".into()); }
     Ok(json!({"ok": true, "apk": apk, "bundle_id": p.bundle_id, "bytes": size(&apk),
         "next": format!("adb install -r '{}' && adb shell monkey -p {} 1", apk.display(), p.bundle_id)}))
+}
+/// Numero de build (versionCode / CFBundleVersion) a partir da versao: 1.2.3 vira 1002003.
+fn code(p: &Project) -> u32 { project::version_code(&p.version).unwrap_or(1) }
+/// Icone do jogo (ou o da Forja, se o projeto nao tiver) no tamanho pedido, com o sips do macOS.
+/// Se nao der, o app sai com o icone padrao do sistema e o log avisa.
+fn icon(root: &Path, p: &Project, px: u32, out: &Path, f: &mut Feed) -> bool {
+    let src = p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine().join("assets/icon.svg"));
+    let _ = fs::create_dir_all(out.parent().unwrap_or(root));
+    let n = px.to_string();
+    let ok = src.is_file() && Command::new("sips").args(["-s", "format", "png", "-z", &n, &n]).arg(&src).arg("--out").arg(out)
+        .output().is_ok_and(|o| o.status.success() && out.is_file());
+    if !ok { f.line(&format!("aviso: nao deu para gerar o icone {px}x{px} de {}; o app fica com o icone padrao", src.display())); }
+    ok
 }
 fn size(p: &Path) -> u64 {
     if p.is_file() { return p.metadata().map(|m| m.len()).unwrap_or(0); }

@@ -3,6 +3,7 @@ mod api;
 mod doctor;
 mod mcp;
 mod mobile;
+mod project;
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
 use std::{io::Read, path::PathBuf};
@@ -49,6 +50,9 @@ enum Cmd {
     },
     /// Confere se o computador tem o que precisa para gerar o app (SDK Android, Xcode, Rust) e diz como resolver
     Doctor { target: Option<mobile::Target> },
+    /// Configuracoes do projeto (nome, bundle_id, version, orientation, start_scene, icon) com validacao.
+    /// Com --set, muda so os campos do JSON ("-" le da entrada padrao); icon: null tira o icone
+    Project { #[arg(long)] set: Option<String> },
     /// Servidor MCP
     Mcp,
 }
@@ -79,6 +83,8 @@ async fn main() {
         Cmd::Build { target, stream: false } => mobile::build(&p, target),
         Cmd::Build { target, stream: true } => mobile::build_with(&p, target, &mut |e| println!("{e}")),
         Cmd::Doctor { target } => Ok(doctor::report(target)),
+        Cmd::Project { set: None } => project::get(&p),
+        Cmd::Project { set: Some(j) } => parse::<serde_json::Map<String, Value>>(j).and_then(|m| project::set(&p, &m)),
         Cmd::Mcp => { if let Err(e) = mcp::serve(p).await { eprintln!("{e}"); std::process::exit(1); } return }
     };
     let (v, ok) = match r { Ok(v) => { let ok = v["ok"] != false; (v, ok) } Err(e) => (json!({"ok": false, "error": e}), false) };
