@@ -141,7 +141,7 @@ pub enum Tone { Neutral, Accent, Success, Warning, Danger, Info, Ai }
 impl Tone {
     pub const ALL: [Tone; 7] = [Tone::Neutral, Tone::Accent, Tone::Success, Tone::Warning, Tone::Danger, Tone::Info, Tone::Ai];
     fn ink(self) -> Color32 {
-        match self { Tone::Neutral => c::TEXT_SECONDARY, Tone::Accent => c::ACCENT, Tone::Success => c::SUCCESS, Tone::Warning => c::WARNING, Tone::Danger => c::DANGER, Tone::Info => c::INFO, Tone::Ai => c::AI }
+        match self { Tone::Neutral => c::TEXT_SECONDARY, Tone::Accent => c::ACCENT_TEXT, Tone::Success => c::SUCCESS, Tone::Warning => c::WARNING, Tone::Danger => c::DANGER, Tone::Info => c::INFO, Tone::Ai => c::AI }
     }
     /// Fundo: a propria cor a 16%, sobre o painel.
     fn fill(self) -> Color32 { if self == Tone::Neutral { c::BG_ACTIVE } else { c::BG_PANEL.lerp_to_gamma(self.ink(), 0.16) } }

@@ -46,14 +46,15 @@ pub fn apply(ctx: &egui::Context) {
         v.error_fg_color = c::DANGER;
         v.hyperlink_color = c::INFO;
         v.selection.bg_fill = c::BG_SELECTED;
-        v.selection.stroke = Stroke::new(1.0, c::ACCENT);
+        // Borda do campo em foco e texto do item selecionado: azul claro, legivel sobre o escuro.
+        v.selection.stroke = Stroke::new(1.0, c::ACCENT_TEXT);
         v.window_stroke = Stroke::new(1.0, c::BORDER_SUBTLE);
         v.window_corner_radius = CornerRadius::same(radius::LG);
         v.menu_corner_radius = CornerRadius::same(radius::MD);
         v.window_shadow = drop_shadow(shadow::DIALOG);
         v.popup_shadow = drop_shadow(shadow::POPOVER);
         // Brasa 2.0: campos e botoes preenchidos, sem contorno. Contorno sutil so com o mouse em cima;
-        // no foco o egui usa `selection.stroke` (acento).
+        // no foco o egui usa `selection.stroke` (destaque).
         let r = CornerRadius::same(radius::SM);
         for (w, fill, line) in [
             (&mut v.widgets.inactive, c::BG_INPUT, Stroke::NONE),

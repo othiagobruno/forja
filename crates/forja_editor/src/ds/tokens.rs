@@ -25,7 +25,7 @@ pub mod color {
     pub const BG_INPUT: Color32 = hex(0x222327);
     pub const BG_HOVER: Color32 = alpha(Color32::WHITE, pct(5));
     pub const BG_ACTIVE: Color32 = alpha(Color32::WHITE, pct(7));
-    pub const BG_SELECTED: Color32 = alpha(ACCENT, pct(14));
+    pub const BG_SELECTED: Color32 = ACCENT_MUTED;
 
     /// Divisoria de 1 px entre paineis, sempre.
     pub const BORDER_SUBTLE: Color32 = hex(0x26272B);
@@ -41,18 +41,22 @@ pub mod color {
     /// Icones neutros: cor so em estado (selecionado, erro, jogando).
     pub const ICON: Color32 = hex(0x8B8F98);
 
-    pub const ACCENT: Color32 = hex(0xFF7A3D);
-    pub const ACCENT_HOVER: Color32 = hex(0xFF8F5C);
-    pub const ACCENT_MUTED: Color32 = alpha(ACCENT, pct(16));
-    /// Texto sobre acento e sobre botoes de estado: texto claro nao passa AA.
-    pub const ON_ACCENT: Color32 = hex(0x140A04);
+    /// Destaque azul (BRASA_2 §2.2a, decisao do usuario): botao primario, foco, selecao, progresso.
+    pub const ACCENT: Color32 = hex(0x2F6FEB);
+    pub const ACCENT_HOVER: Color32 = hex(0x3F7DF0);
+    /// Texto e icone no destaque sobre o fundo escuro (links, aba ativa).
+    pub const ACCENT_TEXT: Color32 = hex(0x6CA0FF);
+    pub const ACCENT_MUTED: Color32 = alpha(ACCENT, pct(18));
+    /// Texto sobre o destaque azul: branco (4,7:1).
+    pub const ON_ACCENT: Color32 = Color32::WHITE;
+    /// Texto sobre botoes de estado (verde, vermelho): texto claro nao passa AA.
     pub const ON_STATE: Color32 = hex(0x140A04);
-    pub const FOCUS_RING: Color32 = ACCENT;
+    pub const FOCUS_RING: Color32 = ACCENT_TEXT;
 
     pub const SUCCESS: Color32 = hex(0x3FB97A);
     pub const WARNING: Color32 = hex(0xE5A84B);
     pub const DANGER: Color32 = hex(0xEF5B5B);
-    pub const INFO: Color32 = hex(0x5B9BFF);
+    pub const INFO: Color32 = hex(0x38BDF8);
     pub const AI: Color32 = hex(0xA78BFA);
 
     pub const AXIS: [Color32; 3] = [hex(0xEF5B5B), hex(0x3FB97A), hex(0x5B9BFF)];
@@ -153,7 +157,7 @@ mod tests {
     fn transparencias_pre_multiplicadas() {
         assert_eq!(pct(5), 13);
         assert_eq!(color::BG_HOVER, Color32::from_rgba_premultiplied(13, 13, 13, 13));
-        assert_eq!(color::BG_SELECTED.a(), 36);
-        assert!(color::BG_SELECTED.r() <= 36);
+        assert_eq!(color::BG_SELECTED.a(), 46);
+        assert!(color::BG_SELECTED.b() <= 46);
     }
 }

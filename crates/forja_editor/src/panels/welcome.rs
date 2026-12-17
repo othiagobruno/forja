@@ -1,7 +1,7 @@
 //! Tela inicial: criar um jogo novo ou abrir um projeto.
 use super::console::tint;
 use crate::{app::{pick, plain}, doc::*, ds::tokens::text, theme::*};
-use bevy_egui::egui::{self, Align, Color32, Layout, RichText};
+use bevy_egui::egui::{self, Align, Layout, RichText};
 use forja_core::ops;
 
 /// Pasta com a casa do usuario trocada por "~", como no Finder.
@@ -26,7 +26,7 @@ pub fn welcome(ui: &mut egui::Ui, ed: &mut Ed) {
                     ui.label(RichText::new("Novo jogo").strong());
                     ui.horizontal(|ui| {
                         ui.add(egui::TextEdit::singleline(&mut ed.new_name).desired_width(270.0).margin(egui::Margin::symmetric(8, 6)));
-                        if ui.add_enabled(!plain(&ed.new_name).is_empty(), egui::Button::new(RichText::new("Criar…").strong().color(Color32::BLACK)).fill(ACCENT)).clicked() { pick(ed, true); }
+                        if ui.add_enabled(!plain(&ed.new_name).is_empty(), egui::Button::new(RichText::new("Criar…").strong().color(crate::ds::tokens::color::ON_ACCENT)).fill(ACCENT)).clicked() { pick(ed, true); }
                     });
                     ui.add_space(12.0);
                     if ui.button("Abrir um projeto…").clicked() { pick(ed, false); }
