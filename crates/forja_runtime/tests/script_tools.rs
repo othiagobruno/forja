@@ -1,0 +1,95 @@
+//! Raios, temporizadores e movimento suave vistos pelos scripts, sem janela.
+use forja_core::{RunPlan, ops};
+use serde_json::{Value, json};
+
+/// `script` e o arquivo inteiro do objeto "juiz". Devolve o relatorio.
+fn run(name: &str, frames: u32, objects: Value, script: &str, expect: &[&str]) -> Value {
+    let root = std::env::temp_dir().join(format!("forja-ferramentas-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    ops::create_project(&root, "Ferramentas", "com.teste.ferramentas").unwrap();
+    let mut s = ops::load_scene(&root, "main").unwrap();
+    ops::upsert(&mut s, objects.as_array().unwrap()).unwrap();
+    ops::upsert(&mut s, &[json!({"id": "juiz", "position": [0, 50, 0], "components": {"script": {"path": "scripts/j.rhai"}}})]).unwrap();
+    ops::write(&root.join("scripts/j.rhai"), script).unwrap();
+    ops::save_scene(&root, "main", &s).unwrap();
+    let bad: Vec<_> = forja_core::validate::validate(&root, &s).into_iter().filter(|i| i.level == "error").collect();
+    assert!(bad.is_empty(), "{bad:?}");
+    let out = root.join("out");
+    forja_runtime::auto::run(&root, RunPlan { frames, expect: expect.iter().map(|s| s.to_string()).collect(), track: vec!["a".into()], ..Default::default() }, &out);
+    let r = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    r
+}
+fn play(name: &str, frames: u32, objects: Value, script: &str, expect: &[&str]) {
+    let r = run(name, frames, objects, script, expect);
+    assert_eq!(r["ok"], true, "{name}: {r:#}");
+}
+fn cube(id: &str, p: [f32; 3], body: &str) -> Value {
+    json!({"id": id, "position": p, "components": {"mesh": {"shape": "box"}, "collider": {}, "rigidbody": {"kind": body}}})
+}
+
+#[test]
+fn raycast_hits_what_is_ahead() {
+    let mut sensor = cube("zona", [0.0, 20.0, -2.0], "static");
+    sensor["components"]["collider"]["sensor"] = json!(true);
+    let mut kid = cube("filho", [0.0, 0.0, -1.0], "static");
+    kid["parent"] = json!("a");
+    kid["components"].as_object_mut().unwrap().remove("rigidbody");
+    let r = [("bate", "raycast(\"a\", 0, 0, -1, 50)"), ("curto", "raycast(\"a\", 0, 0, -1, 3)"), ("ponto", "raycast_from(5, 20, 0, 0, 0, -3, 50)")];
+    let set: String = r.iter().map(|(k, e)| format!("set_var(\"{k}\", {e});")).collect();
+    play("raio", 10, json!([cube("a", [0.0, 20.0, 0.0], "static"), kid, sensor, cube("muro", [0.0, 20.0, -10.0], "static"), cube("alvo", [0.0, 20.0, -20.0], "static"), cube("livre", [8.0, 20.0, 0.0], "static")]),
+        &format!("fn on_update(dt) {{ if time() > 0.1 {{ {set} set_var(\"perto\", nearby(\"a\", 9)); set_var(\"mundo\", world_position(\"filho\")); }} }}"),
+        &["get_var(\"bate\").hit && get_var(\"bate\").id == \"muro\"", "(get_var(\"bate\").distance - 9.5).abs() < 0.01", "(get_var(\"bate\").z + 9.5).abs() < 0.01 && get_var(\"bate\").normal.z > 0.99",
+            "!get_var(\"curto\").hit && get_var(\"curto\").id == \"\"", "!get_var(\"ponto\").hit",
+            "sees(\"a\", \"muro\") && !sees(\"a\", \"alvo\") && sees(\"a\", \"livre\")",
+            "get_var(\"perto\")[0] == \"filho\" && get_var(\"perto\")[1] == \"zona\" && get_var(\"perto\")[2] == \"livre\" && get_var(\"perto\").len() == 3",
+            "(get_var(\"mundo\").y - 20.0).abs() < 0.01 && (distance(\"filho\", \"muro\") - 9.0).abs() < 0.01"]);
+}
+#[test]
+fn look_at_points_forward() {
+    play("olhar", 5, json!([cube("a", [0.0, 20.0, 0.0], "static")]), "fn on_start() { look_at(\"a\", 10, 20, 0); }",
+        &["forward(\"a\").x > 0.999", "(rotation(\"a\").y + 90.0).abs() < 0.1"]);
+}
+#[test]
+fn timers_fire_on_time() {
+    play("tempo", 180, json!([cube("a", [0.0, 20.0, 0.0], "static")]), r#"
+        fn on_start() { this.n = 0; after(1, "uma"); after(0.5, "outra"); after(2, "nunca"); every(0.25, "bate"); }
+        fn on_update(dt) { every(0.25, "bate"); if time() > 1.5 { cancel("nunca"); } if time() > 2.1 { cancel("bate"); } }
+        fn uma() { set_var("uma", time()); }
+        fn outra() { set_var("outra", time()); destroy("a"); }
+        fn nunca() { set_var("nunca", true); }
+        fn bate() { this.n += 1; set_var("n", this.n); }"#,
+        &["(get_var(\"uma\") - 1.0).abs() < 0.04", "(get_var(\"outra\") - 0.5).abs() < 0.04", "!exists(\"a\")", "get_var(\"nunca\") == ()", "get_var(\"n\") == 8"]);
+}
+#[test]
+fn wrong_names_are_explained() {
+    for (name, code, text) in [("funcao", "after(1, \"nada\")", "nao tem a funcao 'nada'"), ("curva", "move_to(this.id, 0, 0, 0, 1, \"lenta\")", "use linear, smooth")] {
+        let r = run(name, 5, json!([]), &format!("fn on_start() {{ {code}; }}"), &[]);
+        assert!(r["ok"] == false && r.to_string().contains(text), "{r:#}");
+    }
+}
+#[test]
+fn moves_turns_and_grows() {
+    play("suave", 120, json!([{"id": "a", "position": [0, 20, 0], "components": {"mesh": {"shape": "box"}, "collider": {}}}, {"id": "b", "position": [5, 20, 0], "components": {"mesh": {"shape": "box"}}}]), r#"
+        fn on_start() { move_to("a", 4, 20, 0, 1); rotate_to("a", 0, 90, 0, 1); scale_to("a", 2, 2, 2, 1, "back"); move_to("b", 5, 30, 0, 1, "linear"); after(0.5, "meio"); }
+        fn on_update(dt) { if time() > 1.2 { set_var("topo", raycast_from(4, 25, 0, 0, -1, 0, 10)); } }
+        fn meio() { set_var("meio", position("a").x); stop("b"); set_var("parou", position("b").y); }"#,
+        &["(get_var(\"meio\") - 2.0).abs() < 0.2", "(position(\"a\").x - 4.0).abs() < 0.001", "(rotation(\"a\").y - 90.0).abs() < 0.1", "(position(\"b\").y - get_var(\"parou\")).abs() < 0.2", "(get_var(\"topo\").y - 21.0).abs() < 0.02"]);
+}
+/// Plataforma cinematica carrega quem esta em cima, sobe sem atravessar e para no lugar certo.
+#[test]
+fn platform_carries_bodies() {
+    let mut lift = cube("a", [0.0, 5.0, 0.0], "kinematic");
+    lift["scale"] = json!([4, 0.5, 4]);
+    play("elevador", 240, json!([lift, cube("caixa", [0.0, 5.76, 0.0], "dynamic")]), "fn on_start() { move_to(\"a\", 0, 9, 0, 2); }",
+        &["(position(\"a\").y - 9.0).abs() < 0.001", "(position(\"caixa\").y - 9.75).abs() < 0.05", "velocity(\"a\").y == 0.0"]);
+}
+/// Corpo dinamico vai ate o ponto, mas um muro no caminho segura.
+#[test]
+fn dynamic_body_respects_walls() {
+    let mut wall = cube("muro", [5.0, 20.0, 0.0], "static");
+    wall["scale"] = json!([1, 10, 10]);
+    play("muro", 180, json!([cube("a", [0.0, 20.0, 0.0], "dynamic"), wall, cube("b", [0.0, 30.0, 0.0], "dynamic")]),
+        "fn on_start() { move_to(\"a\", 10, 20, 0, 2.5); move_to(\"b\", 10, 30, 0, 2.5); } fn on_update(dt) { if time() > 2.4 && time() < 2.45 { set_var(\"a\", position(\"a\")); set_var(\"b\", position(\"b\")); } }",
+        &["get_var(\"a\").x < 4.2", "get_var(\"b\").x > 9.7 && (get_var(\"b\").y - 30.0).abs() < 0.1"]);
+}

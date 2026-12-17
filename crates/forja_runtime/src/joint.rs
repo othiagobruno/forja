@@ -16,7 +16,7 @@ struct Spring { hz: f32 }
 pub fn plugin(app: &mut App) { app.add_systems(FixedUpdate, (tune, watch).chain().after(script::run).run_if(running)); }
 
 /// Posicao e giro no mundo, sem esperar o motor propagar os pais.
-fn pose(world: &World, e: Entity) -> Transform {
+pub fn pose(world: &World, e: Entity) -> Transform {
     let mut t = world.get::<Transform>(e).copied().unwrap_or_default();
     let mut cur = e;
     while let Some(p) = world.get::<ChildOf>(cur) { cur = p.parent(); t = world.get::<Transform>(cur).copied().unwrap_or_default() * t; }

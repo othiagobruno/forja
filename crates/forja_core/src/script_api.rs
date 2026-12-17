@@ -2,7 +2,7 @@
 //! (teste em forja_runtime), e o manual da IA, o autocompletar do editor e a validacao saem daqui.
 //!
 //! Nome de parametro diz o tipo: `id`, `id2` e `molde` sao ids de objeto; `acao` e nome de botao ou
-//! joystick; `tag`, `arquivo`, `nome` (variavel ou progresso) e `cena` sao textos de outro tipo.
+//! joystick; `funcao` e uma funcao do proprio script; `curva` e um nome de curva; `tag`, `arquivo`, `nome` (variavel ou progresso) e `cena` sao textos de outro tipo.
 
 /// Uma funcao de script. Funcoes com o mesmo nome e numero diferente de parametros sao entradas separadas.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -36,6 +36,19 @@ pub const FUNCS: &[Func] = &[
     f("Objeto", "translate", XYZ, "", "Move o objeto somando x, y, z à posição, sem física."),
     f("Objeto", "set_rotation", XYZ, "", "Gira o objeto para estes graus."),
     f("Objeto", "set_scale", XYZ, "", "Muda o tamanho; 1 = original. Mínimo 0,001."),
+    f("Objeto", "world_position", &["id"], "#{x, y, z}", "Posição no mundo, mesmo de um filho (position de um filho é em relação ao pai)."),
+    f("Objeto", "forward", &["id"], "#{x, y, z}", "Direção para onde o objeto aponta (-z dele), com tamanho 1."),
+    f("Objeto", "look_at", XYZ, "", "Vira a frente do objeto para este ponto do mundo. Para não inclinar, passe o próprio y."),
+    f("Movimento suave", "move_to", &["id", "x", "y", "z", "segundos"], "", "Leva o objeto até esta posição, suave no começo e no fim. Corpo cinemático carrega e empurra quem encosta."),
+    f("Movimento suave", "move_to", &["id", "x", "y", "z", "segundos", "curva"], "", "Com curva: linear, smooth, in, out, back, bounce ou elastic."),
+    f("Movimento suave", "rotate_to", &["id", "x", "y", "z", "segundos"], "", "Gira até estes graus pelo caminho mais curto. Volta completa: set_spin."),
+    f("Movimento suave", "rotate_to", &["id", "x", "y", "z", "segundos", "curva"], "", "O mesmo, com curva."),
+    f("Movimento suave", "scale_to", &["id", "x", "y", "z", "segundos"], "", "Muda o tamanho aos poucos."),
+    f("Movimento suave", "scale_to", &["id", "x", "y", "z", "segundos", "curva"], "", "O mesmo, com curva."),
+    f("Movimento suave", "stop", &["id"], "", "Interrompe move_to, rotate_to e scale_to onde estiverem."),
+    f("Tempo", "after", &["segundos", "funcao"], "", "Chama uma função sem parâmetros deste script uma vez, depois deste tempo: after(2, \"explodir\"). Cada chamada marca mais uma."),
+    f("Tempo", "every", &["segundos", "funcao"], "", "Chama a função deste script de tempos em tempos. Repetir o mesmo pedido não reinicia a contagem."),
+    f("Tempo", "cancel", &["funcao"], "", "Desmarca after e every desta função neste objeto."),
     f("Física", "velocity", &["id"], "#{x, y, z}", "Velocidade em metros por segundo."),
     f("Física", "set_velocity", XYZ, "", "Define a velocidade de um corpo dinâmico ou cinemático."),
     f("Física", "impulse", XYZ, "", "Empurrão instantâneo; corpos mais pesados mudam menos."),
@@ -51,6 +64,10 @@ pub const FUNCS: &[Func] = &[
     f("Busca", "has_tag", &["id", "tag"], "verdadeiro ou falso", "O objeto tem esta tag."),
     f("Busca", "find_tag", &["tag"], "lista de ids", "Todos os objetos com esta tag."),
     f("Busca", "distance", &["id", "id2"], "número", "Metros entre dois objetos."),
+    f("Busca", "nearby", &["id", "metros"], "lista de ids", "Objetos até esta distância, do mais perto ao mais longe, sem ele mesmo."),
+    f("Busca", "raycast", &["id", "x", "y", "z", "metros"], "#{hit, id, distance, x, y, z, normal}", "Raio do centro do objeto na direção x, y, z: diz o primeiro collider no caminho. Não conta ele mesmo, os filhos nem sensores. Sem nada: hit = false."),
+    f("Busca", "raycast_from", &["x", "y", "z", "dx", "dy", "dz", "metros"], "#{hit, id, distance, x, y, z, normal}", "O mesmo, a partir de um ponto do mundo."),
+    f("Busca", "sees", &["id", "id2"], "verdadeiro ou falso", "Não há nenhum collider entre os centros dos dois."),
     f("Criar", "create", &["molde", "x", "y", "z"], "id novo", "Cria uma cópia de um molde (objeto com active: false), com os filhos."),
     f("Criar", "destroy", &["id"], "", "Remove o objeto e os filhos."),
     f("Aparência", "set_text", &["id", "valor"], "", "Troca o texto de um text ou button."),
