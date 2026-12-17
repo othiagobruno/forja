@@ -153,6 +153,7 @@ pub fn scene(world: &mut World, scene: core::Scene) {
     let live = live_objects(&scene);
     for o in &live { object(world, o.clone().into_owned()); }
     for o in &live { link(world, o); }
+    for o in &live { parts::place(world, o); }
     for o in &live { join(world, o); }
 }
 /// Depois de ligar os pais, para os dois lados ja estarem no lugar certo.
@@ -183,12 +184,14 @@ pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
         o.parent = if f == id { None } else { o.parent.as_deref().map(name) };
         if f == id { o.position = pos.into(); }
         o.id = name(f);
+        if let Some(p) = o.components.model_part.as_mut() && family.contains(&p.of) { p.of = name(&p.of); }
         // Juntas entre partes do mesmo molde ligam as partes da copia.
         if let Some(t) = o.components.joint.as_mut().and_then(|j| j.to.as_mut()) && family.contains(t) { *t = name(t); }
         made.push(o);
     }
     for o in &made { object(world, o.clone()); }
     for o in &made { link(world, o); }
+    for o in &made { parts::place(world, o); }
     for o in &made { join(world, o); }
 }
 
@@ -209,8 +212,11 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         if s.pixel_art { thrift::sharpen(world, &s.image); }
     }
     if let Some(m) = &c.tilemap { tilemap::attach(world, e, &id, m); }
+    if let Some(t) = &c.terrain { crate::terrain::attach(world, e, &id, t); }
     if let Some(m) = &c.model { model(world, e, m); }
+    if let Some(l) = &c.lod { crate::lod::attach(world, e, l); }
     if let Some(m) = &c.materials { crate::material::attach(world, e, m); }
+    if let Some(s) = &c.shader { crate::wgsl::attach(world, e, s); }
     if let Some(l) = &c.light { light(world, e, l); }
     if let Some(k) = &c.camera {
         let target = world.get_resource::<OffscreenTarget>().cloned();
@@ -231,13 +237,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         Some((path, fit)) => hull::collider(world, path, fit),
         None => collider_shape(&c).map(|(shape, size)| collider(shape, size)),
     };
-    if let (Some(shape), Some(k)) = (shape, &c.collider) {
-        let mut w = world.entity_mut(e);
-        w.insert((shape, Friction::new(k.friction), Restitution::new(k.bounce), CollisionEventsEnabled));
-        if k.sensor { w.insert(Sensor); }
-        // Com script, o objeto costuma ser movido todo quadro: cinematico custa menos que mover um estatico.
-        if c.rigidbody.is_none() { w.insert(if c.script.is_some() { RigidBody::Kinematic } else { RigidBody::Static }); }
-    }
+    if let Some(s) = shape { solid(world, e, &c, s); }
     if let Some(b) = &c.rigidbody {
         let kind = match b.kind { BodyKind::Dynamic => RigidBody::Dynamic, BodyKind::Static => RigidBody::Static, BodyKind::Kinematic => RigidBody::Kinematic };
         let mut lock = LockedAxes::new();
@@ -256,10 +256,20 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     if c.path_graph.is_some() { world.entity_mut(e).insert(crate::paths::Graph); }
     if let Some(w) = &c.crowd && !world.contains_resource::<EditMode>() { crate::pool::attach(world, e, w); }
     if let Some(t) = &c.timeline { crate::timeline::attach(world, e, t); }
+    if let Some(k) = &c.ik { crate::ik::attach(world, e, k); }
     if let Some(a) = &c.audio { fx::sound(world, &a.path, a.volume, a.looped, Some(e)); }
     fx::ui(world, e, &c);
     if let Some(s) = &c.script && script { script::attach(world, &id, s); }
     e
+}
+/// Liga a forma de colisao no objeto.
+pub fn solid(world: &mut World, e: Entity, c: &Components, shape: avian3d::prelude::Collider) {
+    let Some(k) = &c.collider else { return };
+    let mut w = world.entity_mut(e);
+    w.insert((shape, Friction::new(k.friction), Restitution::new(k.bounce), CollisionEventsEnabled));
+    if k.sensor { w.insert(Sensor); }
+    // Com script, o objeto costuma ser movido todo quadro: cinematico custa menos que mover um estatico.
+    if c.rigidbody.is_none() { w.insert(if c.script.is_some() { RigidBody::Kinematic } else { RigidBody::Static }); }
 }
 /// Poe ou troca o modelo do objeto.
 pub fn model(world: &mut World, e: Entity, m: &core::Model) {

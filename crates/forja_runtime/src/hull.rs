@@ -15,9 +15,9 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Shapes>().init_resource::<Changed>().add_systems(Update, (notice, refit).chain());
 }
 /// Solta as formas dos modelos que a cena nao usa.
-pub fn keep(world: &mut World, models: &std::collections::HashSet<&str>) { world.resource_mut::<Shapes>().0.retain(|(p, _), _| models.contains(p.as_str())); }
+pub fn keep(world: &mut World, models: &std::collections::HashSet<&str>) { world.resource_mut::<Shapes>().0.retain(|(p, _), _| models.contains(p.split('#').next().unwrap_or(p))); }
 /// Esquece as formas de um arquivo; as outras continuam guardadas.
-fn forget(shapes: &mut HashMap<(String, bool), Collider>, path: &str) { shapes.retain(|(p, _), _| p != path); }
+fn forget(shapes: &mut HashMap<(String, bool), Collider>, path: &str) { shapes.retain(|(p, _), _| p.split('#').next() != Some(path)); }
 
 /// Tempo real: um .glb salvo de novo vira collider novo nos objetos que usam a forma dele.
 fn notice(mut ev: MessageReader<AssetEvent<Gltf>>, server: Res<AssetServer>, mut changed: ResMut<Changed>) {
@@ -49,7 +49,28 @@ pub fn collider(world: &mut World, path: &str, fit: Fit) -> Option<Collider> {
     let nodes = world.resource::<Assets<GltfNode>>();
     let mut inner = std::collections::HashSet::new();
     for n in g.nodes.iter().filter_map(|h| nodes.get(h)) { inner.extend(n.children.iter().map(|c| c.id())); }
-    let mut todo: Vec<(Handle<GltfNode>, Transform)> = g.nodes.iter().filter(|h| !inner.contains(&h.id())).map(|h| (h.clone(), Transform::IDENTITY)).collect();
+    let todo = g.nodes.iter().filter(|h| !inner.contains(&h.id())).map(|h| (h.clone(), Transform::IDENTITY)).collect();
+    let c = shape(world, todo, fit);
+    match &c {
+        Some(c) => { world.resource_mut::<Shapes>().0.insert(key, c.clone()); }
+        None => script::error(world, format!("nao deu para criar o collider de '{path}'; use collider.shape e collider.size")),
+    }
+    c
+}
+/// Collider de uma parte do modelo, visto dela mesma: sem a pose que ela tem no arquivo.
+pub fn part(world: &mut World, path: &str, name: &str, node: Handle<GltfNode>, fit: Fit) -> Option<Collider> {
+    let key = (format!("{path}#{name}"), fit == Fit::Exact);
+    if let Some(c) = world.resource::<Shapes>().0.get(&key) { return Some(c.clone()); }
+    let undo = world.resource::<Assets<GltfNode>>().get(&node)?.transform.to_matrix().inverse();
+    let c = shape(world, vec![(node, Transform::from_matrix(undo))], fit);
+    match &c {
+        Some(c) => { world.resource_mut::<Shapes>().0.insert(key, c.clone()); }
+        None => script::error(world, format!("a parte '{name}' de '{path}' nao tem malha para virar collider; use collider.shape e collider.size")),
+    }
+    c
+}
+fn shape(world: &World, mut todo: Vec<(Handle<GltfNode>, Transform)>, fit: Fit) -> Option<Collider> {
+    let nodes = world.resource::<Assets<GltfNode>>();
     let (mut points, mut faces) = (vec![], vec![]);
     while let Some((h, up)) = todo.pop() {
         let Some(n) = nodes.get(&h) else { continue };
@@ -69,12 +90,7 @@ pub fn collider(world: &mut World, path: &str, fit: Fit) -> Option<Collider> {
             faces.extend(ix.as_chunks::<3>().0.iter().map(|f| f.map(|i| i + base)));
         }
     }
-    let c = if points.len() < 3 { None } else if fit == Fit::Exact { Collider::try_trimesh(points, faces).ok() } else { Collider::convex_hull(&points) };
-    match &c {
-        Some(c) => { world.resource_mut::<Shapes>().0.insert(key, c.clone()); }
-        None => script::error(world, format!("nao deu para criar o collider de '{path}'; use collider.shape e collider.size")),
-    }
-    c
+    if points.len() < 3 { None } else if fit == Fit::Exact { Collider::try_trimesh(points, faces).ok() } else { Collider::convex_hull(&points) }
 }
 
 #[cfg(test)]

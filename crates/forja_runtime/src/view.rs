@@ -143,4 +143,13 @@ mod tests {
         let draws = rep["timing"]["camera_view_draws"].as_u64().unwrap();
         assert!((9..=12).contains(&draws), "redesenhos: {draws}");
     }
+
+    #[test]
+    fn default_box_stays_inside_the_screen() {
+        let d = forja_core::CameraView::default();
+        for screen in [[1280.0, 720.0], [720.0, 1280.0], [390.0, 844.0]] {
+            let [x, y, w, h] = forja_core::ui_rect(d.anchor, d.offset, d.size, screen);
+            assert!(x >= 0.0 && y >= 0.0 && x + w <= screen[0] && y + h <= screen[1], "{screen:?}: {:?}", [x, y, w, h]);
+        }
+    }
 }

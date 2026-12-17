@@ -62,7 +62,7 @@ pub mod add {
     /// `add.mapa_blocos`
     pub const MAPA_BLOCOS: Txt = Txt(["Mapa de blocos", "Mapa de blocos"]);
     /// `add.terreno`
-    pub const TERRENO: Txt = Txt(["Terreno", "Terreno"]);
+    pub const TERRENO: Txt = Txt(["Terreno", "Terrain"]);
     /// `add.grupo.dois_d`
     pub const GRUPO_DOIS_D: Txt = Txt(["2D", "2D"]);
     /// `add.grupo.mundo`
@@ -469,6 +469,14 @@ pub mod campo {
     pub const ENGINE_CURVE: Txt = Txt(["Curva do motor", "Curva do motor"]);
     /// `campo.camber`
     pub const CAMBER: Txt = Txt(["Cambagem", "Cambagem"]);
+    /// `campo.steer_angle`
+    pub const STEER_ANGLE: Txt = Txt(["Giro da roda", "Steer angle"]);
+    /// `campo.wheel_offset`
+    pub const WHEEL_OFFSET: Txt = Txt(["Afastamento", "Spread"]);
+    /// `campo.of`
+    pub const OF: Txt = Txt(["Do objeto", "Model object"]);
+    /// `campo.part`
+    pub const PART: Txt = Txt(["Peça", "Part"]);
     /// `campo.to`
     pub const TO: Txt = Txt(["Preso em", "Preso em"]);
     /// `campo.anchor_junta`
@@ -546,19 +554,21 @@ pub mod campo {
     /// `campo.turn`
     pub const TURN: Txt = Txt(["Vira sozinho", "Vira sozinho"]);
     /// `campo.heightmap`
-    pub const HEIGHTMAP: Txt = Txt(["Relevo", "Relevo"]);
-    /// `campo.max_height`
-    pub const MAX_HEIGHT: Txt = Txt(["Altura máxima", "Altura máxima"]);
+    pub const HEIGHTMAP: Txt = Txt(["Relevo", "Height map"]);
     /// `campo.layers`
-    pub const LAYERS: Txt = Txt(["Texturas", "Texturas"]);
+    pub const LAYERS: Txt = Txt(["Texturas", "Textures"]);
     /// `campo.splatmap`
-    pub const SPLATMAP: Txt = Txt(["Pintura", "Pintura"]);
+    pub const SPLATMAP: Txt = Txt(["Pintura", "Paint mask"]);
     /// `campo.texture_scale`
-    pub const TEXTURE_SCALE: Txt = Txt(["Repetição", "Repetição"]);
-    /// `campo.lod_levels`
-    pub const LOD_LEVELS: Txt = Txt(["Versões", "Versões"]);
+    pub const TEXTURE_SCALE: Txt = Txt(["Repetição", "Repeat every"]);
+    /// `campo.levels`
+    pub const LEVELS: Txt = Txt(["Versões", "Versions"]);
+    /// `campo.model`
+    pub const MODEL: Txt = Txt(["Modelo", "Model"]);
+    /// `campo.distance`
+    pub const DISTANCE: Txt = Txt(["Distância", "Distance"]);
     /// `campo.lod_distance`
-    pub const LOD_DISTANCE: Txt = Txt(["Distância", "Distância"]);
+    pub const LOD_DISTANCE: Txt = Txt(["Detalhe até", "Detail up to"]);
     /// `campo.slice`
     pub const SLICE: Txt = Txt(["Borda fixa", "Borda fixa"]);
     /// `campo.corner_radius`
@@ -575,6 +585,30 @@ pub mod campo {
     pub const SPACING: Txt = Txt(["Espaço entre", "Espaço entre"]);
     /// `campo.placeholder`
     pub const PLACEHOLDER: Txt = Txt(["Texto de dica", "Texto de dica"]);
+    /// `campo.block`
+    pub const BLOCK: Txt = Txt(["Segura o toque", "Blocks touch"]);
+    /// `campo.layer`
+    pub const LAYER: Txt = Txt(["Camada", "Layer"]);
+    /// `campo.font_size`
+    pub const FONT_SIZE: Txt = Txt(["Tamanho da letra", "Font size"]);
+    /// `campo.item`
+    pub const ITEM: Txt = Txt(["Molde do item", "Item template"]);
+    /// `campo.item_size`
+    pub const ITEM_SIZE: Txt = Txt(["Tamanho do item", "Item size"]);
+    /// `campo.labels`
+    pub const LABELS: Txt = Txt(["Textos das abas", "Tab names"]);
+    /// `campo.max_length`
+    pub const MAX_LENGTH: Txt = Txt(["Máx. de letras", "Max letters"]);
+    /// `campo.open`
+    pub const OPEN: Txt = Txt(["Aba aberta", "Open tab"]);
+    /// `campo.pages`
+    pub const PAGES: Txt = Txt(["Páginas", "Pages"]);
+    /// `campo.selected_color`
+    pub const SELECTED_COLOR: Txt = Txt(["Cor da escolhida", "Open tab color"]);
+    /// `campo.slice_scale`
+    pub const SLICE_SCALE: Txt = Txt(["Tamanho dos cantos", "Corner size"]);
+    /// `campo.text_color`
+    pub const TEXT_COLOR: Txt = Txt(["Cor do texto", "Text color"]);
     /// `campo.max_chars`
     pub const MAX_CHARS: Txt = Txt(["Máx. de letras", "Máx. de letras"]);
     /// `campo.keyboard`
@@ -789,6 +823,20 @@ pub mod campo {
     pub const MATERIAL: Txt = Txt(["Material", "Material"]);
     /// `campo.animations_from`
     pub const ANIMATIONS_FROM: Txt = Txt(["Animações de", "Animations from"]);
+    /// `campo.animation_sets`
+    pub const ANIMATION_SETS: Txt = Txt(["Conjuntos de animação", "Animation sets"]);
+    /// `campo.animation_set`
+    pub const ANIMATION_SET: Txt = Txt(["Conjunto ativo", "Active set"]);
+    /// `campo.chains`
+    pub const CHAINS: Txt = Txt(["Correntes", "Chains"]);
+    /// `campo.bone`
+    pub const BONE: Txt = Txt(["Osso da ponta", "Tip bone"]);
+    /// `campo.weight`
+    pub const WEIGHT: Txt = Txt(["Peso", "Weight"]);
+    /// `campo.style`
+    pub const STYLE: Txt = Txt(["Estilo", "Style"]);
+    /// `campo.disabled`
+    pub const DISABLED: Txt = Txt(["Desligado", "Disabled"]);
 }
 
 pub mod celular {
@@ -1043,22 +1091,28 @@ pub mod comp {
     pub const VEHICLE: Txt = Txt(["Carro", "Carro"]);
     /// `comp.joint`
     pub const JOINT: Txt = Txt(["Junta", "Junta"]);
+    /// `comp.model_part`
+    pub const MODEL_PART: Txt = Txt(["Parte do modelo", "Model part"]);
     /// `comp.tilemap`
     pub const TILEMAP: Txt = Txt(["Mapa de blocos", "Mapa de blocos"]);
     /// `comp.nav_agent`
     pub const NAV_AGENT: Txt = Txt(["Acha caminho", "Acha caminho"]);
     /// `comp.terrain`
-    pub const TERRAIN: Txt = Txt(["Terreno", "Terreno"]);
+    pub const TERRAIN: Txt = Txt(["Terreno", "Terrain"]);
     /// `comp.lod`
-    pub const LOD: Txt = Txt(["Versões leves", "Versões leves"]);
+    pub const LOD: Txt = Txt(["Versões leves", "Lighter versions"]);
     /// `comp.image`
-    pub const IMAGE: Txt = Txt(["Imagem na tela", "Imagem na tela"]);
+    pub const IMAGE: Txt = Txt(["Imagem na tela", "Screen image"]);
     /// `comp.panel`
-    pub const PANEL: Txt = Txt(["Painel na tela", "Painel na tela"]);
+    pub const PANEL: Txt = Txt(["Painel na tela", "Screen panel"]);
     /// `comp.list`
-    pub const LIST: Txt = Txt(["Lista na tela", "Lista na tela"]);
+    pub const LIST: Txt = Txt(["Lista na tela", "Screen list"]);
     /// `comp.input`
     pub const INPUT: Txt = Txt(["Campo de texto", "Campo de texto"]);
+    /// `comp.text_field`
+    pub const TEXT_FIELD: Txt = Txt(["Campo de texto", "Text field"]);
+    /// `comp.tabs`
+    pub const TABS: Txt = Txt(["Abas na tela", "Screen tabs"]);
     /// `comp.visual`
     pub const VISUAL: Txt = Txt(["Visual", "Visual"]);
     /// `comp.camera_rig`
@@ -1075,8 +1129,12 @@ pub mod comp {
     pub const CAMERA_VIEW: Txt = Txt(["Câmera na tela", "Camera on screen"]);
     /// `comp.timeline`
     pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
+    /// `comp.shader`
+    pub const SHADER: Txt = Txt(["Shader do projeto", "Project shader"]);
     /// `comp.materials`
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
+    /// `comp.ik`
+    pub const IK: Txt = Txt(["IK de 2 ossos", "2-bone IK"]);
 }
 
 pub mod comum {
@@ -1200,11 +1258,17 @@ pub mod conserto {
     /// `conserto.desconhecido`
     pub const DESCONHECIDO: Txt = Txt(["{conserto original}", "{conserto original}"]);
     /// `conserto.heightmap_missing`
-    pub const HEIGHTMAP_MISSING: Txt = Txt(["Escolha uma imagem em tons de cinza no campo Relevo.", "Escolha uma imagem em tons de cinza no campo Relevo."]);
+    pub const HEIGHTMAP_MISSING: Txt = Txt(["Escolha uma imagem em tons de cinza no campo Relevo.", "Pick a grayscale image in the Height map field."]);
+    /// `conserto.terrain_value`
+    pub const TERRAIN_VALUE: Txt = Txt(["Use largura e profundidade maiores que zero.", "Use a width and depth greater than zero."]);
+    /// `conserto.terrain_layers`
+    pub const TERRAIN_LAYERS: Txt = Txt(["Deixe de 1 a 4 texturas.", "Keep 1 to 4 textures."]);
+    /// `conserto.terrain_alone`
+    pub const TERRAIN_ALONE: Txt = Txt(["Ponha o outro componente em um objeto separado.", "Move the other component to a separate object."]);
     /// `conserto.nav_no_ground`
     pub const NAV_NO_GROUND: Txt = Txt(["Ponha Colisão no chão, sem Corpo físico ou com ele Parado.", "Ponha Colisão no chão, sem Corpo físico ou com ele Parado."]);
     /// `conserto.lod_without_model`
-    pub const LOD_WITHOUT_MODEL: Txt = Txt(["Adicione um Modelo 3D ou remova as Versões leves.", "Adicione um Modelo 3D ou remova as Versões leves."]);
+    pub const LOD_WITHOUT_MODEL: Txt = Txt(["Adicione um Modelo 3D ou remova as Versões leves.", "Add a 3D Model or remove Lighter versions."]);
     /// `conserto.unknown_animation`
     pub const UNKNOWN_ANIMATION: Txt = Txt(["Escolha uma animação da lista no Inspetor.", "Escolha uma animação da lista no Inspetor."]);
     /// `conserto.tilemap_value`
@@ -1243,6 +1307,14 @@ pub mod conserto {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
     /// `conserto.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["Mova os Materiais por parte para o objeto do modelo.", "Move the Materials by part to the model object."]);
+    /// `conserto.unknown_animation_set`
+    pub const UNKNOWN_ANIMATION_SET: Txt = Txt(["Escolha um conjunto da lista em Conjunto ativo.", "Pick a set from the Active set list."]);
+    /// `conserto.ik_without_model`
+    pub const IK_WITHOUT_MODEL: Txt = Txt(["Mova o IK para o objeto do personagem.", "Move the IK to the character object."]);
+    /// `conserto.unknown_bone`
+    pub const UNKNOWN_BONE: Txt = Txt(["Escreva o nome da mão ou do pé como está no .glb.", "Type the hand or foot name as it is in the .glb."]);
+    /// `conserto.ik_weight`
+    pub const IK_WEIGHT: Txt = Txt(["Use um peso de 0 a 1.", "Use a weight from 0 to 1."]);
 }
 
 pub mod console {
@@ -1299,6 +1371,18 @@ pub mod erro {
     pub const CENA_COM_ERRO_NO_DISCO: Txt = Txt(["A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança.", "The scene on disk has an error and wasn't loaded. Ask the AI to fix it or undo the last change."]);
     /// `erro.id_pacote_invalido`
     pub const ID_PACOTE_INVALIDO: Txt = Txt(["Use letras minúsculas, números e pontos, como com.estudio.jogo.", "Use lowercase letters, numbers and dots, like com.studio.game."]);
+}
+
+pub mod estilo {
+    use super::Txt;
+    /// `estilo.nenhum`
+    pub const NENHUM: Txt = Txt(["Sem estilo", "No style"]);
+    /// `estilo.do_projeto`
+    pub const DO_PROJETO: Txt = Txt(["Do projeto", "In this project"]);
+    /// `estilo.da_biblioteca`
+    pub const DA_BIBLIOTECA: Txt = Txt(["Da biblioteca", "From the library"]);
+    /// `estilo.copiado`
+    pub const COPIADO: Txt = Txt(["{nome} copiado para styles/", "{nome} copied to styles/"]);
 }
 
 pub mod hier {
@@ -1641,6 +1725,12 @@ pub mod insp {
     pub const MATERIAL_NENHUM: Txt = Txt(["Nenhum", "None"]);
     /// `insp.material.personalizado`
     pub const MATERIAL_PERSONALIZADO: Txt = Txt(["Personalizado", "Custom"]);
+    /// `insp.shader_exemplos`
+    pub const SHADER_EXEMPLOS: Txt = Txt(["Exemplos", "Examples"]);
+    /// `insp.shader_exemplos.dica`
+    pub const SHADER_EXEMPLOS_DICA: Txt = Txt(["Copia um shader de exemplo para a pasta shaders/ do projeto e usa neste objeto. Depois é seu: dá para editar.", "Copies an example shader into the project's shaders/ folder and uses it on this object. Then it is yours to edit."]);
+    /// `insp.shader_sem_parametros`
+    pub const SHADER_SEM_PARAMETROS: Txt = Txt(["Este shader não tem parâmetros. Escreva linhas // @param no arquivo para eles aparecerem aqui.", "This shader has no parameters. Write // @param lines in the file to show them here."]);
 }
 
 pub mod jogo {
@@ -1663,6 +1753,12 @@ pub mod jogo {
     pub const MONTAR_DICA: Txt = Txt(["Arraste para mover. Puxe o canto para mudar o tamanho.", "Drag to move. Pull the corner to resize."]);
     /// `jogo.montar.encaixe`
     pub const MONTAR_ENCAIXE: Txt = Txt(["Preso em: {canto}", "Pinned to: {canto}"]);
+    /// `jogo.montar`
+    pub const MONTAR: Txt = Txt(["Montar tela", "Build screen"]);
+    /// `jogo.montar.ligar.dica`
+    pub const MONTAR_LIGAR_DICA: Txt = Txt(["Montar tela (⌘⇧M): o mouse arrasta os itens da tela em vez de tocar no jogo. O jogo continua rodando.", "Build screen (⌘⇧M): the mouse drags screen items instead of touching the game. The game keeps running."]);
+    /// `jogo.montar.desligar.dica`
+    pub const MONTAR_DESLIGAR_DICA: Txt = Txt(["Voltar a jogar (⌘⇧M): o mouse volta a ser o dedo do jogador.", "Back to playing (⌘⇧M): the mouse is the player's finger again."]);
     /// `jogo.idioma`
     pub const IDIOMA: Txt = Txt(["Idioma", "Idioma"]);
     /// `jogo.idioma.dica`
@@ -1905,6 +2001,8 @@ pub mod opcao {
     pub const ALPHA: Txt = Txt(["Transparente", "Transparente"]);
     /// `opcao.point_forma`
     pub const POINT_FORMA: Txt = Txt(["Ponto", "Ponto"]);
+    /// `opcao.sem_conjunto`
+    pub const SEM_CONJUNTO: Txt = Txt(["Nenhum", "None"]);
 }
 
 pub mod paleta {
@@ -2070,11 +2168,17 @@ pub mod problema {
     /// `problema.desconhecido`
     pub const DESCONHECIDO: Txt = Txt(["{mensagem original}", "{mensagem original}"]);
     /// `problema.heightmap_missing`
-    pub const HEIGHTMAP_MISSING: Txt = Txt(["{objeto} é um terreno sem a imagem de relevo.", "{objeto} é um terreno sem a imagem de relevo."]);
+    pub const HEIGHTMAP_MISSING: Txt = Txt(["{objeto} é um terreno sem a imagem de relevo.", "{objeto} is a terrain without a height map."]);
+    /// `problema.terrain_value`
+    pub const TERRAIN_VALUE: Txt = Txt(["{objeto} tem um tamanho inválido no Terreno.", "{objeto} has an invalid size in Terrain."]);
+    /// `problema.terrain_layers`
+    pub const TERRAIN_LAYERS: Txt = Txt(["{objeto} tem mais de 4 texturas no Terreno.", "{objeto} has more than 4 textures in Terrain."]);
+    /// `problema.terrain_alone`
+    pub const TERRAIN_ALONE: Txt = Txt(["{objeto} tem Terreno junto com Forma 3D, Modelo 3D ou Mapa de blocos.", "{objeto} has Terrain together with a 3D Shape, 3D Model or Tile map."]);
     /// `problema.nav_no_ground`
     pub const NAV_NO_GROUND: Txt = Txt(["{objeto} acha caminho, mas não há chão parado com Colisão para andar.", "{objeto} acha caminho, mas não há chão parado com Colisão para andar."]);
     /// `problema.lod_without_model`
-    pub const LOD_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Versões leves sem Modelo 3D.", "{objeto} tem Versões leves sem Modelo 3D."]);
+    pub const LOD_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Versões leves sem Modelo 3D.", "{objeto} has Lighter versions but no 3D Model."]);
     /// `problema.unknown_animation`
     pub const UNKNOWN_ANIMATION: Txt = Txt(["{objeto} pede uma animação que não existe.", "{objeto} pede uma animação que não existe."]);
     /// `problema.tilemap_value`
@@ -2097,6 +2201,12 @@ pub mod problema {
     pub const TRANSLATION_MISSING: Txt = Txt(["Falta o texto de {objeto} em algum idioma.", "Falta o texto de {objeto} em algum idioma."]);
     /// `problema.translation_unknown_key`
     pub const TRANSLATION_UNKNOWN_KEY: Txt = Txt(["{objeto} usa uma chave de tradução que não existe em nenhum idioma.", "{objeto} usa uma chave de tradução que não existe em nenhum idioma."]);
+    /// `problema.shader_error`
+    pub const SHADER_ERROR: Txt = Txt(["O shader de \"{objeto}\" tem um erro.", "The shader of \"{objeto}\" has an error."]);
+    /// `problema.shader_param`
+    pub const SHADER_PARAM: Txt = Txt(["\"{objeto}\" usa um parâmetro que o shader não tem, ou com o tipo errado.", "\"{objeto}\" uses a parameter the shader does not have, or with the wrong type."]);
+    /// `problema.shader_no_mesh`
+    pub const SHADER_NO_MESH: Txt = Txt(["{objeto} tem Shader do projeto, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has a Project shader but no 3D Model or 3D Shape."]);
     /// `problema.particles_heavy`
     pub const PARTICLES_HEAVY: Txt = Txt(["{objeto} solta partículas demais para o celular.", "{objeto} solta partículas demais para o celular."]);
     /// `problema.rail_points`
@@ -2113,6 +2223,14 @@ pub mod problema {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
     /// `problema.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["{objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Materials by part but no 3D Model or 3D Shape."]);
+    /// `problema.unknown_animation_set`
+    pub const UNKNOWN_ANIMATION_SET: Txt = Txt(["{objeto} usa um conjunto de animação que não existe.", "{objeto} uses an animation set that does not exist."]);
+    /// `problema.ik_without_model`
+    pub const IK_WITHOUT_MODEL: Txt = Txt(["{objeto} tem IK de 2 ossos, mas não tem Modelo 3D.", "{objeto} has 2-bone IK but no 3D Model."]);
+    /// `problema.unknown_bone`
+    pub const UNKNOWN_BONE: Txt = Txt(["{objeto} pede no IK um osso que o modelo não tem.", "{objeto} asks the IK for a bone the model does not have."]);
+    /// `problema.ik_weight`
+    pub const IK_WEIGHT: Txt = Txt(["{objeto} tem peso de IK fora de 0 a 1.", "{objeto} has an IK weight outside 0 to 1."]);
 }
 
 pub mod problemas {
@@ -2694,6 +2812,11 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.rpm", campo::RPM),
     ("campo.engine_curve", campo::ENGINE_CURVE),
     ("campo.camber", campo::CAMBER),
+    ("campo.steer_angle", campo::STEER_ANGLE),
+    ("campo.wheel_offset", campo::WHEEL_OFFSET),
+    ("comp.model_part", comp::MODEL_PART),
+    ("campo.of", campo::OF),
+    ("campo.part", campo::PART),
     ("campo.to", campo::TO),
     ("campo.anchor_junta", campo::ANCHOR_JUNTA),
     ("campo.to_anchor", campo::TO_ANCHOR),
@@ -3193,12 +3316,13 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.turn", campo::TURN),
     ("comp.terrain", comp::TERRAIN),
     ("campo.heightmap", campo::HEIGHTMAP),
-    ("campo.max_height", campo::MAX_HEIGHT),
     ("campo.layers", campo::LAYERS),
     ("campo.splatmap", campo::SPLATMAP),
     ("campo.texture_scale", campo::TEXTURE_SCALE),
     ("comp.lod", comp::LOD),
-    ("campo.lod_levels", campo::LOD_LEVELS),
+    ("campo.levels", campo::LEVELS),
+    ("campo.model", campo::MODEL),
+    ("campo.distance", campo::DISTANCE),
     ("campo.lod_distance", campo::LOD_DISTANCE),
     ("comp.image", comp::IMAGE),
     ("campo.slice", campo::SLICE),
@@ -3211,7 +3335,21 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.item_height", campo::ITEM_HEIGHT),
     ("campo.spacing", campo::SPACING),
     ("comp.input", comp::INPUT),
+    ("comp.text_field", comp::TEXT_FIELD),
+    ("comp.tabs", comp::TABS),
     ("campo.placeholder", campo::PLACEHOLDER),
+    ("campo.block", campo::BLOCK),
+    ("campo.layer", campo::LAYER),
+    ("campo.font_size", campo::FONT_SIZE),
+    ("campo.item", campo::ITEM),
+    ("campo.item_size", campo::ITEM_SIZE),
+    ("campo.labels", campo::LABELS),
+    ("campo.max_length", campo::MAX_LENGTH),
+    ("campo.open", campo::OPEN),
+    ("campo.pages", campo::PAGES),
+    ("campo.selected_color", campo::SELECTED_COLOR),
+    ("campo.slice_scale", campo::SLICE_SCALE),
+    ("campo.text_color", campo::TEXT_COLOR),
     ("campo.max_chars", campo::MAX_CHARS),
     ("campo.keyboard", campo::KEYBOARD),
     ("opcao.teclado_texto", opcao::TECLADO_TEXTO),
@@ -3244,6 +3382,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cmd.ver_caminhos", cmd::VER_CAMINHOS),
     ("jogo.montar.dica", jogo::MONTAR_DICA),
     ("jogo.montar.encaixe", jogo::MONTAR_ENCAIXE),
+    ("jogo.montar", jogo::MONTAR),
+    ("jogo.montar.ligar.dica", jogo::MONTAR_LIGAR_DICA),
+    ("jogo.montar.desligar.dica", jogo::MONTAR_DESLIGAR_DICA),
     ("console.vibrou", console::VIBROU),
     ("jogo.idioma", jogo::IDIOMA),
     ("jogo.idioma.dica", jogo::IDIOMA_DICA),
@@ -3258,6 +3399,12 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("console.musica", console::MUSICA),
     ("problema.heightmap_missing", problema::HEIGHTMAP_MISSING),
     ("conserto.heightmap_missing", conserto::HEIGHTMAP_MISSING),
+    ("problema.terrain_value", problema::TERRAIN_VALUE),
+    ("conserto.terrain_value", conserto::TERRAIN_VALUE),
+    ("problema.terrain_layers", problema::TERRAIN_LAYERS),
+    ("conserto.terrain_layers", conserto::TERRAIN_LAYERS),
+    ("problema.terrain_alone", problema::TERRAIN_ALONE),
+    ("conserto.terrain_alone", conserto::TERRAIN_ALONE),
     ("problema.nav_no_ground", problema::NAV_NO_GROUND),
     ("conserto.nav_no_ground", conserto::NAV_NO_GROUND),
     ("problema.lod_without_model", problema::LOD_WITHOUT_MODEL),
@@ -3499,6 +3646,13 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("insp.material.dica", insp::MATERIAL_DICA),
     ("insp.material.nenhum", insp::MATERIAL_NENHUM),
     ("insp.material.personalizado", insp::MATERIAL_PERSONALIZADO),
+    ("comp.shader", comp::SHADER),
+    ("insp.shader_exemplos", insp::SHADER_EXEMPLOS),
+    ("insp.shader_exemplos.dica", insp::SHADER_EXEMPLOS_DICA),
+    ("insp.shader_sem_parametros", insp::SHADER_SEM_PARAMETROS),
+    ("problema.shader_error", problema::SHADER_ERROR),
+    ("problema.shader_param", problema::SHADER_PARAM),
+    ("problema.shader_no_mesh", problema::SHADER_NO_MESH),
     ("problema.particles_heavy", problema::PARTICLES_HEAVY),
     ("conserto.particles_heavy", conserto::PARTICLES_HEAVY),
     ("problema.rail_points", problema::RAIL_POINTS),
@@ -3546,6 +3700,27 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.materials_no_model", conserto::MATERIALS_NO_MODEL),
     ("campo.material", campo::MATERIAL),
     ("campo.animations_from", campo::ANIMATIONS_FROM),
+    ("campo.animation_sets", campo::ANIMATION_SETS),
+    ("campo.animation_set", campo::ANIMATION_SET),
+    ("opcao.sem_conjunto", opcao::SEM_CONJUNTO),
+    ("comp.ik", comp::IK),
+    ("campo.chains", campo::CHAINS),
+    ("campo.bone", campo::BONE),
+    ("campo.weight", campo::WEIGHT),
+    ("problema.unknown_animation_set", problema::UNKNOWN_ANIMATION_SET),
+    ("conserto.unknown_animation_set", conserto::UNKNOWN_ANIMATION_SET),
+    ("problema.ik_without_model", problema::IK_WITHOUT_MODEL),
+    ("conserto.ik_without_model", conserto::IK_WITHOUT_MODEL),
+    ("problema.unknown_bone", problema::UNKNOWN_BONE),
+    ("conserto.unknown_bone", conserto::UNKNOWN_BONE),
+    ("problema.ik_weight", problema::IK_WEIGHT),
+    ("conserto.ik_weight", conserto::IK_WEIGHT),
+    ("campo.style", campo::STYLE),
+    ("campo.disabled", campo::DISABLED),
+    ("estilo.nenhum", estilo::NENHUM),
+    ("estilo.do_projeto", estilo::DO_PROJETO),
+    ("estilo.da_biblioteca", estilo::DA_BIBLIOTECA),
+    ("estilo.copiado", estilo::COPIADO),
 ];
 
 

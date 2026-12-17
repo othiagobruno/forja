@@ -1,0 +1,18 @@
+{
+  "names": {
+    "pt": "Selo",
+    "en": "Badge"
+  },
+  "for": [
+    "text",
+    "panel"
+  ],
+  "background": "$primary",
+  "text_color": "$on_primary",
+  "radius": 999,
+  "font_size": 14,
+  "padding": [
+    8,
+    2
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "names": {
+    "pt": "Campo de texto",
+    "en": "Text field"
+  },
+  "for": [
+    "text_field"
+  ],
+  "background": "$field",
+  "text_color": "$on_surface",
+  "placeholder_color": "$muted",
+  "border_color": "$border",
+  "border_width": 1.5,
+  "radius": 12,
+  "font_size": 18,
+  "padding": [
+    12,
+    8
+  ],
+  "selected": {
+    "border_color": "$primary",
+    "border_width": 2
+  },
+  "disabled": {
+    "background": "$disabled",
+    "text_color": "$on_disabled"
+  }
+}

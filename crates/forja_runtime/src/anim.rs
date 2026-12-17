@@ -19,15 +19,19 @@ pub struct Anim {
     done: bool,
 }
 enum Src {
-    /// `from`: arquivos so com animacoes que tocam neste modelo (retarget)
-    Model { path: String, from: Vec<String>, players: Vec<Entity> },
+    /// `from`: arquivos so com animacoes que tocam neste modelo (retarget). `sets`: conjuntos trocaveis (nome,
+    /// arquivo), e `set` o ativo ("" = nenhum)
+    Model { path: String, from: Vec<String>, sets: Vec<(String, String)>, set: String, players: Vec<Entity> },
     Sheet { flip: (bool, bool), at: f32, shown: Option<(u32, bool, bool)> },
 }
 impl Anim {
     fn new(src: Src, name: Option<&String>, speed: f32) -> Self {
         Self { src, name: name.cloned().unwrap_or_default(), speed, once: false, fade: 0.0, pending: name.is_some(), done: false }
     }
-    pub fn model(m: &core::Model) -> Self { Self::new(Src::Model { path: m.path.clone(), from: m.animations_from.clone(), players: vec![] }, m.animation.as_ref(), m.animation_speed) }
+    pub fn model(m: &core::Model) -> Self {
+        let sets = m.animation_sets.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        Self::new(Src::Model { path: m.path.clone(), from: m.animations_from.clone(), sets, set: m.animation_set.clone().unwrap_or_default(), players: vec![] }, m.animation.as_ref(), m.animation_speed)
+    }
     pub fn sheet(s: &Sprite) -> Self { Self::new(Src::Sheet { flip: (s.flip_x, s.flip_y), at: 0.0, shown: None }, s.animation.as_ref().or(s.animations.first().map(|a| &a.name)), 1.0) }
     /// Pedir de novo a mesma animacao nao a recomeca: da para chamar em todo on_update.
     pub fn play(&mut self, name: &str, fade: f32, once: bool) {
@@ -35,14 +39,40 @@ impl Anim {
         (self.name, self.fade, self.once, self.pending, self.done) = (name.into(), fade.max(0.0), once, true, false);
     }
     pub fn flip(&mut self, x: bool, y: bool) { if let Src::Sheet { flip, .. } = &mut self.src { *flip = (x, y); } }
+    /// Troca o conjunto ativo. A animacao que esta tocando passa para a versao do conjunto novo, com mistura.
+    pub fn set_set(&mut self, name: &str) -> Result<(), String> {
+        let Src::Model { sets, set, .. } = &mut self.src else { return Err("conjuntos de animacao so valem em model".into()) };
+        if !name.is_empty() && !sets.iter().any(|s| s.0 == name) {
+            let all: Vec<&str> = sets.iter().map(|s| s.0.as_str()).collect();
+            return Err(format!("o conjunto de animacao \"{name}\" nao existe. {}", if all.is_empty() { "Ponha os arquivos em animation_sets.".into() } else { format!("Use: {}.", all.join(", ")) }));
+        }
+        if set == name { return Ok(()); }
+        *set = name.into();
+        if !(self.once && self.done) { (self.pending, self.fade) = (true, FADE); }
+        Ok(())
+    }
 }
 
 /// Grafo de animacao de cada arquivo, dividido por todos os objetos que usam o mesmo modelo (e os mesmos
 /// arquivos de animacao: a chave e o modelo seguido deles, um por linha).
 #[derive(Resource, Default)]
 struct Rigs { files: HashMap<String, Handle<Gltf>>, ready: HashMap<String, Rig> }
-struct Rig { graph: Handle<AnimationGraph>, clips: Vec<(String, AnimationNodeIndex)> }
-fn rig_key(path: &str, from: &[String]) -> String { std::iter::once(path).chain(from.iter().map(String::as_str)).collect::<Vec<_>>().join("\n") }
+/// `clips`: as do modelo e de animations_from. `sets`: as de cada conjunto, no mesmo grafo, para a troca misturar.
+struct Rig { graph: Handle<AnimationGraph>, clips: Vec<(String, AnimationNodeIndex)>, sets: HashMap<String, Vec<(String, AnimationNodeIndex)>> }
+impl Rig {
+    fn find(&self, set: &str, name: &str) -> Option<AnimationNodeIndex> {
+        let by_name = |l: &[(String, AnimationNodeIndex)]| l.iter().find(|c| c.0 == name).map(|c| c.1);
+        self.sets.get(set).and_then(|l| by_name(l)).or_else(|| by_name(&self.clips)).or_else(|| self.clips.get(name.parse::<usize>().ok()?).map(|c| c.1))
+    }
+    fn names(&self, set: &str) -> Vec<String> {
+        let mut all: Vec<String> = self.clips.iter().map(|c| c.0.clone()).collect();
+        for (n, _) in self.sets.get(set).into_iter().flatten() { if !all.contains(n) { all.push(n.clone()); } }
+        all
+    }
+}
+fn rig_key(path: &str, from: &[String], sets: &[(String, String)]) -> String {
+    std::iter::once(path.to_string()).chain(from.iter().cloned()).chain(sets.iter().map(|(n, f)| format!("{n}={f}"))).collect::<Vec<_>>().join("\n")
+}
 fn rig_model(key: &str) -> &str { key.split('\n').next().unwrap_or(key) }
 
 pub fn plugin(app: &mut App) { app.init_resource::<Rigs>().init_resource::<retarget::Shared>().add_systems(Update, (models, sheets)); }
@@ -76,23 +106,24 @@ fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim)>, tree: Quer
     for (e, obj, mut a) in &mut q {
         // Os scripts so leem o nome, e quem troca o nome avisa. Sem isto, todo modelo parado contaria como mudado.
         let a = a.bypass_change_detection();
-        let Src::Model { path, from, players: mine } = &mut a.src else { continue };
+        let Src::Model { path, from, sets, set, players: mine } = &mut a.src else { continue };
         if a.name.is_empty() { continue; }
         if redo.contains(path) { a.pending = true; }
         if !a.pending && !a.once { continue; }
         let rigs = &mut *rigs;
-        let key = rig_key(path, from);
+        let key = rig_key(path, from, sets);
         if !rigs.ready.contains_key(&key) {
             let h = rigs.files.entry(path.clone()).or_insert_with(|| server.load(path.clone()));
             let Some(g) = gltfs.get(&*h) else { continue };
             // Clipes de outros arquivos, adaptados a este esqueleto. Enquanto algum le, espera.
             let mut extra: Vec<(String, Handle<AnimationClip>)> = vec![];
+            let mut packs: Vec<(String, Vec<(String, Handle<AnimationClip>)>)> = vec![];
             let mut wait = false;
-            for f in from.iter() {
+            for (f, pack) in from.iter().map(|f| (f, None)).chain(sets.iter().map(|(n, f)| (f, Some(n)))) {
                 match shared.get(&server, &mut clips, disk.as_ref().map(|d| d.0.as_path()), path, f) {
                     retarget::State::Wait => wait = true,
-                    retarget::State::Ready(c) => extra.extend(c.iter().cloned()),
-                    retarget::State::Failed(m) => sc.shared.lock().unwrap().error(format!("{}: animations_from {m}", obj.def.id)),
+                    retarget::State::Ready(c) => match pack { None => extra.extend(c.iter().cloned()), Some(n) => packs.push((n.clone(), c.to_vec())) },
+                    retarget::State::Failed(m) => sc.shared.lock().unwrap().error(format!("{}: {} {m}", obj.def.id, pack.map_or("animations_from".into(), |n| format!("animation_sets.{n}")))),
                 }
             }
             if wait { continue; }
@@ -100,13 +131,16 @@ fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim)>, tree: Quer
             let mut all: Vec<(String, Handle<AnimationClip>)> = (0..g.animations.len()).map(|i| (name(i), g.animations[i].clone())).collect();
             // Nome repetido: vale o do proprio modelo, depois o do primeiro arquivo.
             for (n, h) in extra { if !all.iter().any(|(m, _)| *m == n) { all.push((n, h)); } }
-            let (graph, nodes) = AnimationGraph::from_clips(all.iter().map(|c| c.1.clone()));
-            let clips = nodes.into_iter().zip(all).map(|(n, (name, _))| (name, n)).collect();
-            rigs.ready.insert(key.clone(), Rig { graph: graphs.add(graph), clips });
+            let base = all.len();
+            let (graph, nodes) = AnimationGraph::from_clips(all.iter().map(|c| c.1.clone()).chain(packs.iter().flat_map(|p| p.1.iter().map(|c| c.1.clone()))));
+            let mut nodes = nodes.into_iter();
+            let clips = all.into_iter().zip(nodes.by_ref().take(base)).map(|((name, _), n)| (name, n)).collect();
+            let sets = packs.into_iter().map(|(set, l)| { let l = l.into_iter().zip(nodes.by_ref()).map(|((name, _), n)| (name, n)).collect(); (set, l) }).collect();
+            rigs.ready.insert(key.clone(), Rig { graph: graphs.add(graph), clips, sets });
         }
         let rig = &rigs.ready[&key];
-        let Some(node) = rig.clips.iter().find(|c| c.0 == a.name).or_else(|| rig.clips.get(a.name.parse::<usize>().ok()?)).map(|c| c.1) else {
-            unknown(&sc, &obj.def.id, &a.name, path, rig.clips.iter().map(|c| c.0.clone()).collect());
+        let Some(node) = rig.find(set, &a.name) else {
+            unknown(&sc, &obj.def.id, &a.name, path, rig.names(set));
             (a.pending, a.once) = (false, false);
             continue;
         };
@@ -122,7 +156,7 @@ fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim)>, tree: Quer
                     todo.extend(kids.into_iter().flatten());
                 }
                 // Modelo sem animacao propria tocando as de outro arquivo: os ossos ganham alvo aqui.
-                if mine.is_empty() && !from.is_empty() { cmd.queue(move |w: &mut World| { retarget::bind(w, e); }); }
+                if mine.is_empty() && !(from.is_empty() && sets.is_empty()) { cmd.queue(move |w: &mut World| { retarget::bind(w, e); }); }
             }
             if mine.is_empty() { continue; }
             let repeat = if a.once { bevy::animation::RepeatAnimation::Never } else { bevy::animation::RepeatAnimation::Forever };
@@ -150,6 +184,15 @@ fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim)>, tree: Quer
             sc.shared.lock().unwrap().ended.push((obj.def.id.clone(), a.name.clone()));
         }
     }
+}
+/// Troca o conjunto de animacoes do objeto. Fica tambem no objeto: set_model mantem o conjunto.
+pub fn set_animation_set(world: &mut World, e: Entity, name: &str) -> Result<(), String> {
+    let Some(mut a) = world.get_mut::<Anim>(e) else { return Err("o objeto nao tem model".into()) };
+    a.set_set(name)?;
+    if let Some(mut o) = world.get_mut::<Obj>(e) && let Some(m) = &mut o.bypass_change_detection().def.components.model {
+        m.animation_set = (!name.is_empty()).then(|| name.to_string());
+    }
+    Ok(())
 }
 /// Muda a velocidade do que ja esta tocando.
 pub fn speed(world: &mut World, e: Entity, v: f32) {

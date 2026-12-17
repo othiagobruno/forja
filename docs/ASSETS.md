@@ -20,6 +20,7 @@ Decisão do usuário (17/12/2026): sons saem do **ElevenLabs** e imagens padrão
 | `crates/forja_editor/assets/particulas/<estilo>.png` | 18 miniaturas da galeria de partículas do inspetor, fundo #121316 (pedido `particulas`) | 112×112 |
 | `crates/forja_editor/assets/materiais/texturas/<nome>.png` | 12 texturas da biblioteca de materiais que se repetem nos 4 lados (pedido `materiais`) | 512×512 |
 | `crates/forja_editor/assets/materiais/miniaturas/<nome>.png` | 21 esferas da galeria de materiais, fundo #121316 (pedido `materiais`) | 112×112 |
+| `crates/forja_core/library/styles/images/<nome>.png` | 3 molduras de 9 fatias da biblioteca de estilos de tela (painel, botão, campo), brancas e cinzas para o tema pintar (pedido `estilos`, `docs/KIT_TELAS.md`) | 128×128, 128×64, 96×48 |
 
 - Os pedidos estão em `scripts/assets/codex/<nome>/prompt.txt`. Para refazer: `CODEX=<binário do codex> PY=<python com Pillow> scripts/assets/codex/run.sh boneco`, revisar `out/preview.png` e copiar o arquivo para o lugar.
 - O tamanho do sprite e do bloco no mundo vem de `width`/`height` e `tile_size`, não dos pixels.

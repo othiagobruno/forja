@@ -1,0 +1,95 @@
+{
+ "objects": [
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      10,
+      1,
+      10
+     ],
+     "color": "#8a8c90"
+    }
+   }
+  },
+  {
+   "id": "quebrado",
+   "position": [
+    -1,
+    0.6,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.2,
+      1.2,
+      1.2
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "certo",
+   "position": [
+    1,
+    0.6,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.2,
+      1.2,
+      1.2
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -40,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    2,
+    5
+   ],
+   "rotation": [
+    -15,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 50
+    }
+   }
+  }
+ ]
+}

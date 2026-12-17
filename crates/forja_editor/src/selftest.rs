@@ -43,11 +43,12 @@ pub struct State { steps: Vec<Step>, at: usize, started: f32, ctx: Ctx, report: 
 fn step(name: impl Into<String>, max: f32, run: impl FnMut(&mut World, &mut Ctx) -> Res + Send + Sync + 'static) -> Step { Step { name: name.into(), max, run: Box::new(run) } }
 /// Faz algo uma vez.
 fn act(name: &str, mut f: impl FnMut(&mut Ed, &Path) -> Result<(), String> + Send + Sync + 'static) -> Step {
-    step(name, 1.0, move |w, c| { let root = c.root.clone(); f(&mut w.resource_mut::<Ed>(), &root).map(|_| true) })
+    // Cada passo pede o proximo quadro: parado, o editor so acordaria com um evento de verdade (o mouse da pessoa).
+    step(name, 1.0, move |w, c| { redraw(w); let root = c.root.clone(); f(&mut w.resource_mut::<Ed>(), &root).map(|_| true) })
 }
 /// Espera ate a condicao valer.
 fn until(name: &str, max: f32, f: impl Fn(&Ed, &Path) -> bool + Send + Sync + 'static) -> Step {
-    step(name, max, move |w, c| Ok(f(w.resource::<Ed>(), &c.root)))
+    step(name, max, move |w, c| { redraw(w); Ok(f(w.resource::<Ed>(), &c.root)) })
 }
 /// Deixa a tela assentar (layout do egui, cena carregada) antes de uma foto.
 /// Parado, o editor nao desenha sozinho (frente LEVE): a espera acorda a janela a cada quadro.
@@ -63,7 +64,7 @@ fn shot(name: &'static str) -> Vec<Step> {
             c.shots.push(name.into());
             Ok(true)
         }),
-        step(format!("gravar {name}.png"), 10.0, move |_, c| Ok(c.out.join(format!("{name}.png")).is_file())),
+        step(format!("gravar {name}.png"), 10.0, move |w, c| { redraw(w); Ok(c.out.join(format!("{name}.png")).is_file()) }),
     ]
 }
 fn check(ok: bool, msg: impl FnOnce() -> String) -> Result<(), String> { if ok { Ok(()) } else { Err(msg()) } }
@@ -608,6 +609,38 @@ fn bench() -> Vec<Step> {
     v
 }
 
+/// Suite escala: o projeto da prova de escala (`forja bench midia --keep pasta`, docs/BENCH.md), cena a cena:
+/// abrir no editor, quadros do editor, entrar no Jogar com tudo carregado, quadros do jogo e parar.
+/// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=escala forja_editor pasta` (scripts/bench-midia.sh faz isso).
+fn escala() -> Vec<Step> {
+    let mut v = vec![act("escala: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }), settle(20)];
+    let name = |what: &str, scene: &str| -> &'static str { Box::leak(format!("{what} {scene}").into_boxed_str()) };
+    // A cena inicial ja esta aberta: comeca pela segunda, para cada abertura ser uma troca de verdade.
+    let mut order: Vec<&'static str> = forja_core::bench::MEDIA_SCENES.iter().map(|s| s.0).collect();
+    order.rotate_left(1);
+    for scene in order {
+        v.push(trigger("abrir a cena", move |ed, _| { ed.acts.push(Act::Scene(scene.into())); Ok(()) }));
+        v.push(measure(name("abrir a cena", scene), 60.0, true, move |w, _| w.resource::<Ed>().doc.as_ref().is_some_and(|d| d.name == scene)));
+        // Mesmo relogio da troca: ate a ultima textura da cena chegar (a troca em si nao espera os arquivos).
+        v.push(measure(name("abrir a cena com as texturas carregadas", scene), 60.0, true, move |w, _| {
+            let Some(d) = w.resource::<Ed>().doc.as_ref().filter(|d| d.name == scene) else { return false };
+            let server = w.resource::<AssetServer>();
+            d.scene.objects.iter().filter_map(|o| o.components.mesh.as_ref()?.texture.as_deref())
+                .all(|p| server.get_handle::<Image>(p.to_string()).is_some_and(|h| server.is_loaded_with_dependencies(h.id()) || server.load_state(h.id()).is_failed()))
+        }));
+        v.push(settle(30));
+        v.push(frame_times(name("editor com a cena", scene), 120));
+        v.push(trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }));
+        v.push(measure(name("entrar no Jogar com a cena", scene), 60.0, true, |w, _| w.resource::<Ed>().mode == Mode::Play && has_live(w, "peca_0")));
+        v.push(settle(30));
+        v.push(frame_times(name("jogo com a cena", scene), 300));
+        v.push(trigger("parar", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }));
+        v.push(measure(name("parar com a cena", scene), 30.0, true, |w, _| w.resource::<Ed>().mode == Mode::Edit));
+        v.push(settle(10));
+    }
+    v
+}
+
 fn build_android() -> Vec<Step> {
     let mut v = vec![
         act("gerar APK", |ed, _| { build::start(ed, 0); check(ed.build.run.is_some(), || logs(ed)) }),
@@ -623,78 +656,97 @@ fn build_android() -> Vec<Step> {
     v
 }
 
-/// Montar a tela arrastando, na janela de verdade: o motor desenha o botao onde a conta do editor diz; arrastar o
-/// botao ate o meio de baixo grava anchor bottom e offset 0 (encaixe), com um passo de desfazer, e desfazer volta.
+/// Montar a tela arrastando, na janela de verdade, parado e jogando (com o botao Montar tela): o motor desenha o
+/// botao onde a conta do editor diz; arrastar o botao ate o meio de baixo grava anchor bottom e offset 0 (encaixe),
+/// com um passo de desfazer, e desfazer volta. Jogando, o jogo continua rodando e nao recebe o dedo.
 fn montar() -> Vec<Step> {
     use std::sync::{Arc, Mutex};
     let jump = |ed: &Ed| -> Option<Value> { let o = ed.doc.as_ref()?.scene.objects.iter().find(|o| o.id == "jump")?; serde_json::to_value(&o.components).ok().map(|c| c["button"].clone()) };
-    let caixas = |w: &mut World| { let mut q = w.query_filtered::<&mut bevy_egui::EguiContext, With<PrimaryEguiContext>>(); q.iter_mut(w).next().and_then(|mut c| crate::panels::telas::caixas(c.get_mut())) };
-    let ponto: Arc<Mutex<(egui::Pos2, egui::Pos2, usize)>> = Default::default();
+    fn egui_ctx(w: &mut World) -> Option<egui::Context> { let mut q = w.query_filtered::<&mut bevy_egui::EguiContext, With<PrimaryEguiContext>>(); q.iter_mut(w).next().map(|mut c| c.get_mut().clone()) }
     let mut v = vec![act("aba jogo parada", |ed, _| { ed.tab = Tab::Game; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; Ok(()) }), settle(30)];
-    let p = ponto.clone();
-    v.push(step("o motor desenhou os itens", 10.0, move |w, _| {
-        redraw(w);
-        let Some((tela, cx)) = caixas(w) else { return Ok(false) };
-        let get = |id: &str| cx.iter().find(|x| x.0 == id).map(|x| x.1);
-        let (Some(b), Some(_score)) = (get("jump"), get("score")) else { return Ok(false) };
-        check(tela.contains_rect(b) && b.width() > 10.0, || format!("botao fora da tela: {b:?} em {tela:?}"))?;
-        let steps = w.resource::<Ed>().steps();
-        *p.lock().unwrap() = (b.center(), egui::pos2(tela.center().x, b.center().y), steps);
-        Ok(true)
-    }));
-    // A primeira foto da janela pode sair preta no Mac: esta e a do antes, a do arrasto vem depois.
-    v.extend(shot("39-montar-antes"));
-    let p = ponto.clone();
-    v.push(step("apertar e arrastar o botao", 1.0, move |w, _| {
-        let (de, ate, _) = *p.lock().unwrap();
-        let ctx = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("sem contexto do egui")?;
-        let mut evs = vec![egui::Event::PointerMoved(de), egui::Event::PointerButton { pos: de, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }];
-        for k in [0.1, 0.4, 0.8, 1.0] { evs.push(egui::Event::PointerMoved(de + (ate - de) * k)); }
-        // Um evento por quadro, como a mao: o egui ve o arrasto comecar e andar.
-        let mut todos = evs.into_iter();
-        let e = todos.next().unwrap();
-        w.write_message(EguiInputEvent { context: ctx, event: e });
-        w.insert_resource(Pendentes(todos.collect(), ctx));
-        redraw(w);
-        Ok(true)
-    }));
-    v.push(step("arrastando", 30.0, |w, _| {
-        redraw(w);
-        let Some(mut pend) = w.remove_resource::<Pendentes>() else { return Ok(true) };
-        if pend.0.is_empty() { return Ok(true); }
-        let e = pend.0.remove(0);
-        w.write_message(EguiInputEvent { context: pend.1, event: e });
-        w.insert_resource(pend);
-        Ok(false)
-    }));
-    v.push(settle(6));
-    v.extend(shot("40-montar-arrastando"));
-    let p = ponto.clone();
-    v.push(step("soltar", 1.0, move |w, _| {
-        let (_, ate, _) = *p.lock().unwrap();
-        let ctx = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("sem contexto do egui")?;
-        w.write_message(EguiInputEvent { context: ctx, event: egui::Event::PointerButton { pos: ate, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() } });
-        Ok(true)
-    }));
-    v.push(settle(6));
-    let p = ponto.clone();
-    v.push(step("gravou bottom com offset 0, um passo so", 3.0, move |w, c| {
-        redraw(w);
-        let ed = w.resource::<Ed>();
-        let b = jump(ed).ok_or("sem o botao jump")?;
-        if b["anchor"] != "bottom" { return Ok(false); }
-        check(b["offset"][0] == 0.0, || format!("offset {}", b["offset"]))?;
-        check(ed.selected.as_deref() == Some("jump"), || format!("selecionado {:?}", ed.selected))?;
-        let antes = p.lock().unwrap().2;
-        check(ed.steps() == antes + 1, || format!("{} passos de desfazer, esperava {}", ed.steps(), antes + 1))?;
-        let disco = on_disk(&c.root);
-        let d = disco.objects.iter().find(|o| o.id == "jump").and_then(|o| serde_json::to_value(&o.components).ok()).ok_or("jump no disco")?;
-        check(d["button"]["anchor"] == "bottom", || format!("disco: {}", d["button"]))?;
-        Ok(true)
-    }));
-    v.extend(shot("41-montar-solto"));
-    v.push(act("desfazer o arrasto", |ed, _| { ed.step(true); Ok(()) }));
-    v.push(until("o botao voltou", 3.0, move |ed, _| jump(ed).is_some_and(|b| b["anchor"] == "bottom_right" && b["offset"] == json!([-24.0, -26.0]))));
+    for jogando in [false, true] {
+        let ponto: Arc<Mutex<(egui::Pos2, egui::Pos2, usize, f32)>> = Default::default();
+        if jogando {
+            v.push(act("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }));
+            v.push(until("jogo rodando", 20.0, |ed, _| ed.mode == Mode::Play));
+            v.push(settle(90));
+            v.push(act("ligar Montar tela", |ed, _| { ed.montar = true; ed.tab = Tab::Game; ed.selected = None; Ok(()) }));
+            v.push(settle(10));
+        }
+        let p = ponto.clone();
+        v.push(step("o motor desenhou os itens", 10.0, move |w, _| {
+            redraw(w);
+            let Some((tela, cx)) = egui_ctx(w).and_then(|c| crate::panels::telas::caixas(&c)) else { return Ok(false) };
+            let get = |id: &str| cx.iter().find(|x| x.0 == id).map(|x| x.1);
+            let (Some(b), Some(_score)) = (get("jump"), get("score")) else { return Ok(false) };
+            check(tela.contains_rect(b) && b.width() > 10.0, || format!("botao fora da tela: {b:?} em {tela:?}"))?;
+            let steps = w.resource::<Ed>().steps();
+            *p.lock().unwrap() = (b.center(), egui::pos2(tela.center().x, b.center().y), steps, 0.0);
+            Ok(true)
+        }));
+        // A primeira foto da janela pode sair preta no Mac: esta e a do antes, a do arrasto vem depois.
+        if !jogando { v.extend(shot("39-montar-antes")); }
+        let p = ponto.clone();
+        v.push(step("apertar e arrastar o botao", 1.0, move |w, _| {
+            let (de, ate, ..) = *p.lock().unwrap();
+            let ctx = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("sem contexto do egui")?;
+            let mut evs = vec![egui::Event::PointerButton { pos: de, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }];
+            for k in [0.1, 0.4, 0.8, 1.0] { evs.push(egui::Event::PointerMoved(de + (ate - de) * k)); }
+            // Um evento por quadro, como a mao: o egui ve o arrasto comecar e andar.
+            w.write_message(EguiInputEvent { context: ctx, event: egui::Event::PointerMoved(de) });
+            w.insert_resource(Pendentes(evs, ctx));
+            redraw(w);
+            Ok(true)
+        }));
+        let p = ponto.clone();
+        v.push(step("arrastando", 30.0, move |w, _| {
+            redraw(w);
+            // Jogando, o jogo nao pode sentir o dedo enquanto a tela e montada.
+            if jogando && let Some(t) = w.get_resource::<bevy::input::touch::Touches>() { check(t.iter().next().is_none(), || "o jogo recebeu o toque com Montar tela ligado".into())?; }
+            if let Some(us) = egui_ctx(w).and_then(|c| c.data(|d| d.get_temp::<f32>(egui::Id::new("montar-tela-us")))) { let mut g = p.lock().unwrap(); g.3 = g.3.max(us); }
+            let Some(mut pend) = w.remove_resource::<Pendentes>() else { return Ok(true) };
+            if pend.0.is_empty() { return Ok(true); }
+            let e = pend.0.remove(0);
+            w.write_message(EguiInputEvent { context: pend.1, event: e });
+            w.insert_resource(pend);
+            Ok(false)
+        }));
+        v.push(settle(6));
+        v.extend(shot(if jogando { "42-montar-jogando" } else { "40-montar-arrastando" }));
+        let p = ponto.clone();
+        v.push(step("soltar", 1.0, move |w, _| {
+            let (_, ate, ..) = *p.lock().unwrap();
+            let ctx = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("sem contexto do egui")?;
+            w.write_message(EguiInputEvent { context: ctx, event: egui::Event::PointerButton { pos: ate, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() } });
+            redraw(w);
+            Ok(true)
+        }));
+        v.push(settle(6));
+        let p = ponto.clone();
+        v.push(step("gravou bottom com offset 0, um passo so", 3.0, move |w, c| {
+            redraw(w);
+            let ed = w.resource::<Ed>();
+            let b = jump(ed).ok_or("sem o botao jump")?;
+            if b["anchor"] != "bottom" { return Ok(false); }
+            check(b["offset"][0] == 0.0, || format!("offset {}", b["offset"]))?;
+            check(ed.selected.as_deref() == Some("jump"), || format!("selecionado {:?}", ed.selected))?;
+            check(!jogando || ed.mode == Mode::Play, || "o jogo parou".into())?;
+            let (_, _, antes, us) = *p.lock().unwrap();
+            check(ed.steps() == antes + 1, || format!("{} passos de desfazer, esperava {}", ed.steps(), antes + 1))?;
+            let disco = on_disk(&c.root);
+            let d = disco.objects.iter().find(|o| o.id == "jump").and_then(|o| serde_json::to_value(&o.components).ok()).ok_or("jump no disco")?;
+            check(d["button"]["anchor"] == "bottom", || format!("disco: {}", d["button"]))?;
+            c.bench.push(json!({"medida": if jogando { "montar tela jogando: maior custo de um quadro (us)" } else { "montar tela parado: maior custo de um quadro (us)" }, "valor": us, "build": if cfg!(debug_assertions) { "debug" } else { "release" }}));
+            Ok(true)
+        }));
+        v.extend(shot(if jogando { "43-montar-jogando-solto" } else { "41-montar-solto" }));
+        v.push(act("desfazer o arrasto", |ed, _| { ed.step(true); Ok(()) }));
+        v.push(until("o botao voltou", 3.0, move |ed, _| jump(ed).is_some_and(|b| b["anchor"] == "bottom_right" && b["offset"] == json!([-24.0, -26.0]))));
+        if jogando {
+            v.push(act("desligar Montar tela e parar", |ed, _| { check(ed.mode == Mode::Play, || "o jogo parou".into())?; ed.montar = false; ed.acts.push(Act::Stop); Ok(()) }));
+            v.push(until("parado", 10.0, |ed, _| ed.mode == Mode::Edit && !ed.montar));
+        }
+    }
     v.push(act("sem erros no log", |ed, _| check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))));
     v
 }
@@ -714,7 +766,8 @@ fn plan() -> Vec<Step> {
     let suite = suite();
     let has = |s: &str| suite.split(',').any(|x| x.trim() == s || x.trim() == "tudo");
     let mut v = vec![];
-    if has("bench") { v.push(app_open()); }
+    let escala_on = suite.split(',').any(|x| x.trim() == "escala");
+    if has("bench") || escala_on { v.push(app_open()); }
     v.extend(open_copy());
     if has("fluxo") { v.extend(fluxo()); }
     if has("telas") { v.extend(telas()); }
@@ -722,6 +775,7 @@ fn plan() -> Vec<Step> {
     if has("codigo") { v.extend(codigo()); }
     if has("ia") { v.extend(ia()); }
     if suite.split(',').any(|x| x.trim() == "bench") { v.extend(bench()); }
+    if escala_on { v.extend(escala()); }
     if has("build") { v.extend(build_android()); }
     if has("telas") { v.extend(inicio()); }
     v

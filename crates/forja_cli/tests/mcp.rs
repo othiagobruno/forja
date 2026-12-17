@@ -168,3 +168,25 @@ fn scripts() {
     m.fails("script_write", json!({"path": "../fora.rhai", "source": ""}), "caminho invalido");
     assert!(!t.0.parent().unwrap().join("fora.rhai").exists());
 }
+
+/// Estilos de tela pela IA: lista biblioteca e temas, usa pelo nome no scene_edit (copia para styles/ so na
+/// primeira vez, com a imagem e os temas), recusa nome errado com sugestao e mostra o formato no guide.
+#[test]
+fn estilos_de_tela() {
+    let t = Tmp::new("estilos");
+    let mut m = Mcp::open(&t.0);
+    m.ok("project_create", json!({"name": "Meu Jogo", "bundle_id": "com.teste.estilos"}));
+    let l = m.ok("style_list", json!({}));
+    let names: Vec<&str> = l["styles"].as_array().unwrap().iter().filter_map(|s| s["name"].as_str()).collect();
+    for n in ["button_primary", "button_framed", "panel", "bar", "badge", "text_field", "tab"] { assert!(names.contains(&n), "falta {n}: {names:?}"); }
+    assert_eq!(l["start_theme"], "light", "{l}");
+    m.ok("scene_edit", json!({"scene": "main", "upsert": [{"id": "jogar", "components": {"button": {"action": "jogar", "label": "Jogar", "style": "button_framed"}}}]}));
+    for f in ["styles/button_framed.style.json", "styles/images/button_frame.png", "styles/light.theme.json", "styles/dark.theme.json"] { assert!(t.0.join(f).is_file(), "nao copiou {f}"); }
+    let l = m.ok("style_list", json!({}));
+    assert!(l["styles"].as_array().unwrap().iter().any(|s| s["name"] == "button_framed" && s["in_project"] == true), "a copia do projeto aparece: {l}");
+    m.fails("scene_edit", json!({"scene": "main", "upsert": [{"id": "sair", "components": {"button": {"action": "sair", "style": "buton_danger"}}}]}), "quis dizer 'button_danger'");
+    let g = m.ok("guide", json!({"topic": "styles"}));
+    assert!(g["style_file"]["properties"]["pressed"].is_object(), "guide styles sem o formato: {g}");
+    let v = m.ok("validate", json!({"scene": "main"}));
+    assert!(!v.to_string().contains("unknown_style"), "{v}");
+}

@@ -24,13 +24,16 @@ impl State {
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
-    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(String, f32), SoundVolume(f32),
-    Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
-    Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
+    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(String, f32), SoundVolume(f32),
+    Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
+    Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
     Travel(String, String, paths::To, Option<f32>), Hold(String, usize, usize, bool), Take(String, Vec3), Give(String), Crowd(String, usize),
     Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
     Material(String, String, Option<serde_json::Value>),
+    ShaderParam(String, String, serde_json::Value),
+    /// Pedido de tela (screen.rs): lista, campo, aba e animacao de item.
+    Ui(Box<dyn FnOnce(&mut World) + Send + Sync>),
 }
 /// Mapa por nome com conta rapida: e consultado varias vezes por objeto a cada passo.
 type Fast<T> = std::collections::HashMap<String, T, bevy::platform::hash::FixedHasher>;
@@ -76,6 +79,8 @@ pub struct Shared {
     /// Objetos guardados por molde, para o proximo take.
     pub pool: HashMap<String, Vec<String>>,
     pub maps: BTreeMap<String, tilemap::Live>,
+    /// Relevo de cada terreno, para terrain_height.
+    pub grounds: HashMap<String, Arc<crate::terrain::Surface>>,
     /// Animacoes que terminaram: objeto e nome.
     pub ended: Vec<(String, String)>,
     /// Animacoes (tween) que terminaram: objeto e nome; None = a linha do tempo dele.
@@ -177,6 +182,24 @@ impl Shared {
         self.saves_dirty = true;
         Ok(())
     }
+    /// Parte do modelo vira objeto novo, com os componentes pedidos. Devolve o id dele.
+    fn split(&mut self, id: &str, part: &str, comps: Map) -> R<String> {
+        self.obj(id)?;
+        let at = match ray::with_world(|w| ent_of(w, id).map(|e| parts::rest(w, e, part).map(|p| joint::pose(w, e) * p))).flatten() {
+            Some(Err(m)) => return Err(m.into()),
+            None => return Err(format!("'{id}' acabou de ser criado: use split_part no proximo passo").into()),
+            Some(Ok(t)) => t,
+        };
+        let name = format!("{id}/{part}");
+        if self.objs.contains_key(&name) { return Err(format!("a parte '{part}' de '{id}' ja e o objeto '{name}'").into()); }
+        let mut v: serde_json::Value = rhai::serde::from_dynamic(&comps.into()).map_err(|e| e.to_string())?;
+        v["model_part"] = serde_json::json!({"of": id, "part": part});
+        let components: core::Components = serde_json::from_value(v).map_err(|e| format!("split_part: {e}"))?;
+        let o = core::GameObject { id: name.clone(), parent: None, active: true, tags: vec![], position: at.translation.into(), rotation: live::degrees(at.rotation).into(), scale: at.scale.into(), components };
+        self.objs.insert(name.clone(), State { pos: at.translation, rot: live::degrees(at.rotation), scale: at.scale, ..default() });
+        self.cmds.push(Cmd::Split(Box::new(o)));
+        Ok(name)
+    }
     pub fn error(&mut self, m: String) { if !self.errors.contains(&m) && self.errors.len() < 100 { bevy::log::error!("{m}"); self.errors.push(m); } }
 }
 
@@ -201,7 +224,7 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
-    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -396,8 +419,10 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
             match k.as_str() {
                 "radius" => f.radius = Some(num(v)?), "width" => f.width = Some(num(v)?), "camber" => f.camber = Some(num(v)?),
                 "offset" => f.offset = Some(num(v)?), "pressure" => f.pressure = Some(num(v)?), "grip" => f.grip = Some(num(v)?), "brake" => f.brake = Some(num(v)?),
+                "suspension_hz" => f.hz = Some(num(v)?), "suspension_damping" => f.damping = Some(num(v)?), "suspension_travel" => f.travel = Some(num(v)?), "steer_angle" => f.turn = Some(num(v)?),
+                "drive" => f.drive = Some(v.as_bool().map_err(|_| "drive e true ou false")?), "steer" => f.steer = Some(v.as_bool().map_err(|_| "steer e true ou false")?),
                 "model" => for (_, w) in &ids { s.cmds.push(Cmd::Model(w.clone(), v.to_string())); },
-                _ => return Err(format!("opcao '{k}' nao existe; use radius, width, camber, offset, pressure, grip, brake e model").into()),
+                _ => return Err(format!("opcao '{k}' nao existe; use radius, width, camber, offset, pressure, grip, brake, suspension_hz, suspension_damping, suspension_travel, steer_angle, drive, steer e model").into()),
             }
         }
         s.cmds.push(Cmd::Car(id.into(), Box::new(move |c| for (i, _) in ids { c.fit(i, &f); })));
@@ -421,6 +446,17 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let (r, g, d, w, p, t) = car!(s, id, |c| (c.rpm, c.gear, c.slip, c.contacts, c.pressure(), c.throttle));
         Ok(Map::from([("rpm".into(), r.into()), ("gear".into(), (g as rhai::INT).into()), ("slip".into(), d.into()), ("wheels".into(), (w as rhai::INT).into()), ("pressure".into(), p.into()), ("throttle".into(), t.into())]))
     });
+    f!("wheel_info", |s, id: &str, which: &str| -> Map {
+        let found = car!(s, id, |c| c.pick(which).first().map(|i| c.contact(*i)));
+        let Some((c, radius, grip)) = found else { return Err(format!("'{id}' nao tem a roda '{which}'; use todas, frente, tras, esquerda, direita ou o id dela").into()) };
+        let ground = c.ground.and_then(|e| ray::with_world(|w| w.get::<Obj>(e).map(|o| o.def.id.clone())).flatten()).unwrap_or_default();
+        let mut m = map3(c.at);
+        for (k, v) in [("on_ground", c.ground.is_some().into()), ("ground", ground.into()), ("load", c.load.into()), ("skid", c.skid.into()), ("spin", c.spin.into()), ("radius", radius.into()), ("grip", Dynamic::from(grip))] { m.insert(k.into(), v); }
+        Ok(m)
+    });
+    // Forca continua: chamada a cada passo, soma a mesma aceleracao em qualquer aparelho.
+    f!("force", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Impulse(id.into(), v3(&x, &y, &z)? / 60.0)); Ok(()) });
+    f!("force_at", |s, id: &str, at: Dynamic, j: Dynamic| -> () { s.obj(id)?; let (p, j) = (point(&at)?, point(&j)?); s.cmds.push(Cmd::ImpulseAt(id.into(), p, j / 60.0)); Ok(()) });
     f!("impulse_at", |s, id: &str, at: Dynamic, j: Dynamic| -> () { s.obj(id)?; let (p, j) = (point(&at)?, point(&j)?); s.cmds.push(Cmd::ImpulseAt(id.into(), p, j)); Ok(()) });
     f!("set_parent", |s, id: &str, to: &str| -> () {
         s.obj(id)?;
@@ -479,6 +515,19 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("path_links", |s, net: &str, i: i64| -> Array { let n = s.net(net)?; Ok(n.out[node(&n, &i.into())?].iter().map(|e| (n.edges[*e].b as i64).into()).collect()) });
     f!("set_crowd", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Crowd(id.into(), n.clamp(0, 2000) as usize)); Ok(()) });
     f!("attach", |s, id: &str, to: &str| -> () { s.obj(id)?; s.obj(to)?; s.cmds.push(Cmd::Attach(id.into(), to.into())); Ok(()) });
+    f!("attach", |s, id: &str, to: &str, opts: Map| -> () {
+        s.obj(id)?;
+        if !to.is_empty() { s.obj(to)?; }
+        if id == to { return Err("a junta precisa de dois objetos diferentes; \"\" prende no mundo".into()); }
+        for x in [id, to] { if !x.is_empty() && !ray::with_world(|w| ent_of(w, x).is_none_or(|e| w.get::<RigidBody>(e).is_some())).unwrap_or(true) { return Err(format!("'{x}' nao tem rigidbody: a junta precisa dele nos dois lados").into()); } }
+        let mut v: serde_json::Value = rhai::serde::from_dynamic(&opts.into()).map_err(|e| e.to_string())?;
+        v.as_object_mut().expect("veio de um mapa").entry("kind").or_insert("fixed".into());
+        let mut j: core::Joint = serde_json::from_value(v).map_err(|e| format!("attach: {e}"))?;
+        j.to = (!to.is_empty()).then(|| to.to_string());
+        s.cmds.push(Cmd::Joint(id.into(), Box::new(j))); Ok(())
+    });
+    f!("split_part", |s, id: &str, part: &str| -> String { s.split(id, part, Map::new()) });
+    f!("split_part", |s, id: &str, part: &str, comps: Map| -> String { s.split(id, part, comps) });
     f!("detach", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Detach(id.into())); Ok(()) });
     f!("set_motor", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Motor(id.into(), num(&v)?)); Ok(()) });
     f!("set_ride_height", |s, id: &str, h: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::RideHeight(id.into(), num(&h)?)); Ok(()) });
@@ -680,6 +729,12 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(())
     });
     f!("reset_material", |s, id: &str, part: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Material(id.into(), part.into(), None)); Ok(()) });
+    f!("set_shader_param", |s, id: &str, name: &str, v: Dynamic| -> () {
+        let v: serde_json::Value = rhai::serde::from_dynamic(&v).map_err(|e| format!("set_shader_param: {e}"))?;
+        s.obj(id)?;
+        s.cmds.push(Cmd::ShaderParam(id.into(), name.into(), v));
+        Ok(())
+    });
     f!("set_quality", |s, name: &str| -> () {
         let q = core::Quality::from_name(name).ok_or_else(|| format!("qualidade '{name}' nao existe; use baixa, media ou alta"))?;
         s.cmds.push(Cmd::Quality(q));
@@ -722,6 +777,9 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_color", |s, id: &str, c: &str| -> () { s.obj(id)?; if core::parse_color(c).is_none() { return Err(format!("cor invalida '{c}', use #rrggbb").into()); } s.cmds.push(Cmd::Color(id.into(), c.into())); Ok(()) });
     f!("set_bar", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Bar(id.into(), num(&v)?)); Ok(()) });
     f!("set_visible", |s, id: &str, v: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Visible(id.into(), v)); Ok(()) });
+    f!("set_style", |s, id: &str, estilo: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Style(id.into(), estilo.into())); Ok(()) });
+    f!("set_theme", |s, tema: &str| -> () { s.cmds.push(Cmd::Theme(tema.into())); Ok(()) });
+    f!("set_enabled", |s, id: &str, ligado: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Enabled(id.into(), ligado)); Ok(()) });
     f!("emit", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Emit(id.into(), n.clamp(0, 500) as u32)); Ok(()) });
     f!("emit", |s, id: &str, estilo: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Effect(id.into(), preset(estilo)?)); Ok(()) });
     f!("set_emitter", |s, id: &str, estilo: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::SetEmitter(id.into(), preset(estilo)?)); Ok(()) });
@@ -737,7 +795,30 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     anim!("play_once", true);
     f!("set_animation_speed", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::AnimSpeed(id.into(), num(&v)?)); Ok(()) });
     f!("animation", |s, id: &str| -> String { Ok(s.obj(id)?.anim.clone().unwrap_or_default()) });
+    f!("set_animation_set", |s, id: &str, nome: &str| -> () {
+        if s.obj(id)?.anim.is_none() { return Err(format!("'{id}' nao tem model para trocar o conjunto de animacoes").into()); }
+        s.cmds.push(Cmd::AnimSet(id.into(), nome.into())); Ok(())
+    });
+    f!("set_ik", |s, id: &str, osso: &str, opts: Map| -> () {
+        s.obj(id)?;
+        let mut c = ik::Change::default();
+        for (k, v) in &opts {
+            match k.as_str() {
+                "target" => { let t = v.clone().into_string().map_err(|_| "target e o id de um objeto, ou \"\" para pisar no chao")?; if !t.is_empty() { s.obj(&t)?; } c.target = Some((!t.is_empty()).then_some(t)); }
+                "weight" => c.weight = Some(num(v)?.clamp(0.0, 1.0)),
+                "offset" => c.offset = Some(point(v)?),
+                _ => return Err(format!("opcao '{k}' nao existe; use target, weight e offset").into()),
+            }
+        }
+        s.cmds.push(Cmd::Ik(id.into(), osso.into(), c)); Ok(())
+    });
     f!("set_flip", |s, id: &str, x: bool, y: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Flip(id.into(), x, y)); Ok(()) });
+    f!("terrain_height", |s, id: &str, x: Dynamic, z: Dynamic| -> f32 {
+        let t = s.obj(id)?.world();
+        let g = s.grounds.get(id).cloned().ok_or_else(|| format!("'{id}' nao tem terrain (ou a imagem de relevo nao carregou)"))?;
+        let p = t.to_matrix().inverse().transform_point3(Vec3::new(num(&x)?, t.translation.y, num(&z)?));
+        Ok(t.transform_point(Vec3::new(p.x, g.height(p.x, p.z), p.z)).y)
+    });
     f!("tile", |s, id: &str, x: i64, y: i64| -> i64 { Ok(s.map(id)?.grid.get(x, y).map_or(-1, |t| t as i64)) });
     f!("tile_at", |s, id: &str, x: Dynamic, y: Dynamic| -> Map {
         let p = v3(&x, &y, &Dynamic::ZERO)?;
@@ -777,6 +858,36 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("load_scene", |s, n: &str| -> () { s.next_scene = Some(n.into()); Ok(()) });
     f!("bot_axis", |s, a: &str, x: Dynamic, y: Dynamic| -> () { let v = v3(&x, &y, &Dynamic::ZERO)?; s.bot_axes.insert(a.into(), v.truncate()); Ok(()) });
     f!("bot_press", |s, a: &str| -> () { s.bot_held.insert(a.into()); Ok(()) });
+    // Telas (screen.rs). Confere o componente na hora, para o erro sair na linha certa do script.
+    macro_rules! ui { ($s:ident, $id:expr, $comp:literal) => {{ $s.obj($id)?; if !ray::with_world(|w| screen::has(w, $id, $comp)).unwrap_or(false) { return Err(format!("'{}' nao tem {}", $id, $comp).into()); } }}; }
+    f!("set_list", |s, id: &str, items: rhai::Array| -> () {
+        ui!(s, id, "list");
+        let v = items.iter().map(|d| rhai::serde::from_dynamic::<serde_json::Value>(d)).collect::<Result<Vec<_>, _>>().map_err(|e| format!("set_list: {e}"))?;
+        let id = id.to_string();
+        s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_list(w, &id, v))));
+        Ok(())
+    });
+    f!("list_tapped", |s, id: &str| -> rhai::INT { ui!(s, id, "list"); Ok(ray::with_world(|w| screen::tapped(w, id)).unwrap_or(-1)) });
+    f!("scroll_to", |s, id: &str, i: rhai::INT| -> () { ui!(s, id, "list"); let id = id.to_string(); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::scroll_to(w, &id, i.max(0) as usize)))); Ok(()) });
+    f!("field_text", |s, id: &str| -> String { ui!(s, id, "text_field"); Ok(ray::with_world(|w| screen::field_text(w, id)).unwrap_or_default()) });
+    f!("field_done", |s, id: &str| -> bool { ui!(s, id, "text_field"); Ok(ray::with_world(|w| screen::field_done(w, id)).unwrap_or(false)) });
+    f!("set_field_text", |s, id: &str, t: Dynamic| -> () { ui!(s, id, "text_field"); let (id, t) = (id.to_string(), t.to_string()); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_field_text(w, &id, &t)))); Ok(()) });
+    f!("tab", |s, id: &str| -> rhai::INT { ui!(s, id, "tabs"); Ok(ray::with_world(|w| screen::tab(w, id)).unwrap_or(-1)) });
+    f!("set_tab", |s, id: &str, i: rhai::INT| -> () { ui!(s, id, "tabs"); let id = id.to_string(); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_tab(w, &id, i.max(0) as usize)))); Ok(()) });
+    fn look(o: &Map) -> R<screen::Look> {
+        let mut l = screen::Look::default();
+        for (k, v) in o {
+            match k.as_str() {
+                "offset" => { let a = v.clone().into_typed_array::<Dynamic>().map_err(|_| "offset e [x, y]")?; if a.len() != 2 { return Err("offset e [x, y]".into()); } l.offset = Some(Vec2::new(num(&a[0])?, num(&a[1])?)); }
+                "alpha" => l.alpha = Some(num(v)?.clamp(0.0, 1.0)),
+                "scale" => l.scale = Some(num(v)?.max(0.0)),
+                _ => return Err(format!("opcao '{k}' nao existe; use offset, alpha e scale").into()),
+            }
+        }
+        Ok(l)
+    }
+    f!("ui_to", |s, id: &str, o: Map, secs: Dynamic| -> () { s.obj(id)?; let (l, t, id) = (look(&o)?, num(&secs)?, id.to_string()); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::animate_to(w, &id, l, t, Curve::Smooth)))); Ok(()) });
+    f!("ui_to", |s, id: &str, o: Map, secs: Dynamic, c: &str| -> () { s.obj(id)?; let (l, t, c, id) = (look(&o)?, num(&secs)?, curve(c)?, id.to_string()); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::animate_to(w, &id, l, t, c)))); Ok(()) });
     f!("time", |s| -> f32 { Ok(s.time) });
     f!("random", |s, a: Dynamic, b: Dynamic| -> f32 { let (a, b) = (num(&a)?, num(&b)?); Ok(a + (b - a) * s.random()) });
     f!("http_get", |s, url: &str| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, None, vec![])?) });
@@ -896,6 +1007,9 @@ fn live_scripts(world: &mut World) {
     let patches: Vec<_> = world.resource::<LiveScripts>().0.lock().unwrap().try_iter().collect();
     // Arquivo de idioma salvo: textos novos na hora, mantendo o idioma atual.
     let langs_changed = patches.iter().any(|p| matches!(&p.change, Change::Asset { path } | Change::Removed { path } if path.starts_with(core::lang::DIR) && path.ends_with(".json")));
+    // Estilo ou tema salvo: a tela repinta na hora, no jogo rodando e no editor parado.
+    let styles_changed = patches.iter().any(|p| matches!(&p.change, Change::Asset { path } | Change::Removed { path } if path.starts_with("styles/") && path.ends_with(".json")));
+    if styles_changed && world.contains_resource::<crate::style::Styles>() && let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) { crate::style::reload(world, &root); }
     if langs_changed && let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) {
         let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
         let now = with(world, |s| s.lang.clone());
@@ -903,6 +1017,10 @@ fn live_scripts(world: &mut World) {
     }
     let got: Vec<(String, String)> = patches.iter()
         .filter_map(|p| match &p.change { Change::Script { path, source } => Some((path.clone(), source.clone())), _ => None }).collect();
+    // Shader salvo: monta de novo na hora, parado ou rodando (o objeto parado tambem mostra o shader).
+    for p in &patches {
+        if let Change::Asset { path } = &p.change && path.ends_with(".wgsl") && crate::wgsl::reload(world, path) > 0 { bevy::log::info!("[shader] {path} recarregado"); }
+    }
     // Parado (editando), nao ha jogo para trocar: o Jogar le o disco de novo.
     if got.is_empty() || world.contains_resource::<EditMode>() { return; }
     // Varios salvamentos seguidos do mesmo script: so o ultimo conta.
@@ -1192,6 +1310,12 @@ fn apply(world: &mut World) {
             },
             Cmd::Text(id, t) => if let Some(e) = ent(world, &id) { for x in ui_parts(world, e) { if let Some(mut l) = world.get_mut::<bevy::prelude::Text>(x) && l.0 != t { l.0 = t.clone(); } } },
             Cmd::Bar(id, v) => if let Some(e) = ent(world, &id) { for x in ui_parts(world, e) { if let Some(mut b) = world.get_mut::<fx::BarFill>(x) { b.0 = v; } } },
+            Cmd::Style(id, n) => match crate::style::check_style(world, &n) {
+                Ok(n) => if let Some(e) = ent(world, &id) { crate::style::set_style(world, e, &n); },
+                Err(m) => error(world, format!("set_style({id}): {m}")),
+            },
+            Cmd::Theme(n) => if let Err(m) = crate::style::set_theme(world, &n) { error(world, m); },
+            Cmd::Enabled(id, on) => if let Some(e) = ent(world, &id) { crate::style::set_enabled(world, e, on); },
             Cmd::Visible(id, v) => if let Some(e) = ent(world, &id) {
                 let vis = if v { Visibility::Inherited } else { Visibility::Hidden };
                 world.entity_mut(e).insert(vis);
@@ -1250,6 +1374,8 @@ fn apply(world: &mut World) {
                 j.to = Some(to);
                 joint::attach(world, e, &j);
             },
+            Cmd::Joint(id, j) => if let Some(e) = ent(world, &id) { joint::attach(world, e, &j); },
+            Cmd::Split(o) => { spawn::object(world, (*o).clone()); parts::place(world, &o); spawn::join(world, &o); }
             Cmd::Detach(id) => if let Some(e) = ent(world, &id) { joint::cut(world, e); },
             Cmd::Tween(id, p) => if let Some(e) = ent(world, &id) { tween::start(world, e, *p); },
             Cmd::Timeline(id, on) => if let Some(e) = ent(world, &id) { if on { timeline::play(world, e); } else { timeline::stop(world, e); } },
@@ -1260,6 +1386,8 @@ fn apply(world: &mut World) {
             Cmd::Trail(id, on) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<trail::Trail>(e) { t.on = on; },
             Cmd::Anim(id, n, fade, once) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.play(&n, fade, once); },
             Cmd::AnimSpeed(id, v) => if let Some(e) = ent(world, &id) { anim::speed(world, e, v); },
+            Cmd::AnimSet(id, n) => if let Some(e) = ent(world, &id) && let Err(m) = anim::set_animation_set(world, e, &n) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
+            Cmd::Ik(id, bone, c) => if let Some(e) = ent(world, &id) && let Err(m) = ik::change(world, e, &bone, c) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
             Cmd::Flip(id, x, y) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.flip(x, y); },
             Cmd::Go(id, g, speed) => if let Some(e) = ent(world, &id) {
                 world.entity_mut(e).remove::<life::Mover>();
@@ -1272,10 +1400,12 @@ fn apply(world: &mut World) {
             Cmd::SoundVolume(v) => fx::set_volume(world, v),
             Cmd::Camera(o) => rig::order(world, o),
             Cmd::Visual(p) => crate::visual::set_visual(world, core::Visual { preset: p, ..default() }, true),
+            Cmd::Ui(f) => f(world),
             Cmd::Hour(h) => crate::visual::set_time_of_day(world, h),
             Cmd::Flicker(id, k, f, v) => if let Some(e) = ent(world, &id) { crate::visual::set_flicker(world, e, k, v, f.clamp(0.0, 1.0)); },
             Cmd::Quality(q) => crate::visual::set_quality(world, q),
             Cmd::Material(id, part, patch) => if let Some(e) = ent(world, &id) && let Err(m) = crate::material::change(world, e, &part, patch.as_ref()) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
+            Cmd::ShaderParam(id, name, v) => if let Some(e) = ent(world, &id) && let Err(m) = crate::wgsl::set_param(world, e, &name, v) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
         }
     }
     with(world, |s| s.objs = objs);

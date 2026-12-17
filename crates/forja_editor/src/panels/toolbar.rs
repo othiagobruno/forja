@@ -3,7 +3,7 @@
 //! A area vazia da barra arrasta a janela (a barra de titulo do macOS fica por baixo dela).
 use super::viewport;
 use super::build;
-use crate::{app::pick, doc::*, ds::{controles::Select, fields::{transport, Transport}, icons::{self, icon}, textos::{aba, barra as tx, cena, jogo}, tokens::{color as c, size, space}, widgets::{Segmented, editor_tab, icon_button}}};
+use crate::{app::pick, doc::*, ds::{controles::Select, fields::{transport, Transport}, icons::{self, icon}, textos::{aba, barra as tx, cena, jogo}, tokens::{color as c, size, space}, widgets::{Segmented, Variant, editor_tab, icon_button}}};
 use bevy::{prelude::*, window::PrimaryWindow};
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui::{self, Align, Layout, RichText}};
 
@@ -123,6 +123,11 @@ pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
                 ed.tool = tools[i];
             }
             Tab::Game => {
+                // Jogando: liga o mouse nas telas (parado e em pausa ele ja mexe nelas).
+                if ed.mode == Mode::Play {
+                    let b = icon_button(icons::MONTAR, jogo::MONTAR.get()).variant(if ed.montar { Variant::Primary } else { Variant::Secondary });
+                    if ui.add(b).on_hover_text(if ed.montar { jogo::MONTAR_DESLIGAR_DICA } else { jogo::MONTAR_LIGAR_DICA }).clicked() { ed.montar = !ed.montar; }
+                }
                 if ui.add(icon_button(icons::ROTATE_SCREEN, jogo::GIRAR.get())).clicked() { ed.landscape = !ed.landscape; }
                 let names: Vec<(&str, &str)> = viewport::DEVICES.iter().map(|d| (d.0, d.0)).collect();
                 let mut v = viewport::DEVICES[ed.device].0.to_string();

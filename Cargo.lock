@@ -3208,6 +3208,7 @@ dependencies = [
 name = "forja_core"
 version = "0.1.0"
 dependencies = [
+ "naga",
  "notify",
  "rhai",
  "schemars",

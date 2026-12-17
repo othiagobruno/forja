@@ -18,3 +18,18 @@ pub fn animations(p: &Path) -> Option<Vec<String>> {
     let a = index(p)?["animations"].as_array().cloned().unwrap_or_default();
     Some(a.iter().enumerate().map(|(i, x)| x["name"].as_str().map_or_else(|| i.to_string(), Into::into)).collect())
 }
+/// Nomes dos nos (ossos, partes) do modelo. None = arquivo ilegivel.
+pub fn nodes(p: &Path) -> Option<Vec<String>> {
+    Some(index(p)?["nodes"].as_array().into_iter().flatten().filter_map(|n| n["name"].as_str().map(Into::into)).collect())
+}
+/// Nome do osso sem o prefixo do programa: "mixamorig:LeftArm", "mixamorig1:LeftArm", "mixamorig_LeftArm",
+/// "Armature|LeftArm" e "Left_Arm" viram "leftarm".
+pub fn bone_key(name: &str) -> String {
+    let mut s = name.rsplit([':', '|']).next().unwrap_or(name).to_ascii_lowercase();
+    if let Some(rest) = s.strip_prefix("mixamorig") {
+        let rest = rest.trim_start_matches(|c: char| c.is_ascii_digit());
+        s = rest.strip_prefix(['_', '.']).unwrap_or(rest).to_string();
+    }
+    s.retain(|c| c.is_ascii_alphanumeric());
+    s
+}

@@ -1,0 +1,30 @@
+{
+  "names": {
+    "pt": "Escuro",
+    "en": "Dark"
+  },
+  "colors": {
+    "primary": "#2f6feb",
+    "primary_pressed": "#2457bf",
+    "on_primary": "#ffffff",
+    "secondary": "#2a2f3a",
+    "secondary_pressed": "#353b48",
+    "on_secondary": "#e9edf5",
+    "danger": "#c93434",
+    "danger_pressed": "#a12828",
+    "on_danger": "#ffffff",
+    "surface": "#1f232b",
+    "on_surface": "#e9edf5",
+    "background": "#14171c",
+    "on_background": "#e9edf5",
+    "muted": "#9aa3b5",
+    "border": "#353b47",
+    "track": "#ffffff26",
+    "accent": "#3ecf7b",
+    "shadow": "#00000080",
+    "field": "#171a20",
+    "selected": "#4c86ff33",
+    "disabled": "#2a2f3a",
+    "on_disabled": "#6b7385"
+  }
+}

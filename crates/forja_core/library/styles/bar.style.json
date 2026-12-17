@@ -1,0 +1,12 @@
+{
+  "names": {
+    "pt": "Barra de progresso",
+    "en": "Progress bar"
+  },
+  "for": [
+    "bar"
+  ],
+  "background": "$track",
+  "fill": "$accent",
+  "radius": 999
+}

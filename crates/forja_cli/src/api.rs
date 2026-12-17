@@ -31,13 +31,15 @@ pub fn guide(topic: &str) -> Res {
         "run" => schema(schemars::schema_for!(RunPlan)),
         "video" => json!(include_str!("video.md")),
         "mixamo" | "models" => json!(include_str!("mixamo.md")),
+        // Formato dos arquivos de estilo e tema de tela (styles/), com a descricao de cada campo.
+        "styles" | "style" => json!({"style_file": schema(schemars::schema_for!(forja_core::style::Style)), "theme_file": schema(schemars::schema_for!(forja_core::style::Theme)), "doc": "styles/<nome>.style.json e styles/<nome>.theme.json; veja style_list"}),
         // Mesmo texto das skills do repositorio (skills/): configurar, gerar e montar o pipeline do app.
         "app" => json!(include_str!("../../../skills/forja-app/SKILL.md")),
         "build" => json!(include_str!("../../../skills/forja-build/SKILL.md")),
         "ci" => json!(include_str!("../../../skills/forja-ci/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, mixamo, app, build, ci ou um componente: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, mixamo, styles, app, build, ci ou um componente: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();
@@ -103,6 +105,8 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
     let mut installed = vec![];
     material_lib::check_names(root, &patches)?;
     for p in &mut patches { installed.extend(material_lib::expand(root, p, &|n| material_lib::library_texture(n).map(<[u8]>::to_vec))?); }
+    // Estilo de tela da biblioteca ("style": "button_primary"): o arquivo, a imagem e os temas vao para styles/ so na primeira vez.
+    installed.extend(forja_core::style::install_used(root, &patches)?);
     let (created, changed) = ops::upsert(&mut s, &patches)?;
     if let Some(p) = e.settings {
         let mut v = json!(s.settings);
@@ -125,10 +129,24 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
     Ok(out)
 }
 
+/// Shader do projeto (.wgsl): grava, avisa o editor e o jogo aberto (que trocam na hora) e devolve o erro com
+/// linha e coluna, ou os parametros que o arquivo declara.
+fn shader_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
+    let p = ops::inside(root, path)?;
+    let before = std::fs::read_to_string(&p).ok();
+    ops::write(&p, source)?;
+    if before.as_deref() != Some(source) { live::net::send(root, by, live::Change::Asset { path: path.into() }); }
+    Ok(match forja_core::shader::check(source) {
+        Ok(h) => json!({"path": path, "ok": true, "params": h.params, "blend": h.blend}),
+        Err(e) => json!({"path": path, "ok": false, "error": e.show(path), "line": e.line, "col": e.column,
+            "fix": "corrija a linha indicada; o arquivo escreve fn surface(s: Surface, p: Params) -> vec4<f32>"}),
+    })
+}
 pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
     let _w = writing();
     ops::load_project(root)?;
-    if !path.ends_with(".rhai") { return Err("o caminho precisa terminar em .rhai".into()); }
+    if path.ends_with(".wgsl") { return shader_write(root, by, path, source); }
+    if !path.ends_with(".rhai") { return Err("o caminho precisa terminar em .rhai (script) ou .wgsl (shader)".into()); }
     let p = ops::inside(root, path)?;
     let before = std::fs::read_to_string(&p).ok();
     ops::write(&p, source)?;
@@ -153,6 +171,15 @@ pub fn materials(root: &Path) -> Res {
     let (_, errors) = material_lib::read_project(root);
     Ok(json!({"materials": material_lib::list(root), "errors": errors,
         "how": "aplique com scene_edit: \"mesh\": {\"material\": \"brick\"} numa forma, ou \"materials\": {\"*\": \"gold\"} (ou o nome de uma parte) num modelo. Copia o preset e a textura para o projeto so na primeira vez; materials/<nome>.material.json do projeto pode ser editado e vale para o jogo."}))
+}
+
+pub fn styles(root: &Path) -> Res {
+    ops::load_project(root)?;
+    let (book, errors) = forja_core::style::Book::load(root);
+    let styles: Vec<Value> = book.styles.iter().map(|(k, s)| json!({"name": k, "names": s.names, "for": s.for_items, "in_project": book.own.contains(k), "in_library": forja_core::style::library_file(k).is_some(), "style": s})).collect();
+    let themes: Vec<Value> = book.themes.iter().map(|(k, t)| json!({"name": k, "names": t.names, "in_project": book.own.contains(&format!("{k}.theme")), "colors": t.colors})).collect();
+    Ok(json!({"styles": styles, "themes": themes, "start_theme": book.start_theme(), "errors": errors,
+        "how": "use pelo nome no campo style de qualquer item de tela no scene_edit (\"button\": {\"action\": \"jogar\", \"style\": \"button_primary\"}); o estilo, a imagem e os temas da biblioteca vao para styles/ so na primeira vez. Estilo proprio: crie styles/<nome>.style.json (formato no guide topic styles). Cores \"$nome\" vem do tema; no script, set_theme(\"dark\"), set_style(id, nome) e set_enabled(id, ligado)."}))
 }
 
 pub fn languages(root: &Path) -> Res {
@@ -392,6 +419,74 @@ pub fn bench_big(keep: Option<&Path>) -> Res {
         let r = run(dir, RunPlan { frames: 300, seed: 1, ..Default::default() })?;
         Ok(json!({"ok": r["ok"], "check_ms": first, "check_after_one_change_ms": again, "edit_one_object_ms": edits[2], "history_bytes_after_5_edits": bytes,
             "run": r["timing"], "errors": r["errors"], "objects": forja_core::bench::BIG.objects, "scenes": forja_core::bench::BIG_SCENES + 1, "scripts": forja_core::bench::BIG_SCRIPTS}))
+    };
+    let r = work();
+    if keep.is_none() { let _ = std::fs::remove_dir_all(&tmp); }
+    r
+}
+
+/// Prova de escala (docs/BENCH.md): gera um projeto com muitos modelos, texturas e sons, copiados dos arquivos
+/// reais do repositorio (texturas do Codex nos tamanhos de 256 a 2048, sons do ElevenLabs, modelos .glb dos
+/// testes), e mede checar, ler as cenas e rodar cada cena com a placa de video (carga e quadro p50/p95).
+pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32) -> Res {
+    use forja_core::bench::{MEDIA_SCENES, media_model, media_sound, media_texture, media_texture_side, write_media};
+    let tmp = std::env::temp_dir().join(format!("forja-midia-{}", std::process::id()));
+    let dir = keep.unwrap_or(&tmp);
+    if dir.exists() { return Err(format!("{} ja existe; escolha uma pasta nova", dir.display())); }
+    if m.models == 0 || m.textures == 0 || m.sounds == 0 { return Err("models, textures e sounds precisam ser pelo menos 1".into()); }
+    let ms = |t: Instant| (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0;
+    let work = || -> Res {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let pick = |dir: &str, ext: &str| -> Result<Vec<PathBuf>, String> {
+            let mut v: Vec<PathBuf> = std::fs::read_dir(repo.join(dir)).map_err(|e| format!("{dir}: {e} (a prova usa os arquivos do repositorio do Forja)"))?
+                .flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == ext)).collect();
+            v.sort();
+            if v.is_empty() { Err(format!("nenhum .{ext} em {dir}")) } else { Ok(v) }
+        };
+        let t = Instant::now();
+        let models = [repo.join("testes/materiais/models/luminaria.glb"), repo.join("crates/forja_runtime/tests/dados/robo.glb")];
+        let sounds = pick("testes/basico/sounds", "wav")?;
+        let textures = pick("crates/forja_editor/assets/materiais/texturas", "png")?;
+        write_media(dir, m)?;
+        for d in ["models", "textures", "sounds"] { std::fs::create_dir_all(dir.join(d)).map_err(|e| e.to_string())?; }
+        let copy = |from: &Path, to: &str| -> Result<(), String> { std::fs::copy(from, dir.join(to)).map(|_| ()).map_err(|e| format!("{}: {e}", from.display())) };
+        for i in 0..m.models { copy(&models[i as usize % models.len()], &media_model(i))?; }
+        for i in 0..m.sounds { copy(&sounds[i as usize % sounds.len()], &media_sound(i))?; }
+        // Cada textura do Codex sai uma vez em cada tamanho; as copias reaproveitam o arquivo pronto.
+        let mut made: std::collections::HashMap<(usize, u32), PathBuf> = Default::default();
+        for i in 0..m.textures {
+            let (src, side) = (i as usize % textures.len(), media_texture_side(i));
+            let to = media_texture(i);
+            if let Some(f) = made.get(&(src, side)) { copy(f, &to)?; continue; }
+            let img = image::open(&textures[src]).map_err(|e| format!("{}: {e}", textures[src].display()))?;
+            let file = dir.join(&to);
+            img.resize_exact(side, side, image::imageops::FilterType::Triangle).save_with_format(&file, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+            made.insert((src, side), file);
+        }
+        let make_ms = ms(t);
+        let disk: u64 = ["models", "textures", "sounds"].iter().flat_map(|d| std::fs::read_dir(dir.join(d)).into_iter().flatten().flatten()).filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum();
+        let t = Instant::now();
+        let c = check(dir)?;
+        let check_ms = ms(t);
+        let t = Instant::now();
+        for (name, ..) in MEDIA_SCENES { ops::load_scene(dir, name)?; }
+        let read_ms = ms(t);
+        // Primeira execucao: inclui compilar os shaders da placa de video. Fica de fora das cenas, que medem a carga quente.
+        let cold = run(dir, RunPlan { scene: Some(MEDIA_SCENES[0].0.to_string()), frames: 2, seed: 1, screenshots: vec![2], ..Default::default() })?;
+        let mut scenes = serde_json::Map::new();
+        for (k, (name, ..)) in MEDIA_SCENES.iter().enumerate() {
+            let s = forja_core::bench::media_scene(m, k);
+            let n = |key: &str| s["objects"].as_array().unwrap().iter().filter(|o| !o["components"][key].is_null()).count();
+            // A foto no ultimo quadro liga a placa de video: as texturas sobem para ela e cada quadro e desenhado.
+            let plan = RunPlan { scene: Some(name.to_string()), frames, seed: 1, screenshots: vec![frames], ..Default::default() };
+            let r = run(dir, plan)?;
+            scenes.insert(name.to_string(), json!({"ok": r["ok"], "objects": s["objects"].as_array().unwrap().len(), "models": n("model"),
+                "textured": s["objects"].as_array().unwrap().iter().filter(|o| o.pointer("/components/mesh/texture").is_some_and(|t| !t.is_null())).count(),
+                "sounds": n("audio"), "load_ms": r["timing"]["load_ms"], "frame_ms": r["timing"]["frame_ms"], "errors": r["errors"]}));
+        }
+        Ok(json!({"ok": c["ok"] == true && scenes.values().all(|s| s["ok"] == true), "models": m.models, "textures": m.textures, "sounds": m.sounds,
+            "media_mb": (disk as f64 / 1e5).round() / 10.0, "make_ms": make_ms, "check_ms": check_ms, "check_errors": c["errors"], "read_scenes_ms": read_ms, "first_load_ms": cold["timing"]["load_ms"],
+            "frames": frames, "render": true, "scenes": scenes, "project": keep.map(|p| p.display().to_string())}))
     };
     let r = work();
     if keep.is_none() { let _ = std::fs::remove_dir_all(&tmp); }
