@@ -1141,6 +1141,7 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `campo.hit_ground` | Bate no chão | para no chão em vez de atravessar |
 | `campo.color_mid` | Cor do meio | cor no meio da vida; o fogo vai de branco para laranja e depois vermelho |
 | `campo.turbulence` | Agitação | balanço irregular, como chama e fumaça ao vento |
+| `campo.light` | Luz ao redor | força da luz que o efeito solta, 0 = nenhuma; ilumina o chão e as paredes perto, acompanha o brilho e pisca com o fogo |
 | `opcao.soft` | Ponto macio | campo Textura das partículas; os outros valores (smoke, fire, sparks, water) usam os textos dos estilos |
 | `campo.drag` | Freio do ar | a partícula perde velocidade com o tempo |
 | `campo.area` | Área | caixa onde as partículas nascem (x, y, z em metros) |

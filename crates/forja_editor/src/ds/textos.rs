@@ -651,6 +651,8 @@ pub mod campo {
     pub const COLOR_MID: &str = "Cor do meio";
     /// `campo.turbulence`
     pub const TURBULENCE: &str = "Agitação";
+    /// `campo.light`
+    pub const LIGHT: &str = "Luz ao redor";
     /// `campo.drag`
     pub const DRAG: &str = "Freio do ar";
     /// `campo.area`
@@ -2949,6 +2951,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.hit_ground", campo::HIT_GROUND),
     ("campo.color_mid", campo::COLOR_MID),
     ("campo.turbulence", campo::TURBULENCE),
+    ("campo.light", campo::LIGHT),
     ("opcao.soft", opcao::SOFT),
     ("campo.drag", campo::DRAG),
     ("campo.area", campo::AREA),
