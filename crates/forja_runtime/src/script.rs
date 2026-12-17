@@ -371,9 +371,8 @@ pub fn run(world: &mut World) {
             if !ast.iter_functions().any(|d| d.name == f && d.params.len() == args.len()) { return; }
             let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
             if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast, f, args) {
-                let e = e.to_string();
-                let hint = if e.contains("'this' not bound") { ". Para usar this dentro de outra funcao do script, chame com this na frente: this.minha_funcao()" } else { "" };
-                sh.lock().unwrap().error(format!("{} ({}) em {f}: {e}{hint}", inst.path, inst.id));
+                let e = core::validate::runtime_error(&e);
+                sh.lock().unwrap().error(format!("{} ({}) em {f}: {e}", inst.path, inst.id));
             }
         };
         if !inst.started { inst.started = true; call(inst, "on_start", vec![]); }

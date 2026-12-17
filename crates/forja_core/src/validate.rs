@@ -150,6 +150,56 @@ pub fn syntax_error(src: &str) -> Option<String> {
     })
 }
 
+/// Erro de execucao de um script em portugues, com a posicao no formato que o editor le
+/// ("(line N, position M)"). Tira os tipos internos do Rhai da mensagem.
+pub fn runtime_error(e: &rhai::EvalAltResult) -> String {
+    use rhai::EvalAltResult as E;
+    let pos = e.position();
+    let at = if pos.is_none() { String::new() } else { format!(" ({pos})") };
+    let m = match e {
+        E::ErrorInFunctionCall(f, _, inner, _) if !f.starts_with("on_") => return format!("dentro de {f}(): {}", runtime_error(inner)),
+        E::ErrorInFunctionCall(_, _, inner, _) => return runtime_error(inner),
+        E::ErrorFunctionNotFound(sig, _) => {
+            // sig vem como "nome (tipo, tipo | tipo, ...)"
+            let name = sig.split([' ', '(']).next().unwrap_or(sig);
+            let args = sig.split_once('(').map(|(_, a)| a.trim_end_matches(')')).filter(|a| !a.trim().is_empty()).map_or(0, |a| a.split(',').count());
+            let same: Vec<String> = crate::script_api::FUNCS.iter().filter(|f| f.name == name).map(|f| f.signature()).collect();
+            if !same.is_empty() { format!("{name} não recebe {args} valor(es) desse tipo. Use {}", same.join(" ou ")) }
+            else if let Some(n) = crate::rhai_lex::near(name) { format!("a função {name} não existe. Quis dizer {n}?") }
+            else { format!("a função {name} não existe (nem no script, nem na API da Forja)") }
+        }
+        E::ErrorVariableNotFound(v, _) => format!("a variável '{v}' não existe aqui. Crie com let {v} = ... ou guarde em this.{v} para usar em outra função"),
+        E::ErrorPropertyNotFound(p, _) => format!("o campo '{p}' não existe"),
+        E::ErrorUnboundThis(_) => "this não existe aqui. Para usar this dentro de outra função do script, chame com this na frente: this.minha_funcao()".into(),
+        E::ErrorMismatchDataType(want, got, _) => format!("esperava {}, veio {}", tipo(want), tipo(got)),
+        E::ErrorArithmetic(m, _) if m.contains("zero") => "divisão por zero".into(),
+        E::ErrorArrayBounds(n, i, _) => format!("a lista tem {n} item(ns) e o índice {i} está fora"),
+        E::ErrorIndexNotFound(i, _) => format!("a chave {i} não existe"),
+        E::ErrorTooManyOperations(_) => "o script demorou demais neste quadro (loop sem fim?) e foi parado".into(),
+        E::ErrorStackOverflow(_) => "uma função chamou a si mesma vezes demais e foi parada".into(),
+        E::ErrorDataTooLarge(what, _) => format!("{what} grande demais"),
+        E::ErrorAssignmentToConstant(c, _) => format!("não dá para mudar a constante {c}"),
+        E::ErrorRuntime(v, _) => format!("erro: {v}"),
+        E::ErrorParsing(p, _) => pt(p),
+        other => { let s = other.to_string(); return s; }
+    };
+    format!("{m}{at}")
+}
+
+/// Nome de tipo do Rhai em palavras simples.
+fn tipo(t: &str) -> &str {
+    match t.rsplit("::").next().unwrap_or(t) {
+        "f32" | "f64" | "float" => "número com vírgula",
+        "i64" | "i32" | "int" => "número inteiro",
+        "ImmutableString" | "String" | "&str" | "string" => "texto",
+        "bool" => "verdadeiro/falso",
+        "()" => "nada",
+        "Array" | "array" => "lista",
+        "Map" | "map" => "mapa",
+        _ => t,
+    }
+}
+
 /// Erro de sintaxe do Rhai em portugues. A posicao continua "(line N, position M)", que o editor e
 /// a IA leem; o que nao tiver traducao sai como o Rhai escreveu.
 fn pt(e: &rhai::ParseErrorType) -> String {
@@ -212,6 +262,17 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn runtime_errors_in_portuguese() {
+        let mut e = rhai::Engine::new();
+        e.register_fn("set_position", |_: &str, _: f32, _: f32, _: f32| ());
+        let run = |src: &str| runtime_error(&e.run(src).unwrap_err());
+        let m = run("set_postion(\"a\", 1.0, 2.0, 3.0);");
+        assert_eq!(m, "a função set_postion não existe. Quis dizer set_position? (line 1, position 1)");
+        assert!(run("set_position(\"a\", 1.0);").starts_with("set_position não recebe 2 valor(es) desse tipo. Use set_position(id, x, y, z)"), "{}", run("set_position(\"a\", 1.0);"));
+        assert!(run("fn f() { vidas + 1 } f();").starts_with("dentro de f(): a variável 'vidas' não existe"), "{}", run("fn f() { vidas + 1 } f();"));
+        assert!(run("let a = [1]; a[3]").starts_with("a lista tem 1 item(ns)"));
+    }
     #[test]
     fn syntax_errors_in_portuguese() {
         let e = syntax_error("fn on_start() {\n    set_var(\"vidas\" 3);\n}").unwrap();

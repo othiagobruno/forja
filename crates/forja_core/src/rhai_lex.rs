@@ -143,6 +143,11 @@ fn distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
+/// Nome da API da Forja mais parecido (ate 2 letras de diferenca), para "quis dizer ...?".
+pub fn near(name: &str) -> Option<&'static str> {
+    script_api::names().into_iter().filter(|n| *n != name && distance(n, name) <= 2).min_by_key(|n| distance(n, name))
+}
+
 /// Funcoes comuns da biblioteca do Rhai que parecem com nomes da Forja e nao devem virar aviso.
 const RHAI_STD: &[&str] = &["len", "abs", "sign", "min", "max", "floor", "ceiling", "round", "sqrt", "sin", "cos", "tan", "print", "debug",
     "type_of", "to_int", "to_float", "to_string", "parse_int", "parse_float", "range", "set_bit", "get_bit", "contains", "is_def_fn", "is_def_var"];
@@ -162,7 +167,7 @@ pub fn check(src: &str) -> Vec<(&'static str, usize, usize, String)> {
             continue;
         }
         if c.name.len() < 5 { continue; }
-        if let Some(near) = script_api::names().into_iter().filter(|n| distance(n, &c.name) <= 2).min_by_key(|n| distance(n, &c.name)) {
+        if let Some(near) = near(&c.name) {
             out.push(("unknown_function", c.line, c.col, format!("funcao '{}' nao existe; quis dizer {near}?", c.name)));
         }
     }
