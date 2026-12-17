@@ -20,6 +20,12 @@ no emulador Android e no `forja run`.
 | 5 | Inimigos espertos | achar caminho desviando de paredes | Dev Senior | `runtime/nav.rs` |
 | 6 | Celular | vibração (prova em aparelho real fica para depois) | Mateus | ponte nativa |
 | 7 | Cenário grande | terreno, LOD (modelo mais leve longe); luz pré-calculada depois | André | `runtime/terrain.rs` |
+| 8 | Sumir aos poucos | `fade_to(alvo, segundos)` igual a `move_to`/`scale_to`; componente de transparência | Caio | `script_api`, `runtime/script.rs` |
+| 9 | Arrastar com o dedo | `on_drag_start`/`on_drag`/`on_drop(alvo)` no objeto tocado, mesmo raio do `on_tap`; mouse no editor | Caio (script), André (toque) | `runtime/input.rs` |
+| 10 | Vários idiomas | `idiomas/<pt|en|es>.json` no projeto, `t("chave")` no script e na tela; idioma do aparelho com troca manual | Caio (core), Lara (textos) | `core/idioma.rs` |
+| 11 | Música | trilha em loop, troca suave entre músicas, volume separado de efeitos (`play_music`, `music_volume`) | André, depois da CPU parada | `runtime/audio.rs` |
+Itens 8 a 11 vêm de RECURSOS_JOGO §8 (Lara): os jogos da BrunoGames usam. Decisão do Rodrigo
+(16/12): entram na v1, depois dos itens 1 a 7 de cada dono. Critérios em RECURSOS_JOGO.
 Fora por agora: efeitos próprios (água, contorno) e jogo online.
 
 Cada recurso entra com: componente no esquema, funções de script na tabela única (`script_api`),
