@@ -114,9 +114,9 @@ mod tests {
     /// tela". A janela inteira, 60 quadros, com um objeto de cada tipo selecionado: as colunas ficam paradas.
     #[test]
     fn colunas_nao_crescem_sozinhas() {
-        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
+        let basico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
         let ctx = contexto();
-        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&ilha, None).unwrap()), ..Default::default() };
+        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&basico, None).unwrap()), ..Default::default() };
         let ids: Vec<String> = ed.doc.as_ref().unwrap().scene.objects.iter().map(|o| o.id.clone()).collect();
         for id in ids {
             ed.selected = Some(id.clone());
@@ -187,9 +187,9 @@ mod tests {
     #[test]
     fn fotos_da_janela() {
         let Some(dir) = pasta() else { return };
-        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
+        let basico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
         let (w, h) = (1440.0, 900.0);
-        // Tela inicial com tres jogos: a Ilha, um com icone proprio e um sem.
+        // Tela inicial com tres jogos: a cena basica de teste, um com icone proprio e um sem.
         let tmp = std::env::temp_dir().join(format!("forja-fotos-inicio-{}", std::process::id()));
         let (carro, frutas) = (tmp.join("carro"), tmp.join("frutas"));
         forja_core::ops::create_project(&carro, "Carro de Corrida", "com.estudio.carro").unwrap();
@@ -198,7 +198,7 @@ mod tests {
         let mut pj = forja_core::ops::load_project(&carro).unwrap();
         pj.icon = Some("images/icone.png".into());
         std::fs::write(carro.join("forja.json"), serde_json::to_string_pretty(&pj).unwrap()).unwrap();
-        let mut ed = Ed { recent: vec![ilha.clone(), carro.clone(), frutas.clone()], ..Default::default() };
+        let mut ed = Ed { recent: vec![basico.clone(), carro.clone(), frutas.clone()], ..Default::default() };
         gravar(&foto(w, h, 4, |ui| panels::welcome::welcome(ui, &mut ed)), &dir.join("janela-00-inicio.png"));
         gravar(&foto(w, h, 6, |ui| { ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("forja_novo_jogo"), true)); panels::welcome::welcome(ui, &mut ed) }), &dir.join("janela-00-novo-jogo.png"));
         let mut vazio = Ed { recent: vec![], ..Default::default() };
@@ -210,7 +210,7 @@ mod tests {
         gravar(&foto(w, h, 6, |ui| { panels::prefs::open(ui.ctx()); panels::welcome::welcome(ui, &mut ed); panels::prefs::frame(&ui.ctx().clone()) }), &dir.join("janela-00-preferencias-en.png"));
         crate::ds::textos::trocar_idioma(0);
         let _ = std::fs::remove_dir_all(&tmp);
-        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&ilha, None).unwrap()), selected: Some("player".into()), ..Default::default() };
+        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&basico, None).unwrap()), selected: Some("player".into()), ..Default::default() };
         ed.say(Level::Info, "Projeto aberto: Meu Jogo");
         ed.say(Level::Ai, "IA: criou moeda");
         ed.say(Level::Warn, "A câmera não segue ninguém");
