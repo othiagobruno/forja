@@ -3,6 +3,7 @@ name = "forja_editor"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 [dependencies]
 bevy.workspace = true
 bevy_egui = "0.43"

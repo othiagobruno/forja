@@ -6,6 +6,8 @@ members = ["crates/forja_core", "crates/forja_runtime", "crates/forja_player", "
 version = "0.1.0"
 edition = "2024"
 publish = false
+license = "GPL-3.0-or-later"
+repository = "https://github.com/othiagobruno/forja"
 
 [workspace.dependencies]
 bevy = { version = "0.20.1", features = ["android-game-activity", "wav", "jpeg"] }

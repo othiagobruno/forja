@@ -1,0 +1,195 @@
+<p align="center">
+  <img src="docs/img/icone.png" width="128" alt="Ícone do Forja">
+</p>
+
+<h1 align="center">Forja</h1>
+
+<p align="center">
+  <b>Motor de jogos mobile em Rust, feito para criar junto com a sua IA.</b><br>
+  Editor de computador, cenas em JSON, scripts em Rhai, física, e build para Android e iPhone.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="Licença GPL-3.0-or-later" src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0--or--later-blue"></a>
+  <img alt="Rust 1.100" src="https://img.shields.io/badge/rust-1.100-orange">
+  <img alt="Bevy 0.20" src="https://img.shields.io/badge/bevy-0.20-232326">
+  <img alt="Estado: em desenvolvimento" src="https://img.shields.io/badge/estado-em%20desenvolvimento-yellow">
+</p>
+
+> **English summary:** Forja is a free and open source (GPL-3.0-or-later) mobile game engine written
+> in Rust. It has a desktop editor inspired by the Unity workflow (scenes, components, scripts,
+> play mode, mobile builds), plain-text projects (JSON scenes, Rhai scripts) and a built-in MCP
+> server, so AI agents such as Claude Code or Codex can build, test and fix games alongside you.
+
+---
+
+![Editor do Forja: cena da Ilha das Moedas, hierarquia e inspetor](docs/img/cena.png)
+
+## Por que o Forja
+
+- **Feito para trabalhar com IA.** Todo o projeto é texto: cenas em JSON e lógica em Rhai. A IA
+  conecta pelo MCP, cria e muda objetos, escreve scripts, joga o jogo sem janela e confere o
+  resultado. O que ela muda aparece no editor na hora, e **⌘Z desfaz**.
+- **Fluxo conhecido.** Quem já usou Unity se acha: hierarquia, inspetor, componentes, cena e jogo,
+  Jogar/Pausar/Parar, mover/girar/escala (W/E/R).
+- **Mobile de verdade.** Gera APK de Android e app de iPhone a partir do mesmo projeto, com
+  joystick, botões, texto e barras prontos para tela de toque.
+- **Leve e rápido.** Rust + Bevy, física avian3d, scripts com limite de tempo e memória. Parado, o
+  editor quase não gasta bateria.
+- **Livre.** Código aberto sob GPL-3.0-or-later.
+
+## Telas
+
+| Código com realce, autocompletar e erro na linha | Painel da IA: o que ela mudou, com Ver e Desfazer |
+|---|---|
+| ![Editor de código](docs/img/codigo.png) | ![Painel da IA](docs/img/ia.png) |
+
+| Gerar app: checagem do computador e build com log ao vivo |
+|---|
+| ![Painel Gerar app](docs/img/build.png) |
+
+## O que já tem
+
+| Área | Recursos |
+|---|---|
+| Editor | tela inicial com recentes, hierarquia com arrastar e soltar, renomear (F2) corrigindo os scripts, busca, inspetor gerado pelo esquema dos componentes, desfazer/refazer, painel Arquivos com lixeira, console e Problemas com link para a linha |
+| Cena | câmera livre, alças de mover/girar/escala, grade, eixos de orientação clicáveis, foco na seleção (F) |
+| Jogo | aba Jogo dentro de uma tela de celular (iPhone, Android, iPad), retrato ou paisagem |
+| Código | várias abas, realce de Rhai, buscar e substituir, ir para linha, autocompletar com a assinatura de cada função, aviso de função inexistente |
+| Componentes | `mesh`, `model` (glTF), `sprite`, `light`, `camera`, `rigidbody`, `collider`, `vehicle`, `joint`, `script`, `audio`, `particles`, `trail`, `text`, `button`, `joystick`, `bar` |
+| IA | servidor MCP (`forja mcp`) com guia, criar projeto, ler e editar cena, gravar script, conferir, rodar com roteiro e fotos, histórico e desfazer, build e diagnóstico |
+| Build | APK de Android e app para o simulador de iPhone, ícone e versão do projeto, diagnóstico do ambiente (`forja doctor`) |
+| Testes | `forja run` joga sem janela com um roteiro (ou um bot) e confere expressões; mesma semente, mesmo resultado |
+
+Em andamento: visual 2.0 do editor ([`docs/BRASA_2.md`](docs/BRASA_2.md)), tudo em tempo real
+inclusive no celular ([`docs/TEMPO_REAL.md`](docs/TEMPO_REAL.md)) e serviços mobile: Firebase,
+AdMob, compras e login ([`docs/SERVICOS_MOBILE.md`](docs/SERVICOS_MOBILE.md)).
+
+## Começando
+
+### Requisitos
+
+- macOS (testado em Apple Silicon). Linux e Windows ainda não são testados.
+- [Rust](https://rustup.rs) instalado pelo `rustup`. A versão certa (1.100.1) é escolhida sozinha
+  pelo `rust-toolchain.toml`.
+- Para Android: Android Studio com SDK e NDK, Java 17+ e `cargo-ndk`.
+- Para iPhone: Xcode.
+- `forja doctor` diz o que falta no seu computador e como resolver.
+
+### Rodar o editor
+
+```sh
+git clone https://github.com/othiagobruno/forja.git
+cd forja
+make dev                       # compila, abre o editor com a Ilha das Moedas e reabre a cada commit novo
+```
+
+Outras formas:
+
+```sh
+make dev P=caminho/do/jogo     # abre outro projeto
+make dev-arquivos              # reabre a cada arquivo salvo
+cargo run -p forja_editor -- projects/ilha
+make app                       # gera dist/Forja.app
+```
+
+### Conectar a sua IA
+
+No editor, clique em **Conectar IA** e copie o comando. Ele é assim:
+
+```sh
+claude mcp add forja -- /caminho/para/forja -p /caminho/do/jogo mcp   # Claude Code
+codex mcp add forja -- /caminho/para/forja -p /caminho/do/jogo mcp    # Codex
+```
+
+Depois é só pedir, por exemplo: *"crie uma fase com 10 moedas e um inimigo que patrulha"*.
+
+### Linha de comando
+
+A saída é sempre JSON (código de saída 0 = certo, 1 = problema).
+
+```sh
+forja -p meujogo new "Meu Jogo" com.estudio.meujogo  # cria o projeto na pasta meujogo
+forja -p meujogo info                      # cenas e arquivos
+forja -p meujogo guide script              # manual dos scripts
+forja -p meujogo check                     # confere cenas e scripts
+forja -p meujogo run '{"frames": 300}'     # joga 5 s sem janela e devolve erros e fotos
+forja -p meujogo play                      # abre o jogo numa janela
+forja -p meujogo build android             # gera o APK (ou ios_simulator)
+forja doctor                               # o que falta no computador para gerar o app
+forja -p meujogo mcp                       # servidor MCP para a IA
+```
+
+## Como é um projeto
+
+```
+meujogo/
+├── forja.json              nome, id do pacote, versão, orientação, cena inicial, ícone
+├── scenes/main.scene.json  objetos com posição, rotação, escala e componentes
+├── scripts/*.rhai          lógica do jogo
+├── images/ models/ sounds/ arquivos usados pelo jogo
+└── .forja/                 gerado (builds, histórico da IA); fora do git
+```
+
+Um script Rhai (a moeda girando e flutuando da Ilha das Moedas):
+
+```rust
+fn on_start() { this.y = position(this.id).y; this.t = position(this.id).x; }
+fn on_update(dt) {
+    this.t += dt;
+    let p = position(this.id);
+    set_position(this.id, p.x, this.y + (this.t * 3.0).sin() * 0.12, p.z);
+    set_rotation(this.id, 90, this.t * 140.0, 0);
+}
+```
+
+## Arquitetura
+
+| Crate | Papel |
+|---|---|
+| `forja_core` | modelo de projeto e cena, edição por JSON Merge Patch, validação, histórico, tabela da API de scripts, hub de tempo real; sem Bevy |
+| `forja_runtime` | o jogo rodando: Bevy 0.20, física avian3d, scripts Rhai, entrada de toque, interface, efeitos |
+| `forja_editor` | o app de computador (bevy_egui) com o design system Brasa |
+| `forja_player` | o executor do jogo para computador, Android e iPhone |
+| `forja_cli` | o binário `forja`: linha de comando, servidor MCP e build mobile |
+
+Documentos de projeto ficam em [`docs/`](docs/): design system, plano da interface, fluxos de UX,
+textos, plano de testes, tempo real e serviços mobile.
+
+## Contribuindo
+
+1. Antes de cada envio, rode `make check` (`cargo check`, `cargo test` e
+   `cargo clippy -- -D warnings`). Nada entra com aviso do clippy.
+2. Commits pequenos, mensagem começando pela área: `editor:`, `core:`, `runtime:`, `cli:`,
+   `player:`, `docs:`, `test:`.
+3. Interface em português do Brasil, com os textos do catálogo [`docs/TEXTOS.md`](docs/TEXTOS.md)
+   e as cores e tamanhos de `ds::tokens`.
+4. Mudança visual vem com fotos do roteiro de teste (`FORJA_EDITOR_TEST=pasta forja_editor projects/ilha`).
+
+Ao contribuir, você concorda que a sua contribuição é licenciada sob a mesma licença do projeto.
+
+## Licença
+
+Copyright (C) 2026 Thiago Bruno Miranda e colaboradores do Forja.
+
+O Forja é software livre: você pode redistribuí-lo e/ou modificá-lo sob os termos da
+**GNU General Public License**, como publicada pela Free Software Foundation, na **versão 3** da
+licença ou (a seu critério) qualquer versão posterior.
+
+O Forja é distribuído na esperança de ser útil, mas **sem nenhuma garantia**, nem mesmo a garantia
+implícita de comercialização ou de adequação a um propósito específico. Veja a GNU General Public
+License para mais detalhes. Você deve ter recebido uma cópia dela junto com este programa, no
+arquivo [`LICENSE`](LICENSE); se não, veja <https://www.gnu.org/licenses/>.
+
+Identificador SPDX: `GPL-3.0-or-later`.
+
+### Componentes de terceiros
+
+| Componente | Licença |
+|---|---|
+| [Bevy](https://bevyengine.org), [egui](https://github.com/emilk/egui) / bevy_egui, [avian3d](https://github.com/Jondolf/avian), [Rhai](https://rhai.rs) e demais crates do `Cargo.lock` | MIT e/ou Apache-2.0 (cada crate traz a sua) |
+| Ícones [Phosphor](https://phosphoricons.com) (via `egui-phosphor`) | MIT |
+| Fontes Inter e JetBrains Mono (`crates/forja_editor/assets/fonts`) | SIL Open Font License 1.1 |
+| Fonte Nunito (`crates/forja_runtime/assets`) | SIL Open Font License 1.1 |
+
+As licenças das fontes estão ao lado de cada arquivo de fonte.

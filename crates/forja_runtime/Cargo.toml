@@ -3,6 +3,7 @@ name = "forja_runtime"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 [dependencies]
 bevy.workspace = true
 avian3d.workspace = true
