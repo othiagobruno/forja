@@ -61,7 +61,8 @@ fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim)>, tree: Quer
     // O arquivo mudou: a lista de animacoes e relida.
     for ev in changed.read() { if let AssetEvent::Modified { id } = ev { let r = &mut *rigs; r.ready.retain(|p, _| r.files.get(p).is_none_or(|h| h.id() != *id)); } }
     for (e, obj, mut a) in &mut q {
-        let a = &mut *a;
+        // Os scripts so leem o nome, e quem troca o nome avisa. Sem isto, todo modelo parado contaria como mudado.
+        let a = a.bypass_change_detection();
         let Src::Model { path, players: mine } = &mut a.src else { continue };
         if a.name.is_empty() { continue; }
         if !a.pending && !a.once { continue; }
@@ -127,7 +128,8 @@ pub fn speed(world: &mut World, e: Entity, v: f32) {
 
 fn sheets(mut q: Query<(&Obj, &mut Anim, &mut Mesh3d)>, time: Res<Time>, mut cache: ResMut<spawn::Cache>, mut meshes: ResMut<Assets<Mesh>>, sc: Res<script::Scripts>) {
     for (obj, mut a, mut mesh) in &mut q {
-        let a = &mut *a;
+        // Igual a `models`: passar de quadro nao e mudanca para os scripts.
+        let a = a.bypass_change_detection();
         let (Src::Sheet { flip, at, shown }, Some(def)) = (&mut a.src, &obj.def.components.sprite) else { continue };
         let (first, last) = if a.name.is_empty() { (0, def.frames() - 1) } else {
             match def.animations.iter().find(|c| c.name == a.name) {
@@ -144,5 +146,33 @@ fn sheets(mut q: Query<(&Obj, &mut Anim, &mut Mesh3d)>, time: Res<Time>, mut cac
         if a.once && !a.done && *at >= n { a.done = true; sc.shared.lock().unwrap().ended.push((obj.def.id.clone(), a.name.clone())); }
         let want = (first + (k as u32).min(last - first), flip.0, flip.1);
         if *shown != Some(want) { *shown = Some(want); mesh.0 = spawn::quad(&mut cache, &mut meshes, def, want); }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Milhares de sprites parados nao podem ser relidos pelos scripts a cada passo.
+    #[test]
+    fn sprite_parado_nao_conta_como_mudado() {
+        let mut app = App::new();
+        script::plugin(&mut app);
+        let w = app.world_mut();
+        w.init_resource::<Time>();
+        w.init_resource::<spawn::Cache>();
+        w.init_resource::<Assets<Mesh>>();
+        let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": "s", "components": {"sprite": {"image": "a.png", "columns": 4}}})).unwrap();
+        let a = Anim::sheet(def.components.sprite.as_ref().unwrap());
+        let e = w.spawn((Obj { def }, a, Mesh3d::default())).id();
+        let mut run = IntoSystem::into_system(sheets);
+        run.initialize(w);
+        let _ = run.run((), w);
+        w.increment_change_tick();
+        let since = w.change_tick();
+        w.increment_change_tick();
+        let _ = run.run((), w);
+        let seen = w.entity(e).get_change_ticks::<Anim>().unwrap();
+        assert!(!seen.is_changed(since, w.change_tick()), "tocar a animacao marcou o objeto como mudado");
     }
 }
