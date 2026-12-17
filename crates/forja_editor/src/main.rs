@@ -4,6 +4,7 @@ mod app;
 mod delta;
 mod doc;
 mod icon;
+mod import;
 mod preview;
 mod ds;
 mod panels;

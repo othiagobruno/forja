@@ -281,6 +281,8 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     egui::Panel::left("atividade").exact_size(crate::ds::tokens::size::ACTIVITY_BAR).resizable(false).frame(egui::Frame::new().fill(crate::ds::tokens::color::BG_SIDEBAR)).show(&mut root, |ui| crate::panels::files::activity(ui, ed));
     if crate::panels::files::left_open(&ctx) { egui::Panel::left("arvore").resizable(true).default_size(240.0).show(&mut root, |ui| crate::panels::files::left(ui, ed)); }
     egui::Panel::right("inspetor").resizable(true).default_size(300.0).show(&mut root, |ui| inspect(ui, ed));
+    // Area da cena, para saber se um arquivo arrastado caiu nela (import.rs).
+    let central = root.available_rect_before_wrap();
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(&mut root, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         egui::Frame::new().fill(PANEL).show(ui, |ui| ui.horizontal(|ui| tabs(ui, ed)));
@@ -288,6 +290,7 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     });
     if ed.show_ai { ai_window(&ctx, ed); }
     crate::panels::project::show(&ctx, ed);
+    crate::import::drops(&ctx, ed, Some(central));
 }
 
 /// Tira da fila a primeira tecla `k` com exatamente os modificadores `m`. O egui aceita Shift e Option
