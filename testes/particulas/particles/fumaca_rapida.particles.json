@@ -1,0 +1,40 @@
+{
+  "layers": [
+    {
+      "rate": 26.0,
+      "lifetime": 1.4,
+      "speed": 0.6,
+      "spread": 120.0,
+      "gravity": 0.4,
+      "drag": 1.6,
+      "turbulence": 0.6,
+      "shape": "sphere",
+      "radius": 0.12,
+      "size": 0.25,
+      "size_end": 1.3,
+      "color": "#bdbdbd00",
+      "color_mid": "#b4b4b490",
+      "color_end": "#d0d0d000",
+      "texture": "smoke",
+      "hit_ground": true,
+      "max_particles": 60,
+      "rate_by_speed": 10.0,
+      "inherit": 0.3
+    },
+    {
+      "rate": 8.0,
+      "lifetime": 0.7,
+      "speed": 2.2,
+      "spread": 80.0,
+      "gravity": -9.8,
+      "drag": 0.4,
+      "size": 0.035,
+      "size_end": 0.03,
+      "color": "#1e1c1a",
+      "hit_ground": true,
+      "max_particles": 12,
+      "rate_by_speed": 10.0,
+      "inherit": 0.3
+    }
+  ]
+}

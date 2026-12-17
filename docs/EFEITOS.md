@@ -174,14 +174,33 @@ Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
 - **Respingo**: faísca que bate no chão se parte em duas menores; gota respinga.
 - **Fumaça com luz de verdade**: conta a luz do próprio efeito (fumaça do fogo e da explosão fica laranja) e
   a sombra do sol (um raio por emissor; atrás de um prédio, sol a 25%).
-- **10 estilos novos**: impact, muzzle_flash, sparkle, magic, heal, snow, leaves, fireflies, mist, exhaust.
-  Desenhos novos: folha, estrela de quatro pontas e anel. O anel da magia e da cura fica deitado no chão.
-  Vaga-lume e estrelinha piscam. No carro, só fumaça de pneu, poeira e água saem das rodas; o escapamento sai
-  do objeto.
+- **10 estilos novos** (hoje na biblioteca de dados, ver abaixo): impact, flash, sparkle, magic, heal, snow,
+  leaves, fireflies, mist, smoke_jet. Desenhos novos: folha, estrela de quatro pontas e anel. O anel fica deitado
+  no chão. Vaga-lume e estrelinha piscam.
 - **Macio em qualquer objeto**: com `DepthPrepass` na camera (so qualidade alta, quem liga e o André no
-  visual), o desenho le a profundidade da cena e some macio em parede, carro e predio. Sem ela, fica o macio so
+  visual), o desenho le a profundidade da cena e some macio em parede, veículo e prédio. Sem ela, fica o macio so
   no chao. O anel deitado no chao fica de fora. Prova: cena `macio` da vitrine, com e sem.
 - **Falta**: galeria com miniaturas no editor (Fernanda).
+
+## Efeitos viram dados (Sabrina), 17/12
+Regra da engine genérica (AGENTS.md): nenhum efeito com nome mora no código.
+- **Formato**: `particles/<nome>.particles.json` no projeto, `{"aliases": [...], "layers": [{...}, ...]}`. Cada
+  camada tem todos os campos do `particles`, inclusive os que antes eram escondidos: `on_floor`, `delay`,
+  `on_hit` ([camada, n]), `blink`, `flat`, `follow`, `bolt`, e os genéricos novos `emit_from` (object, wheels,
+  wheel_slip, contacts), `rate_by_speed` (m/s da taxa cheia) e `inherit` (0 a 1 da velocidade do objeto).
+- **Na cena**: `{"preset": "<nome>"}` usa o arquivo; os campos escritos junto mudam só a camada principal. O nome
+  vale sem acento e sem maiúscula, e pelos `aliases` do arquivo (`emit(id, "explosao")`).
+- **Onde procura**: primeiro em `particles/` do projeto, depois na biblioteca (`crates/forja_core/library/particles/`,
+  22 efeitos com nomes genéricos). O editor copia da biblioteca para o projeto ao escolher; até lá, vale a da
+  biblioteca, e as cenas antigas continuam abrindo (`tire_smoke` é apelido de `low_smoke`).
+- **Carregamento**: editor lê a pasta do disco ao abrir; `forja run` e celular carregam a pasta inteira
+  (`load_folder`) antes da cena, porque a cena usa os nomes.
+- **Biblioteca**: fire, smoke, sparks, dust, rain, explosion, water, impact, flash, sparkle, magic, heal, snow,
+  leaves, fireflies, mist, lightning, low_smoke (rodas que derrapam), smoke_jet, flame_jet (jato preso que segue o
+  objeto), contact_sparks (pontos de contato deslizando), ground_glow (manchas deitadas que seguem o objeto).
+- **Prova**: `testes/particulas`, cena `contato` (veículo raspando em duas paredes: faíscas de contato, brilho no
+  chão, jato e um efeito do próprio projeto, `fumaca_rapida`, que sai pela velocidade) e cena `raio`.
+- **Custo**: igual ao de antes (mesma simulação; só mudou de onde vêm os valores). Carregar 22 efeitos: < 1 ms.
 
 ## Profundidade da cena para partículas macias (André), 17/12
 Na qualidade **alta**, as câmeras do jogo ganham `DepthPrepass` (`visual::camera`); a câmera da aba Cena só com
