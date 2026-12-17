@@ -53,6 +53,9 @@ pub struct Stage<'w, 's> {
     nodes: Query<'w, 's, (&'static ComputedNode, &'static UiGlobalTransform)>,
     /// Cena aberta: o tamanho das regioes (peca 20) para desenhar a grade delas
     current: Res<'w, forja_runtime::Current>,
+    /// Cena grande no editor: o ponto que a camera olha e o objeto escolhido dizem que regioes ficam carregadas
+    region_eye: ResMut<'w, forja_runtime::region::Eye>,
+    region_wanted: ResMut<'w, forja_runtime::region::Wanted>,
 }
 
 impl Stage<'_, '_> {
@@ -240,13 +243,17 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let rot = cam_rot(&st.view);
     **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
     grid(&mut st.gizmos, &st.view, st.sky.0);
-    // Cena em regioes: a grade das regioes em laranja (no editor tudo fica carregado).
+    // Cena em regioes: a grade delas na cor de destaque, discreta. Cena grande carrega em volta do ponto que a camera
+    // olha e da regiao do objeto escolhido.
+    if st.region_eye.0 != Some(st.view.target) { st.region_eye.0 = Some(st.view.target); }
+    if st.region_wanted.0 != ed.selected { st.region_wanted.0 = ed.selected.clone(); }
     if let Some(r) = st.current.scene.as_ref().and_then(|s| s.settings.regions.as_ref()).filter(|r| r.size > 0.0) {
         let n = ((st.view.dist * 4.0 / r.size).ceil() as u32).clamp(4, 40) * 2;
         // Numero par de casas em volta de um multiplo do tamanho: as linhas caem nas bordas das regioes.
         let c = Vec3::new((st.view.target.x / r.size).round() * r.size, 0.02, (st.view.target.z / r.size).round() * r.size);
         let flat = Isometry3d::new(c, Quat::from_rotation_x(std::f32::consts::FRAC_PI_2));
-        st.gizmos.grid(flat, UVec2::splat(n), Vec2::splat(r.size), Color::srgba(1.0, 0.6, 0.15, 0.55));
+        let c = tk::ACCENT;
+        st.gizmos.grid(flat, UVec2::splat(n), Vec2::splat(r.size), Color::srgba_u8(c.r(), c.g(), c.b(), 110));
     }
 
     // A projecao usa a posicao ja atualizada, nao a do quadro anterior.

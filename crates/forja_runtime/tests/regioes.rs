@@ -13,13 +13,14 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
-fn run(scene: &str) -> Value {
+fn run(scene: &str) -> Value { run_with(scene, serde_json::json!([])) }
+fn run_with(scene: &str, edits: Value) -> Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testes/regioes");
     let tmp = std::env::temp_dir().join(format!("forja-regioes-{scene}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
     copy_dir(&root, &tmp.join("p"));
     std::fs::create_dir_all(tmp.join("out")).unwrap();
-    let plan = serde_json::from_value(serde_json::json!({"scene": scene, "frames": 660})).unwrap();
+    let plan = serde_json::from_value(serde_json::json!({"scene": scene, "frames": 660, "edits": edits})).unwrap();
     forja_runtime::auto::run(&tmp.join("p"), plan, &tmp.join("out"));
     let rep: Value = serde_json::from_str(&std::fs::read_to_string(tmp.join("out/report.json")).unwrap()).unwrap();
     let _ = std::fs::remove_dir_all(&tmp);
@@ -38,4 +39,14 @@ fn regioes_nascem_e_saem_pelo_caminho() {
     // A camera chegou ao fim: o gerente e a camera nunca sairam.
     let z = rep["vars"]["camera_z"].as_f64().unwrap();
     assert!(z < -180.0, "camera atravessou a cidade: z = {z}");
+}
+
+/// Mudanca num objeto de uma regiao que nao esta carregada (como no editor): ele nao nasce antes da hora, e quando a
+/// regiao dele entra, nasce ja com a mudanca.
+#[test]
+fn mudanca_longe_espera_a_regiao_e_chega_inteira() {
+    let rep = run_with("cidade_regioes", serde_json::json!([{"frame": 10, "upsert": [{"id": "predio_15_0", "position": [0.0, 77.0, -180.0]}]}]));
+    assert!(rep["errors"].as_array().is_some_and(|e| e.is_empty()), "erros: {}", rep["errors"]);
+    assert!(rep["vars"].get("cedo").is_none(), "o predio do fim nasceu antes da camera chegar: {}", rep["vars"]);
+    assert_eq!(rep["vars"]["altura"], 77.0, "nasceu com a mudanca feita enquanto a regiao estava fora: {}", rep["vars"]);
 }

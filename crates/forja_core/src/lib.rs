@@ -151,8 +151,11 @@ pub struct Regions {
     pub load: f32,
     /// Alem desta distancia o objeto dorme: fisica, on_update e animacao param e voltam onde estavam. 0 = ninguem dorme
     pub sleep: f32,
+    /// No editor tudo fica carregado; com mais objetos que isto, o editor carrega as regioes em volta da camera dele
+    /// (escolher um objeto de fora carrega a regiao dele; gravar nunca perde os que nao estao carregados)
+    pub editor_limit: u32,
 }
-impl Default for Regions { fn default() -> Self { Self { size: 64.0, load: 160.0, sleep: 0.0 } } }
+impl Default for Regions { fn default() -> Self { Self { size: 64.0, load: 160.0, sleep: 0.0, editor_limit: 5000 } } }
 /// Etiqueta de quem nunca sai nem dorme com as regioes (jogador, gerentes do jogo).
 pub const ALWAYS_TAG: &str = "always";
 fn is_default<T: Default + PartialEq>(v: &T) -> bool { *v == T::default() }

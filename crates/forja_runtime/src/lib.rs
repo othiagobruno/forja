@@ -176,7 +176,8 @@ pub fn open_scene(world: &mut World, name: &str) {
 /// Remonta a cena parada a partir de uma descricao que ainda esta na memoria do editor.
 pub fn show_scene(world: &mut World, scene: core::Scene) {
     // Ja esta na tela e parada: troca so o que mudou. Remontar milhares de objetos a cada numero trava o editor.
-    if world.contains_resource::<EditMode>() && world.get_resource::<live::Still>().is_some_and(|s| s.0) {
+    // Com regioes, trocar de cena ou ligar e desligar as regioes remonta tudo (region::reshape).
+    if world.contains_resource::<EditMode>() && world.get_resource::<live::Still>().is_some_and(|s| s.0) && !region::reshape(world, &scene) {
         live::change(world, scene, true);
     } else {
         spawn::clear(world);
@@ -246,7 +247,9 @@ fn flow(world: &mut World) {
                     if let Some(x) = &c.script && !world.contains_resource::<DiskRoot>() { files.push((x.path.clone(), server.load::<ScriptAsset>(x.path.clone()).untyped())); }
                     if let Some(x) = &c.shader && !world.contains_resource::<DiskRoot>() { files.push((x.path.clone(), server.load::<wgsl::WgslText>(x.path.clone()).untyped())); }
                 }
-                let (models, images) = thrift::files(&s.0);
+                // Com regioes, so os arquivos de quem nasce agora; cada regiao pede os dela quando entra.
+                let first = region::first(&s.0);
+                let (models, images) = thrift::files(&first);
                 files.extend(models.into_iter().map(|p| (p.to_string(), server.load::<bevy::gltf::Gltf>(p.to_string()).untyped())));
                 files.extend(images.into_iter().map(|p| (p.to_string(), server.load::<Image>(p.to_string()).untyped())));
                 let grounds: Vec<core::Terrain> = s.0.objects.iter().filter_map(|o| o.components.terrain.clone()).collect();

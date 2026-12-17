@@ -641,6 +641,101 @@ fn escala() -> Vec<Step> {
     v
 }
 
+/// Lado da grade da cena enorme da suite regioes: 90 x 90 caixas, 8 m entre elas (720 m de lado).
+const ENORME: usize = 90;
+const PASSO: f32 = 8.0;
+fn caixas(w: &mut World) -> usize { w.query::<&forja_runtime::Obj>().iter(w).filter(|o| o.def.id.starts_with("caixa_")).count() }
+fn caixa_y(s: &forja_core::Scene, id: &str) -> Option<f32> { s.objects.iter().find(|o| o.id == id).map(|o| o.position[1]) }
+
+/// Suite regioes: cena enorme no editor. A mesma cena aberta com tudo carregado (antes) e carregando em volta da
+/// camera do editor (depois, acima de `editor_limit`). Escolher um objeto de uma regiao fora traz a regiao dele, e
+/// salvar nunca perde os objetos que nao estao carregados (conferido no disco, de proposito).
+/// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=regioes forja_editor projeto`.
+fn regioes() -> Vec<Step> {
+    let total = ENORME * ENORME;
+    let perto = format!("caixa_{}_{}", ENORME / 2, ENORME / 2);
+    let longe = "caixa_0_0".to_string();
+    let mut v = vec![
+        act("regioes: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }),
+        step("gravar a cena enorme", 5.0, |_, c| {
+            let half = ENORME as f32 * PASSO / 2.0;
+            let mut objs = vec![
+                json!({"id": "camera", "position": [0.0, 30.0, 40.0], "rotation": [-35.0, 0.0, 0.0], "components": {"camera": {"fov": 60.0}}}),
+                json!({"id": "sun", "rotation": [-50.0, 30.0, 0.0], "components": {"light": {"kind": "directional", "intensity": 6000.0}}}),
+                json!({"id": "chao", "components": {"mesh": {"shape": "plane", "size": [half * 2.0 + 8.0, 1.0, half * 2.0 + 8.0], "color": "#5a8f4a"}}}),
+            ];
+            for i in 0..ENORME { for j in 0..ENORME {
+                objs.push(json!({"id": format!("caixa_{i}_{j}"), "position": [i as f32 * PASSO - half + PASSO / 2.0, 0.5, j as f32 * PASSO - half + PASSO / 2.0],
+                    "components": {"mesh": {"shape": "box", "size": [1.0, 1.0, 1.0], "color": "#8a8f99"}}}));
+            } }
+            for (name, limit) in [("enorme_tudo", 1_000_000), ("enorme", 5000)] {
+                let s = json!({"settings": {"sky_color": "#8fd0f5", "regions": {"size": 64.0, "load": 160.0, "editor_limit": limit}}, "objects": objs});
+                ops::write(&c.root.join(format!("scenes/{name}.scene.json")), &s.to_string())?;
+            }
+            Ok(true)
+        }),
+        settle(5),
+    ];
+    for (scene, quando) in [("enorme_tudo", "antes"), ("enorme", "depois")] {
+        let name = move |what: &str| -> &'static str { Box::leak(format!("{what} ({quando})").into_boxed_str()) };
+        let p = perto.clone();
+        v.extend([
+            step("camera do editor no meio", 1.0, |w, _| { w.resource_mut::<View>().target = Vec3::ZERO; w.resource_mut::<forja_runtime::region::Eye>().0 = Some(Vec3::ZERO); Ok(true) }),
+            trigger("abrir a cena enorme", move |ed, _| { ed.acts.push(Act::Scene(scene.into())); Ok(()) }),
+            measure(name("abrir a cena de 8100 objetos"), 60.0, true, move |w, _| w.resource::<Ed>().doc.as_ref().is_some_and(|d| d.name == scene) && has_live(w, &p)),
+            settle(30),
+            step("contar o que carregou", 1.0, move |w, c| { let n = caixas(w); c.bench.push(json!({"medida": name("objetos carregados no editor"), "n": n, "cena": total})); Ok(true) }),
+            frame_times(name("editor com a cena enorme"), 120),
+        ]);
+    }
+    let (p, l) = (perto.clone(), longe.clone());
+    v.push(step("so a regiao da camera carregou", 1.0, move |w, _| {
+        let n = caixas(w);
+        check(n > 0 && n < total, || format!("carregou {n} de {total}"))?;
+        check(has_live(w, &p) && !has_live(w, &l), || "a caixa perto devia estar e a longe nao".into())?;
+        Ok(true)
+    }));
+    // Salvar com a maior parte da cena fora do motor.
+    let p = perto.clone();
+    v.push(act("mudar a caixa perto e salvar", move |ed, _| { let id = p.clone(); ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { o.position[1] = 3.0; }); ed.commit(true); Ok(()) }));
+    let (p, l) = (perto.clone(), longe.clone());
+    v.push(act("o disco tem a cena inteira", move |_, root| {
+        let s = ops::load_scene(root, "enorme").map_err(|e| e.to_string())?;
+        let n = s.objects.iter().filter(|o| o.id.starts_with("caixa_")).count();
+        check(n == total, || format!("o disco ficou com {n} de {total} caixas"))?;
+        check(caixa_y(&s, &p) == Some(3.0) && caixa_y(&s, &l) == Some(0.5), || "a mudanca nao foi gravada certa".into())
+    }));
+    // Escolher um objeto de longe traz a regiao dele.
+    let l = longe.clone();
+    v.push(trigger("escolher a caixa de longe", move |ed, _| { ed.selected = Some(l.clone()); Ok(()) }));
+    let l = longe.clone();
+    v.push(measure("escolher um objeto de uma regiao fora -> carregado", 10.0, true, move |w, _| has_live(w, &l)));
+    let l = longe.clone();
+    v.push(act("mudar a caixa de longe e salvar", move |ed, _| { let id = l.clone(); ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { o.position[1] = 5.0; }); ed.commit(true); Ok(()) }));
+    v.push(settle(10));
+    let l = longe.clone();
+    v.push(step("a caixa de longe mudou no motor", 1.0, move |w, _| {
+        let y = w.query::<(&forja_runtime::Obj, &Transform)>().iter(w).find(|(o, _)| o.def.id == l).map(|(_, t)| t.translation.y);
+        check(y.is_some_and(|y| (y - 5.0).abs() < 0.01), || format!("a caixa de longe esta em y {y:?}"))?;
+        Ok(true)
+    }));
+    // Soltar a caixa de longe e salvar de novo: a regiao dela sai e o disco continua inteiro.
+    v.push(act("soltar e salvar de novo", |ed, _| { ed.selected = None; Ok(()) }));
+    v.push(settle(30));
+    let p = perto.clone();
+    v.push(act("mudar a caixa perto de novo", move |ed, _| { let id = p.clone(); ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { o.position[1] = 4.0; }); ed.commit(true); Ok(()) }));
+    let (p, l) = (perto.clone(), longe.clone());
+    v.push(step("a regiao de longe saiu e o disco continua inteiro", 1.0, move |w, c| {
+        check(!has_live(w, &l), || "a caixa de longe devia ter saido".into())?;
+        let s = ops::load_scene(&c.root, "enorme").map_err(|e| e.to_string())?;
+        let n = s.objects.iter().filter(|o| o.id.starts_with("caixa_")).count();
+        check(n == total, || format!("o disco ficou com {n} de {total} caixas"))?;
+        check(caixa_y(&s, &p) == Some(4.0) && caixa_y(&s, &l) == Some(5.0), || "faltou mudanca no disco".into())?;
+        Ok(true)
+    }));
+    v
+}
+
 fn build_android() -> Vec<Step> {
     let mut v = vec![
         act("gerar APK", |ed, _| { build::start(ed, 0); check(ed.build.run.is_some(), || logs(ed)) }),
@@ -854,6 +949,7 @@ fn plan() -> Vec<Step> {
     if has("ia") { v.extend(ia()); }
     if suite.split(',').any(|x| x.trim() == "bench") { v.extend(bench()); }
     if escala_on { v.extend(escala()); }
+    if suite.split(',').any(|x| x.trim() == "regioes") { v.extend(regioes()); }
     if has("build") { v.extend(build_android()); }
     if has("telas") { v.extend(inicio()); }
     v
