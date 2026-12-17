@@ -5,7 +5,7 @@ comparação com o Unity também de 16/12/2026, mais abaixo.
 
 ## Como medir
 ```sh
-# Editor (abre uma cópia da Ilha; a janela não pode estar em uso por outro teste)
+# Editor (abre uma cópia de `testes/basico`; a janela não pode estar em uso por outro teste)
 FORJA_EDITOR_SUITE=bench FORJA_EDITOR_TEST=/tmp/saida target/debug/forja_editor testes/basico
 # cada medida sai como "MEDIDA {...}" e em /tmp/saida/manifest.json (campo bench)
 # Runtime sem janela, cena de estresse
@@ -25,8 +25,8 @@ target/debug/forja -p <cópia> build android
 |---|---|---|---|
 | Abrir o app já com o projeto | < 1 s | 494 ms (265–655) | dentro |
 | Reabrir projeto | < 1 s | 10 ms (9–40) | dentro |
-| Entrar no modo Jogar (Ilha) | < 150 ms | 20 ms (5–121) | dentro |
-| Parar e voltar a editar (Ilha) | < 100 ms | 8 ms (3–26) | dentro |
+| Entrar no modo Jogar (`testes/basico`) | < 150 ms | 20 ms (5–121) | dentro |
+| Parar e voltar a editar (`testes/basico`) | < 100 ms | 8 ms (3–26) | dentro |
 | Mudar valor no inspetor com o jogo rodando | próximo quadro | bloqueado ("Pare o jogo para editar") | não existe |
 | Salvar script → efeito no jogo rodando | < 100 ms | não acontece (5 de 5: nada em 3 s) | não existe |
 | Mudança da IA (MCP) → visível no editor | < 100 ms | 316 ms (12–327) | fora (3x) |
@@ -44,7 +44,7 @@ target/debug/forja -p <cópia> build android
 | App iOS | < 70 s | ~67 s (medida do Mateus, não refiz) | dentro |
 
 ## O que chama atenção
-1. **CPU parado em 164%.** O editor aberto na Ilha, sem ninguém mexer, gasta mais de um núcleo e meio. Conferi por fora com `ps` num editor normal, sem teste: 15,6 s de CPU em 10 s. A meta é < 2%, e isso gasta bateria do notebook o tempo todo. É o primeiro ponto a investigar: algo redesenha ou trabalha sem parar, mesmo com `desktop_app`.
+1. **CPU parado em 164%.** O editor aberto em `testes/basico`, sem ninguém mexer, gasta mais de um núcleo e meio. Conferi por fora com `ps` num editor normal, sem teste: 15,6 s de CPU em 10 s. A meta é < 2%, e isso gasta bateria do notebook o tempo todo. É o primeiro ponto a investigar: algo redesenha ou trabalha sem parar, mesmo com `desktop_app`.
 2. **A IA leva cerca de 316 ms para aparecer.** O editor parado acorda a cada 300 ms (`request_repaint_after`) e só lê o disco quando já se passaram 330 ms. O valor fica preso nesse ritmo; o watcher com `notify` e o hub resolvem.
 3. **Com o jogo rodando nada entra.** Nem o script salvo nem a mudança da IA chegam ao jogo: o `poll()` para fora do modo Editar. É exatamente o que o hub e o runtime ao vivo vão mudar.
 4. **Quadro p95 de 10 a 12 ms com 1500 objetos,** acima dos 8 ms. A média passa, mas os picos aparecem (máx 71 ms sem janela).
@@ -76,12 +76,12 @@ por arquivos), 5 vezes cada, mediana.
 | Salvar script → efeito, editando | - | (o script só roda no Jogar) | 1,8 s de recompilação (1,7–2,1) | Forja |
 | Salvar script → efeito, com o jogo rodando | não acontece | 51 ms, sem reiniciar o jogo | 1,9 s, recompila e recarrega | Forja, ~37x |
 | Mudança da IA (MCP) → editor / jogo rodando | 316 ms / não acontece | 5 ms / 5 ms | sem equivalente nativo | Forja |
-| Trocar imagem → atualizada (Ilha) | 264 ms | 62 ms | não medido | - |
+| Trocar imagem → atualizada (`testes/basico`) | 264 ms | 62 ms | não medido | - |
 | Editor parado, CPU | 164% | 204% (179–252); depois do `6bc4b0c`: **~1% (0,0–2,2)** | 1,9% | empate (ver abaixo) |
 | Jogo com 1500 objetos, quadro médio / p95 | 7,6 / 10,3 ms (131 fps) | 7,1 / 9,8 ms (141 fps)² | 3,3 / 3,6 ms (304 fps) | Unity, ~2x |
 | Editor com 1500 objetos, quadro médio / p95 | 7,9 / 11,9 ms | 6,9 / 8,3 ms (144 fps)² | não medido (Scene view) | - |
 | `forja bench` sem janela, média / p95 | 7,55 / 11,44 ms | 5,5 / 6,3 ms (scripts 1,4, física 2,0) | - | - |
-| APK, primeira vez | 91 s (Ilha) | 68 s (Ilha) | 57 s (estresse, 118 MB) | Unity, um pouco |
+| APK, primeira vez | 91 s (`testes/basico`) | 68 s (`testes/basico`) | 57 s (estresse, 118 MB) | Unity, um pouco |
 | APK de novo, sem mudança | 12 s | 12 s | 1,7 s | Unity, ~7x |
 | APK depois de mudar um script | - | 7–8 s³ | 20,7 s (28 s o processo todo) | Forja, ~3x |
 
@@ -94,7 +94,7 @@ por arquivos), 5 vezes cada, mediana.
 **Condições que pesam a favor de um ou de outro**
 - O Forja estava em perfil dev (`opt-level` 1). O Unity é um motor compilado em release. No quadro com 1500 objetos,
   parte da diferença é isso; o release do Forja precisa ser medido antes de concluir.
-- O APK do Forja é da Ilha (cena pequena); o do Unity é da cena de estresse. O tempo de APK quase não depende da cena
+- O APK do Forja é de `testes/basico` (cena pequena); o do Unity é da cena de estresse. O tempo de APK quase não depende da cena
   nos dois (é compilar e empacotar), mas não é a mesma cena.
 - O Unity tem domain reload ligado (padrão). Desligado, o Jogar do Unity cai bastante, mas aí o estado estático não
   zera; medimos o padrão, que é o que a pessoa usa.
@@ -136,7 +136,7 @@ liberada. Medido **sem abrir janela**, perfil release, rodadas alternadas, media
 | O quê | Com a reabertura | Sem a reabertura | Diferença |
 |---|---|---|---|
 | Editor, do lançamento até começar o `main` (40 rodadas) | 11,8 ms (10,5–14,1) | 7,0 ms (6,2–8,1) | **+4,8 ms** |
-| `forja_player`, Ilha carregada e 1 quadro, sem placa de vídeo (20 rodadas) | 48,3 ms | 40,5 ms (opção em 0) | **+7,8 ms** |
+| `forja_player`, `testes/basico` carregado e 1 quadro, sem placa de vídeo (20 rodadas) | 48,3 ms | 40,5 ms (opção em 0) | **+7,8 ms** |
 
 Limite combinado: 50 ms. **Falta:** "Abrir o app já com o projeto" com `FORJA_BENCH_LAUNCH_MS`, com e sem a opção.
 Essa medida abre janela e espera o Mac ficar livre.
@@ -158,7 +158,7 @@ com prioridade normal. Unity: números de 16/12 (seção acima), não remedido.
 | Editor com 1500 objetos, quadro médio / p95 | 6,9 / 8,3 ms | 7,1 / 9,2 ms (144 Hz) | — |
 | Jogo com 1500 objetos no editor, médio / p95 | 7,1 / 9,8 ms | 6,9 / 7,4 ms (144 Hz) | 3,3 / 3,6 ms |
 | `forja bench` sem janela, média / p95 (3 rodadas) | 5,5 / 6,3 ms | **2,3 / 3,3 ms** (scripts 0,5, física 0,75) | — |
-| APK, primeira vez (cópia nova da Ilha) | 68 s | 68,5 s | 57 s |
+| APK, primeira vez (cópia nova de `testes/basico`) | 68 s | 68,5 s | 57 s |
 | APK de novo, sem mudança | 12 s | **5,1 s** | 1,7 s |
 | APK depois de mudar um script | 7–8 s | **5,0 s** | 20,7 s |
 
