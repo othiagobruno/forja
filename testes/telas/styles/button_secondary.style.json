@@ -1,0 +1,30 @@
+{
+  "names": {
+    "pt": "Botão secundário",
+    "en": "Secondary button"
+  },
+  "for": [
+    "button"
+  ],
+  "background": "$secondary",
+  "text_color": "$on_secondary",
+  "border_color": "$border",
+  "border_width": 1.5,
+  "radius": 16,
+  "font_size": 20,
+  "pressed": {
+    "background": "$secondary_pressed",
+    "scale": 0.96
+  },
+  "disabled": {
+    "background": "$disabled",
+    "text_color": "$on_disabled",
+    "shadow": {
+      "color": "#00000000",
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "spread": 0
+    }
+  }
+}

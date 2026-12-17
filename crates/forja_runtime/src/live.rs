@@ -22,7 +22,7 @@ pub struct Applied {
 }
 
 /// Componentes que mudam no lugar. Qualquer outro pede remontar o objeto.
-const IN_PLACE: [&str; 10] = ["tilemap", "nav_agent", "mesh", "materials", "light", "text", "button", "joystick", "bar", "timeline"];
+const IN_PLACE: [&str; 13] = ["tilemap", "terrain", "lod", "nav_agent", "mesh", "materials", "shader", "light", "text", "button", "joystick", "bar", "timeline"];
 
 /// O que esta montado e a cena parada do editor, sem nada que o jogo tenha mexido.
 #[derive(Resource, Default)]
@@ -95,7 +95,7 @@ pub fn change(world: &mut World, new: core::Scene, still: bool) -> Applied {
         let Some(&prev) = before.get(o.id.as_str()) else { continue };
         let Some(e) = world.resource::<Index>().0.get(&o.id).copied() else { continue };
         // Arrastar na tela mexe direto no objeto: parado, quem manda e sempre a cena.
-        if still && let Some(mut t) = world.get_mut::<Transform>(e) { let want = saved(o); if *t != want { *t = want; } }
+        if still && o.components.model_part.is_none() && let Some(mut t) = world.get_mut::<Transform>(e) { let want = saved(o); if *t != want { *t = want; } }
         // Quase todos: comparar direto e muito mais barato que abrir cada componente.
         let same = prev == o;
         if same && !(settings_changed && o.components.camera.is_some()) { continue; }
@@ -123,6 +123,7 @@ pub fn change(world: &mut World, new: core::Scene, still: bool) -> Applied {
     let fresh: Vec<&GameObject> = after.iter().map(|o| &**o).filter(|o| !world.resource::<Index>().0.contains_key(&o.id)).collect();
     for o in &fresh { spawn::object(world, (*o).clone()); out.added.push(o.id.clone()); }
     for o in &fresh { spawn::link(world, o); }
+    for o in after.iter().filter(|o| out.added.contains(&o.id) || rebuilt.contains(&o.id) || o.components.model_part.as_ref().is_some_and(|p| rebuilt.contains(&p.of))) { parts::place(world, o); }
     // Juntas por ultimo, com os dois lados ja no lugar: as novas, as remontadas e as que apontam para remontados.
     for o in &after {
         let Some(j) = &o.components.joint else { continue };
@@ -165,7 +166,8 @@ fn rebuild(world: &mut World, e: Entity, prev: &GameObject, o: &GameObject) {
     let tf = pose(world, e, prev, o);
     let speed = (world.get::<LinearVelocity>(e).copied(), world.get::<AngularVelocity>(e).copied());
     let goal = world.get::<nav::Agent>(e).and_then(|a| a.goal());
-    let kids: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().collect()).unwrap_or_default();
+    // Pedacos do terreno e versoes leves sao refeitos junto com o objeto.
+    let kids: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().filter(|k| world.get::<crate::terrain::Made>(*k).is_none()).collect()).unwrap_or_default();
     for k in &kids { world.entity_mut(*k).remove::<ChildOf>(); }
     joint::cut(world, e);
     world.entity_mut(e).despawn();
@@ -187,6 +189,8 @@ fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
     }
     // Depois da malha: os materiais por parte vao por cima da cor nova.
     match &c.materials { Some(m) => material::attach(world, e, m), None => material::detach(world, e) }
+    // Por ultimo: o shader troca o material que a malha e os materiais acabaram de por.
+    match &c.shader { Some(s) => crate::wgsl::attach(world, e, s), None => crate::wgsl::detach(world, e) }
     if changed.iter().any(|c| *c == "nav_agent") {
         match &c.nav_agent {
             Some(n) => match world.get_mut::<nav::Agent>(e) { Some(mut a) => a.refit(n), None => nav::attach(world, e, n, c) },
@@ -194,6 +198,8 @@ fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
         }
     }
     if let Some(m) = &c.tilemap && changed.iter().any(|c| *c == "tilemap") { tilemap::attach(world, e, &o.id, m); }
+    if changed.iter().any(|c| *c == "terrain") && let Some(t) = &c.terrain { crate::terrain::attach(world, e, &o.id, t); }
+    if changed.iter().any(|c| *c == "lod") { match &c.lod { Some(l) => crate::lod::attach(world, e, l), None => crate::lod::detach(world, e) } }
     if changed.iter().any(|c| *c == "timeline") {
         match &c.timeline { Some(t) => timeline::refit(world, e, t), None => timeline::detach(world, e) }
     }

@@ -1,0 +1,31 @@
+{
+  "names": {
+    "pt": "Claro",
+    "en": "Light"
+  },
+  "default": true,
+  "colors": {
+    "primary": "#2f6feb",
+    "primary_pressed": "#2457bf",
+    "on_primary": "#ffffff",
+    "secondary": "#ffffff",
+    "secondary_pressed": "#e4e9f1",
+    "on_secondary": "#1d2433",
+    "danger": "#c93434",
+    "danger_pressed": "#a12828",
+    "on_danger": "#ffffff",
+    "surface": "#ffffff",
+    "on_surface": "#1d2433",
+    "background": "#f3f5f9",
+    "on_background": "#1d2433",
+    "muted": "#5f6879",
+    "border": "#d5dbe6",
+    "track": "#1d243326",
+    "accent": "#2a9d5c",
+    "shadow": "#1d243340",
+    "field": "#ffffff",
+    "selected": "#2f6feb1f",
+    "disabled": "#dde2ea",
+    "on_disabled": "#7d8596"
+  }
+}

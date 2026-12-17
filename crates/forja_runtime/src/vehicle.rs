@@ -43,10 +43,26 @@ struct Wheel {
     brake: f32,
     /// Escala e direcao do eixo no modelo da roda, lidas na primeira vez.
     look: Option<(Vec3, Vec3)>,
+    /// Suspensao e giro so desta roda; None = os do veiculo.
+    hz: Option<f32>, damping: Option<f32>, travel: Option<f32>, turn: Option<f32>,
+    pub seen: Contact,
+}
+/// O que a roda sentiu no ultimo passo, para o script.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Contact {
+    /// Objeto embaixo da roda; None = no ar.
+    pub ground: Option<Entity>, pub at: Vec3,
+    /// Peso em cima dela, em newtons.
+    pub load: f32,
+    /// 0 = agarra, 1 = no limite: canta ou escorrega.
+    pub skid: f32,
+    /// Giro, em voltas por segundo.
+    pub spin: f32,
 }
 /// Mudancas de roda pedidas pelo script; None = fica como esta.
 #[derive(Default, Debug)]
-pub struct Fit { pub radius: Option<f32>, pub width: Option<f32>, pub camber: Option<f32>, pub offset: Option<f32>, pub pressure: Option<f32>, pub grip: Option<f32>, pub brake: Option<f32> }
+pub struct Fit { pub radius: Option<f32>, pub width: Option<f32>, pub camber: Option<f32>, pub offset: Option<f32>, pub pressure: Option<f32>, pub grip: Option<f32>, pub brake: Option<f32>,
+    pub hz: Option<f32>, pub damping: Option<f32>, pub travel: Option<f32>, pub turn: Option<f32>, pub drive: Option<bool>, pub steer: Option<bool> }
 
 impl Vehicle {
     /// Definicao e distancia entre os eixos, para o motorista automatico.
@@ -68,9 +84,10 @@ impl Vehicle {
         (0..self.wheels.len()).filter(|i| hit(&self.wheels[*i])).collect()
     }
     pub fn wheel_id(&self, i: usize) -> &str { &self.wheels[i].id }
+    pub fn contact(&self, i: usize) -> (Contact, f32, f32) { let w = &self.wheels[i]; (w.seen, w.r, w.grip) }
     pub fn fit(&mut self, i: usize, f: &Fit) {
         let w = &mut self.wheels[i];
-        let now = (w.want, w.width, w.camber, w.offset, w.pressure);
+        let now = (w.want, w.width, w.camber, w.offset, w.pressure, w.hz, w.travel);
         if let Some(v) = f.radius { w.want = v.max(0.05); }
         if let Some(v) = f.width { w.width = v.max(0.05); }
         if let Some(v) = f.camber { w.camber = v.clamp(-60.0, 60.0); }
@@ -78,7 +95,13 @@ impl Vehicle {
         if let Some(v) = f.pressure { w.pressure = v.clamp(0.0, 1.0); }
         if let Some(v) = f.grip { w.grip = v.max(0.0); }
         if let Some(v) = f.brake { w.brake = v.clamp(0.0, 1.0); }
-        if now != (w.want, w.width, w.camber, w.offset, w.pressure) { self.still = 0; }
+        if let Some(v) = f.hz { w.hz = Some(v.clamp(0.3, 12.0)); }
+        if let Some(v) = f.damping { w.damping = Some(v.clamp(0.0, 2.0)); }
+        if let Some(v) = f.travel { w.travel = Some(v.clamp(0.0, 2.0)); }
+        if let Some(v) = f.turn { w.turn = Some(v.clamp(-80.0, 80.0)); }
+        if let Some(v) = f.drive { w.drive = v; }
+        if let Some(v) = f.steer { w.steer = v; }
+        if now != (w.want, w.width, w.camber, w.offset, w.pressure, w.hz, w.travel) { self.still = 0; }
     }
     /// Acerto novo do motor, dos pneus ou da suspensao. Repetir o mesmo nao acorda o carro parado.
     pub fn tune(&mut self, d: core::Vehicle) { if self.def != d { self.def = d; self.still = 0; } }
@@ -124,7 +147,8 @@ pub fn attach(world: &mut World, e: Entity, car: &str, def: &core::Vehicle) {
         let o = objs.iter().find(|o| o.id == w.object)?;
         let id = if car.contains('#') { format!("{car}/{}", w.object) } else { w.object.clone() };
         let r = w.radius.unwrap_or(def.wheel_radius);
-        Some(Wheel { id, pos: o.position.into(), base: spawn::rotation(o.rotation), steer: w.steer, drive: w.drive, rear: false, spin: 0.0, want: r, r, width: 1.0, camber: w.camber, offset: 0.0, pressure: 1.0, grip: w.grip, brake: 0.0, look: None })
+        Some(Wheel { id, pos: o.position.into(), base: spawn::rotation(o.rotation), steer: w.steer, drive: w.drive, rear: false, spin: 0.0, want: r, r, width: w.width, camber: w.camber, offset: w.spread, pressure: 1.0, grip: w.grip, brake: 0.0, look: None,
+            hz: w.suspension_hz, damping: w.suspension_damping, travel: w.suspension_travel, turn: w.steer_angle, seen: default() })
     }).collect();
     let middle = wheels.iter().map(|w| w.pos.z).sum::<f32>() / wheels.len().max(1) as f32;
     for w in &mut wheels { w.rear = w.pos.z > middle + 0.01; }
@@ -171,9 +195,6 @@ pub fn simulate(mut cmd: Commands, mut cars: Query<(Entity, &mut Vehicle, Forces
         car.angle += (want - car.angle).clamp(-turn, turn);
 
         let share = mass.value() / car.wheels.len() as f32;
-        let omega = TAU * d.suspension_hz;
-        let (k, c) = (share * omega * omega, 2.0 * d.suspension_damping * share * omega);
-        let sag = g / (omega * omega);
         let driven = car.wheels.iter().filter(|w| w.drive).count().max(1) as f32;
         if car.filter.is_none() {
             // Corpo com o peso, sem as proprias rodas.
@@ -193,14 +214,18 @@ pub fn simulate(mut cmd: Commands, mut cars: Query<(Entity, &mut Vehicle, Forces
             let r = w.r * (0.72 + 0.28 * w.pressure);
             let out = w.pos.x.signum() * w.offset * if w.pos.x.abs() > 0.01 { 1.0 } else { 0.0 };
             let mount = w.pos + Vec3::new(out, -car.ride_height, 0.0);
-            let start = pos + rot * (mount + Vec3::Y * d.suspension_travel);
-            let reach = d.suspension_travel + sag + r;
+            let omega = TAU * w.hz.unwrap_or(d.suspension_hz);
+            let (k, c) = (share * omega * omega, 2.0 * w.damping.unwrap_or(d.suspension_damping) * share * omega);
+            let (sag, travel) = (g / (omega * omega), w.travel.unwrap_or(d.suspension_travel));
+            let start = pos + rot * (mount + Vec3::Y * travel);
+            let reach = travel + sag + r;
             let hit = space.cast_ray_predicate(start, down, reach, true, filter, &|e| !sensors.contains(e));
-            let mut drop = sag;
-            let yaw = if w.steer { Quat::from_rotation_y(car.angle) } else { Quat::IDENTITY };
+            let (mut drop, was) = (sag, w.spin);
+            w.seen = default();
+            let yaw = if w.steer { Quat::from_rotation_y(car.angle * w.turn.map_or(1.0, |t| t / d.max_steer.max(0.1))) } else { Quat::IDENTITY };
             if let Some(h) = hit {
                 car.contacts += 1;
-                drop = h.distance - r - d.suspension_travel;
+                drop = h.distance - r - travel;
                 let at = start + *down * h.distance;
                 let v = body.velocity_at_point(at);
                 let load = (k * (reach - h.distance) - c * v.dot(up)).max(0.0);
@@ -233,10 +258,16 @@ pub fn simulate(mut cmd: Commands, mut cars: Query<(Entity, &mut Vehicle, Forces
                     let b = (most * most - a * a).sqrt();
                     tire = tire.lerp(fwd * a - side * (vs * stop).clamp(-b, b), loose);
                 }
+                // Quanto do limite do pneu foi pedido. Roda travada tambem arrasta.
+                let asked = (vs.abs() * stop).hypot(along) / most.max(1.0);
+                let locked = if w.brake > 0.5 { (vf.abs() * 0.5).min(1.0) } else { 0.0 };
+                w.seen = Contact { ground: Some(h.entity), at, load, skid: ((asked - 0.8) * 2.0).clamp(0.0, 1.0).max(locked), spin: 0.0 };
                 // Um pouco acima do chao: menos inclinacao, mais controle no toque.
                 body.apply_force_at_point(tire, at + up * (com - at).dot(up) * 0.6);
                 w.spin = if w.brake > 0.5 { w.spin } else { (w.spin + vf / r * DT) % TAU };
             } else if w.drive { w.spin = (w.spin + car.throttle * 20.0 * DT) % TAU; }
+            let turned = (w.spin - was + std::f32::consts::PI).rem_euclid(TAU) - std::f32::consts::PI;
+            w.seen.spin = turned / TAU / DT;
             if let Some(mut t) = index.0.get(&w.id).and_then(|e| looks.get_mut(*e).ok()) {
                 let (scale, axle) = *w.look.get_or_insert_with(|| (t.scale, (w.base.inverse() * Vec3::X).abs()));
                 let size = w.r / d.wheel_radius;

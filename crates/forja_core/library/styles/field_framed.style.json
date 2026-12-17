@@ -1,0 +1,32 @@
+{
+  "names": {
+    "pt": "Campo com moldura",
+    "en": "Framed field"
+  },
+  "for": [
+    "text_field"
+  ],
+  "image": "styles/images/field_frame.png",
+  "slices": [
+    16,
+    16,
+    16,
+    16
+  ],
+  "image_color": "$field",
+  "text_color": "$on_surface",
+  "placeholder_color": "$muted",
+  "font_size": 18,
+  "padding": [
+    12,
+    8
+  ],
+  "radius": 12,
+  "selected": {
+    "image_color": "$selected"
+  },
+  "disabled": {
+    "image_color": "$disabled",
+    "text_color": "$on_disabled"
+  }
+}

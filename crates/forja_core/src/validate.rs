@@ -22,6 +22,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     let (mut exists, mut scripts): (HashMap<&String, bool>, HashMap<&String, Arc<ScriptInfo>>) = Default::default();
     let mut ground = None;
     let mut seen = HashSet::new();
+    // Shaders do projeto: cada arquivo e compilado uma vez so.
+    let mut shaders: HashMap<String, Result<crate::shader::Header, String>> = HashMap::new();
     // (objeto, chave, onde): `@chave` na cena e `t("chave")` nos scripts.
     let mut keys: Vec<(String, String, String)> = crate::lang::scene_keys(scene).into_iter().map(|(id, k)| (id, k, String::new())).collect();
     for c in [&scene.settings.sky_color, &scene.settings.ambient_color] {
@@ -47,8 +49,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         let files = [c.model.as_ref().map(|m| &m.path), c.sprite.as_ref().map(|m| &m.image), c.tilemap.as_ref().map(|m| &m.image), c.mesh.as_ref().and_then(|m| m.texture.as_ref()),
             c.script.as_ref().map(|m| &m.path), c.audio.as_ref().map(|m| &m.path)];
-        let from = c.model.iter().flat_map(|m| m.animations_from.iter());
-        for f in files.into_iter().flatten().chain(from) {
+        let from = c.model.iter().flat_map(|m| m.animation_files());
+        for f in files.into_iter().flatten().chain(from).chain(crate::terrain::files(c)) {
             match ops::inside(root, f) {
                 Err(e) => add("error", "bad_path", id, e, "use um caminho relativo ao projeto"),
                 Ok(p) if !*exists.entry(f).or_insert_with(|| p.is_file()) => add("error", "missing_file", id, format!("arquivo '{f}' nao existe"), "crie o arquivo ou corrija o caminho"),
@@ -92,6 +94,18 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             && !all.contains(a) && a.parse().is_ok_and(|n: usize| n < all.len()).then_some(()).is_none() {
             add("error", "unknown_animation", id, format!("a animacao '{a}' nao existe em {}", m.path), &if all.is_empty() { "o modelo nao tem animacoes; remova animation".into() } else { format!("use: {}", all.join(", ")) });
         }
+        if let Some(m) = &c.model && let Some(set) = &m.animation_set && !m.animation_sets.contains_key(set) {
+            add("error", "unknown_animation_set", id, format!("o conjunto de animacao '{set}' nao existe"), &if m.animation_sets.is_empty() { "ponha o arquivo em animation_sets ou tire animation_set".into() } else { format!("use: {}", m.animation_sets.keys().cloned().collect::<Vec<_>>().join(", ")) });
+        }
+        if let Some(ik) = &c.ik {
+            if c.model.is_none() { add("error", "ik_without_model", id, "ik mexe nos ossos de um model, e o objeto nao tem".into(), "ponha o ik no objeto do personagem"); }
+            let bones = c.model.as_ref().and_then(|m| crate::glb::nodes(&ops::inside(root, &m.path).ok()?)).map(|n| n.iter().map(|b| crate::glb::bone_key(b)).collect::<Vec<_>>());
+            for k in &ik.chains {
+                if let Some(t) = &k.target && (t == id || !parents.contains_key(t.as_str())) { add("error", "missing_target", id, format!("ik.target '{t}' nao serve como alvo"), "use o id de outro objeto da cena"); }
+                if let Some(b) = &bones && !b.contains(&crate::glb::bone_key(&k.bone)) { add("error", "unknown_bone", id, format!("ik: o osso '{}' nao existe no modelo", k.bone), "use o nome do osso da mao ou do pe no .glb"); }
+                if !(0.0..=1.0).contains(&k.weight) { add("error", "ik_weight", id, format!("ik.weight {} fora de 0 a 1", k.weight), "use um valor de 0 a 1"); }
+            }
+        }
         if let Some(s) = &c.sprite {
             if s.columns == 0 || s.rows == 0 || s.fps < 0.0 || s.width <= 0.0 || s.height <= 0.0 { add("error", "sprite_value", id, "valor invalido em sprite".into(), "columns, rows, width e height maiores que 0; fps nao pode ser negativo"); }
             for f in &s.animations { if f.from > f.to || f.to >= s.frames() { add("error", "sprite_frames", id, format!("a animacao '{}' vai do quadro {} ao {}, mas a imagem tem quadros de 0 a {}", f.name, f.from, f.to, s.frames() - 1), "corrija from e to"); } }
@@ -113,6 +127,13 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 }
             }
         }
+        if let Some(t) = &c.terrain {
+            if t.heightmap.trim().is_empty() { add("error", "heightmap_missing", id, "terreno sem imagem de relevo".into(), "escolha uma imagem em tons de cinza em heightmap"); }
+            if t.size[0] <= 0.0 || t.size[2] <= 0.0 || t.size[1] < 0.0 { add("error", "terrain_value", id, "tamanho invalido no terrain".into(), "largura e profundidade maiores que 0; altura 0 ou mais"); }
+            if t.layers.len() > crate::terrain::MAX_LAYERS { add("error", "terrain_layers", id, format!("o terreno tem {} texturas", t.layers.len()), "use de 1 a 4 texturas em layers"); }
+            if c.mesh.is_some() || c.model.is_some() || c.tilemap.is_some() { add("error", "terrain_alone", id, "terrain nao divide o objeto com mesh, model nem tilemap".into(), "ponha o outro em um objeto separado"); }
+        }
+        if c.lod.is_some() && c.model.is_none() { add("warning", "lod_without_model", id, "lod sem model no objeto".into(), "adicione um model ou remova lod"); }
         if let Some(m) = &c.tilemap {
             if m.columns == 0 || m.rows == 0 || m.tile_size <= 0.0 { add("error", "tilemap_value", id, "valor invalido em tilemap".into(), "columns, rows e tile_size maiores que 0"); }
             let odd: std::collections::BTreeSet<char> = m.map.iter().flat_map(|r| r.chars()).chain(m.solid_tiles.iter().flat_map(|s| s.chars())).filter(|c| !matches!(crate::tiles::tile(*c), Ok(t) if t.is_none_or(|t| t < m.tiles()))).collect();
@@ -159,7 +180,18 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 add("error", "joint_value", id, "valor invalido em joint".into(), "spring_hz, break_force e motor_force maiores que 0; length e spring_damping nao podem ser negativos");
             }
         }
+        if let Some(p) = &c.model_part {
+            match by_id.get(p.of.as_str()) {
+                None => add("error", "missing_target", id, format!("model_part.of aponta para '{}', que nao existe", p.of), "use o id do objeto que tem o model"),
+                Some(o) if o.components.model.is_none() => add("error", "part_no_model", id, format!("'{}' nao tem model", p.of), "use o id do objeto que tem o model"),
+                _ => {}
+            }
+            if c.model.is_some() || c.mesh.is_some() { add("warning", "part_and_model", id, "model_part ja traz a forma: model e mesh aparecem por cima".into(), "tire o model ou o mesh"); }
+        }
         if let Some(v) = &c.vehicle {
+            if v.wheels.iter().any(|w| w.radius.is_some_and(|r| r <= 0.0) || w.width <= 0.0 || w.grip < 0.0 || w.suspension_hz.is_some_and(|h| h <= 0.0) || [w.suspension_damping, w.suspension_travel].into_iter().flatten().any(|x| x < 0.0)) {
+                add("error", "wheel_value", id, "valor invalido numa roda".into(), "radius, width e suspension_hz maiores que 0; grip, suspension_damping e suspension_travel nao podem ser negativos");
+            }
             if c.collider.is_none() || c.rigidbody.as_ref().is_none_or(|b| b.kind != BodyKind::Dynamic) {
                 add("error", "vehicle_body", id, "vehicle precisa de corpo dinamico e collider".into(), "adicione \"rigidbody\": {\"kind\": \"dynamic\", \"mass\": 1000} e \"collider\": {}");
             }
@@ -180,6 +212,18 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         if let Some(t) = c.camera.as_ref().and_then(|m| m.follow.as_ref()) && !parents.contains_key(t.as_str()) {
             add("error", "missing_target", id, format!("camera.follow aponta para '{t}', que nao existe"), "corrija o id");
+        }
+        if let Some(sd) = &c.shader {
+            let got = shaders.entry(sd.path.clone()).or_insert_with(|| {
+                let p = ops::inside(root, &sd.path)?;
+                let src = std::fs::read_to_string(&p).map_err(|_| format!("arquivo '{}' nao existe", sd.path))?;
+                crate::shader::check(&src).map_err(|e| e.show(&sd.path))
+            });
+            match got {
+                Err(e) => add("error", "shader_error", id, format!("shader {e}"), "corrija a linha indicada no .wgsl (ou o caminho)"),
+                Ok(h) => if let Err(e) = crate::shader::values(h, &sd.params) { add("error", "shader_param", id, format!("{}: {e}", sd.path), "use os nomes e tipos das linhas // @param do arquivo"); },
+            }
+            if c.model.is_none() && c.mesh.is_none() { add("warning", "shader_no_mesh", id, "shader so desenha num objeto com mesh ou model".into(), "ponha o shader no objeto da malha"); }
         }
         if c.materials.is_some() && c.model.is_none() && c.mesh.is_none() { add("warning", "materials_no_model", id, "materials so vale num objeto com model ou mesh".into(), "ponha o materials no objeto do modelo"); }
         if c.visual.is_some() && c.camera.is_none() { add("warning", "visual_no_camera", id, "visual so vale no mesmo objeto da camera".into(), "mova o visual para o objeto da camera"); }
@@ -247,6 +291,33 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     for (code, miss) in langs.missing() {
         let list = if miss.len() > 8 { format!("{} e mais {}", miss[..8].join(", "), miss.len() - 8) } else { miss.join(", ") };
         add("warning", "translation_missing", "", format!("faltam {} chaves em idiomas/{code}.json: {list}; aparece o texto em {}", miss.len(), langs.main), &format!("traduza as chaves em idiomas/{code}.json"));
+    }
+    out.extend(styles(root, scene));
+    out
+}
+
+/// Estilos de tela (styles/): arquivo que nao le, estilo que falta, cor que o tema nao tem, imagem ou fonte que
+/// nao existe. Cada estilo e conferido uma vez so.
+fn styles(root: &Path, scene: &Scene) -> Vec<Issue> {
+    let used = crate::style::scene_styles(scene);
+    let mut out = vec![];
+    let mut add = |level, code, object: &str, message: String, fix: &str| out.push(Issue { level, code, object: object.into(), message, fix: fix.into() });
+    if used.is_empty() { return out; }
+    let (book, bad) = crate::style::Book::load(root);
+    for e in bad { add("error", "style_file", "", e, "corrija o arquivo em styles/ (formato em docs/KIT_TELAS.md)"); }
+    let mut seen = HashSet::new();
+    for (id, comp, name) in &used {
+        let Some((key, s)) = book.find(name) else {
+            let hint = book.closest(name).map(|n| format!("; quis dizer '{n}'?")).unwrap_or_default();
+            add("error", "unknown_style", id, format!("{comp}.style: o estilo '{name}' nao existe em styles/ nem na biblioteca{hint}"), "use um nome de styles/ ou da biblioteca (style_list)");
+            continue;
+        };
+        if !seen.insert(key.to_string()) { continue; }
+        for m in book.check(key) { add("error", "style_color", id, m, "adicione a cor no tema ou corrija o nome"); }
+        for f in s.files() {
+            if root.join(f).is_file() || crate::style::library_image(f).is_some() { continue; }
+            add("error", "missing_file", id, format!("estilo '{key}': arquivo '{f}' nao existe"), "ponha o arquivo no projeto ou corrija o caminho no estilo");
+        }
     }
     out
 }
@@ -401,10 +472,10 @@ fn pt(e: &rhai::ParseErrorType) -> String {
     }
 }
 
-/// Animacoes que o modelo toca: as do arquivo e as de animations_from. None = algum arquivo ilegivel.
+/// Animacoes que o modelo toca: as do arquivo, as de animations_from e as dos conjuntos. None = algum arquivo ilegivel.
 fn model_animations(root: &std::path::Path, m: &crate::Model) -> Option<Vec<String>> {
     let mut all = vec![];
-    for f in std::iter::once(&m.path).chain(&m.animations_from) {
+    for f in std::iter::once(&m.path).chain(m.animation_files()) {
         for n in crate::glb::animations(&ops::inside(root, f).ok()?)? { if !all.contains(&n) { all.push(n); } }
     }
     Some(all)

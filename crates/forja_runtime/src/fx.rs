@@ -7,21 +7,21 @@ pub struct Follow { pub target: String, pub speed: f32, pub offset: Option<Vec3>
 #[derive(Component)]
 pub struct OneShot;
 #[derive(Component)]
-pub struct TextLabel { size: f32 }
+pub struct TextLabel { pub(crate) size: f32 }
 #[derive(Component)]
-pub(crate) struct TextBox([f32; 2]);
+pub(crate) struct TextBox(pub(crate) [f32; 2]);
 #[derive(Component)]
 pub(crate) struct UiBox(pub Anchor, pub [f32; 2], pub [f32; 2]);
 #[derive(Component)]
 pub(crate) struct Knob(String);
 #[derive(Component)]
-pub(crate) struct ButtonFace(String, Color);
+pub(crate) struct ButtonFace(pub(crate) String, pub(crate) Color);
 #[derive(Component)]
 pub struct BarFill(pub f32);
 
 /// Nunito, licenca OFL: tem todos os acentos do portugues.
 const FONT: &[u8] = include_bytes!("../assets/Nunito.ttf");
-fn font(size: f32) -> TextFont { TextFont { font_size: FontSize::Px(size), weight: FontWeight(800), ..default() } }
+pub(crate) fn font(size: f32) -> TextFont { TextFont { font_size: FontSize::Px(size), weight: FontWeight(800), ..default() } }
 
 /// Respiro lateral dos textos, em pontos.
 const SIDE: f32 = 16.0;
@@ -95,16 +95,22 @@ fn sync_volume(g: Option<Res<GlobalVolume>>, mut sinks: Query<(&mut AudioSink, &
 }
 
 pub fn ui(world: &mut World, e: Entity, c: &Components) {
+    // A interface fica em entidades proprias, presas ao objeto por OwnedBy, para nao herdar a posicao 3D.
+    let mut tops = vec![];
+    nodes(world, c, &mut tops);
+    for t in tops { world.entity_mut(t).insert(OwnedBy(e)); }
+}
+/// Nos de tela dos componentes, sem dono: o objeto (ui) ou uma linha de lista (screen.rs) prende os de cima.
+pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
     let abs = || Node { position_type: PositionType::Absolute, ..default() };
     let round = |n: Node, r: f32| Node { border_radius: BorderRadius::all(Val::Percent(r)), ..n };
-    // A interface fica em entidades proprias, presas ao objeto por OwnedBy, para nao herdar a posicao 3D.
-    let own = OwnedBy(e);
     if let Some(t) = &c.text {
         let f = t.anchor.fraction();
         let pick = |v: f32| if v == 0.0 { (JustifyContent::FlexStart, AlignItems::FlexStart) } else if v == 0.5 { (JustifyContent::Center, AlignItems::Center) } else { (JustifyContent::FlexEnd, AlignItems::FlexEnd) };
         let label = world.spawn((bevy::prelude::Text::new(t.text.clone()), TextColor(spawn::color(&t.color)), font(t.size),
             TextShadow { offset: Vec2::splat(1.5), color: Color::srgba(0.0, 0.0, 0.0, 0.45) }, TextLayout::justify(if f[0] == 0.0 { Justify::Left } else if f[0] == 0.5 { Justify::Center } else { Justify::Right }), TextLabel { size: t.size })).id();
-        world.spawn((Node { width: Val::Percent(100.0), height: Val::Percent(100.0), justify_content: pick(f[0]).0, align_items: pick(f[1]).1, ..abs() }, TextBox(t.offset), own.clone())).add_child(label);
+        if let Some(s) = &t.style { world.entity_mut(label).insert((crate::style::Styled::new(s), crate::style::StyledText)); }
+        out.push(world.spawn((Node { width: Val::Percent(100.0), height: Val::Percent(100.0), justify_content: pick(f[0]).0, align_items: pick(f[1]).1, ..abs() }, TextBox(t.offset))).add_child(label).id());
     }
     if let Some(b) = &c.button {
         let col = spawn::color(&b.color);
@@ -112,16 +118,22 @@ pub fn ui(world: &mut World, e: Entity, c: &Components) {
         let n = Node { justify_content: JustifyContent::Center, align_items: AlignItems::Center, ..abs() };
         let square = (b.size[0] - b.size[1]).abs() < 1.0;
         let n = if square { round(n, 50.0) } else { Node { border_radius: BorderRadius::all(px(18)), ..n } };
-        world.spawn((n, BackgroundColor(col), UiBox(b.anchor, b.offset, b.size), ButtonFace(b.action.clone(), col), own.clone())).add_child(label);
+        let face = world.spawn((n, BackgroundColor(col), UiBox(b.anchor, b.offset, b.size), ButtonFace(b.action.clone(), col), crate::screen::Touchable(if b.disabled { crate::screen::Hit::Block } else { crate::screen::Hit::Action(b.action.clone()) }, 0.0))).add_child(label).id();
+        out.push(face);
+        if let Some(s) = &b.style { world.entity_mut(face).insert(crate::style::Styled { disabled: b.disabled, ..crate::style::Styled::new(s) }); world.entity_mut(label).insert(crate::style::StyledText); }
     }
     if let Some(j) = &c.joystick {
         let knob = world.spawn((round(Node { width: Val::Percent(44.0), height: Val::Percent(44.0), ..abs() }, 50.0), BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.75)), Knob(j.action.clone()))).id();
-        world.spawn((round(abs(), 50.0), BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.28)), UiBox(j.anchor, j.offset, [j.size; 2]), own.clone())).add_child(knob);
+        // O dedo pega 16 pontos fora do circulo.
+        out.push(world.spawn((round(abs(), 50.0), BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.28)), UiBox(j.anchor, j.offset, [j.size; 2]), crate::screen::Touchable(crate::screen::Hit::Action(j.action.clone()), 16.0))).add_child(knob).id());
     }
     if let Some(b) = &c.bar {
         let fill = world.spawn((round(Node { height: Val::Percent(100.0), ..default() }, 50.0), BackgroundColor(spawn::color(&b.color)), BarFill(b.value))).id();
-        world.spawn((round(abs(), 50.0), BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.4)), UiBox(b.anchor, b.offset, b.size), own)).add_child(fill);
+        let track = world.spawn((round(abs(), 50.0), BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.4)), UiBox(b.anchor, b.offset, b.size))).add_child(fill).id();
+        out.push(track);
+        if let Some(s) = &b.style { world.entity_mut(track).insert(crate::style::Styled::new(s)); }
     }
+    crate::screen::nodes(world, c, out);
 }
 /// Liga um elemento de interface ao seu objeto; some junto com ele.
 #[derive(Component, Clone)]
@@ -131,23 +143,36 @@ pub struct OwnedBy(pub Entity);
 #[relationship_target(relationship = OwnedBy, linked_spawn)]
 pub struct Owns(Vec<Entity>);
 
-fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node), Without<TextBox>>, mut texts: Query<(&TextBox, &mut Node), Without<UiBox>>, mut fonts: Query<(&TextLabel, &mut TextFont)>) {
+#[allow(clippy::type_complexity)] // sistema do Bevy
+pub(crate) fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node, Option<&ChildOf>, Option<&crate::screen::Round>), Without<TextBox>>,
+    mut texts: Query<(&TextBox, &mut Node, Option<&ChildOf>), Without<UiBox>>, mut fonts: Query<(&TextLabel, &mut TextFont)>,
+    inner: Query<&crate::screen::Inner>, mut slices: Query<(&crate::screen::Slice, &mut ImageNode)>) {
     if screen.0.min_element() <= 0.0 { return; }
     let s = [screen.0.x, screen.0.y];
     let k = screen.0.min_element() / UI_SHORT_SIDE;
-    for (b, mut n) in &mut boxes {
-        let r = ui_rect(b.0, b.1, b.2, s);
+    // Item dentro de panel, image ou linha de lista conta da area de dentro do pai (ui_rect_in), sem area segura.
+    let room = |up: Option<&ChildOf>| up.and_then(|p| inner.get(p.parent()).ok());
+    for (b, mut n, up, round) in &mut boxes {
+        let r = match room(up) { Some(i) => ui_rect_in(b.0, b.1, b.2, i.size, i.pad).map(|v| v * k), None => ui_rect(b.0, b.1, b.2, s) };
         let want = (px(r[0]), px(r[1]), px(r[2]), px(r[3]));
         if (n.left, n.top, n.width, n.height) != want { (n.left, n.top, n.width, n.height) = want; }
+        if let Some(rd) = round { let want = BorderRadius::all(px(rd.0 * k)); if n.border_radius != want { n.border_radius = want; } }
     }
     let i = safe_insets(s);
-    for (t, mut n) in &mut texts {
-        let want = (px(t.0[0] * k), px(t.0[1] * k), UiRect { top: px(i[0]), right: px(i[1] + SIDE * k), bottom: px(i[2]), left: px(i[3] + SIDE * k) });
+    for (t, mut n, up) in &mut texts {
+        let pad = match room(up) { Some(r) => UiRect::all(px(r.pad * k)), None => UiRect { top: px(i[0]), right: px(i[1] + SIDE * k), bottom: px(i[2]), left: px(i[3] + SIDE * k) } };
+        let want = (px(t.0[0] * k), px(t.0[1] * k), pad);
         if (n.left, n.top, n.padding) != want { (n.left, n.top, n.padding) = want; }
     }
     for (l, mut f) in &mut fonts { let want = FontSize::Px(l.size * k); if f.font_size != want { f.font_size = want; } }
+    // 9 fatias: canto = pixels da imagem x slice_scale x k (o Bevy limita pelo tamanho do item).
+    for (sl, mut img) in &mut slices {
+        if let bevy::ui::widget::NodeImageMode::Sliced(t) = &img.image_mode && t.max_corner_scale != sl.0 * k {
+            if let bevy::ui::widget::NodeImageMode::Sliced(t) = &mut img.image_mode { t.max_corner_scale = sl.0 * k; }
+        }
+    }
 }
-fn controls(inp: Res<Input>, mut knobs: Query<(&Knob, &mut Node), Without<BarFill>>, mut faces: Query<(&ButtonFace, &mut BackgroundColor)>, mut bars: Query<(&BarFill, &mut Node), Without<Knob>>) {
+fn controls(inp: Res<Input>, mut knobs: Query<(&Knob, &mut Node), Without<BarFill>>, mut faces: Query<(&ButtonFace, &mut BackgroundColor), Without<crate::style::Styled>>, mut bars: Query<(&BarFill, &mut Node), Without<Knob>>) {
     for (k, mut n) in &mut knobs {
         let v = inp.axes.get(&k.0).copied().unwrap_or_default();
         (n.left, n.top) = (Val::Percent(28.0 + v.x * 28.0), Val::Percent(28.0 - v.y * 28.0));

@@ -1,0 +1,10 @@
+{
+ "scene": "multidao",
+ "frames": 480,
+ "seed": 1,
+ "expect": [
+  "get_var(\"trocas\") == 3",
+  "animation(\"p0\") == \"parado\"",
+  "animation(\"p39\") == \"andar\""
+ ]
+}

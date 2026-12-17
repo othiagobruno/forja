@@ -1,0 +1,522 @@
+//! Telas do jogo: imagem em 9 fatias, painel, lista com rolagem, campo de texto, abas, grupos que se escondem
+//! com os filhos e animacao de itens no tempo real (anda com o jogo em pausa). Texto, botao, joystick e barra
+//! moram em fx.rs; todos usam o mesmo layout (fx::layout) e o mesmo toque (input.rs pega o que esta por cima).
+//!
+//! Custo: parado, so o layout de sempre. A lista monta so as linhas visiveis e so troca as que entram e saem.
+use crate::{core::*, fx::{self, OwnedBy, UiBox}, input::{Input, Phase}, *};
+use bevy::color::Alpha as _;
+use bevy::input::{ButtonState, keyboard::{Key, KeyboardInput}};
+use bevy::sprite::{BorderRect, TextureSlicer};
+use bevy::ui::{ComputedNode, ComputedStackIndex, UiGlobalTransform, UiSystems, widget::NodeImageMode};
+use std::collections::BTreeMap;
+
+/// Area de dentro de um panel, image ou linha de lista: os filhos de tela contam o anchor a partir dela. Em pontos.
+#[derive(Component, Clone, Copy, Debug)]
+pub(crate) struct Inner { pub size: [f32; 2], pub pad: f32 }
+/// Cantos redondos em pontos (o layout multiplica pelo tamanho da tela).
+#[derive(Component)]
+pub(crate) struct Round(pub f32);
+/// 9 fatias: pontos de tela por pixel da imagem nos cantos.
+#[derive(Component)]
+pub(crate) struct Slice(pub f32);
+
+/// O que um toque acha num item de tela.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Hit {
+    /// Botao ou joystick: a acao dele.
+    Action(String),
+    /// Painel que segura o toque.
+    Block,
+    List(Entity),
+    /// Linha de lista: a lista, o numero do item e a acao do botao tocado dentro dela.
+    Row(Entity, usize, Option<String>),
+    Field(Entity),
+    Tab(Entity, usize),
+}
+/// Item que responde ao toque; o numero e uma margem a mais, em pontos (o joystick pega um pouco fora).
+#[derive(Component, Clone)]
+pub(crate) struct Touchable(pub Hit, pub f32);
+
+/// Onde cada item tocavel esta na tela (pixels logicos), lido do layout do quadro anterior.
+#[derive(Resource, Default)]
+pub struct Hits { pub(crate) ready: bool, list: Vec<(Rect, u32, Hit)> }
+impl Hits {
+    /// O item de cima neste ponto.
+    pub(crate) fn pick(&self, p: Vec2) -> Option<&Hit> {
+        self.list.iter().filter(|(r, ..)| r.contains(p)).max_by_key(|(_, s, _)| *s).map(|(_, _, h)| h)
+    }
+}
+
+#[derive(Component)]
+pub(crate) struct ListView { def: core::List, data: Option<Vec<serde_json::Value>>, scroll: f32, vel: f32, held: bool, rows: BTreeMap<usize, Entity>, track: Entity, dirty: bool, tapped: Option<usize> }
+#[derive(Component)]
+pub(crate) struct Field { def: core::TextField, text: String, label: Entity, done: bool }
+#[derive(Component)]
+pub(crate) struct TabRow { def: core::Tabs, open: usize, heads: Vec<Entity>, shown: Option<usize> }
+/// Campo de texto com o teclado.
+#[derive(Resource, Default)]
+pub(crate) struct Focus(pub Option<Entity>);
+
+/// Transparencia do item e de tudo dentro dele (ui_to com alpha).
+#[derive(Component)]
+pub(crate) struct Alpha(pub f32);
+/// Alfa de cada cor do no antes do ui_to (todo no de tela tem fundo, mesmo transparente).
+#[derive(Component, Clone, Copy)]
+struct BaseAlpha { bg: f32, text: Option<f32>, image: Option<f32>, shadow: Option<f32> }
+/// Animacao de item de tela (ui_to), no tempo real.
+#[derive(Component)]
+pub(crate) struct Anim { to: Look, from: Option<Look>, secs: f32, curve: tween::Curve, t: f32, id: String }
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: Option<f32> }
+
+pub fn plugin(app: &mut App) {
+    app.init_resource::<Hits>().init_resource::<Focus>()
+        .add_systems(Update, (nest, hide, (touch, typing, lists, fields, tabs, animate, fade).chain()))
+        .add_systems(FixedUpdate, forget.after(script::run))
+        .add_systems(PostUpdate, collect.after(UiSystems::Layout).after(UiSystems::Stack).after(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate));
+}
+
+fn abs() -> Node { Node { position_type: PositionType::Absolute, ..default() } }
+fn full() -> Node { Node { width: Val::Percent(100.0), height: Val::Percent(100.0), ..abs() } }
+/// Filho de tela que ocupa o pai todo: onde os filhos de um painel ou imagem moram.
+fn inner(world: &mut World, n: Entity, size: [f32; 2], pad: f32) { world.spawn((full(), Inner { size, pad }, ChildOf(n))); }
+
+/// Nos de tela dos componentes novos (o fx::nodes chama). Devolve os de cima em `out`.
+pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
+    if let Some(i) = &c.image {
+        let image = if i.path.is_empty() || i.path.contains('{') { Handle::default() } else { world.resource::<AssetServer>().load::<Image>(i.path.clone()) };
+        let image_mode = match i.slice {
+            // O layout acerta max_corner_scale pelo tamanho da tela (Slice): canto = pixels x slice_scale x k.
+            Some([t, r, b, l]) => NodeImageMode::Sliced(TextureSlicer { border: BorderRect { min_inset: Vec2::new(l, t), max_inset: Vec2::new(r, b) }, max_corner_scale: i.slice_scale, ..default() }),
+            None => NodeImageMode::Stretch,
+        };
+        let n = world.spawn((abs(), ImageNode { image, color: spawn::color(&i.color), image_mode, ..default() }, UiBox(i.anchor, i.offset, i.size))).id();
+        if i.slice.is_some() { world.entity_mut(n).insert(Slice(i.slice_scale)); }
+        inner(world, n, i.size, 0.0);
+        out.push(n);
+    }
+    if let Some(p) = &c.panel {
+        let n = world.spawn((abs(), BackgroundColor(spawn::color(&p.color)), UiBox(p.anchor, p.offset, p.size), Round(p.radius))).id();
+        if p.block { world.entity_mut(n).insert(Touchable(Hit::Block, 0.0)); }
+        if p.layer != 0 { world.entity_mut(n).insert(GlobalZIndex(p.layer)); }
+        inner(world, n, p.size, p.padding);
+        out.push(n);
+    }
+    if let Some(l) = &c.list {
+        let track = world.spawn(full()).id();
+        let n = world.spawn((Node { overflow: Overflow::clip(), ..abs() }, BackgroundColor(spawn::color(&l.color)), UiBox(l.anchor, l.offset, l.size))).add_child(track).id();
+        world.entity_mut(n).insert((Touchable(Hit::List(n), 0.0), ListView { def: l.clone(), data: None, scroll: 0.0, vel: 0.0, held: false, rows: default(), track, dirty: false, tapped: None }));
+        out.push(n);
+    }
+    if let Some(f) = &c.text_field {
+        let label = world.spawn((bevy::prelude::Text::new(""), TextColor(spawn::color(&f.text_color)), fx::font(f.font_size), fx::TextLabel { size: f.font_size })).id();
+        let node = Node { align_items: AlignItems::Center, padding: UiRect::horizontal(px(12)), overflow: Overflow::clip(), ..abs() };
+        let n = world.spawn((node, BackgroundColor(spawn::color(&f.color)), UiBox(f.anchor, f.offset, f.size), Round(10.0))).add_child(label).id();
+        let text: String = f.text.chars().take(f.max_length as usize).collect();
+        world.entity_mut(n).insert((Touchable(Hit::Field(n), 0.0), Field { def: f.clone(), text, label, done: false }));
+        out.push(n);
+    }
+    if let Some(t) = &c.tabs {
+        let node = Node { flex_direction: FlexDirection::Row, padding: UiRect::all(px(4)), column_gap: px(4), ..abs() };
+        let n = world.spawn((node, BackgroundColor(spawn::color(&t.color)), UiBox(t.anchor, t.offset, t.size), Round(12.0))).id();
+        let heads = t.labels.iter().enumerate().map(|(i, l)| {
+            let label = world.spawn((bevy::prelude::Text::new(l.clone()), fx::font(18.0), fx::TextLabel { size: 18.0 })).id();
+            let head = Node { flex_grow: 1.0, justify_content: JustifyContent::Center, align_items: AlignItems::Center, border_radius: BorderRadius::all(px(10)), ..default() };
+            world.spawn((head, BackgroundColor(Color::NONE), Touchable(Hit::Tab(n, i), 0.0), ChildOf(n))).add_child(label).id()
+        }).collect();
+        world.entity_mut(n).insert(TabRow { def: t.clone(), open: t.open as usize, heads, shown: None });
+        out.push(n);
+    }
+}
+
+/// Item de tela de um filho de panel ou image vai para dentro do pai: anda, some e fica transparente junto.
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn nest(mut cmds: Commands, parts: Query<(Entity, &OwnedBy), (Without<ChildOf>, With<Node>)>, new_parts: Query<(), Added<OwnedBy>>, new_inner: Query<(), Added<Inner>>,
+    objs: Query<Option<&ChildOf>, With<Obj>>, owns: Query<&fx::Owns>, kids: Query<&Children>, inners: Query<(), With<Inner>>) {
+    if new_parts.is_empty() && new_inner.is_empty() { return; }
+    for (p, own) in &parts {
+        let mut e = own.0;
+        while let Ok(Some(up)) = objs.get(e) {
+            e = up.parent();
+            let room = owns.get(e).ok().and_then(|o| o.iter().find_map(|x| kids.get(x).ok()?.iter().find(|k| inners.contains(*k))));
+            if let Some(room) = room { cmds.entity(p).insert(ChildOf(room)); break; }
+        }
+    }
+}
+
+/// set_visible num grupo esconde a tela dos filhos tambem (a tela nao fica dentro do objeto 3D).
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn hide(mut parts: Query<(&OwnedBy, &mut Visibility), (With<Node>, Without<Obj>)>, objs: Query<(Option<&Visibility>, Option<&ChildOf>), With<Obj>>,
+    changed: Query<(), (With<Obj>, Changed<Visibility>)>, added: Query<(), Added<OwnedBy>>) {
+    if changed.is_empty() && added.is_empty() { return; }
+    for (own, mut vis) in &mut parts {
+        let (mut e, mut hidden) = (own.0, false);
+        while let Ok((v, up)) = objs.get(e) {
+            if v == Some(&Visibility::Hidden) { hidden = true; break; }
+            let Some(up) = up else { break };
+            e = up.parent();
+        }
+        let want = if hidden { Visibility::Hidden } else { Visibility::Inherited };
+        if *vis != want { *vis = want; }
+    }
+}
+
+/// Retangulo do no na tela, em pixels logicos.
+fn rect_of(n: &ComputedNode, t: &UiGlobalTransform) -> Rect {
+    let h = n.size * 0.5;
+    Rect::from_corners(t.transform_point2(-h) * n.inverse_scale_factor, t.transform_point2(h) * n.inverse_scale_factor)
+}
+
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn collect(mut hits: ResMut<Hits>, screen: Res<Screen>, q: Query<(&Touchable, &ComputedNode, &UiGlobalTransform, &InheritedVisibility, &ComputedStackIndex)>,
+    lists: Query<(&ComputedNode, &UiGlobalTransform), With<ListView>>) {
+    let k = screen.0.min_element() / UI_SHORT_SIDE;
+    hits.list.clear();
+    hits.ready = false;
+    for (t, n, g, vis, s) in &q {
+        if n.size == Vec2::ZERO { continue; }
+        hits.ready = true;
+        if !vis.get() { continue; }
+        let mut r = rect_of(n, g).inflate(t.1 * k);
+        // Linha de lista so pega dentro da lista (a parte rolada para fora nao existe para o dedo).
+        if let Hit::Row(l, ..) = &t.0 && let Ok((ln, lg)) = lists.get(*l) { r = r.intersect(rect_of(ln, lg)); }
+        if !r.is_empty() { hits.list.push((r, s.0, t.0.clone())); }
+    }
+}
+
+/// Arrastar a lista, tocar numa linha, abrir uma aba e escolher o campo de texto.
+#[derive(Clone, Copy)]
+struct Drag { list: Entity, start: Vec2, last: Vec2, at: f32, moved: bool }
+#[allow(clippy::too_many_arguments)] // sistema do Bevy
+fn touch(mut inp: ResMut<Input>, time: Res<Time<Real>>, screen: Res<Screen>, mut focus: ResMut<Focus>, mut lists: Query<&mut ListView>, mut tabs: Query<&mut TabRow>,
+    mut drags: Local<BTreeMap<u64, (Drag, Option<(usize, Option<String>)>)>>) {
+    let k = (screen.0.min_element() / UI_SHORT_SIDE).max(1e-3);
+    let now = time.elapsed_secs();
+    for ev in std::mem::take(&mut inp.ui) {
+        match ev.phase {
+            Phase::Start => {
+                let f = match &ev.hit { Some(Hit::Field(n)) => Some(*n), _ => None };
+                if focus.0 != f { focus.0 = f; }
+                let (list, pick) = match ev.hit {
+                    Some(Hit::Tab(n, i)) => { if let Ok(mut t) = tabs.get_mut(n) { t.open = i; } continue }
+                    Some(Hit::List(l)) => (l, None),
+                    Some(Hit::Row(l, i, a)) => (l, Some((i, a))),
+                    _ => continue,
+                };
+                if let Ok(mut lv) = lists.get_mut(list) { lv.vel = 0.0; lv.held = true; }
+                drags.insert(ev.id, (Drag { list, start: ev.pos, last: ev.pos, at: now, moved: false }, pick));
+            }
+            Phase::Move => if let Some((d, _)) = drags.get_mut(&ev.id) {
+                // Passou de 8 pontos: e rolagem, nao toque.
+                if (ev.pos - d.start).length() > 8.0 * k { d.moved = true; }
+                if d.moved && let Ok(mut lv) = lists.get_mut(d.list) {
+                    let dy = (ev.pos.y - d.last.y) / k;
+                    lv.scroll -= dy;
+                    let dt = (now - d.at).max(1.0 / 240.0);
+                    lv.vel = lv.vel * 0.3 + (-dy / dt) * 0.7;
+                }
+                (d.last, d.at) = (ev.pos, now);
+            },
+            Phase::End => if let Some((d, pick)) = drags.remove(&ev.id) && let Ok(mut lv) = lists.get_mut(d.list) {
+                lv.held = false;
+                // Parou o dedo antes de soltar: sem inercia.
+                if !d.moved || now - d.at > 0.1 { lv.vel = 0.0; }
+                if !d.moved && let Some((i, a)) = pick {
+                    lv.tapped = Some(i);
+                    if let Some(a) = a { inp.just.insert(a); }
+                }
+            },
+        }
+    }
+    inp.typing = focus.0.is_some();
+}
+
+/// Letras do teclado (e do roteiro do run) no campo aberto. "\n" confirma; "\u{8}" apaga.
+fn typing(mut inp: ResMut<Input>, mut keys: MessageReader<KeyboardInput>, mut focus: ResMut<Focus>, mut fields: Query<&mut Field>) {
+    let mut typed = std::mem::take(&mut inp.typed);
+    for k in keys.read().filter(|k| k.state == ButtonState::Pressed) {
+        match &k.logical_key {
+            Key::Character(s) => typed.push_str(s),
+            Key::Space => typed.push(' '),
+            Key::Backspace => typed.push('\u{8}'),
+            Key::Enter => typed.push('\n'),
+            _ => {}
+        }
+    }
+    let Some(f) = focus.0 else { return };
+    let Ok(mut fl) = fields.get_mut(f) else { focus.0 = None; return };
+    for ch in typed.chars() {
+        match ch {
+            '\u{8}' => { fl.text.pop(); }
+            '\n' | '\r' => { fl.done = true; focus.0 = None; inp.typing = false; break; }
+            c if c.is_control() => {}
+            c => if fl.text.chars().count() < fl.def.max_length as usize { fl.text.push(c); },
+        }
+    }
+}
+
+/// Texto do campo, com o apagado quando vazio e o cursor piscando quando aberto.
+fn fields(q: Query<(Entity, &Field)>, focus: Res<Focus>, time: Res<Time<Real>>, mut labels: Query<(&mut bevy::prelude::Text, &mut TextColor)>) {
+    let blink = (time.elapsed_secs() * 2.0) as i64 % 2 == 0;
+    for (e, f) in &q {
+        let open = focus.0 == Some(e);
+        let (want, col) = if f.text.is_empty() && !open { (f.def.placeholder.clone(), spawn::color(&f.def.text_color).with_alpha(0.45)) }
+            else { (format!("{}{}", f.text, if open && blink { "|" } else { "" }), spawn::color(&f.def.text_color)) };
+        let Ok((mut t, mut c)) = labels.get_mut(f.label) else { continue };
+        if t.0 != want { t.0 = want; }
+        if c.0 != col { c.0 = col; }
+    }
+}
+
+/// Aba aberta: pinta a fileira e mostra so a pagina dela.
+fn tabs(mut q: Query<&mut TabRow>, mut faces: Query<&mut BackgroundColor>, ix: Res<Index>, mut cmds: Commands) {
+    for mut t in &mut q {
+        let open = t.open.min(t.def.labels.len().max(t.def.pages.len()).saturating_sub(1));
+        if t.open != open { t.open = open; }
+        if t.shown == Some(open) { continue; }
+        for (i, h) in t.heads.iter().enumerate() {
+            let want = if i == open { spawn::color(&t.def.selected_color) } else { Color::NONE };
+            if let Ok(mut b) = faces.get_mut(*h) && b.0 != want { b.0 = want; }
+        }
+        // As paginas podem nascer depois das abas: tenta de novo ate achar todas.
+        let pages: Vec<Option<Entity>> = t.def.pages.iter().map(|p| ix.0.get(p).copied()).collect();
+        for (i, p) in pages.iter().enumerate() {
+            if let Some(p) = p { cmds.entity(*p).insert(if i == open { Visibility::Inherited } else { Visibility::Hidden }); }
+        }
+        if pages.iter().all(Option::is_some) { t.shown = Some(open); }
+    }
+}
+
+/// Uma linha visivel da lista: copia do molde com os campos do item.
+fn lists(world: &mut World) {
+    let views: Vec<Entity> = world.query_filtered::<Entity, With<ListView>>().iter(world).collect();
+    if views.is_empty() { return; }
+    let k = world.resource::<Screen>().0.min_element() / UI_SHORT_SIDE;
+    let dt = world.resource::<Time<Real>>().delta_secs();
+    let edit = world.contains_resource::<EditMode>();
+    for l in views {
+        let Some(mut lv) = world.get_mut::<ListView>(l) else { continue };
+        let n = lv.data.as_ref().map_or(if edit { 3 } else { 0 }, Vec::len);
+        let cols = lv.def.columns.clamp(1, 4) as usize;
+        let cell = Vec2::from(lv.def.item_size) + lv.def.spacing;
+        let lines = n.div_ceil(cols);
+        let max = (lines as f32 * cell.y - lv.def.spacing - lv.def.size[1]).max(0.0);
+        // Inercia: a lista continua depois do dedo e para devagar.
+        if !lv.held && lv.vel != 0.0 {
+            lv.scroll += lv.vel * dt;
+            lv.vel *= (-4.0 * dt).exp();
+            if lv.vel.abs() < 5.0 { lv.vel = 0.0; }
+        }
+        let s = lv.scroll.clamp(0.0, max);
+        if s != lv.scroll { lv.scroll = s; lv.vel = 0.0; }
+        let first = (s / cell.y).floor() as usize * cols;
+        let last = ((((s + lv.def.size[1]) / cell.y).floor() as usize + 1) * cols).min(n);
+        let dirty = std::mem::take(&mut lv.dirty);
+        let gone: Vec<Entity> = lv.rows.iter().filter(|(i, _)| dirty || **i < first || **i >= last).map(|(_, e)| *e).collect();
+        lv.rows.retain(|i, _| !dirty && *i >= first && *i < last);
+        let need: Vec<usize> = (first..last).filter(|i| !lv.rows.contains_key(i)).collect();
+        let (def, track, data) = (lv.def.clone(), lv.track, lv.data.clone());
+        for e in gone { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
+        for i in need {
+            let item = data.as_ref().and_then(|d| d.get(i)).cloned().unwrap_or(serde_json::Value::Null);
+            let row = row(world, l, track, &def, i, &item);
+            if let Some(mut lv) = world.get_mut::<ListView>(l) { lv.rows.insert(i, row); }
+        }
+        let rows: Vec<(usize, Entity)> = world.get::<ListView>(l).map(|v| v.rows.iter().map(|(i, e)| (*i, *e)).collect()).unwrap_or_default();
+        for (i, e) in rows {
+            let at = Vec2::new((i % cols) as f32 * cell.x, (i / cols) as f32 * cell.y - s) * k;
+            let want = (px(at.x), px(at.y), px(def.item_size[0] * k), px(def.item_size[1] * k));
+            if let Some(mut nd) = world.get_mut::<Node>(e) && (nd.left, nd.top, nd.width, nd.height) != want { (nd.left, nd.top, nd.width, nd.height) = want; }
+        }
+    }
+}
+
+/// Monta a linha `i`: o molde e os filhos dele, com "{campo}" trocado pelo valor do item.
+fn row(world: &mut World, list: Entity, track: Entity, def: &core::List, i: usize, item: &serde_json::Value) -> Entity {
+    let r = world.spawn((abs(), Inner { size: def.item_size, pad: 0.0 }, Touchable(Hit::Row(list, i, None), 0.0), ChildOf(track))).id();
+    let Some(scene) = world.resource::<Current>().scene.clone() else { return r };
+    let mut todo = vec![(def.item.clone(), r)];
+    while let Some((id, parent)) = todo.pop() {
+        let Some(o) = scene.objects.iter().find(|o| o.id == id) else { continue };
+        let mut v = serde_json::to_value(&o.components).unwrap_or_default();
+        fill(&mut v, item, i);
+        let c: Components = serde_json::from_value(v).unwrap_or_default();
+        let mut tops = vec![];
+        fx::nodes(world, &c, &mut tops);
+        let mut room = parent;
+        for t in tops {
+            world.entity_mut(t).insert(ChildOf(parent));
+            // Dentro da linha, botao vira toque na linha (com a acao) e painel nao segura a rolagem.
+            let mut stack = vec![t];
+            while let Some(x) = stack.pop() {
+                if let Some(h) = world.get::<Touchable>(x).map(|h| h.0.clone()) {
+                    let new = match h { Hit::Action(a) => Hit::Row(list, i, Some(a)), Hit::Block => Hit::Row(list, i, None), other => other };
+                    world.entity_mut(x).insert(Touchable(new, 0.0));
+                }
+                if world.get::<Inner>(x).is_some() { room = x; }
+                stack.extend(world.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
+            }
+        }
+        for k in scene.objects.iter().filter(|k| k.parent.as_deref() == Some(&o.id)) { todo.push((k.id.clone(), room)); }
+    }
+    r
+}
+
+/// Troca "{campo}" pelo valor do item e "{index}" pelo numero da linha, em todos os textos.
+fn fill(v: &mut serde_json::Value, item: &serde_json::Value, i: usize) {
+    match v {
+        serde_json::Value::String(s) if s.contains('{') => {
+            let show = |x: &serde_json::Value| match x { serde_json::Value::String(t) => t.clone(), serde_json::Value::Number(n) if n.as_f64().is_some_and(|f| f.fract() == 0.0) => format!("{}", n.as_f64().unwrap_or(0.0) as i64), other => other.to_string() };
+            *s = s.replace("{index}", &i.to_string());
+            match item {
+                serde_json::Value::Object(m) => for (k, x) in m { *s = s.replace(&format!("{{{k}}}"), &show(x)); },
+                serde_json::Value::Null => {}
+                other => *s = s.replace("{item}", &show(other)),
+            }
+        }
+        serde_json::Value::Array(a) => for x in a { fill(x, item, i); },
+        serde_json::Value::Object(m) => for x in m.values_mut() { fill(x, item, i); },
+        _ => {}
+    }
+}
+
+/// Toque de lista e confirmacao de campo valem por um passo do script.
+fn forget(mut lists: Query<&mut ListView>, mut fields: Query<&mut Field>) {
+    for mut l in &mut lists { if l.tapped.is_some() { l.tapped = None; } }
+    for mut f in &mut fields { if f.done { f.done = false; } }
+}
+
+fn animate(world: &mut World) {
+    let dt = world.resource::<Time<Real>>().delta_secs();
+    let list: Vec<Entity> = world.query_filtered::<Entity, With<Anim>>().iter(world).collect();
+    let mut ended = vec![];
+    for e in list {
+        let now = look(world, e);
+        let Some(mut a) = world.get_mut::<Anim>(e) else { continue };
+        let from = *a.from.get_or_insert(now);
+        a.t += dt;
+        let done = a.t >= a.secs;
+        let k = a.curve.at(if a.secs > 0.0 { (a.t / a.secs).min(1.0) } else { 1.0 });
+        let (to, id) = (a.to, a.id.clone());
+        if done { world.entity_mut(e).remove::<Anim>(); if !ended.contains(&id) { ended.push(id); } }
+        if let (Some(f), Some(t)) = (from.offset, to.offset) {
+            let o = (f + (t - f) * k).to_array();
+            if let Some(mut b) = world.get_mut::<UiBox>(e) { b.1 = o; } else if let Some(mut b) = world.get_mut::<fx::TextBox>(e) { b.0 = o; }
+        }
+        if let (Some(f), Some(t)) = (from.alpha, to.alpha) { world.entity_mut(e).insert(Alpha((f + (t - f) * k).clamp(0.0, 1.0))); }
+        if let (Some(f), Some(t)) = (from.scale, to.scale) {
+            let s = Vec2::splat(f + (t - f) * k);
+            match world.get_mut::<UiTransform>(e) { Some(mut u) => u.scale = s, None => { world.entity_mut(e).insert(UiTransform { scale: s, ..default() }); } }
+        }
+    }
+    for id in ended { script::with(world, |s| s.tween_ended.push((id, Some("ui".into())))); }
+}
+
+/// Como o item esta agora.
+fn look(world: &World, e: Entity) -> Look {
+    let offset = world.get::<UiBox>(e).map(|b| b.1).or(world.get::<fx::TextBox>(e).map(|b| b.0)).map(Vec2::from);
+    Look { offset, alpha: Some(world.get::<Alpha>(e).map_or(1.0, |a| a.0)), scale: Some(world.get::<UiTransform>(e).map_or(1.0, |u| u.scale.x)) }
+}
+
+/// Transparencia vale para o item e tudo dentro dele.
+fn fade(world: &mut World) {
+    let changed: Vec<(Entity, f32)> = world.query_filtered::<(Entity, &Alpha), Changed<Alpha>>().iter(world).map(|(e, a)| (e, a.0)).collect();
+    for (e, a) in changed {
+        let mut stack = vec![e];
+        while let Some(x) = stack.pop() {
+            let base = match world.get::<BaseAlpha>(x) {
+                Some(b) => *b,
+                None => {
+                    let b = BaseAlpha { bg: world.get::<BackgroundColor>(x).map_or(0.0, |c| c.0.alpha()), text: world.get::<TextColor>(x).map(|c| c.0.alpha()), image: world.get::<ImageNode>(x).map(|c| c.color.alpha()), shadow: world.get::<TextShadow>(x).map(|c| c.color.alpha()) };
+                    world.entity_mut(x).insert(b);
+                    b
+                }
+            };
+            if let Some(mut c) = world.get_mut::<BackgroundColor>(x) && base.bg > 0.0 { c.0.set_alpha(base.bg * a); }
+            if let (Some(mut c), Some(t)) = (world.get_mut::<TextColor>(x), base.text) { c.0.set_alpha(t * a); }
+            if let (Some(mut c), Some(t)) = (world.get_mut::<ImageNode>(x), base.image) { c.color.set_alpha(t * a); }
+            if let (Some(mut c), Some(t)) = (world.get_mut::<TextShadow>(x), base.shadow) { c.color.set_alpha(t * a); }
+            stack.extend(world.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
+        }
+    }
+}
+
+// ---- Pedidos dos scripts (script.rs registra; aqui fica o que eles fazem) ----
+
+/// Nos de tela de um objeto (os de cima).
+fn parts(world: &World, id: &str) -> Vec<Entity> {
+    let Some(&e) = world.resource::<Index>().0.get(id) else { return vec![] };
+    world.get::<fx::Owns>(e).map(|o| o.iter().collect()).unwrap_or_default()
+}
+fn part_with<T: Component>(world: &World, id: &str) -> Option<Entity> { parts(world, id).into_iter().find(|p| world.get::<T>(*p).is_some()) }
+
+/// O objeto tem este componente de tela? Para o erro sair na linha do script.
+pub fn has(world: &World, id: &str, comp: &str) -> bool {
+    let Some(o) = world.resource::<Index>().0.get(id).and_then(|e| world.get::<Obj>(*e)) else { return false };
+    let c = &o.def.components;
+    match comp { "list" => c.list.is_some(), "text_field" => c.text_field.is_some(), "tabs" => c.tabs.is_some(), _ => false }
+}
+pub fn set_list(world: &mut World, id: &str, items: Vec<serde_json::Value>) {
+    if let Some(p) = part_with::<ListView>(world, id) && let Some(mut l) = world.get_mut::<ListView>(p) { l.data = Some(items); l.dirty = true; }
+}
+pub fn scroll_to(world: &mut World, id: &str, i: usize) {
+    if let Some(p) = part_with::<ListView>(world, id) && let Some(mut l) = world.get_mut::<ListView>(p) {
+        l.scroll = (i / l.def.columns.clamp(1, 4) as usize) as f32 * (l.def.item_size[1] + l.def.spacing);
+        l.vel = 0.0;
+    }
+}
+/// Item tocado neste passo, ou -1.
+pub fn tapped(world: &World, id: &str) -> i64 { part_with::<ListView>(world, id).and_then(|p| world.get::<ListView>(p)?.tapped).map_or(-1, |i| i as i64) }
+pub fn field_text(world: &World, id: &str) -> String { part_with::<Field>(world, id).and_then(|p| world.get::<Field>(p).map(|f| f.text.clone())).unwrap_or_default() }
+pub fn field_done(world: &World, id: &str) -> bool { part_with::<Field>(world, id).and_then(|p| world.get::<Field>(p).map(|f| f.done)).unwrap_or(false) }
+pub fn set_field_text(world: &mut World, id: &str, t: &str) {
+    if let Some(p) = part_with::<Field>(world, id) && let Some(mut f) = world.get_mut::<Field>(p) { f.text = t.chars().take(f.def.max_length as usize).collect(); }
+}
+pub fn tab(world: &World, id: &str) -> i64 { part_with::<TabRow>(world, id).and_then(|p| world.get::<TabRow>(p).map(|t| t.open as i64)).unwrap_or(-1) }
+pub fn set_tab(world: &mut World, id: &str, i: usize) {
+    if let Some(p) = part_with::<TabRow>(world, id) && let Some(mut t) = world.get_mut::<TabRow>(p) { t.open = i; }
+}
+/// ui_to: leva os itens de tela do objeto ate `to` em `secs`, no tempo real.
+pub fn animate_to(world: &mut World, id: &str, to: Look, secs: f32, curve: tween::Curve) {
+    for p in parts(world, id) {
+        world.entity_mut(p).insert(Anim { to, from: None, secs: secs.max(0.0), curve, t: 0.0, id: id.to_string() });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn item_da_lista_troca_os_campos() {
+        let mut v = serde_json::json!({"text": {"text": "{nome} - {preco}"}, "image": {"path": "icones/{icone}.png"}, "button": {"label": "#{index}"}});
+        fill(&mut v, &serde_json::json!({"nome": "Espada", "preco": 30, "icone": "espada"}), 4);
+        assert_eq!(v["text"]["text"], "Espada - 30");
+        assert_eq!(v["image"]["path"], "icones/espada.png");
+        assert_eq!(v["button"]["label"], "#4");
+        let mut s = serde_json::json!("{item}");
+        fill(&mut s, &serde_json::json!("ola"), 0);
+        assert_eq!(s, "ola");
+    }
+
+    #[test]
+    fn item_dentro_do_painel_conta_da_area_de_dentro() {
+        // Painel 300 x 200 com margem 12: um filho 100 x 40 no canto de baixo a direita.
+        let r = core::ui_rect_in(Anchor::BottomRight, [0.0, 0.0], [100.0, 40.0], [300.0, 200.0], 12.0);
+        assert_eq!(r, [188.0, 148.0, 100.0, 40.0]);
+        let c = core::ui_rect_in(Anchor::Center, [0.0, 10.0], [100.0, 40.0], [300.0, 200.0], 12.0);
+        assert_eq!(c, [100.0, 90.0, 100.0, 40.0]);
+    }
+
+    #[test]
+    fn toque_pega_o_item_de_cima() {
+        let mut h = Hits::default();
+        let e = Entity::PLACEHOLDER;
+        h.list.push((Rect::new(0.0, 0.0, 100.0, 100.0), 1, Hit::Action("pular".into())));
+        h.list.push((Rect::new(0.0, 0.0, 300.0, 300.0), 5, Hit::Block));
+        h.list.push((Rect::new(10.0, 10.0, 50.0, 50.0), 9, Hit::Row(e, 2, Some("comprar".into()))));
+        assert_eq!(h.pick(Vec2::new(20.0, 20.0)), Some(&Hit::Row(e, 2, Some("comprar".into()))), "botao da linha por cima do painel");
+        assert_eq!(h.pick(Vec2::new(80.0, 80.0)), Some(&Hit::Block), "painel por cima segura o toque no botao de tras");
+        assert_eq!(h.pick(Vec2::new(400.0, 400.0)), None);
+    }
+}

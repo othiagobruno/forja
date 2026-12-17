@@ -1,0 +1,29 @@
+{
+  "names": {
+    "pt": "Painel com moldura",
+    "en": "Framed panel"
+  },
+  "for": [
+    "panel"
+  ],
+  "image": "styles/images/panel_frame.png",
+  "slices": [
+    32,
+    32,
+    32,
+    32
+  ],
+  "image_color": "$surface",
+  "padding": [
+    16,
+    16
+  ],
+  "shadow": {
+    "color": "$shadow",
+    "x": 0,
+    "y": 6,
+    "blur": 18,
+    "spread": 0
+  },
+  "radius": 28
+}

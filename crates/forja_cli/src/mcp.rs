@@ -308,7 +308,7 @@ impl Forja {
         self.on("scene_edit", a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
     }
 
-    #[tool(description = "Grava um script Rhai e confere a sintaxe, com linha e coluna do erro.")]
+    #[tool(description = "Grava um script Rhai (.rhai) ou um shader do projeto (.wgsl) e confere, com linha e coluna do erro. O shader volta com os parametros que declara (linhas // @param); o jogo aberto troca na hora. Leia guide() na parte Shader do projeto.")]
     async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("script_write", a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }
 
     #[tool(description = "Lista as ultimas mudancas feitas pela IA ou pela linha de comando, da mais nova para a mais antiga.", annotations(read_only_hint = true))]
@@ -319,6 +319,9 @@ impl Forja {
 
     #[tool(description = "Materiais prontos (ouro, prata, ferro, cromado, plastico, borracha, vidro, grama, terra, areia, pedra, neve, madeira, tabuas, tijolo, concreto, asfalto, azulejo, lava...): os do projeto e os da biblioteca, com nome na tela e valores. Aplique pelo nome no scene_edit: \"mesh\": {\"material\": \"brick\"} numa forma ou \"materials\": {\"*\": \"gold\"} num modelo; o preset e a textura vao para o projeto so na primeira vez.", annotations(read_only_hint = true))]
     async fn material_list(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("material_list", a.project, api::materials) }
+
+    #[tool(description = "Estilos e temas de tela (botao principal, secundario, perigo, vazado, redondo e com moldura; painel; cartao; barra; selo; campo de texto; aba; titulo; texto) e os temas light e dark: os do projeto (styles/) e os da biblioteca, com nome na tela, para que item servem e valores. Use pelo nome no campo style de qualquer item de tela no scene_edit; a copia vai para o projeto so na primeira vez.", annotations(read_only_hint = true))]
+    async fn style_list(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("style_list", a.project, api::styles) }
 
     #[tool(description = "Idiomas do jogo: textos de cada idioma, chaves que faltam traduzir por idioma e chaves usadas (@chave na tela, t(\"chave\") no script) que nao existem em nenhum.", annotations(read_only_hint = true))]
     async fn languages(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("languages", a.project, api::languages) }

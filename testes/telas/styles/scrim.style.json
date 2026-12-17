@@ -1,0 +1,11 @@
+{
+  "names": {
+    "pt": "Véu atrás da janela",
+    "en": "Scrim"
+  },
+  "for": [
+    "panel"
+  ],
+  "background": "#00000080",
+  "radius": 0
+}

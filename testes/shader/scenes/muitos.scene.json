@@ -1,0 +1,4451 @@
+{
+ "objects": [
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#8a8c90"
+    }
+   }
+  },
+  {
+   "id": "o0",
+   "position": [
+    -15.0,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o1",
+   "position": [
+    -13.4,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o2",
+   "position": [
+    -11.8,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o3",
+   "position": [
+    -10.2,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o4",
+   "position": [
+    -8.6,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o5",
+   "position": [
+    -7.0,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o6",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o7",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o8",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o9",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o10",
+   "position": [
+    1.0,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o11",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o12",
+   "position": [
+    4.200000000000003,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o13",
+   "position": [
+    5.800000000000001,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o14",
+   "position": [
+    7.400000000000002,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o15",
+   "position": [
+    9.0,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#0f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o16",
+   "position": [
+    10.600000000000001,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o17",
+   "position": [
+    12.200000000000003,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o18",
+   "position": [
+    13.8,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o19",
+   "position": [
+    15.400000000000002,
+    0.5,
+    -14.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o20",
+   "position": [
+    -15.0,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o21",
+   "position": [
+    -13.4,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o22",
+   "position": [
+    -11.8,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o23",
+   "position": [
+    -10.2,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o24",
+   "position": [
+    -8.6,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o25",
+   "position": [
+    -7.0,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o26",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o27",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o28",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o29",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o30",
+   "position": [
+    1.0,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o31",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#1f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o32",
+   "position": [
+    4.200000000000003,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o33",
+   "position": [
+    5.800000000000001,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o34",
+   "position": [
+    7.400000000000002,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o35",
+   "position": [
+    9.0,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o36",
+   "position": [
+    10.600000000000001,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o37",
+   "position": [
+    12.200000000000003,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o38",
+   "position": [
+    13.8,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o39",
+   "position": [
+    15.400000000000002,
+    0.5,
+    -12.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o40",
+   "position": [
+    -15.0,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o41",
+   "position": [
+    -13.4,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o42",
+   "position": [
+    -11.8,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o43",
+   "position": [
+    -10.2,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o44",
+   "position": [
+    -8.6,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o45",
+   "position": [
+    -7.0,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o46",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o47",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#2f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o48",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o49",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o50",
+   "position": [
+    1.0,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o51",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o52",
+   "position": [
+    4.200000000000003,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o53",
+   "position": [
+    5.800000000000001,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o54",
+   "position": [
+    7.400000000000002,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o55",
+   "position": [
+    9.0,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o56",
+   "position": [
+    10.600000000000001,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o57",
+   "position": [
+    12.200000000000003,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o58",
+   "position": [
+    13.8,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o59",
+   "position": [
+    15.400000000000002,
+    0.5,
+    -10.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o60",
+   "position": [
+    -15.0,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o61",
+   "position": [
+    -13.4,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o62",
+   "position": [
+    -11.8,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o63",
+   "position": [
+    -10.2,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#3f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o64",
+   "position": [
+    -8.6,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o65",
+   "position": [
+    -7.0,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o66",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o67",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o68",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o69",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o70",
+   "position": [
+    1.0,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o71",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o72",
+   "position": [
+    4.200000000000003,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o73",
+   "position": [
+    5.800000000000001,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o74",
+   "position": [
+    7.400000000000002,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o75",
+   "position": [
+    9.0,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o76",
+   "position": [
+    10.600000000000001,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o77",
+   "position": [
+    12.200000000000003,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o78",
+   "position": [
+    13.8,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o79",
+   "position": [
+    15.400000000000002,
+    0.5,
+    -9.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#4f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o80",
+   "position": [
+    -15.0,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o81",
+   "position": [
+    -13.4,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o82",
+   "position": [
+    -11.8,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o83",
+   "position": [
+    -10.2,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o84",
+   "position": [
+    -8.6,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o85",
+   "position": [
+    -7.0,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o86",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o87",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o88",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o89",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o90",
+   "position": [
+    1.0,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o91",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o92",
+   "position": [
+    4.200000000000003,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o93",
+   "position": [
+    5.800000000000001,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o94",
+   "position": [
+    7.400000000000002,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o95",
+   "position": [
+    9.0,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#5f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o96",
+   "position": [
+    10.600000000000001,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o97",
+   "position": [
+    12.200000000000003,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o98",
+   "position": [
+    13.8,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o99",
+   "position": [
+    15.400000000000002,
+    0.5,
+    -7.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o100",
+   "position": [
+    -15.0,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o101",
+   "position": [
+    -13.4,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o102",
+   "position": [
+    -11.8,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o103",
+   "position": [
+    -10.2,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o104",
+   "position": [
+    -8.6,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o105",
+   "position": [
+    -7.0,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o106",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o107",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o108",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o109",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o110",
+   "position": [
+    1.0,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o111",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#6f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o112",
+   "position": [
+    4.200000000000003,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o113",
+   "position": [
+    5.800000000000001,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o114",
+   "position": [
+    7.400000000000002,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o115",
+   "position": [
+    9.0,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o116",
+   "position": [
+    10.600000000000001,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o117",
+   "position": [
+    12.200000000000003,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o118",
+   "position": [
+    13.8,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o119",
+   "position": [
+    15.400000000000002,
+    0.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o120",
+   "position": [
+    -15.0,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o121",
+   "position": [
+    -13.4,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o122",
+   "position": [
+    -11.8,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o123",
+   "position": [
+    -10.2,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o124",
+   "position": [
+    -8.6,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o125",
+   "position": [
+    -7.0,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o126",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o127",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#7f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o128",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o129",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o130",
+   "position": [
+    1.0,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o131",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o132",
+   "position": [
+    4.200000000000003,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o133",
+   "position": [
+    5.800000000000001,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o134",
+   "position": [
+    7.400000000000002,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o135",
+   "position": [
+    9.0,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o136",
+   "position": [
+    10.600000000000001,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o137",
+   "position": [
+    12.200000000000003,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o138",
+   "position": [
+    13.8,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o139",
+   "position": [
+    15.400000000000002,
+    0.5,
+    -4.399999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o140",
+   "position": [
+    -15.0,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o141",
+   "position": [
+    -13.4,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o142",
+   "position": [
+    -11.8,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o143",
+   "position": [
+    -10.2,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#8f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o144",
+   "position": [
+    -8.6,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o145",
+   "position": [
+    -7.0,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o146",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o147",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o148",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o149",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o150",
+   "position": [
+    1.0,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o151",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o152",
+   "position": [
+    4.200000000000003,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o153",
+   "position": [
+    5.800000000000001,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o154",
+   "position": [
+    7.400000000000002,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9a80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o155",
+   "position": [
+    9.0,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9b80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o156",
+   "position": [
+    10.600000000000001,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9c80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o157",
+   "position": [
+    12.200000000000003,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9d80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o158",
+   "position": [
+    13.8,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9e80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o159",
+   "position": [
+    15.400000000000002,
+    0.5,
+    -2.799999999999999
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#9f80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o160",
+   "position": [
+    -15.0,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o161",
+   "position": [
+    -13.4,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o162",
+   "position": [
+    -11.8,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o163",
+   "position": [
+    -10.2,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o164",
+   "position": [
+    -8.6,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o165",
+   "position": [
+    -7.0,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o166",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o167",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o168",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o169",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#a980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o170",
+   "position": [
+    1.0,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#aa80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o171",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#ab80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o172",
+   "position": [
+    4.200000000000003,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#ac80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o173",
+   "position": [
+    5.800000000000001,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#ad80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o174",
+   "position": [
+    7.400000000000002,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#ae80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o175",
+   "position": [
+    9.0,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#af80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o176",
+   "position": [
+    10.600000000000001,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o177",
+   "position": [
+    12.200000000000003,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o178",
+   "position": [
+    13.8,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o179",
+   "position": [
+    15.400000000000002,
+    0.5,
+    -1.1999999999999993
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o180",
+   "position": [
+    -15.0,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o181",
+   "position": [
+    -13.4,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o182",
+   "position": [
+    -11.8,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o183",
+   "position": [
+    -10.2,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o184",
+   "position": [
+    -8.6,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b880c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o185",
+   "position": [
+    -7.0,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#b980c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o186",
+   "position": [
+    -5.399999999999999,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#ba80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o187",
+   "position": [
+    -3.799999999999999,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#bb80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o188",
+   "position": [
+    -2.1999999999999993,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#bc80c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o189",
+   "position": [
+    -0.5999999999999996,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#bd80c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o190",
+   "position": [
+    1.0,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#be80c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o191",
+   "position": [
+    2.6000000000000014,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#bf80c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o192",
+   "position": [
+    4.200000000000003,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#c080c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o193",
+   "position": [
+    5.800000000000001,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#c180c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o194",
+   "position": [
+    7.400000000000002,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#c280c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o195",
+   "position": [
+    9.0,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#c380c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o196",
+   "position": [
+    10.600000000000001,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#c480c0"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o197",
+   "position": [
+    12.200000000000003,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#c580c0"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o198",
+   "position": [
+    13.8,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#c680c0"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl"
+    }
+   }
+  },
+  {
+   "id": "o199",
+   "position": [
+    15.400000000000002,
+    0.5,
+    0.40000000000000036
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#c780c0"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -40,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    14,
+    22
+   ],
+   "rotation": [
+    -35,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 50
+    }
+   }
+  }
+ ]
+}

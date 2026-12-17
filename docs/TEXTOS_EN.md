@@ -280,6 +280,21 @@ em etapas.
 | `campo.resolution` | Resolution |  |
 | `campo.material` | Material | |
 | `campo.animations_from` | Animations from | |
+| `campo.animation_sets` | Animation sets | |
+| `campo.animation_set` | Active set | |
+| `opcao.sem_conjunto` | None | |
+| `comp.ik` | 2-bone IK | |
+| `campo.chains` | Chains | |
+| `campo.bone` | Tip bone | |
+| `campo.weight` | Weight | |
+| `problema.unknown_animation_set` | {objeto} uses an animation set that does not exist. | |
+| `conserto.unknown_animation_set` | Pick a set from the Active set list. | |
+| `problema.ik_without_model` | {objeto} has 2-bone IK but no 3D Model. | |
+| `conserto.ik_without_model` | Move the IK to the character object. | |
+| `problema.unknown_bone` | {objeto} asks the IK for a bone the model does not have. | |
+| `conserto.unknown_bone` | Type the hand or foot name as it is in the .glb. | |
+| `problema.ik_weight` | {objeto} has an IK weight outside 0 to 1. | |
+| `conserto.ik_weight` | Use a weight from 0 to 1. | |
 | `opcao.object` | Object | |
 | `opcao.wheels` | Wheels | |
 | `opcao.wheel_slip` | Slipping wheels | |
@@ -306,7 +321,41 @@ em etapas.
 | `insp.material.dica` | Changes color, shine and texture at once. You can undo it. | |
 | `insp.material.nenhum` | None | |
 | `insp.material.personalizado` | Custom | |
+| `comp.shader` | Project shader | |
+| `insp.shader_exemplos` | Examples | |
+| `insp.shader_exemplos.dica` | Copies an example shader into the project's shaders/ folder and uses it on this object. Then it is yours to edit. | |
+| `insp.shader_sem_parametros` | This shader has no parameters. Write // @param lines in the file to show them here. | |
+| `problema.shader_error` | The shader of "{objeto}" has an error. | |
+| `problema.shader_param` | "{objeto}" uses a parameter the shader does not have, or with the wrong type. | |
+| `problema.shader_no_mesh` | {objeto} has a Project shader but no 3D Model or 3D Shape. | |
+| `campo.style` | Style | |
+| `campo.disabled` | Disabled | |
+| `estilo.nenhum` | No style | |
+| `estilo.do_projeto` | In this project | |
+| `estilo.da_biblioteca` | From the library | |
+| `estilo.copiado` | {nome} copied to styles/ | |
 | `cena.dica_caminhos` | Drag the points (Shift moves up and down). Click a line to add a point. Delete removes the chosen point. | |
+| `comp.terrain` | Terrain | |
+| `campo.heightmap` | Height map | |
+| `campo.layers` | Textures | |
+| `campo.splatmap` | Paint mask | |
+| `campo.texture_scale` | Repeat every | |
+| `campo.lod_distance` | Detail up to | |
+| `comp.lod` | Lighter versions | |
+| `campo.levels` | Versions | |
+| `campo.model` | Model | |
+| `campo.distance` | Distance | |
+| `add.terreno` | Terrain | |
+| `problema.heightmap_missing` | {objeto} is a terrain without a height map. | |
+| `conserto.heightmap_missing` | Pick a grayscale image in the Height map field. | |
+| `problema.terrain_value` | {objeto} has an invalid size in Terrain. | |
+| `conserto.terrain_value` | Use a width and depth greater than zero. | |
+| `problema.terrain_layers` | {objeto} has more than 4 textures in Terrain. | |
+| `conserto.terrain_layers` | Keep 1 to 4 textures. | |
+| `problema.terrain_alone` | {objeto} has Terrain together with a 3D Shape, 3D Model or Tile map. | |
+| `conserto.terrain_alone` | Move the other component to a separate object. | |
+| `problema.lod_without_model` | {objeto} has Lighter versions but no 3D Model. | |
+| `conserto.lod_without_model` | Add a 3D Model or remove Lighter versions. | |
 | `jogo.montar.dica` | Drag to move. Pull the corner to resize. | |
 | `jogo.montar.encaixe` | Pinned to: {canto} | |
 | `opcao.top_left` | Top left | |

@@ -1,0 +1,329 @@
+{
+  "settings": {
+    "sky_color": "#000000",
+    "ambient_color": "#ffffff",
+    "ambient_brightness": 300.0
+  },
+  "objects": [
+    {
+      "id": "camera",
+      "components": {
+        "camera": {}
+      }
+    },
+    {
+      "id": "fundo",
+      "components": {
+        "button": {
+          "action": "fundo",
+          "label": "",
+          "anchor": "center",
+          "offset": [
+            0,
+            0
+          ],
+          "size": [
+            3000,
+            3000
+          ],
+          "style": "screen",
+          "disabled": true
+        }
+      }
+    },
+    {
+      "id": "menu",
+      "components": {
+        "script": {
+          "path": "scripts/estilos.rhai"
+        }
+      }
+    },
+    {
+      "id": "titulo",
+      "components": {
+        "text": {
+          "text": "Meu Jogo",
+          "anchor": "top",
+          "offset": [
+            0,
+            30
+          ],
+          "style": "title"
+        }
+      }
+    },
+    {
+      "id": "selo",
+      "components": {
+        "text": {
+          "text": "Novo",
+          "anchor": "top",
+          "offset": [
+            0,
+            80
+          ],
+          "style": "badge"
+        }
+      }
+    },
+    {
+      "id": "pausa",
+      "components": {
+        "button": {
+          "action": "pausa",
+          "label": "II",
+          "anchor": "top_right",
+          "offset": [
+            -16,
+            16
+          ],
+          "size": [
+            48,
+            48
+          ],
+          "style": "button_round"
+        }
+      }
+    },
+    {
+      "id": "jogar",
+      "components": {
+        "button": {
+          "action": "jogar",
+          "label": "Jogar",
+          "anchor": "center",
+          "offset": [
+            0,
+            -135
+          ],
+          "size": [
+            260,
+            46
+          ],
+          "style": "button_primary"
+        }
+      }
+    },
+    {
+      "id": "opcoes",
+      "components": {
+        "button": {
+          "action": "opcoes",
+          "label": "Opções",
+          "anchor": "center",
+          "offset": [
+            0,
+            -81
+          ],
+          "size": [
+            260,
+            46
+          ],
+          "style": "button_secondary"
+        }
+      }
+    },
+    {
+      "id": "tema",
+      "components": {
+        "button": {
+          "action": "tema",
+          "label": "Trocar tema",
+          "anchor": "center",
+          "offset": [
+            0,
+            -27
+          ],
+          "size": [
+            260,
+            46
+          ],
+          "style": "button_ghost"
+        }
+      }
+    },
+    {
+      "id": "moldura",
+      "components": {
+        "button": {
+          "action": "moldura",
+          "label": "Com moldura",
+          "anchor": "center",
+          "offset": [
+            0,
+            27
+          ],
+          "size": [
+            260,
+            46
+          ],
+          "style": "button_framed"
+        }
+      }
+    },
+    {
+      "id": "sair",
+      "components": {
+        "button": {
+          "action": "sair",
+          "label": "Sair",
+          "anchor": "center",
+          "offset": [
+            0,
+            81
+          ],
+          "size": [
+            260,
+            46
+          ],
+          "style": "button_danger"
+        }
+      }
+    },
+    {
+      "id": "bloqueado",
+      "components": {
+        "button": {
+          "action": "bloqueado",
+          "label": "Bloqueado",
+          "anchor": "center",
+          "offset": [
+            0,
+            135
+          ],
+          "size": [
+            260,
+            46
+          ],
+          "style": "button_primary",
+          "disabled": true
+        }
+      }
+    },
+    {
+      "id": "legenda",
+      "components": {
+        "text": {
+          "text": "Carregando 60%",
+          "anchor": "bottom",
+          "offset": [
+            0,
+            -56
+          ],
+          "style": "label"
+        }
+      }
+    },
+    {
+      "id": "progresso",
+      "components": {
+        "bar": {
+          "value": 0.6,
+          "anchor": "bottom",
+          "offset": [
+            0,
+            -36
+          ],
+          "size": [
+            260,
+            12
+          ],
+          "style": "bar"
+        }
+      }
+    },
+    {
+      "id": "pausa_veu",
+      "components": {
+        "button": {
+          "action": "pausa_veu",
+          "label": "",
+          "anchor": "center",
+          "offset": [
+            0,
+            0
+          ],
+          "size": [
+            3000,
+            3000
+          ],
+          "style": "scrim",
+          "disabled": true
+        }
+      }
+    },
+    {
+      "id": "pausa_fundo",
+      "components": {
+        "button": {
+          "action": "pausa_fundo",
+          "label": "",
+          "anchor": "center",
+          "offset": [
+            0,
+            0
+          ],
+          "size": [
+            280,
+            250
+          ],
+          "style": "panel_framed",
+          "disabled": true
+        }
+      }
+    },
+    {
+      "id": "pausa_titulo",
+      "components": {
+        "text": {
+          "text": "Pausa",
+          "anchor": "center",
+          "offset": [
+            0,
+            -78
+          ],
+          "style": "title"
+        }
+      }
+    },
+    {
+      "id": "continuar",
+      "components": {
+        "button": {
+          "action": "continuar",
+          "label": "Continuar",
+          "anchor": "center",
+          "offset": [
+            0,
+            -8
+          ],
+          "size": [
+            220,
+            48
+          ],
+          "style": "button_primary"
+        }
+      }
+    },
+    {
+      "id": "voltar",
+      "components": {
+        "button": {
+          "action": "voltar",
+          "label": "Menu",
+          "anchor": "center",
+          "offset": [
+            0,
+            52
+          ],
+          "size": [
+            220,
+            44
+          ],
+          "style": "button_secondary"
+        }
+      }
+    }
+  ]
+}

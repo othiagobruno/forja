@@ -1,0 +1,26 @@
+{
+  "names": {
+    "pt": "Cartão",
+    "en": "Card"
+  },
+  "for": [
+    "panel",
+    "list"
+  ],
+  "background": "$surface",
+  "text_color": "$on_surface",
+  "border_color": "$border",
+  "border_width": 1,
+  "radius": 14,
+  "padding": [
+    12,
+    12
+  ],
+  "pressed": {
+    "background": "$secondary_pressed"
+  },
+  "selected": {
+    "border_color": "$primary",
+    "border_width": 2
+  }
+}

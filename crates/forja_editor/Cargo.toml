@@ -11,7 +11,7 @@ bevy = { workspace = true, features = ["mesh_picking", "bevy_ui_widgets"] }
 bevy_egui = "0.43"
 # Icones Phosphor (MIT). 0.14 e a versao que usa o egui 0.36 do bevy_egui 0.43.
 egui-phosphor = "0.14"
-forja_core = { workspace = true, features = ["watch", "library"] }
+forja_core = { workspace = true, features = ["watch", "library", "shader_check"] }
 forja_runtime.workspace = true
 # Converte FBX, OBJ, STL (e os do Blender) para .glb ao trazer arquivos (import.rs). So no computador.
 forja_import.workspace = true

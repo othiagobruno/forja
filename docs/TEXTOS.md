@@ -942,13 +942,14 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `campo.turn` | Vira sozinho | a frente acompanha o movimento |
 | `comp.terrain` | Terreno | |
 | `campo.heightmap` | Relevo | imagem em tons de cinza: claro = alto |
-| `campo.max_height` | Altura máxima | metros |
 | `campo.layers` | Texturas | 2 a 4 |
 | `campo.splatmap` | Pintura | imagem que diz onde vai cada textura |
 | `campo.texture_scale` | Repetição | metros por repetição da textura |
 | `comp.lod` | Versões leves | modelo mais simples de longe |
-| `campo.lod_levels` | Versões | modelo + distância |
-| `campo.lod_distance` | Distância | metros da câmera |
+| `campo.levels` | Versões | lista: modelo + distância |
+| `campo.model` | Modelo | arquivo .glb de uma versão leve |
+| `campo.distance` | Distância | metros da câmera (versão leve e corte de câmera) |
+| `campo.lod_distance` | Detalhe até | terreno: metros da câmera; cada degrau mais simples fica ao dobro |
 | `comp.image` | Imagem na tela | tela do jogo |
 | `campo.slice` | Borda fixa | pixels da borda que não esticam (9 fatias) |
 | `comp.panel` | Painel na tela | |
@@ -1021,12 +1022,18 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 
 ### 20.4 Problemas e como resolver
 
-Códigos de `validate` já existentes para animação, mapa de blocos e caminhos; os de terreno e versões leves ainda são propostas.
+Códigos de `validate` já existentes para animação, mapa de blocos e caminhos; terreno e versões leves (Sabrina, peça 10) também.
 
 | Chave | Texto | Obs. |
 |---|---|---|
 | `problema.heightmap_missing` | {objeto} é um terreno sem a imagem de relevo. | |
 | `conserto.heightmap_missing` | Escolha uma imagem em tons de cinza no campo Relevo. | |
+| `problema.terrain_value` | {objeto} tem um tamanho inválido no Terreno. | |
+| `conserto.terrain_value` | Use largura e profundidade maiores que zero. | |
+| `problema.terrain_layers` | {objeto} tem mais de 4 texturas no Terreno. | |
+| `conserto.terrain_layers` | Deixe de 1 a 4 texturas. | |
+| `problema.terrain_alone` | {objeto} tem Terreno junto com Forma 3D, Modelo 3D ou Mapa de blocos. | |
+| `conserto.terrain_alone` | Ponha o outro componente em um objeto separado. | |
 | `problema.nav_no_ground` | {objeto} acha caminho, mas não há chão parado com Colisão para andar. | |
 | `conserto.nav_no_ground` | Ponha Colisão no chão, sem Corpo físico ou com ele Parado. | |
 | `problema.lod_without_model` | {objeto} tem Versões leves sem Modelo 3D. | |
@@ -1309,6 +1316,13 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `insp.material.dica` | Troca cor, brilho e textura de uma vez. Dá para desfazer. |  |
 | `insp.material.nenhum` | Nenhum | primeiro quadrado da galeria |
 | `insp.material.personalizado` | Personalizado | ao lado de Material quando alguém mexeu nos campos depois |
+| `comp.shader` | Shader do projeto | arquivo .wgsl do projeto que desenha o objeto no lugar do material |
+| `insp.shader_exemplos` | Exemplos | menu no componente Shader do projeto |
+| `insp.shader_exemplos.dica` | Copia um shader de exemplo para a pasta shaders/ do projeto e usa neste objeto. Depois é seu: dá para editar. |  |
+| `insp.shader_sem_parametros` | Este shader não tem parâmetros. Escreva linhas // @param no arquivo para eles aparecerem aqui. |  |
+| `problema.shader_error` | O shader de "{objeto}" tem um erro. | a mensagem traz arquivo, linha e coluna |
+| `problema.shader_param` | "{objeto}" usa um parâmetro que o shader não tem, ou com o tipo errado. |  |
+| `problema.shader_no_mesh` | {objeto} tem Shader do projeto, mas não tem Modelo 3D nem Forma 3D. |  |
 
 ### 21.7 Problemas e como resolver
 
@@ -1385,6 +1399,36 @@ Outros campos de modelo:
 |---|---|---|
 | `campo.material` | Material | etiqueta do material pronto no mesh (fica escondida; a galeria mostra) |
 | `campo.animations_from` | Animações de | outros .glb só com animações que tocam neste modelo |
+| `campo.animation_sets` | Conjuntos de animação | nome e arquivo .glb só com animações; o ativo vale por cima das de mesmo nome |
+| `campo.animation_set` | Conjunto ativo | qual conjunto toca no começo; vazio = nenhum |
+| `opcao.sem_conjunto` | Nenhum | conjunto ativo vazio |
+| `comp.ik` | IK de 2 ossos | mão ou pé preso a um objeto, ou pisando no chão |
+| `campo.chains` | Correntes | uma por mão ou pé |
+| `campo.bone` | Osso da ponta | nome da mão ou do pé no .glb |
+| `campo.weight` | Peso | 0 = só a animação, 1 = ponta no alvo |
+| `problema.unknown_animation_set` | {objeto} usa um conjunto de animação que não existe. | |
+| `conserto.unknown_animation_set` | Escolha um conjunto da lista em Conjunto ativo. | |
+| `problema.ik_without_model` | {objeto} tem IK de 2 ossos, mas não tem Modelo 3D. | |
+| `conserto.ik_without_model` | Mova o IK para o objeto do personagem. | |
+| `problema.unknown_bone` | {objeto} pede no IK um osso que o modelo não tem. | |
+| `conserto.unknown_bone` | Escreva o nome da mão ou do pé como está no .glb. | |
+| `problema.ik_weight` | {objeto} tem peso de IK fora de 0 a 1. | |
+| `conserto.ik_weight` | Use um peso de 0 a 1. | |
+
+### 23.2 Estilos e temas de tela (Yasmin; peça 3, `styles/<nome>.style.json` e `<nome>.theme.json`)
+
+Os nomes dos 16 estilos e 2 temas da biblioteca moram no próprio arquivo, em PT e EN (biblioteca é
+dado). Escolher um estilo da biblioteca copia o arquivo para `styles/` do projeto. `campo.preset`
+também diz "Estilo", mas é das partículas e nunca aparece junto.
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `campo.style` | Estilo | text, button e bar: estilo de tela pelo nome do arquivo em `styles/` |
+| `campo.disabled` | Desligado | botão que aparece, mas não responde ao toque |
+| `estilo.nenhum` | Sem estilo | primeira opção do seletor de estilo |
+| `estilo.do_projeto` | Do projeto | grupo do seletor: estilos que já estão em `styles/` |
+| `estilo.da_biblioteca` | Da biblioteca | grupo do seletor: escolher copia para `styles/` |
+| `estilo.copiado` | {nome} copiado para styles/ | aviso embaixo do seletor depois da cópia |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
