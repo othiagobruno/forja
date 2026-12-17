@@ -1,0 +1,24 @@
+{
+  "aliases": ["neblina", "nevoa", "névoa"],
+  "layers": [
+    {
+      "rate": 6.0,
+      "burst": 30,
+      "lifetime": 9.0,
+      "speed": 0.1,
+      "spread": 360.0,
+      "gravity": 0.0,
+      "drag": 0.3,
+      "shape": "box",
+      "area": [12.0, 0.6, 12.0],
+      "size": 3.0,
+      "size_end": 5.0,
+      "color": "#dfe6ee00",
+      "color_mid": "#dfe6ee48",
+      "color_end": "#dfe6ee00",
+      "texture": "smoke",
+      "turbulence": 0.3,
+      "max_particles": 60
+    }
+  ]
+}

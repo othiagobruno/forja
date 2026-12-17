@@ -1,0 +1,38 @@
+{
+  "aliases": ["chuva"],
+  "layers": [
+    {
+      "rate": 1400,
+      "lifetime": 1.1,
+      "speed": 16.0,
+      "spread": 4.0,
+      "direction": [0.0, -1.0, 0.0],
+      "gravity": -9.8,
+      "shape": "box",
+      "area": [20.0, 0.0, 20.0],
+      "size": 0.018,
+      "size_end": 0.018,
+      "color": "#c8d8ff55",
+      "emissive": 0.5,
+      "blend": "add",
+      "stretch": 0.03,
+      "max_particles": 2500
+    },
+    {
+      "rate": 500.0,
+      "lifetime": 0.28,
+      "speed": 0.9,
+      "spread": 150.0,
+      "gravity": -5.0,
+      "shape": "box",
+      "area": [20.0, 0.0, 20.0],
+      "size": 0.03,
+      "size_end": 0.14,
+      "color": "#dfe8ff70",
+      "color_end": "#dfe8ff00",
+      "blend": "add",
+      "max_particles": 600,
+      "on_floor": true
+    }
+  ]
+}

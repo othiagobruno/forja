@@ -1,0 +1,39 @@
+{
+  "aliases": ["poeira"],
+  "layers": [
+    {
+      "burst": 16,
+      "lifetime": 1.6,
+      "speed": 2.0,
+      "spread": 120.0,
+      "gravity": 0.3,
+      "drag": 3.0,
+      "shape": "cone",
+      "radius": 0.3,
+      "size": 0.3,
+      "size_end": 1.0,
+      "color": "#bfae9000",
+      "color_mid": "#c4b49670",
+      "color_end": "#d6cab400",
+      "texture": "smoke",
+      "turbulence": 0.5,
+      "hit_ground": true,
+      "max_particles": 120,
+      "emit_from": "wheels"
+    },
+    {
+      "burst": 12,
+      "speed": 3.2,
+      "spread": 90.0,
+      "gravity": -9.8,
+      "drag": 0.5,
+      "shape": "cone",
+      "radius": 0.2,
+      "size": 0.05,
+      "size_end": 0.04,
+      "color": "#5e5040",
+      "hit_ground": true,
+      "max_particles": 40
+    }
+  ]
+}

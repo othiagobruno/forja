@@ -17,7 +17,8 @@ gravar: `record_video` (ou `video` no `run`) gera um MP4 com o som do jogo em `.
 - Planos de camera: `shots` no plano, uma lista de trocas em horas marcadas: `{"at": 3, "camera": "top",
   "target": "carro"}`. Tipos prontos que acompanham o alvo: `chase` (atras, com atraso), `side` (lateral), `top`
   (de cima), `low` (rasante), `orbit` (gira em volta, `speed` em graus por segundo), `fixed` (parada, olhando o
-  alvo; `point` escolhe onde), `dolly` (aproxima ate `to` metros) e `crane` (sobe ate `to` metros). Ajuste com
+  alvo; `point` escolhe onde), `dolly` (aproxima ate `to` metros), `crane` (sobe ate `to` metros), `mount` (presa ao alvo
+  no deslocamento `point`, como uma camera de bordo) e `free` (livre, andando pelo joystick `action`); `roll` inclina. Ajuste com
   `distance`, `height` e `fov` (lente). `transition`: `cut` (corte seco) ou `blend` (passa suave em `secs`).
   `time_scale` 0.3 = camera lenta a partir daquele plano; 1 volta ao normal. `camera` tambem aceita o id de um
   objeto (ponto de vista ou `camera_rail`). No script: `camera_shot`, `camera_to`, `play_rail`.

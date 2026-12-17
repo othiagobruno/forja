@@ -24,7 +24,7 @@ impl State {
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
-    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, core::ParticlePreset), SetEmitter(String, core::ParticlePreset), EmitterOn(String, bool), Wind(Vec3), Sound(String, f32), SoundVolume(f32),
+    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(String, f32), SoundVolume(f32),
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
@@ -217,9 +217,14 @@ fn points(a: &Array) -> R<Vec<Vec3>> {
     if a.len() > 500 { return Err("caminho com mais de 500 pontos".into()); }
     a.iter().map(point).collect()
 }
-/// Estilo de particulas pelo nome, em ingles ou portugues.
-fn preset(n: &str) -> R<core::ParticlePreset> {
-    core::ParticlePreset::parse(n).ok_or_else(|| format!("estilo de particulas '{n}' nao existe; use {}", core::ParticlePreset::ALL.map(|p| p.name()).join(", ")).into())
+/// Efeito de particulas pelo nome ou apelido: o arquivo particles/<nome>.particles.json do projeto ou a biblioteca.
+fn preset(n: &str) -> R<String> {
+    core::particles::find(n).map(|x| x.0).ok_or_else(|| {
+        let mut all = core::particles::project_names();
+        let lib: Vec<String> = core::particles::library_names().into_iter().map(String::from).filter(|l| !all.contains(l)).collect();
+        all.extend(lib);
+        format!("efeito de particulas '{n}' nao existe em particles/ nem na biblioteca; use {}", all.join(", ")).into()
+    })
 }
 fn map3(v: Vec3) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into()), ("z".into(), v.z.into())]) }
 fn map2(v: Vec2) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into())]) }
@@ -1067,8 +1072,8 @@ fn apply(world: &mut World) {
                 for x in ui_parts(world, e) { if let Some(mut c) = world.get_mut::<TextColor>(x) { c.0 = spawn::color(&col); } }
             },
             Cmd::Emit(id, n) => if let Some(e) = ent(world, &id) { crate::particles::burst(world, e, n); },
-            Cmd::Effect(id, p) => if let Some(e) = ent(world, &id) { crate::particles::shot(world, e, &id, p); },
-            Cmd::SetEmitter(id, p) => if let Some(e) = ent(world, &id) { crate::particles::set_preset(world, e, &id, p); },
+            Cmd::Effect(id, p) => if let Some(e) = ent(world, &id) { crate::particles::shot(world, e, &id, &p); },
+            Cmd::SetEmitter(id, p) => if let Some(e) = ent(world, &id) { crate::particles::set_preset(world, e, &id, &p); },
             Cmd::EmitterOn(id, on) => if let Some(e) = ent(world, &id) { crate::particles::set_on(world, e, on); },
             Cmd::Wind(v) => crate::particles::set_wind(world, v),
             Cmd::Drive(id, v) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) {

@@ -98,7 +98,7 @@ fn run(mut views: Query<(Entity, &mut View, &Obj)>, mut cams: Query<(&mut Camera
             Some(g) => {
                 let f = g.forward().as_vec3();
                 let turn = if v.def.follow_turn && f.xz().length() > 1e-3 { Quat::from_rotation_y((-f.x).atan2(-f.z)) } else { Quat::IDENTITY };
-                Transform { translation: g.translation() + turn * Vec3::from(v.def.follow_offset), rotation: turn * spawn::rotation(obj.def.rotation.into()), scale: Vec3::ONE }
+                Transform { translation: g.translation() + turn * Vec3::from(v.def.follow_offset), rotation: turn * spawn::rotation(obj.def.rotation), scale: Vec3::ONE }
             }
             None => match poses.get(owner) { Ok(g) => { let mut x = g.compute_transform(); x.scale = Vec3::ONE; x } Err(_) => continue },
         };

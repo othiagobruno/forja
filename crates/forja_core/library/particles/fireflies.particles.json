@@ -1,0 +1,25 @@
+{
+  "aliases": ["vaga-lumes", "vagalumes"],
+  "layers": [
+    {
+      "rate": 6.0,
+      "lifetime": 5.0,
+      "speed": 0.3,
+      "spread": 360.0,
+      "gravity": 0.0,
+      "drag": 0.5,
+      "shape": "sphere",
+      "radius": 3.0,
+      "size": 0.2,
+      "size_end": 0.16,
+      "color": "#f4ffb0",
+      "color_mid": "#d8ff60e0",
+      "color_end": "#a0e02000",
+      "emissive": 6.0,
+      "blend": "add",
+      "turbulence": 0.8,
+      "max_particles": 40,
+      "blink": 1.5
+    }
+  ]
+}

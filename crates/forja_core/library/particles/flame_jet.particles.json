@@ -1,0 +1,62 @@
+{
+  "aliases": ["jato de chama"],
+  "layers": [
+    {
+      "rate": 170.0,
+      "lifetime": 0.09,
+      "speed": 15.0,
+      "spread": 5.0,
+      "direction": [0.0, 0.0, 1.0],
+      "gravity": 0.0,
+      "drag": 2.0,
+      "shape": "cone",
+      "radius": 0.025,
+      "size": 0.13,
+      "size_end": 0.05,
+      "color": "#f0f6ff",
+      "color_mid": "#5a8cff",
+      "color_end": "#2a30ff00",
+      "emissive": 6.0,
+      "blend": "add",
+      "stretch": 0.022,
+      "max_particles": 40,
+      "light": 14000,
+      "follow": true
+    },
+    {
+      "rate": 110.0,
+      "lifetime": 0.16,
+      "speed": 10.0,
+      "spread": 10.0,
+      "direction": [0.0, 0.0, 1.0],
+      "gravity": 0.0,
+      "drag": 2.0,
+      "shape": "cone",
+      "radius": 0.04,
+      "size": 0.2,
+      "size_end": 0.08,
+      "color": "#9ab8ff",
+      "color_mid": "#ff7a3a",
+      "color_end": "#ff206000",
+      "emissive": 4.0,
+      "texture": "fire",
+      "blend": "add",
+      "stretch": 0.02,
+      "max_particles": 40,
+      "follow": true
+    },
+    {
+      "rate": 20.0,
+      "lifetime": 0.08,
+      "speed": 0.0,
+      "size": 0.22,
+      "size_end": 0.18,
+      "color": "#c8dcff90",
+      "color_end": "#6080ff00",
+      "emissive": 3.0,
+      "blend": "add",
+      "max_particles": 3,
+      "follow": true
+    }
+  ]
+}

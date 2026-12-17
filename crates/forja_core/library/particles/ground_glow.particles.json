@@ -1,0 +1,24 @@
+{
+  "aliases": ["brilho no chao", "brilho no chão"],
+  "layers": [
+    {
+      "rate": 9.0,
+      "lifetime": 1.4,
+      "speed": 0.0,
+      "gravity": 0.0,
+      "shape": "box",
+      "area": [1.4, 0.0, 3.4],
+      "size": 1.6,
+      "size_end": 1.6,
+      "color": "#ff30e000",
+      "color_mid": "#ff30e070",
+      "color_end": "#ff30e000",
+      "emissive": 2.0,
+      "blend": "add",
+      "max_particles": 16,
+      "on_floor": true,
+      "flat": true,
+      "follow": true
+    }
+  ]
+}

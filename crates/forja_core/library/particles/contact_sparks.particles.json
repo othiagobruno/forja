@@ -1,0 +1,38 @@
+{
+  "aliases": ["faisca de contato", "faísca de contato", "raspar"],
+  "layers": [
+    {
+      "rate": 260.0,
+      "lifetime": 0.45,
+      "speed": 3.2,
+      "spread": 70.0,
+      "gravity": -9.8,
+      "drag": 0.8,
+      "size": 0.022,
+      "size_end": 0.012,
+      "color": "#fffbe6",
+      "color_mid": "#ffc040",
+      "color_end": "#ff3a0000",
+      "emissive": 7.0,
+      "texture": "sparks",
+      "blend": "add",
+      "stretch": 0.03,
+      "hit_ground": true,
+      "max_particles": 260,
+      "light": 6000,
+      "emit_from": "contacts"
+    },
+    {
+      "rate": 30.0,
+      "lifetime": 0.06,
+      "speed": 0.0,
+      "size": 0.3,
+      "size_end": 0.22,
+      "color": "#ffd890a0",
+      "color_end": "#ff803000",
+      "emissive": 3.0,
+      "blend": "add",
+      "max_particles": 6
+    }
+  ]
+}

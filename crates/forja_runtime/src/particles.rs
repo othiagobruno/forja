@@ -2,7 +2,7 @@
 //! quadrado virado para a camera por particula, todas de um emissor numa chamada so, sem entidade por
 //! particula. Sem placa de video (`forja run`, `forja bench`) a simulacao roda igual; so nao desenha.
 //! Editor parado: nada anima. So o objeto com `Preview` roda, com o tempo real.
-use crate::{core::{Blend, EmitShape, ParticlePreset}, *};
+use crate::{core::{Blend, EmitFrom, EmitShape}, *};
 use bevy::{
     asset::RenderAssetUsages,
     camera::primitives::{Frustum, Sphere},
@@ -222,8 +222,9 @@ pub fn attach(world: &mut World, e: Entity, id: &str, def: &core::Particles) {
     world.entity_mut(e).insert(em);
 }
 fn emitter(world: &mut World, owner: &str, def: &core::Particles, shot: bool) -> Emitter {
-    let mut defs = vec![def.clone().with_internals()];
-    if let Some(p) = def.preset { defs.extend(p.layers().into_iter().skip(1)); }
+    let mut defs = vec![def.clone()];
+    // As camadas extras vem do arquivo do efeito (projeto ou biblioteca) e nao mudam com os campos da cena.
+    if let Some(p) = def.preset.as_deref().and_then(core::particles::preset) { defs.extend(p.layers.iter().skip(1).cloned()); }
     let layers = defs.into_iter().enumerate().map(|(i, mut d)| {
         if shot { if d.burst == 0 { d.burst = (d.rate * 0.5).ceil() as u32; } d.rate = 0.0; }
         layer(world, owner, i, d)
@@ -249,15 +250,17 @@ fn layer(world: &mut World, owner: &str, i: usize, def: core::Particles) -> Laye
 }
 /// emit(id, n): solta n particulas da camada principal do emissor do objeto.
 pub fn burst(world: &mut World, e: Entity, n: u32) { if let Some(mut m) = world.get_mut::<Emitter>(e) { m.burst += n; } }
-/// emit(id, estilo): o efeito inteiro uma vez, no lugar do objeto. Nao precisa de particles no objeto.
-pub fn shot(world: &mut World, e: Entity, owner: &str, p: ParticlePreset) {
+/// emit(id, efeito): o efeito inteiro uma vez, no lugar do objeto. Nao precisa de particles no objeto.
+pub fn shot(world: &mut World, e: Entity, owner: &str, name: &str) {
     let Some(at) = world.get::<GlobalTransform>(e).map(|g| g.compute_transform()) else { return };
-    let em = emitter(world, owner, &p.def(), true);
+    let Some((name, p)) = core::particles::find(name) else { return };
+    let em = emitter(world, owner, &p.main(&name), true);
     world.spawn((em, Shot, Transform { scale: Vec3::ONE, ..at }, Visibility::default()));
 }
-/// set_emitter(id, estilo): troca o emissor do objeto por um estilo pronto; as particulas vivas terminam a vida.
-pub fn set_preset(world: &mut World, e: Entity, owner: &str, p: ParticlePreset) {
-    let mut em = emitter(world, owner, &p.def(), false);
+/// set_emitter(id, efeito): troca o emissor do objeto por um efeito pronto; as particulas vivas terminam a vida.
+pub fn set_preset(world: &mut World, e: Entity, owner: &str, name: &str) {
+    let Some((name, p)) = core::particles::find(name) else { return };
+    let mut em = emitter(world, owner, &p.main(&name), false);
     if let Some(mut old) = world.get_mut::<Emitter>(e) {
         for (n, o) in em.layers.iter_mut().zip(old.layers.iter_mut()) { n.ps = std::mem::take(&mut o.ps); n.burst = 0; }
     }
@@ -296,6 +299,7 @@ fn born(d: &core::Particles, at: Vec3, rot: Quat, floor: f32, r: &mut u32) -> P 
 
 type Sim<'a> = (Entity, &'a mut Emitter, &'a GlobalTransform, Has<Preview>, Has<Shot>);
 type Cars<'w, 's> = Query<'w, 's, (&'static crate::vehicle::Vehicle, &'static Obj, &'static LinearVelocity, &'static AngularVelocity)>;
+type Bodies<'w, 's> = Query<'w, 's, (&'static LinearVelocity, &'static AngularVelocity)>;
 
 /// De onde as particulas saem: o centro do emissor ou as rodas de um carro (ponto, peso, velocidade herdada).
 struct Source { rot: Quat, points: Vec<(Vec3, f32, Vec3)>, seed: u32 }
@@ -323,10 +327,10 @@ fn wheels(e: Entity, g: &GlobalTransform, skid: bool, cars: &Cars, index: &Index
     }).collect();
     Some(Source { rot, points, seed: 0 })
 }
-/// Faisca de raspar num carro: sai de cada ponto onde a lataria encosta em algo (chao, muro), com a
-/// velocidade de raspar daquele ponto. Parado ou sem encostar, nada.
-fn scrapes(e: Entity, g: &GlobalTransform, cars: &Cars, touch: &Collisions) -> Option<Source> {
-    let (_, _, lin, ang) = cars.get(e).ok()?;
+/// emit_from contacts: sai de cada ponto onde o objeto encosta em outro deslizando, com a velocidade de
+/// deslizar daquele ponto. Parado ou sem encostar, nada.
+fn contacts(e: Entity, g: &GlobalTransform, bodies: &Bodies, touch: &Collisions) -> Option<Source> {
+    let (lin, ang) = bodies.get(e).ok()?;
     let (_, rot, body) = g.to_scale_rotation_translation();
     let mut points = vec![];
     for pair in touch.collisions_with(e).filter(|p| p.is_touching()) {
@@ -419,7 +423,7 @@ type Cams<'w, 's> = Query<'w, 's, (&'static GlobalTransform, &'static Camera, Op
 #[allow(clippy::too_many_arguments)]
 fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtual>>, Res<Time<Real>>), edit: Option<Res<EditMode>>, flow: Res<Flow>, k: Res<Quality>,
     cams: Cams, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights, mut lamps: Lamps,
-    cars: Cars, (index, all, parents): (Res<Index>, Query<&GlobalTransform>, Query<&ChildOf>), wind: Option<Res<Wind>>, touch: Collisions) {
+    (cars, bodies): (Cars, Bodies), (index, all, parents): (Res<Index>, Query<&GlobalTransform>, Query<&ChildOf>), wind: Option<Res<Wind>>, touch: Collisions) {
     let editing = edit.is_some();
     if !editing && !matches!(*flow, Flow::Running) { return; }
     let dt = if editing { real.delta_secs().min(0.1) } else { time.delta_secs() };
@@ -456,9 +460,7 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtua
             let shadow = |sun: Vec3| Dir3::new(sun).is_ok_and(|d| space.cast_ray(at + sun * 1.5 + Vec3::Y * 0.5, d, 80.0, true, &filter).is_some());
             let lit = (seen && em.layers.iter().any(lit_layer)).then(|| light_at(at, &lights, &lamps, exposure, shadow));
             // Nas rodas so o que sai do pneu (fumaca de pneu, poeira, agua); escapamento e o resto saem do objeto.
-            let first = em.layers.first().and_then(|l| l.def.preset);
-            let skid = first == Some(ParticlePreset::TireSmoke);
-            let tyres = matches!(first, None | Some(ParticlePreset::TireSmoke | ParticlePreset::Dust | ParticlePreset::Water));
+            let (from, by_speed, inherit) = em.layers.first().map_or((EmitFrom::Object, 0.0, 0.0), |l| (l.def.emit_from, l.def.rate_by_speed, l.def.inherit));
             let (_, rot, at) = g.to_scale_rotation_translation();
             // Quanto o objeto andou: o que segue junto (nitro, neon) anda e gira com ele; pneu furado solta pela velocidade.
             let (moved, turn) = em.last.map_or((Vec3::ZERO, Quat::IDENTITY), |(p, r)| (at - p, rot * r.inverse()));
@@ -467,11 +469,15 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtua
             for l in em.layers.iter_mut().filter(|l| l.def.follow) {
                 for p in &mut l.ps { p.pos = at + turn * (p.pos - last_at); p.vel = turn * p.vel; }
             }
-            let src = if first == Some(ParticlePreset::Scrape) { scrapes(e, g, &cars, &touch) } else { tyres.then(|| wheels(e, g, skid, &cars, &index, &all)).flatten() };
+            let src = match from {
+                EmitFrom::Contacts => contacts(e, g, &bodies, &touch),
+                EmitFrom::Wheels | EmitFrom::WheelSlip => wheels(e, g, from == EmitFrom::WheelSlip, &cars, &index, &all),
+                EmitFrom::Object => None,
+            };
             let mut src = src.unwrap_or_else(|| {
-                let flat = first == Some(ParticlePreset::FlatTire);
-                let w = if flat { (speed / 10.0).clamp(0.08, 1.0) } else { 1.0 };
-                Source { rot, points: vec![(at, w, if flat { moved / dt * 0.3 } else { Vec3::ZERO })], seed: 0 }
+                // Do objeto: com rate_by_speed, parado sai pouco; inherit leva parte do movimento dele.
+                let w = if by_speed > 0.0 { (speed / by_speed).clamp(0.08, 1.0) } else { 1.0 };
+                Source { rot, points: vec![(at, w, moved / dt * inherit)], seed: 0 }
             });
             src.seed = em.seed;
             let Emitter { burst, on, layers, floor, .. } = &mut *em;
@@ -772,6 +778,8 @@ impl<P: PhaseItem> RenderCommand<P> for DrawInstances {
 mod tests {
     use super::*;
 
+    /// Camadas de um efeito da biblioteca.
+    fn lib(n: &str) -> Vec<core::Particles> { core::particles::preset(n).unwrap().layers.clone() }
     fn layer_of(def: core::Particles, rng: u32) -> Layer {
         Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image: default(), tex: Some(frames(def.texture)), shade: 0.0, pending: vec![], hits: vec![], strikes: 0, def }
     }
@@ -786,35 +794,34 @@ mod tests {
     #[test]
     fn taxa_e_vida_dao_o_numero_certo_de_vivas() {
         // 100 por segundo vivendo 0,7 s (0,56 a 0,84): perto de 70 vivas.
-        let l = run(ParticlePreset::Fire.def(), 3.0);
+        let l = run(lib("fire")[0].clone(), 3.0);
         assert!((54..=86).contains(&l.ps.len()), "{}", l.ps.len());
         assert_eq!(l.inst.len(), l.ps.len() * 4);
     }
     #[test]
     fn rajada_sai_uma_vez_e_some() {
-        let l = run(ParticlePreset::Explosion.def(), 0.3);
+        let l = run(lib("explosion")[0].clone(), 0.3);
         assert!(l.ps.len() > 20);
-        let l = run(ParticlePreset::Explosion.def(), 2.0);
+        let l = run(lib("explosion")[0].clone(), 2.0);
         assert!(l.ps.is_empty() && l.burst == 0);
     }
     #[test]
     fn explosao_cresce_primeiro_e_as_faiscas_saem_depois() {
-        let faisca = ParticlePreset::Explosion.layers()[3].clone();
+        let faisca = lib("explosion")[3].clone();
         assert_eq!(run(faisca.clone(), 0.1).ps.len(), 0, "antes da chama crescer, nada de faisca");
         assert!(!run(faisca, 0.3).ps.is_empty());
         // A luz acende com a chama e depois apaga.
-        let (cedo, tarde) = (run(ParticlePreset::Explosion.def(), 0.15).heat, run(ParticlePreset::Explosion.def(), 1.0).heat);
+        let (cedo, tarde) = (run(lib("explosion")[0].clone(), 0.15).heat, run(lib("explosion")[0].clone(), 1.0).heat);
         assert!(cedo > 0.5 && tarde < cedo * 0.5, "{cedo} {tarde}");
     }
     #[test]
     fn estilos_tem_camadas_extras() {
-        assert_eq!(ParticlePreset::Fire.layers().len(), 4);
-        assert_eq!(ParticlePreset::Explosion.layers().len(), 5);
-        assert!(ParticlePreset::ALL.iter().all(|p| p.layers()[0].preset == Some(*p) && p.layers()[1..].iter().all(|l| l.preset.is_none())));
+        assert_eq!(lib("fire").len(), 4);
+        assert_eq!(lib("explosion").len(), 5);
     }
     #[test]
     fn faisca_que_bate_no_chao_se_parte_em_menores() {
-        let mut ls: Vec<Layer> = ParticlePreset::Sparks.layers().into_iter().enumerate().map(|(i, d)| layer_of(d, 7 + i as u32)).collect();
+        let mut ls: Vec<Layer> = lib("sparks").into_iter().enumerate().map(|(i, d)| layer_of(d, 7 + i as u32)).collect();
         let (mut total, k) = (0, Quality::of(core::Quality::High));
         let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::new(0.0, 1.0, 0.0), 1.0, Vec3::ZERO)], seed: 0 };
         let mut most = 0;
@@ -830,7 +837,7 @@ mod tests {
     }
     #[test]
     fn vento_leva_a_fumaca_e_longe_solta_menos() {
-        let mut l = layer_of(ParticlePreset::Smoke.def(), 7);
+        let mut l = layer_of(lib("smoke")[0].clone(), 7);
         let (mut total, k) = (0, Quality::of(core::Quality::High));
         let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)], seed: 0 };
         for _ in 0..180 { step(&mut l, true, &g, NO_FLOOR, 1.0 / 60.0, &k, &mut total, None, None, Vec3::new(4.0, 0.0, 0.0), true); }
@@ -844,10 +851,10 @@ mod tests {
     }
     #[test]
     fn raio_vai_do_objeto_ate_o_chao_e_o_halo_cai_no_mesmo_lugar() {
-        let ls = ParticlePreset::Lightning.layers();
+        let ls = lib("lightning");
         let (mut total, k) = (0, Quality::of(core::Quality::High));
         let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::new(2.0, 20.0, -1.0), 1.0, Vec3::ZERO)], seed: 99 };
-        let mut core = layer_of(ls[0].clone().with_internals(), 7);
+        let mut core = layer_of(ls[0].clone(), 7);
         let mut halo = layer_of(ls[1].clone(), 8);
         step(&mut core, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true);
         step(&mut halo, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true);
@@ -862,31 +869,31 @@ mod tests {
         assert_eq!(core.ps[3].pos, before);
     }
     #[test]
-    fn estilos_do_carro_existem_e_seguem_o_carro() {
-        for (n, p) in [("nitro", ParticlePreset::Nitro), ("raspar", ParticlePreset::Scrape), ("raio", ParticlePreset::Lightning), ("pneu furado", ParticlePreset::FlatTire), ("neon", ParticlePreset::NeonGlow)] {
-            assert_eq!(ParticlePreset::parse(n), Some(p));
-        }
-        assert!(ParticlePreset::Nitro.layers().iter().all(|l| l.follow) && ParticlePreset::NeonGlow.def().follow);
-        let l = run(ParticlePreset::Nitro.def(), 0.5);
+    fn jato_preso_segue_o_objeto_e_sai_para_tras() {
+        let ls = lib("flame_jet");
+        assert!(ls.iter().all(|l| l.follow) && lib("ground_glow")[0].follow);
+        let l = run(ls[0].clone(), 0.5);
         assert!(!l.ps.is_empty() && l.ps.iter().all(|p| p.pos.z > -0.1), "jato para tras (+Z)");
+        assert_eq!(lib("contact_sparks")[0].emit_from, EmitFrom::Contacts);
+        assert_eq!(lib("low_smoke")[0].emit_from, EmitFrom::WheelSlip);
     }
     #[test]
     fn vaga_lume_pisca() {
-        let l = run(ParticlePreset::Fireflies.def(), 4.0);
+        let l = run(lib("fireflies")[0].clone(), 4.0);
         let a: Vec<f32> = l.inst.as_chunks::<4>().0.iter().map(|v| v[1].w).collect();
         let (lo, hi) = a.iter().fold((f32::MAX, 0.0f32), |(lo, hi), &x| (lo.min(x), hi.max(x)));
         assert!(hi > 0.3 && lo < 0.1, "{lo} {hi}");
     }
     #[test]
     fn faisca_quica_no_chao_e_nao_atravessa() {
-        let mut d = ParticlePreset::Sparks.def();
+        let mut d = lib("sparks")[0].clone();
         d.lifetime = 3.0;
         let l = run(d, 2.0);
         assert!(l.ps.iter().all(|p| p.pos.y >= 0.0), "nenhuma abaixo do chao");
     }
     #[test]
     fn limite_e_qualidade_seguram_o_celular() {
-        let mut d = ParticlePreset::Rain.def();
+        let mut d = lib("rain")[0].clone();
         d.max_particles = 300;
         // Nascem ate o limite; as que morrem no passo abrem vaga para o proximo.
         let n = run(d.clone(), 2.0).ps.len();
@@ -900,9 +907,9 @@ mod tests {
     #[test]
     #[ignore]
     fn custo_10_mil() {
-        for (nome, pre) in [("somar (chuva)", ParticlePreset::Rain), ("transparente com ordem (fumaca)", ParticlePreset::Smoke)] {
+        for (nome, pre) in [("somar (chuva)", "rain"), ("transparente com ordem (fumaca)", "smoke")] {
             let k = Quality::of(core::Quality::High);
-            let mut d = pre.def();
+            let mut d = lib(pre)[0].clone();
             (d.max_particles, d.rate, d.lifetime, d.turbulence) = (1000, 2000.0, 1.0, 0.5);
             let mut ls: Vec<Layer> = (0..10).map(|i| layer_of(d.clone(), 7 + i)).collect();
             let (mut total, g, eye) = (0, Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)], seed: 0 }, Some(Vec3::new(0.0, 2.0, 8.0)));
@@ -918,7 +925,7 @@ mod tests {
     }
     #[test]
     fn transparente_sai_de_tras_para_frente() {
-        let l = run(ParticlePreset::Smoke.def(), 2.0);
+        let l = run(lib("smoke")[0].clone(), 2.0);
         let eye = Vec3::new(0.0, 2.0, 8.0);
         let d: Vec<f32> = l.inst.as_chunks::<4>().0.iter().map(|v| v[0].truncate().distance(eye)).collect();
         assert!(d.windows(2).all(|w| w[0] >= w[1]), "{d:?}");

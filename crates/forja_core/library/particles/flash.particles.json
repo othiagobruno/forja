@@ -1,0 +1,55 @@
+{
+  "aliases": ["muzzle_flash", "clarao", "clarão", "disparo"],
+  "layers": [
+    {
+      "burst": 5,
+      "lifetime": 0.09,
+      "speed": 6.0,
+      "spread": 20.0,
+      "direction": [0.0, 0.0, -1.0],
+      "gravity": 0.0,
+      "drag": 10.0,
+      "size": 0.28,
+      "size_end": 0.1,
+      "color": "#fff2c0",
+      "color_end": "#ff702000",
+      "emissive": 4.0,
+      "texture": "fire",
+      "blend": "add",
+      "stretch": 0.03,
+      "max_particles": 8,
+      "light": 30000
+    },
+    {
+      "burst": 1,
+      "lifetime": 0.08,
+      "speed": 0.0,
+      "size": 0.55,
+      "size_end": 0.35,
+      "color": "#ffe0a0d0",
+      "color_end": "#ff902000",
+      "emissive": 4.0,
+      "texture": "sparkle",
+      "blend": "add",
+      "max_particles": 2
+    },
+    {
+      "burst": 3,
+      "lifetime": 0.9,
+      "speed": 1.2,
+      "spread": 30.0,
+      "direction": [0.0, 0.0, -1.0],
+      "gravity": 0.4,
+      "drag": 3.0,
+      "size": 0.1,
+      "size_end": 0.5,
+      "color": "#8a8a8a00",
+      "color_mid": "#8a8a8a50",
+      "color_end": "#a0a0a000",
+      "texture": "smoke",
+      "turbulence": 0.5,
+      "max_particles": 9,
+      "delay": 0.03
+    }
+  ]
+}

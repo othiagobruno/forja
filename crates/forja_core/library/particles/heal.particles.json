@@ -1,0 +1,59 @@
+{
+  "aliases": ["cura"],
+  "layers": [
+    {
+      "rate": 18.0,
+      "lifetime": 1.6,
+      "speed": 0.9,
+      "spread": 10.0,
+      "gravity": 0.3,
+      "drag": 0.8,
+      "shape": "cone",
+      "size": 0.16,
+      "size_end": 0.05,
+      "color": "#d0ffd0",
+      "color_mid": "#60ff80c0",
+      "color_end": "#20c04000",
+      "emissive": 2.0,
+      "texture": "sparkle",
+      "blend": "add",
+      "max_particles": 40,
+      "light": 6000,
+      "blink": 3.0
+    },
+    {
+      "rate": 25.0,
+      "lifetime": 1.2,
+      "speed": 0.7,
+      "spread": 15.0,
+      "gravity": 0.5,
+      "drag": 0.8,
+      "shape": "cone",
+      "radius": 0.45,
+      "size": 0.08,
+      "size_end": 0.02,
+      "color": "#a0ffb0",
+      "color_end": "#40ff6000",
+      "emissive": 2.0,
+      "blend": "add",
+      "turbulence": 0.6,
+      "max_particles": 40
+    },
+    {
+      "rate": 0.8,
+      "lifetime": 1.2,
+      "speed": 0.0,
+      "gravity": 0.0,
+      "size": 0.5,
+      "size_end": 2.0,
+      "color": "#90ffa0a0",
+      "color_end": "#40ff6000",
+      "emissive": 2.0,
+      "texture": "ring",
+      "blend": "add",
+      "max_particles": 2,
+      "on_floor": true,
+      "flat": true
+    }
+  ]
+}

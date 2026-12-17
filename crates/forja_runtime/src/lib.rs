@@ -83,12 +83,18 @@ macro_rules! loader {
 loader!(ProjectLoader, ProjectAsset, "json", |b| serde_json::from_slice(b).map(ProjectAsset).map_err(|e| e.to_string()));
 loader!(SceneLoader, SceneAsset, "scene.json", |b| serde_json::from_slice(b).map(SceneAsset).map_err(|e| e.to_string()));
 loader!(ScriptLoader, ScriptAsset, "rhai", |b| String::from_utf8(b.to_vec()).map(ScriptAsset).map_err(|e| e.to_string()));
+/// Efeito de particulas do projeto (particles/<nome>.particles.json).
+#[derive(Asset, TypePath)]
+pub struct PresetAsset(pub core::ParticlePreset);
+loader!(PresetLoader, PresetAsset, "particles.json", |b| std::str::from_utf8(b).map_err(|e| e.to_string()).and_then(core::ParticlePreset::parse).map(PresetAsset));
 
 #[derive(Resource, Default)]
 pub enum Flow {
     #[default]
     Boot,
     Project(Handle<ProjectAsset>),
+    /// Efeitos de particulas do projeto (pasta particles/), lidos antes da cena: ela usa os nomes deles
+    Presets(String, Handle<bevy::asset::LoadedFolder>),
     Scene(String, Handle<SceneAsset>),
     Files { scene: Handle<SceneAsset>, files: Vec<(String, UntypedHandle)> },
     /// Quadros de aquecimento com o tempo parado, para texturas e shaders chegarem a placa de video
@@ -113,7 +119,7 @@ impl Plugin for ForjaPlugin {
     fn build(&self, app: &mut App) {
         perf::switches(app);
         app.add_plugins(PhysicsPlugins::default().with_collision_hooks::<script::Quiet>())
-            .init_asset::<ProjectAsset>().init_asset::<SceneAsset>().init_asset::<ScriptAsset>()
+            .init_asset::<ProjectAsset>().init_asset::<SceneAsset>().init_asset::<ScriptAsset>().init_asset::<PresetAsset>().init_asset_loader::<PresetLoader>()
             .init_asset_loader::<ProjectLoader>().init_asset_loader::<SceneLoader>().init_asset_loader::<ScriptLoader>()
             .insert_resource(Time::<Fixed>::from_hz(60.0))
             .init_resource::<Flow>().init_resource::<Index>().init_resource::<Current>()
@@ -179,8 +185,28 @@ fn flow(world: &mut World) {
             else if let Some(p) = world.resource::<Assets<ProjectAsset>>().get(&h) {
                 let start = p.0.start_scene.clone();
                 let name = world.resource_mut::<SceneOverride>().0.take().unwrap_or(start);
-                open(world, &server, name)
+                // Efeitos do projeto antes da cena. Do disco (editor) na hora; do pacote, a pasta inteira.
+                if let Some(root) = world.get_resource::<DiskRoot>().cloned() {
+                    let (ok, bad) = core::particles::read_presets(&root.0.join("particles"));
+                    for e in bad { script::error(world, e); }
+                    core::particles::set_presets(ok);
+                    open(world, &server, name)
+                } else { Flow::Presets(name, server.load_folder("particles")) }
             } else { Flow::Project(h) }
+        }
+        Flow::Presets(name, h) => {
+            let state = server.load_state(h.id());
+            if !state.is_loaded() && !state.is_failed() && !server.is_loaded_with_dependencies(h.id()) { Flow::Presets(name, h) } else {
+                // Sem pasta particles/, nenhum efeito do projeto: valem os da biblioteca.
+                let files = world.resource::<Assets<bevy::asset::LoadedFolder>>().get(&h).map(|f| f.handles.clone()).unwrap_or_default();
+                let list: Vec<(String, core::ParticlePreset)> = files.iter().filter_map(|u| {
+                    let path = u.path()?.path().file_name()?.to_string_lossy().to_string();
+                    let stem = path.strip_suffix(&format!(".{}", core::particles::EXT))?.to_string();
+                    Some((stem, world.resource::<Assets<PresetAsset>>().get(u.id().typed::<PresetAsset>())?.0.clone()))
+                }).collect();
+                core::particles::set_presets(list);
+                open(world, &server, name)
+            }
         }
         Flow::Scene(name, h) => {
             if let Some(e) = failed(h.clone().untyped()) { script::error(world, format!("cena '{name}': {e}")); Flow::Failed }
