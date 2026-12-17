@@ -113,6 +113,11 @@ fn step(world: &mut World) {
                 a.track.entry(id.clone()).or_insert(json!([])).as_array_mut().unwrap().push(match p { Some(p) => json!([t, r(p.x), r(p.y), r(p.z)]), None => json!([t, null]) });
             }
         }
+        for e in a.plan.edits.iter().filter(|e| e.frame == t) {
+            let Some(mut s) = world.resource::<Current>().scene.clone() else { continue };
+            if let Err(m) = core::ops::upsert(&mut s, &e.upsert).and_then(|_| core::ops::remove(&mut s, &e.remove)) { script::error(world, format!("edits: {m}")); continue; }
+            live::apply(world, s);
+        }
         match a.plan.until.as_ref().map(|x| script::eval(world, x)) {
             Some(Ok(true)) => { a.plan.frames = t; if !a.plan.screenshots.is_empty() { a.plan.screenshots.push(t); } }
             Some(Err(e)) => { script::error(world, format!("until: {e}")); a.plan.until = None; }

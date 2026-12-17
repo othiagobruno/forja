@@ -35,8 +35,6 @@ pub fn status(ed: &Ed) -> Option<(String, f32)> { ed.build.run.as_ref().map(|r| 
 
 /// Item da barra de status (BRASA_2 §2.4): "APK de Android · 42%" com uma barra fina do acento.
 /// Nao desenha nada sem build em andamento. Clicar abre a aba Build.
-// A barra de status (Fernanda, BRASA_2 §2.1) ainda vai chamar; ate la, sem uso.
-#[allow(dead_code)]
 pub fn status_item(ui: &mut egui::Ui, ed: &mut Ed) -> Option<egui::Response> {
     let (name, p) = status(ed)?;
     let label = preencher(st::GERANDO_PROGRESSO, &[("alvo", &name), ("pct", &((p * 100.0).round() as u32))]);

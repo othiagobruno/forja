@@ -483,6 +483,11 @@ fn app_open() -> Step {
         if w.resource::<Ed>().doc.is_none() { return Ok(false); }
         let t = w.resource::<Time<Real>>().startup().elapsed().as_secs_f64() * 1000.0;
         c.bench.push(json!({"medida": "abrir o app com o projeto", "ms": ms(t)}));
+        // Com a hora do lancamento (ms desde 1970), mede tambem desde o processo comecar, como no Unity.
+        if let Some(l) = std::env::var("FORJA_BENCH_LAUNCH_MS").ok().and_then(|v| v.parse::<f64>().ok()) {
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64() * 1000.0);
+            c.bench.push(json!({"medida": "abrir o app com o projeto (desde o lancamento)", "ms": ms(now - l)}));
+        }
         Ok(true)
     })
 }

@@ -2,6 +2,7 @@
 //! mexendo so no que mudou. Posicao, cor, luz e textos mudam no mesmo objeto, sem perder velocidade,
 //! juntas nem o `this` do script. So o que muda a natureza do objeto (corpo, colisor, modelo...) e remontado.
 use crate::{core::{self, GameObject}, *};
+pub use crate::spawn::{live_objects, rotation};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 
@@ -16,7 +17,7 @@ pub struct Applied {
     pub updated: Vec<String>,
     /// Remontados do zero (o script que ja roda continua, com o mesmo estado).
     pub rebuilt: Vec<String>,
-    /// O script mudou: quem cuida do script quente recarrega estes.
+    /// O script do objeto mudou: parametros trocados no lugar, ou outro arquivo ligado.
     pub scripts: Vec<String>,
 }
 
@@ -51,7 +52,7 @@ pub fn apply(world: &mut World, new: core::Scene) -> Applied {
         let camera_settings = settings_changed && o.components.camera.is_some();
         if changed.iter().any(|c| c == "script") { out.scripts.push(o.id.clone()); }
         if camera_settings || changed.iter().any(|c| c != "script" && !IN_PLACE.contains(&c.as_str())) {
-            rebuild(world, e, o.clone());
+            rebuild(world, e, prev, o);
             rebuilt.insert(o.id.clone());
             out.rebuilt.push(o.id.clone());
             continue;
@@ -60,7 +61,7 @@ pub fn apply(world: &mut World, new: core::Scene) -> Applied {
         if !in_place.is_empty() { update(world, e, o); out.updated.push(o.id.clone()); }
         let moved = prev.position != o.position || prev.rotation != o.rotation || prev.scale != o.scale || prev.parent != o.parent || prev.tags != o.tags;
         if moved {
-            place(world, e, o);
+            place(world, e, prev, o);
             if in_place.is_empty() { out.moved.push(o.id.clone()); }
         }
         if let Some(mut obj) = world.get_mut::<Obj>(e) { obj.def = o.clone(); }
@@ -76,6 +77,11 @@ pub fn apply(world: &mut World, new: core::Scene) -> Applied {
         let touched = rebuilt.contains(&o.id) || out.added.contains(&o.id) || j.to.as_ref().is_some_and(other);
         if touched { spawn::join(world, o); }
     }
+    for id in &out.scripts {
+        let s = after.iter().find(|o| &o.id == id).and_then(|o| o.components.script.as_ref());
+        script::refit(world, id, s);
+    }
+    script::refresh_templates(world);
     out
 }
 
@@ -95,18 +101,24 @@ fn remove(world: &mut World, id: &str) {
     let Some(e) = world.resource_mut::<Index>().0.remove(id) else { return };
     let kids: Vec<Entity> = { let mut q = world.query::<&Children>(); q.query(world).iter_descendants(e).collect() };
     world.resource_mut::<Index>().0.retain(|_, v| !kids.contains(v));
+    let ids: Vec<String> = kids.iter().chain([&e]).filter_map(|e| world.get::<Obj>(*e)).map(|o| o.def.id.clone()).collect();
+    for id in ids { script::detach(world, &id); }
     joint::cut(world, e);
     if let Ok(w) = world.get_entity_mut(e) { w.despawn(); }
 }
 
-/// Monta o objeto de novo, mantendo filhos, posicao no indice e o script que ja roda.
-fn rebuild(world: &mut World, e: Entity, o: GameObject) {
+/// Monta o objeto de novo, mantendo filhos, posicao no indice, velocidade e o script que ja roda.
+fn rebuild(world: &mut World, e: Entity, prev: &GameObject, o: &GameObject) {
+    let tf = pose(world, e, prev, o);
+    let speed = (world.get::<LinearVelocity>(e).copied(), world.get::<AngularVelocity>(e).copied());
     let kids: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().collect()).unwrap_or_default();
     for k in &kids { world.entity_mut(*k).remove::<ChildOf>(); }
     joint::cut(world, e);
     world.entity_mut(e).despawn();
     let n = spawn::object_with(world, o.clone(), false);
-    spawn::link(world, &o);
+    world.entity_mut(n).insert(tf);
+    if let (Some(l), Some(a)) = speed && o.components.rigidbody.is_some() { world.entity_mut(n).insert((l, a)); }
+    spawn::link(world, o);
     for k in kids { world.entity_mut(k).insert(ChildOf(n)); }
 }
 
@@ -126,9 +138,24 @@ fn update(world: &mut World, e: Entity, o: &GameObject) {
     fx::ui(world, e, c);
 }
 
+/// Onde o objeto fica: o numero que a pessoa mudou vale, e os outros seguem como o jogo deixou.
+/// Assim, mudar a altura de um carro andando nao o leva de volta para a largada.
+fn pose(world: &World, e: Entity, prev: &GameObject, o: &GameObject) -> Transform {
+    let saved = Transform { translation: o.position.into(), rotation: spawn::rotation(o.rotation), scale: o.scale.into() };
+    let Some(live) = world.get::<Transform>(e).filter(|_| prev.parent == o.parent) else { return saved };
+    let mix = |live: Vec3, a: core::V3, b: core::V3| Vec3::from(std::array::from_fn::<f32, 3, _>(|i| if a[i] == b[i] { live[i] } else { b[i] }));
+    Transform {
+        translation: mix(live.translation, prev.position, o.position),
+        rotation: if prev.rotation == o.rotation { live.rotation } else { spawn::rotation(mix(degrees(live.rotation), prev.rotation, o.rotation).into()) },
+        scale: mix(live.scale, prev.scale, o.scale),
+    }
+}
+/// Giro em graus, na mesma ordem do campo `rotation` da cena.
+pub fn degrees(q: Quat) -> Vec3 { let (y, x, z) = q.to_euler(EulerRot::YXZ); Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI }
+
 /// Posicao, giro, escala, pai e etiquetas.
-fn place(world: &mut World, e: Entity, o: &GameObject) {
-    let tf = Transform { translation: o.position.into(), rotation: spawn::rotation(o.rotation), scale: o.scale.into() };
+fn place(world: &mut World, e: Entity, prev: &GameObject, o: &GameObject) {
+    let tf = pose(world, e, prev, o);
     let parent = o.parent.as_ref().and_then(|p| world.resource::<Index>().0.get(p).copied());
     let mut w = world.entity_mut(e);
     w.insert(tf);

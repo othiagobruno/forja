@@ -3,7 +3,7 @@ use crate::{doc::*, panels::{ai::ai_window, code::{code, save_all, save_code}, c
 use bevy::{asset::io::{AssetReader, AssetReaderError, PathStream, Reader, VecReader}, prelude::*, winit::WinitSettings};
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui};
 use forja_core::ops;
-use forja_runtime::{DiskRoot, EditMode, Flow, script};
+use forja_runtime::{Current, DiskRoot, EditMode, Flow, Index, Obj, live, script};
 use std::{path::{Path, PathBuf}, sync::RwLock};
 
 /// Pasta do projeto aberto. Os arquivos do jogo sao lidos daqui, e ela pode mudar com o app aberto.
@@ -90,6 +90,15 @@ pub fn work(world: &mut World) {
                 if ed.mode == Mode::Play { t.pause(); ed.mode = Mode::Paused; } else if ed.mode == Mode::Paused { t.unpause(); ed.mode = Mode::Play; }
             }
             Act::Stop => { save_all(&mut ed); stop(world, &mut ed); show = true; }
+            Act::Nudge(id, field, i, v) => if ed.mode != Mode::Edit { nudge(world, &id, field, i, v); },
+            Act::Restart(id) => if ed.mode != Mode::Edit && !ed.live.elsewhere && let Some(d) = &ed.doc {
+                // Tira o objeto com tudo que esta dentro e poe de volta: os scripts deles comecam de novo.
+                let family = crate::panels::hierarchy::family(&ed, &id);
+                let mut s = d.scene.clone();
+                s.objects.retain(|o| !family.contains(&o.id));
+                live::apply(world, s);
+                show = true;
+            },
             Act::Files(f) => { let s = world.resource::<AssetServer>().clone(); for p in f.iter().filter(|p| !p.ends_with(".rhai")) { s.reload(p.clone()); } }
         }
     }
@@ -99,6 +108,8 @@ pub fn work(world: &mut World) {
         if let Some(id) = &ed.selected && let Some(o) = s.objects.iter_mut().find(|o| &o.id == id) { o.active = true; }
         forja_runtime::show_scene(world, s);
     }
+    if show && ed.mode != Mode::Edit { show_live(world, &mut ed); }
+    if ed.mode != Mode::Edit { look(world, &mut ed); }
     if ed.mode != Mode::Edit {
         let (logs, errs) = script::with(world, |s| (s.logs.clone(), s.errors.clone()));
         if logs.len() < ed.seen.0 || errs.len() < ed.seen.1 { ed.seen = (0, 0); }
@@ -114,10 +125,59 @@ pub fn work(world: &mut World) {
 fn stop(world: &mut World, ed: &mut Ed) {
     if ed.mode == Mode::Edit { return; }
     ed.mode = Mode::Edit;
+    if ed.born().is_some() { ed.selected = None; }
+    ed.live = Default::default();
     ed.tab = Tab::Scene;
     world.insert_resource(EditMode);
     world.resource_mut::<Time<Virtual>>().pause();
     *world.resource_mut::<Flow>() = Flow::Boot;
+}
+/// Leva a cena editada para o jogo rodando, sem reiniciar nada.
+fn show_live(world: &mut World, ed: &mut Ed) {
+    let Some(d) = &ed.doc else { return };
+    match world.resource::<Flow>() {
+        Flow::Running | Flow::Warmup(_) => {}
+        Flow::Failed => return,
+        // O jogo ainda esta abrindo: tenta de novo no proximo quadro.
+        _ => { ed.acts.push(Act::Show); return; }
+    }
+    if world.resource::<Current>().name != d.name { return; }
+    live::apply(world, d.scene.clone());
+    let seen = recent_dir().join("viu-editar-jogando");
+    if !seen.exists() && ops::write(&seen, "").is_ok() { ed.say(Level::Info, crate::ds::textos::ao_vivo::PRIMEIRA_VEZ); }
+}
+fn recent_dir() -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja") }
+/// Um numero digitado no inspetor vai direto para o objeto vivo, mesmo que a cena ja tivesse esse valor.
+fn nudge(world: &mut World, id: &str, field: &str, i: usize, v: f32) {
+    let Some(mut t) = world.resource::<Index>().0.get(id).copied().and_then(|e| world.get_mut::<Transform>(e)) else { return };
+    match field {
+        "position" => t.translation[i] = v,
+        "scale" => t.scale[i] = v,
+        _ => { let mut r = live::degrees(t.rotation); r[i] = v; t.rotation = live::rotation(r.into()); }
+    }
+}
+/// Le do jogo o que os paineis mostram: o objeto selecionado a cada quadro, e quem nasceu ou sumiu 10 vezes por segundo.
+fn look(world: &mut World, ed: &mut Ed) {
+    let Some(d) = &ed.doc else { return };
+    if !matches!(world.resource::<Flow>(), Flow::Running) { return; }
+    ed.live.elsewhere = world.resource::<Current>().name != d.name;
+    if ed.live.elsewhere { (ed.live.pose, ed.live.born, ed.live.gone) = Default::default(); return; }
+    let ix = &world.resource::<Index>().0;
+    if ed.live.looked.is_none_or(|t| t.elapsed().as_millis() > 100) {
+        ed.live.looked = Some(std::time::Instant::now());
+        let mut new: Vec<(&String, &Entity)> = ix.iter().filter(|(id, _)| id.contains('#')).collect();
+        new.sort();
+        if new.len() != ed.live.born.len() || new.iter().zip(&ed.live.born).any(|(a, b)| *a.0 != b.id) {
+            ed.live.born = new.into_iter().filter_map(|(_, e)| world.get::<Obj>(*e)).map(|o| o.def.clone()).collect();
+        }
+        ed.live.gone = live::live_objects(&d.scene).into_iter().map(|o| o.id).filter(|id| !ix.contains_key(id)).collect();
+        // O jogo destruiu o selecionado: a selecao sobe para o grupo dele, ou sai.
+        while let Some(id) = ed.selected.clone() && (ed.live.gone.contains(&id) || id.contains('#') && !ix.contains_key(&id)) {
+            ed.selected = d.scene.objects.iter().find(|o| o.id == id).and_then(|o| o.parent.clone());
+        }
+    }
+    let r = |v: Vec3, k: f32| (v * k).round() / k + Vec3::ZERO;
+    ed.live.pose = ed.selected.as_ref().and_then(|id| { let t = world.get::<Transform>(*ix.get(id)?)?; Some((id.clone(), [r(t.translation, 1e3).into(), r(live::degrees(t.rotation), 10.0).into(), r(t.scale, 1e3).into()])) });
 }
 /// Nome de pasta e de pacote: so letras sem acento e numeros.
 pub fn plain(s: &str) -> String {
@@ -173,11 +233,14 @@ fn keys(ctx: &egui::Context, ed: &mut Ed) {
     if hit(Modifiers::COMMAND | Modifiers::SHIFT, Key::P) && ed.mode != Mode::Edit { ed.acts.push(Act::Pause); }
     if hit(Modifiers::COMMAND, Key::P) { ed.acts.push(if ed.mode == Mode::Edit { Act::Play } else { Act::Stop }); }
     if hit(Modifiers::COMMAND, Key::S) { if ed.tab == Tab::Code { save_code(ed); } else { ed.commit(true); } }
-    if ed.mode != Mode::Edit || ctx.egui_wants_keyboard_input() || ed.tab == Tab::Code { return; }
+    if ctx.egui_wants_keyboard_input() || ed.tab == Tab::Code { return; }
     if hit(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z) { ed.step(false); }
     if hit(Modifiers::COMMAND, Key::Z) { ed.step(true); }
     if hit(Modifiers::COMMAND, Key::D) { duplicate(ed); }
+    // Com o jogo rodando as letras sao dele, e apagar so vale com a lista de objetos em foco.
+    if ed.mode != Mode::Edit && !ed.tree.focused() { return; }
     if hit(Modifiers::NONE, Key::Delete) || hit(Modifiers::NONE, Key::Backspace) { delete(ed); }
+    if ed.mode != Mode::Edit { return; }
     for (k, t) in [(Key::W, Tool::Move), (Key::E, Tool::Rotate), (Key::R, Tool::Scale)] { if hit(Modifiers::NONE, k) { ed.tool = t; } }
 }
 

@@ -258,6 +258,25 @@ pub fn attach(world: &mut World, id: &str, s: &core::Script) {
     world.resource_mut::<Scripts>().list.push(Inst { id: id.into(), path: s.path.clone(), ast, this: this.into(), started: false });
 }
 
+/// Desliga o script do objeto, com as chamadas marcadas dele.
+pub fn detach(world: &mut World, id: &str) {
+    let Some(mut sc) = world.get_resource_mut::<Scripts>() else { return };
+    sc.list.retain(|i| i.id != id);
+    sc.shared.lock().unwrap().timers.remove(id);
+}
+/// O script do objeto mudou no editor: os parametros novos entram no `this` que ja roda; outro arquivo comeca do zero.
+pub fn refit(world: &mut World, id: &str, s: Option<&core::Script>) {
+    if world.contains_resource::<EditMode>() || !world.contains_resource::<Scripts>() { return; }
+    if let Some(s) = s && let Some(i) = world.resource_mut::<Scripts>().list.iter_mut().find(|i| i.id == id && i.path == s.path) {
+        if let Some(mut m) = i.this.write_lock::<Map>() { m.insert("params".into(), rhai::serde::to_dynamic(&s.params).unwrap_or_else(|_| Map::new().into())); }
+        return;
+    }
+    detach(world, id);
+    if let Some(s) = s { attach(world, id, s); }
+}
+/// A lista de moldes e refeita no proximo passo, para create() enxergar os novos.
+pub fn refresh_templates(world: &World) { if let Some(sc) = world.get_resource::<Scripts>() { sc.shared.lock().unwrap().templates.clear(); } }
+
 /// Script quente: recompila `path` e troca as funcoes de todos os objetos que usam esse script,
 /// mantendo o `this` de cada um (vidas, pontos...). Quem tiver `on_reload()` recebe a chamada para
 /// iniciar variaveis novas. Erro de compilacao: a versao anterior continua rodando e o erro vai

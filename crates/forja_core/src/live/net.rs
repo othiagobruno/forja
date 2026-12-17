@@ -9,7 +9,7 @@
 //!    dele; o que o hub publica chega ao cliente, menos o proprio eco.
 use super::{Change, Hub, Patch};
 use serde_json::{Value, json};
-use std::{io::{BufRead, BufReader, Write}, net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream},
+use std::{io::{BufRead, BufReader, Write}, net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs},
     path::{Path, PathBuf}, sync::{Arc, atomic::{AtomicBool, Ordering}}, time::Duration};
 
 /// Onde o editor anota a porta.
@@ -91,15 +91,24 @@ impl Client {
     /// porta nao responde): quem chama segue sem tempo real, o watcher do editor cobre pelo disco.
     pub fn connect(root: &Path, name: &str) -> Option<Client> {
         let port = read_port(&root.join(FILE))?;
-        let w = TcpStream::connect_timeout(&SocketAddr::from((Ipv4Addr::LOCALHOST, port)), Duration::from_millis(200)).ok()?;
+        Client::connect_addr(SocketAddr::from((Ipv4Addr::LOCALHOST, port)), name).ok()
+    }
+
+    /// Conecta direto a um endereco, sem `.forja/live.json`: o player no celular recebe
+    /// "127.0.0.1:N" (adb reverse no emulador, localhost no simulador). So `std::net`.
+    pub fn connect_addr(addr: impl ToSocketAddrs, name: &str) -> std::io::Result<Client> {
+        use std::io::{Error, ErrorKind};
+        let a = addr.to_socket_addrs()?.next().ok_or_else(|| Error::new(ErrorKind::InvalidInput, "endereco vazio"))?;
+        let w = TcpStream::connect_timeout(&a, Duration::from_millis(500))?;
         let _ = w.set_nodelay(true);
-        w.set_read_timeout(Some(Duration::from_millis(500))).ok()?;
-        let mut c = Client { name: name.into(), r: BufReader::new(w.try_clone().ok()?), w };
-        c.w.write_all(format!("{}\n", json!({"hello": name})).as_bytes()).ok()?;
+        w.set_read_timeout(Some(Duration::from_millis(1000)))?;
+        let mut c = Client { name: name.into(), r: BufReader::new(w.try_clone()?), w };
+        c.w.write_all(format!("{}\n", json!({"hello": name})).as_bytes())?;
         let mut l = String::new();
-        c.r.read_line(&mut l).ok()?;
-        let v: Value = serde_json::from_str(&l).ok()?;
-        (v["hello"] == "forja").then_some(c)
+        c.r.read_line(&mut l)?;
+        let v: Value = serde_json::from_str(&l).map_err(|e| Error::new(ErrorKind::InvalidData, e))?;
+        if v["hello"] != "forja" { return Err(Error::new(ErrorKind::InvalidData, format!("nao e o editor da Forja: {}", l.trim()))); }
+        Ok(c)
     }
 
     /// Manda uma mudanca. O hub do editor da o numero.
@@ -143,7 +152,7 @@ mod tests {
         let srv = serve(&d, hub).unwrap();
         assert_eq!(read_port(&d.join(FILE)), Some(srv.port()));
 
-        let mut cel = Client::connect(&d, "celular").expect("celular conecta");
+        let mut cel = Client::connect_addr(format!("127.0.0.1:{}", srv.port()), "celular").expect("celular conecta pelo endereco");
         let t = Instant::now();
         assert!(send(&d, "mcp", Change::Script { path: "scripts/a.rhai".into(), source: "fn on_start() {}".into() }));
         // Chega ao jogo do editor e ao celular, com o autor certo.

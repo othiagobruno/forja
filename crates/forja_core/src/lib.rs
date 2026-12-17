@@ -575,10 +575,23 @@ pub fn parse_color(s: &str) -> Option<[f32; 4]> {
     Some([b(0)?, b(2)?, b(4)?, if h.len() == 8 { b(6)? } else { 1.0 }])
 }
 
+/// Uma mudanca feita com o jogo rodando.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default)]
+#[serde(deny_unknown_fields, default)]
+pub struct LiveEdit {
+    pub frame: u32,
+    /// Objetos novos ou so os campos que mudam, com `id`
+    pub upsert: Vec<serde_json::Value>,
+    /// ids que saem, com tudo que esta dentro deles
+    pub remove: Vec<String>,
+}
 /// Roteiro de uma execucao automatica: entradas, capturas e verificacoes.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
 #[serde(deny_unknown_fields, default)]
 pub struct RunPlan {
+    /// Mudancas na cena com o jogo ja rodando, como no editor: nao reinicia nem grava em disco
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub edits: Vec<LiveEdit>,
     /// Cena a executar. Sem isto, usa a inicial
     pub scene: Option<String>,
     /// Quadros a simular, a 60 por segundo
@@ -602,7 +615,7 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], screen: [390, 844], track: vec![], expect: vec![] }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], screen: [390, 844], track: vec![], expect: vec![] }
     }
 }
 

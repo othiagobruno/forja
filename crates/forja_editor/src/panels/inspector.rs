@@ -16,30 +16,12 @@ pub fn title(c: &str) -> &str {
         "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", "joint" => "Junta", _ => c,
     }
 }
+/// Nomes de campos e opcoes vem do catalogo (docs/TEXTOS.md): `campo.<nome>` e `opcao.<valor>`.
+static NAMES: LazyLock<std::collections::HashMap<&str, &str>> = LazyLock::new(|| crate::ds::textos::TODOS.iter().copied().collect());
+fn label(f: &str) -> &str { NAMES.get(format!("campo.{f}").as_str()).copied().unwrap_or(f) }
+fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).copied().unwrap_or(o) }
 /// `anchor` e um canto da tela nos componentes de interface e um ponto do objeto na junta.
-fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { "Ponto de encaixe" } else { label(f) } }
-fn label(f: &str) -> &str {
-    match f {
-        "shape" => "Forma", "size" => "Tamanho", "color" => "Cor", "metallic" => "Metálico", "roughness" => "Aspereza", "emissive" => "Brilho próprio", "texture" => "Textura",
-        "path" => "Arquivo", "animation" => "Animação", "image" => "Imagem", "width" => "Largura", "height" => "Altura", "kind" => "Tipo", "intensity" => "Intensidade",
-        "range" => "Alcance", "angle" => "Abertura", "shadows" => "Sombras", "fov" => "Campo de visão", "orthographic" => "Visão 2D (altura)", "follow" => "Seguir", "follow_speed" => "Rapidez ao seguir",
-        "mass" => "Massa", "gravity_scale" => "Gravidade", "linear_damping" => "Freio ao andar", "angular_damping" => "Freio ao girar", "lock_rotation" => "Não girar", "lock_2d" => "Só em 2D",
-        "sensor" => "Só detectar", "fit" => "Seguir o modelo", "friction" => "Atrito", "bounce" => "Quique", "params" => "Parâmetros", "volume" => "Volume", "looped" => "Repetir", "rate" => "Partículas por segundo",
-        "lifetime" => "Duração", "width_end" => "Largura final", "flat" => "Deitado no chão", "on" => "Começa ligado", "speed" => "Velocidade", "spread" => "Abertura", "direction" => "Direção", "gravity" => "Gravidade", "size_end" => "Tamanho final",
-        "text" => "Texto", "anchor" => "Canto da tela", "offset" => "Deslocamento", "action" => "Nome da ação", "label" => "Texto do botão", "key" => "Tecla no computador", "value" => "Valor",
-        "sky_color" => "Cor do céu", "ambient_color" => "Luz ambiente", "ambient_brightness" => "Força ambiente", "wheels" => "Rodas", "wheel_radius" => "Raio da roda", "engine_force" => "Força do motor", "brake_force" => "Força do freio", "max_speed" => "Velocidade máxima", "max_steer" => "Ângulo do volante",
-        "grip" => "Aderência", "suspension_travel" => "Curso da suspensão", "suspension_hz" => "Dureza da suspensão", "suspension_damping" => "Amortecimento", "object" => "Objeto da roda", "to" => "Preso em", "to_anchor" => "Encaixe no outro objeto", "axis" => "Eixo", "min" => "Limite mínimo", "max" => "Limite máximo", "length" => "Comprimento",
-        "motor_speed" => "Velocidade do motor", "motor_force" => "Força do motor", "spring_hz" => "Dureza da mola", "spring_damping" => "Amortecimento", "break_force" => "Força para quebrar", "collide" => "Batem entre si", "steer" => "Vira com o volante", "drive" => "Recebe o motor", "fog_end" => "Névoa até", "bloom" => "Brilho (bloom)", _ => f,
-    }
-}
-fn option(o: &str) -> &str {
-    match o {
-        "box" => "Caixa", "sphere" => "Esfera", "capsule" => "Cápsula", "cylinder" => "Cilindro", "cone" => "Cone", "plane" => "Plano", "torus" => "Anel",
-        "hull" => "Contorno simples", "exact" => "Cada detalhe", "fixed" => "Colado", "hinge" => "Dobradiça", "slider" => "Trilho", "rope" => "Corda", "spring" => "Mola", "directional" => "Sol", "point" => "Lâmpada", "spot" => "Holofote", "dynamic" => "Cai e colide", "static" => "Parado", "kinematic" => "Movido por script",
-        "top_left" => "Cima, esquerda", "top" => "Cima", "top_right" => "Cima, direita", "left" => "Esquerda", "center" => "Centro", "right" => "Direita",
-        "bottom_left" => "Baixo, esquerda", "bottom" => "Baixo", "bottom_right" => "Baixo, direita", _ => o,
-    }
-}
+fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
     match c {
         "mesh" | "model" => ph::CUBE, "sprite" => ph::IMAGE, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
@@ -383,17 +365,22 @@ pub fn dot(c: &forja_core::Components) -> Color32 {
 pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     ui.add_space(space::S6);
     ui.style_mut().drag_value_text_style = egui::TextStyle::Monospace;
-    let edit = ed.mode == Mode::Edit;
-    if !edit { ui.label(RichText::new("Pare o jogo para editar").color(color::WARNING)); }
+    let note = |ui: &mut Ui, t: &str| { ui.label(RichText::new(t).size(text::SMALL).color(color::WARNING)); ui.add_space(space::S8); };
+    if ed.live.elsewhere { note(ui, "O jogo está em outra cena. O que você mudar aqui vale na próxima vez que ela abrir."); }
+    let born = ed.born().is_some();
+    if born {
+        note(ui, "Este objeto foi criado pelo jogo e some ao parar. Para mudar todos, edite o molde.");
+        if ui.button("Ver o molde").clicked() { ed.selected = ed.selected.take().and_then(|s| s.split('#').next().map(Into::into)); return; }
+    }
     let d = ed.doc.as_ref().unwrap();
-    let Some(o) = ed.object().cloned() else {
+    let Some(o) = ed.object().or(ed.born()).cloned() else {
         row(ui, |ui| section(ui, "Cena"));
         ui.label(RichText::new("Selecione um objeto para ver os detalhes dele.").size(text::SMALL).color(color::TEXT_MUTED));
         ui.add_space(space::S8);
         ui.spacing_mut().item_spacing.y = 0.0;
         let mut v = json!(d.scene.settings);
         let mut ch = false;
-        ui.add_enabled_ui(edit, |ui| ch = settings(ui, v.as_object_mut().unwrap()));
+        ch |= settings(ui, v.as_object_mut().unwrap());
         if ch { match serde_json::from_value(v) { Ok(s) => ed.edit(|x| x.settings = s), Err(e) => ed.say(Level::Error, e.to_string()) } }
         return;
     };
@@ -401,8 +388,10 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     let children: Vec<&GameObject> = d.scene.objects.iter().filter(|c| c.parent.as_ref() == Some(&o.id)).collect();
     let kids: Vec<String> = children.iter().map(|c| c.id.clone()).collect();
     let mut v = json!(o);
+    let pose = ed.live.pose.as_ref().filter(|p| p.0 == o.id).map(|p| p.1);
+    let mut nudges = vec![];
     let (mut ch, mut rename) = (false, None);
-    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| ui.add_enabled_ui(edit, |ui| {
+    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| ui.add_enabled_ui(!born, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         row(ui, |ui| {
             let k = egui::Id::new(("nome", &o.id));
@@ -428,12 +417,20 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
         });
         ui.add_space(space::S8);
         folding(ui, "transform", ph::ARROWS_OUT_CARDINAL, "Transformação", |_| {});
-        unfold(ui, "transform", |ui| for (k, n, s, def) in [("position", "Posição", 0.05, [0.0; 3]), ("rotation", "Rotação", 1.0, [0.0; 3]), ("scale", "Escala", 0.02, [1.0; 3])] {
+        unfold(ui, "transform", |ui| for (at, (k, n, s, def)) in [("position", "Posição", 0.05, [0.0; 3]), ("rotation", "Rotação", 1.0, [0.0; 3]), ("scale", "Escala", 0.02, [1.0; 3])].into_iter().enumerate() {
             row(ui, |ui| {
-                name(ui, n);
-                let mut x = v.get(k).cloned().unwrap_or(json!(def));
+                let tip = name(ui, n);
+                let saved = v.get(k).cloned().unwrap_or(json!(def));
+                // Jogando, aparece o valor vivo. So o eixo mexido vai para a cena; os outros continuam com o jogo.
+                let now = pose.map_or(saved.clone(), |p| json!(p[at].map(|n| (n as f64 * 1e4).round() / 1e4)));
+                if pose.is_some() { tip.on_hover_text(crate::ds::textos::ao_vivo::VALOR_VIVO_DICA); }
+                let mut x = now.clone();
                 if vector(ui, &mut x, s) {
                     if k == "scale" { for n in x.as_array_mut().into_iter().flatten() { *n = json!(n.as_f64().unwrap_or(1.0).max(0.001)); } }
+                    if pose.is_some() {
+                        let mut keep = saved;
+                        for i in 0..3 { if x[i] != now[i] { nudges.push(Act::Nudge(o.id.clone(), k, i, x[i].as_f64().unwrap_or(0.0) as f32)); } else { x[i] = keep[i].take(); } }
+                    }
                     v[k] = x;
                     ch = true;
                 }
@@ -454,6 +451,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     if ch {
         match serde_json::from_value::<GameObject>(v) { Ok(n) => ed.edit(|s| if let Some(x) = s.objects.iter_mut().find(|x| x.id == o.id) { *x = n; }), Err(e) => ed.say(Level::Error, e.to_string()) }
     }
+    ed.acts.extend(nudges);
     if let Some(n) = rename && let Err(e) = rename_object(ed, &o.id, &n) { ed.say(Level::Error, e); }
 }
 
@@ -485,7 +483,7 @@ mod tests {
     #[test]
     fn joint_anchor_is_not_a_screen_corner() {
         let of = |c: &str| { let (s, _) = resolve(&SCHEMA, resolve(&SCHEMA, &SCHEMA["properties"][c]).0["properties"].get("anchor").unwrap()); named("anchor", kind(s)) };
-        assert_eq!((of("joint"), of("text")), ("Ponto de encaixe", "Canto da tela"));
+        assert_eq!((of("joint"), of("text")), ("Ponto preso", "Canto da tela"));
     }
     #[test]
     fn car_finds_its_wheels() {
@@ -537,6 +535,12 @@ mod tests {
             ed.selected = Some(id.into());
             gravar(&foto(300.0, 860.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join(format!("inspetor-{id}.png")));
         }
+        ed.mode = Mode::Play;
+        ed.live.born = vec![serde_json::from_value(json!({"id": "coin#3", "components": {"mesh": {"shape": "cylinder"}}})).unwrap()];
+        ed.selected = Some("coin#3".into());
+        gravar(&foto(300.0, 500.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join("jogando-criado.png"));
+        gravar(&foto(240.0, 860.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| super::super::hierarchy::tree(ui, &mut ed)); }), &dir.join("jogando-lista.png"));
+        (ed.mode, ed.live, ed.selected) = (Mode::Edit, Default::default(), Some("raft".into()));
         gravar(&foto(240.0, 860.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| crate::panels::hierarchy::tree(ui, &mut ed)); }), &dir.join("hierarquia.png"));
         ed.selected = None;
         gravar(&foto(300.0, 400.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join("inspetor-cena.png"));

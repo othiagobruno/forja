@@ -1,6 +1,6 @@
 //! O documento aberto: cena, selecao, desfazer e sincronia com o disco (onde a IA tambem escreve).
 use bevy::prelude::*;
-use forja_core::{GameObject, Project, Scene, ops, validate::{Issue, validate}};
+use forja_core::{GameObject, Project, Scene, live, ops, validate::{Issue, validate}};
 use std::{collections::HashMap, path::{Path, PathBuf}, time::{Instant, SystemTime}};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -12,7 +12,22 @@ pub enum Tool { Move, Rotate, Scale }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Level { Info, Ai, Ok, Warn, Error }
 /// Pedido que precisa do mundo inteiro do motor.
-pub enum Act { Open(PathBuf), Scene(String), Show, Play, Pause, Stop, Files(Vec<String>) }
+/// `Nudge` poe um numero da transformacao direto no objeto vivo: (objeto, campo, eixo, valor).
+pub enum Act { Open(PathBuf), Scene(String), Show, Play, Pause, Stop, Files(Vec<String>), Nudge(String, &'static str, usize, f32), Restart(String) }
+
+/// O que o jogo rodando mostra agora. Vazio quando parado.
+#[derive(Default)]
+pub struct Playing {
+    /// Posicao, giro em graus e escala do objeto selecionado neste quadro
+    pub pose: Option<(String, [[f32; 3]; 3])>,
+    /// Criados pelo jogo: somem ao parar e nao vao para a cena
+    pub born: Vec<GameObject>,
+    /// Estao na cena, mas o jogo ja destruiu
+    pub gone: std::collections::HashSet<String>,
+    /// O jogo foi para outra cena: o que muda aqui so vale na proxima vez
+    pub elsewhere: bool,
+    pub looked: Option<Instant>,
+}
 
 /// Um script aberto numa aba. `conflict` guarda a versao que a IA gravou enquanto havia mudanca local.
 /// `goto` pede para a aba levar o cursor a esta linha (a partir de 1) no proximo quadro.
@@ -40,6 +55,27 @@ pub struct Doc {
     polled: Instant,
     /// Objetos que a IA acabou de mexer, para piscarem na tela
     pub flash: HashMap<String, Instant>,
+    /// Tempo real: watcher, servidor local e assinatura do hub. Liga no primeiro poll() (so o app
+    /// chama), para os testes que abrem a Ilha nao abrirem porta nem vigiarem a pasta.
+    live: Option<Live>,
+}
+
+/// O que mantem o tempo real de pe enquanto o documento esta aberto. Ao fechar, tudo cai junto.
+struct Live {
+    rx: std::sync::Mutex<std::sync::mpsc::Receiver<std::sync::Arc<live::Patch>>>,
+    watching: bool,
+    _watch: Option<std::sync::Mutex<forja_core::watch::Watch>>,
+    _net: Option<live::net::Server>,
+}
+impl Live {
+    fn start(root: &Path, notes: &mut Vec<(Level, String)>) -> Live {
+        let hub = live::Hub::global();
+        // Assina antes de ligar o watcher, para nao perder nada do comeco.
+        let rx = hub.subscribe("editor").into();
+        let w = forja_core::watch::start(root, hub).map_err(|e| notes.push((Level::Warn, format!("Tempo real: sem vigiar a pasta ({e}); a tela confere o disco a cada 1/3 s."))));
+        let n = live::net::serve(root, hub).map_err(|e| notes.push((Level::Warn, e)));
+        Live { rx, watching: w.is_ok(), _watch: w.ok().map(Into::into), _net: n.ok() }
+    }
 }
 
 #[derive(Resource)]
@@ -47,6 +83,7 @@ pub struct Ed {
     pub doc: Option<Doc>,
     pub selected: Option<String>,
     pub mode: Mode,
+    pub live: Playing,
     pub tab: Tab,
     pub tool: Tool,
     pub device: usize,
@@ -79,7 +116,7 @@ impl Default for Ed {
     fn default() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
+        Self { doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
             new_name: "Meu Jogo".into(), recent: recent.into_iter().filter(|p| p.join("forja.json").is_file()).collect(), show_ai: false, problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
 }
@@ -92,10 +129,11 @@ impl Ed {
         let _ = ops::write(&recent_file(), &serde_json::to_string(&self.recent).unwrap());
     }
     pub fn object(&self) -> Option<&GameObject> { let s = self.selected.as_ref()?; self.doc.as_ref()?.scene.objects.iter().find(|o| &o.id == s) }
-    /// Mudanca feita pela pessoa: aparece ja, e e gravada quando ela solta.
+    /// O objeto selecionado foi criado pelo jogo: da para ver, nao para editar.
+    pub fn born(&self) -> Option<&GameObject> { let s = self.selected.as_ref()?; self.live.born.iter().find(|o| &o.id == s) }
+    /// Mudanca feita pela pessoa: aparece ja, tambem no jogo rodando, e e gravada quando ela solta.
     pub fn edit(&mut self, f: impl FnOnce(&mut Scene)) {
         let Some(d) = &mut self.doc else { return };
-        if self.mode != Mode::Edit { return; }
         match &mut d.base { Some(b) => b.1 = Instant::now(), None => d.base = Some((d.scene.clone(), Instant::now())) }
         f(&mut d.scene);
         self.acts.push(Act::Show);
@@ -127,7 +165,6 @@ impl Ed {
         show
     }
     pub fn step(&mut self, back: bool) {
-        if self.mode != Mode::Edit { return; }
         self.commit(true);
         // A pessoa pediu para desfazer algo que ja via, nao a mudanca que chegou agora.
         if self.catch_up() { self.say(Level::Info, "A cena acabou de mudar por fora. Desfaça de novo se quiser voltar essa mudança."); return; }
@@ -149,14 +186,14 @@ impl Ed {
         let d = self.doc.as_mut().unwrap();
         if back { d.redo[at].files = files } else { d.undo[at].files = files }
         if let Some((old, new)) = name && self.selected.as_ref() == Some(&old) { self.selected = Some(new); }
-        if self.object().is_none() { self.selected = None; }
+        if self.object().is_none() && self.born().is_none() { self.selected = None; }
         self.say(Level::Info, format!("{}: {what}.", if back { "Desfeito" } else { "Refeito" }));
         if let Err(e) = r { self.say(Level::Error, e); }
         self.acts.push(Act::Show);
     }
     /// Muda a cena e scripts juntos, num passo so de desfazer. Devolve quantos scripts mudaram.
     pub fn edit_files(&mut self, files: Vec<Edit>, f: impl FnOnce(&mut Scene)) -> usize {
-        if self.mode != Mode::Edit || self.doc.is_none() { return 0; }
+        if self.doc.is_none() { return 0; }
         self.commit(true);
         self.catch_up();
         let back = self.write_files(files);
@@ -187,13 +224,17 @@ impl Ed {
     }
     pub fn can(&self) -> (bool, bool) { self.doc.as_ref().map(|d| (!d.undo.is_empty() || d.base.is_some(), !d.redo.is_empty())).unwrap_or_default() }
 
-    /// Confere o disco 3 vezes por segundo. A IA escreve pelo MCP e a tela acompanha.
+    /// Confere o disco quando o hub avisa que algo mudou (IA pelo MCP, outro programa, celular).
+    /// Sem aviso, confere a cada 2 s por garantia; sem watcher, a cada 1/3 s como antes.
     pub fn poll(&mut self) {
         let Some(d) = &mut self.doc else { return };
-        if d.polled.elapsed().as_millis() < 330 { return; }
+        let mut notes = vec![];
+        let l = d.live.get_or_insert_with(|| Live::start(&d.root, &mut notes));
+        let news = l.rx.lock().unwrap().try_iter().count();
+        let every = if l.watching { 2000 } else { 330 };
+        if news == 0 && notes.is_empty() && d.polled.elapsed().as_millis() < every { return; }
         d.polled = Instant::now();
         d.flash.retain(|_, t| t.elapsed().as_secs_f32() < 2.5);
-        let mut notes = vec![];
         let mut reload = vec![];
         d.scenes = ops::list_scenes(&d.root);
         d.files = list_files(&d.root);
@@ -219,7 +260,7 @@ impl Ed {
         }
         for (l, m) in notes { self.say(l, m); }
         if !reload.is_empty() { self.acts.push(Act::Files(reload)); }
-        if show { if self.object().is_none() { self.selected = None; } self.acts.push(Act::Show); }
+        if show { if self.object().is_none() && self.born().is_none() { self.selected = None; } self.acts.push(Act::Show); }
     }
 }
 fn list_files(root: &Path) -> Vec<String> {
@@ -298,7 +339,7 @@ impl Doc {
         let disk = std::fs::read_to_string(ops::scene_path(&root, &name)?).map_err(|e| e.to_string())?;
         let files = list_files(&root);
         let stamps = files.iter().filter_map(|f| Some((f.clone(), std::fs::metadata(root.join(f)).ok()?.modified().ok()?))).collect();
-        Ok(Doc { issues: validate(&root, &scene), scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), root })
+        Ok(Doc { issues: validate(&root, &scene), scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), live: None, root })
     }
     fn save(&mut self) -> Result<(), String> {
         // Guarda o que gravou, sem reler: uma mudanca da IA logo depois continua visivel para o absorb().
@@ -341,6 +382,29 @@ mod tests {
         of(&disk(ed))
     }
 
+    /// Tempo real: a mudanca da IA aparece na tela pelo hub, bem antes da conferida de 2 s.
+    #[test]
+    fn ai_change_shows_up_through_the_hub() {
+        let mut ed = open("live");
+        ed.poll();
+        let root = ed.doc.as_ref().unwrap().root.clone();
+        assert!(root.join(live::net::FILE).exists(), "servidor local aberto");
+        std::thread::sleep(std::time::Duration::from_millis(150)); // o watcher comeca a ouvir
+        ed.poll();
+        let t = Instant::now();
+        ai(&ed, serde_json::json!({"id": "torre"}));
+        while !ed.doc.as_ref().unwrap().scene.objects.iter().any(|o| o.id == "torre") && t.elapsed().as_millis() < 1500 {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            ed.poll();
+        }
+        eprintln!("disco -> tela do editor: {:?}", t.elapsed());
+        assert!(t.elapsed().as_millis() < 500, "demorou {:?}", t.elapsed());
+        assert!(ed.doc.as_ref().unwrap().flash.contains_key("torre"));
+        ed.doc = None;
+        assert!(!root.join(live::net::FILE).exists(), "fechar o projeto fecha o servidor");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn edit_without_change_is_not_a_step() {
         let mut ed = open("vazio");
@@ -349,6 +413,24 @@ mod tests {
         ed.edit(|_| {});
         ed.step(true);
         assert_eq!(see(&ed).0, 0.0, "o desfazer pegou um passo vazio");
+    }
+    /// Com o jogo rodando da para editar e desfazer; o que ele criou so se ve, e o que destruiu some da lista.
+    #[test]
+    fn edit_while_playing() {
+        let mut ed = open("jogando");
+        ed.mode = Mode::Play;
+        drag(&mut ed, 3.0);
+        ed.commit(true);
+        assert_eq!(see(&ed).0, 3.0);
+        assert!(ed.acts.iter().any(|a| matches!(a, Act::Show)), "o jogo precisa receber a mudanca");
+        ed.step(true);
+        assert_eq!(see(&ed).0, 0.0);
+        ed.live.born = vec![serde_json::from_value(serde_json::json!({"id": "moeda#1"})).unwrap()];
+        ed.selected = Some("moeda#1".into());
+        let n = disk(&ed).objects.len();
+        crate::panels::hierarchy::delete(&mut ed);
+        crate::panels::hierarchy::duplicate(&mut ed);
+        assert_eq!((disk(&ed).objects.len(), ed.selected.as_deref()), (n, Some("moeda#1")));
     }
     #[test]
     fn log_follows_undo_and_redo() {

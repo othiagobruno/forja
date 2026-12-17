@@ -11,7 +11,6 @@ pub const BLUE: Color32 = c::INFO;
 pub const BG: Color32 = c::BG_APP;
 pub const PANEL: Color32 = c::BG_PANEL;
 pub const CARD: Color32 = c::BG_ELEVATED;
-pub const LINE: Color32 = c::BORDER_DEFAULT;
 pub const TEXT: Color32 = c::TEXT_PRIMARY;
 pub const DIM: Color32 = c::TEXT_SECONDARY;
 

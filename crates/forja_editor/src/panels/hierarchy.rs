@@ -1,6 +1,6 @@
 //! Painel da esquerda: arvore de objetos da cena, menu Adicionar e lista de scripts.
 use super::{code::open_code, inspector};
-use crate::{doc::*, ds::{fields::section, fonts::icons_family, tokens::{color, radius, size, text}}, theme::*};
+use crate::{doc::*, ds::{fields::section, fonts::icons_family, textos, tokens::{color, radius, size, text}}, theme::*};
 use bevy::prelude::{EulerRot, GlobalTransform, Quat, Transform};
 use bevy_egui::egui::{self, Align, Color32, FontId, Key, Layout, Modifiers, RichText, text::LayoutJob};
 use egui_phosphor::regular as ph;
@@ -21,6 +21,7 @@ pub struct Tree {
     /// O ultimo clique foi aqui, entao setas e F com Command sao da arvore
     focus: bool,
 }
+impl Tree { pub fn focused(&self) -> bool { self.focus } }
 /// Quem ainda cita o nome antigo depois de renomear.
 struct Renamed { old: String, new: String, scripts: Vec<String>, params: Vec<String>, scenes: Vec<String> }
 
@@ -66,8 +67,14 @@ pub fn family(ed: &Ed, id: &str) -> Vec<String> {
     while i < v.len() { let p = v[i].clone(); v.extend(objs.iter().filter(|o| o.parent.as_ref() == Some(&p)).map(|o| o.id.clone())); i += 1; }
     v
 }
-pub fn delete(ed: &mut Ed) { if let Some(id) = ed.selected.take() { let f = family(ed, &id); ed.edit(|s| s.objects.retain(|o| !f.contains(&o.id))); ed.commit(true); } }
+pub fn delete(ed: &mut Ed) {
+    if read_only(ed) { return; }
+    if let Some(id) = ed.selected.take() { let f = family(ed, &id); ed.edit(|s| s.objects.retain(|o| !f.contains(&o.id))); ed.commit(true); }
+}
+/// Objeto criado pelo jogo nao esta na cena: avisa em vez de fingir que mudou.
+fn read_only(ed: &mut Ed) -> bool { let b = ed.born().is_some(); if b { ed.say(Level::Info, "Este objeto foi criado pelo jogo e some ao parar. Mude o molde dele."); } b }
 pub fn duplicate(ed: &mut Ed) {
+    if read_only(ed) { return; }
     let Some(id) = ed.selected.clone() else { return };
     let fam = family(ed, &id);
     let mut names = std::collections::HashMap::new();
@@ -178,9 +185,9 @@ fn icon(c: &Components) -> &'static str {
 
 /// Uma linha visivel: indice do objeto, nivel e, quando tem filhos, se esta aberto.
 type Row = (usize, usize, Option<bool>);
-fn rows(objs: &[GameObject], closed: &HashSet<String>, search: &str) -> Vec<Row> {
+fn rows(objs: &[&GameObject], closed: &HashSet<String>, search: &str) -> Vec<Row> {
     if !search.is_empty() { return objs.iter().enumerate().filter(|(_, o)| found(&o.id, search).is_some()).map(|(i, _)| (i, 0, None)).collect(); }
-    struct Walk<'a> { objs: &'a [GameObject], kids: HashMap<Option<&'a str>, Vec<usize>>, closed: &'a HashSet<String>, seen: Vec<bool>, out: Vec<Row> }
+    struct Walk<'a> { objs: &'a [&'a GameObject], kids: HashMap<Option<&'a str>, Vec<usize>>, closed: &'a HashSet<String>, seen: Vec<bool>, out: Vec<Row> }
     impl Walk<'_> {
         fn go(&mut self, i: usize, deep: usize, show: bool) {
             if std::mem::replace(&mut self.seen[i], true) { return; }
@@ -207,20 +214,20 @@ fn found(name: &str, q: &str) -> Option<std::ops::Range<usize>> {
         .map(|i| c[i].0..c.get(i + q.len()).map_or(name.len(), |x| x.0))
 }
 
-enum Do { Rename(String), Duplicate, Delete, Template(bool), Copy(String), Inside(String, &'static str, Value), Move(String, Drop), Toggle(String) }
+enum Do { Rename(String), Duplicate, Delete, Template(bool), Copy(String), Inside(String, &'static str, Value), Move(String, Drop), Toggle(String), Keep, Restart(String) }
 
 /// Teclas da arvore: F2 ou Enter renomeia, setas andam, Command+F busca.
 fn keys(ui: &egui::Ui, ed: &mut Ed, rows: &[Row], find: egui::Id) {
     if ed.tab == Tab::Code || ui.ctx().egui_wants_keyboard_input() { return; }
     let hit = |m: Modifiers, k: Key| ui.input_mut(|i| i.consume_key(m, k));
     if ed.tree.focus && hit(Modifiers::COMMAND, Key::F) { ui.memory_mut(|m| m.request_focus(find)); return; }
-    if ed.mode == Mode::Edit && let Some(id) = ed.selected.clone() && (hit(Modifiers::NONE, Key::F2) || ed.tree.focus && hit(Modifiers::NONE, Key::Enter)) {
+    if let Some(id) = ed.selected.clone() && ed.born().is_none() && (hit(Modifiers::NONE, Key::F2) || ed.tree.focus && hit(Modifiers::NONE, Key::Enter)) {
         ed.tree.editing = Some((id.clone(), id, false));
         ed.tree.reveal = true;
         return;
     }
     if !ed.tree.focus || rows.is_empty() { return; }
-    let objs = &ed.doc.as_ref().unwrap().scene.objects;
+    let objs = seen(ed);
     let at = ed.selected.as_ref().and_then(|s| rows.iter().position(|r| &objs[r.0].id == s));
     let next = if hit(Modifiers::NONE, Key::ArrowDown) { Some(at.map_or(0, |i| (i + 1).min(rows.len() - 1))) } else if hit(Modifiers::NONE, Key::ArrowUp) { Some(at.map_or(0, |i| i.saturating_sub(1))) } else { None };
     if let Some(n) = next { let id = objs[rows[n].0].id.clone(); select(ed, Some(id)); ed.tree.reveal = true; return; }
@@ -234,18 +241,20 @@ fn select(ed: &mut Ed, id: Option<String>) {
     let molde = |e: &Ed| e.object().is_some_and(|o| !o.active);
     let was = molde(ed);
     ed.selected = id;
-    if was || molde(ed) { ed.acts.push(Act::Show); }
+    if ed.mode == Mode::Edit && (was || molde(ed)) { ed.acts.push(Act::Show); }
 }
 
+/// O que a lista mostra. Com o jogo rodando entram os objetos que ele criou e saem os que destruiu.
+fn seen(ed: &Ed) -> Vec<&GameObject> { ed.doc.iter().flat_map(|d| &d.scene.objects).filter(|o| !ed.live.gone.contains(&o.id)).chain(&ed.live.born).collect() }
+
 pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
-    let edit = ed.mode == Mode::Edit;
     let area = ui.max_rect();
     if ui.input(|i| i.pointer.any_pressed()) { ed.tree.focus = ui.input(|i| i.pointer.interact_pos()).is_some_and(|p| area.contains(p)); }
     let mut new = None;
     ui.horizontal(|ui| {
         ui.set_height(size::PANEL_HEADER);
         section(ui, "Objetos");
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.add_enabled_ui(edit, |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text("Adicionar objeto") }));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text("Adicionar objeto") });
     });
     if let Some((id, c)) = new { add(ed, id, c, None); }
 
@@ -272,15 +281,16 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         let (mut up, mut left) = (Some(id.as_str()), d.scene.objects.len());
         while let Some(o) = up.and_then(|p| d.scene.objects.iter().find(|o| o.id == p)) && left > 0 { left -= 1; up = o.parent.as_deref(); if let Some(p) = up { ed.tree.closed.remove(p); } }
     }
-    let list = rows(&ed.doc.as_ref().unwrap().scene.objects, &ed.tree.closed, &q);
+    let list = rows(&seen(ed), &ed.tree.closed, &q);
     keys(ui, ed, &list, find);
     let d = ed.doc.as_ref().unwrap();
-    let objs = &d.scene.objects;
     let files: Vec<String> = d.files.iter().filter(|f| f.ends_with(".rhai")).cloned().collect();
     let mut pick = None;
     let mut name_error = None;
     let mut editing = ed.tree.editing.take();
     let reveal = std::mem::take(&mut ed.tree.reveal);
+    let d = ed.doc.as_ref().unwrap();
+    let objs = seen(ed);
     let card = if ed.tree.renamed.is_some() { 150.0 } else { 0.0 };
     let h = (ui.available_height() - 40.0 - size::ROW * files.len().min(6) as f32 - card).max(80.0);
     if list.is_empty() && !q.is_empty() { ui.label(RichText::new(format!("Nenhum objeto com \"{q}\"")).color(color::TEXT_MUTED)); }
@@ -299,7 +309,9 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 ui.ctx().request_repaint();
             }
             for &(i, deep, sub) in &list[range] {
-                let o = &objs[i];
+                let o = objs[i];
+                let born = i >= objs.len() - ed.live.born.len();
+                let edit = !born;
                 let sel = ed.selected.as_ref() == Some(&o.id);
                 let (_, rect) = ui.allocate_space(egui::vec2(ui.available_width(), size::ROW));
                 let r = ui.interact(rect, ui.id().with(("linha", &o.id)), if edit { egui::Sense::click_and_drag() } else { egui::Sense::click() });
@@ -333,19 +345,20 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 }
                 let base = if o.active { TEXT } else { color::TEXT_MUTED };
                 let mut job = LayoutJob::default();
-                let font = || FontId::proportional(text::BODY);
+                let font = |c| egui::TextFormat { italics: born, ..egui::TextFormat::simple(FontId::proportional(text::BODY), c) };
+                let mark = if born { textos::ao_vivo::CRIADO_PELO_JOGO } else if o.active { "" } else { "molde" };
                 let f = found(&o.id, &q).filter(|_| !q.is_empty()).unwrap_or(0..0);
-                for (t, c) in [(&o.id[..f.start], base), (&o.id[f.clone()], color::ACCENT), (&o.id[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, egui::TextFormat::simple(font(), c)); } }
-                let tag = if o.active { 0.0 } else { 46.0 };
+                for (t, c) in [(&o.id[..f.start], base), (&o.id[f.clone()], color::ACCENT), (&o.id[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, font(c)); } }
+                let tag = if born { 100.0 } else if o.active { 0.0 } else { 46.0 };
                 job.wrap = egui::text::TextWrapping::truncate_at_width((rect.right() - at.x - 6.0 - tag).max(20.0));
                 let g = ui.ctx().fonts_mut(|f| f.layout_job(job));
                 p.galley(egui::pos2(at.x, y - g.size().y / 2.0), g, base);
-                if !o.active { p.text(rect.right_center() - egui::vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, "molde", FontId::proportional(text::CAPTION), color::TEXT_MUTED); }
+                if !mark.is_empty() { p.text(rect.right_center() - egui::vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, mark, FontId::proportional(text::CAPTION), color::TEXT_MUTED); }
 
                 if r.clicked() || r.secondary_clicked() { pick = Some(o.id.clone()); }
                 if r.double_clicked() && edit { editing = Some((o.id.clone(), o.id.clone(), false)); }
-                if q.is_empty() { r.dnd_set_drag_payload(o.id.clone()); }
-                if let Some(from) = &dragging && **from != o.id && let Some(m) = ui.input(|i| i.pointer.hover_pos()) && r.contains_pointer() {
+                if q.is_empty() && edit { r.dnd_set_drag_payload(o.id.clone()); }
+                if edit && let Some(from) = &dragging && **from != o.id && let Some(m) = ui.input(|i| i.pointer.hover_pos()) && r.contains_pointer() {
                     let k = (m.y - rect.top()) / rect.height();
                     let to = if k < 0.25 { Drop::Before(o.id.clone()) } else if k > 0.75 { Drop::After(o.id.clone()) } else { Drop::Inside(o.id.clone()) };
                     let line = egui::Stroke::new(2.0, color::ACCENT);
@@ -363,6 +376,13 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                     if item(ui, "Duplicar", "⌘D") { act = Some(Do::Duplicate); }
                     ui.add_enabled_ui(edit, |ui| ui.menu_button("Adicionar dentro", |ui| if let Some((b, c)) = choose(ui) { act = Some(Do::Inside(o.id.clone(), b, c)); }));
                     if item(ui, if o.active { "Transformar em molde" } else { "Usar como objeto normal" }, "") { act = Some(Do::Template(!o.active)); }
+                    if born { if ui.button("Ver o molde").clicked() { pick = o.id.split('#').next().map(Into::into); } }
+                    else if ed.mode != Mode::Edit {
+                        ui.separator();
+                        if ui.button(textos::ao_vivo::GUARDAR_ESTADO).clicked() { act = Some(Do::Keep); }
+                        if ui.button(textos::ao_vivo::REINICIAR_OBJETO).clicked() { act = Some(Do::Restart(o.id.clone())); }
+                        ui.separator();
+                    }
                     if ui.button("Copiar nome").clicked() { act = Some(Do::Copy(o.id.clone())); }
                     ui.separator();
                     if item(ui, "Excluir", "⌫") { act = Some(Do::Delete); }
@@ -391,6 +411,12 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         Some(Do::Duplicate) => duplicate(ed),
         Some(Do::Delete) => delete(ed),
         Some(Do::Template(on)) => if let Some(id) = ed.selected.clone() { ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { o.active = on; }); ed.commit(true); },
+        Some(Do::Restart(id)) => ed.acts.push(Act::Restart(id)),
+        Some(Do::Keep) => if let Some((id, [p, r, s])) = ed.live.pose.clone() {
+            ed.edit(|x| if let Some(o) = x.objects.iter_mut().find(|o| o.id == id) { (o.position, o.rotation, o.scale) = (p, r, s); });
+            ed.commit(true);
+            ed.say(Level::Ok, format!("\"{id}\" vai começar onde está agora."));
+        },
         Some(Do::Copy(n)) => ui.ctx().copy_text(n),
         Some(Do::Inside(p, b, c)) => add(ed, b, c, Some(p)),
         Some(Do::Toggle(n)) => if !ed.tree.closed.remove(&n) { ed.tree.closed.insert(n); },
@@ -425,7 +451,7 @@ fn renamed_card(ui: &mut egui::Ui, ed: &mut Ed) {
         ui.label(RichText::new(format!("O nome antigo ainda é usado em: {}.", who.join(", "))).small().color(DIM));
         if !r.scenes.is_empty() { ui.label(RichText::new(format!("Atenção: também há um \"{}\" na cena {}. Se ela usa estes scripts, renomeie lá também.", r.old, r.scenes.join(", "))).small().color(YELLOW)); }
         ui.horizontal(|ui| {
-            go = ui.add_enabled(ed.mode == Mode::Edit, egui::Button::new("Atualizar nos scripts")).clicked();
+            go = ui.button("Atualizar nos scripts").clicked();
             close = ui.button("Agora não").clicked();
         });
     });
@@ -477,7 +503,7 @@ mod tests {
     #[test]
     fn rows_show_every_object() {
         let s = scene(json!([{"id": "a"}, {"id": "b", "parent": "a"}, {"id": "orfao", "parent": "nada"}, {"id": "x", "parent": "y"}, {"id": "y", "parent": "x"}]));
-        let ids = |c: &[&str], q: &str| rows(&s.objects, &c.iter().map(|s| s.to_string()).collect(), q).into_iter().map(|(i, d, _)| (s.objects[i].id.as_str(), d)).collect::<Vec<_>>();
+        let ids = |c: &[&str], q: &str| rows(&s.objects.iter().collect::<Vec<_>>(), &c.iter().map(|s| s.to_string()).collect(), q).into_iter().map(|(i, d, _)| (s.objects[i].id.as_str(), d)).collect::<Vec<_>>();
         assert_eq!(ids(&[], ""), [("a", 0), ("b", 1), ("orfao", 0), ("x", 0), ("y", 1)]);
         assert_eq!(ids(&["a"], ""), [("a", 0), ("orfao", 0), ("x", 0), ("y", 1)]);
         assert_eq!(ids(&[], "ORF"), [("orfao", 0)]);

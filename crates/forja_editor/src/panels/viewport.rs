@@ -1,5 +1,5 @@
 //! Area central: cena com camera livre e alcas, ou o jogo rodando dentro de uma tela de celular.
-use crate::{doc::*, ds::{icons::{self, icon}, tokens::{color as tk, radius, space, text as tt}}, theme::*};
+use crate::{doc::*, ds::{icons, textos, tokens::{color as tk, radius, space, text as tt}, widgets::{Button, Segmented, Variant}}};
 use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
 use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
 use forja_core::{GameObject, Orientation};
@@ -10,8 +10,8 @@ pub const DEVICES: [(&str, f32, f32); 4] = [("iPhone", 393.0, 852.0), ("iPhone P
 #[derive(Component)]
 pub struct EditorCam;
 #[derive(Resource)]
-pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, touching: bool }
-impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, touching: false } } }
+pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, touching: bool, fps: f32, stats: bool }
+impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, touching: false, fps: 0.0, stats: true } } }
 struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3 }
 
 pub fn spawn_camera(mut cmd: Commands) {
@@ -36,6 +36,7 @@ pub struct Stage<'w, 's> {
     rays: MeshRayCast<'w, 's>,
     touch: MessageWriter<'w, TouchInput>,
     gizmos: Gizmos<'w, 's>,
+    clock: Res<'w, Time<Real>>,
     sky: Res<'w, ClearColor>,
 }
 
@@ -70,7 +71,7 @@ impl Stage<'_, '_> {
 
 pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let area = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(area, 0, BG);
+    ui.painter().rect_filled(area, 0, tk::BG_APP);
     let (_, mut w, mut h) = DEVICES[ed.device];
     if ed.landscape { (w, h) = (h, w); }
     let bezel = 12.0;
@@ -79,15 +80,17 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     st.activate(false);
     let tex = st.fit(egui::vec2(w, h), k * ui.ctx().pixels_per_point());
     let p = ui.painter();
-    p.rect_filled(rect.expand(bezel), 34, Color32::from_rgb(8, 9, 11));
-    p.rect_stroke(rect.expand(bezel), 34, Stroke::new(1.5, if ed.mode == Mode::Play { GREEN } else { LINE }), StrokeKind::Outside);
-    egui::Image::new((tex, rect.size())).corner_radius(24).paint_at(ui, rect);
+    // Moldura do aparelho: borda fina, verde so enquanto o jogo roda.
+    p.rect_filled(rect.expand(bezel), DEVICE_RADIUS + bezel as u8, tk::BG_SIDEBAR);
+    p.rect_stroke(rect.expand(bezel), DEVICE_RADIUS + bezel as u8, Stroke::new(1.0, if ed.mode == Mode::Play { tk::SUCCESS } else { tk::BORDER_SUBTLE }), StrokeKind::Outside);
+    egui::Image::new((tex, rect.size())).corner_radius(DEVICE_RADIUS).paint_at(ui, rect);
+    if ed.mode == Mode::Play { stats(ui, area, st); }
     let r = ui.allocate_rect(rect, Sense::click_and_drag());
     if ed.mode != Mode::Play {
         st.view.touching = false;
         if ed.mode == Mode::Edit {
-            let t = egui::Rect::from_center_size(rect.center(), egui::vec2(150.0, 40.0));
-            if ui.put(t, egui::Button::new((icon(icons::PLAY).color(Color32::BLACK), egui::RichText::new("Jogar aqui").strong().color(Color32::BLACK))).fill(GREEN)).clicked() { ed.acts.push(Act::Play); }
+            let t = egui::Rect::from_center_size(rect.center(), egui::vec2(160.0, 40.0));
+            if ui.put(t, Button::new(textos::jogo::JOGAR_AQUI).icon(icons::PLAY).variant(Variant::Primary)).clicked() { ed.acts.push(Act::Play); }
         }
         return;
     }
@@ -98,6 +101,30 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let phase = if down && !st.view.touching && r.contains_pointer() { TouchPhase::Started } else if down && st.view.touching { TouchPhase::Moved } else if st.view.touching { TouchPhase::Ended } else { return };
     st.view.touching = phase != TouchPhase::Ended;
     st.touch.write(TouchInput { phase, position: at, window: Entity::PLACEHOLDER, force: None, id: 1 });
+}
+
+/// Canto da tela do aparelho, como num celular de verdade (nao e um raio de interface).
+const DEVICE_RADIUS: u8 = 24;
+
+/// FPS e objetos no canto da aba Jogo, fora da tela do aparelho. Clicar alterna entre curto e completo.
+fn stats(ui: &mut egui::Ui, area: egui::Rect, st: &mut Stage) {
+    let dt = st.clock.delta_secs();
+    if dt > 0.0 { st.view.fps = if st.view.fps == 0.0 { 1.0 / dt } else { st.view.fps * 0.9 + 0.1 / dt }; }
+    let fps = st.view.fps.round();
+    let t = if st.view.stats { format!("{fps} fps · {:.1} ms · {} objetos", 1000.0 / st.view.fps.max(1.0), st.things.iter().count()) } else { format!("{fps} fps") };
+    let r = pill(ui.painter(), area.left_top() + egui::vec2(space::S12, space::S12), Align2::LEFT_TOP, &t, &mut vec![]);
+    if ui.interact(r, ui.id().with("fps"), Sense::click()).on_hover_text(textos::jogo::MOSTRAR_FPS).clicked() { st.view.stats = !st.view.stats; }
+}
+
+/// Ferramentas Mover, Girar e Escala flutuando no canto superior esquerdo da cena.
+fn tools(ui: &mut egui::Ui, rect: egui::Rect, ed: &mut Ed) {
+    const ALL: [Tool; 3] = [Tool::Move, Tool::Rotate, Tool::Scale];
+    let opts = [(icons::MOVE, textos::cena::FERRAMENTA_MOVER, "W"), (icons::ROTATE, textos::cena::FERRAMENTA_GIRAR, "E"), (icons::SCALE, textos::cena::FERRAMENTA_ESCALA, "R")];
+    let mut i = ALL.iter().position(|t| *t == ed.tool).unwrap_or(0);
+    egui::Area::new(ui.id().with("ferramentas")).fixed_pos(rect.left_top() + egui::vec2(space::S12, space::S12)).show(ui.ctx(), |ui| {
+        ui.add(Segmented::new(&mut i, &opts));
+        ed.tool = ALL[i];
+    });
 }
 
 const AXES: [Vec3; 3] = [Vec3::X, Vec3::Y, Vec3::Z];
@@ -147,7 +174,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let mut placed = vec![];
     for (id, q, col) in dots {
         p.circle(q, 5.0, col, Stroke::new(1.5, Color32::BLACK));
-        tag_avoiding(&p, q + egui::vec2(11.0, 0.0), Align2::LEFT_CENTER, &id, &mut placed);
+        pill(&p, q + egui::vec2(space::S12, 0.0), Align2::LEFT_CENTER, &id, &mut placed);
         chips.push((id, q));
     }
     let boxed = |id: &str, col: Color32, w: f32| {
@@ -156,8 +183,8 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         let v: Vec<Option<Pos2>> = (0..8).map(|i| show(g.transform_point(c + h * Vec3::new(if i & 1 == 0 { -1.0 } else { 1.0 }, if i & 2 == 0 { -1.0 } else { 1.0 }, if i & 4 == 0 { -1.0 } else { 1.0 })))).collect();
         for (a, b) in [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)] { if let (Some(a), Some(b)) = (v[a], v[b]) { p.line_segment([a, b], Stroke::new(w, col)); } }
     };
-    if let Some(d) = &ed.doc { for (id, t) in &d.flash { boxed(id, BLUE.gamma_multiply((1.0 - t.elapsed().as_secs_f32() / 2.5).max(0.0)), 2.0); } }
-    if let Some(s) = &ed.selected { boxed(s, ACCENT, 1.5); }
+    if let Some(d) = &ed.doc { for (id, t) in &d.flash { boxed(id, tk::INFO.gamma_multiply((1.0 - t.elapsed().as_secs_f32() / 2.5).max(0.0)), 2.0); } }
+    if let Some(s) = &ed.selected { boxed(s, tk::ACCENT, 1.5); }
 
     // Alcas do objeto selecionado.
     let sel = ed.selected.clone().and_then(|s| { let e = *st.index.0.get(&s)?; let g = *st.things.get(e).ok()?.1; Some((s, e, g)) })
@@ -174,7 +201,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
             let near = mouse.is_some_and(|m| line.windows(2).any(|s| seg_dist(m, s[0], s[1]) < 7.0));
             let on = st.view.drag.as_ref().map(|d| d.axis == i).unwrap_or(near && hot.is_none());
             if near && hot.is_none() { hot = Some(i); }
-            let s = Stroke::new(if on { 4.5 } else { 2.8 }, if on { YELLOW } else { COLORS[i] });
+            let s = Stroke::new(if on { 4.5 } else { 2.8 }, if on { tk::WARNING } else { COLORS[i] });
             for w in line.windows(2) { p.line_segment([w[0], w[1]], s); }
             if let (true, Some(q)) = (ed.tool != Tool::Rotate, line.last()) {
                 if ed.tool == Tool::Scale { p.rect_filled(egui::Rect::from_center_size(*q, egui::vec2(11.0, 11.0)), 2, s.color); } else { p.circle_filled(*q, 6.5, s.color); }
@@ -215,7 +242,8 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let f = ui.input(|i| i.key_pressed(egui::Key::F)) && !ui.ctx().egui_wants_keyboard_input();
     if (f || r.double_clicked()) && let Some((_, _, g)) = &sel { st.view.target = g.translation(); st.view.dist = st.view.dist.min(14.0); }
     orientation_gizmo(ui, rect, &mut st.view);
-    tag(&p, rect.left_bottom() + egui::vec2(14.0, -14.0), Align2::LEFT_BOTTOM, "Arraste: girar   |   Botão direito ou Alt: mover   |   Rolar: zoom   |   F: focar   |   Shift: encaixar");
+    pill(&p, rect.left_bottom() + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_NAVEGACAO, &mut vec![]);
+    if ed.mode == Mode::Edit { tools(ui, rect, ed); }
 }
 fn cam_rot(v: &View) -> Quat { Quat::from_euler(EulerRot::YXZ, v.yaw, -v.pitch, 0.0) }
 
@@ -284,20 +312,20 @@ fn axis_view(i: usize, s: f32) -> (f32, f32) {
 }
 /// Ceu claro pela luminancia (Rec. 709).
 fn is_light(c: Color) -> bool { let c = c.to_srgba(); 0.2126 * c.red + 0.7152 * c.green + 0.0722 * c.blue > 0.5 }
-/// Texto com fundo escuro, legivel sobre qualquer cena.
-fn tag(p: &egui::Painter, at: Pos2, a: Align2, t: &str) { tag_avoiding(p, at, a, t, &mut vec![]); }
-/// Como `tag`, mas desce o rotulo ate nao cobrir os que ja foram desenhados.
-fn tag_avoiding(p: &egui::Painter, at: Pos2, a: Align2, t: &str, placed: &mut Vec<egui::Rect>) {
+/// Pilula de texto sobre a cena (Brasa 2.0 §2.5): legivel em qualquer fundo.
+/// Desce ate nao cobrir as que ja foram desenhadas em `placed`.
+fn pill(p: &egui::Painter, at: Pos2, a: Align2, t: &str, placed: &mut Vec<egui::Rect>) -> egui::Rect {
     let g = p.layout_no_wrap(t.into(), FontId::proportional(tt::CAPTION), tk::TEXT_PRIMARY);
-    let pad = egui::vec2(5.0, 2.0);
+    let pad = egui::vec2(space::S8, space::S2);
     let mut r = a.anchor_size(at, g.size()).expand2(pad);
     for _ in 0..8 {
         if !placed.iter().any(|o| o.intersects(r)) { break; }
         r = r.translate(egui::vec2(0.0, r.height() + space::S2));
     }
     placed.push(r);
-    p.rect_filled(r, radius::XS, tk::BG_ELEVATED);
+    p.rect_filled(r, radius::FULL, tk::BG_ELEVATED.gamma_multiply(0.9));
     p.galley(r.min + pad, g, tk::TEXT_PRIMARY);
+    r
 }
 fn write_back(o: &mut GameObject, t: Transform, tool: Tool) {
     let r = |v: f32| (v * 1000.0).round() / 1000.0;
