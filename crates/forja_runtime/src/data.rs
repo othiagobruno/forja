@@ -44,6 +44,7 @@ impl Store {
         errors
     }
     pub fn len(&self) -> usize { self.raw.len() }
+    pub fn is_empty(&self) -> bool { self.raw.is_empty() }
 
     fn table(&mut self, name: &str) -> Result<&Table, String> {
         if !self.ready.contains_key(name) {
