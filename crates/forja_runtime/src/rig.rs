@@ -27,20 +27,85 @@ pub enum Order {
     Rail(String),
     /// Para o passeio e volta para casa.
     RailStop,
+    /// Plano da lista `shots` ou de `camera_shot`: tipo pronto, objeto, trilho ou a propria camera.
+    Plan(core::CameraShot),
+    /// Camera lenta: 1 = normal.
+    TimeScale(f32),
 }
+
+/// Tipo pronto de plano: a pose sai do alvo a cada quadro, sem objeto na cena.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Kind { Chase, Side, Top, Low, Orbit, Fixed, Dolly, Crane }
+impl Kind {
+    fn parse(s: &str) -> Option<Self> {
+        Some(match s { "chase" => Self::Chase, "side" => Self::Side, "top" => Self::Top, "low" => Self::Low, "orbit" => Self::Orbit,
+            "fixed" => Self::Fixed, "dolly" => Self::Dolly, "crane" => Self::Crane, _ => return None })
+    }
+    /// Distancia, altura e lente (graus) de cada tipo.
+    fn defaults(self) -> (f32, f32, f32) {
+        match self { Self::Chase => (7.0, 2.4, 60.0), Self::Side => (6.0, 1.2, 50.0), Self::Top => (0.0, 20.0, 50.0), Self::Low => (5.0, 0.35, 75.0),
+            Self::Orbit => (8.0, 3.0, 55.0), Self::Fixed => (14.0, 3.0, 40.0), Self::Dolly => (10.0, 1.5, 50.0), Self::Crane => (8.0, 1.0, 55.0) }
+    }
+}
+struct Plan { kind: Kind, target: Entity, d: f32, h: f32, to: Option<f32>, speed: Option<f32>, point: Option<Vec3>, yaw: Option<f32>, clock: f32, theta: Option<f32>, anchor: Option<Vec3>, roll: f32 }
+impl Plan {
+    /// Pose do plano neste quadro, a partir da pose do alvo `p`. `from` e onde a camera estava (orbit comeca dali).
+    fn pose(&mut self, p: Transform, from: Vec3, dt: f32) -> Transform {
+        self.clock += dt;
+        let f = p.rotation * Vec3::NEG_Z;
+        let want = if f.xz().length() > 1e-3 { (-f.x).atan2(-f.z) } else { self.yaw.unwrap_or(0.0) };
+        // Os planos que andam com o alvo viram com atraso, como um cinegrafista de verdade.
+        let lag = if self.kind == Kind::Chase { 0.35 } else { 0.6 };
+        let old = *self.yaw.get_or_insert(want);
+        let d = (want - old + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
+        let yaw = old + d * ease_k(dt, lag);
+        self.yaw = Some(yaw);
+        // Perseguicao inclina ate 5 graus para dentro da curva.
+        let rate = if dt > 0.0 { (yaw - old) / dt } else { 0.0 };
+        self.roll += (5f32.to_radians() * (rate * 0.8).tanh() - self.roll) * ease_k(dt, 0.2);
+        let r = Quat::from_rotation_y(yaw);
+        let c = p.translation;
+        let look = |pos: Vec3, at: Vec3| { let dir = at - pos; if dir.length() < 1e-4 || dir.normalize().y.abs() > 0.999 { Transform::from_translation(pos) } else { Transform::from_translation(pos).looking_at(at, Vec3::Y) } };
+        let ramp = |secs: f32| tween::smooth((self.clock / secs.max(0.01)).clamp(0.0, 1.0));
+        match self.kind {
+            Kind::Chase => { let mut t = look(c + r * Vec3::new(0.0, self.h, self.d), c + Vec3::Y); t.rotation *= Quat::from_rotation_z(self.roll); t }
+            Kind::Side => look(c + r * Vec3::new(self.d, self.h, 0.0), c + Vec3::Y * 0.8),
+            Kind::Top => { let mut t = Transform::from_translation(c + Vec3::Y * self.h); t.look_to(Vec3::NEG_Y, r * Vec3::NEG_Z); t }
+            Kind::Low => look(c + r * Vec3::new(self.d * 0.5, self.h, -self.d), c + Vec3::Y * 0.5),
+            Kind::Orbit => {
+                let th0 = *self.theta.get_or_insert((from.x - c.x).atan2(from.z - c.z));
+                let th = th0 + self.speed.unwrap_or(25.0).to_radians() * self.clock;
+                look(c + Vec3::new(th.sin() * self.d, self.h, th.cos() * self.d), c + Vec3::Y * 0.8)
+            }
+            Kind::Fixed => {
+                let a = *self.anchor.get_or_insert(self.point.unwrap_or(c + r * Vec3::new(self.d * 0.35, self.h, -self.d)));
+                look(a, c + Vec3::Y * 0.8)
+            }
+            Kind::Dolly => {
+                let dist = self.d + (self.to.unwrap_or(self.d * 0.35) - self.d) * ramp(self.speed.unwrap_or(4.0));
+                look(c + r * (Vec3::new(0.35, 0.0, 1.0).normalize() * dist) + Vec3::Y * self.h, c + Vec3::Y * 0.8)
+            }
+            Kind::Crane => {
+                let h = self.h + (self.to.unwrap_or(self.h + 10.0) - self.h) * ramp(self.speed.unwrap_or(5.0));
+                look(c + r * Vec3::new(0.0, h, self.d), c + Vec3::Y * 0.8)
+            }
+        }
+    }
+}
+
 /// Objeto com trilho que comeca sozinho quando o jogo roda.
 #[derive(Component)]
 pub struct PendingRail;
 
 /// O que `camera_info()` le no script.
 #[derive(Clone, Default)]
-pub struct Info { pub zoom: f32, pub shake: f32, pub fade: f32, pub view: String, pub follow: String, pub look: String, pub rail: String }
+pub struct Info { pub zoom: f32, pub shake: f32, pub fade: f32, pub view: String, pub follow: String, pub look: String, pub rail: String, pub time_scale: f32 }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Lens { Fov, Ortho, Other }
 
 /// Troca de camera. Comeco e lente se acertam no primeiro quadro, com a camera ja medida.
-struct Shot { id: String, to: Option<Entity>, from: Option<Transform>, lens: Option<(bool, f32)>, lens_from: f32, lens_to: f32, at: f32, secs: f32, ease: Curva }
+struct Shot { id: String, to: Option<Entity>, plan: Option<Plan>, from: Option<Transform>, lens: Option<(bool, f32)>, lens_from: f32, lens_to: f32, at: f32, secs: f32, ease: Curva }
 
 /// Passeio pelo trilho: o caminho vira uma lista de pontos com a distancia acumulada, medida uma vez.
 struct Ride { id: String, samples: Vec<Vec3>, dist: Vec<f32>, look: Option<String>, curve: Curva, secs: f32, looped: bool, blend: f32, at: f32, turn: Option<Quat> }
@@ -89,6 +154,10 @@ pub struct Rig {
     /// Onde o alvo estava, para o adianto.
     last_target: Option<Vec3>,
     lead: Vec3,
+    /// Com behind: para onde a camera aponta (giro em Y, suavizado), a rapidez da virada e a inclinacao atual.
+    yaw: Option<f32>,
+    turn_rate: f32,
+    roll: f32,
     lens: Option<(Lens, f32)>,
     /// Lente antes do zoom (fov em radianos ou altura da camera 2D).
     now_lens: f32,
@@ -101,7 +170,7 @@ pub struct Rig {
 }
 impl Rig {
     pub fn new(def: core::CameraRig) -> Self {
-        Self { offset: def.offset.map(Vec3::from), def, home: None, written: None, view: None, last_target: None, lead: Vec3::ZERO, lens: None, now_lens: 0.0,
+        Self { offset: def.offset.map(Vec3::from), def, home: None, written: None, view: None, last_target: None, lead: Vec3::ZERO, yaw: None, turn_rate: 0.0, roll: 0.0, lens: None, now_lens: 0.0,
             zoom: (1.0, 1.0, 0.0, 0.0), shake: (0.0, 0.0, 0.0), clock: 0.0, shot: None, ride: None, started: false }
     }
     fn zoom_now(&self) -> f32 { let (from, to, at, secs) = self.zoom; if secs <= 0.0 || at >= secs { to } else { from + (to - from) * tween::smooth(at / secs) } }
@@ -153,6 +222,8 @@ pub fn order(world: &mut World, o: Order) {
         (c.rgb, c.from, c.to, c.at, c.secs) = (rgb, from, to.clamp(0.0, 1.0), 0.0, secs.max(0.0));
         return;
     }
+    if let Order::TimeScale(v) = o { world.resource_mut::<Time<Virtual>>().set_relative_speed(v.clamp(0.05, 4.0)); return; }
+    if let Order::Plan(p) = o { return plan(world, p); }
     let Some(cam) = ensure(world) else { script::error(world, "a cena nao tem camera".into()); return };
     let found = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();
     let lens_of = |w: &World, id: &str| -> Option<(bool, f32)> {
@@ -177,7 +248,7 @@ pub fn order(world: &mut World, o: Order) {
         Order::Follow(id, off) => {
             r.def.follow = (!id.is_empty()).then_some(id);
             r.offset = off;
-            r.last_target = None;
+            (r.last_target, r.yaw) = (None, None);
         }
         Order::Look(id) => r.def.look_at = (!id.is_empty()).then_some(id),
         Order::Shake(force, secs) => {
@@ -190,19 +261,42 @@ pub fn order(world: &mut World, o: Order) {
             let Some(e) = target else { return };
             let to = (e != cam).then_some(e);
             r.ride = None;
-            r.shot = Some(Shot { id: if to.is_some() { id } else { String::new() }, to, from: None, lens: view, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs: secs.max(0.0), ease });
+            r.shot = Some(Shot { id: if to.is_some() { id } else { String::new() }, to, plan: None, from: None, lens: view, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs: secs.max(0.0), ease });
         }
         Order::Rail(_) => { r.shot = None; r.ride = ride; }
         Order::RailStop => if let Some(ride) = r.ride.take() { r.shot = Some(back_home(ride.blend)); },
-        Order::Fade(..) => unreachable!(),
+        Order::Fade(..) | Order::Plan(_) | Order::TimeScale(_) => unreachable!(),
     }
 }
 
+/// Um plano: tipo pronto, trilho, ponto de vista ou a propria camera (volta ao normal).
+fn plan(world: &mut World, p: core::CameraShot) {
+    if let Some(v) = p.time_scale { order(world, Order::TimeScale(v)); }
+    let secs = if p.transition == core::Transition::Cut { 0.0 } else { p.secs.max(0.0) };
+    let found = world.resource::<Index>().0.get(&p.camera).copied();
+    let Some(kind) = Kind::parse(&p.camera) else {
+        match found {
+            Some(e) if world.get::<Obj>(e).is_some_and(|o| o.def.components.camera_rail.is_some()) => order(world, Order::Rail(p.camera)),
+            Some(_) => order(world, Order::To(p.camera, secs, Curva::Smooth)),
+            None => script::error(world, format!("plano: '{}' nao e um tipo ({}) nem um objeto da cena", p.camera, core::SHOT_KINDS.join(", "))),
+        }
+        return;
+    };
+    let Some(t) = p.target.as_deref() else { script::error(world, format!("plano {}: falta o alvo (target)", p.camera)); return };
+    let Some(target) = world.resource::<Index>().0.get(t).copied() else { script::error(world, format!("plano {}: o alvo '{t}' nao existe", p.camera)); return };
+    let Some(cam) = ensure(world) else { script::error(world, "a cena nao tem camera".into()); return };
+    let (d, h, fov) = kind.defaults();
+    let pl = Plan { kind, target, d: p.distance.unwrap_or(d), h: p.height.unwrap_or(h), to: p.to, speed: p.speed, point: p.point.map(Vec3::from), yaw: None, clock: 0.0, theta: None, anchor: None, roll: 0.0 };
+    let mut r = world.get_mut::<Rig>(cam).expect("ensure acabou de ligar");
+    r.ride = None;
+    r.shot = Some(Shot { id: p.camera, to: None, plan: Some(pl), from: None, lens: Some((false, p.fov.unwrap_or(fov).to_radians())), lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth });
+}
+
 /// Volta para a pose de casa a partir do que aparece agora.
-fn back_home(secs: f32) -> Shot { Shot { id: String::new(), to: None, from: None, lens: None, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth } }
+fn back_home(secs: f32) -> Shot { Shot { id: String::new(), to: None, plan: None, from: None, lens: None, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth } }
 
 type Cams<'a> = (&'a mut Rig, &'a mut Transform, &'a mut Projection);
-type Poses<'a> = (&'a Transform, &'a GlobalTransform, Has<ChildOf>);
+type Poses<'a> = (&'a Transform, Option<&'a ChildOf>);
 
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
 fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>, time: Res<Time<Virtual>>, edit: Option<Res<EditMode>>,
@@ -210,10 +304,20 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
     if edit.is_some() || cams.is_empty() { return; }
     let t0 = Instant::now();
     let dt = time.delta_secs();
-    let pose = |id: &str| -> Option<Transform> {
-        let (t, g, child) = others.get(*ix.0.get(id)?).ok()?;
-        Some(if child { g.compute_transform() } else { *t })
+    // Pose no mundo com os Transform deste quadro (o GlobalTransform ainda e o do quadro passado): uma camera presa
+    // num carro rapido nao fica um quadro atras dele.
+    let pose_of = |e: Entity| -> Option<Transform> {
+        let (t, up) = others.get(e).ok()?;
+        let (mut out, mut up) = (*t, up.map(|c| c.parent()));
+        for _ in 0..16 {
+            let Some(p) = up else { break };
+            let Ok((pt, pu)) = others.get(p) else { break };
+            out = *pt * out;
+            up = pu.map(|c| c.parent());
+        }
+        Some(out)
     };
+    let pose = |id: &str| -> Option<Transform> { pose_of(*ix.0.get(id)?) };
     for (mut r, mut t, mut proj) in &mut cams {
         let r = &mut *r;
         if !r.started {
@@ -236,14 +340,26 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
         let mut home = match r.home { Some(h) if ours => h, _ => *t };
         let shown = if ours { r.view.unwrap_or(home) } else { home };
 
-        if let Some(p) = r.def.follow.as_deref().and_then(&pose).map(|p| p.translation) {
+        if let Some(pt) = r.def.follow.as_deref().and_then(&pose) {
+            let p = pt.translation;
+            // Atras do alvo: a distancia gira com ele, com atraso, e a rapidez da virada vira inclinacao.
+            let turn = if r.def.behind {
+                let f = pt.rotation * Vec3::NEG_Z;
+                let want = if f.xz().length() > 1e-3 { (-f.x).atan2(-f.z) } else { r.yaw.unwrap_or(0.0) };
+                let old = *r.yaw.get_or_insert(want);
+                let d = (want - old + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
+                let now = if r.def.turn_smooth <= 0.0 { old + d } else { old + d * ease_k(dt, r.def.turn_smooth) };
+                if dt > 0.0 { r.turn_rate = r.turn_rate + ((now - old) / dt - r.turn_rate) * ease_k(dt, 0.15); }
+                r.yaw = Some(now);
+                Quat::from_rotation_y(now)
+            } else { Quat::IDENTITY };
             if dt > 0.0 {
                 let v = r.last_target.map_or(Vec3::ZERO, |l| (p - l) / dt);
                 let want = v * r.def.look_ahead;
                 r.lead = r.lead.lerp(want, ease_k(dt, 0.5));
                 r.last_target = Some(p);
             }
-            let off = *r.offset.get_or_insert(home.translation - p);
+            let off = turn * *r.offset.get_or_insert(turn.inverse() * (home.translation - p));
             let mut goal = p + off + r.lead;
             let d = goal - home.translation;
             let dz = r.def.dead_zone.max(0.0);
@@ -261,8 +377,14 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             }
         }
 
+        // Balanco na curva: inclina para dentro da virada, ate `lean` graus.
+        let lean = if r.def.behind && r.def.follow.is_some() { r.def.lean.to_radians() * (r.turn_rate * 0.8).tanh() } else { 0.0 };
+        r.roll += (lean - r.roll) * ease_k(dt, 0.2);
+        let mut home_view = home;
+        if r.roll.abs() > 1e-5 { home_view.rotation = home.rotation * Quat::from_rotation_z(r.roll); }
+
         // Trilho e troca de camera por cima da casa.
-        let mut view = home;
+        let mut view = home_view;
         let mut lens = base;
         if let Some(ride) = &mut r.ride {
             ride.at += dt;
@@ -294,14 +416,18 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
                 s.lens_to = match (kind, s.lens) { (Lens::Fov, Some((false, f))) | (Lens::Ortho, Some((true, f))) => f, _ => base };
             }
             s.at += dt;
-            let goal = match s.to { Some(e) => others.get(e).ok().map(|(t, g, c)| if c { g.compute_transform() } else { *t }).unwrap_or(home), None => home };
+            let goal = match (&mut s.plan, s.to) {
+                (Some(pl), _) => match pose_of(pl.target) { Some(p) => pl.pose(p, from.translation, dt), None => home_view },
+                (None, Some(e)) => pose_of(e).unwrap_or(home_view),
+                (None, None) => home_view,
+            };
             let k = if s.secs <= 0.0 { 1.0 } else { s.ease.at((s.at / s.secs).clamp(0.0, 1.0)) };
             view.translation = from.translation + (goal.translation - from.translation) * k;
             let to = if from.rotation.dot(goal.rotation) < 0.0 { -goal.rotation } else { goal.rotation };
             view.rotation = (Quat::from_scaled_axis((to * from.rotation.inverse()).to_scaled_axis() * k) * from.rotation).normalize();
             lens = s.lens_from + (s.lens_to - s.lens_from) * k;
             // De volta em casa, a troca acabou; num ponto de vista, fica nele.
-            back = s.to.is_none() && s.at >= s.secs;
+            back = s.to.is_none() && s.plan.is_none() && s.at >= s.secs;
         }
         if back { r.shot = None; }
         if r.lens.is_some() { r.now_lens = lens; }
@@ -341,6 +467,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             info.follow = r.def.follow.clone().unwrap_or_default();
             info.look = r.def.look_at.clone().unwrap_or_default();
             info.rail.clone_from(r.ride.as_ref().map_or(&String::new(), |x| &x.id));
+            info.time_scale = time.relative_speed();
         }
     }
     cost.total += t0.elapsed();
@@ -351,10 +478,11 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
 fn ease_k(dt: f32, secs: f32) -> f32 { if secs <= 0.0 { 1.0 } else { 1.0 - (-3.0 * dt / secs).exp() } }
 
 /// Cortina por cima da tela: so existe depois do primeiro fade e some de vez quando fica transparente.
-fn curtain(mut cmd: Commands, mut c: ResMut<Curtain>, mut nodes: Query<(&mut BackgroundColor, &mut Visibility)>, time: Res<Time<Virtual>>, edit: Option<Res<EditMode>>, sc: Option<Res<script::Scripts>>) {
+fn curtain(mut cmd: Commands, mut c: ResMut<Curtain>, mut nodes: Query<(&mut BackgroundColor, &mut Visibility)>, mut time: ResMut<Time<Virtual>>, edit: Option<Res<EditMode>>, sc: Option<Res<script::Scripts>>) {
     if edit.is_some() {
-        // No editor parado a tela fica limpa.
+        // No editor parado a tela fica limpa e o tempo volta ao normal.
         if c.alpha > 0.0 || c.to > 0.0 { (c.alpha, c.to, c.from, c.secs) = (0.0, 0.0, 0.0, 0.0); }
+        if time.relative_speed() != 1.0 { time.set_relative_speed(1.0); }
     } else if c.alpha != c.to {
         c.at += time.delta_secs();
         let k = if c.secs <= 0.0 { 1.0 } else { tween::smooth((c.at / c.secs).clamp(0.0, 1.0)) };
@@ -445,6 +573,52 @@ mod tests {
                 "get_var(\"meio\").y > 7.0 && get_var(\"meio\").x > -2.5 && get_var(\"meio\").x < 2.5",
                 "camera_info().rail == \"\"", "position(\"camera\").z > 8.99 && position(\"camera\").y > 3.99 && position(\"camera\").y < 4.01",
             ]}));
+    }
+
+    /// Carro andando em circulo: o script poe na posicao e vira a frente para onde vai.
+    const CIRCLE: &str = "fn on_update(dt) {\n  let a = time() * 0.8;\n  set_position(this.id, 12.0 * a.cos(), 0.5, 12.0 * a.sin());\n  set_rotation(this.id, 0, 180.0 - a * 57.2958, 0);\n";
+
+    /// Perseguicao: a camera fica atras do carro na curva, com atraso, e inclina para dentro.
+    #[test]
+    fn chase_stays_behind_and_leans() {
+        let script = format!("{CIRCLE}  if time() > 3.0 && this.ok == () {{\n    this.ok = true;\n    let c = position(\"camera\"); let p = position(this.id); let f = forward(this.id);\n\
+            let dx = c.x - p.x; let dz = c.z - p.z; let n = (dx * dx + dz * dz).sqrt();\n    set_var(\"atras\", -(dx * f.x + dz * f.z) / n); set_var(\"dist\", n); set_var(\"roll\", rotation(\"camera\").z);\n  }}\n}}\n");
+        run("perseguicao", &[
+            json!({"id": "camera", "components": {"camera": {}, "camera_rig": {"follow": "carro", "behind": true, "offset": [0, 2.5, 7], "smooth": 0.1, "turn_smooth": 0.3, "lean": 6, "look_at": "carro", "look_smooth": 0}}}),
+            json!({"id": "carro", "position": [12, 0.5, 0], "components": {"mesh": {"shape": "box", "size": [1.8, 1, 4]}, "script": {"path": "scripts/dono.rhai"}}}),
+        ], &script, json!({"frames": 200, "expect": [
+            // Atras do carro (com o atraso da curva, nao exatamente), perto dos 7 m e inclinada.
+            "get_var(\"atras\") > 0.8", "get_var(\"dist\") > 5.0 && get_var(\"dist\") < 8.5", "get_var(\"roll\").abs() > 1.0 && get_var(\"roll\").abs() < 6.5",
+        ]}));
+    }
+
+    /// Lista de planos do run: corta entre tipos prontos, passa suave para o de cima e entra em camera lenta.
+    #[test]
+    fn shot_list_cuts_blends_and_slows_down() {
+        let script = format!("{CIRCLE}  if time() > 1.5 && this.ok == () {{ this.ok = true; set_var(\"plano\", camera_info().view); set_var(\"altura\", position(\"camera\").y); }}\n}}\n");
+        run("planos", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "carro", "position": [12, 0.5, 0], "components": {"mesh": {"shape": "box"}, "script": {"path": "scripts/dono.rhai"}}}),
+        ], &script, json!({"frames": 180, "shots": [
+            {"at": 0, "camera": "chase", "target": "carro"},
+            {"at": 0.6, "camera": "side", "target": "carro"},
+            {"at": 1.0, "camera": "top", "target": "carro", "transition": "blend", "secs": 0.4, "height": 18},
+            {"at": 2.0, "camera": "orbit", "target": "carro", "time_scale": 0.5},
+        ], "expect": [
+            "get_var(\"plano\") == \"top\"", "get_var(\"altura\") > 17.9",
+            "camera_info().view == \"orbit\"", "camera_info().time_scale == 0.5", "time() < 2.6",
+        ]}));
+    }
+
+    /// Os mesmos planos pelo script, com opcoes, e erro claro para tipo que nao existe.
+    #[test]
+    fn camera_shot_from_script() {
+        run("plano_script", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "carro", "components": {"mesh": {"shape": "box"}, "script": {"path": "scripts/dono.rhai"}}}),
+        ], "fn on_start() { camera_shot(this.id, \"crane\", 0, #{height: 1, to: 9, speed: 0.5}); set_var(\"ruim\", \"\"); }\n\
+            fn on_update(dt) { if time() > 0.2 && this.e == () { this.e = 1; try { camera_shot(this.id, \"voando\"); } catch (err) { set_var(\"ruim\", `${err}`); } } }\n",
+            json!({"frames": 60, "expect": ["camera_info().view == \"crane\"", "position(\"camera\").y > 8.9", "get_var(\"ruim\").contains(\"voando\")"]}));
     }
 
     /// fade_in abre a cena do preto.

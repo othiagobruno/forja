@@ -413,12 +413,41 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Camera(rig::Order::Fade([r, g, b], num(&a)?, num(&secs)?)));
         Ok(())
     });
+    macro_rules! shot { ($s:ident, $id:expr, $kind:expr, $secs:expr, $opts:expr) => {{
+        $s.obj($id)?;
+        let secs = $secs;
+        let mut m: Map = $opts;
+        // Numero inteiro (to: 9) vale como decimal, tambem dentro de listas (point: [0, 3, 10]).
+        fn floats(v: &mut Dynamic) {
+            if let Ok(i) = v.as_int() { *v = (i as rhai::FLOAT).into(); }
+            else if v.is_array() { let mut a = v.clone().into_array().unwrap_or_default(); a.iter_mut().for_each(floats); *v = a.into(); }
+        }
+        m.values_mut().for_each(floats);
+        m.insert("camera".into(), $kind.into());
+        m.insert("target".into(), $id.into());
+        m.insert("secs".into(), secs.into());
+        m.insert("transition".into(), (if secs > 0.0 { "blend" } else { "cut" }).into());
+        let p: core::CameraShot = rhai::serde::from_dynamic(&m.into()).map_err(|e| format!("camera_shot: {e}"))?;
+        if !core::SHOT_KINDS.contains(&p.camera.as_str()) { return Err(format!("tipo de plano '{}' nao existe; use {}", p.camera, core::SHOT_KINDS.join(", ")).into()); }
+        $s.cmds.push(Cmd::Camera(rig::Order::Plan(p)));
+        Ok(())
+    }}; }
+    f!("camera_shot", |s, id: &str, kind: &str| -> () { shot!(s, id, kind, 0.0f32, Map::new()) });
+    f!("camera_shot", |s, id: &str, kind: &str, secs: Dynamic| -> () { shot!(s, id, kind, num(&secs)?, Map::new()) });
+    f!("camera_shot", |s, id: &str, kind: &str, secs: Dynamic, opts: Map| -> () { shot!(s, id, kind, num(&secs)?, opts) });
+    f!("set_time_scale", |s, v: Dynamic| -> () {
+        let v = num(&v)?;
+        if v.is_nan() || v <= 0.0 { return Err("set_time_scale precisa de um valor maior que zero: 1 = normal, 0,3 = camera lenta".into()); }
+        s.cmds.push(Cmd::Camera(rig::Order::TimeScale(v)));
+        Ok(())
+    });
     f!("play_rail", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Rail(id.into()))); Ok(()) });
     f!("stop_rail", |s| -> () { s.cmds.push(Cmd::Camera(rig::Order::RailStop)); Ok(()) });
     f!("camera_info", |s| -> Map {
         let c = &s.cam;
         Ok(Map::from([("zoom".into(), (if c.zoom > 0.0 { c.zoom } else { 1.0 }).into()), ("shake".into(), c.shake.into()), ("fade".into(), c.fade.into()),
-            ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into())]))
+            ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into()),
+            ("time_scale".into(), (if c.time_scale > 0.0 { c.time_scale } else { 1.0 }).into())]))
     });
     f!("set_visual", |s, name: &str| -> () {
         let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("estilo '{name}' nao existe; use dia, por_do_sol, noite, retro ou neutro"))?;

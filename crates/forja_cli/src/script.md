@@ -43,6 +43,14 @@ fn on_tap() { stop_rail(); }   // tocar pula a abertura
 fn comecar() { set_var("state", "play"); }
 ```
 ```rust
+// Perseguicao de cinema: corta entre planos prontos e mostra a curva em camera lenta.
+fn on_start() { camera_shot("carro", "chase"); after(4.0, "lado"); after(7.0, "alto"); after(10.0, "replay"); }
+fn lado() { camera_shot("carro", "side"); }
+fn alto() { camera_shot("carro", "top", 1.0, #{height: 22}); }
+fn replay() { camera_shot("carro", "low"); set_time_scale(0.3); after(1.5, "normal"); }
+fn normal() { set_time_scale(1.0); camera_shot("carro", "chase", 0.8); }
+```
+```rust
 // Luz e visual: anoitece ao entrar na caverna, tochas piscam e o menu baixa a qualidade.
 fn on_collision(other) {
     if other == "caverna" { set_visual("noite"); light_flicker("tocha", 0.4, 3); }

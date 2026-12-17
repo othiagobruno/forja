@@ -429,9 +429,16 @@ pub struct CameraRig {
     /// id do objeto que a camera segue
     #[serde(skip_serializing_if = "Option::is_none")]
     pub follow: Option<String>,
-    /// Distancia da camera ate o alvo, em metros. Sem isto, mantem a distancia do comeco
+    /// Distancia da camera ate o alvo, em metros. Sem isto, mantem a distancia do comeco. Com behind, conta na frente do
+    /// alvo: [0, 2.5, 7] = 7 m atras e 2,5 m acima
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<V3>,
+    /// Fica atras do alvo e gira junto quando ele vira (camera de perseguicao de carro)
+    pub behind: bool,
+    /// Com behind: segundos para a camera acompanhar a virada do alvo. Maior = mais atraso na curva
+    pub turn_smooth: f32,
+    /// Graus que a camera inclina na curva, como num carro de verdade. 0 = sem balanco
+    pub lean: f32,
     /// Segundos para alcancar o alvo. 0 = colado, 0,3 = suave, 1 = preguicoso
     pub smooth: f32,
     /// Folga em metros: o alvo anda isto sem a camera mexer
@@ -456,9 +463,61 @@ pub struct CameraRig {
 }
 impl Default for CameraRig {
     fn default() -> Self {
-        Self { follow: None, offset: None, smooth: 0.3, dead_zone: 0.0, look_ahead: 0.0, min: None, max: None, look_at: None, look_height: 0.0, look_smooth: 0.15, fade_in: 0.0 }
+        Self { follow: None, offset: None, behind: false, turn_smooth: 0.4, lean: 0.0, smooth: 0.3, dead_zone: 0.0, look_ahead: 0.0, min: None, max: None, look_at: None, look_height: 0.0, look_smooth: 0.15, fade_in: 0.0 }
     }
 }
+
+/// Um plano de camera: tipo pronto que acompanha um alvo, ou um objeto da cena. Serve na lista `shots` do run e em
+/// `camera_shot` no script.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CameraShot {
+    /// Segundos desde o comeco do run em que o plano entra (so na lista `shots`)
+    #[serde(default)]
+    pub at: f32,
+    /// chase (atras, com atraso), side (lateral), top (de cima), low (rasante), orbit (gira em volta), fixed (parada
+    /// olhando o alvo), dolly (aproxima) ou crane (sobe); ou o id de um objeto (ponto de vista, ou trilho com
+    /// camera_rail); ou o id da propria camera, para voltar ao normal
+    pub camera: String,
+    /// id do objeto que o plano acompanha (tipos prontos)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// cut = corte seco; blend = passa suave em `secs`
+    #[serde(default)]
+    pub transition: Transition,
+    /// Segundos da troca suave (blend)
+    #[serde(default = "one")]
+    pub secs: f32,
+    /// Distancia ate o alvo, em metros. Sem isto, a de cada tipo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub distance: Option<f32>,
+    /// Altura acima do alvo, em metros
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<f32>,
+    /// Lente: graus na vertical (menor = mais perto, como teleobjetiva)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fov: Option<f32>,
+    /// dolly: distancia final; crane: altura final
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<f32>,
+    /// dolly e crane: segundos do movimento; orbit: graus por segundo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<f32>,
+    /// fixed: ponto do mundo onde a camera fica. Sem isto, escolhe um ponto na frente do alvo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub point: Option<V3>,
+    /// Camera lenta a partir deste plano: 1 = normal, 0.3 = lenta. Sem isto, mantem a de antes
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_scale: Option<f32>,
+}
+impl Default for CameraShot {
+    fn default() -> Self { Self { at: 0.0, camera: "chase".into(), target: None, transition: Transition::Cut, secs: 1.0, distance: None, height: None, fov: None, to: None, speed: None, point: None, time_scale: None } }
+}
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Transition { #[default] Cut, Blend }
+/// Tipos prontos de plano.
+pub const SHOT_KINDS: [&str; 8] = ["chase", "side", "top", "low", "orbit", "fixed", "dolly", "crane"];
 
 /// Trilho de camera. Fica num objeto qualquer (pode ser vazio); os pontos contam a partir da posicao dele,
 /// entao mover o objeto move o trilho inteiro. A camera passa por todos os pontos numa curva suave.
@@ -847,6 +906,10 @@ pub struct RunPlan {
     /// Fotos de perto de um objeto ou da interface dele, recortadas da captura daquele quadro
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub closeups: Vec<Closeup>,
+    /// Lista de planos: troca de camera em horas marcadas, com tipos prontos (chase, side, top, low, orbit, fixed,
+    /// dolly, crane), pontos de vista da cena, trilhos e camera lenta por trecho
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub shots: Vec<CameraShot>,
     /// Grava um video MP4 da tela, com o som do jogo, em .forja/videos/. Para TikTok, use screen [1080, 1920]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub video: Option<Video>,
@@ -861,7 +924,7 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], video: None, expect: vec![], language: None, quality: None }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None }
     }
 }
 

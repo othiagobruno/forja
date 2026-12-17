@@ -128,6 +128,9 @@ fn step(world: &mut World) {
                 a.track.entry(id.clone()).or_insert(json!([])).as_array_mut().unwrap().push(match p { Some(p) => json!([t, r(p.x), r(p.y), r(p.z)]), None => json!([t, null]) });
             }
         }
+        // Lista de planos: cada um entra no quadro da sua hora (60 por segundo, contando o tempo do video).
+        let due: Vec<core::CameraShot> = a.plan.shots.iter().filter(|s| ((s.at * 60.0).round() as u32).max(1) == t).cloned().collect();
+        for s in due { rig::order(world, rig::Order::Plan(s)); }
         for e in a.plan.edits.iter().filter(|e| e.frame == t) {
             let Some(mut s) = live::latest(world) else { continue };
             if let Err(m) = core::ops::upsert(&mut s, &e.upsert).and_then(|_| core::ops::remove(&mut s, &e.remove)) { script::error(world, format!("edits: {m}")); continue; }
