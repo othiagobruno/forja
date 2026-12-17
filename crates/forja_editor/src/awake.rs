@@ -22,7 +22,7 @@ fn hold(want: bool) {
         (true, false) => {
             // Sem impedir o descanso do sistema: so pede que o editor nao seja atrasado nem suspenso.
             let opts = NSActivityOptions::UserInitiatedAllowingIdleSystemSleep | NSActivityOptions::LatencyCritical;
-            *a = Some(NSProcessInfo::processInfo().beginActivityWithOptions_reason(opts, &NSString::from_str("Forja: jogo rodando"))); eprintln!("AWAKE-TEMP inicio");
+            *a = Some(NSProcessInfo::processInfo().beginActivityWithOptions_reason(opts, &NSString::from_str("Forja: jogo rodando")));
         }
         (false, true) => if let Some(t) = a.take() { unsafe { NSProcessInfo::processInfo().endActivity(&t) } },
         _ => {}
