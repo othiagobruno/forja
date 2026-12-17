@@ -141,6 +141,23 @@ fn lanes_of_different_networks_take_turns() {
         &["get_var(\"toques\") == 0", "get_var(\"g0\", 0) >= 2 && get_var(\"g1\", 0) >= 2 && get_var(\"p0\", 0) >= 1 && get_var(\"p1\", 0) >= 1 && get_var(\"p3\", 0) >= 1"]);
 }
 
+/// O numero interno de cada objeto muda com o que foi criado antes e com o que foi compilado junto. O resultado nao pode mudar.
+#[test]
+fn the_same_match_does_not_depend_on_internal_numbers() {
+    let play = |extra: usize| {
+        let mut v: Vec<Value> = (0..extra).map(|i| json!({"id": format!("extra{i}"), "position": [100 + i, 0, 100]})).collect();
+        v.push(cross(2.0, 0));
+        v.push(json!({"id": "passeio", "components": {"path_graph": {"points": [[-25, 0, 8], [25, 0, 8], [25, 0, -8], [-25, 0, -8]], "links": [link(0, 1), link(1, 2), link(2, 3), link(3, 0)], "side": 0.5, "corner": 1}}}));
+        for i in 0..8 { v.push(block(&format!("g{i}"), [i as f32 * 3.0 - 12.0, 0.5, 2.0])); v.push(block(&format!("p{i}"), [i as f32 * 3.0 - 12.0, 0.5, 8.0])); }
+        let r = run(&format!("repete{extra}"), 20.0, v, &[], r#"fn on_start() { for i in 0..8 { roam("g" + i, "rede", 7); roam("p" + i, "passeio", 2); } set_var("trilha", ""); this.n = 0; }
+            fn on_update(dt) { this.n += 1; if this.n % 60 == 0 { let s = get_var("trilha"); for i in 0..8 { let a = position("g" + i); let b = position("p" + i); s += `${a.x},${a.z},${b.x},${b.z};`; } set_var("trilha", s); } }"#, &[]);
+        r["vars"]["trilha"].as_str().unwrap().to_string()
+    };
+    let a = play(0);
+    assert!(a.len() > 1000);
+    assert!(a == play(7) && a == play(10), "mudou com o numero interno dos objetos");
+}
+
 /// A cena de prova: 60 veiculos com fisica e 100 pessoas, 60 segundos, nenhum contato. Tambem roda no terminal:
 /// `forja -p testes/caminhos run "$(cat testes/caminhos/prova.json)"`.
 #[test]
