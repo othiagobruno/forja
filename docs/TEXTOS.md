@@ -966,9 +966,9 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `campo.item_height` | Altura do item | |
 | `campo.spacing` | Espaço entre | |
 | `comp.input` | Campo de texto | tela do jogo |
+| `comp.text_field` | Campo de texto | nome do componente no runtime (`text_field`) |
+| `comp.tabs` | Abas na tela | tela do jogo |
 | `campo.placeholder` | Texto de dica | aparece com o campo vazio |
-| `comp.text_field` | Campo de texto | tela do jogo; tocar e digitar |
-| `comp.tabs` | Abas | fileira de botões que mostra uma página por vez |
 | `campo.block` | Segura o toque | o toque no painel não passa para o que está atrás |
 | `campo.layer` | Camada | maior fica por cima |
 | `campo.font_size` | Tamanho da letra |  |
@@ -1023,6 +1023,9 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `cmd.ver_caminhos` | Mostrar ou esconder onde dá para andar | paleta |
 | `jogo.montar.dica` | Arraste para mover. Puxe o canto para mudar o tamanho. | dica única na aba Jogo |
 | `jogo.montar.encaixe` | Preso em: {canto} | durante o arrasto, {canto} = texto de `opcao.*` |
+| `jogo.montar` | Montar tela | botão da barra da aba Jogo, só jogando |
+| `jogo.montar.ligar.dica` | Montar tela (⌘⇧M): o mouse arrasta os itens da tela em vez de tocar no jogo. O jogo continua rodando. | |
+| `jogo.montar.desligar.dica` | Voltar a jogar (⌘⇧M): o mouse volta a ser o dedo do jogador. | |
 | `console.vibrou` | Vibração {forca} | no computador e no run, {forca} = Leve, Média ou Forte |
 | `jogo.idioma` | Idioma | seletor na barra da aba Jogo (item 10) |
 | `jogo.idioma.dica` | Mostra o jogo neste idioma, sem mudar o projeto. | |

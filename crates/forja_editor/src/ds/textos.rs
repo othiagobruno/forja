@@ -470,11 +470,11 @@ pub mod campo {
     /// `campo.camber`
     pub const CAMBER: Txt = Txt(["Cambagem", "Cambagem"]);
     /// `campo.steer_angle`
-    pub const STEER_ANGLE: Txt = Txt(["Giro da roda", "Wheel turn"]);
+    pub const STEER_ANGLE: Txt = Txt(["Giro da roda", "Steer angle"]);
     /// `campo.wheel_offset`
     pub const WHEEL_OFFSET: Txt = Txt(["Afastamento", "Spread"]);
     /// `campo.of`
-    pub const OF: Txt = Txt(["Do objeto", "Of object"]);
+    pub const OF: Txt = Txt(["Do objeto", "Model object"]);
     /// `campo.part`
     pub const PART: Txt = Txt(["Peça", "Part"]);
     /// `campo.to`
@@ -586,7 +586,7 @@ pub mod campo {
     /// `campo.placeholder`
     pub const PLACEHOLDER: Txt = Txt(["Texto de dica", "Texto de dica"]);
     /// `campo.block`
-    pub const BLOCK: Txt = Txt(["Segura o toque", "Block touch"]);
+    pub const BLOCK: Txt = Txt(["Segura o toque", "Blocks touch"]);
     /// `campo.layer`
     pub const LAYER: Txt = Txt(["Camada", "Layer"]);
     /// `campo.font_size`
@@ -596,7 +596,7 @@ pub mod campo {
     /// `campo.item_size`
     pub const ITEM_SIZE: Txt = Txt(["Tamanho do item", "Item size"]);
     /// `campo.labels`
-    pub const LABELS: Txt = Txt(["Textos das abas", "Tab labels"]);
+    pub const LABELS: Txt = Txt(["Textos das abas", "Tab names"]);
     /// `campo.max_length`
     pub const MAX_LENGTH: Txt = Txt(["Máx. de letras", "Max letters"]);
     /// `campo.open`
@@ -604,7 +604,7 @@ pub mod campo {
     /// `campo.pages`
     pub const PAGES: Txt = Txt(["Páginas", "Pages"]);
     /// `campo.selected_color`
-    pub const SELECTED_COLOR: Txt = Txt(["Cor da escolhida", "Selected color"]);
+    pub const SELECTED_COLOR: Txt = Txt(["Cor da escolhida", "Open tab color"]);
     /// `campo.slice_scale`
     pub const SLICE_SCALE: Txt = Txt(["Tamanho dos cantos", "Corner size"]);
     /// `campo.text_color`
@@ -1100,17 +1100,17 @@ pub mod comp {
     /// `comp.lod`
     pub const LOD: Txt = Txt(["Versões leves", "Lighter versions"]);
     /// `comp.image`
-    pub const IMAGE: Txt = Txt(["Imagem na tela", "Imagem na tela"]);
+    pub const IMAGE: Txt = Txt(["Imagem na tela", "Screen image"]);
     /// `comp.panel`
-    pub const PANEL: Txt = Txt(["Painel na tela", "Painel na tela"]);
+    pub const PANEL: Txt = Txt(["Painel na tela", "Screen panel"]);
     /// `comp.list`
-    pub const LIST: Txt = Txt(["Lista na tela", "Lista na tela"]);
+    pub const LIST: Txt = Txt(["Lista na tela", "Screen list"]);
     /// `comp.input`
     pub const INPUT: Txt = Txt(["Campo de texto", "Campo de texto"]);
     /// `comp.text_field`
     pub const TEXT_FIELD: Txt = Txt(["Campo de texto", "Text field"]);
     /// `comp.tabs`
-    pub const TABS: Txt = Txt(["Abas", "Tabs"]);
+    pub const TABS: Txt = Txt(["Abas na tela", "Screen tabs"]);
     /// `comp.visual`
     pub const VISUAL: Txt = Txt(["Visual", "Visual"]);
     /// `comp.camera_rig`
@@ -1749,6 +1749,12 @@ pub mod jogo {
     pub const MONTAR_DICA: Txt = Txt(["Arraste para mover. Puxe o canto para mudar o tamanho.", "Drag to move. Pull the corner to resize."]);
     /// `jogo.montar.encaixe`
     pub const MONTAR_ENCAIXE: Txt = Txt(["Preso em: {canto}", "Pinned to: {canto}"]);
+    /// `jogo.montar`
+    pub const MONTAR: Txt = Txt(["Montar tela", "Build screen"]);
+    /// `jogo.montar.ligar.dica`
+    pub const MONTAR_LIGAR_DICA: Txt = Txt(["Montar tela (⌘⇧M): o mouse arrasta os itens da tela em vez de tocar no jogo. O jogo continua rodando.", "Build screen (⌘⇧M): the mouse drags screen items instead of touching the game. The game keeps running."]);
+    /// `jogo.montar.desligar.dica`
+    pub const MONTAR_DESLIGAR_DICA: Txt = Txt(["Voltar a jogar (⌘⇧M): o mouse volta a ser o dedo do jogador.", "Back to playing (⌘⇧M): the mouse is the player's finger again."]);
     /// `jogo.idioma`
     pub const IDIOMA: Txt = Txt(["Idioma", "Idioma"]);
     /// `jogo.idioma.dica`
@@ -3325,9 +3331,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.item_height", campo::ITEM_HEIGHT),
     ("campo.spacing", campo::SPACING),
     ("comp.input", comp::INPUT),
-    ("campo.placeholder", campo::PLACEHOLDER),
     ("comp.text_field", comp::TEXT_FIELD),
     ("comp.tabs", comp::TABS),
+    ("campo.placeholder", campo::PLACEHOLDER),
     ("campo.block", campo::BLOCK),
     ("campo.layer", campo::LAYER),
     ("campo.font_size", campo::FONT_SIZE),
@@ -3372,6 +3378,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cmd.ver_caminhos", cmd::VER_CAMINHOS),
     ("jogo.montar.dica", jogo::MONTAR_DICA),
     ("jogo.montar.encaixe", jogo::MONTAR_ENCAIXE),
+    ("jogo.montar", jogo::MONTAR),
+    ("jogo.montar.ligar.dica", jogo::MONTAR_LIGAR_DICA),
+    ("jogo.montar.desligar.dica", jogo::MONTAR_DESLIGAR_DICA),
     ("console.vibrou", console::VIBROU),
     ("jogo.idioma", jogo::IDIOMA),
     ("jogo.idioma.dica", jogo::IDIOMA_DICA),
