@@ -24,7 +24,7 @@ impl State {
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
-    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(String, f32), SoundVolume(f32),
+    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
@@ -35,6 +35,10 @@ enum Cmd {
     /// Pedido de tela (screen.rs): lista, campo, aba e animacao de item.
     Ui(Box<dyn FnOnce(&mut World) + Send + Sync>),
 }
+/// Onde um som toca, ainda pelo nome.
+enum Place { Everywhere, Object(String), Point(Vec3) }
+/// Um som que ja toca: o numero de play_sound ou o objeto com `audio`.
+enum Voice { Id(i64), Object(String) }
 /// Mapa por nome com conta rapida: e consultado varias vezes por objeto a cada passo.
 type Fast<T> = std::collections::HashMap<String, T, bevy::platform::hash::FixedHasher>;
 /// Estado partilhado entre o motor e as funcoes de script.
@@ -68,8 +72,9 @@ pub struct Shared {
     pub sounds: Vec<String>,
     /// Sons tocados sem caixa de som (`forja run`): segundos de video, arquivo, volume e se repete. O video usa.
     pub sound_log: Vec<(f32, String, f32, bool)>,
-    /// Volume dos efeitos que o script pediu (`sound_volume`); None = 1.
-    pub sound_volume: Option<f32>,
+    /// Volume de cada canal de som que o script pediu; sem o canal = 1.
+    pub volumes: BTreeMap<String, f32>,
+    voices: i64,
     /// Quem chegou (true) ou ficou sem caminho (false).
     pub reached: Vec<(String, bool)>,
     /// Quem esta preso ha tempo demais numa rede de caminhos, e em quem.
@@ -205,6 +210,32 @@ impl Shared {
         self.objs.insert(name.clone(), State { pos: at.translation, rot: live::degrees(at.rotation), scale: at.scale, ..default() });
         self.cmds.push(Cmd::Split(Box::new(o)));
         Ok(name)
+    }
+    /// Numero novo para um som.
+    pub fn voice(&mut self) -> i64 { self.voices += 1; self.voices }
+    /// Guarda `name: v` dentro do progresso salvo `key`.
+    pub fn remember(&mut self, key: &str, name: &str, v: f32) {
+        let m = self.saves.entry(key.into()).or_insert_with(|| serde_json::json!({}));
+        if let Some(m) = m.as_object_mut() { m.insert(name.into(), v.into()); self.saves_dirty = true; }
+    }
+    fn set_volume(&mut self, channel: &str, v: &Dynamic, secs: Option<&Dynamic>) -> R<()> {
+        let (c, v) = (sound::channel_name(channel), num(v)?.clamp(0.0, 1.0));
+        let secs = secs.map(num).transpose()?;
+        if self.volumes.insert(c.clone(), v) != Some(v) || secs.is_none() { self.cmds.push(Cmd::Channel(c, v, secs)); }
+        Ok(())
+    }
+    fn sound_of(&mut self, v: &Dynamic) -> R<Voice> {
+        if let Ok(i) = v.as_int() { return Ok(Voice::Id(i)); }
+        let Ok(id) = v.clone().into_string() else { return Err(format!("esperava o numero que play_sound devolve ou o id de um objeto com audio, recebi {v}").into()) };
+        self.obj(&id)?;
+        Ok(Voice::Object(id))
+    }
+    fn play(&mut self, path: &str, opts: &Map) -> R<i64> {
+        let (spec, place) = sound_spec(path, opts, false)?;
+        if let Place::Object(id) = &place { self.obj(id)?; }
+        let id = self.voice();
+        self.cmds.push(Cmd::Sound(id, Box::new(spec), place));
+        Ok(id)
     }
     pub fn error(&mut self, m: String) { if !self.errors.contains(&m) && self.errors.len() < 100 { bevy::log::error!("{m}"); self.errors.push(m); } }
 }
@@ -382,6 +413,25 @@ fn steps_of(steps: &Array, c: Curve) -> R<Vec<Vec<Step>>> {
         Some(a) => a.iter().map(step).collect(),
         None => Ok(vec![step(x)?]),
     }).collect()
+}
+
+/// Opcoes de play_sound e play_music.
+fn sound_spec(path: &str, opts: &Map, music: bool) -> R<(sound::Spec, Place)> {
+    let mut s = sound::Spec::new(path);
+    let mut at = Place::Everywhere;
+    if music { (s.channel, s.looped, s.fade) = ("music".into(), true, 1.0); }
+    for (k, v) in opts {
+        let yes = |v: &Dynamic| v.as_bool().map_err(|_| format!("{k} e true ou false"));
+        match k.as_str() {
+            "volume" => s.volume = num(v)?.clamp(0.0, 4.0), "pitch" => s.pitch = num(v)?.clamp(0.05, 8.0), "looped" => s.looped = yes(v)?, "bpm" => s.bpm = Some(num(v)?.max(0.0)),
+            "secs" => s.fade = num(v)?.max(0.0), "start" => s.start = num(v)?.max(0.0), "channel" => s.channel = sound::channel_name(&v.to_string()), "muffle" => s.muffle = num(v)?.clamp(0.0, 1.0),
+            "at" if !music => { at = match v.clone().into_string() { Ok(id) => Place::Object(id), Err(_) => Place::Point(point(v)?) }; if s.far == 0.0 { s.far = 40.0; } }
+            "near" if !music => s.near = num(v)?.max(0.0), "far" if !music => s.far = num(v)?.max(0.0), "falloff" if !music => s.falloff = num(v)?.max(0.05), "far_muffle" if !music => s.far_muffle = num(v)?.clamp(0.0, 1.0),
+            _ if music => return Err(format!("opcao '{k}' nao existe; use secs, volume, pitch, looped, start, bpm, channel e muffle").into()),
+            _ => return Err(format!("opcao '{k}' nao existe; use volume, pitch, looped, channel, secs, start, bpm, muffle, at, near, far, falloff e far_muffle").into()),
+        }
+    }
+    Ok((s, at))
 }
 
 /// Registra as funcoes de script. Nome e parametros de cada uma estao em `core::script_api::FUNCS`,
@@ -843,10 +893,36 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         if !std::mem::replace(&mut m.dirty, true) { s.cmds.push(Cmd::Tiles(id.into())); }
         Ok(())
     });
-    f!("play_sound", |s, p: &str| -> () { s.cmds.push(Cmd::Sound(p.into(), 1.0)); Ok(()) });
-    f!("play_sound", |s, p: &str, v: Dynamic| -> () { s.cmds.push(Cmd::Sound(p.into(), num(&v)?)); Ok(()) });
-    f!("sound_volume", |s, v: Dynamic| -> () { let v = num(&v)?.clamp(0.0, 1.0); s.sound_volume = Some(v); s.cmds.push(Cmd::SoundVolume(v)); Ok(()) });
-    f!("sound_volume", |s| -> f32 { Ok(s.sound_volume.unwrap_or(1.0)) });
+    f!("play_sound", |s, p: &str| -> i64 { s.play(p, &Map::new()) });
+    f!("play_sound", |s, p: &str, v: Dynamic| -> i64 { let m = v.read_lock::<Map>().map(|m| m.clone()); let m = match m { Some(m) => m, None => Map::from([("volume".into(), num(&v)?.into())]) }; s.play(p, &m) });
+    f!("set_sound", |s, v: Dynamic, opts: Map| -> () {
+        let v = s.sound_of(&v)?;
+        let mut c = sound::Change::default();
+        for (k, x) in &opts {
+            match k.as_str() {
+                "volume" => c.volume = Some(num(x)?.clamp(0.0, 4.0)), "pitch" => c.pitch = Some(num(x)?.clamp(0.05, 8.0)), "muffle" => c.muffle = Some(num(x)?.clamp(0.0, 1.0)),
+                "secs" => c.secs = num(x)?.max(0.0), "paused" => c.paused = Some(x.as_bool().map_err(|_| "paused e true ou false")?),
+                _ => return Err(format!("opcao '{k}' nao existe; use volume, pitch, muffle, paused e secs").into()),
+            }
+        }
+        s.cmds.push(Cmd::SoundChange(v, c)); Ok(())
+    });
+    f!("stop_sound", |s, v: Dynamic| -> () { let v = s.sound_of(&v)?; s.cmds.push(Cmd::SoundStop(v, 0.03)); Ok(()) });
+    f!("stop_sound", |s, v: Dynamic, secs: Dynamic| -> () { let v = s.sound_of(&v)?; s.cmds.push(Cmd::SoundStop(v, num(&secs)?)); Ok(()) });
+    f!("sound_info", |s, v: Dynamic| -> Map { let v = s.sound_of(&v)?; Ok(sound_map(ray::with_world(|w| voice(w, &v).and_then(|i| w.resource::<sound::Sounds>().info(i))).flatten())) });
+    f!("play_music", |s, p: &str| -> () { let (x, _) = sound_spec(p, &Map::new(), true)?; let i = s.voice(); s.cmds.push(Cmd::Music(i, Box::new(x))); Ok(()) });
+    f!("play_music", |s, p: &str, v: Dynamic| -> () { let m = v.read_lock::<Map>().map(|m| m.clone()); let m = match m { Some(m) => m, None => Map::from([("secs".into(), num(&v)?.into())]) }; let (x, _) = sound_spec(p, &m, true)?; let i = s.voice(); s.cmds.push(Cmd::Music(i, Box::new(x))); Ok(()) });
+    f!("stop_music", |s| -> () { s.cmds.push(Cmd::MusicStop(1.0)); Ok(()) });
+    f!("stop_music", |s, secs: Dynamic| -> () { s.cmds.push(Cmd::MusicStop(num(&secs)?)); Ok(()) });
+    f!("music_info", |_s| -> Map { Ok(sound_map(ray::with_world(|w| { let x = w.resource::<sound::Sounds>(); x.music().and_then(|m| x.info(m.0)) }).flatten())) });
+    f!("channel_volume", |s, c: &str| -> f32 { Ok(s.volumes.get(&sound::channel_name(c)).copied().unwrap_or(1.0)) });
+    f!("channel_volume", |s, c: &str, v: Dynamic| -> () { s.set_volume(c, &v, None) });
+    f!("channel_volume", |s, c: &str, v: Dynamic, secs: Dynamic| -> () { s.set_volume(c, &v, Some(&secs)) });
+    f!("sound_volume", |s, v: Dynamic| -> () { s.set_volume("effects", &v, None) });
+    f!("sound_volume", |s| -> f32 { Ok(s.volumes.get("effects").copied().unwrap_or(1.0)) });
+    f!("music_volume", |s, v: Dynamic| -> () { s.set_volume("music", &v, None) });
+    f!("music_volume", |s| -> f32 { Ok(s.volumes.get("music").copied().unwrap_or(1.0)) });
+    f!("pause_sounds", |s, on: bool| -> () { s.cmds.push(Cmd::SoundPause(on)); Ok(()) });
     f!("axis", |s, a: &str| -> Map { Ok(map2(s.axes.get(a).copied().unwrap_or_default())) });
     f!("pressed", |s, a: &str| -> bool { Ok(s.held.contains(a) || s.just.contains(a)) });
     f!("just_pressed", |s, a: &str| -> bool { Ok(s.just.contains(a)) });
@@ -1391,8 +1467,16 @@ fn apply(world: &mut World) {
             Cmd::Tiles(id) => if let Some(e) = ent(world, &id) { tilemap::refresh(world, e, &id); },
             Cmd::Motor(id, v) => if let Some(e) = ent(world, &id) { joint::motor(world, e, Some(v)); },
             Cmd::RideHeight(id, h) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { c.lift(h.clamp(-0.5, 1.0)); },
-            Cmd::Sound(p, v) => fx::sound(world, &p, v, false, None),
-            Cmd::SoundVolume(v) => fx::set_volume(world, v),
+            Cmd::Sound(id, mut s, at) => {
+                s.place = match at { Place::Everywhere => sound::Place::Everywhere, Place::Point(p) => sound::Place::Point(p), Place::Object(o) => match ent(world, &o) { Some(e) => sound::Place::Object(e), None => continue } };
+                sound::play(world, id, *s, false);
+            }
+            Cmd::SoundChange(v, c) => if let Some(i) = voice(world, &v) { world.resource_mut::<sound::Sounds>().change(i, c); },
+            Cmd::SoundStop(v, secs) => if let Some(i) = voice(world, &v) { world.resource_mut::<sound::Sounds>().stop(i, secs); },
+            Cmd::Music(id, s) => sound::music(world, id, *s),
+            Cmd::MusicStop(secs) => { let mut s = world.resource_mut::<sound::Sounds>(); if let Some((i, _)) = s.music() { s.stop(i, secs); } }
+            Cmd::Channel(c, v, secs) => sound::channel_volume(world, &c, v, secs),
+            Cmd::SoundPause(on) => sound::pause_all(world, on),
             Cmd::Camera(o) => rig::order(world, o),
             Cmd::Visual(p) => crate::visual::set_visual(world, core::Visual { preset: p, ..default() }, true),
             Cmd::Ui(f) => f(world),
@@ -1404,6 +1488,14 @@ fn apply(world: &mut World) {
         }
     }
     with(world, |s| s.objs = objs);
+}
+fn voice(world: &World, v: &Voice) -> Option<i64> {
+    match v { Voice::Id(i) => Some(*i), Voice::Object(id) => world.resource::<sound::Sounds>().of(ent_of(world, id)?) }
+}
+fn sound_map(i: Option<sound::Info>) -> Map {
+    let i = i.unwrap_or_default();
+    Map::from([("file".into(), i.file.into()), ("playing".into(), i.playing.into()), ("position".into(), i.position.into()), ("length".into(), i.length.into()), ("volume".into(), i.volume.into()), ("pitch".into(), i.pitch.into()),
+        ("level".into(), i.level.into()), ("beat".into(), (i.beat as rhai::INT).into()), ("beat_phase".into(), i.beat.fract().into())])
 }
 fn ui_parts(world: &World, e: Entity) -> Vec<Entity> {
     let Some(o) = world.get::<fx::Owns>(e) else { return vec![] };

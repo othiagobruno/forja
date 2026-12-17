@@ -24,6 +24,7 @@ fn run(name: &str, secs: f32, bot: &str, expect: &[&str]) -> Value {
     ops::upsert(&mut s, &car("heroi", 0.0, 0.0)).unwrap();
     ops::upsert(&mut s, &car("policia", 0.0, 14.0)).unwrap();
     ops::save_scene(&root, "main", &s).unwrap();
+    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados/basico/sounds/coin.wav"), root.join("sounds/a.wav")).unwrap();
     ops::write(&root.join("scripts/carro.rhai"), "fn on_arrive() { set_var(this.id + \"_chegou\", true); }\n\
         fn on_collision(o) { if o == \"predio\" || o == \"heroi\" { set_var(\"bateu\", this.id + \" em \" + o); } }\n\
         fn on_update(dt) { let r = rotation(this.id); if r.z.abs() > 40.0 { set_var(\"capotou\", this.id); } let k = \"top_\" + this.id; let v = speed(this.id); if get_var(k) == () || get_var(k) < v { set_var(k, v); } }").unwrap();

@@ -30,6 +30,10 @@ tungstenite = { version = "0.30", default-features = false, features = ["handsha
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 # Watcher de arquivos do tempo real (forja_core, feature "watch"). Aprovada pelo CTO.
 notify = "9"
+# Leitura dos sons aos poucos (forja_runtime/src/sound.rs): as mesmas versoes que o bevy_audio ja usa, sem copia nova no
+# Cargo.lock. Aprovadas pelo CTO. lewton (OGG) MIT/Apache, hound (WAV) Apache-2.0.
+lewton = { version = "0.10.2", default-features = false }
+hound = { version = "3.5.1", default-features = false }
 # Checagem dos shaders .wgsl do projeto (forja_core, feature "shader_check"): a mesma versao que o wgpu ja usa,
 # sem copia nova no Cargo.lock. Aprovada pelo CTO. Licenca MIT/Apache.
 naga = { version = "30.0.2", default-features = false, features = ["wgsl-in"] }

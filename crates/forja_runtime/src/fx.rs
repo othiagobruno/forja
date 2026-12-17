@@ -1,11 +1,8 @@
 //! Camera que segue, som e interface. As particulas moram em particles.rs.
 use crate::{core::*, input::Input, *};
-use bevy::audio::{AudioSinkPlayback, GlobalVolume, Volume};
 
 #[derive(Component)]
 pub struct Follow { pub target: String, pub speed: f32, pub offset: Option<Vec3> }
-#[derive(Component)]
-pub struct OneShot;
 #[derive(Component)]
 pub struct TextLabel { pub(crate) size: f32 }
 #[derive(Component)]
@@ -28,8 +25,7 @@ const SIDE: f32 = 16.0;
 
 pub fn plugin(app: &mut App) {
     let _ = app.world_mut().resource_mut::<Assets<Font>>().insert(AssetId::default(), Font::from_bytes(FONT.to_vec()));
-    app.init_resource::<GlobalVolume>().init_resource::<Mute>()
-        .add_systems(Update, (layout.run_if(layout_dirty), controls, mix.before(sync_volume), sync_volume))
+    app.add_systems(Update, (layout.run_if(layout_dirty), controls))
         .add_systems(PostUpdate, follow.before(TransformSystems::Propagate));
 }
 
@@ -41,57 +37,6 @@ fn follow(mut cams: Query<(&mut Follow, &mut Transform)>, targets: Query<&Transf
         let k = 1.0 - (-f.speed * time.delta_secs()).exp();
         t.translation = t.translation.lerp(g.translation + off, k);
     }
-}
-
-pub fn sound(world: &mut World, path: &str, volume: f32, looped: bool, on: Option<Entity>) {
-    if world.contains_resource::<EditMode>() { return; }
-    if world.contains_resource::<Sandbox>() {
-        let at = auto::clock(world);
-        // Volume do jogo (script), sem o silencio do editor: o video gravado sai com som mesmo com o editor mudo.
-        let all = world.get_resource::<GameVolume>().map_or(1.0, |g| g.0);
-        script::with(world, |s| { s.sounds.push(path.to_string()); s.sound_log.push((at.unwrap_or(s.time), path.to_string(), volume * all, looped)); });
-        return;
-    }
-    let h = world.resource::<AssetServer>().load::<AudioSource>(path.to_string());
-    let set = if looped { PlaybackSettings::LOOP } else if on.is_some() { PlaybackSettings::ONCE } else { PlaybackSettings::DESPAWN }.with_volume(Volume::Linear(volume));
-    match on { Some(e) => { world.entity_mut(e).insert((AudioPlayer::new(h), set)); } None => { world.spawn((AudioPlayer::new(h), set, OneShot)); } }
-}
-
-/// Silenciar o jogo so no editor (botao de alto-falante, como o "Mute Audio" do Unity). Fica por cima do volume
-/// que o script pediu e nao muda o projeto. O editor liga com `world.insert_resource(fx::Mute(true))`; vale
-/// para os sons novos e para os que ja estao tocando.
-#[derive(Resource, Default, Clone, Copy, PartialEq, Debug)]
-pub struct Mute(pub bool);
-
-/// Volume que o script pediu com `sound_volume`, 0 a 1.
-#[derive(Resource, Clone, Copy, PartialEq, Debug)]
-struct GameVolume(f32);
-
-/// Volume dos efeitos do jogo, 0 a 1 (`sound_volume` no script, por exemplo o botao de som). Vale para
-/// os sons novos e para os que ja estao tocando, como uma sirene em repeticao.
-pub fn set_volume(world: &mut World, v: f32) {
-    world.insert_resource(GameVolume(v.clamp(0.0, 1.0)));
-    let v = heard(world.get_resource::<GameVolume>(), world.get_resource::<Mute>());
-    let mut g = world.get_resource_or_insert_with(GlobalVolume::default);
-    if g.volume.to_linear() != v { g.volume = Volume::Linear(v); }
-}
-
-/// O que sai no alto-falante: o volume do script, ou nada com o editor silenciado.
-fn heard(game: Option<&GameVolume>, mute: Option<&Mute>) -> f32 {
-    if mute.is_some_and(|m| m.0) { 0.0 } else { game.map_or(1.0, |g| g.0) }
-}
-
-/// O editor trocou o Mute: recalcula o volume geral (o sync_volume leva aos sons que ja tocam).
-fn mix(game: Option<Res<GameVolume>>, mute: Res<Mute>, mut g: ResMut<GlobalVolume>) {
-    if !mute.is_changed() && !game.as_ref().is_some_and(|x| x.is_changed()) { return; }
-    let v = heard(game.as_deref(), Some(&mute));
-    if g.volume.to_linear() != v { g.volume = Volume::Linear(v); }
-}
-
-/// O Bevy so aplica o GlobalVolume quando o som comeca: quem ja toca recebe o novo volume aqui.
-fn sync_volume(g: Option<Res<GlobalVolume>>, mut sinks: Query<(&mut AudioSink, &PlaybackSettings)>) {
-    let Some(g) = g.filter(|g| g.is_changed()) else { return };
-    for (mut s, p) in &mut sinks { s.set_volume(Volume::Linear(p.volume.to_linear() * g.volume.to_linear())); }
 }
 
 pub fn ui(world: &mut World, e: Entity, c: &Components) {
@@ -184,27 +129,4 @@ fn controls(inp: Res<Input>, mut knobs: Query<(&Knob, &mut Node), Without<BarFil
     }
     for (f, mut c) in &mut faces { let want = if inp.held.contains(&f.0) { f.1.lighter(0.18) } else { f.1 }; if c.0 != want { c.0 = want; } }
     for (b, mut n) in &mut bars { let want = Val::Percent(b.0.clamp(0.0, 1.0) * 100.0); if n.width != want { n.width = want; } }
-}
-
-#[cfg(test)]
-mod volume_tests {
-    use super::*;
-
-    #[test]
-    fn silenciar_no_editor_fica_por_cima_do_volume_do_script() {
-        let mut app = App::new();
-        app.init_resource::<GlobalVolume>().init_resource::<Mute>().add_systems(Update, mix);
-        let ouvido = |app: &App| app.world().resource::<GlobalVolume>().volume.to_linear();
-        set_volume(app.world_mut(), 0.5);
-        app.update();
-        assert_eq!(ouvido(&app), 0.5);
-        app.insert_resource(Mute(true));
-        app.update();
-        assert_eq!(ouvido(&app), 0.0, "silenciado no editor");
-        set_volume(app.world_mut(), 1.0);
-        assert_eq!(ouvido(&app), 0.0, "o script nao tira o silencio do editor");
-        app.insert_resource(Mute(false));
-        app.update();
-        assert_eq!(ouvido(&app), 1.0, "volta ao volume que o script pediu");
-    }
 }
