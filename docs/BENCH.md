@@ -128,3 +128,15 @@ por arquivos), 5 vezes cada, mediana.
 - `forja run` 600 quadros: pico de 107–111 MB (meta < 150 MB).
 
 Arquivos do Unity: `bench2/unity/` (results.jsonl, logs de criação, abertura, rodada e build; scripts C# usados).
+
+## Custo de reabrir o app no Mac (`thrift::lean`, 16/12/2026)
+No Mac, o editor e o player se reabrem uma vez com `MallocSpaceEfficient=1`, para o sistema devolver a memória
+liberada. Medido **sem abrir janela**, perfil release, rodadas alternadas, mediana:
+
+| O quê | Com a reabertura | Sem a reabertura | Diferença |
+|---|---|---|---|
+| Editor, do lançamento até começar o `main` (40 rodadas) | 11,8 ms (10,5–14,1) | 7,0 ms (6,2–8,1) | **+4,8 ms** |
+| `forja_player`, Ilha carregada e 1 quadro, sem placa de vídeo (20 rodadas) | 48,3 ms | 40,5 ms (opção em 0) | **+7,8 ms** |
+
+Limite combinado: 50 ms. **Falta:** "Abrir o app já com o projeto" com `FORJA_BENCH_LAUNCH_MS`, com e sem a opção.
+Essa medida abre janela e espera o Mac ficar livre.
