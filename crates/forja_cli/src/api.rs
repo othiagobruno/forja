@@ -444,6 +444,9 @@ pub fn bench_big(keep: Option<&Path>) -> Res {
     r
 }
 
+/// Sem `until` o `run` so desenha perto das fotos; com uma condicao que nunca vale, desenha todo quadro.
+const DRAW_ALWAYS: &str = "false";
+
 /// Prova de escala (docs/BENCH.md): gera um projeto com muitos modelos, texturas e sons, copiados dos arquivos
 /// reais do repositorio (texturas do Codex nos tamanhos de 256 a 2048, sons do ElevenLabs, modelos .glb dos
 /// testes), e mede checar, ler as cenas e rodar cada cena com a placa de video (carga e quadro p50/p95).
@@ -496,14 +499,25 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
         for (k, (name, ..)) in MEDIA_SCENES.iter().enumerate() {
             let s = forja_core::bench::media_scene(m, k);
             let n = |key: &str| s["objects"].as_array().unwrap().iter().filter(|o| !o["components"][key].is_null()).count();
-            // A foto no ultimo quadro liga a placa de video: as texturas sobem para ela e cada quadro e desenhado.
-            let plan = RunPlan { scene: Some(name.to_string()), frames, seed: 1, screenshots: vec![frames], ..Default::default() };
+            let plan = RunPlan { scene: Some(name.to_string()), frames, seed: 1, screenshots: vec![frames], until: Some(DRAW_ALWAYS.into()), ..Default::default() };
             let r = run(dir, plan)?;
             scenes.insert(name.to_string(), json!({"ok": r["ok"], "objects": s["objects"].as_array().unwrap().len(), "models": n("model"),
                 "textured": s["objects"].as_array().unwrap().iter().filter(|o| o.pointer("/components/mesh/texture").is_some_and(|t| !t.is_null())).count(),
                 "sounds": n("audio"), "load_ms": r["timing"]["load_ms"], "frame_ms": r["timing"]["frame_ms"], "errors": r["errors"]}));
         }
-        Ok(json!({"ok": c["ok"] == true && scenes.values().all(|s| s["ok"] == true), "models": m.models, "textures": m.textures, "sounds": m.sounds,
+        // Percurso (peca 20): a camera anda de ponta a ponta; o jogo conta as malhas desenhadas a cada quadro.
+        let path_frames = (forja_core::bench::PATH_SECONDS * 60.0) as u32;
+        // SAFETY: so esta linha de execucao mexe no ambiente, antes de abrir o jogo.
+        unsafe { std::env::set_var("FORJA_SERIE", "1") };
+        let p = run(dir, RunPlan { scene: Some(forja_core::bench::PATH_SCENE.into()), frames: path_frames, seed: 1, screenshots: vec![path_frames], until: Some(DRAW_ALWAYS.into()), ..Default::default() });
+        unsafe { std::env::remove_var("FORJA_SERIE") };
+        let p = p?;
+        let t = &p["timing"];
+        let worst = t["per_second"].as_array().and_then(|v| v.iter().max_by(|a, b| a["max_ms"].as_f64().partial_cmp(&b["max_ms"].as_f64()).unwrap())).cloned();
+        let path = json!({"ok": p["ok"], "objects": forja_core::bench::media_path_scene(m)["objects"].as_array().map(|v| v.len()), "length_m": forja_core::bench::PATH_LENGTH,
+            "frames": path_frames, "load_ms": t["load_ms"], "frame_ms": t["frame_ms"], "fps_avg": t["frame_ms"]["avg"].as_f64().map(|a| (1000.0 / a).round()),
+            "drawn": t["drawn"], "regions": t["regions"], "worst_second": worst, "per_second": t["per_second"], "errors": p["errors"]});
+        Ok(json!({"ok": c["ok"] == true && scenes.values().all(|s| s["ok"] == true) && p["ok"] == true, "path": path, "models": m.models, "textures": m.textures, "sounds": m.sounds,
             "media_mb": (disk as f64 / 1e5).round() / 10.0, "make_ms": make_ms, "check_ms": check_ms, "check_errors": c["errors"], "read_scenes_ms": read_ms, "first_load_ms": cold["timing"]["load_ms"],
             "frames": frames, "render": true, "scenes": scenes, "project": keep.map(|p| p.display().to_string())}))
     };

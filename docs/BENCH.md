@@ -282,7 +282,10 @@ Memória = "peak memory footprint" do `/usr/bin/time -l` do macOS, que inclui o 
 Mac (M5 Max, 48 GB), release, main `ca84fc9` mais esta mudança, mediana de 3 rodadas de 300 quadros. Na hora, o Mac
 tinha carga de 47 a 60 com builds dos outros agentes; o p95 do editor tem esse ruído.
 
-Sem janela, desenhando (foto no último quadro liga a placa de vídeo):
+Sem janela, com a placa de vídeo ligada (foto no último quadro). Correção de 17/12: o `run` só desenha perto das
+fotos, então a carga e a memória abaixo valem, mas o quadro p50/p95 desta tabela é quase todo sem desenho. Desenhando
+todo quadro (`"until": "false"`, como o `scripts/bench-midia.sh` faz agora), com o Mac em carga 12: base 3,1 / 4,5 ms,
+pequena 3,5 / 4,9 ms, media 4,2 / 5,4 ms, cheia 5,2 / 7,5 ms (p50 / p95):
 
 | Cena | Carga | Quadro p50 | Quadro p95 | Memória |
 |---|---|---|---|---|
@@ -357,3 +360,24 @@ sistemas das telas; "post" é o layout do Bevy.
 - Rolando, as linhas que continuam na vista só mudam de posição. A que sai guarda os nós e volta como a próxima
   que entra, trocando só os textos `{campo}`.
 - Ruído alto nesta máquina (builds de outros rodando): rodadas isoladas foram de 1,1 a 2,9 ms.
+
+## Cena montada pela câmera: prova do percurso (peça 20, Thaís)
+
+A mesma prova de escala ganhou a cena `percurso`: uma faixa de 1200 × 56 m com 3600 peças (metade modelos, metade
+caixas com textura). Texturas, modelos e sons ficam em ordem ao longo dela, e cada trecho usa os seus. A câmera anda
+de ponta a ponta em 30 s de jogo (1800 quadros), sempre desenhando. `scripts/bench-midia.sh` mede, por rodada:
+
+- FPS médio e quadro p95;
+- maior quadro e em que segundo ele cai (`timing.per_second`, ligado por `FORJA_SERIE=1`);
+- malhas que a câmera desenha por quadro (`timing.drawn` do André);
+- memória acima da base ao longo do caminho, com amostras do `footprint` a cada 0,5 s. Com regiões, ela tem de subir
+  e descer; sem elas, fica parada no máximo.
+
+Antes de qualquer parte do André (main `3125dc4` mais só a contagem do `cull.rs`), Mac em carga 12, release, 1 rodada:
+
+| | FPS médio | Quadro p95 | Maior quadro | Malhas desenhadas (mín / média / máx) | Memória acima da base (552 MB) |
+|---|---|---|---|---|---|
+| antes | 169 | 7,5 ms | 10,7 ms (segundo 1) | 1 / 5385 / 11295 | 1806 MB do começo ao fim, não solta |
+
+Depois de cada parte (recorte pela visão, oclusão, regiões, objetos longe dormindo), uma linha nova nesta tabela,
+com o Mac livre (carga < 5) e 3 rodadas.
