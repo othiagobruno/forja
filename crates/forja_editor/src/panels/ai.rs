@@ -52,7 +52,7 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
             ui.label(RichText::new("Copie o comando, cole no terminal e depois peça o que quiser. O que a IA mudar aparece aqui na hora, e ⌘Z desfaz.").color(color::TEXT_SECONDARY));
             connect(ui, &root);
             ui.add_space(space::S4);
-            ui.label(RichText::new("4. Peça algo para a IA. Este painel muda sozinho quando ela se conectar.").color(color::TEXT_SECONDARY));
+            ui.label(RichText::new("Depois, peça algo para a IA. Este painel muda sozinho quando ela se conectar.").color(color::TEXT_SECONDARY));
             ui.horizontal(|ui| { ui.spinner(); ui.label(RichText::new("Esperando a primeira mensagem da IA…").color(color::TEXT_MUTED)); });
         }
     }
@@ -138,9 +138,10 @@ fn ideas(ui: &mut egui::Ui) {
     ui.add_space(space::S8);
     ui.label(RichText::new("Ideias para pedir").strong());
     for s in ["Crie uma fase com 10 moedas e um personagem que pula.", "Adicione um placar no topo e uma tela de vitória.", "Deixe o jogo mais bonito: cores, luz e partículas ao pegar moeda."] {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(s).color(color::TEXT_SECONDARY));
+        // Botao antes do texto: o texto quebra linha sem empurrar o botao para baixo sozinho.
+        ui.horizontal(|ui| {
             if ui.small_button(icon(ph::COPY)).on_hover_text("Copiar").clicked() { ui.ctx().copy_text(s.into()); }
+            ui.add(egui::Label::new(RichText::new(s).color(color::TEXT_SECONDARY)).wrap());
         });
     }
 }

@@ -145,9 +145,66 @@ pub fn syntax_error(src: &str) -> Option<String> {
     let mut e = rhai::Engine::new();
     limit(&mut e);
     e.compile(src).err().map(|e| {
-        let m = e.to_string();
-        if m.contains("reserved keyword") { format!("{m}. Palavra reservada da linguagem: escolha outro nome") } else { m }
+        let pos = if e.1.is_none() { String::new() } else { format!(" ({})", e.1) };
+        format!("{}{pos}", pt(&e.0))
     })
+}
+
+/// Erro de sintaxe do Rhai em portugues. A posicao continua "(line N, position M)", que o editor e
+/// a IA leem; o que nao tiver traducao sai como o Rhai escreveu.
+fn pt(e: &rhai::ParseErrorType) -> String {
+    use rhai::{LexError as L, ParseErrorType as P};
+    let quoted = |d: &str| d.split('\'').nth(1).unwrap_or("").to_string();
+    match e {
+        P::UnexpectedEOF => "O script termina no meio: falta fechar algum '}', ')' ou ']'".into(),
+        P::BadInput(L::UnexpectedInput(s)) => format!("'{s}' não era esperado aqui"),
+        P::BadInput(L::UnterminatedString) => "Texto sem aspas de fechamento: feche com \" na mesma linha".into(),
+        P::BadInput(L::MalformedNumber(s)) => format!("Número inválido: '{s}'"),
+        P::BadInput(L::MalformedIdentifier(s)) => format!("Nome inválido: '{s}'. Use letras, números e _"),
+        P::BadInput(L::MalformedEscapeSequence(s)) => format!("Sequência com \\ inválida: '{s}'"),
+        P::BadInput(L::ImproperSymbol(s, d)) if d.is_empty() => format!("Símbolo inválido: '{s}'"),
+        P::UnknownOperator(s) => format!("Operador desconhecido: '{s}'"),
+        P::MissingToken(t, d) => {
+            let n = quoted(d);
+            let onde = [
+                ("separate the arguments", format!("entre os valores passados para {n}(…)")),
+                ("close the arguments list", format!("para fechar a chamada de {n}(…)")),
+                ("start arguments list", "para abrir a chamada da função".into()),
+                ("separate the parameters", format!("entre os parâmetros de {n}")),
+                ("close the parameters list", format!("para fechar os parâmetros de {n}")),
+                ("terminate this statement", "no fim desta instrução".into()),
+                ("start a statement block", "para abrir o bloco".into()),
+                ("terminate this block", "para fechar o bloco".into()),
+                ("items of this array", "entre os itens da lista".into()),
+                ("end this array", "para fechar a lista".into()),
+                ("items of this object map", "entre os campos do mapa".into()),
+                ("end this object map", "para fechar o mapa".into()),
+                ("matching (", "para fechar o '('".into()),
+                ("matching [", "para fechar o '['".into()),
+            ].into_iter().find(|(k, _)| d.contains(k)).map(|(_, v)| v);
+            match onde { Some(o) => format!("Falta '{t}' {o}"), None => format!("Falta '{t}' {d}") }
+        }
+        P::MissingSymbol(s) if s.is_empty() => "Falta um símbolo aqui".into(),
+        P::ExprExpected(s) => format!("Falta uma expressão ({s}) aqui"),
+        P::VariableExpected => "Falta o nome da variável".into(),
+        P::PropertyExpected => "Falta o nome do campo depois do '.'".into(),
+        P::Reserved(s) => format!("Palavra reservada da linguagem: '{s}'. Escolha outro nome"),
+        P::ForbiddenVariable(s) => format!("Este nome não pode ser usado em variável: '{s}'"),
+        P::DuplicatedVariable(s) => format!("Variável repetida: '{s}'"),
+        P::DuplicatedProperty(s) => format!("Campo repetido no mapa: '{s}'"),
+        P::FnDuplicatedDefinition(s, n) => format!("A função {s} com {n} parâmetro(s) já existe neste script"),
+        P::FnMissingName => "Falta o nome da função depois de 'fn'".into(),
+        P::FnMissingParams(s) => format!("Faltam os parênteses dos parâmetros de {s}: fn {s}() {{ … }}"),
+        P::FnDuplicatedParam(s, a) => format!("Parâmetro '{a}' repetido em {s}"),
+        P::FnMissingBody(s) => format!("Falta o bloco {{ … }} da função {s}"),
+        P::WrongFnDefinition => "Funções 'fn' ficam fora de outras funções e blocos".into(),
+        P::AssignmentToConstant(s) => format!("Não dá para mudar a constante {s}"),
+        P::AssignmentToInvalidLHS(_) => "Não dá para guardar um valor aqui: o lado esquerdo do '=' precisa ser uma variável ou campo".into(),
+        P::LoopBreak => "'break' só funciona dentro de um loop".into(),
+        P::ExprTooDeep => "Expressão complicada demais: quebre em partes menores".into(),
+        P::MismatchedType(r, a) => format!("Esperava {r}, veio {a}"),
+        other => other.to_string(),
+    }
 }
 
 #[cfg(test)]
@@ -155,6 +212,14 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn syntax_errors_in_portuguese() {
+        let e = syntax_error("fn on_start() {\n    set_var(\"vidas\" 3);\n}").unwrap();
+        assert!(e.starts_with("Falta ',' entre os valores passados para set_var(…)"), "{e}");
+        assert!(e.ends_with("(line 2, position 21)"), "{e}");
+        assert!(syntax_error("fn on_start() {").unwrap().contains("Falta '}' para fechar o bloco"));
+        assert!(syntax_error("let x = \"oi;").unwrap().contains("aspas"));
+    }
     #[test]
     fn model_collider_problems_are_explained() {
         let mut s = Scene { settings: Default::default(), objects: vec![] };

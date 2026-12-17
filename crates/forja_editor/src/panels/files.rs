@@ -17,6 +17,9 @@ struct View {
     rename: Option<(String, String)>,
     /// Ultimo arquivo mandado para a lixeira, para o "Desfazer"
     trashed: Option<(String, String, Instant)>,
+    /// Pede o foco do campo de nome uma vez so. Pedir em todo quadro apaga o `lost_focus`
+    /// (o egui calcula na hora), e ai Enter, Esc e clique fora nao fazem nada.
+    focus: bool,
 }
 
 /// Painel da esquerda: Hierarquia ou Arquivos. Provisorio ate a activity bar do F1.
@@ -34,19 +37,23 @@ pub fn left(ui: &mut egui::Ui, ed: &mut Ed) {
 
 fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
     let Some(root) = ed.doc.as_ref().map(|d| d.root.clone()) else { return };
-    ui.horizontal(|ui| {
-        if ui.button((icon(ph::FILE_PLUS), "Novo script…")).clicked() { v.new = Some(("scripts", String::new())); }
-        if ui.button((icon(ph::FILE_PLUS), "Nova cena…")).clicked() { v.new = Some(("scenes", String::new())); }
+    // Linhas que quebram em vez de alargar o painel (largura fixa ao trocar de aba ou apagar).
+    ui.horizontal_wrapped(|ui| {
+        if ui.button((icon(ph::FILE_PLUS), "Novo script…")).clicked() { v.new = Some(("scripts", String::new())); v.rename = None; v.focus = true; }
+        if ui.button((icon(ph::FILE_PLUS), "Nova cena…")).clicked() { v.new = Some(("scenes", String::new())); v.rename = None; v.focus = true; }
     });
     if let Some((dir, name)) = &mut v.new {
         let mut done = None;
         ui.horizontal(|ui| {
             let r = ui.add(egui::TextEdit::singleline(name).hint_text(if *dir == "scripts" { "Nome do script" } else { "Nome da cena" }).desired_width(160.0));
-            r.request_focus();
+            if std::mem::take(&mut v.focus) { r.request_focus(); }
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { done = Some(true); }
             if ui.input(|i| i.key_pressed(egui::Key::Escape)) { done = Some(false); }
+            if ui.add_enabled(!name.trim().is_empty(), egui::Button::new("Criar")).clicked() { done = Some(true); }
+            if ui.button(icon(ph::X)).on_hover_text("Cancelar (Esc)").clicked() { done = Some(false); }
         });
         match done {
+            Some(true) if name.trim().is_empty() => {}
             Some(true) => {
                 let r = if *dir == "scripts" { files::new_script(&root, name).inspect(|p| open_code(ed, p)) } else { files::new_scene(&root, name).inspect(|n| ed.acts.push(Act::Scene(n.clone()))) };
                 match r { Ok(p) => { ed.say(Level::Info, format!("{p} criado")); v.new = None; } Err(e) => ed.say(Level::Error, e) }
@@ -57,7 +64,7 @@ fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
     }
     if let Some((rel, t, at)) = v.trashed.clone() {
         if at.elapsed() > Duration::from_secs(10) { v.trashed = None; } else {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(format!("{} movido para a lixeira", rel.rsplit('/').next().unwrap_or(&rel))).color(color::TEXT_SECONDARY));
                 if ui.button("Desfazer").clicked() {
                     match files::restore(&root, &t) { Ok(p) => ed.say(Level::Info, format!("{p} voltou")), Err(e) => ed.say(Level::Error, e) }
@@ -82,10 +89,11 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
         return;
     }
     if let Some((p, name)) = &mut v.rename && *p == n.path {
-        let r = ui.add(egui::TextEdit::singleline(name).desired_width(f32::INFINITY));
-        r.request_focus();
+        let r = ui.add(egui::TextEdit::singleline(name).desired_width(f32::INFINITY)).on_hover_text("Enter confirma, Esc cancela");
+        if std::mem::take(&mut v.focus) { r.request_focus(); }
+        // Enter confirma; Esc ou clique fora cancela.
         if r.lost_focus() {
-            if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+            if ui.input(|i| i.key_pressed(egui::Key::Enter)) && name.trim() != n.name {
                 match files::rename(root, &n.path, name) {
                     Ok(r) => {
                         for c in ed.code.iter_mut().filter(|c| c.path == n.path) { c.path = r.path.clone(); }
@@ -105,7 +113,7 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
     if r.double_clicked() || r.clicked() { open(ed, n); }
     r.context_menu(|ui| {
         if ui.button("Abrir").clicked() { open(ed, n); ui.close(); }
-        if ui.button("Renomear").clicked() { v.rename = Some((n.path.clone(), n.name.clone())); ui.close(); }
+        if ui.button("Renomear").clicked() { v.rename = Some((n.path.clone(), n.name.clone())); v.new = None; v.focus = true; ui.close(); }
         if ui.button("Mostrar no Finder").clicked() { let _ = std::process::Command::new("open").arg("-R").arg(root.join(&n.path)).spawn(); ui.close(); }
         if ui.button("Mover para a lixeira").clicked() {
             // O que esta na tela vai junto: salva antes de mover.

@@ -56,6 +56,12 @@ pub fn close_code(ed: &mut Ed, i: usize) {
     if i >= ed.code.len() { return; }
     save_tab(ed, i);
     if ed.code[i].text != ed.code[i].saved { return; }
+    // Fechar salva; se o script tem erro, avisa para ninguem achar que esta tudo certo.
+    if let Some(e) = ed.code[i].error.clone() {
+        let (line, _, m) = parse_error(&e);
+        let at = line.map(|l| format!(" na linha {l}")).unwrap_or_default();
+        ed.say(Level::Warn, format!("{} salvo com erro{at}: {m}", ed.code[i].path));
+    }
     ed.code.remove(i);
     if ed.code_at > i || ed.code_at >= ed.code.len() { ed.code_at = ed.code_at.saturating_sub(1); }
     if ed.code.is_empty() && ed.tab == Tab::Code { ed.tab = Tab::Scene; }
@@ -227,7 +233,7 @@ fn find_bar(ui: &mut egui::Ui, v: &mut View, src: &mut String, hits: &[Range<usi
             if ui.button("Substituir").clicked() { replace_now = Some(false); }
             if ui.button("Substituir tudo").clicked() { replace_now = Some(true); }
         }
-        if ui.button(icon(ph::X)).on_hover_text("Fechar (Esc)").clicked() || (r.has_focus() && ui.input(|i| i.key_pressed(Key::Escape))) { close = true; }
+        if ui.button(icon(ph::X)).on_hover_text("Fechar (Esc)").clicked() || ((r.has_focus() || r.lost_focus()) && ui.input(|i| i.key_pressed(Key::Escape))) { close = true; }
     });
     if let (Some(all), Some(rep)) = (replace_now, v.replace.clone()) && !hits.is_empty() {
         let list: Vec<Range<usize>> = if all { hits.to_vec() } else { vec![hits[v.hit].clone()] };
