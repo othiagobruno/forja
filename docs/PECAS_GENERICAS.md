@@ -39,7 +39,7 @@ Mesmas regras de cima (LEVE com antes/depois, genérico, fila de 2 compilações
 | # | O que falta | Dono | Estado |
 |---|---|---|---|
 | 21 | Jogo grande, resto da 17: pacotes `fast_follow` e `on_demand`, prova local com AAB de 1,5 GB (bundletool, nada enviado) | Mateus | a fazer |
-| 22 | Carregar e soltar pacotes pelo script (`pack_load`, `pack_unload`, progresso, evento quando termina) | Caio (script), Mateus (nativo) | a fazer |
+| 22 | Carregar e soltar pacotes pelo script (`pack_load`, `pack_unload`, progresso, evento quando termina) | Caio (script), Mateus (nativo) | lado do script pronto (`pack_load`, `pack_unload`, `pack_state` com progresso, `on_pack`, `bot_pack`; prova em testes/pacotes); falta o nativo do Mateus (`pack.states`/`pack.fetch`/`pack.remove`, `packs::report` e leitor com `packs::find`) |
 | 23 | Teclado do celular no `text_field` (ponte nativa), prova no emulador do Modo de teste | Mateus | a fazer |
 | 24 | Montar telas arrastando com o jogo rodando | Fernanda | a fazer |
 | 25 | Pincel do mapa de blocos 2D no editor | Fernanda (Yasmin no desenho) | a fazer |
