@@ -64,7 +64,7 @@ de conexão da IA (ver risco R1 no fim).
 **Dono:** Fernanda (F2). **Hoje:** logo, campo "Novo jogo", "Criar…", "Abrir um projeto…", lista de recentes em texto.
 
 ### Fluxos
-1. **Criar jogo:** digita o nome (`inicio.novo.nome_placeholder`) → escolhe um modelo (v1: só "Em branco 3D"; fase 2: 2D, puzzle, corrida) → `inicio.criar` → escolhe a pasta → abre o projeto na aba Cena com o objeto "Chão" selecionado e um toast `toast.projeto_criado`.
+1. **Criar jogo:** clica no cartão Novo jogo → abre um diálogo pequeno (`inicio.novo.titulo`) com o nome (`inicio.novo.nome_placeholder`) e a prévia da pasta (`inicio.novo.previa`) → escolhe um modelo (v1: só "Em branco 3D"; fase 2: 2D, puzzle, corrida) → `inicio.criar` → escolhe a pasta → abre o projeto na aba Cena com o objeto "Chão" selecionado e um toast `toast.projeto_criado`.
 2. **Abrir projeto:** `inicio.abrir` → escolhe a pasta → abre. Pasta sem `forja.json` mostra `erro.pasta_sem_projeto`.
 3. **Recente:** clica num cartão → abre. Cartão de projeto que sumiu do disco aparece apagado com `inicio.recente.sumiu` e a ação `inicio.recente.remover`.
 
@@ -169,6 +169,7 @@ de conexão da IA (ver risco R1 no fim).
 4. **Ações rápidas:** menu de contexto: Duplicar (⌘D), Renomear (F2), Excluir (⌫), Transformar em molde, Ocultar, Copiar nome.
 5. **Editar propriedades:** seleciona → Inspetor mostra nome, molde, posição/rotação/escala, etiquetas e um cartão recolhível por componente.
 6. **Adicionar componente:** `insp.add_componente` → lista com busca → o cartão novo abre já expandido.
+7. **Abrir o script do objeto:** pelo cartão Script no Inspetor. A lista SCRIPTS embaixo da árvore sai (UI_AUDITORIA 4); todos os scripts ficam em Arquivos.
 
 ### Estados
 - Nada selecionado: Inspetor mostra as configurações da cena (`insp.cena.titulo`) com a dica `insp.cena.dica`.
@@ -217,7 +218,7 @@ de conexão da IA (ver risco R1 no fim).
 
 ## 8. Painel IA (⌘L)
 
-**Dono:** Caio. Sem chat próprio nem chave de API na v1 (decisão do plano).
+**Dono:** Caio. Sem chat próprio nem chave de API na v1 (decisão do plano). **Lugar:** aba da coluna da direita, ao lado do Inspetor, mesma largura, sem cobrir nada (⌘L alterna; UI_AUDITORIA 5).
 
 ### Fluxos
 1. **Conectar:** painel fechado e IA nunca conectada → status bar mostra `status.ia_desconectada` → clicar abre o painel com o passo a passo: escolher Claude Code ou Codex → `ia.copiar_comando` → colar no terminal → o painel muda para conectado sozinho quando a primeira ferramenta é chamada.
@@ -264,10 +265,10 @@ de conexão da IA (ver risco R1 no fim).
 **Dono:** Fernanda (casca) + Caio (links de erro).
 
 ### Critérios de aceite
-- [ ] Abas Console, Problemas (com contagem em `Badge`), Build.
+- [ ] Abas Console, Problemas (com contagem em `Badge`) e Gerar app (`build.titulo`; "build" não aparece na tela).
 - [ ] Problemas mostram texto humano pela chave do problema (`TEXTOS.md` §14), o objeto e um botão `problemas.mostrar` que seleciona e foca.
 - [ ] Filtro por nível no Console (tudo, avisos, erros) e `console.limpar`.
-- [ ] Sem problemas: `problemas.nenhum` em `success`.
+- [ ] Sem problemas: vazio com `problemas.nenhum` e `problemas.vazio.texto`. Console vazio: `console.vazio.titulo` e `console.vazio.texto`.
 
 **v1:** acima. **Fase 2:** filtro por origem (IA, jogo, editor), copiar linha.
 

@@ -1059,6 +1059,10 @@ pub mod console {
     pub const FILTRO_AVISOS: &str = "Avisos";
     /// `console.filtro.erros`
     pub const FILTRO_ERROS: &str = "Erros";
+    /// `console.vazio.titulo`
+    pub const VAZIO_TITULO: &str = "Nada por aqui ainda";
+    /// `console.vazio.texto`
+    pub const VAZIO_TEXTO: &str = "Mensagens do jogo, dos scripts e da IA aparecem aqui.";
     /// `console.origem_celular`
     pub const ORIGEM_CELULAR: &str = "celular";
     /// `console.vibrou`
@@ -1422,6 +1426,8 @@ pub mod opcao {
     pub const BOTTOM_RIGHT: &str = "Baixo, direita";
     /// `opcao.portrait`
     pub const PORTRAIT: &str = "Em pé";
+    /// `opcao.do_objeto`
+    pub const DO_OBJETO: &str = "Do objeto";
     /// `opcao.landscape`
     pub const LANDSCAPE: &str = "Deitado";
     /// `opcao.teclado_texto`
@@ -1709,6 +1715,8 @@ pub mod problemas {
     pub const TITULO: &str = "Problemas";
     /// `problemas.nenhum`
     pub const NENHUM: &str = "Nenhum problema nesta cena";
+    /// `problemas.vazio.texto`
+    pub const VAZIO_TEXTO: &str = "Tudo certo para jogar e gerar o app.";
     /// `problemas.mostrar`
     pub const MOSTRAR: &str = "Mostrar";
 }
@@ -2249,6 +2257,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.bottom", opcao::BOTTOM),
     ("opcao.bottom_right", opcao::BOTTOM_RIGHT),
     ("opcao.portrait", opcao::PORTRAIT),
+    ("opcao.do_objeto", opcao::DO_OBJETO),
     ("opcao.landscape", opcao::LANDSCAPE),
     ("codigo.salvar", codigo::SALVAR),
     ("codigo.erro_linha", codigo::ERRO_LINHA),
@@ -2485,6 +2494,9 @@ pub const TODOS: &[(&str, &str)] = &[
     ("console.filtro.erros", console::FILTRO_ERROS),
     ("problemas.titulo", problemas::TITULO),
     ("problemas.nenhum", problemas::NENHUM),
+    ("problemas.vazio.texto", problemas::VAZIO_TEXTO),
+    ("console.vazio.titulo", console::VAZIO_TITULO),
+    ("console.vazio.texto", console::VAZIO_TEXTO),
     ("problemas.mostrar", problemas::MOSTRAR),
     ("toast.projeto_aberto", toast::PROJETO_ABERTO),
     ("toast.projeto_criado", toast::PROJETO_CRIADO),

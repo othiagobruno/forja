@@ -65,7 +65,7 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `inicio.novo.titulo` | Novo jogo | |
+| `inicio.novo.titulo` | Novo jogo | título do diálogo pequeno aberto pelo cartão Novo jogo (UI_AUDITORIA 1) |
 | `inicio.novo.nome_placeholder` | Nome do jogo | padrão atual "Meu Jogo" continua |
 | `inicio.novo.nome_invalido` | Use pelo menos uma letra no nome. | botão desativado |
 | `inicio.novo.previa` | Pasta: {pasta} · Pacote: {id} | |
@@ -402,6 +402,7 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `opcao.bottom` | Baixo | |
 | `opcao.bottom_right` | Baixo, direita | Baixo dir. |
 | `opcao.portrait` | Em pé | projeto |
+| `opcao.do_objeto` | Do objeto | Colisão > Forma e Tamanho: usa a forma e o tamanho do próprio objeto; no lugar da chave "usar próprio" (UI_AUDITORIA 8) |
 | `opcao.landscape` | Deitado | projeto |
 
 ## 10. Código e Arquivos
@@ -524,7 +525,7 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `build.titulo` | Gerar app | aba do painel inferior; glossário: não usar "build" na tela |
+| `build.titulo` | Gerar app | aba do painel inferior; glossário: não usar "build" na tela. Mesmo nome do botão da barra de cima de propósito: o botão abre esta aba |
 | `build.gerando` | Gerando {alvo}… | |
 | `build.primeira_vez` | A primeira vez leva alguns minutos. | |
 | `build.etapa.conferir` | Conferindo o projeto | |
@@ -682,7 +683,10 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `console.filtro.avisos` | Avisos | |
 | `console.filtro.erros` | Erros | |
 | `problemas.titulo` | Problemas | contagem em Badge, não entre parênteses |
-| `problemas.nenhum` | Nenhum problema nesta cena | |
+| `problemas.nenhum` | Nenhum problema nesta cena | título do vazio (`ds::EmptyState`) |
+| `problemas.vazio.texto` | Tudo certo para jogar e gerar o app. | linha de baixo do vazio |
+| `console.vazio.titulo` | Nada por aqui ainda | vazio do Console |
+| `console.vazio.texto` | Mensagens do jogo, dos scripts e da IA aparecem aqui. | |
 | `problemas.mostrar` | Mostrar | seleciona e foca |
 | `toast.projeto_aberto` | {nome} aberto | hoje "Projeto aberto: {nome}" |
 | `toast.projeto_criado` | {nome} criado. Conecte sua IA para começar. | com ação `ia.pedir_para_ia` |
