@@ -36,6 +36,30 @@ pub fn cast(from: Vec3, dir: Vec3, max: f32, skip: &str) -> Option<Hit> {
     let id = world.get::<Obj>(h.entity).map(|o| o.def.id.clone()).unwrap_or_default();
     Some(Hit { id, at: from + *d * h.distance, normal: h.normal, distance: h.distance })
 }
+/// O objeto esta apoiado em alguma coisa?
+pub fn grounded(id: &str) -> bool {
+    // SAFETY: igual a `cast`.
+    let Some(world) = WORLD.get().map(|p| unsafe { p.as_ref() }) else { return false };
+    let Some(&e) = world.resource::<Index>().0.get(id) else { return false };
+    if let Some(car) = world.get::<vehicle::Vehicle>(e) { return car.contacts > 0; }
+    let (Some(o), Some(t), Some(_)) = (world.get::<Obj>(e), world.get::<Transform>(e), world.get::<RigidBody>(e)) else { return false };
+    // Meio, meia altura e raio do pe. Forma tirada do modelo: vale a caixa em volta dela.
+    let (mid, half, r) = match (spawn::collider_shape(&o.def.components), world.get::<ColliderAabb>(e)) {
+        (Some((shape, size)), _) => {
+            let ball = shape == core::Shape::Sphere;
+            (t.translation, if ball { size[0] } else { size[1] } * t.scale.y / 2.0, if ball { size[0] } else { size[0].min(size[2]) } * t.scale.x.min(t.scale.z) / 2.0)
+        }
+        (None, Some(b)) => { let h = (b.max - b.min) / 2.0; ((b.min + b.max) / 2.0, h.y, h.x.min(h.z)) }
+        _ => return false,
+    };
+    let mut st = world.resource::<Rays>().0.lock().unwrap();
+    let Ok((space, _, sensors)) = st.get(world) else { return false };
+    // Centro e quatro pontos em volta: na beirada da plataforma o centro ja esta no ar, mas o pe ainda apoia.
+    let r = r * 0.7;
+    let filter = SpatialQueryFilter::from_excluded_entities([e]);
+    [Vec3::ZERO, Vec3::X * r, Vec3::NEG_X * r, Vec3::Z * r, Vec3::NEG_Z * r].into_iter()
+        .any(|o| space.cast_ray_predicate(mid + o, Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some())
+}
 /// `id` e `of` ou um filho dele.
 pub fn inside(id: &str, of: &str) -> bool {
     // SAFETY: igual a `cast`.

@@ -1,7 +1,7 @@
 //! Leitura, escrita e edicao de projetos. Toda edicao passa por JSON Merge Patch (RFC 7396).
 use crate::*;
 use serde_json::{Value, json};
-use std::path::{Component, Path, PathBuf};
+use std::{collections::{HashMap, HashSet}, path::{Component, Path, PathBuf}};
 
 pub type Res<T> = Result<T, String>;
 
@@ -52,34 +52,44 @@ pub fn list_scenes(root: &Path) -> Vec<String> {
 /// Cria ou altera objetos. Cada item precisa de "id"; null remove um campo ou componente.
 /// Tudo ou nada: se um item falhar, a cena nao muda.
 pub fn upsert(scene: &mut Scene, patches: &[Value]) -> Res<(Vec<String>, Vec<String>)> {
-    let mut work = scene.clone();
+    // Indice por nome: com milhares de objetos, procurar um por um custa mais que a edicao.
+    let mut at: HashMap<String, usize> = scene.objects.iter().enumerate().rev().map(|(n, o)| (o.id.clone(), n)).collect();
+    // As mudancas ficam a parte ate todas darem certo: nao precisa copiar a cena.
+    let (old, mut edited, mut fresh) = (scene.objects.len(), HashMap::<usize, GameObject>::new(), Vec::<GameObject>::new());
     let (mut created, mut changed) = (vec![], vec![]);
     for (i, p) in patches.iter().enumerate() {
         let id = p.get("id").and_then(Value::as_str).filter(|s| !s.is_empty())
             .ok_or_else(|| format!("item {i}: falta o campo \"id\""))?.to_string();
-        let slot = work.objects.iter().position(|o| o.id == id);
-        let mut v = match slot { Some(n) => serde_json::to_value(&work.objects[n]).unwrap(), None => json!({}) };
+        let slot = at.get(&id).copied();
+        let mut v = match slot { Some(n) => serde_json::to_value(if n < old { edited.get(&n).unwrap_or(&scene.objects[n]) } else { &fresh[n - old] }).unwrap(), None => json!({}) };
         merge(&mut v, p);
         let obj: GameObject = serde_json::from_value(v).map_err(|e| format!("objeto '{id}': {e}"))?;
-        match slot { Some(n) => { work.objects[n] = obj; changed.push(id) } None => { work.objects.push(obj); created.push(id) } }
+        match slot {
+            Some(n) if n < old => { edited.insert(n, obj); changed.push(id) }
+            Some(n) => { fresh[n - old] = obj; changed.push(id) }
+            None => { at.insert(id.clone(), old + fresh.len()); fresh.push(obj); created.push(id) }
+        }
     }
-    *scene = work;
+    for (n, o) in edited { scene.objects[n] = o; }
+    scene.objects.append(&mut fresh);
     Ok((created, changed))
 }
 
 /// Remove objetos e tudo que esta dentro deles.
 pub fn remove(scene: &mut Scene, ids: &[String]) -> Res<Vec<String>> {
+    let all: HashSet<&str> = scene.objects.iter().map(|o| o.id.as_str()).collect();
     for id in ids {
-        if !scene.objects.iter().any(|o| &o.id == id) { return Err(format!("objeto '{id}' nao existe")); }
+        if !all.contains(id.as_str()) { return Err(format!("objeto '{id}' nao existe")); }
     }
-    let mut gone = ids.to_vec();
-    loop {
-        let more: Vec<_> = scene.objects.iter()
-            .filter(|o| !gone.contains(&o.id) && o.parent.as_ref().is_some_and(|p| gone.contains(p))).map(|o| o.id.clone()).collect();
-        if more.is_empty() { break; }
-        gone.extend(more);
+    let mut kids: HashMap<&str, Vec<&str>> = HashMap::new();
+    for o in &scene.objects { if let Some(p) = &o.parent { kids.entry(p).or_default().push(&o.id); } }
+    let (mut gone, mut seen) = (ids.to_vec(), ids.iter().cloned().collect::<HashSet<String>>());
+    let mut i = 0;
+    while i < gone.len() {
+        for k in kids.get(gone[i].as_str()).into_iter().flatten() { if seen.insert(k.to_string()) { gone.push(k.to_string()); } }
+        i += 1;
     }
-    scene.objects.retain(|o| !gone.contains(&o.id));
+    scene.objects.retain(|o| !seen.contains(&o.id));
     Ok(gone)
 }
 

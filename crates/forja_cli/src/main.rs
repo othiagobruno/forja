@@ -44,6 +44,10 @@ enum Cmd {
     Run { #[arg(default_value = "{}")] plan: String },
     /// Mede o motor com a cena de estresse (sem janela): carga e tempo por quadro, fisica e scripts
     Bench {
+        /// "grande": mede checar, editar e rodar um projeto de 10 mil objetos, 61 cenas e 200 scripts
+        #[arg(value_parser = ["grande"])] kind: Option<String>,
+        /// Com "grande": deixa o projeto nesta pasta nova, em vez de apagar no fim
+        #[arg(long, requires = "kind")] keep: Option<PathBuf>,
         #[arg(long, default_value_t = 1500)] objects: u32,
         #[arg(long, default_value_t = 600)] bodies: u32,
         #[arg(long, default_value_t = 300)] scripts: u32,
@@ -99,7 +103,8 @@ async fn main() {
         Cmd::History { limit } => api::history(&p, limit),
         Cmd::Undo { seq } => api::undo(&p, "cli", seq),
         Cmd::Run { plan } => parse(plan).and_then(|x| api::run(&p, x)),
-        Cmd::Bench { objects, bodies, scripts, frames } => api::bench(forja_core::bench::Stress { objects, bodies, scripts }, frames),
+        Cmd::Bench { kind: Some(_), keep, .. } => api::bench_big(keep.as_deref()),
+        Cmd::Bench { objects, bodies, scripts, frames, .. } => api::bench(forja_core::bench::Stress { objects, bodies, scripts }, frames),
         Cmd::Play => api::play(&p),
         Cmd::Build { target, stream: false } => mobile::build(&p, target),
         Cmd::Build { target, stream: true } => mobile::build_with(&p, target, &mut |e| println!("{e}")),

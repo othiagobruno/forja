@@ -128,7 +128,13 @@ pub fn scene_keys(scene: &crate::Scene) -> Vec<(String, String)> {
         }
     }
     let mut out = vec![];
-    for o in &scene.objects { walk(&serde_json::to_value(&o.components).unwrap(), &o.id, &mut out); }
+    // Quase nenhum objeto tem texto traduzido: procura o `"@` antes de abrir o objeto inteiro.
+    let mut text = vec![];
+    for o in &scene.objects {
+        text.clear();
+        serde_json::to_writer(&mut text, &o.components).unwrap();
+        if text.windows(2).any(|w| w == b"\"@") { walk(&serde_json::to_value(&o.components).unwrap(), &o.id, &mut out); }
+    }
     out
 }
 

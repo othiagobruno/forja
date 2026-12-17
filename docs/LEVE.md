@@ -48,15 +48,15 @@ depende do que mudou, não do tamanho do projeto.** Objeto parado não custa nad
 objeto não relê, revalida, regrava nem remonta a cena inteira.
 
 Projeto de medida (release, sem janela): cena de 10 mil objetos, 60 cenas de mil, 200 scripts. O gerador
-entra no repositório como `forja bench grande` (Dev Senior), para todos medirem igual.
+é o `forja bench grande` (com `--keep pasta`, o projeto fica para outras medidas).
 
 | O quê | Hoje | Meta |
 |---|---|---|
-| Scripts por quadro, 300 scripts, 20 mil objetos | 4,39 ms (1.500 objetos: 0,53) | **< 1 ms**, quase igual com 1.500 ou 20 mil |
-| `forja edit` de 1 objeto na cena de 10 mil | 690 ms | **< 30 ms** |
-| `forja check` do projeto todo | 2,5 s | **< 300 ms**; depois de mudar 1 arquivo, só ele (< 20 ms) |
+| Scripts por quadro, 300 scripts, 20 mil objetos | 4,39 → **0,44 ms** (1.500 objetos: 0,34); quadro 6,49 → 2,27 ms ✓ | **< 1 ms**, quase igual com 1.500 ou 20 mil |
+| `forja edit` de 1 objeto na cena de 10 mil | 690 → 140 ms na CLI (processo novo compila os 200 scripts); **~30 ms** no MCP, que fica aberto | **< 30 ms** |
+| `forja check` do projeto todo | 2,5 s → **134 ms** ✓; depois de mudar 1 arquivo, 41 ms no MCP | **< 300 ms**; depois de mudar 1 arquivo, só ele (< 20 ms) |
 | Histórico por edição | 3,6 MB e 21,5 ms → **~0,3 KB e 7,4 ms** (91ad0fe, 602fa57) ✓; desfazer 76 → 28 ms | **só o que mudou** (< 10 KB numa edição pequena) |
-| Editor: mudar 1 objeto (inspetor, IA ou disco) → tela | remonta a cena | **< 16 ms**, sem remontar |
+| Editor: mudar 1 objeto (inspetor, IA ou disco) → tela | não remonta mais: parte do motor 38 → **11 ms**; falta medir na janela | **< 16 ms**, sem remontar |
 | Editor: desfazer | cópia da cena inteira | só a diferença |
 | Editor: lista de objetos e painéis com 10 mil linhas | desenha tudo | só as linhas visíveis, < 2 ms |
 | Abrir projeto com a cena de 10 mil | não medido | **< 1 s**, memória < 500 MB |
