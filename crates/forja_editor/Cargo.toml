@@ -16,7 +16,13 @@ forja_runtime.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 rfd = "0.18"
-
-[dev-dependencies]
-# So para o comparador de fotos do selftest (examples/compara_fotos.rs). Ja vinha no Cargo.lock pelo Bevy.
+# Icone da bigorna no editor (src/icon.rs). Ja vinham no Cargo.lock pelo Bevy; nenhum crate novo.
 image = { version = "0.25", default-features = false, features = ["png"] }
+winit = { version = "0.30", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Icone no Dock e no Cmd+Tab. As mesmas versoes que o winit usa (MIT/Apache), aprovado pelo Rodrigo.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
+
