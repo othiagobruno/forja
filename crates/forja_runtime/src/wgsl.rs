@@ -22,7 +22,7 @@ use forja_core::shader::{self as sh, Header};
 #[bind_group_data(Key)]
 pub struct ProjectMaterial {
     #[uniform(0)]
-    values: [Vec4; sh::MAX_PARAMS],
+    values: [Vec4; sh::MAX_PARAMS + 1],
     slot: u32,
     blend: bool,
     double_sided: bool,
@@ -56,6 +56,9 @@ pub struct WgslText(pub String);
 struct File { slot: u32, header: Option<Header> }
 #[derive(Resource, Default)]
 struct Files { by_path: HashMap<String, File>, next: u32 }
+/// Objetos esperando o arquivo carregar (shader trocado com o jogo rodando, no jogo empacotado).
+#[derive(Resource, Default)]
+struct Waiting(Vec<Entity>);
 
 /// Shader atual do objeto. Mudar este componente remonta o material no proximo quadro.
 #[derive(Component, Clone, Debug, PartialEq)]
@@ -73,11 +76,11 @@ struct NoShadow;
 pub fn plugin(app: &mut App) {
     // Sem placa de video (testes sem janela) nao ha onde desenhar: o componente fica so como dado.
     if app.world().contains_resource::<Assets<Shader>>() { app.add_plugins(MaterialPlugin::<ProjectMaterial>::default()); }
-    app.init_resource::<Files>()
+    app.init_resource::<Files>().init_resource::<Waiting>()
         .init_asset::<WgslText>()
         .register_asset_loader(Loader)
         .add_observer(|ev: On<WorldInstanceReady>, mut q: Query<&mut Active>| { if let Ok(mut a) = q.get_mut(ev.entity) { a.set_changed(); } })
-        .add_systems(Update, refresh);
+        .add_systems(Update, (refresh, requality.run_if(resource_exists_and_changed::<crate::visual::QualityLevel>)));
 }
 
 #[derive(TypePath)]
@@ -116,8 +119,11 @@ fn source(world: &World, path: &str) -> Result<String, String> {
         let p = core::ops::inside(&root.0, path)?;
         return std::fs::read_to_string(&p).map_err(|_| format!("arquivo '{path}' nao existe"));
     }
-    let h = world.resource::<AssetServer>().get_handle::<WgslText>(path.to_string()).ok_or_else(|| format!("arquivo '{path}' nao carregou"))?;
-    world.resource::<Assets<WgslText>>().get(&h).map(|t| t.0.clone()).ok_or_else(|| format!("arquivo '{path}' nao carregou"))
+    // O fluxo de abrir a cena carregou e segura o arquivo (Current.files).
+    let id = world.get_resource::<Current>().and_then(|c| c.files.iter().find(|(p, _)| p == path).map(|(_, h)| h.id()));
+    let state = id.map(|i| world.resource::<AssetServer>().load_state(i));
+    id.and_then(|i| world.resource::<Assets<WgslText>>().get(i.typed::<WgslText>())).map(|t| t.0.clone())
+        .ok_or_else(|| format!("arquivo '{path}' nao carregou{}", state.map(|s| format!(" ({s:?})")).unwrap_or_default()))
 }
 
 /// Monta o arquivo no lugar dele. Com erro, o lugar recebe o desenho de aviso e o Console mostra a linha.
@@ -157,8 +163,25 @@ pub fn reload(world: &mut World, path: &str) -> usize {
 }
 
 fn refresh(world: &mut World) {
-    let todo: Vec<Entity> = world.query_filtered::<Entity, Changed<Active>>().iter(world).collect();
+    let mut todo: Vec<Entity> = world.query_filtered::<Entity, Changed<Active>>().iter(world).collect();
+    if let Some(mut w) = world.get_resource_mut::<Waiting>() { todo.append(&mut w.0); }
     for e in todo { apply(world, e); }
+}
+
+/// O texto ja pode ser lido? Sem pasta no disco, arquivo que a cena nao pediu ao abrir (trocado depois) comeca a
+/// carregar aqui e fica segurado junto com os da cena.
+fn ready(world: &mut World, path: &str) -> bool {
+    if world.contains_resource::<DiskRoot>() || world.resource::<Files>().by_path.contains_key(path) { return true; }
+    let Some(server) = world.get_resource::<AssetServer>().cloned() else { return true };
+    let known = world.get_resource::<Current>().and_then(|c| c.files.iter().find(|(p, _)| p == path).map(|(_, h)| h.id()));
+    let id = known.unwrap_or_else(|| {
+        let h = server.load::<WgslText>(path.to_string()).untyped();
+        let id = h.id();
+        if let Some(mut c) = world.get_resource_mut::<Current>() { c.files.push((path.to_string(), h)); }
+        id
+    });
+    let st = server.load_state(id);
+    st.is_loaded() || st.is_failed()
 }
 
 /// Partes com malha do modelo deste objeto (sem entrar em outros objetos da cena).
@@ -174,18 +197,32 @@ fn parts(world: &World, e: Entity) -> Vec<Entity> {
 }
 
 /// Valores do uniform; parametro errado vira aviso e fica o padrao do arquivo.
-fn values(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShader) -> [Vec4; sh::MAX_PARAMS] {
-    let Some(h) = h else { return [Vec4::ZERO; sh::MAX_PARAMS] };
+fn values(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShader) -> [Vec4; sh::MAX_PARAMS + 1] {
+    let mut out = [Vec4::ZERO; sh::MAX_PARAMS + 1];
+    out[sh::EXTRA].x = quality(world);
+    let Some(h) = h else { return out };
     let v = sh::values(h, &s.params).unwrap_or_else(|e| {
         say(world, format!("{id}: shader {}: {e}", s.path));
         sh::values(h, &Default::default()).unwrap_or([[0.0; 4]; sh::MAX_PARAMS])
     });
-    v.map(Vec4::from_array)
+    for (i, x) in v.into_iter().enumerate() { out[i] = Vec4::from_array(x); }
+    out
+}
+/// `s.quality` do shader: 0 baixa, 1 media, 2 alta (o arquivo pode pular o que e caro no celular).
+fn quality(world: &World) -> f32 { crate::visual::device_quality(world) as u8 as f32 }
+/// Qualidade trocada (set_quality, editor): so escreve o numero nos materiais, sem remontar.
+fn requality(world: &mut World) {
+    let q = quality(world);
+    let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return };
+    // So pega para escrever quem mudou: pegar para escrever ja manda o material de novo para a placa.
+    let old: Vec<_> = mats.iter().filter(|(_, m)| m.values[sh::EXTRA].x != q).map(|(id, _)| id).collect();
+    for id in old { if let Some(mut m) = mats.get_mut(id) { m.values[sh::EXTRA].x = q; } }
 }
 
 fn apply(world: &mut World, e: Entity) {
     let Some(s) = world.get::<Active>(e).map(|a| a.0.clone()) else { return };
     let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
+    if !ready(world, &s.path) { if let Some(mut w) = world.get_resource_mut::<Waiting>() { w.0.push(e); } return; }
     let (slot, h) = file(world, &s.path);
     let flag = |f: fn(&Header) -> bool| h.as_ref().is_some_and(f);
     let m = ProjectMaterial { values: values(world, &id, h.as_ref(), &s), slot, blend: flag(|h| h.blend), double_sided: flag(|h| h.double_sided) };
@@ -236,14 +273,6 @@ fn vec_from_map(v: serde_json::Value, n: usize) -> serde_json::Value {
     let k = ["x", "y", "z", "w"];
     if !m.contains_key("x") { return v; }
     serde_json::Value::Array(k[..n.min(4)].iter().map(|k| m.get(*k).cloned().unwrap_or(serde_json::json!(0.0))).collect())
-}
-
-/// Arquivos de shader da cena, para o jogo empacotado carregar antes de montar.
-pub fn paths(s: &core::Scene) -> Vec<String> {
-    let mut v: Vec<String> = s.objects.iter().filter_map(|o| o.components.shader.as_ref().map(|x| x.path.clone())).collect();
-    v.sort();
-    v.dedup();
-    v
 }
 
 #[cfg(test)]

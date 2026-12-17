@@ -35,7 +35,8 @@
     "shader": {
      "path": "shaders/reflection.wgsl",
      "params": {
-      "tamanho": 0.22
+      "chao": "#77706a",
+      "tamanho": 0.2
      }
     }
    }
@@ -43,17 +44,17 @@
   {
    "id": "agua",
    "position": [
-    -5,
+    -4.2,
     0.02,
-    -3.5
+    -2.5
    ],
    "components": {
     "mesh": {
      "shape": "plane",
      "size": [
-      6,
+      5,
       1,
-      5
+      4
      ],
      "color": "#ffffff"
     },
@@ -65,9 +66,9 @@
   {
    "id": "pintura",
    "position": [
-    0,
+    -0.6,
     0.75,
-    -1
+    -0.5
    ],
    "components": {
     "mesh": {
@@ -87,9 +88,9 @@
   {
    "id": "pulsa",
    "position": [
-    2.6,
+    1.4,
     0.5,
-    -1
+    -1.2
    ],
    "components": {
     "mesh": {
@@ -109,9 +110,9 @@
   {
    "id": "comum",
    "position": [
-    -2.4,
+    -2.6,
     0.6,
-    -0.5
+    1.2
    ],
    "components": {
     "mesh": {
@@ -129,9 +130,9 @@
   {
    "id": "personagem",
    "position": [
-    0,
+    3.6,
     1,
-    1.5
+    0.8
    ],
    "components": {
     "mesh": {
@@ -151,15 +152,15 @@
   {
    "id": "parede",
    "position": [
-    0,
+    3.6,
     1.4,
-    3.2
+    2.6
    ],
    "components": {
     "mesh": {
      "shape": "box",
      "size": [
-      7,
+      3.4,
       2.8,
       0.25
      ],
@@ -168,8 +169,8 @@
     "shader": {
      "path": "shaders/see_through.wgsl",
      "params": {
-      "raio": 1.2,
-      "borda": 0.4
+      "raio": 0.9,
+      "borda": 0.35
      }
     }
    }
@@ -192,12 +193,12 @@
   {
    "id": "camera",
    "position": [
-    0,
-    2.6,
-    9
+    0.4,
+    3.4,
+    10
    ],
    "rotation": [
-    -12,
+    -14,
     0,
     0
    ],

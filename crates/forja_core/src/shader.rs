@@ -22,8 +22,10 @@ use serde_json::{Map, Value};
 pub const EXT: &str = "wgsl";
 /// Pasta dos shaders no projeto.
 pub const DIR: &str = "shaders";
-/// Quantos parametros cabem (cada um ocupa um vec4 no uniform).
+/// Quantos parametros cabem (cada um ocupa um vec4 no uniform). Depois deles vem um vec4 da Forja: a qualidade.
 pub const MAX_PARAMS: usize = 16;
+/// Posicao do vec4 da Forja no uniform (x = qualidade: 0 baixa, 1 media, 2 alta).
+pub const EXTRA: usize = MAX_PARAMS;
 
 /// Componente: o objeto desenha com um shader do projeto no lugar do material.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
@@ -213,6 +215,7 @@ struct Surface {
     sun_color: vec3<f32>,
     ambient: vec3<f32>,
     screen: vec2<f32>,
+    quality: f32,
 }
 fn forja_hash(p: vec2<f32>) -> f32 {
     let q = fract(p * vec2<f32>(123.34, 456.21));
@@ -248,7 +251,7 @@ var<private> lights: f32;
 var<private> fog: f32;
 fn tone_mapping() {}
 fn apply_fog() {}
-@group(2) @binding(0) var<uniform> forja_values: array<vec4<f32>, 16>;
+@group(2) @binding(0) var<uniform> forja_values: array<vec4<f32>, 17>;
 ";
 
 const GPU_HEAD: &str = "\
@@ -257,7 +260,7 @@ import bevy_pbr::render::mesh_view_bindings::{view, globals, lights};
 @if(DISTANCE_FOG) import bevy_pbr::render::mesh_view_bindings::fog;
 @if(DISTANCE_FOG) import bevy_pbr::render::pbr_functions::apply_fog;
 @if(TONEMAP_IN_SHADER) import bevy_core_pipeline::tonemapping::tone_mapping;
-@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> forja_values: array<vec4<f32>, 16>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> forja_values: array<vec4<f32>, 17>;
 ";
 
 /// Shader inteiro e a linha (0 = antes da primeira) em que o arquivo do usuario comeca.
@@ -289,6 +292,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0
     s.view = normalize(view.world_position - s.position);
     s.time = globals.time;
     s.screen = in.position.xy;
+    s.quality = forja_values[16].x;
     if lights.n_directional_lights > 0u {{
         s.sun_dir = lights.directional_lights[0].direction_to_light;
         s.sun_color = lights.directional_lights[0].color.rgb * view.exposure;

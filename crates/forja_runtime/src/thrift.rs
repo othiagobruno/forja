@@ -122,7 +122,8 @@ pub fn sweep(world: &mut World) {
         let cur = &mut *cur;
         let Some(s) = &cur.scene else { return };
         let (models, images) = files(s);
-        cur.files.retain(|(p, _)| p.ends_with(".rhai") || models.contains(p.as_str()) || images.contains(p.as_str()));
+        // Scripts e shaders do projeto ficam: moldes criados depois e o arquivo salvo de novo leem daqui.
+        cur.files.retain(|(p, _)| p.ends_with(".rhai") || p.ends_with(".wgsl") || models.contains(p.as_str()) || images.contains(p.as_str()));
         anim::keep(world, &models);
         hull::keep(world, &models);
         if let Some(mut s) = world.get_resource_mut::<Sharp>() { s.0.retain(|p| images.contains(p.as_str())); }
