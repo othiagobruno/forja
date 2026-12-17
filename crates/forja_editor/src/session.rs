@@ -90,19 +90,30 @@ fn apply(mut cmd: Commands, pending: Option<Res<Pending>>, mut ed: ResMut<Ed>, m
     // Jogando volta editando, mas com a aba Jogo a mostra.
     ed.tab = match s.tab.as_str() { "game" => Tab::Game, "code" if !ed.code.is_empty() => Tab::Code, _ => Tab::Scene };
     (ed.problems, ed.build.open) = (s.problems, s.build);
+    mark("sessao");
     READY.get_or_init(|| START.get().map_or(0.0, |t| t.elapsed().as_secs_f64() * 1000.0));
 }
 fn d_has(ed: &Ed, f: &str) -> bool { ed.doc.as_ref().is_some_and(|d| d.root.join(f).is_file()) }
+
+/// Marcas de tempo desde o comeco do processo, uma vez cada (para achar o que pesa na abertura).
+static MARKS: Mutex<Vec<(&'static str, f64)>> = Mutex::new(Vec::new());
+pub fn mark(name: &'static str) {
+    if !on() { return; }
+    let Ok(mut m) = MARKS.lock() else { return };
+    if m.iter().any(|(n, _)| *n == name) { return; }
+    m.push((name, START.get().map_or(0.0, |t| t.elapsed().as_secs_f64() * 1000.0)));
+}
 
 /// "processo aberto -> editor pronto com a sessao", em ms. O app escreve no terminal no primeiro desenho.
 pub static READY: OnceLock<f64> = OnceLock::new();
 /// Primeiro desenho com a sessao: mostra no terminal do `make dev` e guarda em ~/.forja/dev-tempos.log
 /// (uma linha por reabertura), para medir sem olhar o terminal.
 pub fn told(ms: f64) {
-    eprintln!("[forja dev] sessao restaurada: processo aberto -> editor pronto em {ms:.0} ms");
+    let fases: String = MARKS.lock().map(|m| m.iter().map(|(n, t)| format!(" {n}={t:.0}")).collect()).unwrap_or_default();
+    eprintln!("[forja dev] sessao restaurada: processo aberto -> editor pronto em {ms:.0} ms ({}).", fases.trim());
     use std::io::Write;
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(file().with_file_name("dev-tempos.log")) { let _ = writeln!(f, "{stamp} {ms:.0} ms"); }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(file().with_file_name("dev-tempos.log")) { let _ = writeln!(f, "{stamp} {ms:.0} ms{fases}"); }
 }
 
 /// O que esta na tela agora, como sessao.

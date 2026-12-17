@@ -28,6 +28,7 @@ impl AssetReader for ProjectReader {
 
 /// Executa o que a interface pediu e acompanha o disco, o jogo e os trabalhos em segundo plano.
 pub fn work(world: &mut World) {
+    crate::session::mark("bevy");
     let mut ed = world.remove_resource::<Ed>().unwrap();
     let backs: Vec<Back> = ed.rx.lock().unwrap().try_iter().collect();
     for b in backs {
@@ -44,6 +45,7 @@ pub fn work(world: &mut World) {
     ed.commit(false);
     ed.poll();
     let mut show = false;
+    let opening = !ed.acts.is_empty();
     for a in std::mem::take(&mut ed.acts) {
         match a {
             Act::Open(p) => match Doc::open(&p, None) {
@@ -102,11 +104,13 @@ pub fn work(world: &mut World) {
             Act::Files(f) => { let s = world.resource::<AssetServer>().clone(); for p in f.iter().filter(|p| !p.ends_with(".rhai")) { s.reload(p.clone()); } }
         }
     }
+    if opening { crate::session::mark("projeto"); }
     if show && ed.mode == Mode::Edit && let Some(d) = &ed.doc {
         let mut s = d.scene.clone();
         // Um molde so aparece na cena enquanto esta selecionado.
         if let Some(id) = &ed.selected && let Some(o) = s.objects.iter_mut().find(|o| &o.id == id) { o.active = true; }
         forja_runtime::show_scene(world, s);
+        if opening { crate::session::mark("cena"); }
     }
     if show && ed.mode != Mode::Edit { show_live(world, &mut ed); }
     if ed.mode != Mode::Edit { look(world, &mut ed); }
@@ -275,6 +279,7 @@ pub fn wake_on_hub(proxy: Res<bevy::winit::EventLoopProxyWrapper>) {
 /// Monta a janela: barra de cima, console, arvore, inspetor e a area central.
 pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: ResMut<Ed>, mut st: viewport::Stage, mut ready: Local<bool>, mut gallery: Local<Option<bool>>) {
     let ctx = ctx.get_mut().clone();
+    crate::session::mark("ui");
     // As fontes novas so valem a partir do quadro seguinte; ate la os icones usam a fonte padrao.
     if !*ready { theme::apply(&ctx); *ready = true; } else { crate::ds::fonts::loaded(); }
     // Nada de request_repaint_after aqui: o bevy_egui trata qualquer espera como "agora" e o editor
