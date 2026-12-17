@@ -100,6 +100,8 @@ pub struct Shared {
     pub net: net::Net,
     /// Vibrar, galeria, compartilhar e servicos nativos (device.rs).
     pub device: crate::device::Device,
+    /// Anuncios, compras, login e o resto dos servicos do celular (services.rs).
+    pub svc: crate::services::State,
     /// Arquivos de data/ (data.rs).
     pub data: data::Store,
     /// Relogio de mentira do `forja run` (segundos desde 1970); None = o do aparelho.
@@ -232,7 +234,7 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
-    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); s.svc.reset(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -934,6 +936,59 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         native(s, name, d, None)
     });
     f!("bot_native", |s, name: &str, answer: Dynamic| -> () { let v: serde_json::Value = rhai::serde::from_dynamic(&answer)?; s.device.answers.insert(name.into(), v); Ok(()) });
+    // Servicos do celular (services.rs), por cima do native: no computador e no run respondem como o modo teste.
+    use crate::services::{self as sv, Ask};
+    f!("track", |s, name: &str| -> () { track(s, name, serde_json::json!({})) });
+    f!("track", |s, name: &str, params: Map| -> () { let p: serde_json::Value = rhai::serde::from_dynamic(&params.into())?; track(s, name, p) });
+    f!("crash_log", |s, text: &str| -> () { svc(s, "crash.log", serde_json::json!({"text": text}), Ask::Silent).map(|_| ()) });
+    f!("crash_key", |s, key: &str, v: Dynamic| -> () { svc(s, "crash.key", serde_json::json!({"key": key, "value": v.to_string()}), Ask::Silent).map(|_| ()) });
+    f!("remote", |s, key: &str, default: Dynamic| -> Dynamic {
+        if s.svc.asked.insert("remote") { let d = serde_json::to_value(&s.svc.config.remote_defaults).unwrap_or_default(); svc(s, "remote.fetch", serde_json::json!({"defaults": d}), Ask::Remote)?; }
+        let d: serde_json::Value = rhai::serde::from_dynamic(&default)?;
+        rhai::serde::to_dynamic(s.svc.remote(key, d))
+    });
+    f!("ad_ready", |s, t: &str| -> bool { sv::check_one("tipo de anuncio", t, &sv::AD_TYPES)?; load_ad(s, t)?; Ok(s.svc.ad_ready(t)) });
+    f!("show_ad", |s, t: &str| -> () {
+        sv::check_one("tipo de anuncio", t, &sv::AD_TYPES)?;
+        consent(s)?;
+        svc(s, "ad.show", serde_json::json!({"type": t}), Ask::Ad(t.into())).map(|_| ())
+    });
+    f!("hide_banner", |s| -> () { svc(s, "ad.hide", serde_json::json!({"type": "banner"}), Ask::Silent).map(|_| ()) });
+    f!("products", |s| -> Array {
+        if s.svc.asked.insert("products") { let ids = s.svc.product_ids(); svc(s, "iap.products", serde_json::json!({"ids": ids}), Ask::Products)?; }
+        Ok(s.svc.products().iter().filter_map(|p| rhai::serde::to_dynamic(p).ok()).collect())
+    });
+    f!("buy", |s, id: &str| -> () {
+        let Some(kind) = s.svc.kind(id) else { return Err(format!("o produto '{id}' nao esta em services.store.products do forja.json; tem: {}", s.svc.product_ids().join(", ")).into()) };
+        svc(s, "iap.buy", serde_json::json!({"id": id, "kind": kind}), Ask::Buy(id.into())).map(|_| ())
+    });
+    f!("restore_purchases", |s| -> () { svc(s, "iap.restore", serde_json::json!({}), Ask::Restore).map(|_| ()) });
+    f!("owns", |s, id: &str| -> bool {
+        if s.svc.asked.insert("owned") { svc(s, "iap.owned", serde_json::json!({}), Ask::Owned)?; }
+        Ok(owned(s).iter().any(|x| x == id))
+    });
+    f!("login", |s, provider: &str| -> () { sv::check_one("provedor", provider, &sv::PROVIDERS)?; svc(s, "login.start", serde_json::json!({"provider": provider}), Ask::Login).map(|_| ()) });
+    f!("logout", |s| -> () { svc(s, "login.out", serde_json::json!({}), Ask::Logout).map(|_| ()) });
+    f!("player", |s| -> Dynamic { Ok(match s.svc.player() { Some(p) => rhai::serde::to_dynamic(p)?, None => Dynamic::UNIT }) });
+    f!("notify", |s, title: &str, text: &str, secs: Dynamic| -> () {
+        let secs = num(&secs)?;
+        if !(1.0..=2_592_000.0).contains(&secs) { return Err("notify: segundos de 1 a 30 dias (2592000)".into()); }
+        svc(s, "notify.schedule", serde_json::json!({"title": title, "text": text, "seconds": secs.round() as i64}), Ask::Silent).map(|_| ())
+    });
+    f!("cancel_notifications", |s| -> () { svc(s, "notify.cancel", serde_json::json!({}), Ask::Silent).map(|_| ()) });
+    f!("ask_push", |s| -> () { svc(s, "push.ask", serde_json::json!({}), Ask::Silent).map(|_| ()) });
+    f!("ask_review", |s| -> () { svc(s, "review.ask", serde_json::json!({}), Ask::Silent).map(|_| ()) });
+    f!("bot_ad", |s, res: &str| -> () {
+        sv::check_one("resultado de anuncio", res, &sv::AD_RESULTS)?;
+        s.device.answers.insert("ad.show".into(), serde_json::json!({"ok": res != "failed", "result": res}));
+        Ok(())
+    });
+    f!("bot_purchase", |s, res: &str| -> () {
+        sv::check_one("resultado de compra", res, &sv::PURCHASE_RESULTS)?;
+        s.device.answers.insert("iap.buy".into(), serde_json::json!({"ok": res == "ok", "result": res}));
+        Ok(())
+    });
+    f!("remote_set", |s, key: &str, v: Dynamic| -> () { let v: serde_json::Value = rhai::serde::from_dynamic(&v)?; s.svc.overrides.insert(key.into(), v); Ok(()) });
     f!("log", |s, v: Dynamic| -> () { let m = v.to_string(); bevy::log::info!("[script] {m}"); if s.logs.len() < 500 { s.logs.push(m); } Ok(()) });
     e
 }
@@ -1210,7 +1265,24 @@ pub fn run(world: &mut World) {
     let reached = std::mem::take(&mut sh.lock().unwrap().reached);
     let blocked = std::mem::take(&mut sh.lock().unwrap().blocked);
     let net = sh.lock().unwrap().net.drain();
-    let native = sh.lock().unwrap().device.drain();
+    // Jogo aberto por uma notificacao: pergunta uma vez, so se algum script tem on_push.
+    // LEVE: procura so quando a lista de scripts muda de tamanho, e para de procurar depois de perguntar.
+    let push = {
+        let n = world.resource::<Scripts>().list.len();
+        let mut s = sh.lock().unwrap();
+        let look = !s.svc.asked.contains("push") && std::mem::replace(&mut s.svc.scanned, n) != n;
+        drop(s);
+        look && world.resource::<Scripts>().list.iter().any(|i| i.ast.has("on_push", 1))
+    };
+    let (native, svc_out) = {
+        let mut s = sh.lock().unwrap();
+        if push {
+            s.svc.asked.insert("push");
+            if let Err(e) = svc(&mut s, "push.opened", serde_json::json!({}), crate::services::Ask::Push) { s.error(e.to_string()); }
+        }
+        let all = s.device.drain();
+        services_split(&mut s, all)
+    };
     let tweens = std::mem::take(&mut sh.lock().unwrap().tween_ended);
 
     let engine = world.resource::<Scripts>().engine.clone();
@@ -1256,6 +1328,9 @@ pub fn run(world: &mut World) {
                     call(inst, "on_ws", vec![(*id).into(), (*kind).into(), ws_dynamic(data)]),
                 _ => {}
             }
+        }
+        for o in &svc_out {
+            if alive(&inst.id) { call(inst, o.event, o.args.iter().map(|a| if a.is_null() { Dynamic::UNIT } else { rhai::serde::to_dynamic(a).unwrap_or(Dynamic::UNIT) }).collect()); }
         }
         for ev in &native {
             if ev.owner == inst.id && alive(&inst.id) {
@@ -1447,6 +1522,52 @@ fn vibrate(s: &mut Shared, force: f32, ms: u32) -> R<()> {
     if let Some(l) = s.device.vibrate(now, force, ms) { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
     Ok(())
 }
+/// Pedido de servico do celular (services.rs): sem dono, a resposta vira on_ad, on_purchase, on_login ou on_push.
+/// No computador, sem resposta escolhida pelo bot, vale a do modo teste.
+fn svc(s: &mut Shared, name: &'static str, data: serde_json::Value, ask: crate::services::Ask) -> R<i64> {
+    let test = !cfg!(any(target_os = "android", target_os = "ios")) && !s.device.answers.contains_key(name);
+    if test { let o = owned(s); let a = s.svc.simulated(name, &data, &o); s.device.answers.insert(name.into(), a); }
+    let r = s.device.call("", name, data, None, None);
+    if test { s.device.answers.remove(name); }
+    let (id, line) = r?;
+    if let Some(l) = line { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
+    s.svc.pending.insert(id, ask);
+    Ok(id)
+}
+fn track(s: &mut Shared, name: &str, params: serde_json::Value) -> R<()> {
+    if !crate::services::event_name_ok(name) { return Err(format!("track: '{name}' precisa ser em snake_case (letras minusculas, numeros e _), ate 40 letras, como fase_concluida").into()); }
+    svc(s, "analytics.event", serde_json::json!({"name": name, "params": params}), crate::services::Ask::Silent).map(|_| ())
+}
+/// Consentimento (UMP e ATT) antes do primeiro anuncio do jogo.
+fn consent(s: &mut Shared) -> R<()> {
+    if s.svc.asked.insert("consent") { svc(s, "consent.ask", serde_json::json!({}), crate::services::Ask::Silent)?; }
+    Ok(())
+}
+fn load_ad(s: &mut Shared, t: &str) -> R<()> {
+    if !s.svc.needs_load(t) { return Ok(()); }
+    consent(s)?;
+    s.svc.loading(t);
+    svc(s, "ad.load", serde_json::json!({"type": t}), crate::services::Ask::AdLoad(t.into())).map(|_| ())
+}
+/// Compras permanentes e assinaturas ja feitas, gravadas no aparelho.
+fn owned(s: &Shared) -> Vec<String> {
+    s.saves.get(crate::services::OWNED_KEY).and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default()
+}
+/// Respostas dos servicos: atualiza o estado e devolve os eventos para os scripts; o resto vai para on_native.
+fn services_split(s: &mut Shared, all: Vec<crate::device::Event>) -> (Vec<crate::device::Event>, Vec<crate::services::Out>) {
+    let mut outs = vec![];
+    let mut rest = vec![];
+    for ev in all {
+        let Some(ask) = s.svc.pending.remove(&ev.id) else { rest.push(ev); continue };
+        let o = owned(s);
+        let r = s.svc.handle(ask, &ev.value, &o);
+        if let Some(list) = r.owned { s.saves.insert(crate::services::OWNED_KEY.into(), serde_json::json!(list)); s.saves_dirty = true; }
+        for (name, data, ask) in r.then { if let Err(e) = svc(s, name, data, ask) { s.error(e.to_string()); } }
+        outs.extend(r.outs);
+    }
+    (rest, outs)
+}
+
 /// Pedido ao lado nativo; a resposta chega em on_native do script que pediu.
 fn native(s: &mut Shared, name: &str, data: serde_json::Value, image: Option<&str>) -> R<i64> {
     let Some((owner, _)) = &s.current else { return Err("o celular so responde dentro de um script".into()) };
@@ -1484,6 +1605,7 @@ pub fn load_saves(world: &mut World) {
         let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
         set_langs(world, core::lang::Langs::load(&root, &main), None);
         set_data(world, data::from_disk(&root));
+        if let Ok(p) = core::ops::load_project(&root) { with(world, |s| s.svc.config = p.services); }
     }
 }
 

@@ -1,0 +1,15 @@
+{
+  "name": "Servicos do celular",
+  "bundle_id": "com.forja.testes.servicos",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "portrait",
+  "services": {
+    "remote_defaults": {"vidas": 3, "boas_vindas": "Ola"},
+    "store": {"products": [
+      {"id": "moedas_100", "kind": "consumable"},
+      {"id": "sem_anuncios", "kind": "permanent"},
+      {"id": "passe_mensal", "kind": "subscription"}
+    ]}
+  }
+}
