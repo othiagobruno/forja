@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/forja_core", "crates/forja_runtime", "crates/forja_player", "crates/forja_cli", "crates/forja_editor"]
+members = ["crates/forja_core", "crates/forja_runtime", "crates/forja_player", "crates/forja_cli", "crates/forja_editor", "crates/forja_import"]
 
 [workspace.package]
 version = "0.1.0"
@@ -27,6 +27,7 @@ schemars = "1"
 notify = "9"
 forja_core = { path = "crates/forja_core" }
 forja_runtime = { path = "crates/forja_runtime" }
+forja_import = { path = "crates/forja_import" }
 
 # Dependencias otimizadas mesmo em debug: sem isso a fisica e o render ficam lentos demais.
 [profile.dev.package."*"]
