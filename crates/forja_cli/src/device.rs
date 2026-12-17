@@ -113,8 +113,8 @@ pub fn engine_fingerprint(engine: &Path, o: Orientation) -> String {
 }
 
 /// O app de teste serve a qualquer jogo: este script (nunca chamado) faz o build por todas as permissoes e partes
-/// do manifesto que os scripts podem pedir (mobile::script_uses): rede, vibrar, galeria e compartilhar.
-const RECURSOS: &str = "// Gerado pelo Forja: o app de teste leva tudo o que um jogo pode pedir do celular.\nfn recursos() { http_get(\"\"); vibrate(\"leve\"); save_image(\"\"); share(\"\"); }\n";
+/// do manifesto que os scripts podem pedir (mobile::script_uses): rede, vibrar, galeria, compartilhar e notificacoes.
+const RECURSOS: &str = "// Gerado pelo Forja: o app de teste leva tudo o que um jogo pode pedir do celular.\nfn recursos() { http_get(\"\"); vibrate(\"leve\"); save_image(\"\"); share(\"\"); }\nfn on_push(dados) { }\n";
 
 /// O APK de teste para a orientacao do jogo: o que ja existe, ou gera de novo se o motor mudou.
 /// Devolve (apk, impressao digital, gerou agora).

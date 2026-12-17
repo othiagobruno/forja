@@ -33,6 +33,11 @@ pub fn answer(id: i64, json: &str) { LATE.lock().unwrap().push((id, json.into())
 static RAW: [AtomicU32; 3] = [AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0)];
 static HAS_RAW: AtomicBool = AtomicBool::new(false);
 static TILT_ON: AtomicBool = AtomicBool::new(false);
+/// O app esta coberto por outra tela (anuncio, compra, janela de compartilhar) ou em segundo plano: o som pausa.
+static AWAY: AtomicBool = AtomicBool::new(false);
+pub fn set_away(away: bool) { AWAY.store(away, Ordering::Relaxed); }
+pub fn away() -> bool { AWAY.load(Ordering::Relaxed) }
+
 /// Inclinacao para a frente (graus) de quando o sensor ligou: o ponto zero.
 static NEUTRAL: Mutex<Option<f32>> = Mutex::new(None);
 pub fn set_raw_tilt(v: [f32; 3]) {
@@ -45,7 +50,7 @@ pub fn want_tilt(on: bool) {
     if TILT_ON.swap(on, Ordering::Relaxed) == on { return; }
     *NEUTRAL.lock().unwrap() = None;
     HAS_RAW.store(false, Ordering::Release);
-    if bridge().is_some() { worker().send(Job { id: 0, epoch: 0, name: if on { "tilt_start" } else { "tilt_stop" }.into(), data: json!({}), wait: None, fake: None }).ok(); }
+    if bridge().is_some() { sensor().send(Job { id: 0, epoch: 0, name: if on { "tilt_start" } else { "tilt_stop" }.into(), data: json!({}), wait: None, fake: None }).ok(); }
 }
 
 /// Inclinacao pronta para o jogo, de -1 a 1 em x e y. Sem sensor (computador) = zero.
@@ -86,14 +91,14 @@ struct Job { id: i64, epoch: u64, name: String, data: Value, wait: Option<PathBu
 /// O que o computador precisa para simular a resposta.
 struct Fake { answer: Option<Value>, gallery: Option<PathBuf>, file: Option<PathBuf> }
 
-static WORKER: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
-static DONE: OnceLock<Mutex<Receiver<(u64, i64, Value)>>> = OnceLock::new();
-fn worker() -> Sender<Job> {
-    WORKER.get_or_init(|| {
-        let (tx, rx) = channel::<Job>();
-        let (dtx, drx) = channel();
-        let _ = DONE.set(Mutex::new(drx));
-        std::thread::Builder::new().name("forja-celular".into()).spawn(move || {
+/// Resposta pronta: epoca, pedido e o JSON. Epoca `KEEP` vale em qualquer cena.
+type Done = (u64, i64, Value);
+const KEEP: u64 = u64::MAX;
+/// Linha de fundo de um jogo (cada Device tem a sua: dois jogos no mesmo processo de teste nao se misturam).
+fn spawn_worker() -> (Sender<Job>, Receiver<Done>) {
+    let (tx, rx) = channel::<Job>();
+    let (dtx, drx) = channel();
+    std::thread::Builder::new().name("forja-celular".into()).spawn(move || {
             for j in rx {
                 // A foto de screenshot() so existe depois do proximo quadro.
                 if let Some(f) = &j.wait { let t = Instant::now(); while !f.is_file() && t.elapsed() < Duration::from_secs(3) { std::thread::sleep(Duration::from_millis(16)); } }
@@ -106,10 +111,12 @@ fn worker() -> Sender<Job> {
                 if j.id == 0 && let Some(v) = &v && v["ok"] == false { bevy::log::warn!("celular: {} falhou: {}", j.name, v["error"]); }
                 if j.id != 0 && let Some(v) = v { let _ = dtx.send((j.epoch, j.id, v)); }
             }
-        }).expect("linha de fundo do celular");
-        Mutex::new(tx)
-    }).lock().unwrap().clone()
+    }).expect("linha de fundo do celular");
+    (tx, drx)
 }
+/// Linha de fundo do sensor (liga e desliga, sem resposta), uma por processo como o proprio sensor.
+static SENSOR: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
+fn sensor() -> Sender<Job> { SENSOR.get_or_init(|| Mutex::new(spawn_worker().0)).lock().unwrap().clone() }
 
 fn fake(name: &str, f: &Fake) -> Value {
     if let Some(a) = &f.answer { return a.clone(); }
@@ -140,6 +147,8 @@ pub struct Device {
     pub root: Option<PathBuf>,
     /// Ate quando a ultima vibracao dura (segundos do jogo): vibrar a cada quadro nao enfileira pedidos.
     busy_until: f32,
+    /// A linha de fundo deste jogo, criada no primeiro pedido.
+    link: Option<(Sender<Job>, Receiver<Done>)>,
 }
 
 /// Caminho de uma imagem: absoluto (de screenshot) ou do projeto, sem sair dele.
@@ -154,19 +163,23 @@ fn image_path(arquivo: &str) -> Result<(bool, String), String> {
 fn on_phone() -> bool { cfg!(any(target_os = "android", target_os = "ios")) }
 
 impl Device {
+    fn send(&mut self, j: Job) -> Result<(), String> {
+        self.link.get_or_insert_with(spawn_worker).0.send(j).map_err(|_| "a linha de fundo do celular parou".to_string())
+    }
     /// Vibra se a pessoa nao desligou. Devolve a linha do Console (computador) ou None.
     pub fn vibrate(&mut self, now: f32, force: f32, ms: u32) -> Option<String> {
         if now < self.busy_until { return None; }
         let ms = ms.clamp(5, 1000);
         self.busy_until = now + ms as f32 / 1000.0;
         if bridge().is_some() {
-            worker().send(Job { id: 0, epoch: 0, name: "vibrate".into(), data: json!({"ms": ms, "strength": force.clamp(0.0, 1.0)}), wait: None, fake: None }).ok();
+            self.send(Job { id: 0, epoch: 0, name: "vibrate".into(), data: json!({"ms": ms, "strength": force.clamp(0.0, 1.0)}), wait: None, fake: None }).ok();
             return None;
         }
         Some(format!("celular: vibrar {:.2} por {ms} ms", force.clamp(0.0, 1.0)))
     }
 
-    /// Manda um pedido e devolve o numero dele, e a linha do Console quando e simulado.
+    /// Manda um pedido e devolve o numero dele, e a linha do Console quando e simulado. Dono vazio = pedido do
+    /// proprio motor (compra, anuncio, login): a resposta sobrevive a troca de cena e quem a entrega e quem chamou.
     pub fn call(&mut self, owner: &str, name: &str, mut data: Value, image: Option<&str>, gallery: Option<PathBuf>) -> Result<(i64, Option<String>), String> {
         if name.is_empty() || name.len() > 64 { return Err("nome de servico vazio ou longo demais".into()); }
         self.next += 1;
@@ -191,18 +204,19 @@ impl Device {
             }
         });
         self.pending.insert(id, (owner.into(), name.into()));
-        worker().send(Job { id, epoch: self.epoch, name: name.into(), data, wait, fake }).map_err(|_| "a linha de fundo do celular parou".to_string())?;
+        let epoch = if owner.is_empty() { KEEP } else { self.epoch };
+        self.send(Job { id, epoch, name: name.into(), data, wait, fake })?;
         Ok((id, line))
     }
 
-    /// Troca de cena: o que chegar de antes e descartado.
-    pub fn reset(&mut self) { self.epoch += 1; self.pending.clear(); }
+    /// Troca de cena: o que os scripts pediram antes e descartado; o que o motor pediu (dono vazio) continua.
+    pub fn reset(&mut self) { self.epoch += 1; self.pending.retain(|_, (owner, _)| owner.is_empty()); }
 
     /// Respostas que chegaram desde o ultimo passo.
     pub fn drain(&mut self) -> Vec<Event> {
         if self.pending.is_empty() { return vec![]; }
         let mut got: Vec<(i64, Value)> = vec![];
-        if let Some(rx) = DONE.get() { for (ep, id, v) in rx.lock().unwrap().try_iter() { if ep == self.epoch { got.push((id, v)); } } }
+        if let Some((_, rx)) = &self.link { for (ep, id, v) in rx.try_iter() { if ep == self.epoch || ep == KEEP { got.push((id, v)); } } }
         for (id, t) in std::mem::take(&mut *LATE.lock().unwrap()) { got.push((id, serde_json::from_str(&t).unwrap_or_else(|_| json!({"ok": false, "error": t})))); }
         got.into_iter().filter_map(|(id, value)| { let (owner, name) = self.pending.remove(&id)?; Some(Event { owner, id, name, value }) }).collect()
     }
@@ -294,11 +308,19 @@ mod tests {
         assert_eq!(got[&e].value["result"], "rewarded");
         assert_eq!(got[&e].name, "ad.show");
         assert_eq!(got[&f].value["ok"], false);
-        // Troca de cena descarta o que estava esperando.
+        // Troca de cena descarta o que o script pediu e guarda o que o motor pediu (dono vazio: uma compra).
         let (_, _) = d.call("o", "share", json!({}), None, None).unwrap();
+        d.answers.insert("iap.buy".into(), json!({"ok": true, "result": "ok"}));
+        let (buy, _) = d.call("", "iap.buy", json!({"id": "moedas"}), None, None).unwrap();
         d.reset();
-        std::thread::sleep(Duration::from_millis(50));
-        assert!(d.drain().is_empty());
+        // Outro jogo no mesmo processo nao pega estas respostas.
+        let mut other = Device::default();
+        let _ = other.call("x", "share", json!({}), None, None).unwrap();
+        std::thread::sleep(Duration::from_millis(80));
+        let got = d.drain();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!((got[0].id, got[0].owner.as_str(), got[0].value["result"].as_str()), (buy, "", Some("ok")));
+        assert_eq!(other.drain().len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

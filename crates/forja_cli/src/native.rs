@@ -24,7 +24,8 @@ pub fn android_values_dir(lang: &str) -> String {
 }
 
 /// AndroidManifest.xml completo.
-pub fn android_manifest(p: &Project, has_icons: bool, share: bool) -> String {
+/// `share`: FileProvider para share() com imagem; `alarm`: receptor das notificacoes locais (notify).
+pub fn android_manifest(p: &Project, has_icons: bool, share: bool, alarm: bool) -> String {
     let a = &p.android;
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Gerado pelo Forja a partir do forja.json. Mudancas aqui somem no proximo build: use o forja.json ou a pasta native/android. -->\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <uses-feature android:glEsVersion=\"0x00030000\" android:required=\"true\" />\n");
     for f in &a.features { out += &format!("    <uses-feature android:name=\"{}\" android:required=\"{}\" />\n", attr(&f.name), f.required); }
@@ -52,6 +53,7 @@ pub fn android_manifest(p: &Project, has_icons: bool, share: bool) -> String {
     if share {
         out += "        <provider android:name=\"androidx.core.content.FileProvider\" android:authorities=\"${applicationId}.forja.files\"\n            android:exported=\"false\" android:grantUriPermissions=\"true\">\n            <meta-data android:name=\"android.support.FILE_PROVIDER_PATHS\" android:resource=\"@xml/forja_files\" />\n        </provider>\n";
     }
+    if alarm { out += "        <receiver android:name=\"com.forja.player.ForjaAlarm\" android:exported=\"false\" />\n"; }
     out += "    </application>\n</manifest>\n";
     out
 }
@@ -215,7 +217,7 @@ mod tests {
 
     #[test]
     fn manifesto_com_tudo_e_escapado() {
-        let m = android_manifest(&jogo(), true, false);
+        let m = android_manifest(&jogo(), true, false, false);
         assert_eq!(m.matches("android.permission.VIBRATE").count(), 1, "permissao repetida sai uma vez");
         for x in ["com.google.android.gms.permission.AD_ID", "android.hardware.camera\" android:required=\"false\"", "ca-app-pub-3940256099942544~3347511713",
             "android:autoVerify=\"true\"", "android:host=\"meujogo.com\" android:pathPrefix=\"/convite\"", "@style/Theme.Forja", "android:allowBackup=\"false\"", "@mipmap/ic_launcher"] {
@@ -223,13 +225,14 @@ mod tests {
         }
         assert_eq!(m.matches("<intent-filter").count(), 2);
         xml_ok(&m);
-        xml_ok(&android_manifest(&serde_json::from_value(json!({"name": "J", "bundle_id": "com.a.b", "start_scene": "main"})).unwrap(), false, false));
+        xml_ok(&android_manifest(&serde_json::from_value(json!({"name": "J", "bundle_id": "com.a.b", "start_scene": "main"})).unwrap(), false, false, false));
         let mut p = jogo();
         p.android.permissions.push("WRITE_EXTERNAL_STORAGE".into());
-        let m = android_manifest(&p, true, true);
+        let m = android_manifest(&p, true, true, true);
         xml_ok(&m);
         assert!(m.contains("WRITE_EXTERNAL_STORAGE\" android:maxSdkVersion=\"28\""), "{m}");
         assert!(m.contains("androidx.core.content.FileProvider") && m.contains("@xml/forja_files"), "{m}");
+        assert!(m.contains("com.forja.player.ForjaAlarm"), "{m}");
     }
 
     #[test]
