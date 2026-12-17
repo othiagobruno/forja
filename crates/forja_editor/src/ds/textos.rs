@@ -308,11 +308,11 @@ pub mod campo {
     /// `campo.fov`
     pub const FOV: &str = "Campo de visão";
     /// `campo.orthographic`
-    pub const ORTHOGRAPHIC: &str = "Visão 2D (altura)";
+    pub const ORTHOGRAPHIC: &str = "Visão 2D";
     /// `campo.follow`
     pub const FOLLOW: &str = "Seguir";
     /// `campo.follow_speed`
-    pub const FOLLOW_SPEED: &str = "Rapidez ao seguir";
+    pub const FOLLOW_SPEED: &str = "Rapidez";
     /// `campo.mass`
     pub const MASS: &str = "Massa";
     /// `campo.gravity_scale`
@@ -338,7 +338,7 @@ pub mod campo {
     /// `campo.looped`
     pub const LOOPED: &str = "Repetir";
     /// `campo.rate`
-    pub const RATE: &str = "Partículas por segundo";
+    pub const RATE: &str = "Por segundo";
     /// `campo.lifetime`
     pub const LIFETIME: &str = "Duração";
     /// `campo.speed`
@@ -362,27 +362,27 @@ pub mod campo {
     /// `campo.label`
     pub const LABEL: &str = "Texto do botão";
     /// `campo.key`
-    pub const KEY: &str = "Tecla no computador";
+    pub const KEY: &str = "Tecla";
     /// `campo.value`
     pub const VALUE: &str = "Valor";
     /// `campo.sky_color`
     pub const SKY_COLOR: &str = "Cor do céu";
     /// `campo.ambient_color`
-    pub const AMBIENT_COLOR: &str = "Cor da luz ambiente";
+    pub const AMBIENT_COLOR: &str = "Luz ambiente";
     /// `campo.ambient_brightness`
-    pub const AMBIENT_BRIGHTNESS: &str = "Força da luz ambiente";
+    pub const AMBIENT_BRIGHTNESS: &str = "Força ambiente";
     /// `campo.fog_end`
     pub const FOG_END: &str = "Névoa até";
     /// `campo.bloom`
-    pub const BLOOM: &str = "Brilho extra (bloom)";
+    pub const BLOOM: &str = "Brilho (bloom)";
     /// `campo.gravity_cena`
-    pub const GRAVITY_CENA: &str = "Gravidade da cena";
+    pub const GRAVITY_CENA: &str = "Gravidade";
     /// `campo.wheels`
     pub const WHEELS: &str = "Rodas";
     /// `campo.object`
     pub const OBJECT: &str = "Objeto da roda";
     /// `campo.steer`
-    pub const STEER: &str = "Vira com o volante";
+    pub const STEER: &str = "Volante";
     /// `campo.drive`
     pub const DRIVE: &str = "Recebe o motor";
     /// `campo.wheel_radius`
@@ -392,23 +392,23 @@ pub mod campo {
     /// `campo.brake_force`
     pub const BRAKE_FORCE: &str = "Força do freio";
     /// `campo.max_speed`
-    pub const MAX_SPEED: &str = "Velocidade máxima";
+    pub const MAX_SPEED: &str = "Vel. máxima";
     /// `campo.max_steer`
-    pub const MAX_STEER: &str = "Ângulo do volante";
+    pub const MAX_STEER: &str = "Giro máximo";
     /// `campo.grip`
     pub const GRIP: &str = "Aderência";
     /// `campo.suspension_travel`
-    pub const SUSPENSION_TRAVEL: &str = "Curso da suspensão";
+    pub const SUSPENSION_TRAVEL: &str = "Curso da mola";
     /// `campo.suspension_hz`
-    pub const SUSPENSION_HZ: &str = "Dureza da suspensão";
+    pub const SUSPENSION_HZ: &str = "Dureza da mola";
     /// `campo.suspension_damping`
     pub const SUSPENSION_DAMPING: &str = "Amortecimento";
     /// `campo.to`
     pub const TO: &str = "Preso em";
     /// `campo.anchor_junta`
-    pub const ANCHOR_JUNTA: &str = "Ponto de encaixe";
+    pub const ANCHOR_JUNTA: &str = "Ponto preso";
     /// `campo.to_anchor`
-    pub const TO_ANCHOR: &str = "Encaixe no outro objeto";
+    pub const TO_ANCHOR: &str = "Ponto no outro";
     /// `campo.axis`
     pub const AXIS: &str = "Eixo";
     /// `campo.min`
@@ -418,7 +418,7 @@ pub mod campo {
     /// `campo.length`
     pub const LENGTH: &str = "Comprimento";
     /// `campo.motor_speed`
-    pub const MOTOR_SPEED: &str = "Velocidade do motor";
+    pub const MOTOR_SPEED: &str = "Vel. do motor";
     /// `campo.motor_force`
     pub const MOTOR_FORCE: &str = "Força do motor";
     /// `campo.spring_hz`
@@ -426,17 +426,17 @@ pub mod campo {
     /// `campo.spring_damping`
     pub const SPRING_DAMPING: &str = "Amortecimento";
     /// `campo.break_force`
-    pub const BREAK_FORCE: &str = "Força para quebrar";
+    pub const BREAK_FORCE: &str = "Resistência";
     /// `campo.collide`
     pub const COLLIDE: &str = "Batem entre si";
     /// `campo.width_end`
     pub const WIDTH_END: &str = "Largura final";
     /// `campo.flat`
-    pub const FLAT: &str = "Deitado no chão";
+    pub const FLAT: &str = "No chão";
     /// `campo.on`
     pub const ON: &str = "Começa ligado";
     /// `campo.fit`
-    pub const FIT: &str = "Seguir o modelo";
+    pub const FIT: &str = "Usar o modelo";
 }
 
 pub mod celular {
@@ -808,6 +808,10 @@ pub mod erro {
 pub mod hier {
     /// `hier.titulo`
     pub const TITULO: &str = "Hierarquia";
+    /// `hier.secao.objetos`
+    pub const SECAO_OBJETOS: &str = "Objetos";
+    /// `hier.add.dica`
+    pub const ADD_DICA: &str = "Adicionar objeto";
     /// `hier.buscar`
     pub const BUSCAR: &str = "Buscar objeto";
     /// `hier.sem_resultado`
@@ -1572,6 +1576,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("jogo.jogar_aqui", jogo::JOGAR_AQUI),
     ("jogo.mostrar_fps", jogo::MOSTRAR_FPS),
     ("hier.titulo", hier::TITULO),
+    ("hier.secao.objetos", hier::SECAO_OBJETOS),
+    ("hier.add.dica", hier::ADD_DICA),
     ("hier.buscar", hier::BUSCAR),
     ("hier.sem_resultado", hier::SEM_RESULTADO),
     ("hier.molde", hier::MOLDE),

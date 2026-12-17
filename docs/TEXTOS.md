@@ -1,6 +1,6 @@
 # Forja: catálogo de textos do editor (PT-BR)
 
-Versão 2.1, 16/12/2026 (Brasa 2, editar jogando, ver no celular, serviços e assinatura) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+Versão 2.2, 16/12/2026 (Brasa 2, editar jogando, ver no celular, serviços e assinatura) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
 
 ## 0. Como usar
 
@@ -15,6 +15,8 @@ Versão 2.1, 16/12/2026 (Brasa 2, editar jogando, ver no celular, serviços e as
   4. Reticências (…) só quando o botão abre outra janela ou pede mais dados.
   5. Atalhos no formato do Mac: ⌘ ⇧ ⌥ ⌃ ⌫; nunca "Ctrl" na v1.
   6. Termos do glossário (§1) sempre iguais em todas as telas.
+  7. Rótulo de campo do inspetor (`campo.*`): até 14 caracteres, porque a coluna tem 96 px. A explicação
+     completa vai na dica, que vem da descrição do esquema em `forja_core` (dono: Caio).
 - **Fora do catálogo:** nomes de arquivo, nomes de objeto, código e o texto que a IA recebe pelo MCP.
 
 ## 1. Glossário
@@ -195,7 +197,9 @@ Versão 2.1, 16/12/2026 (Brasa 2, editar jogando, ver no celular, serviços e as
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `hier.titulo` | Hierarquia | hoje "Objetos" |
+| `hier.titulo` | Hierarquia | dica do ícone na activity bar |
+| `hier.secao.objetos` | Objetos | Brasa 2: cabeçalho de seção da lista (não repete "Hierarquia") |
+| `hier.add.dica` | Adicionar objeto | botão + do cabeçalho |
 | `hier.buscar` | Buscar objeto | |
 | `hier.sem_resultado` | Nenhum objeto com "{busca}" | |
 | `hier.molde` | molde | etiqueta na linha |
@@ -293,9 +297,9 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.angle` | Abertura | |
 | `campo.shadows` | Sombras | |
 | `campo.fov` | Campo de visão | |
-| `campo.orthographic` | Visão 2D (altura) | Altura 2D |
+| `campo.orthographic` | Visão 2D | Altura 2D; antes "Visão 2D (altura)" (não cabia em 96 px) |
 | `campo.follow` | Seguir | |
-| `campo.follow_speed` | Rapidez ao seguir | Rapidez |
+| `campo.follow_speed` | Rapidez | Rapidez; antes "Rapidez ao seguir" (não cabia em 96 px) |
 | `campo.mass` | Massa | |
 | `campo.gravity_scale` | Gravidade | |
 | `campo.linear_damping` | Freio ao andar | Freio linear |
@@ -308,7 +312,7 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.params` | Parâmetros | |
 | `campo.volume` | Volume | |
 | `campo.looped` | Repetir | |
-| `campo.rate` | Partículas por segundo | Por segundo |
+| `campo.rate` | Por segundo | Por segundo; antes "Partículas por segundo" (não cabia em 96 px) |
 | `campo.lifetime` | Duração | |
 | `campo.speed` | Velocidade | |
 | `campo.spread` | Abertura | |
@@ -320,44 +324,44 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.offset` | Deslocamento | |
 | `campo.action` | Nome da ação | Ação |
 | `campo.label` | Texto do botão | Rótulo |
-| `campo.key` | Tecla no computador | Tecla |
+| `campo.key` | Tecla | Tecla; antes "Tecla no computador" (não cabia em 96 px) |
 | `campo.value` | Valor | |
 | `campo.sky_color` | Cor do céu | Céu |
-| `campo.ambient_color` | Cor da luz ambiente | Luz ambiente |
-| `campo.ambient_brightness` | Força da luz ambiente | Força ambiente |
+| `campo.ambient_color` | Luz ambiente | Luz ambiente; antes "Cor da luz ambiente" (não cabia em 96 px) |
+| `campo.ambient_brightness` | Força ambiente | Força ambiente; antes "Força da luz ambiente" (não cabia em 96 px) |
 | `campo.fog_end` | Névoa até | |
-| `campo.bloom` | Brilho extra (bloom) | Brilho (bloom) |
-| `campo.gravity_cena` | Gravidade da cena | settings.gravity |
+| `campo.bloom` | Brilho (bloom) | Brilho (bloom); antes "Brilho extra (bloom)" (não cabia em 96 px) |
+| `campo.gravity_cena` | Gravidade | settings.gravity; antes "Gravidade da cena" (não cabia em 96 px) |
 | `campo.wheels` | Rodas | Carro |
 | `campo.object` | Objeto da roda | Carro; hoje "Objeto" |
-| `campo.steer` | Vira com o volante | Carro, por roda |
+| `campo.steer` | Volante | Carro, por roda; antes "Vira com o volante" (não cabia em 96 px) |
 | `campo.drive` | Recebe o motor | Carro, por roda |
 | `campo.wheel_radius` | Raio da roda | Carro |
 | `campo.engine_force` | Força do motor | Carro |
 | `campo.brake_force` | Força do freio | Carro |
-| `campo.max_speed` | Velocidade máxima | Carro |
-| `campo.max_steer` | Ângulo do volante | Carro; hoje "Giro do volante" |
+| `campo.max_speed` | Vel. máxima | Carro; antes "Velocidade máxima" (não cabia em 96 px) |
+| `campo.max_steer` | Giro máximo | Carro; hoje "Giro do volante"; antes "Ângulo do volante" (não cabia em 96 px) |
 | `campo.grip` | Aderência | Carro |
-| `campo.suspension_travel` | Curso da suspensão | Carro |
-| `campo.suspension_hz` | Dureza da suspensão | Carro |
+| `campo.suspension_travel` | Curso da mola | Carro; antes "Curso da suspensão" (não cabia em 96 px) |
+| `campo.suspension_hz` | Dureza da mola | Carro; antes "Dureza da suspensão" (não cabia em 96 px) |
 | `campo.suspension_damping` | Amortecimento | Carro |
 | `campo.to` | Preso em | Junta |
-| `campo.anchor_junta` | Ponto de encaixe | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface) |
-| `campo.to_anchor` | Encaixe no outro objeto | Junta; hoje "Ponto no outro" |
+| `campo.anchor_junta` | Ponto preso | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface); antes "Ponto de encaixe" (não cabia em 96 px) |
+| `campo.to_anchor` | Ponto no outro | Junta; hoje "Ponto no outro"; antes "Encaixe no outro objeto" (não cabia em 96 px) |
 | `campo.axis` | Eixo | Junta |
 | `campo.min` | Limite mínimo | Junta |
 | `campo.max` | Limite máximo | Junta |
 | `campo.length` | Comprimento | Junta |
-| `campo.motor_speed` | Velocidade do motor | Junta |
+| `campo.motor_speed` | Vel. do motor | Junta; antes "Velocidade do motor" (não cabia em 96 px) |
 | `campo.motor_force` | Força do motor | Junta |
 | `campo.spring_hz` | Dureza da mola | Junta |
 | `campo.spring_damping` | Amortecimento | Junta |
-| `campo.break_force` | Força para quebrar | Junta; hoje "Quebra com força" |
+| `campo.break_force` | Resistência | Junta; hoje "Quebra com força"; antes "Força para quebrar" (não cabia em 96 px) |
 | `campo.collide` | Batem entre si | Junta |
 | `campo.width_end` | Largura final | Rastro |
-| `campo.flat` | Deitado no chão | Rastro; marca de pneu |
+| `campo.flat` | No chão | Rastro; marca de pneu; antes "Deitado no chão" |
 | `campo.on` | Começa ligado | Rastro |
-| `campo.fit` | Seguir o modelo | Colisão, só com Modelo 3D |
+| `campo.fit` | Usar o modelo | Colisão, só com Modelo 3D; antes "Seguir o modelo" |
 
 As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem acento). Ver risco R2.
 
