@@ -1,0 +1,164 @@
+# Pipeline de build do app
+
+16/12/2026. Dono: Mateus (plataformas e builds). Pedido do usuário: quem cria jogos com o Forja precisa
+gerar o app fora do próprio computador (GitHub Actions ou Codemagic), com versão, nome, ícones e tela de
+abertura definidos de um jeito só, e com tudo isso em skills prontas para a IA usar pelo MCP.
+
+## 1. Resumo
+
+| Parte | Como fica | Estado |
+|---|---|---|
+| Configuração do app | tudo no `forja.json` do jogo: nome, id, versão, ícone, orientação, cena inicial | pronto |
+| Versão e número de build | `version` "1.2.3" gera o número de build 1002003 sozinho | pronto |
+| Ícones | um PNG quadrado de 1024 gera todos os tamanhos | pronto |
+| Tela de abertura (splash) | campo `splash` com cor e imagem | proposta (§6) |
+| Assinatura Android | chave de envio fora do projeto; no CI, por segredos | pronto |
+| Pipeline | `forja ci github` ou `forja ci codemagic` escreve o arquivo no projeto | pronto, ainda não rodado num serviço |
+| Skills para a IA | `skills/` no repositório e tópicos `app`, `build` e `ci` no manual do MCP | pronto |
+| iPhone (.ipa e TestFlight) | projeto Xcode e assinatura da Apple | fase 2 (decisão do usuário: nada de aparelho real por enquanto) |
+| Envio às lojas | sempre uma pessoa; automático só na fase 2, com aprovação | regra |
+
+## 2. Quem faz o quê
+
+- **Dono do jogo:** cria as contas (Play Console, GitHub ou Codemagic), guarda a chave de envio, cadastra os
+  segredos no serviço e decide quando enviar à loja.
+- **IA (pelo MCP):** ajusta o `forja.json`, confere o projeto, sobe a versão, gera o arquivo do pipeline e
+  explica o passo a passo dos segredos. Nunca pede senha no chat e nunca publica.
+- **Forja:** valida tudo antes de compilar, gera ícones e números, assina com a chave informada e entrega o
+  `.aab` (Play) ou o `.apk` (teste).
+
+## 3. O `forja.json` controla o app
+
+```json
+{
+  "name": "Ilha das Moedas",
+  "bundle_id": "com.estudio.ilha",
+  "version": "1.2.3",
+  "start_scene": "main",
+  "orientation": "portrait",
+  "icon": "images/icone.png"
+}
+```
+
+| Campo | Vira | Regras (o Forja confere antes de compilar) |
+|---|---|---|
+| `name` | nome embaixo do ícone (Android `android:label`, iPhone `CFBundleDisplayName`) | até 50 letras (o título na Play aceita 30); o celular corta depois de ~12 na tela inicial |
+| `bundle_id` | id do pacote nas lojas | 2 partes ou mais, minúsculas, sem palavra reservada do Java; **não muda depois do 1º envio** |
+| `version` | versão que a pessoa vê (`versionName`, `CFBundleShortVersionString`) | X.Y.Z, cada parte de 0 a 999 (X até 2099); 1.0 vale como 1.0.0 |
+| `icon` | ícone em todos os tamanhos | PNG quadrado dentro do projeto, ideal 1024x1024, sem transparência |
+| `orientation` | `portrait` ou `landscape` | |
+| `start_scene` | primeira cena | precisa existir em `scenes/` |
+
+Mudar: no editor (Configurações do projeto), na linha de comando (`forja project --set '{"version":"1.2.4"}'`)
+ou pela IA (ferramenta `project_update`). Campo inválido não é gravado e vem com o conserto.
+
+## 4. Versão e número de build
+
+- A versão segue X.Y.Z: **Z** para correção, **Y** para novidade, **X** para mudança grande.
+- O número de build sai da versão: `X*1.000.000 + Y*1.000 + Z`. Exemplo: 1.2.3 vira 1002003. Ele vai para
+  `versionCode` (Android) e `CFBundleVersion` (iPhone). Assim ele sempre cresce quando a versão cresce, e o
+  mesmo código gera sempre o mesmo número, no computador ou no CI.
+- **Cada envio à loja é uma versão nova.** A Play e a App Store recusam um número de build repetido. Antes
+  de enviar, suba pelo menos o Z.
+- No git, a versão vira uma tag `v1.2.3`. Criar a tag dispara o pipeline. O pipeline confere se a tag é igual
+  à `version` do `forja.json` e para se não for.
+
+## 5. Ícones
+
+- Um PNG quadrado de 1024x1024, sem transparência (a App Store recusa canal alfa), com a arte principal no
+  centro: o Android corta o ícone em círculo e mostra só os ~66% do meio.
+- O Forja gera os tamanhos: Android 48, 72, 96, 144 e 192 px (mdpi a xxxhdpi); iPhone 120 e 180 px e iPad
+  152 px. A versão de 1024 da App Store entra na fase 2, junto com o projeto Xcode.
+- Sem `icon`, o jogo sai com a bigorna do Forja (`assets/icon-mobile.png`).
+- Ícone adaptativo do Android (frente e fundo separados) fica para a fase 2.
+
+## 6. Tela de abertura (splash), proposta
+
+O que aparece entre tocar no ícone e o primeiro quadro do jogo (hoje, uma tela preta de 1 a 2 s).
+
+```json
+"splash": { "color": "#101113", "image": "images/logo.png" }
+```
+
+- **`color`**: fundo da tela inteira. Padrão: a cor de fundo da primeira cena.
+- **`image`** (opcional): logo no centro, PNG com transparência, ideal 512x512. Sem imagem, usa o ícone.
+- **Android:** a partir do Android 12, pela tela de abertura do próprio sistema (`windowSplashScreenBackground`
+  e ícone central). Nos anteriores, pelo fundo da janela do jogo (cor com a imagem no meio).
+- **iPhone:** `UILaunchScreen` no Info.plist, com a cor e a imagem.
+- Fica até o primeiro quadro do jogo. Uma abertura animada ou com logo do estúdio é uma cena do próprio jogo
+  (`start_scene`), feita com scripts.
+- **Por que ainda é proposta:** muda o modelo do Android e o Info.plist, e isso só pode ser conferido rodando
+  no emulador e no simulador, o que está parado por decisão do usuário. Entra quando o celular voltar.
+
+## 7. Assinatura
+
+### Android
+- **No computador:** `forja signing --keystore ~/ChavesAndroid/jogo-upload.jks --alias upload` registra só o
+  caminho, fora do projeto (o Forja recusa chave dentro da pasta do jogo). A senha fica no Chaves do macOS
+  (guia `docs/guias/android-chave-de-envio.md`).
+- **No CI:** sem Chaves nem arquivo. A chave vem de um segredo e as variáveis
+  `FORJA_ANDROID_KEYSTORE`, `FORJA_ANDROID_KEY_ALIAS`, `FORJA_ANDROID_STORE_PASSWORD` e
+  `FORJA_ANDROID_KEY_PASSWORD` valem no lugar do registro. Elas chegam ao Gradle só pelo ambiente do
+  processo e nunca aparecem no registro do build.
+- A chave de envio é do dono do jogo. Perdeu, só a Play troca (pedido no Play Console).
+
+### iPhone (fase 2)
+Time da Apple, certificado e perfil de distribuição, mais o projeto Xcode para aparelho. No Codemagic, a
+assinatura automática da Apple (chave da API do App Store Connect). Parado por decisão do usuário.
+
+## 8. Pipeline no GitHub Actions ou no Codemagic
+
+```
+forja ci github        -> .github/workflows/forja.yml
+forja ci codemagic     -> codemagic.yaml
+   --forja-ref v0.3.0  fixa a versão do Forja (padrão: main)
+   --force             troca um arquivo que já existe
+```
+
+O projeto do jogo precisa ser a **raiz do repositório git** (o `forja.json` na raiz). O comando também põe
+`.forja/` no `.gitignore` do jogo.
+
+O que o pipeline faz, nos dois serviços:
+1. baixa o jogo e o Forja na versão fixada (`FORJA_REF`);
+2. instala o Rust do Forja, o alvo do Android e o `cargo-ndk` (com cache entre builds);
+3. monta a chave de envio a partir do segredo, numa pasta temporária fora do projeto;
+4. confere o projeto (`forja check`) e as ferramentas (`forja doctor android`);
+5. gera o AAB assinado (`forja build android_release`);
+6. guarda o `.aab` e o registro do build como artefato, e apaga a chave da máquina.
+
+| | GitHub Actions | Codemagic |
+|---|---|---|
+| Quando roda | tag `v*` ou à mão (Run workflow) | tag `v*` ou à mão |
+| Máquina | macOS 15 | Mac mini M2 |
+| Chave de envio | segredo `FORJA_ANDROID_KEYSTORE_BASE64` + alias e senhas | "Android keystores" com a referência `forja_upload` |
+| Saída | artefato `android-aab` do run | artefatos do build |
+| Custo | minutos de macOS valem 10x em repositório privado | plano do Codemagic |
+
+- **Por que macOS:** os ícones são gerados com o `sips` do macOS. Para rodar em Linux (mais barato), o Forja
+  precisa gerar ícones sem o `sips` (biblioteca `image` do Rust, já presente no Cargo.lock). Pede o OK do CTO
+  para virar dependência da CLI.
+- **Repositório do Forja privado:** hoje o GitHub dele é privado. Enquanto for, cada jogo precisa de um
+  segredo `FORJA_ENGINE_TOKEN` com leitura do repositório. Quando ele ficar público, o segredo some.
+- **Primeiro build:** compila o motor inteiro (20 a 40 min). Com o cache, os próximos levam uns 10 min.
+
+## 9. Publicar nas lojas
+
+- O pipeline **só gera**. Quem envia o `.aab` é o dono do jogo: o primeiro de cada app sempre à mão, no Play
+  Console (teste interno).
+- **Fase 2, com aprovação:** envio automático para o teste interno da Play (conta de serviço do Google, bloco
+  `publishing` comentado no `codemagic.yaml`) e para o TestFlight.
+
+## 10. Skills e MCP
+
+- `skills/forja-app/SKILL.md`: configurar o app (nome, id, versão, ícone, orientação, tela de abertura).
+- `skills/forja-build/SKILL.md`: gerar o app de teste e o da loja, assinatura e o que fazer quando falha.
+- `skills/forja-ci/SKILL.md`: montar o pipeline no GitHub Actions ou no Codemagic, segredos e tags.
+- No MCP, o manual (`guide`) ganha os tópicos `app`, `build` e `ci` com o mesmo texto das skills, e a
+  ferramenta `ci_setup` escreve o pipeline no projeto.
+
+## 11. O que ainda não foi provado
+
+- Nenhum pipeline rodou num serviço de verdade: isso exige um repositório do jogo no GitHub ou no Codemagic
+  e os segredos do dono. Os arquivos foram conferidos como YAML válido, e o `forja ci` tem teste.
+- Build de celular não foi rodado depois destas mudanças (decisão do usuário: nada de celular por enquanto).
+  A assinatura por variáveis tem teste próprio.

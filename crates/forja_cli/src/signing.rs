@@ -2,6 +2,8 @@
 //! - `~/.forja/signing/<bundle_id>.json` guarda so caminhos e nomes (nunca senha);
 //! - a senha vem da variavel FORJA_ANDROID_STORE_PASSWORD ou do Chaves do macOS
 //!   (servico `forja-android`, conta = bundle_id) e passa ao Gradle so pelo ambiente do processo.
+//! - em CI (GitHub Actions, Codemagic) nao ha arquivo nem Chaves: FORJA_ANDROID_KEYSTORE (caminho da
+//!   chave, decodificada de um segredo) e FORJA_ANDROID_KEY_ALIAS valem no lugar do arquivo.
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{path::{Path, PathBuf}, process::Command};
@@ -41,18 +43,27 @@ fn password(bundle: &str, var: &str) -> Option<String> {
 
 /// O que o Gradle precisa para assinar o AAB, ou os problemas com o conserto.
 pub struct Android { pub keystore: PathBuf, pub alias: String, pub store_password: String, pub key_password: String }
+/// Registro do arquivo, com as variaveis do CI por cima.
+fn effective(bundle: &str) -> Config {
+    let mut c = load(bundle);
+    let var = |n: &str| std::env::var(n).ok().filter(|v| !v.is_empty());
+    if let Some(k) = var("FORJA_ANDROID_KEYSTORE") { c.android_keystore = Some(k.into()); }
+    if let Some(a) = var("FORJA_ANDROID_KEY_ALIAS") { c.android_alias = Some(a); }
+    c
+}
+
 pub fn android(bundle: &str) -> Result<Android, Vec<Value>> {
-    let c = load(bundle);
+    let c = effective(bundle);
     let mut issues = Vec::new();
     let issue = |id: &str, label: &str, detail: String, fix: String| json!({"id": id, "label": label, "detail": detail, "fix": fix});
     let set = format!("forja signing --keystore /caminho/fora/do/projeto/upload.jks --alias upload (para {bundle})");
     let keystore = c.android_keystore.clone().filter(|k| k.is_file());
     if keystore.is_none() {
         let detail = match &c.android_keystore { Some(k) => format!("{} nao existe", k.display()), None => "nenhuma chave de envio registrada".into() };
-        issues.push(issue("android_keystore", "Chave de envio do Android", detail, format!("Registre a chave (fica fora do projeto): {set}")));
+        issues.push(issue("android_keystore", "Chave de envio do Android", detail, format!("Registre a chave (fica fora do projeto): {set}. No CI: FORJA_ANDROID_KEYSTORE com o caminho da chave decodificada")));
     }
     if c.android_alias.as_deref().unwrap_or("").is_empty() {
-        issues.push(issue("android_alias", "Nome (alias) da chave", "nao informado".into(), format!("Informe o alias: {set}")));
+        issues.push(issue("android_alias", "Nome (alias) da chave", "nao informado".into(), format!("Informe o alias: {set}. No CI: FORJA_ANDROID_KEY_ALIAS")));
     }
     let store = password(bundle, "FORJA_ANDROID_STORE_PASSWORD");
     if store.is_none() {
@@ -96,5 +107,17 @@ mod tests {
         let ids: Vec<&str> = e.iter().filter_map(|i| i["id"].as_str()).collect();
         assert!(ids.contains(&"android_keystore") && ids.contains(&"android_alias"), "{ids:?}");
         assert!(e.iter().all(|i| i["fix"].as_str().is_some_and(|f| !f.is_empty())));
+        // CI: chave, alias e senha so por variaveis, sem arquivo nem Chaves.
+        let ks = std::env::temp_dir().join(format!("forja-sign-{}-ci.jks", std::process::id()));
+        std::fs::write(&ks, b"chave de teste").unwrap();
+        unsafe {
+            std::env::set_var("FORJA_ANDROID_KEYSTORE", &ks);
+            std::env::set_var("FORJA_ANDROID_KEY_ALIAS", "upload");
+            std::env::set_var("FORJA_ANDROID_STORE_PASSWORD", "segredo-de-teste");
+        }
+        let Ok(a) = android("com.teste.ci") else { panic!("CI assina so com variaveis") };
+        assert_eq!((a.keystore, a.alias.as_str(), a.key_password.as_str()), (ks.clone(), "upload", "segredo-de-teste"));
+        unsafe { for v in ["FORJA_ANDROID_KEYSTORE", "FORJA_ANDROID_KEY_ALIAS", "FORJA_ANDROID_STORE_PASSWORD"] { std::env::remove_var(v); } }
+        let _ = std::fs::remove_file(ks);
     }
 }

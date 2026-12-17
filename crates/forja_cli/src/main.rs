@@ -1,5 +1,6 @@
 //! `forja`: linha de comando e servidor MCP. A saida e sempre JSON; codigo de saida 0 = certo, 1 = problema.
 mod api;
+mod ci;
 mod device;
 mod doctor;
 mod mcp;
@@ -64,6 +65,9 @@ enum Cmd {
     Device { target: mobile::Target, #[arg(long)] stream: bool },
     /// Tempo real sem o editor: abre a porta do projeto e repassa o que muda no disco, ate Ctrl-C
     Live,
+    /// Poe no projeto do jogo o pipeline que gera o app no GitHub Actions ou no Codemagic (so escreve o
+    /// arquivo; nao publica nada). --forja-ref fixa a versao do Forja usada no build
+    Ci { service: ci::Service, #[arg(long)] forja_ref: Option<String>, #[arg(long)] force: bool },
     /// Chave de envio do Android (fica fora do projeto; a senha vai no Chaves do macOS). Sem argumentos, mostra o que falta
     Signing { #[arg(long)] keystore: Option<PathBuf>, #[arg(long)] alias: Option<String> },
     /// Configuracoes do projeto (nome, bundle_id, version, orientation, start_scene, icon) com validacao.
@@ -103,6 +107,7 @@ async fn main() {
         Cmd::Device { target, stream: false } => device::run_with(&p, target, &mut |_| {}),
         Cmd::Device { target, stream: true } => device::run_with(&p, target, &mut |e| println!("{e}")),
         Cmd::Live => device::live(&p),
+        Cmd::Ci { service, forja_ref, force } => ci::setup(&p, service, forja_ref, force),
         Cmd::Signing { keystore, alias } => signing::command(&p, keystore, alias),
         Cmd::Project { set: None } => project::get(&p),
         Cmd::Project { set: Some(j) } => parse::<serde_json::Map<String, Value>>(j).and_then(|m| project::set(&p, &m)),

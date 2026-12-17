@@ -1,0 +1,109 @@
+# Gerado por `forja ci github` (docs/PIPELINE_BUILD.md). Gera o pacote da Play (AAB) assinado.
+# Nao publica em loja nenhuma: o .aab sai como artefato do run, e o envio a Play e feito por uma pessoa.
+#
+# Segredos do repositorio (Settings > Secrets and variables > Actions):
+#   FORJA_ANDROID_KEYSTORE_BASE64  chave de envio em base64:  base64 -i upload.jks | pbcopy
+#   FORJA_ANDROID_KEY_ALIAS        nome (alias) da chave, por exemplo upload
+#   FORJA_ANDROID_STORE_PASSWORD   senha da chave
+#   FORJA_ANDROID_KEY_PASSWORD     senha do alias (se for igual a de cima, pode repetir)
+#   FORJA_ENGINE_TOKEN             (so enquanto o repositorio do Forja for privado) token de leitura dele
+name: Forja - gerar app
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+env:
+  # Versao do Forja usada no build: troque por uma tag (ex.: v0.3.0) para o build nao mudar sozinho.
+  FORJA_REF: __FORJA_REF__
+
+jobs:
+  android:
+    name: Android (AAB para a Play)
+    # macOS: o Forja usa o sips do macOS para os icones; a maquina ja tem SDK e NDK do Android.
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - name: Projeto do jogo
+        uses: actions/checkout@v4
+        with:
+          path: jogo
+
+      - name: Forja
+        uses: actions/checkout@v4
+        with:
+          repository: othiagobruno/forja
+          ref: ${{ env.FORJA_REF }}
+          path: forja
+          token: ${{ secrets.FORJA_ENGINE_TOKEN || github.token }}
+
+      - name: Tag igual a versao do forja.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V=$(python3 -c 'import json; print(json.load(open("jogo/forja.json"))["version"])')
+          test "${GITHUB_REF_NAME#v}" = "$V" || { echo "A tag $GITHUB_REF_NAME nao bate com a versao $V do forja.json. Suba a versao e crie a tag v$V."; exit 1; }
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache do Rust
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin/cargo-ndk
+            forja/target
+          key: forja-${{ runner.os }}-${{ hashFiles('forja/Cargo.lock', 'forja/rust-toolchain.toml') }}
+
+      - name: Rust, alvo do Android e cargo-ndk
+        working-directory: forja
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-linux-android
+          command -v cargo-ndk || cargo install cargo-ndk --locked --version 4.1.2
+
+      - name: Chave de envio
+        env:
+          KEYSTORE_BASE64: ${{ secrets.FORJA_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "Falta o segredo FORJA_ANDROID_KEYSTORE_BASE64 (veja o topo deste arquivo)"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "FORJA_ANDROID_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Conferir o projeto e as ferramentas
+        working-directory: forja
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        run: |
+          cargo run --release -q -p forja_cli -- -p "$GITHUB_WORKSPACE/jogo" check
+          cargo run --release -q -p forja_cli -- doctor android
+
+      - name: Gerar o AAB
+        working-directory: forja
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+          FORJA_ANDROID_KEY_ALIAS: ${{ secrets.FORJA_ANDROID_KEY_ALIAS }}
+          FORJA_ANDROID_STORE_PASSWORD: ${{ secrets.FORJA_ANDROID_STORE_PASSWORD }}
+          FORJA_ANDROID_KEY_PASSWORD: ${{ secrets.FORJA_ANDROID_KEY_PASSWORD }}
+        run: |
+          cargo run --release -q -p forja_cli -- -p "$GITHUB_WORKSPACE/jogo" build android_release --stream | tee "$RUNNER_TEMP/build.jsonl"
+          tail -n 1 "$RUNNER_TEMP/build.jsonl" | grep -q '"ok":true'
+
+      - name: Guardar o AAB e o registro
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: |
+            jogo/.forja/android/app/build/outputs/bundle/release/*.aab
+            jogo/.forja/build.log
+          if-no-files-found: warn
+
+      - name: Apagar a chave da maquina
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"

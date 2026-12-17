@@ -29,9 +29,13 @@ pub fn guide(topic: &str) -> Res {
         "object" => schema(schemars::schema_for!(GameObject)),
         "settings" => schema(schemars::schema_for!(SceneSettings)),
         "run" => schema(schemars::schema_for!(RunPlan)),
+        // Mesmo texto das skills do repositorio (skills/): configurar, gerar e montar o pipeline do app.
+        "app" => json!(include_str!("../../../skills/forja-app/SKILL.md")),
+        "build" => json!(include_str!("../../../skills/forja-build/SKILL.md")),
+        "ci" => json!(include_str!("../../../skills/forja-ci/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run ou um componente: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, app, build, ci ou um componente: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();

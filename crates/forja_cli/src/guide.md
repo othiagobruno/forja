@@ -9,6 +9,7 @@ Motor de jogos mobile em Rust. Tudo e texto: cenas em JSON, logica em Rhai. Nao 
 4. `run` com um roteiro: simula, toca na tela, tira fotos e confere expressoes em `expect`.
 5. Leia `errors` e `expect` no relatorio, olhe as fotos, corrija e repita.
 6. Errou? `history` lista o que voce mudou; `undo` com o numero volta atras. Desfaca das mais novas para as mais antigas.
+7. App para celular e lojas: `guide` com topic `app` (nome, id, versao, icone), `build` (gerar APK ou AAB) e `ci` (pipeline no GitHub Actions ou Codemagic). O Forja nunca publica em loja.
 
 ## Regras
 - Unidades: metros, segundos, graus. Y para cima, -Z para frente, X para a direita. 60 passos por segundo.

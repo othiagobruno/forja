@@ -23,7 +23,7 @@ struct At<T> {
 struct None_ {}
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run ou o nome de um componente
+    /// overview, script, components, object, settings, run, app (configurar o app), build (gerar o app), ci (pipeline na nuvem) ou o nome de um componente
     #[serde(default)]
     topic: String,
 }
@@ -75,6 +75,17 @@ struct Undo {
 struct Run { plan: RunPlan }
 #[derive(Deserialize, JsonSchema)]
 struct Build { target: mobile::Target }
+#[derive(Deserialize, JsonSchema)]
+struct CiSetup {
+    /// github (GitHub Actions) ou codemagic
+    service: crate::ci::Service,
+    /// Versao do Forja usada no build, como v0.3.0. Sem isto, main
+    #[serde(default)]
+    forja_ref: Option<String>,
+    /// Troca o arquivo do pipeline se ja existir
+    #[serde(default)]
+    force: bool,
+}
 #[derive(Deserialize, JsonSchema)]
 struct ProjectSet {
     /// Campos a mudar: name, bundle_id, version (como 1.2.3), orientation (portrait ou landscape), start_scene, icon (PNG quadrado dentro do projeto; null tira), main_language (idioma base, como pt)
@@ -166,12 +177,15 @@ impl Forja {
         res
     }
 
-    #[tool(description = "Compila o app para ios_simulator ou android. A primeira vez leva alguns minutos.")]
+    #[tool(description = "Compila o app: android (APK de teste), android_release (AAB assinado para a Google Play, precisa da chave de envio) ou ios_simulator. A primeira vez leva alguns minutos. Nunca publica. Antes, leia guide('build').")]
     async fn build(&self, Parameters(a): Parameters<At<Build>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "build");
         out(slow(move || mobile::build(&root, a.args.target)).await)
     }
+
+    #[tool(description = "Poe no projeto do jogo o pipeline que gera o app na nuvem: github (GitHub Actions, .github/workflows/forja.yml) ou codemagic (codemagic.yaml). So escreve o arquivo e lista os segredos a cadastrar; nao publica nada. Antes, leia guide('ci').")]
+    async fn ci_setup(&self, Parameters(a): Parameters<At<CiSetup>>) -> CallToolResult { self.on("ci_setup", a.project, |r| crate::ci::setup(r, a.args.service, a.args.forja_ref, a.args.force)) }
 
     #[tool(description = "Confere se o computador tem o que precisa para gerar o app (SDK Android, NDK, Java, Xcode, alvos do Rust). Devolve o que falta e como resolver.", annotations(read_only_hint = true))]
     async fn doctor(&self, Parameters(d): Parameters<Doctor>) -> CallToolResult { out(slow(move || Ok(doctor::report(d.target))).await) }
