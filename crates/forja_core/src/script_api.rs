@@ -88,7 +88,7 @@ pub const FUNCS: &[Func] = &[
     f("Luz e visual", "set_time_of_day", &["horas"], "", "Muda a hora do sol (light directional com time_of_day), de 0 a 24: 6 nasce, 12 meio-dia, 18 se põe. O céu e a névoa acompanham."),
     f("Luz e visual", "time_of_day", &[], "número", "Hora atual do sol, de 0 a 24 (anda sozinha com day_seconds). -1 = a cena não tem sol com time_of_day."),
     f("Luz e visual", "light_flicker", &["id", "forca", "velocidade"], "", "A luz pisca como tocha: força de 0 a 1 (1 = apaga de vez), velocidade em vezes por segundo. light_flicker(id, 0, 0) para."),
-    f("Luz e visual", "light_flicker", &["id", "forca", "velocidade", "nome"], "", "O mesmo, com o jeito: \"tocha\", \"pulsar\", \"falhando\" ou \"giroflex\" (polícia)."),
+    f("Luz e visual", "light_flicker", &["id", "forca", "velocidade", "nome"], "", "O mesmo, com o jeito: \"tocha\", \"pulsar\", \"falhando\" ou \"giroflex\" (duas luzes que se revezam, com flicker_offset 0 e 0,5)."),
     f("Luz e visual", "set_quality", &["nome"], "", "Qualidade dos efeitos neste aparelho: \"baixa\", \"media\" ou \"alta\". Para um menu de opções; no celular começa na média."),
     f("Dar vida", "go_path", &["id", "pontos"], "", "Qualquer objeto segue o caminho [[x, y, z], ...]: carro dirige, personagem (nav_agent) anda desviando das paredes, e o resto (pássaro, drone, peixe, plataforma, bola) voa ou desliza com curvas suaves, virado para onde vai. Último ponto igual ao primeiro = dá voltas sem parar; senão para no fim e recebe on_arrive(). Repetir o pedido não recomeça. stop(id) para."),
     f("Dar vida", "go_path", &["id", "pontos", "velocidade"], "", "O mesmo, com velocidade em metros por segundo."),
