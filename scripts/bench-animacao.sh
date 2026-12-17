@@ -7,6 +7,7 @@
 #   scripts/bench-animacao.sh                 compila (pela fila) e mede, 5 rodadas de 600 quadros
 #   scripts/bench-animacao.sh --sem-build     so mede
 #   RODADAS=3 TELA=1280x720 scripts/bench-animacao.sh
+#   BIN=/tmp/copia/forja scripts/bench-animacao.sh --sem-build    mede um binario copiado (outro build nao troca no meio)
 #
 # Saida em /tmp/bench-animacao (SAIDA muda): um JSON por execucao, tabela.md e tabela.json.
 set -e
@@ -14,14 +15,15 @@ cd "$(dirname "$0")/.."
 SAIDA=${SAIDA:-/tmp/bench-animacao}
 RODADAS=${RODADAS:-5}
 TELA=${TELA:-1920x1080}
+BIN=${BIN:-target/release/forja}
 W=${TELA%x*}; H=${TELA#*x}
-[ "$1" = "--sem-build" ] || sh scripts/fila.sh cargo build --release -p forja_cli
+[ "$1" = "--sem-build" ] || sh scripts/fila.sh cargo build --release -p forja_cli -p forja_player
 mkdir -p "$SAIDA"
 rm -f "$SAIDA"/*.json "$SAIDA"/*.mem
 k=1
 while [ $k -le "$RODADAS" ]; do
     for s in trinta_vazio trinta trinta_ik; do
-        /usr/bin/time -l target/release/forja -p testes/animacao run \
+        /usr/bin/time -l "$BIN" -p testes/animacao run \
             "{\"scene\":\"$s\",\"frames\":600,\"screen\":[$W,$H],\"screenshots\":[600]}" \
             > "$SAIDA/${s}_$k.json" 2> "$SAIDA/${s}_$k.mem"
     done

@@ -48,7 +48,7 @@ Mesmas regras de cima (LEVE com antes/depois, genérico, fila de 2 compilações
 | 28 | Shader do projeto recebe sombra e aceita textura nos parâmetros | Júlio | a fazer |
 | 29 | Céu físico sem clarear demais (exposição com a atmosfera ligada) | Júlio | a fazer |
 | 30 | Luz pré-calculada (lightmap) para cenário grande, assada no editor ou no build | André | a fazer |
-| 31 | Medir 30 personagens animados no `forja run` | Heitor | a fazer |
+| 31 | Medir 30 personagens animados no `forja run` | Heitor | pronto: 30 personagens a 1920x1080 em 1,85 ms por quadro (vazio 1,45 ms, p95 2,24 ms); BENCH.md, `scripts/bench-animacao.sh`, `testes/animacao` cena `trinta`. Falta o editor (Thaís, 34) e o celular |
 | 32 | Inimigos andando sobre terreno (`nav_agent` com terreno) e medida no `run` e no editor | Dev Senior | a fazer |
 | 33 | `make leve` do editor parado | Yasmin | esperando o Mac livre (abre janela; roda sozinho com o usuário 10 min fora e a fila vazia) |
 | 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | a fazer |
