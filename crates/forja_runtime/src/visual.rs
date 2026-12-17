@@ -14,6 +14,13 @@ use bevy::{
 /// Qualidade dos efeitos neste aparelho. Celular comeca na media; `FORJA_QUALITY=low|medium|high` troca.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct QualityLevel(pub Quality);
+impl QualityLevel {
+    /// Editor: media, para o jogo rodando na aba Jogo gastar menos (MSAA 4x, sombra 2048 e lampada com sombra
+    /// so quando a pessoa pede). `FORJA_QUALITY=high` volta para a alta.
+    pub fn editor() -> Self {
+        Self(std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s)).unwrap_or(Quality::Medium))
+    }
+}
 impl Default for QualityLevel {
     fn default() -> Self {
         let env = std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s));
@@ -273,8 +280,7 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     let mut w = world.entity_mut(e);
     w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr)>();
     // Em parte dos aparelhos Android o MSAA derruba o app (bevy#8229).
-    w.insert(if q == Quality::High && !cfg!(target_os = "android") && std::env::var("FORJA_X_MSAA").as_deref() != Ok("0") { Msaa::Sample4 } else { Msaa::Off }); // XEXP
-    if std::env::var("FORJA_X_FXAA").as_deref() == Ok("1") { w.insert(bevy::anti_alias::fxaa::Fxaa::default()); } // XEXP
+    w.insert(if q == Quality::High && !cfg!(target_os = "android") { Msaa::Sample4 } else { Msaa::Off });
     if let Some(end) = s.fog_end {
         let start = s.fog_start.unwrap_or(end * 0.4).min(end - 0.01);
         w.insert(DistanceFog { color: fog_c, falloff: FogFalloff::Linear { start, end }, ..default() });

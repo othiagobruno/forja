@@ -114,3 +114,22 @@ Receita da viatura (filhos do objeto do carro):
 ```
 Cena: `"sky": "gradient"`, `"horizon_color": "#f3d2a6"`, `"fog_start": 30`, `"fog_end": 140`, `"ambient_from_sky": true`;
 sol `time_of_day: 16.9`; câmera com `"visual": {"preset": "fim_de_tarde"}`.
+
+## Qualidade no editor (Júlio), 17/12
+O jogo rodando na aba Jogo usa a qualidade **média** (`QualityLevel::editor()`); `FORJA_QUALITY=high` pede a alta.
+O jogo exportado no Mac continua na alta e o celular na média.
+Medida: cena de estresse do `forja bench` (1500 objetos, 600 corpos, 300 scripts), `forja run` desenhando todo
+quadro a 900x1600, sem janela nem vsync, 600 quadros, mediana de 5 rodadas intercaladas, com outros builds rodando
+no Mac (ruído de ±0,4 ms). "Resto" = quadro menos scripts e física, ou seja, quase só o desenho.
+
+| Release | quadro médio | p95 | resto | memória |
+|---|---|---|---|---|
+| alta (MSAA 4x, sol 2048, 2 cascatas) | 5,14 ms | 6,72 | 3,35 | 207 MB |
+| média (sem MSAA, sol 1024, 2 cascatas) | 4,77 | 6,32 | 3,09 | 206 MB |
+| baixa (sem MSAA, sol 1024, 1 cascata) | 4,57 | 6,00 | 2,89 | 205 MB |
+| baixa sem sombra nenhuma | 4,56 | 6,10 | 2,84 | 206 MB |
+
+Debug (3 rodadas): alta 5,39 / p95 7,29 → média 5,30 / p95 6,89.
+Conclusão: no M5 Max, sombra, MSAA e bloom pesam pouco: alta → média tira ~0,4 ms, e a sombra do sol com 1
+cascata quase não custa. FXAA no lugar do MSAA custa o mesmo que o MSAA (testado), então a média fica sem
+suavizar bordas. O grosso do quadro é CPU: scripts, física, extração e egui (André e Dev Senior).

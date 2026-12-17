@@ -44,6 +44,8 @@ fn main() {
         .insert_resource(ClearColor(Color::srgb(0.07, 0.08, 0.1)))
         .insert_resource(WinitSettings::desktop_app())
         .insert_resource(EditMode)
+        // Jogo rodando no editor em qualidade media (docs/EFEITOS.md, custo medido); FORJA_QUALITY=high pede a alta.
+        .insert_resource(forja_runtime::visual::QualityLevel::editor())
         .insert_resource(OffscreenTarget { image: Handle::default(), scale: 1.0 })
         .insert_resource(ed)
         .init_resource::<viewport::View>()

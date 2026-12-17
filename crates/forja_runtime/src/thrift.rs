@@ -56,7 +56,6 @@ fn shadows(edit: Option<Res<EditMode>>, q: Option<Res<visual::QualityLevel>>, su
     let high = q.is_none_or(|q| q.0 == core::Quality::High);
     // Holofotes dividem a textura do sol.
     let want = if sun.iter().any(|l| l.shadow_maps_enabled) || spot.iter().any(|l| l.shadow_maps_enabled) { if edit.is_some() || !high { EDIT_SHADOW } else { SHADOW } } else { NONE };
-    let want = if want > NONE { std::env::var("FORJA_X_SHADOW").ok().and_then(|v| v.parse().ok()).unwrap_or(want) } else { want }; // XEXP
     if big.size != want { big.size = want; }
     let want = if lamp.iter().any(|l| l.shadow_maps_enabled) { if high { LAMP_SHADOW } else { LAMP_SHADOW / 2 } } else { NONE };
     if cube.size != want { cube.size = want; }
