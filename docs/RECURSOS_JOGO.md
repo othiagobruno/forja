@@ -133,12 +133,14 @@ Aprovado pelo Rodrigo em 16/12 (proposta desta seção, agora itens 8 a 11 do `R
 
 **História:** "Quando junto três produtos, eles somem devagar em vez de desaparecer de uma vez."
 
+**Situação:** script pronto na main (Caio, 40064c6). Falta conferir com a cena de teste (Thaís) e o atalho no inspetor.
+
 ### Critérios de aceite
-- [ ] `fade_to(id, alvo, segundos)` leva a transparência de 0 (invisível) a 1 (normal), com as mesmas curvas de `move_to` (linear, smooth, in, out, back, bounce, elastic).
+- [ ] `fade_to(id, alvo, segundos[, curva])` leva a transparência de 0 (invisível) a 1 (normal), com as mesmas curvas de `move_to` (linear, smooth, in, out, back, bounce, elastic). `alpha(id)` lê o valor atual.
 - [ ] Funciona em Forma 3D, Modelo 3D, Imagem 2D, Texto, Botão, Barra e nas telas do jogo (§2); num pai, os filhos somem juntos.
 - [ ] `stop(id)` também para o `fade_to`. Pedir outro `fade_to` troca o anterior, como nos outros movimentos.
 - [ ] Objeto invisível por `fade_to` continua existindo e colidindo; para tirar de vez, o script chama `destroy` (de preferência com `after`).
-- [ ] Campo "Transparência" no inspetor, de 0 a 1, que também vale jogando.
+- [ ] A transparência fixa é o alfa da cor (`#rrggbbaa`). No inspetor, o campo "Transparência" (0 a 1) é só um atalho para esse alfa e também vale jogando.
 - [ ] No `run`, o relatório mostra a transparência e o `expect` confere; a cena de teste some 30 peças ao mesmo tempo a 60 fps.
 
 ## 9. Arrastar com o dedo (Caio no script, André no toque)
@@ -161,7 +163,11 @@ Aprovado pelo Rodrigo em 16/12 (proposta desta seção, agora itens 8 a 11 do `R
 ### Como funciona (para quem faz o jogo)
 - O projeto ganha a pasta `idiomas/` com um arquivo por idioma: `pt.json`, `en.json`, `es.json`. Cada um é uma lista de chave e texto, por exemplo `"loja.comprar": "Comprar"`.
 - Texto na tela e botão podem usar uma chave no lugar do texto (ex.: `@loja.comprar`), e o script usa `t("loja.comprar")`. Textos com valores usam `{nome}`: `t("fase.n", #{n: 3})`.
-- O idioma vem do aparelho. O script pode trocar com `set_language("en")` e saber o atual com `language()`; a escolha do jogador fica gravada.
+- O idioma vem do aparelho. O script pode trocar com `set_language("en")`, saber o atual com `language()` e a lista com `languages()`; a escolha do jogador fica gravada.
+- O idioma base é `main_language` no `forja.json` (padrão `pt`). Ordem de busca: idioma escolhido, depois o base, por último `[chave]`.
+- A IA usa as ferramentas `languages` (o que falta) e `language_set` (grava os textos) pelo MCP; no `run`, `"language": "en"` tira as fotos naquele idioma.
+
+**Situação:** núcleo, script, problemas, `run` e MCP prontos na main (Caio, e5ebff9). Falta: `@chave` aparecer na tela e trocar na hora (André), idioma do aparelho no celular (André e Mateus), seletor na aba Jogo (Fernanda).
 
 ### Critérios de aceite
 - [ ] Trocar o idioma muda na hora todos os textos de tela que usam chave, sem reiniciar a cena.

@@ -895,7 +895,7 @@ me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
 | `opcao.vibra_leve` | Leve | vibração |
 | `opcao.vibra_media` | Média | |
 | `opcao.vibra_forte` | Forte | |
-| `campo.opacity` | Transparência | item 8; 0 = invisível, 1 = normal |
+| `campo.opacity` | Transparência | item 8; atalho para o alfa da cor (#rrggbbaa); 0 = invisível, 1 = normal |
 | `campo.main_language` | Idioma base | item 10, `forja.json`; usado quando falta tradução |
 | `opcao.idioma_pt` | Português | |
 | `opcao.idioma_en` | Inglês | |
