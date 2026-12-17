@@ -175,8 +175,8 @@ fn build(world: &mut World, e: Entity, id: &str, t: &core::Terrain, relief: Reli
         w.insert_if_new(RigidBody::Static);
         w.insert_if_new(CollisionEventsEnabled);
     }
-    let material = material(world, t, &relief);
     let ranges = ranges(t.lod_distance);
+    let material = material(world, t, &relief, ranges.len() > 1);
     let pieces = pieces(&relief, size, ranges.len());
     for (center, levels) in pieces {
         for (l, mesh) in levels.into_iter().enumerate() {
@@ -207,11 +207,13 @@ fn ranges(d: f32) -> Vec<VisibilityRange> {
 }
 
 /// Material do chao. Sem a placa de video (testes), o material comum com a 1a textura.
-fn material(world: &mut World, t: &core::Terrain, relief: &Relief) -> Result<Handle<GroundMaterial>, Handle<StandardMaterial>> {
+/// `lod`: com versoes, o material passa a poder descartar (Mask com corte 0, que nunca corta). So assim a Bevy faz
+/// a mistura das versoes tambem na passada de profundidade (qualidade alta); sem isso a mistura abre buracos.
+fn material(world: &mut World, t: &core::Terrain, relief: &Relief, lod: bool) -> Result<Handle<GroundMaterial>, Handle<StandardMaterial>> {
     let server = world.resource::<AssetServer>().clone();
     let layers: Vec<Handle<Image>> = t.layers.iter().take(MAX_LAYERS).map(|l| layer(&server, &l.texture)).collect();
     for h in &layers { world.resource_mut::<Mips>().0.insert(h.id()); }
-    let base = StandardMaterial { base_color: Color::WHITE, perceptual_roughness: 0.92, reflectance: 0.3, ..default() };
+    let base = StandardMaterial { base_color: Color::WHITE, perceptual_roughness: 0.92, reflectance: 0.3, alpha_mode: if lod { AlphaMode::Mask(0.0) } else { AlphaMode::Opaque }, ..default() };
     if !world.contains_resource::<Assets<GroundMaterial>>() {
         let tex = layers.first().cloned();
         return Err(world.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial { base_color_texture: tex, ..base }));

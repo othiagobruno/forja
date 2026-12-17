@@ -1,7 +1,7 @@
 {
  "settings": {
   "sky_color": "#9fc4e8",
-  "ambient_brightness": 400.0,
+  "ambient_brightness": 180.0,
   "horizon_color": "#d8e6f0",
   "fog_end": 900.0
  },
@@ -27,8 +27,8 @@
   {
    "id": "sun",
    "rotation": [
-    -38,
-    30,
+    -28,
+    35,
     0
    ],
    "components": {
