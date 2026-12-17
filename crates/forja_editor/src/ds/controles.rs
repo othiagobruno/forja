@@ -188,6 +188,94 @@ impl Widget for Select<'_> {
     }
 }
 
+/// Escolher um objeto ou arquivo entre muitos (10 mil num projeto grande). A lista so e montada com o
+/// popup aberto (`items` e chamada so entao), tem busca no topo com foco ao abrir e desenha so as linhas
+/// visiveis. Todos os textos vem de quem chama (catalogo da Lara).
+/// ```ignore
+/// let r = Picker::new(egui::Id::new(("camera", "follow")), &mut alvo, || ids.clone())
+///     .placeholder("Escolher…").empty("Nenhum objeto").hint("Buscar objeto").none("Nenhum").show(ui);
+/// let r = Picker::new(id, &mut caminho, || arquivos("models")).file(true).empty("Nenhum arquivo deste tipo no projeto").show(ui);
+/// ```
+pub struct Picker<'a> {
+    id: egui::Id, value: &'a mut String, items: Box<dyn FnOnce() -> Vec<String> + 'a>,
+    placeholder: &'a str, empty: &'a str, no_match: Option<&'a str>, hint: &'a str, none: Option<&'a str>, file: bool, width: Option<f32>,
+}
+impl<'a> Picker<'a> {
+    pub fn new(id: impl Into<egui::Id>, value: &'a mut String, items: impl FnOnce() -> Vec<String> + 'a) -> Self {
+        Self { id: id.into(), value, items: Box::new(items), placeholder: "", empty: "", no_match: None, hint: "", none: None, file: false, width: None }
+    }
+    /// Texto do campo quando nada foi escolhido ("Escolher…").
+    pub fn placeholder(mut self, t: &'a str) -> Self { self.placeholder = t; self }
+    /// Texto da lista sem nenhum item ("Nenhum objeto").
+    pub fn empty(mut self, t: &'a str) -> Self { self.empty = t; self }
+    /// Texto quando a busca nao acha nada (sem ele, usa o de lista vazia).
+    pub fn no_match(mut self, t: &'a str) -> Self { self.no_match = Some(t); self }
+    /// Dica dentro da busca ("Buscar objeto").
+    pub fn hint(mut self, t: &'a str) -> Self { self.hint = t; self }
+    /// Primeira linha da lista que limpa a escolha ("Nenhum"). Sem ela, nao da para limpar.
+    pub fn none(mut self, t: &'a str) -> Self { self.none = Some(t); self }
+    /// Arquivo: o campo mostra so o nome; a lista, o caminho inteiro.
+    pub fn file(mut self, on: bool) -> Self { self.file = on; self }
+    pub fn width(mut self, w: f32) -> Self { self.width = Some(w); self }
+    pub fn show(self, ui: &mut Ui) -> Response { ui.add(self) }
+}
+impl Widget for Picker<'_> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        let Picker { id, value, items, placeholder, empty, no_match, hint, none, file, width } = self;
+        let w = width.unwrap_or_else(|| ui.available_width());
+        let shown = if value.is_empty() { None } else if file { Some(value.rsplit('/').next().unwrap_or(value).to_string()) } else { Some(value.clone()) };
+        let text = match &shown { Some(s) => egui::RichText::new(s).color(c::TEXT_PRIMARY), None => egui::RichText::new(placeholder).color(c::TEXT_MUTED) };
+        let mut picked: Option<String> = None;
+        let search_id = id.with("busca");
+        let mut r = ui.scope(|ui| {
+            let v = &mut ui.visuals_mut().widgets;
+            for (s, fill) in [(&mut v.inactive, c::BG_INPUT), (&mut v.hovered, c::BG_INPUT.blend(c::BG_HOVER)), (&mut v.active, c::BG_INPUT), (&mut v.open, c::BG_INPUT)] { (s.weak_bg_fill, s.bg_fill) = (fill, fill); }
+            v.open.bg_stroke = Stroke::new(1.0, c::FOCUS_RING);
+            ui.spacing_mut().interact_size.y = size::CONTROL_SM;
+                        egui::ComboBox::from_id_salt(id).width(w).icon(caret).selected_text(text).truncate().show_ui(ui, |ui| {
+                // Acabou de abrir: busca limpa e com foco.
+                let now = ui.ctx().cumulative_pass_nr();
+                let last: u64 = ui.data(|d| d.get_temp(id.with("aberto"))).unwrap_or(0);
+                ui.data_mut(|d| d.insert_temp(id.with("aberto"), now));
+                let mut q: String = if last + 1 >= now && last != 0 { ui.data(|d| d.get_temp(search_id)).unwrap_or_default() } else { String::new() };
+                let fresh = !(last + 1 >= now && last != 0);
+                ui.set_min_width(w.max(220.0));
+                let sr = ui.add(super::fields::TextField::new(&mut q).hint(hint));
+                if fresh { sr.request_focus(); }
+                ui.data_mut(|d| d.insert_temp(search_id, q.clone()));
+                ui.add_space(space::S4);
+                let all = items();
+                let needle = q.to_lowercase();
+                let list: Vec<&String> = all.iter().filter(|s| needle.is_empty() || s.to_lowercase().contains(&needle)).collect();
+                if let Some(n) = none && needle.is_empty() && ui.selectable_label(value.is_empty(), egui::RichText::new(n).color(c::TEXT_SECONDARY)).clicked() { picked = Some(String::new()); }
+                if list.is_empty() {
+                    let t = if all.is_empty() || no_match.is_none() { empty } else { no_match.unwrap_or(empty) };
+                    ui.label(egui::RichText::new(t).size(text::SMALL).color(c::TEXT_MUTED));
+                    return;
+                }
+                // Enter escolhe o primeiro da busca.
+                if sr.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { picked = Some(list[0].clone()); }
+                let row = 22.0;
+                egui::ScrollArea::vertical().max_height(row * 12.0).auto_shrink([false, true]).show_rows(ui, row, list.len(), |ui, range| {
+                    for item in &list[range] {
+                        let on = **item == *value;
+                        let label = if file { egui::RichText::new(item.as_str()).font(FontId::monospace(text::MONO)) } else { egui::RichText::new(item.as_str()) };
+                        if ui.add_sized([ui.available_width(), row], egui::Button::selectable(on, label)).clicked() { picked = Some((*item).clone()); }
+                    }
+                });
+            }).response
+        }).inner;
+        if shown.is_some() && file { r = r.on_hover_text(value.as_str()); }
+        if let Some(p) = picked && p != *value {
+            *value = p;
+            r.mark_changed();
+            ui.ctx().data_mut(|d| d.remove::<String>(search_id));
+            egui::Popup::close_all(ui.ctx());
+        }
+        r
+    }
+}
+
 /// Cor: amostra (clique abre o seletor) e o codigo #rrggbb em mono, editavel. Texto que nao e cor fica
 /// em vermelho e so vale quando ficar certo.
 pub struct ColorField<'a> { hex: &'a mut String }
@@ -274,6 +362,51 @@ mod tests {
             }).textures_delta.clear();
         }
         assert!((widths[39] - widths[3]).abs() < 0.5, "o painel cresceu sozinho: {} -> {}", widths[3], widths[39]);
+    }
+    /// Com o popup fechado, a lista de 10 mil nunca e montada.
+    #[test]
+    fn picker_fechado_nao_monta_a_lista() {
+        let ctx = super::super::foto::contexto();
+        let mut v = "player".to_string();
+        let calls = std::cell::Cell::new(0);
+        for n in 0..10 {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(300.0, 200.0))), time: Some(n as f64 * 0.1), ..Default::default() };
+            ctx.run_ui(input, |ui| {
+                let r = Picker::new(egui::Id::new("p"), &mut v, || { calls.set(calls.get() + 1); (0..10_000).map(|i| format!("obj_{i}")).collect() }).placeholder("Escolher…").show(ui);
+                assert!(!r.changed());
+            }).textures_delta.clear();
+        }
+        assert_eq!(calls.get(), 0, "lista montada com o popup fechado");
+        assert_eq!(v, "player");
+    }
+    /// Clicar abre, digitar filtra e Enter escolhe o primeiro achado; so entao a lista e montada.
+    #[test]
+    fn picker_busca_e_escolhe() {
+        let ctx = super::super::foto::contexto();
+        let mut v = String::new();
+        let calls = std::cell::Cell::new(0);
+        let mut at = egui::Pos2::ZERO;
+        let mut seen_empty = false;
+        for n in 0..12 {
+            let mut events = vec![];
+            match n {
+                2 => events.push(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }),
+                3 => events.push(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }),
+                6 => events.push(egui::Event::Text("obj_42".into())),
+                8 => events.push(egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }),
+                _ => {}
+            }
+            if n >= 1 { events.insert(0, egui::Event::PointerMoved(at)); }
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(400.0, 500.0))), time: Some(n as f64 * 0.1), events, ..Default::default() };
+            ctx.run_ui(input, |ui| {
+                seen_empty |= v.is_empty();
+                let r = Picker::new(egui::Id::new("p"), &mut v, || { calls.set(calls.get() + 1); (0..10_000).map(|i| format!("obj_{i}")).collect() }).placeholder("Escolher…").show(ui);
+                at = r.rect.center();
+            }).textures_delta.clear();
+        }
+        assert!(seen_empty);
+        assert!(calls.get() > 0, "a lista devia montar com o popup aberto");
+        assert_eq!(v, "obj_42");
     }
     /// Arrastar e digitar mudam o valor; olhar nao muda (o inspetor so grava no desfazer o que mudou).
     #[test]

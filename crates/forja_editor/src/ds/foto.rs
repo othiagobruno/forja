@@ -130,6 +130,23 @@ mod tests {
         }
     }
 
+    /// Picker fechado (arquivo mostra so o nome), para conferir o visual: `fotos_do_picker`.
+    #[test]
+    fn fotos_do_picker() {
+        let Some(dir) = pasta() else { return };
+        let ids: Vec<String> = (0..10_000).map(|i| format!("inimigo_{i}")).collect();
+        let mut v = "inimigo_3".to_string();
+        let mut f = "models/robo.glb".to_string();
+        gravar(&foto(340.0, 420.0, 6, |ui| {
+            egui::Frame::new().inner_margin(12).show(ui, |ui| {
+                ui.set_width(300.0);
+                super::super::controles::Picker::new(egui::Id::new("foto-arquivo"), &mut f, || vec!["models/robo.glb".into(), "models/arvore.glb".into()]).file(true).placeholder("Escolher…").show(ui);
+                ui.add_space(8.0);
+                super::super::controles::Picker::new(egui::Id::new("foto-picker"), &mut v, || ids.clone()).placeholder("Escolher…").hint("Buscar objeto").none("Nenhum").empty("Nenhum objeto").show(ui);
+            });
+        }), &dir.join("picker.png"));
+    }
+
     /// Auditoria visual (docs/UI_AUDITORIA.md): a janela inteira em cada tela principal.
     /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_da_janela`
     #[test]
