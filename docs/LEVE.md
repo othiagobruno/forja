@@ -12,7 +12,7 @@ que piora estes números não entra.
 | O quê | Hoje (16/12, perfil dev) | Meta |
 |---|---|---|
 | Editor parado, CPU | 171% → **0,1–0,7%** (6bc4b0c) ✓ | **< 2%** (0 quadros/s sem nada mudar) |
-| Editor parado, memória | 308 MB; ~300 ou ~440 MB conforme a janela (Thaís, BENCH.md); **300 MB** com FXAA no lugar do MSAA (af79e08): gráficos 147, malloc 131 | **< 250 MB** |
+| Editor parado, memória | 308 MB; ~300 ou ~440 MB conforme a janela (Thaís, BENCH.md); FXAA (af79e08) e sombra 1024 parado (cef5eac): **footprint 294 MB** em debug, gráficos 122, malloc ~132; release ~288 MB (antes da sombra) | **< 250 MB** |
 | Editor em segundo plano ou minimizado | redesenha | 0 quadros/s; jogo rodando cai para 10 quadros/s |
 | Editor com o jogo rodando (Ilha) | preso a 144 Hz | 60 quadros/s por padrão (opção 30/60/120) |
 | `forja run` 600 quadros, memória | 107 → **101 MB** (Bevy só com o que o jogo usa, 6a522dd) ✓ | **< 150 MB** e não pode subir |
