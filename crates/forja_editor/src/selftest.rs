@@ -608,6 +608,38 @@ fn bench() -> Vec<Step> {
     v
 }
 
+/// Suite escala: o projeto da prova de escala (`forja bench midia --keep pasta`, docs/BENCH.md), cena a cena:
+/// abrir no editor, quadros do editor, entrar no Jogar com tudo carregado, quadros do jogo e parar.
+/// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=escala forja_editor pasta` (scripts/bench-midia.sh faz isso).
+fn escala() -> Vec<Step> {
+    let mut v = vec![act("escala: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }), settle(20)];
+    let name = |what: &str, scene: &str| -> &'static str { Box::leak(format!("{what} {scene}").into_boxed_str()) };
+    // A cena inicial ja esta aberta: comeca pela segunda, para cada abertura ser uma troca de verdade.
+    let mut order: Vec<&'static str> = forja_core::bench::MEDIA_SCENES.iter().map(|s| s.0).collect();
+    order.rotate_left(1);
+    for scene in order {
+        v.push(trigger("abrir a cena", move |ed, _| { ed.acts.push(Act::Scene(scene.into())); Ok(()) }));
+        v.push(measure(name("abrir a cena", scene), 60.0, true, move |w, _| w.resource::<Ed>().doc.as_ref().is_some_and(|d| d.name == scene)));
+        // Mesmo relogio da troca: ate a ultima textura da cena chegar (a troca em si nao espera os arquivos).
+        v.push(measure(name("abrir a cena com as texturas carregadas", scene), 60.0, true, move |w, _| {
+            let Some(d) = w.resource::<Ed>().doc.as_ref().filter(|d| d.name == scene) else { return false };
+            let server = w.resource::<AssetServer>();
+            d.scene.objects.iter().filter_map(|o| o.components.mesh.as_ref()?.texture.as_deref())
+                .all(|p| server.get_handle::<Image>(p.to_string()).is_some_and(|h| server.is_loaded_with_dependencies(h.id()) || server.load_state(h.id()).is_failed()))
+        }));
+        v.push(settle(30));
+        v.push(frame_times(name("editor com a cena", scene), 120));
+        v.push(trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }));
+        v.push(measure(name("entrar no Jogar com a cena", scene), 60.0, true, |w, _| w.resource::<Ed>().mode == Mode::Play && has_live(w, "peca_0")));
+        v.push(settle(30));
+        v.push(frame_times(name("jogo com a cena", scene), 300));
+        v.push(trigger("parar", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }));
+        v.push(measure(name("parar com a cena", scene), 30.0, true, |w, _| w.resource::<Ed>().mode == Mode::Edit));
+        v.push(settle(10));
+    }
+    v
+}
+
 fn build_android() -> Vec<Step> {
     let mut v = vec![
         act("gerar APK", |ed, _| { build::start(ed, 0); check(ed.build.run.is_some(), || logs(ed)) }),
@@ -714,7 +746,8 @@ fn plan() -> Vec<Step> {
     let suite = suite();
     let has = |s: &str| suite.split(',').any(|x| x.trim() == s || x.trim() == "tudo");
     let mut v = vec![];
-    if has("bench") { v.push(app_open()); }
+    let escala_on = suite.split(',').any(|x| x.trim() == "escala");
+    if has("bench") || escala_on { v.push(app_open()); }
     v.extend(open_copy());
     if has("fluxo") { v.extend(fluxo()); }
     if has("telas") { v.extend(telas()); }
@@ -722,6 +755,7 @@ fn plan() -> Vec<Step> {
     if has("codigo") { v.extend(codigo()); }
     if has("ia") { v.extend(ia()); }
     if suite.split(',').any(|x| x.trim() == "bench") { v.extend(bench()); }
+    if escala_on { v.extend(escala()); }
     if has("build") { v.extend(build_android()); }
     if has("telas") { v.extend(inicio()); }
     v

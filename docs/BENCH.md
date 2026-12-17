@@ -10,6 +10,8 @@ FORJA_EDITOR_SUITE=bench FORJA_EDITOR_TEST=/tmp/saida target/debug/forja_editor 
 # cada medida sai como "MEDIDA {...}" e em /tmp/saida/manifest.json (campo bench)
 # Runtime sem janela, cena de estresse
 target/debug/forja bench            # 1500 objetos, 600 corpos, 300 scripts, 600 quadros
+# Prova de escala (80 modelos, 900 texturas, 250 sons), release; --editor mede tambem na janela
+scripts/bench-midia.sh
 # APK: duas vezes seguidas na mesma cópia (a 2ª é a incremental)
 target/debug/forja -p <cópia> build android
 ```
@@ -244,3 +246,62 @@ alternadas com o binário de antes. Suspensão, giro e contato por roda não mud
 
 O p95 subiu nas três rodadas com outros builds no mesmo Mac; a física média, medida dentro do jogo, sobe até 0,02 ms.
 Parte do modelo como objeto (`model_part`) só trabalha quando o modelo chega; depois não custa nada por quadro.
+
+## Prova de escala: projeto grande com mídia (peça 18, 17/12/2026, Thaís)
+
+`forja bench midia` gera um projeto com **80 modelos .glb, 900 texturas e 250 sons**, copiados dos arquivos reais
+do repositório: texturas do Codex da biblioteca de materiais redimensionadas para 256 px (metade), 512 (30%), 1024 (15%) e
+2048 (5%), sons do ElevenLabs de `testes/basico` e os modelos de `testes/materiais` e dos testes do runtime. São
+609 MB de mídia em três cenas neutras, e cada cena usa a sua parte das texturas e dos sons, então o projeto inteiro
+entra na conta:
+
+- `pequena`: 200 peças, 10 modelos, 100 texturas, 27 sons
+- `media`: 1000 peças, 40 modelos, 300 texturas, 84 sons
+- `cheia`: 3000 peças, 80 modelos, 500 texturas, 139 sons
+
+Para refazer depois de cada frente fechada, em release: `scripts/bench-midia.sh` (sem janela) ou
+`scripts/bench-midia.sh --editor` (também abre a janela do editor, suíte `escala`). A tabela sai em `<pasta>/tabela.md`.
+Memória = "peak memory footprint" do `/usr/bin/time -l` do macOS, que inclui o que a placa de vídeo usa.
+
+Mac (M5 Max, 48 GB), release, main `ca84fc9` mais esta mudança, mediana de 3 rodadas de 300 quadros. Na hora, o Mac
+tinha carga de 47 a 60 com builds dos outros agentes; o p95 do editor tem esse ruído.
+
+Sem janela, desenhando (foto no último quadro liga a placa de vídeo):
+
+| Cena | Carga | Quadro p50 | Quadro p95 | Memória |
+|---|---|---|---|---|
+| `testes/basico` (base) | 310 ms | 2,43 ms | 7,25 ms | 585 MB |
+| pequena | 472 ms | 1,56 ms | 5,77 ms | 782 MB |
+| media | 751 ms | 1,80 ms | 5,03 ms | 1182 MB |
+| cheia | 1090 ms | 2,37 ms | 5,99 ms | 1635 MB |
+
+Checar o projeto inteiro: 8 ms. Ler as 3 cenas: 5 ms. Primeira carga com os shaders ainda não compilados: 7,7 a 11 s
+(só na primeira vez no Mac; depois o macOS guarda os shaders e cai para 0,5 s).
+
+No editor (janela 1440 × 900, vsync ligado; pico de memória da sessão: 1684 MB):
+
+| Cena | Abrir a cena | Até a última textura | Entrar no Jogar | Parar | Editor média / p95 | Jogo média / p95 |
+|---|---|---|---|---|---|---|
+| pequena | 43 ms | 199 ms | 15 ms | 15 ms | 7,7 / 15,3 ms | 8,2 / 19,5 ms |
+| media | 16 ms | 475 ms | 40 ms | 31 ms | 7,0 / 12,5 ms | 8,9 / 22,9 ms |
+| cheia | 28 ms | 1059 ms | 65 ms | 29 ms | 8,4 / 17,3 ms | 8,8 / 20,8 ms |
+
+Abrir o app com o projeto: 492 ms. "Abrir a cena" é a troca na tela; as texturas chegam depois, sem travar a janela.
+
+Metas propostas (para o Rodrigo confirmar):
+
+| Meta | Proposta | Hoje |
+|---|---|---|
+| Abrir a cena com tudo carregado | < 2 s | ✓ 1,06 s na cheia |
+| Entrar no Jogar | < 300 ms | ✓ até 65 ms |
+| Quadro p95 (release) | < 16,7 ms | ✓ sem janela (até 6 ms); — no editor (19,5 a 22,9 ms com o Mac em carga 50; medir de novo com o Mac livre) |
+| Memória | < 700 MB | — a base já ocupa 585 MB; pequena 782 MB, cheia 1635 MB |
+
+O que pesa é a textura sem compressão: a memória acima da base bate com largura × altura × 4 bytes de cada textura
+da cena (cheia: cerca de 915 MB previstos, 1050 medidos). As 25 texturas de 2048 px são 5% da cheia e quase metade
+da memória dela. Texturas comprimidas (peça 17) devem cortar de 4 a 8 vezes esse peso; a meta de memória faz mais
+sentido depois delas, contada acima da base. Sons e modelos quase não aparecem: sem janela o som fica desligado, e
+os modelos do repositório são pequenos (10 a 44 KB).
+
+Não testado: celular (regra do usuário), som tocando na prova sem janela, modelos grandes (o repositório só tem
+.glb pequenos para copiar), troca de cena pelo script com tudo isso carregado.

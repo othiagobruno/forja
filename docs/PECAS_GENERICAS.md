@@ -29,7 +29,7 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 | 15 | Serviços do celular: anúncios, compras, analytics, crash, config remota, login, notificações, consentimento, avaliação | Mateus (nativo), Caio (script) | a fazer |
 | 16 | Sensores e saída nativa: inclinação, vibração, salvar na galeria, compartilhar | Mateus | a fazer |
 | 17 | Jogo grande: texturas comprimidas, pacotes extras de arquivos, carregar sob demanda | Mateus | a fazer |
-| 18 | Prova de escala com um projeto gerado grande (muitos modelos, texturas e sons) | Thaís | a fazer |
+| 18 | Prova de escala com um projeto gerado grande (muitos modelos, texturas e sons) | Thaís | pronto: `forja bench midia`, `scripts/bench-midia.sh` (suíte `escala` no editor), medidas em docs/BENCH.md |
 | 19 | Critérios de aceite em termos genéricos e textos PT/EN | Lara | pronto |
 
 ## Onde fica a prova
