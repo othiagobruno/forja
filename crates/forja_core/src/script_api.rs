@@ -187,7 +187,8 @@ mod tests {
     #[test]
     fn no_duplicates() {
         for (i, a) in FUNCS.iter().enumerate() {
-            assert!(!FUNCS[i + 1..].iter().any(|b| a.name == b.name && a.params.len() == b.params.len()), "{} repetida", a.signature());
+            // Mesmo numero de parametros pode existir quando o tipo muda (emit(id, n) e emit(id, estilo)).
+            assert!(!FUNCS[i + 1..].iter().any(|b| a.name == b.name && a.params == b.params), "{} repetida", a.signature());
             assert!(!a.doc.is_empty(), "{} sem descricao", a.name);
         }
     }
