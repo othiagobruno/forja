@@ -29,7 +29,7 @@ if [ "$BUILD" = 1 ]; then
   pkgs="-p forja_cli -p forja_player"
   if [ "$EDITOR" = 1 ]; then pkgs="$pkgs -p forja_editor"; fi
   # shellcheck disable=SC2086
-  cargo build --release $pkgs
+  sh scripts/fila.sh cargo build --release $pkgs
 fi
 
 mkdir -p "$SAIDA"

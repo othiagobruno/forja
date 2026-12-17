@@ -25,5 +25,9 @@ Decisão do usuário (17/12/2026): "não quero nossa engine nichada, ela deve se
 - Sons do ElevenLabs e imagens do Codex (`docs/ASSETS.md`); nada sintetizado ou desenhado por código.
 - Git: todos na `main` da pasta única; commit só dos próprios caminhos, `git pull --no-rebase`,
   `scripts/check.sh` passando, `git push`. Proibido stash, reset --hard, rebase, --force, clean.
+- No máximo 2 compilações ao mesmo tempo no Mac, nunca usar a máquina inteira: toda compilação
+  (`cargo build/check/test/clippy/run`, `cargo ndk`, gradle), de qualquer pasta, cópia ou worktree, passa por
+  `scripts/fila.sh` (ex.: `scripts/fila.sh cargo test -p forja_core`; `scripts/fila.sh --ver` mostra as vagas).
+  O `check.sh`, o `dev.sh` e os scripts de medida já usam. Cada uma usa no máximo 6 núcleos (`.cargo/config.toml`).
 - Crate nova só com OK do CTO (Rodrigo) e licença compatível com GPL-3.
 - Nada em aparelho, simulador, loja ou publicação sem o usuário pedir.

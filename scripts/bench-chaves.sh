@@ -67,7 +67,7 @@ if [ "$modo" = "--tabela" ]; then tabela "${2:?pasta}"; exit 0; fi
 
 if [ "$modo" != "--sem-build" ]; then
     for p in $PERFIS; do
-        if [ "$p" = release ]; then nice -n 10 cargo build --release -p forja_editor; else nice -n 10 cargo build -p forja_editor; fi
+        if [ "$p" = release ]; then nice -n 10 sh scripts/fila.sh cargo build --release -p forja_editor; else nice -n 10 sh scripts/fila.sh cargo build -p forja_editor; fi
     done
     [ "$modo" = "--so-build" ] && exit 0
 fi

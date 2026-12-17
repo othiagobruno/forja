@@ -1,0 +1,66 @@
+#!/bin/sh
+# Fila de compilacao: no maximo 2 compilacoes ao mesmo tempo no Mac, de qualquer pasta, copia ou worktree
+# (pedido do usuario, 17/12/2026: "devemos rodar apenas 2 build por vez, nunca consumir tudo dos recursos do Mac").
+# Cada compilacao ja usa no maximo 6 dos 18 nucleos (.cargo/config.toml), entao 2 juntas deixam 6 livres.
+#
+#   scripts/fila.sh cargo test -p forja_core      espera uma vaga, roda e solta a vaga ao terminar (ou ao cair)
+#   scripts/fila.sh --ver                         mostra quem esta com as vagas
+#
+# Toda compilacao passa por aqui: cargo build/check/test/clippy/run, cargo ndk, gradle. O check.sh, o dev.sh
+# e os scripts de medida ja usam. Dentro de uma vaga (FORJA_FILA_VAGA definida) roda direto, sem esperar de
+# novo. FORJA_FILA_VAGAS muda o numero de vagas (padrao 2). As vagas ficam em /tmp/forja-fila.
+D=${FORJA_FILA_DIR:-/tmp/forja-fila}
+N=${FORJA_FILA_VAGAS:-2}
+mkdir -p "$D"
+
+ver() {
+    i=1
+    while [ $i -le "$N" ]; do
+        v="$D/vaga$i"
+        if [ -d "$v" ]; then
+            desde=$(cat "$v/desde" 2>/dev/null || echo 0)
+            echo "vaga $i: $(cat "$v/quem" 2>/dev/null) (ha $(( $(date +%s) - desde )) s)"
+        else
+            echo "vaga $i: livre"
+        fi
+        i=$((i + 1))
+    done
+}
+
+[ "$1" = "--ver" ] && { ver; exit 0; }
+[ $# -gt 0 ] || { echo "uso: scripts/fila.sh comando... | scripts/fila.sh --ver" >&2; exit 2; }
+[ -n "$FORJA_FILA_VAGA" ] && exec "$@"
+
+quem="$(basename "$PWD"): $*"
+esperou=0
+while :; do
+    i=1
+    while [ $i -le "$N" ]; do
+        v="$D/vaga$i"
+        if mkdir "$v" 2>/dev/null; then
+            echo $$ > "$v/pid"; echo "$quem" > "$v/quem"; date +%s > "$v/desde"
+            [ $esperou -gt 0 ] && echo "fila: vaga $i livre depois de $esperou s" >&2
+            trap 'rm -rf "$v"' EXIT
+            trap 'rm -rf "$v"; exit 130' INT TERM HUP
+            FORJA_FILA_VAGA=$i "$@"
+            st=$?
+            rm -rf "$v"
+            trap - EXIT INT TERM HUP
+            exit $st
+        fi
+        # Vaga de quem ja morreu (processo caiu sem soltar) volta a ficar livre.
+        p=$(cat "$v/pid" 2>/dev/null)
+        criada=$(stat -f %m "$v" 2>/dev/null || date +%s)
+        if { [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; } || { [ -z "$p" ] && [ $(( $(date +%s) - criada )) -gt 60 ]; }; then
+            rm -rf "$v"
+            continue
+        fi
+        i=$((i + 1))
+    done
+    if [ $((esperou % 120)) -eq 0 ]; then
+        echo "fila: $N compilacoes rodando, esperando vaga para: $*" >&2
+        ver >&2
+    fi
+    sleep 3
+    esperou=$((esperou + 3))
+done

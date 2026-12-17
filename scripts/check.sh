@@ -1,9 +1,11 @@
 #!/bin/sh
 # Checagem obrigatoria antes de pedir revisao: compila, testa e passa o clippy sem avisos.
-# Todos trabalham na mesma pasta (a main), entao o target/ e um so e o lock do cargo enfileira os builds.
+# No maximo 2 compilacoes ao mesmo tempo no Mac, de qualquer pasta ou copia: scripts/fila.sh.
 set -e
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
+# No maximo 2 compilacoes ao mesmo tempo no Mac (scripts/fila.sh): espera uma vaga e segura ate o fim.
+[ -n "${FORJA_FILA_VAGA:-}" ] || exec sh scripts/fila.sh sh scripts/check.sh "$@"
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-6}"
 echo "== jobs: $CARGO_BUILD_JOBS"
 # Engine generica (AGENTS.md): palavra de jogo barra (GUARDA_ESTRITO=0 so avisa).
