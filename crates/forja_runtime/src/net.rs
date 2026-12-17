@@ -307,7 +307,7 @@ pub(crate) mod tests {
             std::thread::spawn(move || {
                 let Ok(mut ws) = tungstenite::accept(s) else { return };
                 while let Ok(m) = ws.read() {
-                    if m.is_text() || m.is_binary() { if ws.send(m).is_err() { return; } }
+                    if (m.is_text() || m.is_binary()) && ws.send(m).is_err() { return; }
                 }
             });
         });
