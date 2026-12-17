@@ -2,7 +2,7 @@
 # Modo dev do Forja (parecido com "yarn dev"): compila, abre o editor e, quando o codigo muda,
 # recompila e reabre sozinho. Se a compilacao falhar, a versao aberta continua e o erro aparece aqui.
 #
-#   scripts/dev.sh                     abre projects/ilha e reinicia a cada commit novo na pasta
+#   scripts/dev.sh                     abre na tela inicial (escolher projeto) e reinicia a cada commit novo
 #   scripts/dev.sh caminho/do/projeto  abre outro projeto
 #   scripts/dev.sh --arquivos          reinicia a cada arquivo salvo (mais rapido, mas pega codigo pela metade)
 #   Ctrl+C fecha tudo. Fechar a janela do editor tambem encerra.
@@ -14,7 +14,8 @@ export PATH="$HOME/.cargo/bin:$PATH"
 # Log do Bevy so com avisos e erros; RUST_LOG=info scripts/dev.sh mostra tudo.
 export RUST_LOG="${RUST_LOG:-warn,bevy_egui=error}"
 
-PROJ="projects/ilha"
+# Sem projeto: o editor abre na tela inicial, como o app de verdade (pedido do usuario).
+PROJ=""
 MODE="commits"
 for a in "$@"; do
   case "$a" in
@@ -23,7 +24,7 @@ for a in "$@"; do
     *) PROJ="$a" ;;
   esac
 done
-[ -f "$PROJ/forja.json" ] || { echo "Nao achei um projeto Forja em '$PROJ' (falta forja.json)."; exit 1; }
+[ -z "$PROJ" ] || [ -f "$PROJ/forja.json" ] || { echo "Nao achei um projeto Forja em '$PROJ' (falta forja.json)."; exit 1; }
 
 BIN="${CARGO_TARGET_DIR:-target}/debug/forja_editor"
 PID=""
@@ -48,7 +49,7 @@ build() {
     return 1
   fi
 }
-start() { "$BIN" "$PROJ" & PID=$!; say "editor aberto: $PROJ ($(git log -1 --format='%h %s' | cut -c1-70))"; }
+start() { if [ -n "$PROJ" ]; then "$BIN" "$PROJ" & else "$BIN" & fi; PID=$!; say "editor aberto: ${PROJ:-tela inicial} ($(git log -1 --format='%h %s' | cut -c1-70))"; }
 stop() { [ -n "$PID" ] && kill "$PID" 2>/dev/null && wait "$PID" 2>/dev/null; PID=""; }
 trap 'stop; say "fechado"; exit 0' INT TERM
 
@@ -74,6 +75,6 @@ while true; do
     say "codigo mudou"
     sleep 1 # deixa terminar de gravar
   fi
-  seen="$now"
-  if build; then stop; start; fi
+  # Se falhar (codigo de algum bot pela metade), tenta de novo depois da mesma calma, sem esperar commit.
+  if build; then seen="$now"; stop; start; else say "tento de novo em ${CALMA:-60} s"; fi
 done
