@@ -288,3 +288,4 @@ em etapas.
 | `campo.mirror` | Mirrored | |
 | `campo.border_color` | Border color | |
 | `campo.resolution` | Resolution | |
+| `campo.texture_tile` | Repeat every | |

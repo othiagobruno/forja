@@ -335,6 +335,8 @@ pub mod campo {
     pub const EMISSIVE: Txt = Txt(["Brilho próprio", "Brilho próprio"]);
     /// `campo.texture`
     pub const TEXTURE: Txt = Txt(["Textura", "Textura"]);
+    /// `campo.texture_tile`
+    pub const TEXTURE_TILE: Txt = Txt(["Repetir a cada", "Repeat every"]);
     /// `campo.path`
     pub const PATH: Txt = Txt(["Arquivo", "Arquivo"]);
     /// `campo.animation`
@@ -2585,6 +2587,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.roughness", campo::ROUGHNESS),
     ("campo.emissive", campo::EMISSIVE),
     ("campo.texture", campo::TEXTURE),
+    ("campo.texture_tile", campo::TEXTURE_TILE),
     ("campo.path", campo::PATH),
     ("campo.animation", campo::ANIMATION),
     ("campo.image", campo::IMAGE),

@@ -297,6 +297,7 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.roughness` | Aspereza | |
 | `campo.emissive` | Brilho próprio | |
 | `campo.texture` | Textura | |
+| `campo.texture_tile` | Repetir a cada | Forma 3D; metros por repetição da textura (piso de azulejo); 0 = esticar a imagem inteira no objeto |
 | `campo.path` | Arquivo | |
 | `campo.animation` | Animação | |
 | `campo.image` | Imagem | |
