@@ -210,10 +210,12 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
 }
 /// Numero de build (versionCode / CFBundleVersion) a partir da versao: 1.2.3 vira 1002003.
 fn code(p: &Project) -> u32 { project::version_code(&p.version).unwrap_or(1) }
-/// Icone do jogo (ou o da Forja, se o projeto nao tiver) no tamanho pedido, com o sips do macOS.
+/// Icone do jogo (ou a bigorna da Forja, se o projeto nao tiver) no tamanho pedido, com o sips do macOS.
+/// O padrao e o assets/icon-mobile.png: quadrado cheio e opaco, como o iPhone e o Android pedem
+/// (o assets/icon.png do app de desktop tem cantos transparentes). Gerado por scripts/icone-mobile.swift.
 /// Se nao der, o app sai com o icone padrao do sistema e o log avisa.
 fn icon(root: &Path, p: &Project, px: u32, out: &Path, f: &mut Feed) -> bool {
-    let src = p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine().join("assets/icon.svg"));
+    let src = p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine().join("assets/icon-mobile.png"));
     let _ = fs::create_dir_all(out.parent().unwrap_or(root));
     let n = px.to_string();
     let ok = src.is_file() && Command::new("sips").args(["-s", "format", "png", "-z", &n, &n]).arg(&src).arg("--out").arg(out)
