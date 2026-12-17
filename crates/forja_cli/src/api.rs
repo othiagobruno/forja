@@ -482,6 +482,8 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
             img.resize_exact(side, side, image::imageops::FilterType::Triangle).save_with_format(&file, image::ImageFormat::Png).map_err(|e| e.to_string())?;
             made.insert((src, side), file);
         }
+        // FORJA_TEXTURAS=astc: as texturas de material ficam como no app do celular (peca 17), para medir a memoria.
+        let astc = if std::env::var("FORJA_TEXTURAS").as_deref() == Ok("astc") { Some(crate::textures::in_place(dir)?.json()) } else { None };
         let make_ms = ms(t);
         let disk: u64 = ["models", "textures", "sounds"].iter().flat_map(|d| std::fs::read_dir(dir.join(d)).into_iter().flatten().flatten()).filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum();
         let t = Instant::now();
@@ -505,7 +507,7 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
         }
         Ok(json!({"ok": c["ok"] == true && scenes.values().all(|s| s["ok"] == true), "models": m.models, "textures": m.textures, "sounds": m.sounds,
             "media_mb": (disk as f64 / 1e5).round() / 10.0, "make_ms": make_ms, "check_ms": check_ms, "check_errors": c["errors"], "read_scenes_ms": read_ms, "first_load_ms": cold["timing"]["load_ms"],
-            "frames": frames, "render": true, "scenes": scenes, "project": keep.map(|p| p.display().to_string())}))
+            "frames": frames, "render": true, "scenes": scenes, "project": keep.map(|p| p.display().to_string()), "textures_astc": astc}))
     };
     let r = work();
     if keep.is_none() { let _ = std::fs::remove_dir_all(&tmp); }

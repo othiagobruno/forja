@@ -11,6 +11,7 @@ mod project;
 mod quick;
 mod session;
 mod signing;
+mod textures;
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
 use std::{io::Read, path::PathBuf};

@@ -21,6 +21,7 @@ pub mod shader;
 pub mod script_api;
 pub mod style;
 pub mod terrain;
+pub mod texture;
 pub mod tiles;
 pub mod timeline;
 pub mod validate;

@@ -77,11 +77,13 @@ pub(crate) fn native(root: &Path, p: &Project, release: bool) -> String {
     // forja por qualquer outro motivo nao pode pedir o Gradle de novo).
     // Script que passa a usar a rede pede INTERNET no manifesto: Gradle.
     let net = format!("uses={:?}", crate::mobile::script_uses(root));
-    digest(&[json, format!("release={release}"), key, file_hash(GENERATOR.as_bytes()), net], &files)
+    // Textura que passa a ser (ou deixa de ser) de material muda de formato no app sem o arquivo mudar: Gradle.
+    let tex = format!("tex={}:{:?}", p.android.compress_textures, crate::textures::referenced(root));
+    digest(&[json, format!("release={release}"), key, file_hash(GENERATOR.as_bytes()), net, tex], &files)
 }
 
 /// Fonte do que vira o projeto Android, embutida no executavel.
-const GENERATOR: &str = concat!(include_str!("native.rs"), include_str!("mobile.rs"), env!("CARGO_PKG_VERSION"));
+const GENERATOR: &str = concat!(include_str!("native.rs"), include_str!("mobile.rs"), include_str!("textures.rs"), env!("CARGO_PKG_VERSION"));
 
 /// Codigo do motor que vai no .so.
 pub(crate) fn engine() -> String {
@@ -150,7 +152,10 @@ pub(crate) fn patch(root: &Path, p: &Project, plan: &Plan, main: &Path) -> Resul
         let gone: Vec<String> = old.keys().filter(|k| !new.contains_key(*k)).cloned().collect();
         (put, gone)
     };
-    let (put_a, gone_a) = changed(&plan.stamp.assets, &now_assets);
+    let (mut put_a, mut gone_a) = changed(&plan.stamp.assets, &now_assets);
+    // Textura comprimida leva o .meta junto (crate::textures): entra e sai com ela.
+    for k in put_a.clone() { if main.join(format!("{k}.meta")).is_file() { put_a.push(format!("{k}.meta")); } }
+    for k in gone_a.clone() { gone_a.push(format!("{k}.meta")); }
     let (put_l, gone_l) = changed(&plan.stamp.libs, &now_libs);
     let apk = plan.stamp.out.clone();
     let work = root.join(".forja/android/rapido");

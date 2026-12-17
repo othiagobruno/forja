@@ -128,6 +128,7 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` e `CFBundleLocalizations`.
 | `keep_screen_on` | true | tela não apaga durante o jogo | |
 | `allow_backup` | false | backup dos dados no Google Drive | |
 | `large_heap` | false | mais memória para jogos grandes | |
+| `compress_textures` | true | texturas de material (campo `texture` nas cenas e em `materials/`) vão para o app em ASTC 4x4 (KTX2): 4 vezes menos memória de vídeo | o astcenc oficial é baixado na primeira vez para `tools/astcenc/` (versão fixa, SHA-256 conferido, `scripts/ferramentas/astcenc.sh`); cada textura é comprimida uma vez e guardada em `.forja/texturas/`. Lado que não é múltiplo de 4, sprites, mapas de blocos, telas e terreno ficam PNG. O registro do build mostra a memória antes e depois |
 
 ### 7.3 Bloco `ios`
 ```json

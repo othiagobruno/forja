@@ -101,11 +101,14 @@ pub struct Android {
     /// Pede mais memoria ao Android (jogos grandes)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub large_heap: bool,
+    /// Texturas dos materiais comprimidas em ASTC no build (cerca de 9 vezes menos memoria de video). false = PNG como esta
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub compress_textures: bool,
 }
 impl Default for Android {
     fn default() -> Self {
         Android { min_sdk: 26, target_sdk: 36, abis: arm64(), permissions: vec![], features: vec![], meta_data: BTreeMap::new(), deep_links: vec![],
-            dependencies: vec![], keep_screen_on: true, allow_backup: false, large_heap: false }
+            dependencies: vec![], keep_screen_on: true, allow_backup: false, large_heap: false, compress_textures: true }
     }
 }
 impl Android { pub fn is_default(&self) -> bool { *self == Android::default() } }

@@ -7,3 +7,4 @@ templates/android/.gradle/
 templates/android/build/
 templates/android/app/build/
 templates/android/local.properties
+tools/
