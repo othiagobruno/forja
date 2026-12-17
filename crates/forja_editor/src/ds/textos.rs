@@ -621,16 +621,16 @@ pub mod campo {
     pub const SHAKE_STRENGTH: &str = "Força";
     /// `campo.shake_time`
     pub const SHAKE_TIME: &str = "Tempo";
-    /// `campo.property`
-    pub const PROPERTY: &str = "O que muda";
-    /// `campo.to_value`
-    pub const TO_VALUE: &str = "Valor final";
-    /// `campo.ease`
-    pub const EASE: &str = "Curva";
-    /// `campo.delay`
-    pub const DELAY: &str = "Espera";
-    /// `campo.ping_pong`
-    pub const PING_PONG: &str = "Vai e volta";
+    /// `campo.tracks`
+    pub const TRACKS: &str = "Trilhas";
+    /// `campo.field`
+    pub const FIELD: &str = "O que muda";
+    /// `campo.keys`
+    pub const KEYS: &str = "Marcas";
+    /// `campo.time`
+    pub const TIME: &str = "Segundo";
+    /// `campo.curve`
+    pub const CURVE: &str = "Curva";
     /// `campo.max_particles`
     pub const MAX_PARTICLES: &str = "Limite";
     /// `campo.burst`
@@ -890,8 +890,6 @@ pub mod comp {
     pub const VISUAL: &str = "Visual";
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: &str = "Trilho câmera";
-    /// `comp.tween`
-    pub const TWEEN: &str = "Animar";
     /// `comp.timeline`
     pub const TIMELINE: &str = "Linha do tempo";
 }
@@ -1042,8 +1040,8 @@ pub mod conserto {
     pub const PARTICLES_HEAVY: &str = "Diminua Por segundo ou Limite, ou use Qualidade baixa.";
     /// `conserto.rail_points`
     pub const RAIL_POINTS: &str = "Adicione pelo menos 2 pontos ao trilho.";
-    /// `conserto.tween_value`
-    pub const TWEEN_VALUE: &str = "Use Duração maior que zero e Espera de zero para cima.";
+    /// `conserto.timeline_value`
+    pub const TIMELINE_VALUE: &str = "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.";
     /// `conserto.visual_no_camera`
     pub const VISUAL_NO_CAMERA: &str = "Mova o Visual para a Câmera.";
 }
@@ -1474,18 +1472,18 @@ pub mod opcao {
     pub const QUALITY_MEDIUM: &str = "Média";
     /// `opcao.quality_high`
     pub const QUALITY_HIGH: &str = "Alta";
-    /// `opcao.prop_position`
-    pub const PROP_POSITION: &str = "Posição";
-    /// `opcao.prop_rotation`
-    pub const PROP_ROTATION: &str = "Giro";
-    /// `opcao.prop_scale`
-    pub const PROP_SCALE: &str = "Tamanho";
-    /// `opcao.prop_color`
-    pub const PROP_COLOR: &str = "Cor";
-    /// `opcao.prop_alpha`
-    pub const PROP_ALPHA: &str = "Transparência";
-    /// `opcao.prop_light`
-    pub const PROP_LIGHT: &str = "Força da luz";
+    /// `opcao.position`
+    pub const POSITION: &str = "Posição";
+    /// `opcao.rotation`
+    pub const ROTATION: &str = "Giro";
+    /// `opcao.scale`
+    pub const SCALE: &str = "Tamanho";
+    /// `opcao.color`
+    pub const COLOR: &str = "Cor";
+    /// `opcao.intensity`
+    pub const INTENSITY: &str = "Força da luz";
+    /// `opcao.alpha_trilha`
+    pub const ALPHA_TRILHA: &str = "Transparência";
     /// `opcao.linear`
     pub const LINEAR: &str = "Constante";
     /// `opcao.smooth`
@@ -1494,12 +1492,28 @@ pub mod opcao {
     pub const IN: &str = "Sai devagar";
     /// `opcao.out`
     pub const OUT: &str = "Freia no fim";
+    /// `opcao.in_out`
+    pub const IN_OUT: &str = "Devagar nas pontas";
+    /// `opcao.cubic_in`
+    pub const CUBIC_IN: &str = "Sai bem devagar";
+    /// `opcao.cubic_out`
+    pub const CUBIC_OUT: &str = "Freia bem no fim";
+    /// `opcao.cubic_in_out`
+    pub const CUBIC_IN_OUT: &str = "Bem suave";
+    /// `opcao.back_in`
+    pub const BACK_IN: &str = "Recua e vai";
     /// `opcao.back`
     pub const BACK: &str = "Passa e volta";
-    /// `opcao.bounce`
-    pub const BOUNCE: &str = "Quicando";
+    /// `opcao.back_in_out`
+    pub const BACK_IN_OUT: &str = "Recua e passa";
+    /// `opcao.elastic_in`
+    pub const ELASTIC_IN: &str = "Estica e vai";
     /// `opcao.elastic`
     pub const ELASTIC: &str = "Elástico";
+    /// `opcao.bounce_in`
+    pub const BOUNCE_IN: &str = "Quica e vai";
+    /// `opcao.bounce`
+    pub const BOUNCE: &str = "Quicando";
     /// `opcao.fire`
     pub const FIRE: &str = "Fogo";
     /// `opcao.smoke`
@@ -1704,8 +1718,8 @@ pub mod problema {
     pub const PARTICLES_HEAVY: &str = "{objeto} solta partículas demais para o celular.";
     /// `problema.rail_points`
     pub const RAIL_POINTS: &str = "{objeto} tem um Trilho câmera com menos de 2 pontos.";
-    /// `problema.tween_value`
-    pub const TWEEN_VALUE: &str = "{objeto} tem um valor inválido em Animar.";
+    /// `problema.timeline_value`
+    pub const TIMELINE_VALUE: &str = "{objeto} tem um erro na Linha do tempo.";
     /// `problema.visual_no_camera`
     pub const VISUAL_NO_CAMERA: &str = "{objeto} tem Visual, mas não é uma câmera.";
 }
@@ -2797,26 +2811,33 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.camera_shake", campo::CAMERA_SHAKE),
     ("campo.shake_strength", campo::SHAKE_STRENGTH),
     ("campo.shake_time", campo::SHAKE_TIME),
-    ("comp.tween", comp::TWEEN),
-    ("campo.property", campo::PROPERTY),
-    ("opcao.prop_position", opcao::PROP_POSITION),
-    ("opcao.prop_rotation", opcao::PROP_ROTATION),
-    ("opcao.prop_scale", opcao::PROP_SCALE),
-    ("opcao.prop_color", opcao::PROP_COLOR),
-    ("opcao.prop_alpha", opcao::PROP_ALPHA),
-    ("opcao.prop_light", opcao::PROP_LIGHT),
-    ("campo.to_value", campo::TO_VALUE),
-    ("campo.ease", campo::EASE),
+    ("comp.timeline", comp::TIMELINE),
+    ("campo.tracks", campo::TRACKS),
+    ("campo.field", campo::FIELD),
+    ("campo.keys", campo::KEYS),
+    ("campo.time", campo::TIME),
+    ("campo.curve", campo::CURVE),
+    ("opcao.position", opcao::POSITION),
+    ("opcao.rotation", opcao::ROTATION),
+    ("opcao.scale", opcao::SCALE),
+    ("opcao.color", opcao::COLOR),
+    ("opcao.intensity", opcao::INTENSITY),
+    ("opcao.alpha_trilha", opcao::ALPHA_TRILHA),
     ("opcao.linear", opcao::LINEAR),
     ("opcao.smooth", opcao::SMOOTH),
     ("opcao.in", opcao::IN),
     ("opcao.out", opcao::OUT),
+    ("opcao.in_out", opcao::IN_OUT),
+    ("opcao.cubic_in", opcao::CUBIC_IN),
+    ("opcao.cubic_out", opcao::CUBIC_OUT),
+    ("opcao.cubic_in_out", opcao::CUBIC_IN_OUT),
+    ("opcao.back_in", opcao::BACK_IN),
     ("opcao.back", opcao::BACK),
-    ("opcao.bounce", opcao::BOUNCE),
+    ("opcao.back_in_out", opcao::BACK_IN_OUT),
+    ("opcao.elastic_in", opcao::ELASTIC_IN),
     ("opcao.elastic", opcao::ELASTIC),
-    ("campo.delay", campo::DELAY),
-    ("campo.ping_pong", campo::PING_PONG),
-    ("comp.timeline", comp::TIMELINE),
+    ("opcao.bounce_in", opcao::BOUNCE_IN),
+    ("opcao.bounce", opcao::BOUNCE),
     ("timeline.titulo", timeline::TITULO),
     ("timeline.nova", timeline::NOVA),
     ("timeline.tocar", timeline::TOCAR),
@@ -2863,8 +2884,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("conserto.particles_heavy", conserto::PARTICLES_HEAVY),
     ("problema.rail_points", problema::RAIL_POINTS),
     ("conserto.rail_points", conserto::RAIL_POINTS),
-    ("problema.tween_value", problema::TWEEN_VALUE),
-    ("conserto.tween_value", conserto::TWEEN_VALUE),
+    ("problema.timeline_value", problema::TIMELINE_VALUE),
+    ("conserto.timeline_value", conserto::TIMELINE_VALUE),
     ("problema.visual_no_camera", problema::VISUAL_NO_CAMERA),
     ("conserto.visual_no_camera", conserto::VISUAL_NO_CAMERA),
 ];

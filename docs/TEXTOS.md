@@ -984,8 +984,8 @@ Códigos de `validate` já existentes para animação, mapa de blocos e caminhos
 
 Tudo aqui é **proposta**: o esquema ainda não existe. A chave usa o nome provável do campo no esquema;
 quem implementar me avisa o nome real que eu troco (Júlio luz e visual, Renan câmera, Heitor animação,
-Sabrina partículas, Fernanda telas, Caio script). Rótulos com até 14 letras (regra 7). As curvas usam os
-nomes que a `script_api` já aceita (`linear`, `smooth`, `in`, `out`, `back`, `bounce`, `elastic`).
+Sabrina partículas, Fernanda telas, Caio script). Rótulos com até 14 letras (regra 7). As 15 curvas usam os
+nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `elastic*`, `bounce*`), §21.4.
 
 ### 21.1 Luz e céu (Júlio)
 
@@ -1052,30 +1052,41 @@ nomes que a `script_api` já aceita (`linear`, `smooth`, `in`, `out`, `back`, `b
 | `campo.shake_strength` | Força | |
 | `campo.shake_time` | Tempo | segundos |
 
-### 21.4 Animação (Heitor)
+### 21.4 Animação (Heitor; nomes reais do esquema `timeline`, commit 48947f3)
+
+Não existe componente "Animar": o movimento simples (tween) é só por script (`tween`, `sequence`,
+`color_to`, `light_to`). A linha do tempo usa `campo.autoplay` (Começa sozinho), `campo.looped` (Repetir)
+e `campo.value` (Valor), que já estão no catálogo.
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `comp.tween` | Animar | movimento pronto sem script: moeda girando, porta abrindo |
-| `campo.property` | O que muda | |
-| `opcao.prop_position` | Posição | |
-| `opcao.prop_rotation` | Giro | |
-| `opcao.prop_scale` | Tamanho | |
-| `opcao.prop_color` | Cor | |
-| `opcao.prop_alpha` | Transparência | |
-| `opcao.prop_light` | Força da luz | |
-| `campo.to_value` | Valor final | |
-| `campo.ease` | Curva | |
+| `comp.timeline` | Linha do tempo | animação com marcas, salva na cena |
+| `campo.tracks` | Trilhas | uma por coisa que muda |
+| `campo.field` | O que muda | |
+| `campo.keys` | Marcas | keyframes |
+| `campo.time` | Segundo | em que segundo a marca fica |
+| `campo.curve` | Curva | até a próxima marca; padrão Suave |
+| `opcao.position` | Posição | O que muda |
+| `opcao.rotation` | Giro | em graus: 0 → 720 dá duas voltas |
+| `opcao.scale` | Tamanho | |
+| `opcao.color` | Cor | |
+| `opcao.intensity` | Força da luz | |
+| `opcao.alpha_trilha` | Transparência | O que muda = `alpha`; `opcao.alpha` é "Transparente" na Mistura das partículas, então o editor da linha do tempo usa esta chave |
 | `opcao.linear` | Constante | mesma velocidade do começo ao fim |
-| `opcao.smooth` | Suave | começa e termina devagar |
+| `opcao.smooth` | Suave | começa e termina devagar; padrão |
 | `opcao.in` | Sai devagar | |
 | `opcao.out` | Freia no fim | |
+| `opcao.in_out` | Devagar nas pontas | |
+| `opcao.cubic_in` | Sai bem devagar | |
+| `opcao.cubic_out` | Freia bem no fim | |
+| `opcao.cubic_in_out` | Bem suave | |
+| `opcao.back_in` | Recua e vai | recua um pouco antes de sair |
 | `opcao.back` | Passa e volta | passa um pouco do ponto |
-| `opcao.bounce` | Quicando | |
+| `opcao.back_in_out` | Recua e passa | |
+| `opcao.elastic_in` | Estica e vai | |
 | `opcao.elastic` | Elástico | |
-| `campo.delay` | Espera | segundos antes de começar |
-| `campo.ping_pong` | Vai e volta | |
-| `comp.timeline` | Linha do tempo | animação com marcas, salva na cena |
+| `opcao.bounce_in` | Quica e vai | |
+| `opcao.bounce` | Quicando | |
 | `timeline.titulo` | Linha do tempo | painel embaixo da aba Cena |
 | `timeline.nova` | Nova animação | |
 | `timeline.tocar` | Tocar | |
@@ -1137,8 +1148,8 @@ nomes que a `script_api` já aceita (`linear`, `smooth`, `in`, `out`, `back`, `b
 | `conserto.particles_heavy` | Diminua Por segundo ou Limite, ou use Qualidade baixa. | |
 | `problema.rail_points` | {objeto} tem um Trilho câmera com menos de 2 pontos. | |
 | `conserto.rail_points` | Adicione pelo menos 2 pontos ao trilho. | |
-| `problema.tween_value` | {objeto} tem um valor inválido em Animar. | |
-| `conserto.tween_value` | Use Duração maior que zero e Espera de zero para cima. | |
+| `problema.timeline_value` | {objeto} tem um erro na Linha do tempo. | a mensagem do motor diz qual marca |
+| `conserto.timeline_value` | Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida. | |
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
 | `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
 
