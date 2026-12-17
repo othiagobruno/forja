@@ -60,6 +60,11 @@ pub struct Streaming {
     pub images: Option<(usize, usize, usize)>,
     /// Saiu regiao: soltar os caches quando os objetos dela terminarem de sair.
     release: bool,
+    /// `forja run` e testes: o passo da simulacao esta parado ate a regiao terminar de carregar (quadros esperando).
+    held: Option<u32>,
+    gave_up: bool,
+    /// Entradas e saidas pelo passo da simulacao (relatorio do `run`): "120:+0_-1", "300:-0_3".
+    pub log: Vec<String>,
 }
 enum Job { Spawn(Cell, Family), Remove(String) }
 
@@ -236,7 +241,9 @@ fn stream(world: &mut World) {
     // 1. A camera andou um oitavo de regiao: confere quem entra e quem sai.
     if let Some(at) = eye(world) && world.resource::<Streaming>().last.is_none_or(|l| l.distance(at) > r.size / 8.0) {
         world.resource_mut::<Streaming>().last = Some(at);
-        let cells: Vec<Cell> = world.resource::<Streaming>().cells.keys().copied().collect();
+        // Em ordem: on_region chega aos scripts sempre na mesma sequencia.
+        let mut cells: Vec<Cell> = world.resource::<Streaming>().cells.keys().copied().collect();
+        cells.sort();
         for c in cells {
             let d = gap(c, r.size, at);
             let known = world.resource::<Streaming>().state.contains_key(&c);
@@ -290,10 +297,42 @@ fn stream(world: &mut World) {
     // Saiu regiao e os objetos dela ja sairam: solta o que so os caches seguravam (texturas, animacoes, formas).
     let gone = !world.resource::<Streaming>().jobs.iter().any(|j| matches!(j, Job::Remove(_)));
     if gone && std::mem::take(&mut world.resource_mut::<Streaming>().release) { release(world); }
+    if world.contains_resource::<Sandbox>() && !events.is_empty() {
+        let step = (world.resource::<Time<Virtual>>().elapsed_secs_f64() / world.resource::<Time<Fixed>>().timestep().as_secs_f64()).round() as u64;
+        world.resource_mut::<Streaming>().log.extend(events.iter().map(|(n, e)| format!("{step}:{}{n}", if *e { '+' } else { '-' })));
+    }
     if !events.is_empty() && !world.contains_resource::<EditMode>() { script::with(world, |s| s.regions.extend(events)); }
     let took = t0.elapsed();
-    let mut st = world.resource_mut::<Streaming>();
-    if took > st.worst { st.worst = took; }
+    { let mut st = world.resource_mut::<Streaming>(); if took > st.worst { st.worst = took; } }
+    hold(world);
+}
+
+/// `forja run` e testes: o resultado nao pode depender do relogio do Mac. No jogo, a regiao carrega ao longo dos
+/// quadros (arquivos em segundo plano, 2 ms de trabalho por quadro). No run, o passo da simulacao espera parado ate a
+/// regiao terminar de carregar e nascer: a mesma cena da sempre as mesmas entradas e saidas, nos mesmos passos.
+fn hold(world: &mut World) {
+    const MAX: u32 = 1800;
+    if !world.contains_resource::<Sandbox>() || world.resource::<Streaming>().gave_up { return; }
+    let st = world.resource::<Streaming>();
+    let busy = !st.jobs.is_empty() || st.state.values().any(|s| matches!(s, State::Loading(_)));
+    match (busy, st.held) {
+        (true, None) if !world.resource::<Time<Virtual>>().is_paused() => {
+            world.resource_mut::<Time<Virtual>>().pause();
+            world.resource_mut::<Streaming>().held = Some(0);
+        }
+        (true, Some(n)) if n < MAX => world.resource_mut::<Streaming>().held = Some(n + 1),
+        (true, Some(_)) => {
+            script::error(world, format!("regioes: os arquivos nao chegaram em {MAX} quadros; o jogo seguiu sem esperar"));
+            world.resource_mut::<Time<Virtual>>().unpause();
+            let mut st = world.resource_mut::<Streaming>();
+            (st.held, st.gave_up) = (None, true);
+        }
+        (false, Some(_)) => {
+            world.resource_mut::<Time<Virtual>>().unpause();
+            world.resource_mut::<Streaming>().held = None;
+        }
+        _ => {}
+    }
 }
 
 /// Caches por arquivo ficam so com o que algum objeto vivo usa: texturas dos materiais, animacoes e formas dos
@@ -311,6 +350,8 @@ fn sleep(world: &mut World, mut tick: Local<u32>) {
     let Some(far) = world.resource::<Streaming>().def.as_ref().map(|r| r.sleep).filter(|s| *s > 0.0) else { return };
     if world.contains_resource::<EditMode>() { return; }
     // Uma olhada a cada 10 quadros basta: dormir e acordar nao precisa ser no quadro exato.
+    // Conta passos do jogo, nao quadros: parado (pausa, ou o run esperando uma regiao) nao conta.
+    if world.resource::<Time<Virtual>>().delta().is_zero() { return; }
     *tick += 1;
     if *tick % 10 != 1 { return; }
     let Some(at) = eye(world) else { return };
@@ -339,7 +380,7 @@ pub fn report(st: &Streaming) -> Option<serde_json::Value> {
     let r = st.def.as_ref()?;
     Some(serde_json::json!({"size": r.size, "live": st.state.values().filter(|s| matches!(s, State::Live)).count(), "entered": st.entered, "left": st.left_count,
         "worst_ms": (st.worst.as_secs_f64() * 1e5).round() / 100.0, "asleep": st.asleep.len(),
-        "images": st.images.map(|(first, peak, now)| serde_json::json!({"first": first, "peak": peak, "now": now}))}))
+        "log": st.log, "images": st.images.map(|(first, peak, now)| serde_json::json!({"first": first, "peak": peak, "now": now}))}))
 }
 
 #[cfg(test)]

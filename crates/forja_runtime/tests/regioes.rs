@@ -63,3 +63,14 @@ fn mudanca_longe_espera_a_regiao_e_chega_inteira() {
     assert!(rep["vars"].get("cedo").is_none(), "o predio do fim nasceu antes da camera chegar: {}", rep["vars"]);
     assert_eq!(rep["vars"]["altura"], 77.0, "nasceu com a mudanca feita enquanto a regiao estava fora: {}", rep["vars"]);
 }
+
+/// A mesma cena da sempre o mesmo resultado, mesmo com o Mac ocupado: o run espera a regiao carregar com o passo da
+/// simulacao parado, em vez de contar tempo de relogio. Duas rodadas ao mesmo tempo (uma atrapalha a outra).
+#[test]
+fn mesma_cena_mesmas_entradas_e_saidas() {
+    let (a, b) = std::thread::scope(|s| { let a = s.spawn(|| run("cidade_regioes")); let b = s.spawn(|| run("cidade_regioes")); (a.join().unwrap(), b.join().unwrap()) });
+    let (la, lb) = (&a["timing"]["regions"]["log"], &b["timing"]["regions"]["log"]);
+    assert!(la.as_array().is_some_and(|l| l.len() > 40), "entradas e saidas pelo passo: {la}");
+    assert_eq!(la, lb, "as duas rodadas tiveram entradas e saidas em passos diferentes");
+    assert_eq!(a["vars"], b["vars"], "scripts viram coisas diferentes");
+}
