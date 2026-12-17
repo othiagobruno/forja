@@ -7,7 +7,7 @@ use std::{collections::HashMap, path::{Path, PathBuf}, time::{Instant, SystemTim
 #[derive(Clone, Copy, PartialEq)]
 pub enum Mode { Edit, Play, Paused }
 #[derive(Clone, Copy, PartialEq)]
-pub enum Tab { Scene, Game, Code }
+pub enum Tab { Scene, Game, Code, Image }
 #[derive(Clone, Copy, PartialEq)]
 pub enum Tool { Move, Rotate, Scale }
 #[derive(Clone, Copy, PartialEq)]
@@ -100,6 +100,9 @@ pub struct Ed {
     /// Scripts abertos, um por aba; `code_at` e a aba ativa.
     pub code: Vec<Code>,
     pub code_at: usize,
+    /// Imagens abertas em abas (panels/imagem.rs) e a ativa
+    pub images: Vec<String>,
+    pub image_at: usize,
     pub log: Vec<(Level, String)>,
     pub acts: Vec<Act>,
     pub search: String,
@@ -139,7 +142,7 @@ impl Default for Ed {
     fn default() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
+        Self { doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, images: vec![], image_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
             new_name: "Meu Jogo".into(), new_bundle: None, recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, preview: false, previewing: false, preview_one: false, muted: false, import: default(), problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
 }
@@ -425,6 +428,8 @@ impl Doc {
         ops::write(&p, &text_of(&self.scene))?;
         Ok(p.strip_prefix(&self.root).unwrap_or(&p).display().to_string())
     }
+    /// Quando o vigia de arquivos viu o arquivo mudar pela ultima vez (sem ir ao disco).
+    pub fn stamp(&self, f: &str) -> Option<std::time::SystemTime> { self.stamps.get(f).copied() }
     pub fn free_id(&self, base: &str) -> String {
         let base = base.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('_');
         let has = |s: &str| self.scene.objects.iter().any(|o| o.id == s);

@@ -1290,6 +1290,17 @@ Pedido do usuário: arrastar arquivos para o editor traz e converte para o proje
 | `importar.juntar_dica` | {personagem} recebe {n} animações ({nomes}). Cada uma fica com o nome do arquivo. | |
 | `importar.juntar_sim` | Juntar | |
 | `importar.juntar_nao` | Trazer separados | |
+| `imagem.ajustar` | Ajustar | aba Imagem; mostra a imagem inteira |
+| `imagem.ajustar.dica` | Mostrar a imagem inteira |  |
+| `imagem.tamanho_real.dica` | Tamanho real (100%) | botão "100%" |
+| `imagem.grade` | Mostrar grade | folha de sprite |
+| `imagem.grade.dica` | Quadros de {largura} × {altura} px |  |
+| `imagem.abrir_app` | Abrir no app padrão | Pré-visualização no Mac |
+| `imagem.info` | {largura} × {altura} px · {tamanho} · {alfa} | rodapé da aba |
+| `imagem.com_transparencia` | com transparência |  |
+| `imagem.sem_transparencia` | sem transparência |  |
+| `imagem.reduzida` | mostrando reduzida para {lado} px | imagem maior que 4096 px |
+| `imagem.erro` | Não deu para abrir {arquivo}: {erro} |  |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 

@@ -170,6 +170,7 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
     let scene = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json"));
     let selected = match ed.tab {
         Tab::Code => ed.code.get(ed.code_at).is_some_and(|c| c.path == n.path),
+        Tab::Image => ed.images.get(ed.image_at).is_some_and(|p| *p == n.path),
         _ => scene.is_some() && ed.doc.as_ref().map(|d| d.name.as_str()) == scene,
     };
     let r = row(ui, &n.path, depth, None, glyph, &n.name, selected);
@@ -192,6 +193,7 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
 
 fn open(ed: &mut Ed, n: &Node) {
     if n.name.ends_with(".rhai") { open_code(ed, &n.path); }
+    else if super::imagem::is_image(&n.path) { super::imagem::open(ed, &n.path); }
     else if let Some(s) = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json")) { ed.acts.push(Act::Scene(s.into())); ed.tab = Tab::Scene; }
 }
 

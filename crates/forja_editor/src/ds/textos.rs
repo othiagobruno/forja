@@ -1327,6 +1327,32 @@ pub mod idiomas {
     pub const PEDIR_IA: Txt = Txt(["Pedir para a IA traduzir", "Pedir para a IA traduzir"]);
 }
 
+pub mod imagem {
+    use super::Txt;
+    /// `imagem.ajustar`
+    pub const AJUSTAR: Txt = Txt(["Ajustar", "Fit"]);
+    /// `imagem.ajustar.dica`
+    pub const AJUSTAR_DICA: Txt = Txt(["Mostrar a imagem inteira", "Show the whole image"]);
+    /// `imagem.tamanho_real.dica`
+    pub const TAMANHO_REAL_DICA: Txt = Txt(["Tamanho real (100%)", "Actual size (100%)"]);
+    /// `imagem.grade`
+    pub const GRADE: Txt = Txt(["Mostrar grade", "Show grid"]);
+    /// `imagem.grade.dica`
+    pub const GRADE_DICA: Txt = Txt(["Quadros de {largura} × {altura} px", "Frames of {largura} × {altura} px"]);
+    /// `imagem.abrir_app`
+    pub const ABRIR_APP: Txt = Txt(["Abrir no app padrão", "Open in default app"]);
+    /// `imagem.info`
+    pub const INFO: Txt = Txt(["{largura} × {altura} px · {tamanho} · {alfa}", "{largura} × {altura} px · {tamanho} · {alfa}"]);
+    /// `imagem.com_transparencia`
+    pub const COM_TRANSPARENCIA: Txt = Txt(["com transparência", "with transparency"]);
+    /// `imagem.sem_transparencia`
+    pub const SEM_TRANSPARENCIA: Txt = Txt(["sem transparência", "no transparency"]);
+    /// `imagem.reduzida`
+    pub const REDUZIDA: Txt = Txt(["mostrando reduzida para {lado} px", "shown reduced to {lado} px"]);
+    /// `imagem.erro`
+    pub const ERRO: Txt = Txt(["Não deu para abrir {arquivo}: {erro}", "Couldn't open {arquivo}: {erro}"]);
+}
+
 pub mod importar {
     use super::Txt;
     /// `importar.solte`
@@ -3311,6 +3337,17 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("importar.juntar_dica", importar::JUNTAR_DICA),
     ("importar.juntar_sim", importar::JUNTAR_SIM),
     ("importar.juntar_nao", importar::JUNTAR_NAO),
+    ("imagem.ajustar", imagem::AJUSTAR),
+    ("imagem.ajustar.dica", imagem::AJUSTAR_DICA),
+    ("imagem.tamanho_real.dica", imagem::TAMANHO_REAL_DICA),
+    ("imagem.grade", imagem::GRADE),
+    ("imagem.grade.dica", imagem::GRADE_DICA),
+    ("imagem.abrir_app", imagem::ABRIR_APP),
+    ("imagem.info", imagem::INFO),
+    ("imagem.com_transparencia", imagem::COM_TRANSPARENCIA),
+    ("imagem.sem_transparencia", imagem::SEM_TRANSPARENCIA),
+    ("imagem.reduzida", imagem::REDUZIDA),
+    ("imagem.erro", imagem::ERRO),
 ];
 
 

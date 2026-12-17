@@ -109,6 +109,7 @@ pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
         if editor_tab(ui, Some(g), n, "", ed.tab == t, false, false).0.clicked() { ed.tab = t; }
     }
     super::code::tab_strip(ui, ed);
+    super::imagem::tab_strip(ui, ed);
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = space::S4;
         ui.add_space(space::S8);
@@ -129,6 +130,7 @@ pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
                 ed.device = viewport::DEVICES.iter().position(|d| d.0 == v).unwrap_or(0);
             }
             Tab::Code => {}
+            Tab::Image => super::imagem::tools(ui, ed),
         }
     });
 }
