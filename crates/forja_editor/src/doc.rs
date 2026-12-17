@@ -66,6 +66,8 @@ pub struct Doc {
 
 /// Acorda o editor parado quando um trabalho em segundo plano termina. O app liga em `wake_on_hub`.
 pub static WAKE: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
+/// Acorda o editor parado (por exemplo, quando a janela de escolher pasta devolve a resposta).
+pub fn wake() { if let Some(w) = WAKE.get() { w(); } }
 
 /// O que mantem o tempo real de pe enquanto o documento esta aberto. Ao fechar, tudo cai junto.
 struct Live {

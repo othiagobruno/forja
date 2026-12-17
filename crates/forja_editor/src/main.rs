@@ -51,7 +51,7 @@ fn main() {
         .insert_resource(ed)
         .init_resource::<viewport::View>()
         .add_systems(Startup, (setup, viewport::spawn_camera, app::wake_on_hub))
-        .add_systems(Update, (work, app::redesenho_bevy))
+        .add_systems(Update, (work, app::redesenho_bevy, app::main_jobs))
         .add_systems(EguiPrimaryContextPass, (forja_runtime::perf::ui_start, ui, panels::toolbar::drag_window, forja_runtime::perf::ui_end).chain());
     if let Some(r) = restore { app.insert_resource(r); }
     if bench { forja_runtime::perf::plugin(&mut app, std::env::var_os("FORJA_PERF_GPU").is_some()); }

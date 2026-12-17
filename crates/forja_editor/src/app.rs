@@ -199,8 +199,27 @@ pub fn plain(s: &str) -> String {
 }
 pub fn pick(ed: &Ed, new: bool) {
     let tx = ed.tx.lock().unwrap().clone();
-    let d = rfd::AsyncFileDialog::new().set_title(if new { "Onde salvar o jogo" } else { "Abrir projeto Forja" }).pick_folder();
-    bevy::tasks::IoTaskPool::get().spawn(async move { if let Some(f) = d.await { let _ = tx.send(if new { Back::NewAt(f.path().into()) } else { Back::Folder(f.path().into()) }); } }).detach();
+    on_main(move || {
+        let d = rfd::AsyncFileDialog::new().set_title(if new { "Onde salvar o jogo" } else { "Abrir projeto Forja" }).pick_folder();
+        bevy::tasks::IoTaskPool::get().spawn(async move {
+            if let Some(f) = d.await { let _ = tx.send(if new { Back::NewAt(f.path().into()) } else { Back::Folder(f.path().into()) }); }
+            crate::doc::wake();
+        }).detach();
+    });
+}
+
+/// Trabalho que so pode rodar na thread principal (janelas do macOS, como escolher pasta ou arquivo).
+/// O rfd chamado de um sistema comum, que roda em outra thread, pede a thread principal e espera; a
+/// principal esta esperando o mesmo quadro terminar, e o editor trava ao clicar em "Abrir projeto".
+static MAIN_JOBS: std::sync::Mutex<Vec<Box<dyn FnOnce() + Send>>> = std::sync::Mutex::new(Vec::new());
+pub fn on_main(job: impl FnOnce() + Send + 'static) {
+    MAIN_JOBS.lock().unwrap().push(Box::new(job));
+    crate::doc::wake();
+}
+/// Roda na thread principal (NonSendMarker) e executa o que foi pedido em `on_main`.
+pub fn main_jobs(_main: bevy::ecs::system::NonSendMarker) {
+    let jobs: Vec<_> = std::mem::take(&mut *MAIN_JOBS.lock().unwrap());
+    for j in jobs { j(); }
 }
 pub fn cli() -> PathBuf { std::env::current_exe().map(|p| p.with_file_name("forja")).unwrap_or_else(|_| "forja".into()) }
 
