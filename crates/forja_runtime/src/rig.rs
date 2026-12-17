@@ -312,6 +312,8 @@ pub struct Cost { pub total: Duration, pub frames: u32 }
 pub fn plugin(app: &mut App) {
     app.init_resource::<Curtain>().init_resource::<Cost>().init_resource::<HitStop>().init_resource::<Captures>()
         .add_systems(Startup, shot_dir)
+        // No editor o projeto abre depois do Startup (e pode trocar): refaz a pasta quando a raiz muda.
+        .add_systems(PreUpdate, shot_dir.run_if(resource_exists_and_changed::<DiskRoot>))
         .add_systems(PostUpdate, (autoplay.run_if(any_with_component::<PendingRail>), run, curtain).chain().before(TransformSystems::Propagate))
         .add_systems(PostUpdate, capture.run_if(|p: Res<Captures>| p.pending()).after(TransformSystems::Propagate));
 }
@@ -1086,6 +1088,25 @@ mod tests {
                 "position(\"camera\").x - get_var(\"x0\") > 3.0", "rotation(\"camera\").z.abs() > 7.0",
             ]}));
         assert!(rep["screenshots"].as_array().unwrap().iter().any(|s| s.as_str().unwrap().ends_with("teste.png")), "{:#}", rep["screenshots"]);
+    }
+
+    /// Editor: o projeto abre depois do Startup e pode trocar; a pasta das fotos segue a raiz do projeto.
+    #[test]
+    fn shot_dir_follows_project_opened_later() {
+        use super::*;
+        let mut app = App::new();
+        script::plugin(&mut app);
+        let mut tick = Schedule::default();
+        tick.add_systems(shot_dir.run_if(resource_exists_and_changed::<DiskRoot>));
+        let dir = |w: &World| w.resource::<script::Scripts>().shared.lock().unwrap().cam.shot_dir.clone();
+        let w = app.world_mut();
+        tick.run(w);
+        assert_eq!(dir(w), "", "sem projeto aberto, sem pasta");
+        for p in ["/tmp/a", "/tmp/b"] {
+            w.insert_resource(DiskRoot(p.into()));
+            tick.run(w);
+            assert_eq!(dir(w), std::path::Path::new(p).join(".forja/capturas").to_string_lossy());
+        }
     }
 
     /// fade_in abre a cena do preto.
