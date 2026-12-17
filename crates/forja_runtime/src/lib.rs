@@ -136,6 +136,8 @@ pub fn open_scene(world: &mut World, name: &str) {
     world.resource_mut::<Time<Virtual>>().pause();
     spawn::clear(world);
     script::restart(world);
+    // Cada partida comeca com o volume cheio do script; o silencio do editor (fx::Mute) continua.
+    fx::set_volume(world, 1.0);
     let server = world.resource::<AssetServer>().clone();
     let f = open(world, &server, name.into());
     *world.resource_mut::<Flow>() = f;
