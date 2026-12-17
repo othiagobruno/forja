@@ -1,13 +1,16 @@
 //! Painel Build (aba do painel de baixo): escolher o alvo, gerar o app com progresso e log ao vivo,
 //! conferir as ferramentas do computador (`forja doctor`) e abrir o resultado.
 //! O trabalho pesado roda no `forja build --stream`, fora da janela; aqui so chegam os eventos.
-use crate::{app::cli, doc::*, ds::{fonts::semibold, icons::{self, icon}, textos::{build as tx, plural, preencher}, tokens::{color as c, space, text}, widgets::{Button, Segmented, Tone, chip}}};
+use crate::{app::cli, doc::*, ds::{fields::{mono, section}, icons::{self, icon}, textos::{barra, build as tx, plural, preencher, status as st}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Segmented, Tone, chip}}};
 use bevy_egui::egui::{self, Align, Layout, RichText};
 use serde_json::{Value, json};
 use std::{collections::VecDeque, io::{BufRead, BufReader}, process::{Command, Stdio}, sync::{Mutex, mpsc::{Receiver, channel}}, time::Instant};
 
-/// Alvos: (nome na CLI, nome na tela).
-pub const TARGETS: [(&str, &str); 2] = [("android", tx::ALVO_ANDROID), ("ios_simulator", tx::ALVO_IOS)];
+/// Alvos: (nome na CLI, nome na tela). O AAB e o pacote da Play, assinado com a chave de envio
+/// registrada em `forja signing`; o Forja nao envia nada a loja.
+pub const TARGETS: [(&str, &str); 3] = [("android", tx::ALVO_ANDROID), ("android_release", barra::GERAR_APP_ANDROID_LOJA), ("ios_simulator", tx::ALVO_IOS)];
+/// Alvo do `forja doctor` para cada alvo de build (o AAB usa as ferramentas do Android).
+fn env_target(t: &str) -> &str { if t == "android_release" { "android" } else { t } }
 const MAX_LINES: usize = 3000;
 
 #[derive(Default)]
@@ -26,9 +29,36 @@ pub struct Builds {
 pub struct Run { pub target: usize, pub label: String, pub progress: f32, started: Instant, rx: Mutex<Receiver<Value>> }
 pub struct Done { pub target: usize, pub v: Value, pub secs: u64 }
 
-/// Alvo e progresso do build em andamento, para a barra de cima. Curto de proposito: a etapa
-/// inteira ("Compilando o jogo para Android (a primeira vez...)") invadia o botao Jogar.
+/// Alvo e progresso do build em andamento. Curto de proposito: a etapa inteira
+/// ("Compilando o jogo para Android (a primeira vez...)") nao cabe numa barra.
 pub fn status(ed: &Ed) -> Option<(String, f32)> { ed.build.run.as_ref().map(|r| (TARGETS[r.target].1.to_string(), r.progress)) }
+
+/// Item da barra de status (BRASA_2 §2.4): "APK de Android · 42%" com uma barra fina do acento.
+/// Nao desenha nada sem build em andamento. Clicar abre a aba Build.
+// A barra de status (Fernanda, BRASA_2 §2.1) ainda vai chamar; ate la, sem uso.
+#[allow(dead_code)]
+pub fn status_item(ui: &mut egui::Ui, ed: &mut Ed) -> Option<egui::Response> {
+    let (name, p) = status(ed)?;
+    let label = preencher(st::GERANDO_PROGRESSO, &[("alvo", &name), ("pct", &((p * 100.0).round() as u32))]);
+    let r = ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = space::S6;
+        ui.label(RichText::new(label).size(text::CAPTION).color(c::TEXT_MUTED));
+        thin_bar(ui, p, 64.0);
+    }).response.interact(egui::Sense::click()).on_hover_text(ed.build.run.as_ref().map(|r| r.label.clone()).unwrap_or_default());
+    if r.clicked() { ed.build.open = true; }
+    ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+    Some(r)
+}
+
+/// Barra de progresso fina, trilho `bg.input` e preenchimento do acento, sem contorno.
+fn thin_bar(ui: &mut egui::Ui, p: f32, w: f32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(w, size::INDICATOR * 2.0), egui::Sense::hover());
+    let r = egui::CornerRadius::same(radius::FULL);
+    ui.painter().rect_filled(rect, r, c::BG_INPUT);
+    let mut fill = rect;
+    fill.set_width(rect.width() * p.clamp(0.0, 1.0));
+    if fill.width() > 0.0 { ui.painter().rect_filled(fill, r, c::ACCENT); }
+}
 
 /// Roda a CLI e repassa cada linha JSON. Se ela terminar sem resultado, o erro vira o resultado.
 fn spawn(args: Vec<String>) -> Receiver<Value> {
@@ -133,15 +163,16 @@ pub fn show(ui: &mut egui::Ui, ed: &mut Ed) {
     // Linha de cima: alvo, gerar e progresso.
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = space::S8;
-        let opts = [(icons::ANDROID_LOGO, TARGETS[0].1, ""), (icons::APPLE_LOGO, TARGETS[1].1, "")];
+        let opts = [(icons::ANDROID_LOGO, TARGETS[0].1, ""), (icons::ANDROID_LOGO, TARGETS[1].1, ""), (icons::APPLE_LOGO, TARGETS[2].1, "")];
         let mut t = ed.build.target;
         ui.add_enabled_ui(!running, |ui| ui.add(Segmented::new(&mut t, &opts)));
         ed.build.target = t;
         if ui.add(Button::primary(tx::GERAR).icon(icons::HAMMER).enabled(!running && ed.doc.is_some())).clicked() { start(ed, t); }
         if let Some(r) = &ed.build.run {
-            ui.add(egui::ProgressBar::new(r.progress).desired_width(220.0).show_percentage());
+            thin_bar(ui, r.progress, 180.0);
+            ui.label(RichText::new(format!("{}%", (r.progress * 100.0).round() as u32)).font(mono()).color(c::TEXT_PRIMARY));
             ui.label(RichText::new(&r.label).size(text::SMALL).color(c::TEXT_SECONDARY));
-            ui.label(muted(time(r.started.elapsed().as_secs())));
+            ui.label(RichText::new(time(r.started.elapsed().as_secs())).font(mono()).color(c::TEXT_MUTED));
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -150,18 +181,21 @@ pub fn show(ui: &mut egui::Ui, ed: &mut Ed) {
         });
     });
     ui.add_space(space::S8);
+    // As colunas do egui justificam o texto (letras espacadas nas linhas que quebram): cada coluna
+    // volta ao layout normal, alinhado a esquerda.
     ui.columns(2, |cols| {
-        environment(&mut cols[0], ed);
-        result_and_log(&mut cols[1], ed);
+        cols[0].with_layout(Layout::top_down(Align::Min), |ui| environment(ui, ed));
+        cols[1].with_layout(Layout::top_down(Align::Min), |ui| result_and_log(ui, ed));
     });
 }
 
 /// Lista de checagem do alvo escolhido: o que falta vem com o conserto.
 fn environment(ui: &mut egui::Ui, ed: &Ed) {
     let (t, name) = TARGETS[ed.build.target];
+    let t = env_target(t);
     let Some(env) = &ed.build.env else { ui.horizontal(|ui| { ui.spinner(); ui.label(muted(tx::AMBIENTE_CHECANDO)); }); return };
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!("{}: {name}", tx::AMBIENTE_TITULO)).font(semibold(text::BODY)).color(c::TEXT_PRIMARY));
+        section(ui, &format!("{}: {name}", tx::AMBIENTE_TITULO));
         if env["ready"][t] == true { chip(ui, tx::AMBIENTE_OK, Tone::Success); } else { chip(ui, tx::AMBIENTE_FALTA, Tone::Danger); }
     });
     ui.add_space(space::S4);
@@ -188,7 +222,9 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
         let v = &d.v;
         let name = TARGETS[d.target].1;
         if v["ok"] == true {
-            let file = v["apk"].as_str().or(v["app"].as_str()).unwrap_or("");
+            let file = v["apk"].as_str().or(v["aab"].as_str()).or(v["app"].as_str()).unwrap_or("");
+            // O AAB nao se instala com um comando: o "next" e uma orientacao, mostrada como texto.
+            let store = v["aab"].is_string();
             ui.horizontal(|ui| {
                 chip(ui, tx::CHIP_PRONTO, Tone::Success);
                 ui.label(RichText::new(preencher(tx::RESULTADO, &[("alvo", &name), ("tamanho", &mb(v)), ("tempo", &time(d.secs))])).size(text::SMALL).color(c::TEXT_PRIMARY));
@@ -196,8 +232,9 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
             ui.horizontal(|ui| {
                 if ui.add(Button::new(tx::ABRIR_PASTA).icon(icons::FOLDER_OPEN)).clicked() { reveal(file); }
                 if let Some(log) = v["log"].as_str() && ui.add(Button::new(tx::ABRIR_REGISTRO).icon(icons::FILE_TEXT)).clicked() { open(log); }
-                if let Some(next) = v["next"].as_str() && ui.add(Button::new(tx::COPIAR_INSTALAR).icon(icons::COPY)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
+                if let Some(next) = v["next"].as_str().filter(|_| !store) && ui.add(Button::new(tx::COPIAR_INSTALAR).icon(icons::COPY)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
             });
+            if store && let Some(next) = v["next"].as_str() { ui.label(muted(next)); }
         } else {
             ui.horizontal(|ui| {
                 chip(ui, tx::CHIP_FALHOU, Tone::Danger);
@@ -214,7 +251,8 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
         }
         ui.add_space(space::S6);
     }
-    let frame = egui::Frame::new().fill(c::BG_INPUT).stroke(egui::Stroke::new(1.0, c::BORDER_SUBTLE)).corner_radius(6).inner_margin(space::S8);
+    // 2.0: area preenchida, sem contorno.
+    let frame = egui::Frame::new().fill(c::BG_INPUT).corner_radius(radius::SM).inner_margin(space::S8);
     frame.show(ui, |ui| {
         egui::ScrollArea::both().id_salt("build-log").auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
             if ed.build.lines.is_empty() { ui.label(muted(tx::REGISTRO_VAZIO)); }
@@ -222,7 +260,7 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
                 let low = l.to_lowercase();
                 let ink = if low.starts_with("error") || low.contains("falhou") { c::DANGER } else if low.starts_with("warning") || low.starts_with("aviso") { c::WARNING } else { c::TEXT_SECONDARY };
                 // Sem quebra de linha: o log rola na horizontal, e linhas longas nao saem com letras espacadas.
-                ui.add(egui::Label::new(RichText::new(l).monospace().size(text::MONO).color(ink)).extend());
+                ui.add(egui::Label::new(RichText::new(l).font(mono()).color(ink)).extend());
             }
         });
     });
@@ -240,5 +278,32 @@ mod tests {
         assert_eq!(headline(&json!({"issues": [{}]})), "1 problema para resolver antes");
         assert_eq!(stage_name("gradle"), tx::ETAPA_NOME_GRADLE);
         assert_eq!(headline(&json!({"error": "compilar para iOS falhou:\nlinha"})), "compilar para iOS falhou:");
+        assert_eq!(env_target("android_release"), "android");
+        assert_eq!(TARGETS.iter().map(|t| t.0).collect::<Vec<_>>(), ["android", "android_release", "ios_simulator"]);
+    }
+
+    /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_do_build` grava o painel gerando, o AAB
+    /// barrado pela chave e o item da barra de status, para conferir o visual sem abrir a janela.
+    #[test]
+    fn fotos_do_build() {
+        use crate::ds::foto::{foto, gravar, pasta};
+        let Some(dir) = pasta() else { return };
+        let mut ed = Ed::default();
+        ed.build.env = Some(json!({"ready": {"android": true}, "checks": [
+            {"id": "rust", "target": "all", "label": "Rust", "required": true, "ok": true, "detail": "rustc 1.100.1"},
+            {"id": "android_ndk", "target": "android", "label": "Android NDK", "required": true, "ok": true, "detail": "28.2"},
+            {"id": "adb", "target": "android", "label": "adb", "required": false, "ok": false, "detail": "nenhum aparelho", "fix": "ligue a depuracao USB"}]}));
+        ed.build.lines = ["> Task :app:compileReleaseKotlin", "warning: campo nao usado", "> Task :app:bundleRelease"].map(String::from).into();
+        let (_keep, rx) = channel();
+        ed.build.run = Some(Run { target: 1, label: "Montando o AAB assinado para a Play (Gradle)".into(), progress: 0.42, started: Instant::now(), rx: rx.into() });
+        gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-gerando.png"));
+        gravar(&foto(260.0, 24.0, 4, |ui| { status_item(ui, &mut ed); }), &dir.join("build-status.png"));
+        ed.build.run = None;
+        ed.build.target = 1;
+        ed.build.last = Some(Done { target: 1, secs: 3, v: json!({"ok": false, "stage": "environment", "issues": [
+            {"label": "Senha da chave", "detail": "nao achada no Chaves do macOS", "fix": "security add-generic-password -s forja-android -a com.forja.ilha -w"}]}) });
+        gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-aab-sem-chave.png"));
+        ed.build.last = Some(Done { target: 1, secs: 110, v: json!({"ok": true, "aab": "/tmp/app-release.aab", "bytes": 29_642_463, "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."}) });
+        gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-aab-pronto.png"));
     }
 }
