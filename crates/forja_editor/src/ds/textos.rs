@@ -1344,6 +1344,14 @@ pub mod insp {
     pub const COMPONENTE_COLAR: &str = "Colar valores";
     /// `insp.nenhum_arquivo`
     pub const NENHUM_ARQUIVO: &str = "Nenhum arquivo deste tipo no projeto";
+    /// `insp.nenhum_objeto`
+    pub const NENHUM_OBJETO: &str = "Nenhum objeto";
+    /// `insp.buscar_arquivo`
+    pub const BUSCAR_ARQUIVO: &str = "Buscar arquivo";
+    /// `insp.sem_resultado`
+    pub const SEM_RESULTADO: &str = "Nada com esse nome";
+    /// `insp.rodas_dica`
+    pub const RODAS_DICA: &str = "Coloque as rodas dentro do carro na Hierarquia";
     /// `insp.importar`
     pub const IMPORTAR: &str = "Importar arquivo…";
     /// `insp.param.titulo`
@@ -2201,6 +2209,10 @@ pub const TODOS: &[(&str, &str)] = &[
     ("insp.componente.copiar", insp::COMPONENTE_COPIAR),
     ("insp.componente.colar", insp::COMPONENTE_COLAR),
     ("insp.nenhum_arquivo", insp::NENHUM_ARQUIVO),
+    ("insp.nenhum_objeto", insp::NENHUM_OBJETO),
+    ("insp.buscar_arquivo", insp::BUSCAR_ARQUIVO),
+    ("insp.sem_resultado", insp::SEM_RESULTADO),
+    ("insp.rodas_dica", insp::RODAS_DICA),
     ("insp.importar", insp::IMPORTAR),
     ("insp.param.titulo", insp::PARAM_TITULO),
     ("insp.param.novo", insp::PARAM_NOVO),

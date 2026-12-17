@@ -243,6 +243,10 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 | `insp.componente.copiar` | Copiar valores | |
 | `insp.componente.colar` | Colar valores | |
 | `insp.nenhum_arquivo` | Nenhum arquivo deste tipo no projeto | |
+| `insp.nenhum_objeto` | Nenhum objeto | lista vazia ao escolher objeto |
+| `insp.buscar_arquivo` | Buscar arquivo | dentro da lista de arquivos |
+| `insp.sem_resultado` | Nada com esse nome | busca da lista sem resultado |
+| `insp.rodas_dica` | Coloque as rodas dentro do carro na Hierarquia | lista de rodas vazia |
 | `insp.importar` | Importar arquivo… | fase 2 se depender de Arquivos |
 | `insp.param.titulo` | Parâmetros | |
 | `insp.param.novo` | Nome do parâmetro | placeholder; hoje "novo parâmetro" |

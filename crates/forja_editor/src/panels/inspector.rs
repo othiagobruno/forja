@@ -1,6 +1,6 @@
 //! Inspetor gerado a partir do esquema dos componentes: um campo novo na engine aparece aqui sozinho.
 use super::hierarchy::rename_object;
-use crate::{doc::*, ds::{controles::{ColorField, NumberField, Select, Slider}, fields::{Switch, section}, icons::{self, icon}, fonts::icons_family, tokens::{color, size, space, text}, widgets::icon_button}};
+use crate::{doc::*, ds::{controles::{ColorField, NumberField, Picker, Select, Slider}, fields::{Switch, section}, icons::{self, icon}, fonts::icons_family, tokens::{color, size, space, text}, widgets::icon_button}};
 use bevy_egui::egui::{self, Color32, RichText, Ui};
 use forja_core::GameObject;
 use serde_json::{Map, Value, json};
@@ -48,10 +48,6 @@ pub fn name(ui: &mut Ui, t: &str) -> egui::Response {
         ui.add(egui::Label::new(RichText::new(t).size(text::SMALL).color(color::TEXT_SECONDARY)).truncate())
     }).inner
 }
-/// Setinha das listas, no lugar do triangulo cheio do egui.
-fn caret(ui: &Ui, rect: egui::Rect, _: &egui::style::WidgetVisuals, _: bool) {
-    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, ph::CARET_DOWN, egui::FontId::new(12.0, icons_family()), color::ICON);
-}
 /// Botao de menu sem fundo, que so aparece com o mouse em cima.
 pub fn quiet(ui: &mut Ui) {
     let w = &mut ui.visuals_mut().widgets;
@@ -88,7 +84,8 @@ fn unfold(ui: &mut Ui, key: &str, body: impl FnOnce(&mut Ui)) {
 }
 
 /// O que os seletores oferecem: arquivos do projeto, objetos da cena e filhos do objeto atual.
-pub struct Files<'a> { pub files: &'a [String], pub ids: &'a [String], pub kids: &'a [String], pub root: &'a std::path::Path }
+/// O que os campos de escolha oferecem. Emprestado da cena: montar os nomes a cada quadro pesa num projeto grande.
+pub struct Files<'a> { pub files: &'a [String], pub objects: &'a [GameObject], pub kids: &'a [String], pub root: &'a std::path::Path }
 /// Componente guardado por Copiar valores.
 #[derive(Clone)]
 struct Clip { name: String, value: Value }
@@ -443,15 +440,19 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
                 ("script", "path") => &["rhai"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") => &["png", "jpg", "jpeg"], _ => &[],
             };
             let objects = matches!(name, "follow" | "object" | "to");
-            let list: Vec<&String> = if objects { if name == "object" { f.kids } else { f.ids }.iter().collect() } else { f.files.iter().filter(|p| exts.iter().any(|e| p.ends_with(&format!(".{e}")))).collect() };
             if objects || !exts.is_empty() {
-                let mut ch = false;
-                let cur = x.as_str().unwrap_or("").to_string();
-                let shown = if cur.is_empty() { "Escolher…".to_string() } else { cur.rsplit('/').next().unwrap_or("").to_string() };
-                egui::ComboBox::from_id_salt((owner, name)).width(w).icon(caret).selected_text(shown).show_ui(ui, |ui| {
-                    if list.is_empty() { ui.label(RichText::new(if name == "object" { "Coloque as rodas dentro do carro na Hierarquia" } else if objects { "Nenhum objeto" } else { "Nenhum arquivo deste tipo no projeto" }).color(color::TEXT_MUTED)); }
-                    for p in list { if ui.selectable_label(*p == cur, p).clicked() { *x = json!(p); ch = true; } }
-                });
+                use crate::ds::textos::{comum, hier, insp};
+                let mut cur = x.as_str().unwrap_or("").to_string();
+                // So roda com a lista aberta.
+                let list = || -> Vec<String> {
+                    if name == "object" { f.kids.to_vec() }
+                    else if objects { f.objects.iter().map(|o| o.id.clone()).collect() }
+                    else { f.files.iter().filter(|p| exts.iter().any(|e| p.rsplit_once('.').is_some_and(|(_, x)| x == *e))).cloned().collect() }
+                };
+                let empty = if name == "object" { insp::RODAS_DICA } else if objects { insp::NENHUM_OBJETO } else { insp::NENHUM_ARQUIVO };
+                let ch = Picker::new(egui::Id::new((owner, name)), &mut cur, list).placeholder(comum::ESCOLHER).empty(empty).no_match(insp::SEM_RESULTADO)
+                    .hint(if objects { hier::BUSCAR } else { insp::BUSCAR_ARQUIVO }).file(!objects).width(w).show(ui).changed();
+                if ch { *x = json!(cur); }
                 return ch;
             }
             let mut t = x.as_str().unwrap_or("").to_string();
@@ -503,7 +504,7 @@ fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str) -> bool {
 }
 
 static SETTINGS: LazyLock<Value> = LazyLock::new(|| serde_json::to_value(schemars::schema_for!(forja_core::SceneSettings)).unwrap());
-pub fn settings(ui: &mut Ui, v: &mut Map<String, Value>) -> bool { fields(ui, &SETTINGS, &SETTINGS, v, "settings", &Files { files: &[], ids: &[], kids: &[], root: std::path::Path::new("") }) }
+pub fn settings(ui: &mut Ui, v: &mut Map<String, Value>) -> bool { fields(ui, &SETTINGS, &SETTINGS, v, "settings", &Files { files: &[], objects: &[], kids: &[], root: std::path::Path::new("") }) }
 
 pub fn dot(c: &forja_core::Components) -> Color32 {
     if c.camera.is_some() { color::INFO } else if c.light.is_some() { color::WARNING } else if c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { color::AI }
@@ -534,7 +535,6 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
         if ch { match serde_json::from_value(v) { Ok(s) => ed.edit(|x| x.settings = s), Err(e) => ed.say(Level::Error, e.to_string()) } }
         return;
     };
-    let (files, ids): (Vec<String>, Vec<String>) = (d.files.clone(), d.scene.objects.iter().map(|o| o.id.clone()).collect());
     let root = d.root.clone();
     let children: Vec<&GameObject> = d.scene.objects.iter().filter(|c| c.parent.as_ref() == Some(&o.id)).collect();
     let kids: Vec<String> = children.iter().map(|c| c.id.clone()).collect();
@@ -588,7 +588,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
             });
         });
         let comps = v["components"].as_object_mut().unwrap();
-        ch |= components(ui, comps, &Files { files: &files, ids: &ids, kids: &kids, root: &root });
+        ch |= components(ui, comps, &Files { files: &d.files, objects: &d.scene.objects, kids: &kids, root: &root });
         ui.painter().hline(ui.clip_rect().x_range(), ui.cursor().top(), egui::Stroke::new(1.0, color::BORDER_SUBTLE));
         ui.add_space(space::S12);
         if let Some((c, value)) = add_component(ui, comps) {
@@ -639,7 +639,7 @@ mod tests {
     #[test]
     fn fotos_dos_efeitos() {
         let Some(dir) = crate::ds::foto::pasta() else { return };
-        let f = Files { files: &[], ids: &[], kids: &[], root: std::path::Path::new("") };
+        let f = Files { files: &[], objects: &[], kids: &[], root: std::path::Path::new("") };
         for (nome, v) in [("visual", json!({"visual": {"preset": "por_do_sol", "saturation": 1.4}})), ("particulas", json!({"particles": {"preset": "fire", "size": 0.5}}))] {
             let mut comps = v.as_object().unwrap().clone();
             let img = crate::ds::foto::foto(320.0, 640.0, 6, |ui| {
