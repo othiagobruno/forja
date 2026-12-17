@@ -16,6 +16,7 @@ use forja_runtime::{EditMode, ForjaPlugin, OffscreenTarget};
 use panels::viewport;
 
 fn main() {
+    forja_runtime::thrift::lean();
     let mut ed = Ed::default();
     if let Some(p) = std::env::args().nth(1).filter(|a| !a.starts_with('-')) { ed.acts.push(Act::Open(p.into())); }
     let mut app = App::new();
@@ -36,7 +37,7 @@ fn main() {
         .insert_resource(ed)
         .init_resource::<viewport::View>()
         .add_systems(Startup, (setup, viewport::spawn_camera, app::wake_on_hub))
-        .add_systems(Update, (work, app::redesenho_bevy, viewport::shadows.after(work)))
+        .add_systems(Update, (work, app::redesenho_bevy))
         .add_systems(EguiPrimaryContextPass, (ui, panels::toolbar::drag_window).chain());
     if std::env::var_os("FORJA_EDITOR_TEST").is_some() { app.add_systems(Update, selftest::selftest.after(work)); }
     app.run();

@@ -15,7 +15,7 @@ pub fn attach(world: &mut World, e: Entity, id: &str, m: &Tilemap) {
     let mat = spawn::material(world, "#ffffff", 0.0, 1.0, 0.0, Some(&m.image), true);
     world.entity_mut(e).insert((MeshMaterial3d(mat), bevy::light::NotShadowCaster, Friction::new(m.friction).with_combine_rule(CoefficientCombine::Min), Restitution::new(0.0)));
     world.entity_mut(e).insert_if_new(CollisionEventsEnabled);
-    if m.pixel_art { flat::sharpen(world, &m.image); }
+    if m.pixel_art { thrift::sharpen(world, &m.image); }
     if world.contains_resource::<script::Scripts>() { script::with(world, |s| s.maps.insert(id.into(), Live { def: m.clone(), grid, dirty: false })); }
 }
 /// Refaz desenho e colisao depois que um script trocou blocos.

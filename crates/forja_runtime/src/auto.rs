@@ -1,7 +1,7 @@
 //! Execucao automatica sem janela: segue um roteiro, tira fotos e escreve um relatorio em JSON.
 use crate::{core::{InputEvent, RunPlan}, input::Input, *};
 use bevy::{app::{AppExit, ScheduleRunnerPlugin}, audio::AudioPlugin, input::touch::{TouchInput, TouchPhase}, log::LogPlugin,
-    render::{RenderPlugin, render_resource::TextureFormat, settings::WgpuSettings, view::screenshot::{Screenshot, save_to_disk}}, time::TimeUpdateStrategy, window::ExitCondition, winit::WinitPlugin};
+    render::{Render, RenderApp, RenderPlugin, RenderSystems, renderer::RenderDevice, render_resource::{PollType, TextureFormat}, settings::WgpuSettings, view::screenshot::{Screenshot, save_to_disk}}, time::TimeUpdateStrategy, window::ExitCondition, winit::WinitPlugin};
 use serde_json::{Value, json};
 use std::{path::{Path, PathBuf}, time::{Duration, Instant}};
 
@@ -47,6 +47,10 @@ pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool {
         .insert_resource(Sandbox)
         .insert_resource(SceneOverride(plan.scene.clone()))
         .add_plugins(ForjaPlugin);
+    // Sem janela nada segura o ritmo: os quadros se acumulam na fila da placa de video e ocupam centenas de MB.
+    if let Some(r) = app.get_sub_app_mut(RenderApp) {
+        r.add_systems(Render, (|d: Res<RenderDevice>| { let _ = d.poll(PollType::wait_indefinitely()); }).in_set(RenderSystems::PostCleanup));
+    }
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
     script::with(app.world(), |s| s.rng = plan.seed);
     let langs = core::lang::Langs::load(project, &core::ops::load_project(project).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
@@ -127,6 +131,9 @@ fn step(world: &mut World) {
             Some(Err(e)) => { script::error(world, format!("until: {e}")); a.plan.until = None; }
             _ => {}
         }
+        // So desenha perto das fotos: o resto da simulacao nao precisa da placa de video.
+        let draw = a.plan.until.is_some() || a.plan.screenshots.iter().any(|f| (t..=t + 4).contains(f));
+        for mut c in world.query::<&mut Camera>().iter_mut(world) { if c.is_active != draw { c.is_active = draw; } }
         if a.plan.screenshots.contains(&t) {
             let file = a.out.join(format!("frame_{t:05}.png"));
             a.shots.push(file.to_string_lossy().into());

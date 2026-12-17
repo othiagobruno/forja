@@ -20,20 +20,20 @@ pub struct Anim {
 }
 enum Src {
     Model { path: String, players: Vec<Entity> },
-    Sheet { def: Sprite, at: f32, shown: Option<(u32, bool, bool)> },
+    Sheet { flip: (bool, bool), at: f32, shown: Option<(u32, bool, bool)> },
 }
 impl Anim {
     fn new(src: Src, name: Option<&String>, speed: f32) -> Self {
         Self { src, name: name.cloned().unwrap_or_default(), speed, once: false, fade: 0.0, pending: name.is_some(), done: false }
     }
     pub fn model(m: &core::Model) -> Self { Self::new(Src::Model { path: m.path.clone(), players: vec![] }, m.animation.as_ref(), m.animation_speed) }
-    pub fn sheet(s: &Sprite) -> Self { Self::new(Src::Sheet { def: s.clone(), at: 0.0, shown: None }, s.animation.as_ref().or(s.animations.first().map(|a| &a.name)), 1.0) }
+    pub fn sheet(s: &Sprite) -> Self { Self::new(Src::Sheet { flip: (s.flip_x, s.flip_y), at: 0.0, shown: None }, s.animation.as_ref().or(s.animations.first().map(|a| &a.name)), 1.0) }
     /// Pedir de novo a mesma animacao nao a recomeca: da para chamar em todo on_update.
     pub fn play(&mut self, name: &str, fade: f32, once: bool) {
         if self.name == name && self.once == once && !self.done { return; }
         (self.name, self.fade, self.once, self.pending, self.done) = (name.into(), fade.max(0.0), once, true, false);
     }
-    pub fn flip(&mut self, x: bool, y: bool) { if let Src::Sheet { def, .. } = &mut self.src { (def.flip_x, def.flip_y) = (x, y); } }
+    pub fn flip(&mut self, x: bool, y: bool) { if let Src::Sheet { flip, .. } = &mut self.src { *flip = (x, y); } }
 }
 
 /// Grafo de animacao de cada arquivo, dividido por todos os objetos que usam o mesmo modelo.
@@ -42,6 +42,13 @@ struct Rigs { files: HashMap<String, Handle<Gltf>>, ready: HashMap<String, Rig> 
 struct Rig { graph: Handle<AnimationGraph>, clips: Vec<(String, AnimationNodeIndex)> }
 
 pub fn plugin(app: &mut App) { app.init_resource::<Rigs>().add_systems(Update, (models, sheets)); }
+
+/// Solta os modelos que a cena nao usa.
+pub fn keep(world: &mut World, models: &std::collections::HashSet<&str>) {
+    let mut r = world.resource_mut::<Rigs>();
+    r.files.retain(|p, _| models.contains(p.as_str()));
+    r.ready.retain(|p, _| models.contains(p.as_str()));
+}
 
 fn unknown(sc: &script::Scripts, id: &str, name: &str, file: &str, all: Vec<String>) {
     let has = if all.is_empty() { "O arquivo não tem animações.".into() } else { format!("Use: {}.", all.join(", ")) };
@@ -121,7 +128,7 @@ pub fn speed(world: &mut World, e: Entity, v: f32) {
 fn sheets(mut q: Query<(&Obj, &mut Anim, &mut Mesh3d)>, time: Res<Time>, mut cache: ResMut<spawn::Cache>, mut meshes: ResMut<Assets<Mesh>>, sc: Res<script::Scripts>) {
     for (obj, mut a, mut mesh) in &mut q {
         let a = &mut *a;
-        let Src::Sheet { def, at, shown } = &mut a.src else { continue };
+        let (Src::Sheet { flip, at, shown }, Some(def)) = (&mut a.src, &obj.def.components.sprite) else { continue };
         let (first, last) = if a.name.is_empty() { (0, def.frames() - 1) } else {
             match def.animations.iter().find(|c| c.name == a.name) {
                 Some(c) => (c.from, c.to.max(c.from)),
@@ -135,7 +142,7 @@ fn sheets(mut q: Query<(&Obj, &mut Anim, &mut Mesh3d)>, time: Res<Time>, mut cac
         let n = (last - first + 1) as f32;
         let k = if a.once { at.clamp(0.0, n - 1.0) } else { at.rem_euclid(n) };
         if a.once && !a.done && *at >= n { a.done = true; sc.shared.lock().unwrap().ended.push((obj.def.id.clone(), a.name.clone())); }
-        let want = (first + (k as u32).min(last - first), def.flip_x, def.flip_y);
-        if *shown != Some(want) { *shown = Some(want); mesh.0 = spawn::quad(&mut cache, &mut meshes, def, want.0); }
+        let want = (first + (k as u32).min(last - first), flip.0, flip.1);
+        if *shown != Some(want) { *shown = Some(want); mesh.0 = spawn::quad(&mut cache, &mut meshes, def, want); }
     }
 }

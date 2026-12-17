@@ -1,0 +1,120 @@
+//! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
+use crate::*;
+use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::ImageSampler, light::{DirectionalLightShadowMap, PointLightShadowMap}, render::RenderApp};
+use std::collections::HashSet;
+
+/// Imagens pedidas com pixel_art: sem suavizar.
+#[derive(Resource, Default)]
+struct Sharp(HashSet<String>);
+/// O jogo roda sem placa de video (testes): os pontos das imagens nao servem para nada.
+#[derive(Resource)]
+struct Blind(bool);
+
+/// Sombra do sol no jogo.
+const SHADOW: usize = 2048;
+/// Editor parado: pesa 24 MB a menos e ninguem ve a diferenca.
+const EDIT_SHADOW: usize = 1024;
+const LAMP_SHADOW: usize = 1024;
+/// A Bevy reserva a textura de sombra mesmo sem nenhuma luz com sombra; assim ela custa quase nada.
+const NONE: usize = 16;
+
+pub fn plugin(app: &mut App) {
+    let blind = app.get_sub_app(RenderApp).is_none();
+    app.init_resource::<Sharp>().insert_resource(Blind(blind))
+        .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
+        .add_systems(PostUpdate, (images.after(AssetEventSystems), shadows));
+}
+
+/// Marca a imagem como nitida. Se ela ja foi para a placa de video, carrega de novo.
+pub fn sharpen(world: &mut World, path: &str) {
+    let Some(mut s) = world.get_resource_mut::<Sharp>() else { return };
+    if !s.0.insert(path.into()) { return; }
+    let server = world.resource::<AssetServer>();
+    if server.get_handle::<Image>(path.to_string()).is_some_and(|h| server.is_loaded(h.id())) { server.reload(path.to_string()); }
+}
+
+/// Imagem de arquivo: depois de enviada para a placa de video, a copia na memoria comum e descartada.
+fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mut mats: ResMut<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>, sharp: Res<Sharp>, blind: Res<Blind>) {
+    let Some(server) = server else { return };
+    for e in ev.read() {
+        let (id, again) = match e { AssetEvent::Added { id } => (*id, false), AssetEvent::Modified { id } => (*id, true), _ => continue };
+        let Some(path) = server.get_path(id) else { continue };
+        // Sem evento de mudanca: o envio para a placa acontece ainda neste quadro.
+        let Some(i) = all.get_mut_untracked(id) else { continue };
+        if path.label().is_none() && sharp.0.contains(&path.path().to_string_lossy().replace('\\', "/")) { i.sampler = ImageSampler::nearest(); }
+        if blind.0 { i.data = None; } else { i.asset_usage = RenderAssetUsages::RENDER_WORLD; }
+        if !again { continue; }
+        // O material guarda a textura antiga na placa de video ate ser tocado.
+        let users: Vec<_> = mats.iter().filter(|(_, m)| m.base_color_texture.as_ref().is_some_and(|h| h.id() == id)).map(|(id, _)| id).collect();
+        for m in users { if let Some(mut m) = mats.get_mut(m) { let t = m.base_color_texture.take(); m.base_color_texture = t; } }
+    }
+}
+
+/// So reserva as texturas de sombra quando a cena tem uma luz que usa. Unico lugar que muda esses tamanhos.
+fn shadows(edit: Option<Res<EditMode>>, sun: Query<&DirectionalLight>, lamp: Query<&PointLight>, spot: Query<&SpotLight>, mut big: ResMut<DirectionalLightShadowMap>, mut cube: ResMut<PointLightShadowMap>) {
+    // Holofotes dividem a textura do sol.
+    let want = if sun.iter().any(|l| l.shadow_maps_enabled) || spot.iter().any(|l| l.shadow_maps_enabled) { if edit.is_some() { EDIT_SHADOW } else { SHADOW } } else { NONE };
+    if big.size != want { big.size = want; }
+    let want = if lamp.iter().any(|l| l.shadow_maps_enabled) { LAMP_SHADOW } else { NONE };
+    if cube.size != want { cube.size = want; }
+}
+
+/// No Mac, o sistema segura a memoria ja liberada "por garantia": com imagens grandes, mais de 100 MB parados.
+/// Esta opcao devolve na hora, mas so vale se existir antes de o programa comecar; por isso ele se reabre uma vez.
+/// Chamar na primeira linha do main.
+pub fn lean() {
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::process::CommandExt;
+        const KEY: &str = "MallocSpaceEfficient";
+        if std::env::var_os(KEY).is_some() { return; }
+        let Ok(exe) = std::env::current_exe() else { return };
+        // So volta daqui se nao conseguir reabrir; nesse caso o programa segue como estava.
+        let _ = std::process::Command::new(exe).args(std::env::args_os().skip(1)).env(KEY, "1").exec();
+    }
+}
+
+/// So o guardado para reaproveitar ainda segura este item.
+pub fn idle<T: Asset>(h: &Handle<T>) -> bool { matches!(h, Handle::Strong(a) if std::sync::Arc::strong_count(a) == 1) }
+
+/// Arquivos que uma cena usa: modelos e imagens.
+pub fn files(s: &core::Scene) -> (HashSet<&str>, HashSet<&str>) {
+    let (mut models, mut images) = (HashSet::new(), HashSet::new());
+    for c in s.objects.iter().map(|o| &o.components) {
+        models.extend(c.model.as_ref().map(|m| m.path.as_str()));
+        images.extend([c.sprite.as_ref().map(|x| &x.image), c.tilemap.as_ref().map(|x| &x.image), c.mesh.as_ref().and_then(|x| x.texture.as_ref())].into_iter().flatten().map(String::as_str));
+    }
+    (models, images)
+}
+
+/// Depois de montar uma cena: solta o que so a anterior usava.
+pub fn sweep(world: &mut World) {
+    world.resource_mut::<spawn::Cache>().sweep();
+    world.resource_scope(|world, mut cur: Mut<Current>| {
+        let cur = &mut *cur;
+        let Some(s) = &cur.scene else { return };
+        let (models, images) = files(s);
+        cur.files.retain(|(p, _)| p.ends_with(".rhai") || models.contains(p.as_str()) || images.contains(p.as_str()));
+        anim::keep(world, &models);
+        hull::keep(world, &models);
+        if let Some(mut s) = world.get_resource_mut::<Sharp>() { s.0.retain(|p| images.contains(p.as_str())); }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn varredura_solta_so_o_que_ninguem_usa() {
+        let mut w = World::new();
+        w.init_resource::<spawn::Cache>();
+        w.init_resource::<Assets<Mesh>>();
+        w.init_resource::<Assets<StandardMaterial>>();
+        let used = spawn::mesh(&mut w, core::Shape::Box, [1.0; 3]);
+        let lost = spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3]).id();
+        w.resource_mut::<spawn::Cache>().sweep();
+        assert_eq!(spawn::mesh(&mut w, core::Shape::Box, [1.0; 3]), used, "quem esta em uso continua dividido");
+        assert_ne!(spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3]).id(), lost, "a esfera sem dono saiu");
+    }
+}

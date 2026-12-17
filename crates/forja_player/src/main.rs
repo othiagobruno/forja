@@ -1,5 +1,6 @@
 //! Uso interno da CLI: `forja_player <projeto>` abre a janela; com `--plan arquivo --out pasta`, executa sem janela.
 fn main() {
+    forja_runtime::thrift::lean();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let opt = |n: &str| args.iter().position(|a| a == n).and_then(|i| args.get(i + 1)).cloned();
     let project = args.first().filter(|a| !a.starts_with('-')).cloned();

@@ -13,6 +13,14 @@ fn remember<T: Clone>(map: &mut HashMap<String, T>, key: String, v: &T) {
     map.insert(key, v.clone());
 }
 
+impl Cache {
+    /// Solta formas e materiais que nenhum objeto usa mais.
+    pub fn sweep(&mut self) {
+        self.meshes.retain(|_, h| !thrift::idle(h));
+        self.materials.retain(|_, h| !thrift::idle(h));
+    }
+}
+
 pub fn color(s: &str) -> Color {
     let [r, g, b, a] = parse_color(s).unwrap_or([1.0, 0.0, 1.0, 1.0]);
     Color::srgba(r, g, b, a)
@@ -95,7 +103,6 @@ pub fn clear(world: &mut World) {
     let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<fx::Particle>, With<fx::OneShot>, With<joint::Pin>, With<trail::Ribbon>)>>().iter(world).collect();
     for e in all { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
     world.resource_mut::<Index>().0.clear();
-    hull::clear(world);
     script::reset(world);
 }
 
@@ -136,7 +143,7 @@ pub fn link(world: &mut World, o: &GameObject) {
 
 /// Copia um molde, com tudo que esta dentro dele.
 pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
-    let Some(scene) = world.resource::<Current>().scene.clone() else { return };
+    let Some(scene) = &world.resource::<Current>().scene else { return };
     let mut family = vec![id.to_string()];
     let mut i = 0;
     while i < family.len() {
@@ -154,9 +161,9 @@ pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
         o.id = name(f);
         // Juntas entre partes do mesmo molde ligam as partes da copia.
         if let Some(t) = o.components.joint.as_mut().and_then(|j| j.to.as_mut()) && family.contains(t) { *t = name(t); }
-        object(world, o.clone());
         made.push(o);
     }
+    for o in &made { object(world, o.clone()); }
     for o in &made { link(world, o); }
     for o in &made { join(world, o); }
 }
@@ -172,10 +179,10 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
 
     if let Some(m) = &c.mesh { mesh_parts(world, e, m); }
     if let Some(s) = &c.sprite {
-        let h = world.resource_scope(|w, mut cache: Mut<Cache>| quad(&mut cache, &mut w.resource_mut::<Assets<bevy::prelude::Mesh>>(), s, 0));
+        let h = world.resource_scope(|w, mut cache: Mut<Cache>| quad(&mut cache, &mut w.resource_mut::<Assets<bevy::prelude::Mesh>>(), s, (0, s.flip_x, s.flip_y)));
         let mat = material(world, &s.color, 0.0, 1.0, 0.0, Some(&s.image), true);
         world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat), bevy::light::NotShadowCaster, anim::Anim::sheet(s)));
-        if s.pixel_art { flat::sharpen(world, &s.image); }
+        if s.pixel_art { thrift::sharpen(world, &s.image); }
     }
     if let Some(m) = &c.tilemap { tilemap::attach(world, e, &id, m); }
     if let Some(m) = &c.model {
@@ -230,14 +237,14 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     e
 }
 /// Retangulo que mostra um quadro da imagem. Objetos no mesmo quadro dividem a malha, e o motor desenha todos de uma vez.
-pub fn quad(cache: &mut Cache, meshes: &mut Assets<bevy::prelude::Mesh>, s: &core::Sprite, frame: u32) -> Handle<bevy::prelude::Mesh> {
-    let k = format!("quad{}x{}:{}x{}:{frame}:{}{}{}", s.width, s.height, s.columns, s.rows, s.flip_x as u8, s.flip_y as u8, s.pixel_art as u8);
+pub fn quad(cache: &mut Cache, meshes: &mut Assets<bevy::prelude::Mesh>, s: &core::Sprite, (frame, flip_x, flip_y): (u32, bool, bool)) -> Handle<bevy::prelude::Mesh> {
+    let k = format!("quad{}x{}:{}x{}:{frame}:{}{}{}", s.width, s.height, s.columns, s.rows, flip_x as u8, flip_y as u8, s.pixel_art as u8);
     if let Some(h) = cache.meshes.get(&k) { return h.clone(); }
     let (c, r) = (s.columns.max(1), s.rows.max(1));
     let (mut x, mut y, mut w, mut h) = ((frame % c) as f32 / c as f32, (frame / c % r) as f32 / r as f32, 1.0 / c as f32, 1.0 / r as f32);
     // Com a imagem suavizada, uma folga minima evita que a borda do quadro vizinho apareca.
     if !s.pixel_art && c * r > 1 { (x, y, w, h) = (x + w * 0.004, y + h * 0.004, w * 0.992, h * 0.992); }
-    let ((u0, u1), (v0, v1)) = (if s.flip_x { (x + w, x) } else { (x, x + w) }, if s.flip_y { (y + h, y) } else { (y, y + h) });
+    let ((u0, u1), (v0, v1)) = (if flip_x { (x + w, x) } else { (x, x + w) }, if flip_y { (y + h, y) } else { (y, y + h) });
     // Mesma ordem de cantos do Rectangle: direita-cima, esquerda-cima, esquerda-baixo, direita-baixo.
     let m = bevy::prelude::Mesh::from(Rectangle::new(s.width, s.height)).with_inserted_attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_0, vec![[u1, v0], [u0, v0], [u0, v1], [u1, v1]]);
     let m = meshes.add(m);

@@ -6,7 +6,9 @@ use std::{collections::{BTreeMap, BTreeSet, HashSet}, sync::{Arc, Mutex}};
 type R<T> = Result<T, Box<EvalAltResult>>;
 
 #[derive(Clone, Default)]
-pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, grounded: bool, tags: Vec<String>, parent: Option<Transform>, anim: Option<String>, alpha: Option<f32>, going: Option<bool> }
+pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, grounded: bool, tags: Vec<String>, parent: Option<Transform>, anim: Option<String>, alpha: Option<f32>, going: Option<bool>,
+    /// Passo em que o objeto foi visto pela ultima vez
+    seen: u64 }
 impl State {
     fn world(&self) -> Transform { let t = Transform { translation: self.pos, rotation: spawn::rotation(self.rot.into()), scale: self.scale }; self.parent.map_or(t, |p| p * t) }
     /// No mundo, mesmo que o objeto seja filho de outro.
@@ -34,6 +36,7 @@ pub struct Shared {
     /// Script que esta rodando agora, e as chamadas marcadas de cada objeto.
     current: Option<(String, Arc<AST>)>,
     timers: BTreeMap<String, Vec<Timer>>,
+    step: u64,
     pub rng: u64,
     next: u64,
     cmds: Vec<Cmd>,
@@ -459,12 +462,23 @@ fn snapshot(world: &mut World) {
     let sh = world.resource::<Scripts>().shared.clone();
     let mut q = world.query::<(&Obj, &Transform, Option<&LinearVelocity>, Option<&ChildOf>, Option<&anim::Anim>, Option<&fade::Opacity>, Option<&nav::Agent>)>();
     let mut s = sh.lock().unwrap();
-    let mut old = std::mem::take(&mut s.objs);
+    let s = &mut *s;
+    s.step += 1;
     for (o, t, v, up, an, op, go) in q.iter(world) {
         let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ);
-        let grounded = old.remove(&o.def.id).is_some_and(|p| p.grounded);
-        s.objs.insert(o.def.id.clone(), State { pos: t.translation, rot: Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, scale: t.scale, vel: v.map(|v| v.0).unwrap_or_default(), grounded, tags: o.def.tags.clone(), parent: up.map(|p| joint::pose(world, p.parent())), anim: an.map(|a| a.name.clone()), alpha: op.map(|a| a.0), going: go.map(|g| g.going()) });
+        // Quem ja estava na lista e atualizado no lugar: quase nada e copiado por passo.
+        if !s.objs.contains_key(&o.def.id) { s.objs.insert(o.def.id.clone(), State::default()); }
+        let n = s.objs.get_mut(&o.def.id).expect("acabou de entrar");
+        (n.pos, n.rot, n.scale, n.seen) = (t.translation, Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, t.scale, s.step);
+        n.vel = v.map(|v| v.0).unwrap_or_default();
+        n.parent = up.map(|p| joint::pose(world, p.parent()));
+        n.alpha = op.map(|a| a.0);
+        n.going = go.map(|g| g.going());
+        if n.tags != o.def.tags { n.tags.clone_from(&o.def.tags); }
+        match (&mut n.anim, an) { (Some(n), Some(a)) => if *n != a.name { n.clone_from(&a.name); }, (n, a) => *n = a.map(|a| a.name.clone()) }
     }
+    let now = s.step;
+    s.objs.retain(|_, o| o.seen == now);
     s.time += world.resource::<Time<Fixed>>().timestep().as_secs_f32();
     if s.templates.is_empty() && let Some(c) = &world.resource::<Current>().scene { s.templates = c.objects.iter().map(|o| o.id.clone()).collect(); }
 }
@@ -570,7 +584,7 @@ pub fn run(world: &mut World) {
 }
 
 fn apply(world: &mut World) {
-    let (cmds, objs) = with(world, |s| { let s = &mut *s; s.maps.retain(|id, _| s.objs.contains_key(id)); (std::mem::take(&mut s.cmds), s.objs.clone()) });
+    let (cmds, objs) = with(world, |s| { let s = &mut *s; s.maps.retain(|id, _| s.objs.contains_key(id)); (std::mem::take(&mut s.cmds), std::mem::take(&mut s.objs)) });
     for c in cmds {
         let ent = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();
         match c {
@@ -632,6 +646,7 @@ fn apply(world: &mut World) {
             Cmd::Sound(p, v) => fx::sound(world, &p, v, false, None),
         }
     }
+    with(world, |s| s.objs = objs);
 }
 fn ui_parts(world: &World, e: Entity) -> Vec<Entity> {
     let Some(o) = world.get::<fx::Owns>(e) else { return vec![] };

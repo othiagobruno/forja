@@ -25,7 +25,7 @@ pub fn plugin(app: &mut App) { app.add_systems(FixedUpdate, simulate.after(scrip
 
 /// `car` e o id do objeto na cena; numa copia de molde as rodas se chamam "copia/roda".
 pub fn attach(world: &mut World, e: Entity, car: &str, def: &core::Vehicle) {
-    let objs = world.resource::<Current>().scene.as_ref().map(|s| s.objects.clone()).unwrap_or_default();
+    let objs = world.resource::<Current>().scene.as_ref().map_or(&[][..], |s| &s.objects);
     let wheels: Vec<Wheel> = def.wheels.iter().filter_map(|w| {
         let o = objs.iter().find(|o| o.id == w.object)?;
         let id = if car.contains('#') { format!("{car}/{}", w.object) } else { w.object.clone() };

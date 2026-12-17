@@ -1,7 +1,6 @@
 //! Motor da Forja: carrega um projeto, monta a cena e executa fisica, scripts, entrada e interface.
 mod anim;
 pub mod auto;
-mod flat;
 mod fx;
 mod hull;
 mod input;
@@ -11,6 +10,7 @@ pub mod nav;
 mod ray;
 pub mod script;
 mod spawn;
+pub mod thrift;
 mod tilemap;
 mod trail;
 mod tween;
@@ -100,7 +100,6 @@ impl Plugin for ForjaPlugin {
             .init_asset::<ProjectAsset>().init_asset::<SceneAsset>().init_asset::<ScriptAsset>()
             .init_asset_loader::<ProjectLoader>().init_asset_loader::<SceneLoader>().init_asset_loader::<ScriptLoader>()
             .insert_resource(Time::<Fixed>::from_hz(60.0))
-            .insert_resource(bevy::light::DirectionalLightShadowMap { size: SHADOW_MAP })
             .init_resource::<Flow>().init_resource::<Index>().init_resource::<Current>()
             .init_resource::<Screen>().init_resource::<SceneOverride>()
             .init_resource::<spawn::Cache>()
@@ -108,7 +107,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, flow)
-            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, fade::plugin, trail::plugin, anim::plugin, flat::plugin, nav::plugin));
+            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, fade::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin));
     }
 }
 
@@ -120,9 +119,6 @@ fn clear_messages_while_paused(time: Res<Time<Virtual>>, mut reg: ResMut<bevy::e
     use bevy::ecs::message::ShouldUpdateMessages;
     if time.is_paused() && reg.should_update == ShouldUpdateMessages::Waiting { reg.should_update = ShouldUpdateMessages::Ready; }
 }
-
-/// Tamanho do mapa de sombra do sol no jogo.
-pub const SHADOW_MAP: usize = 2048;
 
 /// Troca a cena em execucao. Tambem serve para recarregar a atual.
 pub fn open_scene(world: &mut World, name: &str) {
@@ -137,6 +133,7 @@ pub fn open_scene(world: &mut World, name: &str) {
 pub fn show_scene(world: &mut World, scene: core::Scene) {
     spawn::clear(world);
     spawn::scene(world, scene);
+    thrift::sweep(world);
 }
 
 fn screen_size(mut s: ResMut<Screen>, w: Query<&Window>, off: Option<Res<OffscreenTarget>>) {
@@ -167,11 +164,10 @@ fn flow(world: &mut World) {
                 for o in &s.0.objects {
                     let c = &o.components;
                     if let Some(x) = &c.script && !world.contains_resource::<DiskRoot>() { files.push((x.path.clone(), server.load::<ScriptAsset>(x.path.clone()).untyped())); }
-                    if let Some(x) = &c.model { files.push((x.path.clone(), server.load::<bevy::gltf::Gltf>(x.path.clone()).untyped())); }
-                    for i in [c.sprite.as_ref().map(|x| &x.image), c.tilemap.as_ref().map(|x| &x.image), c.mesh.as_ref().and_then(|x| x.texture.as_ref())].into_iter().flatten() {
-                        files.push((i.clone(), server.load::<Image>(i.clone()).untyped()));
-                    }
                 }
+                let (models, images) = thrift::files(&s.0);
+                files.extend(models.into_iter().map(|p| (p.to_string(), server.load::<bevy::gltf::Gltf>(p.to_string()).untyped())));
+                files.extend(images.into_iter().map(|p| (p.to_string(), server.load::<Image>(p.to_string()).untyped())));
                 world.resource_mut::<Current>().name = name;
                 Flow::Files { scene: h, files }
             } else { Flow::Scene(name, h) }
@@ -189,6 +185,7 @@ fn flow(world: &mut World) {
                 // Segura os arquivos na memoria: os moldes podem precisar deles mais tarde.
                 world.resource_mut::<Current>().files = files;
                 spawn::scene(world, def);
+                thrift::sweep(world);
                 Flow::Warmup(5)
             }
         }

@@ -14,7 +14,8 @@ struct Changed(std::collections::HashSet<String>);
 pub fn plugin(app: &mut App) {
     app.init_resource::<Shapes>().init_resource::<Changed>().add_systems(Update, (notice, refit).chain());
 }
-pub fn clear(world: &mut World) { world.resource_mut::<Shapes>().0.clear(); }
+/// Solta as formas dos modelos que a cena nao usa.
+pub fn keep(world: &mut World, models: &std::collections::HashSet<&str>) { world.resource_mut::<Shapes>().0.retain(|(p, _), _| models.contains(p.as_str())); }
 /// Esquece as formas de um arquivo; as outras continuam guardadas.
 fn forget(shapes: &mut HashMap<(String, bool), Collider>, path: &str) { shapes.retain(|(p, _), _| p != path); }
 
