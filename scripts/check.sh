@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-6}"
 echo "== jobs: $CARGO_BUILD_JOBS"
+# Engine generica (AGENTS.md): por enquanto so avisa; com GUARDA_ESTRITO=1 barra.
+sh scripts/guarda-generico.sh
 cargo check --workspace --all-targets
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
