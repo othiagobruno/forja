@@ -229,10 +229,12 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
 }
 /// Retangulo que mostra um quadro da imagem. Objetos no mesmo quadro dividem a malha, e o motor desenha todos de uma vez.
 pub fn quad(cache: &mut Cache, meshes: &mut Assets<bevy::prelude::Mesh>, s: &core::Sprite, frame: u32) -> Handle<bevy::prelude::Mesh> {
-    let k = format!("quad{}x{}:{}x{}:{frame}:{}{}", s.width, s.height, s.columns, s.rows, s.flip_x as u8, s.flip_y as u8);
+    let k = format!("quad{}x{}:{}x{}:{frame}:{}{}{}", s.width, s.height, s.columns, s.rows, s.flip_x as u8, s.flip_y as u8, s.pixel_art as u8);
     if let Some(h) = cache.meshes.get(&k) { return h.clone(); }
     let (c, r) = (s.columns.max(1), s.rows.max(1));
-    let (x, y, w, h) = ((frame % c) as f32 / c as f32, (frame / c % r) as f32 / r as f32, 1.0 / c as f32, 1.0 / r as f32);
+    let (mut x, mut y, mut w, mut h) = ((frame % c) as f32 / c as f32, (frame / c % r) as f32 / r as f32, 1.0 / c as f32, 1.0 / r as f32);
+    // Com a imagem suavizada, uma folga minima evita que a borda do quadro vizinho apareca.
+    if !s.pixel_art && c * r > 1 { (x, y, w, h) = (x + w * 0.004, y + h * 0.004, w * 0.992, h * 0.992); }
     let ((u0, u1), (v0, v1)) = (if s.flip_x { (x + w, x) } else { (x, x + w) }, if s.flip_y { (y + h, y) } else { (y, y + h) });
     // Mesma ordem de cantos do Rectangle: direita-cima, esquerda-cima, esquerda-baixo, direita-baixo.
     let m = bevy::prelude::Mesh::from(Rectangle::new(s.width, s.height)).with_inserted_attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_0, vec![[u1, v0], [u0, v0], [u0, v1], [u1, v1]]);

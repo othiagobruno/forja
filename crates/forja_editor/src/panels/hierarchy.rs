@@ -72,7 +72,7 @@ pub fn delete(ed: &mut Ed) {
     if let Some(id) = ed.selected.take() { let f = family(ed, &id); ed.edit(|s| s.objects.retain(|o| !f.contains(&o.id))); ed.commit(true); }
 }
 /// Objeto criado pelo jogo nao esta na cena: avisa em vez de fingir que mudou.
-fn read_only(ed: &mut Ed) -> bool { let b = ed.born().is_some(); if b { ed.say(Level::Info, "Este objeto foi criado pelo jogo e some ao parar. Mude o molde dele."); } b }
+fn read_only(ed: &mut Ed) -> bool { let b = ed.born().is_some(); if b { ed.say(Level::Info, textos::ao_vivo::CRIADO_AVISO); } b }
 pub fn duplicate(ed: &mut Ed) {
     if read_only(ed) { return; }
     let Some(id) = ed.selected.clone() else { return };
@@ -248,6 +248,7 @@ fn select(ed: &mut Ed, id: Option<String>) {
 fn seen(ed: &Ed) -> Vec<&GameObject> { ed.doc.iter().flat_map(|d| &d.scene.objects).filter(|o| !ed.live.gone.contains(&o.id)).chain(&ed.live.born).collect() }
 
 pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
+    if ed.doc.is_none() { return; }
     let area = ui.max_rect();
     if ui.input(|i| i.pointer.any_pressed()) { ed.tree.focus = ui.input(|i| i.pointer.interact_pos()).is_some_and(|p| area.contains(p)); }
     let mut new = None;
@@ -376,7 +377,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                     if item(ui, "Duplicar", "⌘D") { act = Some(Do::Duplicate); }
                     ui.add_enabled_ui(edit, |ui| ui.menu_button("Adicionar dentro", |ui| if let Some((b, c)) = choose(ui) { act = Some(Do::Inside(o.id.clone(), b, c)); }));
                     if item(ui, if o.active { "Transformar em molde" } else { "Usar como objeto normal" }, "") { act = Some(Do::Template(!o.active)); }
-                    if born { if ui.button("Ver o molde").clicked() { pick = o.id.split('#').next().map(Into::into); } }
+                    if born { if ui.button(textos::ao_vivo::VER_MOLDE).clicked() { pick = o.id.split('#').next().map(Into::into); } }
                     else if ed.mode != Mode::Edit {
                         ui.separator();
                         if ui.button(textos::ao_vivo::GUARDAR_ESTADO).clicked() { act = Some(Do::Keep); }

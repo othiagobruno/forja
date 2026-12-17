@@ -88,7 +88,7 @@ fn unfold(ui: &mut Ui, key: &str, body: impl FnOnce(&mut Ui)) {
 }
 
 /// O que os seletores oferecem: arquivos do projeto, objetos da cena e filhos do objeto atual.
-pub struct Files<'a> { pub files: &'a [String], pub ids: &'a [String], pub kids: &'a [String] }
+pub struct Files<'a> { pub files: &'a [String], pub ids: &'a [String], pub kids: &'a [String], pub root: &'a std::path::Path }
 /// Componente guardado por Copiar valores.
 #[derive(Clone)]
 struct Clip { name: String, value: Value }
@@ -168,7 +168,7 @@ fn put(comps: &mut Map<String, Value>, name: &str, value: Option<Value>, kids: &
     }
     comps.insert(name.into(), v);
 }
-fn item_name(list: &str) -> &str { if list == "wheels" { "Roda" } else { "Item" } }
+fn item_name(list: &str) -> &str { match list { "wheels" => "Roda", "animations" => "Animação", _ => "Item" } }
 /// Lista de itens com campos proprios, como as rodas do carro.
 fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, name: &str, f: &Files) -> bool {
     let mut a = v.get(name).and_then(Value::as_array).cloned().unwrap_or_default();
@@ -186,7 +186,7 @@ fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, nam
     if let Some(i) = gone { a.remove(i); ch = true; }
     if ui.button((icon(ph::PLUS), "Adicionar")).clicked() {
         let free = f.kids.iter().find(|k| !a.iter().any(|x| x["object"] == json!(k))).cloned().unwrap_or_default();
-        a.push(json!({"object": free}));
+        a.push(match name { "animations" => json!({"name": format!("animacao_{}", a.len() + 1), "from": 0, "to": 0}), _ => json!({"object": free}) });
         ch = true;
     }
     if ch { v.insert(name.into(), Value::Array(a)); }
@@ -208,10 +208,11 @@ pub fn fields(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Val
             continue;
         }
         row(ui, |ui| {
-            let t = named(name, kind(s));
+            let t = if owner == "animations" && name == "to" { label("to_frame") } else { named(name, kind(s)) };
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
             self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{help}") });
             let on = v.get(name).is_some_and(|x| !x.is_null());
+            if name == "animation" { changed |= clips(ui, v, owner, f); return; }
             if optional {
                 let mut b = on;
                 if ui.add(Switch::new(&mut b, t)).changed() {
@@ -225,6 +226,32 @@ pub fn fields(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Val
         });
     }
     changed
+}
+/// Escolha da animacao pelo nome: do arquivo do modelo, ou da lista do sprite.
+fn clips(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -> bool {
+    let all: Vec<String> = match owner {
+        "model" => v["path"].as_str().map(|p| clip_names(&f.root.join(p))).unwrap_or_default(),
+        _ => v.get("animations").and_then(Value::as_array).into_iter().flatten().filter_map(|a| Some(a["name"].as_str()?.to_string())).collect(),
+    };
+    let none = label("sem_animacao");
+    // Cenas antigas guardam o numero: mostra o nome dele.
+    let cur = v.get("animation").and_then(|x| x.as_str().map(Into::into).or_else(|| x.as_u64().map(|n| n.to_string()))).map(|c: String| if all.contains(&c) { c } else { c.parse().ok().and_then(|n: usize| all.get(n).cloned()).unwrap_or(c) });
+    let mut ch = false;
+    egui::ComboBox::from_id_salt((owner, "animation")).width(ui.available_width()).icon(caret).selected_text(cur.as_deref().unwrap_or(none)).show_ui(ui, |ui| {
+        if ui.selectable_label(cur.is_none(), none).clicked() { v.shift_remove("animation"); ch = true; }
+        for a in &all { if ui.selectable_label(cur.as_ref() == Some(a), a).clicked() { v.insert("animation".into(), json!(a)); ch = true; } }
+    });
+    ch
+}
+/// Le os nomes uma vez por versao do arquivo: o inspetor passa aqui a cada quadro.
+fn clip_names(p: &std::path::Path) -> Vec<String> {
+    type Seen = std::collections::HashMap<std::path::PathBuf, (Option<std::time::SystemTime>, Vec<String>)>;
+    static SEEN: LazyLock<std::sync::Mutex<Seen>> = LazyLock::new(Default::default);
+    let when = std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    let mut s = SEEN.lock().unwrap();
+    let e = s.entry(p.into()).or_default();
+    if when.is_none() || e.0 != when { *e = (when, forja_core::glb::animations(p).unwrap_or_default()); }
+    e.1.clone()
 }
 fn blank(s: &Value) -> Value {
     match kind(s) { "number" => json!(10.0), "integer" => json!(0), "boolean" => json!(true), "array" => json!(vec![1.0; s["minItems"].as_u64().unwrap_or(3) as usize]),
@@ -354,7 +381,7 @@ fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str) -> bool {
 }
 
 static SETTINGS: LazyLock<Value> = LazyLock::new(|| serde_json::to_value(schemars::schema_for!(forja_core::SceneSettings)).unwrap());
-pub fn settings(ui: &mut Ui, v: &mut Map<String, Value>) -> bool { fields(ui, &SETTINGS, &SETTINGS, v, "settings", &Files { files: &[], ids: &[], kids: &[] }) }
+pub fn settings(ui: &mut Ui, v: &mut Map<String, Value>) -> bool { fields(ui, &SETTINGS, &SETTINGS, v, "settings", &Files { files: &[], ids: &[], kids: &[], root: std::path::Path::new("") }) }
 
 pub fn dot(c: &forja_core::Components) -> Color32 {
     if c.camera.is_some() { color::INFO } else if c.light.is_some() { color::WARNING } else if c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { color::AI }
@@ -363,14 +390,15 @@ pub fn dot(c: &forja_core::Components) -> Color32 {
 
 /// Painel da direita: detalhes do objeto selecionado, ou da cena quando nada esta selecionado.
 pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
+    if ed.doc.is_none() { return; }
     ui.add_space(space::S6);
     ui.style_mut().drag_value_text_style = egui::TextStyle::Monospace;
     let note = |ui: &mut Ui, t: &str| { ui.label(RichText::new(t).size(text::SMALL).color(color::WARNING)); ui.add_space(space::S8); };
-    if ed.live.elsewhere { note(ui, "O jogo está em outra cena. O que você mudar aqui vale na próxima vez que ela abrir."); }
+    if ed.live.elsewhere { note(ui, crate::ds::textos::ao_vivo::OUTRA_CENA); }
     let born = ed.born().is_some();
     if born {
-        note(ui, "Este objeto foi criado pelo jogo e some ao parar. Para mudar todos, edite o molde.");
-        if ui.button("Ver o molde").clicked() { ed.selected = ed.selected.take().and_then(|s| s.split('#').next().map(Into::into)); return; }
+        note(ui, crate::ds::textos::ao_vivo::CRIADO_AVISO);
+        if ui.button(crate::ds::textos::ao_vivo::VER_MOLDE).clicked() { ed.selected = ed.selected.take().and_then(|s| s.split('#').next().map(Into::into)); return; }
     }
     let d = ed.doc.as_ref().unwrap();
     let Some(o) = ed.object().or(ed.born()).cloned() else {
@@ -385,6 +413,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
         return;
     };
     let (files, ids): (Vec<String>, Vec<String>) = (d.files.clone(), d.scene.objects.iter().map(|o| o.id.clone()).collect());
+    let root = d.root.clone();
     let children: Vec<&GameObject> = d.scene.objects.iter().filter(|c| c.parent.as_ref() == Some(&o.id)).collect();
     let kids: Vec<String> = children.iter().map(|c| c.id.clone()).collect();
     let mut v = json!(o);
@@ -437,7 +466,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
             });
         });
         let comps = v["components"].as_object_mut().unwrap();
-        ch |= components(ui, comps, &Files { files: &files, ids: &ids, kids: &kids });
+        ch |= components(ui, comps, &Files { files: &files, ids: &ids, kids: &kids, root: &root });
         ui.painter().hline(ui.clip_rect().x_range(), ui.cursor().top(), egui::Stroke::new(1.0, color::BORDER_SUBTLE));
         ui.add_space(space::S12);
         if let Some((c, value)) = add_component(ui, comps) {
@@ -535,6 +564,20 @@ mod tests {
             ed.selected = Some(id.into());
             gravar(&foto(300.0, 860.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join(format!("inspetor-{id}.png")));
         }
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../forja_runtime/tests/dados");
+        let tmp = std::env::temp_dir().join(format!("forja-fotos-{}", std::process::id()));
+        ops::create_project(&tmp, "Fotos", "com.teste.fotos").unwrap();
+        for (f, d) in [("robo.glb", "models"), ("boneco.png", "images")] { std::fs::create_dir_all(tmp.join(d)).unwrap(); std::fs::copy(data.join(f), tmp.join(d).join(f)).unwrap(); }
+        let mut s = ops::load_scene(&tmp, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "robo", "components": {"model": {"path": "models/robo.glb", "animation": "andar"}}}),
+            json!({"id": "boneco", "components": {"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}]}}})]).unwrap();
+        ops::save_scene(&tmp, "main", &s).unwrap();
+        let mut other = Ed { recent: vec![], doc: Some(Doc::open(&tmp, None).unwrap()), ..Default::default() };
+        for id in ["robo", "boneco"] {
+            other.selected = Some(id.into());
+            gravar(&foto(300.0, 700.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut other)); }), &dir.join(format!("inspetor-{id}.png")));
+        }
+        let _ = std::fs::remove_dir_all(&tmp);
         ed.mode = Mode::Play;
         ed.live.born = vec![serde_json::from_value(json!({"id": "coin#3", "components": {"mesh": {"shape": "cylinder"}}})).unwrap()];
         ed.selected = Some("coin#3".into());

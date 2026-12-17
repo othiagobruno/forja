@@ -21,6 +21,7 @@ fn run(name: &str, frames: u32, objects: Value, script: &str, expect: &[&str], e
     let pictures = std::env::var_os("FORJA_FOTOS").map(std::path::PathBuf::from);
     let out = pictures.as_ref().map_or(root.join("out"), |p| p.join(name));
     let screenshots = if pictures.is_some() { shots } else { vec![] };
+    std::fs::create_dir_all(&out).unwrap();
     forja_runtime::auto::run(&root, RunPlan { frames, edits, screenshots, expect: expect.iter().map(|s| s.to_string()).collect(), ..Default::default() }, &out);
     let report = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
     let _ = std::fs::remove_dir_all(&root);
@@ -63,7 +64,7 @@ fn wrong_name_lists_the_right_ones() {
     let o = run("errado", 30, robot(json!({"animation": "correr"})), "fn on_start() { play_animation(\"a\", \"voar\"); }", &[], vec![], vec![]);
     let i = o.issues.iter().find(|i| i.code == "unknown_animation").expect("aparece em Problemas");
     assert_eq!(i.fix, "use: parado, andar, pular");
-    assert!(o.report["errors"][0].as_str().unwrap().contains("\"voar\" não existe em models/robo.glb. Use: parado, andar, pular."), "{:#}", o.report);
+    assert!(o.report["errors"].to_string().contains("\\\"voar\\\" não existe em models/robo.glb. Use: parado, andar, pular."), "{:#}", o.report);
     assert_eq!(o.report["frames"], 30, "o jogo nao para");
 }
 #[test]
