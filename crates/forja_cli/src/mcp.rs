@@ -167,9 +167,15 @@ struct PlayStep {
     closeups: Vec<String>,
 }
 #[derive(Deserialize, JsonSchema)]
-struct PlaySession {
+struct PlayStop {
     /// Partida devolvida por play_start
     session: String,
+    /// Filma a partida inteira num MP4, com o som do jogo, em .forja/videos/. Para TikTok, comece a partida com screen [1080, 1920]
+    #[serde(default)]
+    video: bool,
+    /// Quadros por segundo do video: 30 (padrao) ou 60
+    #[serde(default)]
+    fps: Option<u32>,
 }
 /// Resultado com as fotos anexadas: as de perto primeiro, depois a tela inteira.
 fn with_images(rep: api::Res) -> CallToolResult {
@@ -320,8 +326,12 @@ impl Forja {
         with_images(slow(move || session::step(&id, st)).await)
     }
 
-    #[tool(description = "Fecha uma partida e devolve o roteiro inteiro dela (serve como plan do run para repetir ou virar teste).")]
-    async fn play_stop(&self, Parameters(a): Parameters<At<PlaySession>>) -> CallToolResult { out(session::stop(&a.args.session)) }
+    #[tool(description = "Fecha uma partida e devolve o roteiro inteiro dela (serve como plan do run para repetir ou virar teste). Com video: true, filma a partida inteira que voce jogou e devolve o caminho do MP4.")]
+    async fn play_stop(&self, Parameters(a): Parameters<At<PlayStop>>) -> CallToolResult {
+        let p = a.args;
+        let v = p.video.then(|| forja_core::Video { fps: p.fps.unwrap_or(30), ..Default::default() });
+        out(slow(move || session::stop(&p.session, v)).await)
+    }
 
     #[tool(description = "Compila o app: android (APK de teste), android_release (AAB assinado para a Google Play, precisa da chave de envio) ou ios_simulator. A primeira vez leva alguns minutos. Nunca publica. Antes, leia guide('build').")]
     async fn build(&self, Parameters(a): Parameters<At<Build>>) -> CallToolResult {

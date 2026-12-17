@@ -3,7 +3,7 @@
 //! semente e mesmas entradas dao o mesmo resultado), entao cada passo refaz a partida do comeco ate o
 //! ponto novo. Nada fica rodando entre um passo e outro: parado, nao gasta CPU nem memoria.
 use crate::api::{self, Res};
-use forja_core::{Closeup, InputEvent, LiveEdit, RunPlan};
+use forja_core::{Closeup, InputEvent, LiveEdit, RunPlan, Video};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::{Path, PathBuf}, sync::Mutex};
 
@@ -99,10 +99,17 @@ pub fn step(id: &str, st: Step) -> Res {
     Ok(out)
 }
 
-/// Fecha a partida e devolve o roteiro inteiro: serve de `run` para repetir ou de teste.
-pub fn stop(id: &str) -> Res {
+/// Fecha a partida e devolve o roteiro inteiro: serve de `run` para repetir ou de teste. Com `video`,
+/// joga a partida inteira de novo filmando a tela (o mesmo roteiro da o mesmo jogo).
+pub fn stop(id: &str, video: Option<Video>) -> Res {
     let s = sessions().remove(id).ok_or_else(|| format!("partida '{id}' nao existe"))?;
-    Ok(json!({"closed": id, "frames": s.plan.frames, "plan": s.plan}))
+    let mut out = json!({"closed": id, "frames": s.plan.frames, "plan": s.plan});
+    if let Some(v) = video && s.plan.frames > 0 {
+        let rep = api::run(&s.root, RunPlan { video: Some(v), ..s.plan.clone() })?;
+        out["video"] = rep["video"].clone();
+        if !rep["errors"].as_array().is_none_or(Vec::is_empty) { out["errors"] = rep["errors"].clone(); }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -124,14 +131,14 @@ mod tests {
     #[test]
     fn unknown_session_and_limits() {
         assert!(step("nao_existe", Step::default()).unwrap_err().contains("play_start"));
-        assert!(stop("nao_existe").is_err());
+        assert!(stop("nao_existe", None).is_err());
         let root = std::env::temp_dir().join(format!("forja-sessao-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         ops::create_project(&root, "T", "com.t.t").unwrap();
         // Sem rodar o jogo: so a conta de quadros.
         sessions().insert("teste_limite".into(), Session { root: root.clone(), plan: RunPlan { frames: MAX_FRAMES - 10, ..Default::default() }, look: Value::Null });
         assert!(step("teste_limite", Step { frames: 60, ..Default::default() }).unwrap_err().contains("passaria"));
-        assert_eq!(stop("teste_limite").unwrap()["frames"], MAX_FRAMES - 10);
+        assert_eq!(stop("teste_limite", None).unwrap()["frames"], MAX_FRAMES - 10);
         let _ = std::fs::remove_dir_all(&root);
     }
 }

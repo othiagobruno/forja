@@ -224,6 +224,11 @@ pub fn run(root: &Path, plan: RunPlan) -> Res {
     for (n, x) in plan.bot.iter().map(|x| ("bot", x)).chain(plan.until.iter().map(|x| ("until", x))).chain(plan.expect.iter().map(|x| ("expect", x))) {
         if let Some(e) = syntax_error(x) { return Err(format!("{n}: {e}")); }
     }
+    if let Some(v) = &plan.video {
+        if v.fps != 30 && v.fps != 60 { return Err("video.fps precisa ser 30 ou 60".into()); }
+        if v.frames(plan.frames).count() > 3600 { return Err("video de no maximo 1 minuto a 60 quadros por segundo ou 2 minutos a 30".into()); }
+    }
+    let (plan_video, plan_screen) = (plan.video.clone(), plan.screen);
     let out = root.join(".forja/run");
     let _ = std::fs::remove_dir_all(&out);
     let file = out.join("plan.json");
@@ -238,12 +243,66 @@ pub fn run(root: &Path, plan: RunPlan) -> Res {
         std::thread::sleep(Duration::from_millis(15));
     }
     match std::fs::read_to_string(out.join("report.json")) {
-        Ok(s) => { let mut rep: Value = serde_json::from_str(&s).map_err(|e| e.to_string())?; closeups(&out, &mut rep); Ok(rep) }
+        Ok(s) => {
+            let mut rep: Value = serde_json::from_str(&s).map_err(|e| e.to_string())?;
+            closeups(&out, &mut rep);
+            if let Some(v) = &plan_video { rep["video"] = film(&root, &out, v, plan_screen, &rep["sound_log"]); }
+            Ok(rep)
+        }
         Err(_) => {
             let l = std::fs::read_to_string(out.join("log.txt")).unwrap_or_default();
             let tail: Vec<&str> = l.lines().rev().take(25).collect();
             Err(format!("o jogo fechou sem relatorio:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")))
         }
+    }
+}
+
+/// Junta as fotos de .forja/run/video num MP4 (H.264, abre em qualquer celular e no TikTok) em
+/// .forja/videos/. Sem ffmpeg, as fotos ficam na pasta e o relatorio diz como instalar.
+fn film(root: &Path, out: &Path, v: &forja_core::Video, screen: [u32; 2], sounds: &Value) -> Value {
+    let fps = v.fps;
+    let dir = out.join("video");
+    let n = std::fs::read_dir(&dir).map(|d| d.count()).unwrap_or(0);
+    if n == 0 { return json!({"error": "nenhum quadro foi filmado"}); }
+    let name = format!("video-{}.mp4", history::now_ms());
+    let file = root.join(".forja/videos").join(&name);
+    if let Some(d) = file.parent() { let _ = std::fs::create_dir_all(d); }
+    let ff = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"].into_iter().find(|p| Path::new(p).is_file()).unwrap_or("ffmpeg");
+    let seconds = n as f64 / fps as f64;
+    // Som do jogo: cada som que tocou entra no seu segundo, com o volume dele; musica em repeticao vai ate o fim.
+    let start = (v.from.max(1) - 1) as f64 / 60.0;
+    let mut cmd = Command::new(ff);
+    cmd.args(["-hide_banner", "-loglevel", "error", "-y", "-framerate", &fps.to_string(), "-i"]).arg(dir.join("%05d.png"));
+    let mut mix = vec![];
+    let mut missing = vec![];
+    for e in sounds.as_array().into_iter().flatten().take(64) {
+        let (Some(t), Some(p), vol, looped) = (e[0].as_f64(), e[1].as_str(), e[2].as_f64().unwrap_or(1.0), e[3].as_bool().unwrap_or(false)) else { continue };
+        let at = t - start;
+        if at >= seconds || (at < 0.0 && !looped) { continue; }
+        let Ok(f) = ops::inside(root, p) else { continue };
+        if !f.is_file() { missing.push(p.to_string()); continue; }
+        if looped { cmd.args(["-stream_loop", "-1"]); }
+        cmd.arg("-i").arg(&f);
+        let ms = (at.max(0.0) * 1000.0).round() as u64;
+        mix.push(format!("[{}:a]volume={vol:.3},adelay={ms}|{ms}[s{}]", mix.len() + 1, mix.len()));
+    }
+    if !mix.is_empty() {
+        let labels: String = (0..mix.len()).map(|i| format!("[s{i}]")).collect();
+        let graph = format!("{};{labels}amix=inputs={}:normalize=0:duration=longest,atrim=0:{seconds:.3}[a]", mix.join(";"), mix.len());
+        cmd.args(["-filter_complex", &graph, "-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "160k"]);
+    }
+    let st = cmd.args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-t", &format!("{seconds:.3}"), "-movflags", "+faststart"]).arg(&file)
+        .stdin(std::process::Stdio::null()).output();
+    match st {
+        Ok(o) if o.status.success() => {
+            let _ = std::fs::remove_dir_all(&dir);
+            let bytes = std::fs::metadata(&file).map(|m| m.len()).unwrap_or(0);
+            let mut j = json!({"file": file, "frames": n, "fps": fps, "seconds": (seconds * 100.0).round() / 100.0, "size": screen, "bytes": bytes, "sounds": mix.len()});
+            if !missing.is_empty() { j["sounds_missing"] = json!(missing); }
+            j
+        }
+        Ok(o) => json!({"error": format!("o ffmpeg falhou: {}", String::from_utf8_lossy(&o.stderr).trim()), "frames_dir": dir}),
+        Err(_) => json!({"error": "ffmpeg nao encontrado; instale com `brew install ffmpeg`", "frames_dir": dir}),
     }
 }
 

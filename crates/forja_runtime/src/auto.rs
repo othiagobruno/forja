@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::{path::{Path, PathBuf}, time::{Duration, Instant}};
 
 #[derive(Resource)]
-struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value> }
+struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32 }
 type Map = serde_json::Map<String, Value>;
 
 /// Medidas de desempenho do relatorio (`forja bench` e `forja run`). Sem placa de video: so motor, sem desenho.
@@ -36,7 +36,9 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
     let mut app = App::new();
     // Foto de perto sai da captura do quadro. inspect nao precisa da placa de video.
     for c in &plan.closeups { if !plan.screenshots.contains(&c.frame) { plan.screenshots.push(c.frame); } }
-    let draw = !plan.screenshots.is_empty();
+    let draw = !plan.screenshots.is_empty() || plan.video.is_some();
+    let film = plan.video.as_ref().map(|v| v.frames(plan.frames).collect()).unwrap_or_default();
+    if plan.video.is_some() { let _ = std::fs::create_dir_all(out.join("video")); }
     let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..default() };
     // Sem fotos nao precisa de placa de video: funciona em qualquer servidor.
     if !draw { render.render_creation = WgpuSettings { backends: None, ..default() }.into(); }
@@ -62,7 +64,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
     script::set_langs(app.world(), langs, plan.language.as_deref());
     if let Some(q) = plan.quality { app.insert_resource(visual::QualityLevel(q)); }
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
-        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![], looks: vec![], close: vec![] })
+        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0 })
         .add_systems(First, inject)
         .init_resource::<Timing>()
         .add_systems(FixedUpdate, (script_start.before(script::snapshot), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run)))
@@ -137,7 +139,7 @@ fn step(world: &mut World) {
             _ => {}
         }
         // So desenha perto das fotos: o resto da simulacao nao precisa da placa de video.
-        let draw = a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).any(|f| (t..=t + 4).contains(f));
+        let draw = a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(t..=t + 4)).any(|f| (t..=t + 4).contains(f));
         for mut c in world.query::<&mut Camera>().iter_mut(world) { if c.is_active != draw { c.is_active = draw; } }
         if a.plan.inspect.contains(&t) || a.plan.closeups.iter().any(|c| c.frame == t) {
             let mut l = look::inspect(world);
@@ -149,6 +151,12 @@ fn step(world: &mut World) {
                 });
             }
             if a.plan.inspect.contains(&t) { l["frame"] = json!(t); a.looks.push(l); }
+        }
+        if a.film.contains(&t) {
+            a.filmed += 1;
+            let file = a.out.join("video").join(format!("{:05}.png", a.filmed));
+            let img = world.resource::<OffscreenTarget>().image.clone();
+            world.spawn(Screenshot::image(img)).observe(save_to_disk(file));
         }
         if a.plan.screenshots.contains(&t) {
             let file = a.out.join(format!("frame_{t:05}.png"));
@@ -205,7 +213,8 @@ fn finish(world: &mut World) {
         let vars: std::collections::BTreeMap<String, Value> = s.vars.iter().map(|(k, v)| (k.to_string(), rhai::serde::from_dynamic(v).unwrap_or(Value::Null))).collect();
         let ok = s.errors.is_empty() && a.tick >= a.plan.frames && checks.iter().all(|c| c["pass"] == true);
         json!({"ok": ok, "scene": scene, "frames": a.tick, "simulate_ms": sim, "errors": s.errors, "expect": checks, "vars": vars, "contacts": s.contacts,
-            "sounds": s.sounds, "logs": s.logs, "screenshots": a.shots, "track": a.track, "inspect": a.looks, "closeups": a.close, "moved_or_created": objs, "destroyed": gone, "animations": anims, "timing": timing})
+            "sounds": s.sounds, "logs": s.logs, "screenshots": a.shots, "track": a.track, "inspect": a.looks, "closeups": a.close, "video_frames": a.filmed,
+            "sound_log": s.sound_log.iter().map(|(t, p, v, l)| json!([r(*t), p, r(*v), l])).collect::<Vec<_>>(), "moved_or_created": objs, "destroyed": gone, "animations": anims, "timing": timing})
     });
     let ok = rep["ok"] == true;
     if let Err(e) = core::ops::write(&a.out.join("report.json"), &serde_json::to_string_pretty(&rep).unwrap()) { eprintln!("{e}"); }

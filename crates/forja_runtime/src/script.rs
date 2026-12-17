@@ -43,7 +43,7 @@ pub struct Shared {
     saves_dirty: bool,
     templates: HashSet<String>,
     held: BTreeSet<String>, just: BTreeSet<String>, axes: BTreeMap<String, Vec2>, touch: Option<Vec2>,
-    time: f32,
+    pub(crate) time: f32,
     /// Script que esta rodando agora, e as chamadas marcadas de cada objeto.
     current: Option<(String, Arc<Code>)>,
     timers: BTreeMap<String, Vec<Timer>>,
@@ -57,6 +57,8 @@ pub struct Shared {
     pub logs: Vec<String>,
     pub errors: Vec<String>,
     pub sounds: Vec<String>,
+    /// Sons tocados sem caixa de som (`forja run`): segundos de jogo, arquivo, volume e se repete. O video usa.
+    pub sound_log: Vec<(f32, String, f32, bool)>,
     /// Quem chegou (true) ou ficou sem caminho (false).
     pub reached: Vec<(String, bool)>,
     pub maps: BTreeMap<String, tilemap::Live>,

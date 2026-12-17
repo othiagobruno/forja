@@ -44,7 +44,7 @@ fn follow(mut cams: Query<(&mut Follow, &mut Transform)>, targets: Query<&Transf
 
 pub fn sound(world: &mut World, path: &str, volume: f32, looped: bool, on: Option<Entity>) {
     if world.contains_resource::<EditMode>() { return; }
-    if world.contains_resource::<Sandbox>() { script::with(world, |s| s.sounds.push(path.to_string())); return; }
+    if world.contains_resource::<Sandbox>() { script::with(world, |s| { s.sounds.push(path.to_string()); s.sound_log.push((s.time, path.to_string(), volume, looped)); }); return; }
     let h = world.resource::<AssetServer>().load::<AudioSource>(path.to_string());
     let set = if looped { PlaybackSettings::LOOP } else if on.is_some() { PlaybackSettings::ONCE } else { PlaybackSettings::DESPAWN }.with_volume(Volume::Linear(volume));
     match on { Some(e) => { world.entity_mut(e).insert((AudioPlayer::new(h), set)); } None => { world.spawn((AudioPlayer::new(h), set, OneShot)); } }

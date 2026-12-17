@@ -847,6 +847,9 @@ pub struct RunPlan {
     /// Fotos de perto de um objeto ou da interface dele, recortadas da captura daquele quadro
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub closeups: Vec<Closeup>,
+    /// Grava um video MP4 da tela, com o som do jogo, em .forja/videos/. Para TikTok, use screen [1080, 1920]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub video: Option<Video>,
     /// Expressoes de script que devem ser verdadeiras no fim, por exemplo get_var("score") >= 3
     pub expect: Vec<String>,
     /// Idioma do jogo nesta execucao, como "en" (arquivo idiomas/en.json). Sem isto, usa o idioma base
@@ -858,7 +861,28 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], expect: vec![], language: None, quality: None }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], video: None, expect: vec![], language: None, quality: None }
+    }
+}
+
+/// Trecho filmado de uma execucao.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct Video {
+    /// Primeiro quadro filmado (padrao 1)
+    pub from: u32,
+    /// Ultimo quadro filmado. Sem isto, ate o fim
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<u32>,
+    /// Quadros por segundo do video: 30 (padrao) ou 60
+    pub fps: u32,
+}
+impl Default for Video { fn default() -> Self { Self { from: 1, to: None, fps: 30 } } }
+impl Video {
+    /// Quadros do jogo (60 por segundo) que entram no video de uma execucao com `frames` quadros.
+    pub fn frames(&self, frames: u32) -> impl Iterator<Item = u32> {
+        let step = if self.fps >= 60 { 1 } else { 2 };
+        (self.from.max(1)..=self.to.unwrap_or(frames).min(frames)).step_by(step)
     }
 }
 
