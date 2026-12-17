@@ -210,7 +210,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     }
     if let Some(m) = &c.tilemap { tilemap::attach(world, e, &id, m); }
     if let Some(m) = &c.model { model(world, e, m); }
-    if let Some(p) = &c.paint { crate::paint::attach(world, e, p); }
+    if let Some(m) = &c.materials { crate::material::attach(world, e, m); }
     if let Some(l) = &c.light { light(world, e, l); }
     if let Some(k) = &c.camera {
         let target = world.get_resource::<OffscreenTarget>().cloned();
@@ -306,6 +306,17 @@ pub fn light(world: &mut World, e: Entity, l: &core::Light) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// MATERIAIS.md C1: chao de 20 m com texture_tile 2 repete 10 x 10; 0 estica como antes.
+    #[test]
+    fn textura_repete_pelo_tamanho_do_objeto() {
+        let m = |shape, size, tile| core::Mesh { shape, size, color: "#ffffff".into(), metallic: 0.0, roughness: 1.0, emissive: 0.0, texture: Some("images/g.png".into()), texture_tile: tile };
+        assert_eq!(tile_uv(&m(Shape::Plane, [20.0, 1.0, 20.0], 2.0)), Vec2::new(10.0, 10.0));
+        assert_eq!(tile_uv(&m(Shape::Plane, [20.0, 1.0, 20.0], 0.0)), Vec2::ONE, "0 estica");
+        assert_eq!(tile_uv(&m(Shape::Box, [20.0, 0.2, 10.0], 2.0)), Vec2::new(10.0, 5.0), "chao baixo usa a profundidade");
+        assert_eq!(tile_uv(&m(Shape::Box, [6.0, 3.0, 0.2], 1.5)), Vec2::new(4.0, 2.0), "parede usa a altura");
+        assert_eq!(tile_uv(&core::Mesh { texture: None, ..m(Shape::Plane, [20.0, 1.0, 20.0], 2.0) }), Vec2::ONE, "sem imagem nao repete nada");
+    }
 
     #[test]
     fn cache_esvazia_no_teto() {

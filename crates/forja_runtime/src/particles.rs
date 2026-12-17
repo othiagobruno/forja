@@ -415,7 +415,7 @@ fn reach(layers: &[Layer]) -> f32 {
     }).fold(1.0, f32::max).min(80.0)
 }
 /// Cameras 3D com o que a simulacao precisa: onde estao, se estao ligadas, exposicao e o que enxergam.
-type Cams<'w, 's> = Query<'w, 's, (&'static GlobalTransform, &'static Camera, Option<&'static bevy::camera::Exposure>, Option<&'static Frustum>), crate::minimap::GameCam>;
+type Cams<'w, 's> = Query<'w, 's, (&'static GlobalTransform, &'static Camera, Option<&'static bevy::camera::Exposure>, Option<&'static Frustum>), crate::view::GameCam>;
 #[allow(clippy::too_many_arguments)]
 fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtual>>, Res<Time<Real>>), edit: Option<Res<EditMode>>, flow: Res<Flow>, k: Res<Quality>,
     cams: Cams, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights, mut lamps: Lamps,

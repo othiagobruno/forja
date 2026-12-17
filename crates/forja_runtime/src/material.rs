@@ -1,0 +1,158 @@
+//! Material por parte do modelo (componente `materials`, docs/TCR.md item 4). Cada parte do .glb (pelo nome do no
+//! ou do material) ou a malha simples ("*") ganha os campos pedidos por cima do material que ja tinha.
+//! So trabalha quando o componente muda ou o modelo termina de carregar: parado, nao gasta nada (docs/LEVE.md).
+//! Partes com o mesmo material de origem e os mesmos campos dividem o material, e o motor desenha juntas.
+use crate::*;
+use bevy::world_serialization::WorldInstanceReady;
+use forja_core::MaterialSpec;
+
+/// Materiais atuais do objeto. Mudar este componente troca os materiais no proximo quadro.
+#[derive(Component, Clone, Debug, PartialEq)]
+pub struct PartMaterials(pub core::Materials);
+/// Material que veio do modelo: a base de toda troca.
+#[derive(Component, Clone)]
+struct Original(Handle<StandardMaterial>);
+
+/// Materiais trocados, pela base e pelos campos. Mesmo teto do cache de spawn.
+#[derive(Resource, Default)]
+struct Made(HashMap<String, Handle<StandardMaterial>>);
+const CACHE_MAX: usize = 512;
+
+pub fn plugin(app: &mut App) {
+    app.init_resource::<Made>()
+        .add_observer(|ev: On<WorldInstanceReady>, mut q: Query<&mut PartMaterials>| { if let Ok(mut p) = q.get_mut(ev.entity) { p.set_changed(); } })
+        .add_systems(Update, refresh);
+}
+
+pub fn attach(world: &mut World, e: Entity, m: &core::Materials) { world.entity_mut(e).insert(PartMaterials(m.clone())); }
+/// Tira o componente: o modelo volta aos materiais dele.
+pub fn detach(world: &mut World, e: Entity) {
+    if world.entity_mut(e).take::<PartMaterials>().is_none() { return; }
+    for x in parts(world, e) {
+        if let Some(o) = world.entity_mut(x).take::<Original>() { world.entity_mut(x).insert(MeshMaterial3d(o.0)); }
+    }
+}
+
+/// `set_material(id, parte, mapa)`: junta os campos na parte; `None` tira a parte (volta ao original).
+pub fn change(world: &mut World, e: Entity, part: &str, patch: Option<&serde_json::Value>) -> Result<(), String> {
+    let cur = world.get::<PartMaterials>(e).map(|p| p.0.clone()).unwrap_or_default();
+    let next = merge(&cur, part, patch)?;
+    if next != cur { world.entity_mut(e).insert(PartMaterials(next)); }
+    Ok(())
+}
+pub fn merge(cur: &core::Materials, part: &str, patch: Option<&serde_json::Value>) -> Result<core::Materials, String> {
+    let mut next = cur.clone();
+    let part = if part.is_empty() { "*" } else { part };
+    let Some(patch) = patch else { next.0.remove(part); return Ok(next) };
+    let mut v = serde_json::to_value(next.0.get(part).cloned().unwrap_or_default()).map_err(|e| e.to_string())?;
+    let (serde_json::Value::Object(base), Some(p)) = (&mut v, patch.as_object()) else { return Err("o material precisa de um mapa, como #{color: \"#ff0000\"}".into()) };
+    for (k, x) in p { if x.is_null() { base.remove(k); } else { base.insert(k.clone(), x.clone()); } }
+    let m: MaterialSpec = serde_json::from_value(v).map_err(|e| format!("material invalido: {e}"))?;
+    if let Some(c) = m.colors().find(|c| core::parse_color(c).is_none()) { return Err(format!("cor invalida '{c}'; use #rrggbb")); }
+    next.0.insert(part.to_string(), m);
+    Ok(next)
+}
+
+fn refresh(world: &mut World) {
+    let todo: Vec<Entity> = world.query_filtered::<Entity, Changed<PartMaterials>>().iter(world).collect();
+    for e in todo { apply(world, e); }
+}
+
+/// Entidades com malha que sao do modelo deste objeto (sem entrar em outros objetos da cena, como rodas).
+fn parts(world: &World, e: Entity) -> Vec<Entity> {
+    let mut out = vec![];
+    let mut todo: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().collect()).unwrap_or_default();
+    while let Some(x) = todo.pop() {
+        if world.get::<Obj>(x).is_some() { continue; }
+        if let Some(c) = world.get::<Children>(x) { todo.extend(c.iter()); }
+        if world.get::<MeshMaterial3d<StandardMaterial>>(x).is_some() { out.push(x); }
+    }
+    out
+}
+
+fn apply(world: &mut World, e: Entity) {
+    let Some(ms) = world.get::<PartMaterials>(e).map(|p| p.0.clone()) else { return };
+    // Malha simples: vale o "*".
+    if let Some(m) = world.get::<Obj>(e).and_then(|o| o.def.components.mesh.clone()) {
+        let base = spawn::mesh_material(world, &m);
+        let h = ms.for_part(&["*"]).map_or(base.clone(), |spec| made(world, &base, &spec));
+        world.entity_mut(e).insert(MeshMaterial3d(h));
+    }
+    for x in parts(world, e) {
+        let Some(cur) = world.get::<MeshMaterial3d<StandardMaterial>>(x).map(|m| m.0.clone()) else { continue };
+        let base = match world.get::<Original>(x) { Some(o) => o.0.clone(), None => { world.entity_mut(x).insert(Original(cur.clone())); cur } };
+        let mat = world.get::<bevy::gltf::GltfMaterialName>(x).map(|n| n.0.clone()).unwrap_or_default();
+        let node = world.get::<ChildOf>(x).and_then(|c| world.get::<Name>(c.parent())).map(|n| n.as_str().to_string()).unwrap_or_default();
+        let own = world.get::<Name>(x).map(|n| n.as_str().to_string()).unwrap_or_default();
+        let h = ms.for_part(&[&mat, &node, &own]).map_or(base.clone(), |spec| made(world, &base, &spec));
+        world.entity_mut(x).insert(MeshMaterial3d(h));
+    }
+}
+
+/// Material de origem com os campos da `spec` por cima. Iguais saem do cache.
+fn made(world: &mut World, base: &Handle<StandardMaterial>, spec: &MaterialSpec) -> Handle<StandardMaterial> {
+    let key = format!("{:?}|{spec:?}", base.id());
+    if let Some(h) = world.resource::<Made>().0.get(&key) { return h.clone(); }
+    let Some(mut m) = world.resource::<Assets<StandardMaterial>>().get(base).cloned() else { return base.clone() };
+    if let Some(c) = &spec.color { m.base_color = spawn::color(c); }
+    if let Some(v) = spec.metallic { m.metallic = v.clamp(0.0, 1.0); }
+    if let Some(v) = spec.roughness { m.perceptual_roughness = v.clamp(0.04, 1.0); }
+    if let Some(v) = spec.clearcoat { m.clearcoat = v.clamp(0.0, 1.0); }
+    if let Some(v) = spec.clearcoat_roughness { m.clearcoat_perceptual_roughness = v.clamp(0.0, 1.0); }
+    if let Some(a) = spec.opacity { m.base_color = m.base_color.with_alpha(a.clamp(0.0, 1.0)); }
+    if spec.color.is_some() || spec.opacity.is_some() {
+        m.alpha_mode = if m.base_color.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque };
+    }
+    if spec.emissive.is_some() || spec.emissive_color.is_some() {
+        let c = spec.emissive_color.as_deref().map_or(m.base_color, spawn::color).to_linear();
+        m.emissive = c * spec.emissive.unwrap_or(1.0).max(0.0);
+    }
+    if let Some(t) = &spec.texture { m.base_color_texture = (!t.is_empty()).then(|| world.resource::<AssetServer>().load::<Image>(t.clone())); }
+    if let Some(u) = spec.unlit { m.unlit = u; }
+    let h = world.resource_mut::<Assets<StandardMaterial>>().add(m);
+    let cache = &mut world.resource_mut::<Made>().0;
+    if cache.len() >= CACHE_MAX { cache.retain(|_, h| !thrift::idle(h)); if cache.len() >= CACHE_MAX { cache.clear(); } }
+    cache.insert(key, h.clone());
+    h
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn junta_campos_e_tira_parte() {
+        let m = merge(&core::Materials::default(), "tinta", Some(&json!({"color": "#00ff00", "clearcoat": 1.0}))).unwrap();
+        let m = merge(&m, "tinta", Some(&json!({"roughness": 0.3, "clearcoat": null}))).unwrap();
+        let t = &m.0["tinta"];
+        assert_eq!((t.color.as_deref(), t.roughness, t.clearcoat), (Some("#00ff00"), Some(0.3), None));
+        let m = merge(&m, "", Some(&json!({"opacity": 0.5}))).unwrap();
+        assert!(m.0.contains_key("*"), "parte vazia vale como \"*\"");
+        let m = merge(&m, "tinta", None).unwrap();
+        assert!(!m.0.contains_key("tinta"));
+        assert!(merge(&m, "x", Some(&json!({"cor": "#fff"}))).is_err(), "campo que nao existe");
+        assert!(merge(&m, "x", Some(&json!({"color": "vermelho"}))).is_err(), "cor invalida");
+    }
+
+    /// Numa malha simples, set_material troca o material no lugar (mesma entidade) e reset_material volta.
+    #[test]
+    fn script_troca_material_sem_recarregar() {
+        use forja_core::{RunPlan, ops};
+        let root = std::env::temp_dir().join(format!("forja-material-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Teste", "com.teste.material").unwrap();
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "caixa", "components": {"mesh": {"shape": "box", "color": "#ff8800"}, "materials": {"*": {"clearcoat": 1.0}}, "script": {"path": "scripts/caixa.rhai"}}})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        ops::write(&root.join("scripts/caixa.rhai"), "fn on_update(dt) { if this.n == () { this.n = 0; } this.n += 1;\n\
+            if this.n == 5 { set_material(\"caixa\", \"*\", #{color: \"#1040ff\", metallic: 0.9, opacity: 0.5}); }\n\
+            if this.n == 10 { reset_material(\"caixa\", \"*\"); } }\n").unwrap();
+        let plan: RunPlan = serde_json::from_value(json!({"frames": 20})).unwrap();
+        let out = root.join("saida");
+        crate::auto::run(&root, plan, &out);
+        let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(rep["errors"], json!([]), "{:#}", rep["errors"]);
+    }
+}

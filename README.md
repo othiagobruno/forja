@@ -98,9 +98,10 @@ vídeo vertical com som em um comando, sem abrir janela. Clique na prévia para 
 |---|---|
 | [![Prévia do vídeo do parque](docs/videos/parque.gif)](docs/videos/parque.mp4) | [![Prévia do vídeo da perseguição](docs/videos/perseguicao.gif)](docs/videos/perseguicao.mp4) |
 
+Os dois jogos ficam fora deste repositório (o Forja não leva jogo dentro), na pasta `forja-exemplos`:
+
 ```sh
-forja -p projects/parque run "$(cat projects/parque/video.json)"
-forja -p projects/perseguicao run "$(cat projects/perseguicao/video.json)"
+forja -p ../forja-exemplos/parque run "$(cat ../forja-exemplos/parque/video.json)"
 ```
 
 ## Efeitos de cena
@@ -160,9 +161,9 @@ make dev                       # compila, abre o editor na tela inicial e reabre
 Outras formas:
 
 ```sh
-make dev P=projects/ilha        # abre direto um projeto (aqui, o exemplo Ilha das Moedas)
+make dev P=testes/basico        # abre direto um projeto (aqui, a cena de teste básica)
 make dev-arquivos              # reabre a cada arquivo salvo
-cargo run -p forja_editor -- projects/ilha
+cargo run -p forja_editor -- testes/basico
 make app                       # gera dist/Forja.app
 ```
 
@@ -240,7 +241,7 @@ textos, plano de testes, tempo real e serviços mobile. Os guias para quem usa o
    `player:`, `docs:`, `test:`.
 3. Interface em português do Brasil, com os textos do catálogo [`docs/TEXTOS.md`](docs/TEXTOS.md)
    e as cores e tamanhos de `ds::tokens`.
-4. Mudança visual vem com fotos do roteiro de teste (`FORJA_EDITOR_TEST=pasta forja_editor projects/ilha`).
+4. Mudança visual vem com fotos do roteiro de teste (`FORJA_EDITOR_TEST=pasta forja_editor testes/basico`).
 
 Ao contribuir, você concorda que a sua contribuição é licenciada sob a mesma licença do projeto.
 

@@ -15,7 +15,9 @@ Decisão do usuário (17/12/2026): "não quero nossa engine nichada, ela deve se
   nome genérico e os parâmetros abertos.
 - Bibliotecas prontas (materiais, partículas, estilos de tela) são **dados**, não código: a engine lê o formato,
   e o editor copia o preset para o projeto quando a pessoa escolhe. Cada jogo edita a sua cópia.
-- Exemplos de jogo (`projects/`) podem ter tudo de específico. É ali que se prova que a peça genérica basta.
+- **Nada de jogo específico no repositório inteiro** (usuário, 17/12): nem em `crates/`, nem em `projects/`, nem em
+  testes. A prova de uma peça genérica é uma cena de teste neutra, com nomes genéricos ("veiculo", "materiais",
+  "telas"). Os jogos de verdade (como o TCR) moram nos repositórios deles e usam o Forja.
 
 ## Outras regras
 - LEVE vem antes de tudo (`docs/LEVE.md`): commit cita antes/depois.

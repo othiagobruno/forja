@@ -41,7 +41,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         let files = [c.model.as_ref().map(|m| &m.path), c.sprite.as_ref().map(|m| &m.image), c.tilemap.as_ref().map(|m| &m.image), c.mesh.as_ref().and_then(|m| m.texture.as_ref()),
             c.script.as_ref().map(|m| &m.path), c.audio.as_ref().map(|m| &m.path)];
-        for f in files.into_iter().flatten() {
+        let from = c.model.iter().flat_map(|m| m.animations_from.iter());
+        for f in files.into_iter().flatten().chain(from) {
             match ops::inside(root, f) {
                 Err(e) => add("error", "bad_path", id, e, "use um caminho relativo ao projeto"),
                 Ok(p) if !*exists.entry(f).or_insert_with(|| p.is_file()) => add("error", "missing_file", id, format!("arquivo '{f}' nao existe"), "crie o arquivo ou corrija o caminho"),
@@ -59,7 +60,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         let colors = [c.mesh.as_ref().map(|m| &m.color), c.sprite.as_ref().map(|m| &m.color), c.light.as_ref().map(|m| &m.color), c.particles.as_ref().map(|m| &m.color), c.particles.as_ref().and_then(|m| m.color_end.as_ref()), c.trail.as_ref().map(|m| &m.color),
             c.text.as_ref().map(|m| &m.color), c.button.as_ref().map(|m| &m.color), c.bar.as_ref().map(|m| &m.color)];
-        for x in colors.into_iter().flatten().chain(c.paint.iter().flat_map(|p| p.colors())) {
+        for x in colors.into_iter().flatten().chain(c.materials.iter().flat_map(|m| m.colors())) {
             if parse_color(x).is_none() { add("error", "bad_color", id, format!("cor invalida '{x}'"), "use #rrggbb ou #rrggbbaa"); }
         }
         // Um emissor nao passa de 2 mil vivas: o celular para em 4 mil na cena toda.
@@ -81,7 +82,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if c.collider.is_none() { add("warning", "body_without_collider", id, "rigidbody sem collider atravessa tudo".into(), "adicione \"collider\": {}"); }
             if o.parent.is_some() && b.kind == BodyKind::Dynamic { add("warning", "nested_body", id, "corpo dinamico dentro de outro objeto".into(), "deixe o corpo dinamico na raiz"); }
         }
-        if let Some(m) = &c.model && let Some(a) = &m.animation && let Ok(p) = ops::inside(root, &m.path) && let Some(all) = crate::glb::animations(&p)
+        if let Some(m) = &c.model && let Some(a) = &m.animation && let Some(all) = model_animations(root, m)
             && !all.contains(a) && a.parse().is_ok_and(|n: usize| n < all.len()).then_some(()).is_none() {
             add("error", "unknown_animation", id, format!("a animacao '{a}' nao existe em {}", m.path), &if all.is_empty() { "o modelo nao tem animacoes; remova animation".into() } else { format!("use: {}", all.join(", ")) });
         }
@@ -95,7 +96,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         if let Some(t) = &c.timeline && !t.clips.is_empty() {
             // Nomes que o objeto tem: os do modelo (se der para ler o arquivo) ou os do sprite.
             let names: Option<Vec<String>> = match (&c.model, &c.sprite) {
-                (Some(m), _) => ops::inside(root, &m.path).ok().and_then(|p| crate::glb::animations(&p)),
+                (Some(m), _) => model_animations(root, m),
                 (None, Some(s)) => Some(s.animations.iter().map(|f| f.name.clone()).collect()),
                 _ => None,
             };
@@ -159,8 +160,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if v.wheels.len() < 2 { add("error", "vehicle_wheels", id, "vehicle precisa de pelo menos 2 rodas".into(), "liste as rodas em vehicle.wheels"); }
             // Reboque: anda puxado por uma junta.
             if c.joint.is_none() && !v.wheels.iter().any(|w| w.drive) { add("warning", "vehicle_no_drive", id, "nenhuma roda recebe o motor".into(), "use \"drive\": true nas rodas de tracao"); }
-            if [v.wheel_radius, v.max_speed, v.suspension_hz].iter().any(|x| *x <= 0.0) || [v.engine_force, v.brake_force, v.grip, v.suspension_travel, v.suspension_damping, v.drift, v.nitro_boost, v.nitro_seconds, v.nitro_recharge, v.lean].iter().any(|x| *x < 0.0) || v.wheels.iter().any(|w| w.radius.is_some_and(|r| r <= 0.0)) {
-                add("error", "vehicle_value", id, "valor invalido em vehicle".into(), "wheel_radius, max_speed e suspension_hz maiores que 0; os outros nao podem ser negativos");
+            if [v.wheel_radius, v.max_speed, v.suspension_hz].iter().any(|x| *x <= 0.0) || [v.engine_force, v.brake_force, v.grip, v.suspension_travel, v.suspension_damping, v.slide_grip, v.stability, v.balance].iter().any(|x| *x < 0.0) || v.rpm[0] <= 0.0 || v.rpm[1] <= v.rpm[0] || v.gears.iter().any(|g| *g <= 0.0) || v.gears.windows(2).any(|g| g[1] <= g[0]) || v.engine_curve.windows(2).any(|p| p[1][0] <= p[0][0]) || v.wheels.iter().any(|w| w.radius.is_some_and(|r| r <= 0.0)) {
+                add("error", "vehicle_value", id, "valor invalido em vehicle".into(), "wheel_radius, max_speed e suspension_hz maiores que 0; os outros nao podem ser negativos; gears e engine_curve em ordem crescente; rpm = [parado, limite]");
             }
             for w in &v.wheels {
                 match by_id.get(w.object.as_str()).copied() {
@@ -174,7 +175,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         if let Some(t) = c.camera.as_ref().and_then(|m| m.follow.as_ref()) && !parents.contains_key(t.as_str()) {
             add("error", "missing_target", id, format!("camera.follow aponta para '{t}', que nao existe"), "corrija o id");
         }
-        if c.paint.is_some() && c.model.is_none() && c.mesh.is_none() { add("warning", "paint_no_model", id, "paint so vale num objeto com model ou mesh".into(), "ponha o paint no objeto do modelo do carro"); }
+        if c.materials.is_some() && c.model.is_none() && c.mesh.is_none() { add("warning", "materials_no_model", id, "materials so vale num objeto com model ou mesh".into(), "ponha o materials no objeto do modelo"); }
         if c.visual.is_some() && c.camera.is_none() { add("warning", "visual_no_camera", id, "visual so vale no mesmo objeto da camera".into(), "mova o visual para o objeto da camera"); }
         if let Some(l) = &c.light && l.kind != LightKind::Directional && (l.time_of_day.is_some() || l.target.is_some()) {
             add("warning", "light_sun_only", id, "time_of_day e target so valem em light directional".into(), "use kind directional ou tire esses campos");
@@ -197,15 +198,11 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             }
             if r.duration <= 0.0 { add("error", "rail_duration", id, "camera_rail.duration precisa ser maior que zero".into(), "use os segundos do passeio, como 6"); }
         }
-        if let Some(m) = &c.minimap {
-            for t in m.target.iter().chain(m.marks.iter().map(|k| &k.id)) {
-                if !parents.contains_key(t.as_str()) { add("error", "missing_target", id, format!("minimap aponta para '{t}', que nao existe"), "corrija o id"); }
-            }
-            for x in std::iter::once(&m.color).chain(m.marks.iter().map(|k| &k.color)) {
-                if parse_color(x).is_none() { add("error", "bad_color", id, format!("cor invalida '{x}' no minimap"), "use #rrggbb ou #rrggbbaa"); }
-            }
-            if m.area <= 0.0 || m.size <= 0.0 || m.size > 1.0 || m.fps <= 0.0 || !(32..=2048).contains(&m.resolution) {
-                add("error", "minimap_value", id, "valor invalido em minimap".into(), "area e fps maiores que 0, size de 0,05 a 1 e resolution de 32 a 2048");
+        if let Some(v) = &c.camera_view {
+            if let Some(t) = &v.follow && !parents.contains_key(t.as_str()) { add("error", "missing_target", id, format!("camera_view.follow aponta para '{t}', que nao existe"), "corrija o id"); }
+            if !v.border_color.is_empty() && parse_color(&v.border_color).is_none() { add("error", "bad_color", id, format!("cor invalida '{}'", v.border_color), "use #rrggbb ou #rrggbbaa"); }
+            if v.size.iter().any(|x| *x <= 0.0) || v.fps < 0.0 || !(16..=2048).contains(&v.resolution) || v.orthographic.is_some_and(|h| h <= 0.0) {
+                add("error", "camera_view_value", id, "valor invalido em camera_view".into(), "size e orthographic maiores que 0, fps nao negativo e resolution de 16 a 2048");
             }
         }
     }
@@ -481,4 +478,13 @@ mod tests {
         assert_eq!(of("visual_no_camera"), ["solto"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
     }
+}
+
+/// Animacoes que o modelo toca: as do arquivo e as de animations_from. None = algum arquivo ilegivel.
+fn model_animations(root: &std::path::Path, m: &crate::Model) -> Option<Vec<String>> {
+    let mut all = vec![];
+    for f in std::iter::once(&m.path).chain(&m.animations_from) {
+        for n in crate::glb::animations(&ops::inside(root, f).ok()?)? { if !all.contains(&n) { all.push(n); } }
+    }
+    Some(all)
 }

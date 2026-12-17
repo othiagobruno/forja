@@ -10,7 +10,7 @@ pub mod merge;
 pub mod native;
 pub mod services;
 pub mod ops;
-pub mod paint;
+pub mod material;
 pub mod particles;
 pub mod project;
 pub mod rename;
@@ -27,7 +27,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub use visual::{Flicker, Quality, Sky, Tonemap, Visual, VisualPreset};
-pub use paint::Paint;
+pub use material::{MaterialSpec, Materials};
 pub use particles::{Blend, EmitShape, ParticlePreset, ParticleTexture, Particles};
 
 pub type V3 = [f32; 3];
@@ -179,9 +179,9 @@ components! {
     mesh: Mesh,
     /// Modelo 3D .glb ou .gltf
     model: Model,
-    /// Pintura de carro no modelo ou na malha: verniz, cor por peca, insulfilm, farois e neon. No script: set_paint,
-    /// set_part_color, set_tint, set_headlights e set_neon
-    paint: Paint,
+    /// Material por parte do modelo (no ou material do .glb; "*" = todas; numa malha, "*"). Troca cor, metalico,
+    /// aspereza, verniz, brilho, transparencia e textura. No script: set_material(id, parte, mapa) e reset_material
+    materials: Materials,
     /// Imagem 2D no mundo, sem luz
     sprite: Sprite,
     /// Mapa 2D feito de blocos de uma imagem. Ja tem colisao, sem precisar de collider
@@ -195,9 +195,9 @@ components! {
     camera_rig: CameraRig,
     /// Trilho de camera: passeio por pontos, para abertura e vitrine. No script: play_rail(id) e stop_rail()
     camera_rail: CameraRail,
-    /// Minimapa: camera de cima que desenha numa imagem no canto da tela, com o alvo no centro. Fica num objeto
-    /// qualquer. No script: set_visible no objeto mostra e esconde
-    minimap: Minimap,
+    /// Camera extra que desenha numa imagem na tela (retrovisor, mapa visto de cima, camera de seguranca, janela
+    /// dentro da tela). Fica num objeto qualquer: aponta para onde o objeto aponta. set_visible mostra e esconde
+    camera_view: CameraView,
     rigidbody: Rigidbody,
     collider: Collider,
     /// Carro. Precisa de rigidbody dynamic, collider e rodas como objetos filhos
@@ -428,6 +428,7 @@ pub struct Light {
     pub flicker_offset: f32,
 }
 fn range() -> f32 { 20.0 }
+fn is_one_f(v: &f32) -> bool { *v == 1.0 }
 fn is_zero_f(v: &f32) -> bool { *v == 0.0 }
 fn flicker_speed() -> f32 { 4.0 }
 fn is_flicker_speed(v: &f32) -> bool { *v == 4.0 }
@@ -521,8 +522,8 @@ pub struct CameraShot {
     #[serde(default)]
     pub at: f32,
     /// chase (atras, com atraso), side (lateral), top (de cima), low (rasante), orbit (gira em volta), fixed (parada
-    /// olhando o alvo), dolly (aproxima), crane (sobe), hood (no capo, sem atraso) ou garage (gira com o dedo, para
-    /// vitrine e garagem); ou o id de um objeto (ponto de vista, ou trilho com
+    /// olhando o alvo), dolly (aproxima), crane (sobe), mount (presa ao alvo, sem atraso, no deslocamento `point`) ou
+    /// free (livre: gira com o dedo em volta de um ponto que anda pelo joystick `action`); ou o id de um objeto (ponto de vista, ou trilho com
     /// camera_rail); ou o id da propria camera, para voltar ao normal
     pub camera: String,
     /// id do objeto que o plano acompanha (tipos prontos)
@@ -546,70 +547,72 @@ pub struct CameraShot {
     /// dolly: distancia final; crane: altura final
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<f32>,
-    /// dolly e crane: segundos do movimento; orbit e garage: graus por segundo (garage gira assim quando ninguem mexe)
+    /// dolly e crane: segundos do movimento; orbit: graus por segundo quando ninguem mexe (0 = parada)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<f32>,
-    /// fixed: ponto do mundo onde a camera fica. Sem isto, escolhe um ponto na frente do alvo
+    /// fixed: ponto do mundo onde a camera fica (sem isto, um ponto na frente do alvo); mount: deslocamento no alvo,
+    /// em metros (x, y, z; -z e a frente)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub point: Option<V3>,
+    /// Inclinacao da imagem em graus (plano holandes)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roll: Option<f32>,
+    /// free: joystick (acao) que anda com o centro da camera pelo chao
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<String>,
     /// Camera lenta a partir deste plano: 1 = normal, 0.3 = lenta. Sem isto, mantem a de antes
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_scale: Option<f32>,
 }
 impl Default for CameraShot {
-    fn default() -> Self { Self { at: 0.0, camera: "chase".into(), target: None, transition: Transition::Cut, secs: 1.0, distance: None, height: None, fov: None, to: None, speed: None, point: None, time_scale: None } }
+    fn default() -> Self { Self { at: 0.0, camera: "chase".into(), target: None, transition: Transition::Cut, secs: 1.0, distance: None, height: None, fov: None, to: None, speed: None, point: None, roll: None, action: None, time_scale: None } }
 }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum Transition { #[default] Cut, Blend }
 /// Tipos prontos de plano.
-pub const SHOT_KINDS: [&str; 10] = ["chase", "side", "top", "low", "orbit", "fixed", "dolly", "crane", "hood", "garage"];
+pub const SHOT_KINDS: [&str; 10] = ["chase", "side", "top", "low", "orbit", "fixed", "dolly", "crane", "mount", "free"];
 
-/// Minimapa: camera de cima, so da imagem do canto, que redesenha poucas vezes por segundo para ficar leve.
+/// Camera extra que desenha numa imagem na tela. So fica ligada nos quadros em que redesenha (`fps`), sem
+/// suavizacao de bordas, numa imagem pequena: fica leve.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
-pub struct Minimap {
-    /// id do objeto no centro do mapa (o carro do jogador). Sem isto, o proprio objeto do minimapa
+pub struct CameraView {
+    /// Graus na vertical
+    pub fov: f32,
+    /// Altura visivel em metros; liga a camera 2D (ortografica), como num mapa visto de cima
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub target: Option<String>,
-    /// Metros do mapa de um lado ao outro. Maior = ve mais longe
-    pub area: f32,
-    /// Lado do mapa na tela, em fracao do lado menor da tela (0,3 = 30%)
-    pub size: f32,
-    /// Canto da tela onde o mapa fica
-    pub corner: Corner,
-    /// O mapa gira com o alvo e a frente dele fica sempre para cima
-    pub rotate: bool,
-    /// Redondo; desligado, quadrado com cantos suaves
+    pub orthographic: Option<f32>,
+    /// id do objeto que a camera acompanha. Sem isto, fica onde o objeto dela esta (filho de um carro, anda junto)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub follow: Option<String>,
+    /// Com follow: distancia ate o alvo, em metros. [0, 100, 0] = 100 m acima
+    pub follow_offset: V3,
+    /// Com follow: gira com o alvo (so o giro de lado, sem inclinar)
+    pub follow_turn: bool,
+    /// Canto da tela
+    pub anchor: Anchor,
+    /// Distancia do canto, em pontos da tela
+    pub offset: [f32; 2],
+    /// Largura e altura na tela, em pontos
+    pub size: [f32; 2],
+    /// Redondo
     pub round: bool,
-    /// Vezes por segundo que o mapa redesenha. Menos = mais leve
+    /// Espelhada de lado, como um retrovisor
+    pub mirror: bool,
+    /// Cor da borda. "" = sem borda
+    pub border_color: String,
+    /// Vezes por segundo que redesenha. Menos = mais leve; 0 = todo quadro
     pub fps: f32,
-    /// Pixels de cada lado da imagem do mapa
+    /// Pixels da imagem na altura (a largura segue o formato de size)
     pub resolution: u32,
-    /// Cor do ponto do alvo no centro
-    pub color: String,
-    /// Objetos marcados com um ponto colorido no mapa (viaturas, chegada)
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub marks: Vec<MapMark>,
 }
-impl Default for Minimap {
-    fn default() -> Self { Self { target: None, area: 80.0, size: 0.3, corner: Corner::TopRight, rotate: true, round: true, fps: 10.0, resolution: 256, color: "#ffffff".into(), marks: vec![] } }
+impl Default for CameraView {
+    fn default() -> Self {
+        Self { fov: 60.0, orthographic: None, follow: None, follow_offset: [0.0; 3], follow_turn: false, anchor: Anchor::TopRight, offset: [16.0, 16.0], size: [200.0, 200.0],
+            round: false, mirror: false, border_color: "#ffffffc0".into(), fps: 10.0, resolution: 256 }
+    }
 }
-/// Ponto colorido no minimapa.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct MapMark {
-    /// id do objeto marcado
-    pub id: String,
-    /// Cor do ponto
-    #[serde(default = "red")]
-    pub color: String,
-}
-fn red() -> String { "#ff3030".into() }
-/// Canto da tela.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
-#[serde(rename_all = "snake_case")]
-pub enum Corner { #[default] TopRight, TopLeft, BottomRight, BottomLeft }
 
 /// Trilho de camera. Fica num objeto qualquer (pode ser vazio); os pontos contam a partir da posicao dele,
 /// entao mover o objeto move o trilho inteiro. A camera passa por todos os pontos numa curva suave.
@@ -794,24 +797,27 @@ pub struct Vehicle {
     /// 0.2 = balanca muito, 0.6 = normal, 1 = sem balanco
     #[serde(default = "suspension_damping")]
     pub suspension_damping: f32,
-    /// Quanto a traseira solta depois que comeca a escorregar. 0 = agarra de volta, 1 = carro de drift
+    /// Aderencia que sobra quando o pneu ja esta escorregando: 1 = a mesma, 0.5 = metade (a traseira segue solta)
+    #[serde(default = "one", skip_serializing_if = "is_one_f")]
+    pub slide_grip: f32,
+    /// Controle de estabilidade: graus que o veiculo pode andar de lado antes de se endireitar sozinho. 0 = desligado
     #[serde(default, skip_serializing_if = "is_zero_f")]
-    pub drift: f32,
-    /// Forca extra do nitro: 0.6 = motor 60% mais forte. 0 = sem nitro
+    pub stability: f32,
+    /// Veiculo de 2 rodas: fica em pe e inclina na curva ate este angulo, em graus (moto e bicicleta: 45). 0 = desligado
     #[serde(default, skip_serializing_if = "is_zero_f")]
-    pub nitro_boost: f32,
-    /// Segundos de nitro com o tanque cheio
-    #[serde(default = "nitro_seconds", skip_serializing_if = "is_nitro_seconds")]
-    pub nitro_seconds: f32,
-    /// Segundos para o tanque encher sozinho. 0 = nao enche (use refill_nitro no script)
-    #[serde(default, skip_serializing_if = "is_zero_f")]
-    pub nitro_recharge: f32,
-    /// Moto: inclinacao maxima na curva, em graus, e equilibrio parado (45 = comum). 0 = carro
-    #[serde(default, skip_serializing_if = "is_zero_f")]
-    pub lean: f32,
+    pub balance: f32,
+    /// Marchas: ate que parte da velocidade maxima vai cada uma, em ordem. Vazio = 5 marchas comuns
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gears: Vec<f32>,
+    /// Giro do motor parado e no limite, por minuto
+    #[serde(default = "rpm", skip_serializing_if = "is_rpm")]
+    pub rpm: [f32; 2],
+    /// Curva do motor: pontos [giro de 0 a 1, forca de 0 a 1]. Vazio = forca igual em todo giro
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub engine_curve: Vec<[f32; 2]>,
 }
-fn nitro_seconds() -> f32 { 3.0 }
-fn is_nitro_seconds(v: &f32) -> bool { *v == 3.0 }
+fn rpm() -> [f32; 2] { [900.0, 7000.0] }
+fn is_rpm(v: &[f32; 2]) -> bool { *v == rpm() }
 fn wheel_radius() -> f32 { 0.35 }
 fn engine_force() -> f32 { 9000.0 }
 fn brake_force() -> f32 { 14000.0 }
@@ -839,6 +845,9 @@ pub struct Wheel {
     /// Cambagem em graus: negativo = o topo da roda cai para dentro
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub camber: f32,
+    /// Aderencia desta roda, em vezes: 0.7 = 30% menos que as outras
+    #[serde(default = "one", skip_serializing_if = "is_one_f")]
+    pub grip: f32,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]

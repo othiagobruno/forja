@@ -1,6 +1,6 @@
 //! Roteiro de teste do proprio app, com fotos da janela.
 //!
-//! `FORJA_EDITOR_TEST=pasta forja_editor projects/ilha` roda e grava as fotos e `manifest.json` em `pasta`.
+//! `FORJA_EDITOR_TEST=pasta forja_editor testes/basico` roda e grava as fotos e `manifest.json` em `pasta`.
 //! `FORJA_EDITOR_SUITE=fluxo,telas,codigo,ia,build` escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
 //! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de exemplo Ilha.
 //!

@@ -116,17 +116,23 @@ fn on_tween_end(nome) { if nome == "sequence" { play_timeline("camera"); } }   /
 fn on_start() { set_text("titulo", t("fase.n", #{n: 3})); }
 ```
 ```rust
-// Carro acertado pelo script: rodas, cambagem, pneu furado, nitro, drift, painel. Moto: vehicle com lean 45 e duas rodas em linha.
-fn on_start() { set_vehicle(this.id, #{engine_force: 14000, drift: 0.8, nitro_boost: 0.6}); set_wheel(this.id, "todas", #{radius: 0.42, camber: -6, model: "models/aro20.glb"}); }
+// Veiculo mudado pelo script: rodas, forca, freio por roda, painel. Duas rodas em linha: vehicle com balance 45.
+fn on_start() { this.reserva = 3.0; set_wheel(this.id, "todas", #{radius: 0.42, camber: -6}); }
 fn on_update(dt) {
     let a = axis("dirigir");
     drive(this.id, a.y, a.x, 0);
-    handbrake(this.id, if pressed("freio_de_mao") { 1 } else { 0 });
-    nitro(this.id, pressed("nitro"));
-    let p = car_info(this.id);                       // rpm, gear, drift, nitro, wheels, air, throttle
+    set_wheel(this.id, "tras", #{brake: if pressed("freio") { 1 } else { 0 }});           // so as de tras: a traseira solta
+    let mais = pressed("turbo") && this.reserva > 0.0;                                     // empurrao por tempo
+    if mais { this.reserva -= dt; }
+    set_vehicle(this.id, #{engine_force: if mais { 15000 } else { 9000 }});
+    let p = vehicle_info(this.id);                                                          // rpm, gear, slip, wheels, pressure, throttle
     set_text("marcha", p.gear.to_string()); set_bar("giro", p.rpm / 7000.0);
 }
-fn on_collision(outro) { if has_tag(outro, "prego") { set_wheel(this.id, "frente", #{air: 0}); } }   // fura; air: 1 conserta
+// Subir e descer de qualquer coisa: some a fisica, entra como filho; depois solta e a fisica volta.
+fn subir() { set_physics("pessoa", false); set_parent("pessoa", this.id); set_position("pessoa", 0, 1, 0); }
+fn descer() { set_parent("pessoa", ""); set_physics("pessoa", true); }
+// Parte do modelo pelo nome dela no arquivo.
+fn abrir() { set_part(this.id, "porta", #{rotation: [0, 65, 0], secs: 0.5}); }
 ```
 
 Numa funcao sua, `this` so existe se voce chamar `this.minha_funcao()`; chamando `minha_funcao()`, passe `this.id` como argumento. As funcoes marcadas com `after` e `every` ja recebem `this`. Variaveis soltas fora de funcoes nao sao vistas; constantes sim, como `global::NOME`.

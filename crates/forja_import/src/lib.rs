@@ -144,7 +144,7 @@ pub fn to_glb_with(inputs: &[PathBuf], out: &Path, opt: &Options, progress: &dyn
         warnings.push(format!("animacoes que andam sozinhas: {}. O personagem sai do lugar ao tocar; para mover pelo script, importe com in_place", list.join(", ")));
     }
     if let Some(k) = opt.scale { model.scale(k); }
-    let turned = opt.turn_around.unwrap_or(!model.skins.is_empty());
+    let turned = opt.turn_around.unwrap_or(!model.skins.is_empty() || fbx::hips(&model).is_some());
     if turned { model.turn_around(); }
     progress(0.9, "gravando o .glb");
     let bytes = gltf::write(&model);

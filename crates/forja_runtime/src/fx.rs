@@ -11,7 +11,7 @@ pub struct TextLabel { size: f32 }
 #[derive(Component)]
 pub(crate) struct TextBox([f32; 2]);
 #[derive(Component)]
-struct UiBox(Anchor, [f32; 2], [f32; 2]);
+pub(crate) struct UiBox(pub Anchor, pub [f32; 2], pub [f32; 2]);
 #[derive(Component)]
 pub(crate) struct Knob(String);
 #[derive(Component)]

@@ -16,7 +16,7 @@ pub mod perf;
 mod ray;
 pub mod retarget;
 pub mod rig;
-pub mod minimap;
+pub mod view;
 pub mod script;
 mod spawn;
 pub mod thrift;
@@ -25,10 +25,11 @@ mod trail;
 mod tween;
 mod timeline;
 mod fade;
-mod paint;
+mod material;
 mod vehicle;
 mod driver;
 mod life;
+mod parts;
 pub mod visual;
 
 use avian3d::prelude::*;
@@ -123,8 +124,8 @@ impl Plugin for ForjaPlugin {
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
-            .add_plugins((script::plugin, input::plugin, fx::plugin, (vehicle::plugin, driver::plugin, life::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin, (rig::plugin, minimap::plugin), visual::plugin))
-            .add_plugins((particles::plugin, paint::plugin));
+            .add_plugins((script::plugin, input::plugin, fx::plugin, (vehicle::plugin, driver::plugin, life::plugin, parts::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin, (rig::plugin, view::plugin), visual::plugin))
+            .add_plugins((particles::plugin, material::plugin));
     }
 }
 

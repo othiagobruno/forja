@@ -356,10 +356,12 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.suspension_travel` | Curso da mola | Carro; antes "Curso da suspensão" (não cabia em 96 px) |
 | `campo.suspension_hz` | Dureza da mola | Carro; antes "Dureza da suspensão" (não cabia em 96 px) |
 | `campo.suspension_damping` | Amortecimento | Carro |
-| `campo.drift` | Drift | Carro: quanto a traseira solta, de 0 a 1 |
-| `campo.nitro_boost` | Força do nitro | Carro: 0,6 = motor 60% mais forte; 0 = sem nitro |
-| `campo.nitro_seconds` | Tempo do nitro | Carro: segundos com o tanque cheio |
-| `campo.nitro_recharge` | Recarga nitro | Carro: segundos para encher sozinho; 0 = não enche |
+| `campo.slide_grip` | Ader. ao deslizar | Veículo: parte da aderência que sobra escorregando; 1 = a mesma |
+| `campo.stability` | Estabilidade | Veículo: graus de lado antes de se endireitar; 0 = desligado |
+| `campo.balance` | Equilíbrio | Veículo de 2 rodas: inclinação máxima na curva; 0 = desligado |
+| `campo.gears` | Marchas | Veículo: até que parte da velocidade vai cada uma |
+| `campo.rpm` | Giro do motor | Veículo: parado e no limite, por minuto |
+| `campo.engine_curve` | Curva do motor | Veículo: pontos de giro e força, de 0 a 1 |
 | `campo.camber` | Cambagem | Carro, por roda, em graus; negativo = topo para dentro |
 | `campo.to` | Preso em | Junta |
 | `campo.anchor_junta` | Ponto preso | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface); antes "Ponto de encaixe" (não cabia em 96 px) |
@@ -1307,6 +1309,38 @@ Pedido do usuário: arrastar arquivos para o editor traz e converte para o proje
 | `imagem.sem_transparencia` | sem transparência |  |
 | `imagem.reduzida` | mostrando reduzida para {lado} px | imagem maior que 4096 px |
 | `imagem.erro` | Não deu para abrir {arquivo}: {erro} |  |
+
+## 23. Peças genéricas (`TCR.md`, critérios em `RECURSOS_JOGO.md`, parte Peças genéricas)
+
+Textos em PT e EN desde o começo (pedido do Rodrigo para a frente TCR). Só nomes genéricos (`AGENTS.md`).
+
+### 23.1 Materiais por parte (Júlio; esquema `materials`, `MaterialSpec`, TCR item 4)
+
+Regra do `AGENTS.md`: peça genérica, sem nome de carro. `color`, `metallic`, `roughness`, `emissive`, `texture` e
+`opacity` (Transparência) já existem e valem aqui.
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `comp.materials` | Materiais por parte | material de cada parte do modelo, pelo nome do nó ou do material; "*" = todas as partes |
+| `campo.clearcoat` | Verniz | camada de brilho por cima: 0 = sem verniz, 1 = brilho de fábrica |
+| `campo.clearcoat_roughness` | Verniz fosco | aspereza do verniz: 0 = espelho, 1 = fosco |
+| `campo.emissive_color` | Cor do brilho | cor do brilho próprio; vazio = a cor do material |
+| `campo.unlit` | Sem luz | mostra a cor pura, sem luz nem sombra |
+| `problema.materials_no_model` | {objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D. | |
+| `conserto.materials_no_model` | Mova os Materiais por parte para o objeto do modelo. | |
+
+Saem quando o `paint` sair da engine (commit do Júlio): `comp.paint`, `campo.parts`, `campo.tint`, `campo.lights`,
+`campo.neon`, `problema.paint_no_model`, `conserto.paint_no_model`.
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `comp.paint` | Pintura | sai com o commit do Júlio |
+| `campo.parts` | Cor por peça | sai com o commit do Júlio |
+| `campo.tint` | Insulfilm | sai com o commit do Júlio |
+| `campo.lights` | Faróis acesos | sai com o commit do Júlio |
+| `campo.neon` | Neon | sai com o commit do Júlio |
+| `problema.paint_no_model` | {objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D. | sai com o commit do Júlio |
+| `conserto.paint_no_model` | Mova a Pintura para o objeto do modelo do carro. | sai com o commit do Júlio |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 

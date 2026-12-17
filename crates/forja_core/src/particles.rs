@@ -141,7 +141,7 @@ impl ParticlePreset {
             ],
             Self::Dust => vec![
                 Particles { rate: 0.0, burst: 16, lifetime: 1.6, speed: 2.0, spread: 120.0, gravity: 0.3, drag: 3.0, turbulence: 0.5, shape: EmitShape::Cone, radius: 0.3,
-                    size: 0.3, size_end: 1.0, color: s("#bfae9000"), color_mid: c("#c4b49670"), color_end: c("#d6cab400"), texture: T::Smoke, blend: Alpha, max_particles: 120, hit_ground: true, ..p },
+                    size: 0.3, size_end: 1.0, color: s("#bfae9000"), color_mid: c("#c4b49670"), color_end: c("#d6cab400"), texture: T::Smoke, blend: Alpha, max_particles: 120, hit_ground: true, emit_from: EmitFrom::Wheels, ..p },
                 Particles { rate: 0.0, burst: 12, lifetime: 0.8, speed: 3.2, spread: 90.0, gravity: -9.8, drag: 0.5, shape: EmitShape::Cone, radius: 0.2,
                     size: 0.05, size_end: 0.04, color: s("#5e5040"), texture: T::Soft, blend: Alpha, hit_ground: true, max_particles: 40, ..x.clone() },
             ],
@@ -171,7 +171,7 @@ impl ParticlePreset {
             ],
             Self::Water => vec![
                 Particles { rate: 0.0, burst: 80, lifetime: 0.9, speed: 4.8, spread: 46.0, gravity: -9.8, drag: 0.2, shape: EmitShape::Cone, radius: 0.18, hit_ground: true,
-                    size: 0.03, size_end: 0.018, stretch: 0.03, color: s("#f4fbffe0"), color_end: c("#cfe6ff00"), texture: T::Sparks, blend: Alpha, max_particles: 160, on_hit: Some((2, 2)), ..p },
+                    size: 0.03, size_end: 0.018, stretch: 0.03, color: s("#f4fbffe0"), color_end: c("#cfe6ff00"), texture: T::Sparks, blend: Alpha, max_particles: 160, on_hit: Some((2, 2)), emit_from: EmitFrom::Wheels, ..p },
                 Particles { rate: 0.0, burst: 18, lifetime: 0.9, speed: 1.8, spread: 160.0, gravity: -0.8, drag: 2.5, shape: EmitShape::Cone, radius: 0.3,
                     size: 0.15, size_end: 0.6, color: s("#ffffff00"), color_mid: c("#eef7ff1c"), color_end: c("#ffffff00"), texture: T::Smoke, blend: Alpha, max_particles: 30, ..x.clone() },
                 // A gota que cai no chao respinga em gotinhas.
@@ -181,7 +181,7 @@ impl ParticlePreset {
             Self::TireSmoke => vec![
                 Particles { rate: 70.0, lifetime: 2.2, speed: 0.8, spread: 140.0, gravity: 0.3, drag: 1.4, turbulence: 0.8, shape: EmitShape::Sphere, radius: 0.15,
                     size: 0.45, size_end: 3.0, color: s("#d6d6d600"), color_mid: c("#cfcfcfa0"), color_end: c("#e2e2e200"), texture: T::Smoke, blend: Alpha,
-                    hit_ground: true, max_particles: 400, ..p },
+                    hit_ground: true, max_particles: 400, emit_from: EmitFrom::WheelSlip, ..p },
             ],
             Self::Impact => vec![
                 // Poeira da parede ou do chao, saindo para cima do objeto.
@@ -255,7 +255,7 @@ impl ParticlePreset {
             Self::Scrape => vec![
                 // Faiscas compridas que ficam para tras e quicam no chao.
                 Particles { rate: 260.0, lifetime: 0.45, speed: 3.2, spread: 70.0, gravity: -9.8, drag: 0.8, size: 0.022, size_end: 0.012, stretch: 0.03, hit_ground: true,
-                    color: s("#fffbe6"), color_mid: c("#ffc040"), color_end: c("#ff3a0000"), emissive: 7.0, texture: T::Sparks, blend: Add, max_particles: 260, light: 6_000.0, ..p },
+                    color: s("#fffbe6"), color_mid: c("#ffc040"), color_end: c("#ff3a0000"), emissive: 7.0, texture: T::Sparks, blend: Add, max_particles: 260, light: 6_000.0, emit_from: EmitFrom::Contacts, ..p },
                 // Clarao no ponto que raspa.
                 Particles { rate: 30.0, lifetime: 0.06, speed: 0.0, size: 0.3, size_end: 0.22, color: s("#ffd890a0"), color_end: c("#ff803000"), emissive: 3.0,
                     texture: T::Soft, blend: Add, max_particles: 6, ..x.clone() },
@@ -275,10 +275,10 @@ impl ParticlePreset {
                 // Fumaca cinza clara do pneu raspando a roda.
                 Particles { rate: 26.0, lifetime: 1.4, speed: 0.6, spread: 120.0, gravity: 0.4, drag: 1.6, turbulence: 0.6, shape: EmitShape::Sphere, radius: 0.12,
                     size: 0.25, size_end: 1.3, color: s("#bdbdbd00"), color_mid: c("#b4b4b490"), color_end: c("#d0d0d000"), texture: T::Smoke, blend: Alpha,
-                    hit_ground: true, max_particles: 60, ..p },
+                    hit_ground: true, max_particles: 60, rate_by_speed: 10.0, inherit: 0.3, ..p },
                 // Lascas de borracha saindo.
                 Particles { rate: 8.0, lifetime: 0.7, speed: 2.2, spread: 80.0, gravity: -9.8, drag: 0.4, size: 0.035, size_end: 0.03, color: s("#1e1c1a"),
-                    texture: T::Soft, blend: Alpha, hit_ground: true, max_particles: 12, ..x.clone() },
+                    texture: T::Soft, blend: Alpha, hit_ground: true, max_particles: 12, rate_by_speed: 10.0, inherit: 0.3, ..x.clone() },
             ],
             Self::NeonGlow => vec![
                 // Manchas de luz deitadas no chao, numa caixa do tamanho do carro, que seguem o carro.
@@ -402,27 +402,43 @@ pub struct Particles {
     pub max_particles: u32,
     /// Luz que o efeito solta ao redor, em lumens (fogo 40 mil, explosao 1 milhao). Acompanha o brilho das particulas. 0 = nenhuma
     pub light: f32,
-    /// So nos estilos: nasce no chao embaixo do emissor (respingo da chuva).
-    #[serde(skip)]
+    /// Nasce no chao embaixo do emissor (respingo de chuva, anel no chao)
     pub on_floor: bool,
-    /// So nos estilos: segundos de espera antes de soltar (as faiscas da explosao saem depois da chama crescer).
-    #[serde(skip)]
+    /// Segundos de espera antes de soltar (numa camada extra: as faiscas saem depois da chama crescer)
     pub delay: f32,
-    /// So nos estilos: ao bater no chao, solta n particulas da camada i (a faisca se parte, a gota respinga).
-    #[serde(skip)]
+    /// Ao bater no chao, solta n particulas da camada i: [i, n] (a faisca se parte, a gota respinga)
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub on_hit: Option<(usize, u32)>,
-    /// So nos estilos: pisca tantas vezes por segundo (vaga-lume, estrelinha). 0 = nao pisca.
-    #[serde(skip)]
+    /// Pisca tantas vezes por segundo. 0 = nao pisca
     pub blink: f32,
-    /// So nos estilos: deitada no chao em vez de virada para a camera (anel de magia e de cura).
-    #[serde(skip)]
+    /// Deitada no chao em vez de virada para a camera
     pub flat: bool,
-    /// So nos estilos: as particulas andam e giram junto com o objeto (nitro, neon embaixo do carro).
-    #[serde(skip)]
+    /// As particulas vivas andam e giram junto com o objeto (jato preso, brilho embaixo de algo que anda)
     pub follow: bool,
-    /// So nos estilos: cada rajada vira um raio em zigue-zague do objeto ate o chao (burst = segmentos; rate = raios por segundo).
-    #[serde(skip)]
+    /// Cada rajada vira um zigue-zague do objeto ate o chao: burst = segmentos, rate = vezes por segundo
     pub bolt: bool,
+    /// De onde saem: do objeto, das rodas de um vehicle pela velocidade, das rodas que derrapam, ou dos pontos
+    /// onde o objeto encosta em algo deslizando
+    pub emit_from: EmitFrom,
+    /// Velocidade do objeto (m/s) em que a taxa fica cheia; parado sai pouco. 0 = taxa fixa
+    pub rate_by_speed: f32,
+    /// Quanto da velocidade do objeto a particula leva ao nascer (0 a 1)
+    pub inherit: f32,
+}
+
+/// De onde as particulas saem.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum EmitFrom {
+    /// Do proprio objeto (com shape)
+    #[default]
+    Object,
+    /// Das rodas de um vehicle no chao, mais quanto mais rapido. Sem vehicle, do objeto
+    Wheels,
+    /// Das rodas de um vehicle que derrapam (curva de lado, freada forte, arrancada). Sem vehicle, do objeto
+    WheelSlip,
+    /// Dos pontos onde o objeto encosta em outro deslizando, mais quanto mais rapido desliza. Sem contato, nada
+    Contacts,
 }
 impl Particles {
     /// Traz do estilo os campos que a cena nao grava (espera, respingo, piscar).
@@ -435,7 +451,8 @@ impl Default for Particles {
     fn default() -> Self {
         Self { preset: None, rate: 0.0, burst: 0, lifetime: 0.8, speed: 4.0, spread: 60.0, direction: [0.0, 1.0, 0.0], gravity: -9.0, drag: 0.0,
             shape: EmitShape::Point, radius: 0.5, area: [1.0; 3], size: 0.15, size_end: 0.0, color: "#ffd24a".into(), color_mid: None, color_end: None, emissive: 0.0,
-            texture: ParticleTexture::Soft, image: None, blend: Blend::Alpha, stretch: 0.0, turbulence: 0.0, hit_ground: false, max_particles: 500, light: 0.0, on_floor: false, delay: 0.0, on_hit: None, blink: 0.0, flat: false, follow: false, bolt: false }
+            texture: ParticleTexture::Soft, image: None, blend: Blend::Alpha, stretch: 0.0, turbulence: 0.0, hit_ground: false, max_particles: 500, light: 0.0, on_floor: false, delay: 0.0, on_hit: None, blink: 0.0, flat: false, follow: false, bolt: false,
+            emit_from: EmitFrom::Object, rate_by_speed: 0.0, inherit: 0.0 }
     }
 }
 
@@ -472,6 +489,31 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    #[ignore]
+    fn exportar_biblioteca() {
+        let base = full(&Particles::default());
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("library/particles");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Nome generico na biblioteca e os outros nomes que o script e as cenas antigas usam.
+        let names: &[(&str, &str, &[&str])] = &[
+            ("fire", "fire", &["fogo"]), ("smoke", "smoke", &["fumaca", "fumaça"]), ("sparks", "sparks", &["spark", "faisca", "faísca", "faiscas", "faíscas"]),
+            ("dust", "dust", &["poeira"]), ("rain", "rain", &["chuva"]), ("explosion", "explosion", &["explosao", "explosão"]),
+            ("water", "water", &["agua", "água", "respingo"]), ("tire_smoke", "low_smoke", &["tire_smoke", "fumaca baixa", "fumaça baixa", "pneu", "fumaca_pneu", "derrapagem"]),
+            ("impact", "impact", &["impacto", "tiro", "bala"]), ("muzzle_flash", "flash", &["muzzle_flash", "clarao", "clarão", "disparo"]),
+            ("sparkle", "sparkle", &["brilho", "brilhos", "estrelinhas"]), ("magic", "magic", &["magia"]), ("heal", "heal", &["cura"]),
+            ("snow", "snow", &["neve"]), ("leaves", "leaves", &["folhas", "folha"]), ("fireflies", "fireflies", &["vaga-lumes", "vagalumes"]),
+            ("mist", "mist", &["neblina", "nevoa", "névoa"]), ("exhaust", "smoke_jet", &["exhaust", "jato de fumaca", "escapamento"]),
+            ("nitro", "flame_jet", &["jato de chama"]), ("scrape", "contact_sparks", &["faisca de contato", "faísca de contato", "raspar"]),
+            ("lightning", "lightning", &["raio", "relampago", "relâmpago"]), ("neon_glow", "ground_glow", &["brilho no chao", "brilho no chão"]),
+        ];
+        for &(old, new, aliases) in names {
+            let p = ParticlePreset::parse(old).unwrap();
+            let layers: Vec<Value> = p.layers().into_iter().map(|mut l| { l.preset = None; let mut m = full(&l); m.retain(|k, v| base.get(k) != Some(v)); Value::Object(m) }).collect();
+            let txt = serde_json::to_string_pretty(&json!({"aliases": aliases, "layers": layers})).unwrap();
+            std::fs::write(dir.join(format!("{new}.particles.json")), txt + "\n").unwrap();
+        }
+    }
     #[test]
     fn estilo_vira_valores_e_volta_curto() {
         let p: Particles = serde_json::from_value(json!({"preset": "fire", "color": "#66aaff"})).unwrap();

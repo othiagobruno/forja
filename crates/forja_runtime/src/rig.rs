@@ -8,8 +8,7 @@
 //! O trilho (`camera_rail`) leva a camera por pontos numa curva suave (Catmull-Rom), com velocidade igual em
 //! todo o caminho; no fim volta para casa em `blend_time` segundos.
 //!
-//! Modo foto (`photo_mode`, docs/TCR.md item 11): para a fisica, esconde as telas e solta a camera em volta do
-//! alvo; `take_photo` grava um PNG do quadro (no `forja run`, na pasta de saida).
+//! `screenshot()` grava um PNG do proximo quadro (no `forja run`, na pasta de saida; no jogo, em `capturas`).
 use crate::*;
 use forja_core::curve::Curve as Curva;
 use std::time::{Duration, Instant};
@@ -42,36 +41,13 @@ pub enum Order {
     Director(Option<DirectorSpec>),
     /// Objeto em foco ("" = automatico).
     Focus(String),
-    /// Liga (ou ajusta) o modo foto; None desliga.
-    Photo(Option<PhotoSpec>),
     /// Grava o proximo quadro neste arquivo PNG.
-    TakePhoto(std::path::PathBuf),
+    Screenshot(std::path::PathBuf),
 }
-/// Opcoes de `photo_mode(true, #{...})`.
-#[derive(serde::Deserialize, Default, Clone)]
-#[serde(deny_unknown_fields)]
-pub struct PhotoSpec {
-    /// Objeto no centro da camera livre. Sem isto, o que a camera acompanha ou um ponto na frente dela.
-    pub target: Option<String>,
-    pub distance: Option<f32>,
-    pub fov: Option<f32>,
-    /// Inclinacao da foto em graus.
-    pub roll: Option<f32>,
-    /// Para a fisica (padrao: sim).
-    pub freeze: Option<bool>,
-    /// Esconde as telas do jogo (padrao: sim).
-    pub hide_ui: Option<bool>,
-    /// Joystick que anda com o centro da camera.
-    pub move_action: Option<String>,
-    /// Metros que o centro pode andar a partir do alvo.
-    pub radius: Option<f32>,
-}
-/// Camera livre do modo foto: gira em volta de um ponto.
-struct PhotoCam { pivot: Vec3, start: Vec3, yaw: f32, pitch: f32, dist: f32, fov: Option<f32>, roll: f32, radius: f32, walk: Option<String> }
-/// Telas escondidas e fisica parada pelo modo foto, e fotos esperando o quadro.
+/// Fotos da tela (screenshot) esperando o quadro.
 #[derive(Resource, Default)]
-pub struct Photos { hidden: Vec<(Entity, Visibility)>, froze: bool, on: bool, queue: Vec<(std::path::PathBuf, u8)> }
-impl Photos {
+pub struct Captures { queue: Vec<(std::path::PathBuf, u8)> }
+impl Captures {
     /// Ha foto pedida que ainda nao saiu: o `forja run` desenha esses quadros.
     pub fn pending(&self) -> bool { !self.queue.is_empty() }
 }
@@ -92,23 +68,24 @@ pub const SHAKES: &str = "explosao, passo, terremoto, batida, leve";
 
 /// Tipo pronto de plano: a pose sai do alvo a cada quadro, sem objeto na cena.
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Kind { Chase, Side, Top, Low, Orbit, Fixed, Dolly, Crane, Hood, Garage }
+enum Kind { Chase, Side, Top, Low, Orbit, Fixed, Dolly, Crane, Mount, Free }
 impl Kind {
     fn parse(s: &str) -> Option<Self> {
         Some(match s { "chase" => Self::Chase, "side" => Self::Side, "top" => Self::Top, "low" => Self::Low, "orbit" => Self::Orbit,
-            "fixed" => Self::Fixed, "dolly" => Self::Dolly, "crane" => Self::Crane, "hood" => Self::Hood, "garage" => Self::Garage, _ => return None })
+            "fixed" => Self::Fixed, "dolly" => Self::Dolly, "crane" => Self::Crane, "mount" => Self::Mount, "free" => Self::Free, _ => return None })
     }
     /// Distancia, altura e lente (graus) de cada tipo.
     fn defaults(self) -> (f32, f32, f32) {
         match self { Self::Chase => (7.0, 2.4, 60.0), Self::Side => (6.0, 1.2, 50.0), Self::Top => (0.0, 20.0, 50.0), Self::Low => (5.0, 0.35, 75.0),
             Self::Orbit => (8.0, 3.0, 55.0), Self::Fixed => (14.0, 3.0, 40.0), Self::Dolly => (10.0, 1.5, 50.0), Self::Crane => (8.0, 1.0, 55.0),
-            // Capo: distancia e quanto vai na frente do centro do carro. Garagem: altura so da a inclinacao do comeco.
-            Self::Hood => (0.6, 0.95, 70.0), Self::Garage => (6.0, 1.6, 40.0) }
+            // mount: sem `point`, (0, altura, -distancia) no alvo. free: altura so da a inclinacao do comeco.
+            Self::Mount => (0.0, 0.0, 60.0), Self::Free => (6.0, 2.0, 55.0) }
     }
 }
 struct Plan { kind: Kind, target: Entity, d: f32, h: f32, to: Option<f32>, speed: Option<f32>, point: Option<Vec3>, yaw: Option<f32>, clock: f32, theta: Option<f32>, anchor: Option<Vec3>, roll: f32,
-    /// Garagem: dedo deste quadro (fracao da largura da tela), pinca, giro solto (inercia), tempo sem mexer, inclinacao e aproximacao.
-    drag: Vec2, pinch: f32, spin: f32, idle: f32, pitch: Option<f32>, zoom: f32 }
+    /// orbit e free: dedo deste quadro (fracao da largura da tela), pinca, giro solto (inercia), tempo sem mexer,
+    /// inclinacao (ou subida, no orbit) e aproximacao. free: joystick deste quadro.
+    drag: Vec2, pinch: f32, spin: f32, idle: f32, pitch: Option<f32>, zoom: f32, walk: Vec2, action: Option<String>, tilt: f32 }
 impl Plan {
     /// Pose do plano neste quadro, a partir da pose do alvo `p`. `from` e onde a camera estava (orbit comeca dali).
     fn pose(&mut self, p: Transform, from: Vec3, dt: f32) -> Transform {
@@ -134,9 +111,13 @@ impl Plan {
             Kind::Top => { let mut t = Transform::from_translation(c + Vec3::Y * self.h); t.look_to(Vec3::NEG_Y, r * Vec3::NEG_Z); t }
             Kind::Low => look(c + r * Vec3::new(self.d * 0.5, self.h, -self.d), c + Vec3::Y * 0.5),
             Kind::Orbit => {
-                let th0 = *self.theta.get_or_insert((from.x - c.x).atan2(from.z - c.z));
-                let th = th0 + self.speed.unwrap_or(25.0).to_radians() * self.clock;
-                look(c + Vec3::new(th.sin() * self.d, self.h, th.cos() * self.d), c + Vec3::Y * 0.8)
+                // Gira sozinho em `speed`; arrastar gira e sobe, solto continua um pouco e para, e depois de um tempo
+                // sem mexer volta a girar sozinho. Pinca aproxima.
+                let spin = self.spin(dt, from, c);
+                let lift = self.pitch.get_or_insert(0.0);
+                *lift = (*lift + self.drag.y * self.d * 1.5).clamp(0.3 - self.h, self.d * 3.0);
+                let (th, d) = (spin, self.d * self.zoom);
+                look(c + Vec3::new(th.sin() * d, self.h + *lift, th.cos() * d), c + Vec3::Y * 0.8)
             }
             Kind::Fixed => {
                 let a = *self.anchor.get_or_insert(self.point.unwrap_or(c + r * Vec3::new(self.d * 0.35, self.h, -self.d)));
@@ -150,31 +131,48 @@ impl Plan {
                 let h = self.h + (self.to.unwrap_or(self.h + 10.0) - self.h) * ramp(self.speed.unwrap_or(5.0));
                 look(c + r * Vec3::new(0.0, h, self.d), c + Vec3::Y * 0.8)
             }
-            // Presa no capo: sem atraso, sobe e inclina junto com o carro.
-            Kind::Hood => Transform { translation: c + p.rotation * Vec3::new(0.0, self.h, -self.d), rotation: p.rotation * Quat::from_rotation_x(-3f32.to_radians()), scale: Vec3::ONE },
-            Kind::Garage => {
-                // Arrastar gira e inclina; solto, continua girando e para devagar; parado um tempo, gira sozinho.
-                let th = self.theta.get_or_insert((from.x - c.x).atan2(from.z - c.z));
+            // Presa no alvo: sem atraso, anda, sobe e inclina junto.
+            Kind::Mount => Transform { translation: c + p.rotation * self.point.unwrap_or(Vec3::new(0.0, self.h, -self.d)), rotation: p.rotation, scale: Vec3::ONE },
+            Kind::Free => {
+                // Comeca olhando o alvo; depois o centro so anda pelo joystick: arrastar gira e inclina, pinca aproxima.
+                let pivot = self.anchor.get_or_insert(c + Vec3::Y * 0.6);
+                let th = self.theta.get_or_insert((from.x - pivot.x).atan2(from.z - pivot.z));
+                *th -= self.drag.x * std::f32::consts::PI;
                 let pitch = self.pitch.get_or_insert(self.h.atan2(self.d.max(0.1)));
-                if self.drag != Vec2::ZERO {
-                    let d = -self.drag.x * std::f32::consts::PI;
-                    *th += d;
-                    if dt > 0.0 { self.spin = d / dt; }
-                    *pitch = (*pitch + self.drag.y * std::f32::consts::PI * 0.6).clamp(3f32.to_radians(), 60f32.to_radians());
-                    self.idle = 0.0;
-                } else {
-                    *th += self.spin * dt;
-                    self.spin -= self.spin * ease_k(dt, 0.8);
-                    self.idle += dt;
-                    let auto = ((self.idle - 2.5) / 1.5).clamp(0.0, 1.0);
-                    *th += self.speed.unwrap_or(10.0).to_radians() * auto * dt;
-                }
-                self.zoom = (self.zoom * self.pinch).clamp(0.55, 1.8);
+                *pitch = (*pitch + self.drag.y * std::f32::consts::PI * 0.6).clamp(-10f32.to_radians(), 85f32.to_radians());
                 let (th, pitch) = (*th, *pitch);
-                let at = c + Vec3::Y * 0.5;
+                if self.walk != Vec2::ZERO {
+                    let fwd = Vec3::new(-th.sin(), 0.0, -th.cos());
+                    let right = Vec3::new(th.cos(), 0.0, -th.sin());
+                    *pivot += (right * self.walk.x + fwd * self.walk.y) * 6.0 * dt;
+                }
+                self.zoom = (self.zoom * self.pinch).clamp(0.15, 5.0);
+                let at = *pivot;
                 look(at + Vec3::new(th.sin() * pitch.cos(), pitch.sin(), th.cos() * pitch.cos()) * self.d * self.zoom, at)
             }
         }
+    }
+}
+
+impl Plan {
+    /// Giro do orbit em volta do alvo: dedo, inercia e giro sozinho em `speed` quando ninguem mexe ha 2,5 s.
+    fn spin(&mut self, dt: f32, from: Vec3, c: Vec3) -> f32 {
+        let auto = self.speed.unwrap_or(25.0).to_radians();
+        let th = self.theta.get_or_insert((from.x - c.x).atan2(from.z - c.z));
+        if self.drag != Vec2::ZERO {
+            let d = -self.drag.x * std::f32::consts::PI;
+            *th += d;
+            if dt > 0.0 { self.spin = d / dt; }
+            self.idle = 0.0;
+        } else {
+            *th += self.spin * dt;
+            self.spin -= self.spin * ease_k(dt, 0.8);
+            // Sem ninguem mexer desde o comeco, ja gira; depois de um toque, espera e volta aos poucos.
+            self.idle += dt;
+            *th += auto * ((self.idle - 2.5) / 1.5).clamp(0.0, 1.0) * dt;
+        }
+        self.zoom = (self.zoom * self.pinch).clamp(0.3, 3.0);
+        *th
     }
 }
 
@@ -197,8 +195,9 @@ impl Director {
 #[allow(clippy::too_many_arguments)]
 fn make_shot(kind: Kind, target: Entity, id: String, secs: f32, d: Option<f32>, h: Option<f32>, fov: Option<f32>, to: Option<f32>, speed: Option<f32>, point: Option<Vec3>) -> Shot {
     let (dd, hh, ff) = kind.defaults();
+    // O orbit gira sozinho desde o comeco (idle alto); os outros contam do zero.
     let pl = Plan { kind, target, d: d.unwrap_or(dd), h: h.unwrap_or(hh), to, speed, point, yaw: None, clock: 0.0, theta: None, anchor: None, roll: 0.0,
-        drag: Vec2::ZERO, pinch: 1.0, spin: 0.0, idle: 0.0, pitch: None, zoom: 1.0 };
+        drag: Vec2::ZERO, pinch: 1.0, spin: 0.0, idle: if kind == Kind::Orbit { 99.0 } else { 0.0 }, pitch: None, zoom: 1.0, walk: Vec2::ZERO, action: None, tilt: 0.0 };
     Shot { id, to: None, plan: Some(pl), from: None, lens: Some((false, fov.unwrap_or(ff).to_radians())), lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth }
 }
 
@@ -214,8 +213,8 @@ pub struct PendingRail;
 #[derive(Clone, Default)]
 pub struct Info { pub zoom: f32, pub shake: f32, pub fade: f32, pub view: String, pub follow: String, pub look: String, pub rail: String, pub time_scale: f32,
     pub director: bool, pub focus: f32, pub orbit: f32, pub pulled: bool,
-    /// Modo foto ligado e pasta onde take_photo grava.
-    pub photo: bool, pub photo_dir: String }
+    /// Pasta onde screenshot() grava.
+    pub shot_dir: String }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Lens { Fov, Ortho, Other }
@@ -284,7 +283,6 @@ pub struct Rig {
     pull: Option<f32>,
     director: Option<Director>,
     focus_d: Option<f32>,
-    photo: Option<PhotoCam>,
     shot: Option<Shot>,
     ride: Option<Ride>,
     started: bool,
@@ -293,7 +291,7 @@ impl Rig {
     pub fn new(def: core::CameraRig) -> Self {
         Self { offset: def.offset.map(Vec3::from), def, home: None, written: None, view: None, last_target: None, lead: Vec3::ZERO, yaw: None, turn_rate: 0.0, roll: 0.0, lens: None, now_lens: 0.0,
             zoom: (1.0, 1.0, 0.0, 0.0), shake: (0.0, 0.0, 0.0), shake_freq: 1.0, shake_hold: false, clock: 0.0,
-            orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_zoom: 1.0, idle: 0.0, fingers: vec![], speed: 0.0, pull: None, director: None, focus_d: None, photo: None, shot: None, ride: None, started: false }
+            orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_zoom: 1.0, idle: 0.0, fingers: vec![], speed: 0.0, pull: None, director: None, focus_d: None, shot: None, ride: None, started: false }
     }
     fn zoom_now(&self) -> f32 { let (from, to, at, secs) = self.zoom; if secs <= 0.0 || at >= secs { to } else { from + (to - from) * tween::smooth(at / secs) } }
     /// Forca da tremida agora: cai ate zero no tempo pedido.
@@ -312,10 +310,10 @@ pub struct Curtain { rgb: [f32; 3], from: f32, to: f32, at: f32, secs: f32, pub 
 pub struct Cost { pub total: Duration, pub frames: u32 }
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Curtain>().init_resource::<Cost>().init_resource::<HitStop>().init_resource::<Photos>()
-        .add_systems(Startup, photo_dir)
+    app.init_resource::<Curtain>().init_resource::<Cost>().init_resource::<HitStop>().init_resource::<Captures>()
+        .add_systems(Startup, shot_dir)
         .add_systems(PostUpdate, (autoplay.run_if(any_with_component::<PendingRail>), run, curtain).chain().before(TransformSystems::Propagate))
-        .add_systems(PostUpdate, capture.run_if(|p: Res<Photos>| p.pending()).after(TransformSystems::Propagate));
+        .add_systems(PostUpdate, capture.run_if(|p: Res<Captures>| p.pending()).after(TransformSystems::Propagate));
 }
 
 /// Liga os trilhos com `autoplay` quando o jogo roda (no editor parado esperam o Jogar).
@@ -351,9 +349,9 @@ pub fn order(world: &mut World, o: Order) {
     }
     if let Order::TimeScale(v) = o { world.resource_mut::<Time<Virtual>>().set_relative_speed(v.clamp(0.05, 4.0)); return; }
     if let Order::Plan(p) = o { return plan(world, p); }
-    if let Order::TakePhoto(path) = o {
-        // Dois quadros de espera: o `forja run` liga o desenho e as telas escondidas ja saem da imagem.
-        world.resource_mut::<Photos>().queue.push((path, 2));
+    if let Order::Screenshot(path) = o {
+        // Dois quadros de espera: o `forja run` liga o desenho, e o que o script escondeu ja sai da imagem.
+        world.resource_mut::<Captures>().queue.push((path, 2));
         return;
     }
     if let Order::HitStop(secs) = o {
@@ -366,10 +364,6 @@ pub fn order(world: &mut World, o: Order) {
         h.fresh = true;
         world.resource_mut::<Time<Virtual>>().set_relative_speed(0.02);
         return;
-    }
-    if let Order::Photo(spec) = o {
-        let Some(cam) = ensure(world) else { script::error(world, "a cena nao tem camera".into()); return };
-        return photo(world, cam, spec);
     }
     let dir_spec = match &o {
         Order::Director(Some(d)) => {
@@ -433,7 +427,7 @@ pub fn order(world: &mut World, o: Order) {
         }
         Order::Rail(_) => { (r.shot, r.director) = (None, None); r.ride = ride; }
         Order::RailStop => if let Some(ride) = r.ride.take() { r.shot = Some(back_home(ride.blend)); },
-        Order::Fade(..) | Order::Plan(_) | Order::TimeScale(_) | Order::HitStop(_) | Order::TakePhoto(_) | Order::Photo(_) => unreachable!(),
+        Order::Fade(..) | Order::Plan(_) | Order::TimeScale(_) | Order::HitStop(_) | Order::Screenshot(_) => unreachable!(),
     }
 }
 
@@ -460,84 +454,36 @@ fn plan(world: &mut World, p: core::CameraShot) {
     let Some(cam) = ensure(world) else { script::error(world, "a cena nao tem camera".into()); return };
     let mut r = world.get_mut::<Rig>(cam).expect("ensure acabou de ligar");
     (r.ride, r.director) = (None, None);
-    r.shot = Some(make_shot(kind, target, p.camera, secs, p.distance, p.height, p.fov, p.to, p.speed, p.point.map(Vec3::from)));
+    let mut shot = make_shot(kind, target, p.camera, secs, p.distance, p.height, p.fov, p.to, p.speed, p.point.map(Vec3::from));
+    if let Some(pl) = &mut shot.plan { (pl.tilt, pl.action) = (p.roll.unwrap_or(0.0).to_radians(), p.action); }
+    r.shot = Some(shot);
 }
 
-/// Liga, ajusta ou desliga o modo foto.
-fn photo(world: &mut World, cam: Entity, spec: Option<PhotoSpec>) {
-    let Some(sp) = spec else {
-        let (hidden, froze) = { let mut ph = world.resource_mut::<Photos>(); ph.on = false; (std::mem::take(&mut ph.hidden), std::mem::take(&mut ph.froze)) };
-        for (e, v) in hidden { if let Ok(mut x) = world.get_entity_mut(e) { x.insert(v); } }
-        if froze { world.resource_mut::<Time<Physics>>().unpause(); }
-        let mut r = world.get_mut::<Rig>(cam).expect("ensure acabou de ligar");
-        // Volta suave da camera livre para a de antes.
-        if r.photo.take().is_some() { r.shot = Some(back_home(0.5)); }
-        return;
-    };
-    let ix = world.resource::<Index>().0.clone();
-    let at_obj = |w: &World, e: Entity| w.get::<GlobalTransform>(e).map(|g| g.translation());
-    let me = world.get::<Transform>(cam).copied().unwrap_or_default();
-    let r = world.get::<Rig>(cam).expect("ensure acabou de ligar");
-    let subject = r.shot.as_ref().and_then(|s| s.plan.as_ref().map(|p| p.target).or(s.to))
-        .or_else(|| r.def.follow.as_deref().or(r.def.look_at.as_deref()).and_then(|id| ix.get(id).copied()));
-    let target = match sp.target.as_deref() {
-        Some(t) => match ix.get(t) { Some(&e) => Some(e), None => { script::error(world, format!("photo_mode: o alvo '{t}' nao existe")); return } },
-        None => subject,
-    };
-    let pivot = target.and_then(|e| at_obj(world, e)).map(|p| p + Vec3::Y * 0.6).unwrap_or(me.translation + me.forward() * 8.0);
-    let first = !world.resource::<Photos>().on;
-    let mut r = world.get_mut::<Rig>(cam).expect("ensure acabou de ligar");
-    let had = r.photo.is_some();
-    let pc = r.photo.get_or_insert_with(|| {
-        let off = me.translation - pivot;
-        let dist = off.length().clamp(1.5, 30.0);
-        PhotoCam { pivot, start: pivot, yaw: off.x.atan2(off.z), pitch: (off.y / dist).clamp(-1.0, 1.0).asin(), dist, fov: None, roll: 0.0, radius: 12.0, walk: None }
-    });
-    if had && sp.target.is_some() { (pc.pivot, pc.start) = (pivot, pivot); }
-    if let Some(d) = sp.distance { pc.dist = d.clamp(1.0, 30.0); }
-    if let Some(f) = sp.fov { pc.fov = Some(f.clamp(10.0, 120.0)); }
-    if let Some(v) = sp.roll { pc.roll = v.clamp(-45.0, 45.0); }
-    if let Some(v) = sp.radius { pc.radius = v.max(0.0); }
-    if sp.move_action.is_some() { pc.walk = sp.move_action.clone(); }
-    if !first { return; }
-    // Telas do jogo: so as raizes; os filhos somem junto. A cortina (fade) fica.
-    let curtain_node = world.resource::<Curtain>().node;
-    let hidden: Vec<(Entity, Visibility)> = if sp.hide_ui.unwrap_or(true) {
-        world.query_filtered::<(Entity, &Visibility), (With<Node>, Without<ChildOf>)>().iter(world)
-            .filter(|(e, v)| Some(*e) != curtain_node && **v != Visibility::Hidden).map(|(e, v)| (e, *v)).collect()
-    } else { vec![] };
-    for (e, _) in &hidden { world.entity_mut(*e).insert(Visibility::Hidden); }
-    let freeze = sp.freeze.unwrap_or(true) && !world.resource::<Time<Physics>>().is_paused();
-    if freeze { world.resource_mut::<Time<Physics>>().pause(); }
-    let mut ph = world.resource_mut::<Photos>();
-    (ph.hidden, ph.froze, ph.on) = (hidden, freeze, true);
-}
-
-/// Pasta das fotos: a de saida no `forja run`; no jogo, `fotos` ao lado do progresso gravado.
-fn photo_dir(world: &mut World) {
+/// Pasta das fotos da tela: a de saida no `forja run`; no jogo, `capturas` ao lado do progresso gravado.
+fn shot_dir(world: &mut World) {
     let dir = auto::out_dir(world).or_else(|| {
         #[cfg(target_os = "android")]
-        { return bevy::android::ANDROID_APP.get()?.internal_data_path().map(|p| p.join("fotos")); }
+        { return bevy::android::ANDROID_APP.get()?.internal_data_path().map(|p| p.join("capturas")); }
         #[cfg(target_os = "ios")]
-        { return Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join("Documents/fotos")); }
+        { return Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join("Documents/capturas")); }
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        { Some(world.get_resource::<DiskRoot>().map(|d| d.0.join(".forja")).or_else(|| std::env::var_os("FORJA_SAVE_DIR").map(Into::into))?.join("fotos")) }
+        { Some(world.get_resource::<DiskRoot>().map(|d| d.0.join(".forja")).or_else(|| std::env::var_os("FORJA_SAVE_DIR").map(Into::into))?.join("capturas")) }
     });
-    if let (Some(d), Some(sc)) = (dir, world.get_resource::<script::Scripts>()) { sc.shared.lock().unwrap().cam.photo_dir = d.to_string_lossy().into(); }
+    if let (Some(d), Some(sc)) = (dir, world.get_resource::<script::Scripts>()) { sc.shared.lock().unwrap().cam.shot_dir = d.to_string_lossy().into(); }
 }
 
 /// Grava as fotos pedidas quando chega a vez delas: da imagem do jogo (run e editor) ou da janela.
 fn capture(world: &mut World) {
     use bevy::render::view::screenshot::{Screenshot, save_to_disk};
     let due: Vec<std::path::PathBuf> = {
-        let mut ph = world.resource_mut::<Photos>();
+        let mut ph = world.resource_mut::<Captures>();
         for q in &mut ph.queue { q.1 = q.1.saturating_sub(1); }
         let (now, wait): (Vec<_>, Vec<_>) = std::mem::take(&mut ph.queue).into_iter().partition(|q| q.1 == 0);
         ph.queue = wait;
         now.into_iter().map(|q| q.0).collect()
     };
     for path in due {
-        if let Some(d) = path.parent() && let Err(e) = std::fs::create_dir_all(d) { script::error(world, format!("take_photo: nao deu para criar {}: {e}", d.display())); continue; }
+        if let Some(d) = path.parent() && let Err(e) = std::fs::create_dir_all(d) { script::error(world, format!("screenshot: nao deu para criar {}: {e}", d.display())); continue; }
         let shot = match world.get_resource::<OffscreenTarget>() { Some(t) => Screenshot::image(t.image.clone()), None => Screenshot::primary_window() };
         world.spawn(shot).observe(save_to_disk(path.clone()));
         auto::note_capture(world, &path);
@@ -596,10 +542,10 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
         let shown = if ours { r.view.unwrap_or(home) } else { home };
 
         // Dedos fora dos controles: um arrasta (fracao da largura da tela), dois fazem pinca. Servem a camera do
-        // jogador, a garagem e o modo foto; o joystick de look_action vale como arrasto.
-        let garage = r.shot.as_ref().and_then(|s| s.plan.as_ref()).is_some_and(|p| p.kind == Kind::Garage);
+        // jogador e os planos orbit e free; o joystick de look_action vale como arrasto.
+        let touch = r.shot.as_ref().and_then(|s| s.plan.as_ref()).is_some_and(|p| matches!(p.kind, Kind::Orbit | Kind::Free));
         let (mut drag, mut pinch, mut pinched) = (Vec2::ZERO, 1.0, false);
-        if r.def.player_orbit || garage || r.photo.is_some() {
+        if r.def.player_orbit || touch {
             let now: Vec<(u64, Vec2)> = inp.free_touches().collect();
             let w = screen.0.x.max(1.0);
             if now.len() == 1 && let Some((_, b)) = r.fingers.iter().find(|(k, _)| *k == now[0].0) { drag = (now[0].1 - *b) / w; }
@@ -611,9 +557,12 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
         }
         let stick = r.def.look_action.as_deref().and_then(|a| inp.axes.get(a)).copied().filter(|v| v.length() > 0.05);
         let mut touched = false;
-        if r.photo.is_some() || garage {
+        if touch {
             if let Some(v) = stick { drag += Vec2::new(v.x * 0.7, -v.y * 0.4) * dt; }
-            if let Some(pl) = r.shot.as_mut().and_then(|s| s.plan.as_mut()) && garage { (pl.drag, pl.pinch) = (drag, pinch); }
+            if let Some(pl) = r.shot.as_mut().and_then(|s| s.plan.as_mut()) {
+                pl.walk = pl.action.as_deref().and_then(|a| inp.axes.get(a)).copied().filter(|v| v.length() > 0.05).unwrap_or_default();
+                (pl.drag, pl.pinch) = (drag, pinch);
+            }
         } else {
             if r.def.player_orbit {
                 r.orbit_yaw -= drag.x * std::f32::consts::PI;
@@ -760,7 +709,10 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             }
             s.at += dt;
             let goal = match (&mut s.plan, s.to) {
-                (Some(pl), _) => match pose_of(pl.target) { Some(p) => pl.pose(p, from.translation, dt), None => home_view },
+                (Some(pl), _) => match pose_of(pl.target) {
+                    Some(p) => { let mut g = pl.pose(p, from.translation, dt); if pl.tilt != 0.0 { g.rotation *= Quat::from_rotation_z(pl.tilt); } g }
+                    None => home_view,
+                },
                 (None, Some(e)) => pose_of(e).unwrap_or(home_view),
                 (None, None) => home_view,
             };
@@ -784,7 +736,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             _ => r.def.follow.as_deref().or(r.def.look_at.as_deref()).and_then(|id| ix.0.get(id).copied()),
         };
         // Nao atravessa parede: um raio do alvo ate a camera; se bater, chega mais perto na hora e volta devagar.
-        let walls = r.def.collide && match plan_target { Some((_, k)) => !matches!(k, Kind::Top | Kind::Fixed | Kind::Hood), None => subject.is_some() && r.def.follow.is_some() };
+        let walls = r.def.collide && match plan_target { Some((_, k)) => !matches!(k, Kind::Top | Kind::Fixed | Kind::Mount), None => subject.is_some() && r.def.follow.is_some() };
         let mut pulled = false;
         if walls && let Some(e) = subject && let Some(p) = pose_of(e) {
             let eye = p.translation + Vec3::Y * if plan_target.is_some() { 1.0 } else { r.def.look_height.max(0.5) };
@@ -803,31 +755,9 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             }
         } else { r.pull = None; }
 
-        // Modo foto: camera livre em volta do ponto, sem tremida, sem atravessar parede.
-        if let Some(pc) = &mut r.photo {
-            pc.yaw -= drag.x * std::f32::consts::PI;
-            pc.pitch = (pc.pitch + drag.y * std::f32::consts::PI * 0.6).clamp(-10f32.to_radians(), 85f32.to_radians());
-            pc.dist = (pc.dist * pinch).clamp(1.0, 30.0);
-            if let Some(v) = pc.walk.as_deref().and_then(|a| inp.axes.get(a)).filter(|v| v.length() > 0.05) {
-                // Anda no chao, para onde a camera olha, sem sair do raio.
-                let fwd = Vec3::new(-pc.yaw.sin(), 0.0, -pc.yaw.cos());
-                let right = Vec3::new(pc.yaw.cos(), 0.0, -pc.yaw.sin());
-                let to = pc.pivot + (right * v.x + fwd * v.y) * 6.0 * dt;
-                let off = to - pc.start;
-                pc.pivot = pc.start + if off.length() > pc.radius { off.normalize() * pc.radius } else { off };
-            }
-            let dir = Vec3::new(pc.yaw.sin() * pc.pitch.cos(), pc.pitch.sin(), pc.yaw.cos() * pc.pitch.cos());
-            let mut d = pc.dist;
-            if let Ok(ray) = Dir3::new(dir) && let Some(h) = space.cast_ray_predicate(pc.pivot, ray, d, true, &SpatialQueryFilter::default(), &|x| !sensors.contains(x)) {
-                d = (h.distance - 0.3).max(0.5);
-            }
-            view = Transform::from_translation(pc.pivot + dir * d).looking_at(pc.pivot, Vec3::Y);
-            view.rotation *= Quat::from_rotation_z(pc.roll.to_radians());
-            if let Some(f) = pc.fov && kind == Lens::Fov { lens = f.to_radians(); r.now_lens = lens; }
-        }
         // Tremida: ruido suave de ~15 Hz, igual em toda execucao.
         let mut out = view;
-        let force = if r.photo.is_some() { 0.0 } else { r.shake_now() };
+        let force = r.shake_now();
         if force > 0.0 {
             r.clock += dt * r.shake_freq;
             let n = |f: f32, ph: f32| { let c = r.clock; (c * f + ph).sin() * 0.6 + (c * f * 1.73 + ph * 2.1).sin() * 0.4 };
@@ -877,7 +807,6 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             info.focus = r.focus_d.unwrap_or(0.0);
             info.orbit = r.orbit_yaw.to_degrees();
             info.pulled = pulled;
-            info.photo = r.photo.is_some();
         }
     }
     cost.total += t0.elapsed();
@@ -1106,6 +1035,55 @@ mod tests {
             json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}, "visual": {"depth_of_field": 0.6}, "camera_rig": {"look_at": "bola", "look_smooth": 0}}}),
             json!({"id": "bola", "components": {"mesh": {"shape": "sphere"}}}),
         ], "", json!({"frames": 60, "quality": "high", "expect": ["camera_info().focus > 9.6 && camera_info().focus < 10.1"]}));
+    }
+
+    /// mount: a camera vai presa no objeto, no deslocamento pedido, olhando para onde ele aponta, sem atraso.
+    #[test]
+    fn mount_rides_with_the_object() {
+        let script = format!("{CIRCLE}  if time() > 2.0 && this.ok == () {{\n    this.ok = true;\n    let c = position(\"camera\"); let p = position(this.id); let f = forward(this.id); let g = forward(\"camera\");\n\
+            let dx = c.x - p.x - 0.6 * f.x; let dy = c.y - p.y - 0.95; let dz = c.z - p.z - 0.6 * f.z;\n    set_var(\"longe\", (dx * dx + dy * dy + dz * dz).sqrt()); set_var(\"mira\", f.x * g.x + f.z * g.z);\n  }}\n}}\n");
+        run("presa", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "caixa", "position": [12, 0.5, 0], "components": {"mesh": {"shape": "box", "size": [1.8, 1, 4]}, "script": {"path": "scripts/dono.rhai"}}}),
+        ], &script, json!({"frames": 150, "shots": [{"at": 0, "camera": "mount", "target": "caixa", "point": [0, 0.95, -0.6]}], "expect": [
+            "camera_info().view == \"mount\"", "get_var(\"longe\") < 0.35", "get_var(\"mira\") > 0.99",
+        ]}));
+    }
+
+    /// orbit por toque: arrastar gira em volta do alvo; solto, continua um pouco e para; parado um tempo, volta a girar.
+    #[test]
+    fn orbit_turns_with_the_finger_and_alone() {
+        let script = "fn on_start() { camera_shot(this.id, \"orbit\", 0, #{speed: 10}); }\n\
+            fn on_update(dt) {\n  let t = time();\n  let c = position(\"camera\");\n\
+              if t > 0.1 && this.a == () { this.a = 1; set_var(\"a\", c); }\n  if t > 0.75 && this.b == () { this.b = 1; set_var(\"b\", c); }\n\
+              if t > 2.0 && this.c == () { this.c = 1; set_var(\"c\", c); }\n  if t > 2.4 && this.d == () { this.d = 1; set_var(\"d\", c); }\n\
+              if t > 4.5 && this.e == () { this.e = 1; set_var(\"e\", c); }\n  if t > 5.5 && this.f == () { this.f = 1; set_var(\"f\", c); }\n}\n";
+        // cos do angulo entre duas posicoes da camera em volta do alvo (na origem).
+        let cos = |a: &str, b: &str| format!("(get_var(\"{a}\").x * get_var(\"{b}\").x + get_var(\"{a}\").z * get_var(\"{b}\").z) / ((get_var(\"{a}\").x * get_var(\"{a}\").x + get_var(\"{a}\").z * get_var(\"{a}\").z).sqrt() * (get_var(\"{b}\").x * get_var(\"{b}\").x + get_var(\"{b}\").z * get_var(\"{b}\").z).sqrt())");
+        run("orbita_toque", &[
+            json!({"id": "camera", "position": [0, 2, 6], "components": {"camera": {}}}),
+            json!({"id": "caixa", "components": {"mesh": {"shape": "box"}, "script": {"path": "scripts/dono.rhai"}}}),
+        ], script, json!({"frames": 360, "inputs": [{"do": "touch", "frame": 12, "x": 0.3, "y": 0.5, "to": [0.7, 0.5], "frames": 20}], "expect": [
+            "camera_info().view == \"orbit\"",
+            // O arrasto de 40% da tela gira ~72 graus; a inercia ja parou aos 2 s; aos 5 s gira sozinho (~10 graus por segundo).
+            format!("{} < 0.5", cos("a", "b")), format!("{} > 0.9998", cos("c", "d")), format!("{} < 0.995 && {} > 0.95", cos("e", "f"), cos("e", "f")),
+        ]}));
+    }
+
+    /// free: a camera livre comeca no alvo e anda pelo joystick; screenshot grava o PNG do quadro.
+    #[test]
+    fn free_camera_walks_and_screenshot_saves_a_png() {
+        let rep = run("livre", &[
+            json!({"id": "camera", "position": [0, 4, 12], "components": {"camera": {}}}),
+            json!({"id": "bola", "components": {"mesh": {"shape": "sphere"}, "script": {"path": "scripts/dono.rhai"}}}),
+        ], "fn on_start() { camera_shot(this.id, \"free\", 0, #{distance: 5, roll: 8, action: \"andar\"}); }\n\
+            fn on_update(dt) {\n  if time() > 0.3 && this.a == () { this.a = 1; set_var(\"x0\", position(\"camera\").x); set_var(\"foto\", screenshot(\"teste\")); }\n}\n",
+            json!({"frames": 90, "inputs": [{"do": "axis", "frame": 30, "action": "andar", "x": 1, "y": 0, "frames": 40}], "expect": [
+                "camera_info().view == \"free\"", "get_var(\"foto\").ends_with(\"teste.png\")",
+                // 40 quadros a 6 m/s para a direita, e a camera inclinada 8 graus.
+                "position(\"camera\").x - get_var(\"x0\") > 3.0", "rotation(\"camera\").z.abs() > 7.0",
+            ]}));
+        assert!(rep["screenshots"].as_array().unwrap().iter().any(|s| s.as_str().unwrap().ends_with("teste.png")), "{:#}", rep["screenshots"]);
     }
 
     /// fade_in abre a cena do preto.

@@ -221,7 +221,7 @@ mod tests {
     #[test]
     fn ilha_scripts_are_clean() {
         for f in ["coin", "level", "mover", "player"] {
-            let src = std::fs::read_to_string(format!("{}/../../projects/ilha/scripts/{f}.rhai", env!("CARGO_MANIFEST_DIR"))).unwrap();
+            let src = std::fs::read_to_string(format!("{}/../../testes/basico/scripts/{f}.rhai", env!("CARGO_MANIFEST_DIR"))).unwrap();
             assert!(check(&src).is_empty(), "{f}: {:?}", check(&src));
         }
     }
