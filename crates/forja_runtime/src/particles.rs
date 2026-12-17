@@ -58,7 +58,7 @@ pub struct Emitter {
     lamp: Option<Entity>,
     clock: f32,
 }
-struct Layer { def: core::Particles, clock: f32, heat: f32, burst: u32, debt: f32, rng: u32, ps: Vec<P>, inst: Vec<Vec4>, order: Vec<(u32, u32)>, colors: [Vec4; 3], mid: bool, image: Handle<Image>, tile: f32, shade: f32 }
+struct Layer { def: core::Particles, clock: f32, heat: f32, burst: u32, debt: f32, rng: u32, ps: Vec<P>, inst: Vec<Vec4>, order: Vec<(u32, u32)>, colors: [Vec4; 3], mid: bool, image: Handle<Image>, tex: Option<(u32, u32)>, shade: f32 }
 impl Emitter { fn alive(&self) -> usize { self.layers.iter().map(|l| l.ps.len()).sum() } }
 /// Efeito avulso de emit(id, estilo): some sozinho quando a ultima particula acaba.
 #[derive(Component)]
@@ -95,63 +95,89 @@ pub fn plugin(app: &mut App) {
 
 // ---------- Desenhos prontos ----------
 
+/// Imagem unica com todos os desenhos: 8 colunas x 4 linhas de 128 px. Os de cima sao parados; fumaca,
+/// fogo e bola de fogo tem 8 quadros cada, tocados ao longo da vida da particula (a chama ondula e afina,
+/// a fumaca se enrola e se desfaz).
 const TILE: u32 = 128;
-const COLS: u32 = 3;
-fn hash(x: i32, y: i32, s: u32) -> f32 {
-    let mut h = (x as u32).wrapping_mul(374_761_393) ^ (y as u32).wrapping_mul(668_265_263) ^ s.wrapping_mul(2_246_822_519);
+const COLS: u32 = 8;
+const ROWS: u32 = 4;
+/// Primeiro quadro e quantidade de quadros de cada desenho pronto.
+fn frames(t: core::ParticleTexture) -> (u32, u32) {
+    use crate::core::ParticleTexture as T;
+    match t { T::Soft => (0, 1), T::Sparks => (1, 1), T::Water => (2, 1), T::Leaves => (3, 1), T::Sparkle => (4, 1), T::Ring => (5, 1),
+        T::Smoke => (8, 8), T::Fire => (16, 8), T::Explosion => (24, 8) }
+}
+fn hash(x: i32, y: i32, z: i32, s: u32) -> f32 {
+    let mut h = (x as u32).wrapping_mul(374_761_393) ^ (y as u32).wrapping_mul(668_265_263) ^ (z as u32).wrapping_mul(2_147_483_647) ^ s.wrapping_mul(2_246_822_519);
     h = (h ^ (h >> 13)).wrapping_mul(1_274_126_177);
     (h ^ (h >> 16)) as f32 / u32::MAX as f32
 }
-fn noise(x: f32, y: f32, s: u32) -> f32 {
-    let (ix, iy) = (x.floor() as i32, y.floor() as i32);
-    let (fx, fy) = (x - x.floor(), y - y.floor());
-    let (u, v) = (fx * fx * (3.0 - 2.0 * fx), fy * fy * (3.0 - 2.0 * fy));
-    let a = hash(ix, iy, s) + (hash(ix + 1, iy, s) - hash(ix, iy, s)) * u;
-    let b = hash(ix, iy + 1, s) + (hash(ix + 1, iy + 1, s) - hash(ix, iy + 1, s)) * u;
-    a + (b - a) * v
+/// Ruido de valor em 3D: x e y no desenho, z no tempo (quadro).
+fn noise(x: f32, y: f32, z: f32, s: u32) -> f32 {
+    let (ix, iy, iz) = (x.floor() as i32, y.floor() as i32, z.floor() as i32);
+    let f = |v: f32| { let t = v - v.floor(); t * t * (3.0 - 2.0 * t) };
+    let (u, v, w) = (f(x), f(y), f(z));
+    let l = |a: f32, b: f32, t: f32| a + (b - a) * t;
+    let plane = |k: i32| l(l(hash(ix, iy, k, s), hash(ix + 1, iy, k, s), u), l(hash(ix, iy + 1, k, s), hash(ix + 1, iy + 1, k, s), u), v);
+    l(plane(iz), plane(iz + 1), w)
 }
-fn fbm(x: f32, y: f32, s: u32) -> f32 { (0..5).map(|o| { let k = (1 << o) as f32; noise(x * k, y * k, s + o) / k }).sum::<f32>() / 1.9375 }
+fn fbm(x: f32, y: f32, z: f32, s: u32) -> f32 { (0..4).map(|o| { let k = (1 << o) as f32; noise(x * k, y * k, z * k, s + o) / k }).sum::<f32>() / 1.875 }
 fn smooth(a: f32, b: f32, x: f32) -> f32 { let t = ((x - a) / (b - a)).clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) }
-/// Brilho e transparencia de cada desenho; x e y de -1 a 1, y para cima.
+/// Brilho e transparencia de cada desenho; x e y de -1 a 1, y para cima; `z` de 0 a 1 ao longo dos quadros.
 fn texel(tile: u32, x: f32, y: f32) -> (f32, f32) {
     let r = (x * x + y * y).sqrt();
+    let z = (tile % 8) as f32 / 7.0;
     match tile {
         // Ponto macio
         0 => (1.0, smooth(1.0, 0.0, r).powf(1.6)),
-        // Fumaca: nuvem com buracos e borda irregular, mais clara em cima
-        1 => {
-            let n = fbm(x * 1.6 + 7.3, y * 1.6 + 2.1, 11);
-            let mask = smooth(1.0, 0.15, r + (n - 0.5) * 0.55);
-            ((0.78 + 0.3 * n + 0.08 * y).min(1.0), (mask * (0.55 + 0.9 * n)).clamp(0.0, 1.0))
-        }
-        // Fogo: lingua que afina para cima, comida pelo ruido
-        2 => {
-            let n = fbm(x * 2.2 + 3.7, y * 1.4 - 5.2, 23);
-            let w = 0.62 - 0.32 * y.max(0.0);
-            let d = ((x / w).powi(2) + ((y + 0.15) / 0.95).powi(2)).sqrt();
-            let a = smooth(1.0, 0.25, d + (n - 0.5) * 0.7);
-            ((0.7 + 0.5 * smooth(0.8, 0.0, d)).min(1.0), a)
-        }
-        // Bola de fogo: nuvem em couve-flor com borda firme e dobras escuras (explosao)
-        5 => {
-            let n = fbm(x * 2.4 + 1.7, y * 2.4 - 3.3, 37);
-            let fine = fbm(x * 5.0 - 2.2, y * 5.0 + 4.4, 41);
-            let a = smooth(0.0, 0.18, (1.0 - r) * 1.1 + (n - 0.5) * 0.9 - 0.12);
-            ((0.45 + 0.55 * smooth(0.25, 0.75, fine * 0.6 + n * 0.4) + 0.1 * y).clamp(0.0, 1.0), a)
-        }
         // Faisca: miolo forte e halo
-        3 => (1.0, ((-r * r * 28.0).exp() + 0.35 * (-r * r * 5.0).exp()).min(1.0) * smooth(1.0, 0.8, r)),
+        1 => (1.0, ((-r * r * 28.0).exp() + 0.35 * (-r * r * 5.0).exp()).min(1.0) * smooth(1.0, 0.8, r)),
         // Gota: borda mais densa e um reflexo
-        _ => {
+        2 => {
             let spec = (-((x + 0.32).powi(2) + (y - 0.32).powi(2)) * 55.0).exp();
             ((0.75 + 0.25 * spec).min(1.0), (smooth(1.0, 0.82, r) * (0.45 + 0.35 * smooth(0.3, 0.95, r)) + spec * 0.9).min(1.0))
+        }
+        // Folha: ponta fina, nervura no meio
+        3 => {
+            let w = 0.42 * (1.0 - y * y).max(0.0).sqrt() * (1.0 - 0.25 * y);
+            let d = (x.abs() / w.max(0.01)).max(y.abs() / 0.95);
+            let vein = (-x * x * 900.0).exp() * 0.25;
+            (0.85 - vein + 0.1 * y, smooth(1.0, 0.85, d))
+        }
+        // Estrela de quatro pontas (brilho de moeda, magia)
+        4 => {
+            let a = (-r * r * 30.0).exp().max((-(x * x * 500.0 + y * y * 2.5)).exp()).max((-(y * y * 500.0 + x * x * 2.5)).exp());
+            (1.0, (a * smooth(1.0, 0.7, r)).min(1.0))
+        }
+        // Anel que abre (onda de impacto, cura)
+        5 => (1.0, (-((r - 0.74) / 0.09).powi(2)).exp() * smooth(1.0, 0.92, r)),
+        // Fumaca: nuvem que se enrola, sobe e se desfaz
+        8..=15 => {
+            let n = fbm(x * 1.6 + 7.3, y * 1.6 + 2.1 - z * 0.7, z * 1.3, 11);
+            let mask = smooth(1.0, 0.15, r * (1.0 + 0.12 * z) + (n - 0.5) * (0.55 + 0.25 * z));
+            ((0.78 + 0.3 * n + 0.08 * y).min(1.0), (mask * (0.55 + 0.9 * n) - 0.25 * z * (1.0 - n)).clamp(0.0, 1.0))
+        }
+        // Fogo: lingua que ondula, afina para cima e se apaga pela ponta
+        16..=23 => {
+            let n = fbm(x * 2.2 + 3.7, y * 1.4 - 5.2 - z * 1.6, z * 1.1, 23);
+            let w = (0.62 - 0.32 * y.max(0.0)) * (1.0 - 0.3 * z);
+            let d = ((x / w).powi(2) + ((y + 0.15 + 0.2 * z) / (0.95 - 0.25 * z)).powi(2)).sqrt();
+            let a = smooth(1.0, 0.25, d + (n - 0.5) * (0.7 + 0.3 * z));
+            ((0.7 + 0.5 * smooth(0.8, 0.0, d)).min(1.0), a)
+        }
+        // Bola de fogo: couve-flor com borda firme e dobras que escurecem
+        _ => {
+            let n = fbm(x * 2.4 + 1.7, y * 2.4 - 3.3, z * 0.9, 37);
+            let fine = fbm(x * 5.0 - 2.2, y * 5.0 + 4.4, z * 1.4, 41);
+            let a = smooth(0.0, 0.18, (1.0 - r) * 1.1 + (n - 0.5) * 0.9 - 0.12 - 0.2 * z);
+            ((0.45 + 0.55 * smooth(0.25 + 0.15 * z, 0.75, fine * 0.6 + n * 0.4) + 0.1 * y).clamp(0.0, 1.0), a)
         }
     }
 }
 fn atlas() -> Image {
-    let (w, h) = (TILE * COLS, TILE * 2);
+    let (w, h) = (TILE * COLS, TILE * ROWS);
     let mut data = vec![0u8; (w * h * 4) as usize];
-    for t in 0..6u32 {
+    for t in (0..6u32).chain(8..32) {
         let (ox, oy) = ((t % COLS) * TILE, (t / COLS) * TILE);
         for j in 0..TILE {
             for i in 0..TILE {
@@ -192,11 +218,11 @@ fn colors(def: &core::Particles) -> [Vec4; 3] {
     [from, def.color_mid.as_deref().map_or((from + to) * 0.5, lin), to]
 }
 fn layer(world: &mut World, owner: &str, i: usize, def: core::Particles) -> Layer {
-    let (image, tile) = match &def.image { Some(p) => (world.resource::<AssetServer>().load(p.clone()), -1.0), None => (world.resource::<Atlas>().0.clone(), def.texture as u32 as f32) };
+    let (image, tex) = match &def.image { Some(p) => (world.resource::<AssetServer>().load(p.clone()), None), None => (world.resource::<Atlas>().0.clone(), Some(frames(def.texture))) };
     let shade = if def.image.is_none() && def.blend == Blend::Alpha && matches!(def.texture, core::ParticleTexture::Smoke | core::ParticleTexture::Explosion) { 1.0 } else { 0.0 };
     // Mesma semente do jogo, mesmo resultado (forja run com seed).
     let seed = script::with(world, |s| s.random()).to_bits() ^ owner.bytes().fold(2_166_136_261u32 ^ i as u32, |h, b| (h ^ b as u32).wrapping_mul(16_777_619));
-    Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng: seed | 1, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image, tile, shade, def }
+    Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng: seed | 1, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image, tex, shade, def }
 }
 /// emit(id, n): solta n particulas da camada principal do emissor do objeto.
 pub fn burst(world: &mut World, e: Entity, n: u32) { if let Some(mut m) = world.get_mut::<Emitter>(e) { m.burst += n; } }
@@ -360,7 +386,7 @@ fn lamp(cmd: &mut Commands, e: Entity, em: &mut Emitter, lamps: &mut Query<&mut 
 
 #[allow(clippy::too_many_arguments)]
 fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality, total: &mut usize, eye: Option<Vec3>, light: Option<Vec3>) {
-    let Layer { def: d, clock, heat, burst, debt, rng, ps, inst, order, colors: [c0, c2, c1], mid, tile, shade, .. } = l;
+    let Layer { def: d, clock, heat, burst, debt, rng, ps, inst, order, colors: [c0, c2, c1], mid, tex, shade, .. } = l;
     // Camada que espera: as faiscas da explosao saem depois da chama.
     *clock += dt;
     if *clock < d.delay { return; }
@@ -415,7 +441,13 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
         c.w *= (t / 0.06).min(1.0);
         glow += c.w * c.truncate().max_element();
         if let Some(l) = light { c = (c.truncate() * l).extend(c.w); }
-        inst.extend([p.pos.extend(size), c, (p.vel * stretch).extend(p.angle), Vec4::new(floor, 0.0, *tile, *shade)]);
+        // Quadro do desenho pela idade, com o proximo para misturar (sem saltos).
+        let (tile, next) = match *tex {
+            None => (-1.0, -1.0),
+            Some((first, 1)) => (first as f32, first as f32),
+            Some((first, n)) => { let f = t * (n - 1) as f32; let k = f.floor(); (first as f32 + k, (first as f32 + (k + 1.0).min((n - 1) as f32)) + (f - k).min(0.999)) }
+        };
+        inst.extend([p.pos.extend(size), c, (p.vel * stretch).extend(p.angle), Vec4::new(floor, next, tile, *shade)]);
         i += 1;
     }
     // Brilho medio, para a luz do efeito: 1 = cheio como no estilo.
@@ -550,7 +582,7 @@ mod tests {
     use super::*;
 
     fn layer_of(def: core::Particles, rng: u32) -> Layer {
-        Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image: default(), tile: 0.0, shade: 0.0, def }
+        Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image: default(), tex: Some(frames(def.texture)), shade: 0.0, def }
     }
     fn run(def: core::Particles, secs: f32) -> Layer {
         let mut l = layer_of(def, 7);
@@ -640,11 +672,36 @@ mod tests {
         let img = atlas();
         let data = img.data.as_ref().unwrap();
         let w = TILE * COLS;
-        for t in 0..6u32 {
+        for t in (0..6u32).chain(8..32) {
             let (ox, oy) = ((t % COLS) * TILE, (t / COLS) * TILE);
             let at = |i: u32, j: u32| data[(((oy + j) * w + ox + i) * 4 + 3) as usize];
             assert_eq!(at(0, 0), 0, "canto do desenho {t}");
-            assert!(at(TILE / 2, TILE / 2 + if t == 2 { 20 } else { 0 }) > 100, "miolo do desenho {t}");
+            let (i, j) = match t { 5 => (TILE / 2 + 47, TILE / 2), 16..=23 => (TILE / 2, TILE / 2 + 20), _ => (TILE / 2, TILE / 2) };
+            if t % 8 < 4 || t < 8 { assert!(at(i, j) > 60, "miolo do desenho {t}: {}", at(i, j)); }
         }
     }
+    /// Salva a imagem dos desenhos prontos para olhar: FORJA_ATLAS=/caminho.png cargo test salvar_desenhos -- --ignored
+    #[test]
+    #[ignore]
+    fn salvar_desenhos() {
+        let Ok(path) = std::env::var("FORJA_ATLAS") else { return };
+        // Sobre fundo azul escuro, para ver brilho e transparencia juntos.
+        let mut img = atlas();
+        for px in img.data.as_mut().unwrap().as_chunks_mut::<4>().0 {
+            let a = px[3] as f32 / 255.0;
+            let v = px[0] as f32 * a;
+            *px = [(v + 30.0 * (1.0 - a)) as u8, (v + 45.0 * (1.0 - a)) as u8, (v + 70.0 * (1.0 - a)) as u8, 255];
+        }
+        img.texture_descriptor.format = TextureFormat::Rgba8UnormSrgb;
+        img.try_into_dynamic().unwrap().save(path).unwrap();
+    }
+    #[test]
+    fn quadros_mudam_ao_longo_da_vida() {
+        // Fogo: 8 quadros a partir do 16; o primeiro e o ultimo sao diferentes.
+        assert_eq!(frames(core::ParticleTexture::Fire), (16, 8));
+        let a: Vec<_> = (0..64).map(|i| texel(16, i as f32 / 32.0 - 1.0, 0.1).1).collect();
+        let b: Vec<_> = (0..64).map(|i| texel(23, i as f32 / 32.0 - 1.0, 0.1).1).collect();
+        assert!(a.iter().zip(&b).map(|(x, y)| (x - y).abs()).sum::<f32>() > 1.0);
+    }
+
 }

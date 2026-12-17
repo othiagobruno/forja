@@ -469,10 +469,25 @@ pub struct CameraRig {
     pub look_smooth: f32,
     /// Segundos de fade do preto quando a cena comeca. 0 = sem fade
     pub fade_in: f32,
+    /// Nao atravessa parede: chega mais perto do alvo quando algo fica no meio e volta devagar
+    pub collide: bool,
+    /// O jogador gira a camera em volta do alvo arrastando o dedo (ou o mouse) fora dos controles; pinca aproxima
+    pub player_orbit: bool,
+    /// Joystick (acao) que gira a camera em volta do alvo
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub look_action: Option<String>,
+    /// Segundos sem mexer na camera para ela voltar sozinha para tras do alvo quando ele anda. 0 = nunca
+    pub recenter: f32,
+    /// Com desfoque (visual.depth_of_field), o foco acompanha o alvo e muda de um para outro nos cortes
+    pub auto_focus: bool,
+    /// id do objeto em foco. Sem isto, o alvo do plano, de look_at ou de follow
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub focus: Option<String>,
 }
 impl Default for CameraRig {
     fn default() -> Self {
-        Self { follow: None, offset: None, behind: false, turn_smooth: 0.4, lean: 0.0, smooth: 0.3, dead_zone: 0.0, look_ahead: 0.0, min: None, max: None, look_at: None, look_height: 0.0, look_smooth: 0.15, fade_in: 0.0 }
+        Self { follow: None, offset: None, behind: false, turn_smooth: 0.4, lean: 0.0, smooth: 0.3, dead_zone: 0.0, look_ahead: 0.0, min: None, max: None, look_at: None, look_height: 0.0, look_smooth: 0.15, fade_in: 0.0,
+            collide: true, player_orbit: false, look_action: None, recenter: 2.0, auto_focus: true, focus: None }
     }
 }
 

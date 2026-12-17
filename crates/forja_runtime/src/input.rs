@@ -21,6 +21,8 @@ pub struct Input {
 impl Input {
     /// Primeiro dedo que nao esta sobre um controle.
     pub fn free_touch(&self) -> Option<Vec2> { self.touches.values().find(|t| t.owner.is_none()).map(|t| t.pos) }
+    /// Dedos livres (fora dos controles), com o numero de cada um: a camera do jogador usa para girar e fazer pinca.
+    pub fn free_touches(&self) -> impl Iterator<Item = (u64, Vec2)> + '_ { self.touches.iter().filter(|(_, t)| t.owner.is_none()).map(|(k, t)| (*k, t.pos)) }
 }
 
 pub fn plugin(app: &mut App) {

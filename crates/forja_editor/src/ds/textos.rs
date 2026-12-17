@@ -1449,6 +1449,10 @@ pub mod insp {
     pub const ESTILO_DICA: &str = "Troca vários campos de uma vez. Dá para desfazer.";
     /// `insp.avancado`
     pub const AVANCADO: &str = "Avançado";
+    /// `insp.previa_objeto`
+    pub const PREVIA_OBJETO: &str = "Prévia";
+    /// `insp.previa_objeto.dica`
+    pub const PREVIA_OBJETO_DICA: &str = "Mostra só estas partículas se mexendo na cena, sem apertar Jogar. Desligue para o editor ficar leve.";
     /// `insp.custo`
     pub const CUSTO: &str = "Custo: {ms} ms por quadro";
     /// `insp.custo.alto`
@@ -3192,6 +3196,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("insp.estilo.aplicar", insp::ESTILO_APLICAR),
     ("insp.estilo.dica", insp::ESTILO_DICA),
     ("insp.avancado", insp::AVANCADO),
+    ("insp.previa_objeto", insp::PREVIA_OBJETO),
+    ("insp.previa_objeto.dica", insp::PREVIA_OBJETO_DICA),
     ("cena.previa", cena::PREVIA),
     ("cena.previa.dica", cena::PREVIA_DICA),
     ("cmd.previa", cmd::PREVIA),

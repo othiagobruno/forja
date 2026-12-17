@@ -220,6 +220,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     };
     if let Some(d) = &ed.doc { for (id, t) in &d.flash { boxed(id, tk::INFO.gamma_multiply((1.0 - t.elapsed().as_secs_f32() / 2.5).max(0.0)), 2.0); } }
     if let Some(s) = &ed.selected { boxed(s, tk::ACCENT, 1.5); }
+    emitter(&p, ed, st, &show);
     let sun_hot = sun(&p, ui, &r, ed, st, &show, &ray_at, mouse);
 
     // Alcas do objeto selecionado.
@@ -288,6 +289,38 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     if ed.mode == Mode::Edit { tools(ui, rect, ed); }
     ways(ui, rect, ed, st);
 }
+/// Onde as particulas do objeto selecionado nascem: ponto, bola (raio), cone (disco, direcao e abertura)
+/// ou caixa (area). Desenho parado, so com o objeto selecionado (nada pede quadro).
+fn emitter(p: &egui::Painter, ed: &Ed, st: &Stage, show: &impl Fn(Vec3) -> Option<Pos2>) {
+    use forja_core::EmitShape;
+    let Some(pc) = ed.object().and_then(|o| o.components.particles.as_ref()) else { return };
+    let Some((_, g, _)) = ed.selected.as_ref().and_then(|s| st.index.0.get(s)).and_then(|e| st.things.get(*e).ok()) else { return };
+    let (o, rot) = (g.translation(), g.rotation());
+    let stroke = Stroke::new(1.5, tk::INFO);
+    let line = |pts: &[Vec3]| for w in pts.windows(2) { if let (Some(a), Some(b)) = (show(w[0]), show(w[1])) { p.line_segment([a, b], stroke); } };
+    let ring = |c: Vec3, u: Vec3, v: Vec3, r: f32| line(&(0..=48).map(|k| { let a = k as f32 / 48.0 * std::f32::consts::TAU; c + (u * a.cos() + v * a.sin()) * r }).collect::<Vec<_>>());
+    match pc.shape {
+        EmitShape::Point => { let k = 0.15; for ax in [Vec3::X, Vec3::Y, Vec3::Z] { line(&[o - rot * ax * k, o + rot * ax * k]); } }
+        EmitShape::Sphere => { let r = pc.radius.max(0.01); for (u, v) in [(Vec3::X, Vec3::Y), (Vec3::X, Vec3::Z), (Vec3::Y, Vec3::Z)] { ring(o, rot * u, rot * v, r); } }
+        EmitShape::Cone => {
+            let dir = (rot * Vec3::from(pc.direction)).try_normalize().unwrap_or(Vec3::Y);
+            let (u, v) = dir.any_orthonormal_pair();
+            let r = pc.radius.max(0.01);
+            ring(o, u, v, r);
+            // Abertura: spread e o angulo inteiro do jato; as bordas saem do disco para fora.
+            let half = (pc.spread.clamp(0.0, 360.0) * 0.5).to_radians().min(std::f32::consts::FRAC_PI_2 * 0.98);
+            let len = r + 1.0;
+            for side in [u, -u, v, -v] { let a = o + side * r; line(&[a, a + (dir * half.cos() + side * half.sin()) * len]); }
+            line(&[o, o + dir * len]);
+        }
+        EmitShape::Box => {
+            let h = Vec3::from(pc.area) * 0.5;
+            let c = |i: usize| o + rot * (h * Vec3::new(if i & 1 == 0 { -1.0 } else { 1.0 }, if i & 2 == 0 { -1.0 } else { 1.0 }, if i & 4 == 0 { -1.0 } else { 1.0 }));
+            for (a, b) in [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)] { line(&[c(a), c(b)]); }
+        }
+    }
+}
+
 /// Sol na cena: icone, linha ate o ponto para onde ele mira e esse ponto, que da para arrastar.
 /// Devolve se o mouse esta em cima do ponto, para o clique ali nao selecionar outra coisa.
 #[allow(clippy::too_many_arguments)]

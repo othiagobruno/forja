@@ -1,0 +1,203 @@
+//! Gerar o app de novo, rapido (pedido do usuario, 17/12). Uma marca em `.forja/android/` guarda o
+//! que entrou no ultimo build: o forja.json e o que vira codigo nativo, o motor, cada arquivo do jogo
+//! e o .so de cada arquitetura. No proximo pedido:
+//! - nada mudou: devolve o APK (ou o AAB) que ja existe, sem cargo nem Gradle;
+//! - so arquivos do jogo e/ou o motor mudaram (APK de teste): troca so esses arquivos dentro do APK
+//!   (aapt), alinha (zipalign) e assina de novo com a chave de debug (apksigner). Sem Gradle;
+//! - o resto (primeira vez, icone, permissao, versao, nome, modelo do Android, AAB): Gradle.
+//!
+//! Tudo pela data e tamanho dos arquivos (como o cargo), sem ler o conteudo: projeto grande nao paga.
+use forja_core::{Project, live::net::file_hash};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, process::Command};
+
+/// (tamanho, data em ns)
+type Meta = (u64, u64);
+type Files = BTreeMap<String, Meta>;
+
+#[derive(Serialize, Deserialize, Default, Debug, PartialEq)]
+pub(crate) struct Stamp {
+    /// forja.json, icone, tela de abertura, modelo do Android, native/android, chave, o proprio forja
+    pub native: String,
+    /// Codigo do motor (core, runtime, player)
+    pub engine: String,
+    /// "assets/scenes/main.scene.json" -> (tamanho, data)
+    pub assets: Files,
+    /// "lib/arm64-v8a/libforja_player.so" -> (tamanho, data) do arquivo em jniLibs
+    pub libs: Files,
+    pub out: PathBuf,
+}
+
+pub(crate) fn stamp_file(root: &Path, release: bool) -> PathBuf { root.join(if release { ".forja/android/forja-aab.json" } else { ".forja/android/forja-apk.json" }) }
+fn load(root: &Path, release: bool) -> Option<Stamp> { serde_json::from_slice(&fs::read(stamp_file(root, release)).ok()?).ok() }
+
+fn meta(p: &Path) -> Option<Meta> {
+    let m = fs::metadata(p).ok()?;
+    let t = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some((m.len(), t.as_nanos() as u64))
+}
+/// Arquivos de `dir` (sem ocultos e sem `skip`), com o caminho relativo depois de `prefix`.
+fn walk(dir: &Path, prefix: &str, skip: &[&str], out: &mut Files) {
+    let Ok(rd) = fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') || skip.contains(&name.as_str()) { continue; }
+        let p = e.path();
+        let rel = if prefix.is_empty() { name } else { format!("{prefix}/{name}") };
+        if p.is_dir() { walk(&p, &rel, skip, out) } else if let Some(m) = meta(&p) { out.insert(rel, m); }
+    }
+}
+fn digest(parts: &[String], files: &Files) -> String {
+    let mut s = parts.join("\n");
+    for (k, (len, t)) in files { s += &format!("\n{k} {len} {t}"); }
+    file_hash(s.as_bytes())
+}
+
+/// Os arquivos do jogo que vao para o app, como o `mobile::assets` copia.
+pub(crate) fn assets(root: &Path) -> Files {
+    let mut f = Files::new();
+    for d in crate::mobile::ASSET_DIRS { walk(&root.join(d), &format!("assets/{d}"), &[], &mut f); }
+    f
+}
+
+/// Tudo o que, se mudar, pede o Gradle.
+pub(crate) fn native(root: &Path, p: &Project, release: bool) -> String {
+    let engine = crate::mobile::engine_dir();
+    let mut files = Files::new();
+    walk(&engine.join("templates/android"), "templates/android", &[], &mut files);
+    walk(&root.join("native/android"), "native/android", &[], &mut files);
+    let mut one = |k: &str, p: &Path| if let Some(m) = meta(p) { files.insert(k.into(), m); };
+    one("icone", &p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine.join("assets/icon-mobile.png")));
+    if let Some(img) = p.splash.as_ref().and_then(|s| s.image.as_ref()) { one("abertura", &root.join(img)); }
+    // O proprio forja: outra versao pode gerar manifesto e Gradle diferentes.
+    if let Ok(exe) = std::env::current_exe() { one("forja", &exe); }
+    let json = fs::read_to_string(root.join("forja.json")).unwrap_or_default();
+    let key = if release { crate::signing::fingerprint(&p.bundle_id) } else { String::new() };
+    digest(&[json, format!("release={release}"), key], &files)
+}
+
+/// Codigo do motor que vai no .so.
+pub(crate) fn engine() -> String {
+    let e = crate::mobile::engine_dir();
+    let mut files = Files::new();
+    for c in ["forja_core", "forja_runtime", "forja_player"] { walk(&e.join("crates").join(c), c, &["target", "tests", "benches", "examples"], &mut files); }
+    files.retain(|k, _| !k.ends_with(".md"));
+    for f in ["Cargo.lock", "Cargo.toml"] { if let Some(m) = meta(&e.join(f)) { files.insert(f.into(), m); } }
+    digest(&[], &files)
+}
+
+/// Os .so que o cargo ndk deixou em jniLibs, com o caminho de dentro do APK.
+pub(crate) fn libs(main: &Path) -> Files {
+    let mut f = Files::new();
+    walk(&main.join("jniLibs"), "lib", &[], &mut f);
+    f
+}
+
+/// Grava a marca depois de um build que deu certo.
+pub(crate) fn save(root: &Path, p: &Project, release: bool, main: &Path, out: &Path) {
+    let s = Stamp { native: native(root, p, release), engine: engine(), assets: assets(root), libs: libs(main), out: out.into() };
+    if let Ok(t) = serde_json::to_string(&s) { let _ = fs::write(stamp_file(root, release), t); }
+}
+
+/// Nada mudou desde o ultimo build: o arquivo de antes, sem cargo nem Gradle.
+pub(crate) fn unchanged(root: &Path, p: &Project, release: bool) -> Option<PathBuf> {
+    let s = load(root, release)?;
+    (s.out.is_file() && s.native == native(root, p, release) && s.engine == engine() && s.assets == assets(root)).then_some(s.out)
+}
+
+/// O que o caminho rapido do APK pode fazer: so os arquivos do jogo e o motor mudaram.
+pub(crate) struct Plan { pub stamp: Stamp, pub engine_changed: bool }
+pub(crate) fn plan(root: &Path, p: &Project) -> Option<Plan> {
+    let s = load(root, false)?;
+    if !s.out.is_file() || s.native != native(root, p, false) || build_tools().is_none() || debug_key().is_none() { return None; }
+    let engine_changed = s.engine != engine();
+    Some(Plan { stamp: s, engine_changed })
+}
+
+/// build-tools mais novo do SDK (aapt, zipalign, apksigner).
+fn build_tools() -> Option<PathBuf> {
+    let d = crate::mobile::android_sdk().join("build-tools");
+    let mut v: Vec<PathBuf> = fs::read_dir(d).ok()?.flatten().map(|e| e.path()).filter(|p| p.join("apksigner").is_file() && p.join("aapt").is_file()).collect();
+    v.sort_by_key(|p| p.file_name().unwrap_or_default().to_string_lossy().split('.').map(|n| n.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>());
+    v.pop()
+}
+/// A chave de debug que o Gradle usa (ANDROID_USER_HOME ou ~/.android).
+fn debug_key() -> Option<PathBuf> {
+    let base = std::env::var_os("ANDROID_USER_HOME").map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".android"));
+    Some(base.join("debug.keystore")).filter(|p| p.is_file())
+}
+
+/// Troca dentro do APK so o que mudou, alinha e assina. `main` e o app/src/main do projeto Android
+/// (os arquivos do jogo ja sincronizados em assets/ e os .so em jniLibs/). Devolve o que trocou.
+pub(crate) fn patch(root: &Path, p: &Project, plan: &Plan, main: &Path) -> Result<Value, String> {
+    let bt = build_tools().ok_or("build-tools do Android nao encontrado")?;
+    let now_assets = assets(root);
+    let now_libs = libs(main);
+    let changed = |old: &Files, new: &Files| -> (Vec<String>, Vec<String>) {
+        let put: Vec<String> = new.iter().filter(|(k, m)| old.get(*k) != Some(m)).map(|(k, _)| k.clone()).collect();
+        let gone: Vec<String> = old.keys().filter(|k| !new.contains_key(*k)).cloned().collect();
+        (put, gone)
+    };
+    let (put_a, gone_a) = changed(&plan.stamp.assets, &now_assets);
+    let (put_l, gone_l) = changed(&plan.stamp.libs, &now_libs);
+    let apk = plan.stamp.out.clone();
+    let work = root.join(".forja/android/rapido");
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).map_err(|e| e.to_string())?;
+    // Os .so vao para lib/<abi>/ dentro do APK: uma pasta de trabalho com esse formato (link, sem copiar 80 MB).
+    for k in &put_l {
+        let src = main.join("jniLibs").join(k.trim_start_matches("lib/"));
+        let dst = work.join(k);
+        fs::create_dir_all(dst.parent().unwrap()).map_err(|e| e.to_string())?;
+        if fs::hard_link(&src, &dst).is_err() { fs::copy(&src, &dst).map_err(|e| e.to_string())?; }
+    }
+    let tmp = work.join("app.apk");
+    fs::copy(&apk, &tmp).map_err(|e| e.to_string())?;
+    let run = |c: &mut Command, what: &str| -> Result<(), String> {
+        let o = c.output().map_err(|e| format!("{what}: {e}"))?;
+        if o.status.success() { Ok(()) } else { Err(format!("{what} falhou: {}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))) }
+    };
+    let aapt = bt.join("aapt");
+    let remove: Vec<&String> = put_a.iter().chain(&gone_a).chain(&put_l).chain(&gone_l).collect();
+    for chunk in remove.chunks(200) {
+        // "remove" de um caminho que nao esta no APK (arquivo novo) nao e erro: o aapt so avisa.
+        let _ = Command::new(&aapt).arg("remove").arg(&tmp).args(chunk.iter().map(|s| s.as_str())).output();
+    }
+    for chunk in put_a.chunks(200) { run(Command::new(&aapt).arg("add").arg(&tmp).args(chunk).current_dir(main), "pôr os arquivos do jogo no APK")?; }
+    // .so sem compressao, como o Gradle faz (o Android le direto do APK).
+    for chunk in put_l.chunks(50) { run(Command::new(&aapt).args(["add", "-0", "so"]).arg(&tmp).args(chunk).current_dir(&work), "pôr o motor no APK")?; }
+    let aligned = work.join("alinhado.apk");
+    run(Command::new(bt.join("zipalign")).args(["-P", "16", "-f", "4"]).arg(&tmp).arg(&aligned), "alinhar o APK")?;
+    let key = debug_key().ok_or("chave de debug nao encontrada")?;
+    let signed = work.join("assinado.apk");
+    let mut sign = Command::new(bt.join("apksigner"));
+    sign.args(["sign", "--ks"]).arg(&key).args(["--ks-pass", "pass:android", "--key-pass", "pass:android", "--ks-key-alias", "androiddebugkey", "--out"]).arg(&signed).arg(&aligned);
+    if let Ok(j) = std::env::var("JAVA_HOME").or_else(|_| Ok::<_, ()>(crate::mobile::java_home().display().to_string())) { sign.env("JAVA_HOME", j); }
+    run(&mut sign, "assinar o APK")?;
+    fs::rename(&signed, &apk).map_err(|e| e.to_string())?;
+    let _ = fs::remove_dir_all(&work);
+    save(root, p, false, main, &apk);
+    Ok(json!({"assets": put_a.len() + gone_a.len(), "engine": !put_l.is_empty() || !gone_l.is_empty()}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn marca_muda_com_arquivo_do_jogo_e_nao_com_teste_do_motor() {
+        let d = std::env::temp_dir().join(format!("forja-rapido-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        forja_core::ops::create_project(&d, "Rapido", "com.teste.rapido").unwrap();
+        let p = forja_core::ops::load_project(&d).unwrap();
+        let (a, n) = (assets(&d), native(&d, &p, false));
+        assert!(a.contains_key("assets/scenes/main.scene.json"), "{a:?}");
+        assert_eq!(n, native(&d, &p, false), "estavel");
+        assert_ne!(n, native(&d, &p, true), "AAB e APK tem marcas separadas");
+        fs::write(d.join("scripts/a.rhai"), "fn on_start() {}").unwrap();
+        assert_ne!(a, assets(&d), "script novo muda os arquivos do jogo");
+        assert_eq!(n, native(&d, &p, false), "e nao pede Gradle");
+        let _ = fs::remove_dir_all(&d);
+    }
+}

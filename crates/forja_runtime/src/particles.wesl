@@ -1,6 +1,7 @@
 // Particulas da Forja: um quadrado virado para a camera por instancia, sem malha.
 // Instancia (64 bytes): a = centro e tamanho; color = cor linear (ja com brilho); b = eixo de alongar e giro;
-// c = altura do chao, -, desenho pronto (-1 = imagem propria), luz falsa (0 ou 1).
+// c = altura do chao, proximo quadro + mistura (parte inteira = quadro, fracao = quanto dele), desenho pronto
+// (-1 = imagem propria), luz falsa (0 ou 1).
 import bevy_render::view::View;
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -21,11 +22,19 @@ struct Out {
     @location(1) uv: vec2<f32>,
     // altura no mundo, chao, largura da borda macia, luz falsa (0 = sem; 1 embaixo a 2 em cima)
     @location(2) soft: vec4<f32>,
+    // uv do proximo quadro e quanto dele misturar
+    @location(3) next: vec3<f32>,
 };
 
-// Desenhos prontos: 3 colunas e 2 linhas na mesma imagem.
-const COLS: f32 = 3.0;
-const ROWS: f32 = 2.0;
+// Desenhos prontos: 8 colunas e 4 linhas na mesma imagem.
+const COLS: f32 = 8.0;
+const ROWS: f32 = 4.0;
+
+// Posicao de um quadro do desenho pronto; meio texel para dentro, para o vizinho nao vazar na borda.
+fn cell(tile: f32, uv: vec2<f32>) -> vec2<f32> {
+    let row = floor(tile / COLS);
+    return (vec2(tile - COLS * row, row) + clamp(uv, vec2(0.004), vec2(0.996))) / vec2(COLS, ROWS);
+}
 
 @vertex
 fn vertex(v: Instance) -> Out {
@@ -57,21 +66,22 @@ fn vertex(v: Instance) -> Out {
     var o: Out;
     o.clip = view.clip_from_world * vec4(world, 1.0);
     o.color = v.color;
-    var uv = vec2(c.x + 0.5, 0.5 - c.y);
-    let tile = v.c.z;
-    if (tile >= 0.0) {
-        let col = tile - COLS * floor(tile / COLS);
-        let row = floor(tile / COLS);
-        // Meio texel para dentro: o vizinho nao vaza na borda.
-        uv = (vec2(col, row) + clamp(uv, vec2(0.004), vec2(0.996))) / vec2(COLS, ROWS);
+    let base = vec2(c.x + 0.5, 0.5 - c.y);
+    o.uv = base;
+    o.next = vec3(base, 0.0);
+    if (v.c.z >= 0.0) {
+        o.uv = cell(v.c.z, base);
+        let n = floor(v.c.y);
+        o.next = vec3(cell(n, base), v.c.y - n);
     }
-    o.uv = uv;
     o.soft = vec4(world.y, v.c.x, max(size * 0.5, 0.02), v.c.w * (light + 1.5));
     return o;
 }
 
 fn shaded(i: Out) -> vec4<f32> {
-    var c = i.color * textureSample(image, image_sampler, i.uv);
+    // Animado: mistura o quadro atual com o proximo, sem salto.
+    let t = mix(textureSample(image, image_sampler, i.uv), textureSample(image, image_sampler, i.next.xy), i.next.z);
+    var c = i.color * t;
     // Borda macia onde encosta no chao, em vez de um corte reto.
     c.a = c.a * clamp((i.soft.x - i.soft.y) / i.soft.z, 0.0, 1.0);
     // Luz falsa da fumaca: mais clara em cima, mais escura embaixo.

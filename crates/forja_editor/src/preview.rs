@@ -10,11 +10,13 @@ use forja_core::{SceneSettings, Visual};
 pub fn plugin(app: &mut App) { app.add_systems(Update, (sync, look)); }
 
 /// Poe ou tira `Preview` dos emissores conforme o botao, e conta se algum esta simulando.
-fn sync(ed: Option<ResMut<Ed>>, q: Query<(Entity, Has<Preview>), With<Emitter>>, mut cmd: Commands) {
+fn sync(ed: Option<ResMut<Ed>>, q: Query<(Entity, Has<Preview>, Option<&forja_runtime::Obj>), With<Emitter>>, mut cmd: Commands) {
     let Some(mut ed) = ed else { return };
-    let want = ed.preview && ed.mode == Mode::Edit && ed.tab == Tab::Scene;
+    let here = ed.mode == Mode::Edit && ed.tab == Tab::Scene;
     let mut any = false;
-    for (e, has) in &q {
+    for (e, has, obj) in &q {
+        // Todos com o botao Previa; so o selecionado com a chave do inspetor.
+        let want = here && (ed.preview || (ed.preview_one && obj.is_some_and(|o| ed.selected.as_deref() == Some(o.def.id.as_str()))));
         if want && !has { cmd.entity(e).insert(Preview); }
         if !want && has { cmd.entity(e).remove::<Preview>(); }
         any |= want;

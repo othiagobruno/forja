@@ -466,6 +466,32 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("camera_shot", |s, id: &str, kind: &str| -> () { shot!(s, id, kind, 0.0f32, Map::new()) });
     f!("camera_shot", |s, id: &str, kind: &str, secs: Dynamic| -> () { shot!(s, id, kind, num(&secs)?, Map::new()) });
     f!("camera_shot", |s, id: &str, kind: &str, secs: Dynamic, opts: Map| -> () { shot!(s, id, kind, num(&secs)?, opts) });
+    f!("shake", |s, name: &str| -> () {
+        if !rig::SHAKES.split(", ").any(|k| k == name) && !["explosão", "explosion", "step", "earthquake", "hit", "crash", "light"].contains(&name) {
+            return Err(format!("tremida '{name}' nao existe; use {}", rig::SHAKES).into());
+        }
+        s.cmds.push(Cmd::Camera(rig::Order::ShakeKind(name.into())));
+        Ok(())
+    });
+    f!("hit_stop", |s, secs: Dynamic| -> () { let v = num(&secs)?; s.cmds.push(Cmd::Camera(rig::Order::HitStop(v.clamp(0.0, 1.0)))); Ok(()) });
+    f!("camera_director", |s, id: &str| -> () {
+        if id.is_empty() { s.cmds.push(Cmd::Camera(rig::Order::Director(None))); return Ok(()); }
+        s.obj(id)?;
+        s.cmds.push(Cmd::Camera(rig::Order::Director(Some(rig::DirectorSpec { target: id.into(), kinds: vec![], min: 2.5, max: 4.5, slow_motion: true, rivals: vec![] }))));
+        Ok(())
+    });
+    f!("camera_director", |s, id: &str, opts: Map| -> () {
+        s.obj(id)?;
+        let num_of = |k: &str, d: f32| -> R<f32> { opts.get(k).map_or(Ok(d), num) };
+        let list = |k: &str| -> Vec<String> { opts.get(k).and_then(|v| v.clone().into_array().ok()).map(|a| a.into_iter().map(|x| x.to_string()).collect()).unwrap_or_default() };
+        let spec = rig::DirectorSpec { target: id.into(), kinds: list("shots"), min: num_of("min", 2.5)?, max: num_of("max", 4.5)?,
+            slow_motion: opts.get("slow_motion").map_or(true, |v| v.as_bool().unwrap_or(true)), rivals: list("rivals") };
+        for k in &spec.kinds { if !core::SHOT_KINDS.contains(&k.as_str()) { return Err(format!("tipo de plano '{k}' nao existe; use {}", core::SHOT_KINDS.join(", ")).into()); } }
+        for r in &spec.rivals { s.obj(r)?; }
+        s.cmds.push(Cmd::Camera(rig::Order::Director(Some(spec))));
+        Ok(())
+    });
+    f!("camera_focus", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Focus(id.into()))); Ok(()) });
     f!("set_time_scale", |s, v: Dynamic| -> () {
         let v = num(&v)?;
         if v.is_nan() || v <= 0.0 { return Err("set_time_scale precisa de um valor maior que zero: 1 = normal, 0,3 = camera lenta".into()); }
@@ -478,7 +504,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let c = &s.cam;
         Ok(Map::from([("zoom".into(), (if c.zoom > 0.0 { c.zoom } else { 1.0 }).into()), ("shake".into(), c.shake.into()), ("fade".into(), c.fade.into()),
             ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into()),
-            ("time_scale".into(), (if c.time_scale > 0.0 { c.time_scale } else { 1.0 }).into())]))
+            ("time_scale".into(), (if c.time_scale > 0.0 { c.time_scale } else { 1.0 }).into()), ("director".into(), c.director.into()),
+            ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into())]))
     });
     f!("set_visual", |s, name: &str| -> () {
         let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("estilo '{name}' nao existe; use dia, por_do_sol, noite, retro ou neutro"))?;
@@ -799,6 +826,7 @@ fn groups(world: &World, id: String) -> Vec<String> {
 }
 /// Chamadas marcadas que vencem neste passo.
 fn due(s: &mut Shared, id: &str, dt: f32) -> Vec<String> {
+    if s.timers.is_empty() { return vec![]; }
     let Some(v) = s.timers.get_mut(id) else { return vec![] };
     let mut out = vec![];
     v.retain_mut(|t| {

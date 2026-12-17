@@ -180,7 +180,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         if let Some(r) = &c.camera_rig {
             if c.camera.is_none() { add("error", "rig_without_camera", id, "camera_rig precisa de camera no mesmo objeto".into(), "adicione \"camera\": {}"); }
-            for (k, t) in [("follow", &r.follow), ("look_at", &r.look_at)] {
+            for (k, t) in [("follow", &r.follow), ("look_at", &r.look_at), ("focus", &r.focus)] {
                 if let Some(t) = t && !parents.contains_key(t.as_str()) {
                     add("error", "missing_target", id, format!("camera_rig.{k} aponta para '{t}', que nao existe"), "corrija o id");
                 }

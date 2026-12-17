@@ -130,8 +130,10 @@ fn sync_in(from: &Path, to: &Path, prune: bool, n: &mut Synced) -> Result<(), St
 }
 /// So o que o jogo usa vai para o app: nada de pasta de build nem arquivos ocultos. Sincroniza em vez
 /// de apagar e copiar tudo: no projeto grande, so o que mudou e copiado.
+/// Pastas do jogo que vao para o app.
+pub(crate) const ASSET_DIRS: [&str; 5] = ["scenes", "scripts", "models", "images", "sounds"];
 fn assets(root: &Path, to: &Path) -> Result<Synced, String> {
-    const DIRS: [&str; 5] = ["scenes", "scripts", "models", "images", "sounds"];
+    const DIRS: [&str; 5] = ASSET_DIRS;
     fs::create_dir_all(to).map_err(|e| e.to_string())?;
     // O que nao e mais pasta do jogo (ou pasta apagada no projeto) sai do app.
     for e in fs::read_dir(to).map_err(|e| e.to_string())?.flatten() {
@@ -162,11 +164,29 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     let _ = fs::create_dir_all(root.join(".forja"));
     let mut f = Feed { on, log: fs::File::create(&log).ok(), stage: "validate", last: 0.0, marks: vec![] };
     f.stage("validate", "Conferindo cenas e scripts", 0.0);
+    let release = t == Target::AndroidRelease;
+    // Nada mudou desde o ultimo build (projeto, motor, icone, forja.json, chave): o mesmo arquivo, na hora.
+    if t != Target::IosSimulator && let Ok(p) = ops::load_project(&root) && let Some(out) = crate::quick::unchanged(&root, &p, release) {
+        f.line("nada mudou desde o ultimo build: o mesmo arquivo, sem compilar nem montar de novo");
+        f.stage("done", "Pronto", 1.0);
+        let mut v = android_result(&p, &out, release);
+        v["unchanged"] = json!(true);
+        v["log"] = json!(log);
+        v["ms"] = f.times();
+        return Ok(v);
+    }
     let c = crate::api::check(&root)?;
     if c["ok"] != true { return Ok(json!({"ok": false, "stage": "validate", "issues": c["scenes"], "log": log})); }
     let p = ops::load_project(&root)?;
     let pi = project::check(&root, &p);
     if !pi.is_empty() { return Ok(json!({"ok": false, "stage": "validate", "issues": pi, "log": log})); }
+    // So arquivos do jogo e/ou o motor mudaram: troca so isso dentro do APK, sem Gradle.
+    if t == Target::Android && let Some(plan) = crate::quick::plan(&root, &p) {
+        match quick_apk(&root, &p, &plan, &mut f) {
+            Ok(mut v) => { f.stage("done", "Pronto", 1.0); v["log"] = json!(log); v["ms"] = f.times(); return Ok(v); }
+            Err(e) => f.line(&format!("caminho rapido nao deu ({e}); montando com o Gradle")),
+        }
+    }
     // Falta de ferramenta vira lista com o conserto, e nao um erro do cargo ou do Gradle no meio do build.
     f.stage("environment", "Conferindo as ferramentas do computador", 0.05);
     let env = crate::doctor::report(Some(t));
@@ -214,7 +234,6 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     } else { None };
     f.stage("package", "Preparando o projeto Android com os arquivos do jogo", 0.08);
     let sdk = android_sdk();
-    let ndk = android_ndk(&sdk).ok_or("NDK do Android nao encontrado. Rode: forja doctor android")?;
     let java = java_home();
     let g = root.join(".forja/android");
     // O modelo do Android e copiado por cima (arquivos pequenos). Os arquivos do jogo, em
@@ -249,18 +268,13 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     let missing: Vec<Value> = p.android.abis.iter().filter(|a| !installed.lines().any(|l| l.trim() == a.rust_target()))
         .map(|a| json!({"id": "rust_target", "label": format!("Alvo do Rust para {}", a.android()), "detail": "nao instalado", "fix": format!("rustup target add {}", a.rust_target())})).collect();
     if !missing.is_empty() && !installed.is_empty() { return Ok(json!({"ok": false, "stage": "environment", "issues": missing})); }
-    f.stage("compile", "Compilando o jogo para Android (a primeira vez leva alguns minutos)", 0.10);
-    let mut ndk_cmd = Command::new("cargo");
-    ndk_cmd.arg("ndk");
-    for a in &p.android.abis { ndk_cmd.args(["-t", a.android()]); }
-    exec(ndk_cmd.args(["-P", &p.android.min_sdk.to_string(), "-o"]).arg(main.join("jniLibs"))
-        .args(["build", "--release", "-p", "forja_player", "--lib"]).args(if release { &[][..] } else { &["--features", "dev"][..] }).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
-        "compilar para Android", f, (0.10, 0.80), "Compiling ", crates())?;
+    cargo_ndk(p, &main, release, f)?;
     // O Gradle reaproveita o APK anterior e deixa buracos no arquivo (165 MB no disco com 88 MB de
     // conteudo). Apagando antes, o tamanho mostrado e o real.
     let _ = fs::remove_dir_all(g.join("app/build/outputs/apk"));
     let mut gradle = Command::new("sh");
-    gradle.arg("gradlew").args(["--no-daemon", "--console=plain", if release { "bundleRelease" } else { "assembleDebug" }])
+    // Daemon quente (fecha sozinho depois de 10 min parado: gradle.properties) e cache de configuracao.
+    gradle.arg("gradlew").args(["--console=plain", if release { "bundleRelease" } else { "assembleDebug" }])
         .env("JAVA_HOME", java).env("ANDROID_HOME", &sdk).current_dir(&g);
     // Caminho e senhas da chave so pelo ambiente do Gradle: nao vao para arquivo nem para a linha de comando.
     if let Some(k) = &key {
@@ -271,14 +285,52 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     if release {
         let aab = g.join("app/build/outputs/bundle/release/app-release.aab");
         if !aab.is_file() { return Err("o Gradle terminou sem gerar o AAB".into()); }
-        // Permissoes e arquiteturas no resultado: a Play pergunta o motivo de cada permissao sensivel.
-        return Ok(json!({"ok": true, "aab": aab, "bundle_id": p.bundle_id, "version_code": code(p), "bytes": size(&aab), "permissions": permissions(p), "abis": abis(p),
-            "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."}));
+        crate::quick::save(root, p, true, &main, &aab);
+        return Ok(android_result(p, &aab, true));
     }
     let apk = g.join("app/build/outputs/apk/debug/app-debug.apk");
     if !apk.is_file() { return Err("o Gradle terminou sem gerar o APK".into()); }
-    Ok(json!({"ok": true, "apk": apk, "bundle_id": p.bundle_id, "bytes": size(&apk), "permissions": permissions(p), "abis": abis(p),
-        "next": format!("adb install -r '{}' && adb shell monkey -p {} 1", apk.display(), p.bundle_id)}))
+    crate::quick::save(root, p, false, &main, &apk);
+    Ok(android_result(p, &apk, false))
+}
+
+/// Resultado do APK ou do AAB. Permissoes e arquiteturas: a Play pergunta o motivo de cada permissao sensivel.
+fn android_result(p: &Project, out: &Path, release: bool) -> Value {
+    if release {
+        return json!({"ok": true, "aab": out, "bundle_id": p.bundle_id, "version_code": code(p), "bytes": size(out), "permissions": permissions(p), "abis": abis(p),
+            "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."});
+    }
+    json!({"ok": true, "apk": out, "bundle_id": p.bundle_id, "bytes": size(out), "permissions": permissions(p), "abis": abis(p),
+        "next": format!("adb install -r '{}' && adb shell monkey -p {} 1", out.display(), p.bundle_id)})
+}
+
+/// Compila o motor para cada arquitetura e deixa os .so em jniLibs (incremental: so o que mudou).
+fn cargo_ndk(p: &Project, main: &Path, release: bool, f: &mut Feed) -> Result<(), String> {
+    let sdk = android_sdk();
+    let ndk = android_ndk(&sdk).ok_or("NDK do Android nao encontrado. Rode: forja doctor android")?;
+    f.stage("compile", "Compilando o jogo para Android (a primeira vez leva alguns minutos)", 0.10);
+    let mut ndk_cmd = Command::new("cargo");
+    ndk_cmd.arg("ndk");
+    for a in &p.android.abis { ndk_cmd.args(["-t", a.android()]); }
+    exec(ndk_cmd.args(["-P", &p.android.min_sdk.to_string(), "-o"]).arg(main.join("jniLibs"))
+        .args(["build", "--release", "-p", "forja_player", "--lib"]).args(if release { &[][..] } else { &["--features", "dev"][..] }).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
+        "compilar para Android", f, (0.10, 0.80), "Compiling ", crates())
+}
+
+/// APK de teste sem Gradle: arquivos do jogo sincronizados, motor recompilado so se mudou, e so o que
+/// mudou trocado dentro do APK (crate::quick).
+fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) -> Result<Value, String> {
+    let main = root.join(".forja/android/app/src/main");
+    f.stage("package", "Atualizando os arquivos do jogo", 0.08);
+    let a = assets(root, &main.join("assets"))?;
+    f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
+    if plan.engine_changed { cargo_ndk(p, &main, false, f)?; }
+    f.stage("sign", "Trocando o que mudou dentro do APK e assinando", 0.90);
+    let d = crate::quick::patch(root, p, plan, &main)?;
+    f.line(&format!("sem Gradle: {} arquivos do jogo trocados{}", d["assets"], if d["engine"] == true { " e o motor" } else { "" }));
+    let mut v = android_result(p, &plan.stamp.out, false);
+    v["quick"] = d;
+    Ok(v)
 }
 fn permissions(p: &Project) -> Vec<String> { let mut v: Vec<String> = p.android.permissions.iter().map(|x| crate::native::permission(x)).collect(); v.sort(); v.dedup(); v }
 fn abis(p: &Project) -> Vec<&'static str> { p.android.abis.iter().map(|a| a.android()).collect() }

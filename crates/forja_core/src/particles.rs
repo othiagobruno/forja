@@ -142,6 +142,12 @@ pub enum ParticleTexture {
     Water,
     /// Nuvem de fogo com borda firme e dobras (explosao)
     Explosion,
+    /// Folha com nervura
+    Leaves,
+    /// Estrela de quatro pontas (brilho, magia)
+    Sparkle,
+    /// Anel que abre (onda de impacto, cura)
+    Ring,
 }
 
 /// Onde as particulas nascem.

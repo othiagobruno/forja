@@ -9,12 +9,6 @@ use std::{path::{Path, PathBuf}, time::{Duration, Instant}};
 struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32 }
 type Map = serde_json::Map<String, Value>;
 
-fn tasks() -> bevy::app::TaskPoolPlugin {
-    let n = std::env::var("FORJA_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(99);
-    let mut o = bevy::app::TaskPoolOptions::default();
-    o.compute.max_threads = n;
-    bevy::app::TaskPoolPlugin { task_pool_options: o }
-}
 /// Medidas de desempenho do relatorio (`forja bench` e `forja run`). Sem placa de video: so motor, sem desenho.
 #[derive(Resource, Default)]
 struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32, anim: Duration, anim_t: Option<Instant>,
@@ -56,7 +50,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
     let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..default() };
     // Sem fotos nao precisa de placa de video: funciona em qualquer servidor.
     if !draw { render.render_creation = WgpuSettings { backends: None, ..default() }.into(); }
-    app.add_plugins(DefaultPlugins.set(tasks())
+    app.add_plugins(DefaultPlugins
             .set(AssetPlugin { file_path: project.to_string_lossy().into(), ..default() })
             .set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() })
             .set(LogPlugin { filter: "error".into(), ..default() })

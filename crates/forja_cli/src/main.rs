@@ -8,6 +8,7 @@ mod mcp;
 mod mobile;
 mod native;
 mod project;
+mod quick;
 mod session;
 mod signing;
 use clap::{Parser, Subcommand};
