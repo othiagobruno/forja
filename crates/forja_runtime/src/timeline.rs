@@ -32,6 +32,8 @@ pub fn refit(world: &mut World, e: Entity, def: &core::timeline::Timeline) {
     *p = Player::new(def);
     (p.at, p.playing) = (at, playing);
 }
+/// O componente saiu da cena.
+pub fn detach(world: &mut World, e: Entity) { if let Ok(mut w) = world.get_entity_mut(e) { w.remove::<(Player, Playing)>(); } }
 /// Toca do comeco.
 pub fn play(world: &mut World, e: Entity) -> bool {
     let Some(mut p) = world.get_mut::<Player>(e) else { return false };
@@ -48,7 +50,7 @@ pub fn stop(world: &mut World, e: Entity) {
     if let Ok(mut w) = world.get_entity_mut(e) { w.remove::<Playing>(); }
 }
 
-fn run(world: &mut World) {
+pub fn run(world: &mut World) {
     let dt = world.resource::<Time<Fixed>>().timestep().as_secs_f32();
     let list: Vec<Entity> = world.query_filtered::<Entity, With<Playing>>().iter(world).collect();
     let mut ended = vec![];

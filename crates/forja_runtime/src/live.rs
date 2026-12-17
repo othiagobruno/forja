@@ -22,7 +22,7 @@ pub struct Applied {
 }
 
 /// Componentes que mudam no lugar. Qualquer outro pede remontar o objeto.
-const IN_PLACE: [&str; 8] = ["tilemap", "nav_agent", "mesh", "light", "text", "button", "joystick", "bar"];
+const IN_PLACE: [&str; 9] = ["tilemap", "nav_agent", "mesh", "light", "text", "button", "joystick", "bar", "timeline"];
 
 /// O que esta montado e a cena parada do editor, sem nada que o jogo tenha mexido.
 #[derive(Resource, Default)]
@@ -153,6 +153,9 @@ fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
         }
     }
     if let Some(m) = &c.tilemap && changed.iter().any(|c| *c == "tilemap") { tilemap::attach(world, e, &o.id, m); }
+    if changed.iter().any(|c| *c == "timeline") {
+        match &c.timeline { Some(t) => timeline::refit(world, e, t), None => timeline::detach(world, e) }
+    }
     match &c.light {
         Some(l) => spawn::light(world, e, l),
         None => { world.entity_mut(e).remove::<(DirectionalLight, PointLight, SpotLight)>(); }

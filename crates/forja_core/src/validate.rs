@@ -118,6 +118,9 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         if let Some(t) = &c.trail && (t.lifetime <= 0.0 || t.width <= 0.0 || t.width_end < 0.0) {
             add("error", "trail_value", id, "valor invalido em trail".into(), "lifetime e width maiores que 0; width_end nao pode ser negativo");
         }
+        if let Some(t) = &c.timeline {
+            for m in t.problems() { add("error", "timeline_value", id, format!("timeline: {m}"), "corrija a marca indicada"); }
+        }
         if let Some(j) = &c.joint {
             let moves = |o: &GameObject| o.components.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Dynamic);
             if c.rigidbody.is_none() { add("error", "joint_body", id, "joint precisa de corpo".into(), "adicione \"rigidbody\": {\"kind\": \"dynamic\"}"); }
@@ -385,6 +388,13 @@ mod tests {
         assert!(e.ends_with("(line 2, position 21)"), "{e}");
         assert!(syntax_error("fn on_start() {").unwrap().contains("Falta '}' para fechar o bloco"));
         assert!(syntax_error("let x = \"oi;").unwrap().contains("aspas"));
+    }
+    #[test]
+    fn timeline_problems_are_explained() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        ops::upsert(&mut s, &[json!({"id": "voo", "components": {"timeline": {"tracks": [{"field": "position", "keys": [{"time": 0, "value": "#fff"}]}]}}})]).unwrap();
+        let v = validate(Path::new("/"), &s);
+        assert!(v.iter().any(|i| i.code == "timeline_value" && i.object == "voo" && i.message.contains("use [x, y, z]")), "{v:?}");
     }
     #[test]
     fn model_collider_problems_are_explained() {

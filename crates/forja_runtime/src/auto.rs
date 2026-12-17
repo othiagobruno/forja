@@ -11,11 +11,13 @@ type Map = serde_json::Map<String, Value>;
 
 /// Medidas de desempenho do relatorio (`forja bench` e `forja run`). Sem placa de video: so motor, sem desenho.
 #[derive(Resource, Default)]
-struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32 }
+struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32, anim: Duration, anim_t: Option<Instant> }
 fn mark(t: &mut Option<Instant>) { *t = Some(Instant::now()); }
 fn script_start(mut t: ResMut<Timing>) { mark(&mut t.script_t); }
 fn script_end(mut t: ResMut<Timing>) { if let Some(s) = t.script_t.take() { t.script += s.elapsed(); } }
 fn physics_start(mut t: ResMut<Timing>) { mark(&mut t.physics_t); }
+fn anim_start(mut t: ResMut<Timing>) { mark(&mut t.anim_t); }
+fn anim_end(mut t: ResMut<Timing>) { if let Some(s) = t.anim_t.take() { t.anim += s.elapsed(); } }
 fn physics_end(mut t: ResMut<Timing>) { if let Some(s) = t.physics_t.take() { t.physics += s.elapsed(); t.steps += 1; } }
 impl Timing {
     fn report(&self, load: Option<u64>) -> Value {
@@ -25,7 +27,7 @@ impl Timing {
         let avg = |d: Duration| (self.steps > 0).then(|| r2(d.as_secs_f32() * 1000.0 / self.steps as f32));
         json!({"load_ms": load, "frame_ms": {"p50": at(0.5), "p95": at(0.95), "max": f.last().copied().map(r2),
             "avg": (!f.is_empty()).then(|| r2(f.iter().sum::<f32>() / f.len() as f32))},
-            "scripts_ms_avg": avg(self.script), "physics_ms_avg": avg(self.physics)})
+            "scripts_ms_avg": avg(self.script), "physics_ms_avg": avg(self.physics), "animation_ms_avg": avg(self.anim)})
     }
 }
 fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
@@ -61,7 +63,7 @@ pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool {
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![] })
         .add_systems(First, inject)
         .init_resource::<Timing>()
-        .add_systems(FixedUpdate, (script_start.before(script::snapshot), script_end.after(script::run)))
+        .add_systems(FixedUpdate, (script_start.before(script::snapshot), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
         .add_systems(Last, step);
     app.run().is_success()

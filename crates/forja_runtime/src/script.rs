@@ -807,6 +807,8 @@ fn apply(world: &mut World) {
             },
             Cmd::Color(id, col) => if let Some(e) = ent(world, &id) {
                 tween::untint(world, e);
+                // Guarda a cor pedida: color() le, color_to sai dela e o fade nao volta para a cor da cena.
+                if let Some(c) = core::parse_color(&col) { world.entity_mut(e).insert(tween::Tint(c.into())); }
                 let def = world.get::<Obj>(e).and_then(|o| o.def.components.mesh.clone());
                 if let Some(mut m) = def { m.color = col.clone(); let h = spawn::mesh_material(world, &m); world.entity_mut(e).insert(MeshMaterial3d(h)); }
                 // Trocar a cor de um objeto meio transparente mantem a transparencia.
