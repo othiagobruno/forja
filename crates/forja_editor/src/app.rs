@@ -156,11 +156,7 @@ pub fn idioma(world: &World, ed: &mut Ed) {
     }
     match &i.escolhido {
         Some(c) if *c != i.atual && i.todos.contains(c) => if script::set_language(world, c).is_ok() { i.forcado = true; },
-        None if i.forcado => {
-            i.forcado = false;
-            let langs = script::with(world, |s| s.langs.clone());
-            script::set_langs(world, langs, None);
-        }
+        None if i.forcado => { i.forcado = false; script::follow_device(world); }
         _ => {}
     }
 }
