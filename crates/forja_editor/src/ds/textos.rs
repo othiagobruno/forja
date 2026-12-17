@@ -47,6 +47,24 @@ pub mod add {
     pub const GRUPO_LUZ_CAMERA: &str = "Luz e câmera";
     /// `add.grupo.interface`
     pub const GRUPO_INTERFACE: &str = "Interface";
+    /// `add.imagem`
+    pub const IMAGEM: &str = "Imagem na tela";
+    /// `add.painel`
+    pub const PAINEL: &str = "Painel";
+    /// `add.lista`
+    pub const LISTA: &str = "Lista com rolagem";
+    /// `add.campo_texto`
+    pub const CAMPO_TEXTO: &str = "Campo de texto";
+    /// `add.sprite_animado`
+    pub const SPRITE_ANIMADO: &str = "Personagem 2D";
+    /// `add.mapa_blocos`
+    pub const MAPA_BLOCOS: &str = "Mapa de blocos";
+    /// `add.terreno`
+    pub const TERRENO: &str = "Terreno";
+    /// `add.grupo.dois_d`
+    pub const GRUPO_DOIS_D: &str = "2D";
+    /// `add.grupo.mundo`
+    pub const GRUPO_MUNDO: &str = "Mundo";
 }
 
 pub mod ao_vivo {
@@ -437,6 +455,74 @@ pub mod campo {
     pub const ON: &str = "Começa ligado";
     /// `campo.fit`
     pub const FIT: &str = "Usar o modelo";
+    /// `campo.blend`
+    pub const BLEND: &str = "Transição";
+    /// `campo.anim_speed`
+    pub const ANIM_SPEED: &str = "Vel. animação";
+    /// `campo.frames`
+    pub const FRAMES: &str = "Quadros";
+    /// `campo.columns`
+    pub const COLUMNS: &str = "Colunas";
+    /// `campo.rows`
+    pub const ROWS: &str = "Linhas";
+    /// `campo.fps`
+    pub const FPS: &str = "Quadros/s";
+    /// `campo.sequences`
+    pub const SEQUENCES: &str = "Sequências";
+    /// `campo.flip_x`
+    pub const FLIP_X: &str = "Virar de lado";
+    /// `campo.flip_y`
+    pub const FLIP_Y: &str = "Ponta-cabeça";
+    /// `campo.tileset`
+    pub const TILESET: &str = "Blocos";
+    /// `campo.tile_size`
+    pub const TILE_SIZE: &str = "Tamanho bloco";
+    /// `campo.solid_tiles`
+    pub const SOLID_TILES: &str = "Blocos sólidos";
+    /// `campo.agent_radius`
+    pub const AGENT_RADIUS: &str = "Largura";
+    /// `campo.agent_height`
+    pub const AGENT_HEIGHT: &str = "Altura";
+    /// `campo.stop_distance`
+    pub const STOP_DISTANCE: &str = "Parar antes";
+    /// `campo.max_climb`
+    pub const MAX_CLIMB: &str = "Degrau máximo";
+    /// `campo.max_slope`
+    pub const MAX_SLOPE: &str = "Rampa máxima";
+    /// `campo.heightmap`
+    pub const HEIGHTMAP: &str = "Relevo";
+    /// `campo.max_height`
+    pub const MAX_HEIGHT: &str = "Altura máxima";
+    /// `campo.layers`
+    pub const LAYERS: &str = "Texturas";
+    /// `campo.splatmap`
+    pub const SPLATMAP: &str = "Pintura";
+    /// `campo.texture_scale`
+    pub const TEXTURE_SCALE: &str = "Repetição";
+    /// `campo.lod_levels`
+    pub const LOD_LEVELS: &str = "Versões";
+    /// `campo.lod_distance`
+    pub const LOD_DISTANCE: &str = "Distância";
+    /// `campo.slice`
+    pub const SLICE: &str = "Borda fixa";
+    /// `campo.radius`
+    pub const RADIUS: &str = "Cantos";
+    /// `campo.padding`
+    pub const PADDING: &str = "Margem interna";
+    /// `campo.block_touch`
+    pub const BLOCK_TOUCH: &str = "Bloqueia toque";
+    /// `campo.items`
+    pub const ITEMS: &str = "Itens";
+    /// `campo.item_height`
+    pub const ITEM_HEIGHT: &str = "Altura do item";
+    /// `campo.spacing`
+    pub const SPACING: &str = "Espaço entre";
+    /// `campo.placeholder`
+    pub const PLACEHOLDER: &str = "Texto de dica";
+    /// `campo.max_chars`
+    pub const MAX_CHARS: &str = "Máx. de letras";
+    /// `campo.keyboard`
+    pub const KEYBOARD: &str = "Teclado";
 }
 
 pub mod celular {
@@ -453,7 +539,11 @@ pub mod celular {
     /// `celular.procurando`
     pub const PROCURANDO: &str = "Procurando aparelhos…";
     /// `celular.nenhum`
-    pub const NENHUM: &str = "Nenhum aparelho encontrado. Ligue o celular no cabo USB com a depuração USB ativa, ou abra um emulador.";
+    pub const NENHUM: &str = "Nenhum emulador ou simulador aberto. Abra um para ver o jogo nele.";
+    /// `celular.abrir_emulador`
+    pub const ABRIR_EMULADOR: &str = "Abrir emulador Android";
+    /// `celular.abrir_simulador`
+    pub const ABRIR_SIMULADOR: &str = "Abrir simulador de iPhone";
     /// `celular.ajuda_usb`
     pub const AJUDA_USB: &str = "Como ativar a depuração USB";
     /// `celular.wifi`
@@ -475,7 +565,7 @@ pub mod celular {
     /// `celular.desconectou`
     pub const DESCONECTOU: &str = "{aparelho} desconectou. Tentando de novo…";
     /// `celular.iphone_em_breve`
-    pub const IPHONE_EM_BREVE: &str = "iPhone de verdade chega em breve. Por enquanto, use o simulador.";
+    pub const IPHONE_EM_BREVE: &str = "Celular de verdade fica para depois. Por enquanto, use o emulador ou o simulador.";
 }
 
 pub mod cena {
@@ -501,6 +591,10 @@ pub mod cena {
     pub const TRAVADA_JOGANDO: &str = "Pare o jogo para editar a cena";
     /// `cena.ui_editar_no_jogo`
     pub const UI_EDITAR_NO_JOGO: &str = "Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor.";
+    /// `cena.ver_caminhos`
+    pub const VER_CAMINHOS: &str = "Mostrar onde dá para andar";
+    /// `cena.calculando_caminhos`
+    pub const CALCULANDO_CAMINHOS: &str = "Calculando onde dá para andar…";
 }
 
 pub mod cmd {
@@ -576,6 +670,8 @@ pub mod cmd {
     pub const VER_NO_CELULAR: &str = "Ver no celular";
     /// `cmd.reiniciar_cena`
     pub const REINICIAR_CENA: &str = "Reiniciar a cena";
+    /// `cmd.ver_caminhos`
+    pub const VER_CAMINHOS: &str = "Mostrar ou esconder onde dá para andar";
 }
 
 pub mod codigo {
@@ -642,6 +738,24 @@ pub mod comp {
     pub const VEHICLE: &str = "Carro";
     /// `comp.joint`
     pub const JOINT: &str = "Junta";
+    /// `comp.flipbook`
+    pub const FLIPBOOK: &str = "Quadro a quadro";
+    /// `comp.tilemap`
+    pub const TILEMAP: &str = "Mapa de blocos";
+    /// `comp.nav_agent`
+    pub const NAV_AGENT: &str = "Acha caminho";
+    /// `comp.terrain`
+    pub const TERRAIN: &str = "Terreno";
+    /// `comp.lod`
+    pub const LOD: &str = "Versões leves";
+    /// `comp.image`
+    pub const IMAGE: &str = "Imagem na tela";
+    /// `comp.panel`
+    pub const PANEL: &str = "Painel na tela";
+    /// `comp.list`
+    pub const LIST: &str = "Lista na tela";
+    /// `comp.input`
+    pub const INPUT: &str = "Campo de texto";
 }
 
 pub mod comum {
@@ -758,6 +872,18 @@ pub mod conserto {
     pub const WHEEL_COLLIDER: &str = "Remova o componente Colisão da roda.";
     /// `conserto.desconhecido`
     pub const DESCONHECIDO: &str = "{conserto original}";
+    /// `conserto.anim_missing`
+    pub const ANIM_MISSING: &str = "Escolha uma animação da lista no Inspetor. Os nomes vêm do arquivo do modelo.";
+    /// `conserto.tileset_missing`
+    pub const TILESET_MISSING: &str = "Escolha a imagem dos blocos no Inspetor.";
+    /// `conserto.heightmap_missing`
+    pub const HEIGHTMAP_MISSING: &str = "Escolha uma imagem em tons de cinza no campo Relevo.";
+    /// `conserto.nav_no_ground`
+    pub const NAV_NO_GROUND: &str = "Ponha Colisão no chão e deixe o Corpo físico como Parado.";
+    /// `conserto.lod_without_model`
+    pub const LOD_WITHOUT_MODEL: &str = "Adicione um Modelo 3D ou remova as Versões leves.";
+    /// `conserto.flipbook_frames`
+    pub const FLIPBOOK_FRAMES: &str = "Confira Colunas, Linhas e os quadros de cada sequência.";
 }
 
 pub mod console {
@@ -773,6 +899,8 @@ pub mod console {
     pub const FILTRO_ERROS: &str = "Erros";
     /// `console.origem_celular`
     pub const ORIGEM_CELULAR: &str = "celular";
+    /// `console.vibrou`
+    pub const VIBROU: &str = "Vibração {forca}";
 }
 
 pub mod dialogo {
@@ -1026,6 +1154,10 @@ pub mod jogo {
     pub const JOGAR_AQUI: &str = "Jogar aqui";
     /// `jogo.mostrar_fps`
     pub const MOSTRAR_FPS: &str = "Mostrar FPS e objetos";
+    /// `jogo.montar.dica`
+    pub const MONTAR_DICA: &str = "Arraste para mover. Puxe o canto para mudar o tamanho.";
+    /// `jogo.montar.encaixe`
+    pub const MONTAR_ENCAIXE: &str = "Preso em: {canto}";
 }
 
 pub mod opcao {
@@ -1091,6 +1223,16 @@ pub mod opcao {
     pub const PORTRAIT: &str = "Em pé";
     /// `opcao.landscape`
     pub const LANDSCAPE: &str = "Deitado";
+    /// `opcao.teclado_texto`
+    pub const TECLADO_TEXTO: &str = "Letras";
+    /// `opcao.teclado_numero`
+    pub const TECLADO_NUMERO: &str = "Números";
+    /// `opcao.vibra_leve`
+    pub const VIBRA_LEVE: &str = "Leve";
+    /// `opcao.vibra_media`
+    pub const VIBRA_MEDIA: &str = "Média";
+    /// `opcao.vibra_forte`
+    pub const VIBRA_FORTE: &str = "Forte";
 }
 
 pub mod paleta {
@@ -1114,6 +1256,21 @@ pub mod paleta {
     pub const INDISPONIVEL_SEM_SELECAO: &str = "Selecione um objeto primeiro";
     /// `paleta.indisponivel.jogando`
     pub const INDISPONIVEL_JOGANDO: &str = "Pare o jogo primeiro";
+}
+
+pub mod pincel {
+    /// `pincel.titulo`
+    pub const TITULO: &str = "Blocos";
+    /// `pincel.pintar`
+    pub const PINTAR: &str = "Pintar";
+    /// `pincel.apagar`
+    pub const APAGAR: &str = "Apagar";
+    /// `pincel.preencher`
+    pub const PREENCHER: &str = "Preencher";
+    /// `pincel.dica`
+    pub const DICA: &str = "Escolha um bloco e arraste na cena para pintar. Botão direito apaga.";
+    /// `pincel.sem_tileset`
+    pub const SEM_TILESET: &str = "Escolha a imagem dos blocos no Inspetor para começar a pintar.";
 }
 
 pub mod prefs {
@@ -1228,6 +1385,18 @@ pub mod problema {
     pub const WHEEL_COLLIDER: &str = "A roda \"{objeto}\" tem colisão e atrapalha a suspensão.";
     /// `problema.desconhecido`
     pub const DESCONHECIDO: &str = "{mensagem original}";
+    /// `problema.anim_missing`
+    pub const ANIM_MISSING: &str = "{objeto} pede uma animação que o modelo não tem.";
+    /// `problema.tileset_missing`
+    pub const TILESET_MISSING: &str = "{objeto} é um mapa de blocos sem a imagem dos blocos.";
+    /// `problema.heightmap_missing`
+    pub const HEIGHTMAP_MISSING: &str = "{objeto} é um terreno sem a imagem de relevo.";
+    /// `problema.nav_no_ground`
+    pub const NAV_NO_GROUND: &str = "{objeto} acha caminho, mas não há chão parado com Colisão para andar.";
+    /// `problema.lod_without_model`
+    pub const LOD_WITHOUT_MODEL: &str = "{objeto} tem Versões leves sem Modelo 3D.";
+    /// `problema.flipbook_frames`
+    pub const FLIPBOOK_FRAMES: &str = "{objeto} tem uma sequência com quadros que não existem na imagem.";
 }
 
 pub mod problemas {
@@ -2047,6 +2216,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("celular.instalar.texto", celular::INSTALAR_TEXTO),
     ("celular.procurando", celular::PROCURANDO),
     ("celular.nenhum", celular::NENHUM),
+    ("celular.abrir_emulador", celular::ABRIR_EMULADOR),
+    ("celular.abrir_simulador", celular::ABRIR_SIMULADOR),
     ("celular.ajuda_usb", celular::AJUDA_USB),
     ("celular.wifi", celular::WIFI),
     ("celular.codigo", celular::CODIGO),
@@ -2117,6 +2288,87 @@ pub const TODOS: &[(&str, &str)] = &[
     ("barra.gerar_app.android_loja", barra::GERAR_APP_ANDROID_LOJA),
     ("barra.gerar_app.iphone_aparelho", barra::GERAR_APP_IPHONE_APARELHO),
     ("barra.gerar_app.iphone_loja", barra::GERAR_APP_IPHONE_LOJA),
+    ("campo.blend", campo::BLEND),
+    ("campo.anim_speed", campo::ANIM_SPEED),
+    ("comp.flipbook", comp::FLIPBOOK),
+    ("campo.frames", campo::FRAMES),
+    ("campo.columns", campo::COLUMNS),
+    ("campo.rows", campo::ROWS),
+    ("campo.fps", campo::FPS),
+    ("campo.sequences", campo::SEQUENCES),
+    ("campo.flip_x", campo::FLIP_X),
+    ("campo.flip_y", campo::FLIP_Y),
+    ("comp.tilemap", comp::TILEMAP),
+    ("campo.tileset", campo::TILESET),
+    ("campo.tile_size", campo::TILE_SIZE),
+    ("campo.solid_tiles", campo::SOLID_TILES),
+    ("comp.nav_agent", comp::NAV_AGENT),
+    ("campo.agent_radius", campo::AGENT_RADIUS),
+    ("campo.agent_height", campo::AGENT_HEIGHT),
+    ("campo.stop_distance", campo::STOP_DISTANCE),
+    ("campo.max_climb", campo::MAX_CLIMB),
+    ("campo.max_slope", campo::MAX_SLOPE),
+    ("comp.terrain", comp::TERRAIN),
+    ("campo.heightmap", campo::HEIGHTMAP),
+    ("campo.max_height", campo::MAX_HEIGHT),
+    ("campo.layers", campo::LAYERS),
+    ("campo.splatmap", campo::SPLATMAP),
+    ("campo.texture_scale", campo::TEXTURE_SCALE),
+    ("comp.lod", comp::LOD),
+    ("campo.lod_levels", campo::LOD_LEVELS),
+    ("campo.lod_distance", campo::LOD_DISTANCE),
+    ("comp.image", comp::IMAGE),
+    ("campo.slice", campo::SLICE),
+    ("comp.panel", comp::PANEL),
+    ("campo.radius", campo::RADIUS),
+    ("campo.padding", campo::PADDING),
+    ("campo.block_touch", campo::BLOCK_TOUCH),
+    ("comp.list", comp::LIST),
+    ("campo.items", campo::ITEMS),
+    ("campo.item_height", campo::ITEM_HEIGHT),
+    ("campo.spacing", campo::SPACING),
+    ("comp.input", comp::INPUT),
+    ("campo.placeholder", campo::PLACEHOLDER),
+    ("campo.max_chars", campo::MAX_CHARS),
+    ("campo.keyboard", campo::KEYBOARD),
+    ("opcao.teclado_texto", opcao::TECLADO_TEXTO),
+    ("opcao.teclado_numero", opcao::TECLADO_NUMERO),
+    ("opcao.vibra_leve", opcao::VIBRA_LEVE),
+    ("opcao.vibra_media", opcao::VIBRA_MEDIA),
+    ("opcao.vibra_forte", opcao::VIBRA_FORTE),
+    ("add.imagem", add::IMAGEM),
+    ("add.painel", add::PAINEL),
+    ("add.lista", add::LISTA),
+    ("add.campo_texto", add::CAMPO_TEXTO),
+    ("add.sprite_animado", add::SPRITE_ANIMADO),
+    ("add.mapa_blocos", add::MAPA_BLOCOS),
+    ("add.terreno", add::TERRENO),
+    ("add.grupo.dois_d", add::GRUPO_DOIS_D),
+    ("add.grupo.mundo", add::GRUPO_MUNDO),
+    ("pincel.titulo", pincel::TITULO),
+    ("pincel.pintar", pincel::PINTAR),
+    ("pincel.apagar", pincel::APAGAR),
+    ("pincel.preencher", pincel::PREENCHER),
+    ("pincel.dica", pincel::DICA),
+    ("pincel.sem_tileset", pincel::SEM_TILESET),
+    ("cena.ver_caminhos", cena::VER_CAMINHOS),
+    ("cena.calculando_caminhos", cena::CALCULANDO_CAMINHOS),
+    ("cmd.ver_caminhos", cmd::VER_CAMINHOS),
+    ("jogo.montar.dica", jogo::MONTAR_DICA),
+    ("jogo.montar.encaixe", jogo::MONTAR_ENCAIXE),
+    ("console.vibrou", console::VIBROU),
+    ("problema.anim_missing", problema::ANIM_MISSING),
+    ("conserto.anim_missing", conserto::ANIM_MISSING),
+    ("problema.tileset_missing", problema::TILESET_MISSING),
+    ("conserto.tileset_missing", conserto::TILESET_MISSING),
+    ("problema.heightmap_missing", problema::HEIGHTMAP_MISSING),
+    ("conserto.heightmap_missing", conserto::HEIGHTMAP_MISSING),
+    ("problema.nav_no_ground", problema::NAV_NO_GROUND),
+    ("conserto.nav_no_ground", conserto::NAV_NO_GROUND),
+    ("problema.lod_without_model", problema::LOD_WITHOUT_MODEL),
+    ("conserto.lod_without_model", conserto::LOD_WITHOUT_MODEL),
+    ("problema.flipbook_frames", problema::FLIPBOOK_FRAMES),
+    ("conserto.flipbook_frames", conserto::FLIPBOOK_FRAMES),
 ];
 
 

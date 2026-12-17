@@ -362,14 +362,18 @@ salvo vale em < 100 ms, sem perder o estado.
 **Donos:** Mateus (player dev, conexão, pareamento), Fernanda (indicador na status bar), Caio (hub).
 **Meta:** mudança salva aparece no celular em < 300 ms, sem gerar app e sem perder o estado.
 
+> **Decisão do usuário (16/12/2026): nada de aparelho real por enquanto.** A v1 é só o emulador
+> Android e o simulador de iPhone. Cabo USB, Wi-Fi com código e iPhone de verdade passam para a
+> fase 2. Os passos 3 e os critérios marcados *(fase 2)* ficam guardados para essa volta.
+
 ### Fluxos
 1. **Primeira vez no aparelho:** `celular.ver` (toolbar, paleta) → painel `celular.titulo` →
    `celular.instalar_player` instala o Player Forja (versão de desenvolvimento) uma vez só
-   (Android pelo cabo ou emulador; simulador do iPhone). Mostra o progresso e `celular.instalar.texto`.
-2. **Conectar pelo cabo ou emulador:** o painel lista os aparelhos achados sozinho
-   (`celular.procurando`). Clicar num aparelho → o Player abre, baixa o projeto
+   (emulador Android ou simulador do iPhone; cabo USB na fase 2). Mostra o progresso e `celular.instalar.texto`.
+2. **Conectar ao emulador ou simulador:** o painel lista os que estão abertos, achados sozinho
+   (`celular.procurando`), com `celular.abrir_emulador` e `celular.abrir_simulador` para abrir um. Clicar num aparelho → o Player abre, baixa o projeto
    (`celular.enviando`) e roda a cena inicial.
-3. **Conectar pela rede Wi-Fi (Android sem cabo):** `celular.wifi` → o editor mostra um código de 6
+3. *(fase 2)* **Conectar pela rede Wi-Fi (Android sem cabo):** `celular.wifi` → o editor mostra um código de 6
    dígitos (`celular.codigo`) → a pessoa digita no Player → conecta. O código vale 2 minutos e só na
    rede local.
 4. **Conectado:** status bar mostra `status.celular_conectado` (nome e latência). Toda mudança salva
@@ -379,16 +383,16 @@ salvo vale em < 100 ms, sem perder o estado.
    volta, sem perder nada no editor.
 
 ### Critérios de aceite
-- [ ] Do zero até o jogo rodando no Android pelo cabo em menos de 2 minutos, só com cliques (inclui instalar o Player).
-- [ ] Nenhum aparelho achado: `celular.nenhum` com o link `celular.ajuda_usb`, nunca uma lista vazia sem explicação.
+- [ ] Do zero até o jogo rodando no emulador Android em menos de 2 minutos, só com cliques (inclui instalar o Player). O mesmo no simulador de iPhone.
+- [ ] Nada aberto: `celular.nenhum` com os botões `celular.abrir_emulador` e `celular.abrir_simulador`, nunca uma lista vazia sem explicação.
 - [ ] Mudar uma cor no inspetor aparece no celular em < 300 ms; o jogo no celular não reinicia.
 - [ ] Salvar um script atualiza o celular com as mesmas regras do script quente (§15).
 - [ ] O Player Forja de desenvolvimento **nunca** vai para a loja: "Gerar app" para publicar não leva o servidor de desenvolvimento, e a validação bloqueia se levar.
-- [ ] Código de pareamento errado 5 vezes bloqueia por 1 minuto; fechar o editor derruba a conexão.
+- [ ] Fechar o editor derruba a conexão. *(fase 2)* Código de pareamento errado 5 vezes bloqueia por 1 minuto.
 - [ ] `celular.reiniciar` reinicia o jogo no celular sem reinstalar nada.
-- [ ] Até 3 aparelhos conectados ao mesmo tempo recebem a mesma mudança.
+- [ ] Emulador e simulador conectados ao mesmo tempo recebem a mesma mudança (até 3).
 
-**v1:** Android pelo cabo e pela rede Wi-Fi, emulador Android, simulador do iPhone. **Fase 2:** iPhone de verdade (depende da Etapa 0 de `SERVICOS_MOBILE.md`, assinatura da Apple), inspetor apontando para o objeto vivo do celular, QR code no lugar do código.
+**v1:** emulador Android e simulador do iPhone. **Fase 2:** Android de verdade pelo cabo e pela rede Wi-Fi, iPhone de verdade (assinatura da Apple, `SERVICOS_MOBILE.md` Etapa 0), inspetor apontando para o objeto vivo do celular, QR code no lugar do código.
 
 ## 13. Priorização resumida
 

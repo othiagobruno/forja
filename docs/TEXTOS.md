@@ -1,6 +1,6 @@
 # Forja: catálogo de textos do editor (PT-BR)
 
-Versão 2.2, 16/12/2026 (Brasa 2, editar jogando, ver no celular, serviços e assinatura) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+Versão 2.3, 16/12/2026 (recursos de jogo §20, sem aparelho real por enquanto; Brasa 2, editar jogando, ver no celular, serviços e assinatura) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
 
 ## 0. Como usar
 
@@ -749,18 +749,20 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `celular.instalar_player` | Instalar o Player Forja | primeira vez no aparelho |
 | `celular.instalar.texto` | Na primeira vez, o celular precisa do Player Forja. Leva cerca de 1 minuto. | |
 | `celular.procurando` | Procurando aparelhos… | |
-| `celular.nenhum` | Nenhum aparelho encontrado. Ligue o celular no cabo USB com a depuração USB ativa, ou abra um emulador. | |
-| `celular.ajuda_usb` | Como ativar a depuração USB | link para o guia |
-| `celular.wifi` | Conectar pela rede Wi-Fi | |
-| `celular.codigo` | Digite este código no Player Forja: {codigo} | |
-| `celular.codigo_expira` | O código vale por 2 minutos. | |
-| `celular.codigo_bloqueado` | Muitas tentativas erradas. Tente de novo em 1 minuto. | |
+| `celular.nenhum` | Nenhum emulador ou simulador aberto. Abra um para ver o jogo nele. | v1 sem aparelho real (16/12) |
+| `celular.abrir_emulador` | Abrir emulador Android | |
+| `celular.abrir_simulador` | Abrir simulador de iPhone | |
+| `celular.ajuda_usb` | Como ativar a depuração USB | fase 2 (aparelho real) |
+| `celular.wifi` | Conectar pela rede Wi-Fi | fase 2 (aparelho real) |
+| `celular.codigo` | Digite este código no Player Forja: {codigo} | fase 2 |
+| `celular.codigo_expira` | O código vale por 2 minutos. | fase 2 |
+| `celular.codigo_bloqueado` | Muitas tentativas erradas. Tente de novo em 1 minuto. | fase 2 |
 | `celular.enviando` | Enviando o jogo para o celular… {pct}% | |
 | `celular.conectado` | Conectado a {aparelho} | |
 | `celular.desconectar` | Desconectar | |
 | `celular.reiniciar` | Reiniciar no celular | |
 | `celular.desconectou` | {aparelho} desconectou. Tentando de novo… | toast |
-| `celular.iphone_em_breve` | iPhone de verdade chega em breve. Por enquanto, use o simulador. | |
+| `celular.iphone_em_breve` | Celular de verdade fica para depois. Por enquanto, use o emulador ou o simulador. | |
 | `console.origem_celular` | celular | etiqueta das linhas vindas do aparelho |
 | `cmd.ver_no_celular` | Ver no celular | comando da paleta |
 | `cmd.reiniciar_cena` | Reiniciar a cena | comando da paleta |
@@ -825,6 +827,114 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `barra.gerar_app.android_loja` | Android para a loja (AAB) | Etapa 0 |
 | `barra.gerar_app.iphone_aparelho` | iPhone de verdade | Etapa 0 |
 | `barra.gerar_app.iphone_loja` | iPhone para a loja (TestFlight) | Etapa 0 |
+
+## 20. Recursos de jogo (`RECURSOS_JOGO.md`)
+
+Chaves propostas antes do código. Quem implementa confirma o nome do campo no esquema; se mudar,
+me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
+
+### 20.1 Componentes, campos e opções
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `campo.blend` | Transição | Modelo 3D, segundos entre uma animação e outra |
+| `campo.anim_speed` | Vel. animação | Modelo 3D; 1 = normal |
+| `comp.flipbook` | Quadro a quadro | 2D |
+| `campo.frames` | Quadros | quadro a quadro, colunas × linhas da folha |
+| `campo.columns` | Colunas | |
+| `campo.rows` | Linhas | |
+| `campo.fps` | Quadros/s | quadro a quadro |
+| `campo.sequences` | Sequências | nome + primeiro e último quadro (andar, pular) |
+| `campo.flip_x` | Virar de lado | Imagem 2D e quadro a quadro |
+| `campo.flip_y` | Ponta-cabeça | |
+| `comp.tilemap` | Mapa de blocos | 2D |
+| `campo.tileset` | Blocos | imagem com os blocos |
+| `campo.tile_size` | Tamanho bloco | em pixels da imagem |
+| `campo.solid_tiles` | Blocos sólidos | quais blocos têm colisão |
+| `comp.nav_agent` | Acha caminho | inimigos |
+| `campo.agent_radius` | Largura | metros; por onde o agente passa |
+| `campo.agent_height` | Altura | |
+| `campo.stop_distance` | Parar antes | metros antes do alvo |
+| `campo.max_climb` | Degrau máximo | metros |
+| `campo.max_slope` | Rampa máxima | graus |
+| `comp.terrain` | Terreno | |
+| `campo.heightmap` | Relevo | imagem em tons de cinza: claro = alto |
+| `campo.max_height` | Altura máxima | metros |
+| `campo.layers` | Texturas | 2 a 4 |
+| `campo.splatmap` | Pintura | imagem que diz onde vai cada textura |
+| `campo.texture_scale` | Repetição | metros por repetição da textura |
+| `comp.lod` | Versões leves | modelo mais simples de longe |
+| `campo.lod_levels` | Versões | modelo + distância |
+| `campo.lod_distance` | Distância | metros da câmera |
+| `comp.image` | Imagem na tela | tela do jogo |
+| `campo.slice` | Borda fixa | pixels da borda que não esticam (9 fatias) |
+| `comp.panel` | Painel na tela | |
+| `campo.radius` | Cantos | arredondamento |
+| `campo.padding` | Margem interna | |
+| `campo.block_touch` | Bloqueia toque | não deixa o toque passar para o jogo |
+| `comp.list` | Lista na tela | com rolagem |
+| `campo.items` | Itens | |
+| `campo.item_height` | Altura do item | |
+| `campo.spacing` | Espaço entre | |
+| `comp.input` | Campo de texto | tela do jogo |
+| `campo.placeholder` | Texto de dica | aparece com o campo vazio |
+| `campo.max_chars` | Máx. de letras | |
+| `campo.keyboard` | Teclado | |
+| `opcao.teclado_texto` | Letras | |
+| `opcao.teclado_numero` | Números | |
+| `opcao.vibra_leve` | Leve | vibração |
+| `opcao.vibra_media` | Média | |
+| `opcao.vibra_forte` | Forte | |
+
+### 20.2 Menu Adicionar
+
+| Chave | Texto | Nome do objeto criado |
+|---|---|---|
+| `add.imagem` | Imagem na tela | image |
+| `add.painel` | Painel | panel |
+| `add.lista` | Lista com rolagem | list |
+| `add.campo_texto` | Campo de texto | input |
+| `add.sprite_animado` | Personagem 2D | sprite2d |
+| `add.mapa_blocos` | Mapa de blocos | tilemap |
+| `add.terreno` | Terreno | terrain |
+| `add.grupo.dois_d` | 2D | |
+| `add.grupo.mundo` | Mundo | |
+
+### 20.3 Editor: pincel, caminhos e montar a tela
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `pincel.titulo` | Blocos | painel do pincel, com o mapa selecionado |
+| `pincel.pintar` | Pintar | |
+| `pincel.apagar` | Apagar | |
+| `pincel.preencher` | Preencher | balde |
+| `pincel.dica` | Escolha um bloco e arraste na cena para pintar. Botão direito apaga. | |
+| `pincel.sem_tileset` | Escolha a imagem dos blocos no Inspetor para começar a pintar. | |
+| `cena.ver_caminhos` | Mostrar onde dá para andar | botão de ver da cena |
+| `cena.calculando_caminhos` | Calculando onde dá para andar… | status |
+| `cmd.ver_caminhos` | Mostrar ou esconder onde dá para andar | paleta |
+| `jogo.montar.dica` | Arraste para mover. Puxe o canto para mudar o tamanho. | dica única na aba Jogo |
+| `jogo.montar.encaixe` | Preso em: {canto} | durante o arrasto, {canto} = texto de `opcao.*` |
+| `console.vibrou` | Vibração {forca} | no computador e no run, {forca} = Leve, Média ou Forte |
+
+### 20.4 Problemas e como resolver
+
+Códigos propostos; quem cria o código em `validate` confirma o nome.
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `problema.anim_missing` | {objeto} pede uma animação que o modelo não tem. | |
+| `conserto.anim_missing` | Escolha uma animação da lista no Inspetor. Os nomes vêm do arquivo do modelo. | |
+| `problema.tileset_missing` | {objeto} é um mapa de blocos sem a imagem dos blocos. | |
+| `conserto.tileset_missing` | Escolha a imagem dos blocos no Inspetor. | |
+| `problema.heightmap_missing` | {objeto} é um terreno sem a imagem de relevo. | |
+| `conserto.heightmap_missing` | Escolha uma imagem em tons de cinza no campo Relevo. | |
+| `problema.nav_no_ground` | {objeto} acha caminho, mas não há chão parado com Colisão para andar. | |
+| `conserto.nav_no_ground` | Ponha Colisão no chão e deixe o Corpo físico como Parado. | |
+| `problema.lod_without_model` | {objeto} tem Versões leves sem Modelo 3D. | |
+| `conserto.lod_without_model` | Adicione um Modelo 3D ou remova as Versões leves. | |
+| `problema.flipbook_frames` | {objeto} tem uma sequência com quadros que não existem na imagem. | |
+| `conserto.flipbook_frames` | Confira Colunas, Linhas e os quadros de cada sequência. | |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 

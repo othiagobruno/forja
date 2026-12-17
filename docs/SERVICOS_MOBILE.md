@@ -1,6 +1,6 @@
 # Forja: serviços mobile (Firebase, anúncios, compras, push e login)
 
-Versão 1, 16/12/2026. Dona: Lara (Produto). Pedido do usuário em 16/12/2026.
+Versão 1.1, 16/12/2026 (sem aparelho real por enquanto, §6.1). Dona: Lara (Produto). Pedido do usuário em 16/12/2026.
 Para aprovar: Rodrigo (CTO). Referência: os jogos da BrunoGames em `/Users/thiago/Desktop/jogos`
 (Shelf Pop, Potion Pop, Tesouros do Mar e TCR usam todos estes serviços no Unity).
 
@@ -142,6 +142,24 @@ som em volta de anúncio e notificação; **Fernanda** = painel Serviços no edi
 jogo de demonstração usando tudo; **Thaís** = testes em sandbox; **Lara** = textos, guias do usuário
 e critérios.
 
+### 6.1 Por enquanto: só emulador, simulador e `forja run` (decisão do usuário, 16/12/2026)
+
+Nada de iPhone físico, TestFlight, Google Play ou conta da Apple até a plataforma estar pronta, e
+serviços vêm depois de tempo real, visual 2.0 e recursos de jogo. Cada etapa abaixo tem agora duas
+provas: **agora** (emulador Android, simulador de iPhone e bot do `run`) e **depois** (aparelho
+real e lojas). O AAB assinado que já existe fica como está.
+
+| Etapa | Prova agora | Fica para depois |
+|---|---|---|
+| 0. Base nativa | projeto Xcode gerado roda no **simulador**; ponte Rust → nativo → evento no script nos dois | assinar com o time da Apple, `.ipa`, TestFlight, Play |
+| 1. Medir | Analytics no DebugView e travamento no Crashlytics a partir do emulador e do simulador | ATT e UMP vistos num aparelho real |
+| 2. Receita | anúncios com ids de teste nos dois; compra no simulador com arquivo de teste do StoreKit; no Android, compra simulada no `run` | compra real no sandbox da Apple e com testador da Play (a Play exige o app na loja) |
+| 3. Operar | Remote Config; notificação local nos dois; push do Firebase no emulador; no simulador, push de teste (`xcrun simctl push`) | push pela APNs (precisa de conta da Apple) |
+| 4. Contas | login com o Google no emulador e no simulador | login com a Apple (precisa de conta da Apple) |
+
+O projeto Firebase é uma conta Google gratuita, não da Apple nem da Play. Mesmo assim, criar ou não
+o projeto agora é decisão do usuário (§7).
+
 ### Etapa 0. Base nativa (pré-requisito)
 - `forja build ios` gera um projeto Xcode (modelo em `templates/ios`), compila para **aparelho**,
   assina com o time da Apple do usuário e exporta o `.ipa` para o TestFlight. O simulador continua.
@@ -149,9 +167,10 @@ e critérios.
 - Ponte: Rust chama Java/Swift e recebe respostas como eventos do script.
 - `forja doctor` confere Xcode, conta da Apple, perfil de assinatura e chave do Android.
 
-**Pronto quando:** a Ilha das Moedas roda num iPhone real instalado pelo TestFlight e num Android
-real pela faixa de teste interno da Play, e uma chamada de teste Rust → nativo → evento no script
-aparece no Console.
+**Pronto agora quando:** a Ilha das Moedas roda no simulador de iPhone a partir do projeto Xcode
+gerado e no emulador Android, e uma chamada de teste Rust → nativo → evento no script aparece no
+Console nos dois. **Depois:** iPhone real pelo TestFlight e Android real pela faixa de teste interno
+da Play.
 
 ### Etapa 1. Medir (Analytics + Crashlytics + consentimento)
 **Pronto quando:**
