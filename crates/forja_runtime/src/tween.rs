@@ -237,6 +237,8 @@ pub fn read(world: &World, e: Entity, field: Field) -> Option<Val> {
         Field::Rotation => Val::Q(t?.rotation),
         Field::Scale => Val::V(t?.scale),
         Field::Alpha => Val::F(world.get::<fade::Opacity>(e).map_or(1.0, |a| a.0)),
+        // Luz piscando: a forca animada e a base, e o piscar vai por cima (visual.rs).
+        Field::Intensity if world.get::<visual::Flick>(e).is_some() => Val::F(world.get::<visual::Flick>(e)?.base),
         Field::Intensity => Val::F(world.get::<PointLight>(e).map(|l| l.intensity).or_else(|| world.get::<SpotLight>(e).map(|l| l.intensity))
             .or_else(|| world.get::<DirectionalLight>(e).map(|l| l.illuminance))?),
         Field::Color => Val::C(match world.get::<Tint>(e) { Some(t) => t.0, None => Vec4::from(base_color(world, e)?) }),
@@ -259,6 +261,7 @@ pub fn write(world: &mut World, e: Entity, field: Field, v: Val) {
         (Field::Alpha, Val::F(a)) => fade::set(world, e, a),
         (Field::Intensity, Val::F(i)) => {
             let i = i.max(0.0);
+            if let Some(mut f) = world.get_mut::<visual::Flick>(e) { f.base = i; return; }
             if let Some(mut l) = world.get_mut::<PointLight>(e) { l.intensity = i; }
             if let Some(mut l) = world.get_mut::<SpotLight>(e) { l.intensity = i; }
             if let Some(mut l) = world.get_mut::<DirectionalLight>(e) { l.illuminance = i; }

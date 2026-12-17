@@ -152,3 +152,16 @@ fn linha_do_tempo_toca_clipes() {
     let falhou: Vec<_> = r["expect"].as_array().unwrap().iter().filter(|c| c["pass"] != true).collect();
     assert!(r["errors"] == json!([]) && falhou.is_empty(), "{falhou:#?}\nerros: {}\nvars: {:#}", r["errors"], r["vars"]);
 }
+
+/// Luz piscando (tocha): light_to muda a forca base e o piscar continua por cima.
+#[test]
+fn light_to_em_luz_que_pisca() {
+    let juiz = r#"fn on_start() { light_to("tocha", 9000, 0.5, "linear"); light_to("lampada", 9000, 0.5, "linear"); }"#;
+    let r = run("tocha", 60, json!([
+        {"id": "juiz", "components": {"script": {"path": "scripts/j.rhai"}}},
+        {"id": "tocha", "components": {"light": {"kind": "point", "intensity": 1000, "flicker": "torch", "flicker_amount": 0.5}}},
+        {"id": "lampada", "components": {"light": {"kind": "point", "intensity": 1000}}},
+    ]), &[("scripts/j.rhai", juiz)], &[r#"intensity("tocha") == 9000.0"#, r#"intensity("lampada") == 9000.0"#]);
+    assert_eq!(r["errors"], json!([]), "{r:#}");
+    assert!(r["expect"].as_array().unwrap().iter().all(|c| c["pass"] == true), "{:#}", r["expect"]);
+}
