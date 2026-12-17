@@ -316,26 +316,13 @@ pub fn hex(c: Vec4) -> String {
     if b(c.w) == 255 { format!("#{:02x}{:02x}{:02x}", b(c.x), b(c.y), b(c.z)) } else { format!("#{:02x}{:02x}{:02x}{:02x}", b(c.x), b(c.y), b(c.z), b(c.w)) }
 }
 
-// Nomes antigos, usados pela camera (rig.rs) enquanto ela passa para `Curve`.
-pub type Ease = fn(f32) -> f32;
-pub const EASES: &str = "linear, smooth, in, out, in_out, cubic_in, cubic_out, cubic_in_out, back_in, back, back_in_out, elastic_in, elastic, bounce_in, bounce";
+/// Curva suave de 0 a 1 (a camera usa para zoom e troca de vista).
 pub fn smooth(k: f32) -> f32 { Curve::Smooth.at(k) }
-/// Curva pelo nome, como funcao.
-pub fn ease(name: &str) -> Option<Ease> {
-    macro_rules! each { ($($c:ident),*) => { match Curve::parse(name)? { $(Curve::$c => |k| Curve::$c.at(k),)* } }; }
-    Some(each!(Linear, Smooth, In, Out, InOut, CubicIn, CubicOut, CubicInOut, BackIn, Back, BackInOut, ElasticIn, Elastic, BounceIn, Bounce))
-}
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn old_names_follow_the_curves() {
-        assert_eq!(EASES, Curve::names());
-        for c in Curve::ALL { assert_eq!(ease(c.name()).unwrap()(0.3), c.at(0.3)); }
-        assert!(ease("lenta").is_none());
-    }
     #[test]
     fn hex_skips_full_alpha() {
         assert_eq!(hex(Vec4::new(1.0, 0.5, 0.0, 1.0)), "#ff8000");
