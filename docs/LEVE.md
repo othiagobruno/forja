@@ -20,6 +20,9 @@ que piora estes números não entra.
 | Jogo no celular | depois: o usuário pediu para não testar em emulador nem simulador agora | código pronto para teto de 60 quadros/s e parar em segundo plano; medir quando ele pedir |
 | Histórico (`history.jsonl`) | cresce sem limite | limite por tamanho, painel da IA sem reler cenas inteiras |
 
+Ordem do usuário (16/12, noite): **ninguém roda nada no celular** (simulador, emulador, aparelho,
+`forja build ios|android`, `forja device`, adb, simctl) até ele pedir. Só `forja run` e o editor no Mac.
+
 ## Divisão
 1. **André (runtime e editor parado):** fechar o editor parado (TextInputPlugin desligado e despertador
    do `repaint.rs`), tirar o `DIAG-TEMP` antes de commitar, viewport só renderiza quando algo muda,
@@ -31,7 +34,7 @@ que piora estes números não entra.
    (sem `timeline` com centenas de cenas inteiras na memória); hub, watcher e MCP sem thread em espera
    ocupada; medir `forja mcp` e `forja live` parados.
 4. **Mateus (player e builds):** recursos do Bevy só os que cada binário usa (`default-features = false`
-   no player, medir memória e tamanho do APK antes e depois); no Android e no iPhone, parar de desenhar
+   no player, medir memória no `forja run` antes e depois; tamanho do APK só quando o usuário pedir o celular); no Android e no iPhone, parar de desenhar
    em segundo plano e teto de 60 quadros/s (só código e `forja run`; nada de emulador ou simulador até o usuário pedir).
 5. **Dev Senior (assets e animação):** imagem e modelo carregados uma vez e compartilhados, descarregar
    o que saiu da cena, folhas de sprite e animações sem cópia por objeto.
