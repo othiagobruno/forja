@@ -15,7 +15,7 @@ que piora estes números não entra.
 | Editor parado, memória | 308 MB; depois do 6bc4b0c dois patamares, ~300 ou ~440 MB sem mudar nada (Thaís, 6 rodadas, BENCH.md) | **< 250 MB** |
 | Editor em segundo plano ou minimizado | redesenha | 0 quadros/s; jogo rodando cai para 10 quadros/s |
 | Editor com o jogo rodando (Ilha) | preso a 144 Hz | 60 quadros/s por padrão (opção 30/60/120) |
-| `forja run` 600 quadros, memória | 108 MB | **< 150 MB** e não pode subir |
+| `forja run` 600 quadros, memória | 107 → **101 MB** (Bevy só com o que o jogo usa, 6a522dd) ✓ | **< 150 MB** e não pode subir |
 | `forja mcp` / `forja live` parados | não medido | ~0% de CPU, < 40 MB |
 | Jogo no celular | depois: o usuário pediu para não testar em emulador nem simulador agora | código pronto para teto de 60 quadros/s e parar em segundo plano; medir quando ele pedir |
 | Histórico (`history.jsonl`) | cresce sem limite | limite por tamanho, painel da IA sem reler cenas inteiras |
