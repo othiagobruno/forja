@@ -461,8 +461,8 @@ pub mod campo {
     pub const FIT: &str = "Usar o modelo";
     /// `campo.blend`
     pub const BLEND: &str = "Transição";
-    /// `campo.anim_speed`
-    pub const ANIM_SPEED: &str = "Vel. animação";
+    /// `campo.animation_speed`
+    pub const ANIMATION_SPEED: &str = "Vel. animação";
     /// `campo.frames`
     pub const FRAMES: &str = "Quadros";
     /// `campo.columns`
@@ -471,8 +471,18 @@ pub mod campo {
     pub const ROWS: &str = "Linhas";
     /// `campo.fps`
     pub const FPS: &str = "Quadros/s";
-    /// `campo.sequences`
-    pub const SEQUENCES: &str = "Sequências";
+    /// `campo.animations`
+    pub const ANIMATIONS: &str = "Animações";
+    /// `campo.name`
+    pub const NAME: &str = "Nome";
+    /// `campo.from`
+    pub const FROM: &str = "Primeiro";
+    /// `campo.to_frame`
+    pub const TO_FRAME: &str = "Último";
+    /// `campo.pixel_art`
+    pub const PIXEL_ART: &str = "Pixels nítidos";
+    /// `campo.sem_animacao`
+    pub const SEM_ANIMACAO: &str = "Nenhuma";
     /// `campo.flip_x`
     pub const FLIP_X: &str = "Virar de lado";
     /// `campo.flip_y`
@@ -527,6 +537,10 @@ pub mod campo {
     pub const MAX_CHARS: &str = "Máx. de letras";
     /// `campo.keyboard`
     pub const KEYBOARD: &str = "Teclado";
+    /// `campo.opacity`
+    pub const OPACITY: &str = "Transparência";
+    /// `campo.main_language`
+    pub const MAIN_LANGUAGE: &str = "Idioma base";
 }
 
 pub mod celular {
@@ -888,6 +902,10 @@ pub mod conserto {
     pub const LOD_WITHOUT_MODEL: &str = "Adicione um Modelo 3D ou remova as Versões leves.";
     /// `conserto.flipbook_frames`
     pub const FLIPBOOK_FRAMES: &str = "Confira Colunas, Linhas e os quadros de cada sequência.";
+    /// `conserto.translation_missing`
+    pub const TRANSLATION_MISSING: &str = "Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir.";
+    /// `conserto.translation_unknown_key`
+    pub const TRANSLATION_UNKNOWN_KEY: &str = "Confira o nome da chave ou crie o texto em `idiomas/`.";
 }
 
 pub mod console {
@@ -905,6 +923,8 @@ pub mod console {
     pub const ORIGEM_CELULAR: &str = "celular";
     /// `console.vibrou`
     pub const VIBROU: &str = "Vibração {forca}";
+    /// `console.musica`
+    pub const MUSICA: &str = "Música: {arquivo}";
 }
 
 pub mod dialogo {
@@ -1035,6 +1055,21 @@ pub mod ia {
     pub const PEDIR_PARA_IA: &str = "Pedir para a IA";
 }
 
+pub mod idiomas {
+    /// `idiomas.titulo`
+    pub const TITULO: &str = "Idiomas";
+    /// `idiomas.adicionar`
+    pub const ADICIONAR: &str = "Adicionar idioma";
+    /// `idiomas.faltam_um`
+    pub const FALTAM_UM: &str = "Falta 1 texto em {idioma}";
+    /// `idiomas.faltam_varios`
+    pub const FALTAM_VARIOS: &str = "Faltam {n} textos em {idioma}";
+    /// `idiomas.completo`
+    pub const COMPLETO: &str = "{idioma} completo";
+    /// `idiomas.pedir_ia`
+    pub const PEDIR_IA: &str = "Pedir para a IA traduzir";
+}
+
 pub mod inicio {
     /// `inicio.novo.titulo`
     pub const NOVO_TITULO: &str = "Novo jogo";
@@ -1147,6 +1182,10 @@ pub mod insp {
     pub const PARAM_LISTA_SO_IA: &str = "Listas só podem ser editadas pela IA ou no arquivo.";
     /// `insp.renomear_nos_scripts`
     pub const RENOMEAR_NOS_SCRIPTS: &str = "Atualizar nos scripts";
+    /// `insp.texto_chave.dica`
+    pub const TEXTO_CHAVE_DICA: &str = "Comece com @ para usar uma chave de tradução, como @loja.comprar.";
+    /// `insp.texto_chave.mostrando`
+    pub const TEXTO_CHAVE_MOSTRANDO: &str = "Mostrando em {idioma}: {texto}";
 }
 
 pub mod jogo {
@@ -1168,6 +1207,10 @@ pub mod jogo {
     pub const MONTAR_DICA: &str = "Arraste para mover. Puxe o canto para mudar o tamanho.";
     /// `jogo.montar.encaixe`
     pub const MONTAR_ENCAIXE: &str = "Preso em: {canto}";
+    /// `jogo.idioma`
+    pub const IDIOMA: &str = "Idioma";
+    /// `jogo.idioma.dica`
+    pub const IDIOMA_DICA: &str = "Mostra o jogo neste idioma, sem mudar o projeto.";
 }
 
 pub mod opcao {
@@ -1243,6 +1286,12 @@ pub mod opcao {
     pub const VIBRA_MEDIA: &str = "Média";
     /// `opcao.vibra_forte`
     pub const VIBRA_FORTE: &str = "Forte";
+    /// `opcao.idioma_pt`
+    pub const IDIOMA_PT: &str = "Português";
+    /// `opcao.idioma_en`
+    pub const IDIOMA_EN: &str = "Inglês";
+    /// `opcao.idioma_es`
+    pub const IDIOMA_ES: &str = "Espanhol";
 }
 
 pub mod paleta {
@@ -1407,6 +1456,10 @@ pub mod problema {
     pub const LOD_WITHOUT_MODEL: &str = "{objeto} tem Versões leves sem Modelo 3D.";
     /// `problema.flipbook_frames`
     pub const FLIPBOOK_FRAMES: &str = "{objeto} tem uma sequência com quadros que não existem na imagem.";
+    /// `problema.translation_missing`
+    pub const TRANSLATION_MISSING: &str = "Falta o texto de {objeto} em algum idioma.";
+    /// `problema.translation_unknown_key`
+    pub const TRANSLATION_UNKNOWN_KEY: &str = "{objeto} usa uma chave de tradução que não existe em nenhum idioma.";
 }
 
 pub mod problemas {
@@ -2304,13 +2357,18 @@ pub const TODOS: &[(&str, &str)] = &[
     ("barra.gerar_app.iphone_aparelho", barra::GERAR_APP_IPHONE_APARELHO),
     ("barra.gerar_app.iphone_loja", barra::GERAR_APP_IPHONE_LOJA),
     ("campo.blend", campo::BLEND),
-    ("campo.anim_speed", campo::ANIM_SPEED),
+    ("campo.animation_speed", campo::ANIMATION_SPEED),
     ("comp.flipbook", comp::FLIPBOOK),
     ("campo.frames", campo::FRAMES),
     ("campo.columns", campo::COLUMNS),
     ("campo.rows", campo::ROWS),
     ("campo.fps", campo::FPS),
-    ("campo.sequences", campo::SEQUENCES),
+    ("campo.animations", campo::ANIMATIONS),
+    ("campo.name", campo::NAME),
+    ("campo.from", campo::FROM),
+    ("campo.to_frame", campo::TO_FRAME),
+    ("campo.pixel_art", campo::PIXEL_ART),
+    ("campo.sem_animacao", campo::SEM_ANIMACAO),
     ("campo.flip_x", campo::FLIP_X),
     ("campo.flip_y", campo::FLIP_Y),
     ("comp.tilemap", comp::TILEMAP),
@@ -2351,6 +2409,11 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.vibra_leve", opcao::VIBRA_LEVE),
     ("opcao.vibra_media", opcao::VIBRA_MEDIA),
     ("opcao.vibra_forte", opcao::VIBRA_FORTE),
+    ("campo.opacity", campo::OPACITY),
+    ("campo.main_language", campo::MAIN_LANGUAGE),
+    ("opcao.idioma_pt", opcao::IDIOMA_PT),
+    ("opcao.idioma_en", opcao::IDIOMA_EN),
+    ("opcao.idioma_es", opcao::IDIOMA_ES),
     ("add.imagem", add::IMAGEM),
     ("add.painel", add::PAINEL),
     ("add.lista", add::LISTA),
@@ -2372,6 +2435,17 @@ pub const TODOS: &[(&str, &str)] = &[
     ("jogo.montar.dica", jogo::MONTAR_DICA),
     ("jogo.montar.encaixe", jogo::MONTAR_ENCAIXE),
     ("console.vibrou", console::VIBROU),
+    ("jogo.idioma", jogo::IDIOMA),
+    ("jogo.idioma.dica", jogo::IDIOMA_DICA),
+    ("insp.texto_chave.dica", insp::TEXTO_CHAVE_DICA),
+    ("insp.texto_chave.mostrando", insp::TEXTO_CHAVE_MOSTRANDO),
+    ("idiomas.titulo", idiomas::TITULO),
+    ("idiomas.adicionar", idiomas::ADICIONAR),
+    ("idiomas.faltam_um", idiomas::FALTAM_UM),
+    ("idiomas.faltam_varios", idiomas::FALTAM_VARIOS),
+    ("idiomas.completo", idiomas::COMPLETO),
+    ("idiomas.pedir_ia", idiomas::PEDIR_IA),
+    ("console.musica", console::MUSICA),
     ("problema.anim_missing", problema::ANIM_MISSING),
     ("conserto.anim_missing", conserto::ANIM_MISSING),
     ("problema.tileset_missing", problema::TILESET_MISSING),
@@ -2384,6 +2458,10 @@ pub const TODOS: &[(&str, &str)] = &[
     ("conserto.lod_without_model", conserto::LOD_WITHOUT_MODEL),
     ("problema.flipbook_frames", problema::FLIPBOOK_FRAMES),
     ("conserto.flipbook_frames", conserto::FLIPBOOK_FRAMES),
+    ("problema.translation_missing", problema::TRANSLATION_MISSING),
+    ("conserto.translation_missing", conserto::TRANSLATION_MISSING),
+    ("problema.translation_unknown_key", problema::TRANSLATION_UNKNOWN_KEY),
+    ("conserto.translation_unknown_key", conserto::TRANSLATION_UNKNOWN_KEY),
 ];
 
 

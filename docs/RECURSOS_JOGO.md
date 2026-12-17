@@ -127,13 +127,60 @@ anda num mapa feito de blocos que eu pinto no editor."
 
 ---
 
-## 8. Faltam no roadmap (proposta para o Rodrigo decidir)
+## 8. Sumir aos poucos (Caio)
 
-Os jogos de referência usam estes recursos, e hoje o Forja não tem nenhum deles:
+Aprovado pelo Rodrigo em 16/12 (proposta desta seção, agora itens 8 a 11 do `ROADMAP.md`).
 
-| Recurso | Por quê | Usado em |
-|---|---|---|
-| **Sumir aos poucos** | `move_to`, `rotate_to` e `scale_to` já existem; falta o mesmo para transparência (aparecer e sumir suave) | Candy Pop, Shelf Pop, Potion Pop (peças que somem), telas |
-| **Arrastar objeto com o dedo** | tocar num objeto do mundo, arrastar e soltar em outro lugar (hoje só há `on_tap` no objeto e `touch()` livre na tela) | Shelf Pop (arrastar produto), Candy Pop (trocar peças) |
-| **Vários idiomas** | textos do jogo em PT, EN e ES, trocados pelo idioma do aparelho | Shelf Pop, Potion Pop (3 idiomas) |
-| **Música** | hoje só há `play_sound` (efeito curto). Falta trilha que repete, troca suave entre músicas e volume separado de efeitos | todos |
+**História:** "Quando junto três produtos, eles somem devagar em vez de desaparecer de uma vez."
+
+### Critérios de aceite
+- [ ] `fade_to(id, alvo, segundos)` leva a transparência de 0 (invisível) a 1 (normal), com as mesmas curvas de `move_to` (linear, smooth, in, out, back, bounce, elastic).
+- [ ] Funciona em Forma 3D, Modelo 3D, Imagem 2D, Texto, Botão, Barra e nas telas do jogo (§2); num pai, os filhos somem juntos.
+- [ ] `stop(id)` também para o `fade_to`. Pedir outro `fade_to` troca o anterior, como nos outros movimentos.
+- [ ] Objeto invisível por `fade_to` continua existindo e colidindo; para tirar de vez, o script chama `destroy` (de preferência com `after`).
+- [ ] Campo "Transparência" no inspetor, de 0 a 1, que também vale jogando.
+- [ ] No `run`, o relatório mostra a transparência e o `expect` confere; a cena de teste some 30 peças ao mesmo tempo a 60 fps.
+
+## 9. Arrastar com o dedo (Caio no script, André no toque)
+
+**História:** "Arrasto o produto da prateleira e solto em outra; se não couber, ele volta para o lugar."
+
+### Critérios de aceite
+- [ ] Tocar num objeto com Colisão chama `on_drag_start`; mexer o dedo chama `on_drag` com a posição; soltar chama `on_drop(alvo)` com o objeto que está embaixo do dedo, ou nada (`()`).
+- [ ] Um toque rápido sem mexer continua sendo `on_tap`, sem `on_drag_start`. O limite (alguns pontos de distância) é igual em todos os aparelhos.
+- [ ] O script decide o que acontece: seguir o dedo, voltar com `move_to`, encaixar. O Forja não move o objeto sozinho.
+- [ ] Funciona com o mouse no computador e na aba Jogo do editor, igual ao dedo.
+- [ ] Item de tela por cima (painel que bloqueia toque, §2) impede o arrasto do que está atrás.
+- [ ] O bot do `run` consegue arrastar de um objeto para outro (`bot_drag`), e o `expect` confere onde ele ficou.
+- [ ] Um dedo de cada vez na v1. **Fase 2:** dois dedos (pinça para zoom, girar).
+
+## 10. Vários idiomas (Caio no core, Lara nos textos)
+
+**História:** "O jogo abre em inglês no celular de quem fala inglês, e o jogador pode trocar para português no menu."
+
+### Como funciona (para quem faz o jogo)
+- O projeto ganha a pasta `idiomas/` com um arquivo por idioma: `pt.json`, `en.json`, `es.json`. Cada um é uma lista de chave e texto, por exemplo `"loja.comprar": "Comprar"`.
+- Texto na tela e botão podem usar uma chave no lugar do texto (ex.: `@loja.comprar`), e o script usa `t("loja.comprar")`. Textos com valores usam `{nome}`: `t("fase.n", #{n: 3})`.
+- O idioma vem do aparelho. O script pode trocar com `set_language("en")` e saber o atual com `language()`; a escolha do jogador fica gravada.
+
+### Critérios de aceite
+- [ ] Trocar o idioma muda na hora todos os textos de tela que usam chave, sem reiniciar a cena.
+- [ ] Idioma do aparelho que o jogo não tem: usa o idioma principal do projeto (`forja.json`).
+- [ ] Chave que falta num idioma: mostra o texto do idioma principal e aparece em Problemas, com a lista do que falta por idioma. Chave que não existe em nenhum: mostra a própria chave entre colchetes, nunca vazio.
+- [ ] Na aba Jogo do editor, um seletor de idioma mostra o jogo em cada língua sem mexer no celular.
+- [ ] No `run`, o plano escolhe o idioma, e as fotos saem nele (para conferir se o texto cabe).
+- [ ] A IA consegue listar as chaves que faltam e preencher pelo MCP.
+- [ ] Nome do app na loja por idioma fica com os serviços (fase 2).
+
+## 11. Música (André, depois de resolver a CPU parada)
+
+**História:** "A música do menu continua quando entro na fase e troca devagar para a música da fase."
+
+### Critérios de aceite
+- [ ] `play_music(arquivo)` toca em loop, sem estalo na emenda. `play_music(arquivo, segundos)` troca da música atual para a nova, abaixando uma e subindo a outra no tempo pedido.
+- [ ] `stop_music(segundos)` para devagar. Tocar a mesma música que já está tocando não reinicia.
+- [ ] A música continua ao trocar de cena com `load_scene`.
+- [ ] `music_volume(v)` e `sound_volume(v)` separados, de 0 a 1, e gravados entre aberturas (para o menu de opções do jogo).
+- [ ] A música pausa quando o app vai para o fundo e quando um anúncio aparece (`SERVICOS_MOBILE.md`), e volta depois.
+- [ ] No `run`, o relatório diz qual música está tocando e o volume; o bot não precisa de alto-falante.
+- [ ] Música não pesa: tocar música não sobe o uso de CPU com o jogo parado (item do André antes deste).

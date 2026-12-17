@@ -843,13 +843,18 @@ me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
 | Chave | Texto | Obs. |
 |---|---|---|
 | `campo.blend` | Transição | Modelo 3D, segundos entre uma animação e outra |
-| `campo.anim_speed` | Vel. animação | Modelo 3D; 1 = normal |
+| `campo.animation_speed` | Vel. animação | Modelo 3D; 1 = normal |
 | `comp.flipbook` | Quadro a quadro | 2D |
 | `campo.frames` | Quadros | quadro a quadro, colunas × linhas da folha |
 | `campo.columns` | Colunas | |
 | `campo.rows` | Linhas | |
 | `campo.fps` | Quadros/s | quadro a quadro |
-| `campo.sequences` | Sequências | nome + primeiro e último quadro (andar, pular) |
+| `campo.animations` | Animações | 2D: nome + primeiro e último quadro (andar, pular) |
+| `campo.name` | Nome | |
+| `campo.from` | Primeiro | quadro, a partir de 0 |
+| `campo.to_frame` | Último | quadro |
+| `campo.pixel_art` | Pixels nítidos | 2D |
+| `campo.sem_animacao` | Nenhuma | Modelo 3D parado |
 | `campo.flip_x` | Virar de lado | Imagem 2D e quadro a quadro |
 | `campo.flip_y` | Ponta-cabeça | |
 | `comp.tilemap` | Mapa de blocos | 2D |
@@ -890,6 +895,11 @@ me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
 | `opcao.vibra_leve` | Leve | vibração |
 | `opcao.vibra_media` | Média | |
 | `opcao.vibra_forte` | Forte | |
+| `campo.opacity` | Transparência | item 8; 0 = invisível, 1 = normal |
+| `campo.main_language` | Idioma base | item 10, `forja.json`; usado quando falta tradução |
+| `opcao.idioma_pt` | Português | |
+| `opcao.idioma_en` | Inglês | |
+| `opcao.idioma_es` | Espanhol | |
 
 ### 20.2 Menu Adicionar
 
@@ -921,6 +931,17 @@ me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
 | `jogo.montar.dica` | Arraste para mover. Puxe o canto para mudar o tamanho. | dica única na aba Jogo |
 | `jogo.montar.encaixe` | Preso em: {canto} | durante o arrasto, {canto} = texto de `opcao.*` |
 | `console.vibrou` | Vibração {forca} | no computador e no run, {forca} = Leve, Média ou Forte |
+| `jogo.idioma` | Idioma | seletor na barra da aba Jogo (item 10) |
+| `jogo.idioma.dica` | Mostra o jogo neste idioma, sem mudar o projeto. | |
+| `insp.texto_chave.dica` | Comece com @ para usar uma chave de tradução, como @loja.comprar. | campo Texto de texto e botão |
+| `insp.texto_chave.mostrando` | Mostrando em {idioma}: {texto} | abaixo do campo quando o texto é uma chave |
+| `idiomas.titulo` | Idiomas | seção nas Configurações do projeto |
+| `idiomas.adicionar` | Adicionar idioma | |
+| `idiomas.faltam_um` | Falta 1 texto em {idioma} | |
+| `idiomas.faltam_varios` | Faltam {n} textos em {idioma} | |
+| `idiomas.completo` | {idioma} completo | |
+| `idiomas.pedir_ia` | Pedir para a IA traduzir | só monta o pedido; a pessoa envia |
+| `console.musica` | Música: {arquivo} | no computador e no run (item 11) |
 
 ### 20.4 Problemas e como resolver
 
@@ -940,6 +961,10 @@ Códigos propostos; quem cria o código em `validate` confirma o nome.
 | `conserto.lod_without_model` | Adicione um Modelo 3D ou remova as Versões leves. | |
 | `problema.flipbook_frames` | {objeto} tem uma sequência com quadros que não existem na imagem. | |
 | `conserto.flipbook_frames` | Confira Colunas, Linhas e os quadros de cada sequência. | |
+| `problema.translation_missing` | Falta o texto de {objeto} em algum idioma. | {objeto} = a chave; a mensagem do motor diz quais idiomas |
+| `conserto.translation_missing` | Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir. | |
+| `problema.translation_unknown_key` | {objeto} usa uma chave de tradução que não existe em nenhum idioma. | |
+| `conserto.translation_unknown_key` | Confira o nome da chave ou crie o texto em `idiomas/`. | |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
