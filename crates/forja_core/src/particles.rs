@@ -215,8 +215,8 @@ impl ParticlePreset {
                     size: 0.14, size_end: 0.14, color: s("#e0a040"), color_mid: c("#c86428"), color_end: c("#8a402000"), texture: T::Leaves, blend: Alpha, hit_ground: true, max_particles: 80, ..p },
             ],
             Self::Fireflies => vec![
-                Particles { rate: 6.0, lifetime: 5.0, speed: 0.3, spread: 360.0, gravity: 0.0, drag: 0.5, turbulence: 0.8, shape: EmitShape::Sphere, radius: 3.0, size: 0.1, size_end: 0.08,
-                    color: s("#e8ff80"), color_mid: c("#c0ff40c0"), color_end: c("#a0e02000"), emissive: 4.0, texture: T::Sparks, blend: Add, max_particles: 40, blink: 1.5, ..p },
+                Particles { rate: 6.0, lifetime: 5.0, speed: 0.3, spread: 360.0, gravity: 0.0, drag: 0.5, turbulence: 0.8, shape: EmitShape::Sphere, radius: 3.0, size: 0.2, size_end: 0.16,
+                    color: s("#f4ffb0"), color_mid: c("#d8ff60e0"), color_end: c("#a0e02000"), emissive: 6.0, texture: T::Soft, blend: Add, max_particles: 40, blink: 1.5, ..p },
             ],
             Self::Mist => vec![
                 Particles { rate: 6.0, burst: 30, lifetime: 9.0, speed: 0.1, spread: 360.0, gravity: 0.0, drag: 0.3, turbulence: 0.3, shape: EmitShape::Box, area: [12.0, 0.6, 12.0], size: 3.0, size_end: 5.0,
