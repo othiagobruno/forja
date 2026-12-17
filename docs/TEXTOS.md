@@ -961,6 +961,8 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `campo.item_height` | Altura do item | |
 | `campo.spacing` | Espaço entre | |
 | `comp.input` | Campo de texto | tela do jogo |
+| `comp.text_field` | Campo de texto | nome do componente no runtime (`text_field`) |
+| `comp.tabs` | Abas na tela | tela do jogo |
 | `campo.placeholder` | Texto de dica | aparece com o campo vazio |
 | `campo.max_chars` | Máx. de letras | |
 | `campo.keyboard` | Teclado | |
@@ -1398,6 +1400,22 @@ Outros campos de modelo:
 | Chave | Texto | Obs. |
 |---|---|---|
 | `campo.material` | Material | etiqueta do material pronto no mesh (fica escondida; a galeria mostra) |
+| `comp.model_part` | Parte do modelo | Peça de um modelo 3D |
+| `campo.block` | Bloqueia o toque | Toque no painel não passa para o que está atrás |
+| `campo.font_size` | Tamanho da letra |  |
+| `campo.item` | Molde do item |  |
+| `campo.item_size` | Tamanho do item |  |
+| `campo.labels` | Nomes das abas |  |
+| `campo.layer` | Camada | Maior fica por cima |
+| `campo.max_length` | Máximo de letras |  |
+| `campo.of` | Objeto do modelo |  |
+| `campo.open` | Aba aberta |  |
+| `campo.pages` | Páginas |  |
+| `campo.part` | Parte | Nome do nó no .glb |
+| `campo.selected_color` | Cor da aba aberta |  |
+| `campo.slice_scale` | Tamanho dos cantos | Imagem em 9 fatias |
+| `campo.steer_angle` | Ângulo de direção |  |
+| `campo.text_color` | Cor do texto |  |
 | `campo.animations_from` | Animações de | outros .glb só com animações que tocam neste modelo |
 | `campo.animation_sets` | Conjuntos de animação | nome e arquivo .glb só com animações; o ativo vale por cima das de mesmo nome |
 | `campo.animation_set` | Conjunto ativo | qual conjunto toca no começo; vazio = nenhum |

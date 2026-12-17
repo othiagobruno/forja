@@ -787,6 +787,36 @@ pub mod campo {
     pub const UNLIT: Txt = Txt(["Sem luz", "Unlit"]);
     /// `campo.material`
     pub const MATERIAL: Txt = Txt(["Material", "Material"]);
+    /// `campo.block`
+    pub const BLOCK: Txt = Txt(["Bloqueia o toque", "Blocks touch"]);
+    /// `campo.font_size`
+    pub const FONT_SIZE: Txt = Txt(["Tamanho da letra", "Font size"]);
+    /// `campo.item`
+    pub const ITEM: Txt = Txt(["Molde do item", "Item template"]);
+    /// `campo.item_size`
+    pub const ITEM_SIZE: Txt = Txt(["Tamanho do item", "Item size"]);
+    /// `campo.labels`
+    pub const LABELS: Txt = Txt(["Nomes das abas", "Tab names"]);
+    /// `campo.layer`
+    pub const LAYER: Txt = Txt(["Camada", "Layer"]);
+    /// `campo.max_length`
+    pub const MAX_LENGTH: Txt = Txt(["Máximo de letras", "Max letters"]);
+    /// `campo.of`
+    pub const OF: Txt = Txt(["Objeto do modelo", "Model object"]);
+    /// `campo.open`
+    pub const OPEN: Txt = Txt(["Aba aberta", "Open tab"]);
+    /// `campo.pages`
+    pub const PAGES: Txt = Txt(["Páginas", "Pages"]);
+    /// `campo.part`
+    pub const PART: Txt = Txt(["Parte", "Part"]);
+    /// `campo.selected_color`
+    pub const SELECTED_COLOR: Txt = Txt(["Cor da aba aberta", "Open tab color"]);
+    /// `campo.slice_scale`
+    pub const SLICE_SCALE: Txt = Txt(["Tamanho dos cantos", "Corner size"]);
+    /// `campo.steer_angle`
+    pub const STEER_ANGLE: Txt = Txt(["Ângulo de direção", "Steer angle"]);
+    /// `campo.text_color`
+    pub const TEXT_COLOR: Txt = Txt(["Cor do texto", "Text color"]);
     /// `campo.animations_from`
     pub const ANIMATIONS_FROM: Txt = Txt(["Animações de", "Animations from"]);
     /// `campo.animation_sets`
@@ -1066,13 +1096,17 @@ pub mod comp {
     /// `comp.lod`
     pub const LOD: Txt = Txt(["Versões leves", "Lighter versions"]);
     /// `comp.image`
-    pub const IMAGE: Txt = Txt(["Imagem na tela", "Imagem na tela"]);
+    pub const IMAGE: Txt = Txt(["Imagem na tela", "Screen image"]);
     /// `comp.panel`
-    pub const PANEL: Txt = Txt(["Painel na tela", "Painel na tela"]);
+    pub const PANEL: Txt = Txt(["Painel na tela", "Screen panel"]);
     /// `comp.list`
-    pub const LIST: Txt = Txt(["Lista na tela", "Lista na tela"]);
+    pub const LIST: Txt = Txt(["Lista na tela", "Screen list"]);
     /// `comp.input`
     pub const INPUT: Txt = Txt(["Campo de texto", "Campo de texto"]);
+    /// `comp.text_field`
+    pub const TEXT_FIELD: Txt = Txt(["Campo de texto", "Text field"]);
+    /// `comp.tabs`
+    pub const TABS: Txt = Txt(["Abas na tela", "Screen tabs"]);
     /// `comp.visual`
     pub const VISUAL: Txt = Txt(["Visual", "Visual"]);
     /// `comp.camera_rig`
@@ -1091,6 +1125,8 @@ pub mod comp {
     pub const SHADER: Txt = Txt(["Shader do projeto", "Project shader"]);
     /// `comp.materials`
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
+    /// `comp.model_part`
+    pub const MODEL_PART: Txt = Txt(["Parte do modelo", "Model part"]);
     /// `comp.ik`
     pub const IK: Txt = Txt(["IK de 2 ossos", "2-bone IK"]);
 }
@@ -3288,6 +3324,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.item_height", campo::ITEM_HEIGHT),
     ("campo.spacing", campo::SPACING),
     ("comp.input", comp::INPUT),
+    ("comp.text_field", comp::TEXT_FIELD),
+    ("comp.tabs", comp::TABS),
     ("campo.placeholder", campo::PLACEHOLDER),
     ("campo.max_chars", campo::MAX_CHARS),
     ("campo.keyboard", campo::KEYBOARD),
@@ -3636,6 +3674,22 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("problema.materials_no_model", problema::MATERIALS_NO_MODEL),
     ("conserto.materials_no_model", conserto::MATERIALS_NO_MODEL),
     ("campo.material", campo::MATERIAL),
+    ("comp.model_part", comp::MODEL_PART),
+    ("campo.block", campo::BLOCK),
+    ("campo.font_size", campo::FONT_SIZE),
+    ("campo.item", campo::ITEM),
+    ("campo.item_size", campo::ITEM_SIZE),
+    ("campo.labels", campo::LABELS),
+    ("campo.layer", campo::LAYER),
+    ("campo.max_length", campo::MAX_LENGTH),
+    ("campo.of", campo::OF),
+    ("campo.open", campo::OPEN),
+    ("campo.pages", campo::PAGES),
+    ("campo.part", campo::PART),
+    ("campo.selected_color", campo::SELECTED_COLOR),
+    ("campo.slice_scale", campo::SLICE_SCALE),
+    ("campo.steer_angle", campo::STEER_ANGLE),
+    ("campo.text_color", campo::TEXT_COLOR),
     ("campo.animations_from", campo::ANIMATIONS_FROM),
     ("campo.animation_sets", campo::ANIMATION_SETS),
     ("campo.animation_set", campo::ANIMATION_SET),

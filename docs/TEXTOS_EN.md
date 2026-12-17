@@ -279,6 +279,22 @@ em etapas.
 | `campo.border_color` | Border color |  |
 | `campo.resolution` | Resolution |  |
 | `campo.material` | Material | |
+| `comp.model_part` | Model part | |
+| `campo.block` | Blocks touch | |
+| `campo.font_size` | Font size | |
+| `campo.item` | Item template | |
+| `campo.item_size` | Item size | |
+| `campo.labels` | Tab names | |
+| `campo.layer` | Layer | |
+| `campo.max_length` | Max letters | |
+| `campo.of` | Model object | |
+| `campo.open` | Open tab | |
+| `campo.pages` | Pages | |
+| `campo.part` | Part | |
+| `campo.selected_color` | Open tab color | |
+| `campo.slice_scale` | Corner size | |
+| `campo.steer_angle` | Steer angle | |
+| `campo.text_color` | Text color | |
 | `campo.animations_from` | Animations from | |
 | `campo.animation_sets` | Animation sets | |
 | `campo.animation_set` | Active set | |
@@ -370,3 +386,8 @@ em etapas.
 | `jogo.montar` | Build screen | |
 | `jogo.montar.ligar.dica` | Build screen (⌘⇧M): the mouse drags screen items instead of touching the game. The game keeps running. | |
 | `jogo.montar.desligar.dica` | Back to playing (⌘⇧M): the mouse is the player's finger again. | |
+| `comp.image` | Screen image | |
+| `comp.panel` | Screen panel | |
+| `comp.list` | Screen list | |
+| `comp.text_field` | Text field | |
+| `comp.tabs` | Screen tabs | |
