@@ -359,6 +359,8 @@ fn keys(ctx: &egui::Context, ed: &mut Ed) {
     if hit(Modifiers::COMMAND, Key::D) { duplicate(ed); }
     // Com o jogo rodando as letras sao dele, e apagar so vale com a lista de objetos em foco.
     if ed.mode != Mode::Edit && !ed.tree.focused() { return; }
+    // Com um ponto da rede de caminhos escolhido, Delete apaga o ponto (na aba Cena), nao o objeto.
+    if crate::panels::caminhos::tem_ponto(ctx, ed.selected.as_deref()) { return; }
     if hit(Modifiers::NONE, Key::Delete) || hit(Modifiers::NONE, Key::Backspace) { delete(ed); }
     if ed.mode != Mode::Edit { return; }
     for (k, t) in [(Key::W, Tool::Move), (Key::E, Tool::Rotate), (Key::R, Tool::Scale)] { if hit(Modifiers::NONE, k) { ed.tool = t; } }

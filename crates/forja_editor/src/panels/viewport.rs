@@ -186,7 +186,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let rot = cam_rot(&st.view);
     let pan = r.dragged_by(egui::PointerButton::Middle) || r.dragged_by(egui::PointerButton::Secondary) || (alt && r.dragged());
     if pan { let s = st.view.dist * 0.0013; st.view.target += rot * Vec3::new(-delta.x * s, delta.y * s, 0.0); }
-    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() && st.view.rail.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
+    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() && st.view.rail.is_none() && super::caminhos::estado(ui.ctx()).drag.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
     let rot = cam_rot(&st.view);
     **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
     grid(&mut st.gizmos, &st.view, st.sky.0);
@@ -227,6 +227,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     emitter(&p, ed, st, &show);
     let sun_hot = sun(&p, ui, &r, ed, st, &show, &ray_at, mouse);
     let rail_hot = rail(&p, ui, &r, ed, st, &show, &ray_at, mouse, shift);
+    let path_hot = paths(&p, ui, &r, ed, st, &show, &ray_at, mouse, shift);
     camera_marks(&p, ed, st, &show);
 
     // Alcas do objeto selecionado.
@@ -279,7 +280,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     }
     if !r.dragged() && (st.view.drag.take().is_some() | st.view.aim.take().is_some() | st.view.rail.take().is_some()) { ed.commit(true); ed.acts.push(Act::Show); }
 
-    if r.clicked() && let Some(m) = mouse && hot.is_none() && !sun_hot && !rail_hot {
+    if r.clicked() && let Some(m) = mouse && hot.is_none() && !sun_hot && !rail_hot && !path_hot {
         let chip = chips.iter().find(|(_, q)| q.distance(m) < 11.0).map(|c| c.0.clone());
         let hit = chip.or_else(|| {
             let ray = ray_at(m)?;
@@ -339,6 +340,28 @@ fn rail(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &
     let idx = d.idx;
     ed.edit_quiet(|s| if let Some(pt) = s.objects.iter_mut().find(|o| o.id == id).and_then(|o| o.components.camera_rail.as_mut()).and_then(|r| r.points.get_mut(idx)) { *pt = local; });
     true
+}
+
+/// Rede de caminhos do objeto selecionado (panels/caminhos.rs): desenha e aplica o que a pessoa fez. Arrastar
+/// so muda a tela (edit_quiet) e vira um passo ao soltar; inserir e apagar sao um passo cada.
+#[allow(clippy::too_many_arguments)] // mesmo jeito do trilho
+fn paths(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &mut Stage, show: &impl Fn(Vec3) -> Option<Pos2>, ray_at: &impl Fn(Pos2) -> Option<Ray3d>, mouse: Option<Pos2>, shift: bool) -> bool {
+    use super::caminhos::{self, Mudanca};
+    // Sem rede selecionada, esquece o ponto escolhido (Delete volta a apagar o objeto).
+    let Some(net) = ed.object().and_then(|o| o.components.path_graph.clone()) else { if !caminhos::estado(ui.ctx()).id.is_empty() { caminhos::soltar(ui.ctx()); } return false };
+    let Some(id) = ed.selected.clone() else { return false };
+    let Some(g) = st.index.0.get(&id).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return false };
+    let (hot, changes) = caminhos::rede(p, ui, r, &id, &net, g.affine(), show, ray_at, mouse, shift, ed.mode == Mode::Edit);
+    let with = |s: &mut forja_core::Scene, f: &dyn Fn(&mut forja_core::PathGraph)| if let Some(n) = s.objects.iter_mut().find(|o| o.id == id).and_then(|o| o.components.path_graph.as_mut()) { f(n); };
+    for c in changes {
+        match c {
+            Mudanca::Mover(i, at) => ed.edit_quiet(|s| with(s, &|n| if let Some(pt) = n.points.get_mut(i) { *pt = at; })),
+            Mudanca::Soltou => { ed.commit(true); ed.acts.push(Act::Show); }
+            Mudanca::Inserir(k, at) => { ed.edit(|s| with(s, &|n| { caminhos::inserir(n, k, at); })); ed.commit(true); }
+            Mudanca::Apagar(i) => { ed.edit(|s| with(s, &|n| caminhos::apagar(n, i))); ed.commit(true); }
+        }
+    }
+    hot
 }
 
 /// Camera de cinema selecionada: caixa dos limites (min e max) e linhas ate quem ela segue e olha.
