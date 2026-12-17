@@ -8,7 +8,13 @@ use std::{collections::VecDeque, fs, io::{BufRead, BufReader, Write}, path::{Pat
 #[derive(Deserialize, JsonSchema, Clone, Copy, clap::ValueEnum)]
 #[serde(rename_all = "snake_case")]
 #[value(rename_all = "snake_case")]
-pub enum Target { IosSimulator, Android }
+pub enum Target {
+    IosSimulator,
+    /// APK de teste (chave de debug)
+    Android,
+    /// AAB para a Play, assinado com a chave de envio registrada em `forja signing`
+    AndroidRelease,
+}
 
 fn engine() -> PathBuf {
     std::env::var_os("FORJA_HOME").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap().into())
@@ -99,9 +105,9 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     f.stage("environment", "Conferindo as ferramentas do computador", 0.05);
     let env = crate::doctor::report(Some(t));
     if env["ok"] != true { return Ok(json!({"ok": false, "stage": "environment", "issues": env["missing"], "log": log})); }
-    let r = match t { Target::IosSimulator => ios(&root, &p, &mut f), Target::Android => android(&root, &p, &mut f) };
+    let r = match t { Target::IosSimulator => ios(&root, &p, &mut f), Target::Android => android(&root, &p, &mut f, false), Target::AndroidRelease => android(&root, &p, &mut f, true) };
     match r {
-        Ok(mut v) => { f.stage("done", "Pronto", 1.0); v["log"] = json!(log); Ok(v) }
+        Ok(mut v) => { if v["ok"] == true { f.stage("done", "Pronto", 1.0); } v["log"] = json!(log); Ok(v) }
         Err(e) => { f.line(&e); Ok(json!({"ok": false, "stage": f.stage, "error": e, "log": log})) }
     }
 }
@@ -155,7 +161,11 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
         "next": format!("xcrun simctl install booted '{}' && xcrun simctl launch booted {}", app.display(), p.bundle_id)}))
 }
 
-fn android(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
+fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Value, String> {
+    // A chave de envio e conferida antes de compilar: sem ela, o AAB nao serve para a Play.
+    let key = if release {
+        match crate::signing::android(&p.bundle_id) { Ok(k) => Some(k), Err(issues) => return Ok(json!({"ok": false, "stage": "environment", "issues": issues})) }
+    } else { None };
     f.stage("package", "Preparando o projeto Android com os arquivos do jogo", 0.08);
     let sdk = android_sdk();
     let ndk = android_ndk(&sdk).ok_or("NDK do Android nao encontrado. Rode: forja doctor android")?;
@@ -178,9 +188,21 @@ fn android(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     exec(Command::new("cargo").args(["ndk", "-t", "arm64-v8a", "-P", "26", "-o"]).arg(main.join("jniLibs"))
         .args(["build", "--release", "-p", "forja_player", "--lib"]).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
         "compilar para Android", f, (0.10, 0.80), "Compiling ", crates())?;
-    f.stage("gradle", "Montando o APK (Gradle)", 0.80);
-    exec(Command::new("sh").arg("gradlew").args(["--no-daemon", "--console=plain", "assembleDebug"]).env("JAVA_HOME", java).env("ANDROID_HOME", &sdk).current_dir(&g),
-        "montar o APK", f, (0.80, 0.98), "> Task ", 40)?;
+    let mut gradle = Command::new("sh");
+    gradle.arg("gradlew").args(["--no-daemon", "--console=plain", if release { "bundleRelease" } else { "assembleDebug" }])
+        .env("JAVA_HOME", java).env("ANDROID_HOME", &sdk).current_dir(&g);
+    // Caminho e senhas da chave so pelo ambiente do Gradle: nao vao para arquivo nem para a linha de comando.
+    if let Some(k) = &key {
+        gradle.env("FORJA_KEYSTORE", &k.keystore).env("FORJA_KEY_ALIAS", &k.alias).env("FORJA_STORE_PASSWORD", &k.store_password).env("FORJA_KEY_PASSWORD", &k.key_password);
+    }
+    f.stage("gradle", if release { "Montando o AAB assinado para a Play (Gradle)" } else { "Montando o APK (Gradle)" }, 0.80);
+    exec(&mut gradle, if release { "montar o AAB" } else { "montar o APK" }, f, (0.80, 0.98), "> Task ", 40)?;
+    if release {
+        let aab = g.join("app/build/outputs/bundle/release/app-release.aab");
+        if !aab.is_file() { return Err("o Gradle terminou sem gerar o AAB".into()); }
+        return Ok(json!({"ok": true, "aab": aab, "bundle_id": p.bundle_id, "version_code": code(p), "bytes": size(&aab),
+            "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."}));
+    }
     let apk = g.join("app/build/outputs/apk/debug/app-debug.apk");
     if !apk.is_file() { return Err("o Gradle terminou sem gerar o APK".into()); }
     Ok(json!({"ok": true, "apk": apk, "bundle_id": p.bundle_id, "bytes": size(&apk),

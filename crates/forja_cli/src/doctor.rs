@@ -18,7 +18,7 @@ struct Check {
     fix: String,
 }
 
-fn name(t: Target) -> &'static str { match t { Target::Android => ANDROID, Target::IosSimulator => IOS } }
+fn name(t: Target) -> &'static str { match t { Target::Android | Target::AndroidRelease => ANDROID, Target::IosSimulator => IOS } }
 
 /// Roda uma ferramenta na pasta da engine (vale o rust-toolchain.toml dela) sem deixar o rustup instalar nada.
 fn run(cmd: &str, args: &[&str]) -> Result<String, String> {

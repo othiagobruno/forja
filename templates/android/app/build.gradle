@@ -11,6 +11,22 @@ android {
         versionName "__VERSION__"
         ndk { abiFilters 'arm64-v8a' }
     }
+    // Chave de envio da Play: o Forja passa caminho e senhas so pelo ambiente (forja signing), nunca no projeto.
+    signingConfigs {
+        if (System.getenv('FORJA_KEYSTORE')) {
+            upload {
+                storeFile file(System.getenv('FORJA_KEYSTORE'))
+                storePassword System.getenv('FORJA_STORE_PASSWORD')
+                keyAlias System.getenv('FORJA_KEY_ALIAS')
+                keyPassword System.getenv('FORJA_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv('FORJA_KEYSTORE')) { signingConfig signingConfigs.upload }
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
