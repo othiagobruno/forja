@@ -31,3 +31,60 @@ Componente no esquema (`forja_core`), funções na `script_api`, campos no inspe
 teste no `forja run` com foto e `expect`, custo em `forja bench` (ms por quadro e memória) e nível de
 qualidade para celular. Crate nova só com ok do Rodrigo e licença compatível com GPL-3 (prefira o que o
 Bevy 0.20 já traz).
+
+## Luz e visual (Júlio), entrega 1, 17/12
+Código: `forja_core/src/visual.rs` (esquema, hora do dia, cores do céu, piscar, estilos) e
+`forja_runtime/src/visual.rs` (motor). Prova: `scripts/efeitos.sh` (cena `projects/luz`, sem janela).
+
+- **Luz** (`light`): `time_of_day` (0 a 24) gira o sol, deixa a luz laranja no fim da tarde e vira lua azul
+  fraca à noite; `day_seconds` faz o dia passar. Sem hora, o sol aponta da posição dele para `target`, e mover
+  o objeto muda a luz e a sombra (sem rotação salva, mira o [0,0,0]; cena antiga com rotação continua igual).
+  `flicker`: `torch`, `pulse`, `broken`, com `flicker_speed` e `flicker_amount`.
+- **Céu e névoa** (configurações da cena): `sky` = `color` (como antes), `gradient` (cúpula em degradê que
+  acompanha a hora) ou `atmosphere` (céu físico do Bevy, só na alta; na média e na baixa vira degradê);
+  `horizon_color`, `fog_start`, `fog_color` (sem cor, a névoa segue o horizonte) e `ambient_from_sky`.
+- **Visual da câmera** (componente `visual`): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
+  neutro) e campos por cima (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
+  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality). Sem o componente,
+  a câmera fica como era.
+- **Script**: `set_visual(nome)` (o sol vai junto para a hora do estilo), `set_time_of_day(h)`,
+  `time_of_day()`, `light_flicker(id, forca, velocidade[, jeito])`, `set_quality(nome)`.
+- **Editor parado**: nada roda por quadro. Céu e névoa só são recalculados quando algo muda; o sol só
+  recalcula a mira quando é movido.
+
+### Qualidade
+| | baixa | média (celular) | alta (Mac) |
+|---|---|---|---|
+| Brilho (bloom), vinheta, borda colorida | — | ✓ (bloom em 256) | ✓ |
+| Desfoque (profundidade de campo) | — | rápido (gaussiano) | de lente (bokeh) |
+| Sombra do sol | 1024, 1 cascata | 1024 | 2048 |
+| Sombra de spot | — | ✓ | ✓ |
+| Sombra de lâmpada (point) | — | — | ✓ |
+| Atmosfera | degradê | degradê | ✓ |
+| MSAA 4x | — | — | ✓ (não no Android) |
+| Cor, tonemapping, névoa, piscar, hora do dia | ✓ | ✓ | ✓ |
+As partículas da Sabrina seguem a mesma qualidade (`particles::Quality`).
+
+### Custo (17/12, debug, sem janela, 1280x720, 300 quadros, M5 Max com outros builds rodando)
+Cena `projects/luz`: sol com sombra, 4 tochas e 1 spot com sombra e piscando, 37 objetos. Quadro p50 em ms
+e pico de memória do processo. "base" = mesma cena sem o componente visual.
+
+| | baixa | média | alta |
+|---|---|---|---|
+| base | 4,5 ms · 199 MB | 4,4 ms · 216 MB | 13,6 ms · 307 MB |
+| Dia | 4,5 · 194 | 6,0 · 210 | 15,8 · 304 |
+| Pôr do sol | 3,6 · 196 | 6,0 · 213 | 15,7 · 306 |
+| Noite | 4,6 · 200 | 4,9 · 213 | 14,9 · 305 |
+| Retrô | 3,9 · 199 | 6,1 · 214 | 15,6 · 307 |
+
+O visual custa ~1,5 a 2 ms. O mais caro são as **sombras de lâmpada**: 4 tochas com sombra custam ~9 ms e
+~90 MB, porque cada uma desenha a cena 6 vezes. Por isso elas só existem na alta.
+
+Fotos (alta): `docs/img/efeitos/{dia,por_do_sol,noite,retro}_alta.jpg`; baixa: `por_do_sol_baixa.jpg`;
+sol movido de lado: `sol_alvo_direita.jpg` e `sol_alvo_esquerda.jpg` (a sombra troca de lado).
+
+### Falta / limites
+- A atmosfera fica clara demais com o sol nas forças que usamos (~9000 lux): o céu físico espera ~100 mil lux.
+  Por isso a cena de prova usa degradê. Próximo passo: compensar a exposição quando a atmosfera estiver ligada.
+- A cúpula do degradê tem 800 m de raio: o que estiver mais longe que isso some atrás do céu.
+- Prévia do visual na aba Cena e os campos do inspetor: Fernanda (`visual::camera` é pública para a câmera do editor).

@@ -43,6 +43,15 @@ fn on_tap() { stop_rail(); }   // tocar pula a abertura
 fn comecar() { set_var("state", "play"); }
 ```
 ```rust
+// Luz e visual: anoitece ao entrar na caverna, tochas piscam e o menu baixa a qualidade.
+fn on_collision(other) {
+    if other == "caverna" { set_visual("noite"); light_flicker("tocha", 0.4, 3); }
+    if other == "saida" { set_visual("por_do_sol"); light_flicker("lampada", 0.9, 1.5, "falhando"); }
+}
+fn on_update(dt) { if time_of_day() > 19 && time_of_day() < 19.1 { log("anoiteceu"); } }
+fn qualidade_baixa() { set_quality("baixa"); }
+```
+```rust
 // Particulas: tocha com fogo continuo, poeira no pouso e explosao avulsa no inimigo.
 fn on_start() { set_emitter("tocha", "fogo"); }
 fn on_collision(other) {

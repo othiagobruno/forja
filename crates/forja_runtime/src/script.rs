@@ -26,6 +26,7 @@ enum Cmd {
     Drive(String, Vec3), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
+    Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
 }
 /// Estado partilhado entre o motor e as funcoes de script.
 #[derive(Default)]
@@ -50,6 +51,8 @@ pub struct Shared {
     pub rng: u64,
     next: u64,
     cmds: Vec<Cmd>,
+    /// Hora do sol com time_of_day (visual.rs); None = a cena nao tem.
+    pub hour: Option<f32>,
     next_scene: Option<String>,
     pub logs: Vec<String>,
     pub errors: Vec<String>,
@@ -414,6 +417,27 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let c = &s.cam;
         Ok(Map::from([("zoom".into(), (if c.zoom > 0.0 { c.zoom } else { 1.0 }).into()), ("shake".into(), c.shake.into()), ("fade".into(), c.fade.into()),
             ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into())]))
+    });
+    f!("set_visual", |s, name: &str| -> () {
+        let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("estilo '{name}' nao existe; use dia, por_do_sol, noite, retro ou neutro"))?;
+        s.cmds.push(Cmd::Visual(p));
+        Ok(())
+    });
+    f!("set_time_of_day", |s, h: Dynamic| -> () { let h = num(&h)?; s.hour = Some(h.rem_euclid(24.0)); s.cmds.push(Cmd::Hour(h)); Ok(()) });
+    f!("time_of_day", |s| -> f32 { Ok(s.hour.unwrap_or(-1.0)) });
+    f!("light_flicker", |s, id: &str, force: Dynamic, speed: Dynamic| -> () { s.obj(id)?; let (f, v) = (num(&force)?, num(&speed)?); s.cmds.push(Cmd::Flicker(id.into(), core::Flicker::Torch, f, v)); Ok(()) });
+    f!("light_flicker", |s, id: &str, force: Dynamic, speed: Dynamic, kind: &str| -> () {
+        s.obj(id)?;
+        let k = match kind { "tocha" | "torch" => core::Flicker::Torch, "pulsar" | "pulse" => core::Flicker::Pulse, "falhando" | "broken" => core::Flicker::Broken,
+            _ => return Err(format!("jeito '{kind}' nao existe; use tocha, pulsar ou falhando").into()) };
+        let (f, v) = (num(&force)?, num(&speed)?);
+        s.cmds.push(Cmd::Flicker(id.into(), k, f, v));
+        Ok(())
+    });
+    f!("set_quality", |s, name: &str| -> () {
+        let q = core::Quality::from_name(name).ok_or_else(|| format!("qualidade '{name}' nao existe; use baixa, media ou alta"))?;
+        s.cmds.push(Cmd::Quality(q));
+        Ok(())
     });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
@@ -842,6 +866,10 @@ fn apply(world: &mut World) {
             Cmd::RideHeight(id, h) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { c.ride_height = h.clamp(-0.5, 1.0); },
             Cmd::Sound(p, v) => fx::sound(world, &p, v, false, None),
             Cmd::Camera(o) => rig::order(world, o),
+            Cmd::Visual(p) => crate::visual::set_visual(world, core::Visual { preset: p, ..default() }, true),
+            Cmd::Hour(h) => crate::visual::set_time_of_day(world, h),
+            Cmd::Flicker(id, k, f, v) => if let Some(e) = ent(world, &id) { crate::visual::set_flicker(world, e, k, v, f.clamp(0.0, 1.0)); },
+            Cmd::Quality(q) => crate::visual::set_quality(world, q),
         }
     }
     with(world, |s| s.objs = objs);

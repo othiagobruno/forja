@@ -174,6 +174,10 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         if let Some(t) = c.camera.as_ref().and_then(|m| m.follow.as_ref()) && !parents.contains_key(t.as_str()) {
             add("error", "missing_target", id, format!("camera.follow aponta para '{t}', que nao existe"), "corrija o id");
         }
+        if c.visual.is_some() && c.camera.is_none() { add("warning", "visual_no_camera", id, "visual so vale no mesmo objeto da camera".into(), "mova o visual para o objeto da camera"); }
+        if let Some(l) = &c.light && l.kind != LightKind::Directional && (l.time_of_day.is_some() || l.target.is_some()) {
+            add("warning", "light_sun_only", id, "time_of_day e target so valem em light directional".into(), "use kind directional ou tire esses campos");
+        }
         if let Some(r) = &c.camera_rig {
             if c.camera.is_none() { add("error", "rig_without_camera", id, "camera_rig precisa de camera no mesmo objeto".into(), "adicione \"camera\": {}"); }
             for (k, t) in [("follow", &r.follow), ("look_at", &r.look_at)] {
@@ -454,5 +458,15 @@ mod tests {
             json!({"id":"carro","components":{"vehicle":{"wheels":[{"object":"solta"},{"object":"nada"}],"max_speed":0}}})]).unwrap();
         let codes: Vec<_> = validate(Path::new("/"), &s).into_iter().map(|i| i.code).collect();
         for c in ["vehicle_body", "vehicle_no_drive", "vehicle_value", "wheel_parent", "missing_wheel"] { assert!(codes.contains(&c), "{c}: {codes:?}"); }
+    }
+    #[test]
+    fn light_and_visual_problems_are_explained() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        ops::upsert(&mut s, &[json!({"id":"cam","components":{"camera":{},"visual":{"preset":"noite"}}}), json!({"id":"solto","components":{"visual":{}}}),
+            json!({"id":"tocha","components":{"light":{"kind":"point","intensity":1000,"time_of_day":12}}})]).unwrap();
+        let issues = validate(Path::new("/"), &s);
+        let of = |c: &str| issues.iter().filter(|i| i.code == c).map(|i| i.object.as_str()).collect::<Vec<_>>();
+        assert_eq!(of("visual_no_camera"), ["solto"]);
+        assert_eq!(of("light_sun_only"), ["tocha"]);
     }
 }

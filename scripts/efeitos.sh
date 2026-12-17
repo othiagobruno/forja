@@ -3,7 +3,7 @@
 #   scripts/efeitos.sh [pasta_de_saida]        (padrao /tmp/forja-efeitos)
 # Usa projects/luz. Cada rodada desenha todos os quadros (until "false" + foto no fim), entao frame_ms
 # inclui o desenho; a memoria e o pico do processo (/usr/bin/time -l). "base" = mesma cena sem o
-# componente visual (o visual antigo), para comparar. QUALS="high" mede so uma qualidade.
+# componente visual (o visual antigo), para comparar. QUALS="high" mede so uma qualidade; NOBUILD=1 usa os binarios que ja existem.
 set -e
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
@@ -11,7 +11,7 @@ OUT="${1:-/tmp/forja-efeitos}"
 FRAMES="${FRAMES:-300}"
 BIN="${BIN:-debug}"
 mkdir -p "$OUT"
-[ "$BIN" = release ] && cargo build -q --release -p forja_cli -p forja_player || cargo build -q -p forja_cli -p forja_player
+[ -n "$NOBUILD" ] || { [ "$BIN" = release ] && cargo build -q --release -p forja_cli -p forja_player || cargo build -q -p forja_cli -p forja_player; }
 F="target/$BIN/forja"
 
 run() { # nome qualidade visual hora

@@ -89,11 +89,11 @@ impl VisualPreset {
         match self {
             Self::Proprio => n,
             Self::Dia => Look { tonemapping: Tonemap::Film, bloom_intensity: 0.04, saturation: 1.1, contrast: 1.08, temperature: 0.05, vignette: 0.15, ..n },
-            Self::PorDoSol => Look { tonemapping: Tonemap::Film, exposure: 0.4, bloom_intensity: 0.2, saturation: 1.15, contrast: 1.1, temperature: 0.3,
+            Self::PorDoSol => Look { tonemapping: Tonemap::Film, exposure: 0.5, bloom_intensity: 0.2, saturation: 1.1, contrast: 1.03, temperature: 0.3,
                 vignette: 0.35, ..n },
-            Self::Noite => Look { tonemapping: Tonemap::Aces, exposure: 1.0, bloom_intensity: 0.3, saturation: 0.8, contrast: 1.1, temperature: -0.25,
+            Self::Noite => Look { tonemapping: Tonemap::Aces, exposure: 1.2, bloom_intensity: 0.3, saturation: 0.85, contrast: 1.0, temperature: -0.25,
                 vignette: 0.45, ..n },
-            Self::Retro => Look { tonemapping: Tonemap::Reinhard, bloom_intensity: 0.12, saturation: 0.7, contrast: 1.2, temperature: 0.25,
+            Self::Retro => Look { tonemapping: Tonemap::Reinhard, exposure: 0.2, bloom_intensity: 0.12, saturation: 0.7, contrast: 1.06, temperature: 0.25,
                 vignette: 0.6, chromatic_aberration: 0.5, ..n },
         }
     }
@@ -243,12 +243,12 @@ pub fn sun_at(hour: f32, azimuth: f32) -> SunAt {
     let (s, c) = azimuth.to_radians().sin_cos();
     let p = [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c];
     let (tint, strength) = if moon {
-        ([0.62, 0.72, 1.0], 0.06 * smooth(0.02, 0.2, -h))
+        ([0.62, 0.72, 1.0], 0.15 * smooth(0.02, 0.2, -h))
     } else {
         let warm = 1.0 - smooth(0.0, 0.45, h);
         (mix([1.0, 1.0, 1.0], [1.0, 0.5, 0.22], warm), smooth(-0.02, 0.12, h))
     };
-    SunAt { dir: [-p[0], -p[1], -p[2]], tint, strength, moon, height: h, ambient: 0.12 + 0.88 * smooth(-0.12, 0.3, h) }
+    SunAt { dir: [-p[0], -p[1], -p[2]], tint, strength, moon, height: h, ambient: 0.25 + 0.75 * smooth(-0.12, 0.3, h) }
 }
 
 /// Cores do ceu (alto e horizonte) para a altura do sol. `day` sao as cores da cena ao meio-dia.
@@ -316,8 +316,8 @@ mod tests {
         let late = sun_at(17.6, 0.0);
         assert!(late.tint[2] < 0.6 && late.strength > 0.5, "fim de tarde e quente e ainda forte: {late:?}");
         let night = sun_at(0.0, 0.0);
-        assert!(night.moon && night.strength > 0.0 && night.strength < 0.1 && night.dir[1] < 0.0, "a noite tem lua fraca: {night:?}");
-        assert!(night.ambient < 0.2 && noon.ambient > 0.99);
+        assert!(night.moon && night.strength > 0.0 && night.strength < 0.2 && night.dir[1] < 0.0, "a noite tem lua fraca: {night:?}");
+        assert!(night.ambient < 0.3 && noon.ambient > 0.99);
     }
 
     #[test]
