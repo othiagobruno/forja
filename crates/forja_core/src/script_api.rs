@@ -229,6 +229,15 @@ pub const FUNCS: &[Func] = &[
     f("Rede", "ws_send", &["conexao", "valor"], "", "Envia texto, mapa ou lista (vira JSON) ou blob (bytes, para posição de carro). Enquanto reconecta, guarda até 256 mensagens."),
     f("Rede", "ws_close", &["conexao"], "sim/não", "Fecha a conexão de vez; on_ws recebe \"closed\"."),
     f("Rede", "ws_connected", &["conexao"], "sim/não", "Se a conexão está aberta agora."),
+    f("Dados", "data", &["arquivo"], "lista ou mapa", "Conteúdo de data/<arquivo>.json (lido uma vez ao abrir o jogo). Tabela: lista de itens com id, ou objeto em que cada chave é um id. Para tabela grande, guarde numa variável no on_start."),
+    f("Dados", "data", &["arquivo", "id"], "mapa ou ()", "Um item da tabela pelo id; () quando não existe: if data(\"itens\", id) == () { ... }."),
+    f("Dados", "data_ids", &["arquivo"], "lista", "Ids dos itens da tabela, na ordem do arquivo."),
+    f("Data e hora", "now", &[], "inteiro", "Segundos desde 1970 (UTC) no relógio do aparelho. Diferença entre duas datas: now() - antes, em segundos. No forja run, clock no plano fixa o começo."),
+    f("Data e hora", "today", &[], "#{year, month, day, hour, minute, second, weekday, yearday, text}", "Data e hora de agora na hora do aparelho. weekday: 0 = domingo a 6 = sábado; text: \"2026-12-17\" (bom para guardar com save)."),
+    f("Data e hora", "date", &["segundos"], "#{year, month, day, hour, minute, second, weekday, yearday, text}", "As partes de um instante (de now() ou time_at) na hora do aparelho."),
+    f("Data e hora", "days_between", &["de", "ate"], "inteiro", "Dias do calendário entre dois instantes (ate - de): de 23:59 a 00:01 do dia seguinte conta 1. Para prêmio do dia e sequência de dias."),
+    f("Data e hora", "time_at", &["ano", "mes", "dia"], "inteiro", "Instante de uma data à meia-noite, na hora do aparelho: time_at(2026, 12, 25)."),
+    f("Data e hora", "time_at", &["ano", "mes", "dia", "hora", "minuto"], "inteiro", "Instante de uma data e hora, na hora do aparelho. Fim de evento: time_at(2026, 12, 31, 23, 59) - now() = segundos que faltam."),
     f("Bot", "bot_axis", &["acao", "x", "y"], "", "Só no bot de run: segura o joystick neste passo."),
     f("Bot", "bot_press", &["acao"], "", "Só no bot de run: aperta o botão neste passo."),
 ];
@@ -253,10 +262,16 @@ pub const CALLBACKS: &[Func] = &[
 pub fn find(name: &str, arity: usize) -> Option<&'static Func> { FUNCS.iter().find(|f| f.name == name && f.params.len() == arity) }
 
 /// Nomes sem repeticao, na ordem da tabela.
-pub fn names() -> Vec<&'static str> {
-    let mut v: Vec<&str> = vec![];
-    for f in FUNCS { if !v.contains(&f.name) { v.push(f.name); } }
-    v
+pub fn names() -> Vec<&'static str> { name_list().to_vec() }
+/// Os mesmos nomes, montados uma vez: a conferencia de scripts pergunta a cada chamada.
+pub fn name_list() -> &'static [&'static str] {
+    static V: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+    V.get_or_init(|| { let mut seen = std::collections::HashSet::new(); FUNCS.iter().map(|f| f.name).filter(|n| seen.insert(*n)).collect() })
+}
+/// Este nome e de uma funcao da tabela?
+pub fn is_name(name: &str) -> bool {
+    static S: std::sync::OnceLock<std::collections::HashSet<&'static str>> = std::sync::OnceLock::new();
+    S.get_or_init(|| FUNCS.iter().map(|f| f.name).collect()).contains(name)
 }
 
 /// Tabela em Markdown para o manual: os eventos que o motor chama e uma linha por funcao, agrupada.

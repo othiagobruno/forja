@@ -79,7 +79,7 @@ pub fn tokens(src: &str) -> Vec<Token> {
             if KEYWORDS.contains(&w) { Kind::Keyword }
             else if CONSTS.contains(&w) || (w.len() > 1 && w.chars().all(|c| c.is_ascii_uppercase() || c == '_' || c.is_ascii_digit())) { Kind::Const }
             else if after_dot { Kind::Func }
-            else if call && script_api::names().contains(&w) { Kind::Api }
+            else if call && script_api::is_name(w) { Kind::Api }
             else if call { Kind::Func }
             else { Kind::Ident }
         } else if b"()[]{},;#".contains(&c) || (c == b'.' && !src[i..].starts_with("..")) {
@@ -145,7 +145,7 @@ pub(crate) fn distance(a: &str, b: &str) -> usize {
 
 /// Nome da API da Forja mais parecido (ate 2 letras de diferenca), para "quis dizer ...?".
 pub fn near(name: &str) -> Option<&'static str> {
-    script_api::names().into_iter().filter(|n| *n != name && distance(n, name) <= 2).min_by_key(|n| distance(n, name))
+    script_api::name_list().iter().copied().filter(|n| *n != name && distance(n, name) <= 2).min_by_key(|n| distance(n, name))
 }
 
 /// Funcoes comuns da biblioteca do Rhai que parecem com nomes da Forja e nao devem virar aviso.

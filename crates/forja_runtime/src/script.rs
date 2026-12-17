@@ -98,6 +98,12 @@ pub struct Shared {
     pub cam: rig::Info,
     /// HTTP e WebSocket (net.rs).
     pub net: net::Net,
+    /// Arquivos de data/ (data.rs).
+    pub data: data::Store,
+    /// Relogio de mentira do `forja run` (segundos desde 1970); None = o do aparelho.
+    pub clock: Option<i64>,
+    /// Segundos de jogo desde que abriu, sem voltar a zero na troca de cena.
+    uptime: f64,
     /// Fotos da tela tiradas sem nome, para numerar as proximas.
     shots: u32,
 }
@@ -180,6 +186,8 @@ impl Shared {
         self.saves_dirty = true;
         Ok(())
     }
+    /// Segundos desde 1970 (UTC): o relogio do aparelho, ou o do plano do `forja run` andando com o jogo.
+    fn now(&self) -> i64 { self.clock.map_or_else(data::system_now, |c| c + self.uptime as i64) }
     /// Parte do modelo vira objeto novo, com os componentes pedidos. Devolve o id dele.
     fn split(&mut self, id: &str, part: &str, comps: Map) -> R<String> {
         self.obj(id)?;
@@ -887,6 +895,15 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("ui_to", |s, id: &str, o: Map, secs: Dynamic| -> () { s.obj(id)?; let (l, t, id) = (look(&o)?, num(&secs)?, id.to_string()); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::animate_to(w, &id, l, t, Curve::Smooth)))); Ok(()) });
     f!("ui_to", |s, id: &str, o: Map, secs: Dynamic, c: &str| -> () { s.obj(id)?; let (l, t, c, id) = (look(&o)?, num(&secs)?, curve(c)?, id.to_string()); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::animate_to(w, &id, l, t, c)))); Ok(()) });
     f!("time", |s| -> f32 { Ok(s.time) });
+    f!("data", |s, file: &str| -> Dynamic { Ok(s.data.all(file)?) });
+    f!("data", |s, file: &str, id: Dynamic| -> Dynamic { Ok(s.data.row(file, &id.to_string())?) });
+    f!("data_ids", |s, file: &str| -> Array { Ok(s.data.ids(file)?) });
+    f!("now", |s| -> i64 { Ok(s.now()) });
+    f!("today", |s| -> Map { Ok(data::map(data::local(s.now()))) });
+    f!("date", |_s, t: i64| -> Map { Ok(data::map(data::local(t))) });
+    f!("days_between", |_s, a: i64, b: i64| -> i64 { Ok(data::days_between(a, b)) });
+    f!("time_at", |_s, y: i64, m: i64, d: i64| -> i64 { Ok(data::make(y, m, d, 0, 0, 0)?) });
+    f!("time_at", |_s, y: i64, m: i64, d: i64, h: i64, mi: i64| -> i64 { Ok(data::make(y, m, d, h, mi, 0)?) });
     f!("random", |s, a: Dynamic, b: Dynamic| -> f32 { let (a, b) = (num(&a)?, num(&b)?); Ok(a + (b - a) * s.random()) });
     f!("http_get", |s, url: &str| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, None, vec![])?) });
     f!("http_get", |s, url: &str, headers: Map| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, None, headers_of(headers))?) });
@@ -994,6 +1011,9 @@ fn live_scripts(world: &mut World) {
         let now = with(world, |s| s.lang.clone());
         set_langs(world, core::lang::Langs::load(&root, &main), Some(&now));
     }
+    // Arquivo de dados salvo: o proximo data() ja le o novo.
+    let data_changed = patches.iter().any(|p| matches!(&p.change, Change::Asset { path } | Change::Removed { path } if path.starts_with(&format!("{}/", core::data::DIR))));
+    if data_changed && let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) { set_data(world, data::from_disk(&root)); }
     let got: Vec<(String, String)> = patches.iter()
         .filter_map(|p| match &p.change { Change::Script { path, source } => Some((path.clone(), source.clone())), _ => None }).collect();
     // Shader salvo: monta de novo na hora, parado ou rodando (o objeto parado tambem mostra o shader).
@@ -1101,6 +1121,7 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
         }
     }
     s.time += time.timestep().as_secs_f32();
+    s.uptime += time.timestep().as_secs_f64();
     if s.templates.is_empty() && let Some(c) = &cur.scene { s.templates = c.objects.iter().map(|o| o.id.clone()).collect(); }
 }
 
@@ -1412,8 +1433,12 @@ pub fn load_saves(world: &mut World) {
     if let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) {
         let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
         set_langs(world, core::lang::Langs::load(&root, &main), None);
+        set_data(world, data::from_disk(&root));
     }
 }
+
+/// Troca os arquivos de data/; erro de JSON vai para o Console com arquivo e linha.
+pub fn set_data(world: &World, files: Vec<(String, String)>) { with(world, |s| for e in s.data.set(files) { s.error(e); }); }
 
 /// Chave do progresso gravado com o idioma escolhido pelo jogador.
 const SAVED_LANG: &str = "@idioma";

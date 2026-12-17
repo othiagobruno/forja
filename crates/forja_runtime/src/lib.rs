@@ -13,6 +13,7 @@ pub mod look;
 pub mod live;
 pub mod nav;
 pub mod net;
+pub mod data;
 pub mod particles;
 pub mod perf;
 mod ray;
@@ -203,7 +204,11 @@ fn flow(world: &mut World) {
                     for e in bad { script::error(world, e); }
                     core::particles::set_presets(ok);
                     open(world, &server, name)
-                } else { Flow::Presets(name, server.load_folder("particles")) }
+                } else {
+                    // Dados do jogo (data/*.json) do pacote: poucos arquivos pequenos, lidos uma vez.
+                    script::set_data(world, data::from_assets(&server));
+                    Flow::Presets(name, server.load_folder("particles"))
+                }
             } else { Flow::Project(h) }
         }
         Flow::Presets(name, h) => {
