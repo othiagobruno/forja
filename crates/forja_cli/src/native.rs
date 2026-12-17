@@ -188,18 +188,18 @@ mod tests {
     }
 
     fn jogo() -> Project {
-        let mut p: Project = serde_json::from_value(json!({"name": "Ilha \"Moedas\" & Cia", "bundle_id": "com.estudio.ilha", "version": "1.2.3", "start_scene": "main"})).unwrap();
+        let mut p: Project = serde_json::from_value(json!({"name": "Meu \"Jogo\" & Cia", "bundle_id": "com.estudio.meujogo", "version": "1.2.3", "start_scene": "main"})).unwrap();
         p.android.permissions = vec!["VIBRATE".into(), "com.google.android.gms.permission.AD_ID".into(), "VIBRATE".into()];
         p.android.features.push(Feature { name: "android.hardware.camera".into(), required: false });
         p.android.meta_data.insert("com.google.android.gms.ads.APPLICATION_ID".into(), "ca-app-pub-3940256099942544~3347511713".into());
-        p.android.deep_links.push(DeepLink { scheme: "https".into(), host: Some("ilha.com".into()), path_prefix: Some("/convite".into()), auto_verify: true });
+        p.android.deep_links.push(DeepLink { scheme: "https".into(), host: Some("meujogo.com".into()), path_prefix: Some("/convite".into()), auto_verify: true });
         p.android.abis = vec![Abi::Arm64V8a, Abi::X86_64];
         p.android.dependencies.push("com.google.android.play:review:2.0.2".into());
         p.android.min_sdk = 28;
         p.names.insert("en".into(), "My Game".into());
         p.names.insert("pt-BR".into(), "Meu Jogo".into());
         p.ios.usage.insert("camera".into(), "Para tirar foto do seu personagem".into());
-        p.ios.url_schemes.push("ilha".into());
+        p.ios.url_schemes.push("meujogo".into());
         p.ios.info_plist.insert("GADApplicationIdentifier".into(), json!("ca-app-pub-3940256099942544~1458002511"));
         p.ios.info_plist.insert("SKAdNetworkItems".into(), json!([{"SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork"}]));
         p
@@ -210,7 +210,7 @@ mod tests {
         let m = android_manifest(&jogo(), true);
         assert_eq!(m.matches("android.permission.VIBRATE").count(), 1, "permissao repetida sai uma vez");
         for x in ["com.google.android.gms.permission.AD_ID", "android.hardware.camera\" android:required=\"false\"", "ca-app-pub-3940256099942544~3347511713",
-            "android:autoVerify=\"true\"", "android:host=\"ilha.com\" android:pathPrefix=\"/convite\"", "@style/Theme.Forja", "android:allowBackup=\"false\"", "@mipmap/ic_launcher"] {
+            "android:autoVerify=\"true\"", "android:host=\"meujogo.com\" android:pathPrefix=\"/convite\"", "@style/Theme.Forja", "android:allowBackup=\"false\"", "@mipmap/ic_launcher"] {
             assert!(m.contains(x), "faltou {x}\n{m}");
         }
         assert_eq!(m.matches("<intent-filter").count(), 2);
@@ -259,7 +259,7 @@ mod tests {
     fn info_plist_com_extras() {
         let p = jogo();
         let s = ios_plist(&p, 1_002_003, "", "iPhoneSimulator", Some("forja_splash.png"));
-        for x in ["<string>Ilha &quot;Moedas&quot; &amp; Cia</string>", "NSCameraUsageDescription", "<key>CFBundleURLSchemes</key><array><string>ilha</string></array>",
+        for x in ["<string>Meu &quot;Jogo&quot; &amp; Cia</string>", "NSCameraUsageDescription", "<key>CFBundleURLSchemes</key><array><string>meujogo</string></array>",
             "<key>GADApplicationIdentifier</key><string>ca-app-pub-3940256099942544~1458002511</string>",
             "<key>SKAdNetworkItems</key><array><dict><key>SKAdNetworkIdentifier</key><string>cstr6suwn9.skadnetwork</string></dict></array>",
             "<key>ITSAppUsesNonExemptEncryption</key><false/>", "<key>MinimumOSVersion</key><string>15.0</string>",

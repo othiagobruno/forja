@@ -277,7 +277,7 @@ guarda o que entrou no último build, pela data e pelo tamanho de cada arquivo, 
 - **AAB da loja:** o "nada mudou" vale; qualquer mudança passa pelo Gradle, porque a assinatura da loja fica com ele.
 - **Quando o caminho rápido não serve,** o registro diz o porquê (por exemplo, "montando com o Gradle: primeiro build deste projeto").
 
-**Onde iam os 5 s (antes).** Cópia da Ilha, sem mudança, Mac de 18 núcleos, 17/12:
+**Onde iam os 5 s (antes).** Cópia de `testes/basico`, sem mudança, Mac de 18 núcleos, 17/12:
 
 | Etapa | Tempo |
 |---|---|

@@ -64,7 +64,7 @@ Unity 6000.6.3f1 medido em 16/12/2026, opções padrão, projeto novo.
    sem teto. O que mudou: física e scripts mais leves (só calcula contato quem precisa) e qualidade média
    no editor. Scripts custam 0,5 ms e física 0,6 ms por quadro. O Mac estava ocupado com outros builds;
    o Unity foi medido com ele livre. Falta a medida dentro da janela do editor.
-2. Medido em 17/12/2026 numa cópia da Ilha, 3 vezes cada (antes: 5 s nos dois casos). Sem mudança, o Forja
+2. Medido em 17/12/2026 num projeto de teste pequeno, 3 vezes cada (antes: 5 s nos dois casos). Sem mudança, o Forja
    devolve o APK que já existe. Com cena, script, imagem ou som mudados, troca só esses arquivos dentro do
    APK e assina de novo, sem o Gradle. Trocar uma imagem também leva 0,6 s. Ícone, versão e permissões
    ainda passam pelo Gradle, com o daemon já aberto (1,1 a 1,8 s). O AAB da loja só aproveita o caso
