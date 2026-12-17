@@ -37,13 +37,16 @@ pub fn definitions() -> FontDefinitions {
     let mut strong = vec!["inter-semibold".to_string()];
     strong.extend(f.families[&FontFamily::Proportional].iter().filter(|k| *k != "inter").cloned());
     f.families.insert(FontFamily::Name(SEMIBOLD.into()), strong);
-    f.families.insert(FontFamily::Name(ICONS.into()), vec!["phosphor".into()]);
+    // Inter so como reserva: da o caractere de substituicao ('?') que o epaint exige em toda familia.
+    // Vem depois do Phosphor, entao os icones (que colidem com a area privada do Inter) continuam certos.
+    f.families.insert(FontFamily::Name(ICONS.into()), vec!["phosphor".into(), "inter".into()]);
     f
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy_egui::egui;
     #[test]
     fn familias_comecam_pelas_fontes_do_forja() {
         let f = definitions();
@@ -53,6 +56,20 @@ mod tests {
         let s = &f.families[&FontFamily::Name(SEMIBOLD.into())];
         assert_eq!(s[0], "inter-semibold");
         assert!(s.iter().any(|k| k == "phosphor"), "icones tambem no semibold");
-        assert_eq!(f.families[&FontFamily::Name(ICONS.into())], vec!["phosphor".to_string()]);
+        assert_eq!(f.families[&FontFamily::Name(ICONS.into())], vec!["phosphor".to_string(), "inter".to_string()]);
+    }
+    /// Sem '?' numa familia, o epaint avisa "Failed to find replacement characters" ao abrir.
+    #[test]
+    fn toda_familia_tem_caractere_de_substituicao() {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(definitions());
+        // Sem renderizador no teste: descarta as texturas do quadro.
+        ctx.run_ui(Default::default(), |_| {}).textures_delta.clear();
+        for fam in [FontFamily::Proportional, FontFamily::Monospace, FontFamily::Name(SEMIBOLD.into()), FontFamily::Name(ICONS.into())] {
+            let id = FontId::new(12.0, fam.clone());
+            // `has_glyph` erra justo no caractere de substituicao; sem ele, o '?' vira um glifo vazio.
+            let w = ctx.fonts_mut(|f| f.layout_no_wrap("?".into(), id, egui::Color32::WHITE)).size().x;
+            assert!(w > 1.0, "{fam:?} sem '?'");
+        }
     }
 }
