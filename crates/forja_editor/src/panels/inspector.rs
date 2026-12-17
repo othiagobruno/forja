@@ -131,7 +131,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
         if let Some(x) = ask { *v = x; changed = true; }
         unfold(ui, name, |ui| {
             hint(ui, name, v);
-            changed |= if name == "particles" { particles(ui, s, v, f) } else { fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) };
+            changed |= match name.as_str() { "particles" => particles(ui, s, v, f), "visual" => visual(ui, s, v, f), _ => fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) };
         });
     }
     if let Some(n) = gone { comps.shift_remove(&n); changed = true; }
@@ -160,6 +160,75 @@ fn particles_saved(before: Option<Value>, all: Map<String, Value>) -> Option<Val
     let now = all.get("preset").cloned();
     if now != before && let Some(x) = now.filter(|x| x.is_string()) { return Some(json!({ "preset": x })); }
     forja_core::Particles::deserialize(Value::Object(all)).ok().and_then(|n| serde_json::to_value(&n).ok())
+}
+
+/// Opcoes de uma lista do esquema (enum), na ordem do esquema.
+fn choices(s: &Value, field: &str) -> Vec<String> {
+    let (x, _) = resolve(&SCHEMA, &s["properties"][field]);
+    x["enum"].as_array().cloned().or_else(|| x["oneOf"].as_array().map(|o| o.iter().map(|c| c["const"].clone()).collect()))
+        .into_iter().flatten().filter_map(|v| v.as_str().map(String::from)).collect()
+}
+
+/// Campo numerico do visual: nome, valor no Look, faixa e se e barra deslizante.
+type Knob = (&'static str, fn(&forja_core::visual::Look) -> f32, f64, f64, bool);
+
+/// Visual da camera: o estilo primeiro; os campos mostram o valor final (estilo mais o que mudou).
+/// Mudar um campo grava so ele, e ele some do arquivo quando volta ao valor do estilo. Com algo mudado,
+/// o estilo aparece como "Do meu jeito"; escolher um estilo volta tudo para ele (um passo de desfazer).
+fn visual(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
+    use forja_core::Visual;
+    let Ok(cur) = serde_json::from_value::<Visual>(v.clone()) else { return fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), "visual", f) };
+    let Some(m) = v.as_object_mut() else { return false };
+    let mut ch = false;
+    // Estilo.
+    let presets = choices(s, "preset");
+    let custom = cur.customized();
+    let mut opts: Vec<(&str, &str)> = presets.iter().map(|p| (p.as_str(), option(p))).collect();
+    if custom { opts.insert(0, ("", crate::ds::textos::insp::ESTILO_MUDADO)); }
+    let mut pick = if custom { String::new() } else { serde_json::to_value(cur.preset).ok().and_then(|x| x.as_str().map(String::from)).unwrap_or_default() };
+    let picked = row(ui, |ui| {
+        name(ui, label("preset")).on_hover_text(crate::ds::textos::insp::ESTILO_DICA);
+        Select::new(egui::Id::new(("visual", "preset")), &mut pick, &opts).show(ui).changed()
+    });
+    if picked && !pick.is_empty() {
+        m.retain(|k, _| k == "quality");
+        m.insert("preset".into(), json!(pick));
+        return true;
+    }
+    // Valores: (campo, valor final, valor do estilo, faixa, barra deslizante).
+    let (l, b) = (cur.look(), cur.preset.look());
+    let nums: [Knob; 10] = [
+        ("exposure", |l| l.exposure, -8.0, 8.0, false), ("saturation", |l| l.saturation, 0.0, 3.0, true), ("contrast", |l| l.contrast, 0.0, 3.0, true),
+        ("temperature", |l| l.temperature, -1.0, 1.0, true), ("bloom_intensity", |l| l.bloom_intensity, 0.0, 1.0, true),
+        ("bloom_threshold", |l| l.bloom_threshold, 0.0, 1.0, true), ("vignette", |l| l.vignette, 0.0, 1.0, true),
+        ("chromatic_aberration", |l| l.chromatic_aberration, 0.0, 1.0, true), ("depth_of_field", |l| l.depth_of_field, 0.0, 1.0, true),
+        ("focus_distance", |l| l.focus_distance, 0.1, 10_000.0, false),
+    ];
+    let num = |ui: &mut Ui, m: &mut Map<String, Value>, (k, get, lo, hi, slide): Knob| -> bool {
+        let mut x = (get(&l) as f64 * 1e4).round() / 1e4;
+        let r = row(ui, |ui| {
+            name(ui, label(k));
+            if slide { Slider::new(&mut x, lo..=hi).step(0.05).show(ui) } else { NumberField::new(&mut x).range(lo..=hi).decimals(1).unit(if k == "focus_distance" { "m" } else { "" }).show(ui) }
+        });
+        if r.changed() {
+            if (x - get(&b) as f64).abs() < 1e-4 { m.shift_remove(k); } else { m.insert(k.into(), json!(x)); }
+        }
+        r.changed()
+    };
+    for n in &nums[..5] { ch |= num(ui, m, *n); }
+    egui::CollapsingHeader::new(RichText::new(crate::ds::textos::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("visual-avancado").show(ui, |ui| {
+        let tones = choices(s, "tonemapping");
+        let named: Vec<(&str, &str)> = tones.iter().map(|t| (t.as_str(), option(t))).collect();
+        let mut t = serde_json::to_value(l.tonemapping).ok().and_then(|x| x.as_str().map(String::from)).unwrap_or_default();
+        let base = serde_json::to_value(b.tonemapping).ok().and_then(|x| x.as_str().map(String::from)).unwrap_or_default();
+        if row(ui, |ui| { name(ui, label("tonemapping")); Select::new(egui::Id::new(("visual", "tonemapping")), &mut t, &named).show(ui).changed() }) {
+            if t == base { m.shift_remove("tonemapping"); } else { m.insert("tonemapping".into(), json!(t)); }
+            ch = true;
+        }
+        for n in &nums[5..] { ch |= num(ui, m, *n); }
+        ch |= fields_where(ui, &SCHEMA, s, m, "visual", f, &|k| k == "quality");
+    });
+    ch
 }
 
 /// Dica no topo do componente que precisa de uma. Sol: arrastar na cena muda de onde vem a luz,
@@ -367,7 +436,8 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
         }
         "integer" => number(ui, x, 0.1, true, w, None),
         "array" => vector(ui, x, if name == "offset" || (name == "size" && owner == "button" || owner == "bar") { 1.0 } else { 0.05 }),
-        _ if name.ends_with("color") => color(ui, x),
+        // color, sky_color, fog_color e tambem color_mid e color_end das particulas.
+        _ if name.ends_with("color") || name.starts_with("color_") => color(ui, x),
         _ => {
             let exts: &[&str] = match (owner, name) {
                 ("script", "path") => &["rhai"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") => &["png", "jpg", "jpeg"], _ => &[],
@@ -563,6 +633,21 @@ mod tests {
         let mut m = all(json!({"preset": "fire", "size": 0.5}));
         m.insert("preset".into(), json!("rain"));
         assert_eq!(particles_saved(Some(json!("fire")), m), Some(json!({"preset": "rain"})), "aplicar estilo troca tudo");
+    }
+    /// Fotos sem janela dos inspetores de efeito (UI_AUDITORIA §3): estilo primeiro, Avancado aberto.
+    /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_dos_efeitos`
+    #[test]
+    fn fotos_dos_efeitos() {
+        let Some(dir) = crate::ds::foto::pasta() else { return };
+        let f = Files { files: &[], ids: &[], kids: &[], root: std::path::Path::new("") };
+        for (nome, v) in [("visual", json!({"visual": {"preset": "por_do_sol", "saturation": 1.4}})), ("particulas", json!({"particles": {"preset": "fire", "size": 0.5}}))] {
+            let mut comps = v.as_object().unwrap().clone();
+            let img = crate::ds::foto::foto(320.0, 640.0, 6, |ui| {
+                for id in ["visual-avancado", "particulas-avancado"] { egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), ui.make_persistent_id(id), true).store(ui.ctx()); }
+                components(ui, &mut comps, &f);
+            });
+            crate::ds::foto::gravar(&img, &dir.join(format!("inspetor-{nome}.png")));
+        }
     }
     #[test]
     fn unidade_e_faixa_vem_da_descricao() {
