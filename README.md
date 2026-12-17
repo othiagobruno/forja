@@ -35,9 +35,35 @@
 - **Feito para celular.** O mesmo projeto gera o app de Android (APK para testar e AAB para a
   Google Play) e o app para o simulador do iPhone, com joystick, botões, texto e barras prontos
   para tela de toque. iPhone de verdade e envio às lojas estão em andamento.
-- **Leve e rápido.** Rust + Bevy, física avian3d, scripts com limite de tempo e memória. Parado, o
-  editor quase não gasta bateria.
+- **Rápido no dia a dia.** Rust + Bevy, física avian3d, scripts com limite de tempo e memória.
+  Jogar, parar e mudar script com o jogo rodando levam milissegundos (veja abaixo).
 - **Livre.** Código aberto sob GPL-3.0-or-later.
+
+## Forja × Unity
+
+Mesma cena de estresse (1500 objetos, 600 corpos com física, 300 girando por script), mesma máquina
+(Apple M5 Max), mesmo dia (16/12/2026). Unity 6000.6.3f1 com as opções padrão, num projeto novo.
+Mediana de 3 a 5 rodadas.
+
+| O que você faz | Forja | Unity | Quem ganha |
+|---|---|---|---|
+| Abrir o editor já com o projeto | 0,3 s | 3,7 s | **Forja, ~11x** |
+| Apertar Jogar | 25 ms | 990 ms | **Forja, ~39x** |
+| Parar e voltar a editar | 12 ms | 95 ms | **Forja, ~8x** |
+| Salvar script com o jogo rodando → efeito na tela | 51 ms, sem reiniciar o jogo | 1,9 s, recompila e recarrega | **Forja, ~37x** |
+| Mudança feita pela IA → aparece no editor | 5 ms | sem equivalente nativo | **Forja** |
+| Gerar o APK depois de mudar um script | 7 a 8 s | 21 s | **Forja, ~3x** |
+| Gerar o APK pela primeira vez | 68 s | 57 s | Unity, um pouco |
+| Gerar o APK de novo, sem mudança | 12 s | 1,7 s | Unity, ~7x |
+| Jogo com 1500 objetos, tempo por quadro (média) | 7,1 ms¹ | 3,3 ms | Unity, ~2x |
+| Editor parado, uso de CPU | ~200% | 1,9% | Unity |
+
+1. O Forja foi medido no perfil de desenvolvimento e com a janela presa a 144 Hz; o Unity é
+   compilado em modo final. A medida do Forja em modo final ainda falta.
+
+**Em que estamos trabalhando agora:** o editor parado ainda gasta CPU demais (prioridade 1), o APK
+sem mudança vai pular o que já está pronto, e o tempo por quadro vai ser medido em modo final.
+Condições, notas e números completos em [docs/BENCH.md](docs/BENCH.md).
 
 ## Telas
 
