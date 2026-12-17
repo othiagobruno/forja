@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Mede quanto o Forja gasta de CPU e memoria (docs/LEVE.md).
+#   scripts/leve.sh            editor parado na copia da Ilha + `forja run` sem janela
+#   BIN=release scripts/leve.sh  mesmo, com os binarios de target/release
+# Abre UMA janela do editor por ~35 s: nao rode junto com outro teste de janela.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.cargo/bin:$PATH"
+PERFIL="${BIN:-debug}"
+T="${CARGO_TARGET_DIR:-target}/$PERFIL"
+if [ "$PERFIL" = release ]; then cargo build -q --release -p forja_editor -p forja_cli; else cargo build -q -p forja_editor -p forja_cli; fi
+
+TMP="$(mktemp -d /tmp/forja-leve.XXXX)"
+cp -R projects/ilha "$TMP/ilha"
+rm -rf "$TMP/ilha/.forja"
+
+# 1. Editor parado: abre, espera 15 s assentar e amostra 10 vezes a cada 2 s (top, que mede o intervalo).
+RUST_LOG=error "$T/forja_editor" "$TMP/ilha" >/dev/null 2>&1 &
+PID=$!
+trap 'kill $PID 2>/dev/null || true; rm -rf "$TMP"' EXIT
+sleep 15
+top -l 11 -s 2 -pid "$PID" -stats cpu,mem 2>/dev/null | awk '/^[0-9. ]+[0-9]+[KMG]/ {print}' | tail -10 > "$TMP/top.txt" || true
+RSS=$(ps -o rss= -p "$PID" | awk '{printf "%.0f", $1/1024}')
+CPU=$(awk '{s+=$1; n++; if ($1>m) m=$1} END {if (n) printf "%.1f (max %.1f)", s/n, m; else print "?"}' "$TMP/top.txt")
+kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true
+
+# 2. Jogo sem janela: pico de memoria e tempo de CPU de 600 quadros da Ilha.
+RUN=$( { /usr/bin/time -l "$T/forja" -p "$TMP/ilha" run '{"frames": 600}' >/dev/null; } 2>&1 || true )
+PICO=$(echo "$RUN" | awk '/maximum resident set size/ {printf "%.0f", $1/1048576}')
+USER=$(echo "$RUN" | awk '/ user / {print $3}')
+
+echo "LEVE perfil=$PERFIL"
+echo "  editor parado: CPU media ${CPU}%  memoria ${RSS} MB   (meta: < 2% e < 250 MB)"
+echo "  forja run 600 quadros: pico de memoria ${PICO:-?} MB, CPU ${USER:-?} s de usuario   (meta: < 150 MB)"

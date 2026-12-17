@@ -5,6 +5,7 @@ iPhone ou Android físico, TestFlight ou Play por enquanto. Tudo é testado no s
 no emulador Android e no `forja run`.
 
 ## Frentes em andamento (prioridade nesta ordem)
+0. **Forja leve** ([LEVE.md](LEVE.md)): pouca CPU e pouca memória, pedido do usuário. Vem antes de tudo.
 1. **Tempo real** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, aplicar ao vivo, editar jogando, script quente, "Ver no celular" no emulador e no simulador.
 2. **Visual 2.0** ([BRASA_2.md](BRASA_2.md)).
 3. **Recursos de jogo** (pedido do usuário, abaixo).

@@ -1,7 +1,7 @@
-# Atalhos do dia a dia. Ex.: make dev | make dev P=projects/outro | make dev-arquivos | make check
+# Atalhos do dia a dia. Ex.: make dev | make dev P=projects/outro | make dev-arquivos | make check | make leve
 P ?= projects/ilha
 
-.PHONY: dev dev-arquivos check app
+.PHONY: dev dev-arquivos check app leve
 
 dev:            ## abre o editor e reabre sozinho a cada commit novo
 	@./scripts/dev.sh $(P)
@@ -14,3 +14,6 @@ check:          ## check + test + clippy (obrigatorio antes do push)
 
 app:            ## gera dist/Forja.app
 	@./scripts/make-app.sh
+
+leve:           ## mede CPU e memoria do editor parado e do jogo (docs/LEVE.md)
+	@./scripts/leve.sh
