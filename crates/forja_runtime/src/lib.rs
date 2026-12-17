@@ -206,7 +206,7 @@ fn flow(world: &mut World) {
             else if let Some(p) = world.resource::<Assets<ProjectAsset>>().get(&h) {
                 let start = p.0.start_scene.clone();
                 let services = p.0.services.clone();
-                let packs: Vec<_> = p.0.android.asset_packs.iter().map(|x| (x.name.clone(), x.delivery)).collect();
+                let packs: Vec<_> = p.0.android.asset_packs.iter().map(|x| (x.name.clone(), x.mode)).collect();
                 let name = world.resource_mut::<SceneOverride>().0.take().unwrap_or(start);
                 // Servicos do celular (anuncios, loja, config remota) do forja.json.
                 script::with(world, |s| { s.svc.config = services; s.device.packs = packs; });

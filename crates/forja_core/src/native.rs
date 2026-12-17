@@ -101,7 +101,7 @@ pub struct Android {
     /// Pede mais memoria ao Android (jogos grandes)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub large_heap: bool,
-    /// Pacotes extras de arquivos no AAB da Play (Play Asset Delivery): pastas do jogo que saem do app base, para
+    /// Pacotes extras de arquivos no AAB da Play (pacotes de recursos da Play): pastas do jogo que saem do app base, para
     /// passar do limite de 200 MB do app base. No APK de teste e no computador tudo continua junto
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub asset_packs: Vec<AssetPack>,
@@ -117,7 +117,7 @@ impl Default for Android {
 }
 impl Android { pub fn is_default(&self) -> bool { *self == Android::default() } }
 
-/// Um pacote extra de arquivos (Play Asset Delivery).
+/// Um pacote extra de arquivos (pacotes de recursos da Play).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct AssetPack {
@@ -126,12 +126,12 @@ pub struct AssetPack {
     /// Pastas do jogo que vao no pacote, como models/cidade ou sounds/musicas
     pub folders: Vec<String>,
     #[serde(default)]
-    pub delivery: Delivery,
+    pub mode: PackMode,
 }
 /// Quando a Play entrega o pacote.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum Delivery {
+pub enum PackMode {
     /// Junto com o app, na instalacao (ate 1 GB por pacote; o jogo nao espera nada)
     #[default]
     InstallTime,
@@ -140,7 +140,7 @@ pub enum Delivery {
     /// So quando o jogo pedir (load_pack)
     OnDemand,
 }
-impl Delivery { pub fn gradle(self) -> &'static str { match self { Delivery::InstallTime => "install-time", Delivery::FastFollow => "fast-follow", Delivery::OnDemand => "on-demand" } } }
+impl PackMode { pub fn gradle(self) -> &'static str { match self { PackMode::InstallTime => "install-time", PackMode::FastFollow => "fast-follow", PackMode::OnDemand => "on-demand" } } }
 
 /// Problemas dos pacotes extras: nome, pastas que existem e nao se repetem.
 pub fn check_packs(root: &Path, packs: &[AssetPack]) -> Vec<Issue> {
@@ -151,8 +151,8 @@ pub fn check_packs(root: &Path, packs: &[AssetPack]) -> Vec<Issue> {
         let ok = p.name.len() <= 50 && p.name.chars().next().is_some_and(|c| c.is_ascii_lowercase()) && p.name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
         if !ok || ["app", "base"].contains(&p.name.as_str()) { v.push(issue("android", format!("pacote '{}' com nome invalido", p.name), "Use letras minusculas, numeros e _, comecando por letra, como cenario_2 (nao app nem base)")); }
         if !names.insert(p.name.clone()) { v.push(issue("android", format!("pacote '{}' repetido", p.name), "De um nome diferente a cada pacote")); }
-        if p.delivery != Delivery::InstallTime {
-            v.push(issue("android", format!("pacote '{}': entrega {} ainda nao existe no Forja", p.name, p.delivery.gradle()), "Use install_time: o pacote vai junto na instalacao e o jogo ja o encontra pronto"));
+        if p.mode != PackMode::InstallTime {
+            v.push(issue("android", format!("pacote '{}': entrega {} ainda nao existe no Forja", p.name, p.mode.gradle()), "Use install_time: o pacote vai junto na instalacao e o jogo ja o encontra pronto"));
         }
         if p.folders.is_empty() { v.push(issue("android", format!("pacote '{}' sem pastas", p.name), "Liste as pastas do jogo que vao nele, como models/cidade")); }
         for f in &p.folders {
@@ -348,9 +348,9 @@ mod pack_tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("models/cidade")).unwrap();
         std::fs::create_dir_all(d.join("sounds/musicas")).unwrap();
-        let pk = |n: &str, f: &[&str], del: Delivery| AssetPack { name: n.into(), folders: f.iter().map(|s| s.to_string()).collect(), delivery: del };
-        assert!(check_packs(&d, &[pk("cidade", &["models/cidade"], Delivery::InstallTime), pk("musica_1", &["sounds/musicas/"], Delivery::InstallTime)]).is_empty());
-        let bad = check_packs(&d, &[pk("Cidade", &["models/cidade"], Delivery::InstallTime), pk("b", &["models/cidade", "scripts", "models/nada", "../fora"], Delivery::OnDemand), pk("base", &[], Delivery::InstallTime)]);
+        let pk = |n: &str, f: &[&str], del: PackMode| AssetPack { name: n.into(), folders: f.iter().map(|s| s.to_string()).collect(), mode: del };
+        assert!(check_packs(&d, &[pk("cidade", &["models/cidade"], PackMode::InstallTime), pk("musica_1", &["sounds/musicas/"], PackMode::InstallTime)]).is_empty());
+        let bad = check_packs(&d, &[pk("Cidade", &["models/cidade"], PackMode::InstallTime), pk("b", &["models/cidade", "scripts", "models/nada", "../fora"], PackMode::OnDemand), pk("base", &[], PackMode::InstallTime)]);
         let all: Vec<&str> = bad.iter().map(|i| i.message.as_str()).collect();
         for want in ["'Cidade' com nome invalido", "dois pacotes", "'scripts' nao pode", "'models/nada' nao existe", "'../fora' nao pode", "on-demand ainda nao", "'base' com nome invalido", "'base' sem pastas"] {
             assert!(all.iter().any(|m| m.contains(want)), "faltou {want}: {all:?}");

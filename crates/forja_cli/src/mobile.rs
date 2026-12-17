@@ -188,7 +188,7 @@ fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::S
             (n.copied, n.kept) = (n.copied + s.copied, n.kept + s.kept);
         }
         settings += &format!("include ':{}'\n", pk.name);
-        f.line(&format!("pacote extra '{}' ({}): {} arquivos copiados, {} iguais", pk.name, pk.delivery.gradle(), n.copied, n.kept));
+        f.line(&format!("pacote extra '{}' ({}): {} arquivos copiados, {} iguais", pk.name, pk.mode.gradle(), n.copied, n.kept));
     }
     for pk in packs { for d in &pk.folders { swap.insert(root.join(d.trim_end_matches('/')), PathBuf::new()); } }
     fs::write(g.join("settings.gradle"), settings).map_err(|e| e.to_string())

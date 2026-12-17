@@ -1710,7 +1710,7 @@ pub fn load_saves(world: &mut World) {
         let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
         set_langs(world, core::lang::Langs::load(&root, &main), None);
         set_data(world, data::from_disk(&root));
-        if let Ok(p) = core::ops::load_project(&root) { with(world, |s| { s.device.packs = p.android.asset_packs.iter().map(|x| (x.name.clone(), x.delivery)).collect(); s.svc.config = p.services; }); }
+        if let Ok(p) = core::ops::load_project(&root) { with(world, |s| { s.device.packs = p.android.asset_packs.iter().map(|x| (x.name.clone(), x.mode)).collect(); s.svc.config = p.services; }); }
     }
 }
 
