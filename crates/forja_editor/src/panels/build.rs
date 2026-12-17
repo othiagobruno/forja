@@ -1,7 +1,7 @@
 //! Painel Build (aba do painel de baixo): escolher o alvo, gerar o app com progresso e log ao vivo,
 //! conferir as ferramentas do computador (`forja doctor`) e abrir o resultado.
 //! O trabalho pesado roda no `forja build --stream`, fora da janela; aqui so chegam os eventos.
-use crate::{app::cli, doc::*, ds::{fields::{mono, section}, icons::{self, icon}, textos::{barra, build as tx, plural, preencher, status as st}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Segmented, Tone, chip}}};
+use crate::{app::cli, doc::*, ds::{fields::{mono, section}, icons::{self, icon}, textos::{barra, build as tx, celular as cel, plural, preencher, status as st}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Segmented, Tone, chip}}};
 use bevy_egui::egui::{self, Align, Layout, RichText};
 use serde_json::{Value, json};
 use std::{collections::VecDeque, io::{BufRead, BufReader}, process::{Command, Stdio}, sync::{Mutex, mpsc::{Receiver, channel}}, time::Instant};
@@ -26,12 +26,13 @@ pub struct Builds {
     pub env: Option<Value>,
     env_rx: Option<Mutex<Receiver<Value>>>,
 }
-pub struct Run { pub target: usize, pub label: String, pub progress: f32, started: Instant, rx: Mutex<Receiver<Value>> }
+/// `phone`: "Ver no celular" (gera, instala no emulador ou simulador e liga ao editor), em vez de so gerar.
+pub struct Run { pub target: usize, pub phone: bool, pub label: String, pub progress: f32, started: Instant, rx: Mutex<Receiver<Value>> }
 pub struct Done { pub target: usize, pub v: Value, pub secs: u64 }
 
 /// Alvo e progresso do build em andamento. Curto de proposito: a etapa inteira
 /// ("Compilando o jogo para Android (a primeira vez...)") nao cabe numa barra.
-pub fn status(ed: &Ed) -> Option<(String, f32)> { ed.build.run.as_ref().map(|r| (TARGETS[r.target].1.to_string(), r.progress)) }
+pub fn status(ed: &Ed) -> Option<(String, f32)> { ed.build.run.as_ref().map(|r| ((if r.phone { cel::VER } else { TARGETS[r.target].1 }).to_string(), r.progress)) }
 
 /// Item da barra de status (BRASA_2 §2.4): "APK de Android · 42%" com uma barra fina do acento.
 /// Nao desenha nada sem build em andamento. Clicar abre a aba Build.
@@ -77,7 +78,14 @@ fn spawn(args: Vec<String>) -> Receiver<Value> {
 }
 
 /// Comeca a gerar o app do alvo escolhido. Grava a cena antes, como o jogar.
-pub fn start(ed: &mut Ed, target: usize) {
+pub fn start(ed: &mut Ed, target: usize) { launch(ed, target, false); }
+
+/// "Ver no celular" no alvo escolhido (o AAB da loja vira o APK de teste): gera o app de teste,
+/// instala no emulador Android ou no simulador de iPhone e liga ao editor. Dai em diante a cena e
+/// os scripts mudam no celular ao vivo. Para a toolbar chamar tambem.
+pub fn see_on_phone(ed: &mut Ed, target: usize) { launch(ed, if TARGETS[target].0 == "android_release" { 0 } else { target }, true); }
+
+fn launch(ed: &mut Ed, target: usize, phone: bool) {
     if ed.build.run.is_some() { return; }
     let Some(root) = ed.doc.as_ref().map(|d| d.root.clone()) else { return };
     ed.commit(true);
@@ -87,8 +95,8 @@ pub fn start(ed: &mut Ed, target: usize) {
     b.lines.clear();
     b.last = None;
     b.open = true;
-    b.run = Some(Run { target, label: preencher(tx::GERANDO, &[("alvo", &name)]), progress: 0.0, started: Instant::now(),
-        rx: spawn(vec!["-p".into(), root.display().to_string(), "build".into(), t.into(), "--stream".into()]).into() });
+    b.run = Some(Run { target, phone, label: if phone { cel::TITULO.into() } else { preencher(tx::GERANDO, &[("alvo", &name)]) }, progress: 0.0, started: Instant::now(),
+        rx: spawn(vec!["-p".into(), root.display().to_string(), (if phone { "device" } else { "build" }).into(), t.into(), "--stream".into()]).into() });
     ed.say(Level::Info, format!("{} {}", preencher(tx::GERANDO, &[("alvo", &name)]), tx::PRIMEIRA_VEZ));
 }
 
@@ -115,7 +123,8 @@ pub fn poll(ed: &mut Ed) {
                 let (target, secs) = (r.target, r.started.elapsed().as_secs());
                 b.run = None;
                 let name = TARGETS[target].1;
-                let msg = if v["ok"] == true { (Level::Ok, format!("{} ({})", preencher(tx::PRONTO, &[("alvo", &name)]), time(secs))) } else { (Level::Error, format!("{} {}", preencher(tx::FALHOU, &[("alvo", &name)]), headline(&v))) };
+                let msg = if v["ok"] == true && let Some(dev) = v["device"].as_str() { (Level::Ok, preencher(cel::CONECTADO, &[("aparelho", &dev)])) }
+                    else if v["ok"] == true { (Level::Ok, format!("{} ({})", preencher(tx::PRONTO, &[("alvo", &name)]), time(secs))) } else { (Level::Error, format!("{} {}", preencher(tx::FALHOU, &[("alvo", &name)]), headline(&v))) };
                 b.last = Some(Done { target, v, secs });
                 ed.say(msg.0, msg.1);
             }
@@ -166,6 +175,7 @@ pub fn show(ui: &mut egui::Ui, ed: &mut Ed) {
         ui.add_enabled_ui(!running, |ui| ui.add(Segmented::new(&mut t, &opts)));
         ed.build.target = t;
         if ui.add(Button::primary(tx::GERAR).icon(icons::HAMMER).enabled(!running && ed.doc.is_some())).clicked() { start(ed, t); }
+        if ui.add(Button::new(cel::VER).icon(icons::DEVICE_MOBILE).enabled(!running && ed.doc.is_some())).on_hover_text(cel::VER_DICA).clicked() { see_on_phone(ed, t); }
         if let Some(r) = &ed.build.run {
             thin_bar(ui, r.progress, 180.0);
             ui.label(RichText::new(format!("{}%", (r.progress * 100.0).round() as u32)).font(mono()).color(c::TEXT_PRIMARY));
@@ -183,7 +193,8 @@ pub fn show(ui: &mut egui::Ui, ed: &mut Ed) {
     // volta ao layout normal, alinhado a esquerda.
     ui.columns(2, |cols| {
         cols[0].with_layout(Layout::top_down(Align::Min), |ui| environment(ui, ed));
-        cols[1].with_layout(Layout::top_down(Align::Min), |ui| result_and_log(ui, ed));
+        let again = cols[1].with_layout(Layout::top_down(Align::Min), |ui| result_and_log(ui, ed)).inner;
+        if let Some(t) = again { see_on_phone(ed, t); }
     });
 }
 
@@ -215,11 +226,20 @@ fn environment(ui: &mut egui::Ui, ed: &Ed) {
 }
 
 /// Resultado do ultimo build (com as acoes) e o log, que rola sozinho.
-fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
+/// Devolve o alvo quando a pessoa pede para reiniciar no celular.
+fn result_and_log(ui: &mut egui::Ui, ed: &Ed) -> Option<usize> {
+    let mut again = None;
     if let Some(d) = &ed.build.last {
         let v = &d.v;
         let name = TARGETS[d.target].1;
-        if v["ok"] == true {
+        if v["ok"] == true && let Some(dev) = v["device"].as_str() {
+            ui.horizontal(|ui| {
+                chip(ui, tx::CHIP_PRONTO, Tone::Success);
+                ui.label(RichText::new(preencher(cel::CONECTADO, &[("aparelho", &dev)])).size(text::SMALL).color(c::TEXT_PRIMARY));
+                if ui.add(Button::new(cel::REINICIAR).icon(icons::ARROW_CLOCKWISE)).clicked() { again = Some(d.target); }
+            });
+            if let Some(next) = v["next"].as_str() { ui.label(muted(next)); }
+        } else if v["ok"] == true {
             let file = v["apk"].as_str().or(v["aab"].as_str()).or(v["app"].as_str()).unwrap_or("");
             // O AAB nao se instala com um comando: o "next" e uma orientacao, mostrada como texto.
             let store = v["aab"].is_string();
@@ -262,6 +282,7 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
             }
         });
     });
+    again
 }
 
 #[cfg(test)]
@@ -277,6 +298,10 @@ mod tests {
         assert_eq!(stage_name("gradle"), tx::ETAPA_NOME_GRADLE);
         assert_eq!(headline(&json!({"error": "compilar para iOS falhou:\nlinha"})), "compilar para iOS falhou:");
         assert_eq!(env_target("android_release"), "android");
+        // "Ver no celular" com o AAB escolhido usa o APK de teste.
+        let mut ed = Ed::default();
+        see_on_phone(&mut ed, 1);
+        assert!(ed.build.run.is_none(), "sem projeto aberto nao roda nada");
         assert_eq!(TARGETS.iter().map(|t| t.0).collect::<Vec<_>>(), ["android", "android_release", "ios_simulator"]);
     }
 
@@ -293,7 +318,7 @@ mod tests {
             {"id": "adb", "target": "android", "label": "adb", "required": false, "ok": false, "detail": "nenhum aparelho", "fix": "ligue a depuracao USB"}]}));
         ed.build.lines = ["> Task :app:compileReleaseKotlin", "warning: campo nao usado", "> Task :app:bundleRelease"].map(String::from).into();
         let (_keep, rx) = channel();
-        ed.build.run = Some(Run { target: 1, label: "Montando o AAB assinado para a Play (Gradle)".into(), progress: 0.42, started: Instant::now(), rx: rx.into() });
+        ed.build.run = Some(Run { target: 1, phone: false, label: "Montando o AAB assinado para a Play (Gradle)".into(), progress: 0.42, started: Instant::now(), rx: rx.into() });
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-gerando.png"));
         gravar(&foto(260.0, 24.0, 4, |ui| { status_item(ui, &mut ed); }), &dir.join("build-status.png"));
         ed.build.run = None;
@@ -303,5 +328,8 @@ mod tests {
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-aab-sem-chave.png"));
         ed.build.last = Some(Done { target: 1, secs: 110, v: json!({"ok": true, "aab": "/tmp/app-release.aab", "bytes": 29_642_463, "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."}) });
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-aab-pronto.png"));
+        ed.build.target = 2;
+        ed.build.last = Some(Done { target: 2, secs: 70, v: json!({"ok": true, "device": "iPhone Duo", "port": 54958, "next": "Mude algo no editor: a cena e os scripts mudam no celular na hora."}) });
+        gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-celular.png"));
     }
 }
