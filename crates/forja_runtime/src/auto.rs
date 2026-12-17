@@ -9,6 +9,27 @@ use std::{path::{Path, PathBuf}, time::{Duration, Instant}};
 struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map, shots: Vec<String> }
 type Map = serde_json::Map<String, Value>;
 
+/// Medidas de desempenho do relatorio (`forja bench` e `forja run`). Sem placa de video: so motor, sem desenho.
+#[derive(Resource, Default)]
+struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32 }
+fn mark(t: &mut Option<Instant>) { *t = Some(Instant::now()); }
+fn script_start(mut t: ResMut<Timing>) { mark(&mut t.script_t); }
+fn script_end(mut t: ResMut<Timing>) { if let Some(s) = t.script_t.take() { t.script += s.elapsed(); } }
+fn physics_start(mut t: ResMut<Timing>) { mark(&mut t.physics_t); }
+fn physics_end(mut t: ResMut<Timing>) { if let Some(s) = t.physics_t.take() { t.physics += s.elapsed(); t.steps += 1; } }
+impl Timing {
+    fn report(&self, load: Option<u64>) -> Value {
+        let mut f = self.frames.clone();
+        f.sort_by(f32::total_cmp);
+        let at = |q: f32| f.get(((f.len() as f32 - 1.0) * q).round() as usize).copied().map(r2);
+        let avg = |d: Duration| (self.steps > 0).then(|| r2(d.as_secs_f32() * 1000.0 / self.steps as f32));
+        json!({"load_ms": load, "frame_ms": {"p50": at(0.5), "p95": at(0.95), "max": f.last().copied().map(r2),
+            "avg": (!f.is_empty()).then(|| r2(f.iter().sum::<f32>() / f.len() as f32))},
+            "scripts_ms_avg": avg(self.script), "physics_ms_avg": avg(self.physics)})
+    }
+}
+fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
+
 pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool {
     let mut app = App::new();
     let draw = !plan.screenshots.is_empty();
@@ -31,6 +52,9 @@ pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool {
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![] })
         .add_systems(First, inject)
+        .init_resource::<Timing>()
+        .add_systems(FixedUpdate, (script_start.before(script::run), script_end.after(script::run)))
+        .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
         .add_systems(Last, step);
     app.run().is_success()
 }
@@ -79,6 +103,9 @@ fn step(world: &mut World) {
         // O primeiro quadro apos o aquecimento ainda tem o tempo parado.
         if world.resource::<Time<Virtual>>().delta().is_zero() { world.insert_resource(a); return; }
         a.tick += 1;
+        let now = Instant::now();
+        let mut tm = world.resource_mut::<Timing>();
+        if let Some(l) = tm.last.replace(now) { tm.frames.push(l.elapsed().as_secs_f32() * 1000.0); }
         let t = a.tick;
         if t.is_multiple_of(10) || t == 1 {
             for id in &a.plan.track {
@@ -136,12 +163,13 @@ fn finish(world: &mut World) {
     let mut a = world.remove_resource::<Auto>().unwrap();
     let missing: Vec<String> = a.shots.iter().filter(|s| !Path::new(s).is_file()).cloned().collect();
     let sim = a.ready.map(|t| t.elapsed().as_millis() as u64);
+    let timing = world.resource::<Timing>().report(a.ready.map(|t| t.duration_since(a.born).as_millis() as u64));
     let rep = script::with(world, |s| {
         for m in missing { s.errors.push(format!("captura nao foi gravada: {m}")); }
         let vars: std::collections::BTreeMap<String, Value> = s.vars.iter().map(|(k, v)| (k.to_string(), rhai::serde::from_dynamic(v).unwrap_or(Value::Null))).collect();
         let ok = s.errors.is_empty() && a.tick >= a.plan.frames && checks.iter().all(|c| c["pass"] == true);
         json!({"ok": ok, "scene": scene, "frames": a.tick, "simulate_ms": sim, "errors": s.errors, "expect": checks, "vars": vars, "contacts": s.contacts,
-            "sounds": s.sounds, "logs": s.logs, "screenshots": a.shots, "track": a.track, "moved_or_created": objs, "destroyed": gone})
+            "sounds": s.sounds, "logs": s.logs, "screenshots": a.shots, "track": a.track, "moved_or_created": objs, "destroyed": gone, "timing": timing})
     });
     let ok = rep["ok"] == true;
     if let Err(e) = core::ops::write(&a.out.join("report.json"), &serde_json::to_string_pretty(&rep).unwrap()) { eprintln!("{e}"); }
