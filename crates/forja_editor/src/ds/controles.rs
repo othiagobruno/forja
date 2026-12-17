@@ -112,8 +112,11 @@ impl Widget for Slider<'_> {
         let snap = |v: f64| { let v = self.step.map_or(v, |s| lo + ((v - lo) / s).round() * s); v.clamp(lo, hi) };
         let enabled = ui.is_enabled() && self.forced != Some(State::Disabled);
         let num_w = 64.0;
+        // Larguras exatas: barra + espaco + numero = largura disponivel. Passar disso faz o painel
+        // redimensionavel crescer um pouco a cada quadro ate tomar a tela.
+        let gap = ui.spacing().item_spacing.x;
         let w = ui.available_width();
-        let (rect, mut r) = ui.allocate_exact_size(Vec2::new((w - num_w - space::S8).max(40.0), size::CONTROL_SM), if enabled { Sense::click_and_drag() } else { Sense::hover() });
+        let (rect, mut r) = ui.allocate_exact_size(Vec2::new((w - num_w - gap).max(40.0), size::CONTROL_SM), if enabled { Sense::click_and_drag() } else { Sense::hover() });
         let track = Rect::from_center_size(rect.center(), Vec2::new(rect.width() - 12.0, 4.0));
         let before = *self.value;
         if enabled && (r.dragged() || r.clicked()) && let Some(p) = r.interact_pointer_pos() {
@@ -139,7 +142,6 @@ impl Widget for Slider<'_> {
             p.circle(egui::pos2(x, rect.center().y), if st == State::Active { 7.0 } else { 6.0 }, knob, Stroke::new(2.0, fill));
             if st == State::Focus { p.rect_stroke(rect.shrink2(Vec2::new(0.0, 2.0)), CornerRadius::same(radius::SM), Stroke::new(size::FOCUS_WIDTH, c::FOCUS_RING), StrokeKind::Outside); }
         }
-        ui.add_space(space::S8 - ui.spacing().item_spacing.x);
         let mut n = NumberField::new(self.value).range(lo..=hi).speed(span / 200.0).decimals(self.decimals).width(num_w);
         if let Some(u) = self.unit { n = n.unit(u); }
         if let Some(s) = self.forced.filter(|s| *s == State::Disabled) { n = n.force(s); }
@@ -213,7 +215,8 @@ impl Widget for ColorField<'_> {
         let id = r.id.with("codigo");
         let mut t: String = ui.data(|d| d.get_temp(id)).filter(|_| !changed).unwrap_or_else(|| self.hex.clone());
         let bad = forja_core::parse_color(&t).is_none();
-        let rest = (w - 36.0 - space::S6).max(60.0);
+        // Amostra + espaco + codigo = largura disponivel, nem um pixel a mais (senao o painel cresce).
+        let rest = (w - 36.0 - ui.spacing().item_spacing.x).max(60.0);
         let (rect, _) = ui.allocate_exact_size(Vec2::new(rest, size::CONTROL_SM), Sense::hover());
         let under = ui.painter().add(egui::Shape::Noop);
         let e = ui.put(rect.shrink2(Vec2::new(space::S8, 0.0)), egui::TextEdit::singleline(&mut t).frame(egui::Frame::NONE).font(FontId::monospace(text::MONO)).text_color(if bad { c::DANGER } else { c::TEXT_PRIMARY }).vertical_align(egui::Align::Center));
@@ -249,6 +252,28 @@ mod tests {
         assert_eq!(parse_num("90°"), Some(90.0));
         assert_eq!(parse_num("abc"), None);
         assert_eq!(parse_num(""), None);
+    }
+    /// Num painel lateral redimensionavel, os campos nao podem passar da largura: se passam 1 px, o
+    /// painel cresce 1 px por quadro e toma a tela (bug do inspetor, 17/12).
+    #[test]
+    fn painel_nao_cresce_sozinho() {
+        let ctx = super::super::foto::contexto();
+        let (mut a, mut b, mut s, mut h) = (0.4, 1.5, "box".to_string(), "#ff7a3d".to_string());
+        let mut widths = vec![];
+        for n in 0..40 {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(1200.0, 600.0))), time: Some(n as f64 * 0.1), ..Default::default() };
+            ctx.run_ui(input, |ui| {
+                let r = egui::Panel::right("teste-largura").resizable(true).default_size(300.0).show(ui, |ui| {
+                    Slider::new(&mut a, 0.0..=1.0).show(ui);
+                    NumberField::new(&mut b).unit("s").show(ui);
+                    ui.horizontal(|ui| { NumberField::new(&mut b).prefix("X", c::AXIS[0]).width(80.0).show(ui); });
+                    Select::new(egui::Id::new("s"), &mut s, &[("box", "Caixa")]).show(ui);
+                    ui.horizontal(|ui| ColorField::new(&mut h).show(ui));
+                });
+                widths.push(r.response.rect.width());
+            }).textures_delta.clear();
+        }
+        assert!((widths[39] - widths[3]).abs() < 0.5, "o painel cresceu sozinho: {} -> {}", widths[3], widths[39]);
     }
     /// Arrastar e digitar mudam o valor; olhar nao muda (o inspetor so grava no desfazer o que mudou).
     #[test]

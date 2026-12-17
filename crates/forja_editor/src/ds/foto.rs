@@ -109,6 +109,27 @@ mod tests {
         if ed.show_ai { panels::ai::ai_window(&ui.ctx().clone(), ed); }
     }
 
+    /// Pedido do usuario (17/12): "toda vez que entra num projeto, a lateral da direita cresce e toma a
+    /// tela". A janela inteira, 60 quadros, com um objeto de cada tipo selecionado: as colunas ficam paradas.
+    #[test]
+    fn colunas_nao_crescem_sozinhas() {
+        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../projects/ilha");
+        let ctx = contexto();
+        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&ilha, None).unwrap()), ..Default::default() };
+        let ids: Vec<String> = ed.doc.as_ref().unwrap().scene.objects.iter().map(|o| o.id.clone()).collect();
+        for id in ids {
+            ed.selected = Some(id.clone());
+            let mut w = vec![];
+            for n in 0..30 {
+                let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1440.0, 900.0))), time: Some(n as f64 * 0.1), ..Default::default() };
+                ctx.run_ui(input, |ui| janela(ui, &mut ed)).textures_delta.clear();
+                w.push(egui::containers::panel::PanelState::load(&ctx, egui::Id::new("inspetor")).expect("estado da coluna da direita").size().x);
+            }
+            let ws = w;
+            assert!(ws.last().unwrap() - ws[4] < 0.5, "a coluna da direita cresceu com {id}: {} -> {}", ws[4], ws.last().unwrap());
+        }
+    }
+
     /// Auditoria visual (docs/UI_AUDITORIA.md): a janela inteira em cada tela principal.
     /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_da_janela`
     #[test]
