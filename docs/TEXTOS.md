@@ -1206,9 +1206,9 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `opcao.rain` | Chuva | |
 | `opcao.explosion` | Explosão | |
 | `opcao.water` | Água | respingo |
-| `opcao.tire_smoke` | Fumaça de pneu | ponha no carro: sai das rodas quando ele derrapa, freia forte ou arranca cantando pneu. Regra: qualquer estilo num objeto com Carro sai das rodas; fumaça de pneu segue a derrapagem, poeira e água seguem a velocidade |
+| `opcao.low_smoke` | Fumaça baixa | fumaça grossa rente ao chão; com "Sai de: Das rodas que derrapam" vira fumaça de derrapagem (antes `tire_smoke`) |
 | `opcao.impact` | Impacto | faísca e poeira quando algo bate |
-| `opcao.muzzle_flash` | Clarão de tiro | |
+| `opcao.flash` | Clarão | clarão curto para a frente (antes `muzzle_flash`) |
 | `opcao.sparkle` | Brilho | moeda, item; também a textura estrela |
 | `opcao.magic` | Magia | |
 | `opcao.heal` | Cura | |
@@ -1216,13 +1216,32 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `opcao.leaves` | Folhas | também a textura folha |
 | `opcao.fireflies` | Vaga-lumes | |
 | `opcao.mist` | Névoa | cachoeira, pântano |
-| `opcao.exhaust` | Escapamento | fumaça do cano do carro; ponha num objeto filho no lugar do cano |
+| `opcao.smoke_jet` | Jato de fumaça | baforadas para trás; num objeto filho no ponto de saída (antes `exhaust`) |
+| `opcao.flame_jet` | Jato de chama | chama curta e forte para trás, num objeto filho no ponto de saída |
+| `opcao.contact_sparks` | Faíscas de contato | faíscas onde o objeto encosta e raspa |
+| `opcao.lightning` | Raio | cada rajada vira um raio até o chão, com clarão |
+| `opcao.ground_glow` | Brilho no chão | mancha de luz colorida no chão embaixo do objeto |
 | `opcao.ring` | Anel | textura de onda que abre |
+| `opcao.tire_smoke` | Fumaça baixa | nome antigo de `low_smoke`; sai no commit da Sabrina (ela apaga esta linha e gera o textos.rs) |
+| `opcao.muzzle_flash` | Clarão | nome antigo de `flash`; sai no commit da Sabrina |
+| `opcao.exhaust` | Jato de fumaça | nome antigo de `smoke_jet`; sai no commit da Sabrina |
 | `campo.wind` | Vento | Configurações da cena; x, y, z em metros por segundo; move fumaça, chuva, neve e folhas juntos |
 | `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
 | `campo.burst` | Rajada | quantas saem de uma vez ao ligar |
 | `campo.color_end` | Cor final | a partícula muda de cor até sumir |
 | `campo.hit_ground` | Bate no chão | para no chão em vez de atravessar |
+| `campo.on_floor` | Nasce no chão | nasce no chão embaixo do objeto: respingo, anel |
+| `campo.delay` | Espera | segundos antes de começar a soltar |
+| `campo.on_hit` | Ao bater | ao bater no chão, solta partículas de outra camada: a faísca se parte, a gota respinga |
+| `campo.blink` | Piscar | vezes por segundo; 0 = não pisca |
+| `campo.bolt` | Vira raio | cada rajada vira um raio em zigue-zague do objeto até o chão |
+| `campo.emit_from` | Sai de | de onde as partículas nascem |
+| `campo.rate_by_speed` | Pela velocidade | velocidade (m/s) em que a taxa fica cheia; parado sai pouco; 0 = taxa fixa |
+| `campo.inherit` | Leva movimento | quanto da velocidade do objeto a partícula leva, de 0 a 1 |
+| `opcao.object` | Do objeto | Sai de |
+| `opcao.wheels` | Das rodas | Sai de; objeto com rodas |
+| `opcao.wheel_slip` | Das rodas que derrapam | Sai de; só das rodas que estão escorregando |
+| `opcao.contacts` | De onde encosta | Sai de; pontos onde o objeto toca outro |
 | `campo.color_mid` | Cor do meio | cor no meio da vida; o fogo vai de branco para laranja e depois vermelho |
 | `campo.turbulence` | Agitação | balanço irregular, como chama e fumaça ao vento |
 | `campo.light` | Luz ao redor | força da luz que o efeito solta, 0 = nenhuma; ilumina o chão e as paredes perto, acompanha o brilho e pisca com o fogo |
