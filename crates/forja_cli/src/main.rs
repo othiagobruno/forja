@@ -67,9 +67,16 @@ enum Cmd {
     },
     /// Confere se o computador tem o que precisa para gerar o app (SDK Android, Xcode, Rust) e diz como resolver
     Doctor { target: Option<mobile::Target> },
-    /// Ver no celular: gera o app de teste, instala no emulador Android ou no simulador de iPhone e liga
-    /// ao editor aberto (ou ao `forja live`): o que mudar na cena e nos scripts aparece la na hora
-    Device { target: mobile::Target, #[arg(long)] stream: bool },
+    /// Ver no celular (modo de teste): liga o emulador Android, instala o app de teste so quando o motor
+    /// muda e liga ao editor aberto (ou ao `forja live`): cena, scripts, imagens e sons mudam la na hora.
+    /// --restart volta o jogo ao comeco; --stop desliga (com --close-emulator fecha o emulador)
+    Device {
+        target: mobile::Target,
+        #[arg(long)] stream: bool,
+        #[arg(long)] restart: bool,
+        #[arg(long)] stop: bool,
+        #[arg(long, requires = "stop")] close_emulator: bool,
+    },
     /// Tempo real sem o editor: abre a porta do projeto e repassa o que muda no disco, ate Ctrl-C
     Live,
     /// Poe no projeto do jogo o pipeline que gera o app no GitHub Actions ou no Codemagic (so escreve o
@@ -112,8 +119,10 @@ async fn main() {
         Cmd::Build { target, stream: false } => mobile::build(&p, target),
         Cmd::Build { target, stream: true } => mobile::build_with(&p, target, &mut |e| println!("{e}")),
         Cmd::Doctor { target } => Ok(doctor::report(target)),
-        Cmd::Device { target, stream: false } => device::run_with(&p, target, &mut |_| {}),
-        Cmd::Device { target, stream: true } => device::run_with(&p, target, &mut |e| println!("{e}")),
+        Cmd::Device { target, stream, restart, stop, close_emulator } => {
+            let a = if stop { device::Action::Stop { close: close_emulator } } else if restart { device::Action::Restart } else { device::Action::Open };
+            device::act(&p, target, a, &mut |e| if stream { println!("{e}") })
+        }
         Cmd::Live => device::live(&p),
         Cmd::Ci { service, forja_ref, force } => ci::setup(&p, service, forja_ref, force),
         Cmd::Signing { keystore, alias } => signing::command(&p, keystore, alias),

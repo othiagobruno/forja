@@ -1,11 +1,14 @@
-//! "Ver no celular" (docs/TEMPO_REAL.md): gera o app de teste, instala no emulador Android ou no
-//! simulador de iPhone, liga o app ao editor aberto e abre o jogo. Dai em diante, o que muda no
-//! editor (ou pela IA, ou no disco) chega ao celular ao vivo, sem gerar de novo.
+//! "Ver no celular" = modo de teste (docs/TEMPO_REAL.md, UX_FLUXOS §16).
+//! Android: um app de teste do motor, igual para todos os jogos ("Forja Teste"), gerado so quando o
+//! motor muda e instalado so quando o emulador ainda nao tem essa versao. Ao abrir, ele baixa o
+//! projeto do editor pela porta do tempo real; dai em diante cena, script, imagem, modelo e som
+//! mudam ao vivo, sem gerar nem instalar de novo.
+//! Simulador de iPhone: ainda gera o app do jogo com a feature dev (fase 2).
 //! Aparelho de verdade fica para depois (decisao do usuario): aqui so emulador e simulador.
 use crate::mobile::{self, Target};
-use forja_core::live::{Hub, net};
+use forja_core::{Orientation, live::{Hub, net}};
 use serde_json::{Value, json};
-use std::{fs, io::Write, net::{Ipv4Addr, SocketAddr, TcpStream}, path::{Path, PathBuf}, process::{Command, Stdio}, time::{Duration, Instant}};
+use std::{fs, io::Write, net::{Ipv4Addr, SocketAddr, TcpStream}, os::unix::process::CommandExt, path::{Path, PathBuf}, process::{Command, Stdio}, time::{Duration, Instant}};
 
 /// Porta do editor aberto no projeto, se ele responde.
 pub fn editor_port(root: &Path) -> Option<u16> {
@@ -36,34 +39,180 @@ impl Out<'_> {
     }
 }
 
-/// Gera, instala e abre. Resultado: {"ok", "device", "port", ...} ou {"ok": false, "stage", "error"|"issues"}.
-pub fn run_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<Value, String> {
+/// O que o botao pediu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    /// "Ver no celular": liga, instala se precisar, conecta e mostra o jogo.
+    Open,
+    /// "Reiniciar jogo": volta ao comeco da cena, sem instalar nada.
+    Restart,
+    /// "Parar": desliga do editor; `close` fecha tambem o emulador.
+    Stop { close: bool },
+}
+
+/// Abre, reinicia ou para. Resultado: {"ok", "device", "port", ...} ou {"ok": false, "stage", "error"|"issues"}.
+pub fn act(root: &Path, t: Target, a: Action, on: &mut dyn FnMut(Value)) -> Result<Value, String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     if t == Target::AndroidRelease {
-        return Ok(json!({"ok": false, "stage": "validate", "error": "O pacote da loja nao abre no modo de desenvolvimento. Use o alvo android."}));
+        return Ok(json!({"ok": false, "stage": "validate", "error": "O pacote da loja nao abre no modo de teste. Use o alvo android."}));
     }
+    if t == Target::Android && a != Action::Open { return android_control(&root, a); }
     // Sem editor aberto o app abriria, mas nao receberia nada: avisa antes de gastar o build.
     let Some(port) = editor_port(&root) else {
         return Ok(json!({"ok": false, "stage": "live", "error": "Abra o projeto no editor (ou rode `forja live`) para o celular receber as mudancas ao vivo."}));
     };
+    if t == Target::Android { return android_open(&root, port, on); }
     let v = mobile::build_with(&root, t, on)?;
     if v["ok"] != true { return Ok(v); }
     let log = fs::OpenOptions::new().append(true).open(root.join(".forja/build.log")).ok();
     let mut o = Out { on, log };
     let p = forja_core::ops::load_project(&root)?;
-    let r = match t {
-        Target::Android => android(&mut o, v["apk"].as_str().unwrap_or(""), &p.bundle_id, port),
-        _ => ios(&mut o, v["app"].as_str().unwrap_or(""), &p.bundle_id, port),
-    };
-    match r {
+    match ios(&mut o, v["app"].as_str().unwrap_or(""), &p.bundle_id, port) {
         Ok(device) => {
-            let warning = (t == Target::IosSimulator).then(show_simulator).flatten();
+            let warning = show_simulator();
             if let Some(w) = warning { o.line("install", &format!("aviso: {w}")); }
             o.stage("done", "Abrindo o jogo no celular", 1.0);
             Ok(json!({"ok": true, "device": device, "port": port, "bundle_id": p.bundle_id, "log": root.join(".forja/build.log"),
                 "next": "Mude algo no editor: a cena e os scripts mudam no celular na hora.", "warning": warning}))
         }
         Err(e) => { o.line("install", &e); Ok(json!({"ok": false, "stage": "install", "error": e, "log": root.join(".forja/build.log")})) }
+    }
+}
+
+/// Pasta do app de teste (fora do projeto do jogo e fora do repositorio).
+fn dev_home() -> PathBuf {
+    std::env::var_os("FORJA_DEV_PLAYER_DIR").map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja/devplayer"))
+}
+/// Retrato e paisagem sao apps separados (a orientacao fica no AndroidManifest).
+fn dev_bundle(o: Orientation) -> &'static str { match o { Orientation::Portrait => "com.forja.player.dev", Orientation::Landscape => "com.forja.player.dev.paisagem" } }
+fn dev_abi() -> &'static str { if cfg!(target_arch = "x86_64") { "x86_64" } else { "arm64_v8a" } }
+
+/// Impressao digital do motor: muda quando muda o codigo que vai dentro do app de teste.
+pub fn engine_fingerprint(engine: &Path, o: Orientation) -> String {
+    let mut files = vec![];
+    fn walk(d: &Path, out: &mut Vec<PathBuf>) {
+        let Ok(rd) = fs::read_dir(d) else { return };
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = e.file_name();
+            if name.to_string_lossy().starts_with('.') || name == "target" { continue; }
+            if p.is_dir() { walk(&p, out) } else { out.push(p) }
+        }
+    }
+    for d in ["crates/forja_core", "crates/forja_runtime", "crates/forja_player", "templates/android"] { walk(&engine.join(d), &mut files); }
+    for f in ["Cargo.toml", "Cargo.lock", "crates/forja_cli/src/native.rs", "crates/forja_cli/src/mobile.rs"] { files.push(engine.join(f)); }
+    files.sort();
+    let mut all = format!("{:?}|{}|", o, dev_abi()).into_bytes();
+    for f in files {
+        all.extend(f.strip_prefix(engine).unwrap_or(&f).to_string_lossy().as_bytes());
+        all.extend(fs::read(&f).unwrap_or_default());
+    }
+    net::file_hash(&all)
+}
+
+/// O APK de teste para a orientacao do jogo: o que ja existe, ou gera de novo se o motor mudou.
+/// Devolve (apk, impressao digital, gerou agora).
+fn dev_apk(o: &mut Out, orientation: Orientation) -> Result<(PathBuf, String, bool), String> {
+    let dir = dev_home().join(match orientation { Orientation::Portrait => "retrato", Orientation::Landscape => "paisagem" });
+    let fp = engine_fingerprint(&mobile::engine_dir(), orientation);
+    let stamp = dir.join(".forja/devplayer.fp");
+    if fs::read_to_string(&stamp).is_ok_and(|s| s.trim() == fp) && let Some(a) = find_apk(&dir) { return Ok((a, fp, false)); }
+    if !dir.join("forja.json").is_file() {
+        fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        forja_core::ops::create_project(&dir, "Forja Teste", dev_bundle(orientation))?;
+    }
+    // Arquitetura do emulador deste Mac so: gera mais rapido e o app fica menor.
+    let f = dir.join("forja.json");
+    let mut v: Value = serde_json::from_str(&fs::read_to_string(&f).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    forja_core::ops::merge(&mut v, &json!({"orientation": orientation, "android": {"abis": [dev_abi()]}}));
+    forja_core::ops::write(&f, &serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?)?;
+    o.stage("build", "Preparando o app de teste (so na primeira vez ou quando o motor muda)", 0.1);
+    let mut fwd = |e: Value| (o.on)(e);
+    let r = mobile::build_with(&dir, Target::Android, &mut fwd)?;
+    if r["ok"] != true { return Err(r["error"].as_str().map(String::from).unwrap_or_else(|| format!("o app de teste nao gerou: {r}"))); }
+    let a = r["apk"].as_str().map(PathBuf::from).filter(|p| p.is_file()).or_else(|| find_apk(&dir)).ok_or("o build terminou sem APK")?;
+    let _ = fs::write(&stamp, &fp);
+    Ok((a, fp, true))
+}
+fn find_apk(dir: &Path) -> Option<PathBuf> {
+    let d = dir.join(".forja/build");
+    let mut found = None;
+    fn walk(d: &Path, found: &mut Option<PathBuf>) {
+        for e in fs::read_dir(d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() { walk(&p, found) } else if p.extension().is_some_and(|x| x == "apk") { *found = Some(p) }
+        }
+    }
+    walk(&d, &mut found);
+    found
+}
+
+/// Clique em "Ver no celular" no Android.
+fn android_open(root: &Path, port: u16, on: &mut dyn FnMut(Value)) -> Result<Value, String> {
+    let t0 = Instant::now();
+    let _ = fs::create_dir_all(root.join(".forja"));
+    let log = fs::OpenOptions::new().create(true).append(true).open(root.join(".forja/build.log")).ok();
+    let mut o = Out { on, log };
+    let p = forja_core::ops::load_project(root)?;
+    let fail = |o: &mut Out, stage: &str, e: String| { o.line(stage, &e); Ok(json!({"ok": false, "stage": stage, "error": e, "log": root.join(".forja/build.log")})) };
+    // O emulador liga enquanto o app de teste e gerado (quando precisa gerar).
+    o.stage("install", "Procurando o emulador Android", 0.02);
+    let mut booting = None;
+    let serial = match android_devices().into_iter().next() {
+        Some(s) => Some(s),
+        None => match launch_emulator(&mut o) { Ok(avd) => { booting = Some(avd); None } Err(e) => return fail(&mut o, "install", e) },
+    };
+    let (apk, fp, built) = match dev_apk(&mut o, p.orientation) { Ok(x) => x, Err(e) => return fail(&mut o, "build", e) };
+    let serial = match serial {
+        Some(s) => s,
+        None => match wait_emulator(&mut o, booting.as_deref().unwrap_or("")) { Ok(s) => s, Err(e) => return fail(&mut o, "install", e) },
+    };
+    let id = dev_bundle(p.orientation);
+    let a = |args: &[&str]| { let mut c = Command::new(adb()); c.arg("-s").arg(&serial).args(args); c };
+    let marks = dev_home().join("instalado.json");
+    let mut installed: Value = fs::read_to_string(&marks).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_else(|| json!({}));
+    let key = format!("{serial}/{id}");
+    let has = a(&["shell", "pm", "path", id]).output().is_ok_and(|x| x.status.success() && !x.stdout.is_empty());
+    let install = !has || installed[&key] != fp.as_str();
+    if install {
+        o.stage("install", "Instalando o app de teste no emulador", 0.9);
+        if let Err(e) = o.run("install", "instalar o app de teste", &mut a(&["install", "-r", &apk.to_string_lossy()])) { return fail(&mut o, "install", e); }
+        installed[&key] = json!(fp);
+        let _ = fs::write(&marks, installed.to_string());
+    }
+    // O app procura o editor em 127.0.0.1:47800 do aparelho; o adb leva essa porta ate o editor.
+    o.stage("connect", "Ligando o app ao editor", 0.95);
+    if let Err(e) = o.run("connect", "ligar o app ao editor", &mut a(&["reverse", &format!("tcp:{ANDROID_PORT}"), &format!("tcp:{port}")])) { return fail(&mut o, "connect", e); }
+    // App novo: fecha o antigo. Mesmo app ja aberto: so traz para a frente (o jogo continua).
+    if install { let _ = a(&["shell", "am", "force-stop", id]).output(); }
+    if let Err(e) = o.run("connect", "abrir o jogo", &mut a(&["shell", "monkey", "-p", id, "-c", "android.intent.category.LAUNCHER", "1"])) { return fail(&mut o, "connect", e); }
+    o.stage("done", "Abrindo o jogo no emulador", 1.0);
+    Ok(json!({"ok": true, "device": serial, "port": port, "bundle_id": id, "built": built, "installed": install,
+        "ms": t0.elapsed().as_millis() as u64, "log": root.join(".forja/build.log"),
+        "next": "Mude algo no editor: cena, scripts, imagens e sons chegam ao emulador na hora."}))
+}
+
+/// "Reiniciar jogo" e "Parar" no Android.
+fn android_control(root: &Path, a: Action) -> Result<Value, String> {
+    let p = forja_core::ops::load_project(root)?;
+    let id = dev_bundle(p.orientation);
+    let Some(serial) = android_devices().into_iter().next() else { return Ok(json!({"ok": true, "running": false})) };
+    let c = |args: &[&str]| Command::new(adb()).arg("-s").arg(&serial).args(args).stdin(Stdio::null()).output();
+    let _ = c(&["shell", "am", "force-stop", id]);
+    match a {
+        Action::Restart => {
+            if let Some(port) = editor_port(root) { let _ = c(&["reverse", &format!("tcp:{ANDROID_PORT}"), &format!("tcp:{port}")]); }
+            let o = c(&["shell", "monkey", "-p", id, "-c", "android.intent.category.LAUNCHER", "1"]).map_err(|e| e.to_string())?;
+            if !o.status.success() { return Ok(json!({"ok": false, "error": "O app de teste nao esta instalado. Clique em Ver no celular."})); }
+            Ok(json!({"ok": true, "device": serial, "restarted": true}))
+        }
+        Action::Stop { close } => {
+            let _ = c(&["reverse", "--remove", &format!("tcp:{ANDROID_PORT}")]);
+            if close && serial.starts_with("emulator-") { let _ = c(&["emu", "kill"]); }
+            Ok(json!({"ok": true, "device": serial, "stopped": true, "emulator_closed": close && serial.starts_with("emulator-")}))
+        }
+        Action::Open => unreachable!(),
     }
 }
 
@@ -78,40 +227,30 @@ fn android_devices() -> Vec<String> {
     d
 }
 
-fn android(o: &mut Out, apk: &str, id: &str, port: u16) -> Result<String, String> {
-    o.stage("install", "Procurando o emulador Android", 0.97);
-    let serial = match android_devices().into_iter().next() {
-        Some(s) => s,
-        None => start_emulator(o)?,
-    };
-    o.stage("install", "Instalando no emulador", 0.98);
-    let a = |args: &[&str]| { let mut c = Command::new(adb()); c.arg("-s").arg(&serial).args(args); c };
-    o.run("install", "instalar o app", &mut a(&["install", "-r", apk]))?;
-    // O app procura o editor em 127.0.0.1:47800 do aparelho; o adb leva essa porta ate o editor.
-    o.run("install", "ligar o app ao editor", &mut a(&["reverse", &format!("tcp:{}", crate::device::ANDROID_PORT), &format!("tcp:{port}")]))?;
-    let _ = o.run("install", "fechar a versao anterior", &mut a(&["shell", "am", "force-stop", id]));
-    o.run("install", "abrir o jogo", &mut a(&["shell", "monkey", "-p", id, "-c", "android.intent.category.LAUNCHER", "1"]))?;
-    Ok(serial)
-}
-
 /// Mesma porta do forja_player::dev (o player nao e dependencia da CLI).
 pub const ANDROID_PORT: u16 = 47800;
 
-/// Liga o primeiro emulador criado no Android Studio e espera ele terminar de iniciar.
-fn start_emulator(o: &mut Out) -> Result<String, String> {
+/// Liga o primeiro emulador criado no Android Studio, solto do editor (fica aberto ate o "Parar").
+fn launch_emulator(o: &mut Out) -> Result<String, String> {
     let emu = mobile::android_sdk().join("emulator/emulator");
     let list = Command::new(&emu).arg("-list-avds").output().map_err(|_| "Nenhum emulador Android ligado e o emulador do SDK nao foi encontrado. Rode: forja doctor android".to_string())?;
     let avd = String::from_utf8_lossy(&list.stdout).lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with("INFO")).map(String::from)
         .ok_or("Nenhum emulador criado. No Android Studio: Device Manager > Create Virtual Device.")?;
-    o.stage("install", &format!("Ligando o emulador {avd} (pode levar um minuto)"), 0.97);
-    Command::new(&emu).args(["-avd", &avd]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|e| format!("ligar o emulador: {e}"))?;
+    o.stage("install", &format!("Ligando o emulador {avd} (pode levar um minuto)"), 0.05);
+    Command::new(&emu).args(["-avd", &avd, "-no-boot-anim"]).process_group(0)
+        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|e| format!("ligar o emulador: {e}"))?;
+    Ok(avd)
+}
+/// Espera o emulador terminar de iniciar.
+fn wait_emulator(o: &mut Out, avd: &str) -> Result<String, String> {
+    o.stage("install", &format!("Esperando o emulador {avd} terminar de ligar"), 0.85);
     let t = Instant::now();
     while t.elapsed() < Duration::from_secs(240) {
-        std::thread::sleep(Duration::from_secs(2));
         if let Some(s) = android_devices().into_iter().find(|s| s.starts_with("emulator-")) {
             let boot = Command::new(adb()).args(["-s", &s, "shell", "getprop", "sys.boot_completed"]).output();
             if boot.is_ok_and(|b| String::from_utf8_lossy(&b.stdout).trim() == "1") { return Ok(s); }
         }
+        std::thread::sleep(Duration::from_secs(1));
     }
     Err(format!("O emulador {avd} nao terminou de iniciar em 4 minutos."))
 }
@@ -187,8 +326,15 @@ mod tests {
         let d = std::env::temp_dir().join(format!("forja-device-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         forja_core::ops::create_project(&d, "Teste", "com.teste.jogo").unwrap();
-        let v = run_with(&d, Target::Android, &mut |_| {}).unwrap();
+        let v = act(&d, Target::Android, Action::Open, &mut |_| {}).unwrap();
         assert_eq!(v["stage"], "live");
         let _ = fs::remove_dir_all(&d);
+    }
+    #[test]
+    fn impressao_do_motor_muda_com_a_orientacao_e_e_estavel() {
+        let e = mobile::engine_dir();
+        let a = engine_fingerprint(&e, Orientation::Portrait);
+        assert_eq!(a, engine_fingerprint(&e, Orientation::Portrait));
+        assert_ne!(a, engine_fingerprint(&e, Orientation::Landscape));
     }
 }
