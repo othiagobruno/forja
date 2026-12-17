@@ -1,0 +1,16 @@
+Make 5 building facade textures for a small city car-chase game. Each is wrapped on all sides of a box building, so it must be a flat, straight-on orthographic front view (no perspective, no sky, no ground, no street, no sidewalk, no people, no cars, nothing outside the wall) that fills the whole canvas edge to edge. Left and right edges must tile seamlessly with each other (the wall continues around the corner).
+
+Files, each exactly 256x512 px (width x height), opaque RGB PNG:
+- out/predio0.png: red-brown brick apartment building, 5 floors of windows with white frames, a few windows with warm interior light.
+- out/predio1.png: beige/cream plastered building with small balconies and wooden shutters, Brazilian city style.
+- out/predio2.png: modern office building with blue-tinted glass panels and thin metal mullions.
+- out/predio3.png: colorful painted building (teal or mustard) with simple window trims, a few air-conditioner units.
+- out/predio4.png: gray concrete building with a regular grid of windows.
+Every facade: the bottom ~1/6 is a ground floor with shop fronts or doors (no readable text or logos on signs), and above it a regular grid of windows; at most a few lit windows. Consistent daylight from the top-left, the same scale across all five (similar window size and floor height, about 5-6 floors above the ground floor), realistic but clean and slightly stylized for a mobile game, readable when small.
+Suggested method: generate each facade at high resolution with the image tool (ask for a flat orthographic elevation), crop to a 1:2 aspect ratio, resize to 256x512 with a high-quality filter, and fix the left/right seam with Python (verify by tiling 2x horizontally).
+
+General rules (apply to everything):
+- Create the artwork with your built-in image generation tool. Do not draw the art procedurally with code. You MAY use Python only to post-process the generated images (crop, resize, palette-reduce, make seamless, assemble a sheet, verify). Python with Pillow and numpy is at: PYTHON_AQUI (use that interpreter; do not install anything).
+- All art must be 100% original: no existing game characters, logos, brands, text, letters, numbers, watermarks or signatures.
+- Work only inside the current directory. Save the final files in ./out/ with the exact names and pixel sizes requested. Also save ./out/preview.png: all final files side by side on a dark gray background, scaled up 4x with nearest neighbor, so a human can review them.
+- Before finishing, verify each final file with Python (size, mode, alpha where required) and print a short report. If something is wrong, fix it and verify again.

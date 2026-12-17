@@ -6,6 +6,7 @@ for d in ("scenes", "scripts", "models", "images", "sounds"): os.makedirs(d, exi
 
 # ---------- texturas ----------
 def png(path, w, h, px):
+    if os.path.exists(path): return  # texturas reais (Codex) ja estao no projeto; apague o arquivo para voltar a procedural
     raw = b"".join(b"\0" + bytes(v for x in range(w) for v in px(x, y)) for y in range(h))
     c = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
     open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + c(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + c(b"IDAT", zlib.compress(raw, 9)) + c(b"IEND", b""))
@@ -158,6 +159,7 @@ g.save("models/poste.glb", {"metal": ((70, 74, 80), .6, .5, 0), "lampada": ((255
 # ---------- sons ----------
 SR = 22050
 def wav(path, secs, f):
+    if os.path.exists(path) or os.path.exists(path[:-4] + ".ogg"): return  # sons reais (ElevenLabs) ja estao no projeto; apague o arquivo para voltar ao sintetizado
     n = int(secs * SR); s = [f(i / SR) for i in range(n)]; m = max(map(abs, s)) or 1
     with wave.open(path, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(b"".join(struct.pack("<h", int(v / m * 29000)) for v in s))
@@ -242,7 +244,7 @@ for k, p in ((1, [-2.2, .75, 46]), (2, [2.4, .75, 53])):
 # Caixas de papelao no caminho: o heroi atravessa em camera lenta.
 for k in range(12):
     add(f"caixa{k}", [54 + (k % 4 - 1.5) * 1.0, .42 + (k // 4) * .82, -120], {"mesh": box([.8, .8, .8], color="#b98a56", roughness=.95), "rigidbody": {"kind": "dynamic", "mass": 6}, "collider": {}})
-add("trilha", [0, 0, 0], {"audio": {"path": "sounds/musica.wav", "volume": .5, "looped": True}})
+add("trilha", [0, 0, 0], {"audio": {"path": "sounds/musica.ogg", "volume": .5, "looped": True}})
 o = add("sirene", [0, 0, 0], {"audio": {"path": "sounds/sirene.wav", "volume": .22, "looped": True}}); o["active"] = False  # molde: a policia liga com create()
 add("motor", [0, 0, 0], {"audio": {"path": "sounds/motor.wav", "volume": .28, "looped": True}})
 json.dump({"settings": {"ambient_brightness": 850, "sky": "gradient", "ambient_from_sky": True, "horizon_color": "#f3d2a6", "fog_start": 40, "fog_end": 240}, "objects": objs}, open("scenes/main.scene.json", "w"), indent=1)

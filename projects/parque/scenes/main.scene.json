@@ -13424,7 +13424,7 @@
    ],
    "components": {
     "audio": {
-     "path": "sounds/musica.wav",
+     "path": "sounds/musica.ogg",
      "volume": 0.5,
      "looped": true
     }

@@ -1,0 +1,14 @@
+Make the default 2D player sprite sheet for a game engine's "animated sprite" starter object.
+
+Final file: out/boneco.png, exactly 128x64 pixels, RGBA, fully transparent background. It is a grid of 4 columns x 2 rows of 32x32 frames (frame index goes left to right, top row first).
+- Frames 0-3 (top row): a smooth 4-frame walk cycle, facing right.
+- Frames 4-7 (bottom row): a 4-frame jump: crouch/anticipation, take-off stretch, airborne tuck, falling with legs ready to land. Facing right.
+Character: a cute, friendly little original adventurer, chunky proportions (big head), short brown hair, blue shirt (main color close to #3B82F6), dark pants, small boots. Readable silhouette, 1px dark outline, simple 3-tone shading, light from top-left.
+Pixel-art rules: crisp hard pixels, no anti-aliasing, no blur; alpha only 0 or 255; at most ~16 colors; exactly the same character, palette and size in every frame. The character is about 26-28 px tall in standing frames, horizontally centered in each 32x32 cell, feet touching the bottom pixel row (y=31) in the walk frames and in the crouch frame. Nothing may touch or cross a cell border except the feet on the bottom row.
+Suggested method: generate a clean high-resolution pixel-art sheet or each pose with the image tool on a flat solid background, remove the background, downscale each pose with nearest neighbor to fit the 32x32 cell, snap colors to a small palette, align to the baseline, and assemble the 128x64 sheet.
+
+General rules (apply to everything):
+- Create the artwork with your built-in image generation tool. Do not draw the art procedurally with code. You MAY use Python only to post-process the generated images (crop, resize, palette-reduce, make seamless, assemble a sheet, verify). Python with Pillow and numpy is at: PYTHON_AQUI (use that interpreter; do not install anything).
+- All art must be 100% original: no existing game characters, logos, brands, text, letters, numbers, watermarks or signatures.
+- Work only inside the current directory. Save the final files in ./out/ with the exact names and pixel sizes requested. Also save ./out/preview.png: all final files side by side on a dark gray background, scaled up 4x with nearest neighbor, so a human can review them.
+- Before finishing, verify each final file with Python (size, mode, alpha where required) and print a short report. If something is wrong, fix it and verify again.

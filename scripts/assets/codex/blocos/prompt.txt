@@ -1,0 +1,20 @@
+Make the default 2D tileset for a game engine's "tile map" starter object (a side-view platformer).
+
+Final file: out/blocos.png, exactly 128x64 pixels, RGBA. It is a grid of 4 columns x 2 rows of 32x32 tiles (index left to right, top row first):
+0 = ground top: dirt with a grass top edge (grass occupies the top ~8 px with a few blades hanging). Must tile seamlessly left-right with itself.
+1 = dirt fill: the same dirt as tile 0 without grass. Must tile seamlessly in all 4 directions, and its top edge must continue tile 0's bottom edge without a visible seam.
+2 = brick block: orange-red bricks with light mortar, solid platform block. Seamless left-right.
+3 = wooden crate: brown planks with a darker frame and a diagonal brace.
+4 = small fluffy white cloud on TRANSPARENT background (decoration).
+5 = small pink flower with a green stem on TRANSPARENT background, sitting on the bottom row of the tile.
+6 = row of gray metal spikes pointing up on TRANSPARENT background, sitting on the bottom row of the tile.
+7 = shiny gold coin on TRANSPARENT background, centered.
+Tiles 0-3 are fully opaque (alpha 255 everywhere). Tiles 4-7 have alpha only 0 or 255.
+Style: bright, friendly modern pixel art, 1px darker outlines where it helps, simple 3-tone shading, light from top-left, crisp hard pixels, no anti-aliasing, no blur, cohesive palette across all tiles.
+Suggested method: generate each tile (or the whole set) with the image tool at high resolution in pixel-art style, downscale with nearest neighbor to 32x32, snap colors to a small shared palette, fix the seams of tiles 0-2 with Python (check by tiling 3x3 or 3x1), and assemble.
+
+General rules (apply to everything):
+- Create the artwork with your built-in image generation tool. Do not draw the art procedurally with code. You MAY use Python only to post-process the generated images (crop, resize, palette-reduce, make seamless, assemble a sheet, verify). Python with Pillow and numpy is at: PYTHON_AQUI (use that interpreter; do not install anything).
+- All art must be 100% original: no existing game characters, logos, brands, text, letters, numbers, watermarks or signatures.
+- Work only inside the current directory. Save the final files in ./out/ with the exact names and pixel sizes requested. Also save ./out/preview.png: all final files side by side on a dark gray background, scaled up 4x with nearest neighbor, so a human can review them.
+- Before finishing, verify each final file with Python (size, mode, alpha where required) and print a short report. If something is wrong, fix it and verify again.

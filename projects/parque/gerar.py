@@ -6,6 +6,7 @@ for d in ("scenes", "scripts", "models", "images", "sounds"): os.makedirs(d, exi
 sin, cos, pi, tau = math.sin, math.cos, math.pi, math.tau
 
 def png(path, w, h, px):
+    if os.path.exists(path): return  # texturas reais (Codex) ja estao no projeto; apague o arquivo para voltar a procedural
     raw = b"".join(b"\0" + bytes(v for x in range(w) for v in px(x, y)) for y in range(h))
     c = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
     open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + c(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + c(b"IDAT", zlib.compress(raw, 9)) + c(b"IEND", b""))
@@ -214,6 +215,7 @@ m.save("models/banco.glb")
 # ---------- sons ----------
 SR = 22050
 def wav(path, secs, f):
+    if os.path.exists(path) or os.path.exists(path[:-4] + ".ogg"): return  # sons reais (ElevenLabs) ja estao no projeto; apague o arquivo para voltar ao sintetizado
     n = int(secs * SR); s = [f(i / SR) for i in range(n)]; m = max(map(abs, s)) or 1
     with wave.open(path, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(b"".join(struct.pack("<h", int(v / m * 27000)) for v in s))
 def hz(n): return 440 * 2 ** ((n - 69) / 12)
@@ -299,7 +301,7 @@ for k in range(14):
     a, r = k * 2.4, .7 * math.sqrt(k) + .4; x, z = -1.5 + r * cos(a), 6.8 + r * sin(a) * .8
     add(f"passaro{k}", [x, .19, z], {"model": {"path": f"models/{'andorinha' if k % 3 == 0 else 'pomba'}.glb", "animation": "parado", "animation_speed": round(.8 + (k * 37 % 10) / 20, 2)}, "script": {"path": "scripts/passaro.rhai", "params": {"n": k}}}, [0, k * 77 % 360, 0])
 for k, (x, z) in enumerate(((-4, 4), (3, 3.4), (7, -1), (-9, -3), (12, 3), (-14, -8))): add(f"borboleta{k}", [x, 1.0, z], {"model": {"path": "models/borboleta.glb", "animation": "voar"}, "script": {"path": "scripts/borboleta.rhai"}})
-add("trilha_sonora", [0, 0, 0], {"audio": {"path": "sounds/musica.wav", "volume": .5, "looped": True}})
+add("trilha_sonora", [0, 0, 0], {"audio": {"path": "sounds/musica.ogg", "volume": .5, "looped": True}})
 add("ambiente", [0, 0, 0], {"audio": {"path": "sounds/passaros.wav", "volume": .14, "looped": True}})
 json.dump({"settings": {"sky_color": "#7fbdf0", "horizon_color": "#e6f0ea", "sky": "gradient", "ambient_brightness": 900, "fog_start": 45, "fog_end": 190}, "objects": objs}, open("scenes/main.scene.json", "w"), indent=1)
 json.dump({"name": "Parque", "bundle_id": "com.forja.parque", "version": "0.1.0", "start_scene": "main", "orientation": "portrait"}, open("forja.json", "w"), indent=2)
