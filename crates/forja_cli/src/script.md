@@ -51,6 +51,12 @@ fn replay() { camera_shot("carro", "low"); set_time_scale(0.3); after(1.5, "norm
 fn normal() { set_time_scale(1.0); camera_shot("carro", "chase", 0.8); }
 ```
 ```rust
+// Impacto com peso e diretor automatico: a camera corta sozinha e faz camera lenta quando a policia passa raspando.
+fn on_start() { camera_director("carro", #{shots: ["chase", "side", "low", "top"], min: 2.0, max: 4.0, rivals: ["policia1"]}); }
+fn on_collision(other) { if has_tag(other, "parede") { shake("batida"); hit_stop(0.08); } }
+fn explodir() { shake("explosao"); camera_focus("tanque"); }
+```
+```rust
 // Luz e visual: anoitece ao entrar na caverna, tochas piscam e o menu baixa a qualidade.
 fn on_collision(other) {
     if other == "caverna" { set_visual("noite"); light_flicker("tocha", 0.4, 3); }
