@@ -613,6 +613,16 @@ pub mod campo {
     pub const TURN_SMOOTH: &str = "Curva suave";
     /// `campo.lean`
     pub const LEAN: &str = "Inclinação";
+    /// `campo.player_orbit`
+    pub const PLAYER_ORBIT: &str = "Girar no dedo";
+    /// `campo.look_action`
+    pub const LOOK_ACTION: &str = "Joystick giro";
+    /// `campo.recenter`
+    pub const RECENTER: &str = "Voltar atrás";
+    /// `campo.auto_focus`
+    pub const AUTO_FOCUS: &str = "Foco no alvo";
+    /// `campo.focus`
+    pub const FOCUS: &str = "Objeto em foco";
     /// `campo.look_height`
     pub const LOOK_HEIGHT: &str = "Altura olhar";
     /// `campo.look_smooth`
@@ -3101,6 +3111,11 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.behind", campo::BEHIND),
     ("campo.turn_smooth", campo::TURN_SMOOTH),
     ("campo.lean", campo::LEAN),
+    ("campo.player_orbit", campo::PLAYER_ORBIT),
+    ("campo.look_action", campo::LOOK_ACTION),
+    ("campo.recenter", campo::RECENTER),
+    ("campo.auto_focus", campo::AUTO_FOCUS),
+    ("campo.focus", campo::FOCUS),
     ("campo.look_height", campo::LOOK_HEIGHT),
     ("campo.look_smooth", campo::LOOK_SMOOTH),
     ("campo.fade_in", campo::FADE_IN),
