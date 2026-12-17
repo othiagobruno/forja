@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Motor de jogos mobile em Rust, feito para criar junto com a sua IA.</b><br>
-  Editor de computador, cenas em JSON, scripts em Rhai, física, e build para Android e iPhone.
+  Editor de computador, cenas em JSON, scripts em Rhai, física e geração do app para Android e iPhone.
 </p>
 
 <p align="center">
@@ -30,10 +30,11 @@
 - **Feito para trabalhar com IA.** Todo o projeto é texto: cenas em JSON e lógica em Rhai. A IA
   conecta pelo MCP, cria e muda objetos, escreve scripts, joga o jogo sem janela e confere o
   resultado. O que ela muda aparece no editor na hora, e **⌘Z desfaz**.
-- **Fluxo conhecido.** Quem já usou Unity se acha: hierarquia, inspetor, componentes, cena e jogo,
+- **Fluxo conhecido.** Quem já usou Unity se sente em casa: hierarquia, inspetor, componentes, cena e jogo,
   Jogar/Pausar/Parar, mover/girar/escala (W/E/R).
-- **Mobile de verdade.** Gera APK de Android e app de iPhone a partir do mesmo projeto, com
-  joystick, botões, texto e barras prontos para tela de toque.
+- **Feito para celular.** O mesmo projeto gera o app de Android (APK para testar e AAB para a
+  Google Play) e o app para o simulador do iPhone, com joystick, botões, texto e barras prontos
+  para tela de toque. iPhone de verdade e envio às lojas estão em andamento.
 - **Leve e rápido.** Rust + Bevy, física avian3d, scripts com limite de tempo e memória. Parado, o
   editor quase não gasta bateria.
 - **Livre.** Código aberto sob GPL-3.0-or-later.
@@ -44,7 +45,7 @@
 |---|---|
 | ![Editor de código](docs/img/codigo.png) | ![Painel da IA](docs/img/ia.png) |
 
-| Gerar app: checagem do computador e build com log ao vivo |
+| Gerar app: o que falta no computador e o andamento ao vivo |
 |---|
 | ![Painel Gerar app](docs/img/build.png) |
 
@@ -58,7 +59,7 @@
 | Código | várias abas, realce de Rhai, buscar e substituir, ir para linha, autocompletar com a assinatura de cada função, aviso de função inexistente |
 | Componentes | `mesh`, `model` (glTF), `sprite`, `light`, `camera`, `rigidbody`, `collider`, `vehicle`, `joint`, `script`, `audio`, `particles`, `trail`, `text`, `button`, `joystick`, `bar` |
 | IA | servidor MCP (`forja mcp`) com guia, criar projeto, ler e editar cena, gravar script, conferir, rodar com roteiro e fotos, histórico e desfazer, build e diagnóstico |
-| Build | APK de Android e app para o simulador de iPhone, ícone e versão do projeto, diagnóstico do ambiente (`forja doctor`) |
+| Gerar app | APK de Android para testar, AAB assinado para a Google Play, app para o simulador do iPhone, ícone e versão do projeto, diagnóstico do computador (`forja doctor`) |
 | Testes | `forja run` joga sem janela com um roteiro (ou um bot) e confere expressões; mesma semente, mesmo resultado |
 
 Em andamento: visual 2.0 do editor ([`docs/BRASA_2.md`](docs/BRASA_2.md)), tudo em tempo real
@@ -75,6 +76,8 @@ AdMob, compras e login ([`docs/SERVICOS_MOBILE.md`](docs/SERVICOS_MOBILE.md)).
 - Para Android: Android Studio com SDK e NDK, Java 17+ e `cargo-ndk`.
 - Para iPhone: Xcode.
 - `forja doctor` diz o que falta no seu computador e como resolver.
+- Contas, chaves e lojas (Apple, Google Play, celular no cabo): passo a passo em
+  [`docs/guias/`](docs/guias/README.md).
 
 ### Rodar o editor
 
@@ -115,7 +118,9 @@ forja -p meujogo guide script              # manual dos scripts
 forja -p meujogo check                     # confere cenas e scripts
 forja -p meujogo run '{"frames": 300}'     # joga 5 s sem janela e devolve erros e fotos
 forja -p meujogo play                      # abre o jogo numa janela
-forja -p meujogo build android             # gera o APK (ou ios_simulator)
+forja -p meujogo build android             # gera o APK para testar (ou ios_simulator)
+forja -p meujogo signing --keystore ~/ChavesAndroid/meujogo.jks --alias upload  # chave da Play
+forja -p meujogo build android_release     # gera o AAB assinado para a Google Play (não envia)
 forja doctor                               # o que falta no computador para gerar o app
 forja -p meujogo mcp                       # servidor MCP para a IA
 ```
@@ -154,7 +159,8 @@ fn on_update(dt) {
 | `forja_cli` | o binário `forja`: linha de comando, servidor MCP e build mobile |
 
 Documentos de projeto ficam em [`docs/`](docs/): design system, plano da interface, fluxos de UX,
-textos, plano de testes, tempo real e serviços mobile.
+textos, plano de testes, tempo real e serviços mobile. Os guias para quem usa o Forja ficam em
+[`docs/guias/`](docs/guias/README.md).
 
 ## Contribuindo
 
