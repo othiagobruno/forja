@@ -37,6 +37,12 @@ fn on_collision(other) {
 fn proxima() { load_scene("fase2"); }   // na fase2: fade_screen("#000000", 0.0, 0.8) ou camera_rig com fade_in
 ```
 ```rust
+// Trilho de camera: abertura que passeia pela ilha e so depois libera o jogador.
+fn on_start() { play_rail("passeio"); after(6.0, "comecar"); }
+fn on_tap() { stop_rail(); }   // tocar pula a abertura
+fn comecar() { set_var("state", "play"); }
+```
+```rust
 // Particulas: tocha com fogo continuo, poeira no pouso e explosao avulsa no inimigo.
 fn on_start() { set_emitter("tocha", "fogo"); }
 fn on_collision(other) {

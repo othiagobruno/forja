@@ -4,7 +4,11 @@
 //! A camera guarda a pose "de casa" (a que seguir e olhar calculam) separada da que aparece: a tremida e a
 //! troca de camera se somam por cima e nunca entram na conta do seguir. Quem mexe na camera por fora (script,
 //! move_to) vira a nova casa. No editor parado nada disto roda.
+//!
+//! O trilho (`camera_rail`) leva a camera por pontos numa curva suave (Catmull-Rom), com velocidade igual em
+//! todo o caminho; no fim volta para casa em `blend_time` segundos.
 use crate::*;
+use forja_core::curve::Curve as Curva;
 use std::time::{Duration, Instant};
 
 /// Pedido de script para a camera.
@@ -16,20 +20,61 @@ pub enum Order {
     Shake(f32, f32),
     Zoom(f32, f32),
     /// Vai para o ponto de vista deste objeto em tantos segundos; o id da propria camera volta para casa.
-    To(String, f32, tween::Ease),
+    To(String, f32, Curva),
     /// Cor, alfa final e segundos.
     Fade([f32; 3], f32, f32),
+    /// Passeio pelo trilho deste objeto.
+    Rail(String),
+    /// Para o passeio e volta para casa.
+    RailStop,
 }
+/// Objeto com trilho que comeca sozinho quando o jogo roda.
+#[derive(Component)]
+pub struct PendingRail;
 
 /// O que `camera_info()` le no script.
 #[derive(Clone, Default)]
-pub struct Info { pub zoom: f32, pub shake: f32, pub fade: f32, pub view: String, pub follow: String, pub look: String }
+pub struct Info { pub zoom: f32, pub shake: f32, pub fade: f32, pub view: String, pub follow: String, pub look: String, pub rail: String }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Lens { Fov, Ortho, Other }
 
 /// Troca de camera. Comeco e lente se acertam no primeiro quadro, com a camera ja medida.
-struct Shot { id: String, to: Option<Entity>, from: Option<Transform>, lens: Option<(bool, f32)>, lens_from: f32, lens_to: f32, at: f32, secs: f32, ease: tween::Ease }
+struct Shot { id: String, to: Option<Entity>, from: Option<Transform>, lens: Option<(bool, f32)>, lens_from: f32, lens_to: f32, at: f32, secs: f32, ease: Curva }
+
+/// Passeio pelo trilho: o caminho vira uma lista de pontos com a distancia acumulada, medida uma vez.
+struct Ride { id: String, samples: Vec<Vec3>, dist: Vec<f32>, look: Option<String>, curve: Curva, secs: f32, looped: bool, blend: f32, at: f32, turn: Option<Quat> }
+impl Ride {
+    fn new(id: String, pts: &[Vec3], d: &core::CameraRail) -> Self {
+        let mut samples = vec![];
+        if pts.len() == 1 { samples.push(pts[0]); }
+        for i in 0..pts.len().saturating_sub(1) {
+            let p = |j: isize| pts[(i as isize + j).clamp(0, pts.len() as isize - 1) as usize];
+            let (p0, p1, p2, p3) = (p(-1), p(0), p(1), p(2));
+            for k in 0..SEG { samples.push(catmull(p0, p1, p2, p3, k as f32 / SEG as f32)); }
+        }
+        if let Some(l) = pts.last() && pts.len() > 1 { samples.push(*l); }
+        let mut dist = vec![0.0];
+        for w in samples.windows(2) { dist.push(dist.last().unwrap() + w[0].distance(w[1])); }
+        Self { id, samples, dist, look: d.look_at.clone(), curve: d.curve, secs: d.duration.max(0.01), looped: d.looped, blend: d.blend_time.max(0.0), at: 0.0, turn: None }
+    }
+    /// Ponto a uma fracao `f` (0 a 1) do comprimento do trilho.
+    fn at_frac(&self, f: f32) -> Vec3 {
+        let total = *self.dist.last().unwrap_or(&0.0);
+        if self.samples.len() < 2 || total <= 0.0 { return self.samples.first().copied().unwrap_or_default(); }
+        let d = f.clamp(0.0, 1.0) * total;
+        let i = self.dist.partition_point(|x| *x < d).clamp(1, self.samples.len() - 1);
+        let k = (d - self.dist[i - 1]) / (self.dist[i] - self.dist[i - 1]).max(1e-6);
+        self.samples[i - 1].lerp(self.samples[i], k)
+    }
+    fn done(&self) -> bool { !self.looped && self.at >= self.secs }
+}
+/// Pontos por trecho entre dois pontos do trilho.
+const SEG: usize = 24;
+fn catmull(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, t: f32) -> Vec3 {
+    let (t2, t3) = (t * t, t * t * t);
+    0.5 * (2.0 * p1 + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t3)
+}
 
 #[derive(Component)]
 pub struct Rig {
@@ -51,12 +96,13 @@ pub struct Rig {
     shake: (f32, f32, f32),
     clock: f32,
     shot: Option<Shot>,
+    ride: Option<Ride>,
     started: bool,
 }
 impl Rig {
     pub fn new(def: core::CameraRig) -> Self {
         Self { offset: def.offset.map(Vec3::from), def, home: None, written: None, view: None, last_target: None, lead: Vec3::ZERO, lens: None, now_lens: 0.0,
-            zoom: (1.0, 1.0, 0.0, 0.0), shake: (0.0, 0.0, 0.0), clock: 0.0, shot: None, started: false }
+            zoom: (1.0, 1.0, 0.0, 0.0), shake: (0.0, 0.0, 0.0), clock: 0.0, shot: None, ride: None, started: false }
     }
     fn zoom_now(&self) -> f32 { let (from, to, at, secs) = self.zoom; if secs <= 0.0 || at >= secs { to } else { from + (to - from) * tween::smooth(at / secs) } }
     /// Forca da tremida agora: cai ate zero no tempo pedido.
@@ -73,7 +119,14 @@ pub struct Cost { pub total: Duration, pub frames: u32 }
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Curtain>().init_resource::<Cost>()
-        .add_systems(PostUpdate, (run, curtain).chain().before(TransformSystems::Propagate));
+        .add_systems(PostUpdate, (autoplay.run_if(any_with_component::<PendingRail>), run, curtain).chain().before(TransformSystems::Propagate));
+}
+
+/// Liga os trilhos com `autoplay` quando o jogo roda (no editor parado esperam o Jogar).
+fn autoplay(world: &mut World) {
+    if world.contains_resource::<EditMode>() { return; }
+    let list: Vec<(Entity, String)> = world.query_filtered::<(Entity, &Obj), With<PendingRail>>().iter(world).map(|(e, o)| (e, o.def.id.clone())).collect();
+    for (e, id) in list { world.entity_mut(e).remove::<PendingRail>(); order(world, Order::Rail(id)); }
 }
 
 /// Liga a camera de cinema no objeto da camera, se ainda nao tiver. Herda o `camera.follow` antigo.
@@ -107,7 +160,18 @@ pub fn order(world: &mut World, o: Order) {
         Some(match c.orthographic { Some(h) => (true, h), None => (false, c.fov.to_radians()) })
     };
     let view = match &o { Order::To(id, ..) if found(world, id) != Some(cam) => lens_of(world, id), _ => None };
-    let target = match &o { Order::To(id, ..) => found(world, id), _ => None };
+    let target = match &o { Order::To(id, ..) | Order::Rail(id) => found(world, id), _ => None };
+    // Pontos do trilho no mundo, a partir do objeto que tem o trilho.
+    let ride = match (&o, target) {
+        (Order::Rail(id), Some(e)) => {
+            let Some(d) = world.get::<Obj>(e).and_then(|x| x.def.components.camera_rail.clone()) else { script::error(world, format!("'{id}' nao tem camera_rail")); return };
+            let t = if world.get::<ChildOf>(e).is_some() { world.get::<GlobalTransform>(e).map(|g| g.compute_transform()) } else { world.get::<Transform>(e).copied() }.unwrap_or_default();
+            let pts: Vec<Vec3> = d.points.iter().map(|p| t.transform_point(Vec3::from(*p))).collect();
+            if pts.is_empty() { script::error(world, format!("o trilho de '{id}' nao tem pontos")); return; }
+            Some(Ride::new(id.clone(), &pts, &d))
+        }
+        _ => None,
+    };
     let mut r = world.get_mut::<Rig>(cam).expect("ensure acabou de ligar");
     match o {
         Order::Follow(id, off) => {
@@ -125,11 +189,17 @@ pub fn order(world: &mut World, o: Order) {
         Order::To(id, secs, ease) => {
             let Some(e) = target else { return };
             let to = (e != cam).then_some(e);
+            r.ride = None;
             r.shot = Some(Shot { id: if to.is_some() { id } else { String::new() }, to, from: None, lens: view, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs: secs.max(0.0), ease });
         }
+        Order::Rail(_) => { r.shot = None; r.ride = ride; }
+        Order::RailStop => if let Some(ride) = r.ride.take() { r.shot = Some(back_home(ride.blend)); },
         Order::Fade(..) => unreachable!(),
     }
 }
+
+/// Volta para a pose de casa a partir do que aparece agora.
+fn back_home(secs: f32) -> Shot { Shot { id: String::new(), to: None, from: None, lens: None, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth } }
 
 type Cams<'a> = (&'a mut Rig, &'a mut Transform, &'a mut Projection);
 type Poses<'a> = (&'a Transform, &'a GlobalTransform, Has<ChildOf>);
@@ -191,9 +261,31 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             }
         }
 
-        // Troca de camera por cima da casa.
+        // Trilho e troca de camera por cima da casa.
         let mut view = home;
         let mut lens = base;
+        if let Some(ride) = &mut r.ride {
+            ride.at += dt;
+            let k = if ride.looped { (ride.at / ride.secs).fract() } else { (ride.at / ride.secs).min(1.0) };
+            let f = ride.curve.at(k);
+            view.translation = ride.at_frac(f);
+            let aim = match ride.look.as_deref().and_then(&pose) {
+                Some(p) => Some(p.translation - view.translation),
+                // Sem alvo, olha para onde o trilho vai; no fim, para onde vinha.
+                None => { let (a, b) = if f < 0.99 { (view.translation, ride.at_frac(f + 0.01)) } else { (ride.at_frac(f - 0.01), view.translation) }; Some(b - a) }
+            };
+            if let Some(d) = aim.filter(|d| d.length() > 1e-4 && d.normalize().y.abs() < 0.999) {
+                let want = Transform::IDENTITY.looking_to(d, Vec3::Y).rotation;
+                ride.turn = Some(match ride.turn { Some(q) if ride.look.is_none() => q.slerp(want, ease_k(dt, 0.25)), _ => want });
+            }
+            view.rotation = ride.turn.unwrap_or(home.rotation);
+        }
+        if r.ride.as_ref().is_some_and(|x| x.done() && x.blend > 0.0) {
+            let blend = r.ride.take().map_or(0.0, |x| x.blend);
+            let mut s = back_home(blend);
+            s.from = Some(view);
+            r.shot = Some(s);
+        }
         let mut back = false;
         if let Some(s) = &mut r.shot {
             let from = *s.from.get_or_insert(shown);
@@ -203,7 +295,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             }
             s.at += dt;
             let goal = match s.to { Some(e) => others.get(e).ok().map(|(t, g, c)| if c { g.compute_transform() } else { *t }).unwrap_or(home), None => home };
-            let k = if s.secs <= 0.0 { 1.0 } else { (s.ease)((s.at / s.secs).clamp(0.0, 1.0)) };
+            let k = if s.secs <= 0.0 { 1.0 } else { s.ease.at((s.at / s.secs).clamp(0.0, 1.0)) };
             view.translation = from.translation + (goal.translation - from.translation) * k;
             let to = if from.rotation.dot(goal.rotation) < 0.0 { -goal.rotation } else { goal.rotation };
             view.rotation = (Quat::from_scaled_axis((to * from.rotation.inverse()).to_scaled_axis() * k) * from.rotation).normalize();
@@ -248,6 +340,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             info.view.clone_from(r.shot.as_ref().map_or(&String::new(), |s| &s.id));
             info.follow = r.def.follow.clone().unwrap_or_default();
             info.look = r.def.look_at.clone().unwrap_or_default();
+            info.rail.clone_from(r.ride.as_ref().map_or(&String::new(), |x| &x.id));
         }
     }
     cost.total += t0.elapsed();
@@ -334,6 +427,23 @@ mod tests {
                 "get_var(\"no_alto\") > 19.99", "get_var(\"info\").view == \"alto\"", "get_var(\"info\").fade == 1.0",
                 "camera_info().view == \"\"", "camera_info().fade == 0.0",
                 "position(\"camera\").y > 3.99 && position(\"camera\").y < 4.01",
+            ]}));
+    }
+
+    /// O trilho comeca sozinho, passa pelos pontos (a partir do objeto do trilho) e volta para casa no fim.
+    #[test]
+    fn rail_rides_and_comes_back() {
+        run("trilho", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "passeio", "position": [0, 2, 0], "components": {"camera_rail": {"points": [[-10, 0, 0], [0, 6, -5], [10, 0, 0]], "duration": 1.0, "curve": "linear", "blend_time": 0.5}}}),
+            json!({"id": "alvo", "components": {"mesh": {"shape": "box"}}}),
+        ], "fn on_update(dt) {\n  if time() > 0.02 && time() < 0.04 { set_var(\"comeco\", position(\"camera\")); set_var(\"no_trilho\", camera_info().rail); }\n              if time() > 0.5 && time() < 0.52 { set_var(\"meio\", position(\"camera\")); }\n}\n",
+            json!({"frames": 120, "expect": [
+                "get_var(\"no_trilho\") == \"passeio\"",
+                // Comeca perto do primeiro ponto (-10, 2, 0), passa pelo alto do meio e volta para (0, 4, 9).
+                "get_var(\"comeco\").x < -8.5 && get_var(\"comeco\").y < 3.0",
+                "get_var(\"meio\").y > 7.0 && get_var(\"meio\").x > -2.5 && get_var(\"meio\").x < 2.5",
+                "camera_info().rail == \"\"", "position(\"camera\").z > 8.99 && position(\"camera\").y > 3.99 && position(\"camera\").y < 4.01",
             ]}));
     }
 

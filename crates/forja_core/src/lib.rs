@@ -180,6 +180,8 @@ components! {
     /// Camera de cinema, no mesmo objeto da camera: segue com suavidade e limites, olha para um objeto e abre a cena
     /// com fade. No script: camera_follow, camera_look_at, shake, camera_zoom, camera_to e fade_screen
     camera_rig: CameraRig,
+    /// Trilho de camera: passeio por pontos, para abertura e vitrine. No script: play_rail(id) e stop_rail()
+    camera_rail: CameraRail,
     rigidbody: Rigidbody,
     collider: Collider,
     /// Carro. Precisa de rigidbody dynamic, collider e rodas como objetos filhos
@@ -456,6 +458,31 @@ impl Default for CameraRig {
     fn default() -> Self {
         Self { follow: None, offset: None, smooth: 0.3, dead_zone: 0.0, look_ahead: 0.0, min: None, max: None, look_at: None, look_height: 0.0, look_smooth: 0.15, fade_in: 0.0 }
     }
+}
+
+/// Trilho de camera. Fica num objeto qualquer (pode ser vazio); os pontos contam a partir da posicao dele,
+/// entao mover o objeto move o trilho inteiro. A camera passa por todos os pontos numa curva suave.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct CameraRail {
+    /// Pontos por onde a camera passa, em ordem, em metros a partir do objeto. Precisa de pelo menos 2
+    pub points: Vec<V3>,
+    /// Segundos do comeco ao fim
+    pub duration: f32,
+    /// Comeca sozinho quando a cena abre
+    pub autoplay: bool,
+    /// Volta ao comeco e repete ate stop_rail()
+    pub looped: bool,
+    /// id do objeto para onde a camera olha no passeio. Sem isto, olha para onde o trilho vai
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub look_at: Option<String>,
+    /// Ritmo do passeio: linear, smooth (comeca e termina devagar) e as outras curvas
+    pub curve: curve::Curve,
+    /// Segundos para voltar a camera normal no fim. 0 = fica parada no ultimo ponto
+    pub blend_time: f32,
+}
+impl Default for CameraRail {
+    fn default() -> Self { Self { points: vec![], duration: 6.0, autoplay: true, looped: false, look_at: None, curve: curve::Curve::Smooth, blend_time: 1.0 } }
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]

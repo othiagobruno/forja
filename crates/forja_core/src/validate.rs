@@ -171,6 +171,13 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 add("error", "rig_bounds", id, "camera_rig.min passa de camera_rig.max".into(), "troque os dois cantos");
             }
         }
+        if let Some(r) = &c.camera_rail {
+            if r.points.len() < 2 { add("error", "rail_points", id, "camera_rail tem menos de 2 pontos".into(), "adicione pelo menos 2 pontos em points"); }
+            if let Some(t) = &r.look_at && !parents.contains_key(t.as_str()) {
+                add("error", "missing_target", id, format!("camera_rail.look_at aponta para '{t}', que nao existe"), "corrija o id");
+            }
+            if r.duration <= 0.0 { add("error", "rail_duration", id, "camera_rail.duration precisa ser maior que zero".into(), "use os segundos do passeio, como 6"); }
+        }
     }
     match scene.objects.iter().filter(|o| o.active && o.components.camera.is_some()).count() {
         0 => add("error", "no_camera", "", "a cena nao tem camera ativa".into(), "crie um objeto com \"camera\": {}"),

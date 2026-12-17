@@ -396,10 +396,10 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Camera(rig::Order::Zoom(k, num(&secs)?)));
         Ok(())
     });
-    f!("camera_to", |s, id: &str, secs: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::To(id.into(), num(&secs)?, tween::smooth))); Ok(()) });
+    f!("camera_to", |s, id: &str, secs: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::To(id.into(), num(&secs)?, core::curve::Curve::Smooth))); Ok(()) });
     f!("camera_to", |s, id: &str, secs: Dynamic, ease: &str| -> () {
         s.obj(id)?;
-        let e = tween::ease(ease).ok_or_else(|| format!("curva '{ease}' nao existe; use {}", tween::EASES))?;
+        let e = core::curve::Curve::parse(ease).ok_or_else(|| format!("curva '{ease}' nao existe; use {}", core::curve::Curve::names()))?;
         s.cmds.push(Cmd::Camera(rig::Order::To(id.into(), num(&secs)?, e)));
         Ok(())
     });
@@ -408,10 +408,12 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Camera(rig::Order::Fade([r, g, b], num(&a)?, num(&secs)?)));
         Ok(())
     });
+    f!("play_rail", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Rail(id.into()))); Ok(()) });
+    f!("stop_rail", |s| -> () { s.cmds.push(Cmd::Camera(rig::Order::RailStop)); Ok(()) });
     f!("camera_info", |s| -> Map {
         let c = &s.cam;
         Ok(Map::from([("zoom".into(), (if c.zoom > 0.0 { c.zoom } else { 1.0 }).into()), ("shake".into(), c.shake.into()), ("fade".into(), c.fade.into()),
-            ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into())]))
+            ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into())]))
     });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
