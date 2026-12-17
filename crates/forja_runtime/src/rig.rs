@@ -508,7 +508,10 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
         }
         if let Some(lo) = r.def.min { home.translation = home.translation.max(Vec3::from(lo)); }
         if let Some(hi) = r.def.max { home.translation = home.translation.min(Vec3::from(hi)); }
-        if let Some(p) = r.def.look_at.as_deref().and_then(&pose).map(|p| p.translation + Vec3::Y * r.def.look_height) {
+        // Camera atras de quem segue (behind) e sem look_at olha para esse mesmo alvo: senao ela anda
+        // atras do carro, mas fica apontada para onde comecou e o carro some na curva.
+        let aim = r.def.look_at.as_deref().or(if r.def.behind { r.def.follow.as_deref() } else { None });
+        if let Some(p) = aim.and_then(&pose).map(|p| p.translation + Vec3::Y * r.def.look_height) {
             let dir = p - home.translation;
             if dir.length() > 1e-4 && dir.normalize().y.abs() < 0.999 {
                 let want = Transform::IDENTITY.looking_to(dir, Vec3::Y).rotation;
@@ -816,6 +819,18 @@ mod tests {
             // Atras do carro (com o atraso da curva, nao exatamente), perto dos 7 m e inclinada.
             "get_var(\"atras\") > 0.8", "get_var(\"dist\") > 5.0 && get_var(\"dist\") < 8.5", "get_var(\"roll\").abs() > 1.0 && get_var(\"roll\").abs() < 6.5",
         ]}));
+    }
+
+    /// Sem look_at, a camera por tras gira junto e continua olhando para o carro na curva (pedido do usuario:
+    /// na perseguicao ela ficava apontada para a frente e o carro sumia ao dobrar).
+    #[test]
+    fn chase_without_look_at_aims_at_the_car() {
+        let script = format!("{CIRCLE}  if time() > 3.0 && this.ok == () {{\n    this.ok = true;\n    let c = position(\"camera\"); let p = position(this.id); let f = forward(\"camera\");\n\
+            let dx = p.x - c.x; let dz = p.z - c.z; let n = (dx * dx + dz * dz).sqrt();\n    set_var(\"mira\", (dx * f.x + dz * f.z) / n);\n  }}\n}}\n");
+        run("perseguicao_sem_mira", &[
+            json!({"id": "camera", "components": {"camera": {}, "camera_rig": {"follow": "carro", "behind": true, "offset": [0, 2.5, 7], "smooth": 0.1, "turn_smooth": 0.3, "look_smooth": 0}}}),
+            json!({"id": "carro", "position": [12, 0.5, 0], "components": {"mesh": {"shape": "box", "size": [1.8, 1, 4]}, "script": {"path": "scripts/dono.rhai"}}}),
+        ], &script, json!({"frames": 200, "expect": ["get_var(\"mira\") > 0.9"]}));
     }
 
     /// Lista de planos do run: corta entre tipos prontos, passa suave para o de cima e entra em camera lenta.
