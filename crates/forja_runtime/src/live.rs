@@ -28,6 +28,45 @@ const IN_PLACE: [&str; 9] = ["tilemap", "nav_agent", "mesh", "light", "text", "b
 #[derive(Resource, Default)]
 pub struct Still(pub bool);
 
+/// Versao da cena que espera arquivos novos chegarem (script, modelo ou imagem que o jogo ainda nao tinha).
+#[derive(Resource)]
+pub struct Waiting { scene: core::Scene, files: Vec<(String, UntypedHandle)> }
+
+/// A versao mais nova da cena: a que espera arquivos, ou a que esta no jogo. Um patch entra por cima desta.
+pub fn latest(world: &World) -> Option<core::Scene> {
+    world.get_resource::<Waiting>().map(|w| w.scene.clone()).or_else(|| world.resource::<Current>().scene.as_deref().cloned())
+}
+
+/// Como `apply`, mas carrega antes o que a versao nova usa e o jogo ainda nao tem. Sem isto um objeto novo
+/// nasceria sem script e sem o collider do modelo. Sem arquivo novo, aplica na hora; senao devolve `None` e
+/// aplica sozinho quando tudo chegar. Vale so a ultima versao pedida.
+pub fn request(world: &mut World, new: core::Scene) -> Option<Applied> {
+    let server = world.resource::<AssetServer>().clone();
+    let known: HashSet<&str> = world.resource::<Current>().files.iter().map(|f| f.0.as_str()).collect();
+    let (models, images) = thrift::files(&new);
+    // Com a pasta do projeto a mao (editor), o script e lido direto do disco.
+    let scripts: HashSet<&str> = if world.contains_resource::<DiskRoot>() { default() } else { new.objects.iter().filter_map(|o| o.components.script.as_ref()).map(|s| s.path.as_str()).collect() };
+    let fresh = |set: HashSet<&str>| set.into_iter().filter(|p| !known.contains(p)).map(String::from).collect::<Vec<_>>();
+    let (models, images, scripts) = (fresh(models), fresh(images), fresh(scripts));
+    let mut files: Vec<(String, UntypedHandle)> = vec![];
+    files.extend(models.into_iter().map(|p| { let h = server.load::<bevy::gltf::Gltf>(p.clone()).untyped(); (p, h) }));
+    files.extend(images.into_iter().map(|p| { let h = server.load::<Image>(p.clone()).untyped(); (p, h) }));
+    files.extend(scripts.into_iter().map(|p| { let h = server.load::<ScriptAsset>(p.clone()).untyped(); (p, h) }));
+    world.insert_resource(Waiting { scene: new, files });
+    land(world)
+}
+/// Aplica a versao que espera, quando os arquivos dela chegaram (ou falharam).
+pub fn land(world: &mut World) -> Option<Applied> {
+    let server = world.get_resource::<AssetServer>()?.clone();
+    let ready = |h: &UntypedHandle| server.load_state(h.id()).is_failed() || server.is_loaded_with_dependencies(h.id());
+    if !world.get_resource::<Waiting>()?.files.iter().all(|(_, h)| ready(h)) { return None; }
+    let w = world.remove_resource::<Waiting>()?;
+    for (p, h) in &w.files { if server.load_state(h.id()).is_failed() { script::error(world, format!("arquivo '{p}' nao carregou")); } }
+    // Segura os arquivos enquanto a cena viver, como os do comeco.
+    world.resource_mut::<Current>().files.extend(w.files);
+    Some(apply(world, w.scene))
+}
+
 /// Aplica `new` sobre a cena em execucao. Sem cena montada, monta do zero.
 pub fn apply(world: &mut World, new: core::Scene) -> Applied { change(world, new, false) }
 /// Igual a `apply`, com a cena parada: cada objeto fica exatamente onde a cena diz.

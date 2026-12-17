@@ -127,9 +127,9 @@ fn step(world: &mut World) {
             }
         }
         for e in a.plan.edits.iter().filter(|e| e.frame == t) {
-            let Some(mut s) = world.resource::<Current>().scene.as_deref().cloned() else { continue };
+            let Some(mut s) = live::latest(world) else { continue };
             if let Err(m) = core::ops::upsert(&mut s, &e.upsert).and_then(|_| core::ops::remove(&mut s, &e.remove)) { script::error(world, format!("edits: {m}")); continue; }
-            live::apply(world, s);
+            live::request(world, s);
         }
         match a.plan.until.as_ref().map(|x| script::eval(world, x)) {
             Some(Ok(true)) => { a.plan.frames = t; if !a.plan.screenshots.is_empty() { a.plan.screenshots.push(t); } }

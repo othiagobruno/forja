@@ -90,9 +90,12 @@ fn live_scenes(world: &mut World) {
         let Change::Scene { scene, .. } = &p.change else { continue };
         let cur = world.resource::<forja_runtime::Current>();
         if *scene != cur.name { continue; }
-        let Some(mut s) = cur.scene.as_deref().cloned() else { continue };
+        let Some(mut s) = forja_runtime::live::latest(world) else { continue };
         match p.change.apply(&mut s) {
-            Ok(()) => { let a = forja_runtime::live::apply(world, s); info!("[celular] cena {scene}: {a:?}"); }
+            Ok(()) => match forja_runtime::live::request(world, s) {
+                Some(a) => info!("[celular] cena {scene}: {a:?}"),
+                None => info!("[celular] cena {scene}: esperando arquivos novos"),
+            },
             Err(e) => forja_runtime::script::error(world, format!("Mudanca da cena {scene} nao aplicada no celular: {e}")),
         }
     }

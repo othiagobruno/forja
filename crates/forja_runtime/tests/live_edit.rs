@@ -10,6 +10,10 @@ fn play(name: &str, objects: Value, script: &str, edits: Vec<(u32, Value, &[&str
     ops::upsert(&mut s, objects.as_array().unwrap()).unwrap();
     ops::write(&root.join("scripts/j.rhai"), script).unwrap();
     ops::save_scene(&root, "main", &s).unwrap();
+    // Arquivos que a cena do comeco nao usa: so chegam com a mudanca.
+    ops::write(&root.join("scripts/novo.rhai"), "fn on_start() { set_var(\"novo\", get_var(\"novo\", 0) + 1); }").unwrap();
+    std::fs::create_dir_all(root.join("models")).unwrap();
+    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados/robo.glb"), root.join("models/robo.glb")).unwrap();
     let edits = edits.into_iter().map(|(frame, v, r)| LiveEdit { frame, upsert: v.as_array().unwrap().clone(), remove: r.iter().map(|s| s.to_string()).collect() }).collect();
     let out = root.join("out");
     forja_runtime::auto::run(&root, RunPlan { frames: 120, edits, expect: expect.iter().map(|s| s.to_string()).collect(), ..Default::default() }, &out);
@@ -49,4 +53,23 @@ fn new_template_can_be_created_by_the_script() {
     let s = r#"fn on_update(dt) { if time() > 1.5 && get_var("c", "") == "" { set_var("c", create("bala", 1, 2, 3)); } }"#;
     play("molde", json!([cart(json!({"kind": "static"}))]), s, vec![(30, json!([{"id": "bala", "active": false, "components": {"mesh": {"shape": "sphere"}}}]), &[])],
         &["exists(get_var(\"c\")) && !exists(\"bala\")"]);
+}
+/// Objeto novo com script e modelo que o jogo ainda nao tinha: espera carregar e entra inteiro. As mudancas que
+/// chegam nesse meio tempo somam, em vez de se perderem.
+#[test]
+fn new_object_waits_for_its_files() {
+    let new = json!([{"id": "n", "position": [5, 0, 0], "components": {"script": {"path": "scripts/novo.rhai"}, "model": {"path": "models/robo.glb"}, "collider": {}}}]);
+    let next = json!([{"id": "a", "position": [0, 30, 0]}, {"id": "bola", "position": [50, 12, 0], "components": {"mesh": {"shape": "sphere", "size": [0.4, 0.4, 0.4]}, "collider": {}, "rigidbody": {"kind": "dynamic"}}}]);
+    play("arquivo-novo", json!([cart(json!({"kind": "dynamic", "gravity_scale": 0}))]), WALK, vec![(20, new, &[]), (21, next, &[])],
+        &["get_var(\"novo\") == 1", "get_var(\"starts\") == 1", "(position(\"a\").y - 30.0).abs() < 0.05", "exists(\"bola\")",
+          // O collider do modelo existe: um raio de cima bate nele.
+          "raycast_from(5, 11, 0, 0, -1, 0, 30).id == \"n\""]);
+}
+/// Arquivo que nao existe vira erro, e o resto da mudanca entra.
+#[test]
+fn missing_file_is_reported_and_the_rest_lands() {
+    let r = std::panic::catch_unwind(|| play("sem-arquivo", json!([cart(json!({"kind": "dynamic", "gravity_scale": 0}))]), WALK,
+        vec![(20, json!([{"id": "a", "position": [0, 30, 0]}, {"id": "n", "components": {"script": {"path": "scripts/sumiu.rhai"}}}]), &[])], &["(position(\"a\").y - 30.0).abs() < 0.05"]));
+    let m = r.unwrap_err().downcast_ref::<String>().cloned().unwrap_or_default();
+    assert!(m.contains("arquivo 'scripts/sumiu.rhai' nao carregou") && m.contains("\"pass\": true"), "{m}");
 }

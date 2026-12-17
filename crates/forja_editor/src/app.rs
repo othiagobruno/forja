@@ -154,7 +154,7 @@ fn show_live(world: &mut World, ed: &mut Ed) {
         _ => { ed.acts.push(Act::Show); return; }
     }
     if world.resource::<Current>().name != d.name { return; }
-    live::apply(world, d.scene.clone());
+    live::request(world, d.scene.clone());
     let seen = recent_dir().join("viu-editar-jogando");
     if !seen.exists() && ops::write(&seen, "").is_ok() { ed.say(Level::Info, crate::ds::textos::ao_vivo::PRIMEIRA_VEZ); }
 }
