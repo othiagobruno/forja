@@ -318,3 +318,6 @@ em etapas.
 | `opcao.bottom_left` | Bottom left | |
 | `opcao.bottom` | Bottom | |
 | `opcao.bottom_right` | Bottom right | |
+| `jogo.montar` | Build screen | |
+| `jogo.montar.ligar.dica` | Build screen (⌘⇧M): the mouse drags screen items instead of touching the game. The game keeps running. | |
+| `jogo.montar.desligar.dica` | Back to playing (⌘⇧M): the mouse is the player's finger again. | |

@@ -1659,6 +1659,12 @@ pub mod jogo {
     pub const MONTAR_DICA: Txt = Txt(["Arraste para mover. Puxe o canto para mudar o tamanho.", "Drag to move. Pull the corner to resize."]);
     /// `jogo.montar.encaixe`
     pub const MONTAR_ENCAIXE: Txt = Txt(["Preso em: {canto}", "Pinned to: {canto}"]);
+    /// `jogo.montar`
+    pub const MONTAR: Txt = Txt(["Montar tela", "Build screen"]);
+    /// `jogo.montar.ligar.dica`
+    pub const MONTAR_LIGAR_DICA: Txt = Txt(["Montar tela (⌘⇧M): o mouse arrasta os itens da tela em vez de tocar no jogo. O jogo continua rodando.", "Build screen (⌘⇧M): the mouse drags screen items instead of touching the game. The game keeps running."]);
+    /// `jogo.montar.desligar.dica`
+    pub const MONTAR_DESLIGAR_DICA: Txt = Txt(["Voltar a jogar (⌘⇧M): o mouse volta a ser o dedo do jogador.", "Back to playing (⌘⇧M): the mouse is the player's finger again."]);
     /// `jogo.idioma`
     pub const IDIOMA: Txt = Txt(["Idioma", "Idioma"]);
     /// `jogo.idioma.dica`
@@ -3240,6 +3246,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cmd.ver_caminhos", cmd::VER_CAMINHOS),
     ("jogo.montar.dica", jogo::MONTAR_DICA),
     ("jogo.montar.encaixe", jogo::MONTAR_ENCAIXE),
+    ("jogo.montar", jogo::MONTAR),
+    ("jogo.montar.ligar.dica", jogo::MONTAR_LIGAR_DICA),
+    ("jogo.montar.desligar.dica", jogo::MONTAR_DESLIGAR_DICA),
     ("console.vibrou", console::VIBROU),
     ("jogo.idioma", jogo::IDIOMA),
     ("jogo.idioma.dica", jogo::IDIOMA_DICA),
