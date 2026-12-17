@@ -111,6 +111,8 @@ pub struct Shared {
     pub device: crate::device::Device,
     /// Anuncios, compras, login e o resto dos servicos do celular (services.rs).
     pub svc: crate::services::State,
+    /// Pacotes extras de arquivos (packs.rs): pack_load, pack_unload e on_pack.
+    pub packs: crate::packs::Packs,
     /// Arquivos de data/ (data.rs).
     pub data: data::Store,
     /// Relogio de mentira do `forja run` (segundos desde 1970); None = o do aparelho.
@@ -1020,14 +1022,12 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let d: serde_json::Value = if data.is_unit() { serde_json::json!({}) } else { rhai::serde::from_dynamic(&data)? };
         native(s, name, d, None)
     });
-    // Pacote extra de arquivos (android.asset_packs): o de instalacao ja chega pronto com o app; no computador, tudo esta no projeto.
-    f!("pack_state", |s, name: &str| -> Map {
-        if !s.device.packs.iter().any(|(n, _)| n == name) {
-            let all: Vec<&str> = s.device.packs.iter().map(|(n, _)| n.as_str()).collect();
-            return Err(format!("pacote '{name}' nao esta em android.asset_packs do forja.json; tem: {}", if all.is_empty() { "nenhum".into() } else { all.join(", ") }).into());
-        }
-        Ok(Map::from([("state".into(), "ready".into()), ("progress".into(), Dynamic::from(1.0f32)), ("ready".into(), true.into())]))
-    });
+    // Pacotes extras de arquivos (packs.rs): no celular quem baixa e o aparelho; no computador, tudo esta no projeto.
+    f!("pack_state", |s, name: &str| -> Map { Ok(pack_map(&s.packs.info(name)?)) });
+    f!("pack_load", |s, name: &str| -> () { let root = s.device.root.clone(); let t = s.packs.load(name, root.as_deref())?; pack_todo(s, name, t) });
+    f!("pack_unload", |s, name: &str| -> () { let t = s.packs.unload(name)?; pack_todo(s, name, t) });
+    f!("bot_pack", |s, name: &str, secs: Dynamic| -> () { Ok(s.packs.bot(name, num(&secs)? as f64, None)?) });
+    f!("bot_pack", |s, name: &str, secs: Dynamic, error: &str| -> () { Ok(s.packs.bot(name, num(&secs)? as f64, Some(error.into()))?) });
     f!("bot_native", |s, name: &str, answer: Dynamic| -> () { let v: serde_json::Value = rhai::serde::from_dynamic(&answer)?; s.device.answers.insert(name.into(), v); Ok(()) });
     // Servicos do celular (services.rs), por cima do native: no computador e no run respondem como o modo teste.
     use crate::services::{self as sv, Ask};
@@ -1373,8 +1373,17 @@ pub fn run(world: &mut World) {
             s.svc.asked.insert("push");
             if let Err(e) = svc(&mut s, "push.opened", serde_json::json!({}), crate::services::Ask::Push) { s.error(e.to_string()); }
         }
-        let all = s.device.drain();
+        let mut all = s.device.drain();
+        all.retain(|ev| s.packs.answer(ev.id, &ev.value).is_none());
         services_split(&mut s, all)
+    };
+    // Pacotes que terminaram de baixar (ou falharam): o relogio anda mesmo com o jogo em pausa.
+    let packs = {
+        let step = world.resource::<Time<Fixed>>().timestep().as_secs_f64();
+        let mut s = sh.lock().unwrap();
+        let ended = s.packs.step(step);
+        for l in std::mem::take(&mut s.packs.lines) { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
+        ended
     };
     let tweens = std::mem::take(&mut sh.lock().unwrap().tween_ended);
     let regions = std::mem::take(&mut sh.lock().unwrap().regions);
@@ -1423,6 +1432,7 @@ pub fn run(world: &mut World) {
                 _ => {}
             }
         }
+        for (name, st) in &packs { if alive(&inst.id) { call(inst, "on_pack", vec![name.clone().into(), st.name().into()]); } }
         for o in &svc_out {
             if alive(&inst.id) { call(inst, o.event, o.args.iter().map(|a| if a.is_null() { Dynamic::UNIT } else { rhai::serde::to_dynamic(a).unwrap_or(Dynamic::UNIT) }).collect()); }
         }
@@ -1683,6 +1693,31 @@ fn services_split(s: &mut Shared, all: Vec<crate::device::Event>) -> (Vec<crate:
     (rest, outs)
 }
 
+/// Mapa de pack_state.
+fn pack_map(i: &crate::packs::Info) -> Map {
+    Map::from([("state".into(), i.state.name().into()), ("progress".into(), Dynamic::from(i.progress as rhai::FLOAT)), ("ready".into(), (i.state == crate::packs::St::Ready).into()),
+        ("bytes".into(), (i.bytes as i64).into()), ("total".into(), (i.total as i64).into()), ("error".into(), i.error.clone().into())])
+}
+/// Pacotes do forja.json. No celular, pede ao aparelho o estado dos que nao sao de instalacao ("pack.states"):
+/// o app do Modo de teste serve a qualquer projeto e so sabe os nomes por aqui.
+pub fn set_packs(s: &mut Shared, packs: &[core::native::AssetPack]) {
+    let ask = s.packs.set(packs);
+    if ask.is_empty() { return; }
+    match s.device.call("", "pack.states", serde_json::json!({"names": ask}), None, None) {
+        Ok((id, _)) => { s.packs.asks.insert(id, String::new()); }
+        Err(e) => s.error(format!("celular: pack.states: {e}")),
+    }
+}
+/// Depois de pack_load e pack_unload: pedido ao aparelho (sem dono, sobrevive a troca de cena) ou linha do Console.
+fn pack_todo(s: &mut Shared, name: &str, t: crate::packs::Todo) -> R<()> {
+    match t {
+        crate::packs::Todo::Nothing => {}
+        crate::packs::Todo::Line(l) => { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
+        crate::packs::Todo::Native(n) => { let (id, _) = s.device.call("", n, serde_json::json!({"name": name}), None, None)?; s.packs.asks.insert(id, name.into()); }
+    }
+    Ok(())
+}
+
 /// Pedido ao lado nativo; a resposta chega em on_native do script que pediu.
 fn native(s: &mut Shared, name: &str, data: serde_json::Value, image: Option<&str>) -> R<i64> {
     let Some((owner, _)) = &s.current else { return Err("o celular so responde dentro de um script".into()) };
@@ -1720,7 +1755,7 @@ pub fn load_saves(world: &mut World) {
         let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
         set_langs(world, core::lang::Langs::load(&root, &main), None);
         set_data(world, data::from_disk(&root));
-        if let Ok(p) = core::ops::load_project(&root) { with(world, |s| { s.device.packs = p.android.asset_packs.iter().map(|x| (x.name.clone(), x.mode)).collect(); s.svc.config = p.services; }); }
+        if let Ok(p) = core::ops::load_project(&root) { with(world, |s| { set_packs(s, &p.android.asset_packs); s.svc.config = p.services; }); }
     }
 }
 
