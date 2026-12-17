@@ -12,7 +12,7 @@ que piora estes números não entra.
 | O quê | Hoje (16/12, perfil dev) | Meta |
 |---|---|---|
 | Editor parado, CPU | 171% → **0,1–0,7%** (6bc4b0c) ✓ | **< 2%** (0 quadros/s sem nada mudar) |
-| Editor parado, memória | 308 MB; 432 MB depois do 6bc4b0c (André mediu 297, investigar) | **< 250 MB** |
+| Editor parado, memória | 308 MB; depois do 6bc4b0c dois patamares, ~300 ou ~440 MB sem mudar nada (Thaís, 6 rodadas, BENCH.md) | **< 250 MB** |
 | Editor em segundo plano ou minimizado | redesenha | 0 quadros/s; jogo rodando cai para 10 quadros/s |
 | Editor com o jogo rodando (Ilha) | preso a 144 Hz | 60 quadros/s por padrão (opção 30/60/120) |
 | `forja run` 600 quadros, memória | 108 MB | **< 150 MB** e não pode subir |

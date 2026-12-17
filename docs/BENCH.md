@@ -77,7 +77,7 @@ por arquivos), 5 vezes cada, mediana.
 | Salvar script → efeito, com o jogo rodando | não acontece | 51 ms, sem reiniciar o jogo | 1,9 s, recompila e recarrega | Forja, ~37x |
 | Mudança da IA (MCP) → editor / jogo rodando | 316 ms / não acontece | 5 ms / 5 ms | sem equivalente nativo | Forja |
 | Trocar imagem → atualizada (Ilha) | 264 ms | 62 ms | não medido | - |
-| **Editor parado, CPU** | **164%** | **204% (179–252)** | **1,9%** | **Unity, ~100x** |
+| Editor parado, CPU | 164% | 204% (179–252); depois do `6bc4b0c`: **~1% (0,0–2,2)** | 1,9% | empate (ver abaixo) |
 | Jogo com 1500 objetos, quadro médio / p95 | 7,6 / 10,3 ms (131 fps) | 7,1 / 9,8 ms (141 fps)² | 3,3 / 3,6 ms (304 fps) | Unity, ~2x |
 | Editor com 1500 objetos, quadro médio / p95 | 7,9 / 11,9 ms | 6,9 / 8,3 ms (144 fps)² | não medido (Scene view) | - |
 | `forja bench` sem janela, média / p95 | 7,55 / 11,44 ms | 5,5 / 6,3 ms (scripts 1,4, física 2,0) | - | - |
@@ -103,8 +103,28 @@ por arquivos), 5 vezes cada, mediana.
 **Resumo**
 - O Forja já ganha com folga em tudo que é ciclo de trabalho: abrir (~11x), Jogar (~39x), Parar (~8x), mudar script
   com o jogo rodando (51 ms contra 1,9 s) e APK depois de mudar script (7–8 s contra 21 s).
-- O Forja perde feio em **CPU parado**: ~200% contra 1,9% do Unity. Continua a prioridade 1 (com o André).
+- **CPU parado:** era ~200% contra 1,9% do Unity. Resolvido no `6bc4b0c` (André): agora ~1%, no nível do Unity.
 - O Forja perde em **quadro com 1500 objetos** (~2x) e no **APK sem mudança** (12 s contra 1,7 s: o Unity percebe que
   nada mudou e pula quase tudo).
+
+## Editor parado depois do `6bc4b0c` (16/12/2026, noite)
+`scripts/leve.sh` (perfil dev), 6 rodadas, uma janela por vez (sem o `make dev` aberto):
+
+| Rodada | CPU média (pior amostra de 2 s) | Memória |
+|---|---|---|
+| 1 | 8,8% (81%)¹ | 438 MB |
+| 2 | 0,0% (0,1%) | 299 MB |
+| 3 | 1,1% (10%) | 444 MB |
+| 4 | 1,1% (10%) | 302 MB |
+| 5 | 2,2% (21%) | 306 MB |
+| 6 | 0,1% (0,1%) | 304 MB |
+
+1. Outro agente abria e fechava janelas do editor ao mesmo tempo.
+
+- **CPU:** mediana ~1%, dentro da meta de 2%. Sobram picos isolados de 10–21% numa amostra de 2 s, em 3 de 6
+  rodadas: algo ainda acorda de vez em quando (talvez a conferência de disco a cada 2 s, ou o fim de uma animação).
+- **Memória em dois patamares:** ~300 MB em 4 rodadas e ~440 MB em 2, sem mudar nada entre elas. Explica a diferença
+  297 × 432 MB que está no LEVE.md. A meta é < 250 MB; o dono é o André.
+- `forja run` 600 quadros: pico de 107–111 MB (meta < 150 MB).
 
 Arquivos do Unity: `bench2/unity/` (results.jsonl, logs de criação, abertura, rodada e build; scripts C# usados).
