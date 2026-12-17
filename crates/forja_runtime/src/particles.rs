@@ -64,10 +64,16 @@ pub struct Emitter {
     clock: f32,
     /// Raio que as particulas alcancam (para saber se aparecem na tela); 0 = ainda nao medido.
     reach: f32,
+    /// Onde o objeto estava no passo anterior: velocidade dele e o que segue junto (nitro, neon).
+    last: Option<(Vec3, Quat)>,
+    /// Semente do raio, igual para todas as camadas (o halo cai no mesmo zigue-zague).
+    seed: u32,
 }
 struct Layer { def: core::Particles, clock: f32, heat: f32, burst: u32, debt: f32, rng: u32, ps: Vec<P>, inst: Vec<Vec4>, order: Vec<(u32, u32)>, colors: [Vec4; 3], mid: bool, image: Handle<Image>, tex: Option<(u32, u32)>, shade: f32,
     /// Onde particulas de outra camada bateram no chao: nascem aqui no proximo passo (respingo).
-    pending: Vec<(Vec3, u32)>, hits: Vec<Vec3> }
+    pending: Vec<(Vec3, u32)>, hits: Vec<Vec3>,
+    /// Raios que esta camada ja soltou (com a semente do emissor, da o mesmo desenho em todas as camadas).
+    strikes: u32 }
 impl Emitter { fn alive(&self) -> usize { self.layers.iter().map(|l| l.ps.len()).sum() } }
 /// Efeito avulso de emit(id, estilo): some sozinho quando a ultima particula acaba.
 #[derive(Component)]
@@ -222,7 +228,8 @@ fn emitter(world: &mut World, owner: &str, def: &core::Particles, shot: bool) ->
         if shot { if d.burst == 0 { d.burst = (d.rate * 0.5).ceil() as u32; } d.rate = 0.0; }
         layer(world, owner, i, d)
     }).collect();
-    Emitter { burst: 0, on: true, owner: owner.into(), layers, floor: NO_FLOOR, lamp: None, clock: 0.0, reach: 0.0 }
+    let seed = owner.bytes().fold(2_166_136_261u32, |h, b| (h ^ b as u32).wrapping_mul(16_777_619)) ^ script::with(world, |s| s.random()).to_bits();
+    Emitter { burst: 0, on: true, owner: owner.into(), layers, floor: NO_FLOOR, lamp: None, clock: 0.0, reach: 0.0, last: None, seed }
 }
 /// Cores linear (inicio, meio, fim), ja com o brilho proprio.
 fn colors(def: &core::Particles) -> [Vec4; 3] {
@@ -238,7 +245,7 @@ fn layer(world: &mut World, owner: &str, i: usize, def: core::Particles) -> Laye
     let shade = shade + if def.flat { 4.0 } else { 0.0 };
     // Mesma semente do jogo, mesmo resultado (forja run com seed).
     let seed = script::with(world, |s| s.random()).to_bits() ^ owner.bytes().fold(2_166_136_261u32 ^ i as u32, |h, b| (h ^ b as u32).wrapping_mul(16_777_619));
-    Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng: seed | 1, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image, tex, shade, pending: vec![], hits: vec![], def }
+    Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng: seed | 1, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image, tex, shade, pending: vec![], hits: vec![], strikes: 0, def }
 }
 /// emit(id, n): solta n particulas da camada principal do emissor do objeto.
 pub fn burst(world: &mut World, e: Entity, n: u32) { if let Some(mut m) = world.get_mut::<Emitter>(e) { m.burst += n; } }
@@ -291,7 +298,7 @@ type Sim<'a> = (Entity, &'a mut Emitter, &'a GlobalTransform, Has<Preview>, Has<
 type Cars<'w, 's> = Query<'w, 's, (&'static crate::vehicle::Vehicle, &'static Obj, &'static LinearVelocity, &'static AngularVelocity)>;
 
 /// De onde as particulas saem: o centro do emissor ou as rodas de um carro (ponto, peso, velocidade herdada).
-struct Source { rot: Quat, points: Vec<(Vec3, f32, Vec3)> }
+struct Source { rot: Quat, points: Vec<(Vec3, f32, Vec3)>, seed: u32 }
 
 /// Num carro, cada roda no chao solta particulas. Fumaca de pneu segue a derrapagem (curva de lado, freada
 /// forte, arrancada cantando pneu); poeira, agua e o resto seguem a velocidade.
@@ -314,7 +321,28 @@ fn wheels(e: Entity, g: &GlobalTransform, skid: bool, cars: &Cars, index: &Index
         } else { (vf.abs() / def.max_speed.max(1.0) * 1.5).min(1.0) };
         Some((at, weight, v * 0.15))
     }).collect();
-    Some(Source { rot, points })
+    Some(Source { rot, points, seed: 0 })
+}
+/// Faisca de raspar num carro: sai de cada ponto onde a lataria encosta em algo (chao, muro), com a
+/// velocidade de raspar daquele ponto. Parado ou sem encostar, nada.
+fn scrapes(e: Entity, g: &GlobalTransform, cars: &Cars, touch: &Collisions) -> Option<Source> {
+    let (_, _, lin, ang) = cars.get(e).ok()?;
+    let (_, rot, body) = g.to_scale_rotation_translation();
+    let mut points = vec![];
+    for pair in touch.collisions_with(e).filter(|p| p.is_touching()) {
+        for m in &pair.manifolds {
+            for c in m.points.iter().filter(|c| c.penetration > -0.02) {
+                let at: Vec3 = c.point;
+                let v = lin.0 + ang.0.cross(at - body);
+                // So o que desliza raspa: tira a parte que vai contra a superficie.
+                let n: Vec3 = m.normal;
+                let slide = (v - n * v.dot(n)).length();
+                let weight = ((slide - 1.0) / 8.0).clamp(0.0, 1.5);
+                if weight > 0.0 { points.push((at, weight, v * 0.45)); }
+            }
+        }
+    }
+    Some(Source { rot, points, seed: 0 })
 }
 type Lights<'w, 's> = (Option<Res<'w, GlobalAmbientLight>>, Query<'w, 's, (&'static DirectionalLight, &'static GlobalTransform)>, Query<'w, 's, (&'static PointLight, &'static GlobalTransform), Without<Lamp>>);
 type Lamps<'w, 's> = Query<'w, 's, (&'static mut PointLight, &'static GlobalTransform), With<Lamp>>;
@@ -340,6 +368,37 @@ fn light_at(p: Vec3, (amb, dirs, points): &Lights, lamps: &Lamps, exposure: f32,
     for (l, g) in lamps { point(l, g.translation(), 1.0); }
     (lux * exposure).min(Vec3::splat(3.0))
 }
+/// Zigue-zague do raio, do objeto ate o chao embaixo dele (ou 40 m abaixo): divide ao meio e empurra o meio
+/// para o lado, varias vezes; e um galho que sai do meio. Mesma semente e mesmo numero = mesmo desenho.
+fn bolt(src: &Source, floor: f32, n: usize, strike: u32) -> Vec<(Vec3, Vec3)> {
+    let top = src.points.first().map_or(Vec3::ZERO, |p| p.0);
+    let end = Vec3::new(top.x, if floor > NO_FLOOR { floor } else { top.y - 40.0 }, top.z);
+    let mut r = (src.seed ^ strike.wrapping_mul(2_654_435_761)) | 1;
+    let mut path = vec![top, end];
+    let mut push = (top.y - end.y).abs() * 0.22;
+    while path.len() <= n * 3 / 4 {
+        let mut next = Vec::with_capacity(path.len() * 2);
+        for w in path.windows(2) {
+            let mid = (w[0] + w[1]) * 0.5 + Vec3::new(rnd(&mut r) - 0.5, (rnd(&mut r) - 0.5) * 0.3, rnd(&mut r) - 0.5) * push;
+            next.extend([w[0], mid]);
+        }
+        next.push(*path.last().unwrap());
+        path = next;
+        push *= 0.55;
+    }
+    let mut seg: Vec<(Vec3, Vec3)> = path.windows(2).map(|w| (w[0], w[1])).collect();
+    // Galho: sai de um ponto do meio, mais curto, para o lado e para baixo.
+    let from = path[path.len() / 3 + (rnd(&mut r) * (path.len() / 3) as f32) as usize];
+    let dir = Vec3::new(rnd(&mut r) - 0.5, -0.8, rnd(&mut r) - 0.5).normalize();
+    let len = (top.y - end.y).abs() * 0.25;
+    let mut a = from;
+    while seg.len() < n {
+        let b = a + (dir + Vec3::new(rnd(&mut r) - 0.5, 0.0, rnd(&mut r) - 0.5) * 0.6) * (len / 6.0);
+        seg.push((a, b));
+        a = b;
+    }
+    seg
+}
 /// Quanto do efeito vale a pena soltar pela distancia da camera: cheio ate 25 m, um quarto a 60 m, nada depois de 120 m.
 fn lod(d: f32) -> f32 {
     if d < 25.0 { 1.0 } else if d < 60.0 { 1.0 - 0.75 * (d - 25.0) / 35.0 } else { (0.25 * (1.0 - (d - 60.0) / 60.0)).max(0.0) }
@@ -357,9 +416,9 @@ fn reach(layers: &[Layer]) -> f32 {
 /// Cameras 3D com o que a simulacao precisa: onde estao, se estao ligadas, exposicao e o que enxergam.
 type Cams<'w, 's> = Query<'w, 's, (&'static GlobalTransform, &'static Camera, Option<&'static bevy::camera::Exposure>, Option<&'static Frustum>), With<Camera3d>>;
 #[allow(clippy::too_many_arguments)]
-fn simulate(mut cmd: Commands, mut q: Query<Sim>, time: Res<Time<Virtual>>, real: Res<Time<Real>>, edit: Option<Res<EditMode>>, flow: Res<Flow>, k: Res<Quality>,
+fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtual>>, Res<Time<Real>>), edit: Option<Res<EditMode>>, flow: Res<Flow>, k: Res<Quality>,
     cams: Cams, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights, mut lamps: Lamps,
-    cars: Cars, index: Res<Index>, all: Query<&GlobalTransform>, wind: Option<Res<Wind>>) {
+    cars: Cars, index: Res<Index>, all: Query<&GlobalTransform>, wind: Option<Res<Wind>>, touch: Collisions) {
     let editing = edit.is_some();
     if !editing && !matches!(*flow, Flow::Running) { return; }
     let dt = if editing { real.delta_secs().min(0.1) } else { time.delta_secs() };
@@ -398,8 +457,21 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, time: Res<Time<Virtual>>, real
             let first = em.layers.first().and_then(|l| l.def.preset);
             let skid = first == Some(ParticlePreset::TireSmoke);
             let tyres = matches!(first, None | Some(ParticlePreset::TireSmoke | ParticlePreset::Dust | ParticlePreset::Water));
-            let src = tyres.then(|| wheels(e, g, skid, &cars, &index, &all)).flatten()
-                .unwrap_or_else(|| { let (_, rot, at) = g.to_scale_rotation_translation(); Source { rot, points: vec![(at, 1.0, Vec3::ZERO)] } });
+            let (_, rot, at) = g.to_scale_rotation_translation();
+            // Quanto o objeto andou: o que segue junto (nitro, neon) anda e gira com ele; pneu furado solta pela velocidade.
+            let (moved, turn) = em.last.map_or((Vec3::ZERO, Quat::IDENTITY), |(p, r)| (at - p, rot * r.inverse()));
+            let (last_at, speed) = (em.last.map_or(at, |l| l.0), moved.length() / dt);
+            em.last = Some((at, rot));
+            for l in em.layers.iter_mut().filter(|l| l.def.follow) {
+                for p in &mut l.ps { p.pos = at + turn * (p.pos - last_at); p.vel = turn * p.vel; }
+            }
+            let src = if first == Some(ParticlePreset::Scrape) { scrapes(e, g, &cars, &touch) } else { tyres.then(|| wheels(e, g, skid, &cars, &index, &all)).flatten() };
+            let mut src = src.unwrap_or_else(|| {
+                let flat = first == Some(ParticlePreset::FlatTire);
+                let w = if flat { (speed / 10.0).clamp(0.08, 1.0) } else { 1.0 };
+                Source { rot, points: vec![(at, w, if flat { moved / dt * 0.3 } else { Vec3::ZERO })], seed: 0 }
+            });
+            src.seed = em.seed;
             let Emitter { burst, on, layers, floor, .. } = &mut *em;
             for i in 0..layers.len() {
                 let l = &mut layers[i];
@@ -447,7 +519,7 @@ fn lamp(cmd: &mut Commands, e: Entity, em: &mut Emitter, lamps: &mut Lamps, dt: 
 
 #[allow(clippy::too_many_arguments)]
 fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality, total: &mut usize, eye: Option<Vec3>, light: Option<Vec3>, wind: Vec3, draw: bool) {
-    let Layer { def: d, clock, heat, burst, debt, rng, ps, inst, order, colors: [c0, c2, c1], mid, tex, shade, pending, hits, .. } = l;
+    let Layer { def: d, clock, heat, burst, debt, rng, ps, inst, order, colors: [c0, c2, c1], mid, tex, shade, pending, hits, strikes, .. } = l;
     // Camada que espera: as faiscas da explosao saem depois da chama.
     *clock += dt;
     if *clock < d.delay { return; }
@@ -466,7 +538,22 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
     let mut n = debt.floor() as usize;
     *debt -= n as f32;
     n += (std::mem::take(burst) as f32 * k.scale).ceil() as usize;
-    let n = n.min(max.saturating_sub(ps.len())).min(k.cap.saturating_sub(*total));
+    if d.bolt {
+        // Raio: cada rajada (ou cada vez que a taxa completa um) e um zigue-zague inteiro, sem particula avulsa.
+        for _ in 0..n.min(4) {
+            *strikes += 1;
+            let seg = bolt(src, floor, d.burst.max(4) as usize, *strikes);
+            let room = max.saturating_sub(ps.len()).min(k.cap.saturating_sub(*total));
+            for &(a, b) in seg.iter().take(room) {
+                let mut p = born(d, (a + b) * 0.5, Quat::IDENTITY, floor, rng);
+                // O eixo de alongar e o proprio segmento: a particula nao anda (ver abaixo).
+                (p.vel, p.angle) = (b - a, 0.0);
+                ps.push(p);
+            }
+            *total += seg.len().min(room);
+        }
+    }
+    let n = if d.bolt { 0 } else { n.min(max.saturating_sub(ps.len())).min(k.cap.saturating_sub(*total)) };
     for _ in 0..n {
         // Roda escolhida pelo peso: a que derrapa mais solta mais.
         let mut pick = rnd(rng) * weight;
@@ -490,6 +577,17 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
         let p = &mut ps[i];
         p.age += dt * p.inv;
         if p.age >= 1.0 { ps.swap_remove(i); *total -= 1; continue; }
+        if d.bolt {
+            // Segmento de raio fica parado; o vel guarda o segmento. Pisca forte e apaga.
+            let t = p.age;
+            let mut c = if *mid { if t < 0.35 { c0.lerp(*c2, t / 0.35) } else { c2.lerp(*c1, (t - 0.35) / 0.65) } } else { c0.lerp(*c1, t) };
+            let b = 0.5 + 0.5 * (p.age / p.inv * d.blink * TAU).sin();
+            c.w *= 0.25 + 0.75 * b * b;
+            glow += c.w * c.truncate().max_element();
+            i += 1;
+            if draw { inst.extend([p.pos.extend((s0 + (s1 - s0) * t) * p.scale), c, p.vel.extend(0.0), Vec4::new(NO_FLOOR, -1.0, tex.map_or(-1.0, |t| t.0 as f32), *shade)]); }
+            continue;
+        }
         p.vel.y += grav;
         if turb > 0.0 {
             let t = p.age / p.inv + p.seed;
@@ -668,12 +766,12 @@ mod tests {
     use super::*;
 
     fn layer_of(def: core::Particles, rng: u32) -> Layer {
-        Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image: default(), tex: Some(frames(def.texture)), shade: 0.0, pending: vec![], hits: vec![], def }
+        Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image: default(), tex: Some(frames(def.texture)), shade: 0.0, pending: vec![], hits: vec![], strikes: 0, def }
     }
     fn run(def: core::Particles, secs: f32) -> Layer {
         let mut l = layer_of(def, 7);
         let (mut total, k) = (0, Quality::of(core::Quality::High));
-        let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::new(0.0, 1.0, 0.0), 1.0, Vec3::ZERO)] };
+        let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::new(0.0, 1.0, 0.0), 1.0, Vec3::ZERO)], seed: 0 };
         for _ in 0..(secs * 60.0) as usize { step(&mut l, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, Some(Vec3::new(0.0, 2.0, 8.0)), None, Vec3::ZERO, true); }
         assert_eq!(total, l.ps.len());
         l
@@ -711,7 +809,7 @@ mod tests {
     fn faisca_que_bate_no_chao_se_parte_em_menores() {
         let mut ls: Vec<Layer> = ParticlePreset::Sparks.layers().into_iter().enumerate().map(|(i, d)| layer_of(d, 7 + i as u32)).collect();
         let (mut total, k) = (0, Quality::of(core::Quality::High));
-        let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::new(0.0, 1.0, 0.0), 1.0, Vec3::ZERO)] };
+        let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::new(0.0, 1.0, 0.0), 1.0, Vec3::ZERO)], seed: 0 };
         let mut most = 0;
         for _ in 0..90 {
             for i in 0..ls.len() {
@@ -727,7 +825,7 @@ mod tests {
     fn vento_leva_a_fumaca_e_longe_solta_menos() {
         let mut l = layer_of(ParticlePreset::Smoke.def(), 7);
         let (mut total, k) = (0, Quality::of(core::Quality::High));
-        let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)] };
+        let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)], seed: 0 };
         for _ in 0..180 { step(&mut l, true, &g, NO_FLOOR, 1.0 / 60.0, &k, &mut total, None, None, Vec3::new(4.0, 0.0, 0.0), true); }
         let x = l.ps.iter().map(|p| p.pos.x).sum::<f32>() / l.ps.len() as f32;
         assert!(x > 1.5, "vai com o vento: {x}");
@@ -736,6 +834,34 @@ mod tests {
         // Fora da tela: continuam vivas, sem montar desenho.
         step(&mut l, true, &g, NO_FLOOR, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, false);
         assert!(!l.ps.is_empty() && l.inst.is_empty());
+    }
+    #[test]
+    fn raio_vai_do_objeto_ate_o_chao_e_o_halo_cai_no_mesmo_lugar() {
+        let ls = ParticlePreset::Lightning.layers();
+        let (mut total, k) = (0, Quality::of(core::Quality::High));
+        let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::new(2.0, 20.0, -1.0), 1.0, Vec3::ZERO)], seed: 99 };
+        let mut core = layer_of(ls[0].clone().with_internals(), 7);
+        let mut halo = layer_of(ls[1].clone(), 8);
+        step(&mut core, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true);
+        step(&mut halo, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true);
+        assert_eq!(core.ps.len(), 34);
+        let ends: Vec<Vec3> = core.ps.iter().flat_map(|p| [p.pos - p.vel * 0.5, p.pos + p.vel * 0.5]).collect();
+        let (lo, hi) = ends.iter().fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v.y), hi.max(v.y)));
+        assert!(lo.abs() < 0.01 && (hi - 20.0).abs() < 0.6, "do alto ate o chao: {lo} {hi}");
+        assert!(core.ps.iter().zip(&halo.ps).all(|(a, b)| a.pos.distance(b.pos) < 1e-4), "halo no mesmo zigue-zague");
+        // Parado: o segmento nao anda nem cai.
+        let before = core.ps[3].pos;
+        step(&mut core, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true);
+        assert_eq!(core.ps[3].pos, before);
+    }
+    #[test]
+    fn estilos_do_carro_existem_e_seguem_o_carro() {
+        for (n, p) in [("nitro", ParticlePreset::Nitro), ("raspar", ParticlePreset::Scrape), ("raio", ParticlePreset::Lightning), ("pneu furado", ParticlePreset::FlatTire), ("neon", ParticlePreset::NeonGlow)] {
+            assert_eq!(ParticlePreset::parse(n), Some(p));
+        }
+        assert!(ParticlePreset::Nitro.layers().iter().all(|l| l.follow) && ParticlePreset::NeonGlow.def().follow);
+        let l = run(ParticlePreset::Nitro.def(), 0.5);
+        assert!(!l.ps.is_empty() && l.ps.iter().all(|p| p.pos.z > -0.1), "jato para tras (+Z)");
     }
     #[test]
     fn vaga_lume_pisca() {
@@ -760,7 +886,7 @@ mod tests {
         assert!((270..=300).contains(&n), "{n}");
         let mut l = layer_of(d, 7);
         let (mut total, k) = (0, Quality { scale: 0.25, cap: 50 });
-        for _ in 0..120 { step(&mut l, true, &Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)] }, NO_FLOOR, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true); }
+        for _ in 0..120 { step(&mut l, true, &Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)], seed: 0 }, NO_FLOOR, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true); }
         assert!((45..=50).contains(&l.ps.len()), "teto da cena vale mesmo com limite maior: {}", l.ps.len());
     }
     /// Custo da simulacao: `cargo test -p forja_runtime custo_10_mil -- --ignored --nocapture`.
@@ -772,7 +898,7 @@ mod tests {
             let mut d = pre.def();
             (d.max_particles, d.rate, d.lifetime, d.turbulence) = (1000, 2000.0, 1.0, 0.5);
             let mut ls: Vec<Layer> = (0..10).map(|i| layer_of(d.clone(), 7 + i)).collect();
-            let (mut total, g, eye) = (0, Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)] }, Some(Vec3::new(0.0, 2.0, 8.0)));
+            let (mut total, g, eye) = (0, Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)], seed: 0 }, Some(Vec3::new(0.0, 2.0, 8.0)));
             let mut tempo = std::time::Duration::ZERO;
             for f in 0..600 {
                 let t = std::time::Instant::now();

@@ -46,20 +46,37 @@ pub fn mesh(world: &mut World, shape: Shape, s: V3) -> Handle<bevy::prelude::Mes
 }
 
 pub fn material(world: &mut World, c: &str, metallic: f32, roughness: f32, emissive: f32, texture: Option<&str>, unlit: bool) -> Handle<StandardMaterial> {
-    let key = format!("{c}|{metallic}|{roughness}|{emissive}|{texture:?}|{unlit}");
+    material_uv(world, c, metallic, roughness, emissive, texture, unlit, Vec2::ONE)
+}
+/// `uv`: quantas vezes a textura repete em cada direcao (texture_tile); 1 = estica como antes.
+#[allow(clippy::too_many_arguments)]
+fn material_uv(world: &mut World, c: &str, metallic: f32, roughness: f32, emissive: f32, texture: Option<&str>, unlit: bool, uv: Vec2) -> Handle<StandardMaterial> {
+    let key = format!("{c}|{metallic}|{roughness}|{emissive}|{texture:?}|{unlit}|{uv}");
     if let Some(h) = world.resource::<Cache>().materials.get(&key) { return h.clone(); }
+    if uv != Vec2::ONE && let Some(t) = texture { thrift::tile(world, t); }
     let tex = texture.map(|t| world.resource::<AssetServer>().load::<Image>(t.to_string()));
     let base = color(c);
     let alpha = if unlit || base.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque };
     let h = world.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial {
         base_color: base, base_color_texture: tex, metallic, perceptual_roughness: roughness,
-        emissive: base.to_linear() * emissive, alpha_mode: alpha, unlit, cull_mode: if unlit { None } else { Some(bevy::render::render_resource::Face::Back) }, ..default()
+        emissive: base.to_linear() * emissive, alpha_mode: alpha, unlit, cull_mode: if unlit { None } else { Some(bevy::render::render_resource::Face::Back) },
+        uv_transform: bevy::math::Affine2::from_scale(uv), ..default()
     });
     remember(&mut world.resource_mut::<Cache>().materials, key, &h);
     h
 }
 pub fn mesh_material(world: &mut World, m: &core::Mesh) -> Handle<StandardMaterial> {
-    material(world, &m.color, m.metallic, m.roughness, m.emissive, m.texture.as_deref(), false)
+    material_uv(world, &m.color, m.metallic, m.roughness, m.emissive, m.texture.as_deref(), false, tile_uv(m))
+}
+/// Quantas vezes a textura cabe no objeto com `texture_tile` (metros por repeticao). Cada face vai de 0 a 1:
+/// na largura conta o x; na outra direcao, a profundidade no plano e o maior entre altura e profundidade nas
+/// outras formas (chao baixo usa a profundidade, parede usa a altura).
+pub fn tile_uv(m: &core::Mesh) -> Vec2 {
+    if m.texture_tile <= 0.0 || m.texture.is_none() { return Vec2::ONE; }
+    let s = m.size;
+    let (u, v) = match m.shape { Shape::Plane => (s[0], s[2]), _ => (s[0], s[1].max(s[2])) };
+    // Arredonda para o cache juntar objetos do mesmo tamanho.
+    (Vec2::new(u, v) / m.texture_tile * 1000.0).round().max(Vec2::splat(1.0)) / 1000.0
 }
 
 const PLANE_DEPTH: f32 = 0.5;
@@ -192,10 +209,8 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         if s.pixel_art { thrift::sharpen(world, &s.image); }
     }
     if let Some(m) = &c.tilemap { tilemap::attach(world, e, &id, m); }
-    if let Some(m) = &c.model {
-        let server = world.resource::<AssetServer>().clone();
-        world.entity_mut(e).insert((WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(m.path.clone()))), anim::Anim::model(m)));
-    }
+    if let Some(m) = &c.model { model(world, e, m); }
+    if let Some(p) = &c.paint { crate::paint::attach(world, e, p); }
     if let Some(l) = &c.light { light(world, e, l); }
     if let Some(k) = &c.camera {
         let target = world.get_resource::<OffscreenTarget>().cloned();
@@ -243,6 +258,11 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     fx::ui(world, e, &c);
     if let Some(s) = &c.script && script { script::attach(world, &id, s); }
     e
+}
+/// Poe ou troca o modelo do objeto.
+pub fn model(world: &mut World, e: Entity, m: &core::Model) {
+    let scene = world.resource::<AssetServer>().load(GltfAssetLabel::Scene(0).from_asset(m.path.clone()));
+    world.entity_mut(e).insert((WorldAssetRoot(scene), anim::Anim::model(m)));
 }
 /// Retangulo que mostra um quadro da imagem. Objetos no mesmo quadro dividem a malha, e o motor desenha todos de uma vez.
 pub fn quad(cache: &mut Cache, meshes: &mut Assets<bevy::prelude::Mesh>, s: &core::Sprite, (frame, flip_x, flip_y): (u32, bool, bool)) -> Handle<bevy::prelude::Mesh> {

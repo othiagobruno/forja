@@ -1,11 +1,14 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::*;
-use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::ImageSampler, light::{DirectionalLightShadowMap, PointLightShadowMap}, render::RenderApp};
+use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap}, render::RenderApp};
 use std::collections::HashSet;
 
 /// Imagens pedidas com pixel_art: sem suavizar.
 #[derive(Resource, Default)]
 struct Sharp(HashSet<String>);
+/// Imagens usadas com `texture_tile`: repetem em vez de esticar a borda.
+#[derive(Resource, Default)]
+struct Tiled(HashSet<String>);
 /// O jogo roda sem placa de video (testes): os pontos das imagens nao servem para nada.
 #[derive(Resource)]
 struct Blind(bool);
@@ -20,7 +23,7 @@ const NONE: usize = 16;
 
 pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
-    app.init_resource::<Sharp>().insert_resource(Blind(blind))
+    app.init_resource::<Sharp>().init_resource::<Tiled>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(PostUpdate, (images.after(AssetEventSystems), shadows));
 }
@@ -29,25 +32,46 @@ pub fn plugin(app: &mut App) {
 pub fn sharpen(world: &mut World, path: &str) {
     let Some(mut s) = world.get_resource_mut::<Sharp>() else { return };
     if !s.0.insert(path.into()) { return; }
+    again(world, path);
+}
+
+/// Marca a imagem para repetir (texture_tile). A mesma imagem continua uma so na memoria.
+pub fn tile(world: &mut World, path: &str) {
+    let Some(mut s) = world.get_resource_mut::<Tiled>() else { return };
+    if !s.0.insert(path.into()) { return; }
+    again(world, path);
+}
+
+/// A imagem ja foi para a placa de video com o jeito antigo de ler: carrega de novo.
+fn again(world: &mut World, path: &str) {
     let server = world.resource::<AssetServer>();
     if server.get_handle::<Image>(path.to_string()).is_some_and(|h| server.is_loaded(h.id())) { server.reload(path.to_string()); }
 }
 
 /// Imagem de arquivo: depois de enviada para a placa de video, a copia na memoria comum e descartada.
-fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mut mats: ResMut<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>, sharp: Res<Sharp>, blind: Res<Blind>) {
+#[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
+fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mut mats: ResMut<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>, sharp: Res<Sharp>, tiled: Res<Tiled>, blind: Res<Blind>) {
     let Some(server) = server else { return };
     for e in ev.read() {
         let (id, again) = match e { AssetEvent::Added { id } => (*id, false), AssetEvent::Modified { id } => (*id, true), _ => continue };
         let Some(path) = server.get_path(id) else { continue };
         // Sem evento de mudanca: o envio para a placa acontece ainda neste quadro.
         let Some(i) = all.get_mut_untracked(id) else { continue };
-        if path.label().is_none() && sharp.0.contains(&path.path().to_string_lossy().replace('\\', "/")) { i.sampler = ImageSampler::nearest(); }
+        let file = path.path().to_string_lossy().replace('\\', "/");
+        if path.label().is_none() && sharp.0.contains(&file) { i.sampler = ImageSampler::nearest(); }
+        if path.label().is_none() && tiled.0.contains(&file) { i.sampler = repeat(&i.sampler); }
         if blind.0 { i.data = None; } else { i.asset_usage = RenderAssetUsages::RENDER_WORLD; }
         if !again { continue; }
         // O material guarda a textura antiga na placa de video ate ser tocado.
         let users: Vec<_> = mats.iter().filter(|(_, m)| m.base_color_texture.as_ref().is_some_and(|h| h.id() == id)).map(|(id, _)| id).collect();
         for m in users { if let Some(mut m) = mats.get_mut(m) { let t = m.base_color_texture.take(); m.base_color_texture = t; } }
     }
+}
+
+/// O mesmo jeito de ler (nitido ou suave), repetindo nas duas direcoes.
+fn repeat(s: &ImageSampler) -> ImageSampler {
+    let d = match s { ImageSampler::Descriptor(d) => d.clone(), ImageSampler::Default => ImageSamplerDescriptor::linear() };
+    ImageSampler::Descriptor(ImageSamplerDescriptor { address_mode_u: ImageAddressMode::Repeat, address_mode_v: ImageAddressMode::Repeat, ..d })
 }
 
 /// So reserva as texturas de sombra quando a cena tem uma luz que usa. Unico lugar que muda esses tamanhos.

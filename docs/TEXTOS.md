@@ -389,6 +389,7 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `opcao.torus` | Anel | |
 | `opcao.fixed` | Colado | Junta |
 | `opcao.hinge` | Dobradiça | Junta |
+| `opcao.ball` | Engate de bola | Junta |
 | `opcao.slider` | Trilho | Junta |
 | `opcao.rope` | Corda | Junta |
 | `opcao.spring` | Mola | Junta |

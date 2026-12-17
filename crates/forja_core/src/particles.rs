@@ -48,10 +48,21 @@ pub enum ParticlePreset {
     Mist,
     /// Fumaca do escapamento, para tras do objeto (+Z)
     Exhaust,
+    /// Chama do nitro: jato azul e laranja para tras do objeto (+Z), preso ao carro, com luz. Liga com emitter_on
+    Nitro,
+    /// Faisca de raspar. Ponha no carro: sai onde a lataria encosta no chao ou no muro, mais forte com mais velocidade
+    Scrape,
+    /// Raio da tempestade: cai do objeto ate o chao, pisca e clareia tudo. Ponha o objeto no alto
+    Lightning,
+    /// Fumaca e lascas de pneu furado. Ponha no objeto da roda: sai mais quanto mais rapido ela anda
+    FlatTire,
+    /// Brilho do neon no chao embaixo do carro, que acompanha o carro. Mude a cor com color
+    NeonGlow,
 }
 impl ParticlePreset {
-    pub const ALL: [Self; 18] = [Self::Fire, Self::Smoke, Self::Sparks, Self::Dust, Self::Rain, Self::Explosion, Self::Water, Self::TireSmoke,
-        Self::Impact, Self::MuzzleFlash, Self::Sparkle, Self::Magic, Self::Heal, Self::Snow, Self::Leaves, Self::Fireflies, Self::Mist, Self::Exhaust];
+    pub const ALL: [Self; 23] = [Self::Fire, Self::Smoke, Self::Sparks, Self::Dust, Self::Rain, Self::Explosion, Self::Water, Self::TireSmoke,
+        Self::Impact, Self::MuzzleFlash, Self::Sparkle, Self::Magic, Self::Heal, Self::Snow, Self::Leaves, Self::Fireflies, Self::Mist, Self::Exhaust,
+        Self::Nitro, Self::Scrape, Self::Lightning, Self::FlatTire, Self::NeonGlow];
     /// Nome em ingles (o da cena) ou em portugues, com ou sem acento.
     pub fn parse(s: &str) -> Option<Self> {
         Some(match s.trim().to_lowercase().as_str() {
@@ -73,6 +84,11 @@ impl ParticlePreset {
             "fireflies" | "vaga-lumes" | "vagalumes" | "vaga_lumes" => Self::Fireflies,
             "mist" | "neblina" | "nevoa" | "névoa" => Self::Mist,
             "exhaust" | "escapamento" | "fumaca_escapamento" => Self::Exhaust,
+            "nitro" | "nos" | "turbo" => Self::Nitro,
+            "scrape" | "raspar" | "raspando" | "faisca_raspar" | "faísca de raspar" | "faisca de raspar" => Self::Scrape,
+            "lightning" | "raio" | "relampago" | "relâmpago" | "trovao" | "trovão" => Self::Lightning,
+            "flat_tire" | "pneu_furado" | "pneu furado" | "furado" => Self::FlatTire,
+            "neon_glow" | "neon" | "brilho_neon" | "brilho do neon" => Self::NeonGlow,
             _ => return None,
         })
     }
@@ -81,7 +97,8 @@ impl ParticlePreset {
             Self::Fire => "fire", Self::Smoke => "smoke", Self::Sparks => "sparks", Self::Dust => "dust", Self::Rain => "rain", Self::Explosion => "explosion",
             Self::Water => "water", Self::TireSmoke => "tire_smoke", Self::Impact => "impact", Self::MuzzleFlash => "muzzle_flash", Self::Sparkle => "sparkle",
             Self::Magic => "magic", Self::Heal => "heal", Self::Snow => "snow", Self::Leaves => "leaves", Self::Fireflies => "fireflies", Self::Mist => "mist",
-            Self::Exhaust => "exhaust",
+            Self::Exhaust => "exhaust", Self::Nitro => "nitro", Self::Scrape => "scrape", Self::Lightning => "lightning", Self::FlatTire => "flat_tire",
+            Self::NeonGlow => "neon_glow",
         }
     }
     /// Valores do estilo: a camada principal, a que os campos da cena mudam.
@@ -222,6 +239,53 @@ impl ParticlePreset {
                 Particles { rate: 6.0, burst: 30, lifetime: 9.0, speed: 0.1, spread: 360.0, gravity: 0.0, drag: 0.3, turbulence: 0.3, shape: EmitShape::Box, area: [12.0, 0.6, 12.0], size: 3.0, size_end: 5.0,
                     color: s("#dfe6ee00"), color_mid: c("#dfe6ee48"), color_end: c("#dfe6ee00"), texture: T::Smoke, blend: Alpha, max_particles: 60, ..p },
             ],
+            Self::Nitro => vec![
+                // Miolo azul e branco, fino e rapido; a luz azul vem da cor do meio.
+                Particles { rate: 170.0, lifetime: 0.09, speed: 15.0, spread: 5.0, direction: [0.0, 0.0, 1.0], gravity: 0.0, drag: 2.0, shape: EmitShape::Cone, radius: 0.025,
+                    size: 0.13, size_end: 0.05, stretch: 0.022, color: s("#f0f6ff"), color_mid: c("#5a8cff"), color_end: c("#2a30ff00"), emissive: 6.0, texture: T::Soft,
+                    blend: Add, max_particles: 40, light: 14_000.0, follow: true, ..p },
+                // Ponta laranja e rosa, mais larga e que dura um pouco mais.
+                Particles { rate: 110.0, lifetime: 0.16, speed: 10.0, spread: 10.0, direction: [0.0, 0.0, 1.0], gravity: 0.0, drag: 2.0, shape: EmitShape::Cone, radius: 0.04,
+                    size: 0.2, size_end: 0.08, stretch: 0.02, color: s("#9ab8ff"), color_mid: c("#ff7a3a"), color_end: c("#ff206000"), emissive: 4.0, texture: T::Fire,
+                    blend: Add, max_particles: 40, follow: true, ..x.clone() },
+                // Brilho na boca do escapamento.
+                Particles { rate: 20.0, lifetime: 0.08, speed: 0.0, size: 0.22, size_end: 0.18, color: s("#c8dcff90"), color_end: c("#6080ff00"), emissive: 3.0,
+                    texture: T::Soft, blend: Add, max_particles: 3, follow: true, ..x.clone() },
+            ],
+            Self::Scrape => vec![
+                // Faiscas compridas que ficam para tras e quicam no chao.
+                Particles { rate: 260.0, lifetime: 0.45, speed: 3.2, spread: 70.0, gravity: -9.8, drag: 0.8, size: 0.022, size_end: 0.012, stretch: 0.03, hit_ground: true,
+                    color: s("#fffbe6"), color_mid: c("#ffc040"), color_end: c("#ff3a0000"), emissive: 7.0, texture: T::Sparks, blend: Add, max_particles: 260, light: 6_000.0, ..p },
+                // Clarao no ponto que raspa.
+                Particles { rate: 30.0, lifetime: 0.06, speed: 0.0, size: 0.3, size_end: 0.22, color: s("#ffd890a0"), color_end: c("#ff803000"), emissive: 3.0,
+                    texture: T::Soft, blend: Add, max_particles: 6, ..x.clone() },
+            ],
+            Self::Lightning => vec![
+                // O raio: segmentos em zigue-zague do objeto ate o chao, que piscam.
+                Particles { rate: 0.12, burst: 34, lifetime: 0.4, speed: 0.0, gravity: 0.0, size: 0.07, size_end: 0.05, color: s("#ffffff"), color_mid: c("#e0e8ff"),
+                    color_end: c("#a8bcff00"), emissive: 14.0, texture: T::Sparks, blend: Add, max_particles: 120, blink: 9.0, light: 900_000.0, bolt: true, ..p },
+                // Halo azul em volta do mesmo raio.
+                Particles { rate: 0.12, burst: 34, lifetime: 0.4, speed: 0.0, gravity: 0.0, size: 0.9, size_end: 0.7, color: s("#a8c0ff30"), color_end: c("#6080ff00"),
+                    emissive: 4.0, texture: T::Soft, blend: Add, max_particles: 120, blink: 9.0, bolt: true, ..x.clone() },
+                // Clarao no chao onde cai.
+                Particles { rate: 0.12, burst: 1, lifetime: 0.5, speed: 0.0, gravity: 0.0, size: 3.5, size_end: 4.5, color: s("#d0dcff70"), color_end: c("#8090ff00"),
+                    emissive: 3.0, texture: T::Soft, blend: Add, max_particles: 3, flat: true, on_floor: true, ..x.clone() },
+            ],
+            Self::FlatTire => vec![
+                // Fumaca cinza clara do pneu raspando a roda.
+                Particles { rate: 26.0, lifetime: 1.4, speed: 0.6, spread: 120.0, gravity: 0.4, drag: 1.6, turbulence: 0.6, shape: EmitShape::Sphere, radius: 0.12,
+                    size: 0.25, size_end: 1.3, color: s("#bdbdbd00"), color_mid: c("#b4b4b490"), color_end: c("#d0d0d000"), texture: T::Smoke, blend: Alpha,
+                    hit_ground: true, max_particles: 60, ..p },
+                // Lascas de borracha saindo.
+                Particles { rate: 8.0, lifetime: 0.7, speed: 2.2, spread: 80.0, gravity: -9.8, drag: 0.4, size: 0.035, size_end: 0.03, color: s("#1e1c1a"),
+                    texture: T::Soft, blend: Alpha, hit_ground: true, max_particles: 12, ..x.clone() },
+            ],
+            Self::NeonGlow => vec![
+                // Manchas de luz deitadas no chao, numa caixa do tamanho do carro, que seguem o carro.
+                Particles { rate: 9.0, lifetime: 1.4, speed: 0.0, gravity: 0.0, shape: EmitShape::Box, area: [1.4, 0.0, 3.4], size: 1.6, size_end: 1.6,
+                    color: s("#ff30e000"), color_mid: c("#ff30e070"), color_end: c("#ff30e000"), emissive: 2.0, texture: T::Soft, blend: Add, max_particles: 16,
+                    flat: true, on_floor: true, follow: true, ..p },
+            ],
             Self::Exhaust => vec![
                 Particles { rate: 25.0, lifetime: 1.2, speed: 1.2, spread: 15.0, direction: [0.0, 0.0, 1.0], gravity: 0.4, drag: 1.5, turbulence: 0.6, size: 0.08, size_end: 0.7,
                     color: s("#70707000"), color_mid: c("#7a7a7a78"), color_end: c("#9a9a9a00"), texture: T::Smoke, blend: Alpha, max_particles: 60, ..p },
@@ -353,11 +417,17 @@ pub struct Particles {
     /// So nos estilos: deitada no chao em vez de virada para a camera (anel de magia e de cura).
     #[serde(skip)]
     pub flat: bool,
+    /// So nos estilos: as particulas andam e giram junto com o objeto (nitro, neon embaixo do carro).
+    #[serde(skip)]
+    pub follow: bool,
+    /// So nos estilos: cada rajada vira um raio em zigue-zague do objeto ate o chao (burst = segmentos; rate = raios por segundo).
+    #[serde(skip)]
+    pub bolt: bool,
 }
 impl Particles {
     /// Traz do estilo os campos que a cena nao grava (espera, respingo, piscar).
     pub fn with_internals(mut self) -> Self {
-        if let Some(p) = self.preset { let d = p.def(); (self.on_floor, self.delay, self.on_hit, self.blink, self.flat) = (d.on_floor, d.delay, d.on_hit, d.blink, d.flat); }
+        if let Some(p) = self.preset { let d = p.def(); (self.on_floor, self.delay, self.on_hit, self.blink, self.flat, self.follow, self.bolt) = (d.on_floor, d.delay, d.on_hit, d.blink, d.flat, d.follow, d.bolt); }
         self
     }
 }
@@ -365,7 +435,7 @@ impl Default for Particles {
     fn default() -> Self {
         Self { preset: None, rate: 0.0, burst: 0, lifetime: 0.8, speed: 4.0, spread: 60.0, direction: [0.0, 1.0, 0.0], gravity: -9.0, drag: 0.0,
             shape: EmitShape::Point, radius: 0.5, area: [1.0; 3], size: 0.15, size_end: 0.0, color: "#ffd24a".into(), color_mid: None, color_end: None, emissive: 0.0,
-            texture: ParticleTexture::Soft, image: None, blend: Blend::Alpha, stretch: 0.0, turbulence: 0.0, hit_ground: false, max_particles: 500, light: 0.0, on_floor: false, delay: 0.0, on_hit: None, blink: 0.0, flat: false }
+            texture: ParticleTexture::Soft, image: None, blend: Blend::Alpha, stretch: 0.0, turbulence: 0.0, hit_ground: false, max_particles: 500, light: 0.0, on_floor: false, delay: 0.0, on_hit: None, blink: 0.0, flat: false, follow: false, bolt: false }
     }
 }
 
