@@ -30,13 +30,14 @@ só serve de lista de necessidades: cada linha abaixo é uma **peça genérica**
 | 18 | Prova de escala com projeto gerado do tamanho do TCR | Thaís | — |
 | 19 | Critérios de aceite escritos em termos genéricos e textos PT/EN | Lara | — |
 
-## Projeto de exemplo
-`projects/garagem` (e a `perseguicao`) é onde a peça genérica prova que basta: nitro, neon, faróis, câmera do capô,
-modo foto e minimapa são **scripts e presets desse projeto**, usando só as peças acima.
+## Onde fica a prova
+No repositório do Forja só entram cenas de teste neutras ("veiculo", "materiais", "telas"), com nomes genéricos.
+Nada do TCR (nitro, neon, faróis, garagem, loja) entra aqui, nem em `projects/`: isso será feito no repositório do
+TCR, usando as peças acima.
 
 ## O que já entrou nichado e precisa voltar a ser genérico
 Do commit 7c17ab3 e anteriores: `paint` com `set_paint`, `set_part_color`, `set_tint`, `set_headlights`, `set_neon`
 (→ item 4); estilos de partícula no código como `Nitro`, `Scrape`, `FlatTire`, `NeonGlow`, `TireSmoke`, `Exhaust`,
 `MuzzleFlash`, `Magic`, `Heal` (→ item 6, viram presets em dados); `photo_mode`/`take_photo` e `minimap` (→ item 11);
-`set_vehicle`/`car_info`/nitro/drift embutidos (→ item 7). Cada dono converte o seu e move o uso para
-`projects/garagem`, sem quebrar os projetos de exemplo.
+`set_vehicle`/`car_info`/nitro/drift embutidos (→ item 7). Cada dono converte o seu e prova com uma cena de teste
+neutra, sem quebrar os projetos de exemplo.
