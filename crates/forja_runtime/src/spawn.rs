@@ -225,7 +225,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         if b.lock_2d { lock = lock.lock_translation_z().lock_rotation_x().lock_rotation_y(); }
         let mut w = world.entity_mut(e);
         w.insert((kind, Mass(b.mass), GravityScale(b.gravity_scale), LinearDamping(b.linear_damping), AngularDamping(b.angular_damping), lock));
-        if b.kind != BodyKind::Static { w.insert((TransformInterpolation, SleepingDisabled)); }
+        if b.kind != BodyKind::Static { w.insert(TransformInterpolation); }
     }
     if let Some(n) = &c.nav_agent { nav::attach(world, e, n, &c); }
     if let Some(v) = &c.vehicle { vehicle::attach(world, e, &id, v); }
