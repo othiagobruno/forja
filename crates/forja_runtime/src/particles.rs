@@ -21,7 +21,7 @@ use bevy::{
         texture::GpuImage,
         view::ExtractedView,
     },
-    shader::Shader,
+    shader::{Shader, ShaderDefVal},
 };
 use std::f32::consts::{PI, TAU};
 
@@ -574,6 +574,12 @@ impl SpecializedRenderPipeline for ParticlePipeline {
     fn specialize(&self, k: Key) -> RenderPipelineDescriptor {
         let view = self.mesh.get_view_layout(k.view.into());
         let tonemap = k.view.contains(MeshPipelineKey::TONEMAP_IN_SHADER);
+        // Camera com DepthPrepass (qualidade alta): o desenho le a profundidade e some macio em qualquer objeto.
+        let mut defs: Vec<ShaderDefVal> = vec![];
+        if k.view.contains(MeshPipelineKey::DEPTH_PREPASS) {
+            defs.push("DEPTH_PREPASS".into());
+            if k.view.msaa_samples() > 1 { defs.push("MULTISAMPLED".into()); }
+        }
         let attr = |i: u32| VertexAttribute { format: VertexFormat::Float32x4, offset: i as u64 * 16, shader_location: i };
         let add = BlendState {
             color: BlendComponent { src_factor: BlendFactor::SrcAlpha, dst_factor: BlendFactor::One, operation: BlendOperation::Add },
@@ -583,11 +589,11 @@ impl SpecializedRenderPipeline for ParticlePipeline {
             label: Some("forja particulas".into()),
             layout: vec![view.main_layout.clone(), self.layout.clone()],
             vertex: VertexState {
-                shader: self.shader.clone(), entry_point: Some("vertex".into()), shader_defs: vec![], constants: vec![],
+                shader: self.shader.clone(), entry_point: Some("vertex".into()), shader_defs: defs.clone(), constants: vec![],
                 buffers: vec![VertexBufferLayout { array_stride: STRIDE, step_mode: VertexStepMode::Instance, attributes: vec![attr(0), attr(1), attr(2), attr(3)] }],
             },
             fragment: Some(FragmentState {
-                shader: self.shader.clone(), entry_point: Some(if tonemap { "fragment_tonemap" } else { "fragment" }.into()),
+                shader: self.shader.clone(), entry_point: Some(if tonemap { "fragment_tonemap" } else { "fragment" }.into()), shader_defs: defs,
                 targets: vec![Some(ColorTargetState { format: k.view.target_format(), blend: Some(if k.add { add } else { BlendState::ALPHA_BLENDING }), write_mask: ColorWrites::ALL })],
                 ..default()
             }),

@@ -5,6 +5,11 @@
 import bevy_render::view::View;
 
 @group(0) @binding(0) var<uniform> view: View;
+// Profundidade da cena (so com DepthPrepass na camera, qualidade alta): some macio em qualquer objeto.
+@if(MULTISAMPLED && DEPTH_PREPASS)
+@group(0) @binding(20) var depth_prepass_texture: texture_depth_multisampled_2d;
+@if(!MULTISAMPLED && DEPTH_PREPASS)
+@group(0) @binding(20) var depth_prepass_texture: texture_depth_2d;
 @group(1) @binding(0) var image: texture_2d<f32>;
 @group(1) @binding(1) var image_sampler: sampler;
 
@@ -20,7 +25,7 @@ struct Out {
     @builtin(position) clip: vec4<f32>,
     @location(0) color: vec4<f32>,
     @location(1) uv: vec2<f32>,
-    // altura no mundo, chao, largura da borda macia, luz falsa (0 = sem; 1 embaixo a 2 em cima)
+    // altura no mundo, chao, largura da borda macia (negativa = deitada no chao), luz falsa (0 = sem; 1 embaixo a 2 em cima)
     @location(2) soft: vec4<f32>,
     // uv do proximo quadro e quanto dele misturar
     @location(3) next: vec3<f32>,
@@ -82,8 +87,14 @@ fn vertex(v: Instance) -> Out {
         let n = floor(v.c.y);
         o.next = vec3(cell(n, base), v.c.y - n);
     }
-    o.soft = vec4(select(world.y, v.c.x + 100.0, flat), v.c.x, max(size * 0.5, 0.02), shade * (light + 1.5));
+    o.soft = vec4(select(world.y, v.c.x + 100.0, flat), v.c.x, select(1.0, -1.0, flat) * max(size * 0.5, 0.02), shade * (light + 1.5));
     return o;
+}
+
+// z no espaco da camera de uma profundidade da tela (serve para perspectiva e ortografica).
+fn view_z(depth: f32) -> f32 {
+    let v = view.view_from_clip * vec4(0.0, 0.0, depth, 1.0);
+    return v.z / v.w;
 }
 
 fn shaded(i: Out) -> vec4<f32> {
@@ -91,7 +102,17 @@ fn shaded(i: Out) -> vec4<f32> {
     let t = mix(textureSample(image, image_sampler, i.uv), textureSample(image, image_sampler, i.next.xy), i.next.z);
     var c = i.color * t;
     // Borda macia onde encosta no chao, em vez de um corte reto.
-    c.a = c.a * clamp((i.soft.x - i.soft.y) / i.soft.z, 0.0, 1.0);
+    let w = abs(i.soft.z);
+    c.a = c.a * clamp((i.soft.x - i.soft.y) / w, 0.0, 1.0);
+    // Com a profundidade da cena: macia tambem em parede, carro e predio. A deitada no chao fica de fora.
+    @if(DEPTH_PREPASS) {
+        if (i.soft.z > 0.0) {
+            // Amostra 0 com MSAA, nivel 0 sem: o mesmo numero nos dois casos.
+            let d = textureLoad(depth_prepass_texture, vec2<i32>(i.clip.xy), 0);
+            // Espaco da camera olha para -z: na frente da parede, a particula tem z maior.
+            c.a = c.a * clamp((view_z(i.clip.z) - view_z(d)) / w, 0.0, 1.0);
+        }
+    }
     // Luz falsa da fumaca: mais clara em cima, mais escura embaixo.
     if (i.soft.w > 0.5) { c = vec4(c.rgb * mix(0.62, 1.12, clamp(i.soft.w - 1.0, 0.0, 1.0)), c.a); }
     return c;

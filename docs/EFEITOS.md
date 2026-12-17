@@ -149,5 +149,7 @@ Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
   Desenhos novos: folha, estrela de quatro pontas e anel. O anel da magia e da cura fica deitado no chão.
   Vaga-lume e estrelinha piscam. No carro, só fumaça de pneu, poeira e água saem das rodas; o escapamento sai
   do objeto.
-- **Falta**: sumir macio encostando em qualquer objeto (precisa da profundidade da cena, com o André) e a
-  galeria com miniaturas no editor (Fernanda).
+- **Macio em qualquer objeto**: com `DepthPrepass` na camera (so qualidade alta, quem liga e o André no
+  visual), o desenho le a profundidade da cena e some macio em parede, carro e predio. Sem ela, fica o macio so
+  no chao. O anel deitado no chao fica de fora. Prova: cena `macio` da vitrine, com e sem.
+- **Falta**: galeria com miniaturas no editor (Fernanda).
