@@ -1,5 +1,6 @@
 //! Design system Brasa (docs/DESIGN_SYSTEM.md): tokens, fontes e icones do editor.
 //! Toda cor, tamanho, fonte e icone das telas sai daqui.
+pub mod controles;
 pub mod fields;
 pub mod fonts;
 #[cfg(test)]
