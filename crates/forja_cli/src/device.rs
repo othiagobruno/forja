@@ -57,9 +57,11 @@ pub fn run_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<Val
     };
     match r {
         Ok(device) => {
+            let warning = (t == Target::IosSimulator).then(show_simulator).flatten();
+            if let Some(w) = warning { o.line("install", &format!("aviso: {w}")); }
             o.stage("done", "Abrindo o jogo no celular", 1.0);
             Ok(json!({"ok": true, "device": device, "port": port, "bundle_id": p.bundle_id, "log": root.join(".forja/build.log"),
-                "next": "Mude algo no editor: a cena e os scripts mudam no celular na hora."}))
+                "next": "Mude algo no editor: a cena e os scripts mudam no celular na hora.", "warning": warning}))
         }
         Err(e) => { o.line("install", &e); Ok(json!({"ok": false, "stage": "install", "error": e, "log": root.join(".forja/build.log")})) }
     }
@@ -134,9 +136,6 @@ fn simulator(o: &mut Out) -> Result<(String, String), String> {
     let (_, udid, name) = all.pop().ok_or("Nenhum simulador de iPhone instalado. No Xcode: Settings > Components.")?;
     o.stage("install", &format!("Ligando o simulador {name}"), 0.97);
     o.run("install", "ligar o simulador", Command::new("xcrun").args(["simctl", "boot", &udid]))?;
-    // Mostra a janela do simulador, se o app Simulator existir (no Xcode 27 deste Mac ele nao vem;
-    // o simulador roda sem janela e a foto sai por `simctl io`). Sem mensagem de erro no registro.
-    let _ = Command::new("open").args(["-b", "com.apple.iphonesimulator"]).stdout(Stdio::null()).stderr(Stdio::null()).status();
     Ok((udid, name))
 }
 /// "com.apple.CoreSimulator.SimRuntime.iOS-26-2" -> [26, 2]
@@ -151,6 +150,16 @@ fn ios(o: &mut Out, app: &str, id: &str, port: u16) -> Result<String, String> {
     o.run("install", "abrir o jogo", Command::new("xcrun").args(["simctl", "launch", "--terminate-running-process", &udid, id])
         .env("SIMCTL_CHILD_FORJA_DEV", format!("127.0.0.1:{port}")))?;
     Ok(name)
+}
+
+/// Aviso quando o app Simulator nao esta instalado: o jogo roda no simulador, mas sem janela.
+pub const SEM_SIMULATOR: &str = "Para ver o iPhone na tela, instale o Simulator no Xcode (Settings > Components). O jogo ja esta rodando no simulador, sem janela.";
+
+/// Mostra a janela do simulador. Sem o app Simulator (o Xcode 27 nao traz junto), devolve o aviso
+/// em vez de travar: o resto do "Ver no celular" segue igual.
+fn show_simulator() -> Option<&'static str> {
+    let ok = Command::new("open").args(["-b", "com.apple.iphonesimulator"]).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
+    (!ok).then_some(SEM_SIMULATOR)
 }
 
 /// `forja live`: abre o tempo real sem o editor (para testar o celular, ou com a IA mexendo nos

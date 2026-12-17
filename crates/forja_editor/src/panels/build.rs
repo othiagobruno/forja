@@ -239,6 +239,8 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) -> Option<usize> {
                 if ui.add(Button::new(cel::REINICIAR).icon(icons::ARROW_CLOCKWISE)).clicked() { again = Some(d.target); }
             });
             if let Some(next) = v["next"].as_str() { ui.label(muted(next)); }
+            // Ex.: sem o app Simulator, o iPhone roda sem janela. Nao e erro: so avisa.
+            if let Some(w) = v["warning"].as_str() { ui.horizontal_top(|ui| { ui.label(icon(icons::WARNING_CIRCLE).color(c::WARNING)); ui.add(egui::Label::new(RichText::new(w).size(text::SMALL).color(c::TEXT_SECONDARY)).wrap()); }); }
         } else if v["ok"] == true {
             let file = v["apk"].as_str().or(v["aab"].as_str()).or(v["app"].as_str()).unwrap_or("");
             // O AAB nao se instala com um comando: o "next" e uma orientacao, mostrada como texto.
@@ -329,7 +331,8 @@ mod tests {
         ed.build.last = Some(Done { target: 1, secs: 110, v: json!({"ok": true, "aab": "/tmp/app-release.aab", "bytes": 29_642_463, "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."}) });
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-aab-pronto.png"));
         ed.build.target = 2;
-        ed.build.last = Some(Done { target: 2, secs: 70, v: json!({"ok": true, "device": "iPhone Duo", "port": 54958, "next": "Mude algo no editor: a cena e os scripts mudam no celular na hora."}) });
+        ed.build.last = Some(Done { target: 2, secs: 70, v: json!({"ok": true, "device": "iPhone Duo", "port": 54958, "next": "Mude algo no editor: a cena e os scripts mudam no celular na hora.",
+            "warning": "Para ver o iPhone na tela, instale o Simulator no Xcode (Settings > Components). O jogo ja esta rodando no simulador, sem janela."}) });
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-celular.png"));
     }
 }
