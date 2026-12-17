@@ -1,5 +1,6 @@
 //! `forja`: linha de comando e servidor MCP. A saida e sempre JSON; codigo de saida 0 = certo, 1 = problema.
 mod api;
+mod device;
 mod doctor;
 mod mcp;
 mod mobile;
@@ -40,6 +41,13 @@ enum Cmd {
     Undo { seq: u64 },
     /// Executa sem janela com um roteiro em JSON; "-" le da entrada padrao
     Run { #[arg(default_value = "{}")] plan: String },
+    /// Mede o motor com a cena de estresse (sem janela): carga e tempo por quadro, fisica e scripts
+    Bench {
+        #[arg(long, default_value_t = 1500)] objects: u32,
+        #[arg(long, default_value_t = 600)] bodies: u32,
+        #[arg(long, default_value_t = 300)] scripts: u32,
+        #[arg(long, default_value_t = 600)] frames: u32,
+    },
     /// Abre o jogo numa janela
     Play,
     /// Compila o app
@@ -51,6 +59,11 @@ enum Cmd {
     },
     /// Confere se o computador tem o que precisa para gerar o app (SDK Android, Xcode, Rust) e diz como resolver
     Doctor { target: Option<mobile::Target> },
+    /// Ver no celular: gera o app de teste, instala no emulador Android ou no simulador de iPhone e liga
+    /// ao editor aberto (ou ao `forja live`): o que mudar na cena e nos scripts aparece la na hora
+    Device { target: mobile::Target, #[arg(long)] stream: bool },
+    /// Tempo real sem o editor: abre a porta do projeto e repassa o que muda no disco, ate Ctrl-C
+    Live,
     /// Chave de envio do Android (fica fora do projeto; a senha vai no Chaves do macOS). Sem argumentos, mostra o que falta
     Signing { #[arg(long)] keystore: Option<PathBuf>, #[arg(long)] alias: Option<String> },
     /// Configuracoes do projeto (nome, bundle_id, version, orientation, start_scene, icon) com validacao.
@@ -82,10 +95,14 @@ async fn main() {
         Cmd::History { limit } => api::history(&p, limit),
         Cmd::Undo { seq } => api::undo(&p, "cli", seq),
         Cmd::Run { plan } => parse(plan).and_then(|x| api::run(&p, x)),
+        Cmd::Bench { objects, bodies, scripts, frames } => api::bench(forja_core::bench::Stress { objects, bodies, scripts }, frames),
         Cmd::Play => api::play(&p),
         Cmd::Build { target, stream: false } => mobile::build(&p, target),
         Cmd::Build { target, stream: true } => mobile::build_with(&p, target, &mut |e| println!("{e}")),
         Cmd::Doctor { target } => Ok(doctor::report(target)),
+        Cmd::Device { target, stream: false } => device::run_with(&p, target, &mut |_| {}),
+        Cmd::Device { target, stream: true } => device::run_with(&p, target, &mut |e| println!("{e}")),
+        Cmd::Live => device::live(&p),
         Cmd::Signing { keystore, alias } => signing::command(&p, keystore, alias),
         Cmd::Project { set: None } => project::get(&p),
         Cmd::Project { set: Some(j) } => parse::<serde_json::Map<String, Value>>(j).and_then(|m| project::set(&p, &m)),

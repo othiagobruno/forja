@@ -4,6 +4,8 @@ use forja_runtime::ForjaPlugin;
 
 #[cfg(target_os = "ios")]
 mod ios;
+#[cfg(feature = "dev")]
+pub mod dev;
 
 pub fn app(project: Option<String>) -> App {
     let mobile = cfg!(any(target_os = "ios", target_os = "android"));
@@ -25,6 +27,8 @@ pub fn app(project: Option<String>) -> App {
     })).insert_resource(WinitSettings::game()).add_plugins(ForjaPlugin).add_systems(Update, pause_audio);
     #[cfg(target_os = "ios")]
     { ios::register(); app.add_plugins(ios::plugin); }
+    #[cfg(feature = "dev")]
+    app.add_plugins(dev::plugin);
     app
 }
 /// No Android o som continua com o app minimizado se ninguem pausar.

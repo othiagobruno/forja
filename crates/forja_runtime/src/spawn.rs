@@ -79,7 +79,7 @@ fn collider(shape: Shape, s: V3) -> avian3d::prelude::Collider {
     }
 }
 /// O modelo que da a forma do collider, quando nenhuma forma foi escolhida.
-fn collider_model(c: &Components) -> Option<(&str, Fit)> {
+pub fn collider_model(c: &Components) -> Option<(&str, Fit)> {
     let (k, m) = (c.collider.as_ref()?, c.model.as_ref()?);
     (k.shape.is_none() && (c.mesh.is_none() || k.fit.is_some())).then(|| (m.path.as_str(), k.fit.unwrap_or(Fit::Hull)))
 }

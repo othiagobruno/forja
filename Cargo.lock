@@ -3315,6 +3315,7 @@ name = "forja_player"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "forja_core",
  "forja_runtime",
  "objc2 0.6.5",
  "raw-window-handle",

@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{collections::VecDeque, fs, io::{BufRead, BufReader, Write}, path::{Path, PathBuf}, process::{Command, Stdio}, sync::mpsc, thread};
 
-#[derive(Deserialize, JsonSchema, Clone, Copy, clap::ValueEnum)]
+#[derive(Deserialize, JsonSchema, Clone, Copy, PartialEq, Eq, Debug, clap::ValueEnum)]
 #[serde(rename_all = "snake_case")]
 #[value(rename_all = "snake_case")]
 pub enum Target {
@@ -115,7 +115,8 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
 fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     const T: &str = "aarch64-apple-ios-sim";
     f.stage("compile", "Compilando o jogo para iOS (a primeira vez leva alguns minutos)", 0.10);
-    exec(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player"]).current_dir(engine()),
+    // O simulador e so para teste: leva o modo de desenvolvimento ("Ver no celular").
+    exec(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player", "--features", "dev"]).current_dir(engine()),
         "compilar para iOS", f, (0.10, 0.85), "Compiling ", crates())?;
     f.stage("package", "Montando o app com os arquivos do jogo", 0.85);
     let app = root.join(".forja/ios/Game.app");
@@ -184,9 +185,16 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
         fs::write(&file, s).map_err(|e| e.to_string())?;
     }
     assets(root, &main.join("assets"))?;
+    // O APK de teste leva o modo de desenvolvimento ("Ver no celular"), que precisa de rede local.
+    // O AAB da loja nao leva nenhum dos dois.
+    if !release {
+        let dbg = main.parent().unwrap_or(&main).join("debug");
+        fs::create_dir_all(&dbg).map_err(|e| e.to_string())?;
+        fs::write(dbg.join("AndroidManifest.xml"), DEBUG_MANIFEST).map_err(|e| e.to_string())?;
+    }
     f.stage("compile", "Compilando o jogo para Android (a primeira vez leva alguns minutos)", 0.10);
     exec(Command::new("cargo").args(["ndk", "-t", "arm64-v8a", "-P", "26", "-o"]).arg(main.join("jniLibs"))
-        .args(["build", "--release", "-p", "forja_player", "--lib"]).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
+        .args(["build", "--release", "-p", "forja_player", "--lib"]).args(if release { &[][..] } else { &["--features", "dev"][..] }).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
         "compilar para Android", f, (0.10, 0.80), "Compiling ", crates())?;
     let mut gradle = Command::new("sh");
     gradle.arg("gradlew").args(["--no-daemon", "--console=plain", if release { "bundleRelease" } else { "assembleDebug" }])
@@ -208,6 +216,12 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     Ok(json!({"ok": true, "apk": apk, "bundle_id": p.bundle_id, "bytes": size(&apk),
         "next": format!("adb install -r '{}' && adb shell monkey -p {} 1", apk.display(), p.bundle_id)}))
 }
+/// So no APK de teste: o modo de desenvolvimento conversa com o editor por 127.0.0.1 (adb reverse).
+const DEBUG_MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>
+"#;
 /// Numero de build (versionCode / CFBundleVersion) a partir da versao: 1.2.3 vira 1002003.
 fn code(p: &Project) -> u32 { project::version_code(&p.version).unwrap_or(1) }
 /// Icone do jogo (ou a bigorna da Forja, se o projeto nao tiver) no tamanho pedido, com o sips do macOS.

@@ -4,7 +4,8 @@ use bevy_egui::egui::{self, Align, Color32, Layout, RichText};
 
 pub fn tint(l: Level) -> Color32 { match l { Level::Info => TEXT, Level::Ai => BLUE, Level::Ok => GREEN, Level::Warn => YELLOW, Level::Error => RED } }
 pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
-    let issues = ed.doc.as_ref().unwrap().issues.clone();
+    // Sem projeto aberto (tela inicial) o painel ainda aparece: lista vazia, sem pânico.
+    let issues = ed.doc.as_ref().map(|d| d.issues.clone()).unwrap_or_default();
     ui.horizontal(|ui| {
         if ui.selectable_label(!ed.problems && !ed.build.open, "Atividade").clicked() { ed.problems = false; ed.build.open = false; }
         let n = issues.len();

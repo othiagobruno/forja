@@ -7,9 +7,14 @@ license.workspace = true
 [lib]
 name = "forja_player"
 crate-type = ["lib", "cdylib"]
+[features]
+# Modo de desenvolvimento ("Ver no celular"): conecta no editor e aplica as mudancas ao vivo.
+# Ligado no APK de teste e no simulador; nunca no pacote da loja.
+dev = []
 [dependencies]
 bevy.workspace = true
 forja_runtime.workspace = true
+forja_core.workspace = true
 serde_json.workspace = true
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.6.5"

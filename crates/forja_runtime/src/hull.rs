@@ -7,8 +7,37 @@ use bevy::{gltf::{Gltf, GltfMesh, GltfNode}, mesh::{Indices, VertexAttributeValu
 #[derive(Resource, Default)]
 struct Shapes(HashMap<(String, bool), Collider>);
 
-pub fn plugin(app: &mut App) { app.init_resource::<Shapes>(); }
+/// Modelos que mudaram no disco e ainda esperam carregar de novo para refazer o collider.
+#[derive(Resource, Default)]
+struct Changed(std::collections::HashSet<String>);
+
+pub fn plugin(app: &mut App) {
+    app.init_resource::<Shapes>().init_resource::<Changed>().add_systems(Update, (notice, refit).chain());
+}
 pub fn clear(world: &mut World) { world.resource_mut::<Shapes>().0.clear(); }
+/// Esquece as formas de um arquivo; as outras continuam guardadas.
+fn forget(shapes: &mut HashMap<(String, bool), Collider>, path: &str) { shapes.retain(|(p, _), _| p != path); }
+
+/// Tempo real: um .glb salvo de novo vira collider novo nos objetos que usam a forma dele.
+fn notice(mut ev: MessageReader<AssetEvent<Gltf>>, server: Res<AssetServer>, mut changed: ResMut<Changed>) {
+    for e in ev.read() {
+        if let AssetEvent::Modified { id } = e && let Some(p) = server.get_path(*id) { changed.0.insert(p.path().to_string_lossy().replace('\\', "/")); }
+    }
+}
+fn refit(world: &mut World) {
+    if world.resource::<Changed>().0.is_empty() { return; }
+    let server = world.resource::<AssetServer>().clone();
+    // So depois que o modelo e as malhas dele terminaram de carregar.
+    let ready: Vec<String> = world.resource::<Changed>().0.iter()
+        .filter(|p| server.get_handle::<Gltf>(p.to_string()).is_some_and(|h| server.is_loaded_with_dependencies(h.id()))).cloned().collect();
+    for path in ready {
+        world.resource_mut::<Changed>().0.remove(&path);
+        forget(&mut world.resource_mut::<Shapes>().0, &path);
+        let users: Vec<(Entity, Fit)> = world.query::<(Entity, &Obj)>().iter(world)
+            .filter_map(|(e, o)| spawn::collider_model(&o.def.components).filter(|(p, _)| *p == path).map(|(_, f)| (e, f))).collect();
+        for (e, fit) in users { if let Some(c) = collider(world, &path, fit) { world.entity_mut(e).insert(c); } }
+    }
+}
 
 /// O modelo ja deve estar carregado. Na cena parada do editor ele pode nao estar, e ai nao ha collider.
 pub fn collider(world: &mut World, path: &str, fit: Fit) -> Option<Collider> {
@@ -45,4 +74,16 @@ pub fn collider(world: &mut World, path: &str, fit: Fit) -> Option<Collider> {
         None => script::error(world, format!("nao deu para criar o collider de '{path}'; use collider.shape e collider.size")),
     }
     c
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn esquecer_um_modelo_nao_apaga_os_outros() {
+        let mut m = HashMap::new();
+        for (p, exact) in [("a.glb", false), ("a.glb", true), ("b.glb", false)] { m.insert((p.to_string(), exact), Collider::sphere(1.0)); }
+        forget(&mut m, "a.glb");
+        assert_eq!(m.keys().map(|k| k.0.as_str()).collect::<Vec<_>>(), vec!["b.glb"]);
+    }
 }

@@ -198,6 +198,18 @@ pub fn run(root: &Path, plan: RunPlan) -> Res {
     }
 }
 
+/// Cena de estresse numa pasta temporaria, rodada sem janela; devolve so as medidas.
+pub fn bench(s: forja_core::bench::Stress, frames: u32) -> Res {
+    let dir = std::env::temp_dir().join(format!("forja-bench-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    forja_core::bench::write_project(&dir, s)?;
+    let r = run(&dir, RunPlan { frames, seed: 1, ..Default::default() });
+    let _ = std::fs::remove_dir_all(&dir);
+    let r = r?;
+    Ok(json!({"ok": r["ok"], "objects": s.objects, "bodies": s.bodies, "scripts": s.scripts, "frames": r["frames"],
+        "timing": r["timing"], "errors": r["errors"], "render": false}))
+}
+
 pub fn play(root: &Path) -> Res {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     ops::load_project(&root)?;

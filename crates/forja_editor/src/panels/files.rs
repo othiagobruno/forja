@@ -1,8 +1,8 @@
 //! Navegador de arquivos: arvore do projeto, abrir, criar script e cena, renomear, lixeira com
 //! desfazer e "Mostrar no Finder". As operacoes ficam em `forja_core::files`.
 use super::{code::open_code, hierarchy::tree};
-use crate::{doc::*, ds::{icons::icon, tokens::{color, space}}};
-use bevy_egui::egui::{self, RichText};
+use crate::{doc::*, ds::{fields::{TextField, section}, fonts::icons_family, icons::icon, textos::{arquivos as tx, codigo, comum}, tokens::{color, radius, size, space, text}, widgets::{Button, Size, Variant, icon_button}}};
+use bevy_egui::egui::{self, FontId, RichText};
 use egui_phosphor::regular as ph;
 use forja_core::files::{self, Node};
 use std::time::{Duration, Instant};
@@ -20,6 +20,8 @@ struct View {
     /// Pede o foco do campo de nome uma vez so. Pedir em todo quadro apaga o `lost_focus`
     /// (o egui calcula na hora), e ai Enter, Esc e clique fora nao fazem nada.
     focus: bool,
+    /// Pastas que a pessoa abriu ou fechou (o padrao e scripts e cenas abertas).
+    toggled: std::collections::BTreeSet<String>,
 }
 
 /// Painel da esquerda: Hierarquia ou Arquivos. Provisorio ate a activity bar do F1.
@@ -37,20 +39,25 @@ pub fn left(ui: &mut egui::Ui, ed: &mut Ed) {
 
 fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
     let Some(root) = ed.doc.as_ref().map(|d| d.root.clone()) else { return };
-    // Linhas que quebram em vez de alargar o painel (largura fixa ao trocar de aba ou apagar).
-    ui.horizontal_wrapped(|ui| {
-        if ui.button((icon(ph::FILE_PLUS), "Novo script…")).clicked() { v.new = Some(("scripts", String::new())); v.rename = None; v.focus = true; }
-        if ui.button((icon(ph::FILE_PLUS), "Nova cena…")).clicked() { v.new = Some(("scenes", String::new())); v.rename = None; v.focus = true; }
+    // Cabecalho do painel (Brasa 2.0): titulo de secao e as acoes em icone a direita.
+    ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), size::PANEL_HEADER), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        section(ui, tx::TITULO);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.add(icon_button(ph::FILM_SLATE, tx::NOVA_CENA)).clicked() { v.new = Some(("scenes", String::new())); v.rename = None; v.focus = true; }
+            if ui.add(icon_button(ph::FILE_PLUS, tx::NOVO_SCRIPT)).clicked() { v.new = Some(("scripts", String::new())); v.rename = None; v.focus = true; }
+        });
     });
     if let Some((dir, name)) = &mut v.new {
         let mut done = None;
         ui.horizontal(|ui| {
-            let r = ui.add(egui::TextEdit::singleline(name).hint_text(if *dir == "scripts" { "Nome do script" } else { "Nome da cena" }).desired_width((ui.available_width() - 100.0).max(80.0))); // sobra para Criar e X sem alargar o painel
+            // Sobra para Criar e X sem alargar o painel.
+            let hint = if *dir == "scripts" { codigo::NOVO_SCRIPT_TITULO } else { "Nome da cena" };
+            let r = ui.add(TextField::new(name).hint(hint).width((ui.available_width() - 96.0).max(80.0)));
             if std::mem::take(&mut v.focus) { r.request_focus(); }
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { done = Some(true); }
             if ui.input(|i| i.key_pressed(egui::Key::Escape)) { done = Some(false); }
-            if ui.add_enabled(!name.trim().is_empty(), egui::Button::new("Criar")).clicked() { done = Some(true); }
-            if ui.button(icon(ph::X)).on_hover_text("Cancelar (Esc)").clicked() { done = Some(false); }
+            if ui.add(Button::primary("Criar").size(Size::Sm).enabled(!name.trim().is_empty())).clicked() { done = Some(true); }
+            if ui.add(icon_button(ph::X, "Cancelar (Esc)")).clicked() { done = Some(false); }
         });
         match done {
             Some(true) if name.trim().is_empty() => {}
@@ -65,8 +72,8 @@ fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
     if let Some((rel, t, at)) = v.trashed.clone() {
         if at.elapsed() > Duration::from_secs(10) { v.trashed = None; } else {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(format!("{} movido para a lixeira", rel.rsplit('/').next().unwrap_or(&rel))).color(color::TEXT_SECONDARY));
-                if ui.button("Desfazer").clicked() {
+                ui.label(RichText::new(tx::EXCLUIDO.replace("{arquivo}", rel.rsplit('/').next().unwrap_or(&rel))).size(text::SMALL).color(color::TEXT_SECONDARY));
+                if ui.add(Button::new(comum::DESFAZER).variant(Variant::Ghost).size(Size::Sm)).clicked() {
                     match files::restore(&root, &t) { Ok(p) => ed.say(Level::Info, format!("{p} voltou")), Err(e) => ed.say(Level::Error, e) }
                     v.trashed = None;
                 }
@@ -74,22 +81,56 @@ fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
             ui.ctx().request_repaint_after(Duration::from_secs(1));
         }
     }
-    ui.add_space(space::S4);
     let nodes = files::tree(&root);
     if nodes.iter().all(|n| n.children.is_empty()) {
-        ui.label(RichText::new("Nenhum arquivo ainda. Crie um script ou peça para a IA.").color(color::TEXT_SECONDARY));
+        ui.label(RichText::new(tx::VAZIO).color(color::TEXT_SECONDARY));
     }
-    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| for n in &nodes { node(ui, ed, v, &root, n); });
+    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        for n in &nodes { node(ui, ed, v, &root, n, 0); }
+    });
 }
 
-fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n: &Node) {
+/// Pastas abertas: scripts e cenas comecam abertas; `toggled` guarda o que a pessoa trocou.
+fn is_open(v: &View, path: &str) -> bool { (path == "scripts" || path == "scenes") != v.toggled.contains(path) }
+
+/// Uma linha da arvore (Brasa 2.0): 24 px, icone neutro de 14 px; selecionada com fundo do acento e
+/// barra de 2 px a esquerda. Devolve a resposta da linha.
+fn row(ui: &mut egui::Ui, id: &str, depth: usize, caret: Option<bool>, glyph: &str, name: &str, selected: bool) -> egui::Response {
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(ui.available_width(), size::ROW), egui::Sense::click());
+    let r = r.on_hover_text(id);
+    if !ui.is_rect_visible(rect) { return r; }
+    let p = ui.painter_at(rect);
+    if selected {
+        p.rect_filled(rect, 0, color::BG_SELECTED);
+        p.rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(size::INDICATOR, rect.height())), 0, color::ACCENT);
+    } else if r.hovered() {
+        p.rect_filled(rect, radius::XS, color::BG_HOVER);
+    }
+    let x = rect.left() + space::S8 + depth as f32 * 14.0;
+    let y = rect.center().y;
+    let ink = if selected { color::TEXT_PRIMARY } else { color::TEXT_SECONDARY };
+    if let Some(open) = caret {
+        p.text(egui::pos2(x + 5.0, y), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), color::TEXT_MUTED);
+    }
+    p.text(egui::pos2(x + 20.0, y), egui::Align2::CENTER_CENTER, glyph, FontId::new(size::ICON, icons_family()), if selected { color::ACCENT_TEXT } else { color::ICON });
+    let mut job = egui::text::LayoutJob::simple_singleline(name.into(), FontId::proportional(text::BODY), ink);
+    job.wrap = egui::text::TextWrapping::truncate_at_width((rect.right() - x - 34.0).max(20.0));
+    let g = ui.ctx().fonts_mut(|f| f.layout_job(job));
+    p.galley(egui::pos2(x + 31.0, y - g.size().y / 2.0), g, ink);
+    r
+}
+
+fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n: &Node, depth: usize) {
     if n.dir {
-        egui::CollapsingHeader::new(n.name.as_str()).id_salt(&n.path).default_open(n.path == "scripts" || n.path == "scenes")
-            .show(ui, |ui| for c in &n.children { node(ui, ed, v, root, c); });
+        let open = is_open(v, &n.path);
+        let r = row(ui, &n.path, depth, Some(open), if open { ph::FOLDER_OPEN } else { ph::FOLDER }, &n.name, false);
+        if r.clicked() && !v.toggled.remove(&n.path) { v.toggled.insert(n.path.clone()); }
+        if open { for c in &n.children { node(ui, ed, v, root, c, depth + 1); } }
         return;
     }
     if let Some((p, name)) = &mut v.rename && *p == n.path {
-        let r = ui.add(egui::TextEdit::singleline(name).desired_width(f32::INFINITY)).on_hover_text("Enter confirma, Esc cancela");
+        let r = ui.add(TextField::new(name)).on_hover_text("Enter confirma, Esc cancela");
         if std::mem::take(&mut v.focus) { r.request_focus(); }
         // Enter confirma; Esc ou clique fora cancela.
         if r.lost_focus() {
@@ -108,14 +149,19 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
         }
         return;
     }
-    let glyph = if n.name.ends_with(".rhai") { ph::FILE_CODE } else if n.name.ends_with(".scene.json") { ph::CUBE } else if n.path.starts_with("sounds/") { ph::SPEAKER_HIGH } else if n.path.starts_with("images/") { ph::IMAGE } else { ph::FILE };
-    let r = ui.selectable_label(ed.code.get(ed.code_at).is_some_and(|c| c.path == n.path) && ed.tab == Tab::Code, (icon(glyph), n.name.as_str()));
-    if r.double_clicked() || r.clicked() { open(ed, n); }
+    let glyph = if n.name.ends_with(".rhai") { ph::FILE_CODE } else if n.name.ends_with(".scene.json") { ph::FILM_SLATE } else if n.path.starts_with("sounds/") { ph::SPEAKER_HIGH } else if n.path.starts_with("images/") { ph::IMAGE } else if n.path.starts_with("models/") { ph::CUBE } else { ph::FILE };
+    let scene = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json"));
+    let selected = match ed.tab {
+        Tab::Code => ed.code.get(ed.code_at).is_some_and(|c| c.path == n.path),
+        _ => scene.is_some() && ed.doc.as_ref().map(|d| d.name.as_str()) == scene,
+    };
+    let r = row(ui, &n.path, depth, None, glyph, &n.name, selected);
+    if r.clicked() { open(ed, n); }
     r.context_menu(|ui| {
         if ui.button("Abrir").clicked() { open(ed, n); ui.close(); }
-        if ui.button("Renomear").clicked() { v.rename = Some((n.path.clone(), n.name.clone())); v.new = None; v.focus = true; ui.close(); }
-        if ui.button("Mostrar no Finder").clicked() { let _ = std::process::Command::new("open").arg("-R").arg(root.join(&n.path)).spawn(); ui.close(); }
-        if ui.button("Mover para a lixeira").clicked() {
+        if ui.button(comum::RENOMEAR).clicked() { v.rename = Some((n.path.clone(), n.name.clone())); v.new = None; v.focus = true; ui.close(); }
+        if ui.button(tx::MOSTRAR_FINDER).clicked() { let _ = std::process::Command::new("open").arg("-R").arg(root.join(&n.path)).spawn(); ui.close(); }
+        if ui.button(tx::EXCLUIR).clicked() {
             // O que esta na tela vai junto: salva antes de mover.
             super::code::save_all(ed);
             match files::trash(root, &n.path) {
