@@ -105,6 +105,7 @@ pub struct Current { pub name: String, pub scene: Option<std::sync::Arc<core::Sc
 pub struct ForjaPlugin;
 impl Plugin for ForjaPlugin {
     fn build(&self, app: &mut App) {
+        perf::switches(app);
         app.add_plugins(PhysicsPlugins::default().with_collision_hooks::<script::Quiet>())
             .init_asset::<ProjectAsset>().init_asset::<SceneAsset>().init_asset::<ScriptAsset>()
             .init_asset_loader::<ProjectLoader>().init_asset_loader::<SceneLoader>().init_asset_loader::<ScriptLoader>()

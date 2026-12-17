@@ -187,3 +187,16 @@ builds rodando). Mediana, em ms:
   física em árvore, pares, contatos e solver.
 - **Linhas de execução:** 1 a 3 em vez de 18 deram p50 5 a 25% menor nesta cena; com 3000 corpos acordados, 3 ou mais
   empata com 18. Ainda não mudamos o padrão: falta medir desenhando.
+
+## Chaves de teste do jogo com 1500 objetos (17/12/2026, André)
+Ajustes atrás de chave, desligados por padrão até a medida provar o ganho (`crates/forja_runtime/src/perf.rs`, `switches`):
+
+| Chave | O que muda |
+|---|---|
+| `FORJA_X_RETIDO=1` | Todo objeto com malha ganha `NoCpuCulling`: a visibilidade só é revista quando ela muda (o Bevy 0.20 guarda numa tabela, no mundo principal e na fila do render), e o corte pela câmera fica com a placa. |
+| `FORJA_X_SEM_INDIRETO=1` | Câmeras com `NoIndirectDrawing`: lotes montados na CPU, sem o passo de computação na placa. Compara o custo de `r_preparar`. |
+
+`scripts/bench-chaves.sh` roda a suíte `bench` só na cena de estresse (`FORJA_BENCH_SO_QUADROS=1`), em debug e em
+release, com cada chave (base, retido, sem_indireto, ambos), 3 rodadas intercaladas, e grava `tabela.md` e
+`tabela.json` na pasta de saída. `--so-build` compila antes da janela; `--sem-build` só mede (~6 min); `--tabela DIR`
+remonta a tabela. Precisa da janela do editor livre na frente e de ninguém compilando.

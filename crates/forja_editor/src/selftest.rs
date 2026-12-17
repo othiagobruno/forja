@@ -582,6 +582,8 @@ fn bench() -> Vec<Step> {
             Ok(false)
         }),
     ]);
+    // FORJA_BENCH_SO_QUADROS=1: so a cena de estresse (rodadas curtas do scripts/bench-chaves.sh).
+    if std::env::var("FORJA_BENCH_SO_QUADROS").is_ok_and(|x| x == "1") { v.truncate(2); }
     // Cena de estresse do forja bench (1500 objetos, 600 corpos, 300 scripts).
     v.extend([
         step("gravar a cena de estresse", 5.0, |_, c| {
