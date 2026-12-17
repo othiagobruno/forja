@@ -54,12 +54,18 @@ pub struct Emitter {
     layers: Vec<Layer>,
     /// Altura do chao embaixo do emissor.
     floor: f32,
+    /// Luz que o efeito solta ao redor (filha do emissor) e o relogio do piscar.
+    lamp: Option<Entity>,
+    clock: f32,
 }
-struct Layer { def: core::Particles, burst: u32, debt: f32, rng: u32, ps: Vec<P>, inst: Vec<Vec4>, order: Vec<(u32, u32)>, colors: [Vec4; 3], mid: bool, image: Handle<Image>, tile: f32, shade: f32 }
+struct Layer { def: core::Particles, clock: f32, heat: f32, burst: u32, debt: f32, rng: u32, ps: Vec<P>, inst: Vec<Vec4>, order: Vec<(u32, u32)>, colors: [Vec4; 3], mid: bool, image: Handle<Image>, tile: f32, shade: f32 }
 impl Emitter { fn alive(&self) -> usize { self.layers.iter().map(|l| l.ps.len()).sum() } }
 /// Efeito avulso de emit(id, estilo): some sozinho quando a ultima particula acaba.
 #[derive(Component)]
 pub struct Shot;
+/// Luz que um efeito solta ao redor (fogo, explosao). Fica fora da conta de luz das proprias particulas.
+#[derive(Component)]
+pub struct Lamp;
 /// Previa no editor parado. Quem liga e desliga e o editor (objeto selecionado ou botao Previa).
 #[derive(Component)]
 pub struct Preview;
@@ -67,7 +73,7 @@ pub struct Preview;
 #[derive(Clone, Copy)]
 struct P { pos: Vec3, vel: Vec3, age: f32, inv: f32, angle: f32, spin: f32, scale: f32, seed: f32 }
 
-/// Desenhos prontos (ponto macio, fumaca, fogo, faisca, gota), gerados uma vez numa imagem so.
+/// Desenhos prontos (ponto macio, fumaca, fogo, faisca, gota, bola de fogo), gerados uma vez numa imagem so.
 #[derive(Resource, Clone, Default)]
 struct Atlas(Handle<Image>);
 #[derive(Resource)]
@@ -126,6 +132,13 @@ fn texel(tile: u32, x: f32, y: f32) -> (f32, f32) {
             let a = smooth(1.0, 0.25, d + (n - 0.5) * 0.7);
             ((0.7 + 0.5 * smooth(0.8, 0.0, d)).min(1.0), a)
         }
+        // Bola de fogo: nuvem em couve-flor com borda firme e dobras escuras (explosao)
+        5 => {
+            let n = fbm(x * 2.4 + 1.7, y * 2.4 - 3.3, 37);
+            let fine = fbm(x * 5.0 - 2.2, y * 5.0 + 4.4, 41);
+            let a = smooth(0.0, 0.18, (1.0 - r) * 1.1 + (n - 0.5) * 0.9 - 0.12);
+            ((0.45 + 0.55 * smooth(0.25, 0.75, fine * 0.6 + n * 0.4) + 0.1 * y).clamp(0.0, 1.0), a)
+        }
         // Faisca: miolo forte e halo
         3 => (1.0, ((-r * r * 28.0).exp() + 0.35 * (-r * r * 5.0).exp()).min(1.0) * smooth(1.0, 0.8, r)),
         // Gota: borda mais densa e um reflexo
@@ -138,7 +151,7 @@ fn texel(tile: u32, x: f32, y: f32) -> (f32, f32) {
 fn atlas() -> Image {
     let (w, h) = (TILE * COLS, TILE * 2);
     let mut data = vec![0u8; (w * h * 4) as usize];
-    for t in 0..5u32 {
+    for t in 0..6u32 {
         let (ox, oy) = ((t % COLS) * TILE, (t / COLS) * TILE);
         for j in 0..TILE {
             for i in 0..TILE {
@@ -167,18 +180,21 @@ fn emitter(world: &mut World, owner: &str, def: &core::Particles, shot: bool) ->
         if shot { if d.burst == 0 { d.burst = (d.rate * 0.5).ceil() as u32; } d.rate = 0.0; }
         layer(world, owner, i, d)
     }).collect();
-    Emitter { burst: 0, on: true, owner: owner.into(), layers, floor: NO_FLOOR }
+    Emitter { burst: 0, on: true, owner: owner.into(), layers, floor: NO_FLOOR, lamp: None, clock: 0.0 }
 }
-fn layer(world: &mut World, owner: &str, i: usize, def: core::Particles) -> Layer {
+/// Cores linear (inicio, meio, fim), ja com o brilho proprio.
+fn colors(def: &core::Particles) -> [Vec4; 3] {
     let lin = |c: &str| { let c = spawn::color(c).to_linear(); let k = 1.0 + def.emissive.max(0.0); Vec4::new(c.red * k, c.green * k, c.blue * k, c.alpha) };
     let from = lin(&def.color);
     let to = def.color_end.as_deref().map_or(from, lin);
-    let mid = def.color_mid.as_deref().map_or((from + to) * 0.5, lin);
+    [from, def.color_mid.as_deref().map_or((from + to) * 0.5, lin), to]
+}
+fn layer(world: &mut World, owner: &str, i: usize, def: core::Particles) -> Layer {
     let (image, tile) = match &def.image { Some(p) => (world.resource::<AssetServer>().load(p.clone()), -1.0), None => (world.resource::<Atlas>().0.clone(), def.texture as u32 as f32) };
-    let shade = if def.image.is_none() && def.blend == Blend::Alpha && def.texture == core::ParticleTexture::Smoke { 1.0 } else { 0.0 };
+    let shade = if def.image.is_none() && def.blend == Blend::Alpha && matches!(def.texture, core::ParticleTexture::Smoke | core::ParticleTexture::Explosion) { 1.0 } else { 0.0 };
     // Mesma semente do jogo, mesmo resultado (forja run com seed).
     let seed = script::with(world, |s| s.random()).to_bits() ^ owner.bytes().fold(2_166_136_261u32 ^ i as u32, |h, b| (h ^ b as u32).wrapping_mul(16_777_619));
-    Layer { burst: def.burst, debt: 0.0, rng: seed | 1, ps: vec![], inst: vec![], order: vec![], colors: [from, mid, to], mid: def.color_mid.is_some(), image, tile, shade, def }
+    Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng: seed | 1, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image, tile, shade, def }
 }
 /// emit(id, n): solta n particulas da camada principal do emissor do objeto.
 pub fn burst(world: &mut World, e: Entity, n: u32) { if let Some(mut m) = world.get_mut::<Emitter>(e) { m.burst += n; } }
@@ -228,7 +244,7 @@ fn born(d: &core::Particles, at: Vec3, rot: Quat, floor: f32, r: &mut u32) -> P 
 }
 
 type Sim<'a> = (Entity, &'a mut Emitter, &'a GlobalTransform, Has<Preview>, Has<Shot>);
-type Lights<'w, 's> = (Option<Res<'w, GlobalAmbientLight>>, Query<'w, 's, (&'static DirectionalLight, &'static GlobalTransform)>, Query<'w, 's, (&'static PointLight, &'static GlobalTransform)>);
+type Lights<'w, 's> = (Option<Res<'w, GlobalAmbientLight>>, Query<'w, 's, (&'static DirectionalLight, &'static GlobalTransform)>, Query<'w, 's, (&'static PointLight, &'static GlobalTransform), Without<Lamp>>);
 /// Luz que chega numa particula transparente (fumaca, poeira, gota), ja com a exposicao da camera:
 /// sem isto ela brilharia sozinha numa cena escura. Conta ambiente, sol e lampadas por perto; sem sombra.
 fn light_at(p: Vec3, (amb, dirs, points): &Lights, exposure: f32) -> Vec3 {
@@ -248,7 +264,7 @@ fn light_at(p: Vec3, (amb, dirs, points): &Lights, exposure: f32) -> Vec3 {
 }
 #[allow(clippy::too_many_arguments)]
 fn simulate(mut cmd: Commands, mut q: Query<Sim>, time: Res<Time<Virtual>>, real: Res<Time<Real>>, edit: Option<Res<EditMode>>, flow: Res<Flow>, k: Res<Quality>,
-    cams: Query<(&GlobalTransform, &Camera, Option<&bevy::camera::Exposure>), With<Camera3d>>, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights) {
+    cams: Query<(&GlobalTransform, &Camera, Option<&bevy::camera::Exposure>), With<Camera3d>>, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights, mut lamps: Query<&mut PointLight, With<Lamp>>) {
     let editing = edit.is_some();
     if !editing && !matches!(*flow, Flow::Running) { return; }
     let dt = if editing { real.delta_secs().min(0.1) } else { time.delta_secs() };
@@ -259,7 +275,8 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, time: Res<Time<Virtual>>, real
     let mut counts: Vec<(String, u32)> = vec![];
     for (e, mut em, g, preview, shot) in &mut q {
         if editing && !preview {
-            if em.layers.iter().any(|l| !l.ps.is_empty() || !l.inst.is_empty()) { for l in &mut em.layers { l.ps.clear(); l.inst.clear(); } }
+            if em.layers.iter().any(|l| !l.ps.is_empty() || !l.inst.is_empty()) { for l in &mut em.layers { l.ps.clear(); l.inst.clear(); l.heat = 0.0; } }
+            if let Some(mut p) = em.lamp.and_then(|x| lamps.get_mut(x).ok()) && p.intensity != 0.0 { p.intensity = 0.0; }
             continue;
         }
         if dt > 0.0 {
@@ -267,13 +284,17 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, time: Res<Time<Virtual>>, real
             let at = g.translation();
             let filter = SpatialQueryFilter::from_excluded_entities([e]);
             em.floor = space.cast_ray(at + Vec3::Y * 0.05, Dir3::NEG_Y, 60.0, true, &filter).map_or(NO_FLOOR, |h| at.y + 0.05 - h.distance);
-            let lit = em.layers.iter().any(|l| l.def.blend == Blend::Alpha).then(|| light_at(at, &lights, exposure));
+            // So o que nao tem brilho proprio recebe a luz da cena; a chama da explosao brilha sozinha.
+            let lit_layer = |l: &Layer| l.def.blend == Blend::Alpha && l.def.emissive <= 0.0;
+            let lit = em.layers.iter().any(lit_layer).then(|| light_at(at, &lights, exposure));
             let Emitter { burst, on, layers, floor, .. } = &mut *em;
             for (i, l) in layers.iter_mut().enumerate() {
                 if i == 0 { l.burst += std::mem::take(burst); }
-                step(l, *on, g, *floor, dt, &k, &mut total, eye, if l.def.blend == Blend::Alpha { lit } else { None });
+                let light = if lit_layer(l) { lit } else { None };
+                step(l, *on, g, *floor, dt, &k, &mut total, eye, light);
             }
         }
+        lamp(&mut cmd, e, &mut em, &mut lamps, dt, &k);
         let n = em.alive();
         if shot && n == 0 && em.layers.iter().all(|l| l.burst == 0) { cmd.entity(e).despawn(); }
         if !editing { counts.push((em.owner.clone(), n as u32)); }
@@ -284,9 +305,33 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, time: Res<Time<Virtual>>, real
     for (o, n) in counts { *s.particles.entry(o).or_default() += n; }
 }
 
+/// A luz do efeito segue o brilho da camada principal: a explosao acende e apaga, o fogo pisca.
+fn lamp(cmd: &mut Commands, e: Entity, em: &mut Emitter, lamps: &mut Query<&mut PointLight, With<Lamp>>, dt: f32, k: &Quality) {
+    let Some(main) = em.layers.first() else { return };
+    let lumens = main.def.light;
+    // Na qualidade baixa a luz extra sai: cada lampada custa no celular.
+    if lumens <= 0.0 || k.scale <= 0.25 { return; }
+    let Some(x) = em.lamp else {
+        let range = (lumens.sqrt() / 30.0).clamp(4.0, 20.0);
+        em.lamp = Some(cmd.spawn((PointLight { intensity: 0.0, range, ..default() }, Transform::from_xyz(0.0, 0.4, 0.0), Lamp, ChildOf(e))).id());
+        return;
+    };
+    let Ok(mut p) = lamps.get_mut(x) else { return };
+    em.clock += dt;
+    let t = em.clock;
+    let flicker = if main.def.rate > 0.0 { 0.84 + 0.1 * (t * 13.1).sin() + 0.06 * (t * 29.7 + 1.3).sin() } else { 1.0 };
+    let c = main.colors[1].truncate();
+    let c = c / c.max_element().max(1e-3);
+    let want = lumens * main.heat.min(1.5) * flicker;
+    if (p.intensity - want).abs() > 1.0 { p.intensity = want; p.color = Color::linear_rgb(c.x, c.y, c.z); }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn step(l: &mut Layer, on: bool, g: &GlobalTransform, floor: f32, dt: f32, k: &Quality, total: &mut usize, eye: Option<Vec3>, light: Option<Vec3>) {
-    let Layer { def: d, burst, debt, rng, ps, inst, order, colors: [c0, c2, c1], mid, tile, shade, .. } = l;
+    let Layer { def: d, clock, heat, burst, debt, rng, ps, inst, order, colors: [c0, c2, c1], mid, tile, shade, .. } = l;
+    // Camada que espera: as faiscas da explosao saem depois da chama.
+    *clock += dt;
+    if *clock < d.delay { return; }
     if on { *debt += d.rate * k.scale * dt; }
     let mut n = debt.floor() as usize;
     *debt -= n as f32;
@@ -300,6 +345,7 @@ fn step(l: &mut Layer, on: bool, g: &GlobalTransform, floor: f32, dt: f32, k: &Q
     let (s0, s1) = (d.size, d.size_end);
     let ground = d.hit_ground && floor > NO_FLOOR;
     inst.clear();
+    let mut glow = 0.0;
     let mut i = 0;
     while i < ps.len() {
         let p = &mut ps[i];
@@ -325,10 +371,14 @@ fn step(l: &mut Layer, on: bool, g: &GlobalTransform, floor: f32, dt: f32, k: &Q
         let size = (s0 + (s1 - s0) * (1.0 - (1.0 - t) * (1.0 - t))) * p.scale;
         let mut c = if *mid { if t < 0.35 { c0.lerp(*c2, t / 0.35) } else { c2.lerp(*c1, (t - 0.35) / 0.65) } } else { c0.lerp(*c1, t) };
         c.w *= (t / 0.06).min(1.0);
+        glow += c.w * c.truncate().max_element();
         if let Some(l) = light { c = (c.truncate() * l).extend(c.w); }
         inst.extend([p.pos.extend(size), c, (p.vel * stretch).extend(p.angle), Vec4::new(floor, 0.0, *tile, *shade)]);
         i += 1;
     }
+    // Brilho medio, para a luz do efeito: 1 = cheio como no estilo.
+    let peak = c0.w.max(c2.w) * c0.truncate().max_element().max(c2.truncate().max_element());
+    *heat = glow / peak.max(1e-3) / (d.burst as f32).max(d.rate * d.lifetime).max(1.0) / k.scale.max(0.01);
     // Transparente comum precisa ir de tras para frente; somar luz nao liga para a ordem.
     if d.blend == Blend::Alpha && ps.len() > 1 && let Some(eye) = eye {
         order.clear();
@@ -458,7 +508,7 @@ mod tests {
     use super::*;
 
     fn layer_of(def: core::Particles, rng: u32) -> Layer {
-        Layer { burst: def.burst, debt: 0.0, rng, ps: vec![], inst: vec![], order: vec![], colors: [Vec4::ONE; 3], mid: false, image: default(), tile: 0.0, shade: 0.0, def }
+        Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image: default(), tile: 0.0, shade: 0.0, def }
     }
     fn run(def: core::Particles, secs: f32) -> Layer {
         let mut l = layer_of(def, 7);
@@ -470,9 +520,9 @@ mod tests {
     }
     #[test]
     fn taxa_e_vida_dao_o_numero_certo_de_vivas() {
-        // 140 por segundo vivendo 0,65 s (0,52 a 0,78): perto de 91 vivas.
+        // 100 por segundo vivendo 0,7 s (0,56 a 0,84): perto de 70 vivas.
         let l = run(ParticlePreset::Fire.def(), 3.0);
-        assert!((72..=110).contains(&l.ps.len()), "{}", l.ps.len());
+        assert!((54..=86).contains(&l.ps.len()), "{}", l.ps.len());
         assert_eq!(l.inst.len(), l.ps.len() * 4);
     }
     #[test]
@@ -483,8 +533,17 @@ mod tests {
         assert!(l.ps.is_empty() && l.burst == 0);
     }
     #[test]
+    fn explosao_cresce_primeiro_e_as_faiscas_saem_depois() {
+        let faisca = ParticlePreset::Explosion.layers().pop().unwrap();
+        assert_eq!(run(faisca.clone(), 0.1).ps.len(), 0, "antes da chama crescer, nada de faisca");
+        assert!(!run(faisca, 0.3).ps.is_empty());
+        // A luz acende com a chama e depois apaga.
+        let (cedo, tarde) = (run(ParticlePreset::Explosion.def(), 0.15).heat, run(ParticlePreset::Explosion.def(), 1.0).heat);
+        assert!(cedo > 0.5 && tarde < cedo * 0.5, "{cedo} {tarde}");
+    }
+    #[test]
     fn estilos_tem_camadas_extras() {
-        assert_eq!(ParticlePreset::Fire.layers().len(), 3);
+        assert_eq!(ParticlePreset::Fire.layers().len(), 4);
         assert_eq!(ParticlePreset::Explosion.layers().len(), 4);
         assert!(ParticlePreset::ALL.iter().all(|p| p.layers()[0].preset == Some(*p) && p.layers()[1..].iter().all(|l| l.preset.is_none())));
     }
@@ -539,7 +598,7 @@ mod tests {
         let img = atlas();
         let data = img.data.as_ref().unwrap();
         let w = TILE * COLS;
-        for t in 0..5u32 {
+        for t in 0..6u32 {
             let (ox, oy) = ((t % COLS) * TILE, (t / COLS) * TILE);
             let at = |i: u32, j: u32| data[(((oy + j) * w + ox + i) * 4 + 3) as usize];
             assert_eq!(at(0, 0), 0, "canto do desenho {t}");
