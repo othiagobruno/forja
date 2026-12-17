@@ -45,7 +45,7 @@ fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
     if let Some((dir, name)) = &mut v.new {
         let mut done = None;
         ui.horizontal(|ui| {
-            let r = ui.add(egui::TextEdit::singleline(name).hint_text(if *dir == "scripts" { "Nome do script" } else { "Nome da cena" }).desired_width(160.0));
+            let r = ui.add(egui::TextEdit::singleline(name).hint_text(if *dir == "scripts" { "Nome do script" } else { "Nome da cena" }).desired_width((ui.available_width() - 100.0).max(80.0))); // sobra para Criar e X sem alargar o painel
             if std::mem::take(&mut v.focus) { r.request_focus(); }
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { done = Some(true); }
             if ui.input(|i| i.key_pressed(egui::Key::Escape)) { done = Some(false); }
