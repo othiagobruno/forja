@@ -141,9 +141,11 @@ pub fn names() -> Vec<&'static str> {
     v
 }
 
-/// Tabela em Markdown para o manual: uma linha por funcao, agrupada.
+/// Tabela em Markdown para o manual: os eventos que o motor chama e uma linha por funcao, agrupada.
 pub fn markdown() -> String {
-    let mut s = String::from("| Grupo | Funcao | Devolve | O que faz |\n|---|---|---|---|\n");
+    let mut s = String::from("| Evento | Quando |\n|---|---|\n");
+    for f in CALLBACKS { s += &format!("| fn {} | {} |\n", f.signature(), f.doc); }
+    s += "\n| Grupo | Funcao | Devolve | O que faz |\n|---|---|---|---|\n";
     for f in FUNCS {
         s += &format!("| {} | {} | {} | {} |\n", f.group, f.signature(), if f.returns.is_empty() { "-" } else { f.returns }, f.doc);
     }
@@ -160,6 +162,11 @@ mod tests {
             assert!(!FUNCS[i + 1..].iter().any(|b| a.name == b.name && a.params.len() == b.params.len()), "{} repetida", a.signature());
             assert!(!a.doc.is_empty(), "{} sem descricao", a.name);
         }
+    }
+    #[test]
+    fn manual_lists_every_event_and_function() {
+        let m = markdown();
+        for f in CALLBACKS.iter().chain(FUNCS) { assert!(m.contains(&f.signature()), "{} fora do manual", f.signature()); }
     }
     #[test]
     fn finds_by_arity() {

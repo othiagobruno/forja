@@ -268,6 +268,19 @@ mod tests {
         assert!((0..8).all(|i| s.objects.iter().any(|o| o.id == format!("o{i}"))), "nenhuma edicao se perdeu");
     }
 
+    /// Os exemplos do manual de scripts compilam e so usam funcoes que existem, com o numero certo de parametros.
+    #[test]
+    fn script_manual_examples_are_valid() {
+        let md = include_str!("script.md");
+        let blocks: Vec<&str> = md.split("```rust").skip(1).map(|b| b.split("```").next().unwrap()).collect();
+        assert!(blocks.len() >= 4);
+        for b in blocks {
+            assert_eq!(syntax_error(b), None, "{b}");
+            let bad: Vec<_> = forja_core::rhai_lex::check(b);
+            assert!(bad.is_empty(), "{bad:?}\n{b}");
+        }
+    }
+
     /// A IA ve o que falta traduzir e preenche; chave usada sem texto aparece em unknown_keys.
     #[test]
     fn languages_list_and_fill() {
