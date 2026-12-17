@@ -39,7 +39,7 @@ impl MaterialPreset {
 }
 
 macro_rules! lib { ($($n:literal),* $(,)?) => { &[$(($n, include_str!(concat!("../library/materials/", $n, ".material.json")))),*] } }
-const LIBRARY: &[(&str, &str)] = lib!("gold", "silver", "iron", "copper", "chrome", "plastic", "rubber", "glass", "neon",
+const LIBRARY: &[(&str, &str)] = lib!("gold", "silver", "iron", "copper", "chrome", "plastic", "rubber", "glass", "glow",
     "grass", "dirt", "sand", "stone", "snow", "wood", "planks", "brick", "concrete", "asphalt", "tiles", "lava");
 
 /// Nomes da biblioteca, na ordem da galeria.

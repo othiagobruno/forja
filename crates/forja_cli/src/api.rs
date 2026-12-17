@@ -471,7 +471,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         create(&root, "Jogo", "com.teste.idiomas").unwrap();
         scene_edit(&root, "t", SceneEdit { scene: "main".into(), upsert: vec![json!({"id": "titulo", "components": {"text": {"text": "@menu.titulo"}}}).as_object().unwrap().clone()], remove: vec![], settings: None }).unwrap();
-        language_set(&root, "t", "pt", json!({"menu.titulo": "Ilha", "menu.jogar": "Jogar"}).as_object().unwrap()).unwrap();
+        language_set(&root, "t", "pt", json!({"menu.titulo": "Meu Jogo", "menu.jogar": "Jogar"}).as_object().unwrap()).unwrap();
         let r = language_set(&root, "t", "en", json!({"menu.jogar": "Play"}).as_object().unwrap()).unwrap();
         assert_eq!(r["missing"], json!(["menu.titulo"]));
         script_write(&root, "t", "scripts/a.rhai", "fn on_start() { log(t(\"fim\")); }").unwrap();

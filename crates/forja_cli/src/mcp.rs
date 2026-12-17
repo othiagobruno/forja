@@ -479,9 +479,9 @@ mod tests {
         let root = Path::new("/p/jogos");
         assert_eq!(project_dir(root, None).unwrap(), root);
         assert_eq!(project_dir(root, Some(".".into())).unwrap(), root);
-        assert_eq!(project_dir(root, Some("ilha".into())).unwrap(), root.join("ilha"));
-        assert_eq!(project_dir(root, Some("/p/jogos/ilha".into())).unwrap(), root.join("ilha"));
-        for bad in ["/Users/thiago", "../fora", "ilha/../../fora", "/p/jogos/../fora", "/p/jogosx"] {
+        assert_eq!(project_dir(root, Some("meu_jogo".into())).unwrap(), root.join("meu_jogo"));
+        assert_eq!(project_dir(root, Some("/p/jogos/meu_jogo".into())).unwrap(), root.join("meu_jogo"));
+        for bad in ["/Users/thiago", "../fora", "meu_jogo/../../fora", "/p/jogos/../fora", "/p/jogosx"] {
             let e = project_dir(root, Some(bad.into())).unwrap_err();
             assert!(e.contains("caminho invalido"), "{bad}: {e}");
         }

@@ -1364,7 +1364,7 @@ mod tests {
         ops::upsert(&mut s, &[json!({"id": "rede", "components": {"script": {"path": "scripts/rede.rhai"}}})]).unwrap();
         ops::save_scene(&root, "main", &s).unwrap();
         let src = format!(r#"fn on_start() {{
-  this.get = http_get("http://127.0.0.1:{hp}/oi", #{{"x-jogo": "tcr"}});
+  this.get = http_get("http://127.0.0.1:{hp}/oi", #{{"x-jogo": "teste"}});
   this.post = http_post("http://127.0.0.1:{hp}/placar", #{{nome: "ana", pontos: 7}});
   this.ruim = http_get("http://127.0.0.1:1/nada");
   this.ws = ws_connect("ws://127.0.0.1:{wp}/");
