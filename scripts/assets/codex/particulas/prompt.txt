@@ -1,0 +1,19 @@
+Make the thumbnails for the particle style gallery of a game editor (dark UI).
+
+Final files: 18 images in out/, each exactly 112x112 px, opaque RGB PNG, named exactly:
+fire.png (campfire flames), smoke.png (soft gray smoke column), sparks.png (bright orange sparks flying),
+dust.png (beige dust cloud puffing from the ground), rain.png (rain streaks falling), explosion.png (orange fireball burst),
+water.png (white water splash with droplets), tire_smoke.png (thick white smoke low to the ground, as from a skidding tire),
+impact.png (small burst of sparks and dust from a hit), muzzle_flash.png (short bright yellow-white star-shaped flash),
+sparkle.png (golden twinkling star glints, like a collected coin), magic.png (swirling purple magic particles in a ring),
+heal.png (soft green glowing particles rising upward), snow.png (gentle white snowflakes falling), leaves.png (a few orange-brown autumn leaves falling),
+fireflies.png (small yellow-green glowing dots floating), mist.png (thin pale blue-gray fog layer), exhaust.png (small dark-gray puffs of car exhaust smoke).
+
+Style: realistic, high quality game VFX look, like a frame from a modern game, the effect alone and centered, filling about 70% of the square, on a flat very dark background exactly #121316 (no gradient, no vignette, no scenery, no ground plane except a faint hint where the effect needs it, no objects, no characters, no text). Same lighting, camera distance and level of detail for all 18, so they look like one family when shown side by side in a 5-column grid. Each must stay readable at 56x56 points: strong silhouette and colors, not too dark (the current engine captures were too dim). Keep the colors close to the description: these are previews of what the effect looks like in the game, so do not exaggerate it.
+Suggested method: generate each one at high resolution with the image tool, put it on #121316 (screen-blend or mask so the background is exactly #121316), resize to 112x112 with a high-quality filter, verify.
+
+General rules (apply to everything):
+- Create the artwork with your built-in image generation tool. Do not draw the art procedurally with code. You MAY use Python only to post-process the generated images (crop, resize, palette-reduce, make seamless, assemble a sheet, verify). Python with Pillow and numpy is at: PYTHON_AQUI (use that interpreter; do not install anything).
+- All art must be 100% original: no existing game characters, logos, brands, text, letters, numbers, watermarks or signatures.
+- Work only inside the current directory. Save the final files in ./out/ with the exact names and pixel sizes requested. Also save ./out/preview.png: all final files in a 6-column grid on a dark gray background, scaled up 2x, so a human can review them.
+- Before finishing, verify each final file with Python (size, mode, alpha where required) and print a short report. If something is wrong, fix it and verify again.

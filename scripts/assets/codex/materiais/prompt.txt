@@ -1,0 +1,26 @@
+Make the ready-made material library of a game editor: tileable textures plus a preview thumbnail per material.
+
+Part 1. Tileable textures. Each exactly 512x512 px, opaque RGB PNG, seen straight from above / straight on (orthographic, flat, no perspective), even soft daylight, no baked strong shadows or highlights, no objects on top, no text. Each must tile seamlessly in all four directions with no visible seams and no obvious repeating features, and without strong large-scale brightness gradients. Realistic, natural colors (the engine multiplies them by white, so the texture alone gives the final color). Scale noted in brackets = real-world size covered by one tile.
+- out/textures/dirt.png: brown garden soil with tiny pebbles [2 m]
+- out/textures/sand.png: light beach sand with soft ripples [2 m]
+- out/textures/stone.png: gray natural stone paving, irregular flat stones with thin joints [2 m]
+- out/textures/snow.png: clean packed snow, slightly blue-white, subtle bumps [2 m]
+- out/textures/wood.png: light oak wood grain, one continuous surface, grain running vertically [1 m]
+- out/textures/planks.png: wooden floor planks running vertically, about 6 planks across, thin gaps [2 m]
+- out/textures/brick.png: red-brown brick wall in running bond, light gray mortar, about 8 rows [2 m]
+- out/textures/concrete.png: smooth gray concrete with faint stains [2 m]
+- out/textures/asphalt.png: dark gray road asphalt, fine aggregate, no lane markings [2 m]
+- out/textures/tiles.png: white glossy square ceramic tiles, 4x4 tiles, light gray grout [1 m]
+- out/textures/lava.png: dark cooled rock crust with glowing orange-red lava cracks [2 m]
+(grass already exists in the project; do not make it.)
+
+Part 2. Thumbnails. For each of these 21 materials, out/thumbs/<name>.png, exactly 112x112 px, opaque RGB PNG: one sphere made of that material, centered, filling about 75% of the square, soft studio light from the top left, flat very dark background exactly #121316 (no gradient, no floor, no reflections of a room except a soft generic one on metals and glass). Same camera, light and sphere size in all 21 so they look like one family in a grid. Must stay readable at 56x56 points.
+Names and materials: gold (polished gold), silver (polished silver), iron (dark gray satin iron), copper (polished copper), chrome (mirror chrome), plastic (glossy red plastic), rubber (matte black rubber), glass (clear light-blue glass, see-through), neon (bright mint-green glowing emissive), grass (green lawn grass texture), dirt, sand, stone, snow, wood, planks, brick, concrete, asphalt, tiles, lava (the textured ones must use the same look as the Part 1 texture, wrapped on the sphere).
+
+Suggested method: generate at high resolution with the image tool, resize with a high-quality filter, make the textures seamless with Python (for example offset by half and blend the seams) and verify each by tiling 3x3.
+
+General rules (apply to everything):
+- Create the artwork with your built-in image generation tool. Do not draw the art procedurally with code. You MAY use Python only to post-process the generated images (crop, resize, palette-reduce, make seamless, assemble a sheet, verify). Python with Pillow and numpy is at: PYTHON_AQUI (use that interpreter; do not install anything).
+- All art must be 100% original: no existing game characters, logos, brands, text, letters, numbers, watermarks or signatures.
+- Work only inside the current directory. Save the final files in ./out/ with the exact names and pixel sizes requested. Also save ./out/preview.png (all 21 thumbnails in a 7-column grid on a dark gray background, scaled up 2x) and ./out/preview_tiles.png (each texture tiled 2x2, scaled down to 256x256, in a grid in the same order as the list), so a human can review them.
+- Before finishing, verify each final file with Python (size, mode, alpha where required) and print a short report. If something is wrong, fix it and verify again.
