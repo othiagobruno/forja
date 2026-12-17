@@ -1,0 +1,10 @@
+{
+  "frames": 40,
+  "expect": [
+    "get_var(\"inicio\") == \"ready\"",
+    "get_var(\"antes\") == \"not_installed\"",
+    "get_var(\"fim_fase2\") == \"ready\"",
+    "get_var(\"na_fase2\")",
+    "get_var(\"depois\") == \"not_installed\""
+  ]
+}

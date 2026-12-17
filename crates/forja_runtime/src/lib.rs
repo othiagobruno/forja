@@ -2,6 +2,7 @@
 mod anim;
 pub mod device;
 pub mod services;
+pub mod packs;
 pub mod auto;
 /// Silencio do jogo so no editor (botao de alto-falante da barra). OwnedBy liga cada no de tela ao objeto
 /// dele: o editor mede as caixas para montar a tela arrastando.
@@ -206,10 +207,10 @@ fn flow(world: &mut World) {
             else if let Some(p) = world.resource::<Assets<ProjectAsset>>().get(&h) {
                 let start = p.0.start_scene.clone();
                 let services = p.0.services.clone();
-                let packs: Vec<_> = p.0.android.asset_packs.iter().map(|x| (x.name.clone(), x.mode)).collect();
+                let packs = p.0.android.asset_packs.clone();
                 let name = world.resource_mut::<SceneOverride>().0.take().unwrap_or(start);
                 // Servicos do celular (anuncios, loja, config remota) do forja.json.
-                script::with(world, |s| { s.svc.config = services; s.device.packs = packs; });
+                script::with(world, |s| { s.svc.config = services; script::set_packs(s, &packs); });
                 // Efeitos do projeto antes da cena. Do disco (editor) na hora; do pacote, a pasta inteira.
                 if let Some(root) = world.get_resource::<DiskRoot>().cloned() {
                     let (ok, bad) = core::particles::read_presets(&root.0.join("particles"));
