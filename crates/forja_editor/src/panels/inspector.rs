@@ -1,6 +1,6 @@
 //! Inspetor gerado a partir do esquema dos componentes: um campo novo na engine aparece aqui sozinho.
 use super::hierarchy::rename_object;
-use crate::{doc::*, ds::{controles::{ColorField, NumberField, Select, Slider}, fields::{Switch, mono, section}, icons::{self, icon}, fonts::icons_family, tokens::{color, radius, size, space, text}, widgets::icon_button}};
+use crate::{doc::*, ds::{controles::{ColorField, NumberField, Select, Slider}, fields::{Switch, section}, icons::{self, icon}, fonts::icons_family, tokens::{color, size, space, text}, widgets::icon_button}};
 use bevy_egui::egui::{self, Color32, RichText, Ui};
 use forja_core::GameObject;
 use serde_json::{Map, Value, json};
@@ -251,11 +251,10 @@ fn clips(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -> boo
     let none = label("sem_animacao");
     // Cenas antigas guardam o numero: mostra o nome dele.
     let cur = v.get("animation").and_then(|x| x.as_str().map(Into::into).or_else(|| x.as_u64().map(|n| n.to_string()))).map(|c: String| if all.contains(&c) { c } else { c.parse().ok().and_then(|n: usize| all.get(n).cloned()).unwrap_or(c) });
-    let mut ch = false;
-    egui::ComboBox::from_id_salt((owner, "animation")).width(ui.available_width()).icon(caret).selected_text(cur.as_deref().unwrap_or(none)).show_ui(ui, |ui| {
-        if ui.selectable_label(cur.is_none(), none).clicked() { v.shift_remove("animation"); ch = true; }
-        for a in &all { if ui.selectable_label(cur.as_ref() == Some(a), a).clicked() { v.insert("animation".into(), json!(a)); ch = true; } }
-    });
+    let names: Vec<(&str, &str)> = std::iter::once(("", none)).chain(all.iter().map(|a| (a.as_str(), a.as_str()))).collect();
+    let mut pick = cur.unwrap_or_default();
+    let ch = Select::new(egui::Id::new((owner, "animation")), &mut pick, &names).show(ui).changed();
+    if ch { if pick.is_empty() { v.shift_remove("animation"); } else { v.insert("animation".into(), json!(pick)); } }
     ch
 }
 /// Le os nomes uma vez por versao do arquivo: o inspetor passa aqui a cada quadro.
