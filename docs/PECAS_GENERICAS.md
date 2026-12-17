@@ -14,7 +14,7 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 |---|---|---|---|
 | 1 | Telas: `image` (9 fatias), `panel`, `list` com rolagem, `text_field`, `tabs`, mostrar/esconder grupos, tween de itens | André | pronto (prova `testes/telas` cena loja); falta a pausa do mundo e o teclado do celular |
 | 2 | Montar telas arrastando no editor | Fernanda | arrastar com o jogo parado ou em pausa pronto (fb2be06); com o jogo rodando a fazer |
-| 3 | Estilos e temas de tela como arquivos do projeto (`styles/*.json`); biblioteca neutra que o editor copia para o projeto | Yasmin | a fazer |
+| 3 | Estilos e temas de tela como arquivos do projeto (`styles/*.json`); biblioteca neutra que o editor copia para o projeto | Yasmin | pronto (prova `testes/telas` cena estilos, fotos aprovadas pela Lara; `docs/KIT_TELAS.md`); falta `make leve` do editor parado (abre janela) |
 | 4 | Material completo e por parte do modelo (cor, metálico, aspereza, verniz, emissivo, tingido, textura, máscara), trocado pelo script por nó ou material do `.glb`; luzes como componentes normais presas a nós | Júlio | pronto |
 | 5 | Shader do projeto (`.wgsl`) com parâmetros no inspetor; exemplos (água, céu, poça) como arquivos de exemplo | Júlio | pronto: componente `shader`, `set_shader_param`, 6 exemplos em `library/shaders`, prova em `testes/shader` (EFEITOS.md) |
 | 6 | Partículas definidas por dados do projeto (`particles/*.json`, todos os parâmetros abertos); biblioteca neutra copiada para o projeto | Sabrina | pronto |
