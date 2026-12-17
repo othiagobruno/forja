@@ -66,8 +66,19 @@ Hoje a textura estica: num chão de 20 m, a grama vira um borrão. Precisa de um
 - `texture_tile` (metros por repetição; 0 = esticar como hoje, para não mudar cenas antigas).
   Ex.: chão 20×20 com `texture_tile: 2` repete a grama 10×10 vezes.
 - Imagem com amostragem que repete. A mesma imagem em vários objetos continua sendo uma só na memória.
-- Pronto quando: a cena do parque com a grama repetindo não fica mais lenta nem mais pesada (medir
+- Pronto quando: uma cena com a grama repetindo não fica mais lenta nem mais pesada (medir
   com `scripts/leve.sh` antes e depois).
+- **Feito (André, 17/12):** `mesh.texture_tile` na main (7c17ab3; teste `spawn::tests::textura_repete_pelo_tamanho_do_objeto`
+  em bb9dbab). A imagem usada com repetição é marcada em `thrift::tile` e lida repetindo, sem cópia: continua uma só
+  na memória. Cada face da forma vai de 0 a 1; a largura conta o x e a outra direção conta a profundidade no plano
+  (no cubo, o maior entre altura e profundidade). Numa cena de exemplo, 121 placas de grama viraram um gramado só de 132 m
+  com `texture_tile: 12`, igual na foto. Medidas (debug, outros builds rodando):
+
+  | | antes | depois |
+  |---|---|---|
+  | cena do gramado no `forja run` (900x1600, alta, 300 quadros, mediana de 3) | 2,81 ms, p95 3,32, 257 MB | 2,64 ms, p95 3,11, 250 MB |
+  | `scripts/leve.sh`, `forja run` 600 quadros | 106 MB | 107 MB |
+  | `scripts/leve.sh`, editor parado | 137% (teclado de outra pessoa caiu na janela do teste) | 0,1%, 332 MB |
 
 ### C2. Os materiais (Lara escreve a lista; Yasmin roda o Codex)
 Um material é só um conjunto de valores que já existem em `mesh`: cor, metálico, aspereza, brilho
@@ -83,8 +94,8 @@ próprio, textura e `texture_tile`. Valores iniciais (ajustar olhando no editor)
 | plastic | Plástico | #e84a4a | 0 | 0,4 | 0 | — | — |
 | rubber | Borracha | #222222 | 0 | 0,95 | 0 | — | — |
 | glass | Vidro | #cfe8ff59 | 0 | 0,05 | 0 | — | — |
-| neon | Neon | #39ff88 | 0 | 0,5 | 3 | — | — |
-| grass | Grama | #ffffff | 0 | 0,9 | 0 | grass.png (a do parque) | 2 m |
+| glow | Luminoso | #39ff88 | 0 | 0,5 | 3 | — | — |
+| grass | Grama | #ffffff | 0 | 0,9 | 0 | grass.png | 2 m |
 | dirt | Terra | #ffffff | 0 | 0,95 | 0 | dirt.png | 2 m |
 | sand | Areia | #ffffff | 0 | 0,9 | 0 | sand.png | 2 m |
 | stone | Pedra | #ffffff | 0 | 0,8 | 0 | stone.png | 2 m |
@@ -105,7 +116,7 @@ próprio, textura e `texture_tile`. Valores iniciais (ajustar olhando no editor)
 - A biblioteca mora no editor: `crates/forja_editor/assets/materiais/` (`texturas/<nome>.png` e
   `miniaturas/<nome>.png`, com o nome da chave; já estão na main, veja o ORIGEM.md da pasta).
 - **Regra do `AGENTS.md` (usuário, 17/12): biblioteca pronta é DADO, não código.** Cada material é um
-  arquivo de preset (`<nome>.json`, no mesmo formato do material genérico do Júlio, TCR item 4:
+  arquivo de preset (`<nome>.json`, no mesmo formato do material genérico do Júlio, item 4:
   cor, metálico, aspereza, verniz, emissivo, tingido, textura, repetição), com o nome na tela em PT e EN
   dentro do próprio arquivo. A engine só lê o formato; nada de lista de materiais com nome no `forja_core`.
 - Ao escolher um material, o editor copia o preset para `materials/<nome>.json` do projeto e a textura

@@ -754,7 +754,7 @@
    }
   },
   {
-   "id": "viatura",
+   "id": "sinalizador",
    "position": [
     0,
     0.55,
@@ -780,7 +780,7 @@
    ]
   },
   {
-   "id": "viatura_cabine",
+   "id": "sinalizador_cabine",
    "position": [
     0,
     0.65,
@@ -799,10 +799,10 @@
      "metallic": 0.5
     }
    },
-   "parent": "viatura"
+   "parent": "sinalizador"
   },
   {
-   "id": "viatura_barra",
+   "id": "sinalizador_barra",
    "position": [
     0,
     1.0,
@@ -820,7 +820,7 @@
      "roughness": 0.5
     }
    },
-   "parent": "viatura"
+   "parent": "sinalizador"
   },
   {
    "id": "giro_vermelho",
@@ -852,7 +852,7 @@
      "flicker_offset": 0.0
     }
    },
-   "parent": "viatura"
+   "parent": "sinalizador"
   },
   {
    "id": "giro_azul",
@@ -884,7 +884,7 @@
      "flicker_offset": 0.5
     }
    },
-   "parent": "viatura"
+   "parent": "sinalizador"
   },
   {
    "id": "roda-0.95-1.4",
@@ -910,7 +910,7 @@
     0,
     90
    ],
-   "parent": "viatura"
+   "parent": "sinalizador"
   },
   {
    "id": "roda-0.951.4",
@@ -936,7 +936,7 @@
     0,
     90
    ],
-   "parent": "viatura"
+   "parent": "sinalizador"
   },
   {
    "id": "roda0.95-1.4",
@@ -962,7 +962,7 @@
     0,
     90
    ],
-   "parent": "viatura"
+   "parent": "sinalizador"
   },
   {
    "id": "roda0.951.4",
@@ -988,7 +988,7 @@
     0,
     90
    ],
-   "parent": "viatura"
+   "parent": "sinalizador"
   },
   {
    "id": "carro",

@@ -314,7 +314,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [ ] Equilíbrio para 2 rodas: não cai parado, inclina na curva.
 - [ ] Prova (cena `veiculo`): um veículo de 4 rodas muda roda e cambagem pelo script e segue estável; recebe força e
       perde aderência atrás pelo script; puxa um reboque numa curva; uma porta abre pela dobradiça; um de 2 rodas
-      fica de pé parado no `run`. Nada de nitro, drift ou `car_info` embutidos.
+      fica de pé parado no `run`. Nenhum efeito ou regra de um jogo embutido no veículo.
 
 ## T8. Caminhos e reaproveitamento (Dev Senior)
 - [ ] Grafo de caminhos (pontos ligados, mão única ou dupla, prioridade nas junções) desenhado no editor e lido
@@ -352,8 +352,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
       e frequência ajustáveis; custa < 0,3 ms a 256 px (mapa de cima, retrovisor, foto de um objeto para um ícone).
 - [ ] `screenshot()` grava a tela (com ou sem as telas do jogo) em PNG no `run`; no celular, galeria pelo T16.
 - [ ] Troca suave entre duas câmeras; **objetos entre a câmera e o alvo** podem ficar transparentes (lacuna, com o T5).
-- [ ] Prova (cena `camera`): as quatro peças e o screenshot numa cena só; os tipos `photo_mode`, `take_photo` e
-      `minimap` saem da engine.
+- [ ] Prova (cena `camera`): as quatro peças e o screenshot numa cena só; os tipos antigos de câmera saem da engine.
 
 ## T12. Animação (Heitor) — completa a §1
 - [ ] Animação de um arquivo (ex.: Mixamo) toca em outro modelo com outro esqueleto humano.
@@ -410,6 +409,5 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [x] Critérios de T1 a T18 genéricos, com prova em cena neutra (versão 3, 17/12/2026).
 - [ ] Textos PT e EN de cada campo, componente e mensagem nova, no dia em que o dono pedir, só com nomes genéricos.
 - [ ] Nomes de presets (materiais, partículas, estilos) moram no próprio arquivo do preset, em PT e EN, e não no
-      catálogo do editor. Quando cada dono converter, tiro do catálogo as chaves com nome de jogo (`comp.paint`,
-      `campo.tint`, `campo.lights`, `campo.neon`, `opcao.tire_smoke`, `opcao.exhaust` e as outras).
+      catálogo do editor. Quando cada dono converter, tiro do catálogo as chaves antigas que ficaram sem uso.
 - [ ] Revisar a foto do `run` de cada cena de prova antes de marcar o item como pronto.

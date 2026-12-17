@@ -89,25 +89,24 @@ sol movido de lado: `sol_alvo_direita.jpg` e `sol_alvo_esquerda.jpg` (a sombra t
 - A cúpula do degradê tem 800 m de raio: o que estiver mais longe que isso some atrás do céu.
 - Prévia do visual na aba Cena e os campos do inspetor: Fernanda (`visual::camera` é pública para a câmera do editor).
 
-## Perseguição: giroflex e fim de tarde (Júlio), 17/12
-- **Giroflex**: `flicker: "siren"` faz duas piscadas rápidas por ciclo. Duas luzes no mesmo carro, uma com
-  `flicker_offset: 0` (vermelha) e outra com `0.5` (azul), se revezam e nunca acendem juntas. A malha com brilho
-  (`emissive`) no mesmo objeto da luz pisca junto, com um material só dela. No script:
-  `light_flicker(id, 1, 1.6, "giroflex")`.
+## Luzes que se revezam (siren) e estilo fim de tarde (Júlio), 17/12
+- **Revezamento**: `flicker: "siren"` faz duas piscadas rápidas por ciclo. Duas luzes no mesmo objeto, uma com
+  `flicker_offset: 0` e outra com `0.5`, se revezam e nunca acendem juntas (sinalizador, alarme, aviso de perigo).
+  A malha com brilho (`emissive`) no mesmo objeto da luz pisca junto, com um material só dela. No script:
+  `light_flicker(id, 1, 1.6, "giroflex")` (aceita também `"siren"`).
 - **Fim de tarde**: estilo `fim_de_tarde` do visual (sol às 16,9, dourado, brilho 0,15). `set_visual("fim_de_tarde")`
-  leva o sol junto. Para a rua ficar no sol, gire o sol (rotação Y) para ele se pôr no sentido da rua.
-- **Custo** (debug, sem janela, 1080x1920, cena `projects/luz` `giroflex`, p50): sem as luzes 6,3/5,8 ms (média/alta),
-  com o giroflex 4,5/6,4 ms. A diferença fica dentro do ruído, e a memória não muda (~223 MB). São 2 luzes sem sombra por viatura.
-- Fotos: `docs/img/efeitos/giroflex_vermelho.jpg` e `giroflex_azul.jpg`; 40 quadros seguidos em
-  a foto de 40 quadros do giroflex, na pasta compartilhada do time.
+  leva o sol junto. Para um caminho longo ficar no sol, gire o sol (rotação Y) para ele se pôr no sentido do caminho.
+- **Custo** (debug, sem janela, 1080x1920, cena `testes/luz` `giroflex`, p50): sem as luzes 6,3/5,8 ms (média/alta),
+  com as duas luzes 4,5/6,4 ms. A diferença fica dentro do ruído, e a memória não muda (~223 MB). São 2 luzes sem sombra.
+- Fotos: `docs/img/efeitos/giroflex_vermelho.jpg` e `giroflex_azul.jpg`.
 
-Receita da viatura (filhos do objeto do carro):
+Receita (dois filhos de um objeto qualquer, aqui `sinalizador`):
 ```json
-{"id": "giro_vermelho", "parent": "viatura", "position": [-0.35, 1.12, -0.2],
+{"id": "luz_vermelha", "parent": "sinalizador", "position": [-0.35, 1.12, -0.2],
  "components": {"mesh": {"shape": "box", "size": [0.45, 0.14, 0.25], "color": "#ff2a2a", "roughness": 0.3, "emissive": 30},
    "light": {"kind": "point", "color": "#ff2a2a", "intensity": 150000, "range": 14,
      "flicker": "siren", "flicker_speed": 1.6, "flicker_amount": 1.0, "flicker_offset": 0.0}}},
-{"id": "giro_azul", "parent": "viatura", "position": [0.35, 1.12, -0.2],
+{"id": "luz_azul", "parent": "sinalizador", "position": [0.35, 1.12, -0.2],
  "components": {"mesh": {"shape": "box", "size": [0.45, 0.14, 0.25], "color": "#2a5bff", "roughness": 0.3, "emissive": 30},
    "light": {"kind": "point", "color": "#2a5bff", "intensity": 150000, "range": 14,
      "flicker": "siren", "flicker_speed": 1.6, "flicker_amount": 1.0, "flicker_offset": 0.5}}}
@@ -175,14 +174,33 @@ Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
 - **Respingo**: faísca que bate no chão se parte em duas menores; gota respinga.
 - **Fumaça com luz de verdade**: conta a luz do próprio efeito (fumaça do fogo e da explosão fica laranja) e
   a sombra do sol (um raio por emissor; atrás de um prédio, sol a 25%).
-- **10 estilos novos**: impact, muzzle_flash, sparkle, magic, heal, snow, leaves, fireflies, mist, exhaust.
-  Desenhos novos: folha, estrela de quatro pontas e anel. O anel da magia e da cura fica deitado no chão.
-  Vaga-lume e estrelinha piscam. No carro, só fumaça de pneu, poeira e água saem das rodas; o escapamento sai
-  do objeto.
+- **10 estilos novos** (hoje na biblioteca de dados, ver abaixo): impact, flash, sparkle, magic, heal, snow,
+  leaves, fireflies, mist, smoke_jet. Desenhos novos: folha, estrela de quatro pontas e anel. O anel fica deitado
+  no chão. Vaga-lume e estrelinha piscam.
 - **Macio em qualquer objeto**: com `DepthPrepass` na camera (so qualidade alta, quem liga e o André no
-  visual), o desenho le a profundidade da cena e some macio em parede, carro e predio. Sem ela, fica o macio so
+  visual), o desenho le a profundidade da cena e some macio em parede, veículo e prédio. Sem ela, fica o macio so
   no chao. O anel deitado no chao fica de fora. Prova: cena `macio` da vitrine, com e sem.
 - **Falta**: galeria com miniaturas no editor (Fernanda).
+
+## Efeitos viram dados (Sabrina), 17/12
+Regra da engine genérica (AGENTS.md): nenhum efeito com nome mora no código.
+- **Formato**: `particles/<nome>.particles.json` no projeto, `{"aliases": [...], "layers": [{...}, ...]}`. Cada
+  camada tem todos os campos do `particles`, inclusive os que antes eram escondidos: `on_floor`, `delay`,
+  `on_hit` ([camada, n]), `blink`, `flat`, `follow`, `bolt`, e os genéricos novos `emit_from` (object, wheels,
+  wheel_slip, contacts), `rate_by_speed` (m/s da taxa cheia) e `inherit` (0 a 1 da velocidade do objeto).
+- **Na cena**: `{"preset": "<nome>"}` usa o arquivo; os campos escritos junto mudam só a camada principal. O nome
+  vale sem acento e sem maiúscula, e pelos `aliases` do arquivo (`emit(id, "explosao")`).
+- **Onde procura**: primeiro em `particles/` do projeto, depois na biblioteca (`crates/forja_core/library/particles/`,
+  22 efeitos com nomes genéricos). O editor copia da biblioteca para o projeto ao escolher; até lá, vale a da
+  biblioteca, e as cenas antigas continuam abrindo (`tire_smoke` é apelido de `low_smoke`).
+- **Carregamento**: editor lê a pasta do disco ao abrir; `forja run` e celular carregam a pasta inteira
+  (`load_folder`) antes da cena, porque a cena usa os nomes.
+- **Biblioteca**: fire, smoke, sparks, dust, rain, explosion, water, impact, flash, sparkle, magic, heal, snow,
+  leaves, fireflies, mist, lightning, low_smoke (rodas que derrapam), smoke_jet, flame_jet (jato preso que segue o
+  objeto), contact_sparks (pontos de contato deslizando), ground_glow (manchas deitadas que seguem o objeto).
+- **Prova**: `testes/particulas`, cena `contato` (veículo raspando em duas paredes: faíscas de contato, brilho no
+  chão, jato e um efeito do próprio projeto, `fumaca_rapida`, que sai pela velocidade) e cena `raio`.
+- **Custo**: igual ao de antes (mesma simulação; só mudou de onde vêm os valores). Carregar 22 efeitos: < 1 ms.
 
 ## Profundidade da cena para partículas macias (André), 17/12
 Na qualidade **alta**, as câmeras do jogo ganham `DepthPrepass` (`visual::camera`); a câmera da aba Cena só com
@@ -196,7 +214,7 @@ mediana, com outros builds rodando (ruído de ±0,3 ms):
 | Cena | sem prepass (média / p95) | com prepass (média / p95) | diferença pareada | memória |
 |---|---|---|---|---|
 | vitrine `macio` (Sabrina) | 1,56 / 1,99 ms | 1,73 / 2,17 ms | +0,14 ms | 217 MB nos dois |
-| perseguição `main` | 2,15 / 2,54 ms | 2,11 / 2,51 ms | +0,02 ms (ruído) | 261 MB nos dois |
+| exemplo com veículos (fora do repositório) | 2,15 / 2,54 ms | 2,11 / 2,51 ms | +0,02 ms (ruído) | 261 MB nos dois |
 
 Com o prepass, a névoa e a fumaça da cena `macio` param de cortar reto na caixa e na parede.
 

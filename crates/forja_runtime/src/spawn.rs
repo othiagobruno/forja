@@ -253,6 +253,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     if let Some(p) = &c.particles { crate::particles::attach(world, e, &id, p); }
     if let Some(t) = &c.trail { trail::attach(world, e, t); }
     if c.camera_rail.as_ref().is_some_and(|r| r.autoplay) { world.entity_mut(e).insert(rig::PendingRail); }
+    if let Some(w) = &c.crowd && !world.contains_resource::<EditMode>() { crate::pool::attach(world, e, w); }
     if let Some(t) = &c.timeline { crate::timeline::attach(world, e, t); }
     if let Some(a) = &c.audio { fx::sound(world, &a.path, a.volume, a.looped, Some(e)); }
     fx::ui(world, e, &c);

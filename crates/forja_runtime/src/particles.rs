@@ -64,7 +64,7 @@ pub struct Emitter {
     clock: f32,
     /// Raio que as particulas alcancam (para saber se aparecem na tela); 0 = ainda nao medido.
     reach: f32,
-    /// Onde o objeto estava no passo anterior: velocidade dele e o que segue junto (nitro, neon).
+    /// Onde o objeto estava no passo anterior: velocidade dele e o que segue junto (follow).
     last: Option<(Vec3, Quat)>,
     /// Semente do raio, igual para todas as camadas (o halo cai no mesmo zigue-zague).
     seed: u32,
@@ -217,7 +217,7 @@ fn atlas() -> Image {
 /// Liga o emissor de um objeto da cena.
 pub fn attach(world: &mut World, e: Entity, id: &str, def: &core::Particles) {
     let mut em = emitter(world, id, def, false);
-    // No carro as particulas saem das rodas conforme ele anda: nada de nuvem parado na largada.
+    // Num vehicle as particulas saem das rodas conforme ele anda: nada de nuvem parada na largada.
     if world.get::<crate::vehicle::Vehicle>(e).is_some() { for l in &mut em.layers { l.burst = 0; } }
     world.entity_mut(e).insert(em);
 }
@@ -301,11 +301,11 @@ type Sim<'a> = (Entity, &'a mut Emitter, &'a GlobalTransform, Has<Preview>, Has<
 type Cars<'w, 's> = Query<'w, 's, (&'static crate::vehicle::Vehicle, &'static Obj, &'static LinearVelocity, &'static AngularVelocity)>;
 type Bodies<'w, 's> = Query<'w, 's, (&'static LinearVelocity, &'static AngularVelocity)>;
 
-/// De onde as particulas saem: o centro do emissor ou as rodas de um carro (ponto, peso, velocidade herdada).
+/// De onde as particulas saem: o centro do emissor, as rodas de um vehicle ou os pontos de contato (ponto, peso, velocidade herdada).
 struct Source { rot: Quat, points: Vec<(Vec3, f32, Vec3)>, seed: u32 }
 
-/// Num carro, cada roda no chao solta particulas. Fumaca de pneu segue a derrapagem (curva de lado, freada
-/// forte, arrancada cantando pneu); poeira, agua e o resto seguem a velocidade.
+/// Num vehicle, cada roda no chao solta particulas. Com wheel_slip, pelo quanto a roda derrapa (de lado, freada
+/// forte, arrancada); com wheels, pela velocidade.
 fn wheels(e: Entity, g: &GlobalTransform, skid: bool, cars: &Cars, index: &Index, all: &Query<&GlobalTransform>) -> Option<Source> {
     let (car, o, lin, ang) = cars.get(e).ok()?;
     let def = o.def.components.vehicle.as_ref()?;
@@ -452,17 +452,17 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtua
             };
             let kk = Quality { scale: k.scale * near * if seen { 1.0 } else { 0.25 }, cap: k.cap };
             // Chao embaixo do emissor: as particulas somem macias nele e, com hit_ground, quicam.
-            // Fora o proprio objeto e quem o carrega: o neon embaixo do carro acha o chao, nao a lataria.
+            // Fora o proprio objeto e quem o carrega: o brilho preso embaixo de algo acha o chao, nao o pai.
             let filter = SpatialQueryFilter::from_excluded_entities(std::iter::once(e).chain(parents.iter_ancestors(e).take(8)));
             em.floor = space.cast_ray(at + Vec3::Y * 0.05, Dir3::NEG_Y, 60.0, true, &filter).map_or(NO_FLOOR, |h| at.y + 0.05 - h.distance);
             // So o que nao tem brilho proprio recebe a luz da cena; a chama da explosao brilha sozinha.
             let lit_layer = |l: &Layer| l.def.blend == Blend::Alpha && l.def.emissive <= 0.0;
             let shadow = |sun: Vec3| Dir3::new(sun).is_ok_and(|d| space.cast_ray(at + sun * 1.5 + Vec3::Y * 0.5, d, 80.0, true, &filter).is_some());
             let lit = (seen && em.layers.iter().any(lit_layer)).then(|| light_at(at, &lights, &lamps, exposure, shadow));
-            // Nas rodas so o que sai do pneu (fumaca de pneu, poeira, agua); escapamento e o resto saem do objeto.
+            // De onde sai vem da camada principal (emit_from); o resto do efeito sai do mesmo lugar.
             let (from, by_speed, inherit) = em.layers.first().map_or((EmitFrom::Object, 0.0, 0.0), |l| (l.def.emit_from, l.def.rate_by_speed, l.def.inherit));
             let (_, rot, at) = g.to_scale_rotation_translation();
-            // Quanto o objeto andou: o que segue junto (nitro, neon) anda e gira com ele; pneu furado solta pela velocidade.
+            // Quanto o objeto andou: o que segue junto (follow) anda e gira com ele; rate_by_speed solta pela velocidade.
             let (moved, turn) = em.last.map_or((Vec3::ZERO, Quat::IDENTITY), |(p, r)| (at - p, rot * r.inverse()));
             let (last_at, speed) = (em.last.map_or(at, |l| l.0), moved.length() / dt);
             em.last = Some((at, rot));

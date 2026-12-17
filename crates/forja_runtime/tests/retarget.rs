@@ -78,12 +78,14 @@ fn crowd_of_forty_shares_one_animation_file() {
     let Some(dir) = std::env::var_os("FORJA_RETARGET").map(std::path::PathBuf::from) else { eprintln!("FORJA_RETARGET nao definido: multidao pulada"); return };
     let files: Vec<(std::path::PathBuf, &str)> = ["passos.glb", "samba.glb", "mixamo.glb", "zumbi.glb"].iter().map(|f| (dir.join(f), *f)).collect();
     let files: Vec<(&Path, &str)> = files.iter().map(|(p, f)| (p.as_path(), *f)).collect();
-    let crowd = |shared: bool| {
+    // Comparacao justa: os mesmos 40 corpos e as mesmas fotos, uma vez com a animacao do proprio arquivo e outra
+    // com o arquivo dividido. O zumbi nao tem animacao propria, entao a conta usa so os outros dois.
+    let crowd = |shared: bool, bodies: &[&str]| {
         let mut o = vec![json!({"id": "camera", "position": [0, 9, 16], "rotation": [-28, 0, 0], "components": {"script": {"path": "scripts/j.rhai"}}}), json!({"id": "ground", "position": [0, -0.5, 0], "scale": [30, 1, 30]})];
         for i in 0..40 {
-            let body = ["samba.glb", "mixamo.glb", "zumbi.glb"][i % 3];
+            let body = bodies[i % bodies.len()];
             let mut model = json!({"path": format!("models/{body}")});
-            if shared { model["animations_from"] = json!(["models/passos.glb"]); } else if body != "zumbi.glb" { model["animation"] = json!("0"); }
+            if shared { model["animations_from"] = json!(["models/passos.glb"]); model["animation"] = json!("walk"); } else { model["animation"] = json!("0"); }
             o.push(json!({"id": format!("p{i}"), "position": [(i % 8) as f32 * 2.0 - 7.0, 0, (i / 8) as f32 * 2.5 - 5.0], "components": {"model": model}}));
         }
         Value::Array(o)
@@ -91,26 +93,39 @@ fn crowd_of_forty_shares_one_animation_file() {
     let script = r#"
 fn on_start() { for i in 0..40 { play_animation("p" + i, ["walk", "idle", "run", "dance", "hiphop"][i % 5]); } }
 fn on_update(dt) { if time() > 2.0 && !get_var("troca", false) { set_var("troca", true); for i in 0..40 { play_animation("p" + i, ["dance", "walk", "hiphop", "idle", "run"][i % 5]); } } }"#;
-    let (own, _) = run("multidao-propria", 240, &files, crowd(false), "", &[], vec![]);
-    let (r, issues) = run("multidao", 240, &files, crowd(true), script, &["animation(\"p0\") == \"dance\"", "animation(\"p39\") == \"run\""], vec![60, 180, 230]);
+    let two = ["samba.glb", "mixamo.glb"];
+    let (own, _) = run("multidao-propria", 240, &files, crowd(false, &two), "", &[], vec![60, 180, 230]);
+    let (same, _) = run("multidao-dividida", 240, &files, crowd(true, &two), "", &[], vec![60, 180, 230]);
+    let (r, issues) = run("multidao", 240, &files, crowd(true, &["samba.glb", "mixamo.glb", "zumbi.glb"]), script, &["animation(\"p0\") == \"dance\"", "animation(\"p39\") == \"run\""], vec![60, 180, 230]);
     assert!(issues.is_empty(), "{issues:?}");
     assert_eq!(r["ok"], true, "{:#}", r);
-    eprintln!("animacao por passo: 40 com as proprias {} ms, 40 com o arquivo dividido {} ms; quadro p50 {} -> {} ms; carga {} -> {} ms",
-        own["timing"]["animation_ms_avg"], r["timing"]["animation_ms_avg"], own["timing"]["frame_ms"]["p50"], r["timing"]["frame_ms"]["p50"], own["timing"]["load_ms"], r["timing"]["load_ms"]);
+    // Adaptar o arquivo a um corpo: feito uma vez por par, em segundo plano.
+    let src = forja_runtime::retarget::parse(&std::fs::read(dir.join("passos.glb")).unwrap()).unwrap();
+    for body in ["samba.glb", "mixamo.glb", "zumbi.glb"] {
+        let dst = forja_runtime::retarget::Skel::new(&forja_runtime::retarget::parse(&std::fs::read(dir.join(body)).unwrap()).unwrap().json);
+        let at = std::time::Instant::now();
+        let a = forja_runtime::retarget::adapt(&src, &dst).unwrap();
+        eprintln!("{body}: {} de {} ossos, {} animacoes adaptadas em {} ms", a.matched, a.bones, a.clips.len(), at.elapsed().as_millis());
+    }
+    let t = |x: &Value, k: &str| x["timing"][k].clone();
+    eprintln!("40 com a animacao do proprio arquivo: animacao {} ms, quadro p50 {} ms, carga {} ms", t(&own, "animation_ms_avg"), own["timing"]["frame_ms"]["p50"], t(&own, "load_ms"));
+    eprintln!("40 com o arquivo dividido:            animacao {} ms, quadro p50 {} ms, carga {} ms", t(&same, "animation_ms_avg"), same["timing"]["frame_ms"]["p50"], t(&same, "load_ms"));
+    eprintln!("40 de 3 corpos, trocando animacoes:   animacao {} ms, quadro p50 {} ms, carga {} ms", t(&r, "animation_ms_avg"), r["timing"]["frame_ms"]["p50"], t(&r, "load_ms"));
 }
 
-/// Os 3 corpos lado a lado, de perfil, na mesma animacao: serve para ver os pes no chao nas fotos.
+/// Os 3 corpos lado a lado, na mesma animacao: nas fotos, os bracos e os pes tem de ficar iguais nos tres.
 #[test]
 fn three_bodies_walk_the_same_way() {
     let Some(dir) = std::env::var_os("FORJA_RETARGET").map(std::path::PathBuf::from) else { return };
     let files: Vec<(std::path::PathBuf, &str)> = ["passos.glb", "samba.glb", "mixamo.glb", "zumbi.glb"].iter().map(|f| (dir.join(f), *f)).collect();
     let files: Vec<(&Path, &str)> = files.iter().map(|(p, f)| (p.as_path(), *f)).collect();
-    let mut o = vec![json!({"id": "camera", "position": [6, 1.2, 0], "rotation": [0, 90, 0], "components": {"script": {"path": "scripts/j.rhai"}}}), json!({"id": "ground", "position": [0, -0.5, 0], "scale": [30, 1, 30]})];
+    // De frente para a camera: parado, andando e correndo.
+    let mut o = vec![json!({"id": "camera", "position": [0, 1.1, -5], "rotation": [0, 180, 0], "components": {"script": {"path": "scripts/j.rhai"}}}), json!({"id": "ground", "position": [0, -0.5, 0], "scale": [30, 1, 30]})];
     for (i, body) in ["samba.glb", "mixamo.glb", "zumbi.glb"].iter().enumerate() {
-        o.push(json!({"id": format!("p{i}"), "position": [0, 0, i as f32 * 1.4 - 1.4], "rotation": [0, -90, 0], "components": {"model": {"path": format!("models/{body}"), "animations_from": ["models/passos.glb"], "animation": "walk"}}}));
+        o.push(json!({"id": format!("p{i}"), "position": [i as f32 * 1.4 - 1.4, 0, 0], "components": {"model": {"path": format!("models/{body}"), "animations_from": ["models/passos.glb"], "animation": "idle"}}}));
     }
-    let script = r#"fn on_update(dt) { if time() > 1.5 { for i in 0..3 { play_animation("p" + i, "run"); } } }"#;
-    let (r, issues) = run("trio", 150, &files, Value::Array(o), script, &["animation(\"p2\") == \"run\""], vec![40, 60, 140]);
+    let script = r#"fn on_update(dt) { let a = if time() > 2.5 { "run" } else if time() > 1.2 { "walk" } else { "idle" }; for i in 0..3 { play_animation("p" + i, a); } }"#;
+    let (r, issues) = run("trio", 200, &files, Value::Array(o), script, &["animation(\"p2\") == \"run\""], vec![50, 120, 190]);
     assert!(issues.is_empty(), "{issues:?}");
     assert_eq!(r["ok"], true, "{:#}", r);
 }

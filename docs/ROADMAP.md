@@ -8,7 +8,7 @@ As provas são só o `forja run` e a janela do editor no Mac.
 **Foco agora (usuário, 16/12 noite): efeitos de cena, luz, câmera e animação** ([EFEITOS.md](EFEITOS.md)), com 4 devs novos
 (Júlio, Renan, Heitor, Sabrina). Quem já está em projetos grandes termina essa parte e depois ajuda nos efeitos.
 **Regra (usuário, 17/12): engine genérica, configurável para qualquer jogo** ([AGENTS.md](../AGENTS.md)). O que é de um
-jogo (nitro, neon, garagem, loja...) fica no projeto dele, em scripts, dados e presets.
+jogo específico fica no repositório desse jogo, em scripts, dados e presets.
 **Frente nova (usuário, 17/12): peças genéricas** ([PECAS_GENERICAS.md](PECAS_GENERICAS.md)): telas, materiais, shader do
 projeto, partículas por dados, veículo configurável, som, rede, serviços do celular, com dono por item. A migração em si não é agora.
 0. (regra para tudo) **Forja leve** ([LEVE.md](LEVE.md)): pouca CPU e pouca memória, e **desempenho em projetos grandes** (custo pelo que mudou, não pelo tamanho). Pedido do usuário. Vem antes de tudo.

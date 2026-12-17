@@ -248,14 +248,7 @@ em etapas.
 | `imagem.sem_transparencia` | no transparency | |
 | `imagem.reduzida` | shown reduced to {lado} px | |
 | `imagem.erro` | Couldn't open {arquivo}: {erro} | |
-| `comp.paint` | Paint | |
 | `campo.clearcoat` | Clear coat | |
-| `campo.parts` | Part colors | |
-| `campo.tint` | Window tint | |
-| `campo.lights` | Lights on | |
-| `campo.neon` | Neon | |
-| `problema.paint_no_model` | {objeto} has Paint but no 3D Model or 3D Shape. | |
-| `conserto.paint_no_model` | Move the Paint to the car model object. | |
 | `comp.materials` | Materials by part | |
 | `campo.clearcoat_roughness` | Coat roughness | |
 | `campo.emissive_color` | Glow color | |
@@ -291,6 +284,24 @@ em etapas.
 | `opcao.wheels` | Wheels | |
 | `opcao.wheel_slip` | Slipping wheels | |
 | `opcao.contacts` | Contact points | |
+| `comp.path_graph` | Path network | |
+| `campo.links` | Links | |
+| `campo.a` | Point A | |
+| `campo.b` | Point B | |
+| `campo.one_way` | One way | |
+| `campo.priority` | Priority | |
+| `campo.side` | Lane offset | |
+| `campo.corner` | Corner | |
+| `campo.room` | Dodge room | |
+| `comp.crowd` | Crowd | |
+| `campo.graph` | Network | |
+| `campo.templates` | Templates | |
+| `campo.count` | Count | |
+| `campo.near` | Appear from | |
+| `campo.far` | Recycle past | |
+| `campo.around` | Around | |
+| `campo.move_animation` | Moving anim. | |
+| `campo.idle_animation` | Idle anim. | |
 | `insp.material` | Material | |
 | `insp.material.dica` | Changes color, shine and texture at once. You can undo it. | |
 | `insp.material.nenhum` | None | |

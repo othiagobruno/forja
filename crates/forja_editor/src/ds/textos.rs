@@ -335,6 +335,8 @@ pub mod campo {
     pub const EMISSIVE: Txt = Txt(["Brilho próprio", "Brilho próprio"]);
     /// `campo.texture`
     pub const TEXTURE: Txt = Txt(["Textura", "Textura"]);
+    /// `campo.texture_tile`
+    pub const TEXTURE_TILE: Txt = Txt(["Repetir a cada", "Repeat every"]);
     /// `campo.path`
     pub const PATH: Txt = Txt(["Arquivo", "Arquivo"]);
     /// `campo.animation`
@@ -667,10 +669,54 @@ pub mod campo {
     pub const BLEND_TIME: Txt = Txt(["Troca suave", "Troca suave"]);
     /// `campo.points`
     pub const POINTS: Txt = Txt(["Pontos", "Pontos"]);
+    /// `campo.links`
+    pub const LINKS: Txt = Txt(["Ligações", "Links"]);
+    /// `campo.a`
+    pub const A: Txt = Txt(["Ponto A", "Point A"]);
+    /// `campo.b`
+    pub const B: Txt = Txt(["Ponto B", "Point B"]);
+    /// `campo.one_way`
+    pub const ONE_WAY: Txt = Txt(["Mão única", "One way"]);
+    /// `campo.priority`
+    pub const PRIORITY: Txt = Txt(["Prioridade", "Priority"]);
+    /// `campo.side`
+    pub const SIDE: Txt = Txt(["Faixa direita", "Lane offset"]);
+    /// `campo.corner`
+    pub const CORNER: Txt = Txt(["Curva", "Corner"]);
+    /// `campo.room`
+    pub const ROOM: Txt = Txt(["Desvio", "Dodge room"]);
+    /// `campo.graph`
+    pub const GRAPH: Txt = Txt(["Rede", "Network"]);
+    /// `campo.templates`
+    pub const TEMPLATES: Txt = Txt(["Moldes", "Templates"]);
+    /// `campo.count`
+    pub const COUNT: Txt = Txt(["Quantidade", "Count"]);
+    /// `campo.near`
+    pub const NEAR: Txt = Txt(["Surge a partir", "Appear from"]);
+    /// `campo.far`
+    pub const FAR: Txt = Txt(["Some depois de", "Recycle past"]);
+    /// `campo.around`
+    pub const AROUND: Txt = Txt(["Em volta de", "Around"]);
+    /// `campo.move_animation`
+    pub const MOVE_ANIMATION: Txt = Txt(["Anim. andando", "Moving anim."]);
+    /// `campo.idle_animation`
+    pub const IDLE_ANIMATION: Txt = Txt(["Anim. parado", "Idle anim."]);
     /// `campo.duration`
     pub const DURATION: Txt = Txt(["Duração", "Duração"]);
     /// `campo.autoplay`
     pub const AUTOPLAY: Txt = Txt(["Começa sozinho", "Começa sozinho"]);
+    /// `campo.follow_offset`
+    pub const FOLLOW_OFFSET: Txt = Txt(["Afastamento", "Distance from target"]);
+    /// `campo.follow_turn`
+    pub const FOLLOW_TURN: Txt = Txt(["Gira junto", "Turns with target"]);
+    /// `campo.round`
+    pub const ROUND: Txt = Txt(["Redonda", "Round"]);
+    /// `campo.mirror`
+    pub const MIRROR: Txt = Txt(["Espelhada", "Mirrored"]);
+    /// `campo.border_color`
+    pub const BORDER_COLOR: Txt = Txt(["Cor da borda", "Border color"]);
+    /// `campo.resolution`
+    pub const RESOLUTION: Txt = Txt(["Resolução", "Resolution"]);
     /// `campo.tracks`
     pub const TRACKS: Txt = Txt(["Trilhas", "Trilhas"]);
     /// `campo.field`
@@ -737,28 +783,6 @@ pub mod campo {
     pub const EMISSIVE_COLOR: Txt = Txt(["Cor do brilho", "Glow color"]);
     /// `campo.unlit`
     pub const UNLIT: Txt = Txt(["Sem luz", "Unlit"]);
-    /// `campo.parts`
-    pub const PARTS: Txt = Txt(["Cor por peça", "Part colors"]);
-    /// `campo.tint`
-    pub const TINT: Txt = Txt(["Insulfilm", "Window tint"]);
-    /// `campo.lights`
-    pub const LIGHTS: Txt = Txt(["Faróis acesos", "Lights on"]);
-    /// `campo.neon`
-    pub const NEON: Txt = Txt(["Neon", "Neon"]);
-    /// `campo.texture_tile`
-    pub const TEXTURE_TILE: Txt = Txt(["Repetir a cada", "Repeat every"]);
-    /// `campo.follow_offset`
-    pub const FOLLOW_OFFSET: Txt = Txt(["Distância do alvo", "Distance from target"]);
-    /// `campo.follow_turn`
-    pub const FOLLOW_TURN: Txt = Txt(["Gira com o alvo", "Turns with target"]);
-    /// `campo.round`
-    pub const ROUND: Txt = Txt(["Redondo", "Round"]);
-    /// `campo.mirror`
-    pub const MIRROR: Txt = Txt(["Espelhado", "Mirrored"]);
-    /// `campo.border_color`
-    pub const BORDER_COLOR: Txt = Txt(["Cor da borda", "Border color"]);
-    /// `campo.resolution`
-    pub const RESOLUTION: Txt = Txt(["Resolução", "Resolution"]);
     /// `campo.material`
     pub const MATERIAL: Txt = Txt(["Material", "Material"]);
     /// `campo.animations_from`
@@ -1037,14 +1061,16 @@ pub mod comp {
     pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
+    /// `comp.path_graph`
+    pub const PATH_GRAPH: Txt = Txt(["Rede caminhos", "Path network"]);
+    /// `comp.crowd`
+    pub const CROWD: Txt = Txt(["Multidão", "Crowd"]);
+    /// `comp.camera_view`
+    pub const CAMERA_VIEW: Txt = Txt(["Câmera na tela", "Camera on screen"]);
     /// `comp.timeline`
     pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
     /// `comp.materials`
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
-    /// `comp.paint`
-    pub const PAINT: Txt = Txt(["Pintura", "Paint"]);
-    /// `comp.camera_view`
-    pub const CAMERA_VIEW: Txt = Txt(["Câmera na tela", "Camera on screen"]);
 }
 
 pub mod comum {
@@ -1211,8 +1237,6 @@ pub mod conserto {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
     /// `conserto.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["Mova os Materiais por parte para o objeto do modelo.", "Move the Materials by part to the model object."]);
-    /// `conserto.paint_no_model`
-    pub const PAINT_NO_MODEL: Txt = Txt(["Mova a Pintura para o objeto do modelo do carro.", "Move the Paint to the car model object."]);
 }
 
 pub mod console {
@@ -1859,12 +1883,6 @@ pub mod opcao {
     pub const GROUND_GLOW: Txt = Txt(["Brilho no chão", "Ground glow"]);
     /// `opcao.ring`
     pub const RING: Txt = Txt(["Anel", "Anel"]);
-    /// `opcao.tire_smoke`
-    pub const TIRE_SMOKE: Txt = Txt(["Fumaça baixa", "Fumaça baixa"]);
-    /// `opcao.muzzle_flash`
-    pub const MUZZLE_FLASH: Txt = Txt(["Clarão", "Clarão"]);
-    /// `opcao.exhaust`
-    pub const EXHAUST: Txt = Txt(["Jato de fumaça", "Jato de fumaça"]);
     /// `opcao.object`
     pub const OBJECT: Txt = Txt(["Do objeto", "Object"]);
     /// `opcao.wheels`
@@ -2089,8 +2107,6 @@ pub mod problema {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
     /// `problema.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["{objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Materials by part but no 3D Model or 3D Shape."]);
-    /// `problema.paint_no_model`
-    pub const PAINT_NO_MODEL: Txt = Txt(["{objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Paint but no 3D Model or 3D Shape."]);
 }
 
 pub mod problemas {
@@ -2605,6 +2621,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.roughness", campo::ROUGHNESS),
     ("campo.emissive", campo::EMISSIVE),
     ("campo.texture", campo::TEXTURE),
+    ("campo.texture_tile", campo::TEXTURE_TILE),
     ("campo.path", campo::PATH),
     ("campo.animation", campo::ANIMATION),
     ("campo.image", campo::IMAGE),
@@ -3332,8 +3349,33 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.blend_time", campo::BLEND_TIME),
     ("comp.camera_rail", comp::CAMERA_RAIL),
     ("campo.points", campo::POINTS),
+    ("comp.path_graph", comp::PATH_GRAPH),
+    ("campo.links", campo::LINKS),
+    ("campo.a", campo::A),
+    ("campo.b", campo::B),
+    ("campo.one_way", campo::ONE_WAY),
+    ("campo.priority", campo::PRIORITY),
+    ("campo.side", campo::SIDE),
+    ("campo.corner", campo::CORNER),
+    ("campo.room", campo::ROOM),
+    ("comp.crowd", comp::CROWD),
+    ("campo.graph", campo::GRAPH),
+    ("campo.templates", campo::TEMPLATES),
+    ("campo.count", campo::COUNT),
+    ("campo.near", campo::NEAR),
+    ("campo.far", campo::FAR),
+    ("campo.around", campo::AROUND),
+    ("campo.move_animation", campo::MOVE_ANIMATION),
+    ("campo.idle_animation", campo::IDLE_ANIMATION),
     ("campo.duration", campo::DURATION),
     ("campo.autoplay", campo::AUTOPLAY),
+    ("comp.camera_view", comp::CAMERA_VIEW),
+    ("campo.follow_offset", campo::FOLLOW_OFFSET),
+    ("campo.follow_turn", campo::FOLLOW_TURN),
+    ("campo.round", campo::ROUND),
+    ("campo.mirror", campo::MIRROR),
+    ("campo.border_color", campo::BORDER_COLOR),
+    ("campo.resolution", campo::RESOLUTION),
     ("comp.timeline", comp::TIMELINE),
     ("campo.tracks", campo::TRACKS),
     ("campo.field", campo::FIELD),
@@ -3396,9 +3438,6 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.lightning", opcao::LIGHTNING),
     ("opcao.ground_glow", opcao::GROUND_GLOW),
     ("opcao.ring", opcao::RING),
-    ("opcao.tire_smoke", opcao::TIRE_SMOKE),
-    ("opcao.muzzle_flash", opcao::MUZZLE_FLASH),
-    ("opcao.exhaust", opcao::EXHAUST),
     ("campo.wind", campo::WIND),
     ("campo.max_particles", campo::MAX_PARTICLES),
     ("campo.burst", campo::BURST),
@@ -3496,23 +3535,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.unlit", campo::UNLIT),
     ("problema.materials_no_model", problema::MATERIALS_NO_MODEL),
     ("conserto.materials_no_model", conserto::MATERIALS_NO_MODEL),
-    ("comp.paint", comp::PAINT),
-    ("campo.parts", campo::PARTS),
-    ("campo.tint", campo::TINT),
-    ("campo.lights", campo::LIGHTS),
-    ("campo.neon", campo::NEON),
-    ("comp.camera_view", comp::CAMERA_VIEW),
-    ("campo.texture_tile", campo::TEXTURE_TILE),
-    ("campo.follow_offset", campo::FOLLOW_OFFSET),
-    ("campo.follow_turn", campo::FOLLOW_TURN),
-    ("campo.round", campo::ROUND),
-    ("campo.mirror", campo::MIRROR),
-    ("campo.border_color", campo::BORDER_COLOR),
-    ("campo.resolution", campo::RESOLUTION),
     ("campo.material", campo::MATERIAL),
     ("campo.animations_from", campo::ANIMATIONS_FROM),
-    ("problema.paint_no_model", problema::PAINT_NO_MODEL),
-    ("conserto.paint_no_model", conserto::PAINT_NO_MODEL),
 ];
 
 

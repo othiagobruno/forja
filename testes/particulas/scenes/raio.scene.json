@@ -1,0 +1,127 @@
+{
+ "settings": {
+  "gravity": [
+   0.0,
+   -9.81,
+   0.0
+  ],
+  "sky_color": "#0d1220",
+  "ambient_color": "#ffffff",
+  "ambient_brightness": 60.0,
+  "fog_end": null,
+  "bloom": false,
+  "horizon_color": "#2a2440"
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    4,
+    22
+   ],
+   "rotation": [
+    2,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55.0
+    },
+    "visual": {
+     "tonemapping": "neutral",
+     "bloom_intensity": 0.25,
+     "bloom_threshold": 0.8
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -35,
+    -40,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "color": "#8090c0",
+     "intensity": 300.0,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "position": [
+    0,
+    -0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      120,
+      1,
+      120
+     ],
+     "color": "#3a3c40"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco",
+   "position": [
+    -7,
+    4,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      5,
+      8,
+      5
+     ],
+     "color": "#55585e"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "chuva",
+   "position": [
+    0,
+    14,
+    6
+   ],
+   "components": {
+    "particles": {
+     "preset": "rain",
+     "area": [
+      30,
+      0,
+      30
+     ]
+    }
+   }
+  },
+  {
+   "id": "raio",
+   "position": [
+    2,
+    22,
+    -4
+   ],
+   "components": {
+    "particles": {
+     "preset": "lightning"
+    }
+   }
+  }
+ ]
+}

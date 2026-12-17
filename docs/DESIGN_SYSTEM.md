@@ -119,7 +119,7 @@ Estados obrigatórios para todo controle: normal, hover, ativo, foco (teclado), 
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ ◆ Ilha ▾  Cena: main ▾  ↶ ↷        ▶ Jogar  ⏸  ■        Gerar app ▾  IA  ⚙ │ toolbar 40
+│ ◆ Meu Jogo ▾ Cena: main ▾  ↶ ↷        ▶ Jogar  ⏸  ■        Gerar app ▾  IA  ⚙ │ toolbar 40
 ├──┬──────────────┬───────────────────────────────────────┬─────────────────┤
 │▣ │ HIERARQUIA   │ Cena │ Jogo │ player.rhai •  ×        │ Inspetor │ IA   │ abas 34
 │⌕ │ ▸ player     │                                       │                 │

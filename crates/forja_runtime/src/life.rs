@@ -33,6 +33,7 @@ pub fn plugin(app: &mut App) { app.add_systems(FixedUpdate, run.after(script::ru
 
 /// Entrega o pedido a quem sabe cumprir. Repetir o mesmo pedido nao recomeca.
 pub fn order(world: &mut World, e: Entity, goal: Goal, speed: Option<f32>) {
+    paths::stop(world, e);
     let wander = matches!(goal, Goal::Wander(_));
     if world.get::<Driver>(e).is_some() && !wander {
         world.entity_mut(e).remove::<Mover>();
@@ -63,6 +64,7 @@ const SPEED: f32 = 5.0;
 
 /// Para onde estiver. Devolve se estava cumprindo um pedido.
 pub fn stop(world: &mut World, e: Entity) {
+    paths::stop(world, e);
     if world.entity_mut(e).take::<Mover>().is_none() { return; }
     let falls = world.get::<RigidBody>(e).is_some_and(|b| b.is_dynamic());
     if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = if falls { v.0 * Vec3::Y } else { Vec3::ZERO }; }

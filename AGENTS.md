@@ -5,9 +5,10 @@ Decisão do usuário (17/12/2026): "não quero nossa engine nichada, ela deve se
 
 - A engine (`crates/`) só ganha **peças genéricas**: componentes, parâmetros e funções de script que servem para
   qualquer gênero (corrida, plataforma, puzzle, tiro, simulação). Como no Unity: WheelCollider, Material, Camera,
-  AudioSource, UI, rede, não "nitro", "neon" ou "garagem".
-- **Nada com nome ou regra de um jogo** em `crates/`: sem funções, componentes, estilos, presets ou textos como
-  nitro, neon, farol, lataria, garagem, modo foto, minimapa, rádio, trânsito, loja, passe de temporada, XP.
+  AudioSource, UI, rede, nunca uma mecânica, efeito, tela ou item que só um jogo usa.
+- **Nada com nome ou regra de um jogo** em `crates/`: sem funções, componentes, estilos, presets ou textos que
+  descrevam uma mecânica, um efeito, uma tela, um modo ou um item de um jogo específico (a lista de palavras
+  barradas fica no guarda, `scripts/guarda-generico.sh`).
   Isso é **configuração do jogo** e mora no projeto dele: scripts (`scripts/*.rhai`), dados (`data/*.json`),
   presets (`particles/`, `materials/`, `styles/`), cenas e assets.
 - Teste rápido antes de criar algo na engine: "um jogo de puzzle, um de plataforma e um de corrida usariam isso

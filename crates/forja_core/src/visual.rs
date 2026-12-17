@@ -28,7 +28,7 @@ pub enum Flicker {
     Pulse,
     /// Lampada com defeito: apaga de vez em quando
     Broken,
-    /// Giroflex de policia: duas piscadas rapidas por ciclo. Duas luzes com flicker_offset 0 e 0,5 se revezam
+    /// Sinalizador (giroflex): duas piscadas rapidas por ciclo. Duas luzes com flicker_offset 0 e 0,5 se revezam
     Siren,
 }
 

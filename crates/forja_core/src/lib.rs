@@ -207,6 +207,12 @@ components! {
     joint: Joint,
     /// Anda sozinho ate um ponto ou atras de outro objeto, desviando do que esta parado
     nav_agent: NavAgent,
+    /// Rede de caminhos: pontos ligados entre si, por onde qualquer objeto anda (pessoa, veiculo, animal, inimigo).
+    /// Fica num objeto qualquer. No script: roam, travel, find_path e hold_path
+    path_graph: PathGraph,
+    /// Povoa uma rede de caminhos em volta da camera com copias de moldes, sempre as mesmas, reaproveitadas:
+    /// quem fica longe reaparece perto, fora da vista. No script: set_crowd(id, quantidade)
+    crowd: Crowd,
     script: Script,
     audio: Audio,
     particles: Particles,
@@ -663,6 +669,75 @@ pub fn catmull_rom(pts: &[V3], seg: usize) -> Vec<V3> {
     }
     out.push(pts[n - 1]);
     out
+}
+
+/// Rede de caminhos. Quem anda nela guarda distancia de quem vai na frente, espera a vez no cruzamento e desvia do
+/// que estiver parado no caminho.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct PathGraph {
+    /// Pontos em metros a partir do objeto, na altura do chao. O numero do ponto e a posicao dele na lista, a partir de 0
+    pub points: Vec<V3>,
+    /// Que ponto liga com qual
+    pub links: Vec<PathLink>,
+    /// Metros a direita da linha para quem anda numa ligacao de mao dupla (negativo = esquerda). 0 = todos na linha
+    pub side: f32,
+    /// Metros antes do ponto em que a curva comeca; e tambem onde se espera a vez no cruzamento
+    pub corner: f32,
+    /// Ate quantos metros pode sair da linha para desviar de um obstaculo. 0 = so espera
+    pub room: f32,
+}
+impl Default for PathGraph {
+    fn default() -> Self { Self { points: vec![], links: vec![], side: 1.0, corner: 3.0, room: 1.5 } }
+}
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Default)]
+#[serde(deny_unknown_fields)]
+pub struct PathLink {
+    /// Numero de um dos pontos, a partir de 0
+    pub a: u32,
+    /// Numero do outro ponto
+    pub b: u32,
+    /// Mao unica: so se anda de a para b
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub one_way: bool,
+    /// Velocidade maxima neste trecho, em metros por segundo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<f32>,
+    /// No cruzamento, quem vem da ligacao de numero maior passa primeiro. Iguais: quem chegou antes
+    #[serde(default, skip_serializing_if = "is_zero_i")]
+    pub priority: i32,
+}
+fn is_false(v: &bool) -> bool { !v }
+fn is_zero_i(v: &i32) -> bool { *v == 0 }
+
+/// Gente, veiculos ou bichos numa rede de caminhos, so em volta de quem joga.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct Crowd {
+    /// id do objeto com path_graph
+    pub graph: String,
+    /// ids dos moldes, sorteados (objetos da cena com active false)
+    pub templates: Vec<String>,
+    /// Quantos ao mesmo tempo. E tambem o maximo que existe na memoria
+    pub count: u32,
+    /// Metros: ninguem aparece mais perto que isto, para nao surgir na cara do jogador
+    pub near: f32,
+    /// Metros: mais longe que isto, sai dali e reaparece mais perto
+    pub far: f32,
+    /// id do objeto que fica no centro. Sem isto, a camera
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub around: Option<String>,
+    /// Velocidade minima e maxima em metros por segundo: cada um sorteia a sua
+    pub speed: [f32; 2],
+    /// Animacao do molde enquanto anda
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub move_animation: Option<String>,
+    /// Animacao do molde enquanto espera
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub idle_animation: Option<String>,
+}
+impl Default for Crowd {
+    fn default() -> Self { Self { graph: String::new(), templates: vec![], count: 20, near: 25.0, far: 80.0, around: None, speed: [1.2, 1.8], move_animation: None, idle_animation: None } }
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
