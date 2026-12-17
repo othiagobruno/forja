@@ -6,6 +6,3 @@ target
 
 # A propria regra (lista o que nao pode entrar).
 AGENTS.md
-
-# Modelo do Gradle de pacote extra: o bloco da Play se chama assim (palavra do Android, nao de jogo).
-templates/asset-pack.gradle

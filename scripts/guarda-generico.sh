@@ -16,7 +16,9 @@ cd "$(dirname "$0")/.." || exit 1
 ESTRITO="${GUARDA_ESTRITO:-1}"
 d() { printf '%s' "$1" | base64 -d; }
 
-# ERRO, pedacos de palavra (pegam tambem nomes compostos e CamelCase).
+# ERRO, comeco de palavra: o pedaco tem de comecar a palavra (inicio, depois de espaco, _ ou outro sinal, ou uma
+# maiuscula depois de minuscula no CamelCase). Pega nome composto ("pedaco_algo", "algoPedaco"), mas nao a mesma
+# sequencia no meio de outra palavra ("delivery" do Gradle nao cai por causa de "livery").
 ERRO_PEDACOS=$(d 'bml0cm98bGF0YXJpYXxnYXJhZ2VtfG1pbmltYXB8cGhvdG9fP21vZGV8bW9kb1sgX11mb3RvfGluc3VsZmlsbXxsaXZlcnl8cmViYWl4YWR8ZmxhdF8/dGlyZXxwbmV1WyBfXWZ1cmFkb3xzZWxvX3ByZWNvfGNhcnRhb19pdGVtfGJhcnJhX3hwfGZhcihvfMOzKWlzfGZhcm9sfGhlYWRsaWdodHx0YWlsbGlnaHR8cGVyc2VndWkoY3zDpyl8YnJ1bm9nYW1lc3xicnVub19nYW1lc3xzaGVsZlsgX10/cG9wfGlsaGEgZGFzIG1vZWRhc3xjb2luWyBfXT9pc2xhbmQ=')
 # ERRO, palavras inteiras (curtas demais para pedaco), em qualquer caixa.
 ERRO_PALAVRAS=$(d 'dGNy')
@@ -34,13 +36,45 @@ EXC=""
 if [ -f scripts/guarda-generico.excecoes ]; then
   EXC=$(grep -v '^[[:space:]]*#' scripts/guarda-generico.excecoes | grep -v '^[[:space:]]*$' | sed 's/^/:!/')
 fi
-# busca <palavra|pedaco> <padrao>
-busca() {
-  w=""; [ "$1" = palavra ] && w="-w"
-  # shellcheck disable=SC2086
-  git grep --untracked -I -i -n $w -E "$2" -- . ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC 2>/dev/null
+# Separador solto: espaco, "_" ou "[ _]" entre duas palavras do pedaco vira "[ _]?", entao "pedaco composto",
+# "pedaco_composto", "pedacocomposto" e "PedacoComposto" caem todos.
+solto() {
+  printf '%s' "$1" | LC_ALL=C awk '{ out = ""; i = 1; L = length($0)
+    while (i <= L) { c = substr($0, i, 1)
+      if (substr($0, i, 4) == "[ _]") { i += 4; c = "[ _]?" }
+      else if (c == " " || c == "_") { i++; c = "[ _]?" }
+      else { out = out c; i++; continue }
+      if (substr($0, i, 1) == "?") i++
+      out = out c }
+    print out }'
 }
-erros=$( { busca pedaco "$ERRO_PEDACOS"; busca palavra "$ERRO_PALAVRAS"; } | sort -u -t: -k1,1 -k2,2n)
+# Mesma lista para o CamelCase: a primeira letra de cada opcao (nivel de fora dos parenteses) em maiuscula e o resto
+# em qualquer caixa ([aA]), porque o grep do CamelCase e sensivel a caixa so nessa primeira letra.
+camelo() {
+  # LC_ALL=C: letra com acento passa como bytes, sem o awk do macOS falhar em terminal UTF-8.
+  printf '%s' "$1" | LC_ALL=C awk '{ out = ""; n = 0; b = 0; first = 1
+    for (i = 1; i <= length($0); i++) { c = substr($0, i, 1)
+      if (c == "[") b = 1; else if (c == "]") b = 0
+      if (c == "(") n++; if (c == ")") n--
+      if (!b && c ~ /[a-z]/) { if (first) c = toupper(c); else c = "[" c toupper(c) "]"; first = 0 }
+      else if (c != "(") first = 0
+      if (c == "|" && n == 0) first = 1
+      out = out c }
+    print out }'
+}
+# busca <palavra|inicio|camelo> <padrao>
+busca() {
+  case "$1" in
+    palavra) set -- "-i -w" "$2" ;;
+    inicio) set -- "-i" "(^|[^[:alnum:]])($2)" ;;
+    camelo) c=$(camelo "$2"); [ -n "$c" ] || return 0; set -- "" "[[:lower:][:digit:]]($c)" ;;
+  esac
+  # shellcheck disable=SC2086
+  git grep --untracked -I -n $1 -E "$2" -- . ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC 2>/dev/null
+}
+PEDACOS=$(solto "$ERRO_PEDACOS")
+[ -n "$PEDACOS" ] || PEDACOS=$ERRO_PEDACOS
+erros=$( { busca inicio "$PEDACOS"; busca camelo "$PEDACOS"; busca palavra "$ERRO_PALAVRAS"; } | sort -u -t: -k1,1 -k2,2n)
 avisos=$(busca palavra "$AVISO_PALAVRAS" | sort -u -t: -k1,1 -k2,2n)
 
 # mostra <titulo> <linhas> <pedacos> <palavras>
