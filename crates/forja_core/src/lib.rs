@@ -1,6 +1,7 @@
 //! Formato de projeto e de cena da Forja. Nao depende do motor grafico: a CLI e o MCP usam so isto.
 pub mod glb;
 pub mod bench;
+pub mod curve;
 pub mod files;
 pub mod history;
 pub mod lang;
@@ -12,6 +13,7 @@ pub mod rename;
 pub mod rhai_lex;
 pub mod script_api;
 pub mod tiles;
+pub mod timeline;
 pub mod validate;
 pub mod visual;
 #[cfg(feature = "watch")]
@@ -160,6 +162,9 @@ components! {
     camera: Camera,
     /// Perfil visual da camera (no mesmo objeto): tonemapping, brilho, cor, vinheta, desfoque e estilos prontos
     visual: Visual,
+    /// Camera de cinema, no mesmo objeto da camera: segue com suavidade e limites, olha para um objeto e abre a cena
+    /// com fade. No script: camera_follow, camera_look_at, shake, camera_zoom, camera_to e fade_screen
+    camera_rig: CameraRig,
     rigidbody: Rigidbody,
     collider: Collider,
     /// Carro. Precisa de rigidbody dynamic, collider e rodas como objetos filhos
@@ -173,6 +178,8 @@ components! {
     particles: Particles,
     /// Fita que fica por onde o objeto passou: pneu, espada, projetil
     trail: Trail,
+    /// Animacao com marcas no tempo (keyframes) por campo: posicao, giro, escala, cor, luz e transparencia
+    timeline: timeline::Timeline,
     /// Texto na tela
     text: Text,
     /// Botao de toque na tela
@@ -392,6 +399,44 @@ pub struct Camera {
 }
 impl Default for Camera {
     fn default() -> Self { Self { fov: 60.0, orthographic: None, follow: None, follow_speed: 8.0 } }
+}
+
+/// Camera de cinema. Fica no objeto que tem `camera`; com ela, `camera.follow` deixa de valer.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct CameraRig {
+    /// id do objeto que a camera segue
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub follow: Option<String>,
+    /// Distancia da camera ate o alvo, em metros. Sem isto, mantem a distancia do comeco
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offset: Option<V3>,
+    /// Segundos para alcancar o alvo. 0 = colado, 0,3 = suave, 1 = preguicoso
+    pub smooth: f32,
+    /// Folga em metros: o alvo anda isto sem a camera mexer
+    pub dead_zone: f32,
+    /// Segundos de adianto: a camera vai na frente, para onde o alvo esta indo. 0 = sem adianto
+    pub look_ahead: f32,
+    /// Canto minimo que a camera nao passa (x, y, z)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min: Option<V3>,
+    /// Canto maximo que a camera nao passa (x, y, z)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max: Option<V3>,
+    /// id do objeto para onde a camera olha
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub look_at: Option<String>,
+    /// Altura acima do centro do alvo para onde olha, em metros (a cabeca, nao o pe)
+    pub look_height: f32,
+    /// Segundos para virar ate o alvo. 0 = na hora
+    pub look_smooth: f32,
+    /// Segundos de fade do preto quando a cena comeca. 0 = sem fade
+    pub fade_in: f32,
+}
+impl Default for CameraRig {
+    fn default() -> Self {
+        Self { follow: None, offset: None, smooth: 0.3, dead_zone: 0.0, look_ahead: 0.0, min: None, max: None, look_at: None, look_height: 0.0, look_smooth: 0.15, fade_in: 0.0 }
+    }
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
