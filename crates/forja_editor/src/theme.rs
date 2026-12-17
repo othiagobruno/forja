@@ -26,6 +26,8 @@ pub fn apply(ctx: &egui::Context) {
         s.spacing.item_spacing = egui::vec2(space::S8, space::S6);
         s.spacing.button_padding = egui::vec2(space::S8, space::S4);
         s.spacing.interact_size.y = size::CONTROL_SM;
+        // Barra de rolagem fina e sempre visivel: quem tem mais linhas do que cabe precisa saber.
+        s.spacing.scroll = egui::style::ScrollStyle::thin();
         for (k, v) in [(egui::TextStyle::Body, text::BODY), (egui::TextStyle::Button, text::BODY), (egui::TextStyle::Small, text::SMALL)] {
             s.text_styles.insert(k, egui::FontId::proportional(v));
         }

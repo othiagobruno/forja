@@ -1,8 +1,17 @@
 //! Tela inicial: criar um jogo novo ou abrir um projeto.
 use super::console::tint;
-use crate::{app::{pick, plain}, doc::*, theme::*};
+use crate::{app::{pick, plain}, doc::*, ds::tokens::text, theme::*};
 use bevy_egui::egui::{self, Align, Color32, Layout, RichText};
 use forja_core::ops;
+
+/// Pasta com a casa do usuario trocada por "~", como no Finder.
+fn short_path(p: &std::path::Path) -> String {
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    match home.as_deref().and_then(|h| p.strip_prefix(h).ok()) {
+        Some(rest) => format!("~/{}", rest.display()),
+        None => p.display().to_string(),
+    }
+}
 
 pub fn welcome(ui: &mut egui::Ui, ed: &mut Ed) {
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(ui, |ui| {
@@ -26,7 +35,11 @@ pub fn welcome(ui: &mut egui::Ui, ed: &mut Ed) {
                         ui.label(RichText::new("Recentes").strong());
                         for p in ed.recent.clone() {
                             let n = ops::load_project(&p).map(|x| x.name).unwrap_or_default();
-                            if ui.add(egui::Button::new(n).frame(false)).on_hover_text(p.display().to_string()).clicked() { ed.acts.push(Act::Open(p)); }
+                            // Nome e, embaixo, a pasta: duas copias do mesmo jogo ficam distinguiveis.
+                            let mut job = egui::text::LayoutJob::default();
+                            job.append(&format!("{n}\n"), 0.0, egui::TextFormat { font_id: egui::FontId::proportional(text::BODY), color: TEXT, ..Default::default() });
+                            job.append(&short_path(&p), 0.0, egui::TextFormat { font_id: egui::FontId::proportional(text::SMALL), color: DIM, ..Default::default() });
+                            if ui.add(egui::Button::new(job).frame(false)).on_hover_text(p.display().to_string()).clicked() { ed.acts.push(Act::Open(p)); }
                         }
                     }
                 });
