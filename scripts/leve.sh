@@ -21,6 +21,8 @@ trap 'kill $PID 2>/dev/null || true; rm -rf "$TMP"' EXIT
 sleep 15
 top -l 11 -s 2 -pid "$PID" -stats cpu,mem 2>/dev/null | awk '/^[0-9. ]+[0-9]+[KMG]/ {print}' | tail -10 > "$TMP/top.txt" || true
 RSS=$(ps -o rss= -p "$PID" | awk '{printf "%.0f", $1/1024}')
+# Por categoria (graficos, malloc, codigo): mostra o que sobe quando o numero pula.
+FOOT=$(footprint "$PID" 2>/dev/null | head -14 || true)
 CPU=$(awk '{s+=$1; n++; if ($1>m) m=$1} END {if (n) printf "%.1f (max %.1f)", s/n, m; else print "?"}' "$TMP/top.txt")
 kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true
 
@@ -31,4 +33,5 @@ USER=$(echo "$RUN" | awk '/ user / {print $3}')
 
 echo "LEVE perfil=$PERFIL"
 echo "  editor parado: CPU media ${CPU}%  memoria ${RSS} MB   (meta: < 2% e < 250 MB)"
+[ -n "${FOOT:-}" ] && echo "$FOOT" | sed 's/^/    /'
 echo "  forja run 600 quadros: pico de memoria ${PICO:-?} MB, CPU ${USER:-?} s de usuario   (meta: < 150 MB)"
