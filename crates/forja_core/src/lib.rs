@@ -1,6 +1,7 @@
 //! Formato de projeto e de cena da Forja. Nao depende do motor grafico: a CLI e o MCP usam so isto.
 pub mod files;
 pub mod history;
+pub mod live;
 pub mod merge;
 pub mod ops;
 pub mod project;
