@@ -365,20 +365,24 @@ salvo vale em < 100 ms, sem perder o estado.
 **Donos:** Mateus (player dev, conexão, pareamento), Fernanda (indicador na status bar), Caio (hub).
 **Meta:** mudança salva aparece no celular em < 300 ms, sem gerar app e sem perder o estado.
 
-> **Decisão do usuário (16/12/2026, atualizada): primeiro terminar a plataforma.** "Ver no celular"
-> inteiro fica para depois, inclusive no emulador e no simulador; ninguém confere nada neles agora.
-> Quando voltar, vale o que está abaixo.
+> **Decisão do usuário (17/12/2026): Modo de teste no emulador Android.** "Ver no celular" vira o
+> **Modo de teste** dentro do painel Gerar app, separado das 3 opções de gerar: o jogo abre no emulador
+> Android e cena, script, imagem, modelo e som mudam ao vivo, sem gerar o app de novo. Dono: Mateus.
+> Simulador de iPhone e aparelho real continuam parados; o que fala deles abaixo fica para depois.
 >
-> Decisão anterior: **nada de aparelho real por enquanto.** A v1 é só o emulador
-> Android e o simulador de iPhone. Cabo USB, Wi-Fi com código e iPhone de verdade passam para a
-> fase 2. Os passos 3 e os critérios marcados *(fase 2)* ficam guardados para essa volta.
+> Histórico: em 16/12 o usuário parou tudo de celular para terminar a plataforma; antes disso, a v1
+> previa emulador e simulador, com cabo USB, Wi-Fi e iPhone de verdade na fase 2.
+
+**Lugar:** painel Gerar app (`build.titulo`), bloco `celular.titulo` "Modo de teste" com `celular.ver.dica`,
+os botões `celular.ver`, `celular.reiniciar` e `celular.parar`, e a linha `celular.nao_e_o_app`. Na barra de
+status, `status.celular_conectado` com a dica `status.celular_conectado.dica`.
 
 ### Fluxos
 1. **Primeira vez no aparelho:** `celular.ver` (toolbar, paleta) → painel `celular.titulo` →
    `celular.instalar_player` instala o Player Forja (versão de desenvolvimento) uma vez só
    (emulador Android ou simulador do iPhone; cabo USB na fase 2). Mostra o progresso e `celular.instalar.texto`.
-2. **Conectar ao emulador ou simulador:** o painel lista os que estão abertos, achados sozinho
-   (`celular.procurando`), com `celular.abrir_emulador` e `celular.abrir_simulador` para abrir um. Clicar num aparelho → o Player abre, baixa o projeto
+2. **Conectar ao emulador:** o painel lista os emuladores Android abertos, achados sozinho
+   (`celular.procurando`), com `celular.abrir_emulador` para abrir um (`celular.abrindo_emulador`; sem emulador instalado, `celular.sem_emulador`). *(depois)* `celular.abrir_simulador`. Clicar num aparelho → o Player abre, baixa o projeto
    (`celular.enviando`) e roda a cena inicial.
 3. *(fase 2)* **Conectar pela rede Wi-Fi (Android sem cabo):** `celular.wifi` → o editor mostra um código de 6
    dígitos (`celular.codigo`) → a pessoa digita no Player → conecta. O código vale 2 minutos e só na
@@ -390,16 +394,19 @@ salvo vale em < 100 ms, sem perder o estado.
    volta, sem perder nada no editor.
 
 ### Critérios de aceite
-- [ ] Do zero até o jogo rodando no emulador Android em menos de 2 minutos, só com cliques (inclui instalar o Player). O mesmo no simulador de iPhone.
-- [ ] Nada aberto: `celular.nenhum` com os botões `celular.abrir_emulador` e `celular.abrir_simulador`, nunca uma lista vazia sem explicação.
+- [ ] Do zero até o jogo rodando no emulador Android em menos de 2 minutos, só com cliques (inclui instalar o Player). *(depois)* O mesmo no simulador de iPhone.
+- [ ] Cena, script, imagem, modelo e som mudam no emulador sem gerar o app de novo. Mudança que precisa reiniciar (ex.: Configurações do projeto) avisa com `celular.reiniciar_para_ver`.
+- [ ] `celular.parar` encerra o modo de teste e deixa o emulador aberto; toast `celular.parado`.
+- [ ] Erros do celular aparecem no Console com a etiqueta `console.origem_celular`.
+- [ ] Nada aberto: `celular.nenhum` com o botão `celular.abrir_emulador`, nunca uma lista vazia sem explicação.
 - [ ] Mudar uma cor no inspetor aparece no celular em < 300 ms; o jogo no celular não reinicia.
 - [ ] Salvar um script atualiza o celular com as mesmas regras do script quente (§15).
 - [ ] O Player Forja de desenvolvimento **nunca** vai para a loja: "Gerar app" para publicar não leva o servidor de desenvolvimento, e a validação bloqueia se levar.
 - [ ] Fechar o editor derruba a conexão. *(fase 2)* Código de pareamento errado 5 vezes bloqueia por 1 minuto.
 - [ ] `celular.reiniciar` reinicia o jogo no celular sem reinstalar nada.
-- [ ] Emulador e simulador conectados ao mesmo tempo recebem a mesma mudança (até 3).
+- [ ] *(depois)* Emulador e simulador conectados ao mesmo tempo recebem a mesma mudança (até 3).
 
-**v1:** emulador Android e simulador do iPhone. **Fase 2:** Android de verdade pelo cabo e pela rede Wi-Fi, iPhone de verdade (assinatura da Apple, `SERVICOS_MOBILE.md` Etapa 0), inspetor apontando para o objeto vivo do celular, QR code no lugar do código.
+**Agora:** Modo de teste no emulador Android. **Depois:** simulador do iPhone. **Fase 2:** Android de verdade pelo cabo e pela rede Wi-Fi, iPhone de verdade (assinatura da Apple, `SERVICOS_MOBILE.md` Etapa 0), inspetor apontando para o objeto vivo do celular, QR code no lugar do código.
 
 ## 13. Priorização resumida
 

@@ -146,6 +146,10 @@ e critérios.
 
 > **Atualização do usuário:** primeiro terminar a plataforma. Nem emulador nem simulador agora; a
 > coluna "Prova agora" abaixo vale quando o usuário pedir o celular. Até lá, só a simulação no `run`.
+>
+> **Exceção (usuário, 17/12/2026):** o **Modo de teste** no emulador Android, no painel Gerar app, está liberado
+> (dono: Mateus; `UX_FLUXOS.md` §16). Só para esse recurso. Simulador de iPhone e aparelho real continuam parados. Os serviços
+> (Firebase, anúncios, compras) continuam sem prova no emulador até o usuário pedir.
 
 Nada de iPhone físico, TestFlight, Google Play ou conta da Apple até a plataforma estar pronta, e
 serviços vêm depois de tempo real, visual 2.0 e recursos de jogo. Cada etapa abaixo tem agora duas

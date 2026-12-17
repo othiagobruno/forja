@@ -667,9 +667,9 @@ pub mod celular {
     /// `celular.ver`
     pub const VER: &str = "Ver no celular";
     /// `celular.ver.dica`
-    pub const VER_DICA: &str = "Abre o jogo no celular e atualiza a cada mudança, sem gerar app.";
+    pub const VER_DICA: &str = "Abre o jogo no emulador Android e mostra cada mudança na hora, sem gerar o app de novo.";
     /// `celular.titulo`
-    pub const TITULO: &str = "Ver no celular";
+    pub const TITULO: &str = "Modo de teste";
     /// `celular.instalar_player`
     pub const INSTALAR_PLAYER: &str = "Instalar o Player Forja";
     /// `celular.instalar.texto`
@@ -677,7 +677,7 @@ pub mod celular {
     /// `celular.procurando`
     pub const PROCURANDO: &str = "Procurando aparelhos…";
     /// `celular.nenhum`
-    pub const NENHUM: &str = "Nenhum emulador ou simulador aberto. Abra um para ver o jogo nele.";
+    pub const NENHUM: &str = "Nenhum emulador Android aberto. Abra um para testar o jogo nele.";
     /// `celular.abrir_emulador`
     pub const ABRIR_EMULADOR: &str = "Abrir emulador Android";
     /// `celular.abrir_simulador`
@@ -699,11 +699,23 @@ pub mod celular {
     /// `celular.desconectar`
     pub const DESCONECTAR: &str = "Desconectar";
     /// `celular.reiniciar`
-    pub const REINICIAR: &str = "Reiniciar no celular";
+    pub const REINICIAR: &str = "Reiniciar jogo";
+    /// `celular.parar`
+    pub const PARAR: &str = "Parar";
+    /// `celular.parado`
+    pub const PARADO: &str = "Modo de teste parado";
+    /// `celular.abrindo_emulador`
+    pub const ABRINDO_EMULADOR: &str = "Abrindo o emulador… Pode levar 1 minuto.";
+    /// `celular.sem_emulador`
+    pub const SEM_EMULADOR: &str = "O emulador Android não está instalado. Veja em Preparar o computador.";
+    /// `celular.reiniciar_para_ver`
+    pub const REINICIAR_PARA_VER: &str = "Esta mudança só aparece no celular depois de reiniciar o jogo.";
+    /// `celular.nao_e_o_app`
+    pub const NAO_E_O_APP: &str = "O Modo de teste não é o app final. Para publicar, use Gerar app.";
     /// `celular.desconectou`
     pub const DESCONECTOU: &str = "{aparelho} desconectou. Tentando de novo…";
     /// `celular.iphone_em_breve`
-    pub const IPHONE_EM_BREVE: &str = "Celular de verdade fica para depois. Por enquanto, use o emulador ou o simulador.";
+    pub const IPHONE_EM_BREVE: &str = "iPhone fica para depois. Por enquanto, o Modo de teste usa o emulador Android.";
 }
 
 pub mod cena {
@@ -810,6 +822,10 @@ pub mod cmd {
     pub const CONECTAR_IA: &str = "Conectar IA";
     /// `cmd.ver_no_celular`
     pub const VER_NO_CELULAR: &str = "Ver no celular";
+    /// `cmd.parar_celular`
+    pub const PARAR_CELULAR: &str = "Parar o modo de teste";
+    /// `cmd.reiniciar_celular`
+    pub const REINICIAR_CELULAR: &str = "Reiniciar o jogo no celular";
     /// `cmd.reiniciar_cena`
     pub const REINICIAR_CENA: &str = "Reiniciar a cena";
     /// `cmd.ver_caminhos`
@@ -1939,11 +1955,13 @@ pub mod status {
     /// `status.ao_vivo`
     pub const AO_VIVO: &str = "Jogando · edições ficam salvas";
     /// `status.celular_conectado`
-    pub const CELULAR_CONECTADO: &str = "{aparelho} · {ms} ms";
+    pub const CELULAR_CONECTADO: &str = "Celular conectado · {ms} ms";
     /// `status.celular_reconectando`
     pub const CELULAR_RECONECTANDO: &str = "Reconectando ao celular…";
     /// `status.celular_desconectado`
     pub const CELULAR_DESCONECTADO: &str = "Celular desconectado";
+    /// `status.celular_conectado.dica`
+    pub const CELULAR_CONECTADO_DICA: &str = "{aparelho}. Cada mudança chega em {ms} ms.";
 }
 
 pub mod tempo {
@@ -2632,10 +2650,19 @@ pub const TODOS: &[(&str, &str)] = &[
     ("celular.conectado", celular::CONECTADO),
     ("celular.desconectar", celular::DESCONECTAR),
     ("celular.reiniciar", celular::REINICIAR),
+    ("celular.parar", celular::PARAR),
+    ("celular.parado", celular::PARADO),
+    ("celular.abrindo_emulador", celular::ABRINDO_EMULADOR),
+    ("celular.sem_emulador", celular::SEM_EMULADOR),
+    ("celular.reiniciar_para_ver", celular::REINICIAR_PARA_VER),
+    ("celular.nao_e_o_app", celular::NAO_E_O_APP),
+    ("status.celular_conectado.dica", status::CELULAR_CONECTADO_DICA),
     ("celular.desconectou", celular::DESCONECTOU),
     ("celular.iphone_em_breve", celular::IPHONE_EM_BREVE),
     ("console.origem_celular", console::ORIGEM_CELULAR),
     ("cmd.ver_no_celular", cmd::VER_NO_CELULAR),
+    ("cmd.parar_celular", cmd::PARAR_CELULAR),
+    ("cmd.reiniciar_celular", cmd::REINICIAR_CELULAR),
     ("cmd.reiniciar_cena", cmd::REINICIAR_CENA),
     ("servicos.titulo", servicos::TITULO),
     ("servicos.dica", servicos::DICA),

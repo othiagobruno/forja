@@ -6,6 +6,9 @@ Tudo é provado no `forja run` (bot + `expect` + fotos) e na janela do editor no
 > **Decisão do usuário (16/12/2026): primeiro terminar a plataforma.** Nada de simulador de iPhone,
 > emulador Android nem aparelho real por enquanto; ninguém confere nada neles até o usuário pedir.
 > Os critérios marcados *(celular, depois)* ficam guardados para essa volta.
+>
+> **Exceção (usuário, 17/12/2026):** o **Modo de teste** no emulador Android, no painel Gerar app, está liberado
+> (dono: Mateus; `UX_FLUXOS.md` §16). Só para esse recurso. Simulador de iPhone e aparelho real continuam parados.
 
 **Regra para todo recurso** (do roadmap): componente no esquema, funções na `script_api`, campos no
 inspetor (rótulos de até 14 letras), textos no catálogo, cena de teste e teste no `run`. Este

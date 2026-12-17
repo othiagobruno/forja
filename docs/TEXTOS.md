@@ -142,7 +142,7 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 | `status.gerando` | Gerando {alvo}… | |
 | `status.gerando_progresso` | {alvo} · {pct}% | Brasa 2: progresso sai da toolbar |
 | `status.ao_vivo` | Jogando · edições ficam salvas | editar jogando |
-| `status.celular_conectado` | {aparelho} · {ms} ms | |
+| `status.celular_conectado` | Celular conectado · {ms} ms | barra de status; dica com o nome do aparelho |
 | `status.celular_reconectando` | Reconectando ao celular… | |
 | `status.celular_desconectado` | Celular desconectado | |
 
@@ -738,6 +738,8 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 
 ## 18. Editar jogando e ver no celular (TEMPO_REAL)
 
+Modo de teste no emulador Android liberado pelo usuário em 17/12/2026 (dono: Mateus). Simulador de iPhone e aparelho real continuam parados.
+
 | Chave | Texto | Obs. |
 |---|---|---|
 | `ao_vivo.primeira_vez` | Você pode editar com o jogo rodando. O que você e a IA mudarem fica salvo; o que o jogo mexer sozinho, não. | dica única |
@@ -752,15 +754,15 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `ao_vivo.reiniciar_cena` | Reiniciar a cena | |
 | `ao_vivo.script_atualizado` | {arquivo} atualizado no jogo | toast |
 | `ao_vivo.script_erro` | {arquivo} tem um erro. O jogo continua com a versão anterior. | toast e barra no Código |
-| `celular.ver` | Ver no celular | toolbar e paleta |
-| `celular.ver.dica` | Abre o jogo no celular e atualiza a cada mudança, sem gerar app. | |
-| `celular.titulo` | Ver no celular | painel |
+| `celular.ver` | Ver no celular | Modo de teste, no painel Gerar app; também na paleta |
+| `celular.ver.dica` | Abre o jogo no emulador Android e mostra cada mudança na hora, sem gerar o app de novo. |  |
+| `celular.titulo` | Modo de teste | bloco separado das opções de gerar, no painel Gerar app (decisão do usuário, 17/12) |
 | `celular.instalar_player` | Instalar o Player Forja | primeira vez no aparelho |
 | `celular.instalar.texto` | Na primeira vez, o celular precisa do Player Forja. Leva cerca de 1 minuto. | |
 | `celular.procurando` | Procurando aparelhos… | |
-| `celular.nenhum` | Nenhum emulador ou simulador aberto. Abra um para ver o jogo nele. | v1 sem aparelho real (16/12) |
+| `celular.nenhum` | Nenhum emulador Android aberto. Abra um para testar o jogo nele. | só emulador Android por enquanto |
 | `celular.abrir_emulador` | Abrir emulador Android | |
-| `celular.abrir_simulador` | Abrir simulador de iPhone | |
+| `celular.abrir_simulador` | Abrir simulador de iPhone | fase 2 (simulador parado por decisão do usuário) |
 | `celular.ajuda_usb` | Como ativar a depuração USB | fase 2 (aparelho real) |
 | `celular.wifi` | Conectar pela rede Wi-Fi | fase 2 (aparelho real) |
 | `celular.codigo` | Digite este código no Player Forja: {codigo} | fase 2 |
@@ -769,11 +771,20 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `celular.enviando` | Enviando o jogo para o celular… {pct}% | |
 | `celular.conectado` | Conectado a {aparelho} | |
 | `celular.desconectar` | Desconectar | |
-| `celular.reiniciar` | Reiniciar no celular | |
+| `celular.reiniciar` | Reiniciar jogo | botão do Modo de teste; não reinstala nada |
+| `celular.parar` | Parar | encerra o Modo de teste; o emulador continua aberto |
+| `celular.parado` | Modo de teste parado | toast |
+| `celular.abrindo_emulador` | Abrindo o emulador… Pode levar 1 minuto. | |
+| `celular.sem_emulador` | O emulador Android não está instalado. Veja em Preparar o computador. | com botão para `build.ambiente.titulo` |
+| `celular.reiniciar_para_ver` | Esta mudança só aparece no celular depois de reiniciar o jogo. | com o botão `celular.reiniciar`; ex.: Configurações do projeto |
+| `celular.nao_e_o_app` | O Modo de teste não é o app final. Para publicar, use Gerar app. | linha discreta embaixo do bloco |
+| `status.celular_conectado.dica` | {aparelho}. Cada mudança chega em {ms} ms. | |
 | `celular.desconectou` | {aparelho} desconectou. Tentando de novo… | toast |
-| `celular.iphone_em_breve` | Celular de verdade fica para depois. Por enquanto, use o emulador ou o simulador. | |
+| `celular.iphone_em_breve` | iPhone fica para depois. Por enquanto, o Modo de teste usa o emulador Android. |  |
 | `console.origem_celular` | celular | etiqueta das linhas vindas do aparelho |
 | `cmd.ver_no_celular` | Ver no celular | comando da paleta |
+| `cmd.parar_celular` | Parar o modo de teste | comando da paleta |
+| `cmd.reiniciar_celular` | Reiniciar o jogo no celular | comando da paleta |
 | `cmd.reiniciar_cena` | Reiniciar a cena | comando da paleta |
 
 ## 19. Serviços e assinatura (`SERVICOS_MOBILE.md`)

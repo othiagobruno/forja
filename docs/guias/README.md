@@ -12,6 +12,9 @@ confere cada item na lista "Preparar o computador" e no painel Serviços e avisa
 > **Por enquanto (decisão de 16/12/2026), nada de celular de verdade.** Primeiro termina a
 > plataforma: tudo roda no emulador Android, no simulador de iPhone e no `forja run`. Você não
 > precisa de conta da Apple, TestFlight nem Google Play agora. Estes guias ficam prontos para a volta.
+>
+> **Novo (17/12/2026):** o Modo de teste, no painel Gerar app, abre o jogo no emulador Android e mostra
+> cada mudança na hora. O emulador vem com o Android Studio; não precisa de celular de verdade.
 
 Próximos (etapas 1 a 4 de `docs/SERVICOS_MOBILE.md`): Firebase, AdMob e consentimento, produtos de
 compra nas lojas, chave de notificação da Apple (APNs), login com Google e Apple.
