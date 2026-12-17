@@ -5,7 +5,9 @@ use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 
 const INTER: &[u8] = include_bytes!("../../assets/fonts/Inter-Regular.ttf");
 const INTER_SEMIBOLD: &[u8] = include_bytes!("../../assets/fonts/Inter-SemiBold.ttf");
-const MONO: &[u8] = include_bytes!("../../assets/fonts/JetBrainsMono-Regular.ttf");
+// Versao NL (sem ligaduras): o egui 0.36 aplica ligaduras e "!=" virava "≠", o que confunde quem
+// esta aprendendo e copia o codigo.
+const MONO: &[u8] = include_bytes!("../../assets/fonts/JetBrainsMonoNL-Regular.ttf");
 
 /// Familia do peso semibold (titulos e secoes).
 pub const SEMIBOLD: &str = "semibold";
