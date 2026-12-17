@@ -569,6 +569,12 @@ pub mod campo {
     pub const FLICKER_SPEED: &str = "Ritmo";
     /// `campo.flicker_amount`
     pub const FLICKER_AMOUNT: &str = "Variação";
+    /// `campo.target`
+    pub const TARGET: &str = "Aponta para";
+    /// `campo.day_seconds`
+    pub const DAY_SECONDS: &str = "Duração do dia";
+    /// `campo.horizon_color`
+    pub const HORIZON_COLOR: &str = "Cor horizonte";
     /// `campo.preset`
     pub const PRESET: &str = "Estilo";
     /// `campo.tonemapping`
@@ -1458,34 +1464,46 @@ pub mod opcao {
     pub const IDIOMA_EN: &str = "Inglês";
     /// `opcao.idioma_es`
     pub const IDIOMA_ES: &str = "Espanhol";
-    /// `opcao.sky_color`
-    pub const SKY_COLOR: &str = "Cor lisa";
-    /// `opcao.sky_atmosphere`
-    pub const SKY_ATMOSPHERE: &str = "Atmosfera";
-    /// `opcao.flicker_none`
-    pub const FLICKER_NONE: &str = "Não pisca";
-    /// `opcao.flicker_torch`
-    pub const FLICKER_TORCH: &str = "Tocha";
-    /// `opcao.flicker_pulse`
-    pub const FLICKER_PULSE: &str = "Pulsar";
-    /// `opcao.flicker_broken`
-    pub const FLICKER_BROKEN: &str = "Falhando";
-    /// `opcao.preset_dia`
-    pub const PRESET_DIA: &str = "Dia";
-    /// `opcao.preset_por_do_sol`
-    pub const PRESET_POR_DO_SOL: &str = "Pôr do sol";
-    /// `opcao.preset_noite`
-    pub const PRESET_NOITE: &str = "Noite";
-    /// `opcao.preset_retro`
-    pub const PRESET_RETRO: &str = "Retrô";
-    /// `opcao.preset_proprio`
-    pub const PRESET_PROPRIO: &str = "Do meu jeito";
-    /// `opcao.quality_low`
-    pub const QUALITY_LOW: &str = "Baixa";
-    /// `opcao.quality_medium`
-    pub const QUALITY_MEDIUM: &str = "Média";
-    /// `opcao.quality_high`
-    pub const QUALITY_HIGH: &str = "Alta";
+    /// `opcao.gradient`
+    pub const GRADIENT: &str = "Degradê";
+    /// `opcao.atmosphere`
+    pub const ATMOSPHERE: &str = "Atmosfera";
+    /// `opcao.none`
+    pub const NONE: &str = "Desligado";
+    /// `opcao.torch`
+    pub const TORCH: &str = "Tocha";
+    /// `opcao.pulse`
+    pub const PULSE: &str = "Pulsar";
+    /// `opcao.broken`
+    pub const BROKEN: &str = "Falhando";
+    /// `opcao.dia`
+    pub const DIA: &str = "Dia";
+    /// `opcao.por_do_sol`
+    pub const POR_DO_SOL: &str = "Pôr do sol";
+    /// `opcao.noite`
+    pub const NOITE: &str = "Noite";
+    /// `opcao.retro`
+    pub const RETRO: &str = "Retrô";
+    /// `opcao.proprio`
+    pub const PROPRIO: &str = "Do meu jeito";
+    /// `opcao.neutral`
+    pub const NEUTRAL: &str = "Fiel";
+    /// `opcao.aces`
+    pub const ACES: &str = "Cinema";
+    /// `opcao.agx`
+    pub const AGX: &str = "Realista";
+    /// `opcao.film`
+    pub const FILM: &str = "Moderno";
+    /// `opcao.blender`
+    pub const BLENDER: &str = "Filme";
+    /// `opcao.reinhard`
+    pub const REINHARD: &str = "Antigo";
+    /// `opcao.low`
+    pub const LOW: &str = "Baixa";
+    /// `opcao.medium`
+    pub const MEDIUM: &str = "Média";
+    /// `opcao.high`
+    pub const HIGH: &str = "Alta";
     /// `opcao.position`
     pub const POSITION: &str = "Posição";
     /// `opcao.rotation`
@@ -2777,28 +2795,37 @@ pub const TODOS: &[(&str, &str)] = &[
     ("conserto.translation_unknown_key", conserto::TRANSLATION_UNKNOWN_KEY),
     ("campo.time_of_day", campo::TIME_OF_DAY),
     ("campo.sky", campo::SKY),
-    ("opcao.sky_color", opcao::SKY_COLOR),
-    ("opcao.sky_atmosphere", opcao::SKY_ATMOSPHERE),
+    ("opcao.gradient", opcao::GRADIENT),
+    ("opcao.atmosphere", opcao::ATMOSPHERE),
     ("campo.fog_start", campo::FOG_START),
     ("campo.fog_color", campo::FOG_COLOR),
     ("campo.ambient_from_sky", campo::AMBIENT_FROM_SKY),
     ("campo.flicker", campo::FLICKER),
-    ("opcao.flicker_none", opcao::FLICKER_NONE),
-    ("opcao.flicker_torch", opcao::FLICKER_TORCH),
-    ("opcao.flicker_pulse", opcao::FLICKER_PULSE),
-    ("opcao.flicker_broken", opcao::FLICKER_BROKEN),
+    ("opcao.none", opcao::NONE),
+    ("opcao.torch", opcao::TORCH),
+    ("opcao.pulse", opcao::PULSE),
+    ("opcao.broken", opcao::BROKEN),
     ("campo.flicker_speed", campo::FLICKER_SPEED),
     ("campo.flicker_amount", campo::FLICKER_AMOUNT),
+    ("campo.target", campo::TARGET),
+    ("campo.day_seconds", campo::DAY_SECONDS),
+    ("campo.horizon_color", campo::HORIZON_COLOR),
     ("insp.dica_sol", insp::DICA_SOL),
     ("insp.dica_sol_hora", insp::DICA_SOL_HORA),
     ("comp.visual", comp::VISUAL),
     ("campo.preset", campo::PRESET),
-    ("opcao.preset_dia", opcao::PRESET_DIA),
-    ("opcao.preset_por_do_sol", opcao::PRESET_POR_DO_SOL),
-    ("opcao.preset_noite", opcao::PRESET_NOITE),
-    ("opcao.preset_retro", opcao::PRESET_RETRO),
-    ("opcao.preset_proprio", opcao::PRESET_PROPRIO),
+    ("opcao.dia", opcao::DIA),
+    ("opcao.por_do_sol", opcao::POR_DO_SOL),
+    ("opcao.noite", opcao::NOITE),
+    ("opcao.retro", opcao::RETRO),
+    ("opcao.proprio", opcao::PROPRIO),
     ("campo.tonemapping", campo::TONEMAPPING),
+    ("opcao.neutral", opcao::NEUTRAL),
+    ("opcao.aces", opcao::ACES),
+    ("opcao.agx", opcao::AGX),
+    ("opcao.film", opcao::FILM),
+    ("opcao.blender", opcao::BLENDER),
+    ("opcao.reinhard", opcao::REINHARD),
     ("campo.exposure", campo::EXPOSURE),
     ("campo.bloom_intensity", campo::BLOOM_INTENSITY),
     ("campo.bloom_threshold", campo::BLOOM_THRESHOLD),
@@ -2810,9 +2837,9 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.depth_of_field", campo::DEPTH_OF_FIELD),
     ("campo.focus_distance", campo::FOCUS_DISTANCE),
     ("campo.quality", campo::QUALITY),
-    ("opcao.quality_low", opcao::QUALITY_LOW),
-    ("opcao.quality_medium", opcao::QUALITY_MEDIUM),
-    ("opcao.quality_high", opcao::QUALITY_HIGH),
+    ("opcao.low", opcao::LOW),
+    ("opcao.medium", opcao::MEDIUM),
+    ("opcao.high", opcao::HIGH),
     ("campo.dead_zone", campo::DEAD_ZONE),
     ("comp.camera_rig", comp::CAMERA_RIG),
     ("campo.smooth", campo::SMOOTH),

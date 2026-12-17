@@ -987,39 +987,48 @@ quem implementar me avisa o nome real que eu troco (Júlio luz e visual, Renan c
 Sabrina partículas, Fernanda telas, Caio script). Rótulos com até 14 letras (regra 7). As 15 curvas usam os
 nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `elastic*`, `bounce*`), §21.4.
 
-### 21.1 Luz e céu (Júlio)
+### 21.1 Luz e céu (Júlio; nomes reais do esquema `light` e das configurações da cena)
 
 | Chave | Texto | Obs. |
 |---|---|---|
 | `campo.time_of_day` | Hora do dia | Sol e céu; 0 a 24; 18 = pôr do sol |
 | `campo.sky` | Tipo de céu | Configurações da cena |
-| `opcao.sky_color` | Cor lisa | céu de hoje, uma cor só |
-| `opcao.sky_atmosphere` | Atmosfera | céu de verdade que muda com a Hora do dia |
+| `opcao.gradient` | Degradê | céu que clareia até o horizonte |
+| `opcao.atmosphere` | Atmosfera | céu de verdade que muda com a Hora do dia; qualidade alta |
 | `campo.fog_start` | Névoa desde | metros; junto de Névoa até |
 | `campo.fog_color` | Cor da névoa | |
 | `campo.ambient_from_sky` | Luz do céu | a luz ambiente acompanha a cor do céu |
 | `campo.flicker` | Piscar | Luz |
-| `opcao.flicker_none` | Não pisca | |
-| `opcao.flicker_torch` | Tocha | tremido irregular, como fogo |
-| `opcao.flicker_pulse` | Pulsar | sobe e desce devagar |
-| `opcao.flicker_broken` | Falhando | lâmpada com defeito |
+| `opcao.none` | Desligado | Piscar e Tons |
+| `opcao.torch` | Tocha | tremido irregular, como fogo |
+| `opcao.pulse` | Pulsar | sobe e desce devagar |
+| `opcao.broken` | Falhando | lâmpada com defeito |
 | `campo.flicker_speed` | Ritmo | vezes por segundo |
 | `campo.flicker_amount` | Variação | 0 = parado, 1 = apaga de vez |
+| `campo.target` | Aponta para | Luz tipo Sol: ponto para onde o sol aponta; vazio = vale a rotação |
+| `campo.day_seconds` | Duração do dia | segundos para passar um dia inteiro; 0 = a hora fica parada |
+| `campo.horizon_color` | Cor horizonte | Tipo de céu Degradê |
 | `insp.dica_sol` | Arraste o sol na cena para mudar de onde vem a luz. | Luz tipo Sol, abaixo do cabeçalho; mover o sol gira a luz (decisão do Rodrigo) |
 | `insp.dica_sol_hora` | A Hora do dia decide de onde vem a luz. Para arrastar o sol, desligue a Hora do dia. | no lugar de `insp.dica_sol` quando `time_of_day` está ligado |
 
-### 21.2 Visual da câmera, o pós-processamento (Júlio)
+### 21.2 Visual da câmera, o pós-processamento (Júlio; nomes reais do esquema `visual`)
 
 | Chave | Texto | Obs. |
 |---|---|---|
 | `comp.visual` | Visual | perfil da câmera: cor, brilho e acabamento da imagem |
 | `campo.preset` | Estilo | Visual, Partículas e Animar; botão de preset |
-| `opcao.preset_dia` | Dia | |
-| `opcao.preset_por_do_sol` | Pôr do sol | |
-| `opcao.preset_noite` | Noite | |
-| `opcao.preset_retro` | Retrô | |
-| `opcao.preset_proprio` | Do meu jeito | aparece sozinho quando a pessoa muda um campo do estilo |
+| `opcao.dia` | Dia |  |
+| `opcao.por_do_sol` | Pôr do sol |  |
+| `opcao.noite` | Noite |  |
+| `opcao.retro` | Retrô |  |
+| `opcao.proprio` | Do meu jeito | padrão; aparece sozinho quando a pessoa muda um campo do estilo |
 | `campo.tonemapping` | Tons | como as cores fortes são suavizadas |
+| `opcao.neutral` | Fiel | padrão; cores fiéis |
+| `opcao.aces` | Cinema | contraste alto |
+| `opcao.agx` | Realista | suave, cores um pouco lavadas |
+| `opcao.film` | Moderno | jogo moderno, neutro |
+| `opcao.blender` | Filme | filmic |
+| `opcao.reinhard` | Antigo | cores fortes estouram |
 | `campo.exposure` | Exposição | mais claro ou mais escuro |
 | `campo.bloom_intensity` | Força brilho | bloom; 0 = desligado |
 | `campo.bloom_threshold` | Limite brilho | o quanto algo precisa brilhar para espalhar luz |
@@ -1031,9 +1040,9 @@ nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `
 | `campo.depth_of_field` | Desfoque | o que está longe do foco fica borrado |
 | `campo.focus_distance` | Distância foco | metros da câmera |
 | `campo.quality` | Qualidade | todo efeito tem; no celular, o jogo pode baixar sozinho |
-| `opcao.quality_low` | Baixa | leve, para celular simples |
-| `opcao.quality_medium` | Média | |
-| `opcao.quality_high` | Alta | mais bonito, gasta mais |
+| `opcao.low` | Baixa | leve, para celular simples |
+| `opcao.medium` | Média |  |
+| `opcao.high` | Alta | padrão; mais bonito, gasta mais |
 
 ### 21.3 Câmera (Renan)
 
@@ -1076,7 +1085,7 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `opcao.position` | Posição | O que muda |
 | `opcao.rotation` | Giro | em graus: 0 → 720 dá duas voltas |
 | `opcao.scale` | Tamanho | |
-| `opcao.color` | Cor | |
+| `opcao.color` | Cor | O que muda da linha do tempo e Tipo de céu (uma cor só) |
 | `opcao.intensity` | Força da luz | |
 | `opcao.alpha_trilha` | Transparência | O que muda = `alpha`; `opcao.alpha` é "Transparente" na Mistura das partículas, então o editor da linha do tempo usa esta chave |
 | `opcao.linear` | Constante | mesma velocidade do começo ao fim |
