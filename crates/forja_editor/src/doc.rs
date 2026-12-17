@@ -118,21 +118,40 @@ pub struct Ed {
 pub enum Back { Folder(PathBuf), NewAt(PathBuf) }
 
 fn recent_file() -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja/recent.json") }
+/// Quando cada projeto recente foi aberto (segundos desde 1970), para o "há 2 horas" da tela inicial.
+fn opened_file() -> PathBuf { recent_file().with_file_name("recent-times.json") }
+pub fn opened_at() -> std::collections::BTreeMap<PathBuf, u64> { std::fs::read(opened_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default() }
 
 impl Default for Ed {
     fn default() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Self { doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
-            new_name: "Meu Jogo".into(), recent: recent.into_iter().filter(|p| p.join("forja.json").is_file()).collect(), show_ai: false, problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
+            new_name: "Meu Jogo".into(), recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
+}
+/// Recentes sem repetir o mesmo projeto aberto por caminhos diferentes.
+fn unique(list: impl Iterator<Item = PathBuf>) -> Vec<PathBuf> {
+    let mut seen = vec![];
+    list.filter(|p| { let k = p.canonicalize().unwrap_or_else(|_| p.clone()); let new = !seen.contains(&k); seen.push(k); new }).collect()
 }
 impl Ed {
     pub fn say(&mut self, l: Level, m: impl Into<String>) { self.log.push((l, m.into())); if self.log.len() > 500 { self.log.remove(0); } }
     pub fn remember(&mut self, p: &Path) {
-        self.recent.retain(|x| x != p);
-        self.recent.insert(0, p.into());
+        // Mesmo projeto por caminhos diferentes ("x/../ilha") vira uma linha so na tela inicial.
+        let p = p.canonicalize().unwrap_or_else(|_| p.into());
+        self.recent.retain(|x| x.canonicalize().unwrap_or_else(|_| x.clone()) != p);
+        self.recent.insert(0, p.clone());
         self.recent.truncate(8);
+        let _ = ops::write(&recent_file(), &serde_json::to_string(&self.recent).unwrap());
+        let mut t = opened_at();
+        t.retain(|k, _| self.recent.contains(k));
+        t.insert(p, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()));
+        let _ = ops::write(&opened_file(), &serde_json::to_string(&t).unwrap());
+    }
+    /// Tira um projeto da lista de recentes (a pasta continua no disco).
+    pub fn forget(&mut self, p: &Path) {
+        self.recent.retain(|x| x != p);
         let _ = ops::write(&recent_file(), &serde_json::to_string(&self.recent).unwrap());
     }
     pub fn object(&self) -> Option<&GameObject> { let s = self.selected.as_ref()?; self.doc.as_ref()?.scene.objects.iter().find(|o| &o.id == s) }

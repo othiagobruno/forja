@@ -3,7 +3,7 @@
 //! E so do editor: o player e os jogos continuam com o icone do projeto (forja.json icon).
 use bevy::{ecs::system::NonSendMarker, prelude::*};
 
-const ICON: &[u8] = include_bytes!("../../../assets/icon.png");
+pub const ICON: &[u8] = include_bytes!("../../../assets/icon.png");
 
 pub fn plugin(app: &mut App) { app.add_systems(Update, put); }
 
