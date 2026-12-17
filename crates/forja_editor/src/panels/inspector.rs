@@ -36,7 +36,10 @@ pub fn initial(c: &str) -> Value {
         "rigidbody" => json!({"kind": "dynamic"}), "script" => json!({"path": ""}), "audio" => json!({"path": ""}), "text" => json!({"text": "Texto", "anchor": "center"}),
         "button" => json!({"action": "jump", "label": "Pular", "anchor": "bottom_right", "offset": [-24, -26]}),
         "joystick" => json!({"action": "move", "anchor": "bottom_left", "offset": [22, -18]}),
-        "bar" => json!({"anchor": "top_left", "offset": [16, 16]}), "vehicle" => json!({"wheels": []}), "joint" => json!({"kind": "hinge"}), "particles" => json!({"preset": "fire"}), "shader" => json!({"path": ""}), _ => json!({}),
+        "bar" => json!({"anchor": "top_left", "offset": [16, 16]}), "vehicle" => json!({"wheels": []}), "joint" => json!({"kind": "hinge"}), "particles" => json!({"preset": "fire"}), "shader" => json!({"path": ""}), "model_part" => json!({"of": "", "part": ""}),
+        // Itens de tela novos nascem no meio da tela, onde se ve e se arrasta na aba Jogo.
+        "image" => json!({"path": "", "anchor": "center"}), "panel" => json!({"anchor": "center"}), "list" => json!({"item": "", "anchor": "center"}),
+        "text_field" => json!({"anchor": "center"}), "tabs" => json!({"labels": ["1", "2"], "anchor": "top"}), _ => json!({}),
     }
 }
 pub fn all() -> Vec<String> { SCHEMA["properties"].as_object().unwrap().keys().cloned().collect() }
