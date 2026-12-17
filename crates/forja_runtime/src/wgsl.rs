@@ -84,6 +84,29 @@ struct Mat(Handle<ProjectMaterial>);
 /// Material de antes, na malha que trocou de material: volta quando o shader sai.
 #[derive(Component)]
 struct Saved(Handle<StandardMaterial>);
+/// Formato das imagens pedidas por shaders: le como cor (sRGB) ou nao. Anotado quando a imagem chega, porque logo
+/// depois ela sai da memoria comum e fica so na placa (thrift).
+#[derive(Resource, Default)]
+struct Formats { srgb: HashMap<AssetId<Image>, bool>, asked: std::collections::HashSet<AssetId<Image>>, again: std::collections::HashSet<AssetId<Image>> }
+fn formats(mut ev: MessageReader<AssetEvent<Image>>, all: Option<Res<Assets<Image>>>, mut f: ResMut<Formats>) {
+    let Some(all) = all else { return };
+    for e in ev.read() {
+        let (AssetEvent::Added { id } | AssetEvent::Modified { id }) = e else { continue };
+        if f.asked.contains(id) && let Some(i) = all.get(*id) { f.srgb.insert(*id, i.texture_descriptor.format.is_srgb()); }
+    }
+}
+/// Ja se sabe como a imagem le? Se ela ja chegou antes de alguem perguntar e saiu da memoria, pede de novo uma vez.
+fn known(world: &mut World, h: &Handle<Image>, path: &str) -> bool {
+    let id = h.id();
+    if world.resource::<Formats>().srgb.contains_key(&id) { return true; }
+    let fmt = world.get_resource::<Assets<Image>>().and_then(|a| a.get(id)).map(|i| i.texture_descriptor.format.is_srgb());
+    let mut f = world.resource_mut::<Formats>();
+    if let Some(x) = fmt { f.srgb.insert(id, x); return true; }
+    f.asked.insert(id);
+    if f.again.insert(id) && let Some(server) = world.get_resource::<AssetServer>() && server.is_loaded(id) { server.reload(path.to_string()); }
+    false
+}
+
 /// Imagens seguradas enquanto carregam (sem ninguem segurando, a Bevy solta e o pedido recomeca a cada quadro).
 #[derive(Component)]
 struct Holding(#[allow(dead_code)] Vec<Handle<Image>>);
@@ -94,7 +117,8 @@ struct NoShadow;
 pub fn plugin(app: &mut App) {
     // Sem placa de video (testes sem janela) nao ha onde desenhar: o componente fica so como dado.
     if app.world().contains_resource::<Assets<Shader>>() { app.add_plugins(MaterialPlugin::<ProjectMaterial>::default()); }
-    app.init_resource::<Files>().init_resource::<Waiting>()
+    app.init_resource::<Files>().init_resource::<Waiting>().init_resource::<Formats>()
+        .add_systems(PostUpdate, formats.after(bevy::asset::AssetEventSystems))
         .init_asset::<WgslText>()
         .register_asset_loader(Loader)
         .add_observer(|ev: On<WorldInstanceReady>, mut q: Query<&mut Active>| { if let Ok(mut a) = q.get_mut(ev.entity) { a.set_changed(); } })
@@ -231,7 +255,9 @@ fn image(world: &mut World, path: Option<&str>) -> Option<Handle<Image>> {
     let path = path?;
     let server = world.get_resource::<AssetServer>()?.clone();
     crate::thrift::tile(world, path);
-    Some(server.load::<Image>(path.to_string()))
+    let h = server.load::<Image>(path.to_string());
+    if let Some(mut f) = world.get_resource_mut::<Formats>() { f.asked.insert(h.id()); }
+    Some(h)
 }
 /// Lugar do xadrez de aviso, montado na primeira vez que alguem precisa.
 fn warning(world: &mut World) -> u32 {
@@ -260,17 +286,27 @@ fn images(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShade
         let failed = |w: &World| w.get_resource::<AssetServer>().and_then(|a| a.get_handle::<Image>(f.clone()).map(|h| a.load_state(h.id()).is_failed())).unwrap_or(false);
         let missing = if let Some(root) = world.get_resource::<DiskRoot>() { !core::ops::inside(&root.0, &f).is_ok_and(|x| x.is_file()) } else { failed(world) };
         let img = if missing { None } else { image(world, Some(&f)) };
-        // Jogo empacotado: so da para saber se existe depois de tentar carregar.
-        let load = img.as_ref().filter(|_| !disk).and_then(|h| world.get_resource::<AssetServer>().map(|a| a.load_state(h.id())));
-        if missing || load.as_ref().is_some_and(|l| l.is_failed()) {
+        // Espera carregar: o jeito de ler (cor ou dado) depende do formato da imagem. Jogo empacotado: so da para
+        // saber se existe depois de tentar carregar.
+        let load = img.as_ref().and_then(|h| world.get_resource::<AssetServer>().map(|a| a.load_state(h.id())));
+        if missing || (!disk && load.as_ref().is_some_and(|l| l.is_failed())) {
             say(world, format!("{id}: shader {}: parametro '{}': imagem '{f}' nao existe", s.path, names[i]));
             state = Images::Missing;
             continue;
         }
-        if load.is_some_and(|l| !l.is_loaded()) && state == Images::Ready { state = Images::Loading; }
+        let waiting = load.as_ref().is_some_and(|l| !l.is_loaded() && !l.is_failed());
+        // Carregada, mas o formato ainda nao foi anotado (sem placa de video, nos testes, nao importa).
+        let unknown = !waiting && load.is_some_and(|l| l.is_loaded()) && world.contains_resource::<Assets<Image>>() && img.as_ref().is_some_and(|h| !known(world, h, &f));
+        if (waiting || unknown) && state == Images::Ready { state = Images::Loading; }
         out[i] = img;
     }
     (out, state)
+}
+
+/// Bits das imagens que a placa le como cor (sRGB): so nelas a `texture linear` desfaz a conversao.
+fn srgb_bits(world: &World, t: [&Option<Handle<Image>>; sh::MAX_TEXTURES]) -> u32 {
+    let f = world.resource::<Formats>();
+    t.iter().enumerate().filter(|(_, h)| h.as_ref().is_some_and(|h| f.srgb.get(&h.id()).copied().unwrap_or(false))).fold(0, |m, (i, _)| m | 1 << i)
 }
 
 /// `s.quality` do shader: 0 baixa, 1 media, 2 alta (o arquivo pode pular o que e caro no celular).
@@ -300,7 +336,9 @@ fn apply(world: &mut World, e: Entity) {
     world.entity_mut(e).remove::<Holding>();
     let found = state == Images::Ready;
     let slot = if found { slot } else { warning(world) };
-    let m = ProjectMaterial { values: values(world, &id, h.as_ref(), &s), t0, t1, t2, t3, slot, blend: found && flag(|h| h.blend), double_sided: flag(|h| h.double_sided) };
+    let mut v = values(world, &id, h.as_ref(), &s);
+    v[sh::EXTRA].y = srgb_bits(world, [&t0, &t1, &t2, &t3]) as f32;
+    let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend: found && flag(|h| h.blend), double_sided: flag(|h| h.double_sided) };
     let no_shadow = flag(|h| h.no_shadow);
     let had = world.get::<Mat>(e).map(|m| m.0.clone());
     let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return };
