@@ -1,6 +1,7 @@
 //! Ponte Rust <-> Java no Android (forja_runtime::device). Ida: `call` chama `MainActivity.forjaCall`, que passa
 //! para `ForjaNative.call` (templates/android). Volta: o Java chama `ForjaNative.onTilt` (sensor) e
-//! `ForjaNative.onResult` (resposta que demora), exportadas aqui pelo nome que a JNI procura.
+//! `ForjaNative.onResult` (resposta que demora), `onText` (teclado) e `onLanguage` (idioma do aparelho), exportadas
+//! aqui pelo nome que a JNI procura.
 //!
 //! `call` roda so na linha de fundo do celular (device.rs), nunca no quadro do jogo.
 use jni::{JNIEnv, JavaVM, objects::{JClass, JObject, JString, JValue}, sys::{jfloat, jlong}};
@@ -48,4 +49,61 @@ pub extern "system" fn Java_com_forja_player_ForjaNative_onAway(_env: JNIEnv, _c
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_forja_player_ForjaNative_onResult(mut env: JNIEnv, _c: JClass, id: jlong, json: JString) {
     if let Ok(s) = env.get_string(&json) { forja_runtime::device::answer(id, &String::from(s)); }
+}
+
+/// Teclado do aparelho: texto inteiro do campo aberto; 0 digitando, 1 confirmou, 2 fechou (Voltar).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_forja_player_ForjaNative_onText(mut env: JNIEnv, _c: JClass, text: JString, how: jni::sys::jint) {
+    if let Ok(s) = env.get_string(&text) { forja_runtime::device::set_typed(&String::from(s), how); }
+}
+
+/// Idioma do aparelho ("pt-BR"), ao abrir e quando a pessoa troca nas configuracoes.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_forja_player_ForjaNative_onLanguage(mut env: JNIEnv, _c: JClass, tag: JString) {
+    if let Ok(s) = env.get_string(&tag) { forja_runtime::device::set_language(&String::from(s)); }
+}
+
+/// Altura do teclado aberto (fracao da tela): a tela do jogo sobe se ele cobrir o campo.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_forja_player_ForjaNative_onKeyboard(_env: JNIEnv, _c: JClass, frac: jfloat) {
+    forja_runtime::device::set_keyboard_height(frac);
+}
+
+/// Andamento de um pacote extra (fast_follow, on_demand) contado pelo ForjaPacks.java.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_forja_player_ForjaNative_onPack(mut env: JNIEnv, _c: JClass, name: JString, state: JString, done: jlong, total: jlong, path: JString, error: JString) {
+    let mut s = |j: &JString| env.get_string(j).map(String::from).unwrap_or_default();
+    let (n, st, p, e) = (s(&name), s(&state), s(&path), s(&error));
+    forja_runtime::packs::report(&n, &st, done.max(0) as u64, total.max(0) as u64, &p, &e);
+}
+
+/// Arquivos do jogo no celular: o de um pacote baixado (fast_follow, on_demand) mora fora do APK, na pasta que a
+/// Play escolheu (forja_runtime::packs::find); o resto vem do APK como sempre. Sem pacote baixado, um atomico a mais.
+pub struct PackReader(bevy::asset::io::android::AndroidAssetReader);
+pub fn register_source(app: &mut bevy::prelude::App) {
+    use bevy::asset::{AssetApp, io::{AssetSourceBuilder, AssetSourceId}};
+    app.register_asset_source(AssetSourceId::Default, AssetSourceBuilder::new(|| Box::new(PackReader(bevy::asset::io::android::AndroidAssetReader))));
+}
+/// Bytes do arquivo se ele for de um pacote baixado.
+fn from_pack(path: &std::path::Path) -> Option<Result<Vec<u8>, bevy::asset::io::AssetReaderError>> {
+    use bevy::asset::io::AssetReaderError;
+    let file = forja_runtime::packs::find(&path.to_str()?.replace('\\', "/"))?;
+    Some(std::fs::read(&file).map_err(|e| if e.kind() == std::io::ErrorKind::NotFound { AssetReaderError::NotFound(path.to_path_buf()) } else { AssetReaderError::Io(e.into()) }))
+}
+fn meta_of(path: &std::path::Path) -> std::path::PathBuf { let mut m = path.as_os_str().to_owned(); m.push(".meta"); m.into() }
+impl bevy::asset::io::AssetReader for PackReader {
+    async fn read<'a>(&'a self, path: &'a std::path::Path) -> Result<Box<dyn bevy::asset::io::Reader + 'a>, bevy::asset::io::AssetReaderError> {
+        if let Some(b) = from_pack(path) { return Ok(Box::new(bevy::asset::io::VecReader::new(b?))); }
+        Ok(Box::new(self.0.read(path).await?))
+    }
+    async fn read_meta<'a>(&'a self, path: &'a std::path::Path) -> Result<Box<dyn bevy::asset::io::Reader + 'a>, bevy::asset::io::AssetReaderError> {
+        if let Some(b) = from_pack(&meta_of(path)) { return Ok(Box::new(bevy::asset::io::VecReader::new(b?))); }
+        Ok(Box::new(self.0.read_meta(path).await?))
+    }
+    async fn read_directory<'a>(&'a self, path: &'a std::path::Path) -> Result<Box<bevy::asset::io::PathStream>, bevy::asset::io::AssetReaderError> {
+        self.0.read_directory(path).await
+    }
+    async fn is_directory<'a>(&'a self, path: &'a std::path::Path) -> Result<bool, bevy::asset::io::AssetReaderError> {
+        self.0.is_directory(path).await
+    }
 }

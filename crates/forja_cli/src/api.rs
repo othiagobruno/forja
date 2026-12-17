@@ -271,6 +271,9 @@ pub fn check(root: &Path) -> Res {
     errors += data.iter().filter(|i| i.level == "error").count();
     let mut out = json!({"ok": errors == 0, "errors": errors, "scenes": all});
     if !data.is_empty() { out["data"] = json!(data); }
+    // Pacotes extras do Android: avisos (tamanho perto dos limites da Play, biblioteca do Google); nao contam como erro.
+    let packs = forja_core::native::pack_warnings(root, &p.android.asset_packs);
+    if !packs.is_empty() { out["packs"] = json!(packs.iter().map(|m| json!({"level": "warning", "code": "asset_pack", "message": m})).collect::<Vec<_>>()); }
     Ok(out)
 }
 

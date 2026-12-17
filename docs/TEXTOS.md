@@ -996,8 +996,8 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `campo.text_color` | Cor do texto |  |
 | `campo.max_chars` | Máx. de letras | |
 | `campo.keyboard` | Teclado | |
-| `opcao.teclado_texto` | Letras | |
-| `opcao.teclado_numero` | Números | |
+| `opcao.text` | Letras | |
+| `opcao.number` | Números | |
 | `opcao.vibra_leve` | Leve | vibração |
 | `opcao.vibra_media` | Média | |
 | `opcao.vibra_forte` | Forte | |
@@ -1472,7 +1472,7 @@ também diz "Estilo", mas é das partículas e nunca aparece junto.
 ### 23.3 Fase 2 (itens 21 a 35; critérios em `RECURSOS_JOGO.md`, parte Fase 2)
 
 Já existiam e continuam valendo: pincel (`pincel.*`), montar tela (`jogo.montar.*`), seletor de idioma
-(`jogo.idioma*`, `insp.texto_chave.*`, `idiomas.*`) e teclado (`campo.keyboard`, `opcao.teclado_*`), na §20.3 e
+(`jogo.idioma*`, `insp.texto_chave.*`, `idiomas.*`) e teclado (`campo.keyboard`, `opcao.text`, `opcao.number`), na §20.3 e
 na §20.1. As marcadas **proposta** trocam de nome quando o dono fechar o esquema ou o código do problema.
 
 | Chave | Texto | Obs. |

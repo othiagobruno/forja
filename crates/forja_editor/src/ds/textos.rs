@@ -1905,10 +1905,10 @@ pub mod opcao {
     pub const IPHONE: Txt = Txt(["iPhone", "iPhone"]);
     /// `opcao.ipad`
     pub const IPAD: Txt = Txt(["iPad", "iPad"]);
-    /// `opcao.teclado_texto`
-    pub const TECLADO_TEXTO: Txt = Txt(["Letras", "Letters"]);
-    /// `opcao.teclado_numero`
-    pub const TECLADO_NUMERO: Txt = Txt(["Números", "Numbers"]);
+    /// `opcao.text`
+    pub const TEXT: Txt = Txt(["Letras", "Letters"]);
+    /// `opcao.number`
+    pub const NUMBER: Txt = Txt(["Números", "Numbers"]);
     /// `opcao.vibra_leve`
     pub const VIBRA_LEVE: Txt = Txt(["Leve", "Light"]);
     /// `opcao.vibra_media`
@@ -3507,8 +3507,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.text_color", campo::TEXT_COLOR),
     ("campo.max_chars", campo::MAX_CHARS),
     ("campo.keyboard", campo::KEYBOARD),
-    ("opcao.teclado_texto", opcao::TECLADO_TEXTO),
-    ("opcao.teclado_numero", opcao::TECLADO_NUMERO),
+    ("opcao.text", opcao::TEXT),
+    ("opcao.number", opcao::NUMBER),
     ("opcao.vibra_leve", opcao::VIBRA_LEVE),
     ("opcao.vibra_media", opcao::VIBRA_MEDIA),
     ("opcao.vibra_forte", opcao::VIBRA_FORTE),
