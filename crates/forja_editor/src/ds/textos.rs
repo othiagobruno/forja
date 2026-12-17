@@ -1328,6 +1328,10 @@ pub mod insp {
     pub const TEXTO_CHAVE_DICA: &str = "Comece com @ para usar uma chave de tradução, como @loja.comprar.";
     /// `insp.texto_chave.mostrando`
     pub const TEXTO_CHAVE_MOSTRANDO: &str = "Mostrando em {idioma}: {texto}";
+    /// `insp.dica_sol`
+    pub const DICA_SOL: &str = "Arraste o sol na cena para mudar de onde vem a luz.";
+    /// `insp.dica_sol_hora`
+    pub const DICA_SOL_HORA: &str = "A Hora do dia decide de onde vem a luz. Para arrastar o sol, desligue a Hora do dia.";
     /// `insp.estilo.aplicar`
     pub const ESTILO_APLICAR: &str = "Aplicar estilo";
     /// `insp.estilo.dica`
@@ -2775,6 +2779,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.flicker_broken", opcao::FLICKER_BROKEN),
     ("campo.flicker_speed", campo::FLICKER_SPEED),
     ("campo.flicker_amount", campo::FLICKER_AMOUNT),
+    ("insp.dica_sol", insp::DICA_SOL),
+    ("insp.dica_sol_hora", insp::DICA_SOL_HORA),
     ("comp.visual", comp::VISUAL),
     ("campo.preset", campo::PRESET),
     ("opcao.preset_dia", opcao::PRESET_DIA),

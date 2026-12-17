@@ -1005,6 +1005,8 @@ nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `
 | `opcao.flicker_broken` | Falhando | lâmpada com defeito |
 | `campo.flicker_speed` | Ritmo | vezes por segundo |
 | `campo.flicker_amount` | Variação | 0 = parado, 1 = apaga de vez |
+| `insp.dica_sol` | Arraste o sol na cena para mudar de onde vem a luz. | Luz tipo Sol, abaixo do cabeçalho; mover o sol gira a luz (decisão do Rodrigo) |
+| `insp.dica_sol_hora` | A Hora do dia decide de onde vem a luz. Para arrastar o sol, desligue a Hora do dia. | no lugar de `insp.dica_sol` quando `time_of_day` está ligado |
 
 ### 21.2 Visual da câmera, o pós-processamento (Júlio)
 
