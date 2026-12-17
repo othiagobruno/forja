@@ -111,7 +111,7 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         st.view.touching = false;
         let t0 = std::time::Instant::now();
         // Parado, em pausa ou com Montar tela: os itens de tela se escolhem, arrastam e mudam de tamanho aqui.
-        let tela = super::telas::Tela { min: rect.min, k, size: [w, h] };
+        let tela = super::telas::Tela { min: rect.min, k, size: [w, h], aparelho: DEVICES[ed.device].0 };
         let (itens, motor) = screen_items(ed, st, &tela);
         let motor: Vec<(String, egui::Rect)> = motor.into_iter().map(|(id, r)| (id, tela.rect(r))).collect();
         ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("montar-tela-motor"), motor));
@@ -237,9 +237,11 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let (scroll, pinch, delta, alt, shift) = ui.input(|i| (i.smooth_scroll_delta.y, i.zoom_delta(), i.pointer.delta(), i.modifiers.alt, i.modifiers.shift));
     if r.hovered() { st.view.dist = (st.view.dist * (-scroll * 0.002).exp() / pinch).clamp(0.5, 400.0); }
     let rot = cam_rot(&st.view);
-    let pan = r.dragged_by(egui::PointerButton::Middle) || r.dragged_by(egui::PointerButton::Secondary) || (alt && r.dragged());
+    // Pincel do mapa de blocos ligado: o arrasto pinta (direito apaga); a vista anda pelo botao do meio, ⌥ e a roda.
+    let brush = ed.born().is_none() && super::pincel::ligado(ui.ctx(), ed.selected.as_deref()) && ed.object().is_some_and(|o| o.components.tilemap.is_some());
+    let pan = r.dragged_by(egui::PointerButton::Middle) || (!brush && r.dragged_by(egui::PointerButton::Secondary)) || (alt && r.dragged());
     if pan { let s = st.view.dist * 0.0013; st.view.target += rot * Vec3::new(-delta.x * s, delta.y * s, 0.0); }
-    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() && st.view.rail.is_none() && super::caminhos::estado(ui.ctx()).drag.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
+    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() && st.view.rail.is_none() && super::caminhos::estado(ui.ctx()).drag.is_none() && !brush { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
     let rot = cam_rot(&st.view);
     **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
     grid(&mut st.gizmos, &st.view, st.sky.0);
@@ -293,11 +295,12 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let sun_hot = sun(&p, ui, &r, ed, st, &show, &ray_at, mouse);
     let rail_hot = rail(&p, ui, &r, ed, st, &show, &ray_at, mouse, shift);
     let path_hot = paths(&p, ui, &r, ed, st, &show, &ray_at, mouse, shift);
+    let brush_hot = tiles(&p, ui, &r, ed, st, &show, &ray_at, mouse, rect);
     camera_marks(&p, ed, st, &show);
 
     // Alcas do objeto selecionado.
     let sel = ed.selected.clone().and_then(|s| { let e = *st.index.0.get(&s)?; let g = *st.things.get(e).ok()?.1; Some((s, e, g)) })
-        .filter(|_| ed.mode == Mode::Edit && ed.object().is_some_and(|o| { let c = &o.components; c.text.is_none() && c.button.is_none() && c.joystick.is_none() && c.bar.is_none() }));
+        .filter(|_| ed.mode == Mode::Edit && !brush && ed.object().is_some_and(|o| { let c = &o.components; c.text.is_none() && c.button.is_none() && c.joystick.is_none() && c.bar.is_none() }));
     let mut hot = None;
     if let Some((id, e, g)) = &sel {
         let o = g.translation();
@@ -345,7 +348,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     }
     if !r.dragged() && (st.view.drag.take().is_some() | st.view.aim.take().is_some() | st.view.rail.take().is_some()) { ed.commit(true); ed.acts.push(Act::Show); }
 
-    if r.clicked() && let Some(m) = mouse && hot.is_none() && !sun_hot && !rail_hot && !path_hot {
+    if r.clicked() && let Some(m) = mouse && hot.is_none() && !sun_hot && !rail_hot && !path_hot && !brush_hot {
         let chip = chips.iter().find(|(_, q)| q.distance(m) < 11.0).map(|c| c.0.clone());
         let hit = chip.or_else(|| {
             let ray = ray_at(m)?;
@@ -426,6 +429,39 @@ fn paths(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: 
             Mudanca::Apagar(i) => { ed.edit(|s| with(s, &|n| caminhos::apagar(n, i))); ed.commit(true); }
         }
     }
+    hot
+}
+
+/// Pincel do mapa de blocos selecionado (panels/pincel.rs): painel "Blocos" abaixo da bussola dos eixos, desenho na
+/// cena e o que a pessoa fez. Uma pincelada e um passo de desfazer (ao soltar); balde e "Bloqueia passagem", um
+/// passo cada. Jogando, o mapa e a colisao mudam no jogo e ficam na cena ao parar. Sem o mapa selecionado nada roda.
+#[allow(clippy::too_many_arguments)] // mesmo jeito do trilho
+fn tiles(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &Stage, show: &impl Fn(Vec3) -> Option<Pos2>, ray_at: &impl Fn(Pos2) -> Option<Ray3d>, mouse: Option<Pos2>, rect: egui::Rect) -> bool {
+    use super::pincel::{self, Mudanca};
+    let t0 = std::time::Instant::now();
+    let ctx = ui.ctx();
+    // Parado ou jogando (o mapa muda no jogo na hora, com a colisao); objeto criado pelo jogo nao se pinta.
+    if ed.born().is_some() || !ed.object().is_some_and(|o| o.components.tilemap.is_some()) { if !pincel::estado(ctx).id.is_empty() { pincel::soltar(ctx); } return false; }
+    let (Some(id), Some(d)) = (ed.selected.clone(), ed.doc.as_ref()) else { return false };
+    let Some(g) = st.index.0.get(&id).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return false };
+    let root = d.root.clone();
+    let Some(m) = ed.object().and_then(|o| o.components.tilemap.as_ref()) else { return false };
+    // Chip da posicao acima da dica de navegacao; painel abaixo da bussola (que vai ate ~92 pt do topo).
+    let canto = rect.left_bottom() + egui::vec2(space::S12, -space::S12 - size::CONTROL_MD - space::S8);
+    let (hot, mut changes) = pincel::cena(p, ui, r, &root, &id, m, g.affine(), show, ray_at, mouse, canto);
+    changes.extend(pincel::painel(ctx, rect.right_top() + egui::vec2(-space::S12, 104.0), &root, &id, m));
+    let with = |s: &mut forja_core::Scene, f: &dyn Fn(&mut forja_core::Tilemap)| if let Some(t) = s.objects.iter_mut().find(|o| o.id == id).and_then(|o| o.components.tilemap.as_mut()) { f(t); };
+    for c in changes {
+        match c {
+            Mudanca::Pintar(map) => ed.edit(|s| with(s, &|t| t.map = map.clone())),
+            Mudanca::Soltou => ed.commit(true),
+            Mudanca::Preencher(map) => { ed.edit(|s| with(s, &|t| t.map = map.clone())); ed.commit(true); }
+            Mudanca::Solidos(x) => { ed.edit(|s| with(s, &|t| t.solid_tiles = Some(x.clone()))); ed.commit(true); }
+        }
+    }
+    // Pincelada parada no meio: o passo de desfazer so fecha ao soltar.
+    if pincel::estado(ctx).pintando { ed.hold(); }
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("pincel-us"), t0.elapsed().as_secs_f32() * 1e6));
     hot
 }
 

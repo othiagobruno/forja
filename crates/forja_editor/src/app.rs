@@ -55,6 +55,9 @@ pub fn work(world: &mut World) {
                     stop(world, &mut ed);
                     *ROOT.write().unwrap() = Some(d.root.clone());
                     world.insert_resource(DiskRoot(d.root.clone()));
+                    // Idiomas do projeto ja parado: o seletor da aba Jogo e os textos @chave da previa usam.
+                    script::set_langs(world, forja_core::lang::Langs::load(&d.root, &d.project.main_language), None);
+                    ed.idiomas.escolhido = None;
                     ed.remember(&d.root.clone());
                     ed.say(Level::Info, format!("Projeto aberto: {}", d.project.name));
                     ed.doc = Some(d);
@@ -123,6 +126,7 @@ pub fn work(world: &mut World) {
         for e in &errs[ed.seen.1..] { ed.say(Level::Error, e.clone()); }
         ed.seen = (logs.len(), errs.len());
     }
+    idioma(world, &mut ed);
     // Parado, o app quase nao gasta bateria; jogando, roda na velocidade da tela.
     // So grava quando muda: regravar todo quadro marca o recurso como alterado sem motivo.
     let mut want = if ed.mode == Mode::Play { WinitSettings::game() } else { WinitSettings::desktop_app() };
@@ -141,6 +145,24 @@ pub fn work(world: &mut World) {
     // Alto-falante da barra: so mexe no motor quando muda.
     if world.get_resource::<forja_runtime::Mute>().map(|m| m.0) != Some(ed.muted) { world.insert_resource(forja_runtime::Mute(ed.muted)); }
     world.insert_resource(ed);
+}
+/// Idioma da aba Jogo: copia do motor os idiomas so quando ele troca (a geracao sobe) e mantem o motor no idioma
+/// do seletor, parado e jogando (o Jogar rele os idiomas e volta ao do aparelho). "Do aparelho" volta ao que o motor
+/// escolheria sozinho. Parado, e um numero comparado por quadro.
+pub fn idioma(world: &World, ed: &mut Ed) {
+    let i = &mut ed.idiomas;
+    if script::with(world, |s| s.lang_gen) != i.geracao {
+        (i.geracao, i.atual, i.todos) = script::with(world, |s| (s.lang_gen, s.lang.clone(), s.langs.codes().into_iter().map(String::from).collect()));
+    }
+    match &i.escolhido {
+        Some(c) if *c != i.atual && i.todos.contains(c) => if script::set_language(world, c).is_ok() { i.forcado = true; },
+        None if i.forcado => {
+            i.forcado = false;
+            let langs = script::with(world, |s| s.langs.clone());
+            script::set_langs(world, langs, None);
+        }
+        _ => {}
+    }
 }
 fn stop(world: &mut World, ed: &mut Ed) {
     if ed.mode == Mode::Edit { return; }
@@ -366,7 +388,8 @@ fn keys(ctx: &egui::Context, ed: &mut Ed) {
     if crate::panels::caminhos::tem_ponto(ctx, ed.selected.as_deref()) { return; }
     if hit(Modifiers::NONE, Key::Delete) || hit(Modifiers::NONE, Key::Backspace) { delete(ed); }
     if ed.mode != Mode::Edit { return; }
-    for (k, t) in [(Key::W, Tool::Move), (Key::E, Tool::Rotate), (Key::R, Tool::Scale)] { if hit(Modifiers::NONE, k) { ed.tool = t; } }
+    // W, E e R tambem desligam o pincel do mapa de blocos.
+    for (k, t) in [(Key::W, Tool::Move), (Key::E, Tool::Rotate), (Key::R, Tool::Scale)] { if hit(Modifiers::NONE, k) { ed.tool = t; crate::panels::pincel::desligar(ctx); } }
 }
 
 #[cfg(test)]

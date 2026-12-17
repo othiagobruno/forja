@@ -132,10 +132,26 @@ pub struct Ed {
     pub muted: bool,
     /// Jogando: o mouse arrasta os itens de tela em vez de tocar no jogo (botao Montar tela da aba Jogo)
     pub montar: bool,
+    /// Seletor de idioma da aba Jogo
+    pub idiomas: Idiomas,
     pub problems: bool,
     pub seen: (usize, usize),
     pub tx: std::sync::Mutex<std::sync::mpsc::Sender<Back>>,
     pub rx: std::sync::Mutex<std::sync::mpsc::Receiver<Back>>,
+}
+/// Idiomas do jogo como o motor ve, e o escolhido no seletor da aba Jogo. So vale no editor: nao muda o projeto nem
+/// a escolha gravada do jogador.
+#[derive(Default, Clone, Debug)]
+pub struct Idiomas {
+    /// Sobe a cada troca no motor (copia de `lang_gen`): so entao a lista e o atual sao copiados de novo
+    pub geracao: u64,
+    /// Idioma em uso no motor
+    pub atual: String,
+    pub todos: Vec<String>,
+    /// None: "Do aparelho" (o do Mac ou o que o jogador gravou)
+    pub escolhido: Option<String>,
+    /// O motor esta num idioma forcado pelo seletor (voltar para "Do aparelho" desfaz)
+    pub forcado: bool,
 }
 /// Resposta de um trabalho em segundo plano.
 pub enum Back { Folder(PathBuf), NewAt(PathBuf) }
@@ -150,7 +166,7 @@ impl Default for Ed {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Self { doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, images: vec![], image_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
-            new_name: "Meu Jogo".into(), new_bundle: None, recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, preview: false, previewing: false, preview_one: false, muted: false, montar: false, import: default(), problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
+            new_name: "Meu Jogo".into(), new_bundle: None, recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, preview: false, previewing: false, preview_one: false, muted: false, montar: false, idiomas: Idiomas { geracao: u64::MAX, ..default() }, import: default(), problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
 }
 /// Recentes sem repetir o mesmo projeto aberto por caminhos diferentes.
