@@ -189,7 +189,7 @@ fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<&'static str> {
             let pa = ui.painter();
             pa.rect_filled(tile, 6.0, Color32::from_rgb(0x12, 0x13, 0x16));
             // A miniatura do estilo; sem ela, circulos com as cores do sumir (fora) ao nascer (dentro).
-            let thumb = THUMBS.iter().find(|(n, _)| *n == key).and_then(|(n, b)| crate::panels::welcome::texture(ui.ctx(), &format!("particula-{n}"), || Some(b.to_vec()), 112));
+            let thumb = THUMBS.iter().find(|(n, _)| *n == key).and_then(|(n, b)| crate::ds::miniaturas::pegar(ui.ctx(), "particulas", n, b));
             if let Some(t) = &thumb { egui::Image::new(t).corner_radius(6.0).paint_at(ui, tile); }
             let pa = ui.painter();
             let rings = [(rgba(d.color_end.as_ref(), 0.25), 0.42), (rgba(d.color_mid.as_ref(), 0.5), 0.30), (rgba(Some(&d.color), 0.7), 0.18)];

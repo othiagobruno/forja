@@ -333,6 +333,8 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     if ed.show_ai { ai_window(&ctx, ed); }
     crate::panels::project::show(&ctx, ed);
     crate::import::drops(&ctx, ed, Some(central));
+    // Galerias que nao apareceram neste quadro soltam as miniaturas.
+    crate::ds::miniaturas::fim_do_quadro(&ctx);
     // Modo dev: quanto tempo do processo aberto ate o editor pronto com a sessao, uma vez.
     static TOLD: std::sync::Once = std::sync::Once::new();
     if crate::session::READY.get().is_some() { TOLD.call_once(|| crate::session::told(crate::session::START.get().map_or(0.0, |t| t.elapsed().as_secs_f64() * 1000.0))); }
