@@ -39,7 +39,7 @@ trocar de aba ou ao selecionar outro objeto.
 
 | Parte | Medida e token |
 |---|---|
-| Lugar | canto direito de cima da aba Cena, 12 pt das bordas (abaixo da fileira de abas). Não cobre o seletor de ferramentas W/E/R |
+| Lugar | lado direito da aba Cena, 12 pt da borda direita e **104 pt do topo**, abaixo da bússola dos eixos (não cobre a bússola nem o W/E/R). Altura máxima = altura da cena − 104 − 12; quando falta espaço, a paleta encolhe e rola primeiro |
 | Caixa | largura fixa **232**; fundo `BG_ELEVATED`, borda 1 px `BORDER_DEFAULT`, raio `md` 8, sombra `shadow.popover`; preenchimento 12 |
 | Pincel ligado | borda vira 1 px `ACCENT`, e o cabeçalho mostra `Kbd` "Esc" em `TEXT_MUTED` (é o jeito de sair) |
 | Cabeçalho | 32 de alto: ícone `GRID_FOUR` 14 em `ICON`, "Blocos" (`pincel.titulo`) 12 semibold `TEXT_PRIMARY`; à direita, botão ícone `CARET_DOWN` que recolhe o painel até só o cabeçalho (lembra na sessão) |
@@ -48,7 +48,8 @@ trocar de aba ou ao selecionar outro objeto.
 | Paleta | a imagem cortada em colunas × linhas. Lado do bloco = `clamp(floor((208 − 2 × (colunas − 1)) / colunas), 20, 40)`; espaço 2. Fundo xadrez 8 px (`BG_INPUT`/`BG_CONTROL`) para o transparente aparecer. Mais de 6 linhas: rola por dentro, altura máxima 6 blocos |
 | Bloco na paleta | hover: 1 px `BORDER_STRONG`; escolhido: 2 px `ACCENT` por dentro. Dica: "Bloco 3 · letra 3 · bloqueia" |
 | Bloqueia passagem | `Checkbox` do bloco escolhido. Escreve `solid_tiles` (sem `solid_tiles` todos bloqueiam: ao desmarcar o primeiro, o campo nasce com todas as letras menos essa). Substitui digitar letras no Inspetor |
-| Dica | `pincel.dica`, 12 `TEXT_MUTED`, quebra linha |
+| Bloqueia passagem (visual) | o `Checkbox` do ds: caixa 16, `ACCENT` cheia com o visto branco quando marcada, rótulo 12 `TEXT_PRIMARY` |
+| Dica | `pincel.dica`, 12 `TEXT_MUTED`, quebra linha. O conta-gotas (`pincel.conta_gotas`) vai numa linha própria logo abaixo, com espaço que não quebra entre ⌥ e "clique" |
 | Sem imagem | só o cabeçalho e `pincel.sem_tileset` em `TEXT_SECONDARY`; nada de paleta vazia |
 
 ### Na cena
