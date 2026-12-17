@@ -1612,6 +1612,8 @@ pub mod opcao {
     pub const EXPLOSION: &str = "Explosão";
     /// `opcao.water`
     pub const WATER: &str = "Água";
+    /// `opcao.tire_smoke`
+    pub const TIRE_SMOKE: &str = "Fumaça de pneu";
     /// `opcao.soft`
     pub const SOFT: &str = "Ponto macio";
     /// `opcao.add`
@@ -2984,6 +2986,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.rain", opcao::RAIN),
     ("opcao.explosion", opcao::EXPLOSION),
     ("opcao.water", opcao::WATER),
+    ("opcao.tire_smoke", opcao::TIRE_SMOKE),
     ("campo.max_particles", campo::MAX_PARTICLES),
     ("campo.burst", campo::BURST),
     ("campo.color_end", campo::COLOR_END),

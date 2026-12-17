@@ -1148,6 +1148,7 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `opcao.rain` | Chuva | |
 | `opcao.explosion` | Explosão | |
 | `opcao.water` | Água | respingo |
+| `opcao.tire_smoke` | Fumaça de pneu | ponha no carro: sai das rodas quando ele derrapa, freia forte ou arranca cantando pneu. Regra: qualquer estilo num objeto com Carro sai das rodas; fumaça de pneu segue a derrapagem, poeira e água seguem a velocidade |
 | `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
 | `campo.burst` | Rajada | quantas saem de uma vez ao ligar |
 | `campo.color_end` | Cor final | a partícula muda de cor até sumir |
