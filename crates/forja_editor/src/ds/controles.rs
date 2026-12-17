@@ -226,7 +226,7 @@ impl Widget for ColorField<'_> {
         let e = if bad { e.on_hover_text("Use uma cor no formato #rrggbb.") } else { e };
         if e.changed() && !bad { *self.hex = t.clone(); changed = true; }
         if e.has_focus() { ui.data_mut(|d| d.insert_temp(id, t)); } else { ui.data_mut(|d| d.remove::<String>(id)); }
-        r = r | e;
+        r |= e;
         if changed { r.mark_changed(); }
         r
     }

@@ -26,6 +26,7 @@ pub fn show(ui: &mut Ui) {
             group(ui, "Valores", |ui, s| {
                 row(ui, "NumberField", s, |ui, s| { let mut v = 1.5; ui.add(NumberField::new(&mut v).unit("s").width(90.0).force(s)); let mut x = -0.35; ui.add(NumberField::new(&mut x).prefix("X", c::AXIS[0]).width(76.0).force(s)); });
                 row(ui, "Slider", s, |ui, s| { let mut v = 0.4; ui.set_width(180.0); ui.add(Slider::new(&mut v, 0.0..=1.0).force(s)); });
+                row(ui, "Slider com unidade", s, |ui, s| { let mut v = 80.0; ui.set_width(180.0); ui.add(Slider::new(&mut v, 0.0..=100.0).step(5.0).decimals(0).unit("%").force(s)); });
             });
             group(ui, "Escolhas", |ui, _| {
                 line(ui, "Select", |ui| { let mut f = "sphere".to_string(); ui.allocate_ui(egui::vec2(170.0, 28.0), |ui| Select::new(egui::Id::new("galeria-forma"), &mut f, &[("box", "Caixa"), ("sphere", "Esfera"), ("capsule", "Cápsula")]).show(ui)); });

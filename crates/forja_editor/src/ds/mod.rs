@@ -7,6 +7,7 @@ pub mod fonts;
 pub mod foto;
 pub mod gallery;
 pub mod icons;
+pub mod paint;
 pub mod textos;
 pub mod tokens;
 pub mod widgets;
