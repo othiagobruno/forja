@@ -15,7 +15,9 @@ cp -R projects/ilha "$TMP/ilha"
 rm -rf "$TMP/ilha/.forja"
 
 # 1. Editor parado: abre, espera 15 s assentar e amostra 10 vezes a cada 2 s (top, que mede o intervalo).
-RUST_LOG=error "$T/forja_editor" "$TMP/ilha" >/dev/null 2>&1 &
+# FORJA_REDESENHO=1: o editor anota a cada segundo acordado quantos quadros fez e quem pediu (egui, eventos
+# da janela, hub). Parado nao imprime nada; o trecho so aparece no fim quando CPU ou memoria fogem do normal.
+FORJA_REDESENHO=1 RUST_LOG=error "$T/forja_editor" "$TMP/ilha" >/dev/null 2>"$TMP/editor.log" &
 PID=$!
 trap 'kill $PID 2>/dev/null || true; rm -rf "$TMP"' EXIT
 sleep 15
@@ -34,4 +36,9 @@ USER=$(echo "$RUN" | awk '/ user / {print $3}')
 echo "LEVE perfil=$PERFIL"
 echo "  editor parado: CPU media ${CPU}%  memoria ${RSS} MB   (meta: < 2% e < 250 MB)"
 [ -n "${FOOT:-}" ] && echo "$FOOT" | sed 's/^/    /'
+MAXCPU=$(awk '{if ($1>m) m=$1} END {printf "%.0f", m}' "$TMP/top.txt")
+if [ "${MAXCPU:-0}" -gt 20 ] || [ "${RSS:-0}" -gt 400 ]; then
+  echo "  fora do normal: o que acordou o editor nos ultimos segundos (FORJA_REDESENHO):"
+  grep -E '^(bevy|redesenho|hub)' "$TMP/editor.log" | tail -8 | cut -c1-240 | sed 's/^/    /'
+fi
 echo "  forja run 600 quadros: pico de memoria ${PICO:-?} MB, CPU ${USER:-?} s de usuario   (meta: < 150 MB)"
