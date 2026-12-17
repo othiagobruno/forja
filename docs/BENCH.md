@@ -341,6 +341,25 @@ os modelos do repositório são pequenos (10 a 44 KB).
 Não testado: celular (regra do usuário), som tocando na prova sem janela, modelos grandes (o repositório só tem
 .glb pequenos para copiar), troca de cena pelo script com tudo isso carregado.
 
+## Texturas comprimidas ASTC (peça 17, 17/12/2026, Mateus)
+
+O build do Android grava as texturas de material em ASTC 4x4 (KTX2, `android.compress_textures`, padrão ligado). Para
+medir no Mac, `FORJA_TEXTURAS=astc scripts/bench-midia.sh` deixa o projeto da prova de escala igual ao do app. É o
+mesmo `forja_player` em release, com 3 rodadas de 300 quadros, e a memória é o "peak memory footprint":
+
+| Cena | Memória PNG (MB) | Memória ASTC (MB) | Acima da base, PNG → ASTC | Carga PNG → ASTC (ms) |
+|---|---|---|---|---|
+| básica (sem textura) | 586 | 586 | 0 → 0 | 244 → 242 |
+| pequena (100 texturas) | 783 | 661 | +197 → +75 | 343 → 326 |
+| media (500) | 1184 | 752 | +598 → +166 | 596 → 390 |
+| cheia (1500 com textura) | 1654 | 917 | +1068 → +331 (−69%) | 859 → 944 |
+
+A conta das 900 texturas fecha com a medida: 1642 MB sem compressão e 411 MB em ASTC 4x4. A mídia no disco caiu de
+609 para 445 MB. Comprimir as 900 levou 67 s na primeira vez (astcenc com 4 núcleos). Depois disso, só a textura que
+muda é comprimida de novo. O quadro p50 subiu nas duas colunas, inclusive na cena básica sem textura (1,60 → 2,45 ms):
+o Mac estava mais carregado na segunda rodada, e não é custo do ASTC. Em ASTC, a placa lê 4 vezes menos bytes por
+textura.
+
 ## Telas parada e rolando (peça 1, 17/12/2026, André)
 Cena `testes/telas` (janela com abas, lista de 80 itens com molde, campo, pausa), 600 quadros sem desenhar,
 release, 5 rodadas intercaladas antes (2a51e2b) e depois (f6269fd), mediana. "Update" é a fase onde rodam os

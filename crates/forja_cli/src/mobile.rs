@@ -92,29 +92,45 @@ pub(crate) struct Synced { pub copied: usize, pub kept: usize, pub removed: usiz
 /// Copia `from` para `to` so com o que mudou (tamanho ou data diferentes); a copia leva a data do
 /// original, entao o proximo build reconhece o arquivo igual sem ler o conteudo. Com `prune`, apaga
 /// em `to` o que nao existe mais em `from`. Projeto grande: o 2o build nao copia de novo o jogo todo.
-pub(crate) fn sync(from: &Path, to: &Path, prune: bool) -> Result<Synced, String> {
+pub(crate) fn sync(from: &Path, to: &Path, prune: bool) -> Result<Synced, String> { sync_with(from, to, prune, &Default::default()) }
+/// Como `sync`, trocando cada arquivo de `swap` pela versao pronta (textura comprimida, crate::textures), com o
+/// `.meta` do Bevy ao lado. A copia leva a data do original: o proximo build reconhece igual sem comprimir de novo.
+pub(crate) fn sync_with(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap) -> Result<Synced, String> {
     let mut n = Synced::default();
-    sync_in(from, to, prune, &mut n)?;
+    sync_in(from, to, prune, swap, &mut n)?;
     Ok(n)
 }
-fn sync_in(from: &Path, to: &Path, prune: bool, n: &mut Synced) -> Result<(), String> {
+fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n: &mut Synced) -> Result<(), String> {
     fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;
     let mut seen = std::collections::HashSet::new();
     for e in fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))?.flatten() {
         let name = e.file_name();
         if name.to_string_lossy().starts_with('.') { continue; }
         let (src, dst) = (e.path(), to.join(&name));
-        seen.insert(name);
+        seen.insert(name.clone());
         let Ok(meta) = fs::metadata(&src) else { continue };
         if meta.is_dir() {
             if dst.is_file() { let _ = fs::remove_file(&dst); }
-            sync_in(&src, &dst, prune, n)?;
+            sync_in(&src, &dst, prune, swap, n)?;
             continue;
         }
-        let same = dst.symlink_metadata().ok().is_some_and(|d| d.is_file() && d.len() == meta.len() && d.modified().ok() == meta.modified().ok());
+        // Textura comprimida: o arquivo pronto vai no lugar do original, com o .meta que manda ler como KTX2.
+        let (from_file, len) = match swap.get(&src) {
+            Some(c) => {
+                let mut m = name.clone();
+                m.push(".meta");
+                let meta_file = to.join(&m);
+                seen.insert(m);
+                let want = forja_core::texture::meta(true);
+                if fs::read_to_string(&meta_file).ok().as_deref() != Some(want.as_str()) { fs::write(&meta_file, want).map_err(|e| e.to_string())?; }
+                (c.clone(), fs::metadata(c).map(|m| m.len()).unwrap_or(0))
+            }
+            None => (src.clone(), meta.len()),
+        };
+        let same = dst.symlink_metadata().ok().is_some_and(|d| d.is_file() && d.len() == len && d.modified().ok() == meta.modified().ok());
         if same { n.kept += 1; continue; }
         if dst.is_dir() { let _ = fs::remove_dir_all(&dst); }
-        fs::copy(&src, &dst).map_err(|e| format!("{}: {e}", src.display()))?;
+        fs::copy(&from_file, &dst).map_err(|e| format!("{}: {e}", from_file.display()))?;
         if let Ok(t) = meta.modified() && let Ok(f) = fs::File::options().write(true).open(&dst) { let _ = f.set_modified(t); }
         n.copied += 1;
     }
@@ -132,7 +148,7 @@ fn sync_in(from: &Path, to: &Path, prune: bool, n: &mut Synced) -> Result<(), St
 /// de apagar e copiar tudo: no projeto grande, so o que mudou e copiado.
 /// Pastas do jogo que vao para o app.
 pub(crate) const ASSET_DIRS: [&str; 10] = forja_core::files::GAME_DIRS;
-fn assets(root: &Path, to: &Path) -> Result<Synced, String> {
+fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Result<Synced, String> {
     const DIRS: [&str; 10] = ASSET_DIRS;
     fs::create_dir_all(to).map_err(|e| e.to_string())?;
     // O que nao e mais pasta do jogo (ou pasta apagada no projeto) sai do app.
@@ -145,13 +161,21 @@ fn assets(root: &Path, to: &Path) -> Result<Synced, String> {
     let mut total = Synced::default();
     for d in DIRS {
         if !root.join(d).is_dir() { continue; }
-        let s = sync(&root.join(d), &to.join(d), true)?;
+        let s = sync_with(&root.join(d), &to.join(d), true, swap)?;
         total.copied += s.copied;
         total.kept += s.kept;
         total.removed += s.removed;
     }
     fs::copy(root.join("forja.json"), to.join("forja.json")).map_err(|e| e.to_string())?;
     Ok(total)
+}
+
+/// Texturas de material em ASTC (crate::textures), se o forja.json nao desligou (android.compress_textures).
+fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::Swap, String> {
+    if !p.android.compress_textures { return Ok(Default::default()); }
+    let (swap, r) = crate::textures::prepare(root)?;
+    if r.textures > 0 { f.line(&r.line()); }
+    Ok(swap)
 }
 
 pub fn build(root: &Path, t: Target) -> Result<Value, String> { build_with(root, t, &mut |_| {}) }
@@ -213,7 +237,7 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let app = root.join(".forja/ios/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
-    let a = assets(root, &app.join("assets"))?;
+    let a = assets(root, &app.join("assets"), &Default::default())?;
     f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
     // Icones soltos + CFBundleIconFiles: o simulador aceita sem catalogo de assets (actool).
     let icons = [("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.png", 180), ("AppIcon76x76@2x~ipad.png", 152)]
@@ -266,7 +290,8 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
         let n = sync(&root.join("native/android"), &g, false)?;
         f.line(&format!("native/android: {} arquivos por cima do que o Forja gerou", n.copied + n.kept));
     }
-    let a = assets(root, &main.join("assets"))?;
+    let swap = textures(root, p, f)?;
+    let a = assets(root, &main.join("assets"), &swap)?;
     f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
     // O APK de teste leva o modo de desenvolvimento ("Ver no celular"), que precisa de rede local.
     // O AAB da loja nao leva nenhum dos dois.
@@ -334,7 +359,8 @@ fn cargo_ndk(p: &Project, main: &Path, release: bool, f: &mut Feed) -> Result<()
 fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) -> Result<Value, String> {
     let main = root.join(".forja/android/app/src/main");
     f.stage("package", "Atualizando os arquivos do jogo", 0.08);
-    let a = assets(root, &main.join("assets"))?;
+    let swap = textures(root, p, f)?;
+    let a = assets(root, &main.join("assets"), &swap)?;
     f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
     if plan.engine_changed { cargo_ndk(p, &main, false, f)?; }
     f.stage("sign", "Trocando o que mudou dentro do APK e assinando", 0.90);
@@ -492,6 +518,30 @@ mod tests {
     /// Projeto grande (60 cenas de ~200 KB, 200 scripts, 2000 imagens de 20 KB): o 2o build so
     /// confere as datas. `cargo test -p forja_cli sync_projeto_grande -- --nocapture` mostra os tempos.
     #[test]
+    fn sync_troca_textura_pela_comprimida_com_meta() {
+        let root = std::env::temp_dir().join(format!("forja-swap-{}", std::process::id()));
+        let out = root.join("saida");
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("images")).unwrap();
+        fs::write(root.join("images/a.png"), vec![1u8; 4000]).unwrap();
+        fs::write(root.join("images/b.png"), vec![2u8; 100]).unwrap();
+        fs::write(root.join("pronta.ktx2"), vec![3u8; 500]).unwrap();
+        let swap: crate::textures::Swap = [(root.join("images/a.png"), root.join("pronta.ktx2"))].into();
+        let n = sync_with(&root.join("images"), &out, true, &swap).unwrap();
+        assert_eq!(n.copied, 2);
+        assert_eq!(fs::read(out.join("a.png")).unwrap(), vec![3u8; 500], "a comprimida no lugar do PNG");
+        assert!(fs::read_to_string(out.join("a.png.meta")).unwrap().contains("Ktx2"));
+        assert!(!out.join("b.png.meta").exists());
+        // De novo: nada copia e o .meta nao e apagado como sobra.
+        assert_eq!(sync_with(&root.join("images"), &out, true, &swap).unwrap(), Synced { copied: 0, kept: 2, removed: 0 });
+        assert!(out.join("a.png.meta").is_file());
+        // Sem a troca (compressao desligada), o PNG volta e o .meta sai.
+        sync(&root.join("images"), &out, true).unwrap();
+        assert_eq!(fs::read(out.join("a.png")).unwrap().len(), 4000);
+        assert!(!out.join("a.png.meta").exists());
+        let _ = fs::remove_dir_all(&root);
+    }
+    #[test]
     fn sync_projeto_grande() {
         let (root, out) = (tmp("grande"), tmp("grande-app"));
         for d in ["scenes", "scripts", "images"] { fs::create_dir_all(root.join(d)).unwrap(); }
@@ -502,10 +552,10 @@ mod tests {
         for i in 0..200 { fs::write(root.join(format!("scripts/s{i}.rhai")), "fn on_update(dt) {}").unwrap(); }
         for i in 0..2000 { fs::write(root.join(format!("images/i{i}.png")), &img).unwrap(); }
         let t = Instant::now();
-        let first = assets(&root, &out).unwrap();
+        let first = assets(&root, &out, &Default::default()).unwrap();
         let t1 = t.elapsed();
         let t = Instant::now();
-        let second = assets(&root, &out).unwrap();
+        let second = assets(&root, &out, &Default::default()).unwrap();
         let t2 = t.elapsed();
         eprintln!("1o build: {first:?} em {t1:?}; 2o build: {second:?} em {t2:?}");
         assert_eq!(first.copied, 2260);
