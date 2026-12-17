@@ -7,9 +7,10 @@ As provas são só o `forja run` e a janela do editor no Mac.
 ## Frentes em andamento (prioridade nesta ordem)
 **Foco agora (usuário, 16/12 noite): efeitos de cena, luz, câmera e animação** ([EFEITOS.md](EFEITOS.md)), com 4 devs novos
 (Júlio, Renan, Heitor, Sabrina). Quem já está em projetos grandes termina essa parte e depois ajuda nos efeitos.
-**Frente nova (usuário, 17/12): preparar o Forja para o TCR** ([TCR.md](TCR.md)): tudo o que o jogo de carro precisa
-para ser migrado no futuro (telas do jogo, materiais de carro, som do motor, online, serviços do celular...), com
-dono por item. A migração em si não é agora.
+**Regra (usuário, 17/12): engine genérica, configurável para qualquer jogo** ([AGENTS.md](../AGENTS.md)). O que é de um
+jogo (nitro, neon, garagem, loja...) fica no projeto dele, em scripts, dados e presets.
+**Frente nova (usuário, 17/12): peças genéricas que o TCR vai usar** ([TCR.md](TCR.md)): telas, materiais, shader do
+projeto, partículas por dados, veículo configurável, som, rede, serviços do celular, com dono por item. A migração em si não é agora.
 0. (regra para tudo) **Forja leve** ([LEVE.md](LEVE.md)): pouca CPU e pouca memória, e **desempenho em projetos grandes** (custo pelo que mudou, não pelo tamanho). Pedido do usuário. Vem antes de tudo.
 1. **Tempo real** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, aplicar ao vivo, editar jogando, script quente. **Modo de teste** (pedido do usuário, 17/12): "Ver no celular" abre o jogo no emulador Android com mudanças ao vivo (cena, script, imagem, modelo, som), sem gerar app de novo. Dono: Mateus. Simulador de iPhone e aparelho real continuam parados.
 2. **Visual 2.0** ([BRASA_2.md](BRASA_2.md)).

@@ -1,0 +1,26 @@
+# Regras do Forja para quem mexe no código (pessoas e IAs)
+
+## O Forja é uma engine genérica
+Decisão do usuário (17/12/2026): "não quero nossa engine nichada, ela deve ser configurável para qualquer jogo".
+
+- A engine (`crates/`) só ganha **peças genéricas**: componentes, parâmetros e funções de script que servem para
+  qualquer gênero (corrida, plataforma, puzzle, tiro, simulação). Como no Unity: WheelCollider, Material, Camera,
+  AudioSource, UI, rede, não "nitro", "neon" ou "garagem".
+- **Nada com nome ou regra de um jogo** em `crates/`: sem funções, componentes, estilos, presets ou textos como
+  nitro, neon, farol, lataria, garagem, modo foto, minimapa, rádio, trânsito, loja, passe de temporada, XP.
+  Isso é **configuração do jogo** e mora no projeto dele: scripts (`scripts/*.rhai`), dados (`data/*.json`),
+  presets (`particles/`, `materials/`, `styles/`), cenas e assets.
+- Teste rápido antes de criar algo na engine: "um jogo de puzzle, um de plataforma e um de corrida usariam isso
+  do mesmo jeito?" Se só um usaria, é do jogo. Se todos usariam com parâmetros diferentes, é da engine, com o
+  nome genérico e os parâmetros abertos.
+- Bibliotecas prontas (materiais, partículas, estilos de tela) são **dados**, não código: a engine lê o formato,
+  e o editor copia o preset para o projeto quando a pessoa escolhe. Cada jogo edita a sua cópia.
+- Exemplos de jogo (`projects/`) podem ter tudo de específico. É ali que se prova que a peça genérica basta.
+
+## Outras regras
+- LEVE vem antes de tudo (`docs/LEVE.md`): commit cita antes/depois.
+- Sons do ElevenLabs e imagens do Codex (`docs/ASSETS.md`); nada sintetizado ou desenhado por código.
+- Git: todos na `main` da pasta única; commit só dos próprios caminhos, `git pull --no-rebase`,
+  `scripts/check.sh` passando, `git push`. Proibido stash, reset --hard, rebase, --force, clean.
+- Crate nova só com OK do CTO (Rodrigo) e licença compatível com GPL-3.
+- Nada em aparelho, simulador, loja ou publicação sem o usuário pedir.
