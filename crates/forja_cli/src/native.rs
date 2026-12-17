@@ -196,8 +196,8 @@ mod tests {
         p.android.abis = vec![Abi::Arm64V8a, Abi::X86_64];
         p.android.dependencies.push("com.google.android.play:review:2.0.2".into());
         p.android.min_sdk = 28;
-        p.names.insert("en".into(), "Coin Island".into());
-        p.names.insert("pt-BR".into(), "Ilha das Moedas".into());
+        p.names.insert("en".into(), "My Game".into());
+        p.names.insert("pt-BR".into(), "Meu Jogo".into());
         p.ios.usage.insert("camera".into(), "Para tirar foto do seu personagem".into());
         p.ios.url_schemes.push("ilha".into());
         p.ios.info_plist.insert("GADApplicationIdentifier".into(), json!("ca-app-pub-3940256099942544~1458002511"));
@@ -235,8 +235,8 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
         let res = d.join("res");
         android_resources(&d, &p, &res, true).unwrap();
-        assert!(fs::read_to_string(res.join("values-en/strings.xml")).unwrap().contains("Coin Island"));
-        assert!(fs::read_to_string(res.join("values-pt-rBR/strings.xml")).unwrap().contains("Ilha das Moedas"));
+        assert!(fs::read_to_string(res.join("values-en/strings.xml")).unwrap().contains("My Game"));
+        assert!(fs::read_to_string(res.join("values-pt-rBR/strings.xml")).unwrap().contains("Meu Jogo"));
         assert!(fs::read_to_string(res.join("values/bools.xml")).unwrap().contains(">true<"));
         assert!(!res.join("values-v31/themes.xml").exists(), "sem splash, sem tela do sistema");
         // Com tela de abertura e sem um idioma: o tema muda e o idioma tirado some.

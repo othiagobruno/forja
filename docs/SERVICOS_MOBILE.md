@@ -1,8 +1,8 @@
 # Forja: serviços mobile (Firebase, anúncios, compras, push e login)
 
 Versão 1.1, 16/12/2026 (sem aparelho real por enquanto, §6.1). Dona: Lara (Produto). Pedido do usuário em 16/12/2026.
-Para aprovar: Rodrigo (CTO). Referência: os jogos da BrunoGames em `/Users/thiago/Desktop/jogos`
-(Shelf Pop, Potion Pop, Tesouros do Mar e TCR usam todos estes serviços no Unity).
+Para aprovar: Rodrigo (CTO). Referência: os serviços que os jogos mobile comuns
+usam (anúncios, compras, analytics, login, notificações).
 
 ## 1. O que o usuário pediu
 
@@ -47,11 +47,11 @@ Por isso a **Etapa 0 (base nativa)** vem antes de qualquer serviço.
    determinístico (mesma semente, mesmo resultado).
 4. **Consentimento embutido, não opcional.** O Forja já mostra o formulário de privacidade do
    Google (UMP) antes do primeiro anúncio e o pedido de rastreamento da Apple (ATT) no iPhone.
-   Lição do Shelf Pop: sem o UMP publicado, a Europa cai em "anúncios limitados" e o eCPM cai 2,4×.
+   Lição de jogos em produção: sem o UMP publicado, a Europa cai em "anúncios limitados" e o eCPM cai 2,4×.
 5. **Login pelo Firebase Auth via REST**, com a janela nativa do Google ou da Apple (o mesmo
-   desenho que funciona no Shelf Pop e no TCR). Assim não há SDK de Auth no app.
+   desenho já usado em jogos em produção). Assim não há SDK de Auth no app.
 6. **SDK nativo oficial** para Analytics, Crashlytics, Remote Config, Messaging, AdMob, StoreKit 2 e
-   Google Play Billing. No iPhone, pelo Swift Package Manager (no TCR, o CocoaPods duplicava
+   Google Play Billing. No iPhone, pelo Swift Package Manager (com o CocoaPods, a biblioteca duplicava
    dependências do Google).
 7. **Validação de compra:** na v1, no aparelho (StoreKit 2 verifica a assinatura; Play Billing
    reconhece a compra). Validação em servidor fica para a fase 2 (ver risco R3).
@@ -174,7 +174,7 @@ o projeto agora é decisão do usuário (§7).
 - Ponte: Rust chama Java/Swift e recebe respostas como eventos do script.
 - `forja doctor` confere Xcode, conta da Apple, perfil de assinatura e chave do Android.
 
-**Pronto agora quando:** a Ilha das Moedas roda no simulador de iPhone a partir do projeto Xcode
+**Pronto agora quando:** a cena de teste básica roda no simulador de iPhone a partir do projeto Xcode
 gerado e no emulador Android, e uma chamada de teste Rust → nativo → evento no script aparece no
 Console nos dois. **Depois:** iPhone real pelo TestFlight e Android real pela faixa de teste interno
 da Play.
@@ -193,7 +193,7 @@ da Play.
 - [ ] Banner, intersticial e premiado aparecem com ids de teste nos dois sistemas; o premiado só dá
       o prêmio com `on_ad("rewarded", "rewarded")`.
 - [ ] O jogo pausa (som e física) enquanto o anúncio está na tela e volta igual depois.
-- [ ] Anúncio é carregado antes e recarregado depois de cada exibição (como no Shelf Pop).
+- [ ] Anúncio é carregado antes e recarregado depois de cada exibição (como fazem os jogos em produção).
 - [ ] Compra de consumível e de permanente funciona no sandbox da Apple e com testador da Play;
       "Restaurar compras" devolve a permanente num aparelho novo.
 - [ ] `owns("no_ads")` desliga banner e intersticial sem precisar de script extra.
@@ -232,7 +232,7 @@ compra em servidor, assinaturas, mediação de anúncios, teste A/B do Remote Co
 | Chave de assinatura do Android e time da Apple | máquina do usuário / Vault | Etapa 0 |
 
 Cada item vira um guia passo a passo em `docs/guias/` (Lara), no formato do
-`Firebase-Setup.md` do Shelf Pop, e uma linha na checagem do painel Serviços.
+guia de configuração do Firebase, e uma linha na checagem do painel Serviços.
 
 ## 8. Riscos
 
@@ -241,7 +241,7 @@ Cada item vira um guia passo a passo em `docs/guias/` (Lara), no formato do
 - **R2. Tamanho do app.** O Firebase e o AdMob somam dezenas de MB, e o app de iPhone já tem 77 MB.
   Medir a cada etapa; ligar só os serviços marcados no `services`.
 - **R3. Compra sem servidor pode ser fraudada.** É aceitável para jogos casuais na v1 (é o que os
-  jogos da BrunoGames fazem hoje). Validação em servidor fica para a fase 2.
+  jogos em produção fazem hoje). Validação em servidor fica para a fase 2.
 - **R4. Regras das lojas.** Login com Google no iPhone exige login com Apple; app com login exige
   apagar conta; anúncio no iPhone exige ATT; Europa exige UMP. Tudo isso está nos critérios acima.
 - **R5. Custo.** Firebase (plano gratuito), Crashlytics e AdMob não cobram. A conta de

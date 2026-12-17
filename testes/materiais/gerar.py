@@ -106,7 +106,7 @@ def main():
         luz("luminaria_luz", "luminaria", False),
         obj("sol", None, [-40, 150, 0], light={"kind": "directional", "intensity": 3000, "shadows": True}),
         obj("lampada_sala", [-2, 3, -2], light={"kind": "point", "intensity": 200000, "range": 10, "color": "#e8eeff"}),
-        obj("camera", [1.6, 1.3, -2.2], [-14, 145, 0], camera={"fov": 45}, visual={}),
+        obj("camera", [1.05, 1.15, -1.45], [-12, 144, 0], camera={"fov": 45}, visual={}),
     ], escuro)
     looks = [{"pintura": {"color": "#c0302a", "clearcoat": 1.0}}, {"pintura": {"color": "#2050d0", "metallic": .9, "roughness": .3}},
              {"*": {"roughness": .8}, "cupula": {"color": "#f0f0ea"}}, {"vidro": {"color": "#0a0c10", "opacity": .9}},

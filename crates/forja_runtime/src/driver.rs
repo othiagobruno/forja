@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 const STEP: f32 = 2.0;
 /// Quanto do canto a curva corta, em metros.
 const CORNER: f32 = 7.0;
-/// Metros entre os centros dos carros numa perseguicao, quando o script nao diz.
+/// Metros entre os centros dos carros quando um persegue o outro e o script nao diz.
 pub const GAP: f32 = 7.0;
 
 #[derive(Clone, PartialEq, Debug)]

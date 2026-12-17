@@ -52,7 +52,7 @@ fn follows_a_path_with_tight_corners() {
 /// O alvo da voltas no predio: a policia nao o ve o tempo todo, e segue o rastro sem bater na parede nem nele.
 #[test]
 fn chases_around_the_building() {
-    run("perseguicao", 20.0, "fn on_update(dt) { drive_path(\"heroi\", [[0, 0, 0], [0, 0, -50], [50, 0, -50], [50, 0, 0], [0, 0, 0]], 14); chase(\"policia\", \"heroi\"); }",
+    run("seguir_e_fugir", 20.0, "fn on_update(dt) { drive_path(\"heroi\", [[0, 0, 0], [0, 0, -50], [50, 0, -50], [50, 0, 0], [0, 0, 0]], 14); chase(\"policia\", \"heroi\"); }",
         &["going(\"heroi\") && going(\"policia\")", "distance(\"heroi\", \"policia\") < 22.0", "speed(\"heroi\") > 4.0", "speed(\"policia\") > 4.0"]);
 }
 

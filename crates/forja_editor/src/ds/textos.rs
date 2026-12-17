@@ -671,18 +671,6 @@ pub mod campo {
     pub const DURATION: Txt = Txt(["Duração", "Duração"]);
     /// `campo.autoplay`
     pub const AUTOPLAY: Txt = Txt(["Começa sozinho", "Começa sozinho"]);
-    /// `campo.follow_offset`
-    pub const FOLLOW_OFFSET: Txt = Txt(["Distância do alvo", "Offset from target"]);
-    /// `campo.follow_turn`
-    pub const FOLLOW_TURN: Txt = Txt(["Gira com o alvo", "Turns with target"]);
-    /// `campo.round`
-    pub const ROUND: Txt = Txt(["Redonda", "Round"]);
-    /// `campo.mirror`
-    pub const MIRROR: Txt = Txt(["Espelhada", "Mirrored"]);
-    /// `campo.border_color`
-    pub const BORDER_COLOR: Txt = Txt(["Cor da borda", "Border color"]);
-    /// `campo.resolution`
-    pub const RESOLUTION: Txt = Txt(["Resolução", "Resolution"]);
     /// `campo.tracks`
     pub const TRACKS: Txt = Txt(["Trilhas", "Trilhas"]);
     /// `campo.field`
@@ -709,6 +697,22 @@ pub mod campo {
     pub const COLOR_END: Txt = Txt(["Cor final", "Cor final"]);
     /// `campo.hit_ground`
     pub const HIT_GROUND: Txt = Txt(["Bate no chão", "Bate no chão"]);
+    /// `campo.on_floor`
+    pub const ON_FLOOR: Txt = Txt(["Nasce no chão", "Spawn on floor"]);
+    /// `campo.delay`
+    pub const DELAY: Txt = Txt(["Espera", "Delay"]);
+    /// `campo.on_hit`
+    pub const ON_HIT: Txt = Txt(["Ao bater", "On hit"]);
+    /// `campo.blink`
+    pub const BLINK: Txt = Txt(["Piscar", "Blink"]);
+    /// `campo.bolt`
+    pub const BOLT: Txt = Txt(["Vira raio", "Lightning bolt"]);
+    /// `campo.emit_from`
+    pub const EMIT_FROM: Txt = Txt(["Sai de", "Emit from"]);
+    /// `campo.rate_by_speed`
+    pub const RATE_BY_SPEED: Txt = Txt(["Pela velocidade", "Rate by speed"]);
+    /// `campo.inherit`
+    pub const INHERIT: Txt = Txt(["Leva movimento", "Inherit motion"]);
     /// `campo.color_mid`
     pub const COLOR_MID: Txt = Txt(["Cor do meio", "Cor do meio"]);
     /// `campo.turbulence`
@@ -1013,8 +1017,6 @@ pub mod comp {
     pub const VISUAL: Txt = Txt(["Visual", "Visual"]);
     /// `comp.camera_rig`
     pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
-    /// `comp.camera_view`
-    pub const CAMERA_VIEW: Txt = Txt(["Câmera na tela", "Camera on screen"]);
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.timeline`
@@ -1797,12 +1799,12 @@ pub mod opcao {
     pub const EXPLOSION: Txt = Txt(["Explosão", "Explosão"]);
     /// `opcao.water`
     pub const WATER: Txt = Txt(["Água", "Água"]);
-    /// `opcao.tire_smoke`
-    pub const TIRE_SMOKE: Txt = Txt(["Fumaça de pneu", "Fumaça de pneu"]);
+    /// `opcao.low_smoke`
+    pub const LOW_SMOKE: Txt = Txt(["Fumaça baixa", "Low smoke"]);
     /// `opcao.impact`
     pub const IMPACT: Txt = Txt(["Impacto", "Impacto"]);
-    /// `opcao.muzzle_flash`
-    pub const MUZZLE_FLASH: Txt = Txt(["Clarão de tiro", "Clarão de tiro"]);
+    /// `opcao.flash`
+    pub const FLASH: Txt = Txt(["Clarão", "Flash"]);
     /// `opcao.sparkle`
     pub const SPARKLE: Txt = Txt(["Brilho", "Brilho"]);
     /// `opcao.magic`
@@ -1817,10 +1819,32 @@ pub mod opcao {
     pub const FIREFLIES: Txt = Txt(["Vaga-lumes", "Vaga-lumes"]);
     /// `opcao.mist`
     pub const MIST: Txt = Txt(["Névoa", "Névoa"]);
-    /// `opcao.exhaust`
-    pub const EXHAUST: Txt = Txt(["Escapamento", "Escapamento"]);
+    /// `opcao.smoke_jet`
+    pub const SMOKE_JET: Txt = Txt(["Jato de fumaça", "Smoke jet"]);
+    /// `opcao.flame_jet`
+    pub const FLAME_JET: Txt = Txt(["Jato de chama", "Flame jet"]);
+    /// `opcao.contact_sparks`
+    pub const CONTACT_SPARKS: Txt = Txt(["Faíscas de contato", "Contact sparks"]);
+    /// `opcao.lightning`
+    pub const LIGHTNING: Txt = Txt(["Raio", "Lightning"]);
+    /// `opcao.ground_glow`
+    pub const GROUND_GLOW: Txt = Txt(["Brilho no chão", "Ground glow"]);
     /// `opcao.ring`
     pub const RING: Txt = Txt(["Anel", "Anel"]);
+    /// `opcao.tire_smoke`
+    pub const TIRE_SMOKE: Txt = Txt(["Fumaça baixa", "Fumaça baixa"]);
+    /// `opcao.muzzle_flash`
+    pub const MUZZLE_FLASH: Txt = Txt(["Clarão", "Clarão"]);
+    /// `opcao.exhaust`
+    pub const EXHAUST: Txt = Txt(["Jato de fumaça", "Jato de fumaça"]);
+    /// `opcao.object`
+    pub const OBJECT: Txt = Txt(["Do objeto", "Object"]);
+    /// `opcao.wheels`
+    pub const WHEELS: Txt = Txt(["Das rodas", "Wheels"]);
+    /// `opcao.wheel_slip`
+    pub const WHEEL_SLIP: Txt = Txt(["Das rodas que derrapam", "Slipping wheels"]);
+    /// `opcao.contacts`
+    pub const CONTACTS: Txt = Txt(["De onde encosta", "Contact points"]);
     /// `opcao.soft`
     pub const SOFT: Txt = Txt(["Ponto macio", "Ponto macio"]);
     /// `opcao.add`
@@ -3282,13 +3306,6 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.points", campo::POINTS),
     ("campo.duration", campo::DURATION),
     ("campo.autoplay", campo::AUTOPLAY),
-    ("comp.camera_view", comp::CAMERA_VIEW),
-    ("campo.follow_offset", campo::FOLLOW_OFFSET),
-    ("campo.follow_turn", campo::FOLLOW_TURN),
-    ("campo.round", campo::ROUND),
-    ("campo.mirror", campo::MIRROR),
-    ("campo.border_color", campo::BORDER_COLOR),
-    ("campo.resolution", campo::RESOLUTION),
     ("comp.timeline", comp::TIMELINE),
     ("campo.tracks", campo::TRACKS),
     ("campo.field", campo::FIELD),
@@ -3335,9 +3352,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.rain", opcao::RAIN),
     ("opcao.explosion", opcao::EXPLOSION),
     ("opcao.water", opcao::WATER),
-    ("opcao.tire_smoke", opcao::TIRE_SMOKE),
+    ("opcao.low_smoke", opcao::LOW_SMOKE),
     ("opcao.impact", opcao::IMPACT),
-    ("opcao.muzzle_flash", opcao::MUZZLE_FLASH),
+    ("opcao.flash", opcao::FLASH),
     ("opcao.sparkle", opcao::SPARKLE),
     ("opcao.magic", opcao::MAGIC),
     ("opcao.heal", opcao::HEAL),
@@ -3345,13 +3362,32 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.leaves", opcao::LEAVES),
     ("opcao.fireflies", opcao::FIREFLIES),
     ("opcao.mist", opcao::MIST),
-    ("opcao.exhaust", opcao::EXHAUST),
+    ("opcao.smoke_jet", opcao::SMOKE_JET),
+    ("opcao.flame_jet", opcao::FLAME_JET),
+    ("opcao.contact_sparks", opcao::CONTACT_SPARKS),
+    ("opcao.lightning", opcao::LIGHTNING),
+    ("opcao.ground_glow", opcao::GROUND_GLOW),
     ("opcao.ring", opcao::RING),
+    ("opcao.tire_smoke", opcao::TIRE_SMOKE),
+    ("opcao.muzzle_flash", opcao::MUZZLE_FLASH),
+    ("opcao.exhaust", opcao::EXHAUST),
     ("campo.wind", campo::WIND),
     ("campo.max_particles", campo::MAX_PARTICLES),
     ("campo.burst", campo::BURST),
     ("campo.color_end", campo::COLOR_END),
     ("campo.hit_ground", campo::HIT_GROUND),
+    ("campo.on_floor", campo::ON_FLOOR),
+    ("campo.delay", campo::DELAY),
+    ("campo.on_hit", campo::ON_HIT),
+    ("campo.blink", campo::BLINK),
+    ("campo.bolt", campo::BOLT),
+    ("campo.emit_from", campo::EMIT_FROM),
+    ("campo.rate_by_speed", campo::RATE_BY_SPEED),
+    ("campo.inherit", campo::INHERIT),
+    ("opcao.object", opcao::OBJECT),
+    ("opcao.wheels", opcao::WHEELS),
+    ("opcao.wheel_slip", opcao::WHEEL_SLIP),
+    ("opcao.contacts", opcao::CONTACTS),
     ("campo.color_mid", campo::COLOR_MID),
     ("campo.turbulence", campo::TURBULENCE),
     ("campo.light", campo::LIGHT),

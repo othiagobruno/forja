@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 /// Cor a partir de #rrggbb (so para os degrades desta tela).
 const fn hx(v: u32) -> Color32 { Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8) }
 
-/// Pasta com a casa do usuario trocada por "~" e o meio cortado quando e comprida: `~/…/projects/ilha`.
+/// Pasta com a casa do usuario trocada por "~" e o meio cortado quando e comprida: `~/…/testes/basico`.
 pub(crate) fn short_path(p: &Path) -> String {
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let s = match home.as_deref().and_then(|h| p.strip_prefix(h).ok()) {
@@ -269,15 +269,15 @@ mod tests {
         assert_eq!(ago(5 * 86_400), "há 5 dias");
         let home = std::env::var("HOME").unwrap();
         assert_eq!(short_path(Path::new(&format!("{home}/Jogos/carro"))), "~/Jogos/carro");
-        assert_eq!(short_path(Path::new(&format!("{home}/Desktop/projetos/forja/crates/forja_editor/projects/ilha"))), "~/…/projects/ilha");
+        assert_eq!(short_path(Path::new(&format!("{home}/Desktop/projetos/forja/crates/forja_editor/testes/basico"))), "~/…/testes/basico");
     }
     #[test]
     fn pacote_acompanha_o_nome_ate_mexer() {
-        let mut ed = Ed { recent: vec![], new_name: "Ilha das Moedas".into(), ..Default::default() };
-        assert_eq!(ed.new_bundle_id(), "com.estudio.ilhadasmoedas");
-        ed.new_bundle = Some("com.bruno.ilha".into());
+        let mut ed = Ed { recent: vec![], new_name: "Meu Jogo".into(), ..Default::default() };
+        assert_eq!(ed.new_bundle_id(), "com.estudio.meujogo");
+        ed.new_bundle = Some("com.estudio.outro".into());
         ed.new_name = "Outro".into();
-        assert_eq!(ed.new_bundle_id(), "com.bruno.ilha");
+        assert_eq!(ed.new_bundle_id(), "com.estudio.outro");
         assert!(forja_core::project::bundle_id_problem(&ed.new_bundle_id()).is_none());
     }
 }

@@ -469,7 +469,7 @@ pub struct CameraRig {
     /// alvo: [0, 2.5, 7] = 7 m atras e 2,5 m acima
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<V3>,
-    /// Fica atras do alvo e gira junto quando ele vira (camera de perseguicao de carro)
+    /// Fica atras do alvo e gira junto quando ele vira (camera que segue por tras)
     pub behind: bool,
     /// Com behind: segundos para a camera acompanhar a virada do alvo. Maior = mais atraso na curva
     pub turn_smooth: f32,

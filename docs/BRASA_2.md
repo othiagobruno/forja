@@ -88,7 +88,7 @@ Nada de título repetido: a aba já diz o nome; o cabeçalho do painel só tem a
 
 ### 2.4 Botões e organização da toolbar
 ```
-[● ● ●]  Ilha das Moedas ▾ / main ▾   ↶ ↷          [ ▶ ❚❚ ■ ]          ⬆ Gerar app   ✦ IA   ⚙
+[● ● ●]  Meu Jogo ▾ / main ▾   ↶ ↷          [ ▶ ❚❚ ■ ]          ⬆ Gerar app   ✦ IA   ⚙
  78 px   projeto / cena (breadcrumb)  desfazer   grupo central fixo      ações à direita (ghost)
 ```
 - Variantes: `primary` (acento, 1 por tela), `secondary` (preenchido `bg.input`), `ghost` (sem

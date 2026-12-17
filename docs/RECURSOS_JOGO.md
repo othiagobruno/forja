@@ -26,18 +26,17 @@ Quem pesa mais, e como ficar leve:
 - **Música (§11):** depois da CPU parada; tocar não pode subir a CPU com o jogo parado.
 - **Vários idiomas (§10):** carrega só o idioma em uso e o base.
 
-Referência: os jogos da BrunoGames em `/Users/thiago/Desktop/jogos`. A coluna "Usado em" mostra
-qual jogo precisa do recurso.
+A coluna "Serve para" mostra exemplos de uso em qualquer gênero.
 
-| # | Recurso | Dono | Usado em |
+| # | Recurso | Dono | Serve para |
 |---|---|---|---|
-| 1 | Animação de personagem | Dev Senior | TCR (pedestres, piloto), Car Racing (piloto vivo) |
+| 1 | Animação de personagem | Dev Senior | personagens, criaturas e pilotos |
 | 2 | Telas do jogo | André (runtime), Fernanda (editor) | todos: loja, mapa de fases, pausa, vitória, perfil |
 | 3 | Ganhar dinheiro | Mateus (nativo), Caio (script) | todos (ver `SERVICOS_MOBILE.md`) |
-| 4 | 2D: quadro a quadro, espelhar, mapa de blocos | Dev Senior (runtime), Fernanda (pincel) | Car Racing (2D), puzzles |
-| 5 | Inimigos que acham caminho | Dev Senior | TCR (pedestres, polícia) |
+| 4 | 2D: quadro a quadro, espelhar, mapa de blocos | Dev Senior (runtime), Fernanda (pincel) | jogos 2D e puzzles |
+| 5 | Inimigos que acham caminho | Dev Senior | inimigos, multidões e veículos da máquina |
 | 6 | Vibração | Mateus | todos (combo, vitória, batida) |
-| 7 | Cenário grande (terreno e LOD) | André | TCR (cidade aberta) |
+| 7 | Cenário grande (terreno e LOD) | André | mundos abertos |
 
 A numeração é a do `ROADMAP.md`.
 
@@ -214,12 +213,11 @@ Aprovado pelo Rodrigo em 16/12 (proposta desta seção, agora itens 8 a 11 do `R
 
 ---
 
-# Peças genéricas: critérios de aceite (`TCR.md`)
+# Peças genéricas: critérios de aceite (`PECAS_GENERICAS.md`)
 
-Versão 3, 17/12/2026. Plano e donos: `docs/TCR.md` (Rodrigo). **Regra do usuário (`AGENTS.md`): o Forja é
+Versão 3, 17/12/2026. Plano e donos: `docs/PECAS_GENERICAS.md` (Rodrigo). **Regra do usuário (`AGENTS.md`): o Forja é
 genérico e configurável para qualquer jogo, e nada de jogo específico entra no repositório** (nem em `crates/`,
-nem em `projects/`, nem em testes). Um jogo de verdade serviu de lista de necessidades; cada item abaixo é uma
-peça que serve a qualquer gênero. O que for de um jogo só (efeitos, telas, câmeras e regras dele) mora no
+nem em `projects/`, nem em testes). Cada item abaixo é uma peça que serve a qualquer gênero. O que for de um jogo só (efeitos, telas, câmeras e regras dele) mora no
 repositório desse jogo, feito com scripts, dados e presets em cima destas peças.
 
 **Valem para todos os itens T1 a T19** (além da regra para todo recurso, no topo deste arquivo):
@@ -230,8 +228,8 @@ repositório desse jogo, feito com scripts, dados e presets em cima destas peça
 - [ ] **Biblioteca é dado:** estilos, materiais e partículas prontos são arquivos que o editor copia para o projeto;
       a engine só lê o formato, e o jogo edita a sua cópia. A biblioteca só tem coisas neutras.
 - [ ] **Prova numa cena de teste neutra** (em `tests/` ou num projeto de exemplo neutro, como `veiculo`, `materiais`,
-      `telas`, `som`, `camera`), que roda no `run` com `expect` e fotos. Os exemplos de hoje (ilha, parque,
-      perseguicao, garagem) ficam como estão até o usuário decidir; ninguém aumenta eles.
+      `telas`, `som`, `camera`), que roda no `run` com `expect` e fotos. Os jogos de exemplo ficam fora do
+      repositório, em `../forja-exemplos`.
 - [ ] Commit cita `make leve` (e `forja bench grande` quando mexe no jogo) antes e depois; não pode piorar.
 - [ ] A IA usa a peça pelo MCP sem ajuda; o manual mostra exemplos de mais de um gênero.
 - [ ] Erro de quem faz o jogo vira Problema e linha no Console com o conserto; o jogo não para.

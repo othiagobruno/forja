@@ -3,7 +3,7 @@
 A Google Play só aceita o pacote do jogo (arquivo **AAB**) assinado com uma chave sua, a **chave de
 envio**. Você cria essa chave uma vez e usa em todas as versões do mesmo jogo. Leva 10 minutos.
 
-> Se você já publica jogos na Play (como os da BrunoGames), pode já ter uma chave de envio. Use a
+> Se você já publica jogos na Play , pode já ter uma chave de envio. Use a
 > mesma **só** se for o mesmo app (mesmo id do pacote). Para um jogo novo, crie uma nova.
 
 ## 1. Criar a chave

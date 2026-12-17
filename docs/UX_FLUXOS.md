@@ -6,7 +6,7 @@ Textos citados entre crases (`inicio.criar`) são chaves de `TEXTOS.md`.
 ## 0. Para quem e para quê
 
 **Pessoa principal:** quem cria jogos de celular com ajuda de uma IA e **não programa**
-(pense na BrunoGames: puzzle, match-3, corrida 2D). A IA faz o grosso pelo MCP; o editor serve
+(puzzle, match-3, corrida 2D). A IA faz o grosso pelo MCP; o editor serve
 para **ver, ajustar, jogar e gerar o app**, e para desfazer o que a IA fez.
 
 **Pessoa secundária:** quem programa e quer abrir um script, achar um erro e corrigir rápido.
@@ -75,7 +75,7 @@ de conexão da IA (ver risco R1 no fim).
 
 ### Critérios de aceite
 - [ ] Botão Criar desativado com nome vazio ou só com símbolos; dica `inicio.novo.nome_invalido` explica por quê.
-- [ ] Nome com acento e espaço ("Ilha das Moedas") vira pasta `ilhadasmoedas` e id `com.estudio.ilhadasmoedas`, mostrados como prévia discreta abaixo do campo (`inicio.novo.previa`).
+- [ ] Nome com acento e espaço ("Meu Jogo") vira pasta `meujogo` e id `com.estudio.meujogo`, mostrados como prévia discreta abaixo do campo (`inicio.novo.previa`).
 - [ ] Pasta escolhida que já tem projeto: mostra `erro.projeto_ja_existe` e oferece `inicio.abrir_existente`.
 - [ ] Recentes em cartões (nome, pasta encurtada, data da última abertura), no máximo 8, o mais recente primeiro.
 - [ ] Enter no campo de nome = Criar. ⌘O = Abrir. ⌘K funciona aqui também.
@@ -85,7 +85,7 @@ de conexão da IA (ver risco R1 no fim).
 - [ ] (Brasa 2) Recentes em lista simples, sem repetir o nome: nome, pasta em `text.muted` e tempo relativo (`tempo.*`: "há 2 horas").
 
 **v1:** criar em branco, abrir, recentes, remover recente, prévia do id, 3 cartões.
-**Fase 2:** modelos (2D, puzzle, corrida, a partir dos jogos de exemplo), novidades da versão, abrir exemplo "Ilha das Moedas" com um clique.
+**Fase 2:** modelos (2D, puzzle, corrida, a partir dos jogos de exemplo), novidades da versão, abrir exemplo "Meu Jogo" com um clique.
 
 ---
 
@@ -102,7 +102,7 @@ de conexão da IA (ver risco R1 no fim).
 ### Critérios de aceite
 - [ ] (Brasa 2) Jogar, Pausar e Parar num grupo de 3 ícones fixo no centro da toolbar, sem texto, com dica e atalho (`barra.*.dica`). Jogando, o Jogar fica verde e o Parar ativo.
 - [ ] (Brasa 2) Progresso de "Gerar app" aparece na barra de status (`status.gerando_progresso`), nunca na toolbar.
-- [ ] (Brasa 2) Projeto e cena como trilha ("Ilha das Moedas / main"), cada parte com menu.
+- [ ] (Brasa 2) Projeto e cena como trilha ("Meu Jogo / main"), cada parte com menu.
 - [ ] Jogar com erros na cena: não roda, abre Problemas e mostra `toast.corrija_antes_de_jogar` com a contagem.
 - [ ] Jogar salva antes os scripts abertos não salvos (hoje não salva: o jogo roda a versão antiga). Dono: Caio.
 - [ ] Status bar mostra: modo (`status.editando` / `status.jogando` / `status.pausado`), cena e número de objetos, avisos e erros (clicável → Problemas), estado da IA, FPS quando jogando.

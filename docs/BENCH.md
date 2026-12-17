@@ -6,7 +6,7 @@ comparação com o Unity também de 16/12/2026, mais abaixo.
 ## Como medir
 ```sh
 # Editor (abre uma cópia da Ilha; a janela não pode estar em uso por outro teste)
-FORJA_EDITOR_SUITE=bench FORJA_EDITOR_TEST=/tmp/saida target/debug/forja_editor projects/ilha
+FORJA_EDITOR_SUITE=bench FORJA_EDITOR_TEST=/tmp/saida target/debug/forja_editor testes/basico
 # cada medida sai como "MEDIDA {...}" e em /tmp/saida/manifest.json (campo bench)
 # Runtime sem janela, cena de estresse
 target/debug/forja bench            # 1500 objetos, 600 corpos, 300 scripts, 600 quadros

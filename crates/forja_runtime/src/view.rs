@@ -1,4 +1,4 @@
-//! Camera extra numa imagem da tela (`camera_view`, docs/TCR.md item 11): retrovisor, mapa visto de cima, camera de
+//! Camera extra numa imagem da tela (`camera_view`, docs/PECAS_GENERICAS.md item 11): retrovisor, mapa visto de cima, camera de
 //! seguranca, janela dentro da tela. A camera aponta para onde o objeto dela aponta; com `follow`, acompanha outro
 //! objeto a uma distancia, girando junto ou nao.
 //!

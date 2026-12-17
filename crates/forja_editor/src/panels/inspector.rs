@@ -169,11 +169,11 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
 /// Miniaturas dos estilos (112 px, fundo #121316), geradas pelo Codex
 /// (assets/particulas/ORIGEM.md). Embutidas: a galeria nao le disco.
 macro_rules! thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/particulas/", $n, ".png")) as &[u8])),*] } }
-const THUMBS: [(&str, &[u8]); 18] = thumbs!("fire", "smoke", "sparks", "dust", "rain", "explosion", "water", "tire_smoke", "impact", "muzzle_flash", "sparkle", "magic", "heal", "snow", "leaves", "fireflies", "mist", "exhaust");
+const THUMBS: [(&str, &[u8]); 18] = thumbs!("fire", "smoke", "sparks", "dust", "rain", "explosion", "water", "low_smoke", "impact", "flash", "sparkle", "magic", "heal", "snow", "leaves", "fireflies", "mist", "smoke_jet");
 
 /// Galeria dos estilos de particulas: um quadradinho com as cores de cada estilo (do nascer ao sumir) e o
 /// nome embaixo. Desenho parado, sem animar (LEVE). Devolve o estilo clicado.
-fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<&'static str> {
+fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<String> {
     const TILE: f32 = 56.0;
     let rgba = |c: Option<&String>, min_a: f32| c.and_then(|c| forja_core::parse_color(c)).map(|[r, g, b, a]| Color32::from_rgba_unmultiplied((r * 255.0) as u8, (g * 255.0) as u8, (b * 255.0) as u8, (a.max(min_a) * 255.0) as u8));
     let mut pick = None;
@@ -181,8 +181,13 @@ fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<&'static str> {
     ui.add_space(space::S4);
     let cols = ((ui.available_width() + space::S4) / (TILE + space::S4)).floor().max(1.0) as usize;
     egui::Grid::new("galeria-particulas").spacing([space::S4, space::S4]).show(ui, |ui| {
-        for (i, p) in forja_core::ParticlePreset::ALL.iter().enumerate() {
-            let (key, d) = (p.name(), p.def());
+        // Efeitos do projeto (particles/) primeiro, depois os da biblioteca que o projeto ainda nao tem.
+        let mut keys = forja_core::particles::project_names();
+        let lib: Vec<String> = forja_core::particles::library_names().into_iter().map(String::from).filter(|n| !keys.contains(n)).collect();
+        keys.extend(lib);
+        for (i, key) in keys.iter().enumerate() {
+            let Some(d) = forja_core::particles::preset(key).map(|p| p.layers[0].clone()) else { continue };
+            let key = key.as_str();
             let (rect, r) = ui.allocate_exact_size(egui::vec2(TILE, TILE + 14.0), egui::Sense::click());
             let on = cur == Some(key);
             let tile = egui::Rect::from_min_size(rect.min, egui::vec2(TILE, TILE));
@@ -202,7 +207,7 @@ fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<&'static str> {
             job.wrap = egui::text::TextWrapping { max_width: TILE, max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
             let g = ui.fonts_mut(|fo| fo.layout_job(job));
             pa.galley(egui::pos2(tile.center().x - g.size().x / 2.0, tile.bottom() + 1.0), g, fg);
-            if r.on_hover_text(option(key)).clicked() && !on { pick = Some(key); }
+            if r.on_hover_text(option(key)).clicked() && !on { pick = Some(key.to_string()); }
             if (i + 1) % cols == 0 { ui.end_row(); }
         }
     });
@@ -717,7 +722,7 @@ mod tests {
     fn particulas_gravam_so_o_que_difere_do_estilo() {
         let all = |v: Value| { let p: forja_core::Particles = serde_json::from_value(v).unwrap(); match forja_core::Particles::serialize(&p, serde_json::value::Serializer) { Ok(Value::Object(m)) => m, _ => panic!() } };
         let fire = all(json!({"preset": "fire"}));
-        assert_eq!(fire["rate"], json!(forja_core::ParticlePreset::Fire.def().rate), "campo fora do arquivo mostra o do estilo");
+        assert_eq!(fire["rate"], json!(forja_core::particles::preset("fire").unwrap().layers[0].rate), "campo fora do arquivo mostra o do estilo");
         let mut m = fire.clone();
         m.insert("size".into(), json!(0.5));
         assert_eq!(particles_saved(Some(json!("fire")), m), Some(json!({"preset": "fire", "size": 0.5})));

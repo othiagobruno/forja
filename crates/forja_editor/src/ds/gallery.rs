@@ -20,7 +20,7 @@ pub fn show(ui: &mut Ui) {
                 row(ui, "IconButton", s, |ui, s| { ui.add(icon_button(icons::UNDO, "Desfazer").force(s)); ui.add(icon_button(icons::REDO, "Refazer").force(s)); });
             });
             group(ui, "Campos", |ui, s| {
-                row(ui, "TextField", s, |ui, s| { let mut t = if s == State::Normal { String::new() } else { "Ilha das Moedas".into() }; ui.add(TextField::new(&mut t).hint("Nome do jogo").width(170.0).force(s)); });
+                row(ui, "TextField", s, |ui, s| { let mut t = if s == State::Normal { String::new() } else { "Meu Jogo".into() }; ui.add(TextField::new(&mut t).hint("Nome do jogo").width(170.0).force(s)); });
                 row(ui, "Switch", s, |ui, s| { let (mut a, mut b) = (true, false); ui.add(Switch::new(&mut a, "Ligado").force(s)); ui.add(Switch::new(&mut b, "Desligado").force(s)); });
             });
             group(ui, "Valores", |ui, s| {

@@ -262,3 +262,22 @@ em etapas.
 | `campo.unlit` | Unlit | |
 | `problema.materials_no_model` | {objeto} has Materials by part but no 3D Model or 3D Shape. | |
 | `conserto.materials_no_model` | Move the Materials by part to the model object. | |
+| `opcao.low_smoke` | Low smoke | |
+| `opcao.flash` | Flash | |
+| `opcao.smoke_jet` | Smoke jet | |
+| `opcao.flame_jet` | Flame jet | |
+| `opcao.contact_sparks` | Contact sparks | |
+| `opcao.lightning` | Lightning | |
+| `opcao.ground_glow` | Ground glow | |
+| `campo.on_floor` | Spawn on floor | |
+| `campo.delay` | Delay | |
+| `campo.on_hit` | On hit | |
+| `campo.blink` | Blink | |
+| `campo.bolt` | Lightning bolt | |
+| `campo.emit_from` | Emit from | |
+| `campo.rate_by_speed` | Rate by speed | |
+| `campo.inherit` | Inherit motion | |
+| `opcao.object` | Object | |
+| `opcao.wheels` | Wheels | |
+| `opcao.wheel_slip` | Slipping wheels | |
+| `opcao.contacts` | Contact points | |

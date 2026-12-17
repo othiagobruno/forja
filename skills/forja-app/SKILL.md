@@ -29,7 +29,7 @@ por enquanto só o logo (a cor entra com o projeto Xcode). Abertura animada ou c
 cena do jogo como `start_scene`, com um script que chama `load_scene("<cena do jogo>")`.
 
 ## Nome por idioma
-`"names": {"en": "Coin Island", "es": "Isla de Monedas"}`: o celular mostra o nome no idioma dele; sem o
+`"names": {"en": "My Game", "es": "Mi Juego"}`: o celular mostra o nome no idioma dele; sem o
 idioma, vale `name`.
 
 ## Ajustes do Android (`android`) e do iPhone (`ios`)

@@ -65,7 +65,7 @@ pub enum VisualPreset {
     Proprio,
     Dia,
     PorDoSol,
-    /// Sol baixo e dourado, antes do por do sol: bom para perseguicao e cenas de acao
+    /// Sol baixo e dourado, antes do por do sol: bom para cenas de acao
     FimDeTarde,
     Noite,
     Retro,

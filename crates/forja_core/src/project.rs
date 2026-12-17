@@ -52,7 +52,7 @@ pub fn png_size(b: &[u8]) -> Option<(u32, u32)> {
 pub fn check(root: &Path, p: &Project) -> Vec<Issue> {
     let mut v = Vec::new();
     let name = p.name.trim();
-    if name.is_empty() { v.push(issue("name", "o nome esta vazio", "De um nome ao jogo, como 'Ilha das Moedas'")); }
+    if name.is_empty() { v.push(issue("name", "o nome esta vazio", "De um nome ao jogo, como 'Meu Jogo'")); }
     else if name.chars().count() > 50 { v.push(issue("name", "nome longo demais (mais de 50 letras)", "Use um nome curto: embaixo do icone cabem cerca de 12 letras")); }
     if let Some(m) = bundle_id_problem(&p.bundle_id) {
         v.push(issue("bundle_id", format!("id do pacote '{}' invalido: {m}", p.bundle_id), "Use o formato com.estudio.jogo: letras minusculas, numeros e pontos, sem palavras reservadas como new ou class"));
