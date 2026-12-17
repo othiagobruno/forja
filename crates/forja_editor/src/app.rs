@@ -154,6 +154,7 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
         match ed.tab { Tab::Scene => viewport::scene(ui, ed, &mut st), Tab::Game => viewport::game(ui, ed, &mut st), Tab::Code => code(ui, ed) }
     });
     if ed.show_ai { ai_window(&ctx, ed); }
+    crate::panels::project::show(&ctx, ed);
 }
 
 /// Tira da fila a primeira tecla `k` com exatamente os modificadores `m`. O egui aceita Shift e Option

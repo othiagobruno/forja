@@ -10,6 +10,7 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
     let full = ui.max_rect();
     ui.horizontal_centered(|ui| {
         ui.menu_button(RichText::new(name.as_str()).strong(), |ui| {
+            if ui.button(crate::ds::textos::proj::TITULO).clicked() { super::project::open(ed); }
             if ui.button("Abrir outro projeto…").clicked() { pick(ed, false); }
             if ui.button("Tela inicial").clicked() { ed.commit(true); ed.acts.push(Act::Stop); ed.doc = None; }
         });

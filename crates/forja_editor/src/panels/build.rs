@@ -1,7 +1,7 @@
 //! Painel Build (aba do painel de baixo): escolher o alvo, gerar o app com progresso e log ao vivo,
 //! conferir as ferramentas do computador (`forja doctor`) e abrir o resultado.
 //! O trabalho pesado roda no `forja build --stream`, fora da janela; aqui so chegam os eventos.
-use crate::{app::cli, doc::*, ds::{fonts::semibold, icons::{self, icon}, textos::{build as tx, preencher}, tokens::{color as c, space, text}, widgets::{Button, Segmented, Tone, chip}}};
+use crate::{app::cli, doc::*, ds::{fonts::semibold, icons::{self, icon}, textos::{build as tx, plural, preencher}, tokens::{color as c, space, text}, widgets::{Button, Segmented, Tone, chip}}};
 use bevy_egui::egui::{self, Align, Layout, RichText};
 use serde_json::{Value, json};
 use std::{collections::VecDeque, io::{BufRead, BufReader}, process::{Command, Stdio}, sync::{Mutex, mpsc::{Receiver, channel}}, time::Instant};
@@ -34,7 +34,7 @@ fn spawn(args: Vec<String>) -> Receiver<Value> {
     let (tx, rx) = channel();
     std::thread::spawn(move || {
         let child = Command::new(cli()).args(&args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
-        let mut child = match child { Ok(c) => c, Err(e) => { let _ = tx.send(json!({"ok": false, "error": format!("nao deu para abrir a CLI {}: {e}", cli().display())})); return; } };
+        let mut child = match child { Ok(c) => c, Err(e) => { let _ = tx.send(json!({"ok": false, "error": format!("{} {e}", preencher(tx::ERRO_CLI_NAO_ABRIU, &[("caminho", &cli().display())]))})); return; } };
         let mut got = false;
         for l in BufReader::new(child.stdout.take().unwrap()).lines().map_while(Result::ok) {
             let v: Value = serde_json::from_str(&l).unwrap_or_else(|_| json!({"event": "log", "line": l}));
@@ -42,7 +42,7 @@ fn spawn(args: Vec<String>) -> Receiver<Value> {
             if tx.send(v).is_err() { return; }
         }
         let err = child.wait_with_output().map(|o| String::from_utf8_lossy(&o.stderr).trim().to_string()).unwrap_or_default();
-        if !got { let _ = tx.send(json!({"ok": false, "error": if err.is_empty() { "a CLI terminou sem resposta".into() } else { err }})); }
+        if !got { let _ = tx.send(json!({"ok": false, "error": if err.is_empty() { tx::ERRO_CLI_SEM_RESPOSTA.into() } else { err }})); }
     });
     rx
 }
@@ -94,15 +94,17 @@ pub fn poll(ed: &mut Ed) {
     }
 }
 
-fn time(s: u64) -> String { if s < 60 { format!("{s} s") } else { format!("{} min {:02} s", s / 60, s % 60) } }
-fn mb(v: &Value) -> String { format!("{:.1} MB", v["bytes"].as_f64().unwrap_or(0.0) / 1_000_000.0) }
+fn time(s: u64) -> String {
+    if s < 60 { preencher(tx::TEMPO_SEG, &[("s", &s)]) } else { preencher(tx::TEMPO_MIN, &[("m", &(s / 60)), ("s", &format!("{:02}", s % 60))]) }
+}
+fn mb(v: &Value) -> String { preencher(tx::TAMANHO, &[("n", &format!("{:.1}", v["bytes"].as_f64().unwrap_or(0.0) / 1_000_000.0).replace('.', ","))]) }
 /// Primeira linha util do erro, ou quantos problemas impediram o build.
 fn headline(v: &Value) -> String {
-    if let Some(n) = v["issues"].as_array().map(Vec::len).filter(|n| *n > 0) { return format!("{n} problema(s) para resolver antes"); }
-    v["error"].as_str().and_then(|e| e.lines().next()).unwrap_or("erro desconhecido").to_string()
+    if let Some(n) = v["issues"].as_array().map(Vec::len).filter(|n| *n > 0) { return preencher(plural(n, tx::PROBLEMAS_ANTES_UM, tx::PROBLEMAS_ANTES_VARIOS), &[("n", &n)]); }
+    v["error"].as_str().and_then(|e| e.lines().next()).unwrap_or(tx::ERRO_DESCONHECIDO).to_string()
 }
 fn stage_name(s: &str) -> &str {
-    match s { "validate" => "conferir o projeto", "environment" => "ferramentas do computador", "package" => "montar o pacote", "compile" => "compilar", "gradle" => "Gradle", "sign" => "assinar", s => s }
+    match s { "validate" => tx::ETAPA_NOME_VALIDATE, "environment" => tx::ETAPA_NOME_ENVIRONMENT, "package" => tx::ETAPA_NOME_PACKAGE, "compile" => tx::ETAPA_NOME_COMPILE, "gradle" => tx::ETAPA_NOME_GRADLE, "sign" => tx::ETAPA_NOME_SIGN, s => s }
 }
 /// Abre no Finder (ou no gerenciador de arquivos) mostrando o arquivo.
 fn reveal(p: &str) {
@@ -134,7 +136,7 @@ pub fn show(ui: &mut egui::Ui, ed: &mut Ed) {
         let mut t = ed.build.target;
         ui.add_enabled_ui(!running, |ui| ui.add(Segmented::new(&mut t, &opts)));
         ed.build.target = t;
-        if ui.add(Button::primary("Gerar").icon(icons::HAMMER).enabled(!running && ed.doc.is_some())).clicked() { start(ed, t); }
+        if ui.add(Button::primary(tx::GERAR).icon(icons::HAMMER).enabled(!running && ed.doc.is_some())).clicked() { start(ed, t); }
         if let Some(r) = &ed.build.run {
             ui.add(egui::ProgressBar::new(r.progress).desired_width(220.0).show_percentage());
             ui.label(RichText::new(&r.label).size(text::SMALL).color(c::TEXT_SECONDARY));
@@ -143,7 +145,7 @@ pub fn show(ui: &mut egui::Ui, ed: &mut Ed) {
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let busy = ed.build.env_rx.is_some();
-            if ui.add(Button::new(if busy { tx::AMBIENTE_CHECANDO } else { "Conferir de novo" }).icon(icons::ARROW_CLOCKWISE).enabled(!busy)).on_hover_text("Confere SDK do Android, NDK, Java, Xcode e o Rust").clicked() { check_env(ed); }
+            if ui.add(Button::new(if busy { tx::AMBIENTE_CHECANDO } else { tx::AMBIENTE_CONFERIR_DE_NOVO }).icon(icons::ARROW_CLOCKWISE).enabled(!busy)).on_hover_text(tx::AMBIENTE_CONFERIR_DICA).clicked() { check_env(ed); }
         });
     });
     ui.add_space(space::S8);
@@ -169,7 +171,7 @@ fn environment(ui: &mut egui::Ui, ed: &Ed) {
             ui.horizontal(|ui| {
                 ui.label(icon(glyph).color(ink));
                 ui.label(RichText::new(ch["label"].as_str().unwrap_or("")).size(text::SMALL).color(c::TEXT_PRIMARY));
-                if !required { ui.label(muted("opcional")); }
+                if !required { ui.label(muted(tx::AMBIENTE_OPCIONAL)); }
             });
             ui.indent(ch["id"].as_str().unwrap_or(""), |ui| {
                 ui.label(muted(ch["detail"].as_str().unwrap_or("")));
@@ -187,19 +189,19 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
         if v["ok"] == true {
             let file = v["apk"].as_str().or(v["app"].as_str()).unwrap_or("");
             ui.horizontal(|ui| {
-                chip(ui, "pronto", Tone::Success);
-                ui.label(RichText::new(format!("{name}, {} em {}", mb(v), time(d.secs))).size(text::SMALL).color(c::TEXT_PRIMARY));
+                chip(ui, tx::CHIP_PRONTO, Tone::Success);
+                ui.label(RichText::new(preencher(tx::RESULTADO, &[("alvo", &name), ("tamanho", &mb(v)), ("tempo", &time(d.secs))])).size(text::SMALL).color(c::TEXT_PRIMARY));
             });
             ui.horizontal(|ui| {
-                if ui.add(Button::new("Abrir pasta").icon(icons::FOLDER_OPEN)).clicked() { reveal(file); }
-                if let Some(log) = v["log"].as_str() && ui.add(Button::new("Abrir log").icon(icons::FILE_TEXT)).clicked() { open(log); }
-                if let Some(next) = v["next"].as_str() && ui.add(Button::new("Copiar comando de instalar").icon(icons::COPY)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
+                if ui.add(Button::new(tx::ABRIR_PASTA).icon(icons::FOLDER_OPEN)).clicked() { reveal(file); }
+                if let Some(log) = v["log"].as_str() && ui.add(Button::new(tx::ABRIR_REGISTRO).icon(icons::FILE_TEXT)).clicked() { open(log); }
+                if let Some(next) = v["next"].as_str() && ui.add(Button::new(tx::COPIAR_INSTALAR).icon(icons::COPY)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
             });
         } else {
             ui.horizontal(|ui| {
-                chip(ui, "falhou", Tone::Danger);
-                ui.label(RichText::new(format!("{name}: {}", stage_name(v["stage"].as_str().unwrap_or("")))).size(text::SMALL).color(c::TEXT_PRIMARY));
-                if let Some(log) = v["log"].as_str() && ui.add(Button::new("Abrir log").icon(icons::FILE_TEXT)).clicked() { open(log); }
+                chip(ui, tx::CHIP_FALHOU, Tone::Danger);
+                ui.label(RichText::new(preencher(tx::PAROU_NA_ETAPA, &[("alvo", &name), ("etapa", &stage_name(v["stage"].as_str().unwrap_or("")))])).size(text::SMALL).color(c::TEXT_PRIMARY));
+                if let Some(log) = v["log"].as_str() && ui.add(Button::new(tx::ABRIR_REGISTRO).icon(icons::FILE_TEXT)).clicked() { open(log); }
             });
             for i in v["issues"].as_array().into_iter().flatten() {
                 let what = i["label"].as_str().or(i["field"].as_str()).or(i["object"].as_str()).unwrap_or("");
@@ -214,7 +216,7 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
     let frame = egui::Frame::new().fill(c::BG_INPUT).stroke(egui::Stroke::new(1.0, c::BORDER_SUBTLE)).corner_radius(6).inner_margin(space::S8);
     frame.show(ui, |ui| {
         egui::ScrollArea::both().id_salt("build-log").auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
-            if ed.build.lines.is_empty() { ui.label(muted("O log do build aparece aqui.")); }
+            if ed.build.lines.is_empty() { ui.label(muted(tx::REGISTRO_VAZIO)); }
             for l in &ed.build.lines {
                 let low = l.to_lowercase();
                 let ink = if low.starts_with("error") || low.contains("falhou") { c::DANGER } else if low.starts_with("warning") || low.starts_with("aviso") { c::WARNING } else { c::TEXT_SECONDARY };
@@ -231,8 +233,10 @@ mod tests {
     fn textos_do_resultado() {
         assert_eq!(time(45), "45 s");
         assert_eq!(time(125), "2 min 05 s");
-        assert_eq!(mb(&json!({"bytes": 83_956_434})), "84.0 MB");
-        assert_eq!(headline(&json!({"issues": [{}, {}]})), "2 problema(s) para resolver antes");
+        assert_eq!(mb(&json!({"bytes": 83_956_434})), "84,0 MB");
+        assert_eq!(headline(&json!({"issues": [{}, {}]})), "2 problemas para resolver antes");
+        assert_eq!(headline(&json!({"issues": [{}]})), "1 problema para resolver antes");
+        assert_eq!(stage_name("gradle"), tx::ETAPA_NOME_GRADLE);
         assert_eq!(headline(&json!({"error": "compilar para iOS falhou:\nlinha"})), "compilar para iOS falhou:");
     }
 }

@@ -15,7 +15,8 @@ pub enum Level { Info, Ai, Ok, Warn, Error }
 pub enum Act { Open(PathBuf), Scene(String), Show, Play, Pause, Stop, Files(Vec<String>) }
 
 /// Um script aberto numa aba. `conflict` guarda a versao que a IA gravou enquanto havia mudanca local.
-pub struct Code { pub path: String, pub text: String, pub saved: String, pub error: Option<String>, pub conflict: Option<String> }
+/// `goto` pede para a aba levar o cursor a esta linha (a partir de 1) no proximo quadro.
+pub struct Code { pub path: String, pub text: String, pub saved: String, pub error: Option<String>, pub conflict: Option<String>, pub goto: Option<usize> }
 
 /// Um passo de desfazer: a cena de antes e, quando for o caso, os scripts que mudaram junto.
 struct Step { scene: Scene, files: Vec<Edit> }
@@ -59,6 +60,8 @@ pub struct Ed {
     pub tree: crate::panels::hierarchy::Tree,
     /// Painel Build: alvo, build em andamento, log e checagem do ambiente
     pub build: crate::panels::build::Builds,
+    /// Dialogo Configuracoes do projeto
+    pub project: crate::panels::project::Form,
     pub new_name: String,
     pub recent: Vec<PathBuf>,
     pub show_ai: bool,
@@ -76,7 +79,7 @@ impl Default for Ed {
     fn default() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(),
+        Self { doc: None, selected: None, mode: Mode::Edit, tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
             new_name: "Meu Jogo".into(), recent: recent.into_iter().filter(|p| p.join("forja.json").is_file()).collect(), show_ai: false, problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
 }
