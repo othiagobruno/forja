@@ -30,6 +30,7 @@ pub struct Vehicle {
     /// O proprio carro, as rodas e o que ele puxa: os raios das rodas passam por eles.
     filter: Option<SpatialQueryFilter>,
     still: u32,
+    slept: bool,
 }
 struct Wheel {
     id: String, pos: Vec3, base: Quat, steer: bool, drive: bool, rear: bool, spin: f32,
@@ -130,7 +131,7 @@ pub fn attach(world: &mut World, e: Entity, car: &str, def: &core::Vehicle) {
     // Peso na altura das rodas: o carro inclina na curva sem capotar a toa.
     let low = wheels.iter().map(|w| w.pos.y).fold(0.0, f32::min);
     world.entity_mut(e).insert((CenterOfMass(Vec3::Y * low), NoAutoCenterOfMass, driver::Driver::default(),
-        Vehicle { def: def.clone(), wheels, throttle: 0.0, steer: 0.0, brake: 0.0, ride_height: 0.0, rpm: def.rpm[0], gear: 0, slip: 0.0, angle: 0.0, contacts: 0, filter: None, still: 0 }));
+        Vehicle { def: def.clone(), wheels, throttle: 0.0, steer: 0.0, brake: 0.0, ride_height: 0.0, rpm: def.rpm[0], gear: 0, slip: 0.0, angle: 0.0, contacts: 0, filter: None, still: 0, slept: false }));
 }
 
 type Towed<'w, 's> = Query<'w, 's, (Entity, &'static joint::Joint)>;
@@ -143,7 +144,10 @@ pub fn simulate(mut cmd: Commands, mut cars: Query<(Entity, &mut Vehicle, Forces
         let car = &mut *car;
         if car.wheels.is_empty() { continue; }
         if rehitch { (car.filter, car.still) = (None, 0); }
+        // Acordado por fora (batida, empurrao): conta o tempo parado de novo.
+        if !asleep && std::mem::take(&mut car.slept) { car.still = 0; }
         if asleep {
+            car.slept = true;
             if car.idle() && car.still > 0 { continue; }
             cmd.queue(WakeBody(entity));
         } else if car.still > 45 && car.idle() {

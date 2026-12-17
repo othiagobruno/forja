@@ -1,0 +1,58 @@
+{
+  "aliases": ["magia"],
+  "layers": [
+    {
+      "rate": 40.0,
+      "lifetime": 1.4,
+      "speed": 0.6,
+      "spread": 30.0,
+      "gravity": 1.0,
+      "drag": 1.0,
+      "shape": "cone",
+      "size": 0.12,
+      "size_end": 0.02,
+      "color": "#d9c0ff",
+      "color_mid": "#8a5dffc0",
+      "color_end": "#3020ff00",
+      "emissive": 3.0,
+      "blend": "add",
+      "turbulence": 1.5,
+      "max_particles": 80,
+      "light": 20000
+    },
+    {
+      "rate": 8.0,
+      "lifetime": 1.0,
+      "speed": 0.5,
+      "gravity": 0.6,
+      "drag": 1.0,
+      "shape": "cone",
+      "radius": 0.45,
+      "size": 0.16,
+      "size_end": 0.04,
+      "color": "#f0e6ff",
+      "color_end": "#a080ff00",
+      "emissive": 3.0,
+      "texture": "sparkle",
+      "blend": "add",
+      "max_particles": 16,
+      "blink": 8.0
+    },
+    {
+      "rate": 1.2,
+      "lifetime": 1.0,
+      "speed": 0.0,
+      "gravity": 0.0,
+      "size": 0.6,
+      "size_end": 2.4,
+      "color": "#c8a0ffc0",
+      "color_end": "#7040ff00",
+      "emissive": 2.5,
+      "texture": "ring",
+      "blend": "add",
+      "max_particles": 3,
+      "on_floor": true,
+      "flat": true
+    }
+  ]
+}

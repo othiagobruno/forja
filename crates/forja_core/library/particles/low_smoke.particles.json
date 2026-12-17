@@ -1,0 +1,25 @@
+{
+  "aliases": ["tire_smoke", "fumaca baixa", "fumaça baixa", "pneu", "fumaca_pneu", "derrapagem"],
+  "layers": [
+    {
+      "rate": 70.0,
+      "lifetime": 2.2,
+      "speed": 0.8,
+      "spread": 140.0,
+      "gravity": 0.3,
+      "drag": 1.4,
+      "shape": "sphere",
+      "radius": 0.15,
+      "size": 0.45,
+      "size_end": 3.0,
+      "color": "#d6d6d600",
+      "color_mid": "#cfcfcfa0",
+      "color_end": "#e2e2e200",
+      "texture": "smoke",
+      "turbulence": 0.8,
+      "hit_ground": true,
+      "max_particles": 400,
+      "emit_from": "wheel_slip"
+    }
+  ]
+}

@@ -1,0 +1,450 @@
+{
+ "settings": {
+  "sky_color": "#9cc4e8",
+  "ambient_color": "#ffffff",
+  "ambient_brightness": 500
+ },
+ "objects": [
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      30,
+      1,
+      30
+     ],
+     "color": "#3a3c40",
+     "roughness": 0.4
+    }
+   }
+  },
+  {
+   "id": "l0",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -3.5,
+    0,
+    -3.2
+   ]
+  },
+  {
+   "id": "l1",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -2.1,
+    0,
+    -3.2
+   ]
+  },
+  {
+   "id": "l2",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -0.7000000000000002,
+    0,
+    -3.2
+   ]
+  },
+  {
+   "id": "l3",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    0.6999999999999993,
+    0,
+    -3.2
+   ]
+  },
+  {
+   "id": "l4",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    2.0999999999999996,
+    0,
+    -3.2
+   ]
+  },
+  {
+   "id": "l5",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    3.5,
+    0,
+    -3.2
+   ]
+  },
+  {
+   "id": "l6",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -3.5,
+    0,
+    -1.6
+   ]
+  },
+  {
+   "id": "l7",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -2.1,
+    0,
+    -1.6
+   ]
+  },
+  {
+   "id": "l8",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -0.7000000000000002,
+    0,
+    -1.6
+   ]
+  },
+  {
+   "id": "l9",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    0.6999999999999993,
+    0,
+    -1.6
+   ]
+  },
+  {
+   "id": "l10",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    2.0999999999999996,
+    0,
+    -1.6
+   ]
+  },
+  {
+   "id": "l11",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    3.5,
+    0,
+    -1.6
+   ]
+  },
+  {
+   "id": "l12",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -3.5,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "l13",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -2.1,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "l14",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -0.7000000000000002,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "l15",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    0.6999999999999993,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "l16",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    2.0999999999999996,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "l17",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    3.5,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "l18",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -3.5,
+    0,
+    1.6000000000000005
+   ]
+  },
+  {
+   "id": "l19",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -2.1,
+    0,
+    1.6000000000000005
+   ]
+  },
+  {
+   "id": "l20",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -0.7000000000000002,
+    0,
+    1.6000000000000005
+   ]
+  },
+  {
+   "id": "l21",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    0.6999999999999993,
+    0,
+    1.6000000000000005
+   ]
+  },
+  {
+   "id": "l22",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    2.0999999999999996,
+    0,
+    1.6000000000000005
+   ]
+  },
+  {
+   "id": "l23",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    3.5,
+    0,
+    1.6000000000000005
+   ]
+  },
+  {
+   "id": "l24",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -3.5,
+    0,
+    3.2
+   ]
+  },
+  {
+   "id": "l25",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -2.1,
+    0,
+    3.2
+   ]
+  },
+  {
+   "id": "l26",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    -0.7000000000000002,
+    0,
+    3.2
+   ]
+  },
+  {
+   "id": "l27",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    0.6999999999999993,
+    0,
+    3.2
+   ]
+  },
+  {
+   "id": "l28",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    2.0999999999999996,
+    0,
+    3.2
+   ]
+  },
+  {
+   "id": "l29",
+   "components": {
+    "model": {
+     "path": "models/luminaria.glb"
+    }
+   },
+   "position": [
+    3.5,
+    0,
+    3.2
+   ]
+  },
+  {
+   "id": "sol",
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   },
+   "rotation": [
+    -40,
+    135,
+    0
+   ]
+  },
+  {
+   "id": "camera",
+   "components": {
+    "camera": {
+     "fov": 55
+    },
+    "visual": {
+     "preset": "dia"
+    }
+   },
+   "position": [
+    0,
+    6,
+    8
+   ],
+   "rotation": [
+    -38,
+    0,
+    0
+   ]
+  }
+ ]
+}

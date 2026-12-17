@@ -453,14 +453,18 @@ pub mod campo {
     pub const SUSPENSION_HZ: Txt = Txt(["Dureza da mola", "Dureza da mola"]);
     /// `campo.suspension_damping`
     pub const SUSPENSION_DAMPING: Txt = Txt(["Amortecimento", "Amortecimento"]);
-    /// `campo.drift`
-    pub const DRIFT: Txt = Txt(["Drift", "Drift"]);
-    /// `campo.nitro_boost`
-    pub const NITRO_BOOST: Txt = Txt(["Força do nitro", "Força do nitro"]);
-    /// `campo.nitro_seconds`
-    pub const NITRO_SECONDS: Txt = Txt(["Tempo do nitro", "Tempo do nitro"]);
-    /// `campo.nitro_recharge`
-    pub const NITRO_RECHARGE: Txt = Txt(["Recarga nitro", "Recarga nitro"]);
+    /// `campo.slide_grip`
+    pub const SLIDE_GRIP: Txt = Txt(["Ader. ao deslizar", "Ader. ao deslizar"]);
+    /// `campo.stability`
+    pub const STABILITY: Txt = Txt(["Estabilidade", "Estabilidade"]);
+    /// `campo.balance`
+    pub const BALANCE: Txt = Txt(["Equilíbrio", "Equilíbrio"]);
+    /// `campo.gears`
+    pub const GEARS: Txt = Txt(["Marchas", "Marchas"]);
+    /// `campo.rpm`
+    pub const RPM: Txt = Txt(["Giro do motor", "Giro do motor"]);
+    /// `campo.engine_curve`
+    pub const ENGINE_CURVE: Txt = Txt(["Curva do motor", "Curva do motor"]);
     /// `campo.camber`
     pub const CAMBER: Txt = Txt(["Cambagem", "Cambagem"]);
     /// `campo.to`
@@ -667,6 +671,18 @@ pub mod campo {
     pub const DURATION: Txt = Txt(["Duração", "Duração"]);
     /// `campo.autoplay`
     pub const AUTOPLAY: Txt = Txt(["Começa sozinho", "Começa sozinho"]);
+    /// `campo.follow_offset`
+    pub const FOLLOW_OFFSET: Txt = Txt(["Distância do alvo", "Offset from target"]);
+    /// `campo.follow_turn`
+    pub const FOLLOW_TURN: Txt = Txt(["Gira com o alvo", "Turns with target"]);
+    /// `campo.round`
+    pub const ROUND: Txt = Txt(["Redonda", "Round"]);
+    /// `campo.mirror`
+    pub const MIRROR: Txt = Txt(["Espelhada", "Mirrored"]);
+    /// `campo.border_color`
+    pub const BORDER_COLOR: Txt = Txt(["Cor da borda", "Border color"]);
+    /// `campo.resolution`
+    pub const RESOLUTION: Txt = Txt(["Resolução", "Resolution"]);
     /// `campo.tracks`
     pub const TRACKS: Txt = Txt(["Trilhas", "Trilhas"]);
     /// `campo.field`
@@ -997,6 +1013,8 @@ pub mod comp {
     pub const VISUAL: Txt = Txt(["Visual", "Visual"]);
     /// `comp.camera_rig`
     pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
+    /// `comp.camera_view`
+    pub const CAMERA_VIEW: Txt = Txt(["Câmera na tela", "Camera on screen"]);
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.timeline`
@@ -2594,10 +2612,12 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.suspension_travel", campo::SUSPENSION_TRAVEL),
     ("campo.suspension_hz", campo::SUSPENSION_HZ),
     ("campo.suspension_damping", campo::SUSPENSION_DAMPING),
-    ("campo.drift", campo::DRIFT),
-    ("campo.nitro_boost", campo::NITRO_BOOST),
-    ("campo.nitro_seconds", campo::NITRO_SECONDS),
-    ("campo.nitro_recharge", campo::NITRO_RECHARGE),
+    ("campo.slide_grip", campo::SLIDE_GRIP),
+    ("campo.stability", campo::STABILITY),
+    ("campo.balance", campo::BALANCE),
+    ("campo.gears", campo::GEARS),
+    ("campo.rpm", campo::RPM),
+    ("campo.engine_curve", campo::ENGINE_CURVE),
     ("campo.camber", campo::CAMBER),
     ("campo.to", campo::TO),
     ("campo.anchor_junta", campo::ANCHOR_JUNTA),
@@ -3262,6 +3282,13 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.points", campo::POINTS),
     ("campo.duration", campo::DURATION),
     ("campo.autoplay", campo::AUTOPLAY),
+    ("comp.camera_view", comp::CAMERA_VIEW),
+    ("campo.follow_offset", campo::FOLLOW_OFFSET),
+    ("campo.follow_turn", campo::FOLLOW_TURN),
+    ("campo.round", campo::ROUND),
+    ("campo.mirror", campo::MIRROR),
+    ("campo.border_color", campo::BORDER_COLOR),
+    ("campo.resolution", campo::RESOLUTION),
     ("comp.timeline", comp::TIMELINE),
     ("campo.tracks", campo::TRACKS),
     ("campo.field", campo::FIELD),

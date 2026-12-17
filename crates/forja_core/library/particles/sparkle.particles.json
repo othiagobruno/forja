@@ -1,0 +1,25 @@
+{
+  "aliases": ["brilho", "brilhos", "estrelinhas"],
+  "layers": [
+    {
+      "rate": 16.0,
+      "lifetime": 0.9,
+      "speed": 0.3,
+      "spread": 360.0,
+      "gravity": 0.2,
+      "drag": 1.0,
+      "shape": "sphere",
+      "radius": 0.45,
+      "size": 0.26,
+      "size_end": 0.06,
+      "color": "#fff8d0",
+      "color_mid": "#ffe070c0",
+      "color_end": "#ffd04000",
+      "emissive": 3.0,
+      "texture": "sparkle",
+      "blend": "add",
+      "max_particles": 20,
+      "blink": 6.0
+    }
+  ]
+}

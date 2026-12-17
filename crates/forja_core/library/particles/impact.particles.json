@@ -1,0 +1,68 @@
+{
+  "aliases": ["impacto", "tiro", "bala"],
+  "layers": [
+    {
+      "burst": 10,
+      "speed": 2.6,
+      "spread": 70.0,
+      "gravity": 0.3,
+      "drag": 4.0,
+      "shape": "cone",
+      "radius": 0.05,
+      "size": 0.12,
+      "size_end": 0.7,
+      "color": "#b8a89000",
+      "color_mid": "#a8987cb0",
+      "color_end": "#c0b4a000",
+      "texture": "smoke",
+      "turbulence": 0.4,
+      "hit_ground": true,
+      "max_particles": 30
+    },
+    {
+      "burst": 10,
+      "lifetime": 0.35,
+      "speed": 6.5,
+      "spread": 80.0,
+      "gravity": -9.8,
+      "drag": 1.0,
+      "size": 0.02,
+      "size_end": 0.01,
+      "color": "#fffbe6",
+      "color_mid": "#ffb030",
+      "color_end": "#ff300000",
+      "emissive": 6.0,
+      "texture": "sparks",
+      "blend": "add",
+      "stretch": 0.02,
+      "hit_ground": true,
+      "max_particles": 20
+    },
+    {
+      "burst": 1,
+      "lifetime": 0.08,
+      "speed": 0.0,
+      "size": 0.4,
+      "size_end": 0.55,
+      "color": "#ffd8a0c0",
+      "color_end": "#ff802000",
+      "emissive": 3.0,
+      "texture": "sparkle",
+      "blend": "add",
+      "max_particles": 2
+    },
+    {
+      "burst": 6,
+      "lifetime": 0.9,
+      "speed": 3.5,
+      "spread": 90.0,
+      "gravity": -9.8,
+      "drag": 0.3,
+      "size": 0.035,
+      "size_end": 0.03,
+      "color": "#4a4036",
+      "hit_ground": true,
+      "max_particles": 12
+    }
+  ]
+}
