@@ -235,6 +235,32 @@ O que o pipeline faz, nos dois serviços:
 - No MCP, o manual (`guide`) ganha os tópicos `app`, `build` e `ci` com o mesmo texto das skills, e a
   ferramenta `ci_setup` escreve o pipeline no projeto.
 
+## 11b. Modo de teste ("Ver no celular")
+
+Não é o app final: é um app de teste do motor ("Forja Teste", `com.forja.player.dev`, outro id para paisagem), igual para todos os jogos.
+
+- **Primeiro clique:** abre o emulador Android (o primeiro AVD do Android Studio) enquanto gera o app de teste, instala e liga ao editor pela porta do tempo real (`adb reverse tcp:47800`).
+- **Projeto:** o app baixa o projeto do editor para uma pasta própria (só o que mudou desde a última vez) e roda dali.
+- **Ao vivo:** cena, script (com `on_reload`, mantendo o estado), imagem, modelo e som chegam sem gerar nem reiniciar.
+- **Quando gera de novo:** só quando muda o código do motor (`forja_core`, `forja_runtime`, `forja_player`, `templates/android`, `Cargo.lock`). Testes e textos não contam. A impressão digital fica em `~/.forja/devplayer/`.
+- **Quando instala de novo:** só quando o emulador não tem aquela versão.
+- **Botões:** Reiniciar jogo = `forja device android --restart` (sem reinstalar). Parar = `--stop`, e `--stop --close-emulator` também fecha o emulador.
+- **Console:** erros e `log()` do jogo voltam ao Console do editor marcados `[celular]`; sem editor, `forja live` imprime essas mensagens.
+
+Medido em 17/12, num Mac de 18 núcleos com o emulador Medium_Phone_API_37.0:
+
+| O quê | Tempo |
+|---|---|
+| Primeiro clique (liga o emulador e gera o app) | 76 s |
+| Clique depois de o motor mudar (gera e instala) | 9 s a 87 s, conforme o quanto mudou |
+| Clique sem mudança no motor | 0,3 a 0,5 s |
+| Cena salva → aparece no emulador (mediana / pior) | 34 ms / 70 ms |
+| Script salvo → recarregado | 86 ms / 92 ms |
+| Imagem trocada → aparece | 90 ms / 92 ms |
+| Reiniciar jogo | 0,5 s |
+
+CPU do emulador: cerca de 1 núcleo (95% a 115%) com o jogo aberto, e de 3% a 13% com o jogo parado. Por isso o Parar oferece fechar o emulador.
+
 ## 12. O que ainda não foi provado
 
 - Nenhum pipeline rodou num serviço de verdade: isso exige um repositório do jogo no GitHub ou no Codemagic
