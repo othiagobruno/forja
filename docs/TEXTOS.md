@@ -192,6 +192,9 @@ Versão 2.3, 16/12/2026 (recursos de jogo §20, sem aparelho real por enquanto; 
 | `jogo.girar` | Girar a tela | hoje só "⟲" |
 | `jogo.jogar_aqui` | Jogar aqui | |
 | `jogo.mostrar_fps` | Mostrar FPS e objetos | |
+| `jogo.fps_completo_um` | {fps} fps · {ms} ms · 1 objeto | pílula no canto da aba Jogo; ms com vírgula e 1 casa (16,7) |
+| `jogo.fps_completo_varios` | {fps} fps · {ms} ms · {n} objetos | usar `plural()` com o anterior |
+| `jogo.fps_curto` | {fps} fps | depois do clique na pílula |
 
 ## 7. Hierarquia
 

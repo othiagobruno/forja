@@ -1158,6 +1158,12 @@ pub mod jogo {
     pub const JOGAR_AQUI: &str = "Jogar aqui";
     /// `jogo.mostrar_fps`
     pub const MOSTRAR_FPS: &str = "Mostrar FPS e objetos";
+    /// `jogo.fps_completo_um`
+    pub const FPS_COMPLETO_UM: &str = "{fps} fps · {ms} ms · 1 objeto";
+    /// `jogo.fps_completo_varios`
+    pub const FPS_COMPLETO_VARIOS: &str = "{fps} fps · {ms} ms · {n} objetos";
+    /// `jogo.fps_curto`
+    pub const FPS_CURTO: &str = "{fps} fps";
     /// `jogo.montar.dica`
     pub const MONTAR_DICA: &str = "Arraste para mover. Puxe o canto para mudar o tamanho.";
     /// `jogo.montar.encaixe`
@@ -1748,6 +1754,9 @@ pub const TODOS: &[(&str, &str)] = &[
     ("jogo.girar", jogo::GIRAR),
     ("jogo.jogar_aqui", jogo::JOGAR_AQUI),
     ("jogo.mostrar_fps", jogo::MOSTRAR_FPS),
+    ("jogo.fps_completo_um", jogo::FPS_COMPLETO_UM),
+    ("jogo.fps_completo_varios", jogo::FPS_COMPLETO_VARIOS),
+    ("jogo.fps_curto", jogo::FPS_CURTO),
     ("hier.titulo", hier::TITULO),
     ("hier.secao.objetos", hier::SECAO_OBJETOS),
     ("hier.add.dica", hier::ADD_DICA),
