@@ -3,3 +3,6 @@
 
 # Pasta de build e dependencias geradas.
 target
+
+# A propria regra (lista o que nao pode entrar).
+AGENTS.md
