@@ -153,6 +153,8 @@ pub const FUNCS: &[Func] = &[
     f("Mapa de blocos", "set_tile", &["id", "coluna", "linha", "bloco"], "", "Troca o bloco da casa; -1 apaga. Desenho e colisão mudam juntos."),
     f("Som", "play_sound", &["arquivo"], "", "Toca um efeito sonoro (.ogg ou .wav)."),
     f("Som", "play_sound", &["arquivo", "volume"], "", "Toca um efeito sonoro com volume de 0 a 1."),
+    f("Som", "sound_volume", &["volume"], "", "Volume de todos os efeitos do jogo, de 0 (mudo) a 1. Vale também para o que já está tocando, como uma sirene em repetição. Para lembrar a escolha, use save."),
+    f("Som", "sound_volume", &[], "número", "Volume atual dos efeitos, de 0 a 1."),
     f("Controles", "axis", &["acao"], "#{x, y}", "Joystick: x e y de -1 a 1, y positivo = para cima."),
     f("Controles", "pressed", &["acao"], "verdadeiro ou falso", "O botão está apertado."),
     f("Controles", "just_pressed", &["acao"], "verdadeiro ou falso", "O botão foi apertado neste passo."),

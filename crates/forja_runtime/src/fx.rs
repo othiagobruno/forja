@@ -1,6 +1,6 @@
 //! Camera que segue, som e interface. As particulas moram em particles.rs.
 use crate::{core::*, input::Input, *};
-use bevy::audio::Volume;
+use bevy::audio::{AudioSinkPlayback, GlobalVolume, Volume};
 
 #[derive(Component)]
 pub struct Follow { pub target: String, pub speed: f32, pub offset: Option<Vec3> }
@@ -28,7 +28,7 @@ const SIDE: f32 = 16.0;
 
 pub fn plugin(app: &mut App) {
     let _ = app.world_mut().resource_mut::<Assets<Font>>().insert(AssetId::default(), Font::from_bytes(FONT.to_vec()));
-    app.add_systems(Update, (layout, controls))
+    app.add_systems(Update, (layout, controls, sync_volume))
         .add_systems(PostUpdate, follow.before(TransformSystems::Propagate));
 }
 
@@ -44,10 +44,29 @@ fn follow(mut cams: Query<(&mut Follow, &mut Transform)>, targets: Query<&Transf
 
 pub fn sound(world: &mut World, path: &str, volume: f32, looped: bool, on: Option<Entity>) {
     if world.contains_resource::<EditMode>() { return; }
-    if world.contains_resource::<Sandbox>() { let at = auto::clock(world); script::with(world, |s| { s.sounds.push(path.to_string()); s.sound_log.push((at.unwrap_or(s.time), path.to_string(), volume, looped)); }); return; }
+    if world.contains_resource::<Sandbox>() {
+        let at = auto::clock(world);
+        let all = world.get_resource::<GlobalVolume>().map_or(1.0, |g| g.volume.to_linear());
+        script::with(world, |s| { s.sounds.push(path.to_string()); s.sound_log.push((at.unwrap_or(s.time), path.to_string(), volume * all, looped)); });
+        return;
+    }
     let h = world.resource::<AssetServer>().load::<AudioSource>(path.to_string());
     let set = if looped { PlaybackSettings::LOOP } else if on.is_some() { PlaybackSettings::ONCE } else { PlaybackSettings::DESPAWN }.with_volume(Volume::Linear(volume));
     match on { Some(e) => { world.entity_mut(e).insert((AudioPlayer::new(h), set)); } None => { world.spawn((AudioPlayer::new(h), set, OneShot)); } }
+}
+
+/// Volume dos efeitos do jogo, 0 a 1 (`sound_volume` no script, por exemplo o botao de som). Vale para
+/// os sons novos e para os que ja estao tocando, como uma sirene em repeticao.
+pub fn set_volume(world: &mut World, v: f32) {
+    let v = v.clamp(0.0, 1.0);
+    let mut g = world.get_resource_or_insert_with(GlobalVolume::default);
+    if g.volume.to_linear() != v { g.volume = Volume::Linear(v); }
+}
+
+/// O Bevy so aplica o GlobalVolume quando o som comeca: quem ja toca recebe o novo volume aqui.
+fn sync_volume(g: Option<Res<GlobalVolume>>, mut sinks: Query<(&mut AudioSink, &PlaybackSettings)>) {
+    let Some(g) = g.filter(|g| g.is_changed()) else { return };
+    for (mut s, p) in &mut sinks { s.set_volume(Volume::Linear(p.volume.to_linear() * g.volume.to_linear())); }
 }
 
 pub fn ui(world: &mut World, e: Entity, c: &Components) {
