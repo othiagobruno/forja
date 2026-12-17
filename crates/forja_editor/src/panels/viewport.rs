@@ -14,6 +14,14 @@ pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3,
 impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, ways: false, touching: false, fps: 0.0, stats: true } } }
 struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3 }
 
+/// Editor parado: sombra do sol em 1024. O mapa do jogo (2048, 2 cascatas) pesa ~24 MB a mais de
+/// memoria de video, e parado ninguem ve a diferenca. Jogando ou pausado, volta ao do jogo.
+pub fn shadows(ed: Option<Res<crate::doc::Ed>>, mut map: ResMut<bevy::light::DirectionalLightShadowMap>) {
+    let Some(ed) = ed else { return };
+    let want = if ed.mode == crate::doc::Mode::Edit { 1024 } else { forja_runtime::SHADOW_MAP };
+    if map.size != want { map.size = want; }
+}
+
 /// Camera da aba Cena. Sem MSAA: as 4 amostras por pixel custavam ~33 MB de memoria de video com o
 /// editor parado (frente LEVE); o FXAA suaviza as bordas sem textura extra.
 pub fn spawn_camera(mut cmd: Commands) {

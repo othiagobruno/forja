@@ -100,7 +100,7 @@ impl Plugin for ForjaPlugin {
             .init_asset::<ProjectAsset>().init_asset::<SceneAsset>().init_asset::<ScriptAsset>()
             .init_asset_loader::<ProjectLoader>().init_asset_loader::<SceneLoader>().init_asset_loader::<ScriptLoader>()
             .insert_resource(Time::<Fixed>::from_hz(60.0))
-            .insert_resource(bevy::light::DirectionalLightShadowMap { size: 2048 })
+            .insert_resource(bevy::light::DirectionalLightShadowMap { size: SHADOW_MAP })
             .init_resource::<Flow>().init_resource::<Index>().init_resource::<Current>()
             .init_resource::<Screen>().init_resource::<SceneOverride>()
             .init_resource::<spawn::Cache>()
@@ -120,6 +120,9 @@ fn clear_messages_while_paused(time: Res<Time<Virtual>>, mut reg: ResMut<bevy::e
     use bevy::ecs::message::ShouldUpdateMessages;
     if time.is_paused() && reg.should_update == ShouldUpdateMessages::Waiting { reg.should_update = ShouldUpdateMessages::Ready; }
 }
+
+/// Tamanho do mapa de sombra do sol no jogo.
+pub const SHADOW_MAP: usize = 2048;
 
 /// Troca a cena em execucao. Tambem serve para recarregar a atual.
 pub fn open_scene(world: &mut World, name: &str) {

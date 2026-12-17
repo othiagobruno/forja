@@ -36,7 +36,7 @@ fn main() {
         .insert_resource(ed)
         .init_resource::<viewport::View>()
         .add_systems(Startup, (setup, viewport::spawn_camera, app::wake_on_hub))
-        .add_systems(Update, (work, app::redesenho_bevy))
+        .add_systems(Update, (work, app::redesenho_bevy, viewport::shadows.after(work)))
         .add_systems(EguiPrimaryContextPass, (ui, panels::toolbar::drag_window).chain());
     if std::env::var_os("FORJA_EDITOR_TEST").is_some() { app.add_systems(Update, selftest::selftest.after(work)); }
     app.run();

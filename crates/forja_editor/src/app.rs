@@ -243,7 +243,11 @@ pub fn wake_on_hub(proxy: Res<bevy::winit::EventLoopProxyWrapper>) {
     let proxy = (**proxy).clone();
     let rx = forja_core::live::Hub::global().subscribe("editor-acordar");
     std::thread::Builder::new().name("forja-acordar".into()).spawn(move || {
-        for _ in rx { if proxy.send_event(bevy::winit::WinitUserEvent::WakeUp).is_err() { break; } }
+        let diag = std::env::var_os("FORJA_REDESENHO").is_some();
+        for p in rx {
+            if diag { eprintln!("hub acordou o editor: {}", p.to_line().chars().take(160).collect::<String>()); }
+            if proxy.send_event(bevy::winit::WinitUserEvent::WakeUp).is_err() { break; }
+        }
     }).ok();
 }
 
