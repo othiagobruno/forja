@@ -21,17 +21,17 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 | 7 | Veículo configurável: rodas (raio, largura, cambagem, suspensão, aderência, tração, direção), motor e marchas por curva, forças e aderência pelo script, juntas para engatar objetos, equilíbrio de 2 rodas | Dev Senior | pronto |
 | 8 | Grafo de caminhos com seguir caminho, desvio e prioridade; reaproveitar objetos (pool); calcular só perto da câmera | Dev Senior | pronto |
 | 9 | Som: tom e volume por som tocando, misturar laços, música lida do arquivo aos poucos com troca suave, canais de volume | Dev Senior | pronto |
-| 10 | Terreno por imagem de relevo com texturas misturadas; LOD por distância | Sabrina | a fazer |
+| 10 | Terreno por imagem de relevo com texturas misturadas; LOD por distância | Sabrina | pronto (LOD: 20 mil triângulos contra 524 mil sem LOD) |
 | 11 | Câmera presa a um objeto com deslocamento, órbita por toque, câmera livre, câmera desenhando numa imagem da tela, foto da tela (`screenshot`) | Renan | pronto |
 | 12 | Animação: retarget entre modelos, conjuntos de animação trocáveis, IK de 2 ossos | Heitor | pronto (prova em `testes/animacao`) |
 | 13 | Rede: HTTP e WebSocket pelo script, sem travar o quadro | Caio | pronto |
-| 14 | Dados do projeto em JSON com referências validadas pelo `check`; data e hora reais | Caio | a fazer |
-| 15 | Serviços do celular: anúncios, compras, analytics, crash, config remota, login, notificações, consentimento, avaliação | Mateus (nativo), Caio (script) | a fazer |
-| 16 | Sensores e saída nativa: inclinação, vibração, salvar na galeria, compartilhar | Mateus | a fazer |
-| 17 | Jogo grande: texturas comprimidas, pacotes extras de arquivos, carregar sob demanda | Mateus | a fazer |
+| 14 | Dados do projeto em JSON com referências validadas pelo `check`; data e hora reais | Caio | pronto |
+| 15 | Serviços do celular: anúncios, compras, analytics, crash, config remota, login, notificações, consentimento, avaliação | Mateus (nativo), Caio (script) | script pronto; nativo sem SDK pronto (notificações, pedir push, pausa quando outra tela cobre o jogo, d918b45); falta o que precisa de SDK e conta (anúncios, compras, analytics, crash, config remota, login, consentimento, avaliação): responde `sem_sdk` |
+| 16 | Sensores e saída nativa: inclinação, vibração, salvar na galeria, compartilhar | Mateus | pronto (visto no emulador: inclinação, vibração, galeria, compartilhar) |
+| 17 | Jogo grande: texturas comprimidas, pacotes extras de arquivos, carregar sob demanda | Mateus | texturas ASTC (dcce64e) e pacotes extras `install_time` (f5d0775) prontos; falta `fast_follow`/`on_demand`, carregar e soltar pacotes pelo script e a prova com AAB de 1,5 GB |
 | 18 | Prova de escala com um projeto gerado grande (muitos modelos, texturas e sons) | Thaís | pronto: `forja bench midia`, `scripts/bench-midia.sh` (suíte `escala` no editor), medidas em docs/BENCH.md |
 | 19 | Critérios de aceite em termos genéricos e textos PT/EN | Lara | pronto |
-| 20 | Cena montada pela câmera: desenhar só o que a câmera vê (recorte pela visão em todo tipo de objeto, recorte do que está escondido atrás de outro onde a placa aguenta), cena em regiões carregadas e soltas pela distância em segundo plano, objetos longe dormem (física, script, animação) | André (motor), Thaís (prova) | a fazer |
+| 20 | Cena montada pela câmera: desenhar só o que a câmera vê (recorte pela visão em todo tipo de objeto, recorte do que está escondido atrás de outro onde a placa aguenta), cena em regiões carregadas e soltas pela distância em segundo plano, objetos longe dormem (física, script, animação) | André (motor), Thaís (prova) | pronto (83f3ad3: 181 → 265 FPS, memória sobe e desce com a câmera) |
 
 ## Onde fica a prova
 Só cenas de teste neutras, com nomes genéricos ("veiculo", "materiais", "telas", "som", "camera"). Os jogos de
