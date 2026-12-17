@@ -245,6 +245,8 @@ components! {
     button: Button,
     /// Joystick virtual na tela
     joystick: Joystick,
+    /// Inclinacao do aparelho lida como um joystick: axis(action) da x e y de -1 a 1
+    tilt: Tilt,
     /// Barra de progresso na tela (vida, energia)
     bar: Bar,
     /// Imagem na tela. Com slice, os cantos ficam do mesmo tamanho em qualquer tamanho (9 fatias). Os filhos
@@ -1203,6 +1205,26 @@ pub struct Joystick {
     pub size: f32,
 }
 fn joy() -> f32 { 130.0 }
+
+/// Inclinacao do aparelho como um joystick, sem nada na tela: axis(action) devolve x (direita positivo) e y (frente
+/// positivo: topo do aparelho para baixo) de -1 a 1. O ponto zero e como a pessoa segura o aparelho ao comecar.
+/// O sensor so liga com este componente na cena. No computador responde a I, J, K e L; no run, a bot_axis e aos inputs de eixo
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Tilt {
+    /// Nome lido em axis(nome)
+    #[serde(default = "tilt_action")]
+    pub action: String,
+    /// 1 = inclinar 30 graus vai ate o fim; 2 = bastam 15 graus
+    #[serde(default = "one")]
+    pub sensitivity: f32,
+    /// Parte do comeco que nao conta, de 0 a 0,9: segura a mao que treme
+    #[serde(default = "tilt_dead")]
+    pub dead_zone: f32,
+}
+impl Default for Tilt { fn default() -> Self { Self { action: tilt_action(), sensitivity: 1.0, dead_zone: tilt_dead() } } }
+fn tilt_action() -> String { "tilt".into() }
+fn tilt_dead() -> f32 { 0.08 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

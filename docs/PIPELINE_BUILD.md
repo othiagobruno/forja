@@ -120,7 +120,7 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` e `CFBundleLocalizations`.
 | `min_sdk` | 26 (Android 8) | celular mais antigo aceito | 26 até o `target_sdk` |
 | `target_sdk` | 36 | API alvo (a Play exige recente) | 34 a 36 |
 | `abis` | `arm64_v8a` | processadores: `armeabi_v7a` (32 bits antigos), `x86_64` (emuladores, Chromebook) | cada uma aumenta o app e o build; o alvo do Rust precisa estar instalado (o build diz o comando) |
-| `permissions` | nenhuma | nome curto (`VIBRATE`) ou completo | repetidas saem uma vez; o resultado do build lista todas, porque a Play pergunta o motivo das sensíveis. `INTERNET` entra sozinha quando algum script usa `http_get`, `http_post` ou `ws_connect` |
+| `permissions` | nenhuma | nome curto (`VIBRATE`) ou completo | repetidas saem uma vez; o resultado do build lista todas, porque a Play pergunta o motivo das sensíveis. `INTERNET` entra sozinha quando algum script usa `http_get`, `http_post` ou `ws_connect`; `VIBRATE`, com `vibrate`; `WRITE_EXTERNAL_STORAGE` só até o Android 9 (`maxSdkVersion` 28), com `save_image`. Com `share`, o manifesto ganha o `FileProvider` que entrega a imagem a outro app |
 | `features` | nenhuma | hardware usado; `required: false` deixa instalar sem ele | nome do Android |
 | `meta_data` | nenhuma | chaves de SDKs no `application` | nome com pontos |
 | `deep_links` | nenhum | links que abrem o jogo | `auto_verify` só com `https` e `host` (o site precisa do `assetlinks.json`) |

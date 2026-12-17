@@ -1,0 +1,7 @@
+{
+  "name": "Celular",
+  "bundle_id": "com.forja.testes.celular",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "portrait"
+}

@@ -1,0 +1,9 @@
+{
+  "objects": [
+    {"id": "camera", "position": [0, 9, 7], "rotation": [-50, 0, 0], "components": {"camera": {}}},
+    {"id": "sol", "rotation": [-50, 30, 0], "components": {"light": {"kind": "directional", "intensity": 8000}}},
+    {"id": "chao", "components": {"mesh": {"shape": "box", "size": [10, 0.2, 10], "color": "#5a6470"}}},
+    {"id": "bola", "position": [0, 0.6, 0], "components": {"mesh": {"shape": "sphere", "size": [1, 1, 1], "color": "#e0a030"}, "tilt": {"action": "inclinar", "sensitivity": 1.5, "dead_zone": 0.1}, "script": {"path": "scripts/bola.rhai"}}},
+    {"id": "painel", "components": {"text": {"text": "Incline o aparelho (I J K L no computador)", "anchor": "top"}, "script": {"path": "scripts/painel.rhai"}}}
+  ]
+}

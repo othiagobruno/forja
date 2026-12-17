@@ -251,7 +251,14 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     let gradle_file = g.join("app/build.gradle");
     let t = fs::read_to_string(&gradle_file).map_err(|e| format!("{}: {e}", gradle_file.display()))?;
     fs::write(&gradle_file, crate::native::android_gradle(&t, p, code(p))).map_err(|e| e.to_string())?;
-    fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons)).map_err(|e| e.to_string())?;
+    let share = script_uses(root).share;
+    fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons, share)).map_err(|e| e.to_string())?;
+    // share() com imagem: o FileProvider do manifesto entrega a copia do cache a outro app.
+    let paths = main.join("res/xml/forja_files.xml");
+    if share {
+        fs::create_dir_all(paths.parent().unwrap()).map_err(|e| e.to_string())?;
+        fs::write(&paths, "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<paths>\n    <cache-path name=\"share\" path=\"forja_share/\" />\n</paths>\n").map_err(|e| e.to_string())?;
+    } else { let _ = fs::remove_file(&paths); }
     crate::native::android_resources(root, p, &main.join("res"), icons)?;
     // Saida de emergencia: native/android do projeto vai por cima do que o Forja gerou.
     if root.join("native/android").is_dir() {
@@ -339,20 +346,35 @@ fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) 
 /// Scripts que usam a rede (`http_get`, `http_post`, `ws_connect`): sem a permissao INTERNET, o app
 /// de verdade falha calado. Busca simples no texto dos .rhai (um comentario com o nome tambem conta,
 /// o que so acrescenta uma permissao inofensiva).
-pub(crate) fn uses_network(root: &Path) -> bool {
-    fn scan(d: &Path) -> bool {
-        let Ok(rd) = fs::read_dir(d) else { return false };
-        rd.flatten().any(|e| {
+/// O que os scripts pedem do aparelho: decide permissoes e partes do manifesto, sem a pessoa configurar nada.
+#[derive(Default, Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Uses { pub net: bool, pub vibrate: bool, pub gallery: bool, pub share: bool }
+pub(crate) fn script_uses(root: &Path) -> Uses {
+    fn scan(d: &Path, u: &mut Uses) {
+        let Ok(rd) = fs::read_dir(d) else { return };
+        for e in rd.flatten() {
             let p = e.path();
-            if p.is_dir() { return scan(&p); }
-            p.extension().is_some_and(|x| x == "rhai") && fs::read_to_string(&p).is_ok_and(|t| ["http_get", "http_post", "ws_connect"].iter().any(|n| t.contains(n)))
-        })
+            if p.is_dir() { scan(&p, u); continue; }
+            if !p.extension().is_some_and(|x| x == "rhai") { continue; }
+            let Ok(t) = fs::read_to_string(&p) else { continue };
+            u.net |= ["http_get", "http_post", "ws_connect"].iter().any(|n| t.contains(n));
+            u.vibrate |= t.contains("vibrate(");
+            u.gallery |= t.contains("save_image(");
+            u.share |= t.contains("share(");
+        }
     }
-    scan(&root.join("scripts"))
+    let mut u = Uses::default();
+    scan(&root.join("scripts"), &mut u);
+    u
 }
-/// Permissoes que o Forja poe sozinho, alem das do forja.json (hoje: INTERNET para quem usa a rede).
+/// Permissoes que o Forja poe sozinho, alem das do forja.json: INTERNET para a rede, VIBRATE para vibrar e
+/// gravar na galeria (so no Android 8 e 9; o manifesto limita ao 9).
 pub(crate) fn auto_permissions(root: &Path, mut p: Project) -> Project {
-    if uses_network(root) && !p.android.permissions.iter().any(|x| crate::native::permission(x) == "android.permission.INTERNET") { p.android.permissions.push("INTERNET".into()); }
+    let u = script_uses(root);
+    for (on, name) in [(u.net, "INTERNET"), (u.vibrate, "VIBRATE"), (u.gallery, "WRITE_EXTERNAL_STORAGE")] {
+        let full = crate::native::permission(name);
+        if on && !p.android.permissions.iter().any(|x| crate::native::permission(x) == full) { p.android.permissions.push(name.into()); }
+    }
     p
 }
 fn permissions(p: &Project) -> Vec<String> { let mut v: Vec<String> = p.android.permissions.iter().map(|x| crate::native::permission(x)).collect(); v.sort(); v.dedup(); v }
