@@ -66,7 +66,7 @@ fn other_meaning(f: &str, n: usize) -> bool {
     match f {
         "find_tag" | "play_sound" | "axis" | "pressed" | "just_pressed" | "load_scene" | "bot_axis" | "bot_press" | "log" | "print" | "debug" => true,
         "get_var" | "set_var" | "save" | "load" => n == 0,
-        "has_tag" | "set_text" | "set_color" | "emit" | "set_emitter" => n == 1,
+        "has_tag" | "set_text" | "set_color" | "color_to" | "tween" | "emit" | "set_emitter" => n == 1,
         _ => false,
     }
 }
@@ -182,6 +182,7 @@ mod tests {
             (r#"destroy("big wheel"); destroy("wheel")"#, r#"destroy("big wheel"); destroy("roda")"#),
             (r#"log("a \" b"); destroy("wheel")"#, r#"log("a \" b"); destroy("roda")"#),
             (r#"emit("wheel", "wheel"); set_emitter("wheel", "wheel")"#, r#"emit("roda", "wheel"); set_emitter("roda", "wheel")"#),
+            (r#"tween("wheel", "wheel", 1.0, 0.5); color_to("wheel", "wheel", 1.0)"#, r#"tween("roda", "wheel", 1.0, 0.5); color_to("roda", "wheel", 1.0)"#),
             (r#"/* a /* b */ "wheel" */ let x = ["wheel", '"', "wheel"];"#, r#"/* a /* b */ "wheel" */ let x = ["roda", '"', "roda"];"#),
         ] { assert_eq!(replace(a, "wheel", "roda"), b); }
     }
