@@ -70,12 +70,15 @@ pub(crate) fn native(root: &Path, p: &Project, release: bool) -> String {
     let mut one = |k: &str, p: &Path| if let Some(m) = meta(p) { files.insert(k.into(), m); };
     one("icone", &p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine.join("assets/icon-mobile.png")));
     if let Some(img) = p.splash.as_ref().and_then(|s| s.image.as_ref()) { one("abertura", &root.join(img)); }
-    // O proprio forja: outra versao pode gerar manifesto e Gradle diferentes.
-    if let Ok(exe) = std::env::current_exe() { one("forja", &exe); }
     let json = fs::read_to_string(root.join("forja.json")).unwrap_or_default();
     let key = if release { crate::signing::fingerprint(&p.bundle_id) } else { String::new() };
-    digest(&[json, format!("release={release}"), key], &files)
+    // O codigo do forja que gera manifesto, Gradle e recursos (e nao a data do executavel: recompilar o
+    // forja por qualquer outro motivo nao pode pedir o Gradle de novo).
+    digest(&[json, format!("release={release}"), key, file_hash(GENERATOR.as_bytes())], &files)
 }
+
+/// Fonte do que vira o projeto Android, embutida no executavel.
+const GENERATOR: &str = concat!(include_str!("native.rs"), include_str!("mobile.rs"), env!("CARGO_PKG_VERSION"));
 
 /// Codigo do motor que vai no .so.
 pub(crate) fn engine() -> String {
@@ -108,11 +111,15 @@ pub(crate) fn unchanged(root: &Path, p: &Project, release: bool) -> Option<PathB
 
 /// O que o caminho rapido do APK pode fazer: so os arquivos do jogo e o motor mudaram.
 pub(crate) struct Plan { pub stamp: Stamp, pub engine_changed: bool }
-pub(crate) fn plan(root: &Path, p: &Project) -> Option<Plan> {
-    let s = load(root, false)?;
-    if !s.out.is_file() || s.native != native(root, p, false) || build_tools().is_none() || debug_key().is_none() { return None; }
+/// `Err` diz por que precisa do Gradle (vai para o registro do build).
+pub(crate) fn plan(root: &Path, p: &Project) -> Result<Plan, String> {
+    let s = load(root, false).ok_or("primeiro build deste projeto")?;
+    if !s.out.is_file() { return Err("o APK anterior nao existe mais".into()); }
+    if s.native != native(root, p, false) { return Err("mudou o forja.json, o icone, a tela de abertura, o modelo do Android ou o proprio Forja".into()); }
+    if build_tools().is_none() { return Err("sem build-tools do Android (aapt, zipalign, apksigner)".into()); }
+    if debug_key().is_none() { return Err("sem a chave de debug do Android".into()); }
     let engine_changed = s.engine != engine();
-    Some(Plan { stamp: s, engine_changed })
+    Ok(Plan { stamp: s, engine_changed })
 }
 
 /// build-tools mais novo do SDK (aapt, zipalign, apksigner).
@@ -166,14 +173,17 @@ pub(crate) fn patch(root: &Path, p: &Project, plan: &Plan, main: &Path) -> Resul
         let _ = Command::new(&aapt).arg("remove").arg(&tmp).args(chunk.iter().map(|s| s.as_str())).output();
     }
     for chunk in put_a.chunks(200) { run(Command::new(&aapt).arg("add").arg(&tmp).args(chunk).current_dir(main), "pôr os arquivos do jogo no APK")?; }
-    // .so sem compressao, como o Gradle faz (o Android le direto do APK).
-    for chunk in put_l.chunks(50) { run(Command::new(&aapt).args(["add", "-0", "so"]).arg(&tmp).args(chunk).current_dir(&work), "pôr o motor no APK")?; }
+    // .so sem compressao, como o Gradle faz (o Android le direto do APK). `-0 ""` = guardar sem
+    // comprimir (o `-0 so` do aapt so vale no modo de empacotar, nao no `add`).
+    for chunk in put_l.chunks(50) { run(Command::new(&aapt).args(["add", "-0", ""]).arg(&tmp).args(chunk).current_dir(&work), "pôr o motor no APK")?; }
     let aligned = work.join("alinhado.apk");
     run(Command::new(bt.join("zipalign")).args(["-P", "16", "-f", "4"]).arg(&tmp).arg(&aligned), "alinhar o APK")?;
     let key = debug_key().ok_or("chave de debug nao encontrada")?;
     let signed = work.join("assinado.apk");
+    // v2 + v3, como o Gradle no debug. Sem v4 (.idsig ao lado, 40 ms a mais): o adb instala sem ele.
+    // Quase todo o tempo da etapa e o Java do apksigner subir e ler o APK (~0,45 s com 80 MB).
     let mut sign = Command::new(bt.join("apksigner"));
-    sign.args(["sign", "--ks"]).arg(&key).args(["--ks-pass", "pass:android", "--key-pass", "pass:android", "--ks-key-alias", "androiddebugkey", "--out"]).arg(&signed).arg(&aligned);
+    sign.args(["sign", "--ks"]).arg(&key).args(["--ks-pass", "pass:android", "--key-pass", "pass:android", "--ks-key-alias", "androiddebugkey", "--v4-signing-enabled", "false", "--out"]).arg(&signed).arg(&aligned);
     if let Ok(j) = std::env::var("JAVA_HOME").or_else(|_| Ok::<_, ()>(crate::mobile::java_home().display().to_string())) { sign.env("JAVA_HOME", j); }
     run(&mut sign, "assinar o APK")?;
     fs::rename(&signed, &apk).map_err(|e| e.to_string())?;

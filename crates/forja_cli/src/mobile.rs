@@ -181,10 +181,13 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     let pi = project::check(&root, &p);
     if !pi.is_empty() { return Ok(json!({"ok": false, "stage": "validate", "issues": pi, "log": log})); }
     // So arquivos do jogo e/ou o motor mudaram: troca so isso dentro do APK, sem Gradle.
-    if t == Target::Android && let Some(plan) = crate::quick::plan(&root, &p) {
-        match quick_apk(&root, &p, &plan, &mut f) {
-            Ok(mut v) => { f.stage("done", "Pronto", 1.0); v["log"] = json!(log); v["ms"] = f.times(); return Ok(v); }
-            Err(e) => f.line(&format!("caminho rapido nao deu ({e}); montando com o Gradle")),
+    if t == Target::Android {
+        match crate::quick::plan(&root, &p) {
+            Ok(plan) => match quick_apk(&root, &p, &plan, &mut f) {
+                Ok(mut v) => { f.stage("done", "Pronto", 1.0); v["log"] = json!(log); v["ms"] = f.times(); return Ok(v); }
+                Err(e) => f.line(&format!("caminho rapido nao deu ({e}); montando com o Gradle")),
+            },
+            Err(why) => f.line(&format!("montando com o Gradle: {why}")),
         }
     }
     // Falta de ferramenta vira lista com o conserto, e nao um erro do cargo ou do Gradle no meio do build.

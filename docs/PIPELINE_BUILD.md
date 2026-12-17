@@ -261,6 +261,48 @@ Medido em 17/12, num Mac de 18 núcleos com o emulador Medium_Phone_API_37.0:
 
 CPU do emulador: cerca de 1 núcleo (95% a 115%) com o jogo aberto, e de 3% a 13% com o jogo parado. Por isso o Parar oferece fechar o emulador.
 
+## 11c. Gerar o app de novo, rápido
+
+Código: `crates/forja_cli/src/quick.rs`. Uma marca em `.forja/android/forja-apk.json` (e `forja-aab.json`)
+guarda o que entrou no último build, pela data e pelo tamanho de cada arquivo, como o cargo, sem ler o conteúdo:
+
+| O que mudou desde o último build | O que o Forja faz |
+|---|---|
+| Nada (projeto, motor, ícone, `forja.json`, chave) | Devolve o APK ou o AAB que já existe, sem cargo nem Gradle (`"unchanged": true`) |
+| Só arquivos do jogo (cena, script, imagem, modelo, som) | APK de teste: troca só esses arquivos dentro do APK (`aapt`), alinha (`zipalign -P 16`) e assina de novo com a chave de debug (`apksigner`, v2 + v3). Sem Gradle (`"quick"` no resultado) |
+| O motor (`forja_core`, `forja_runtime`, `forja_player`, `Cargo.lock`) | cargo incremental e, no APK de teste, o `.so` novo trocado do mesmo jeito (sem comprimir, alinhado a 16 KB) |
+| `forja.json`, ícone, tela de abertura, `templates/android`, `native/android` ou o código do Forja que gera o projeto Android | Gradle, com o daemon quente (fecha sozinho depois de 10 min parado) e o cache de configuração |
+
+- **Recompilar o `forja` não pede o Gradle:** a marca usa o código que gera o Android (`native.rs`, `mobile.rs`), embutido no executável, e não a data do executável.
+- **AAB da loja:** o "nada mudou" vale; qualquer mudança passa pelo Gradle, porque a assinatura da loja fica com ele.
+- **Quando o caminho rápido não serve,** o registro diz o porquê (por exemplo, "montando com o Gradle: primeiro build deste projeto").
+
+**Onde iam os 5 s (antes).** Cópia da Ilha, sem mudança, Mac de 18 núcleos, 17/12:
+
+| Etapa | Tempo |
+|---|---|
+| Conferir cenas e scripts | 3 a 6 ms |
+| Conferir as ferramentas (`doctor`) | 120 a 170 ms |
+| Copiar o modelo do Android e os arquivos do jogo | 20 a 30 ms |
+| cargo ndk sem trabalho | 270 a 510 ms |
+| Gradle com o daemon frio, sem cache de configuração | **8,1 s** (5,0 s nas medições anteriores) |
+| Gradle com o daemon quente, sem cache de configuração | 1,1 s |
+| Gradle com o daemon quente e o cache de configuração | 0,83 a 0,85 s |
+| Gradle frio, com o cache de configuração | 5,9 s |
+
+Quase todo o tempo era o Gradle subindo do zero. Quando o Gradle ainda é preciso, com o daemon quente, o build inteiro leva de 1,1 s a 1,8 s.
+
+**Depois.** Mesma cópia, cada caso 3 vezes, medido de fora (o processo `forja build android` inteiro):
+
+| Caso | 1ª | 2ª | 3ª |
+|---|---|---|---|
+| Sem mudança | 0,03 s | 0,03 s | 0,03 s |
+| Script mudou | 0,62 s | 0,63 s | 0,61 s |
+| Imagem mudou | 0,64 s | 0,59 s | 0,63 s |
+
+No caminho rápido, quase todo o tempo é o `apksigner` (o Java sobe e lê os 80 MB do APK, ~0,45 s). Copiar, tirar e pôr o arquivo levam ~100 ms, e o `zipalign`, ~80 ms.
+O APK resultante passa no `aapt dump badging`, no `apksigner verify` (v2 e v3) e no `zipalign -c -P 16 4`, e traz o arquivo novo (mesmo SHA-1 do projeto).
+
 ## 12. O que ainda não foi provado
 
 - Nenhum pipeline rodou num serviço de verdade: isso exige um repositório do jogo no GitHub ou no Codemagic
