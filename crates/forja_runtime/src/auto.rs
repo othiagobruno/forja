@@ -72,6 +72,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
     let langs = core::lang::Langs::load(project, &core::ops::load_project(project).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
     if let Some(l) = &plan.language && !langs.tables.contains_key(l) { script::error(app.world(), format!("language: o jogo nao tem idiomas/{l}.json")); }
     script::set_langs(app.world(), langs, plan.language.as_deref());
+    for e in &plan.inputs { if let InputEvent::Key { key, .. } = e && key_code(key).is_none() { script::error(app.world(), format!("inputs: tecla '{key}' nao existe (use KeyW, ArrowUp, Space...)")); } }
     if let Some(q) = plan.quality { app.insert_resource(visual::QualityLevel(q)); }
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0 })
@@ -83,8 +84,17 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
     app.run().is_success()
 }
 
+/// Tecla pelo nome do Bevy (o mesmo de `button.key`).
+pub fn key_code(name: &str) -> Option<KeyCode> {
+    use KeyCode::*;
+    const ALL: [KeyCode; 54] = [KeyA, KeyB, KeyC, KeyD, KeyE, KeyF, KeyG, KeyH, KeyI, KeyJ, KeyK, KeyL, KeyM, KeyN, KeyO, KeyP, KeyQ, KeyR, KeyS, KeyT, KeyU, KeyV, KeyW, KeyX, KeyY, KeyZ,
+        Digit0, Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Space, Enter, Escape, Tab, Backspace,
+        ShiftLeft, ShiftRight, ControlLeft, ControlRight, AltLeft, AltRight, SuperLeft, KeyCode::Delete, Minus];
+    ALL.into_iter().find(|k| format!("{k:?}") == name)
+}
+
 /// Entradas do proximo passo.
-fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<Input>, sc: Res<script::Scripts>, mut touch: MessageWriter<TouchInput>) {
+fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<Input>, sc: Res<script::Scripts>, mut touch: MessageWriter<TouchInput>, mut keys: Option<ResMut<ButtonInput<KeyCode>>>) {
     if !matches!(*flow, Flow::Running) || a.tick >= a.plan.frames { return; }
     let t = a.tick + 1;
     {
@@ -96,6 +106,11 @@ fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<In
         match e {
             InputEvent::Button { frame, action, frames } => if (*frame..frame + frames.max(&1)).contains(&t) { inp.forced_held.insert(action.clone()); },
             InputEvent::Axis { frame, action, x, y, frames } => if (*frame..frame + frames.max(&1)).contains(&t) { inp.forced_axes.insert(action.clone(), Vec2::new(*x, *y)); },
+            // Tecla segurada como no computador: passa pelo mesmo caminho do teclado de verdade (joystick, botao com key).
+            InputEvent::Key { frame, key, frames } => if let Some(k) = keys.as_mut() && let Some(c) = key_code(key) {
+                let end = frame + frames.max(&1);
+                if (*frame..end).contains(&t) { if !k.pressed(c) { k.press(c); } } else if t == end { k.release(c); }
+            },
             InputEvent::Touch { frame, x, y, frames, to } => {
                 let n = (*frames).max(1);
                 if t < *frame || t > frame + n { continue; }

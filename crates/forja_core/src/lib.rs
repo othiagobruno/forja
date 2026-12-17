@@ -1043,5 +1043,7 @@ pub enum InputEvent {
     Button { frame: u32, action: String, #[serde(default = "tap")] frames: u32 },
     /// Segura um joystick pelo nome da acao; x e y de -1 a 1, y positivo = para cima
     Axis { frame: u32, action: String, x: f32, y: f32, frames: u32 },
+    /// Segura uma tecla do computador pelo nome: KeyW, KeyA, KeyS, KeyD, ArrowUp, ArrowLeft, Space, Enter, Escape, ShiftLeft, Digit1...
+    Key { frame: u32, key: String, #[serde(default = "tap")] frames: u32 },
 }
 fn tap() -> u32 { 3 }
