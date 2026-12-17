@@ -21,3 +21,5 @@ Motor de jogos mobile em Rust. Tudo e texto: cenas em JSON, logica em Rhai. Nao 
 - A mesma semente e o mesmo roteiro dao o mesmo resultado na mesma maquina.
 - Celular: prefira reaproveitar cores e tamanhos iguais; objetos iguais sao desenhados juntos.
 - Para provar que uma fase tem fim, use `bot` e `until` em `run`: o bot joga olhando o estado do jogo.
+- Tempo real: com o editor da pessoa aberto, cada `scene_edit` e `script_write` aparece na hora no editor e no jogo rodando, sem reiniciar. Script salvo com o jogo rodando mantem as variaveis de `this`; use `on_reload()` para iniciar as novas.
+- Para testar uma mudanca com o jogo em andamento, use `edits` em `run`: `[{"frame": 120, "upsert": [...], "remove": [...]}]` muda a cena naquele passo, sem reiniciar.
