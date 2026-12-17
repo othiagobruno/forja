@@ -12,7 +12,9 @@
 //!
 //! Textura e um parametro do tipo `texture` (ate 4 por arquivo, padrao `white` ou um caminho):
 //! `// @param pedra texture = textures/pedra.png` gera `tex_pedra(uv)` e `tex_pedra_level(uv, nivel)` para ler
-//! a imagem (repete nas bordas). `s.shadow` e a sombra do sol (1 = no sol, 0 = na sombra), e `forja_light` ja usa.
+//! a imagem (repete nas bordas). Imagem de dados (relevo, mascara, normal map, ruido) leva `linear` antes do `=`:
+//! `// @param relevo texture linear = textures/relevo.png` entrega o numero gravado no arquivo, sem a conversao de cor.
+//! `s.shadow` e a sombra do sol (1 = no sol, 0 = na sombra), e `forja_light` ja usa.
 //!
 //! `@blend` deixa o objeto transparente (o alfa da cor mistura com o que esta atras), `@double_sided` desenha os
 //! dois lados (esfera de ceu vista por dentro) e `@no_shadow` tira a sombra (nao faz nem recebe). Nao depende do motor: o
@@ -28,7 +30,8 @@ pub const EXT: &str = "wgsl";
 pub const DIR: &str = "shaders";
 /// Quantos parametros cabem (cada um ocupa um vec4 no uniform). Depois deles vem um vec4 da Forja: a qualidade.
 pub const MAX_PARAMS: usize = 16;
-/// Posicao do vec4 da Forja no uniform (x = qualidade: 0 baixa, 1 media, 2 alta).
+/// Posicao do vec4 da Forja no uniform (x = qualidade: 0 baixa, 1 media, 2 alta; y = bits das texturas que a placa
+/// le como cor sRGB, para `texture linear` desfazer so nelas: PNG de 8 bits sim, cinza de 16 bits nao).
 pub const EXTRA: usize = MAX_PARAMS;
 /// Quantas texturas cabem num arquivo (fora do uniform: cada uma e uma imagem e um jeito de ler).
 pub const MAX_TEXTURES: usize = 4;
@@ -98,6 +101,9 @@ pub struct Param {
     /// Texto de ajuda do fim da linha.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub help: String,
+    /// Textura de dados (`texture linear`): o shader recebe o valor gravado no arquivo, nao a cor convertida.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub linear: bool,
 }
 
 /// O que o cabecalho do arquivo declara.
@@ -153,7 +159,13 @@ pub fn header(src: &str) -> Result<Header, Error> {
         if h.params.iter().any(|p| p.name == name) { return Err(Error::at(n, format!("parametro '{name}' repetido"))); }
         let kind_word = words.next().ok_or_else(|| bad("falta o tipo (float, color, vec2, vec3 ou vec4)"))?;
         let kind = Kind::parse(kind_word).ok_or_else(|| bad(&format!("tipo '{kind_word}' nao existe; use float, color, vec2, vec3, vec4 ou texture")))?;
-        if words.next() != Some("=") { return Err(bad("falta o '=' com o valor padrao")); }
+        let mut next = words.next();
+        let linear = next == Some("linear");
+        if linear {
+            if kind != Kind::Texture { return Err(bad("'linear' so vale para texture (imagem de dados)")); }
+            next = words.next();
+        }
+        if next != Some("=") { return Err(bad("falta o '=' com o valor padrao")); }
         let default = if kind == Kind::Texture {
             Value::from(words.next().ok_or_else(|| bad("falta a textura padrao (white ou textures/arquivo.png)"))?)
         } else if kind == Kind::Color {
@@ -176,7 +188,7 @@ pub fn header(src: &str) -> Result<Header, Error> {
             (min, max) = (Some(a), Some(b));
             words.remove(0);
         }
-        h.params.push(Param { name, kind, default, min, max, help: words.join(" ") });
+        h.params.push(Param { name, kind, default, min, max, help: words.join(" "), linear });
         if h.uniforms().count() > MAX_PARAMS { return Err(Error::at(n, format!("mais de {MAX_PARAMS} parametros; junte alguns num vec4"))); }
         if h.textures().count() > MAX_TEXTURES { return Err(Error::at(n, format!("mais de {MAX_TEXTURES} texturas no mesmo shader"))); }
     }
@@ -266,6 +278,12 @@ fn forja_noise(p: vec2<f32>) -> f32 {
     let d = forja_hash(i + vec2<f32>(1.0, 1.0));
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
+fn forja_as_data(c: vec4<f32>, i: u32) -> vec4<f32> {
+    if ((u32(forja_values[16].y) >> i) & 1u) == 0u { return c; }
+    let lo = c.rgb * 12.92;
+    let hi = 1.055 * pow(c.rgb, vec3<f32>(1.0 / 2.4)) - 0.055;
+    return vec4<f32>(select(hi, lo, c.rgb <= vec3<f32>(0.0031308)), c.a);
+}
 fn forja_light(s: Surface, albedo: vec3<f32>, shine: f32) -> vec3<f32> {
     let n = normalize(s.normal);
     let d = max(dot(n, s.sun_dir), 0.0);
@@ -314,8 +332,9 @@ pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
     for (i, p) in h.textures().enumerate() {
         let (t, s) = (1 + 2 * i, 2 + 2 * i);
         out.push_str(&format!("@group({group}) @binding({t}) var forja_t{i}: texture_2d<f32>;\n@group({group}) @binding({s}) var forja_s{i}: sampler;\n\
-            fn tex_{n}(uv: vec2<f32>) -> vec4<f32> {{ return textureSample(forja_t{i}, forja_s{i}, uv); }}\n\
-            fn tex_{n}_level(uv: vec2<f32>, level: f32) -> vec4<f32> {{ return textureSampleLevel(forja_t{i}, forja_s{i}, uv, level); }}\n", n = p.name));
+            fn tex_{n}(uv: vec2<f32>) -> vec4<f32> {{ return {a}textureSample(forja_t{i}, forja_s{i}, uv){b}; }}\n\
+            fn tex_{n}_level(uv: vec2<f32>, level: f32) -> vec4<f32> {{ return {a}textureSampleLevel(forja_t{i}, forja_s{i}, uv, level){b}; }}\n",
+            n = p.name, a = if p.linear { "forja_as_data(" } else { "" }, b = if p.linear { format!(", {i}u)") } else { String::new() }));
     }
     let before = out.lines().count();
     out.push_str(src);
@@ -490,6 +509,15 @@ mod tests {
         assert!(full.contains("fetch_directional_shadow(0u"), "forja_light le a sombra");
         let sem = "fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0); }\n";
         assert!(!compose(sem, &header(sem).unwrap(), Target::Gpu).0.contains("fetch_directional_shadow(0u"), "quem nao usa nao paga");
+        // Imagem de dados: o valor do arquivo, sem a conversao de cor.
+        let dados = "// @param relevo texture linear = textures/relevo.png Altura\n// @param cor texture = white\nfn surface(s: Surface, p: Params) -> vec4<f32> { return tex_relevo(s.uv) * tex_cor(s.uv); }\n";
+        let hd = header(dados).unwrap();
+        assert!(hd.params[0].linear && !hd.params[1].linear);
+        assert_eq!(hd.params[0].default, json!("textures/relevo.png"));
+        let full = compose(dados, &hd, Target::Gpu).0;
+        assert!(full.contains("fn tex_relevo(uv: vec2<f32>) -> vec4<f32> { return forja_as_data(textureSample(forja_t0, forja_s0, uv), 0u)"), "{full}");
+        assert!(full.contains("fn tex_cor(uv: vec2<f32>) -> vec4<f32> { return textureSample(forja_t1"));
+        assert!(header("// @param x float linear = 1").unwrap_err().message.contains("so vale para texture"));
         let cinco: String = (0..5).map(|i| format!("// @param t{i} texture = white\n")).collect();
         assert!(header(&cinco).unwrap_err().message.contains("texturas"));
         let sem_sombra = format!("// @no_shadow\n{TEX}");
@@ -503,6 +531,8 @@ mod tests {
         let e = check(&TEX.replace("tex_pedra(", "tex_pedro(")).unwrap_err();
         assert_eq!(e.line, 5, "{e:?}");
         assert!(check("fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(s.shadow); }\n").is_ok());
+        let dados = "// @param relevo texture linear = white Altura\nfn surface(s: Surface, p: Params) -> vec4<f32> { return tex_relevo_level(s.uv, 0.0); }\n";
+        assert!(check(dados).is_ok(), "{:?}", check(dados));
     }
 
     #[test]

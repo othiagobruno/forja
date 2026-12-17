@@ -251,7 +251,25 @@ então nenhuma crate nova é compilada.
   Imagem que não existe: aviso `shader_texture` em Problemas, Console com o parâmetro, e o objeto fica xadrez rosa e
   preto (o jogo segue). Vale também no jogo empacotado, quando a imagem falha ao carregar.
 - **`@no_shadow`** agora tira também a sombra recebida (céu, vidro).
-- **Exemplo novo:** `textured` (imagem repetida, tinta, sol, sombra e ambiente), ponto de partida para chão e parede.
+- **Exemplo novo:** `textured` (imagem repetida, tinta, sol, sombra e ambiente, e uma máscara de dados
+  `brilho_mapa` que diz onde o sol brilha), ponto de partida para chão e parede.
+- **Imagem de dados (`linear`):** `// @param relevo texture linear = textures/relevo.png`. Relevo, máscara, normal
+  map e ruído são números, não cores: o shader recebe o valor gravado no arquivo. A Bevy não carrega o mesmo
+  arquivo de dois jeitos (a segunda pedida ignora o jeito, bevy#11111), então a imagem é uma só, e o runtime anota,
+  quando ela chega, se a placa lê como cor (PNG de 8 bits) ou não (cinza de 16 bits); só nas de cor o shader desfaz a
+  conversão (bits em `forja_values[16].y`). Custo: uma conta por leitura, só nas imagens `linear`.
+  Prova: `prova_dados.json` (relevo, cinza 16 bits) e `prova_dados8.json` (tábuas, 8 bits), cenas `dados` e
+  `dados8`: mesma imagem lida como dado (esquerda) e como cor (direita), sem luz nem tonemapping. Valor que chegou ao
+  shader, tirado da foto, contra o arquivo:
+
+  | imagem, ponto | arquivo | `linear` | sem `linear` |
+  |---|---|---|---|
+  | tábuas 8 bits, (0,75; 0,75) | 0,584 | 0,591 | 0,305 |
+  | tábuas 8 bits, (0,3; 0,6) | 0,627 | 0,631 | 0,352 |
+  | relevo 16 bits, (0,75; 0,75) | 0,318 | 0,319 | 0,319 |
+  | relevo 16 bits, (0,3; 0,6) | 0,055 | 0,058 | 0,056 |
+
+  Foto `docs/img/efeitos/shader_dados.jpg` (em cima o relevo, embaixo as tábuas).
 
 Prova: `testes/shader`, plano `prova_textura.json` na cena `textura` (piso de tábuas e parede de tijolos com o
 `textured`; o pilar e a bola, de material comum, fazem sombra nos dois; o cubo azul começa sem imagem e o script
@@ -262,19 +280,20 @@ sombra do pilar fica em (79, 32, 6) contra (205, 107, 59) no sol; o piso na somb
 Testes: `shader::tests::textura_no_parametro` e `textura_e_sombra_compilam`, mais o inspetor
 (`shader_mostra_os_parametros_do_arquivo` agora abre o `textured` e confere a escolha de imagem).
 
-| 200 objetos, debug, alta, 1280x720, 300 quadros desenhando, 3 rodadas (Mac com carga ~12) | p50 |
-|---|---|
-| Material comum (`muitos_sem`) | 1,92 a 2,41 ms |
-| 4 exemplos misturados, agora com sombra onde usa `forja_light` (`muitos`) | 2,38 a 2,63 ms |
-| Todos com `textured`: imagem 512x512 e sombra (`muitos_tex`) | 2,33 a 2,56 ms |
+| 200 objetos, **release**, alta, 1280x720, 300 quadros desenhando, 5 rodadas intercaladas (Mac com carga ~11) | p50 (faixa) | p50 mediana | p95 mediana |
+|---|---|---|---|
+| Material comum (`muitos_sem`) | 1,84 a 2,99 ms | 2,16 ms | 3,03 ms |
+| 4 exemplos misturados, com sombra onde usa `forja_light` (`muitos`) | 1,30 a 3,14 ms | 2,24 ms | 3,13 ms |
+| Todos com `textured`: imagem 512x512 e sombra (`muitos_tex`) | 1,19 a 3,17 ms | 2,22 ms | 2,84 ms |
 
-A diferença fica dentro do ruído (no máximo +0,6 ms numa rodada, 0 nas outras). Memória: as duas imagens da cena
+A diferença fica dentro do ruído (+0,06 a +0,08 ms na mediana; a faixa de cada um cobre a dos outros). Em debug,
+3 rodadas, tinha dado 1,92-2,41 / 2,38-2,63 / 2,33-2,56 ms. Medida: `python3 testes/shader/medir_release.py` (forja run com
+`FORJA_PLAYER=target/release/forja_player`, uma rodada passa pelas 5 cenas antes da próxima). Memória: as duas imagens da cena
 (512x512) uma vez só, ~2 MB na placa; nada por objeto além dos 272 bytes do uniform. Celular: igual em todas as
 qualidades (a sombra segue a do sol: na baixa, uma cascata de 1024), como o material comum.
 
-Falta: sombra de lâmpada e spot no shader (só o sol); imagem lida como dado (normal map, ruído) sai em sRGB, porque
-a mesma imagem não pode ser carregada dos dois jeitos; textura de parâmetro não entra na compressão ASTC do build
-(fica PNG).
+Falta: sombra de lâmpada e holofote no shader (só o sol); imagem de parâmetro do shader não entra na compressão ASTC
+do build (fica PNG); a névoa e o reflexo nos metais ainda usam as cores do degradê, não as do céu físico (item 29).
 
 ## Céu físico sem clarear demais, fase 2 item 29 (Júlio), 17/12
 A atmosfera (céu físico da Bevy, só na qualidade alta) saía branca acinzentada. A causa não era a exposição: o
@@ -303,8 +322,10 @@ Brilho médio da foto inteira (0 a 255), `python3 prova_horas.py` em `testes/luz
 Sem o fundo do crepúsculo, 6 h e 18 h davam 10 (céu preto). Foto `docs/img/efeitos/atmosfera_horas.jpg`: em cima o
 degradê, embaixo a atmosfera, às 6, 12, 18 e 22 h. Mais `atmosfera_antes.jpg`, `atmosfera_depois.jpg` (cena
 `atmosfera`, dia) e `atmosfera_tarde.jpg` (cena `atmosfera_tarde`). Teste: `visual::tests::fundo_da_atmosfera_so_no_crepusculo`.
-Custo: só a cor de fundo mudou (calculada junto com o céu, quando a hora anda), nada novo por quadro. Medido (alta, 1280x720, 300 quadros desenhando, 3 rodadas):
-degradê 7,73 a 8,38 ms, atmosfera 8,02 a 8,22 ms. Celular: continua degradê na média e na baixa.
+Custo: só a cor de fundo mudou (calculada junto com o céu, quando a hora anda), nada novo por quadro. Medido em
+release (alta, 1280x720, 300 quadros desenhando, 5 rodadas intercaladas com as do item 28, cena `testes/luz`):
+degradê p50 7,32 a 9,48 ms (mediana 7,95, p95 9,90), atmosfera 7,82 a 8,85 ms (mediana 8,23, p95 9,58). A
+atmosfera em si (tabelas de luz e o passe do céu) custa ~0,3 ms na mediana; a mudança do item 29 não muda nada. Celular: continua degradê na média e na baixa.
 Falta: a névoa por distância e o reflexo nos metais ainda usam as cores do degradê (horizonte), não as do céu
 físico; num cenário com névoa forte, o horizonte do céu e a névoa podem não casar.
 
@@ -325,7 +346,7 @@ Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
 - **Macio em qualquer objeto**: com `DepthPrepass` na camera (so qualidade alta, quem liga e o André no
   visual), o desenho le a profundidade da cena e some macio em parede, veículo e prédio. Sem ela, fica o macio so
   no chao. O anel deitado no chao fica de fora. Prova: cena `macio` da vitrine, com e sem.
-- **Falta**: galeria com miniaturas no editor (Fernanda).
+- **Galeria com miniaturas no editor**: pronta (Sabrina, F26), veja "Galeria de partículas" abaixo.
 
 ## Efeitos viram dados (Sabrina), 17/12
 Regra da engine genérica (AGENTS.md): nenhum efeito com nome mora no código.
@@ -346,6 +367,35 @@ Regra da engine genérica (AGENTS.md): nenhum efeito com nome mora no código.
 - **Prova**: `testes/particulas`, cena `contato` (veículo raspando em duas paredes: faíscas de contato, brilho no
   chão, jato e um efeito do próprio projeto, `fumaca_rapida`, que sai pela velocidade) e cena `raio`.
 - **Custo**: igual ao de antes (mesma simulação; só mudou de onde vêm os valores). Carregar 22 efeitos: < 1 ms.
+
+## Galeria de partículas (Sabrina, F26), 17/12
+Desenho da Yasmin (`docs/DESENHO_FASE2.md`, seção 26); código em `crates/forja_editor/src/panels/efeitos.rs`.
+- **Dados no arquivo do efeito** (o jogo não usa nenhum destes): `names {pt, en}`, `description {pt, en}` (uma
+  linha), `category` (`fire_smoke`, `sparks_impact`, `weather`, `magic_glow`, `ground_light`; outro valor ou sem
+  valor cai em "Outros") e `thumbnail` (imagem do projeto mostrada na galeria). Os 22 da biblioteca têm nome,
+  descrição e grupo.
+- **Inspetor**: "Estilo" com "Ver todos" à direita; grupos "Do projeto" e "Biblioteca" com no máximo 2 linhas de
+  quadradinhos de 56; passou disso, o último lugar vira "+N" e abre a janela. O efeito em uso sempre aparece.
+  Efeito do projeto ganha o campo **Miniatura** (escolhe uma imagem do projeto e grava `thumbnail` no arquivo).
+  Escolher da biblioteca copia para `particles/` e avisa no Console ("fire copiado para particles/").
+- **Janela "Efeitos de partículas"**: 680 de largura, altura fixa na abertura (80% da tela, até 600), busca com
+  foco (nome PT/EN, nome do arquivo, apelidos e descrição, sem acento), "Do projeto" e as 5 categorias, cartões de
+  112 em 5 colunas com nome e descrição, check no efeito em uso. Setas andam, Enter aplica, ⌘F volta à busca, Esc
+  fecha. Clicar aplica e fecha (um passo de desfazer).
+- **Miniaturas**: 22 do Codex em 224 px (`assets/particulas/ORIGEM.md`). Efeito sem imagem mostra o ícone de
+  brilho apagado; nada desenhado por código.
+- **LEVE**: nada anima. A imagem só é lida quando o cartão aparece e é reduzida ao tamanho da tela antes de ir para
+  a placa (112 px no inspetor, 224 na janela); sai da memória no quadro seguinte ao que a galeria some.
+  Medida (teste `janela_parada_nao_pede_quadro_e_abre_rapido`, 30 efeitos): inspetor **0,86 → 0,43 MB** (antes as
+  18 imagens de 112 sempre carregadas; agora só as 9 que aparecem); janela aberta 0,96 MB com 5 cartões à vista
+  (no máximo 4,2 MB com tudo rolado), abre em ~5 ms, e **aberta e parada não pede quadro** (cursor da busca sem
+  piscar, barra de rolagem parada invisível). Fechou: 0 MB.
+- **Prova**: `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_da_galeria_de_particulas` (inspetor e janela vazia,
+  com "fog" e sem resultado, em PT e EN); testes `secoes_e_busca`, `duas_linhas_e_o_mais`,
+  `miniatura_propria_no_arquivo`, `toda_a_biblioteca_tem_miniatura` e o do core
+  `biblioteca_tem_grupo_e_projeto_pode_ter_imagem`.
+- **Não entrou**: animar o quadrado ao passar o mouse (critério F26 da Lara). O desenho aprovado pela Yasmin é parado
+  (LEVE) e não há folha de quadros do Codex para cada efeito; fica para quando houver.
 
 ## Profundidade da cena para partículas macias (André), 17/12
 Na qualidade **alta**, as câmeras do jogo ganham `DepthPrepass` (`visual::camera`); a câmera da aba Cena só com

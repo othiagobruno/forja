@@ -78,3 +78,15 @@ def muitos_tex():
         o["components"]["shader"] = sh("textured", imagem=["textures/tabuas.png", "textures/tijolo.png"][int(o["id"][1:]) % 2])
     return objs
 save("muitos_tex", muitos_tex())
+
+# Imagem de dados (texture linear): a mesma imagem lida como dado (esquerda) e como cor (direita), sem luz e sem
+# tonemapping, de cima. O valor que chegou ao shader e a foto desfeita da conversao da tela (sRGB): a esquerda deve
+# bater com os numeros do arquivo. "dados" usa o relevo (cinza de 16 bits, que a placa ja le sem conversao);
+# "dados8" usa as tabuas (PNG de 8 bits, que a placa le como cor: sem linear o numero sai errado).
+def dados(img): return [
+    obj("dado", pos=[-1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("mostra_dado", dado=img, cor=img)),
+    obj("cor", pos=[1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("mostra_dado", dado=img, cor=img, usar_cor=1)),
+    obj("camera", pos=[0, 6, 0], rot=[-90, 0, 0], camera={"fov": 22}, visual={"preset": "proprio", "tonemapping": "none"}),
+]
+save("dados", dados("textures/relevo.png"))
+save("dados8", dados("textures/tabuas.png"))

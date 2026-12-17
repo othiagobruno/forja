@@ -512,6 +512,21 @@ ocupado (carga ~11, com 2 compilações na fila).
 - **Não medido:** celular, a janela do editor e o Mac livre. A meta "no editor" (RECURSOS_JOGO.md) fica para a
   prova da Thaís (34).
 
+## Shader do projeto com sombra e imagem, céu físico (itens 28 e 29 da fase 2, 17/12/2026, Júlio)
+`forja run` desenhando todo quadro (foto no último), **release** (`FORJA_PLAYER=target/release/forja_player`), alta,
+1280x720, 300 quadros, 5 rodadas intercaladas (cada rodada passa pelas 5 cenas), Mac com carga ~11 (outros builds).
+Como repetir: `python3 testes/shader/medir_release.py 5` (compile antes o `forja_player` em release pela fila).
+
+| Cena | p50 (faixa) | p50 mediana | p95 mediana |
+|---|---|---|---|
+| `testes/shader` `muitos_sem`: 200 objetos, material comum | 1,84 a 2,99 ms | 2,16 ms | 3,03 ms |
+| `muitos`: os mesmos com 4 shaders do projeto, com sombra do sol | 1,30 a 3,14 ms | 2,24 ms | 3,13 ms |
+| `muitos_tex`: os mesmos com `textured` (imagem 512x512 e sombra) | 1,19 a 3,17 ms | 2,22 ms | 2,84 ms |
+| `testes/luz` `main`: céu degradê | 7,32 a 9,48 ms | 7,95 ms | 9,90 ms |
+| `testes/luz` `atmosfera`: céu físico | 7,82 a 8,85 ms | 8,23 ms | 9,58 ms |
+
+Dentro do ruído nos dois casos. Detalhe em docs/EFEITOS.md (itens 28 e 29).
+
 ## Pintar blocos 2D pela IA no MCP (F25, fase 2 item 25, 17/12/2026, Caio)
 Teste `api::tests::mcp_paints_tiles_and_editor_follows` (`cargo test -p forja_cli --bin forja mcp_paints -- --nocapture`),
 na cena neutra `testes/blocos`, perfil de teste (otimizado com depuração). Cada pedido é um `scene_edit` com `paint`:
