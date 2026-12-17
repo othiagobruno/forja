@@ -69,20 +69,73 @@ fn exec(c: &mut Command, what: &str, f: &mut Feed, span: (f64, f64), step: &str,
 }
 /// Pacotes do Cargo.lock: teto para o progresso da compilacao.
 fn crates() -> usize { fs::read_to_string(engine().join("Cargo.lock")).map(|s| s.matches("[[package]]").count()).unwrap_or(500) }
-fn copy(from: &Path, to: &Path) -> Result<(), String> {
-    fs::create_dir_all(to).map_err(|e| e.to_string())?;
+fn copy(from: &Path, to: &Path) -> Result<(), String> { sync(from, to, false).map(|_| ()) }
+
+/// Quanto o [`sync`] fez: arquivos copiados, mantidos (iguais) e apagados.
+#[derive(Default, Debug, PartialEq)]
+pub(crate) struct Synced { pub copied: usize, pub kept: usize, pub removed: usize }
+
+/// Copia `from` para `to` so com o que mudou (tamanho ou data diferentes); a copia leva a data do
+/// original, entao o proximo build reconhece o arquivo igual sem ler o conteudo. Com `prune`, apaga
+/// em `to` o que nao existe mais em `from`. Projeto grande: o 2o build nao copia de novo o jogo todo.
+pub(crate) fn sync(from: &Path, to: &Path, prune: bool) -> Result<Synced, String> {
+    let mut n = Synced::default();
+    sync_in(from, to, prune, &mut n)?;
+    Ok(n)
+}
+fn sync_in(from: &Path, to: &Path, prune: bool, n: &mut Synced) -> Result<(), String> {
+    fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;
+    let mut seen = std::collections::HashSet::new();
     for e in fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))?.flatten() {
-        let n = e.file_name();
-        if n.to_string_lossy().starts_with('.') { continue; }
-        if e.path().is_dir() { copy(&e.path(), &to.join(n))?; } else { fs::copy(e.path(), to.join(n)).map_err(|e| e.to_string())?; }
+        let name = e.file_name();
+        if name.to_string_lossy().starts_with('.') { continue; }
+        let (src, dst) = (e.path(), to.join(&name));
+        seen.insert(name);
+        let Ok(meta) = fs::metadata(&src) else { continue };
+        if meta.is_dir() {
+            if dst.is_file() { let _ = fs::remove_file(&dst); }
+            sync_in(&src, &dst, prune, n)?;
+            continue;
+        }
+        let same = dst.symlink_metadata().ok().is_some_and(|d| d.is_file() && d.len() == meta.len() && d.modified().ok() == meta.modified().ok());
+        if same { n.kept += 1; continue; }
+        if dst.is_dir() { let _ = fs::remove_dir_all(&dst); }
+        fs::copy(&src, &dst).map_err(|e| format!("{}: {e}", src.display()))?;
+        if let Ok(t) = meta.modified() && let Ok(f) = fs::File::options().write(true).open(&dst) { let _ = f.set_modified(t); }
+        n.copied += 1;
+    }
+    if prune {
+        for e in fs::read_dir(to).map_err(|e| e.to_string())?.flatten() {
+            if seen.contains(&e.file_name()) { continue; }
+            let p = e.path();
+            let gone = if p.is_dir() { fs::remove_dir_all(&p) } else { fs::remove_file(&p) };
+            if gone.is_ok() { n.removed += 1; }
+        }
     }
     Ok(())
 }
-/// So o que o jogo usa vai para o app: nada de pasta de build nem arquivos ocultos.
-fn assets(root: &Path, to: &Path) -> Result<(), String> {
-    let _ = fs::remove_dir_all(to);
-    for d in ["scenes", "scripts", "models", "images", "sounds"] { if root.join(d).is_dir() { copy(&root.join(d), &to.join(d))?; } }
-    fs::copy(root.join("forja.json"), to.join("forja.json")).map(|_| ()).map_err(|e| e.to_string())
+/// So o que o jogo usa vai para o app: nada de pasta de build nem arquivos ocultos. Sincroniza em vez
+/// de apagar e copiar tudo: no projeto grande, so o que mudou e copiado.
+fn assets(root: &Path, to: &Path) -> Result<Synced, String> {
+    const DIRS: [&str; 5] = ["scenes", "scripts", "models", "images", "sounds"];
+    fs::create_dir_all(to).map_err(|e| e.to_string())?;
+    // O que nao e mais pasta do jogo (ou pasta apagada no projeto) sai do app.
+    for e in fs::read_dir(to).map_err(|e| e.to_string())?.flatten() {
+        let n = e.file_name().to_string_lossy().to_string();
+        if n != "forja.json" && !(DIRS.contains(&n.as_str()) && root.join(&n).is_dir()) {
+            let _ = if e.path().is_dir() { fs::remove_dir_all(e.path()) } else { fs::remove_file(e.path()) };
+        }
+    }
+    let mut total = Synced::default();
+    for d in DIRS {
+        if !root.join(d).is_dir() { continue; }
+        let s = sync(&root.join(d), &to.join(d), true)?;
+        total.copied += s.copied;
+        total.kept += s.kept;
+        total.removed += s.removed;
+    }
+    fs::copy(root.join("forja.json"), to.join("forja.json")).map_err(|e| e.to_string())?;
+    Ok(total)
 }
 fn xml(s: &str) -> String { s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "\\'") }
 
@@ -119,11 +172,12 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     exec(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player", "--features", "dev"]).current_dir(engine()),
         "compilar para iOS", f, (0.10, 0.85), "Compiling ", crates())?;
     f.stage("package", "Montando o app com os arquivos do jogo", 0.85);
+    // Sem apagar o app inteiro: os arquivos do jogo so sao copiados se mudaram (projeto grande).
     let app = root.join(".forja/ios/Game.app");
-    let _ = fs::remove_dir_all(&app);
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
-    assets(root, &app.join("assets"))?;
+    let a = assets(root, &app.join("assets"))?;
+    f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
     // Icones soltos + CFBundleIconFiles: o simulador aceita sem catalogo de assets (actool).
     let icons = [("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.png", 180), ("AppIcon76x76@2x~ipad.png", 152)]
         .iter().all(|(n, s)| icon(root, p, *s, &app.join(n), f));
@@ -172,7 +226,8 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     let ndk = android_ndk(&sdk).ok_or("NDK do Android nao encontrado. Rode: forja doctor android")?;
     let java = java_home();
     let g = root.join(".forja/android");
-    let _ = fs::remove_dir_all(g.join("app/src"));
+    // O modelo do Android e copiado por cima (arquivos pequenos). Os arquivos do jogo, em
+    // app/src/main/assets, ficam de um build para o outro e so o que mudou e copiado.
     copy(&engine().join("templates/android"), &g)?;
     let main = g.join("app/src/main");
     let icons = [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]
@@ -184,7 +239,8 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
             .replace("__ORIENTATION__", match p.orientation { Orientation::Portrait => "portrait", Orientation::Landscape => "sensorLandscape" });
         fs::write(&file, s).map_err(|e| e.to_string())?;
     }
-    assets(root, &main.join("assets"))?;
+    let a = assets(root, &main.join("assets"))?;
+    f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
     // O APK de teste leva o modo de desenvolvimento ("Ver no celular"), que precisa de rede local.
     // O AAB da loja nao leva nenhum dos dois.
     if !release {
@@ -234,6 +290,10 @@ fn code(p: &Project) -> u32 { project::version_code(&p.version).unwrap_or(1) }
 fn icon(root: &Path, p: &Project, px: u32, out: &Path, f: &mut Feed) -> bool {
     let src = p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine().join("assets/icon-mobile.png"));
     let _ = fs::create_dir_all(out.parent().unwrap_or(root));
+    // Ja gerado de um icone que nao mudou depois: nao chama o sips de novo. O forja.json entra na
+    // conta porque trocar de icone (outro arquivo, talvez mais antigo) muda o forja.json.
+    let at = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
+    if let (Some(o), Some(s), Some(j)) = (at(out), at(&src), at(&root.join("forja.json"))) && o >= s && o >= j { return true; }
     let n = px.to_string();
     let ok = src.is_file() && Command::new("sips").args(["-s", "format", "png", "-z", &n, &n]).arg(&src).arg("--out").arg(out)
         .output().is_ok_and(|o| o.status.success() && out.is_file());
@@ -266,6 +326,54 @@ fn newest(dirs: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Instant;
+    fn tmp(n: &str) -> PathBuf { let d = std::env::temp_dir().join(format!("forja-sync-{}-{n}", std::process::id())); let _ = fs::remove_dir_all(&d); d }
+
+    #[test]
+    fn sync_copia_so_o_que_mudou_e_apaga_o_que_saiu() {
+        let (a, b) = (tmp("a"), tmp("b"));
+        fs::create_dir_all(a.join("sub")).unwrap();
+        fs::write(a.join("x.txt"), "um").unwrap();
+        fs::write(a.join("sub/y.txt"), "dois").unwrap();
+        fs::write(a.join(".oculto"), "nao vai").unwrap();
+        assert_eq!(sync(&a, &b, true).unwrap(), Synced { copied: 2, kept: 0, removed: 0 });
+        assert!(!b.join(".oculto").exists());
+        // Nada mudou: nada e copiado.
+        assert_eq!(sync(&a, &b, true).unwrap(), Synced { copied: 0, kept: 2, removed: 0 });
+        // Muda um, apaga outro.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        fs::write(a.join("x.txt"), "um mudado").unwrap();
+        fs::remove_file(a.join("sub/y.txt")).unwrap();
+        assert_eq!(sync(&a, &b, true).unwrap(), Synced { copied: 1, kept: 0, removed: 1 });
+        assert_eq!(fs::read_to_string(b.join("x.txt")).unwrap(), "um mudado");
+        assert!(!b.join("sub/y.txt").exists());
+        let _ = (fs::remove_dir_all(&a), fs::remove_dir_all(&b));
+    }
+
+    /// Projeto grande (60 cenas de ~200 KB, 200 scripts, 2000 imagens de 20 KB): o 2o build so
+    /// confere as datas. `cargo test -p forja_cli sync_projeto_grande -- --nocapture` mostra os tempos.
+    #[test]
+    fn sync_projeto_grande() {
+        let (root, out) = (tmp("grande"), tmp("grande-app"));
+        for d in ["scenes", "scripts", "images"] { fs::create_dir_all(root.join(d)).unwrap(); }
+        fs::write(root.join("forja.json"), "{}").unwrap();
+        let cena = "x".repeat(200_000);
+        let img = vec![7u8; 20_000];
+        for i in 0..60 { fs::write(root.join(format!("scenes/c{i}.scene.json")), &cena).unwrap(); }
+        for i in 0..200 { fs::write(root.join(format!("scripts/s{i}.rhai")), "fn on_update(dt) {}").unwrap(); }
+        for i in 0..2000 { fs::write(root.join(format!("images/i{i}.png")), &img).unwrap(); }
+        let t = Instant::now();
+        let first = assets(&root, &out).unwrap();
+        let t1 = t.elapsed();
+        let t = Instant::now();
+        let second = assets(&root, &out).unwrap();
+        let t2 = t.elapsed();
+        eprintln!("1o build: {first:?} em {t1:?}; 2o build: {second:?} em {t2:?}");
+        assert_eq!(first.copied, 2260);
+        assert_eq!(second, Synced { copied: 0, kept: 2260, removed: 0 });
+        let _ = (fs::remove_dir_all(&root), fs::remove_dir_all(&out));
+    }
+
     use super::*;
 
     #[test]
