@@ -128,7 +128,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
         if let Some(x) = ask { *v = x; changed = true; }
         unfold(ui, name, |ui| {
             hint(ui, name, v);
-            changed |= match name.as_str() { "particles" => particles(ui, s, v, f), "visual" => visual(ui, s, v, f), _ => fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) };
+            changed |= match name.as_str() { "particles" => particles(ui, s, v, f), "mesh" => mesh(ui, s, v, f), "visual" => visual(ui, s, v, f), _ => fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) };
         });
     }
     if let Some(n) = gone { comps.shift_remove(&n); changed = true; }
@@ -174,7 +174,6 @@ const THUMBS: [(&str, &[u8]); 18] = thumbs!("fire", "smoke", "sparks", "dust", "
 /// Galeria dos estilos de particulas: um quadradinho com as cores de cada estilo (do nascer ao sumir) e o
 /// nome embaixo. Desenho parado, sem animar (LEVE). Devolve o estilo clicado.
 fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<String> {
-    const TILE: f32 = 56.0;
     let rgba = |c: Option<&String>, min_a: f32| c.and_then(|c| forja_core::parse_color(c)).map(|[r, g, b, a]| Color32::from_rgba_unmultiplied((r * 255.0) as u8, (g * 255.0) as u8, (b * 255.0) as u8, (a.max(min_a) * 255.0) as u8));
     let mut pick = None;
     name(ui, label("preset")).on_hover_text(crate::ds::textos::insp::ESTILO_DICA);
@@ -188,32 +187,118 @@ fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<String> {
         for (i, key) in keys.iter().enumerate() {
             let Some(d) = forja_core::particles::preset(key).map(|p| p.layers[0].clone()) else { continue };
             let key = key.as_str();
-            let (rect, r) = ui.allocate_exact_size(egui::vec2(TILE, TILE + 14.0), egui::Sense::click());
             let on = cur == Some(key);
-            let tile = egui::Rect::from_min_size(rect.min, egui::vec2(TILE, TILE));
-            let pa = ui.painter();
-            pa.rect_filled(tile, 6.0, Color32::from_rgb(0x12, 0x13, 0x16));
-            // A miniatura do estilo; sem ela, circulos com as cores do sumir (fora) ao nascer (dentro).
             let thumb = THUMBS.iter().find(|(n, _)| *n == key).and_then(|(n, b)| crate::ds::miniaturas::pegar(ui.ctx(), "particulas", n, b));
-            if let Some(t) = &thumb { egui::Image::new(t).corner_radius(6.0).paint_at(ui, tile); }
-            let pa = ui.painter();
             let rings = [(rgba(d.color_end.as_ref(), 0.25), 0.42), (rgba(d.color_mid.as_ref(), 0.5), 0.30), (rgba(Some(&d.color), 0.7), 0.18)];
-            if thumb.is_none() { for (c, k) in rings { if let Some(c) = c { pa.circle_filled(tile.center(), TILE * k, c); } } }
-            let stroke = if on { egui::Stroke::new(2.0, color::ACCENT) } else if r.hovered() { egui::Stroke::new(1.0, color::BORDER_DEFAULT) } else { egui::Stroke::new(1.0, color::BORDER_SUBTLE) };
-            pa.rect_stroke(tile, 6.0, stroke, egui::StrokeKind::Inside);
-            let fg = if on { color::TEXT_PRIMARY } else { color::TEXT_SECONDARY };
-            // Nome numa linha so, cortado com "…" na largura do quadrado (o nome inteiro fica na dica).
-            let mut job = egui::text::LayoutJob::simple_singleline(option(key).into(), egui::FontId::proportional(10.0), fg);
-            job.wrap = egui::text::TextWrapping { max_width: TILE, max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
-            let g = ui.fonts_mut(|fo| fo.layout_job(job));
-            pa.galley(egui::pos2(tile.center().x - g.size().x / 2.0, tile.bottom() + 1.0), g, fg);
-            if r.on_hover_text(option(key)).clicked() && !on { pick = Some(key.to_string()); }
+            if gallery_tile(ui, option(key), thumb, &rings, on).clicked() && !on { pick = Some(key.to_string()); }
             if (i + 1) % cols == 0 { ui.end_row(); }
         }
     });
     ui.add_space(space::S8);
     pick
 }
+/// Lado do quadradinho das galerias (particulas, materiais).
+const TILE: f32 = 56.0;
+/// Um quadradinho de galeria: a miniatura (ou circulos de cor, de fora para dentro), borda azul se escolhido e o
+/// nome embaixo numa linha so, cortado com "…" (o nome inteiro fica na dica).
+fn gallery_tile(ui: &mut Ui, title: &str, thumb: Option<egui::TextureHandle>, rings: &[(Option<Color32>, f32)], on: bool) -> egui::Response {
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(TILE, TILE + 14.0), egui::Sense::click());
+    let tile = egui::Rect::from_min_size(rect.min, egui::vec2(TILE, TILE));
+    ui.painter().rect_filled(tile, 6.0, Color32::from_rgb(0x12, 0x13, 0x16));
+    if let Some(t) = &thumb { egui::Image::new(t).corner_radius(6.0).paint_at(ui, tile); }
+    let pa = ui.painter();
+    if thumb.is_none() { for (c, k) in rings { if let Some(c) = c { pa.circle_filled(tile.center(), TILE * k, *c); } } }
+    let stroke = if on { egui::Stroke::new(2.0, color::ACCENT) } else if r.hovered() { egui::Stroke::new(1.0, color::BORDER_DEFAULT) } else { egui::Stroke::new(1.0, color::BORDER_SUBTLE) };
+    pa.rect_stroke(tile, 6.0, stroke, egui::StrokeKind::Inside);
+    let fg = if on { color::TEXT_PRIMARY } else { color::TEXT_SECONDARY };
+    let mut job = egui::text::LayoutJob::simple_singleline(title.into(), egui::FontId::proportional(10.0), fg);
+    job.wrap = egui::text::TextWrapping { max_width: TILE, max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
+    let g = ui.fonts_mut(|fo| fo.layout_job(job));
+    pa.galley(egui::pos2(tile.center().x - g.size().x / 2.0, tile.bottom() + 1.0), g, fg);
+    r.on_hover_text(title)
+}
+
+/// Miniaturas da biblioteca de materiais (dados do editor, assets/materiais/ORIGEM.md).
+macro_rules! mat_thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/materiais/miniaturas/", $n, ".png")) as &[u8])),*] } }
+const MAT_THUMBS: [(&str, &[u8]); 21] = mat_thumbs!("gold", "silver", "iron", "copper", "chrome", "plastic", "rubber", "glass", "neon",
+    "grass", "dirt", "sand", "stone", "snow", "wood", "planks", "brick", "concrete", "asphalt", "tiles", "lava");
+
+/// Campos do mesh que um material preenche; "Nenhum" tira todos (voltam ao padrao) e a etiqueta.
+const MAT_FIELDS: [&str; 6] = ["material", "texture", "texture_tile", "metallic", "roughness", "emissive"];
+
+/// Forma 3D: galeria "Material" acima dos campos (MATERIAIS.md C4). Escolher copia o preset e a textura para o
+/// projeto so se faltarem (material_lib::install) e junta os valores no mesh num passo so de desfazer.
+fn mesh(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
+    let Some(m) = v.as_object_mut() else { return false };
+    let mut ch = false;
+    let err_id = egui::Id::new("material-erro");
+    if !f.root.as_os_str().is_empty() && let Some(pick) = material_gallery(ui, m, f.root) {
+        match apply_material(f.root, m, &pick) {
+            Ok(()) => { ui.ctx().data_mut(|d| d.remove::<String>(err_id)); ch = true; }
+            Err(e) => { ui.ctx().data_mut(|d| d.insert_temp(err_id, e)); }
+        }
+    }
+    if let Some(e) = ui.ctx().data(|d| d.get_temp::<String>(err_id)) { ui.label(RichText::new(e).size(text::SMALL).color(color::DANGER)); }
+    ch |= fields_where(ui, &SCHEMA, s, m, "mesh", f, &|k| k != "material");
+    ch
+}
+
+/// Aplica o material `pick` no mesh `m` ("" = Nenhum): copia preset e textura para o projeto so se faltarem e
+/// junta os valores (null apaga). Quem chama grava a mudanca como um passo de desfazer.
+fn apply_material(root: &std::path::Path, m: &mut Map<String, Value>, pick: &str) -> Result<(), String> {
+    use forja_core::material_lib as lib;
+    if pick.is_empty() { for k in MAT_FIELDS { m.shift_remove(k); } return Ok(()); }
+    let (_, p) = lib::install(root, pick, &|n| lib::library_texture(n).map(<[u8]>::to_vec))?;
+    for (k, x) in lib::mesh_patch(pick, &p.material).as_object().into_iter().flatten() { if x.is_null() { m.shift_remove(k); } else { m.insert(k.clone(), x.clone()); } }
+    Ok(())
+}
+
+type MatList = std::sync::Arc<Vec<forja_core::material_lib::Entry>>;
+/// Os materiais que da para escolher (projeto primeiro, depois a biblioteca). Guardados por 1 s: a lista le a
+/// pasta materials/ do projeto, e o inspetor redesenha a cada arrasto.
+fn materials(ctx: &egui::Context, root: &std::path::Path) -> MatList {
+    type Cache = (std::path::PathBuf, std::time::Instant, MatList);
+    let id = egui::Id::new("materiais-lista");
+    if let Some((r, t, l)) = ctx.data(|d| d.get_temp::<Cache>(id)) && r == root && t.elapsed().as_secs_f32() < 1.0 { return l; }
+    let l = std::sync::Arc::new(forja_core::material_lib::list(root));
+    ctx.data_mut(|d| d.insert_temp::<Cache>(id, (root.to_path_buf(), std::time::Instant::now(), l.clone())));
+    l
+}
+
+/// Galeria "Material": "Nenhum" e cada material. Devolve o escolhido ("" = Nenhum).
+fn material_gallery(ui: &mut Ui, m: &Map<String, Value>, root: &std::path::Path) -> Option<String> {
+    use crate::ds::textos::insp;
+    let list = materials(ui.ctx(), root);
+    let cur = m.get("material").and_then(Value::as_str);
+    let lang = if crate::ds::textos::idioma() == 1 { "en" } else { "pt" };
+    // "Personalizado": tem etiqueta, mas alguem mexeu nos campos depois.
+    let custom = cur.and_then(|c| list.iter().find(|e| e.name == c)).is_some_and(|e| {
+        serde_json::from_value::<forja_core::Mesh>(Value::Object(m.clone())).is_ok_and(|mesh| !forja_core::material_lib::mesh_matches(&mesh, &e.material))
+    });
+    ui.horizontal(|ui| {
+        name(ui, insp::MATERIAL.get()).on_hover_text(insp::MATERIAL_DICA);
+        if custom { ui.label(RichText::new(insp::MATERIAL_PERSONALIZADO).size(text::SMALL).color(color::ACCENT)); }
+    });
+    ui.add_space(space::S4);
+    let cols = ((ui.available_width() + space::S4) / (TILE + space::S4)).floor().max(1.0) as usize;
+    let rgb = |c: &str| forja_core::parse_color(c).map(|[r, g, b, _]| Color32::from_rgb((r * 255.0) as u8, (g * 255.0) as u8, (b * 255.0) as u8));
+    let mut pick = None;
+    egui::Grid::new("galeria-materiais").spacing([space::S4, space::S4]).show(ui, |ui| {
+        if gallery_tile(ui, insp::MATERIAL_NENHUM.get(), None, &[(Some(color::BORDER_DEFAULT), 0.12)], cur.is_none()).clicked() && cur.is_some() { pick = Some(String::new()); }
+        if cols == 1 { ui.end_row(); }
+        for (i, e) in list.iter().enumerate() {
+            let title = e.names.get(lang).or_else(|| e.names.get("pt")).cloned().unwrap_or_else(|| e.name.clone());
+            let thumb = MAT_THUMBS.iter().find(|(n, _)| *n == e.name).and_then(|(n, b)| crate::ds::miniaturas::pegar(ui.ctx(), "materiais", n, b));
+            let swatch = [(e.material.color.as_deref().and_then(rgb), 0.36)];
+            let on = cur == Some(e.name.as_str());
+            if gallery_tile(ui, &title, thumb, &swatch, on).clicked() && !on { pick = Some(e.name.clone()); }
+            if (i + 2) % cols == 0 { ui.end_row(); }
+        }
+    });
+    ui.add_space(space::S8);
+    pick
+}
+
 /// O que vai para a cena depois de mexer nos valores `all` (todos, ja com o estilo aplicado).
 fn particles_saved(before: Option<Value>, all: Map<String, Value>) -> Option<Value> {
     let now = all.get("preset").cloned();
@@ -682,6 +767,56 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     }
     ed.acts.extend(nudges);
     if let Some(n) = rename && let Err(e) = rename_object(ed, &o.id, &n) { ed.say(Level::Error, e); }
+}
+
+#[cfg(test)]
+mod materials_gallery {
+    use super::*;
+    fn project(tag: &str) -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!("forja-mat-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        forja_core::ops::create_project(&root, "Mat", "com.teste.mat").unwrap();
+        root
+    }
+    /// Aplicar copia o preset e a textura so uma vez e preenche o mesh; Nenhum tira tudo; voltar ao JSON antigo
+    /// (o desfazer guarda o mesh inteiro) da exatamente os valores de antes.
+    #[test]
+    fn aplicar_e_tirar() {
+        let root = project("aplicar");
+        assert!(!root.join("materials").exists(), "projeto novo sem material nao ganha arquivo");
+        let before = json!({"shape": "box", "color": "#c9ced8"});
+        let mut m = before.as_object().unwrap().clone();
+        apply_material(&root, &mut m, "grass").unwrap();
+        assert_eq!(m["material"], json!("grass"));
+        assert!(root.join("materials/grass.material.json").exists());
+        let tex = m["texture"].as_str().unwrap().to_string();
+        assert!(root.join(&tex).exists(), "textura copiada para o projeto: {tex}");
+        let mesh: forja_core::Mesh = serde_json::from_value(Value::Object(m.clone())).unwrap();
+        let (_, p) = forja_core::material_lib::find(&root, "grass").unwrap();
+        assert!(forja_core::material_lib::mesh_matches(&mesh, &p.material), "acabou de aplicar: nao e Personalizado");
+        apply_material(&root, &mut m, "gold").unwrap();
+        assert_eq!(m["material"], json!("gold"));
+        assert!(m.get("texture").is_none(), "ouro nao tem textura: a da grama saiu");
+        apply_material(&root, &mut m, "").unwrap();
+        assert!(MAT_FIELDS.iter().all(|k| !m.contains_key(*k)));
+        assert_eq!(m["shape"], json!("box"));
+        assert!(apply_material(&root, &mut m, "ourro").unwrap_err().contains("gold"), "nome errado sugere o parecido");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+    /// Foto do inspetor da Forma 3D com a galeria (FORJA_FOTOS).
+    #[test]
+    fn fotos_da_galeria_de_materiais() {
+        let Some(dir) = crate::ds::foto::pasta() else { return };
+        let root = project("foto");
+        let mut m = json!({"shape": "sphere"}).as_object().unwrap().clone();
+        apply_material(&root, &mut m, "gold").unwrap();
+        m.insert("roughness".into(), json!(0.9));
+        let mut v = Value::Object(m);
+        let schema = resolve(&SCHEMA, &SCHEMA["properties"]["mesh"]).0.clone();
+        let img = crate::ds::foto::foto(320.0, 900.0, 6, |ui| { mesh(ui, &schema, &mut v, &Files { files: &[], objects: &[], kids: &[], root: &root }); });
+        crate::ds::foto::gravar(&img, &dir.join("inspetor-material.png"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
 
 #[cfg(test)]

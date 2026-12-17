@@ -1278,6 +1278,10 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `cmd.previa` | Ligar ou desligar a prévia dos efeitos | paleta |
 | `insp.custo` | Custo: {ms} ms por quadro | rodapé do componente; decimal com vírgula |
 | `insp.custo.alto` | Pesado para o celular. Use Qualidade baixa ou diminua a quantidade. | quando passa do limite do BENCH |
+| `insp.material` | Material | galeria no inspetor da Forma 3D, acima de Cor |
+| `insp.material.dica` | Troca cor, brilho e textura de uma vez. Dá para desfazer. |  |
+| `insp.material.nenhum` | Nenhum | primeiro quadrado da galeria |
+| `insp.material.personalizado` | Personalizado | ao lado de Material quando alguém mexeu nos campos depois |
 
 ### 21.7 Problemas e como resolver
 

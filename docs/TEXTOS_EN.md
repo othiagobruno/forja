@@ -281,3 +281,7 @@ em etapas.
 | `opcao.wheels` | Wheels | |
 | `opcao.wheel_slip` | Slipping wheels | |
 | `opcao.contacts` | Contact points | |
+| `insp.material` | Material | |
+| `insp.material.dica` | Changes color, shine and texture at once. You can undo it. | |
+| `insp.material.nenhum` | None | |
+| `insp.material.personalizado` | Custom | |

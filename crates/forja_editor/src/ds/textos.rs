@@ -1583,6 +1583,14 @@ pub mod insp {
     pub const CUSTO: Txt = Txt(["Custo: {ms} ms por quadro", "Custo: {ms} ms por quadro"]);
     /// `insp.custo.alto`
     pub const CUSTO_ALTO: Txt = Txt(["Pesado para o celular. Use Qualidade baixa ou diminua a quantidade.", "Pesado para o celular. Use Qualidade baixa ou diminua a quantidade."]);
+    /// `insp.material`
+    pub const MATERIAL: Txt = Txt(["Material", "Material"]);
+    /// `insp.material.dica`
+    pub const MATERIAL_DICA: Txt = Txt(["Troca cor, brilho e textura de uma vez. Dá para desfazer.", "Changes color, shine and texture at once. You can undo it."]);
+    /// `insp.material.nenhum`
+    pub const MATERIAL_NENHUM: Txt = Txt(["Nenhum", "None"]);
+    /// `insp.material.personalizado`
+    pub const MATERIAL_PERSONALIZADO: Txt = Txt(["Personalizado", "Custom"]);
 }
 
 pub mod jogo {
@@ -3419,6 +3427,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cmd.previa", cmd::PREVIA),
     ("insp.custo", insp::CUSTO),
     ("insp.custo.alto", insp::CUSTO_ALTO),
+    ("insp.material", insp::MATERIAL),
+    ("insp.material.dica", insp::MATERIAL_DICA),
+    ("insp.material.nenhum", insp::MATERIAL_NENHUM),
+    ("insp.material.personalizado", insp::MATERIAL_PERSONALIZADO),
     ("problema.particles_heavy", problema::PARTICLES_HEAVY),
     ("conserto.particles_heavy", conserto::PARTICLES_HEAVY),
     ("problema.rail_points", problema::RAIL_POINTS),
