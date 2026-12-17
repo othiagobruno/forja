@@ -280,7 +280,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         // Durante o arraste a busca vira o lugar de soltar na raiz.
         let (rect, r) = ui.allocate_exact_size(field, egui::Sense::hover());
         let on = r.contains_pointer();
-        ui.painter().rect(rect, 6, if on { color::ACCENT_MUTED } else { color::BG_INPUT }, egui::Stroke::new(1.0, if on { color::ACCENT } else { color::BORDER_DEFAULT }), egui::StrokeKind::Inside);
+        ui.painter().rect(rect, 6, if on { color::ACCENT.gamma_multiply(0.35) } else { color::BG_INPUT }, egui::Stroke::new(1.0, if on { color::ACCENT } else { color::BORDER_DEFAULT }), egui::StrokeKind::Inside);
         ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "Solte aqui para tirar do grupo", FontId::proportional(text::SMALL), color::TEXT_SECONDARY);
         if r.dnd_release_payload::<String>().is_some() { act = Some(Do::Move(id.to_string(), Drop::Root)); }
     } else {
@@ -341,7 +341,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                     p.text(a.center(), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), if b.hovered() { TEXT } else { color::TEXT_MUTED });
                     if b.clicked() { act = Some(Do::Toggle(o.id.clone())); }
                 }
-                p.text(egui::pos2(x + 22.0, y), egui::Align2::CENTER_CENTER, icon(&o.components), FontId::new(size::ICON, icons_family()), if sel { TEXT } else if o.active { color::ICON } else { color::TEXT_DISABLED });
+                p.text(egui::pos2(x + 22.0, y), egui::Align2::CENTER_CENTER, icon(&o.components), FontId::new(size::ICON, icons_family()), if sel { color::ON_SELECTED } else if o.active { color::ICON } else { color::TEXT_DISABLED });
                 let at = egui::pos2(x + 33.0, y);
                 if let Some((id, t, started)) = &mut editing && *id == o.id {
                     let field = egui::Rect::from_min_max(egui::pos2(at.x - 4.0, rect.top() + 1.0), rect.right_bottom() - egui::vec2(2.0, 1.0));
@@ -356,17 +356,17 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                     }
                     continue;
                 }
-                let base = if o.active { TEXT } else { color::TEXT_MUTED };
+                let base = if sel { color::ON_SELECTED } else if o.active { TEXT } else { color::TEXT_MUTED };
                 let mut job = LayoutJob::default();
                 let font = |c| egui::TextFormat { italics: born, ..egui::TextFormat::simple(FontId::proportional(text::BODY), c) };
                 let mark = if born { textos::ao_vivo::CRIADO_PELO_JOGO } else if o.active { "" } else { "molde" };
                 let f = found(&o.id, &q).filter(|_| !q.is_empty()).unwrap_or(0..0);
-                for (t, c) in [(&o.id[..f.start], base), (&o.id[f.clone()], color::ACCENT), (&o.id[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, font(c)); } }
+                for (t, c) in [(&o.id[..f.start], base), (&o.id[f.clone()], if sel { color::ON_SELECTED } else { color::ACCENT_TEXT }), (&o.id[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, font(c)); } }
                 let tag = if born { 100.0 } else if o.active { 0.0 } else { 46.0 };
                 job.wrap = egui::text::TextWrapping::truncate_at_width((rect.right() - at.x - 6.0 - tag).max(20.0));
                 let g = ui.ctx().fonts_mut(|f| f.layout_job(job));
                 p.galley(egui::pos2(at.x, y - g.size().y / 2.0), g, base);
-                if !mark.is_empty() { p.text(rect.right_center() - egui::vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, mark, FontId::proportional(text::CAPTION), color::TEXT_MUTED); }
+                if !mark.is_empty() { p.text(rect.right_center() - egui::vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, mark, FontId::proportional(text::CAPTION), if sel { color::ON_SELECTED.gamma_multiply(0.8) } else { color::TEXT_MUTED }); }
 
                 if r.clicked() || r.secondary_clicked() { pick = Some(o.id.clone()); }
                 if r.double_clicked() && edit { editing = Some((o.id.clone(), o.id.clone(), false)); }

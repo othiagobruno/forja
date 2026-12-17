@@ -1,13 +1,9 @@
-//! Camera que segue, particulas, som e interface.
+//! Camera que segue, som e interface. As particulas moram em particles.rs.
 use crate::{core::*, input::Input, *};
 use bevy::audio::Volume;
 
 #[derive(Component)]
 pub struct Follow { pub target: String, pub speed: f32, pub offset: Option<Vec3> }
-#[derive(Component)]
-pub struct Emitter { pub def: Particles, pub debt: f32, pub burst: u32 }
-#[derive(Component)]
-pub struct Particle { vel: Vec3, age: f32, life: f32, gravity: f32, size: f32, size_end: f32 }
 #[derive(Component)]
 pub struct OneShot;
 #[derive(Component)]
@@ -29,12 +25,10 @@ fn font(size: f32) -> TextFont { TextFont { font_size: FontSize::Px(size), weigh
 
 /// Respiro lateral dos textos, em pontos.
 const SIDE: f32 = 16.0;
-const MAX_PARTICLES: usize = 500;
 
 pub fn plugin(app: &mut App) {
     let _ = app.world_mut().resource_mut::<Assets<Font>>().insert(AssetId::default(), Font::from_bytes(FONT.to_vec()));
-    app.add_systems(FixedUpdate, particles.after(script::run).run_if(running))
-        .add_systems(Update, (layout, controls))
+    app.add_systems(Update, (layout, controls))
         .add_systems(PostUpdate, follow.before(TransformSystems::Propagate));
 }
 
@@ -45,44 +39,6 @@ fn follow(mut cams: Query<(&mut Follow, &mut Transform)>, targets: Query<&Transf
         let off = *f.offset.get_or_insert(t.translation - g.translation);
         let k = 1.0 - (-f.speed * time.delta_secs()).exp();
         t.translation = t.translation.lerp(g.translation + off, k);
-    }
-}
-
-fn particles(world: &mut World) {
-    let dt = world.resource::<Time<Fixed>>().timestep().as_secs_f32();
-    let mut dead = vec![];
-    let mut alive = 0;
-    for (e, mut p, mut t) in world.query::<(Entity, &mut Particle, &mut Transform)>().iter_mut(world) {
-        p.age += dt;
-        if p.age >= p.life { dead.push(e); continue; }
-        alive += 1;
-        p.vel.y += p.gravity * dt;
-        t.translation += p.vel * dt;
-        t.scale = Vec3::splat((p.size + (p.size_end - p.size) * p.age / p.life).max(0.001));
-    }
-    for e in dead { world.despawn(e); }
-    let mut births = vec![];
-    for (mut em, g) in world.query::<(&mut Emitter, &GlobalTransform)>().iter_mut(world) {
-        em.debt += em.def.rate * dt;
-        let n = em.debt.floor();
-        em.debt -= n;
-        let n = n as u32 + std::mem::take(&mut em.burst);
-        if n > 0 { births.push((em.def.clone(), g.translation(), n)); }
-    }
-    for (d, at, n) in births {
-        let m = spawn::particle_mesh(world);
-        let mat = spawn::material(world, &d.color, 0.0, 0.8, d.emissive, None, false);
-        let dir = Vec3::from(d.direction).try_normalize().unwrap_or(Vec3::Y);
-        for _ in 0..n {
-            if alive >= MAX_PARTICLES { return; }
-            alive += 1;
-            let (a, b, c) = script::with(world, |s| (s.random(), s.random(), s.random()));
-            let tilt = a * (d.spread / 2.0).to_radians();
-            let v = Quat::from_rotation_arc(Vec3::Y, dir) * (Quat::from_rotation_y(b * std::f32::consts::TAU) * Quat::from_rotation_z(tilt) * Vec3::Y);
-            world.spawn((Mesh3d(m.clone()), MeshMaterial3d(mat.clone()), bevy::light::NotShadowCaster,
-                Transform::from_translation(at).with_scale(Vec3::splat(d.size)),
-                Particle { vel: v * d.speed * (0.6 + 0.4 * c), age: 0.0, life: d.lifetime.max(0.05), gravity: d.gravity, size: d.size, size_end: d.size_end }));
-        }
     }
 }
 

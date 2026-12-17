@@ -1,6 +1,6 @@
 //! Transforma a descricao dos objetos em entidades do motor.
 use crate::{core::*, *};
-use bevy::{camera::{ScalingMode, RenderTarget}, light::CascadeShadowConfigBuilder, core_pipeline::tonemapping::Tonemapping, post_process::bloom::Bloom};
+use bevy::camera::{ScalingMode, RenderTarget};
 
 /// Reaproveita malhas e materiais iguais. Objetos iguais viram uma so chamada de desenho.
 #[derive(Resource, Default)]
@@ -42,15 +42,6 @@ pub fn mesh(world: &mut World, shape: Shape, s: V3) -> Handle<bevy::prelude::Mes
     };
     let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(m);
     remember(&mut world.resource_mut::<Cache>().meshes, key, &h);
-    h
-}
-/// Esfera leve das particulas: ~80 triangulos em vez dos ~1.100 da esfera normal.
-pub fn particle_mesh(world: &mut World) -> Handle<bevy::prelude::Mesh> {
-    const KEY: &str = "particle";
-    if let Some(h) = world.resource::<Cache>().meshes.get(KEY) { return h.clone(); }
-    let m: bevy::prelude::Mesh = Sphere::new(0.5).mesh().ico(1).expect("ico(1) e valido");
-    let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(m);
-    remember(&mut world.resource_mut::<Cache>().meshes, KEY.into(), &h);
     h
 }
 
@@ -100,7 +91,7 @@ pub fn collider_shape(c: &Components) -> Option<(Shape, V3)> {
 }
 
 pub fn clear(world: &mut World) {
-    let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<fx::Particle>, With<fx::OneShot>, With<joint::Pin>, With<trail::Ribbon>)>>().iter(world).collect();
+    let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<crate::particles::Shot>, With<fx::OneShot>, With<joint::Pin>, With<trail::Ribbon>)>>().iter(world).collect();
     for e in all { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
     world.resource_mut::<Index>().0.clear();
     if let Some(mut s) = world.get_resource_mut::<crate::live::Still>() { s.0 = false; }
@@ -133,6 +124,7 @@ pub fn settings(world: &mut World, s: &SceneSettings) {
     world.insert_resource(Gravity(Vec3::from(s.gravity)));
     world.insert_resource(ClearColor(color(&s.sky_color)));
     world.insert_resource(GlobalAmbientLight { color: color(&s.ambient_color), brightness: s.ambient_brightness, ..default() });
+    crate::visual::settings(world, s);
 }
 
 pub fn scene(world: &mut World, scene: core::Scene) {
@@ -210,17 +202,13 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
             None => Projection::Perspective(PerspectiveProjection { fov: k.fov.to_radians(), ..default() }),
         };
         let mut w = world.entity_mut(e);
-        w.insert((Camera3d::default(), proj, Tonemapping::KhronosPbrNeutral, IsDefaultUiCamera,
-            // Em parte dos aparelhos Android o MSAA derruba o app (bevy#8229).
-            if cfg!(target_os = "android") { Msaa::Off } else { Msaa::Sample4 }));
+        w.insert((Camera3d::default(), proj, IsDefaultUiCamera));
         if let Some(t) = target { w.insert(RenderTarget::Image(bevy::camera::ImageRenderTarget { handle: t.image, scale_factor: t.scale })); }
-        if settings.bloom { w.insert(Bloom { intensity: 0.09, ..Bloom::NATURAL }); }
-        if let Some(end) = settings.fog_end {
-            w.insert(DistanceFog { color: color(&settings.sky_color), falloff: FogFalloff::Linear { start: end * 0.4, end }, ..default() });
-        }
         // A camera de cinema substitui o seguir simples.
         if let Some(r) = &c.camera_rig { w.insert(rig::Rig::new(r.clone())); }
         else if let Some(t) = &k.follow { w.insert(fx::Follow { target: t.clone(), speed: k.follow_speed, offset: None }); }
+        // Tonemapping, MSAA, brilho, cor, vinheta, desfoque, neblina e ceu, conforme a qualidade.
+        crate::visual::camera(world, e, c.visual.as_ref(), &settings);
     }
     let shape = match collider_model(&c) {
         Some((path, fit)) => hull::collider(world, path, fit),
@@ -244,7 +232,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     }
     if let Some(n) = &c.nav_agent { nav::attach(world, e, n, &c); }
     if let Some(v) = &c.vehicle { vehicle::attach(world, e, &id, v); }
-    if let Some(p) = &c.particles { world.entity_mut(e).insert(fx::Emitter { def: p.clone(), debt: 0.0, burst: 0 }); }
+    if let Some(p) = &c.particles { crate::particles::attach(world, e, &id, p); }
     if let Some(t) = &c.trail { trail::attach(world, e, t); }
     if let Some(a) = &c.audio { fx::sound(world, &a.path, a.volume, a.looped, Some(e)); }
     fx::ui(world, e, &c);
@@ -272,17 +260,22 @@ pub fn mesh_parts(world: &mut World, e: Entity, m: &core::Mesh) {
     world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat)));
 }
 /// Luz do objeto. Troca de tipo sem sobrar a luz antiga.
+/// Com hora do dia, o sol gira e muda de cor; com piscar, a forca varia (visual.rs).
 pub fn light(world: &mut World, e: Entity, l: &core::Light) {
     world.entity_mut(e).remove::<(DirectionalLight, PointLight, SpotLight, bevy::light::CascadeShadowConfig)>();
     let col = color(&l.color);
+    // Na qualidade baixa, lampada e spot ficam sem sombra.
+    let shadows = crate::visual::shadows_allowed(world, l);
+    let cascades = crate::visual::cascades(world);
     let mut w = world.entity_mut(e);
     match l.kind {
-        LightKind::Directional => { w.insert((DirectionalLight { color: col, illuminance: l.intensity, shadow_maps_enabled: l.shadows, ..default() },
-            CascadeShadowConfigBuilder { num_cascades: 2, maximum_distance: 45.0, first_cascade_far_bound: 14.0, ..default() }.build())); }
-        LightKind::Point => { w.insert(PointLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: l.shadows, ..default() }); }
-        LightKind::Spot => { w.insert(SpotLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: l.shadows,
+        LightKind::Directional => { w.insert((DirectionalLight { color: col, illuminance: l.intensity, shadow_maps_enabled: shadows, ..default() }, cascades)); }
+        LightKind::Point => { w.insert(PointLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: shadows, ..default() }); }
+        LightKind::Spot => { w.insert(SpotLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: shadows,
             outer_angle: (l.angle / 2.0).to_radians(), inner_angle: (l.angle / 2.6).to_radians(), ..default() }); }
     }
+    let (id, rot) = w.get::<Obj>().map(|o| (o.def.id.clone(), o.def.rotation)).unwrap_or_default();
+    crate::visual::light(world, e, l, &id, rot);
 }
 
 #[cfg(test)]

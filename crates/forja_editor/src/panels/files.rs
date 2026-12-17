@@ -109,11 +109,11 @@ fn row(ui: &mut egui::Ui, id: &str, depth: usize, caret: Option<bool>, glyph: &s
     }
     let x = rect.left() + space::S8 + depth as f32 * 14.0;
     let y = rect.center().y;
-    let ink = if selected { color::TEXT_PRIMARY } else { color::TEXT_SECONDARY };
+    let ink = if selected { color::ON_SELECTED } else { color::TEXT_SECONDARY };
     if let Some(open) = caret {
         p.text(egui::pos2(x + 5.0, y), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), color::TEXT_MUTED);
     }
-    p.text(egui::pos2(x + 20.0, y), egui::Align2::CENTER_CENTER, glyph, FontId::new(size::ICON, icons_family()), if selected { color::ACCENT_TEXT } else { color::ICON });
+    p.text(egui::pos2(x + 20.0, y), egui::Align2::CENTER_CENTER, glyph, FontId::new(size::ICON, icons_family()), if selected { color::ON_SELECTED } else { color::ICON });
     let mut job = egui::text::LayoutJob::simple_singleline(name.into(), FontId::proportional(text::BODY), ink);
     job.wrap = egui::text::TextWrapping::truncate_at_width((rect.right() - x - 34.0).max(20.0));
     let g = ui.ctx().fonts_mut(|f| f.layout_job(job));

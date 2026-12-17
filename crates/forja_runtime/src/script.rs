@@ -22,9 +22,9 @@ impl State {
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
-    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Sound(String, f32),
+    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, core::ParticlePreset), SetEmitter(String, core::ParticlePreset), EmitterOn(String, bool), Sound(String, f32),
     Drive(String, Vec3), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
-    Tween(String, tween::Kind, Vec3, f32, tween::Ease), Fade(String, f32, f32, tween::Ease), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
+    Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
 }
 /// Estado partilhado entre o motor e as funcoes de script.
@@ -59,7 +59,11 @@ pub struct Shared {
     pub maps: BTreeMap<String, tilemap::Live>,
     /// Animacoes que terminaram: objeto e nome.
     pub ended: Vec<(String, String)>,
+    /// Animacoes (tween) que terminaram: objeto e nome; None = a linha do tempo dele.
+    pub tween_ended: Vec<(String, Option<String>)>,
     pub contacts: usize,
+    /// Particulas vivas de cada objeto (o emissor dele e os emit(id, estilo) que ele soltou).
+    pub particles: HashMap<String, u32>,
     pub bot_axes: BTreeMap<String, Vec2>,
     pub bot_held: BTreeSet<String>,
     /// Textos de `idiomas/*.json` e o idioma em uso. `lang_gen` sobe a cada troca: quem mostra `@chave` redesenha.
@@ -96,6 +100,7 @@ impl Shared {
         self.cmds.push(Cmd::Go(id.into(), g, speed));
         Ok(())
     }
+    fn tween(&mut self, id: &str, p: Play) -> R<()> { self.obj(id)?; self.cmds.push(Cmd::Tween(id.into(), Box::new(p))); Ok(()) }
     fn animate(&mut self, id: &str, name: &str, fade: f32, once: bool) -> R<()> {
         let o = self.obj(id)?;
         if o.anim.is_none() { return Err(format!("'{id}' nao tem model nem sprite para animar").into()); }
@@ -148,7 +153,7 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
-    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.maps.clear(); s.reached.clear(); });
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.reached.clear(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -177,6 +182,10 @@ fn v3(x: &Dynamic, y: &Dynamic, z: &Dynamic) -> R<Vec3> {
     let v = Vec3::new(num(x)?, num(y)?, num(z)?);
     if v.is_finite() { Ok(v) } else { Err("numero invalido (infinito ou NaN)".into()) }
 }
+/// Estilo de particulas pelo nome, em ingles ou portugues.
+fn preset(n: &str) -> R<core::ParticlePreset> {
+    core::ParticlePreset::parse(n).ok_or_else(|| format!("estilo de particulas '{n}' nao existe; use fogo, fumaca, faisca, poeira, chuva, explosao ou agua").into())
+}
 fn map3(v: Vec3) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into()), ("z".into(), v.z.into())]) }
 fn map2(v: Vec2) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into())]) }
 
@@ -187,6 +196,72 @@ fn hit(h: Option<ray::Hit>) -> Map {
     m.insert("distance".into(), h.as_ref().map_or(0.0, |h| h.distance).into());
     m.insert("normal".into(), map3(h.map_or(Vec3::ZERO, |h| h.normal)).into());
     m
+}
+
+use tween::{Curve, Field, Play, Step, Val};
+fn curve(name: &str) -> R<Curve> { Curve::parse(name).ok_or_else(|| format!("curva '{name}' nao existe; use {}", Curve::names()).into()) }
+fn field_named(name: &str) -> R<Field> { Field::parse(name).ok_or_else(|| format!("campo '{name}' nao existe; use {}", Field::names()).into()) }
+fn ent_of(w: &World, id: &str) -> Option<Entity> { w.resource::<Index>().0.get(id).copied() }
+/// Valor no tipo do campo: [x, y, z] ou #{x, y, z} (graus no giro; um numero so na escala), "#rrggbb" ou numero.
+fn value(f: Field, v: &Dynamic) -> R<Val> {
+    use crate::core::timeline::Kind;
+    let vec = || -> R<Vec3> {
+        if let Some(m) = v.read_lock::<Map>() {
+            let g = |k: &str| m.get(k).map(num).unwrap_or(Ok(0.0));
+            return Ok(Vec3::new(g("x")?, g("y")?, g("z")?));
+        }
+        if let Some(a) = v.read_lock::<Array>() && a.len() == 3 { return v3(&a[0], &a[1], &a[2]); }
+        if f == Field::Scale && let Ok(n) = num(v) { return Ok(Vec3::splat(n)); }
+        Err(format!("'{}' espera [x, y, z], recebi {v}", f.name()).into())
+    };
+    Ok(match (f, f.kind()) {
+        (Field::Rotation, _) => Val::Q(spawn::rotation(vec()?.into())),
+        (Field::Scale, _) => Val::V(vec()?.max(Vec3::splat(0.001))),
+        (_, Kind::Vector) => Val::V(vec()?),
+        (_, Kind::Color) => Val::C(v.clone().into_string().ok().and_then(|c| core::parse_color(&c)).ok_or_else(|| format!("cor invalida {v}, use \"#rrggbb\""))?.into()),
+        (Field::Alpha, _) => Val::F(num(v)?.clamp(0.0, 1.0)),
+        _ => Val::F(num(v)?.max(0.0)),
+    })
+}
+/// Opcoes de tween e sequence.
+struct Opts { curve: Curve, delay: f32, times: i32, yoyo: bool, name: Option<String> }
+impl Opts {
+    fn read(m: &Map) -> R<Opts> {
+        let mut o = Opts { curve: Curve::Smooth, delay: 0.0, times: 1, yoyo: false, name: None };
+        for (k, v) in m {
+            match k.as_str() {
+                "curve" => o.curve = curve(&v.to_string())?,
+                "delay" => o.delay = num(v)?,
+                "repeat" => o.times = num(v)? as i32,
+                "yoyo" => o.yoyo = v.as_bool().map_err(|_| "yoyo e true ou false")?,
+                "name" => o.name = Some(v.to_string()),
+                _ => return Err(format!("opcao '{k}' nao existe; use curve, delay, repeat, yoyo e name").into()),
+            }
+        }
+        Ok(o)
+    }
+    fn apply(self, p: Play) -> Play {
+        let mut p = p.delay(self.delay).times(self.times).yoyo(self.yoyo);
+        if let Some(n) = self.name { p.name = n; }
+        p
+    }
+}
+/// Passos de sequence: #{field, to, secs, curve}, #{wait: segundos}, ou uma lista deles andando juntos.
+fn steps_of(steps: &Array, c: Curve) -> R<Vec<Vec<Step>>> {
+    if steps.len() > 200 { return Err("sequence aceita ate 200 passos".into()); }
+    let step = |x: &Dynamic| -> R<Step> {
+        let Some(m) = x.read_lock::<Map>() else { return Err(format!("cada passo e #{{field, to, secs}} ou #{{wait: segundos}}, recebi {x}").into()) };
+        if let Some(w) = m.get("wait") { return Ok(Step::Wait(num(w)?)); }
+        for k in m.keys() { if !["field", "to", "secs", "curve"].contains(&k.as_str()) { return Err(format!("'{k}' nao vale num passo; use field, to, secs e curve, ou wait").into()); } }
+        let need = |k: &str| m.get(k).ok_or_else(|| -> Box<EvalAltResult> { format!("falta '{k}' no passo; use #{{field, to, secs}}").into() });
+        let f = field_named(&need("field")?.to_string())?;
+        let ease = match m.get("curve") { Some(n) => curve(&n.to_string())?, None => c };
+        Ok(Step::Go(f, value(f, need("to")?)?, num(need("secs")?)?, ease))
+    };
+    steps.iter().map(|x| match x.read_lock::<Array>() {
+        Some(a) => a.iter().map(step).collect(),
+        None => Ok(vec![step(x)?]),
+    }).collect()
 }
 
 /// Registra as funcoes de script. Nome e parametros de cada uma estao em `core::script_api::FUNCS`,
@@ -260,25 +335,51 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(())
     });
     f!("cancel", |s, f: &str| -> () { s.timers(f)?.retain(|t| t.f != f); Ok(()) });
-    macro_rules! to { ($name:literal, $k:ident) => {
-        f!($name, |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic, secs: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Tween(id.into(), tween::Kind::$k, v3(&x, &y, &z)?, num(&secs)?, tween::smooth)); Ok(()) });
-        f!($name, |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic, secs: Dynamic, ease: &str| -> () {
-            s.obj(id)?;
-            let e = tween::ease(ease).ok_or_else(|| format!("curva '{ease}' nao existe; use {}", tween::EASES))?;
-            s.cmds.push(Cmd::Tween(id.into(), tween::Kind::$k, v3(&x, &y, &z)?, num(&secs)?, e));
-            Ok(())
-        });
+    // Animacao: tudo vira um tween::Play (tween.rs); a linha do tempo fica em timeline.rs.
+    macro_rules! to { ($name:literal, $f:ident, $val:expr) => {
+        f!($name, |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic, secs: Dynamic| -> () { let v: Vec3 = v3(&x, &y, &z)?; s.tween(id, Play::one(Field::$f, $val(v), num(&secs)?, Curve::Smooth)) });
+        f!($name, |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic, secs: Dynamic, ease: &str| -> () { let v: Vec3 = v3(&x, &y, &z)?; s.tween(id, Play::one(Field::$f, $val(v), num(&secs)?, curve(ease)?)) });
     }; }
-    to!("move_to", Move);
-    to!("rotate_to", Turn);
-    to!("scale_to", Size);
-    f!("fade_to", |s, id: &str, a: Dynamic, secs: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Fade(id.into(), num(&a)?, num(&secs)?, tween::smooth)); Ok(()) });
-    f!("fade_to", |s, id: &str, a: Dynamic, secs: Dynamic, ease: &str| -> () {
+    to!("move_to", Position, Val::V);
+    to!("rotate_to", Rotation, |v: Vec3| Val::Q(spawn::rotation(v.into())));
+    to!("scale_to", Scale, |v: Vec3| Val::V(v.max(Vec3::splat(0.001))));
+    macro_rules! one { ($name:literal, $f:ident, $p:ident) => {
+        f!($name, |s, id: &str, $p: Dynamic, secs: Dynamic| -> () { s.tween(id, Play::one(Field::$f, value(Field::$f, &$p)?, num(&secs)?, Curve::Smooth)) });
+        f!($name, |s, id: &str, $p: Dynamic, secs: Dynamic, ease: &str| -> () { s.tween(id, Play::one(Field::$f, value(Field::$f, &$p)?, num(&secs)?, curve(ease)?)) });
+    }; }
+    one!("fade_to", Alpha, alpha);
+    one!("color_to", Color, color);
+    one!("light_to", Intensity, intensity);
+    f!("tween", |s, id: &str, field: &str, v: Dynamic, secs: Dynamic| -> () { let f = field_named(field)?; s.tween(id, Play::one(f, value(f, &v)?, num(&secs)?, Curve::Smooth)) });
+    f!("tween", |s, id: &str, field: &str, v: Dynamic, secs: Dynamic, opts: Map| -> () {
+        let (f, o) = (field_named(field)?, Opts::read(&opts)?);
+        let c = o.curve;
+        s.tween(id, o.apply(Play::one(f, value(f, &v)?, num(&secs)?, c)))
+    });
+    f!("sequence", |s, id: &str, steps: Array| -> () { s.tween(id, Play::new(steps_of(&steps, Curve::Smooth)?, "sequence")) });
+    f!("sequence", |s, id: &str, steps: Array, opts: Map| -> () { let o = Opts::read(&opts)?; let g = steps_of(&steps, o.curve)?; s.tween(id, o.apply(Play::new(g, "sequence"))) });
+    f!("tweening", |s, id: &str| -> bool { s.obj(id)?; Ok(ray::with_world(|w| ent_of(w, id).is_some_and(|e| tween::busy(w, e) || timeline::playing(w, e))).unwrap_or(false)) });
+    f!("color", |s, id: &str| -> String {
         s.obj(id)?;
-        let e = tween::ease(ease).ok_or_else(|| format!("curva '{ease}' nao existe; use {}", tween::EASES))?;
-        s.cmds.push(Cmd::Fade(id.into(), num(&a)?, num(&secs)?, e));
+        match ray::with_world(|w| ent_of(w, id).and_then(|e| tween::read(w, e, Field::Color))).flatten() {
+            Some(Val::C(c)) => Ok(tween::hex(c)),
+            _ => Err(format!("'{id}' nao tem cor (precisa de mesh, sprite, text ou light)").into()),
+        }
+    });
+    f!("intensity", |s, id: &str| -> f32 {
+        s.obj(id)?;
+        match ray::with_world(|w| ent_of(w, id).and_then(|e| tween::read(w, e, Field::Intensity))).flatten() {
+            Some(Val::F(i)) => Ok(i),
+            _ => Err(format!("'{id}' nao tem light").into()),
+        }
+    });
+    f!("play_timeline", |s, id: &str| -> () {
+        s.obj(id)?;
+        if ray::with_world(|w| ent_of(w, id).is_some_and(|e| w.get::<timeline::Player>(e).is_some())) == Some(false) { return Err(format!("'{id}' nao tem timeline").into()); }
+        s.cmds.push(Cmd::Timeline(id.into(), true));
         Ok(())
     });
+    f!("stop_timeline", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Timeline(id.into(), false)); Ok(()) });
     f!("go_to", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.go(id, nav::Goal::Point(v3(&x, &y, &z)?), None) });
     f!("go_to", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic, speed: Dynamic| -> () { s.go(id, nav::Goal::Point(v3(&x, &y, &z)?), Some(num(&speed)?)) });
     f!("follow", |s, id: &str, to: &str| -> () { s.obj(to)?; s.go(id, nav::Goal::Object(to.into()), None) });
@@ -336,6 +437,10 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_bar", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Bar(id.into(), num(&v)?)); Ok(()) });
     f!("set_visible", |s, id: &str, v: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Visible(id.into(), v)); Ok(()) });
     f!("emit", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Emit(id.into(), n.clamp(0, 500) as u32)); Ok(()) });
+    f!("emit", |s, id: &str, estilo: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Effect(id.into(), preset(estilo)?)); Ok(()) });
+    f!("set_emitter", |s, id: &str, estilo: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::SetEmitter(id.into(), preset(estilo)?)); Ok(()) });
+    f!("emitter_on", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::EmitterOn(id.into(), on)); Ok(()) });
+    f!("particle_count", |s, id: &str| -> i64 { s.obj(id)?; Ok(s.particles.get(id).copied().unwrap_or(0) as i64) });
     f!("set_trail", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Trail(id.into(), on)); Ok(()) });
     macro_rules! anim { ($name:literal, $once:literal) => {
         f!($name, |s, id: &str, a: &str| -> () { s.animate(id, a, anim::FADE, $once) });
@@ -618,6 +723,7 @@ pub fn run(world: &mut World) {
     let ended: Vec<(Vec<String>, String)> = { let v = std::mem::take(&mut sh.lock().unwrap().ended); v.into_iter().map(|(id, n)| (groups(world, id), n)).collect() };
 
     let reached = std::mem::take(&mut sh.lock().unwrap().reached);
+    let tweens = std::mem::take(&mut sh.lock().unwrap().tween_ended);
 
     let engine = world.resource::<Scripts>().engine.clone();
     let dt = world.resource::<Time<Fixed>>().timestep().as_secs_f32();
@@ -647,6 +753,10 @@ pub fn run(world: &mut World) {
             if alive(&inst.id) { call(inst, "on_collision", vec![other.to_string().into()]); }
         }
         for (ids, n) in &ended { if ids.contains(&inst.id) && alive(&inst.id) { call(inst, "on_animation_end", vec![n.clone().into()]); } }
+        for (id, n) in &tweens {
+            if *id != inst.id || !alive(&inst.id) { continue; }
+            match n { Some(n) => call(inst, "on_tween_end", vec![n.clone().into()]), None => call(inst, "on_timeline_end", vec![]) }
+        }
         for (id, ok) in &reached { if *id == inst.id && alive(&inst.id) { call(inst, if *ok { "on_arrive" } else { "on_no_path" }, vec![]); } }
         for t in &taps { if *t == inst.id && alive(&inst.id) { call(inst, "on_tap", vec![]); } }
     });
@@ -675,11 +785,11 @@ fn apply(world: &mut World) {
                 if let Ok(e) = world.get_entity_mut(e) { e.despawn(); }
             },
             Cmd::Pos(id) | Cmd::Rot(id) | Cmd::Scale(id) if !objs.contains_key(&id) => {}
-            Cmd::Pos(id) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<Transform>(e) { t.translation = objs[&id].pos; tween::stop(world, e, tween::Kind::Move); },
-            Cmd::Rot(id) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<Transform>(e) { t.rotation = spawn::rotation(objs[&id].rot.into()); tween::stop(world, e, tween::Kind::Turn); },
-            Cmd::Scale(id) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<Transform>(e) { t.scale = objs[&id].scale; tween::stop(world, e, tween::Kind::Size); },
+            Cmd::Pos(id) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<Transform>(e) { t.translation = objs[&id].pos; tween::stop(world, e, Some(Field::Position)); },
+            Cmd::Rot(id) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<Transform>(e) { t.rotation = spawn::rotation(objs[&id].rot.into()); tween::stop(world, e, Some(Field::Rotation)); },
+            Cmd::Scale(id) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<Transform>(e) { t.scale = objs[&id].scale; tween::stop(world, e, Some(Field::Scale)); },
             Cmd::Vel(id) => if let (Some(e), Some(o)) = (ent(world, &id), objs.get(&id)) {
-                tween::stop(world, e, tween::Kind::Move);
+                tween::stop(world, e, Some(Field::Position));
                 if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = o.vel; }
             },
             Cmd::Spin(id, r) => if let Some(e) = ent(world, &id) && let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 = r; },
@@ -696,13 +806,17 @@ fn apply(world: &mut World) {
                 for p in parts { world.entity_mut(p).insert(vis); }
             },
             Cmd::Color(id, col) => if let Some(e) = ent(world, &id) {
+                tween::untint(world, e);
                 let def = world.get::<Obj>(e).and_then(|o| o.def.components.mesh.clone());
                 if let Some(mut m) = def { m.color = col.clone(); let h = spawn::mesh_material(world, &m); world.entity_mut(e).insert(MeshMaterial3d(h)); }
                 // Trocar a cor de um objeto meio transparente mantem a transparencia.
                 if let Some(a) = world.get::<fade::Opacity>(e).map(|a| a.0) { world.entity_mut(e).remove::<fade::Opacity>(); fade::set(world, e, a); }
                 for x in ui_parts(world, e) { if let Some(mut c) = world.get_mut::<TextColor>(x) { c.0 = spawn::color(&col); } }
             },
-            Cmd::Emit(id, n) => if let Some(e) = ent(world, &id) && let Some(mut m) = world.get_mut::<fx::Emitter>(e) { m.burst += n; },
+            Cmd::Emit(id, n) => if let Some(e) = ent(world, &id) { crate::particles::burst(world, e, n); },
+            Cmd::Effect(id, p) => if let Some(e) = ent(world, &id) { crate::particles::shot(world, e, &id, p); },
+            Cmd::SetEmitter(id, p) => if let Some(e) = ent(world, &id) { crate::particles::set_preset(world, e, &id, p); },
+            Cmd::EmitterOn(id, on) => if let Some(e) = ent(world, &id) { crate::particles::set_on(world, e, on); },
             Cmd::Drive(id, v) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) {
                 (c.throttle, c.steer, c.brake) = (v.x.clamp(-1.0, 1.0), v.y.clamp(-1.0, 1.0), v.z.clamp(0.0, 1.0));
             },
@@ -711,9 +825,9 @@ fn apply(world: &mut World) {
                 joint::attach(world, e, &j);
             },
             Cmd::Detach(id) => if let Some(e) = ent(world, &id) { joint::cut(world, e); },
-            Cmd::Tween(id, k, to, secs, ease) => if let Some(e) = ent(world, &id) { tween::start(world, e, k, to, secs, ease); },
-            Cmd::Stop(id) => if let Some(e) = ent(world, &id) { for k in [tween::Kind::Move, tween::Kind::Turn, tween::Kind::Size] { tween::stop(world, e, k); } fade::stop(world, e); if let Some(mut a) = world.get_mut::<nav::Agent>(e) && a.goal().is_some() { a.go(None, None); if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = Vec3::ZERO; } } },
-            Cmd::Fade(id, a, secs, ease) => if let Some(e) = ent(world, &id) { fade::start(world, e, a, secs, ease); },
+            Cmd::Tween(id, p) => if let Some(e) = ent(world, &id) { tween::start(world, e, *p); },
+            Cmd::Timeline(id, on) => if let Some(e) = ent(world, &id) { if on { timeline::play(world, e); } else { timeline::stop(world, e); } },
+            Cmd::Stop(id) => if let Some(e) = ent(world, &id) { tween::stop(world, e, None); timeline::stop(world, e); if let Some(mut a) = world.get_mut::<nav::Agent>(e) && a.goal().is_some() { a.go(None, None); if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = Vec3::ZERO; } } },
             Cmd::Trail(id, on) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<trail::Trail>(e) { t.on = on; },
             Cmd::Anim(id, n, fade, once) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.play(&n, fade, once); },
             Cmd::AnimSpeed(id, v) => if let Some(e) = ent(world, &id) { anim::speed(world, e, v); },

@@ -38,11 +38,19 @@ pub fn show(ui: &mut Ui) {
             group(ui, "Estrutura", |ui, _| {
                 line(ui, "Cabeçalho de seção", |ui| { section(ui, "Hierarquia"); ui.add_space(space::S24); section(ui, "Transformação"); });
                 line(ui, "Números em mono", |ui| { for n in ["0.00", "-0.35", "-6.00", "#c99a62", "100%"] { ui.label(RichText::new(n).font(mono())); } });
+                line(ui, "Abas de painel", |ui| {
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    tab(ui, Some(egui_phosphor::regular::TERMINAL_WINDOW), "Console", None, true);
+                    tab(ui, Some(egui_phosphor::regular::WARNING_CIRCLE), "Problemas", Some((2, Tone::Danger)), false);
+                    tab(ui, Some(egui_phosphor::regular::HAMMER), "Gerar app", None, false);
+                });
+                line(ui, "Escolha (azul da marca)", |ui| { let _ = ui.selectable_label(true, "Cena"); let _ = ui.selectable_label(false, "Jogo"); });
                 line(ui, "Jogar · Pausar · Parar", |ui| {
                     for (playing, paused) in [(false, false), (true, false), (true, true)] { transport(ui, playing, paused, ["Jogar (⌘P)", "Pausar (⌘⇧P)", "Parar (⌘P)"]); ui.add_space(space::S16); }
                 });
             });
             group(ui, "Feedback", |ui, _| {
+                line(ui, "Vazio", |ui| { ui.allocate_ui(egui::vec2(320.0, 90.0), |ui| empty_state(ui, egui_phosphor::regular::CHECK_CIRCLE, c::SUCCESS, "Nenhum problema nesta cena", "Tudo certo para jogar e gerar o app.")); });
                 line(ui, "Button de verdade", |ui| { ui.add(Button::new("Desativado").enabled(false)); ui.add(Button::new("Com erro").error(true)); });
                 line(ui, "Kbd", |ui| { for k in ["⌘K", "⌘P", "⇧⌘Z", "F2"] { kbd(ui, k); } });
                 line(ui, "Badge", |ui| { for (i, t) in Tone::ALL.into_iter().enumerate() { badge(ui, [0, 2, 12, 7, 3, 1, 140][i], t); } });

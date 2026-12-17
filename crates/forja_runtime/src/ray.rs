@@ -36,6 +36,11 @@ pub fn cast(from: Vec3, dir: Vec3, max: f32, skip: &str) -> Option<Hit> {
     let id = world.get::<Obj>(h.entity).map(|o| o.def.id.clone()).unwrap_or_default();
     Some(Hit { id, at: from + *d * h.distance, normal: h.normal, distance: h.distance })
 }
+/// Le o mundo dentro de `scope` (funcoes de script que perguntam algo que o snapshot nao guarda).
+pub fn with_world<T>(f: impl FnOnce(&World) -> T) -> Option<T> {
+    // SAFETY: igual a `cast`.
+    WORLD.get().map(|p| f(unsafe { p.as_ref() }))
+}
 /// O objeto esta apoiado em alguma coisa?
 pub fn grounded(id: &str) -> bool {
     // SAFETY: igual a `cast`.

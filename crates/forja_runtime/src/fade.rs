@@ -1,13 +1,9 @@
-//! Sumir e aparecer aos poucos (`fade_to`): a transparencia do objeto, dos filhos e da interface
-//! dele, no mesmo molde de `move_to`/`scale_to` (mesmas curvas). Vale para objetos com `mesh`,
-//! textos e paineis da tela; modelos 3D (.glb) ficam como estao.
+//! Transparencia de um objeto, dos filhos e da interface dele. Quem anima e o tween (`fade_to`,
+//! `tween(id, "alpha", ...)`, linha do tempo); aqui so se aplica o valor. Vale para objetos com `mesh`,
+//! sprites, textos e paineis da tela; modelos 3D (.glb) ficam como estao.
 use crate::*;
 use bevy::color::Alpha as _;
 
-struct Track { from: f32, to: f32, at: f32, secs: f32, ease: tween::Ease }
-/// Fade em andamento; pedir outro troca o anterior.
-#[derive(Component)]
-pub struct Fade(Track);
 /// Transparencia aplicada agora (1 = inteiro, 0 = invisivel). Sem o componente, vale 1.
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
 pub struct Opacity(pub f32);
@@ -18,31 +14,6 @@ struct BaseAlpha(f32);
 /// Degraus de transparencia: no maximo 51 materiais por cor no cache, e nada muda a cada quadro a toa.
 const STEPS: f32 = 50.0;
 
-pub fn plugin(app: &mut App) { app.add_systems(FixedUpdate, run.after(script::run).run_if(running)); }
-
-pub fn start(world: &mut World, e: Entity, to: f32, secs: f32, ease: tween::Ease) {
-    let from = world.get::<Opacity>(e).map_or(1.0, |a| a.0);
-    world.entity_mut(e).insert(Fade(Track { from, to: to.clamp(0.0, 1.0), at: 0.0, secs: secs.max(0.0), ease }));
-}
-/// Para onde esta.
-pub fn stop(world: &mut World, e: Entity) { world.entity_mut(e).remove::<Fade>(); }
-
-fn run(world: &mut World) {
-    let dt = world.resource::<Time<Fixed>>().timestep().as_secs_f32();
-    let mut q = world.query::<(Entity, &mut Fade)>();
-    let mut out = vec![];
-    for (e, mut f) in q.iter_mut(world) {
-        let t = &mut f.0;
-        t.at += dt;
-        let k = if t.secs <= 0.0 { 1.0 } else { (t.ease)((t.at / t.secs).clamp(0.0, 1.0)) };
-        out.push((e, t.from + (t.to - t.from) * k, t.at >= t.secs));
-    }
-    for (e, a, done) in out {
-        set(world, e, a);
-        if done { world.entity_mut(e).remove::<Fade>(); }
-    }
-}
-
 /// Aplica a transparencia `a` no objeto, nos filhos e na interface dele.
 pub fn set(world: &mut World, e: Entity, a: f32) {
     let a = (a.clamp(0.0, 1.0) * STEPS).round() / STEPS;
@@ -52,7 +23,9 @@ pub fn set(world: &mut World, e: Entity, a: f32) {
         if let Some(c) = world.get::<Children>(x) { todo.extend(c.iter()); }
         world.entity_mut(x).insert(Opacity(a));
         let mesh = world.get::<Obj>(x).and_then(|o| o.def.components.mesh.clone());
-        if let Some(mut m) = mesh {
+        // Cor animada: o material e so do objeto e muda no lugar.
+        if world.get::<tween::Tint>(x).is_some() { tween::recolor(world, x); }
+        else if let Some(mut m) = mesh {
             let [r, g, b, a0] = core::parse_color(&m.color).unwrap_or([1.0; 4]);
             m.color = hex([r, g, b, a0 * a]);
             let h = spawn::mesh_material(world, &m);

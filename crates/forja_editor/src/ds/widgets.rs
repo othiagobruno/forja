@@ -36,9 +36,9 @@ fn focus_ring(ui: &Ui, rect: Rect, r: u8) {
 }
 
 /// Botao com texto, icone e atalho opcionais.
-pub struct Button<'a> { text: &'a str, icon: Option<&'a str>, shortcut: Option<&'a str>, variant: Variant, size: Size, enabled: bool, error: bool, forced: Option<State>, square: bool }
+pub struct Button<'a> { text: &'a str, icon: Option<&'a str>, shortcut: Option<&'a str>, variant: Variant, size: Size, enabled: bool, error: bool, forced: Option<State>, square: bool, selected: bool }
 impl<'a> Button<'a> {
-    pub fn new(text: &'a str) -> Self { Self { text, icon: None, shortcut: None, variant: Variant::Secondary, size: Size::Md, enabled: true, error: false, forced: None, square: false } }
+    pub fn new(text: &'a str) -> Self { Self { text, icon: None, shortcut: None, variant: Variant::Secondary, size: Size::Md, enabled: true, error: false, forced: None, square: false, selected: false } }
     pub fn primary(text: &'a str) -> Self { Self::new(text).variant(Variant::Primary) }
     pub fn variant(mut self, v: Variant) -> Self { self.variant = v; self }
     pub fn size(mut self, s: Size) -> Self { self.size = s; self }
@@ -48,12 +48,14 @@ impl<'a> Button<'a> {
     pub fn enabled(mut self, on: bool) -> Self { self.enabled = on; self }
     pub fn error(mut self, on: bool) -> Self { self.error = on; self }
     pub fn force(mut self, s: State) -> Self { self.forced = Some(s); self }
+    /// Opcao escolhida de um grupo: fundo azul da marca (pintado por quem agrupa) e texto branco.
+    pub fn selected(mut self, on: bool) -> Self { self.selected = on; self }
 
     fn colors(&self, s: State) -> (Color32, Color32, Stroke) {
         let line = |col| Stroke::new(1.0, col);
         if s == State::Disabled {
             let fill = if matches!(self.variant, Variant::Primary | Variant::Danger) { c::BG_ACTIVE } else { Color32::TRANSPARENT };
-            let fill = if self.variant == Variant::Secondary { c::BG_INPUT.gamma_multiply(0.6) } else { fill };
+            let fill = if self.variant == Variant::Secondary { c::BG_CONTROL.gamma_multiply(0.5) } else { fill };
             return (fill, c::TEXT_DISABLED, Stroke::NONE);
         }
         // Pressionado escurece a cor cheia; mouse em cima clareia.
@@ -62,10 +64,11 @@ impl<'a> Button<'a> {
             Variant::Primary => (solid(c::ACCENT, c::ACCENT_HOVER), c::ON_ACCENT, Stroke::NONE),
             Variant::Danger => (solid(c::DANGER, c::DANGER.blend(c::BG_ACTIVE)), c::ON_STATE, Stroke::NONE),
             // Brasa 2.0: nenhuma variante com contorno; o secundario e preenchido.
-            Variant::Secondary => (match s { State::Hover => c::BG_INPUT.blend(c::BG_HOVER), State::Active => c::BG_INPUT.blend(c::BG_ACTIVE), _ => c::BG_INPUT }, c::TEXT_PRIMARY, Stroke::NONE),
+            Variant::Secondary => (match s { State::Hover => c::BG_CONTROL_HOVER, State::Active => c::BG_CONTROL.blend(c::BG_ACTIVE), _ => c::BG_CONTROL }, c::TEXT_PRIMARY, Stroke::NONE),
             Variant::Ghost => (match s { State::Hover => c::BG_HOVER, State::Active => c::BG_ACTIVE, _ => Color32::TRANSPARENT }, c::TEXT_PRIMARY, Stroke::NONE),
         };
         if s == State::Error { edge = line(c::DANGER); }
+        if self.selected { return (Color32::TRANSPARENT, c::ON_SELECTED, edge); }
         (fill, ink, edge)
     }
 }
@@ -76,7 +79,9 @@ impl Widget for Button<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         let (h, pad, fs) = (self.size.height(), self.size.pad(), self.size.font());
         let icon = self.icon.map(|g| ui.painter().layout_no_wrap(g.into(), FontId::new(size::ICON, icons_family()), Color32::WHITE));
-        let label = (!self.square && !self.text.is_empty()).then(|| ui.painter().layout_no_wrap(self.text.into(), FontId::proportional(fs), Color32::WHITE));
+        // Acao principal e perigosa em semibold: e o botao que o olho acha primeiro.
+        let weight = if matches!(self.variant, Variant::Primary | Variant::Danger) { super::fonts::semibold(fs) } else { FontId::proportional(fs) };
+        let label = (!self.square && !self.text.is_empty()).then(|| ui.painter().layout_no_wrap(self.text.into(), weight, Color32::WHITE));
         let keys = self.shortcut.filter(|_| !self.square).map(|k| ui.painter().layout_no_wrap(k.into(), FontId::proportional(text::CAPTION), Color32::WHITE));
         let parts: Vec<f32> = [&icon, &label, &keys].iter().filter_map(|g| g.as_ref().map(|g| g.size().x)).collect();
         let inner = parts.iter().sum::<f32>() + space::S6 * parts.len().saturating_sub(1) as f32;
@@ -90,7 +95,8 @@ impl Widget for Button<'_> {
             let cr = CornerRadius::same(radius::SM);
             ui.painter().rect(rect, cr, fill, edge, StrokeKind::Inside);
             let mut x = if self.square { rect.center().x - inner / 2.0 } else { rect.left() + pad };
-            for (g, col) in [(icon, ink), (label, ink), (keys, if self.variant == Variant::Primary && st != State::Disabled { ink.gamma_multiply(0.7) } else { c::TEXT_MUTED })] {
+            let light = (self.variant == Variant::Primary || self.selected) && st != State::Disabled;
+            for (g, col) in [(icon, ink), (label, ink), (keys, if light { ink.gamma_multiply(0.7) } else { c::TEXT_MUTED })] {
                 let Some(g) = g else { continue };
                 let gw = g.size().x;
                 ui.painter().galley_with_override_text_color(egui::pos2(x, rect.center().y - g.size().y / 2.0), g, col);
@@ -119,13 +125,13 @@ impl Widget for Segmented<'_> {
                 let mut all: Option<Response> = None;
                 for (i, (glyph, name, keys)) in self.options.iter().enumerate() {
                     let on = *self.selected == i;
-                    let mut b = Button::new(name).icon(glyph).shortcut(keys).variant(Variant::Ghost).size(Size::Sm);
+                    let mut b = Button::new(name).icon(glyph).shortcut(keys).variant(Variant::Ghost).size(Size::Sm).selected(on);
                     // O estado forcado vale para a opcao escolhida; desativado vale para todas.
                     if let Some(s) = self.forced.filter(|s| on || *s == State::Disabled) { b = b.force(s); }
                     // O fundo da opcao escolhida vai por baixo do botao, que so e medido depois.
                     let under = ui.painter().add(egui::Shape::Noop);
                     let r = ui.add(b);
-                    if on { ui.painter().set(under, egui::Shape::rect_filled(r.rect, radius::SM - 2, c::ACCENT_MUTED)); }
+                    if on { ui.painter().set(under, egui::Shape::rect_filled(r.rect, radius::SM - 2, c::BG_SELECTED)); }
                     if r.clicked() { *self.selected = i; }
                     all = Some(match all { Some(a) => a | r, None => r });
                 }
@@ -141,10 +147,10 @@ pub enum Tone { Neutral, Accent, Success, Warning, Danger, Info, Ai }
 impl Tone {
     pub const ALL: [Tone; 7] = [Tone::Neutral, Tone::Accent, Tone::Success, Tone::Warning, Tone::Danger, Tone::Info, Tone::Ai];
     fn ink(self) -> Color32 {
-        match self { Tone::Neutral => c::TEXT_SECONDARY, Tone::Accent => c::ACCENT_TEXT, Tone::Success => c::SUCCESS, Tone::Warning => c::WARNING, Tone::Danger => c::DANGER, Tone::Info => c::INFO, Tone::Ai => c::AI }
+        match self { Tone::Neutral => c::TEXT_SECONDARY, Tone::Accent => c::ON_ACCENT, Tone::Success => c::SUCCESS, Tone::Warning => c::WARNING, Tone::Danger => c::DANGER, Tone::Info => c::INFO, Tone::Ai => c::AI }
     }
-    /// Fundo: a propria cor a 16%, sobre o painel.
-    fn fill(self) -> Color32 { if self == Tone::Neutral { c::BG_ACTIVE } else { c::BG_PANEL.lerp_to_gamma(self.ink(), 0.16) } }
+    /// Fundo: a propria cor a 16%, sobre o painel. O acento e cheio, no azul da marca.
+    fn fill(self) -> Color32 { match self { Tone::Neutral => c::BG_ACTIVE, Tone::Accent => c::ACCENT, t => c::BG_PANEL.lerp_to_gamma(t.ink(), 0.16) } }
 }
 
 /// Texto dentro de uma caixa arredondada. `colors` e (texto, fundo).
@@ -167,4 +173,46 @@ pub fn badge(ui: &mut Ui, n: usize, tone: Tone) -> Response {
 /// Etiqueta curta, como "molde" ou uma tag do objeto.
 pub fn chip(ui: &mut Ui, t: &str, tone: Tone) -> Response {
     pill(ui, t, FontId::proportional(text::CAPTION), (tone.ink(), tone.fill()), Stroke::NONE, radius::XS, Vec2::new(space::S6, space::S2))
+}
+
+/// Aba plana de painel (Console, Problemas, Build): 32 px, texto `text.secondary`; a ativa fica com
+/// texto claro e linha de 2 px do azul da marca embaixo. `count` vira um selo ao lado do nome.
+pub fn tab(ui: &mut Ui, glyph: Option<&str>, name: &str, count: Option<(usize, Tone)>, active: bool) -> Response {
+    let ink = if active { c::TEXT_PRIMARY } else { c::TEXT_SECONDARY };
+    let icon = glyph.map(|g| ui.painter().layout_no_wrap(g.into(), FontId::new(size::ICON, icons_family()), ink));
+    let label = ui.painter().layout_no_wrap(name.into(), FontId::proportional(text::BODY), ink);
+    let num = count.filter(|(n, _)| *n > 0).map(|(n, t)| (ui.painter().layout_no_wrap(if n > 99 { "99+".into() } else { n.to_string() }, FontId::proportional(text::CAPTION), t.ink()), t));
+    let badge_w = num.as_ref().map_or(0.0, |(g, _)| g.size().x + space::S6 * 2.0 + space::S6);
+    let icon_w = icon.as_ref().map_or(0.0, |g| g.size().x + space::S6);
+    let (rect, r) = ui.allocate_exact_size(Vec2::new(space::S12 * 2.0 + icon_w + label.size().x + badge_w, size::TAB_BAR), Sense::click());
+    r.widget_info(|| WidgetInfo::selected(WidgetType::SelectableLabel, true, active, name));
+    if ui.is_rect_visible(rect) {
+        let p = ui.painter();
+        let ink = if r.hovered() && !active { c::TEXT_PRIMARY } else { ink };
+        let mut x = rect.left() + space::S12;
+        let y = rect.center().y;
+        if let Some(g) = icon { let w = g.size().x; p.galley_with_override_text_color(egui::pos2(x, y - g.size().y / 2.0), g, ink); x += w + space::S6; }
+        let w = label.size().x;
+        p.galley_with_override_text_color(egui::pos2(x, y - label.size().y / 2.0), label, ink);
+        x += w + space::S6;
+        if let Some((g, t)) = num {
+            let b = Rect::from_min_size(egui::pos2(x, y - 8.0), Vec2::new(g.size().x + space::S6 * 2.0, 16.0));
+            p.rect_filled(b, CornerRadius::same(radius::FULL), t.fill());
+            p.galley(egui::pos2(b.left() + space::S6, y - g.size().y / 2.0), g, t.ink());
+        }
+        if active { p.rect_filled(Rect::from_min_max(egui::pos2(rect.left() + space::S8, rect.bottom() - size::INDICATOR), egui::pos2(rect.right() - space::S8, rect.bottom())), CornerRadius::same(1), c::ACCENT); }
+        if r.has_focus() { focus_ring(ui, rect.shrink(space::S4), radius::XS); }
+    }
+    r
+}
+
+/// Painel sem nada para mostrar: icone grande e apagado, titulo e uma linha do que fazer.
+pub fn empty_state(ui: &mut Ui, glyph: &str, tint: Color32, title: &str, text_: &str) {
+    ui.vertical_centered(|ui| {
+        ui.add_space(space::S16);
+        ui.label(egui::RichText::new(glyph).family(icons_family()).size(24.0).color(tint));
+        ui.add_space(space::S4);
+        ui.label(egui::RichText::new(title).font(super::fonts::semibold(text::BODY)).color(c::TEXT_PRIMARY));
+        ui.label(egui::RichText::new(text_).size(text::SMALL).color(c::TEXT_MUTED));
+    });
 }

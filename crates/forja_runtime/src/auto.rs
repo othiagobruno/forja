@@ -56,6 +56,7 @@ pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool {
     let langs = core::lang::Langs::load(project, &core::ops::load_project(project).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
     if let Some(l) = &plan.language && !langs.tables.contains_key(l) { script::error(app.world(), format!("language: o jogo nao tem idiomas/{l}.json")); }
     script::set_langs(app.world(), langs, plan.language.as_deref());
+    if let Some(q) = plan.quality { app.insert_resource(visual::QualityLevel(q)); }
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![] })
         .add_systems(First, inject)

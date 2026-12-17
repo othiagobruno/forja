@@ -8,6 +8,7 @@ pub mod lang;
 pub mod live;
 pub mod merge;
 pub mod ops;
+pub mod particles;
 pub mod project;
 pub mod rename;
 pub mod rhai_lex;
@@ -23,6 +24,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub use visual::{Flicker, Quality, Sky, Tonemap, Visual, VisualPreset};
+pub use particles::{Blend, EmitShape, ParticlePreset, Particles};
 
 pub type V3 = [f32; 3];
 
@@ -359,6 +361,10 @@ pub struct Light {
     pub angle: f32,
     #[serde(default)]
     pub shadows: bool,
+    /// So directional: ponto do mundo para onde o sol aponta. Mover o objeto muda de onde vem a luz e a sombra.
+    /// null = vale a rotacao do objeto; sem rotacao, aponta para [0, 0, 0]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<V3>,
     /// So directional: hora do dia, de 0 a 24 (6 nasce, 12 meio-dia, 18 se poe). Gira o sol e muda a cor; a
     /// rotacao Y do objeto escolhe de onde ele nasce. null = o sol fica na rotacao do objeto
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -621,22 +627,6 @@ pub struct Audio {
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields, default)]
-pub struct Particles {
-    /// Particulas por segundo. 0 = so quando o script chama emit(id, n)
-    pub rate: f32,
-    pub lifetime: f32,
-    pub speed: f32,
-    /// Abertura do jato em graus. 180 = todas as direcoes
-    pub spread: f32,
-    pub direction: V3,
-    pub gravity: f32,
-    pub size: f32,
-    pub size_end: f32,
-    pub color: String,
-    pub emissive: f32,
-}
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Trail {
     /// Segundos ate sumir
@@ -655,12 +645,6 @@ pub struct Trail {
 }
 impl Default for Trail {
     fn default() -> Self { Self { lifetime: 0.5, width: 0.3, width_end: 0.0, color: "#ffffff".into(), emissive: 0.0, flat: false, on: true } }
-}
-impl Default for Particles {
-    fn default() -> Self {
-        Self { rate: 0.0, lifetime: 0.8, speed: 4.0, spread: 60.0, direction: [0.0, 1.0, 0.0],
-            gravity: -9.0, size: 0.15, size_end: 0.0, color: "#ffd24a".into(), emissive: 0.0 }
-    }
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
@@ -820,10 +804,13 @@ pub struct RunPlan {
     /// Idioma do jogo nesta execucao, como "en" (arquivo idiomas/en.json). Sem isto, usa o idioma base
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    /// Qualidade dos efeitos nesta execucao: low, medium ou high. Sem isto, a do aparelho
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quality: Option<Quality>,
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], expect: vec![], language: None }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], expect: vec![], language: None, quality: None }
     }
 }
 

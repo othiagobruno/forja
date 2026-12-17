@@ -51,11 +51,13 @@ fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image
 }
 
 /// So reserva as texturas de sombra quando a cena tem uma luz que usa. Unico lugar que muda esses tamanhos.
-fn shadows(edit: Option<Res<EditMode>>, sun: Query<&DirectionalLight>, lamp: Query<&PointLight>, spot: Query<&SpotLight>, mut big: ResMut<DirectionalLightShadowMap>, mut cube: ResMut<PointLightShadowMap>) {
+/// Qualidade (visual.rs): na baixa e na media o sol usa 1024; lampada 512 na media (na baixa ela nem tem sombra).
+fn shadows(edit: Option<Res<EditMode>>, q: Option<Res<visual::QualityLevel>>, sun: Query<&DirectionalLight>, lamp: Query<&PointLight>, spot: Query<&SpotLight>, mut big: ResMut<DirectionalLightShadowMap>, mut cube: ResMut<PointLightShadowMap>) {
+    let high = q.is_none_or(|q| q.0 == core::Quality::High);
     // Holofotes dividem a textura do sol.
-    let want = if sun.iter().any(|l| l.shadow_maps_enabled) || spot.iter().any(|l| l.shadow_maps_enabled) { if edit.is_some() { EDIT_SHADOW } else { SHADOW } } else { NONE };
+    let want = if sun.iter().any(|l| l.shadow_maps_enabled) || spot.iter().any(|l| l.shadow_maps_enabled) { if edit.is_some() || !high { EDIT_SHADOW } else { SHADOW } } else { NONE };
     if big.size != want { big.size = want; }
-    let want = if lamp.iter().any(|l| l.shadow_maps_enabled) { LAMP_SHADOW } else { NONE };
+    let want = if lamp.iter().any(|l| l.shadow_maps_enabled) { if high { LAMP_SHADOW } else { LAMP_SHADOW / 2 } } else { NONE };
     if cube.size != want { cube.size = want; }
 }
 

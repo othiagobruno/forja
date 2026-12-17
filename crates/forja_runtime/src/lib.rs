@@ -7,6 +7,7 @@ mod input;
 mod joint;
 pub mod live;
 pub mod nav;
+pub mod particles;
 mod ray;
 pub mod rig;
 pub mod script;
@@ -15,8 +16,10 @@ pub mod thrift;
 mod tilemap;
 mod trail;
 mod tween;
+mod timeline;
 mod fade;
 mod vehicle;
+pub mod visual;
 
 use avian3d::prelude::*;
 use bevy::{asset::{AssetLoader, LoadContext, UntypedHandle, io::Reader}, prelude::*};
@@ -109,7 +112,8 @@ impl Plugin for ForjaPlugin {
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, flow)
-            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, fade::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin, rig::plugin));
+            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin, rig::plugin, visual::plugin))
+            .add_plugins(particles::plugin);
     }
 }
 

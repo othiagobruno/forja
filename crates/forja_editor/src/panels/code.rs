@@ -293,12 +293,12 @@ fn popup(ui: &egui::Ui, pos: egui::Pos2, items: &[&'static str], pick: usize) {
         egui::Frame::popup(ui.style()).fill(color::BG_ELEVATED).corner_radius(radius::SM).show(ui, |ui| {
             for (i, name) in items.iter().enumerate() {
                 let f = script_api::FUNCS.iter().find(|f| f.name == *name);
-                let row = RichText::new(f.map_or(name.to_string(), |f| f.signature())).font(mono()).color(syntax::FUNCTION);
+                let row = RichText::new(f.map_or(name.to_string(), |f| f.signature())).font(mono()).color(if i == pick { color::ON_SELECTED } else { syntax::FUNCTION });
                 ui.horizontal(|ui| {
                     let bg = if i == pick { color::BG_SELECTED } else { Color32::TRANSPARENT };
                     egui::Frame::new().fill(bg).corner_radius(radius::XS).inner_margin(space::S4).show(ui, |ui| {
                         ui.label(row);
-                        if i == pick && let Some(f) = f { ui.label(RichText::new(f.doc).color(color::TEXT_SECONDARY)); }
+                        if i == pick && let Some(f) = f { ui.label(RichText::new(f.doc).color(color::ON_SELECTED.gamma_multiply(0.85))); }
                     });
                 });
             }

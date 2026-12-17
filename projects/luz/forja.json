@@ -1,0 +1,7 @@
+{
+  "name": "Luz e Visual",
+  "bundle_id": "com.forja.luz",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "landscape"
+}

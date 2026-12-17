@@ -45,9 +45,10 @@ pub fn apply(ctx: &egui::Context) {
         v.warn_fg_color = c::WARNING;
         v.error_fg_color = c::DANGER;
         v.hyperlink_color = c::INFO;
+        // Item escolhido (pilulas do egui, texto marcado): azul da marca cheio com texto branco.
+        // O egui usa a mesma linha no contorno do campo em foco; os campos do `ds` pintam o foco no azul.
         v.selection.bg_fill = c::BG_SELECTED;
-        // Borda do campo em foco e texto do item selecionado: azul claro, legivel sobre o escuro.
-        v.selection.stroke = Stroke::new(1.0, c::ACCENT_TEXT);
+        v.selection.stroke = Stroke::new(1.0, c::ON_SELECTED);
         v.window_stroke = Stroke::new(1.0, c::BORDER_SUBTLE);
         v.window_corner_radius = CornerRadius::same(radius::LG);
         v.menu_corner_radius = CornerRadius::same(radius::MD);
@@ -56,14 +57,16 @@ pub fn apply(ctx: &egui::Context) {
         // Brasa 2.0: campos e botoes preenchidos, sem contorno. Contorno sutil so com o mouse em cima;
         // no foco o egui usa `selection.stroke` (destaque).
         let r = CornerRadius::same(radius::SM);
-        for (w, fill, line) in [
-            (&mut v.widgets.inactive, c::BG_INPUT, Stroke::NONE),
-            (&mut v.widgets.hovered, c::BG_INPUT.blend(c::BG_HOVER), Stroke::new(1.0, c::BORDER_INPUT)),
-            (&mut v.widgets.active, c::BG_INPUT.blend(c::BG_ACTIVE), Stroke::new(1.0, c::BORDER_INPUT)),
-            (&mut v.widgets.open, c::BG_INPUT.blend(c::BG_HOVER), Stroke::NONE),
+        // `bg_fill` pinta campos, chaves e barras; `weak_bg_fill` pinta botoes, que ficam um degrau mais
+        // claros que o campo para parecerem clicaveis.
+        for (w, fill, button, line) in [
+            (&mut v.widgets.inactive, c::BG_INPUT, c::BG_CONTROL, Stroke::NONE),
+            (&mut v.widgets.hovered, c::BG_INPUT.blend(c::BG_HOVER), c::BG_CONTROL_HOVER, Stroke::new(1.0, c::BORDER_INPUT)),
+            (&mut v.widgets.active, c::BG_INPUT.blend(c::BG_ACTIVE), c::BG_CONTROL.blend(c::BG_ACTIVE), Stroke::new(1.0, c::BORDER_INPUT)),
+            (&mut v.widgets.open, c::BG_INPUT.blend(c::BG_HOVER), c::BG_CONTROL_HOVER, Stroke::NONE),
         ] {
             w.bg_fill = fill;
-            w.weak_bg_fill = fill;
+            w.weak_bg_fill = button;
             w.bg_stroke = line;
             w.corner_radius = r;
         }

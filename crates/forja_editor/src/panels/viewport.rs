@@ -2,7 +2,7 @@
 use crate::{doc::*, ds::{icons, textos, tokens::{color as tk, radius, size, space, text as tt}, widgets::{Button, Segmented, Variant, icon_button}}};
 use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
 use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
-use forja_core::{GameObject, Orientation};
+use forja_core::{GameObject, LightKind, Orientation};
 use forja_runtime::{Index, Obj, OffscreenTarget, Screen};
 
 pub const DEVICES: [(&str, f32, f32); 4] = [("iPhone", 393.0, 852.0), ("iPhone Pro Max", 440.0, 956.0), ("Android", 412.0, 915.0), ("iPad", 820.0, 1180.0)];
@@ -10,9 +10,12 @@ pub const DEVICES: [(&str, f32, f32); 4] = [("iPhone", 393.0, 852.0), ("iPhone P
 #[derive(Component)]
 pub struct EditorCam;
 #[derive(Resource)]
-pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, ways: bool, touching: bool, fps: f32, stats: bool }
-impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, ways: false, touching: false, fps: 0.0, stats: true } } }
-struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3 }
+pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, aim: Option<Aim>, ways: bool, touching: bool, fps: f32, stats: bool }
+impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, aim: None, ways: false, touching: false, fps: 0.0, stats: true } } }
+/// `aim`: ponto para onde o sol mira; mover o sol mantem esse ponto e muda de onde vem a luz.
+struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3, aim: Option<Vec3> }
+/// Arrastando o alvo do sol: objeto, altura do plano em que o alvo anda e o alvo agora.
+struct Aim { id: String, y: f32, at: Vec3 }
 
 /// Camera da aba Cena. Sem MSAA: as 4 amostras por pixel custavam ~33 MB de memoria de video com o
 /// editor parado (frente LEVE); o FXAA suaviza as bordas sem textura extra.
@@ -171,7 +174,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let rot = cam_rot(&st.view);
     let pan = r.dragged_by(egui::PointerButton::Middle) || r.dragged_by(egui::PointerButton::Secondary) || (alt && r.dragged());
     if pan { let s = st.view.dist * 0.0013; st.view.target += rot * Vec3::new(-delta.x * s, delta.y * s, 0.0); }
-    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
+    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
     let rot = cam_rot(&st.view);
     **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
     grid(&mut st.gizmos, &st.view, st.sky.0);
@@ -190,13 +193,14 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     for (o, g, _) in &st.things {
         let c = &o.def.components;
         if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() || c.tilemap.is_some() || c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { continue; }
-        if let Some(q) = show(g.translation()) { dots.push((o.def.id.clone(), q, super::inspector::dot(c))); }
+        if let Some(q) = show(g.translation()) { dots.push((o.def.id.clone(), q, super::inspector::dot(c), is_sun(&o.def))); }
     }
     // De cima para baixo: quem esta mais abaixo desce o rotulo se encostar no de cima.
     dots.sort_by(|a, b| a.1.y.total_cmp(&b.1.y).then(a.1.x.total_cmp(&b.1.x)));
     let mut placed = vec![];
-    for (id, q, col) in dots {
-        p.circle(q, 5.0, col, Stroke::new(1.5, Color32::BLACK));
+    for (id, q, col, sunny) in dots {
+        // O sol ganha icone proprio em sun(); os outros, o ponto colorido.
+        if !sunny { p.circle(q, 5.0, col, Stroke::new(1.5, Color32::BLACK)); }
         pill(&p, q + egui::vec2(space::S12, 0.0), Align2::LEFT_CENTER, &id, &mut placed);
         chips.push((id, q));
     }
@@ -208,6 +212,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     };
     if let Some(d) = &ed.doc { for (id, t) in &d.flash { boxed(id, tk::INFO.gamma_multiply((1.0 - t.elapsed().as_secs_f32() / 2.5).max(0.0)), 2.0); } }
     if let Some(s) = &ed.selected { boxed(s, tk::ACCENT, 1.5); }
+    let sun_hot = sun(&p, ui, &r, ed, st, &show, &ray_at, mouse);
 
     // Alcas do objeto selecionado.
     let sel = ed.selected.clone().and_then(|s| { let e = *st.index.0.get(&s)?; let g = *st.things.get(e).ok()?.1; Some((s, e, g)) })
@@ -233,7 +238,8 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         if r.drag_started_by(egui::PointerButton::Primary) && !alt && let Some(axis) = ui.input(|i| i.pointer.press_origin()).and_then(|m| hot_at(m, &show, ed.tool, g, o, len)).or(hot) && let Some(ray) = mouse.and_then(&ray_at) && let Ok(t) = st.moves.get(*e) {
             let parent = st.parents.get(*e).ok().and_then(|p| st.things.get(p.parent()).ok()).map(|x| *x.1).unwrap_or_default();
             let t0 = measure(ed.tool, ray, o, axis_dir(ed.tool, g, axis), axis);
-            st.view.drag = Some(Drag { axis, id: id.clone(), from: *t, parent, t0, world: o });
+            let aim = (ed.tool == Tool::Move && ed.object().is_some_and(aims)).then(|| aim_point(g));
+            st.view.drag = Some(Drag { axis, id: id.clone(), from: *t, parent, t0, world: o, aim });
         }
         if let Some(d) = &st.view.drag && let Some(ray) = ui.input(|i| i.pointer.interact_pos()).and_then(&ray_at) && let Ok(mut t) = st.moves.get_mut(*e) {
             let dir = axis_dir(ed.tool, g, d.axis);
@@ -241,19 +247,23 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
             let pr = d.parent.to_scale_rotation_translation().1;
             if v.is_finite() {
                 match ed.tool {
-                    Tool::Move => { if shift { v = (v * 2.0).round() / 2.0; } t.translation = d.parent.affine().inverse().transform_point3(d.world + dir * v); }
+                    Tool::Move => {
+                        if shift { v = (v * 2.0).round() / 2.0; }
+                        t.translation = d.parent.affine().inverse().transform_point3(d.world + dir * v);
+                        if let Some(w) = d.aim.and_then(|a| look(d.world + dir * v, a)) { t.rotation = (pr.inverse() * w).normalize(); }
+                    }
                     Tool::Rotate => { if shift { let s = 15f32.to_radians(); v = (v / s).round() * s; } t.rotation = (pr.inverse() * Quat::from_axis_angle(AXES[d.axis], v) * pr * d.from.rotation).normalize(); }
                     Tool::Scale => { let mut s = d.from.scale; s[d.axis] = (s[d.axis] * (1.0 + v / len)).max(0.02); if shift { s = Vec3::splat(s[d.axis]); } t.scale = s; }
                 }
-                let (id, n) = (d.id.clone(), *t);
+                let (id, n, aimed) = (d.id.clone(), *t, d.aim.is_some());
                 let tool = ed.tool;
-                ed.edit_quiet(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { write_back(o, n, tool); });
+                ed.edit_quiet(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { write_back(o, n, tool); if aimed { write_back(o, n, Tool::Rotate); } });
             }
         }
     }
-    if !r.dragged() && st.view.drag.take().is_some() { ed.commit(true); ed.acts.push(Act::Show); }
+    if !r.dragged() && (st.view.drag.take().is_some() | st.view.aim.take().is_some()) { ed.commit(true); ed.acts.push(Act::Show); }
 
-    if r.clicked() && let Some(m) = mouse && hot.is_none() {
+    if r.clicked() && let Some(m) = mouse && hot.is_none() && !sun_hot {
         let chip = chips.iter().find(|(_, q)| q.distance(m) < 11.0).map(|c| c.0.clone());
         let hit = chip.or_else(|| {
             let ray = ray_at(m)?;
@@ -268,6 +278,60 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     pill(&p, rect.left_bottom() + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_NAVEGACAO, &mut vec![]);
     if ed.mode == Mode::Edit { tools(ui, rect, ed); }
     ways(ui, rect, ed, st);
+}
+/// Sol na cena: icone, linha ate o ponto para onde ele mira e esse ponto, que da para arrastar.
+/// Devolve se o mouse esta em cima do ponto, para o clique ali nao selecionar outra coisa.
+#[allow(clippy::too_many_arguments)]
+fn sun(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &mut Stage, show: &impl Fn(Vec3) -> Option<Pos2>, ray_at: &impl Fn(Pos2) -> Option<Ray3d>, mouse: Option<Pos2>) -> bool {
+    let mut hot = false;
+    let suns: Vec<(String, Entity, GlobalTransform, bool)> = st.things.iter().filter(|(o, ..)| is_sun(&o.def))
+        .filter_map(|(o, g, _)| Some((o.def.id.clone(), *st.index.0.get(&o.def.id)?, *g, aims(&o.def)))).collect();
+    for (id, e, g, aiming) in suns {
+        let Some(at) = show(g.translation()) else { continue };
+        let sel = ed.selected.as_deref() == Some(id.as_str());
+        p.text(at, Align2::CENTER_CENTER, egui_phosphor::regular::SUN, FontId::new(20.0, crate::ds::fonts::icons_family()), tk::WARNING);
+        // Com hora do dia, quem manda e a hora: sem alvo para arrastar.
+        if !aiming || ed.mode != Mode::Edit { continue; }
+        let dragging = st.view.aim.as_ref().is_some_and(|a| a.id == id);
+        let tg = st.view.aim.as_ref().filter(|a| a.id == id).map_or_else(|| aim_point(&g), |a| a.at);
+        let Some(q) = show(tg) else { continue };
+        let col = if sel || dragging { tk::WARNING } else { tk::WARNING.gamma_multiply(0.45) };
+        p.extend(egui::Shape::dashed_line(&[at, q], Stroke::new(1.5, col), 6.0, 4.0));
+        let near = mouse.is_some_and(|m| m.distance(q) < 10.0);
+        hot |= near;
+        p.circle(q, if near || dragging { 7.0 } else { 5.5 }, tk::BG_ELEVATED, Stroke::new(2.0, col));
+        p.circle_filled(q, 2.0, col);
+        if r.drag_started_by(egui::PointerButton::Primary) && ui.input(|i| i.pointer.press_origin()).is_some_and(|m| m.distance(q) < 10.0) {
+            st.view.aim = Some(Aim { id: id.clone(), y: tg.y, at: tg });
+            ed.selected = Some(id.clone());
+        }
+        let Some(a) = st.view.aim.as_mut().filter(|a| a.id == id) else { continue };
+        // O alvo anda num plano deitado, na altura em que estava.
+        if let Some(ray) = mouse.and_then(ray_at) && ray.direction.y.abs() > 1e-4 {
+            let k = (a.y - ray.origin.y) / ray.direction.y;
+            if k > 0.0 { a.at = ray.origin + *ray.direction * k; }
+        }
+        let pr = st.parents.get(e).ok().and_then(|p| st.things.get(p.parent()).ok()).map(|x| x.1.rotation()).unwrap_or_default();
+        if let Some(w) = look(g.translation(), a.at) && let Ok(mut t) = st.moves.get_mut(e) {
+            t.rotation = (pr.inverse() * w).normalize();
+            let n = *t;
+            ed.edit_quiet(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { write_back(o, n, Tool::Rotate); });
+        }
+    }
+    hot
+}
+fn is_sun(o: &GameObject) -> bool { o.components.light.as_ref().is_some_and(|l| l.kind == LightKind::Directional) }
+/// Sol que segue a posicao: sem hora do dia, mover o sol muda de onde vem a luz.
+fn aims(o: &GameObject) -> bool { is_sun(o) && o.components.light.as_ref().is_some_and(|l| l.time_of_day.is_none()) }
+/// Para onde o sol mira: onde a luz encontra o chao (y = 0) ou, se nao chega nele, 10 m a frente.
+fn aim_point(g: &GlobalTransform) -> Vec3 {
+    let (o, f) = (g.translation(), g.forward().as_vec3());
+    if f.y < -0.05 && o.y > 0.0 { o + f * (o.y / -f.y) } else { o + f * 10.0 }
+}
+/// Giro que faz a frente (-Z, para onde a luz vai) apontar de `from` para `to`.
+fn look(from: Vec3, to: Vec3) -> Option<Quat> {
+    let d = (to - from).try_normalize()?;
+    Some(Transform::IDENTITY.looking_to(d, if d.y.abs() > 0.99 { Vec3::Z } else { Vec3::Y }).rotation)
 }
 fn cam_rot(v: &View) -> Quat { Quat::from_euler(EulerRot::YXZ, v.yaw, -v.pitch, 0.0) }
 

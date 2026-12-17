@@ -37,6 +37,14 @@ fn on_collision(other) {
 fn proxima() { load_scene("fase2"); }   // na fase2: fade_screen("#000000", 0.0, 0.8) ou camera_rig com fade_in
 ```
 ```rust
+// Particulas: tocha com fogo continuo, poeira no pouso e explosao avulsa no inimigo.
+fn on_start() { set_emitter("tocha", "fogo"); }
+fn on_collision(other) {
+    if has_tag(other, "chao") { emit(this.id, "poeira"); }
+    if has_tag(other, "inimigo") { emit(other, "explosao"); emitter_on("tocha", false); }
+}
+```
+```rust
 // Idiomas: textos em idiomas/<codigo>.json.
 fn on_start() { set_text("titulo", t("fase.n", #{n: 3})); }
 ```
