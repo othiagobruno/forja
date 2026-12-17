@@ -10,8 +10,12 @@
 //! fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(p.fundo.rgb, 1.0); }
 //! ```
 //!
+//! Textura e um parametro do tipo `texture` (ate 4 por arquivo, padrao `white` ou um caminho):
+//! `// @param pedra texture = textures/pedra.png` gera `tex_pedra(uv)` e `tex_pedra_level(uv, nivel)` para ler
+//! a imagem (repete nas bordas). `s.shadow` e a sombra do sol (1 = no sol, 0 = na sombra), e `forja_light` ja usa.
+//!
 //! `@blend` deixa o objeto transparente (o alfa da cor mistura com o que esta atras), `@double_sided` desenha os
-//! dois lados (esfera de ceu vista por dentro) e `@no_shadow` tira a sombra. Nao depende do motor: o
+//! dois lados (esfera de ceu vista por dentro) e `@no_shadow` tira a sombra (nao faz nem recebe). Nao depende do motor: o
 //! runtime monta o shader de verdade com [`compose`]. A checagem com o compilador (naga) fica na feature
 //! `shader_check` (editor e CLI); sem ela [`check`] so le o cabecalho.
 use schemars::JsonSchema;
@@ -26,6 +30,8 @@ pub const DIR: &str = "shaders";
 pub const MAX_PARAMS: usize = 16;
 /// Posicao do vec4 da Forja no uniform (x = qualidade: 0 baixa, 1 media, 2 alta).
 pub const EXTRA: usize = MAX_PARAMS;
+/// Quantas texturas cabem num arquivo (fora do uniform: cada uma e uma imagem e um jeito de ler).
+pub const MAX_TEXTURES: usize = 4;
 
 /// Componente: o objeto desenha com um shader do projeto no lugar do material.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
@@ -34,7 +40,7 @@ pub struct CustomShader {
     /// Arquivo .wgsl do projeto (shaders/agua.wgsl). Ele escreve fn surface(s: Surface, p: Params) -> vec4<f32>
     pub path: String,
     /// Valores dos parametros do arquivo (linhas // @param), pelo nome. Faltando = o padrao do arquivo.
-    /// Numero, cor #rrggbb ou lista [x, y, z]. No script: set_shader_param(id, nome, valor)
+    /// Numero, cor #rrggbb, lista [x, y, z] ou caminho de imagem (texture). No script: set_shader_param(id, nome, valor)
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     #[schemars(with = "std::collections::BTreeMap<String, Value>")]
     pub params: Map<String, Value>,
@@ -42,15 +48,15 @@ pub struct CustomShader {
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum Kind { Float, Color, Vec2, Vec3, Vec4 }
+pub enum Kind { Float, Color, Vec2, Vec3, Vec4, Texture }
 impl Kind {
     fn parse(s: &str) -> Option<Kind> {
-        Some(match s { "float" | "f32" => Kind::Float, "color" => Kind::Color, "vec2" => Kind::Vec2, "vec3" => Kind::Vec3, "vec4" => Kind::Vec4, _ => return None })
+        Some(match s { "float" | "f32" => Kind::Float, "color" => Kind::Color, "vec2" => Kind::Vec2, "vec3" => Kind::Vec3, "vec4" => Kind::Vec4, "texture" => Kind::Texture, _ => return None })
     }
-    /// Quantos numeros o valor tem.
-    pub fn count(self) -> usize { match self { Kind::Float => 1, Kind::Vec2 => 2, Kind::Vec3 => 3, Kind::Color | Kind::Vec4 => 4 } }
-    fn wgsl(self) -> &'static str { match self { Kind::Float => "f32", Kind::Vec2 => "vec2<f32>", Kind::Vec3 => "vec3<f32>", Kind::Color | Kind::Vec4 => "vec4<f32>" } }
-    fn swizzle(self) -> &'static str { match self { Kind::Float => ".x", Kind::Vec2 => ".xy", Kind::Vec3 => ".xyz", Kind::Color | Kind::Vec4 => "" } }
+    /// Quantos numeros o valor tem (textura: nenhum, ela nao vai no uniform).
+    pub fn count(self) -> usize { match self { Kind::Float => 1, Kind::Vec2 => 2, Kind::Vec3 => 3, Kind::Color | Kind::Vec4 => 4, Kind::Texture => 0 } }
+    fn wgsl(self) -> &'static str { match self { Kind::Float => "f32", Kind::Vec2 => "vec2<f32>", Kind::Vec3 => "vec3<f32>", Kind::Color | Kind::Vec4 | Kind::Texture => "vec4<f32>" } }
+    fn swizzle(self) -> &'static str { match self { Kind::Float => ".x", Kind::Vec2 => ".xy", Kind::Vec3 => ".xyz", Kind::Color | Kind::Vec4 | Kind::Texture => "" } }
 }
 
 /// Exemplos neutros que o editor copia para a pasta `shaders/` do projeto. Nenhum vem embutido no jogo.
@@ -62,6 +68,7 @@ pub const LIBRARY: &[(&str, &str)] = &[
     ("reflection", include_str!("../library/shaders/reflection.wgsl")),
     ("sparkle_paint", include_str!("../library/shaders/sparkle_paint.wgsl")),
     ("see_through", include_str!("../library/shaders/see_through.wgsl")),
+    ("textured", include_str!("../library/shaders/textured.wgsl")),
 ];
 /// Primeira linha de comentario do exemplo: o que ele faz.
 #[cfg(feature = "library")]
@@ -101,8 +108,20 @@ pub struct Header {
     pub blend: bool,
     /// Desenha os dois lados (esfera de ceu vista por dentro, folha fina).
     pub double_sided: bool,
-    /// Nao faz sombra (ceu em volta da cena, vidro).
+    /// Nao faz nem recebe sombra (ceu em volta da cena, vidro).
     pub no_shadow: bool,
+}
+impl Header {
+    /// Parametros que vao no uniform (sem as texturas), na ordem: o indice e a posicao no uniform.
+    pub fn uniforms(&self) -> impl Iterator<Item = &Param> { self.params.iter().filter(|p| p.kind != Kind::Texture) }
+    /// Parametros de textura, na ordem: o indice e a imagem do material (0 a 3).
+    pub fn textures(&self) -> impl Iterator<Item = &Param> { self.params.iter().filter(|p| p.kind == Kind::Texture) }
+    /// Onde o parametro fica: no uniform ou na lista de texturas.
+    pub fn slot(&self, name: &str) -> Option<(Kind, usize)> {
+        let p = self.params.iter().find(|p| p.name == name)?;
+        let i = if p.kind == Kind::Texture { self.textures().position(|x| x.name == name) } else { self.uniforms().position(|x| x.name == name) };
+        Some((p.kind, i?))
+    }
 }
 
 /// Erro com linha e coluna do arquivo do usuario (1 = primeira).
@@ -133,9 +152,11 @@ pub fn header(src: &str) -> Result<Header, Error> {
         if !ident(&name) { return Err(bad(&format!("nome '{name}' invalido: use letras, numeros e _"))); }
         if h.params.iter().any(|p| p.name == name) { return Err(Error::at(n, format!("parametro '{name}' repetido"))); }
         let kind_word = words.next().ok_or_else(|| bad("falta o tipo (float, color, vec2, vec3 ou vec4)"))?;
-        let kind = Kind::parse(kind_word).ok_or_else(|| bad(&format!("tipo '{kind_word}' nao existe; use float, color, vec2, vec3 ou vec4")))?;
+        let kind = Kind::parse(kind_word).ok_or_else(|| bad(&format!("tipo '{kind_word}' nao existe; use float, color, vec2, vec3, vec4 ou texture")))?;
         if words.next() != Some("=") { return Err(bad("falta o '=' com o valor padrao")); }
-        let default = if kind == Kind::Color {
+        let default = if kind == Kind::Texture {
+            Value::from(words.next().ok_or_else(|| bad("falta a textura padrao (white ou textures/arquivo.png)"))?)
+        } else if kind == Kind::Color {
             let c = words.next().ok_or_else(|| bad("falta a cor padrao (#rrggbb)"))?;
             if crate::parse_color(c).is_none() { return Err(bad(&format!("cor '{c}' invalida; use #rrggbb"))); }
             Value::from(c)
@@ -156,7 +177,8 @@ pub fn header(src: &str) -> Result<Header, Error> {
             words.remove(0);
         }
         h.params.push(Param { name, kind, default, min, max, help: words.join(" ") });
-        if h.params.len() > MAX_PARAMS { return Err(Error::at(n, format!("mais de {MAX_PARAMS} parametros; junte alguns num vec4"))); }
+        if h.uniforms().count() > MAX_PARAMS { return Err(Error::at(n, format!("mais de {MAX_PARAMS} parametros; junte alguns num vec4"))); }
+        if h.textures().count() > MAX_TEXTURES { return Err(Error::at(n, format!("mais de {MAX_TEXTURES} texturas no mesmo shader"))); }
     }
     Ok(h)
 }
@@ -178,6 +200,7 @@ pub fn pack(kind: Kind, v: &Value) -> Result<[f32; 4], String> {
             for (i, x) in a.iter().enumerate() { out[i] = x.as_f64().ok_or_else(|| format!("'{x}' nao e numero"))? as f32; }
             Ok(out)
         }
+        (Kind::Texture, _) => Err("textura nao vai no uniform".into()),
         (Kind::Float, _) => Err(format!("esperava um numero, veio {v}")),
         (Kind::Color, _) => Err(format!("esperava uma cor #rrggbb, veio {v}")),
         (k, _) => Err(format!("esperava uma lista com {} numeros, veio {v}", k.count())),
@@ -187,15 +210,25 @@ pub fn pack(kind: Kind, v: &Value) -> Result<[f32; 4], String> {
 /// Todos os valores do uniform: os da cena por cima dos padroes do arquivo. Nome que o arquivo nao declara e erro.
 pub fn values(h: &Header, params: &Map<String, Value>) -> Result<[[f32; 4]; MAX_PARAMS], String> {
     let mut out = [[0.0; 4]; MAX_PARAMS];
-    for (i, p) in h.params.iter().enumerate() {
+    for (i, p) in h.uniforms().enumerate() {
         let v = params.get(&p.name).unwrap_or(&p.default);
         out[i] = pack(p.kind, v).map_err(|e| format!("parametro '{}': {e}", p.name))?;
     }
+    textures(h, params)?;
     if let Some(k) = params.keys().find(|k| !h.params.iter().any(|p| &p.name == *k)) {
         let names: Vec<&str> = h.params.iter().map(|p| p.name.as_str()).collect();
         return Err(format!("o shader nao tem o parametro '{k}' (tem: {})", if names.is_empty() { "nenhum".into() } else { names.join(", ") }));
     }
     Ok(out)
+}
+
+/// Imagem de cada textura do arquivo, na ordem: None = branca (`white` ou vazio).
+pub fn textures(h: &Header, params: &Map<String, Value>) -> Result<Vec<Option<String>>, String> {
+    h.textures().map(|p| match params.get(&p.name).unwrap_or(&p.default) {
+        Value::String(s) if s.is_empty() || s == "white" => Ok(None),
+        Value::String(s) => Ok(Some(s.replace('\\', "/"))),
+        v => Err(format!("parametro '{}': esperava o caminho de uma imagem (textures/x.png) ou \"white\", veio {v}", p.name)),
+    }).collect()
 }
 
 /// Para quem monta o shader: GPU (o Bevy) ou so a checagem.
@@ -216,6 +249,7 @@ struct Surface {
     ambient: vec3<f32>,
     screen: vec2<f32>,
     quality: f32,
+    shadow: f32,
 }
 fn forja_hash(p: vec2<f32>) -> f32 {
     let q = fract(p * vec2<f32>(123.34, 456.21));
@@ -237,7 +271,7 @@ fn forja_light(s: Surface, albedo: vec3<f32>, shine: f32) -> vec3<f32> {
     let d = max(dot(n, s.sun_dir), 0.0);
     let h = normalize(s.sun_dir + s.view);
     let sp = pow(max(dot(n, h), 0.0), mix(8.0, 256.0, shine)) * shine;
-    return albedo * (s.sun_color * d / 3.14159 + s.ambient) + s.sun_color * sp * 0.1;
+    return albedo * (s.sun_color * d * s.shadow / 3.14159 + s.ambient) + s.sun_color * sp * s.shadow * 0.1;
 }
 ";
 
@@ -251,12 +285,16 @@ var<private> lights: f32;
 var<private> fog: f32;
 fn tone_mapping() {}
 fn apply_fog() {}
+fn fetch_directional_shadow() {}
+const DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT: u32 = 1u;
 @group(2) @binding(0) var<uniform> forja_values: array<vec4<f32>, 17>;
 ";
 
 const GPU_HEAD: &str = "\
 import bevy_pbr::render::forward_io::VertexOutput;
 import bevy_pbr::render::mesh_view_bindings::{view, globals, lights};
+import bevy_pbr::render::mesh_view_types::DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT;
+import bevy_pbr::render::shadows::fetch_directional_shadow;
 @if(DISTANCE_FOG) import bevy_pbr::render::mesh_view_bindings::fog;
 @if(DISTANCE_FOG) import bevy_pbr::render::pbr_functions::apply_fog;
 @if(TONEMAP_IN_SHADER) import bevy_core_pipeline::tonemapping::tone_mapping;
@@ -269,13 +307,26 @@ pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
     out.push_str(if target == Target::Gpu { GPU_HEAD } else { CHECK_STUBS });
     out.push_str(COMMON);
     out.push_str("struct Params {\n");
-    if h.params.is_empty() { out.push_str("    forja_none: f32,\n"); }
-    for p in &h.params { out.push_str(&format!("    {}: {},\n", p.name, p.kind.wgsl())); }
+    if h.uniforms().next().is_none() { out.push_str("    forja_none: f32,\n"); }
+    for p in h.uniforms() { out.push_str(&format!("    {}: {},\n", p.name, p.kind.wgsl())); }
     out.push_str("}\n");
+    let group = if target == Target::Gpu { "constants::MATERIAL_BIND_GROUP" } else { "2" };
+    for (i, p) in h.textures().enumerate() {
+        let (t, s) = (1 + 2 * i, 2 + 2 * i);
+        out.push_str(&format!("@group({group}) @binding({t}) var forja_t{i}: texture_2d<f32>;\n@group({group}) @binding({s}) var forja_s{i}: sampler;\n\
+            fn tex_{n}(uv: vec2<f32>) -> vec4<f32> {{ return textureSample(forja_t{i}, forja_s{i}, uv); }}\n\
+            fn tex_{n}_level(uv: vec2<f32>, level: f32) -> vec4<f32> {{ return textureSampleLevel(forja_t{i}, forja_s{i}, uv, level); }}\n", n = p.name));
+    }
     let before = out.lines().count();
     out.push_str(src);
     if !src.ends_with('\n') { out.push('\n'); }
-    let args: Vec<String> = if h.params.is_empty() { vec!["0.0".into()] } else { h.params.iter().enumerate().map(|(i, p)| format!("forja_values[{i}]{}", p.kind.swizzle())).collect() };
+    let args: Vec<String> = if h.uniforms().next().is_none() { vec!["0.0".into()] } else { h.uniforms().enumerate().map(|(i, p)| format!("forja_values[{i}]{}", p.kind.swizzle())).collect() };
+    // A sombra do sol so e lida por quem usa (cada leitura sao 4 a 8 amostras da textura de sombra).
+    let shadow = if uses_shadow(src) && !h.no_shadow { "
+        if (lights.directional_lights[0].flags & DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u {
+            let view_z = dot(vec4<f32>(view.view_from_world[0].z, view.view_from_world[1].z, view.view_from_world[2].z, view.view_from_world[3].z), in.world_position);
+            s.shadow = fetch_directional_shadow(0u, in.world_position, s.normal, view_z, in.position.xy);
+        }" } else { "" };
     let params = format!("Params({})", args.join(", "));
     if target == Target::Check {
         out.push_str(&format!("@fragment\nfn forja_check(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {{\n    var s: Surface;\n    s.screen = pos.xy;\n    return surface(s, {params});\n}}\n"));
@@ -293,9 +344,10 @@ fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0
     s.time = globals.time;
     s.screen = in.position.xy;
     s.quality = forja_values[16].x;
+    s.shadow = 1.0;
     if lights.n_directional_lights > 0u {{
         s.sun_dir = lights.directional_lights[0].direction_to_light;
-        s.sun_color = lights.directional_lights[0].color.rgb * view.exposure;
+        s.sun_color = lights.directional_lights[0].color.rgb * view.exposure;{shadow}
     }}
     s.ambient = lights.ambient_color.rgb * view.exposure;
     var c = surface(s, {params});
@@ -306,6 +358,9 @@ fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0
 "));
     (out, before)
 }
+
+/// O arquivo le a sombra do sol (direto em `s.shadow` ou pela `forja_light`)?
+fn uses_shadow(src: &str) -> bool { src.contains("forja_light") || src.contains(".shadow") }
 
 /// Le o cabecalho e, com a feature `shader_check`, compila o arquivo como a placa compilaria. O erro vem com a
 /// linha do arquivo do usuario.
@@ -410,6 +465,44 @@ mod tests {
         let h = header(LIBRARY.iter().find(|x| x.0 == "sky").unwrap().1).unwrap();
         assert!(h.double_sided && h.no_shadow && !h.blend);
         assert!(header(LIBRARY.iter().find(|x| x.0 == "see_through").unwrap().1).unwrap().blend);
+    }
+
+    /// Fase 2, item 28: textura no parametro (fora do uniform) e sombra do sol so para quem le.
+    const TEX: &str = "// @param pedra texture = textures/pedra.png Imagem da pedra\n// @param escala float = 4 Repeticoes\n// @param mancha texture = white\n\
+        fn surface(s: Surface, p: Params) -> vec4<f32> {\n    let c = tex_pedra(s.uv * p.escala).rgb * tex_mancha_level(s.uv, 0.0).rgb;\n    return vec4(forja_light(s, c, 0.2), 1.0);\n}\n";
+
+    #[test]
+    fn textura_no_parametro() {
+        let h = header(TEX).unwrap();
+        assert_eq!(h.slot("pedra"), Some((Kind::Texture, 0)));
+        assert_eq!(h.slot("escala"), Some((Kind::Float, 0)), "a textura nao ocupa lugar no uniform");
+        assert_eq!(h.slot("mancha"), Some((Kind::Texture, 1)));
+        let mut m = Map::new();
+        assert_eq!(textures(&h, &m).unwrap(), vec![Some("textures/pedra.png".into()), None]);
+        assert_eq!(values(&h, &m).unwrap()[0][0], 4.0);
+        m.insert("mancha".into(), json!("textures/m.png"));
+        assert_eq!(textures(&h, &m).unwrap()[1].as_deref(), Some("textures/m.png"));
+        m.insert("pedra".into(), json!(3));
+        assert!(values(&h, &m).unwrap_err().contains("caminho de uma imagem"));
+        let (full, _) = compose(TEX, &h, Target::Gpu);
+        assert!(full.contains("@binding(1) var forja_t0") && full.contains("@binding(4) var forja_s1") && full.contains("fn tex_pedra("));
+        assert!(!full.contains("pedra: vec4"), "textura fora do Params");
+        assert!(full.contains("fetch_directional_shadow(0u"), "forja_light le a sombra");
+        let sem = "fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0); }\n";
+        assert!(!compose(sem, &header(sem).unwrap(), Target::Gpu).0.contains("fetch_directional_shadow(0u"), "quem nao usa nao paga");
+        let cinco: String = (0..5).map(|i| format!("// @param t{i} texture = white\n")).collect();
+        assert!(header(&cinco).unwrap_err().message.contains("texturas"));
+        let sem_sombra = format!("// @no_shadow\n{TEX}");
+        assert!(!compose(&sem_sombra, &header(&sem_sombra).unwrap(), Target::Gpu).0.contains("fetch_directional_shadow(0u"), "@no_shadow nao recebe");
+    }
+
+    #[cfg(feature = "shader_check")]
+    #[test]
+    fn textura_e_sombra_compilam() {
+        assert!(check(TEX).is_ok(), "{:?}", check(TEX));
+        let e = check(&TEX.replace("tex_pedra(", "tex_pedro(")).unwrap_err();
+        assert_eq!(e.line, 5, "{e:?}");
+        assert!(check("fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(s.shadow); }\n").is_ok());
     }
 
     #[test]

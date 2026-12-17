@@ -228,7 +228,13 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             });
             match got {
                 Err(e) => add("error", "shader_error", id, format!("shader {e}"), "corrija a linha indicada no .wgsl (ou o caminho)"),
-                Ok(h) => if let Err(e) = crate::shader::values(h, &sd.params) { add("error", "shader_param", id, format!("{}: {e}", sd.path), "use os nomes e tipos das linhas // @param do arquivo"); },
+                Ok(h) => match crate::shader::values(h, &sd.params).and_then(|_| crate::shader::textures(h, &sd.params)) {
+                    Err(e) => add("error", "shader_param", id, format!("{}: {e}", sd.path), "use os nomes e tipos das linhas // @param do arquivo"),
+                    Ok(imgs) => for (f, p) in imgs.iter().zip(h.textures()) {
+                        let Some(f) = f else { continue };
+                        if !ops::inside(root, f).is_ok_and(|x| x.is_file()) { add("warning", "shader_texture", id, format!("{}: parametro '{}': imagem '{f}' nao existe", sd.path, p.name), "corrija o caminho da imagem (textures/arquivo.png) ou use white"); }
+                    },
+                },
             }
             if c.model.is_none() && c.mesh.is_none() { add("warning", "shader_no_mesh", id, "shader so desenha num objeto com mesh ou model".into(), "ponha o shader no objeto da malha"); }
         }

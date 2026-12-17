@@ -149,14 +149,14 @@ Usa o `Dialog` do ds (mesmo padrão de modal), com ícone `SPARKLE`.
 
 | Parte | Medida e token |
 |---|---|
-| Janela | largura **680**; altura até 80% da janela do editor (no máximo 600); o corpo rola, cabeçalho e busca ficam parados |
+| Janela | largura **680**; altura até 80% da janela do editor (no máximo 600), **fixa enquanto aberta** (a busca não pode encolher a janela e tirar o campo de baixo do cursor); o corpo rola com 20 de folga embaixo, cabeçalho e busca ficam parados |
 | Busca | `SearchInput` largura toda, 28 de alto, com foco ao abrir (digitar já busca). Procura no nome PT/EN, no nome do arquivo, nos `aliases` e na descrição |
 | Seções | "Do projeto" primeiro, depois as categorias da biblioteca: **Fogo e fumaça, Faíscas e impacto, Clima, Magia e brilho, Luz no chão**, e "Outros" para o que não tem categoria. Título 11 `TEXT_MUTED` maiúsculo + quantidade em `TEXT_DISABLED`; 20 acima, 8 abaixo. Seção vazia some. Sem filtro por chips: com busca e seções basta |
 | Grade | **5 colunas** de 112 (5 × 112 + 4 × 12 = 608, cabe nos 640 úteis); espaço 12 na horizontal e 16 na vertical |
 | Cartão | miniatura 112 × 112, raio 8, fundo #121316; 6 abaixo o nome 13 semibold `TEXT_PRIMARY` numa linha com "…"; 2 abaixo a descrição 12 `TEXT_MUTED` numa linha com "…" (inteira na dica) |
 | Hover | borda 1 px `BORDER_STRONG` na miniatura |
 | Em uso | borda 2 px `ACCENT` + `CHECK_CIRCLE` 14 `ACCENT` no canto direito de cima da miniatura, sobre um círculo `BG_ELEVATED` |
-| Teclado | setas andam entre os cartões, Enter aplica, ⌘F volta para a busca, Esc fecha |
+| Teclado | setas andam entre os cartões (foco: 2 px `FOCUS_RING`), seta para baixo na busca entra na grade, Enter na busca aplica o primeiro resultado, ⌘F volta para a busca, Esc fecha |
 | Clique | aplica no objeto e fecha. Da biblioteca: copia o arquivo para `particles/` como hoje. Um passo de desfazer |
 | Sem resultado | `EmptyState`: ícone `MAGNIFYING_GLASS`, "Nenhum efeito com “{busca}”." e botão ghost "Limpar busca" |
 | Rodapé | não tem: o clique já aplica, e Esc, × e clique fora fecham (padrão do `Dialog`) |
@@ -167,7 +167,8 @@ Usa o `Dialog` do ds (mesmo padrão de modal), com ícone `SPARKLE`.
   a mesma imagem reduzida. Memória com a janela aberta: 22 × 224 × 224 × 4 B ≈ 4,4 MB, que saem ao fechar.
 - **Do projeto:** campo opcional `thumbnail` no arquivo do efeito, apontando para uma imagem do projeto (lida do
   disco, então o `ds::miniaturas` precisa de uma entrada por caminho, além da embutida). Sem ela, a da biblioteca
-  com o mesmo nome; sem nenhuma, as bolinhas de cor de hoje, desenhadas no tamanho do cartão.
+  com o mesmo nome; sem nenhuma, o ícone `SPARKLE` em `TEXT_DISABLED` no centro (critério F26: nada desenhado por código).
+  O Inspetor guarda a imagem reduzida a 112 px; a janela guarda 224 px só dos cartões que aparecem.
 - **Descrição e categoria** moram no arquivo do efeito, como os estilos de tela: `names {pt, en}`,
   `description {pt, en}` e `category` com um destes valores neutros: `fire_smoke`, `sparks_impact`, `weather`,
   `magic_glow`, `ground_light`.

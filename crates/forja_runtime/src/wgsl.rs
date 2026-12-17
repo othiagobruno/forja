@@ -1,7 +1,8 @@
 //! Shader do projeto (componente `shader`, peca 5): o `.wgsl` da pasta do projeto vira o material do objeto
 //! (a malha ou todas as partes do modelo). Cada arquivo e montado uma vez num shader de verdade
 //! (`core::shader::compose`), guardado num lugar fixo (`slot`); todos os objetos com o mesmo arquivo dividem o
-//! shader e cada um tem os seus valores num uniform de 16 vec4. Mudar um valor pelo script so escreve o uniform.
+//! shader e cada um tem os seus valores num uniform de 16 vec4 e ate 4 imagens (parametros `texture`, que repetem nas
+//! bordas e ficam uma so na memoria). Mudar um valor pelo script so escreve o uniform (ou troca a imagem).
 //!
 //! Arquivo com erro: linha e mensagem no Console, e o objeto fica xadrez rosa e preto ate o arquivo ser salvo
 //! certo. Salvar o arquivo com o jogo rodando troca o shader na hora (aviso do hub, `reload`).
@@ -23,6 +24,19 @@ use forja_core::shader::{self as sh, Header};
 pub struct ProjectMaterial {
     #[uniform(0)]
     values: [Vec4; sh::MAX_PARAMS + 1],
+    // Parametros `texture`, na ordem do arquivo. Sem imagem = branca.
+    #[texture(1)]
+    #[sampler(2)]
+    t0: Option<Handle<Image>>,
+    #[texture(3)]
+    #[sampler(4)]
+    t1: Option<Handle<Image>>,
+    #[texture(5)]
+    #[sampler(6)]
+    t2: Option<Handle<Image>>,
+    #[texture(7)]
+    #[sampler(8)]
+    t3: Option<Handle<Image>>,
     slot: u32,
     blend: bool,
     double_sided: bool,
@@ -54,8 +68,9 @@ const WARNING: &str = "fn surface(s: Surface, p: Params) -> vec4<f32> {\n    let
 pub struct WgslText(pub String);
 
 struct File { slot: u32, header: Option<Header> }
+/// Arquivos montados; o lugar 0 e o do xadrez de aviso (objeto com imagem que nao existe), montado na primeira vez.
 #[derive(Resource, Default)]
-struct Files { by_path: HashMap<String, File>, next: u32 }
+struct Files { by_path: HashMap<String, File>, next: u32, warning: bool }
 /// Objetos esperando o arquivo carregar (shader trocado com o jogo rodando, no jogo empacotado).
 #[derive(Resource, Default)]
 struct Waiting(Vec<Entity>);
@@ -69,6 +84,9 @@ struct Mat(Handle<ProjectMaterial>);
 /// Material de antes, na malha que trocou de material: volta quando o shader sai.
 #[derive(Component)]
 struct Saved(Handle<StandardMaterial>);
+/// Imagens seguradas enquanto carregam (sem ninguem segurando, a Bevy solta e o pedido recomeca a cada quadro).
+#[derive(Component)]
+struct Holding(#[allow(dead_code)] Vec<Handle<Image>>);
 /// O shader pediu sem sombra (`@no_shadow`): a Forja pos o NotShadowCaster e tira quando o shader sai.
 #[derive(Component)]
 struct NoShadow;
@@ -208,6 +226,53 @@ fn values(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShade
     for (i, x) in v.into_iter().enumerate() { out[i] = Vec4::from_array(x); }
     out
 }
+/// Imagem de um parametro `texture`: repete nas bordas (thrift::tile) e e a mesma das outras que usam o arquivo.
+fn image(world: &mut World, path: Option<&str>) -> Option<Handle<Image>> {
+    let path = path?;
+    let server = world.get_resource::<AssetServer>()?.clone();
+    crate::thrift::tile(world, path);
+    Some(server.load::<Image>(path.to_string()))
+}
+/// Lugar do xadrez de aviso, montado na primeira vez que alguem precisa.
+fn warning(world: &mut World) -> u32 {
+    if !world.resource::<Files>().warning {
+        world.resource_mut::<Files>().warning = true;
+        let full = sh::compose(WARNING, &Header::default(), sh::Target::Gpu).0;
+        if let Some(mut shaders) = world.get_resource_mut::<Assets<Shader>>() { let _ = shaders.insert(handle(0).id(), Shader::from_wesl(full, "forja/projeto/aviso.wesl")); }
+    }
+    0
+}
+/// Como ficaram as imagens do objeto.
+#[derive(PartialEq)]
+enum Images { Ready, Loading, Missing }
+/// Imagens dos parametros `texture`. Imagem que nao existe (no disco, ou que falhou ao carregar no jogo empacotado):
+/// aviso no Console com o parametro e `Missing` (o objeto fica xadrez ate o caminho ser corrigido).
+fn images(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShader) -> ([Option<Handle<Image>>; sh::MAX_TEXTURES], Images) {
+    let mut out: [Option<Handle<Image>>; sh::MAX_TEXTURES] = Default::default();
+    let Some(h) = h else { return (out, Images::Ready) };
+    let list = sh::textures(h, &s.params).unwrap_or_else(|_| sh::textures(h, &Default::default()).unwrap_or_default());
+    let names: Vec<String> = h.textures().map(|p| p.name.clone()).collect();
+    let mut state = Images::Ready;
+    let disk = world.contains_resource::<DiskRoot>();
+    for (i, p) in list.into_iter().enumerate().take(sh::MAX_TEXTURES) {
+        let Some(f) = p else { continue };
+        // Sem pasta no disco: a que ja falhou fica falha (pedir de novo faria a Bevy tentar de novo, todo quadro).
+        let failed = |w: &World| w.get_resource::<AssetServer>().and_then(|a| a.get_handle::<Image>(f.clone()).map(|h| a.load_state(h.id()).is_failed())).unwrap_or(false);
+        let missing = if let Some(root) = world.get_resource::<DiskRoot>() { !core::ops::inside(&root.0, &f).is_ok_and(|x| x.is_file()) } else { failed(world) };
+        let img = if missing { None } else { image(world, Some(&f)) };
+        // Jogo empacotado: so da para saber se existe depois de tentar carregar.
+        let load = img.as_ref().filter(|_| !disk).and_then(|h| world.get_resource::<AssetServer>().map(|a| a.load_state(h.id())));
+        if missing || load.as_ref().is_some_and(|l| l.is_failed()) {
+            say(world, format!("{id}: shader {}: parametro '{}': imagem '{f}' nao existe", s.path, names[i]));
+            state = Images::Missing;
+            continue;
+        }
+        if load.is_some_and(|l| !l.is_loaded()) && state == Images::Ready { state = Images::Loading; }
+        out[i] = img;
+    }
+    (out, state)
+}
+
 /// `s.quality` do shader: 0 baixa, 1 media, 2 alta (o arquivo pode pular o que e caro no celular).
 fn quality(world: &World) -> f32 { crate::visual::device_quality(world) as u8 as f32 }
 /// Qualidade trocada (set_quality, editor): so escreve o numero nos materiais, sem remontar.
@@ -225,7 +290,17 @@ fn apply(world: &mut World, e: Entity) {
     if !ready(world, &s.path) { if let Some(mut w) = world.get_resource_mut::<Waiting>() { w.0.push(e); } return; }
     let (slot, h) = file(world, &s.path);
     let flag = |f: fn(&Header) -> bool| h.as_ref().is_some_and(f);
-    let m = ProjectMaterial { values: values(world, &id, h.as_ref(), &s), slot, blend: flag(|h| h.blend), double_sided: flag(|h| h.double_sided) };
+    let ([t0, t1, t2, t3], state) = images(world, &id, h.as_ref(), &s);
+    // Imagem ainda carregando: tenta de novo no proximo quadro (o material antigo, se tinha, continua).
+    if state == Images::Loading {
+        world.entity_mut(e).insert(Holding([t0, t1, t2, t3].into_iter().flatten().collect()));
+        if let Some(mut w) = world.get_resource_mut::<Waiting>() { w.0.push(e); }
+        return;
+    }
+    world.entity_mut(e).remove::<Holding>();
+    let found = state == Images::Ready;
+    let slot = if found { slot } else { warning(world) };
+    let m = ProjectMaterial { values: values(world, &id, h.as_ref(), &s), t0, t1, t2, t3, slot, blend: found && flag(|h| h.blend), double_sided: flag(|h| h.double_sided) };
     let no_shadow = flag(|h| h.no_shadow);
     let had = world.get::<Mat>(e).map(|m| m.0.clone());
     let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return };
@@ -254,12 +329,26 @@ pub fn set_param(world: &mut World, e: Entity, name: &str, v: serde_json::Value)
     let Some(mut s) = world.get::<Active>(e).map(|a| a.0.clone()) else { return Err("o objeto nao tem shader".into()) };
     let (_, h) = file(world, &s.path);
     let Some(h) = h else { return Err(format!("o shader {} esta com erro; veja o Console", s.path)) };
-    let Some((i, p)) = h.params.iter().enumerate().find(|(_, p)| p.name == name) else {
+    let Some((kind, i)) = h.slot(name) else {
         let names: Vec<&str> = h.params.iter().map(|p| p.name.as_str()).collect();
         return Err(format!("o shader {} nao tem o parametro '{name}' (tem: {})", s.path, names.join(", ")));
     };
-    let v = vec_from_map(v, p.kind.count());
-    let packed = sh::pack(p.kind, &v).map_err(|e| format!("parametro '{name}': {e}"))?;
+    let v = vec_from_map(v, kind.count());
+    if kind == sh::Kind::Texture {
+        let mut one = serde_json::Map::new();
+        one.insert(name.into(), v.clone());
+        let list = sh::textures(&h, &one)?;
+        let path = list.get(i).cloned().flatten();
+        if let (Some(f), Some(root)) = (&path, world.get_resource::<DiskRoot>()) && !core::ops::inside(&root.0, f).is_ok_and(|x| x.is_file()) {
+            return Err(format!("parametro '{name}': imagem '{f}' nao existe"));
+        }
+        // Trocar imagem e raro (nao e todo quadro): remonta o material, que espera a imagem nova carregar com a
+        // antiga na tela e vira xadrez se ela nao existir.
+        s.params.insert(name.into(), v);
+        if let Some(mut a) = world.get_mut::<Active>(e) { a.0 = s; }
+        return Ok(());
+    }
+    let packed = sh::pack(kind, &v).map_err(|e| format!("parametro '{name}': {e}"))?;
     s.params.insert(name.into(), v);
     // Sem marcar mudanca: remontar o material a cada quadro seria desperdicio; o uniform basta.
     if let Some(mut a) = world.get_mut::<Active>(e) { a.bypass_change_detection().0 = s; }
