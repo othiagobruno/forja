@@ -1,7 +1,7 @@
 # Medidas de desempenho (docs/TEMPO_REAL.md §2)
 
-Dono: Thaís (QA). Tabela "antes" de 16/12/2026, na main `c247dc5` mais a suíte `bench`. Cada linha
-nova de "depois" entra numa coluna ao lado, com o commit.
+Dono: Thaís (QA). Tabela "antes" de 16/12/2026, na main `c247dc5` mais a suíte `bench`. Tabela "depois" e
+comparação com o Unity também de 16/12/2026, mais abaixo.
 
 ## Como medir
 ```sh
@@ -48,7 +48,63 @@ target/debug/forja -p <cópia> build android
 2. **A IA leva cerca de 316 ms para aparecer.** O editor parado acorda a cada 300 ms (`request_repaint_after`) e só lê o disco quando já se passaram 330 ms. O valor fica preso nesse ritmo; o watcher com `notify` e o hub resolvem.
 3. **Com o jogo rodando nada entra.** Nem o script salvo nem a mudança da IA chegam ao jogo: o `poll()` para fora do modo Editar. É exatamente o que o hub e o runtime ao vivo vão mudar.
 4. **Quadro p95 de 10 a 12 ms com 1500 objetos,** acima dos 8 ms. A média passa, mas os picos aparecem (máx 71 ms sem janela).
-5. **Comparação com o Unity:** não houve, porque falta um projeto equivalente do usuário. Valem as metas absolutas.
+5. **Comparação com o Unity:** feita depois, num projeto novo em `/tmp` (seção abaixo).
 
 Arquivos das rodadas: `manifest.json` de cada uma e os logs em
-`/Users/thiago/OpenBot/Agents/agent-6cd56f8d-42c9-4a2d-82d4-8a291c24cca6/bench/`.
+`/Users/thiago/OpenBot/Agents/agent-6cd56f8d-42c9-4a2d-82d4-8a291c24cca6/bench/` (antes) e `bench2/` (depois e Unity).
+
+## Depois (16/12/2026, noite) e Forja × Unity
+
+**Forja:** main entre `4af20c8` e `8db7ea0`, com trabalho em andamento dos colegas (hub, editar jogando), perfil dev.
+3 rodadas da suíte `bench`, mediana. "Abrir desde o lançamento" usa `FORJA_BENCH_LAUNCH_MS` (hora em que o processo
+foi lançado), igual ao que foi medido no Unity.
+
+**Unity:** 6000.6.3f1, projeto NOVO `/tmp/unity-bench/Estresse` criado com `-batchmode -createProject` (nenhum
+projeto do usuário foi aberto). Pipeline Built-in, opções padrão: Play com domain reload, Android com IL2CPP e ARM64.
+A licença já estava ativa; não pediu login. A cena é gerada por script de editor (`BenchRunner.Generate`) com as
+mesmas contas do `forja_core::bench`: 1500 objetos, 600 corpos (caixa/esfera com Rigidbody), 300 cilindros girando
+por script (`Spin.cs`, igual ao `spin.rhai`) e 600 enfeites. O Unity não tem cone; os enfeites são cápsulas sem
+colisor. Luz direcional com sombra suave. As medidas rodam dentro do editor (`BenchRunner.cs`, máquina de estados
+por arquivos), 5 vezes cada, mediana.
+
+| Ação (cena de estresse, salvo dito) | Forja antes | Forja depois | Unity 6000.6.3f1 | Quem ganha |
+|---|---|---|---|---|
+| Abrir o app já com o projeto (desde o lançamento) | 494 ms¹ | 321 ms (290 sem o lançamento) | 3,7 s (1ª vez, fria: 7,4 s) | Forja, ~11x |
+| Criar projeto novo | - | - | 19,7 s (batch) | - |
+| Entrar no Jogar | 29 ms | 25 ms | 990 ms (967–1050) | Forja, ~39x |
+| Parar e voltar a editar | 22 ms | 12 ms | 95 ms (88–105) | Forja, ~8x |
+| Salvar script → efeito, editando | - | (o script só roda no Jogar) | 1,8 s de recompilação (1,7–2,1) | Forja |
+| Salvar script → efeito, com o jogo rodando | não acontece | 51 ms, sem reiniciar o jogo | 1,9 s, recompila e recarrega | Forja, ~37x |
+| Mudança da IA (MCP) → editor / jogo rodando | 316 ms / não acontece | 5 ms / 5 ms | sem equivalente nativo | Forja |
+| Trocar imagem → atualizada (Ilha) | 264 ms | 62 ms | não medido | - |
+| **Editor parado, CPU** | **164%** | **204% (179–252)** | **1,9%** | **Unity, ~100x** |
+| Jogo com 1500 objetos, quadro médio / p95 | 7,6 / 10,3 ms (131 fps) | 7,1 / 9,8 ms (141 fps)² | 3,3 / 3,6 ms (304 fps) | Unity, ~2x |
+| Editor com 1500 objetos, quadro médio / p95 | 7,9 / 11,9 ms | 6,9 / 8,3 ms (144 fps)² | não medido (Scene view) | - |
+| `forja bench` sem janela, média / p95 | 7,55 / 11,44 ms | 5,5 / 6,3 ms (scripts 1,4, física 2,0) | - | - |
+| APK, primeira vez | 91 s (Ilha) | 68 s (Ilha) | 57 s (estresse, 118 MB) | Unity, um pouco |
+| APK de novo, sem mudança | 12 s | 12 s | 1,7 s | Unity, ~7x |
+| APK depois de mudar um script | - | 7–8 s³ | 20,7 s (28 s o processo todo) | Forja, ~3x |
+
+1. "Antes" sem a hora do lançamento (só até a primeira tela pronta); a coluna "depois" tem as duas.
+2. Rodadas com 94–144 fps: a janela está presa ao monitor de 144 Hz (6,9 ms), então o Forja não mostra mais que isso.
+   O Unity mediu o jogo com o `unscaledDeltaTime` do próprio jogo, sem esse teto. Uma rodada do Forja teve p95 de 29 ms
+   (outro cargo compilava em paralelo); as outras duas ficaram em 8–10 ms.
+3. Com o build do Mateus (cargo-ndk) rodando em paralelo; sem ele deve cair, não subir.
+
+**Condições que pesam a favor de um ou de outro**
+- O Forja estava em perfil dev (`opt-level` 1). O Unity é um motor compilado em release. No quadro com 1500 objetos,
+  parte da diferença é isso; o release do Forja precisa ser medido antes de concluir.
+- O APK do Forja é da Ilha (cena pequena); o do Unity é da cena de estresse. O tempo de APK quase não depende da cena
+  nos dois (é compilar e empacotar), mas não é a mesma cena.
+- O Unity tem domain reload ligado (padrão). Desligado, o Jogar do Unity cai bastante, mas aí o estado estático não
+  zera; medimos o padrão, que é o que a pessoa usa.
+- Mesma máquina (Apple M5 Max), mesmo dia, uma ferramenta por vez, exceto onde a nota 3 diz.
+
+**Resumo**
+- O Forja já ganha com folga em tudo que é ciclo de trabalho: abrir (~11x), Jogar (~39x), Parar (~8x), mudar script
+  com o jogo rodando (51 ms contra 1,9 s) e APK depois de mudar script (7–8 s contra 21 s).
+- O Forja perde feio em **CPU parado**: ~200% contra 1,9% do Unity. Continua a prioridade 1 (com o André).
+- O Forja perde em **quadro com 1500 objetos** (~2x) e no **APK sem mudança** (12 s contra 1,7 s: o Unity percebe que
+  nada mudou e pula quase tudo).
+
+Arquivos do Unity: `bench2/unity/` (results.jsonl, logs de criação, abertura, rodada e build; scripts C# usados).
