@@ -1076,6 +1076,7 @@ mod tests {
         let rep = run("livre", &[
             json!({"id": "camera", "position": [0, 4, 12], "components": {"camera": {}}}),
             json!({"id": "bola", "components": {"mesh": {"shape": "sphere"}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "controle", "components": {"joystick": {"action": "andar"}}}),
         ], "fn on_start() { camera_shot(this.id, \"free\", 0, #{distance: 5, roll: 8, action: \"andar\"}); }\n\
             fn on_update(dt) {\n  if time() > 0.3 && this.a == () { this.a = 1; set_var(\"x0\", position(\"camera\").x); set_var(\"foto\", screenshot(\"teste\")); }\n}\n",
             json!({"frames": 90, "inputs": [{"do": "axis", "frame": 30, "action": "andar", "x": 1, "y": 0, "frames": 40}], "expect": [
