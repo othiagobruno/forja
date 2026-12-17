@@ -13,7 +13,16 @@ pub fn app(project: Option<String>) -> App {
     let mut assets = AssetPlugin::default();
     if let Some(p) = project { assets.file_path = p; }
     let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(assets).set(WindowPlugin {
+    // Modo de teste: baixa o projeto do editor antes de abrir e le os arquivos dessa copia.
+    #[cfg(feature = "dev")]
+    let dev = dev::start();
+    #[cfg(feature = "dev")]
+    if let Some(s) = &dev { dev::register_source(&mut app, s); }
+    #[cfg(feature = "dev")]
+    let log = bevy::log::LogPlugin { custom_layer: dev::log_layer, ..default() };
+    #[cfg(not(feature = "dev"))]
+    let log = bevy::log::LogPlugin::default();
+    app.add_plugins(DefaultPlugins.set(assets).set(log).set(WindowPlugin {
         primary_window: Some(Window {
             title: "Forja".into(),
             resolution: (390, 844).into(),
@@ -31,7 +40,7 @@ pub fn app(project: Option<String>) -> App {
     #[cfg(target_os = "ios")]
     { ios::register(); app.add_plugins(ios::plugin); }
     #[cfg(feature = "dev")]
-    app.add_plugins(dev::plugin);
+    if let Some(s) = dev { dev::plugin(&mut app, s); }
     app
 }
 /// Desktop: o padrao de jogo do Bevy. Celular: sem foco (outra tela por cima, app em segundo
