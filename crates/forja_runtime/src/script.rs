@@ -6,7 +6,7 @@ use std::{collections::{BTreeMap, BTreeSet, HashSet}, sync::{Arc, Mutex}};
 type R<T> = Result<T, Box<EvalAltResult>>;
 
 #[derive(Clone, Default)]
-pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, grounded: bool, tags: Vec<String>, parent: Option<Transform>, anim: Option<String> }
+pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, grounded: bool, tags: Vec<String>, parent: Option<Transform>, anim: Option<String>, alpha: Option<f32> }
 impl State {
     /// No mundo, mesmo que o objeto seja filho de outro.
     fn at(&self) -> Vec3 { self.parent.map_or(self.pos, |p| p.transform_point(self.pos)) }
@@ -18,7 +18,7 @@ enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Sound(String, f32),
     Drive(String, Vec3), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
-    Tween(String, tween::Kind, Vec3, f32, tween::Ease), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool),
+    Tween(String, tween::Kind, Vec3, f32, tween::Ease), Fade(String, f32, f32, tween::Ease), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool),
 }
 /// Estado partilhado entre o motor e as funcoes de script.
 #[derive(Default)]
@@ -140,6 +140,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("position", |s, id: &str| -> Map { Ok(map3(s.obj(id)?.pos)) });
     f!("rotation", |s, id: &str| -> Map { Ok(map3(s.obj(id)?.rot)) });
     f!("velocity", |s, id: &str| -> Map { Ok(map3(s.obj(id)?.vel)) });
+    f!("alpha", |s, id: &str| -> f32 { Ok(s.obj(id)?.alpha.unwrap_or(1.0)) });
     f!("set_position", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?.pos = v3(&x, &y, &z)?; s.cmds.push(Cmd::Pos(id.into())); Ok(()) });
     f!("translate", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?.pos += v3(&x, &y, &z)?; s.cmds.push(Cmd::Pos(id.into())); Ok(()) });
     f!("set_rotation", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?.rot = v3(&x, &y, &z)?; s.cmds.push(Cmd::Rot(id.into())); Ok(()) });
@@ -201,6 +202,13 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     to!("move_to", Move);
     to!("rotate_to", Turn);
     to!("scale_to", Size);
+    f!("fade_to", |s, id: &str, a: Dynamic, secs: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Fade(id.into(), num(&a)?, num(&secs)?, tween::smooth)); Ok(()) });
+    f!("fade_to", |s, id: &str, a: Dynamic, secs: Dynamic, ease: &str| -> () {
+        s.obj(id)?;
+        let e = tween::ease(ease).ok_or_else(|| format!("curva '{ease}' nao existe; use {}", tween::EASES))?;
+        s.cmds.push(Cmd::Fade(id.into(), num(&a)?, num(&secs)?, e));
+        Ok(())
+    });
     f!("stop", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Stop(id.into())); Ok(()) });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
@@ -383,13 +391,13 @@ fn ground(q: Query<Feet, With<RigidBody>>, space: SpatialQuery, sensors: Query<(
 
 fn snapshot(world: &mut World) {
     let sh = world.resource::<Scripts>().shared.clone();
-    let mut q = world.query::<(&Obj, &Transform, Option<&LinearVelocity>, Option<&ChildOf>, Option<&anim::Anim>)>();
+    let mut q = world.query::<(&Obj, &Transform, Option<&LinearVelocity>, Option<&ChildOf>, Option<&anim::Anim>, Option<&fade::Opacity>)>();
     let mut s = sh.lock().unwrap();
     let mut old = std::mem::take(&mut s.objs);
-    for (o, t, v, up, an) in q.iter(world) {
+    for (o, t, v, up, an, op) in q.iter(world) {
         let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ);
         let grounded = old.remove(&o.def.id).is_some_and(|p| p.grounded);
-        s.objs.insert(o.def.id.clone(), State { pos: t.translation, rot: Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, scale: t.scale, vel: v.map(|v| v.0).unwrap_or_default(), grounded, tags: o.def.tags.clone(), parent: up.map(|p| joint::pose(world, p.parent())), anim: an.map(|a| a.name.clone()) });
+        s.objs.insert(o.def.id.clone(), State { pos: t.translation, rot: Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, scale: t.scale, vel: v.map(|v| v.0).unwrap_or_default(), grounded, tags: o.def.tags.clone(), parent: up.map(|p| joint::pose(world, p.parent())), anim: an.map(|a| a.name.clone()), alpha: op.map(|a| a.0) });
     }
     s.time += world.resource::<Time<Fixed>>().timestep().as_secs_f32();
     if s.templates.is_empty() && let Some(c) = &world.resource::<Current>().scene { s.templates = c.objects.iter().map(|o| o.id.clone()).collect(); }
@@ -528,6 +536,8 @@ fn apply(world: &mut World) {
             Cmd::Color(id, col) => if let Some(e) = ent(world, &id) {
                 let def = world.get::<Obj>(e).and_then(|o| o.def.components.mesh.clone());
                 if let Some(mut m) = def { m.color = col.clone(); let h = spawn::mesh_material(world, &m); world.entity_mut(e).insert(MeshMaterial3d(h)); }
+                // Trocar a cor de um objeto meio transparente mantem a transparencia.
+                if let Some(a) = world.get::<fade::Opacity>(e).map(|a| a.0) { world.entity_mut(e).remove::<fade::Opacity>(); fade::set(world, e, a); }
                 for x in ui_parts(world, e) { if let Some(mut c) = world.get_mut::<TextColor>(x) { c.0 = spawn::color(&col); } }
             },
             Cmd::Emit(id, n) => if let Some(e) = ent(world, &id) && let Some(mut m) = world.get_mut::<fx::Emitter>(e) { m.burst += n; },
@@ -540,7 +550,8 @@ fn apply(world: &mut World) {
             },
             Cmd::Detach(id) => if let Some(e) = ent(world, &id) { joint::cut(world, e); },
             Cmd::Tween(id, k, to, secs, ease) => if let Some(e) = ent(world, &id) { tween::start(world, e, k, to, secs, ease); },
-            Cmd::Stop(id) => if let Some(e) = ent(world, &id) { for k in [tween::Kind::Move, tween::Kind::Turn, tween::Kind::Size] { tween::stop(world, e, k); } },
+            Cmd::Stop(id) => if let Some(e) = ent(world, &id) { for k in [tween::Kind::Move, tween::Kind::Turn, tween::Kind::Size] { tween::stop(world, e, k); } fade::stop(world, e); },
+            Cmd::Fade(id, a, secs, ease) => if let Some(e) = ent(world, &id) { fade::start(world, e, a, secs, ease); },
             Cmd::Trail(id, on) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<trail::Trail>(e) { t.on = on; },
             Cmd::Anim(id, n, fade, once) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.play(&n, fade, once); },
             Cmd::AnimSpeed(id, v) => if let Some(e) = ent(world, &id) { anim::speed(world, e, v); },

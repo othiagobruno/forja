@@ -32,6 +32,7 @@ const XYZ: &[&str] = &["id", "x", "y", "z"];
 pub const FUNCS: &[Func] = &[
     f("Objeto", "position", &["id"], "#{x, y, z}", "Posição do objeto em metros."),
     f("Objeto", "rotation", &["id"], "#{x, y, z}", "Rotação do objeto em graus."),
+    f("Objeto", "alpha", &["id"], "número", "Quanto o objeto aparece: 1 = inteiro, 0 = invisível (muda com fade_to)."),
     f("Objeto", "set_position", XYZ, "", "Teleporta o objeto, sem física."),
     f("Objeto", "translate", XYZ, "", "Move o objeto somando x, y, z à posição, sem física."),
     f("Objeto", "set_rotation", XYZ, "", "Gira o objeto para estes graus."),
@@ -45,7 +46,9 @@ pub const FUNCS: &[Func] = &[
     f("Movimento suave", "rotate_to", &["id", "x", "y", "z", "segundos", "curva"], "", "O mesmo, com curva."),
     f("Movimento suave", "scale_to", &["id", "x", "y", "z", "segundos"], "", "Muda o tamanho aos poucos."),
     f("Movimento suave", "scale_to", &["id", "x", "y", "z", "segundos", "curva"], "", "O mesmo, com curva."),
-    f("Movimento suave", "stop", &["id"], "", "Interrompe move_to, rotate_to e scale_to onde estiverem."),
+    f("Movimento suave", "fade_to", &["id", "alfa", "segundos"], "", "Some ou aparece aos poucos: alfa 0 = invisível, 1 = inteiro. Vale para o objeto, os filhos e a interface dele."),
+    f("Movimento suave", "fade_to", &["id", "alfa", "segundos", "curva"], "", "O mesmo, com curva."),
+    f("Movimento suave", "stop", &["id"], "", "Interrompe move_to, rotate_to, scale_to e fade_to onde estiverem."),
     f("Tempo", "after", &["segundos", "funcao"], "", "Chama uma função sem parâmetros deste script uma vez, depois deste tempo: after(2, \"explodir\"). Cada chamada marca mais uma."),
     f("Tempo", "every", &["segundos", "funcao"], "", "Chama a função deste script de tempos em tempos. Repetir o mesmo pedido não reinicia a contagem."),
     f("Tempo", "cancel", &["funcao"], "", "Desmarca after e every desta função neste objeto."),
