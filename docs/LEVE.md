@@ -41,3 +41,32 @@ Ordem do usuário (16/12, noite): **ninguém roda nada no celular** (simulador, 
 6. **Rodrigo:** `scripts/leve.sh`, revisão de cada commit desta frente e a tabela "hoje" atualizada.
 
 Cada commit desta frente diz no texto o número antes e depois (saída do `scripts/leve.sh`).
+
+## Projetos grandes (pedido do usuário, 16/12 noite)
+"Vamos focar mais no desempenho, principalmente em projetos grandes." Regra: **o custo de uma ação
+depende do que mudou, não do tamanho do projeto.** Objeto parado não custa nada por quadro; editar um
+objeto não relê, revalida, regrava nem remonta a cena inteira.
+
+Projeto de medida (release, sem janela): cena de 10 mil objetos, 60 cenas de mil, 200 scripts. O gerador
+entra no repositório como `forja bench grande` (Dev Senior), para todos medirem igual.
+
+| O quê | Hoje | Meta |
+|---|---|---|
+| Scripts por quadro, 300 scripts, 20 mil objetos | 4,39 ms (1.500 objetos: 0,53) | **< 1 ms**, quase igual com 1.500 ou 20 mil |
+| `forja edit` de 1 objeto na cena de 10 mil | 690 ms | **< 30 ms** |
+| `forja check` do projeto todo | 2,5 s | **< 300 ms**; depois de mudar 1 arquivo, só ele (< 20 ms) |
+| Histórico por edição | cena inteira (3,8 MB em 2 edições) | **só o que mudou** (< 10 KB numa edição pequena) |
+| Editor: mudar 1 objeto (inspetor, IA ou disco) → tela | remonta a cena | **< 16 ms**, sem remontar |
+| Editor: desfazer | cópia da cena inteira | só a diferença |
+| Editor: lista de objetos e painéis com 10 mil linhas | desenha tudo | só as linhas visíveis, < 2 ms |
+| Abrir projeto com a cena de 10 mil | não medido | **< 1 s**, memória < 500 MB |
+| Jogo com 20 mil objetos | não medido | 60 quadros/s (instâncias, corte fora da câmera, LOD) |
+
+| Dono | Parte |
+|---|---|
+| Dev Senior | `forja bench grande`; scripts só olham objetos com script ou que mudaram (`script.rs`, `live.rs`, `spawn.rs`); `ops` e `validate` incrementais (edit e check); `Act::Show` do editor usa `live::apply` em vez de remontar |
+| Caio | `history.jsonl` guardando só a diferença (JSON Merge Patch do `live`); painel da IA e desfazer da IA em cima disso |
+| Fernanda | desfazer do editor sem copiar a cena; lista de objetos, arquivos e console desenhando só as linhas visíveis; `Doc::poll` sem revalidar tudo |
+| André | desenho de 20 mil objetos (instâncias, corte, LOD) e física com muitos corpos parados dormindo |
+| Mateus | build e `forja run` do projeto grande sem reler o que não mudou |
+| Rodrigo | tabela "hoje" atualizada, revisão de cada commit |

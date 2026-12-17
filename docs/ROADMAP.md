@@ -5,7 +5,7 @@ iPhone ou Android físico, TestFlight ou Play por enquanto. Decisão do usuário
 As provas são só o `forja run` e a janela do editor no Mac.
 
 ## Frentes em andamento (prioridade nesta ordem)
-0. **Forja leve** ([LEVE.md](LEVE.md)): pouca CPU e pouca memória, pedido do usuário. Vem antes de tudo.
+0. **Forja leve** ([LEVE.md](LEVE.md)): pouca CPU e pouca memória, e **desempenho em projetos grandes** (custo pelo que mudou, não pelo tamanho). Pedido do usuário. Vem antes de tudo.
 1. **Tempo real** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, aplicar ao vivo, editar jogando, script quente. ("Ver no celular" já existe; conferir no emulador e no simulador fica para quando o usuário pedir.)
 2. **Visual 2.0** ([BRASA_2.md](BRASA_2.md)).
 3. **Recursos de jogo** (pedido do usuário, abaixo).
