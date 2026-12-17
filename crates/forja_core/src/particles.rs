@@ -493,17 +493,27 @@ mod tests {
     #[ignore]
     fn exportar_biblioteca() {
         let base = full(&Particles::default());
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let jogo = ["tire_smoke", "exhaust", "nitro", "scrape", "flat_tire", "neon_glow"];
-        for p in ParticlePreset::ALL {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("library/particles");
+        std::fs::create_dir_all(&dir).unwrap();
+        // Nome generico na biblioteca e os outros nomes que o script e as cenas antigas usam.
+        let names: &[(&str, &str, &[&str])] = &[
+            ("fire", "fire", &["fogo"]), ("smoke", "smoke", &["fumaca", "fumaça"]), ("sparks", "sparks", &["spark", "faisca", "faísca", "faiscas", "faíscas"]),
+            ("dust", "dust", &["poeira"]), ("rain", "rain", &["chuva"]), ("explosion", "explosion", &["explosao", "explosão"]),
+            ("water", "water", &["agua", "água", "respingo"]), ("tire_smoke", "low_smoke", &["tire_smoke", "fumaca baixa", "fumaça baixa", "pneu", "fumaca_pneu", "derrapagem"]),
+            ("impact", "impact", &["impacto", "tiro", "bala"]), ("muzzle_flash", "flash", &["muzzle_flash", "clarao", "clarão", "disparo"]),
+            ("sparkle", "sparkle", &["brilho", "brilhos", "estrelinhas"]), ("magic", "magic", &["magia"]), ("heal", "heal", &["cura"]),
+            ("snow", "snow", &["neve"]), ("leaves", "leaves", &["folhas", "folha"]), ("fireflies", "fireflies", &["vaga-lumes", "vagalumes"]),
+            ("mist", "mist", &["neblina", "nevoa", "névoa"]), ("exhaust", "smoke_jet", &["exhaust", "jato de fumaca", "escapamento"]),
+            ("nitro", "flame_jet", &["jato de chama"]), ("scrape", "contact_sparks", &["faisca de contato", "faísca de contato", "raspar"]),
+            ("lightning", "lightning", &["raio", "relampago", "relâmpago"]), ("neon_glow", "ground_glow", &["brilho no chao", "brilho no chão"]),
+        ];
+        for &(old, new, aliases) in names {
+            let p = ParticlePreset::parse(old).unwrap();
             let layers: Vec<Value> = p.layers().into_iter().map(|mut l| { l.preset = None; let mut m = full(&l); m.retain(|k, v| base.get(k) != Some(v)); Value::Object(m) }).collect();
-            let dir = if jogo.contains(&p.name()) { root.join("projects/garagem/particles") } else { root.join("crates/forja_editor/assets/particulas") };
-            std::fs::create_dir_all(&dir).unwrap();
-            let txt = serde_json::to_string_pretty(&json!({"layers": layers})).unwrap();
-            std::fs::write(dir.join(format!("{}.particles.json", p.name())), txt + "\n").unwrap();
+            let txt = serde_json::to_string_pretty(&json!({"aliases": aliases, "layers": layers})).unwrap();
+            std::fs::write(dir.join(format!("{new}.particles.json")), txt + "\n").unwrap();
         }
     }
-
     #[test]
     fn estilo_vira_valores_e_volta_curto() {
         let p: Particles = serde_json::from_value(json!({"preset": "fire", "color": "#66aaff"})).unwrap();

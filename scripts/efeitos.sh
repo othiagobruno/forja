@@ -1,7 +1,7 @@
 #!/bin/sh
 # Luz e visual (docs/EFEITOS.md): foto e custo de cada estilo em cada qualidade, sem abrir janela.
 #   scripts/efeitos.sh [pasta_de_saida]        (padrao /tmp/forja-efeitos)
-# Usa projects/luz. Cada rodada desenha todos os quadros (until "false" + foto no fim), entao frame_ms
+# Usa testes/luz. Cada rodada desenha todos os quadros (until "false" + foto no fim), entao frame_ms
 # inclui o desenho; a memoria e o pico do processo (/usr/bin/time -l). "base" = mesma cena sem o
 # componente visual (o visual antigo), para comparar. QUALS="high" mede so uma qualidade; NOBUILD=1 usa os binarios que ja existem.
 set -e
@@ -18,9 +18,9 @@ run() { # nome qualidade visual hora
   plan="{\"frames\":$FRAMES,\"until\":\"false\",\"screenshots\":[$FRAMES],\"screen\":[1280,720],\"quality\":\"$2\",\"edits\":[{\"frame\":1,\"upsert\":[
     {\"id\":\"camera\",\"components\":{\"camera\":{\"fov\":55},\"visual\":$3}},
     {\"id\":\"sol\",\"components\":{\"light\":{\"kind\":\"directional\",\"color\":\"#fff4e0\",\"intensity\":9000,\"shadows\":true,\"time_of_day\":$4}}}]}]}"
-  rep=$( { /usr/bin/time -l "$F" -p projects/luz run "$plan" > "$OUT/$1_$2.json"; } 2>&1 || true )
+  rep=$( { /usr/bin/time -l "$F" -p testes/luz run "$plan" > "$OUT/$1_$2.json"; } 2>&1 || true )
   mem=$(echo "$rep" | awk '/maximum resident set size/ {printf "%.0f", $1/1048576}')
-  cp projects/luz/.forja/run/frame_$(printf %05d "$FRAMES").png "$OUT/$1_$2.png" 2>/dev/null || true
+  cp testes/luz/.forja/run/frame_$(printf %05d "$FRAMES").png "$OUT/$1_$2.png" 2>/dev/null || true
   python3 -c "
 import json,sys
 r=json.load(open('$OUT/$1_$2.json')); t=r.get('timing',{}).get('frame_ms',{})

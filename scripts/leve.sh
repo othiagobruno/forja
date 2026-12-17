@@ -11,7 +11,7 @@ T="${CARGO_TARGET_DIR:-target}/$PERFIL"
 if [ "$PERFIL" = release ]; then cargo build -q --release -p forja_editor -p forja_cli -p forja_player; else cargo build -q -p forja_editor -p forja_cli -p forja_player; fi
 
 TMP="$(mktemp -d /tmp/forja-leve.XXXX)"
-cp -R projects/ilha "$TMP/ilha"
+cp -R testes/basico "$TMP/ilha"
 rm -rf "$TMP/ilha/.forja"
 
 # 1. Editor parado: abre, espera 15 s assentar e amostra 10 vezes a cada 2 s (top, que mede o intervalo).

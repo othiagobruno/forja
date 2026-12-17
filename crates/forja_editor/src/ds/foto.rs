@@ -114,7 +114,7 @@ mod tests {
     /// tela". A janela inteira, 60 quadros, com um objeto de cada tipo selecionado: as colunas ficam paradas.
     #[test]
     fn colunas_nao_crescem_sozinhas() {
-        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../projects/ilha");
+        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
         let ctx = contexto();
         let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&ilha, None).unwrap()), ..Default::default() };
         let ids: Vec<String> = ed.doc.as_ref().unwrap().scene.objects.iter().map(|o| o.id.clone()).collect();
@@ -187,7 +187,7 @@ mod tests {
     #[test]
     fn fotos_da_janela() {
         let Some(dir) = pasta() else { return };
-        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../projects/ilha");
+        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
         let (w, h) = (1440.0, 900.0);
         // Tela inicial com tres jogos: a Ilha, um com icone proprio e um sem.
         let tmp = std::env::temp_dir().join(format!("forja-fotos-inicio-{}", std::process::id()));

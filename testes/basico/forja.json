@@ -1,6 +1,6 @@
 {
-  "name": "Ilha das Moedas",
-  "bundle_id": "com.forja.ilha",
+  "name": "Cena de teste básica",
+  "bundle_id": "com.forja.teste.basico",
   "version": "0.1.0",
   "start_scene": "main",
   "orientation": "portrait"

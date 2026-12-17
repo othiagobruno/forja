@@ -1,7 +1,0 @@
-{
-  "name": "Parque",
-  "bundle_id": "com.forja.parque",
-  "version": "0.1.0",
-  "start_scene": "main",
-  "orientation": "portrait"
-}
