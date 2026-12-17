@@ -33,6 +33,29 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 | 19 | Critérios de aceite em termos genéricos e textos PT/EN | Lara | pronto |
 | 20 | Cena montada pela câmera: desenhar só o que a câmera vê (recorte pela visão em todo tipo de objeto, recorte do que está escondido atrás de outro onde a placa aguenta), cena em regiões carregadas e soltas pela distância em segundo plano, objetos longe dormem (física, script, animação) | André (motor), Thaís (prova) | pronto (83f3ad3: 181 → 265 FPS, memória sobe e desce com a câmera) |
 
+## Fase 2: completar a plataforma (usuário, 17/12: "bora seguir com todos")
+Mesmas regras de cima (LEVE com antes/depois, genérico, fila de 2 compilações, cena de teste neutra, textos PT/EN).
+
+| # | O que falta | Dono | Estado |
+|---|---|---|---|
+| 21 | Jogo grande, resto da 17: pacotes `fast_follow` e `on_demand`, prova local com AAB de 1,5 GB (bundletool, nada enviado) | Mateus | a fazer |
+| 22 | Carregar e soltar pacotes pelo script (`pack_load`, `pack_unload`, progresso, evento quando termina) | Caio (script), Mateus (nativo) | a fazer |
+| 23 | Teclado do celular no `text_field` (ponte nativa), prova no emulador do Modo de teste | Mateus | a fazer |
+| 24 | Montar telas arrastando com o jogo rodando | Fernanda | a fazer |
+| 25 | Pincel do mapa de blocos 2D no editor | Fernanda (Yasmin no desenho) | a fazer |
+| 26 | Galeria de partículas com miniaturas no editor | Sabrina (Yasmin no desenho) | a fazer |
+| 27 | Idiomas: `@chave` na tela trocando na hora, idioma do aparelho, seletor na aba Jogo | André (tela), Mateus (aparelho), Fernanda (seletor) | a fazer |
+| 28 | Shader do projeto recebe sombra e aceita textura nos parâmetros | Júlio | a fazer |
+| 29 | Céu físico sem clarear demais (exposição com a atmosfera ligada) | Júlio | a fazer |
+| 30 | Luz pré-calculada (lightmap) para cenário grande, assada no editor ou no build | André | a fazer |
+| 31 | Medir 30 personagens animados no `forja run` | Heitor | a fazer |
+| 32 | Inimigos andando sobre terreno (`nav_agent` com terreno) e medida no `run` e no editor | Dev Senior | a fazer |
+| 33 | `make leve` do editor parado | Yasmin | a fazer |
+| 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | a fazer |
+| 35 | Critérios de aceite e textos PT/EN da fase 2 | Lara | a fazer |
+
+Fica esperando o usuário: SDKs com conta (anúncios, compras, Firebase, login, avaliação), iPhone, aparelho real e lojas.
+
 ## Onde fica a prova
 Só cenas de teste neutras, com nomes genéricos ("veiculo", "materiais", "telas", "som", "camera"). Os jogos de
 exemplo moram fora do repositório, em `../forja-exemplos`.
