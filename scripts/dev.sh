@@ -2,25 +2,29 @@
 # Modo dev do Forja (parecido com "yarn dev"): compila, abre o editor e, quando o codigo muda,
 # recompila e reabre sozinho. Se a compilacao falhar, a versao aberta continua e o erro aparece aqui.
 #
-#   scripts/dev.sh                     abre na tela inicial (escolher projeto) e reinicia a cada commit novo
-#   scripts/dev.sh caminho/do/projeto  abre outro projeto
-#   scripts/dev.sh --arquivos          reinicia a cada arquivo salvo (mais rapido, mas pega codigo pela metade)
+#   scripts/dev.sh                     abre na tela inicial e reabre poucos segundos depois de um arquivo salvo
+#   scripts/dev.sh caminho/do/projeto  abre um projeto direto
+#   scripts/dev.sh --commits           so reabre com commit novo, depois de 60 s sem outro (mais calmo)
 #   Ctrl+C fecha tudo. Fechar a janela do editor tambem encerra.
-#   CALMA=60 scripts/dev.sh            com commits chegando, so recompila depois de N s sem commit novo
-#                                      (padrao 60; com 11 bots enviando, recompilar a cada um travava o Mac)
+#   CALMA=3 scripts/dev.sh             segundos sem salvar nada antes de compilar (padrao 3; com --commits, 60)
+# O editor so e reaberto quando o programa compilado mudou de verdade (doc ou comentario nao reabre), e
+# volta no mesmo projeto, cena, selecao, camera e aba (FORJA_DEV_RESTORE).
 set -u
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 # Log do Bevy so com avisos e erros; RUST_LOG=info scripts/dev.sh mostra tudo.
 export RUST_LOG="${RUST_LOG:-warn,bevy_egui=error}"
+# O editor guarda e restaura a sessao (projeto, cena, selecao, camera, aba) entre uma reabertura e outra.
+export FORJA_DEV_RESTORE=1
 
 # Sem projeto: o editor abre na tela inicial, como o app de verdade (pedido do usuario).
 PROJ=""
-MODE="commits"
+MODE="arquivos"
 for a in "$@"; do
   case "$a" in
     --arquivos) MODE="arquivos" ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    --commits) MODE="commits" ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) PROJ="$a" ;;
   esac
 done
@@ -35,7 +39,7 @@ stamp() {
   if [ "$MODE" = "commits" ]; then
     git rev-parse HEAD 2>/dev/null
   else
-    find crates -type f \( -name '*.rs' -o -name '*.toml' -o -name '*.md' -o -name '*.ttf' \) -exec stat -f '%m' {} + 2>/dev/null | sort -n | tail -1
+    find crates Cargo.toml -type f \( -name '*.rs' -o -name '*.toml' -o -name '*.md' -o -name '*.ttf' -o -name '*.wesl' -o -name '*.wgsl' -o -name '*.png' \) -exec stat -f '%m' {} + 2>/dev/null | sort -n | tail -1
   fi
 }
 build() {
@@ -49,6 +53,7 @@ build() {
     return 1
   fi
 }
+binmark() { stat -f '%m %z' "$BIN" 2>/dev/null; }
 start() { if [ -n "$PROJ" ]; then "$BIN" "$PROJ" & else "$BIN" & fi; PID=$!; say "editor aberto: ${PROJ:-tela inicial} ($(git log -1 --format='%h %s' | cut -c1-70))"; }
 stop() { [ -n "$PID" ] && kill "$PID" 2>/dev/null && wait "$PID" 2>/dev/null; PID=""; }
 trap 'stop; say "fechado"; exit 0' INT TERM
@@ -62,19 +67,23 @@ while true; do
   if [ -n "$PID" ] && ! kill -0 "$PID" 2>/dev/null; then say "janela fechada"; exit 0; fi
   now="$(stamp)"
   [ "$now" = "$seen" ] && continue
+  calma="${CALMA:-$( [ "$MODE" = commits ] && echo 60 || echo 3 )}"
   if [ "$MODE" = "commits" ]; then
-    # Espera a fila de commits acalmar: so compila quando ficar CALMA s sem commit novo.
-    say "commit novo: $(git log -1 --format='%h %s' | cut -c1-70) (recompila depois de ${CALMA:-60} s sem outro)"
-    quiet=0
-    while [ "$quiet" -lt "${CALMA:-60}" ]; do
-      sleep 5; quiet=$((quiet + 5))
-      if [ -n "$PID" ] && ! kill -0 "$PID" 2>/dev/null; then say "janela fechada"; exit 0; fi
-      [ "$(stamp)" != "$now" ] && { now="$(stamp)"; quiet=0; }
-    done
-  else
-    say "codigo mudou"
-    sleep 1 # deixa terminar de gravar
+    say "commit novo: $(git log -1 --format='%h %s' | cut -c1-70) (recompila depois de $calma s sem outro)"
   fi
-  # Se falhar (codigo de algum bot pela metade), tenta de novo depois da mesma calma, sem esperar commit.
-  if build; then seen="$now"; stop; start; else say "tento de novo em ${CALMA:-60} s"; fi
+  # Espera parar de mudar: so compila depois de $calma s sem arquivo salvo (ou commit novo).
+  quiet=0
+  while [ "$quiet" -lt "$calma" ]; do
+    sleep 1; quiet=$((quiet + 1))
+    if [ -n "$PID" ] && ! kill -0 "$PID" 2>/dev/null; then say "janela fechada"; exit 0; fi
+    [ "$(stamp)" != "$now" ] && { now="$(stamp)"; quiet=0; }
+  done
+  before="$(binmark)"
+  # Se falhar (codigo de alguem pela metade), tenta de novo na proxima mudanca ou depois da mesma calma.
+  if build; then
+    seen="$now"
+    if [ "$(binmark)" = "$before" ]; then say "nada mudou no programa; o editor continua aberto"; else stop; start; fi
+  else
+    sleep "$calma"
+  fi
 done
