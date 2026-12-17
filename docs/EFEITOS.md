@@ -214,7 +214,7 @@ mediana, com outros builds rodando (ruído de ±0,3 ms):
 | Cena | sem prepass (média / p95) | com prepass (média / p95) | diferença pareada | memória |
 |---|---|---|---|---|
 | vitrine `macio` (Sabrina) | 1,56 / 1,99 ms | 1,73 / 2,17 ms | +0,14 ms | 217 MB nos dois |
-| perseguição `main` | 2,15 / 2,54 ms | 2,11 / 2,51 ms | +0,02 ms (ruído) | 261 MB nos dois |
+| exemplo com veículos (fora do repositório) | 2,15 / 2,54 ms | 2,11 / 2,51 ms | +0,02 ms (ruído) | 261 MB nos dois |
 
 Com o prepass, a névoa e a fumaça da cena `macio` param de cortar reto na caixa e na parede.
 
