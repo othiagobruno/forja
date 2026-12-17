@@ -86,6 +86,8 @@ simulador com ids de teste e loja de teste; os critérios que pedem aparelho rea
 
 ## 4. 2D (Dev Senior no runtime, Fernanda no pincel)
 
+**Situação:** runtime pronto na main (Dev Senior, e43a50c). Quadro a quadro e espelhar ficam dentro da Imagem 2D (`columns`, `rows`, `fps`, `animations`, `flip_x`, `flip_y`, `pixel_art`); o mapa é o componente `tilemap`. Funções de script: `tile`, `tile_at`, `tile_center`, `set_tile`. Falta: pincel no editor (Fernanda, depois da frente LEVE) e conferir no simulador, no emulador e na janela do editor.
+
 **História:** "Meu personagem 2D tem uma folha de desenhos (sprite sheet), corre para os dois lados e
 anda num mapa feito de blocos que eu pinto no editor."
 
@@ -101,6 +103,8 @@ anda num mapa feito de blocos que eu pinto no editor."
 **v1:** tudo acima. **Fase 2:** blocos animados (água), blocos automáticos que escolhem a borda certa (auto-tile).
 
 ## 5. Inimigos que acham caminho (Dev Senior, `nav.rs`)
+
+**Situação:** pronto na main (Dev Senior, e43a50c): componente `nav_agent`, funções `go_to`, `follow`, `going`, `stop`, eventos `on_arrive` e `on_no_path`, `show_nav` no `run` e o botão na Cena que mostra onde dá para andar (só pede quadro enquanto calcula). Falta conferir na janela do editor, no simulador e no emulador, e com terreno.
 
 **História:** "O guarda me persegue pelo labirinto desviando das paredes, e os pedestres andam pela calçada."
 

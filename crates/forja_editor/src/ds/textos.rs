@@ -459,12 +459,8 @@ pub mod campo {
     pub const ON: &str = "Começa ligado";
     /// `campo.fit`
     pub const FIT: &str = "Usar o modelo";
-    /// `campo.blend`
-    pub const BLEND: &str = "Transição";
     /// `campo.animation_speed`
     pub const ANIMATION_SPEED: &str = "Vel. animação";
-    /// `campo.frames`
-    pub const FRAMES: &str = "Quadros";
     /// `campo.columns`
     pub const COLUMNS: &str = "Colunas";
     /// `campo.rows`
@@ -487,8 +483,6 @@ pub mod campo {
     pub const FLIP_X: &str = "Virar de lado";
     /// `campo.flip_y`
     pub const FLIP_Y: &str = "Ponta-cabeça";
-    /// `campo.tileset`
-    pub const TILESET: &str = "Blocos";
     /// `campo.tile_size`
     pub const TILE_SIZE: &str = "Tamanho bloco";
     /// `campo.map`
@@ -496,7 +490,7 @@ pub mod campo {
     /// `campo.solid_tiles`
     pub const SOLID_TILES: &str = "Blocos sólidos";
     /// `campo.agent_radius`
-    pub const AGENT_RADIUS: &str = "Largura";
+    pub const AGENT_RADIUS: &str = "Raio do corpo";
     /// `campo.agent_height`
     pub const AGENT_HEIGHT: &str = "Altura";
     /// `campo.stop_distance`
@@ -760,8 +754,6 @@ pub mod comp {
     pub const VEHICLE: &str = "Carro";
     /// `comp.joint`
     pub const JOINT: &str = "Junta";
-    /// `comp.flipbook`
-    pub const FLIPBOOK: &str = "Quadro a quadro";
     /// `comp.tilemap`
     pub const TILEMAP: &str = "Mapa de blocos";
     /// `comp.nav_agent`
@@ -894,18 +886,30 @@ pub mod conserto {
     pub const WHEEL_COLLIDER: &str = "Remova o componente Colisão da roda.";
     /// `conserto.desconhecido`
     pub const DESCONHECIDO: &str = "{conserto original}";
-    /// `conserto.anim_missing`
-    pub const ANIM_MISSING: &str = "Escolha uma animação da lista no Inspetor. Os nomes vêm do arquivo do modelo.";
-    /// `conserto.tileset_missing`
-    pub const TILESET_MISSING: &str = "Escolha a imagem dos blocos no Inspetor.";
     /// `conserto.heightmap_missing`
     pub const HEIGHTMAP_MISSING: &str = "Escolha uma imagem em tons de cinza no campo Relevo.";
     /// `conserto.nav_no_ground`
-    pub const NAV_NO_GROUND: &str = "Ponha Colisão no chão e deixe o Corpo físico como Parado.";
+    pub const NAV_NO_GROUND: &str = "Ponha Colisão no chão, sem Corpo físico ou com ele Parado.";
     /// `conserto.lod_without_model`
     pub const LOD_WITHOUT_MODEL: &str = "Adicione um Modelo 3D ou remova as Versões leves.";
-    /// `conserto.flipbook_frames`
-    pub const FLIPBOOK_FRAMES: &str = "Confira Colunas, Linhas e os quadros de cada sequência.";
+    /// `conserto.unknown_animation`
+    pub const UNKNOWN_ANIMATION: &str = "Escolha uma animação da lista no Inspetor.";
+    /// `conserto.tilemap_value`
+    pub const TILEMAP_VALUE: &str = "Use Colunas, Linhas e Tamanho bloco maiores que zero.";
+    /// `conserto.tilemap_letter`
+    pub const TILEMAP_LETTER: &str = "Pinte só com os blocos da imagem, ou corrija Colunas e Linhas.";
+    /// `conserto.tilemap_size`
+    pub const TILEMAP_SIZE: &str = "Divida o mapa em mais de um objeto.";
+    /// `conserto.tilemap_alone`
+    pub const TILEMAP_ALONE: &str = "Ponha o outro componente em um objeto separado.";
+    /// `conserto.tilemap_collider`
+    pub const TILEMAP_COLLIDER: &str = "Remova a Colisão; Blocos sólidos diz o que bloqueia.";
+    /// `conserto.nav_value`
+    pub const NAV_VALUE: &str = "Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89.";
+    /// `conserto.nav_child`
+    pub const NAV_CHILD: &str = "Tire o objeto de dentro do outro na Hierarquia.";
+    /// `conserto.nav_static`
+    pub const NAV_STATIC: &str = "Troque o Corpo físico para \"Movido por script\" ou \"Cai e colide\".";
     /// `conserto.translation_missing`
     pub const TRANSLATION_MISSING: &str = "Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir.";
     /// `conserto.translation_unknown_key`
@@ -1401,7 +1405,7 @@ pub mod problema {
     /// `problema.nested_body`
     pub const NESTED_BODY: &str = "\"{objeto}\" cai e colide, mas está dentro de outro objeto.";
     /// `problema.missing_target`
-    pub const MISSING_TARGET: &str = "A câmera \"{objeto}\" segue um objeto que não existe.";
+    pub const MISSING_TARGET: &str = "{objeto} segue um objeto que não existe.";
     /// `problema.no_camera`
     pub const NO_CAMERA: &str = "A cena não tem câmera.";
     /// `problema.many_cameras`
@@ -1448,18 +1452,30 @@ pub mod problema {
     pub const WHEEL_COLLIDER: &str = "A roda \"{objeto}\" tem colisão e atrapalha a suspensão.";
     /// `problema.desconhecido`
     pub const DESCONHECIDO: &str = "{mensagem original}";
-    /// `problema.anim_missing`
-    pub const ANIM_MISSING: &str = "{objeto} pede uma animação que o modelo não tem.";
-    /// `problema.tileset_missing`
-    pub const TILESET_MISSING: &str = "{objeto} é um mapa de blocos sem a imagem dos blocos.";
     /// `problema.heightmap_missing`
     pub const HEIGHTMAP_MISSING: &str = "{objeto} é um terreno sem a imagem de relevo.";
     /// `problema.nav_no_ground`
     pub const NAV_NO_GROUND: &str = "{objeto} acha caminho, mas não há chão parado com Colisão para andar.";
     /// `problema.lod_without_model`
     pub const LOD_WITHOUT_MODEL: &str = "{objeto} tem Versões leves sem Modelo 3D.";
-    /// `problema.flipbook_frames`
-    pub const FLIPBOOK_FRAMES: &str = "{objeto} tem uma sequência com quadros que não existem na imagem.";
+    /// `problema.unknown_animation`
+    pub const UNKNOWN_ANIMATION: &str = "{objeto} pede uma animação que não existe.";
+    /// `problema.tilemap_value`
+    pub const TILEMAP_VALUE: &str = "{objeto} tem um valor inválido no Mapa de blocos.";
+    /// `problema.tilemap_letter`
+    pub const TILEMAP_LETTER: &str = "O mapa de {objeto} usa blocos que a imagem não tem.";
+    /// `problema.tilemap_size`
+    pub const TILEMAP_SIZE: &str = "O mapa de {objeto} é grande demais.";
+    /// `problema.tilemap_alone`
+    pub const TILEMAP_ALONE: &str = "{objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D.";
+    /// `problema.tilemap_collider`
+    pub const TILEMAP_COLLIDER: &str = "{objeto} já tem colisão no Mapa de blocos.";
+    /// `problema.nav_value`
+    pub const NAV_VALUE: &str = "{objeto} tem um valor inválido em Acha caminho.";
+    /// `problema.nav_child`
+    pub const NAV_CHILD: &str = "{objeto} acha caminho, mas está dentro de outro objeto e não anda.";
+    /// `problema.nav_static`
+    pub const NAV_STATIC: &str = "{objeto} acha caminho, mas o Corpo físico está Parado.";
     /// `problema.translation_missing`
     pub const TRANSLATION_MISSING: &str = "Falta o texto de {objeto} em algum idioma.";
     /// `problema.translation_unknown_key`
@@ -2360,10 +2376,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("barra.gerar_app.android_loja", barra::GERAR_APP_ANDROID_LOJA),
     ("barra.gerar_app.iphone_aparelho", barra::GERAR_APP_IPHONE_APARELHO),
     ("barra.gerar_app.iphone_loja", barra::GERAR_APP_IPHONE_LOJA),
-    ("campo.blend", campo::BLEND),
     ("campo.animation_speed", campo::ANIMATION_SPEED),
-    ("comp.flipbook", comp::FLIPBOOK),
-    ("campo.frames", campo::FRAMES),
     ("campo.columns", campo::COLUMNS),
     ("campo.rows", campo::ROWS),
     ("campo.fps", campo::FPS),
@@ -2376,7 +2389,6 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.flip_x", campo::FLIP_X),
     ("campo.flip_y", campo::FLIP_Y),
     ("comp.tilemap", comp::TILEMAP),
-    ("campo.tileset", campo::TILESET),
     ("campo.tile_size", campo::TILE_SIZE),
     ("campo.map", campo::MAP),
     ("campo.solid_tiles", campo::SOLID_TILES),
@@ -2452,18 +2464,30 @@ pub const TODOS: &[(&str, &str)] = &[
     ("idiomas.completo", idiomas::COMPLETO),
     ("idiomas.pedir_ia", idiomas::PEDIR_IA),
     ("console.musica", console::MUSICA),
-    ("problema.anim_missing", problema::ANIM_MISSING),
-    ("conserto.anim_missing", conserto::ANIM_MISSING),
-    ("problema.tileset_missing", problema::TILESET_MISSING),
-    ("conserto.tileset_missing", conserto::TILESET_MISSING),
     ("problema.heightmap_missing", problema::HEIGHTMAP_MISSING),
     ("conserto.heightmap_missing", conserto::HEIGHTMAP_MISSING),
     ("problema.nav_no_ground", problema::NAV_NO_GROUND),
     ("conserto.nav_no_ground", conserto::NAV_NO_GROUND),
     ("problema.lod_without_model", problema::LOD_WITHOUT_MODEL),
     ("conserto.lod_without_model", conserto::LOD_WITHOUT_MODEL),
-    ("problema.flipbook_frames", problema::FLIPBOOK_FRAMES),
-    ("conserto.flipbook_frames", conserto::FLIPBOOK_FRAMES),
+    ("problema.unknown_animation", problema::UNKNOWN_ANIMATION),
+    ("conserto.unknown_animation", conserto::UNKNOWN_ANIMATION),
+    ("problema.tilemap_value", problema::TILEMAP_VALUE),
+    ("conserto.tilemap_value", conserto::TILEMAP_VALUE),
+    ("problema.tilemap_letter", problema::TILEMAP_LETTER),
+    ("conserto.tilemap_letter", conserto::TILEMAP_LETTER),
+    ("problema.tilemap_size", problema::TILEMAP_SIZE),
+    ("conserto.tilemap_size", conserto::TILEMAP_SIZE),
+    ("problema.tilemap_alone", problema::TILEMAP_ALONE),
+    ("conserto.tilemap_alone", conserto::TILEMAP_ALONE),
+    ("problema.tilemap_collider", problema::TILEMAP_COLLIDER),
+    ("conserto.tilemap_collider", conserto::TILEMAP_COLLIDER),
+    ("problema.nav_value", problema::NAV_VALUE),
+    ("conserto.nav_value", conserto::NAV_VALUE),
+    ("problema.nav_child", problema::NAV_CHILD),
+    ("conserto.nav_child", conserto::NAV_CHILD),
+    ("problema.nav_static", problema::NAV_STATIC),
+    ("conserto.nav_static", conserto::NAV_STATIC),
     ("problema.translation_missing", problema::TRANSLATION_MISSING),
     ("conserto.translation_missing", conserto::TRANSLATION_MISSING),
     ("problema.translation_unknown_key", problema::TRANSLATION_UNKNOWN_KEY),

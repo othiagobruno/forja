@@ -605,7 +605,7 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `problema.bad_mass` | A massa de "{objeto}" precisa ser maior que zero. |
 | `problema.body_without_collider` | "{objeto}" tem corpo físico sem colisão e vai atravessar tudo. |
 | `problema.nested_body` | "{objeto}" cai e colide, mas está dentro de outro objeto. |
-| `problema.missing_target` | A câmera "{objeto}" segue um objeto que não existe. |
+| `problema.missing_target` | {objeto} segue um objeto que não existe. | câmera e acha caminho |
 | `problema.no_camera` | A cena não tem câmera. |
 | `problema.many_cameras` | Há mais de uma câmera; só a primeira aparece. |
 | `problema.no_light` | A cena não tem luz e vai ficar escura. |
@@ -835,17 +835,14 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 
 ## 20. Recursos de jogo (`RECURSOS_JOGO.md`)
 
-Chaves propostas antes do código. Quem implementa confirma o nome do campo no esquema; se mudar,
-me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
+Chaves alinhadas ao esquema entregue (2D, mapa de blocos e caminhos, commit e43a50c); o resto
+ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
 
 ### 20.1 Componentes, campos e opções
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `campo.blend` | Transição | Modelo 3D, segundos entre uma animação e outra |
 | `campo.animation_speed` | Vel. animação | Modelo 3D; 1 = normal |
-| `comp.flipbook` | Quadro a quadro | 2D |
-| `campo.frames` | Quadros | quadro a quadro, colunas × linhas da folha |
 | `campo.columns` | Colunas | |
 | `campo.rows` | Linhas | |
 | `campo.fps` | Quadros/s | quadro a quadro |
@@ -858,12 +855,11 @@ me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
 | `campo.flip_x` | Virar de lado | Imagem 2D e quadro a quadro |
 | `campo.flip_y` | Ponta-cabeça | |
 | `comp.tilemap` | Mapa de blocos | 2D |
-| `campo.tileset` | Blocos | imagem com os blocos |
 | `campo.tile_size` | Tamanho bloco | lado de cada bloco no jogo, em metros |
 | `campo.map` | Mapa | só mostra o tamanho; pinta-se na cena |
 | `campo.solid_tiles` | Blocos sólidos | quais blocos têm colisão |
 | `comp.nav_agent` | Acha caminho | inimigos |
-| `campo.agent_radius` | Largura | metros; por onde o agente passa |
+| `campo.agent_radius` | Raio do corpo | metros do centro até o lado; só passa onde cabe |
 | `campo.agent_height` | Altura | |
 | `campo.stop_distance` | Parar antes | metros antes do alvo |
 | `campo.max_climb` | Degrau máximo | metros |
@@ -947,22 +943,34 @@ me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
 
 ### 20.4 Problemas e como resolver
 
-Códigos propostos; quem cria o código em `validate` confirma o nome.
+Códigos de `validate` já existentes para animação, mapa de blocos e caminhos; os de terreno e versões leves ainda são propostas.
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `problema.anim_missing` | {objeto} pede uma animação que o modelo não tem. | |
-| `conserto.anim_missing` | Escolha uma animação da lista no Inspetor. Os nomes vêm do arquivo do modelo. | |
-| `problema.tileset_missing` | {objeto} é um mapa de blocos sem a imagem dos blocos. | |
-| `conserto.tileset_missing` | Escolha a imagem dos blocos no Inspetor. | |
 | `problema.heightmap_missing` | {objeto} é um terreno sem a imagem de relevo. | |
 | `conserto.heightmap_missing` | Escolha uma imagem em tons de cinza no campo Relevo. | |
 | `problema.nav_no_ground` | {objeto} acha caminho, mas não há chão parado com Colisão para andar. | |
-| `conserto.nav_no_ground` | Ponha Colisão no chão e deixe o Corpo físico como Parado. | |
+| `conserto.nav_no_ground` | Ponha Colisão no chão, sem Corpo físico ou com ele Parado. | |
 | `problema.lod_without_model` | {objeto} tem Versões leves sem Modelo 3D. | |
 | `conserto.lod_without_model` | Adicione um Modelo 3D ou remova as Versões leves. | |
-| `problema.flipbook_frames` | {objeto} tem uma sequência com quadros que não existem na imagem. | |
-| `conserto.flipbook_frames` | Confira Colunas, Linhas e os quadros de cada sequência. | |
+| `problema.unknown_animation` | {objeto} pede uma animação que não existe. | Modelo 3D e Imagem 2D |
+| `conserto.unknown_animation` | Escolha uma animação da lista no Inspetor. | a mensagem do motor lista os nomes |
+| `problema.tilemap_value` | {objeto} tem um valor inválido no Mapa de blocos. | |
+| `conserto.tilemap_value` | Use Colunas, Linhas e Tamanho bloco maiores que zero. | |
+| `problema.tilemap_letter` | O mapa de {objeto} usa blocos que a imagem não tem. | |
+| `conserto.tilemap_letter` | Pinte só com os blocos da imagem, ou corrija Colunas e Linhas. | |
+| `problema.tilemap_size` | O mapa de {objeto} é grande demais. | |
+| `conserto.tilemap_size` | Divida o mapa em mais de um objeto. | |
+| `problema.tilemap_alone` | {objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D. | |
+| `conserto.tilemap_alone` | Ponha o outro componente em um objeto separado. | |
+| `problema.tilemap_collider` | {objeto} já tem colisão no Mapa de blocos. | aviso |
+| `conserto.tilemap_collider` | Remova a Colisão; Blocos sólidos diz o que bloqueia. | |
+| `problema.nav_value` | {objeto} tem um valor inválido em Acha caminho. | |
+| `conserto.nav_value` | Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89. | |
+| `problema.nav_child` | {objeto} acha caminho, mas está dentro de outro objeto e não anda. | |
+| `conserto.nav_child` | Tire o objeto de dentro do outro na Hierarquia. | |
+| `problema.nav_static` | {objeto} acha caminho, mas o Corpo físico está Parado. | |
+| `conserto.nav_static` | Troque o Corpo físico para "Movido por script" ou "Cai e colide". | |
 | `problema.translation_missing` | Falta o texto de {objeto} em algum idioma. | {objeto} = a chave; a mensagem do motor diz quais idiomas |
 | `conserto.translation_missing` | Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir. | |
 | `problema.translation_unknown_key` | {objeto} usa uma chave de tradução que não existe em nenhum idioma. | |
