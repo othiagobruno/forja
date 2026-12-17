@@ -158,13 +158,33 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     // Estilo: galeria com um quadradinho de cada (no lugar da lista); clicar troca o efeito inteiro.
     let cur = all.get("preset").and_then(|x| x.as_str()).map(String::from);
     let mut ch = false;
-    if let Some(k) = particle_gallery(ui, cur.as_deref()) { all.insert("preset".into(), json!(k)); ch = true; }
+    if let Some(k) = particle_gallery(ui, cur.as_deref()) {
+        // Da biblioteca: o efeito vira arquivo do projeto (particles/), que cada jogo edita na sua copia.
+        let err_id = egui::Id::new("particulas-erro");
+        match if f.root.as_os_str().is_empty() { Ok(()) } else { install_particles(f.root, &k) } {
+            Ok(()) => { ui.ctx().data_mut(|d| d.remove::<String>(err_id)); all.insert("preset".into(), json!(k)); ch = true; }
+            Err(e) => { ui.ctx().data_mut(|d| d.insert_temp(err_id, e)); }
+        }
+    }
+    if let Some(e) = ui.ctx().data(|d| d.get_temp::<String>(egui::Id::new("particulas-erro"))) { ui.label(RichText::new(e).size(text::SMALL).color(color::DANGER)); }
     ch |= fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| k != "preset" && PARTICLES_SHOWN.contains(&k));
     egui::CollapsingHeader::new(RichText::new(crate::ds::textos::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("particulas-avancado").show(ui, |ui| {
         ch |= fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| !PARTICLES_SHOWN.contains(&k));
     });
     if !ch { return false; }
     match particles_saved(before, all) { Some(n) => { *v = n; true } None => false }
+}
+/// Garante que o efeito `name` esta no projeto: copia o arquivo da biblioteca para particles/ so se ainda nao
+/// existir e passa a valer na hora (add_preset). Efeito que ja e do projeto nao muda.
+fn install_particles(root: &std::path::Path, name: &str) -> Result<(), String> {
+    use forja_core::particles as p;
+    if p::project_names().iter().any(|n| n == name) { return Ok(()); }
+    let Some(text) = p::library_file(name) else { return Ok(()) };
+    let file = root.join("particles").join(format!("{name}.{}", p::EXT));
+    if !file.exists() { forja_core::ops::write(&file, text)?; }
+    let preset = p::ParticlePreset::parse(&std::fs::read_to_string(&file).map_err(|e| e.to_string())?)?;
+    p::add_preset(name, preset);
+    Ok(())
 }
 /// Miniaturas dos estilos (112 px, fundo #121316), geradas pelo Codex
 /// (assets/particulas/ORIGEM.md). Embutidas: a galeria nao le disco.
@@ -767,6 +787,28 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     }
     ed.acts.extend(nudges);
     if let Some(n) = rename && let Err(e) = rename_object(ed, &o.id, &n) { ed.say(Level::Error, e); }
+}
+
+#[cfg(test)]
+mod particles_library {
+    use super::*;
+    /// Escolher da biblioteca copia o arquivo para particles/ do projeto uma vez so e nao apaga a copia editada.
+    #[test]
+    fn escolher_copia_para_o_projeto() {
+        let root = std::env::temp_dir().join(format!("forja-part-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        forja_core::ops::create_project(&root, "Meu Jogo", "com.teste.part").unwrap();
+        let file = root.join("particles/sparkle.particles.json");
+        assert!(!file.exists(), "projeto novo sem efeito nao ganha arquivo");
+        install_particles(&root, "sparkle").unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), forja_core::particles::library_file("sparkle").unwrap());
+        assert!(forja_core::particles::project_names().contains(&"sparkle".to_string()), "vale na hora");
+        std::fs::write(&file, std::fs::read_to_string(&file).unwrap().replacen("\"layers\"", "\"aliases\": [\"meu\"], \"layers\"", 1)).ok();
+        let edited = std::fs::read_to_string(&file).unwrap();
+        install_particles(&root, "sparkle").unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), edited, "a copia do projeto nao e trocada");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
 
 #[cfg(test)]
