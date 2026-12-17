@@ -23,7 +23,7 @@ struct At<T> {
 struct None_ {}
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, video (cena com vida e video cinematografico), app (configurar o app), build (gerar o app), ci (pipeline na nuvem) ou o nome de um componente
+    /// overview, script, components, object, settings, run, video (cena com vida e video cinematografico), mixamo (personagem do Mixamo e modelos 3D: fbx, obj, stl), app (configurar o app), build (gerar o app), ci (pipeline na nuvem) ou o nome de um componente
     #[serde(default)]
     topic: String,
 }
@@ -113,6 +113,24 @@ struct FileAdd {
     /// Conteudo em base64 (aceita "data:image/png;base64,..."), no lugar de from
     #[serde(default)]
     base64: Option<String>,
+}
+#[derive(Deserialize, JsonSchema)]
+struct ModelImport {
+    /// Arquivos do modelo: caminhos completos no computador ou enderecos https://. fbx, obj, stl, glb (e blend, dae, 3ds, ply com o Blender instalado).
+    /// Varios FBX do Mixamo (o personagem "With Skin" e as animacoes "Without Skin") viram um modelo so, uma animacao por arquivo, com o nome do arquivo
+    files: Vec<String>,
+    /// Onde gravar, como models/heroi.glb. Sem isto, models/<nome do personagem>.glb
+    #[serde(default)]
+    to: Option<String>,
+    /// Prende no lugar as animacoes que andam sozinhas (root motion): o script move o personagem
+    #[serde(default)]
+    in_place: bool,
+    /// Escala extra. A unidade do arquivo ja vira metro sozinha (o Mixamo vem em centimetros)
+    #[serde(default)]
+    scale: Option<f32>,
+    /// Meia volta para olhar para -Z, a frente do Forja. Sem isto: so quem tem esqueleto
+    #[serde(default)]
+    turn_around: Option<bool>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct FileRename {
@@ -301,12 +319,20 @@ impl Forja {
         res
     }
 
-    #[tool(description = "Traz uma imagem, som ou modelo 3D para o projeto: de um endereco https://, de um arquivo no computador ou em base64. Confere se o conteudo e mesmo do tipo da extensao. O editor e o jogo aberto recarregam na hora.")]
+    #[tool(description = "Traz uma imagem, som ou modelo 3D para o projeto: de um endereco https://, de um arquivo no computador ou em base64. Confere se o conteudo e mesmo do tipo da extensao. Modelo FBX, OBJ ou STL em models/ vira .glb sozinho (varios arquivos do Mixamo: model_import). O editor e o jogo aberto recarregam na hora.")]
     async fn file_add(&self, Parameters(a): Parameters<At<FileAdd>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "file_add");
         let f = a.args;
         out(slow(move || files::add(&root, "mcp", &f.path, f.from.as_deref(), f.base64.as_deref())).await)
+    }
+
+    #[tool(description = "Traz um modelo 3D para o projeto como .glb (o formato que o jogo le): FBX, OBJ, STL, glTF, e .blend, .dae, .3ds e .ply com o Blender instalado. Personagem do Mixamo com varias animacoes vira um modelo so; devolve os nomes das animacoes (para play_animation), o tamanho em metros, os ossos e o tempo. Leia guide('mixamo').")]
+    async fn model_import(&self, Parameters(a): Parameters<At<ModelImport>>) -> CallToolResult {
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "model_import");
+        let m = a.args;
+        out(slow(move || files::import_from(&root, "mcp", &m.files, m.to.as_deref(), forja_import::Options { in_place: m.in_place, scale: m.scale, turn_around: m.turn_around, ..Default::default() })).await)
     }
 
     #[tool(description = "Renomeia um arquivo (imagem, som, modelo, script ou cena) na mesma pasta e corrige as cenas que apontam para ele. Avisa quais scripts citam o caminho antigo em texto.")]

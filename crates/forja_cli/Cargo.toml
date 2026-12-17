@@ -9,6 +9,8 @@ name = "forja"
 path = "src/main.rs"
 [dependencies]
 forja_core = { workspace = true, features = ["watch"] }
+# Modelos FBX, OBJ, STL (e Blender, se instalado) viram .glb na importacao. So no computador.
+forja_import.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true

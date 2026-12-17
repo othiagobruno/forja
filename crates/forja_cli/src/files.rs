@@ -49,6 +49,7 @@ fn list(root: &Path, dir: &str) -> Vec<String> {
 
 /// Confere a pasta, o nome e a extensao de um arquivo trazido de fora.
 fn check_target(path: &str) -> Result<(), String> {
+    if path.starts_with("models/") && convertible(path) { return Ok(()); }
     let (dir, exts) = ASSETS.iter().find(|(d, _)| path.starts_with(&format!("{d}/"))).copied()
         .ok_or_else(|| format!("'{path}': so images/, sounds/ ou models/ (scripts: script_write; cenas: scene_edit; textos: language_set)"))?;
     if !exts.contains(&ext(path).as_str()) { return Err(format!("'{path}': em {dir}/ use {}", exts.join(", "))); }
@@ -98,8 +99,23 @@ fn fetch(from: Option<&str>, base64: Option<&str>) -> Result<Vec<u8>, String> {
     }
 }
 
-/// Traz uma imagem, som ou modelo para o projeto. Se ja existe, o antigo vai para a lixeira.
+/// Modelos que viram .glb na entrada (o jogo so le glTF).
+fn convertible(path: &str) -> bool { matches!(forja_import::kind(Path::new(path)), Some(k) if k != forja_import::Kind::Gltf) }
+
+/// Traz uma imagem, som ou modelo para o projeto. Se ja existe, o antigo vai para a lixeira. Modelo FBX,
+/// OBJ, STL (ou .blend, .dae, .3ds, .ply com o Blender instalado) vira um .glb com o mesmo nome.
 pub fn add(root: &Path, by: &str, path: &str, from: Option<&str>, base64: Option<&str>) -> Res {
+    if path.starts_with("models/") && convertible(path) {
+        let bytes = fetch(from, base64)?;
+        let tmp = std::env::temp_dir().join(format!("forja-modelo-{}-{}", std::process::id(), history::now_ms()));
+        std::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+        let src = tmp.join(path.rsplit('/').next().unwrap_or("modelo"));
+        std::fs::write(&src, &bytes).map_err(|e| e.to_string())?;
+        let to = format!("{}.glb", path.rsplit_once('.').map(|(a, _)| a).unwrap_or(path));
+        let r = import(root, by, &[src], Some(&to), forja_import::Options::default());
+        let _ = std::fs::remove_dir_all(&tmp);
+        return r;
+    }
     let _w = writing();
     ops::load_project(root)?;
     check_target(path)?;
@@ -114,6 +130,66 @@ pub fn add(root: &Path, by: &str, path: &str, from: Option<&str>, base64: Option
     std::fs::write(&p, &bytes).map_err(|e| format!("nao consegui gravar {path}: {e}"))?;
     live::net::send(root, by, live::Change::Asset { path: path.into() });
     Ok(out)
+}
+
+/// Converte um ou varios modelos do computador num .glb dentro de models/. Varios FBX do mesmo esqueleto
+/// (personagem do Mixamo e as animacoes) viram um modelo so, com uma animacao por arquivo, nomeada pelo
+/// arquivo. `to` sem isto: models/<nome do personagem>.glb. Se ja existe, o antigo vai para a lixeira.
+pub fn import(root: &Path, by: &str, inputs: &[std::path::PathBuf], to: Option<&str>, mut opt: forja_import::Options) -> Res {
+    let _w = writing();
+    ops::load_project(root)?;
+    if inputs.is_empty() { return Err("falta o arquivo do modelo".into()); }
+    for i in inputs {
+        if !i.is_file() { return Err(format!("{} nao existe", i.display())); }
+        if forja_import::kind(i).is_none() { return Err(format!("{}: formato nao aceito; use glb, gltf, fbx, obj, stl (ou blend, dae, 3ds, ply com o Blender)", i.display())); }
+    }
+    let group = forja_import::mixamo_group(inputs);
+    if inputs.len() > 1 {
+        if group.is_none() { return Err("varios arquivos so se juntam quando sao FBX do mesmo esqueleto, com um so personagem com malha (Mixamo: 1 'With Skin' e as animacoes 'Without Skin'). Importe um de cada vez".into()); }
+        opt.merge_animations = true;
+    }
+    let skin = group.as_ref().map_or(&inputs[0], |g| &g.skin);
+    let stem: String = skin.file_stem().and_then(|s| s.to_str()).unwrap_or("modelo").chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
+    let rel = to.map(str::to_string).unwrap_or_else(|| format!("models/{stem}.glb"));
+    if !rel.starts_with("models/") || !rel.ends_with(".glb") { return Err(format!("'{rel}': o modelo vai para models/ e termina em .glb")); }
+    check_target(&rel)?;
+    let dst = ops::inside(root, &rel)?;
+    let tmp = std::env::temp_dir().join(format!("forja-import-{}-{}.glb", std::process::id(), history::now_ms()));
+    let rep = forja_import::to_glb(inputs, &tmp, &opt)?;
+    let mut out = serde_json::to_value(&rep).map_err(|e| e.to_string())?;
+    if dst.exists() { out["old_in_trash"] = json!(files::trash(root, &rel)?); }
+    if let Some(d) = dst.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
+    if std::fs::rename(&tmp, &dst).is_err() {
+        std::fs::copy(&tmp, &dst).map_err(|e| format!("nao consegui gravar {rel}: {e}"))?;
+        let _ = std::fs::remove_file(&tmp);
+    }
+    live::net::send(root, by, live::Change::Asset { path: rel.clone() });
+    out["glb"] = json!(rel);
+    out["clips"] = json!(rep.clips.iter().map(|(n, s)| json!({"name": n, "seconds": (*s as f64 * 100.0).round() / 100.0})).collect::<Vec<_>>());
+    out["hint"] = json!(format!("use {{\"model\": {{\"path\": \"{rel}\"}}}} no objeto e play_animation(id, nome) com os nomes de clips"));
+    Ok(out)
+}
+
+/// Como [`import`], com arquivos do computador (caminho completo) ou enderecos https:// (baixados antes).
+pub fn import_from(root: &Path, by: &str, files: &[String], to: Option<&str>, opt: forja_import::Options) -> Res {
+    let tmp = std::env::temp_dir().join(format!("forja-baixados-{}-{}", std::process::id(), history::now_ms()));
+    let mut paths = vec![];
+    for f in files {
+        if f.starts_with("https://") || f.starts_with("http://") {
+            let name = f.split(['?', '#']).next().unwrap_or(f).rsplit('/').next().filter(|n| !n.is_empty()).unwrap_or("modelo").to_string();
+            std::fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+            let p = tmp.join(&name);
+            std::fs::write(&p, fetch(Some(f), None)?).map_err(|e| e.to_string())?;
+            paths.push(p);
+        } else {
+            let p = std::path::PathBuf::from(f);
+            if !p.is_absolute() { return Err(format!("'{f}': use o caminho completo no computador ou um endereco https://")); }
+            paths.push(p);
+        }
+    }
+    let r = import(root, by, &paths, to, opt);
+    let _ = std::fs::remove_dir_all(&tmp);
+    r
 }
 
 /// Objetos (cena/id) cujos campos citam este arquivo.
@@ -238,6 +314,27 @@ mod tests {
         assert!(!root.join("images/ouro.png").exists());
         assert_eq!(restore(&root, "mcp", d["trashed"].as_str().unwrap()).unwrap()["restored"], json!("images/ouro.png"));
         assert!(root.join("images/ouro.png").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn models_become_glb() {
+        let root = project("modelo");
+        let obj = "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nf 1 2 3\nf 1 2 4\nf 1 3 4\nf 2 3 4\n";
+        let b64 = base64::engine::general_purpose::STANDARD.encode(obj);
+        let r = add(&root, "mcp", "models/piramide.obj", None, Some(&b64)).unwrap();
+        assert_eq!(r["glb"], json!("models/piramide.glb"), "{r:#}");
+        assert!(root.join("models/piramide.glb").is_file() && !root.join("models/piramide.obj").exists());
+        assert_eq!(r["size"], json!([1.0, 1.0, 1.0]));
+        // Pelo caminho no computador, com outro nome; de novo por cima: o antigo vai para a lixeira.
+        let src = root.join("fora.obj");
+        std::fs::write(&src, obj).unwrap();
+        let r = import_from(&root, "mcp", &[src.to_string_lossy().into()], Some("models/forma.glb"), Default::default()).unwrap();
+        assert_eq!(r["glb"], json!("models/forma.glb"));
+        assert!(import_from(&root, "mcp", &[src.to_string_lossy().into()], Some("models/forma.glb"), Default::default()).unwrap()["old_in_trash"].is_string());
+        assert!(import_from(&root, "mcp", &["fora.obj".into()], None, Default::default()).is_err(), "caminho relativo nao");
+        assert!(import_from(&root, "mcp", &[src.to_string_lossy().into(), src.to_string_lossy().into()], None, Default::default()).unwrap_err().contains("mesmo esqueleto"));
+        assert!(import(&root, "mcp", std::slice::from_ref(&src), Some("images/x.glb"), Default::default()).is_err(), "modelo so em models/");
         let _ = std::fs::remove_dir_all(&root);
     }
 

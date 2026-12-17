@@ -30,13 +30,14 @@ pub fn guide(topic: &str) -> Res {
         "settings" => schema(schemars::schema_for!(SceneSettings)),
         "run" => schema(schemars::schema_for!(RunPlan)),
         "video" => json!(include_str!("video.md")),
+        "mixamo" | "models" => json!(include_str!("mixamo.md")),
         // Mesmo texto das skills do repositorio (skills/): configurar, gerar e montar o pipeline do app.
         "app" => json!(include_str!("../../../skills/forja-app/SKILL.md")),
         "build" => json!(include_str!("../../../skills/forja-build/SKILL.md")),
         "ci" => json!(include_str!("../../../skills/forja-ci/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, app, build, ci ou um componente: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, mixamo, app, build, ci ou um componente: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();
@@ -410,9 +411,9 @@ mod tests {
     /// Os exemplos do manual de scripts compilam e so usam funcoes que existem, com o numero certo de parametros.
     #[test]
     fn script_manual_examples_are_valid() {
-        let md = include_str!("script.md");
+        let md = [include_str!("script.md"), include_str!("video.md"), include_str!("mixamo.md")].join("\n");
         let blocks: Vec<&str> = md.split("```rust").skip(1).map(|b| b.split("```").next().unwrap()).collect();
-        assert!(blocks.len() >= 4);
+        assert!(blocks.len() >= 6);
         for b in blocks {
             assert_eq!(syntax_error(b), None, "{b}");
             let bad: Vec<_> = forja_core::rhai_lex::check(b);

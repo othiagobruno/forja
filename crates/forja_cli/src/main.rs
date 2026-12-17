@@ -35,6 +35,19 @@ enum Cmd {
     Scene { name: String, ids: Vec<String> },
     /// Edita uma cena. JSON com scene, upsert, remove e settings; "-" le da entrada padrao
     Edit { json: String },
+    /// Traz modelos 3D para models/ como .glb: fbx, obj, stl, glb (e blend, dae, 3ds, ply com o Blender).
+    /// Varios FBX do Mixamo (personagem e animacoes) viram um modelo so, uma animacao por arquivo
+    Import {
+        files: Vec<PathBuf>,
+        /// Caminho no projeto, como models/heroi.glb. Sem isto, models/<nome do personagem>.glb
+        #[arg(long)] to: Option<String>,
+        /// Prende no lugar as animacoes que andam sozinhas (root motion)
+        #[arg(long)] in_place: bool,
+        /// Escala extra (a unidade do arquivo ja vira metro sozinha)
+        #[arg(long)] scale: Option<f32>,
+        /// Meia volta para olhar para -Z (padrao: so quem tem esqueleto); --turn-around false desliga
+        #[arg(long)] turn_around: Option<bool>,
+    },
     /// Grava um script; o codigo vem da entrada padrao
     Script { path: String },
     /// Confere todas as cenas e scripts
@@ -108,6 +121,10 @@ async fn main() {
         Cmd::Guide { topic } => api::guide(&topic),
         Cmd::Scene { name, ids } => api::scene_get(&p, &name, &ids),
         Cmd::Edit { json } => parse(json).and_then(|e| api::scene_edit(&p, "cli", e)),
+        Cmd::Import { files: list, to, in_place, scale, turn_around } => {
+            let list: Vec<PathBuf> = list.into_iter().map(|f| if f.is_absolute() { f } else { std::env::current_dir().map(|d| d.join(&f)).unwrap_or(f) }).collect();
+            files::import(&p, "cli", &list, to.as_deref(), forja_import::Options { in_place, scale, turn_around, ..Default::default() })
+        }
         Cmd::Script { path } => input("-".into()).and_then(|s| api::script_write(&p, "cli", &path, &s)),
         Cmd::Check => api::check(&p),
         Cmd::History { limit } => api::history(&p, limit),
