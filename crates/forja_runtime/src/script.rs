@@ -286,7 +286,12 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
     f!("find_tag", |s, tag: &str| -> Array { Ok(s.tagged.get(tag).into_iter().flatten().map(|k| k.clone().into()).collect()) });
     f!("distance", |s, a: &str, b: &str| -> f32 { let p = s.obj(a)?.at(); Ok(p.distance(s.obj(b)?.at())) });
-    f!("destroy", |s, id: &str| -> () { if s.drop_obj(id) { s.cmds.push(Cmd::Destroy(id.into())); } Ok(()) });
+    f!("destroy", |s, id: &str| -> () { 
+        if s.drop_obj(id) { s.cmds.push(Cmd::Destroy(id.into())); }
+        // Apagar duas vezes o que ja saiu e normal (duas batidas no mesmo passo); nome que nunca existiu e engano.
+        else if !id.contains('#') && !s.templates.contains(id) { return Err(format!("objeto '{id}' nao existe na cena").into()); }
+        Ok(())
+    });
     f!("create", |s, t: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> String {
         if !s.templates.contains(t) { return Err(format!("molde '{t}' nao existe na cena").into()); }
         let p = v3(&x, &y, &z)?;

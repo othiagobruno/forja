@@ -93,3 +93,18 @@ fn dynamic_body_respects_walls() {
         "fn on_start() { move_to(\"a\", 10, 20, 0, 2.5); move_to(\"b\", 10, 30, 0, 2.5); } fn on_update(dt) { if time() > 2.4 && time() < 2.45 { set_var(\"a\", position(\"a\")); set_var(\"b\", position(\"b\")); } }",
         &["get_var(\"a\").x < 4.2", "get_var(\"b\").x > 9.7 && (get_var(\"b\").y - 30.0).abs() < 0.1"]);
 }
+
+/// Objeto sem script nem corpo tambem obedece, mesmo com quem esta em cima ja parado. Apagar de novo nao e erro.
+#[test]
+fn destroy_takes_a_plain_object_away() {
+    let floor = json!({"id": "piso", "position": [30, 0, 0], "components": {"mesh": {"shape": "box", "size": [4, 1, 4]}, "collider": {}}});
+    play("apaga", 360, json!([floor, cube("a", [30.0, 1.1, 0.0], "dynamic")]),
+        "fn on_start() { after(5.0, \"tira\"); } fn tira() { set_var(\"antes\", position(\"a\").y); destroy(\"piso\"); destroy(\"piso\"); }",
+        &["get_var(\"antes\") > 0.9", "!exists(\"piso\")", "position(\"a\").y < 0.5"]);
+}
+/// Nome que nunca existiu e erro de digitacao: precisa aparecer.
+#[test]
+fn destroy_of_an_unknown_name_is_an_error() {
+    let r = run("apaga-errado", 10, json!([]), "fn on_start() { destroy(\"pisoo\"); }", &[]);
+    assert!(r["errors"][0].as_str().is_some_and(|e| e.contains("'pisoo' nao existe")), "{:#}", r["errors"]);
+}
