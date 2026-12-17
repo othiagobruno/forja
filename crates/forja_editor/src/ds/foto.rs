@@ -82,3 +82,64 @@ pub fn gravar(img: &ColorImage, path: &std::path::Path) {
     let data: Vec<u8> = img.pixels.iter().flat_map(|p| p.to_array()).collect();
     image::save_buffer(path, &data, img.size[0] as u32, img.size[1] as u32, image::ColorType::Rgba8).unwrap();
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{doc::*, panels};
+    use super::super::tokens::{color as c, size, text};
+
+    /// A janela inteira montada como em `app::ui`, sem janela nem Bevy. A cena 3D precisa da placa de
+    /// video, entao o centro mostra so um aviso no lugar dela; o resto e o editor de verdade.
+    fn janela(ui: &mut egui::Ui, ed: &mut Ed) {
+        let bar = || egui::Frame::new().fill(c::BG_SIDEBAR).inner_margin(egui::Margin::symmetric(8, 0));
+        egui::Panel::top("barra").exact_size(size::TOOLBAR).frame(bar()).show(ui, |ui| panels::toolbar::toolbar(ui, ed));
+        egui::Panel::bottom("status").exact_size(size::STATUS_BAR).frame(bar()).show(ui, |ui| panels::status::bar(ui, ed));
+        egui::Panel::bottom("console").resizable(true).default_size(140.0).show(ui, |ui| panels::console::console(ui, ed));
+        egui::Panel::left("arvore").resizable(true).default_size(230.0).show(ui, |ui| panels::files::left(ui, ed));
+        egui::Panel::right("inspetor").resizable(true).default_size(300.0).show(ui, |ui| panels::inspector::inspect(ui, ed));
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(c::BG_APP)).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            egui::Frame::new().fill(c::BG_PANEL).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| ui.horizontal(|ui| panels::toolbar::tabs(ui, ed)));
+            if ed.tab == Tab::Code { return panels::code::code(ui, ed); }
+            let r = ui.available_rect_before_wrap();
+            ui.painter().rect_filled(r, 0, c::BG_APP.lerp_to_gamma(c::INFO, 0.08));
+            ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "cena 3D (só aparece com a placa de vídeo)", egui::FontId::proportional(text::SMALL), c::TEXT_MUTED);
+        });
+        if ed.show_ai { panels::ai::ai_window(&ui.ctx().clone(), ed); }
+    }
+
+    /// Auditoria visual (docs/UI_AUDITORIA.md): a janela inteira em cada tela principal.
+    /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_da_janela`
+    #[test]
+    fn fotos_da_janela() {
+        let Some(dir) = pasta() else { return };
+        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../projects/ilha");
+        let (w, h) = (1440.0, 900.0);
+        // Tela inicial com o mesmo projeto aberto de duas pastas, como na vida real.
+        let mut ed = Ed { recent: vec![ilha.clone(), ilha.join("..").join("ilha")], ..Default::default() };
+        gravar(&foto(w, h, 4, |ui| panels::welcome::welcome(ui, &mut ed)), &dir.join("janela-00-inicio.png"));
+        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&ilha, None).unwrap()), selected: Some("player".into()), ..Default::default() };
+        ed.say(Level::Info, "Projeto aberto: Ilha das Moedas");
+        ed.say(Level::Ai, "IA: criou moeda");
+        ed.say(Level::Warn, "A câmera não segue ninguém");
+        ed.say(Level::Error, "scripts/player.rhai:10: função set_postion não existe");
+        gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-01-cena.png"));
+        ed.problems = true;
+        gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-02-problemas.png"));
+        ed.problems = false;
+        ed.show_ai = true;
+        gravar(&foto(w, h, 6, |ui| janela(ui, &mut ed)), &dir.join("janela-03-ia.png"));
+        ed.show_ai = false;
+        panels::code::open_code(&mut ed, "scripts/player.rhai");
+        panels::code::open_code(&mut ed, "scripts/coin.rhai");
+        ed.tab = Tab::Code;
+        gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-04-codigo.png"));
+        ed.tab = Tab::Scene;
+        ed.mode = Mode::Play;
+        gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-05-jogando.png"));
+        ed.mode = Mode::Edit;
+        ed.build.open = true;
+        gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-06-build.png"));
+    }
+}
