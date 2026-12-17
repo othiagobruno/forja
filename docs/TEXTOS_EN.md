@@ -406,3 +406,6 @@ em etapas.
 | `comp.text_field` | Text field | |
 | `comp.tabs` | Screen tabs | |
 | `campo.scrollbar` | Scroll bar | |
+| `servicos.compras.tipo.consumivel` | Used up (coins, lives) | |
+| `servicos.compras.tipo.permanente` | Kept forever (remove ads) | |
+| `servicos.compras.tipo.assinatura` | Subscription (renews by itself, like a monthly pass) | |

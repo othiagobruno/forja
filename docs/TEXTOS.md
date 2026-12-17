@@ -895,6 +895,7 @@ Modo de teste no emulador Android liberado pelo usuário em 17/12/2026 (dono: Ma
 | `servicos.compras.id` | Id do produto na loja | |
 | `servicos.compras.tipo.consumivel` | Some ao usar (moedas, vidas) | consumable |
 | `servicos.compras.tipo.permanente` | Fica para sempre (remover anúncios) | permanent |
+| `servicos.compras.tipo.assinatura` | Assinatura (renova sozinha, como um passe do mês) | subscription; só aparece quando o core aceita |
 | `servicos.compras.add` | Adicionar produto | |
 | `servicos.compras.loja_teste` | Sem as lojas configuradas, as compras usam uma loja de teste. | |
 | `servicos.login` | Login | |

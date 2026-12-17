@@ -646,7 +646,9 @@ fn store(ui: &mut egui::Ui, f: &mut Form) {
     test_note(ui, sv::COMPRAS_LOJA_TESTE.get());
     let issues = f.issues.clone();
     let mut items: Vec<(String, String)> = f.services.pointer("/store/products").and_then(Value::as_array).map(|a| a.iter().map(|p| (p["id"].as_str().unwrap_or("").to_string(), p["kind"].as_str().unwrap_or("consumable").to_string())).collect()).unwrap_or_default();
-    let kinds = [("consumable", sv::COMPRAS_TIPO_CONSUMIVEL.get()), ("permanent", sv::COMPRAS_TIPO_PERMANENTE.get())];
+    // So os tipos que o motor aceita: um tipo novo aparece aqui quando entra no core, nunca antes.
+    let kinds: Vec<(&str, &str)> = [("consumable", sv::COMPRAS_TIPO_CONSUMIVEL.get()), ("permanent", sv::COMPRAS_TIPO_PERMANENTE.get()), ("subscription", sv::COMPRAS_TIPO_ASSINATURA.get())]
+        .into_iter().filter(|(k, _)| serde_json::from_value::<forja_core::services::ProductKind>(json!(k)).is_ok()).collect();
     let (mut dirty, mut del) = (false, None);
     if !items.is_empty() {
         ui.horizontal(|ui| {

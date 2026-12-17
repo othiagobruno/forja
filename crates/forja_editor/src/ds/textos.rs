@@ -2430,9 +2430,11 @@ pub mod servicos {
     /// `servicos.compras.id`
     pub const COMPRAS_ID: Txt = Txt(["Id do produto na loja", "Id do produto na loja"]);
     /// `servicos.compras.tipo.consumivel`
-    pub const COMPRAS_TIPO_CONSUMIVEL: Txt = Txt(["Some ao usar (moedas, vidas)", "Some ao usar (moedas, vidas)"]);
+    pub const COMPRAS_TIPO_CONSUMIVEL: Txt = Txt(["Some ao usar (moedas, vidas)", "Used up (coins, lives)"]);
     /// `servicos.compras.tipo.permanente`
-    pub const COMPRAS_TIPO_PERMANENTE: Txt = Txt(["Fica para sempre (remover anúncios)", "Fica para sempre (remover anúncios)"]);
+    pub const COMPRAS_TIPO_PERMANENTE: Txt = Txt(["Fica para sempre (remover anúncios)", "Kept forever (remove ads)"]);
+    /// `servicos.compras.tipo.assinatura`
+    pub const COMPRAS_TIPO_ASSINATURA: Txt = Txt(["Assinatura (renova sozinha, como um passe do mês)", "Subscription (renews by itself, like a monthly pass)"]);
     /// `servicos.compras.add`
     pub const COMPRAS_ADD: Txt = Txt(["Adicionar produto", "Adicionar produto"]);
     /// `servicos.compras.loja_teste`
@@ -3298,6 +3300,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("servicos.compras.id", servicos::COMPRAS_ID),
     ("servicos.compras.tipo.consumivel", servicos::COMPRAS_TIPO_CONSUMIVEL),
     ("servicos.compras.tipo.permanente", servicos::COMPRAS_TIPO_PERMANENTE),
+    ("servicos.compras.tipo.assinatura", servicos::COMPRAS_TIPO_ASSINATURA),
     ("servicos.compras.add", servicos::COMPRAS_ADD),
     ("servicos.compras.loja_teste", servicos::COMPRAS_LOJA_TESTE),
     ("servicos.login", servicos::LOGIN),
