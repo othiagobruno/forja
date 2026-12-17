@@ -1,7 +1,7 @@
 //! Painel da IA: como conectar o Claude Code ou o Codex, se a IA esta conectada e a linha do tempo do
 //! que ela mudou (lida de `.forja/history.jsonl`), com "Ver" e "Desfazer".
 use super::code::open_code;
-use crate::{app::cli, doc::*, ds::{dialogo::{Dialog, footer}, fields::{mono, section}, fonts::semibold, icons::icon, textos::{comum, ia as tx}, tokens::{color, radius, space, text}, widgets::{Button, Size, Variant, icon_button}}};
+use crate::{app::cli, doc::*, ds::{dialogo::{Dialog, footer}, fields::{mono, section}, fonts::semibold, icons::icon, textos::{comum, ia as tx, plural, preencher}, tokens::{color, radius, space, text}, widgets::{Button, Size, Variant, icon_button}}};
 use bevy_egui::egui::{self, RichText};
 use egui_phosphor::regular as ph;
 use forja_core::history::{self, Brief, What};
@@ -106,7 +106,7 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
 
     if let Some(a) = ask {
         let mut keep = true;
-        let q = format!("Desfazer esta mudança e as {} que vieram depois?", a.n);
+        let q = preencher(plural(a.n, tx::DESFAZER_PERGUNTA_UM, tx::DESFAZER_PERGUNTA_VARIOS), &[("n", &a.n)]);
         let shown = Dialog::new(id.with("confirma"), tx::DESFAZER).glyph(ph::ARROW_U_UP_LEFT).danger().width(400.0).show(ui.ctx(), |ui| {
             ui.add(egui::Label::new(RichText::new(&q).color(color::TEXT_SECONDARY)).wrap());
             ui.add_space(space::S16);
@@ -120,8 +120,9 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
     }
     if let Some(seq) = go {
         match history::undo_to(&root, seq, "editor") {
-            Ok(n) => ed.say(Level::Info, if n == 1 { "Mudança da IA desfeita".into() } else { format!("{n} mudanças da IA desfeitas") }),
-            Err((n, e)) => ed.say(Level::Warn, format!("{n} desfeita(s); parei porque {e}")),
+            Ok(n) => ed.say(Level::Info, preencher(plural(n, tx::DESFAZER_FEITO_UM, tx::DESFAZER_FEITO_VARIOS), &[("n", &n)])),
+            Err((0, e)) => ed.say(Level::Warn, preencher(tx::DESFAZER_FALHOU, &[("erro", &e)])),
+            Err((n, e)) => ed.say(Level::Warn, preencher(plural(n, tx::DESFAZER_PARCIAL_UM, tx::DESFAZER_PARCIAL_VARIOS), &[("n", &n), ("erro", &e)])),
         }
         cache = None;
     }
