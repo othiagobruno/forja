@@ -1,0 +1,332 @@
+//! Luz e pos-processamento (docs/EFEITOS.md): hora do dia, luz que pisca, ceu em degrade ou atmosfera,
+//! neblina e o perfil visual da camera, cada um com nivel de qualidade para o celular.
+//! Regra da LEVE: com o tempo parado (editor) nada aqui roda por quadro; so recalcula quando algo muda.
+use crate::{core::{Flicker, Quality, Sky, Tonemap, Visual, visual as look}, *};
+use bevy::{
+    camera::Hdr,
+    core_pipeline::tonemapping::Tonemapping,
+    light::{Atmosphere, CascadeShadowConfigBuilder, NotShadowCaster, NotShadowReceiver, atmosphere::ScatteringMedium},
+    pbr::AtmosphereSettings,
+    post_process::{bloom::{Bloom, BloomPrefilter}, dof::{DepthOfField, DepthOfFieldMode}, effect_stack::{ChromaticAberration, Vignette}},
+    render::view::{ColorGrading, ColorGradingGlobal, ColorGradingSection},
+};
+
+/// Qualidade dos efeitos neste aparelho. Celular comeca na media; `FORJA_QUALITY=low|medium|high` troca.
+#[derive(Resource, Clone, Copy, Debug, PartialEq)]
+pub struct QualityLevel(pub Quality);
+impl Default for QualityLevel {
+    fn default() -> Self {
+        let env = std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s));
+        Self(env.unwrap_or(if cfg!(any(target_os = "ios", target_os = "android")) { Quality::Medium } else { Quality::High }))
+    }
+}
+
+/// Sol com hora do dia.
+#[derive(Component, Clone, Debug)]
+pub struct SunClock { pub hour: f32, pub hours_per_sec: f32, azimuth: f32, color: LinearRgba, intensity: f32 }
+/// Luz que pisca. `base` e a forca do esquema.
+#[derive(Component, Clone, Debug)]
+struct Flick { kind: Flicker, speed: f32, amount: f32, seed: f32, base: f32 }
+
+/// Ceu da cena atual.
+#[derive(Resource, Default)]
+struct SkyState { sky: Sky, day: (look::Rgb, look::Rgb), fog: Option<look::Rgb>, ambient: (Color, f32), from_sky: bool, dirty: bool, hour: Option<f32>,
+    dome: Option<(Entity, Handle<bevy::prelude::Mesh>)>, atmosphere: Option<Entity> }
+#[derive(Component)]
+struct SkyDome;
+const DOME_RADIUS: f32 = 800.0;
+
+pub fn plugin(app: &mut App) {
+    app.init_resource::<QualityLevel>().init_resource::<SkyState>()
+        .add_systems(Update, ((clock, flicker).run_if(|t: Res<Time<Virtual>>| !t.is_paused()), refresh.run_if(|s: Res<SkyState>| s.dirty), dome_follow).chain())
+        .add_systems(PostUpdate, requality.run_if(resource_changed::<QualityLevel>));
+}
+
+fn rgb(s: &str) -> look::Rgb { let c = spawn::color(s).to_linear(); [c.red, c.green, c.blue] }
+fn lin(c: look::Rgb) -> Color { Color::linear_rgb(c[0], c[1], c[2]) }
+
+/// Qualidade de uma camera: a do aparelho, com o teto do visual.
+fn quality_for(world: &World, v: Option<&Visual>) -> Quality {
+    let q = world.get_resource::<QualityLevel>().copied().unwrap_or_default().0;
+    v.and_then(|v| v.quality).map_or(q, |cap| q.min(cap))
+}
+fn device_quality(world: &World) -> Quality { world.get_resource::<QualityLevel>().copied().unwrap_or_default().0 }
+
+/// Ceu que de fato aparece: a atmosfera so existe na qualidade alta.
+fn effective_sky(sky: Sky, q: Quality) -> Sky { if sky == Sky::Atmosphere && q < Quality::High { Sky::Gradient } else { sky } }
+
+/// Configuracoes de ceu, ambiente e neblina da cena. Chamado por `spawn::settings`.
+pub fn settings(world: &mut World, s: &core::SceneSettings) {
+    let q = device_quality(world);
+    let sky = effective_sky(s.sky, q);
+    let zen = rgb(&s.sky_color);
+    let hor = s.horizon_color.as_deref().map(rgb).unwrap_or_else(|| look::default_horizon(zen));
+    let (old_dome, old_atmo) = {
+        let mut st = world.resource_mut::<SkyState>();
+        st.sky = sky;
+        st.day = (zen, hor);
+        st.fog = s.fog_color.as_deref().map(rgb);
+        st.ambient = (spawn::color(&s.ambient_color), s.ambient_brightness);
+        st.from_sky = s.ambient_from_sky;
+        st.dirty = true;
+        (if sky == Sky::Gradient { None } else { st.dome.take() }, if sky == Sky::Atmosphere { None } else { st.atmosphere.take() })
+    };
+    if let Some((e, _)) = old_dome && let Ok(e) = world.get_entity_mut(e) { e.despawn(); }
+    if let Some(e) = old_atmo && let Ok(e) = world.get_entity_mut(e) { e.despawn(); }
+    if sky == Sky::Gradient && world.resource::<SkyState>().dome.is_none() && world.contains_resource::<Assets<bevy::prelude::Mesh>>() {
+        let mesh = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(Sphere::new(DOME_RADIUS).mesh().uv(48, 24));
+        let mat = world.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial { base_color: Color::WHITE, unlit: true, fog_enabled: false, cull_mode: None, ..default() });
+        let e = world.spawn((Name::new("ceu"), SkyDome, Mesh3d(mesh.clone()), MeshMaterial3d(mat), Transform::default(), Visibility::default(), NotShadowCaster, NotShadowReceiver)).id();
+        world.resource_mut::<SkyState>().dome = Some((e, mesh));
+    }
+    if sky == Sky::Atmosphere && world.resource::<SkyState>().atmosphere.is_none()
+        && let Some(medium) = world.get_resource_mut::<Assets<ScatteringMedium>>().map(|mut a| a.add(ScatteringMedium::earth(256, 256))) {
+        let e = world.spawn((Name::new("atmosfera"), Atmosphere::earth(medium))).id();
+        world.resource_mut::<SkyState>().atmosphere = Some(e);
+    }
+}
+
+/// Sombra liberada para esta luz na qualidade do aparelho: lampada e spot sem sombra na baixa.
+pub fn shadows_allowed(world: &World, l: &core::Light) -> bool {
+    l.shadows && (l.kind == core::LightKind::Directional || device_quality(world) >= Quality::Medium)
+}
+/// Cascatas da sombra do sol: na baixa, uma so e mais curta.
+pub fn cascades(world: &World) -> bevy::light::CascadeShadowConfig {
+    if device_quality(world) == Quality::Low { CascadeShadowConfigBuilder { num_cascades: 1, maximum_distance: 30.0, ..default() }.build() }
+    else { CascadeShadowConfigBuilder { num_cascades: 2, maximum_distance: 45.0, first_cascade_far_bound: 14.0, ..default() }.build() }
+}
+
+/// Hora do dia e piscar de uma luz recem-montada.
+pub fn light(world: &mut World, e: Entity, l: &core::Light, id: &str, rot_y: f32) {
+    let mut w = world.entity_mut(e);
+    w.remove::<(SunClock, Flick)>();
+    let base = spawn::color(&l.color).to_linear();
+    if let (core::LightKind::Directional, Some(h)) = (l.kind, l.time_of_day) {
+        let speed = if l.day_seconds > 0.0 { 24.0 / l.day_seconds } else { 0.0 };
+        w.insert(SunClock { hour: h, hours_per_sec: speed, azimuth: rot_y, color: base, intensity: l.intensity });
+        pose_sun(&mut w);
+    } else if l.flicker != Flicker::None {
+        w.insert(Flick { kind: l.flicker, speed: l.flicker_speed, amount: l.flicker_amount, seed: look::seed(id), base: l.intensity });
+    }
+    world.resource_mut::<SkyState>().dirty = true;
+}
+
+/// Gira e pinta o sol pela hora.
+fn pose_sun(w: &mut EntityWorldMut) {
+    let Some(c) = w.get::<SunClock>().cloned() else { return };
+    let s = look::sun_at(c.hour, c.azimuth);
+    let dir = Vec3::from(s.dir);
+    let up = if dir.y.abs() > 0.99 { Vec3::Z } else { Vec3::Y };
+    if let Some(mut t) = w.get_mut::<Transform>() { t.rotation = Transform::default().looking_to(dir, up).rotation; }
+    if let Some(mut d) = w.get_mut::<DirectionalLight>() {
+        d.color = LinearRgba::rgb(c.color.red * s.tint[0], c.color.green * s.tint[1], c.color.blue * s.tint[2]).into();
+        d.illuminance = c.intensity * s.strength;
+    }
+}
+
+fn clock(mut q: Query<(Entity, &mut SunClock)>, time: Res<Time<Virtual>>, mut st: ResMut<SkyState>, mut cmd: Commands) {
+    let dt = time.delta_secs();
+    for (e, mut c) in &mut q {
+        if c.hours_per_sec == 0.0 { continue; }
+        c.hour = (c.hour + c.hours_per_sec * dt).rem_euclid(24.0);
+        cmd.queue(move |world: &mut World| { if let Ok(mut w) = world.get_entity_mut(e) { pose_sun(&mut w); } });
+        // O ceu so e repintado quando a hora andou o bastante para a cor mudar.
+        if st.hour.is_none_or(|h| (h - c.hour).abs() > 0.02) { st.dirty = true; }
+    }
+}
+
+fn flicker(mut q: Query<(&Flick, Option<&mut PointLight>, Option<&mut SpotLight>, Option<&mut DirectionalLight>)>, time: Res<Time<Virtual>>) {
+    let t = time.elapsed_secs();
+    for (f, p, s, d) in &mut q {
+        let v = f.base * look::flicker(f.kind, t, f.speed, f.amount, f.seed);
+        if let Some(mut p) = p { p.intensity = v; }
+        if let Some(mut s) = s { s.intensity = v; }
+        if let Some(mut d) = d { d.illuminance = v; }
+    }
+}
+
+/// Cores atuais do ceu: (alto, horizonte, sol), com a hora do primeiro sol que tiver.
+fn colors(world: &mut World) -> (look::Rgb, look::Rgb, Option<look::SunAt>) {
+    let sun = world.query::<&SunClock>().iter(world).next().map(|c| look::sun_at(c.hour, c.azimuth));
+    let st = world.resource::<SkyState>();
+    let (z, h) = match sun { Some(s) => look::sky_colors(s.height, st.day), None => st.day };
+    (z, h, sun)
+}
+
+/// Repinta ceu, ambiente e neblina. So roda quando algo mudou.
+fn refresh(world: &mut World) {
+    let (zen, hor, sun) = colors(world);
+    let mut st = world.resource_mut::<SkyState>();
+    st.dirty = false;
+    st.hour = world.query::<&SunClock>().iter(world).next().map(|c| c.hour);
+    let st = world.resource::<SkyState>();
+    let (sky, fog, (amb_c, amb_b), from_sky, dome) = (st.sky, st.fog, st.ambient, st.from_sky, st.dome.as_ref().map(|d| d.1.clone()));
+    let clear = if sky == Sky::Color && sun.is_some() { look::mix(zen, hor, 0.5) } else if sky == Sky::Color { st.day.0 } else { hor };
+    world.insert_resource(ClearColor(lin(clear)));
+    if from_sky || sun.is_some() {
+        let k = sun.map_or(1.0, |s| s.ambient);
+        let c = if from_sky { let a = amb_c.to_linear(); lin(look::mix([a.red, a.green, a.blue], hor, 0.5)) } else { amb_c };
+        world.insert_resource(GlobalAmbientLight { color: c, brightness: amb_b * k, ..default() });
+    }
+    if let Some(h) = dome && let Some(m) = world.resource_mut::<Assets<bevy::prelude::Mesh>>().get_mut(&h) { paint_dome(m, zen, hor, sun); }
+    let fog_c = lin(fog.unwrap_or(hor));
+    let glow = sun.filter(|s| !s.moon).map_or(Color::NONE, |s| Color::linear_rgba(s.tint[0], s.tint[1], s.tint[2], 0.5 * s.strength));
+    for mut f in world.query::<&mut DistanceFog>().iter_mut(world) { f.color = fog_c; f.directional_light_color = glow; }
+}
+
+/// Cor de cada vertice da cupula: horizonte embaixo, alto em cima e um brilho em volta do sol.
+fn paint_dome(m: &mut bevy::prelude::Mesh, zen: look::Rgb, hor: look::Rgb, sun: Option<look::SunAt>) {
+    let Some(bevy::mesh::VertexAttributeValues::Float32x3(pos)) = m.attribute(bevy::prelude::Mesh::ATTRIBUTE_POSITION) else { return };
+    let to_sun = sun.map(|s| -Vec3::from(s.dir));
+    let cols: Vec<[f32; 4]> = pos.iter().map(|p| {
+        let n = Vec3::from(*p) / DOME_RADIUS;
+        let mut c = if n.y >= 0.0 { look::mix(hor, zen, n.y.powf(0.55)) } else { look::mix(hor, [hor[0] * 0.55, hor[1] * 0.55, hor[2] * 0.6], (-n.y * 3.0).min(1.0)) };
+        if let (Some(s), Some(d)) = (sun, to_sun) {
+            let g = n.dot(d).max(0.0).powf(if s.moon { 64.0 } else { 10.0 }) * if s.moon { 0.15 } else { 0.9 * s.strength };
+            c = [c[0] + s.tint[0] * g, c[1] + s.tint[1] * g, c[2] + s.tint[2] * g];
+        }
+        [c[0], c[1], c[2], 1.0]
+    }).collect();
+    m.insert_attribute(bevy::prelude::Mesh::ATTRIBUTE_COLOR, cols);
+}
+
+/// A cupula do ceu anda junto com a camera ativa.
+fn dome_follow(cams: Query<(&Camera, &GlobalTransform), With<Camera3d>>, mut dome: Query<&mut Transform, With<SkyDome>>) {
+    let Ok(mut t) = dome.single_mut() else { return };
+    let Some((_, g)) = cams.iter().find(|(c, _)| c.is_active) else { return };
+    let p = g.translation();
+    if t.translation != p { t.translation = p; }
+}
+
+/// Monta o visual da camera: tonemapping, cor, brilho, vinheta, borda colorida, desfoque, neblina e ceu.
+/// Tambem serve para trocar com o jogo rodando. `visual: None` mantem o visual antigo da cena (bloom das configuracoes).
+pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::SceneSettings) {
+    let q = quality_for(world, visual);
+    let sky = world.resource::<SkyState>().sky;
+    let (_, hor, _) = colors(world);
+    let fog_c = world.resource::<SkyState>().fog.unwrap_or(hor);
+    let mut w = world.entity_mut(e);
+    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr)>();
+    // Em parte dos aparelhos Android o MSAA derruba o app (bevy#8229).
+    w.insert(if q == Quality::High && !cfg!(target_os = "android") { Msaa::Sample4 } else { Msaa::Off });
+    if let Some(end) = s.fog_end {
+        let start = s.fog_start.unwrap_or(end * 0.4).min(end - 0.01);
+        w.insert(DistanceFog { color: lin(fog_c), falloff: FogFalloff::Linear { start, end }, ..default() });
+    }
+    if sky == Sky::Atmosphere { w.insert(AtmosphereSettings::default()); }
+    let Some(v) = visual else {
+        w.insert(Tonemapping::KhronosPbrNeutral);
+        if s.bloom && q >= Quality::Medium { w.insert(Bloom { intensity: 0.09, ..Bloom::NATURAL }); }
+        world.resource_mut::<SkyState>().dirty = true;
+        return;
+    };
+    let l = v.look();
+    w.insert(match l.tonemapping {
+        Tonemap::Neutral => Tonemapping::KhronosPbrNeutral, Tonemap::Aces => Tonemapping::AcesFitted, Tonemap::Agx => Tonemapping::AgX,
+        Tonemap::Film => Tonemapping::TonyMcMapface, Tonemap::Blender => Tonemapping::BlenderFilmic, Tonemap::Reinhard => Tonemapping::Reinhard,
+        Tonemap::None => Tonemapping::None,
+    });
+    // Cor sai de graca: vai no mesmo passo do tonemapping.
+    let global = ColorGradingGlobal { exposure: l.exposure, temperature: l.temperature * 0.15, ..default() };
+    w.insert(ColorGrading::with_identical_sections(global, ColorGradingSection { saturation: l.saturation, contrast: l.contrast, ..default() }));
+    if q >= Quality::Medium {
+        if l.bloom_intensity > 0.0 {
+            let base = if l.bloom_threshold > 0.0 { Bloom::OLD_SCHOOL } else { Bloom::NATURAL };
+            w.insert(Bloom { intensity: l.bloom_intensity, prefilter: BloomPrefilter { threshold: l.bloom_threshold * 1.5, threshold_softness: 0.5 },
+                max_mip_dimension: if q == Quality::High { 512 } else { 256 }, ..base });
+        }
+        if l.vignette > 0.0 { w.insert(Vignette { intensity: l.vignette, radius: 0.85, smoothness: 2.5, ..default() }); }
+        if l.chromatic_aberration > 0.0 { w.insert(ChromaticAberration { intensity: l.chromatic_aberration * 0.03, max_samples: if q == Quality::High { 8 } else { 4 }, ..default() }); }
+        if l.depth_of_field > 0.0 {
+            w.insert(DepthOfField { mode: if q == Quality::High { DepthOfFieldMode::Bokeh } else { DepthOfFieldMode::Gaussian }, focal_distance: l.focus_distance,
+                aperture_f_stops: 8.0 - 7.6 * l.depth_of_field, max_circle_of_confusion_diameter: if q == Quality::High { 64.0 } else { 24.0 }, ..default() });
+        }
+    }
+    world.resource_mut::<SkyState>().dirty = true;
+}
+
+/// Qualidade mudou: remonta luzes, cameras e ceu.
+fn requality(world: &mut World) {
+    let Some(scene) = world.resource::<Current>().scene.clone() else { return };
+    spawn::settings(world, &scene.settings);
+    let objs: Vec<(Entity, core::GameObject)> = world.query::<(Entity, &Obj)>().iter(world).filter(|(_, o)| o.def.components.light.is_some() || o.def.components.camera.is_some()).map(|(e, o)| (e, o.def.clone())).collect();
+    for (e, o) in objs {
+        if let Some(l) = &o.components.light { spawn::light(world, e, l); }
+        if o.components.camera.is_some() { camera(world, e, o.components.visual.as_ref(), &scene.settings); }
+    }
+}
+
+/// Troca a qualidade dos efeitos com o jogo rodando.
+pub fn set_quality(world: &mut World, q: Quality) {
+    if world.resource::<QualityLevel>().0 != q { world.insert_resource(QualityLevel(q)); }
+}
+
+/// Muda a hora de todos os sois com hora do dia (`set_time_of_day` do script).
+pub fn set_time_of_day(world: &mut World, hour: f32) {
+    let es: Vec<Entity> = world.query_filtered::<Entity, With<SunClock>>().iter(world).collect();
+    for e in es {
+        let mut w = world.entity_mut(e);
+        if let Some(mut c) = w.get_mut::<SunClock>() { c.hour = hour.rem_euclid(24.0); }
+        pose_sun(&mut w);
+    }
+    world.resource_mut::<SkyState>().dirty = true;
+}
+
+/// Troca o estilo do visual da camera da cena (`set_visual` do script); com `with_hour`, o sol vai para a hora do estilo.
+pub fn set_visual(world: &mut World, v: Visual, with_hour: bool) {
+    let Some(settings) = world.resource::<Current>().scene.as_ref().map(|s| s.settings.clone()) else { return };
+    let cams: Vec<Entity> = world.query::<(Entity, &Obj)>().iter(world).filter(|(_, o)| o.def.components.camera.is_some()).map(|(e, _)| e).collect();
+    for e in cams {
+        if let Some(mut o) = world.get_mut::<Obj>(e) { o.def.components.visual = Some(v.clone()); }
+        camera(world, e, Some(&v), &settings);
+    }
+    if with_hour && let Some(h) = v.preset.hour() { set_time_of_day(world, h); }
+}
+
+/// Liga, muda ou desliga (`amount` 0) o piscar de uma luz.
+pub fn set_flicker(world: &mut World, e: Entity, kind: Flicker, speed: f32, amount: f32) {
+    let base = world.get::<Flick>(e).map(|f| f.base)
+        .or_else(|| world.get::<PointLight>(e).map(|l| l.intensity)).or_else(|| world.get::<SpotLight>(e).map(|l| l.intensity));
+    let Some(base) = base else { return };
+    let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
+    let mut w = world.entity_mut(e);
+    if kind == Flicker::None || amount <= 0.0 {
+        w.remove::<Flick>();
+        if let Some(mut p) = w.get_mut::<PointLight>() { p.intensity = base; }
+        if let Some(mut s) = w.get_mut::<SpotLight>() { s.intensity = base; }
+    } else {
+        w.insert(Flick { kind, speed, amount, seed: look::seed(&id), base });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn atmosfera_vira_degrade_fora_da_alta() {
+        assert_eq!(effective_sky(Sky::Atmosphere, Quality::High), Sky::Atmosphere);
+        assert_eq!(effective_sky(Sky::Atmosphere, Quality::Medium), Sky::Gradient);
+        assert_eq!(effective_sky(Sky::Color, Quality::Low), Sky::Color);
+    }
+
+    #[test]
+    fn hora_do_dia_gira_e_pinta_o_sol() {
+        let mut w = World::new();
+        w.init_resource::<SkyState>();
+        w.insert_resource(QualityLevel(Quality::High));
+        let e = w.spawn((Transform::default(), DirectionalLight { illuminance: 10_000.0, ..default() })).id();
+        let l = core::Light { kind: core::LightKind::Directional, color: "#ffffff".into(), intensity: 10_000.0, range: 20.0, angle: 45.0, shadows: true,
+            time_of_day: Some(17.6), day_seconds: 0.0, flicker: Flicker::None, flicker_speed: 4.0, flicker_amount: 0.5 };
+        light(&mut w, e, &l, "sol", 0.0);
+        let d = w.get::<DirectionalLight>(e).unwrap();
+        let c = d.color.to_linear();
+        assert!(c.blue < c.red * 0.7, "fim de tarde e laranja: {c:?}");
+        assert!(d.illuminance > 5_000.0 && d.illuminance < 10_000.0);
+        let fwd = w.get::<Transform>(e).unwrap().forward();
+        assert!(fwd.y < 0.0 && fwd.y > -0.3, "sol baixo: {fwd:?}");
+        set_time_of_day(&mut w, 12.0);
+        assert_eq!(w.get::<DirectionalLight>(e).unwrap().illuminance, 10_000.0);
+        assert!(w.resource::<SkyState>().dirty);
+    }
+}

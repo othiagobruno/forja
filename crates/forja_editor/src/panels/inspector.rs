@@ -24,7 +24,7 @@ fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).copied().u
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
     match c {
-        "mesh" | "model" => ph::CUBE, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
+        "mesh" | "model" => ph::CUBE, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
         "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }

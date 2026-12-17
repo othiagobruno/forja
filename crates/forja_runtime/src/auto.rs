@@ -180,7 +180,10 @@ fn finish(world: &mut World) {
     let mut a = world.remove_resource::<Auto>().unwrap();
     let missing: Vec<String> = a.shots.iter().filter(|s| !Path::new(s).is_file()).cloned().collect();
     let sim = a.ready.map(|t| t.elapsed().as_millis() as u64);
-    let timing = world.resource::<Timing>().report(a.ready.map(|t| t.duration_since(a.born).as_millis() as u64));
+    let mut timing = world.resource::<Timing>().report(a.ready.map(|t| t.duration_since(a.born).as_millis() as u64));
+    // Camera de cinema: so aparece quando a cena usa.
+    let cam = world.resource::<rig::Cost>();
+    if cam.frames > 0 { timing["camera_ms_avg"] = json!((cam.total.as_secs_f64() * 1000.0 / cam.frames as f64 * 1000.0).round() / 1000.0); }
     let rep = script::with(world, |s| {
         for m in missing { s.errors.push(format!("captura nao foi gravada: {m}")); }
         let vars: std::collections::BTreeMap<String, Value> = s.vars.iter().map(|(k, v)| (k.to_string(), rhai::serde::from_dynamic(v).unwrap_or(Value::Null))).collect();

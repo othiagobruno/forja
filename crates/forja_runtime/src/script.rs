@@ -22,6 +22,7 @@ enum Cmd {
     Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Sound(String, f32),
     Drive(String, Vec3), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
     Tween(String, tween::Kind, Vec3, f32, tween::Ease), Fade(String, f32, f32, tween::Ease), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
+    Camera(rig::Order),
 }
 /// Estado partilhado entre o motor e as funcoes de script.
 #[derive(Default)]
@@ -56,6 +57,8 @@ pub struct Shared {
     pub langs: core::lang::Langs,
     pub lang: String,
     pub lang_gen: u64,
+    /// Estado da camera de cinema, para camera_info().
+    pub cam: rig::Info,
 }
 impl Shared {
     /// 0 a 1, repetivel com a mesma semente (splitmix64).
@@ -247,6 +250,33 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("follow", |s, id: &str, to: &str, speed: Dynamic| -> () { s.obj(to)?; s.go(id, nav::Goal::Object(to.into()), Some(num(&speed)?)) });
     f!("going", |s, id: &str| -> bool { Ok(s.obj(id)?.going == Some(true)) });
     f!("stop", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Stop(id.into())); Ok(()) });
+    f!("camera_follow", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Follow(id.into(), None))); Ok(()) });
+    f!("camera_follow", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; let v = v3(&x, &y, &z)?; s.cmds.push(Cmd::Camera(rig::Order::Follow(id.into(), Some(v)))); Ok(()) });
+    f!("camera_look_at", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Look(id.into()))); Ok(()) });
+    f!("shake", |s, force: Dynamic, secs: Dynamic| -> () { let (f, t) = (num(&force)?, num(&secs)?); s.cmds.push(Cmd::Camera(rig::Order::Shake(f.clamp(0.0, 1.0), t.max(0.0)))); Ok(()) });
+    f!("camera_zoom", |s, k: Dynamic, secs: Dynamic| -> () {
+        let k = num(&k)?;
+        if k.is_nan() || k <= 0.0 { return Err("camera_zoom precisa de um valor maior que zero: 1 = normal, 2 = aproxima o dobro".into()); }
+        s.cmds.push(Cmd::Camera(rig::Order::Zoom(k, num(&secs)?)));
+        Ok(())
+    });
+    f!("camera_to", |s, id: &str, secs: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::To(id.into(), num(&secs)?, tween::smooth))); Ok(()) });
+    f!("camera_to", |s, id: &str, secs: Dynamic, ease: &str| -> () {
+        s.obj(id)?;
+        let e = tween::ease(ease).ok_or_else(|| format!("curva '{ease}' nao existe; use {}", tween::EASES))?;
+        s.cmds.push(Cmd::Camera(rig::Order::To(id.into(), num(&secs)?, e)));
+        Ok(())
+    });
+    f!("fade_screen", |s, c: &str, a: Dynamic, secs: Dynamic| -> () {
+        let Some([r, g, b, _]) = core::parse_color(c) else { return Err(format!("cor invalida '{c}', use #rrggbb").into()) };
+        s.cmds.push(Cmd::Camera(rig::Order::Fade([r, g, b], num(&a)?, num(&secs)?)));
+        Ok(())
+    });
+    f!("camera_info", |s| -> Map {
+        let c = &s.cam;
+        Ok(Map::from([("zoom".into(), (if c.zoom > 0.0 { c.zoom } else { 1.0 }).into()), ("shake".into(), c.shake.into()), ("fade".into(), c.fade.into()),
+            ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into())]))
+    });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
     f!("find_tag", |s, tag: &str| -> Array { Ok(s.objs.iter().filter(|(_, o)| o.tags.iter().any(|t| t == tag)).map(|(k, _)| k.clone().into()).collect()) });
@@ -644,6 +674,7 @@ fn apply(world: &mut World) {
             Cmd::Motor(id, v) => if let Some(e) = ent(world, &id) { joint::motor(world, e, Some(v)); },
             Cmd::RideHeight(id, h) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { c.ride_height = h.clamp(-0.5, 1.0); },
             Cmd::Sound(p, v) => fx::sound(world, &p, v, false, None),
+            Cmd::Camera(o) => rig::order(world, o),
         }
     }
     with(world, |s| s.objs = objs);

@@ -150,10 +150,23 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         if let Some(t) = c.camera.as_ref().and_then(|m| m.follow.as_ref()) && !parents.contains_key(t.as_str()) {
             add("error", "missing_target", id, format!("camera.follow aponta para '{t}', que nao existe"), "corrija o id");
         }
+        if let Some(r) = &c.camera_rig {
+            if c.camera.is_none() { add("error", "rig_without_camera", id, "camera_rig precisa de camera no mesmo objeto".into(), "adicione \"camera\": {}"); }
+            for (k, t) in [("follow", &r.follow), ("look_at", &r.look_at)] {
+                if let Some(t) = t && !parents.contains_key(t.as_str()) {
+                    add("error", "missing_target", id, format!("camera_rig.{k} aponta para '{t}', que nao existe"), "corrija o id");
+                }
+            }
+            if let (Some(a), Some(b)) = (r.min, r.max) && (0..3).any(|i| a[i] > b[i]) {
+                add("error", "rig_bounds", id, "camera_rig.min passa de camera_rig.max".into(), "troque os dois cantos");
+            }
+        }
     }
     match scene.objects.iter().filter(|o| o.active && o.components.camera.is_some()).count() {
         0 => add("error", "no_camera", "", "a cena nao tem camera ativa".into(), "crie um objeto com \"camera\": {}"),
         1 => {}
+        // Com camera_rig, as outras cameras sao pontos de vista para camera_to.
+        _ if scene.objects.iter().any(|o| o.active && o.components.camera_rig.is_some()) => {}
         _ => add("warning", "many_cameras", "", "mais de uma camera ativa; so a primeira aparece".into(), "deixe uma ativa"),
     }
     if !scene.objects.iter().any(|o| o.active && o.components.light.is_some()) && scene.objects.iter().any(|o| o.components.mesh.is_some()) {

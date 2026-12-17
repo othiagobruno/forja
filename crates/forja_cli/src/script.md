@@ -29,6 +29,14 @@ fn quebrar(x, y) {
 }
 ```
 ```rust
+// Camera de cinema: treme ao pular, aproxima no tesouro e troca de cena com fade.
+fn on_update(dt) { if just_pressed("jump") && grounded(this.id) { impulse(this.id, 0, 6, 0); shake(0.3, 0.25); } }
+fn on_collision(other) {
+    if other == "tesouro" { camera_zoom(1.6, 0.8); camera_to("cam_tesouro", 1.0); fade_screen("#000000", 1.0, 1.5); after(1.6, "proxima"); }
+}
+fn proxima() { load_scene("fase2"); }   // na fase2: fade_screen("#000000", 0.0, 0.8) ou camera_rig com fade_in
+```
+```rust
 // Idiomas: textos em idiomas/<codigo>.json.
 fn on_start() { set_text("titulo", t("fase.n", #{n: 3})); }
 ```

@@ -8,6 +8,7 @@ mod joint;
 pub mod live;
 pub mod nav;
 mod ray;
+pub mod rig;
 pub mod script;
 mod spawn;
 pub mod thrift;
@@ -107,7 +108,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, flow)
-            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, fade::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin));
+            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, fade::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin, rig::plugin));
     }
 }
 

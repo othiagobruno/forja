@@ -13,12 +13,14 @@ pub mod rhai_lex;
 pub mod script_api;
 pub mod tiles;
 pub mod validate;
+pub mod visual;
 #[cfg(feature = "watch")]
 pub mod watch;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+pub use visual::{Flicker, Quality, Sky, Tonemap, Visual, VisualPreset};
 
 pub type V3 = [f32; 3];
 
@@ -79,12 +81,30 @@ pub struct SceneSettings {
     pub ambient_brightness: f32,
     /// Distancia em que a nevoa cobre tudo. null = sem nevoa
     pub fog_end: Option<f32>,
+    /// Brilho antigo da cena. Prefira o componente visual na camera
     pub bloom: bool,
+    /// color = uma cor so; gradient = degrade ate o horizonte; atmosphere = ceu de verdade (qualidade alta)
+    #[serde(skip_serializing_if = "is_default")]
+    pub sky: Sky,
+    /// Cor do ceu na linha do horizonte (degrade). null = o ceu clareado
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub horizon_color: Option<String>,
+    /// Distancia em que a nevoa comeca. null = 40% de fog_end
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fog_start: Option<f32>,
+    /// Cor da nevoa. null = cor do horizonte, que acompanha a hora do dia
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fog_color: Option<String>,
+    /// A luz ambiente acompanha o ceu: escurece a noite e esquenta no por do sol
+    #[serde(skip_serializing_if = "is_default")]
+    pub ambient_from_sky: bool,
 }
+fn is_default<T: Default + PartialEq>(v: &T) -> bool { *v == T::default() }
 impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
-            ambient_brightness: 300.0, fog_end: None, bloom: false }
+            ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
+            ambient_from_sky: false }
     }
 }
 
@@ -138,6 +158,8 @@ components! {
     tilemap: Tilemap,
     light: Light,
     camera: Camera,
+    /// Perfil visual da camera (no mesmo objeto): tonemapping, brilho, cor, vinheta, desfoque e estilos prontos
+    visual: Visual,
     rigidbody: Rigidbody,
     collider: Collider,
     /// Carro. Precisa de rigidbody dynamic, collider e rodas como objetos filhos
@@ -330,8 +352,28 @@ pub struct Light {
     pub angle: f32,
     #[serde(default)]
     pub shadows: bool,
+    /// So directional: hora do dia, de 0 a 24 (6 nasce, 12 meio-dia, 18 se poe). Gira o sol e muda a cor; a
+    /// rotacao Y do objeto escolhe de onde ele nasce. null = o sol fica na rotacao do objeto
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_of_day: Option<f32>,
+    /// Segundos para passar um dia inteiro (com time_of_day). 0 = a hora fica parada
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub day_seconds: f32,
+    /// Luz que pisca: torch (tocha), pulse (pulsar) ou broken (falhando)
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub flicker: Flicker,
+    /// Vezes por segundo que a luz pisca
+    #[serde(default = "flicker_speed", skip_serializing_if = "is_flicker_speed")]
+    pub flicker_speed: f32,
+    /// Quanto a luz cai ao piscar: 0 = parada, 1 = apaga de vez
+    #[serde(default = "half", skip_serializing_if = "is_half")]
+    pub flicker_amount: f32,
 }
 fn range() -> f32 { 20.0 }
+fn is_zero_f(v: &f32) -> bool { *v == 0.0 }
+fn flicker_speed() -> f32 { 4.0 }
+fn is_flicker_speed(v: &f32) -> bool { *v == 4.0 }
+fn is_half(v: &f32) -> bool { *v == 0.5 }
 fn angle() -> f32 { 45.0 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]

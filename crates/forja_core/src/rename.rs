@@ -13,6 +13,7 @@ pub fn check_name(name: &str) -> Result<(), String> {
 pub fn refs(o: &mut GameObject, f: &mut impl FnMut(&mut String)) {
     let c = &mut o.components;
     if let Some(t) = c.camera.as_mut().and_then(|c| c.follow.as_mut()) { f(t); }
+    if let Some(r) = c.camera_rig.as_mut() { for t in r.follow.iter_mut().chain(r.look_at.iter_mut()) { f(t); } }
     if let Some(t) = c.joint.as_mut().and_then(|j| j.to.as_mut()) { f(t); }
     for w in c.vehicle.iter_mut().flat_map(|v| &mut v.wheels) { f(&mut w.object); }
 }

@@ -205,7 +205,9 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         if let Some(end) = settings.fog_end {
             w.insert(DistanceFog { color: color(&settings.sky_color), falloff: FogFalloff::Linear { start: end * 0.4, end }, ..default() });
         }
-        if let Some(t) = &k.follow { w.insert(fx::Follow { target: t.clone(), speed: k.follow_speed, offset: None }); }
+        // A camera de cinema substitui o seguir simples.
+        if let Some(r) = &c.camera_rig { w.insert(rig::Rig::new(r.clone())); }
+        else if let Some(t) = &k.follow { w.insert(fx::Follow { target: t.clone(), speed: k.follow_speed, offset: None }); }
     }
     let shape = match collider_model(&c) {
         Some((path, fit)) => hull::collider(world, path, fit),
