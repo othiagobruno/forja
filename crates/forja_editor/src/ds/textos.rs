@@ -62,7 +62,7 @@ pub mod add {
     /// `add.mapa_blocos`
     pub const MAPA_BLOCOS: Txt = Txt(["Mapa de blocos", "Mapa de blocos"]);
     /// `add.terreno`
-    pub const TERRENO: Txt = Txt(["Terreno", "Terreno"]);
+    pub const TERRENO: Txt = Txt(["Terreno", "Terrain"]);
     /// `add.grupo.dois_d`
     pub const GRUPO_DOIS_D: Txt = Txt(["2D", "2D"]);
     /// `add.grupo.mundo`
@@ -546,19 +546,21 @@ pub mod campo {
     /// `campo.turn`
     pub const TURN: Txt = Txt(["Vira sozinho", "Vira sozinho"]);
     /// `campo.heightmap`
-    pub const HEIGHTMAP: Txt = Txt(["Relevo", "Relevo"]);
-    /// `campo.max_height`
-    pub const MAX_HEIGHT: Txt = Txt(["Altura máxima", "Altura máxima"]);
+    pub const HEIGHTMAP: Txt = Txt(["Relevo", "Height map"]);
     /// `campo.layers`
-    pub const LAYERS: Txt = Txt(["Texturas", "Texturas"]);
+    pub const LAYERS: Txt = Txt(["Texturas", "Textures"]);
     /// `campo.splatmap`
-    pub const SPLATMAP: Txt = Txt(["Pintura", "Pintura"]);
+    pub const SPLATMAP: Txt = Txt(["Pintura", "Paint mask"]);
     /// `campo.texture_scale`
-    pub const TEXTURE_SCALE: Txt = Txt(["Repetição", "Repetição"]);
-    /// `campo.lod_levels`
-    pub const LOD_LEVELS: Txt = Txt(["Versões", "Versões"]);
+    pub const TEXTURE_SCALE: Txt = Txt(["Repetição", "Repeat every"]);
+    /// `campo.levels`
+    pub const LEVELS: Txt = Txt(["Versões", "Versions"]);
+    /// `campo.model`
+    pub const MODEL: Txt = Txt(["Modelo", "Model"]);
+    /// `campo.distance`
+    pub const DISTANCE: Txt = Txt(["Distância", "Distance"]);
     /// `campo.lod_distance`
-    pub const LOD_DISTANCE: Txt = Txt(["Distância", "Distância"]);
+    pub const LOD_DISTANCE: Txt = Txt(["Detalhe até", "Detail up to"]);
     /// `campo.slice`
     pub const SLICE: Txt = Txt(["Borda fixa", "Borda fixa"]);
     /// `campo.corner_radius`
@@ -1060,9 +1062,9 @@ pub mod comp {
     /// `comp.nav_agent`
     pub const NAV_AGENT: Txt = Txt(["Acha caminho", "Acha caminho"]);
     /// `comp.terrain`
-    pub const TERRAIN: Txt = Txt(["Terreno", "Terreno"]);
+    pub const TERRAIN: Txt = Txt(["Terreno", "Terrain"]);
     /// `comp.lod`
-    pub const LOD: Txt = Txt(["Versões leves", "Versões leves"]);
+    pub const LOD: Txt = Txt(["Versões leves", "Lighter versions"]);
     /// `comp.image`
     pub const IMAGE: Txt = Txt(["Imagem na tela", "Imagem na tela"]);
     /// `comp.panel`
@@ -1214,11 +1216,17 @@ pub mod conserto {
     /// `conserto.desconhecido`
     pub const DESCONHECIDO: Txt = Txt(["{conserto original}", "{conserto original}"]);
     /// `conserto.heightmap_missing`
-    pub const HEIGHTMAP_MISSING: Txt = Txt(["Escolha uma imagem em tons de cinza no campo Relevo.", "Escolha uma imagem em tons de cinza no campo Relevo."]);
+    pub const HEIGHTMAP_MISSING: Txt = Txt(["Escolha uma imagem em tons de cinza no campo Relevo.", "Pick a grayscale image in the Height map field."]);
+    /// `conserto.terrain_value`
+    pub const TERRAIN_VALUE: Txt = Txt(["Use largura e profundidade maiores que zero.", "Use a width and depth greater than zero."]);
+    /// `conserto.terrain_layers`
+    pub const TERRAIN_LAYERS: Txt = Txt(["Deixe de 1 a 4 texturas.", "Keep 1 to 4 textures."]);
+    /// `conserto.terrain_alone`
+    pub const TERRAIN_ALONE: Txt = Txt(["Ponha o outro componente em um objeto separado.", "Move the other component to a separate object."]);
     /// `conserto.nav_no_ground`
     pub const NAV_NO_GROUND: Txt = Txt(["Ponha Colisão no chão, sem Corpo físico ou com ele Parado.", "Ponha Colisão no chão, sem Corpo físico ou com ele Parado."]);
     /// `conserto.lod_without_model`
-    pub const LOD_WITHOUT_MODEL: Txt = Txt(["Adicione um Modelo 3D ou remova as Versões leves.", "Adicione um Modelo 3D ou remova as Versões leves."]);
+    pub const LOD_WITHOUT_MODEL: Txt = Txt(["Adicione um Modelo 3D ou remova as Versões leves.", "Add a 3D Model or remove Lighter versions."]);
     /// `conserto.unknown_animation`
     pub const UNKNOWN_ANIMATION: Txt = Txt(["Escolha uma animação da lista no Inspetor.", "Escolha uma animação da lista no Inspetor."]);
     /// `conserto.tilemap_value`
@@ -2112,11 +2120,17 @@ pub mod problema {
     /// `problema.desconhecido`
     pub const DESCONHECIDO: Txt = Txt(["{mensagem original}", "{mensagem original}"]);
     /// `problema.heightmap_missing`
-    pub const HEIGHTMAP_MISSING: Txt = Txt(["{objeto} é um terreno sem a imagem de relevo.", "{objeto} é um terreno sem a imagem de relevo."]);
+    pub const HEIGHTMAP_MISSING: Txt = Txt(["{objeto} é um terreno sem a imagem de relevo.", "{objeto} is a terrain without a height map."]);
+    /// `problema.terrain_value`
+    pub const TERRAIN_VALUE: Txt = Txt(["{objeto} tem um tamanho inválido no Terreno.", "{objeto} has an invalid size in Terrain."]);
+    /// `problema.terrain_layers`
+    pub const TERRAIN_LAYERS: Txt = Txt(["{objeto} tem mais de 4 texturas no Terreno.", "{objeto} has more than 4 textures in Terrain."]);
+    /// `problema.terrain_alone`
+    pub const TERRAIN_ALONE: Txt = Txt(["{objeto} tem Terreno junto com Forma 3D, Modelo 3D ou Mapa de blocos.", "{objeto} has Terrain together with a 3D Shape, 3D Model or Tile map."]);
     /// `problema.nav_no_ground`
     pub const NAV_NO_GROUND: Txt = Txt(["{objeto} acha caminho, mas não há chão parado com Colisão para andar.", "{objeto} acha caminho, mas não há chão parado com Colisão para andar."]);
     /// `problema.lod_without_model`
-    pub const LOD_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Versões leves sem Modelo 3D.", "{objeto} tem Versões leves sem Modelo 3D."]);
+    pub const LOD_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Versões leves sem Modelo 3D.", "{objeto} has Lighter versions but no 3D Model."]);
     /// `problema.unknown_animation`
     pub const UNKNOWN_ANIMATION: Txt = Txt(["{objeto} pede uma animação que não existe.", "{objeto} pede uma animação que não existe."]);
     /// `problema.tilemap_value`
@@ -3249,12 +3263,13 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.turn", campo::TURN),
     ("comp.terrain", comp::TERRAIN),
     ("campo.heightmap", campo::HEIGHTMAP),
-    ("campo.max_height", campo::MAX_HEIGHT),
     ("campo.layers", campo::LAYERS),
     ("campo.splatmap", campo::SPLATMAP),
     ("campo.texture_scale", campo::TEXTURE_SCALE),
     ("comp.lod", comp::LOD),
-    ("campo.lod_levels", campo::LOD_LEVELS),
+    ("campo.levels", campo::LEVELS),
+    ("campo.model", campo::MODEL),
+    ("campo.distance", campo::DISTANCE),
     ("campo.lod_distance", campo::LOD_DISTANCE),
     ("comp.image", comp::IMAGE),
     ("campo.slice", campo::SLICE),
@@ -3314,6 +3329,12 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("console.musica", console::MUSICA),
     ("problema.heightmap_missing", problema::HEIGHTMAP_MISSING),
     ("conserto.heightmap_missing", conserto::HEIGHTMAP_MISSING),
+    ("problema.terrain_value", problema::TERRAIN_VALUE),
+    ("conserto.terrain_value", conserto::TERRAIN_VALUE),
+    ("problema.terrain_layers", problema::TERRAIN_LAYERS),
+    ("conserto.terrain_layers", conserto::TERRAIN_LAYERS),
+    ("problema.terrain_alone", problema::TERRAIN_ALONE),
+    ("conserto.terrain_alone", conserto::TERRAIN_ALONE),
     ("problema.nav_no_ground", problema::NAV_NO_GROUND),
     ("conserto.nav_no_ground", conserto::NAV_NO_GROUND),
     ("problema.lod_without_model", problema::LOD_WITHOUT_MODEL),

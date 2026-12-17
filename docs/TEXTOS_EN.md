@@ -335,3 +335,24 @@ em etapas.
 | `estilo.da_biblioteca` | From the library | |
 | `estilo.copiado` | {nome} copied to styles/ | |
 | `cena.dica_caminhos` | Drag the points (Shift moves up and down). Click a line to add a point. Delete removes the chosen point. | |
+| `comp.terrain` | Terrain | |
+| `campo.heightmap` | Height map | |
+| `campo.layers` | Textures | |
+| `campo.splatmap` | Paint mask | |
+| `campo.texture_scale` | Repeat every | |
+| `campo.lod_distance` | Detail up to | |
+| `comp.lod` | Lighter versions | |
+| `campo.levels` | Versions | |
+| `campo.model` | Model | |
+| `campo.distance` | Distance | |
+| `add.terreno` | Terrain | |
+| `problema.heightmap_missing` | {objeto} is a terrain without a height map. | |
+| `conserto.heightmap_missing` | Pick a grayscale image in the Height map field. | |
+| `problema.terrain_value` | {objeto} has an invalid size in Terrain. | |
+| `conserto.terrain_value` | Use a width and depth greater than zero. | |
+| `problema.terrain_layers` | {objeto} has more than 4 textures in Terrain. | |
+| `conserto.terrain_layers` | Keep 1 to 4 textures. | |
+| `problema.terrain_alone` | {objeto} has Terrain together with a 3D Shape, 3D Model or Tile map. | |
+| `conserto.terrain_alone` | Move the other component to a separate object. | |
+| `problema.lod_without_model` | {objeto} has Lighter versions but no 3D Model. | |
+| `conserto.lod_without_model` | Add a 3D Model or remove Lighter versions. | |

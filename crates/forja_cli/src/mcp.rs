@@ -320,6 +320,9 @@ impl Forja {
     #[tool(description = "Materiais prontos (ouro, prata, ferro, cromado, plastico, borracha, vidro, grama, terra, areia, pedra, neve, madeira, tabuas, tijolo, concreto, asfalto, azulejo, lava...): os do projeto e os da biblioteca, com nome na tela e valores. Aplique pelo nome no scene_edit: \"mesh\": {\"material\": \"brick\"} numa forma ou \"materials\": {\"*\": \"gold\"} num modelo; o preset e a textura vao para o projeto so na primeira vez.", annotations(read_only_hint = true))]
     async fn material_list(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("material_list", a.project, api::materials) }
 
+    #[tool(description = "Estilos e temas de tela (botao principal, secundario, perigo, vazado, redondo e com moldura; painel; cartao; barra; selo; campo de texto; aba; titulo; texto) e os temas light e dark: os do projeto (styles/) e os da biblioteca, com nome na tela, para que item servem e valores. Use pelo nome no campo style de qualquer item de tela no scene_edit; a copia vai para o projeto so na primeira vez.", annotations(read_only_hint = true))]
+    async fn style_list(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("style_list", a.project, api::styles) }
+
     #[tool(description = "Idiomas do jogo: textos de cada idioma, chaves que faltam traduzir por idioma e chaves usadas (@chave na tela, t(\"chave\") no script) que nao existem em nenhum.", annotations(read_only_hint = true))]
     async fn languages(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("languages", a.project, api::languages) }
 

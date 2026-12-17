@@ -24,7 +24,7 @@ fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).map_or(o, 
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
     match c {
-        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
+        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "terrain" => ph::MOUNTAINS, "lod" => ph::STACK_SIMPLE, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
         "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "shader" => ph::PAINT_BRUSH, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }
@@ -32,7 +32,7 @@ pub fn glyph(c: &str) -> &'static str {
 /// Valores iniciais de um componente novo, so com o que e obrigatorio.
 pub fn initial(c: &str) -> Value {
     match c {
-        "mesh" => json!({"shape": "box"}), "model" => json!({"path": ""}), "sprite" => json!({"image": ""}), "tilemap" => json!({"image": "", "map": ["0"]}), "light" => json!({"kind": "point", "intensity": 100000}),
+        "mesh" => json!({"shape": "box"}), "model" => json!({"path": ""}), "sprite" => json!({"image": ""}), "tilemap" => json!({"image": "", "map": ["0"]}), "terrain" => json!({"heightmap": ""}), "lod" => json!({"levels": []}), "light" => json!({"kind": "point", "intensity": 100000}),
         "rigidbody" => json!({"kind": "dynamic"}), "script" => json!({"path": ""}), "audio" => json!({"path": ""}), "text" => json!({"text": "Texto", "anchor": "center"}),
         "button" => json!({"action": "jump", "label": "Pular", "anchor": "bottom_right", "offset": [-24, -26]}),
         "joystick" => json!({"action": "move", "anchor": "bottom_left", "offset": [22, -18]}),
@@ -508,7 +508,7 @@ fn put(comps: &mut Map<String, Value>, name: &str, value: Option<Value>, kids: &
     }
     comps.insert(name.into(), v);
 }
-fn item_name(list: &str) -> &str { match list { "wheels" => "Roda", "animations" => "Animação", "chains" => "Corrente", _ => "Item" } }
+fn item_name(list: &str) -> &str { match list { "wheels" => "Roda", "animations" => "Animação", "chains" => "Corrente", "layers" => "Textura", "levels" => "Versão", _ => "Item" } }
 /// Lista de itens com campos proprios, como as rodas do carro.
 fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, name: &str, f: &Files) -> bool {
     let mut a = v.get(name).and_then(Value::as_array).cloned().unwrap_or_default();
@@ -526,7 +526,9 @@ fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, nam
     if let Some(i) = gone { a.remove(i); ch = true; }
     if ui.button((icon(ph::PLUS), "Adicionar")).clicked() {
         let free = f.kids.iter().find(|k| !a.iter().any(|x| x["object"] == json!(k))).cloned().unwrap_or_default();
-        a.push(match name { "animations" => json!({"name": format!("animacao_{}", a.len() + 1), "from": 0, "to": 0}), "chains" => json!({"bone": "RightHand"}), _ => json!({"object": free}) });
+        a.push(match name { "animations" => json!({"name": format!("animacao_{}", a.len() + 1), "from": 0, "to": 0}), "chains" => json!({"bone": "RightHand"}), "layers" => json!({"texture": ""}),
+            // Cada versao nova comeca ao dobro da anterior.
+            "levels" => json!({"model": "", "distance": a.last().and_then(|l| l["distance"].as_f64()).map_or(30.0, |d| d * 2.0)}), _ => json!({"object": free}) });
         ch = true;
     }
     if ch { v.insert(name.into(), Value::Array(a)); }
@@ -564,6 +566,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
             let on = v.get(name).is_some_and(|x| !x.is_null());
             if name == "map" { map_size(ui, v); return; }
             if name == "animation" { changed |= clips(ui, v, owner, f); return; }
+            if name == "style" { changed |= style_pick(ui, v, owner, f); return; }
             if name == "animation_set" { changed |= active_set(ui, v); return; }
             // Texto opcional (alvo, acao, id): sem chave; vazio e "sem valor" e sai do arquivo. Gravar "" quebrava
             // a validacao (missing_target) e o jogo nem rodava.
@@ -599,6 +602,45 @@ fn map_size(ui: &mut Ui, v: &Map<String, Value>) {
     let rows: Vec<&str> = v.get("map").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
     let w = rows.iter().map(|r| r.chars().count()).max().unwrap_or(0);
     ui.label(RichText::new(format!("{w} × {} blocos", rows.len())).size(text::SMALL).color(color::TEXT_MUTED));
+}
+/// Texto do catalogo pela chave inteira, com o texto de reserva enquanto a chave nao existe.
+fn txt<'a>(key: &str, pt: &'a str, en: &'a str) -> &'a str { NAMES.get(key).map_or(if crate::ds::textos::idioma() == 1 { en } else { pt }, |t| t.get()) }
+/// Estilo de um item de tela (docs/KIT_TELAS.md): os do projeto (styles/) primeiro, depois os da biblioteca, com o
+/// nome na tela do proprio arquivo. Escolher um da biblioteca copia o arquivo (e a imagem e os temas que ele usa)
+/// para styles/ do projeto, so o que falta; a copia do projeto nunca e trocada.
+fn style_pick(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -> bool {
+    use forja_core::style;
+    let lang = if crate::ds::textos::idioma() == 1 { "en" } else { "pt" };
+    let (book, _) = style::Book::load(f.root);
+    let fits = |s: &style::Style| s.for_items.is_empty() || s.for_items.iter().any(|x| x == owner);
+    let mine = |k: &str| book.own.contains(k);
+    let lib_tag = txt("estilo.da_biblioteca", "Da biblioteca", "From library");
+    let mut keys: Vec<(String, String)> = vec![("".into(), txt("estilo.nenhum", "Sem estilo", "No style").into())];
+    for own in [true, false] {
+        for (k, st) in book.styles.iter().filter(|(k, st)| mine(k) == own && fits(st)) {
+            let t = st.title(k, lang);
+            keys.push((k.clone(), if own { t } else { format!("{t} · {lib_tag}") }));
+        }
+    }
+    let mut pick = v.get("style").and_then(Value::as_str).unwrap_or("").to_string();
+    // Estilo escrito a mao que nao esta na lista (outro item, nome errado): aparece como esta.
+    if !pick.is_empty() && !keys.iter().any(|(k, _)| *k == pick) { keys.push((pick.clone(), pick.clone())); }
+    let names: Vec<(&str, &str)> = keys.iter().map(|(k, t)| (k.as_str(), t.as_str())).collect();
+    let err_id = egui::Id::new(("estilo-aviso", owner));
+    if !Select::new(egui::Id::new((owner, "style")), &mut pick, &names).show(ui).changed() {
+        if let Some(e) = ui.ctx().data(|d| d.get_temp::<String>(err_id)) { ui.label(RichText::new(e).size(text::SMALL).color(color::TEXT_MUTED)); }
+        return false;
+    }
+    if pick.is_empty() { v.shift_remove("style"); return true; }
+    if !f.root.as_os_str().is_empty() && !mine(&pick) {
+        match style::install(f.root, &pick) {
+            Ok(r) if !r.created.is_empty() => { ui.ctx().data_mut(|d| d.insert_temp(err_id, crate::ds::textos::preencher(txt("estilo.copiado", "{nome} copiado para styles/", "{nome} copied to styles/"), &[("nome", &r.name)]))); }
+            Ok(_) => ui.ctx().data_mut(|d| d.remove::<String>(err_id)),
+            Err(e) => { ui.ctx().data_mut(|d| d.insert_temp(err_id, e)); return false; }
+        }
+    }
+    v.insert("style".into(), json!(pick));
+    true
 }
 /// Escolha da animacao pelo nome: do arquivo do modelo, ou da lista do sprite.
 fn clips(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -> bool {
@@ -742,7 +784,7 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
         _ if name.ends_with("color") || name.starts_with("color_") => color(ui, x),
         _ => {
             let exts: &[&str] = match (owner, name) {
-                ("script", "path") => &["rhai"], ("shader", "path") => &["wgsl"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") => &["png", "jpg", "jpeg"], _ => &[],
+                ("script", "path") => &["rhai"], ("shader", "path") => &["wgsl"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") | ("terrain", "heightmap" | "splatmap") => &["png", "jpg", "jpeg"], ("levels", "model") => &["glb", "gltf"], _ => &[],
             };
             let objects = matches!(name, "follow" | "object" | "to" | "look_at" | "focus" | "target");
             if objects || !exts.is_empty() {

@@ -942,13 +942,14 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `campo.turn` | Vira sozinho | a frente acompanha o movimento |
 | `comp.terrain` | Terreno | |
 | `campo.heightmap` | Relevo | imagem em tons de cinza: claro = alto |
-| `campo.max_height` | Altura máxima | metros |
 | `campo.layers` | Texturas | 2 a 4 |
 | `campo.splatmap` | Pintura | imagem que diz onde vai cada textura |
 | `campo.texture_scale` | Repetição | metros por repetição da textura |
 | `comp.lod` | Versões leves | modelo mais simples de longe |
-| `campo.lod_levels` | Versões | modelo + distância |
-| `campo.lod_distance` | Distância | metros da câmera |
+| `campo.levels` | Versões | lista: modelo + distância |
+| `campo.model` | Modelo | arquivo .glb de uma versão leve |
+| `campo.distance` | Distância | metros da câmera (versão leve e corte de câmera) |
+| `campo.lod_distance` | Detalhe até | terreno: metros da câmera; cada degrau mais simples fica ao dobro |
 | `comp.image` | Imagem na tela | tela do jogo |
 | `campo.slice` | Borda fixa | pixels da borda que não esticam (9 fatias) |
 | `comp.panel` | Painel na tela | |
@@ -1018,12 +1019,18 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 
 ### 20.4 Problemas e como resolver
 
-Códigos de `validate` já existentes para animação, mapa de blocos e caminhos; os de terreno e versões leves ainda são propostas.
+Códigos de `validate` já existentes para animação, mapa de blocos e caminhos; terreno e versões leves (Sabrina, peça 10) também.
 
 | Chave | Texto | Obs. |
 |---|---|---|
 | `problema.heightmap_missing` | {objeto} é um terreno sem a imagem de relevo. | |
 | `conserto.heightmap_missing` | Escolha uma imagem em tons de cinza no campo Relevo. | |
+| `problema.terrain_value` | {objeto} tem um tamanho inválido no Terreno. | |
+| `conserto.terrain_value` | Use largura e profundidade maiores que zero. | |
+| `problema.terrain_layers` | {objeto} tem mais de 4 texturas no Terreno. | |
+| `conserto.terrain_layers` | Deixe de 1 a 4 texturas. | |
+| `problema.terrain_alone` | {objeto} tem Terreno junto com Forma 3D, Modelo 3D ou Mapa de blocos. | |
+| `conserto.terrain_alone` | Ponha o outro componente em um objeto separado. | |
 | `problema.nav_no_ground` | {objeto} acha caminho, mas não há chão parado com Colisão para andar. | |
 | `conserto.nav_no_ground` | Ponha Colisão no chão, sem Corpo físico ou com ele Parado. | |
 | `problema.lod_without_model` | {objeto} tem Versões leves sem Modelo 3D. | |

@@ -31,13 +31,15 @@ pub fn guide(topic: &str) -> Res {
         "run" => schema(schemars::schema_for!(RunPlan)),
         "video" => json!(include_str!("video.md")),
         "mixamo" | "models" => json!(include_str!("mixamo.md")),
+        // Formato dos arquivos de estilo e tema de tela (styles/), com a descricao de cada campo.
+        "styles" | "style" => json!({"style_file": schema(schemars::schema_for!(forja_core::style::Style)), "theme_file": schema(schemars::schema_for!(forja_core::style::Theme)), "doc": "styles/<nome>.style.json e styles/<nome>.theme.json; veja style_list"}),
         // Mesmo texto das skills do repositorio (skills/): configurar, gerar e montar o pipeline do app.
         "app" => json!(include_str!("../../../skills/forja-app/SKILL.md")),
         "build" => json!(include_str!("../../../skills/forja-build/SKILL.md")),
         "ci" => json!(include_str!("../../../skills/forja-ci/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, mixamo, app, build, ci ou um componente: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, mixamo, styles, app, build, ci ou um componente: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();
@@ -103,6 +105,8 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
     let mut installed = vec![];
     material_lib::check_names(root, &patches)?;
     for p in &mut patches { installed.extend(material_lib::expand(root, p, &|n| material_lib::library_texture(n).map(<[u8]>::to_vec))?); }
+    // Estilo de tela da biblioteca ("style": "button_primary"): o arquivo, a imagem e os temas vao para styles/ so na primeira vez.
+    installed.extend(forja_core::style::install_used(root, &patches)?);
     let (created, changed) = ops::upsert(&mut s, &patches)?;
     if let Some(p) = e.settings {
         let mut v = json!(s.settings);
@@ -167,6 +171,15 @@ pub fn materials(root: &Path) -> Res {
     let (_, errors) = material_lib::read_project(root);
     Ok(json!({"materials": material_lib::list(root), "errors": errors,
         "how": "aplique com scene_edit: \"mesh\": {\"material\": \"brick\"} numa forma, ou \"materials\": {\"*\": \"gold\"} (ou o nome de uma parte) num modelo. Copia o preset e a textura para o projeto so na primeira vez; materials/<nome>.material.json do projeto pode ser editado e vale para o jogo."}))
+}
+
+pub fn styles(root: &Path) -> Res {
+    ops::load_project(root)?;
+    let (book, errors) = forja_core::style::Book::load(root);
+    let styles: Vec<Value> = book.styles.iter().map(|(k, s)| json!({"name": k, "names": s.names, "for": s.for_items, "in_project": book.own.contains(k), "in_library": forja_core::style::library_file(k).is_some(), "style": s})).collect();
+    let themes: Vec<Value> = book.themes.iter().map(|(k, t)| json!({"name": k, "names": t.names, "in_project": book.own.contains(&format!("{k}.theme")), "colors": t.colors})).collect();
+    Ok(json!({"styles": styles, "themes": themes, "start_theme": book.start_theme(), "errors": errors,
+        "how": "use pelo nome no campo style de qualquer item de tela no scene_edit (\"button\": {\"action\": \"jogar\", \"style\": \"button_primary\"}); o estilo, a imagem e os temas da biblioteca vao para styles/ so na primeira vez. Estilo proprio: crie styles/<nome>.style.json (formato no guide topic styles). Cores \"$nome\" vem do tema; no script, set_theme(\"dark\"), set_style(id, nome) e set_enabled(id, ligado)."}))
 }
 
 pub fn languages(root: &Path) -> Res {

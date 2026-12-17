@@ -397,6 +397,25 @@ pub fn install(root: &Path, name: &str) -> Result<Installed, String> {
     Ok(out)
 }
 
+/// Confere os estilos pedidos numa edicao de cena (`"button": {"style": "button_primary"}` em qualquer item de
+/// tela) e copia da biblioteca so o que falta. Um nome errado recusa a edicao inteira antes de copiar qualquer
+/// arquivo. Devolve os arquivos criados.
+pub fn install_used(root: &Path, patches: &[serde_json::Value]) -> Result<Vec<String>, String> {
+    let (book, _) = Book::load(root);
+    let mut want = vec![];
+    for p in patches {
+        let id = p["id"].as_str().unwrap_or("");
+        for (comp, c) in p["components"].as_object().into_iter().flatten() {
+            let Some(n) = c.get("style").and_then(serde_json::Value::as_str) else { continue };
+            if book.find(n).is_none() { return Err(format!("objeto '{id}', {comp}.style: {}", book.missing(n))); }
+            want.push(n.to_string());
+        }
+    }
+    let mut created = vec![];
+    for n in want { created.extend(install(root, &n)?.created); }
+    Ok(created)
+}
+
 /// Nomes de estilo usados numa cena (objeto, componente, estilo): o campo `style` de qualquer item de tela.
 pub fn scene_styles(scene: &crate::Scene) -> Vec<(String, String, String)> {
     let mut v = vec![];
