@@ -253,6 +253,8 @@ fn goto_bar(ui: &mut egui::Ui, v: &mut View, src: &str) -> Option<usize> {
         if std::mem::take(&mut v.focus_bar) { r.request_focus(); }
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
             if let Ok(n) = line.trim().parse::<usize>() { at = Some(line_start(src, n)); }
+            // O codigo ganha o foco neste mesmo quadro: sem consumir, o Enter vira linha nova la.
+            ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
             close = true;
         }
         if ui.input(|i| i.key_pressed(Key::Escape)) { close = true; }
