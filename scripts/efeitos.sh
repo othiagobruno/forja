@@ -11,7 +11,7 @@ OUT="${1:-/tmp/forja-efeitos}"
 FRAMES="${FRAMES:-300}"
 BIN="${BIN:-debug}"
 mkdir -p "$OUT"
-[ -n "$NOBUILD" ] || { [ "$BIN" = release ] && cargo build -q --release -p forja_cli -p forja_player || cargo build -q -p forja_cli -p forja_player; }
+[ -n "$NOBUILD" ] || { [ "$BIN" = release ] && sh scripts/fila.sh cargo build -q --release -p forja_cli -p forja_player || sh scripts/fila.sh cargo build -q -p forja_cli -p forja_player; }
 F="target/$BIN/forja"
 
 run() { # nome qualidade visual hora

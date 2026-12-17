@@ -20,7 +20,7 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 | 6 | Partículas definidas por dados do projeto (`particles/*.json`, todos os parâmetros abertos); biblioteca neutra copiada para o projeto | Sabrina | pronto |
 | 7 | Veículo configurável: rodas (raio, largura, cambagem, suspensão, aderência, tração, direção), motor e marchas por curva, forças e aderência pelo script, juntas para engatar objetos, equilíbrio de 2 rodas | Dev Senior | pronto |
 | 8 | Grafo de caminhos com seguir caminho, desvio e prioridade; reaproveitar objetos (pool); calcular só perto da câmera | Dev Senior | pronto |
-| 9 | Som: tom e volume por som tocando, misturar laços, música lida do arquivo aos poucos com troca suave, canais de volume | Dev Senior | a fazer |
+| 9 | Som: tom e volume por som tocando, misturar laços, música lida do arquivo aos poucos com troca suave, canais de volume | Dev Senior | pronto |
 | 10 | Terreno por imagem de relevo com texturas misturadas; LOD por distância | Sabrina | a fazer |
 | 11 | Câmera presa a um objeto com deslocamento, órbita por toque, câmera livre, câmera desenhando numa imagem da tela, foto da tela (`screenshot`) | Renan | pronto |
 | 12 | Animação: retarget entre modelos, conjuntos de animação trocáveis, IK de 2 ossos | Heitor | pronto (prova em `testes/animacao`) |
@@ -31,6 +31,7 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 | 17 | Jogo grande: texturas comprimidas, pacotes extras de arquivos, carregar sob demanda | Mateus | a fazer |
 | 18 | Prova de escala com um projeto gerado grande (muitos modelos, texturas e sons) | Thaís | pronto: `forja bench midia`, `scripts/bench-midia.sh` (suíte `escala` no editor), medidas em docs/BENCH.md |
 | 19 | Critérios de aceite em termos genéricos e textos PT/EN | Lara | pronto |
+| 20 | Cena montada pela câmera: desenhar só o que a câmera vê (recorte pela visão em todo tipo de objeto, recorte do que está escondido atrás de outro onde a placa aguenta), cena em regiões carregadas e soltas pela distância em segundo plano, objetos longe dormem (física, script, animação) | André (motor), Thaís (prova) | a fazer |
 
 ## Onde fica a prova
 Só cenas de teste neutras, com nomes genéricos ("veiculo", "materiais", "telas", "som", "camera"). Os jogos de

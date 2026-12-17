@@ -59,7 +59,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
         .add_plugins(ScheduleRunnerPlugin::run_loop(Duration::ZERO))
         .insert_resource(TimeUpdateStrategy::FixedTimesteps(1))
         .insert_resource(Screen(Vec2::new(plan.screen[0] as f32, plan.screen[1] as f32)))
-        .insert_resource(Sandbox)
+        .insert_resource(Sandbox).insert_resource(sound::SoundRoot(project.into()))
         .insert_resource(SceneOverride(plan.scene.clone()))
         .add_plugins(ForjaPlugin);
     // FORJA_PERF=1: tempo por fase do quadro no relatorio (timing.fases).
@@ -75,13 +75,17 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
     script::set_langs(app.world(), langs, plan.language.as_deref());
     for e in &plan.inputs { if let InputEvent::Key { key, .. } = e && key_code(key).is_none() { script::error(app.world(), format!("inputs: tecla '{key}' nao existe (use KeyW, ArrowUp, Space...)")); } }
     if let Some(q) = plan.quality { app.insert_resource(visual::QualityLevel(q)); }
+    if plan.audio || plan.video.is_some() {
+        let _ = std::fs::create_dir_all(out);
+        if let Err(e) = app.world_mut().resource_mut::<sound::Sounds>().record(&out.join("audio.wav")) { script::error(app.world(), format!("audio.wav: {e}")); }
+    }
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0 })
         .add_systems(First, inject)
         .init_resource::<Timing>()
         .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
-        .add_systems(Last, step);
+        .add_systems(Last, step.after(sound::tend));
     app.run().is_success()
 }
 
@@ -255,6 +259,7 @@ fn finish(world: &mut World) {
     let anims: std::collections::BTreeMap<String, String> = world.query::<(&Obj, &anim::Anim)>().iter(world).filter(|(_, a)| !a.name.is_empty()).map(|(o, a)| (o.def.id.clone(), a.name.clone())).collect();
     let scene = world.resource::<Current>().name.clone();
     let mut a = world.remove_resource::<Auto>().unwrap();
+    let audio = world.resource_mut::<sound::Sounds>().report();
     let missing: Vec<String> = a.shots.iter().filter(|s| !Path::new(s).is_file()).cloned().collect();
     let sim = a.ready.map(|t| t.elapsed().as_millis() as u64);
     let mut timing = world.resource::<Timing>().report(a.ready.map(|t| t.duration_since(a.born).as_millis() as u64));
@@ -277,6 +282,8 @@ fn finish(world: &mut World) {
             "sounds": s.sounds, "logs": s.logs, "screenshots": a.shots, "track": a.track, "inspect": a.looks, "closeups": a.close, "video_frames": a.filmed,
             "sound_log": s.sound_log.iter().map(|(t, p, v, l)| json!([r(*t), p, r(*v), l])).collect::<Vec<_>>(), "moved_or_created": objs, "destroyed": gone, "animations": anims, "timing": timing})
     });
+    let mut rep = rep;
+    if let Some(x) = audio { rep["audio"] = x; }
     let ok = rep["ok"] == true;
     if let Err(e) = core::ops::write(&a.out.join("report.json"), &serde_json::to_string_pretty(&rep).unwrap()) { eprintln!("{e}"); }
     a.drain = u32::MAX;

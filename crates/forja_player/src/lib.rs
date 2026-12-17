@@ -13,6 +13,7 @@ pub mod dev;
 pub fn app(project: Option<String>) -> App {
     let mobile = cfg!(any(target_os = "ios", target_os = "android"));
     let mut assets = AssetPlugin::default();
+    let root = project.as_ref().map(|p| forja_runtime::SoundRoot(bevy::asset::io::file::FileAssetReader::get_base_path().join(p)));
     if let Some(p) = project { assets.file_path = p; }
     let mut app = App::new();
     // Modo de teste: baixa o projeto do editor antes de abrir e le os arquivos dessa copia.
@@ -37,6 +38,7 @@ pub fn app(project: Option<String>) -> App {
         }),
         ..default()
     })).insert_resource(winit(mobile)).add_plugins(ForjaPlugin).add_systems(Update, pause_audio);
+    if let Some(r) = root { app.insert_resource(r); }
     // Celular: no maximo 60 quadros/s, mesmo em tela de 120 Hz (bateria e calor; docs/LEVE.md).
     if mobile { app.insert_resource(Pace(Instant::now())).add_systems(Last, cap_fps); }
     #[cfg(target_os = "ios")]

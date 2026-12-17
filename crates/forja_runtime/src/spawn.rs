@@ -108,11 +108,12 @@ pub fn collider_shape(c: &Components) -> Option<(Shape, V3)> {
 }
 
 pub fn clear(world: &mut World) {
-    let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<crate::particles::Shot>, With<fx::OneShot>, With<joint::Pin>, With<trail::Ribbon>)>>().iter(world).collect();
+    let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<crate::particles::Shot>, With<joint::Pin>, With<trail::Ribbon>)>>().iter(world).collect();
     for e in all { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
     world.resource_mut::<Index>().0.clear();
     world.remove_resource::<crate::live::Waiting>();
     if let Some(mut s) = world.get_resource_mut::<crate::live::Still>() { s.0 = false; }
+    sound::clear(world);
     script::reset(world);
 }
 
@@ -257,7 +258,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     if let Some(w) = &c.crowd && !world.contains_resource::<EditMode>() { crate::pool::attach(world, e, w); }
     if let Some(t) = &c.timeline { crate::timeline::attach(world, e, t); }
     if let Some(k) = &c.ik { crate::ik::attach(world, e, k); }
-    if let Some(a) = &c.audio { fx::sound(world, &a.path, a.volume, a.looped, Some(e)); }
+    if let Some(a) = &c.audio { sound::start(world, e, a); }
     fx::ui(world, e, &c);
     if let Some(s) = &c.script && script { script::attach(world, &id, s); }
     e

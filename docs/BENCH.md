@@ -247,6 +247,22 @@ alternadas com o binário de antes. Suspensão, giro e contato por roda não mud
 O p95 subiu nas três rodadas com outros builds no mesmo Mac; a física média, medida dentro do jogo, sobe até 0,02 ms.
 Parte do modelo como objeto (`model_part`) só trabalha quando o modelo chega; depois não custa nada por quadro.
 
+## Som (T9)
+
+Mac, release, sem janela, `testes/som`, 30 s de jogo, 3 rodadas alternadas. No jogo a mistura roda na thread do som, não no
+quadro; aqui o `run` a mede em `audio.mix_ms_total`.
+
+| | mistura em 30 s | por quadro de 60 fps | memória do processo |
+|---|---|---|---|
+| nenhum som | 0 | 0 | 70 MB |
+| 1 música de 3 min 12 s (OGG de 2,7 MB), lida aos poucos | 19 a 24 ms | 0,01 ms | 71 a 72 MB |
+| 10 músicas dessas, trocando a cada 3 s | 23 a 27 ms | 0,02 ms | 72 a 73 MB |
+| 200 laços com distância e abafado (32 somados, o resto só anda) | 437 a 457 ms (1,5% de um núcleo) | 0,25 ms | 71 a 72 MB |
+
+Memória de uma música tocando: até 0,26 MB de som na fila. Antes, o arquivo inteiro ficava na memória (2,7 MB por música
+dessas, todas as já tocadas); decodificada inteira seriam 32 MB. Na saída de som do Mac, muda, laço e música andaram
+0,98 s em 1 s medido, sem falta de dados. Não medido em celular nem conferido de ouvido.
+
 ## Prova de escala: projeto grande com mídia (peça 18, 17/12/2026, Thaís)
 
 `forja bench midia` gera um projeto com **80 modelos .glb, 900 texturas e 250 sons**, copiados dos arquivos reais

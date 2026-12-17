@@ -5,7 +5,8 @@ pub mod services;
 pub mod auto;
 /// Silencio do jogo so no editor (botao de alto-falante da barra). OwnedBy liga cada no de tela ao objeto
 /// dele: o editor mede as caixas para montar a tela arrastando.
-pub use fx::{Mute, OwnedBy};
+pub use fx::OwnedBy;
+pub use sound::{Mute, SoundRoot};
 mod fx;
 mod hull;
 pub mod ik;
@@ -25,6 +26,7 @@ pub mod view;
 pub mod script;
 mod screen;
 mod spawn;
+pub mod sound;
 pub mod style;
 pub mod thrift;
 mod tilemap;
@@ -145,7 +147,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, nav::plugin, (rig::plugin, view::plugin), visual::plugin))
-            .add_plugins((particles::plugin, material::plugin, terrain::plugin, lod::plugin, style::plugin));
+            .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, style::plugin));
     }
 }
 
@@ -163,8 +165,8 @@ pub fn open_scene(world: &mut World, name: &str) {
     world.resource_mut::<Time<Virtual>>().pause();
     spawn::clear(world);
     script::restart(world);
-    // Cada partida comeca com o volume cheio do script; o silencio do editor (fx::Mute) continua.
-    fx::set_volume(world, 1.0);
+    // Cada partida comeca com os volumes salvos; o silencio do editor (sound::Mute) continua.
+    sound::restart(world);
     let server = world.resource::<AssetServer>().clone();
     let f = open(world, &server, name.into());
     *world.resource_mut::<Flow>() = f;

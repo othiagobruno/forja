@@ -1,0 +1,5654 @@
+{
+ "settings": {
+  "sky_color": "#1b2230",
+  "ambient_brightness": 300
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    3,
+    8
+   ],
+   "rotation": [
+    -15,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 60
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -50,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 5000
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      60,
+      1,
+      60
+     ],
+     "color": "#4a4e55"
+    }
+   }
+  },
+  {
+   "id": "c0",
+   "position": [
+    -28.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c1",
+   "position": [
+    -25.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c2",
+   "position": [
+    -22.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c3",
+   "position": [
+    -19.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c4",
+   "position": [
+    -16.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c5",
+   "position": [
+    -13.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c6",
+   "position": [
+    -10.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c7",
+   "position": [
+    -7.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c8",
+   "position": [
+    -4.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c9",
+   "position": [
+    -1.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c10",
+   "position": [
+    1.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c11",
+   "position": [
+    4.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c12",
+   "position": [
+    7.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c13",
+   "position": [
+    10.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c14",
+   "position": [
+    13.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c15",
+   "position": [
+    16.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c16",
+   "position": [
+    19.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c17",
+   "position": [
+    22.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c18",
+   "position": [
+    25.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c19",
+   "position": [
+    28.5,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c20",
+   "position": [
+    -28.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c21",
+   "position": [
+    -25.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c22",
+   "position": [
+    -22.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c23",
+   "position": [
+    -19.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c24",
+   "position": [
+    -16.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c25",
+   "position": [
+    -13.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c26",
+   "position": [
+    -10.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c27",
+   "position": [
+    -7.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c28",
+   "position": [
+    -4.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c29",
+   "position": [
+    -1.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c30",
+   "position": [
+    1.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c31",
+   "position": [
+    4.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c32",
+   "position": [
+    7.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c33",
+   "position": [
+    10.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c34",
+   "position": [
+    13.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c35",
+   "position": [
+    16.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c36",
+   "position": [
+    19.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c37",
+   "position": [
+    22.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c38",
+   "position": [
+    25.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c39",
+   "position": [
+    28.5,
+    0.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c40",
+   "position": [
+    -28.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c41",
+   "position": [
+    -25.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c42",
+   "position": [
+    -22.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c43",
+   "position": [
+    -19.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c44",
+   "position": [
+    -16.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c45",
+   "position": [
+    -13.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c46",
+   "position": [
+    -10.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c47",
+   "position": [
+    -7.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c48",
+   "position": [
+    -4.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c49",
+   "position": [
+    -1.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c50",
+   "position": [
+    1.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c51",
+   "position": [
+    4.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c52",
+   "position": [
+    7.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c53",
+   "position": [
+    10.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c54",
+   "position": [
+    13.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c55",
+   "position": [
+    16.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c56",
+   "position": [
+    19.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c57",
+   "position": [
+    22.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c58",
+   "position": [
+    25.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c59",
+   "position": [
+    28.5,
+    0.5,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c60",
+   "position": [
+    -28.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c61",
+   "position": [
+    -25.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c62",
+   "position": [
+    -22.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c63",
+   "position": [
+    -19.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c64",
+   "position": [
+    -16.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c65",
+   "position": [
+    -13.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c66",
+   "position": [
+    -10.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c67",
+   "position": [
+    -7.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c68",
+   "position": [
+    -4.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c69",
+   "position": [
+    -1.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c70",
+   "position": [
+    1.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c71",
+   "position": [
+    4.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c72",
+   "position": [
+    7.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c73",
+   "position": [
+    10.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c74",
+   "position": [
+    13.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c75",
+   "position": [
+    16.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c76",
+   "position": [
+    19.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c77",
+   "position": [
+    22.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c78",
+   "position": [
+    25.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c79",
+   "position": [
+    28.5,
+    0.5,
+    -9
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c80",
+   "position": [
+    -28.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c81",
+   "position": [
+    -25.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c82",
+   "position": [
+    -22.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c83",
+   "position": [
+    -19.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c84",
+   "position": [
+    -16.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c85",
+   "position": [
+    -13.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c86",
+   "position": [
+    -10.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c87",
+   "position": [
+    -7.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c88",
+   "position": [
+    -4.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c89",
+   "position": [
+    -1.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c90",
+   "position": [
+    1.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c91",
+   "position": [
+    4.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c92",
+   "position": [
+    7.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c93",
+   "position": [
+    10.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c94",
+   "position": [
+    13.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c95",
+   "position": [
+    16.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c96",
+   "position": [
+    19.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c97",
+   "position": [
+    22.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c98",
+   "position": [
+    25.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c99",
+   "position": [
+    28.5,
+    0.5,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c100",
+   "position": [
+    -28.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c101",
+   "position": [
+    -25.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c102",
+   "position": [
+    -22.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c103",
+   "position": [
+    -19.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c104",
+   "position": [
+    -16.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c105",
+   "position": [
+    -13.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c106",
+   "position": [
+    -10.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c107",
+   "position": [
+    -7.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c108",
+   "position": [
+    -4.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c109",
+   "position": [
+    -1.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c110",
+   "position": [
+    1.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c111",
+   "position": [
+    4.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c112",
+   "position": [
+    7.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c113",
+   "position": [
+    10.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c114",
+   "position": [
+    13.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c115",
+   "position": [
+    16.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c116",
+   "position": [
+    19.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c117",
+   "position": [
+    22.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c118",
+   "position": [
+    25.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c119",
+   "position": [
+    28.5,
+    0.5,
+    -15
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c120",
+   "position": [
+    -28.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c121",
+   "position": [
+    -25.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c122",
+   "position": [
+    -22.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c123",
+   "position": [
+    -19.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c124",
+   "position": [
+    -16.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c125",
+   "position": [
+    -13.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c126",
+   "position": [
+    -10.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c127",
+   "position": [
+    -7.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c128",
+   "position": [
+    -4.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c129",
+   "position": [
+    -1.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c130",
+   "position": [
+    1.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c131",
+   "position": [
+    4.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c132",
+   "position": [
+    7.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c133",
+   "position": [
+    10.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c134",
+   "position": [
+    13.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c135",
+   "position": [
+    16.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c136",
+   "position": [
+    19.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c137",
+   "position": [
+    22.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c138",
+   "position": [
+    25.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c139",
+   "position": [
+    28.5,
+    0.5,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c140",
+   "position": [
+    -28.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c141",
+   "position": [
+    -25.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c142",
+   "position": [
+    -22.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c143",
+   "position": [
+    -19.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c144",
+   "position": [
+    -16.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c145",
+   "position": [
+    -13.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c146",
+   "position": [
+    -10.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c147",
+   "position": [
+    -7.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c148",
+   "position": [
+    -4.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c149",
+   "position": [
+    -1.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c150",
+   "position": [
+    1.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c151",
+   "position": [
+    4.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c152",
+   "position": [
+    7.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c153",
+   "position": [
+    10.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c154",
+   "position": [
+    13.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c155",
+   "position": [
+    16.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c156",
+   "position": [
+    19.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c157",
+   "position": [
+    22.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c158",
+   "position": [
+    25.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c159",
+   "position": [
+    28.5,
+    0.5,
+    -21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c160",
+   "position": [
+    -28.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c161",
+   "position": [
+    -25.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c162",
+   "position": [
+    -22.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c163",
+   "position": [
+    -19.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c164",
+   "position": [
+    -16.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c165",
+   "position": [
+    -13.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c166",
+   "position": [
+    -10.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c167",
+   "position": [
+    -7.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c168",
+   "position": [
+    -4.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c169",
+   "position": [
+    -1.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c170",
+   "position": [
+    1.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c171",
+   "position": [
+    4.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c172",
+   "position": [
+    7.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c173",
+   "position": [
+    10.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c174",
+   "position": [
+    13.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c175",
+   "position": [
+    16.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c176",
+   "position": [
+    19.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c177",
+   "position": [
+    22.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c178",
+   "position": [
+    25.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c179",
+   "position": [
+    28.5,
+    0.5,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c180",
+   "position": [
+    -28.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c181",
+   "position": [
+    -25.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c182",
+   "position": [
+    -22.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c183",
+   "position": [
+    -19.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c184",
+   "position": [
+    -16.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c185",
+   "position": [
+    -13.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c186",
+   "position": [
+    -10.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c187",
+   "position": [
+    -7.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c188",
+   "position": [
+    -4.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c189",
+   "position": [
+    -1.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c190",
+   "position": [
+    1.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c191",
+   "position": [
+    4.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c192",
+   "position": [
+    7.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c193",
+   "position": [
+    10.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.04,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c194",
+   "position": [
+    13.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c195",
+   "position": [
+    16.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 1.1600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c196",
+   "position": [
+    19.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c197",
+   "position": [
+    22.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_rapido.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.8600000000000001,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c198",
+   "position": [
+    25.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_lento.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.92,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  },
+  {
+   "id": "c199",
+   "position": [
+    28.5,
+    0.5,
+    -27
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#777d88"
+    },
+    "audio": {
+     "path": "sounds/motor_medio.ogg",
+     "looped": true,
+     "volume": 0.4,
+     "pitch": 0.98,
+     "near": 2,
+     "far": 25,
+     "far_muffle": 0.5
+    }
+   }
+  }
+ ]
+}

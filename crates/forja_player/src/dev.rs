@@ -130,6 +130,7 @@ struct LiveScenes(Mutex<Receiver<Arc<Patch>>>);
 
 pub fn plugin(app: &mut App, s: Start) {
     info!("{}", s.said);
+    app.insert_resource(forja_runtime::SoundRoot(s.dir.clone()));
     let scenes = Hub::global().subscribe(SCENES);
     let (tx, rx) = channel();
     let logs = logs();

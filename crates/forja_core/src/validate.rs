@@ -180,6 +180,13 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 add("error", "joint_value", id, "valor invalido em joint".into(), "spring_hz, break_force e motor_force maiores que 0; length e spring_damping nao podem ser negativos");
             }
         }
+        if let Some(a) = &c.audio {
+            if a.volume < 0.0 || a.pitch <= 0.0 || a.near < 0.0 || a.far < 0.0 || a.falloff <= 0.0 || a.fade_in < 0.0 || !(0.0..=1.0).contains(&a.far_muffle) || a.bpm.is_some_and(|b| b <= 0.0) {
+                add("error", "audio_value", id, "valor invalido em audio".into(), "pitch, falloff e bpm maiores que 0; far_muffle de 0 a 1; os outros nao podem ser negativos");
+            }
+            if a.far > 0.0 && a.near >= a.far { add("error", "audio_distance", id, "audio.near precisa ser menor que audio.far".into(), "near = ate onde toca cheio; far = onde some"); }
+            if !a.path.is_empty() && !["ogg", "oga", "wav"].contains(&a.path.rsplit('.').next().unwrap_or("").to_lowercase().as_str()) { add("error", "audio_format", id, format!("'{}' nao e .ogg nem .wav", a.path), "converta o som para .ogg (musica) ou .wav"); }
+        }
         if let Some(p) = &c.model_part {
             match by_id.get(p.of.as_str()) {
                 None => add("error", "missing_target", id, format!("model_part.of aponta para '{}', que nao existe", p.of), "use o id do objeto que tem o model"),

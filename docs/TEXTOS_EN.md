@@ -320,6 +320,14 @@ em etapas.
 | `opcao.contacts` | Contact points | |
 | `comp.path_graph` | Path network | |
 | `campo.links` | Links | |
+| `campo.pitch` | Pitch | |
+| `campo.channel` | Channel | |
+| `campo.near_som` | Full within | |
+| `campo.far_som` | Range | |
+| `campo.falloff` | Falloff | |
+| `campo.far_muffle` | Far muffle | |
+| `campo.fade_in_som` | Fade in | |
+| `campo.bpm` | Beats/min | |
 | `campo.wheel_offset` | Spread | |
 | `campo.a` | Point A | |
 | `campo.b` | Point B | |

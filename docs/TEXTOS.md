@@ -324,6 +324,14 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.params` | Parâmetros | |
 | `campo.volume` | Volume | |
 | `campo.looped` | Repetir | |
+| `campo.pitch` | Tom | Som: 1 = o do arquivo, 2 = uma oitava acima |
+| `campo.channel` | Canal | Som: effects, music, voice ou um nome do jogo |
+| `campo.near_som` | Cheio até | Som, campo `near`, em metros |
+| `campo.far_som` | Alcance | Som, campo `far`, em metros; 0 = igual em todo lugar |
+| `campo.falloff` | Queda | Som: curva da distância |
+| `campo.far_muffle` | Abafa longe | Som: 0 = nada, 1 = bem abafado |
+| `campo.fade_in_som` | Sobe em | Som, campo `fade_in`, em segundos |
+| `campo.bpm` | Batidas/min | Som |
 | `campo.rate` | Por segundo | Por segundo; antes "Partículas por segundo" (não cabia em 96 px) |
 | `campo.lifetime` | Duração | |
 | `campo.speed` | Velocidade | |
