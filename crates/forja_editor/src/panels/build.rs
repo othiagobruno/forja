@@ -76,7 +76,7 @@ fn thin_bar(ui: &mut egui::Ui, p: f32, w: f32) {
 }
 
 /// Roda a CLI e repassa cada linha JSON. Se ela terminar sem resultado, o erro vira o resultado.
-fn spawn(args: Vec<String>) -> Receiver<Value> {
+pub(crate) fn spawn(args: Vec<String>) -> Receiver<Value> {
     let (tx, rx) = channel();
     std::thread::spawn(move || {
         let child = Command::new(cli()).args(&args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();

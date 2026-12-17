@@ -133,3 +133,36 @@ pub fn pair(ui: &mut Ui, left: f32, a: impl FnOnce(&mut Ui), b: impl FnOnce(&mut
         ui.allocate_ui_with_layout(Vec2::new(wb, 0.0), Layout::top_down(Align::Min), |ui| { ui.set_width(wb); ui.spacing_mut().item_spacing.y = 0.0; b(ui) });
     });
 }
+
+/// Linha com titulo e ajuda a esquerda e a chave liga/desliga a direita. Devolve se mudou.
+pub fn switch_row(ui: &mut Ui, title: &str, help: Option<&str>, on: &mut bool) -> bool {
+    let mut changed = false;
+    ui.horizontal_top(|ui| {
+        let w = ui.available_width() - 28.0 - space::S16;
+        ui.allocate_ui_with_layout(Vec2::new(w, 0.0), Layout::top_down(Align::Min), |ui| {
+            ui.set_width(w);
+            ui.spacing_mut().item_spacing.y = space::S2;
+            ui.label(RichText::new(title).color(c::TEXT_PRIMARY));
+            if let Some(h) = help { ui.add(egui::Label::new(RichText::new(h).size(text::SMALL).color(c::TEXT_MUTED)).wrap()); }
+        });
+        ui.with_layout(Layout::right_to_left(Align::Min), |ui| { ui.add_space(0.0); changed = ui.add(super::fields::Switch::new(on, title)).changed(); });
+    });
+    ui.add_space(space::S16);
+    changed
+}
+
+/// Titulo da pagina de um dialogo com navegacao (Configuracoes): 15 px e a linha de apoio.
+pub fn page_title(ui: &mut Ui, title: &str, lead: Option<&str>) {
+    ui.label(RichText::new(title).font(semibold(15.0)).color(c::TEXT_PRIMARY));
+    if let Some(l) = lead { ui.add_space(space::S4); ui.add(egui::Label::new(RichText::new(l).size(text::SMALL).color(c::TEXT_MUTED)).wrap()); }
+    ui.add_space(space::S20);
+}
+
+/// Subtitulo dentro da pagina (grupo de campos), com uma linha fina em cima.
+pub fn group(ui: &mut Ui, title: &str) {
+    ui.add_space(space::S4);
+    hairline(ui);
+    ui.add_space(space::S16);
+    super::fields::section(ui, title);
+    ui.add_space(space::S12);
+}

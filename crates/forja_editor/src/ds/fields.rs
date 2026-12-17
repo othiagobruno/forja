@@ -16,11 +16,13 @@ pub fn section(ui: &mut Ui, title: &str) -> Response {
 
 /// Campo de texto de uma linha, preenchido e sem contorno; contorno sutil com o mouse em cima e
 /// acento no foco.
-pub struct TextField<'a> { text: &'a mut String, hint: &'a str, width: Option<f32>, forced: Option<State>, error: bool }
+pub struct TextField<'a> { text: &'a mut String, hint: &'a str, width: Option<f32>, forced: Option<State>, error: bool, password: bool }
 impl<'a> TextField<'a> {
-    pub fn new(text: &'a mut String) -> Self { Self { text, hint: "", width: None, forced: None, error: false } }
+    pub fn new(text: &'a mut String) -> Self { Self { text, hint: "", width: None, forced: None, error: false, password: false } }
     /// Contorno vermelho fora do foco (o erro aparece embaixo, com `dialogo::field`).
     pub fn error(mut self, on: bool) -> Self { self.error = on; self }
+    /// Esconde o que e digitado (senhas).
+    pub fn password(mut self, on: bool) -> Self { self.password = on; self }
     pub fn hint(mut self, h: &'a str) -> Self { self.hint = h; self }
     pub fn width(mut self, w: f32) -> Self { self.width = Some(w); self }
     pub fn force(mut self, s: State) -> Self { self.forced = Some(s); self }
@@ -31,7 +33,7 @@ impl Widget for TextField<'_> {
         // O fundo vai por baixo do texto, que so e medido depois.
         let under = ui.painter().add(egui::Shape::Noop);
         let enabled = ui.is_enabled() && self.forced != Some(State::Disabled);
-        let edit = egui::TextEdit::singleline(self.text).hint_text(self.hint)
+        let edit = egui::TextEdit::singleline(self.text).hint_text(self.hint).password(self.password)
             // A largura pedida ja conta o respiro da moldura: o campo fica com `w` de ponta a ponta.
             .desired_width(w)
             // Com moldura propria o egui ignora `margin`: o respiro vai na moldura.

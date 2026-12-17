@@ -230,5 +230,17 @@ mod tests {
         ed.build.open = false;
         panels::project::open(&mut ed);
         gravar(&foto(w, h, 6, |ui| { janela(ui, &mut ed); panels::project::show(&ui.ctx().clone(), &mut ed) }), &dir.join("janela-07-config.png"));
+        // Cada pagina das Configuracoes, com alguns servicos preenchidos.
+        panels::project::set_services(&mut ed, serde_json::json!({
+            "firebase": {"android": "config/google-services.json", "analytics": true, "crashlytics": true, "remote_config": true},
+            "remote_defaults": {"vidas_max": 5, "anuncio_a_cada_fases": 3},
+            "admob": {"android_app_id": "ca-app-pub-3940256099942544~3347511713", "units": {"rewarded": {"android": "ca-app-pub-3940256099942544/5224354917"}}},
+            "store": {"products": [{"id": "moedas_100", "kind": "consumable"}, {"id": "sem_anuncios", "kind": "permanent"}]},
+            "push": {"local": true}}));
+        use panels::project::Page;
+        for (n, page) in [(1, Page::Android), (2, Page::Ios), (3, Page::Signing), (4, Page::Firebase), (5, Page::Ads), (6, Page::Store), (7, Page::Push), (8, Page::Login)] {
+            ed.project.page = page;
+            gravar(&foto(w, h, 6, |ui| { janela(ui, &mut ed); panels::project::show(&ui.ctx().clone(), &mut ed) }), &dir.join(format!("janela-07-config-{n}-{page:?}.png")));
+        }
     }
 }
