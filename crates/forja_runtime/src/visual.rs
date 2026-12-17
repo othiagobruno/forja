@@ -294,8 +294,8 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     if q == Quality::High && std::env::var_os("FORJA_X_SEM_PREPASS").is_none() {
         w.insert(DepthPrepass);
         // Recorte do que esta atras de outro objeto (peca 20): roda na placa, em cima da profundidade da cena; so na
-        // alta, onde ja ha prepass (no celular a media nao tem). FORJA_X_SEM_OCLUSAO=1 tira, para medir.
-        if std::env::var_os("FORJA_X_SEM_OCLUSAO").is_none() { w.insert(OcclusionCulling); }
+        // alta e so com settings.occlusion (custou ~2,4 ms sem ganho no percurso). FORJA_X_SEM_OCLUSAO=1 tira, para medir.
+        if s.occlusion && std::env::var_os("FORJA_X_SEM_OCLUSAO").is_none() { w.insert(OcclusionCulling); }
     }
     if let Some(end) = s.fog_end {
         let start = s.fog_start.unwrap_or(end * 0.4).min(end - 0.01);
@@ -406,7 +406,9 @@ mod tests {
         w.insert_resource(QualityLevel(Quality::High));
         camera(&mut w, e, None, &core::SceneSettings::default());
         assert!(w.get::<DepthPrepass>(e).is_some());
-        assert!(w.get::<OcclusionCulling>(e).is_some(), "alta recorta o que esta escondido atras de outro objeto");
+        assert!(w.get::<OcclusionCulling>(e).is_none(), "oclusao desligada por padrao, tambem na alta");
+        camera(&mut w, e, None, &core::SceneSettings { occlusion: true, ..default() });
+        assert!(w.get::<OcclusionCulling>(e).is_some(), "so quando a cena pede");
         w.insert_resource(QualityLevel(Quality::Medium));
         camera(&mut w, e, None, &core::SceneSettings::default());
         assert!(w.get::<DepthPrepass>(e).is_none(), "media sem prepass (celular, LEVE)");

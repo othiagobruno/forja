@@ -412,3 +412,5 @@ em etapas.
 | `campo.regions` | Regions | |
 | `campo.load` | Load within | |
 | `campo.sleep` | Sleep beyond | |
+| `campo.occlusion` | Cull hidden objects | |
+| `campo.editor_limit` | Editor loads everything up to | |

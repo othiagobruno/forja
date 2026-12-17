@@ -392,31 +392,49 @@ de ponta a ponta em 30 s de jogo (1800 quadros), sempre desenhando. `scripts/ben
 - memória acima da base ao longo do caminho, com amostras do `footprint` a cada 0,5 s. Com regiões, ela tem de subir
   e descer; sem elas, fica parada no máximo.
 
-Antes de qualquer parte do André (main `3125dc4` mais só a contagem do `cull.rs`), Mac em carga 12, release, 1 rodada:
+Rodada lado a lado (17/12, 12:52, release, Mac em carga 9 a 12, 1 rodada cada; números ainda com ruído):
+"antes" é a main `3125dc4` mais só a contagem do `cull.rs`; "depois" é a main `15fe86a` (com o `db80f7c` do André).
 
-| | FPS médio | Quadro p95 | Maior quadro | Malhas desenhadas (mín / média / máx) | Memória acima da base (552 MB) |
-|---|---|---|---|---|---|
-| antes | 169 | 7,5 ms | 10,7 ms (segundo 1) | 1 / 5385 / 11295 | 1806 MB do começo ao fim, não solta |
-
-Depois de cada parte (recorte pela visão, oclusão, regiões, objetos longe dormindo), uma linha nova nesta tabela,
-com o Mac livre (carga < 5) e 3 rodadas.
-
-## Cena montada pela câmera (peça 20, 17/12/2026, André)
-Cidade de 1651 malhas (`testes/regioes`, 30 x 30 quarteirões, 360 m), a câmera atravessa de ponta a ponta em
-660 quadros, desenhando todo quadro (`until: "false"`), release, 3 rodadas intercaladas, mediana.
-
-| Cena | Quadro médio | p95 | Maior | Malhas desenhadas | Malhas na cena | Memória (pico) |
+| Binário, variação | FPS médio | Quadro p95 | Maior quadro | Malhas da câmera (média, máx) | Regiões (entraram / saíram, pior trabalho) | Memória acima da base, do 0% ao 100% |
 |---|---|---|---|---|---|---|
-| Sem regiões (`cidade`) | 1,20 ms | 1,62 ms | 2,24 ms | 151 | 1651 | 92 MB |
-| Com regiões (`cidade_regioes`, 48 m, carga 110 m) | 1,03 ms | 1,73 ms | 2,37 ms | 48 | 723 | 89 MB |
+| antes, sem regiões | 130 | 9,1 ms | 11,6 ms | 5385, 11295 | — | 1811 → 1806 MB, não solta |
+| depois, sem regiões (com oclusão) | 125 | 9,4 ms | 14,8 ms | 5385, 11295 | — | 1823 → 1813 MB, não solta |
+| depois, sem regiões, sem oclusão | 176 | 6,7 ms | 10,4 ms | 5385, 11295 | — | 1786 → 1782 MB |
+| depois, regiões 64 m, carga 160 m | 217 | 5,7 ms | 8,3 ms | 1268, 1754 | 34 / 32, 2,15 ms | 1718 → 1715 MB, não solta |
+| depois, regiões + dormir a 60 m | 225 | 5,5 ms | 8,2 ms | 1268, 1754 | 34 / 32, 2,13 ms (3464 dormindo) | 1717 → 1714 MB |
 
-- Recorte pela visão: olhando a cidade parada, 497 malhas desenhadas e 58 nas sombras; olhando o céu, 5 e 8.
-  Partículas e rastros (que escapavam) agora ficam de fora quando nenhuma câmera os vê.
-- Regiões: 32 entram e 30 saem no caminho; o maior trabalho de região num quadro foi de 0,30 a 0,34 ms (prazo de
-  2 ms). O maior quadro com regiões fica igual ao sem regiões: a troca não trava. Em debug, com a máquina ocupada,
-  apareceram quadros de 8 a 18 ms só com desenho ligado, que não se repetiram de uma rodada para outra.
-- Oclusão (qualidade alta, `FORJA_X_SEM_OCLUSAO=1` para comparar): 0,85 contra 0,84 ms nesta cidade de caixas
-  simples, ou seja, nem ganha nem perde. Fica ligada só na alta, que já tem o prepass. O ganho aparece com
-  modelos pesados escondidos atrás de paredes, e isso ainda não medi.
-- A prova grande (faixa de 1200 m com texturas, modelos e sons, memória ao longo do caminho) é a da Thaís
-  (`forja bench midia`, cena `percurso`).
+Depois do conserto da memória e da oclusão desligada por padrão (main `2a4d1ba`, 13:24, carga 13 a 16, 1 rodada):
+
+| Variação | FPS médio | Quadro p95 | Malhas da câmera (média, máx) | Regiões (entraram / saíram, pior trabalho) | Imagens na memória (início / pico / fim) | Memória acima da base (início / pico / fim) |
+|---|---|---|---|---|---|---|
+| sem regiões | 124 | 9,6 ms | 5385, 11295 | — | — | 1813 / 1813 / 1808 MB |
+| regiões 64 m, carga 160 m | 160 | 9,0 ms | 1221, 1705 | 34 / 32, 2,27 ms | 131 / 467 / 290 | 321 / 926 / 632 MB |
+| regiões + dormir a 60 m | 184 | 8,0 ms | 1223, 1704 | 34 / 32, 2,18 ms | 131 / 467 / 290 | 325 / 858 / 708 MB |
+
+Memória acima da base ao longo do caminho, com regiões (MB): 321, 514, 629, 773, 858, 856, 889, 926, 749, 774, 632
+(de 0% a 100%, a cada 10%). Agora ela sobe e desce. Ela desce menos do que sobe porque o macOS demora a pegar de volta a
+memória da placa, e porque os modelos animados ficam no cache de animação (`anim::Rigs`) enquanto a cena estiver
+aberta (ressalva do André; metade das peças é modelo, e um dos dois .glb tem animação).
+
+O maior quadro com carga de 16 a 19 variou entre 15 e 70 ms, em segundos diferentes a cada rodada: é ruído do Mac
+carregado, não uma troca de região fixa. O trabalho de região por quadro ficou estável em 2,2 ms (prazo de 2 ms).
+
+O que a prova mostra:
+- As regiões cortam o que a câmera desenha em 4 vezes e a memória acompanha o caminho (de +1,8 GB parados para +0,3 a +0,9 GB).
+- A oclusão custava cerca de 2,4 ms por quadro aqui; agora só liga com `settings.occlusion: true`.
+
+Falta: a rodada com o Mac livre (carga < 5, 3 rodadas), que roda sozinha quando ele acalmar, e de novo depois do
+conserto da memória.
+
+Correções do André depois desta prova (17/12):
+- Oclusão desligada por padrão, também na alta. Só liga com `settings.occlusion: true` numa cena que prove ganho.
+- A carga pede só os arquivos de quem nasce com a cena (os que ficam sempre e as regiões perto, `region::first`).
+  Cada região pede os dela ao entrar, e eles saem da memória quando ela sai. Na cidade de `testes/regioes` (uma
+  textura por fileira), as imagens na memória ficavam em 39 → 39 → 39 (início, pico, fim). Agora ficam em
+  20 → 39 → 31, e o teste `regioes_nascem_e_saem_pelo_caminho` confere isso.
+- No primeiro quadro, a câmera recém-criada ainda estava em zero. Isso carregava o meio do mapa e soltava o começo
+  à toa. Agora o motor espera a posição dela. Na cidade, as regiões que entraram caíram de 38 para 32, que é o
+  caminho de verdade.
+- Editor numa cena enorme (autoteste `regioes`, 8100 caixas, acima de `editor_limit` 5000): a abertura caiu de
+  70 ms para 39 a 46 ms, e o motor fica com 2048 objetos em vez de 8100. Um objeto escolhido fora da vista carrega
+  em 11 a 14 ms. Salvar com 75% da cena fora do motor grava as 8100 caixas, conferido no disco.

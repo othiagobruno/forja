@@ -137,6 +137,10 @@ pub struct SceneSettings {
     /// null = tudo sempre presente e acordado
     #[serde(skip_serializing_if = "Option::is_none")]
     pub regions: Option<Regions>,
+    /// Recorta na placa o que esta escondido atras de outro objeto (so na qualidade alta). Desligado: custou
+    /// ~2,4 ms por quadro sem ganho no percurso da prova (docs/BENCH.md); ligue so numa cena que prove ganho
+    #[serde(skip_serializing_if = "is_false")]
+    pub occlusion: bool,
 }
 
 /// Cena em regioes (peca 20). Os objetos de cada quadrado do chao (x, z) nascem quando a camera chega perto e saem
@@ -152,8 +156,11 @@ pub struct Regions {
     pub load: f32,
     /// Alem desta distancia o objeto dorme: fisica, on_update e animacao param e voltam onde estavam. 0 = ninguem dorme
     pub sleep: f32,
+    /// No editor tudo fica carregado; com mais objetos que isto, o editor carrega as regioes em volta da camera dele
+    /// (escolher um objeto de fora carrega a regiao dele; gravar nunca perde os que nao estao carregados)
+    pub editor_limit: u32,
 }
-impl Default for Regions { fn default() -> Self { Self { size: 64.0, load: 160.0, sleep: 0.0 } } }
+impl Default for Regions { fn default() -> Self { Self { size: 64.0, load: 160.0, sleep: 0.0, editor_limit: 5000 } } }
 /// Etiqueta de quem nunca sai nem dorme com as regioes (jogador, gerentes do jogo).
 pub const ALWAYS_TAG: &str = "always";
 fn is_default<T: Default + PartialEq>(v: &T) -> bool { *v == T::default() }
@@ -161,7 +168,7 @@ impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false, wind: [0.0; 3], regions: None }
+            ambient_from_sky: false, wind: [0.0; 3], regions: None, occlusion: false }
     }
 }
 

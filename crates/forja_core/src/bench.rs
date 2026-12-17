@@ -128,6 +128,9 @@ pub fn media_scene(m: Media, k: usize) -> Value {
 pub const PATH_SCENE: &str = "percurso";
 pub const PATH_LENGTH: f32 = 1200.0;
 pub const PATH_SECONDS: f32 = 30.0;
+/// Variacoes do percurso para medir cada parte da peca 20: sem regioes (recorte pela visao e oclusao), com regioes
+/// (size, load, sleep de `settings.regions`) e com regioes mais objetos longe dormindo.
+pub const PATH_VARIANTS: [(&str, Option<[f32; 3]>); 3] = [(PATH_SCENE, None), ("percurso_regioes", Some([64.0, 160.0, 0.0])), ("percurso_dormir", Some([64.0, 160.0, 60.0]))];
 const PATH_COLS: u32 = 12;
 const PATH_STEP: f32 = 4.0;
 pub fn media_path_scene(m: Media) -> Value {
@@ -173,8 +176,11 @@ pub fn write_media(root: &Path, m: Media) -> Res<()> {
         let scene = serde_json::from_value::<crate::Scene>(media_scene(m, k)).map_err(|e| e.to_string())?;
         ops::save_scene(root, name, &scene)?;
     }
-    let path = serde_json::from_value::<crate::Scene>(media_path_scene(m)).map_err(|e| e.to_string())?;
-    ops::save_scene(root, PATH_SCENE, &path)?;
+    for (name, regions) in PATH_VARIANTS {
+        let mut v = media_path_scene(m);
+        if let Some([size, load, sleep]) = regions { v["settings"]["regions"] = json!({"size": size, "load": load, "sleep": sleep}); }
+        ops::save_scene(root, name, &serde_json::from_value::<crate::Scene>(v).map_err(|e| e.to_string())?)?;
+    }
     ops::write(&root.join(format!("scripts/{PATH_SCENE}.rhai")), &path_script())?;
     ops::write(&root.join("scripts/spin.rhai"), SPIN)
 }

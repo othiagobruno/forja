@@ -120,7 +120,8 @@ pub fn change(world: &mut World, new: core::Scene, still: bool) -> Applied {
         if let Some(mut obj) = world.get_mut::<Obj>(e) { obj.def = o.clone().into_owned(); }
     }
 
-    let fresh: Vec<&GameObject> = after.iter().map(|o| &**o).filter(|o| !world.resource::<Index>().0.contains_key(&o.id)).collect();
+    // Objeto de uma regiao que nao esta carregada (cena grande no editor) espera a regiao dele: nao nasce aqui.
+    let fresh: Vec<&GameObject> = after.iter().map(|o| &**o).filter(|o| !world.resource::<Index>().0.contains_key(&o.id) && !crate::region::waiting(world, &o.id)).collect();
     for o in &fresh { spawn::object(world, (*o).clone()); out.added.push(o.id.clone()); }
     for o in &fresh { spawn::link(world, o); }
     for o in after.iter().filter(|o| out.added.contains(&o.id) || rebuilt.contains(&o.id) || o.components.model_part.as_ref().is_some_and(|p| rebuilt.contains(&p.of))) { parts::place(world, o); }

@@ -795,6 +795,10 @@ pub mod campo {
     pub const LOAD: Txt = Txt(["Carregar até", "Load within"]);
     /// `campo.sleep`
     pub const SLEEP: Txt = Txt(["Dormir além de", "Sleep beyond"]);
+    /// `campo.occlusion`
+    pub const OCCLUSION: Txt = Txt(["Recortar o que está escondido", "Cull hidden objects"]);
+    /// `campo.editor_limit`
+    pub const EDITOR_LIMIT: Txt = Txt(["Editor carrega tudo até", "Editor loads everything up to"]);
     /// `campo.max_particles`
     pub const MAX_PARTICLES: Txt = Txt(["Limite", "Limite"]);
     /// `campo.burst`
@@ -3642,6 +3646,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.regions", campo::REGIONS),
     ("campo.load", campo::LOAD),
     ("campo.sleep", campo::SLEEP),
+    ("campo.occlusion", campo::OCCLUSION),
+    ("campo.editor_limit", campo::EDITOR_LIMIT),
     ("campo.max_particles", campo::MAX_PARTICLES),
     ("campo.burst", campo::BURST),
     ("campo.color_end", campo::COLOR_END),
