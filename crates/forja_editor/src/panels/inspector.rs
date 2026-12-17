@@ -166,7 +166,7 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     if !ch { return false; }
     match particles_saved(before, all) { Some(n) => { *v = n; true } None => false }
 }
-/// Miniaturas dos estilos (112 px, fundo #121316), geradas pela Sabrina com o `forja run`
+/// Miniaturas dos estilos (112 px, fundo #121316), geradas pelo Codex
 /// (assets/particulas/ORIGEM.md). Embutidas: a galeria nao le disco.
 macro_rules! thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/particulas/", $n, ".png")) as &[u8])),*] } }
 const THUMBS: [(&str, &[u8]); 18] = thumbs!("fire", "smoke", "sparks", "dust", "rain", "explosion", "water", "tire_smoke", "impact", "muzzle_flash", "sparkle", "magic", "heal", "snow", "leaves", "fireflies", "mist", "exhaust");
