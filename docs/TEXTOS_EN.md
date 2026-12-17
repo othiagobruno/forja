@@ -251,6 +251,7 @@ em etapas.
 | `imagem.sem_transparencia` | no transparency | |
 | `imagem.reduzida` | shown reduced to {lado} px | |
 | `imagem.erro` | Couldn't open {arquivo}: {erro} | |
+| `campo.preset` | Style | Visual, Particles and Animate; the gallery label |
 | `campo.clearcoat` | Clear coat | |
 | `comp.materials` | Materials by part | |
 | `campo.clearcoat_roughness` | Coat roughness | |

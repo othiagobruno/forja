@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Fumaça baixa", "en": "Low smoke"},
+  "description": {"pt": "Nuvem grossa rente ao chão", "en": "Thick cloud along the ground"},
+  "category": "fire_smoke",
   "aliases": ["tire_smoke", "fumaca baixa", "fumaça baixa", "derrapagem"],
   "layers": [
     {

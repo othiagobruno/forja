@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Faíscas de contato", "en": "Contact sparks"},
+  "description": {"pt": "Saem de onde o objeto raspa", "en": "Fly where the object scrapes"},
+  "category": "sparks_impact",
   "aliases": ["faisca de contato", "faísca de contato", "raspar"],
   "layers": [
     {

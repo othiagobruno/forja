@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Neve", "en": "Snow"},
+  "description": {"pt": "Flocos leves caindo", "en": "Light flakes falling"},
+  "category": "weather",
   "aliases": ["neve"],
   "layers": [
     {

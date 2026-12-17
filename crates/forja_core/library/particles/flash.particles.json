@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Clarão", "en": "Flash"},
+  "description": {"pt": "Luz forte de um instante", "en": "Bright light for an instant"},
+  "category": "sparks_impact",
   "aliases": ["muzzle_flash", "clarao", "clarão", "disparo"],
   "layers": [
     {

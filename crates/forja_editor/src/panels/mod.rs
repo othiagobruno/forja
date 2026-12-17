@@ -6,6 +6,7 @@ pub mod pincel;
 pub mod telas;
 pub mod code;
 pub mod console;
+pub mod efeitos;
 pub mod files;
 pub mod hierarchy;
 pub mod imagem;

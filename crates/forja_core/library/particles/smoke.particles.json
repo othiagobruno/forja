@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Fumaça", "en": "Smoke"},
+  "description": {"pt": "Coluna cinza que sobe devagar", "en": "Gray column rising slowly"},
+  "category": "fire_smoke",
   "aliases": ["fumaca", "fumaça"],
   "layers": [
     {

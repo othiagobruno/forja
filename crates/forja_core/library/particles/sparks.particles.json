@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Faíscas", "en": "Sparks"},
+  "description": {"pt": "Fagulhas que caem e quicam", "en": "Embers that fall and bounce"},
+  "category": "sparks_impact",
   "aliases": ["spark", "faisca", "faísca", "faiscas", "faíscas"],
   "layers": [
     {

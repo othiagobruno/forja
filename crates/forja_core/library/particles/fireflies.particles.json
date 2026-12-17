@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Vaga-lumes", "en": "Fireflies"},
+  "description": {"pt": "Pontinhos que flutuam e piscam", "en": "Tiny dots that float and blink"},
+  "category": "magic_glow",
   "aliases": ["vaga-lumes", "vagalumes"],
   "layers": [
     {

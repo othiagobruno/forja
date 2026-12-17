@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Poeira", "en": "Dust"},
+  "description": {"pt": "Nuvem bege que sobe do chão", "en": "Beige cloud rising from the ground"},
+  "category": "weather",
   "aliases": ["poeira"],
   "layers": [
     {

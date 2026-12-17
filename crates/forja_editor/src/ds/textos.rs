@@ -662,7 +662,7 @@ pub mod campo {
     /// `campo.horizon_color`
     pub const HORIZON_COLOR: Txt = Txt(["Cor horizonte", "Cor horizonte"]);
     /// `campo.preset`
-    pub const PRESET: Txt = Txt(["Estilo", "Estilo"]);
+    pub const PRESET: Txt = Txt(["Estilo", "Style"]);
     /// `campo.tonemapping`
     pub const TONEMAPPING: Txt = Txt(["Tons", "Tons"]);
     /// `campo.exposure`

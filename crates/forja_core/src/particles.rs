@@ -10,7 +10,7 @@ use crate::V3;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use serde_json::{Map, Value};
-use std::{collections::HashMap, sync::{Arc, OnceLock, RwLock}};
+use std::{collections::{BTreeMap, HashMap}, sync::{Arc, OnceLock, RwLock}};
 
 /// Final do nome dos arquivos de efeito: `particles/fogo.particles.json`.
 pub const EXT: &str = "particles.json";
@@ -22,6 +22,20 @@ pub struct ParticlePreset {
     /// Outros nomes aceitos na cena e em emit(id, nome)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub aliases: Vec<String>,
+    /// Nome na galeria do editor por idioma: {"pt": "Fogo", "en": "Fire"}. O jogo nao usa
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub names: BTreeMap<String, String>,
+    /// Uma linha sobre o efeito na galeria, por idioma. O jogo nao usa
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub description: BTreeMap<String, String>,
+    /// Grupo na galeria do editor (fire_smoke, sparks_impact, weather, magic_glow, ground_light; outro nome cai
+    /// em "Outros"). O jogo nao usa
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    /// Imagem do projeto que a galeria do editor mostra para este efeito (sem ela, a da biblioteca com o
+    /// mesmo nome, ou as cores do efeito). O jogo nao carrega.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thumbnail: Option<String>,
     /// Camadas, da principal (a que os campos da cena mudam) as extras, que vem junto sem mudar
     pub layers: Vec<Particles>,
 }
@@ -36,9 +50,24 @@ impl ParticlePreset {
         }
         Ok(p)
     }
+    /// Nome na galeria no idioma pedido; sem ele, pt, en ou a chave.
+    pub fn title(&self, key: &str, lang: &str) -> String { pick(&self.names, lang).unwrap_or_else(|| key.to_string()) }
+    /// Linha de descricao no idioma pedido (pt, en ou vazia).
+    pub fn about(&self, lang: &str) -> String { pick(&self.description, lang).unwrap_or_default() }
+    /// A busca da galeria acha este efeito? Procura sem acento e sem maiuscula no nome do arquivo, nos nomes,
+    /// nos apelidos e na descricao, em qualquer idioma. Busca vazia acha todos.
+    pub fn matches(&self, key: &str, query: &str) -> bool {
+        let q = crate::visual::fold(query.trim());
+        q.is_empty() || std::iter::once(key).chain(self.names.values().map(String::as_str)).chain(self.aliases.iter().map(String::as_str))
+            .chain(self.description.values().map(String::as_str)).any(|t| crate::visual::fold(t).contains(&q))
+    }
     /// Camada principal com o nome do efeito: o que a cena guarda.
     pub fn main(&self, name: &str) -> Particles { Particles { preset: Some(name.into()), ..self.layers[0].clone() } }
 }
+
+/// Grupos da galeria, na ordem em que aparecem.
+pub const CATEGORIES: [&str; 5] = ["fire_smoke", "sparks_impact", "weather", "magic_glow", "ground_light"];
+fn pick(m: &BTreeMap<String, String>, lang: &str) -> Option<String> { [lang, "pt", "en"].iter().find_map(|l| m.get(*l)).cloned() }
 
 /// Biblioteca pronta: dados (library/particles), nomes genericos. O editor copia para o projeto.
 const LIBRARY: &[(&str, &str)] = &[
@@ -329,6 +358,26 @@ mod tests {
         let v = serde_json::to_value(&p).unwrap();
         assert_eq!(v["color_end"], Value::Null);
         assert_eq!(serde_json::from_value::<Particles>(v).unwrap().color_end, None);
+    }
+    #[test]
+    fn biblioteca_tem_grupo_e_projeto_pode_ter_imagem() {
+        for n in library_names() {
+            let c = preset(n).unwrap().category.clone();
+            assert!(c.as_deref().is_some_and(|c| CATEGORIES.contains(&c)), "{n}: grupo {c:?}");
+            let p = preset(n).unwrap();
+            assert!(p.names.contains_key("pt") && p.names.contains_key("en") && !p.about("en").is_empty() && !p.about("pt").is_empty(), "{n}: nome e descricao pt/en");
+        }
+        assert_eq!(preset("fire").unwrap().title("fire", "en"), "Fire");
+        assert_eq!(preset("fire").unwrap().title("fire", "es"), "Fogo", "idioma sem texto cai no pt");
+        let fog = |q: &str| library_names().into_iter().filter(|n| preset(n).unwrap().matches(n, q)).collect::<Vec<_>>();
+        assert_eq!(fog("FUMACA").len(), 3, "sem acento e sem maiuscula: {:?}", fog("FUMACA"));
+        assert!(fog("fog").contains(&"fire"), "nome em ingles");
+        assert!(fog("relampago").contains(&"lightning"), "apelido");
+        assert!(fog("zzz").is_empty());
+        assert_eq!(fog("  ").len(), library_names().len());
+        let p = ParticlePreset::parse(r#"{"category": "meu", "thumbnail": "images/x.png", "layers": [{}]}"#).unwrap();
+        assert_eq!((p.category.as_deref(), p.thumbnail.as_deref()), (Some("meu"), Some("images/x.png")));
+        assert!(ParticlePreset::parse(r#"{"layers": [{}]}"#).unwrap().thumbnail.is_none(), "arquivo antigo continua lendo");
     }
     #[test]
     fn biblioteca_le_toda_e_acha_por_apelido() {

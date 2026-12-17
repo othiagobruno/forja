@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Raio", "en": "Lightning"},
+  "description": {"pt": "Raio que pisca e clareia tudo", "en": "Bolt that blinks and lights all"},
+  "category": "weather",
   "aliases": ["raio", "relampago", "relâmpago"],
   "layers": [
     {
