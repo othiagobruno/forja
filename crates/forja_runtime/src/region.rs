@@ -251,7 +251,9 @@ fn stream(world: &mut World) {
                 // Familias desta regiao que ainda nem nasceram saem da fila; as que nasceram saem do jogo.
                 st.jobs.retain(|j| !matches!(j, Job::Spawn(x, _) if *x == c));
                 let ids: Vec<String> = st.cells.get(&c).into_iter().flatten().filter_map(|f| f.first().cloned()).collect();
-                st.jobs.extend(ids.into_iter().map(Job::Remove));
+                // Tirar vem antes de criar: e barato, baixa o pico de memoria e deixa os caches soltarem logo,
+                // mesmo com a fila cheia de regioes entrando (maquina lenta).
+                for id in ids { st.jobs.push_front(Job::Remove(id)); }
             }
         }
     }

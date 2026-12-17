@@ -16,7 +16,10 @@ fn copy_dir(from: &Path, to: &Path) {
 fn run(scene: &str) -> Value { run_with(scene, serde_json::json!([])) }
 fn run_with(scene: &str, edits: Value) -> Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testes/regioes");
-    let tmp = std::env::temp_dir().join(format!("forja-regioes-{scene}-{}", std::process::id()));
+    // Uma pasta por rodada: os testes rodam juntos com a mesma cena e o mesmo processo.
+    static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = std::env::temp_dir().join(format!("forja-regioes-{scene}-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
     copy_dir(&root, &tmp.join("p"));
     std::fs::create_dir_all(tmp.join("out")).unwrap();
