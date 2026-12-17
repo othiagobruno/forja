@@ -203,13 +203,13 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
             let vals: Vec<f32> = if interp == "CUBICSPLINE" { vals.chunks(comps * 3).flat_map(|c| c[comps..comps * 2].to_vec()).collect() } else { vals };
             let step = interp == "STEP";
             if path == "rotation" {
-                let q: Vec<Quat> = vals.chunks_exact(4).map(|q| Quat::from_slice(q).normalize()).collect();
+                let q: Vec<Quat> = vals.as_chunks::<4>().0.iter().map(|q| Quat::from_slice(q).normalize()).collect();
                 if q.len() == times.len() { rot.insert(n, Keys { times, vals: q, step }); }
             } else if let Some(d) = pair.get(n).copied().flatten() {
                 // Quadril: a posicao no mundo do arquivo, na escala do corpo, levada para o pai do modelo.
                 let ps = s.nodes[n].parent.map_or(Quat::IDENTITY, |p| rs[p]);
                 let pd = dst.nodes[d].parent.map_or(Quat::IDENTITY, |p| rd[p]);
-                let v: Vec<Vec3> = vals.chunks_exact(3).map(|v| pd.inverse() * (ps * Vec3::from_slice(v)) * k).collect();
+                let v: Vec<Vec3> = vals.as_chunks::<3>().0.iter().map(|v| pd.inverse() * (ps * Vec3::from_slice(v)) * k).collect();
                 if v.len() != times.len() { continue; }
                 if let Some(c) = curve!(animated_field!(Transform::translation), times, v, step) { clip.add_variable_curve_to_target(dst.id(d), c); }
             }
@@ -353,7 +353,7 @@ mod tests {
                             "channels": [{"sampler": 0, "target": {"node": 2, "path": "rotation"}}, {"sampler": 1, "target": {"node": 1, "path": "translation"}}]}],
         });
         let mut j = serde_json::to_vec(&json).unwrap();
-        while j.len() % 4 != 0 { j.push(b' '); }
+        while !j.len().is_multiple_of(4) { j.push(b' '); }
         let mut out = b"glTF".to_vec();
         out.extend(2u32.to_le_bytes());
         out.extend(((12 + 8 + j.len() + 8 + bin.len()) as u32).to_le_bytes());

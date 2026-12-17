@@ -216,8 +216,8 @@ Aprovado pelo Rodrigo em 16/12 (proposta desta seção, agora itens 8 a 11 do `R
 # Peças genéricas: critérios de aceite (`PECAS_GENERICAS.md`)
 
 Versão 3, 17/12/2026. Plano e donos: `docs/PECAS_GENERICAS.md` (Rodrigo). **Regra do usuário (`AGENTS.md`): o Forja é
-genérico e configurável para qualquer jogo, e nada de jogo específico entra no repositório** (nem em `crates/`,
-nem em `projects/`, nem em testes). Cada item abaixo é uma peça que serve a qualquer gênero. O que for de um jogo só (efeitos, telas, câmeras e regras dele) mora no
+genérico e configurável para qualquer jogo, e nada de jogo específico entra no repositório** (nem no código,
+nem nos documentos, nem nos testes). Os jogos de exemplo ficam fora do repositório, em `../forja-exemplos`. Cada item abaixo é uma peça que serve a qualquer gênero. O que for de um jogo só (efeitos, telas, câmeras e regras dele) mora no
 repositório desse jogo, feito com scripts, dados e presets em cima destas peças.
 
 **Valem para todos os itens T1 a T19** (além da regra para todo recurso, no topo deste arquivo):
@@ -227,9 +227,9 @@ repositório desse jogo, feito com scripts, dados e presets em cima destas peça
       de teste e exemplo do manual da IA ("força", "junta", "material por parte"), nunca nome de um jogo.
 - [ ] **Biblioteca é dado:** estilos, materiais e partículas prontos são arquivos que o editor copia para o projeto;
       a engine só lê o formato, e o jogo edita a sua cópia. A biblioteca só tem coisas neutras.
-- [ ] **Prova numa cena de teste neutra** (em `tests/` ou num projeto de exemplo neutro, como `veiculo`, `materiais`,
-      `telas`, `som`, `camera`), que roda no `run` com `expect` e fotos. Os jogos de exemplo ficam fora do
-      repositório, em `../forja-exemplos`.
+- [ ] **Prova numa cena de teste neutra em `testes/<nome>`** (como `testes/basico`, `testes/luz`, `testes/materiais`,
+      `testes/telas`), que roda no `run` com `expect` e fotos. Os jogos de exemplo ficam fora do repositório, em
+      `../forja-exemplos`, e não servem de prova.
 - [ ] Commit cita `make leve` (e `forja bench grande` quando mexe no jogo) antes e depois; não pode piorar.
 - [ ] A IA usa a peça pelo MCP sem ajuda; o manual mostra exemplos de mais de um gênero.
 - [ ] Erro de quem faz o jogo vira Problema e linha no Console com o conserto; o jogo não para.
@@ -247,7 +247,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [ ] **Animação de entrada e saída** de item e de grupo (deslizar, aparecer, crescer) com as curvas de `move_to`,
       que continua com o jogo em pausa.
 - [ ] **Pausa do mundo:** o script pausa física, animações e scripts do mundo; as telas seguem respondendo.
-- [ ] Prova (cena `telas`): lista de 80 itens com molde rolando a 60 fps no `run`; o bot troca de aba, rola até o
+- [ ] Prova (`testes/telas`): lista de 80 itens com molde rolando a 60 fps no `run`; o bot troca de aba, rola até o
       item 60, toca num botão e digita num campo.
 
 ## T2. Montar a tela arrastando (Fernanda)
@@ -263,7 +263,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [ ] Imagens da biblioteca saem do Codex, com as 9 fatias marcadas.
 - [ ] Tema (conjunto de estilos) trocado por uma linha de script, sem refazer a tela.
 - [ ] Mudar o arquivo de estilo com o jogo rodando atualiza na hora.
-- [ ] Prova (cena `telas`): uma tela de menu, uma de pausa e uma lista usam só estilos do projeto e ficam boas nos
+- [ ] Prova (`testes/telas`): uma tela de menu, uma de pausa e uma lista usam só estilos do projeto e ficam boas nos
       4 aparelhos e nos 2 temas (fotos do `run` aprovadas por mim).
 
 ## T4. Material completo e por parte do modelo (Júlio)
@@ -277,7 +277,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
       digita (placa, nome numa camisa, letreiro).
 - [ ] **Luz presa a um nó (lacuna):** qualquer luz pode seguir um nó do modelo (lanterna na mão, luz de um robô).
 - [ ] O estado dos materiais cabe num valor salvável (`save`) e enviável pela rede (T13).
-- [ ] Prova (cena `materiais`): um modelo com 4 partes troca 6 combinações pelo script, com fotos no `run`; 30 cópias
+- [ ] Prova (`testes/materiais`): um modelo com 4 partes troca 6 combinações pelo script, com fotos no `run`; 30 cópias
       com materiais diferentes não passam de +1 ms por quadro.
 
 ## T5. Shader do projeto (Júlio)
@@ -298,7 +298,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
       copiada para o projeto quando escolhida, com a miniatura do Codex; a galeria lista biblioteca + projeto.
 - [ ] Emissor que segue um nó do modelo e liga pelo que o script mandar (velocidade, contato, um valor qualquer).
 - [ ] Mudar o arquivo com o jogo rodando atualiza na hora; cenas antigas que usavam um estilo continuam iguais.
-- [ ] Prova (cena `particulas`): os presets da biblioteca rodam juntos a 60 fps; custo de cada um no `EFEITOS.md`.
+- [ ] Prova (`testes/particulas`): os presets da biblioteca rodam juntos a 60 fps; custo de cada um no `EFEITOS.md`.
       Nenhum preset com nome de jogo no código nem na biblioteca.
 
 ## T7. Veículo genérico e juntas (Dev Senior)
@@ -312,7 +312,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [ ] **Parte do modelo como objeto (lacuna):** um nó do `.glb` pode ser tratado como objeto (mover, girar, pôr
       junta), sem separar o arquivo.
 - [ ] Equilíbrio para 2 rodas: não cai parado, inclina na curva.
-- [ ] Prova (cena `veiculo`): um veículo de 4 rodas muda roda e cambagem pelo script e segue estável; recebe força e
+- [ ] Prova (`testes/veiculo`): um veículo de 4 rodas muda roda e cambagem pelo script e segue estável; recebe força e
       perde aderência atrás pelo script; puxa um reboque numa curva; uma porta abre pela dobradiça; um de 2 rodas
       fica de pé parado no `run`. Nenhum efeito ou regra de um jogo embutido no veículo.
 
@@ -321,7 +321,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
       pelo script; objetos seguem o caminho, esperam na junção e desviam de obstáculos.
 - [ ] Reaproveitar objetos (pool): pegar e devolver um objeto pronto sem criar nem destruir.
 - [ ] Só perto da câmera: objetos longe param de calcular e voltam quando a câmera chega.
-- [ ] Prova (cena `caminhos`): 60 veículos + 100 pessoas andando num grafo a 60 fps no `run`, custo pelo que está
+- [ ] Prova (`testes/caminhos`): 60 veículos + 100 pessoas andando num grafo a 60 fps no `run`, custo pelo que está
       perto. Serve igual para inimigos de tower defense e animais de fazenda.
 
 ## T9. Som (André na base; Dev Senior no exemplo de laços) — completa a §11
@@ -333,7 +333,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
       perder os agudos de longe (filtro).
 - [ ] **Nível e batida (lacuna):** o script lê o nível atual e a batida (BPM) do som tocando (jogo de ritmo, luz que
       pulsa com a música).
-- [ ] Prova (cena `som`): um motor genérico com 3 laços misturados pelo valor de um controle deslizante troca sem
+- [ ] Prova (`testes/som`): um motor genérico com 3 laços misturados pelo valor de um controle deslizante troca sem
       estalo; uma lista de músicas troca com fade; um som se afasta e abafa.
 
 ## T10. Terreno, LOD e cenário grande (André) — completa a §7
@@ -352,13 +352,13 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
       e frequência ajustáveis; custa < 0,3 ms a 256 px (mapa de cima, retrovisor, foto de um objeto para um ícone).
 - [ ] `screenshot()` grava a tela (com ou sem as telas do jogo) em PNG no `run`; no celular, galeria pelo T16.
 - [ ] Troca suave entre duas câmeras; **objetos entre a câmera e o alvo** podem ficar transparentes (lacuna, com o T5).
-- [ ] Prova (cena `camera`): as quatro peças e o screenshot numa cena só; os tipos antigos de câmera saem da engine.
+- [ ] Prova (`testes/camera`): as quatro peças e o screenshot numa cena só; os tipos antigos de câmera saem da engine.
 
 ## T12. Animação (Heitor) — completa a §1
 - [ ] Animação de um arquivo (ex.: Mixamo) toca em outro modelo com outro esqueleto humano.
 - [ ] Conjuntos de animação trocáveis pelo nome (um pacote de várias animações).
 - [ ] IK de 2 ossos: pé no chão em rampa, mão presa a um ponto que se move.
-- [ ] Prova (cena `animacao`): 40 personagens com animações compartilhadas na memória a 60 fps no `run`; um deles
+- [ ] Prova (`testes/animacao`): 40 personagens com animações compartilhadas na memória a 60 fps no `run`; um deles
       com a mão presa a uma alavanca que gira.
 
 ## T13. Rede (Caio)
@@ -378,7 +378,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [ ] Data e hora reais, dia da semana e diferença entre datas.
 - [ ] 300 scripts no projeto sem o editor ficar lento ao abrir nem o jogo ao começar (medir).
 - [ ] A IA edita um arquivo de dados pelo MCP e vê o erro de validação.
-- [ ] Prova (cena `dados`): um catálogo neutro de 80 itens validado em < 1 s, com uma referência quebrada apontada.
+- [ ] Prova (`testes/dados`): um catálogo neutro de 80 itens validado em < 1 s, com uma referência quebrada apontada.
 
 ## T15. Serviços do celular (Mateus no nativo, Caio no script)
 - [ ] Os critérios de `SERVICOS_MOBILE.md` etapas 0 a 4, com respostas falsas no `run` e no editor: anúncios

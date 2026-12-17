@@ -32,7 +32,7 @@ fn without_animations(glb: &[u8]) -> Vec<u8> {
     let mut j: Value = serde_json::from_slice(&glb[20..20 + n]).unwrap();
     j.as_object_mut().unwrap().remove("animations");
     let mut js = serde_json::to_vec(&j).unwrap();
-    while js.len() % 4 != 0 { js.push(b' '); }
+    while !js.len().is_multiple_of(4) { js.push(b' '); }
     let rest = &glb[20 + n..];
     let mut out = b"glTF".to_vec();
     out.extend(2u32.to_le_bytes());

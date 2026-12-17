@@ -146,8 +146,12 @@ pub fn plugin(app: &mut App) {
     app.add_systems(FixedUpdate, (build.before(script::snapshot), run.after(script::run).before(driver::steer)).run_if(running));
 }
 
+/// Objeto com `path_graph`.
+#[derive(Component)]
+pub struct Graph;
+type Redrawn = (With<Graph>, Or<(Changed<GlobalTransform>, Changed<Obj>)>);
 /// Monta a rede quando ela aparece ou muda de lugar.
-fn build(mut cmd: Commands, q: Query<(Entity, &Obj), Or<(Changed<GlobalTransform>, Changed<Obj>)>>, at: TransformHelper, old: Query<&PathNet>, sc: Res<script::Scripts>) {
+fn build(mut cmd: Commands, q: Query<(Entity, &Obj), Redrawn>, at: TransformHelper, old: Query<&PathNet>, sc: Res<script::Scripts>) {
     for (e, o) in &q {
         let Some(g) = &o.def.components.path_graph else { continue };
         let net = Arc::new(Net::new(g, &at.compute_global_transform(e).unwrap_or_default()));
@@ -261,6 +265,8 @@ fn meets(net: &Net, a: (usize, usize), b: (usize, usize), wide: f32) -> bool {
 struct Seen { e: Entity, net: Entity, edge: usize, next: Option<usize>, s: f32, v: f32, long: f32, wide: f32, pos: Vec3, dir: Vec3, pass: bool, by: Option<Entity>, stuck: f32 }
 #[derive(Default)]
 struct Buf { seen: Vec<Seen>, lanes: HashMap<(Entity, usize), Vec<usize>>, grid: HashMap<(i32, i32), Vec<usize>>, tick: u32 }
+/// Quem esta no cruzamento ou espera nele: de onde vem, para onde vai, largura, e se ja tem a vez.
+type Entry = (usize, usize, f32, bool);
 const CELL: f32 = 4.0;
 fn cell(p: Vec3) -> (i32, i32) { ((p.x / CELL).floor() as i32, (p.z / CELL).floor() as i32) }
 
@@ -330,7 +336,7 @@ fn run(mut cmd: Commands, mut q: Query<Body>, nets: Query<&PathNet>, globals: Qu
     if !asks.is_empty() {
         asks.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then_with(|| seen[a.2].e.cmp(&seen[b.2].e)));
         let key = |x: &Seen| nets.get(x.net).ok().map(|n| (x.net, n.net.edges[x.edge].b));
-        let mut inside: HashMap<(Entity, usize), Vec<(usize, usize, f32, bool)>> = default();
+        let mut inside: HashMap<(Entity, usize), Vec<Entry>> = default();
         // Quem ja entrou na ligacao seguinte mas ainda tem a traseira no cruzamento tambem conta.
         for x in seen.iter().filter(|x| x.pass) { if let (Some(k), Some(f)) = (key(x), x.next) { inside.entry(k).or_default().push((x.edge, f, x.wide, true)); } }
         for (_, _, i) in asks {

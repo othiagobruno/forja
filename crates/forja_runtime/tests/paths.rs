@@ -107,7 +107,8 @@ fn take_and_give_back_reuse_the_same_object() {
 #[test]
 fn a_crowd_follows_the_camera_reusing_the_same_objects() {
     let mut points = vec![]; let mut links = vec![];
-    for x in 0..12u32 { for z in 0..12u32 { let i = points.len() as u32; points.push(json!([x * 30, 0, z * 30])); if z > 0 { links.push(link(i, i - 1)); } if x > 0 { links.push(link(i, i - 12)); } } }
+    for x in 0..12u32 { for z in 0..12u32 { let i = points.len() as u32; points.push(json!([x * 30, 0, z * 30])); if z > 0 { links.push(link(i, i - 1)); }
+        if x > 0 { links.push(link(i, i - 12)); } } }
     run("multidao", 20.0, vec![json!({"id": "rede", "position": [-165, 0, -165], "components": {"path_graph": {"points": points, "links": links, "side": 1.5}}}),
         json!({"id": "gente", "active": false, "tags": ["gente"], "components": {"mesh": {"shape": "capsule", "size": [0.5, 1.7, 0.5]}, "script": {"path": "scripts/eco.rhai"}}}),
         json!({"id": "povo", "components": {"crowd": {"graph": "rede", "templates": ["gente"], "count": 40, "near": 15, "far": 60, "around": "centro", "speed": [2, 4]}}}), json!({"id": "centro", "position": [-120, 0, -120]})], &[],
