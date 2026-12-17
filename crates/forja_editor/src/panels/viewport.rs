@@ -146,7 +146,8 @@ fn screen_items(ed: &Ed, st: &Stage, tela: &super::telas::Tela) -> (Items, Vec<(
     let caixa = |n: &ComputedNode, t: &UiGlobalTransform| { let (c, s) = (t.to_scale_angle_translation().2 * n.inverse_scale_factor, n.size * n.inverse_scale_factor); [c.x - s.x / 2.0, c.y - s.y / 2.0, s.x, s.y] };
     let junta = |a: Option<[f32; 4]>, b: [f32; 4]| Some(match a { None => b, Some(a) => { let (x, y) = (a[0].min(b[0]), a[1].min(b[1])); [x, y, (a[0] + a[2]).max(b[0] + b[2]) - x, (a[1] + a[3]).max(b[1] + b[3]) - y] } });
     // id -> (caixa das letras, caixa do motor)
-    let mut vivos: std::collections::HashMap<&str, (Option<[f32; 4]>, Option<[f32; 4]>)> = Default::default();
+    type Caixas = (Option<[f32; 4]>, Option<[f32; 4]>);
+    let mut vivos: std::collections::HashMap<&str, Caixas> = Default::default();
     for (own, n, t, vis, ch) in &st.ui_nodes {
         if vis.is_some_and(|v| !v.get()) || n.size.x <= 0.0 { continue; }
         let Ok((o, ..)) = st.things.get(own.0) else { continue };

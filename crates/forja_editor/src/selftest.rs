@@ -818,8 +818,7 @@ fn montar_telas() -> Vec<Step> {
         check(t["anchor"] == "top", || format!("anchor {}", t["anchor"]))?;
         check(ed.steps() == antes + 1, || format!("{} passos de desfazer, esperava {}", ed.steps(), antes + 1))?;
         let Some((_, ruins)) = ctx_de(w).and_then(|x| confere(&x)) else { return Ok(false) };
-        if !ruins.is_empty() { return Ok(false); }
-        Ok(true)
+        Ok(ruins.is_empty())
     }));
     v.extend(shot("45-montar-loja-abas"));
     v.push(act("desfazer", |ed, _| { ed.step(true); Ok(()) }));
