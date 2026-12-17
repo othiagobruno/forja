@@ -171,6 +171,9 @@ struct Zone { id: u32, side: usize, end: f32 }
 /// Objeto que anda numa rede. Existe so enquanto anda.
 #[derive(Component)]
 pub struct Rider {
+    /// Ordem de entrada na rede. Decide os empates: o numero interno do objeto muda com o que foi compilado junto, e com ele
+    /// mudaria o resultado da mesma partida.
+    born: u64,
     net: Entity,
     pub edge: usize,
     pub s: f32,
@@ -203,8 +206,12 @@ pub struct Rider {
     waits: Option<u32>,
 }
 
+/// Quantos ja entraram em alguma rede.
+#[derive(Resource, Default)]
+struct Born(u64);
+
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Crossings>().add_systems(FixedUpdate, ((build, cross).chain().before(script::snapshot).before(pool::crowds), run.after(script::run).before(driver::steer)).run_if(running));
+    app.init_resource::<Born>().init_resource::<Crossings>().add_systems(FixedUpdate, ((build, cross).chain().before(script::snapshot).before(pool::crowds), run.after(script::run).before(driver::steer)).run_if(running));
 }
 
 /// Objeto com `path_graph`.
@@ -222,7 +229,12 @@ fn build(mut cmd: Commands, q: Query<(Entity, &Obj), Redrawn>, at: TransformHelp
     }
 }
 /// Refaz os cruzamentos entre faixas quando alguma rede muda.
-fn cross(fresh: Query<(), Changed<PathNet>>, all: Query<(Entity, &PathNet)>, mut c: ResMut<Crossings>) { if !fresh.is_empty() { *c = Crossings::new(all.iter().map(|(e, n)| (e, &*n.net))); } }
+fn cross(fresh: Query<(), Changed<PathNet>>, all: Query<(Entity, &PathNet, &Obj)>, mut c: ResMut<Crossings>) {
+    if fresh.is_empty() { return; }
+    let mut nets: Vec<_> = all.iter().collect();
+    nets.sort_by(|a, b| a.2.def.id.cmp(&b.2.def.id));
+    *c = Crossings::new(nets.into_iter().map(|(e, n, _)| (e, &*n.net)));
+}
 pub fn hold(world: &mut World, id: &str, a: usize, b: usize, on: bool) {
     let Some(e) = world.resource::<Index>().0.get(id).copied() else { return };
     let Some(mut n) = world.get_mut::<PathNet>(e) else { return };
@@ -262,7 +274,8 @@ pub fn order(world: &mut World, e: Entity, net: &str, to: To, speed: Option<f32>
     leave(world, e);
     let Some((long, wide)) = world.get::<Obj>(e).map(|o| size(&o.def)) else { return false };
     let stop = if world.get::<Driver>(e).is_some() { 4.0 } else { (top * 1.5).clamp(3.0, 6.0) };
-    world.entity_mut(e).insert(Rider { net: ne, edge, s, v, top, stop, plan, roam, goal, pass: false, asked: None, off: 0.0, aim: 0.0, long, wide, gap: f32::MAX, by: None, stuck: 0.0, look: e.index_u32() % 6, yaw: None, base: 0.0, zones: vec![], waits: None });
+    let born = { let mut b = world.resource_mut::<Born>(); b.0 += 1; b.0 };
+    world.entity_mut(e).insert(Rider { born, net: ne, edge, s, v, top, stop, plan, roam, goal, pass: false, asked: None, off: 0.0, aim: 0.0, long, wide, gap: f32::MAX, by: None, stuck: 0.0, look: (born % 6) as u32, yaw: None, base: 0.0, zones: vec![], waits: None });
     true
 }
 /// Muda quem ja anda de lugar na rede, sem criar nada: a multidao usa para trazer de longe para perto.
@@ -329,11 +342,11 @@ fn meets(net: &Net, a: (usize, usize), b: (usize, usize), wide: f32) -> bool {
 /// O que cada um mostra aos outros neste passo.
 struct Seen { e: Entity, net: Entity, edge: usize, next: Option<usize>, s: f32, v: f32, long: f32, wide: f32, pos: Vec3, dir: Vec3, pass: bool, by: Option<Entity>, stuck: f32 }
 #[derive(Default)]
-struct Buf { halt: Vec<f32>, seen: Vec<Seen>, lanes: HashMap<(Entity, usize), Vec<usize>>, grid: HashMap<(i32, i32), Vec<usize>>, tick: u32 }
+struct Buf { order: Vec<(u64, Entity)>, halt: Vec<f32>, seen: Vec<Seen>, lanes: HashMap<(Entity, usize), Vec<usize>>, grid: HashMap<(i32, i32), Vec<usize>>, tick: u32 }
 /// Quem esta no cruzamento ou espera nele: de onde vem, para onde vai, largura, e se ja tem a vez.
 type Entry = (usize, usize, f32, bool);
 /// Pedido de passagem onde faixas se cruzam: de quantos metros a frente ate quantos, e cada cruzamento com seu lado e fim.
-struct Ask { rank: (i32, u32), who: usize, from: f32, to: f32, ids: Vec<(u32, usize, f32)> }
+struct Ask { rank: (i32, u32), who: usize, from: f32, body: f32, to: f32, ids: Vec<(u32, usize, f32)> }
 const CELL: f32 = 4.0;
 fn cell(p: Vec3) -> (i32, i32) { ((p.x / CELL).floor() as i32, (p.z / CELL).floor() as i32) }
 
@@ -351,8 +364,12 @@ fn run(mut cmd: Commands, mut q: Query<Body>, nets: Query<&PathNet>, globals: Qu
     let cam = cams.iter().next().map(|c| c.translation());
     let mut s = sc.shared.lock().unwrap();
 
-    // 1. Quem anda onde. Ordem fixa pelo nome: o resultado e o mesmo em todo teste.
-    for (e, _, mut r, t, _, vel, _, car, _, up) in &mut q {
+    // 1. Quem anda onde. Ordem fixa, de entrada na rede: o resultado e o mesmo em todo teste e em toda compilacao.
+    b.order.clear();
+    b.order.extend(q.iter().map(|x| (x.2.born, x.0)));
+    b.order.sort_unstable();
+    for (_, e) in &b.order {
+        let Ok((e, _, mut r, t, _, vel, _, car, _, up)) = q.get_mut(*e) else { continue };
         let r = r.bypass_change_detection();
         let Ok(n) = nets.get(r.net) else { cmd.entity(e).remove::<Rider>(); continue };
         let net = &*n.net;
@@ -398,7 +415,7 @@ fn run(mut cmd: Commands, mut q: Query<Body>, nets: Query<&PathNet>, globals: Qu
         asks.push((-e.priority, *r.asked.get_or_insert(tick), i));
     }
     if !asks.is_empty() {
-        asks.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then_with(|| seen[a.2].e.cmp(&seen[b.2].e)));
+        asks.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then(a.2.cmp(&b.2)));
         let key = |x: &Seen| nets.get(x.net).ok().map(|n| (x.net, n.net.edges[x.edge].b));
         let mut inside: HashMap<(Entity, usize), Vec<Entry>> = default();
         // Quem ja entrou na ligacao seguinte mas ainda tem a traseira no cruzamento tambem conta.
@@ -427,8 +444,9 @@ fn run(mut cmd: Commands, mut q: Query<Body>, nets: Query<&PathNet>, globals: Qu
         // De cada lado: quem tem a vez, e se ha alguem esperando ha mais tempo.
         let mut state: HashMap<u32, ([u32; 2], [bool; 2])> = default();
         let mut asks: Vec<Ask> = vec![];
-        let mut widest: HashMap<Entity, f32> = default();
-        for x in seen.iter() { let w = widest.entry(x.net).or_default(); *w = w.max(x.wide / 2.0 + x.long * 0.1); }
+        // O corpo, e o lugar a deixar para ele. Virando, quem e comprido ocupa mais largura: a frente abre e a traseira varre.
+        let mut widest: HashMap<Entity, [f32; 2]> = default();
+        for x in seen.iter() { let w = widest.entry(x.net).or_default(); for (w, k) in w.iter_mut().zip([0.1, 0.2]) { *w = w.max(x.wide / 2.0 + x.long * k); } }
         for (i, x) in seen.iter().enumerate() {
             let (Ok((_, _, mut r, ..)), Ok(n)) = (q.get_mut(x.e), nets.get(x.net)) else { continue };
             let r = r.bypass_change_detection();
@@ -444,14 +462,17 @@ fn run(mut cmd: Commands, mut q: Query<Body>, nets: Query<&PathNet>, globals: Qu
                     if part.is_none() && base > d { break; }
                     for c in crossings.0.get(&(x.net, e, part)).into_iter().flatten() {
                         // Espaco para o mais largo que anda na outra rede, com folga.
-                        let wide = (widest.get(&c.other).copied().unwrap_or(0.3) + 0.45 + r.wide / 2.0 * c.cos) / c.sin;
+                        let w = widest.get(&c.other).copied().unwrap_or([0.3; 2]);
+                        let wide = (w[1] + 0.45 + r.wide / 2.0 * c.cos) / c.sin;
+                        // Onde os corpos se tocam mesmo, sem a folga.
+                        let body = base + c.s - (w[0] + r.wide / 2.0 * c.cos) / c.sin;
                         let (from, to) = (base + c.s - wide, base + c.s + wide);
                         if to + half < 0.0 || r.zones.iter().any(|z| z.id == c.id) { continue; }
                         match &mut ask {
-                            Some(a) if from < a.to + r.long + 0.4 => { a.to = a.to.max(to); a.ids.push((c.id, c.side, run + to)); }
+                            Some(a) if from < a.to + r.long + 0.4 => { a.to = a.to.max(to); a.from = a.from.min(from); a.body = a.body.min(body); a.ids.push((c.id, c.side, run + to)); }
                             Some(_) => break 'path,
                             None if from > reach => break 'path,
-                            None => ask = Some(Ask { rank: (-n.net.edges[r.edge].priority, 0), who: i, from, to, ids: vec![(c.id, c.side, run + to)] }),
+                            None => ask = Some(Ask { rank: (-n.net.edges[r.edge].priority, 0), who: i, from, body, to, ids: vec![(c.id, c.side, run + to)] }),
                         }
                     }
                 }
@@ -462,12 +483,12 @@ fn run(mut cmd: Commands, mut q: Query<Body>, nets: Query<&PathNet>, globals: Qu
             }
             if let Some(mut a) = ask { a.rank.1 = *r.waits.get_or_insert(tick); asks.push(a); } else { r.waits = None; }
         }
-        asks.sort_by(|a, b| a.rank.cmp(&b.rank).then_with(|| seen[a.who].e.cmp(&seen[b.who].e)));
+        asks.sort_by(|a, b| a.rank.cmp(&b.rank).then(a.who.cmp(&b.who)));
         for a in asks {
             let x = &seen[a.who];
             let half = x.long / 2.0;
-            // Ja esta em cima (nasceu ali, ou foi empurrado): segue para sair.
-            let inside = a.from < 0.0;
+            // Ja esta em cima (nasceu ali, ou foi empurrado): segue para sair. Quem esta so na folga, como na esquina, espera.
+            let inside = a.body < 0.0;
             let busy = a.ids.iter().any(|(id, side, _)| state.get(id).is_some_and(|s| s.0[1 - side] > 0 || s.1[1 - side]));
             // Quem vai na frente esta parado logo depois: espera fora, para nao trancar a outra faixa.
             let own = lane(x.net, x.edge);
@@ -557,7 +578,10 @@ fn run(mut cmd: Commands, mut q: Query<Body>, nets: Query<&PathNet>, globals: Qu
         // Anda.
         let arrive = last && end < if car.is_some() { half.max(1.0) } else { 0.06 };
         if let Some(mut d) = car {
-            let (p, dir) = at(net, r, r.s + 3.0 + r.v * 0.45);
+            // Mira perto, e puxa de volta o que ja saiu da linha: mirando longe, ele cortaria a curva por cima da calcada.
+            let (p, dir) = at(net, r, r.s + half.max(1.5) + r.v * 0.3);
+            let (line, d0) = at(net, r, r.s);
+            let p = p + right(d0) * ((line - x.pos).dot(right(d0)) + r.off) * 0.5;
             d.bypass_change_detection().guide(p + right(dir) * r.off, if arrive { 0.0 } else { want });
         } else {
             let acc = (r.top).clamp(1.5, 4.0);
@@ -652,7 +676,7 @@ fn ahead(net: &Net, r: &Rider, off: f32, from: f32, to: f32, space: &SpatialQuer
                 if *j == me || (o.net == my.net && !facing) || (o.pos.y - my.pos.y).abs() > 3.0 { continue; }
                 // Faixas que se cruzam ja tem a vez combinada (Crossings).
                 if !facing && o.dir.dot(my.dir).abs() < 0.9 { continue; }
-                if o.by == Some(my.e) && my.stuck > 1.5 && my.e < o.e { continue; }
+                if o.by == Some(my.e) && my.stuck > 1.5 && me < *j { continue; }
                 let x = (p - o.pos).with_y(0.0);
                 let (a, s) = (x.dot(o.dir), x.dot(right(o.dir)).abs());
                 let w = r.wide / 2.0 + if facing { 0.05 } else { 0.2 };

@@ -62,8 +62,10 @@ type Crowds = QueryState<(Entity, &'static Obj), With<Crowd>>;
 pub fn crowds(world: &mut World, mut tick: Local<u32>, mut q: Local<Option<Crowds>>) {
     *tick = tick.wrapping_add(1);
     if !tick.is_multiple_of(6) && *tick > 2 { return; }
-    let all: Vec<(Entity, core::Crowd)> = q.get_or_insert_with(|| world.query_filtered()).iter(world).filter_map(|(e, o)| Some((e, o.def.components.crowd.clone()?))).collect();
-    for (e, def) in all {
+    let mut all: Vec<(String, Entity, core::Crowd)> = q.get_or_insert_with(|| world.query_filtered()).iter(world).filter_map(|(e, o)| Some((o.def.id.clone(), e, o.def.components.crowd.clone()?))).collect();
+    // Os sorteios saem sempre na mesma ordem.
+    all.sort_by(|a, b| a.0.cmp(&b.0));
+    for (_, e, def) in all {
         let Some(mut c) = world.entity_mut(e).take::<Crowd>() else { continue };
         update(world, &def, &mut c);
         world.entity_mut(e).insert(c);

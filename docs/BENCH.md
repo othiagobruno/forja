@@ -234,17 +234,24 @@ A vez onde a rua cruza a calçada não mudou o custo (0,91 ms antes e depois) e 
 pessoa de 29 (semente 1) para 0 (10 sementes), em 60 s. Para conferir os contatos:
 `forja -p testes/caminhos run "$(cat testes/caminhos/prova.json)"`. Não medido em celular.
 
+Curva sem cortar a calçada e resultado igual em toda compilação (60 veículos e 100 pessoas, mediana de 12 rodadas
+intercaladas, carga de 14 a 18): p50 2,10 → 2,10 ms, p95 3,79 → 3,81 ms, 35,8 → 35,3 bilhões de instruções. Em 100
+sementes, 0 contatos; a menor distância foi de 0,37 m. Antes, 5 de 60 sementes tinham contato.
+
 ## Veículo configurável e juntas (T7)
 
-Mac, release, sem janela, 1200 quadros, `testes/veiculo` cena `muitos` (40 veículos com 4 rodas girando), rodadas
-alternadas com o binário de antes. Suspensão, giro e contato por roda não mudaram o quadro comum:
+Mac, release, sem janela, 1800 quadros, `testes/veiculo` cena `muitos` (40 veículos com 4 rodas girando), mediana de 15
+rodadas intercaladas. "Só o veículo" é a versão de antes mais esta peça; "depois" é a main do dia:
 
-| | p50 | p95 | física por quadro |
-|---|---|---|---|
-| antes | 0,89 a 0,95 ms | 2,3 a 2,6 ms | 0,21 a 0,24 ms |
-| depois | 0,95 a 0,99 ms | 3,1 a 3,9 ms | 0,23 a 0,26 ms |
+| | p50 | p95 | física por quadro | instruções da rodada inteira |
+|---|---|---|---|---|
+| antes | 1,21 ms | 1,85 ms | 0,23 ms | 16,0 bilhões |
+| só o veículo | 0,99 ms | 1,81 ms | 0,23 ms | 15,8 bilhões |
+| depois | 1,06 ms | 1,87 ms | 0,20 ms | 16,2 bilhões |
 
-O p95 subiu nas três rodadas com outros builds no mesmo Mac; a física média, medida dentro do jogo, sobe até 0,02 ms.
+A primeira medição tinha dado p95 de 2,3 a 2,6 ms antes e de 3,1 a 3,9 ms depois, em três rodadas; com 15 a subida não se
+repete. O Mac seguia ocupado (carga de 13 a 16, nunca abaixo de 5), por isso a coluna de instruções, que quase não muda
+com a carga: as três versões ficam dentro da variação de uma rodada para outra.
 Parte do modelo como objeto (`model_part`) só trabalha quando o modelo chega; depois não custa nada por quadro.
 
 ## Som (T9)
