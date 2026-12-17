@@ -317,6 +317,7 @@ em etapas.
 | `opcao.contacts` | Contact points | |
 | `comp.path_graph` | Path network | |
 | `campo.links` | Links | |
+| `campo.wheel_offset` | Spread | |
 | `campo.a` | Point A | |
 | `campo.b` | Point B | |
 | `campo.one_way` | One way | |

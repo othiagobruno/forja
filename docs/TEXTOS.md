@@ -364,6 +364,11 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.rpm` | Giro do motor | Veículo: parado e no limite, por minuto |
 | `campo.engine_curve` | Curva do motor | Veículo: pontos de giro e força, de 0 a 1 |
 | `campo.camber` | Cambagem | Carro, por roda, em graus; negativo = topo para dentro |
+| `campo.steer_angle` | Giro da roda | Carro, por roda, em graus; vazio = o do veículo, negativo = lado contrário |
+| `campo.wheel_offset` | Afastamento | Carro, por roda, em metros |
+| `comp.model_part` | Parte do modelo | uma peça do modelo 3D de outro objeto (porta, tampa) que vira objeto |
+| `campo.of` | Do objeto | Parte do modelo: quem tem o modelo 3D |
+| `campo.part` | Peça | Parte do modelo: nome da peça no arquivo 3D |
 | `campo.to` | Preso em | Junta |
 | `campo.anchor_junta` | Ponto preso | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface); antes "Ponto de encaixe" (não cabia em 96 px) |
 | `campo.to_anchor` | Ponto no outro | Junta; hoje "Ponto no outro"; antes "Encaixe no outro objeto" (não cabia em 96 px) |
@@ -964,6 +969,18 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `comp.text_field` | Campo de texto | nome do componente no runtime (`text_field`) |
 | `comp.tabs` | Abas na tela | tela do jogo |
 | `campo.placeholder` | Texto de dica | aparece com o campo vazio |
+| `campo.block` | Segura o toque | o toque no painel não passa para o que está atrás |
+| `campo.layer` | Camada | maior fica por cima |
+| `campo.font_size` | Tamanho da letra |  |
+| `campo.item` | Molde do item | objeto copiado para cada item da lista |
+| `campo.item_size` | Tamanho do item | pontos |
+| `campo.labels` | Textos das abas |  |
+| `campo.max_length` | Máx. de letras |  |
+| `campo.open` | Aba aberta | de 0 em diante |
+| `campo.pages` | Páginas | objeto mostrado por cada aba |
+| `campo.selected_color` | Cor da escolhida |  |
+| `campo.slice_scale` | Tamanho dos cantos | pontos por pixel da imagem |
+| `campo.text_color` | Cor do texto |  |
 | `campo.max_chars` | Máx. de letras | |
 | `campo.keyboard` | Teclado | |
 | `opcao.teclado_texto` | Letras | |
@@ -1400,22 +1417,6 @@ Outros campos de modelo:
 | Chave | Texto | Obs. |
 |---|---|---|
 | `campo.material` | Material | etiqueta do material pronto no mesh (fica escondida; a galeria mostra) |
-| `comp.model_part` | Parte do modelo | Peça de um modelo 3D |
-| `campo.block` | Bloqueia o toque | Toque no painel não passa para o que está atrás |
-| `campo.font_size` | Tamanho da letra |  |
-| `campo.item` | Molde do item |  |
-| `campo.item_size` | Tamanho do item |  |
-| `campo.labels` | Nomes das abas |  |
-| `campo.layer` | Camada | Maior fica por cima |
-| `campo.max_length` | Máximo de letras |  |
-| `campo.of` | Objeto do modelo |  |
-| `campo.open` | Aba aberta |  |
-| `campo.pages` | Páginas |  |
-| `campo.part` | Parte | Nome do nó no .glb |
-| `campo.selected_color` | Cor da aba aberta |  |
-| `campo.slice_scale` | Tamanho dos cantos | Imagem em 9 fatias |
-| `campo.steer_angle` | Ângulo de direção |  |
-| `campo.text_color` | Cor do texto |  |
 | `campo.animations_from` | Animações de | outros .glb só com animações que tocam neste modelo |
 | `campo.animation_sets` | Conjuntos de animação | nome e arquivo .glb só com animações; o ativo vale por cima das de mesmo nome |
 | `campo.animation_set` | Conjunto ativo | qual conjunto toca no começo; vazio = nenhum |

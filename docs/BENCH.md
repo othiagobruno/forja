@@ -231,3 +231,16 @@ rodadas no antes e depois, de 3 na tabela; o cenário: de 3; o mapa grande: 1 ro
 A vez onde a rua cruza a calçada não mudou o custo (0,91 ms antes e depois) e levou os contatos entre veículo e
 pessoa de 29 (semente 1) para 0 (10 sementes), em 60 s. Para conferir os contatos:
 `forja -p testes/caminhos run "$(cat testes/caminhos/prova.json)"`. Não medido em celular.
+
+## Veículo configurável e juntas (T7)
+
+Mac, release, sem janela, 1200 quadros, `testes/veiculo` cena `muitos` (40 veículos com 4 rodas girando), rodadas
+alternadas com o binário de antes. Suspensão, giro e contato por roda não mudaram o quadro comum:
+
+| | p50 | p95 | física por quadro |
+|---|---|---|---|
+| antes | 0,89 a 0,95 ms | 2,3 a 2,6 ms | 0,21 a 0,24 ms |
+| depois | 0,95 a 0,99 ms | 3,1 a 3,9 ms | 0,23 a 0,26 ms |
+
+O p95 subiu nas três rodadas com outros builds no mesmo Mac; a física média, medida dentro do jogo, sobe até 0,02 ms.
+Parte do modelo como objeto (`model_part`) só trabalha quando o modelo chega; depois não custa nada por quadro.

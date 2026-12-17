@@ -1,7 +1,7 @@
 //! Versoes leves de um modelo: cada malha ganha a faixa de distancia da camera em que aparece, e a Bevy mistura
 //! as duas versoes por um instante na troca (sem salto). Cada versao e um modelo inteiro, filho do objeto.
 use crate::{terrain::Made, *};
-use bevy::{camera::visibility::VisibilityRange, world_serialization::WorldInstanceReady};
+use bevy::{camera::visibility::VisibilityRange, shader::{Shader, Source}, world_serialization::WorldInstanceReady};
 
 /// Distancias de cada versao, comecando pelo modelo principal.
 #[derive(Component)]
@@ -10,7 +10,27 @@ pub struct Levels(Vec<(f32, f32)>);
 #[derive(Component)]
 struct Lighter(usize);
 
-pub fn plugin(app: &mut App) { app.add_observer(ready); }
+pub fn plugin(app: &mut App) { app.add_observer(ready).add_systems(Update, fix_prepass); }
+
+/// Conserto da Bevy 0.20: na passada so de profundidade (DepthPrepass, ligada na qualidade alta) o shader do material
+/// mascarado nao faz a mistura das versoes. A profundidade das duas fica inteira e a troca abre buracos com o fundo.
+/// Quando o shader chega, a mistura entra no texto dele, igual a da passada com normais. Se a Bevy mudar o arquivo
+/// e o trecho nao bater, nada muda (a troca so volta a ter buracos na qualidade alta).
+fn fix_prepass(mut done: Local<bool>, server: Res<AssetServer>, mut shaders: ResMut<Assets<Shader>>) {
+    if *done { return; }
+    let Some(h) = server.get_handle::<Shader>("embedded://bevy_pbr/render/pbr_prepass.wesl") else { *done = true; return };
+    if !shaders.contains(&h) { return; }
+    *done = true;
+    let Some(text) = shaders.get(&h).and_then(|s| if let Source::Wesl(t) = &s.source { Some(t.to_string()) } else { None }) else { return };
+    let Some(fixed) = with_dither(&text) else { bevy::log::warn!("versoes leves: o shader de profundidade da Bevy mudou; a troca pode abrir buracos na qualidade alta"); return };
+    if let Some(mut s) = shaders.get_mut(&h) { s.source = Source::Wesl(fixed.into()); }
+}
+/// O texto do shader com a mistura na passada so de profundidade, ou None se o trecho nao estiver la.
+fn with_dither(text: &str) -> Option<String> {
+    const OLD: &str = "fn fragment(in: prepass_io::VertexOutput) {\n    pbr_prepass_functions::prepass_sample_color_and_alpha_discard(in);";
+    const NEW: &str = "fn fragment(in: prepass_io::VertexOutput) {\n@if(!MESHLET_MESH_MATERIAL_PASS && VISIBILITY_RANGE_DITHER)\n    pbr_functions::visibility_range_dither(in.position, in.visibility_range_dither);\n    pbr_prepass_functions::prepass_sample_color_and_alpha_discard(in);";
+    (text.matches(OLD).count() == 1).then(|| text.replace(OLD, NEW))
+}
 
 pub fn attach(world: &mut World, e: Entity, l: &core::Lod) {
     detach(world, e);
@@ -44,7 +64,14 @@ fn mark(world: &mut World, owner: Entity, i: usize) {
     let range = range(r);
     let root = if i == 0 { Some(owner) } else { world.get::<Children>(owner).and_then(|c| c.iter().find(|k| world.get::<Lighter>(*k).is_some_and(|l| l.0 == i))) };
     let Some(root) = root else { return };
-    for m in meshes(world, root) { world.entity_mut(m).insert(range.clone()); }
+    for m in meshes(world, root) {
+        world.entity_mut(m).insert(range.clone());
+        // Mascara com corte 0 (nunca corta): so assim a Bevy mistura as versoes tambem na passada de profundidade
+        // (qualidade alta); opaco, a troca abre buracos. Vale para todos que usam o mesmo material, sem mudar o visual.
+        if let Some(h) = world.get::<MeshMaterial3d<StandardMaterial>>(m).map(|h| h.0.clone())
+            && world.resource::<Assets<StandardMaterial>>().get(&h).is_some_and(|x| x.alpha_mode == AlphaMode::Opaque)
+            && let Some(mut x) = world.resource_mut::<Assets<StandardMaterial>>().get_mut(&h) { x.alpha_mode = AlphaMode::Mask(0.0); }
+    }
 }
 fn unmark(world: &mut World, e: Entity) {
     for m in meshes(world, e) { world.entity_mut(m).remove::<VisibilityRange>(); }
@@ -69,6 +96,15 @@ fn range((from, to): (f32, f32)) -> VisibilityRange {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn conserto_da_passada_de_profundidade_bate_com_a_bevy() {
+        // Fim do bevy_pbr 0.20.1 render/pbr_prepass.wesl, como esta no arquivo.
+        let text = "    return out;\n}\n@else\n@fragment\nfn fragment(in: prepass_io::VertexOutput) {\n    pbr_prepass_functions::prepass_sample_color_and_alpha_discard(in);\n}\n";
+        let fixed = with_dither(text).unwrap();
+        assert!(fixed.contains("{\n@if(!MESHLET_MESH_MATERIAL_PASS && VISIBILITY_RANGE_DITHER)\n    pbr_functions::visibility_range_dither(in.position, in.visibility_range_dither);\n    pbr_prepass"));
+        assert!(with_dither(&fixed).is_none(), "uma vez so");
+    }
 
     #[test]
     fn troca_suave_no_fim_de_cada_faixa() {

@@ -789,7 +789,7 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
             let exts: &[&str] = match (owner, name) {
                 ("script", "path") => &["rhai"], ("shader", "path") => &["wgsl"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") | ("terrain", "heightmap" | "splatmap") => &["png", "jpg", "jpeg"], ("levels", "model") => &["glb", "gltf"], _ => &[],
             };
-            let objects = matches!(name, "follow" | "object" | "to" | "look_at" | "focus" | "target");
+            let objects = matches!(name, "follow" | "object" | "to" | "of" | "look_at" | "focus" | "target");
             if objects || !exts.is_empty() {
                 use crate::ds::textos::{comum, hier, insp};
                 let mut cur = x.as_str().unwrap_or("").to_string();

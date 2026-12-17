@@ -1,0 +1,7 @@
+{
+  "name": "Veiculo e juntas",
+  "bundle_id": "com.forja.testes.veiculo",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "landscape"
+}

@@ -356,8 +356,10 @@ pub struct IkChain {
 #[serde(deny_unknown_fields)]
 pub struct ModelPart {
     /// id do objeto que tem o model
+    #[serde(default)]
     pub of: String,
     /// Nome do no no arquivo .glb
+    #[serde(default)]
     pub part: String,
 }
 /// Cenas antigas guardavam o numero da animacao.
@@ -1008,7 +1010,7 @@ pub struct Wheel {
     pub width: f32,
     /// Afasta a roda do corpo, em metros
     #[serde(default, skip_serializing_if = "is_zero_f")]
-    pub spread: f32,
+    pub wheel_offset: f32,
     /// Dureza da suspensao desta roda. Vazio = a do veiculo
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suspension_hz: Option<f32>,

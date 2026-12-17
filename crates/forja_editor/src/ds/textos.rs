@@ -469,6 +469,14 @@ pub mod campo {
     pub const ENGINE_CURVE: Txt = Txt(["Curva do motor", "Curva do motor"]);
     /// `campo.camber`
     pub const CAMBER: Txt = Txt(["Cambagem", "Cambagem"]);
+    /// `campo.steer_angle`
+    pub const STEER_ANGLE: Txt = Txt(["Giro da roda", "Steer angle"]);
+    /// `campo.wheel_offset`
+    pub const WHEEL_OFFSET: Txt = Txt(["Afastamento", "Spread"]);
+    /// `campo.of`
+    pub const OF: Txt = Txt(["Do objeto", "Model object"]);
+    /// `campo.part`
+    pub const PART: Txt = Txt(["Peça", "Part"]);
     /// `campo.to`
     pub const TO: Txt = Txt(["Preso em", "Preso em"]);
     /// `campo.anchor_junta`
@@ -577,6 +585,30 @@ pub mod campo {
     pub const SPACING: Txt = Txt(["Espaço entre", "Espaço entre"]);
     /// `campo.placeholder`
     pub const PLACEHOLDER: Txt = Txt(["Texto de dica", "Texto de dica"]);
+    /// `campo.block`
+    pub const BLOCK: Txt = Txt(["Segura o toque", "Blocks touch"]);
+    /// `campo.layer`
+    pub const LAYER: Txt = Txt(["Camada", "Layer"]);
+    /// `campo.font_size`
+    pub const FONT_SIZE: Txt = Txt(["Tamanho da letra", "Font size"]);
+    /// `campo.item`
+    pub const ITEM: Txt = Txt(["Molde do item", "Item template"]);
+    /// `campo.item_size`
+    pub const ITEM_SIZE: Txt = Txt(["Tamanho do item", "Item size"]);
+    /// `campo.labels`
+    pub const LABELS: Txt = Txt(["Textos das abas", "Tab names"]);
+    /// `campo.max_length`
+    pub const MAX_LENGTH: Txt = Txt(["Máx. de letras", "Max letters"]);
+    /// `campo.open`
+    pub const OPEN: Txt = Txt(["Aba aberta", "Open tab"]);
+    /// `campo.pages`
+    pub const PAGES: Txt = Txt(["Páginas", "Pages"]);
+    /// `campo.selected_color`
+    pub const SELECTED_COLOR: Txt = Txt(["Cor da escolhida", "Open tab color"]);
+    /// `campo.slice_scale`
+    pub const SLICE_SCALE: Txt = Txt(["Tamanho dos cantos", "Corner size"]);
+    /// `campo.text_color`
+    pub const TEXT_COLOR: Txt = Txt(["Cor do texto", "Text color"]);
     /// `campo.max_chars`
     pub const MAX_CHARS: Txt = Txt(["Máx. de letras", "Máx. de letras"]);
     /// `campo.keyboard`
@@ -787,36 +819,6 @@ pub mod campo {
     pub const UNLIT: Txt = Txt(["Sem luz", "Unlit"]);
     /// `campo.material`
     pub const MATERIAL: Txt = Txt(["Material", "Material"]);
-    /// `campo.block`
-    pub const BLOCK: Txt = Txt(["Bloqueia o toque", "Blocks touch"]);
-    /// `campo.font_size`
-    pub const FONT_SIZE: Txt = Txt(["Tamanho da letra", "Font size"]);
-    /// `campo.item`
-    pub const ITEM: Txt = Txt(["Molde do item", "Item template"]);
-    /// `campo.item_size`
-    pub const ITEM_SIZE: Txt = Txt(["Tamanho do item", "Item size"]);
-    /// `campo.labels`
-    pub const LABELS: Txt = Txt(["Nomes das abas", "Tab names"]);
-    /// `campo.layer`
-    pub const LAYER: Txt = Txt(["Camada", "Layer"]);
-    /// `campo.max_length`
-    pub const MAX_LENGTH: Txt = Txt(["Máximo de letras", "Max letters"]);
-    /// `campo.of`
-    pub const OF: Txt = Txt(["Objeto do modelo", "Model object"]);
-    /// `campo.open`
-    pub const OPEN: Txt = Txt(["Aba aberta", "Open tab"]);
-    /// `campo.pages`
-    pub const PAGES: Txt = Txt(["Páginas", "Pages"]);
-    /// `campo.part`
-    pub const PART: Txt = Txt(["Parte", "Part"]);
-    /// `campo.selected_color`
-    pub const SELECTED_COLOR: Txt = Txt(["Cor da aba aberta", "Open tab color"]);
-    /// `campo.slice_scale`
-    pub const SLICE_SCALE: Txt = Txt(["Tamanho dos cantos", "Corner size"]);
-    /// `campo.steer_angle`
-    pub const STEER_ANGLE: Txt = Txt(["Ângulo de direção", "Steer angle"]);
-    /// `campo.text_color`
-    pub const TEXT_COLOR: Txt = Txt(["Cor do texto", "Text color"]);
     /// `campo.animations_from`
     pub const ANIMATIONS_FROM: Txt = Txt(["Animações de", "Animations from"]);
     /// `campo.animation_sets`
@@ -1087,6 +1089,8 @@ pub mod comp {
     pub const VEHICLE: Txt = Txt(["Carro", "Carro"]);
     /// `comp.joint`
     pub const JOINT: Txt = Txt(["Junta", "Junta"]);
+    /// `comp.model_part`
+    pub const MODEL_PART: Txt = Txt(["Parte do modelo", "Model part"]);
     /// `comp.tilemap`
     pub const TILEMAP: Txt = Txt(["Mapa de blocos", "Mapa de blocos"]);
     /// `comp.nav_agent`
@@ -1125,8 +1129,6 @@ pub mod comp {
     pub const SHADER: Txt = Txt(["Shader do projeto", "Project shader"]);
     /// `comp.materials`
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
-    /// `comp.model_part`
-    pub const MODEL_PART: Txt = Txt(["Parte do modelo", "Model part"]);
     /// `comp.ik`
     pub const IK: Txt = Txt(["IK de 2 ossos", "2-bone IK"]);
 }
@@ -2806,6 +2808,11 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.rpm", campo::RPM),
     ("campo.engine_curve", campo::ENGINE_CURVE),
     ("campo.camber", campo::CAMBER),
+    ("campo.steer_angle", campo::STEER_ANGLE),
+    ("campo.wheel_offset", campo::WHEEL_OFFSET),
+    ("comp.model_part", comp::MODEL_PART),
+    ("campo.of", campo::OF),
+    ("campo.part", campo::PART),
     ("campo.to", campo::TO),
     ("campo.anchor_junta", campo::ANCHOR_JUNTA),
     ("campo.to_anchor", campo::TO_ANCHOR),
@@ -3327,6 +3334,18 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("comp.text_field", comp::TEXT_FIELD),
     ("comp.tabs", comp::TABS),
     ("campo.placeholder", campo::PLACEHOLDER),
+    ("campo.block", campo::BLOCK),
+    ("campo.layer", campo::LAYER),
+    ("campo.font_size", campo::FONT_SIZE),
+    ("campo.item", campo::ITEM),
+    ("campo.item_size", campo::ITEM_SIZE),
+    ("campo.labels", campo::LABELS),
+    ("campo.max_length", campo::MAX_LENGTH),
+    ("campo.open", campo::OPEN),
+    ("campo.pages", campo::PAGES),
+    ("campo.selected_color", campo::SELECTED_COLOR),
+    ("campo.slice_scale", campo::SLICE_SCALE),
+    ("campo.text_color", campo::TEXT_COLOR),
     ("campo.max_chars", campo::MAX_CHARS),
     ("campo.keyboard", campo::KEYBOARD),
     ("opcao.teclado_texto", opcao::TECLADO_TEXTO),
@@ -3674,22 +3693,6 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("problema.materials_no_model", problema::MATERIALS_NO_MODEL),
     ("conserto.materials_no_model", conserto::MATERIALS_NO_MODEL),
     ("campo.material", campo::MATERIAL),
-    ("comp.model_part", comp::MODEL_PART),
-    ("campo.block", campo::BLOCK),
-    ("campo.font_size", campo::FONT_SIZE),
-    ("campo.item", campo::ITEM),
-    ("campo.item_size", campo::ITEM_SIZE),
-    ("campo.labels", campo::LABELS),
-    ("campo.layer", campo::LAYER),
-    ("campo.max_length", campo::MAX_LENGTH),
-    ("campo.of", campo::OF),
-    ("campo.open", campo::OPEN),
-    ("campo.pages", campo::PAGES),
-    ("campo.part", campo::PART),
-    ("campo.selected_color", campo::SELECTED_COLOR),
-    ("campo.slice_scale", campo::SLICE_SCALE),
-    ("campo.steer_angle", campo::STEER_ANGLE),
-    ("campo.text_color", campo::TEXT_COLOR),
     ("campo.animations_from", campo::ANIMATIONS_FROM),
     ("campo.animation_sets", campo::ANIMATION_SETS),
     ("campo.animation_set", campo::ANIMATION_SET),
