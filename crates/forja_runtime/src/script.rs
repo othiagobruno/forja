@@ -95,6 +95,10 @@ pub struct Shared {
     pub particles: HashMap<String, u32>,
     pub bot_axes: BTreeMap<String, Vec2>,
     pub bot_held: BTreeSet<String>,
+    /// Regioes que entraram (true) e sairam (false) da cena: todos os scripts recebem on_region (region.rs).
+    pub regions: Vec<(String, bool)>,
+    /// Objetos longe da camera que dormem: sem on_update nem chamadas marcadas ate acordar (region.rs).
+    pub asleep: HashSet<String>,
     /// Textos de `idiomas/*.json` e o idioma em uso. `lang_gen` sobe a cada troca: quem mostra `@chave` redesenha.
     pub langs: core::lang::Langs,
     pub lang: String,
@@ -1288,6 +1292,7 @@ pub fn run(world: &mut World) {
     let net = sh.lock().unwrap().net.drain();
     let native = sh.lock().unwrap().device.drain();
     let tweens = std::mem::take(&mut sh.lock().unwrap().tween_ended);
+    let regions = std::mem::take(&mut sh.lock().unwrap().regions);
 
     let engine = world.resource::<Scripts>().engine.clone();
     let dt = if world.resource::<Time<Virtual>>().relative_speed() > 0.0 { world.resource::<Time<Fixed>>().timestep().as_secs_f32() } else { 0.0 };
@@ -1296,11 +1301,7 @@ pub fn run(world: &mut World) {
         let alive = |id: &str| id == BOT || sh.lock().unwrap().objs.contains_key(id);
         if !alive(&inst.id) { continue; }
         let ast = inst.ast.clone();
-        let due = {
-            let mut s = sh.lock().unwrap();
-            s.current = Some((inst.id.clone(), ast.clone()));
-            due(&mut s, &inst.id, dt)
-        };
+        sh.lock().unwrap().current = Some((inst.id.clone(), ast.clone()));
         let call = |inst: &mut Inst, f: &str, args: Vec<Dynamic>| {
             if !ast.has(f, args.len()) { return; }
             let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
@@ -1309,6 +1310,10 @@ pub fn run(world: &mut World) {
                 sh.lock().unwrap().error(format!("{} ({}) em {f}: {e}", inst.path, inst.id));
             }
         };
+        for (r, on) in &regions { if alive(&inst.id) { call(inst, "on_region", vec![r.clone().into(), (if *on { "entrou" } else { "saiu" }).into()]); } }
+        // Dormindo (longe da camera, region.rs): nada roda e as chamadas marcadas esperam ate acordar.
+        if sh.lock().unwrap().asleep.contains(&inst.id) { continue; }
+        let due = due(&mut sh.lock().unwrap(), &inst.id, dt);
         if !inst.started { inst.started = true; call(inst, "on_start", vec![]); }
         for f in due { if alive(&inst.id) { call(inst, &f, vec![]); } }
         if !alive(&inst.id) { continue; }

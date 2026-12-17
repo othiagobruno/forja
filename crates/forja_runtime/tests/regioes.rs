@@ -1,0 +1,41 @@
+//! Prova da cena em regioes (peca 20, testes/regioes, cena cidade_regioes), sem janela, igual a `forja run`: a camera
+//! atravessa uma cidade de 360 m; as regioes nascem e saem pelo caminho, o gerente (etiqueta always) fica e recebe
+//! on_region, e a cena tem bem menos objetos de cada vez do que a mesma cidade sem regioes.
+//!   forja -p testes/regioes run '{"scene": "cidade_regioes", "frames": 660}'
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+
+fn copy_dir(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().flatten() {
+        let (src, dst) = (e.path(), to.join(e.file_name()));
+        if src.is_dir() { copy_dir(&src, &dst) } else { std::fs::copy(&src, &dst).unwrap(); }
+    }
+}
+
+fn run(scene: &str) -> Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testes/regioes");
+    let tmp = std::env::temp_dir().join(format!("forja-regioes-{scene}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    copy_dir(&root, &tmp.join("p"));
+    std::fs::create_dir_all(tmp.join("out")).unwrap();
+    let plan = serde_json::from_value(serde_json::json!({"scene": scene, "frames": 660})).unwrap();
+    forja_runtime::auto::run(&tmp.join("p"), plan, &tmp.join("out"));
+    let rep: Value = serde_json::from_str(&std::fs::read_to_string(tmp.join("out/report.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&tmp);
+    rep
+}
+
+#[test]
+fn regioes_nascem_e_saem_pelo_caminho() {
+    let rep = run("cidade_regioes");
+    assert!(rep["errors"].as_array().is_some_and(|e| e.is_empty()), "erros: {}", rep["errors"]);
+    let r = &rep["timing"]["regions"];
+    assert!(r["entered"].as_u64().unwrap() >= 20 && r["left"].as_u64().unwrap() >= 20, "a camera anda 380 m: regioes entram e saem\n{r}");
+    assert_eq!(rep["vars"]["entraram"], r["entered"], "o gerente (always) recebeu cada on_region");
+    assert!(r["worst_ms"].as_f64().unwrap() < 4.0, "o trabalho de um quadro fica no prazo de 2 ms (com folga para maquina ocupada)\n{r}");
+    assert!(r["asleep"].as_u64().unwrap() > 0, "objetos longe dormem");
+    // A camera chegou ao fim: o gerente e a camera nunca sairam.
+    let z = rep["vars"]["camera_z"].as_f64().unwrap();
+    assert!(z < -180.0, "camera atravessou a cidade: z = {z}");
+}

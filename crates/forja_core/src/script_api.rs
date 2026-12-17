@@ -282,6 +282,7 @@ pub const CALLBACKS: &[Func] = &[
     f("Eventos", "on_http", &["pedido", "status", "corpo"], "", "Resposta de http_get ou http_post. status 200 = deu certo; 0 = não chegou ao servidor (corpo diz o motivo)."),
     f("Eventos", "on_ws", &["conexao", "tipo", "dados"], "", "WebSocket: tipo \"open\", \"message\" (dados = texto, mapa ou blob), \"error\" (caiu, vai tentar de novo) ou \"closed\"."),
     f("Eventos", "on_native", &["pedido", "nome", "resposta"], "", "Resposta de save_image, share ou native: o número do pedido, o nome do serviço e o mapa que ele devolveu (ok = deu certo)."),
+    f("Eventos", "on_region", &["regiao", "evento"], "", "Cena em regioes: uma regiao (\"x_z\") entrou (\"entrou\", objetos criados) ou saiu (\"saiu\", objetos soltos). Todos os scripts recebem."),
     f("Eventos", "on_reload", &[], "", "Quando o script é salvo com o jogo rodando: as variáveis de this continuam; use para iniciar as novas."),
 ];
 

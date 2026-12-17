@@ -151,7 +151,7 @@ fn changed_components(a: &GameObject, b: &GameObject) -> Vec<String> {
 }
 
 /// Tira o objeto e os filhos dele do jogo e do indice.
-fn remove(world: &mut World, id: &str) {
+pub(crate) fn remove(world: &mut World, id: &str) {
     let Some(e) = world.resource_mut::<Index>().0.remove(id) else { return };
     let kids: Vec<Entity> = { let mut q = world.query::<&Children>(); q.query(world).iter_descendants(e).collect() };
     world.resource_mut::<Index>().0.retain(|_, v| !kids.contains(v));

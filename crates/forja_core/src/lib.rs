@@ -132,13 +132,35 @@ pub struct SceneSettings {
     /// Vento em metros por segundo (x, y, z): leva fumaca, folhas, neve e chuva. Script: set_wind(x, y, z)
     #[serde(skip_serializing_if = "is_default")]
     pub wind: V3,
+    /// Cena montada pela camera: regioes criadas e soltas pela distancia, e objetos longe que dormem.
+    /// null = tudo sempre presente e acordado
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub regions: Option<Regions>,
 }
+
+/// Cena em regioes (peca 20). Os objetos de cada quadrado do chao (x, z) nascem quando a camera chega perto e saem
+/// quando ela se afasta, com os arquivos lidos em segundo plano e soltos da memoria. Ficam sempre: quem tem a etiqueta
+/// `always`, a camera, luz do sol, terreno, rede de caminhos, multidao e objeto maior que uma regiao. Os scripts
+/// recebem on_region(regiao, "entrou" ou "saiu")
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct Regions {
+    /// Lado de cada regiao, em metros. 0 = sem regioes (tudo presente), so o dormir abaixo
+    pub size: f32,
+    /// Distancia da camera ate onde as regioes ficam carregadas, em metros. Saem a 1,25 x isto
+    pub load: f32,
+    /// Alem desta distancia o objeto dorme: fisica, on_update e animacao param e voltam onde estavam. 0 = ninguem dorme
+    pub sleep: f32,
+}
+impl Default for Regions { fn default() -> Self { Self { size: 64.0, load: 160.0, sleep: 0.0 } } }
+/// Etiqueta de quem nunca sai nem dorme com as regioes (jogador, gerentes do jogo).
+pub const ALWAYS_TAG: &str = "always";
 fn is_default<T: Default + PartialEq>(v: &T) -> bool { *v == T::default() }
 impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false, wind: [0.0; 3] }
+            ambient_from_sky: false, wind: [0.0; 3], regions: None }
     }
 }
 
