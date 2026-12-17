@@ -21,8 +21,10 @@ struct RailPick { id: String, idx: usize, at: Vec3 }
 
 /// Camera da aba Cena. Sem MSAA: as 4 amostras por pixel custavam ~33 MB de memoria de video com o
 /// editor parado (frente LEVE); o FXAA suaviza as bordas sem textura extra.
-pub fn spawn_camera(mut cmd: Commands) {
-    cmd.spawn((EditorCam, Camera3d::default(), Msaa::Off, bevy::anti_alias::fxaa::Fxaa::default(), Camera { is_active: false, ..default() }, Tonemapping::KhronosPbrNeutral, Projection::Perspective(PerspectiveProjection { fov: 50f32.to_radians(), ..default() })));
+pub fn spawn_camera(mut cmd: Commands, q: Option<Res<forja_runtime::visual::QualityLevel>>) {
+    let mut c = cmd.spawn((EditorCam, Camera3d::default(), Msaa::Off, bevy::anti_alias::fxaa::Fxaa::default(), Camera { is_active: false, ..default() }, Tonemapping::KhronosPbrNeutral, Projection::Perspective(PerspectiveProjection { fov: 50f32.to_radians(), ..default() })));
+    // Profundidade para a previa das particulas macias, so com a qualidade alta pedida (FORJA_QUALITY=high).
+    if q.is_some_and(|q| q.0 == forja_core::Quality::High) { c.insert(bevy::core_pipeline::prepass::DepthPrepass); }
 }
 
 /// Estado do motor que a area central le e altera.

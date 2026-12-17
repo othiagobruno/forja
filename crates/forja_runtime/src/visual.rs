@@ -4,7 +4,7 @@
 use crate::{core::{Flicker, Quality, Sky, Tonemap, Visual, visual as look}, *};
 use bevy::{
     camera::Hdr,
-    core_pipeline::tonemapping::Tonemapping,
+    core_pipeline::{prepass::DepthPrepass, tonemapping::Tonemapping},
     light::{Atmosphere, CascadeShadowConfigBuilder, NotShadowCaster, NotShadowReceiver, atmosphere::ScatteringMedium},
     pbr::AtmosphereSettings,
     post_process::{bloom::{Bloom, BloomPrefilter}, dof::{DepthOfField, DepthOfFieldMode}, effect_stack::{ChromaticAberration, Vignette}},
@@ -278,9 +278,13 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     let (_, hor, _) = colors(world);
     let fog_c = world.resource::<SkyState>().fog.unwrap_or(lin(hor));
     let mut w = world.entity_mut(e);
-    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr)>();
+    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass)>();
     // Em parte dos aparelhos Android o MSAA derruba o app (bevy#8229).
     w.insert(if q == Quality::High && !cfg!(target_os = "android") { Msaa::Sample4 } else { Msaa::Off });
+    // Profundidade da cena para a fase transparente (particulas somem macio onde encostam em qualquer objeto,
+    // particles.wesl). So na alta: custa um passe a mais de todos os objetos (docs/EFEITOS.md).
+    // FORJA_X_SEM_PREPASS=1 tira, so para medir o custo.
+    if q == Quality::High && std::env::var_os("FORJA_X_SEM_PREPASS").is_none() { w.insert(DepthPrepass); }
     if let Some(end) = s.fog_end {
         let start = s.fog_start.unwrap_or(end * 0.4).min(end - 0.01);
         w.insert(DistanceFog { color: fog_c, falloff: FogFalloff::Linear { start, end }, ..default() });
@@ -381,6 +385,19 @@ pub fn set_flicker(world: &mut World, e: Entity, kind: Flicker, speed: f32, amou
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Particulas macias contra qualquer objeto leem a profundidade da cena: so na qualidade alta.
+    #[test]
+    fn profundidade_da_cena_so_na_alta() {
+        let mut w = World::new();
+        let e = w.spawn(Camera3d::default()).id();
+        w.insert_resource(QualityLevel(Quality::High));
+        camera(&mut w, e, None, &core::SceneSettings::default());
+        assert!(w.get::<DepthPrepass>(e).is_some());
+        w.insert_resource(QualityLevel(Quality::Medium));
+        camera(&mut w, e, None, &core::SceneSettings::default());
+        assert!(w.get::<DepthPrepass>(e).is_none(), "media sem prepass (celular, LEVE)");
+    }
 
     #[test]
     fn atmosfera_vira_degrade_fora_da_alta() {

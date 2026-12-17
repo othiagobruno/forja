@@ -153,3 +153,19 @@ Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
   visual), o desenho le a profundidade da cena e some macio em parede, carro e predio. Sem ela, fica o macio so
   no chao. O anel deitado no chao fica de fora. Prova: cena `macio` da vitrine, com e sem.
 - **Falta**: galeria com miniaturas no editor (Fernanda).
+
+## Profundidade da cena para partículas macias (André), 17/12
+Na qualidade **alta**, as câmeras do jogo ganham `DepthPrepass` (`visual::camera`); a câmera da aba Cena só com
+`FORJA_QUALITY=high`. Média e baixa ficam sem (celular, LEVE). A profundidade chega ao shader das partículas pelo
+bind group da view (`SetMeshViewBindGroup<0>`, chave `DEPTH_PREPASS`/`MULTISAMPLED`), sem bind group próprio.
+`FORJA_X_SEM_PREPASS=1` tira, só para medir.
+
+Custo: `forja run` desenhando todo quadro a 900x1600, sem janela, 600 quadros, alta, debug, 5 rodadas intercaladas,
+mediana, com outros builds rodando (ruído de ±0,3 ms):
+
+| Cena | sem prepass (média / p95) | com prepass (média / p95) | diferença pareada | memória |
+|---|---|---|---|---|
+| vitrine `macio` (Sabrina) | 1,56 / 1,99 ms | 1,73 / 2,17 ms | +0,14 ms | 217 MB nos dois |
+| perseguição `main` | 2,15 / 2,54 ms | 2,11 / 2,51 ms | +0,02 ms (ruído) | 261 MB nos dois |
+
+Com o prepass, a névoa e a fumaça da cena `macio` param de cortar reto na caixa e na parede.
