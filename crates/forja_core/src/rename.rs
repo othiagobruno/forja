@@ -64,9 +64,10 @@ pub fn replace(code: &str, old: &str, new: &str) -> String {
 /// true quando o argumento `n` desta funcao nunca e o nome de um objeto.
 fn other_meaning(f: &str, n: usize) -> bool {
     match f {
-        "find_tag" | "play_sound" | "axis" | "pressed" | "just_pressed" | "load_scene" | "bot_axis" | "bot_press" | "log" | "print" | "debug" => true,
+        "find_tag" | "play_sound" | "set_visual" | "set_quality" | "axis" | "pressed" | "just_pressed" | "load_scene" | "bot_axis" | "bot_press" | "log" | "print" | "debug" => true,
         "get_var" | "set_var" | "save" | "load" => n == 0,
         "has_tag" | "set_text" | "set_color" | "color_to" | "tween" | "emit" | "set_emitter" => n == 1,
+        "light_flicker" => n == 3,
         _ => false,
     }
 }
@@ -183,6 +184,7 @@ mod tests {
             (r#"log("a \" b"); destroy("wheel")"#, r#"log("a \" b"); destroy("roda")"#),
             (r#"emit("wheel", "wheel"); set_emitter("wheel", "wheel")"#, r#"emit("roda", "wheel"); set_emitter("roda", "wheel")"#),
             (r#"tween("wheel", "wheel", 1.0, 0.5); color_to("wheel", "wheel", 1.0)"#, r#"tween("roda", "wheel", 1.0, 0.5); color_to("roda", "wheel", 1.0)"#),
+            (r#"set_visual("wheel"); light_flicker("wheel", 1.0, 2.0, "wheel")"#, r#"set_visual("wheel"); light_flicker("roda", 1.0, 2.0, "wheel")"#),
             (r#"/* a /* b */ "wheel" */ let x = ["wheel", '"', "wheel"];"#, r#"/* a /* b */ "wheel" */ let x = ["roda", '"', "roda"];"#),
         ] { assert_eq!(replace(a, "wheel", "roda"), b); }
     }
