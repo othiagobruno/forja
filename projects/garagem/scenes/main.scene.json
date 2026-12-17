@@ -65,7 +65,7 @@
    ],
    "rotation": [
     0,
-    35,
+    -25,
     0
    ]
   },
@@ -74,7 +74,7 @@
    "components": {
     "light": {
      "kind": "directional",
-     "intensity": 1500,
+     "intensity": 5000,
      "color": "#fff4e8",
      "shadows": true
     }
@@ -90,15 +90,15 @@
    "components": {
     "light": {
      "kind": "point",
-     "intensity": 150000,
+     "intensity": 400000,
      "range": 14,
      "color": "#ffe8cc"
     }
    },
    "position": [
-    -3,
+    -2,
     4,
-    -2
+    -3
    ]
   },
   {
@@ -106,7 +106,7 @@
    "components": {
     "light": {
      "kind": "point",
-     "intensity": 110000,
+     "intensity": 250000,
      "range": 14,
      "color": "#cce0ff"
     }

@@ -53,11 +53,13 @@ pub fn merge(cur: &core::Paint, patch: &serde_json::Value) -> Result<core::Paint
     let mut v = serde_json::to_value(cur).map_err(|e| e.to_string())?;
     let (Value::Object(base), Some(p)) = (&mut v, patch.as_object()) else { return Err("a pintura precisa de um mapa, como #{color: \"#ff0000\"}".into()) };
     for (k, x) in p {
-        match (k.as_str(), x, base.get_mut(k)) {
-            (_, Value::Null, _) => { base.remove(k); }
-            ("parts", Value::Object(add), Some(Value::Object(have))) => for (pk, pv) in add {
-                if pv.is_null() { have.remove(pk); } else { have.insert(pk.clone(), pv.clone()); }
-            },
+        match (k.as_str(), x) {
+            (_, Value::Null) => { base.remove(k); }
+            ("parts", Value::Object(add)) => {
+                let have = base.entry("parts").or_insert_with(|| Value::Object(Default::default()));
+                let Value::Object(have) = have else { continue };
+                for (pk, pv) in add { if pv.is_null() { have.remove(pk); } else { have.insert(pk.clone(), pv.clone()); } }
+            }
             _ => { base.insert(k.clone(), x.clone()); }
         }
     }
@@ -73,11 +75,10 @@ fn repaint(world: &mut World) {
 
 /// Caixa em volta do carro, no espaco do objeto, e o centro dos farois.
 #[derive(Default)]
-struct Shape { min: Vec3, max: Vec3, lights: Vec<Vec3>, any: bool }
+struct Shape { body: Option<(Vec3, Vec3)>, all: Option<(Vec3, Vec3)>, lights: Vec<Vec3> }
+fn grow(b: &mut Option<(Vec3, Vec3)>, a: Vec3, c: Vec3) { *b = Some(match *b { Some((x, y)) => (x.min(a), y.max(c)), None => (a, c) }); }
 impl Shape {
-    fn add(&mut self, a: Vec3, b: Vec3) {
-        if self.any { self.min = self.min.min(a); self.max = self.max.max(b); } else { (self.min, self.max, self.any) = (a, b, true); }
-    }
+    fn add(&mut self, a: Vec3, b: Vec3, body: bool) { grow(&mut self.all, a, b); if body { grow(&mut self.body, a, b); } }
 }
 
 fn apply(world: &mut World, e: Entity) {
@@ -90,7 +91,7 @@ fn apply(world: &mut World, e: Entity) {
         let base = spawn::mesh_material(world, &m);
         let h = painted(world, &base, Role::Body, None, &p);
         world.entity_mut(e).insert(MeshMaterial3d(h));
-        if let Some((a, b)) = bounds(world, e) { shape.add(a, b); }
+        if let Some((a, b)) = bounds(world, e) { shape.add(a, b, true); }
     }
     // Modelo: cada parte pelo nome do material ou da peca. Outros objetos da cena (rodas) ficam de fora.
     let mut todo: Vec<(Entity, Affine3A)> = world.get::<Children>(e).map(|c| c.iter().map(|k| (k, Affine3A::IDENTITY)).collect()).unwrap_or_default();
@@ -109,7 +110,7 @@ fn apply(world: &mut World, e: Entity) {
         world.entity_mut(x).insert(MeshMaterial3d(h));
         if let Some((a, b)) = bounds(world, x) {
             let (a, b) = moved(here, a, b);
-            shape.add(a, b);
+            shape.add(a, b, role == Role::Body);
             if role == Role::Headlight { shape.lights.push((a + b) / 2.0); }
         }
     }
@@ -174,7 +175,8 @@ fn painted(world: &mut World, base: &Handle<StandardMaterial>, role: Role, part:
 
 /// Facho do farol (uma luz so, sem sombra, na media e na alta) e neon embaixo (faixa que brilha e, fora da baixa, luz no chao).
 fn extras(world: &mut World, e: Entity, p: &core::Paint, s: &Shape) {
-    if !s.any { return; }
+    // O neon fica embaixo da lataria (sem as rodas); sem lataria conhecida, embaixo do modelo inteiro.
+    let Some((min, max)) = s.body.or(s.all) else { return };
     let q = crate::visual::device_quality(world);
     if p.lights && q >= Quality::Medium && !s.lights.is_empty() {
         let at = s.lights.iter().copied().sum::<Vec3>() / s.lights.len() as f32;
@@ -184,14 +186,13 @@ fn extras(world: &mut World, e: Entity, p: &core::Paint, s: &Shape) {
     }
     let Some(c) = p.neon.as_deref() else { return };
     let col = spawn::color(c);
-    let size = s.max - s.min;
-    let y = s.min.y + 0.02;
-    let strip = spawn::mesh(world, Shape3::Box, [size.x * 0.84, 0.03, size.z * 0.86]);
+    let (size, mid) = (max - min, (min + max) / 2.0);
+    let strip = spawn::mesh(world, Shape3::Box, [size.x * 0.8, 0.025, size.z * 0.8]);
     let mat = spawn::material(world, c, 0.0, 1.0, 6.0, None, false);
-    world.spawn((Extra, ChildOf(e), Transform::from_xyz((s.min.x + s.max.x) / 2.0, y, (s.min.z + s.max.z) / 2.0), Mesh3d(strip), MeshMaterial3d(mat), NotShadowCaster));
+    world.spawn((Extra, ChildOf(e), Transform::from_xyz(mid.x, min.y - 0.015, mid.z), Mesh3d(strip), MeshMaterial3d(mat), NotShadowCaster));
     if q >= Quality::Medium {
-        world.spawn((Extra, ChildOf(e), Transform::from_xyz((s.min.x + s.max.x) / 2.0, s.min.y - 0.05, (s.min.z + s.max.z) / 2.0),
-            PointLight { color: col, intensity: 60_000.0, range: (size.z * 0.9).max(2.5), shadow_maps_enabled: false, ..default() }));
+        world.spawn((Extra, ChildOf(e), Transform::from_xyz(mid.x, min.y - 0.05, mid.z),
+            PointLight { color: col, intensity: 80_000.0, range: (size.z * 0.9).max(2.5), shadow_maps_enabled: false, ..default() }));
     }
 }
 type Shape3 = core::Shape;
@@ -207,7 +208,8 @@ mod tests {
         let p = merge(&p, &json!({"parts": {"teto": "#ffffff"}, "neon": "#00aaff"})).unwrap();
         assert_eq!((p.color.as_str(), p.parts.len(), p.neon.as_deref()), ("#00ff00", 2, Some("#00aaff")));
         let p = merge(&p, &json!({"parts": {"capo": null}, "neon": null})).unwrap();
-        assert_eq!((p.parts.len(), p.neon), (1, None));
+        assert_eq!((p.parts.len(), p.neon.as_deref()), (1, None));
+        assert!(merge(&core::Paint::default(), &json!({"parts": {"capo": null}})).unwrap().parts.is_empty(), "tirar peca que nao tinha");
         assert!(merge(&p, &json!({"cor": "#fff"})).is_err(), "campo que nao existe");
         assert!(merge(&p, &json!({"color": "vermelho"})).is_err(), "cor invalida");
     }

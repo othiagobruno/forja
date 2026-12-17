@@ -128,10 +128,10 @@ def main():
     scene("main", [
         floor,
         obj("parede", [0, 3, 6], mesh={"shape": "box", "size": [20, 6, .2], "color": "#22252b"}),
-        obj("carro", [0, 0, 0], [0, 35, 0], model={"path": "models/carro.glb"}, paint={"color": "#b01818"}, script={"path": "scripts/pinturas.rhai"}),
-        obj("sol", None, [-35, 150, 0], light={"kind": "directional", "intensity": 1500, "color": "#fff4e8", "shadows": True}),
-        obj("luz_e", [-3, 4, -2], light={"kind": "point", "intensity": 150000, "range": 14, "color": "#ffe8cc"}),
-        obj("luz_d", [3.5, 3.5, 1], light={"kind": "point", "intensity": 110000, "range": 14, "color": "#cce0ff"}),
+        obj("carro", [0, 0, 0], [0, -25, 0], model={"path": "models/carro.glb"}, paint={"color": "#b01818"}, script={"path": "scripts/pinturas.rhai"}),
+        obj("sol", None, [-35, 150, 0], light={"kind": "directional", "intensity": 5000, "color": "#fff4e8", "shadows": True}),
+        obj("luz_e", [-2, 4, -3], light={"kind": "point", "intensity": 400000, "range": 14, "color": "#ffe8cc"}),
+        obj("luz_d", [3.5, 3.5, 1], light={"kind": "point", "intensity": 250000, "range": 14, "color": "#cce0ff"}),
         obj("camera", [4.6, 2.1, -5.4], [-12, 140, 0], camera={"fov": 45}, visual={}),
     ], NIGHT)
     # Frota: 30 carros, 6 pinturas, para medir o custo (forja run com e sem paint).

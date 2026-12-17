@@ -134,6 +134,35 @@ Conclusão: no M5 Max, sombra, MSAA e bloom pesam pouco: alta → média tira ~0
 cascata quase não custa. FXAA no lugar do MSAA custa o mesmo que o MSAA (testado), então a média fica sem
 suavizar bordas. O grosso do quadro é CPU: scripts, física, extração e egui (André e Dev Senior).
 
+## Pintura de carro, TCR item 4a (Júlio), 17/12
+
+Componente `paint` no objeto do modelo (ou de uma malha simples, que vira lataria). Ele troca os materiais do modelo
+pelo papel de cada um, achado pelo nome do material ou da peça (pt ou en, sem ligar para acento):
+`tinta`/`paint`/`body` é lataria, `vidro`/`glass`, `farol`/`headlight`, `lanterna`/`taillight`.
+
+- **Lataria:** cor, `metallic`, `roughness` e verniz (`clearcoat`, a camada de brilho do Bevy).
+- **Cor por peça:** `parts: {"capo": "#111111"}`, pelo nome da peça (nó do .glb) ou do material.
+- **Insulfilm:** `tint` de 0 (claro) a 1 (preto); o vidro fica transparente na medida.
+- **Faróis e lanternas:** `lights` acende o brilho; na média e na alta, um facho (spot sem sombra) ilumina a rua.
+- **Neon:** `neon: "#00e0ff"` põe uma faixa que brilha embaixo da lataria e, fora da baixa, uma luz no chão.
+- **Script:** `set_paint(id, cor)`, `set_paint(id, #{...})`, `set_part_color`, `set_tint`, `set_headlights`, `set_neon`.
+  Troca na hora, sem recarregar o modelo.
+- **LEVE:** só trabalha quando a pintura muda ou o modelo termina de carregar. Carros com a mesma pintura
+  dividem os materiais (o motor desenha os iguais de uma vez).
+- **Ainda não (4b, depois do shader próprio do item 5):** perolado com flakes, livery por máscara e adesivos.
+
+Prova: `projects/garagem` (carro de teste gerado por `gerar.py`, sem arte do TCR). Cena `main`: o script troca as
+6 pinturas em 4,5 s (fotos `docs/img/efeitos/pintura_1.jpg` a `pintura_6.jpg`). Cenas `frota` (30 carros,
+6 pinturas) e `frota_sem` (os mesmos 30 sem `paint`) medem o custo.
+
+| 30 carros, debug, qualidade alta, 300 quadros, 3 rodadas | Média por quadro | p95 |
+|---|---|---|
+| Sem pintura | 1,58 a 1,69 ms | 2,02 a 2,16 ms |
+| Com pintura (6 pinturas, 5 faróis com facho, 5 neons) | 1,57 a 1,67 ms | 1,95 a 2,10 ms |
+
+Diferença dentro da variação da medida: bem abaixo da meta de +1 ms. A medida em release fica para quando o
+Mac estiver com menos builds rodando.
+
 ## Partículas, rodada 2 (Sabrina), 17/12
 Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
 - **Fogo e fumaça animados**: a imagem dos desenhos prontos passou a 8x4 (1024x512, gerada pelo motor). Fumaça,
