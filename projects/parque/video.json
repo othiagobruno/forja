@@ -1,0 +1,89 @@
+{
+  "quality": "high",
+  "video": {
+    "format": "vertical",
+    "seconds": 20,
+    "fps": 30,
+    "name": "parque"
+  },
+  "shots": [
+    {
+      "at": 0,
+      "camera": "crane",
+      "target": "lia",
+      "distance": 9,
+      "height": 7,
+      "to": 2,
+      "speed": 2.6
+    },
+    {
+      "at": 2.6,
+      "camera": "side",
+      "target": "cachorro",
+      "distance": 4,
+      "height": 0.7,
+      "fov": 50
+    },
+    {
+      "at": 4.0,
+      "camera": "fixed",
+      "target": "gato",
+      "point": [
+        3.5,
+        0.5,
+        9.8
+      ],
+      "fov": 70,
+      "time_scale": 0.4
+    },
+    {
+      "at": 7.4,
+      "camera": "chase",
+      "target": "passaro4",
+      "distance": 3.2,
+      "height": 0.8,
+      "time_scale": 1
+    },
+    {
+      "at": 10.4,
+      "camera": "low",
+      "target": "gato",
+      "distance": 3,
+      "fov": 60
+    },
+    {
+      "at": 12.6,
+      "camera": "fixed",
+      "target": "theo",
+      "point": [
+        -6.5,
+        0.9,
+        -15
+      ],
+      "fov": 45
+    },
+    {
+      "at": 15.4,
+      "camera": "orbit",
+      "target": "lia",
+      "distance": 4.5,
+      "height": 1.2,
+      "speed": 30
+    },
+    {
+      "at": 18,
+      "camera": "crane",
+      "target": "lia",
+      "distance": 8,
+      "height": 2,
+      "to": 14,
+      "speed": 3
+    }
+  ],
+  "expect": [
+    "going(\"cachorro\") && going(\"gato\")",
+    "going(\"passaro0\") && going(\"passaro13\")",
+    "distance(\"cachorro\", \"gato\") < 6",
+    "position(\"passaro4\").y > 3"
+  ]
+}

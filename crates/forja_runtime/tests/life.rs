@@ -16,7 +16,7 @@ fn run(name: &str, secs: f32, script: &str, expect: &[&str]) {
         json!({"id": "bola", "position": [-20, 0.6, 0], "components": {"mesh": {"shape": "sphere", "size": [1, 1, 1]}, "collider": {}, "rigidbody": {"kind": "dynamic"}, "script": {"path": "scripts/eco.rhai"}}}),
     ]).unwrap();
     ops::save_scene(&root, "main", &s).unwrap();
-    ops::write(&root.join("scripts/eco.rhai"), "fn on_arrive() { set_var(this.id + \"_chegou\", get_var(this.id + \"_chegou\", 0) + 1); }").unwrap();
+    ops::write(&root.join("scripts/eco.rhai"), "fn on_arrive() { set_var(this.id + \"_chegou\", get_var(this.id + \"_chegou\", 0) + 1); }\nfn on_collision(o) { set_var(this.id + \"_\" + o, true); }").unwrap();
     let plan = RunPlan { frames: (secs * 60.0) as u32, bot: Some(script.into()), expect: expect.iter().map(|s| s.to_string()).collect(),
         track: ["pessoa", "passaro", "drone", "bola"].map(String::from).to_vec(), ..Default::default() };
     let out = root.join("out");
@@ -72,8 +72,8 @@ fn flying_goes_over_the_wall() {
     run("muro", 5.0, r#"fn on_start() { go_to("passaro", 0, 3, -16, 6); }"#, &["get_var(\"passaro_chegou\") == 1", "(position(\"passaro\").z + 16.0).abs() < 0.5"]);
 }
 
-/// Objeto parado com script nao entra na conta de contatos, a nao ser que o script queira saber.
+/// Dois corpos que a fisica nao empurra: o par so e calculado porque o script do drone tem on_collision.
 #[test]
-fn only_who_listens_hears_a_touch_between_still_bodies() {
-    run("ouvir", 4.0, r#"fn on_start() { go_to("drone", 0, 2, -8.4, 6); }"#, &["get_var(\"drone_chegou\") == 1", "get_var(\"tocou\") == ()"]);
+fn a_still_wall_touched_by_a_moved_body_is_heard() {
+    run("ouvir", 5.0, r#"fn on_start() { go_path("drone", [[10, 2, 10], [10, 2, -8], [-10, 2, -8]], 8); }"#, &["get_var(\"drone_muro\") == true", "get_var(\"drone_chegou\") == 1"]);
 }
