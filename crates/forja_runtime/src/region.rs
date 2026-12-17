@@ -58,6 +58,8 @@ pub struct Streaming {
     pub entered: u32, pub left_count: u32, pub worst: Duration,
     /// Imagens na memoria: no primeiro quadro, no maior momento e agora (prova de que a regiao que sai solta as dela).
     pub images: Option<(usize, usize, usize)>,
+    /// Saiu regiao: soltar os caches quando os objetos dela terminarem de sair.
+    release: bool,
 }
 enum Job { Spawn(Cell, Family), Remove(String) }
 
@@ -121,21 +123,28 @@ fn partition(live: &[&GameObject], r: &Regions) -> Vec<Option<(String, Cell)>> {
     live.iter().map(|o| { let t = top(o, &by_id); (!keeps(t, r.size)).then(|| (t.id.clone(), cell_at(t.position))) }).collect()
 }
 
-/// A cena so com quem nasce na carga do jogo (quem fica sempre e as regioes perto da camera): a carga pede os
-/// arquivos so destes; cada regiao que entra depois pede os dela, e os da que sai podem sair da memoria.
-pub fn first(scene: &Scene) -> std::borrow::Cow<'_, Scene> {
+/// A cena sem os objetos de regiao que `far` escolhe (pela distancia da regiao ate a camera da cena, na carga).
+fn without(scene: &Scene, far: impl Fn(f32, &Regions) -> bool) -> std::borrow::Cow<'_, Scene> {
     use std::borrow::Cow;
     let Some(r) = scene.settings.regions.as_ref().filter(|r| r.size > 0.0) else { return Cow::Borrowed(scene) };
     let live = spawn::live_objects(scene);
     let refs: Vec<&GameObject> = live.iter().map(|o| o.as_ref()).collect();
     let cam = camera(refs.iter().copied());
-    let later: HashSet<&str> = partition(&refs, r).into_iter().zip(&refs)
-        .filter_map(|(p, o)| p.filter(|(_, c)| gap(*c, r.size, cam) > r.load).map(|_| o.id.as_str())).collect();
-    if later.is_empty() { return Cow::Borrowed(scene); }
+    let out: HashSet<&str> = partition(&refs, r).into_iter().zip(&refs)
+        .filter_map(|(p, o)| p.filter(|(_, c)| far(gap(*c, r.size, cam), r)).map(|_| o.id.as_str())).collect();
+    if out.is_empty() { return Cow::Borrowed(scene); }
     let mut s = scene.clone();
-    s.objects.retain(|o| !later.contains(o.id.as_str()));
+    s.objects.retain(|o| !out.contains(o.id.as_str()));
     Cow::Owned(s)
 }
+
+/// A cena so com quem nasce na carga do jogo (quem fica sempre e as regioes perto da camera): a carga pede os
+/// arquivos so destes; cada regiao que entra depois pede os dela, e os da que sai podem sair da memoria.
+pub fn first(scene: &Scene) -> std::borrow::Cow<'_, Scene> { without(scene, |d, r| d > r.load) }
+
+/// A cena sem nenhum objeto de regiao (quem fica sempre e os moldes): so os arquivos destes a cena segura ate o fim.
+/// Os das regioes ficam com os objetos vivos e saem com eles, tambem os da regiao do comeco.
+pub fn held(scene: &Scene) -> std::borrow::Cow<'_, Scene> { without(scene, |_, _| true) }
 
 /// O objeto existe na cena mas espera a regiao dele (nao nasce por uma mudanca do editor).
 pub fn waiting(world: &World, id: &str) -> bool {
@@ -274,14 +283,25 @@ fn stream(world: &mut World) {
             }
         }
     }
-    let freed = events.iter().any(|e| !e.1);
+    if events.iter().any(|e| !e.1) { world.resource_mut::<Streaming>().release = true; }
     for c in done { world.resource_mut::<Streaming>().entered += 1; events.push((name(c), true)); }
-    // Saiu regiao: as texturas que so o cache segurava podem sair da memoria.
-    if freed { spawn::forget_textures(world); }
+    // Saiu regiao e os objetos dela ja sairam: solta o que so os caches seguravam (texturas, animacoes, formas).
+    let gone = !world.resource::<Streaming>().jobs.iter().any(|j| matches!(j, Job::Remove(_)));
+    if gone && std::mem::take(&mut world.resource_mut::<Streaming>().release) { release(world); }
     if !events.is_empty() && !world.contains_resource::<EditMode>() { script::with(world, |s| s.regions.extend(events)); }
     let took = t0.elapsed();
     let mut st = world.resource_mut::<Streaming>();
     if took > st.worst { st.worst = took; }
+}
+
+/// Caches por arquivo ficam so com o que algum objeto vivo usa: texturas dos materiais, animacoes e formas dos
+/// modelos. Quem voltar a precisar le de novo (a regiao que entra pede os arquivos dela).
+fn release(world: &mut World) {
+    spawn::forget_textures(world);
+    let models: HashSet<String> = world.query::<&Obj>().iter(world).filter_map(|o| o.def.components.model.as_ref().map(|m| m.path.clone())).collect();
+    let models: HashSet<&str> = models.iter().map(String::as_str).collect();
+    anim::keep(world, &models);
+    hull::keep(world, &models);
 }
 
 /// Objetos do topo longe da camera dormem; perto, acordam onde estavam.

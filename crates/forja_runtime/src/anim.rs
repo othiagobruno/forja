@@ -77,6 +77,9 @@ fn rig_model(key: &str) -> &str { key.split('\n').next().unwrap_or(key) }
 
 pub fn plugin(app: &mut App) { app.init_resource::<Rigs>().init_resource::<retarget::Shared>().add_systems(Update, (models, sheets)); }
 
+/// Modelos com animacao guardados agora (relatorio do `run`: a regiao que sai solta os dela).
+pub fn cached(world: &World) -> Vec<String> { let mut v: Vec<String> = world.resource::<Rigs>().files.keys().cloned().collect(); v.sort(); v }
+
 /// Solta os modelos que a cena nao usa.
 pub fn keep(world: &mut World, models: &std::collections::HashSet<&str>) {
     let mut r = world.resource_mut::<Rigs>();

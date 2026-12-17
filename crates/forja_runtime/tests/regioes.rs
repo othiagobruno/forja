@@ -43,6 +43,9 @@ fn regioes_nascem_e_saem_pelo_caminho() {
     let (first, peak, now) = (img["first"].as_u64().unwrap(), img["peak"].as_u64().unwrap(), img["now"].as_u64().unwrap());
     assert!(first + 5 <= peak, "a carga ja tinha as texturas de longe: {img}");
     assert!(now + 5 <= peak, "as texturas das regioes que sairam ficaram na memoria: {img}");
+    assert!(now <= first + 2, "no fim, so as texturas das regioes perto da camera (como no comeco): {img}");
+    // Figura animada em cada ponta: a do comeco sai do cache de animacao com a regiao dela.
+    assert_eq!(r["anim_models"], serde_json::json!(["models/figura_alta.glb"]), "cache de animacao no fim\n{r}");
     // A camera chegou ao fim: o gerente e a camera nunca sairam.
     let z = rep["vars"]["camera_z"].as_f64().unwrap();
     assert!(z < -180.0, "camera atravessou a cidade: z = {z}");

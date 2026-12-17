@@ -19648,6 +19648,40 @@
    }
   },
   {
+   "id": "figura_inicio",
+   "position": [
+    3,
+    0,
+    160
+   ],
+   "components": {
+    "model": {
+     "path": "models/figura.glb",
+     "animations_from": [
+      "animacoes/base.glb"
+     ],
+     "animation": "andar"
+    }
+   }
+  },
+  {
+   "id": "figura_fim",
+   "position": [
+    3,
+    0,
+    -160
+   ],
+   "components": {
+    "model": {
+     "path": "models/figura_alta.glb",
+     "animations_from": [
+      "animacoes/base.glb"
+     ],
+     "animation": "andar"
+    }
+   }
+  },
+  {
    "id": "gerente",
    "tags": [
     "always"

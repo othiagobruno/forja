@@ -268,9 +268,16 @@ fn flow(world: &mut World) {
                     if server.load_state(f.id()).is_failed() { script::error(world, format!("arquivo '{p}' nao carregou")); }
                 }
                 let def = world.resource::<Assets<SceneAsset>>().get(&scene).unwrap().0.clone();
+                // Com regioes, os modelos e texturas das regioes ficam com os objetos vivos e saem com eles.
+                let regional: std::collections::HashSet<String> = {
+                    let (first, held) = (region::first(&def), region::held(&def));
+                    let (a, b) = (thrift::files(&first), thrift::files(&held));
+                    a.0.iter().chain(&a.1).filter(|p| !b.0.contains(*p) && !b.1.contains(*p)).map(|p| p.to_string()).collect()
+                };
                 // Segura os arquivos na memoria: os moldes podem precisar deles mais tarde.
                 world.resource_mut::<Current>().files = files;
                 spawn::scene(world, def);
+                world.resource_mut::<Current>().files.retain(|(p, _)| !regional.contains(p));
                 thrift::sweep(world);
                 Flow::Warmup(5)
             }
