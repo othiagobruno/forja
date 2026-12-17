@@ -125,13 +125,13 @@ impl Widget for Segmented<'_> {
                 let mut all: Option<Response> = None;
                 for (i, (glyph, name, keys)) in self.options.iter().enumerate() {
                     let on = *self.selected == i;
-                    let mut b = Button::new(name).icon(glyph).shortcut(keys).variant(Variant::Ghost).size(Size::Sm).selected(on);
+                    let mut b = Button::new(name).icon(glyph).shortcut(keys).variant(Variant::Ghost).size(Size::Sm).selected(on && self.forced != Some(State::Disabled));
                     // O estado forcado vale para a opcao escolhida; desativado vale para todas.
                     if let Some(s) = self.forced.filter(|s| on || *s == State::Disabled) { b = b.force(s); }
                     // O fundo da opcao escolhida vai por baixo do botao, que so e medido depois.
                     let under = ui.painter().add(egui::Shape::Noop);
                     let r = ui.add(b);
-                    if on { ui.painter().set(under, egui::Shape::rect_filled(r.rect, radius::SM - 2, c::BG_SELECTED)); }
+                    if on { ui.painter().set(under, egui::Shape::rect_filled(r.rect, radius::SM - 2, if self.forced == Some(State::Disabled) { c::BG_ACTIVE } else { c::BG_SELECTED })); }
                     if r.clicked() { *self.selected = i; }
                     all = Some(match all { Some(a) => a | r, None => r });
                 }

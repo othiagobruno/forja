@@ -59,7 +59,8 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
             ghost(ui, |ui| {
                 // A IA tem a cor dela, sem contorno; o laranja fica so para a acao principal.
                 if ui.button((icon(icons::AI).color(c::AI), RichText::new(tx::IA).color(c::AI))).clicked() { ed.show_ai = !ed.show_ai; }
-                ui.add_enabled_ui(build::status(ed).is_none(), |ui| ui.menu_button(tx::GERAR_APP, |ui| {
+                // Icone e seta: sem eles o "Gerar app" parecia rotulo, nao botao (UI_AUDITORIA item 7).
+                ui.add_enabled_ui(build::status(ed).is_none(), |ui| ui.menu_button((icon(icons::EXPORT).color(c::ICON), tx::GERAR_APP, icon(icons::CARET_DOWN).size(10.0).color(c::TEXT_MUTED)), |ui| {
                     for (i, (_, name)) in build::TARGETS.iter().enumerate() { if ui.button(*name).clicked() { build::start(ed, i); } }
                 }));
             });

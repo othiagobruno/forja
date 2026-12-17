@@ -4,10 +4,8 @@ use bevy_egui::egui::{self, Color32, CornerRadius, Shadow, Stroke};
 
 // Nomes antigos das cores, ja com os valores do Brasa. Somem no F1, quando os paineis usarem `ds` direto.
 pub const ACCENT: Color32 = c::ACCENT;
-pub const GREEN: Color32 = c::SUCCESS;
 pub const RED: Color32 = c::DANGER;
 pub const YELLOW: Color32 = c::WARNING;
-pub const BLUE: Color32 = c::INFO;
 pub const BG: Color32 = c::BG_APP;
 pub const PANEL: Color32 = c::BG_PANEL;
 pub const CARD: Color32 = c::BG_ELEVATED;

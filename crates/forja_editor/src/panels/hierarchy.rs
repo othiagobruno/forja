@@ -338,7 +338,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 if let Some(open) = sub {
                     let a = egui::Rect::from_min_size(egui::pos2(x, rect.top()), egui::vec2(14.0, size::ROW));
                     let b = ui.interact(a, ui.id().with(("abrir", &o.id)), egui::Sense::click());
-                    p.text(a.center(), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), if b.hovered() { TEXT } else { color::TEXT_MUTED });
+                    p.text(a.center(), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), if b.hovered() || sel { color::ON_SELECTED } else { color::TEXT_MUTED });
                     if b.clicked() { act = Some(Do::Toggle(o.id.clone())); }
                 }
                 p.text(egui::pos2(x + 22.0, y), egui::Align2::CENTER_CENTER, icon(&o.components), FontId::new(size::ICON, icons_family()), if sel { color::ON_SELECTED } else if o.active { color::ICON } else { color::TEXT_DISABLED });

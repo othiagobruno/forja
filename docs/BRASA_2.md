@@ -40,6 +40,19 @@ O acento deixa de ser laranja. Vale para tudo que dizia "acento"/"Brasa" neste d
 | `on.accent` | `#140A04` | `#FFFFFF` | texto sobre o botão primário |
 | `focus.ring` | laranja | `#6CA0FF`, 2 px, afastado 2 px | |
 | `info` | `#5B9BFF` | `#38BDF8` | para não confundir com o acento |
+
+**Azul da marca cheio (pedido do usuário, 16/12 noite):** "tirar esse azul fraquinho e colocar o azul da marca".
+| Token | Antes | Agora |
+|---|---|---|
+| `bg.selected` (linha da árvore, pílula escolhida, opção do segmented, chip de acento) | azul 18% | `#2F6FEB` cheio, texto e ícone `on.selected` branco (4,6:1) |
+| `focus.ring` | `#6CA0FF` | `#2F6FEB` (3,9:1 sobre as laterais) |
+| `accent.text` | texto, ícone e foco | **só** texto azul sobre fundo escuro (link), onde o azul da marca não passa AA |
+| `accent.muted` | seleção e chips | **só** marca de busca dentro do código (30%) |
+| `bg.control` (novo) | - | `#2A2B30`, hover `#33353B`: fundo dos botões secundários e do egui, um degrau acima do campo |
+| `border.subtle` | `#26272B` | `#2A2B30`: divisória entre painéis mais visível |
+| `bg.hover` / `bg.active` | 5% / 7% | 6% / 9% |
+Botão primário e perigoso com o texto em SemiBold. Abas de painel (Console, Problemas, Build): `ds::tab`, planas, linha de 2 px do azul embaixo.
+
 `warning` (`#E5A84B`) continua laranja-amarelo para avisos; `ai` continua lilás; eixos X/Y/Z não mudam.
 
 ### 2.2 Cores (troca em relação à 1.1)
