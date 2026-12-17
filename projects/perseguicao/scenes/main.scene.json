@@ -28664,7 +28664,7 @@
       "components": {
         "audio": {
           "path": "sounds/sirene.wav",
-          "volume": 0.22,
+          "volume": 0.8,
           "looped": true
         }
       }

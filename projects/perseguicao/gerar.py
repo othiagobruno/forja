@@ -245,7 +245,7 @@ for k, p in ((1, [-2.2, .75, 46]), (2, [2.4, .75, 53])):
 for k in range(12):
     add(f"caixa{k}", [54 + (k % 4 - 1.5) * 1.0, .42 + (k // 4) * .82, -120], {"mesh": box([.8, .8, .8], color="#b98a56", roughness=.95), "rigidbody": {"kind": "dynamic", "mass": 6}, "collider": {}})
 add("trilha", [0, 0, 0], {"audio": {"path": "sounds/musica.ogg", "volume": .5, "looped": True}})
-o = add("sirene", [0, 0, 0], {"audio": {"path": "sounds/sirene.wav", "volume": .22, "looped": True}}); o["active"] = False  # molde: a policia liga com create()
+o = add("sirene", [0, 0, 0], {"audio": {"path": "sounds/sirene.wav", "volume": .8, "looped": True}}); o["active"] = False  # molde: a policia liga com create()
 add("motor", [0, 0, 0], {"audio": {"path": "sounds/motor.wav", "volume": .28, "looped": True}})
 json.dump({"settings": {"ambient_brightness": 850, "sky": "gradient", "ambient_from_sky": True, "horizon_color": "#f3d2a6", "fog_start": 40, "fog_end": 240}, "objects": objs}, open("scenes/main.scene.json", "w"), indent=1)
 json.dump({"name": "Perseguição", "bundle_id": "com.forja.perseguicao", "version": "0.1.0", "start_scene": "main", "orientation": "portrait"}, open("forja.json", "w"), indent=2, ensure_ascii=False)
