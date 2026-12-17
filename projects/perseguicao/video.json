@@ -1,6 +1,6 @@
 {
   "quality": "high",
-  "bot": "fn on_start() {\n    this.fim = false;\n    drive_path(\"heroi\", [[0,0,30],[0,0,-54],[54,0,-54],[54,0,-162],[-54,0,-162],[-54,0,-54],[0,0,-54]], 24);\n}\nfn on_update(dt) {\n    if !this.fim && time() > 16.7 { this.fim = true; fade_screen(\"#000000\", 1.0, 0.8); }\n}",
+  "bot": "fn on_start() {\n    this.fim = false;\n    // Os botoes de jogar nao aparecem no video.\n    for b in [\"volante\", \"acelerar\", \"freio\", \"som\"] { if exists(b) { set_visible(b, false); } }\n    drive_path(\"heroi\", [[0,0,30],[0,0,-54],[54,0,-54],[54,0,-162],[-54,0,-162],[-54,0,-54],[0,0,-54]], 24);\n}\nfn on_update(dt) {\n    if !this.fim && time() > 16.7 { this.fim = true; fade_screen(\"#000000\", 1.0, 0.8); }\n}",
   "video": {
     "format": "vertical",
     "seconds": 20,

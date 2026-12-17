@@ -233,7 +233,7 @@ pub fn run(root: &Path, mut plan: RunPlan) -> Res {
         if v.frames(plan.frames).count() > 3600 { return Err("video de no maximo 1 minuto a 60 quadros por segundo ou 2 minutos a 30".into()); }
     }
     let (plan_video, plan_screen) = (plan.video.clone(), plan.screen);
-    let out = root.join(".forja/run");
+    let (out, _alone) = run_dir(&root)?;
     let _ = std::fs::remove_dir_all(&out);
     let file = out.join("plan.json");
     ops::write(&file, &serde_json::to_string(&plan).unwrap())?;
@@ -261,6 +261,23 @@ pub fn run(root: &Path, mut plan: RunPlan) -> Res {
     }
 }
 
+/// Pasta desta execucao: `.forja/run`, ou outra se alguem ja roda este projeto agora (duas gravacoes ao mesmo
+/// tempo apagavam os quadros uma da outra). A trava solta sozinha quando a execucao acaba.
+fn run_dir(root: &Path) -> Result<(PathBuf, Option<std::fs::File>), String> {
+    let base = root.join(".forja");
+    std::fs::create_dir_all(&base).map_err(|e| e.to_string())?;
+    let lock = std::fs::File::create(base.join("run.lock")).map_err(|e| e.to_string())?;
+    if lock.try_lock().is_err() {
+        static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        return Ok((base.join(format!("run-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed))), None));
+    }
+    // Sobras de execucoes simultaneas antigas.
+    for d in std::fs::read_dir(&base).into_iter().flatten().flatten() {
+        let old = d.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|e| e > Duration::from_secs(3600)));
+        if old && d.file_name().to_string_lossy().starts_with("run-") { let _ = std::fs::remove_dir_all(d.path()); }
+    }
+    Ok((base.join("run"), Some(lock)))
+}
 /// Junta as fotos de .forja/run/video num MP4 (H.264, abre em qualquer celular e no TikTok) em
 /// .forja/videos/. Sem ffmpeg, as fotos ficam na pasta e o relatorio diz como instalar.
 fn film(root: &Path, out: &Path, v: &forja_core::Video, screen: [u32; 2], sounds: &Value) -> Value {
@@ -388,6 +405,17 @@ pub fn play(root: &Path) -> Res {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_runs_at_once_do_not_share_the_folder() {
+        let root = std::env::temp_dir().join(format!("forja-api-{}-pastas", std::process::id()));
+        let a = run_dir(&root).unwrap();
+        let b = run_dir(&root).unwrap();
+        assert!(a.0.ends_with("run") && a.0 != b.0, "{:?} {:?}", a.0, b.0);
+        drop(a);
+        assert!(run_dir(&root).unwrap().0.ends_with("run"), "livre de novo quando a primeira acaba");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn parallel_edits_keep_everything() {
