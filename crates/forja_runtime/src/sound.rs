@@ -666,7 +666,8 @@ pub(crate) fn tend(world: &mut World) {
         let s = &mut *s;
         let muted = if mute { 0.0 } else { 1.0 };
         if s.muted != muted { s.muted = muted; let _ = s.tx.send(Order::Master(s.volume("master") * muted)); }
-        let hold = s.paused.0 || frozen;
+        // Anuncio ou outra tela por cima do jogo no celular (device::away): a musica pausa e volta igual.
+        let hold = s.paused.0 || frozen || crate::device::away();
         if hold != s.paused.1 { s.paused.1 = hold; let _ = s.tx.send(Order::Pause(hold)); }
         let mut gone = vec![];
         for (id, l) in &mut s.live {

@@ -251,8 +251,9 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     let gradle_file = g.join("app/build.gradle");
     let t = fs::read_to_string(&gradle_file).map_err(|e| format!("{}: {e}", gradle_file.display()))?;
     fs::write(&gradle_file, crate::native::android_gradle(&t, p, code(p))).map_err(|e| e.to_string())?;
-    let share = script_uses(root).share;
-    fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons, share)).map_err(|e| e.to_string())?;
+    let uses = script_uses(root);
+    let share = uses.share;
+    fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons, share, uses.notify)).map_err(|e| e.to_string())?;
     // share() com imagem: o FileProvider do manifesto entrega a copia do cache a outro app.
     let paths = main.join("res/xml/forja_files.xml");
     if share {
@@ -348,7 +349,7 @@ fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) 
 /// o que so acrescenta uma permissao inofensiva).
 /// O que os scripts pedem do aparelho: decide permissoes e partes do manifesto, sem a pessoa configurar nada.
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Uses { pub net: bool, pub vibrate: bool, pub gallery: bool, pub share: bool }
+pub(crate) struct Uses { pub net: bool, pub vibrate: bool, pub gallery: bool, pub share: bool, pub notify: bool }
 pub(crate) fn script_uses(root: &Path) -> Uses {
     fn scan(d: &Path, u: &mut Uses) {
         let Ok(rd) = fs::read_dir(d) else { return };
@@ -361,6 +362,7 @@ pub(crate) fn script_uses(root: &Path) -> Uses {
             u.vibrate |= t.contains("vibrate(");
             u.gallery |= t.contains("save_image(");
             u.share |= t.contains("share(");
+            u.notify |= ["notify(", "ask_push(", "on_push("].iter().any(|n| t.contains(n));
         }
     }
     let mut u = Uses::default();
@@ -371,7 +373,7 @@ pub(crate) fn script_uses(root: &Path) -> Uses {
 /// gravar na galeria (so no Android 8 e 9; o manifesto limita ao 9).
 pub(crate) fn auto_permissions(root: &Path, mut p: Project) -> Project {
     let u = script_uses(root);
-    for (on, name) in [(u.net, "INTERNET"), (u.vibrate, "VIBRATE"), (u.gallery, "WRITE_EXTERNAL_STORAGE")] {
+    for (on, name) in [(u.net, "INTERNET"), (u.vibrate, "VIBRATE"), (u.gallery, "WRITE_EXTERNAL_STORAGE"), (u.notify, "POST_NOTIFICATIONS")] {
         let full = crate::native::permission(name);
         if on && !p.android.permissions.iter().any(|x| crate::native::permission(x) == full) { p.android.permissions.push(name.into()); }
     }

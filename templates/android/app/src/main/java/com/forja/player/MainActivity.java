@@ -14,6 +14,7 @@ public class MainActivity extends GameActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ForjaNative.openedBy(getIntent());
         // forja.json android.keep_screen_on (res/values/bools.xml gerado pelo Forja)
         if (getResources().getBoolean(R.bool.forja_keep_screen_on)) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -23,6 +24,18 @@ public class MainActivity extends GameActivity {
     /** Ponte do Forja: chamado pelo Rust (forja_player/src/android.rs) numa linha de fundo. */
     public String forjaCall(long id, String name, String json) {
         return ForjaNative.call(this, id, name, json);
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        ForjaNative.openedBy(intent);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        ForjaNative.permissionResult(code, results);
     }
 
     @Override

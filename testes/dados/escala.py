@@ -64,11 +64,14 @@ with tempfile.TemporaryDirectory() as tmp:
         cases.append((f"{N} scripts, {'com data/ (80 itens)' if data else 'sem data/'}", root))
     print(f"{ROUNDS} rodadas intercaladas, mediana em ms:")
     for name, root in cases:
-        res = {(b, k): [] for b in BINS for k in ("check", "run")}
+        res = {(b, k): [] for b in BINS for k in ("check", "run", "quadro")}
         for r in range(ROUNDS):
             # A ordem troca a cada rodada: quem roda primeiro nao leva vantagem de cache.
             for b in (BINS if r % 2 == 0 else BINS[::-1]):
                 res[(b, "check")].append(once([b, "-p", root, "check"]))
                 res[(b, "run")].append(once([b, "-p", root, "run", json.dumps({"frames": 1})]))
+                # Custo por quadro: 600 quadros (10 s de jogo) com os 300 scripts rodando, sem a abertura.
+                rep = json.loads(subprocess.run([b, "-p", root, "run", json.dumps({"frames": 600})], capture_output=True, text=True).stdout or "{}")
+                if rep.get("simulate_ms") is not None: res[(b, "quadro")].append(rep["simulate_ms"] / 600)
         for b in BINS:
-            print(f"  {name:<36} {os.path.basename(os.path.dirname(b)) or b:>8}: check {statistics.median(res[(b, 'check')]):7.1f} | abrir e 1 quadro {statistics.median(res[(b, 'run')]):7.1f}")
+            print(f"  {name:<36} {os.path.basename(os.path.dirname(b)) or b:>8}: check {statistics.median(res[(b, 'check')]):7.1f} | abrir e 1 quadro {statistics.median(res[(b, 'run')]):7.1f} | por quadro {statistics.median(res[(b, 'quadro')] or [0]):6.3f}")

@@ -112,6 +112,8 @@ pub enum ProductKind {
     Consumable,
     /// Compra uma vez e fica (sem anuncios, fase extra)
     Permanent,
+    /// Paga por periodo e vale enquanto estiver ativa (passe do mes). No script, owns(id) diz se esta ativa
+    Subscription,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]

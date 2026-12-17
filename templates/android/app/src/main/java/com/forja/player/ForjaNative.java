@@ -2,6 +2,9 @@ package com.forja.player;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.os.SystemClock;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -46,6 +49,8 @@ public final class ForjaNative {
     static native void onTilt(float x, float y, float z);
     /** Resposta de um pedido que devolveu null. */
     static native void onResult(long id, String json);
+    /** Outra tela cobriu o jogo (anuncio, compra, compartilhar) ou ele voltou: o som pausa enquanto isso. */
+    static native void onAway(boolean away);
 
     private static SensorEventListener tilt;
     private static boolean tiltWanted;
@@ -60,6 +65,17 @@ public final class ForjaNative {
                 case "share": return share(a, in);
                 case "tilt_start": tiltWanted = true; return tiltOn(a);
                 case "tilt_stop": tiltWanted = false; tiltOff(a); return ok();
+                case "notify.schedule": return notifySchedule(a, in);
+                case "notify.cancel": return notifyCancel(a);
+                case "push.ask": return pushAsk(a, id);
+                case "push.opened": return pushOpened(a);
+                // Precisam do SDK e da conta do servico (docs/SERVICOS_MOBILE.md): ainda nao estao no app.
+                case "ad.load": case "ad.show": case "ad.hide": return err("sem_sdk: anuncios precisam do AdMob ligado no forja.json (services.admob)");
+                case "iap.products": case "iap.buy": case "iap.restore": case "iap.owned": return err("sem_sdk: compras precisam da Google Play Billing e do app na Play");
+                case "analytics.event": case "crash.log": case "crash.key": case "remote.fetch": return err("sem_sdk: precisa do Firebase ligado no forja.json (services.firebase)");
+                case "login.start": case "login.out": return err("sem_sdk: login precisa do Firebase Auth");
+                case "consent.ask": return err("sem_sdk: consentimento precisa do UMP do AdMob");
+                case "review.ask": return err("sem_sdk: pedir avaliacao precisa da biblioteca Play Review");
                 default: return err("este app nao tem o servico '" + name + "'");
             }
         } catch (Throwable e) {
@@ -68,8 +84,75 @@ public final class ForjaNative {
     }
 
     /** App em segundo plano: sensor desligado (bateria); volta sozinho. */
-    static void pause(Activity a) { tiltOff(a); }
-    static void resume(Activity a) { if (tiltWanted) tiltOn(a); }
+    static void pause(Activity a) { tiltOff(a); onAway(true); }
+    static void resume(Activity a) { onAway(false); if (tiltWanted) tiltOn(a); }
+
+    /** Pedido de permissao em andamento (push.ask): a resposta vai por onResult quando a pessoa escolher. */
+    private static long asking;
+    private static final int ASK_PUSH = 7317;
+    /** Dados da notificacao que abriu o jogo, lidos uma vez por push.opened. */
+    private static String opened;
+    static void openedBy(android.content.Intent i) {
+        if (i != null && i.hasExtra("forja_push")) { opened = i.getStringExtra("forja_push"); i.removeExtra("forja_push"); }
+    }
+    static void permissionResult(int code, int[] results) {
+        if (code != ASK_PUSH || asking == 0) return;
+        boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+        onResult(asking, "{\"ok\":true,\"granted\":" + ok + "}");
+        asking = 0;
+    }
+
+    private static String notifySchedule(Activity a, JSONObject in) throws Exception {
+        AlarmManager am = (AlarmManager) a.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return err("sem AlarmManager");
+        int id = in.optInt("id", (int) (System.currentTimeMillis() & 0x7fffffff));
+        Intent i = new Intent(a, ForjaAlarm.class);
+        i.putExtra("id", id);
+        i.putExtra("title", in.optString("title", ""));
+        i.putExtra("text", in.optString("text", ""));
+        Object data = in.opt("data");
+        i.putExtra("data", data == null ? "{}" : data.toString());
+        PendingIntent p = PendingIntent.getBroadcast(a, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        long ms = Math.max(1000, (long) (in.optDouble("seconds", 60) * 1000));
+        // Sem hora exata (nao pede permissao de alarme exato): o sistema pode atrasar alguns minutos para poupar bateria.
+        am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + ms, p);
+        a.getSharedPreferences("forja", Context.MODE_PRIVATE).edit().putString("alarms",
+                a.getSharedPreferences("forja", Context.MODE_PRIVATE).getString("alarms", "") + id + ",").apply();
+        return new JSONObject().put("ok", true).put("id", id).toString();
+    }
+
+    private static String notifyCancel(Activity a) {
+        AlarmManager am = (AlarmManager) a.getSystemService(Context.ALARM_SERVICE);
+        android.content.SharedPreferences sp = a.getSharedPreferences("forja", Context.MODE_PRIVATE);
+        for (String s : sp.getString("alarms", "").split(",")) {
+            if (s.isEmpty() || am == null) continue;
+            int id = Integer.parseInt(s);
+            PendingIntent p = PendingIntent.getBroadcast(a, id, new Intent(a, ForjaAlarm.class), PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (p != null) am.cancel(p);
+        }
+        sp.edit().remove("alarms").apply();
+        android.app.NotificationManager nm = (android.app.NotificationManager) a.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancelAll();
+        return ok();
+    }
+
+    private static String pushAsk(Activity a, long id) {
+        // Android 12 ou mais antigo: notificacao nao pede permissao.
+        if (Build.VERSION.SDK_INT < 33 || a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            return "{\"ok\":true,\"granted\":true}";
+        }
+        asking = id;
+        a.runOnUiThread(() -> a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK_PUSH));
+        return null;
+    }
+
+    private static String pushOpened(Activity a) throws Exception {
+        String d = opened;
+        opened = null;
+        JSONObject r = new JSONObject().put("ok", true);
+        r.put("data", d == null ? JSONObject.NULL : new JSONObject(d));
+        return r.toString();
+    }
 
     private static String ok() { return "{\"ok\":true}"; }
     private static String err(String why) {

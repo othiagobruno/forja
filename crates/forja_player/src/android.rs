@@ -38,6 +38,12 @@ pub extern "system" fn Java_com_forja_player_ForjaNative_onTilt(_env: JNIEnv, _c
     forja_runtime::device::set_raw_tilt([x, y, z]);
 }
 
+/// Outra tela cobriu o jogo (true) ou ele voltou (false): o som pausa enquanto isso.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_forja_player_ForjaNative_onAway(_env: JNIEnv, _c: JClass, away: jni::sys::jboolean) {
+    forja_runtime::device::set_away(away != 0);
+}
+
 /// Resposta de um pedido que demorou (janela do sistema que fecha depois, anuncio, compra).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_forja_player_ForjaNative_onResult(mut env: JNIEnv, _c: JClass, id: jlong, json: JString) {
