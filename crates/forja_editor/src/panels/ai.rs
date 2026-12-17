@@ -34,8 +34,10 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
         Some(c) if c.stamp == stamp => { c.at = Instant::now(); c.seen = history::mcp_seen(&root); }
         _ => cache = Some(Cache { at: Instant::now(), stamp, items: history::timeline(&root), seen: history::mcp_seen(&root) }),
     }
-    ui.ctx().request_repaint_after(Duration::from_millis(500));
     let c = cache.clone().unwrap();
+    // Bateria (docs/LEVE.md): o que a IA muda acorda o editor pelo hub. Aqui so o relogio: esperando a
+    // conexao, confere a cada 2 s; conectada, a cada 30 s para o "ha X min" e o ponto verde.
+    ui.ctx().request_repaint_after(Duration::from_secs(if c.seen.is_some() { 30 } else { 2 }));
     let now = history::now_ms();
 
     // Estado da conexao.
@@ -57,7 +59,8 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
             ui.add_space(space::S12);
             ui.label(RichText::new(tx::CONECTAR_PASSO4).color(color::TEXT_SECONDARY));
             ui.add_space(space::S4);
-            ui.horizontal(|ui| { ui.spinner(); ui.label(RichText::new(tx::AGUARDANDO).size(text::SMALL).color(color::TEXT_MUTED)); });
+            // Icone parado no lugar do spinner: o spinner redesenha a tela sem parar enquanto espera.
+            ui.horizontal(|ui| { ui.label(icon(ph::HOURGLASS_MEDIUM).color(color::TEXT_MUTED)); ui.label(RichText::new(tx::AGUARDANDO).size(text::SMALL).color(color::TEXT_MUTED)); });
         }
     }
     ui.add_space(space::S12);
