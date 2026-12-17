@@ -39,6 +39,9 @@ struct Step { delta: Option<Delta>, files: Vec<Edit> }
 /// Texto novo de um arquivo. So e gravado se o disco ainda tiver `now`, para nao apagar trabalho de ninguem.
 pub struct Edit { pub path: String, pub text: String, pub now: String }
 
+/// Resultado da conferencia em segundo plano: problemas da cena e dos dados do jogo.
+type Checked = (Vec<Issue>, Vec<forja_core::data::Issue>);
+
 pub struct Doc {
     pub root: PathBuf,
     pub project: Project,
@@ -52,8 +55,10 @@ pub struct Doc {
     /// Cena antes da mudanca em andamento; arrastar um valor vira um passo so de desfazer
     base: Option<(Scene, Instant)>,
     pub issues: Vec<Issue>,
+    /// Problemas dos dados do jogo (`data/*.json`), com arquivo e linha
+    pub data_issues: Vec<forja_core::data::Issue>,
     /// Validacao rodando em segundo plano (numa cena de 10 mil objetos leva ~40 ms) e se precisa de outra depois.
-    checking: Option<std::sync::Mutex<std::sync::mpsc::Receiver<Vec<Issue>>>>,
+    checking: Option<std::sync::Mutex<std::sync::mpsc::Receiver<Checked>>>,
     check_again: bool,
     stamps: HashMap<String, SystemTime>,
     polled: Instant,
@@ -303,7 +308,7 @@ impl Ed {
         for f in d.files.clone() {
             let Ok(t) = std::fs::metadata(d.root.join(&f)).and_then(|m| m.modified()) else { continue };
             match d.stamps.insert(f.clone(), t) {
-                Some(old) if old != t => { check |= f.ends_with(".rhai") || f.ends_with(".wgsl"); reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
+                Some(old) if old != t => { check |= f.ends_with(".rhai") || f.ends_with(".wgsl") || f.starts_with(forja_core::data::DIR); reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
                 None => { check = true; notes.push((Level::Ai, format!("{f} foi criado"))); }
                 _ => {}
             }
@@ -316,7 +321,7 @@ impl Ed {
             if t == c.saved { continue; }
             if c.text == c.saved {
                 notes.push((Level::Info, format!("A IA mudou {}", c.path)));
-                c.error = forja_core::validate::syntax_error(&t);
+                c.error = crate::panels::code::text_error(&c.path, &t);
                 c.text = t.clone();
                 c.saved = t;
             } else { c.conflict = Some(t); }
@@ -335,7 +340,7 @@ fn list_files(root: &Path) -> Vec<String> {
         }
     }
     let mut v = vec![];
-    for d in ["scripts", "models", "images", "sounds"] { walk(root, &root.join(d), &mut v); }
+    for d in ["scripts", "models", "images", "sounds", forja_core::data::DIR] { walk(root, &root.join(d), &mut v); }
     v.sort();
     v
 }
@@ -387,7 +392,7 @@ impl Doc {
         let disk = std::fs::read_to_string(ops::scene_path(&root, &name)?).map_err(|e| e.to_string())?;
         let files = list_files(&root);
         let stamps = files.iter().filter_map(|f| Some((f.clone(), std::fs::metadata(root.join(f)).ok()?.modified().ok()?))).collect();
-        let mut d = Doc { issues: vec![], checking: None, check_again: false, scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), live: None, root };
+        let mut d = Doc { issues: vec![], data_issues: vec![], checking: None, check_again: false, scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), live: None, root };
         d.recheck();
         Ok(d)
     }
@@ -397,16 +402,17 @@ impl Doc {
         let (tx, rx) = std::sync::mpsc::channel();
         let (root, scene) = (self.root.clone(), self.scene.clone());
         let spawned = std::thread::Builder::new().name("forja-validar".into()).spawn(move || {
-            if tx.send(validate(&root, &scene)).is_ok() && let Some(w) = WAKE.get() { w(); }
+            // Os dados do jogo vao junto: com 80 itens a conferencia leva menos de 10 ms.
+            if tx.send((validate(&root, &scene), forja_core::data::check(&root))).is_ok() && let Some(w) = WAKE.get() { w(); }
         });
-        match spawned { Ok(_) => self.checking = Some(rx.into()), Err(_) => self.issues = validate(&self.root, &self.scene) }
+        match spawned { Ok(_) => self.checking = Some(rx.into()), Err(_) => (self.issues, self.data_issues) = (validate(&self.root, &self.scene), forja_core::data::check(&self.root)) }
     }
     /// Pega o resultado da validacao, se ja chegou.
-    fn checked(&mut self) {
+    pub(crate) fn checked(&mut self) {
         let Some(rx) = &self.checking else { return };
         let got = rx.lock().map(|r| r.try_recv());
         match got.unwrap_or(Err(std::sync::mpsc::TryRecvError::Disconnected)) {
-            Ok(v) => self.issues = v,
+            Ok((v, dados)) => (self.issues, self.data_issues) = (v, dados),
             Err(std::sync::mpsc::TryRecvError::Empty) => return,
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {}
         }

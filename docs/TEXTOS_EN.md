@@ -192,6 +192,9 @@ em etapas.
 | `problemas.nenhum` | No problems in this scene | |
 | `problemas.vazio.texto` | All set to play and build the app. | |
 | `problemas.mostrar` | Show | |
+| `problemas.arquivo_linha` | {arquivo}, line {linha} | |
+| `problemas.conserto` | Fix: | |
+| `problemas.abrir_dados` | Open the file at this line | |
 | `toast.projeto_aberto` | {nome} opened | |
 | `toast.projeto_criado` | {nome} created. Connect your AI to start. | |
 | `toast.salvo` | Saved | |

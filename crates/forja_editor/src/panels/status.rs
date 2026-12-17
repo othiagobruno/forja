@@ -60,8 +60,8 @@ fn phone(ui: &mut egui::Ui) {
 /// Contagem de problemas da cena; clicar abre a aba Problemas.
 fn problems(ui: &mut egui::Ui, ed: &mut Ed) {
     let Some(d) = ed.doc.as_ref() else { return };
-    let e = d.issues.iter().filter(|i| i.level == "error").count();
-    let a = d.issues.len() - e;
+    let e = d.issues.iter().filter(|i| i.level == "error").count() + d.data_issues.iter().filter(|i| i.level == "error").count();
+    let a = d.issues.len() + d.data_issues.len() - e;
     if e + a == 0 { return; }
     let (glyph, col) = if e > 0 { (icons::X_CIRCLE, c::DANGER) } else { (icons::WARNING_CIRCLE, c::WARNING) };
     let r = ui.add(egui::Button::new((icon(glyph).size(text::CAPTION).color(col), RichText::new((e + a).to_string()).size(text::CAPTION).color(c::TEXT_MUTED))).frame(false))
