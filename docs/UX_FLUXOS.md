@@ -330,8 +330,10 @@ salvo vale em < 100 ms, sem perder o estado.
 2. **Inspetor jogando mostra o valor vivo** (o que está acontecendo agora). Ao editar um campo, o
    valor novo vai para a cena salva **e** para o objeto vivo no mesmo quadro.
 3. **Objeto criado pelo jogo** (cópia de molde, como `coin_3`) aparece na hierarquia em itálico com
-   a etiqueta `ao_vivo.criado_pelo_jogo`. Editar muda só o objeto vivo e mostra
-   `ao_vivo.criado_aviso`, com a ação `ao_vivo.aplicar_no_molde`.
+   a etiqueta `ao_vivo.criado_pelo_jogo`. Ele é **só leitura** (decisão do Rodrigo): o inspetor mostra
+   `ao_vivo.criado_aviso` e o botão `ao_vivo.ver_molde`, que seleciona o molde para editar todos.
+   Editar a cópia viva e "Aplicar no molde" ficam para a fase 2. Se o jogo trocou de cena, o
+   inspetor avisa `ao_vivo.outra_cena`: a mudança vale na próxima vez que a cena abrir.
 4. **Objeto destruído pelo jogo** sai da hierarquia viva; se estava selecionado, a seleção vira o pai
    ou nada, sem erro.
 5. **Desfazer jogando** desfaz só o que a pessoa e a IA mudaram (na cena e no vivo), nunca o que o
@@ -349,7 +351,7 @@ salvo vale em < 100 ms, sem perder o estado.
 - [ ] Mudar `speed` no script do player e salvar: o player muda de velocidade em < 100 ms sem voltar ao início e sem perder moedas (`score` continua).
 - [ ] Erro de sintaxe salvo com o jogo rodando: o jogo não para, o Console mostra o erro com linha e o toast `ao_vivo.script_erro`.
 - [ ] Mudança da IA pelo MCP com o jogo rodando aparece no jogo em < 100 ms e pisca na hierarquia.
-- [ ] Editar uma cópia criada pelo jogo mostra o aviso e não grava nada na cena; "Aplicar no molde" grava no molde.
+- [ ] Objeto criado pelo jogo não aceita edição: mostra o aviso e "Ver o molde" seleciona o molde; nada é gravado na cena pela cópia.
 - [ ] ⌘Z com o jogo rodando desfaz a última mudança da pessoa e não mexe em física nem em placar.
 - [ ] Primeira vez que alguém edita jogando: dica única `ao_vivo.primeira_vez`, que não volta depois.
 - [ ] Status bar mostra `status.ao_vivo` enquanto joga.

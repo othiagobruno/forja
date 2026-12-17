@@ -736,8 +736,10 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `ao_vivo.primeira_vez` | Você pode editar com o jogo rodando. O que você e a IA mudarem fica salvo; o que o jogo mexer sozinho, não. | dica única |
 | `ao_vivo.valor_vivo.dica` | Valor ao vivo no jogo | campo do inspetor jogando |
 | `ao_vivo.criado_pelo_jogo` | criado pelo jogo | etiqueta na hierarquia |
-| `ao_vivo.criado_aviso` | Este objeto foi criado pelo jogo e some ao parar. A mudança vale só agora. | |
-| `ao_vivo.aplicar_no_molde` | Aplicar no molde | |
+| `ao_vivo.criado_aviso` | Este objeto foi criado pelo jogo e some ao parar. Para mudar todos, edite o molde. | inspetor e toast da hierarquia; o objeto fica só leitura |
+| `ao_vivo.ver_molde` | Ver o molde | botão no inspetor do objeto criado pelo jogo |
+| `ao_vivo.outra_cena` | O jogo está em outra cena. O que você mudar aqui vale na próxima vez que ela abrir. | inspetor |
+| `ao_vivo.aplicar_no_molde` | Aplicar no molde | fase 2 (hoje o objeto criado pelo jogo é só leitura) |
 | `ao_vivo.guardar_estado` | Guardar posição atual na cena | menu do objeto jogando |
 | `ao_vivo.reiniciar_objeto` | Reiniciar este objeto | roda on_start de novo |
 | `ao_vivo.reiniciar_cena` | Reiniciar a cena | |

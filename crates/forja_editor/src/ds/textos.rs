@@ -75,7 +75,11 @@ pub mod ao_vivo {
     /// `ao_vivo.criado_pelo_jogo`
     pub const CRIADO_PELO_JOGO: &str = "criado pelo jogo";
     /// `ao_vivo.criado_aviso`
-    pub const CRIADO_AVISO: &str = "Este objeto foi criado pelo jogo e some ao parar. A mudança vale só agora.";
+    pub const CRIADO_AVISO: &str = "Este objeto foi criado pelo jogo e some ao parar. Para mudar todos, edite o molde.";
+    /// `ao_vivo.ver_molde`
+    pub const VER_MOLDE: &str = "Ver o molde";
+    /// `ao_vivo.outra_cena`
+    pub const OUTRA_CENA: &str = "O jogo está em outra cena. O que você mudar aqui vale na próxima vez que ela abrir.";
     /// `ao_vivo.aplicar_no_molde`
     pub const APLICAR_NO_MOLDE: &str = "Aplicar no molde";
     /// `ao_vivo.guardar_estado`
@@ -2203,6 +2207,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("ao_vivo.valor_vivo.dica", ao_vivo::VALOR_VIVO_DICA),
     ("ao_vivo.criado_pelo_jogo", ao_vivo::CRIADO_PELO_JOGO),
     ("ao_vivo.criado_aviso", ao_vivo::CRIADO_AVISO),
+    ("ao_vivo.ver_molde", ao_vivo::VER_MOLDE),
+    ("ao_vivo.outra_cena", ao_vivo::OUTRA_CENA),
     ("ao_vivo.aplicar_no_molde", ao_vivo::APLICAR_NO_MOLDE),
     ("ao_vivo.guardar_estado", ao_vivo::GUARDAR_ESTADO),
     ("ao_vivo.reiniciar_objeto", ao_vivo::REINICIAR_OBJETO),
