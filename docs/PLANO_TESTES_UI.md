@@ -287,6 +287,26 @@ local com a Thaís. Começa depois que o F0 da Fernanda entrar na main.
 6. **Onde guardar a base:** opção A, `tests/shots/` no git (cerca de 30 PNGs de 200 a 400 KB, uns 10 MB, que crescem a cada atualização); opção B, `/Users/thiago/OpenBot/Shared/forja/shots/<commit>/`, fora do git, regerada da `main`. Recomendo **B** enquanto o design mexe muito e **A** depois de estabilizar.
 7. **Onde rodar:** local, **um de cada vez** (vários bots compilando ao mesmo tempo travam o Mac). No CI do GitHub, as fotos precisam de GPU/Metal no runner macOS, o que não está garantido. No começo, o CI roda só `fluxo` sem comparar fotos.
 
+### 5.2.1 Como rodar (já implementado: `crates/forja_editor/src/selftest.rs`)
+
+```sh
+# 1. Compilar (o roteiro usa a CLI `forja` para simular a IA)
+cargo build -p forja_cli -p forja_editor -p forja_player
+# 2. Rodar (um editor com janela por vez); fotos e manifest.json vão para a pasta
+FORJA_EDITOR_TEST=/tmp/fotos-novas target/debug/forja_editor projects/ilha
+#    FORJA_EDITOR_SUITE=fluxo,telas,build inclui gerar o APK (minutos)
+# 3. Comparar com a base (sai 1 se alguma foto mudou ou sumiu)
+cargo run -p forja_editor --example compara_fotos -- /Users/thiago/OpenBot/Shared/forja/fotos-base/<commit> /tmp/fotos-novas
+#    relatório e diff-*.png (magenta = mudou) em /tmp/fotos-novas/comparacao
+```
+
+Fotos de hoje (12): `00-inicio`, `01-cena`, `02-ia`, `03-jogando`, `10-cena-sem-selecao`,
+`11-cena-de-cima`, `12-jogo-parado`, `13-codigo`, `14-codigo-erro`, `15-problemas`, `16-ia`,
+`17-build-ambiente` (+ `20/21-build-*` na suíte build). Em 4 rodadas seguidas, 10 saem idênticas
+pixel a pixel; `02-ia`, `03-jogando` e `16-ia` variam por natureza e só geram aviso.
+Mudança visual intencional: rodar, conferir o relatório e copiar as fotos para uma nova pasta
+`fotos-base/<commit>`.
+
 ### 5.3 Fluxo completo (ponta a ponta) [M] depois [A]
 Criar jogo → adicionar objeto → mudar cor no inspetor → escrever script → ver erro → corrigir →
 Jogar → Parar → desfazer → Gerar APK. Tudo **sem terminal**, feito por alguém que não programa,

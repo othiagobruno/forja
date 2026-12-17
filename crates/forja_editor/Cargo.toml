@@ -13,3 +13,7 @@ forja_runtime.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 rfd = "0.18"
+
+[dev-dependencies]
+# So para o comparador de fotos do selftest (examples/compara_fotos.rs). Ja vinha no Cargo.lock pelo Bevy.
+image = { version = "0.25", default-features = false, features = ["png"] }
