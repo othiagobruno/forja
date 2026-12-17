@@ -25,7 +25,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub use visual::{Flicker, Quality, Sky, Tonemap, Visual, VisualPreset};
-pub use particles::{Blend, EmitShape, ParticlePreset, Particles};
+pub use particles::{Blend, EmitShape, ParticlePreset, ParticleTexture, Particles};
 
 pub type V3 = [f32; 3];
 
