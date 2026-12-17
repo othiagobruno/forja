@@ -136,6 +136,10 @@ pub struct SceneSettings {
     /// null = tudo sempre presente e acordado
     #[serde(skip_serializing_if = "Option::is_none")]
     pub regions: Option<Regions>,
+    /// Recorta na placa o que esta escondido atras de outro objeto (so na qualidade alta). Desligado: custou
+    /// ~2,4 ms por quadro sem ganho no percurso da prova (docs/BENCH.md); ligue so numa cena que prove ganho
+    #[serde(skip_serializing_if = "is_false")]
+    pub occlusion: bool,
 }
 
 /// Cena em regioes (peca 20). Os objetos de cada quadrado do chao (x, z) nascem quando a camera chega perto e saem
@@ -163,7 +167,7 @@ impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false, wind: [0.0; 3], regions: None }
+            ambient_from_sky: false, wind: [0.0; 3], regions: None, occlusion: false }
     }
 }
 

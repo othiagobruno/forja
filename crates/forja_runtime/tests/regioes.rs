@@ -34,8 +34,15 @@ fn regioes_nascem_e_saem_pelo_caminho() {
     let r = &rep["timing"]["regions"];
     assert!(r["entered"].as_u64().unwrap() >= 20 && r["left"].as_u64().unwrap() >= 20, "a camera anda 380 m: regioes entram e saem\n{r}");
     assert_eq!(rep["vars"]["entraram"], r["entered"], "o gerente (always) recebeu cada on_region");
+    // 6 colunas x 5 fileiras pelo caminho (32 com 2 cantos): sem o vai e volta do primeiro quadro (camera ainda em zero).
+    assert!(r["entered"].as_u64().unwrap() <= 36, "regioes entraram e sairam a toa\n{r}");
     assert!(r["worst_ms"].as_f64().unwrap() < 4.0, "o trabalho de um quadro fica no prazo de 2 ms (com folga para maquina ocupada)\n{r}");
     assert!(r["asleep"].as_u64().unwrap() > 0, "objetos longe dormem");
+    // Uma textura por fileira: a carga nao pede as de longe, e a regiao que sai solta as dela.
+    let img = &r["images"];
+    let (first, peak, now) = (img["first"].as_u64().unwrap(), img["peak"].as_u64().unwrap(), img["now"].as_u64().unwrap());
+    assert!(first + 5 <= peak, "a carga ja tinha as texturas de longe: {img}");
+    assert!(now + 5 <= peak, "as texturas das regioes que sairam ficaram na memoria: {img}");
     // A camera chegou ao fim: o gerente e a camera nunca sairam.
     let z = rep["vars"]["camera_z"].as_f64().unwrap();
     assert!(z < -180.0, "camera atravessou a cidade: z = {z}");

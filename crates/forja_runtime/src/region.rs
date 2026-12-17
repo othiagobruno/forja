@@ -56,6 +56,8 @@ pub struct Streaming {
     pub asleep: HashSet<String>,
     /// Para o relatorio do `run`: regioes que entraram e sairam, e o maior quadro de trabalho delas.
     pub entered: u32, pub left_count: u32, pub worst: Duration,
+    /// Imagens na memoria: no primeiro quadro, no maior momento e agora (prova de que a regiao que sai solta as dela).
+    pub images: Option<(usize, usize, usize)>,
 }
 enum Job { Spawn(Cell, Family), Remove(String) }
 
@@ -162,7 +164,10 @@ fn gap(c: Cell, size: f32, at: Vec3) -> f32 {
 
 fn eye(world: &mut World) -> Option<Vec3> {
     if world.contains_resource::<EditMode>() && let Some(p) = world.resource::<Eye>().0 { return Some(p); }
-    world.query_filtered::<&GlobalTransform, crate::view::GameCam>().iter(world).next().map(|g| g.translation())
+    // Camera recem-criada ainda sem a posicao do mundo (zero ate a propagacao): espera o quadro seguinte, senao a
+    // cena carregava o meio do mapa e soltava o comeco no primeiro quadro.
+    let (g, t) = world.query_filtered::<(&GlobalTransform, &Transform), crate::view::GameCam>().iter(world).next()?;
+    (g.translation() != Vec3::ZERO || t.translation == Vec3::ZERO).then(|| g.translation())
 }
 
 /// O objeto como a cena diz agora. Refaz o mapa de ids quando a cena muda (editor ou edits do `run`).
@@ -203,6 +208,8 @@ fn spawn_family(world: &mut World, f: &Family) {
 fn stream(world: &mut World) {
     let Some(r) = world.resource::<Streaming>().def.clone().filter(|_| world.resource::<Streaming>().on) else { return };
     let t0 = Instant::now();
+    let n = world.resource::<Assets<Image>>().len();
+    { let mut st = world.resource_mut::<Streaming>(); let (first, peak, _) = st.images.unwrap_or((n, n, n)); st.images = Some((first, peak.max(n), n)); }
     let mut events: Vec<(String, bool)> = vec![];
     // 0. Objeto escolhido no editor numa regiao fora: ela nasce agora, inteira, e fica enquanto ele estiver escolhido.
     let want = world.resource::<Wanted>().0.clone();
@@ -309,7 +316,8 @@ fn sleep(world: &mut World, mut tick: Local<u32>) {
 pub fn report(st: &Streaming) -> Option<serde_json::Value> {
     let r = st.def.as_ref()?;
     Some(serde_json::json!({"size": r.size, "live": st.state.values().filter(|s| matches!(s, State::Live)).count(), "entered": st.entered, "left": st.left_count,
-        "worst_ms": (st.worst.as_secs_f64() * 1e5).round() / 100.0, "asleep": st.asleep.len()}))
+        "worst_ms": (st.worst.as_secs_f64() * 1e5).round() / 100.0, "asleep": st.asleep.len(),
+        "images": st.images.map(|(first, peak, now)| serde_json::json!({"first": first, "peak": peak, "now": now}))}))
 }
 
 #[cfg(test)]

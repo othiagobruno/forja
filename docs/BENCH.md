@@ -394,3 +394,16 @@ O que a prova mostra:
 
 Falta: a rodada com o Mac livre (carga < 5, 3 rodadas), que roda sozinha quando ele acalmar, e de novo depois do
 conserto da memória.
+
+Correções do André depois desta prova (17/12):
+- Oclusão desligada por padrão, também na alta. Só liga com `settings.occlusion: true` numa cena que prove ganho.
+- A carga pede só os arquivos de quem nasce com a cena (os que ficam sempre e as regiões perto, `region::first`).
+  Cada região pede os dela ao entrar, e eles saem da memória quando ela sai. Na cidade de `testes/regioes` (uma
+  textura por fileira), as imagens na memória ficavam em 39 → 39 → 39 (início, pico, fim). Agora ficam em
+  20 → 39 → 31, e o teste `regioes_nascem_e_saem_pelo_caminho` confere isso.
+- No primeiro quadro, a câmera recém-criada ainda estava em zero. Isso carregava o meio do mapa e soltava o começo
+  à toa. Agora o motor espera a posição dela. Na cidade, as regiões que entraram caíram de 38 para 32, que é o
+  caminho de verdade.
+- Editor numa cena enorme (autoteste `regioes`, 8100 caixas, acima de `editor_limit` 5000): a abertura caiu de
+  70 ms para 39 a 46 ms, e o motor fica com 2048 objetos em vez de 8100. Um objeto escolhido fora da vista carrega
+  em 11 a 14 ms. Salvar com 75% da cena fora do motor grava as 8100 caixas, conferido no disco.
