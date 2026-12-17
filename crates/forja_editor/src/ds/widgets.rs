@@ -53,16 +53,16 @@ impl<'a> Button<'a> {
         let line = |col| Stroke::new(1.0, col);
         if s == State::Disabled {
             let fill = if matches!(self.variant, Variant::Primary | Variant::Danger) { c::BG_ACTIVE } else { Color32::TRANSPARENT };
-            let edge = if self.variant == Variant::Secondary { line(c::BORDER_SUBTLE) } else { Stroke::NONE };
-            return (fill, c::TEXT_DISABLED, edge);
+            let fill = if self.variant == Variant::Secondary { c::BG_INPUT.gamma_multiply(0.6) } else { fill };
+            return (fill, c::TEXT_DISABLED, Stroke::NONE);
         }
-        let hot = matches!(s, State::Hover | State::Active);
         // Pressionado escurece a cor cheia; mouse em cima clareia.
         let solid = |base: Color32, light: Color32| match s { State::Hover => light, State::Active => base.lerp_to_gamma(Color32::BLACK, 0.18), _ => base };
         let (fill, ink, mut edge) = match self.variant {
             Variant::Primary => (solid(c::ACCENT, c::ACCENT_HOVER), c::ON_ACCENT, Stroke::NONE),
             Variant::Danger => (solid(c::DANGER, c::DANGER.blend(c::BG_ACTIVE)), c::ON_STATE, Stroke::NONE),
-            Variant::Secondary => (match s { State::Hover => c::BG_ELEVATED.blend(c::BG_HOVER), State::Active => c::BG_ELEVATED.blend(c::BG_ACTIVE), _ => c::BG_ELEVATED }, c::TEXT_PRIMARY, line(if hot { c::BORDER_STRONG } else { c::BORDER_INPUT })),
+            // Brasa 2.0: nenhuma variante com contorno; o secundario e preenchido.
+            Variant::Secondary => (match s { State::Hover => c::BG_INPUT.blend(c::BG_HOVER), State::Active => c::BG_INPUT.blend(c::BG_ACTIVE), _ => c::BG_INPUT }, c::TEXT_PRIMARY, Stroke::NONE),
             Variant::Ghost => (match s { State::Hover => c::BG_HOVER, State::Active => c::BG_ACTIVE, _ => Color32::TRANSPARENT }, c::TEXT_PRIMARY, Stroke::NONE),
         };
         if s == State::Error { edge = line(c::DANGER); }
@@ -112,7 +112,7 @@ impl<'a> Segmented<'a> {
 impl Widget for Segmented<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         // Opcoes de 24 px com 2 px de margem: o grupo fica com a altura padrao de 28.
-        let outer = egui::Frame::new().fill(c::BG_INPUT).stroke(Stroke::new(1.0, c::BORDER_DEFAULT)).corner_radius(radius::SM).inner_margin(space::S2);
+        let outer = egui::Frame::new().fill(c::BG_INPUT).corner_radius(radius::SM).inner_margin(space::S2);
         outer.show(ui, |ui| {
             ui.spacing_mut().item_spacing.x = space::S2;
             ui.horizontal(|ui| {
@@ -157,7 +157,7 @@ fn pill(ui: &mut Ui, t: &str, font: FontId, (ink, fill): (Color32, Color32), edg
 }
 /// Tecla de atalho desenhada como tecla: "⌘K".
 pub fn kbd(ui: &mut Ui, keys: &str) -> Response {
-    pill(ui, keys, FontId::monospace(text::CAPTION), (c::TEXT_SECONDARY, c::BG_INPUT), Stroke::new(1.0, c::BORDER_DEFAULT), radius::XS, Vec2::new(space::S4, space::S2))
+    pill(ui, keys, FontId::monospace(text::CAPTION), (c::TEXT_SECONDARY, c::BG_INPUT), Stroke::NONE, radius::XS, Vec2::new(space::S4, space::S2))
 }
 /// Contagem pequena, como os problemas da cena.
 pub fn badge(ui: &mut Ui, n: usize, tone: Tone) -> Response {

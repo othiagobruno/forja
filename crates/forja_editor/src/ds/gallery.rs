@@ -1,6 +1,6 @@
 //! Galeria do design system: `forja_editor --galeria`. Cada componente aparece em todos os estados,
 //! lado a lado, para conferir na tela e nas fotos de teste sem depender do mouse.
-use super::{fonts, icons::{self, icon}, tokens::{color as c, space, text}, widgets::*};
+use super::{fields::*, fonts, icons::{self, icon}, tokens::{color as c, space, text}, widgets::*};
 use bevy_egui::egui::{self, RichText, Ui};
 
 /// Abre a galeria quando o app recebe `--galeria`.
@@ -19,6 +19,10 @@ pub fn show(ui: &mut Ui) {
                 row(ui, "Button danger", s, |ui, s| { ui.add(Button::new("Excluir").icon(icons::CLOSE).variant(Variant::Danger).force(s)); });
                 row(ui, "IconButton", s, |ui, s| { ui.add(icon_button(icons::UNDO, "Desfazer").force(s)); ui.add(icon_button(icons::REDO, "Refazer").force(s)); });
             });
+            group(ui, "Campos", |ui, s| {
+                row(ui, "TextField", s, |ui, s| { let mut t = if s == State::Normal { String::new() } else { "Ilha das Moedas".into() }; ui.add(TextField::new(&mut t).hint("Nome do jogo").width(170.0).force(s)); });
+                row(ui, "Switch", s, |ui, s| { let (mut a, mut b) = (true, false); ui.add(Switch::new(&mut a, "Ligado").force(s)); ui.add(Switch::new(&mut b, "Desligado").force(s)); });
+            });
             group(ui, "Ações largas", |ui, s| {
                 // Componentes largos: tres estados por linha, cada um com o nome do estado.
                 for half in s.chunks(3) {
@@ -30,6 +34,13 @@ pub fn show(ui: &mut Ui) {
                         ui.add(Segmented::new(&mut pick, &[(icons::PLAY, "Mover", "W"), (icons::REDO, "Girar", "E"), (icons::ROTATE_SCREEN, "Escala", "R")]).force(s));
                     });
                 }
+            });
+            group(ui, "Estrutura", |ui, _| {
+                line(ui, "Cabeçalho de seção", |ui| { section(ui, "Hierarquia"); ui.add_space(space::S24); section(ui, "Transformação"); });
+                line(ui, "Números em mono", |ui| { for n in ["0.00", "-0.35", "-6.00", "#c99a62", "100%"] { ui.label(RichText::new(n).font(mono())); } });
+                line(ui, "Jogar · Pausar · Parar", |ui| {
+                    for (playing, paused) in [(false, false), (true, false), (true, true)] { transport(ui, playing, paused, ["⌘P", "⇧⌘P", "⌘P"]); ui.add_space(space::S16); }
+                });
             });
             group(ui, "Feedback", |ui, _| {
                 line(ui, "Button de verdade", |ui| { ui.add(Button::new("Desativado").enabled(false)); ui.add(Button::new("Com erro").error(true)); });
@@ -50,7 +61,7 @@ fn group(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui, &[State])) {
     ui.label(RichText::new(title).font(fonts::semibold(text::TITLE)));
     ui.add_space(space::S8);
     // So os grupos de controles com estados ganham o cabecalho de estados.
-    if !title.starts_with("Feedback") && !title.ends_with("largas") { ui.horizontal(|ui| {
+    if !matches!(title, "Feedback" | "Estrutura") && !title.ends_with("largas") { ui.horizontal(|ui| {
         ui.add_space(NAME_W);
         for s in State::ALL { ui.allocate_ui(egui::vec2(CELL_W, 18.0), |ui| { ui.set_width(CELL_W); ui.label(RichText::new(s.label()).size(text::CAPTION).color(c::TEXT_MUTED)); }); }
     }); }

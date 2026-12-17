@@ -35,7 +35,8 @@ pub fn apply(ctx: &egui::Context) {
         s.text_styles.insert(egui::TextStyle::Heading, egui::FontId::new(text::TITLE, egui::FontFamily::Name(fonts::SEMIBOLD.into())));
         s.text_styles.insert(egui::TextStyle::Monospace, egui::FontId::monospace(text::MONO));
         let v = &mut s.visuals;
-        v.panel_fill = c::BG_PANEL;
+        // Laterais e rodape em bg.sidebar; o centro (cena, codigo) pinta bg.app por conta propria.
+        v.panel_fill = c::BG_SIDEBAR;
         v.window_fill = c::BG_ELEVATED;
         v.extreme_bg_color = c::BG_INPUT;
         v.faint_bg_color = c::BG_SIDEBAR;
@@ -47,23 +48,28 @@ pub fn apply(ctx: &egui::Context) {
         v.hyperlink_color = c::INFO;
         v.selection.bg_fill = c::BG_SELECTED;
         v.selection.stroke = Stroke::new(1.0, c::ACCENT);
-        v.window_stroke = Stroke::new(1.0, c::BORDER_DEFAULT);
+        v.window_stroke = Stroke::new(1.0, c::BORDER_SUBTLE);
         v.window_corner_radius = CornerRadius::same(radius::LG);
         v.menu_corner_radius = CornerRadius::same(radius::MD);
         v.window_shadow = drop_shadow(shadow::DIALOG);
         v.popup_shadow = drop_shadow(shadow::POPOVER);
+        // Brasa 2.0: campos e botoes preenchidos, sem contorno. Contorno sutil so com o mouse em cima;
+        // no foco o egui usa `selection.stroke` (acento).
         let r = CornerRadius::same(radius::SM);
         for (w, fill, line) in [
-            (&mut v.widgets.inactive, c::BG_ELEVATED, c::BORDER_INPUT),
-            (&mut v.widgets.hovered, c::BG_ELEVATED, c::BORDER_STRONG),
-            (&mut v.widgets.active, c::BG_INPUT, c::ACCENT),
-            (&mut v.widgets.open, c::BG_ELEVATED, c::BORDER_STRONG),
+            (&mut v.widgets.inactive, c::BG_INPUT, Stroke::NONE),
+            (&mut v.widgets.hovered, c::BG_INPUT.blend(c::BG_HOVER), Stroke::new(1.0, c::BORDER_INPUT)),
+            (&mut v.widgets.active, c::BG_INPUT.blend(c::BG_ACTIVE), Stroke::new(1.0, c::BORDER_INPUT)),
+            (&mut v.widgets.open, c::BG_INPUT.blend(c::BG_HOVER), Stroke::NONE),
         ] {
             w.bg_fill = fill;
             w.weak_bg_fill = fill;
-            w.bg_stroke = Stroke::new(1.0, line);
+            w.bg_stroke = line;
             w.corner_radius = r;
         }
+        // Icones e textos de controle neutros; o hover so clareia.
+        v.widgets.inactive.fg_stroke = Stroke::new(1.0, c::TEXT_PRIMARY);
+        v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, c::TEXT_PRIMARY);
         v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, c::BORDER_SUBTLE);
         v.widgets.noninteractive.corner_radius = r;
     });

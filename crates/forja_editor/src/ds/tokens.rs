@@ -1,4 +1,4 @@
-//! Tokens do design system Brasa (docs/DESIGN_SYSTEM.md §2). Unica porta de cor, tamanho e raio do editor.
+//! Tokens do design system Brasa 2.0 (docs/BRASA_2.md §2, sobre docs/DESIGN_SYSTEM.md §2). Unica porta de cor, tamanho e raio do editor.
 //! Cores com transparencia ficam pre-multiplicadas, como o egui espera.
 // A tabela vem inteira do design system; os paineis passam a usar cada token no F1.
 #![allow(dead_code)]
@@ -17,24 +17,29 @@ const fn pct(p: u16) -> u8 { ((p * 255 + 50) / 100) as u8 }
 
 pub mod color {
     use super::*;
-    pub const BG_APP: Color32 = hex(0x0E0F11);
-    pub const BG_SIDEBAR: Color32 = hex(0x131417);
-    pub const BG_PANEL: Color32 = hex(0x17181B);
+    pub const BG_APP: Color32 = hex(0x101113);
+    pub const BG_SIDEBAR: Color32 = hex(0x16171A);
+    pub const BG_PANEL: Color32 = hex(0x1A1B1F);
     pub const BG_ELEVATED: Color32 = hex(0x1D1F23);
-    pub const BG_INPUT: Color32 = hex(0x1A1B1F);
-    pub const BG_HOVER: Color32 = alpha(Color32::WHITE, pct(4));
+    /// Campo preenchido, sem contorno.
+    pub const BG_INPUT: Color32 = hex(0x222327);
+    pub const BG_HOVER: Color32 = alpha(Color32::WHITE, pct(5));
     pub const BG_ACTIVE: Color32 = alpha(Color32::WHITE, pct(7));
     pub const BG_SELECTED: Color32 = alpha(ACCENT, pct(14));
 
-    pub const BORDER_SUBTLE: Color32 = hex(0x232529);
+    /// Divisoria de 1 px entre paineis, sempre.
+    pub const BORDER_SUBTLE: Color32 = hex(0x26272B);
     pub const BORDER_DEFAULT: Color32 = hex(0x2C2F35);
-    pub const BORDER_INPUT: Color32 = hex(0x666970);
+    /// Contorno de campo so com o mouse em cima; no foco vira o acento.
+    pub const BORDER_INPUT: Color32 = hex(0x3A3C42);
     pub const BORDER_STRONG: Color32 = hex(0x82858D);
 
-    pub const TEXT_PRIMARY: Color32 = hex(0xE6E7EA);
+    pub const TEXT_PRIMARY: Color32 = hex(0xE4E5E9);
     pub const TEXT_SECONDARY: Color32 = hex(0xA1A4AB);
     pub const TEXT_MUTED: Color32 = hex(0x82868F);
     pub const TEXT_DISABLED: Color32 = hex(0x4A4D54);
+    /// Icones neutros: cor so em estado (selecionado, erro, jogando).
+    pub const ICON: Color32 = hex(0x8B8F98);
 
     pub const ACCENT: Color32 = hex(0xFF7A3D);
     pub const ACCENT_HOVER: Color32 = hex(0xFF8F5C);
@@ -65,15 +70,22 @@ pub mod color {
     }
 }
 
-/// Tamanhos de texto em pontos (§2.2).
+/// Tamanhos de texto em pontos (BRASA_2 §2.3).
 pub mod text {
+    /// Cabecalho de secao (caixa alta), barra de status e dicas.
     pub const CAPTION: f32 = 11.0;
+    /// Rotulo de campo.
     pub const SMALL: f32 = 12.0;
     pub const BODY: f32 = 13.0;
+    /// Titulo de dialogo.
     pub const TITLE: f32 = 15.0;
-    pub const HEADING: f32 = 20.0;
+    /// Titulo da tela inicial.
+    pub const HEADING: f32 = 22.0;
     pub const DISPLAY: f32 = 32.0;
-    pub const MONO: f32 = 12.5;
+    /// Numeros e codigo.
+    pub const MONO: f32 = 12.0;
+    /// Espaco extra entre letras do cabecalho de secao.
+    pub const SECTION_TRACKING: f32 = 0.6;
 }
 
 /// Espacos em pontos (§2.3).
@@ -104,12 +116,21 @@ pub mod size {
     pub const CONTROL_MD: f32 = 28.0;
     pub const CONTROL_LG: f32 = 32.0;
     pub const ICON: f32 = 14.0;
-    pub const ICON_BAR: f32 = 16.0;
-    pub const TOOLBAR: f32 = 40.0;
-    pub const TAB_BAR: f32 = 34.0;
+    pub const ICON_BAR: f32 = 18.0;
+    pub const TOOLBAR: f32 = 44.0;
+    /// Espaco a esquerda da toolbar para os 3 botoes da janela do macOS.
+    pub const TRAFFIC_LIGHTS: f32 = 78.0;
+    pub const TAB_BAR: f32 = 32.0;
+    pub const PANEL_HEADER: f32 = 32.0;
     pub const STATUS_BAR: f32 = 24.0;
     pub const ACTIVITY_BAR: f32 = 44.0;
+    /// Linha da arvore. O BRASA_2 pede 24; fica 26 ate a arvore 2.0 do Dev Senior (o teste dela mede).
     pub const ROW: f32 = 26.0;
+    /// Linha do inspetor: rotulo a esquerda, valor a direita.
+    pub const FIELD_ROW: f32 = 28.0;
+    pub const LABEL_W: f32 = 96.0;
+    /// Linha do acento na aba ativa, no item da activity bar e no selecionado.
+    pub const INDICATOR: f32 = 2.0;
     pub const FOCUS_WIDTH: f32 = 2.0;
     pub const FOCUS_GAP: f32 = 2.0;
 }
@@ -130,8 +151,8 @@ mod tests {
     use super::*;
     #[test]
     fn transparencias_pre_multiplicadas() {
-        assert_eq!(pct(4), 10);
-        assert_eq!(color::BG_HOVER, Color32::from_rgba_premultiplied(10, 10, 10, 10));
+        assert_eq!(pct(5), 13);
+        assert_eq!(color::BG_HOVER, Color32::from_rgba_premultiplied(13, 13, 13, 13));
         assert_eq!(color::BG_SELECTED.a(), 36);
         assert!(color::BG_SELECTED.r() <= 36);
     }
