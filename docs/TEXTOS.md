@@ -1077,7 +1077,7 @@ Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câm
 | `campo.smooth` | Suavidade | segundos para a câmera alcançar o alvo; 0 = colada |
 | `campo.behind` | Atrás do alvo | câmera de perseguição: fica atrás e gira junto quando o alvo vira |
 | `campo.turn_smooth` | Curva suave | com Atrás do alvo: segundos para acompanhar a virada; maior = mais atraso na curva |
-| `campo.lean` | Inclina na curva | graus que a câmera tomba na curva, como num carro; 0 = sem balanço |
+| `campo.lean` | Inclinação | graus que a câmera tomba na curva, como num carro; 0 = sem balanço |
 | `campo.look_height` | Altura olhar | metros acima do alvo para onde a câmera olha |
 | `campo.look_smooth` | Giro suave | segundos para a câmera virar até o alvo |
 | `campo.fade_in` | Abre do preto | segundos de fade do preto ao abrir a cena |

@@ -612,7 +612,7 @@ pub mod campo {
     /// `campo.turn_smooth`
     pub const TURN_SMOOTH: &str = "Curva suave";
     /// `campo.lean`
-    pub const LEAN: &str = "Inclina na curva";
+    pub const LEAN: &str = "Inclinação";
     /// `campo.look_height`
     pub const LOOK_HEIGHT: &str = "Altura olhar";
     /// `campo.look_smooth`
