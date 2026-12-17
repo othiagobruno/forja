@@ -16,9 +16,11 @@ pub fn section(ui: &mut Ui, title: &str) -> Response {
 
 /// Campo de texto de uma linha, preenchido e sem contorno; contorno sutil com o mouse em cima e
 /// acento no foco.
-pub struct TextField<'a> { text: &'a mut String, hint: &'a str, width: Option<f32>, forced: Option<State> }
+pub struct TextField<'a> { text: &'a mut String, hint: &'a str, width: Option<f32>, forced: Option<State>, error: bool }
 impl<'a> TextField<'a> {
-    pub fn new(text: &'a mut String) -> Self { Self { text, hint: "", width: None, forced: None } }
+    pub fn new(text: &'a mut String) -> Self { Self { text, hint: "", width: None, forced: None, error: false } }
+    /// Contorno vermelho fora do foco (o erro aparece embaixo, com `dialogo::field`).
+    pub fn error(mut self, on: bool) -> Self { self.error = on; self }
     pub fn hint(mut self, h: &'a str) -> Self { self.hint = h; self }
     pub fn width(mut self, w: f32) -> Self { self.width = Some(w); self }
     pub fn force(mut self, s: State) -> Self { self.forced = Some(s); self }
@@ -29,11 +31,13 @@ impl Widget for TextField<'_> {
         // O fundo vai por baixo do texto, que so e medido depois.
         let under = ui.painter().add(egui::Shape::Noop);
         let enabled = ui.is_enabled() && self.forced != Some(State::Disabled);
-        let edit = egui::TextEdit::singleline(self.text).hint_text(self.hint).desired_width(w - space::S8 * 2.0)
+        let edit = egui::TextEdit::singleline(self.text).hint_text(self.hint)
+            // A largura pedida ja conta o respiro da moldura: o campo fica com `w` de ponta a ponta.
+            .desired_width(w)
             // Com moldura propria o egui ignora `margin`: o respiro vai na moldura.
             .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(space::S8 as i8, ((size::CONTROL_MD - text::BODY - 4.0) / 2.0) as i8)));
         let r = ui.add_enabled(enabled, edit);
-        let st = self.forced.unwrap_or(if !enabled { State::Disabled } else if r.has_focus() { State::Focus } else if r.hovered() { State::Hover } else { State::Normal });
+        let st = self.forced.unwrap_or(if !enabled { State::Disabled } else if r.has_focus() { State::Focus } else if self.error { State::Error } else if r.hovered() { State::Hover } else { State::Normal });
         let (fill, edge) = match st {
             State::Hover => (c::BG_INPUT.blend(c::BG_HOVER), Stroke::new(1.0, c::BORDER_INPUT)),
             State::Focus | State::Active => (c::BG_INPUT, Stroke::new(1.0, c::FOCUS_RING)),

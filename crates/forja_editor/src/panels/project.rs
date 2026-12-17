@@ -1,7 +1,7 @@
 //! Configuracoes do projeto: dialogo aberto pelo menu do nome do projeto, na barra de cima.
 //! Nome, id do pacote, versao, orientacao, cena inicial e icone, conferidos por `forja_core::project`
 //! enquanto a pessoa digita; nada e gravado com problema.
-use crate::{doc::*, ds::{fonts::semibold, icons, textos::{comum, opcao, proj as tx, toast}, tokens::{color as c, space, text}, widgets::{Button, Segmented}}};
+use crate::{doc::*, ds::{controles::Select, dialogo::{Dialog, Note, field, footer, pair}, fields::{TextField, mono}, fonts::icons_family, icons, textos::{comum, opcao, proj as tx, toast}, tokens::{color as c, radius, size, space}, widgets::{Button, Segmented, Size, Variant}}};
 use bevy_egui::egui::{self, RichText};
 use forja_core::{Orientation, Project, project::{self, Issue}};
 use serde_json::{Map, Value};
@@ -54,63 +54,78 @@ pub fn show(ctx: &egui::Context, ed: &mut Ed) {
     let key = serde_json::to_string(&*draft).unwrap_or_default();
     if key != f.checked { f.issues = project::check(&root, draft); f.checked = key; }
 
-    let (mut open, mut save) = (true, false);
-    egui::Window::new(tx::TITULO).open(&mut open).collapsible(false).resizable(false).default_width(440.0)
-        .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0]).show(ctx, |ui| {
-            ui.spacing_mut().item_spacing.y = space::S4;
-            let issues = f.issues.clone();
-            let problem = |ui: &mut egui::Ui, field: &str| for i in issues.iter().filter(|i| i.field == field) {
-                ui.label(RichText::new(&i.message).size(text::SMALL).color(c::DANGER));
-                ui.label(RichText::new(&i.fix).size(text::SMALL).color(c::TEXT_MUTED));
-            };
-            let title = |ui: &mut egui::Ui, t: &str| { ui.add_space(space::S6); ui.label(RichText::new(t).font(semibold(text::SMALL)).color(c::TEXT_SECONDARY)); };
-            let input = |ui: &mut egui::Ui, v: &mut String, hint: &str| { ui.add(egui::TextEdit::singleline(v).hint_text(hint).desired_width(f32::INFINITY)); };
+    let mut save = false;
+    let lead = super::welcome::short_path(&root);
+    let changed = serde_json::to_value(&*draft).ok() != serde_json::to_value(&saved).ok();
+    let shown = Dialog::new("forja_config_projeto", tx::TITULO).glyph(icons::GEAR).lead(&lead).width(480.0).show(ctx, |ui| {
+        let issues = f.issues.clone();
+        // Problema do campo (o que esta errado e como resolver), conferido por forja_core::project.
+        let problem = |field: &str| issues.iter().find(|i| i.field == field).map(|i| format!("{} {}", i.message, i.fix));
+        let mut pick = false;
 
-            title(ui, tx::NOME);
-            input(ui, &mut draft.name, "");
-            problem(ui, "name");
-            title(ui, tx::ID_PACOTE);
-            input(ui, &mut draft.bundle_id, "com.estudio.jogo");
-            ui.label(RichText::new(tx::ID_PACOTE_DICA).size(text::SMALL).color(c::TEXT_MUTED));
-            problem(ui, "bundle_id");
-            title(ui, tx::VERSAO);
-            input(ui, &mut draft.version, "1.0.0");
-            problem(ui, "version");
-
-            title(ui, tx::ORIENTACAO);
-            let opts = [(icons::DEVICE_MOBILE, opcao::PORTRAIT, ""), (icons::ROTATE_SCREEN, opcao::LANDSCAPE, "")];
-            let mut o = usize::from(draft.orientation == Orientation::Landscape);
-            ui.add(Segmented::new(&mut o, &opts));
-            draft.orientation = if o == 1 { Orientation::Landscape } else { Orientation::Portrait };
-
-            title(ui, tx::CENA_INICIAL);
-            egui::ComboBox::from_id_salt("proj-cena").selected_text(draft.start_scene.as_str()).width(ui.available_width()).show_ui(ui, |ui| {
-                for s in &scenes { ui.selectable_value(&mut draft.start_scene, s.clone(), s); }
-            });
-            problem(ui, "start_scene");
-
-            title(ui, tx::ICONE);
+        let icon_problem = problem("icon").or(f.error.clone());
+        field(ui, tx::ICONE, Note::pick(icon_problem.as_deref(), None), |ui| {
             ui.horizontal(|ui| {
-                ui.label(RichText::new(draft.icon.as_deref().unwrap_or("—")).size(text::SMALL).color(c::TEXT_PRIMARY));
-                if ui.add(Button::new(comum::ESCOLHER).icon(icons::IMAGE)).clicked() && f.pick.is_none() {
-                    let (tx, rx) = channel();
-                    let d = rfd::AsyncFileDialog::new().set_title(tx::ICONE).add_filter("PNG", &["png"]).set_directory(&root).pick_file();
-                    bevy::tasks::IoTaskPool::get().spawn(async move { if let Some(h) = d.await { let _ = tx.send(h.path().to_path_buf()); } }).detach();
-                    f.pick = Some(rx.into());
+                ui.spacing_mut().item_spacing.x = space::S12;
+                let (tile, r) = ui.allocate_exact_size(egui::vec2(64.0, 64.0), egui::Sense::click());
+                let tex = draft.icon.as_ref().and_then(|i| super::welcome::texture(ui.ctx(), &root.join(i).display().to_string(), || std::fs::read(root.join(i)).ok(), 128));
+                match tex {
+                    Some(t) => { egui::Image::from_texture(&t).corner_radius(radius::MD).paint_at(ui, tile); }
+                    None => {
+                        ui.painter().rect(tile, radius::MD, c::BG_INPUT, egui::Stroke::new(1.0, if r.hovered() { c::BORDER_INPUT } else { c::BORDER_SUBTLE }), egui::StrokeKind::Inside);
+                        ui.painter().text(tile.center(), egui::Align2::CENTER_CENTER, icons::IMAGE, egui::FontId::new(22.0, icons_family()), c::TEXT_MUTED);
+                    }
                 }
-                if draft.icon.is_some() && ui.add(Button::new(comum::EXCLUIR).icon(icons::CLOSE)).clicked() { draft.icon = None; }
-            });
-            problem(ui, "icon");
-            if let Some(e) = &f.error { ui.label(RichText::new(e).size(text::SMALL).color(c::DANGER)); }
-
-            ui.add_space(space::S12);
-            ui.horizontal(|ui| {
-                let changed = serde_json::to_value(&*draft).ok() != serde_json::to_value(&saved).ok();
-                if ui.add(Button::primary(comum::SALVAR).enabled(changed && f.issues.is_empty())).clicked() { save = true; }
-                if ui.add(Button::new(comum::CANCELAR)).clicked() { f.open = false; }
+                if r.hovered() { ui.painter().rect_stroke(tile, radius::MD, egui::Stroke::new(1.0, c::FOCUS_RING), egui::StrokeKind::Inside); }
+                pick |= r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(comum::ESCOLHER).clicked();
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = space::S6;
+                    ui.add_space(space::S6);
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = space::S6;
+                        pick |= ui.add(Button::new(comum::ESCOLHER).icon(icons::IMAGE).size(Size::Sm)).clicked();
+                        if draft.icon.is_some() && ui.add(Button::new(comum::EXCLUIR).variant(Variant::Ghost).size(Size::Sm)).clicked() { draft.icon = None; }
+                    });
+                    if let Some(i) = &draft.icon { ui.add(egui::Label::new(RichText::new(i).font(mono()).color(c::TEXT_MUTED)).truncate()); }
+                });
             });
         });
-    if !open { f.open = false; }
+        if pick && f.pick.is_none() {
+            let (tx, rx) = channel();
+            let d = rfd::AsyncFileDialog::new().set_title(tx::ICONE).add_filter("PNG", &["png"]).set_directory(&root).pick_file();
+            bevy::tasks::IoTaskPool::get().spawn(async move { if let Some(h) = d.await { let _ = tx.send(h.path().to_path_buf()); } }).detach();
+            f.pick = Some(rx.into());
+        }
+
+        let p = problem("name");
+        field(ui, tx::NOME, Note::pick(p.as_deref(), None), |ui| ui.add(TextField::new(&mut draft.name).error(p.is_some())));
+        let (pb, pv) = (problem("bundle_id"), problem("version"));
+        pair(ui, 0.66,
+            |ui| { field(ui, tx::ID_PACOTE, Note::pick(pb.as_deref(), Some(tx::ID_PACOTE_DICA)), |ui| ui.add(TextField::new(&mut draft.bundle_id).hint("com.estudio.jogo").error(pb.is_some()))); },
+            |ui| { field(ui, tx::VERSAO, Note::pick(pv.as_deref(), None), |ui| ui.add(TextField::new(&mut draft.version).hint("1.0.0").error(pv.is_some()))); });
+        let ps = problem("start_scene");
+        pair(ui, 0.5,
+            |ui| {
+                field(ui, tx::ORIENTACAO, Note::None, |ui| {
+                    let opts = [(icons::DEVICE_MOBILE, opcao::PORTRAIT, ""), (icons::ROTATE_SCREEN, opcao::LANDSCAPE, "")];
+                    let mut o = usize::from(draft.orientation == Orientation::Landscape);
+                    ui.add(Segmented::new(&mut o, &opts));
+                    draft.orientation = if o == 1 { Orientation::Landscape } else { Orientation::Portrait };
+                });
+            },
+            |ui| {
+                field(ui, tx::CENA_INICIAL, Note::pick(ps.as_deref(), None), |ui| {
+                    let opts: Vec<(&str, &str)> = scenes.iter().map(|s| (s.as_str(), s.as_str())).collect();
+                    Select::new("proj-cena", &mut draft.start_scene, &opts).height(size::CONTROL_MD).show(ui);
+                });
+            });
+
+        footer(ui, |ui| {
+            save |= ui.add(Button::primary(comum::SALVAR).enabled(changed && f.issues.is_empty())).clicked();
+            if ui.add(Button::new(comum::CANCELAR).variant(Variant::Ghost)).clicked() { f.open = false; }
+        });
+    });
+    if shown.close { f.open = false; }
     if save && let Some(draft) = f.draft.clone() {
         match project::update(&root, &patch(&draft)) {
             Ok(p) => {

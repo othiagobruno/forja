@@ -3,7 +3,7 @@
 //! recentes com o icone de cada jogo, e o dialogo "Novo jogo" com nome e id do pacote.
 //! Tudo parado: nada anima nem pede redesenho (docs/LEVE.md).
 use super::console::tint;
-use crate::{app::{pick, plain}, doc::*, ds::{fields::{TextField, section}, fonts::{icons_family, semibold}, paint, textos::{app as marca, comum, erro, inicio as tx, plural, preencher, proj, tempo}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Variant, kbd}}};
+use crate::{app::{pick, plain}, doc::*, ds::{dialogo::{Dialog, Note, field, footer}, fields::{TextField, section}, fonts::{icons_family, semibold}, paint, textos::{app as marca, comum, erro, inicio as tx, plural, preencher, proj, tempo}, tokens::{color as c, radius, size, text}, widgets::{Button, Variant, kbd}}};
 use bevy_egui::egui::{self, Align2, Color32, CornerRadius, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Vec2, pos2, vec2};
 use egui_phosphor::regular as ph;
 use forja_core::ops;
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 const fn hx(v: u32) -> Color32 { Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8) }
 
 /// Pasta com a casa do usuario trocada por "~" e o meio cortado quando e comprida: `~/…/projects/ilha`.
-fn short_path(p: &Path) -> String {
+pub(crate) fn short_path(p: &Path) -> String {
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let s = match home.as_deref().and_then(|h| p.strip_prefix(h).ok()) {
         Some(rest) => format!("~/{}", rest.display()),
@@ -31,7 +31,7 @@ fn ago(secs: u64) -> String {
 }
 
 /// PNG decodificado uma vez e guardado como textura pequena (icone do Forja e dos jogos).
-fn texture(ctx: &egui::Context, key: &str, bytes: impl FnOnce() -> Option<Vec<u8>>, px: u32) -> Option<egui::TextureHandle> {
+pub(crate) fn texture(ctx: &egui::Context, key: &str, bytes: impl FnOnce() -> Option<Vec<u8>>, px: u32) -> Option<egui::TextureHandle> {
     let id = egui::Id::new(("forja_inicio_img", key));
     if let Some(t) = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(id)) { return t; }
     let t = bytes().and_then(|b| image::load_from_memory_with_format(&b, image::ImageFormat::Png).ok()).map(|i| {
@@ -230,54 +230,31 @@ pub fn welcome(ui: &mut egui::Ui, ed: &mut Ed) {
     if asking { new_game(&ctx, ed); }
 }
 
-/// Dialogo "Novo jogo": nome e id do pacote (ja certinho para as lojas), Cancelar e Criar jogo…
+/// Dialogo "Novo jogo" (ds::dialogo): nome e id do pacote (ja certinho para as lojas), Cancelar e Criar jogo.
 fn new_game(ctx: &egui::Context, ed: &mut Ed) {
-    let frame = egui::Frame::new().fill(c::BG_ELEVATED).corner_radius(radius::LG).inner_margin(24).stroke(Stroke::new(1.0, c::BORDER_DEFAULT)).shadow(egui::Shadow { offset: [0, 24], blur: 64, spread: 0, color: Color32::from_black_alpha(150) });
-    let m = egui::Modal::new(egui::Id::new("forja_novo_jogo_dialogo")).frame(frame).backdrop_color(Color32::from_black_alpha(160)).show(ctx, |ui| {
-        ui.set_width(440.0);
-        ui.spacing_mut().item_spacing.y = space::S6;
-        // Cabecalho com o azulejo do cartao
-        ui.horizontal(|ui| {
-            let (ic, _) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::hover());
-            paint::gradient(ui.painter(), ic, radius::MD as f32, hx(0x4A86F5), c::ACCENT);
-            ui.painter().text(ic.center(), Align2::CENTER_CENTER, ph::PLUS, FontId::new(20.0, icons_family()), Color32::WHITE);
-            ui.add_space(space::S8);
-            ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                ui.label(RichText::new(tx::NOVO_TITULO).font(semibold(17.0)).color(c::TEXT_PRIMARY));
-                ui.label(RichText::new(tx::CARTAO_NOVO_TEXTO).size(text::SMALL).color(c::TEXT_MUTED));
-            });
-        });
-        ui.add_space(space::S16);
-        let label = |ui: &mut egui::Ui, t: &str| ui.label(RichText::new(t).size(text::SMALL).color(c::TEXT_SECONDARY));
-        label(ui, proj::NOME);
-        let r = ui.add(TextField::new(&mut ed.new_name).hint(tx::NOVO_NOME_PLACEHOLDER));
-        if ui.memory(|mm| mm.focused().is_none()) { r.request_focus(); }
+    let shown = Dialog::new("forja_novo_jogo_dialogo", tx::NOVO_TITULO).glyph(ph::PLUS).lead(tx::CARTAO_NOVO_TEXTO).show(ctx, |ui| {
         let named = !plain(&ed.new_name).is_empty();
-        if !named { ui.label(RichText::new(tx::NOVO_NOME_INVALIDO).size(text::SMALL).color(c::WARNING)); }
-        ui.add_space(space::S8);
-        label(ui, proj::ID_PACOTE);
+        let r = field(ui, proj::NOME, Note::pick((!named).then_some(tx::NOVO_NOME_INVALIDO), None), |ui| ui.add(TextField::new(&mut ed.new_name).hint(tx::NOVO_NOME_PLACEHOLDER)));
+        if ui.memory(|mm| mm.focused().is_none()) { r.request_focus(); }
         // O id acompanha o nome ate a pessoa mexer nele; so letras minusculas, numeros e pontos.
         let mut id = ed.new_bundle_id();
-        if ui.add(TextField::new(&mut id).hint("com.estudio.jogo")).changed() {
+        let bad = forja_core::project::bundle_id_problem(&id).is_some();
+        let changed = field(ui, proj::ID_PACOTE, Note::pick(bad.then_some(erro::ID_PACOTE_INVALIDO), Some(proj::ID_PACOTE_DICA)), |ui| ui.add(TextField::new(&mut id).hint("com.estudio.jogo").error(bad)).changed());
+        if changed {
             let clean: String = id.to_lowercase().chars().filter(|ch| !ch.is_whitespace()).collect();
             ed.new_bundle = (!clean.is_empty()).then_some(clean);
         }
-        let bad = forja_core::project::bundle_id_problem(&ed.new_bundle_id()).is_some();
-        ui.label(RichText::new(if bad { erro::ID_PACOTE_INVALIDO } else { proj::ID_PACOTE_DICA }).size(text::SMALL).color(if bad { c::DANGER } else { c::TEXT_MUTED }));
-        ui.add_space(space::S16);
         let ok = named && !bad;
         let mut go = ok && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        let mut close = false;
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        let close = footer(ui, |ui| {
             go |= ui.add(Button::primary(tx::CRIAR).enabled(ok)).clicked();
-            close |= ui.add(Button::new(comum::CANCELAR).variant(Variant::Ghost)).clicked();
+            ui.add(Button::new(comum::CANCELAR).variant(Variant::Ghost)).clicked()
         });
         (go, close)
     });
-    let (go, close) = m.inner;
+    let (go, close) = shown.inner;
     if go { pick(ed, true); }
-    if go || close || m.should_close() { ctx.data_mut(|d| d.insert_temp(egui::Id::new(ASK), false)); }
+    if go || close || shown.close { ctx.data_mut(|d| d.insert_temp(egui::Id::new(ASK), false)); }
 }
 
 #[cfg(test)]

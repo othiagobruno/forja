@@ -227,5 +227,8 @@ mod tests {
         ed.mode = Mode::Edit;
         ed.build.open = true;
         gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-06-build.png"));
+        ed.build.open = false;
+        panels::project::open(&mut ed);
+        gravar(&foto(w, h, 6, |ui| { janela(ui, &mut ed); panels::project::show(&ui.ctx().clone(), &mut ed) }), &dir.join("janela-07-config.png"));
     }
 }

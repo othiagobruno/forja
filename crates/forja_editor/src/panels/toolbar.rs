@@ -3,7 +3,7 @@
 //! A area vazia da barra arrasta a janela (a barra de titulo do macOS fica por baixo dela).
 use super::viewport;
 use super::build;
-use crate::{app::pick, doc::*, ds::{fields::{transport, Transport}, icons::{self, icon}, textos::{aba, barra as tx, cena, jogo}, tokens::{color as c, size, space}, widgets::{Segmented, editor_tab, icon_button}}};
+use crate::{app::pick, doc::*, ds::{controles::Select, fields::{transport, Transport}, icons::{self, icon}, textos::{aba, barra as tx, cena, jogo}, tokens::{color as c, size, space}, widgets::{Segmented, editor_tab, icon_button}}};
 use bevy::{prelude::*, window::PrimaryWindow};
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui::{self, Align, Layout, RichText}};
 
@@ -117,7 +117,10 @@ pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
             }
             Tab::Game => {
                 if ui.add(icon_button(icons::ROTATE_SCREEN, jogo::GIRAR)).clicked() { ed.landscape = !ed.landscape; }
-                egui::ComboBox::from_id_salt("aparelho").selected_text(viewport::DEVICES[ed.device].0).show_ui(ui, |ui| for (i, d) in viewport::DEVICES.iter().enumerate() { ui.selectable_value(&mut ed.device, i, d.0); });
+                let names: Vec<(&str, &str)> = viewport::DEVICES.iter().map(|d| (d.0, d.0)).collect();
+                let mut v = viewport::DEVICES[ed.device].0.to_string();
+                Select::new("aparelho", &mut v, &names).width(160.0).show(ui);
+                ed.device = viewport::DEVICES.iter().position(|d| d.0 == v).unwrap_or(0);
             }
             Tab::Code => {}
         }

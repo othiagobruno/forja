@@ -152,10 +152,12 @@ impl Widget for Slider<'_> {
 
 /// Lista de escolha: campo preenchido com o nome escolhido e a seta; abre as opcoes embaixo.
 /// `options`: (valor salvo, nome mostrado). `glyphs` poe um icone parado antes de cada nome (curvas).
-pub struct Select<'a> { id: egui::Id, value: &'a mut String, options: &'a [(&'a str, &'a str)], glyphs: Option<&'a [&'a str]>, width: Option<f32> }
+pub struct Select<'a> { id: egui::Id, value: &'a mut String, options: &'a [(&'a str, &'a str)], glyphs: Option<&'a [&'a str]>, width: Option<f32>, height: f32 }
 impl<'a> Select<'a> {
     /// `id`: nome unico da lista na tela (por exemplo, componente + campo).
-    pub fn new(id: impl Into<egui::Id>, value: &'a mut String, options: &'a [(&'a str, &'a str)]) -> Self { Self { id: id.into(), value, options, glyphs: None, width: None } }
+    pub fn new(id: impl Into<egui::Id>, value: &'a mut String, options: &'a [(&'a str, &'a str)]) -> Self { Self { id: id.into(), value, options, glyphs: None, width: None, height: size::CONTROL_SM } }
+    /// Altura do campo: 24 no inspetor; 28 (`size::CONTROL_MD`) nos formularios, igual ao TextField.
+    pub fn height(mut self, h: f32) -> Self { self.height = h; self }
     pub fn glyphs(mut self, g: &'a [&'a str]) -> Self { self.glyphs = Some(g); self }
     pub fn width(mut self, w: f32) -> Self { self.width = Some(w); self }
     pub fn show(self, ui: &mut Ui) -> Response { ui.add(self) }
@@ -174,12 +176,21 @@ impl Widget for Select<'_> {
             let v = &mut ui.visuals_mut().widgets;
             for (s, fill) in [(&mut v.inactive, c::BG_INPUT), (&mut v.hovered, c::BG_INPUT.blend(c::BG_HOVER)), (&mut v.active, c::BG_INPUT), (&mut v.open, c::BG_INPUT)] { (s.weak_bg_fill, s.bg_fill) = (fill, fill); }
             v.open.bg_stroke = Stroke::new(1.0, c::FOCUS_RING);
-            ui.spacing_mut().interact_size.y = size::CONTROL_SM;
-            let text = match mark(shown) { Some(g) => format!("{g}  {label}"), None => label.clone() };
+            ui.spacing_mut().interact_size.y = self.height;
+            // Icone na fonte dos icones e o nome na do texto (juntos num `LayoutJob`; numa string so o
+            // icone sairia como letra da Inter).
+            let job = |g: Option<&&str>, name: &str, ink: Color32| {
+                let mut j = egui::text::LayoutJob::default();
+                if let Some(g) = g { j.append(g, 0.0, egui::TextFormat { font_id: FontId::new(size::ICON, icons_family()), color: c::ICON, valign: egui::Align::Center, ..Default::default() }); }
+                j.append(name, if g.is_some() { space::S8 } else { 0.0 }, egui::TextFormat { font_id: FontId::proportional(text::BODY), color: ink, valign: egui::Align::Center, ..Default::default() });
+                j
+            };
+            let text = job(mark(shown), &label, c::TEXT_PRIMARY);
             egui::ComboBox::from_id_salt(self.id)/* largura de fora, ja com a seta */ .width(w).icon(caret).selected_text(text).show_ui(ui, |ui| {
                 for (i, (v, name)) in self.options.iter().enumerate() {
-                    let item = match mark(Some(i)) { Some(g) => format!("{g}  {name}"), None => name.to_string() };
-                    if ui.selectable_label(self.value.as_str() == *v, item).clicked() && self.value.as_str() != *v { *self.value = v.to_string(); changed = true; }
+                    let on = self.value.as_str() == *v;
+                    let item = job(mark(Some(i)), name, if on { c::ON_SELECTED } else { c::TEXT_PRIMARY });
+                    if ui.selectable_label(on, item).clicked() && self.value.as_str() != *v { *self.value = v.to_string(); changed = true; }
                 }
             }).response
         }).inner;

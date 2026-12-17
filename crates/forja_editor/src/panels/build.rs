@@ -1,11 +1,11 @@
-//! Painel Build (aba do painel de baixo), em dois cartoes (Yasmin, fotos-yasmin/modo-teste):
+//! Painel Build (aba do painel de baixo), sem cartoes: barra de acoes em cima, checagem e registro embaixo:
 //! - Gerar app: escolher o alvo, gerar com progresso e log ao vivo, conferir as ferramentas do
 //!   computador (`forja doctor`) e abrir o resultado;
 //! - Modo de teste: "Ver no celular" abre o jogo no emulador Android ligado ao editor; dali em diante
 //!   cada mudanca chega ao vivo. Reiniciar jogo e Parar (com a oferta de fechar o emulador).
 //!
 //! O trabalho pesado roda no `forja build|device --stream`, fora da janela; aqui so chegam os eventos.
-use crate::{app::cli, doc::*, ds::{fields::{mono, section}, icons::{self, icon}, textos::{barra, build as tx, celular as cel, plural, preencher, status as st}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Segmented, Tone, Variant, card, chip, status_dot}}};
+use crate::{app::cli, doc::*, ds::{controles::Select, fields::{mono, section}, icons::{self, icon}, textos::{barra, build as tx, celular as cel, plural, preencher, status as st}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Size, Tone, Variant, chip, icon_button, status_dot}}};
 use bevy_egui::egui::{self, Align, Layout, RichText};
 use serde_json::{Value, json};
 use std::{collections::VecDeque, io::{BufRead, BufReader}, process::{Command, Stdio}, sync::{Mutex, mpsc::{Receiver, channel}}, time::Instant};
@@ -215,105 +215,87 @@ fn muted(t: impl Into<String>) -> RichText { RichText::new(t).size(text::SMALL).
 
 pub fn show(ui: &mut egui::Ui, ed: &mut Ed) {
     if ed.build.env.is_none() { check_env(ed); }
-    // Em cima, os dois cartoes lado a lado; embaixo, a checagem do computador e o log.
-    ui.columns(2, |cols| {
-        cols[0].with_layout(Layout::top_down(Align::Min), |ui| build_card(ui, ed));
-        cols[1].with_layout(Layout::top_down(Align::Min), |ui| phone_card(ui, ed));
-    });
+    // Sem cartoes: uma barra de acoes em cima (gerar a esquerda, Modo de teste a direita) e,
+    // embaixo, a checagem do computador e o registro lado a lado.
+    ui.spacing_mut().item_spacing = egui::vec2(space::S8, 0.0);
+    actions(ui, ed);
     ui.add_space(space::S8);
-    // As colunas do egui justificam o texto (letras espacadas nas linhas que quebram): cada coluna
-    // volta ao layout normal, alinhado a esquerda.
-    ui.columns(2, |cols| {
-        cols[0].with_layout(Layout::top_down(Align::Min), |ui| environment(ui, ed));
-        cols[1].with_layout(Layout::top_down(Align::Min), |ui| result_and_log(ui, ed));
-    });
-}
-
-/// Cartao Gerar app: alvo, Gerar (o unico botao azul cheio do painel) e o progresso do build.
-fn build_card(ui: &mut egui::Ui, ed: &mut Ed) {
-    let running = ed.build.run.is_some();
-    let busy = ed.build.env_rx.is_some();
+    let full = ui.available_rect_before_wrap();
+    let lw = (full.width() * 0.36).clamp(240.0, 380.0);
+    let left = egui::Rect::from_min_max(full.min, egui::pos2(full.left() + lw, full.bottom()));
+    let right = egui::Rect::from_min_max(egui::pos2(left.right() + space::S16 + 1.0, full.top()), full.max);
+    ui.painter().vline(left.right() + space::S8, full.y_range(), egui::Stroke::new(1.0, c::BORDER_SUBTLE));
     let mut check = false;
-    card(ui, icons::HAMMER, tx::TITULO, false, |ui| {
-        check = ui.add(Button::new(if busy { tx::AMBIENTE_CHECANDO } else { tx::AMBIENTE_CONFERIR_DE_NOVO }).icon(icons::ARROW_CLOCKWISE).variant(Variant::Ghost).enabled(!busy)).on_hover_text(tx::AMBIENTE_CONFERIR_DICA).clicked();
-    }, |ui| {
-        // Em painel estreito o Gerar desce para a linha de baixo, em vez de sumir.
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = egui::vec2(space::S8, space::S8);
-            let opts = [(icons::ANDROID_LOGO, TARGETS[0].1, ""), (icons::ANDROID_LOGO, TARGETS[1].1, ""), (icons::APPLE_LOGO, TARGETS[2].1, "")];
-            let mut t = ed.build.target;
-            ui.add_enabled_ui(!running, |ui| ui.add(Segmented::new(&mut t, &opts)));
-            ed.build.target = t;
-            if ui.add(Button::primary(tx::GERAR).icon(icons::HAMMER).enabled(!running && ed.doc.is_some())).clicked() { start(ed, t); }
-        });
-        if let Some(r) = ed.build.run.as_ref().filter(|r| !r.phone) {
-            ui.horizontal(|ui| {
-                thin_bar(ui, r.progress, 180.0);
-                ui.label(RichText::new(format!("{}%", (r.progress * 100.0).round() as u32)).font(mono()).color(c::TEXT_PRIMARY));
-                ui.label(RichText::new(time(r.started.elapsed().as_secs())).font(mono()).color(c::TEXT_MUTED));
-            });
-            ui.label(RichText::new(&r.label).size(text::SMALL).color(c::TEXT_SECONDARY));
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
-        }
-    });
+    ui.scope_builder(egui::UiBuilder::new().max_rect(left).layout(Layout::top_down(Align::Min)), |ui| check = environment(ui, ed));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(right).layout(Layout::top_down(Align::Min)), |ui| result_and_log(ui, ed));
+    ui.allocate_rect(full, egui::Sense::hover());
     if check { check_env(ed); }
 }
 
-/// Cartao Modo de teste. Nada pisca nem gira parado: so repinta enquanto procura ou envia (LEVE).
-fn phone_card(ui: &mut egui::Ui, ed: &mut Ed) {
-    let on = phone_on(ed);
-    let run = ed.build.run.as_ref().filter(|r| r.phone);
-    let (tone, state, tip) = match (run, crate::panels::status::phone_state()) {
-        (Some(_), _) => (Tone::Info, cel::PROCURANDO.to_string(), cel::NAO_E_O_APP.to_string()),
-        (None, Some(p)) => (p.tone, p.text, p.tip),
-        // Ligado, mas o app ainda nao conectou (abrindo ou baixando o projeto).
-        (None, None) if on => (Tone::Info, cel::PROCURANDO.to_string(), cel::NAO_E_O_APP.to_string()),
-        (None, None) => (Tone::Neutral, cel::PARADO.to_string(), cel::NAO_E_O_APP.to_string()),
-    };
-    enum Click { See, Restart, Stop, Close, Keep }
+/// Linha vertical curta entre grupos da barra.
+fn divider(ui: &mut egui::Ui) {
+    let (r, _) = ui.allocate_exact_size(egui::vec2(1.0, size::CONTROL_MD - 8.0), egui::Sense::hover());
+    ui.painter().vline(r.center().x, r.y_range(), egui::Stroke::new(1.0, c::BORDER_DEFAULT));
+}
+
+/// Barra de acoes: alvo (lista), Gerar (o unico botao azul cheio) e o progresso; a direita, o Modo de teste.
+fn actions(ui: &mut egui::Ui, ed: &mut Ed) {
+    let running = ed.build.run.is_some();
+    enum Click { Build(usize), See, Restart, Stop, Close, Keep }
     let mut click = None;
-    let other_build = ed.build.run.as_ref().is_some_and(|r| !r.phone);
-    let ctl_busy = ed.build.phone.ctl.is_some();
-    card(ui, icons::DEVICE_MOBILE, cel::TITULO, on, |ui| { status_dot(ui, &state, tone).on_hover_text(tip); }, |ui| {
-        if let Some(r) = ed.build.run.as_ref().filter(|r| r.phone) {
-            ui.horizontal(|ui| {
-                ui.spinner();
-                thin_bar(ui, r.progress, 140.0);
-                ui.label(RichText::new(time(r.started.elapsed().as_secs())).font(mono()).color(c::TEXT_MUTED));
-            });
-            ui.label(RichText::new(&r.label).size(text::SMALL).color(c::TEXT_SECONDARY));
-            // Gerando o app de teste: so na primeira vez ou quando o motor muda.
-            if !matches!(r.stage.as_str(), "" | "install" | "connect" | "done") { ui.label(muted(cel::INSTALAR_TEXTO)); }
+    ui.horizontal(|ui| {
+        ui.set_min_height(size::CONTROL_MD);
+        // Alvo e Gerar
+        let mut v = TARGETS[ed.build.target].0.to_string();
+        ui.add_enabled_ui(!running, |ui| Select::new("build-alvo", &mut v, &TARGETS).glyphs(&[icons::ANDROID_LOGO, icons::ANDROID_LOGO, icons::APPLE_LOGO]).width(220.0).height(size::CONTROL_MD).show(ui));
+        ed.build.target = TARGETS.iter().position(|t| t.0 == v).unwrap_or(0);
+        if ui.add(Button::primary(tx::GERAR).icon(icons::HAMMER).enabled(!running && ed.doc.is_some())).clicked() { click = Some(Click::Build(ed.build.target)); }
+        if let Some(r) = ed.build.run.as_ref().filter(|r| !r.phone) {
+            ui.add_space(space::S4);
+            thin_bar(ui, r.progress, 120.0);
+            ui.label(RichText::new(format!("{}%", (r.progress * 100.0).round() as u32)).font(mono()).color(c::TEXT_PRIMARY));
+            ui.label(RichText::new(time(r.started.elapsed().as_secs())).font(mono()).color(c::TEXT_MUTED));
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
-            return;
         }
-        if on {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = space::S8;
-                if ui.add(Button::new(cel::REINICIAR).icon(icons::ARROW_CLOCKWISE).enabled(!ctl_busy)).clicked() { click = Some(Click::Restart); }
+        // Modo de teste, da direita para a esquerda: botoes, depois o estado.
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let on = phone_on(ed);
+            let ctl_busy = ed.build.phone.ctl.is_some();
+            let other_build = ed.build.run.as_ref().is_some_and(|r| !r.phone);
+            if let Some(r) = ed.build.run.as_ref().filter(|r| r.phone) {
+                ui.label(RichText::new(time(r.started.elapsed().as_secs())).font(mono()).color(c::TEXT_MUTED));
+                thin_bar(ui, r.progress, 96.0);
+                ui.spinner();
+                // Gerando o app de teste: so na primeira vez ou quando o motor muda.
+                let tip = if matches!(r.stage.as_str(), "" | "install" | "connect" | "done") { r.label.clone() } else { format!("{}\n{}", r.label, cel::INSTALAR_TEXTO) };
+                status_dot(ui, cel::PROCURANDO, Tone::Info).on_hover_text(tip);
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+            } else if on {
                 if ui.add(Button::new(cel::PARAR).icon(icons::STOP).variant(Variant::Ghost).enabled(!ctl_busy)).clicked() { click = Some(Click::Stop); }
-            });
-            // As ultimas mensagens do jogo no celular (as mesmas do Console, marcadas [celular]).
-            let lines: Vec<&(Level, String)> = ed.log.iter().rev().filter(|(_, m)| m.starts_with("[celular]")).take(3).collect();
-            if lines.is_empty() { ui.label(muted(cel::VER_DICA)); }
-            for (l, m) in lines.into_iter().rev() {
-                let ink = match l { Level::Error => c::DANGER, Level::Warn => c::WARNING, _ => c::TEXT_SECONDARY };
-                ui.add(egui::Label::new(RichText::new(m).font(mono()).color(ink)).truncate());
-            }
-        } else {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = space::S8;
+                if ui.add(Button::new(cel::REINICIAR).icon(icons::ARROW_CLOCKWISE).enabled(!ctl_busy)).clicked() { click = Some(Click::Restart); }
+                let (tone, state, tip) = match crate::panels::status::phone_state() {
+                    Some(p) => (p.tone, p.text, p.tip),
+                    // Ligado, mas o app ainda nao conectou (abrindo ou baixando o projeto).
+                    None => (Tone::Info, cel::PROCURANDO.to_string(), cel::NAO_E_O_APP.to_string()),
+                };
+                status_dot(ui, &state, tone).on_hover_text(tip);
+            } else if ed.build.phone.offer_close {
+                if ui.add(Button::new(cel::DEIXAR_ABERTO).variant(Variant::Ghost)).clicked() { click = Some(Click::Keep); }
+                if ui.add(Button::new(cel::FECHAR_EMULADOR).icon(icons::CLOSE).enabled(!ctl_busy)).on_hover_text(cel::FECHAR_EMULADOR_DICA).clicked() { click = Some(Click::Close); }
+            } else {
                 if ui.add(Button::new(cel::VER).icon(icons::PLAY).enabled(ed.doc.is_some() && !other_build && !ctl_busy)).on_hover_text(cel::VER_DICA).clicked() { click = Some(Click::See); }
-                if ed.build.phone.offer_close {
-                    if ui.add(Button::new(cel::FECHAR_EMULADOR).icon(icons::CLOSE).enabled(!ctl_busy)).on_hover_text(cel::FECHAR_EMULADOR_DICA).clicked() { click = Some(Click::Close); }
-                    if ui.add(Button::new(cel::DEIXAR_ABERTO).variant(Variant::Ghost)).clicked() { click = Some(Click::Keep); }
-                }
-            });
-            if let Some(e) = &ed.build.phone.error { ui.add(egui::Label::new(RichText::new(e).size(text::SMALL).color(c::DANGER)).wrap()); }
-            ui.label(muted(if ed.build.phone.offer_close { cel::FECHAR_EMULADOR_DICA } else { cel::VER_DICA }));
-        }
+                if let Some(e) = &ed.build.phone.error { ui.label(icon(icons::WARNING_CIRCLE).color(c::DANGER)).on_hover_text(e); }
+            }
+            ui.label(RichText::new(cel::TITULO).size(text::SMALL).color(c::TEXT_MUTED));
+            divider(ui);
+            // A etapa do build ocupa o que sobra no meio, cortada se nao couber.
+            if let Some(r) = ed.build.run.as_ref().filter(|r| !r.phone) {
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| { ui.add(egui::Label::new(RichText::new(&r.label).size(text::SMALL).color(c::TEXT_SECONDARY)).truncate()); });
+            }
+        });
     });
     match click {
+        Some(Click::Build(t)) => start(ed, t),
         Some(Click::See) => see_on_phone(ed),
         Some(Click::Restart) => restart_phone(ed),
         Some(Click::Stop) => stop_phone(ed),
@@ -321,81 +303,120 @@ fn phone_card(ui: &mut egui::Ui, ed: &mut Ed) {
         Some(Click::Keep) => ed.build.phone.offer_close = false,
         None => {}
     }
-    if ctl_busy { ui.ctx().request_repaint_after(std::time::Duration::from_millis(250)); }
+    if ed.build.phone.ctl.is_some() { ui.ctx().request_repaint_after(std::time::Duration::from_millis(250)); }
 }
 
-/// Lista de checagem do alvo escolhido: o que falta vem com o conserto.
-fn environment(ui: &mut egui::Ui, ed: &Ed) {
-    let (t, name) = TARGETS[ed.build.target];
+/// Lista de checagem do alvo escolhido, uma linha por ferramenta; o que falta vem com o conserto.
+/// Devolve se a pessoa pediu para conferir de novo.
+fn environment(ui: &mut egui::Ui, ed: &Ed) -> bool {
+    let (t, _) = TARGETS[ed.build.target];
     let t = env_target(t);
-    let Some(env) = &ed.build.env else { ui.horizontal(|ui| { ui.spinner(); ui.label(muted(tx::AMBIENTE_CHECANDO)); }); return };
+    let busy = ed.build.env_rx.is_some();
+    let mut again = false;
     ui.horizontal(|ui| {
-        section(ui, &format!("{}: {name}", tx::AMBIENTE_TITULO));
-        if env["ready"][t] == true { chip(ui, tx::AMBIENTE_OK, Tone::Success); } else { chip(ui, tx::AMBIENTE_FALTA, Tone::Danger); }
+        ui.set_min_height(size::CONTROL_SM);
+        section(ui, tx::AMBIENTE_TITULO);
+        if let Some(env) = &ed.build.env {
+            if env["ready"][t] == true { chip(ui, tx::AMBIENTE_OK, Tone::Success); } else { chip(ui, tx::AMBIENTE_FALTA, Tone::Danger); }
+        }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            again = ui.add(icon_button(icons::ARROW_CLOCKWISE, tx::AMBIENTE_CONFERIR_DE_NOVO).size(Size::Sm).enabled(!busy)).on_hover_text(tx::AMBIENTE_CONFERIR_DICA).clicked();
+        });
     });
     ui.add_space(space::S4);
+    let Some(env) = &ed.build.env else { ui.horizontal(|ui| { ui.spinner(); ui.label(muted(tx::AMBIENTE_CHECANDO)); }); return again };
     egui::ScrollArea::vertical().id_salt("build-env").auto_shrink([false, false]).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = space::S2;
         for ch in env["checks"].as_array().into_iter().flatten().filter(|ch| ch["target"] == t || ch["target"] == "all") {
             let (ok, required) = (ch["ok"] == true, ch["required"] == true);
             let (glyph, ink) = if ok { (icons::CHECK_CIRCLE, c::SUCCESS) } else if required { (icons::X_CIRCLE, c::DANGER) } else { (icons::WARNING_CIRCLE, c::WARNING) };
             ui.horizontal(|ui| {
+                ui.set_min_height(size::ROW);
+                ui.spacing_mut().item_spacing.x = space::S8;
                 ui.label(icon(glyph).color(ink));
-                ui.label(RichText::new(ch["label"].as_str().unwrap_or("")).size(text::SMALL).color(c::TEXT_PRIMARY));
-                if !required { ui.label(muted(tx::AMBIENTE_OPCIONAL)); }
+                ui.label(RichText::new(ch["label"].as_str().unwrap_or("")).color(c::TEXT_PRIMARY));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let detail = if !required && !ok { format!("{} · {}", ch["detail"].as_str().unwrap_or(""), tx::AMBIENTE_OPCIONAL) } else { ch["detail"].as_str().unwrap_or("").to_string() };
+                    ui.add(egui::Label::new(RichText::new(detail).font(mono()).color(c::TEXT_MUTED)).truncate());
+                });
             });
-            ui.indent(ch["id"].as_str().unwrap_or(""), |ui| {
-                ui.label(muted(ch["detail"].as_str().unwrap_or("")));
-                if !ok { ui.label(RichText::new(preencher(tx::CONSERTO, &[("conserto", &ch["fix"].as_str().unwrap_or(""))])).size(text::SMALL).color(c::TEXT_SECONDARY)); }
-            });
+            if !ok && let Some(fix) = ch["fix"].as_str() {
+                ui.horizontal(|ui| {
+                    ui.add_space(size::ICON + space::S8);
+                    ui.add(egui::Label::new(RichText::new(preencher(tx::CONSERTO, &[("conserto", &fix)])).size(text::SMALL).color(c::TEXT_SECONDARY)).wrap());
+                });
+                ui.add_space(space::S4);
+            }
         }
     });
+    again
 }
 
-/// Resultado do ultimo build (com as acoes) e o log, que rola sozinho. O modo de teste fica no cartao dele.
+/// Resultado do ultimo build (uma linha, com as acoes) e o registro, que rola sozinho. Com o Modo de
+/// teste ligado e nada gerando, o registro mostra as mensagens do jogo no celular.
 fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
-    if let Some(d) = ed.build.last.as_ref().filter(|d| d.v["device"].is_null()) {
+    let phone_log = phone_on(ed) && ed.build.run.is_none();
+    ui.horizontal(|ui| {
+        ui.set_min_height(size::CONTROL_SM);
+        if phone_log {
+            section(ui, cel::TITULO);
+            return;
+        }
+        let Some(d) = ed.build.last.as_ref().filter(|d| d.v["device"].is_null()) else { section(ui, tx::TITULO); return };
         let v = &d.v;
         let name = TARGETS[d.target].1;
         if v["ok"] == true {
             let file = v["apk"].as_str().or(v["aab"].as_str()).or(v["app"].as_str()).unwrap_or("");
-            // O AAB nao se instala com um comando: o "next" e uma orientacao, mostrada como texto.
+            // O AAB nao se instala com um comando: o "next" e uma orientacao, mostrada como dica.
             let store = v["aab"].is_string();
-            ui.horizontal(|ui| {
-                chip(ui, tx::CHIP_PRONTO, Tone::Success);
-                ui.label(RichText::new(preencher(tx::RESULTADO, &[("alvo", &name), ("tamanho", &mb(v)), ("tempo", &time(d.secs))])).size(text::SMALL).color(c::TEXT_PRIMARY));
+            chip(ui, tx::CHIP_PRONTO, Tone::Success);
+            let r = ui.label(RichText::new(preencher(tx::RESULTADO, &[("alvo", &name), ("tamanho", &mb(v)), ("tempo", &time(d.secs))])).size(text::SMALL).color(c::TEXT_PRIMARY));
+            if store && let Some(next) = v["next"].as_str() { r.on_hover_text(next); }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = space::S2;
+                if let Some(next) = v["next"].as_str().filter(|_| !store) && ui.add(icon_button(icons::COPY, tx::COPIAR_INSTALAR).size(Size::Sm)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
+                if let Some(log) = v["log"].as_str() && ui.add(icon_button(icons::FILE_TEXT, tx::ABRIR_REGISTRO).size(Size::Sm)).clicked() { open(log); }
+                if ui.add(Button::new(tx::ABRIR_PASTA).icon(icons::FOLDER_OPEN).variant(Variant::Ghost).size(Size::Sm)).clicked() { reveal(file); }
             });
-            ui.horizontal(|ui| {
-                if ui.add(Button::new(tx::ABRIR_PASTA).icon(icons::FOLDER_OPEN)).clicked() { reveal(file); }
-                if let Some(log) = v["log"].as_str() && ui.add(Button::new(tx::ABRIR_REGISTRO).icon(icons::FILE_TEXT)).clicked() { open(log); }
-                if let Some(next) = v["next"].as_str().filter(|_| !store) && ui.add(Button::new(tx::COPIAR_INSTALAR).icon(icons::COPY)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
-            });
-            if store && let Some(next) = v["next"].as_str() { ui.label(muted(next)); }
         } else {
-            ui.horizontal(|ui| {
-                chip(ui, tx::CHIP_FALHOU, Tone::Danger);
-                ui.label(RichText::new(preencher(tx::PAROU_NA_ETAPA, &[("alvo", &name), ("etapa", &stage_name(v["stage"].as_str().unwrap_or("")))])).size(text::SMALL).color(c::TEXT_PRIMARY));
-                if let Some(log) = v["log"].as_str() && ui.add(Button::new(tx::ABRIR_REGISTRO).icon(icons::FILE_TEXT)).clicked() { open(log); }
+            chip(ui, tx::CHIP_FALHOU, Tone::Danger);
+            ui.label(RichText::new(preencher(tx::PAROU_NA_ETAPA, &[("alvo", &name), ("etapa", &stage_name(v["stage"].as_str().unwrap_or("")))])).size(text::SMALL).color(c::TEXT_PRIMARY));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if let Some(log) = v["log"].as_str() && ui.add(icon_button(icons::FILE_TEXT, tx::ABRIR_REGISTRO).size(Size::Sm)).clicked() { open(log); }
             });
-            for i in v["issues"].as_array().into_iter().flatten() {
-                let what = i["label"].as_str().or(i["field"].as_str()).or(i["object"].as_str()).unwrap_or("");
-                let msg = i["detail"].as_str().or(i["message"].as_str()).unwrap_or("");
-                ui.label(RichText::new(format!("{what}: {msg}")).size(text::SMALL).color(c::DANGER));
-                if let Some(fix) = i["fix"].as_str() { ui.label(muted(preencher(tx::CONSERTO, &[("conserto", &fix)]))); }
-            }
-            if let Some(e) = v["error"].as_str() { ui.label(RichText::new(e.lines().next().unwrap_or("")).size(text::SMALL).color(c::DANGER)); }
         }
-        ui.add_space(space::S6);
+    });
+    // O que impediu o build, com o conserto, logo acima do registro.
+    if !phone_log && let Some(v) = ed.build.last.as_ref().filter(|d| d.v["device"].is_null() && d.v["ok"] != true).map(|d| &d.v) {
+        ui.add_space(space::S4);
+        for i in v["issues"].as_array().into_iter().flatten() {
+            let what = i["label"].as_str().or(i["field"].as_str()).or(i["object"].as_str()).unwrap_or("");
+            let msg = i["detail"].as_str().or(i["message"].as_str()).unwrap_or("");
+            ui.add(egui::Label::new(RichText::new(format!("{what}: {msg}")).size(text::SMALL).color(c::DANGER)).wrap());
+            if let Some(fix) = i["fix"].as_str() { ui.add(egui::Label::new(muted(preencher(tx::CONSERTO, &[("conserto", &fix)]))).wrap()); }
+        }
+        if let Some(e) = v["error"].as_str() { ui.label(RichText::new(e.lines().next().unwrap_or("")).size(text::SMALL).color(c::DANGER)); }
     }
+    ui.add_space(space::S6);
     // 2.0: area preenchida, sem contorno.
     let frame = egui::Frame::new().fill(c::BG_INPUT).corner_radius(radius::SM).inner_margin(space::S8);
     frame.show(ui, |ui| {
-        egui::ScrollArea::both().id_salt("build-log").auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
+        egui::ScrollArea::both().id_salt(if phone_log { "build-log-celular" } else { "build-log" }).auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = space::S2;
+            let line = |ui: &mut egui::Ui, l: &str, ink| { ui.add(egui::Label::new(RichText::new(l).font(mono()).color(ink)).extend()); };
+            if phone_log {
+                let lines: Vec<&(Level, String)> = ed.log.iter().filter(|(_, m)| m.starts_with("[celular]")).collect();
+                if lines.is_empty() { ui.label(muted(cel::VER_DICA)); }
+                for (l, m) in lines {
+                    line(ui, m, match l { Level::Error => c::DANGER, Level::Warn => c::WARNING, _ => c::TEXT_SECONDARY });
+                }
+                return;
+            }
             if ed.build.lines.is_empty() { ui.label(muted(tx::REGISTRO_VAZIO)); }
             for l in &ed.build.lines {
                 let low = l.to_lowercase();
-                let ink = if low.starts_with("error") || low.contains("falhou") { c::DANGER } else if low.starts_with("warning") || low.starts_with("aviso") { c::WARNING } else { c::TEXT_SECONDARY };
                 // Sem quebra de linha: o log rola na horizontal, e linhas longas nao saem com letras espacadas.
-                ui.add(egui::Label::new(RichText::new(l).font(mono()).color(ink)).extend());
+                line(ui, l, if low.starts_with("error") || low.contains("falhou") { c::DANGER } else if low.starts_with("warning") || low.starts_with("aviso") { c::WARNING } else { c::TEXT_SECONDARY });
             }
         });
     });
