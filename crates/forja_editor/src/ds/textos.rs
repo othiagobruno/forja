@@ -965,6 +965,10 @@ pub mod comum {
     pub const BUSCAR: &str = "Buscar";
     /// `comum.escolher`
     pub const ESCOLHER: &str = "Escolher…";
+    /// `comum.escolher_arquivo`
+    pub const ESCOLHER_ARQUIVO: &str = "Escolher arquivo…";
+    /// `comum.trocar`
+    pub const TROCAR: &str = "Trocar…";
     /// `comum.carregando`
     pub const CARREGANDO: &str = "Carregando…";
     /// `comum.ok`
@@ -1539,6 +1543,10 @@ pub mod opcao {
     pub const DO_OBJETO: &str = "Do objeto";
     /// `opcao.landscape`
     pub const LANDSCAPE: &str = "Deitado";
+    /// `opcao.iphone`
+    pub const IPHONE: &str = "iPhone";
+    /// `opcao.ipad`
+    pub const IPAD: &str = "iPad";
     /// `opcao.teclado_texto`
     pub const TECLADO_TEXTO: &str = "Letras";
     /// `opcao.teclado_numero`
@@ -1891,6 +1899,46 @@ pub mod proj {
     pub const ICONE: &str = "Ícone do app";
     /// `proj.icone.dica`
     pub const ICONE_DICA: &str = "PNG quadrado, 1024 × 1024, sem transparência";
+    /// `proj.nav.grupo_projeto`
+    pub const NAV_GRUPO_PROJETO: &str = "Projeto";
+    /// `proj.nav.grupo_lojas`
+    pub const NAV_GRUPO_LOJAS: &str = "Lojas";
+    /// `proj.nav.grupo_servicos`
+    pub const NAV_GRUPO_SERVICOS: &str = "Serviços";
+    /// `proj.nav.geral`
+    pub const NAV_GERAL: &str = "Geral";
+    /// `proj.nav.android`
+    pub const NAV_ANDROID: &str = "Android";
+    /// `proj.nav.iphone`
+    pub const NAV_IPHONE: &str = "iPhone";
+    /// `proj.nav.assinatura`
+    pub const NAV_ASSINATURA: &str = "Assinatura";
+    /// `proj.nav.firebase`
+    pub const NAV_FIREBASE: &str = "Firebase";
+    /// `proj.nav.anuncios`
+    pub const NAV_ANUNCIOS: &str = "Anúncios";
+    /// `proj.nav.compras`
+    pub const NAV_COMPRAS: &str = "Compras";
+    /// `proj.nav.notificacoes`
+    pub const NAV_NOTIFICACOES: &str = "Notificações";
+    /// `proj.nav.login`
+    pub const NAV_LOGIN: &str = "Login";
+    /// `proj.android.versao_minima`
+    pub const ANDROID_VERSAO_MINIMA: &str = "Versão mínima do Android";
+    /// `proj.android.versao_minima.dica`
+    pub const ANDROID_VERSAO_MINIMA_DICA: &str = "Celulares com Android mais antigo não conseguem instalar o jogo. 26 = Android 8.";
+    /// `proj.android.tela_ligada`
+    pub const ANDROID_TELA_LIGADA: &str = "Manter a tela ligada";
+    /// `proj.android.tela_ligada.dica`
+    pub const ANDROID_TELA_LIGADA_DICA: &str = "A tela não apaga sozinha enquanto o jogo está aberto.";
+    /// `proj.ios.versao_minima`
+    pub const IOS_VERSAO_MINIMA: &str = "Versão mínima do iOS";
+    /// `proj.ios.versao_minima.dica`
+    pub const IOS_VERSAO_MINIMA_DICA: &str = "iPhones com iOS mais antigo não conseguem instalar o jogo.";
+    /// `proj.ios.aparelhos`
+    pub const IOS_APARELHOS: &str = "Aparelhos";
+    /// `proj.ios.esconder_barra`
+    pub const IOS_ESCONDER_BARRA: &str = "Esconder a barra de status";
     /// `proj.assinatura`
     pub const ASSINATURA: &str = "Assinatura";
     /// `proj.assinatura.dica`
@@ -1899,6 +1947,12 @@ pub mod proj {
     pub const ASSINATURA_ANDROID_CHAVE: &str = "Chave de envio do Android";
     /// `proj.assinatura.android_alias`
     pub const ASSINATURA_ANDROID_ALIAS: &str = "Alias da chave";
+    /// `proj.assinatura.android_senha`
+    pub const ASSINATURA_ANDROID_SENHA: &str = "Senha da chave";
+    /// `proj.assinatura.senha_guardada`
+    pub const ASSINATURA_SENHA_GUARDADA: &str = "Senha guardada nas Chaves do macOS";
+    /// `proj.assinatura.senha_falta`
+    pub const ASSINATURA_SENHA_FALTA: &str = "Nenhuma senha guardada";
     /// `proj.assinatura.android_senha_dica`
     pub const ASSINATURA_ANDROID_SENHA_DICA: &str = "A senha fica guardada nas Chaves do macOS, não no projeto.";
     /// `proj.assinatura.so_neste_mac`
@@ -1954,6 +2008,8 @@ pub mod servicos {
     pub const REMOTE_DICA: &str = "Mude valores do jogo pelo Firebase, sem publicar versão nova.";
     /// `servicos.remote.padroes`
     pub const REMOTE_PADROES: &str = "Valores padrão";
+    /// `servicos.remote.add`
+    pub const REMOTE_ADD: &str = "Adicionar valor";
     /// `servicos.push`
     pub const PUSH: &str = "Notificações";
     /// `servicos.push.local`
@@ -1996,6 +2052,10 @@ pub mod servicos {
     pub const LOGIN_GOOGLE: &str = "Continuar com o Google";
     /// `servicos.login.apple`
     pub const LOGIN_APPLE: &str = "Continuar com a Apple";
+    /// `servicos.login.google_web`
+    pub const LOGIN_GOOGLE_WEB: &str = "Client ID web do Google";
+    /// `servicos.login.google_ios`
+    pub const LOGIN_GOOGLE_IOS: &str = "Client ID do iPhone";
     /// `servicos.login.apple_obrigatorio`
     pub const LOGIN_APPLE_OBRIGATORIO: &str = "No iPhone, a Apple exige o login com Apple quando há login com Google.";
     /// `servicos.login.apagar_conta`
@@ -2120,6 +2180,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("comum.refazer", comum::REFAZER),
     ("comum.buscar", comum::BUSCAR),
     ("comum.escolher", comum::ESCOLHER),
+    ("comum.escolher_arquivo", comum::ESCOLHER_ARQUIVO),
+    ("comum.trocar", comum::TROCAR),
     ("comum.carregando", comum::CARREGANDO),
     ("comum.ok", comum::OK),
     ("comum.tentar_de_novo", comum::TENTAR_DE_NOVO),
@@ -2580,6 +2642,28 @@ pub const TODOS: &[(&str, &str)] = &[
     ("proj.cena_inicial", proj::CENA_INICIAL),
     ("proj.icone", proj::ICONE),
     ("proj.icone.dica", proj::ICONE_DICA),
+    ("proj.nav.grupo_projeto", proj::NAV_GRUPO_PROJETO),
+    ("proj.nav.grupo_lojas", proj::NAV_GRUPO_LOJAS),
+    ("proj.nav.grupo_servicos", proj::NAV_GRUPO_SERVICOS),
+    ("proj.nav.geral", proj::NAV_GERAL),
+    ("proj.nav.android", proj::NAV_ANDROID),
+    ("proj.nav.iphone", proj::NAV_IPHONE),
+    ("proj.nav.assinatura", proj::NAV_ASSINATURA),
+    ("proj.nav.firebase", proj::NAV_FIREBASE),
+    ("proj.nav.anuncios", proj::NAV_ANUNCIOS),
+    ("proj.nav.compras", proj::NAV_COMPRAS),
+    ("proj.nav.notificacoes", proj::NAV_NOTIFICACOES),
+    ("proj.nav.login", proj::NAV_LOGIN),
+    ("proj.android.versao_minima", proj::ANDROID_VERSAO_MINIMA),
+    ("proj.android.versao_minima.dica", proj::ANDROID_VERSAO_MINIMA_DICA),
+    ("proj.android.tela_ligada", proj::ANDROID_TELA_LIGADA),
+    ("proj.android.tela_ligada.dica", proj::ANDROID_TELA_LIGADA_DICA),
+    ("proj.ios.versao_minima", proj::IOS_VERSAO_MINIMA),
+    ("proj.ios.versao_minima.dica", proj::IOS_VERSAO_MINIMA_DICA),
+    ("proj.ios.aparelhos", proj::IOS_APARELHOS),
+    ("proj.ios.esconder_barra", proj::IOS_ESCONDER_BARRA),
+    ("opcao.iphone", opcao::IPHONE),
+    ("opcao.ipad", opcao::IPAD),
     ("problema.duplicate_id", problema::DUPLICATE_ID),
     ("problema.missing_parent", problema::MISSING_PARENT),
     ("problema.parent_cycle", problema::PARENT_CYCLE),
@@ -2771,6 +2855,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("servicos.remote", servicos::REMOTE),
     ("servicos.remote.dica", servicos::REMOTE_DICA),
     ("servicos.remote.padroes", servicos::REMOTE_PADROES),
+    ("servicos.remote.add", servicos::REMOTE_ADD),
     ("servicos.push", servicos::PUSH),
     ("servicos.push.local", servicos::PUSH_LOCAL),
     ("servicos.push.remoto", servicos::PUSH_REMOTO),
@@ -2792,12 +2877,17 @@ pub const TODOS: &[(&str, &str)] = &[
     ("servicos.login", servicos::LOGIN),
     ("servicos.login.google", servicos::LOGIN_GOOGLE),
     ("servicos.login.apple", servicos::LOGIN_APPLE),
+    ("servicos.login.google_web", servicos::LOGIN_GOOGLE_WEB),
+    ("servicos.login.google_ios", servicos::LOGIN_GOOGLE_IOS),
     ("servicos.login.apple_obrigatorio", servicos::LOGIN_APPLE_OBRIGATORIO),
     ("servicos.login.apagar_conta", servicos::LOGIN_APAGAR_CONTA),
     ("proj.assinatura", proj::ASSINATURA),
     ("proj.assinatura.dica", proj::ASSINATURA_DICA),
     ("proj.assinatura.android_chave", proj::ASSINATURA_ANDROID_CHAVE),
     ("proj.assinatura.android_alias", proj::ASSINATURA_ANDROID_ALIAS),
+    ("proj.assinatura.android_senha", proj::ASSINATURA_ANDROID_SENHA),
+    ("proj.assinatura.senha_guardada", proj::ASSINATURA_SENHA_GUARDADA),
+    ("proj.assinatura.senha_falta", proj::ASSINATURA_SENHA_FALTA),
     ("proj.assinatura.android_senha_dica", proj::ASSINATURA_ANDROID_SENHA_DICA),
     ("proj.assinatura.so_neste_mac", proj::ASSINATURA_SO_NESTE_MAC),
     ("proj.assinatura.jks_dentro_do_projeto", proj::ASSINATURA_JKS_DENTRO_DO_PROJETO),

@@ -54,6 +54,8 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 | `comum.refazer` | Refazer | |
 | `comum.buscar` | Buscar | placeholder |
 | `comum.escolher` | Escolher… | seletor vazio |
+| `comum.escolher_arquivo` | Escolher arquivo… | botão que abre o seletor de arquivo (Firebase, chaves, ícone) |
+| `comum.trocar` | Trocar… | ao lado de um arquivo já escolhido |
 | `comum.carregando` | Carregando… | |
 | `comum.ok` | Pronto | |
 | `comum.tentar_de_novo` | Tentar de novo | |
@@ -596,6 +598,28 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `proj.cena_inicial` | Cena inicial | |
 | `proj.icone` | Ícone do app | Configurações do projeto |
 | `proj.icone.dica` | PNG quadrado, 1024 × 1024, sem transparência | ao lado do ícone vazio; a App Store recusa ícone transparente (PIPELINE_BUILD §5) |
+| `proj.nav.grupo_projeto` | Projeto | grupo da navegação à esquerda (janela grande de Configurações) |
+| `proj.nav.grupo_lojas` | Lojas | |
+| `proj.nav.grupo_servicos` | Serviços | |
+| `proj.nav.geral` | Geral | nome, id, versão, ícone, orientação, cena inicial |
+| `proj.nav.android` | Android | |
+| `proj.nav.iphone` | iPhone | |
+| `proj.nav.assinatura` | Assinatura | |
+| `proj.nav.firebase` | Firebase | Analytics, travamentos e valores remotos |
+| `proj.nav.anuncios` | Anúncios | |
+| `proj.nav.compras` | Compras | |
+| `proj.nav.notificacoes` | Notificações | |
+| `proj.nav.login` | Login | |
+| `proj.android.versao_minima` | Versão mínima do Android | `android.min_sdk` |
+| `proj.android.versao_minima.dica` | Celulares com Android mais antigo não conseguem instalar o jogo. 26 = Android 8. | |
+| `proj.android.tela_ligada` | Manter a tela ligada | `android.keep_screen_on` |
+| `proj.android.tela_ligada.dica` | A tela não apaga sozinha enquanto o jogo está aberto. | |
+| `proj.ios.versao_minima` | Versão mínima do iOS | `ios.min_ios` |
+| `proj.ios.versao_minima.dica` | iPhones com iOS mais antigo não conseguem instalar o jogo. | |
+| `proj.ios.aparelhos` | Aparelhos | `ios.devices` |
+| `proj.ios.esconder_barra` | Esconder a barra de status | `ios.status_bar_hidden`; hora e bateria somem durante o jogo |
+| `opcao.iphone` | iPhone | |
+| `opcao.ipad` | iPad | |
 
 ## 14. Problemas (texto humano por código de `forja_core::validate`)
 
@@ -823,6 +847,7 @@ Modo de teste no emulador Android liberado pelo usuário em 17/12/2026 (dono: Ma
 | `servicos.remote` | Valores remotos | Remote Config |
 | `servicos.remote.dica` | Mude valores do jogo pelo Firebase, sem publicar versão nova. | |
 | `servicos.remote.padroes` | Valores padrão | usados sem internet |
+| `servicos.remote.add` | Adicionar valor | |
 | `servicos.push` | Notificações | |
 | `servicos.push.local` | Notificações agendadas pelo jogo | |
 | `servicos.push.remoto` | Notificações enviadas pelo Firebase | |
@@ -844,12 +869,17 @@ Modo de teste no emulador Android liberado pelo usuário em 17/12/2026 (dono: Ma
 | `servicos.login` | Login | |
 | `servicos.login.google` | Continuar com o Google | também o texto do botão no jogo |
 | `servicos.login.apple` | Continuar com a Apple | também o texto do botão no jogo |
+| `servicos.login.google_web` | Client ID web do Google | nome que o Google usa; vem do console do Firebase |
+| `servicos.login.google_ios` | Client ID do iPhone | vem do GoogleService-Info.plist |
 | `servicos.login.apple_obrigatorio` | No iPhone, a Apple exige o login com Apple quando há login com Google. | |
 | `servicos.login.apagar_conta` | Apagar conta | exigência da Apple |
 | `proj.assinatura` | Assinatura | seção das Configurações do projeto |
 | `proj.assinatura.dica` | Necessária para gerar o app para as lojas e para aparelhos de verdade. | |
 | `proj.assinatura.android_chave` | Chave de envio do Android | arquivo .jks |
 | `proj.assinatura.android_alias` | Alias da chave | |
+| `proj.assinatura.android_senha` | Senha da chave | campo de senha; o valor vai direto para as Chaves do macOS |
+| `proj.assinatura.senha_guardada` | Senha guardada nas Chaves do macOS | estado, com `comum.trocar` |
+| `proj.assinatura.senha_falta` | Nenhuma senha guardada | estado |
 | `proj.assinatura.android_senha_dica` | A senha fica guardada nas Chaves do macOS, não no projeto. | Keychain, serviço forja-android |
 | `proj.assinatura.so_neste_mac` | Os caminhos das chaves ficam só neste Mac. Em outro computador, informe de novo. | ~/.forja/signing |
 | `proj.assinatura.jks_dentro_do_projeto` | A chave não pode ficar dentro da pasta do jogo, que vai para o GitHub. Mova o arquivo para fora e escolha de novo. | erro |
