@@ -99,15 +99,22 @@ pub fn clear(world: &mut World) {
     script::reset(world);
 }
 
-pub fn scene(world: &mut World, scene: core::Scene) {
-    let s = scene.settings.clone();
+/// Objetos que existem no jogo: um molde inativo esconde tambem os filhos dele.
+pub fn live_objects(scene: &core::Scene) -> Vec<GameObject> {
+    let objs = &scene.objects;
+    let active = |o: &GameObject| { let mut c = Some(o); while let Some(x) = c { if !x.active { return false; } c = x.parent.as_ref().and_then(|p| objs.iter().find(|y| &y.id == p)); } true };
+    objs.iter().filter(|o| active(o)).cloned().collect()
+}
+/// Ceu, luz ambiente e gravidade da cena.
+pub fn settings(world: &mut World, s: &SceneSettings) {
     world.insert_resource(Gravity(Vec3::from(s.gravity)));
     world.insert_resource(ClearColor(color(&s.sky_color)));
     world.insert_resource(GlobalAmbientLight { color: color(&s.ambient_color), brightness: s.ambient_brightness, ..default() });
-    let objs = scene.objects.clone();
-    // Um molde inativo esconde tambem os filhos dele.
-    let active = |o: &GameObject| { let mut c = Some(o); while let Some(x) = c { if !x.active { return false; } c = x.parent.as_ref().and_then(|p| objs.iter().find(|y| &y.id == p)); } true };
-    let live: Vec<GameObject> = objs.iter().filter(|o| active(o)).cloned().collect();
+}
+
+pub fn scene(world: &mut World, scene: core::Scene) {
+    settings(world, &scene.settings);
+    let live = live_objects(&scene);
     world.resource_mut::<Current>().scene = Some(scene);
     let mut has_camera = false;
     for mut o in live.iter().cloned() {
@@ -118,10 +125,10 @@ pub fn scene(world: &mut World, scene: core::Scene) {
     for o in &live { join(world, o); }
 }
 /// Depois de ligar os pais, para os dois lados ja estarem no lugar certo.
-fn join(world: &mut World, o: &GameObject) {
+pub fn join(world: &mut World, o: &GameObject) {
     if let Some(j) = &o.components.joint && let Some(&e) = world.resource::<Index>().0.get(&o.id) { joint::attach(world, e, j); }
 }
-fn link(world: &mut World, o: &GameObject) {
+pub fn link(world: &mut World, o: &GameObject) {
     let Some(p) = &o.parent else { return };
     let ix = &world.resource::<Index>().0;
     if let (Some(&c), Some(&p)) = (ix.get(&o.id), ix.get(p)) { world.entity_mut(c).insert(ChildOf(p)); }
@@ -154,17 +161,16 @@ pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
     for o in &made { join(world, o); }
 }
 
-pub fn object(world: &mut World, o: GameObject) {
+pub fn object(world: &mut World, o: GameObject) { object_with(world, o, true); }
+/// `script: false` monta o objeto sem ligar o script: quem chama mantem o script que ja roda (mudanca ao vivo).
+pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     let c = o.components.clone();
     let tf = Transform { translation: o.position.into(), rotation: rotation(o.rotation), scale: o.scale.into() };
     let (id, settings) = (o.id.clone(), world.resource::<Current>().scene.as_ref().map(|s| s.settings.clone()).unwrap_or_default());
     let e = world.spawn((Name::new(id.clone()), Obj { def: o }, tf, Visibility::default())).id();
     world.resource_mut::<Index>().0.insert(id.clone(), e);
 
-    if let Some(m) = &c.mesh {
-        let (h, mat) = (mesh(world, m.shape, m.size), mesh_material(world, m));
-        world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat)));
-    }
+    if let Some(m) = &c.mesh { mesh_parts(world, e, m); }
     if let Some(s) = &c.sprite {
         let h = { let k = format!("quad{}x{}", s.width, s.height);
             match world.resource::<Cache>().meshes.get(&k).cloned() { Some(h) => h, None => {
@@ -187,17 +193,7 @@ pub fn object(world: &mut World, o: GameObject) {
             });
         }
     }
-    if let Some(l) = &c.light {
-        let col = color(&l.color);
-        let mut w = world.entity_mut(e);
-        match l.kind {
-            LightKind::Directional => { w.insert((DirectionalLight { color: col, illuminance: l.intensity, shadow_maps_enabled: l.shadows, ..default() },
-                CascadeShadowConfigBuilder { num_cascades: 2, maximum_distance: 45.0, first_cascade_far_bound: 14.0, ..default() }.build())); }
-            LightKind::Point => { w.insert(PointLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: l.shadows, ..default() }); }
-            LightKind::Spot => { w.insert(SpotLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: l.shadows,
-                outer_angle: (l.angle / 2.0).to_radians(), inner_angle: (l.angle / 2.6).to_radians(), ..default() }); }
-        }
-    }
+    if let Some(l) = &c.light { light(world, e, l); }
     if let Some(k) = &c.camera {
         let target = world.get_resource::<OffscreenTarget>().cloned();
         let proj = match k.orthographic {
@@ -240,7 +236,26 @@ pub fn object(world: &mut World, o: GameObject) {
     if let Some(t) = &c.trail { trail::attach(world, e, t); }
     if let Some(a) = &c.audio { fx::sound(world, &a.path, a.volume, a.looped, Some(e)); }
     fx::ui(world, e, &c);
-    if let Some(s) = &c.script { script::attach(world, &id, s); }
+    if let Some(s) = &c.script && script { script::attach(world, &id, s); }
+    e
+}
+/// Forma e material de uma malha. Tambem serve para trocar os dois com o jogo rodando.
+pub fn mesh_parts(world: &mut World, e: Entity, m: &core::Mesh) {
+    let (h, mat) = (mesh(world, m.shape, m.size), mesh_material(world, m));
+    world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat)));
+}
+/// Luz do objeto. Troca de tipo sem sobrar a luz antiga.
+pub fn light(world: &mut World, e: Entity, l: &core::Light) {
+    world.entity_mut(e).remove::<(DirectionalLight, PointLight, SpotLight, bevy::light::CascadeShadowConfig)>();
+    let col = color(&l.color);
+    let mut w = world.entity_mut(e);
+    match l.kind {
+        LightKind::Directional => { w.insert((DirectionalLight { color: col, illuminance: l.intensity, shadow_maps_enabled: l.shadows, ..default() },
+            CascadeShadowConfigBuilder { num_cascades: 2, maximum_distance: 45.0, first_cascade_far_bound: 14.0, ..default() }.build())); }
+        LightKind::Point => { w.insert(PointLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: l.shadows, ..default() }); }
+        LightKind::Spot => { w.insert(SpotLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: l.shadows,
+            outer_angle: (l.angle / 2.0).to_radians(), inner_angle: (l.angle / 2.6).to_radians(), ..default() }); }
+    }
 }
 
 #[cfg(test)]

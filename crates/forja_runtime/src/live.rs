@@ -1,0 +1,217 @@
+//! Mudanca ao vivo (docs/TEMPO_REAL.md): aplica uma versao nova da cena sobre a que esta rodando,
+//! mexendo so no que mudou. Posicao, cor, luz e textos mudam no mesmo objeto, sem perder velocidade,
+//! juntas nem o `this` do script. So o que muda a natureza do objeto (corpo, colisor, modelo...) e remontado.
+use crate::{core::{self, GameObject}, *};
+use serde_json::Value;
+use std::collections::{HashMap, HashSet};
+
+/// O que a mudanca fez, objeto por objeto.
+#[derive(Default, Debug, PartialEq)]
+pub struct Applied {
+    pub added: Vec<String>,
+    pub removed: Vec<String>,
+    /// So posicao, giro, escala, pai ou etiquetas.
+    pub moved: Vec<String>,
+    /// Malha, luz ou interface trocadas no proprio objeto.
+    pub updated: Vec<String>,
+    /// Remontados do zero (o script que ja roda continua, com o mesmo estado).
+    pub rebuilt: Vec<String>,
+    /// O script mudou: quem cuida do script quente recarrega estes.
+    pub scripts: Vec<String>,
+}
+
+/// Componentes que mudam no lugar. Qualquer outro pede remontar o objeto.
+const IN_PLACE: [&str; 6] = ["mesh", "light", "text", "button", "joystick", "bar"];
+
+/// Aplica `new` sobre a cena em execucao. Sem cena montada, monta do zero.
+pub fn apply(world: &mut World, new: core::Scene) -> Applied {
+    let Some(old) = world.resource::<Current>().scene.clone() else {
+        spawn::scene(world, new.clone());
+        return Applied { added: spawn::live_objects(&new).into_iter().map(|o| o.id).collect(), ..default() };
+    };
+    let mut out = Applied::default();
+    let settings_changed = json(&old.settings) != json(&new.settings);
+    if settings_changed { spawn::settings(world, &new.settings); }
+    let before: HashMap<String, GameObject> = spawn::live_objects(&old).into_iter().map(|o| (o.id.clone(), o)).collect();
+    let after = spawn::live_objects(&new);
+    let keep: HashSet<&str> = after.iter().map(|o| o.id.as_str()).collect();
+    // Moldes e configuracao vem daqui (create() copia os moldes da cena atual).
+    world.resource_mut::<Current>().scene = Some(new.clone());
+
+    let mut gone: Vec<&String> = before.keys().filter(|id| !keep.contains(id.as_str())).collect();
+    gone.sort();
+    for id in gone { remove(world, id); out.removed.push(id.clone()); }
+
+    let mut rebuilt = HashSet::new();
+    for o in &after {
+        let Some(prev) = before.get(&o.id) else { continue };
+        let Some(e) = world.resource::<Index>().0.get(&o.id).copied() else { continue };
+        let changed = changed_components(prev, o);
+        // A camera guarda nevoa e bloom da configuracao da cena.
+        let camera_settings = settings_changed && o.components.camera.is_some();
+        if changed.iter().any(|c| c == "script") { out.scripts.push(o.id.clone()); }
+        if camera_settings || changed.iter().any(|c| c != "script" && !IN_PLACE.contains(&c.as_str())) {
+            rebuild(world, e, o.clone());
+            rebuilt.insert(o.id.clone());
+            out.rebuilt.push(o.id.clone());
+            continue;
+        }
+        let in_place: Vec<&String> = changed.iter().filter(|c| *c != "script").collect();
+        if !in_place.is_empty() { update(world, e, o); out.updated.push(o.id.clone()); }
+        let moved = prev.position != o.position || prev.rotation != o.rotation || prev.scale != o.scale || prev.parent != o.parent || prev.tags != o.tags;
+        if moved {
+            place(world, e, o);
+            if in_place.is_empty() { out.moved.push(o.id.clone()); }
+        }
+        if let Some(mut obj) = world.get_mut::<Obj>(e) { obj.def = o.clone(); }
+    }
+
+    let fresh: Vec<&GameObject> = after.iter().filter(|o| !world.resource::<Index>().0.contains_key(&o.id)).collect();
+    for o in &fresh { spawn::object(world, (*o).clone()); out.added.push(o.id.clone()); }
+    for o in &fresh { spawn::link(world, o); }
+    // Juntas por ultimo, com os dois lados ja no lugar: as novas, as remontadas e as que apontam para remontados.
+    for o in &after {
+        let Some(j) = &o.components.joint else { continue };
+        let other = |t: &String| rebuilt.contains(t) || out.added.contains(t) || out.removed.contains(t);
+        let touched = rebuilt.contains(&o.id) || out.added.contains(&o.id) || j.to.as_ref().is_some_and(other);
+        if touched { spawn::join(world, o); }
+    }
+    out
+}
+
+fn json<T: serde::Serialize>(v: &T) -> Value { serde_json::to_value(v).unwrap_or(Value::Null) }
+
+/// Nomes dos componentes que mudaram (incluindo os que entraram ou sairam).
+fn changed_components(a: &GameObject, b: &GameObject) -> Vec<String> {
+    let (Value::Object(x), Value::Object(y)) = (json(&a.components), json(&b.components)) else { return vec![] };
+    let mut names: Vec<String> = x.keys().chain(y.keys()).filter(|k| x.get(*k) != y.get(*k)).cloned().collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+/// Tira o objeto e os filhos dele do jogo e do indice.
+fn remove(world: &mut World, id: &str) {
+    let Some(e) = world.resource_mut::<Index>().0.remove(id) else { return };
+    let kids: Vec<Entity> = { let mut q = world.query::<&Children>(); q.query(world).iter_descendants(e).collect() };
+    world.resource_mut::<Index>().0.retain(|_, v| !kids.contains(v));
+    joint::cut(world, e);
+    if let Ok(w) = world.get_entity_mut(e) { w.despawn(); }
+}
+
+/// Monta o objeto de novo, mantendo filhos, posicao no indice e o script que ja roda.
+fn rebuild(world: &mut World, e: Entity, o: GameObject) {
+    let kids: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().collect()).unwrap_or_default();
+    for k in &kids { world.entity_mut(*k).remove::<ChildOf>(); }
+    joint::cut(world, e);
+    world.entity_mut(e).despawn();
+    let n = spawn::object_with(world, o.clone(), false);
+    spawn::link(world, &o);
+    for k in kids { world.entity_mut(k).insert(ChildOf(n)); }
+}
+
+/// Troca malha, luz e interface no proprio objeto.
+fn update(world: &mut World, e: Entity, o: &GameObject) {
+    let c = &o.components;
+    match &c.mesh {
+        Some(m) => spawn::mesh_parts(world, e, m),
+        None if c.sprite.is_none() => { world.entity_mut(e).remove::<(Mesh3d, MeshMaterial3d<StandardMaterial>)>(); }
+        None => {}
+    }
+    match &c.light {
+        Some(l) => spawn::light(world, e, l),
+        None => { world.entity_mut(e).remove::<(DirectionalLight, PointLight, SpotLight)>(); }
+    }
+    world.entity_mut(e).despawn_related::<fx::Owns>();
+    fx::ui(world, e, c);
+}
+
+/// Posicao, giro, escala, pai e etiquetas.
+fn place(world: &mut World, e: Entity, o: &GameObject) {
+    let tf = Transform { translation: o.position.into(), rotation: spawn::rotation(o.rotation), scale: o.scale.into() };
+    let parent = o.parent.as_ref().and_then(|p| world.resource::<Index>().0.get(p).copied());
+    let mut w = world.entity_mut(e);
+    w.insert(tf);
+    match parent { Some(p) => { w.insert(ChildOf(p)); } None => { w.remove::<ChildOf>(); } }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn world() -> World {
+        let mut w = World::new();
+        w.insert_resource(EditMode);
+        w.init_resource::<Index>();
+        w.init_resource::<Current>();
+        w.init_resource::<spawn::Cache>();
+        w.init_resource::<Assets<Mesh>>();
+        w.init_resource::<Assets<StandardMaterial>>();
+        w
+    }
+    fn scene(objs: Value) -> core::Scene { serde_json::from_value(serde_json::json!({"objects": objs})).unwrap() }
+    fn ent(w: &World, id: &str) -> Entity { w.resource::<Index>().0[id] }
+    fn base() -> Value {
+        serde_json::json!([
+            {"id": "box", "position": [0, 1, 0], "components": {"mesh": {"shape": "box", "color": "#ff0000"}, "collider": {}}},
+            {"id": "hat", "parent": "box", "position": [0, 1, 0], "components": {"mesh": {"shape": "cone", "color": "#00ff00"}}},
+        ])
+    }
+
+    #[test]
+    fn mover_e_trocar_cor_nao_recriam_o_objeto() {
+        let mut w = world();
+        apply(&mut w, scene(base()));
+        let (e, mat) = (ent(&w, "box"), w.get::<MeshMaterial3d<StandardMaterial>>(ent(&w, "box")).unwrap().0.clone());
+        let mut v = base();
+        v[0]["position"] = serde_json::json!([3, 1, 0]);
+        let r = apply(&mut w, scene(v.clone()));
+        assert_eq!(r.moved, vec!["box"]);
+        assert_eq!(ent(&w, "box"), e);
+        assert_eq!(w.get::<Transform>(e).unwrap().translation, Vec3::new(3.0, 1.0, 0.0));
+        v[0]["components"]["mesh"]["color"] = "#0000ff".into();
+        let r = apply(&mut w, scene(v));
+        assert_eq!((r.updated, r.rebuilt), (vec!["box".to_string()], vec![]));
+        assert_eq!(ent(&w, "box"), e);
+        assert_ne!(w.get::<MeshMaterial3d<StandardMaterial>>(e).unwrap().0, mat);
+        assert_eq!(w.get::<Obj>(e).unwrap().def.components.mesh.as_ref().unwrap().color, "#0000ff");
+    }
+
+    #[test]
+    fn trocar_o_colisor_remonta_e_mantem_os_filhos() {
+        let mut w = world();
+        apply(&mut w, scene(base()));
+        let (old, hat) = (ent(&w, "box"), ent(&w, "hat"));
+        let mut v = base();
+        v[0]["components"]["collider"] = serde_json::json!({"sensor": true});
+        let r = apply(&mut w, scene(v));
+        assert_eq!(r.rebuilt, vec!["box"]);
+        let new = ent(&w, "box");
+        assert_ne!(new, old);
+        assert!(w.get_entity(old).is_err(), "a entidade antiga precisa sumir");
+        assert_eq!(ent(&w, "hat"), hat, "o filho continua o mesmo");
+        assert_eq!(w.get::<ChildOf>(hat).unwrap().parent(), new);
+        assert!(w.get::<avian3d::prelude::Sensor>(new).is_some());
+    }
+
+    #[test]
+    fn remover_o_pai_tira_os_filhos_e_novo_objeto_aparece() {
+        let mut w = world();
+        apply(&mut w, scene(base()));
+        let r = apply(&mut w, scene(serde_json::json!([{"id": "lamp", "components": {"light": {"kind": "point", "intensity": 1000.0}}}])));
+        assert_eq!((r.removed, r.added), (vec!["box".to_string(), "hat".to_string()], vec!["lamp".to_string()]));
+        let ix = &w.resource::<Index>().0;
+        assert!(!ix.contains_key("hat") && !ix.contains_key("box"));
+        assert!(w.get::<PointLight>(ix["lamp"]).is_some());
+    }
+
+    #[test]
+    fn trocar_o_tipo_da_luz_nao_deixa_a_antiga() {
+        let mut w = world();
+        apply(&mut w, scene(serde_json::json!([{"id": "lamp", "components": {"light": {"kind": "point", "intensity": 1000.0}}}])));
+        let e = ent(&w, "lamp");
+        let r = apply(&mut w, scene(serde_json::json!([{"id": "lamp", "components": {"light": {"kind": "spot", "intensity": 1000.0}}}])));
+        assert_eq!(r.updated, vec!["lamp"]);
+        assert!(w.get::<PointLight>(e).is_none() && w.get::<SpotLight>(e).is_some());
+    }
+}

@@ -4,6 +4,7 @@ mod fx;
 mod hull;
 mod input;
 mod joint;
+pub mod live;
 mod ray;
 pub mod script;
 mod spawn;
