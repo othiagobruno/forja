@@ -51,7 +51,7 @@ Mesmas regras de cima (LEVE com antes/depois, genérico, fila de 2 compilações
 | 31 | Medir 30 personagens animados no `forja run` | Heitor | pronto: 30 personagens a 1920x1080 em 1,85 ms por quadro (vazio 1,45 ms, p95 2,24 ms); BENCH.md, `scripts/bench-animacao.sh`, `testes/animacao` cena `trinta`. Falta o editor (Thaís, 34) e o celular |
 | 32 | Inimigos andando sobre terreno (`nav_agent` com terreno) e medida no `run` e no editor | Dev Senior | a fazer |
 | 33 | `make leve` do editor parado | Yasmin | esperando o Mac livre (abre janela; roda sozinho com o usuário 10 min fora e a fila vazia) |
-| 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | a fazer |
+| 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | em andamento: `scripts/prova-editor.sh` (suíte `pecas` do autoteste) abre cada cena dos 15 projetos de `testes/` no editor, joga, para e confere o log, com fotos da janela, da cena e do jogo e `folha.png`; 36 de 37 cenas sem erro, mais `montar`, `montar-telas` e `regioes`. Falta: `screenshot()` no editor (testes/celular, peça 11, com o Renan); fotos da janela e da imagem do jogo saem pretas com a tela do Mac bloqueada (refazer com a tela livre); 13, 17, 18 e 19 não são de janela (testes automáticos, build, `bench-midia.sh --editor`, docs); itens 21 a 33 conforme chegam |
 | 35 | Critérios de aceite e textos PT/EN da fase 2 | Lara | pronto (045e415): F21 a F35 em `RECURSOS_JOGO.md`, textos em `TEXTOS.md` §23.3 e EN; segue trocando as chaves "proposta" e revisando as fotos de cada item |
 
 Fica esperando o usuário: SDKs com conta (anúncios, compras, Firebase, login, avaliação), iPhone, aparelho real e lojas.
