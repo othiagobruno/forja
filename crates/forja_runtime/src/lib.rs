@@ -217,7 +217,9 @@ fn flow(world: &mut World) {
                 } else {
                     // Dados do jogo (data/*.json) do pacote: poucos arquivos pequenos, lidos uma vez.
                     script::set_data(world, data::from_assets(&server));
-                    Flow::Presets(name, server.load_folder("particles"))
+                    // Sem a pasta, nada a ler: pedir a pasta mesmo assim so gera erro no log (celular).
+                    if folder_exists(&server, "particles") { Flow::Presets(name, server.load_folder("particles")) }
+                    else { core::particles::set_presets(vec![]); open(world, &server, name) }
                 }
             } else { Flow::Project(h) }
         }
@@ -280,6 +282,11 @@ fn flow(world: &mut World) {
     };
     *world.resource_mut::<Flow>() = next;
 }
+/// A pasta existe entre os arquivos do jogo (pasta do projeto ou pacote do celular)?
+fn folder_exists(server: &AssetServer, path: &str) -> bool {
+    let Ok(src) = server.get_source(bevy::asset::io::AssetSourceId::Default) else { return false };
+    bevy::tasks::block_on(src.reader().read_directory(std::path::Path::new(path))).is_ok()
+}
 fn open(world: &mut World, server: &AssetServer, name: String) -> Flow {
     let Some(root) = world.get_resource::<DiskRoot>().cloned() else {
         let h = server.load(format!("scenes/{name}.scene.json"));
@@ -304,6 +311,17 @@ mod tests {
         app.world_mut().write_message(RequestRedraw);
         for _ in 0..4 { app.update(); }
         app
+    }
+
+    /// Projeto sem a pasta particles/: o jogo nem pede a pasta (pedir dava erro no log do celular).
+    #[test]
+    fn pasta_que_nao_existe_nao_e_pedida() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/som");
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin { file_path: root.to_string_lossy().into(), ..default() }));
+        let server = app.world().resource::<AssetServer>().clone();
+        assert!(!super::folder_exists(&server, "particles"));
+        assert!(super::folder_exists(&server, "scenes"));
     }
 
     /// Editor parado: o pedido de redesenho antigo precisa sair da fila, senao a janela nunca dorme.
