@@ -459,8 +459,8 @@ em etapas.
 | `campo.placeholder` | Hint text | |
 | `campo.max_chars` | Max letters | |
 | `campo.keyboard` | Keyboard | |
-| `opcao.teclado_texto` | Letters | |
-| `opcao.teclado_numero` | Numbers | |
+| `opcao.text` | Letters | |
+| `opcao.number` | Numbers | |
 | `opcao.vibra_leve` | Light | |
 | `opcao.vibra_media` | Medium | |
 | `opcao.vibra_forte` | Strong | |

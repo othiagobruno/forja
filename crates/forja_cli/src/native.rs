@@ -68,11 +68,17 @@ pub fn asset_pack_gradle(p: &forja_core::native::AssetPack) -> String {
     include_str!("../../../templates/asset-pack.gradle").replace("__PACK__", &p.name).replace("__MODE__", p.mode.gradle())
 }
 
+/// O jogo tem pacote fast_follow ou on_demand (precisa da biblioteca da Play e do ForjaPacks.java).
+pub fn later_packs(p: &Project) -> bool { p.android.asset_packs.iter().any(|k| k.mode != forja_core::native::PackMode::InstallTime) }
+
 /// Troca as marcas do app/build.gradle do modelo: versoes do Android, arquiteturas e bibliotecas.
 pub fn android_gradle(template: &str, p: &Project, code: u32) -> String {
     let a = &p.android;
     let abis = a.abis.iter().map(|x| format!("'{}'", x.android())).collect::<Vec<_>>().join(", ");
-    let deps = a.dependencies.iter().map(|d| format!("    implementation '{d}'\n")).collect::<String>();
+    let mut deps = a.dependencies.iter().map(|d| format!("    implementation '{d}'\n")).collect::<String>();
+    // Pacotes que chegam depois da instalacao: a biblioteca da Play que pede e acha eles. So neste jogo gerado,
+    // nunca na engine (excecao de SDKs das plataformas, LICENSE-EXCEPTION; docs/PIPELINE_BUILD.md §7.6).
+    if later_packs(p) { deps += &format!("    implementation '{}'\n", forja_core::native::PLAY_ASSET_LIB); }
     template.replace("__ID__", &p.bundle_id).replace("__VERSION_CODE__", &code.to_string()).replace("__VERSION__", &p.version)
         .replace("__MIN_SDK__", &a.min_sdk.to_string()).replace("__TARGET_SDK__", &a.target_sdk.to_string())
         .replace("__ABIS__", &abis).replace("    __DEPENDENCIES__\n", &deps)
@@ -237,6 +243,11 @@ mod tests {
         assert!(android_gradle(t, &p, 1).contains("    assetPacks = [\":cenario_2\", \":musicas\"]\n"));
         let m = asset_pack_gradle(&p.android.asset_packs[0]);
         assert!(m.contains("id 'com.android.asset-pack'") && m.contains("packName = \"cenario_2\"") && m.contains("Type = \"install-time\"") && !m.contains("__"), "{m}");
+        assert!(!android_gradle(t, &p, 1).contains("asset-delivery"), "so pacotes de instalacao: sem a biblioteca da Play");
+        p.android.asset_packs[1].mode = PackMode::OnDemand;
+        let g = android_gradle(t, &p, 1);
+        assert_eq!(g.matches("implementation 'com.google.android.play:asset-delivery:2.3.0'").count(), 1, "{g}");
+        assert!(asset_pack_gradle(&p.android.asset_packs[1]).contains("Type = \"on-demand\""));
     }
     #[test]
     fn manifesto_com_tudo_e_escapado() {

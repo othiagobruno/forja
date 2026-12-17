@@ -208,6 +208,7 @@ fn flow(world: &mut World) {
                 let start = p.0.start_scene.clone();
                 let services = p.0.services.clone();
                 let packs = p.0.android.asset_packs.clone();
+                let main_lang = p.0.main_language.clone();
                 let name = world.resource_mut::<SceneOverride>().0.take().unwrap_or(start);
                 // Servicos do celular (anuncios, loja, config remota) do forja.json.
                 script::with(world, |s| { s.svc.config = services; script::set_packs(s, &packs); });
@@ -220,6 +221,9 @@ fn flow(world: &mut World) {
                 } else {
                     // Dados do jogo (data/*.json) do pacote: poucos arquivos pequenos, lidos uma vez.
                     script::set_data(world, data::from_assets(&server));
+                    // Idiomas (idiomas/*.json) do pacote; o atual sai do idioma do aparelho (device.rs).
+                    let files = data::json_files(&server, core::lang::DIR).into_iter().filter_map(|(n, t)| Some((n.strip_suffix(".json")?.to_string(), t)));
+                    script::set_langs(world, core::lang::Langs::from_files(&main_lang, files), None);
                     // Sem a pasta, nada a ler: pedir a pasta mesmo assim so gera erro no log (celular).
                     if folder_exists(&server, "particles") { Flow::Presets(name, server.load_folder("particles")) }
                     else { core::particles::set_presets(vec![]); open(world, &server, name) }
