@@ -282,7 +282,7 @@ fn shader(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
         if let Some(n) = pick {
             match sh::install(f.root, n) {
                 Ok(p) => { m.insert("path".into(), json!(p)); m.shift_remove("params"); ui.ctx().data_mut(|d| d.remove::<String>(err_id)); ch = true; }
-                Err(e) => ui.ctx().data_mut(|d| d.insert_temp(err_id, e)),
+                Err(e) => { ui.ctx().data_mut(|d| d.insert_temp(err_id, e)); }
             }
         }
     }

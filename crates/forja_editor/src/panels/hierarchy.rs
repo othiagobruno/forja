@@ -39,7 +39,7 @@ fn presets() -> Vec<(&'static str, &'static str, Value)> {
         ("-", "", json!({})), ("Texto", "text", json!({"text": inspector::initial("text")})), ("Botão", "button", json!({"button": inspector::initial("button")})), ("Joystick", "joystick", json!({"joystick": inspector::initial("joystick")})), ("Barra", "bar", json!({"bar": inspector::initial("bar")})),
         ("-", "", json!({})), (textos::add::SPRITE_ANIMADO.get(), "sprite2d", json!({"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
             "collider": {"shape": "capsule", "size": [0.5, 0.9, 0.5], "friction": 0.0}, "rigidbody": {"kind": "dynamic", "lock_2d": true, "lock_rotation": true}})),
-        (textos::add::TERRENO.get(), "terrain", json!({"terrain": {"heightmap": RELEVO, "size": [100, 12, 100], "layers": ["grass", "stone", "snow", "sand"].map(|n| json!({"texture": format!("{}/{n}.png", forja_core::material_lib::TEXTURES)}))}})),
+        (textos::add::TERRENO.get(), "terrain", json!({"terrain": {"heightmap": RELEVO, "size": [100, 12, 100], "layers": (["grass", "stone", "snow", "sand"].map(|n| json!({"texture": format!("{}/{n}.png", forja_core::material_lib::TEXTURES)})))}})),
         (textos::add::MAPA_BLOCOS.get(), "tilemap", json!({"tilemap": {"image": "images/blocos.png", "columns": 4, "rows": 2, "solid_tiles": "0123", "map": ["............", "........22..", "...33.......", "000000000000", "111111111111"]}})),
         ("-", "", json!({})), ("Vazio", "object", json!({})),
     ]
