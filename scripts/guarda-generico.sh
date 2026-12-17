@@ -1,6 +1,6 @@
 #!/bin/sh
 # Guarda da engine generica (AGENTS.md): acusa nome ou regra de um jogo especifico no repositorio
-# (crates/, projects/, scripts/, tests). O Forja serve para qualquer jogo; o que e de um jogo so fica no projeto dele.
+# (crates/, projects/, scripts/, tests/, testes/). O Forja serve para qualquer jogo; o que e de um jogo so fica no projeto dele.
 #
 # Uso: scripts/guarda-generico.sh        resumo por arquivo
 #      scripts/guarda-generico.sh -v     cada linha encontrada
@@ -22,8 +22,8 @@ if [ -f scripts/guarda-generico.excecoes ]; then
 fi
 # shellcheck disable=SC2086
 achados=$( {
-  git grep --untracked -I -i -n -E "$PEDACOS" -- crates projects scripts tests ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
-  git grep --untracked -I -i -n -w -E "$PALAVRAS" -- crates projects scripts tests ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
+  git grep --untracked -I -i -n -E "$PEDACOS" -- crates projects scripts tests testes ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
+  git grep --untracked -I -i -n -w -E "$PALAVRAS" -- crates projects scripts tests testes ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
 } 2>/dev/null | sort -u -t: -k1,1 -k2,2n)
 
 if [ -z "$achados" ]; then
