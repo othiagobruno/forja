@@ -1469,6 +1469,65 @@ também diz "Estilo", mas é das partículas e nunca aparece junto.
 | `estilo.da_biblioteca` | Da biblioteca | grupo do seletor: escolher copia para `styles/` |
 | `estilo.copiado` | {nome} copiado para styles/ | aviso embaixo do seletor depois da cópia |
 
+### 23.3 Fase 2 (itens 21 a 35; critérios em `RECURSOS_JOGO.md`, parte Fase 2)
+
+Já existiam e continuam valendo: pincel (`pincel.*`), montar tela (`jogo.montar.*`), seletor de idioma
+(`jogo.idioma*`, `insp.texto_chave.*`, `idiomas.*`) e teclado (`campo.keyboard`, `opcao.teclado_*`), na §20.3 e
+na §20.1. As marcadas **proposta** trocam de nome quando o dono fechar o esquema ou o código do problema.
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `opcao.install_time` | Na instalação | F21, entrega do pacote extra (`android.asset_packs`): vai junto com o app |
+| `opcao.fast_follow` | Logo depois | baixa sozinho depois de instalar; o jogo pode abrir antes |
+| `opcao.on_demand` | Quando pedir | só baixa quando o script pede o pacote |
+| `build.pacotes` | Pacotes extras: {n}, {tamanho} no total | F21, linha no registro do build |
+| `console.pacote_baixando` | Pacote {nome}: baixando {p}% | F22, no computador e no run (progresso falso) |
+| `console.pacote_pronto` | Pacote {nome} pronto | |
+| `console.pacote_falhou` | Pacote {nome} não chegou: {motivo} | {motivo} em palavras simples (sem internet, sem espaço) |
+| `console.pacote_solto` | Pacote {nome} solto da memória | |
+| `jogo.montar.fora_area` | Fora da área segura de {aparelho} | F24, dica no contorno de aviso do item |
+| `pincel.ferramentas.pintar.dica` | Pintar (B) | F25, desenho em `DESENHO_FASE2.md` (Yasmin); dica do botão |
+| `pincel.ferramentas.apagar.dica` | Apagar (D) | |
+| `pincel.ferramentas.preencher.dica` | Preencher (G) | |
+| `pincel.bloco` | Bloco {n} | miniatura do bloco |
+| `pincel.bloco.dica` | Bloco {n} · letra {letra} | dica da miniatura; {letra} = a letra do bloco no mapa |
+| `pincel.bloqueia` | Bloqueia passagem | liga o bloco escolhido em Blocos sólidos |
+| `pincel.posicao` | coluna {c}, linha {l} | embaixo do mouse, na cena |
+| `pincel.recolher` | Recolher | fecha o painel Blocos |
+| `pincel.conta_gotas` | ⌥ clique pega o bloco da cena | |
+| `particulas.do_projeto` | Do projeto | F26, desenho em `DESENHO_FASE2.md` (Yasmin); grupo: efeitos em `particles/` |
+| `particulas.biblioteca` | Biblioteca | grupo: escolher copia para `particles/` |
+| `particulas.ver_todos` | Ver todos | abre a janela da galeria |
+| `particulas.mais.dica` | Ver os {n} efeitos | |
+| `particulas.janela.titulo` | Efeitos de partículas | |
+| `particulas.janela.apoio` | Clique para usar no objeto. Os da biblioteca viram arquivo do projeto. | |
+| `particulas.buscar` | Buscar efeito | |
+| `particulas.nenhum` | Nenhum efeito com “{busca}”. | busca sem resultado |
+| `particulas.limpar_busca` | Limpar busca | |
+| `particulas.cat.fire_smoke` | Fogo e fumaça | categoria da galeria |
+| `particulas.cat.sparks_impact` | Faíscas e impacto | |
+| `particulas.cat.weather` | Clima | |
+| `particulas.cat.magic_glow` | Magia e brilho | |
+| `particulas.cat.ground_light` | Luz no chão | |
+| `particulas.cat.outros` | Outros | efeito sem categoria ou de categoria desconhecida |
+| `particulas.da_biblioteca.dica` | Da biblioteca: ao escolher, vira um arquivo do projeto em particles/. | |
+| `particulas.copiado` | {nome} copiado para particles/ | aviso depois da cópia (critério F26) |
+| `insp.miniatura` | Miniatura | |
+| `jogo.idioma.aparelho` | Do aparelho | F27, primeira opção do seletor de idioma da aba Jogo; no computador, o idioma do Mac |
+| `console.idioma` | Idioma: {idioma} | linha no Console quando o jogo troca de idioma |
+| `insp.shader_imagem.nenhuma` | Sem imagem | F28, parâmetro de imagem do Shader do projeto, primeira opção |
+| `problema.shader_texture` | O shader de "{objeto}" usa uma imagem que não existe. | proposta (Júlio); a mensagem traz o nome do parâmetro |
+| `conserto.shader_texture` | Escolha uma imagem do projeto no parâmetro, ou ponha o arquivo em images/. | |
+| `campo.auto_exposure` | Exposição auto | F29, proposta (Júlio), se virar campo: corrige o brilho sozinho com o céu Atmosfera |
+| `luz_fixa.calcular` | Calcular luz | F30, proposta (André): botão nas configurações da cena |
+| `luz_fixa.calcular.dica` | Calcula uma vez a luz e a sombra dos objetos parados. O jogo fica mais leve. | |
+| `luz_fixa.calculando` | Calculando a luz… {p}% | status, com Cancelar (`comum.cancelar`) |
+| `luz_fixa.pronta` | Luz calculada: {mb} MB | |
+| `luz_fixa.apagar` | Apagar luz calculada | |
+| `luz_fixa.celular` | Luz calculada no celular: {mb} MB de {limite} MB | painel Gerar app |
+| `problema.lightmap_old` | A luz calculada ficou velha: o cenário mudou depois do cálculo. | proposta (André); não bloqueia Jogar nem Gerar app |
+| `conserto.lightmap_old` | Clique em Calcular luz de novo. | |
+
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
 - Saem os símbolos como ícone: `⮪ ⮫ ⟲ ✨ ▶ ■ ⏸ ✖` e o "+" dentro dos textos dos botões.

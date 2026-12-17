@@ -414,3 +414,160 @@ em etapas.
 | `campo.sleep` | Sleep beyond | |
 | `campo.occlusion` | Cull hidden objects | |
 | `campo.editor_limit` | Editor loads everything up to | |
+
+### Recursos de jogo (§20: 2D, caminhos, telas, idiomas) e fase 2 (§23.3)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `comp.rigidbody` | Physics body | |
+| `comp.collider` | Collision | |
+| `campo.speed` | Speed | |
+| `opcao.dynamic` | Falls and collides | |
+| `opcao.static` | Static | |
+| `opcao.kinematic` | Moved by script | |
+| `campo.animation_speed` | Anim. speed | |
+| `campo.columns` | Columns | |
+| `campo.rows` | Rows | |
+| `campo.fps` | Frames/s | |
+| `campo.animations` | Animations | |
+| `campo.name` | Name | |
+| `campo.from` | First | |
+| `campo.to_frame` | Last | |
+| `campo.pixel_art` | Sharp pixels | |
+| `campo.sem_animacao` | None | |
+| `campo.flip_x` | Flip sideways | |
+| `campo.flip_y` | Upside down | |
+| `comp.tilemap` | Tile map | |
+| `campo.tile_size` | Tile size | |
+| `campo.map` | Map | |
+| `campo.solid_tiles` | Solid tiles | |
+| `comp.nav_agent` | Pathfinder | |
+| `campo.agent_radius` | Body radius | |
+| `campo.agent_height` | Height | |
+| `campo.stop_distance` | Stop before | |
+| `campo.max_climb` | Max step | |
+| `campo.max_slope` | Max slope | |
+| `campo.turn` | Auto turn | |
+| `campo.slice` | Fixed border | |
+| `campo.corner_radius` | Corners | |
+| `campo.padding` | Inner margin | |
+| `campo.block_touch` | Blocks touch | |
+| `campo.items` | Items | |
+| `campo.item_height` | Item height | |
+| `campo.spacing` | Spacing | |
+| `comp.input` | Text field | |
+| `campo.placeholder` | Hint text | |
+| `campo.max_chars` | Max letters | |
+| `campo.keyboard` | Keyboard | |
+| `opcao.teclado_texto` | Letters | |
+| `opcao.teclado_numero` | Numbers | |
+| `opcao.vibra_leve` | Light | |
+| `opcao.vibra_media` | Medium | |
+| `opcao.vibra_forte` | Strong | |
+| `campo.opacity` | Opacity | |
+| `campo.main_language` | Base language | |
+| `opcao.idioma_pt` | Portuguese | |
+| `opcao.idioma_en` | English | |
+| `opcao.idioma_es` | Spanish | |
+| `add.imagem` | Screen image | |
+| `add.painel` | Panel | |
+| `add.lista` | Scrolling list | |
+| `add.campo_texto` | Text field | |
+| `add.sprite_animado` | 2D character | |
+| `add.mapa_blocos` | Tile map | |
+| `add.grupo.dois_d` | 2D | |
+| `add.grupo.mundo` | World | |
+| `pincel.titulo` | Tiles | |
+| `pincel.pintar` | Paint | |
+| `pincel.apagar` | Erase | |
+| `pincel.preencher` | Fill | |
+| `pincel.dica` | Pick a tile and drag in the scene to paint. Right-click erases. | |
+| `pincel.sem_tileset` | Choose the tile image in the Inspector to start painting. | |
+| `cena.ver_caminhos` | Show where things can walk | |
+| `cena.calculando_caminhos` | Working out where things can walk… | |
+| `cmd.ver_caminhos` | Show or hide where things can walk | |
+| `jogo.idioma` | Language | |
+| `jogo.idioma.dica` | Shows the game in this language without changing the project. | |
+| `insp.texto_chave.dica` | Start with @ to use a translation key, like @shop.buy. | |
+| `insp.texto_chave.mostrando` | Showing in {idioma}: {texto} | |
+| `idiomas.titulo` | Languages | |
+| `idiomas.adicionar` | Add language | |
+| `idiomas.faltam_um` | 1 text missing in {idioma} | |
+| `idiomas.faltam_varios` | {n} texts missing in {idioma} | |
+| `idiomas.completo` | {idioma} complete | |
+| `idiomas.pedir_ia` | Ask the AI to translate | |
+| `problema.nav_no_ground` | {objeto} uses Pathfinder, but there is no still ground with Collision to walk on. | |
+| `conserto.nav_no_ground` | Add Collision to the ground, with no Physics body or with it set to Static. | |
+| `problema.unknown_animation` | {objeto} asks for an animation that doesn't exist. | |
+| `conserto.unknown_animation` | Pick an animation from the list in the Inspector. | |
+| `problema.tilemap_value` | {objeto} has an invalid value in Tile map. | |
+| `conserto.tilemap_value` | Use Columns, Rows and Tile size greater than zero. | |
+| `problema.tilemap_letter` | The map of {objeto} uses tiles the image doesn't have. | |
+| `conserto.tilemap_letter` | Paint only with tiles from the image, or fix Columns and Rows. | |
+| `problema.tilemap_size` | The map of {objeto} is too big. | |
+| `conserto.tilemap_size` | Split the map into more than one object. | |
+| `problema.tilemap_alone` | {objeto} has a Tile map together with a 3D Shape, 2D Image or 3D Model. | |
+| `conserto.tilemap_alone` | Put the other component on a separate object. | |
+| `problema.tilemap_collider` | {objeto} already gets collision from the Tile map. | |
+| `conserto.tilemap_collider` | Remove Collision; Solid tiles says what blocks. | |
+| `problema.nav_value` | {objeto} has an invalid value in Pathfinder. | |
+| `conserto.nav_value` | Use Speed, Body radius and Height greater than zero, and Max slope from 0 to 89. | |
+| `problema.nav_child` | {objeto} uses Pathfinder, but it is inside another object and won't move. | |
+| `conserto.nav_child` | Take the object out of the other one in the Hierarchy. | |
+| `problema.nav_static` | {objeto} uses Pathfinder, but its Physics body is Static. | |
+| `conserto.nav_static` | Change the Physics body to "Moved by script" or "Falls and collides". | |
+| `problema.translation_missing` | The text for {objeto} is missing in some language. | |
+| `conserto.translation_missing` | Open Project settings › Languages, or ask the AI to translate. | |
+| `problema.translation_unknown_key` | {objeto} uses a translation key that doesn't exist in any language. | |
+| `conserto.translation_unknown_key` | Check the key name or create the text in `idiomas/`. | |
+| `campo.exposure` | Exposure | |
+| `opcao.install_time` | At install | |
+| `opcao.fast_follow` | Right after | |
+| `opcao.on_demand` | When asked | |
+| `build.pacotes` | Extra packs: {n}, {tamanho} in total | |
+| `console.pacote_baixando` | Pack {nome}: downloading {p}% | |
+| `console.pacote_pronto` | Pack {nome} ready | |
+| `console.pacote_falhou` | Pack {nome} didn't arrive: {motivo} | |
+| `console.pacote_solto` | Pack {nome} released from memory | |
+| `jogo.montar.fora_area` | Outside the safe area of {aparelho} | |
+| `pincel.ferramentas.pintar.dica` | Paint (B) | |
+| `pincel.ferramentas.apagar.dica` | Erase (D) | |
+| `pincel.ferramentas.preencher.dica` | Fill (G) | |
+| `pincel.bloco` | Tile {n} | |
+| `pincel.bloco.dica` | Tile {n} · letter {letra} | |
+| `pincel.bloqueia` | Blocks movement | |
+| `pincel.posicao` | column {c}, row {l} | |
+| `pincel.recolher` | Collapse | |
+| `pincel.conta_gotas` | ⌥ click picks the tile from the scene | |
+| `particulas.do_projeto` | In this project | |
+| `particulas.biblioteca` | Library | |
+| `particulas.ver_todos` | See all | |
+| `particulas.mais.dica` | See all {n} effects | |
+| `particulas.janela.titulo` | Particle effects | |
+| `particulas.janela.apoio` | Click to use it on the object. Library effects become project files. | |
+| `particulas.buscar` | Search effects | |
+| `particulas.nenhum` | No effects match “{busca}”. | |
+| `particulas.limpar_busca` | Clear search | |
+| `particulas.cat.fire_smoke` | Fire and smoke | |
+| `particulas.cat.sparks_impact` | Sparks and impact | |
+| `particulas.cat.weather` | Weather | |
+| `particulas.cat.magic_glow` | Magic and glow | |
+| `particulas.cat.ground_light` | Ground light | |
+| `particulas.cat.outros` | Other | |
+| `particulas.da_biblioteca.dica` | From the library: picking it creates a project file in particles/. | |
+| `particulas.copiado` | {nome} copied to particles/ | |
+| `insp.miniatura` | Thumbnail | |
+| `jogo.idioma.aparelho` | Device language | |
+| `console.idioma` | Language: {idioma} | |
+| `insp.shader_imagem.nenhuma` | No image | |
+| `problema.shader_texture` | The shader of "{objeto}" uses an image that doesn't exist. | |
+| `conserto.shader_texture` | Pick a project image in the parameter, or put the file in images/. | |
+| `campo.auto_exposure` | Auto exposure | |
+| `luz_fixa.calcular` | Calculate lighting | |
+| `luz_fixa.calcular.dica` | Works out the light and shadows of still objects once. The game gets lighter. | |
+| `luz_fixa.calculando` | Calculating lighting… {p}% | |
+| `luz_fixa.pronta` | Lighting calculated: {mb} MB | |
+| `luz_fixa.apagar` | Delete calculated lighting | |
+| `luz_fixa.celular` | Calculated lighting on phones: {mb} MB of {limite} MB | |
+| `problema.lightmap_old` | The calculated lighting is out of date: the scene changed after it was calculated. | |
+| `conserto.lightmap_old` | Click Calculate lighting again. | |
