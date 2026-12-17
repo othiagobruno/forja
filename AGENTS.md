@@ -29,5 +29,8 @@ Decisão do usuário (17/12/2026): "não quero nossa engine nichada, ela deve se
   (`cargo build/check/test/clippy/run`, `cargo ndk`, gradle), de qualquer pasta, cópia ou worktree, passa por
   `scripts/fila.sh` (ex.: `scripts/fila.sh cargo test -p forja_core`; `scripts/fila.sh --ver` mostra as vagas).
   O `check.sh`, o `dev.sh` e os scripts de medida já usam. Cada uma usa no máximo 6 núcleos (`.cargo/config.toml`).
+- Cada worktree ou cópia usa um `target/` só dela (`CARGO_TARGET_DIR` próprio). Dividir o mesmo `target/` entre
+  pastas mistura os crates do projeto e quebra a compilação. Para não compilar tudo de novo, copie com
+  `cp -c` (rápido no APFS).
 - Crate nova só com OK do CTO (Rodrigo) e licença compatível com GPL-3.
 - Nada em aparelho, simulador, loja ou publicação sem o usuário pedir.
