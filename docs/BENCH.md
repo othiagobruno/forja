@@ -381,3 +381,23 @@ Antes de qualquer parte do André (main `3125dc4` mais só a contagem do `cull.r
 
 Depois de cada parte (recorte pela visão, oclusão, regiões, objetos longe dormindo), uma linha nova nesta tabela,
 com o Mac livre (carga < 5) e 3 rodadas.
+
+## Cena montada pela câmera (peça 20, 17/12/2026, André)
+Cidade de 1651 malhas (`testes/regioes`, 30 x 30 quarteirões, 360 m), a câmera atravessa de ponta a ponta em
+660 quadros, desenhando todo quadro (`until: "false"`), release, 3 rodadas intercaladas, mediana.
+
+| Cena | Quadro médio | p95 | Maior | Malhas desenhadas | Malhas na cena | Memória (pico) |
+|---|---|---|---|---|---|---|
+| Sem regiões (`cidade`) | 1,20 ms | 1,62 ms | 2,24 ms | 151 | 1651 | 92 MB |
+| Com regiões (`cidade_regioes`, 48 m, carga 110 m) | 1,03 ms | 1,73 ms | 2,37 ms | 48 | 723 | 89 MB |
+
+- Recorte pela visão: olhando a cidade parada, 497 malhas desenhadas e 58 nas sombras; olhando o céu, 5 e 8.
+  Partículas e rastros (que escapavam) agora ficam de fora quando nenhuma câmera os vê.
+- Regiões: 32 entram e 30 saem no caminho; o maior trabalho de região num quadro foi de 0,30 a 0,34 ms (prazo de
+  2 ms). O maior quadro com regiões fica igual ao sem regiões: a troca não trava. Em debug, com a máquina ocupada,
+  apareceram quadros de 8 a 18 ms só com desenho ligado, que não se repetiram de uma rodada para outra.
+- Oclusão (qualidade alta, `FORJA_X_SEM_OCLUSAO=1` para comparar): 0,85 contra 0,84 ms nesta cidade de caixas
+  simples, ou seja, nem ganha nem perde. Fica ligada só na alta, que já tem o prepass. O ganho aparece com
+  modelos pesados escondidos atrás de paredes, e isso ainda não medi.
+- A prova grande (faixa de 1200 m com texturas, modelos e sons, memória ao longo do caminho) é a da Thaís
+  (`forja bench midia`, cena `percurso`).
