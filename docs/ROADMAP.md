@@ -8,7 +8,7 @@ As provas são só o `forja run` e a janela do editor no Mac.
 **Foco agora (usuário, 16/12 noite): efeitos de cena, luz, câmera e animação** ([EFEITOS.md](EFEITOS.md)), com 4 devs novos
 (Júlio, Renan, Heitor, Sabrina). Quem já está em projetos grandes termina essa parte e depois ajuda nos efeitos.
 0. (regra para tudo) **Forja leve** ([LEVE.md](LEVE.md)): pouca CPU e pouca memória, e **desempenho em projetos grandes** (custo pelo que mudou, não pelo tamanho). Pedido do usuário. Vem antes de tudo.
-1. **Tempo real** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, aplicar ao vivo, editar jogando, script quente. ("Ver no celular" já existe; conferir no emulador e no simulador fica para quando o usuário pedir.)
+1. **Tempo real** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, aplicar ao vivo, editar jogando, script quente. **Modo de teste** (pedido do usuário, 17/12): "Ver no celular" abre o jogo no emulador Android com mudanças ao vivo (cena, script, imagem, modelo, som), sem gerar app de novo. Dono: Mateus. Simulador de iPhone e aparelho real continuam parados.
 2. **Visual 2.0** ([BRASA_2.md](BRASA_2.md)).
 3. **Recursos de jogo** (pedido do usuário, abaixo).
 4. **Serviços mobile** ([SERVICOS_MOBILE.md](SERVICOS_MOBILE.md)): código e testes no `forja run`; nada em emulador ou simulador por enquanto.
