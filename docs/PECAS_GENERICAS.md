@@ -42,15 +42,15 @@ Mesmas regras de cima (LEVE com antes/depois, genérico, fila de 2 compilações
 | 22 | Carregar e soltar pacotes pelo script (`pack_load`, `pack_unload`, progresso, evento quando termina) | Caio (script), Mateus (nativo) | a fazer |
 | 23 | Teclado do celular no `text_field` (ponte nativa), prova no emulador do Modo de teste | Mateus | a fazer |
 | 24 | Montar telas arrastando com o jogo rodando | Fernanda | a fazer |
-| 25 | Pincel do mapa de blocos 2D no editor | Fernanda (Yasmin no desenho) | a fazer |
-| 26 | Galeria de partículas com miniaturas no editor | Sabrina (Yasmin no desenho) | a fazer |
+| 25 | Pincel do mapa de blocos 2D no editor | Fernanda (Yasmin no desenho) | a fazer; desenho pronto (`docs/DESENHO_FASE2.md`) |
+| 26 | Galeria de partículas com miniaturas no editor | Sabrina (Yasmin no desenho) | a fazer; desenho pronto (`docs/DESENHO_FASE2.md`) |
 | 27 | Idiomas: `@chave` na tela trocando na hora, idioma do aparelho, seletor na aba Jogo | André (tela), Mateus (aparelho), Fernanda (seletor) | a fazer |
 | 28 | Shader do projeto recebe sombra e aceita textura nos parâmetros | Júlio | a fazer |
 | 29 | Céu físico sem clarear demais (exposição com a atmosfera ligada) | Júlio | a fazer |
 | 30 | Luz pré-calculada (lightmap) para cenário grande, assada no editor ou no build | André | a fazer |
 | 31 | Medir 30 personagens animados no `forja run` | Heitor | a fazer |
 | 32 | Inimigos andando sobre terreno (`nav_agent` com terreno) e medida no `run` e no editor | Dev Senior | a fazer |
-| 33 | `make leve` do editor parado | Yasmin | a fazer |
+| 33 | `make leve` do editor parado | Yasmin | esperando o Mac livre (abre janela; roda sozinho com o usuário 10 min fora e a fila vazia) |
 | 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | a fazer |
 | 35 | Critérios de aceite e textos PT/EN da fase 2 | Lara | a fazer |
 
