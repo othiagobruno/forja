@@ -37,7 +37,11 @@ pub struct Session {
 }
 
 pub fn on() -> bool { std::env::var_os("FORJA_DEV_RESTORE").is_some() }
-fn file() -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja/dev-session.json") }
+/// O make dev-hot usa outro arquivo (FORJA_DEV_SESSION): com os dois abertos, um nao reabre no projeto do outro.
+fn file() -> PathBuf {
+    std::env::var_os("FORJA_DEV_SESSION").map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja/dev-session.json"))
+}
 fn read() -> Option<Session> { serde_json::from_slice(&std::fs::read(file()).ok()?).ok() }
 
 /// Sessao a aplicar depois que o projeto abrir (primeiro Update, antes do primeiro desenho).

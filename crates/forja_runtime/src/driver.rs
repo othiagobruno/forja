@@ -41,7 +41,7 @@ impl Driver {
         let mut lap = false;
         if let Some(Goal::Path(p)) = &goal {
             lap = p.len() > 2 && p[0].distance(p[p.len() - 1]) < 1.0;
-            line = round(p, lap).into();
+            line = round(p, lap, STEP, CORNER).into();
         }
         *self = Driver { goal, top, line, lap, at: usize::MAX, ..default() };
     }
@@ -51,15 +51,15 @@ pub fn plugin(app: &mut App) { app.add_systems(FixedUpdate, steer.after(script::
 
 fn flat(v: Vec3) -> Vec3 { v.with_y(0.0) }
 
-/// Caminho com os cantos arredondados e um ponto a cada STEP metros.
-fn round(p: &[Vec3], lap: bool) -> Vec<Vec3> {
+/// Caminho com os cantos arredondados e um ponto a cada `step` metros.
+pub fn round(p: &[Vec3], lap: bool, step: f32, corner: f32) -> Vec<Vec3> {
     let n = p.len();
     let mut out = vec![];
     let mut to = |q: Vec3| {
         let Some(&l) = out.last() else { out.push(q); return };
         let l: Vec3 = l;
-        let k = (l.distance(q) / STEP).floor() as usize;
-        for i in 1..=k { out.push(l + (q - l).normalize() * STEP * i as f32); }
+        let k = (l.distance(q) / step).floor() as usize;
+        for i in 1..=k { out.push(l + (q - l).normalize() * step * i as f32); }
     };
     for i in 0..n {
         let (prev, next) = match (i, lap) {
@@ -68,7 +68,7 @@ fn round(p: &[Vec3], lap: bool) -> Vec<Vec3> {
             (i, false) if i == n - 1 => { to(p[i]); continue }
             _ => (p[i - 1], p[if i == n - 1 { 1 } else { i + 1 }]),
         };
-        let d = CORNER.min(p[i].distance(prev) * 0.45).min(p[i].distance(next) * 0.45);
+        let d = corner.min(p[i].distance(prev) * 0.45).min(p[i].distance(next) * 0.45);
         let (a, b) = (p[i] + (prev - p[i]).normalize_or_zero() * d, p[i] + (next - p[i]).normalize_or_zero() * d);
         // A volta fecha onde o arco do primeiro ponto comeca.
         if lap && i == n - 1 { to(a); continue }
@@ -86,7 +86,7 @@ fn radius(a: Vec3, b: Vec3, c: Vec3) -> f32 {
 
 type Cars<'a> = (Entity, &'a Obj, &'a mut Vehicle, &'a mut Driver, &'a Position, &'a Rotation, &'a LinearVelocity);
 #[allow(clippy::too_many_arguments)] // sistema do Bevy
-fn steer(mut cars: Query<Cars>, others: Query<(&GlobalTransform, Option<&LinearVelocity>)>, sensors: Query<(), With<Sensor>>, bodies: Query<(&RigidBody, &Obj)>,
+pub fn steer(mut cars: Query<Cars>, others: Query<(&GlobalTransform, Option<&LinearVelocity>)>, sensors: Query<(), With<Sensor>>, bodies: Query<(&RigidBody, &Obj)>,
     space: SpatialQuery, index: Res<Index>, gravity: Res<Gravity>, sc: Res<script::Scripts>) {
     let mut events = vec![];
     for (me, obj, mut car, mut drv, pos, rot, vel) in &mut cars {
@@ -250,7 +250,7 @@ mod tests {
     #[test]
     fn corners_are_rounded() {
         let p = [Vec3::ZERO, Vec3::new(0.0, 0.0, -40.0), Vec3::new(40.0, 0.0, -40.0)];
-        let l = round(&p, false);
+        let l = round(&p, false, STEP, CORNER);
         assert!(l.windows(2).all(|w| (w[0].distance(w[1]) - STEP).abs() < 0.01), "{l:?}");
         assert!(l.iter().all(|q| q.distance(p[1]) > 2.0), "passou pelo canto");
         assert!(l.windows(3).all(|w| radius(w[0], w[1], w[2]) > 3.0));

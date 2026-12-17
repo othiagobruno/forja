@@ -18,7 +18,7 @@ struct Wall { shape: Collider, at: Vec3, rot: Quat, size: Vec3, min: Vec3, max: 
 pub struct Ground { walls: HashMap<Entity, Wall>, groups: HashMap<IVec3, Vec<Entity>>, wide: Vec<Entity>, changed: Vec<(Vec3, Vec3)>, version: u32 }
 /// O que cada medida de agente ja descobriu do chao.
 #[derive(Resource, Default)]
-struct Fields(HashMap<[u32; 5], Field>);
+pub struct Fields(HashMap<[u32; 5], Field>);
 
 fn cells(min: Vec3, max: Vec3) -> (IVec3, IVec3) { ((min / GROUP).floor().as_ivec3(), (max / GROUP).floor().as_ivec3()) }
 fn each(a: IVec3, b: IVec3) -> impl Iterator<Item = IVec3> { (a.x..=b.x).flat_map(move |x| (a.y..=b.y).flat_map(move |y| (a.z..=b.z).map(move |z| IVec3::new(x, y, z)))) }
@@ -222,11 +222,14 @@ pub enum Goal { Point(Vec3), Object(String) }
 #[derive(Component)]
 pub struct Agent {
     def: NavAgent, spec: Spec, goal: Option<Goal>, speed: f32, path: Vec<Vec3>, at: usize, search: Option<Search>,
-    planned: Option<Vec3>, version: u32, wait: f32, arrived: bool, failed: bool, mark: (f32, Vec3),
+    planned: Option<Vec3>, version: u32, wait: f32, stop: Option<f32>, arrived: bool, failed: bool, mark: (f32, Vec3),
 }
 impl Agent {
+    /// Distancia em que para, diferente da do componente.
+    pub fn stop_at(&mut self, m: Option<f32>) { self.stop = m; }
+    pub fn pace(&self, v: Option<f32>) -> f32 { v.unwrap_or(self.def.speed) }
     pub fn new(n: &NavAgent, flat: bool) -> Self {
-        Self { def: n.clone(), spec: Spec::new(n, flat), goal: n.follow.clone().map(Goal::Object), speed: n.speed, path: vec![], at: 0, search: None, planned: None, version: 0, wait: 0.0, arrived: false, failed: false, mark: (0.0, Vec3::ZERO) }
+        Self { def: n.clone(), spec: Spec::new(n, flat), goal: n.follow.clone().map(Goal::Object), speed: n.speed, path: vec![], at: 0, search: None, planned: None, version: 0, wait: 0.0, stop: None, arrived: false, failed: false, mark: (0.0, Vec3::ZERO) }
     }
     pub fn go(&mut self, goal: Option<Goal>, speed: Option<f32>) {
         self.speed = speed.unwrap_or(self.def.speed);
@@ -281,7 +284,7 @@ fn still(v: &mut Option<Mut<LinearVelocity>>, body: Option<RigidBody>, flat: boo
     v.0 = if flat { now * Vec3::Z } else if body == Some(RigidBody::Dynamic) { now * Vec3::Y } else { Vec3::ZERO };
 }
 type Body<'a> = (Entity, &'a Obj, &'a mut Agent, &'a mut Transform, Option<&'a RigidBody>, Option<&'a mut LinearVelocity>, Option<&'a mut AngularVelocity>, Option<&'a ColliderAabb>);
-fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, (mut g, mut fields): (ResMut<Ground>, ResMut<Fields>), sc: Res<script::Scripts>, time: Res<Time<Fixed>>, mut tick: Local<usize>) {
+pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, (mut g, mut fields): (ResMut<Ground>, ResMut<Fields>), sc: Res<script::Scripts>, time: Res<Time<Fixed>>, mut tick: Local<usize>) {
     let mut order: Vec<(&String, Entity)> = q.iter().filter(|b| b.2.goal.is_some()).map(|b| (&b.1.def.id, b.0)).collect();
     let changed = std::mem::take(&mut g.changed);
     if order.is_empty() { fields.0.clear(); return; }
@@ -316,7 +319,7 @@ fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, (mut
         let target = if s.flat { target.with_z(pos.z) } else { target };
         let away = s.flatten(target - pos).length();
         if a.arrived {
-            if away <= a.def.stop_distance * 1.25 + 0.2 { still(&mut vel, kind, s.flat); continue; }
+            if away <= a.stop.unwrap_or(a.def.stop_distance) * 1.25 + 0.2 { still(&mut vel, kind, s.flat); continue; }
             (a.arrived, a.planned) = (false, None);
         }
 
@@ -329,7 +332,7 @@ fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, (mut
             let end = if s.flat { target } else { ground.floor(target + Vec3::Y * 0.5, 8.0).map_or(target, |f| target.with_y(f.0)) };
             let f = fields.0.entry(s.key()).or_insert_with(|| Field { spec: s, seen: HashMap::new() });
             let reach = s.radius * 2.0 + s.cell;
-            match (f.nearest(ground, feet, reach), f.nearest(ground, end, reach + a.def.stop_distance)) {
+            match (f.nearest(ground, feet, reach), f.nearest(ground, end, reach + a.stop.unwrap_or(a.def.stop_distance))) {
                 (Some(_), Some(_)) if ground.clear(&s, feet, end) => { (a.path, a.at, a.failed) = (vec![end], 0, false); }
                 (Some(from), Some(to)) => {
                     // Alvo encostado na parede: o caminho termina na casa livre mais perto dele.
@@ -363,7 +366,7 @@ fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, (mut
         let last = a.at + 1 == a.path.len();
         let d = s.flatten(next - pos);
         let left = d.length() + a.path[a.at..].windows(2).map(|w| w[0].distance(w[1])).sum::<f32>();
-        let stop = a.def.stop_distance.max(0.03);
+        let stop = a.stop.unwrap_or(a.def.stop_distance).max(0.03);
         if left <= stop || (chase && last && away <= stop) {
             if chase && away > stop * 1.25 + 0.2 && a.search.is_none() { a.planned = None; still(&mut vel, kind, s.flat); continue; }
             (a.path, a.at, a.arrived) = (vec![], 0, chase);

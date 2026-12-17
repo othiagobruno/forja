@@ -20,12 +20,12 @@ use std::{sync::{Arc, Mutex}, time::Instant};
 struct Marca(u8);
 
 /// Nomes das fases, na ordem do relatorio.
-pub const FASES: [&str; 16] = ["quadro", "entrada", "fixo", "update", "post", "fora", "render_preparo", "render_grafo", "gpu_espera", "paineis",
-    "r_assets", "r_especializar", "r_fila", "r_ordenar", "r_preparar", "r_janela"];
+pub const FASES: [&str; 18] = ["quadro", "entrada", "fixo", "update", "post", "fora", "render_preparo", "render_grafo", "gpu_espera", "paineis",
+    "r_assets", "r_especializar", "r_fila", "r_ordenar", "r_preparar", "r_janela", "p_transform", "p_visibilidade"];
 
 /// Amostras em ms, uma linha por quadro, na ordem de `FASES`.
 #[derive(Resource, Default, Clone)]
-pub struct Perf { pub rows: Vec<[f32; 16]>, marks: [Option<Instant>; 6], render: Shared, ui: Option<Instant>, ui_ms: f32 }
+pub struct Perf { pub rows: Vec<[f32; 18]>, marks: [Option<Instant>; 6], render: Shared, ui: Option<Instant>, ui_ms: f32, post: [Option<Instant>; 4] }
 
 #[derive(Default, Clone)]
 struct Shared(Arc<Mutex<[f32; 9]>>);
@@ -49,6 +49,12 @@ pub fn plugin(app: &mut App, wait_gpu: bool) {
         order.insert_after(Last, Marca(5));
     }
     for i in 0..6u8 { app.add_systems(Marca(i), move |mut p: ResMut<Perf>| mark(&mut p, i as usize)); }
+    {
+        use bevy::{camera::visibility::VisibilitySystems, transform::TransformSystems};
+        let at = |k: usize| move |mut p: ResMut<Perf>| p.post[k] = Some(Instant::now());
+        app.add_systems(PostUpdate, (at(0).before(TransformSystems::Propagate), at(1).after(TransformSystems::Propagate),
+            at(2).before(VisibilitySystems::CheckVisibility), at(3).after(VisibilitySystems::CheckVisibility)));
+    }
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
         r.insert_resource(RenderSide { shared, start: None, graph: None, steps: [None; 5] });
         r.add_systems(Render, (
@@ -71,12 +77,13 @@ pub fn plugin(app: &mut App, wait_gpu: bool) {
 }
 
 fn ms(d: std::time::Duration) -> f32 { d.as_secs_f32() * 1000.0 }
+fn span(a: Option<Instant>, b: Option<Instant>) -> f32 { match (a, b) { (Some(a), Some(b)) if b > a => ms(b - a), _ => 0.0 } }
 
 fn mark(p: &mut Perf, i: usize) {
     let now = Instant::now();
     if i == 0 && let (Some(a), Some(b), Some(c), Some(d), Some(e), Some(f)) = (p.marks[0], p.marks[1], p.marks[2], p.marks[3], p.marks[4], p.marks[5]) {
         let r = *p.render.0.lock().unwrap();
-        let row = [ms(now - a), ms(b - a), ms(c - b), ms(d - c), ms(e - d), ms(now - f) + ms(f - e), r[0], r[1], r[2], p.ui_ms, r[3], r[4], r[5], r[6], r[7], r[8]];
+        let row = [ms(now - a), ms(b - a), ms(c - b), ms(d - c), ms(e - d), ms(now - f) + ms(f - e), r[0], r[1], r[2], p.ui_ms, r[3], r[4], r[5], r[6], r[7], r[8], span(p.post[0], p.post[1]), span(p.post[2], p.post[3])];
         p.ui_ms = 0.0;
         p.rows.push(row);
         if p.rows.len() > 10_000 { p.rows.drain(..5_000); }

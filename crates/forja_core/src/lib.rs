@@ -120,13 +120,16 @@ pub struct SceneSettings {
     /// A luz ambiente acompanha o ceu: escurece a noite e esquenta no por do sol
     #[serde(skip_serializing_if = "is_default")]
     pub ambient_from_sky: bool,
+    /// Vento em metros por segundo (x, y, z): leva fumaca, folhas, neve e chuva. Script: set_wind(x, y, z)
+    #[serde(skip_serializing_if = "is_default")]
+    pub wind: V3,
 }
 fn is_default<T: Default + PartialEq>(v: &T) -> bool { *v == T::default() }
 impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false }
+            ambient_from_sky: false, wind: [0.0; 3] }
     }
 }
 

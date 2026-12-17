@@ -123,7 +123,7 @@ fn page_of(field_: &str) -> Page {
 /// Estado de cada pagina, para o ponto da navegacao.
 pub fn mark(page: Page, s: &Value, signing: Option<&Value>, issues: &[Issue]) -> Option<Mark> {
     let has = |p: &str| !get_str(s, p).is_empty();
-    if page != Page::Signing && issues.iter().any(|i| page_of(&i.field) == page) { return Some(Mark::Missing); }
+    if page != Page::Signing && issues.iter().any(|i| page_of(i.field) == page) { return Some(Mark::Missing); }
     Some(match page {
         Page::General | Page::Android | Page::Ios => return None,
         Page::Signing => match signing { Some(v) if v["ok"] == true => Mark::Ready, Some(_) => Mark::Missing, None => return None },
@@ -269,7 +269,8 @@ pub fn show(ctx: &egui::Context, ed: &mut Ed) {
     let mut save = false;
     let lead = super::welcome::short_path(&root);
     let signing_saved = f.signing.as_ref().map(|v| (v["android"]["android_keystore"].as_str().unwrap_or("").to_string(), v["android"]["android_alias"].as_str().unwrap_or("").to_string()));
-    let signing_changed = signing_saved.as_ref().is_some_and(|(k, a)| *k != f.keystore || *a != f.alias) || !f.password.is_empty();
+    let apple_saved: [String; 4] = ["team", "key", "issuer", "key_id"].map(|k| f.signing.as_ref().and_then(|v| v["apple"][k].as_str()).unwrap_or("").to_string());
+    let signing_changed = signing_saved.as_ref().is_some_and(|(k, a)| *k != f.keystore || *a != f.alias) || !f.password.is_empty() || (f.signing.is_some() && apple_saved != f.apple);
     let changed = serde_json::to_value(f.draft.as_ref().unwrap()).ok() != serde_json::to_value(&saved).ok() || f.services != f.services_saved || signing_changed;
     let shown = Dialog::new("forja_config_projeto", tx::TITULO).glyph(icons::GEAR).lead(&lead).width(860.0).show(ctx, |ui| {
         let h = (ctx.content_rect().height() - 260.0).clamp(320.0, 560.0);
@@ -309,13 +310,13 @@ pub fn show(ctx: &egui::Context, ed: &mut Ed) {
             if ui.add(Button::new(comum::CANCELAR).variant(Variant::Ghost)).clicked() { f.open = false; }
             // Problema que nao e de um campo da pagina (o forja.json inteiro): aparece aqui, a esquerda.
             // Problema de outra pagina (ou do forja.json inteiro): aparece aqui, e o clique leva ate ele.
-            let here = f.issues.iter().any(|i| page_of(&i.field) == f.page && i.field != "forja.json");
-            if let Some(i) = f.issues.iter().find(|i| i.field == "forja.json" || (!here && page_of(&i.field) != f.page)).cloned() {
+            let here = f.issues.iter().any(|i| page_of(i.field) == f.page && i.field != "forja.json");
+            if let Some(i) = f.issues.iter().find(|i| i.field == "forja.json" || (!here && page_of(i.field) != f.page)).cloned() {
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = space::S6;
                     ui.label(RichText::new(icons::WARNING_CIRCLE).family(icons_family()).color(c::DANGER));
                     let r = ui.add(egui::Label::new(RichText::new(sentence(&i)).size(text::SMALL).color(c::DANGER)).truncate().sense(egui::Sense::click()));
-                    if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() && i.field != "forja.json" { f.page = page_of(&i.field); }
+                    if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() && i.field != "forja.json" { f.page = page_of(i.field); }
                 });
             }
         });
@@ -338,9 +339,13 @@ fn save_all(ed: &mut Ed, root: &Path, signing_changed: bool) {
                 let mut args = vec!["-p".to_string(), root.display().to_string(), "signing".into()];
                 if !f.keystore.is_empty() { args.extend(["--keystore".into(), f.keystore.clone()]); }
                 if !f.alias.is_empty() { args.extend(["--alias".into(), f.alias.trim().to_string()]); }
-                // A senha so vai ao `forja signing` quando ele aceitar --password-stdin (Mateus); ate la, fica nas Chaves pelo Terminal.
-                f.password.clear();
-                f.signing_rx = Some(super::build::spawn(args).into());
+                // Apple: os quatro campos vao sempre juntos (texto vazio apaga no `forja signing`).
+                if f.signing.as_ref().is_some_and(|v| v.get("apple").is_some()) {
+                    for (flag, v) in ["--apple-team", "--apple-key", "--apple-issuer", "--apple-key-id"].iter().zip(&f.apple) { args.extend([flag.to_string(), v.trim().to_string()]); }
+                }
+                // A senha vai pela entrada padrao (nunca nos argumentos) e o forja grava nas Chaves do macOS.
+                let password = std::mem::take(&mut f.password);
+                f.signing_rx = Some(signing_run(args, (!password.is_empty()).then_some(password)).into());
             }
             if let Some(d) = &mut ed.doc { d.project = p; }
             ed.project.open = false;
@@ -349,6 +354,23 @@ fn save_all(ed: &mut Ed, root: &Path, signing_changed: bool) {
         }
         Err(issues) => ed.project.issues = issues,
     }
+}
+
+/// Roda o `forja signing` e devolve a resposta (JSON). Com senha, ela vai so pela entrada padrao
+/// (`--password-stdin`): nao aparece em argumento de processo nem volta na resposta.
+fn signing_run(mut args: Vec<String>, password: Option<String>) -> Receiver<Value> {
+    use std::{io::Write, process::{Command, Stdio}};
+    if password.is_some() { args.push("--password-stdin".into()); }
+    let (tx_, rx) = channel();
+    std::thread::spawn(move || {
+        let child = Command::new(crate::app::cli()).args(&args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn();
+        let Ok(mut child) = child else { let _ = tx_.send(json!({"ok": false, "error": comum::TENTAR_DE_NOVO})); return };
+        if let (Some(mut i), Some(p)) = (child.stdin.take(), password) { let _ = i.write_all(p.as_bytes()); }
+        let out = child.wait_with_output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
+        let v = out.lines().rev().find_map(|l| serde_json::from_str::<Value>(l).ok()).unwrap_or_else(|| json!({"ok": false}));
+        let _ = tx_.send(v);
+    });
+    rx
 }
 
 /// Problema de um campo (o que esta errado e como resolver).
@@ -516,15 +538,17 @@ fn signing(ui: &mut egui::Ui, f: &mut Form, root: &Path) {
     // Os campos da Apple valem quando o `forja signing` souber guarda-los (resposta com "apple").
     let apple = v.get("apple").is_some();
     ui.add_enabled_ui(apple, |ui| {
+        let ap = |id: &str| v["apple"]["issues"].as_array().into_iter().flatten().find(|i| i["id"] == id || i["field"] == id).map(|i| sentence(&Issue { field: "", message: i["detail"].as_str().or(i["message"].as_str()).unwrap_or("").into(), fix: i["fix"].as_str().unwrap_or("").into() }));
+        let (pt, pk, pi, pd) = (ap("apple_team_id"), ap("apple_key_p8"), ap("apple_issuer_id"), ap("apple_key_id"));
         let [team, key, issuer, key_id] = &mut f.apple;
-        field(ui, tx::ASSINATURA_APPLE_TIME, Note::None, |ui| ui.add(TextField::new(team).hint("ABCDE12345")));
+        field(ui, tx::ASSINATURA_APPLE_TIME, Note::pick(pt.as_deref(), None), |ui| ui.add(TextField::new(team).hint("ABCDE12345").error(pt.is_some())));
         section(ui, tx::ASSINATURA_APPLE_ENVIO);
         ui.add_space(space::S12);
         let mut pick = false;
-        field(ui, tx::ASSINATURA_APPLE_CHAVE, Note::Help(tx::ASSINATURA_FORA_DO_PROJETO), |ui| pick = file_row(ui, key, "AuthKey_XXXX.p8"));
+        field(ui, tx::ASSINATURA_APPLE_CHAVE, Note::pick(pk.as_deref(), Some(tx::ASSINATURA_FORA_DO_PROJETO)), |ui| pick = file_row(ui, key, "AuthKey_XXXX.p8"));
         pair(ui, 0.5,
-            |ui| { field(ui, tx::ASSINATURA_APPLE_ISSUER, Note::None, |ui| ui.add(TextField::new(issuer).hint("xxxxxxxx-xxxx-…"))); },
-            |ui| { field(ui, tx::ASSINATURA_APPLE_KEY_ID, Note::None, |ui| ui.add(TextField::new(key_id).hint("XXXXXXXXXX"))); });
+            |ui| { field(ui, tx::ASSINATURA_APPLE_ISSUER, Note::pick(pi.as_deref(), None), |ui| ui.add(TextField::new(issuer).hint("xxxxxxxx-xxxx-…").error(pi.is_some()))); },
+            |ui| { field(ui, tx::ASSINATURA_APPLE_KEY_ID, Note::pick(pd.as_deref(), None), |ui| ui.add(TextField::new(key_id).hint("XXXXXXXXXX").error(pd.is_some()))); });
         if pick { ask_file(f, Target::AppleKey, tx::ASSINATURA_APPLE_CHAVE, ("p8", &["p8"]), root.parent().unwrap_or(root)); }
     });
 }

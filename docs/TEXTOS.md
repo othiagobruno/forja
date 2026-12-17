@@ -7,7 +7,7 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 - **Chave:** `area.elemento[.variante]`, minúsculas, sem acento, separada por ponto. Ex.: `inicio.criar`.
 - **Variáveis:** entre chaves, `{nome}`, `{n}`. Plural com duas chaves: `_um` e `_varios`.
 - **Onde mora:** sugestão para a Fernanda: `crates/forja_editor/src/ds/textos.rs`, com uma constante
-  ou função por chave (sem dependência nova). Idiomas extras ficam para a fase 2; a chave já permite.
+  ou função por chave (sem dependência nova). Inglês em `TEXTOS_EN.md` (mesmas chaves; decisão do usuário, 17/12/2026).
 - **Regras de voz:**
   1. Verbo no começo nos botões e comandos: "Criar jogo", "Abrir projeto".
   2. Frases curtas. Ponto final só em frases completas (dicas, erros), nunca em botões.
@@ -758,6 +758,10 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `prefs.buscar` | Buscar preferência |
 | `prefs.geral` | Geral |
 | `prefs.abrir_ultimo` | Abrir o último projeto ao iniciar |
+| `prefs.idioma` | Idioma do editor | Geral; lista `prefs.idioma.*`; inglês em `TEXTOS_EN.md` |
+| `prefs.idioma.dica` | Muda na hora. Texto que ainda não tem tradução aparece em português. | |
+| `prefs.idioma.pt` | Português | sempre no próprio idioma |
+| `prefs.idioma.en` | English | sempre no próprio idioma |
 | `prefs.aparencia` | Aparência |
 | `prefs.tamanho_interface` | Tamanho da interface |
 | `prefs.reduzir_movimento` | Reduzir movimento |

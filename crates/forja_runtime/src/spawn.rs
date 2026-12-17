@@ -123,6 +123,7 @@ pub fn live_objects(scene: &core::Scene) -> Vec<std::borrow::Cow<'_, GameObject>
 /// Ceu, luz ambiente e gravidade da cena.
 pub fn settings(world: &mut World, s: &SceneSettings) {
     world.insert_resource(Gravity(Vec3::from(s.gravity)));
+    crate::particles::set_wind(world, Vec3::from(s.wind));
     world.insert_resource(ClearColor(color(&s.sky_color)));
     world.insert_resource(GlobalAmbientLight { color: color(&s.ambient_color), brightness: s.ambient_brightness, ..default() });
     crate::visual::settings(world, s);

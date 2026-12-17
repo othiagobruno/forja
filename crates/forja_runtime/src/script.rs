@@ -12,8 +12,8 @@ pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, /// Pas
     entity: Option<Entity>,
     /// Um script usou este objeto: ele e relido no proximo passo
     used: bool,
-    /// Tem nav_agent; tem vehicle
-    walks: bool, car: bool }
+    /// Tem nav_agent
+    walks: bool }
 impl State {
     fn world(&self) -> Transform { let t = Transform { translation: self.pos, rotation: spawn::rotation(self.rot.into()), scale: self.scale }; self.parent.map_or(t, |p| p * t) }
     /// No mundo, mesmo que o objeto seja filho de outro.
@@ -25,7 +25,7 @@ struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, core::ParticlePreset), SetEmitter(String, core::ParticlePreset), EmitterOn(String, bool), Sound(String, f32),
-    Drive(String, Vec3), Driver(String, driver::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
+    Drive(String, Vec3), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
     Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
@@ -104,16 +104,19 @@ impl Shared {
     fn map(&mut self, id: &str) -> R<&mut tilemap::Live> { self.obj(id)?; self.maps.get_mut(id).ok_or_else(|| format!("'{id}' nao tem tilemap").into()) }
     fn go(&mut self, id: &str, g: nav::Goal, speed: Option<f32>) -> R<()> {
         let o = self.obj(id)?;
-        if !o.walks { return Err(format!("'{id}' nao tem nav_agent para achar caminho").into()); }
+        if !o.walks {
+            let g = match g { nav::Goal::Point(p) => life::Goal::Point(p), nav::Goal::Object(id) => life::Goal::Chase(id, None) };
+            return self.ride(id, g, speed);
+        }
         o.going = Some(true);
         self.cmds.push(Cmd::Go(id.into(), g, speed));
         Ok(())
     }
-    fn ride(&mut self, id: &str, g: driver::Goal, speed: Option<f32>) -> R<()> {
-        let o = self.obj(id)?;
-        if !o.car { return Err(format!("'{id}' nao e um carro: falta o vehicle com rodas").into()); }
-        o.going = Some(true);
-        self.cmds.push(Cmd::Driver(id.into(), g, speed));
+    /// Pedido de movimento para qualquer objeto: o motor escolhe dirigir, andar ou voar.
+    fn ride(&mut self, id: &str, g: life::Goal, speed: Option<f32>) -> R<()> {
+        self.obj(id)?.going = Some(true);
+        if speed.is_some_and(|v| v.is_nan() || v <= 0.0) { return Err("a velocidade precisa ser maior que zero; para parar, use stop(id)".into()); }
+        self.cmds.push(Cmd::Live(id.into(), g, speed));
         Ok(())
     }
     fn tween(&mut self, id: &str, p: Play) -> R<()> { self.obj(id)?; self.cmds.push(Cmd::Tween(id.into(), Box::new(p))); Ok(()) }
@@ -322,15 +325,19 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(o.grounded.1)
     });
     f!("drive", |s, id: &str, throttle: Dynamic, steer: Dynamic, brake: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Drive(id.into(), v3(&throttle, &steer, &brake)?)); Ok(()) });
-    f!("drive_to", |s, id: &str, to: Dynamic| -> () { s.ride(id, driver::Goal::Point(point(&to)?), None) });
-    f!("drive_to", |s, id: &str, to: Dynamic, speed: Dynamic| -> () { s.ride(id, driver::Goal::Point(point(&to)?), Some(num(&speed)?)) });
-    f!("drive_path", |s, id: &str, path: Array| -> () { s.ride(id, driver::Goal::Path(points(&path)?), None) });
-    f!("drive_path", |s, id: &str, path: Array, speed: Dynamic| -> () { s.ride(id, driver::Goal::Path(points(&path)?), Some(num(&speed)?)) });
-    f!("chase", |s, id: &str, to: &str| -> () { s.obj(to)?; s.ride(id, driver::Goal::Chase(to.into(), driver::GAP), None) });
-    f!("chase", |s, id: &str, to: &str, gap: Dynamic| -> () { s.obj(to)?; s.ride(id, driver::Goal::Chase(to.into(), num(&gap)?), None) });
-    f!("chase", |s, id: &str, to: &str, gap: Dynamic, speed: Dynamic| -> () { s.obj(to)?; s.ride(id, driver::Goal::Chase(to.into(), num(&gap)?), Some(num(&speed)?)) });
-    f!("flee", |s, id: &str, from: &str| -> () { s.obj(from)?; s.ride(id, driver::Goal::Flee(from.into()), None) });
-    f!("flee", |s, id: &str, from: &str, speed: Dynamic| -> () { s.obj(from)?; s.ride(id, driver::Goal::Flee(from.into()), Some(num(&speed)?)) });
+    f!("drive_to", |s, id: &str, to: Dynamic| -> () { s.ride(id, life::Goal::Point(point(&to)?), None) });
+    f!("drive_to", |s, id: &str, to: Dynamic, speed: Dynamic| -> () { s.ride(id, life::Goal::Point(point(&to)?), Some(num(&speed)?)) });
+    f!("drive_path", |s, id: &str, path: Array| -> () { s.ride(id, life::Goal::Path(points(&path)?), None) });
+    f!("drive_path", |s, id: &str, path: Array, speed: Dynamic| -> () { s.ride(id, life::Goal::Path(points(&path)?), Some(num(&speed)?)) });
+    f!("go_path", |s, id: &str, path: Array| -> () { s.ride(id, life::Goal::Path(points(&path)?), None) });
+    f!("go_path", |s, id: &str, path: Array, speed: Dynamic| -> () { s.ride(id, life::Goal::Path(points(&path)?), Some(num(&speed)?)) });
+    f!("chase", |s, id: &str, to: &str| -> () { s.obj(to)?; s.ride(id, life::Goal::Chase(to.into(), None), None) });
+    f!("chase", |s, id: &str, to: &str, gap: Dynamic| -> () { s.obj(to)?; s.ride(id, life::Goal::Chase(to.into(), Some(num(&gap)?)), None) });
+    f!("chase", |s, id: &str, to: &str, gap: Dynamic, speed: Dynamic| -> () { s.obj(to)?; s.ride(id, life::Goal::Chase(to.into(), Some(num(&gap)?)), Some(num(&speed)?)) });
+    f!("flee", |s, id: &str, from: &str| -> () { s.obj(from)?; s.ride(id, life::Goal::Flee(from.into()), None) });
+    f!("flee", |s, id: &str, from: &str, speed: Dynamic| -> () { s.obj(from)?; s.ride(id, life::Goal::Flee(from.into()), Some(num(&speed)?)) });
+    f!("wander", |s, id: &str, r: Dynamic| -> () { s.ride(id, life::Goal::Wander(num(&r)?.max(0.1)), None) });
+    f!("wander", |s, id: &str, r: Dynamic, speed: Dynamic| -> () { s.ride(id, life::Goal::Wander(num(&r)?.max(0.1)), Some(num(&speed)?)) });
     f!("attach", |s, id: &str, to: &str| -> () { s.obj(id)?; s.obj(to)?; s.cmds.push(Cmd::Attach(id.into(), to.into())); Ok(()) });
     f!("detach", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Detach(id.into())); Ok(()) });
     f!("set_motor", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Motor(id.into(), num(&v)?)); Ok(()) });
@@ -755,10 +762,10 @@ pub fn gone(mut w: bevy::ecs::world::DeferredWorld, c: bevy::ecs::lifecycle::Hoo
     if let Some(mut g) = w.get_resource_mut::<Gone>() { g.0.push((c.entity, id)); }
 }
 
-type Seen<'a> = (Entity, &'a Obj, &'a Transform, Option<&'a LinearVelocity>, Option<&'a ChildOf>, Option<&'a anim::Anim>, Option<&'a fade::Opacity>, Option<&'a nav::Agent>, Option<&'a driver::Driver>);
+type Seen<'a> = (Entity, &'a Obj, &'a Transform, Option<&'a LinearVelocity>, Option<&'a ChildOf>, Option<&'a anim::Anim>, Option<&'a fade::Opacity>, Option<&'a nav::Agent>, Option<&'a driver::Driver>, Has<life::Mover>);
 type Moved = (With<Obj>, Or<(Changed<Obj>, Changed<Transform>, Changed<LinearVelocity>, Changed<ChildOf>, Changed<anim::Anim>, Changed<fade::Opacity>, Changed<nav::Agent>)>);
 #[derive(bevy::ecs::system::SystemParam)]
-pub struct Lost<'w, 's> { a: RemovedComponents<'w, 's, LinearVelocity>, b: RemovedComponents<'w, 's, ChildOf>, c: RemovedComponents<'w, 's, anim::Anim>, d: RemovedComponents<'w, 's, fade::Opacity>, e: RemovedComponents<'w, 's, nav::Agent> }
+pub struct Lost<'w, 's> { a: RemovedComponents<'w, 's, LinearVelocity>, b: RemovedComponents<'w, 's, ChildOf>, c: RemovedComponents<'w, 's, anim::Anim>, d: RemovedComponents<'w, 's, fade::Opacity>, e: RemovedComponents<'w, 's, nav::Agent>, f: RemovedComponents<'w, 's, life::Mover> }
 
 /// Atualiza o que os scripts enxergam. So le quem mudou desde o ultimo passo: objeto parado nao custa nada,
 /// e uma cena com milhares deles roda como uma pequena.
@@ -769,7 +776,7 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
     s.step += 1;
     for (e, id) in gone.0.drain(..) { if s.objs.get(&id).is_some_and(|o| o.entity == Some(e)) { s.drop_obj(&id); } }
     let mut todo = std::mem::take(&mut s.used);
-    todo.extend(lost.a.read().chain(lost.b.read()).chain(lost.c.read()).chain(lost.d.read()).chain(lost.e.read()));
+    todo.extend(lost.a.read().chain(lost.b.read()).chain(lost.c.read()).chain(lost.d.read()).chain(lost.e.read()).chain(lost.f.read()));
     if std::mem::take(&mut s.all) { todo.extend(all.iter().map(|x| x.0)); }
     else {
         // Quem foi usado e tambem mudou ja entra abaixo: uma leitura so.
@@ -784,7 +791,7 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
         t
     };
     for e in todo {
-        let Ok((e, o, t, v, up, an, op, go, car)) = all.get(e) else { continue };
+        let Ok((e, o, t, v, up, an, op, go, car, moves)) = all.get(e) else { continue };
         if !s.objs.contains_key(&o.def.id) { s.objs.insert(o.def.id.clone(), State::default()); }
         let n = s.objs.get_mut(&o.def.id).expect("acabou de entrar");
         let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ);
@@ -793,8 +800,9 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
         n.vel = v.map(|v| v.0).unwrap_or_default();
         n.parent = up.map(|p| pose(p.parent()));
         n.alpha = op.map(|a| a.0);
-        n.going = go.map(|g| g.going()).or(car.map(|c| c.driving()));
-        (n.walks, n.car) = (go.is_some(), car.is_some());
+        // Parado entre dois pontos de um passeio ainda conta como indo.
+        n.going = if moves { Some(true) } else { go.map(|g| g.going()).or(car.map(|c| c.driving())) };
+        n.walks = go.is_some();
         match (&mut n.anim, an) { (Some(n), Some(a)) => if *n != a.name { n.clone_from(&a.name); }, (n, a) => *n = a.map(|a| a.name.clone()) }
         if n.tags != o.def.tags {
             for t in std::mem::replace(&mut n.tags, o.def.tags.clone()) { if let Some(v) = s.tagged.get_mut(&t) { v.remove(&o.def.id); } }
@@ -964,9 +972,11 @@ fn apply(world: &mut World) {
             Cmd::Drive(id, v) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) {
                 (c.throttle, c.steer, c.brake) = (v.x.clamp(-1.0, 1.0), v.y.clamp(-1.0, 1.0), v.z.clamp(0.0, 1.0));
                 // Quem pega o volante dispensa o motorista.
+                drop(c);
+                world.entity_mut(e).remove::<life::Mover>();
                 if let Some(mut d) = world.get_mut::<driver::Driver>(e) && d.driving() { d.go(None, None); }
             },
-            Cmd::Driver(id, g, speed) => if let Some(e) = ent(world, &id) && let Some(mut d) = world.get_mut::<driver::Driver>(e) { d.bypass_change_detection().go(Some(g), speed); },
+            Cmd::Live(id, g, speed) => if let Some(e) = ent(world, &id) { life::order(world, e, g, speed); },
             Cmd::Attach(id, to) => if let Some(e) = ent(world, &id) && let Some(mut j) = world.get::<Obj>(e).and_then(|o| o.def.components.joint.clone()) {
                 j.to = Some(to);
                 joint::attach(world, e, &j);
@@ -975,13 +985,17 @@ fn apply(world: &mut World) {
             Cmd::Tween(id, p) => if let Some(e) = ent(world, &id) { tween::start(world, e, *p); },
             Cmd::Timeline(id, on) => if let Some(e) = ent(world, &id) { if on { timeline::play(world, e); } else { timeline::stop(world, e); } },
             Cmd::Stop(id) => if let Some(e) = ent(world, &id) {
+                life::stop(world, e);
                 if let Some(mut d) = world.get_mut::<driver::Driver>(e) && d.driving() { d.go(None, None); if let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { (c.throttle, c.steer, c.brake) = (0.0, 0.0, 1.0); } }
                 tween::stop(world, e, None); timeline::stop(world, e); if let Some(mut a) = world.get_mut::<nav::Agent>(e) && a.goal().is_some() { a.go(None, None); if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = Vec3::ZERO; } } },
             Cmd::Trail(id, on) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<trail::Trail>(e) { t.on = on; },
             Cmd::Anim(id, n, fade, once) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.play(&n, fade, once); },
             Cmd::AnimSpeed(id, v) => if let Some(e) = ent(world, &id) { anim::speed(world, e, v); },
             Cmd::Flip(id, x, y) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.flip(x, y); },
-            Cmd::Go(id, g, speed) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<nav::Agent>(e) { a.go(Some(g), speed); },
+            Cmd::Go(id, g, speed) => if let Some(e) = ent(world, &id) {
+                world.entity_mut(e).remove::<life::Mover>();
+                if let Some(mut a) = world.get_mut::<nav::Agent>(e) { a.go(Some(g), speed); a.stop_at(None); }
+            },
             Cmd::Tiles(id) => if let Some(e) = ent(world, &id) { tilemap::refresh(world, e, &id); },
             Cmd::Motor(id, v) => if let Some(e) = ent(world, &id) { joint::motor(world, e, Some(v)); },
             Cmd::RideHeight(id, h) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { c.ride_height = h.clamp(-0.5, 1.0); },

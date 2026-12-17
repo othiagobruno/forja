@@ -1766,6 +1766,14 @@ pub mod prefs {
     pub const GERAL: &str = "Geral";
     /// `prefs.abrir_ultimo`
     pub const ABRIR_ULTIMO: &str = "Abrir o último projeto ao iniciar";
+    /// `prefs.idioma`
+    pub const IDIOMA: &str = "Idioma do editor";
+    /// `prefs.idioma.dica`
+    pub const IDIOMA_DICA: &str = "Muda na hora. Texto que ainda não tem tradução aparece em português.";
+    /// `prefs.idioma.pt`
+    pub const IDIOMA_PT: &str = "Português";
+    /// `prefs.idioma.en`
+    pub const IDIOMA_EN: &str = "English";
     /// `prefs.aparencia`
     pub const APARENCIA: &str = "Aparência";
     /// `prefs.tamanho_interface`
@@ -2822,6 +2830,10 @@ pub const TODOS: &[(&str, &str)] = &[
     ("prefs.buscar", prefs::BUSCAR),
     ("prefs.geral", prefs::GERAL),
     ("prefs.abrir_ultimo", prefs::ABRIR_ULTIMO),
+    ("prefs.idioma", prefs::IDIOMA),
+    ("prefs.idioma.dica", prefs::IDIOMA_DICA),
+    ("prefs.idioma.pt", prefs::IDIOMA_PT),
+    ("prefs.idioma.en", prefs::IDIOMA_EN),
     ("prefs.aparencia", prefs::APARENCIA),
     ("prefs.tamanho_interface", prefs::TAMANHO_INTERFACE),
     ("prefs.reduzir_movimento", prefs::REDUZIR_MOVIMENTO),

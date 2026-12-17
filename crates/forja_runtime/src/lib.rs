@@ -22,6 +22,7 @@ mod timeline;
 mod fade;
 mod vehicle;
 mod driver;
+mod life;
 pub mod visual;
 
 use avian3d::prelude::*;
@@ -115,7 +116,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
-            .add_plugins((script::plugin, input::plugin, fx::plugin, (vehicle::plugin, driver::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin, rig::plugin, visual::plugin))
+            .add_plugins((script::plugin, input::plugin, fx::plugin, (vehicle::plugin, driver::plugin, life::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin, rig::plugin, visual::plugin))
             .add_plugins(particles::plugin);
     }
 }

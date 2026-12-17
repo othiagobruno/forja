@@ -5,6 +5,7 @@
 use crate::{core::{Blend, EmitShape, ParticlePreset}, *};
 use bevy::{
     asset::RenderAssetUsages,
+    camera::primitives::{Frustum, Sphere},
     core_pipeline::core_3d::{CORE_3D_DEPTH_FORMAT, Transparent3d, TransparentSortingInfo3d},
     ecs::{entity::EntityHashMap, system::{SystemParamItem, lifetimeless::{Read, SRes}}},
     image::Image,
@@ -32,6 +33,10 @@ const NO_FLOOR: f32 = -1.0e9;
 /// Teto de particulas vivas na cena toda e quanto de cada emissor a qualidade deixa sair.
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct Quality { pub scale: f32, pub cap: usize }
+/// Vento da cena em m/s (settings.wind, set_wind no script): leva o que e leve, a chuva entorta.
+#[derive(Resource, Default, Clone, Copy)]
+pub struct Wind(pub Vec3);
+pub fn set_wind(world: &mut World, v: Vec3) { world.insert_resource(Wind(v)); }
 impl Default for Quality { fn default() -> Self { Self::of(if MOBILE { core::Quality::Medium } else { core::Quality::High }) } }
 const MOBILE: bool = cfg!(any(target_os = "android", target_os = "ios"));
 impl Quality {
@@ -57,8 +62,12 @@ pub struct Emitter {
     /// Luz que o efeito solta ao redor (filha do emissor) e o relogio do piscar.
     lamp: Option<Entity>,
     clock: f32,
+    /// Raio que as particulas alcancam (para saber se aparecem na tela); 0 = ainda nao medido.
+    reach: f32,
 }
-struct Layer { def: core::Particles, clock: f32, heat: f32, burst: u32, debt: f32, rng: u32, ps: Vec<P>, inst: Vec<Vec4>, order: Vec<(u32, u32)>, colors: [Vec4; 3], mid: bool, image: Handle<Image>, tex: Option<(u32, u32)>, shade: f32 }
+struct Layer { def: core::Particles, clock: f32, heat: f32, burst: u32, debt: f32, rng: u32, ps: Vec<P>, inst: Vec<Vec4>, order: Vec<(u32, u32)>, colors: [Vec4; 3], mid: bool, image: Handle<Image>, tex: Option<(u32, u32)>, shade: f32,
+    /// Onde particulas de outra camada bateram no chao: nascem aqui no proximo passo (respingo).
+    pending: Vec<(Vec3, u32)>, hits: Vec<Vec3> }
 impl Emitter { fn alive(&self) -> usize { self.layers.iter().map(|l| l.ps.len()).sum() } }
 /// Efeito avulso de emit(id, estilo): some sozinho quando a ultima particula acaba.
 #[derive(Component)]
@@ -71,7 +80,7 @@ pub struct Lamp;
 pub struct Preview;
 
 #[derive(Clone, Copy)]
-struct P { pos: Vec3, vel: Vec3, age: f32, inv: f32, angle: f32, spin: f32, scale: f32, seed: f32 }
+struct P { pos: Vec3, vel: Vec3, age: f32, inv: f32, angle: f32, spin: f32, scale: f32, seed: f32, hit: bool }
 
 /// Desenhos prontos (ponto macio, fumaca, fogo, faisca, gota, bola de fogo), gerados uma vez numa imagem so.
 #[derive(Resource, Clone, Default)]
@@ -156,7 +165,7 @@ fn texel(tile: u32, x: f32, y: f32) -> (f32, f32) {
             let n = fbm(x * 1.8 + 7.3, y * 1.8 + 2.1 - z * 0.8, z * 1.3, 11);
             let fine = fbm(x * 4.0 - 1.3, y * 4.0 - z * 1.5, z * 2.0, 13);
             let mask = smooth(1.0, 0.1, r * (1.0 + 0.12 * z) + (n - 0.5) * (0.7 + 0.3 * z));
-            ((0.62 + 0.45 * (n * 0.7 + fine * 0.3) + 0.08 * y).min(1.0), (mask * (0.45 + 1.1 * n) - 0.3 * z * (1.0 - fine)).clamp(0.0, 1.0))
+            ((0.62 + 0.45 * (n * 0.7 + fine * 0.3) + 0.08 * y).min(1.0), (mask * (0.75 + 0.9 * n) - 0.2 * z * (1.0 - fine)).clamp(0.0, 1.0))
         }
         // Fogo: lingua que sobe ondulando, base redonda e ponta fina que se rasga
         16..=23 => {
@@ -165,7 +174,7 @@ fn texel(tile: u32, x: f32, y: f32) -> (f32, f32) {
             let xs = x - sway;
             let base = if y < -0.55 { (1.0 - ((y + 0.55) / 0.35).powi(2)).max(0.0).sqrt() } else { 1.0 };
             let w = 0.6 * (1.0 - h).max(0.0).powf(0.6) * base * (1.0 - 0.2 * z) + 0.001;
-            let shape = smooth(1.0, 0.45, xs.abs() / w);
+            let shape = smooth(1.0, 0.25, xs.abs() / w);
             let n = fbm(xs * 2.5 + 3.7, y * 1.6 - z * 2.4, z * 1.1, 23);
             let a = shape * smooth(0.15, 0.55, n + 0.75 - h * (0.9 + 0.4 * z));
             ((0.65 + 0.45 * smooth(0.9, 0.1, xs.abs() / w) * (1.0 - 0.4 * h)).min(1.0), a)
@@ -207,13 +216,13 @@ pub fn attach(world: &mut World, e: Entity, id: &str, def: &core::Particles) {
     world.entity_mut(e).insert(em);
 }
 fn emitter(world: &mut World, owner: &str, def: &core::Particles, shot: bool) -> Emitter {
-    let mut defs = vec![def.clone()];
+    let mut defs = vec![def.clone().with_internals()];
     if let Some(p) = def.preset { defs.extend(p.layers().into_iter().skip(1)); }
     let layers = defs.into_iter().enumerate().map(|(i, mut d)| {
         if shot { if d.burst == 0 { d.burst = (d.rate * 0.5).ceil() as u32; } d.rate = 0.0; }
         layer(world, owner, i, d)
     }).collect();
-    Emitter { burst: 0, on: true, owner: owner.into(), layers, floor: NO_FLOOR, lamp: None, clock: 0.0 }
+    Emitter { burst: 0, on: true, owner: owner.into(), layers, floor: NO_FLOOR, lamp: None, clock: 0.0, reach: 0.0 }
 }
 /// Cores linear (inicio, meio, fim), ja com o brilho proprio.
 fn colors(def: &core::Particles) -> [Vec4; 3] {
@@ -227,7 +236,7 @@ fn layer(world: &mut World, owner: &str, i: usize, def: core::Particles) -> Laye
     let shade = if def.image.is_none() && def.blend == Blend::Alpha && matches!(def.texture, core::ParticleTexture::Smoke | core::ParticleTexture::Explosion) { 1.0 } else { 0.0 };
     // Mesma semente do jogo, mesmo resultado (forja run com seed).
     let seed = script::with(world, |s| s.random()).to_bits() ^ owner.bytes().fold(2_166_136_261u32 ^ i as u32, |h, b| (h ^ b as u32).wrapping_mul(16_777_619));
-    Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng: seed | 1, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image, tex, shade, def }
+    Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng: seed | 1, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image, tex, shade, pending: vec![], hits: vec![], def }
 }
 /// emit(id, n): solta n particulas da camada principal do emissor do objeto.
 pub fn burst(world: &mut World, e: Entity, n: u32) { if let Some(mut m) = world.get_mut::<Emitter>(e) { m.burst += n; } }
@@ -273,7 +282,7 @@ fn born(d: &core::Particles, at: Vec3, rot: Quat, floor: f32, r: &mut u32) -> P 
     // Lingua de fogo fica de pe; o resto gira devagar.
     let upright = d.image.is_none() && d.texture == core::ParticleTexture::Fire;
     let (angle, spin) = if upright { ((rnd(r) - 0.5) * 0.5, 0.0) } else { (rnd(r) * TAU, rnd(r) * 2.0 - 1.0) };
-    P { pos, vel: dir * d.speed * (0.75 + 0.5 * rnd(r)), age: 0.0, inv: 1.0 / life, angle, spin, scale: 0.7 + 0.6 * rnd(r), seed: rnd(r) * 100.0 }
+    P { pos, vel: dir * d.speed * (0.75 + 0.5 * rnd(r)), age: 0.0, inv: 1.0 / life, angle, spin, scale: 0.7 + 0.6 * rnd(r), seed: rnd(r) * 100.0, hit: false }
 }
 
 type Sim<'a> = (Entity, &'a mut Emitter, &'a GlobalTransform, Has<Preview>, Has<Shot>);
@@ -306,55 +315,98 @@ fn wheels(e: Entity, g: &GlobalTransform, skid: bool, cars: &Cars, index: &Index
     Some(Source { rot, points })
 }
 type Lights<'w, 's> = (Option<Res<'w, GlobalAmbientLight>>, Query<'w, 's, (&'static DirectionalLight, &'static GlobalTransform)>, Query<'w, 's, (&'static PointLight, &'static GlobalTransform), Without<Lamp>>);
+type Lamps<'w, 's> = Query<'w, 's, (&'static mut PointLight, &'static GlobalTransform), With<Lamp>>;
 /// Luz que chega numa particula transparente (fumaca, poeira, gota), ja com a exposicao da camera:
-/// sem isto ela brilharia sozinha numa cena escura. Conta ambiente, sol e lampadas por perto; sem sombra.
-fn light_at(p: Vec3, (amb, dirs, points): &Lights, exposure: f32) -> Vec3 {
+/// sem isto ela brilharia sozinha numa cena escura. Conta ambiente, sol (com sombra: fumaca atras do predio
+/// fica escura), lampadas e a luz dos efeitos (a fumaca do fogo fica laranja embaixo).
+fn light_at(p: Vec3, (amb, dirs, points): &Lights, lamps: &Lamps, exposure: f32, shadow: impl Fn(Vec3) -> bool) -> Vec3 {
     let lin = |c: Color| { let l = c.to_linear(); Vec3::new(l.red, l.green, l.blue) };
     let mut lux = amb.as_ref().map_or(Vec3::ZERO, |a| lin(a.color) * a.brightness);
     for (d, g) in dirs {
         let high = (-g.forward().y).max(0.0);
-        lux += lin(d.color) * d.illuminance * (0.35 + 0.65 * high) / PI;
+        let shade = if shadow(-g.forward().as_vec3()) { 0.25 } else { 1.0 };
+        lux += lin(d.color) * d.illuminance * (0.35 + 0.65 * high) / PI * shade;
     }
-    for (l, g) in points {
-        let d2 = g.translation().distance_squared(p).max(0.25);
-        if d2 > l.range * l.range { continue; }
+    let mut point = |l: &PointLight, at: Vec3, near: f32| {
+        let d2 = at.distance_squared(p).max(near);
+        if d2 > l.range * l.range || l.intensity <= 0.0 { return; }
         let fade = 1.0 - (d2 / (l.range * l.range)).powi(2);
         lux += lin(l.color) * l.intensity / (4.0 * PI * d2) / PI * fade;
-    }
-    (lux * exposure).min(Vec3::splat(4.0))
+    };
+    for (l, g) in points { point(l, g.translation(), 0.25); }
+    // A luz do proprio efeito nasce dentro dele: conta como se viesse de um metro.
+    for (l, g) in lamps { point(l, g.translation(), 1.0); }
+    (lux * exposure).min(Vec3::splat(3.0))
+}
+/// Quanto do efeito vale a pena soltar pela distancia da camera: cheio ate 25 m, um quarto a 60 m, nada depois de 120 m.
+fn lod(d: f32) -> f32 {
+    if d < 25.0 { 1.0 } else if d < 60.0 { 1.0 - 0.75 * (d - 25.0) / 35.0 } else { (0.25 * (1.0 - (d - 60.0) / 60.0)).max(0.0) }
+}
+/// Raio que as particulas do emissor alcancam, para saber se aparecem na tela.
+fn reach(layers: &[Layer]) -> f32 {
+    layers.iter().map(|l| {
+        let d = &l.def;
+        let life = d.lifetime.max(0.02) * 1.2;
+        let shape = match d.shape { EmitShape::Box => Vec3::from(d.area).length() * 0.5, EmitShape::Point => 0.0, _ => d.radius };
+        let travel = if d.drag > 0.0 { (d.speed / d.drag).min(d.speed * life) } else { d.speed * life };
+        shape + travel + (0.5 * d.gravity.abs() * life * life).min(20.0) + d.size.max(d.size_end) + d.turbulence * life
+    }).fold(1.0, f32::max).min(80.0)
 }
 #[allow(clippy::too_many_arguments)]
 fn simulate(mut cmd: Commands, mut q: Query<Sim>, time: Res<Time<Virtual>>, real: Res<Time<Real>>, edit: Option<Res<EditMode>>, flow: Res<Flow>, k: Res<Quality>,
-    cams: Query<(&GlobalTransform, &Camera, Option<&bevy::camera::Exposure>), With<Camera3d>>, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights, mut lamps: Query<&mut PointLight, With<Lamp>>, cars: Cars, index: Res<Index>, all: Query<&GlobalTransform>) {
+    cams: Query<(&GlobalTransform, &Camera, Option<&bevy::camera::Exposure>, Option<&Frustum>), With<Camera3d>>, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights, mut lamps: Lamps,
+    cars: Cars, index: Res<Index>, all: Query<&GlobalTransform>, wind: Option<Res<Wind>>) {
     let editing = edit.is_some();
     if !editing && !matches!(*flow, Flow::Running) { return; }
     let dt = if editing { real.delta_secs().min(0.1) } else { time.delta_secs() };
-    let cam = cams.iter().find(|(_, c, _)| c.is_active);
-    let eye = cam.map(|(g, _, _)| g.translation());
-    let exposure = cam.and_then(|(_, _, x)| x.copied()).unwrap_or_default().exposure();
+    let cam = cams.iter().find(|(_, c, _, _)| c.is_active);
+    let eye = cam.map(|(g, ..)| g.translation());
+    let exposure = cam.and_then(|(_, _, x, _)| x.copied()).unwrap_or_default().exposure();
+    let wind = wind.map_or(Vec3::ZERO, |w| w.0);
     let mut total: usize = q.iter().map(|x| x.1.alive()).sum();
     let mut counts: Vec<(String, u32)> = vec![];
     for (e, mut em, g, preview, shot) in &mut q {
         if editing && !preview {
             if em.layers.iter().any(|l| !l.ps.is_empty() || !l.inst.is_empty()) { for l in &mut em.layers { l.ps.clear(); l.inst.clear(); l.heat = 0.0; } }
-            if let Some(mut p) = em.lamp.and_then(|x| lamps.get_mut(x).ok()) && p.intensity != 0.0 { p.intensity = 0.0; }
+            if let Some(mut p) = em.lamp.and_then(|x| lamps.get_mut(x).ok()) && p.0.intensity != 0.0 { p.0.intensity = 0.0; }
             continue;
         }
         if dt > 0.0 {
-            // Chao embaixo do emissor: as particulas somem macias nele e, com hit_ground, quicam.
             let at = g.translation();
+            // Longe solta menos; fora da tela solta um quarto e nem monta o desenho. Sem camera (teste), tudo.
+            let (near, seen) = match cam {
+                Some((cg, _, _, f)) if !editing => {
+                    if em.reach <= 0.0 { em.reach = reach(&em.layers); }
+                    let sphere = Sphere { center: at.into(), radius: em.reach };
+                    (lod(cg.translation().distance(at)), f.is_none_or(|f| f.intersects_sphere(&sphere, true)))
+                }
+                _ => (1.0, true),
+            };
+            let kk = Quality { scale: k.scale * near * if seen { 1.0 } else { 0.25 }, cap: k.cap };
+            // Chao embaixo do emissor: as particulas somem macias nele e, com hit_ground, quicam.
             let filter = SpatialQueryFilter::from_excluded_entities([e]);
             em.floor = space.cast_ray(at + Vec3::Y * 0.05, Dir3::NEG_Y, 60.0, true, &filter).map_or(NO_FLOOR, |h| at.y + 0.05 - h.distance);
             // So o que nao tem brilho proprio recebe a luz da cena; a chama da explosao brilha sozinha.
             let lit_layer = |l: &Layer| l.def.blend == Blend::Alpha && l.def.emissive <= 0.0;
-            let lit = em.layers.iter().any(lit_layer).then(|| light_at(at, &lights, exposure));
-            let skid = em.layers.first().is_some_and(|l| l.def.preset == Some(ParticlePreset::TireSmoke));
-            let src = wheels(e, g, skid, &cars, &index, &all).unwrap_or_else(|| { let (_, rot, at) = g.to_scale_rotation_translation(); Source { rot, points: vec![(at, 1.0, Vec3::ZERO)] } });
+            let shadow = |sun: Vec3| Dir3::new(sun).is_ok_and(|d| space.cast_ray(at + sun * 1.5 + Vec3::Y * 0.5, d, 80.0, true, &filter).is_some());
+            let lit = (seen && em.layers.iter().any(lit_layer)).then(|| light_at(at, &lights, &lamps, exposure, shadow));
+            // Nas rodas so o que sai do pneu (fumaca de pneu, poeira, agua); escapamento e o resto saem do objeto.
+            let first = em.layers.first().and_then(|l| l.def.preset);
+            let skid = first == Some(ParticlePreset::TireSmoke);
+            let tyres = matches!(first, None | Some(ParticlePreset::TireSmoke | ParticlePreset::Dust | ParticlePreset::Water));
+            let src = tyres.then(|| wheels(e, g, skid, &cars, &index, &all)).flatten()
+                .unwrap_or_else(|| { let (_, rot, at) = g.to_scale_rotation_translation(); Source { rot, points: vec![(at, 1.0, Vec3::ZERO)] } });
             let Emitter { burst, on, layers, floor, .. } = &mut *em;
-            for (i, l) in layers.iter_mut().enumerate() {
+            for i in 0..layers.len() {
+                let l = &mut layers[i];
                 if i == 0 { l.burst += std::mem::take(burst); }
                 let light = if lit_layer(l) { lit } else { None };
-                step(l, *on, &src, *floor, dt, &k, &mut total, eye, light);
+                step(l, *on, &src, *floor, dt, &kk, &mut total, eye, light, wind, seen);
+                // Respingo: onde esta camada bateu no chao, a camada alvo solta as suas.
+                if let Some((t, n)) = l.def.on_hit && !l.hits.is_empty() {
+                    let hits = std::mem::take(&mut l.hits);
+                    if let Some(tl) = layers.get_mut(t) { tl.pending.extend(hits.into_iter().map(|h| (h, n))); }
+                }
             }
         }
         lamp(&mut cmd, e, &mut em, &mut lamps, dt, &k);
@@ -369,7 +421,7 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, time: Res<Time<Virtual>>, real
 }
 
 /// A luz do efeito segue o brilho da camada principal: a explosao acende e apaga, o fogo pisca.
-fn lamp(cmd: &mut Commands, e: Entity, em: &mut Emitter, lamps: &mut Query<&mut PointLight, With<Lamp>>, dt: f32, k: &Quality) {
+fn lamp(cmd: &mut Commands, e: Entity, em: &mut Emitter, lamps: &mut Lamps, dt: f32, k: &Quality) {
     let Some(main) = em.layers.first() else { return };
     let lumens = main.def.light;
     // Na qualidade baixa a luz extra sai: cada lampada custa no celular.
@@ -379,7 +431,7 @@ fn lamp(cmd: &mut Commands, e: Entity, em: &mut Emitter, lamps: &mut Query<&mut 
         em.lamp = Some(cmd.spawn((PointLight { intensity: 0.0, range, ..default() }, Transform::from_xyz(0.0, 0.4, 0.0), Lamp, ChildOf(e))).id());
         return;
     };
-    let Ok(mut p) = lamps.get_mut(x) else { return };
+    let Ok((mut p, _)) = lamps.get_mut(x) else { return };
     em.clock += dt;
     let t = em.clock;
     let flicker = if main.def.rate > 0.0 { 0.84 + 0.1 * (t * 13.1).sin() + 0.06 * (t * 29.7 + 1.3).sin() } else { 1.0 };
@@ -390,11 +442,18 @@ fn lamp(cmd: &mut Commands, e: Entity, em: &mut Emitter, lamps: &mut Query<&mut 
 }
 
 #[allow(clippy::too_many_arguments)]
-fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality, total: &mut usize, eye: Option<Vec3>, light: Option<Vec3>) {
-    let Layer { def: d, clock, heat, burst, debt, rng, ps, inst, order, colors: [c0, c2, c1], mid, tex, shade, .. } = l;
+fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality, total: &mut usize, eye: Option<Vec3>, light: Option<Vec3>, wind: Vec3, draw: bool) {
+    let Layer { def: d, clock, heat, burst, debt, rng, ps, inst, order, colors: [c0, c2, c1], mid, tex, shade, pending, hits, .. } = l;
     // Camada que espera: as faiscas da explosao saem depois da chama.
     *clock += dt;
     if *clock < d.delay { return; }
+    let max = ((d.max_particles as f32 * k.scale).ceil() as usize).max(1);
+    // Respingo do que bateu no chao na camada de cima.
+    for (at, n) in pending.drain(..) {
+        let n = ((n as f32 * k.scale).ceil() as usize).min(max.saturating_sub(ps.len())).min(k.cap.saturating_sub(*total));
+        for _ in 0..n { ps.push(born(d, at, Quat::IDENTITY, floor, rng)); }
+        *total += n;
+    }
     // Nas rodas, a taxa vale por roda e segue o peso de cada uma; estilo de rajada (poeira) vira taxa.
     let wheel = src.points.len() > 1 || src.points.first().is_some_and(|p| p.2 != Vec3::ZERO);
     let rate = if wheel && d.rate <= 0.0 { d.burst as f32 * 3.0 } else { d.rate };
@@ -403,7 +462,6 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
     let mut n = debt.floor() as usize;
     *debt -= n as f32;
     n += (std::mem::take(burst) as f32 * k.scale).ceil() as usize;
-    let max = ((d.max_particles as f32 * k.scale).ceil() as usize).max(1);
     let n = n.min(max.saturating_sub(ps.len())).min(k.cap.saturating_sub(*total));
     for _ in 0..n {
         // Roda escolhida pelo peso: a que derrapa mais solta mais.
@@ -415,8 +473,12 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
     }
     *total += n;
     let (grav, drag, stretch, turb) = (d.gravity * dt, (1.0 - d.drag * dt).max(0.0), d.stretch, d.turbulence * dt * 3.0);
+    // Com vento, o ar anda: o freio puxa para a velocidade dele, so no plano (a queda continua a mesma).
+    let air = (1.0 - (d.drag.max(0.0) + 0.3) * dt).max(0.0);
+    let windy = wind != Vec3::ZERO;
     let (s0, s1) = (d.size, d.size_end);
     let ground = d.hit_ground && floor > NO_FLOOR;
+    let splash = d.on_hit.is_some();
     inst.clear();
     let mut glow = 0.0;
     let mut i = 0;
@@ -429,11 +491,18 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
             let t = p.age / p.inv + p.seed;
             p.vel += Vec3::new((t * 5.3).sin(), 0.35 * (t * 4.1).sin(), (t * 4.7).cos()) * turb;
         }
-        p.vel *= drag;
+        if windy {
+            p.vel.x = wind.x + (p.vel.x - wind.x) * air;
+            p.vel.z = wind.z + (p.vel.z - wind.z) * air;
+            p.vel.y = wind.y + (p.vel.y - wind.y) * drag;
+        } else {
+            p.vel *= drag;
+        }
         p.pos += p.vel * dt;
         if ground && p.pos.y < floor + 0.01 {
-            // Quica perdendo forca e escorrega com atrito.
+            // Quica perdendo forca e escorrega com atrito; na primeira batida forte, respinga.
             p.pos.y = floor + 0.01;
+            if splash && !p.hit && p.vel.y < -0.8 && hits.len() < 64 { p.hit = true; hits.push(p.pos); }
             p.vel.y = if p.vel.y < -0.4 { -p.vel.y * 0.35 } else { 0.0 };
             p.vel.x *= 0.6;
             p.vel.z *= 0.6;
@@ -444,7 +513,10 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
         let size = (s0 + (s1 - s0) * (1.0 - (1.0 - t) * (1.0 - t))) * p.scale;
         let mut c = if *mid { if t < 0.35 { c0.lerp(*c2, t / 0.35) } else { c2.lerp(*c1, (t - 0.35) / 0.65) } } else { c0.lerp(*c1, t) };
         c.w *= (t / 0.06).min(1.0);
+        if d.blink > 0.0 { let b = 0.5 + 0.5 * (p.age / p.inv * d.blink * TAU + p.seed).sin(); c.w *= b * b; }
         glow += c.w * c.truncate().max_element();
+        i += 1;
+        if !draw { continue; }
         if let Some(l) = light { c = (c.truncate() * l).extend(c.w); }
         // Quadro do desenho pela idade, com o proximo para misturar (sem saltos).
         let (tile, next) = match *tex {
@@ -453,13 +525,12 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
             Some((first, n)) => { let f = t * (n - 1) as f32; let k = f.floor(); (first as f32 + k, (first as f32 + (k + 1.0).min((n - 1) as f32)) + (f - k).min(0.999)) }
         };
         inst.extend([p.pos.extend(size), c, (p.vel * stretch).extend(p.angle), Vec4::new(floor, next, tile, *shade)]);
-        i += 1;
     }
     // Brilho medio, para a luz do efeito: 1 = cheio como no estilo.
     let peak = c0.w.max(c2.w) * c0.truncate().max_element().max(c2.truncate().max_element());
     *heat = glow / peak.max(1e-3) / (d.burst as f32).max(d.rate * d.lifetime).max(1.0) / k.scale.max(0.01);
     // Transparente comum precisa ir de tras para frente; somar luz nao liga para a ordem.
-    if d.blend == Blend::Alpha && ps.len() > 1 && let Some(eye) = eye {
+    if draw && d.blend == Blend::Alpha && ps.len() > 1 && let Some(eye) = eye {
         order.clear();
         order.extend(inst.as_chunks::<4>().0.iter().enumerate().map(|(i, v)| (u32::MAX - v[0].truncate().distance_squared(eye).to_bits(), i as u32)));
         order.sort_unstable();
@@ -587,13 +658,13 @@ mod tests {
     use super::*;
 
     fn layer_of(def: core::Particles, rng: u32) -> Layer {
-        Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image: default(), tex: Some(frames(def.texture)), shade: 0.0, def }
+        Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image: default(), tex: Some(frames(def.texture)), shade: 0.0, pending: vec![], hits: vec![], def }
     }
     fn run(def: core::Particles, secs: f32) -> Layer {
         let mut l = layer_of(def, 7);
         let (mut total, k) = (0, Quality::of(core::Quality::High));
         let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::new(0.0, 1.0, 0.0), 1.0, Vec3::ZERO)] };
-        for _ in 0..(secs * 60.0) as usize { step(&mut l, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, Some(Vec3::new(0.0, 2.0, 8.0)), None); }
+        for _ in 0..(secs * 60.0) as usize { step(&mut l, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, Some(Vec3::new(0.0, 2.0, 8.0)), None, Vec3::ZERO, true); }
         assert_eq!(total, l.ps.len());
         l
     }
@@ -642,7 +713,7 @@ mod tests {
         assert!((270..=300).contains(&n), "{n}");
         let mut l = layer_of(d, 7);
         let (mut total, k) = (0, Quality { scale: 0.25, cap: 50 });
-        for _ in 0..120 { step(&mut l, true, &Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)] }, NO_FLOOR, 1.0 / 60.0, &k, &mut total, None, None); }
+        for _ in 0..120 { step(&mut l, true, &Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)] }, NO_FLOOR, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true); }
         assert!((45..=50).contains(&l.ps.len()), "teto da cena vale mesmo com limite maior: {}", l.ps.len());
     }
     /// Custo da simulacao: `cargo test -p forja_runtime custo_10_mil -- --ignored --nocapture`.
@@ -658,7 +729,7 @@ mod tests {
             let mut tempo = std::time::Duration::ZERO;
             for f in 0..600 {
                 let t = std::time::Instant::now();
-                for l in &mut ls { step(l, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, eye, Some(Vec3::ONE)); }
+                for l in &mut ls { step(l, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, eye, Some(Vec3::ONE), Vec3::ZERO, true); }
                 if f >= 120 { tempo += t.elapsed(); }
             }
             let ms = tempo.as_secs_f64() * 1000.0 / 480.0;

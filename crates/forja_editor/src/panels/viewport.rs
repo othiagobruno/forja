@@ -344,8 +344,11 @@ fn camera_marks(p: &egui::Painter, ed: &Ed, st: &Stage, show: &impl Fn(Vec3) -> 
     let Some(rig) = ed.object().and_then(|o| o.components.camera_rig.as_ref()) else { return };
     let Some(g) = ed.selected.as_ref().and_then(|s| st.index.0.get(s)).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return };
     let stroke = Stroke::new(1.5, tk::INFO.gamma_multiply(0.8));
-    if let (Some(a), Some(b)) = (rig.min, rig.max) {
-        let (a, b) = (Vec3::from(a), Vec3::from(b));
+    if rig.min.is_some() || rig.max.is_some() {
+        // O jogo usa cada canto sozinho: sem o outro, a caixa vai 20 m alem da camera daquele lado.
+        let at = g.translation();
+        let a = rig.min.map(Vec3::from).unwrap_or_else(|| at.min(rig.max.map_or(at, Vec3::from)) - Vec3::splat(20.0));
+        let b = rig.max.map(Vec3::from).unwrap_or_else(|| at.max(rig.min.map_or(at, Vec3::from)) + Vec3::splat(20.0));
         let c = |i: usize| Vec3::new(if i & 1 == 0 { a.x } else { b.x }, if i & 2 == 0 { a.y } else { b.y }, if i & 4 == 0 { a.z } else { b.z });
         for (i, j) in [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)] {
             if let (Some(x), Some(y)) = (show(c(i)), show(c(j))) { p.extend(egui::Shape::dashed_line(&[x, y], stroke, 6.0, 4.0)); }
