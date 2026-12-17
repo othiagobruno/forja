@@ -459,8 +459,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("light_flicker", |s, id: &str, force: Dynamic, speed: Dynamic| -> () { s.obj(id)?; let (f, v) = (num(&force)?, num(&speed)?); s.cmds.push(Cmd::Flicker(id.into(), core::Flicker::Torch, f, v)); Ok(()) });
     f!("light_flicker", |s, id: &str, force: Dynamic, speed: Dynamic, kind: &str| -> () {
         s.obj(id)?;
-        let k = match kind { "tocha" | "torch" => core::Flicker::Torch, "pulsar" | "pulse" => core::Flicker::Pulse, "falhando" | "broken" => core::Flicker::Broken,
-            _ => return Err(format!("jeito '{kind}' nao existe; use tocha, pulsar ou falhando").into()) };
+        let k = match kind { "tocha" | "torch" => core::Flicker::Torch, "pulsar" | "pulse" => core::Flicker::Pulse, "falhando" | "broken" => core::Flicker::Broken, "giroflex" | "siren" => core::Flicker::Siren,
+            _ => return Err(format!("jeito '{kind}' nao existe; use tocha, pulsar, falhando ou giroflex").into()) };
         let (f, v) = (num(&force)?, num(&speed)?);
         s.cmds.push(Cmd::Flicker(id.into(), k, f, v));
         Ok(())

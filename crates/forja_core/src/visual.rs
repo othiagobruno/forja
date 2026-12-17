@@ -28,6 +28,8 @@ pub enum Flicker {
     Pulse,
     /// Lampada com defeito: apaga de vez em quando
     Broken,
+    /// Giroflex de policia: duas piscadas rapidas por ciclo. Duas luzes com flicker_offset 0 e 0,5 se revezam
+    Siren,
 }
 
 /// Nivel de qualidade dos efeitos. No celular o padrao e medium.
@@ -63,17 +65,20 @@ pub enum VisualPreset {
     Proprio,
     Dia,
     PorDoSol,
+    /// Sol baixo e dourado, antes do por do sol: bom para perseguicao e cenas de acao
+    FimDeTarde,
     Noite,
     Retro,
 }
 impl VisualPreset {
-    pub const ALL: [Self; 5] = [Self::Proprio, Self::Dia, Self::PorDoSol, Self::Noite, Self::Retro];
+    pub const ALL: [Self; 6] = [Self::Proprio, Self::Dia, Self::PorDoSol, Self::FimDeTarde, Self::Noite, Self::Retro];
     /// Aceita "pôr do sol", "por_do_sol", "Pôr do Sol", "retrô"...
     pub fn from_name(s: &str) -> Option<Self> {
         match fold(s).replace([' ', '-'], "_").as_str() {
             "proprio" | "do_meu_jeito" | "neutro" => Some(Self::Proprio),
             "dia" | "day" => Some(Self::Dia),
-            "por_do_sol" | "sunset" | "entardecer" => Some(Self::PorDoSol),
+            "por_do_sol" | "sunset" => Some(Self::PorDoSol),
+            "fim_de_tarde" | "entardecer" | "golden_hour" | "tarde" => Some(Self::FimDeTarde),
             "noite" | "night" => Some(Self::Noite),
             "retro" => Some(Self::Retro),
             _ => None,
@@ -81,7 +86,7 @@ impl VisualPreset {
     }
     /// Hora do sol que combina com o estilo (para `set_visual` mudar o clima inteiro).
     pub fn hour(self) -> Option<f32> {
-        match self { Self::Dia => Some(13.0), Self::PorDoSol => Some(17.6), Self::Noite => Some(23.0), Self::Retro => Some(16.0), Self::Proprio => None }
+        match self { Self::Dia => Some(13.0), Self::PorDoSol => Some(17.6), Self::FimDeTarde => Some(16.9), Self::Noite => Some(23.0), Self::Retro => Some(16.0), Self::Proprio => None }
     }
     /// Valores do estilo.
     pub fn look(self) -> Look {
@@ -91,6 +96,8 @@ impl VisualPreset {
             Self::Dia => Look { tonemapping: Tonemap::Film, bloom_intensity: 0.04, saturation: 1.1, contrast: 1.08, temperature: 0.05, vignette: 0.15, ..n },
             Self::PorDoSol => Look { tonemapping: Tonemap::Film, exposure: 0.5, bloom_intensity: 0.2, saturation: 1.1, contrast: 1.03, temperature: 0.3,
                 vignette: 0.35, ..n },
+            Self::FimDeTarde => Look { tonemapping: Tonemap::Film, exposure: 0.25, bloom_intensity: 0.15, saturation: 1.12, contrast: 1.05, temperature: 0.2,
+                vignette: 0.3, ..n },
             Self::Noite => Look { tonemapping: Tonemap::Aces, exposure: 1.2, bloom_intensity: 0.3, saturation: 0.85, contrast: 1.0, temperature: -0.25,
                 vignette: 0.45, ..n },
             Self::Retro => Look { tonemapping: Tonemap::Reinhard, exposure: 0.2, bloom_intensity: 0.12, saturation: 0.7, contrast: 1.06, temperature: 0.25,
@@ -278,6 +285,8 @@ pub fn flicker(kind: Flicker, t: f32, speed: f32, amount: f32, seed: f32) -> f32
             0.5 + 0.5 * n
         }
         Flicker::Pulse => 0.5 - 0.5 * (t * w + seed).cos(),
+        // Sem semente: luzes do mesmo carro precisam ficar no compasso (o flicker_offset desencontra).
+        Flicker::Siren => { let f = (t * speed.max(0.0)).rem_euclid(1.0); if f < 0.11 || (0.19..0.30).contains(&f) { 0.0 } else { 1.0 } }
         Flicker::Broken => {
             let x = t * speed.max(0.0);
             let slot = x.floor();
@@ -355,6 +364,7 @@ mod tests {
         assert_eq!(VisualPreset::from_name("Pôr do sol"), Some(VisualPreset::PorDoSol));
         assert_eq!(VisualPreset::from_name("retrô"), Some(VisualPreset::Retro));
         assert_eq!(VisualPreset::from_name("noite"), Some(VisualPreset::Noite));
+        assert_eq!(VisualPreset::from_name("Fim de tarde"), Some(VisualPreset::FimDeTarde));
         assert_eq!(VisualPreset::from_name("x"), None);
         assert_eq!(Quality::from_name("Média"), Some(Quality::Medium));
         assert!(Quality::Low < Quality::Medium && Quality::Medium < Quality::High);
@@ -362,7 +372,7 @@ mod tests {
 
     #[test]
     fn piscar_fica_entre_os_limites() {
-        for k in [Flicker::Torch, Flicker::Pulse, Flicker::Broken] {
+        for k in [Flicker::Torch, Flicker::Pulse, Flicker::Broken, Flicker::Siren] {
             let v: Vec<f32> = (0..600).map(|i| flicker(k, i as f32 / 60.0, 3.0, 0.5, seed("tocha"))).collect();
             assert!(v.iter().all(|x| (0.5..=1.0 + 1e-6).contains(x)), "{k:?}");
             assert!(v.iter().any(|x| *x < 0.9), "{k:?} varia");
@@ -371,4 +381,15 @@ mod tests {
         assert_eq!(flicker(Flicker::Torch, 1.3, 3.0, 0.0, 0.0), 1.0, "variacao 0 = parado");
         assert_ne!(seed("a"), seed("b"));
     }
+
+    #[test]
+    fn giroflex_pisca_duas_vezes_e_reveza() {
+        let at = |t: f32, off: f32| flicker(Flicker::Siren, t + off / 2.0, 2.0, 1.0, 0.0);
+        // Ciclo de 0,5 s: duas piscadas no comeco, apagada no resto.
+        let on: Vec<bool> = (0..50).map(|i| at(i as f32 / 100.0, 0.0) > 0.5).collect();
+        let flashes = on.windows(2).filter(|w| !w[0] && w[1]).count() + on[0] as usize;
+        assert_eq!(flashes, 2);
+        assert!((0..100).all(|i| { let t = i as f32 / 100.0; !(at(t, 0.0) > 0.5 && at(t, 0.5) > 0.5) }), "vermelho e azul nunca acesos juntos");
+    }
+
 }

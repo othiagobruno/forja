@@ -387,7 +387,8 @@ pub struct Light {
     /// Segundos para passar um dia inteiro (com time_of_day). 0 = a hora fica parada
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub day_seconds: f32,
-    /// Luz que pisca: torch (tocha), pulse (pulsar) ou broken (falhando)
+    /// Luz que pisca: torch (tocha), pulse (pulsar), broken (falhando) ou siren (giroflex). Uma malha com brilho
+    /// (emissive) no mesmo objeto pisca junto
     #[serde(default, skip_serializing_if = "is_default")]
     pub flicker: Flicker,
     /// Vezes por segundo que a luz pisca
@@ -396,6 +397,9 @@ pub struct Light {
     /// Quanto a luz cai ao piscar: 0 = parada, 1 = apaga de vez
     #[serde(default = "half", skip_serializing_if = "is_half")]
     pub flicker_amount: f32,
+    /// Atraso no ciclo do piscar, de 0 a 1: no giroflex, vermelho com 0 e azul com 0,5 se revezam
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub flicker_offset: f32,
 }
 fn range() -> f32 { 20.0 }
 fn is_zero_f(v: &f32) -> bool { *v == 0.0 }

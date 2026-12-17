@@ -26,7 +26,7 @@ impl Default for QualityLevel {
 pub struct SunClock { pub hour: f32, pub hours_per_sec: f32, azimuth: f32, color: LinearRgba, intensity: f32 }
 /// Luz que pisca. `base` e a forca sem o piscar: quem anima a forca (tween) muda `base`, e o piscar vai por cima.
 #[derive(Component, Clone, Debug)]
-pub struct Flick { kind: Flicker, speed: f32, amount: f32, seed: f32, pub base: f32 }
+pub struct Flick { kind: Flicker, speed: f32, amount: f32, seed: f32, offset: f32, pub base: f32, glow: Option<(Handle<StandardMaterial>, LinearRgba)> }
 /// Sol que aponta da posicao do objeto para um ponto: mover o objeto muda a direcao da luz.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct SunTarget(pub Vec3);
@@ -137,7 +137,8 @@ pub fn light(world: &mut World, e: Entity, l: &core::Light, id: &str, rotation: 
         pose_sun(&mut w);
         if let Some(sc) = world.get_resource::<script::Scripts>() { sc.shared.lock().unwrap().hour = Some(h.rem_euclid(24.0)); }
     } else if l.flicker != Flicker::None {
-        w.insert(Flick { kind: l.flicker, speed: l.flicker_speed, amount: l.flicker_amount, seed: look::seed(id), base: l.intensity });
+        let glow = own_glow(world, e);
+        world.entity_mut(e).insert(Flick { kind: l.flicker, speed: l.flicker_speed, amount: l.flicker_amount, seed: look::seed(id), offset: l.flicker_offset, base: l.intensity, glow });
     }
     world.resource_mut::<SkyState>().dirty = true;
 }
@@ -181,14 +182,29 @@ fn clock(mut q: Query<(Entity, &mut SunClock)>, time: Res<Time<Virtual>>, mut st
     }
 }
 
+/// Malha com brilho no mesmo objeto da luz que pisca: ganha um material so dela, para piscar junto sem
+/// mexer nos outros objetos que dividem o material. None quando nao tem malha ou brilho.
+fn own_glow(world: &mut World, e: Entity) -> Option<(Handle<StandardMaterial>, LinearRgba)> {
+    let h = world.get::<MeshMaterial3d<StandardMaterial>>(e)?.0.clone();
+    let mut mats = world.get_resource_mut::<Assets<StandardMaterial>>()?;
+    let m = mats.get(&h)?.clone();
+    if m.emissive == LinearRgba::BLACK { return None; }
+    let base = m.emissive;
+    let mine = mats.add(m);
+    world.entity_mut(e).insert(MeshMaterial3d(mine.clone()));
+    Some((mine, base))
+}
+
 type Lamp<'a> = (&'a Flick, Option<&'a mut PointLight>, Option<&'a mut SpotLight>, Option<&'a mut DirectionalLight>);
-fn flicker(mut q: Query<Lamp>, time: Res<Time<Virtual>>) {
+fn flicker(mut q: Query<Lamp>, time: Res<Time<Virtual>>, mut mats: ResMut<Assets<StandardMaterial>>) {
     let t = time.elapsed_secs();
     for (f, p, s, d) in &mut q {
-        let v = f.base * look::flicker(f.kind, t, f.speed, f.amount, f.seed);
+        let k = look::flicker(f.kind, t + f.offset / f.speed.max(0.01), f.speed, f.amount, f.seed);
+        let v = f.base * k;
         if let Some(mut p) = p { p.intensity = v; }
         if let Some(mut s) = s { s.intensity = v; }
         if let Some(mut d) = d { d.illuminance = v; }
+        if let Some((h, e)) = &f.glow && let Some(mut m) = mats.get_mut(h) { m.emissive = *e * k; }
     }
 }
 
@@ -338,17 +354,20 @@ pub fn set_visual(world: &mut World, v: Visual, with_hour: bool) {
 
 /// Liga, muda ou desliga (`amount` 0) o piscar de uma luz.
 pub fn set_flicker(world: &mut World, e: Entity, kind: Flicker, speed: f32, amount: f32) {
-    let base = world.get::<Flick>(e).map(|f| f.base)
+    let old = world.get::<Flick>(e).cloned();
+    let base = old.as_ref().map(|f| f.base)
         .or_else(|| world.get::<PointLight>(e).map(|l| l.intensity)).or_else(|| world.get::<SpotLight>(e).map(|l| l.intensity));
     let Some(base) = base else { return };
     let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
-    let mut w = world.entity_mut(e);
     if kind == Flicker::None || amount <= 0.0 {
+        let mut w = world.entity_mut(e);
         w.remove::<Flick>();
         if let Some(mut p) = w.get_mut::<PointLight>() { p.intensity = base; }
         if let Some(mut s) = w.get_mut::<SpotLight>() { s.intensity = base; }
+        if let Some((h, c)) = old.and_then(|f| f.glow) && let Some(mut m) = world.resource_mut::<Assets<StandardMaterial>>().get_mut(&h) { m.emissive = c; }
     } else {
-        w.insert(Flick { kind, speed, amount, seed: look::seed(&id), base });
+        let (offset, glow) = match old { Some(f) => (f.offset, f.glow), None => (0.0, own_glow(world, e)) };
+        world.entity_mut(e).insert(Flick { kind, speed, amount, seed: look::seed(&id), offset, base, glow });
     }
 }
 
@@ -370,7 +389,7 @@ mod tests {
         w.insert_resource(QualityLevel(Quality::High));
         let e = w.spawn((Transform::default(), DirectionalLight { illuminance: 10_000.0, ..default() })).id();
         let l = core::Light { kind: core::LightKind::Directional, color: "#ffffff".into(), intensity: 10_000.0, range: 20.0, angle: 45.0, shadows: true,
-            target: None, time_of_day: Some(17.6), day_seconds: 0.0, flicker: Flicker::None, flicker_speed: 4.0, flicker_amount: 0.5 };
+            target: None, time_of_day: Some(17.6), day_seconds: 0.0, flicker: Flicker::None, flicker_speed: 4.0, flicker_amount: 0.5, flicker_offset: 0.0 };
         light(&mut w, e, &l, "sol", [0.0; 3]);
         let d = w.get::<DirectionalLight>(e).unwrap();
         let c = d.color.to_linear();
@@ -389,7 +408,7 @@ mod tests {
         let mut app = App::new();
         app.add_systems(PostUpdate, aim);
         let l = core::Light { kind: core::LightKind::Directional, color: "#ffffff".into(), intensity: 10_000.0, range: 20.0, angle: 45.0, shadows: true,
-            target: None, time_of_day: None, day_seconds: 0.0, flicker: Flicker::None, flicker_speed: 4.0, flicker_amount: 0.5 };
+            target: None, time_of_day: None, day_seconds: 0.0, flicker: Flicker::None, flicker_speed: 4.0, flicker_amount: 0.5, flicker_offset: 0.0 };
         assert_eq!(sun_target(&l, [0.0; 3]), Some(Vec3::ZERO), "sem rotacao, aponta para o centro");
         assert_eq!(sun_target(&l, [-50.0, 30.0, 0.0]), None, "cena antiga com rotacao continua igual");
         assert_eq!(sun_target(&core::Light { target: Some([1.0, 0.0, 2.0]), ..l.clone() }, [-50.0, 30.0, 0.0]), Some(Vec3::new(1.0, 0.0, 2.0)));
@@ -401,6 +420,25 @@ mod tests {
         app.update();
         let f = app.world().get::<Transform>(e).unwrap().forward();
         assert!(f.x > 0.6 && f.y < -0.6, "movido para -X, a luz vai para +X: {f:?}");
+    }
+
+
+    /// Giroflex: a malha com brilho pisca junto, sem mexer nos outros objetos do mesmo material.
+    #[test]
+    fn brilho_da_malha_pisca_com_a_luz() {
+        let mut w = World::new();
+        w.init_resource::<Assets<StandardMaterial>>();
+        let shared = w.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial { emissive: LinearRgba::rgb(5.0, 0.0, 0.0), ..default() });
+        let other = w.spawn(MeshMaterial3d(shared.clone())).id();
+        let e = w.spawn((Transform::default(), PointLight::default(), MeshMaterial3d(shared.clone()))).id();
+        let l = core::Light { kind: core::LightKind::Point, color: "#ff0000".into(), intensity: 1000.0, range: 10.0, angle: 45.0, shadows: false,
+            target: None, time_of_day: None, day_seconds: 0.0, flicker: Flicker::Siren, flicker_speed: 2.0, flicker_amount: 1.0, flicker_offset: 0.5 };
+        light(&mut w, e, &l, "giro", [0.0; 3]);
+        let mine = w.get::<MeshMaterial3d<StandardMaterial>>(e).unwrap().0.clone();
+        assert_ne!(mine, shared, "material proprio");
+        assert_eq!(w.get::<MeshMaterial3d<StandardMaterial>>(other).unwrap().0, shared, "o outro objeto continua no material dividido");
+        let f = w.get::<Flick>(e).unwrap();
+        assert_eq!((f.offset, f.glow.as_ref().map(|g| g.1)), (0.5, Some(LinearRgba::rgb(5.0, 0.0, 0.0))));
     }
 
 }

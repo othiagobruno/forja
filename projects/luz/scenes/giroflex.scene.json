@@ -1,0 +1,1042 @@
+{
+ "settings": {
+  "sky_color": "#6f9fd0",
+  "horizon_color": "#f3d2a6",
+  "ambient_color": "#ffffff",
+  "ambient_brightness": 180,
+  "fog_end": 140,
+  "fog_start": 30,
+  "sky": "gradient",
+  "ambient_from_sky": true
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    5.5,
+    3.6,
+    9.5
+   ],
+   "components": {
+    "camera": {
+     "fov": 50
+    },
+    "visual": {
+     "preset": "fim_de_tarde"
+    }
+   },
+   "rotation": [
+    -14,
+    28,
+    0
+   ]
+  },
+  {
+   "id": "sol",
+   "position": [
+    0,
+    20,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "color": "#fff4e0",
+     "intensity": 9000,
+     "shadows": true,
+     "time_of_day": 16.9
+    }
+   },
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "rua",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      16,
+      1,
+      200
+     ],
+     "color": "#5a5e66",
+     "roughness": 0.9
+    }
+   }
+  },
+  {
+   "id": "calcada_e",
+   "position": [
+    -9.5,
+    0.08,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      3,
+      0.16,
+      200
+     ],
+     "color": "#9c958a",
+     "roughness": 0.9
+    }
+   }
+  },
+  {
+   "id": "calcada_d",
+   "position": [
+    9.5,
+    0.08,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      3,
+      0.16,
+      200
+     ],
+     "color": "#9c958a",
+     "roughness": 0.9
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "position": [
+    0,
+    -0.02,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      200,
+      1,
+      200
+     ],
+     "color": "#6d7a4f",
+     "roughness": 0.95
+    }
+   }
+  },
+  {
+   "id": "faixa-8",
+   "position": [
+    0,
+    0.01,
+    -48
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa-7",
+   "position": [
+    0,
+    0.01,
+    -42
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa-6",
+   "position": [
+    0,
+    0.01,
+    -36
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa-5",
+   "position": [
+    0,
+    0.01,
+    -30
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa-4",
+   "position": [
+    0,
+    0.01,
+    -24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa-3",
+   "position": [
+    0,
+    0.01,
+    -18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa-2",
+   "position": [
+    0,
+    0.01,
+    -12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa-1",
+   "position": [
+    0,
+    0.01,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa0",
+   "position": [
+    0,
+    0.01,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa1",
+   "position": [
+    0,
+    0.01,
+    6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa2",
+   "position": [
+    0,
+    0.01,
+    12
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa3",
+   "position": [
+    0,
+    0.01,
+    18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa4",
+   "position": [
+    0,
+    0.01,
+    24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa5",
+   "position": [
+    0,
+    0.01,
+    30
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa6",
+   "position": [
+    0,
+    0.01,
+    36
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa7",
+   "position": [
+    0,
+    0.01,
+    42
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "faixa8",
+   "position": [
+    0,
+    0.01,
+    48
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.25,
+      0.02,
+      3
+     ],
+     "color": "#e8e2c8",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "predio_e0",
+   "position": [
+    -15,
+    3.0,
+    -40
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      9
+     ],
+     "color": "#c9a27e",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_d0",
+   "position": [
+    15,
+    2.5,
+    -35
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      5,
+      9
+     ],
+     "color": "#8f6f5a",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_e1",
+   "position": [
+    -15,
+    4.5,
+    -28
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      9,
+      9
+     ],
+     "color": "#a8b4c2",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_d1",
+   "position": [
+    15,
+    5.0,
+    -23
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      10,
+      9
+     ],
+     "color": "#b9c9b0",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_e2",
+   "position": [
+    -15,
+    6.0,
+    -16
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      12,
+      9
+     ],
+     "color": "#d6c7a1",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_d2",
+   "position": [
+    15,
+    2.5,
+    -11
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      5,
+      9
+     ],
+     "color": "#c98f6b",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_e3",
+   "position": [
+    -15,
+    3.0,
+    -4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      9
+     ],
+     "color": "#8f6f5a",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_d3",
+   "position": [
+    15,
+    5.0,
+    1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      10,
+      9
+     ],
+     "color": "#c9a27e",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_e4",
+   "position": [
+    -15,
+    4.5,
+    8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      9,
+      9
+     ],
+     "color": "#b9c9b0",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_d4",
+   "position": [
+    15,
+    2.5,
+    13
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      5,
+      9
+     ],
+     "color": "#a8b4c2",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_e5",
+   "position": [
+    -15,
+    6.0,
+    20
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      12,
+      9
+     ],
+     "color": "#c98f6b",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_d5",
+   "position": [
+    15,
+    5.0,
+    25
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      10,
+      9
+     ],
+     "color": "#d6c7a1",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_e6",
+   "position": [
+    -15,
+    3.0,
+    32
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      9
+     ],
+     "color": "#c9a27e",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "predio_d6",
+   "position": [
+    15,
+    2.5,
+    37
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      5,
+      9
+     ],
+     "color": "#8f6f5a",
+     "roughness": 0.85
+    }
+   }
+  },
+  {
+   "id": "viatura",
+   "position": [
+    0,
+    0.55,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.9,
+      0.7,
+      4.4
+     ],
+     "color": "#f2f2f2",
+     "roughness": 0.35,
+     "metallic": 0.3
+    }
+   },
+   "rotation": [
+    0,
+    8,
+    0
+   ]
+  },
+  {
+   "id": "viatura_cabine",
+   "position": [
+    0,
+    0.65,
+    -0.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.7,
+      0.6,
+      2.2
+     ],
+     "color": "#1b2a4a",
+     "roughness": 0.2,
+     "metallic": 0.5
+    }
+   },
+   "parent": "viatura"
+  },
+  {
+   "id": "viatura_barra",
+   "position": [
+    0,
+    1.0,
+    -0.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.2,
+      0.1,
+      0.3
+     ],
+     "color": "#222222",
+     "roughness": 0.5
+    }
+   },
+   "parent": "viatura"
+  },
+  {
+   "id": "giro_vermelho",
+   "position": [
+    -0.35,
+    1.12,
+    -0.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.45,
+      0.14,
+      0.25
+     ],
+     "color": "#ff2a2a",
+     "roughness": 0.3,
+     "emissive": 30.0
+    },
+    "light": {
+     "kind": "point",
+     "color": "#ff2a2a",
+     "intensity": 150000,
+     "range": 14,
+     "flicker": "siren",
+     "flicker_speed": 1.6,
+     "flicker_amount": 1.0,
+     "flicker_offset": 0.0
+    }
+   },
+   "parent": "viatura"
+  },
+  {
+   "id": "giro_azul",
+   "position": [
+    0.35,
+    1.12,
+    -0.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.45,
+      0.14,
+      0.25
+     ],
+     "color": "#2a5bff",
+     "roughness": 0.3,
+     "emissive": 30.0
+    },
+    "light": {
+     "kind": "point",
+     "color": "#2a5bff",
+     "intensity": 150000,
+     "range": 14,
+     "flicker": "siren",
+     "flicker_speed": 1.6,
+     "flicker_amount": 1.0,
+     "flicker_offset": 0.5
+    }
+   },
+   "parent": "viatura"
+  },
+  {
+   "id": "roda-0.95-1.4",
+   "position": [
+    -0.95,
+    -0.3,
+    -1.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.3,
+      0.7
+     ],
+     "color": "#111111",
+     "roughness": 0.8
+    }
+   },
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "parent": "viatura"
+  },
+  {
+   "id": "roda-0.951.4",
+   "position": [
+    -0.95,
+    -0.3,
+    1.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.3,
+      0.7
+     ],
+     "color": "#111111",
+     "roughness": 0.8
+    }
+   },
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "parent": "viatura"
+  },
+  {
+   "id": "roda0.95-1.4",
+   "position": [
+    0.95,
+    -0.3,
+    -1.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.3,
+      0.7
+     ],
+     "color": "#111111",
+     "roughness": 0.8
+    }
+   },
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "parent": "viatura"
+  },
+  {
+   "id": "roda0.951.4",
+   "position": [
+    0.95,
+    -0.3,
+    1.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.3,
+      0.7
+     ],
+     "color": "#111111",
+     "roughness": 0.8
+    }
+   },
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "parent": "viatura"
+  },
+  {
+   "id": "carro",
+   "position": [
+    -2.5,
+    0.5,
+    -14
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.8,
+      0.6,
+      4.0
+     ],
+     "color": "#e0442f",
+     "roughness": 0.3,
+     "metallic": 0.4
+    }
+   },
+   "rotation": [
+    0,
+    -5,
+    0
+   ]
+  },
+  {
+   "id": "carro_cabine",
+   "position": [
+    0,
+    0.55,
+    0.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.6,
+      0.5,
+      2.0
+     ],
+     "color": "#222831",
+     "roughness": 0.2,
+     "metallic": 0.6
+    }
+   },
+   "parent": "carro"
+  }
+ ]
+}

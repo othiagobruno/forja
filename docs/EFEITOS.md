@@ -88,3 +88,29 @@ sol movido de lado: `sol_alvo_direita.jpg` e `sol_alvo_esquerda.jpg` (a sombra t
   Por isso a cena de prova usa degradê. Próximo passo: compensar a exposição quando a atmosfera estiver ligada.
 - A cúpula do degradê tem 800 m de raio: o que estiver mais longe que isso some atrás do céu.
 - Prévia do visual na aba Cena e os campos do inspetor: Fernanda (`visual::camera` é pública para a câmera do editor).
+
+## Perseguição: giroflex e fim de tarde (Júlio), 17/12
+- **Giroflex**: `flicker: "siren"` faz duas piscadas rápidas por ciclo. Duas luzes no mesmo carro, uma com
+  `flicker_offset: 0` (vermelha) e outra com `0.5` (azul), se revezam e nunca acendem juntas. A malha com brilho
+  (`emissive`) no mesmo objeto da luz pisca junto, com um material só dela. No script:
+  `light_flicker(id, 1, 1.6, "giroflex")`.
+- **Fim de tarde**: estilo `fim_de_tarde` do visual (sol às 16,9, dourado, brilho 0,15). `set_visual("fim_de_tarde")`
+  leva o sol junto. Para a rua ficar no sol, gire o sol (rotação Y) para ele se pôr no sentido da rua.
+- **Custo** (debug, sem janela, 1080x1920, cena `projects/luz` `giroflex`, p50): sem as luzes 6,3/5,8 ms (média/alta),
+  com o giroflex 4,5/6,4 ms. A diferença fica dentro do ruído, e a memória não muda (~223 MB). São 2 luzes sem sombra por viatura.
+- Fotos: `docs/img/efeitos/giroflex_vermelho.jpg` e `giroflex_azul.jpg`; 40 quadros seguidos em
+  `/Users/thiago/OpenBot/Shared/forja/perseguicao/luz/giroflex_40_quadros.png`.
+
+Receita da viatura (filhos do objeto do carro):
+```json
+{"id": "giro_vermelho", "parent": "viatura", "position": [-0.35, 1.12, -0.2],
+ "components": {"mesh": {"shape": "box", "size": [0.45, 0.14, 0.25], "color": "#ff2a2a", "roughness": 0.3, "emissive": 30},
+   "light": {"kind": "point", "color": "#ff2a2a", "intensity": 150000, "range": 14,
+     "flicker": "siren", "flicker_speed": 1.6, "flicker_amount": 1.0, "flicker_offset": 0.0}}},
+{"id": "giro_azul", "parent": "viatura", "position": [0.35, 1.12, -0.2],
+ "components": {"mesh": {"shape": "box", "size": [0.45, 0.14, 0.25], "color": "#2a5bff", "roughness": 0.3, "emissive": 30},
+   "light": {"kind": "point", "color": "#2a5bff", "intensity": 150000, "range": 14,
+     "flicker": "siren", "flicker_speed": 1.6, "flicker_amount": 1.0, "flicker_offset": 0.5}}}
+```
+Cena: `"sky": "gradient"`, `"horizon_color": "#f3d2a6"`, `"fog_start": 30`, `"fog_end": 140`, `"ambient_from_sky": true`;
+sol `time_of_day: 16.9`; câmera com `"visual": {"preset": "fim_de_tarde"}`.
