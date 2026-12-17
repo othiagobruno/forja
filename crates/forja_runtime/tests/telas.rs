@@ -1,6 +1,6 @@
-//! Prova das telas (testes/telas, cena loja), sem janela, igual a `forja run`: a lista de 80 itens rola com o dedo
+//! Prova das telas (testes/telas, cena lista_e_abas), sem janela, igual a `forja run`: a lista de 80 itens rola com o dedo
 //! e com inercia, o bot rola ate o item 60 e toca no botao dele, troca de aba, digita num campo, abre e fecha um
-//! painel de pausa animado, e o painel da loja segura o toque no botao que esta atras dele.
+//! painel de pausa animado, e o painel da janela segura o toque no botao que esta atras dele.
 //! Se quebrar, rode o mesmo roteiro pela CLI e leia o relatorio:
 //!   forja -p testes/telas run "$(cat crates/forja_runtime/tests/telas_plan.json)"
 use forja_core::RunPlan;
@@ -16,7 +16,7 @@ fn copy_dir(from: &Path, to: &Path) {
 }
 
 #[test]
-fn loja_rola_toca_digita_e_pausa() {
+fn lista_rola_toca_digita_e_pausa() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testes/telas");
     let plan: RunPlan = serde_json::from_str(include_str!("telas_plan.json")).expect("telas_plan.json invalido");
     let tmp = std::env::temp_dir().join(format!("forja-telas-{}", std::process::id()));

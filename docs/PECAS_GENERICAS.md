@@ -12,7 +12,7 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 
 | # | Peça genérica | Dono | Estado |
 |---|---|---|---|
-| 1 | Telas: `image` (9 fatias), `panel`, `list` com rolagem, `text_field`, `tabs`, mostrar/esconder grupos, tween de itens | André | pronto (prova `testes/telas` cena loja); falta a pausa do mundo e o teclado do celular |
+| 1 | Telas: `image` (9 fatias), `panel`, `list` com rolagem, `text_field`, `tabs`, mostrar/esconder grupos, tween de itens | André | pronto (prova `testes/telas` cena lista_e_abas, com pausa do mundo, roda do mouse e barra de rolagem); falta o teclado do celular (ponte nativa do Mateus) |
 | 2 | Montar telas arrastando no editor | Fernanda | arrastar com o jogo parado ou em pausa pronto (fb2be06); com o jogo rodando a fazer |
 | 3 | Estilos e temas de tela como arquivos do projeto (`styles/*.json`); biblioteca neutra que o editor copia para o projeto | Yasmin | pronto (prova `testes/telas` cena estilos, fotos aprovadas pela Lara; `docs/KIT_TELAS.md`); falta `make leve` do editor parado (abre janela) |
 | 4 | Material completo e por parte do modelo (cor, metálico, aspereza, verniz, emissivo, tingido, textura, máscara), trocado pelo script por nó ou material do `.glb`; luzes como componentes normais presas a nós | Júlio | pronto |

@@ -48,7 +48,26 @@ impl Hits {
 }
 
 #[derive(Component)]
-pub(crate) struct ListView { def: core::List, data: Option<Vec<serde_json::Value>>, scroll: f32, vel: f32, held: bool, rows: BTreeMap<usize, Entity>, track: Entity, dirty: bool, tapped: Option<usize> }
+pub(crate) struct ListView {
+    def: core::List, data: Option<Vec<serde_json::Value>>, scroll: f32, vel: f32, held: bool,
+    /// Linhas visiveis por item, e as guardadas (escondidas) para a proxima que entrar.
+    rows: BTreeMap<usize, Entity>, spare: Vec<Entity>, track: Entity, thumb: Option<Entity>,
+    dirty: bool, tapped: Option<usize>,
+    /// Rolagem e quantidade da ultima montagem: igual = nada a fazer neste quadro.
+    shown: Option<(f32, usize)>,
+}
+impl ListView {
+    fn count(&self, edit: bool) -> usize { self.data.as_ref().map_or(if edit { 3 } else { 0 }, Vec::len) }
+}
+/// Texto do molde com "{campo}": a linha reaproveitada troca so isto.
+#[derive(Component)]
+struct Bind(String);
+/// Caminho de imagem do molde com "{campo}".
+#[derive(Component)]
+pub(crate) struct PathBind(pub String);
+/// Alca da barra de rolagem da lista (list.scrollbar).
+#[derive(Component)]
+pub(crate) struct Thumb;
 #[derive(Component)]
 pub(crate) struct Field { def: core::TextField, text: String, label: Entity, done: bool }
 #[derive(Component)]
@@ -71,9 +90,19 @@ pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: O
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Hits>().init_resource::<Focus>()
-        .add_systems(Update, (nest, hide, (touch, typing, lists, fields, tabs, animate, fade).chain()))
+        .add_systems(Update, (nest, hide, (touch, typing, lists.run_if(lists_moved), fields, tabs, animate.run_if(any_with_component::<Anim>), fade.run_if(alpha_changed)).chain()))
         .add_systems(FixedUpdate, forget.after(script::run))
+        // Pausa do mundo (set_time_scale(0)): fisica, animacoes e passos fixos param, mas as telas e os scripts
+        // seguem, uma vez por quadro e com dt 0, para a tela de pausa responder.
+        .add_systems(Update, (script::snapshot, script::run, forget).chain().after(tabs).run_if(running).run_if(world_paused))
         .add_systems(PostUpdate, collect.after(UiSystems::Layout).after(UiSystems::Stack).after(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate));
+}
+
+fn world_paused(t: Res<Time<Virtual>>) -> bool { t.relative_speed() == 0.0 }
+fn alpha_changed(q: Query<(), Changed<Alpha>>) -> bool { !q.is_empty() }
+/// A lista so remonta quando rolou, mudou de itens ou a tela mudou de tamanho.
+fn lists_moved(q: Query<&ListView>, screen: Res<Screen>, edit: Option<Res<EditMode>>) -> bool {
+    screen.is_changed() || q.iter().any(|l| l.dirty || l.vel != 0.0 || l.shown != Some((l.scroll, l.count(edit.is_some()))))
 }
 
 fn abs() -> Node { Node { position_type: PositionType::Absolute, ..default() } }
@@ -92,6 +121,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         };
         let n = world.spawn((abs(), ImageNode { image, color: spawn::color(&i.color), image_mode, ..default() }, UiBox(i.anchor, i.offset, i.size))).id();
         if i.slice.is_some() { world.entity_mut(n).insert(Slice(i.slice_scale)); }
+        if i.path.contains('{') { world.entity_mut(n).insert(PathBind(i.path.clone())); }
         if let Some(st) = &i.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, i.size, 0.0);
         out.push(n);
@@ -108,7 +138,9 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         let track = world.spawn(full()).id();
         let n = world.spawn((Node { overflow: Overflow::clip(), ..abs() }, BackgroundColor(spawn::color(&l.color)), UiBox(l.anchor, l.offset, l.size))).add_child(track).id();
         if let Some(st) = &l.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
-        world.entity_mut(n).insert((Touchable(Hit::List(n), 0.0), ListView { def: l.clone(), data: None, scroll: 0.0, vel: 0.0, held: false, rows: default(), track, dirty: false, tapped: None }));
+        let thumb = l.scrollbar.then(|| world.spawn((Node { position_type: PositionType::Absolute, border_radius: BorderRadius::all(px(3)), display: Display::None, ..default() },
+            BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.45)), Thumb, ChildOf(n))).id());
+        world.entity_mut(n).insert((Touchable(Hit::List(n), 0.0), ListView { def: l.clone(), data: None, scroll: 0.0, vel: 0.0, held: false, rows: default(), spare: vec![], track, thumb, dirty: false, tapped: None, shown: None }));
         out.push(n);
     }
     if let Some(f) = &c.text_field {
@@ -138,7 +170,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
 }
 
 /// Item de tela de um filho de panel ou image vai para dentro do pai: anda, some e fica transparente junto.
-#[allow(clippy::type_complexity)] // sistema do Bevy
+#[allow(clippy::type_complexity, clippy::too_many_arguments)] // sistema do Bevy
 fn nest(mut cmds: Commands, parts: Query<(Entity, &OwnedBy), (Without<ChildOf>, With<Node>)>, new_parts: Query<(), Added<OwnedBy>>, new_inner: Query<(), Added<Inner>>,
     objs: Query<Option<&ChildOf>, With<Obj>>, owns: Query<&fx::Owns>, kids: Query<&Children>, inners: Query<(), With<Inner>>) {
     if new_parts.is_empty() && new_inner.is_empty() { return; }
@@ -147,7 +179,7 @@ fn nest(mut cmds: Commands, parts: Query<(Entity, &OwnedBy), (Without<ChildOf>, 
         while let Ok(Some(up)) = objs.get(e) {
             e = up.parent();
             let room = owns.get(e).ok().and_then(|o| o.iter().find_map(|x| kids.get(x).ok()?.iter().find(|k| inners.contains(*k))));
-            if let Some(room) = room { cmds.entity(p).insert(ChildOf(room)); break; }
+            if let Some(room) = room { cmds.entity(p).try_insert(ChildOf(room)); break; }
         }
     }
 }
@@ -177,7 +209,11 @@ fn rect_of(n: &ComputedNode, t: &UiGlobalTransform) -> Rect {
 
 #[allow(clippy::type_complexity)] // sistema do Bevy
 fn collect(mut hits: ResMut<Hits>, screen: Res<Screen>, q: Query<(&Touchable, &ComputedNode, &UiGlobalTransform, &InheritedVisibility, &ComputedStackIndex)>,
-    lists: Query<(&ComputedNode, &UiGlobalTransform), With<ListView>>) {
+    lists: Query<(&ComputedNode, &UiGlobalTransform), With<ListView>>,
+    moved: Query<(), (With<Touchable>, Or<(Changed<Touchable>, Changed<ComputedNode>, Changed<UiGlobalTransform>, Changed<InheritedVisibility>, Changed<ComputedStackIndex>)>)>,
+    lists_moved: Query<(), (With<ListView>, Or<(Changed<ComputedNode>, Changed<UiGlobalTransform>)>)>, mut gone: RemovedComponents<Touchable>) {
+    // Tela parada: os retangulos de ontem valem.
+    if moved.is_empty() && lists_moved.is_empty() && gone.read().count() == 0 { return; }
     let k = screen.0.min_element() / UI_SHORT_SIDE;
     hits.list.clear();
     hits.ready = false;
@@ -195,10 +231,21 @@ fn collect(mut hits: ResMut<Hits>, screen: Res<Screen>, q: Query<(&Touchable, &C
 /// Arrastar a lista, tocar numa linha, abrir uma aba e escolher o campo de texto.
 #[derive(Clone, Copy)]
 struct Drag { list: Entity, start: Vec2, last: Vec2, at: f32, moved: bool }
+/// Toques que arrastam uma lista, com a linha (e o botao dela) onde comecaram.
+type Drags = BTreeMap<u64, (Drag, Option<(usize, Option<String>)>)>;
 #[allow(clippy::too_many_arguments)] // sistema do Bevy
-fn touch(mut inp: ResMut<Input>, time: Res<Time<Real>>, screen: Res<Screen>, mut focus: ResMut<Focus>, mut lists: Query<&mut ListView>, mut tabs: Query<&mut TabRow>,
-    mut drags: Local<BTreeMap<u64, (Drag, Option<(usize, Option<String>)>)>>) {
+fn touch(mut inp: ResMut<Input>, time: Res<Time<Real>>, screen: Res<Screen>, hits: Res<Hits>, mut focus: ResMut<Focus>, mut lists: Query<&mut ListView>, mut tabs: Query<&mut TabRow>,
+    mut drags: Local<Drags>) {
     let k = (screen.0.min_element() / UI_SHORT_SIDE).max(1e-3);
+    if !inp.wheel.is_empty() {
+        // Roda do mouse: rola a lista embaixo do ponteiro (pontos; positivo = desce).
+        for (pos, dy) in std::mem::take(&mut inp.wheel) {
+            let l = match hits.pick(pos) { Some(Hit::List(l)) | Some(Hit::Row(l, ..)) => *l, _ => continue };
+            if let Ok(mut lv) = lists.get_mut(l) { lv.scroll += dy; lv.vel = 0.0; }
+        }
+    }
+    let typing = focus.0.is_some();
+    if inp.ui.is_empty() { if inp.typing != typing { inp.typing = typing; } return; }
     let now = time.elapsed_secs();
     for ev in std::mem::take(&mut inp.ui) {
         match ev.phase {
@@ -236,11 +283,13 @@ fn touch(mut inp: ResMut<Input>, time: Res<Time<Real>>, screen: Res<Screen>, mut
             },
         }
     }
-    inp.typing = focus.0.is_some();
+    let typing = focus.0.is_some();
+    if inp.typing != typing { inp.typing = typing; }
 }
 
 /// Letras do teclado (e do roteiro do run) no campo aberto. "\n" confirma; "\u{8}" apaga.
 fn typing(mut inp: ResMut<Input>, mut keys: MessageReader<KeyboardInput>, mut focus: ResMut<Focus>, mut fields: Query<&mut Field>) {
+    if inp.typed.is_empty() && keys.is_empty() { return; }
     let mut typed = std::mem::take(&mut inp.typed);
     for k in keys.read().filter(|k| k.state == ButtonState::Pressed) {
         match &k.logical_key {
@@ -264,7 +313,9 @@ fn typing(mut inp: ResMut<Input>, mut keys: MessageReader<KeyboardInput>, mut fo
 }
 
 /// Texto do campo, com o apagado quando vazio e o cursor piscando quando aberto.
-fn fields(q: Query<(Entity, &Field)>, focus: Res<Focus>, time: Res<Time<Real>>, mut labels: Query<(&mut bevy::prelude::Text, &mut TextColor, Has<crate::style::StyledText>)>, mut styled: Query<&mut crate::style::Styled>) {
+fn fields(q: Query<(Entity, &Field)>, focus: Res<Focus>, time: Res<Time<Real>>, mut labels: Query<(&mut bevy::prelude::Text, &mut TextColor, Has<crate::style::StyledText>)>, mut styled: Query<&mut crate::style::Styled>, changed: Query<(), Changed<Field>>) {
+    // Parado e sem campo aberto: nada muda.
+    if focus.0.is_none() && !focus.is_changed() && changed.is_empty() { return; }
     let blink = (time.elapsed_secs() * 2.0) as i64 % 2 == 0;
     for (e, f) in &q {
         let open = focus.0 == Some(e);
@@ -279,7 +330,7 @@ fn fields(q: Query<(Entity, &Field)>, focus: Res<Focus>, time: Res<Time<Real>>, 
 
 /// Aba aberta: pinta a fileira e mostra so a pagina dela.
 fn tabs(mut q: Query<&mut TabRow>, mut faces: Query<(&mut BackgroundColor, Option<&mut crate::style::Styled>)>, ix: Res<Index>, mut cmds: Commands) {
-    for mut t in &mut q {
+    for mut t in q.iter_mut().filter(|t| t.is_changed() || t.shown.is_none()) {
         let open = t.open.min(t.def.labels.len().max(t.def.pages.len()).saturating_sub(1));
         if t.open != open { t.open = open; }
         if t.shown == Some(open) { continue; }
@@ -300,16 +351,16 @@ fn tabs(mut q: Query<&mut TabRow>, mut faces: Query<(&mut BackgroundColor, Optio
     }
 }
 
-/// Uma linha visivel da lista: copia do molde com os campos do item.
+/// Linhas visiveis da lista. Rolando, so a posicao das linhas muda; a linha que sai guarda os nos e volta como
+/// a proxima que entra, trocando so os textos e imagens com "{campo}" (Bind e PathBind).
 fn lists(world: &mut World) {
     let views: Vec<Entity> = world.query_filtered::<Entity, With<ListView>>().iter(world).collect();
-    if views.is_empty() { return; }
     let k = world.resource::<Screen>().0.min_element() / UI_SHORT_SIDE;
     let dt = world.resource::<Time<Real>>().delta_secs();
     let edit = world.contains_resource::<EditMode>();
     for l in views {
         let Some(mut lv) = world.get_mut::<ListView>(l) else { continue };
-        let n = lv.data.as_ref().map_or(if edit { 3 } else { 0 }, Vec::len);
+        let n = lv.count(edit);
         let cols = lv.def.columns.clamp(1, 4) as usize;
         let cell = Vec2::from(lv.def.item_size) + lv.def.spacing;
         let lines = n.div_ceil(cols);
@@ -322,40 +373,50 @@ fn lists(world: &mut World) {
         }
         let s = lv.scroll.clamp(0.0, max);
         if s != lv.scroll { lv.scroll = s; lv.vel = 0.0; }
+        lv.shown = Some((s, n));
         let first = (s / cell.y).floor() as usize * cols;
         let last = ((((s + lv.def.size[1]) / cell.y).floor() as usize + 1) * cols).min(n);
         let dirty = std::mem::take(&mut lv.dirty);
-        let gone: Vec<Entity> = lv.rows.iter().filter(|(i, _)| dirty || **i < first || **i >= last).map(|(_, e)| *e).collect();
-        lv.rows.retain(|i, _| !dirty && *i >= first && *i < last);
+        // Quem saiu da vista vai para a reserva; com itens novos, todas as linhas se refazem os textos.
+        let out: Vec<usize> = lv.rows.keys().copied().filter(|i| dirty || *i < first || *i >= last).collect();
+        for i in out { if let Some(e) = lv.rows.remove(&i) { lv.spare.push(e); } }
         let need: Vec<usize> = (first..last).filter(|i| !lv.rows.contains_key(i)).collect();
-        let (def, track, data) = (lv.def.clone(), lv.track, lv.data.clone());
-        for e in gone { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
+        let (def, track, data, thumb) = (lv.def.clone(), lv.track, lv.data.clone(), lv.thumb);
         for i in need {
             let item = data.as_ref().and_then(|d| d.get(i)).cloned().unwrap_or(serde_json::Value::Null);
-            let row = row(world, l, track, &def, i, &item);
+            let reuse = world.get_mut::<ListView>(l).and_then(|mut v| v.spare.pop());
+            let row = match reuse { Some(r) => r, None => build_row(world, l, track, &def) };
+            bind(world, row, l, i, &item);
             if let Some(mut lv) = world.get_mut::<ListView>(l) { lv.rows.insert(i, row); }
         }
-        let rows: Vec<(usize, Entity)> = world.get::<ListView>(l).map(|v| v.rows.iter().map(|(i, e)| (*i, *e)).collect()).unwrap_or_default();
+        let (rows, spare): (Vec<(usize, Entity)>, Vec<Entity>) = world.get::<ListView>(l).map(|v| (v.rows.iter().map(|(i, e)| (*i, *e)).collect(), v.spare.clone())).unwrap_or_default();
+        for e in spare { if let Some(mut nd) = world.get_mut::<Node>(e) && nd.display != Display::None { nd.display = Display::None; } }
         for (i, e) in rows {
             let at = Vec2::new((i % cols) as f32 * cell.x, (i / cols) as f32 * cell.y - s) * k;
-            let want = (px(at.x), px(at.y), px(def.item_size[0] * k), px(def.item_size[1] * k));
-            if let Some(mut nd) = world.get_mut::<Node>(e) && (nd.left, nd.top, nd.width, nd.height) != want { (nd.left, nd.top, nd.width, nd.height) = want; }
+            let want = (px(at.x), px(at.y), px(def.item_size[0] * k), px(def.item_size[1] * k), Display::Flex);
+            if let Some(mut nd) = world.get_mut::<Node>(e) && (nd.left, nd.top, nd.width, nd.height, nd.display) != want { (nd.left, nd.top, nd.width, nd.height, nd.display) = want; }
+        }
+        // Barra de rolagem: alca do tamanho da parte vista, so quando ha o que rolar.
+        if let Some(t) = thumb && let Some(mut nd) = world.get_mut::<Node>(t) {
+            let view = def.size[1];
+            let total = (max + view).max(1.0);
+            let h = (view * view / total).max(24.0).min(view);
+            let top = if max > 0.0 { s / max * (view - h) } else { 0.0 };
+            let want = (px(top * k), px(3.0 * k), px(4.0 * k), px(h * k), if max > 0.0 { Display::Flex } else { Display::None });
+            if (nd.top, nd.right, nd.width, nd.height, nd.display) != want { (nd.top, nd.right, nd.width, nd.height, nd.display) = want; }
         }
     }
 }
 
-/// Monta a linha `i`: o molde e os filhos dele, com "{campo}" trocado pelo valor do item.
-fn row(world: &mut World, list: Entity, track: Entity, def: &core::List, i: usize, item: &serde_json::Value) -> Entity {
-    let r = world.spawn((abs(), Inner { size: def.item_size, pad: 0.0 }, Touchable(Hit::Row(list, i, None), 0.0), ChildOf(track))).id();
+/// Monta uma linha a partir do molde e dos filhos dele, com os textos "{campo}" ainda sem valor (bind preenche).
+fn build_row(world: &mut World, list: Entity, track: Entity, def: &core::List) -> Entity {
+    let r = world.spawn((abs(), Inner { size: def.item_size, pad: 0.0 }, Touchable(Hit::Row(list, 0, None), 0.0), ChildOf(track))).id();
     let Some(scene) = world.resource::<Current>().scene.clone() else { return r };
     let mut todo = vec![(def.item.clone(), r)];
     while let Some((id, parent)) = todo.pop() {
         let Some(o) = scene.objects.iter().find(|o| o.id == id) else { continue };
-        let mut v = serde_json::to_value(&o.components).unwrap_or_default();
-        fill(&mut v, item, i);
-        let c: Components = serde_json::from_value(v).unwrap_or_default();
         let mut tops = vec![];
-        fx::nodes(world, &c, &mut tops);
+        fx::nodes(world, &o.components, &mut tops);
         let mut room = parent;
         for t in tops {
             world.entity_mut(t).insert(ChildOf(parent));
@@ -363,9 +424,10 @@ fn row(world: &mut World, list: Entity, track: Entity, def: &core::List, i: usiz
             let mut stack = vec![t];
             while let Some(x) = stack.pop() {
                 if let Some(h) = world.get::<Touchable>(x).map(|h| h.0.clone()) {
-                    let new = match h { Hit::Action(a) => Hit::Row(list, i, Some(a)), Hit::Block => Hit::Row(list, i, None), other => other };
+                    let new = match h { Hit::Action(a) => Hit::Row(list, 0, Some(a)), Hit::Block => Hit::Row(list, 0, None), other => other };
                     world.entity_mut(x).insert(Touchable(new, 0.0));
                 }
+                if let Some(t) = world.get::<bevy::prelude::Text>(x).filter(|t| t.0.contains('{')).map(|t| t.0.clone()) { world.entity_mut(x).insert(Bind(t)); }
                 if world.get::<Inner>(x).is_some() { room = x; }
                 stack.extend(world.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
             }
@@ -375,22 +437,31 @@ fn row(world: &mut World, list: Entity, track: Entity, def: &core::List, i: usiz
     r
 }
 
-/// Troca "{campo}" pelo valor do item e "{index}" pelo numero da linha, em todos os textos.
-fn fill(v: &mut serde_json::Value, item: &serde_json::Value, i: usize) {
-    match v {
-        serde_json::Value::String(s) if s.contains('{') => {
-            let show = |x: &serde_json::Value| match x { serde_json::Value::String(t) => t.clone(), serde_json::Value::Number(n) if n.as_f64().is_some_and(|f| f.fract() == 0.0) => format!("{}", n.as_f64().unwrap_or(0.0) as i64), other => other.to_string() };
-            *s = s.replace("{index}", &i.to_string());
-            match item {
-                serde_json::Value::Object(m) => for (k, x) in m { *s = s.replace(&format!("{{{k}}}"), &show(x)); },
-                serde_json::Value::Null => {}
-                other => *s = s.replace("{item}", &show(other)),
-            }
+/// Poe o item `i` na linha: numero nos toques e "{campo}" nos textos e imagens.
+fn bind(world: &mut World, row: Entity, list: Entity, i: usize, item: &serde_json::Value) {
+    let mut stack = vec![row];
+    while let Some(x) = stack.pop() {
+        if let Some(Touchable(Hit::Row(l, j, a), g)) = world.get::<Touchable>(x).cloned() && (l, j) != (list, i) { world.entity_mut(x).insert(Touchable(Hit::Row(l, i, a), g)); }
+        if let Some(b) = world.get::<Bind>(x).map(|b| fill_str(&b.0, item, i)) && let Some(mut t) = world.get_mut::<bevy::prelude::Text>(x) && t.0 != b { t.0 = b; }
+        if let Some(p) = world.get::<PathBind>(x).map(|b| fill_str(&b.0, item, i)) {
+            let h = if p.contains('{') || p.is_empty() { Handle::default() } else { world.resource::<AssetServer>().load::<Image>(p) };
+            if let Some(mut img) = world.get_mut::<ImageNode>(x) && img.image != h { img.image = h; }
         }
-        serde_json::Value::Array(a) => for x in a { fill(x, item, i); },
-        serde_json::Value::Object(m) => for x in m.values_mut() { fill(x, item, i); },
-        _ => {}
+        stack.extend(world.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
     }
+}
+
+/// Troca "{campo}" pelo valor do item e "{index}" pelo numero da linha.
+fn fill_str(s: &str, item: &serde_json::Value, i: usize) -> String {
+    if !s.contains('{') { return s.to_string(); }
+    let show = |x: &serde_json::Value| match x { serde_json::Value::String(t) => t.clone(), serde_json::Value::Number(n) if n.as_f64().is_some_and(|f| f.fract() == 0.0) => format!("{}", n.as_f64().unwrap_or(0.0) as i64), other => other.to_string() };
+    let mut s = s.replace("{index}", &i.to_string());
+    match item {
+        serde_json::Value::Object(m) => for (k, x) in m { s = s.replace(&format!("{{{k}}}"), &show(x)); },
+        serde_json::Value::Null => {}
+        other => s = s.replace("{item}", &show(other)),
+    }
+    s
 }
 
 /// Toque de lista e confirmacao de campo valem por um passo do script.
@@ -502,14 +573,11 @@ mod tests {
 
     #[test]
     fn item_da_lista_troca_os_campos() {
-        let mut v = serde_json::json!({"text": {"text": "{nome} - {preco}"}, "image": {"path": "icones/{icone}.png"}, "button": {"label": "#{index}"}});
-        fill(&mut v, &serde_json::json!({"nome": "Espada", "preco": 30, "icone": "espada"}), 4);
-        assert_eq!(v["text"]["text"], "Espada - 30");
-        assert_eq!(v["image"]["path"], "icones/espada.png");
-        assert_eq!(v["button"]["label"], "#4");
-        let mut s = serde_json::json!("{item}");
-        fill(&mut s, &serde_json::json!("ola"), 0);
-        assert_eq!(s, "ola");
+        let item = serde_json::json!({"nome": "Espada", "preco": 30, "icone": "espada"});
+        assert_eq!(fill_str("{nome} - {preco}", &item, 4), "Espada - 30");
+        assert_eq!(fill_str("icones/{icone}.png", &item, 4), "icones/espada.png");
+        assert_eq!(fill_str("#{index}", &item, 4), "#4");
+        assert_eq!(fill_str("{item}", &serde_json::json!("ola"), 0), "ola");
     }
 
     #[test]

@@ -29,7 +29,7 @@ const SIDE: f32 = 16.0;
 pub fn plugin(app: &mut App) {
     let _ = app.world_mut().resource_mut::<Assets<Font>>().insert(AssetId::default(), Font::from_bytes(FONT.to_vec()));
     app.init_resource::<GlobalVolume>().init_resource::<Mute>()
-        .add_systems(Update, (layout, controls, mix.before(sync_volume), sync_volume))
+        .add_systems(Update, (layout.run_if(layout_dirty), controls, mix.before(sync_volume), sync_volume))
         .add_systems(PostUpdate, follow.before(TransformSystems::Propagate));
 }
 
@@ -143,6 +143,12 @@ pub struct OwnedBy(pub Entity);
 #[relationship_target(relationship = OwnedBy, linked_spawn)]
 pub struct Owns(Vec<Entity>);
 
+/// O layout so refaz as contas quando a tela muda de tamanho ou um item nasce, anda ou troca de pai.
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn layout_dirty(screen: Res<Screen>, boxes: Query<(), Or<(Changed<UiBox>, Changed<TextBox>, Added<TextLabel>, Added<crate::screen::Slice>, Added<crate::screen::Round>)>>,
+    moved: Query<(), (With<Node>, Or<(Changed<ChildOf>, Changed<crate::screen::Inner>)>)>) -> bool {
+    screen.is_changed() || !boxes.is_empty() || !moved.is_empty()
+}
 #[allow(clippy::type_complexity)] // sistema do Bevy
 pub(crate) fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node, Option<&ChildOf>, Option<&crate::screen::Round>), Without<TextBox>>,
     mut texts: Query<(&TextBox, &mut Node, Option<&ChildOf>), Without<UiBox>>, mut fonts: Query<(&TextLabel, &mut TextFont)>,
@@ -167,9 +173,8 @@ pub(crate) fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node, O
     for (l, mut f) in &mut fonts { let want = FontSize::Px(l.size * k); if f.font_size != want { f.font_size = want; } }
     // 9 fatias: canto = pixels da imagem x slice_scale x k (o Bevy limita pelo tamanho do item).
     for (sl, mut img) in &mut slices {
-        if let bevy::ui::widget::NodeImageMode::Sliced(t) = &img.image_mode && t.max_corner_scale != sl.0 * k {
-            if let bevy::ui::widget::NodeImageMode::Sliced(t) = &mut img.image_mode { t.max_corner_scale = sl.0 * k; }
-        }
+        if let bevy::ui::widget::NodeImageMode::Sliced(t) = &img.image_mode && t.max_corner_scale != sl.0 * k
+            && let bevy::ui::widget::NodeImageMode::Sliced(t) = &mut img.image_mode { t.max_corner_scale = sl.0 * k; }
     }
 }
 fn controls(inp: Res<Input>, mut knobs: Query<(&Knob, &mut Node), Without<BarFill>>, mut faces: Query<(&ButtonFace, &mut BackgroundColor), Without<crate::style::Styled>>, mut bars: Query<(&BarFill, &mut Node), Without<Knob>>) {

@@ -77,7 +77,7 @@ pub const FUNCS: &[Func] = &[
     f("Câmera", "camera_director", &["id"], "", "Diretor automático: a câmera escolhe sozinha os cortes entre os planos prontos acompanhando o objeto, com câmera lenta nas curvas fechadas. \"\" desliga."),
     f("Câmera", "camera_director", &["id", "opcoes"], "", "O mesmo, com #{shots: [\"chase\", \"side\", \"top\"], min: 2.5, max: 4.5, slow_motion: true, rivals: [\"policia1\"]}: min e max são os segundos de cada plano; rivals passando raspando também ganham câmera lenta."),
     f("Câmera", "camera_focus", &["id"], "", "Põe este objeto em foco (com desfoque ligado no visual da câmera). \"\" volta ao foco automático no alvo."),
-    f("Câmera", "set_time_scale", &["valor"], "", "Câmera lenta: 1 = normal, 0,3 = lenta, 2 = rápida. Vale para o jogo todo até mudar de novo."),
+    f("Câmera", "set_time_scale", &["valor"], "", "Câmera lenta: 1 = normal, 0,3 = lenta, 2 = rápida. 0 = pausa do mundo: física, animações e relógio param, mas as telas e os scripts seguem (on_update com dt 0) para a tela de pausa responder. Vale para o jogo todo até mudar de novo."),
     f("Câmera", "play_rail", &["id"], "", "A câmera passeia pelo trilho (camera_rail) deste objeto; no fim volta ao normal em blend_time segundos."),
     f("Câmera", "stop_rail", &[], "", "Para o passeio do trilho e a câmera volta ao normal."),
     f("Câmera", "screenshot", &[], "texto", "Grava o próximo quadro da tela em PNG e devolve o caminho do arquivo. No forja run vai para a pasta de saída e aparece em screenshots; no jogo, na pasta capturas."),

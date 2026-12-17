@@ -181,7 +181,8 @@ pub fn show_scene(world: &mut World, scene: core::Scene) {
 
 fn screen_size(mut s: ResMut<Screen>, w: Query<&Window>, off: Option<Res<OffscreenTarget>>) {
     if off.is_some() { return; }
-    if let Ok(w) = w.single() { s.0 = Vec2::new(w.width(), w.height()); }
+    // So quando muda: quem depende do tamanho (layout das telas) fica parado com a tela parada.
+    if let Ok(w) = w.single() && s.0 != Vec2::new(w.width(), w.height()) { s.0 = Vec2::new(w.width(), w.height()); }
 }
 
 fn flow(world: &mut World) {
