@@ -24,7 +24,7 @@ impl State {
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
-    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
+    Text(String, String), TextKey(String, String, serde_json::Map<String, serde_json::Value>), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
@@ -838,6 +838,11 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(())
     });
     f!("set_text", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Text(id.into(), v.to_string())); Ok(()) });
+    f!("set_text", |s, id: &str, key: &str, v: Map| -> () {
+        s.obj(id)?;
+        if core::lang::key_of(key).is_none() { return Err(format!("set_text com valores pede uma chave com @: set_text(\"{id}\", \"@pontos\", #{{n: 5}}); veio '{key}'").into()); }
+        s.cmds.push(Cmd::TextKey(id.into(), key.into(), rhai::serde::from_dynamic(&v.into())?)); Ok(())
+    });
     f!("set_color", |s, id: &str, c: &str| -> () { s.obj(id)?; if core::parse_color(c).is_none() { return Err(format!("cor invalida '{c}', use #rrggbb").into()); } s.cmds.push(Cmd::Color(id.into(), c.into())); Ok(()) });
     f!("set_bar", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Bar(id.into(), num(&v)?)); Ok(()) });
     f!("set_visible", |s, id: &str, v: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Visible(id.into(), v)); Ok(()) });
@@ -1496,6 +1501,11 @@ fn apply(world: &mut World) {
                 if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j / m; }
             },
             Cmd::Text(id, t) => if let Some(e) = ent(world, &id) { for x in ui_parts(world, e) { if let Some(mut l) = world.get_mut::<bevy::prelude::Text>(x) && l.0 != t { l.0 = t.clone(); } } },
+            // Chave com valores: mostra ja no idioma atual e guarda os valores para a troca de idioma (fx::words).
+            Cmd::TextKey(id, key, vars) => if let Some(e) = ent(world, &id) {
+                let shown = with(world, |s| fx::keyed_text(s, &key, &vars));
+                for x in ui_parts(world, e) { if let Some(mut l) = world.get_mut::<bevy::prelude::Text>(x) { if l.0 != shown { l.0 = shown.clone(); } world.entity_mut(x).insert(fx::Keyed { key: key.clone(), vars: vars.clone(), shown: shown.clone() }); } }
+            },
             Cmd::Bar(id, v) => if let Some(e) = ent(world, &id) { for x in ui_parts(world, e) { if let Some(mut b) = world.get_mut::<fx::BarFill>(x) { b.0 = v; } } },
             Cmd::Style(id, n) => match crate::style::check_style(world, &n) {
                 Ok(n) => if let Some(e) = ent(world, &id) { crate::style::set_style(world, e, &n); },

@@ -292,6 +292,7 @@ fn finish(world: &mut World) {
     // Malhas que a camera principal desenha por quadro (peca 20).
     if let Some(d) = world.get_resource::<crate::cull::Drawn>().and_then(crate::cull::report) { timing["drawn"] = d; }
     if let Some(mut d) = world.get_resource::<crate::region::Streaming>().and_then(crate::region::report) { d["anim_models"] = json!(crate::anim::cached(world)); timing["regions"] = d; }
+    let keys = crate::fx::keys(world);
     let view = world.resource::<crate::view::Cost>();
     if view.frames > 0 { timing["camera_view_ms_avg"] = json!((view.total.as_secs_f64() * 1000.0 / view.frames as f64 * 1000.0).round() / 1000.0); timing["camera_view_draws"] = json!(view.draws); }
     let rep = script::with(world, |s| {
@@ -304,6 +305,8 @@ fn finish(world: &mut World) {
     });
     let mut rep = rep;
     if let Some(x) = audio { rep["audio"] = x; }
+    // Textos de tela com @chave e o que mostram no idioma do fim do run.
+    if !keys.is_empty() { rep["keys"] = json!(keys); }
     let ok = rep["ok"] == true;
     if let Err(e) = core::ops::write(&a.out.join("report.json"), &serde_json::to_string_pretty(&rep).unwrap()) { eprintln!("{e}"); }
     a.drain = u32::MAX;

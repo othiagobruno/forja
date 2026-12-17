@@ -159,6 +159,7 @@ pub const FUNCS: &[Func] = &[
     f("Objeto", "take", &["molde", "x", "y", "z"], "id", "Como create, mas reaproveita um objeto devolvido com give_back, sem custo de montar outro. Para o que aparece e some o tempo todo: projétil, inimigo, moeda. O script dele começa de novo (on_start); cor, escala e transparência mudadas pelo script ficam."),
     f("Objeto", "give_back", &["id"], "", "Guarda o objeto criado com take ou create para o próximo take: some da cena e para de custar, sem ser destruído."),
     f("Aparência", "set_text", &["id", "valor"], "", "Troca o texto de um text ou button."),
+    f("Aparência", "set_text", &["id", "chave", "valores"], "", "Texto de tela com chave e valores, que troca junto com o idioma: set_text(\"placar\", \"@pontos\", #{n: 5})."),
     f("Aparência", "set_color", &["id", "cor"], "", "Troca a cor (#rrggbb) do mesh ou do texto."),
     f("Aparência", "set_bar", &["id", "valor"], "", "Enche uma barra de 0 a 1."),
     f("Tela", "set_list", &["id", "itens"], "", "Enche uma list: um item do molde para cada elemento, por exemplo [#{nome: \"Espada\", preco: 30}]. No molde, \"{nome}\" mostra o campo nome e \"{index}\" o número da linha."),

@@ -26,7 +26,62 @@ const SIDE: f32 = 16.0;
 pub fn plugin(app: &mut App) {
     let _ = app.world_mut().resource_mut::<Assets<Font>>().insert(AssetId::default(), Font::from_bytes(FONT.to_vec()));
     app.add_systems(Update, (layout.run_if(layout_dirty), controls))
-        .add_systems(PostUpdate, follow.before(TransformSystems::Propagate));
+        .add_systems(PostUpdate, (follow.before(TransformSystems::Propagate), words.before(bevy::ui::UiSystems::Prepare)));
+}
+
+/// Texto de tela que veio de `@chave`: guarda a chave e o que mostra, para trocar na hora quando o idioma muda.
+#[derive(Component)]
+pub struct Keyed { pub key: String, pub vars: serde_json::Map<String, serde_json::Value>, pub shown: String }
+
+/// Texto da chave com os valores (`{n}`) no idioma atual.
+pub(crate) fn keyed_text(s: &crate::script::Shared, key: &str, vars: &serde_json::Map<String, serde_json::Value>) -> String {
+    core::lang::key_of(key).map_or_else(|| key.to_string(), |k| s.langs.text(&s.lang, k, vars))
+}
+
+/// `@chave` em qualquer texto de tela (texto, botao, campo, abas, lista, set_text) vira o texto do idioma atual.
+/// Troca de idioma (ou arquivo de idioma salvo) redesenha so os textos com chave. Sem chave na tela: nada roda.
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn words(scripts: Option<Res<crate::script::Scripts>>, mut q: ParamSet<(Query<(Entity, &mut bevy::ui::widget::Text, Option<&mut Keyed>), Changed<bevy::ui::widget::Text>>, Query<(&mut bevy::ui::widget::Text, &mut Keyed)>)>, keyed: Query<(), With<Keyed>>, mut seen: Local<u64>, mut cmds: Commands) {
+    let Some(sc) = scripts else { return };
+    if keyed.is_empty() && !q.p0().iter().any(|(_, t, _)| core::lang::key_of(&t.0).is_some()) { return; }
+    let s = sc.shared.lock().unwrap();
+    if s.lang_gen != *seen {
+        *seen = s.lang_gen;
+        for (mut t, mut k) in &mut q.p1() {
+            // Trocado por fora no mesmo quadro (set_text com outro texto): quem decide e o laco de baixo.
+            if t.0 != k.shown { continue; }
+            let now = keyed_text(&s, &k.key, &k.vars);
+            if t.0 != now { t.0 = now.clone(); }
+            k.shown = now;
+        }
+    }
+    for (e, mut t, k) in &mut q.p0() {
+        if k.as_ref().is_some_and(|k| k.shown == t.0) { continue; }
+        if core::lang::key_of(&t.0).is_some() {
+            let key = std::mem::take(&mut t.0);
+            t.0 = s.text(&key);
+            let shown = t.0.clone();
+            match k { Some(mut k) => { k.key = key; k.vars.clear(); k.shown = shown; } None => { cmds.entity(e).insert(Keyed { key, vars: Default::default(), shown }); } }
+        } else if k.is_some() {
+            cmds.entity(e).remove::<Keyed>();
+        }
+    }
+}
+
+/// Para o relatorio do run: cada texto de tela com chave, o objeto dono e o que aparece agora.
+pub fn keys(world: &mut World) -> Vec<serde_json::Value> {
+    let mut out: Vec<(String, String, String)> = vec![];
+    let mut q = world.query::<(Entity, &Keyed)>();
+    for (e, k) in q.iter(world) {
+        let mut x = e;
+        let id = loop {
+            if let Some(o) = world.get::<OwnedBy>(x) { break world.get::<Obj>(o.0).map(|o| o.def.id.clone()).unwrap_or_default(); }
+            match world.get::<ChildOf>(x) { Some(p) => x = p.parent(), None => break String::new() }
+        };
+        out.push((id, k.key.clone(), k.shown.clone()));
+    }
+    out.sort();
+    out.into_iter().map(|(id, key, shown)| serde_json::json!({"id": id, "key": key, "shown": shown})).collect()
 }
 
 fn follow(mut cams: Query<(&mut Follow, &mut Transform)>, targets: Query<&Transform, Without<Follow>>, edit: Option<Res<EditMode>>, ix: Res<Index>, time: Res<Time<Virtual>>) {
