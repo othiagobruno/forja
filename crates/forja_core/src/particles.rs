@@ -50,20 +50,20 @@ impl ParticlePreset {
         let p = Particles { preset: Some(self), ..Particles::default() };
         let c = |s: &str| s.to_string();
         match self {
-            Self::Fire => Particles { rate: 70.0, lifetime: 0.9, speed: 1.4, spread: 36.0, gravity: 2.0, drag: 0.8, shape: EmitShape::Cone, radius: 0.22,
-                size: 0.6, size_end: 0.15, color: c("#ffb347"), color_end: Some(c("#ff2a0000")), emissive: 3.0, blend: Blend::Add, max_particles: 300, ..p },
+            Self::Fire => Particles { rate: 90.0, lifetime: 0.8, speed: 1.8, spread: 30.0, gravity: 2.5, drag: 0.8, shape: EmitShape::Cone, radius: 0.2,
+                size: 0.5, size_end: 0.05, color: c("#ffc46b"), color_end: Some(c("#ff300000")), emissive: 3.0, blend: Blend::Add, max_particles: 300, ..p },
             Self::Smoke => Particles { rate: 14.0, lifetime: 3.5, speed: 0.9, spread: 44.0, gravity: 0.5, drag: 0.6, shape: EmitShape::Cone, radius: 0.3,
-                size: 0.5, size_end: 2.2, color: c("#55555599"), color_end: Some(c("#a0a0a000")), blend: Blend::Alpha, max_particles: 200, ..p },
+                size: 0.6, size_end: 2.6, color: c("#4a4a4aaa"), color_end: Some(c("#a0a0a000")), blend: Blend::Alpha, max_particles: 200, ..p },
             Self::Sparks => Particles { rate: 30.0, lifetime: 0.8, speed: 6.0, spread: 100.0, gravity: -9.8, drag: 0.3, size: 0.05, size_end: 0.02,
                 color: c("#ffd27a"), color_end: Some(c("#ff5a0000")), emissive: 6.0, stretch: 0.06, blend: Blend::Add, max_particles: 400, ..p },
-            Self::Dust => Particles { rate: 0.0, burst: 24, lifetime: 1.2, speed: 1.6, spread: 170.0, gravity: -0.4, drag: 2.5, shape: EmitShape::Sphere, radius: 0.2,
-                size: 0.28, size_end: 0.9, color: c("#c8b69acc"), color_end: Some(c("#d8ccb400")), blend: Blend::Alpha, max_particles: 200, ..p },
+            Self::Dust => Particles { rate: 0.0, burst: 30, lifetime: 1.3, speed: 2.5, spread: 170.0, gravity: -1.0, drag: 3.0, shape: EmitShape::Cone, radius: 0.3,
+                size: 0.35, size_end: 1.1, color: c("#c8b69a99"), color_end: Some(c("#d8ccb400")), blend: Blend::Alpha, max_particles: 200, ..p },
             Self::Rain => Particles { rate: 900.0, lifetime: 1.0, speed: 14.0, spread: 6.0, direction: [0.0, -1.0, 0.0], gravity: -9.8, shape: EmitShape::Box, area: [20.0, 0.0, 20.0],
                 size: 0.025, size_end: 0.025, color: c("#a9c4ff88"), stretch: 0.05, blend: Blend::Add, max_particles: 2000, ..p },
-            Self::Explosion => Particles { rate: 0.0, burst: 140, lifetime: 1.1, speed: 9.0, spread: 360.0, gravity: -2.0, drag: 3.5, shape: EmitShape::Sphere, radius: 0.3,
-                size: 0.7, size_end: 1.5, color: c("#fff1b0"), color_end: Some(c("#ff280000")), emissive: 5.0, blend: Blend::Add, max_particles: 400, ..p },
-            Self::Water => Particles { rate: 0.0, burst: 40, lifetime: 0.9, speed: 5.0, spread: 70.0, gravity: -9.8, drag: 0.2, shape: EmitShape::Sphere, radius: 0.1,
-                size: 0.09, size_end: 0.04, color: c("#d6ecffdd"), color_end: Some(c("#7fb8ff00")), stretch: 0.03, blend: Blend::Alpha, max_particles: 300, ..p },
+            Self::Explosion => Particles { rate: 0.0, burst: 80, lifetime: 0.9, speed: 8.0, spread: 360.0, gravity: 1.5, drag: 4.0, shape: EmitShape::Sphere, radius: 0.3,
+                size: 0.5, size_end: 1.6, color: c("#ffe6a0cc"), color_end: Some(c("#ff401000")), emissive: 2.5, blend: Blend::Add, max_particles: 300, ..p },
+            Self::Water => Particles { rate: 0.0, burst: 60, lifetime: 0.8, speed: 4.5, spread: 50.0, gravity: -9.8, drag: 0.2, shape: EmitShape::Cone, radius: 0.15,
+                size: 0.12, size_end: 0.05, color: c("#e6f4ffee"), color_end: Some(c("#7fb8ff00")), emissive: 0.3, stretch: 0.05, blend: Blend::Alpha, max_particles: 300, ..p },
         }
     }
 }

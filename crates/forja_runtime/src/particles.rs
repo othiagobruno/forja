@@ -66,7 +66,7 @@ pub struct Shot;
 pub struct Preview;
 
 #[derive(Clone, Copy)]
-struct P { pos: Vec3, vel: Vec3, age: f32, inv: f32, angle: f32, spin: f32 }
+struct P { pos: Vec3, vel: Vec3, age: f32, inv: f32, angle: f32, spin: f32, scale: f32 }
 
 /// Ponto redondo e macio usado quando o emissor nao tem imagem.
 #[derive(Resource, Clone, Default)]
@@ -153,7 +153,7 @@ fn born(d: &core::Particles, at: Vec3, rot: Quat, r: &mut u32) -> P {
         EmitShape::Box => ((rot * ((Vec3::new(rnd(r), rnd(r), rnd(r)) - 0.5) * Vec3::from(d.area))), aim * cone(r, d.spread)),
     };
     let life = d.lifetime.max(0.02) * (0.8 + 0.4 * rnd(r));
-    P { pos: at + off, vel: dir * d.speed * (0.75 + 0.5 * rnd(r)), age: 0.0, inv: 1.0 / life, angle: rnd(r) * TAU, spin: rnd(r) * 2.0 - 1.0 }
+    P { pos: at + off, vel: dir * d.speed * (0.75 + 0.5 * rnd(r)), age: 0.0, inv: 1.0 / life, angle: rnd(r) * TAU, spin: rnd(r) * 2.0 - 1.0, scale: 0.7 + 0.6 * rnd(r) }
 }
 
 type Sim<'a> = (Entity, &'a mut Emitter, &'a GlobalTransform, Has<Preview>, Has<Shot>);
@@ -205,13 +205,13 @@ fn step(em: &mut Emitter, g: &GlobalTransform, dt: f32, k: &Quality, total: &mut
         p.pos += p.vel * dt;
         p.angle += p.spin * dt;
         let t = p.age;
-        inst.extend([p.pos.extend(s0 + (s1 - s0) * t), c0.lerp(c1, t), (p.vel * stretch).extend(p.angle)]);
+        inst.extend([p.pos.extend((s0 + (s1 - s0) * t) * p.scale), c0.lerp(c1, t), (p.vel * stretch).extend(p.angle)]);
         i += 1;
     }
     // Transparente comum precisa ir de tras para frente; somar luz nao liga para a ordem.
     if d.blend == Blend::Alpha && ps.len() > 1 && let Some(eye) = eye {
         order.clear();
-        order.extend(inst.chunks_exact(3).enumerate().map(|(i, v)| (u32::MAX - v[0].truncate().distance_squared(eye).to_bits(), i as u32)));
+        order.extend(inst.as_chunks::<3>().0.iter().enumerate().map(|(i, v)| (u32::MAX - v[0].truncate().distance_squared(eye).to_bits(), i as u32)));
         order.sort_unstable();
         let old = std::mem::take(inst);
         inst.extend(order.iter().flat_map(|(_, i)| old[*i as usize * 3..*i as usize * 3 + 3].iter().copied()));
@@ -223,7 +223,8 @@ fn step(em: &mut Emitter, g: &GlobalTransform, dt: f32, k: &Quality, total: &mut
 #[derive(Component)]
 struct Drawn { inst: Vec<Vec4>, add: bool, image: AssetId<Image>, center: Vec3 }
 
-fn extract(mut cmd: Commands, q: Extract<Query<(Entity, &Emitter, &GlobalTransform, Option<&InheritedVisibility>)>>) {
+type Shown<'a> = (Entity, &'a Emitter, &'a GlobalTransform, Option<&'a InheritedVisibility>);
+fn extract(mut cmd: Commands, q: Extract<Query<Shown>>) {
     for (e, em, g, vis) in &q {
         if em.inst.is_empty() || vis.is_some_and(|v| !v.get()) { continue; }
         cmd.spawn((Drawn { inst: em.inst.clone(), add: em.def.blend == Blend::Add, image: em.image.id(), center: g.translation() }, MainEntity::from(e), TemporaryRenderEntity::default()));
@@ -288,9 +289,9 @@ fn prepare(gpu: Option<ResMut<Gpu>>, q: Query<(Entity, &Drawn)>, device: Res<Ren
         let start = (gpu.buf.len() / 3) as u32;
         gpu.buf.values_mut().extend_from_slice(&d.inst);
         gpu.ranges.insert(e, (start, (d.inst.len() / 3) as u32));
-        if !gpu.groups.contains_key(&d.image) {
+        if let std::collections::hash_map::Entry::Vacant(v) = gpu.groups.entry(d.image) {
             let layout = cache.get_bind_group_layout(&pipe.layout);
-            gpu.groups.insert(d.image, device.create_bind_group("forja particulas imagem", &layout, &BindGroupEntries::sequential((&img.texture_view, &img.sampler))));
+            v.insert(device.create_bind_group("forja particulas imagem", &layout, &BindGroupEntries::sequential((&img.texture_view, &img.sampler))));
         }
     }
     if !gpu.buf.is_empty() { gpu.buf.write_buffer(&device, &queue); }
@@ -367,11 +368,31 @@ mod tests {
         for _ in 0..120 { step(&mut em, &GlobalTransform::IDENTITY, 1.0 / 60.0, &k, &mut total, None); }
         assert_eq!(em.ps.len(), 50, "teto da cena vale mesmo com limite maior");
     }
+    /// Custo da simulacao: `cargo test -p forja_runtime custo_10_mil -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn custo_10_mil() {
+        for (nome, pre) in [("somar (chuva)", ParticlePreset::Rain), ("transparente com ordem (fumaca)", ParticlePreset::Smoke)] {
+            let k = Quality::of(core::Quality::High);
+            let mut d = pre.def();
+            (d.max_particles, d.rate, d.lifetime) = (1000, 2000.0, 1.0);
+            let mut ems: Vec<Emitter> = (0..10).map(|i| Emitter { burst: 0, on: true, owner: "t".into(), debt: 0.0, rng: 7 + i, ps: vec![], inst: vec![], order: vec![], from: LinearRgba::WHITE, to: LinearRgba::WHITE, image: default(), def: d.clone() }).collect();
+            let (mut total, g, eye) = (0, GlobalTransform::IDENTITY, Some(Vec3::new(0.0, 2.0, 8.0)));
+            let mut tempo = std::time::Duration::ZERO;
+            for f in 0..600 {
+                let t = std::time::Instant::now();
+                for em in &mut ems { step(em, &g, 1.0 / 60.0, &k, &mut total, eye); }
+                if f >= 120 { tempo += t.elapsed(); }
+            }
+            let ms = tempo.as_secs_f64() * 1000.0 / 480.0;
+            println!("{nome}: {total} vivas, {ms:.3} ms por quadro, {:.1} ns por particula", ms * 1e6 / total as f64);
+        }
+    }
     #[test]
     fn transparente_sai_de_tras_para_frente() {
         let em = run(ParticlePreset::Smoke.def(), 2.0);
         let eye = Vec3::new(0.0, 2.0, 8.0);
-        let d: Vec<f32> = em.inst.chunks_exact(3).map(|v| v[0].truncate().distance(eye)).collect();
+        let d: Vec<f32> = em.inst.as_chunks::<3>().0.iter().map(|v| v[0].truncate().distance(eye)).collect();
         assert!(d.windows(2).all(|w| w[0] >= w[1]), "{d:?}");
     }
 }
