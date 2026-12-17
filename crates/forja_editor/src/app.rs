@@ -36,7 +36,7 @@ pub fn work(world: &mut World) {
             Back::NewAt(p) => {
                 let slug: String = plain(&ed.new_name);
                 let dir = p.join(if slug.is_empty() { "jogo" } else { &slug });
-                match ops::create_project(&dir, ed.new_name.trim(), &format!("com.estudio.{}", if slug.is_empty() { "jogo" } else { &slug })) { Ok(()) => ed.acts.push(Act::Open(dir)), Err(e) => ed.say(Level::Error, e) }
+                match ops::create_project(&dir, ed.new_name.trim(), &ed.new_bundle_id()) { Ok(()) => ed.acts.push(Act::Open(dir)), Err(e) => ed.say(Level::Error, e) }
             }
         }
     }
@@ -262,6 +262,8 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     // redesenhava sem parar (164% de CPU parado). Quem acorda o editor parado e o hub (wake_on_hub).
     // Enquanto algo que a IA mudou pisca na tela, segue redesenhando ate o brilho apagar.
     if ed.doc.as_ref().is_some_and(|d| d.flash.values().any(|t| t.elapsed().as_secs_f32() < 2.5)) { ctx.request_repaint(); }
+    // Previa dos efeitos ligada e com algo simulando: ~60 quadros por segundo (o despertador do repaint.rs).
+    if ed.previewing { ctx.request_repaint_after(std::time::Duration::from_millis(16)); }
     if std::env::var_os("FORJA_REDESENHO").is_some() { redesenho(&ctx); }
     let mut root = egui::Ui::new(ctx.clone(), "raiz".into(), egui::UiBuilder::new().layer_id(egui::LayerId::background()).max_rect(ctx.viewport_rect()));
     if *gallery.get_or_insert_with(crate::ds::gallery::wanted) { return crate::ds::gallery::show(&mut root); }

@@ -107,8 +107,13 @@ pub struct Ed {
     /// Dialogo Configuracoes do projeto
     pub project: crate::panels::project::Form,
     pub new_name: String,
+    /// Id do pacote escolhido na tela inicial; None = sai do nome (com.estudio.<nome>).
+    pub new_bundle: Option<String>,
     pub recent: Vec<PathBuf>,
     pub show_ai: bool,
+    /// Botao Previa dos efeitos na aba Cena (comeca desligado, LEVE) e se algum efeito esta simulando agora.
+    pub preview: bool,
+    pub previewing: bool,
     pub problems: bool,
     pub seen: (usize, usize),
     pub tx: std::sync::Mutex<std::sync::mpsc::Sender<Back>>,
@@ -127,7 +132,7 @@ impl Default for Ed {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Self { doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
-            new_name: "Meu Jogo".into(), recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
+            new_name: "Meu Jogo".into(), new_bundle: None, recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, preview: false, previewing: false, problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
 }
 /// Recentes sem repetir o mesmo projeto aberto por caminhos diferentes.
@@ -136,6 +141,10 @@ fn unique(list: impl Iterator<Item = PathBuf>) -> Vec<PathBuf> {
     list.filter(|p| { let k = p.canonicalize().unwrap_or_else(|_| p.clone()); let new = !seen.contains(&k); seen.push(k); new }).collect()
 }
 impl Ed {
+    /// Id do pacote do jogo novo: o que a pessoa digitou ou com.estudio.<nome sem acento>.
+    pub fn new_bundle_id(&self) -> String {
+        self.new_bundle.clone().unwrap_or_else(|| { let s = crate::app::plain(&self.new_name); format!("com.estudio.{}", if s.is_empty() { "jogo" } else { &s }) })
+    }
     pub fn say(&mut self, l: Level, m: impl Into<String>) { self.log.push((l, m.into())); if self.log.len() > 500 { self.log.remove(0); } }
     pub fn remember(&mut self, p: &Path) {
         // Mesmo projeto por caminhos diferentes ("x/../ilha") vira uma linha so na tela inicial.

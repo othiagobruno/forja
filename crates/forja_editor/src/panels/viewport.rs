@@ -129,8 +129,16 @@ fn tools(ui: &mut egui::Ui, rect: egui::Rect, ed: &mut Ed) {
     let opts = [(icons::MOVE, textos::cena::FERRAMENTA_MOVER, "W"), (icons::ROTATE, textos::cena::FERRAMENTA_GIRAR, "E"), (icons::SCALE, textos::cena::FERRAMENTA_ESCALA, "R")];
     let mut i = ALL.iter().position(|t| *t == ed.tool).unwrap_or(0);
     egui::Area::new(ui.id().with("ferramentas")).fixed_pos(rect.left_top() + egui::vec2(space::S12, space::S12)).show(ui.ctx(), |ui| {
-        ui.add(Segmented::new(&mut i, &opts));
-        ed.tool = ALL[i];
+        ui.horizontal(|ui| {
+            ui.add(Segmented::new(&mut i, &opts));
+            ed.tool = ALL[i];
+            // Previa dos efeitos: so aparece quando a cena tem algum (hoje, particulas).
+            let any = ed.doc.as_ref().is_some_and(|d| d.scene.objects.iter().any(|o| o.components.particles.is_some()));
+            if any {
+                let b = icon_button(egui_phosphor::regular::SPARKLE, textos::cena::PREVIA).variant(if ed.preview { Variant::Primary } else { Variant::Secondary });
+                if ui.add(b).on_hover_text(textos::cena::PREVIA_DICA).clicked() { ed.preview = !ed.preview; }
+            }
+        });
     });
 }
 

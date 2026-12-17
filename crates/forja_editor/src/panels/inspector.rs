@@ -36,7 +36,7 @@ pub fn initial(c: &str) -> Value {
         "rigidbody" => json!({"kind": "dynamic"}), "script" => json!({"path": ""}), "audio" => json!({"path": ""}), "text" => json!({"text": "Texto", "anchor": "center"}),
         "button" => json!({"action": "jump", "label": "Pular", "anchor": "bottom_right", "offset": [-24, -26]}),
         "joystick" => json!({"action": "move", "anchor": "bottom_left", "offset": [22, -18]}),
-        "bar" => json!({"anchor": "top_left", "offset": [16, 16]}), "vehicle" => json!({"wheels": []}), "joint" => json!({"kind": "hinge"}), _ => json!({}),
+        "bar" => json!({"anchor": "top_left", "offset": [16, 16]}), "vehicle" => json!({"wheels": []}), "joint" => json!({"kind": "hinge"}), "particles" => json!({"preset": "fire"}), _ => json!({}),
     }
 }
 pub fn all() -> Vec<String> { SCHEMA["properties"].as_object().unwrap().keys().cloned().collect() }
@@ -129,11 +129,39 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
             });
         });
         if let Some(x) = ask { *v = x; changed = true; }
-        unfold(ui, name, |ui| { hint(ui, name, v); changed |= fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) });
+        unfold(ui, name, |ui| {
+            hint(ui, name, v);
+            changed |= if name == "particles" { particles(ui, s, v, f) } else { fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) };
+        });
     }
     if let Some(n) = gone { comps.shift_remove(&n); changed = true; }
     changed
 }
+/// Campos das particulas a vista (UI_AUDITORIA §3, ate 6); o resto fica em Avancado.
+const PARTICLES_SHOWN: [&str; 6] = ["preset", "rate", "burst", "color", "color_end", "size"];
+
+/// Particulas: o estilo vem primeiro e ja e o efeito inteiro. Campo fora do arquivo mostra o valor do
+/// estilo, nao o padrao do esquema; mudar um campo grava so o que difere do estilo, e trocar o estilo
+/// troca o componente inteiro por `{"preset": X}` (um passo so de desfazer).
+fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
+    use forja_core::Particles;
+    let Ok(p) = serde_json::from_value::<Particles>(v.clone()) else { return fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), "particles", f) };
+    let Ok(Value::Object(mut all)) = Particles::serialize(&p, serde_json::value::Serializer) else { return false };
+    let before = all.get("preset").cloned();
+    let mut ch = fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| PARTICLES_SHOWN.contains(&k));
+    egui::CollapsingHeader::new(RichText::new(crate::ds::textos::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("particulas-avancado").show(ui, |ui| {
+        ch |= fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| !PARTICLES_SHOWN.contains(&k));
+    });
+    if !ch { return false; }
+    match particles_saved(before, all) { Some(n) => { *v = n; true } None => false }
+}
+/// O que vai para a cena depois de mexer nos valores `all` (todos, ja com o estilo aplicado).
+fn particles_saved(before: Option<Value>, all: Map<String, Value>) -> Option<Value> {
+    let now = all.get("preset").cloned();
+    if now != before && let Some(x) = now.filter(|x| x.is_string()) { return Some(json!({ "preset": x })); }
+    forja_core::Particles::deserialize(Value::Object(all)).ok().and_then(|n| serde_json::to_value(&n).ok())
+}
+
 /// Dica no topo do componente que precisa de uma. Sol: arrastar na cena muda de onde vem a luz,
 /// a nao ser que a Hora do dia esteja ligada.
 fn hint(ui: &mut Ui, name: &str, v: &Value) {
@@ -201,9 +229,12 @@ fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, nam
     ch
 }
 
-pub fn fields(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Value>, owner: &str, f: &Files) -> bool {
+pub fn fields(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Value>, owner: &str, f: &Files) -> bool { fields_where(ui, root, schema, v, owner, f, &|_| true) }
+/// Como `fields`, so com os campos que `keep` aceita (os que ficam a vista ou os do Avancado).
+#[allow(clippy::too_many_arguments)]
+fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Value>, owner: &str, f: &Files, keep: &dyn Fn(&str) -> bool) -> bool {
     let mut changed = false;
-    for (name, prop) in schema["properties"].as_object().into_iter().flatten() {
+    for (name, prop) in schema["properties"].as_object().into_iter().flatten().filter(|(n, _)| keep(n)) {
         let (s, optional) = resolve(root, prop);
         let help = prop["description"].as_str().unwrap_or("");
         let default = prop["default"].clone();
@@ -314,7 +345,8 @@ pub fn vector(ui: &mut Ui, x: &mut Value, speed: f64) -> bool {
 fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &str, f: &Files) -> bool {
     let w = ui.available_width();
     if let Some(opts) = s["enum"].as_array().cloned().or_else(|| s["oneOf"].as_array().map(|o| o.iter().map(|c| c["const"].clone()).collect())) {
-        let named: Vec<(&str, &str)> = opts.iter().filter_map(Value::as_str).map(|o| (o, option(o))).collect();
+        // "point" e Lampada na luz e Ponto na forma das particulas.
+        let named: Vec<(&str, &str)> = opts.iter().filter_map(Value::as_str).map(|o| (o, if owner == "particles" && o == "point" { option("point_forma") } else { option(o) })).collect();
         let mut cur = x.as_str().unwrap_or("").to_string();
         let ch = Select::new(egui::Id::new((owner, name)), &mut cur, &named).width(w).show(ui).changed();
         if ch { *x = json!(cur); }
@@ -517,6 +549,20 @@ mod tests {
             for x in [v.clone(), restored(&c, &v)] { serde_json::from_value::<Components>(json!({ &c: x })).unwrap_or_else(|e| panic!("{c}: {e}")); }
         }
         assert_eq!(restored("mesh", &json!({"shape": "sphere", "color": "#ff0000", "metallic": 1.0})), json!({"shape": "sphere"}));
+    }
+    /// Particulas com estilo: a tela mostra os valores do estilo, mudar um campo grava so ele, e trocar
+    /// o estilo troca o efeito inteiro.
+    #[test]
+    fn particulas_gravam_so_o_que_difere_do_estilo() {
+        let all = |v: Value| { let p: forja_core::Particles = serde_json::from_value(v).unwrap(); match forja_core::Particles::serialize(&p, serde_json::value::Serializer) { Ok(Value::Object(m)) => m, _ => panic!() } };
+        let fire = all(json!({"preset": "fire"}));
+        assert_eq!(fire["rate"], json!(forja_core::ParticlePreset::Fire.def().rate), "campo fora do arquivo mostra o do estilo");
+        let mut m = fire.clone();
+        m.insert("size".into(), json!(0.5));
+        assert_eq!(particles_saved(Some(json!("fire")), m), Some(json!({"preset": "fire", "size": 0.5})));
+        let mut m = all(json!({"preset": "fire", "size": 0.5}));
+        m.insert("preset".into(), json!("rain"));
+        assert_eq!(particles_saved(Some(json!("fire")), m), Some(json!({"preset": "rain"})), "aplicar estilo troca tudo");
     }
     #[test]
     fn unidade_e_faixa_vem_da_descricao() {
