@@ -204,6 +204,11 @@ mod tests {
         let mut vazio = Ed { recent: vec![], ..Default::default() };
         gravar(&foto(w, h, 4, |ui| panels::welcome::welcome(ui, &mut vazio)), &dir.join("janela-00-primeira-vez.png"));
         gravar(&foto(1024.0, 640.0, 4, |ui| panels::welcome::welcome(ui, &mut ed)), &dir.join("janela-00-inicio-pequena.png"));
+        // Ingles (Preferencias > Geral): tela inicial e a janela das Preferencias.
+        crate::ds::textos::trocar_idioma(1);
+        gravar(&foto(w, h, 4, |ui| panels::welcome::welcome(ui, &mut ed)), &dir.join("janela-00-inicio-en.png"));
+        gravar(&foto(w, h, 6, |ui| { panels::prefs::open(ui.ctx()); panels::welcome::welcome(ui, &mut ed); panels::prefs::frame(&ui.ctx().clone()) }), &dir.join("janela-00-preferencias-en.png"));
+        crate::ds::textos::trocar_idioma(0);
         let _ = std::fs::remove_dir_all(&tmp);
         let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&ilha, None).unwrap()), selected: Some("player".into()), ..Default::default() };
         ed.say(Level::Info, "Projeto aberto: Ilha das Moedas");

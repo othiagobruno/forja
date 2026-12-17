@@ -3309,9 +3309,19 @@ pub const TODOS: &[(&str, Txt)] = &[
 
 
 /// Idioma do editor: 0 = portugues, 1 = ingles. Muda na hora (Preferencias > Geral); nada roda por quadro.
+#[cfg(not(test))]
 static IDIOMA: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+#[cfg(not(test))]
 pub fn idioma() -> usize { IDIOMA.load(std::sync::atomic::Ordering::Relaxed) as usize }
+#[cfg(not(test))]
 pub fn trocar_idioma(i: usize) { IDIOMA.store(i.min(1) as u8, std::sync::atomic::Ordering::Relaxed); }
+// Nos testes, o idioma vale so na linha de execucao do teste: a foto em ingles nao troca o texto dos outros.
+#[cfg(test)]
+thread_local! { static IDIOMA: std::cell::Cell<u8> = const { std::cell::Cell::new(0) }; }
+#[cfg(test)]
+pub fn idioma() -> usize { IDIOMA.with(|i| i.get()) as usize }
+#[cfg(test)]
+pub fn trocar_idioma(i: usize) { IDIOMA.with(|c| c.set(i.min(1) as u8)); }
 
 /// Um texto da interface em portugues e ingles. Vira `&str` sozinho (Deref) no idioma atual; onde precisa
 /// de `&'static str`, use `.get()`.
@@ -3377,6 +3387,10 @@ mod tests {
     fn cada_texto_tem_os_dois_idiomas() {
         assert_eq!(comum::CANCELAR.0, ["Cancelar", "Cancel"]);
         assert_eq!(comum::CANCELAR.0[idioma()], comum::CANCELAR.get());
+        trocar_idioma(1);
+        assert_eq!(&*comum::CANCELAR, "Cancel");
+        trocar_idioma(0);
+        assert_eq!(comum::CANCELAR.to_string(), "Cancelar");
     }
     #[test]
     fn preenche_e_escolhe_plural() {
