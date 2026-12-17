@@ -647,6 +647,8 @@ pub mod campo {
     pub const ONCE: &str = "Só uma vez";
     /// `campo.fade`
     pub const FADE: &str = "Mistura";
+    /// `campo.wind`
+    pub const WIND: &str = "Vento";
     /// `campo.max_particles`
     pub const MAX_PARTICLES: &str = "Limite";
     /// `campo.burst`
@@ -1665,6 +1667,28 @@ pub mod opcao {
     pub const WATER: &str = "Água";
     /// `opcao.tire_smoke`
     pub const TIRE_SMOKE: &str = "Fumaça de pneu";
+    /// `opcao.impact`
+    pub const IMPACT: &str = "Impacto";
+    /// `opcao.muzzle_flash`
+    pub const MUZZLE_FLASH: &str = "Clarão de tiro";
+    /// `opcao.sparkle`
+    pub const SPARKLE: &str = "Brilho";
+    /// `opcao.magic`
+    pub const MAGIC: &str = "Magia";
+    /// `opcao.heal`
+    pub const HEAL: &str = "Cura";
+    /// `opcao.snow`
+    pub const SNOW: &str = "Neve";
+    /// `opcao.leaves`
+    pub const LEAVES: &str = "Folhas";
+    /// `opcao.fireflies`
+    pub const FIREFLIES: &str = "Vaga-lumes";
+    /// `opcao.mist`
+    pub const MIST: &str = "Névoa";
+    /// `opcao.exhaust`
+    pub const EXHAUST: &str = "Escapamento";
+    /// `opcao.ring`
+    pub const RING: &str = "Anel";
     /// `opcao.soft`
     pub const SOFT: &str = "Ponto macio";
     /// `opcao.add`
@@ -3130,6 +3154,18 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.explosion", opcao::EXPLOSION),
     ("opcao.water", opcao::WATER),
     ("opcao.tire_smoke", opcao::TIRE_SMOKE),
+    ("opcao.impact", opcao::IMPACT),
+    ("opcao.muzzle_flash", opcao::MUZZLE_FLASH),
+    ("opcao.sparkle", opcao::SPARKLE),
+    ("opcao.magic", opcao::MAGIC),
+    ("opcao.heal", opcao::HEAL),
+    ("opcao.snow", opcao::SNOW),
+    ("opcao.leaves", opcao::LEAVES),
+    ("opcao.fireflies", opcao::FIREFLIES),
+    ("opcao.mist", opcao::MIST),
+    ("opcao.exhaust", opcao::EXHAUST),
+    ("opcao.ring", opcao::RING),
+    ("campo.wind", campo::WIND),
     ("campo.max_particles", campo::MAX_PARTICLES),
     ("campo.burst", campo::BURST),
     ("campo.color_end", campo::COLOR_END),

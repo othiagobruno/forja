@@ -1187,6 +1187,18 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `opcao.explosion` | Explosão | |
 | `opcao.water` | Água | respingo |
 | `opcao.tire_smoke` | Fumaça de pneu | ponha no carro: sai das rodas quando ele derrapa, freia forte ou arranca cantando pneu. Regra: qualquer estilo num objeto com Carro sai das rodas; fumaça de pneu segue a derrapagem, poeira e água seguem a velocidade |
+| `opcao.impact` | Impacto | faísca e poeira quando algo bate |
+| `opcao.muzzle_flash` | Clarão de tiro | |
+| `opcao.sparkle` | Brilho | moeda, item; também a textura estrela |
+| `opcao.magic` | Magia | |
+| `opcao.heal` | Cura | |
+| `opcao.snow` | Neve | |
+| `opcao.leaves` | Folhas | também a textura folha |
+| `opcao.fireflies` | Vaga-lumes | |
+| `opcao.mist` | Névoa | cachoeira, pântano |
+| `opcao.exhaust` | Escapamento | fumaça do cano do carro; ponha num objeto filho no lugar do cano |
+| `opcao.ring` | Anel | textura de onda que abre |
+| `campo.wind` | Vento | Configurações da cena; x, y, z em metros por segundo; move fumaça, chuva, neve e folhas juntos |
 | `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
 | `campo.burst` | Rajada | quantas saem de uma vez ao ligar |
 | `campo.color_end` | Cor final | a partícula muda de cor até sumir |
