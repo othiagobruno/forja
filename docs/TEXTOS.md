@@ -1116,6 +1116,11 @@ Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câm
 | `campo.behind` | Atrás do alvo | câmera de perseguição: fica atrás e gira junto quando o alvo vira |
 | `campo.turn_smooth` | Curva suave | com Atrás do alvo: segundos para acompanhar a virada; maior = mais atraso na curva |
 | `campo.lean` | Inclinação | graus que a câmera tomba na curva, como num carro; 0 = sem balanço |
+| `campo.player_orbit` | Girar no dedo | o jogador gira a câmera em volta do alvo arrastando fora dos controles; pinça aproxima |
+| `campo.look_action` | Joystick giro | ação do joystick que gira a câmera em volta do alvo |
+| `campo.recenter` | Voltar atrás | segundos sem mexer até a câmera voltar para trás do alvo; 0 = nunca |
+| `campo.auto_focus` | Foco no alvo | com Desfoque no Visual, o foco acompanha o alvo e troca nos cortes |
+| `campo.focus` | Objeto em foco | vazio = o alvo de Olhar para ou Seguir |
 | `campo.look_height` | Altura olhar | metros acima do alvo para onde a câmera olha |
 | `campo.look_smooth` | Giro suave | segundos para a câmera virar até o alvo |
 | `campo.fade_in` | Abre do preto | segundos de fade do preto ao abrir a cena |

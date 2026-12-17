@@ -485,7 +485,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let num_of = |k: &str, d: f32| -> R<f32> { opts.get(k).map_or(Ok(d), num) };
         let list = |k: &str| -> Vec<String> { opts.get(k).and_then(|v| v.clone().into_array().ok()).map(|a| a.into_iter().map(|x| x.to_string()).collect()).unwrap_or_default() };
         let spec = rig::DirectorSpec { target: id.into(), kinds: list("shots"), min: num_of("min", 2.5)?, max: num_of("max", 4.5)?,
-            slow_motion: opts.get("slow_motion").map_or(true, |v| v.as_bool().unwrap_or(true)), rivals: list("rivals") };
+            slow_motion: opts.get("slow_motion").is_none_or(|v| v.as_bool().unwrap_or(true)), rivals: list("rivals") };
         for k in &spec.kinds { if !core::SHOT_KINDS.contains(&k.as_str()) { return Err(format!("tipo de plano '{k}' nao existe; use {}", core::SHOT_KINDS.join(", ")).into()); } }
         for r in &spec.rivals { s.obj(r)?; }
         s.cmds.push(Cmd::Camera(rig::Order::Director(Some(spec))));
