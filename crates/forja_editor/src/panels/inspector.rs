@@ -220,7 +220,7 @@ fn gallery_tile(ui: &mut Ui, title: &str, thumb: Option<egui::TextureHandle>, ri
 
 /// Miniaturas da biblioteca de materiais (dados do editor, assets/materiais/ORIGEM.md).
 macro_rules! mat_thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/materiais/miniaturas/", $n, ".png")) as &[u8])),*] } }
-const MAT_THUMBS: [(&str, &[u8]); 21] = mat_thumbs!("gold", "silver", "iron", "copper", "chrome", "plastic", "rubber", "glass", "neon",
+const MAT_THUMBS: [(&str, &[u8]); 21] = mat_thumbs!("gold", "silver", "iron", "copper", "chrome", "plastic", "rubber", "glass", "glow",
     "grass", "dirt", "sand", "stone", "snow", "wood", "planks", "brick", "concrete", "asphalt", "tiles", "lava");
 
 /// Campos do mesh que um material preenche; "Nenhum" tira todos (voltam ao padrao) e a etiqueta.
