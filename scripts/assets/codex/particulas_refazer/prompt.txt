@@ -1,0 +1,16 @@
+Redo 2 thumbnails of the particle style gallery of a game editor (dark UI), so they match an existing family of 16.
+
+Reference: look at ../particulas/out/preview.png and the files in ../particulas/out/ (fire.png, smoke.png, dust.png, exhaust.png...). Match their style exactly: realistic game VFX look, same lighting, camera distance, brightness and level of detail. The 2 current ones are too thin and small: at 56x56 points they read as a line, not as the effect.
+
+Final files: 2 images in out/, each exactly 112x112 px, opaque RGB PNG, named exactly:
+mist.png: a soft layer of pale blue-gray fog drifting low, wide and thick enough to be obvious: covering about 75% of the width and at least 45% of the height of the square, denser at the bottom and fading at the top. Not a thin streak.
+tire_smoke.png: thick billowing white-gray smoke rolling low to the ground, as from a skidding car tire, spreading sideways: about 75% of the width and at least 50% of the height, puffy volumes clearly visible. Not a thin flat strip.
+
+Both: the effect alone, on a flat very dark background exactly #121316 (no gradient, no vignette, no scenery, no tire, no car, no ground plane, no objects, no text). Keep the colors close to the description: these are previews of what the effect looks like in the game, so do not exaggerate it.
+Suggested method: generate each one at high resolution with the image tool, put it on #121316 (screen-blend or mask so the background is exactly #121316), resize to 112x112 with a high-quality filter, verify.
+
+General rules (apply to everything):
+- Create the artwork with your built-in image generation tool. Do not draw the art procedurally with code. You MAY use Python only to post-process the generated images (crop, resize, palette-reduce, make seamless, assemble a sheet, verify). Python with Pillow and numpy is at: PYTHON_AQUI (use that interpreter; do not install anything).
+- All art must be 100% original: no existing game characters, logos, brands, text, letters, numbers, watermarks or signatures.
+- Work only inside the current directory (reading ../particulas/out/ for reference is fine). Save the final files in ./out/ with the exact names and pixel sizes requested. Also save ./out/preview.png: the 2 new files next to ../particulas/out/smoke.png, dust.png and exhaust.png in one row on a dark gray background, scaled up 2x, so a human can compare.
+- Before finishing, verify each final file with Python (size, mode, background color at the corners) and print a short report. If something is wrong, fix it and verify again.
