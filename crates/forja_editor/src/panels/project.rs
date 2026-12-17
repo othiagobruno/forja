@@ -166,8 +166,11 @@ fn nav_item(ui: &mut egui::Ui, glyph: &str, name: &str, on: bool, mark: Option<M
 fn ask_file(f: &mut Form, target: Target, title: &str, filter: (&str, &[&str]), dir: &Path) {
     if f.pick.is_some() { return; }
     let (tx_, rx) = channel();
-    let d = rfd::AsyncFileDialog::new().set_title(title).add_filter(filter.0, filter.1).set_directory(dir).pick_file();
-    bevy::tasks::IoTaskPool::get().spawn(async move { if let Some(h) = d.await { let _ = tx_.send(h.path().to_path_buf()); } }).detach();
+    let (title, name, exts, dir) = (title.to_string(), filter.0.to_string(), filter.1.iter().map(|e| e.to_string()).collect::<Vec<_>>(), dir.to_path_buf());
+    crate::app::on_main(move || {
+        let d = rfd::AsyncFileDialog::new().set_title(&title).add_filter(&name, &exts).set_directory(&dir).pick_file();
+        bevy::tasks::IoTaskPool::get().spawn(async move { if let Some(h) = d.await { let _ = tx_.send(h.path().to_path_buf()); } crate::doc::wake(); }).detach();
+    });
     f.pick = Some((target, rx.into()));
 }
 
@@ -665,6 +668,24 @@ mod tests {
         let rel = inside(&root, &fora, "images").unwrap();
         assert!(rel.starts_with("images/forja-icone-") && root.join(&rel).is_file());
         let _ = (std::fs::remove_dir_all(&root), std::fs::remove_file(&fora));
+    }
+    /// Todo problema que o forja_core aponta cai numa pagina da janela (nenhum fica escondido).
+    #[test]
+    fn cada_problema_tem_pagina() {
+        for (f, p) in [("services.firebase", Page::Firebase), ("services.firebase.android", Page::Firebase), ("services.remote_defaults", Page::Firebase),
+            ("services.admob.android_app_id", Page::Ads), ("services.admob.units.banner", Page::Ads), ("services.store.products", Page::Store),
+            ("services.login.google_web_client_id", Page::Login), ("services.login.apple", Page::Login), ("services.push.remote", Page::Push),
+            ("android.min_sdk", Page::Android), ("ios.min_ios", Page::Ios), ("bundle_id", Page::General), ("icon", Page::General)] {
+            assert_eq!(page_of(f), p, "{f}");
+        }
+        let i = Issue { field: "services.admob.units.banner", message: "id do bloco sem /".into(), fix: "Copie o id do AdMob".into() };
+        assert_eq!(mark(Page::Ads, &json!({}), None, std::slice::from_ref(&i)), Some(Mark::Missing));
+        assert_eq!(sentence(&i), "id do bloco sem /. Copie o id do AdMob");
+        let mut v = json!({});
+        set(&mut v, "/admob/units/banner/android", json!("x"));
+        set(&mut v, "/admob/units/banner/android", json!(""));
+        prune(&mut v);
+        assert_eq!(v, json!({}), "texto vazio tira a chave e os objetos vazios somem");
     }
     #[test]
     fn sem_icone_manda_null_para_tirar() {
