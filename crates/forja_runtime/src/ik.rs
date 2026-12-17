@@ -89,7 +89,7 @@ pub fn two_bone(a: Vec3, b: Vec3, c: Vec3, t: Vec3, a_gr: Quat, b_gr: Quat, hint
 }
 
 #[allow(clippy::type_complexity, clippy::too_many_arguments)] // sistema do Bevy
-fn solve(mut q: Query<(Entity, &mut Ik)>, mut tf: Query<&mut Transform>, up: Query<&ChildOf>, kids: Query<&Children>, names: Query<(&Name, Has<Obj>)>,
+pub(crate) fn solve(mut q: Query<(Entity, &mut Ik)>, mut tf: Query<&mut Transform>, up: Query<&ChildOf>, kids: Query<&Children>, names: Query<(&Name, Has<Obj>)>,
     index: Res<Index>, space: SpatialQuery, sensors: Query<(), With<Sensor>>, mut cost: ResMut<Cost>) {
     if q.is_empty() { return; }
     let start = std::time::Instant::now();
