@@ -17,7 +17,7 @@ que piora estes números não entra.
 | Editor com o jogo rodando (Ilha) | preso a 144 Hz | 60 quadros/s por padrão (opção 30/60/120) |
 | `forja run` 600 quadros, memória | 108 MB | **< 150 MB** e não pode subir |
 | `forja mcp` / `forja live` parados | não medido | ~0% de CPU, < 40 MB |
-| Jogo no celular (emulador, Ilha) | não medido | < 150 MB; 60 quadros/s com teto; para de desenhar em segundo plano |
+| Jogo no celular | depois: o usuário pediu para não testar em emulador nem simulador agora | código pronto para teto de 60 quadros/s e parar em segundo plano; medir quando ele pedir |
 | Histórico (`history.jsonl`) | cresce sem limite | limite por tamanho, painel da IA sem reler cenas inteiras |
 
 ## Divisão
@@ -32,7 +32,7 @@ que piora estes números não entra.
    ocupada; medir `forja mcp` e `forja live` parados.
 4. **Mateus (player e builds):** recursos do Bevy só os que cada binário usa (`default-features = false`
    no player, medir memória e tamanho do APK antes e depois); no Android e no iPhone, parar de desenhar
-   em segundo plano e teto de 60 quadros/s; medir memória no emulador.
+   em segundo plano e teto de 60 quadros/s (só código e `forja run`; nada de emulador ou simulador até o usuário pedir).
 5. **Dev Senior (assets e animação):** imagem e modelo carregados uma vez e compartilhados, descarregar
    o que saiu da cena, folhas de sprite e animações sem cópia por objeto.
 6. **Rodrigo:** `scripts/leve.sh`, revisão de cada commit desta frente e a tabela "hoje" atualizada.

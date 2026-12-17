@@ -1,25 +1,25 @@
 # Roadmap da plataforma
 
 16/12/2026. Dono: Rodrigo. Decisão do usuário: **primeiro terminar toda a plataforma**; nada em
-iPhone ou Android físico, TestFlight ou Play por enquanto. Tudo é testado no simulador de iPhone,
-no emulador Android e no `forja run`.
+iPhone ou Android físico, TestFlight ou Play por enquanto. Decisão do usuário (16/12, noite): **nada de simulador de iPhone nem emulador Android até ele pedir**.
+As provas são só o `forja run` e a janela do editor no Mac.
 
 ## Frentes em andamento (prioridade nesta ordem)
 0. **Forja leve** ([LEVE.md](LEVE.md)): pouca CPU e pouca memória, pedido do usuário. Vem antes de tudo.
-1. **Tempo real** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, aplicar ao vivo, editar jogando, script quente, "Ver no celular" no emulador e no simulador.
+1. **Tempo real** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, aplicar ao vivo, editar jogando, script quente. ("Ver no celular" já existe; conferir no emulador e no simulador fica para quando o usuário pedir.)
 2. **Visual 2.0** ([BRASA_2.md](BRASA_2.md)).
 3. **Recursos de jogo** (pedido do usuário, abaixo).
-4. **Serviços mobile** ([SERVICOS_MOBILE.md](SERVICOS_MOBILE.md)): só emulador e simulador, com ids de teste.
+4. **Serviços mobile** ([SERVICOS_MOBILE.md](SERVICOS_MOBILE.md)): código e testes no `forja run`; nada em emulador ou simulador por enquanto.
 
 ## Recursos de jogo
 | # | Recurso | O que falta | Dono | Arquivos |
 |---|---|---|---|---|
-| 1 | Animação | **pronto** (falta medir 30 personagens no simulador): animação pelo nome, com mistura de 0,2 s | Dev Senior | `runtime/anim.rs` |
+| 1 | Animação | **pronto** (falta medir 30 personagens no `forja run`): animação pelo nome, com mistura de 0,2 s | Dev Senior | `runtime/anim.rs` |
 | 2 | Telas do jogo | imagem, painel, lista com rolagem, campo de texto (runtime); montar a tela arrastando no editor | André (runtime), Fernanda (editor) | `runtime/fx`/`ui`, aba Jogo |
 | 3 | Ganhar dinheiro | anúncios, compras, Firebase, push, login | Mateus (nativo), Caio (API de script) | ver SERVICOS_MOBILE |
 | 4 | 2D | **runtime pronto**: quadro a quadro, espelhar, mapa de blocos; falta pintar no editor | Dev Senior (runtime), Fernanda (pincel) | `core/tiles.rs`, `runtime/tilemap.rs`, `flat.rs` |
-| 5 | Inimigos espertos | **pronto** (falta medir no simulador): `nav_agent`, `go_to`, `follow` e botão que mostra onde dá para andar | Dev Senior | `runtime/nav.rs` |
-| 6 | Celular | vibração (prova em aparelho real fica para depois) | Mateus | ponte nativa |
+| 5 | Inimigos espertos | **pronto** (falta medir no `forja run` e no editor): `nav_agent`, `go_to`, `follow` e botão que mostra onde dá para andar | Dev Senior | `runtime/nav.rs` |
+| 6 | Celular | vibração (só código; prova em emulador ou aparelho fica para quando o usuário pedir) | Mateus | ponte nativa |
 | 7 | Cenário grande | terreno, LOD (modelo mais leve longe); luz pré-calculada depois | André | `runtime/terrain.rs` |
 | 8 | Sumir aos poucos | `fade_to(alvo, segundos)` igual a `move_to`/`scale_to`; componente de transparência | Caio | `script_api`, `runtime/script.rs` |
 | 9 | Arrastar com o dedo | `on_drag_start`/`on_drag`/`on_drop(alvo)` no objeto tocado, mesmo raio do `on_tap`; mouse no editor | Caio (script), André (toque) | `runtime/input.rs` |
