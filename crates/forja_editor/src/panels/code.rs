@@ -16,7 +16,7 @@ pub fn open_code(ed: &mut Ed, f: &str) {
         match std::fs::read_to_string(root.join(f)) {
             Ok(t) => {
                 save_code(ed);
-                ed.code.push(Code { path: f.into(), saved: t.clone(), error: forja_core::validate::syntax_error(&t), text: t, conflict: None });
+                ed.code.push(Code { path: f.into(), saved: t.clone(), error: forja_core::validate::syntax_error(&t), text: t, conflict: None, goto: None });
                 ed.code_at = ed.code.len() - 1;
             }
             Err(e) => { ed.say(Level::Error, e.to_string()); return }
@@ -24,6 +24,24 @@ pub fn open_code(ed: &mut Ed, f: &str) {
     }
     ed.tab = Tab::Code;
 }
+/// Abre o script com o cursor na linha (a partir de 1). Para links de erro no Console e em Problemas.
+pub fn open_at(ed: &mut Ed, f: &str, line: usize) {
+    open_code(ed, f);
+    if let Some(c) = ed.code.iter_mut().find(|c| c.path == f) { c.goto = Some(line); }
+}
+
+/// Arquivo e linha citados numa mensagem de erro de script, como
+/// "scripts/player.rhai (player) em on_update: ... (line 5, position 3)" ou "scripts/a.rhai:5:3: ...".
+pub fn error_link(msg: &str) -> Option<(String, usize)> {
+    let start = msg.find("scripts/")?;
+    let path: String = msg[start..].chars().take_while(|c| !matches!(c, ' ' | ':' | '(' | ',')).collect();
+    if !path.ends_with(".rhai") { return None; }
+    let rest = &msg[start + path.len()..];
+    let line = rest.strip_prefix(':').and_then(|r| r.split(':').next()).and_then(|n| n.parse().ok())
+        .or_else(|| parse_error(msg).0).unwrap_or(1);
+    Some((path, line))
+}
+
 /// Salva a aba ativa.
 pub fn save_code(ed: &mut Ed) { save_tab(ed, ed.code_at); }
 fn save_tab(ed: &mut Ed, i: usize) {
@@ -84,6 +102,7 @@ pub fn code(ui: &mut egui::Ui, ed: &mut Ed) {
     if next && !ed.code.is_empty() { save_code(ed); ed.code_at = (ed.code_at + 1) % ed.code.len(); }
     if ed.code_at >= ed.code.len() { ed.code_at = ed.code.len().saturating_sub(1); }
     let Some(c) = ed.code.get_mut(ed.code_at) else { ed.tab = Tab::Scene; return };
+    let goto_line = c.goto.take();
     // A IA gravou este script enquanto havia mudanca local (codigo.conflito).
     if let Some(theirs) = c.conflict.clone() {
         egui::Frame::new().fill(color::AI.gamma_multiply(0.16)).inner_margin(space::S8).show(ui, |ui| {
@@ -133,7 +152,7 @@ pub fn code(ui: &mut egui::Ui, ed: &mut Ed) {
     let hits = v.find.as_deref().map(|n| find_all(&c.text, n)).unwrap_or_default();
     if v.hit >= hits.len() { v.hit = 0; }
     find_bar(ui, &mut v, &mut c.text, &hits);
-    let goto = goto_bar(ui, &mut v, &c.text);
+    let goto = goto_bar(ui, &mut v, &c.text).or(goto_line.map(|l| line_start(&c.text, l)));
     if let Some(at) = goto { v.cursor = Some(at..at); }
 
     let marks = Marks { error_line: err.as_ref().and_then(|e| e.0), warn_lines: warnings.iter().map(|w| w.1).collect(), hits: hits.clone(), hit: v.hit };
@@ -407,6 +426,12 @@ mod tests {
         assert_eq!(call_at(s, s.len()), Some(("set_position".into(), 3)));
         assert_eq!(call_at("log(position(id).x", 18), Some(("log".into(), 1)));
         assert_eq!(call_at("let a = 1;", 10), None);
+    }
+    #[test]
+    fn links_errors_to_lines() {
+        assert_eq!(error_link("scripts/player.rhai (player) em on_update: Function not found: foo (line 5, position 3)"), Some(("scripts/player.rhai".into(), 5)));
+        assert_eq!(error_link("scripts/a.rhai:7:3: funcao 'x' nao existe"), Some(("scripts/a.rhai".into(), 7)));
+        assert_eq!(error_link("a cena nao tem camera"), None);
     }
     #[test]
     fn highlight_keeps_text() {
