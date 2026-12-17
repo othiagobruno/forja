@@ -6,6 +6,8 @@
 #   scripts/dev.sh caminho/do/projeto  abre outro projeto
 #   scripts/dev.sh --arquivos          reinicia a cada arquivo salvo (mais rapido, mas pega codigo pela metade)
 #   Ctrl+C fecha tudo. Fechar a janela do editor tambem encerra.
+#   CALMA=60 scripts/dev.sh            com commits chegando, so recompila depois de N s sem commit novo
+#                                      (padrao 60; com 11 bots enviando, recompilar a cada um travava o Mac)
 set -u
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
@@ -38,7 +40,8 @@ stamp() {
 build() {
   say "compilando..."
   local t0=$SECONDS
-  if cargo build -q -p forja_editor -p forja_cli -p forja_player; then
+  # Prioridade baixa: o editor aberto e o resto do Mac continuam respondendo enquanto compila.
+  if nice -n 10 cargo build -q -p forja_editor -p forja_cli -p forja_player; then
     say "pronto em $((SECONDS - t0)) s"
   else
     say "a compilacao falhou (veja acima); a versao aberta continua"
@@ -58,8 +61,19 @@ while true; do
   if [ -n "$PID" ] && ! kill -0 "$PID" 2>/dev/null; then say "janela fechada"; exit 0; fi
   now="$(stamp)"
   [ "$now" = "$seen" ] && continue
+  if [ "$MODE" = "commits" ]; then
+    # Espera a fila de commits acalmar: so compila quando ficar CALMA s sem commit novo.
+    say "commit novo: $(git log -1 --format='%h %s' | cut -c1-70) (recompila depois de ${CALMA:-60} s sem outro)"
+    quiet=0
+    while [ "$quiet" -lt "${CALMA:-60}" ]; do
+      sleep 5; quiet=$((quiet + 5))
+      if [ -n "$PID" ] && ! kill -0 "$PID" 2>/dev/null; then say "janela fechada"; exit 0; fi
+      [ "$(stamp)" != "$now" ] && { now="$(stamp)"; quiet=0; }
+    done
+  else
+    say "codigo mudou"
+    sleep 1 # deixa terminar de gravar
+  fi
   seen="$now"
-  [ "$MODE" = "commits" ] && say "commit novo: $(git log -1 --format='%h %s' | cut -c1-70)" || say "codigo mudou"
-  sleep 1 # deixa terminar de gravar
   if build; then stop; start; fi
 done

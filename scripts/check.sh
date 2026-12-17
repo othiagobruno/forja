@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
-export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-12}"
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-6}"
 echo "== jobs: $CARGO_BUILD_JOBS"
 cargo check --workspace --all-targets
 cargo test --workspace
