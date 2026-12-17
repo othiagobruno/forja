@@ -486,3 +486,28 @@ mesma rodada. Mac ocupado (carga ~16, com 2 compilações na fila o tempo todo),
 - No padrão de 10 por segundo, o custo fica perto da meta de 0,3 ms por quadro. Para gastar menos, use `fps` menor
   ou `resolution` menor. Quando a imagem está escondida ou a câmera do jogo está desligada, ela não desenha.
 - Não medido: celular, a janela do editor e o Mac livre.
+
+## 30 personagens animados no `forja run` (peça 31, 17/12/2026, Heitor)
+Main em `fd1b282`, versão release, `scripts/bench-animacao.sh` (`testes/animacao`, desenha todo quadro a 1920x1080,
+sem janela nem vsync, 600 quadros, com sombra). São 30 figuras com esqueleto de 16 ossos e pele (2 corpos
+diferentes, animações de outro arquivo adaptadas ao corpo). 18 andam em roda movidas pelo script, 12 ficam paradas,
+e todas trocam de conjunto de animações a cada 2,5 s (mistura de 0,2 s). 5 rodadas intercaladas, mediana. Mac
+ocupado (carga ~11, com 2 compilações na fila).
+
+| Cena | modelos animados | quadro médio (faixa) | p50 | p95 | esqueleto | IK | scripts | memória |
+|---|---|---|---|---|---|---|---|---|
+| `trinta_vazio` (só chão, luz e câmera) | 0 | 1,45 ms (1,42–1,56) | 1,37 | 1,81 | - | - | 0,04 | 191 MB |
+| `trinta` | 30 | **1,85 ms** (1,73–2,40) | 1,79 | 2,24 | 0,15 | - | 0,12 | 205 MB |
+| `trinta_ik` (IK nos dois pés de todas) | 30 | 1,91 ms (1,87–2,87) | 1,85 | 2,23 | 0,15 | 0,04 | 0,13 | 205 MB |
+
+- **Meta de 60 fps (16,7 ms) cumprida com folga:** 30 personagens custam +0,40 ms por quadro e +14 MB. O pior p95
+  (2,24 ms) fica em ~13% do orçamento.
+- **Onde vão os 0,4 ms:** a animação de esqueleto do Bevy custa 0,15 ms (`skeleton_ms_avg`, novo no relatório do
+  `run`). O resto se divide entre levar os ossos para o mundo, o script que move as 18 figuras e preparar as peles
+  para a placa. Uma rodada com `FORJA_PERF=1` mostra o post +0,24 ms, o passo fixo +0,37 ms e o preparo do render
+  +0,1 ms. Esse modo pesa mais que o normal, então os números servem só como proporção.
+- **IK nos 60 pés:** +0,04 ms (raio até o chão em cada pé).
+- **Como repetir:** `scripts/bench-animacao.sh` compila pela fila. `--sem-build` só mede. `BIN=` mede uma cópia do
+  binário, para outra compilação não trocar o arquivo no meio da medida.
+- **Não medido:** celular, a janela do editor e o Mac livre. A meta "no editor" (RECURSOS_JOGO.md) fica para a
+  prova da Thaís (34).

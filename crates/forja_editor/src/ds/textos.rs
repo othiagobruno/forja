@@ -867,8 +867,6 @@ pub mod campo {
     pub const STYLE: Txt = Txt(["Estilo", "Style"]);
     /// `campo.disabled`
     pub const DISABLED: Txt = Txt(["Desligado", "Disabled"]);
-    /// `campo.auto_exposure`
-    pub const AUTO_EXPOSURE: Txt = Txt(["Exposição auto", "Auto exposure"]);
 }
 
 pub mod celular {
@@ -2174,7 +2172,7 @@ pub mod pincel {
     /// `pincel.recolher`
     pub const RECOLHER: Txt = Txt(["Recolher", "Collapse"]);
     /// `pincel.conta_gotas`
-    pub const CONTA_GOTAS: Txt = Txt(["⌥ clique pega o bloco da cena", "⌥ click picks the tile from the scene"]);
+    pub const CONTA_GOTAS: Txt = Txt(["⌥ clique pega o bloco da cena.", "⌥ click picks the tile from the scene."]);
 }
 
 pub mod prefs {
@@ -3924,7 +3922,6 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("insp.shader_imagem.nenhuma", insp::SHADER_IMAGEM_NENHUMA),
     ("problema.shader_texture", problema::SHADER_TEXTURE),
     ("conserto.shader_texture", conserto::SHADER_TEXTURE),
-    ("campo.auto_exposure", campo::AUTO_EXPOSURE),
     ("luz_fixa.calcular", luz_fixa::CALCULAR),
     ("luz_fixa.calcular.dica", luz_fixa::CALCULAR_DICA),
     ("luz_fixa.calculando", luz_fixa::CALCULANDO),

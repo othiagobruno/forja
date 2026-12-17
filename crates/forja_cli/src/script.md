@@ -104,6 +104,21 @@ fn on_purchase(id, resultado) {
 fn on_login(jogador) { set_text("nome", if jogador == () { "Entrar" } else { jogador.name }); }
 ```
 ```rust
+// Pacote extra de arquivos (android.asset_packs, mode on_demand): baixa a fase grande, mostra o progresso e abre
+// quando chega. No computador e no run a descida e simulada; bot_pack("fase2", 2.0) faz levar 2 segundos.
+fn on_start() { pack_load("fase2"); }
+fn on_update(dt) {
+    let p = pack_state("fase2");
+    set_text("carregando", `baixando ${(p.progress * 100.0).to_int()}%`);
+}
+fn on_pack(nome, estado) {
+    if estado == "ready" { load_scene("fase2"); }
+    else { set_text("carregando", "Sem internet? Toque para tentar de novo"); }
+}
+fn on_tap() { pack_load("fase2"); }
+// Na saida de vez da fase: pack_unload("fase2") libera o espaco no aparelho.
+```
+```rust
 // Plano de cinema: corta entre planos prontos e mostra a curva em camera lenta.
 fn on_start() { camera_shot("carro", "chase"); after(4.0, "lado"); after(7.0, "alto"); after(10.0, "replay"); }
 fn lado() { camera_shot("carro", "side"); }

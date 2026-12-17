@@ -3,7 +3,8 @@
 //! `FORJA_EDITOR_TEST=pasta forja_editor testes/basico` roda e grava as fotos e `manifest.json` em `pasta`.
 //! `FORJA_EDITOR_SUITE=fluxo,telas,montar,idioma,codigo,ia,build` (`montar-telas` roda com testes/telas, `pincel` com
 //! testes/blocos) escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
-//! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de teste (testes/basico).
+//! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de teste (testes/basico). `pecas` abre e joga cada
+//! cena de `FORJA_EDITOR_CENAS` com fotos (scripts/prova-editor.sh).
 //!
 //! Cada passo espera uma condicao, com tempo maximo, em vez de um horario: o teste nao depende
 //! da velocidade da maquina. O projeto aberto e copiado para uma pasta temporaria, entao o
@@ -67,6 +68,20 @@ fn shot(name: &'static str) -> Vec<Step> {
         }),
         step(format!("gravar {name}.png"), 10.0, move |w, c| { redraw(w); Ok(c.out.join(format!("{name}.png")).is_file()) }),
     ]
+}
+/// Foto da janela e da imagem onde o editor desenha a cena ou o jogo (`<nome>-vista.png`). A da imagem sai certa
+/// mesmo com a tela do Mac bloqueada, quando o sistema entrega a janela preta.
+fn shot_vista(name: &'static str) -> Vec<Step> {
+    let mut v = shot(name);
+    v.push(step(format!("foto da vista {name}"), 1.0, move |w, c| {
+        let img = w.get_resource::<forja_runtime::OffscreenTarget>().ok_or("o editor nao tem a imagem da vista")?.image.clone();
+        let file = c.out.join(format!("{name}-vista.png"));
+        let _ = std::fs::remove_file(&file);
+        w.spawn(Screenshot::image(img)).observe(save_to_disk(file));
+        Ok(true)
+    }));
+    v.push(step(format!("gravar {name}-vista.png"), 10.0, move |w, c| { redraw(w); Ok(c.out.join(format!("{name}-vista.png")).is_file()) }));
+    v
 }
 fn check(ok: bool, msg: impl FnOnce() -> String) -> Result<(), String> { if ok { Ok(()) } else { Err(msg()) } }
 fn on_disk(root: &Path) -> forja_core::Scene { ops::load_scene(root, "main").unwrap_or_else(|e| panic!("cena do disco: {e}")) }
@@ -737,6 +752,108 @@ fn regioes() -> Vec<Step> {
     v
 }
 
+/// Suite pecas: prova na janela do editor, cena a cena (`FORJA_EDITOR_CENAS=a,b`, padrao `main`). Para cada cena:
+/// abrir, esperar as texturas, foto do editor, Jogar uns 3 s, quadros do jogo, foto do jogo, Parar, e os erros e
+/// avisos que o log teve nessa cena. Cada foto vem da janela e da imagem da vista (`shot_vista`). Cena com erro de proposito: `FORJA_EDITOR_ERRO_ESPERADO=nome` (ai falha se o
+/// erro NAO aparecer). No fim grava `folha.png` (janela, cena e jogo lado a lado, uma linha por cena) e falha se alguma
+/// cena teve erro inesperado ou nao entrou no Jogar. `scripts/prova-editor.sh` roda isto em todos os testes/.
+fn pecas() -> Vec<Step> {
+    use std::sync::{Arc, Mutex};
+    let lista = |k: &str| -> Vec<String> { std::env::var(k).unwrap_or_default().split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect() };
+    let mut cenas = lista("FORJA_EDITOR_CENAS");
+    if cenas.is_empty() { cenas.push("main".into()); }
+    let esperado = lista("FORJA_EDITOR_ERRO_ESPERADO");
+    let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+    let falhas: Arc<Mutex<Vec<String>>> = Default::default();
+    let mut v = vec![act("pecas: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }), settle(20)];
+    // A primeira foto da janela pode sair preta no Mac: esta e so para aquecer.
+    v.extend(shot("00-aquecer"));
+    for cena in &cenas {
+        let c: &'static str = leak(cena.clone());
+        let marca: &'static str = leak(format!("--- prova da cena {c} ---"));
+        let quer_erro = esperado.contains(cena);
+        v.push(act(&format!("marcar o log de {c}"), move |ed, _| { ed.say(Level::Info, marca); Ok(()) }));
+        v.push(trigger(&format!("abrir {c}"), move |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.acts.push(Act::Scene(c.into())); Ok(()) }));
+        v.push(step(format!("a cena {c} abriu"), 60.0, move |w, _| { redraw(w); Ok(w.resource::<Ed>().doc.as_ref().is_some_and(|d| d.name == c)) }));
+        // Mesmo relogio da troca: ate a ultima textura da cena chegar (ou falhar, que aparece no log).
+        v.push(measure(leak(format!("abrir {c} com as texturas")), 60.0, true, move |w, _| {
+            let Some(d) = w.resource::<Ed>().doc.as_ref().filter(|d| d.name == c) else { return false };
+            let server = w.resource::<AssetServer>();
+            d.scene.objects.iter().filter_map(|o| o.components.mesh.as_ref()?.texture.as_deref())
+                .all(|p| server.get_handle::<Image>(p.to_string()).is_some_and(|h| server.is_loaded_with_dependencies(h.id()) || server.load_state(h.id()).is_failed()))
+        }));
+        v.push(settle(30));
+        v.extend(shot_vista(leak(format!("{c}-1-editor"))));
+        v.push(act("aba Jogo parada", |ed, _| { ed.tab = Tab::Game; Ok(()) }));
+        v.push(settle(30));
+        v.extend(shot_vista(leak(format!("{c}-0-jogo-parado"))));
+        v.push(trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }));
+        v.push(measure(leak(format!("entrar no Jogar {c}")), 30.0, true, |w, _| w.resource::<Ed>().mode == Mode::Play));
+        let f = falhas.clone();
+        v.push(act(&format!("{c} esta jogando"), move |ed, _| {
+            if ed.mode != Mode::Play { f.lock().unwrap().push(format!("{c}: nao entrou no Jogar ({})", logs(ed))); }
+            Ok(())
+        }));
+        v.push(settle(180));
+        v.push(frame_times(leak(format!("jogo {c}")), 120));
+        // Quais cameras desenham e para onde: a do jogo tem de ir para a imagem da vista.
+        v.push(step(format!("cameras de {c}"), 1.0, move |w, ctx| {
+            let alvo = w.get_resource::<forja_runtime::OffscreenTarget>().map(|t| t.image.id());
+            let cams: Vec<Value> = w.query::<(&Camera, &bevy::camera::RenderTarget, Option<&forja_runtime::Obj>)>().iter(w)
+                .map(|(cam, r, o)| json!({"obj": o.map(|o| o.def.id.clone()), "ativa": cam.is_active, "ordem": cam.order, "recorte": cam.viewport.as_ref().map(|v| [v.physical_position.x, v.physical_position.y, v.physical_size.x, v.physical_size.y]), "tamanho": cam.physical_target_size().map(|s| [s.x, s.y]),
+                    "alvo": match r { bevy::camera::RenderTarget::Image(i) if Some(i.handle.id()) == alvo => "vista".to_string(), bevy::camera::RenderTarget::Image(_) => "outra imagem".into(), other => format!("{other:?}").chars().take(30).collect() }}))
+                .collect();
+            ctx.bench.push(json!({"medida": format!("cameras de {c}"), "cameras": cams}));
+            Ok(true)
+        }));
+        let foto = leak(format!("{c}-2-jogando"));
+        v.extend(shot_vista(foto));
+        // Imagem do jogo lisa = nada desenhado: vira aviso, quem olha a folha decide.
+        v.push(step(format!("a foto de {c} tem desenho"), 1.0, move |_, ctx| {
+            let img = image::open(ctx.out.join(format!("{foto}-vista.png"))).map_err(|e| format!("abrir {foto}-vista.png: {e}"))?.to_luma8();
+            let (w, h) = img.dimensions();
+            let px: Vec<f64> = (0..h).step_by(4).flat_map(|y| (0..w).step_by(4).map(move |x| (x, y))).map(|(x, y)| img.get_pixel(x, y)[0] as f64).collect();
+            let media = px.iter().sum::<f64>() / px.len().max(1) as f64;
+            let desvio = (px.iter().map(|p| (p - media).powi(2)).sum::<f64>() / px.len().max(1) as f64).sqrt();
+            ctx.bench.push(json!({"medida": format!("foto do jogo {c}: variacao"), "valor": ms(desvio)}));
+            if desvio < 2.0 { ctx.warnings.push(format!("{c}: a imagem do jogo esta lisa (variacao {desvio:.1})")); }
+            Ok(true)
+        }));
+        v.push(trigger("parar", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }));
+        v.push(until(&format!("{c} parou"), 30.0, |ed, _| ed.mode == Mode::Edit));
+        let f = falhas.clone();
+        v.push(step(format!("log da cena {c}"), 1.0, move |w, ctx| {
+            let ed = w.resource::<Ed>();
+            // O log guarda 500 linhas: se a marca saiu, vale o log inteiro.
+            let de = ed.log.iter().rposition(|l| l.1 == marca).map_or(0, |i| i + 1);
+            let linhas = &ed.log[de..];
+            let erros: Vec<&str> = linhas.iter().filter(|l| l.0 == Level::Error).map(|l| l.1.as_str()).collect();
+            let avisos: Vec<&str> = linhas.iter().filter(|l| l.0 == Level::Warn).map(|l| l.1.as_str()).collect();
+            ctx.bench.push(json!({"medida": format!("log da cena {c}"), "erros": erros, "avisos": avisos.len(), "primeiros_avisos": avisos.iter().take(5).collect::<Vec<_>>(), "erro_esperado": quer_erro}));
+            if quer_erro && erros.is_empty() { f.lock().unwrap().push(format!("{c}: esperava um erro no log e nao veio")); }
+            if !quer_erro && !erros.is_empty() { f.lock().unwrap().push(format!("{c}: {}", erros.join(" | "))); }
+            Ok(true)
+        }));
+    }
+    let nomes = cenas.clone();
+    v.push(step("folha com as fotos", 10.0, move |_, ctx| {
+        // Por cena: a janela jogando (preta com a tela bloqueada), a cena no editor e o jogo.
+        let (lado, alto) = (480u32, 360u32);
+        let mut folha = image::RgbaImage::from_pixel(lado * 3 + 16, (alto + 6) * nomes.len() as u32 + 6, image::Rgba([24, 24, 28, 255]));
+        for (i, c) in nomes.iter().enumerate() {
+            for (j, qual) in ["2-jogando", "1-editor-vista", "2-jogando-vista"].iter().enumerate() {
+                let Ok(img) = image::open(ctx.out.join(format!("{c}-{qual}.png"))) else { continue };
+                let t = img.thumbnail(lado, alto).to_rgba8();
+                image::imageops::overlay(&mut folha, &t, (4 + j as u32 * (lado + 4)) as i64, (6 + i as u32 * (alto + 6)) as i64);
+            }
+        }
+        folha.save(ctx.out.join("folha.png")).map_err(|e| format!("gravar folha.png: {e}"))?;
+        Ok(true)
+    }));
+    v.push(step("nenhuma cena com erro inesperado", 1.0, move |_, _| { let f = falhas.lock().unwrap(); check(f.is_empty(), || f.join(" || ")).map(|_| true) }));
+    v
+}
+
 fn build_android() -> Vec<Step> {
     let mut v = vec![
         act("gerar APK", |ed, _| { build::start(ed, 0); check(ed.build.run.is_some(), || logs(ed)) }),
@@ -1166,6 +1283,7 @@ fn plan() -> Vec<Step> {
     if suite.split(',').any(|x| x.trim() == "bench") { v.extend(bench()); }
     if escala_on { v.extend(escala()); }
     if suite.split(',').any(|x| x.trim() == "regioes") { v.extend(regioes()); }
+    if suite.split(',').any(|x| x.trim() == "pecas") { v.extend(pecas()); }
     if has("build") { v.extend(build_android()); }
     if has("telas") { v.extend(inicio()); }
     v

@@ -84,8 +84,7 @@ Fotos (alta): `docs/img/efeitos/{dia,por_do_sol,noite,retro}_alta.jpg`; baixa: `
 sol movido de lado: `sol_alvo_direita.jpg` e `sol_alvo_esquerda.jpg` (a sombra troca de lado).
 
 ### Falta / limites
-- A atmosfera fica clara demais com o sol nas forças que usamos (~9000 lux): o céu físico espera ~100 mil lux.
-  Por isso a cena de prova usa degradê. Próximo passo: compensar a exposição quando a atmosfera estiver ligada.
+- ~~A atmosfera fica clara demais~~: resolvido na fase 2, item 29 (seção "Céu físico sem clarear demais").
 - A cúpula do degradê tem 800 m de raio: o que estiver mais longe que isso some atrás do céu.
 - Prévia do visual na aba Cena e os campos do inspetor: Fernanda (`visual::camera` é pública para a câmera do editor).
 
@@ -234,12 +233,80 @@ muda. Compilação: o naga já vinha no Bevy (mesma versão, o `Cargo.lock` ganh
 então nenhuma crate nova é compilada.
 
 ### Falta / limites
-- O shader não recebe sombra (a superfície dele não lê o mapa de sombra); os objetos com shader fazem sombra
-  normalmente. Uma ajuda `forja_shadow(s)` fica para depois.
-- Sem textura do projeto nos parâmetros ainda (só números, cores e vetores).
+- ~~O shader não recebe sombra~~ e ~~sem textura nos parâmetros~~: feitos na fase 2, item 28 (seção abaixo).
 - No jogo empacotado (player sem o naga), um arquivo com erro some em vez de ficar xadrez; o `check` do build
   barra antes.
 - Medida em release fica para quando o Mac estiver com menos builds rodando.
+
+## Shader do projeto com sombra e textura, fase 2 item 28 (Júlio), 17/12
+- **Sombra do sol:** `s.shadow` (1 no sol, 0 na sombra) vem do mesmo mapa de sombra do material comum, com as
+  cascatas e o filtro da qualidade. A `forja_light` já usa, então `water`, `reflection` e os arquivos que chamam
+  ela escurecem sozinhos. Só lê a sombra o arquivo que usa (`forja_light` ou `.shadow` no texto): os outros não
+  pagam nada.
+- **Textura nos parâmetros:** `// @param pedra texture = textures/pedra.png Ajuda` (ou `= white`), até 4 por
+  arquivo, fora dos 16 números. O arquivo lê com `tex_pedra(uv)` ou `tex_pedra_level(uv, nivel)` (este vale dentro
+  de `if` que depende do pixel). A imagem repete nas bordas e é a mesma na memória para todos que usam. Na cena o
+  valor é o caminho; no inspetor, escolha de arquivo (vazio = "Sem imagem", branca); no script,
+  `set_shader_param(id, "pedra", "textures/outra.png")` troca a imagem (a antiga fica na tela até a nova carregar).
+  Imagem que não existe: aviso `shader_texture` em Problemas, Console com o parâmetro, e o objeto fica xadrez rosa e
+  preto (o jogo segue). Vale também no jogo empacotado, quando a imagem falha ao carregar.
+- **`@no_shadow`** agora tira também a sombra recebida (céu, vidro).
+- **Exemplo novo:** `textured` (imagem repetida, tinta, sol, sombra e ambiente), ponto de partida para chão e parede.
+
+Prova: `testes/shader`, plano `prova_textura.json` na cena `textura` (piso de tábuas e parede de tijolos com o
+`textured`; o pilar e a bola, de material comum, fazem sombra nos dois; o cubo azul começa sem imagem e o script
+troca para tijolos; com o jogo rodando entra um cubo com imagem que não existe). Foto
+`docs/img/efeitos/shader_textura_sombra.jpg`: em cima o quadro 10, embaixo o 55 (imagem trocada pelo script); à
+esquerda o xadrez, e o relatório traz `parametro 'imagem': imagem 'textures/nao_existe.png' nao existe`. Na foto, a parede na
+sombra do pilar fica em (79, 32, 6) contra (205, 107, 59) no sol; o piso na sombra da bola, (84, 47, 3).
+Testes: `shader::tests::textura_no_parametro` e `textura_e_sombra_compilam`, mais o inspetor
+(`shader_mostra_os_parametros_do_arquivo` agora abre o `textured` e confere a escolha de imagem).
+
+| 200 objetos, debug, alta, 1280x720, 300 quadros desenhando, 3 rodadas (Mac com carga ~12) | p50 |
+|---|---|
+| Material comum (`muitos_sem`) | 1,92 a 2,41 ms |
+| 4 exemplos misturados, agora com sombra onde usa `forja_light` (`muitos`) | 2,38 a 2,63 ms |
+| Todos com `textured`: imagem 512x512 e sombra (`muitos_tex`) | 2,33 a 2,56 ms |
+
+A diferença fica dentro do ruído (no máximo +0,6 ms numa rodada, 0 nas outras). Memória: as duas imagens da cena
+(512x512) uma vez só, ~2 MB na placa; nada por objeto além dos 272 bytes do uniform. Celular: igual em todas as
+qualidades (a sombra segue a do sol: na baixa, uma cascata de 1024), como o material comum.
+
+Falta: sombra de lâmpada e spot no shader (só o sol); imagem lida como dado (normal map, ruído) sai em sRGB, porque
+a mesma imagem não pode ser carregada dos dois jeitos; textura de parâmetro não entra na compressão ASTC do build
+(fica PNG).
+
+## Céu físico sem clarear demais, fase 2 item 29 (Júlio), 17/12
+A atmosfera (céu físico da Bevy, só na qualidade alta) saía branca acinzentada. A causa não era a exposição: o
+céu físico é somado por cima da cor de fundo, e o fundo era a cor do horizonte, clara. Somado, tudo ficava perto
+do branco, e baixar a exposição só deixava o cinza mais escuro (medido: -1, -2 e -3 de exposição continuavam
+cinza). Agora, com a atmosfera ligada, o fundo é preto de dia e o céu é só o físico: azul em cima, claro no
+horizonte, com o mesmo sol de ~9000 lux e sem mexer na exposição dos objetos (o chão e as casas ficam iguais ao
+degradê). Com o sol no horizonte (o sol da Forja apaga perto dele), o céu físico some; aí o fundo ganha a cor do
+crepúsculo do degradê, entrando aos poucos conforme o sol desce, sem pulo com a hora andando. Não há correção
+automática de exposição: o campo Exposição vale como antes, por cima.
+
+| céu no alto da foto (RGB) | antes | depois |
+|---|---|---|
+| Dia, câmera olhando o caminho | (179, 185, 192) cinza | (120, 155, 187) azul |
+| Dia, câmera olhando 35° para cima | (175, 184, 192) | (72, 111, 153) |
+
+Brilho médio da foto inteira (0 a 255), `python3 prova_horas.py` em `testes/luz` (alta, 640x360):
+
+| hora | Degradê | Atmosfera antes | Atmosfera agora |
+|---|---|---|---|
+| 6 h | 51,7 | — | 29,2 |
+| 12 h | 146,9 | céu cinza (foto antes) | 140,8 |
+| 18 h | 49,6 | — | 29,2 |
+| 22 h | 40,5 | — | 43,6 |
+
+Sem o fundo do crepúsculo, 6 h e 18 h davam 10 (céu preto). Foto `docs/img/efeitos/atmosfera_horas.jpg`: em cima o
+degradê, embaixo a atmosfera, às 6, 12, 18 e 22 h. Mais `atmosfera_antes.jpg`, `atmosfera_depois.jpg` (cena
+`atmosfera`, dia) e `atmosfera_tarde.jpg` (cena `atmosfera_tarde`). Teste: `visual::tests::fundo_da_atmosfera_so_no_crepusculo`.
+Custo: só a cor de fundo mudou (calculada junto com o céu, quando a hora anda), nada novo por quadro. Medido (alta, 1280x720, 300 quadros desenhando, 3 rodadas):
+degradê 7,73 a 8,38 ms, atmosfera 8,02 a 8,22 ms. Celular: continua degradê na média e na baixa.
+Falta: a névoa por distância e o reflexo nos metais ainda usam as cores do degradê (horizonte), não as do céu
+físico; num cenário com névoa forte, o horizonte do céu e a névoa podem não casar.
 
 ## Partículas, rodada 2 (Sabrina), 17/12
 Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).

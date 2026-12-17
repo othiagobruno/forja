@@ -1494,7 +1494,7 @@ na §20.1. As marcadas **proposta** trocam de nome quando o dono fechar o esquem
 | `pincel.bloqueia` | Bloqueia passagem | liga o bloco escolhido em Blocos sólidos |
 | `pincel.posicao` | coluna {c}, linha {l} | embaixo do mouse, na cena |
 | `pincel.recolher` | Recolher | fecha o painel Blocos |
-| `pincel.conta_gotas` | ⌥ clique pega o bloco da cena | |
+| `pincel.conta_gotas` | ⌥ clique pega o bloco da cena. | |
 | `particulas.do_projeto` | Do projeto | F26, desenho em `DESENHO_FASE2.md` (Yasmin); grupo: efeitos em `particles/` |
 | `particulas.biblioteca` | Biblioteca | grupo: escolher copia para `particles/` |
 | `particulas.ver_todos` | Ver todos | abre a janela da galeria |
@@ -1515,10 +1515,9 @@ na §20.1. As marcadas **proposta** trocam de nome quando o dono fechar o esquem
 | `insp.miniatura` | Miniatura | |
 | `jogo.idioma.aparelho` | Do aparelho | F27, primeira opção do seletor de idioma da aba Jogo; no computador, o idioma do Mac |
 | `console.idioma` | Idioma: {idioma} | linha no Console quando o jogo troca de idioma |
-| `insp.shader_imagem.nenhuma` | Sem imagem | F28, parâmetro de imagem do Shader do projeto, primeira opção |
-| `problema.shader_texture` | O shader de "{objeto}" usa uma imagem que não existe. | proposta (Júlio); a mensagem traz o nome do parâmetro |
+| `insp.shader_imagem.nenhuma` | Sem imagem | F28, em uso (Júlio): texto da escolha de imagem vazia no parâmetro do Shader do projeto |
+| `problema.shader_texture` | O shader de "{objeto}" usa uma imagem que não existe. | código real (Júlio), nível aviso: o jogo roda e o objeto fica xadrez rosa e preto; o Console diz o parâmetro e o arquivo |
 | `conserto.shader_texture` | Escolha uma imagem do projeto no parâmetro, ou ponha o arquivo em images/. | |
-| `campo.auto_exposure` | Exposição auto | F29, proposta (Júlio), se virar campo: corrige o brilho sozinho com o céu Atmosfera |
 | `luz_fixa.calcular` | Calcular luz | F30, proposta (André): botão nas configurações da cena |
 | `luz_fixa.calcular.dica` | Calcula uma vez a luz e a sombra dos objetos parados. O jogo fica mais leve. | |
 | `luz_fixa.calculando` | Calculando a luz… {p}% | status, com Cancelar (`comum.cancelar`) |

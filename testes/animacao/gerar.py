@@ -7,7 +7,10 @@ Gera (feitos de caixas, sem desenho):
 e as cenas:
 - main: figura sentada com a mao presa a uma manivela que gira, duas na rampa (com e sem IK nos pes) e uma
   andando rampa acima;
-- multidao / multidao_sem_ik: 40 figuras dos 2 corpos com as mesmas animacoes, trocando de conjunto pelo script.
+- multidao / multidao_sem_ik: 40 figuras dos 2 corpos com as mesmas animacoes, trocando de conjunto pelo script;
+- trinta / trinta_ik / trinta_vazio: medida de 30 personagens animados (docs/BENCH.md). 18 andam em dois circulos e
+  12 ficam paradas no meio, com sombra e troca de conjunto a cada 2,5 s; _ik poe IK nos pes de todas; _vazio e o
+  mesmo cenario sem ninguem (a base da conta).
 Rodar: python3 testes/animacao/gerar.py"""
 import json, math, os, struct
 
@@ -268,6 +271,18 @@ def main():
         for i in range(40):
             x, z = (i % 8) * 1.4 - 4.9, (i // 8) * 1.6 - 3.2
             o.append(figure(f"p{i}", ["parado", "andar"][i % 2], (x, 0, z), alta=i % 3 == 0, sets=True, ik=feet if ik and i % 4 == 0 else None))
+        scene(name, o)
+    # Medida de 30 personagens: as que andam sao movidas por scripts/trinta.rhai (a0..a17); as paradas sao b0..b11.
+    cam30 = lambda script: obj("camera", {"camera": {"fov": 50}, **({"script": {"path": "scripts/trinta.rhai"}} if script else {})}, (0, 6.5, -11.0), (-28, 180, 0))
+    scene("trinta_vazio", LIGHTS + [cam30(False)])
+    for name, ik in (("trinta", False), ("trinta_ik", True)):
+        o = LIGHTS + [cam30(True)]
+        for i in range(18):
+            r, n, k = (2.5, 8, i) if i < 8 else (4.0, 10, i - 8)
+            a = 2 * math.pi * k / n
+            o.append(figure(f"a{i}", "andar", (r * math.cos(a), 0, r * math.sin(a)), alta=i % 3 == 0, sets=True, ik=feet if ik else None))
+        for i in range(12):
+            o.append(figure(f"b{i}", "parado", ((i % 4) - 1.5, 0, (i // 4) - 1.0), alta=i % 3 == 1, sets=True, ik=feet if ik else None))
         scene(name, o)
 
 if __name__ == "__main__":

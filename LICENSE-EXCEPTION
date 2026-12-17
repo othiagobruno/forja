@@ -1,0 +1,48 @@
+Forja Platform SDK Exception
+Additional permission under GNU GPL version 3 section 7
+
+Copyright (C) 2026 Thiago Bruno Miranda and the Forja contributors.
+
+This file grants an additional permission, as allowed by section 7 of the
+GNU General Public License version 3, to the terms in the file LICENSE.
+
+1. Permission
+
+If you modify this Program, or any covered work, by linking or combining it
+with a Platform SDK (or a modified version of that library), containing parts
+covered by the terms of that Platform SDK's own license, the licensors of this
+Program grant you additional permission to convey the resulting work.
+
+Corresponding Source for a non-source form of such a combination shall include
+the source code for the parts of this Program used, as well as that of the
+covered work, but need not include the source code of the Platform SDK.
+
+2. Definition
+
+"Platform SDK" means a library, framework or client component that is
+published, in object code form, by the vendor of an operating system, a device
+platform or an application store, or by a provider of advertising, in-app
+purchase, subscription, analytics, crash reporting, remote configuration,
+authentication, push notification, user consent or app rating services, and
+that the vendor distributes under its own terms for use by applications on that
+platform. Examples include the Android and iOS system frameworks, Google Play
+libraries (such as Play Asset Delivery and Play Billing), Google Mobile Ads,
+Firebase and Apple StoreKit.
+
+3. Limits
+
+This permission applies only to combinations with Platform SDKs. It does not
+allow you to convey this Program, or a modified version of it, under terms other
+than those of the GNU General Public License with this exception. You may extend
+this exception to your modified version of the Program, but you are not
+obligated to do so. If you do not wish to do so, delete this exception
+statement from your version.
+
+---
+
+Resumo em português (o texto em inglês acima é o que vale):
+um jogo feito com o Forja pode ser publicado junto com as bibliotecas oficiais
+das plataformas e lojas (Android, iPhone, Google Play, anúncios, compras,
+Firebase, login, notificações, consentimento, avaliação), mesmo que elas não
+sejam livres. O código do Forja e as mudanças feitas nele continuam sob a GPL-3;
+o código dessas bibliotecas não precisa ser aberto.

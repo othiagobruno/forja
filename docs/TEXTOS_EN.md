@@ -538,7 +538,7 @@ em etapas.
 | `pincel.bloqueia` | Blocks movement | |
 | `pincel.posicao` | column {c}, row {l} | |
 | `pincel.recolher` | Collapse | |
-| `pincel.conta_gotas` | ⌥ click picks the tile from the scene | |
+| `pincel.conta_gotas` | ⌥ click picks the tile from the scene. | |
 | `particulas.do_projeto` | In this project | |
 | `particulas.biblioteca` | Library | |
 | `particulas.ver_todos` | See all | |
@@ -562,7 +562,6 @@ em etapas.
 | `insp.shader_imagem.nenhuma` | No image | |
 | `problema.shader_texture` | The shader of "{objeto}" uses an image that doesn't exist. | |
 | `conserto.shader_texture` | Pick a project image in the parameter, or put the file in images/. | |
-| `campo.auto_exposure` | Auto exposure | |
 | `luz_fixa.calcular` | Calculate lighting | |
 | `luz_fixa.calcular.dica` | Works out the light and shadows of still objects once. The game gets lighter. | |
 | `luz_fixa.calculando` | Calculating lighting… {p}% | |

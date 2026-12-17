@@ -449,7 +449,7 @@ fn tiles(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: 
     // Chip da posicao acima da dica de navegacao; painel abaixo da bussola (que vai ate ~92 pt do topo).
     let canto = rect.left_bottom() + egui::vec2(space::S12, -space::S12 - size::CONTROL_MD - space::S8);
     let (hot, mut changes) = pincel::cena(p, ui, r, &root, &id, m, g.affine(), show, ray_at, mouse, canto);
-    changes.extend(pincel::painel(ctx, rect.right_top() + egui::vec2(-space::S12, 104.0), &root, &id, m));
+    changes.extend(pincel::painel(ctx, rect.right_top() + egui::vec2(-space::S12, 104.0), rect.height() - 104.0 - space::S12, &root, &id, m));
     let with = |s: &mut forja_core::Scene, f: &dyn Fn(&mut forja_core::Tilemap)| if let Some(t) = s.objects.iter_mut().find(|o| o.id == id).and_then(|o| o.components.tilemap.as_mut()) { f(t); };
     for c in changes {
         match c {

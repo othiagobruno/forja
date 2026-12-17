@@ -268,8 +268,28 @@ fn bloco(p: &egui::Painter, r: Rect, t: &egui::TextureHandle, m: &Tilemap, b: u3
 const LARGURA: f32 = 232.0;
 const DENTRO: f32 = 12.0;
 
-/// Painel "Blocos", preso pelo canto de cima a direita em `at`. Devolve a mudanca do "Bloqueia passagem".
-pub fn painel(ctx: &egui::Context, at: Pos2, root: &Path, id: &str, m: &Tilemap) -> Vec<Mudanca> {
+/// Caixa de marcar do painel: 16 pt, ACCENT cheia com visto branco quando marcada, rotulo 12 TEXT_PRIMARY. A linha
+/// inteira responde ao clique. Devolve o valor novo quando mudou.
+fn marcar(ui: &mut egui::Ui, on: bool, rotulo: &str) -> Option<bool> {
+    let g = ui.painter().layout_no_wrap(rotulo.into(), FontId::proportional(tt::SMALL), tk::TEXT_PRIMARY);
+    let (r, resp) = ui.allocate_exact_size(vec2(16.0 + space::S8 + g.size().x, 16.0_f32.max(g.size().y)), Sense::click());
+    let caixa = Rect::from_min_size(pos2(r.left(), r.center().y - 8.0), vec2(16.0, 16.0));
+    let p = ui.painter();
+    if on {
+        p.rect_filled(caixa, 4, tk::ACCENT);
+        let v = |x: f32, y: f32| caixa.min + vec2(x, y);
+        p.line_segment([v(4.0, 8.5), v(7.0, 11.5)], Stroke::new(1.8, Color32::WHITE));
+        p.line_segment([v(7.0, 11.5), v(12.0, 5.0)], Stroke::new(1.8, Color32::WHITE));
+    } else {
+        p.rect(caixa, 4, tk::BG_INPUT, Stroke::new(1.0, if resp.hovered() { tk::BORDER_STRONG } else { tk::BORDER_INPUT }), StrokeKind::Inside);
+    }
+    p.galley(pos2(caixa.right() + space::S8, r.center().y - g.size().y / 2.0), g, tk::TEXT_PRIMARY);
+    resp.clicked().then_some(!on)
+}
+
+/// Painel "Blocos", preso pelo canto de cima a direita em `at`; `max_altura` e o espaco ate o pe da cena. Devolve a
+/// mudanca do "Bloqueia passagem".
+pub fn painel(ctx: &egui::Context, at: Pos2, max_altura: f32, root: &Path, id: &str, m: &Tilemap) -> Vec<Mudanca> {
     let mut e = do_mapa(ctx, id);
     let tex = imagem(ctx, root, m);
     let n = m.tiles().min(MAX_BLOCOS);
@@ -311,9 +331,11 @@ pub fn painel(ctx: &egui::Context, at: Pos2, root: &Path, id: &str, m: &Tilemap)
                 ui.label(egui::RichText::new(preencher(tx::BLOCO, &[("n", &e.bloco)])).size(tt::SMALL).color(tk::TEXT_SECONDARY));
             });
             ui.add_space(space::S8);
-            // Paleta: a imagem cortada nos blocos, na mesma arrumacao.
+            // Paleta: a imagem cortada nos blocos, na mesma arrumacao. Ate 6 linhas; com a cena baixa, encolhe e rola
+            // antes do resto do painel (o resto ocupa ~190 pt).
             let l = lado(m.columns);
-            egui::ScrollArea::vertical().max_height(l * 6.0 + space::S2 * 5.0).show(ui, |ui| {
+            let alto = (l * 6.0 + space::S2 * 5.0).min((max_altura - 190.0).max(l));
+            egui::ScrollArea::vertical().max_height(alto).show(ui, |ui| {
                 ui.spacing_mut().item_spacing = vec2(space::S2, space::S2);
                 // A mesma arrumacao da imagem quando cabe (ate 9 colunas); mais que isso, quebra a linha.
                 let cols = m.columns.max(1);
@@ -335,10 +357,11 @@ pub fn painel(ctx: &egui::Context, at: Pos2, root: &Path, id: &str, m: &Tilemap)
                 else { ui.horizontal_wrapped(|ui| for b in 0..n { celula(ui, b); }); }
             });
             ui.add_space(space::S8);
-            let mut bloqueia = m.solid(e.bloco);
-            if ui.checkbox(&mut bloqueia, tx::BLOQUEIA.get()).changed() { out.push(Mudanca::Solidos(solidos(m, e.bloco, bloqueia))); }
+            if let Some(b) = marcar(ui, m.solid(e.bloco), tx::BLOQUEIA.get()) { out.push(Mudanca::Solidos(solidos(m, e.bloco, b))); }
             ui.add_space(space::S4);
-            ui.label(egui::RichText::new(format!("{} {}", tx::DICA.get(), tx::CONTA_GOTAS.get())).size(tt::SMALL).color(tk::TEXT_MUTED));
+            ui.label(egui::RichText::new(tx::DICA.get()).size(tt::SMALL).color(tk::TEXT_MUTED));
+            // Linha propria, sem quebrar entre a tecla e o resto.
+            ui.label(egui::RichText::new(tx::CONTA_GOTAS.get().replacen("⌥ ", "⌥\u{a0}", 1)).size(tt::SMALL).color(tk::TEXT_MUTED));
         });
     });
     ctx.data_mut(|d| d.insert_temp(rid(), recolhido));
@@ -480,7 +503,7 @@ mod tests {
         let rodar = |ev: Vec<Event>| -> Vec<Mudanca> {
             let input = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(600.0, 500.0))), events: ev, ..Default::default() };
             let mut out = vec![];
-            ctx.run_ui(input, |ui| { out = painel(ui.ctx(), pos2(588.0, 12.0), &root, "mapa", &m); }).textures_delta.clear();
+            ctx.run_ui(input, |ui| { out = painel(ui.ctx(), pos2(588.0, 12.0), 476.0, &root, "mapa", &m); }).textures_delta.clear();
             out
         };
         for _ in 0..3 { rodar(vec![]); }
@@ -576,7 +599,7 @@ mod tests {
             escolher(ui.ctx(), "mapa", Ferramenta::Pintar, 3);
             let r = ui.allocate_rect(ui.max_rect(), Sense::click_and_drag());
             cena(&ui.painter().clone(), ui, &r, &root, "mapa", &m, Affine3A::IDENTITY, &show, &ray, Some(centro(6, 2)), pos2(12.0, 408.0));
-            painel(ui.ctx(), pos2(748.0, 12.0), &root, "mapa", &m);
+            painel(ui.ctx(), pos2(748.0, 12.0), 396.0, &root, "mapa", &m);
         });
         crate::ds::foto::gravar(&img, &dir.join("cena-pincel-blocos.png"));
         let _ = std::fs::remove_dir_all(root);

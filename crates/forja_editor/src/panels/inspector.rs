@@ -313,6 +313,15 @@ fn shader(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
                 }
                 (sh::Kind::Float, _, _) => number(ui, &mut x, 0.02, false, w, None),
                 (sh::Kind::Color, _, _) => color(ui, &mut x),
+                (sh::Kind::Texture, _, _) => {
+                    // Vazio = branca (o "white" do arquivo).
+                    let mut cur = x.as_str().filter(|s| *s != "white").unwrap_or("").to_string();
+                    let list = || -> Vec<String> { f.files.iter().filter(|p| ["png", "jpg", "jpeg"].iter().any(|e| p.rsplit_once('.').is_some_and(|(_, x)| x == *e))).cloned().collect() };
+                    let c = Picker::new(egui::Id::new(("shader-textura", &p.name)), &mut cur, list).placeholder(insp::SHADER_IMAGEM_NENHUMA.get()).empty(insp::NENHUM_ARQUIVO.get())
+                        .no_match(insp::SEM_RESULTADO.get()).hint(insp::BUSCAR_ARQUIVO.get()).file(true).width(w).show(ui).changed();
+                    if c { x = json!(if cur.is_empty() { "white".to_string() } else { cur }); }
+                    c
+                }
                 _ => vector(ui, &mut x, 0.05),
             }).inner
         });
@@ -1195,6 +1204,16 @@ mod tests {
         assert_eq!(json!(ed.doc.as_ref().unwrap().scene), before);
         let h = shader_header(&ctx, &root, "shaders/water.wgsl").unwrap();
         assert_eq!(h.params.len(), 8);
+        // Fase 2, item 28: parametro de imagem vira escolha de arquivo; olhar tambem nao muda a cena.
+        assert_eq!(sh::install(&root, "textured").unwrap(), "shaders/textured.wgsl");
+        ed.doc.as_mut().unwrap().scene.objects.iter_mut().find(|o| o.id == "lago").unwrap().components.shader = Some(sh::CustomShader { path: "shaders/textured.wgsl".into(), params: Default::default() });
+        let before = json!(ed.doc.as_ref().unwrap().scene);
+        for n in 30..40 {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 2000.0))), time: Some(n as f64 * 0.1), ..Default::default() };
+            ctx.run_ui(input, |ui| inspect(ui, &mut ed)).textures_delta.clear();
+        }
+        assert_eq!(json!(ed.doc.as_ref().unwrap().scene), before);
+        assert_eq!(shader_header(&ctx, &root, "shaders/textured.wgsl").unwrap().slot("imagem"), Some((sh::Kind::Texture, 0)));
         if let Some(dir) = crate::ds::foto::pasta() {
             use crate::ds::foto::{foto, gravar};
             gravar(&foto(300.0, 1500.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join("inspetor-shader.png"));

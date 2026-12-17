@@ -20,7 +20,7 @@ projeto, partículas por dados, veículo configurável, som, rede, serviços do 
 ## Recursos de jogo
 | # | Recurso | O que falta | Dono | Arquivos |
 |---|---|---|---|---|
-| 1 | Animação | **pronto** (falta medir 30 personagens no `forja run`): animação pelo nome, com mistura de 0,2 s | Dev Senior | `runtime/anim.rs` |
+| 1 | Animação | **pronto** (30 personagens no `forja run`: 1,85 ms por quadro, BENCH.md): animação pelo nome, com mistura de 0,2 s | Dev Senior | `runtime/anim.rs` |
 | 2 | Telas do jogo | imagem, painel, lista com rolagem, campo de texto (runtime); montar a tela arrastando no editor | André (runtime), Fernanda (editor) | `runtime/fx`/`ui`, aba Jogo |
 | 3 | Ganhar dinheiro | anúncios, compras, Firebase, push, login | Mateus (nativo), Caio (API de script) | ver SERVICOS_MOBILE |
 | 4 | 2D | **runtime pronto**: quadro a quadro, espelhar, mapa de blocos; falta pintar no editor | Dev Senior (runtime), Fernanda (pincel) | `core/tiles.rs`, `runtime/tilemap.rs`, `flat.rs` |
