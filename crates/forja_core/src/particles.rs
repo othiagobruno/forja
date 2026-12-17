@@ -26,9 +26,11 @@ pub enum ParticlePreset {
     Explosion,
     /// Respingo de agua
     Water,
+    /// Fumaca de pneu. Ponha no carro: sai das rodas na derrapagem, na freada forte e na arrancada
+    TireSmoke,
 }
 impl ParticlePreset {
-    pub const ALL: [Self; 7] = [Self::Fire, Self::Smoke, Self::Sparks, Self::Dust, Self::Rain, Self::Explosion, Self::Water];
+    pub const ALL: [Self; 8] = [Self::Fire, Self::Smoke, Self::Sparks, Self::Dust, Self::Rain, Self::Explosion, Self::Water, Self::TireSmoke];
     /// Nome em ingles (o da cena) ou em portugues, com ou sem acento.
     pub fn parse(s: &str) -> Option<Self> {
         Some(match s.trim().to_lowercase().as_str() {
@@ -39,11 +41,12 @@ impl ParticlePreset {
             "rain" | "chuva" => Self::Rain,
             "explosion" | "explosao" | "explosão" => Self::Explosion,
             "water" | "agua" | "água" | "respingo" => Self::Water,
+            "tire_smoke" | "pneu" | "fumaca_pneu" | "fumaca de pneu" | "fumaça de pneu" | "derrapagem" => Self::TireSmoke,
             _ => return None,
         })
     }
     pub fn name(self) -> &'static str {
-        match self { Self::Fire => "fire", Self::Smoke => "smoke", Self::Sparks => "sparks", Self::Dust => "dust", Self::Rain => "rain", Self::Explosion => "explosion", Self::Water => "water" }
+        match self { Self::Fire => "fire", Self::Smoke => "smoke", Self::Sparks => "sparks", Self::Dust => "dust", Self::Rain => "rain", Self::Explosion => "explosion", Self::Water => "water", Self::TireSmoke => "tire_smoke" }
     }
     /// Valores do estilo: a camada principal, a que os campos da cena mudam.
     pub fn def(self) -> Particles { let mut l = self.layers(); l.swap_remove(0) }
@@ -112,6 +115,11 @@ impl ParticlePreset {
                     size: 0.03, size_end: 0.018, stretch: 0.03, color: s("#f4fbffe0"), color_end: c("#cfe6ff00"), texture: T::Sparks, blend: Alpha, max_particles: 160, ..p },
                 Particles { rate: 0.0, burst: 18, lifetime: 0.9, speed: 1.8, spread: 160.0, gravity: -0.8, drag: 2.5, shape: EmitShape::Cone, radius: 0.3,
                     size: 0.15, size_end: 0.6, color: s("#ffffff00"), color_mid: c("#eef7ff1c"), color_end: c("#ffffff00"), texture: T::Smoke, blend: Alpha, max_particles: 30, ..x.clone() },
+            ],
+            Self::TireSmoke => vec![
+                Particles { rate: 70.0, lifetime: 2.2, speed: 0.8, spread: 140.0, gravity: 0.3, drag: 1.4, turbulence: 0.8, shape: EmitShape::Sphere, radius: 0.15,
+                    size: 0.45, size_end: 3.0, color: s("#d6d6d600"), color_mid: c("#cfcfcfa0"), color_end: c("#e2e2e200"), texture: T::Smoke, blend: Alpha,
+                    hit_ground: true, max_particles: 400, ..p },
             ],
         }
     }
