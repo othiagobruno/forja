@@ -132,28 +132,76 @@ pub struct AssetPack {
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum PackMode {
-    /// Junto com o app, na instalacao (ate 1 GB por pacote; o jogo nao espera nada)
+    /// Junto com o app, na instalacao (o jogo nao espera nada)
     #[default]
     InstallTime,
     /// Logo depois da instalacao, sozinho (o jogo pode abrir antes)
     FastFollow,
-    /// So quando o jogo pedir (load_pack)
+    /// So quando o jogo pedir (pack_load)
     OnDemand,
 }
 impl PackMode { pub fn gradle(self) -> &'static str { match self { PackMode::InstallTime => "install-time", PackMode::FastFollow => "fast-follow", PackMode::OnDemand => "on-demand" } } }
 
+/// Limites da Play para o download comprimido, da pagina oficial "Google Play maximum size limits"
+/// (https://support.google.com/googleplay/android-developer/answer/9859372, lida em 17/12/2026).
+pub const PLAY_BASE: u64 = 500 << 20;
+/// Cada pacote, qualquer entrega.
+pub const PLAY_PACK: u64 = 1536 << 20;
+/// App base mais os pacotes de instalacao.
+pub const PLAY_INSTALL_TOTAL: u64 = 4 << 30;
+/// Pacotes fast_follow e on_demand somados.
+pub const PLAY_LATER_TOTAL: u64 = 30 << 30;
+/// Pacotes num AAB.
+pub const PLAY_PACKS: usize = 100;
+/// Biblioteca do Google que pede e acha os pacotes fast_follow e on_demand no aparelho. So entra no build.gradle
+/// gerado do jogo que tem um desses pacotes; vale pela excecao de SDKs das plataformas (LICENSE-EXCEPTION).
+pub const PLAY_ASSET_LIB: &str = "com.google.android.play:asset-delivery:2.3.0";
+
+/// Bytes dos arquivos de uma pasta (e de dentro dela).
+pub fn folder_bytes(dir: &Path) -> u64 {
+    let Ok(rd) = std::fs::read_dir(dir) else { return 0 };
+    rd.flatten().map(|e| match e.file_type() {
+        Ok(t) if t.is_dir() => folder_bytes(&e.path()),
+        Ok(t) if t.is_file() => e.metadata().map_or(0, |m| m.len()),
+        _ => 0,
+    }).sum()
+}
+fn mb(b: u64) -> String { if b >= 1 << 30 { format!("{:.2} GB", b as f64 / (1u64 << 30) as f64) } else { format!("{} MB", b.div_ceil(1 << 20)) } }
+
+/// Avisos dos pacotes extras que nao impedem o build: tamanho acima dos limites da Play (conta os arquivos como
+/// estao; o download comprimido costuma ser um pouco menor). Sem pacote: nada (nem le pastas).
+pub fn pack_warnings(root: &Path, packs: &[AssetPack]) -> Vec<String> {
+    let mut v = Vec::new();
+    if packs.is_empty() { return v; }
+    let (mut install, mut later) = (0u64, 0u64);
+    let mut in_packs: Vec<String> = vec![];
+    for p in packs {
+        let b: u64 = p.folders.iter().map(|f| folder_bytes(&root.join(f.trim_end_matches('/')))).sum();
+        in_packs.extend(p.folders.iter().map(|f| f.trim_end_matches('/').to_string()));
+        if b > PLAY_PACK { v.push(format!("pacote '{}' tem {}; a Play aceita ate {} por pacote: divida as pastas em dois pacotes", p.name, mb(b), mb(PLAY_PACK))); }
+        if p.mode == PackMode::InstallTime { install += b } else { later += b }
+    }
+    // App base: as pastas do jogo que nao foram para pacote.
+    let base: u64 = crate::files::GAME_DIRS.iter().map(|d| {
+        let all = folder_bytes(&root.join(d));
+        all - in_packs.iter().filter(|f| f.split('/').next() == Some(*d)).map(|f| folder_bytes(&root.join(f))).sum::<u64>().min(all)
+    }).sum();
+    if base > PLAY_BASE { v.push(format!("o app base fica com {}; a Play aceita ate {}: mande mais pastas para pacotes", mb(base), mb(PLAY_BASE))); }
+    if base + install > PLAY_INSTALL_TOTAL { v.push(format!("app base e pacotes de instalacao somam {}; a Play aceita ate {}: passe pacotes para fast_follow ou on_demand", mb(base + install), mb(PLAY_INSTALL_TOTAL))); }
+    if later > PLAY_LATER_TOTAL { v.push(format!("pacotes fast_follow e on_demand somam {}; a Play aceita ate {}", mb(later), mb(PLAY_LATER_TOTAL))); }
+    v
+}
+
 /// Problemas dos pacotes extras: nome, pastas que existem e nao se repetem.
 pub fn check_packs(root: &Path, packs: &[AssetPack]) -> Vec<Issue> {
     let mut v = Vec::new();
+    if packs.len() > PLAY_PACKS { v.push(issue("android", format!("{} pacotes extras; a Play aceita ate {PLAY_PACKS}", packs.len()), "Junte pastas em menos pacotes")); }
     let mut names = std::collections::BTreeSet::new();
     let mut seen: Vec<String> = vec![];
     for p in packs {
         let ok = p.name.len() <= 50 && p.name.chars().next().is_some_and(|c| c.is_ascii_lowercase()) && p.name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
         if !ok || ["app", "base"].contains(&p.name.as_str()) { v.push(issue("android", format!("pacote '{}' com nome invalido", p.name), "Use letras minusculas, numeros e _, comecando por letra, como cenario_2 (nao app nem base)")); }
         if !names.insert(p.name.clone()) { v.push(issue("android", format!("pacote '{}' repetido", p.name), "De um nome diferente a cada pacote")); }
-        if p.mode != PackMode::InstallTime {
-            v.push(issue("android", format!("pacote '{}': entrega {} ainda nao existe no Forja", p.name, p.mode.gradle()), "Use install_time: o pacote vai junto na instalacao e o jogo ja o encontra pronto"));
-        }
         if p.folders.is_empty() { v.push(issue("android", format!("pacote '{}' sem pastas", p.name), "Liste as pastas do jogo que vao nele, como models/cidade")); }
         for f in &p.folders {
             let f = f.trim_end_matches('/');
@@ -352,9 +400,17 @@ mod pack_tests {
         assert!(check_packs(&d, &[pk("cidade", &["models/cidade"], PackMode::InstallTime), pk("musica_1", &["sounds/musicas/"], PackMode::InstallTime)]).is_empty());
         let bad = check_packs(&d, &[pk("Cidade", &["models/cidade"], PackMode::InstallTime), pk("b", &["models/cidade", "scripts", "models/nada", "../fora"], PackMode::OnDemand), pk("base", &[], PackMode::InstallTime)]);
         let all: Vec<&str> = bad.iter().map(|i| i.message.as_str()).collect();
-        for want in ["'Cidade' com nome invalido", "dois pacotes", "'scripts' nao pode", "'models/nada' nao existe", "'../fora' nao pode", "on-demand ainda nao", "'base' com nome invalido", "'base' sem pastas"] {
+        for want in ["'Cidade' com nome invalido", "dois pacotes", "'scripts' nao pode", "'models/nada' nao existe", "'../fora' nao pode", "'base' com nome invalido", "'base' sem pastas"] {
             assert!(all.iter().any(|m| m.contains(want)), "faltou {want}: {all:?}");
         }
+        assert!(!all.iter().any(|m| m.contains("on-demand")), "as 3 entregas valem: {all:?}");
+        // Avisos: sem pacote nada; pacote on_demand cita a biblioteca; pacote grande demais diz quanto passou.
+        assert!(pack_warnings(&d, &[]).is_empty());
+        std::fs::write(d.join("models/cidade/a.bin"), vec![0u8; 3 << 20]).unwrap();
+        assert!(pack_warnings(&d, &[pk("cidade", &["models/cidade"], PackMode::OnDemand)]).is_empty(), "biblioteca da Play aprovada: sem aviso");
+        assert!(pack_warnings(&d, &[pk("cidade", &["models/cidade"], PackMode::InstallTime)]).is_empty());
+        assert_eq!(folder_bytes(&d.join("models")), 3 << 20);
+        assert_eq!(mb(PLAY_PACK + 1), "1.50 GB");
         let _ = std::fs::remove_dir_all(&d);
     }
 }

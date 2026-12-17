@@ -15,6 +15,7 @@ public class MainActivity extends GameActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         ForjaNative.openedBy(getIntent());
+        ForjaNative.language(this);
         // forja.json android.keep_screen_on (res/values/bools.xml gerado pelo Forja)
         if (getResources().getBoolean(R.bool.forja_keep_screen_on)) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -24,6 +25,13 @@ public class MainActivity extends GameActivity {
     /** Ponte do Forja: chamado pelo Rust (forja_player/src/android.rs) numa linha de fundo. */
     public String forjaCall(long id, String name, String json) {
         return ForjaNative.call(this, id, name, json);
+    }
+
+    /** A pessoa trocou o idioma do aparelho com o jogo aberto (a Activity nao reinicia: configChanges locale). */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        ForjaNative.language(this);
     }
 
     @Override

@@ -1375,6 +1375,7 @@ pub fn run(world: &mut World) {
         }
         let mut all = s.device.drain();
         all.retain(|ev| s.packs.answer(ev.id, &ev.value).is_none());
+        follow_device_language(&mut s);
         services_split(&mut s, all)
     };
     // Pacotes que terminaram de baixar (ou falharam): o relogio anda mesmo com o jogo em pausa.
@@ -1765,10 +1766,15 @@ pub fn set_data(world: &World, files: Vec<(String, String)>) { with(world, |s| f
 /// Chave do progresso gravado com o idioma escolhido pelo jogador.
 const SAVED_LANG: &str = "@idioma";
 
-/// Idioma do sistema, como "pt-BR". No celular quem chama `set_langs` passa o do aparelho.
-fn device_language() -> Option<String> {
-    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|k| std::env::var(k).ok()).find(|v| !v.is_empty() && v != "C" && v != "POSIX")
-        .map(|v| v.split(['.', '@']).next().unwrap_or("").to_string())
+/// Idioma do aparelho, como "pt-BR" (device.rs: o do celular, senao o do sistema).
+fn device_language() -> Option<String> { crate::device::language() }
+
+/// A pessoa trocou o idioma do celular com o jogo aberto: segue o aparelho, a nao ser que o jogador tenha
+/// escolhido um idioma no jogo (`@idioma` gravado). Sem troca: so le um atomico.
+fn follow_device_language(s: &mut Shared) {
+    if !s.device.language_moved() || s.device.lang_pinned || s.saves.contains_key(SAVED_LANG) || s.langs.tables.is_empty() { return; }
+    let l = s.langs.pick(&device_language().unwrap_or_default());
+    if l != s.lang { s.lang = l; s.lang_gen += 1; }
 }
 
 /// Carrega os idiomas do jogo e escolhe o atual: `prefer` (plano do run, seletor do editor, idioma do
@@ -1777,18 +1783,35 @@ pub fn set_langs(world: &World, langs: core::lang::Langs, prefer: Option<&str>) 
     with(world, |s| {
         let saved = s.saves.get(SAVED_LANG).and_then(|v| v.as_str()).filter(|c| langs.tables.contains_key(*c)).map(String::from);
         let forced = prefer.filter(|c| langs.tables.contains_key(*c)).map(String::from);
-        s.lang = forced.or(saved).unwrap_or_else(|| langs.pick(&prefer.map(String::from).or_else(device_language).unwrap_or_default()));
+        // Escolhido por fora (plano do run, seletor do editor): o aparelho nao troca depois, e recarregar os
+        // idiomas mantem a escolha. Recarregar passando o idioma de agora nao conta como escolha.
+        if forced.is_some() && forced.as_deref() != Some(s.lang.as_str()) { s.device.lang_pinned = true; }
+        let keep = (s.device.lang_pinned && langs.tables.contains_key(&s.lang)).then(|| s.lang.clone());
+        s.lang = forced.or(keep).or(saved).unwrap_or_else(|| langs.pick(&prefer.map(String::from).or_else(device_language).unwrap_or_default()));
         s.langs = langs;
         s.lang_gen += 1;
+        // O idioma do aparelho de agora ja foi usado na escolha: so uma troca depois disto muda o jogo.
+        s.device.language_moved();
     });
 }
 
-/// Troca o idioma por fora (seletor da aba Jogo no editor). Nao grava a escolha.
+/// Troca o idioma por fora (seletor da aba Jogo no editor). Nao grava a escolha; o aparelho para de mandar.
 pub fn set_language(world: &World, code: &str) -> Result<(), String> {
     with(world, |s| {
         if !s.langs.tables.contains_key(code) { return Err(format!("o jogo nao tem o idioma '{code}'")); }
+        s.device.lang_pinned = true;
         if s.lang != code { s.lang = code.into(); s.lang_gen += 1; }
         Ok(())
+    })
+}
+
+/// "Do aparelho" no seletor: volta a seguir o idioma do aparelho (a escolha gravada do jogador ainda vale mais).
+pub fn follow_device(world: &World) {
+    with(world, |s| {
+        s.device.lang_pinned = false;
+        let saved = s.saves.get(SAVED_LANG).and_then(|v| v.as_str()).filter(|c| s.langs.tables.contains_key(*c)).map(String::from);
+        let l = saved.unwrap_or_else(|| s.langs.pick(&device_language().unwrap_or_default()));
+        if s.lang != l { s.lang = l; s.lang_gen += 1; }
     })
 }
 
@@ -1815,6 +1838,33 @@ mod tests {
         let missing: Vec<_> = reg.iter().filter(|r| !table.contains(r)).collect();
         let extra: Vec<_> = table.iter().filter(|t| !reg.contains(t)).collect();
         assert!(missing.is_empty() && extra.is_empty(), "registradas sem entrada em script_api: {missing:?}; na tabela sem registro: {extra:?}");
+    }
+
+    /// Item 27: trocar o idioma do aparelho com o jogo aberto muda o jogo, menos com escolha gravada do jogador
+    /// ou idioma escolhido por fora (plano do run, seletor do editor).
+    #[test]
+    fn idioma_do_aparelho_com_o_jogo_aberto() {
+        use serde_json::json;
+        let _one = crate::device::LANG_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let langs = core::lang::Langs::from_files("pt", [("pt".to_string(), "{\"a\": \"oi\"}".to_string()), ("es".to_string(), "{\"a\": \"hola\"}".to_string())]);
+        let mut s = Shared { langs, lang: "pt".into(), ..Default::default() };
+        s.device.language_moved();
+        follow_device_language(&mut s);
+        assert_eq!(s.lang, "pt", "sem troca, nada muda");
+        crate::device::set_language("es-AR");
+        follow_device_language(&mut s);
+        assert_eq!((s.lang.as_str(), s.lang_gen), ("es", 1), "segue o aparelho e redesenha");
+        s.lang = "pt".into();
+        s.device.lang_pinned = true;
+        crate::device::set_language("pt-PT");
+        crate::device::set_language("es-CL");
+        follow_device_language(&mut s);
+        assert_eq!(s.lang, "pt", "escolhido por fora: o aparelho nao manda");
+        s.device.lang_pinned = false;
+        s.saves.insert(SAVED_LANG.into(), json!("pt"));
+        crate::device::set_language("es-UY");
+        follow_device_language(&mut s);
+        assert_eq!(s.lang, "pt", "escolha gravada do jogador vale mais");
     }
 
     /// t(), language() e set_language() no jogo rodando, com o idioma escolhido pelo plano do run.

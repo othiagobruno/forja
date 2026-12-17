@@ -23,7 +23,17 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.provider.MediaStore;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.Surface;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 
 import androidx.core.content.FileProvider;
 
@@ -35,6 +45,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Locale;
 
 /**
  * Lado Java da ponte do Forja (forja_runtime/src/device.rs e forja_player/src/android.rs).
@@ -51,6 +62,14 @@ public final class ForjaNative {
     static native void onResult(long id, String json);
     /** Outra tela cobriu o jogo (anuncio, compra, compartilhar) ou ele voltou: o som pausa enquanto isso. */
     static native void onAway(boolean away);
+    /** Texto inteiro do campo aberto; como: 0 digitando, 1 confirmou, 2 fechou o teclado. */
+    static native void onText(String text, int how);
+    /** Idioma do aparelho, como "pt-BR" (ao abrir e quando a pessoa troca nas configuracoes). */
+    static native void onLanguage(String tag);
+    /** Altura do teclado aberto, em fracao da altura da tela (0 = fechado): o jogo sobe a tela se cobrir o campo. */
+    static native void onKeyboard(float frac);
+    /** Andamento de um pacote extra (forja_runtime/src/packs.rs): estado, bytes, pasta dos arquivos e erro. */
+    static native void onPack(String name, String state, long done, long total, String path, String error);
 
     private static SensorEventListener tilt;
     private static boolean tiltWanted;
@@ -65,6 +84,9 @@ public final class ForjaNative {
                 case "share": return share(a, in);
                 case "tilt_start": tiltWanted = true; return tiltOn(a);
                 case "tilt_stop": tiltWanted = false; tiltOff(a); return ok();
+                case "pack.states": case "pack.fetch": case "pack.remove": return packs(a, name, in);
+                case "keyboard.show": return keyboardShow(a, in);
+                case "keyboard.hide": a.runOnUiThread(() -> keyboardHide(a)); return ok();
                 case "notify.schedule": return notifySchedule(a, in);
                 case "notify.cancel": return notifyCancel(a);
                 case "push.ask": return pushAsk(a, id);
@@ -84,6 +106,124 @@ public final class ForjaNative {
     }
 
     /** App em segundo plano: sensor desligado (bateria); volta sozinho. */
+    /**
+     * Pacotes fast_follow e on_demand: ForjaPacks (biblioteca da Play) so existe no AAB de um jogo que tem um desses.
+     * Sem ele (APK de teste, Modo de teste), os arquivos ja vieram dentro do app: tudo pronto na hora.
+     */
+    private static String packs(Activity a, String name, JSONObject in) throws Exception {
+        try {
+            Class<?> c = Class.forName("com.forja.player.ForjaPacks");
+            return (String) c.getDeclaredMethod("call", Activity.class, String.class, JSONObject.class).invoke(null, a, name, in);
+        } catch (ClassNotFoundException e) {
+            org.json.JSONArray names = in.optJSONArray("names");
+            if (names == null) names = new org.json.JSONArray().put(in.optString("name", ""));
+            String st = name.equals("pack.remove") ? "not_installed" : "ready";
+            for (int i = 0; i < names.length(); i++) onPack(names.optString(i), st, 0, 0, "", "");
+            return ok();
+        }
+    }
+
+    static void language(Activity a) {
+        android.content.res.Configuration c = a.getResources().getConfiguration();
+        Locale l = Build.VERSION.SDK_INT >= 24 ? c.getLocales().get(0) : c.locale;
+        if (l != null) onLanguage(l.toLanguageTag());
+    }
+
+    // Teclado do aparelho para o text_field do jogo: um campo de texto invisivel de 1x1 recebe as letras
+    // (com acento, correcao e colar) e manda o texto inteiro ao Rust a cada mudanca.
+    private static EditText field;
+    private static boolean quiet;
+    private static float keysShown = -1f;
+
+    /** Quanto da tela o teclado cobre agora; manda ao Rust so quando muda. */
+    private static void measureKeys(Activity a) {
+        View root = a.getWindow().getDecorView();
+        int h = root.getHeight();
+        if (h <= 0) return;
+        int ime = 0;
+        if (field != null && field.getVisibility() == View.VISIBLE) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsets in = root.getRootWindowInsets();
+                if (in != null) ime = in.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+            } else {
+                android.graphics.Rect r = new android.graphics.Rect();
+                root.getWindowVisibleDisplayFrame(r);
+                ime = h - r.bottom;
+                if (ime < h * 0.15f) ime = 0; // barra de navegacao, nao teclado
+            }
+        }
+        float f = Math.max(0, ime) / (float) h;
+        // O teclado sumiu com o campo aberto (Voltar no Android 13+, que o proprio teclado trata, ou o botao de
+        // esconder): fecha o campo sem confirmar, mantendo o texto.
+        boolean dropped = keysShown > 0 && f == 0 && field != null && field.getVisibility() == View.VISIBLE;
+        if (f != keysShown) { keysShown = f; onKeyboard(f); }
+        if (dropped) closeField(a, 2);
+    }
+
+    private static String keyboardShow(final Activity a, JSONObject in) {
+        final String text = in.optString("text", "");
+        final int max = Math.max(1, in.optInt("max", 64));
+        a.runOnUiThread(() -> {
+            if (field == null) {
+                field = new EditText(a) {
+                    @Override public boolean onKeyPreIme(int code, KeyEvent e) {
+                        // Voltar com o teclado aberto: fecha o campo sem confirmar.
+                        if (code == KeyEvent.KEYCODE_BACK && e.getAction() == KeyEvent.ACTION_UP) { closeField(a, 2); return true; }
+                        return super.onKeyPreIme(code, e);
+                    }
+                };
+                field.setSingleLine(true);
+                field.setInputType(InputType.TYPE_CLASS_TEXT);
+                field.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
+                field.setBackground(null);
+                field.setTextColor(0);
+                field.setCursorVisible(false);
+                field.addTextChangedListener(new TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
+                    @Override public void onTextChanged(CharSequence s, int st, int b, int c) {}
+                    @Override public void afterTextChanged(Editable s) { if (!quiet) onText(s.toString(), 0); }
+                });
+                field.setOnEditorActionListener((v, action, ev) -> {
+                    boolean enter = ev != null && ev.getKeyCode() == KeyEvent.KEYCODE_ENTER && ev.getAction() == KeyEvent.ACTION_DOWN;
+                    if (action == EditorInfo.IME_ACTION_DONE || enter) { closeField(a, 1); return true; }
+                    return false;
+                });
+                a.addContentView(field, new ViewGroup.LayoutParams(1, 1));
+                a.getWindow().getDecorView().getViewTreeObserver().addOnGlobalLayoutListener(() -> measureKeys(a));
+            }
+            boolean number = in.optBoolean("number", false);
+            field.setInputType(number ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT);
+            quiet = true;
+            field.setFilters(new InputFilter[] { new InputFilter.LengthFilter(max) });
+            field.setText(text);
+            field.setSelection(field.length());
+            quiet = false;
+            field.setVisibility(View.VISIBLE);
+            field.requestFocus();
+            // Depois do foco assentar; antes disso o sistema ignora o pedido.
+            field.post(() -> {
+                InputMethodManager im = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (im != null) im.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+            });
+        });
+        return ok();
+    }
+
+    private static void closeField(Activity a, int how) {
+        if (field == null || field.getVisibility() != View.VISIBLE) return;
+        onText(field.getText().toString(), how);
+        keyboardHide(a);
+    }
+
+    private static void keyboardHide(Activity a) {
+        if (field == null || field.getVisibility() != View.VISIBLE) return;
+        InputMethodManager im = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (im != null) im.hideSoftInputFromWindow(field.getWindowToken(), 0);
+        field.clearFocus();
+        field.setVisibility(View.GONE);
+        measureKeys(a);
+    }
+
     static void pause(Activity a) { tiltOff(a); onAway(true); }
     static void resume(Activity a) { onAway(false); if (tiltWanted) tiltOn(a); }
 

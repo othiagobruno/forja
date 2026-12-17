@@ -176,6 +176,7 @@ fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Result<Synced
 /// <pacote>/src/main/assets, e as mesmas pastas fora do app base (marcadas em `swap` com caminho vazio).
 fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::Swap, f: &mut Feed) -> Result<(), String> {
     let packs = &p.android.asset_packs;
+    let mut total = 0u64;
     let mut settings = fs::read_to_string(g.join("settings.gradle")).map_err(|e| e.to_string())?;
     for pk in packs {
         let m = g.join(&pk.name);
@@ -188,8 +189,12 @@ fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::S
             (n.copied, n.kept) = (n.copied + s.copied, n.kept + s.kept);
         }
         settings += &format!("include ':{}'\n", pk.name);
-        f.line(&format!("pacote extra '{}' ({}): {} arquivos copiados, {} iguais", pk.name, pk.mode.gradle(), n.copied, n.kept));
+        let b = forja_core::native::folder_bytes(&m.join("src/main/assets"));
+        total += b;
+        f.line(&format!("pacote extra '{}' ({}): {:.1} MB, {} arquivos copiados, {} iguais", pk.name, pk.mode.gradle(), b as f64 / 1048576.0, n.copied, n.kept));
     }
+    if !packs.is_empty() { f.line(&format!("Pacotes extras: {}, {:.1} MB no total", packs.len(), total as f64 / 1048576.0)); }
+    for w in forja_core::native::pack_warnings(root, packs) { f.line(&format!("aviso: {w}")); }
     for pk in packs { for d in &pk.folders { swap.insert(root.join(d.trim_end_matches('/')), PathBuf::new()); } }
     fs::write(g.join("settings.gradle"), settings).map_err(|e| e.to_string())
 }
@@ -281,7 +286,10 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
 
 fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Value, String> {
     // A chave de envio e conferida antes de compilar: sem ela, o AAB nao serve para a Play.
-    let key = if release {
+    // FORJA_AAB_SEM_CHAVE=1: AAB sem assinatura, so para prova local (bundletool validate e --local-testing, com a
+    // chave de debug do proprio bundletool). Nunca usa nem pede a chave de envio do dono; a Play recusa esse AAB.
+    let unsigned = release && std::env::var_os("FORJA_AAB_SEM_CHAVE").is_some_and(|v| v == "1");
+    let key = if release && !unsigned {
         match crate::signing::android(&p.bundle_id) { Ok(k) => Some(k), Err(issues) => return Ok(json!({"ok": false, "stage": "environment", "issues": issues})) }
     } else { None };
     f.stage("package", "Preparando o projeto Android com os arquivos do jogo", 0.08);
@@ -302,6 +310,9 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     let mut pg = p.clone();
     if !release { pg.android.asset_packs.clear(); }
     fs::write(&gradle_file, crate::native::android_gradle(&t, &pg, code(p))).map_err(|e| e.to_string())?;
+    // Pacotes que chegam depois: o lado Java da biblioteca da Play so entra junto com ela.
+    let packs_java = main.join("java/com/forja/player/ForjaPacks.java");
+    if crate::native::later_packs(&pg) { fs::copy(engine().join("templates/android-pacotes/ForjaPacks.java"), &packs_java).map_err(|e| format!("ForjaPacks.java: {e}"))?; } else { let _ = fs::remove_file(&packs_java); }
     let uses = script_uses(root);
     let share = uses.share;
     fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons, share, uses.notify)).map_err(|e| e.to_string())?;
@@ -345,13 +356,15 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     if let Some(k) = &key {
         gradle.env("FORJA_KEYSTORE", &k.keystore).env("FORJA_KEY_ALIAS", &k.alias).env("FORJA_STORE_PASSWORD", &k.store_password).env("FORJA_KEY_PASSWORD", &k.key_password);
     }
-    f.stage("gradle", if release { "Montando o AAB assinado para a Play (Gradle)" } else { "Montando o APK (Gradle)" }, 0.80);
+    f.stage("gradle", if unsigned { "Montando o AAB sem assinatura, so para prova local (Gradle)" } else if release { "Montando o AAB assinado para a Play (Gradle)" } else { "Montando o APK (Gradle)" }, 0.80);
     exec(&mut gradle, if release { "montar o AAB" } else { "montar o APK" }, f, (0.80, 0.98), "> Task ", 40)?;
     if release {
         let aab = g.join("app/build/outputs/bundle/release/app-release.aab");
         if !aab.is_file() { return Err("o Gradle terminou sem gerar o AAB".into()); }
         crate::quick::save(root, p, true, &main, &aab);
-        return Ok(android_result(p, &aab, true));
+        let mut v = android_result(p, &aab, true);
+        if unsigned { v["unsigned"] = json!(true); v["next"] = json!("AAB sem assinatura: so para prova local com o bundletool; a Play nao aceita."); }
+        return Ok(v);
     }
     let apk = g.join("app/build/outputs/apk/debug/app-debug.apk");
     if !apk.is_file() { return Err("o Gradle terminou sem gerar o APK".into()); }

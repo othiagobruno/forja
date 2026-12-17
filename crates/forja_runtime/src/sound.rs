@@ -71,6 +71,10 @@ impl Disk {
             Some(root) => std::fs::File::open(core::ops::inside(root, path)?).map(|f| Box::new(BufReader::with_capacity(32 << 10, f)) as Box<dyn File>).map_err(|_| format!("som '{path}' nao existe")),
             #[cfg(target_os = "android")]
             None => {
+                // Musica num pacote baixado (fast_follow, on_demand) mora fora do APK (packs.rs).
+                if let Some(f) = crate::packs::find(path) {
+                    return std::fs::File::open(f).map(|f| Box::new(BufReader::with_capacity(32 << 10, f)) as Box<dyn File>).map_err(|_| format!("som '{path}' nao existe"));
+                }
                 let name = std::ffi::CString::new(path).map_err(|e| e.to_string())?;
                 let mut a = bevy::android::ANDROID_APP.get().and_then(|a| a.asset_manager().open(&name)).ok_or_else(|| format!("som '{path}' nao existe"))?;
                 // Som fica sem compactar no APK: le direto de la. Compactado, so da para ler inteiro.

@@ -8,7 +8,9 @@ use std::path::Path;
 pub fn get(root: &Path) -> Res {
     let p = ops::load_project(root)?;
     let issues = project::check(root, &p);
-    Ok(json!({"ok": issues.is_empty(), "project": p, "version_code": project::version_code(&p.version), "issues": issues}))
+    // Avisos nao impedem o build (tamanho perto dos limites da Play, biblioteca dos pacotes que chegam depois).
+    let warnings = forja_core::native::pack_warnings(root, &p.android.asset_packs);
+    Ok(json!({"ok": issues.is_empty(), "project": p, "version_code": project::version_code(&p.version), "issues": issues, "warnings": warnings}))
 }
 
 /// Muda so os campos enviados; nada e gravado se algum ficar invalido.

@@ -90,13 +90,16 @@ pub fn from_disk(root: &Path) -> Vec<(String, String)> {
 
 /// Os arquivos de `data/` lidos pela fonte de arquivos do jogo (pacote do celular, Modo de teste, `forja run`).
 /// Poucos arquivos pequenos, uma vez ao abrir: ler na hora custa menos que um passo a mais no carregamento.
-pub fn from_assets(server: &AssetServer) -> Vec<(String, String)> {
+pub fn from_assets(server: &AssetServer) -> Vec<(String, String)> { json_files(server, core::DIR) }
+
+/// Os `.json` de uma pasta do jogo pela fonte de arquivos (nome do arquivo, texto). `data/` e `idiomas/` no celular.
+pub fn json_files(server: &AssetServer, dir: &str) -> Vec<(String, String)> {
     use bevy::tasks::futures_lite::{AsyncReadExt, StreamExt};
     let Ok(src) = server.get_source(AssetSourceId::Default) else { return vec![] };
     let reader = src.reader();
     bevy::tasks::block_on(async {
         let mut out = vec![];
-        let Ok(mut list) = reader.read_directory(Path::new(core::DIR)).await else { return out };
+        let Ok(mut list) = reader.read_directory(Path::new(dir)).await else { return out };
         while let Some(p) = list.next().await {
             let Some(n) = p.file_name().and_then(|n| n.to_str()).map(String::from) else { continue };
             if !n.ends_with(".json") || n.starts_with('.') { continue; }
