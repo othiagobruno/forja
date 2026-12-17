@@ -1,16 +1,16 @@
-# Atalhos do dia a dia. Ex.: make dev (tela inicial) | make dev P=projects/ilha | make dev-commits | make check | make leve
+# Atalhos do dia a dia. Ex.: make dev (tela inicial) | make dev P=projects/ilha | make dev-arquivos | make check | make leve
 # Sem P abre na tela inicial (escolher projeto). Ex.: make dev P=projects/ilha
 P ?=
 
 .PHONY: dev dev-commits dev-arquivos check app leve
 
-dev:            ## abre o editor e reabre ~3 s depois de salvar codigo (volta no mesmo projeto e camera)
+dev:            ## abre o editor e reabre com commit novo, 15 s depois do ultimo (volta no mesmo projeto e camera)
 	@./scripts/dev.sh $(P)
 
-dev-commits:    ## so reabre com commit novo, depois de 60 s sem outro (mais calmo)
-	@./scripts/dev.sh $(P) --commits
+dev-arquivos:   ## reabre ~3 s depois de qualquer arquivo salvo (so quando voce mesmo edita)
+	@./scripts/dev.sh $(P) --arquivos
 
-dev-arquivos: dev
+dev-commits: dev
 
 check:          ## check + test + clippy (obrigatorio antes do push)
 	@./scripts/check.sh

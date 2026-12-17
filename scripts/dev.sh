@@ -2,11 +2,12 @@
 # Modo dev do Forja (parecido com "yarn dev"): compila, abre o editor e, quando o codigo muda,
 # recompila e reabre sozinho. Se a compilacao falhar, a versao aberta continua e o erro aparece aqui.
 #
-#   scripts/dev.sh                     abre na tela inicial e reabre poucos segundos depois de um arquivo salvo
+#   scripts/dev.sh                     abre na tela inicial e reabre com commit novo, depois de 15 s sem outro
 #   scripts/dev.sh caminho/do/projeto  abre um projeto direto
-#   scripts/dev.sh --commits           so reabre com commit novo, depois de 60 s sem outro (mais calmo)
+#   scripts/dev.sh --arquivos          reabre ~3 s depois de qualquer arquivo salvo (com muitos bots editando,
+#                                      recompila sem parar e pega codigo pela metade; bom quando so voce edita)
 #   Ctrl+C fecha tudo. Fechar a janela do editor tambem encerra.
-#   CALMA=3 scripts/dev.sh             segundos sem salvar nada antes de compilar (padrao 3; com --commits, 60)
+#   CALMA=15 scripts/dev.sh            segundos de calma antes de compilar (padrao 15 com commits, 3 com --arquivos)
 # O editor so e reaberto quando o programa compilado mudou de verdade (doc ou comentario nao reabre), e
 # volta no mesmo projeto, cena, selecao, camera e aba (FORJA_DEV_RESTORE).
 set -u
@@ -19,7 +20,7 @@ export FORJA_DEV_RESTORE=1
 
 # Sem projeto: o editor abre na tela inicial, como o app de verdade (pedido do usuario).
 PROJ=""
-MODE="arquivos"
+MODE="commits"
 for a in "$@"; do
   case "$a" in
     --arquivos) MODE="arquivos" ;;
@@ -67,7 +68,7 @@ while true; do
   if [ -n "$PID" ] && ! kill -0 "$PID" 2>/dev/null; then say "janela fechada"; exit 0; fi
   now="$(stamp)"
   [ "$now" = "$seen" ] && continue
-  calma="${CALMA:-$( [ "$MODE" = commits ] && echo 60 || echo 3 )}"
+  calma="${CALMA:-$( [ "$MODE" = commits ] && echo 15 || echo 3 )}"
   if [ "$MODE" = "commits" ]; then
     say "commit novo: $(git log -1 --format='%h %s' | cut -c1-70) (recompila depois de $calma s sem outro)"
   fi
