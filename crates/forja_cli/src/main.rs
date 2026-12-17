@@ -96,7 +96,17 @@ enum Cmd {
     /// arquivo; nao publica nada). --forja-ref fixa a versao do Forja usada no build
     Ci { service: ci::Service, #[arg(long)] forja_ref: Option<String>, #[arg(long)] force: bool },
     /// Chave de envio do Android (fica fora do projeto; a senha vai no Chaves do macOS). Sem argumentos, mostra o que falta
-    Signing { #[arg(long)] keystore: Option<PathBuf>, #[arg(long)] alias: Option<String> },
+    /// --password-stdin le a senha da entrada padrao e guarda no Chaves (nunca na linha de comando).
+    /// Apple: --apple-team, --apple-key (.p8 fora do projeto), --apple-issuer e --apple-key-id; texto vazio apaga
+    Signing {
+        #[arg(long)] keystore: Option<PathBuf>,
+        #[arg(long)] alias: Option<String>,
+        #[arg(long)] password_stdin: bool,
+        #[arg(long)] apple_team: Option<String>,
+        #[arg(long)] apple_key: Option<PathBuf>,
+        #[arg(long)] apple_issuer: Option<String>,
+        #[arg(long)] apple_key_id: Option<String>,
+    },
     /// Configuracoes do projeto (nome, bundle_id, version, orientation, start_scene, icon) com validacao.
     /// Com --set, muda so os campos do JSON ("-" le da entrada padrao); icon: null tira o icone
     Project { #[arg(long)] set: Option<String> },
@@ -142,7 +152,13 @@ async fn main() {
         }
         Cmd::Live => device::live(&p),
         Cmd::Ci { service, forja_ref, force } => ci::setup(&p, service, forja_ref, force),
-        Cmd::Signing { keystore, alias } => signing::command(&p, keystore, alias),
+        Cmd::Signing { keystore, alias, password_stdin, apple_team, apple_key, apple_issuer, apple_key_id } => {
+            let password = if password_stdin {
+                let mut t = String::new();
+                std::io::Read::read_to_string(&mut std::io::stdin(), &mut t).map(|_| Some(t.trim_end_matches(['\n', '\r']).to_string())).map_err(|e| e.to_string())
+            } else { Ok(None) };
+            password.and_then(|password| signing::command(&p, signing::Set { keystore, alias, apple_team, apple_key, apple_issuer, apple_key_id, password }))
+        }
         Cmd::Project { set: None } => project::get(&p),
         Cmd::Project { set: Some(j) } => parse::<serde_json::Map<String, Value>>(j).and_then(|m| project::set(&p, &m)),
         Cmd::Mcp => { if let Err(e) = mcp::serve(p).await { eprintln!("{e}"); std::process::exit(1); } return }

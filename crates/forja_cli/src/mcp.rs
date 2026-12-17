@@ -140,6 +140,18 @@ struct Signing {
     /// Nome (alias) da chave dentro do arquivo
     #[serde(default)]
     alias: Option<String>,
+    /// Apple: Team ID (10 letras e numeros, developer.apple.com > Membership)
+    #[serde(default)]
+    apple_team: Option<String>,
+    /// Apple: caminho completo da chave da API do App Store Connect (AuthKey_XXXX.p8), FORA do projeto
+    #[serde(default)]
+    apple_key: Option<String>,
+    /// Apple: Issuer ID da chave (UUID)
+    #[serde(default)]
+    apple_issuer: Option<String>,
+    /// Apple: Key ID da chave (10 letras e numeros)
+    #[serde(default)]
+    apple_key_id: Option<String>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct FileRename {
@@ -344,9 +356,11 @@ impl Forja {
         out(slow(move || files::import_from(&root, "mcp", &m.files, m.to.as_deref(), forja_import::Options { in_place: m.in_place, scale: m.scale, turn_around: m.turn_around, ..Default::default() })).await)
     }
 
-    #[tool(description = "Assinatura do app para as lojas. Sem campos, mostra o que esta registrado e o que falta; com keystore e alias, registra a chave de envio do Android (fica fora do projeto). A senha NUNCA passa por aqui: android_password diz so se ela ja esta guardada no Chaves do macOS, e o conserto de cada problema diz como guardar (editor ou Terminal).")]
+    #[tool(description = "Assinatura do app para as lojas. Sem campos, mostra o que esta registrado e o que falta; com keystore e alias, registra a chave de envio do Android (fica fora do projeto); com apple_team, apple_key (.p8 fora do projeto), apple_issuer e apple_key_id, registra a chave da API da Apple. A senha NUNCA passa por aqui: android_password diz so se ela ja esta guardada no Chaves do macOS, e o conserto de cada problema diz como guardar (editor ou Terminal).")]
     async fn signing(&self, Parameters(a): Parameters<At<Signing>>) -> CallToolResult {
-        self.on("signing", a.project, |r| signing::command(r, a.args.keystore.map(PathBuf::from), a.args.alias))
+        let g = a.args;
+        self.on("signing", a.project, |r| signing::command(r, signing::Set { keystore: g.keystore.map(PathBuf::from), alias: g.alias, apple_team: g.apple_team,
+            apple_key: g.apple_key.map(PathBuf::from), apple_issuer: g.apple_issuer, apple_key_id: g.apple_key_id, password: None }))
     }
 
     #[tool(description = "Renomeia um arquivo (imagem, som, modelo, script ou cena) na mesma pasta e corrige as cenas que apontam para ele. Avisa quais scripts citam o caminho antigo em texto.")]
