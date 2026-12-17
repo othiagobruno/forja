@@ -1660,9 +1660,9 @@ pub mod jogo {
     /// `jogo.fps_curto`
     pub const FPS_CURTO: Txt = Txt(["{fps} fps", "{fps} fps"]);
     /// `jogo.montar.dica`
-    pub const MONTAR_DICA: Txt = Txt(["Arraste para mover. Puxe o canto para mudar o tamanho.", "Arraste para mover. Puxe o canto para mudar o tamanho."]);
+    pub const MONTAR_DICA: Txt = Txt(["Arraste para mover. Puxe o canto para mudar o tamanho.", "Drag to move. Pull the corner to resize."]);
     /// `jogo.montar.encaixe`
-    pub const MONTAR_ENCAIXE: Txt = Txt(["Preso em: {canto}", "Preso em: {canto}"]);
+    pub const MONTAR_ENCAIXE: Txt = Txt(["Preso em: {canto}", "Pinned to: {canto}"]);
     /// `jogo.idioma`
     pub const IDIOMA: Txt = Txt(["Idioma", "Idioma"]);
     /// `jogo.idioma.dica`
@@ -1714,23 +1714,23 @@ pub mod opcao {
     /// `opcao.kinematic`
     pub const KINEMATIC: Txt = Txt(["Movido por script", "Movido por script"]);
     /// `opcao.top_left`
-    pub const TOP_LEFT: Txt = Txt(["Cima, esquerda", "Cima, esquerda"]);
+    pub const TOP_LEFT: Txt = Txt(["Cima, esquerda", "Top left"]);
     /// `opcao.top`
-    pub const TOP: Txt = Txt(["Cima", "Cima"]);
+    pub const TOP: Txt = Txt(["Cima", "Top"]);
     /// `opcao.top_right`
-    pub const TOP_RIGHT: Txt = Txt(["Cima, direita", "Cima, direita"]);
+    pub const TOP_RIGHT: Txt = Txt(["Cima, direita", "Top right"]);
     /// `opcao.left`
-    pub const LEFT: Txt = Txt(["Esquerda", "Esquerda"]);
+    pub const LEFT: Txt = Txt(["Esquerda", "Left"]);
     /// `opcao.center`
-    pub const CENTER: Txt = Txt(["Centro", "Centro"]);
+    pub const CENTER: Txt = Txt(["Centro", "Center"]);
     /// `opcao.right`
-    pub const RIGHT: Txt = Txt(["Direita", "Direita"]);
+    pub const RIGHT: Txt = Txt(["Direita", "Right"]);
     /// `opcao.bottom_left`
-    pub const BOTTOM_LEFT: Txt = Txt(["Baixo, esquerda", "Baixo, esquerda"]);
+    pub const BOTTOM_LEFT: Txt = Txt(["Baixo, esquerda", "Bottom left"]);
     /// `opcao.bottom`
-    pub const BOTTOM: Txt = Txt(["Baixo", "Baixo"]);
+    pub const BOTTOM: Txt = Txt(["Baixo", "Bottom"]);
     /// `opcao.bottom_right`
-    pub const BOTTOM_RIGHT: Txt = Txt(["Baixo, direita", "Baixo, direita"]);
+    pub const BOTTOM_RIGHT: Txt = Txt(["Baixo, direita", "Bottom right"]);
     /// `opcao.portrait`
     pub const PORTRAIT: Txt = Txt(["Em pé", "Em pé"]);
     /// `opcao.do_objeto`

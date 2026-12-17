@@ -2,6 +2,7 @@
 pub mod ai;
 pub mod build;
 pub mod caminhos;
+pub mod telas;
 pub mod code;
 pub mod console;
 pub mod files;

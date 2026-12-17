@@ -309,3 +309,14 @@ em etapas.
 | `insp.material.nenhum` | None | |
 | `insp.material.personalizado` | Custom | |
 | `cena.dica_caminhos` | Drag the points (Shift moves up and down). Click a line to add a point. Delete removes the chosen point. | |
+| `jogo.montar.dica` | Drag to move. Pull the corner to resize. | |
+| `jogo.montar.encaixe` | Pinned to: {canto} | |
+| `opcao.top_left` | Top left | |
+| `opcao.top` | Top | |
+| `opcao.top_right` | Top right | |
+| `opcao.left` | Left | |
+| `opcao.center` | Center | |
+| `opcao.right` | Right | |
+| `opcao.bottom_left` | Bottom left | |
+| `opcao.bottom` | Bottom | |
+| `opcao.bottom_right` | Bottom right | |
