@@ -384,13 +384,25 @@ Rodada lado a lado (17/12, 12:52, release, Mac em carga 9 a 12, 1 rodada cada; n
 | depois, regiões 64 m, carga 160 m | 217 | 5,7 ms | 8,3 ms | 1268, 1754 | 34 / 32, 2,15 ms | 1718 → 1715 MB, não solta |
 | depois, regiões + dormir a 60 m | 225 | 5,5 ms | 8,2 ms | 1268, 1754 | 34 / 32, 2,13 ms (3464 dormindo) | 1717 → 1714 MB |
 
+Depois do conserto da memória e da oclusão desligada por padrão (main `2a4d1ba`, 13:24, carga 13 a 16, 1 rodada):
+
+| Variação | FPS médio | Quadro p95 | Malhas da câmera (média, máx) | Regiões (entraram / saíram, pior trabalho) | Imagens na memória (início / pico / fim) | Memória acima da base (início / pico / fim) |
+|---|---|---|---|---|---|---|
+| sem regiões | 124 | 9,6 ms | 5385, 11295 | — | — | 1813 / 1813 / 1808 MB |
+| regiões 64 m, carga 160 m | 160 | 9,0 ms | 1221, 1705 | 34 / 32, 2,27 ms | 131 / 467 / 290 | 321 / 926 / 632 MB |
+| regiões + dormir a 60 m | 184 | 8,0 ms | 1223, 1704 | 34 / 32, 2,18 ms | 131 / 467 / 290 | 325 / 858 / 708 MB |
+
+Memória acima da base ao longo do caminho, com regiões (MB): 321, 514, 629, 773, 858, 856, 889, 926, 749, 774, 632
+(de 0% a 100%, a cada 10%). Agora ela sobe e desce. Ela desce menos do que sobe porque o macOS demora a pegar de volta a
+memória da placa, e porque os modelos animados ficam no cache de animação (`anim::Rigs`) enquanto a cena estiver
+aberta (ressalva do André; metade das peças é modelo, e um dos dois .glb tem animação).
+
+O maior quadro com carga de 16 a 19 variou entre 15 e 70 ms, em segundos diferentes a cada rodada: é ruído do Mac
+carregado, não uma troca de região fixa. O trabalho de região por quadro ficou estável em 2,2 ms (prazo de 2 ms).
+
 O que a prova mostra:
-- As regiões cortam o que a câmera desenha em 4 vezes e o quadro fica abaixo de 9 ms em todo o caminho.
-- A oclusão (só na alta) custa cerca de 2,4 ms por quadro aqui e não corta nada que a contagem veja, porque o corte
-  dela é na placa. Nesta cena de caixas espalhadas ela custa mais do que poupa.
-- A memória **não desce** com as regiões. Ao abrir a cena, o motor pede todos os modelos e texturas dela
-  (`thrift::files` no `Flow::Scene`) e o `Current.files` segura todos até a cena sair, então a região que sai não
-  solta nada. Passado ao André.
+- As regiões cortam o que a câmera desenha em 4 vezes e a memória acompanha o caminho (de +1,8 GB parados para +0,3 a +0,9 GB).
+- A oclusão custava cerca de 2,4 ms por quadro aqui; agora só liga com `settings.occlusion: true`.
 
 Falta: a rodada com o Mac livre (carga < 5, 3 rodadas), que roda sozinha quando ele acalmar, e de novo depois do
 conserto da memória.

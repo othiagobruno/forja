@@ -131,7 +131,8 @@ for c in cenas:
 base = med([v for a in amostras["basica"] for _, v in a["mem"]])
 def depois_da_carga(a):
     load = a["rep"]["timing"].get("load_ms") or 0
-    return [(ms, v - base) for ms, v in a["mem"] if ms >= load]
+    # A ultima amostra pode cair no fechamento do jogo (memoria ja solta): fica de fora.
+    return [(ms, v - base) for ms, v in a["mem"] if ms >= load][:-1]
 nomes = {"percurso": "sem regioes", "percurso_sem_oclusao": "sem regioes, sem oclusao", "percurso_regioes": "regioes (64 m, carga 160 m)",
          "percurso_dormir": "regioes + dormir a 60 m"}
 feitas = [v for v in variacoes if amostras[v]]
@@ -140,8 +141,8 @@ if feitas and base:
     L += ["", "## Percurso (peca 20)", "",
           f"Faixa de {fmt(p.get('length_m'), 0)} m com {p.get('objects')} objetos; a camera anda de ponta a ponta em 1800 quadros, desenhando todos. "
           f"Base (testes/basico, footprint durante a execucao): {fmt(base, 0)} MB. Mediana das rodadas; memoria da ultima rodada.", "",
-          "| Variacao | FPS medio | Quadro p95 | Maior quadro (segundo) | Malhas desenhadas media (min-max) | Regioes entraram / sairam, pior trabalho | Dormindo no fim | Memoria acima da base (min / max / fim) | Solta memoria |",
-          "|---|---|---|---|---|---|---|---|---|"]
+          "| Variacao | FPS medio | Quadro p95 | Maior quadro (segundo) | Malhas desenhadas media (min-max) | Regioes entraram / sairam, pior trabalho | Imagens na memoria (inicio / pico / fim) | Dormindo no fim | Memoria acima da base (min / max / fim) | Solta memoria |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
     for v in feitas:
         rs = [a["rep"]["timing"] for a in amostras[v]]
         fps = med([1000 / t["frame_ms"]["avg"] for t in rs if t["frame_ms"].get("avg")])
@@ -153,11 +154,13 @@ if feitas and base:
         rg = rs[-1].get("regions")
         reg = f"{rg['entered']} / {rg['left']}, {fmt(rg['worst_ms'], 2)} ms" if rg else "—"
         dorm = str(rg["asleep"]) if rg else "—"
+        im = (rg or {}).get("images")
+        imgs = f"{im['first']} / {im['peak']} / {im['now']}" if im else "—"
         c = depois_da_carga(amostras[v][-1])
         mv = [x for _, x in c]
         solta = "—" if not mv else ("sim" if max(mv) - mv[-1] > 0.25 * max(max(mv), 1) else "nao")
         L.append(f"| {nomes[v]} | {fmt(fps, 0)} | {fmt(p95, 2)} ms | {fmt(pior['max_ms'], 1)} ms ({pior['s']} s) | "
-                 f"{fmt(cam, 0)} ({dr[-1].get('camera_min', '—')}-{dr[-1].get('camera_max', '—')}) | {reg} | {dorm} | "
+                 f"{fmt(cam, 0)} ({dr[-1].get('camera_min', '—')}-{dr[-1].get('camera_max', '—')}) | {reg} | {imgs} | {dorm} | "
                  f"{fmt(min(mv), 0) if mv else '—'} / {fmt(max(mv), 0) if mv else '—'} / {fmt(mv[-1], 0) if mv else '—'} MB | {solta} |")
     for v in feitas:
         c = depois_da_carga(amostras[v][-1])
