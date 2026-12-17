@@ -943,9 +943,39 @@ pub struct Video {
     pub to: Option<u32>,
     /// Quadros por segundo do video: 30 (padrao) ou 60
     pub fps: u32,
+    /// Duracao em segundos a partir de `from`. Estica `frames` da execucao se precisar
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<f32>,
+    /// Formato pronto, que troca o `screen`: vertical (1080x1920, TikTok, Reels, Shorts), horizontal (1920x1080, YouTube) ou square (1080x1080)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub format: Option<VideoFormat>,
+    /// high (padrao, para postar) ou normal (arquivo menor, mais rapido)
+    pub quality: VideoQuality,
+    /// Nome do arquivo em .forja/videos/, sem extensao. Sem isto, video-<hora>
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
-impl Default for Video { fn default() -> Self { Self { from: 1, to: None, fps: 30 } } }
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum VideoFormat { Vertical, Horizontal, Square }
+impl VideoFormat {
+    pub fn size(self) -> [u32; 2] { match self { Self::Vertical => [1080, 1920], Self::Horizontal => [1920, 1080], Self::Square => [1080, 1080] } }
+}
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum VideoQuality { #[default] High, Normal }
+impl Default for Video { fn default() -> Self { Self { from: 1, to: None, fps: 30, seconds: None, format: None, quality: VideoQuality::High, name: None } } }
 impl Video {
+    /// Ajusta o roteiro ao video: formato vira `screen`; duracao vira `to` e estica `frames`.
+    pub fn fit(plan: &mut RunPlan) {
+        let Some(v) = plan.video.as_mut() else { return };
+        if let Some(f) = v.format { plan.screen = f.size(); }
+        if let Some(s) = v.seconds {
+            let to = v.from.max(1) + (s.max(0.0) * 60.0).round() as u32 - 1;
+            v.to = Some(to);
+            plan.frames = plan.frames.max(to);
+        }
+    }
     /// Quadros do jogo (60 por segundo) que entram no video de uma execucao com `frames` quadros.
     pub fn frames(&self, frames: u32) -> impl Iterator<Item = u32> {
         let step = if self.fps >= 60 { 1 } else { 2 };

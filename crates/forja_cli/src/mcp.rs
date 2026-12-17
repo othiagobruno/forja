@@ -23,7 +23,7 @@ struct At<T> {
 struct None_ {}
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, app (configurar o app), build (gerar o app), ci (pipeline na nuvem) ou o nome de um componente
+    /// overview, script, components, object, settings, run, video (cena com vida e video cinematografico), app (configurar o app), build (gerar o app), ci (pipeline na nuvem) ou o nome de um componente
     #[serde(default)]
     topic: String,
 }
@@ -144,6 +144,27 @@ struct PlayStart {
 }
 fn thirty() -> u32 { 30 }
 #[derive(Deserialize, JsonSchema)]
+struct RecordVideo {
+    /// Roteiro como no run (bot, inputs, edits, scene, seed...). Sem isto, a cena inicial roda sozinha
+    #[serde(default)]
+    plan: Option<RunPlan>,
+    /// vertical (1080x1920, padrao: TikTok, Reels, Shorts), horizontal (1920x1080, YouTube) ou square (1080x1080)
+    #[serde(default)]
+    format: Option<forja_core::VideoFormat>,
+    /// Duracao em segundos (padrao 15, maximo 120 a 30 fps)
+    #[serde(default)]
+    seconds: Option<f32>,
+    /// 30 (padrao) ou 60
+    #[serde(default)]
+    fps: Option<u32>,
+    /// high (padrao, para postar) ou normal
+    #[serde(default)]
+    quality: Option<forja_core::VideoQuality>,
+    /// Nome do arquivo em .forja/videos/, sem extensao
+    #[serde(default)]
+    name: Option<String>,
+}
+#[derive(Deserialize, JsonSchema)]
 struct PlayStep {
     /// Partida devolvida por play_start
     session: String,
@@ -165,6 +186,9 @@ struct PlayStep {
     /// ids para foto de perto no fim do passo
     #[serde(default)]
     closeups: Vec<String>,
+    /// Planos de camera como no run (chase, side, top, low, orbit, fixed, dolly, crane ou id), com at em segundos a partir de agora; time_scale faz camera lenta
+    #[serde(default)]
+    shots: Vec<Value>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct PlayStop {
@@ -310,6 +334,25 @@ impl Forja {
         with_images(rep)
     }
 
+    #[tool(description = "Grava um video MP4 do jogo rodando sozinho, com o som do jogo, pronto para postar (vertical 1080x1920 por padrao). Leia guide('video') para montar uma cena com vida: bot como jogador, carros e perseguidores, cortes de camera, clima e efeitos. Devolve o caminho do MP4 e um quadro do meio para voce conferir.")]
+    async fn record_video(&self, Parameters(a): Parameters<At<RecordVideo>>) -> CallToolResult {
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "record_video");
+        let r = a.args;
+        let mut plan = r.plan.unwrap_or_default();
+        let from = plan.video.as_ref().map_or(1, |v| v.from);
+        plan.video = Some(forja_core::Video { from, to: None, fps: r.fps.unwrap_or(30), seconds: Some(r.seconds.unwrap_or(15.0)),
+            format: Some(r.format.unwrap_or(forja_core::VideoFormat::Vertical)), quality: r.quality.unwrap_or_default(), name: r.name });
+        let rep = slow(move || api::run(&root, plan).map(|rep| {
+            let tail = |k: &str| rep[k].as_array().map(|a| serde_json::json!(a[a.len().saturating_sub(20)..])).unwrap_or_default();
+            serde_json::json!({"ok": rep["ok"], "video": rep["video"], "errors": rep["errors"], "expect": rep["expect"], "vars": rep["vars"], "logs": tail("logs"), "issues": rep["issues"]})
+        })).await;
+        let thumb = rep.as_ref().ok().and_then(|r| r["video"]["thumbnail"].as_str().map(String::from));
+        let mut res = out(rep);
+        if let Some(t) = thumb && let Ok(b) = std::fs::read(t) { res.content.push(ContentBlock::image(base64::engine::general_purpose::STANDARD.encode(b), "image/png")); }
+        res
+    }
+
     #[tool(description = "Comeca uma partida para jogar aos poucos: devolve a foto da tela e o que esta nela (objetos e interface com center de 0 a 1). Depois use play_step para avancar com toques e botoes, olhando a cada passo. Termine com play_stop.")]
     async fn play_start(&self, Parameters(a): Parameters<At<PlayStart>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
@@ -318,10 +361,10 @@ impl Forja {
         with_images(slow(move || session::start(&root, p.scene, p.seed, p.screen, p.language)).await)
     }
 
-    #[tool(description = "Avanca uma partida: alguns quadros com entradas (toque, botao, joystick), um toque no centro de um botao ou objeto pelo id (tap), mudancas na cena e expressoes a conferir. Devolve a foto e o que esta na tela no ultimo quadro, as variaveis e os erros. Mudou um script ou a cena no meio? O proximo passo ja usa a versao nova.")]
+    #[tool(description = "Avanca uma partida: alguns quadros com entradas (toque, botao, joystick), um toque no centro de um botao ou objeto pelo id (tap), troca de camera (shots), mudancas na cena e expressoes a conferir. Devolve a foto e o que esta na tela no ultimo quadro, as variaveis e os erros. Mudou um script ou a cena no meio? O proximo passo ja usa a versao nova.")]
     async fn play_step(&self, Parameters(a): Parameters<At<PlayStep>>) -> CallToolResult {
         let p = a.args;
-        let st = session::Step { frames: p.frames, inputs: p.inputs, tap: p.tap, edits: p.edits, expect: p.expect, closeups: p.closeups };
+        let st = session::Step { frames: p.frames, inputs: p.inputs, tap: p.tap, edits: p.edits, expect: p.expect, closeups: p.closeups, shots: p.shots };
         let id = p.session;
         with_images(slow(move || session::step(&id, st)).await)
     }

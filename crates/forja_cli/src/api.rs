@@ -29,13 +29,14 @@ pub fn guide(topic: &str) -> Res {
         "object" => schema(schemars::schema_for!(GameObject)),
         "settings" => schema(schemars::schema_for!(SceneSettings)),
         "run" => schema(schemars::schema_for!(RunPlan)),
+        "video" => json!(include_str!("video.md")),
         // Mesmo texto das skills do repositorio (skills/): configurar, gerar e montar o pipeline do app.
         "app" => json!(include_str!("../../../skills/forja-app/SKILL.md")),
         "build" => json!(include_str!("../../../skills/forja-build/SKILL.md")),
         "ci" => json!(include_str!("../../../skills/forja-ci/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, app, build, ci ou um componente: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, app, build, ci ou um componente: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();
@@ -210,8 +211,9 @@ fn player() -> Result<PathBuf, String> {
     if p.is_file() { Ok(p) } else { Err(format!("falta {}. Rode: cargo build -p forja_player", p.display())) }
 }
 
-pub fn run(root: &Path, plan: RunPlan) -> Res {
+pub fn run(root: &Path, mut plan: RunPlan) -> Res {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
+    Video::fit(&mut plan);
     let project = ops::load_project(&root)?;
     let name = plan.scene.clone().unwrap_or(project.start_scene);
     let bad: Vec<_> = validate(&root, &ops::load_scene(&root, &name)?).into_iter().filter(|i| i.level == "error").collect();
@@ -226,6 +228,7 @@ pub fn run(root: &Path, plan: RunPlan) -> Res {
     }
     if let Some(v) = &plan.video {
         if v.fps != 30 && v.fps != 60 { return Err("video.fps precisa ser 30 ou 60".into()); }
+        if let Some(n) = &v.name && (n.is_empty() || n.len() > 64 || !n.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))) { return Err("video.name: use letras, numeros, _ ou -".into()); }
         if v.frames(plan.frames).count() > 3600 { return Err("video de no maximo 1 minuto a 60 quadros por segundo ou 2 minutos a 30".into()); }
     }
     let (plan_video, plan_screen) = (plan.video.clone(), plan.screen);
@@ -264,7 +267,7 @@ fn film(root: &Path, out: &Path, v: &forja_core::Video, screen: [u32; 2], sounds
     let dir = out.join("video");
     let n = std::fs::read_dir(&dir).map(|d| d.count()).unwrap_or(0);
     if n == 0 { return json!({"error": "nenhum quadro foi filmado"}); }
-    let name = format!("video-{}.mp4", history::now_ms());
+    let name = format!("{}.mp4", v.name.clone().unwrap_or_else(|| format!("video-{}", history::now_ms())));
     let file = root.join(".forja/videos").join(&name);
     if let Some(d) = file.parent() { let _ = std::fs::create_dir_all(d); }
     let ff = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"].into_iter().find(|p| Path::new(p).is_file()).unwrap_or("ffmpeg");
@@ -291,13 +294,17 @@ fn film(root: &Path, out: &Path, v: &forja_core::Video, screen: [u32; 2], sounds
         let graph = format!("{};{labels}amix=inputs={}:normalize=0:duration=longest,atrim=0:{seconds:.3}[a]", mix.join(";"), mix.len());
         cmd.args(["-filter_complex", &graph, "-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "160k"]);
     }
-    let st = cmd.args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-t", &format!("{seconds:.3}"), "-movflags", "+faststart"]).arg(&file)
+    let (preset, crf) = match v.quality { forja_core::VideoQuality::High => ("medium", "17"), forja_core::VideoQuality::Normal => ("veryfast", "23") };
+    let st = cmd.args(["-c:v", "libx264", "-preset", preset, "-crf", crf, "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-t", &format!("{seconds:.3}"), "-movflags", "+faststart"]).arg(&file)
         .stdin(std::process::Stdio::null()).output();
     match st {
         Ok(o) if o.status.success() => {
             let _ = std::fs::remove_dir_all(&dir);
             let bytes = std::fs::metadata(&file).map(|m| m.len()).unwrap_or(0);
-            let mut j = json!({"file": file, "frames": n, "fps": fps, "seconds": (seconds * 100.0).round() / 100.0, "size": screen, "bytes": bytes, "sounds": mix.len()});
+            // Um quadro do meio, para a IA conferir o video sem abrir o MP4.
+            let thumb = file.with_extension("png");
+            let _ = Command::new(ff).args(["-hide_banner", "-loglevel", "error", "-y", "-ss", &format!("{:.2}", seconds / 2.0), "-i"]).arg(&file).args(["-frames:v", "1", "-vf", "scale=-2:720"]).arg(&thumb).output();
+            let mut j = json!({"file": file, "thumbnail": thumb, "frames": n, "fps": fps, "seconds": (seconds * 100.0).round() / 100.0, "size": screen, "bytes": bytes, "sounds": mix.len()});
             if !missing.is_empty() { j["sounds_missing"] = json!(missing); }
             j
         }

@@ -3,7 +3,7 @@
 //! semente e mesmas entradas dao o mesmo resultado), entao cada passo refaz a partida do comeco ate o
 //! ponto novo. Nada fica rodando entre um passo e outro: parado, nao gasta CPU nem memoria.
 use crate::api::{self, Res};
-use forja_core::{Closeup, InputEvent, LiveEdit, RunPlan, Video};
+use forja_core::{CameraShot, Closeup, InputEvent, LiveEdit, RunPlan, Video};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::{Path, PathBuf}, sync::Mutex};
 
@@ -31,6 +31,8 @@ pub struct Step {
     pub expect: Vec<String>,
     /// ids para foto de perto no fim do passo
     pub closeups: Vec<String>,
+    /// Planos de camera com `at` em segundos contados a partir de agora (0 = ja)
+    pub shots: Vec<Value>,
 }
 
 /// Comeca uma partida no quadro 1 e devolve a primeira olhada.
@@ -78,6 +80,11 @@ pub fn step(id: &str, st: Step) -> Res {
         plan.inputs.push(InputEvent::Touch { frame: now + 1, x: x as f32, y: y as f32, frames: 6, to: None });
     }
     for v in st.edits { plan.edits.push(serde_json::from_value::<LiveEdit>(shift(v, now, "edits")?).map_err(|e| format!("edits: {e}"))?); }
+    for mut v in st.shots {
+        let at = v.get("at").and_then(Value::as_f64).unwrap_or(0.0).max(0.0) + now as f64 / 60.0;
+        v.as_object_mut().ok_or("shots: cada plano precisa ser um objeto")?.insert("at".into(), json!(at));
+        plan.shots.push(serde_json::from_value::<CameraShot>(v).map_err(|e| format!("shots: {e}"))?);
+    }
     let mut run = plan.clone();
     run.frames = end;
     run.inspect = vec![end];
@@ -126,6 +133,17 @@ mod tests {
         assert_eq!(center_of(&look, "pular"), Some([0.5, 0.9]));
         assert_eq!(center_of(&look, "cubo"), Some([0.4, 0.5]));
         assert_eq!(center_of(&look, "nada"), None);
+    }
+
+    #[test]
+    fn video_format_and_seconds_fit_the_plan() {
+        let mut p = RunPlan { frames: 60, video: Some(Video { seconds: Some(20.0), format: Some(forja_core::VideoFormat::Vertical), ..Default::default() }), ..Default::default() };
+        Video::fit(&mut p);
+        assert_eq!((p.screen, p.frames, p.video.as_ref().unwrap().to), ([1080, 1920], 1200, Some(1200)));
+        assert_eq!(p.video.as_ref().unwrap().frames(p.frames).count(), 600, "20 s a 30 quadros por segundo");
+        let mut p = RunPlan { frames: 2000, video: Some(Video { from: 61, seconds: Some(5.0), fps: 60, ..Default::default() }), ..Default::default() };
+        Video::fit(&mut p);
+        assert_eq!((p.frames, p.video.as_ref().unwrap().frames(p.frames).count()), (2000, 300));
     }
 
     #[test]
