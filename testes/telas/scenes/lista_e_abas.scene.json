@@ -36,7 +36,7 @@
       }
     },
     {
-      "id": "loja",
+      "id": "janela",
       "components": {
         "panel": {
           "anchor": "center",
@@ -52,7 +52,7 @@
     },
     {
       "id": "abas",
-      "parent": "loja",
+      "parent": "janela",
       "components": {
         "tabs": {
           "anchor": "top",
@@ -73,7 +73,7 @@
     },
     {
       "id": "pagina_itens",
-      "parent": "loja",
+      "parent": "janela",
       "components": {
         "panel": {
           "anchor": "top",
@@ -107,13 +107,14 @@
             336,
             64
           ],
-          "spacing": 8
+          "spacing": 8,
+          "scrollbar": true
         }
       }
     },
     {
       "id": "pagina_nome",
-      "parent": "loja",
+      "parent": "janela",
       "components": {
         "panel": {
           "anchor": "top",

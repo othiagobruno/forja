@@ -1283,6 +1283,9 @@ pub struct List {
     /// Fundo da lista
     #[serde(default = "clear")]
     pub color: String,
+    /// Barra fina na direita mostrando onde a lista esta (so aparece quando ha o que rolar)
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub scrollbar: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
 }
@@ -1505,5 +1508,7 @@ pub enum InputEvent {
     Key { frame: u32, key: String, #[serde(default = "tap")] frames: u32 },
     /// Digita no campo de texto que esta aberto (toque nele antes). "\n" confirma, como o Enter
     Text { frame: u32, text: String },
+    /// Roda do mouse no ponto x, y (0 a 1): dy em pontos, positivo rola a lista para baixo
+    Scroll { frame: u32, x: f32, y: f32, dy: f32 },
 }
 fn tap() -> u32 { 3 }

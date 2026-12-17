@@ -258,7 +258,7 @@ pub fn set_param(world: &mut World, e: Entity, name: &str, v: serde_json::Value)
         let names: Vec<&str> = h.params.iter().map(|p| p.name.as_str()).collect();
         return Err(format!("o shader {} nao tem o parametro '{name}' (tem: {})", s.path, names.join(", ")));
     };
-    let v = vec_from_map(v, p.kind.len());
+    let v = vec_from_map(v, p.kind.count());
     let packed = sh::pack(p.kind, &v).map_err(|e| format!("parametro '{name}': {e}"))?;
     s.params.insert(name.into(), v);
     // Sem marcar mudanca: remontar o material a cada quadro seria desperdicio; o uniform basta.

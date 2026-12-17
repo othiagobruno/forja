@@ -281,15 +281,15 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
       com materiais diferentes não passam de +1 ms por quadro.
 
 ## T5. Shader do projeto (Júlio)
-- [ ] Um `.wgsl` do projeto vira material; os parâmetros declarados nele aparecem no inspetor com nome, faixa e
+- [x] Um `.wgsl` do projeto vira material; os parâmetros declarados nele aparecem no inspetor com nome, faixa e
       cor, e o script muda pelo nome.
-- [ ] Shader com erro: linha e mensagem no Console e em Problemas; o objeto fica com um material de aviso.
-- [ ] Salvar o `.wgsl` com o jogo rodando atualiza na hora.
-- [ ] Exemplos neutros (água com espuma na margem, céu com nuvens e estrelas, superfície que reflete, pintura com
+- [x] Shader com erro: linha e mensagem no Console e em Problemas; o objeto fica com um material de aviso.
+- [x] Salvar o `.wgsl` com o jogo rodando atualiza na hora.
+- [x] Exemplos neutros (água com espuma na margem, céu com nuvens e estrelas, superfície que reflete, pintura com
       brilho em pontinhos) são **arquivos de exemplo** que o editor copia para o projeto; nenhum embutido.
-- [ ] **Abrir em volta de um ponto (lacuna):** um exemplo deixa a superfície transparente num raio em volta de um ponto
+- [x] **Abrir em volta de um ponto (lacuna):** um exemplo deixa a superfície transparente num raio em volta de um ponto
       dado pelo script (folhagem ou parede entre a câmera e o personagem).
-- [ ] A IA cria um shader simples (cor que pulsa) pelo MCP e vê o erro se errar.
+- [x] A IA cria um shader simples (cor que pulsa) pelo MCP e vê o erro se errar.
 
 ## T6. Partículas por dados (Sabrina)
 - [ ] Um efeito é um arquivo do projeto (`particles/*.json`) com todos os parâmetros abertos; o componente usa o

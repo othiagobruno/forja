@@ -12,11 +12,11 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 
 | # | Peça genérica | Dono | Estado |
 |---|---|---|---|
-| 1 | Telas: `image` (9 fatias), `panel`, `list` com rolagem, `text_field`, `tabs`, mostrar/esconder grupos, tween de itens | André | pronto (prova `testes/telas` cena loja); falta a pausa do mundo e o teclado do celular |
+| 1 | Telas: `image` (9 fatias), `panel`, `list` com rolagem, `text_field`, `tabs`, mostrar/esconder grupos, tween de itens | André | pronto (prova `testes/telas` cena lista_e_abas, com pausa do mundo, roda do mouse e barra de rolagem); falta o teclado do celular (ponte nativa do Mateus) |
 | 2 | Montar telas arrastando no editor | Fernanda | arrastar com o jogo parado ou em pausa pronto (fb2be06); com o jogo rodando a fazer |
-| 3 | Estilos e temas de tela como arquivos do projeto (`styles/*.json`); biblioteca neutra que o editor copia para o projeto | Yasmin | a fazer |
+| 3 | Estilos e temas de tela como arquivos do projeto (`styles/*.json`); biblioteca neutra que o editor copia para o projeto | Yasmin | pronto (prova `testes/telas` cena estilos, fotos aprovadas pela Lara; `docs/KIT_TELAS.md`); falta `make leve` do editor parado (abre janela) |
 | 4 | Material completo e por parte do modelo (cor, metálico, aspereza, verniz, emissivo, tingido, textura, máscara), trocado pelo script por nó ou material do `.glb`; luzes como componentes normais presas a nós | Júlio | pronto |
-| 5 | Shader do projeto (`.wgsl`) com parâmetros no inspetor; exemplos (água, céu, poça) como arquivos de exemplo | Júlio | a fazer |
+| 5 | Shader do projeto (`.wgsl`) com parâmetros no inspetor; exemplos (água, céu, poça) como arquivos de exemplo | Júlio | pronto: componente `shader`, `set_shader_param`, 6 exemplos em `library/shaders`, prova em `testes/shader` (EFEITOS.md) |
 | 6 | Partículas definidas por dados do projeto (`particles/*.json`, todos os parâmetros abertos); biblioteca neutra copiada para o projeto | Sabrina | pronto |
 | 7 | Veículo configurável: rodas (raio, largura, cambagem, suspensão, aderência, tração, direção), motor e marchas por curva, forças e aderência pelo script, juntas para engatar objetos, equilíbrio de 2 rodas | Dev Senior | pronto |
 | 8 | Grafo de caminhos com seguir caminho, desvio e prioridade; reaproveitar objetos (pool); calcular só perto da câmera | Dev Senior | pronto |
@@ -29,7 +29,7 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 | 15 | Serviços do celular: anúncios, compras, analytics, crash, config remota, login, notificações, consentimento, avaliação | Mateus (nativo), Caio (script) | a fazer |
 | 16 | Sensores e saída nativa: inclinação, vibração, salvar na galeria, compartilhar | Mateus | a fazer |
 | 17 | Jogo grande: texturas comprimidas, pacotes extras de arquivos, carregar sob demanda | Mateus | a fazer |
-| 18 | Prova de escala com um projeto gerado grande (muitos modelos, texturas e sons) | Thaís | a fazer |
+| 18 | Prova de escala com um projeto gerado grande (muitos modelos, texturas e sons) | Thaís | pronto: `forja bench midia`, `scripts/bench-midia.sh` (suíte `escala` no editor), medidas em docs/BENCH.md |
 | 19 | Critérios de aceite em termos genéricos e textos PT/EN | Lara | pronto |
 
 ## Onde fica a prova

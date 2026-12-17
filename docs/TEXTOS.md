@@ -980,6 +980,7 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `campo.pages` | Páginas | objeto mostrado por cada aba |
 | `campo.selected_color` | Cor da escolhida |  |
 | `campo.slice_scale` | Tamanho dos cantos | pontos por pixel da imagem |
+| `campo.scrollbar` | Barra de rolagem | barra fina na direita da lista |
 | `campo.text_color` | Cor do texto |  |
 | `campo.max_chars` | Máx. de letras | |
 | `campo.keyboard` | Teclado | |

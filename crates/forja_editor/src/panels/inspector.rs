@@ -1170,6 +1170,37 @@ mod tests {
         assert!(!ed.log.iter().any(|l| l.0 == Level::Error));
         let _ = std::fs::remove_dir_all(&root);
     }
+    /// Shader do projeto: os parametros do arquivo aparecem (com o padrao do arquivo), olhar nao muda a cena,
+    /// e o exemplo copiado vira arquivo do projeto. Foto com FORJA_FOTOS=pasta.
+    #[test]
+    fn shader_mostra_os_parametros_do_arquivo() {
+        use forja_core::shader as sh;
+        let root = std::env::temp_dir().join(format!("forja-insp-shader-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "T", "com.teste.shader").unwrap();
+        assert_eq!(sh::install(&root, "water").unwrap(), "shaders/water.wgsl");
+        assert!(sh::install(&root, "nao_existe").is_err());
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "lago", "components": {"mesh": {"shape": "plane"}, "shader": {"path": "shaders/water.wgsl", "params": {"ondas": 10}}}})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        let mut ed = Ed { recent: vec![], ..Default::default() };
+        ed.doc = Some(Doc::open(&root, None).unwrap());
+        ed.selected = Some("lago".into());
+        let ctx = crate::ds::foto::contexto();
+        let before = json!(ed.doc.as_ref().unwrap().scene);
+        for n in 0..30 {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 2000.0))), time: Some(n as f64 * 0.1), events: vec![egui::Event::PointerMoved(egui::pos2(40.0, n as f32 * 60.0))], ..Default::default() };
+            ctx.run_ui(input, |ui| inspect(ui, &mut ed)).textures_delta.clear();
+        }
+        assert_eq!(json!(ed.doc.as_ref().unwrap().scene), before);
+        let h = shader_header(&ctx, &root, "shaders/water.wgsl").unwrap();
+        assert_eq!(h.params.len(), 8);
+        if let Some(dir) = crate::ds::foto::pasta() {
+            use crate::ds::foto::{foto, gravar};
+            gravar(&foto(300.0, 1500.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join("inspetor-shader.png"));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
     /// Para conferir o visual: FORJA_FOTOS=pasta cargo test -p forja_editor fotos
     #[test]
     fn fotos_do_inspetor_e_da_hierarquia() {

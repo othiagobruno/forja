@@ -497,6 +497,8 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
         let t = Instant::now();
         for (name, ..) in MEDIA_SCENES { ops::load_scene(dir, name)?; }
         let read_ms = ms(t);
+        // Primeira execucao: inclui compilar os shaders da placa de video. Fica de fora das cenas, que medem a carga quente.
+        let cold = run(dir, RunPlan { scene: Some(MEDIA_SCENES[0].0.to_string()), frames: 2, seed: 1, screenshots: vec![2], ..Default::default() })?;
         let mut scenes = serde_json::Map::new();
         for (k, (name, ..)) in MEDIA_SCENES.iter().enumerate() {
             let s = forja_core::bench::media_scene(m, k);
@@ -509,7 +511,7 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
                 "sounds": n("audio"), "load_ms": r["timing"]["load_ms"], "frame_ms": r["timing"]["frame_ms"], "errors": r["errors"]}));
         }
         Ok(json!({"ok": c["ok"] == true && scenes.values().all(|s| s["ok"] == true), "models": m.models, "textures": m.textures, "sounds": m.sounds,
-            "media_mb": (disk as f64 / 1e5).round() / 10.0, "make_ms": make_ms, "check_ms": check_ms, "check_errors": c["errors"], "read_scenes_ms": read_ms,
+            "media_mb": (disk as f64 / 1e5).round() / 10.0, "make_ms": make_ms, "check_ms": check_ms, "check_errors": c["errors"], "read_scenes_ms": read_ms, "first_load_ms": cold["timing"]["load_ms"],
             "frames": frames, "render": true, "scenes": scenes, "project": keep.map(|p| p.display().to_string())}))
     };
     let r = work();

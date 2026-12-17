@@ -14,9 +14,7 @@
     {
       "id": "fundo",
       "components": {
-        "button": {
-          "action": "fundo",
-          "label": "",
+        "panel": {
           "anchor": "center",
           "offset": [
             0,
@@ -26,8 +24,10 @@
             3000,
             3000
           ],
-          "style": "screen",
-          "disabled": true
+          "padding": 0,
+          "block": false,
+          "layer": 0,
+          "style": "screen"
         }
       }
     },
@@ -234,11 +234,9 @@
       }
     },
     {
-      "id": "pausa_veu",
+      "id": "veu",
       "components": {
-        "button": {
-          "action": "pausa_veu",
-          "label": "",
+        "panel": {
           "anchor": "center",
           "offset": [
             0,
@@ -248,17 +246,17 @@
             3000,
             3000
           ],
-          "style": "scrim",
-          "disabled": true
+          "padding": 0,
+          "block": true,
+          "layer": 10,
+          "style": "scrim"
         }
       }
     },
     {
-      "id": "pausa_fundo",
+      "id": "pausa_janela",
       "components": {
-        "button": {
-          "action": "pausa_fundo",
-          "label": "",
+        "panel": {
           "anchor": "center",
           "offset": [
             0,
@@ -268,20 +266,23 @@
             280,
             250
           ],
-          "style": "panel_framed",
-          "disabled": true
+          "padding": 16,
+          "block": true,
+          "layer": 11,
+          "style": "panel_framed"
         }
       }
     },
     {
       "id": "pausa_titulo",
+      "parent": "pausa_janela",
       "components": {
         "text": {
           "text": "Pausa",
-          "anchor": "center",
+          "anchor": "top",
           "offset": [
             0,
-            -78
+            4
           ],
           "style": "title"
         }
@@ -289,6 +290,7 @@
     },
     {
       "id": "continuar",
+      "parent": "pausa_janela",
       "components": {
         "button": {
           "action": "continuar",
@@ -296,7 +298,7 @@
           "anchor": "center",
           "offset": [
             0,
-            -8
+            14
           ],
           "size": [
             220,
@@ -308,20 +310,142 @@
     },
     {
       "id": "voltar",
+      "parent": "pausa_janela",
       "components": {
         "button": {
           "action": "voltar",
           "label": "Menu",
-          "anchor": "center",
+          "anchor": "bottom",
           "offset": [
             0,
-            52
+            0
           ],
           "size": [
             220,
             44
           ],
           "style": "button_secondary"
+        }
+      }
+    },
+    {
+      "id": "opcoes_janela",
+      "components": {
+        "panel": {
+          "anchor": "center",
+          "offset": [
+            0,
+            8
+          ],
+          "size": [
+            330,
+            370
+          ],
+          "padding": 16,
+          "block": true,
+          "layer": 11,
+          "style": "panel"
+        }
+      }
+    },
+    {
+      "id": "opcoes_titulo",
+      "parent": "opcoes_janela",
+      "components": {
+        "text": {
+          "text": "Opções",
+          "anchor": "top",
+          "offset": [
+            0,
+            0
+          ],
+          "style": "title"
+        }
+      }
+    },
+    {
+      "id": "lista",
+      "parent": "opcoes_janela",
+      "components": {
+        "list": {
+          "item": "cartao",
+          "anchor": "top",
+          "offset": [
+            0,
+            48
+          ],
+          "size": [
+            298,
+            236
+          ],
+          "item_size": [
+            298,
+            52
+          ],
+          "spacing": 8
+        }
+      }
+    },
+    {
+      "id": "fechar",
+      "parent": "opcoes_janela",
+      "components": {
+        "button": {
+          "action": "fechar",
+          "label": "Fechar",
+          "anchor": "bottom",
+          "offset": [
+            0,
+            0
+          ],
+          "size": [
+            220,
+            44
+          ],
+          "style": "button_secondary"
+        }
+      }
+    },
+    {
+      "id": "cartao",
+      "active": false,
+      "components": {
+        "panel": {
+          "anchor": "top_left",
+          "offset": [
+            0,
+            0
+          ],
+          "size": [
+            298,
+            52
+          ],
+          "padding": 12,
+          "block": false,
+          "layer": 0,
+          "style": "card"
+        }
+      }
+    },
+    {
+      "id": "cartao_nome",
+      "parent": "cartao",
+      "components": {
+        "text": {
+          "text": "{nome}",
+          "anchor": "left",
+          "style": "label"
+        }
+      }
+    },
+    {
+      "id": "cartao_valor",
+      "parent": "cartao",
+      "components": {
+        "text": {
+          "text": "{valor}",
+          "anchor": "right",
+          "style": "badge"
         }
       }
     }

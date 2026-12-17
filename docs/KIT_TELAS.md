@@ -33,7 +33,7 @@ engine só lê o formato; a biblioteca é neutra e o editor (ou o MCP) copia par
 | `image`, `slices`, `image_color` | Imagem de fundo em 9 fatias: `slices` = `[cima, direita, baixo, esquerda]` em pixels da imagem (os cantos não esticam); `image_color` pinta a imagem (multiplica), então uma imagem clara vira qualquer cor do tema |
 | `fill` | Cor do que enche: parte cheia da barra, alça da rolagem |
 | `placeholder_color` | Texto de exemplo de um campo vazio |
-| `padding` | Respiro interno `[lados, cima e baixo]`, em pontos |
+| `padding` | Respiro de um texto (selo, rótulo) `[lados, cima e baixo]`, em pontos. Num `panel`, vale o `padding` do próprio panel |
 | `opacity` | 0 a 1, o item inteiro |
 | `scale` | 1 = normal; 0,96 no tocado dá um afundar leve |
 | `pressed`, `disabled`, `selected` | Estados: os mesmos campos de aparência, mudam só o que escrevem. Ordem: escolhido, tocado, desligado |
@@ -82,11 +82,11 @@ Nada roda por quadro. Um item só é pintado quando muda o estilo dele, o estado
 0,69 s / 100 MB.
 
 ## Prova
-`testes/telas`, cena `estilos`: menu (título, selo, botões de todos os tipos, um desligado, barra) e pausa (véu,
-painel com moldura, dois botões), só com estilos de `styles/` do projeto. `crates/forja_runtime/tests/estilos.rs`
-roda nos 4 aparelhos da aba Jogo: troca o tema duas vezes, abre e fecha a pausa duas vezes e toca no botão
-desligado, que não responde. `FORJA_FOTOS=pasta` grava menu e pausa nos 2 temas.
+`testes/telas`, cena `estilos`, só com estilos de `styles/` do projeto: menu (título, selo, botões de todos os tipos,
+um desligado, barra), pausa (painel com moldura) e opções (painel com lista de 12 cartões que rola), as duas janelas
+por cima de um véu (`panel` com `layer` 10 e `block`) que escurece o menu e segura o toque.
+`crates/forja_runtime/tests/estilos.rs` roda nos 4 aparelhos da aba Jogo: troca o tema duas vezes, abre e fecha a
+pausa duas vezes, toca no Jogar atrás do véu (não conta), abre as opções e rola a lista, e toca no botão desligado,
+que não responde. `FORJA_FOTOS=pasta` grava menu, pausa e opções nos 2 temas.
 
-Falta: a prova ainda usa botões desligados como fundo, véu e painel da pausa, porque o `panel` com `layer` (peça 1,
-André, 2a51e2b) chegou depois; por isso o título e a barra ficam por cima do véu. Próximo passo: trocar por `panel`
-com `layer` e pôr uma lista com rolagem usando `card`, nos 4 aparelhos e nos 2 temas.
+Pendente: `make leve` do editor parado (abre janela; rodar quando o Mac estiver livre).

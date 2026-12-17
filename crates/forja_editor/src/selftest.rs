@@ -1,7 +1,7 @@
 //! Roteiro de teste do proprio app, com fotos da janela.
 //!
 //! `FORJA_EDITOR_TEST=pasta forja_editor testes/basico` roda e grava as fotos e `manifest.json` em `pasta`.
-//! `FORJA_EDITOR_SUITE=fluxo,telas,montar,codigo,ia,build` escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
+//! `FORJA_EDITOR_SUITE=fluxo,telas,montar,codigo,ia,build` (`montar-telas` roda com testes/telas) escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
 //! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de teste (testes/basico).
 //!
 //! Cada passo espera uma condicao, com tempo maximo, em vez de um horario: o teste nao depende
@@ -609,6 +609,38 @@ fn bench() -> Vec<Step> {
     v
 }
 
+/// Suite escala: o projeto da prova de escala (`forja bench midia --keep pasta`, docs/BENCH.md), cena a cena:
+/// abrir no editor, quadros do editor, entrar no Jogar com tudo carregado, quadros do jogo e parar.
+/// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=escala forja_editor pasta` (scripts/bench-midia.sh faz isso).
+fn escala() -> Vec<Step> {
+    let mut v = vec![act("escala: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }), settle(20)];
+    let name = |what: &str, scene: &str| -> &'static str { Box::leak(format!("{what} {scene}").into_boxed_str()) };
+    // A cena inicial ja esta aberta: comeca pela segunda, para cada abertura ser uma troca de verdade.
+    let mut order: Vec<&'static str> = forja_core::bench::MEDIA_SCENES.iter().map(|s| s.0).collect();
+    order.rotate_left(1);
+    for scene in order {
+        v.push(trigger("abrir a cena", move |ed, _| { ed.acts.push(Act::Scene(scene.into())); Ok(()) }));
+        v.push(measure(name("abrir a cena", scene), 60.0, true, move |w, _| w.resource::<Ed>().doc.as_ref().is_some_and(|d| d.name == scene)));
+        // Mesmo relogio da troca: ate a ultima textura da cena chegar (a troca em si nao espera os arquivos).
+        v.push(measure(name("abrir a cena com as texturas carregadas", scene), 60.0, true, move |w, _| {
+            let Some(d) = w.resource::<Ed>().doc.as_ref().filter(|d| d.name == scene) else { return false };
+            let server = w.resource::<AssetServer>();
+            d.scene.objects.iter().filter_map(|o| o.components.mesh.as_ref()?.texture.as_deref())
+                .all(|p| server.get_handle::<Image>(p.to_string()).is_some_and(|h| server.is_loaded_with_dependencies(h.id()) || server.load_state(h.id()).is_failed()))
+        }));
+        v.push(settle(30));
+        v.push(frame_times(name("editor com a cena", scene), 120));
+        v.push(trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }));
+        v.push(measure(name("entrar no Jogar com a cena", scene), 60.0, true, |w, _| w.resource::<Ed>().mode == Mode::Play && has_live(w, "peca_0")));
+        v.push(settle(30));
+        v.push(frame_times(name("jogo com a cena", scene), 300));
+        v.push(trigger("parar", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }));
+        v.push(measure(name("parar com a cena", scene), 30.0, true, |w, _| w.resource::<Ed>().mode == Mode::Edit));
+        v.push(settle(10));
+    }
+    v
+}
+
 fn build_android() -> Vec<Step> {
     let mut v = vec![
         act("gerar APK", |ed, _| { build::start(ed, 0); check(ed.build.run.is_some(), || logs(ed)) }),
@@ -718,6 +750,83 @@ fn montar() -> Vec<Step> {
     v.push(act("sem erros no log", |ed, _| check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))));
     v
 }
+/// Montar a tela com os itens do runtime (testes/telas, cena loja: painel dentro de painel, abas, lista, campo,
+/// imagem): a caixa que o editor calcula bate com a que o motor desenhou, e arrastar um item de dentro de um painel
+/// grava o offset dele contado a partir do pai, com o motor desenhando no lugar novo.
+fn montar_telas() -> Vec<Step> {
+    fn ctx_de(w: &mut World) -> Option<egui::Context> { let mut q = w.query_filtered::<&mut bevy_egui::EguiContext, With<PrimaryEguiContext>>(); q.iter_mut(w).next().map(|mut c| c.get_mut().clone()) }
+    /// Itens em que a conta do editor e o motor diferem mais de 1,5 px; e quantos foram comparados.
+    fn confere(c: &egui::Context) -> Option<(usize, Vec<String>)> {
+        let (_, editor) = crate::panels::telas::caixas(c)?;
+        let motor: Vec<(String, egui::Rect)> = c.data(|d| d.get_temp(egui::Id::new("montar-tela-motor")))?;
+        let mut n = 0;
+        let mut ruins = vec![];
+        for (id, e) in &editor {
+            let Some((_, m)) = motor.iter().find(|x| &x.0 == id) else { continue };
+            n += 1;
+            let d = (e.min - m.min).length().max((e.max - m.max).length());
+            if d > 1.5 { ruins.push(format!("{id}: editor {e:?}, motor {m:?}")); }
+        }
+        Some((n, ruins))
+    }
+    let abas = |ed: &Ed| -> Option<Value> { let o = ed.doc.as_ref()?.scene.objects.iter().find(|o| o.id == "abas")?; serde_json::to_value(&o.components).ok().map(|c| c["tabs"].clone()) };
+    let mut v = vec![act("aba jogo na loja", |ed, _| { ed.tab = Tab::Game; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; check(ed.doc.as_ref().is_some_and(|d| d.name == "loja"), || "a cena aberta nao e a loja".into()) }), settle(40)];
+    v.push(step("a conta do editor bate com o motor", 10.0, |w, c| {
+        redraw(w);
+        let Some((n, ruins)) = ctx_de(w).and_then(|x| confere(&x)) else { return Ok(false) };
+        if n < 5 { return Ok(false); }
+        check(ruins.is_empty(), || ruins.join(" | "))?;
+        c.bench.push(json!({"medida": "itens de tela comparados com o motor", "valor": n}));
+        Ok(true)
+    }));
+    v.extend(shot("44-montar-loja"));
+    let ponto: std::sync::Arc<std::sync::Mutex<(egui::Pos2, f32, usize)>> = Default::default();
+    let p = ponto.clone();
+    v.push(step("apertar nas abas e descer 30 px", 3.0, move |w, _| {
+        let (_, cx) = ctx_de(w).and_then(|c| crate::panels::telas::caixas(&c)).ok_or("sem caixas")?;
+        let b = cx.iter().find(|x| x.0 == "abas").map(|x| x.1).ok_or("abas nao aparecem na aba Jogo")?;
+        let y0 = abas(w.resource::<Ed>()).and_then(|t| t["offset"][1].as_f64()).unwrap_or(0.0) as f32;
+        let de = b.center();
+        *p.lock().unwrap() = (de, y0, w.resource::<Ed>().steps());
+        let ctx = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("sem contexto do egui")?;
+        let mut evs = vec![egui::Event::PointerButton { pos: de, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }];
+        for k in [4.0, 12.0, 22.0, 30.0] { evs.push(egui::Event::PointerMoved(de + egui::vec2(0.0, k))); }
+        evs.push(egui::Event::PointerButton { pos: de + egui::vec2(0.0, 30.0), button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
+        w.write_message(EguiInputEvent { context: ctx, event: egui::Event::PointerMoved(de) });
+        w.insert_resource(Pendentes(evs, ctx));
+        redraw(w);
+        Ok(true)
+    }));
+    v.push(step("arrastando", 30.0, |w, _| {
+        redraw(w);
+        let Some(mut pend) = w.remove_resource::<Pendentes>() else { return Ok(true) };
+        if pend.0.is_empty() { return Ok(true); }
+        let e = pend.0.remove(0);
+        w.write_message(EguiInputEvent { context: pend.1, event: e });
+        w.insert_resource(pend);
+        Ok(false)
+    }));
+    v.push(settle(10));
+    let p = ponto.clone();
+    v.push(step("o offset conta do pai e o motor acompanha", 5.0, move |w, _| {
+        redraw(w);
+        let (_, y0, antes) = *p.lock().unwrap();
+        let ed = w.resource::<Ed>();
+        let t = abas(ed).ok_or("sem as abas")?;
+        let y = t["offset"][1].as_f64().unwrap_or(0.0) as f32;
+        if y <= y0 { return Ok(false); }
+        check(t["anchor"] == "top", || format!("anchor {}", t["anchor"]))?;
+        check(ed.steps() == antes + 1, || format!("{} passos de desfazer, esperava {}", ed.steps(), antes + 1))?;
+        let Some((_, ruins)) = ctx_de(w).and_then(|x| confere(&x)) else { return Ok(false) };
+        Ok(ruins.is_empty())
+    }));
+    v.extend(shot("45-montar-loja-abas"));
+    v.push(act("desfazer", |ed, _| { ed.step(true); Ok(()) }));
+    let p = ponto.clone();
+    v.push(until("as abas voltaram", 3.0, move |ed, _| { let y0 = p.lock().unwrap().1; abas(ed).is_some_and(|t| t["offset"][1].as_f64().unwrap_or(0.0) as f32 == y0) }));
+    v.push(act("sem erros no log", |ed, _| check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))));
+    v
+}
 /// Eventos que faltam mandar, um por quadro.
 #[derive(Resource)]
 struct Pendentes(Vec<egui::Event>, Entity);
@@ -734,14 +843,17 @@ fn plan() -> Vec<Step> {
     let suite = suite();
     let has = |s: &str| suite.split(',').any(|x| x.trim() == s || x.trim() == "tudo");
     let mut v = vec![];
-    if has("bench") { v.push(app_open()); }
+    let escala_on = suite.split(',').any(|x| x.trim() == "escala");
+    if has("bench") || escala_on { v.push(app_open()); }
     v.extend(open_copy());
     if has("fluxo") { v.extend(fluxo()); }
     if has("telas") { v.extend(telas()); }
     if has("montar") { v.extend(montar()); }
+    if suite.split(',').any(|x| x.trim() == "montar-telas") { v.extend(montar_telas()); }
     if has("codigo") { v.extend(codigo()); }
     if has("ia") { v.extend(ia()); }
     if suite.split(',').any(|x| x.trim() == "bench") { v.extend(bench()); }
+    if escala_on { v.extend(escala()); }
     if has("build") { v.extend(build_android()); }
     if has("telas") { v.extend(inicio()); }
     v

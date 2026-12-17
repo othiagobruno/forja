@@ -1,5 +1,5 @@
 {
-  "scene": "loja",
+  "scene": "lista_e_abas",
   "frames": 270,
   "inputs": [
     {
@@ -16,6 +16,20 @@
     {
       "do": "touch",
       "frame": 60,
+      "x": 0.5,
+      "y": 0.5,
+      "frames": 3
+    },
+    {
+      "do": "scroll",
+      "frame": 80,
+      "x": 0.5,
+      "y": 0.5,
+      "dy": 720
+    },
+    {
+      "do": "touch",
+      "frame": 90,
       "x": 0.5,
       "y": 0.5,
       "frames": 3
@@ -70,6 +84,9 @@
     "get_var(\"nome\") == \"Ana\"",
     "get_var(\"atras\", false) == false",
     "get_var(\"pausa_anim\") == 2",
-    "get_var(\"voltou\") == true"
+    "get_var(\"voltou\") == true",
+    "get_var(\"segundo\") == get_var(\"primeiro\") + 10",
+    "get_var(\"t_volta\") == get_var(\"t_pausa\")",
+    "get_var(\"dt_pausado\") == 0.0"
   ]
 }
