@@ -918,6 +918,7 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | Chave | Texto | Obs. |
 |---|---|---|
 | `campo.animation_speed` | Vel. animação | Modelo 3D; 1 = normal |
+| `campo.animations_from` | Animações de outro arquivo | Modelo 3D: .glb só com animações (Mixamo) que tocam neste corpo |
 | `campo.columns` | Colunas | |
 | `campo.rows` | Linhas | |
 | `campo.fps` | Quadros/s | quadro a quadro |

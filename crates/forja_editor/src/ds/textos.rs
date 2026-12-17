@@ -505,6 +505,8 @@ pub mod campo {
     pub const FIT: Txt = Txt(["Usar o modelo", "Usar o modelo"]);
     /// `campo.animation_speed`
     pub const ANIMATION_SPEED: Txt = Txt(["Vel. animação", "Vel. animação"]);
+    /// `campo.animations_from`
+    pub const ANIMATIONS_FROM: Txt = Txt(["Animações de outro arquivo", "Animações de outro arquivo"]);
     /// `campo.columns`
     pub const COLUMNS: Txt = Txt(["Colunas", "Colunas"]);
     /// `campo.rows`
@@ -3129,6 +3131,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("barra.gerar_app.iphone_aparelho", barra::GERAR_APP_IPHONE_APARELHO),
     ("barra.gerar_app.iphone_loja", barra::GERAR_APP_IPHONE_LOJA),
     ("campo.animation_speed", campo::ANIMATION_SPEED),
+    ("campo.animations_from", campo::ANIMATIONS_FROM),
     ("campo.columns", campo::COLUMNS),
     ("campo.rows", campo::ROWS),
     ("campo.fps", campo::FPS),
