@@ -143,10 +143,12 @@ fn press(inp: Res<Input>, mut q: Query<(&fx::ButtonFace, &mut Styled)>) {
     for (f, mut s) in &mut q { let down = inp.held.contains(&f.0); if s.pressed != down { s.pressed = down; } }
 }
 
+/// Filhos que recebem `fill`: parte cheia da barra e alca da rolagem da lista.
+type Fills = Or<(With<fx::BarFill>, With<crate::screen::Thumb>)>;
 type Look<'a> = (Option<&'a mut Node>, Option<&'a mut BackgroundColor>, Option<&'a mut TextColor>, Option<&'a mut TextFont>, Option<&'a mut fx::TextLabel>, Option<&'a mut TextShadow>, Option<&'a FromStyle>);
 #[allow(clippy::too_many_arguments)]
 fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<DiskRoot>>, server: Res<AssetServer>, mut images: ResMut<Assets<Image>>, mut lib: Local<HashMap<String, Handle<Image>>>,
-    mut errors: ResMut<Errors>, items: Query<(Entity, Ref<Styled>, Option<&Children>)>, texts: Query<(), With<StyledText>>, fills: Query<(), With<fx::BarFill>>, mut looks: Query<Look>, mut c: Commands) {
+    mut errors: ResMut<Errors>, items: Query<(Entity, Ref<Styled>, Option<&Children>)>, texts: Query<(), With<StyledText>>, fills: Query<(), Fills>, mut looks: Query<Look>, mut c: Commands) {
     let Some(st) = styles else { return };
     let all = st.is_changed() || screen.is_changed();
     let k = if screen.0.min_element() > 0.0 { screen.0.min_element() / core::UI_SHORT_SIDE } else { 1.0 };
@@ -262,6 +264,16 @@ mod tests {
         app.world_mut().get_mut::<Styled>(b).unwrap().disabled = true;
         app.update();
         assert_eq!(bg(&app, b), rgb(&Book::library().themes["dark"].colors["disabled"]), "desligado");
+    }
+    #[test]
+    fn fill_pinta_a_barra_e_a_alca_da_rolagem() {
+        let (mut app, _, _) = app();
+        let alca = app.world_mut().spawn((Node::default(), BackgroundColor(Color::BLACK), crate::screen::Thumb)).id();
+        let enche = app.world_mut().spawn((Node::default(), BackgroundColor(Color::BLACK), fx::BarFill(0.5))).id();
+        app.world_mut().spawn((Node::default(), BackgroundColor(Color::BLACK), Styled::new("bar"))).add_children(&[alca, enche]);
+        app.update();
+        let accent = rgb(&Book::library().themes["light"].colors["accent"]);
+        assert_eq!((bg(&app, alca), bg(&app, enche)), (accent, accent));
     }
     #[test]
     fn parado_nao_repinta() {

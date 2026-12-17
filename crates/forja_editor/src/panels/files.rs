@@ -192,7 +192,8 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
 }
 
 fn open(ed: &mut Ed, n: &Node) {
-    if n.name.ends_with(".rhai") { open_code(ed, &n.path); }
+    // Scripts e dados do jogo (data/*.json) abrem na aba de codigo.
+    if n.name.ends_with(".rhai") || (n.path.starts_with("data/") && n.name.ends_with(".json")) { open_code(ed, &n.path); }
     else if super::imagem::is_image(&n.path) { super::imagem::open(ed, &n.path); }
     else if let Some(s) = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json")) { ed.acts.push(Act::Scene(s.into())); ed.tab = Tab::Scene; }
 }

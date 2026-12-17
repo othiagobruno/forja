@@ -321,3 +321,23 @@ os modelos do repositório são pequenos (10 a 44 KB).
 
 Não testado: celular (regra do usuário), som tocando na prova sem janela, modelos grandes (o repositório só tem
 .glb pequenos para copiar), troca de cena pelo script com tudo isso carregado.
+
+## Telas parada e rolando (peça 1, 17/12/2026, André)
+Cena `testes/telas` (janela com abas, lista de 80 itens com molde, campo, pausa), 600 quadros sem desenhar,
+release, 5 rodadas intercaladas antes (2a51e2b) e depois (f6269fd), mediana. "Update" é a fase onde rodam os
+sistemas das telas; "post" é o layout do Bevy.
+
+| Caso | Quadro antes | Quadro depois | Update antes | Update depois |
+|---|---|---|---|---|
+| Tela parada | 1,50 ms | 1,21 ms | 0,12 ms | 0,09 ms |
+| Lista rolando (8 arrastos) | 1,33 ms | 1,40 ms | 0,14 ms | 0,14 ms |
+
+- Parada, as telas não fazem mais nada: layout, alvos de toque, lista, campo, abas, `ui_to` e transparência só
+  rodam quando algo muda. O `Screen` só muda quando a janela muda de tamanho. Mesma cena com e sem as telas
+  (depois): Update 0,08 contra 0,10 ms.
+- O que sobra é do próprio Bevy, que refaz a pilha e a geometria dos nós de tela todo quadro: post 0,36 ms
+  sem telas e 0,75 ms com elas (cerca de 100 nós). Para baixar isso, só com menos nós ou com o Bevy pulando o
+  layout parado (não mexi no Bevy).
+- Rolando, as linhas que continuam na vista só mudam de posição. A que sai guarda os nós e volta como a próxima
+  que entra, trocando só os textos `{campo}`.
+- Ruído alto nesta máquina (builds de outros rodando): rodadas isoladas foram de 1,1 a 2,9 ms.
