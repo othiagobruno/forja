@@ -523,12 +523,12 @@ e fotos do `run` aprovadas por mim.
       jogo rodando.
 
 ## F28. Shader do projeto recebe sombra e aceita imagem (Júlio) — completa o T5
-- [ ] Objeto com Shader do projeto recebe a sombra do Sol e das luzes com sombra, igual ao material normal.
-      `@no_shadow` continua tirando.
+- [ ] Objeto com Shader do projeto recebe a sombra do Sol, igual ao material normal. `@no_shadow` continua tirando.
+      **Falta anotada (Júlio, 17/12):** lâmpada e spot ainda não iluminam o shader do projeto, então não fazem sombra nele.
 - [ ] Parâmetro do tipo imagem aparece no Inspetor com o seletor de imagens do projeto; o script troca pelo nome do
       arquivo.
-- [ ] Imagem que não existe: Problema e Console com o nome do parâmetro; o objeto usa uma imagem de aviso e o jogo não
-      para.
+- [ ] Imagem que não existe: **aviso** em Problemas (`shader_texture`, não erro) e linha no Console com o parâmetro e o
+      arquivo; o objeto fica xadrez rosa e preto e o jogo não para.
 - [ ] Trocar a imagem jogando atualiza na hora. A mesma imagem em vários objetos fica uma vez só na memória.
 - [ ] Pelo menos um shader de exemplo usa imagem e mostra sombra; a IA cria um shader com imagem pelo MCP.
 - [ ] Prova (`testes/shader`): foto com a sombra de um cubo caindo sobre um objeto com shader do projeto e um parâmetro
@@ -538,9 +538,9 @@ e fotos do `run` aprovadas por mim.
 - [ ] Com Tipo de céu **Atmosfera**, a cena ao meio-dia fica com brilho parecido com o do céu Degradê; o commit traz o
       brilho médio das duas fotos.
 - [ ] Objeto branco ao meio-dia não vira branco chapado; pôr do sol e noite ficam escuros sem perder o céu.
-- [ ] O campo Exposição continua valendo por cima da correção automática. Cena antiga com Atmosfera muda pouco (fotos
-      antes e depois no commit).
-- [ ] Com a hora do dia andando (Duração do dia), a correção muda suave, sem piscar.
+- [ ] O conserto é no fundo do céu, sem correção automática de exposição e sem campo novo (Júlio, 17/12). O campo
+      Exposição continua valendo como antes. Cena antiga com Atmosfera muda pouco (fotos antes e depois no commit).
+- [ ] Com a hora do dia andando (Duração do dia), o brilho muda suave, sem piscar.
 - [ ] Prova (`testes/luz`): fotos às 6 h, 12 h, 18 h e 22 h, com Atmosfera e com Degradê lado a lado.
 
 ## F30. Luz pré-calculada para cenário grande (André; proposta ao Rodrigo antes de começar)
