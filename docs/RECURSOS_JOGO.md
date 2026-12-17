@@ -319,8 +319,8 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 ## T8. Caminhos e reaproveitamento (Dev Senior)
 - [ ] Grafo de caminhos (pontos ligados, mão única ou dupla, prioridade nas junções) desenhado no editor e lido
       pelo script; objetos seguem o caminho, esperam na junção e desviam de obstáculos.
-- [ ] Reaproveitar objetos (pool): pegar e devolver um objeto pronto sem criar nem destruir.
-- [ ] Só perto da câmera: objetos longe param de calcular e voltam quando a câmera chega.
+- [x] Reaproveitar objetos (pool): pegar e devolver um objeto pronto sem criar nem destruir.
+- [x] Só perto da câmera: objetos longe param de calcular e voltam quando a câmera chega.
 - [ ] Prova (`testes/caminhos`): 60 veículos + 100 pessoas andando num grafo a 60 fps no `run`, custo pelo que está
       perto. Serve igual para inimigos de tower defense e animais de fazenda.
 

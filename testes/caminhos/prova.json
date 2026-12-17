@@ -1,0 +1,11 @@
+{
+ "scene": "main",
+ "frames": 3600,
+ "seed": 1,
+ "bot": "fn on_start() { this.n = 0; set_var(\"contatos\", 0); set_var(\"menos_perto\", 99.0); }\n// Contato: o corpo do veiculo (1,8 x 4 m, girado) encosta no da pessoa (raio de 0,25 m).\nfn on_update(dt) {\n    this.n += 1; if this.n % 4 != 0 { return; }\n    let pessoas = find_tag(\"pessoa\");\n    for i in find_tag(\"veiculo\") {\n        let q = position(i); let f = -rotation(i).y * 0.0174533; let s = sin(f); let c = cos(f);\n        for p in pessoas {\n            if distance(i, p) > 5.0 { continue; }\n            let z = position(p); let dx = z.x - q.x; let dz = z.z - q.z;\n            let x = (dx * c + dz * s).abs() - 0.9; let y = (dx * s - dz * c).abs() - 2.0;\n            if x < 0.0 { x = 0.0; } if y < 0.0 { y = 0.0; }\n            let d = sqrt(x * x + y * y) - 0.25;\n            if d < get_var(\"menos_perto\") { set_var(\"menos_perto\", d); }\n            if d < 0.0 { set_var(\"contatos\", get_var(\"contatos\") + 1); }\n        }\n    }\n}",
+ "expect": [
+  "find_tag(\"veiculo\").len() == 60",
+  "find_tag(\"pessoa\").len() == 100",
+  "get_var(\"contatos\") == 0"
+ ]
+}

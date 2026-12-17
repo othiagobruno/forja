@@ -205,7 +205,7 @@ pub fn steer(mut cars: Query<Cars>, others: Query<(&GlobalTransform, Option<&Lin
         let mut turn = ((base * bend).atan() / lock).clamp(-1.0, 1.0);
 
         let over = speed - limit;
-        let (mut gas, mut brake) = if over < 0.0 { ((-over * 0.5).clamp(0.15, 1.0), 0.0) } else { (0.0, ((over - 0.5) * 0.25).clamp(0.0, 1.0)) };
+        let (mut gas, mut brake) = if over < 0.0 { ((-over * 0.5).clamp(0.15, 1.0), 0.0) } else { (0.0, if guided { over * 0.7 } else { (over - 0.5) * 0.25 }.clamp(0.0, 1.0)) };
         if limit < 0.3 && speed.abs() < 1.0 { (gas, brake) = (0.0, 1.0); }
         // Preso: da re virando para o outro lado e tenta de novo.
         d.stuck = if gas > 0.1 && speed.abs() < 0.6 { d.stuck + 1 } else { 0 };

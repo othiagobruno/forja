@@ -122,3 +122,34 @@ fn a_crowd_follows_the_camera_reusing_the_same_objects() {
             }
         }"#, &["find_tag(\"gente\").len() == 40", "get_var(\"nasceu\") <= 48", "get_var(\"trocas\", 0) > 30", "get_var(\"salto\") > 14.0"]);
 }
+
+/// Duas redes que se cruzam sem ponto em comum, como uma calcada que atravessa a rua: quem chega depois espera o outro
+/// sair, com o tamanho de cada um na conta, e ninguem para no meio.
+#[test]
+fn lanes_of_different_networks_take_turns() {
+    let line = |id: &str, a: [f32; 3], b: [f32; 3], side: f32| json!({"id": id, "components": {"path_graph": {"points": [a, b], "links": [link(0, 1)], "side": side, "corner": 1}}});
+    let mut v = vec![line("larga", [0.0, 0.0, 40.0], [0.0, 0.0, -40.0], 2.0), line("estreita", [-20.0, 0.0, 0.0], [20.0, 0.0, 0.0], 0.5)];
+    let person = |id: &str, x: f32| json!({"id": id, "position": [x, 0.9, 0], "components": {"mesh": {"shape": "capsule", "size": [0.5, 1.8, 0.5]}}});
+    for i in 0..4 {
+        v.push(json!({"id": format!("g{i}"), "position": [if i % 2 == 0 { 2.0 } else { -2.0 }, 0.5, if i % 2 == 0 { 12.0 + i as f32 * 4.0 } else { -12.0 - i as f32 * 4.0 }], "components": {"mesh": {"shape": "box", "size": [1.8, 1, 4]}}}));
+        v.push(person(&format!("p{i}"), if i % 2 == 0 { -5.0 - i as f32 } else { 5.0 + i as f32 }));
+    }
+    run("faixas", 45.0, v, &[], r#"fn on_start() { for i in 0..4 { roam("g" + i, "larga", 9); roam("p" + i, "estreita", 1.5); } set_var("toques", 0); set_var("voltas", 0); this.lado = #{}; }
+        fn on_update(dt) { for g in 0..4 { let a = position("g" + g); for p in 0..4 { let b = position("p" + p);
+                if (a.x - b.x).abs() < 1.15 && (a.z - b.z).abs() < 2.25 { set_var("toques", get_var("toques") + 1); } } }
+            for i in ["g0", "g1", "g2", "g3", "p0", "p1", "p2", "p3"] { let q = position(i); let s = if i[0] == 'g' { q.z > 0.0 } else { q.x > 0.0 }; if i in this.lado && this.lado[i] != s { set_var(i, get_var(i, 0) + 1); } this.lado[i] = s; } }"#,
+        &["get_var(\"toques\") == 0", "get_var(\"g0\", 0) >= 2 && get_var(\"g1\", 0) >= 2 && get_var(\"p0\", 0) >= 1 && get_var(\"p1\", 0) >= 1 && get_var(\"p3\", 0) >= 1"]);
+}
+
+/// A cena de prova: 60 veiculos com fisica e 100 pessoas, 60 segundos, nenhum contato. Tambem roda no terminal:
+/// `forja -p testes/caminhos run "$(cat testes/caminhos/prova.json)"`.
+#[test]
+fn sixty_vehicles_and_a_hundred_people_never_touch() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/caminhos");
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("prova.json")).unwrap()).unwrap();
+    let out = std::env::temp_dir().join(format!("forja-prova-caminhos-{}", std::process::id()));
+    forja_runtime::auto::run(&root, plan, &out);
+    let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&out);
+    assert_eq!(r["ok"], true, "{r:#}");
+}

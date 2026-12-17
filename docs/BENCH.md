@@ -216,3 +216,18 @@ Ajustes atrás de chave, desligados por padrão até a medida provar o ganho (`c
 release, com cada chave (base, retido, sem_indireto, ambos), 3 rodadas intercaladas, e grava `tabela.md` e
 `tabela.json` na pasta de saída. `--so-build` compila antes da janela; `--sem-build` só mede (~6 min); `--tabela DIR`
 remonta a tabela. Precisa da janela do editor livre na frente e de ninguém compilando.
+
+## Rede de caminhos e multidão (17/12/2026)
+
+`testes/caminhos`, versão release num Mac, sem janela, 1800 quadros (a multidão: mediana de 5
+rodadas; o cenário: de 3; o mapa grande: 1 rodada, com 79 ms no quadro em que a cena abre).
+
+| Cena | Quadro p50 | p95 |
+|---|---|---|
+| Só o cenário (12 x 12 quarteirões) | 0,59 ms | |
+| + 60 veículos com física e 100 pessoas | 0,91 ms | 1,0 ms |
+| A mesma multidão em 40 x 40 quarteirões (11 vezes mais cenário) | 1,01 ms | 1,1 ms |
+
+A vez onde a rua cruza a calçada não mudou o custo (0,91 ms antes e depois) e levou os contatos entre veículo e
+pessoa de 29 (semente 1) para 0 (10 sementes), em 60 s. Para conferir os contatos:
+`forja -p testes/caminhos run "$(cat testes/caminhos/prova.json)"`. Não medido em celular.

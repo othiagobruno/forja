@@ -59,7 +59,7 @@ pub fn attach(world: &mut World, e: Entity, c: &core::Crowd) { world.entity_mut(
 pub fn set_count(world: &mut World, e: Entity, n: usize) { if let Some(mut c) = world.get_mut::<Crowd>(e) { c.count = n; } }
 
 type Crowds = QueryState<(Entity, &'static Obj), With<Crowd>>;
-fn crowds(world: &mut World, mut tick: Local<u32>, mut q: Local<Option<Crowds>>) {
+pub fn crowds(world: &mut World, mut tick: Local<u32>, mut q: Local<Option<Crowds>>) {
     *tick = tick.wrapping_add(1);
     if !tick.is_multiple_of(6) && *tick > 2 { return; }
     let all: Vec<(Entity, core::Crowd)> = q.get_or_insert_with(|| world.query_filtered()).iter(world).filter_map(|(e, o)| Some((e, o.def.components.crowd.clone()?))).collect();
@@ -107,6 +107,7 @@ fn update(world: &mut World, def: &core::Crowd, c: &mut Crowd) {
         let mut taken: Vec<(Vec3, f32)> = world.query::<(&Rider, &Transform)>().iter(world).map(|(r, t)| (t.translation, r.long)).collect();
         let total: f32 = c.near.iter().map(|e| net.edges[*e].len).sum();
         let rnd = || script::with(world, |s| s.random());
+        let crossings = world.resource::<paths::Crossings>();
         let mut spot = |long: f32| (0..if first { 30 } else { 12 }).find_map(|_| {
             let mut k = rnd() * total;
             let e = *c.near.iter().find(|e| { k -= net.edges[**e].len; k <= 0.0 }).unwrap_or(&c.near[0]);
@@ -115,9 +116,11 @@ fn update(world: &mut World, def: &core::Crowd, c: &mut Crowd) {
             let p = x.p + x.dir * s;
             let d = p.distance(mid);
             if d > def.far || (!first && (d < def.near || (seen(p) && d < def.far * 0.85))) { return None; }
+            let room = crossings.room(graph, e, x.len, s, long / 2.0)?;
             if taken.iter().any(|o| o.0.distance_squared(p) < ((o.1 + long) * 0.75 + 0.5).powi(2)) { return None; }
             taken.push((p, long));
-            Some((e, s))
+            // Nasce andando, mas podendo parar antes do que vem na frente.
+            Some((e, s, (5.0 * room).sqrt()))
         });
         // Poucos por vez, para nao pesar num quadro so. No comeco da cena entram todos.
         let max = if first { usize::MAX } else { 4 };
@@ -125,7 +128,7 @@ fn update(world: &mut World, def: &core::Crowd, c: &mut Crowd) {
         for (i, _) in far.iter().take(max) { let long = world_long(world, c.members[*i].e); if let Some(p) = spot(long) { jobs.push((Some(c.members[*i].e), p)); } }
         let long = c.members.first().map_or(4.0, |m| world_long(world, m.e));
         for _ in 0..missing.min(max) { if let Some(p) = spot(long) { jobs.push((None, p)); } }
-        for (who, (edge, s)) in jobs { bring(world, def, &net, c, who, edge, s); }
+        for (who, at) in jobs { bring(world, def, &net, c, who, at); }
         c.full = true;
     }
     if def.move_animation.is_some() || def.idle_animation.is_some() {
@@ -140,7 +143,7 @@ fn update(world: &mut World, def: &core::Crowd, c: &mut Crowd) {
 fn world_long(world: &World, e: Entity) -> f32 { world.get::<Rider>(e).map_or(1.0, |r| r.long) }
 
 /// Poe alguem neste lugar da rede: quem ja existe e so levado para la.
-fn bring(world: &mut World, def: &core::Crowd, net: &paths::Net, c: &mut Crowd, who: Option<Entity>, edge: usize, s: f32) {
+fn bring(world: &mut World, def: &core::Crowd, net: &paths::Net, c: &mut Crowd, who: Option<Entity>, (edge, s, fast): (usize, f32, f32)) {
     let x = &net.edges[edge];
     let ground = x.p + x.dir * s;
     let rnd = || script::with(world, |s| s.random());
@@ -164,7 +167,8 @@ fn bring(world: &mut World, def: &core::Crowd, net: &paths::Net, c: &mut Crowd, 
     if let Some(mut t) = world.get_mut::<Transform>(e) { *t = at; }
     if world.get::<Position>(e).is_some() { world.entity_mut(e).insert((Position(at.translation), Rotation(at.rotation))); }
     if who.is_none() { paths::order(world, e, &def.graph, paths::To::Roam, Some(top)); }
-    paths::place(world, e, edge, s);
-    if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = x.dir * top * 0.7; }
+    let v = fast.min(top * 0.7);
+    paths::place(world, e, edge, s, v);
+    if let Some(mut l) = world.get_mut::<LinearVelocity>(e) { l.0 = x.dir * v; }
     if let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 = Vec3::ZERO; }
 }
