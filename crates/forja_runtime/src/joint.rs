@@ -6,6 +6,10 @@ use std::f32::consts::TAU;
 /// Junta em uso neste objeto. O motor de fisica so aceita a junta em si numa entidade separada dos corpos: `link`.
 #[derive(Component)]
 pub struct Joint { def: core::Joint, other: Entity, link: Entity }
+impl Joint {
+    /// O outro lado, quando os dois nao colidem entre si.
+    pub fn passes_through(&self) -> Option<Entity> { (!self.def.collide).then_some(self.other) }
+}
 /// Peca auxiliar deste objeto: a junta em si ou o corpo parado que a segura no mundo.
 #[derive(Component)]
 pub struct Pin(Entity);

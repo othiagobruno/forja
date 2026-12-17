@@ -50,7 +50,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 _ => {}
             }
         }
-        let colors = [c.mesh.as_ref().map(|m| &m.color), c.sprite.as_ref().map(|m| &m.color), c.light.as_ref().map(|m| &m.color), c.particles.as_ref().map(|m| &m.color),
+        let colors = [c.mesh.as_ref().map(|m| &m.color), c.sprite.as_ref().map(|m| &m.color), c.light.as_ref().map(|m| &m.color), c.particles.as_ref().map(|m| &m.color), c.trail.as_ref().map(|m| &m.color),
             c.text.as_ref().map(|m| &m.color), c.button.as_ref().map(|m| &m.color), c.bar.as_ref().map(|m| &m.color)];
         for x in colors.into_iter().flatten() {
             if parse_color(x).is_none() { add("error", "bad_color", id, format!("cor invalida '{x}'"), "use #rrggbb ou #rrggbbaa"); }
@@ -69,6 +69,9 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if b.mass <= 0.0 { add("error", "bad_mass", id, "mass precisa ser maior que 0".into(), "use um valor positivo"); }
             if c.collider.is_none() { add("warning", "body_without_collider", id, "rigidbody sem collider atravessa tudo".into(), "adicione \"collider\": {}"); }
             if o.parent.is_some() && b.kind == BodyKind::Dynamic { add("warning", "nested_body", id, "corpo dinamico dentro de outro objeto".into(), "deixe o corpo dinamico na raiz"); }
+        }
+        if let Some(t) = &c.trail && (t.lifetime <= 0.0 || t.width <= 0.0 || t.width_end < 0.0) {
+            add("error", "trail_value", id, "valor invalido em trail".into(), "lifetime e width maiores que 0; width_end nao pode ser negativo");
         }
         if let Some(j) = &c.joint {
             let moves = |o: &GameObject| o.components.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Dynamic);
@@ -92,7 +95,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 add("error", "vehicle_body", id, "vehicle precisa de corpo dinamico e collider".into(), "adicione \"rigidbody\": {\"kind\": \"dynamic\", \"mass\": 1000} e \"collider\": {}");
             }
             if v.wheels.len() < 2 { add("error", "vehicle_wheels", id, "vehicle precisa de pelo menos 2 rodas".into(), "liste as rodas em vehicle.wheels"); }
-            if !v.wheels.iter().any(|w| w.drive) { add("warning", "vehicle_no_drive", id, "nenhuma roda recebe o motor".into(), "use \"drive\": true nas rodas de tracao"); }
+            // Reboque: anda puxado por uma junta.
+            if c.joint.is_none() && !v.wheels.iter().any(|w| w.drive) { add("warning", "vehicle_no_drive", id, "nenhuma roda recebe o motor".into(), "use \"drive\": true nas rodas de tracao"); }
             if [v.wheel_radius, v.max_speed, v.suspension_hz].iter().any(|x| *x <= 0.0) || [v.engine_force, v.brake_force, v.grip, v.suspension_travel, v.suspension_damping].iter().any(|x| *x < 0.0) {
                 add("error", "vehicle_value", id, "valor invalido em vehicle".into(), "wheel_radius, max_speed e suspension_hz maiores que 0; os outros nao podem ser negativos");
             }
@@ -154,9 +158,9 @@ mod tests {
     #[test]
     fn model_collider_problems_are_explained() {
         let mut s = Scene { settings: Default::default(), objects: vec![] };
-        ops::upsert(&mut s, &[json!({"id":"a","components":{"collider":{"fit":"hull"}}}), json!({"id":"b","components":{"model":{"path":"m.glb"},"collider":{"fit":"exact"},"rigidbody":{"kind":"dynamic"}}})]).unwrap();
+        ops::upsert(&mut s, &[json!({"id":"a","components":{"collider":{"fit":"hull"},"trail":{"width":0,"color":"azul"}}}), json!({"id":"b","components":{"model":{"path":"m.glb"},"collider":{"fit":"exact"},"rigidbody":{"kind":"dynamic"}}})]).unwrap();
         let found: Vec<_> = validate(Path::new("/"), &s).into_iter().map(|i| (i.code, i.object)).collect();
-        for (c, o) in [("collider_without_shape", "a"), ("fit_without_model", "a"), ("exact_dynamic", "b")] { assert!(found.contains(&(c, o.into())), "{c}: {found:?}"); }
+        for (c, o) in [("collider_without_shape", "a"), ("fit_without_model", "a"), ("trail_value", "a"), ("bad_color", "a"), ("exact_dynamic", "b")] { assert!(found.contains(&(c, o.into())), "{c}: {found:?}"); }
         assert!(!found.contains(&("collider_without_shape", "b".into())));
     }
     #[test]

@@ -14,7 +14,7 @@ fn on_collision(other) { if has_tag(other, "coin") { destroy(other); } }
 fn on_tap() { log("tocaram em " + this.id); }   // precisa de collider
 ```
 
-Dentro de funcoes auxiliares `this` nao existe: passe `this.id` como argumento. Variaveis soltas fora de funcoes nao sao vistas; constantes sim, como `global::NOME`.
+Numa funcao sua, `this` so existe se voce chamar `this.minha_funcao()`; chamando `minha_funcao()`, passe `this.id` como argumento. As funcoes marcadas com `after` e `every` ja recebem `this`. Variaveis soltas fora de funcoes nao sao vistas; constantes sim, como `global::NOME`.
 
 {{FUNCOES}}
 Nomes proibidos para funcoes e variaveis (reservados): spawn, go, goto, sync, async, await, yield, thread, var, static, shared, with, is, new, match, case, default, void, null, nil, public, protected, super, use, package.

@@ -92,7 +92,7 @@ pub fn collider_shape(c: &Components) -> Option<(Shape, V3)> {
 }
 
 pub fn clear(world: &mut World) {
-    let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<fx::Particle>, With<fx::OneShot>, With<joint::Pin>)>>().iter(world).collect();
+    let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<fx::Particle>, With<fx::OneShot>, With<joint::Pin>, With<trail::Ribbon>)>>().iter(world).collect();
     for e in all { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
     world.resource_mut::<Index>().0.clear();
     hull::clear(world);
@@ -237,6 +237,7 @@ pub fn object(world: &mut World, o: GameObject) {
     }
     if let Some(v) = &c.vehicle { vehicle::attach(world, e, &id, v); }
     if let Some(p) = &c.particles { world.entity_mut(e).insert(fx::Emitter { def: p.clone(), debt: 0.0, burst: 0 }); }
+    if let Some(t) = &c.trail { trail::attach(world, e, t); }
     if let Some(a) = &c.audio { fx::sound(world, &a.path, a.volume, a.looped, Some(e)); }
     fx::ui(world, e, &c);
     if let Some(s) = &c.script { script::attach(world, &id, s); }

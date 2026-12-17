@@ -12,7 +12,7 @@ static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::to_value(schemars:
 pub fn title(c: &str) -> &str {
     match c {
         "mesh" => "Forma 3D", "model" => "Modelo 3D", "sprite" => "Imagem 2D", "light" => "Luz", "camera" => "Câmera", "rigidbody" => "Corpo físico",
-        "collider" => "Colisão", "script" => "Script", "audio" => "Som", "particles" => "Partículas", "text" => "Texto na tela", "button" => "Botão na tela",
+        "collider" => "Colisão", "script" => "Script", "audio" => "Som", "particles" => "Partículas", "trail" => "Rastro", "text" => "Texto na tela", "button" => "Botão na tela",
         "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", "joint" => "Junta", _ => c,
     }
 }
@@ -23,7 +23,7 @@ fn label(f: &str) -> &str {
         "range" => "Alcance", "angle" => "Abertura", "shadows" => "Sombras", "fov" => "Campo de visão", "orthographic" => "Visão 2D (altura)", "follow" => "Seguir", "follow_speed" => "Rapidez ao seguir",
         "mass" => "Massa", "gravity_scale" => "Gravidade", "linear_damping" => "Freio ao andar", "angular_damping" => "Freio ao girar", "lock_rotation" => "Não girar", "lock_2d" => "Só em 2D",
         "sensor" => "Só detectar", "fit" => "Seguir o modelo", "friction" => "Atrito", "bounce" => "Quique", "params" => "Parâmetros", "volume" => "Volume", "looped" => "Repetir", "rate" => "Partículas por segundo",
-        "lifetime" => "Duração", "speed" => "Velocidade", "spread" => "Abertura", "direction" => "Direção", "gravity" => "Gravidade", "size_end" => "Tamanho final",
+        "lifetime" => "Duração", "width_end" => "Largura final", "flat" => "Deitado no chão", "on" => "Começa ligado", "speed" => "Velocidade", "spread" => "Abertura", "direction" => "Direção", "gravity" => "Gravidade", "size_end" => "Tamanho final",
         "text" => "Texto", "anchor" => "Canto da tela", "offset" => "Deslocamento", "action" => "Nome da ação", "label" => "Texto do botão", "key" => "Tecla no computador", "value" => "Valor",
         "sky_color" => "Cor do céu", "ambient_color" => "Cor da luz ambiente", "ambient_brightness" => "Força da luz ambiente", "wheels" => "Rodas", "wheel_radius" => "Raio da roda", "engine_force" => "Força do motor", "brake_force" => "Força do freio", "max_speed" => "Velocidade máxima", "max_steer" => "Giro do volante",
         "grip" => "Aderência", "suspension_travel" => "Curso da suspensão", "suspension_hz" => "Dureza da suspensão", "suspension_damping" => "Amortecimento", "object" => "Objeto", "to" => "Preso em", "to_anchor" => "Ponto no outro", "axis" => "Eixo", "min" => "Limite mínimo", "max" => "Limite máximo", "length" => "Comprimento",
@@ -41,7 +41,7 @@ fn option(o: &str) -> &str {
 pub fn glyph(c: &str) -> &'static str {
     match c {
         "mesh" | "model" => ph::CUBE, "sprite" => ph::IMAGE, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
-        "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
+        "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }
 }

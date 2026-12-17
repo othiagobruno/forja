@@ -37,7 +37,7 @@ pub fn attach(world: &mut World, e: Entity, car: &str, def: &core::Vehicle) {
         Vehicle { def: def.clone(), wheels, throttle: 0.0, steer: 0.0, brake: 0.0, ride_height: 0.0, angle: 0.0, contacts: 0 }));
 }
 
-fn simulate(mut cars: Query<(Entity, &mut Vehicle, Forces, &ComputedMass)>, mut looks: Query<&mut Transform, Without<Vehicle>>, sensors: Query<(), With<Sensor>>,
+fn simulate(mut cars: Query<(Entity, &mut Vehicle, Forces, &ComputedMass)>, mut looks: Query<&mut Transform, Without<Vehicle>>, sensors: Query<(), With<Sensor>>, joints: Query<(Entity, &joint::Joint)>,
     space: SpatialQuery, index: Res<Index>, gravity: Res<Gravity>) {
     for (entity, mut car, mut body, mass) in &mut cars {
         let car = &mut *car;
@@ -59,7 +59,9 @@ fn simulate(mut cars: Query<(Entity, &mut Vehicle, Forces, &ComputedMass)>, mut 
         let driven = car.wheels.iter().filter(|w| w.drive).count().max(1) as f32;
         // Corpo com o peso, sem as proprias rodas.
         let own = std::iter::once(entity).chain(car.wheels.iter().filter_map(|w| index.0.get(&w.id).copied()));
-        let filter = SpatialQueryFilter::from_excluded_entities(own);
+        // Numa curva fechada o reboque entra embaixo do carro: a roda nao pode subir nele.
+        let towed = joints.iter().filter_map(|(a, j)| { let b = j.passes_through()?; if a == entity { Some(b) } else { (b == entity).then_some(a) } });
+        let filter = SpatialQueryFilter::from_excluded_entities(own.chain(towed));
         let Ok(down) = Dir3::new(-up) else { continue };
         let reach = d.suspension_travel + sag + d.wheel_radius;
         let com = pos + rot * Vec3::Y * car.wheels.iter().map(|w| w.pos.y).fold(0.0, f32::min);

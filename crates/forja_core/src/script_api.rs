@@ -75,6 +75,7 @@ pub const FUNCS: &[Func] = &[
     f("Aparência", "set_bar", &["id", "valor"], "", "Enche uma barra de 0 a 1."),
     f("Aparência", "set_visible", &["id", "visivel"], "", "Mostra (true) ou esconde (false) o objeto."),
     f("Aparência", "emit", &["id", "n"], "", "Solta n partículas do objeto (até 500)."),
+    f("Aparência", "set_trail", &["id", "ligado"], "", "Liga (true) ou desliga (false) o rastro (trail) do objeto."),
     f("Som", "play_sound", &["arquivo"], "", "Toca um efeito sonoro (.ogg ou .wav)."),
     f("Som", "play_sound", &["arquivo", "volume"], "", "Toca um efeito sonoro com volume de 0 a 1."),
     f("Controles", "axis", &["acao"], "#{x, y}", "Joystick: x e y de -1 a 1, y positivo = para cima."),

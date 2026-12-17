@@ -131,6 +131,8 @@ components! {
     script: Script,
     audio: Audio,
     particles: Particles,
+    /// Fita que fica por onde o objeto passou: pneu, espada, projetil
+    trail: Trail,
     /// Texto na tela
     text: Text,
     /// Botao de toque na tela
@@ -425,6 +427,26 @@ pub struct Particles {
     pub size_end: f32,
     pub color: String,
     pub emissive: f32,
+}
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(default, deny_unknown_fields)]
+pub struct Trail {
+    /// Segundos ate sumir
+    pub lifetime: f32,
+    /// Largura na ponta nova, em metros
+    pub width: f32,
+    /// Largura na ponta velha, antes de sumir
+    pub width_end: f32,
+    pub color: String,
+    /// Brilho proprio. Acima de 0 aparece com bloom
+    pub emissive: f32,
+    /// true = deitado no chao, como marca de pneu. false = virado para a camera
+    pub flat: bool,
+    /// Comeca ligado. O script liga e desliga com set_trail(id, ligado)
+    pub on: bool,
+}
+impl Default for Trail {
+    fn default() -> Self { Self { lifetime: 0.5, width: 0.3, width_end: 0.0, color: "#ffffff".into(), emissive: 0.0, flat: false, on: true } }
 }
 impl Default for Particles {
     fn default() -> Self {

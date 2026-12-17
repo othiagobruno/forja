@@ -63,7 +63,7 @@ fn timers_fire_on_time() {
 }
 #[test]
 fn wrong_names_are_explained() {
-    for (name, code, text) in [("funcao", "after(1, \"nada\")", "nao tem a funcao 'nada'"), ("curva", "move_to(this.id, 0, 0, 0, 1, \"lenta\")", "use linear, smooth")] {
+    for (name, code, text) in [("funcao", "after(1, \"nada\")", "nao tem a funcao 'nada'"), ("this", "conta(); } fn conta() { this.n = 1", "this.minha_funcao()"), ("curva", "move_to(this.id, 0, 0, 0, 1, \"lenta\")", "use linear, smooth")] {
         let r = run(name, 5, json!([]), &format!("fn on_start() {{ {code}; }}"), &[]);
         assert!(r["ok"] == false && r.to_string().contains(text), "{r:#}");
     }

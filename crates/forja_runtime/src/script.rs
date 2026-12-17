@@ -18,7 +18,7 @@ enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Sound(String, f32),
     Drive(String, Vec3), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
-    Tween(String, tween::Kind, Vec3, f32, tween::Ease), Stop(String),
+    Tween(String, tween::Kind, Vec3, f32, tween::Ease), Stop(String), Trail(String, bool),
 }
 /// Estado partilhado entre o motor e as funcoes de script.
 #[derive(Default)]
@@ -210,6 +210,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_bar", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Bar(id.into(), num(&v)?)); Ok(()) });
     f!("set_visible", |s, id: &str, v: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Visible(id.into(), v)); Ok(()) });
     f!("emit", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Emit(id.into(), n.clamp(0, 500) as u32)); Ok(()) });
+    f!("set_trail", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Trail(id.into(), on)); Ok(()) });
     f!("play_sound", |s, p: &str| -> () { s.cmds.push(Cmd::Sound(p.into(), 1.0)); Ok(()) });
     f!("play_sound", |s, p: &str, v: Dynamic| -> () { s.cmds.push(Cmd::Sound(p.into(), num(&v)?)); Ok(()) });
     f!("axis", |s, a: &str| -> Map { Ok(map2(s.axes.get(a).copied().unwrap_or_default())) });
@@ -370,7 +371,9 @@ pub fn run(world: &mut World) {
             if !ast.iter_functions().any(|d| d.name == f && d.params.len() == args.len()) { return; }
             let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
             if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast, f, args) {
-                sh.lock().unwrap().error(format!("{} ({}) em {f}: {e}", inst.path, inst.id));
+                let e = e.to_string();
+                let hint = if e.contains("'this' not bound") { ". Para usar this dentro de outra funcao do script, chame com this na frente: this.minha_funcao()" } else { "" };
+                sh.lock().unwrap().error(format!("{} ({}) em {f}: {e}{hint}", inst.path, inst.id));
             }
         };
         if !inst.started { inst.started = true; call(inst, "on_start", vec![]); }
@@ -444,6 +447,7 @@ fn apply(world: &mut World) {
             Cmd::Detach(id) => if let Some(e) = ent(world, &id) { joint::cut(world, e); },
             Cmd::Tween(id, k, to, secs, ease) => if let Some(e) = ent(world, &id) { tween::start(world, e, k, to, secs, ease); },
             Cmd::Stop(id) => if let Some(e) = ent(world, &id) { for k in [tween::Kind::Move, tween::Kind::Turn, tween::Kind::Size] { tween::stop(world, e, k); } },
+            Cmd::Trail(id, on) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<trail::Trail>(e) { t.on = on; },
             Cmd::Motor(id, v) => if let Some(e) = ent(world, &id) { joint::motor(world, e, Some(v)); },
             Cmd::RideHeight(id, h) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { c.ride_height = h.clamp(-0.5, 1.0); },
             Cmd::Sound(p, v) => fx::sound(world, &p, v, false, None),
