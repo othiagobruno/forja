@@ -613,14 +613,8 @@ pub mod campo {
     pub const FADE_IN: &str = "Abre do preto";
     /// `campo.look_ahead`
     pub const LOOK_AHEAD: &str = "Olhar à frente";
-    /// `campo.bounds`
-    pub const BOUNDS: &str = "Limites";
     /// `campo.look_at`
     pub const LOOK_AT: &str = "Olhar para";
-    /// `campo.zoom`
-    pub const ZOOM: &str = "Zoom";
-    /// `campo.priority`
-    pub const PRIORITY: &str = "Prioridade";
     /// `campo.blend_time`
     pub const BLEND_TIME: &str = "Troca suave";
     /// `campo.points`
@@ -629,12 +623,6 @@ pub mod campo {
     pub const DURATION: &str = "Duração";
     /// `campo.autoplay`
     pub const AUTOPLAY: &str = "Começa sozinho";
-    /// `campo.camera_shake`
-    pub const CAMERA_SHAKE: &str = "Tremida";
-    /// `campo.shake_strength`
-    pub const SHAKE_STRENGTH: &str = "Força";
-    /// `campo.shake_time`
-    pub const SHAKE_TIME: &str = "Tempo";
     /// `campo.tracks`
     pub const TRACKS: &str = "Trilhas";
     /// `campo.field`
@@ -981,7 +969,7 @@ pub mod conserto {
     /// `conserto.nested_body`
     pub const NESTED_BODY: &str = "Tire-o do grupo na Hierarquia.";
     /// `conserto.missing_target`
-    pub const MISSING_TARGET: &str = "Escolha outro objeto em Seguir.";
+    pub const MISSING_TARGET: &str = "Escolha outro objeto em Seguir ou Olhar para.";
     /// `conserto.no_camera`
     pub const NO_CAMERA: &str = "Adicione uma Câmera.";
     /// `conserto.many_cameras`
@@ -1060,6 +1048,12 @@ pub mod conserto {
     pub const PARTICLES_HEAVY: &str = "Diminua Por segundo ou Limite, ou use Qualidade baixa.";
     /// `conserto.rail_points`
     pub const RAIL_POINTS: &str = "Adicione pelo menos 2 pontos ao trilho.";
+    /// `conserto.rail_duration`
+    pub const RAIL_DURATION: &str = "Use os segundos do passeio na Duração, como 6.";
+    /// `conserto.rig_without_camera`
+    pub const RIG_WITHOUT_CAMERA: &str = "Adicione uma Câmera ao mesmo objeto.";
+    /// `conserto.rig_bounds`
+    pub const RIG_BOUNDS: &str = "Troque os valores de Limite mínimo e Limite máximo.";
     /// `conserto.timeline_value`
     pub const TIMELINE_VALUE: &str = "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.";
     /// `conserto.visual_no_camera`
@@ -1679,7 +1673,7 @@ pub mod problema {
     /// `problema.nested_body`
     pub const NESTED_BODY: &str = "\"{objeto}\" cai e colide, mas está dentro de outro objeto.";
     /// `problema.missing_target`
-    pub const MISSING_TARGET: &str = "{objeto} segue um objeto que não existe.";
+    pub const MISSING_TARGET: &str = "{objeto} segue ou olha para um objeto que não existe.";
     /// `problema.no_camera`
     pub const NO_CAMERA: &str = "A cena não tem câmera.";
     /// `problema.many_cameras`
@@ -1758,6 +1752,12 @@ pub mod problema {
     pub const PARTICLES_HEAVY: &str = "{objeto} solta partículas demais para o celular.";
     /// `problema.rail_points`
     pub const RAIL_POINTS: &str = "{objeto} tem um Trilho câmera com menos de 2 pontos.";
+    /// `problema.rail_duration`
+    pub const RAIL_DURATION: &str = "{objeto} tem um Trilho câmera com Duração zero.";
+    /// `problema.rig_without_camera`
+    pub const RIG_WITHOUT_CAMERA: &str = "{objeto} tem Câmera cinema, mas não tem Câmera.";
+    /// `problema.rig_bounds`
+    pub const RIG_BOUNDS: &str = "Os limites da Câmera cinema de {objeto} estão trocados.";
     /// `problema.timeline_value`
     pub const TIMELINE_VALUE: &str = "{objeto} tem um erro na Linha do tempo.";
     /// `problema.visual_no_camera`
@@ -2856,18 +2856,12 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.look_smooth", campo::LOOK_SMOOTH),
     ("campo.fade_in", campo::FADE_IN),
     ("campo.look_ahead", campo::LOOK_AHEAD),
-    ("campo.bounds", campo::BOUNDS),
     ("campo.look_at", campo::LOOK_AT),
-    ("campo.zoom", campo::ZOOM),
-    ("campo.priority", campo::PRIORITY),
     ("campo.blend_time", campo::BLEND_TIME),
     ("comp.camera_rail", comp::CAMERA_RAIL),
     ("campo.points", campo::POINTS),
     ("campo.duration", campo::DURATION),
     ("campo.autoplay", campo::AUTOPLAY),
-    ("campo.camera_shake", campo::CAMERA_SHAKE),
-    ("campo.shake_strength", campo::SHAKE_STRENGTH),
-    ("campo.shake_time", campo::SHAKE_TIME),
     ("comp.timeline", comp::TIMELINE),
     ("campo.tracks", campo::TRACKS),
     ("campo.field", campo::FIELD),
@@ -2944,6 +2938,12 @@ pub const TODOS: &[(&str, &str)] = &[
     ("conserto.particles_heavy", conserto::PARTICLES_HEAVY),
     ("problema.rail_points", problema::RAIL_POINTS),
     ("conserto.rail_points", conserto::RAIL_POINTS),
+    ("problema.rail_duration", problema::RAIL_DURATION),
+    ("conserto.rail_duration", conserto::RAIL_DURATION),
+    ("problema.rig_without_camera", problema::RIG_WITHOUT_CAMERA),
+    ("conserto.rig_without_camera", conserto::RIG_WITHOUT_CAMERA),
+    ("problema.rig_bounds", problema::RIG_BOUNDS),
+    ("conserto.rig_bounds", conserto::RIG_BOUNDS),
     ("problema.timeline_value", problema::TIMELINE_VALUE),
     ("conserto.timeline_value", conserto::TIMELINE_VALUE),
     ("problema.visual_no_camera", problema::VISUAL_NO_CAMERA),

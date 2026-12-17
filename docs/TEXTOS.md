@@ -352,8 +352,8 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.anchor_junta` | Ponto preso | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface); antes "Ponto de encaixe" (não cabia em 96 px) |
 | `campo.to_anchor` | Ponto no outro | Junta; hoje "Ponto no outro"; antes "Encaixe no outro objeto" (não cabia em 96 px) |
 | `campo.axis` | Eixo | Junta |
-| `campo.min` | Limite mínimo | Junta |
-| `campo.max` | Limite máximo | Junta |
+| `campo.min` | Limite mínimo | Junta; na Câmera cinema, um canto da caixa de onde a câmera não sai |
+| `campo.max` | Limite máximo | Junta; na Câmera cinema, o outro canto |
 | `campo.length` | Comprimento | Junta |
 | `campo.motor_speed` | Vel. do motor | Junta; antes "Velocidade do motor" (não cabia em 96 px) |
 | `campo.motor_force` | Força do motor | Junta |
@@ -606,7 +606,7 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `problema.bad_mass` | A massa de "{objeto}" precisa ser maior que zero. |
 | `problema.body_without_collider` | "{objeto}" tem corpo físico sem colisão e vai atravessar tudo. |
 | `problema.nested_body` | "{objeto}" cai e colide, mas está dentro de outro objeto. |
-| `problema.missing_target` | {objeto} segue um objeto que não existe. | câmera e acha caminho |
+| `problema.missing_target` | {objeto} segue ou olha para um objeto que não existe. | câmera, Câmera cinema (Seguir, Olhar para), Trilho câmera e Acha caminho |
 | `problema.no_camera` | A cena não tem câmera. |
 | `problema.many_cameras` | Há mais de uma câmera; só a primeira aparece. |
 | `problema.no_light` | A cena não tem luz e vai ficar escura. |
@@ -648,7 +648,7 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `conserto.bad_mass` | Use um número positivo. |
 | `conserto.body_without_collider` | Adicione o componente Colisão. |
 | `conserto.nested_body` | Tire-o do grupo na Hierarquia. |
-| `conserto.missing_target` | Escolha outro objeto em Seguir. |
+| `conserto.missing_target` | Escolha outro objeto em Seguir ou Olhar para. |
 | `conserto.no_camera` | Adicione uma Câmera. |
 | `conserto.many_cameras` | Deixe só uma câmera ou transforme as outras em molde. |
 | `conserto.no_light` | Adicione um Sol. |
@@ -1045,7 +1045,9 @@ nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `
 | `opcao.medium` | Média |  |
 | `opcao.high` | Alta | padrão; mais bonito, gasta mais |
 
-### 21.3 Câmera (Renan)
+### 21.3 Câmera (Renan; nomes reais do esquema `camera_rig` e `camera_rail`, 1bc272a)
+
+Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câmera cinema também usa `follow` (Seguir), `offset` (Deslocamento), `min` e `max` (os cantos da caixa) e `look_at`; o Trilho câmera usa `looped` (Repetir) e `curve` (Curva), já no catálogo.
 
 | Chave | Texto | Obs. |
 |---|---|---|
@@ -1056,18 +1058,12 @@ nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `
 | `campo.look_smooth` | Giro suave | segundos para a câmera virar até o alvo |
 | `campo.fade_in` | Abre do preto | segundos de fade do preto ao abrir a cena |
 | `campo.look_ahead` | Olhar à frente | a câmera adianta para onde o jogador vai |
-| `campo.bounds` | Limites | a câmera não sai desta caixa |
 | `campo.look_at` | Olhar para | objeto que a câmera mantém no centro |
-| `campo.zoom` | Zoom | 1 = normal |
-| `campo.priority` | Prioridade | com várias câmeras, a maior aparece |
-| `campo.blend_time` | Troca suave | segundos para passar de uma câmera para outra |
+| `campo.blend_time` | Troca suave | Trilho câmera: segundos para voltar à câmera normal no fim do passeio |
 | `comp.camera_rail` | Trilho câmera | passeio de abertura |
 | `campo.points` | Pontos | por onde a câmera passa |
 | `campo.duration` | Duração | segundos do começo ao fim |
 | `campo.autoplay` | Começa sozinho | ao abrir a cena |
-| `campo.camera_shake` | Tremida | prévia no inspetor; no jogo vem do script `shake` |
-| `campo.shake_strength` | Força | |
-| `campo.shake_time` | Tempo | segundos |
 
 ### 21.4 Animação (Heitor; nomes reais do esquema `timeline`, commit 48947f3)
 
@@ -1168,6 +1164,12 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `conserto.particles_heavy` | Diminua Por segundo ou Limite, ou use Qualidade baixa. | |
 | `problema.rail_points` | {objeto} tem um Trilho câmera com menos de 2 pontos. | |
 | `conserto.rail_points` | Adicione pelo menos 2 pontos ao trilho. | |
+| `problema.rail_duration` | {objeto} tem um Trilho câmera com Duração zero. | |
+| `conserto.rail_duration` | Use os segundos do passeio na Duração, como 6. | |
+| `problema.rig_without_camera` | {objeto} tem Câmera cinema, mas não tem Câmera. | |
+| `conserto.rig_without_camera` | Adicione uma Câmera ao mesmo objeto. | |
+| `problema.rig_bounds` | Os limites da Câmera cinema de {objeto} estão trocados. | Limite mínimo passa do máximo |
+| `conserto.rig_bounds` | Troque os valores de Limite mínimo e Limite máximo. | |
 | `problema.timeline_value` | {objeto} tem um erro na Linha do tempo. | a mensagem do motor diz qual marca |
 | `conserto.timeline_value` | Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida. | |
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
