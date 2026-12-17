@@ -51,7 +51,7 @@ Mesmas regras de cima (LEVE com antes/depois, genérico, fila de 2 compilações
 | 31 | Medir 30 personagens animados no `forja run` | Heitor | a fazer |
 | 32 | Inimigos andando sobre terreno (`nav_agent` com terreno) e medida no `run` e no editor | Dev Senior | a fazer |
 | 33 | `make leve` do editor parado | Yasmin | a fazer |
-| 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | a fazer |
+| 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | em andamento: `scripts/prova-editor.sh` (suíte `pecas` do autoteste) abre cada cena dos 15 projetos de `testes/` no editor, joga, para e confere o log, com fotos da janela, da cena e do jogo e `folha.png`; 36 de 37 cenas sem erro, mais `montar`, `montar-telas` e `regioes`. Falta: `screenshot()` no editor (testes/celular, peça 11, com o Renan); fotos da janela e da imagem do jogo saem pretas com a tela do Mac bloqueada (refazer com a tela livre); 13, 17, 18 e 19 não são de janela (testes automáticos, build, `bench-midia.sh --editor`, docs); itens 21 a 33 conforme chegam |
 | 35 | Critérios de aceite e textos PT/EN da fase 2 | Lara | a fazer |
 
 Fica esperando o usuário: SDKs com conta (anúncios, compras, Firebase, login, avaliação), iPhone, aparelho real e lojas.
