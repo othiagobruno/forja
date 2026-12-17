@@ -52,14 +52,14 @@ fn menu_e_pausa_com_estilos_nos_4_aparelhos_e_2_temas() {
         let screen = [w, h];
         let tap = |frame: u32, id: &str| { let (x, y) = spot(&scene, id, screen); json!({"do": "touch", "frame": frame, "x": x, "y": y, "frames": 3}) };
         let (lx, ly) = spot(&scene, "lista", screen);
-        let drag = json!({"do": "touch", "frame": 130, "x": lx, "y": ly + 0.1, "frames": 20, "to": [lx, ly - 0.1]});
-        // Fotos: menu claro (25), menu escuro (55), pausa escura (90), opcoes escura rolada (165), pausa clara (205),
-        // opcoes clara (235). Em 75 o dedo toca onde esta o Jogar, atras do veu: o veu segura.
+        let drag = json!({"do": "touch", "frame": 115, "x": lx, "y": ly + 0.08, "frames": 30, "to": [lx, ly - 0.08]});
+        // Fotos: menu claro (25), menu escuro (55), pausa escura (90), opcoes escura rolada (175), pausa clara (205),
+        // opcoes clara (240, a lista guarda a rolagem). Em 75 o dedo toca onde esta o Jogar, atras do veu: o veu segura.
         let plan: RunPlan = serde_json::from_value(json!({
-            "scene": "estilos", "frames": 245, "screen": [(w * 2.0) as u32, (h * 2.0) as u32],
+            "scene": "estilos", "frames": 250, "screen": [(w * 2.0) as u32, (h * 2.0) as u32],
             "inputs": [tap(10, "jogar"), tap(30, "tema"), tap(40, "bloqueado"), tap(60, "pausa"), tap(75, "jogar"), tap(100, "continuar"),
-                tap(110, "opcoes"), drag, tap(170, "fechar"), tap(180, "tema"), tap(190, "pausa"), tap(210, "continuar"), tap(220, "opcoes")],
-            "screenshots": if pictures.is_some() { json!([25, 55, 90, 165, 205, 235]) } else { json!([]) },
+                tap(108, "opcoes"), drag, tap(180, "fechar"), tap(185, "tema"), tap(192, "pausa"), tap(212, "continuar"), tap(220, "opcoes")],
+            "screenshots": if pictures.is_some() { json!([25, 55, 90, 175, 205, 240]) } else { json!([]) },
             "expect": ["get_var(\"tema\") == \"light\"", "get_var(\"toques_bloqueado\") == 0", "get_var(\"jogadas\") == 1",
                 "get_var(\"pausas\") == 2", "get_var(\"listas\") == 2", "get_var(\"aberta\") == \"opcoes_janela\""],
         })).unwrap();
