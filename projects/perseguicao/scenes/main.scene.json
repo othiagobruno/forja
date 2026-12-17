@@ -26,7 +26,6 @@
       "components": {
         "camera": {
           "fov": 60.0,
-          "follow": "",
           "follow_speed": 8.0
         },
         "visual": {
@@ -28714,22 +28713,21 @@
       }
     },
     {
-      "id": "som",
+      "id": "acelerar",
       "components": {
         "button": {
-          "action": "som",
-          "label": "Som: ligado",
-          "anchor": "top_right",
+          "action": "acelerar",
+          "label": "Acelerar",
+          "anchor": "bottom_right",
           "offset": [
-            -16.0,
-            16.0
+            -132.0,
+            -26.0
           ],
           "size": [
-            130.0,
-            44.0
+            96.0,
+            96.0
           ],
-          "color": "#000000aa",
-          "key": "KeyM"
+          "color": "#27ae60cc"
         }
       }
     }

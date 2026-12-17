@@ -1,26 +1,17 @@
-// Carro do jogador: quem dirige e a pessoa (volante na tela, WASD ou setas; freio no espaco; som no M),
+// Carro do jogador: quem dirige e a pessoa (volante e botoes na tela, WASD ou setas; freio no espaco),
 // ou o bot do video (video.json).
 fn on_start() {
     this.canto = 0.0; this.risca = true;
     // Quem dirige e o bot do video ate a pessoa mexer no volante, no freio ou no teclado.
     this.manual = false;
-    // Som ligado ou desligado, como a pessoa deixou da ultima vez.
-    let v = load("som", 1.0);
-    sound_volume(v);
-    set_text("som", if v > 0.0 { "Som: ligado" } else { "Som: desligado" });
 }
 fn on_update(dt) {
-    // Volante na tela, WASD ou setas: frente/re e direcao. Freio: botao ou espaco.
+    // Volante na tela, WASD ou setas: frente/re e direcao. Botoes Acelerar e Freio (freio tambem no espaco).
     let a = axis("dirigir");
+    let gas = min(1.0, a.y + if pressed("acelerar") { 1.0 } else { 0.0 });
     let freio = pressed("freio");
-    if a.x != 0.0 || a.y != 0.0 || freio { this.manual = true; }
-    if this.manual { drive(this.id, a.y, a.x, if freio { 1.0 } else { 0.0 }); }
-    if just_pressed("som") {
-        let v = if sound_volume() > 0.0 { 0.0 } else { 1.0 };
-        sound_volume(v);
-        save("som", v);
-        set_text("som", if v > 0.0 { "Som: ligado" } else { "Som: desligado" });
-    }
+    if a.x != 0.0 || gas != 0.0 || freio { this.manual = true; }
+    if this.manual { drive(this.id, gas, a.x, if freio { 1.0 } else { 0.0 }); }
     // Pneu cantando quando o carro anda de lado.
     this.canto -= dt;
     let v = velocity(this.id);
