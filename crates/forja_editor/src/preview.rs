@@ -10,7 +10,10 @@ use forja_core::{SceneSettings, Visual};
 pub fn plugin(app: &mut App) { app.add_systems(Update, (sync, look)); }
 
 /// Poe ou tira `Preview` dos emissores conforme o botao, e conta se algum esta simulando.
-fn sync(ed: Option<ResMut<Ed>>, q: Query<(Entity, Has<Preview>, Option<&forja_runtime::Obj>), With<Emitter>>, mut cmd: Commands) {
+/// Emissor: entidade, se ja tem Preview e o objeto da cena dono dele.
+type Emitters<'w, 's> = Query<'w, 's, (Entity, Has<Preview>, Option<&'static forja_runtime::Obj>), With<Emitter>>;
+
+fn sync(ed: Option<ResMut<Ed>>, q: Emitters, mut cmd: Commands) {
     let Some(mut ed) = ed else { return };
     let here = ed.mode == Mode::Edit && ed.tab == Tab::Scene;
     let mut any = false;

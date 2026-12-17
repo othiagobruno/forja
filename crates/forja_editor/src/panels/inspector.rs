@@ -134,6 +134,9 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
     if let Some(n) = gone { comps.shift_remove(&n); changed = true; }
     changed
 }
+/// Chave da previa so do objeto selecionado, na memoria do egui (o app copia para `Ed::preview_one`).
+pub const PREVIEW_ONE: &str = "forja_previa_objeto";
+
 /// Campos das particulas a vista (UI_AUDITORIA §3, ate 6); o resto fica em Avancado.
 const PARTICLES_SHOWN: [&str; 6] = ["preset", "rate", "burst", "color", "color_end", "size"];
 
@@ -145,6 +148,13 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     let Ok(p) = serde_json::from_value::<Particles>(v.clone()) else { return fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), "particles", f) };
     let Ok(Value::Object(mut all)) = Particles::serialize(&p, serde_json::value::Serializer) else { return false };
     let before = all.get("preset").cloned();
+    // Previa so deste emissor (comeca desligada; o app passa para o Ed e o preview.rs liga o Preview).
+    let id = egui::Id::new(PREVIEW_ONE);
+    let mut on = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    row(ui, |ui| {
+        name(ui, crate::ds::textos::insp::PREVIA_OBJETO).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA);
+        if ui.add(Switch::new(&mut on, crate::ds::textos::insp::PREVIA_OBJETO)).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA).changed() { ui.data_mut(|d| d.insert_temp(id, on)); }
+    });
     let mut ch = fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| PARTICLES_SHOWN.contains(&k));
     egui::CollapsingHeader::new(RichText::new(crate::ds::textos::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("particulas-avancado").show(ui, |ui| {
         ch |= fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| !PARTICLES_SHOWN.contains(&k));
