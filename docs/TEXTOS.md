@@ -1146,6 +1146,13 @@ Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câm
 | `campo.points` | Pontos | por onde a câmera passa |
 | `campo.duration` | Duração | segundos do começo ao fim |
 | `campo.autoplay` | Começa sozinho | ao abrir a cena |
+| `comp.camera_view` | Câmera na tela | câmera extra que desenha num quadro da tela: mapa visto de cima, retrovisor, foto de um objeto. Substitui o antigo `minimap` |
+| `campo.follow_offset` | Afastamento | onde a câmera fica em relação ao objeto que segue, em metros |
+| `campo.follow_turn` | Gira junto | a câmera vira quando o objeto que ela segue vira |
+| `campo.round` | Redonda | quadro em círculo em vez de retângulo |
+| `campo.mirror` | Espelhada | inverte a imagem na horizontal, como um retrovisor |
+| `campo.border_color` | Cor da borda | |
+| `campo.resolution` | Resolução | tamanho da imagem em pixels; menor = mais leve |
 
 ### 21.4 Animação (Heitor; nomes reais do esquema `timeline`, commit 48947f3)
 
@@ -1222,9 +1229,6 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `opcao.lightning` | Raio | cada rajada vira um raio até o chão, com clarão |
 | `opcao.ground_glow` | Brilho no chão | mancha de luz colorida no chão embaixo do objeto |
 | `opcao.ring` | Anel | textura de onda que abre |
-| `opcao.tire_smoke` | Fumaça baixa | nome antigo de `low_smoke`; sai no commit da Sabrina (ela apaga esta linha e gera o textos.rs) |
-| `opcao.muzzle_flash` | Clarão | nome antigo de `flash`; sai no commit da Sabrina |
-| `opcao.exhaust` | Jato de fumaça | nome antigo de `smoke_jet`; sai no commit da Sabrina |
 | `campo.wind` | Vento | Configurações da cena; x, y, z em metros por segundo; move fumaça, chuva, neve e folhas juntos |
 | `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
 | `campo.burst` | Rajada | quantas saem de uma vez ao ligar |

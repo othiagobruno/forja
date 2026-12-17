@@ -671,6 +671,18 @@ pub mod campo {
     pub const DURATION: Txt = Txt(["Duração", "Duração"]);
     /// `campo.autoplay`
     pub const AUTOPLAY: Txt = Txt(["Começa sozinho", "Começa sozinho"]);
+    /// `campo.follow_offset`
+    pub const FOLLOW_OFFSET: Txt = Txt(["Afastamento", "Offset"]);
+    /// `campo.follow_turn`
+    pub const FOLLOW_TURN: Txt = Txt(["Gira junto", "Turn with it"]);
+    /// `campo.round`
+    pub const ROUND: Txt = Txt(["Redonda", "Round"]);
+    /// `campo.mirror`
+    pub const MIRROR: Txt = Txt(["Espelhada", "Mirrored"]);
+    /// `campo.border_color`
+    pub const BORDER_COLOR: Txt = Txt(["Cor da borda", "Border color"]);
+    /// `campo.resolution`
+    pub const RESOLUTION: Txt = Txt(["Resolução", "Resolution"]);
     /// `campo.tracks`
     pub const TRACKS: Txt = Txt(["Trilhas", "Trilhas"]);
     /// `campo.field`
@@ -1019,6 +1031,8 @@ pub mod comp {
     pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
+    /// `comp.camera_view`
+    pub const CAMERA_VIEW: Txt = Txt(["Câmera na tela", "Camera on screen"]);
     /// `comp.timeline`
     pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
     /// `comp.materials`
@@ -1831,12 +1845,6 @@ pub mod opcao {
     pub const GROUND_GLOW: Txt = Txt(["Brilho no chão", "Ground glow"]);
     /// `opcao.ring`
     pub const RING: Txt = Txt(["Anel", "Anel"]);
-    /// `opcao.tire_smoke`
-    pub const TIRE_SMOKE: Txt = Txt(["Fumaça baixa", "Fumaça baixa"]);
-    /// `opcao.muzzle_flash`
-    pub const MUZZLE_FLASH: Txt = Txt(["Clarão", "Clarão"]);
-    /// `opcao.exhaust`
-    pub const EXHAUST: Txt = Txt(["Jato de fumaça", "Jato de fumaça"]);
     /// `opcao.object`
     pub const OBJECT: Txt = Txt(["Do objeto", "Object"]);
     /// `opcao.wheels`
@@ -3306,6 +3314,13 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.points", campo::POINTS),
     ("campo.duration", campo::DURATION),
     ("campo.autoplay", campo::AUTOPLAY),
+    ("comp.camera_view", comp::CAMERA_VIEW),
+    ("campo.follow_offset", campo::FOLLOW_OFFSET),
+    ("campo.follow_turn", campo::FOLLOW_TURN),
+    ("campo.round", campo::ROUND),
+    ("campo.mirror", campo::MIRROR),
+    ("campo.border_color", campo::BORDER_COLOR),
+    ("campo.resolution", campo::RESOLUTION),
     ("comp.timeline", comp::TIMELINE),
     ("campo.tracks", campo::TRACKS),
     ("campo.field", campo::FIELD),
@@ -3368,9 +3383,6 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.lightning", opcao::LIGHTNING),
     ("opcao.ground_glow", opcao::GROUND_GLOW),
     ("opcao.ring", opcao::RING),
-    ("opcao.tire_smoke", opcao::TIRE_SMOKE),
-    ("opcao.muzzle_flash", opcao::MUZZLE_FLASH),
-    ("opcao.exhaust", opcao::EXHAUST),
     ("campo.wind", campo::WIND),
     ("campo.max_particles", campo::MAX_PARTICLES),
     ("campo.burst", campo::BURST),

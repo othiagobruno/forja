@@ -281,3 +281,10 @@ em etapas.
 | `opcao.wheels` | Wheels | |
 | `opcao.wheel_slip` | Slipping wheels | |
 | `opcao.contacts` | Contact points | |
+| `comp.camera_view` | Camera on screen | |
+| `campo.follow_offset` | Offset | |
+| `campo.follow_turn` | Turn with it | |
+| `campo.round` | Round | |
+| `campo.mirror` | Mirrored | |
+| `campo.border_color` | Border color | |
+| `campo.resolution` | Resolution | |
