@@ -15,6 +15,7 @@ forja_core = { workspace = true, features = ["watch"] }
 forja_runtime.workspace = true
 # Converte FBX, OBJ, STL (e os do Blender) para .glb ao trazer arquivos (import.rs). So no computador.
 forja_import.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 rfd = "0.18"
@@ -28,3 +29,8 @@ objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
 
+
+[features]
+# Troca o codigo do editor e do jogo sem reabrir a janela (make dev-hot, com o dx do Dioxus). So no dev:
+# nunca no player, no release nem no APK (o forja_player nao liga esta feature).
+hotpatch = ["bevy/hotpatching"]

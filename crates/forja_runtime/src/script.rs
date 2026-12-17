@@ -30,10 +30,12 @@ enum Cmd {
     Camera(rig::Order),
     Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
 }
+/// Mapa por nome com conta rapida: e consultado varias vezes por objeto a cada passo.
+type Fast<T> = std::collections::HashMap<String, T, bevy::platform::hash::FixedHasher>;
 /// Estado partilhado entre o motor e as funcoes de script.
 #[derive(Default)]
 pub struct Shared {
-    pub objs: HashMap<String, State>,
+    pub objs: Fast<State>,
     /// Quem tem cada etiqueta, em ordem de nome.
     tagged: HashMap<String, BTreeSet<String>>,
     /// Objetos que um script usou desde a ultima leitura.
@@ -602,6 +604,7 @@ pub fn attach(world: &mut World, id: &str, s: &core::Script) {
     } };
     let params = rhai::serde::to_dynamic(&s.params).unwrap_or_else(|_| Map::new().into());
     let this = Map::from([("id".into(), id.to_string().into()), ("params".into(), params)]);
+    if ast.has("on_collision", 1) { hear(world, id, true); }
     world.resource_mut::<Scripts>().list.push(Inst { id: id.into(), path: s.path.clone(), ast, this: this.into(), started: false });
 }
 
@@ -610,6 +613,7 @@ pub fn detach(world: &mut World, id: &str) {
     let Some(mut sc) = world.get_resource_mut::<Scripts>() else { return };
     sc.list.retain(|i| i.id != id);
     sc.shared.lock().unwrap().timers.remove(id);
+    hear(world, id, false);
 }
 /// O script do objeto mudou no editor: os parametros novos entram no `this` que ja roda; outro arquivo comeca do zero.
 pub fn refit(world: &mut World, id: &str, s: Option<&core::Script>) {
@@ -651,6 +655,8 @@ pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String>
         }
     }
     sh.lock().unwrap().current = None;
+    let who: Vec<String> = sc.list.iter().filter(|i| i.path == path).map(|i| i.id.clone()).collect();
+    for id in who { hear(world, &id, ast.has("on_collision", 1)); }
     Ok(n)
 }
 
@@ -696,6 +702,23 @@ fn contacts(mut r: MessageReader<CollisionStart>, mut c: ResMut<Contacts>) {
     c.0.extend(r.read().map(|e| (e.body1.unwrap_or(e.collider1), e.body2.unwrap_or(e.collider2))));
 }
 
+/// O script deste objeto tem on_collision.
+#[derive(Component)]
+pub struct Hears;
+/// Dois corpos que a fisica nao empurra so se encontram para avisar um script. Sem ninguem ouvindo, o par nem entra na conta.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct Quiet<'w, 's> { bodies: Query<'w, 's, (&'static RigidBody, Has<Hears>)> }
+impl CollisionHooks for Quiet<'_, '_> {
+    fn filter_pairs(&self, a: Entity, b: Entity, _: &mut Commands) -> bool {
+        self.bodies.get_many([a, b]).map_or(true, |p| p.iter().any(|(b, hears)| b.is_dynamic() || *hears))
+    }
+}
+fn hear(world: &mut World, id: &str, on: bool) {
+    let Some(e) = world.get_resource::<Index>().and_then(|i| i.0.get(id).copied()) else { return };
+    let Ok(mut e) = world.get_entity_mut(e) else { return };
+    if on { e.insert(Hears); } else { e.remove::<Hears>(); }
+}
+
 /// Objetos que sairam do jogo desde o ultimo passo.
 #[derive(Resource, Default)]
 pub struct Gone(Vec<(Entity, String)>);
@@ -722,6 +745,8 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
     todo.extend(lost.a.read().chain(lost.b.read()).chain(lost.c.read()).chain(lost.d.read()).chain(lost.e.read()));
     if std::mem::take(&mut s.all) { todo.extend(all.iter().map(|x| x.0)); }
     else {
+        // Quem foi usado e tambem mudou ja entra abaixo: uma leitura so.
+        todo.retain(|e| !moved.contains(*e));
         // Quem esta dentro de um objeto que andou tambem mudou de lugar no mundo.
         for e in &moved { todo.push(e); if kids.contains(e) { todo.extend(kids.iter_descendants(e)); } }
     }

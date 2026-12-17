@@ -25,11 +25,12 @@ fn home(p: &str) -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_d
 
 /// Build ao vivo: etapa, progresso de 0 a 1 e cada linha do log, para o painel Build e `forja build --stream`.
 /// Tudo tambem vai para .forja/build.log do projeto.
-struct Feed<'a> { on: &'a mut dyn FnMut(Value), log: Option<fs::File>, stage: &'static str, last: f64 }
+struct Feed<'a> { on: &'a mut dyn FnMut(Value), log: Option<fs::File>, stage: &'static str, last: f64, marks: Vec<(&'static str, std::time::Instant)> }
 impl Feed<'_> {
     fn stage(&mut self, stage: &'static str, label: &str, progress: f64) {
         self.stage = stage;
         self.last = progress;
+        self.marks.push((stage, std::time::Instant::now()));
         self.write(&format!("== {label}"));
         (self.on)(json!({"event": "stage", "stage": stage, "label": label, "progress": progress}));
     }
@@ -43,6 +44,19 @@ impl Feed<'_> {
         (self.on)(json!({"event": "progress", "stage": self.stage, "progress": p}));
     }
     fn write(&mut self, line: &str) { if let Some(f) = &mut self.log { let _ = writeln!(f, "{line}"); } }
+    /// Quanto cada etapa levou, em ms (a mesma etapa repetida soma), e o total.
+    fn times(&self) -> Value {
+        let mut m = serde_json::Map::new();
+        let end = std::time::Instant::now();
+        for (i, (st, t)) in self.marks.iter().enumerate() {
+            let next = self.marks.get(i + 1).map_or(end, |x| x.1);
+            let ms = next.duration_since(*t).as_millis() as u64;
+            let e = m.entry(st.to_string()).or_insert(json!(0));
+            *e = json!(e.as_u64().unwrap_or(0) + ms);
+        }
+        if let Some(first) = self.marks.first() { m.insert("total".into(), json!(end.duration_since(first.1).as_millis() as u64)); }
+        Value::Object(m)
+    }
 }
 
 /// Roda uma ferramenta passando cada linha adiante. O progresso anda de `span.0` a `span.1`
@@ -146,7 +160,7 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     let log = root.join(".forja/build.log");
     let _ = fs::create_dir_all(root.join(".forja"));
-    let mut f = Feed { on, log: fs::File::create(&log).ok(), stage: "validate", last: 0.0 };
+    let mut f = Feed { on, log: fs::File::create(&log).ok(), stage: "validate", last: 0.0, marks: vec![] };
     f.stage("validate", "Conferindo cenas e scripts", 0.0);
     let c = crate::api::check(&root)?;
     if c["ok"] != true { return Ok(json!({"ok": false, "stage": "validate", "issues": c["scenes"], "log": log})); }
@@ -159,7 +173,7 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     if env["ok"] != true { return Ok(json!({"ok": false, "stage": "environment", "issues": env["missing"], "log": log})); }
     let r = match t { Target::IosSimulator => ios(&root, &p, &mut f), Target::Android => android(&root, &p, &mut f, false), Target::AndroidRelease => android(&root, &p, &mut f, true) };
     match r {
-        Ok(mut v) => { if v["ok"] == true { f.stage("done", "Pronto", 1.0); } v["log"] = json!(log); Ok(v) }
+        Ok(mut v) => { if v["ok"] == true { f.stage("done", "Pronto", 1.0); } v["log"] = json!(log); v["ms"] = f.times(); Ok(v) }
         Err(e) => { f.line(&e); Ok(json!({"ok": false, "stage": f.stage, "error": e, "log": log})) }
     }
 }
@@ -413,7 +427,7 @@ mod tests {
     fn exec_streams_lines_progress_and_tail() {
         let mut ev = Vec::new();
         let mut on = |v: Value| ev.push(v);
-        let mut f = Feed { on: &mut on, log: None, stage: "compile", last: 0.0 };
+        let mut f = Feed { on: &mut on, log: None, stage: "compile", last: 0.0, marks: vec![] };
         let ok = exec(Command::new("sh").args(["-c", "echo '   Compiling a'; echo '   Compiling b'"]), "t", &mut f, (0.0, 1.0), "Compiling ", 4);
         assert!(ok.is_ok());
         let err = exec(Command::new("sh").args(["-c", "echo fim >&2; exit 3"]), "montar", &mut f, (0.0, 1.0), "x", 1).unwrap_err();

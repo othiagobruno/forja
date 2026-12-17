@@ -9,6 +9,7 @@ pub mod look;
 pub mod live;
 pub mod nav;
 pub mod particles;
+pub mod perf;
 mod ray;
 pub mod rig;
 pub mod script;
@@ -95,7 +96,7 @@ pub fn running(f: Res<Flow>) -> bool { matches!(*f, Flow::Running) }
 #[component(on_remove = script::gone)]
 pub struct Obj { pub def: core::GameObject }
 #[derive(Resource, Default)]
-pub struct Index(pub HashMap<String, Entity>);
+pub struct Index(pub HashMap<String, Entity, bevy::platform::hash::FixedHasher>);
 /// Cena atual: serve de fonte dos moldes usados por spawn().
 #[derive(Resource, Default)]
 pub struct Current { pub name: String, pub scene: Option<std::sync::Arc<core::Scene>>, files: Vec<(String, UntypedHandle)> }
@@ -103,7 +104,7 @@ pub struct Current { pub name: String, pub scene: Option<std::sync::Arc<core::Sc
 pub struct ForjaPlugin;
 impl Plugin for ForjaPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(PhysicsPlugins::default())
+        app.add_plugins(PhysicsPlugins::default().with_collision_hooks::<script::Quiet>())
             .init_asset::<ProjectAsset>().init_asset::<SceneAsset>().init_asset::<ScriptAsset>()
             .init_asset_loader::<ProjectLoader>().init_asset_loader::<SceneLoader>().init_asset_loader::<ScriptLoader>()
             .insert_resource(Time::<Fixed>::from_hz(60.0))

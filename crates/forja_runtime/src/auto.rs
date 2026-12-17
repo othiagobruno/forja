@@ -9,23 +9,37 @@ use std::{path::{Path, PathBuf}, time::{Duration, Instant}};
 struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32 }
 type Map = serde_json::Map<String, Value>;
 
+fn tasks() -> bevy::app::TaskPoolPlugin {
+    let n = std::env::var("FORJA_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(99);
+    let mut o = bevy::app::TaskPoolOptions::default();
+    o.compute.max_threads = n;
+    bevy::app::TaskPoolPlugin { task_pool_options: o }
+}
 /// Medidas de desempenho do relatorio (`forja bench` e `forja run`). Sem placa de video: so motor, sem desenho.
 #[derive(Resource, Default)]
-struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32, anim: Duration, anim_t: Option<Instant> }
+struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32, anim: Duration, anim_t: Option<Instant>,
+    /// Fisica por etapa: arvore de formas, pares, contatos e solver.
+    parts: [Duration; 4],
+    read: Duration }
 fn mark(t: &mut Option<Instant>) { *t = Some(Instant::now()); }
 fn script_start(mut t: ResMut<Timing>) { mark(&mut t.script_t); }
 fn script_end(mut t: ResMut<Timing>) { if let Some(s) = t.script_t.take() { t.script += s.elapsed(); } }
 fn physics_start(mut t: ResMut<Timing>) { mark(&mut t.physics_t); }
 fn anim_start(mut t: ResMut<Timing>) { mark(&mut t.anim_t); }
 fn anim_end(mut t: ResMut<Timing>) { if let Some(s) = t.anim_t.take() { t.anim += s.elapsed(); } }
-fn physics_end(mut t: ResMut<Timing>) { if let Some(s) = t.physics_t.take() { t.physics += s.elapsed(); t.steps += 1; } }
+fn snapshot_end(mut t: ResMut<Timing>) { if let Some(s) = t.script_t { t.read += s.elapsed(); } }
+fn physics_end(mut t: ResMut<Timing>, tree: Res<avian3d::collider_tree::ColliderTreeDiagnostics>, c: Res<avian3d::collision::CollisionDiagnostics>, s: Res<avian3d::dynamics::solver::SolverDiagnostics>) {
+    let solver = s.prepare_constraints + s.update_velocity_increments + s.integrate_velocities + s.warm_start + s.solve_constraints + s.integrate_positions + s.relax_velocities + s.apply_restitution + s.finalize + s.store_impulses + s.swept_ccd;
+    for (a, b) in t.parts.iter_mut().zip([tree.optimize + tree.update, c.broad_phase, c.narrow_phase, solver]) { *a += b; }
+    if let Some(s) = t.physics_t.take() { t.physics += s.elapsed(); t.steps += 1; } }
 impl Timing {
     fn report(&self, load: Option<u64>) -> Value {
         let mut f = self.frames.clone();
         f.sort_by(f32::total_cmp);
         let at = |q: f32| f.get(((f.len() as f32 - 1.0) * q).round() as usize).copied().map(r2);
         let avg = |d: Duration| (self.steps > 0).then(|| r2(d.as_secs_f32() * 1000.0 / self.steps as f32));
-        json!({"load_ms": load, "frame_ms": {"p50": at(0.5), "p95": at(0.95), "max": f.last().copied().map(r2),
+        let parts: serde_json::Map<String, Value> = ["tree", "pairs", "contacts", "solver"].iter().zip(self.parts).map(|(n, d)| ((*n).into(), json!(avg(d)))).collect();
+        json!({"physics_parts_ms": parts, "snapshot_ms_avg": avg(self.read), "load_ms": load, "frame_ms": {"p50": at(0.5), "p95": at(0.95), "max": f.last().copied().map(r2),
             "avg": (!f.is_empty()).then(|| r2(f.iter().sum::<f32>() / f.len() as f32))},
             "scripts_ms_avg": avg(self.script), "physics_ms_avg": avg(self.physics), "animation_ms_avg": avg(self.anim)})
     }
@@ -42,7 +56,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
     let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..default() };
     // Sem fotos nao precisa de placa de video: funciona em qualquer servidor.
     if !draw { render.render_creation = WgpuSettings { backends: None, ..default() }.into(); }
-    app.add_plugins(DefaultPlugins
+    app.add_plugins(DefaultPlugins.set(tasks())
             .set(AssetPlugin { file_path: project.to_string_lossy().into(), ..default() })
             .set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() })
             .set(LogPlugin { filter: "error".into(), ..default() })
@@ -53,6 +67,8 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
         .insert_resource(Sandbox)
         .insert_resource(SceneOverride(plan.scene.clone()))
         .add_plugins(ForjaPlugin);
+    // FORJA_PERF=1: tempo por fase do quadro no relatorio (timing.fases).
+    if std::env::var_os("FORJA_PERF").is_some() { crate::perf::plugin(&mut app, false); }
     // Sem janela nada segura o ritmo: os quadros se acumulam na fila da placa de video e ocupam centenas de MB.
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
         r.add_systems(Render, (|d: Res<RenderDevice>| { let _ = d.poll(PollType::wait_indefinitely()); }).in_set(RenderSystems::PostCleanup));
@@ -67,7 +83,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0 })
         .add_systems(First, inject)
         .init_resource::<Timing>()
-        .add_systems(FixedUpdate, (script_start.before(script::snapshot), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run)))
+        .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
         .add_systems(Last, step);
     app.run().is_success()
@@ -211,8 +227,13 @@ fn finish(world: &mut World) {
     let missing: Vec<String> = a.shots.iter().filter(|s| !Path::new(s).is_file()).cloned().collect();
     let sim = a.ready.map(|t| t.elapsed().as_millis() as u64);
     let mut timing = world.resource::<Timing>().report(a.ready.map(|t| t.duration_since(a.born).as_millis() as u64));
+    // Corpos que a fisica ainda calcula: quem parou tem de dormir.
+    let (mut bodies, mut awake) = (0, 0);
+    for (b, sleeping) in world.query::<(&RigidBody, Has<avian3d::prelude::Sleeping>)>().iter(world) { if b.is_dynamic() { bodies += 1; awake += !sleeping as u32; } }
+    if bodies > 0 { timing["bodies_awake"] = json!(awake); }
     // Camera de cinema: so aparece quando a cena usa.
     let cam = world.resource::<rig::Cost>();
+    if let Some(p) = world.get_resource::<crate::perf::Perf>() { timing["fases"] = crate::perf::report(p); }
     if cam.frames > 0 { timing["camera_ms_avg"] = json!((cam.total.as_secs_f64() * 1000.0 / cam.frames as f64 * 1000.0).round() / 1000.0); }
     let rep = script::with(world, |s| {
         for m in missing { s.errors.push(format!("captura nao foi gravada: {m}")); }

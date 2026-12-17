@@ -15,7 +15,7 @@ pub struct Tree {
     editing: Option<(String, String, bool)>,
     renamed: Option<Renamed>,
     /// Grupos fechados
-    closed: HashSet<String>,
+    pub(crate) closed: HashSet<String>,
     /// Rola a lista ate o objeto selecionado
     reveal: bool,
     /// O ultimo clique foi aqui, entao setas e F com Command sao da arvore

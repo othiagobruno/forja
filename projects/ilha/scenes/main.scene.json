@@ -9,7 +9,9 @@
     "ambient_color": "#ffffff",
     "ambient_brightness": 330.0,
     "fog_end": 60.0,
-    "bloom": true
+    "bloom": false,
+    "horizon_color": "#03183c",
+    "fog_start": 10.0
   },
   "objects": [
     {
@@ -158,6 +160,7 @@
       "components": {
         "particles": {
           "rate": 0.0,
+          "burst": 0,
           "lifetime": 0.5,
           "speed": 2.5,
           "spread": 170.0,
@@ -167,10 +170,25 @@
             0.0
           ],
           "gravity": -2.0,
+          "drag": 0.0,
+          "shape": "point",
+          "radius": 0.5,
+          "area": [
+            1.0,
+            1.0,
+            1.0
+          ],
           "size": 0.16,
           "size_end": 0.0,
           "color": "#efe3cf",
-          "emissive": 0.0
+          "emissive": 0.0,
+          "texture": "soft",
+          "blend": "alpha",
+          "stretch": 0.0,
+          "turbulence": 0.0,
+          "hit_ground": false,
+          "max_particles": 500,
+          "light": 0.0
         }
       }
     },
@@ -179,6 +197,7 @@
       "components": {
         "particles": {
           "rate": 0.0,
+          "burst": 0,
           "lifetime": 0.6,
           "speed": 4.0,
           "spread": 360.0,
@@ -188,10 +207,25 @@
             0.0
           ],
           "gravity": -9.0,
+          "drag": 0.0,
+          "shape": "point",
+          "radius": 0.5,
+          "area": [
+            1.0,
+            1.0,
+            1.0
+          ],
           "size": 0.14,
           "size_end": 0.0,
           "color": "#ffd84a",
-          "emissive": 3.0
+          "emissive": 3.0,
+          "texture": "soft",
+          "blend": "alpha",
+          "stretch": 0.0,
+          "turbulence": 0.0,
+          "hit_ground": false,
+          "max_particles": 500,
+          "light": 0.0
         }
       }
     },

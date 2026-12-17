@@ -273,7 +273,8 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     let mut w = world.entity_mut(e);
     w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr)>();
     // Em parte dos aparelhos Android o MSAA derruba o app (bevy#8229).
-    w.insert(if q == Quality::High && !cfg!(target_os = "android") { Msaa::Sample4 } else { Msaa::Off });
+    w.insert(if q == Quality::High && !cfg!(target_os = "android") && std::env::var("FORJA_X_MSAA").as_deref() != Ok("0") { Msaa::Sample4 } else { Msaa::Off }); // XEXP
+    if std::env::var("FORJA_X_FXAA").as_deref() == Ok("1") { w.insert(bevy::anti_alias::fxaa::Fxaa::default()); } // XEXP
     if let Some(end) = s.fog_end {
         let start = s.fog_start.unwrap_or(end * 0.4).min(end - 0.01);
         w.insert(DistanceFog { color: fog_c, falloff: FogFalloff::Linear { start, end }, ..default() });

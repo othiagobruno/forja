@@ -276,11 +276,15 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     // "Tela inicial" fecha o projeto no meio do quadro: o resto dos paineis so volta no proximo.
     if ed.doc.is_none() { ctx.request_repaint(); return; }
     egui::Panel::bottom("status").exact_size(crate::ds::tokens::size::STATUS_BAR).frame(bar(false)).show(&mut root, |ui| crate::panels::status::bar(ui, ed));
-    egui::Panel::bottom("console").resizable(true).default_size(140.0).show(&mut root, |ui| console(ui, ed));
+    // Tamanho inicial dos paineis: o da sessao do modo dev (session.rs) ou o padrao.
+    let start = crate::session::PANELS.get().copied().unwrap_or([240.0, 300.0, 140.0]);
+    let mut sizes = [0.0f32; 3];
+    sizes[2] = egui::Panel::bottom("console").resizable(true).default_size(start[2]).show(&mut root, |ui| console(ui, ed)).response.rect.height();
     // Barra de atividades (icones Objetos e Arquivos) colada na borda; a lateral recolhe pelo icone ativo.
     egui::Panel::left("atividade").exact_size(crate::ds::tokens::size::ACTIVITY_BAR).resizable(false).frame(egui::Frame::new().fill(crate::ds::tokens::color::BG_SIDEBAR)).show(&mut root, |ui| crate::panels::files::activity(ui, ed));
-    if crate::panels::files::left_open(&ctx) { egui::Panel::left("arvore").resizable(true).default_size(240.0).show(&mut root, |ui| crate::panels::files::left(ui, ed)); }
-    egui::Panel::right("inspetor").resizable(true).default_size(300.0).show(&mut root, |ui| inspect(ui, ed));
+    if crate::panels::files::left_open(&ctx) { sizes[0] = egui::Panel::left("arvore").resizable(true).default_size(start[0]).show(&mut root, |ui| crate::panels::files::left(ui, ed)).response.rect.width(); }
+    sizes[1] = egui::Panel::right("inspetor").resizable(true).default_size(start[1]).show(&mut root, |ui| inspect(ui, ed)).response.rect.width();
+    if let Ok(mut s) = crate::session::SIZES.lock() { if sizes[0] == 0.0 { sizes[0] = s[0]; } *s = sizes; }
     // Area da cena, para saber se um arquivo arrastado caiu nela (import.rs).
     let central = root.available_rect_before_wrap();
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(&mut root, |ui| {
@@ -291,6 +295,9 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     if ed.show_ai { ai_window(&ctx, ed); }
     crate::panels::project::show(&ctx, ed);
     crate::import::drops(&ctx, ed, Some(central));
+    // Modo dev: quanto tempo do processo aberto ate o editor pronto com a sessao, uma vez.
+    static TOLD: std::sync::Once = std::sync::Once::new();
+    if crate::session::READY.get().is_some() { TOLD.call_once(|| crate::session::told(crate::session::START.get().map_or(0.0, |t| t.elapsed().as_secs_f64() * 1000.0))); }
 }
 
 /// Tira da fila a primeira tecla `k` com exatamente os modificadores `m`. O egui aceita Shift e Option

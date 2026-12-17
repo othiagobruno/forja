@@ -50,7 +50,8 @@ fn until(name: &str, max: f32, f: impl Fn(&Ed, &Path) -> bool + Send + Sync + 's
     step(name, max, move |w, c| Ok(f(w.resource::<Ed>(), &c.root)))
 }
 /// Deixa a tela assentar (layout do egui, cena carregada) antes de uma foto.
-fn settle(n: u32) -> Step { step(format!("esperar {n} quadros"), 30.0, move |_, c| { c.frames += 1; if c.frames >= n { c.frames = 0; Ok(true) } else { Ok(false) } }) }
+/// Parado, o editor nao desenha sozinho (frente LEVE): a espera acorda a janela a cada quadro.
+fn settle(n: u32) -> Step { step(format!("esperar {n} quadros"), 30.0, move |w, c| { redraw(w); c.frames += 1; if c.frames >= n { c.frames = 0; Ok(true) } else { Ok(false) } }) }
 /// Foto da janela, e espera o arquivo existir.
 fn shot(name: &'static str) -> Vec<Step> {
     vec![
@@ -461,12 +462,14 @@ fn measure(name: &'static str, max: f32, awake: bool, f: impl Fn(&mut World, &Pa
 fn frame_times(name: &'static str, n: usize) -> Step {
     step(format!("quadros {name}"), 60.0, move |w, c| {
         redraw(w);
+        if c.samples.is_empty() && let Some(mut p) = w.get_resource_mut::<forja_runtime::perf::Perf>() { forja_runtime::perf::reset(&mut p); }
         c.samples.push(w.resource::<Time<Real>>().delta_secs() * 1000.0);
         if c.samples.len() <= n { return Ok(false); }
         let mut s: Vec<f32> = c.samples.drain(..).skip(1).collect();
         s.sort_by(f32::total_cmp);
         let avg = s.iter().sum::<f32>() / s.len() as f32;
-        c.bench.push(json!({"medida": name, "quadro_ms_media": ms(avg as f64), "quadro_ms_p95": ms(s[s.len() * 95 / 100] as f64), "fps": (1000.0 / avg).round()}));
+        let fases = w.get_resource::<forja_runtime::perf::Perf>().map(forja_runtime::perf::report);
+        c.bench.push(json!({"medida": name, "quadro_ms_media": ms(avg as f64), "quadro_ms_p95": ms(s[s.len() * 95 / 100] as f64), "fps": (1000.0 / avg).round(), "fases": fases}));
         Ok(true)
     })
 }

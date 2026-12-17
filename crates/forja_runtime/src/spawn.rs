@@ -231,6 +231,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         w.insert((kind, Mass(b.mass), GravityScale(b.gravity_scale), LinearDamping(b.linear_damping), AngularDamping(b.angular_damping), lock));
         if b.kind != BodyKind::Static { w.insert(TransformInterpolation); }
     }
+    if world.get::<RigidBody>(e).is_some_and(|b| b.is_kinematic()) && world.get::<avian3d::prelude::Collider>(e).is_some() { world.entity_mut(e).insert(avian3d::prelude::ActiveCollisionHooks::FILTER_PAIRS); }
     if let Some(n) = &c.nav_agent { nav::attach(world, e, n, &c); }
     if let Some(v) = &c.vehicle { vehicle::attach(world, e, &id, v); }
     if let Some(p) = &c.particles { crate::particles::attach(world, e, &id, p); }
