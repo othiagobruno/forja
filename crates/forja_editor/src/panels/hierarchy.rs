@@ -1,6 +1,6 @@
 //! Painel da esquerda: arvore de objetos da cena, menu Adicionar e lista de scripts.
 use super::{code::open_code, inspector};
-use crate::{doc::*, ds::{fonts::icons_family, tokens::{color, size, text}}, theme::*};
+use crate::{doc::*, ds::{fields::section, fonts::icons_family, tokens::{color, radius, size, text}}, theme::*};
 use bevy::prelude::{EulerRot, GlobalTransform, Quat, Transform};
 use bevy_egui::egui::{self, Align, Color32, FontId, Key, Layout, Modifiers, RichText, text::LayoutJob};
 use egui_phosphor::regular as ph;
@@ -238,14 +238,14 @@ fn select(ed: &mut Ed, id: Option<String>) {
 }
 
 pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
-    ui.add_space(6.0);
     let edit = ed.mode == Mode::Edit;
     let area = ui.max_rect();
     if ui.input(|i| i.pointer.any_pressed()) { ed.tree.focus = ui.input(|i| i.pointer.interact_pos()).is_some_and(|p| area.contains(p)); }
     let mut new = None;
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Hierarquia").strong());
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.add_enabled_ui(edit, |ui| ui.menu_button((RichText::new(ph::PLUS).family(icons_family()), "Adicionar"), |ui| new = choose(ui))));
+        ui.set_height(size::PANEL_HEADER);
+        section(ui, "Objetos");
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.add_enabled_ui(edit, |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text("Adicionar objeto") }));
     });
     if let Some((id, c)) = new { add(ed, id, c, None); }
 
@@ -262,7 +262,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "Solte aqui para tirar do grupo", FontId::proportional(text::SMALL), color::TEXT_SECONDARY);
         if r.dnd_release_payload::<String>().is_some() { act = Some(Do::Move(id.to_string(), Drop::Root)); }
     } else {
-        let r = ui.add_sized(field, egui::TextEdit::singleline(&mut ed.search).id(find).hint_text("Buscar objeto").vertical_align(Align::Center));
+        let r = ui.add_sized(field, egui::TextEdit::singleline(&mut ed.search).id(find).hint_text("Buscar objeto").margin(egui::Margin::symmetric(8, 4)).vertical_align(Align::Center));
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Escape)) { ed.search.clear(); ed.tree.reveal = true; }
     }
 
@@ -282,14 +282,14 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     let mut editing = ed.tree.editing.take();
     let reveal = std::mem::take(&mut ed.tree.reveal);
     let card = if ed.tree.renamed.is_some() { 150.0 } else { 0.0 };
-    let h = (ui.available_height() - 40.0 - 28.0 * files.len().min(6) as f32 - card).max(80.0);
+    let h = (ui.available_height() - 40.0 - size::ROW * files.len().min(6) as f32 - card).max(80.0);
     if list.is_empty() && !q.is_empty() { ui.label(RichText::new(format!("Nenhum objeto com \"{q}\"")).color(color::TEXT_MUTED)); }
     ui.scope(|ui| {
-        ui.spacing_mut().item_spacing.y = 1.0;
+        ui.spacing_mut().item_spacing.y = 0.0;
         egui::ScrollArea::vertical().id_salt("objetos").max_height(h).auto_shrink([false, true]).show_rows(ui, size::ROW, list.len(), |ui, range| {
             let top = ui.max_rect().top();
             if reveal && let Some(n) = ed.selected.as_ref().and_then(|s| list.iter().position(|r| &objs[r.0].id == s)) {
-                let y = top + (n as f32 - range.start as f32) * (size::ROW + 1.0);
+                let y = top + (n as f32 - range.start as f32) * size::ROW;
                 ui.scroll_to_rect(egui::Rect::from_min_size(egui::pos2(ui.min_rect().left(), y), egui::vec2(1.0, size::ROW)), None);
             }
             if dragging.is_some() && let Some(p) = ui.input(|i| i.pointer.hover_pos()) {
@@ -305,7 +305,8 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 let r = ui.interact(rect, ui.id().with(("linha", &o.id)), if edit { egui::Sense::click_and_drag() } else { egui::Sense::click() });
                 let p = ui.painter_at(rect);
                 let fill = if sel { color::BG_SELECTED } else if r.hovered() { color::BG_HOVER } else { Color32::TRANSPARENT };
-                p.rect_filled(rect, 5, fill);
+                p.rect_filled(rect, radius::XS, fill);
+                if sel { p.rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(size::INDICATOR, rect.height())), 0, color::ACCENT); }
                 if let Some(t) = d.flash.get(&o.id) { p.rect_filled(rect, 5, color::AI.gamma_multiply(0.4 * (1.0 - t.elapsed().as_secs_f32() / 2.5).max(0.0))); }
                 let x = rect.left() + 4.0 + deep as f32 * 14.0;
                 let y = rect.center().y;
@@ -315,7 +316,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                     p.text(a.center(), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), if b.hovered() { TEXT } else { color::TEXT_MUTED });
                     if b.clicked() { act = Some(Do::Toggle(o.id.clone())); }
                 }
-                p.text(egui::pos2(x + 22.0, y), egui::Align2::CENTER_CENTER, icon(&o.components), FontId::new(size::ICON, icons_family()), if o.active { inspector::dot(&o.components) } else { color::TEXT_MUTED });
+                p.text(egui::pos2(x + 22.0, y), egui::Align2::CENTER_CENTER, icon(&o.components), FontId::new(size::ICON, icons_family()), if sel { TEXT } else if o.active { color::ICON } else { color::TEXT_DISABLED });
                 let at = egui::pos2(x + 33.0, y);
                 if let Some((id, t, started)) = &mut editing && *id == o.id {
                     let field = egui::Rect::from_min_max(egui::pos2(at.x - 4.0, rect.top() + 1.0), rect.right_bottom() - egui::vec2(2.0, 1.0));
@@ -373,9 +374,16 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     ed.tree.editing = editing;
     renamed_card(ui, ed);
     ui.separator();
-    ui.label(RichText::new("Scripts").strong());
+    section(ui, "Scripts");
     let mut open = None;
-    egui::ScrollArea::vertical().id_salt("scripts").auto_shrink([false, true]).show(ui, |ui| for f in files { if ui.add(egui::Button::new(f.trim_start_matches("scripts/")).frame(false)).clicked() { open = Some(f); } });
+    egui::ScrollArea::vertical().id_salt("scripts").auto_shrink([false, true]).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        inspector::quiet(ui);
+        for f in files {
+            let b = egui::Button::new((RichText::new(ph::CODE).family(icons_family()).color(color::ICON), f.trim_start_matches("scripts/"))).min_size(egui::vec2(ui.available_width(), size::ROW)).right_text("");
+            if ui.add(b).clicked() { open = Some(f); }
+        }
+    });
     if pick.is_some() { select(ed, pick); }
     if let Some(e) = name_error { ed.say(Level::Error, e); }
     match act {
@@ -561,7 +569,7 @@ mod tests {
         ops::create_project(&root, "T", "com.teste.t").unwrap();
         let mut ed = Ed { recent: vec![], ..Default::default() };
         ed.doc = Some(Doc::open(&root, None).unwrap());
-        let mut r = Robot { ctx: egui::Context::default(), ed, t: 0.0, seen: vec![] };
+        let mut r = Robot { ctx: crate::ds::foto::contexto(), ed, t: 0.0, seen: vec![] };
         r.frame(vec![]);
         // Um clique so seleciona: nada fica sendo arrastado.
         let y = r.row("sun");

@@ -2,6 +2,8 @@
 //! Toda cor, tamanho, fonte e icone das telas sai daqui.
 pub mod fields;
 pub mod fonts;
+#[cfg(test)]
+pub mod foto;
 pub mod gallery;
 pub mod icons;
 pub mod textos;

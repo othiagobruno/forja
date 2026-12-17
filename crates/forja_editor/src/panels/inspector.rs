@@ -1,6 +1,6 @@
 //! Inspetor gerado a partir do esquema dos componentes: um campo novo na engine aparece aqui sozinho.
 use super::hierarchy::rename_object;
-use crate::{doc::*, ds::{fonts, icons::{self, icon}, tokens::{color, text}}};
+use crate::{doc::*, ds::{fields::{Switch, mono, section}, icons::{self, icon}, fonts::icons_family, tokens::{color, radius, size, space, text}, widgets::icon_button}};
 use bevy_egui::egui::{self, Color32, RichText, Ui};
 use forja_core::GameObject;
 use serde_json::{Map, Value, json};
@@ -27,9 +27,9 @@ fn label(f: &str) -> &str {
         "sensor" => "Só detectar", "fit" => "Seguir o modelo", "friction" => "Atrito", "bounce" => "Quique", "params" => "Parâmetros", "volume" => "Volume", "looped" => "Repetir", "rate" => "Partículas por segundo",
         "lifetime" => "Duração", "width_end" => "Largura final", "flat" => "Deitado no chão", "on" => "Começa ligado", "speed" => "Velocidade", "spread" => "Abertura", "direction" => "Direção", "gravity" => "Gravidade", "size_end" => "Tamanho final",
         "text" => "Texto", "anchor" => "Canto da tela", "offset" => "Deslocamento", "action" => "Nome da ação", "label" => "Texto do botão", "key" => "Tecla no computador", "value" => "Valor",
-        "sky_color" => "Cor do céu", "ambient_color" => "Cor da luz ambiente", "ambient_brightness" => "Força da luz ambiente", "wheels" => "Rodas", "wheel_radius" => "Raio da roda", "engine_force" => "Força do motor", "brake_force" => "Força do freio", "max_speed" => "Velocidade máxima", "max_steer" => "Ângulo do volante",
+        "sky_color" => "Cor do céu", "ambient_color" => "Luz ambiente", "ambient_brightness" => "Força ambiente", "wheels" => "Rodas", "wheel_radius" => "Raio da roda", "engine_force" => "Força do motor", "brake_force" => "Força do freio", "max_speed" => "Velocidade máxima", "max_steer" => "Ângulo do volante",
         "grip" => "Aderência", "suspension_travel" => "Curso da suspensão", "suspension_hz" => "Dureza da suspensão", "suspension_damping" => "Amortecimento", "object" => "Objeto da roda", "to" => "Preso em", "to_anchor" => "Encaixe no outro objeto", "axis" => "Eixo", "min" => "Limite mínimo", "max" => "Limite máximo", "length" => "Comprimento",
-        "motor_speed" => "Velocidade do motor", "motor_force" => "Força do motor", "spring_hz" => "Dureza da mola", "spring_damping" => "Amortecimento", "break_force" => "Força para quebrar", "collide" => "Batem entre si", "steer" => "Vira com o volante", "drive" => "Recebe o motor", "fog_end" => "Névoa até", "bloom" => "Brilho extra (bloom)", _ => f,
+        "motor_speed" => "Velocidade do motor", "motor_force" => "Força do motor", "spring_hz" => "Dureza da mola", "spring_damping" => "Amortecimento", "break_force" => "Força para quebrar", "collide" => "Batem entre si", "steer" => "Vira com o volante", "drive" => "Recebe o motor", "fog_end" => "Névoa até", "bloom" => "Brilho (bloom)", _ => f,
     }
 }
 fn option(o: &str) -> &str {
@@ -59,12 +59,50 @@ pub fn initial(c: &str) -> Value {
 }
 pub fn all() -> Vec<String> { SCHEMA["properties"].as_object().unwrap().keys().cloned().collect() }
 
-/// Nome do campo, alinhado a esquerda numa coluna de largura fixa.
-pub fn name(ui: &mut Ui, t: &str, w: f32) -> egui::Response {
-    ui.allocate_ui_with_layout(egui::vec2(w, 22.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-        ui.set_min_width(w);
-        ui.add(egui::Label::new(RichText::new(t).color(color::TEXT_SECONDARY)).truncate())
+/// Nome do campo numa coluna de largura fixa, para todos os valores comecarem no mesmo lugar.
+pub fn name(ui: &mut Ui, t: &str) -> egui::Response {
+    ui.allocate_ui_with_layout(egui::vec2(size::LABEL_W, size::CONTROL_SM), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_min_width(size::LABEL_W);
+        ui.add(egui::Label::new(RichText::new(t).size(text::SMALL).color(color::TEXT_SECONDARY)).truncate())
     }).inner
+}
+/// Setinha das listas, no lugar do triangulo cheio do egui.
+fn caret(ui: &Ui, rect: egui::Rect, _: &egui::style::WidgetVisuals, _: bool) {
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, ph::CARET_DOWN, egui::FontId::new(12.0, icons_family()), color::ICON);
+}
+/// Botao de menu sem fundo, que so aparece com o mouse em cima.
+pub fn quiet(ui: &mut Ui) {
+    let w = &mut ui.visuals_mut().widgets;
+    w.inactive.weak_bg_fill = Color32::TRANSPARENT;
+    for s in [&mut w.hovered, &mut w.active, &mut w.open] { (s.weak_bg_fill, s.bg_stroke) = (color::BG_HOVER, egui::Stroke::NONE); }
+}
+/// Uma linha do inspetor: rotulo a esquerda, valor ocupando o resto.
+fn row<T>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> T) -> T {
+    ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), size::FIELD_ROW), egui::Layout::left_to_right(egui::Align::Center), |ui| { ui.set_min_height(size::FIELD_ROW); add(ui) }).inner
+}
+/// Campo de texto de uma linha, da altura dos outros controles.
+fn line(t: &mut String, w: f32) -> egui::TextEdit<'_> { egui::TextEdit::singleline(t).desired_width(w).margin(egui::Margin::symmetric(space::S6 as i8, 4)) }
+/// Secao plana que abre e fecha, com uma linha em cima. `menu` desenha o botao da direita.
+fn folding(ui: &mut Ui, key: &str, glyph: &str, title: &str, menu: impl FnOnce(&mut Ui)) {
+    let mut st = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), card(key), true);
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(ui.available_width(), size::PANEL_HEADER), egui::Sense::click());
+    r.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::CollapsingHeader, true, st.is_open(), title));
+    if r.clicked() { st.toggle(ui); }
+    let p = ui.painter();
+    p.hline(ui.clip_rect().x_range(), rect.top(), egui::Stroke::new(1.0, color::BORDER_SUBTLE));
+    let ink = if r.hovered() || r.has_focus() { color::TEXT_PRIMARY } else { color::ICON };
+    let y = rect.center().y;
+    p.text(egui::pos2(rect.left() + 5.0, y), egui::Align2::CENTER_CENTER, if st.is_open() { ph::CARET_DOWN } else { ph::CARET_RIGHT }, egui::FontId::new(10.0, icons_family()), ink);
+    p.text(egui::pos2(rect.left() + 22.0, y), egui::Align2::CENTER_CENTER, glyph, egui::FontId::new(size::ICON, icons_family()), color::ICON);
+    let side = |l: f32, layout| egui::UiBuilder::new().max_rect(egui::Rect::from_min_max(egui::pos2(rect.left() + l, rect.top()), rect.max)).layout(layout);
+    section(&mut ui.new_child(side(34.0, egui::Layout::left_to_right(egui::Align::Center))), title);
+    menu(&mut ui.new_child(side(34.0, egui::Layout::right_to_left(egui::Align::Center))));
+    st.store(ui.ctx());
+}
+/// O conteudo da secao aberta por `folding` com a mesma chave.
+fn unfold(ui: &mut Ui, key: &str, body: impl FnOnce(&mut Ui)) {
+    let mut st = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), card(key), true);
+    st.show_body_unindented(ui, |ui| { ui.spacing_mut().item_spacing.y = 0.0; body(ui); ui.add_space(space::S8); });
 }
 
 /// O que os seletores oferecem: arquivos do projeto, objetos da cena e filhos do objeto atual.
@@ -96,23 +134,20 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
     let mut gone = None;
     for (name, v) in comps.iter_mut() {
         let (s, _) = resolve(&SCHEMA, &SCHEMA["properties"][name]);
-        egui::Frame::new().fill(color::BG_ELEVATED).corner_radius(8).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            let head = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), card(name), true);
-            head.show_header(ui, |ui| {
-                ui.label(icon(glyph(name)).color(color::TEXT_SECONDARY));
-                ui.label(RichText::new(title(name)).strong());
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.menu_button(icon(ph::DOTS_THREE), |ui| {
-                    if ui.button("Restaurar padrão").clicked() { *v = restored(name, v); changed = true; }
-                    if ui.button("Copiar valores").clicked() { ui.data_mut(|d| d.insert_temp(clip(), Clip { name: name.clone(), value: v.clone() })); }
-                    let c = ui.data(|d| d.get_temp::<Clip>(clip())).filter(|c| c.name == *name);
-                    if ui.add_enabled(c.is_some(), egui::Button::new("Colar valores")).clicked() && let Some(c) = c { *v = c.value; changed = true; }
-                    ui.separator();
-                    if ui.button("Remover componente").clicked() { gone = Some(name.clone()); }
-                }));
-            }).body_unindented(|ui| { changed |= fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f); });
+        let mut ask = None;
+        folding(ui, name, glyph(name), title(name), |ui| {
+            quiet(ui);
+            ui.menu_button(icon(ph::DOTS_THREE).color(color::ICON), |ui| {
+                if ui.button("Restaurar padrão").clicked() { ask = Some(restored(name, v)); }
+                if ui.button("Copiar valores").clicked() { ui.data_mut(|d| d.insert_temp(clip(), Clip { name: name.clone(), value: v.clone() })); }
+                let c = ui.data(|d| d.get_temp::<Clip>(clip())).filter(|c| c.name == *name);
+                if ui.add_enabled(c.is_some(), egui::Button::new("Colar valores")).clicked() && let Some(c) = c { ask = Some(c.value); }
+                ui.separator();
+                if ui.button("Remover componente").clicked() { gone = Some(name.clone()); }
+            });
         });
-        ui.add_space(2.0);
+        if let Some(x) = ask { *v = x; changed = true; }
+        unfold(ui, name, |ui| changed |= fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f));
     }
     if let Some(n) = gone { comps.shift_remove(&n); changed = true; }
     changed
@@ -151,16 +186,17 @@ fn put(comps: &mut Map<String, Value>, name: &str, value: Option<Value>, kids: &
     }
     comps.insert(name.into(), v);
 }
+fn item_name(list: &str) -> &str { if list == "wheels" { "Roda" } else { "Item" } }
 /// Lista de itens com campos proprios, como as rodas do carro.
 fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, name: &str, f: &Files) -> bool {
     let mut a = v.get(name).and_then(Value::as_array).cloned().unwrap_or_default();
     let (mut ch, mut gone) = (false, None);
-    ui.label(RichText::new(format!("{} ({})", label(name), a.len())).size(text::SMALL).color(color::TEXT_SECONDARY));
+    row(ui, |ui| ui.label(RichText::new(format!("{} ({})", label(name), a.len())).size(text::SMALL).color(color::TEXT_SECONDARY)));
     for (i, x) in a.iter_mut().enumerate() {
-        ui.push_id((name, i), |ui| egui::Frame::new().fill(color::BG_PANEL).corner_radius(6).inner_margin(6).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{}", i + 1)).color(color::TEXT_MUTED));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.small_button(icon(icons::CLOSE)).on_hover_text("Remover da lista").clicked() { gone = Some(i); });
+        ui.push_id((name, i), |ui| egui::Frame::new().inner_margin(egui::Margin { left: space::S12 as i8, ..Default::default() }).show(ui, |ui| {
+            row(ui, |ui| {
+                ui.label(RichText::new(format!("{} {}", item_name(name), i + 1)).size(text::SMALL).color(color::TEXT_MUTED));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.add(icon_button(icons::CLOSE, "Remover da lista")).clicked() { gone = Some(i); });
             });
             if let Some(m) = x.as_object_mut() { ch |= fields(ui, root, item, m, name, f); }
         }));
@@ -189,13 +225,14 @@ pub fn fields(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Val
             changed |= list(ui, root, item, v, name, f);
             continue;
         }
-        ui.horizontal(|ui| {
-            let r = self::name(ui, named(name, kind(s)), if kind(s) == "array" { 92.0 } else { (ui.available_width() * 0.52).clamp(112.0, 158.0) });
-            if !help.is_empty() { r.on_hover_text(help); }
+        row(ui, |ui| {
+            let t = named(name, kind(s));
+            // O nome inteiro vai na dica: ele pode estar cortado na coluna.
+            self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{help}") });
             let on = v.get(name).is_some_and(|x| !x.is_null());
             if optional {
                 let mut b = on;
-                if ui.checkbox(&mut b, "").changed() {
+                if ui.add(Switch::new(&mut b, t)).changed() {
                     changed = true;
                     if b { v.insert(name.clone(), blank(s)); } else { v.shift_remove(name); }
                 }
@@ -217,39 +254,48 @@ fn number(ui: &mut Ui, x: &mut Value, speed: f64, int: bool, w: f32) -> bool {
     // O esquema guarda f32; sem arredondar apareceria 0.30000001.
     n = (n * 1e4).round() / 1e4;
     let d = egui::DragValue::new(&mut n).speed(speed).max_decimals(if int { 0 } else { 3 });
-    let ch = ui.add_sized([w, 22.0], d).changed();
+    let ch = ui.add_sized([w, size::CONTROL_SM], d).changed();
     if ch { *x = if int { json!(n.max(0.0) as u64) } else { json!(n) }; }
     ch
 }
+/// X, Y e Z em campos iguais, com a letra dentro, na cor do eixo.
 pub fn vector(ui: &mut Ui, x: &mut Value, speed: f64) -> bool {
     let Some(a) = x.as_array_mut() else { return false };
     let n = a.len().max(1) as f32;
-    let w = ((ui.available_width() - 14.0 - (n - 1.0) * 14.0) / n).clamp(34.0, 90.0);
-    ui.spacing_mut().item_spacing.x = 3.0;
+    let w = ((ui.available_width() - (n - 1.0) * space::S4) / n).clamp(40.0, 96.0);
+    ui.spacing_mut().item_spacing.x = space::S4;
     let mut ch = false;
     for (i, v) in a.iter_mut().enumerate() {
-        ui.label(RichText::new(["X", "Y", "Z"][i.min(2)]).small().color([color::DANGER, color::SUCCESS, color::INFO][i.min(2)]));
-        ch |= number(ui, v, speed, false, w);
+        let (rect, over) = ui.allocate_exact_size(egui::vec2(w, size::CONTROL_SM), egui::Sense::hover());
+        let edge = if over.contains_pointer() { egui::Stroke::new(1.0, color::BORDER_INPUT) } else { egui::Stroke::NONE };
+        ui.painter().rect(rect, radius::SM, color::BG_INPUT, edge, egui::StrokeKind::Inside);
+        ui.painter().text(egui::pos2(rect.left() + 9.0, rect.center().y), egui::Align2::CENTER_CENTER, ["X", "Y", "Z"][i.min(2)], egui::FontId::proportional(text::CAPTION), color::AXIS[i.min(2)]);
+        let inner = egui::Rect::from_min_max(rect.min + egui::vec2(14.0, 0.0), rect.max);
+        let mut ui = ui.new_child(egui::UiBuilder::new().id_salt(i).max_rect(inner).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        let vis = &mut ui.visuals_mut().widgets;
+        for s in [&mut vis.inactive, &mut vis.hovered, &mut vis.active] { (s.weak_bg_fill, s.bg_stroke) = (Color32::TRANSPARENT, egui::Stroke::NONE); }
+        ui.spacing_mut().button_padding.x = space::S2;
+        ch |= number(&mut ui, v, speed, false, inner.width());
     }
     ch
 }
 
 fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, f: &Files) -> bool {
-    let w = ui.available_width() - 4.0;
+    let w = ui.available_width();
     if let Some(opts) = s["enum"].as_array().cloned().or_else(|| s["oneOf"].as_array().map(|o| o.iter().map(|c| c["const"].clone()).collect())) {
         let mut ch = false;
-        egui::ComboBox::from_id_salt((owner, name)).width(w).selected_text(option(x.as_str().unwrap_or(""))).show_ui(ui, |ui| {
+        egui::ComboBox::from_id_salt((owner, name)).width(w).icon(caret).selected_text(option(x.as_str().unwrap_or(""))).show_ui(ui, |ui| {
             for o in opts.iter().filter_map(Value::as_str) { ch |= ui.selectable_label(x.as_str() == Some(o), option(o)).clicked().then(|| *x = json!(o)).is_some(); }
         });
         return ch;
     }
     match kind(s) {
-        "boolean" => { let mut b = x.as_bool().unwrap_or(false); let ch = ui.checkbox(&mut b, "").changed(); *x = json!(b); ch }
+        "boolean" => { let mut b = x.as_bool().unwrap_or(false); let ch = ui.add(Switch::new(&mut b, label(name))).changed(); *x = json!(b); ch }
         "number" => {
             let big = x.as_f64().unwrap_or(0.0).abs();
-            number(ui, x, if big > 1000.0 { big * 0.01 } else if big > 20.0 { 0.5 } else { 0.02 }, false, w.min(120.0))
+            number(ui, x, if big > 1000.0 { big * 0.01 } else if big > 20.0 { 0.5 } else { 0.02 }, false, w)
         }
-        "integer" => number(ui, x, 0.1, true, w.min(120.0)),
+        "integer" => number(ui, x, 0.1, true, w),
         "array" => vector(ui, x, if name == "offset" || (name == "size" && owner == "button" || owner == "bar") { 1.0 } else { 0.05 }),
         _ if name.ends_with("color") => color(ui, x, w),
         _ => {
@@ -262,14 +308,14 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, f: &Fil
                 let mut ch = false;
                 let cur = x.as_str().unwrap_or("").to_string();
                 let shown = if cur.is_empty() { "Escolher…".to_string() } else { cur.rsplit('/').next().unwrap_or("").to_string() };
-                egui::ComboBox::from_id_salt((owner, name)).width(w).selected_text(shown).show_ui(ui, |ui| {
+                egui::ComboBox::from_id_salt((owner, name)).width(w).icon(caret).selected_text(shown).show_ui(ui, |ui| {
                     if list.is_empty() { ui.label(RichText::new(if name == "object" { "Coloque as rodas dentro do carro na Hierarquia" } else if objects { "Nenhum objeto" } else { "Nenhum arquivo deste tipo no projeto" }).color(color::TEXT_MUTED)); }
                     for p in list { if ui.selectable_label(*p == cur, p).clicked() { *x = json!(p); ch = true; } }
                 });
                 return ch;
             }
             let mut t = x.as_str().unwrap_or("").to_string();
-            let ch = ui.add(egui::TextEdit::singleline(&mut t).desired_width(w - 8.0)).changed();
+            let ch = ui.add(line(&mut t, w)).changed();
             if ch { *x = json!(t); }
             ch
         }
@@ -284,36 +330,37 @@ fn color(ui: &mut Ui, x: &mut Value, w: f32) -> bool {
     let id = ui.next_auto_id().with("texto-da-cor");
     let mut t: String = ui.data(|d| d.get_temp(id)).filter(|_| !ch).unwrap_or_else(|| x.as_str().unwrap_or("").to_string());
     let bad = forja_core::parse_color(&t).is_none();
-    let mut e = ui.add(egui::TextEdit::singleline(&mut t).font(egui::TextStyle::Monospace).text_color(if bad { color::DANGER } else { color::TEXT_PRIMARY }).desired_width(w - 56.0));
+    let mut e = ui.add(line(&mut t, (w - ui.spacing().interact_size.x - space::S8).max(60.0)).font(mono()).text_color(if bad { color::DANGER } else { color::TEXT_PRIMARY }));
     if bad { e = e.on_hover_text("Use uma cor no formato #rrggbb."); }
     if e.changed() && forja_core::parse_color(&t).is_some() { *x = json!(t); ch = true; }
     if e.has_focus() { ui.data_mut(|d| d.insert_temp(id, t)); } else { ui.data_mut(|d| d.remove::<String>(id)); }
     ch
 }
 /// Parametros livres do script. Numero, texto e verdadeiro/falso; listas so pela IA ou pelo arquivo.
-fn name_mono(ui: &mut Ui, k: &str) { name(ui, k, 100.0); }
 fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str) -> bool {
     let mut ch = false;
     let mut m = v.get(name).and_then(Value::as_object).cloned().unwrap_or_default();
-    if !m.is_empty() { ui.label(RichText::new(label(name)).small().color(color::TEXT_SECONDARY)); }
+    if !m.is_empty() { row(ui, |ui| ui.label(RichText::new(label(name)).size(text::SMALL).color(color::TEXT_MUTED))); }
     let mut gone = None;
     for (k, x) in m.iter_mut() {
-        ui.horizontal(|ui| {
-            name_mono(ui, k);
+        row(ui, |ui| {
+            self::name(ui, k).on_hover_text(k.as_str());
+            let w = (ui.available_width() - size::CONTROL_MD - space::S8).max(50.0);
             match x {
-                Value::Number(_) => ch |= number(ui, x, 0.05, false, 90.0),
-                Value::Bool(b) => ch |= ui.checkbox(b, "").changed(),
-                Value::String(s) => ch |= ui.add(egui::TextEdit::singleline(s).desired_width(110.0)).changed(),
+                Value::Number(_) => ch |= number(ui, x, 0.05, false, w),
+                Value::Bool(b) => ch |= ui.add(Switch::new(b, k)).changed(),
+                Value::String(s) => ch |= ui.add(line(s, w)).changed(),
                 o => { ui.label(RichText::new(o.to_string()).small().color(color::TEXT_SECONDARY)).on_hover_text("Listas só podem ser editadas pela IA ou no arquivo."); }
             }
-            if ui.small_button(icon(icons::CLOSE)).on_hover_text("Remover parâmetro").clicked() { gone = Some(k.clone()); }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.add(icon_button(icons::CLOSE, "Remover parâmetro")).clicked() { gone = Some(k.clone()); });
         });
     }
     if let Some(k) = gone { m.shift_remove(&k); ch = true; }
     let id = ui.id().with("novo-parametro");
-    ui.horizontal(|ui| {
+    row(ui, |ui| {
         let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
-        ui.add(egui::TextEdit::singleline(&mut t).hint_text("Nome do parâmetro").desired_width(120.0));
+        let w = ui.available_width() - size::CONTROL_MD - space::S12;
+        ui.add(line(&mut t, w).hint_text("Novo parâmetro"));
         let ok = !t.is_empty() && !m.contains_key(&t) && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
         ui.add_enabled_ui(ok, |ui| ui.menu_button(icon(ph::PLUS), |ui| for (n, x) in [("Adicionar número", json!(1.0)), ("Adicionar texto", json!("")), ("Adicionar sim/não", json!(true))] {
             if ui.button(n).clicked() { m.insert(std::mem::take(&mut t), x); ch = true; }
@@ -334,14 +381,16 @@ pub fn dot(c: &forja_core::Components) -> Color32 {
 
 /// Painel da direita: detalhes do objeto selecionado, ou da cena quando nada esta selecionado.
 pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
-    ui.add_space(6.0);
+    ui.add_space(space::S6);
+    ui.style_mut().drag_value_text_style = egui::TextStyle::Monospace;
     let edit = ed.mode == Mode::Edit;
     if !edit { ui.label(RichText::new("Pare o jogo para editar").color(color::WARNING)); }
     let d = ed.doc.as_ref().unwrap();
     let Some(o) = ed.object().cloned() else {
-        ui.label(RichText::new("Cena").font(fonts::semibold(text::TITLE)));
-        ui.label(RichText::new("Selecione um objeto para ver os detalhes dele.").color(color::TEXT_SECONDARY));
-        ui.add_space(6.0);
+        row(ui, |ui| section(ui, "Cena"));
+        ui.label(RichText::new("Selecione um objeto para ver os detalhes dele.").size(text::SMALL).color(color::TEXT_MUTED));
+        ui.add_space(space::S8);
+        ui.spacing_mut().item_spacing.y = 0.0;
         let mut v = json!(d.scene.settings);
         let mut ch = false;
         ui.add_enabled_ui(edit, |ui| ch = settings(ui, v.as_object_mut().unwrap()));
@@ -354,18 +403,34 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     let mut v = json!(o);
     let (mut ch, mut rename) = (false, None);
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| ui.add_enabled_ui(edit, |ui| {
-        ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        row(ui, |ui| {
             let k = egui::Id::new(("nome", &o.id));
             let mut t: String = ui.data(|d| d.get_temp(k)).unwrap_or_else(|| o.id.clone());
-            let r = ui.add(egui::TextEdit::singleline(&mut t).font(egui::FontId::proportional(15.0)).desired_width(ui.available_width() - 90.0));
+            let w = ui.available_width();
+            let r = ui.add(line(&mut t, w).font(egui::FontId::proportional(text::BODY)));
             if r.lost_focus() && t != o.id { rename = Some(t.trim().to_string()); ui.data_mut(|d| d.remove::<String>(k)); } else { ui.data_mut(|d| d.insert_temp(k, t)); }
-            let mut m = !o.active;
-            if ui.checkbox(&mut m, "Molde").on_hover_text(format!("Não aparece no jogo. Scripts criam cópias com create(\"{}\", x, y, z).", o.id)).changed() { v["active"] = json!(!m); ch = true; }
         });
-        ui.add_space(4.0);
-        for (k, n, s, def) in [("position", "Posição", 0.05, [0.0; 3]), ("rotation", "Rotação", 1.0, [0.0; 3]), ("scale", "Escala", 0.02, [1.0; 3])] {
-            ui.horizontal(|ui| {
-                name(ui, n, 62.0);
+        row(ui, |ui| {
+            name(ui, "Etiquetas");
+            let k = egui::Id::new(("tags", &o.id));
+            let mut t: String = ui.data(|d| d.get_temp(k)).unwrap_or_else(|| o.tags.join(", "));
+            let w = ui.available_width();
+            let r = ui.add(line(&mut t, w).hint_text("moeda, inimigo")).on_hover_text("Separe por vírgula. Os scripts acham grupos com find_tag.");
+            if r.changed() { v["tags"] = json!(t.split(',').map(str::trim).filter(|s| !s.is_empty()).collect::<Vec<_>>()); ch = true; }
+            if r.has_focus() { ui.data_mut(|d| d.insert_temp(k, t)); } else { ui.data_mut(|d| d.remove::<String>(k)); }
+        });
+        row(ui, |ui| {
+            let tip = format!("Não aparece no jogo. Scripts criam cópias com create(\"{}\", x, y, z).", o.id);
+            name(ui, "Molde").on_hover_text(&tip);
+            let mut m = !o.active;
+            if ui.add(Switch::new(&mut m, "Molde")).on_hover_text(tip).changed() { v["active"] = json!(!m); ch = true; }
+        });
+        ui.add_space(space::S8);
+        folding(ui, "transform", ph::ARROWS_OUT_CARDINAL, "Transformação", |_| {});
+        unfold(ui, "transform", |ui| for (k, n, s, def) in [("position", "Posição", 0.05, [0.0; 3]), ("rotation", "Rotação", 1.0, [0.0; 3]), ("scale", "Escala", 0.02, [1.0; 3])] {
+            row(ui, |ui| {
+                name(ui, n);
                 let mut x = v.get(k).cloned().unwrap_or(json!(def));
                 if vector(ui, &mut x, s) {
                     if k == "scale" { for n in x.as_array_mut().into_iter().flatten() { *n = json!(n.as_f64().unwrap_or(1.0).max(0.001)); } }
@@ -373,19 +438,11 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
                     ch = true;
                 }
             });
-        }
-        ui.horizontal(|ui| {
-            name(ui, "Etiquetas", 62.0);
-            let k = egui::Id::new(("tags", &o.id));
-            let mut t: String = ui.data(|d| d.get_temp(k)).unwrap_or_else(|| o.tags.join(", "));
-            let r = ui.add(egui::TextEdit::singleline(&mut t).hint_text("moeda, inimigo").desired_width(f32::INFINITY)).on_hover_text("Separe por vírgula. Os scripts acham grupos com find_tag.");
-            if r.changed() { v["tags"] = json!(t.split(',').map(str::trim).filter(|s| !s.is_empty()).collect::<Vec<_>>()); ch = true; }
-            if r.has_focus() { ui.data_mut(|d| d.insert_temp(k, t)); } else { ui.data_mut(|d| d.remove::<String>(k)); }
         });
-        ui.add_space(6.0);
         let comps = v["components"].as_object_mut().unwrap();
         ch |= components(ui, comps, &Files { files: &files, ids: &ids, kids: &kids });
-        ui.add_space(4.0);
+        ui.painter().hline(ui.clip_rect().x_range(), ui.cursor().top(), egui::Stroke::new(1.0, color::BORDER_SUBTLE));
+        ui.add_space(space::S12);
         if let Some((c, value)) = add_component(ui, comps) {
             let mut st = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), card(&c), true);
             st.set_open(true);
@@ -459,7 +516,7 @@ mod tests {
         let mut ed = Ed { recent: vec![], ..Default::default() };
         ed.doc = Some(Doc::open(&root, None).unwrap());
         ed.selected = Some("tudo".into());
-        let ctx = egui::Context::default();
+        let ctx = crate::ds::foto::contexto();
         let before = json!(ed.doc.as_ref().unwrap().scene);
         for n in 0..60 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 4000.0))), time: Some(n as f64 * 0.1), events: vec![egui::Event::PointerMoved(egui::pos2(40.0, n as f32 * 60.0))], ..Default::default() };
@@ -468,5 +525,20 @@ mod tests {
         assert_eq!(json!(ed.doc.as_ref().unwrap().scene), before);
         assert!(!ed.log.iter().any(|l| l.0 == Level::Error));
         let _ = std::fs::remove_dir_all(&root);
+    }
+    /// Para conferir o visual: FORJA_FOTOS=pasta cargo test -p forja_editor fotos
+    #[test]
+    fn fotos_do_inspetor_e_da_hierarquia() {
+        use crate::ds::foto::{foto, gravar, pasta};
+        let Some(dir) = pasta() else { return };
+        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../projects/ilha");
+        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&ilha, None).unwrap()), ..Default::default() };
+        for id in ["player", "camera", "raft"] {
+            ed.selected = Some(id.into());
+            gravar(&foto(300.0, 860.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join(format!("inspetor-{id}.png")));
+        }
+        gravar(&foto(240.0, 860.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| crate::panels::hierarchy::tree(ui, &mut ed)); }), &dir.join("hierarquia.png"));
+        ed.selected = None;
+        gravar(&foto(300.0, 400.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join("inspetor-cena.png"));
     }
 }

@@ -124,8 +124,8 @@ pub mod size {
     pub const PANEL_HEADER: f32 = 32.0;
     pub const STATUS_BAR: f32 = 24.0;
     pub const ACTIVITY_BAR: f32 = 44.0;
-    /// Linha da arvore. O BRASA_2 pede 24; fica 26 ate a arvore 2.0 do Dev Senior (o teste dela mede).
-    pub const ROW: f32 = 26.0;
+    /// Linha da arvore.
+    pub const ROW: f32 = 24.0;
     /// Linha do inspetor: rotulo a esquerda, valor a direita.
     pub const FIELD_ROW: f32 = 28.0;
     pub const LABEL_W: f32 = 96.0;
