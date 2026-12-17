@@ -9,6 +9,17 @@ inspetor (rótulos de até 14 letras), textos no catálogo, cena de teste e test
 documento diz **o que precisa funcionar para o recurso estar pronto**, pensando em quem não programa
 e na IA que monta o jogo pelo MCP.
 
+**Regra de custo (frente 0, `LEVE.md`, decisão do usuário em 16/12/2026):** pouca CPU e memória vêm
+antes de qualquer recurso daqui. Cada recurso só entra se o `make leve` não piorar (editor parado
+< 2% de CPU e < 250 MB, `forja run` < 150 MB, celular < 150 MB) e o commit traz o antes e o depois.
+Quem pesa mais, e como ficar leve:
+- **Terreno e cenário grande (§7):** o mais caro em memória; textura e relevo em tamanho limitado, LOD ligado por padrão.
+- **Animação (§1) e 2D (§4):** imagens, modelos e animações carregados uma vez e compartilhados, nunca uma cópia por objeto.
+- **Caminhos (§5):** área calculada só quando a cena muda, nunca a cada quadro.
+- **Telas e lista com rolagem (§2):** só desenha os itens visíveis da lista.
+- **Música (§11):** depois da CPU parada; tocar não pode subir a CPU com o jogo parado.
+- **Vários idiomas (§10):** carrega só o idioma em uso e o base.
+
 Referência: os jogos da BrunoGames em `/Users/thiago/Desktop/jogos`. A coluna "Usado em" mostra
 qual jogo precisa do recurso.
 
