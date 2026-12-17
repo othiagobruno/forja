@@ -1,5 +1,6 @@
 //! App que executa um projeto Forja. No celular, o projeto vai dentro do app.
-use bevy::{prelude::*, window::{AppLifecycle, ScreenEdge, WindowMode}, winit::WinitSettings};
+use bevy::{prelude::*, window::{AppLifecycle, ScreenEdge, WindowMode}, winit::{UpdateMode, WinitSettings}};
+use std::time::{Duration, Instant};
 use forja_runtime::ForjaPlugin;
 
 #[cfg(target_os = "ios")]
@@ -24,13 +25,34 @@ pub fn app(project: Option<String>) -> App {
             ..default()
         }),
         ..default()
-    })).insert_resource(WinitSettings::game()).add_plugins(ForjaPlugin).add_systems(Update, pause_audio);
+    })).insert_resource(winit(mobile)).add_plugins(ForjaPlugin).add_systems(Update, pause_audio);
+    // Celular: no maximo 60 quadros/s, mesmo em tela de 120 Hz (bateria e calor; docs/LEVE.md).
+    if mobile { app.insert_resource(Pace(Instant::now())).add_systems(Last, cap_fps); }
     #[cfg(target_os = "ios")]
     { ios::register(); app.add_plugins(ios::plugin); }
     #[cfg(feature = "dev")]
     app.add_plugins(dev::plugin);
     app
 }
+/// Desktop: o padrao de jogo do Bevy. Celular: sem foco (outra tela por cima, app em segundo
+/// plano), acorda so 1 vez por segundo em vez de desenhar sem parar.
+fn winit(mobile: bool) -> WinitSettings {
+    if !mobile { return WinitSettings::game(); }
+    WinitSettings { focused_mode: UpdateMode::Continuous, unfocused_mode: UpdateMode::reactive_low_power(Duration::from_secs(1)) }
+}
+
+/// Inicio do quadro anterior, para o teto de quadros por segundo.
+#[derive(Resource)]
+struct Pace(Instant);
+/// Um pouco abaixo de 1/60 s: em tela de 60 Hz quem segura e a propria tela (vsync); em 120 Hz a
+/// espera faz pular um quadro sim, outro nao, e o jogo fica em 60.
+const FRAME: Duration = Duration::from_micros(15_500);
+fn cap_fps(mut p: ResMut<Pace>) {
+    let e = p.0.elapsed();
+    if e < FRAME { std::thread::sleep(FRAME - e); }
+    p.0 = Instant::now();
+}
+
 /// No Android o som continua com o app minimizado se ninguem pausar.
 fn pause_audio(mut life: MessageReader<AppLifecycle>, sinks: Query<&AudioSink>) {
     for l in life.read() {

@@ -5,7 +5,9 @@ edition.workspace = true
 publish.workspace = true
 license.workspace = true
 [dependencies]
-bevy.workspace = true
+# Alem do que o jogo usa (Cargo.toml da raiz): raio do mouse nos objetos da cena (mesh_picking) e os
+# widgets do bevy_ui, so para desligar o TextInputPlugin deles em main.rs.
+bevy = { workspace = true, features = ["mesh_picking", "bevy_ui_widgets"] }
 bevy_egui = "0.43"
 # Icones Phosphor (MIT). 0.14 e a versao que usa o egui 0.36 do bevy_egui 0.43.
 egui-phosphor = "0.14"

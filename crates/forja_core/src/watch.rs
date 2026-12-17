@@ -7,7 +7,7 @@
 use crate::{live::{Change, Hub, diff}, ops, Scene};
 use notify::{RecursiveMode, Watcher};
 use serde_json::Value;
-use std::{collections::{BTreeSet, HashMap}, path::{Path, PathBuf}, sync::mpsc, time::{Duration, Instant}};
+use std::{collections::{BTreeSet, HashMap}, path::{Path, PathBuf}, sync::{Arc, Mutex, mpsc}, time::{Duration, Instant}};
 
 /// Espera o disco ficar quieto por este tempo antes de ler (um salvar gera varios eventos).
 pub const DEBOUNCE: Duration = Duration::from_millis(30);
@@ -23,8 +23,15 @@ pub fn start(root: &Path, hub: &'static Hub) -> Result<Watch, String> {
     let (tx, rx) = mpsc::channel();
     let mut w = notify::recommended_watcher(tx).map_err(|e| e.to_string())?;
     w.watch(&root, RecursiveMode::Recursive).map_err(|e| e.to_string())?;
-    let mut st = State::load(&root);
+    let st = Arc::new(Mutex::new(State::load(&root)));
     let from_hub = hub.subscribe(BY);
+    // O que os outros publicam entra no estado na hora, numa thread que dorme ate chegar algo:
+    // a fila nao cresce enquanto ninguem salva nada. Com o watcher parado (Weak sem dono), sai no
+    // proximo patch e o hub esquece a assinatura.
+    let s2 = Arc::downgrade(&st);
+    std::thread::Builder::new().name("forja-watch-hub".into()).spawn(move || {
+        for p in from_hub { let Some(s) = s2.upgrade() else { break }; s.lock().unwrap_or_else(|e| e.into_inner()).seen(&p.change); }
+    }).map_err(|e| e.to_string())?;
     std::thread::Builder::new().name("forja-watch".into()).spawn(move || {
         while let Ok(first) = rx.recv() {
             let mut paths = BTreeSet::new();
@@ -33,8 +40,10 @@ pub fn start(root: &Path, hub: &'static Hub) -> Result<Watch, String> {
             let t0 = Instant::now();
             // Junta a rajada, mas nunca segura mais que 3x o debounce.
             while let Ok(e) = rx.recv_timeout(DEBOUNCE) { add(e); if t0.elapsed() > DEBOUNCE * 3 { break; } }
-            for p in from_hub.try_iter() { st.seen(&p.change); }
-            for p in paths { if let Some(c) = st.changed(&p) { hub.publish(BY, c); } }
+            let mut st = st.lock().unwrap_or_else(|e| e.into_inner());
+            let out: Vec<Change> = paths.into_iter().filter_map(|p| st.changed(&p)).collect();
+            drop(st);
+            for c in out { hub.publish(BY, c); }
         }
     }).map_err(|e| e.to_string())?;
     Ok(Watch { _w: w })

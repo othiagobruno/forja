@@ -3,7 +3,8 @@
 use crate::{Scene, ops};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{io::Write, path::Path};
+use serde::de::IgnoredAny;
+use std::{io::{BufRead, Write}, path::Path};
 
 pub type Res<T> = Result<T, String>;
 
@@ -11,6 +12,9 @@ pub type Res<T> = Result<T, String>;
 pub const FILE: &str = ".forja/history.jsonl";
 /// Mudancas guardadas. O arquivo e enxugado quando passa do dobro.
 pub const KEEP: usize = 100;
+/// Tamanho maximo do arquivo: cada mudanca de cena guarda a cena inteira antes e depois. Passou
+/// disso, fica so o mais novo que cabe na metade.
+pub const MAX_BYTES: u64 = 4 << 20;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -36,28 +40,91 @@ pub struct Entry {
 
 impl Entry {
     /// Resumo sem o conteudo antes/depois, para listas.
-    pub fn brief(&self) -> Value {
+    pub fn brief(&self) -> Value { Brief::from(self).json() }
+}
+
+/// Mudanca sem o conteudo antes/depois: o que listas e o painel da IA precisam. Ler so isto nao
+/// monta as cenas inteiras na memoria.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Brief { pub seq: u64, pub time: u64, pub by: String, pub undoes: Option<u64>, pub what: What }
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum What {
+    Scene { scene: String, new: bool, deleted: bool, created: Vec<String>, changed: Vec<String>, removed: Vec<String> },
+    Script { path: String, new: bool, deleted: bool },
+}
+
+impl Brief {
+    pub fn json(&self) -> Value {
         let mut v = json!({"seq": self.seq, "time": self.time, "by": self.by});
         if let Some(u) = self.undoes { v["undoes"] = json!(u); }
-        match &self.change {
-            Change::Scene { scene, before, after, created, changed, removed } => {
+        let (new, deleted) = match &self.what {
+            What::Scene { scene, new, deleted, created, changed, removed } => {
                 v["kind"] = json!("scene");
                 v["scene"] = json!(scene);
-                if before.is_none() { v["new"] = json!(true); }
-                if after.is_none() { v["deleted"] = json!(true); }
                 for (k, l) in [("created", created), ("changed", changed), ("removed", removed)] {
                     if !l.is_empty() { v[k] = json!(l); }
                 }
+                (*new, *deleted)
             }
-            Change::Script { path, before, after } => {
-                v["kind"] = json!("script");
-                v["path"] = json!(path);
-                if before.is_none() { v["new"] = json!(true); }
-                if after.is_none() { v["deleted"] = json!(true); }
-            }
-        }
+            What::Script { path, new, deleted } => { v["kind"] = json!("script"); v["path"] = json!(path); (*new, *deleted) }
+        };
+        if new { v["new"] = json!(true); }
+        if deleted { v["deleted"] = json!(true); }
         v
     }
+}
+
+impl From<&Entry> for Brief {
+    fn from(e: &Entry) -> Brief {
+        let what = match &e.change {
+            Change::Scene { scene, before, after, created, changed, removed } => What::Scene { scene: scene.clone(), new: before.is_none(), deleted: after.is_none(),
+                created: created.clone(), changed: changed.clone(), removed: removed.clone() },
+            Change::Script { path, before, after } => What::Script { path: path.clone(), new: before.is_none(), deleted: after.is_none() },
+        };
+        Brief { seq: e.seq, time: e.time, by: e.by.clone(), undoes: e.undoes, what }
+    }
+}
+
+/// Uma linha lida pulando o conteudo (`IgnoredAny` nao guarda nada). Struct simples, sem `tag`,
+/// para o serde nao copiar a cena inteira antes de decidir o tipo.
+#[derive(Deserialize)]
+struct RawBrief { seq: u64, time: u64, by: String, #[serde(default)] undoes: Option<u64>, change: RawChange }
+#[derive(Deserialize)]
+struct RawChange {
+    kind: String,
+    #[serde(default)] scene: String,
+    #[serde(default)] path: String,
+    #[serde(default)] before: Option<IgnoredAny>,
+    #[serde(default)] after: Option<IgnoredAny>,
+    #[serde(default)] created: Vec<String>,
+    #[serde(default)] changed: Vec<String>,
+    #[serde(default)] removed: Vec<String>,
+}
+
+fn brief_line(l: &str) -> Option<Brief> {
+    let r: RawBrief = serde_json::from_str(l).ok()?;
+    let c = r.change;
+    let (new, deleted) = (c.before.is_none(), c.after.is_none());
+    let what = match c.kind.as_str() {
+        "scene" => What::Scene { scene: c.scene, new, deleted, created: c.created, changed: c.changed, removed: c.removed },
+        "script" => What::Script { path: c.path, new, deleted },
+        _ => return None,
+    };
+    Some(Brief { seq: r.seq, time: r.time, by: r.by, undoes: r.undoes, what })
+}
+
+/// Le o historico linha a linha, sem carregar o arquivo inteiro.
+fn lines(root: &Path) -> impl Iterator<Item = String> {
+    std::fs::File::open(root.join(FILE)).ok().into_iter().flat_map(|f| std::io::BufReader::new(f).lines().map_while(Result::ok)).filter(|l| !l.trim().is_empty())
+}
+
+/// Resumo de todas as mudancas guardadas, da mais antiga para a mais nova.
+pub fn briefs(root: &Path) -> Vec<Brief> { lines(root).filter_map(|l| brief_line(&l)).collect() }
+
+/// Uma mudanca completa, com o antes e o depois.
+pub fn get(root: &Path, seq: u64) -> Option<Entry> {
+    lines(root).filter(|l| brief_line(l).is_some_and(|b| b.seq == seq)).find_map(|l| serde_json::from_str(&l).ok())
 }
 
 fn now() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }
@@ -74,19 +141,28 @@ pub fn script_change(path: &str, before: Option<String>, after: &str) -> Option<
     Some(Change::Script { path: path.into(), before, after: Some(after.into()) })
 }
 
-/// Acrescenta uma mudanca e devolve o numero dela.
+/// Acrescenta uma mudanca e devolve o numero dela. O arquivo nunca passa de `KEEP * 2` linhas
+/// nem de `MAX_BYTES`: ao passar, fica so o mais novo (ate `KEEP` linhas, ate metade do tamanho).
 pub fn record(root: &Path, by: &str, undoes: Option<u64>, change: Change) -> Res<u64> {
     let file = root.join(FILE);
-    let text = std::fs::read_to_string(&file).unwrap_or_default();
-    let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
-    let seq = lines.iter().rev().find_map(|l| serde_json::from_str::<Entry>(l).ok()).map_or(1, |e| e.seq + 1);
+    let size = std::fs::metadata(&file).map(|m| m.len()).unwrap_or(0);
+    let (mut count, mut last) = (0, 0);
+    for l in lines(root) { count += 1; if let Some(b) = brief_line(&l) { last = b.seq; } }
+    let seq = last + 1;
     let line = serde_json::to_string(&Entry { seq, time: now(), by: by.into(), undoes, change }).map_err(|e| e.to_string())?;
-    if lines.len() >= KEEP * 2 {
-        let mut keep = lines[lines.len() + 1 - KEEP..].join("\n");
-        keep.push('\n');
-        keep.push_str(&line);
-        keep.push('\n');
-        ops::write(&file, &keep)?;
+    if count + 1 > KEEP * 2 || size + line.len() as u64 + 1 > MAX_BYTES {
+        let mut keep: Vec<String> = lines(root).collect();
+        keep.push(line);
+        // Das mais novas para as mais antigas, enquanto couber.
+        let (mut n, mut bytes) = (0, 0u64);
+        for l in keep.iter().rev() {
+            if n > 0 && (n >= KEEP || bytes + l.len() as u64 + 1 > MAX_BYTES / 2) { break; }
+            n += 1;
+            bytes += l.len() as u64 + 1;
+        }
+        let mut text = keep[keep.len() - n..].join("\n");
+        text.push('\n');
+        ops::write(&file, &text)?;
     } else {
         if let Some(d) = file.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
         let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&file).map_err(|e| format!("nao consegui abrir {}: {e}", file.display()))?;
@@ -96,13 +172,11 @@ pub fn record(root: &Path, by: &str, undoes: Option<u64>, change: Change) -> Res
 }
 
 /// Todas as mudancas guardadas, da mais antiga para a mais nova. Linhas estragadas sao puladas.
-pub fn list(root: &Path) -> Vec<Entry> {
-    std::fs::read_to_string(root.join(FILE)).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
-}
+pub fn list(root: &Path) -> Vec<Entry> { lines(root).filter_map(|l| serde_json::from_str(&l).ok()).collect() }
 
 /// Volta uma mudanca, se o arquivo ainda esta como ela deixou. A volta entra no historico.
 pub fn undo(root: &Path, seq: u64, by: &str) -> Res<Entry> {
-    let e = list(root).into_iter().find(|e| e.seq == seq).ok_or_else(|| format!("a mudanca {seq} nao esta no historico"))?;
+    let e = get(root, seq).ok_or_else(|| format!("a mudanca {seq} nao esta no historico"))?;
     let later = "mudou depois desta mudanca; desfaca primeiro as mais novas";
     let change = match e.change {
         Change::Scene { scene, before, after, created, changed, removed } => {
@@ -127,7 +201,7 @@ pub fn undo(root: &Path, seq: u64, by: &str) -> Res<Entry> {
         }
     };
     let seq = record(root, by, Some(seq), change)?;
-    list(root).into_iter().find(|e| e.seq == seq).ok_or_else(|| "o historico nao gravou a volta".into())
+    get(root, seq).ok_or_else(|| "o historico nao gravou a volta".into())
 }
 
 /// Ultimo contato da IA pelo MCP, para o editor mostrar "conectada".
@@ -150,8 +224,8 @@ pub fn now_ms() -> u64 { now() }
 /// Mudancas que ainda valem, da mais antiga para a mais nova, com `true` quando ja foram desfeitas.
 /// As voltas (entradas com `undoes`) nao aparecem: elas marcam a original como desfeita, e refazer
 /// (desfazer a volta) desmarca.
-pub fn timeline(root: &Path) -> Vec<(Entry, bool)> {
-    let all = list(root);
+pub fn timeline(root: &Path) -> Vec<(Brief, bool)> {
+    let all = briefs(root);
     let mut undone = std::collections::HashSet::new();
     for e in &all {
         let Some(s) = e.undoes else { continue };
@@ -302,6 +376,36 @@ mod tests {
         assert!(now_ms() >= t && now_ms() - t < 60_000);
         touch_mcp(&root.join("nao_e_projeto"), "x");
         assert!(!root.join("nao_e_projeto").exists(), "fora de um projeto nao cria nada");
+    }
+    #[test]
+    fn briefs_match_the_full_entries() {
+        let root = project("briefs");
+        edit(&root, "a");
+        record(&root, "cli", None, script_change("scripts/a.rhai", None, "x").unwrap()).unwrap();
+        let s = ops::load_scene(&root, "main").unwrap();
+        record(&root, "mcp", None, Change::Scene { scene: "velha".into(), before: Some(Box::new(s)), after: None, created: vec![], changed: vec![], removed: vec!["camera".into()] }).unwrap();
+        let full: Vec<Brief> = list(&root).iter().map(Brief::from).collect();
+        assert_eq!(briefs(&root), full);
+        assert_eq!(full.iter().map(|b| b.json()).collect::<Vec<_>>(), list(&root).iter().map(Entry::brief).collect::<Vec<_>>());
+        assert!(matches!(&full[2].what, What::Scene { deleted: true, new: false, .. }));
+        assert_eq!(get(&root, 2).unwrap().seq, 2);
+    }
+    #[test]
+    fn big_scenes_keep_the_file_small() {
+        let root = project("bytes");
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        // ~200 KB por cena: 2 por linha passam do limite em poucas mudancas.
+        let objs: Vec<Value> = (0..1500).map(|i| json!({"id": format!("obj_{i:04}"), "position": [i, 1, 2], "tags": ["um_texto_comprido_para_pesar"]})).collect();
+        ops::upsert(&mut s, &objs).unwrap();
+        for i in 0..20 {
+            let before = s.clone();
+            ops::upsert(&mut s, &[json!({"id": "obj_0000", "position": [i, 0, 0]})]).unwrap();
+            record(&root, "mcp", None, scene_change("main", Some(before), &s, &[], &["obj_0000".into()], &[]).unwrap()).unwrap();
+            assert!(std::fs::metadata(root.join(FILE)).unwrap().len() <= MAX_BYTES, "passou do limite na mudanca {i}");
+        }
+        let b = briefs(&root);
+        assert_eq!(b.last().unwrap().seq, 20, "a numeracao continua");
+        assert!(b.len() >= 2 && b.len() < 20, "{}", b.len());
     }
     #[test]
     fn keeps_only_recent() {

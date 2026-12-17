@@ -158,7 +158,7 @@ pub fn language_set(root: &Path, by: &str, code: &str, entries: &serde_json::Map
 /// Ultimas mudancas feitas por fora do editor, da mais nova para a mais antiga, sem o conteudo.
 pub fn history(root: &Path, limit: usize) -> Res {
     ops::load_project(root)?;
-    Ok(json!({"changes": history::list(root).iter().rev().take(limit.max(1)).map(history::Entry::brief).collect::<Vec<_>>()}))
+    Ok(json!({"changes": history::briefs(root).iter().rev().take(limit.max(1)).map(history::Brief::json).collect::<Vec<_>>()}))
 }
 
 /// Desfaz uma mudanca do historico, se o arquivo ainda esta como ela deixou.

@@ -142,7 +142,7 @@ pub fn diff(a: &Value, b: &Value) -> Option<Value> {
 #[derive(Default)]
 pub struct Hub { inner: Mutex<Inner> }
 #[derive(Default)]
-struct Inner { seq: u64, subs: Vec<(String, mpsc::Sender<Arc<Patch>>)> }
+struct Inner { seq: u64, next: u64, subs: Vec<(u64, String, mpsc::Sender<Arc<Patch>>)> }
 
 impl Hub {
     /// O hub do processo. Editor, jogo rodando e servidor de rede usam este.
@@ -154,7 +154,7 @@ impl Hub {
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         g.seq += 1;
         let p = Arc::new(Patch { seq: g.seq, at: crate::history::now_ms(), by: by.into(), change });
-        g.subs.retain(|(name, tx)| name == by || tx.send(p.clone()).is_ok());
+        g.subs.retain(|(_, name, tx)| name == by || tx.send(p.clone()).is_ok());
         p
     }
 
@@ -165,17 +165,30 @@ impl Hub {
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         g.seq += 1;
         let p = Arc::new(Patch { seq: g.seq, at, ..p });
-        g.subs.retain(|(name, tx)| *name == p.by || tx.send(p.clone()).is_ok());
+        g.subs.retain(|(_, name, tx)| *name == p.by || tx.send(p.clone()).is_ok());
         p
     }
 
     /// Assina com um nome ("editor", "jogo", "rede"...). Patches publicados com `by` igual a esse
     /// nome nao chegam. Leia com `try_recv` a cada quadro; a fila some quando o Receiver cai.
-    pub fn subscribe(&self, name: &str) -> mpsc::Receiver<Arc<Patch>> {
+    pub fn subscribe(&self, name: &str) -> mpsc::Receiver<Arc<Patch>> { self.subscribe_id(name).1 }
+
+    /// Como `subscribe`, com um numero para `unsubscribe` (quem sai antes do proximo patch, como uma
+    /// conexao de rede que caiu, nao deixa a assinatura e a thread esperando).
+    pub fn subscribe_id(&self, name: &str) -> (u64, mpsc::Receiver<Arc<Patch>>) {
         let (tx, rx) = mpsc::channel();
-        self.inner.lock().unwrap_or_else(|e| e.into_inner()).subs.push((name.into(), tx));
-        rx
+        let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        g.next += 1;
+        let id = g.next;
+        g.subs.push((id, name.into(), tx));
+        (id, rx)
     }
+
+    /// Tira a assinatura: o Receiver dela para de esperar (recv devolve erro).
+    pub fn unsubscribe(&self, id: u64) { self.inner.lock().unwrap_or_else(|e| e.into_inner()).subs.retain(|(i, _, _)| *i != id); }
+
+    /// Quantas assinaturas o hub tem agora.
+    pub fn subscribers(&self) -> usize { self.inner.lock().unwrap_or_else(|e| e.into_inner()).subs.len() }
 
     /// Ultimo numero publicado.
     pub fn seq(&self) -> u64 { self.inner.lock().unwrap_or_else(|e| e.into_inner()).seq }

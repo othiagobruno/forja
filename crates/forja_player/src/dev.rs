@@ -35,18 +35,23 @@ pub fn plugin(app: &mut App) {
 /// ja aplica pelo hub (script quente); a cena fica com [`live_scenes`].
 fn link(addr: &str) {
     let mut said = false;
+    // Sem editor, tenta de novo com cada vez mais calma (1 s ate 5 s): o app de teste aberto sozinho
+    // nao fica gastando bateria.
+    let mut wait = 1;
     loop {
         match Client::connect_addr(addr, NAME) {
             Ok(mut c) => {
                 info!("[celular] conectado ao editor em {addr}");
                 said = false;
+                wait = 1;
                 relay(&mut c);
                 warn!("[celular] conexao com o editor caiu; tentando de novo");
             }
             Err(e) if !said => { info!("[celular] editor ainda nao respondeu em {addr} ({e}); tentando a cada segundo"); said = true; }
             Err(_) => {}
         }
-        std::thread::sleep(Duration::from_secs(1));
+        std::thread::sleep(Duration::from_secs(wait));
+        wait = (wait + 1).min(5);
     }
 }
 

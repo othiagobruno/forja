@@ -15,7 +15,7 @@ impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dis
 struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3 }
 
 pub fn spawn_camera(mut cmd: Commands) {
-    cmd.spawn((EditorCam, Camera3d::default(), Camera { is_active: false, ..default() }, Tonemapping::KhronosPbrNeutral, Projection::Perspective(PerspectiveProjection { fov: 50f32.to_radians(), ..default() })));
+    cmd.spawn((EditorCam, Camera3d::default(), if std::env::var_os("FORJA_MSAA_OFF").is_some() { Msaa::Off } else { Msaa::Sample4 } /* DIAG-TEMP */, Camera { is_active: false, ..default() }, Tonemapping::KhronosPbrNeutral, Projection::Perspective(PerspectiveProjection { fov: 50f32.to_radians(), ..default() })));
 }
 
 /// Estado do motor que a area central le e altera.

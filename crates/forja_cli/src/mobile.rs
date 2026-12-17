@@ -196,6 +196,9 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     exec(Command::new("cargo").args(["ndk", "-t", "arm64-v8a", "-P", "26", "-o"]).arg(main.join("jniLibs"))
         .args(["build", "--release", "-p", "forja_player", "--lib"]).args(if release { &[][..] } else { &["--features", "dev"][..] }).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
         "compilar para Android", f, (0.10, 0.80), "Compiling ", crates())?;
+    // O Gradle reaproveita o APK anterior e deixa buracos no arquivo (165 MB no disco com 88 MB de
+    // conteudo). Apagando antes, o tamanho mostrado e o real.
+    let _ = fs::remove_dir_all(g.join("app/build/outputs/apk"));
     let mut gradle = Command::new("sh");
     gradle.arg("gradlew").args(["--no-daemon", "--console=plain", if release { "bundleRelease" } else { "assembleDebug" }])
         .env("JAVA_HOME", java).env("ANDROID_HOME", &sdk).current_dir(&g);

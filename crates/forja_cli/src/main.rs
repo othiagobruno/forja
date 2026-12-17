@@ -80,7 +80,7 @@ fn input(s: String) -> Result<String, String> {
 }
 fn parse<T: serde::de::DeserializeOwned>(s: String) -> Result<T, String> { serde_json::from_str(&input(s)?).map_err(|e| format!("JSON invalido: {e}")) }
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() {
     let c = Cli::parse();
     let p = c.project;

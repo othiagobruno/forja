@@ -58,10 +58,10 @@ fn conn(c: TcpStream, hub: &'static Hub) {
         let _ = (&w).write_all(b"{\"error\":\"comece com {\\\"hello\\\":\\\"seu nome\\\"}\"}\n");
         return;
     };
-    let rx = hub.subscribe(&name);
+    let (sub, rx) = hub.subscribe_id(&name);
     let since = crate::history::now_ms();
     CLIENTS.lock().unwrap_or_else(|e| e.into_inner()).push((name.clone(), since));
-    if (&w).write_all(format!("{}\n", json!({"hello": "forja", "seq": hub.seq()})).as_bytes()).is_err() { return; }
+    if (&w).write_all(format!("{}\n", json!({"hello": "forja", "seq": hub.seq()})).as_bytes()).is_err() { hub.unsubscribe(sub); return; }
     // Saida: o que o hub publica vai para o cliente, ate a conexao cair.
     let out = w.try_clone();
     std::thread::spawn(move || {
@@ -78,6 +78,8 @@ fn conn(c: TcpStream, hub: &'static Hub) {
         }
     }
     let _ = w.shutdown(Shutdown::Both);
+    // Solta a thread de saida agora, sem esperar o proximo patch.
+    hub.unsubscribe(sub);
     let mut c = CLIENTS.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(i) = c.iter().position(|(n, t)| *n == name && *t == since) { c.remove(i); }
 }
@@ -151,6 +153,20 @@ mod tests {
         let d = std::env::temp_dir().join(format!("forja-net-{test}-{}-{}", std::process::id(), crate::history::now_ms()));
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    /// Cada chamada do MCP abre e fecha uma conexao: nada fica para tras (assinatura nem thread).
+    #[test]
+    fn short_connections_leave_nothing_behind() {
+        let d = dir("curtas");
+        let hub: &'static Hub = Box::leak(Box::default());
+        let _srv = serve(&d, hub).unwrap();
+        let _editor = hub.subscribe("editor");
+        for i in 0..30 { assert!(send(&d, "mcp-curto", Change::Asset { path: format!("a{i}") })); }
+        let t = Instant::now();
+        while hub.subscribers() > 1 && t.elapsed() < Duration::from_secs(2) { std::thread::sleep(Duration::from_millis(5)); }
+        assert_eq!(hub.subscribers(), 1, "so o editor continua assinado");
+        assert!(clients().iter().all(|(n, _)| n != "mcp-curto"));
     }
 
     #[test]

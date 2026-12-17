@@ -4,7 +4,7 @@ use super::code::open_code;
 use crate::{app::cli, doc::*, ds::{fields::{mono, section}, fonts::semibold, icons::icon, textos::{comum, ia as tx}, tokens::{color, radius, space, text}, widgets::{Button, Size, Variant, icon_button}}};
 use bevy_egui::egui::{self, RichText};
 use egui_phosphor::regular as ph;
-use forja_core::history::{self, Change, Entry};
+use forja_core::history::{self, Brief, What};
 use std::{path::Path, time::{Duration, Instant, SystemTime}};
 
 /// Janela provisoria ate a casca do F1 ter a coluna da direita; o conteudo e `panel`.
@@ -17,7 +17,7 @@ pub fn ai_window(ctx: &egui::Context, ed: &mut Ed) {
 
 /// O que o painel le do disco; relido no maximo duas vezes por segundo.
 #[derive(Clone)]
-struct Cache { at: Instant, stamp: Option<SystemTime>, items: Vec<(Entry, bool)>, seen: Option<(u64, String)> }
+struct Cache { at: Instant, stamp: Option<SystemTime>, items: Vec<(Brief, bool)>, seen: Option<(u64, String)> }
 
 /// Pedido de confirmacao: desfazer `seq` e as `n` que vieram depois.
 #[derive(Clone, Copy)]
@@ -29,7 +29,7 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
     let mut cache: Option<Cache> = ui.ctx().data(|d| d.get_temp(id));
     let stamp = std::fs::metadata(root.join(history::FILE)).and_then(|m| m.modified()).ok();
     match &mut cache {
-        // O historico pode ter centenas de cenas inteiras: so rele quando o arquivo muda.
+        // So rele quando o arquivo muda, e so o resumo: as cenas inteiras do historico ficam no disco.
         Some(c) if c.at.elapsed() < Duration::from_millis(500) => {}
         Some(c) if c.stamp == stamp => { c.at = Instant::now(); c.seen = history::mcp_seen(&root); }
         _ => cache = Some(Cache { at: Instant::now(), stamp, items: history::timeline(&root), seen: history::mcp_seen(&root) }),
@@ -171,37 +171,37 @@ fn hairline(ui: &mut egui::Ui) {
 }
 
 /// "Ver": seleciona o que mudou na cena, ou abre o script.
-fn show(ed: &mut Ed, e: &Entry) {
-    match &e.change {
-        Change::Scene { scene, created, changed, .. } => {
+fn show(ed: &mut Ed, e: &Brief) {
+    match &e.what {
+        What::Scene { scene, created, changed, .. } => {
             if ed.doc.as_ref().is_some_and(|d| &d.name != scene) { ed.acts.push(Act::Scene(scene.clone())); }
             let exists = |id: &String| ed.doc.as_ref().is_some_and(|d| d.scene.objects.iter().any(|o| &o.id == id));
             if let Some(id) = created.iter().chain(changed).find(|id| exists(id)) { ed.selected = Some(id.clone()); }
             ed.tab = Tab::Scene;
         }
-        Change::Script { path, after, .. } => {
-            if after.is_some() { open_code(ed, path); } else { ed.say(Level::Info, format!("{path} foi removido")); }
+        What::Script { path, deleted, .. } => {
+            if !deleted { open_code(ed, path); } else { ed.say(Level::Info, format!("{path} foi removido")); }
         }
     }
 }
 
 /// Frase curta da mudanca, como "criou moeda, mudou player".
-pub fn summary(e: &Entry) -> String {
+pub fn summary(e: &Brief) -> String {
     let names = |l: &[String]| if l.len() > 3 { format!("{} e mais {}", l[..3].join(", "), l.len() - 3) } else { l.join(", ") };
-    match &e.change {
-        Change::Scene { scene, before, after, created, changed, removed } => {
-            if after.is_none() { return format!("removeu a cena {scene}"); }
+    match &e.what {
+        What::Scene { scene, new, deleted, created, changed, removed } => {
+            if *deleted { return format!("removeu a cena {scene}"); }
             let mut parts = vec![];
-            if before.is_none() { parts.push(format!("criou a cena {scene}")); }
+            if *new { parts.push(format!("criou a cena {scene}")); }
             if !created.is_empty() { parts.push(format!("criou {}", names(created))); }
             if !changed.is_empty() { parts.push(format!("mudou {}", names(changed))); }
             match removed.len() { 0 => {}, 1 => parts.push("removeu 1 objeto".into()), n => parts.push(format!("removeu {n} objetos")) }
             if parts.is_empty() { parts.push("mudou as configurações da cena".into()); }
             parts.join(", ")
         }
-        Change::Script { path, before, after } => {
+        What::Script { path, new, deleted } => {
             let f = path.rsplit('/').next().unwrap_or(path);
-            match (before, after) { (None, _) => format!("criou {f}"), (_, None) => format!("removeu {f}"), _ => format!("mudou {f}") }
+            if *new { format!("criou {f}") } else if *deleted { format!("removeu {f}") } else { format!("mudou {f}") }
         }
     }
 }
@@ -221,9 +221,9 @@ pub fn when(ms: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use forja_core::Scene;
+    use forja_core::{Scene, history::{Change, Entry}};
 
-    fn entry(change: Change) -> Entry { Entry { seq: 1, time: 0, by: "mcp".into(), undoes: None, change } }
+    fn entry(change: Change) -> Brief { Brief::from(&Entry { seq: 1, time: 0, by: "mcp".into(), undoes: None, change }) }
     fn scene() -> Option<Box<Scene>> { Some(Box::new(Scene { settings: Default::default(), objects: vec![] })) }
 
     #[test]
