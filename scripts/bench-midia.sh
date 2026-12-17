@@ -56,20 +56,27 @@ amostra() {
 # percurso (peca 20): a camera anda de ponta a ponta de uma faixa de 1200 m em 30 s; FORJA_SERIE conta as malhas desenhadas.
 PERCURSO_Q=1800
 for r in $(seq 1 "$RODADAS"); do
-  for cena in basica pequena media cheia percurso; do
+  for cena in basica pequena media cheia percurso percurso_sem_oclusao percurso_regioes percurso_dormir; do
+    # Variacao que este binario nao gerou (medida de antes): pula.
+    arq=${cena%_sem_oclusao}
+    if [ "$cena" != basica ] && [ ! -f "$PROJ/scenes/$arq.scene.json" ]; then continue; fi
     dir="$SAIDA/rodadas/$cena-$r"
     mkdir -p "$dir"
     q=$QUADROS
-    if [ "$cena" = percurso ]; then q=$PERCURSO_Q; fi
+    case "$cena" in percurso*) q=$PERCURSO_Q ;; esac
+    # A variavel vazia ja desligaria a oclusao (o jogo so olha se ela existe): so entra nesta cena.
+    extra=FORJA_SERIE=1
+    if [ "$cena" = percurso_sem_oclusao ]; then extra="FORJA_SERIE=1 FORJA_X_SEM_OCLUSAO=1"; fi
     if [ "$cena" = basica ]; then proj="$SAIDA/basico"; plano="{\"frames\":$q,\"seed\":1,\"screenshots\":[$q],\"until\":\"false\"}"
-    else proj="$PROJ"; plano="{\"scene\":\"$cena\",\"frames\":$q,\"seed\":1,\"screenshots\":[$q],\"until\":\"false\"}"; fi
+    else proj="$PROJ"; plano="{\"scene\":\"$arq\",\"frames\":$q,\"seed\":1,\"screenshots\":[$q],\"until\":\"false\"}"; fi
     echo "$plano" > "$dir/plan.json"
-    FORJA_SERIE=1 /usr/bin/time -l "$BIN/forja_player" "$proj" --plan "$dir/plan.json" --out "$dir" > "$dir/log.txt" 2> "$dir/time.txt" &
+    # shellcheck disable=SC2086
+    env $extra /usr/bin/time -l "$BIN/forja_player" "$proj" --plan "$dir/plan.json" --out "$dir" > "$dir/log.txt" 2> "$dir/time.txt" &
     pid=$!
     sleep 0.2
     # /usr/bin/time e o pai: a memoria e do forja_player, filho dele.
     jogo=$(pgrep -P "$pid" forja_player || echo "$pid")
-    if [ "$cena" = basica ] || [ "$cena" = percurso ]; then amostra "$jogo" "$dir/mem.txt"; fi
+    case "$cena" in basica|percurso*) amostra "$jogo" "$dir/mem.txt" ;; esac
     wait "$pid" || true
   done
 done
@@ -91,8 +98,9 @@ def pico(f):
 med = lambda v: round(st.median(v), 2) if v else None
 fmt = lambda v, d=1: "—" if v is None else f"{v:.{d}f}".replace(".", ",")
 cenas = ["basica", "pequena", "media", "cheia"]
-dados = {c: {"load": [], "p50": [], "p95": [], "mem": [], "ok": []} for c in cenas + ["percurso"]}
-amostras = {"basica": [], "percurso": []}
+variacoes = ["percurso", "percurso_sem_oclusao", "percurso_regioes", "percurso_dormir"]
+dados = {c: {"load": [], "p50": [], "p95": [], "mem": [], "ok": []} for c in cenas + variacoes}
+amostras = {c: [] for c in ["basica"] + variacoes}
 pasta = os.path.join(out, "rodadas")
 for nome in sorted(os.listdir(pasta)):
     cena = nome.rsplit("-", 1)[0]
@@ -119,33 +127,46 @@ for c in cenas:
     ok = "sim" if d["ok"] and all(d["ok"]) else "nao"
     L.append(f"| {c} | {s.get('objects', '—')} | {s.get('models', '—')} | {s.get('textured', '—')} | {s.get('sounds', '—')} | "
              f"{fmt(med(d['load']), 0)} | {fmt(med(d['p50']), 2)} | {fmt(med(d['p95']), 2)} | {fmt(med(d['mem']), 0)} | {ok} |")
-# Percurso: FPS, picos, malhas desenhadas e memoria acima da base ao longo do caminho.
+# Percurso: FPS, picos, malhas desenhadas e memoria acima da base ao longo do caminho, por variacao.
 base = med([v for a in amostras["basica"] for _, v in a["mem"]])
-if amostras["percurso"]:
-    L += ["", "## Percurso (peca 20)", "",
-          f"Faixa de {fmt(b.get('path', {}).get('length_m'), 0)} m com {b.get('path', {}).get('objects')} objetos; a camera anda de ponta a ponta em 30 s. "
-          f"Base (testes/basico, mediana do footprint durante a execucao): {fmt(base, 0)} MB.", "",
-          "| Rodada | FPS medio | Quadro p95 | Maior quadro (segundo) | Malhas desenhadas (min / media / max) | Memoria acima da base (min / max / fim) | Solta memoria |",
-          "|---|---|---|---|---|---|---|"]
-    for k, a in enumerate(amostras["percurso"], 1):
-        t = a["rep"]["timing"]; dr = t.get("drawn") or {}
-        pts = t.get("per_second") or []
-        pior = max(pts, key=lambda x: x["max_ms"]) if pts else None
-        # So depois da carga: o comeco da execucao ainda esta montando a cena.
-        corte = [v - base for ms, v in a["mem"] if ms >= (t.get("load_ms") or 0)] if base else []
-        solta = "—" if not corte else ("sim" if max(corte) - corte[-1] > 0.25 * max(max(corte), 1) else "nao")
-        L.append(f"| {k} | {fmt(1000 / t['frame_ms']['avg'], 0) if t['frame_ms'].get('avg') else '—'} | {fmt(t['frame_ms']['p95'], 2)} ms | "
-                 f"{fmt(pior['max_ms'], 1) + ' ms (' + str(pior['s']) + ' s)' if pior else '—'} | {dr.get('camera_min', '—')} / {fmt(dr.get('camera'), 0) if dr else '—'} / {dr.get('camera_max', '—')} | "
-                 f"{fmt(min(corte), 0) if corte else '—'} / {fmt(max(corte), 0) if corte else '—'} / {fmt(corte[-1], 0) if corte else '—'} MB | {solta} |")
-    a = amostras["percurso"][-1]
+def depois_da_carga(a):
     load = a["rep"]["timing"].get("load_ms") or 0
-    pts = [(ms, v) for ms, v in a["mem"] if ms >= load]
-    if base and len(pts) > 1:
-        # Pelo trecho do caminho: o jogo anda em ritmo fixo por quadro, entao o tempo apos a carga e a posicao.
-        ini, fim = pts[0][0], pts[-1][0]
-        marcos = [min(pts, key=lambda p: abs(p[0] - (ini + (fim - ini) * k / 10))) for k in range(11)]
-        L += ["", "Memoria acima da base ao longo do caminho (ultima rodada):", "", "| Trecho | " + " | ".join(f"{k * 10}%" for k in range(11)) + " |",
-              "|---|" + "---|" * 11, "| MB | " + " | ".join(fmt(v - base, 0) for _, v in marcos) + " |"]
+    return [(ms, v - base) for ms, v in a["mem"] if ms >= load]
+nomes = {"percurso": "sem regioes", "percurso_sem_oclusao": "sem regioes, sem oclusao", "percurso_regioes": "regioes (64 m, carga 160 m)",
+         "percurso_dormir": "regioes + dormir a 60 m"}
+feitas = [v for v in variacoes if amostras[v]]
+if feitas and base:
+    p = b.get("path", {})
+    L += ["", "## Percurso (peca 20)", "",
+          f"Faixa de {fmt(p.get('length_m'), 0)} m com {p.get('objects')} objetos; a camera anda de ponta a ponta em 1800 quadros, desenhando todos. "
+          f"Base (testes/basico, footprint durante a execucao): {fmt(base, 0)} MB. Mediana das rodadas; memoria da ultima rodada.", "",
+          "| Variacao | FPS medio | Quadro p95 | Maior quadro (segundo) | Malhas desenhadas media (min-max) | Regioes entraram / sairam, pior trabalho | Dormindo no fim | Memoria acima da base (min / max / fim) | Solta memoria |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    for v in feitas:
+        rs = [a["rep"]["timing"] for a in amostras[v]]
+        fps = med([1000 / t["frame_ms"]["avg"] for t in rs if t["frame_ms"].get("avg")])
+        p95 = med([t["frame_ms"]["p95"] for t in rs])
+        piores = [max(t.get("per_second") or [{"max_ms": t["frame_ms"]["max"], "s": "?"}], key=lambda x: x["max_ms"]) for t in rs]
+        pior = sorted(piores, key=lambda x: x["max_ms"])[len(piores) // 2]
+        dr = [t.get("drawn") or {} for t in rs]
+        cam = med([d["camera"] for d in dr if d])
+        rg = rs[-1].get("regions")
+        reg = f"{rg['entered']} / {rg['left']}, {fmt(rg['worst_ms'], 2)} ms" if rg else "—"
+        dorm = str(rg["asleep"]) if rg else "—"
+        c = depois_da_carga(amostras[v][-1])
+        mv = [x for _, x in c]
+        solta = "—" if not mv else ("sim" if max(mv) - mv[-1] > 0.25 * max(max(mv), 1) else "nao")
+        L.append(f"| {nomes[v]} | {fmt(fps, 0)} | {fmt(p95, 2)} ms | {fmt(pior['max_ms'], 1)} ms ({pior['s']} s) | "
+                 f"{fmt(cam, 0)} ({dr[-1].get('camera_min', '—')}-{dr[-1].get('camera_max', '—')}) | {reg} | {dorm} | "
+                 f"{fmt(min(mv), 0) if mv else '—'} / {fmt(max(mv), 0) if mv else '—'} / {fmt(mv[-1], 0) if mv else '—'} MB | {solta} |")
+    for v in feitas:
+        c = depois_da_carga(amostras[v][-1])
+        if len(c) < 2: continue
+        ini, fim = c[0][0], c[-1][0]
+        marcos = [min(c, key=lambda q: abs(q[0] - (ini + (fim - ini) * k / 10))) for k in range(11)]
+        if v == feitas[0]:
+            L += ["", "Memoria acima da base ao longo do caminho (MB, ultima rodada):", "", "| Variacao | " + " | ".join(f"{k * 10}%" for k in range(11)) + " |", "|---|" + "---|" * 11]
+        L.append(f"| {nomes[v]} | " + " | ".join(fmt(x, 0) for _, x in marcos) + " |")
 
 ed = os.path.join(out, "editor", "manifest.json")
 if os.path.isfile(ed):

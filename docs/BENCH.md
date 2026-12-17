@@ -373,31 +373,24 @@ de ponta a ponta em 30 s de jogo (1800 quadros), sempre desenhando. `scripts/ben
 - memória acima da base ao longo do caminho, com amostras do `footprint` a cada 0,5 s. Com regiões, ela tem de subir
   e descer; sem elas, fica parada no máximo.
 
-Antes de qualquer parte do André (main `3125dc4` mais só a contagem do `cull.rs`), Mac em carga 12, release, 1 rodada:
+Rodada lado a lado (17/12, 12:52, release, Mac em carga 9 a 12, 1 rodada cada; números ainda com ruído):
+"antes" é a main `3125dc4` mais só a contagem do `cull.rs`; "depois" é a main `15fe86a` (com o `db80f7c` do André).
 
-| | FPS médio | Quadro p95 | Maior quadro | Malhas desenhadas (mín / média / máx) | Memória acima da base (552 MB) |
-|---|---|---|---|---|---|
-| antes | 169 | 7,5 ms | 10,7 ms (segundo 1) | 1 / 5385 / 11295 | 1806 MB do começo ao fim, não solta |
-
-Depois de cada parte (recorte pela visão, oclusão, regiões, objetos longe dormindo), uma linha nova nesta tabela,
-com o Mac livre (carga < 5) e 3 rodadas.
-
-## Cena montada pela câmera (peça 20, 17/12/2026, André)
-Cidade de 1651 malhas (`testes/regioes`, 30 x 30 quarteirões, 360 m), a câmera atravessa de ponta a ponta em
-660 quadros, desenhando todo quadro (`until: "false"`), release, 3 rodadas intercaladas, mediana.
-
-| Cena | Quadro médio | p95 | Maior | Malhas desenhadas | Malhas na cena | Memória (pico) |
+| Binário, variação | FPS médio | Quadro p95 | Maior quadro | Malhas da câmera (média, máx) | Regiões (entraram / saíram, pior trabalho) | Memória acima da base, do 0% ao 100% |
 |---|---|---|---|---|---|---|
-| Sem regiões (`cidade`) | 1,20 ms | 1,62 ms | 2,24 ms | 151 | 1651 | 92 MB |
-| Com regiões (`cidade_regioes`, 48 m, carga 110 m) | 1,03 ms | 1,73 ms | 2,37 ms | 48 | 723 | 89 MB |
+| antes, sem regiões | 130 | 9,1 ms | 11,6 ms | 5385, 11295 | — | 1811 → 1806 MB, não solta |
+| depois, sem regiões (com oclusão) | 125 | 9,4 ms | 14,8 ms | 5385, 11295 | — | 1823 → 1813 MB, não solta |
+| depois, sem regiões, sem oclusão | 176 | 6,7 ms | 10,4 ms | 5385, 11295 | — | 1786 → 1782 MB |
+| depois, regiões 64 m, carga 160 m | 217 | 5,7 ms | 8,3 ms | 1268, 1754 | 34 / 32, 2,15 ms | 1718 → 1715 MB, não solta |
+| depois, regiões + dormir a 60 m | 225 | 5,5 ms | 8,2 ms | 1268, 1754 | 34 / 32, 2,13 ms (3464 dormindo) | 1717 → 1714 MB |
 
-- Recorte pela visão: olhando a cidade parada, 497 malhas desenhadas e 58 nas sombras; olhando o céu, 5 e 8.
-  Partículas e rastros (que escapavam) agora ficam de fora quando nenhuma câmera os vê.
-- Regiões: 32 entram e 30 saem no caminho; o maior trabalho de região num quadro foi de 0,30 a 0,34 ms (prazo de
-  2 ms). O maior quadro com regiões fica igual ao sem regiões: a troca não trava. Em debug, com a máquina ocupada,
-  apareceram quadros de 8 a 18 ms só com desenho ligado, que não se repetiram de uma rodada para outra.
-- Oclusão (qualidade alta, `FORJA_X_SEM_OCLUSAO=1` para comparar): 0,85 contra 0,84 ms nesta cidade de caixas
-  simples, ou seja, nem ganha nem perde. Fica ligada só na alta, que já tem o prepass. O ganho aparece com
-  modelos pesados escondidos atrás de paredes, e isso ainda não medi.
-- A prova grande (faixa de 1200 m com texturas, modelos e sons, memória ao longo do caminho) é a da Thaís
-  (`forja bench midia`, cena `percurso`).
+O que a prova mostra:
+- As regiões cortam o que a câmera desenha em 4 vezes e o quadro fica abaixo de 9 ms em todo o caminho.
+- A oclusão (só na alta) custa cerca de 2,4 ms por quadro aqui e não corta nada que a contagem veja, porque o corte
+  dela é na placa. Nesta cena de caixas espalhadas ela custa mais do que poupa.
+- A memória **não desce** com as regiões. Ao abrir a cena, o motor pede todos os modelos e texturas dela
+  (`thrift::files` no `Flow::Scene`) e o `Current.files` segura todos até a cena sair, então a região que sai não
+  solta nada. Passado ao André.
+
+Falta: a rodada com o Mac livre (carga < 5, 3 rodadas), que roda sozinha quando ele acalmar, e de novo depois do
+conserto da memória.
