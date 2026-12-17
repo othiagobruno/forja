@@ -1,5 +1,6 @@
 //! O documento aberto: cena, selecao, desfazer e sincronia com o disco (onde a IA tambem escreve).
 use bevy::prelude::*;
+use crate::delta::Delta;
 use forja_core::{GameObject, Project, Scene, live, ops, validate::{Issue, validate}};
 use std::{collections::HashMap, path::{Path, PathBuf}, time::{Instant, SystemTime}};
 
@@ -33,8 +34,8 @@ pub struct Playing {
 /// `goto` pede para a aba levar o cursor a esta linha (a partir de 1) no proximo quadro.
 pub struct Code { pub path: String, pub text: String, pub saved: String, pub error: Option<String>, pub conflict: Option<String>, pub goto: Option<usize> }
 
-/// Um passo de desfazer: a cena de antes e, quando for o caso, os scripts que mudaram junto.
-struct Step { scene: Scene, files: Vec<Edit> }
+/// Um passo de desfazer: como voltar a cena (so o que mudou) e, quando for o caso, os scripts que mudaram junto.
+struct Step { delta: Option<Delta>, files: Vec<Edit> }
 /// Texto novo de um arquivo. So e gravado se o disco ainda tiver `now`, para nao apagar trabalho de ninguem.
 pub struct Edit { pub path: String, pub text: String, pub now: String }
 
@@ -51,6 +52,9 @@ pub struct Doc {
     /// Cena antes da mudanca em andamento; arrastar um valor vira um passo so de desfazer
     base: Option<(Scene, Instant)>,
     pub issues: Vec<Issue>,
+    /// Validacao rodando em segundo plano (numa cena de 10 mil objetos leva ~40 ms) e se precisa de outra depois.
+    checking: Option<std::sync::Mutex<std::sync::mpsc::Receiver<Vec<Issue>>>>,
+    check_again: bool,
     stamps: HashMap<String, SystemTime>,
     polled: Instant,
     /// Objetos que a IA acabou de mexer, para piscarem na tela
@@ -59,6 +63,9 @@ pub struct Doc {
     /// chama), para os testes que abrem a Ilha nao abrirem porta nem vigiarem a pasta.
     live: Option<Live>,
 }
+
+/// Acorda o editor parado quando um trabalho em segundo plano termina. O app liga em `wake_on_hub`.
+pub static WAKE: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
 
 /// O que mantem o tempo real de pe enquanto o documento esta aberto. Ao fechar, tudo cai junto.
 struct Live {
@@ -148,8 +155,8 @@ impl Ed {
         let show = d.absorb(&mut notes);
         let (old, _) = d.base.take().unwrap();
         // Arrastar e voltar ao mesmo lugar nao vira um passo vazio de desfazer.
-        if text_of(&old) != text_of(&d.scene) {
-            d.push(old, vec![]);
+        if let Some(delta) = Delta::new(&old, &d.scene) {
+            d.push(Some(delta), vec![]);
             if let Err(e) = d.save() { notes.push((Level::Error, e)); }
         }
         for (l, m) in notes { self.say(l, m); }
@@ -172,15 +179,15 @@ impl Ed {
         let (from, to) = if back { (&mut d.undo, &mut d.redo) } else { (&mut d.redo, &mut d.undo) };
         let Some(s) = from.pop() else { return };
         let at = to.len();
-        let diff = Diff::new(&d.scene, &s.scene);
-        let name = diff.renamed(&d.scene, &s.scene);
+        let name = s.delta.as_ref().and_then(|x| x.renamed(&d.scene));
         // O registro acompanha a cena: sem isto ele continuaria mostrando so o nome que foi desfeito.
-        let what = match &name {
-            Some((old, new)) => format!("\"{old}\" {} \"{new}\"", if back { "voltou a se chamar" } else { "agora se chama" }),
-            None if text_of(&d.scene) == text_of(&s.scene) => "scripts".into(),
-            None => diff.text(if back { "voltou" } else { "criou" }),
+        let what = match (&name, &s.delta) {
+            (Some((old, new)), _) => format!("\"{old}\" {} \"{new}\"", if back { "voltou a se chamar" } else { "agora se chama" }),
+            (None, None) => "scripts".into(),
+            (None, Some(x)) => x.diff(&d.scene).text(if back { "voltou" } else { "criou" }),
         };
-        to.push(Step { scene: std::mem::replace(&mut d.scene, s.scene), files: vec![] });
+        let delta = s.delta.map(|x| x.apply(&mut d.scene));
+        to.push(Step { delta, files: vec![] });
         let r = d.save();
         let files = self.write_files(s.files);
         let d = self.doc.as_mut().unwrap();
@@ -200,7 +207,8 @@ impl Ed {
         let (n, d) = (back.len(), self.doc.as_mut().unwrap());
         let old = d.scene.clone();
         f(&mut d.scene);
-        d.push(old, back);
+        let delta = Delta::new(&old, &d.scene);
+        d.push(delta, back);
         if let Err(e) = d.save() { self.say(Level::Error, e); }
         self.acts.push(Act::Show);
         n
@@ -216,7 +224,7 @@ impl Ed {
             if let Some(m) = err { self.say(Level::Warn, m); continue; }
             // Sem isto o proximo poll() diria que a IA mudou o arquivo.
             if let Ok(t) = std::fs::metadata(&path).and_then(|m| m.modified()) { d.stamps.insert(e.path.clone(), t); }
-            d.issues = validate(&d.root, &d.scene);
+            d.recheck();
             for c in self.code.iter_mut().filter(|c| c.path == e.path) { c.text = e.text.clone(); c.saved = e.text.clone(); c.error = None; }
             back.push(Edit { path: e.path, text: e.now, now: e.text });
         }
@@ -229,23 +237,25 @@ impl Ed {
     pub fn poll(&mut self) {
         let Some(d) = &mut self.doc else { return };
         let mut notes = vec![];
+        d.checked();
         let l = d.live.get_or_insert_with(|| Live::start(&d.root, &mut notes));
         let news = l.rx.lock().unwrap().try_iter().count();
         let every = if l.watching { 2000 } else { 330 };
         if news == 0 && notes.is_empty() && d.polled.elapsed().as_millis() < every { return; }
         d.polled = Instant::now();
         d.flash.retain(|_, t| t.elapsed().as_secs_f32() < 2.5);
-        let mut reload = vec![];
+        let (mut reload, mut check) = (vec![], false);
         d.scenes = ops::list_scenes(&d.root);
         d.files = list_files(&d.root);
         for f in d.files.clone() {
             let Ok(t) = std::fs::metadata(d.root.join(&f)).and_then(|m| m.modified()) else { continue };
             match d.stamps.insert(f.clone(), t) {
-                Some(old) if old != t => { if f.ends_with(".rhai") { d.issues = validate(&d.root, &d.scene); } reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
-                None => { d.issues = validate(&d.root, &d.scene); notes.push((Level::Ai, format!("{f} foi criado"))); }
+                Some(old) if old != t => { check |= f.ends_with(".rhai"); reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
+                None => { check = true; notes.push((Level::Ai, format!("{f} foi criado"))); }
                 _ => {}
             }
         }
+        if check { d.recheck(); }
         let show = d.base.is_none() && d.absorb(&mut notes);
         // Script aberto que mudou no disco: recarrega se nao ha mudanca local; se ha, pergunta (codigo.conflito).
         for c in self.code.iter_mut().filter(|c| reload.contains(&c.path)) {
@@ -276,31 +286,6 @@ fn list_files(root: &Path) -> Vec<String> {
     v.sort();
     v
 }
-/// O que muda de uma cena para outra, por id.
-struct Diff { add: Vec<String>, change: Vec<String>, remove: Vec<String> }
-impl Diff {
-    fn new(a: &Scene, b: &Scene) -> Self {
-        let key = |o: &GameObject| serde_json::to_string(o).unwrap();
-        let old: HashMap<&str, String> = a.objects.iter().map(|o| (o.id.as_str(), key(o))).collect();
-        let mut d = Diff { add: vec![], change: vec![], remove: vec![] };
-        for o in &b.objects { match old.get(o.id.as_str()) { None => d.add.push(o.id.clone()), Some(k) if *k != key(o) => d.change.push(o.id.clone()), _ => {} } }
-        let new: std::collections::HashSet<&str> = b.objects.iter().map(|o| o.id.as_str()).collect();
-        d.remove = a.objects.iter().filter(|o| !new.contains(o.id.as_str())).map(|o| o.id.clone()).collect();
-        d
-    }
-    fn text(&self, create: &str) -> String {
-        let names = |v: &[String]| if v.len() > 4 { format!("{} e mais {}", v[..4].join(", "), v.len() - 4) } else { v.join(", ") };
-        let p: Vec<String> = [(create, &self.add), ("mudou", &self.change), ("removeu", &self.remove)].into_iter().filter(|(_, v)| !v.is_empty()).map(|(w, v)| format!("{w} {}", names(v))).collect();
-        if p.is_empty() { "configurações".into() } else { p.join("; ") }
-    }
-    /// Nome antigo e novo, quando a unica troca de objetos foi um renomear: mesmo lugar na lista e mesmo conteudo.
-    fn renamed(&self, a: &Scene, b: &Scene) -> Option<(String, String)> {
-        let ([old], [new]) = (&self.remove[..], &self.add[..]) else { return None };
-        let at = a.objects.iter().position(|o| &o.id == old)?;
-        let (x, y) = (&a.objects[at], b.objects.get(at)?);
-        (&y.id == new && serde_json::to_string(&x.components).ok() == serde_json::to_string(&y.components).ok() && x.position == y.position).then(|| (old.clone(), new.clone()))
-    }
-}
 /// A cena como ela fica no disco.
 fn text_of(s: &Scene) -> String { serde_json::to_string_pretty(s).unwrap() + "\n" }
 impl Doc {
@@ -314,20 +299,23 @@ impl Doc {
             Ok(s) => s,
             Err(e) => { notes.push((Level::Error, format!("A cena no disco tem um erro e nao foi carregada: {e}"))); return false; }
         };
-        let before = self.base.as_ref().map_or(&self.scene, |b| &b.0).clone();
-        let diff = Diff::new(&before, &s);
+        let before = self.base.as_ref().map_or(&self.scene, |b| &b.0);
+        // So o texto mudou (espacos, ordem das chaves): nada para mostrar nem desfazer.
+        let Some(delta) = Delta::new(before, &s) else { return false };
+        let diff = delta.forward(&s);
         for i in diff.add.iter().chain(&diff.change) { self.flash.insert(i.clone(), Instant::now()); }
         notes.push((Level::Ai, format!("Cena alterada por fora: {}", diff.text("criou"))));
         match &mut self.base {
-            Some(b) => { self.scene = forja_core::merge::scenes(&before, &self.scene, &s); b.0 = s; }
+            Some(b) => { self.scene = forja_core::merge::scenes(&b.0, &self.scene, &s); b.0 = s; }
             None => self.scene = s,
         }
-        self.push(before, vec![]);
-        self.issues = validate(&self.root, &self.scene);
+        self.push(Some(delta), vec![]);
+        self.recheck();
         true
     }
-    fn push(&mut self, scene: Scene, files: Vec<Edit>) {
-        self.undo.push(Step { scene, files });
+    fn push(&mut self, delta: Option<Delta>, files: Vec<Edit>) {
+        if delta.is_none() && files.is_empty() { return; }
+        self.undo.push(Step { delta, files });
         if self.undo.len() > 200 { self.undo.remove(0); }
         self.redo.clear();
     }
@@ -339,14 +327,38 @@ impl Doc {
         let disk = std::fs::read_to_string(ops::scene_path(&root, &name)?).map_err(|e| e.to_string())?;
         let files = list_files(&root);
         let stamps = files.iter().filter_map(|f| Some((f.clone(), std::fs::metadata(root.join(f)).ok()?.modified().ok()?))).collect();
-        Ok(Doc { issues: validate(&root, &scene), scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), live: None, root })
+        let mut d = Doc { issues: vec![], checking: None, check_again: false, scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), live: None, root };
+        d.recheck();
+        Ok(d)
+    }
+    /// Valida a cena em segundo plano; o resultado chega em `checked()`. Pedido no meio de outra roda logo depois.
+    fn recheck(&mut self) {
+        if self.checking.is_some() { self.check_again = true; return; }
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (root, scene) = (self.root.clone(), self.scene.clone());
+        let spawned = std::thread::Builder::new().name("forja-validar".into()).spawn(move || {
+            if tx.send(validate(&root, &scene)).is_ok() && let Some(w) = WAKE.get() { w(); }
+        });
+        match spawned { Ok(_) => self.checking = Some(rx.into()), Err(_) => self.issues = validate(&self.root, &self.scene) }
+    }
+    /// Pega o resultado da validacao, se ja chegou.
+    fn checked(&mut self) {
+        let Some(rx) = &self.checking else { return };
+        let got = rx.lock().map(|r| r.try_recv());
+        match got.unwrap_or(Err(std::sync::mpsc::TryRecvError::Disconnected)) {
+            Ok(v) => self.issues = v,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {}
+        }
+        self.checking = None;
+        if std::mem::take(&mut self.check_again) { self.recheck(); }
     }
     fn save(&mut self) -> Result<(), String> {
         // Guarda o que gravou, sem reler: uma mudanca da IA logo depois continua visivel para o absorb().
         let text = text_of(&self.scene);
         ops::write(&ops::scene_path(&self.root, &self.name)?, &text)?;
         self.disk = text;
-        self.issues = validate(&self.root, &self.scene);
+        self.recheck();
         Ok(())
     }
     pub fn free_id(&self, base: &str) -> String {
@@ -402,6 +414,60 @@ mod tests {
         assert!(ed.doc.as_ref().unwrap().flash.contains_key("torre"));
         ed.doc = None;
         assert!(!root.join(live::net::FILE).exists(), "fechar o projeto fecha o servidor");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Projetos grandes (docs/LEVE.md): custo das acoes do editor numa cena de 10 mil objetos.
+    /// `cargo test --release -p forja_editor grande -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn grande() {
+        let root = std::env::temp_dir().join(format!("forja-doc-grande-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        forja_core::bench::write_project(&root, forja_core::bench::Stress { objects: 10_000, bodies: 600, scripts: 300 }).unwrap();
+        let ms = |t: Instant| t.elapsed().as_secs_f64() * 1000.0;
+        let t = Instant::now();
+        let mut ed = Ed { doc: Some(Doc::open(&root, None).unwrap()), ..Default::default() };
+        eprintln!("grande: abrir {:.1} ms", ms(t));
+        let drag = |ed: &mut Ed, x: f32| ed.edit(|s| s.objects.iter_mut().find(|o| o.id == "prop_5000").unwrap().position[0] = x);
+        let t = Instant::now();
+        drag(&mut ed, 1.0);
+        let first = ms(t);
+        let t = Instant::now();
+        for i in 0..10 { drag(&mut ed, i as f32); }
+        eprintln!("grande: arrastar, 1o quadro {first:.1} ms, depois {:.2} ms/quadro", ms(t) / 10.0);
+        let t = Instant::now();
+        ed.commit(true);
+        eprintln!("grande: soltar (passo + gravar) {:.1} ms", ms(t));
+        let t = Instant::now();
+        ed.step(true);
+        eprintln!("grande: desfazer {:.1} ms", ms(t));
+        let t = Instant::now();
+        ed.step(false);
+        eprintln!("grande: refazer {:.1} ms", ms(t));
+        let rss = || std::process::Command::new("ps").args(["-o", "rss=", "-p", &std::process::id().to_string()]).output().ok()
+            .and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse::<f64>().ok()).unwrap_or(0.0) / 1024.0;
+        let m = rss();
+        for _ in 0..50 { drag(&mut ed, 2.0); ed.commit(true); drag(&mut ed, 3.0); ed.commit(true); }
+        eprintln!("grande: memoria de 100 passos de desfazer {:.0} MB", rss() - m);
+        let d = ed.doc.as_mut().unwrap();
+        let t = Instant::now();
+        let _ = validate(&d.root, &d.scene);
+        eprintln!("grande:   validate {:.1} ms", ms(t));
+        let t = Instant::now();
+        let txt = text_of(&d.scene);
+        eprintln!("grande:   texto da cena {:.1} ms ({:.1} MB)", ms(t), txt.len() as f64 / 1e6);
+        let t = Instant::now();
+        let c = d.scene.clone();
+        eprintln!("grande:   copia da cena {:.1} ms", ms(t));
+        let t = Instant::now();
+        let _ = Delta::new(&c, &d.scene);
+        eprintln!("grande:   Delta::new {:.1} ms", ms(t));
+        d.live = Some(Live { rx: std::sync::mpsc::channel().1.into(), watching: true, _watch: None, _net: None });
+        d.polled = Instant::now() - std::time::Duration::from_secs(5);
+        let t = Instant::now();
+        ed.poll();
+        eprintln!("grande: conferida do disco sem mudanca {:.1} ms", ms(t));
         let _ = std::fs::remove_dir_all(&root);
     }
 

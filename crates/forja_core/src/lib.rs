@@ -31,7 +31,7 @@ fn is_zero(v: &V3) -> bool { *v == [0.0; 3] }
 fn is_one(v: &V3) -> bool { *v == [1.0; 3] }
 
 /// `forja.json`, na raiz do projeto.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Project {
     pub name: String,
@@ -60,7 +60,7 @@ fn is_pt(s: &String) -> bool { s == "pt" }
 pub enum Orientation { #[default] Portrait, Landscape }
 
 /// `scenes/<nome>.scene.json`
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
     #[serde(default)]
@@ -69,7 +69,7 @@ pub struct Scene {
     pub objects: Vec<GameObject>,
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct SceneSettings {
     pub gravity: V3,
@@ -88,7 +88,7 @@ impl Default for SceneSettings {
     }
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct GameObject {
     /// Nome unico na cena. Scripts e comandos usam este nome
@@ -115,7 +115,7 @@ pub struct GameObject {
 macro_rules! components {
     ($($(#[$m:meta])* $name:ident : $ty:ty),* $(,)?) => {
         /// Cada componente aparece no maximo uma vez por objeto.
-        #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default)]
+        #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
         #[serde(deny_unknown_fields)]
         pub struct Components {
             $($(#[$m])* #[serde(default, skip_serializing_if = "Option::is_none")] pub $name: Option<$ty>,)*
@@ -165,7 +165,7 @@ components! {
 #[serde(rename_all = "snake_case")]
 pub enum Shape { Box, Sphere, Capsule, Cylinder, Cone, Plane, Torus }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Mesh {
     pub shape: Shape,
@@ -187,7 +187,7 @@ pub struct Mesh {
 }
 fn rough() -> f32 { 0.7 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Model {
     pub path: String,
@@ -207,7 +207,7 @@ fn name_or_number<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Strin
     Ok(Option::<X>::deserialize(d)?.map(|x| match x { X::N(n) => n.to_string(), X::S(s) => s }))
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Sprite {
     pub image: String,
@@ -246,7 +246,7 @@ fn fps() -> f32 { 10.0 }
 impl Sprite { pub fn frames(&self) -> u32 { self.columns.max(1) * self.rows.max(1) } }
 
 /// Sequencia de quadros de uma imagem. Os quadros contam da esquerda para a direita e de cima para baixo, a partir de 0.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Frames {
     pub name: String,
@@ -256,7 +256,7 @@ pub struct Frames {
 impl Default for Frames { fn default() -> Self { Self { name: "andar".into(), from: 0, to: 0 } } }
 
 /// Mapa de blocos no plano XY. A posicao do objeto e o canto de cima, a esquerda; o mapa segue para a direita e para baixo.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Tilemap {
     /// Imagem com os blocos, lado a lado
@@ -315,7 +315,7 @@ impl Default for NavAgent {
 #[serde(rename_all = "snake_case")]
 pub enum LightKind { Directional, Point, Spot }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Light {
     pub kind: LightKind,
@@ -334,7 +334,7 @@ pub struct Light {
 fn range() -> f32 { 20.0 }
 fn angle() -> f32 { 45.0 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Camera {
     /// Graus na vertical
@@ -356,7 +356,7 @@ impl Default for Camera {
 #[serde(rename_all = "snake_case")]
 pub enum BodyKind { Dynamic, Static, Kinematic }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Rigidbody {
     pub kind: BodyKind,
@@ -379,7 +379,7 @@ pub struct Rigidbody {
 #[serde(rename_all = "snake_case")]
 pub enum Fit { Hull, Exact }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Collider {
     /// Sem este campo, usa a forma e o tamanho do mesh, ou o contorno do model
@@ -404,7 +404,7 @@ fn half() -> f32 { 0.5 }
 
 /// Junta entre este corpo e outro. Na cena, ponha os dois ja na posicao em que ficam presos.
 /// No script: attach(id, id2) prende, detach(id) solta e set_motor(id, velocidade) move.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Joint {
     pub kind: JointKind,
@@ -458,7 +458,7 @@ fn spring_damping() -> f32 { 0.3 }
 pub enum JointKind { Fixed, Hinge, Slider, Rope, Spring }
 
 /// Carro com suspensao. A frente e -Z. Use drive(id, acelerador, volante, freio) no script.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Vehicle {
     /// Rodas: objetos filhos sem colisor, na posicao em que ficam com o carro parado
@@ -499,7 +499,7 @@ fn travel() -> f32 { 0.2 }
 fn suspension_hz() -> f32 { 2.2 }
 fn suspension_damping() -> f32 { 0.6 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Wheel {
     /// id do objeto filho que aparece como roda
@@ -512,7 +512,7 @@ pub struct Wheel {
     pub drive: bool,
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Script {
     /// Caminho do arquivo .rhai
@@ -522,7 +522,7 @@ pub struct Script {
     pub params: BTreeMap<String, serde_json::Value>,
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Audio {
     /// .ogg ou .wav
@@ -533,7 +533,7 @@ pub struct Audio {
     pub looped: bool,
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Particles {
     /// Particulas por segundo. 0 = so quando o script chama emit(id, n)
@@ -549,7 +549,7 @@ pub struct Particles {
     pub color: String,
     pub emissive: f32,
 }
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Trail {
     /// Segundos ate sumir
@@ -612,7 +612,7 @@ pub fn ui_rect(anchor: Anchor, offset: [f32; 2], size: [f32; 2], screen: [f32; 2
     [l + f[0] * (screen[0] - l - r - w) + offset[0] * k, t + f[1] * (screen[1] - t - b - h) + offset[1] * k, w, h]
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Text {
     pub text: String,
@@ -628,7 +628,7 @@ pub struct Text {
 }
 fn font() -> f32 { 24.0 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Button {
     /// Nome lido em pressed(nome), just_pressed(nome)
@@ -650,7 +650,7 @@ pub struct Button {
 fn btn() -> [f32; 2] { [88.0, 88.0] }
 fn btn_color() -> String { "#2f6fedcc".into() }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Joystick {
     /// Nome lido em axis(nome). No computador responde a WASD e setas
@@ -665,7 +665,7 @@ pub struct Joystick {
 }
 fn joy() -> f32 { 130.0 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Bar {
     /// 0 a 1
@@ -692,7 +692,7 @@ pub fn parse_color(s: &str) -> Option<[f32; 4]> {
 }
 
 /// Uma mudanca feita com o jogo rodando.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct LiveEdit {
     pub frame: u32,
@@ -702,7 +702,7 @@ pub struct LiveEdit {
     pub remove: Vec<String>,
 }
 /// Roteiro de uma execucao automatica: entradas, capturas e verificacoes.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct RunPlan {
     /// Mudancas na cena com o jogo ja rodando, como no editor: nao reinicia nem grava em disco
@@ -740,7 +740,7 @@ impl Default for RunPlan {
     }
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]
 pub enum InputEvent {
     /// Toque real na tela; x e y de 0 a 1

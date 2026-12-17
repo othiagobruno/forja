@@ -1,6 +1,7 @@
 //! Historico do que mudou por fora do editor (IA pelo MCP, linha de comando).
-//! Uma linha JSON por mudanca em `.forja/history.jsonl`, com o antes e o depois, para ver e desfazer.
-use crate::{Scene, ops};
+//! Uma linha JSON por mudanca em `.forja/history.jsonl`, para ver e desfazer. Edicao de cena guarda
+//! so a diferenca nos dois sentidos (o Merge Patch do [`live`]); cena criada ou apagada guarda a cena.
+use crate::{Scene, live, ops};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use serde::de::IgnoredAny;
@@ -12,8 +13,8 @@ pub type Res<T> = Result<T, String>;
 pub const FILE: &str = ".forja/history.jsonl";
 /// Mudancas guardadas. O arquivo e enxugado quando passa do dobro.
 pub const KEEP: usize = 100;
-/// Tamanho maximo do arquivo: cada mudanca de cena guarda a cena inteira antes e depois. Passou
-/// disso, fica so o mais novo que cabe na metade.
+/// Tamanho maximo do arquivo (cena criada ou apagada guarda a cena inteira). Passou disso, fica so
+/// o mais novo que cabe na metade.
 pub const MAX_BYTES: u64 = 4 << 20;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -21,6 +22,9 @@ pub const MAX_BYTES: u64 = 4 << 20;
 pub enum Change {
     /// `before` ou `after` vazio = a cena nao existia
     Scene { scene: String, before: Option<Box<Scene>>, after: Option<Box<Scene>>, created: Vec<String>, changed: Vec<String>, removed: Vec<String> },
+    /// Cena que ja existia e continua existindo: so o que mudou. `redo` leva do antes ao depois,
+    /// `undo` volta. `after_hash` e a impressao da cena depois, para o desfazer saber se ela mudou.
+    SceneEdit { scene: String, redo: live::Change, undo: live::Change, after_hash: String, created: Vec<String>, changed: Vec<String>, removed: Vec<String> },
     /// `before` ou `after` vazio = o arquivo nao existia
     Script { path: String, before: Option<String>, after: Option<String> },
 }
@@ -36,6 +40,13 @@ pub struct Entry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub undoes: Option<u64>,
     pub change: Change,
+}
+
+impl Change {
+    /// Nome da cena, quando a mudanca e de cena.
+    pub fn scene(&self) -> Option<&str> {
+        match self { Change::Scene { scene, .. } | Change::SceneEdit { scene, .. } => Some(scene), Change::Script { .. } => None }
+    }
 }
 
 impl Entry {
@@ -80,6 +91,8 @@ impl From<&Entry> for Brief {
         let what = match &e.change {
             Change::Scene { scene, before, after, created, changed, removed } => What::Scene { scene: scene.clone(), new: before.is_none(), deleted: after.is_none(),
                 created: created.clone(), changed: changed.clone(), removed: removed.clone() },
+            Change::SceneEdit { scene, created, changed, removed, .. } => What::Scene { scene: scene.clone(), new: false, deleted: false,
+                created: created.clone(), changed: changed.clone(), removed: removed.clone() },
             Change::Script { path, before, after } => What::Script { path: path.clone(), new: before.is_none(), deleted: after.is_none() },
         };
         Brief { seq: e.seq, time: e.time, by: e.by.clone(), undoes: e.undoes, what }
@@ -108,6 +121,7 @@ fn brief_line(l: &str) -> Option<Brief> {
     let (new, deleted) = (c.before.is_none(), c.after.is_none());
     let what = match c.kind.as_str() {
         "scene" => What::Scene { scene: c.scene, new, deleted, created: c.created, changed: c.changed, removed: c.removed },
+        "scene_edit" => What::Scene { scene: c.scene, new: false, deleted: false, created: c.created, changed: c.changed, removed: c.removed },
         "script" => What::Script { path: c.path, new, deleted },
         _ => return None,
     };
@@ -129,10 +143,36 @@ pub fn get(root: &Path, seq: u64) -> Option<Entry> {
 
 fn now() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }
 
-/// Mudanca de cena, ou nada quando a cena ficou igual.
+/// Impressao da cena (FNV-1a do JSON), sem montar o texto na memoria.
+pub fn scene_hash(s: &Scene) -> String {
+    struct Fnv(u64);
+    impl Write for Fnv {
+        fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+            for x in b { self.0 = (self.0 ^ *x as u64).wrapping_mul(0x100000001b3); }
+            Ok(b.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
+    }
+    let mut h = Fnv(0xcbf29ce484222325);
+    serde_json::to_writer(&mut h, s).unwrap();
+    format!("{:016x}", h.0)
+}
+
+/// Mudanca de cena, ou nada quando a cena ficou igual. `created`, `changed` e `removed` dizem quais
+/// objetos a operacao tocou: so eles sao comparados (os removidos incluem os filhos). Listas vazias,
+/// ou que nao batem com o numero de objetos, fazem comparar a cena inteira.
 pub fn scene_change(scene: &str, before: Option<Scene>, after: &Scene, created: &[String], changed: &[String], removed: &[String]) -> Option<Change> {
-    if before.as_ref().is_some_and(|b| json!(b) == json!(after)) { return None; }
-    Some(Change::Scene { scene: scene.into(), before: before.map(Box::new), after: Some(Box::new(after.clone())), created: created.to_vec(), changed: changed.to_vec(), removed: removed.to_vec() })
+    let Some(before) = before else {
+        return Some(Change::Scene { scene: scene.into(), before: None, after: Some(Box::new(after.clone())), created: created.to_vec(), changed: changed.to_vec(), removed: removed.to_vec() });
+    };
+    let touched: Vec<String> = created.iter().chain(changed).chain(removed).cloned().collect();
+    let fits = !touched.is_empty() && before.objects.len() + created.len() == after.objects.len() + removed.len();
+    let (redo, undo) = if fits {
+        (live::Change::scene_diff_of(scene, &before, after, &touched)?, live::Change::scene_diff_of(scene, after, &before, &touched)?)
+    } else {
+        (live::Change::scene_diff(scene, &before, after)?, live::Change::scene_diff(scene, after, &before)?)
+    };
+    Some(Change::SceneEdit { scene: scene.into(), redo, undo, after_hash: scene_hash(after), created: created.to_vec(), changed: changed.to_vec(), removed: removed.to_vec() })
 }
 
 /// Mudanca de script, ou nada quando o texto ficou igual.
@@ -189,6 +229,15 @@ pub fn undo(root: &Path, seq: u64, by: &str) -> Res<Entry> {
             }
             // O desfazer inverte os papeis: o que foi criado sai, o que saiu volta.
             Change::Scene { scene, before: after, after: before, created: removed, changed, removed: created }
+        }
+        Change::SceneEdit { scene, redo, undo, after_hash, created, changed, removed } => {
+            let path = ops::scene_path(root, &scene)?;
+            if !path.exists() { return Err(format!("a cena '{scene}' {later}")); }
+            let mut s = ops::load_scene(root, &scene)?;
+            if scene_hash(&s) != after_hash { return Err(format!("a cena '{scene}' {later}")); }
+            undo.apply(&mut s)?;
+            ops::save_scene(root, &scene, &s)?;
+            Change::SceneEdit { scene, redo: undo, undo: redo, after_hash: scene_hash(&s), created: removed, changed, removed: created }
         }
         Change::Script { path, before, after } => {
             let p = ops::inside(root, &path)?;
@@ -394,18 +443,93 @@ mod tests {
     fn big_scenes_keep_the_file_small() {
         let root = project("bytes");
         let mut s = ops::load_scene(&root, "main").unwrap();
-        // ~200 KB por cena: 2 por linha passam do limite em poucas mudancas.
-        let objs: Vec<Value> = (0..1500).map(|i| json!({"id": format!("obj_{i:04}"), "position": [i, 1, 2], "tags": ["um_texto_comprido_para_pesar"]})).collect();
+        // Cena criada guarda a cena inteira: ~600 KB por linha passam do limite em poucas mudancas.
+        let objs: Vec<Value> = (0..4000).map(|i| json!({"id": format!("obj_{i:04}"), "position": [i, 1, 2], "tags": ["um_texto_comprido_para_pesar"]})).collect();
         ops::upsert(&mut s, &objs).unwrap();
         for i in 0..20 {
-            let before = s.clone();
-            ops::upsert(&mut s, &[json!({"id": "obj_0000", "position": [i, 0, 0]})]).unwrap();
-            record(&root, "mcp", None, scene_change("main", Some(before), &s, &[], &["obj_0000".into()], &[]).unwrap()).unwrap();
+            record(&root, "mcp", None, scene_change(&format!("fase{i}"), None, &s, &[], &[], &[]).unwrap()).unwrap();
             assert!(std::fs::metadata(root.join(FILE)).unwrap().len() <= MAX_BYTES, "passou do limite na mudanca {i}");
         }
         let b = briefs(&root);
         assert_eq!(b.last().unwrap().seq, 20, "a numeracao continua");
         assert!(b.len() >= 2 && b.len() < 20, "{}", b.len());
+    }
+    /// Custo de uma edicao pequena numa cena de 10 mil objetos (a meta da frente LEVE).
+    /// `cargo test -p forja_core --release medir_cena_grande -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn medir_cena_grande() {
+        let root = project("grande");
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        let objs: Vec<Value> = (0..10_000).map(|i| json!({"id": format!("obj_{i:05}"), "position": [i % 100, 0, i / 100],
+            "components": {"mesh": {"shape": "box"}}, "tags": ["chao"]})).collect();
+        ops::upsert(&mut s, &objs).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        let mut seq = 0;
+        let mut edit = std::time::Duration::ZERO;
+        for i in 0..10 {
+            let before = s.clone();
+            ops::upsert(&mut s, &[json!({"id": "obj_00042", "position": [i, 5, 0]})]).unwrap();
+            ops::save_scene(&root, "main", &s).unwrap();
+            let t = std::time::Instant::now();
+            seq = record(&root, "mcp", None, scene_change("main", Some(before), &s, &[], &["obj_00042".into()], &[]).unwrap()).unwrap();
+            edit += t.elapsed();
+        }
+        let edit = edit / 10;
+        let size = std::fs::metadata(root.join(FILE)).unwrap().len();
+        let lines = list(&root).len();
+        let t = std::time::Instant::now();
+        undo(&root, seq, "editor").unwrap();
+        let back = t.elapsed();
+        let t = std::time::Instant::now();
+        let n = timeline(&root).len();
+        let tl = t.elapsed();
+        println!("MEDIDA historico por edicao {edit:?} | arquivo {} KB em {lines} linhas ({} KB por edicao) | desfazer {back:?} | painel {n} itens {tl:?}",
+            size / 1024, size / 1024 / lines as u64);
+    }
+    #[test]
+    fn edits_keep_only_the_difference() {
+        let root = project("diff");
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        let objs: Vec<Value> = (0..1500).map(|i| json!({"id": format!("obj_{i:04}"), "position": [i, 1, 2], "tags": ["um_texto_comprido_para_pesar"]})).collect();
+        ops::upsert(&mut s, &objs).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        let start = json!(s);
+        let before = s.clone();
+        let removed = ops::remove(&mut s, &["obj_0003".into()]).unwrap();
+        let (created, changed) = ops::upsert(&mut s, &[json!({"id": "obj_0007", "position": [9, 9, 9], "tags": null}), json!({"id": "novo"})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        let after = json!(s);
+        let seq = record(&root, "mcp", None, scene_change("main", Some(before), &s, &created, &changed, &removed).unwrap()).unwrap();
+        let size = std::fs::metadata(root.join(FILE)).unwrap().len();
+        assert!(size < 2_000, "uma edicao pequena grava pouco: {size} bytes");
+        assert_eq!(briefs(&root)[0].json(), json!({"seq": 1, "time": briefs(&root)[0].time, "by": "mcp", "kind": "scene", "scene": "main",
+            "created": ["novo"], "changed": ["obj_0007"], "removed": ["obj_0003"]}));
+        let back = undo(&root, seq, "editor").unwrap();
+        assert_eq!(json!(ops::load_scene(&root, "main").unwrap()), start, "desfazer volta exatamente, ordem inclusive");
+        undo(&root, back.seq, "editor").unwrap();
+        assert_eq!(json!(ops::load_scene(&root, "main").unwrap()), after, "refazer tambem");
+        // Listas vazias: compara a cena inteira e ainda guarda so a diferenca.
+        let before = ops::load_scene(&root, "main").unwrap();
+        let mut s = before.clone();
+        s.objects[10].position = [0.0, 0.0, 7.0];
+        let Change::SceneEdit { redo, .. } = scene_change("main", Some(before), &s, &[], &[], &[]).unwrap() else { panic!() };
+        let id = s.objects[10].id.clone();
+        assert_eq!(redo, live::Change::Scene { scene: "main".into(), upsert: vec![json!({"id": id, "position": [0.0, 0.0, 7.0]})], remove: vec![], settings: None, order: None, place: Default::default() });
+    }
+    #[test]
+    fn old_lines_with_whole_scenes_still_work() {
+        let root = project("old");
+        let before = ops::load_scene(&root, "main").unwrap();
+        let mut s = before.clone();
+        ops::upsert(&mut s, &[json!({"id": "antigo"})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        // Formato de antes do 16/12: a cena inteira antes e depois.
+        let seq = record(&root, "mcp", None, Change::Scene { scene: "main".into(), before: Some(Box::new(before)), after: Some(Box::new(s)),
+            created: vec!["antigo".into()], changed: vec![], removed: vec![] }).unwrap();
+        assert!(matches!(&briefs(&root)[0].what, What::Scene { new: false, deleted: false, .. }));
+        undo(&root, seq, "editor").unwrap();
+        assert!(!has(&root, "antigo"));
     }
     #[test]
     fn keeps_only_recent() {

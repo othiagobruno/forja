@@ -1,6 +1,7 @@
 //! Forja: app de computador para criar e jogar, ao lado da IA.
 //! Este arquivo so monta o app; a logica fica em `app.rs` e cada parte da tela em `panels/`.
 mod app;
+mod delta;
 mod doc;
 mod ds;
 mod panels;

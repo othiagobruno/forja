@@ -98,11 +98,17 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
         s.settings = serde_json::from_value(v).map_err(|e| format!("settings: {e}"))?;
     }
     ops::save_scene(root, &e.scene, &s)?;
-    // Tempo real: o editor aberto recebe so o que mudou, sem esperar o disco.
+    // A diferenca e calculada uma vez, so nos objetos tocados: vai para o historico e para o tempo
+    // real (o editor aberto recebe so o que mudou, sem esperar o disco).
+    let change = history::scene_change(&e.scene, before, &s, &created, &changed, &removed);
     let empty = Scene { settings: Default::default(), objects: vec![] };
-    if let Some(c) = live::Change::scene_diff(&e.scene, before.as_ref().unwrap_or(&empty), &s) { live::net::send(root, by, c); }
+    match &change {
+        Some(history::Change::SceneEdit { redo, .. }) => live::net::send(root, by, redo.clone()),
+        Some(_) => if let Some(c) = live::Change::scene_diff(&e.scene, &empty, &s) { live::net::send(root, by, c) },
+        None => {}
+    }
     let mut out = json!({"created": created, "changed": changed, "removed": removed, "issues": validate(root, &s)});
-    record(root, by, history::scene_change(&e.scene, before, &s, &created, &changed, &removed), &mut out);
+    record(root, by, change, &mut out);
     Ok(out)
 }
 
@@ -167,7 +173,8 @@ pub fn undo(root: &Path, by: &str, seq: u64) -> Res {
     ops::load_project(root)?;
     let e = history::undo(root, seq, by)?;
     let mut out = e.brief();
-    if let history::Change::Scene { scene, .. } = &e.change && let Ok(s) = ops::load_scene(root, scene) { out["issues"] = json!(validate(root, &s)); }
+    if let history::Change::SceneEdit { redo, .. } = &e.change { live::net::send(root, by, redo.clone()); }
+    if let Some(scene) = e.change.scene() && let Ok(s) = ops::load_scene(root, scene) { out["issues"] = json!(validate(root, &s)); }
     Ok(out)
 }
 
@@ -314,7 +321,7 @@ mod tests {
         scene_edit(&root, "mcp", e).unwrap();
         let p = rx.recv_timeout(std::time::Duration::from_secs(1)).expect("patch da cena");
         assert_eq!(p.by, "mcp");
-        assert_eq!(p.change, live::Change::Scene { scene: "main".into(), upsert: vec![json!({"id": "moeda", "position": [1.0, 2.0, 3.0], "components": {}})], remove: vec![], settings: None, order: None });
+        assert_eq!(p.change, live::Change::Scene { scene: "main".into(), upsert: vec![json!({"id": "moeda", "position": [1.0, 2.0, 3.0], "components": {}})], remove: vec![], settings: None, order: None, place: Default::default() });
         script_write(&root, "mcp", "scripts/a.rhai", "fn on_start() {}\n").unwrap();
         let p = rx.recv_timeout(std::time::Duration::from_secs(1)).expect("patch do script");
         assert!(matches!(p.change, live::Change::Script { ref path, .. } if path == "scripts/a.rhai"));

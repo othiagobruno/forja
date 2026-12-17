@@ -10,13 +10,16 @@
 //! - `upsert` e JSON Merge Patch por objeto (o mesmo do MCP `scene_edit`): campo ausente = nao
 //!   mudou; `null` = campo removido, volta ao padrao; objeto com id novo = criado.
 //! - `remove` leva os ids pedidos. Os filhos vao junto (como em [`ops::remove`]).
-//! - `order` so vem quando a ordem dos objetos mudou: a lista completa de ids, na ordem nova.
+//! - `order` so vem quando a ordem dos objetos que ja existiam mudou: a lista completa de ids.
+//! - `place` so vem quando um objeto novo nao entra no fim: id -> posicao na lista (0 = primeiro).
+//!   Desfazer um "apagar" no meio de 10 mil objetos manda 1 posicao, nao 10 mil ids.
 pub mod net;
 
 use crate::{ops, Scene};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock, mpsc};
 
 /// O que mudou.
@@ -36,6 +39,9 @@ pub enum Change {
         settings: Option<Value>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         order: Option<Vec<String>>,
+        /// Posicao (0 = primeiro) de objetos novos que nao entram no fim.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        place: BTreeMap<String, usize>,
     },
     /// Script novo ou alterado, com o texto inteiro (scripts sao pequenos).
     Script { path: String, source: String },
@@ -75,34 +81,51 @@ impl Patch {
 
 impl Change {
     /// O patch de cena que leva `before` a `after`. `None` quando nada mudou.
-    pub fn scene_diff(scene: &str, before: &Scene, after: &Scene) -> Option<Change> {
-        let old: Vec<(&str, Value)> = before.objects.iter().map(|o| (o.id.as_str(), serde_json::to_value(o).unwrap())).collect();
-        let new_ids: Vec<&str> = after.objects.iter().map(|o| o.id.as_str()).collect();
+    pub fn scene_diff(scene: &str, before: &Scene, after: &Scene) -> Option<Change> { Self::diff_of(scene, before, after, None) }
+
+    /// Como [`Change::scene_diff`], mas so compara os objetos `ids` (os que a operacao tocou), as
+    /// configuracoes e a ordem. Numa cena de 10 mil objetos, mudar 1 nao serializa os outros.
+    /// Quem chama garante que os outros objetos nao mudaram.
+    pub fn scene_diff_of(scene: &str, before: &Scene, after: &Scene, ids: &[String]) -> Option<Change> {
+        Self::diff_of(scene, before, after, Some(&ids.iter().map(String::as_str).collect()))
+    }
+
+    fn diff_of(scene: &str, before: &Scene, after: &Scene, only: Option<&HashSet<&str>>) -> Option<Change> {
+        let look = |id: &str| only.is_none_or(|o| o.contains(id));
+        let old: HashMap<&str, &crate::GameObject> = before.objects.iter().filter(|o| look(&o.id)).map(|o| (o.id.as_str(), o)).collect();
         let mut upsert = vec![];
-        for o in &after.objects {
+        for o in after.objects.iter().filter(|o| look(&o.id)) {
             let v = serde_json::to_value(o).unwrap();
-            match old.iter().find(|(id, _)| *id == o.id) {
+            match old.get(o.id.as_str()) {
                 None => upsert.push(v),
-                Some((_, was)) => if let Some(Value::Object(mut d)) = diff(was, &v) {
+                Some(was) => if let Some(Value::Object(mut d)) = diff(&serde_json::to_value(was).unwrap(), &v) {
                     d.insert("id".into(), Value::String(o.id.clone()));
                     upsert.push(Value::Object(d));
                 },
             }
         }
-        let remove: Vec<String> = old.iter().filter(|(id, _)| !new_ids.contains(id)).map(|(id, _)| id.to_string()).collect();
+        let new_ids: Vec<&str> = after.objects.iter().map(|o| o.id.as_str()).collect();
+        let new_set: HashSet<&str> = new_ids.iter().copied().collect();
+        let old_ids: Vec<&str> = before.objects.iter().map(|o| o.id.as_str()).collect();
+        let old_set: HashSet<&str> = old_ids.iter().copied().collect();
+        let remove: Vec<String> = old_ids.iter().filter(|id| look(id) && !new_set.contains(*id)).map(|id| id.to_string()).collect();
         let settings = diff(&serde_json::to_value(&before.settings).unwrap(), &serde_json::to_value(&after.settings).unwrap());
-        // A ordem so importa entre os que ja existiam; os novos entram no fim, como no upsert.
-        let kept: Vec<&str> = old.iter().map(|(id, _)| *id).filter(|id| new_ids.contains(id)).collect();
-        let order = (new_ids.iter().filter(|id| kept.contains(id)).copied().collect::<Vec<_>>() != kept
-            || new_ids.iter().position(|id| !kept.contains(id)).is_some_and(|first_new| new_ids[first_new..].iter().any(|id| kept.contains(id))))
-            .then(|| new_ids.iter().map(|s| s.to_string()).collect());
-        if upsert.is_empty() && remove.is_empty() && settings.is_none() && order.is_none() { return None; }
-        Some(Change::Scene { scene: scene.into(), upsert, remove, settings, order })
+        // Os que ja existiam mudaram de ordem: lista inteira. Senao, os novos entram no fim (como no
+        // upsert), e so os que nao ficam no fim levam a posicao.
+        let kept_old = old_ids.iter().copied().filter(|id| new_set.contains(id));
+        let kept_new = new_ids.iter().copied().filter(|id| old_set.contains(id));
+        let order = (!kept_new.eq(kept_old)).then(|| new_ids.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        let mut place = BTreeMap::new();
+        if order.is_none() && new_ids.iter().position(|id| !old_set.contains(id)).is_some_and(|first| new_ids[first..].iter().any(|id| old_set.contains(id))) {
+            place = new_ids.iter().enumerate().filter(|(_, id)| !old_set.contains(*id)).map(|(i, id)| (id.to_string(), i)).collect();
+        }
+        if upsert.is_empty() && remove.is_empty() && settings.is_none() && order.is_none() && place.is_empty() { return None; }
+        Some(Change::Scene { scene: scene.into(), upsert, remove, settings, order, place })
     }
 
     /// Aplica um patch de cena. Tudo ou nada, como no MCP. Outros tipos nao mexem na cena.
     pub fn apply(&self, s: &mut Scene) -> ops::Res<()> {
-        let Change::Scene { upsert, remove, settings, order, .. } = self else { return Ok(()) };
+        let Change::Scene { upsert, remove, settings, order, place, .. } = self else { return Ok(()) };
         let mut w = s.clone();
         let gone: Vec<String> = remove.iter().filter(|id| w.objects.iter().any(|o| &o.id == *id)).cloned().collect();
         if !gone.is_empty() { ops::remove(&mut w, &gone)?; }
@@ -113,7 +136,15 @@ impl Change {
             w.settings = serde_json::from_value(v).map_err(|e| format!("settings: {e}"))?;
         }
         if let Some(ids) = order {
-            w.objects.sort_by_key(|o| ids.iter().position(|i| *i == o.id).unwrap_or(usize::MAX));
+            let at: HashMap<&str, usize> = ids.iter().enumerate().map(|(i, id)| (id.as_str(), i)).collect();
+            w.objects.sort_by_key(|o| at.get(o.id.as_str()).copied().unwrap_or(usize::MAX));
+        }
+        if !place.is_empty() {
+            // Tira os novos e devolve cada um na posicao, da menor para a maior.
+            let mut moved: Vec<(usize, crate::GameObject)> = vec![];
+            w.objects.retain(|o| match place.get(&o.id) { Some(i) => { moved.push((*i, o.clone())); false } None => true });
+            moved.sort_by_key(|m| m.0);
+            for (i, o) in moved { let i = i.min(w.objects.len()); w.objects.insert(i, o); }
         }
         *s = w;
         Ok(())
@@ -227,16 +258,29 @@ mod tests {
     }
 
     #[test]
+    fn diff_of_touched_objects_matches_the_full_diff() {
+        let a = scene(json!([{"id":"a"},{"id":"b","parent":"a"},{"id":"c","tags":["x"]},{"id":"d"}]));
+        let mut b = a.clone();
+        ops::remove(&mut b, &["a".into()]).unwrap();
+        ops::upsert(&mut b, &[json!({"id":"c","tags":null}), json!({"id":"e"})]).unwrap();
+        let ids: Vec<String> = ["a", "b", "c", "e"].map(String::from).to_vec();
+        assert_eq!(Change::scene_diff_of("main", &a, &b, &ids), Change::scene_diff("main", &a, &b));
+        let back = Change::scene_diff_of("main", &b, &a, &ids).unwrap();
+        back.apply(&mut b).unwrap();
+        assert_eq!(serde_json::to_value(&b).unwrap(), serde_json::to_value(&a).unwrap(), "o caminho de volta refaz a ordem");
+    }
+
+    #[test]
     fn apply_is_all_or_nothing() {
         let mut s = scene(json!([{"id":"a"}]));
-        let bad = Change::Scene { scene: "main".into(), upsert: vec![json!({"id":"a","position":"longe"})], remove: vec![], settings: None, order: None };
+        let bad = Change::Scene { scene: "main".into(), upsert: vec![json!({"id":"a","position":"longe"})], remove: vec![], settings: None, order: None, place: Default::default() };
         assert!(bad.apply(&mut s).is_err());
         assert_eq!(s.objects[0].position, [0.0; 3]);
     }
 
     #[test]
     fn line_format_round_trips() {
-        let p = Patch { seq: 3, at: 10, by: "mcp".into(), change: Change::Scene { scene: "main".into(), upsert: vec![json!({"id":"a"})], remove: vec!["b".into()], settings: None, order: None } };
+        let p = Patch { seq: 3, at: 10, by: "mcp".into(), change: Change::Scene { scene: "main".into(), upsert: vec![json!({"id":"a"})], remove: vec!["b".into()], settings: None, order: None, place: Default::default() } };
         let l = p.to_line();
         assert!(!l.contains('\n'));
         assert_eq!(l, r#"{"seq":3,"at":10,"by":"mcp","kind":"scene","scene":"main","upsert":[{"id":"a"}],"remove":["b"]}"#);

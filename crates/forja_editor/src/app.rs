@@ -241,6 +241,8 @@ pub fn redesenho_bevy(mut rr: MessageReader<bevy::window::RequestRedraw>, mut we
 /// celular). Sem isto o editor so veria a mudanca no proximo movimento do mouse.
 pub fn wake_on_hub(proxy: Res<bevy::winit::EventLoopProxyWrapper>) {
     let proxy = (**proxy).clone();
+    let p = std::sync::Mutex::new(proxy.clone());
+    let _ = crate::doc::WAKE.set(Box::new(move || { if let Ok(p) = p.lock() { let _ = p.send_event(bevy::winit::WinitUserEvent::WakeUp); } }));
     let rx = forja_core::live::Hub::global().subscribe("editor-acordar");
     std::thread::Builder::new().name("forja-acordar".into()).spawn(move || {
         let diag = std::env::var_os("FORJA_REDESENHO").is_some();

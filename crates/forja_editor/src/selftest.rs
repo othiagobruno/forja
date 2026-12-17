@@ -235,8 +235,10 @@ fn telas() -> Vec<Step> {
         ed.edit(|s| s.objects.iter_mut().find(|o| o.id == "player").unwrap().scale = [0.0, 1.0, 1.0]);
         ed.commit(true);
         ed.problems = true;
-        check(ed.doc.as_ref().is_some_and(|d| d.issues.iter().any(|i| i.code == "bad_scale")), || "o validador nao apontou bad_scale".into())
+        Ok(())
     }));
+    // A validacao roda em segundo plano (doc::recheck): o resultado chega em alguns quadros.
+    v.push(until("o validador aponta bad_scale", 10.0, |ed, _| ed.doc.as_ref().is_some_and(|d| d.issues.iter().any(|i| i.code == "bad_scale"))));
     v.extend(shot("15-problemas"));
     v.push(act("tirar o problema", |ed, _| { ed.step(true); ed.problems = false; ed.selected = None; Ok(()) }));
     v.push(act("painel IA", |ed, _| { ed.show_ai = true; Ok(()) }));
