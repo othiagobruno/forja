@@ -107,7 +107,9 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         let t0 = std::time::Instant::now();
         // Parado, em pausa ou com Montar tela: os itens de tela se escolhem, arrastam e mudam de tamanho aqui.
         let tela = super::telas::Tela { min: rect.min, k, size: [w, h] };
-        let itens = screen_items(ed, st, &tela);
+        let (itens, motor) = screen_items(ed, st, &tela);
+        let motor: Vec<(String, egui::Rect)> = motor.into_iter().map(|(id, r)| (id, tela.rect(r))).collect();
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("montar-tela-motor"), motor));
         // "Jogar aqui" so na tela vazia: em cima dos itens ele atrapalharia escolher.
         if ed.mode == Mode::Edit && itens.is_empty() {
             let t = egui::Rect::from_center_size(rect.center(), egui::vec2(160.0, 40.0));
@@ -135,25 +137,28 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     st.touch.write(TouchInput { phase, position: at, window: Entity::PLACEHOLDER, force: None, id: 1 });
 }
 
-/// Itens de tela dos objetos da cena que o motor esta mostrando, na ordem da cena (o ultimo fica por cima).
-/// O texto nao tem tamanho na cena: a caixa dele vem do que o motor desenhou (no da tela inteira -> filhos).
-fn screen_items(ed: &Ed, st: &Stage, tela: &super::telas::Tela) -> Vec<(String, Vec<super::telas::Peca>)> {
-    let Some(d) = &ed.doc else { return vec![] };
+/// Itens de tela dos objetos da cena que o motor esta mostrando, na ordem da cena (o ultimo fica por cima), e a
+/// caixa que o motor desenhou para cada um (pixels do aparelho; o autoteste confere com a conta do editor).
+/// O texto nao tem tamanho na cena: a caixa dele vem das letras que o motor desenhou (filhos do no dele).
+type Items = Vec<(String, Vec<super::telas::Peca>)>;
+fn screen_items(ed: &Ed, st: &Stage, tela: &super::telas::Tela) -> (Items, Vec<(String, [f32; 4])>) {
+    let Some(d) = &ed.doc else { return Default::default() };
     let caixa = |n: &ComputedNode, t: &UiGlobalTransform| { let (c, s) = (t.to_scale_angle_translation().2 * n.inverse_scale_factor, n.size * n.inverse_scale_factor); [c.x - s.x / 2.0, c.y - s.y / 2.0, s.x, s.y] };
     let junta = |a: Option<[f32; 4]>, b: [f32; 4]| Some(match a { None => b, Some(a) => { let (x, y) = (a[0].min(b[0]), a[1].min(b[1])); [x, y, (a[0] + a[2]).max(b[0] + b[2]) - x, (a[1] + a[3]).max(b[1] + b[3]) - y] } });
-    let mut vivos: std::collections::HashMap<&str, Option<[f32; 4]>> = Default::default();
+    // id -> (caixa das letras, caixa do motor)
+    let mut vivos: std::collections::HashMap<&str, (Option<[f32; 4]>, Option<[f32; 4]>)> = Default::default();
     for (own, n, t, vis, ch) in &st.ui_nodes {
-        if vis.is_some_and(|v| !v.get()) { continue; }
+        if vis.is_some_and(|v| !v.get()) || n.size.x <= 0.0 { continue; }
         let Ok((o, ..)) = st.things.get(own.0) else { continue };
         let Some(def) = d.scene.objects.iter().find(|x| x.id == o.def.id) else { continue };
-        let texto = vivos.entry(def.id.as_str()).or_default();
-        let b = caixa(n, t);
-        if b[2] >= tela.size[0] * 0.98 && b[3] >= tela.size[1] * 0.98 {
-            for c in ch.into_iter().flatten() { if let Ok((n, t)) = st.nodes.get(*c) && n.size.x > 0.0 { *texto = junta(*texto, caixa(n, t)); } }
-        }
+        let v = vivos.entry(def.id.as_str()).or_default();
+        if def.components.text.is_some() {
+            for c in ch.into_iter().flatten() { if let Ok((n, t)) = st.nodes.get(*c) && n.size.x > 0.0 { v.0 = junta(v.0, caixa(n, t)); } }
+        } else { v.1 = junta(v.1, caixa(n, t)); }
     }
     let pai = |id: &str| d.scene.objects.iter().find(|x| x.id == id).cloned();
-    d.scene.objects.iter().filter_map(|o| { let t = *vivos.get(o.id.as_str())?; let ps = super::telas::pecas(o, tela, &pai, t); (!ps.is_empty()).then(|| (o.id.clone(), ps)) }).collect()
+    let itens = d.scene.objects.iter().filter_map(|o| { let t = vivos.get(o.id.as_str())?.0; let ps = super::telas::pecas(o, tela, &pai, t); (!ps.is_empty()).then(|| (o.id.clone(), ps)) }).collect();
+    (itens, vivos.into_iter().filter_map(|(id, v)| Some((id.to_string(), v.1.or(v.0)?))).collect())
 }
 
 /// Canto da tela do aparelho, como num celular de verdade (nao e um raio de interface).

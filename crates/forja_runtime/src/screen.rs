@@ -147,7 +147,7 @@ fn nest(mut cmds: Commands, parts: Query<(Entity, &OwnedBy), (Without<ChildOf>, 
         while let Ok(Some(up)) = objs.get(e) {
             e = up.parent();
             let room = owns.get(e).ok().and_then(|o| o.iter().find_map(|x| kids.get(x).ok()?.iter().find(|k| inners.contains(*k))));
-            if let Some(room) = room { cmds.entity(p).insert(ChildOf(room)); break; }
+            if let Some(room) = room { cmds.entity(p).try_insert(ChildOf(room)); break; }
         }
     }
 }
