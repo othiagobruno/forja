@@ -95,10 +95,11 @@ impl Change {
         let old: HashMap<&str, &crate::GameObject> = before.objects.iter().filter(|o| look(&o.id)).map(|o| (o.id.as_str(), o)).collect();
         let mut upsert = vec![];
         for o in after.objects.iter().filter(|o| look(&o.id)) {
-            let v = serde_json::to_value(o).unwrap();
             match old.get(o.id.as_str()) {
-                None => upsert.push(v),
-                Some(was) => if let Some(Value::Object(mut d)) = diff(&serde_json::to_value(was).unwrap(), &v) {
+                None => upsert.push(serde_json::to_value(o).unwrap()),
+                // So quem mudou vira JSON: comparar os objetos direto e muito mais barato.
+                Some(was) if *was == o => {}
+                Some(was) => if let Some(Value::Object(mut d)) = diff(&serde_json::to_value(was).unwrap(), &serde_json::to_value(o).unwrap()) {
                     d.insert("id".into(), Value::String(o.id.clone()));
                     upsert.push(Value::Object(d));
                 },
@@ -127,7 +128,10 @@ impl Change {
     pub fn apply(&self, s: &mut Scene) -> ops::Res<()> {
         let Change::Scene { upsert, remove, settings, order, place, .. } = self else { return Ok(()) };
         let mut w = s.clone();
-        let gone: Vec<String> = remove.iter().filter(|id| w.objects.iter().any(|o| &o.id == *id)).cloned().collect();
+        let gone: Vec<String> = if remove.is_empty() { vec![] } else {
+            let all: HashSet<&str> = w.objects.iter().map(|o| o.id.as_str()).collect();
+            remove.iter().filter(|id| all.contains(id.as_str())).cloned().collect()
+        };
         if !gone.is_empty() { ops::remove(&mut w, &gone)?; }
         ops::upsert(&mut w, upsert)?;
         if let Some(p) = settings {

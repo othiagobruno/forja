@@ -1,6 +1,6 @@
 //! Verifica uma cena e explica cada problema com o conserto, para a IA corrigir sozinha.
 use crate::*;
-use std::{collections::{HashMap, HashSet}, path::Path};
+use std::{collections::{HashMap, HashSet}, path::Path, sync::{Arc, Mutex}};
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Issue {
@@ -16,6 +16,10 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     let mut out = vec![];
     let mut add = |level, code, object: &str, message: String, fix: &str| out.push(Issue { level, code, object: object.into(), message, fix: fix.into() });
     let parents: HashMap<&str, Option<&str>> = scene.objects.iter().map(|o| (o.id.as_str(), o.parent.as_deref())).collect();
+    let by_id: HashMap<&str, &GameObject> = scene.objects.iter().rev().map(|o| (o.id.as_str(), o)).collect();
+    // Muitos objetos dividem os mesmos arquivos: cada um e conferido uma vez so.
+    let (mut exists, mut scripts): (HashMap<&String, bool>, HashMap<&String, Arc<ScriptInfo>>) = Default::default();
+    let mut ground = None;
     let mut seen = HashSet::new();
     // (objeto, chave, onde): `@chave` na cena e `t("chave")` nos scripts.
     let mut keys: Vec<(String, String, String)> = crate::lang::scene_keys(scene).into_iter().map(|(id, k)| (id, k, String::new())).collect();
@@ -40,17 +44,16 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         for f in files.into_iter().flatten() {
             match ops::inside(root, f) {
                 Err(e) => add("error", "bad_path", id, e, "use um caminho relativo ao projeto"),
-                Ok(p) if !p.is_file() => add("error", "missing_file", id, format!("arquivo '{f}' nao existe"), "crie o arquivo ou corrija o caminho"),
-                Ok(p) if f.ends_with(".rhai") => if let Some(e) = script_error(&p) {
-                    add("error", "script_syntax", id, format!("{f}: {e}"), "corrija a linha indicada");
-                } else {
-                    let src = std::fs::read_to_string(&p).unwrap_or_default();
-                    for (code, line, col, m) in crate::rhai_lex::check(&src) {
-                        let (level, fix) = if code == "wrong_arity" { ("error", "corrija o numero de parametros") } else { ("warning", "corrija o nome da funcao") };
+                Ok(p) if !*exists.entry(f).or_insert_with(|| p.is_file()) => add("error", "missing_file", id, format!("arquivo '{f}' nao existe"), "crie o arquivo ou corrija o caminho"),
+                Ok(p) if f.ends_with(".rhai") => {
+                    let s = scripts.entry(f).or_insert_with(|| script_info(&p));
+                    if let Some(e) = &s.error { add("error", "script_syntax", id, format!("{f}: {e}"), "corrija a linha indicada"); continue; }
+                    for (code, line, col, m) in &s.checks {
+                        let (level, fix) = if *code == "wrong_arity" { ("error", "corrija o numero de parametros") } else { ("warning", "corrija o nome da funcao") };
                         add(level, code, id, format!("{f}:{line}:{col}: {m}"), fix);
                     }
-                    keys.extend(crate::lang::script_keys(&src).into_iter().map(|(k, line)| (id.to_string(), k, format!("{f}:{line}: "))));
-                },
+                    keys.extend(s.keys.iter().map(|(k, line)| (id.to_string(), k.clone(), format!("{f}:{line}: "))));
+                }
                 _ => {}
             }
         }
@@ -106,7 +109,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if c.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Static) { add("error", "nav_static", id, "nav_agent com corpo static nao anda".into(), "use kinematic ou dynamic"); }
             let flat = c.rigidbody.as_ref().is_some_and(|b| b.lock_2d);
             let still = |o: &GameObject| o.active && (o.components.tilemap.is_some() || o.components.collider.as_ref().is_some_and(|k| !k.sensor) && o.components.script.is_none() && o.components.rigidbody.as_ref().is_none_or(|b| b.kind == BodyKind::Static));
-            if !flat && !scene.objects.iter().any(still) { add("error", "nav_no_ground", id, "nao ha chao parado com collider para andar".into(), "ponha \"collider\": {} no chao, sem rigidbody ou com kind static"); }
+            if !flat && !*ground.get_or_insert_with(|| scene.objects.iter().any(still)) { add("error", "nav_no_ground", id, "nao ha chao parado com collider para andar".into(), "ponha \"collider\": {} no chao, sem rigidbody ou com kind static"); }
         }
         if let Some(t) = &c.trail && (t.lifetime <= 0.0 || t.width <= 0.0 || t.width_end < 0.0) {
             add("error", "trail_value", id, "valor invalido em trail".into(), "lifetime e width maiores que 0; width_end nao pode ser negativo");
@@ -114,7 +117,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         if let Some(j) = &c.joint {
             let moves = |o: &GameObject| o.components.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Dynamic);
             if c.rigidbody.is_none() { add("error", "joint_body", id, "joint precisa de corpo".into(), "adicione \"rigidbody\": {\"kind\": \"dynamic\"}"); }
-            let other = j.to.as_ref().map(|t| (t, scene.objects.iter().find(|x| &x.id == t)));
+            let other = j.to.as_ref().map(|t| (t, by_id.get(t.as_str()).copied()));
             match other {
                 Some((t, _)) if t == id => add("error", "joint_self", id, "joint preso em si mesmo".into(), "escolha outro objeto em to"),
                 Some((t, None)) => add("error", "missing_joint_target", id, format!("joint.to: '{t}' nao existe"), "corrija to, ou remova para prender no mundo"),
@@ -139,7 +142,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 add("error", "vehicle_value", id, "valor invalido em vehicle".into(), "wheel_radius, max_speed e suspension_hz maiores que 0; os outros nao podem ser negativos");
             }
             for w in &v.wheels {
-                match scene.objects.iter().find(|x| x.id == w.object) {
+                match by_id.get(w.object.as_str()).copied() {
                     None => add("error", "missing_wheel", id, format!("a roda '{}' nao existe", w.object), "crie o objeto da roda com parent no carro"),
                     Some(x) if x.parent.as_deref() != Some(id) => add("error", "wheel_parent", id, format!("a roda '{}' nao e filha do carro", w.object), "defina parent com o id do carro"),
                     Some(x) if x.components.collider.is_some() => add("warning", "wheel_collider", &x.id, "roda com collider atrapalha a suspensao".into(), "remova o collider da roda"),
@@ -171,6 +174,22 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         add("warning", "translation_missing", "", format!("faltam {} chaves em idiomas/{code}.json: {list}; aparece o texto em {}", miss.len(), langs.main), &format!("traduza as chaves em idiomas/{code}.json"));
     }
     out
+}
+
+/// O que a checagem de um script encontrou.
+struct ScriptInfo { src: String, error: Option<String>, checks: Vec<(&'static str, usize, usize, String)>, keys: Vec<(String, usize)> }
+/// Confere um script, ou devolve a resposta guardada se o texto e o mesmo: compilar e a parte cara, e o editor
+/// e a IA conferem o projeto a cada mudanca.
+fn script_info(p: &Path) -> Arc<ScriptInfo> {
+    static KNOWN: Mutex<Option<HashMap<std::path::PathBuf, Arc<ScriptInfo>>>> = Mutex::new(None);
+    let src = match std::fs::read_to_string(p) { Ok(s) => s, Err(e) => return Arc::new(ScriptInfo { src: String::new(), error: Some(e.to_string()), checks: vec![], keys: vec![] }) };
+    let known = || KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(i) = known().get_or_insert_default().get(p).filter(|i| i.src == src) { return i.clone(); }
+    let error = syntax_error(&src);
+    let (checks, keys) = if error.is_some() { (vec![], vec![]) } else { (crate::rhai_lex::check(&src), crate::lang::script_keys(&src)) };
+    let i = Arc::new(ScriptInfo { src, error, checks, keys });
+    known().get_or_insert_default().insert(p.into(), i.clone());
+    i
 }
 
 /// Erro de sintaxe de um script, com linha e coluna.

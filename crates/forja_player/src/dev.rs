@@ -90,7 +90,7 @@ fn live_scenes(world: &mut World) {
         let Change::Scene { scene, .. } = &p.change else { continue };
         let cur = world.resource::<forja_runtime::Current>();
         if *scene != cur.name { continue; }
-        let Some(mut s) = cur.scene.clone() else { continue };
+        let Some(mut s) = cur.scene.as_deref().cloned() else { continue };
         match p.change.apply(&mut s) {
             Ok(()) => { let a = forja_runtime::live::apply(world, s); info!("[celular] cena {scene}: {a:?}"); }
             Err(e) => forja_runtime::script::error(world, format!("Mudanca da cena {scene} nao aplicada no celular: {e}")),

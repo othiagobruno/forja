@@ -24,29 +24,42 @@ pub struct Applied {
 /// Componentes que mudam no lugar. Qualquer outro pede remontar o objeto.
 const IN_PLACE: [&str; 8] = ["tilemap", "nav_agent", "mesh", "light", "text", "button", "joystick", "bar"];
 
+/// O que esta montado e a cena parada do editor, sem nada que o jogo tenha mexido.
+#[derive(Resource, Default)]
+pub struct Still(pub bool);
+
 /// Aplica `new` sobre a cena em execucao. Sem cena montada, monta do zero.
-pub fn apply(world: &mut World, new: core::Scene) -> Applied {
+pub fn apply(world: &mut World, new: core::Scene) -> Applied { change(world, new, false) }
+/// Igual a `apply`, com a cena parada: cada objeto fica exatamente onde a cena diz.
+pub fn change(world: &mut World, new: core::Scene, still: bool) -> Applied {
     let Some(old) = world.resource::<Current>().scene.clone() else {
         spawn::scene(world, new.clone());
-        return Applied { added: spawn::live_objects(&new).into_iter().map(|o| o.id).collect(), ..default() };
+        return Applied { added: spawn::live_objects(&new).iter().map(|o| o.id.clone()).collect(), ..default() };
     };
+    let new = std::sync::Arc::new(new);
     let mut out = Applied::default();
-    let settings_changed = json(&old.settings) != json(&new.settings);
+    let settings_changed = old.settings != new.settings;
     if settings_changed { spawn::settings(world, &new.settings); }
-    let before: HashMap<String, GameObject> = spawn::live_objects(&old).into_iter().map(|o| (o.id.clone(), o)).collect();
+    let was = spawn::live_objects(&old);
+    let before: HashMap<&str, &std::borrow::Cow<GameObject>> = was.iter().map(|o| (o.id.as_str(), o)).collect();
     let after = spawn::live_objects(&new);
     let keep: HashSet<&str> = after.iter().map(|o| o.id.as_str()).collect();
     // Moldes e configuracao vem daqui (create() copia os moldes da cena atual).
     world.resource_mut::<Current>().scene = Some(new.clone());
 
-    let mut gone: Vec<&String> = before.keys().filter(|id| !keep.contains(id.as_str())).collect();
+    let mut gone: Vec<&str> = before.keys().copied().filter(|id| !keep.contains(id)).collect();
     gone.sort();
-    for id in gone { remove(world, id); out.removed.push(id.clone()); }
+    for id in gone { remove(world, id); out.removed.push(id.into()); }
 
     let mut rebuilt = HashSet::new();
     for o in &after {
-        let Some(prev) = before.get(&o.id) else { continue };
+        let Some(&prev) = before.get(o.id.as_str()) else { continue };
         let Some(e) = world.resource::<Index>().0.get(&o.id).copied() else { continue };
+        // Arrastar na tela mexe direto no objeto: parado, quem manda e sempre a cena.
+        if still && let Some(mut t) = world.get_mut::<Transform>(e) { let want = saved(o); if *t != want { *t = want; } }
+        // Quase todos: comparar direto e muito mais barato que abrir cada componente.
+        let same = prev == o;
+        if same && !(settings_changed && o.components.camera.is_some()) { continue; }
         let changed = changed_components(prev, o);
         // A camera guarda nevoa e bloom da configuracao da cena.
         let camera_settings = settings_changed && o.components.camera.is_some();
@@ -65,10 +78,10 @@ pub fn apply(world: &mut World, new: core::Scene) -> Applied {
             place(world, e, prev, o);
             if in_place.is_empty() { out.moved.push(o.id.clone()); }
         }
-        if let Some(mut obj) = world.get_mut::<Obj>(e) { obj.def = o.clone(); }
+        if let Some(mut obj) = world.get_mut::<Obj>(e) { obj.def = o.clone().into_owned(); }
     }
 
-    let fresh: Vec<&GameObject> = after.iter().filter(|o| !world.resource::<Index>().0.contains_key(&o.id)).collect();
+    let fresh: Vec<&GameObject> = after.iter().map(|o| &**o).filter(|o| !world.resource::<Index>().0.contains_key(&o.id)).collect();
     for o in &fresh { spawn::object(world, (*o).clone()); out.added.push(o.id.clone()); }
     for o in &fresh { spawn::link(world, o); }
     // Juntas por ultimo, com os dois lados ja no lugar: as novas, as remontadas e as que apontam para remontados.
@@ -148,10 +161,11 @@ fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
     fx::ui(world, e, c);
 }
 
+fn saved(o: &GameObject) -> Transform { Transform { translation: o.position.into(), rotation: spawn::rotation(o.rotation), scale: o.scale.into() } }
 /// Onde o objeto fica: o numero que a pessoa mudou vale, e os outros seguem como o jogo deixou.
 /// Assim, mudar a altura de um carro andando nao o leva de volta para a largada.
 fn pose(world: &World, e: Entity, prev: &GameObject, o: &GameObject) -> Transform {
-    let saved = Transform { translation: o.position.into(), rotation: spawn::rotation(o.rotation), scale: o.scale.into() };
+    let saved = saved(o);
     let Some(live) = world.get::<Transform>(e).filter(|_| prev.parent == o.parent) else { return saved };
     let mix = |live: Vec3, a: core::V3, b: core::V3| Vec3::from(std::array::from_fn::<f32, 3, _>(|i| if a[i] == b[i] { live[i] } else { b[i] }));
     Transform {
@@ -250,5 +264,39 @@ mod tests {
         let r = apply(&mut w, scene(serde_json::json!([{"id": "lamp", "components": {"light": {"kind": "spot", "intensity": 1000.0}}}])));
         assert_eq!(r.updated, vec!["lamp"]);
         assert!(w.get::<PointLight>(e).is_none() && w.get::<SpotLight>(e).is_some());
+    }
+
+    /// Editor parado: arrastar mexe no objeto sem avisar a cena. Desfazer tem de voltar ao lugar da cena.
+    #[test]
+    fn parado_o_objeto_volta_para_onde_a_cena_diz() {
+        let mut w = world();
+        change(&mut w, scene(base()), true);
+        let e = ent(&w, "box");
+        w.get_mut::<Transform>(e).unwrap().translation = Vec3::new(7.0, 7.0, 7.0);
+        let r = change(&mut w, scene(base()), true);
+        assert_eq!(r, Applied::default(), "a cena e a mesma: nada e remontado");
+        assert_eq!((ent(&w, "box"), w.get::<Transform>(e).unwrap().translation), (e, Vec3::new(0.0, 1.0, 0.0)));
+    }
+
+    /// Numa cena enorme, mudar um objeto nao pode custar o mesmo que montar a cena.
+    #[test]
+    fn mudar_um_de_dez_mil_mexe_so_nele() {
+        let mut w = world();
+        let objs = |x: f32| (0..10_000).map(|i| serde_json::json!({"id": format!("o{i}"), "position": [if i == 5000 { x } else { 0.0 }, 0, i], "components": {"mesh": {"shape": "box"}, "collider": {}}})).collect::<Vec<_>>();
+        let t = std::time::Instant::now();
+        change(&mut w, scene(objs(0.0).into()), true);
+        let (full, next) = (t.elapsed(), scene(objs(3.0).into()));
+        let t = std::time::Instant::now();
+        let r = change(&mut w, next, true);
+        println!("montar {full:?}, mudar um {:?}", t.elapsed());
+        assert_eq!((r.moved, r.updated.len() + r.rebuilt.len() + r.added.len() + r.removed.len()), (vec!["o5000".to_string()], 0));
+    }
+
+    /// Uma segunda camera nao desliga a primeira, nem montando do zero nem mudando ao vivo.
+    #[test]
+    fn so_a_primeira_camera_vale() {
+        let s = scene(serde_json::json!([{"id": "a", "components": {"camera": {}}}, {"id": "b", "components": {"camera": {}}}]));
+        let on: Vec<bool> = live_objects(&s).iter().map(|o| o.components.camera.is_some()).collect();
+        assert_eq!(on, [true, false]);
     }
 }

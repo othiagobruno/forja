@@ -182,7 +182,7 @@ fn look(world: &mut World, ed: &mut Ed) {
         if new.len() != ed.live.born.len() || new.iter().zip(&ed.live.born).any(|(a, b)| *a.0 != b.id) {
             ed.live.born = new.into_iter().filter_map(|(_, e)| world.get::<Obj>(*e)).map(|o| o.def.clone()).collect();
         }
-        ed.live.gone = live::live_objects(&d.scene).into_iter().map(|o| o.id).filter(|id| !ix.contains_key(id)).collect();
+        ed.live.gone = live::live_objects(&d.scene).iter().map(|o| o.id.clone()).filter(|id| !ix.contains_key(id)).collect();
         // O jogo destruiu o selecionado: a selecao sobe para o grupo dele, ou sai.
         while let Some(id) = ed.selected.clone() && (ed.live.gone.contains(&id) || id.contains('#') && !ix.contains_key(&id)) {
             ed.selected = d.scene.objects.iter().find(|o| o.id == id).and_then(|o| o.parent.clone());

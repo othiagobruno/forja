@@ -60,7 +60,7 @@ pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool {
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![] })
         .add_systems(First, inject)
         .init_resource::<Timing>()
-        .add_systems(FixedUpdate, (script_start.before(script::run), script_end.after(script::run)))
+        .add_systems(FixedUpdate, (script_start.before(script::snapshot), script_end.after(script::run)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
         .add_systems(Last, step);
     app.run().is_success()
@@ -122,7 +122,7 @@ fn step(world: &mut World) {
             }
         }
         for e in a.plan.edits.iter().filter(|e| e.frame == t) {
-            let Some(mut s) = world.resource::<Current>().scene.clone() else { continue };
+            let Some(mut s) = world.resource::<Current>().scene.as_deref().cloned() else { continue };
             if let Err(m) = core::ops::upsert(&mut s, &e.upsert).and_then(|_| core::ops::remove(&mut s, &e.remove)) { script::error(world, format!("edits: {m}")); continue; }
             live::apply(world, s);
         }

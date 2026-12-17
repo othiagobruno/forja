@@ -6,9 +6,12 @@ use std::{collections::{BTreeMap, BTreeSet, HashSet}, sync::{Arc, Mutex}};
 type R<T> = Result<T, Box<EvalAltResult>>;
 
 #[derive(Clone, Default)]
-pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, grounded: bool, tags: Vec<String>, parent: Option<Transform>, anim: Option<String>, alpha: Option<f32>, going: Option<bool>,
-    /// Passo em que o objeto foi visto pela ultima vez
-    seen: u64 }
+pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, /// Passo em que o chao foi conferido, e o resultado
+    grounded: (u64, bool), tags: Vec<String>, parent: Option<Transform>, anim: Option<String>, alpha: Option<f32>, going: Option<bool>,
+    /// Vazio enquanto create() ainda nao virou entidade
+    entity: Option<Entity>,
+    /// Um script usou este objeto: ele e relido no proximo passo
+    used: bool }
 impl State {
     fn world(&self) -> Transform { let t = Transform { translation: self.pos, rotation: spawn::rotation(self.rot.into()), scale: self.scale }; self.parent.map_or(t, |p| p * t) }
     /// No mundo, mesmo que o objeto seja filho de outro.
@@ -26,7 +29,13 @@ enum Cmd {
 /// Estado partilhado entre o motor e as funcoes de script.
 #[derive(Default)]
 pub struct Shared {
-    pub objs: BTreeMap<String, State>,
+    pub objs: HashMap<String, State>,
+    /// Quem tem cada etiqueta, em ordem de nome.
+    tagged: HashMap<String, BTreeSet<String>>,
+    /// Objetos que um script usou desde a ultima leitura.
+    used: Vec<Entity>,
+    /// Ler tudo de novo no proximo passo.
+    all: bool,
     pub vars: Map,
     pub saves: BTreeMap<String, serde_json::Value>,
     saves_dirty: bool,
@@ -34,7 +43,7 @@ pub struct Shared {
     held: BTreeSet<String>, just: BTreeSet<String>, axes: BTreeMap<String, Vec2>, touch: Option<Vec2>,
     time: f32,
     /// Script que esta rodando agora, e as chamadas marcadas de cada objeto.
-    current: Option<(String, Arc<AST>)>,
+    current: Option<(String, Arc<Code>)>,
     timers: BTreeMap<String, Vec<Timer>>,
     step: u64,
     pub rng: u64,
@@ -66,7 +75,16 @@ impl Shared {
         z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
         ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
     }
-    fn obj(&mut self, id: &str) -> R<&mut State> { self.objs.get_mut(id).ok_or_else(|| format!("objeto '{id}' nao existe").into()) }
+    fn obj(&mut self, id: &str) -> R<&mut State> {
+        let o = self.objs.get_mut(id).ok_or_else(|| format!("objeto '{id}' nao existe"))?;
+        if !std::mem::replace(&mut o.used, true) && let Some(e) = o.entity { self.used.push(e); }
+        Ok(o)
+    }
+    fn drop_obj(&mut self, id: &str) -> bool {
+        let Some(o) = self.objs.remove(id) else { return false };
+        for t in &o.tags { if let Some(v) = self.tagged.get_mut(t) { v.remove(id); } }
+        true
+    }
     fn map(&mut self, id: &str) -> R<&mut tilemap::Live> { self.obj(id)?; self.maps.get_mut(id).ok_or_else(|| format!("'{id}' nao tem tilemap").into()) }
     fn go(&mut self, id: &str, g: nav::Goal, speed: Option<f32>) -> R<()> {
         let o = self.obj(id)?;
@@ -85,7 +103,7 @@ impl Shared {
     /// Lista de chamadas do script atual, depois de conferir que a funcao existe nele.
     fn timers(&mut self, f: &str) -> R<&mut Vec<Timer>> {
         let Some((id, ast)) = &self.current else { return Err("after e every so funcionam dentro de um script".into()) };
-        if !ast.iter_functions().any(|d| d.name == f && d.params.is_empty()) { return Err(format!("este script nao tem a funcao '{f}' sem parametros").into()); }
+        if !ast.has(f, 0) { return Err(format!("este script nao tem a funcao '{f}' sem parametros").into()); }
         let v = self.timers.entry(id.clone()).or_default();
         if v.len() >= 100 { return Err("mais de 100 chamadas marcadas no mesmo objeto; after dentro de on_update marca uma nova a cada passo".into()); }
         Ok(v)
@@ -106,9 +124,20 @@ impl Shared {
     pub fn error(&mut self, m: String) { if !self.errors.contains(&m) && self.errors.len() < 100 { bevy::log::error!("{m}"); self.errors.push(m); } }
 }
 
-struct Inst { id: String, path: String, ast: Arc<AST>, this: Dynamic, started: bool }
+/// Script compilado e os nomes das funcoes dele: perguntar ao Rhai a cada chamada monta a lista inteira de novo.
+pub struct Code { ast: AST, fns: HashMap<String, Vec<usize>> }
+impl Code {
+    fn new(ast: AST) -> Arc<Self> {
+        let mut fns: HashMap<String, Vec<usize>> = default();
+        for f in ast.iter_functions() { fns.entry(f.name.into()).or_default().push(f.params.len()); }
+        Arc::new(Self { ast, fns })
+    }
+    fn has(&self, name: &str, args: usize) -> bool { self.fns.get(name).is_some_and(|v| v.contains(&args)) }
+}
+
+struct Inst { id: String, path: String, ast: Arc<Code>, this: Dynamic, started: bool }
 #[derive(Resource)]
-pub struct Scripts { engine: Arc<Engine>, pub shared: Arc<Mutex<Shared>>, list: Vec<Inst>, asts: HashMap<String, Arc<AST>> }
+pub struct Scripts { engine: Arc<Engine>, pub shared: Arc<Mutex<Shared>>, list: Vec<Inst>, asts: HashMap<String, Arc<Code>> }
 #[derive(Resource, Default)]
 struct Contacts(Vec<(Entity, Entity)>);
 
@@ -116,7 +145,7 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
-    with(world, |s| { s.objs.clear(); s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.maps.clear(); s.reached.clear(); });
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.maps.clear(); s.reached.clear(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -131,11 +160,11 @@ pub fn restart(world: &mut World) {
 pub fn plugin(app: &mut App) {
     let shared = Arc::new(Mutex::new(Shared { rng: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1), ..default() }));
     app.insert_resource(Scripts { engine: Arc::new(engine(shared.clone(), &mut vec![])), shared, list: vec![], asts: default() })
-        .init_resource::<Contacts>()
+        .init_resource::<Contacts>().init_resource::<Gone>()
         .insert_resource(LiveScripts(Mutex::new(core::live::Hub::global().subscribe("jogo-scripts"))))
         .add_systems(Update, live_scripts)
         .add_systems(Startup, load_saves)
-        .add_systems(FixedUpdate, (contacts, ground, run).chain().run_if(running));
+        .add_systems(FixedUpdate, (contacts, snapshot, run).chain().run_if(running));
 }
 
 fn num(v: &Dynamic) -> R<f32> {
@@ -180,7 +209,13 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_velocity", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?.vel = v3(&x, &y, &z)?; s.cmds.push(Cmd::Vel(id.into())); Ok(()) });
     f!("set_spin", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Spin(id.into(), v3(&x, &y, &z)? * std::f32::consts::PI / 180.0)); Ok(()) });
     f!("impulse", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Impulse(id.into(), v3(&x, &y, &z)?)); Ok(()) });
-    f!("grounded", |s, id: &str| -> bool { Ok(s.obj(id)?.grounded) });
+    f!("grounded", |s, id: &str| -> bool {
+        // So custa para quem pergunta, e uma vez por passo.
+        let step = s.step;
+        let o = s.obj(id)?;
+        if o.grounded.0 != step { o.grounded = (step, ray::grounded(id)); }
+        Ok(o.grounded.1)
+    });
     f!("drive", |s, id: &str, throttle: Dynamic, steer: Dynamic, brake: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Drive(id.into(), v3(&throttle, &steer, &brake)?)); Ok(()) });
     f!("attach", |s, id: &str, to: &str| -> () { s.obj(id)?; s.obj(to)?; s.cmds.push(Cmd::Attach(id.into(), to.into())); Ok(()) });
     f!("detach", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Detach(id.into())); Ok(()) });
@@ -207,7 +242,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("nearby", |s, id: &str, max: Dynamic| -> Array {
         let (p, max) = (s.obj(id)?.at(), num(&max)?);
         let mut v: Vec<_> = s.objs.iter().filter(|(k, _)| *k != id).map(|(k, o)| (o.at().distance(p), k)).filter(|(d, _)| *d <= max).collect();
-        v.sort_by(|a, b| a.0.total_cmp(&b.0));
+        v.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(b.1)));
         Ok(v.into_iter().map(|(_, k)| k.clone().into()).collect())
     });
     f!("after", |s, secs: Dynamic, f: &str| -> () { let left = num(&secs)?; s.timers(f)?.push(Timer { f: f.into(), left, every: None }); Ok(()) });
@@ -249,9 +284,9 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("stop", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Stop(id.into())); Ok(()) });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
-    f!("find_tag", |s, tag: &str| -> Array { Ok(s.objs.iter().filter(|(_, o)| o.tags.iter().any(|t| t == tag)).map(|(k, _)| k.clone().into()).collect()) });
+    f!("find_tag", |s, tag: &str| -> Array { Ok(s.tagged.get(tag).into_iter().flatten().map(|k| k.clone().into()).collect()) });
     f!("distance", |s, a: &str, b: &str| -> f32 { let p = s.obj(a)?.at(); Ok(p.distance(s.obj(b)?.at())) });
-    f!("destroy", |s, id: &str| -> () { if s.objs.remove(id).is_some() { s.cmds.push(Cmd::Destroy(id.into())); } Ok(()) });
+    f!("destroy", |s, id: &str| -> () { if s.drop_obj(id) { s.cmds.push(Cmd::Destroy(id.into())); } Ok(()) });
     f!("create", |s, t: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> String {
         if !s.templates.contains(t) { return Err(format!("molde '{t}' nao existe na cena").into()); }
         let p = v3(&x, &y, &z)?;
@@ -335,7 +370,7 @@ pub fn attach(world: &mut World, id: &str, s: &core::Script) {
         };
         let Some(src) = src else { error(world, format!("script '{}' nao carregou", s.path)); return };
         match world.resource::<Scripts>().engine.compile(src) {
-            Ok(a) => { let a = Arc::new(a); world.resource_mut::<Scripts>().asts.insert(s.path.clone(), a.clone()); a }
+            Ok(a) => { let a = Code::new(a); world.resource_mut::<Scripts>().asts.insert(s.path.clone(), a.clone()); a }
             Err(e) => { error(world, format!("{}: {}", s.path, core::validate::parse_error(&e))); return }
         }
     } };
@@ -370,14 +405,14 @@ pub fn refresh_templates(world: &World) { if let Some(sc) = world.get_resource::
 pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String> {
     let engine = world.resource::<Scripts>().engine.clone();
     let ast = match engine.compile(src) {
-        Ok(a) => Arc::new(a),
+        Ok(a) => Code::new(a),
         Err(e) => { let m = format!("{path}: {} (o jogo segue com a versao anterior)", core::validate::parse_error(&e)); error(world, m.clone()); return Err(m) }
     };
     let sh = world.resource::<Scripts>().shared.clone();
     let mut sc = world.resource_mut::<Scripts>();
     // Sem cache antigo: um objeto criado depois (spawn) ja nasce com a versao nova.
     sc.asts.insert(path.into(), ast.clone());
-    let has_reload = ast.iter_functions().any(|d| d.name == "on_reload" && d.params.is_empty());
+    let has_reload = ast.has("on_reload", 0);
     let mut n = 0;
     for inst in sc.list.iter_mut().filter(|i| i.path == path) {
         inst.ast = ast.clone();
@@ -385,7 +420,7 @@ pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String>
         if !has_reload || !inst.started { continue; }
         sh.lock().unwrap().current = Some((inst.id.clone(), ast.clone()));
         let opt = CallFnOptions::new().eval_ast(false).bind_this_ptr(&mut inst.this);
-        if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast, "on_reload", ()) {
+        if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast.ast, "on_reload", ()) {
             sh.lock().unwrap().error(format!("{} ({}) em on_reload: {}", inst.path, inst.id, core::validate::runtime_error(&e)));
         }
     }
@@ -423,7 +458,7 @@ const BOT: &str = "@bot";
 pub fn attach_bot(world: &mut World, src: &str) {
     let ast = world.resource::<Scripts>().engine.compile(src);
     match ast {
-        Ok(a) => world.resource_mut::<Scripts>().list.push(Inst { id: BOT.into(), path: "bot".into(), ast: Arc::new(a), this: Map::new().into(), started: false }),
+        Ok(a) => world.resource_mut::<Scripts>().list.push(Inst { id: BOT.into(), path: "bot".into(), ast: Code::new(a), this: Map::new().into(), started: false }),
         Err(e) => error(world, format!("bot: {e}")),
     }
 }
@@ -433,54 +468,60 @@ fn contacts(mut r: MessageReader<CollisionStart>, mut c: ResMut<Contacts>) {
     c.0.extend(r.read().map(|e| (e.body1.unwrap_or(e.collider1), e.body2.unwrap_or(e.collider2))));
 }
 
-type Feet<'a> = (Entity, &'a Obj, &'a Transform, Option<&'a vehicle::Vehicle>, Option<&'a ColliderAabb>);
-fn ground(q: Query<Feet, With<RigidBody>>, space: SpatialQuery, sensors: Query<(), With<Sensor>>, sc: Res<Scripts>) {
-    for (e, o, t, car, aabb) in &q {
-        let c = &o.def.components;
-        if c.script.is_none() { continue; }
-        // Meio, meia altura e raio do pe. Forma tirada do modelo: vale a caixa em volta dela.
-        let (mid, half, r) = match (spawn::collider_shape(c), aabb) {
-            (Some((shape, size)), _) => {
-                let ball = shape == core::Shape::Sphere;
-                (t.translation, if ball { size[0] } else { size[1] } * t.scale.y / 2.0, if ball { size[0] } else { size[0].min(size[2]) } * t.scale.x.min(t.scale.z) / 2.0)
-            }
-            (None, Some(b)) => { let h = (b.max - b.min) / 2.0; ((b.min + b.max) / 2.0, h.y, h.x.min(h.z)) }
-            _ => continue,
-        };
-        // Centro e quatro pontos em volta: na beirada da plataforma o centro ja esta no ar, mas o pe ainda apoia.
-        let r = r * 0.7;
-        let filter = SpatialQueryFilter::from_excluded_entities([e]);
-        let hit = if let Some(car) = car { car.contacts > 0 } else {
-            [Vec3::ZERO, Vec3::X * r, Vec3::NEG_X * r, Vec3::Z * r, Vec3::NEG_Z * r].into_iter()
-                .any(|o| space.cast_ray_predicate(mid + o, Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some())
-        };
-        if let Some(s) = sc.shared.lock().unwrap().objs.get_mut(&o.def.id) { s.grounded = hit; }
-    }
+/// Objetos que sairam do jogo desde o ultimo passo.
+#[derive(Resource, Default)]
+pub struct Gone(Vec<(Entity, String)>);
+/// Chamado quando um objeto deixa de existir, por qualquer caminho.
+pub fn gone(mut w: bevy::ecs::world::DeferredWorld, c: bevy::ecs::lifecycle::HookContext) {
+    let Some(id) = w.get::<Obj>(c.entity).map(|o| o.def.id.clone()) else { return };
+    if let Some(mut g) = w.get_resource_mut::<Gone>() { g.0.push((c.entity, id)); }
 }
 
-fn snapshot(world: &mut World) {
-    let sh = world.resource::<Scripts>().shared.clone();
-    let mut q = world.query::<(&Obj, &Transform, Option<&LinearVelocity>, Option<&ChildOf>, Option<&anim::Anim>, Option<&fade::Opacity>, Option<&nav::Agent>)>();
-    let mut s = sh.lock().unwrap();
+type Seen<'a> = (Entity, &'a Obj, &'a Transform, Option<&'a LinearVelocity>, Option<&'a ChildOf>, Option<&'a anim::Anim>, Option<&'a fade::Opacity>, Option<&'a nav::Agent>);
+type Moved = (With<Obj>, Or<(Changed<Obj>, Changed<Transform>, Changed<LinearVelocity>, Changed<ChildOf>, Changed<anim::Anim>, Changed<fade::Opacity>, Changed<nav::Agent>)>);
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct Lost<'w, 's> { a: RemovedComponents<'w, 's, LinearVelocity>, b: RemovedComponents<'w, 's, ChildOf>, c: RemovedComponents<'w, 's, anim::Anim>, d: RemovedComponents<'w, 's, fade::Opacity>, e: RemovedComponents<'w, 's, nav::Agent> }
+
+/// Atualiza o que os scripts enxergam. So le quem mudou desde o ultimo passo: objeto parado nao custa nada,
+/// e uma cena com milhares deles roda como uma pequena.
+#[allow(clippy::too_many_arguments)] // sistema do Bevy
+pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut gone: ResMut<Gone>, all: Query<Seen>, moved: Query<Entity, Moved>, kids: Query<&Children>, ups: Query<(&Transform, Option<&ChildOf>)>, mut lost: Lost) {
+    let mut s = sc.shared.lock().unwrap();
     let s = &mut *s;
     s.step += 1;
-    for (o, t, v, up, an, op, go) in q.iter(world) {
-        let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ);
-        // Quem ja estava na lista e atualizado no lugar: quase nada e copiado por passo.
+    for (e, id) in gone.0.drain(..) { if s.objs.get(&id).is_some_and(|o| o.entity == Some(e)) { s.drop_obj(&id); } }
+    let mut todo = std::mem::take(&mut s.used);
+    todo.extend(lost.a.read().chain(lost.b.read()).chain(lost.c.read()).chain(lost.d.read()).chain(lost.e.read()));
+    if std::mem::take(&mut s.all) { todo.extend(all.iter().map(|x| x.0)); }
+    else {
+        // Quem esta dentro de um objeto que andou tambem mudou de lugar no mundo.
+        for e in &moved { todo.push(e); if kids.contains(e) { todo.extend(kids.iter_descendants(e)); } }
+    }
+    let pose = |e: Entity| {
+        let mut t = Transform::IDENTITY;
+        let mut at = Some(e);
+        while let Some((l, up)) = at.and_then(|e| ups.get(e).ok()) { t = *l * t; at = up.map(|u| u.parent()); }
+        t
+    };
+    for e in todo {
+        let Ok((e, o, t, v, up, an, op, go)) = all.get(e) else { continue };
         if !s.objs.contains_key(&o.def.id) { s.objs.insert(o.def.id.clone(), State::default()); }
         let n = s.objs.get_mut(&o.def.id).expect("acabou de entrar");
-        (n.pos, n.rot, n.scale, n.seen) = (t.translation, Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, t.scale, s.step);
+        let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ);
+        (n.entity, n.used) = (Some(e), false);
+        (n.pos, n.rot, n.scale) = (t.translation, Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, t.scale);
         n.vel = v.map(|v| v.0).unwrap_or_default();
-        n.parent = up.map(|p| joint::pose(world, p.parent()));
+        n.parent = up.map(|p| pose(p.parent()));
         n.alpha = op.map(|a| a.0);
         n.going = go.map(|g| g.going());
-        if n.tags != o.def.tags { n.tags.clone_from(&o.def.tags); }
         match (&mut n.anim, an) { (Some(n), Some(a)) => if *n != a.name { n.clone_from(&a.name); }, (n, a) => *n = a.map(|a| a.name.clone()) }
+        if n.tags != o.def.tags {
+            for t in std::mem::replace(&mut n.tags, o.def.tags.clone()) { if let Some(v) = s.tagged.get_mut(&t) { v.remove(&o.def.id); } }
+            for t in &o.def.tags { s.tagged.entry(t.clone()).or_default().insert(o.def.id.clone()); }
+        }
     }
-    let now = s.step;
-    s.objs.retain(|_, o| o.seen == now);
-    s.time += world.resource::<Time<Fixed>>().timestep().as_secs_f32();
-    if s.templates.is_empty() && let Some(c) = &world.resource::<Current>().scene { s.templates = c.objects.iter().map(|o| o.id.clone()).collect(); }
+    s.time += time.timestep().as_secs_f32();
+    if s.templates.is_empty() && let Some(c) = &cur.scene { s.templates = c.objects.iter().map(|o| o.id.clone()).collect(); }
 }
 
 /// O que foi tocado na cena: lanca um raio da camera para cada toque.
@@ -517,7 +558,6 @@ fn due(s: &mut Shared, id: &str, dt: f32) -> Vec<String> {
 }
 
 pub fn run(world: &mut World) {
-    snapshot(world);
     let (taps, screen) = (std::mem::take(&mut world.resource_mut::<Input>().taps), world.resource::<Screen>().0);
     let taps = tapped(world, taps);
     let sh = world.resource::<Scripts>().shared.clone();
@@ -533,6 +573,11 @@ pub fn run(world: &mut World) {
     let name = |e: Entity| world.get::<Obj>(e).map(|o| o.def.id.clone());
     let pairs: Vec<(String, String)> = pairs.into_iter().filter_map(|(a, b)| Some((name(a)?, name(b)?))).collect();
     sh.lock().unwrap().contacts += pairs.len();
+    let mut touching: HashMap<&str, Vec<&str>> = default();
+    for (a, b) in &pairs {
+        touching.entry(a).or_default().push(b);
+        if a != b { touching.entry(b).or_default().push(a); }
+    }
 
     // Quem recebe o fim da animacao e o objeto e tambem os grupos onde ele esta.
     let ended: Vec<(Vec<String>, String)> = { let v = std::mem::take(&mut sh.lock().unwrap().ended); v.into_iter().map(|(id, n)| (groups(world, id), n)).collect() };
@@ -552,9 +597,9 @@ pub fn run(world: &mut World) {
             due(&mut s, &inst.id, dt)
         };
         let call = |inst: &mut Inst, f: &str, args: Vec<Dynamic>| {
-            if !ast.iter_functions().any(|d| d.name == f && d.params.len() == args.len()) { return; }
+            if !ast.has(f, args.len()) { return; }
             let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
-            if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast, f, args) {
+            if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast.ast, f, args) {
                 let e = core::validate::runtime_error(&e);
                 sh.lock().unwrap().error(format!("{} ({}) em {f}: {e}", inst.path, inst.id));
             }
@@ -563,9 +608,8 @@ pub fn run(world: &mut World) {
         for f in due { if alive(&inst.id) { call(inst, &f, vec![]); } }
         if !alive(&inst.id) { continue; }
         call(inst, "on_update", vec![dt.into()]);
-        for (a, b) in &pairs {
-            let other = if *a == inst.id { b } else if *b == inst.id { a } else { continue };
-            if alive(&inst.id) { call(inst, "on_collision", vec![other.clone().into()]); }
+        for other in touching.get(inst.id.as_str()).into_iter().flatten() {
+            if alive(&inst.id) { call(inst, "on_collision", vec![other.to_string().into()]); }
         }
         for (ids, n) in &ended { if ids.contains(&inst.id) && alive(&inst.id) { call(inst, "on_animation_end", vec![n.clone().into()]); } }
         for (id, ok) in &reached { if *id == inst.id && alive(&inst.id) { call(inst, if *ok { "on_arrive" } else { "on_no_path" }, vec![]); } }
@@ -758,7 +802,7 @@ mod tests {
         let shared: Arc<Mutex<Shared>> = Default::default();
         let engine = Arc::new(engine(shared.clone(), &mut vec![]));
         let mut world = World::new();
-        let v1 = Arc::new(engine.compile("fn on_update(dt) { this.pontos += 1; }").unwrap());
+        let v1 = Code::new(engine.compile("fn on_update(dt) { this.pontos += 1; }").unwrap());
         let this: Dynamic = Map::from([("id".into(), "a".into()), ("pontos".into(), Dynamic::from(7_i64))]).into();
         let inst = |id: &str, this: Dynamic| Inst { id: id.into(), path: "scripts/a.rhai".into(), ast: v1.clone(), this, started: true };
         world.insert_resource(Scripts { engine, shared, list: vec![inst("a", this.clone()), inst("b", this)], asts: default() });
@@ -767,12 +811,12 @@ mod tests {
         let sc = world.resource::<Scripts>();
         let m = sc.list[0].this.read_lock::<Map>().unwrap().clone();
         assert_eq!((m["pontos"].as_int().unwrap(), m["vidas"].as_int().unwrap()), (7, 3), "estado mantido e on_reload chamado");
-        assert!(sc.list[0].ast.iter_functions().any(|f| f.name == "on_reload"));
+        assert!(sc.list[0].ast.has("on_reload", 0));
         assert!(sc.asts.contains_key("scripts/a.rhai"));
         // Erro de sintaxe: a versao anterior continua.
         let e = reload(&mut world, "scripts/a.rhai", "fn on_update(dt) {").unwrap_err();
         assert!(e.contains("versao anterior") && e.contains("line 1"), "{e}");
-        assert!(world.resource::<Scripts>().list[0].ast.iter_functions().any(|f| f.name == "on_reload"));
+        assert!(world.resource::<Scripts>().list[0].ast.has("on_reload", 0));
     }
 
     /// Script que cresce sem parar vira erro, nao trava nem esgota a memoria.
