@@ -166,7 +166,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
         let mut home = match r.home { Some(h) if ours => h, _ => *t };
         let shown = if ours { r.view.unwrap_or(home) } else { home };
 
-        if let Some(p) = r.def.follow.as_deref().and_then(|id| pose(id)).map(|p| p.translation) {
+        if let Some(p) = r.def.follow.as_deref().and_then(&pose).map(|p| p.translation) {
             if dt > 0.0 {
                 let v = r.last_target.map_or(Vec3::ZERO, |l| (p - l) / dt);
                 let want = v * r.def.look_ahead;
@@ -183,7 +183,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
         }
         if let Some(lo) = r.def.min { home.translation = home.translation.max(Vec3::from(lo)); }
         if let Some(hi) = r.def.max { home.translation = home.translation.min(Vec3::from(hi)); }
-        if let Some(p) = r.def.look_at.as_deref().and_then(|id| pose(id)).map(|p| p.translation + Vec3::Y * r.def.look_height) {
+        if let Some(p) = r.def.look_at.as_deref().and_then(&pose).map(|p| p.translation + Vec3::Y * r.def.look_height) {
             let dir = p - home.translation;
             if dir.length() > 1e-4 && dir.normalize().y.abs() < 0.999 {
                 let want = Transform::IDENTITY.looking_to(dir, Vec3::Y).rotation;
