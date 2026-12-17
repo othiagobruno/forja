@@ -26,8 +26,9 @@ pub struct Builds {
 pub struct Run { pub target: usize, pub label: String, pub progress: f32, started: Instant, rx: Mutex<Receiver<Value>> }
 pub struct Done { pub target: usize, pub v: Value, pub secs: u64 }
 
-/// Etapa e progresso do build em andamento, para a barra de cima.
-pub fn status(ed: &Ed) -> Option<(String, f32)> { ed.build.run.as_ref().map(|r| (r.label.clone(), r.progress)) }
+/// Alvo e progresso do build em andamento, para a barra de cima. Curto de proposito: a etapa
+/// inteira ("Compilando o jogo para Android (a primeira vez...)") invadia o botao Jogar.
+pub fn status(ed: &Ed) -> Option<(String, f32)> { ed.build.run.as_ref().map(|r| (TARGETS[r.target].1.to_string(), r.progress)) }
 
 /// Roda a CLI e repassa cada linha JSON. Se ela terminar sem resultado, o erro vira o resultado.
 fn spawn(args: Vec<String>) -> Receiver<Value> {
@@ -220,7 +221,8 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
             for l in &ed.build.lines {
                 let low = l.to_lowercase();
                 let ink = if low.starts_with("error") || low.contains("falhou") { c::DANGER } else if low.starts_with("warning") || low.starts_with("aviso") { c::WARNING } else { c::TEXT_SECONDARY };
-                ui.label(RichText::new(l).monospace().size(text::MONO).color(ink));
+                // Sem quebra de linha: o log rola na horizontal, e linhas longas nao saem com letras espacadas.
+                ui.add(egui::Label::new(RichText::new(l).monospace().size(text::MONO).color(ink)).extend());
             }
         });
     });
