@@ -8,6 +8,7 @@ mod mcp;
 mod mobile;
 mod native;
 mod project;
+mod session;
 mod signing;
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};

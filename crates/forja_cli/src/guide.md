@@ -10,6 +10,7 @@ Motor de jogos mobile em Rust. Tudo e texto: cenas em JSON, logica em Rhai. Nao 
 3. `scene_edit` para criar e mudar objetos. `script_write` para a logica. Os dois devolvem os problemas achados.
 4. `run` com um roteiro: simula, toca na tela, tira fotos e confere expressoes em `expect`.
    Para ver o jogo como a pessoa ve: `inspect: [quadros]` lista cada objeto visivel e cada texto, botao, joystick e barra com `rect` e `center` na tela (0 a 1, canto de cima a esquerda, o mesmo sistema do toque: toque no `center` de um botao para aperta-lo) e `closeups: [{"frame": 60, "id": "placar"}]` manda uma foto de perto.
+   Para jogar aos poucos, olhando a cada passo: `play_start` abre a partida, `play_step` avanca alguns quadros com toques e botoes (`tap: "pular"` toca no centro do botao pelo id) e devolve foto e tela; `play_stop` fecha e devolve o roteiro, que serve de `plan` no `run`.
 5. Leia `errors` e `expect` no relatorio, olhe as fotos, corrija e repita.
 6. Errou? `history` lista o que voce mudou; `undo` com o numero volta atras. Desfaca das mais novas para as mais antigas.
 7. App para celular e lojas: `guide` com topic `app` (nome, id, versao, icone), `build` (gerar APK ou AAB) e `ci` (pipeline no GitHub Actions ou Codemagic). O Forja nunca publica em loja.

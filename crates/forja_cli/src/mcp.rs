@@ -1,5 +1,5 @@
 //! Servidor MCP por entrada e saida padrao.
-use crate::{api, doctor, files, mobile, project};
+use crate::{api, doctor, files, mobile, project, session};
 use base64::Engine;
 use forja_core::{RunPlan, history};
 use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, model::*, tool, tool_handler, tool_router};
@@ -128,6 +128,61 @@ struct FileRestore {
 }
 fn yes() -> bool { true }
 #[derive(Deserialize, JsonSchema)]
+struct PlayStart {
+    /// Cena para jogar. Sem isto, a inicial
+    #[serde(default)]
+    scene: Option<String>,
+    /// Semente do random(); a mesma semente repete a mesma partida
+    #[serde(default)]
+    seed: Option<u64>,
+    /// Largura e altura da tela em pixels (padrao 390 x 844, celular em pe)
+    #[serde(default)]
+    screen: Option<[u32; 2]>,
+    /// Idioma do jogo, como "en"
+    #[serde(default)]
+    language: Option<String>,
+}
+fn thirty() -> u32 { 30 }
+#[derive(Deserialize, JsonSchema)]
+struct PlayStep {
+    /// Partida devolvida por play_start
+    session: String,
+    /// Quadros a avancar, de 1 a 3600 (60 = 1 segundo). Padrao 30
+    #[serde(default = "thirty")]
+    frames: u32,
+    /// Entradas como no run (touch, button, axis), com frame contado a partir de agora (1 = proximo quadro)
+    #[serde(default)]
+    inputs: Vec<Value>,
+    /// Toca no centro deste objeto ou elemento de interface (id), pelo que a ultima olhada mostrou. Precisa de frames >= 8
+    #[serde(default)]
+    tap: Option<String>,
+    /// Mudancas na cena com o jogo rodando, como edits no run, com frame contado a partir de agora
+    #[serde(default)]
+    edits: Vec<Value>,
+    /// Expressoes de script conferidas no fim do passo, como get_var("vidas") == 3
+    #[serde(default)]
+    expect: Vec<String>,
+    /// ids para foto de perto no fim do passo
+    #[serde(default)]
+    closeups: Vec<String>,
+}
+#[derive(Deserialize, JsonSchema)]
+struct PlaySession {
+    /// Partida devolvida por play_start
+    session: String,
+}
+/// Resultado com as fotos anexadas: as de perto primeiro, depois a tela inteira.
+fn with_images(rep: api::Res) -> CallToolResult {
+    let close = rep.as_ref().ok().and_then(|r| r["closeups"].as_array()).into_iter().flatten().filter_map(|c| c["file"].as_str().map(String::from));
+    let full = rep.as_ref().ok().and_then(|r| r["screenshots"].as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from));
+    let shots: Vec<String> = close.chain(full).collect();
+    let mut res = out(rep);
+    for s in shots.iter().take(8) {
+        if let Ok(b) = std::fs::read(s) { res.content.push(ContentBlock::image(base64::engine::general_purpose::STANDARD.encode(b), "image/png")); }
+    }
+    res
+}
+#[derive(Deserialize, JsonSchema)]
 struct ObjectRename {
     scene: String,
     /// Nome (id) atual do objeto
@@ -246,16 +301,27 @@ impl Forja {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "run");
         let rep = slow(move || api::run(&root, a.args.plan)).await;
-        // Fotos de perto primeiro, depois as capturas inteiras.
-        let close = rep.as_ref().ok().and_then(|r| r["closeups"].as_array()).into_iter().flatten().filter_map(|c| c["file"].as_str().map(String::from));
-        let full = rep.as_ref().ok().and_then(|r| r["screenshots"].as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from));
-        let shots: Vec<String> = close.chain(full).collect();
-        let mut res = out(rep);
-        for s in shots.iter().take(8) {
-            if let Ok(b) = std::fs::read(s) { res.content.push(ContentBlock::image(base64::engine::general_purpose::STANDARD.encode(b), "image/png")); }
-        }
-        res
+        with_images(rep)
     }
+
+    #[tool(description = "Comeca uma partida para jogar aos poucos: devolve a foto da tela e o que esta nela (objetos e interface com center de 0 a 1). Depois use play_step para avancar com toques e botoes, olhando a cada passo. Termine com play_stop.")]
+    async fn play_start(&self, Parameters(a): Parameters<At<PlayStart>>) -> CallToolResult {
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "play_start");
+        let p = a.args;
+        with_images(slow(move || session::start(&root, p.scene, p.seed, p.screen, p.language)).await)
+    }
+
+    #[tool(description = "Avanca uma partida: alguns quadros com entradas (toque, botao, joystick), um toque no centro de um botao ou objeto pelo id (tap), mudancas na cena e expressoes a conferir. Devolve a foto e o que esta na tela no ultimo quadro, as variaveis e os erros. Mudou um script ou a cena no meio? O proximo passo ja usa a versao nova.")]
+    async fn play_step(&self, Parameters(a): Parameters<At<PlayStep>>) -> CallToolResult {
+        let p = a.args;
+        let st = session::Step { frames: p.frames, inputs: p.inputs, tap: p.tap, edits: p.edits, expect: p.expect, closeups: p.closeups };
+        let id = p.session;
+        with_images(slow(move || session::step(&id, st)).await)
+    }
+
+    #[tool(description = "Fecha uma partida e devolve o roteiro inteiro dela (serve como plan do run para repetir ou virar teste).")]
+    async fn play_stop(&self, Parameters(a): Parameters<At<PlaySession>>) -> CallToolResult { out(session::stop(&a.args.session)) }
 
     #[tool(description = "Compila o app: android (APK de teste), android_release (AAB assinado para a Google Play, precisa da chave de envio) ou ios_simulator. A primeira vez leva alguns minutos. Nunca publica. Antes, leia guide('build').")]
     async fn build(&self, Parameters(a): Parameters<At<Build>>) -> CallToolResult {
