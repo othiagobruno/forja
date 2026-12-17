@@ -68,7 +68,7 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
     ui.add_space(space::S8);
 
     // Linha do tempo.
-    section(ui, tx::LINHA_DO_TEMPO);
+    section(ui, tx::LINHA_DO_TEMPO.get());
     ui.add_space(space::S4);
     let mut ask: Option<Ask> = ui.ctx().data(|d| d.get_temp(id.with("ask")));
     let mut go: Option<u64> = None;
@@ -92,11 +92,11 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
                     let who = if e.by == "cli" { " · linha de comando" } else { "" };
                     ui.label(RichText::new(format!("{}{who}{}", when(now.saturating_sub(e.time)), if *undone { " · desfeito" } else { "" })).size(text::CAPTION).color(color::TEXT_MUTED));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if !*undone && ui.add(Button::new(tx::DESFAZER).variant(Variant::Ghost).size(Size::Sm)).clicked() {
+                        if !*undone && ui.add(Button::new(tx::DESFAZER.get()).variant(Variant::Ghost).size(Size::Sm)).clicked() {
                             let n = history::newer(&root, e.seq).len();
                             if n == 0 { go = Some(e.seq); } else { ask = Some(Ask { seq: e.seq, n }); }
                         }
-                        if ui.add(Button::new(tx::VER).variant(Variant::Ghost).size(Size::Sm)).clicked() { show(ed, e); }
+                        if ui.add(Button::new(tx::VER.get()).variant(Variant::Ghost).size(Size::Sm)).clicked() { show(ed, e); }
                     });
                 });
             });
@@ -107,12 +107,12 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
     if let Some(a) = ask {
         let mut keep = true;
         let q = preencher(plural(a.n, tx::DESFAZER_PERGUNTA_UM, tx::DESFAZER_PERGUNTA_VARIOS), &[("n", &a.n)]);
-        let shown = Dialog::new(id.with("confirma"), tx::DESFAZER).glyph(ph::ARROW_U_UP_LEFT).danger().width(400.0).show(ui.ctx(), |ui| {
+        let shown = Dialog::new(id.with("confirma"), tx::DESFAZER.get()).glyph(ph::ARROW_U_UP_LEFT).danger().width(400.0).show(ui.ctx(), |ui| {
             ui.add(egui::Label::new(RichText::new(&q).color(color::TEXT_SECONDARY)).wrap());
             ui.add_space(space::S16);
             footer(ui, |ui| {
-                if ui.add(Button::new(tx::DESFAZER).variant(Variant::Danger)).clicked() { go = Some(a.seq); keep = false; }
-                if ui.add(Button::new(comum::CANCELAR).variant(Variant::Ghost)).clicked() { keep = false; }
+                if ui.add(Button::new(tx::DESFAZER.get()).variant(Variant::Danger)).clicked() { go = Some(a.seq); keep = false; }
+                if ui.add(Button::new(comum::CANCELAR.get()).variant(Variant::Ghost)).clicked() { keep = false; }
             });
         });
         if shown.close { keep = false; }
@@ -146,7 +146,7 @@ fn connect(ui: &mut egui::Ui, root: &Path) {
         ui.horizontal(|ui| {
             ui.label(RichText::new(n).font(semibold(text::BODY)).color(color::TEXT_PRIMARY));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.add(Button::new(tx::COPIAR_COMANDO).icon(ph::COPY).size(Size::Sm)).clicked() { ui.ctx().copy_text(c.clone()); }
+                if ui.add(Button::new(tx::COPIAR_COMANDO.get()).icon(ph::COPY).size(Size::Sm)).clicked() { ui.ctx().copy_text(c.clone()); }
             });
         });
         egui::Frame::new().fill(color::BG_INPUT).corner_radius(radius::SM).inner_margin(space::S8).show(ui, |ui| {
@@ -158,11 +158,11 @@ fn connect(ui: &mut egui::Ui, root: &Path) {
 
 fn ideas(ui: &mut egui::Ui) {
     ui.add_space(space::S8);
-    section(ui, tx::SUGESTOES_TITULO);
+    section(ui, tx::SUGESTOES_TITULO.get());
     for s in [tx::SUGESTOES_1, tx::SUGESTOES_2, tx::SUGESTOES_3, tx::SUGESTOES_4] {
         // Botao antes do texto: o texto quebra linha sem empurrar o botao para baixo sozinho.
         ui.horizontal(|ui| {
-            if ui.add(icon_button(ph::COPY, comum::COPIAR)).clicked() { ui.ctx().copy_text(s.into()); }
+            if ui.add(icon_button(ph::COPY, comum::COPIAR.get())).clicked() { ui.ctx().copy_text(s.into()); }
             ui.add(egui::Label::new(RichText::new(s).color(color::TEXT_SECONDARY)).wrap());
         });
     }

@@ -28,7 +28,7 @@ pub struct Importing { rx: Option<Mutex<mpsc::Receiver<Msg>>>, done: Vec<String>
 pub fn drops(ctx: &egui::Context, ed: &mut Ed, scene: Option<egui::Rect>) {
     poll(ctx, ed);
     let (hover, dropped, at) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect::<Vec<_>>(), i.pointer.hover_pos()));
-    if hover { overlay(ctx, t::SOLTE); }
+    if hover { overlay(ctx, t::SOLTE.get()); }
     if dropped.is_empty() || ed.doc.is_none() { return; }
     let on_scene = ed.tab == Tab::Scene && scene.zip(at).is_some_and(|(r, p)| r.contains(p));
     start(ed, dropped, on_scene);
@@ -140,12 +140,12 @@ fn ask(ctx: &egui::Context, ed: &mut Ed) {
     let names: Vec<String> = g.clips.iter().map(stem).collect();
     let mut pick = None;
     let dica = preencher(t::JUNTAR_DICA, &[("personagem", &stem(&g.skin)), ("n", &names.len()), ("nomes", &names.join(", "))]);
-    let shown = crate::ds::dialogo::Dialog::new(egui::Id::new("juntar-mixamo"), t::JUNTAR).glyph(egui_phosphor::regular::PERSON_SIMPLE_RUN).show(ctx, |ui| {
+    let shown = crate::ds::dialogo::Dialog::new(egui::Id::new("juntar-mixamo"), t::JUNTAR.get()).glyph(egui_phosphor::regular::PERSON_SIMPLE_RUN).show(ctx, |ui| {
         ui.add(egui::Label::new(egui::RichText::new(&dica).color(c::TEXT_SECONDARY)).wrap());
         ui.add_space(space::S16);
         crate::ds::dialogo::footer(ui, |ui| {
-            if ui.add(crate::ds::widgets::Button::primary(t::JUNTAR_SIM)).clicked() { pick = Some(true); }
-            if ui.add(crate::ds::widgets::Button::new(t::JUNTAR_NAO)).clicked() { pick = Some(false); }
+            if ui.add(crate::ds::widgets::Button::primary(t::JUNTAR_SIM.get())).clicked() { pick = Some(true); }
+            if ui.add(crate::ds::widgets::Button::new(t::JUNTAR_NAO.get())).clicked() { pick = Some(false); }
         });
     });
     // Fechar sem escolher (Esc, fora) traz separados: nada se perde.

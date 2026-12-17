@@ -154,7 +154,7 @@ pub fn welcome(ui: &mut egui::Ui, ed: &mut Ed) {
         }
         y += logo_s + 18.0;
         let mut title = egui::text::LayoutJob::default();
-        title.append(marca::NOME, 0.0, egui::TextFormat { font_id: semibold(44.0), color: c::TEXT_PRIMARY, extra_letter_spacing: -0.8, ..Default::default() });
+        title.append(marca::NOME.get(), 0.0, egui::TextFormat { font_id: semibold(44.0), color: c::TEXT_PRIMARY, extra_letter_spacing: -0.8, ..Default::default() });
         let g = p.layout_job(title);
         p.galley(pos2(full.center().x - g.size().x / 2.0, y), g, c::TEXT_PRIMARY);
         y += 52.0;
@@ -164,9 +164,9 @@ pub fn welcome(ui: &mut egui::Ui, ed: &mut Ed) {
         // Cartoes
         let mut row = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(pos2(x0, y), vec2(col, card_h))).layout(egui::Layout::left_to_right(egui::Align::Min)));
         row.spacing_mut().item_spacing.x = gap;
-        if card(&mut row, card_w, card_h, ph::PLUS, Color32::WHITE, (hx(0x4A86F5), c::ACCENT), tx::CARTAO_NOVO_TITULO, tx::CARTAO_NOVO_TEXTO, Some("⌘N"), true).clicked() { set_ask(true); }
-        if card(&mut row, card_w, card_h, ph::FOLDER_OPEN, c::TEXT_PRIMARY, (hx(0x3A3C44), hx(0x2A2B31)), tx::CARTAO_ABRIR_TITULO, tx::CARTAO_ABRIR_TEXTO, Some("⌘O"), false).clicked() { pick(ed, false); }
-        if card(&mut row, card_w, card_h, ph::SPARKLE, Color32::WHITE, (hx(0x9B7BF7), hx(0x6A4DD1)), tx::CARTAO_IA_TITULO, tx::CARTAO_IA_TEXTO, None, false).clicked() {
+        if card(&mut row, card_w, card_h, ph::PLUS, Color32::WHITE, (hx(0x4A86F5), c::ACCENT), tx::CARTAO_NOVO_TITULO.get(), tx::CARTAO_NOVO_TEXTO.get(), Some("⌘N"), true).clicked() { set_ask(true); }
+        if card(&mut row, card_w, card_h, ph::FOLDER_OPEN, c::TEXT_PRIMARY, (hx(0x3A3C44), hx(0x2A2B31)), tx::CARTAO_ABRIR_TITULO.get(), tx::CARTAO_ABRIR_TEXTO.get(), Some("⌘O"), false).clicked() { pick(ed, false); }
+        if card(&mut row, card_w, card_h, ph::SPARKLE, Color32::WHITE, (hx(0x9B7BF7), hx(0x6A4DD1)), tx::CARTAO_IA_TITULO.get(), tx::CARTAO_IA_TEXTO.get(), None, false).clicked() {
             // A conexao da IA e por projeto: abre o ultimo com o painel da IA; sem nenhum, comeca um novo.
             ed.show_ai = true;
             match recents.first() { Some(p) => ed.acts.push(Act::Open(p.clone())), None => { set_ask(true); } }
@@ -180,7 +180,7 @@ pub fn welcome(ui: &mut egui::Ui, ed: &mut Ed) {
 
         // Recentes
         let mut head_ui = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(pos2(x0 + 4.0, y), vec2(col, 20.0))).layout(egui::Layout::left_to_right(egui::Align::Center)));
-        section(&mut head_ui, tx::RECENTES);
+        section(&mut head_ui, tx::RECENTES.get());
         y += 26.0;
         let box_r = Rect::from_min_size(pos2(x0, y), vec2(col, list_h));
         paint::shadow(&p, box_r, radius::LG, 6, 24, 60);
@@ -232,14 +232,14 @@ pub fn welcome(ui: &mut egui::Ui, ed: &mut Ed) {
 
 /// Dialogo "Novo jogo" (ds::dialogo): nome e id do pacote (ja certinho para as lojas), Cancelar e Criar jogo.
 fn new_game(ctx: &egui::Context, ed: &mut Ed) {
-    let shown = Dialog::new("forja_novo_jogo_dialogo", tx::NOVO_TITULO).glyph(ph::PLUS).lead(tx::CARTAO_NOVO_TEXTO).show(ctx, |ui| {
+    let shown = Dialog::new("forja_novo_jogo_dialogo", tx::NOVO_TITULO.get()).glyph(ph::PLUS).lead(tx::CARTAO_NOVO_TEXTO.get()).show(ctx, |ui| {
         let named = !plain(&ed.new_name).is_empty();
-        let r = field(ui, proj::NOME, Note::pick((!named).then_some(tx::NOVO_NOME_INVALIDO), None), |ui| ui.add(TextField::new(&mut ed.new_name).hint(tx::NOVO_NOME_PLACEHOLDER)));
+        let r = field(ui, proj::NOME.get(), Note::pick((!named).then_some(tx::NOVO_NOME_INVALIDO.get()), None), |ui| ui.add(TextField::new(&mut ed.new_name).hint(tx::NOVO_NOME_PLACEHOLDER.get())));
         if ui.memory(|mm| mm.focused().is_none()) { r.request_focus(); }
         // O id acompanha o nome ate a pessoa mexer nele; so letras minusculas, numeros e pontos.
         let mut id = ed.new_bundle_id();
         let bad = forja_core::project::bundle_id_problem(&id).is_some();
-        let changed = field(ui, proj::ID_PACOTE, Note::pick(bad.then_some(erro::ID_PACOTE_INVALIDO), Some(proj::ID_PACOTE_DICA)), |ui| ui.add(TextField::new(&mut id).hint("com.estudio.jogo").error(bad)).changed());
+        let changed = field(ui, proj::ID_PACOTE.get(), Note::pick(bad.then_some(erro::ID_PACOTE_INVALIDO.get()), Some(proj::ID_PACOTE_DICA.get())), |ui| ui.add(TextField::new(&mut id).hint("com.estudio.jogo").error(bad)).changed());
         if changed {
             let clean: String = id.to_lowercase().chars().filter(|ch| !ch.is_whitespace()).collect();
             ed.new_bundle = (!clean.is_empty()).then_some(clean);
@@ -247,8 +247,8 @@ fn new_game(ctx: &egui::Context, ed: &mut Ed) {
         let ok = named && !bad;
         let mut go = ok && ui.input(|i| i.key_pressed(egui::Key::Enter));
         let close = footer(ui, |ui| {
-            go |= ui.add(Button::primary(tx::CRIAR).enabled(ok)).clicked();
-            ui.add(Button::new(comum::CANCELAR).variant(Variant::Ghost)).clicked()
+            go |= ui.add(Button::primary(tx::CRIAR.get()).enabled(ok)).clicked();
+            ui.add(Button::new(comum::CANCELAR.get()).variant(Variant::Ghost)).clicked()
         });
         (go, close)
     });

@@ -38,10 +38,10 @@ pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
     ui.horizontal(|ui| {
         ui.set_height(size::TAB_BAR);
         let (log, probs, build) = (!ed.problems && !ed.build.open, ed.problems && !ed.build.open, ed.build.open);
-        if tab(ui, Some(ph::TERMINAL_WINDOW), tx::TITULO, None, log).clicked() { ed.problems = false; ed.build.open = false; }
-        if tab(ui, Some(ph::WARNING_CIRCLE), tp::TITULO, Some((issues.len(), if errors > 0 { Tone::Danger } else { Tone::Warning })), probs).clicked() { ed.problems = true; ed.build.open = false; }
-        if tab(ui, Some(ph::HAMMER), tb::TITULO, None, build).clicked() { ed.build.open = true; }
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| if log && !ed.log.is_empty() && ui.add(icon_button(ph::TRASH, tx::LIMPAR)).clicked() { ed.log.clear(); });
+        if tab(ui, Some(ph::TERMINAL_WINDOW), tx::TITULO.get(), None, log).clicked() { ed.problems = false; ed.build.open = false; }
+        if tab(ui, Some(ph::WARNING_CIRCLE), tp::TITULO.get(), Some((issues.len(), if errors > 0 { Tone::Danger } else { Tone::Warning })), probs).clicked() { ed.problems = true; ed.build.open = false; }
+        if tab(ui, Some(ph::HAMMER), tb::TITULO.get(), None, build).clicked() { ed.build.open = true; }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| if log && !ed.log.is_empty() && ui.add(icon_button(ph::TRASH, tx::LIMPAR.get())).clicked() { ed.log.clear(); });
     });
     // Divisoria de 1 px entre as abas e o conteudo.
     let y = ui.cursor().top();
@@ -52,7 +52,7 @@ pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
     let mut open: Option<(String, usize)> = None;
     egui::ScrollArea::vertical().auto_shrink([false, false]).stick_to_bottom(!ed.problems).show(ui, |ui| {
         if ed.problems {
-            if issues.is_empty() { return empty_state(ui, ph::CHECK_CIRCLE, c::SUCCESS, tp::NENHUM, tp::VAZIO_TEXTO); }
+            if issues.is_empty() { return empty_state(ui, ph::CHECK_CIRCLE, c::SUCCESS, tp::NENHUM.get(), tp::VAZIO_TEXTO.get()); }
             for i in issues {
                 let t = format!("{}{}. Conserto: {}", if i.object.is_empty() { String::new() } else { format!("{}: ", i.object) }, i.message, i.fix);
                 let link = super::code::error_link(&i.message);
@@ -60,7 +60,7 @@ pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
                 if r.clicked() { if let Some(l) = link { open = Some(l); } else if !i.object.is_empty() { ed.selected = Some(i.object.clone()); } }
             }
         } else {
-            if ed.log.is_empty() { return empty_state(ui, ph::TERMINAL_WINDOW, c::ICON, tx::VAZIO_TITULO, tx::VAZIO_TEXTO); }
+            if ed.log.is_empty() { return empty_state(ui, ph::TERMINAL_WINDOW, c::ICON, tx::VAZIO_TITULO.get(), tx::VAZIO_TEXTO.get()); }
             for (l, m) in &ed.log {
                 let link = super::code::error_link(m);
                 if line(ui, *l, m, link.is_some()).clicked() && let Some(k) = link { open = Some(k); }

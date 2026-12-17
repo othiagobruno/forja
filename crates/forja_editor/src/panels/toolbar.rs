@@ -52,8 +52,8 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
         ui.add_space(space::S8);
         let (u, r) = ed.can();
         let edit = ed.mode == Mode::Edit;
-        if ui.add(icon_button(icons::UNDO, tx::DESFAZER_DICA).enabled(u && edit)).clicked() { ed.step(true); }
-        if ui.add(icon_button(icons::REDO, tx::REFAZER_DICA).enabled(r && edit)).clicked() { ed.step(false); }
+        if ui.add(icon_button(icons::UNDO, tx::DESFAZER_DICA.get()).enabled(u && edit)).clicked() { ed.step(true); }
+        if ui.add(icon_button(icons::REDO, tx::REFAZER_DICA.get()).enabled(r && edit)).clicked() { ed.step(false); }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.add_space(space::S4);
             ghost(ui, |ui| {
@@ -71,7 +71,7 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
     // para a barra de status.
     let c = egui::Rect::from_center_size(full.center(), egui::vec2(120.0, size::CONTROL_MD));
     ui.scope_builder(egui::UiBuilder::new().max_rect(c).layout(Layout::left_to_right(Align::Center)), |ui| {
-        let keys = [tx::JOGAR_DICA, if ed.mode == Mode::Paused { tx::CONTINUAR_DICA } else { tx::PAUSAR_DICA }, tx::PARAR_DICA];
+        let keys = [tx::JOGAR_DICA.get(), if ed.mode == Mode::Paused { tx::CONTINUAR_DICA.get() } else { tx::PAUSAR_DICA.get() }, tx::PARAR_DICA.get()];
         match transport(ui, ed.mode != Mode::Edit, ed.mode == Mode::Paused, keys) {
             Some(Transport::Play) if ed.mode == Mode::Edit => ed.acts.push(Act::Play),
             Some(Transport::Play) if ed.mode == Mode::Paused => ed.acts.push(Act::Pause),
@@ -99,7 +99,7 @@ pub fn drag_window(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, 
 /// (`editor_tab`). A direita, as ferramentas da aba ativa: so icones, para a fileira caber em 32 px.
 pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
     ui.spacing_mut().item_spacing.x = 0.0;
-    for (t, g, n) in [(Tab::Scene, icons::CUBE, aba::CENA), (Tab::Game, icons::GAME, aba::JOGO)] {
+    for (t, g, n) in [(Tab::Scene, icons::CUBE, aba::CENA.get()), (Tab::Game, icons::GAME, aba::JOGO.get())] {
         if editor_tab(ui, Some(g), n, "", ed.tab == t, false, false).0.clicked() { ed.tab = t; }
     }
     super::code::tab_strip(ui, ed);
@@ -111,12 +111,12 @@ pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
                 // Da direita para a esquerda: na tela fica Mover, Girar, Escala (W, E, R).
                 let tools = [Tool::Scale, Tool::Rotate, Tool::Move];
                 let mut i = tools.iter().position(|t| *t == ed.tool).unwrap_or(2);
-                let opts = [(icons::SCALE, cena::FERRAMENTA_ESCALA, "R"), (icons::ROTATE, cena::FERRAMENTA_GIRAR, "E"), (icons::MOVE, cena::FERRAMENTA_MOVER, "W")];
+                let opts = [(icons::SCALE, cena::FERRAMENTA_ESCALA.get(), "R"), (icons::ROTATE, cena::FERRAMENTA_GIRAR.get(), "E"), (icons::MOVE, cena::FERRAMENTA_MOVER.get(), "W")];
                 ui.add(Segmented::new(&mut i, &opts).compact());
                 ed.tool = tools[i];
             }
             Tab::Game => {
-                if ui.add(icon_button(icons::ROTATE_SCREEN, jogo::GIRAR)).clicked() { ed.landscape = !ed.landscape; }
+                if ui.add(icon_button(icons::ROTATE_SCREEN, jogo::GIRAR.get())).clicked() { ed.landscape = !ed.landscape; }
                 let names: Vec<(&str, &str)> = viewport::DEVICES.iter().map(|d| (d.0, d.0)).collect();
                 let mut v = viewport::DEVICES[ed.device].0.to_string();
                 Select::new("aparelho", &mut v, &names).width(160.0).show(ui);

@@ -37,9 +37,9 @@ fn presets() -> Vec<(&'static str, &'static str, Value)> {
         ("Cilindro", "cylinder", solid("cylinder", "#c9ced8")), ("Chão", "ground", json!({"mesh": {"shape": "box", "size": [10, 1, 10], "color": "#7cc96b"}, "collider": {}, "rigidbody": {"kind": "static"}})),
         ("-", "", json!({})), ("Sol", "sun", json!({"light": {"kind": "directional", "intensity": 8000, "shadows": true}})), ("Lâmpada", "lamp", json!({"light": inspector::initial("light")})), ("Câmera", "camera", json!({"camera": {}})), ("Partículas", "particles", json!({"particles": {"rate": 20}})),
         ("-", "", json!({})), ("Texto", "text", json!({"text": inspector::initial("text")})), ("Botão", "button", json!({"button": inspector::initial("button")})), ("Joystick", "joystick", json!({"joystick": inspector::initial("joystick")})), ("Barra", "bar", json!({"bar": inspector::initial("bar")})),
-        ("-", "", json!({})), (textos::add::SPRITE_ANIMADO, "sprite2d", json!({"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
+        ("-", "", json!({})), (textos::add::SPRITE_ANIMADO.get(), "sprite2d", json!({"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
             "collider": {"shape": "capsule", "size": [0.5, 0.9, 0.5], "friction": 0.0}, "rigidbody": {"kind": "dynamic", "lock_2d": true, "lock_rotation": true}})),
-        (textos::add::MAPA_BLOCOS, "tilemap", json!({"tilemap": {"image": "images/blocos.png", "columns": 4, "rows": 2, "solid_tiles": "0123", "map": ["............", "........22..", "...33.......", "000000000000", "111111111111"]}})),
+        (textos::add::MAPA_BLOCOS.get(), "tilemap", json!({"tilemap": {"image": "images/blocos.png", "columns": 4, "rows": 2, "solid_tiles": "0123", "map": ["............", "........22..", "...33.......", "000000000000", "111111111111"]}})),
         ("-", "", json!({})), ("Vazio", "object", json!({})),
     ]
 }
@@ -266,7 +266,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     let mut new = None;
     ui.horizontal(|ui| {
         ui.set_height(size::PANEL_HEADER);
-        section(ui, textos::hier::SECAO_OBJETOS);
+        section(ui, textos::hier::SECAO_OBJETOS.get());
         if let Some(d) = &ed.doc { ui.label(RichText::new(d.scene.objects.len().to_string()).size(text::CAPTION).color(color::TEXT_DISABLED)); }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).size(size::ICON + 1.0).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text(textos::hier::ADD_DICA) });
     });
@@ -285,7 +285,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "Solte aqui para tirar do grupo", FontId::proportional(text::SMALL), color::TEXT_SECONDARY);
         if r.dnd_release_payload::<String>().is_some() { act = Some(Do::Move(id.to_string(), Drop::Root)); }
     } else {
-        let r = crate::ds::fields::search(ui, &mut ed.search, textos::hier::BUSCAR, find);
+        let r = crate::ds::fields::search(ui, &mut ed.search, textos::hier::BUSCAR.get(), find);
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Escape)) { ed.search.clear(); ed.tree.reveal = true; }
     }
 
@@ -361,7 +361,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 let base = if sel { color::ON_SELECTED } else if o.active { TEXT } else { color::TEXT_MUTED };
                 let mut job = LayoutJob::default();
                 let font = |c| egui::TextFormat { italics: born, ..egui::TextFormat::simple(FontId::proportional(text::BODY), c) };
-                let mark = if born { textos::ao_vivo::CRIADO_PELO_JOGO } else if o.active { "" } else { "molde" };
+                let mark = if born { textos::ao_vivo::CRIADO_PELO_JOGO.get() } else if o.active { "" } else { "molde" };
                 let f = found(&o.id, &q).filter(|_| !q.is_empty()).unwrap_or(0..0);
                 for (t, c) in [(&o.id[..f.start], base), (&o.id[f.clone()], if sel { color::ON_SELECTED } else { color::ACCENT_TEXT }), (&o.id[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, font(c)); } }
                 let tag = if born { 100.0 } else if o.active { 0.0 } else { 46.0 };

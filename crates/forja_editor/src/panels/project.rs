@@ -135,7 +135,7 @@ pub fn mark(page: Page, s: &Value, signing: Option<&Value>, issues: &[Issue]) ->
     })
 }
 
-const NAV: [(Option<&str>, Page, &str, &str); 9] = [
+const NAV: [(Option<crate::ds::textos::Txt>, Page, &str, crate::ds::textos::Txt); 9] = [
     (Some(tx::NAV_GRUPO_PROJETO), Page::General, ph::SLIDERS_HORIZONTAL, tx::NAV_GERAL),
     (None, Page::Android, ph::ANDROID_LOGO, tx::NAV_ANDROID),
     (None, Page::Ios, ph::APPLE_LOGO, tx::NAV_IPHONE),
@@ -157,7 +157,7 @@ fn nav_item(ui: &mut egui::Ui, glyph: &str, name: &str, on: bool, mark: Option<M
     p.text(egui::pos2(rect.left() + space::S8 + 14.0 + space::S8, rect.center().y), egui::Align2::LEFT_CENTER, name, egui::FontId::proportional(text::BODY), if on { ink } else if r.hovered() { c::TEXT_PRIMARY } else { ink });
     let dot = match mark { Some(Mark::Ready) => Some(c::SUCCESS), Some(Mark::Missing) => Some(c::WARNING), Some(Mark::Test) => Some(c::TEXT_MUTED), _ => None };
     if let Some(d) = dot { p.circle_filled(egui::pos2(rect.right() - space::S12, rect.center().y), 3.5, if on { c::ON_SELECTED } else { d }); }
-    let tip = match mark { Some(Mark::Ready) => sv::ESTADO_PRONTO, Some(Mark::Missing) => sv::ESTADO_FALTA, Some(Mark::Test) => sv::ESTADO_TESTE, Some(Mark::Off) => sv::ESTADO_DESLIGADO, None => "" };
+    let tip = match mark { Some(Mark::Ready) => sv::ESTADO_PRONTO.get(), Some(Mark::Missing) => sv::ESTADO_FALTA.get(), Some(Mark::Test) => sv::ESTADO_TESTE.get(), Some(Mark::Off) => sv::ESTADO_DESLIGADO.get(), None => "" };
     let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
     r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
@@ -183,7 +183,7 @@ fn file_row(ui: &mut egui::Ui, path: &str, empty: &str) -> bool {
             ui.spacing_mut().item_spacing.x = space::S8;
             ui.label(RichText::new(ph::FILE).family(icons_family()).color(c::ICON));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                pick = ui.add(Button::new(if path.is_empty() { comum::ESCOLHER_ARQUIVO } else { comum::TROCAR }).variant(Variant::Ghost).size(Size::Sm)).clicked();
+                pick = ui.add(Button::new(if path.is_empty() { comum::ESCOLHER_ARQUIVO.get() } else { comum::TROCAR.get() }).variant(Variant::Ghost).size(Size::Sm)).clicked();
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     if path.is_empty() { ui.label(RichText::new(empty).color(c::TEXT_MUTED)); } else { ui.add(egui::Label::new(RichText::new(path).font(mono()).color(c::TEXT_PRIMARY)).truncate()); }
                 });
@@ -272,7 +272,7 @@ pub fn show(ctx: &egui::Context, ed: &mut Ed) {
     let apple_saved: [String; 4] = ["team", "key", "issuer", "key_id"].map(|k| f.signing.as_ref().and_then(|v| v["apple"][k].as_str()).unwrap_or("").to_string());
     let signing_changed = signing_saved.as_ref().is_some_and(|(k, a)| *k != f.keystore || *a != f.alias) || !f.password.is_empty() || (f.signing.is_some() && apple_saved != f.apple);
     let changed = serde_json::to_value(f.draft.as_ref().unwrap()).ok() != serde_json::to_value(&saved).ok() || f.services != f.services_saved || signing_changed;
-    let shown = Dialog::new("forja_config_projeto", tx::TITULO).glyph(icons::GEAR).lead(&lead).width(860.0).show(ctx, |ui| {
+    let shown = Dialog::new("forja_config_projeto", tx::TITULO.get()).glyph(icons::GEAR).lead(&lead).width(860.0).show(ctx, |ui| {
         let h = (ctx.content_rect().height() - 260.0).clamp(320.0, 560.0);
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = 0.0;
@@ -306,8 +306,8 @@ pub fn show(ctx: &egui::Context, ed: &mut Ed) {
         });
         ui.add_space(space::S16);
         footer(ui, |ui| {
-            save |= ui.add(Button::primary(comum::SALVAR).enabled(changed && f.issues.is_empty())).clicked();
-            if ui.add(Button::new(comum::CANCELAR).variant(Variant::Ghost)).clicked() { f.open = false; }
+            save |= ui.add(Button::primary(comum::SALVAR.get()).enabled(changed && f.issues.is_empty())).clicked();
+            if ui.add(Button::new(comum::CANCELAR.get()).variant(Variant::Ghost)).clicked() { f.open = false; }
             // Problema que nao e de um campo da pagina (o forja.json inteiro): aparece aqui, a esquerda.
             // Problema de outra pagina (ou do forja.json inteiro): aparece aqui, e o clique leva ate ele.
             let here = f.issues.iter().any(|i| page_of(i.field) == f.page && i.field != "forja.json");
@@ -392,32 +392,32 @@ fn page(ui: &mut egui::Ui, f: &mut Form, root: &Path, scenes: &[String]) {
         Page::Ads => ads(ui, f),
         Page::Store => store(ui, f),
         Page::Push => {
-            page_title(ui, sv::PUSH, None);
-            svc_switch(ui, &mut f.services, "/push/local", sv::PUSH_LOCAL, None);
+            page_title(ui, sv::PUSH.get(), None);
+            svc_switch(ui, &mut f.services, "/push/local", sv::PUSH_LOCAL.get(), None);
             let pr = problem(&f.issues, "services.push.remote").or(problem(&f.issues, "services.push"));
-            svc_switch(ui, &mut f.services, "/push/remote", sv::PUSH_REMOTO, None);
+            svc_switch(ui, &mut f.services, "/push/remote", sv::PUSH_REMOTO.get(), None);
             if let Some(b) = pr { error_line(ui, &b); }
         }
         Page::Login => {
-            page_title(ui, sv::LOGIN, None);
+            page_title(ui, sv::LOGIN.get(), None);
             let issues = f.issues.clone();
             let pw = problem(&issues, "services.login.google_web_client_id").or(problem(&issues, "services.login"));
-            svc_text(ui, &mut f.services, "/login/google_web_client_id", sv::LOGIN_GOOGLE_WEB, "….apps.googleusercontent.com", Note::pick(pw.as_deref(), None));
+            svc_text(ui, &mut f.services, "/login/google_web_client_id", sv::LOGIN_GOOGLE_WEB.get(), "….apps.googleusercontent.com", Note::pick(pw.as_deref(), None));
             let pi = problem(&issues, "services.login.google_ios_client_id");
-            svc_text(ui, &mut f.services, "/login/google_ios_client_id", sv::LOGIN_GOOGLE_IOS, "….apps.googleusercontent.com", Note::pick(pi.as_deref(), None));
-            svc_switch(ui, &mut f.services, "/login/apple", sv::LOGIN_APPLE, Some(sv::LOGIN_APPLE_OBRIGATORIO));
+            svc_text(ui, &mut f.services, "/login/google_ios_client_id", sv::LOGIN_GOOGLE_IOS.get(), "….apps.googleusercontent.com", Note::pick(pi.as_deref(), None));
+            svc_switch(ui, &mut f.services, "/login/apple", sv::LOGIN_APPLE.get(), Some(sv::LOGIN_APPLE_OBRIGATORIO.get()));
             if let Some(b) = problem(&issues, "services.login.apple") { error_line(ui, &b); }
         }
     }
 }
 
 fn general(ui: &mut egui::Ui, f: &mut Form, root: &Path, scenes: &[String]) {
-    page_title(ui, tx::NAV_GERAL, None);
+    page_title(ui, tx::NAV_GERAL.get(), None);
     let issues = f.issues.clone();
     let draft = f.draft.as_mut().unwrap();
     let mut pick = false;
     let icon_problem = problem(&issues, "icon").or(f.error.clone());
-    field(ui, tx::ICONE, Note::pick(icon_problem.as_deref(), None), |ui| {
+    field(ui, tx::ICONE.get(), Note::pick(icon_problem.as_deref(), None), |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = space::S12;
             let (tile, r) = ui.allocate_exact_size(egui::vec2(64.0, 64.0), egui::Sense::click());
@@ -436,8 +436,8 @@ fn general(ui: &mut egui::Ui, f: &mut Form, root: &Path, scenes: &[String]) {
                 ui.add_space(space::S6);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = space::S6;
-                    pick |= ui.add(Button::new(comum::ESCOLHER).icon(icons::IMAGE).size(Size::Sm)).clicked();
-                    if draft.icon.is_some() && ui.add(Button::new(comum::EXCLUIR).variant(Variant::Ghost).size(Size::Sm)).clicked() { draft.icon = None; }
+                    pick |= ui.add(Button::new(comum::ESCOLHER.get()).icon(icons::IMAGE).size(Size::Sm)).clicked();
+                    if draft.icon.is_some() && ui.add(Button::new(comum::EXCLUIR.get()).variant(Variant::Ghost).size(Size::Sm)).clicked() { draft.icon = None; }
                 });
                 match &draft.icon {
                     Some(i) => { ui.add(egui::Label::new(RichText::new(i).font(mono()).color(c::TEXT_MUTED)).truncate()); }
@@ -447,28 +447,28 @@ fn general(ui: &mut egui::Ui, f: &mut Form, root: &Path, scenes: &[String]) {
         });
     });
     let p = problem(&issues, "name");
-    field(ui, tx::NOME, Note::pick(p.as_deref(), None), |ui| ui.add(TextField::new(&mut draft.name).error(p.is_some())));
+    field(ui, tx::NOME.get(), Note::pick(p.as_deref(), None), |ui| ui.add(TextField::new(&mut draft.name).error(p.is_some())));
     let (pb, pv) = (problem(&issues, "bundle_id"), problem(&issues, "version"));
     pair(ui, 0.66,
-        |ui| { field(ui, tx::ID_PACOTE, Note::pick(pb.as_deref(), Some(tx::ID_PACOTE_DICA)), |ui| ui.add(TextField::new(&mut draft.bundle_id).hint("com.estudio.jogo").error(pb.is_some()))); },
-        |ui| { field(ui, tx::VERSAO, Note::pick(pv.as_deref(), None), |ui| ui.add(TextField::new(&mut draft.version).hint("1.0.0").error(pv.is_some()))); });
+        |ui| { field(ui, tx::ID_PACOTE.get(), Note::pick(pb.as_deref(), Some(tx::ID_PACOTE_DICA.get())), |ui| ui.add(TextField::new(&mut draft.bundle_id).hint("com.estudio.jogo").error(pb.is_some()))); },
+        |ui| { field(ui, tx::VERSAO.get(), Note::pick(pv.as_deref(), None), |ui| ui.add(TextField::new(&mut draft.version).hint("1.0.0").error(pv.is_some()))); });
     let ps = problem(&issues, "start_scene");
     pair(ui, 0.5,
         |ui| {
-            field(ui, tx::ORIENTACAO, Note::None, |ui| {
-                let opts = [(icons::DEVICE_MOBILE, opcao::PORTRAIT, ""), (icons::ROTATE_SCREEN, opcao::LANDSCAPE, "")];
+            field(ui, tx::ORIENTACAO.get(), Note::None, |ui| {
+                let opts = [(icons::DEVICE_MOBILE, opcao::PORTRAIT.get(), ""), (icons::ROTATE_SCREEN, opcao::LANDSCAPE.get(), "")];
                 let mut o = usize::from(draft.orientation == Orientation::Landscape);
                 ui.add(Segmented::new(&mut o, &opts));
                 draft.orientation = if o == 1 { Orientation::Landscape } else { Orientation::Portrait };
             });
         },
         |ui| {
-            field(ui, tx::CENA_INICIAL, Note::pick(ps.as_deref(), None), |ui| {
+            field(ui, tx::CENA_INICIAL.get(), Note::pick(ps.as_deref(), None), |ui| {
                 let opts: Vec<(&str, &str)> = scenes.iter().map(|s| (s.as_str(), s.as_str())).collect();
                 Select::new("proj-cena", &mut draft.start_scene, &opts).height(size::CONTROL_MD).show(ui);
             });
         });
-    if pick { ask_file(f, Target::Icon, tx::ICONE, ("PNG", &["png"]), root); }
+    if pick { ask_file(f, Target::Icon, tx::ICONE.get(), ("PNG", &["png"]), root); }
 }
 
 /// Versoes do Android (API, nome) aceitas pelo Forja.
@@ -476,55 +476,55 @@ const ANDROID_APIS: [(&str, &str); 11] = [("26", "Android 8.0 (API 26)"), ("27",
     ("31", "Android 12 (API 31)"), ("32", "Android 12L (API 32)"), ("33", "Android 13 (API 33)"), ("34", "Android 14 (API 34)"), ("35", "Android 15 (API 35)"), ("36", "Android 16 (API 36)")];
 
 fn android(ui: &mut egui::Ui, f: &mut Form) {
-    page_title(ui, tx::NAV_ANDROID, None);
+    page_title(ui, tx::NAV_ANDROID.get(), None);
     let issues = f.issues.clone();
     let a = &mut f.draft.as_mut().unwrap().android;
     let mut min = a.min_sdk.to_string();
     let pm = problem(&issues, "android.min_sdk");
     pair(ui, 0.5,
-        |ui| { field(ui, tx::ANDROID_VERSAO_MINIMA, Note::pick(pm.as_deref(), Some(tx::ANDROID_VERSAO_MINIMA_DICA)), |ui| Select::new("cfg-android-min", &mut min, &ANDROID_APIS).height(size::CONTROL_MD).show(ui)); },
+        |ui| { field(ui, tx::ANDROID_VERSAO_MINIMA.get(), Note::pick(pm.as_deref(), Some(tx::ANDROID_VERSAO_MINIMA_DICA.get())), |ui| Select::new("cfg-android-min", &mut min, &ANDROID_APIS).height(size::CONTROL_MD).show(ui)); },
         |_| {});
     a.min_sdk = min.parse().unwrap_or(a.min_sdk);
-    switch_row(ui, tx::ANDROID_TELA_LIGADA, Some(tx::ANDROID_TELA_LIGADA_DICA), &mut a.keep_screen_on);
+    switch_row(ui, tx::ANDROID_TELA_LIGADA.get(), Some(tx::ANDROID_TELA_LIGADA_DICA.get()), &mut a.keep_screen_on);
 }
 
 const IOS_VERSIONS: [(&str, &str); 4] = [("15.0", "iOS 15"), ("16.0", "iOS 16"), ("17.0", "iOS 17"), ("18.0", "iOS 18")];
 
 fn ios(ui: &mut egui::Ui, f: &mut Form) {
-    page_title(ui, tx::NAV_IPHONE, None);
+    page_title(ui, tx::NAV_IPHONE.get(), None);
     let issues = f.issues.clone();
     let i = &mut f.draft.as_mut().unwrap().ios;
     let pm = problem(&issues, "ios.min_ios");
     pair(ui, 0.5,
-        |ui| { field(ui, tx::IOS_VERSAO_MINIMA, Note::pick(pm.as_deref(), Some(tx::IOS_VERSAO_MINIMA_DICA)), |ui| Select::new("cfg-ios-min", &mut i.min_ios, &IOS_VERSIONS).height(size::CONTROL_MD).show(ui)); },
+        |ui| { field(ui, tx::IOS_VERSAO_MINIMA.get(), Note::pick(pm.as_deref(), Some(tx::IOS_VERSAO_MINIMA_DICA.get())), |ui| Select::new("cfg-ios-min", &mut i.min_ios, &IOS_VERSIONS).height(size::CONTROL_MD).show(ui)); },
         |ui| {
-            field(ui, tx::IOS_APARELHOS, Note::None, |ui| {
-                let both = format!("{} + {}", opcao::IPHONE, opcao::IPAD);
-                let opts = [(icons::DEVICE_MOBILE, opcao::IPHONE, ""), (ph::DEVICE_TABLET, both.as_str(), "")];
+            field(ui, tx::IOS_APARELHOS.get(), Note::None, |ui| {
+                let both = format!("{} + {}", opcao::IPHONE.get(), opcao::IPAD.get());
+                let opts = [(icons::DEVICE_MOBILE, opcao::IPHONE.get(), ""), (ph::DEVICE_TABLET, both.as_str(), "")];
                 let mut k = usize::from(i.devices.contains(&Device::Ipad));
                 ui.add(Segmented::new(&mut k, &opts));
                 i.devices = if k == 1 { vec![Device::Iphone, Device::Ipad] } else { vec![Device::Iphone] };
             });
         });
-    switch_row(ui, tx::IOS_ESCONDER_BARRA, None, &mut i.status_bar_hidden);
+    switch_row(ui, tx::IOS_ESCONDER_BARRA.get(), None, &mut i.status_bar_hidden);
 }
 
 fn signing(ui: &mut egui::Ui, f: &mut Form, root: &Path) {
-    page_title(ui, tx::ASSINATURA, Some(tx::ASSINATURA_DICA));
+    page_title(ui, tx::ASSINATURA.get(), Some(tx::ASSINATURA_DICA.get()));
     let Some(v) = f.signing.clone() else { ui.horizontal(|ui| { ui.spinner(); ui.label(RichText::new(comum::CARREGANDO).color(c::TEXT_MUTED)); }); return };
     let issue = |id: &str| v["issues"].as_array().into_iter().flatten().find(|i| i["id"] == id).map(|i| sentence(&Issue { field: "", message: i["detail"].as_str().unwrap_or("").into(), fix: i["fix"].as_str().unwrap_or("").into() }));
-    section(ui, tx::NAV_ANDROID);
+    section(ui, tx::NAV_ANDROID.get());
     ui.add_space(space::S12);
     let pk = issue("android_keystore").filter(|_| !f.keystore.is_empty());
     let mut pick = false;
-    field(ui, tx::ASSINATURA_ANDROID_CHAVE, Note::pick(pk.as_deref(), Some(tx::ASSINATURA_SO_NESTE_MAC)), |ui| pick = file_row(ui, &f.keystore, ".jks / .keystore"));
-    if pick { ask_file(f, Target::Keystore, tx::ASSINATURA_ANDROID_CHAVE, ("Keystore", &["jks", "keystore"]), root.parent().unwrap_or(root)); }
+    field(ui, tx::ASSINATURA_ANDROID_CHAVE.get(), Note::pick(pk.as_deref(), Some(tx::ASSINATURA_SO_NESTE_MAC.get())), |ui| pick = file_row(ui, &f.keystore, ".jks / .keystore"));
+    if pick { ask_file(f, Target::Keystore, tx::ASSINATURA_ANDROID_CHAVE.get(), ("Keystore", &["jks", "keystore"]), root.parent().unwrap_or(root)); }
     let pa = issue("android_alias").filter(|_| !f.alias.is_empty());
     let has_pw = v["android_password"] == true;
     pair(ui, 0.5,
-        |ui| { field(ui, tx::ASSINATURA_ANDROID_ALIAS, Note::pick(pa.as_deref(), None), |ui| ui.add(TextField::new(&mut f.alias).hint("upload").error(pa.is_some()))); },
+        |ui| { field(ui, tx::ASSINATURA_ANDROID_ALIAS.get(), Note::pick(pa.as_deref(), None), |ui| ui.add(TextField::new(&mut f.alias).hint("upload").error(pa.is_some()))); },
         |ui| {
-            field(ui, tx::ASSINATURA_ANDROID_SENHA, Note::Help(tx::ASSINATURA_ANDROID_SENHA_DICA), |ui| {
+            field(ui, tx::ASSINATURA_ANDROID_SENHA.get(), Note::Help(tx::ASSINATURA_ANDROID_SENHA_DICA.get()), |ui| {
                 if has_pw && f.password.is_empty() {
                     ui.horizontal(|ui| { ui.set_min_height(size::CONTROL_MD); ui.label(RichText::new(icons::CHECK_CIRCLE).family(icons_family()).color(c::SUCCESS)); ui.label(RichText::new(tx::ASSINATURA_SENHA_GUARDADA).size(text::SMALL).color(c::TEXT_SECONDARY)); });
                 } else {
@@ -534,7 +534,7 @@ fn signing(ui: &mut egui::Ui, f: &mut Form, root: &Path) {
                 }
             });
         });
-    group(ui, tx::NAV_IPHONE);
+    group(ui, tx::NAV_IPHONE.get());
     // Os campos da Apple valem quando o `forja signing` souber guarda-los (resposta com "apple").
     let apple = v.get("apple").is_some();
     ui.add_enabled_ui(apple, |ui| {
@@ -543,37 +543,37 @@ fn signing(ui: &mut egui::Ui, f: &mut Form, root: &Path) {
         let typed = |i: usize, p: Option<String>| p.filter(|_| !f.apple[i].trim().is_empty());
         let (pt, pk, pi, pd) = (typed(0, ap("apple_team_id")), typed(1, ap("apple_key_p8")), typed(2, ap("apple_issuer_id")), typed(3, ap("apple_key_id")));
         let [team, key, issuer, key_id] = &mut f.apple;
-        field(ui, tx::ASSINATURA_APPLE_TIME, Note::pick(pt.as_deref(), None), |ui| ui.add(TextField::new(team).hint("ABCDE12345").error(pt.is_some())));
-        section(ui, tx::ASSINATURA_APPLE_ENVIO);
+        field(ui, tx::ASSINATURA_APPLE_TIME.get(), Note::pick(pt.as_deref(), None), |ui| ui.add(TextField::new(team).hint("ABCDE12345").error(pt.is_some())));
+        section(ui, tx::ASSINATURA_APPLE_ENVIO.get());
         ui.add_space(space::S12);
         let mut pick = false;
-        field(ui, tx::ASSINATURA_APPLE_CHAVE, Note::pick(pk.as_deref(), Some(tx::ASSINATURA_FORA_DO_PROJETO)), |ui| pick = file_row(ui, key, "AuthKey_XXXX.p8"));
+        field(ui, tx::ASSINATURA_APPLE_CHAVE.get(), Note::pick(pk.as_deref(), Some(tx::ASSINATURA_FORA_DO_PROJETO.get())), |ui| pick = file_row(ui, key, "AuthKey_XXXX.p8"));
         pair(ui, 0.5,
-            |ui| { field(ui, tx::ASSINATURA_APPLE_ISSUER, Note::pick(pi.as_deref(), None), |ui| ui.add(TextField::new(issuer).hint("xxxxxxxx-xxxx-…").error(pi.is_some()))); },
-            |ui| { field(ui, tx::ASSINATURA_APPLE_KEY_ID, Note::pick(pd.as_deref(), None), |ui| ui.add(TextField::new(key_id).hint("XXXXXXXXXX").error(pd.is_some()))); });
-        if pick { ask_file(f, Target::AppleKey, tx::ASSINATURA_APPLE_CHAVE, ("p8", &["p8"]), root.parent().unwrap_or(root)); }
+            |ui| { field(ui, tx::ASSINATURA_APPLE_ISSUER.get(), Note::pick(pi.as_deref(), None), |ui| ui.add(TextField::new(issuer).hint("xxxxxxxx-xxxx-…").error(pi.is_some()))); },
+            |ui| { field(ui, tx::ASSINATURA_APPLE_KEY_ID.get(), Note::pick(pd.as_deref(), None), |ui| ui.add(TextField::new(key_id).hint("XXXXXXXXXX").error(pd.is_some()))); });
+        if pick { ask_file(f, Target::AppleKey, tx::ASSINATURA_APPLE_CHAVE.get(), ("p8", &["p8"]), root.parent().unwrap_or(root)); }
     });
 }
 
 fn firebase(ui: &mut egui::Ui, f: &mut Form, root: &Path) {
-    page_title(ui, sv::FIREBASE, Some(sv::DICA));
+    page_title(ui, sv::FIREBASE.get(), Some(sv::DICA.get()));
     let issues = f.issues.clone();
     let (pa, pi) = (problem(&issues, "services.firebase.android"), problem(&issues, "services.firebase.ios"));
     let (a, i) = (get_str(&f.services, "/firebase/android"), get_str(&f.services, "/firebase/ios"));
     // Problema do Firebase como um todo (ligado sem arquivo, por exemplo): vai no primeiro campo.
     let pa = pa.or(problem(&issues, "services.firebase"));
     let mut which = None;
-    field(ui, sv::FIREBASE_ARQUIVO_ANDROID, Note::pick(pa.as_deref(), None), |ui| if file_row(ui, &a, "google-services.json") { which = Some(Target::FirebaseAndroid) });
-    field(ui, sv::FIREBASE_ARQUIVO_IOS, Note::pick(pi.as_deref(), None), |ui| if file_row(ui, &i, "GoogleService-Info.plist") { which = Some(Target::FirebaseIos) });
+    field(ui, sv::FIREBASE_ARQUIVO_ANDROID.get(), Note::pick(pa.as_deref(), None), |ui| if file_row(ui, &a, "google-services.json") { which = Some(Target::FirebaseAndroid) });
+    field(ui, sv::FIREBASE_ARQUIVO_IOS.get(), Note::pick(pi.as_deref(), None), |ui| if file_row(ui, &i, "GoogleService-Info.plist") { which = Some(Target::FirebaseIos) });
     match which {
-        Some(Target::FirebaseAndroid) => ask_file(f, Target::FirebaseAndroid, sv::FIREBASE_ARQUIVO_ANDROID, ("JSON", &["json"]), root),
-        Some(_) => ask_file(f, Target::FirebaseIos, sv::FIREBASE_ARQUIVO_IOS, ("plist", &["plist"]), root),
+        Some(Target::FirebaseAndroid) => ask_file(f, Target::FirebaseAndroid, sv::FIREBASE_ARQUIVO_ANDROID.get(), ("JSON", &["json"]), root),
+        Some(_) => ask_file(f, Target::FirebaseIos, sv::FIREBASE_ARQUIVO_IOS.get(), ("plist", &["plist"]), root),
         None => {}
     }
-    group(ui, sv::FIREBASE);
-    svc_switch(ui, &mut f.services, "/firebase/analytics", sv::ANALYTICS, Some(sv::ANALYTICS_DICA));
-    svc_switch(ui, &mut f.services, "/firebase/crashlytics", sv::CRASHLYTICS, Some(sv::CRASHLYTICS_DICA));
-    svc_switch(ui, &mut f.services, "/firebase/remote_config", sv::REMOTE, Some(sv::REMOTE_DICA));
+    group(ui, sv::FIREBASE.get());
+    svc_switch(ui, &mut f.services, "/firebase/analytics", sv::ANALYTICS.get(), Some(sv::ANALYTICS_DICA.get()));
+    svc_switch(ui, &mut f.services, "/firebase/crashlytics", sv::CRASHLYTICS.get(), Some(sv::CRASHLYTICS_DICA.get()));
+    svc_switch(ui, &mut f.services, "/firebase/remote_config", sv::REMOTE.get(), Some(sv::REMOTE_DICA.get()));
     if get_bool(&f.services, "/firebase/remote_config") || f.services.get("remote_defaults").is_some() {
         if let Some(b) = problem(&issues, "services.remote_defaults") { error_line(ui, &b); }
         remote_defaults(ui, &mut f.services);
@@ -593,12 +593,12 @@ fn remote_defaults(ui: &mut egui::Ui, s: &mut Value) {
             let w = (ui.available_width() - 28.0 - space::S8 * 2.0) / 2.0;
             dirty |= ui.add(TextField::new(k).hint("vidas_max").width(w)).changed();
             dirty |= ui.add(TextField::new(v).hint("5").width(w)).changed();
-            if ui.add(icon_button(ph::TRASH, comum::EXCLUIR).size(Size::Sm)).clicked() { del = Some(n); }
+            if ui.add(icon_button(ph::TRASH, comum::EXCLUIR.get()).size(Size::Sm)).clicked() { del = Some(n); }
         }));
         ui.add_space(space::S6);
     }
     if let Some(n) = del { rows.remove(n); dirty = true; }
-    if ui.add(Button::new(sv::REMOTE_ADD).icon(ph::PLUS).variant(Variant::Ghost).size(Size::Sm)).clicked() { rows.push((format!("valor_{}", rows.len() + 1), String::new())); dirty = true; }
+    if ui.add(Button::new(sv::REMOTE_ADD.get()).icon(ph::PLUS).variant(Variant::Ghost).size(Size::Sm)).clicked() { rows.push((format!("valor_{}", rows.len() + 1), String::new())); dirty = true; }
     if dirty {
         let mut o = Map::new();
         for (k, v) in rows {
@@ -611,21 +611,21 @@ fn remote_defaults(ui: &mut egui::Ui, s: &mut Value) {
 }
 
 fn ads(ui: &mut egui::Ui, f: &mut Form) {
-    page_title(ui, sv::ANUNCIOS, Some(sv::CONSENTIMENTO_DICA));
-    test_note(ui, sv::ANUNCIOS_TESTE_AVISO);
+    page_title(ui, sv::ANUNCIOS.get(), Some(sv::CONSENTIMENTO_DICA.get()));
+    test_note(ui, sv::ANUNCIOS_TESTE_AVISO.get());
     let issues = f.issues.clone();
     let s = &mut f.services;
-    section(ui, sv::ANUNCIOS_ID_APP);
+    section(ui, sv::ANUNCIOS_ID_APP.get());
     ui.add_space(space::S12);
     let (pa, pi) = (problem(&issues, "services.admob.android_app_id"), problem(&issues, "services.admob.ios_app_id"));
     let (mut a, mut i) = (get_str(s, "/admob/android_app_id"), get_str(s, "/admob/ios_app_id"));
     let (mut ca, mut ci) = (false, false);
     pair(ui, 0.5,
-        |ui| { ca = field(ui, tx::NAV_ANDROID, Note::pick(pa.as_deref(), None), |ui| ui.add(TextField::new(&mut a).hint("ca-app-pub-…~…").error(pa.is_some())).changed()); },
-        |ui| { ci = field(ui, tx::NAV_IPHONE, Note::pick(pi.as_deref(), None), |ui| ui.add(TextField::new(&mut i).hint("ca-app-pub-…~…").error(pi.is_some())).changed()); });
+        |ui| { ca = field(ui, tx::NAV_ANDROID.get(), Note::pick(pa.as_deref(), None), |ui| ui.add(TextField::new(&mut a).hint("ca-app-pub-…~…").error(pa.is_some())).changed()); },
+        |ui| { ci = field(ui, tx::NAV_IPHONE.get(), Note::pick(pi.as_deref(), None), |ui| ui.add(TextField::new(&mut i).hint("ca-app-pub-…~…").error(pi.is_some())).changed()); });
     if ca { set(s, "/admob/android_app_id", json!(a.trim())); }
     if ci { set(s, "/admob/ios_app_id", json!(i.trim())); }
-    for (unit, name) in [("banner", sv::ANUNCIOS_BANNER), ("interstitial", sv::ANUNCIOS_INTERSTICIAL), ("rewarded", sv::ANUNCIOS_PREMIADO)] {
+    for (unit, name) in [("banner", sv::ANUNCIOS_BANNER.get()), ("interstitial", sv::ANUNCIOS_INTERSTICIAL.get()), ("rewarded", sv::ANUNCIOS_PREMIADO.get())] {
         group(ui, name);
         let pu = problem(&issues, &format!("services.admob.units.{unit}"));
         let (pa, pi) = (pu.or(problem(&issues, &format!("services.admob.units.{unit}.android"))), problem(&issues, &format!("services.admob.units.{unit}.ios")));
@@ -634,19 +634,19 @@ fn ads(ui: &mut egui::Ui, f: &mut Form) {
         let mut i = get_str(s, &pi_);
         let (mut ca, mut ci) = (false, false);
         pair(ui, 0.5,
-            |ui| { ca = field(ui, tx::NAV_ANDROID, Note::pick(pa.as_deref(), None), |ui| ui.add(TextField::new(&mut a).hint("ca-app-pub-…/…")).changed()); },
-            |ui| { ci = field(ui, tx::NAV_IPHONE, Note::pick(pi.as_deref(), None), |ui| ui.add(TextField::new(&mut i).hint("ca-app-pub-…/…")).changed()); });
+            |ui| { ca = field(ui, tx::NAV_ANDROID.get(), Note::pick(pa.as_deref(), None), |ui| ui.add(TextField::new(&mut a).hint("ca-app-pub-…/…")).changed()); },
+            |ui| { ci = field(ui, tx::NAV_IPHONE.get(), Note::pick(pi.as_deref(), None), |ui| ui.add(TextField::new(&mut i).hint("ca-app-pub-…/…")).changed()); });
         if ca { set(s, &pa_, json!(a.trim())); }
         if ci { set(s, &pi_, json!(i.trim())); }
     }
 }
 
 fn store(ui: &mut egui::Ui, f: &mut Form) {
-    page_title(ui, sv::COMPRAS, None);
-    test_note(ui, sv::COMPRAS_LOJA_TESTE);
+    page_title(ui, sv::COMPRAS.get(), None);
+    test_note(ui, sv::COMPRAS_LOJA_TESTE.get());
     let issues = f.issues.clone();
     let mut items: Vec<(String, String)> = f.services.pointer("/store/products").and_then(Value::as_array).map(|a| a.iter().map(|p| (p["id"].as_str().unwrap_or("").to_string(), p["kind"].as_str().unwrap_or("consumable").to_string())).collect()).unwrap_or_default();
-    let kinds = [("consumable", sv::COMPRAS_TIPO_CONSUMIVEL), ("permanent", sv::COMPRAS_TIPO_PERMANENTE)];
+    let kinds = [("consumable", sv::COMPRAS_TIPO_CONSUMIVEL.get()), ("permanent", sv::COMPRAS_TIPO_PERMANENTE.get())];
     let (mut dirty, mut del) = (false, None);
     if !items.is_empty() {
         ui.horizontal(|ui| {
@@ -664,7 +664,7 @@ fn store(ui: &mut egui::Ui, f: &mut Form) {
             let w = (ui.available_width() - 28.0 - space::S8 * 2.0) / 2.0;
             dirty |= ui.add(TextField::new(id).hint("coins_100").width(w).error(bad.is_some())).changed();
             dirty |= Select::new(egui::Id::new(("cfg-produto", n)), kind, &kinds).width(w).height(size::CONTROL_MD).show(ui).changed();
-            if ui.add(icon_button(ph::TRASH, comum::EXCLUIR).size(Size::Sm)).clicked() { del = Some(n); }
+            if ui.add(icon_button(ph::TRASH, comum::EXCLUIR.get()).size(Size::Sm)).clicked() { del = Some(n); }
         }));
         if let Some(b) = bad { ui.add_space(space::S4); ui.label(RichText::new(b).size(text::SMALL).color(c::DANGER)); }
         ui.add_space(space::S6);
@@ -672,7 +672,7 @@ fn store(ui: &mut egui::Ui, f: &mut Form) {
     if let Some(n) = del { items.remove(n); dirty = true; }
     if let Some(b) = problem(&issues, "services.store.products").or(problem(&issues, "services.store")) { error_line(ui, &b); }
     ui.add_space(space::S4);
-    if ui.add(Button::new(sv::COMPRAS_ADD).icon(ph::PLUS).size(Size::Sm)).clicked() { items.push((String::new(), "consumable".into())); dirty = true; }
+    if ui.add(Button::new(sv::COMPRAS_ADD.get()).icon(ph::PLUS).size(Size::Sm)).clicked() { items.push((String::new(), "consumable".into())); dirty = true; }
     if dirty {
         let list: Vec<Value> = items.into_iter().map(|(id, kind)| json!({"id": id.trim(), "kind": kind})).collect();
         set(&mut f.services, "/store/products", if list.is_empty() { Value::Null } else { json!(list) });

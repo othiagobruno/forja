@@ -122,8 +122,8 @@ pub fn code(ui: &mut egui::Ui, ed: &mut Ed) {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tx::CONFLITO).color(color::TEXT_PRIMARY));
-                if ui.add(Button::new(tx::CONFLITO_USAR_IA).size(Size::Sm)).clicked() { c.error = forja_core::validate::syntax_error(&theirs); c.text = theirs.clone(); c.saved = theirs.clone(); c.conflict = None; }
-                if ui.add(Button::new(tx::CONFLITO_MANTER).variant(Variant::Ghost).size(Size::Sm)).clicked() { c.saved = theirs.clone(); c.conflict = None; }
+                if ui.add(Button::new(tx::CONFLITO_USAR_IA.get()).size(Size::Sm)).clicked() { c.error = forja_core::validate::syntax_error(&theirs); c.text = theirs.clone(); c.saved = theirs.clone(); c.conflict = None; }
+                if ui.add(Button::new(tx::CONFLITO_MANTER.get()).variant(Variant::Ghost).size(Size::Sm)).clicked() { c.saved = theirs.clone(); c.conflict = None; }
             });
         });
     }
@@ -223,7 +223,7 @@ fn find_bar(ui: &mut egui::Ui, v: &mut View, src: &mut String, hits: &[Range<usi
     let mut close = false;
     let mut replace_now: Option<bool> = None;
     ui.horizontal(|ui| {
-        let r = ui.add(TextField::new(&mut needle).hint(tx::BUSCAR).width(220.0));
+        let r = ui.add(TextField::new(&mut needle).hint(tx::BUSCAR.get()).width(220.0));
         if std::mem::take(&mut v.focus_bar) { r.request_focus(); }
         if r.changed() { v.hit = 0; v.scroll = true; }
         let enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
@@ -236,9 +236,9 @@ fn find_bar(ui: &mut egui::Ui, v: &mut View, src: &mut String, hits: &[Range<usi
         if ui.add(icon_button(ph::ARROW_DOWN, "Próximo (Enter)")).clicked() || (enter && !shift) { step(v, 1); }
         if enter { r.request_focus(); }
         if let Some(rep) = &mut v.replace {
-            ui.add(TextField::new(rep).hint(tx::SUBSTITUIR).width(180.0));
-            if ui.add(Button::new(tx::SUBSTITUIR).size(Size::Sm)).clicked() { replace_now = Some(false); }
-            if ui.add(Button::new(tx::SUBSTITUIR_TUDO).size(Size::Sm)).clicked() { replace_now = Some(true); }
+            ui.add(TextField::new(rep).hint(tx::SUBSTITUIR.get()).width(180.0));
+            if ui.add(Button::new(tx::SUBSTITUIR.get()).size(Size::Sm)).clicked() { replace_now = Some(false); }
+            if ui.add(Button::new(tx::SUBSTITUIR_TUDO.get()).size(Size::Sm)).clicked() { replace_now = Some(true); }
         }
         if ui.add(icon_button(ph::X, "Fechar (Esc)")).clicked() || ((r.has_focus() || r.lost_focus()) && ui.input(|i| i.key_pressed(Key::Escape))) { close = true; }
     });
@@ -256,7 +256,7 @@ fn goto_bar(ui: &mut egui::Ui, v: &mut View, src: &str) -> Option<usize> {
     let mut at = None;
     let mut close = false;
     ui.horizontal(|ui| {
-        let r = ui.add(TextField::new(line).hint(tx::IR_PARA_LINHA).width(140.0));
+        let r = ui.add(TextField::new(line).hint(tx::IR_PARA_LINHA.get()).width(140.0));
         if std::mem::take(&mut v.focus_bar) { r.request_focus(); }
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
             if let Ok(n) = line.trim().parse::<usize>() { at = Some(line_start(src, n)); }

@@ -59,7 +59,7 @@ impl<'a> Dialog<'a> {
                         ui.label(RichText::new(self.title).font(semibold(15.0)).color(c::TEXT_PRIMARY));
                         if let Some(l) = self.lead { ui.add(egui::Label::new(RichText::new(l).size(text::SMALL).color(c::TEXT_MUTED)).truncate()); }
                     });
-                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| { x = ui.add(icon_button(icons::CLOSE, comum::FECHAR).size(Size::Sm)).clicked(); });
+                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| { x = ui.add(icon_button(icons::CLOSE, comum::FECHAR.get()).size(Size::Sm)).clicked(); });
                 });
             });
             hairline(ui);

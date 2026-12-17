@@ -12,7 +12,7 @@ use std::{collections::VecDeque, io::{BufRead, BufReader}, process::{Command, St
 
 /// Alvos: (nome na CLI, nome na tela). O AAB e o pacote da Play, assinado com a chave de envio
 /// registrada em `forja signing`; o Forja nao envia nada a loja.
-pub const TARGETS: [(&str, &str); 3] = [("android", tx::ALVO_ANDROID), ("android_release", barra::GERAR_APP_ANDROID_LOJA), ("ios_simulator", tx::ALVO_IOS)];
+pub const TARGETS: [(&str, crate::ds::textos::Txt); 3] = [("android", tx::ALVO_ANDROID), ("android_release", barra::GERAR_APP_ANDROID_LOJA), ("ios_simulator", tx::ALVO_IOS)];
 /// Alvo do `forja doctor` para cada alvo de build (o AAB usa as ferramentas do Android).
 fn env_target(t: &str) -> &str { if t == "android_release" { "android" } else { t } }
 const MAX_LINES: usize = 3000;
@@ -188,10 +188,10 @@ fn mb(v: &Value) -> String { preencher(tx::TAMANHO, &[("n", &format!("{:.1}", v[
 /// Primeira linha util do erro, ou quantos problemas impediram o build.
 fn headline(v: &Value) -> String {
     if let Some(n) = v["issues"].as_array().map(Vec::len).filter(|n| *n > 0) { return preencher(plural(n, tx::PROBLEMAS_ANTES_UM, tx::PROBLEMAS_ANTES_VARIOS), &[("n", &n)]); }
-    v["error"].as_str().and_then(|e| e.lines().next()).unwrap_or(tx::ERRO_DESCONHECIDO).to_string()
+    v["error"].as_str().and_then(|e| e.lines().next()).unwrap_or(tx::ERRO_DESCONHECIDO.get()).to_string()
 }
 fn stage_name(s: &str) -> &str {
-    match s { "validate" => tx::ETAPA_NOME_VALIDATE, "environment" => tx::ETAPA_NOME_ENVIRONMENT, "package" => tx::ETAPA_NOME_PACKAGE, "compile" => tx::ETAPA_NOME_COMPILE, "gradle" => tx::ETAPA_NOME_GRADLE, "sign" => tx::ETAPA_NOME_SIGN, s => s }
+    match s { "validate" => tx::ETAPA_NOME_VALIDATE.get(), "environment" => tx::ETAPA_NOME_ENVIRONMENT.get(), "package" => tx::ETAPA_NOME_PACKAGE.get(), "compile" => tx::ETAPA_NOME_COMPILE.get(), "gradle" => tx::ETAPA_NOME_GRADLE.get(), "sign" => tx::ETAPA_NOME_SIGN.get(), s => s }
 }
 /// Abre no Finder (ou no gerenciador de arquivos) mostrando o arquivo.
 fn reveal(p: &str) {
@@ -247,9 +247,10 @@ fn actions(ui: &mut egui::Ui, ed: &mut Ed) {
         ui.set_min_height(size::CONTROL_MD);
         // Alvo e Gerar
         let mut v = TARGETS[ed.build.target].0.to_string();
-        ui.add_enabled_ui(!running, |ui| Select::new("build-alvo", &mut v, &TARGETS).glyphs(&[icons::ANDROID_LOGO, icons::ANDROID_LOGO, icons::APPLE_LOGO]).width(220.0).height(size::CONTROL_MD).show(ui));
+        let names: Vec<(&str, &str)> = TARGETS.iter().map(|(k, n)| (*k, n.get())).collect();
+        ui.add_enabled_ui(!running, |ui| Select::new("build-alvo", &mut v, &names).glyphs(&[icons::ANDROID_LOGO, icons::ANDROID_LOGO, icons::APPLE_LOGO]).width(220.0).height(size::CONTROL_MD).show(ui));
         ed.build.target = TARGETS.iter().position(|t| t.0 == v).unwrap_or(0);
-        if ui.add(Button::primary(tx::GERAR).icon(icons::HAMMER).enabled(!running && ed.doc.is_some())).clicked() { click = Some(Click::Build(ed.build.target)); }
+        if ui.add(Button::primary(tx::GERAR.get()).icon(icons::HAMMER).enabled(!running && ed.doc.is_some())).clicked() { click = Some(Click::Build(ed.build.target)); }
         if let Some(r) = ed.build.run.as_ref().filter(|r| !r.phone) {
             ui.add_space(space::S4);
             thin_bar(ui, r.progress, 120.0);
@@ -268,11 +269,11 @@ fn actions(ui: &mut egui::Ui, ed: &mut Ed) {
                 ui.spinner();
                 // Gerando o app de teste: so na primeira vez ou quando o motor muda.
                 let tip = if matches!(r.stage.as_str(), "" | "install" | "connect" | "done") { r.label.clone() } else { format!("{}\n{}", r.label, cel::INSTALAR_TEXTO) };
-                status_dot(ui, cel::PROCURANDO, Tone::Info).on_hover_text(tip);
+                status_dot(ui, cel::PROCURANDO.get(), Tone::Info).on_hover_text(tip);
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
             } else if on {
-                if ui.add(Button::new(cel::PARAR).icon(icons::STOP).variant(Variant::Ghost).enabled(!ctl_busy)).clicked() { click = Some(Click::Stop); }
-                if ui.add(Button::new(cel::REINICIAR).icon(icons::ARROW_CLOCKWISE).enabled(!ctl_busy)).clicked() { click = Some(Click::Restart); }
+                if ui.add(Button::new(cel::PARAR.get()).icon(icons::STOP).variant(Variant::Ghost).enabled(!ctl_busy)).clicked() { click = Some(Click::Stop); }
+                if ui.add(Button::new(cel::REINICIAR.get()).icon(icons::ARROW_CLOCKWISE).enabled(!ctl_busy)).clicked() { click = Some(Click::Restart); }
                 let (tone, state, tip) = match crate::panels::status::phone_state() {
                     Some(p) => (p.tone, p.text, p.tip),
                     // Ligado, mas o app ainda nao conectou (abrindo ou baixando o projeto).
@@ -280,10 +281,10 @@ fn actions(ui: &mut egui::Ui, ed: &mut Ed) {
                 };
                 status_dot(ui, &state, tone).on_hover_text(tip);
             } else if ed.build.phone.offer_close {
-                if ui.add(Button::new(cel::DEIXAR_ABERTO).variant(Variant::Ghost)).clicked() { click = Some(Click::Keep); }
-                if ui.add(Button::new(cel::FECHAR_EMULADOR).icon(icons::CLOSE).enabled(!ctl_busy)).on_hover_text(cel::FECHAR_EMULADOR_DICA).clicked() { click = Some(Click::Close); }
+                if ui.add(Button::new(cel::DEIXAR_ABERTO.get()).variant(Variant::Ghost)).clicked() { click = Some(Click::Keep); }
+                if ui.add(Button::new(cel::FECHAR_EMULADOR.get()).icon(icons::CLOSE).enabled(!ctl_busy)).on_hover_text(cel::FECHAR_EMULADOR_DICA).clicked() { click = Some(Click::Close); }
             } else {
-                if ui.add(Button::new(cel::VER).icon(icons::PLAY).enabled(ed.doc.is_some() && !other_build && !ctl_busy)).on_hover_text(cel::VER_DICA).clicked() { click = Some(Click::See); }
+                if ui.add(Button::new(cel::VER.get()).icon(icons::PLAY).enabled(ed.doc.is_some() && !other_build && !ctl_busy)).on_hover_text(cel::VER_DICA).clicked() { click = Some(Click::See); }
                 if let Some(e) = &ed.build.phone.error { ui.label(icon(icons::WARNING_CIRCLE).color(c::DANGER)).on_hover_text(e); }
             }
             ui.label(RichText::new(cel::TITULO).size(text::SMALL).color(c::TEXT_MUTED));
@@ -315,12 +316,12 @@ fn environment(ui: &mut egui::Ui, ed: &Ed) -> bool {
     let mut again = false;
     ui.horizontal(|ui| {
         ui.set_min_height(size::CONTROL_SM);
-        section(ui, tx::AMBIENTE_TITULO);
+        section(ui, tx::AMBIENTE_TITULO.get());
         if let Some(env) = &ed.build.env {
-            if env["ready"][t] == true { chip(ui, tx::AMBIENTE_OK, Tone::Success); } else { chip(ui, tx::AMBIENTE_FALTA, Tone::Danger); }
+            if env["ready"][t] == true { chip(ui, tx::AMBIENTE_OK.get(), Tone::Success); } else { chip(ui, tx::AMBIENTE_FALTA.get(), Tone::Danger); }
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            again = ui.add(icon_button(icons::ARROW_CLOCKWISE, tx::AMBIENTE_CONFERIR_DE_NOVO).size(Size::Sm).enabled(!busy)).on_hover_text(tx::AMBIENTE_CONFERIR_DICA).clicked();
+            again = ui.add(icon_button(icons::ARROW_CLOCKWISE, tx::AMBIENTE_CONFERIR_DE_NOVO.get()).size(Size::Sm).enabled(!busy)).on_hover_text(tx::AMBIENTE_CONFERIR_DICA).clicked();
         });
     });
     ui.add_space(space::S4);
@@ -359,30 +360,30 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
     ui.horizontal(|ui| {
         ui.set_min_height(size::CONTROL_SM);
         if phone_log {
-            section(ui, cel::TITULO);
+            section(ui, cel::TITULO.get());
             return;
         }
-        let Some(d) = ed.build.last.as_ref().filter(|d| d.v["device"].is_null()) else { section(ui, tx::TITULO); return };
+        let Some(d) = ed.build.last.as_ref().filter(|d| d.v["device"].is_null()) else { section(ui, tx::TITULO.get()); return };
         let v = &d.v;
         let name = TARGETS[d.target].1;
         if v["ok"] == true {
             let file = v["apk"].as_str().or(v["aab"].as_str()).or(v["app"].as_str()).unwrap_or("");
             // O AAB nao se instala com um comando: o "next" e uma orientacao, mostrada como dica.
             let store = v["aab"].is_string();
-            chip(ui, tx::CHIP_PRONTO, Tone::Success);
+            chip(ui, tx::CHIP_PRONTO.get(), Tone::Success);
             let r = ui.label(RichText::new(preencher(tx::RESULTADO, &[("alvo", &name), ("tamanho", &mb(v)), ("tempo", &time(d.secs))])).size(text::SMALL).color(c::TEXT_PRIMARY));
             if store && let Some(next) = v["next"].as_str() { r.on_hover_text(next); }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = space::S2;
-                if let Some(next) = v["next"].as_str().filter(|_| !store) && ui.add(icon_button(icons::COPY, tx::COPIAR_INSTALAR).size(Size::Sm)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
-                if let Some(log) = v["log"].as_str() && ui.add(icon_button(icons::FILE_TEXT, tx::ABRIR_REGISTRO).size(Size::Sm)).clicked() { open(log); }
-                if ui.add(Button::new(tx::ABRIR_PASTA).icon(icons::FOLDER_OPEN).variant(Variant::Ghost).size(Size::Sm)).clicked() { reveal(file); }
+                if let Some(next) = v["next"].as_str().filter(|_| !store) && ui.add(icon_button(icons::COPY, tx::COPIAR_INSTALAR.get()).size(Size::Sm)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
+                if let Some(log) = v["log"].as_str() && ui.add(icon_button(icons::FILE_TEXT, tx::ABRIR_REGISTRO.get()).size(Size::Sm)).clicked() { open(log); }
+                if ui.add(Button::new(tx::ABRIR_PASTA.get()).icon(icons::FOLDER_OPEN).variant(Variant::Ghost).size(Size::Sm)).clicked() { reveal(file); }
             });
         } else {
-            chip(ui, tx::CHIP_FALHOU, Tone::Danger);
+            chip(ui, tx::CHIP_FALHOU.get(), Tone::Danger);
             ui.label(RichText::new(preencher(tx::PAROU_NA_ETAPA, &[("alvo", &name), ("etapa", &stage_name(v["stage"].as_str().unwrap_or("")))])).size(text::SMALL).color(c::TEXT_PRIMARY));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if let Some(log) = v["log"].as_str() && ui.add(icon_button(icons::FILE_TEXT, tx::ABRIR_REGISTRO).size(Size::Sm)).clicked() { open(log); }
+                if let Some(log) = v["log"].as_str() && ui.add(icon_button(icons::FILE_TEXT, tx::ABRIR_REGISTRO.get()).size(Size::Sm)).clicked() { open(log); }
             });
         }
     });

@@ -292,6 +292,8 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     let mut root = egui::Ui::new(ctx.clone(), "raiz".into(), egui::UiBuilder::new().layer_id(egui::LayerId::background()).max_rect(ctx.viewport_rect()));
     if *gallery.get_or_insert_with(crate::ds::gallery::wanted) { return crate::ds::gallery::show(&mut root); }
     let ed = &mut *ed;
+    // Preferencias (⌘,): tambem na tela inicial.
+    crate::panels::prefs::frame(&ctx);
     if ed.doc.is_none() { return welcome(&mut root, ed); }
     keys(&ctx, ed);
     let bar = |line: bool| egui::Frame::new().fill(crate::ds::tokens::color::BG_SIDEBAR).inner_margin(egui::Margin::symmetric(8, 0))
@@ -305,7 +307,14 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     let mut sizes = [0.0f32; 3];
     sizes[2] = egui::Panel::bottom("console").resizable(true).default_size(start[2]).show(&mut root, |ui| console(ui, ed)).response.rect.height();
     // Barra de atividades (icones Objetos e Arquivos) colada na borda; a lateral recolhe pelo icone ativo.
-    egui::Panel::left("atividade").exact_size(crate::ds::tokens::size::ACTIVITY_BAR).resizable(false).frame(egui::Frame::new().fill(crate::ds::tokens::color::BG_SIDEBAR)).show(&mut root, |ui| crate::panels::files::activity(ui, ed));
+    egui::Panel::left("atividade").exact_size(crate::ds::tokens::size::ACTIVITY_BAR).resizable(false).frame(egui::Frame::new().fill(crate::ds::tokens::color::BG_SIDEBAR)).show(&mut root, |ui| {
+        crate::panels::files::activity(ui, ed);
+        // Engrenagem das Preferencias no pe da barra, como no VS Code.
+        ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
+            ui.add_space(crate::ds::tokens::space::S4);
+            if crate::ds::widgets::activity_item(ui, crate::ds::icons::GEAR, &crate::panels::prefs::tip(), false, 0).clicked() { crate::panels::prefs::open(ui.ctx()); }
+        });
+    });
     if crate::panels::files::left_open(&ctx) { sizes[0] = egui::Panel::left("arvore").resizable(true).default_size(start[0]).show(&mut root, |ui| crate::panels::files::left(ui, ed)).response.rect.width(); }
     sizes[1] = egui::Panel::right("inspetor").resizable(true).default_size(start[1]).show(&mut root, |ui| inspect(ui, ed)).response.rect.width();
     if let Ok(mut s) = crate::session::SIZES.lock() { if sizes[0] == 0.0 { sizes[0] = s[0]; } *s = sizes; }

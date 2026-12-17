@@ -42,7 +42,7 @@ pub fn activity(ui: &mut egui::Ui, _ed: &mut Ed) {
     let mut v = view(ui.ctx());
     ui.spacing_mut().item_spacing.y = 0.0;
     ui.add_space(space::S4);
-    for (files, glyph, tip) in [(false, ph::TREE_STRUCTURE, hier::TITULO), (true, ph::FOLDER_SIMPLE, atividade::ARQUIVOS)] {
+    for (files, glyph, tip) in [(false, ph::TREE_STRUCTURE, hier::TITULO.get()), (true, ph::FOLDER_SIMPLE, atividade::ARQUIVOS.get())] {
         let on = v.files == files && !v.hidden;
         if activity_item(ui, glyph, tip, on, 0).clicked() { if v.files == files { v.hidden = !v.hidden; } else { v.files = files; v.hidden = false; } }
     }
@@ -60,17 +60,17 @@ fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
     let Some(root) = ed.doc.as_ref().map(|d| d.root.clone()) else { return };
     // Cabecalho do painel (Brasa 2.0): titulo de secao e as acoes em icone a direita.
     ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), size::PANEL_HEADER), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-        section(ui, tx::TITULO);
+        section(ui, tx::TITULO.get());
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.add(icon_button(ph::FILM_SLATE, tx::NOVA_CENA)).clicked() { v.new = Some(("scenes", String::new())); v.rename = None; v.focus = true; }
-            if ui.add(icon_button(ph::FILE_PLUS, tx::NOVO_SCRIPT)).clicked() { v.new = Some(("scripts", String::new())); v.rename = None; v.focus = true; }
+            if ui.add(icon_button(ph::FILM_SLATE, tx::NOVA_CENA.get())).clicked() { v.new = Some(("scenes", String::new())); v.rename = None; v.focus = true; }
+            if ui.add(icon_button(ph::FILE_PLUS, tx::NOVO_SCRIPT.get())).clicked() { v.new = Some(("scripts", String::new())); v.rename = None; v.focus = true; }
         });
     });
     if let Some((dir, name)) = &mut v.new {
         let mut done = None;
         ui.horizontal(|ui| {
             // Sobra para Criar e X sem alargar o painel.
-            let hint = if *dir == "scripts" { codigo::NOVO_SCRIPT_TITULO } else { "Nome da cena" };
+            let hint = if *dir == "scripts" { codigo::NOVO_SCRIPT_TITULO.get() } else { "Nome da cena" };
             let r = ui.add(TextField::new(name).hint(hint).width((ui.available_width() - 96.0).max(80.0)));
             if std::mem::take(&mut v.focus) { r.request_focus(); }
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { done = Some(true); }
@@ -92,7 +92,7 @@ fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
         if at.elapsed() > Duration::from_secs(10) { v.trashed = None; } else {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(tx::EXCLUIDO.replace("{arquivo}", rel.rsplit('/').next().unwrap_or(&rel))).size(text::SMALL).color(color::TEXT_SECONDARY));
-                if ui.add(Button::new(comum::DESFAZER).variant(Variant::Ghost).size(Size::Sm)).clicked() {
+                if ui.add(Button::new(comum::DESFAZER.get()).variant(Variant::Ghost).size(Size::Sm)).clicked() {
                     match files::restore(&root, &t) { Ok(p) => ed.say(Level::Info, format!("{p} voltou")), Err(e) => ed.say(Level::Error, e) }
                     v.trashed = None;
                 }

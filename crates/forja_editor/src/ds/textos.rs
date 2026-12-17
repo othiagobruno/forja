@@ -1,2223 +1,2262 @@
-//! Textos da interface, gerados de docs/TEXTOS.md por crates/forja_editor/gerar_textos.py.
+//! Textos da interface, gerados de docs/TEXTOS.md e docs/TEXTOS_EN.md por crates/forja_editor/gerar_textos.py.
 //! Nao edite a mao: mude o catalogo (Lara) e rode o script. `{nome}` e trocado por `preencher`.
 // O catalogo cobre todas as telas; cada tela passa a usar o seu texto conforme e refeita.
 #![allow(dead_code)]
 
 pub mod aba {
+    use super::Txt;
     /// `aba.cena`
-    pub const CENA: &str = "Cena";
+    pub const CENA: Txt = Txt(["Cena", "Scene"]);
     /// `aba.jogo`
-    pub const JOGO: &str = "Jogo";
+    pub const JOGO: Txt = Txt(["Jogo", "Game"]);
     /// `aba.nao_salvo.dica`
-    pub const NAO_SALVO_DICA: &str = "Mudanças não salvas";
+    pub const NAO_SALVO_DICA: Txt = Txt(["Mudanças não salvas", "Unsaved changes"]);
 }
 
 pub mod add {
+    use super::Txt;
     /// `add.caixa`
-    pub const CAIXA: &str = "Caixa";
+    pub const CAIXA: Txt = Txt(["Caixa", "Caixa"]);
     /// `add.esfera`
-    pub const ESFERA: &str = "Esfera";
+    pub const ESFERA: Txt = Txt(["Esfera", "Esfera"]);
     /// `add.capsula`
-    pub const CAPSULA: &str = "Personagem (cápsula)";
+    pub const CAPSULA: Txt = Txt(["Personagem (cápsula)", "Personagem (cápsula)"]);
     /// `add.cilindro`
-    pub const CILINDRO: &str = "Cilindro";
+    pub const CILINDRO: Txt = Txt(["Cilindro", "Cilindro"]);
     /// `add.chao`
-    pub const CHAO: &str = "Chão";
+    pub const CHAO: Txt = Txt(["Chão", "Chão"]);
     /// `add.sol`
-    pub const SOL: &str = "Sol";
+    pub const SOL: Txt = Txt(["Sol", "Sol"]);
     /// `add.lampada`
-    pub const LAMPADA: &str = "Lâmpada";
+    pub const LAMPADA: Txt = Txt(["Lâmpada", "Lâmpada"]);
     /// `add.camera`
-    pub const CAMERA: &str = "Câmera";
+    pub const CAMERA: Txt = Txt(["Câmera", "Câmera"]);
     /// `add.particulas`
-    pub const PARTICULAS: &str = "Partículas";
+    pub const PARTICULAS: Txt = Txt(["Partículas", "Partículas"]);
     /// `add.texto`
-    pub const TEXTO: &str = "Texto na tela";
+    pub const TEXTO: Txt = Txt(["Texto na tela", "Texto na tela"]);
     /// `add.botao`
-    pub const BOTAO: &str = "Botão na tela";
+    pub const BOTAO: Txt = Txt(["Botão na tela", "Botão na tela"]);
     /// `add.joystick`
-    pub const JOYSTICK: &str = "Joystick";
+    pub const JOYSTICK: Txt = Txt(["Joystick", "Joystick"]);
     /// `add.barra`
-    pub const BARRA: &str = "Barra de vida";
+    pub const BARRA: Txt = Txt(["Barra de vida", "Barra de vida"]);
     /// `add.vazio`
-    pub const VAZIO: &str = "Objeto vazio";
+    pub const VAZIO: Txt = Txt(["Objeto vazio", "Objeto vazio"]);
     /// `add.grupo.formas`
-    pub const GRUPO_FORMAS: &str = "Formas";
+    pub const GRUPO_FORMAS: Txt = Txt(["Formas", "Formas"]);
     /// `add.grupo.luz_camera`
-    pub const GRUPO_LUZ_CAMERA: &str = "Luz e câmera";
+    pub const GRUPO_LUZ_CAMERA: Txt = Txt(["Luz e câmera", "Luz e câmera"]);
     /// `add.grupo.interface`
-    pub const GRUPO_INTERFACE: &str = "Interface";
+    pub const GRUPO_INTERFACE: Txt = Txt(["Interface", "Interface"]);
     /// `add.imagem`
-    pub const IMAGEM: &str = "Imagem na tela";
+    pub const IMAGEM: Txt = Txt(["Imagem na tela", "Imagem na tela"]);
     /// `add.painel`
-    pub const PAINEL: &str = "Painel";
+    pub const PAINEL: Txt = Txt(["Painel", "Painel"]);
     /// `add.lista`
-    pub const LISTA: &str = "Lista com rolagem";
+    pub const LISTA: Txt = Txt(["Lista com rolagem", "Lista com rolagem"]);
     /// `add.campo_texto`
-    pub const CAMPO_TEXTO: &str = "Campo de texto";
+    pub const CAMPO_TEXTO: Txt = Txt(["Campo de texto", "Campo de texto"]);
     /// `add.sprite_animado`
-    pub const SPRITE_ANIMADO: &str = "Personagem 2D";
+    pub const SPRITE_ANIMADO: Txt = Txt(["Personagem 2D", "Personagem 2D"]);
     /// `add.mapa_blocos`
-    pub const MAPA_BLOCOS: &str = "Mapa de blocos";
+    pub const MAPA_BLOCOS: Txt = Txt(["Mapa de blocos", "Mapa de blocos"]);
     /// `add.terreno`
-    pub const TERRENO: &str = "Terreno";
+    pub const TERRENO: Txt = Txt(["Terreno", "Terreno"]);
     /// `add.grupo.dois_d`
-    pub const GRUPO_DOIS_D: &str = "2D";
+    pub const GRUPO_DOIS_D: Txt = Txt(["2D", "2D"]);
     /// `add.grupo.mundo`
-    pub const GRUPO_MUNDO: &str = "Mundo";
+    pub const GRUPO_MUNDO: Txt = Txt(["Mundo", "Mundo"]);
     /// `add.grupo.efeitos`
-    pub const GRUPO_EFEITOS: &str = "Efeitos";
+    pub const GRUPO_EFEITOS: Txt = Txt(["Efeitos", "Efeitos"]);
     /// `add.fogo`
-    pub const FOGO: &str = "Fogo";
+    pub const FOGO: Txt = Txt(["Fogo", "Fogo"]);
     /// `add.fumaca`
-    pub const FUMACA: &str = "Fumaça";
+    pub const FUMACA: Txt = Txt(["Fumaça", "Fumaça"]);
     /// `add.chuva`
-    pub const CHUVA: &str = "Chuva";
+    pub const CHUVA: Txt = Txt(["Chuva", "Chuva"]);
     /// `add.explosao`
-    pub const EXPLOSAO: &str = "Explosão";
+    pub const EXPLOSAO: Txt = Txt(["Explosão", "Explosão"]);
     /// `add.tocha`
-    pub const TOCHA: &str = "Tocha";
+    pub const TOCHA: Txt = Txt(["Tocha", "Tocha"]);
     /// `add.trilho_camera`
-    pub const TRILHO_CAMERA: &str = "Trilho de câmera";
+    pub const TRILHO_CAMERA: Txt = Txt(["Trilho de câmera", "Trilho de câmera"]);
 }
 
 pub mod ao_vivo {
+    use super::Txt;
     /// `ao_vivo.primeira_vez`
-    pub const PRIMEIRA_VEZ: &str = "Você pode editar com o jogo rodando. O que você e a IA mudarem fica salvo; o que o jogo mexer sozinho, não.";
+    pub const PRIMEIRA_VEZ: Txt = Txt(["Você pode editar com o jogo rodando. O que você e a IA mudarem fica salvo; o que o jogo mexer sozinho, não.", "Você pode editar com o jogo rodando. O que você e a IA mudarem fica salvo; o que o jogo mexer sozinho, não."]);
     /// `ao_vivo.valor_vivo.dica`
-    pub const VALOR_VIVO_DICA: &str = "Valor ao vivo no jogo";
+    pub const VALOR_VIVO_DICA: Txt = Txt(["Valor ao vivo no jogo", "Valor ao vivo no jogo"]);
     /// `ao_vivo.criado_pelo_jogo`
-    pub const CRIADO_PELO_JOGO: &str = "criado pelo jogo";
+    pub const CRIADO_PELO_JOGO: Txt = Txt(["criado pelo jogo", "criado pelo jogo"]);
     /// `ao_vivo.criado_aviso`
-    pub const CRIADO_AVISO: &str = "Este objeto foi criado pelo jogo e some ao parar. Para mudar todos, edite o molde.";
+    pub const CRIADO_AVISO: Txt = Txt(["Este objeto foi criado pelo jogo e some ao parar. Para mudar todos, edite o molde.", "Este objeto foi criado pelo jogo e some ao parar. Para mudar todos, edite o molde."]);
     /// `ao_vivo.ver_molde`
-    pub const VER_MOLDE: &str = "Ver o molde";
+    pub const VER_MOLDE: Txt = Txt(["Ver o molde", "Ver o molde"]);
     /// `ao_vivo.outra_cena`
-    pub const OUTRA_CENA: &str = "O jogo está em outra cena. O que você mudar aqui vale na próxima vez que ela abrir.";
+    pub const OUTRA_CENA: Txt = Txt(["O jogo está em outra cena. O que você mudar aqui vale na próxima vez que ela abrir.", "O jogo está em outra cena. O que você mudar aqui vale na próxima vez que ela abrir."]);
     /// `ao_vivo.aplicar_no_molde`
-    pub const APLICAR_NO_MOLDE: &str = "Aplicar no molde";
+    pub const APLICAR_NO_MOLDE: Txt = Txt(["Aplicar no molde", "Aplicar no molde"]);
     /// `ao_vivo.guardar_estado`
-    pub const GUARDAR_ESTADO: &str = "Guardar posição atual na cena";
+    pub const GUARDAR_ESTADO: Txt = Txt(["Guardar posição atual na cena", "Guardar posição atual na cena"]);
     /// `ao_vivo.reiniciar_objeto`
-    pub const REINICIAR_OBJETO: &str = "Reiniciar este objeto";
+    pub const REINICIAR_OBJETO: Txt = Txt(["Reiniciar este objeto", "Reiniciar este objeto"]);
     /// `ao_vivo.reiniciar_cena`
-    pub const REINICIAR_CENA: &str = "Reiniciar a cena";
+    pub const REINICIAR_CENA: Txt = Txt(["Reiniciar a cena", "Reiniciar a cena"]);
     /// `ao_vivo.script_atualizado`
-    pub const SCRIPT_ATUALIZADO: &str = "{arquivo} atualizado no jogo";
+    pub const SCRIPT_ATUALIZADO: Txt = Txt(["{arquivo} atualizado no jogo", "{arquivo} atualizado no jogo"]);
     /// `ao_vivo.script_erro`
-    pub const SCRIPT_ERRO: &str = "{arquivo} tem um erro. O jogo continua com a versão anterior.";
+    pub const SCRIPT_ERRO: Txt = Txt(["{arquivo} tem um erro. O jogo continua com a versão anterior.", "{arquivo} tem um erro. O jogo continua com a versão anterior."]);
 }
 
 pub mod app {
+    use super::Txt;
     /// `app.nome`
-    pub const NOME: &str = "Forja";
+    pub const NOME: Txt = Txt(["Forja", "Forja"]);
     /// `app.slogan`
-    pub const SLOGAN: &str = "Crie jogos de celular junto com a sua IA";
+    pub const SLOGAN: Txt = Txt(["Crie jogos de celular junto com a sua IA", "Make mobile games together with your AI"]);
 }
 
 pub mod arquivos {
+    use super::Txt;
     /// `arquivos.titulo`
-    pub const TITULO: &str = "Arquivos";
+    pub const TITULO: Txt = Txt(["Arquivos", "Arquivos"]);
     /// `arquivos.novo_script`
-    pub const NOVO_SCRIPT: &str = "Novo script…";
+    pub const NOVO_SCRIPT: Txt = Txt(["Novo script…", "Novo script…"]);
     /// `arquivos.nova_cena`
-    pub const NOVA_CENA: &str = "Nova cena…";
+    pub const NOVA_CENA: Txt = Txt(["Nova cena…", "Nova cena…"]);
     /// `arquivos.mostrar_finder`
-    pub const MOSTRAR_FINDER: &str = "Mostrar no Finder";
+    pub const MOSTRAR_FINDER: Txt = Txt(["Mostrar no Finder", "Mostrar no Finder"]);
     /// `arquivos.excluir`
-    pub const EXCLUIR: &str = "Mover para a lixeira";
+    pub const EXCLUIR: Txt = Txt(["Mover para a lixeira", "Mover para a lixeira"]);
     /// `arquivos.excluido`
-    pub const EXCLUIDO: &str = "{arquivo} movido para a lixeira";
+    pub const EXCLUIDO: Txt = Txt(["{arquivo} movido para a lixeira", "{arquivo} movido para a lixeira"]);
     /// `arquivos.vazio`
-    pub const VAZIO: &str = "Nenhum arquivo ainda. Crie um script ou peça para a IA.";
+    pub const VAZIO: Txt = Txt(["Nenhum arquivo ainda. Crie um script ou peça para a IA.", "Nenhum arquivo ainda. Crie um script ou peça para a IA."]);
 }
 
 pub mod atalhos {
+    use super::Txt;
     /// `atalhos.titulo`
-    pub const TITULO: &str = "Atalhos";
+    pub const TITULO: Txt = Txt(["Atalhos", "Shortcuts"]);
 }
 
 pub mod atividade {
+    use super::Txt;
     /// `atividade.hierarquia`
-    pub const HIERARQUIA: &str = "Hierarquia";
+    pub const HIERARQUIA: Txt = Txt(["Hierarquia", "Hierarquia"]);
     /// `atividade.arquivos`
-    pub const ARQUIVOS: &str = "Arquivos";
+    pub const ARQUIVOS: Txt = Txt(["Arquivos", "Arquivos"]);
     /// `atividade.buscar`
-    pub const BUSCAR: &str = "Buscar";
+    pub const BUSCAR: Txt = Txt(["Buscar", "Buscar"]);
 }
 
 pub mod barra {
+    use super::Txt;
     /// `barra.projeto.abrir_outro`
-    pub const PROJETO_ABRIR_OUTRO: &str = "Abrir outro projeto…";
+    pub const PROJETO_ABRIR_OUTRO: Txt = Txt(["Abrir outro projeto…", "Open another project…"]);
     /// `barra.projeto.configuracoes`
-    pub const PROJETO_CONFIGURACOES: &str = "Configurações do projeto…";
+    pub const PROJETO_CONFIGURACOES: Txt = Txt(["Configurações do projeto…", "Project settings…"]);
     /// `barra.projeto.tela_inicial`
-    pub const PROJETO_TELA_INICIAL: &str = "Voltar à tela inicial";
+    pub const PROJETO_TELA_INICIAL: Txt = Txt(["Voltar à tela inicial", "Back to start screen"]);
     /// `barra.cena`
-    pub const CENA: &str = "Cena: {nome}";
+    pub const CENA: Txt = Txt(["Cena: {nome}", "Scene: {nome}"]);
     /// `barra.cena.nova`
-    pub const CENA_NOVA: &str = "Nova cena…";
+    pub const CENA_NOVA: Txt = Txt(["Nova cena…", "New scene…"]);
     /// `barra.cena.nova.titulo`
-    pub const CENA_NOVA_TITULO: &str = "Nome da nova cena";
+    pub const CENA_NOVA_TITULO: Txt = Txt(["Nome da nova cena", "Name of the new scene"]);
     /// `barra.desfazer.dica`
-    pub const DESFAZER_DICA: &str = "Desfazer (⌘Z). Também desfaz o que a IA mudou";
+    pub const DESFAZER_DICA: Txt = Txt(["Desfazer (⌘Z). Também desfaz o que a IA mudou", "Undo (⌘Z). Also undoes what the AI changed"]);
     /// `barra.refazer.dica`
-    pub const REFAZER_DICA: &str = "Refazer (⇧⌘Z)";
+    pub const REFAZER_DICA: Txt = Txt(["Refazer (⇧⌘Z)", "Redo (⇧⌘Z)"]);
     /// `barra.jogar`
-    pub const JOGAR: &str = "Jogar";
+    pub const JOGAR: Txt = Txt(["Jogar", "Play"]);
     /// `barra.pausar`
-    pub const PAUSAR: &str = "Pausar";
+    pub const PAUSAR: Txt = Txt(["Pausar", "Pause"]);
     /// `barra.continuar`
-    pub const CONTINUAR: &str = "Continuar";
+    pub const CONTINUAR: Txt = Txt(["Continuar", "Resume"]);
     /// `barra.parar`
-    pub const PARAR: &str = "Parar";
+    pub const PARAR: Txt = Txt(["Parar", "Stop"]);
     /// `barra.gerar_app`
-    pub const GERAR_APP: &str = "Gerar app";
+    pub const GERAR_APP: Txt = Txt(["Gerar app", "Build app"]);
     /// `barra.gerar_app.android`
-    pub const GERAR_APP_ANDROID: &str = "Android (APK de teste)";
+    pub const GERAR_APP_ANDROID: Txt = Txt(["Android (APK de teste)", "Android (test APK)"]);
     /// `barra.gerar_app.ios`
-    pub const GERAR_APP_IOS: &str = "iPhone (simulador)";
+    pub const GERAR_APP_IOS: Txt = Txt(["iPhone (simulador)", "iPhone (simulator)"]);
     /// `barra.ia`
-    pub const IA: &str = "IA";
+    pub const IA: Txt = Txt(["IA", "AI"]);
     /// `barra.jogar.dica`
-    pub const JOGAR_DICA: &str = "Jogar (⌘P)";
+    pub const JOGAR_DICA: Txt = Txt(["Jogar (⌘P)", "Play (⌘P)"]);
     /// `barra.pausar.dica`
-    pub const PAUSAR_DICA: &str = "Pausar (⌘⇧P)";
+    pub const PAUSAR_DICA: Txt = Txt(["Pausar (⌘⇧P)", "Pause (⌘⇧P)"]);
     /// `barra.continuar.dica`
-    pub const CONTINUAR_DICA: &str = "Continuar (⌘⇧P)";
+    pub const CONTINUAR_DICA: Txt = Txt(["Continuar (⌘⇧P)", "Resume (⌘⇧P)"]);
     /// `barra.parar.dica`
-    pub const PARAR_DICA: &str = "Parar (⌘P)";
+    pub const PARAR_DICA: Txt = Txt(["Parar (⌘P)", "Stop (⌘P)"]);
     /// `barra.trilha.projeto.dica`
-    pub const TRILHA_PROJETO_DICA: &str = "Projeto: abrir outro, configurações, tela inicial";
+    pub const TRILHA_PROJETO_DICA: Txt = Txt(["Projeto: abrir outro, configurações, tela inicial", "Project: open another, settings, start screen"]);
     /// `barra.trilha.cena.dica`
-    pub const TRILHA_CENA_DICA: &str = "Trocar de cena";
+    pub const TRILHA_CENA_DICA: Txt = Txt(["Trocar de cena", "Switch scene"]);
     /// `barra.prefs.dica`
-    pub const PREFS_DICA: &str = "Preferências (⌘,)";
+    pub const PREFS_DICA: Txt = Txt(["Preferências (⌘,)", "Preferences (⌘,)"]);
     /// `barra.gerar_app.android_loja`
-    pub const GERAR_APP_ANDROID_LOJA: &str = "Android para a loja (AAB)";
+    pub const GERAR_APP_ANDROID_LOJA: Txt = Txt(["Android para a loja (AAB)", "Android for the store (AAB)"]);
     /// `barra.gerar_app.iphone_aparelho`
-    pub const GERAR_APP_IPHONE_APARELHO: &str = "iPhone de verdade";
+    pub const GERAR_APP_IPHONE_APARELHO: Txt = Txt(["iPhone de verdade", "Real iPhone"]);
     /// `barra.gerar_app.iphone_loja`
-    pub const GERAR_APP_IPHONE_LOJA: &str = "iPhone para a loja (TestFlight)";
+    pub const GERAR_APP_IPHONE_LOJA: Txt = Txt(["iPhone para a loja (TestFlight)", "iPhone for the store (TestFlight)"]);
 }
 
 pub mod build {
+    use super::Txt;
     /// `build.titulo`
-    pub const TITULO: &str = "Gerar app";
+    pub const TITULO: Txt = Txt(["Gerar app", "Gerar app"]);
     /// `build.gerando`
-    pub const GERANDO: &str = "Gerando {alvo}…";
+    pub const GERANDO: Txt = Txt(["Gerando {alvo}…", "Gerando {alvo}…"]);
     /// `build.primeira_vez`
-    pub const PRIMEIRA_VEZ: &str = "A primeira vez leva alguns minutos.";
+    pub const PRIMEIRA_VEZ: Txt = Txt(["A primeira vez leva alguns minutos.", "A primeira vez leva alguns minutos."]);
     /// `build.etapa.conferir`
-    pub const ETAPA_CONFERIR: &str = "Conferindo o projeto";
+    pub const ETAPA_CONFERIR: Txt = Txt(["Conferindo o projeto", "Conferindo o projeto"]);
     /// `build.etapa.compilar`
-    pub const ETAPA_COMPILAR: &str = "Compilando o motor";
+    pub const ETAPA_COMPILAR: Txt = Txt(["Compilando o motor", "Compilando o motor"]);
     /// `build.etapa.montar`
-    pub const ETAPA_MONTAR: &str = "Montando o app";
+    pub const ETAPA_MONTAR: Txt = Txt(["Montando o app", "Montando o app"]);
     /// `build.pronto`
-    pub const PRONTO: &str = "{alvo} pronto";
+    pub const PRONTO: Txt = Txt(["{alvo} pronto", "{alvo} pronto"]);
     /// `build.cancelar`
-    pub const CANCELAR: &str = "Cancelar";
+    pub const CANCELAR: Txt = Txt(["Cancelar", "Cancelar"]);
     /// `build.cancelado`
-    pub const CANCELADO: &str = "Geração cancelada";
+    pub const CANCELADO: Txt = Txt(["Geração cancelada", "Geração cancelada"]);
     /// `build.falhou`
-    pub const FALHOU: &str = "Não deu para gerar o {alvo}.";
+    pub const FALHOU: Txt = Txt(["Não deu para gerar o {alvo}.", "Não deu para gerar o {alvo}."]);
     /// `build.conserto`
-    pub const CONSERTO: &str = "Como resolver: {conserto}";
+    pub const CONSERTO: Txt = Txt(["Como resolver: {conserto}", "Como resolver: {conserto}"]);
     /// `build.bloqueado_problemas`
-    pub const BLOQUEADO_PROBLEMAS: &str = "Corrija {n} problemas na cena antes de gerar o app.";
+    pub const BLOQUEADO_PROBLEMAS: Txt = Txt(["Corrija {n} problemas na cena antes de gerar o app.", "Corrija {n} problemas na cena antes de gerar o app."]);
     /// `build.instalar`
-    pub const INSTALAR: &str = "Instalar no {aparelho}";
+    pub const INSTALAR: Txt = Txt(["Instalar no {aparelho}", "Instalar no {aparelho}"]);
     /// `build.alvo.android`
-    pub const ALVO_ANDROID: &str = "APK de Android";
+    pub const ALVO_ANDROID: Txt = Txt(["APK de Android", "APK de Android"]);
     /// `build.alvo.ios`
-    pub const ALVO_IOS: &str = "app de iPhone";
+    pub const ALVO_IOS: Txt = Txt(["app de iPhone", "app de iPhone"]);
     /// `build.gerar`
-    pub const GERAR: &str = "Gerar";
+    pub const GERAR: Txt = Txt(["Gerar", "Gerar"]);
     /// `build.resultado`
-    pub const RESULTADO: &str = "{alvo}, {tamanho} em {tempo}";
+    pub const RESULTADO: Txt = Txt(["{alvo}, {tamanho} em {tempo}", "{alvo}, {tamanho} em {tempo}"]);
     /// `build.tamanho`
-    pub const TAMANHO: &str = "{n} MB";
+    pub const TAMANHO: Txt = Txt(["{n} MB", "{n} MB"]);
     /// `build.tempo_seg`
-    pub const TEMPO_SEG: &str = "{s} s";
+    pub const TEMPO_SEG: Txt = Txt(["{s} s", "{s} s"]);
     /// `build.tempo_min`
-    pub const TEMPO_MIN: &str = "{m} min {s} s";
+    pub const TEMPO_MIN: Txt = Txt(["{m} min {s} s", "{m} min {s} s"]);
     /// `build.chip.pronto`
-    pub const CHIP_PRONTO: &str = "Pronto";
+    pub const CHIP_PRONTO: Txt = Txt(["Pronto", "Pronto"]);
     /// `build.chip.falhou`
-    pub const CHIP_FALHOU: &str = "Falhou";
+    pub const CHIP_FALHOU: Txt = Txt(["Falhou", "Falhou"]);
     /// `build.parou_na_etapa`
-    pub const PAROU_NA_ETAPA: &str = "{alvo}: parou em \"{etapa}\"";
+    pub const PAROU_NA_ETAPA: Txt = Txt(["{alvo}: parou em \"{etapa}\"", "{alvo}: parou em \"{etapa}\""]);
     /// `build.etapa_nome.validate`
-    pub const ETAPA_NOME_VALIDATE: &str = "Conferir o projeto";
+    pub const ETAPA_NOME_VALIDATE: Txt = Txt(["Conferir o projeto", "Conferir o projeto"]);
     /// `build.etapa_nome.environment`
-    pub const ETAPA_NOME_ENVIRONMENT: &str = "Ferramentas do computador";
+    pub const ETAPA_NOME_ENVIRONMENT: Txt = Txt(["Ferramentas do computador", "Ferramentas do computador"]);
     /// `build.etapa_nome.package`
-    pub const ETAPA_NOME_PACKAGE: &str = "Montar o pacote";
+    pub const ETAPA_NOME_PACKAGE: Txt = Txt(["Montar o pacote", "Montar o pacote"]);
     /// `build.etapa_nome.compile`
-    pub const ETAPA_NOME_COMPILE: &str = "Compilar";
+    pub const ETAPA_NOME_COMPILE: Txt = Txt(["Compilar", "Compilar"]);
     /// `build.etapa_nome.gradle`
-    pub const ETAPA_NOME_GRADLE: &str = "Preparar o Android (Gradle)";
+    pub const ETAPA_NOME_GRADLE: Txt = Txt(["Preparar o Android (Gradle)", "Preparar o Android (Gradle)"]);
     /// `build.etapa_nome.sign`
-    pub const ETAPA_NOME_SIGN: &str = "Assinar";
+    pub const ETAPA_NOME_SIGN: Txt = Txt(["Assinar", "Assinar"]);
     /// `build.problemas_antes_um`
-    pub const PROBLEMAS_ANTES_UM: &str = "1 problema para resolver antes";
+    pub const PROBLEMAS_ANTES_UM: Txt = Txt(["1 problema para resolver antes", "1 problema para resolver antes"]);
     /// `build.problemas_antes_varios`
-    pub const PROBLEMAS_ANTES_VARIOS: &str = "{n} problemas para resolver antes";
+    pub const PROBLEMAS_ANTES_VARIOS: Txt = Txt(["{n} problemas para resolver antes", "{n} problemas para resolver antes"]);
     /// `build.erro_desconhecido`
-    pub const ERRO_DESCONHECIDO: &str = "A geração parou sem explicar o motivo. Abra o registro para ver os detalhes.";
+    pub const ERRO_DESCONHECIDO: Txt = Txt(["A geração parou sem explicar o motivo. Abra o registro para ver os detalhes.", "A geração parou sem explicar o motivo. Abra o registro para ver os detalhes."]);
     /// `build.erro_cli_nao_abriu`
-    pub const ERRO_CLI_NAO_ABRIU: &str = "Não deu para abrir a ferramenta de geração ({caminho}). Reinstale o Forja.";
+    pub const ERRO_CLI_NAO_ABRIU: Txt = Txt(["Não deu para abrir a ferramenta de geração ({caminho}). Reinstale o Forja.", "Não deu para abrir a ferramenta de geração ({caminho}). Reinstale o Forja."]);
     /// `build.erro_cli_sem_resposta`
-    pub const ERRO_CLI_SEM_RESPOSTA: &str = "A geração terminou sem resposta. Abra o registro para ver os detalhes.";
+    pub const ERRO_CLI_SEM_RESPOSTA: Txt = Txt(["A geração terminou sem resposta. Abra o registro para ver os detalhes.", "A geração terminou sem resposta. Abra o registro para ver os detalhes."]);
     /// `build.registro_vazio`
-    pub const REGISTRO_VAZIO: &str = "O registro da geração aparece aqui.";
+    pub const REGISTRO_VAZIO: Txt = Txt(["O registro da geração aparece aqui.", "O registro da geração aparece aqui."]);
     /// `build.abrir_registro`
-    pub const ABRIR_REGISTRO: &str = "Abrir registro";
+    pub const ABRIR_REGISTRO: Txt = Txt(["Abrir registro", "Abrir registro"]);
     /// `build.abrir_pasta`
-    pub const ABRIR_PASTA: &str = "Mostrar no Finder";
+    pub const ABRIR_PASTA: Txt = Txt(["Mostrar no Finder", "Mostrar no Finder"]);
     /// `build.copiar_instalar`
-    pub const COPIAR_INSTALAR: &str = "Copiar comando de instalação";
+    pub const COPIAR_INSTALAR: Txt = Txt(["Copiar comando de instalação", "Copiar comando de instalação"]);
     /// `build.ambiente.titulo`
-    pub const AMBIENTE_TITULO: &str = "Preparar o computador";
+    pub const AMBIENTE_TITULO: Txt = Txt(["Preparar o computador", "Preparar o computador"]);
     /// `build.ambiente.ok`
-    pub const AMBIENTE_OK: &str = "Pronto";
+    pub const AMBIENTE_OK: Txt = Txt(["Pronto", "Pronto"]);
     /// `build.ambiente.falta`
-    pub const AMBIENTE_FALTA: &str = "Falta instalar";
+    pub const AMBIENTE_FALTA: Txt = Txt(["Falta instalar", "Falta instalar"]);
     /// `build.ambiente.checando`
-    pub const AMBIENTE_CHECANDO: &str = "Conferindo…";
+    pub const AMBIENTE_CHECANDO: Txt = Txt(["Conferindo…", "Conferindo…"]);
     /// `build.ambiente.conferir_de_novo`
-    pub const AMBIENTE_CONFERIR_DE_NOVO: &str = "Conferir de novo";
+    pub const AMBIENTE_CONFERIR_DE_NOVO: Txt = Txt(["Conferir de novo", "Conferir de novo"]);
     /// `build.ambiente.conferir.dica`
-    pub const AMBIENTE_CONFERIR_DICA: &str = "Confere o Android SDK, o NDK, o Java, o Xcode e o Rust.";
+    pub const AMBIENTE_CONFERIR_DICA: Txt = Txt(["Confere o Android SDK, o NDK, o Java, o Xcode e o Rust.", "Confere o Android SDK, o NDK, o Java, o Xcode e o Rust."]);
     /// `build.ambiente.opcional`
-    pub const AMBIENTE_OPCIONAL: &str = "opcional";
+    pub const AMBIENTE_OPCIONAL: Txt = Txt(["opcional", "opcional"]);
     /// `build.ambiente.rust`
-    pub const AMBIENTE_RUST: &str = "Rust";
+    pub const AMBIENTE_RUST: Txt = Txt(["Rust", "Rust"]);
     /// `build.ambiente.alvo_android`
-    pub const AMBIENTE_ALVO_ANDROID: &str = "Suporte a Android no Rust";
+    pub const AMBIENTE_ALVO_ANDROID: Txt = Txt(["Suporte a Android no Rust", "Suporte a Android no Rust"]);
     /// `build.ambiente.sdk`
-    pub const AMBIENTE_SDK: &str = "Android SDK";
+    pub const AMBIENTE_SDK: Txt = Txt(["Android SDK", "Android SDK"]);
     /// `build.ambiente.ndk`
-    pub const AMBIENTE_NDK: &str = "Android NDK";
+    pub const AMBIENTE_NDK: Txt = Txt(["Android NDK", "Android NDK"]);
     /// `build.ambiente.java`
-    pub const AMBIENTE_JAVA: &str = "Java";
+    pub const AMBIENTE_JAVA: Txt = Txt(["Java", "Java"]);
     /// `build.ambiente.xcode`
-    pub const AMBIENTE_XCODE: &str = "Xcode";
+    pub const AMBIENTE_XCODE: Txt = Txt(["Xcode", "Xcode"]);
 }
 
 pub mod campo {
+    use super::Txt;
     /// `campo.shape`
-    pub const SHAPE: &str = "Forma";
+    pub const SHAPE: Txt = Txt(["Forma", "Forma"]);
     /// `campo.size`
-    pub const SIZE: &str = "Tamanho";
+    pub const SIZE: Txt = Txt(["Tamanho", "Tamanho"]);
     /// `campo.color`
-    pub const COLOR: &str = "Cor";
+    pub const COLOR: Txt = Txt(["Cor", "Cor"]);
     /// `campo.metallic`
-    pub const METALLIC: &str = "Metálico";
+    pub const METALLIC: Txt = Txt(["Metálico", "Metálico"]);
     /// `campo.roughness`
-    pub const ROUGHNESS: &str = "Aspereza";
+    pub const ROUGHNESS: Txt = Txt(["Aspereza", "Aspereza"]);
     /// `campo.emissive`
-    pub const EMISSIVE: &str = "Brilho próprio";
+    pub const EMISSIVE: Txt = Txt(["Brilho próprio", "Brilho próprio"]);
     /// `campo.texture`
-    pub const TEXTURE: &str = "Textura";
+    pub const TEXTURE: Txt = Txt(["Textura", "Textura"]);
     /// `campo.path`
-    pub const PATH: &str = "Arquivo";
+    pub const PATH: Txt = Txt(["Arquivo", "Arquivo"]);
     /// `campo.animation`
-    pub const ANIMATION: &str = "Animação";
+    pub const ANIMATION: Txt = Txt(["Animação", "Animação"]);
     /// `campo.image`
-    pub const IMAGE: &str = "Imagem";
+    pub const IMAGE: Txt = Txt(["Imagem", "Imagem"]);
     /// `campo.width`
-    pub const WIDTH: &str = "Largura";
+    pub const WIDTH: Txt = Txt(["Largura", "Largura"]);
     /// `campo.height`
-    pub const HEIGHT: &str = "Altura";
+    pub const HEIGHT: Txt = Txt(["Altura", "Altura"]);
     /// `campo.kind`
-    pub const KIND: &str = "Tipo";
+    pub const KIND: Txt = Txt(["Tipo", "Tipo"]);
     /// `campo.intensity`
-    pub const INTENSITY: &str = "Intensidade";
+    pub const INTENSITY: Txt = Txt(["Intensidade", "Intensidade"]);
     /// `campo.range`
-    pub const RANGE: &str = "Alcance";
+    pub const RANGE: Txt = Txt(["Alcance", "Alcance"]);
     /// `campo.angle`
-    pub const ANGLE: &str = "Abertura";
+    pub const ANGLE: Txt = Txt(["Abertura", "Abertura"]);
     /// `campo.shadows`
-    pub const SHADOWS: &str = "Sombras";
+    pub const SHADOWS: Txt = Txt(["Sombras", "Sombras"]);
     /// `campo.fov`
-    pub const FOV: &str = "Campo de visão";
+    pub const FOV: Txt = Txt(["Campo de visão", "Campo de visão"]);
     /// `campo.orthographic`
-    pub const ORTHOGRAPHIC: &str = "Visão 2D";
+    pub const ORTHOGRAPHIC: Txt = Txt(["Visão 2D", "Visão 2D"]);
     /// `campo.follow`
-    pub const FOLLOW: &str = "Seguir";
+    pub const FOLLOW: Txt = Txt(["Seguir", "Seguir"]);
     /// `campo.follow_speed`
-    pub const FOLLOW_SPEED: &str = "Rapidez";
+    pub const FOLLOW_SPEED: Txt = Txt(["Rapidez", "Rapidez"]);
     /// `campo.mass`
-    pub const MASS: &str = "Massa";
+    pub const MASS: Txt = Txt(["Massa", "Massa"]);
     /// `campo.gravity_scale`
-    pub const GRAVITY_SCALE: &str = "Gravidade";
+    pub const GRAVITY_SCALE: Txt = Txt(["Gravidade", "Gravidade"]);
     /// `campo.linear_damping`
-    pub const LINEAR_DAMPING: &str = "Freio ao andar";
+    pub const LINEAR_DAMPING: Txt = Txt(["Freio ao andar", "Freio ao andar"]);
     /// `campo.angular_damping`
-    pub const ANGULAR_DAMPING: &str = "Freio ao girar";
+    pub const ANGULAR_DAMPING: Txt = Txt(["Freio ao girar", "Freio ao girar"]);
     /// `campo.lock_rotation`
-    pub const LOCK_ROTATION: &str = "Não girar";
+    pub const LOCK_ROTATION: Txt = Txt(["Não girar", "Não girar"]);
     /// `campo.lock_2d`
-    pub const LOCK_2D: &str = "Só em 2D";
+    pub const LOCK_2D: Txt = Txt(["Só em 2D", "Só em 2D"]);
     /// `campo.sensor`
-    pub const SENSOR: &str = "Só detectar";
+    pub const SENSOR: Txt = Txt(["Só detectar", "Só detectar"]);
     /// `campo.friction`
-    pub const FRICTION: &str = "Atrito";
+    pub const FRICTION: Txt = Txt(["Atrito", "Atrito"]);
     /// `campo.bounce`
-    pub const BOUNCE: &str = "Quique";
+    pub const BOUNCE: Txt = Txt(["Quique", "Quique"]);
     /// `campo.params`
-    pub const PARAMS: &str = "Parâmetros";
+    pub const PARAMS: Txt = Txt(["Parâmetros", "Parâmetros"]);
     /// `campo.volume`
-    pub const VOLUME: &str = "Volume";
+    pub const VOLUME: Txt = Txt(["Volume", "Volume"]);
     /// `campo.looped`
-    pub const LOOPED: &str = "Repetir";
+    pub const LOOPED: Txt = Txt(["Repetir", "Repetir"]);
     /// `campo.rate`
-    pub const RATE: &str = "Por segundo";
+    pub const RATE: Txt = Txt(["Por segundo", "Por segundo"]);
     /// `campo.lifetime`
-    pub const LIFETIME: &str = "Duração";
+    pub const LIFETIME: Txt = Txt(["Duração", "Duração"]);
     /// `campo.speed`
-    pub const SPEED: &str = "Velocidade";
+    pub const SPEED: Txt = Txt(["Velocidade", "Velocidade"]);
     /// `campo.spread`
-    pub const SPREAD: &str = "Abertura";
+    pub const SPREAD: Txt = Txt(["Abertura", "Abertura"]);
     /// `campo.direction`
-    pub const DIRECTION: &str = "Direção";
+    pub const DIRECTION: Txt = Txt(["Direção", "Direção"]);
     /// `campo.gravity`
-    pub const GRAVITY: &str = "Gravidade";
+    pub const GRAVITY: Txt = Txt(["Gravidade", "Gravidade"]);
     /// `campo.size_end`
-    pub const SIZE_END: &str = "Tamanho final";
+    pub const SIZE_END: Txt = Txt(["Tamanho final", "Tamanho final"]);
     /// `campo.text`
-    pub const TEXT: &str = "Texto";
+    pub const TEXT: Txt = Txt(["Texto", "Texto"]);
     /// `campo.anchor`
-    pub const ANCHOR: &str = "Canto da tela";
+    pub const ANCHOR: Txt = Txt(["Canto da tela", "Canto da tela"]);
     /// `campo.offset`
-    pub const OFFSET: &str = "Deslocamento";
+    pub const OFFSET: Txt = Txt(["Deslocamento", "Deslocamento"]);
     /// `campo.action`
-    pub const ACTION: &str = "Nome da ação";
+    pub const ACTION: Txt = Txt(["Nome da ação", "Nome da ação"]);
     /// `campo.label`
-    pub const LABEL: &str = "Texto do botão";
+    pub const LABEL: Txt = Txt(["Texto do botão", "Texto do botão"]);
     /// `campo.key`
-    pub const KEY: &str = "Tecla";
+    pub const KEY: Txt = Txt(["Tecla", "Tecla"]);
     /// `campo.value`
-    pub const VALUE: &str = "Valor";
+    pub const VALUE: Txt = Txt(["Valor", "Valor"]);
     /// `campo.sky_color`
-    pub const SKY_COLOR: &str = "Cor do céu";
+    pub const SKY_COLOR: Txt = Txt(["Cor do céu", "Cor do céu"]);
     /// `campo.ambient_color`
-    pub const AMBIENT_COLOR: &str = "Luz ambiente";
+    pub const AMBIENT_COLOR: Txt = Txt(["Luz ambiente", "Luz ambiente"]);
     /// `campo.ambient_brightness`
-    pub const AMBIENT_BRIGHTNESS: &str = "Força ambiente";
+    pub const AMBIENT_BRIGHTNESS: Txt = Txt(["Força ambiente", "Força ambiente"]);
     /// `campo.fog_end`
-    pub const FOG_END: &str = "Névoa até";
+    pub const FOG_END: Txt = Txt(["Névoa até", "Névoa até"]);
     /// `campo.bloom`
-    pub const BLOOM: &str = "Brilho (bloom)";
+    pub const BLOOM: Txt = Txt(["Brilho (bloom)", "Brilho (bloom)"]);
     /// `campo.gravity_cena`
-    pub const GRAVITY_CENA: &str = "Gravidade";
+    pub const GRAVITY_CENA: Txt = Txt(["Gravidade", "Gravidade"]);
     /// `campo.wheels`
-    pub const WHEELS: &str = "Rodas";
+    pub const WHEELS: Txt = Txt(["Rodas", "Rodas"]);
     /// `campo.object`
-    pub const OBJECT: &str = "Objeto da roda";
+    pub const OBJECT: Txt = Txt(["Objeto da roda", "Objeto da roda"]);
     /// `campo.steer`
-    pub const STEER: &str = "Volante";
+    pub const STEER: Txt = Txt(["Volante", "Volante"]);
     /// `campo.drive`
-    pub const DRIVE: &str = "Recebe o motor";
+    pub const DRIVE: Txt = Txt(["Recebe o motor", "Recebe o motor"]);
     /// `campo.wheel_radius`
-    pub const WHEEL_RADIUS: &str = "Raio da roda";
+    pub const WHEEL_RADIUS: Txt = Txt(["Raio da roda", "Raio da roda"]);
     /// `campo.engine_force`
-    pub const ENGINE_FORCE: &str = "Força do motor";
+    pub const ENGINE_FORCE: Txt = Txt(["Força do motor", "Força do motor"]);
     /// `campo.brake_force`
-    pub const BRAKE_FORCE: &str = "Força do freio";
+    pub const BRAKE_FORCE: Txt = Txt(["Força do freio", "Força do freio"]);
     /// `campo.max_speed`
-    pub const MAX_SPEED: &str = "Vel. máxima";
+    pub const MAX_SPEED: Txt = Txt(["Vel. máxima", "Vel. máxima"]);
     /// `campo.max_steer`
-    pub const MAX_STEER: &str = "Giro máximo";
+    pub const MAX_STEER: Txt = Txt(["Giro máximo", "Giro máximo"]);
     /// `campo.grip`
-    pub const GRIP: &str = "Aderência";
+    pub const GRIP: Txt = Txt(["Aderência", "Aderência"]);
     /// `campo.suspension_travel`
-    pub const SUSPENSION_TRAVEL: &str = "Curso da mola";
+    pub const SUSPENSION_TRAVEL: Txt = Txt(["Curso da mola", "Curso da mola"]);
     /// `campo.suspension_hz`
-    pub const SUSPENSION_HZ: &str = "Dureza da mola";
+    pub const SUSPENSION_HZ: Txt = Txt(["Dureza da mola", "Dureza da mola"]);
     /// `campo.suspension_damping`
-    pub const SUSPENSION_DAMPING: &str = "Amortecimento";
+    pub const SUSPENSION_DAMPING: Txt = Txt(["Amortecimento", "Amortecimento"]);
     /// `campo.to`
-    pub const TO: &str = "Preso em";
+    pub const TO: Txt = Txt(["Preso em", "Preso em"]);
     /// `campo.anchor_junta`
-    pub const ANCHOR_JUNTA: &str = "Ponto preso";
+    pub const ANCHOR_JUNTA: Txt = Txt(["Ponto preso", "Ponto preso"]);
     /// `campo.to_anchor`
-    pub const TO_ANCHOR: &str = "Ponto no outro";
+    pub const TO_ANCHOR: Txt = Txt(["Ponto no outro", "Ponto no outro"]);
     /// `campo.axis`
-    pub const AXIS: &str = "Eixo";
+    pub const AXIS: Txt = Txt(["Eixo", "Eixo"]);
     /// `campo.min`
-    pub const MIN: &str = "Limite mínimo";
+    pub const MIN: Txt = Txt(["Limite mínimo", "Limite mínimo"]);
     /// `campo.max`
-    pub const MAX: &str = "Limite máximo";
+    pub const MAX: Txt = Txt(["Limite máximo", "Limite máximo"]);
     /// `campo.length`
-    pub const LENGTH: &str = "Comprimento";
+    pub const LENGTH: Txt = Txt(["Comprimento", "Comprimento"]);
     /// `campo.motor_speed`
-    pub const MOTOR_SPEED: &str = "Vel. do motor";
+    pub const MOTOR_SPEED: Txt = Txt(["Vel. do motor", "Vel. do motor"]);
     /// `campo.motor_force`
-    pub const MOTOR_FORCE: &str = "Força do motor";
+    pub const MOTOR_FORCE: Txt = Txt(["Força do motor", "Força do motor"]);
     /// `campo.spring_hz`
-    pub const SPRING_HZ: &str = "Dureza da mola";
+    pub const SPRING_HZ: Txt = Txt(["Dureza da mola", "Dureza da mola"]);
     /// `campo.spring_damping`
-    pub const SPRING_DAMPING: &str = "Amortecimento";
+    pub const SPRING_DAMPING: Txt = Txt(["Amortecimento", "Amortecimento"]);
     /// `campo.break_force`
-    pub const BREAK_FORCE: &str = "Resistência";
+    pub const BREAK_FORCE: Txt = Txt(["Resistência", "Resistência"]);
     /// `campo.collide`
-    pub const COLLIDE: &str = "Batem entre si";
+    pub const COLLIDE: Txt = Txt(["Batem entre si", "Batem entre si"]);
     /// `campo.width_end`
-    pub const WIDTH_END: &str = "Largura final";
+    pub const WIDTH_END: Txt = Txt(["Largura final", "Largura final"]);
     /// `campo.flat`
-    pub const FLAT: &str = "No chão";
+    pub const FLAT: Txt = Txt(["No chão", "No chão"]);
     /// `campo.on`
-    pub const ON: &str = "Começa ligado";
+    pub const ON: Txt = Txt(["Começa ligado", "Começa ligado"]);
     /// `campo.fit`
-    pub const FIT: &str = "Usar o modelo";
+    pub const FIT: Txt = Txt(["Usar o modelo", "Usar o modelo"]);
     /// `campo.animation_speed`
-    pub const ANIMATION_SPEED: &str = "Vel. animação";
+    pub const ANIMATION_SPEED: Txt = Txt(["Vel. animação", "Vel. animação"]);
     /// `campo.columns`
-    pub const COLUMNS: &str = "Colunas";
+    pub const COLUMNS: Txt = Txt(["Colunas", "Colunas"]);
     /// `campo.rows`
-    pub const ROWS: &str = "Linhas";
+    pub const ROWS: Txt = Txt(["Linhas", "Linhas"]);
     /// `campo.fps`
-    pub const FPS: &str = "Quadros/s";
+    pub const FPS: Txt = Txt(["Quadros/s", "Quadros/s"]);
     /// `campo.animations`
-    pub const ANIMATIONS: &str = "Animações";
+    pub const ANIMATIONS: Txt = Txt(["Animações", "Animações"]);
     /// `campo.name`
-    pub const NAME: &str = "Nome";
+    pub const NAME: Txt = Txt(["Nome", "Nome"]);
     /// `campo.from`
-    pub const FROM: &str = "Primeiro";
+    pub const FROM: Txt = Txt(["Primeiro", "Primeiro"]);
     /// `campo.to_frame`
-    pub const TO_FRAME: &str = "Último";
+    pub const TO_FRAME: Txt = Txt(["Último", "Último"]);
     /// `campo.pixel_art`
-    pub const PIXEL_ART: &str = "Pixels nítidos";
+    pub const PIXEL_ART: Txt = Txt(["Pixels nítidos", "Pixels nítidos"]);
     /// `campo.sem_animacao`
-    pub const SEM_ANIMACAO: &str = "Nenhuma";
+    pub const SEM_ANIMACAO: Txt = Txt(["Nenhuma", "Nenhuma"]);
     /// `campo.flip_x`
-    pub const FLIP_X: &str = "Virar de lado";
+    pub const FLIP_X: Txt = Txt(["Virar de lado", "Virar de lado"]);
     /// `campo.flip_y`
-    pub const FLIP_Y: &str = "Ponta-cabeça";
+    pub const FLIP_Y: Txt = Txt(["Ponta-cabeça", "Ponta-cabeça"]);
     /// `campo.tile_size`
-    pub const TILE_SIZE: &str = "Tamanho bloco";
+    pub const TILE_SIZE: Txt = Txt(["Tamanho bloco", "Tamanho bloco"]);
     /// `campo.map`
-    pub const MAP: &str = "Mapa";
+    pub const MAP: Txt = Txt(["Mapa", "Mapa"]);
     /// `campo.solid_tiles`
-    pub const SOLID_TILES: &str = "Blocos sólidos";
+    pub const SOLID_TILES: Txt = Txt(["Blocos sólidos", "Blocos sólidos"]);
     /// `campo.agent_radius`
-    pub const AGENT_RADIUS: &str = "Raio do corpo";
+    pub const AGENT_RADIUS: Txt = Txt(["Raio do corpo", "Raio do corpo"]);
     /// `campo.agent_height`
-    pub const AGENT_HEIGHT: &str = "Altura";
+    pub const AGENT_HEIGHT: Txt = Txt(["Altura", "Altura"]);
     /// `campo.stop_distance`
-    pub const STOP_DISTANCE: &str = "Parar antes";
+    pub const STOP_DISTANCE: Txt = Txt(["Parar antes", "Parar antes"]);
     /// `campo.max_climb`
-    pub const MAX_CLIMB: &str = "Degrau máximo";
+    pub const MAX_CLIMB: Txt = Txt(["Degrau máximo", "Degrau máximo"]);
     /// `campo.max_slope`
-    pub const MAX_SLOPE: &str = "Rampa máxima";
+    pub const MAX_SLOPE: Txt = Txt(["Rampa máxima", "Rampa máxima"]);
     /// `campo.turn`
-    pub const TURN: &str = "Vira sozinho";
+    pub const TURN: Txt = Txt(["Vira sozinho", "Vira sozinho"]);
     /// `campo.heightmap`
-    pub const HEIGHTMAP: &str = "Relevo";
+    pub const HEIGHTMAP: Txt = Txt(["Relevo", "Relevo"]);
     /// `campo.max_height`
-    pub const MAX_HEIGHT: &str = "Altura máxima";
+    pub const MAX_HEIGHT: Txt = Txt(["Altura máxima", "Altura máxima"]);
     /// `campo.layers`
-    pub const LAYERS: &str = "Texturas";
+    pub const LAYERS: Txt = Txt(["Texturas", "Texturas"]);
     /// `campo.splatmap`
-    pub const SPLATMAP: &str = "Pintura";
+    pub const SPLATMAP: Txt = Txt(["Pintura", "Pintura"]);
     /// `campo.texture_scale`
-    pub const TEXTURE_SCALE: &str = "Repetição";
+    pub const TEXTURE_SCALE: Txt = Txt(["Repetição", "Repetição"]);
     /// `campo.lod_levels`
-    pub const LOD_LEVELS: &str = "Versões";
+    pub const LOD_LEVELS: Txt = Txt(["Versões", "Versões"]);
     /// `campo.lod_distance`
-    pub const LOD_DISTANCE: &str = "Distância";
+    pub const LOD_DISTANCE: Txt = Txt(["Distância", "Distância"]);
     /// `campo.slice`
-    pub const SLICE: &str = "Borda fixa";
+    pub const SLICE: Txt = Txt(["Borda fixa", "Borda fixa"]);
     /// `campo.corner_radius`
-    pub const CORNER_RADIUS: &str = "Cantos";
+    pub const CORNER_RADIUS: Txt = Txt(["Cantos", "Cantos"]);
     /// `campo.padding`
-    pub const PADDING: &str = "Margem interna";
+    pub const PADDING: Txt = Txt(["Margem interna", "Margem interna"]);
     /// `campo.block_touch`
-    pub const BLOCK_TOUCH: &str = "Bloqueia toque";
+    pub const BLOCK_TOUCH: Txt = Txt(["Bloqueia toque", "Bloqueia toque"]);
     /// `campo.items`
-    pub const ITEMS: &str = "Itens";
+    pub const ITEMS: Txt = Txt(["Itens", "Itens"]);
     /// `campo.item_height`
-    pub const ITEM_HEIGHT: &str = "Altura do item";
+    pub const ITEM_HEIGHT: Txt = Txt(["Altura do item", "Altura do item"]);
     /// `campo.spacing`
-    pub const SPACING: &str = "Espaço entre";
+    pub const SPACING: Txt = Txt(["Espaço entre", "Espaço entre"]);
     /// `campo.placeholder`
-    pub const PLACEHOLDER: &str = "Texto de dica";
+    pub const PLACEHOLDER: Txt = Txt(["Texto de dica", "Texto de dica"]);
     /// `campo.max_chars`
-    pub const MAX_CHARS: &str = "Máx. de letras";
+    pub const MAX_CHARS: Txt = Txt(["Máx. de letras", "Máx. de letras"]);
     /// `campo.keyboard`
-    pub const KEYBOARD: &str = "Teclado";
+    pub const KEYBOARD: Txt = Txt(["Teclado", "Teclado"]);
     /// `campo.opacity`
-    pub const OPACITY: &str = "Transparência";
+    pub const OPACITY: Txt = Txt(["Transparência", "Transparência"]);
     /// `campo.main_language`
-    pub const MAIN_LANGUAGE: &str = "Idioma base";
+    pub const MAIN_LANGUAGE: Txt = Txt(["Idioma base", "Idioma base"]);
     /// `campo.time_of_day`
-    pub const TIME_OF_DAY: &str = "Hora do dia";
+    pub const TIME_OF_DAY: Txt = Txt(["Hora do dia", "Hora do dia"]);
     /// `campo.sky`
-    pub const SKY: &str = "Tipo de céu";
+    pub const SKY: Txt = Txt(["Tipo de céu", "Tipo de céu"]);
     /// `campo.fog_start`
-    pub const FOG_START: &str = "Névoa desde";
+    pub const FOG_START: Txt = Txt(["Névoa desde", "Névoa desde"]);
     /// `campo.fog_color`
-    pub const FOG_COLOR: &str = "Cor da névoa";
+    pub const FOG_COLOR: Txt = Txt(["Cor da névoa", "Cor da névoa"]);
     /// `campo.ambient_from_sky`
-    pub const AMBIENT_FROM_SKY: &str = "Luz do céu";
+    pub const AMBIENT_FROM_SKY: Txt = Txt(["Luz do céu", "Luz do céu"]);
     /// `campo.flicker`
-    pub const FLICKER: &str = "Piscar";
+    pub const FLICKER: Txt = Txt(["Piscar", "Piscar"]);
     /// `campo.flicker_speed`
-    pub const FLICKER_SPEED: &str = "Ritmo";
+    pub const FLICKER_SPEED: Txt = Txt(["Ritmo", "Ritmo"]);
     /// `campo.flicker_amount`
-    pub const FLICKER_AMOUNT: &str = "Variação";
+    pub const FLICKER_AMOUNT: Txt = Txt(["Variação", "Variação"]);
     /// `campo.flicker_offset`
-    pub const FLICKER_OFFSET: &str = "Atraso";
+    pub const FLICKER_OFFSET: Txt = Txt(["Atraso", "Atraso"]);
     /// `campo.target`
-    pub const TARGET: &str = "Aponta para";
+    pub const TARGET: Txt = Txt(["Aponta para", "Aponta para"]);
     /// `campo.day_seconds`
-    pub const DAY_SECONDS: &str = "Duração do dia";
+    pub const DAY_SECONDS: Txt = Txt(["Duração do dia", "Duração do dia"]);
     /// `campo.horizon_color`
-    pub const HORIZON_COLOR: &str = "Cor horizonte";
+    pub const HORIZON_COLOR: Txt = Txt(["Cor horizonte", "Cor horizonte"]);
     /// `campo.preset`
-    pub const PRESET: &str = "Estilo";
+    pub const PRESET: Txt = Txt(["Estilo", "Estilo"]);
     /// `campo.tonemapping`
-    pub const TONEMAPPING: &str = "Tons";
+    pub const TONEMAPPING: Txt = Txt(["Tons", "Tons"]);
     /// `campo.exposure`
-    pub const EXPOSURE: &str = "Exposição";
+    pub const EXPOSURE: Txt = Txt(["Exposição", "Exposição"]);
     /// `campo.bloom_intensity`
-    pub const BLOOM_INTENSITY: &str = "Força brilho";
+    pub const BLOOM_INTENSITY: Txt = Txt(["Força brilho", "Força brilho"]);
     /// `campo.bloom_threshold`
-    pub const BLOOM_THRESHOLD: &str = "Limite brilho";
+    pub const BLOOM_THRESHOLD: Txt = Txt(["Limite brilho", "Limite brilho"]);
     /// `campo.saturation`
-    pub const SATURATION: &str = "Saturação";
+    pub const SATURATION: Txt = Txt(["Saturação", "Saturação"]);
     /// `campo.contrast`
-    pub const CONTRAST: &str = "Contraste";
+    pub const CONTRAST: Txt = Txt(["Contraste", "Contraste"]);
     /// `campo.temperature`
-    pub const TEMPERATURE: &str = "Temperatura";
+    pub const TEMPERATURE: Txt = Txt(["Temperatura", "Temperatura"]);
     /// `campo.vignette`
-    pub const VIGNETTE: &str = "Vinheta";
+    pub const VIGNETTE: Txt = Txt(["Vinheta", "Vinheta"]);
     /// `campo.chromatic_aberration`
-    pub const CHROMATIC_ABERRATION: &str = "Borda colorida";
+    pub const CHROMATIC_ABERRATION: Txt = Txt(["Borda colorida", "Borda colorida"]);
     /// `campo.depth_of_field`
-    pub const DEPTH_OF_FIELD: &str = "Desfoque";
+    pub const DEPTH_OF_FIELD: Txt = Txt(["Desfoque", "Desfoque"]);
     /// `campo.focus_distance`
-    pub const FOCUS_DISTANCE: &str = "Distância foco";
+    pub const FOCUS_DISTANCE: Txt = Txt(["Distância foco", "Distância foco"]);
     /// `campo.quality`
-    pub const QUALITY: &str = "Qualidade";
+    pub const QUALITY: Txt = Txt(["Qualidade", "Qualidade"]);
     /// `campo.dead_zone`
-    pub const DEAD_ZONE: &str = "Folga";
+    pub const DEAD_ZONE: Txt = Txt(["Folga", "Folga"]);
     /// `campo.smooth`
-    pub const SMOOTH: &str = "Suavidade";
+    pub const SMOOTH: Txt = Txt(["Suavidade", "Suavidade"]);
     /// `campo.behind`
-    pub const BEHIND: &str = "Atrás do alvo";
+    pub const BEHIND: Txt = Txt(["Atrás do alvo", "Atrás do alvo"]);
     /// `campo.turn_smooth`
-    pub const TURN_SMOOTH: &str = "Curva suave";
+    pub const TURN_SMOOTH: Txt = Txt(["Curva suave", "Curva suave"]);
     /// `campo.lean`
-    pub const LEAN: &str = "Inclinação";
+    pub const LEAN: Txt = Txt(["Inclinação", "Inclinação"]);
     /// `campo.player_orbit`
-    pub const PLAYER_ORBIT: &str = "Girar no dedo";
+    pub const PLAYER_ORBIT: Txt = Txt(["Girar no dedo", "Girar no dedo"]);
     /// `campo.look_action`
-    pub const LOOK_ACTION: &str = "Joystick giro";
+    pub const LOOK_ACTION: Txt = Txt(["Joystick giro", "Joystick giro"]);
     /// `campo.recenter`
-    pub const RECENTER: &str = "Voltar atrás";
+    pub const RECENTER: Txt = Txt(["Voltar atrás", "Voltar atrás"]);
     /// `campo.auto_focus`
-    pub const AUTO_FOCUS: &str = "Foco no alvo";
+    pub const AUTO_FOCUS: Txt = Txt(["Foco no alvo", "Foco no alvo"]);
     /// `campo.focus`
-    pub const FOCUS: &str = "Objeto em foco";
+    pub const FOCUS: Txt = Txt(["Objeto em foco", "Objeto em foco"]);
     /// `campo.collide_camera`
-    pub const COLLIDE_CAMERA: &str = "Não atravessa";
+    pub const COLLIDE_CAMERA: Txt = Txt(["Não atravessa", "Não atravessa"]);
     /// `campo.look_height`
-    pub const LOOK_HEIGHT: &str = "Altura olhar";
+    pub const LOOK_HEIGHT: Txt = Txt(["Altura olhar", "Altura olhar"]);
     /// `campo.look_smooth`
-    pub const LOOK_SMOOTH: &str = "Giro suave";
+    pub const LOOK_SMOOTH: Txt = Txt(["Giro suave", "Giro suave"]);
     /// `campo.fade_in`
-    pub const FADE_IN: &str = "Abre do preto";
+    pub const FADE_IN: Txt = Txt(["Abre do preto", "Abre do preto"]);
     /// `campo.look_ahead`
-    pub const LOOK_AHEAD: &str = "Olhar à frente";
+    pub const LOOK_AHEAD: Txt = Txt(["Olhar à frente", "Olhar à frente"]);
     /// `campo.look_at`
-    pub const LOOK_AT: &str = "Olhar para";
+    pub const LOOK_AT: Txt = Txt(["Olhar para", "Olhar para"]);
     /// `campo.blend_time`
-    pub const BLEND_TIME: &str = "Troca suave";
+    pub const BLEND_TIME: Txt = Txt(["Troca suave", "Troca suave"]);
     /// `campo.points`
-    pub const POINTS: &str = "Pontos";
+    pub const POINTS: Txt = Txt(["Pontos", "Pontos"]);
     /// `campo.duration`
-    pub const DURATION: &str = "Duração";
+    pub const DURATION: Txt = Txt(["Duração", "Duração"]);
     /// `campo.autoplay`
-    pub const AUTOPLAY: &str = "Começa sozinho";
+    pub const AUTOPLAY: Txt = Txt(["Começa sozinho", "Começa sozinho"]);
     /// `campo.tracks`
-    pub const TRACKS: &str = "Trilhas";
+    pub const TRACKS: Txt = Txt(["Trilhas", "Trilhas"]);
     /// `campo.field`
-    pub const FIELD: &str = "O que muda";
+    pub const FIELD: Txt = Txt(["O que muda", "O que muda"]);
     /// `campo.keys`
-    pub const KEYS: &str = "Marcas";
+    pub const KEYS: Txt = Txt(["Marcas", "Marcas"]);
     /// `campo.time`
-    pub const TIME: &str = "Segundo";
+    pub const TIME: Txt = Txt(["Segundo", "Segundo"]);
     /// `campo.curve`
-    pub const CURVE: &str = "Curva";
+    pub const CURVE: Txt = Txt(["Curva", "Curva"]);
     /// `campo.clips`
-    pub const CLIPS: &str = "Animações";
+    pub const CLIPS: Txt = Txt(["Animações", "Animações"]);
     /// `campo.once`
-    pub const ONCE: &str = "Só uma vez";
+    pub const ONCE: Txt = Txt(["Só uma vez", "Só uma vez"]);
     /// `campo.fade`
-    pub const FADE: &str = "Mistura";
+    pub const FADE: Txt = Txt(["Mistura", "Mistura"]);
     /// `campo.wind`
-    pub const WIND: &str = "Vento";
+    pub const WIND: Txt = Txt(["Vento", "Vento"]);
     /// `campo.max_particles`
-    pub const MAX_PARTICLES: &str = "Limite";
+    pub const MAX_PARTICLES: Txt = Txt(["Limite", "Limite"]);
     /// `campo.burst`
-    pub const BURST: &str = "Rajada";
+    pub const BURST: Txt = Txt(["Rajada", "Rajada"]);
     /// `campo.color_end`
-    pub const COLOR_END: &str = "Cor final";
+    pub const COLOR_END: Txt = Txt(["Cor final", "Cor final"]);
     /// `campo.hit_ground`
-    pub const HIT_GROUND: &str = "Bate no chão";
+    pub const HIT_GROUND: Txt = Txt(["Bate no chão", "Bate no chão"]);
     /// `campo.color_mid`
-    pub const COLOR_MID: &str = "Cor do meio";
+    pub const COLOR_MID: Txt = Txt(["Cor do meio", "Cor do meio"]);
     /// `campo.turbulence`
-    pub const TURBULENCE: &str = "Agitação";
+    pub const TURBULENCE: Txt = Txt(["Agitação", "Agitação"]);
     /// `campo.light`
-    pub const LIGHT: &str = "Luz ao redor";
+    pub const LIGHT: Txt = Txt(["Luz ao redor", "Luz ao redor"]);
     /// `campo.drag`
-    pub const DRAG: &str = "Freio do ar";
+    pub const DRAG: Txt = Txt(["Freio do ar", "Freio do ar"]);
     /// `campo.area`
-    pub const AREA: &str = "Área";
+    pub const AREA: Txt = Txt(["Área", "Área"]);
     /// `campo.blend`
-    pub const BLEND: &str = "Mistura";
+    pub const BLEND: Txt = Txt(["Mistura", "Mistura"]);
     /// `campo.stretch`
-    pub const STRETCH: &str = "Esticar";
+    pub const STRETCH: Txt = Txt(["Esticar", "Esticar"]);
     /// `campo.radius`
-    pub const RADIUS: &str = "Raio";
+    pub const RADIUS: Txt = Txt(["Raio", "Raio"]);
 }
 
 pub mod celular {
+    use super::Txt;
     /// `celular.ver`
-    pub const VER: &str = "Ver no celular";
+    pub const VER: Txt = Txt(["Ver no celular", "Ver no celular"]);
     /// `celular.ver.dica`
-    pub const VER_DICA: &str = "Abre o jogo no emulador Android e mostra cada mudança na hora, sem gerar o app de novo.";
+    pub const VER_DICA: Txt = Txt(["Abre o jogo no emulador Android e mostra cada mudança na hora, sem gerar o app de novo.", "Abre o jogo no emulador Android e mostra cada mudança na hora, sem gerar o app de novo."]);
     /// `celular.titulo`
-    pub const TITULO: &str = "Modo de teste";
+    pub const TITULO: Txt = Txt(["Modo de teste", "Modo de teste"]);
     /// `celular.instalar_player`
-    pub const INSTALAR_PLAYER: &str = "Instalar o Player Forja";
+    pub const INSTALAR_PLAYER: Txt = Txt(["Instalar o Player Forja", "Instalar o Player Forja"]);
     /// `celular.instalar.texto`
-    pub const INSTALAR_TEXTO: &str = "Na primeira vez, o celular precisa do Player Forja. Leva cerca de 1 minuto.";
+    pub const INSTALAR_TEXTO: Txt = Txt(["Na primeira vez, o celular precisa do Player Forja. Leva cerca de 1 minuto.", "Na primeira vez, o celular precisa do Player Forja. Leva cerca de 1 minuto."]);
     /// `celular.procurando`
-    pub const PROCURANDO: &str = "Procurando aparelhos…";
+    pub const PROCURANDO: Txt = Txt(["Procurando aparelhos…", "Procurando aparelhos…"]);
     /// `celular.nenhum`
-    pub const NENHUM: &str = "Nenhum emulador Android aberto. Abra um para testar o jogo nele.";
+    pub const NENHUM: Txt = Txt(["Nenhum emulador Android aberto. Abra um para testar o jogo nele.", "Nenhum emulador Android aberto. Abra um para testar o jogo nele."]);
     /// `celular.abrir_emulador`
-    pub const ABRIR_EMULADOR: &str = "Abrir emulador Android";
+    pub const ABRIR_EMULADOR: Txt = Txt(["Abrir emulador Android", "Abrir emulador Android"]);
     /// `celular.abrir_simulador`
-    pub const ABRIR_SIMULADOR: &str = "Abrir simulador de iPhone";
+    pub const ABRIR_SIMULADOR: Txt = Txt(["Abrir simulador de iPhone", "Abrir simulador de iPhone"]);
     /// `celular.ajuda_usb`
-    pub const AJUDA_USB: &str = "Como ativar a depuração USB";
+    pub const AJUDA_USB: Txt = Txt(["Como ativar a depuração USB", "Como ativar a depuração USB"]);
     /// `celular.wifi`
-    pub const WIFI: &str = "Conectar pela rede Wi-Fi";
+    pub const WIFI: Txt = Txt(["Conectar pela rede Wi-Fi", "Conectar pela rede Wi-Fi"]);
     /// `celular.codigo`
-    pub const CODIGO: &str = "Digite este código no Player Forja: {codigo}";
+    pub const CODIGO: Txt = Txt(["Digite este código no Player Forja: {codigo}", "Digite este código no Player Forja: {codigo}"]);
     /// `celular.codigo_expira`
-    pub const CODIGO_EXPIRA: &str = "O código vale por 2 minutos.";
+    pub const CODIGO_EXPIRA: Txt = Txt(["O código vale por 2 minutos.", "O código vale por 2 minutos."]);
     /// `celular.codigo_bloqueado`
-    pub const CODIGO_BLOQUEADO: &str = "Muitas tentativas erradas. Tente de novo em 1 minuto.";
+    pub const CODIGO_BLOQUEADO: Txt = Txt(["Muitas tentativas erradas. Tente de novo em 1 minuto.", "Muitas tentativas erradas. Tente de novo em 1 minuto."]);
     /// `celular.enviando`
-    pub const ENVIANDO: &str = "Enviando o jogo para o celular… {pct}%";
+    pub const ENVIANDO: Txt = Txt(["Enviando o jogo para o celular… {pct}%", "Enviando o jogo para o celular… {pct}%"]);
     /// `celular.conectado`
-    pub const CONECTADO: &str = "Conectado a {aparelho}";
+    pub const CONECTADO: Txt = Txt(["Conectado a {aparelho}", "Conectado a {aparelho}"]);
     /// `celular.desconectar`
-    pub const DESCONECTAR: &str = "Desconectar";
+    pub const DESCONECTAR: Txt = Txt(["Desconectar", "Desconectar"]);
     /// `celular.reiniciar`
-    pub const REINICIAR: &str = "Reiniciar jogo";
+    pub const REINICIAR: Txt = Txt(["Reiniciar jogo", "Reiniciar jogo"]);
     /// `celular.parar`
-    pub const PARAR: &str = "Parar";
+    pub const PARAR: Txt = Txt(["Parar", "Parar"]);
     /// `celular.parado`
-    pub const PARADO: &str = "Modo de teste parado";
+    pub const PARADO: Txt = Txt(["Modo de teste parado", "Modo de teste parado"]);
     /// `celular.fechar_emulador`
-    pub const FECHAR_EMULADOR: &str = "Fechar o emulador";
+    pub const FECHAR_EMULADOR: Txt = Txt(["Fechar o emulador", "Fechar o emulador"]);
     /// `celular.fechar_emulador.dica`
-    pub const FECHAR_EMULADOR_DICA: &str = "O emulador gasta CPU do Mac. Feche quando terminar de testar.";
+    pub const FECHAR_EMULADOR_DICA: Txt = Txt(["O emulador gasta CPU do Mac. Feche quando terminar de testar.", "O emulador gasta CPU do Mac. Feche quando terminar de testar."]);
     /// `celular.deixar_aberto`
-    pub const DEIXAR_ABERTO: &str = "Deixar aberto";
+    pub const DEIXAR_ABERTO: Txt = Txt(["Deixar aberto", "Deixar aberto"]);
     /// `celular.abrindo_emulador`
-    pub const ABRINDO_EMULADOR: &str = "Abrindo o emulador… Pode levar 1 minuto.";
+    pub const ABRINDO_EMULADOR: Txt = Txt(["Abrindo o emulador… Pode levar 1 minuto.", "Abrindo o emulador… Pode levar 1 minuto."]);
     /// `celular.sem_emulador`
-    pub const SEM_EMULADOR: &str = "O emulador Android não está instalado. Veja em Preparar o computador.";
+    pub const SEM_EMULADOR: Txt = Txt(["O emulador Android não está instalado. Veja em Preparar o computador.", "O emulador Android não está instalado. Veja em Preparar o computador."]);
     /// `celular.reiniciar_para_ver`
-    pub const REINICIAR_PARA_VER: &str = "Esta mudança só aparece no celular depois de reiniciar o jogo.";
+    pub const REINICIAR_PARA_VER: Txt = Txt(["Esta mudança só aparece no celular depois de reiniciar o jogo.", "Esta mudança só aparece no celular depois de reiniciar o jogo."]);
     /// `celular.nao_e_o_app`
-    pub const NAO_E_O_APP: &str = "O Modo de teste não é o app final. Para publicar, use Gerar app.";
+    pub const NAO_E_O_APP: Txt = Txt(["O Modo de teste não é o app final. Para publicar, use Gerar app.", "O Modo de teste não é o app final. Para publicar, use Gerar app."]);
     /// `celular.desconectou`
-    pub const DESCONECTOU: &str = "{aparelho} desconectou. Tentando de novo…";
+    pub const DESCONECTOU: Txt = Txt(["{aparelho} desconectou. Tentando de novo…", "{aparelho} desconectou. Tentando de novo…"]);
     /// `celular.iphone_em_breve`
-    pub const IPHONE_EM_BREVE: &str = "iPhone fica para depois. Por enquanto, o Modo de teste usa o emulador Android.";
+    pub const IPHONE_EM_BREVE: Txt = Txt(["iPhone fica para depois. Por enquanto, o Modo de teste usa o emulador Android.", "iPhone fica para depois. Por enquanto, o Modo de teste usa o emulador Android."]);
 }
 
 pub mod cena {
+    use super::Txt;
     /// `cena.adicionar`
-    pub const ADICIONAR: &str = "Adicionar";
+    pub const ADICIONAR: Txt = Txt(["Adicionar", "Adicionar"]);
     /// `cena.ferramenta.mover`
-    pub const FERRAMENTA_MOVER: &str = "Mover";
+    pub const FERRAMENTA_MOVER: Txt = Txt(["Mover", "Mover"]);
     /// `cena.ferramenta.girar`
-    pub const FERRAMENTA_GIRAR: &str = "Girar";
+    pub const FERRAMENTA_GIRAR: Txt = Txt(["Girar", "Girar"]);
     /// `cena.ferramenta.escala`
-    pub const FERRAMENTA_ESCALA: &str = "Escala";
+    pub const FERRAMENTA_ESCALA: Txt = Txt(["Escala", "Escala"]);
     /// `cena.encaixar`
-    pub const ENCAIXAR: &str = "Encaixar";
+    pub const ENCAIXAR: Txt = Txt(["Encaixar", "Encaixar"]);
     /// `cena.focar`
-    pub const FOCAR: &str = "Focar na seleção";
+    pub const FOCAR: Txt = Txt(["Focar na seleção", "Focar na seleção"]);
     /// `cena.dica_navegacao`
-    pub const DICA_NAVEGACAO: &str = "Arraste para girar · Botão direito ou ⌥ para mover · Role para aproximar · F para focar · ⇧ para encaixar";
+    pub const DICA_NAVEGACAO: Txt = Txt(["Arraste para girar · Botão direito ou ⌥ para mover · Role para aproximar · F para focar · ⇧ para encaixar", "Arraste para girar · Botão direito ou ⌥ para mover · Role para aproximar · F para focar · ⇧ para encaixar"]);
     /// `cena.vazia.titulo`
-    pub const VAZIA_TITULO: &str = "Cena vazia";
+    pub const VAZIA_TITULO: Txt = Txt(["Cena vazia", "Cena vazia"]);
     /// `cena.vazia.texto`
-    pub const VAZIA_TEXTO: &str = "Adicione um objeto ou peça para a sua IA montar a cena.";
+    pub const VAZIA_TEXTO: Txt = Txt(["Adicione um objeto ou peça para a sua IA montar a cena.", "Adicione um objeto ou peça para a sua IA montar a cena."]);
     /// `cena.travada_jogando`
-    pub const TRAVADA_JOGANDO: &str = "Pare o jogo para editar a cena";
+    pub const TRAVADA_JOGANDO: Txt = Txt(["Pare o jogo para editar a cena", "Pare o jogo para editar a cena"]);
     /// `cena.ui_editar_no_jogo`
-    pub const UI_EDITAR_NO_JOGO: &str = "Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor.";
+    pub const UI_EDITAR_NO_JOGO: Txt = Txt(["Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor.", "Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor."]);
     /// `cena.ver_caminhos`
-    pub const VER_CAMINHOS: &str = "Mostrar onde dá para andar";
+    pub const VER_CAMINHOS: Txt = Txt(["Mostrar onde dá para andar", "Mostrar onde dá para andar"]);
     /// `cena.calculando_caminhos`
-    pub const CALCULANDO_CAMINHOS: &str = "Calculando onde dá para andar…";
+    pub const CALCULANDO_CAMINHOS: Txt = Txt(["Calculando onde dá para andar…", "Calculando onde dá para andar…"]);
     /// `cena.previa`
-    pub const PREVIA: &str = "Prévia dos efeitos";
+    pub const PREVIA: Txt = Txt(["Prévia dos efeitos", "Prévia dos efeitos"]);
     /// `cena.previa.dica`
-    pub const PREVIA_DICA: &str = "Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve.";
+    pub const PREVIA_DICA: Txt = Txt(["Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve.", "Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve."]);
     /// `cena.ver_pela_camera`
-    pub const VER_PELA_CAMERA: &str = "Ver pela câmera";
+    pub const VER_PELA_CAMERA: Txt = Txt(["Ver pela câmera", "Ver pela câmera"]);
     /// `cena.dica_trilho`
-    pub const DICA_TRILHO: &str = "Arraste os pontos do trilho. Shift sobe e desce.";
+    pub const DICA_TRILHO: Txt = Txt(["Arraste os pontos do trilho. Shift sobe e desce.", "Arraste os pontos do trilho. Shift sobe e desce."]);
 }
 
 pub mod cmd {
+    use super::Txt;
     /// `cmd.paleta`
-    pub const PALETA: &str = "Abrir paleta de comandos";
+    pub const PALETA: Txt = Txt(["Abrir paleta de comandos", "Abrir paleta de comandos"]);
     /// `cmd.jogar`
-    pub const JOGAR: &str = "Jogar ou parar";
+    pub const JOGAR: Txt = Txt(["Jogar ou parar", "Jogar ou parar"]);
     /// `cmd.pausar`
-    pub const PAUSAR: &str = "Pausar ou continuar";
+    pub const PAUSAR: Txt = Txt(["Pausar ou continuar", "Pausar ou continuar"]);
     /// `cmd.salvar`
-    pub const SALVAR: &str = "Salvar";
+    pub const SALVAR: Txt = Txt(["Salvar", "Salvar"]);
     /// `cmd.desfazer`
-    pub const DESFAZER: &str = "Desfazer";
+    pub const DESFAZER: Txt = Txt(["Desfazer", "Desfazer"]);
     /// `cmd.refazer`
-    pub const REFAZER: &str = "Refazer";
+    pub const REFAZER: Txt = Txt(["Refazer", "Refazer"]);
     /// `cmd.duplicar`
-    pub const DUPLICAR: &str = "Duplicar objeto";
+    pub const DUPLICAR: Txt = Txt(["Duplicar objeto", "Duplicar objeto"]);
     /// `cmd.excluir`
-    pub const EXCLUIR: &str = "Excluir objeto";
+    pub const EXCLUIR: Txt = Txt(["Excluir objeto", "Excluir objeto"]);
     /// `cmd.renomear`
-    pub const RENOMEAR: &str = "Renomear objeto";
+    pub const RENOMEAR: Txt = Txt(["Renomear objeto", "Renomear objeto"]);
     /// `cmd.focar`
-    pub const FOCAR: &str = "Focar na seleção";
+    pub const FOCAR: Txt = Txt(["Focar na seleção", "Focar na seleção"]);
     /// `cmd.mover`
-    pub const MOVER: &str = "Ferramenta Mover";
+    pub const MOVER: Txt = Txt(["Ferramenta Mover", "Ferramenta Mover"]);
     /// `cmd.girar`
-    pub const GIRAR: &str = "Ferramenta Girar";
+    pub const GIRAR: Txt = Txt(["Ferramenta Girar", "Ferramenta Girar"]);
     /// `cmd.escala`
-    pub const ESCALA: &str = "Ferramenta Escala";
+    pub const ESCALA: Txt = Txt(["Ferramenta Escala", "Ferramenta Escala"]);
     /// `cmd.lateral`
-    pub const LATERAL: &str = "Mostrar ou ocultar barra lateral";
+    pub const LATERAL: Txt = Txt(["Mostrar ou ocultar barra lateral", "Mostrar ou ocultar barra lateral"]);
     /// `cmd.inferior`
-    pub const INFERIOR: &str = "Mostrar ou ocultar painel inferior";
+    pub const INFERIOR: Txt = Txt(["Mostrar ou ocultar painel inferior", "Mostrar ou ocultar painel inferior"]);
     /// `cmd.ia`
-    pub const IA: &str = "Mostrar ou ocultar painel da IA";
+    pub const IA: Txt = Txt(["Mostrar ou ocultar painel da IA", "Mostrar ou ocultar painel da IA"]);
     /// `cmd.fechar_aba`
-    pub const FECHAR_ABA: &str = "Fechar aba";
+    pub const FECHAR_ABA: Txt = Txt(["Fechar aba", "Fechar aba"]);
     /// `cmd.proxima_aba`
-    pub const PROXIMA_ABA: &str = "Próxima aba";
+    pub const PROXIMA_ABA: Txt = Txt(["Próxima aba", "Próxima aba"]);
     /// `cmd.buscar`
-    pub const BUSCAR: &str = "Buscar";
+    pub const BUSCAR: Txt = Txt(["Buscar", "Buscar"]);
     /// `cmd.substituir`
-    pub const SUBSTITUIR: &str = "Substituir no arquivo";
+    pub const SUBSTITUIR: Txt = Txt(["Substituir no arquivo", "Substituir no arquivo"]);
     /// `cmd.prefs`
-    pub const PREFS: &str = "Abrir preferências";
+    pub const PREFS: Txt = Txt(["Abrir preferências", "Abrir preferências"]);
     /// `cmd.atalhos`
-    pub const ATALHOS: &str = "Ver atalhos";
+    pub const ATALHOS: Txt = Txt(["Ver atalhos", "Ver atalhos"]);
     /// `cmd.add_componente`
-    pub const ADD_COMPONENTE: &str = "Adicionar componente";
+    pub const ADD_COMPONENTE: Txt = Txt(["Adicionar componente", "Adicionar componente"]);
     /// `cmd.nova_cena`
-    pub const NOVA_CENA: &str = "Nova cena";
+    pub const NOVA_CENA: Txt = Txt(["Nova cena", "Nova cena"]);
     /// `cmd.trocar_cena`
-    pub const TROCAR_CENA: &str = "Trocar de cena";
+    pub const TROCAR_CENA: Txt = Txt(["Trocar de cena", "Trocar de cena"]);
     /// `cmd.novo_script`
-    pub const NOVO_SCRIPT: &str = "Novo script";
+    pub const NOVO_SCRIPT: Txt = Txt(["Novo script", "Novo script"]);
     /// `cmd.abrir_projeto`
-    pub const ABRIR_PROJETO: &str = "Abrir projeto";
+    pub const ABRIR_PROJETO: Txt = Txt(["Abrir projeto", "Abrir projeto"]);
     /// `cmd.tela_inicial`
-    pub const TELA_INICIAL: &str = "Voltar à tela inicial";
+    pub const TELA_INICIAL: Txt = Txt(["Voltar à tela inicial", "Voltar à tela inicial"]);
     /// `cmd.config_projeto`
-    pub const CONFIG_PROJETO: &str = "Configurações do projeto";
+    pub const CONFIG_PROJETO: Txt = Txt(["Configurações do projeto", "Configurações do projeto"]);
     /// `cmd.gerar_android`
-    pub const GERAR_ANDROID: &str = "Gerar app Android";
+    pub const GERAR_ANDROID: Txt = Txt(["Gerar app Android", "Gerar app Android"]);
     /// `cmd.gerar_ios`
-    pub const GERAR_IOS: &str = "Gerar app iPhone (simulador)";
+    pub const GERAR_IOS: Txt = Txt(["Gerar app iPhone (simulador)", "Gerar app iPhone (simulador)"]);
     /// `cmd.ver_problemas`
-    pub const VER_PROBLEMAS: &str = "Ver problemas";
+    pub const VER_PROBLEMAS: Txt = Txt(["Ver problemas", "Ver problemas"]);
     /// `cmd.limpar_console`
-    pub const LIMPAR_CONSOLE: &str = "Limpar console";
+    pub const LIMPAR_CONSOLE: Txt = Txt(["Limpar console", "Limpar console"]);
     /// `cmd.conectar_ia`
-    pub const CONECTAR_IA: &str = "Conectar IA";
+    pub const CONECTAR_IA: Txt = Txt(["Conectar IA", "Conectar IA"]);
     /// `cmd.ver_no_celular`
-    pub const VER_NO_CELULAR: &str = "Ver no celular";
+    pub const VER_NO_CELULAR: Txt = Txt(["Ver no celular", "Ver no celular"]);
     /// `cmd.parar_celular`
-    pub const PARAR_CELULAR: &str = "Parar o modo de teste";
+    pub const PARAR_CELULAR: Txt = Txt(["Parar o modo de teste", "Parar o modo de teste"]);
     /// `cmd.reiniciar_celular`
-    pub const REINICIAR_CELULAR: &str = "Reiniciar o jogo no celular";
+    pub const REINICIAR_CELULAR: Txt = Txt(["Reiniciar o jogo no celular", "Reiniciar o jogo no celular"]);
     /// `cmd.reiniciar_cena`
-    pub const REINICIAR_CENA: &str = "Reiniciar a cena";
+    pub const REINICIAR_CENA: Txt = Txt(["Reiniciar a cena", "Reiniciar a cena"]);
     /// `cmd.ver_caminhos`
-    pub const VER_CAMINHOS: &str = "Mostrar ou esconder onde dá para andar";
+    pub const VER_CAMINHOS: Txt = Txt(["Mostrar ou esconder onde dá para andar", "Mostrar ou esconder onde dá para andar"]);
     /// `cmd.previa`
-    pub const PREVIA: &str = "Ligar ou desligar a prévia dos efeitos";
+    pub const PREVIA: Txt = Txt(["Ligar ou desligar a prévia dos efeitos", "Ligar ou desligar a prévia dos efeitos"]);
 }
 
 pub mod codigo {
+    use super::Txt;
     /// `codigo.salvar`
-    pub const SALVAR: &str = "Salvar";
+    pub const SALVAR: Txt = Txt(["Salvar", "Salvar"]);
     /// `codigo.erro_linha`
-    pub const ERRO_LINHA: &str = "Linha {l}, coluna {c}: {mensagem}";
+    pub const ERRO_LINHA: Txt = Txt(["Linha {l}, coluna {c}: {mensagem}", "Linha {l}, coluna {c}: {mensagem}"]);
     /// `codigo.novo_script`
-    pub const NOVO_SCRIPT: &str = "Novo script…";
+    pub const NOVO_SCRIPT: Txt = Txt(["Novo script…", "Novo script…"]);
     /// `codigo.novo_script.titulo`
-    pub const NOVO_SCRIPT_TITULO: &str = "Nome do script";
+    pub const NOVO_SCRIPT_TITULO: Txt = Txt(["Nome do script", "Nome do script"]);
     /// `codigo.novo_script.modelo`
-    pub const NOVO_SCRIPT_MODELO: &str = "// Roda uma vez quando o objeto aparece.\nfn on_start() {\n}\n\n// Roda a cada quadro. dt = segundos desde o último quadro.\nfn on_update(dt) {\n}\n";
+    pub const NOVO_SCRIPT_MODELO: Txt = Txt(["// Roda uma vez quando o objeto aparece.\nfn on_start() {\n}\n\n// Roda a cada quadro. dt = segundos desde o último quadro.\nfn on_update(dt) {\n}\n", "// Roda uma vez quando o objeto aparece.\nfn on_start() {\n}\n\n// Roda a cada quadro. dt = segundos desde o último quadro.\nfn on_update(dt) {\n}\n"]);
     /// `codigo.buscar`
-    pub const BUSCAR: &str = "Buscar";
+    pub const BUSCAR: Txt = Txt(["Buscar", "Buscar"]);
     /// `codigo.substituir`
-    pub const SUBSTITUIR: &str = "Substituir";
+    pub const SUBSTITUIR: Txt = Txt(["Substituir", "Substituir"]);
     /// `codigo.substituir_tudo`
-    pub const SUBSTITUIR_TUDO: &str = "Substituir tudo";
+    pub const SUBSTITUIR_TUDO: Txt = Txt(["Substituir tudo", "Substituir tudo"]);
     /// `codigo.ir_para_linha`
-    pub const IR_PARA_LINHA: &str = "Ir para a linha…";
+    pub const IR_PARA_LINHA: Txt = Txt(["Ir para a linha…", "Ir para a linha…"]);
     /// `codigo.resultados`
-    pub const RESULTADOS: &str = "{i} de {n}";
+    pub const RESULTADOS: Txt = Txt(["{i} de {n}", "{i} de {n}"]);
     /// `codigo.conflito`
-    pub const CONFLITO: &str = "A IA mudou este script enquanto você editava.";
+    pub const CONFLITO: Txt = Txt(["A IA mudou este script enquanto você editava.", "A IA mudou este script enquanto você editava."]);
     /// `codigo.conflito.usar_ia`
-    pub const CONFLITO_USAR_IA: &str = "Usar a versão da IA";
+    pub const CONFLITO_USAR_IA: Txt = Txt(["Usar a versão da IA", "Usar a versão da IA"]);
     /// `codigo.conflito.manter`
-    pub const CONFLITO_MANTER: &str = "Manter a minha";
+    pub const CONFLITO_MANTER: Txt = Txt(["Manter a minha", "Manter a minha"]);
 }
 
 pub mod comp {
+    use super::Txt;
     /// `comp.mesh`
-    pub const MESH: &str = "Forma 3D";
+    pub const MESH: Txt = Txt(["Forma 3D", "Forma 3D"]);
     /// `comp.model`
-    pub const MODEL: &str = "Modelo 3D";
+    pub const MODEL: Txt = Txt(["Modelo 3D", "Modelo 3D"]);
     /// `comp.sprite`
-    pub const SPRITE: &str = "Imagem 2D";
+    pub const SPRITE: Txt = Txt(["Imagem 2D", "Imagem 2D"]);
     /// `comp.light`
-    pub const LIGHT: &str = "Luz";
+    pub const LIGHT: Txt = Txt(["Luz", "Luz"]);
     /// `comp.camera`
-    pub const CAMERA: &str = "Câmera";
+    pub const CAMERA: Txt = Txt(["Câmera", "Câmera"]);
     /// `comp.rigidbody`
-    pub const RIGIDBODY: &str = "Corpo físico";
+    pub const RIGIDBODY: Txt = Txt(["Corpo físico", "Corpo físico"]);
     /// `comp.collider`
-    pub const COLLIDER: &str = "Colisão";
+    pub const COLLIDER: Txt = Txt(["Colisão", "Colisão"]);
     /// `comp.script`
-    pub const SCRIPT: &str = "Script";
+    pub const SCRIPT: Txt = Txt(["Script", "Script"]);
     /// `comp.audio`
-    pub const AUDIO: &str = "Som";
+    pub const AUDIO: Txt = Txt(["Som", "Som"]);
     /// `comp.particles`
-    pub const PARTICLES: &str = "Partículas";
+    pub const PARTICLES: Txt = Txt(["Partículas", "Partículas"]);
     /// `comp.trail`
-    pub const TRAIL: &str = "Rastro";
+    pub const TRAIL: Txt = Txt(["Rastro", "Rastro"]);
     /// `comp.text`
-    pub const TEXT: &str = "Texto na tela";
+    pub const TEXT: Txt = Txt(["Texto na tela", "Texto na tela"]);
     /// `comp.button`
-    pub const BUTTON: &str = "Botão na tela";
+    pub const BUTTON: Txt = Txt(["Botão na tela", "Botão na tela"]);
     /// `comp.joystick`
-    pub const JOYSTICK: &str = "Joystick";
+    pub const JOYSTICK: Txt = Txt(["Joystick", "Joystick"]);
     /// `comp.bar`
-    pub const BAR: &str = "Barra";
+    pub const BAR: Txt = Txt(["Barra", "Barra"]);
     /// `comp.vehicle`
-    pub const VEHICLE: &str = "Carro";
+    pub const VEHICLE: Txt = Txt(["Carro", "Carro"]);
     /// `comp.joint`
-    pub const JOINT: &str = "Junta";
+    pub const JOINT: Txt = Txt(["Junta", "Junta"]);
     /// `comp.tilemap`
-    pub const TILEMAP: &str = "Mapa de blocos";
+    pub const TILEMAP: Txt = Txt(["Mapa de blocos", "Mapa de blocos"]);
     /// `comp.nav_agent`
-    pub const NAV_AGENT: &str = "Acha caminho";
+    pub const NAV_AGENT: Txt = Txt(["Acha caminho", "Acha caminho"]);
     /// `comp.terrain`
-    pub const TERRAIN: &str = "Terreno";
+    pub const TERRAIN: Txt = Txt(["Terreno", "Terreno"]);
     /// `comp.lod`
-    pub const LOD: &str = "Versões leves";
+    pub const LOD: Txt = Txt(["Versões leves", "Versões leves"]);
     /// `comp.image`
-    pub const IMAGE: &str = "Imagem na tela";
+    pub const IMAGE: Txt = Txt(["Imagem na tela", "Imagem na tela"]);
     /// `comp.panel`
-    pub const PANEL: &str = "Painel na tela";
+    pub const PANEL: Txt = Txt(["Painel na tela", "Painel na tela"]);
     /// `comp.list`
-    pub const LIST: &str = "Lista na tela";
+    pub const LIST: Txt = Txt(["Lista na tela", "Lista na tela"]);
     /// `comp.input`
-    pub const INPUT: &str = "Campo de texto";
+    pub const INPUT: Txt = Txt(["Campo de texto", "Campo de texto"]);
     /// `comp.visual`
-    pub const VISUAL: &str = "Visual";
+    pub const VISUAL: Txt = Txt(["Visual", "Visual"]);
     /// `comp.camera_rig`
-    pub const CAMERA_RIG: &str = "Câmera cinema";
+    pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
     /// `comp.camera_rail`
-    pub const CAMERA_RAIL: &str = "Trilho câmera";
+    pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.timeline`
-    pub const TIMELINE: &str = "Linha do tempo";
+    pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
 }
 
 pub mod comum {
+    use super::Txt;
     /// `comum.cancelar`
-    pub const CANCELAR: &str = "Cancelar";
+    pub const CANCELAR: Txt = Txt(["Cancelar", "Cancel"]);
     /// `comum.salvar`
-    pub const SALVAR: &str = "Salvar";
+    pub const SALVAR: Txt = Txt(["Salvar", "Save"]);
     /// `comum.nao_salvar`
-    pub const NAO_SALVAR: &str = "Não salvar";
+    pub const NAO_SALVAR: Txt = Txt(["Não salvar", "Don't save"]);
     /// `comum.fechar`
-    pub const FECHAR: &str = "Fechar";
+    pub const FECHAR: Txt = Txt(["Fechar", "Close"]);
     /// `comum.copiar`
-    pub const COPIAR: &str = "Copiar";
+    pub const COPIAR: Txt = Txt(["Copiar", "Copy"]);
     /// `comum.excluir`
-    pub const EXCLUIR: &str = "Excluir";
+    pub const EXCLUIR: Txt = Txt(["Excluir", "Delete"]);
     /// `comum.renomear`
-    pub const RENOMEAR: &str = "Renomear";
+    pub const RENOMEAR: Txt = Txt(["Renomear", "Rename"]);
     /// `comum.duplicar`
-    pub const DUPLICAR: &str = "Duplicar";
+    pub const DUPLICAR: Txt = Txt(["Duplicar", "Duplicate"]);
     /// `comum.desfazer`
-    pub const DESFAZER: &str = "Desfazer";
+    pub const DESFAZER: Txt = Txt(["Desfazer", "Undo"]);
     /// `comum.refazer`
-    pub const REFAZER: &str = "Refazer";
+    pub const REFAZER: Txt = Txt(["Refazer", "Redo"]);
     /// `comum.buscar`
-    pub const BUSCAR: &str = "Buscar";
+    pub const BUSCAR: Txt = Txt(["Buscar", "Search"]);
     /// `comum.escolher`
-    pub const ESCOLHER: &str = "Escolher…";
+    pub const ESCOLHER: Txt = Txt(["Escolher…", "Choose…"]);
     /// `comum.escolher_arquivo`
-    pub const ESCOLHER_ARQUIVO: &str = "Escolher arquivo…";
+    pub const ESCOLHER_ARQUIVO: Txt = Txt(["Escolher arquivo…", "Choose file…"]);
     /// `comum.trocar`
-    pub const TROCAR: &str = "Trocar…";
+    pub const TROCAR: Txt = Txt(["Trocar…", "Change…"]);
     /// `comum.carregando`
-    pub const CARREGANDO: &str = "Carregando…";
+    pub const CARREGANDO: Txt = Txt(["Carregando…", "Loading…"]);
     /// `comum.ok`
-    pub const OK: &str = "Pronto";
+    pub const OK: Txt = Txt(["Pronto", "Done"]);
     /// `comum.tentar_de_novo`
-    pub const TENTAR_DE_NOVO: &str = "Tentar de novo";
+    pub const TENTAR_DE_NOVO: Txt = Txt(["Tentar de novo", "Try again"]);
     /// `comum.abrir_pasta`
-    pub const ABRIR_PASTA: &str = "Abrir pasta";
+    pub const ABRIR_PASTA: Txt = Txt(["Abrir pasta", "Open folder"]);
     /// `comum.mostrar_detalhes`
-    pub const MOSTRAR_DETALHES: &str = "Mostrar detalhes";
+    pub const MOSTRAR_DETALHES: Txt = Txt(["Mostrar detalhes", "Show details"]);
     /// `comum.ocultar_detalhes`
-    pub const OCULTAR_DETALHES: &str = "Ocultar detalhes";
+    pub const OCULTAR_DETALHES: Txt = Txt(["Ocultar detalhes", "Hide details"]);
 }
 
 pub mod conserto {
+    use super::Txt;
     /// `conserto.duplicate_id`
-    pub const DUPLICATE_ID: &str = "Renomeie um deles.";
+    pub const DUPLICATE_ID: Txt = Txt(["Renomeie um deles.", "Renomeie um deles."]);
     /// `conserto.missing_parent`
-    pub const MISSING_PARENT: &str = "Arraste-o para outro lugar na Hierarquia.";
+    pub const MISSING_PARENT: Txt = Txt(["Arraste-o para outro lugar na Hierarquia.", "Arraste-o para outro lugar na Hierarquia."]);
     /// `conserto.parent_cycle`
-    pub const PARENT_CYCLE: &str = "Arraste-o para fora do grupo na Hierarquia.";
+    pub const PARENT_CYCLE: Txt = Txt(["Arraste-o para fora do grupo na Hierarquia.", "Arraste-o para fora do grupo na Hierarquia."]);
     /// `conserto.bad_path`
-    pub const BAD_PATH: &str = "Escolha um arquivo de dentro do projeto.";
+    pub const BAD_PATH: Txt = Txt(["Escolha um arquivo de dentro do projeto.", "Escolha um arquivo de dentro do projeto."]);
     /// `conserto.missing_file`
-    pub const MISSING_FILE: &str = "Escolha outro arquivo no Inspetor.";
+    pub const MISSING_FILE: Txt = Txt(["Escolha outro arquivo no Inspetor.", "Escolha outro arquivo no Inspetor."]);
     /// `conserto.script_syntax`
-    pub const SCRIPT_SYNTAX: &str = "Abra o script na linha indicada.";
+    pub const SCRIPT_SYNTAX: Txt = Txt(["Abra o script na linha indicada.", "Abra o script na linha indicada."]);
     /// `conserto.bad_color`
-    pub const BAD_COLOR: &str = "Escolha a cor no seletor.";
+    pub const BAD_COLOR: Txt = Txt(["Escolha a cor no seletor.", "Escolha a cor no seletor."]);
     /// `conserto.bad_scale`
-    pub const BAD_SCALE: &str = "Use números positivos.";
+    pub const BAD_SCALE: Txt = Txt(["Use números positivos.", "Use números positivos."]);
     /// `conserto.bad_size`
-    pub const BAD_SIZE: &str = "Use números positivos.";
+    pub const BAD_SIZE: Txt = Txt(["Use números positivos.", "Use números positivos."]);
     /// `conserto.collider_without_shape`
-    pub const COLLIDER_WITHOUT_SHAPE: &str = "Escolha a forma na Colisão ou adicione uma Forma 3D.";
+    pub const COLLIDER_WITHOUT_SHAPE: Txt = Txt(["Escolha a forma na Colisão ou adicione uma Forma 3D.", "Escolha a forma na Colisão ou adicione uma Forma 3D."]);
     /// `conserto.bad_mass`
-    pub const BAD_MASS: &str = "Use um número positivo.";
+    pub const BAD_MASS: Txt = Txt(["Use um número positivo.", "Use um número positivo."]);
     /// `conserto.body_without_collider`
-    pub const BODY_WITHOUT_COLLIDER: &str = "Adicione o componente Colisão.";
+    pub const BODY_WITHOUT_COLLIDER: Txt = Txt(["Adicione o componente Colisão.", "Adicione o componente Colisão."]);
     /// `conserto.nested_body`
-    pub const NESTED_BODY: &str = "Tire-o do grupo na Hierarquia.";
+    pub const NESTED_BODY: Txt = Txt(["Tire-o do grupo na Hierarquia.", "Tire-o do grupo na Hierarquia."]);
     /// `conserto.missing_target`
-    pub const MISSING_TARGET: &str = "Escolha outro objeto em Seguir ou Olhar para.";
+    pub const MISSING_TARGET: Txt = Txt(["Escolha outro objeto em Seguir ou Olhar para.", "Escolha outro objeto em Seguir ou Olhar para."]);
     /// `conserto.no_camera`
-    pub const NO_CAMERA: &str = "Adicione uma Câmera.";
+    pub const NO_CAMERA: Txt = Txt(["Adicione uma Câmera.", "Adicione uma Câmera."]);
     /// `conserto.many_cameras`
-    pub const MANY_CAMERAS: &str = "Deixe só uma câmera ou transforme as outras em molde.";
+    pub const MANY_CAMERAS: Txt = Txt(["Deixe só uma câmera ou transforme as outras em molde.", "Deixe só uma câmera ou transforme as outras em molde."]);
     /// `conserto.no_light`
-    pub const NO_LIGHT: &str = "Adicione um Sol.";
+    pub const NO_LIGHT: Txt = Txt(["Adicione um Sol.", "Adicione um Sol."]);
     /// `conserto.mobile_shadows`
-    pub const MOBILE_SHADOWS: &str = "Deixe sombra só no Sol.";
+    pub const MOBILE_SHADOWS: Txt = Txt(["Deixe sombra só no Sol.", "Deixe sombra só no Sol."]);
     /// `conserto.joint_body`
-    pub const JOINT_BODY: &str = "Adicione o componente Corpo físico.";
+    pub const JOINT_BODY: Txt = Txt(["Adicione o componente Corpo físico.", "Adicione o componente Corpo físico."]);
     /// `conserto.joint_self`
-    pub const JOINT_SELF: &str = "Escolha outro objeto em Preso em.";
+    pub const JOINT_SELF: Txt = Txt(["Escolha outro objeto em Preso em.", "Escolha outro objeto em Preso em."]);
     /// `conserto.missing_joint_target`
-    pub const MISSING_JOINT_TARGET: &str = "Escolha outro objeto em Preso em, ou deixe vazio para prender no mundo.";
+    pub const MISSING_JOINT_TARGET: Txt = Txt(["Escolha outro objeto em Preso em, ou deixe vazio para prender no mundo.", "Escolha outro objeto em Preso em, ou deixe vazio para prender no mundo."]);
     /// `conserto.joint_target_body`
-    pub const JOINT_TARGET_BODY: &str = "Adicione Corpo físico no outro objeto (Parado, se ele não se mexe).";
+    pub const JOINT_TARGET_BODY: Txt = Txt(["Adicione Corpo físico no outro objeto (Parado, se ele não se mexe).", "Adicione Corpo físico no outro objeto (Parado, se ele não se mexe)."]);
     /// `conserto.joint_static`
-    pub const JOINT_STATIC: &str = "Deixe pelo menos um dos dois como Cai e colide.";
+    pub const JOINT_STATIC: Txt = Txt(["Deixe pelo menos um dos dois como Cai e colide.", "Deixe pelo menos um dos dois como Cai e colide."]);
     /// `conserto.joint_axis`
-    pub const JOINT_AXIS: &str = "Use 1 em X, Y ou Z.";
+    pub const JOINT_AXIS: Txt = Txt(["Use 1 em X, Y ou Z.", "Use 1 em X, Y ou Z."]);
     /// `conserto.joint_limits`
-    pub const JOINT_LIMITS: &str = "Troque os dois valores.";
+    pub const JOINT_LIMITS: Txt = Txt(["Troque os dois valores.", "Troque os dois valores."]);
     /// `conserto.joint_value`
-    pub const JOINT_VALUE: &str = "Use valores positivos em dureza, força do motor e resistência.";
+    pub const JOINT_VALUE: Txt = Txt(["Use valores positivos em dureza, força do motor e resistência.", "Use valores positivos em dureza, força do motor e resistência."]);
     /// `conserto.vehicle_body`
-    pub const VEHICLE_BODY: &str = "Adicione Corpo físico (Cai e colide) e Colisão.";
+    pub const VEHICLE_BODY: Txt = Txt(["Adicione Corpo físico (Cai e colide) e Colisão.", "Adicione Corpo físico (Cai e colide) e Colisão."]);
     /// `conserto.vehicle_wheels`
-    pub const VEHICLE_WHEELS: &str = "Adicione as rodas em Rodas.";
+    pub const VEHICLE_WHEELS: Txt = Txt(["Adicione as rodas em Rodas.", "Adicione as rodas em Rodas."]);
     /// `conserto.vehicle_no_drive`
-    pub const VEHICLE_NO_DRIVE: &str = "Marque Recebe o motor nas rodas de tração.";
+    pub const VEHICLE_NO_DRIVE: Txt = Txt(["Marque Recebe o motor nas rodas de tração.", "Marque Recebe o motor nas rodas de tração."]);
     /// `conserto.vehicle_value`
-    pub const VEHICLE_VALUE: &str = "Use valores positivos em raio da roda, velocidade máxima e dureza da mola.";
+    pub const VEHICLE_VALUE: Txt = Txt(["Use valores positivos em raio da roda, velocidade máxima e dureza da mola.", "Use valores positivos em raio da roda, velocidade máxima e dureza da mola."]);
     /// `conserto.missing_wheel`
-    pub const MISSING_WHEEL: &str = "Crie a roda dentro do carro na Hierarquia.";
+    pub const MISSING_WHEEL: Txt = Txt(["Crie a roda dentro do carro na Hierarquia.", "Crie a roda dentro do carro na Hierarquia."]);
     /// `conserto.wheel_parent`
-    pub const WHEEL_PARENT: &str = "Arraste a roda para dentro do carro na Hierarquia.";
+    pub const WHEEL_PARENT: Txt = Txt(["Arraste a roda para dentro do carro na Hierarquia.", "Arraste a roda para dentro do carro na Hierarquia."]);
     /// `conserto.fit_without_model`
-    pub const FIT_WITHOUT_MODEL: &str = "Desligue Usar o modelo ou adicione um Modelo 3D.";
+    pub const FIT_WITHOUT_MODEL: Txt = Txt(["Desligue Usar o modelo ou adicione um Modelo 3D.", "Desligue Usar o modelo ou adicione um Modelo 3D."]);
     /// `conserto.exact_dynamic`
-    pub const EXACT_DYNAMIC: &str = "Use \"Contorno simples\" ou uma forma simples na Colisão.";
+    pub const EXACT_DYNAMIC: Txt = Txt(["Use \"Contorno simples\" ou uma forma simples na Colisão.", "Use \"Contorno simples\" ou uma forma simples na Colisão."]);
     /// `conserto.trail_value`
-    pub const TRAIL_VALUE: &str = "Use duração e largura maiores que zero, e largura final sem número negativo.";
+    pub const TRAIL_VALUE: Txt = Txt(["Use duração e largura maiores que zero, e largura final sem número negativo.", "Use duração e largura maiores que zero, e largura final sem número negativo."]);
     /// `conserto.wheel_collider`
-    pub const WHEEL_COLLIDER: &str = "Remova o componente Colisão da roda.";
+    pub const WHEEL_COLLIDER: Txt = Txt(["Remova o componente Colisão da roda.", "Remova o componente Colisão da roda."]);
     /// `conserto.desconhecido`
-    pub const DESCONHECIDO: &str = "{conserto original}";
+    pub const DESCONHECIDO: Txt = Txt(["{conserto original}", "{conserto original}"]);
     /// `conserto.heightmap_missing`
-    pub const HEIGHTMAP_MISSING: &str = "Escolha uma imagem em tons de cinza no campo Relevo.";
+    pub const HEIGHTMAP_MISSING: Txt = Txt(["Escolha uma imagem em tons de cinza no campo Relevo.", "Escolha uma imagem em tons de cinza no campo Relevo."]);
     /// `conserto.nav_no_ground`
-    pub const NAV_NO_GROUND: &str = "Ponha Colisão no chão, sem Corpo físico ou com ele Parado.";
+    pub const NAV_NO_GROUND: Txt = Txt(["Ponha Colisão no chão, sem Corpo físico ou com ele Parado.", "Ponha Colisão no chão, sem Corpo físico ou com ele Parado."]);
     /// `conserto.lod_without_model`
-    pub const LOD_WITHOUT_MODEL: &str = "Adicione um Modelo 3D ou remova as Versões leves.";
+    pub const LOD_WITHOUT_MODEL: Txt = Txt(["Adicione um Modelo 3D ou remova as Versões leves.", "Adicione um Modelo 3D ou remova as Versões leves."]);
     /// `conserto.unknown_animation`
-    pub const UNKNOWN_ANIMATION: &str = "Escolha uma animação da lista no Inspetor.";
+    pub const UNKNOWN_ANIMATION: Txt = Txt(["Escolha uma animação da lista no Inspetor.", "Escolha uma animação da lista no Inspetor."]);
     /// `conserto.tilemap_value`
-    pub const TILEMAP_VALUE: &str = "Use Colunas, Linhas e Tamanho bloco maiores que zero.";
+    pub const TILEMAP_VALUE: Txt = Txt(["Use Colunas, Linhas e Tamanho bloco maiores que zero.", "Use Colunas, Linhas e Tamanho bloco maiores que zero."]);
     /// `conserto.tilemap_letter`
-    pub const TILEMAP_LETTER: &str = "Pinte só com os blocos da imagem, ou corrija Colunas e Linhas.";
+    pub const TILEMAP_LETTER: Txt = Txt(["Pinte só com os blocos da imagem, ou corrija Colunas e Linhas.", "Pinte só com os blocos da imagem, ou corrija Colunas e Linhas."]);
     /// `conserto.tilemap_size`
-    pub const TILEMAP_SIZE: &str = "Divida o mapa em mais de um objeto.";
+    pub const TILEMAP_SIZE: Txt = Txt(["Divida o mapa em mais de um objeto.", "Divida o mapa em mais de um objeto."]);
     /// `conserto.tilemap_alone`
-    pub const TILEMAP_ALONE: &str = "Ponha o outro componente em um objeto separado.";
+    pub const TILEMAP_ALONE: Txt = Txt(["Ponha o outro componente em um objeto separado.", "Ponha o outro componente em um objeto separado."]);
     /// `conserto.tilemap_collider`
-    pub const TILEMAP_COLLIDER: &str = "Remova a Colisão; Blocos sólidos diz o que bloqueia.";
+    pub const TILEMAP_COLLIDER: Txt = Txt(["Remova a Colisão; Blocos sólidos diz o que bloqueia.", "Remova a Colisão; Blocos sólidos diz o que bloqueia."]);
     /// `conserto.nav_value`
-    pub const NAV_VALUE: &str = "Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89.";
+    pub const NAV_VALUE: Txt = Txt(["Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89.", "Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89."]);
     /// `conserto.nav_child`
-    pub const NAV_CHILD: &str = "Tire o objeto de dentro do outro na Hierarquia.";
+    pub const NAV_CHILD: Txt = Txt(["Tire o objeto de dentro do outro na Hierarquia.", "Tire o objeto de dentro do outro na Hierarquia."]);
     /// `conserto.nav_static`
-    pub const NAV_STATIC: &str = "Troque o Corpo físico para \"Movido por script\" ou \"Cai e colide\".";
+    pub const NAV_STATIC: Txt = Txt(["Troque o Corpo físico para \"Movido por script\" ou \"Cai e colide\".", "Troque o Corpo físico para \"Movido por script\" ou \"Cai e colide\"."]);
     /// `conserto.translation_missing`
-    pub const TRANSLATION_MISSING: &str = "Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir.";
+    pub const TRANSLATION_MISSING: Txt = Txt(["Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir.", "Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir."]);
     /// `conserto.translation_unknown_key`
-    pub const TRANSLATION_UNKNOWN_KEY: &str = "Confira o nome da chave ou crie o texto em `idiomas/`.";
+    pub const TRANSLATION_UNKNOWN_KEY: Txt = Txt(["Confira o nome da chave ou crie o texto em `idiomas/`.", "Confira o nome da chave ou crie o texto em `idiomas/`."]);
     /// `conserto.particles_heavy`
-    pub const PARTICLES_HEAVY: &str = "Diminua Por segundo ou Limite, ou use Qualidade baixa.";
+    pub const PARTICLES_HEAVY: Txt = Txt(["Diminua Por segundo ou Limite, ou use Qualidade baixa.", "Diminua Por segundo ou Limite, ou use Qualidade baixa."]);
     /// `conserto.rail_points`
-    pub const RAIL_POINTS: &str = "Adicione pelo menos 2 pontos ao trilho.";
+    pub const RAIL_POINTS: Txt = Txt(["Adicione pelo menos 2 pontos ao trilho.", "Adicione pelo menos 2 pontos ao trilho."]);
     /// `conserto.rail_duration`
-    pub const RAIL_DURATION: &str = "Use os segundos do passeio na Duração, como 6.";
+    pub const RAIL_DURATION: Txt = Txt(["Use os segundos do passeio na Duração, como 6.", "Use os segundos do passeio na Duração, como 6."]);
     /// `conserto.rig_without_camera`
-    pub const RIG_WITHOUT_CAMERA: &str = "Adicione uma Câmera ao mesmo objeto.";
+    pub const RIG_WITHOUT_CAMERA: Txt = Txt(["Adicione uma Câmera ao mesmo objeto.", "Adicione uma Câmera ao mesmo objeto."]);
     /// `conserto.rig_bounds`
-    pub const RIG_BOUNDS: &str = "Troque os valores de Limite mínimo e Limite máximo.";
+    pub const RIG_BOUNDS: Txt = Txt(["Troque os valores de Limite mínimo e Limite máximo.", "Troque os valores de Limite mínimo e Limite máximo."]);
     /// `conserto.timeline_value`
-    pub const TIMELINE_VALUE: &str = "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.";
+    pub const TIMELINE_VALUE: Txt = Txt(["Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.", "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida."]);
     /// `conserto.visual_no_camera`
-    pub const VISUAL_NO_CAMERA: &str = "Mova o Visual para a Câmera.";
+    pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
 }
 
 pub mod console {
+    use super::Txt;
     /// `console.titulo`
-    pub const TITULO: &str = "Console";
+    pub const TITULO: Txt = Txt(["Console", "Console"]);
     /// `console.limpar`
-    pub const LIMPAR: &str = "Limpar";
+    pub const LIMPAR: Txt = Txt(["Limpar", "Clear"]);
     /// `console.filtro.tudo`
-    pub const FILTRO_TUDO: &str = "Tudo";
+    pub const FILTRO_TUDO: Txt = Txt(["Tudo", "All"]);
     /// `console.filtro.avisos`
-    pub const FILTRO_AVISOS: &str = "Avisos";
+    pub const FILTRO_AVISOS: Txt = Txt(["Avisos", "Warnings"]);
     /// `console.filtro.erros`
-    pub const FILTRO_ERROS: &str = "Erros";
+    pub const FILTRO_ERROS: Txt = Txt(["Erros", "Errors"]);
     /// `console.vazio.titulo`
-    pub const VAZIO_TITULO: &str = "Nada por aqui ainda";
+    pub const VAZIO_TITULO: Txt = Txt(["Nada por aqui ainda", "Nothing here yet"]);
     /// `console.vazio.texto`
-    pub const VAZIO_TEXTO: &str = "Mensagens do jogo, dos scripts e da IA aparecem aqui.";
+    pub const VAZIO_TEXTO: Txt = Txt(["Mensagens do jogo, dos scripts e da IA aparecem aqui.", "Messages from the game, scripts and AI show up here."]);
     /// `console.origem_celular`
-    pub const ORIGEM_CELULAR: &str = "celular";
+    pub const ORIGEM_CELULAR: Txt = Txt(["celular", "phone"]);
     /// `console.vibrou`
-    pub const VIBROU: &str = "Vibração {forca}";
+    pub const VIBROU: Txt = Txt(["Vibração {forca}", "Vibration {forca}"]);
     /// `console.musica`
-    pub const MUSICA: &str = "Música: {arquivo}";
+    pub const MUSICA: Txt = Txt(["Música: {arquivo}", "Music: {arquivo}"]);
 }
 
 pub mod dialogo {
+    use super::Txt;
     /// `dialogo.salvar_antes.titulo`
-    pub const SALVAR_ANTES_TITULO: &str = "Salvar as mudanças em {arquivo}?";
+    pub const SALVAR_ANTES_TITULO: Txt = Txt(["Salvar as mudanças em {arquivo}?", "Save changes to {arquivo}?"]);
     /// `dialogo.salvar_antes.texto`
-    pub const SALVAR_ANTES_TEXTO: &str = "Se não salvar, as mudanças serão perdidas.";
+    pub const SALVAR_ANTES_TEXTO: Txt = Txt(["Se não salvar, as mudanças serão perdidas.", "If you don't save, the changes will be lost."]);
     /// `dialogo.desfazer_ate`
-    pub const DESFAZER_ATE: &str = "Desfazer esta mudança e as {n} que vieram depois?";
+    pub const DESFAZER_ATE: Txt = Txt(["Desfazer esta mudança e as {n} que vieram depois?", "Undo this change and the {n} that came after?"]);
     /// `dialogo.restaurar_prefs`
-    pub const RESTAURAR_PREFS: &str = "Voltar todas as preferências ao padrão?";
+    pub const RESTAURAR_PREFS: Txt = Txt(["Voltar todas as preferências ao padrão?", "Reset all preferences to default?"]);
 }
 
 pub mod erro {
+    use super::Txt;
     /// `erro.pasta_sem_projeto`
-    pub const PASTA_SEM_PROJETO: &str = "Esta pasta não tem um jogo do Forja. Escolha a pasta que tem o arquivo forja.json.";
+    pub const PASTA_SEM_PROJETO: Txt = Txt(["Esta pasta não tem um jogo do Forja. Escolha a pasta que tem o arquivo forja.json.", "This folder has no Forja game. Choose the folder that has the forja.json file."]);
     /// `erro.projeto_ja_existe`
-    pub const PROJETO_JA_EXISTE: &str = "Já existe um jogo nesta pasta.";
+    pub const PROJETO_JA_EXISTE: Txt = Txt(["Já existe um jogo nesta pasta.", "There is already a game in this folder."]);
     /// `erro.nome_repetido`
-    pub const NOME_REPETIDO: &str = "Já existe um objeto chamado \"{nome}\". Escolha outro nome.";
+    pub const NOME_REPETIDO: Txt = Txt(["Já existe um objeto chamado \"{nome}\". Escolha outro nome.", "There is already an object called \"{nome}\". Choose another name."]);
     /// `erro.nome_vazio`
-    pub const NOME_VAZIO: &str = "O nome não pode ficar vazio.";
+    pub const NOME_VAZIO: Txt = Txt(["O nome não pode ficar vazio.", "The name can't be empty."]);
     /// `erro.nao_gravou`
-    pub const NAO_GRAVOU: &str = "Não deu para salvar {arquivo}. Confira se a pasta existe e se há espaço no disco.";
+    pub const NAO_GRAVOU: Txt = Txt(["Não deu para salvar {arquivo}. Confira se a pasta existe e se há espaço no disco.", "Couldn't save {arquivo}. Check that the folder exists and the disk has space."]);
     /// `erro.nao_leu`
-    pub const NAO_LEU: &str = "Não deu para abrir {arquivo}.";
+    pub const NAO_LEU: Txt = Txt(["Não deu para abrir {arquivo}.", "Couldn't open {arquivo}."]);
     /// `erro.cena_com_erro_no_disco`
-    pub const CENA_COM_ERRO_NO_DISCO: &str = "A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança.";
+    pub const CENA_COM_ERRO_NO_DISCO: Txt = Txt(["A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança.", "The scene on disk has an error and wasn't loaded. Ask the AI to fix it or undo the last change."]);
     /// `erro.id_pacote_invalido`
-    pub const ID_PACOTE_INVALIDO: &str = "Use letras minúsculas, números e pontos, como com.estudio.jogo.";
+    pub const ID_PACOTE_INVALIDO: Txt = Txt(["Use letras minúsculas, números e pontos, como com.estudio.jogo.", "Use lowercase letters, numbers and dots, like com.studio.game."]);
 }
 
 pub mod hier {
+    use super::Txt;
     /// `hier.titulo`
-    pub const TITULO: &str = "Hierarquia";
+    pub const TITULO: Txt = Txt(["Hierarquia", "Hierarchy"]);
     /// `hier.secao.objetos`
-    pub const SECAO_OBJETOS: &str = "Objetos";
+    pub const SECAO_OBJETOS: Txt = Txt(["Objetos", "Objects"]);
     /// `hier.add.dica`
-    pub const ADD_DICA: &str = "Adicionar objeto";
+    pub const ADD_DICA: Txt = Txt(["Adicionar objeto", "Add object"]);
     /// `hier.buscar`
-    pub const BUSCAR: &str = "Buscar objeto";
+    pub const BUSCAR: Txt = Txt(["Buscar objeto", "Search object"]);
     /// `hier.sem_resultado`
-    pub const SEM_RESULTADO: &str = "Nenhum objeto com \"{busca}\"";
+    pub const SEM_RESULTADO: Txt = Txt(["Nenhum objeto com \"{busca}\"", "No object with \"{busca}\""]);
     /// `hier.molde`
-    pub const MOLDE: &str = "molde";
+    pub const MOLDE: Txt = Txt(["molde", "template"]);
     /// `hier.menu.duplicar`
-    pub const MENU_DUPLICAR: &str = "Duplicar";
+    pub const MENU_DUPLICAR: Txt = Txt(["Duplicar", "Duplicate"]);
     /// `hier.menu.renomear`
-    pub const MENU_RENOMEAR: &str = "Renomear";
+    pub const MENU_RENOMEAR: Txt = Txt(["Renomear", "Rename"]);
     /// `hier.menu.excluir`
-    pub const MENU_EXCLUIR: &str = "Excluir";
+    pub const MENU_EXCLUIR: Txt = Txt(["Excluir", "Delete"]);
     /// `hier.menu.virar_molde`
-    pub const MENU_VIRAR_MOLDE: &str = "Transformar em molde";
+    pub const MENU_VIRAR_MOLDE: Txt = Txt(["Transformar em molde", "Turn into template"]);
     /// `hier.menu.desfazer_molde`
-    pub const MENU_DESFAZER_MOLDE: &str = "Usar como objeto normal";
+    pub const MENU_DESFAZER_MOLDE: Txt = Txt(["Usar como objeto normal", "Use as a normal object"]);
     /// `hier.menu.ocultar`
-    pub const MENU_OCULTAR: &str = "Ocultar no editor";
+    pub const MENU_OCULTAR: Txt = Txt(["Ocultar no editor", "Hide in editor"]);
     /// `hier.menu.copiar_nome`
-    pub const MENU_COPIAR_NOME: &str = "Copiar nome";
+    pub const MENU_COPIAR_NOME: Txt = Txt(["Copiar nome", "Copy name"]);
     /// `hier.menu.adicionar_filho`
-    pub const MENU_ADICIONAR_FILHO: &str = "Adicionar dentro";
+    pub const MENU_ADICIONAR_FILHO: Txt = Txt(["Adicionar dentro", "Add inside"]);
     /// `hier.soltar_raiz`
-    pub const SOLTAR_RAIZ: &str = "Solte aqui para tirar do grupo";
+    pub const SOLTAR_RAIZ: Txt = Txt(["Solte aqui para tirar do grupo", "Drop here to take it out of the group"]);
     /// `hier.scripts`
-    pub const SCRIPTS: &str = "Scripts";
+    pub const SCRIPTS: Txt = Txt(["Scripts", "Scripts"]);
 }
 
 pub mod ia {
+    use super::Txt;
     /// `ia.titulo`
-    pub const TITULO: &str = "IA";
+    pub const TITULO: Txt = Txt(["IA", "IA"]);
     /// `ia.conectar.titulo`
-    pub const CONECTAR_TITULO: &str = "Conecte sua IA";
+    pub const CONECTAR_TITULO: Txt = Txt(["Conecte sua IA", "Conecte sua IA"]);
     /// `ia.conectar.texto`
-    pub const CONECTAR_TEXTO: &str = "Copie o comando, cole no terminal e depois peça o que quiser. O que a IA mudar aparece aqui na hora, e ⌘Z desfaz.";
+    pub const CONECTAR_TEXTO: Txt = Txt(["Copie o comando, cole no terminal e depois peça o que quiser. O que a IA mudar aparece aqui na hora, e ⌘Z desfaz.", "Copie o comando, cole no terminal e depois peça o que quiser. O que a IA mudar aparece aqui na hora, e ⌘Z desfaz."]);
     /// `ia.conectar.passo1`
-    pub const CONECTAR_PASSO1: &str = "1. Escolha a sua IA";
+    pub const CONECTAR_PASSO1: Txt = Txt(["1. Escolha a sua IA", "1. Escolha a sua IA"]);
     /// `ia.conectar.passo2`
-    pub const CONECTAR_PASSO2: &str = "2. Copie o comando";
+    pub const CONECTAR_PASSO2: Txt = Txt(["2. Copie o comando", "2. Copie o comando"]);
     /// `ia.conectar.passo3`
-    pub const CONECTAR_PASSO3: &str = "3. Cole no terminal e aperte Enter";
+    pub const CONECTAR_PASSO3: Txt = Txt(["3. Cole no terminal e aperte Enter", "3. Cole no terminal e aperte Enter"]);
     /// `ia.conectar.passo4`
-    pub const CONECTAR_PASSO4: &str = "4. Peça algo para a IA. Este painel muda sozinho quando ela se conectar.";
+    pub const CONECTAR_PASSO4: Txt = Txt(["4. Peça algo para a IA. Este painel muda sozinho quando ela se conectar.", "4. Peça algo para a IA. Este painel muda sozinho quando ela se conectar."]);
     /// `ia.claude_code`
-    pub const CLAUDE_CODE: &str = "Claude Code";
+    pub const CLAUDE_CODE: Txt = Txt(["Claude Code", "Claude Code"]);
     /// `ia.codex`
-    pub const CODEX: &str = "Codex";
+    pub const CODEX: Txt = Txt(["Codex", "Codex"]);
     /// `ia.copiar_comando`
-    pub const COPIAR_COMANDO: &str = "Copiar comando";
+    pub const COPIAR_COMANDO: Txt = Txt(["Copiar comando", "Copiar comando"]);
     /// `ia.aguardando`
-    pub const AGUARDANDO: &str = "Esperando a primeira mensagem da IA…";
+    pub const AGUARDANDO: Txt = Txt(["Esperando a primeira mensagem da IA…", "Esperando a primeira mensagem da IA…"]);
     /// `ia.conectada`
-    pub const CONECTADA: &str = "Conectada. Última atividade {quando}.";
+    pub const CONECTADA: Txt = Txt(["Conectada. Última atividade {quando}.", "Conectada. Última atividade {quando}."]);
     /// `ia.linha_do_tempo`
-    pub const LINHA_DO_TEMPO: &str = "O que a IA mudou";
+    pub const LINHA_DO_TEMPO: Txt = Txt(["O que a IA mudou", "O que a IA mudou"]);
     /// `ia.linha_do_tempo.vazia`
-    pub const LINHA_DO_TEMPO_VAZIA: &str = "Nada ainda. Peça algo para a IA e acompanhe aqui.";
+    pub const LINHA_DO_TEMPO_VAZIA: Txt = Txt(["Nada ainda. Peça algo para a IA e acompanhe aqui.", "Nada ainda. Peça algo para a IA e acompanhe aqui."]);
     /// `ia.mudanca.criou`
-    pub const MUDANCA_CRIOU: &str = "criou {nomes}";
+    pub const MUDANCA_CRIOU: Txt = Txt(["criou {nomes}", "criou {nomes}"]);
     /// `ia.mudanca.mudou`
-    pub const MUDANCA_MUDOU: &str = "mudou {nomes}";
+    pub const MUDANCA_MUDOU: Txt = Txt(["mudou {nomes}", "mudou {nomes}"]);
     /// `ia.mudanca.removeu_um`
-    pub const MUDANCA_REMOVEU_UM: &str = "removeu 1 objeto";
+    pub const MUDANCA_REMOVEU_UM: Txt = Txt(["removeu 1 objeto", "removeu 1 objeto"]);
     /// `ia.mudanca.removeu_varios`
-    pub const MUDANCA_REMOVEU_VARIOS: &str = "removeu {n} objetos";
+    pub const MUDANCA_REMOVEU_VARIOS: Txt = Txt(["removeu {n} objetos", "removeu {n} objetos"]);
     /// `ia.mudanca.e_mais`
-    pub const MUDANCA_E_MAIS: &str = "{lista} e mais {n}";
+    pub const MUDANCA_E_MAIS: Txt = Txt(["{lista} e mais {n}", "{lista} e mais {n}"]);
     /// `ia.mudanca.configuracoes`
-    pub const MUDANCA_CONFIGURACOES: &str = "mudou as configurações da cena";
+    pub const MUDANCA_CONFIGURACOES: Txt = Txt(["mudou as configurações da cena", "mudou as configurações da cena"]);
     /// `ia.mudanca.arquivo_criado`
-    pub const MUDANCA_ARQUIVO_CRIADO: &str = "criou {arquivo}";
+    pub const MUDANCA_ARQUIVO_CRIADO: Txt = Txt(["criou {arquivo}", "criou {arquivo}"]);
     /// `ia.mudanca.arquivo_mudou`
-    pub const MUDANCA_ARQUIVO_MUDOU: &str = "mudou {arquivo}";
+    pub const MUDANCA_ARQUIVO_MUDOU: Txt = Txt(["mudou {arquivo}", "mudou {arquivo}"]);
     /// `ia.ver`
-    pub const VER: &str = "Ver";
+    pub const VER: Txt = Txt(["Ver", "Ver"]);
     /// `ia.desfazer`
-    pub const DESFAZER: &str = "Desfazer";
+    pub const DESFAZER: Txt = Txt(["Desfazer", "Desfazer"]);
     /// `ia.desfazer.pergunta_um`
-    pub const DESFAZER_PERGUNTA_UM: &str = "Desfazer esta mudança e a que veio depois?";
+    pub const DESFAZER_PERGUNTA_UM: Txt = Txt(["Desfazer esta mudança e a que veio depois?", "Desfazer esta mudança e a que veio depois?"]);
     /// `ia.desfazer.pergunta_varios`
-    pub const DESFAZER_PERGUNTA_VARIOS: &str = "Desfazer esta mudança e as {n} que vieram depois?";
+    pub const DESFAZER_PERGUNTA_VARIOS: Txt = Txt(["Desfazer esta mudança e as {n} que vieram depois?", "Desfazer esta mudança e as {n} que vieram depois?"]);
     /// `ia.desfazer.feito_um`
-    pub const DESFAZER_FEITO_UM: &str = "Mudança da IA desfeita";
+    pub const DESFAZER_FEITO_UM: Txt = Txt(["Mudança da IA desfeita", "Mudança da IA desfeita"]);
     /// `ia.desfazer.feito_varios`
-    pub const DESFAZER_FEITO_VARIOS: &str = "{n} mudanças da IA desfeitas";
+    pub const DESFAZER_FEITO_VARIOS: Txt = Txt(["{n} mudanças da IA desfeitas", "{n} mudanças da IA desfeitas"]);
     /// `ia.desfazer.parcial_um`
-    pub const DESFAZER_PARCIAL_UM: &str = "1 mudança desfeita. O resto parou porque {erro}";
+    pub const DESFAZER_PARCIAL_UM: Txt = Txt(["1 mudança desfeita. O resto parou porque {erro}", "1 mudança desfeita. O resto parou porque {erro}"]);
     /// `ia.desfazer.parcial_varios`
-    pub const DESFAZER_PARCIAL_VARIOS: &str = "{n} mudanças desfeitas. O resto parou porque {erro}";
+    pub const DESFAZER_PARCIAL_VARIOS: Txt = Txt(["{n} mudanças desfeitas. O resto parou porque {erro}", "{n} mudanças desfeitas. O resto parou porque {erro}"]);
     /// `ia.desfazer.falhou`
-    pub const DESFAZER_FALHOU: &str = "Não deu para desfazer: {erro}";
+    pub const DESFAZER_FALHOU: Txt = Txt(["Não deu para desfazer: {erro}", "Não deu para desfazer: {erro}"]);
     /// `ia.sugestoes.titulo`
-    pub const SUGESTOES_TITULO: &str = "Ideias para pedir";
+    pub const SUGESTOES_TITULO: Txt = Txt(["Ideias para pedir", "Ideias para pedir"]);
     /// `ia.sugestoes.1`
-    pub const SUGESTOES_1: &str = "Crie uma fase com 10 moedas e um personagem que pula.";
+    pub const SUGESTOES_1: Txt = Txt(["Crie uma fase com 10 moedas e um personagem que pula.", "Crie uma fase com 10 moedas e um personagem que pula."]);
     /// `ia.sugestoes.2`
-    pub const SUGESTOES_2: &str = "Adicione um placar no topo e uma tela de vitória.";
+    pub const SUGESTOES_2: Txt = Txt(["Adicione um placar no topo e uma tela de vitória.", "Adicione um placar no topo e uma tela de vitória."]);
     /// `ia.sugestoes.3`
-    pub const SUGESTOES_3: &str = "Deixe o jogo mais bonito: cores, luz e partículas ao pegar moeda.";
+    pub const SUGESTOES_3: Txt = Txt(["Deixe o jogo mais bonito: cores, luz e partículas ao pegar moeda.", "Deixe o jogo mais bonito: cores, luz e partículas ao pegar moeda."]);
     /// `ia.sugestoes.4`
-    pub const SUGESTOES_4: &str = "Jogue a fase com um bot e me diga se dá para vencer.";
+    pub const SUGESTOES_4: Txt = Txt(["Jogue a fase com um bot e me diga se dá para vencer.", "Jogue a fase com um bot e me diga se dá para vencer."]);
     /// `ia.pedir_para_ia`
-    pub const PEDIR_PARA_IA: &str = "Pedir para a IA";
+    pub const PEDIR_PARA_IA: Txt = Txt(["Pedir para a IA", "Pedir para a IA"]);
 }
 
 pub mod idiomas {
+    use super::Txt;
     /// `idiomas.titulo`
-    pub const TITULO: &str = "Idiomas";
+    pub const TITULO: Txt = Txt(["Idiomas", "Idiomas"]);
     /// `idiomas.adicionar`
-    pub const ADICIONAR: &str = "Adicionar idioma";
+    pub const ADICIONAR: Txt = Txt(["Adicionar idioma", "Adicionar idioma"]);
     /// `idiomas.faltam_um`
-    pub const FALTAM_UM: &str = "Falta 1 texto em {idioma}";
+    pub const FALTAM_UM: Txt = Txt(["Falta 1 texto em {idioma}", "Falta 1 texto em {idioma}"]);
     /// `idiomas.faltam_varios`
-    pub const FALTAM_VARIOS: &str = "Faltam {n} textos em {idioma}";
+    pub const FALTAM_VARIOS: Txt = Txt(["Faltam {n} textos em {idioma}", "Faltam {n} textos em {idioma}"]);
     /// `idiomas.completo`
-    pub const COMPLETO: &str = "{idioma} completo";
+    pub const COMPLETO: Txt = Txt(["{idioma} completo", "{idioma} completo"]);
     /// `idiomas.pedir_ia`
-    pub const PEDIR_IA: &str = "Pedir para a IA traduzir";
+    pub const PEDIR_IA: Txt = Txt(["Pedir para a IA traduzir", "Pedir para a IA traduzir"]);
 }
 
 pub mod importar {
+    use super::Txt;
     /// `importar.solte`
-    pub const SOLTE: &str = "Solte para trazer para o projeto";
+    pub const SOLTE: Txt = Txt(["Solte para trazer para o projeto", "Solte para trazer para o projeto"]);
     /// `importar.trazendo`
-    pub const TRAZENDO: &str = "Trazendo {n} de {total}…";
+    pub const TRAZENDO: Txt = Txt(["Trazendo {n} de {total}…", "Trazendo {n} de {total}…"]);
     /// `importar.convertendo`
-    pub const CONVERTENDO: &str = "Convertendo {arquivo} para .glb…";
+    pub const CONVERTENDO: Txt = Txt(["Convertendo {arquivo} para .glb…", "Convertendo {arquivo} para .glb…"]);
     /// `importar.pronto`
-    pub const PRONTO: &str = "{arquivo} entrou em {pasta}.";
+    pub const PRONTO: Txt = Txt(["{arquivo} entrou em {pasta}.", "{arquivo} entrou em {pasta}."]);
     /// `importar.pronto_varios`
-    pub const PRONTO_VARIOS: &str = "{n} arquivos entraram no projeto.";
+    pub const PRONTO_VARIOS: Txt = Txt(["{n} arquivos entraram no projeto.", "{n} arquivos entraram no projeto."]);
     /// `importar.na_cena`
-    pub const NA_CENA: &str = "{arquivo} entrou na cena.";
+    pub const NA_CENA: Txt = Txt(["{arquivo} entrou na cena.", "{arquivo} entrou na cena."]);
     /// `importar.nao_suportado`
-    pub const NAO_SUPORTADO: &str = "O Forja ainda não lê .{ext} ({arquivo}). Modelos: .glb, .gltf, .fbx, .obj, .stl. Imagens: .png, .jpg. Sons: .ogg, .wav.";
+    pub const NAO_SUPORTADO: Txt = Txt(["O Forja ainda não lê .{ext} ({arquivo}). Modelos: .glb, .gltf, .fbx, .obj, .stl. Imagens: .png, .jpg. Sons: .ogg, .wav.", "O Forja ainda não lê .{ext} ({arquivo}). Modelos: .glb, .gltf, .fbx, .obj, .stl. Imagens: .png, .jpg. Sons: .ogg, .wav."]);
     /// `importar.em_breve`
-    pub const EM_BREVE: &str = "A conversão de .{ext} chega em breve ({arquivo}). Por enquanto, exporte como .glb.";
+    pub const EM_BREVE: Txt = Txt(["A conversão de .{ext} chega em breve ({arquivo}). Por enquanto, exporte como .glb.", "A conversão de .{ext} chega em breve ({arquivo}). Por enquanto, exporte como .glb."]);
     /// `importar.erro`
-    pub const ERRO: &str = "Não deu para trazer {arquivo}: {erro}";
+    pub const ERRO: Txt = Txt(["Não deu para trazer {arquivo}: {erro}", "Não deu para trazer {arquivo}: {erro}"]);
     /// `importar.juntar`
-    pub const JUNTAR: &str = "Juntar como animações deste personagem?";
+    pub const JUNTAR: Txt = Txt(["Juntar como animações deste personagem?", "Juntar como animações deste personagem?"]);
     /// `importar.juntar_dica`
-    pub const JUNTAR_DICA: &str = "{personagem} recebe {n} animações ({nomes}). Cada uma fica com o nome do arquivo.";
+    pub const JUNTAR_DICA: Txt = Txt(["{personagem} recebe {n} animações ({nomes}). Cada uma fica com o nome do arquivo.", "{personagem} recebe {n} animações ({nomes}). Cada uma fica com o nome do arquivo."]);
     /// `importar.juntar_sim`
-    pub const JUNTAR_SIM: &str = "Juntar";
+    pub const JUNTAR_SIM: Txt = Txt(["Juntar", "Juntar"]);
     /// `importar.juntar_nao`
-    pub const JUNTAR_NAO: &str = "Trazer separados";
+    pub const JUNTAR_NAO: Txt = Txt(["Trazer separados", "Trazer separados"]);
 }
 
 pub mod inicio {
+    use super::Txt;
     /// `inicio.novo.titulo`
-    pub const NOVO_TITULO: &str = "Novo jogo";
+    pub const NOVO_TITULO: Txt = Txt(["Novo jogo", "New game"]);
     /// `inicio.novo.nome_placeholder`
-    pub const NOVO_NOME_PLACEHOLDER: &str = "Nome do jogo";
+    pub const NOVO_NOME_PLACEHOLDER: Txt = Txt(["Nome do jogo", "Game name"]);
     /// `inicio.novo.nome_invalido`
-    pub const NOVO_NOME_INVALIDO: &str = "Use pelo menos uma letra no nome.";
+    pub const NOVO_NOME_INVALIDO: Txt = Txt(["Use pelo menos uma letra no nome.", "Use at least one letter in the name."]);
     /// `inicio.novo.previa`
-    pub const NOVO_PREVIA: &str = "Pasta: {pasta} · Pacote: {id}";
+    pub const NOVO_PREVIA: Txt = Txt(["Pasta: {pasta} · Pacote: {id}", "Folder: {pasta} · Package: {id}"]);
     /// `inicio.novo.modelo`
-    pub const NOVO_MODELO: &str = "Modelo";
+    pub const NOVO_MODELO: Txt = Txt(["Modelo", "Template"]);
     /// `inicio.novo.modelo.branco3d`
-    pub const NOVO_MODELO_BRANCO3D: &str = "Em branco 3D";
+    pub const NOVO_MODELO_BRANCO3D: Txt = Txt(["Em branco 3D", "Blank 3D"]);
     /// `inicio.criar`
-    pub const CRIAR: &str = "Criar jogo…";
+    pub const CRIAR: Txt = Txt(["Criar jogo…", "Create game…"]);
     /// `inicio.criar.dialogo`
-    pub const CRIAR_DIALOGO: &str = "Onde salvar o jogo";
+    pub const CRIAR_DIALOGO: Txt = Txt(["Onde salvar o jogo", "Where to save the game"]);
     /// `inicio.abrir`
-    pub const ABRIR: &str = "Abrir projeto…";
+    pub const ABRIR: Txt = Txt(["Abrir projeto…", "Open project…"]);
     /// `inicio.abrir.dialogo`
-    pub const ABRIR_DIALOGO: &str = "Abrir projeto Forja";
+    pub const ABRIR_DIALOGO: Txt = Txt(["Abrir projeto Forja", "Open Forja project"]);
     /// `inicio.abrir_existente`
-    pub const ABRIR_EXISTENTE: &str = "Abrir este projeto";
+    pub const ABRIR_EXISTENTE: Txt = Txt(["Abrir este projeto", "Open this project"]);
     /// `inicio.recentes`
-    pub const RECENTES: &str = "Recentes";
+    pub const RECENTES: Txt = Txt(["Recentes", "Recent"]);
     /// `inicio.recente.aberto_em`
-    pub const RECENTE_ABERTO_EM: &str = "Aberto {quando}";
+    pub const RECENTE_ABERTO_EM: Txt = Txt(["Aberto {quando}", "Opened {quando}"]);
     /// `inicio.recente.sumiu`
-    pub const RECENTE_SUMIU: &str = "Pasta não encontrada";
+    pub const RECENTE_SUMIU: Txt = Txt(["Pasta não encontrada", "Folder not found"]);
     /// `inicio.recente.remover`
-    pub const RECENTE_REMOVER: &str = "Remover da lista";
+    pub const RECENTE_REMOVER: Txt = Txt(["Remover da lista", "Remove from list"]);
     /// `inicio.vazio.titulo`
-    pub const VAZIO_TITULO: &str = "Comece seu primeiro jogo";
+    pub const VAZIO_TITULO: Txt = Txt(["Comece seu primeiro jogo", "Start your first game"]);
     /// `inicio.cartao.novo.titulo`
-    pub const CARTAO_NOVO_TITULO: &str = "Novo jogo";
+    pub const CARTAO_NOVO_TITULO: Txt = Txt(["Novo jogo", "New game"]);
     /// `inicio.cartao.novo.texto`
-    pub const CARTAO_NOVO_TEXTO: &str = "Comece um jogo do zero.";
+    pub const CARTAO_NOVO_TEXTO: Txt = Txt(["Comece um jogo do zero.", "Start a game from scratch."]);
     /// `inicio.cartao.abrir.titulo`
-    pub const CARTAO_ABRIR_TITULO: &str = "Abrir projeto";
+    pub const CARTAO_ABRIR_TITULO: Txt = Txt(["Abrir projeto", "Open project"]);
     /// `inicio.cartao.abrir.texto`
-    pub const CARTAO_ABRIR_TEXTO: &str = "Continue um jogo que está no computador.";
+    pub const CARTAO_ABRIR_TEXTO: Txt = Txt(["Continue um jogo que está no computador.", "Continue a game on this computer."]);
     /// `inicio.cartao.ia.titulo`
-    pub const CARTAO_IA_TITULO: &str = "Conectar IA";
+    pub const CARTAO_IA_TITULO: Txt = Txt(["Conectar IA", "Connect AI"]);
     /// `inicio.cartao.ia.texto`
-    pub const CARTAO_IA_TEXTO: &str = "Ligue o Claude Code ou o Codex ao Forja.";
+    pub const CARTAO_IA_TEXTO: Txt = Txt(["Ligue o Claude Code ou o Codex ao Forja.", "Connect Claude Code or Codex to Forja."]);
     /// `inicio.vazio.texto`
-    pub const VAZIO_TEXTO: &str = "Crie um jogo em branco e peça para a sua IA montar a primeira fase.";
+    pub const VAZIO_TEXTO: Txt = Txt(["Crie um jogo em branco e peça para a sua IA montar a primeira fase.", "Create a blank game and ask your AI to build the first level."]);
 }
 
 pub mod insp {
+    use super::Txt;
     /// `insp.titulo`
-    pub const TITULO: &str = "Inspetor";
+    pub const TITULO: Txt = Txt(["Inspetor", "Inspetor"]);
     /// `insp.pare_para_editar`
-    pub const PARE_PARA_EDITAR: &str = "Pare o jogo para editar";
+    pub const PARE_PARA_EDITAR: Txt = Txt(["Pare o jogo para editar", "Pare o jogo para editar"]);
     /// `insp.secao.transformacao`
-    pub const SECAO_TRANSFORMACAO: &str = "Transformação";
+    pub const SECAO_TRANSFORMACAO: Txt = Txt(["Transformação", "Transformação"]);
     /// `insp.cena.titulo`
-    pub const CENA_TITULO: &str = "Cena";
+    pub const CENA_TITULO: Txt = Txt(["Cena", "Cena"]);
     /// `insp.cena.dica`
-    pub const CENA_DICA: &str = "Selecione um objeto para ver os detalhes dele.";
+    pub const CENA_DICA: Txt = Txt(["Selecione um objeto para ver os detalhes dele.", "Selecione um objeto para ver os detalhes dele."]);
     /// `insp.nome`
-    pub const NOME: &str = "Nome";
+    pub const NOME: Txt = Txt(["Nome", "Nome"]);
     /// `insp.nome.dica`
-    pub const NOME_DICA: &str = "Os scripts usam este nome para achar o objeto.";
+    pub const NOME_DICA: Txt = Txt(["Os scripts usam este nome para achar o objeto.", "Os scripts usam este nome para achar o objeto."]);
     /// `insp.molde`
-    pub const MOLDE: &str = "Molde";
+    pub const MOLDE: Txt = Txt(["Molde", "Molde"]);
     /// `insp.molde.dica`
-    pub const MOLDE_DICA: &str = "Não aparece no jogo. Scripts criam cópias com create(\"{nome}\", x, y, z).";
+    pub const MOLDE_DICA: Txt = Txt(["Não aparece no jogo. Scripts criam cópias com create(\"{nome}\", x, y, z).", "Não aparece no jogo. Scripts criam cópias com create(\"{nome}\", x, y, z)."]);
     /// `insp.posicao`
-    pub const POSICAO: &str = "Posição";
+    pub const POSICAO: Txt = Txt(["Posição", "Posição"]);
     /// `insp.rotacao`
-    pub const ROTACAO: &str = "Rotação";
+    pub const ROTACAO: Txt = Txt(["Rotação", "Rotação"]);
     /// `insp.escala`
-    pub const ESCALA: &str = "Escala";
+    pub const ESCALA: Txt = Txt(["Escala", "Escala"]);
     /// `insp.etiquetas`
-    pub const ETIQUETAS: &str = "Etiquetas";
+    pub const ETIQUETAS: Txt = Txt(["Etiquetas", "Etiquetas"]);
     /// `insp.etiquetas.placeholder`
-    pub const ETIQUETAS_PLACEHOLDER: &str = "moeda, inimigo";
+    pub const ETIQUETAS_PLACEHOLDER: Txt = Txt(["moeda, inimigo", "moeda, inimigo"]);
     /// `insp.etiquetas.dica`
-    pub const ETIQUETAS_DICA: &str = "Separe por vírgula. Os scripts acham grupos com find_tag.";
+    pub const ETIQUETAS_DICA: Txt = Txt(["Separe por vírgula. Os scripts acham grupos com find_tag.", "Separe por vírgula. Os scripts acham grupos com find_tag."]);
     /// `insp.add_componente`
-    pub const ADD_COMPONENTE: &str = "Adicionar componente";
+    pub const ADD_COMPONENTE: Txt = Txt(["Adicionar componente", "Adicionar componente"]);
     /// `insp.add_componente.buscar`
-    pub const ADD_COMPONENTE_BUSCAR: &str = "Buscar componente";
+    pub const ADD_COMPONENTE_BUSCAR: Txt = Txt(["Buscar componente", "Buscar componente"]);
     /// `insp.componente.remover`
-    pub const COMPONENTE_REMOVER: &str = "Remover componente";
+    pub const COMPONENTE_REMOVER: Txt = Txt(["Remover componente", "Remover componente"]);
     /// `insp.componente.restaurar`
-    pub const COMPONENTE_RESTAURAR: &str = "Restaurar padrão";
+    pub const COMPONENTE_RESTAURAR: Txt = Txt(["Restaurar padrão", "Restaurar padrão"]);
     /// `insp.componente.copiar`
-    pub const COMPONENTE_COPIAR: &str = "Copiar valores";
+    pub const COMPONENTE_COPIAR: Txt = Txt(["Copiar valores", "Copiar valores"]);
     /// `insp.componente.colar`
-    pub const COMPONENTE_COLAR: &str = "Colar valores";
+    pub const COMPONENTE_COLAR: Txt = Txt(["Colar valores", "Colar valores"]);
     /// `insp.nenhum_arquivo`
-    pub const NENHUM_ARQUIVO: &str = "Nenhum arquivo deste tipo no projeto";
+    pub const NENHUM_ARQUIVO: Txt = Txt(["Nenhum arquivo deste tipo no projeto", "Nenhum arquivo deste tipo no projeto"]);
     /// `insp.nenhum_objeto`
-    pub const NENHUM_OBJETO: &str = "Nenhum objeto";
+    pub const NENHUM_OBJETO: Txt = Txt(["Nenhum objeto", "Nenhum objeto"]);
     /// `insp.buscar_arquivo`
-    pub const BUSCAR_ARQUIVO: &str = "Buscar arquivo";
+    pub const BUSCAR_ARQUIVO: Txt = Txt(["Buscar arquivo", "Buscar arquivo"]);
     /// `insp.sem_resultado`
-    pub const SEM_RESULTADO: &str = "Nada com esse nome";
+    pub const SEM_RESULTADO: Txt = Txt(["Nada com esse nome", "Nada com esse nome"]);
     /// `insp.rodas_dica`
-    pub const RODAS_DICA: &str = "Coloque as rodas dentro do carro na Hierarquia";
+    pub const RODAS_DICA: Txt = Txt(["Coloque as rodas dentro do carro na Hierarquia", "Coloque as rodas dentro do carro na Hierarquia"]);
     /// `insp.importar`
-    pub const IMPORTAR: &str = "Importar arquivo…";
+    pub const IMPORTAR: Txt = Txt(["Importar arquivo…", "Importar arquivo…"]);
     /// `insp.param.titulo`
-    pub const PARAM_TITULO: &str = "Parâmetros";
+    pub const PARAM_TITULO: Txt = Txt(["Parâmetros", "Parâmetros"]);
     /// `insp.param.novo`
-    pub const PARAM_NOVO: &str = "Nome do parâmetro";
+    pub const PARAM_NOVO: Txt = Txt(["Nome do parâmetro", "Nome do parâmetro"]);
     /// `insp.param.add_numero`
-    pub const PARAM_ADD_NUMERO: &str = "Adicionar número";
+    pub const PARAM_ADD_NUMERO: Txt = Txt(["Adicionar número", "Adicionar número"]);
     /// `insp.param.add_texto`
-    pub const PARAM_ADD_TEXTO: &str = "Adicionar texto";
+    pub const PARAM_ADD_TEXTO: Txt = Txt(["Adicionar texto", "Adicionar texto"]);
     /// `insp.param.add_sim_nao`
-    pub const PARAM_ADD_SIM_NAO: &str = "Adicionar sim/não";
+    pub const PARAM_ADD_SIM_NAO: Txt = Txt(["Adicionar sim/não", "Adicionar sim/não"]);
     /// `insp.param.remover`
-    pub const PARAM_REMOVER: &str = "Remover parâmetro";
+    pub const PARAM_REMOVER: Txt = Txt(["Remover parâmetro", "Remover parâmetro"]);
     /// `insp.param.lista_so_ia`
-    pub const PARAM_LISTA_SO_IA: &str = "Listas só podem ser editadas pela IA ou no arquivo.";
+    pub const PARAM_LISTA_SO_IA: Txt = Txt(["Listas só podem ser editadas pela IA ou no arquivo.", "Listas só podem ser editadas pela IA ou no arquivo."]);
     /// `insp.renomear_nos_scripts`
-    pub const RENOMEAR_NOS_SCRIPTS: &str = "Atualizar nos scripts";
+    pub const RENOMEAR_NOS_SCRIPTS: Txt = Txt(["Atualizar nos scripts", "Atualizar nos scripts"]);
     /// `insp.texto_chave.dica`
-    pub const TEXTO_CHAVE_DICA: &str = "Comece com @ para usar uma chave de tradução, como @loja.comprar.";
+    pub const TEXTO_CHAVE_DICA: Txt = Txt(["Comece com @ para usar uma chave de tradução, como @loja.comprar.", "Comece com @ para usar uma chave de tradução, como @loja.comprar."]);
     /// `insp.texto_chave.mostrando`
-    pub const TEXTO_CHAVE_MOSTRANDO: &str = "Mostrando em {idioma}: {texto}";
+    pub const TEXTO_CHAVE_MOSTRANDO: Txt = Txt(["Mostrando em {idioma}: {texto}", "Mostrando em {idioma}: {texto}"]);
     /// `insp.dica_sol`
-    pub const DICA_SOL: &str = "Arraste o sol na cena para mudar de onde vem a luz.";
+    pub const DICA_SOL: Txt = Txt(["Arraste o sol na cena para mudar de onde vem a luz.", "Arraste o sol na cena para mudar de onde vem a luz."]);
     /// `insp.dica_sol_hora`
-    pub const DICA_SOL_HORA: &str = "A Hora do dia decide de onde vem a luz. Para arrastar o sol, desligue a Hora do dia.";
+    pub const DICA_SOL_HORA: Txt = Txt(["A Hora do dia decide de onde vem a luz. Para arrastar o sol, desligue a Hora do dia.", "A Hora do dia decide de onde vem a luz. Para arrastar o sol, desligue a Hora do dia."]);
     /// `insp.estilo.mudado`
-    pub const ESTILO_MUDADO: &str = "Do meu jeito";
+    pub const ESTILO_MUDADO: Txt = Txt(["Do meu jeito", "Do meu jeito"]);
     /// `insp.estilo.aplicar`
-    pub const ESTILO_APLICAR: &str = "Aplicar estilo";
+    pub const ESTILO_APLICAR: Txt = Txt(["Aplicar estilo", "Aplicar estilo"]);
     /// `insp.estilo.dica`
-    pub const ESTILO_DICA: &str = "Troca vários campos de uma vez. Dá para desfazer.";
+    pub const ESTILO_DICA: Txt = Txt(["Troca vários campos de uma vez. Dá para desfazer.", "Troca vários campos de uma vez. Dá para desfazer."]);
     /// `insp.avancado`
-    pub const AVANCADO: &str = "Avançado";
+    pub const AVANCADO: Txt = Txt(["Avançado", "Avançado"]);
     /// `insp.previa_objeto`
-    pub const PREVIA_OBJETO: &str = "Prévia";
+    pub const PREVIA_OBJETO: Txt = Txt(["Prévia", "Prévia"]);
     /// `insp.previa_objeto.dica`
-    pub const PREVIA_OBJETO_DICA: &str = "Mostra só estas partículas se mexendo na cena, sem apertar Jogar. Desligue para o editor ficar leve.";
+    pub const PREVIA_OBJETO_DICA: Txt = Txt(["Mostra só estas partículas se mexendo na cena, sem apertar Jogar. Desligue para o editor ficar leve.", "Mostra só estas partículas se mexendo na cena, sem apertar Jogar. Desligue para o editor ficar leve."]);
     /// `insp.custo`
-    pub const CUSTO: &str = "Custo: {ms} ms por quadro";
+    pub const CUSTO: Txt = Txt(["Custo: {ms} ms por quadro", "Custo: {ms} ms por quadro"]);
     /// `insp.custo.alto`
-    pub const CUSTO_ALTO: &str = "Pesado para o celular. Use Qualidade baixa ou diminua a quantidade.";
+    pub const CUSTO_ALTO: Txt = Txt(["Pesado para o celular. Use Qualidade baixa ou diminua a quantidade.", "Pesado para o celular. Use Qualidade baixa ou diminua a quantidade."]);
 }
 
 pub mod jogo {
+    use super::Txt;
     /// `jogo.aparelho`
-    pub const APARELHO: &str = "Aparelho";
+    pub const APARELHO: Txt = Txt(["Aparelho", "Aparelho"]);
     /// `jogo.girar`
-    pub const GIRAR: &str = "Girar a tela";
+    pub const GIRAR: Txt = Txt(["Girar a tela", "Girar a tela"]);
     /// `jogo.jogar_aqui`
-    pub const JOGAR_AQUI: &str = "Jogar aqui";
+    pub const JOGAR_AQUI: Txt = Txt(["Jogar aqui", "Jogar aqui"]);
     /// `jogo.mostrar_fps`
-    pub const MOSTRAR_FPS: &str = "Mostrar FPS e objetos";
+    pub const MOSTRAR_FPS: Txt = Txt(["Mostrar FPS e objetos", "Mostrar FPS e objetos"]);
     /// `jogo.fps_completo_um`
-    pub const FPS_COMPLETO_UM: &str = "{fps} fps · {ms} ms · 1 objeto";
+    pub const FPS_COMPLETO_UM: Txt = Txt(["{fps} fps · {ms} ms · 1 objeto", "{fps} fps · {ms} ms · 1 objeto"]);
     /// `jogo.fps_completo_varios`
-    pub const FPS_COMPLETO_VARIOS: &str = "{fps} fps · {ms} ms · {n} objetos";
+    pub const FPS_COMPLETO_VARIOS: Txt = Txt(["{fps} fps · {ms} ms · {n} objetos", "{fps} fps · {ms} ms · {n} objetos"]);
     /// `jogo.fps_curto`
-    pub const FPS_CURTO: &str = "{fps} fps";
+    pub const FPS_CURTO: Txt = Txt(["{fps} fps", "{fps} fps"]);
     /// `jogo.montar.dica`
-    pub const MONTAR_DICA: &str = "Arraste para mover. Puxe o canto para mudar o tamanho.";
+    pub const MONTAR_DICA: Txt = Txt(["Arraste para mover. Puxe o canto para mudar o tamanho.", "Arraste para mover. Puxe o canto para mudar o tamanho."]);
     /// `jogo.montar.encaixe`
-    pub const MONTAR_ENCAIXE: &str = "Preso em: {canto}";
+    pub const MONTAR_ENCAIXE: Txt = Txt(["Preso em: {canto}", "Preso em: {canto}"]);
     /// `jogo.idioma`
-    pub const IDIOMA: &str = "Idioma";
+    pub const IDIOMA: Txt = Txt(["Idioma", "Idioma"]);
     /// `jogo.idioma.dica`
-    pub const IDIOMA_DICA: &str = "Mostra o jogo neste idioma, sem mudar o projeto.";
+    pub const IDIOMA_DICA: Txt = Txt(["Mostra o jogo neste idioma, sem mudar o projeto.", "Mostra o jogo neste idioma, sem mudar o projeto."]);
 }
 
 pub mod opcao {
+    use super::Txt;
     /// `opcao.box`
-    pub const BOX: &str = "Caixa";
+    pub const BOX: Txt = Txt(["Caixa", "Caixa"]);
     /// `opcao.sphere`
-    pub const SPHERE: &str = "Esfera";
+    pub const SPHERE: Txt = Txt(["Esfera", "Esfera"]);
     /// `opcao.capsule`
-    pub const CAPSULE: &str = "Cápsula";
+    pub const CAPSULE: Txt = Txt(["Cápsula", "Cápsula"]);
     /// `opcao.cylinder`
-    pub const CYLINDER: &str = "Cilindro";
+    pub const CYLINDER: Txt = Txt(["Cilindro", "Cilindro"]);
     /// `opcao.cone`
-    pub const CONE: &str = "Cone";
+    pub const CONE: Txt = Txt(["Cone", "Cone"]);
     /// `opcao.plane`
-    pub const PLANE: &str = "Plano";
+    pub const PLANE: Txt = Txt(["Plano", "Plano"]);
     /// `opcao.torus`
-    pub const TORUS: &str = "Anel";
+    pub const TORUS: Txt = Txt(["Anel", "Anel"]);
     /// `opcao.fixed`
-    pub const FIXED: &str = "Colado";
+    pub const FIXED: Txt = Txt(["Colado", "Colado"]);
     /// `opcao.hinge`
-    pub const HINGE: &str = "Dobradiça";
+    pub const HINGE: Txt = Txt(["Dobradiça", "Dobradiça"]);
     /// `opcao.slider`
-    pub const SLIDER: &str = "Trilho";
+    pub const SLIDER: Txt = Txt(["Trilho", "Trilho"]);
     /// `opcao.rope`
-    pub const ROPE: &str = "Corda";
+    pub const ROPE: Txt = Txt(["Corda", "Corda"]);
     /// `opcao.spring`
-    pub const SPRING: &str = "Mola";
+    pub const SPRING: Txt = Txt(["Mola", "Mola"]);
     /// `opcao.hull`
-    pub const HULL: &str = "Contorno simples";
+    pub const HULL: Txt = Txt(["Contorno simples", "Contorno simples"]);
     /// `opcao.exact`
-    pub const EXACT: &str = "Cada detalhe";
+    pub const EXACT: Txt = Txt(["Cada detalhe", "Cada detalhe"]);
     /// `opcao.directional`
-    pub const DIRECTIONAL: &str = "Sol";
+    pub const DIRECTIONAL: Txt = Txt(["Sol", "Sol"]);
     /// `opcao.point`
-    pub const POINT: &str = "Lâmpada";
+    pub const POINT: Txt = Txt(["Lâmpada", "Lâmpada"]);
     /// `opcao.spot`
-    pub const SPOT: &str = "Holofote";
+    pub const SPOT: Txt = Txt(["Holofote", "Holofote"]);
     /// `opcao.dynamic`
-    pub const DYNAMIC: &str = "Cai e colide";
+    pub const DYNAMIC: Txt = Txt(["Cai e colide", "Cai e colide"]);
     /// `opcao.static`
-    pub const STATIC: &str = "Parado";
+    pub const STATIC: Txt = Txt(["Parado", "Parado"]);
     /// `opcao.kinematic`
-    pub const KINEMATIC: &str = "Movido por script";
+    pub const KINEMATIC: Txt = Txt(["Movido por script", "Movido por script"]);
     /// `opcao.top_left`
-    pub const TOP_LEFT: &str = "Cima, esquerda";
+    pub const TOP_LEFT: Txt = Txt(["Cima, esquerda", "Cima, esquerda"]);
     /// `opcao.top`
-    pub const TOP: &str = "Cima";
+    pub const TOP: Txt = Txt(["Cima", "Cima"]);
     /// `opcao.top_right`
-    pub const TOP_RIGHT: &str = "Cima, direita";
+    pub const TOP_RIGHT: Txt = Txt(["Cima, direita", "Cima, direita"]);
     /// `opcao.left`
-    pub const LEFT: &str = "Esquerda";
+    pub const LEFT: Txt = Txt(["Esquerda", "Esquerda"]);
     /// `opcao.center`
-    pub const CENTER: &str = "Centro";
+    pub const CENTER: Txt = Txt(["Centro", "Centro"]);
     /// `opcao.right`
-    pub const RIGHT: &str = "Direita";
+    pub const RIGHT: Txt = Txt(["Direita", "Direita"]);
     /// `opcao.bottom_left`
-    pub const BOTTOM_LEFT: &str = "Baixo, esquerda";
+    pub const BOTTOM_LEFT: Txt = Txt(["Baixo, esquerda", "Baixo, esquerda"]);
     /// `opcao.bottom`
-    pub const BOTTOM: &str = "Baixo";
+    pub const BOTTOM: Txt = Txt(["Baixo", "Baixo"]);
     /// `opcao.bottom_right`
-    pub const BOTTOM_RIGHT: &str = "Baixo, direita";
+    pub const BOTTOM_RIGHT: Txt = Txt(["Baixo, direita", "Baixo, direita"]);
     /// `opcao.portrait`
-    pub const PORTRAIT: &str = "Em pé";
+    pub const PORTRAIT: Txt = Txt(["Em pé", "Em pé"]);
     /// `opcao.do_objeto`
-    pub const DO_OBJETO: &str = "Do objeto";
+    pub const DO_OBJETO: Txt = Txt(["Do objeto", "Do objeto"]);
     /// `opcao.landscape`
-    pub const LANDSCAPE: &str = "Deitado";
+    pub const LANDSCAPE: Txt = Txt(["Deitado", "Deitado"]);
     /// `opcao.iphone`
-    pub const IPHONE: &str = "iPhone";
+    pub const IPHONE: Txt = Txt(["iPhone", "iPhone"]);
     /// `opcao.ipad`
-    pub const IPAD: &str = "iPad";
+    pub const IPAD: Txt = Txt(["iPad", "iPad"]);
     /// `opcao.teclado_texto`
-    pub const TECLADO_TEXTO: &str = "Letras";
+    pub const TECLADO_TEXTO: Txt = Txt(["Letras", "Letras"]);
     /// `opcao.teclado_numero`
-    pub const TECLADO_NUMERO: &str = "Números";
+    pub const TECLADO_NUMERO: Txt = Txt(["Números", "Números"]);
     /// `opcao.vibra_leve`
-    pub const VIBRA_LEVE: &str = "Leve";
+    pub const VIBRA_LEVE: Txt = Txt(["Leve", "Leve"]);
     /// `opcao.vibra_media`
-    pub const VIBRA_MEDIA: &str = "Média";
+    pub const VIBRA_MEDIA: Txt = Txt(["Média", "Média"]);
     /// `opcao.vibra_forte`
-    pub const VIBRA_FORTE: &str = "Forte";
+    pub const VIBRA_FORTE: Txt = Txt(["Forte", "Forte"]);
     /// `opcao.idioma_pt`
-    pub const IDIOMA_PT: &str = "Português";
+    pub const IDIOMA_PT: Txt = Txt(["Português", "Português"]);
     /// `opcao.idioma_en`
-    pub const IDIOMA_EN: &str = "Inglês";
+    pub const IDIOMA_EN: Txt = Txt(["Inglês", "Inglês"]);
     /// `opcao.idioma_es`
-    pub const IDIOMA_ES: &str = "Espanhol";
+    pub const IDIOMA_ES: Txt = Txt(["Espanhol", "Espanhol"]);
     /// `opcao.gradient`
-    pub const GRADIENT: &str = "Degradê";
+    pub const GRADIENT: Txt = Txt(["Degradê", "Degradê"]);
     /// `opcao.atmosphere`
-    pub const ATMOSPHERE: &str = "Atmosfera";
+    pub const ATMOSPHERE: Txt = Txt(["Atmosfera", "Atmosfera"]);
     /// `opcao.none`
-    pub const NONE: &str = "Desligado";
+    pub const NONE: Txt = Txt(["Desligado", "Desligado"]);
     /// `opcao.torch`
-    pub const TORCH: &str = "Tocha";
+    pub const TORCH: Txt = Txt(["Tocha", "Tocha"]);
     /// `opcao.pulse`
-    pub const PULSE: &str = "Pulsar";
+    pub const PULSE: Txt = Txt(["Pulsar", "Pulsar"]);
     /// `opcao.broken`
-    pub const BROKEN: &str = "Falhando";
+    pub const BROKEN: Txt = Txt(["Falhando", "Falhando"]);
     /// `opcao.siren`
-    pub const SIREN: &str = "Giroflex";
+    pub const SIREN: Txt = Txt(["Giroflex", "Giroflex"]);
     /// `opcao.dia`
-    pub const DIA: &str = "Dia";
+    pub const DIA: Txt = Txt(["Dia", "Dia"]);
     /// `opcao.fim_de_tarde`
-    pub const FIM_DE_TARDE: &str = "Fim de tarde";
+    pub const FIM_DE_TARDE: Txt = Txt(["Fim de tarde", "Fim de tarde"]);
     /// `opcao.por_do_sol`
-    pub const POR_DO_SOL: &str = "Pôr do sol";
+    pub const POR_DO_SOL: Txt = Txt(["Pôr do sol", "Pôr do sol"]);
     /// `opcao.noite`
-    pub const NOITE: &str = "Noite";
+    pub const NOITE: Txt = Txt(["Noite", "Noite"]);
     /// `opcao.retro`
-    pub const RETRO: &str = "Retrô";
+    pub const RETRO: Txt = Txt(["Retrô", "Retrô"]);
     /// `opcao.proprio`
-    pub const PROPRIO: &str = "Neutro";
+    pub const PROPRIO: Txt = Txt(["Neutro", "Neutro"]);
     /// `opcao.neutral`
-    pub const NEUTRAL: &str = "Fiel";
+    pub const NEUTRAL: Txt = Txt(["Fiel", "Fiel"]);
     /// `opcao.aces`
-    pub const ACES: &str = "Cinema";
+    pub const ACES: Txt = Txt(["Cinema", "Cinema"]);
     /// `opcao.agx`
-    pub const AGX: &str = "Realista";
+    pub const AGX: Txt = Txt(["Realista", "Realista"]);
     /// `opcao.film`
-    pub const FILM: &str = "Moderno";
+    pub const FILM: Txt = Txt(["Moderno", "Moderno"]);
     /// `opcao.blender`
-    pub const BLENDER: &str = "Filme";
+    pub const BLENDER: Txt = Txt(["Filme", "Filme"]);
     /// `opcao.reinhard`
-    pub const REINHARD: &str = "Antigo";
+    pub const REINHARD: Txt = Txt(["Antigo", "Antigo"]);
     /// `opcao.low`
-    pub const LOW: &str = "Baixa";
+    pub const LOW: Txt = Txt(["Baixa", "Baixa"]);
     /// `opcao.medium`
-    pub const MEDIUM: &str = "Média";
+    pub const MEDIUM: Txt = Txt(["Média", "Média"]);
     /// `opcao.high`
-    pub const HIGH: &str = "Alta";
+    pub const HIGH: Txt = Txt(["Alta", "Alta"]);
     /// `opcao.position`
-    pub const POSITION: &str = "Posição";
+    pub const POSITION: Txt = Txt(["Posição", "Posição"]);
     /// `opcao.rotation`
-    pub const ROTATION: &str = "Giro";
+    pub const ROTATION: Txt = Txt(["Giro", "Giro"]);
     /// `opcao.scale`
-    pub const SCALE: &str = "Tamanho";
+    pub const SCALE: Txt = Txt(["Tamanho", "Tamanho"]);
     /// `opcao.color`
-    pub const COLOR: &str = "Cor";
+    pub const COLOR: Txt = Txt(["Cor", "Cor"]);
     /// `opcao.intensity`
-    pub const INTENSITY: &str = "Força da luz";
+    pub const INTENSITY: Txt = Txt(["Força da luz", "Força da luz"]);
     /// `opcao.alpha_trilha`
-    pub const ALPHA_TRILHA: &str = "Transparência";
+    pub const ALPHA_TRILHA: Txt = Txt(["Transparência", "Transparência"]);
     /// `opcao.linear`
-    pub const LINEAR: &str = "Constante";
+    pub const LINEAR: Txt = Txt(["Constante", "Constante"]);
     /// `opcao.smooth`
-    pub const SMOOTH: &str = "Suave";
+    pub const SMOOTH: Txt = Txt(["Suave", "Suave"]);
     /// `opcao.in`
-    pub const IN: &str = "Sai devagar";
+    pub const IN: Txt = Txt(["Sai devagar", "Sai devagar"]);
     /// `opcao.out`
-    pub const OUT: &str = "Freia no fim";
+    pub const OUT: Txt = Txt(["Freia no fim", "Freia no fim"]);
     /// `opcao.in_out`
-    pub const IN_OUT: &str = "Devagar nas pontas";
+    pub const IN_OUT: Txt = Txt(["Devagar nas pontas", "Devagar nas pontas"]);
     /// `opcao.cubic_in`
-    pub const CUBIC_IN: &str = "Sai bem devagar";
+    pub const CUBIC_IN: Txt = Txt(["Sai bem devagar", "Sai bem devagar"]);
     /// `opcao.cubic_out`
-    pub const CUBIC_OUT: &str = "Freia bem no fim";
+    pub const CUBIC_OUT: Txt = Txt(["Freia bem no fim", "Freia bem no fim"]);
     /// `opcao.cubic_in_out`
-    pub const CUBIC_IN_OUT: &str = "Bem suave";
+    pub const CUBIC_IN_OUT: Txt = Txt(["Bem suave", "Bem suave"]);
     /// `opcao.back_in`
-    pub const BACK_IN: &str = "Recua e vai";
+    pub const BACK_IN: Txt = Txt(["Recua e vai", "Recua e vai"]);
     /// `opcao.back`
-    pub const BACK: &str = "Passa e volta";
+    pub const BACK: Txt = Txt(["Passa e volta", "Passa e volta"]);
     /// `opcao.back_in_out`
-    pub const BACK_IN_OUT: &str = "Recua e passa";
+    pub const BACK_IN_OUT: Txt = Txt(["Recua e passa", "Recua e passa"]);
     /// `opcao.elastic_in`
-    pub const ELASTIC_IN: &str = "Estica e vai";
+    pub const ELASTIC_IN: Txt = Txt(["Estica e vai", "Estica e vai"]);
     /// `opcao.elastic`
-    pub const ELASTIC: &str = "Elástico";
+    pub const ELASTIC: Txt = Txt(["Elástico", "Elástico"]);
     /// `opcao.bounce_in`
-    pub const BOUNCE_IN: &str = "Quica e vai";
+    pub const BOUNCE_IN: Txt = Txt(["Quica e vai", "Quica e vai"]);
     /// `opcao.bounce`
-    pub const BOUNCE: &str = "Quicando";
+    pub const BOUNCE: Txt = Txt(["Quicando", "Quicando"]);
     /// `opcao.fire`
-    pub const FIRE: &str = "Fogo";
+    pub const FIRE: Txt = Txt(["Fogo", "Fogo"]);
     /// `opcao.smoke`
-    pub const SMOKE: &str = "Fumaça";
+    pub const SMOKE: Txt = Txt(["Fumaça", "Fumaça"]);
     /// `opcao.sparks`
-    pub const SPARKS: &str = "Faíscas";
+    pub const SPARKS: Txt = Txt(["Faíscas", "Faíscas"]);
     /// `opcao.dust`
-    pub const DUST: &str = "Poeira";
+    pub const DUST: Txt = Txt(["Poeira", "Poeira"]);
     /// `opcao.rain`
-    pub const RAIN: &str = "Chuva";
+    pub const RAIN: Txt = Txt(["Chuva", "Chuva"]);
     /// `opcao.explosion`
-    pub const EXPLOSION: &str = "Explosão";
+    pub const EXPLOSION: Txt = Txt(["Explosão", "Explosão"]);
     /// `opcao.water`
-    pub const WATER: &str = "Água";
+    pub const WATER: Txt = Txt(["Água", "Água"]);
     /// `opcao.tire_smoke`
-    pub const TIRE_SMOKE: &str = "Fumaça de pneu";
+    pub const TIRE_SMOKE: Txt = Txt(["Fumaça de pneu", "Fumaça de pneu"]);
     /// `opcao.impact`
-    pub const IMPACT: &str = "Impacto";
+    pub const IMPACT: Txt = Txt(["Impacto", "Impacto"]);
     /// `opcao.muzzle_flash`
-    pub const MUZZLE_FLASH: &str = "Clarão de tiro";
+    pub const MUZZLE_FLASH: Txt = Txt(["Clarão de tiro", "Clarão de tiro"]);
     /// `opcao.sparkle`
-    pub const SPARKLE: &str = "Brilho";
+    pub const SPARKLE: Txt = Txt(["Brilho", "Brilho"]);
     /// `opcao.magic`
-    pub const MAGIC: &str = "Magia";
+    pub const MAGIC: Txt = Txt(["Magia", "Magia"]);
     /// `opcao.heal`
-    pub const HEAL: &str = "Cura";
+    pub const HEAL: Txt = Txt(["Cura", "Cura"]);
     /// `opcao.snow`
-    pub const SNOW: &str = "Neve";
+    pub const SNOW: Txt = Txt(["Neve", "Neve"]);
     /// `opcao.leaves`
-    pub const LEAVES: &str = "Folhas";
+    pub const LEAVES: Txt = Txt(["Folhas", "Folhas"]);
     /// `opcao.fireflies`
-    pub const FIREFLIES: &str = "Vaga-lumes";
+    pub const FIREFLIES: Txt = Txt(["Vaga-lumes", "Vaga-lumes"]);
     /// `opcao.mist`
-    pub const MIST: &str = "Névoa";
+    pub const MIST: Txt = Txt(["Névoa", "Névoa"]);
     /// `opcao.exhaust`
-    pub const EXHAUST: &str = "Escapamento";
+    pub const EXHAUST: Txt = Txt(["Escapamento", "Escapamento"]);
     /// `opcao.ring`
-    pub const RING: &str = "Anel";
+    pub const RING: Txt = Txt(["Anel", "Anel"]);
     /// `opcao.soft`
-    pub const SOFT: &str = "Ponto macio";
+    pub const SOFT: Txt = Txt(["Ponto macio", "Ponto macio"]);
     /// `opcao.add`
-    pub const ADD: &str = "Somar luz";
+    pub const ADD: Txt = Txt(["Somar luz", "Somar luz"]);
     /// `opcao.alpha`
-    pub const ALPHA: &str = "Transparente";
+    pub const ALPHA: Txt = Txt(["Transparente", "Transparente"]);
     /// `opcao.point_forma`
-    pub const POINT_FORMA: &str = "Ponto";
+    pub const POINT_FORMA: Txt = Txt(["Ponto", "Ponto"]);
 }
 
 pub mod paleta {
+    use super::Txt;
     /// `paleta.placeholder`
-    pub const PLACEHOLDER: &str = "Buscar comando, objeto, arquivo ou cena";
+    pub const PLACEHOLDER: Txt = Txt(["Buscar comando, objeto, arquivo ou cena", "Search command, object, file or scene"]);
     /// `paleta.dica`
-    pub const DICA: &str = "> comandos   @ objetos   # arquivos";
+    pub const DICA: Txt = Txt(["> comandos   @ objetos   # arquivos", "> commands   @ objects   # files"]);
     /// `paleta.vazio`
-    pub const VAZIO: &str = "Nada encontrado para \"{busca}\"";
+    pub const VAZIO: Txt = Txt(["Nada encontrado para \"{busca}\"", "Nothing found for \"{busca}\""]);
     /// `paleta.grupo.recentes`
-    pub const GRUPO_RECENTES: &str = "Recentes";
+    pub const GRUPO_RECENTES: Txt = Txt(["Recentes", "Recent"]);
     /// `paleta.grupo.comandos`
-    pub const GRUPO_COMANDOS: &str = "Comandos";
+    pub const GRUPO_COMANDOS: Txt = Txt(["Comandos", "Commands"]);
     /// `paleta.grupo.objetos`
-    pub const GRUPO_OBJETOS: &str = "Objetos";
+    pub const GRUPO_OBJETOS: Txt = Txt(["Objetos", "Objects"]);
     /// `paleta.grupo.arquivos`
-    pub const GRUPO_ARQUIVOS: &str = "Arquivos";
+    pub const GRUPO_ARQUIVOS: Txt = Txt(["Arquivos", "Files"]);
     /// `paleta.grupo.cenas`
-    pub const GRUPO_CENAS: &str = "Cenas";
+    pub const GRUPO_CENAS: Txt = Txt(["Cenas", "Scenes"]);
     /// `paleta.indisponivel.sem_selecao`
-    pub const INDISPONIVEL_SEM_SELECAO: &str = "Selecione um objeto primeiro";
+    pub const INDISPONIVEL_SEM_SELECAO: Txt = Txt(["Selecione um objeto primeiro", "Select an object first"]);
     /// `paleta.indisponivel.jogando`
-    pub const INDISPONIVEL_JOGANDO: &str = "Pare o jogo primeiro";
+    pub const INDISPONIVEL_JOGANDO: Txt = Txt(["Pare o jogo primeiro", "Stop the game first"]);
 }
 
 pub mod pincel {
+    use super::Txt;
     /// `pincel.titulo`
-    pub const TITULO: &str = "Blocos";
+    pub const TITULO: Txt = Txt(["Blocos", "Blocos"]);
     /// `pincel.pintar`
-    pub const PINTAR: &str = "Pintar";
+    pub const PINTAR: Txt = Txt(["Pintar", "Pintar"]);
     /// `pincel.apagar`
-    pub const APAGAR: &str = "Apagar";
+    pub const APAGAR: Txt = Txt(["Apagar", "Apagar"]);
     /// `pincel.preencher`
-    pub const PREENCHER: &str = "Preencher";
+    pub const PREENCHER: Txt = Txt(["Preencher", "Preencher"]);
     /// `pincel.dica`
-    pub const DICA: &str = "Escolha um bloco e arraste na cena para pintar. Botão direito apaga.";
+    pub const DICA: Txt = Txt(["Escolha um bloco e arraste na cena para pintar. Botão direito apaga.", "Escolha um bloco e arraste na cena para pintar. Botão direito apaga."]);
     /// `pincel.sem_tileset`
-    pub const SEM_TILESET: &str = "Escolha a imagem dos blocos no Inspetor para começar a pintar.";
+    pub const SEM_TILESET: Txt = Txt(["Escolha a imagem dos blocos no Inspetor para começar a pintar.", "Escolha a imagem dos blocos no Inspetor para começar a pintar."]);
 }
 
 pub mod prefs {
+    use super::Txt;
     /// `prefs.titulo`
-    pub const TITULO: &str = "Preferências";
+    pub const TITULO: Txt = Txt(["Preferências", "Preferences"]);
     /// `prefs.buscar`
-    pub const BUSCAR: &str = "Buscar preferência";
+    pub const BUSCAR: Txt = Txt(["Buscar preferência", "Search preference"]);
     /// `prefs.geral`
-    pub const GERAL: &str = "Geral";
+    pub const GERAL: Txt = Txt(["Geral", "General"]);
     /// `prefs.abrir_ultimo`
-    pub const ABRIR_ULTIMO: &str = "Abrir o último projeto ao iniciar";
+    pub const ABRIR_ULTIMO: Txt = Txt(["Abrir o último projeto ao iniciar", "Open the last project on start"]);
     /// `prefs.idioma`
-    pub const IDIOMA: &str = "Idioma do editor";
+    pub const IDIOMA: Txt = Txt(["Idioma do editor", "Editor language"]);
     /// `prefs.idioma.dica`
-    pub const IDIOMA_DICA: &str = "Muda na hora. Texto que ainda não tem tradução aparece em português.";
+    pub const IDIOMA_DICA: Txt = Txt(["Muda na hora. Texto que ainda não tem tradução aparece em português.", "Changes right away. Text without a translation yet shows in Portuguese."]);
     /// `prefs.idioma.pt`
-    pub const IDIOMA_PT: &str = "Português";
+    pub const IDIOMA_PT: Txt = Txt(["Português", "Português"]);
     /// `prefs.idioma.en`
-    pub const IDIOMA_EN: &str = "English";
+    pub const IDIOMA_EN: Txt = Txt(["English", "English"]);
     /// `prefs.aparencia`
-    pub const APARENCIA: &str = "Aparência";
+    pub const APARENCIA: Txt = Txt(["Aparência", "Appearance"]);
     /// `prefs.tamanho_interface`
-    pub const TAMANHO_INTERFACE: &str = "Tamanho da interface";
+    pub const TAMANHO_INTERFACE: Txt = Txt(["Tamanho da interface", "Interface size"]);
     /// `prefs.reduzir_movimento`
-    pub const REDUZIR_MOVIMENTO: &str = "Reduzir movimento";
+    pub const REDUZIR_MOVIMENTO: Txt = Txt(["Reduzir movimento", "Reduce motion"]);
     /// `prefs.codigo`
-    pub const CODIGO: &str = "Editor de código";
+    pub const CODIGO: Txt = Txt(["Editor de código", "Code editor"]);
     /// `prefs.fonte_codigo`
-    pub const FONTE_CODIGO: &str = "Tamanho da fonte do código";
+    pub const FONTE_CODIGO: Txt = Txt(["Tamanho da fonte do código", "Code font size"]);
     /// `prefs.salvar_ao_trocar`
-    pub const SALVAR_AO_TROCAR: &str = "Salvar ao trocar de aba";
+    pub const SALVAR_AO_TROCAR: Txt = Txt(["Salvar ao trocar de aba", "Save when switching tabs"]);
     /// `prefs.cena`
-    pub const CENA: &str = "Cena";
+    pub const CENA: Txt = Txt(["Cena", "Scene"]);
     /// `prefs.velocidade_camera`
-    pub const VELOCIDADE_CAMERA: &str = "Velocidade da câmera";
+    pub const VELOCIDADE_CAMERA: Txt = Txt(["Velocidade da câmera", "Camera speed"]);
     /// `prefs.velocidade.lenta`
-    pub const VELOCIDADE_LENTA: &str = "Lenta";
+    pub const VELOCIDADE_LENTA: Txt = Txt(["Lenta", "Slow"]);
     /// `prefs.velocidade.media`
-    pub const VELOCIDADE_MEDIA: &str = "Média";
+    pub const VELOCIDADE_MEDIA: Txt = Txt(["Média", "Medium"]);
     /// `prefs.velocidade.rapida`
-    pub const VELOCIDADE_RAPIDA: &str = "Rápida";
+    pub const VELOCIDADE_RAPIDA: Txt = Txt(["Rápida", "Fast"]);
     /// `prefs.atalhos`
-    pub const ATALHOS: &str = "Atalhos";
+    pub const ATALHOS: Txt = Txt(["Atalhos", "Shortcuts"]);
     /// `prefs.restaurar`
-    pub const RESTAURAR: &str = "Restaurar padrões";
+    pub const RESTAURAR: Txt = Txt(["Restaurar padrões", "Reset to defaults"]);
 }
 
 pub mod problema {
+    use super::Txt;
     /// `problema.duplicate_id`
-    pub const DUPLICATE_ID: &str = "Há dois objetos com o nome \"{objeto}\".";
+    pub const DUPLICATE_ID: Txt = Txt(["Há dois objetos com o nome \"{objeto}\".", "Há dois objetos com o nome \"{objeto}\"."]);
     /// `problema.missing_parent`
-    pub const MISSING_PARENT: &str = "\"{objeto}\" está dentro de um objeto que não existe mais.";
+    pub const MISSING_PARENT: Txt = Txt(["\"{objeto}\" está dentro de um objeto que não existe mais.", "\"{objeto}\" está dentro de um objeto que não existe mais."]);
     /// `problema.parent_cycle`
-    pub const PARENT_CYCLE: &str = "\"{objeto}\" está dentro dele mesmo.";
+    pub const PARENT_CYCLE: Txt = Txt(["\"{objeto}\" está dentro dele mesmo.", "\"{objeto}\" está dentro dele mesmo."]);
     /// `problema.bad_path`
-    pub const BAD_PATH: &str = "O arquivo de \"{objeto}\" está fora da pasta do jogo.";
+    pub const BAD_PATH: Txt = Txt(["O arquivo de \"{objeto}\" está fora da pasta do jogo.", "O arquivo de \"{objeto}\" está fora da pasta do jogo."]);
     /// `problema.missing_file`
-    pub const MISSING_FILE: &str = "\"{objeto}\" usa um arquivo que não existe.";
+    pub const MISSING_FILE: Txt = Txt(["\"{objeto}\" usa um arquivo que não existe.", "\"{objeto}\" usa um arquivo que não existe."]);
     /// `problema.script_syntax`
-    pub const SCRIPT_SYNTAX: &str = "O script de \"{objeto}\" tem um erro.";
+    pub const SCRIPT_SYNTAX: Txt = Txt(["O script de \"{objeto}\" tem um erro.", "O script de \"{objeto}\" tem um erro."]);
     /// `problema.bad_color`
-    pub const BAD_COLOR: &str = "Cor inválida em \"{objeto}\".";
+    pub const BAD_COLOR: Txt = Txt(["Cor inválida em \"{objeto}\".", "Cor inválida em \"{objeto}\"."]);
     /// `problema.bad_scale`
-    pub const BAD_SCALE: &str = "A escala de \"{objeto}\" precisa ser maior que zero.";
+    pub const BAD_SCALE: Txt = Txt(["A escala de \"{objeto}\" precisa ser maior que zero.", "A escala de \"{objeto}\" precisa ser maior que zero."]);
     /// `problema.bad_size`
-    pub const BAD_SIZE: &str = "O tamanho de \"{objeto}\" precisa ser maior que zero.";
+    pub const BAD_SIZE: Txt = Txt(["O tamanho de \"{objeto}\" precisa ser maior que zero.", "O tamanho de \"{objeto}\" precisa ser maior que zero."]);
     /// `problema.collider_without_shape`
-    pub const COLLIDER_WITHOUT_SHAPE: &str = "A colisão de \"{objeto}\" não tem forma.";
+    pub const COLLIDER_WITHOUT_SHAPE: Txt = Txt(["A colisão de \"{objeto}\" não tem forma.", "A colisão de \"{objeto}\" não tem forma."]);
     /// `problema.bad_mass`
-    pub const BAD_MASS: &str = "A massa de \"{objeto}\" precisa ser maior que zero.";
+    pub const BAD_MASS: Txt = Txt(["A massa de \"{objeto}\" precisa ser maior que zero.", "A massa de \"{objeto}\" precisa ser maior que zero."]);
     /// `problema.body_without_collider`
-    pub const BODY_WITHOUT_COLLIDER: &str = "\"{objeto}\" tem corpo físico sem colisão e vai atravessar tudo.";
+    pub const BODY_WITHOUT_COLLIDER: Txt = Txt(["\"{objeto}\" tem corpo físico sem colisão e vai atravessar tudo.", "\"{objeto}\" tem corpo físico sem colisão e vai atravessar tudo."]);
     /// `problema.nested_body`
-    pub const NESTED_BODY: &str = "\"{objeto}\" cai e colide, mas está dentro de outro objeto.";
+    pub const NESTED_BODY: Txt = Txt(["\"{objeto}\" cai e colide, mas está dentro de outro objeto.", "\"{objeto}\" cai e colide, mas está dentro de outro objeto."]);
     /// `problema.missing_target`
-    pub const MISSING_TARGET: &str = "{objeto} segue ou olha para um objeto que não existe.";
+    pub const MISSING_TARGET: Txt = Txt(["{objeto} segue ou olha para um objeto que não existe.", "{objeto} segue ou olha para um objeto que não existe."]);
     /// `problema.no_camera`
-    pub const NO_CAMERA: &str = "A cena não tem câmera.";
+    pub const NO_CAMERA: Txt = Txt(["A cena não tem câmera.", "A cena não tem câmera."]);
     /// `problema.many_cameras`
-    pub const MANY_CAMERAS: &str = "Há mais de uma câmera; só a primeira aparece.";
+    pub const MANY_CAMERAS: Txt = Txt(["Há mais de uma câmera; só a primeira aparece.", "Há mais de uma câmera; só a primeira aparece."]);
     /// `problema.no_light`
-    pub const NO_LIGHT: &str = "A cena não tem luz e vai ficar escura.";
+    pub const NO_LIGHT: Txt = Txt(["A cena não tem luz e vai ficar escura.", "A cena não tem luz e vai ficar escura."]);
     /// `problema.mobile_shadows`
-    pub const MOBILE_SHADOWS: &str = "{n} luzes com sombra deixam o jogo lento no celular.";
+    pub const MOBILE_SHADOWS: Txt = Txt(["{n} luzes com sombra deixam o jogo lento no celular.", "{n} luzes com sombra deixam o jogo lento no celular."]);
     /// `problema.joint_body`
-    pub const JOINT_BODY: &str = "\"{objeto}\" tem junta, mas não tem corpo físico.";
+    pub const JOINT_BODY: Txt = Txt(["\"{objeto}\" tem junta, mas não tem corpo físico.", "\"{objeto}\" tem junta, mas não tem corpo físico."]);
     /// `problema.joint_self`
-    pub const JOINT_SELF: &str = "A junta de \"{objeto}\" está presa nele mesmo.";
+    pub const JOINT_SELF: Txt = Txt(["A junta de \"{objeto}\" está presa nele mesmo.", "A junta de \"{objeto}\" está presa nele mesmo."]);
     /// `problema.missing_joint_target`
-    pub const MISSING_JOINT_TARGET: &str = "A junta de \"{objeto}\" está presa num objeto que não existe.";
+    pub const MISSING_JOINT_TARGET: Txt = Txt(["A junta de \"{objeto}\" está presa num objeto que não existe.", "A junta de \"{objeto}\" está presa num objeto que não existe."]);
     /// `problema.joint_target_body`
-    pub const JOINT_TARGET_BODY: &str = "A junta de \"{objeto}\" está presa num objeto sem corpo físico.";
+    pub const JOINT_TARGET_BODY: Txt = Txt(["A junta de \"{objeto}\" está presa num objeto sem corpo físico.", "A junta de \"{objeto}\" está presa num objeto sem corpo físico."]);
     /// `problema.joint_static`
-    pub const JOINT_STATIC: &str = "Nenhum dos dois lados da junta de \"{objeto}\" se mexe.";
+    pub const JOINT_STATIC: Txt = Txt(["Nenhum dos dois lados da junta de \"{objeto}\" se mexe.", "Nenhum dos dois lados da junta de \"{objeto}\" se mexe."]);
     /// `problema.joint_axis`
-    pub const JOINT_AXIS: &str = "O eixo da junta de \"{objeto}\" está zerado.";
+    pub const JOINT_AXIS: Txt = Txt(["O eixo da junta de \"{objeto}\" está zerado.", "O eixo da junta de \"{objeto}\" está zerado."]);
     /// `problema.joint_limits`
-    pub const JOINT_LIMITS: &str = "Na junta de \"{objeto}\", o limite mínimo é maior que o máximo.";
+    pub const JOINT_LIMITS: Txt = Txt(["Na junta de \"{objeto}\", o limite mínimo é maior que o máximo.", "Na junta de \"{objeto}\", o limite mínimo é maior que o máximo."]);
     /// `problema.joint_value`
-    pub const JOINT_VALUE: &str = "Há um valor inválido na junta de \"{objeto}\".";
+    pub const JOINT_VALUE: Txt = Txt(["Há um valor inválido na junta de \"{objeto}\".", "Há um valor inválido na junta de \"{objeto}\"."]);
     /// `problema.vehicle_body`
-    pub const VEHICLE_BODY: &str = "O carro \"{objeto}\" precisa de corpo físico e colisão.";
+    pub const VEHICLE_BODY: Txt = Txt(["O carro \"{objeto}\" precisa de corpo físico e colisão.", "O carro \"{objeto}\" precisa de corpo físico e colisão."]);
     /// `problema.vehicle_wheels`
-    pub const VEHICLE_WHEELS: &str = "O carro \"{objeto}\" tem menos de 2 rodas.";
+    pub const VEHICLE_WHEELS: Txt = Txt(["O carro \"{objeto}\" tem menos de 2 rodas.", "O carro \"{objeto}\" tem menos de 2 rodas."]);
     /// `problema.vehicle_no_drive`
-    pub const VEHICLE_NO_DRIVE: &str = "Nenhuma roda do carro \"{objeto}\" recebe o motor.";
+    pub const VEHICLE_NO_DRIVE: Txt = Txt(["Nenhuma roda do carro \"{objeto}\" recebe o motor.", "Nenhuma roda do carro \"{objeto}\" recebe o motor."]);
     /// `problema.vehicle_value`
-    pub const VEHICLE_VALUE: &str = "Há um valor inválido no carro \"{objeto}\".";
+    pub const VEHICLE_VALUE: Txt = Txt(["Há um valor inválido no carro \"{objeto}\".", "Há um valor inválido no carro \"{objeto}\"."]);
     /// `problema.missing_wheel`
-    pub const MISSING_WHEEL: &str = "Uma das rodas do carro \"{objeto}\" não existe.";
+    pub const MISSING_WHEEL: Txt = Txt(["Uma das rodas do carro \"{objeto}\" não existe.", "Uma das rodas do carro \"{objeto}\" não existe."]);
     /// `problema.wheel_parent`
-    pub const WHEEL_PARENT: &str = "Uma das rodas não está dentro do carro \"{objeto}\".";
+    pub const WHEEL_PARENT: Txt = Txt(["Uma das rodas não está dentro do carro \"{objeto}\".", "Uma das rodas não está dentro do carro \"{objeto}\"."]);
     /// `problema.fit_without_model`
-    pub const FIT_WITHOUT_MODEL: &str = "\"{objeto}\" está com Usar o modelo ligado, mas não tem Modelo 3D.";
+    pub const FIT_WITHOUT_MODEL: Txt = Txt(["\"{objeto}\" está com Usar o modelo ligado, mas não tem Modelo 3D.", "\"{objeto}\" está com Usar o modelo ligado, mas não tem Modelo 3D."]);
     /// `problema.exact_dynamic`
-    pub const EXACT_DYNAMIC: &str = "A colisão \"Cada detalhe\" não funciona em \"{objeto}\", que cai e colide.";
+    pub const EXACT_DYNAMIC: Txt = Txt(["A colisão \"Cada detalhe\" não funciona em \"{objeto}\", que cai e colide.", "A colisão \"Cada detalhe\" não funciona em \"{objeto}\", que cai e colide."]);
     /// `problema.trail_value`
-    pub const TRAIL_VALUE: &str = "Há um valor inválido no rastro de \"{objeto}\".";
+    pub const TRAIL_VALUE: Txt = Txt(["Há um valor inválido no rastro de \"{objeto}\".", "Há um valor inválido no rastro de \"{objeto}\"."]);
     /// `problema.wheel_collider`
-    pub const WHEEL_COLLIDER: &str = "A roda \"{objeto}\" tem colisão e atrapalha a suspensão.";
+    pub const WHEEL_COLLIDER: Txt = Txt(["A roda \"{objeto}\" tem colisão e atrapalha a suspensão.", "A roda \"{objeto}\" tem colisão e atrapalha a suspensão."]);
     /// `problema.desconhecido`
-    pub const DESCONHECIDO: &str = "{mensagem original}";
+    pub const DESCONHECIDO: Txt = Txt(["{mensagem original}", "{mensagem original}"]);
     /// `problema.heightmap_missing`
-    pub const HEIGHTMAP_MISSING: &str = "{objeto} é um terreno sem a imagem de relevo.";
+    pub const HEIGHTMAP_MISSING: Txt = Txt(["{objeto} é um terreno sem a imagem de relevo.", "{objeto} é um terreno sem a imagem de relevo."]);
     /// `problema.nav_no_ground`
-    pub const NAV_NO_GROUND: &str = "{objeto} acha caminho, mas não há chão parado com Colisão para andar.";
+    pub const NAV_NO_GROUND: Txt = Txt(["{objeto} acha caminho, mas não há chão parado com Colisão para andar.", "{objeto} acha caminho, mas não há chão parado com Colisão para andar."]);
     /// `problema.lod_without_model`
-    pub const LOD_WITHOUT_MODEL: &str = "{objeto} tem Versões leves sem Modelo 3D.";
+    pub const LOD_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Versões leves sem Modelo 3D.", "{objeto} tem Versões leves sem Modelo 3D."]);
     /// `problema.unknown_animation`
-    pub const UNKNOWN_ANIMATION: &str = "{objeto} pede uma animação que não existe.";
+    pub const UNKNOWN_ANIMATION: Txt = Txt(["{objeto} pede uma animação que não existe.", "{objeto} pede uma animação que não existe."]);
     /// `problema.tilemap_value`
-    pub const TILEMAP_VALUE: &str = "{objeto} tem um valor inválido no Mapa de blocos.";
+    pub const TILEMAP_VALUE: Txt = Txt(["{objeto} tem um valor inválido no Mapa de blocos.", "{objeto} tem um valor inválido no Mapa de blocos."]);
     /// `problema.tilemap_letter`
-    pub const TILEMAP_LETTER: &str = "O mapa de {objeto} usa blocos que a imagem não tem.";
+    pub const TILEMAP_LETTER: Txt = Txt(["O mapa de {objeto} usa blocos que a imagem não tem.", "O mapa de {objeto} usa blocos que a imagem não tem."]);
     /// `problema.tilemap_size`
-    pub const TILEMAP_SIZE: &str = "O mapa de {objeto} é grande demais.";
+    pub const TILEMAP_SIZE: Txt = Txt(["O mapa de {objeto} é grande demais.", "O mapa de {objeto} é grande demais."]);
     /// `problema.tilemap_alone`
-    pub const TILEMAP_ALONE: &str = "{objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D.";
+    pub const TILEMAP_ALONE: Txt = Txt(["{objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D.", "{objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D."]);
     /// `problema.tilemap_collider`
-    pub const TILEMAP_COLLIDER: &str = "{objeto} já tem colisão no Mapa de blocos.";
+    pub const TILEMAP_COLLIDER: Txt = Txt(["{objeto} já tem colisão no Mapa de blocos.", "{objeto} já tem colisão no Mapa de blocos."]);
     /// `problema.nav_value`
-    pub const NAV_VALUE: &str = "{objeto} tem um valor inválido em Acha caminho.";
+    pub const NAV_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Acha caminho.", "{objeto} tem um valor inválido em Acha caminho."]);
     /// `problema.nav_child`
-    pub const NAV_CHILD: &str = "{objeto} acha caminho, mas está dentro de outro objeto e não anda.";
+    pub const NAV_CHILD: Txt = Txt(["{objeto} acha caminho, mas está dentro de outro objeto e não anda.", "{objeto} acha caminho, mas está dentro de outro objeto e não anda."]);
     /// `problema.nav_static`
-    pub const NAV_STATIC: &str = "{objeto} acha caminho, mas o Corpo físico está Parado.";
+    pub const NAV_STATIC: Txt = Txt(["{objeto} acha caminho, mas o Corpo físico está Parado.", "{objeto} acha caminho, mas o Corpo físico está Parado."]);
     /// `problema.translation_missing`
-    pub const TRANSLATION_MISSING: &str = "Falta o texto de {objeto} em algum idioma.";
+    pub const TRANSLATION_MISSING: Txt = Txt(["Falta o texto de {objeto} em algum idioma.", "Falta o texto de {objeto} em algum idioma."]);
     /// `problema.translation_unknown_key`
-    pub const TRANSLATION_UNKNOWN_KEY: &str = "{objeto} usa uma chave de tradução que não existe em nenhum idioma.";
+    pub const TRANSLATION_UNKNOWN_KEY: Txt = Txt(["{objeto} usa uma chave de tradução que não existe em nenhum idioma.", "{objeto} usa uma chave de tradução que não existe em nenhum idioma."]);
     /// `problema.particles_heavy`
-    pub const PARTICLES_HEAVY: &str = "{objeto} solta partículas demais para o celular.";
+    pub const PARTICLES_HEAVY: Txt = Txt(["{objeto} solta partículas demais para o celular.", "{objeto} solta partículas demais para o celular."]);
     /// `problema.rail_points`
-    pub const RAIL_POINTS: &str = "{objeto} tem um Trilho câmera com menos de 2 pontos.";
+    pub const RAIL_POINTS: Txt = Txt(["{objeto} tem um Trilho câmera com menos de 2 pontos.", "{objeto} tem um Trilho câmera com menos de 2 pontos."]);
     /// `problema.rail_duration`
-    pub const RAIL_DURATION: &str = "{objeto} tem um Trilho câmera com Duração zero.";
+    pub const RAIL_DURATION: Txt = Txt(["{objeto} tem um Trilho câmera com Duração zero.", "{objeto} tem um Trilho câmera com Duração zero."]);
     /// `problema.rig_without_camera`
-    pub const RIG_WITHOUT_CAMERA: &str = "{objeto} tem Câmera cinema, mas não tem Câmera.";
+    pub const RIG_WITHOUT_CAMERA: Txt = Txt(["{objeto} tem Câmera cinema, mas não tem Câmera.", "{objeto} tem Câmera cinema, mas não tem Câmera."]);
     /// `problema.rig_bounds`
-    pub const RIG_BOUNDS: &str = "Os limites da Câmera cinema de {objeto} estão trocados.";
+    pub const RIG_BOUNDS: Txt = Txt(["Os limites da Câmera cinema de {objeto} estão trocados.", "Os limites da Câmera cinema de {objeto} estão trocados."]);
     /// `problema.timeline_value`
-    pub const TIMELINE_VALUE: &str = "{objeto} tem um erro na Linha do tempo.";
+    pub const TIMELINE_VALUE: Txt = Txt(["{objeto} tem um erro na Linha do tempo.", "{objeto} tem um erro na Linha do tempo."]);
     /// `problema.visual_no_camera`
-    pub const VISUAL_NO_CAMERA: &str = "{objeto} tem Visual, mas não é uma câmera.";
+    pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
 }
 
 pub mod problemas {
+    use super::Txt;
     /// `problemas.titulo`
-    pub const TITULO: &str = "Problemas";
+    pub const TITULO: Txt = Txt(["Problemas", "Problems"]);
     /// `problemas.nenhum`
-    pub const NENHUM: &str = "Nenhum problema nesta cena";
+    pub const NENHUM: Txt = Txt(["Nenhum problema nesta cena", "No problems in this scene"]);
     /// `problemas.vazio.texto`
-    pub const VAZIO_TEXTO: &str = "Tudo certo para jogar e gerar o app.";
+    pub const VAZIO_TEXTO: Txt = Txt(["Tudo certo para jogar e gerar o app.", "All set to play and build the app."]);
     /// `problemas.mostrar`
-    pub const MOSTRAR: &str = "Mostrar";
+    pub const MOSTRAR: Txt = Txt(["Mostrar", "Show"]);
 }
 
 pub mod proj {
+    use super::Txt;
     /// `proj.titulo`
-    pub const TITULO: &str = "Configurações do projeto";
+    pub const TITULO: Txt = Txt(["Configurações do projeto", "Configurações do projeto"]);
     /// `proj.nome`
-    pub const NOME: &str = "Nome do jogo";
+    pub const NOME: Txt = Txt(["Nome do jogo", "Nome do jogo"]);
     /// `proj.id_pacote`
-    pub const ID_PACOTE: &str = "Id do pacote";
+    pub const ID_PACOTE: Txt = Txt(["Id do pacote", "Id do pacote"]);
     /// `proj.id_pacote.dica`
-    pub const ID_PACOTE_DICA: &str = "Identifica o jogo nas lojas. Ex.: com.estudio.jogo";
+    pub const ID_PACOTE_DICA: Txt = Txt(["Identifica o jogo nas lojas. Ex.: com.estudio.jogo", "Identifica o jogo nas lojas. Ex.: com.estudio.jogo"]);
     /// `proj.versao`
-    pub const VERSAO: &str = "Versão";
+    pub const VERSAO: Txt = Txt(["Versão", "Versão"]);
     /// `proj.orientacao`
-    pub const ORIENTACAO: &str = "Orientação da tela";
+    pub const ORIENTACAO: Txt = Txt(["Orientação da tela", "Orientação da tela"]);
     /// `proj.cena_inicial`
-    pub const CENA_INICIAL: &str = "Cena inicial";
+    pub const CENA_INICIAL: Txt = Txt(["Cena inicial", "Cena inicial"]);
     /// `proj.icone`
-    pub const ICONE: &str = "Ícone do app";
+    pub const ICONE: Txt = Txt(["Ícone do app", "Ícone do app"]);
     /// `proj.icone.dica`
-    pub const ICONE_DICA: &str = "PNG quadrado, 1024 × 1024, sem transparência";
+    pub const ICONE_DICA: Txt = Txt(["PNG quadrado, 1024 × 1024, sem transparência", "PNG quadrado, 1024 × 1024, sem transparência"]);
     /// `proj.nav.grupo_projeto`
-    pub const NAV_GRUPO_PROJETO: &str = "Projeto";
+    pub const NAV_GRUPO_PROJETO: Txt = Txt(["Projeto", "Projeto"]);
     /// `proj.nav.grupo_lojas`
-    pub const NAV_GRUPO_LOJAS: &str = "Lojas";
+    pub const NAV_GRUPO_LOJAS: Txt = Txt(["Lojas", "Lojas"]);
     /// `proj.nav.grupo_servicos`
-    pub const NAV_GRUPO_SERVICOS: &str = "Serviços";
+    pub const NAV_GRUPO_SERVICOS: Txt = Txt(["Serviços", "Serviços"]);
     /// `proj.nav.geral`
-    pub const NAV_GERAL: &str = "Geral";
+    pub const NAV_GERAL: Txt = Txt(["Geral", "Geral"]);
     /// `proj.nav.android`
-    pub const NAV_ANDROID: &str = "Android";
+    pub const NAV_ANDROID: Txt = Txt(["Android", "Android"]);
     /// `proj.nav.iphone`
-    pub const NAV_IPHONE: &str = "iPhone";
+    pub const NAV_IPHONE: Txt = Txt(["iPhone", "iPhone"]);
     /// `proj.nav.assinatura`
-    pub const NAV_ASSINATURA: &str = "Assinatura";
+    pub const NAV_ASSINATURA: Txt = Txt(["Assinatura", "Assinatura"]);
     /// `proj.nav.firebase`
-    pub const NAV_FIREBASE: &str = "Firebase";
+    pub const NAV_FIREBASE: Txt = Txt(["Firebase", "Firebase"]);
     /// `proj.nav.anuncios`
-    pub const NAV_ANUNCIOS: &str = "Anúncios";
+    pub const NAV_ANUNCIOS: Txt = Txt(["Anúncios", "Anúncios"]);
     /// `proj.nav.compras`
-    pub const NAV_COMPRAS: &str = "Compras";
+    pub const NAV_COMPRAS: Txt = Txt(["Compras", "Compras"]);
     /// `proj.nav.notificacoes`
-    pub const NAV_NOTIFICACOES: &str = "Notificações";
+    pub const NAV_NOTIFICACOES: Txt = Txt(["Notificações", "Notificações"]);
     /// `proj.nav.login`
-    pub const NAV_LOGIN: &str = "Login";
+    pub const NAV_LOGIN: Txt = Txt(["Login", "Login"]);
     /// `proj.android.versao_minima`
-    pub const ANDROID_VERSAO_MINIMA: &str = "Versão mínima do Android";
+    pub const ANDROID_VERSAO_MINIMA: Txt = Txt(["Versão mínima do Android", "Versão mínima do Android"]);
     /// `proj.android.versao_minima.dica`
-    pub const ANDROID_VERSAO_MINIMA_DICA: &str = "Celulares com Android mais antigo não conseguem instalar o jogo. 26 = Android 8.";
+    pub const ANDROID_VERSAO_MINIMA_DICA: Txt = Txt(["Celulares com Android mais antigo não conseguem instalar o jogo. 26 = Android 8.", "Celulares com Android mais antigo não conseguem instalar o jogo. 26 = Android 8."]);
     /// `proj.android.tela_ligada`
-    pub const ANDROID_TELA_LIGADA: &str = "Manter a tela ligada";
+    pub const ANDROID_TELA_LIGADA: Txt = Txt(["Manter a tela ligada", "Manter a tela ligada"]);
     /// `proj.android.tela_ligada.dica`
-    pub const ANDROID_TELA_LIGADA_DICA: &str = "A tela não apaga sozinha enquanto o jogo está aberto.";
+    pub const ANDROID_TELA_LIGADA_DICA: Txt = Txt(["A tela não apaga sozinha enquanto o jogo está aberto.", "A tela não apaga sozinha enquanto o jogo está aberto."]);
     /// `proj.ios.versao_minima`
-    pub const IOS_VERSAO_MINIMA: &str = "Versão mínima do iOS";
+    pub const IOS_VERSAO_MINIMA: Txt = Txt(["Versão mínima do iOS", "Versão mínima do iOS"]);
     /// `proj.ios.versao_minima.dica`
-    pub const IOS_VERSAO_MINIMA_DICA: &str = "iPhones com iOS mais antigo não conseguem instalar o jogo.";
+    pub const IOS_VERSAO_MINIMA_DICA: Txt = Txt(["iPhones com iOS mais antigo não conseguem instalar o jogo.", "iPhones com iOS mais antigo não conseguem instalar o jogo."]);
     /// `proj.ios.aparelhos`
-    pub const IOS_APARELHOS: &str = "Aparelhos";
+    pub const IOS_APARELHOS: Txt = Txt(["Aparelhos", "Aparelhos"]);
     /// `proj.ios.esconder_barra`
-    pub const IOS_ESCONDER_BARRA: &str = "Esconder a barra de status";
+    pub const IOS_ESCONDER_BARRA: Txt = Txt(["Esconder a barra de status", "Esconder a barra de status"]);
     /// `proj.assinatura`
-    pub const ASSINATURA: &str = "Assinatura";
+    pub const ASSINATURA: Txt = Txt(["Assinatura", "Assinatura"]);
     /// `proj.assinatura.dica`
-    pub const ASSINATURA_DICA: &str = "Necessária para gerar o app para as lojas e para aparelhos de verdade.";
+    pub const ASSINATURA_DICA: Txt = Txt(["Necessária para gerar o app para as lojas e para aparelhos de verdade.", "Necessária para gerar o app para as lojas e para aparelhos de verdade."]);
     /// `proj.assinatura.android_chave`
-    pub const ASSINATURA_ANDROID_CHAVE: &str = "Chave de envio do Android";
+    pub const ASSINATURA_ANDROID_CHAVE: Txt = Txt(["Chave de envio do Android", "Chave de envio do Android"]);
     /// `proj.assinatura.android_alias`
-    pub const ASSINATURA_ANDROID_ALIAS: &str = "Alias da chave";
+    pub const ASSINATURA_ANDROID_ALIAS: Txt = Txt(["Alias da chave", "Alias da chave"]);
     /// `proj.assinatura.android_senha`
-    pub const ASSINATURA_ANDROID_SENHA: &str = "Senha da chave";
+    pub const ASSINATURA_ANDROID_SENHA: Txt = Txt(["Senha da chave", "Senha da chave"]);
     /// `proj.assinatura.senha_guardada`
-    pub const ASSINATURA_SENHA_GUARDADA: &str = "Senha guardada nas Chaves do macOS";
+    pub const ASSINATURA_SENHA_GUARDADA: Txt = Txt(["Senha guardada nas Chaves do macOS", "Senha guardada nas Chaves do macOS"]);
     /// `proj.assinatura.senha_falta`
-    pub const ASSINATURA_SENHA_FALTA: &str = "Nenhuma senha guardada";
+    pub const ASSINATURA_SENHA_FALTA: Txt = Txt(["Nenhuma senha guardada", "Nenhuma senha guardada"]);
     /// `proj.assinatura.android_senha_dica`
-    pub const ASSINATURA_ANDROID_SENHA_DICA: &str = "A senha fica guardada nas Chaves do macOS, não no projeto.";
+    pub const ASSINATURA_ANDROID_SENHA_DICA: Txt = Txt(["A senha fica guardada nas Chaves do macOS, não no projeto.", "A senha fica guardada nas Chaves do macOS, não no projeto."]);
     /// `proj.assinatura.so_neste_mac`
-    pub const ASSINATURA_SO_NESTE_MAC: &str = "Os caminhos das chaves ficam só neste Mac. Em outro computador, informe de novo.";
+    pub const ASSINATURA_SO_NESTE_MAC: Txt = Txt(["Os caminhos das chaves ficam só neste Mac. Em outro computador, informe de novo.", "Os caminhos das chaves ficam só neste Mac. Em outro computador, informe de novo."]);
     /// `proj.assinatura.jks_dentro_do_projeto`
-    pub const ASSINATURA_JKS_DENTRO_DO_PROJETO: &str = "A chave não pode ficar dentro da pasta do jogo, que vai para o GitHub. Mova o arquivo para fora e escolha de novo.";
+    pub const ASSINATURA_JKS_DENTRO_DO_PROJETO: Txt = Txt(["A chave não pode ficar dentro da pasta do jogo, que vai para o GitHub. Mova o arquivo para fora e escolha de novo.", "A chave não pode ficar dentro da pasta do jogo, que vai para o GitHub. Mova o arquivo para fora e escolha de novo."]);
     /// `proj.assinatura.apple_time`
-    pub const ASSINATURA_APPLE_TIME: &str = "Time da Apple (Team ID)";
+    pub const ASSINATURA_APPLE_TIME: Txt = Txt(["Time da Apple (Team ID)", "Time da Apple (Team ID)"]);
     /// `proj.assinatura.apple_envio`
-    pub const ASSINATURA_APPLE_ENVIO: &str = "Envio ao TestFlight";
+    pub const ASSINATURA_APPLE_ENVIO: Txt = Txt(["Envio ao TestFlight", "Envio ao TestFlight"]);
     /// `proj.assinatura.apple_chave`
-    pub const ASSINATURA_APPLE_CHAVE: &str = "Chave da API (.p8)";
+    pub const ASSINATURA_APPLE_CHAVE: Txt = Txt(["Chave da API (.p8)", "Chave da API (.p8)"]);
     /// `proj.assinatura.apple_issuer`
-    pub const ASSINATURA_APPLE_ISSUER: &str = "Issuer ID";
+    pub const ASSINATURA_APPLE_ISSUER: Txt = Txt(["Issuer ID", "Issuer ID"]);
     /// `proj.assinatura.apple_key_id`
-    pub const ASSINATURA_APPLE_KEY_ID: &str = "Key ID";
+    pub const ASSINATURA_APPLE_KEY_ID: Txt = Txt(["Key ID", "Key ID"]);
     /// `proj.assinatura.fora_do_projeto`
-    pub const ASSINATURA_FORA_DO_PROJETO: &str = "Guarde este arquivo fora da pasta do jogo.";
+    pub const ASSINATURA_FORA_DO_PROJETO: Txt = Txt(["Guarde este arquivo fora da pasta do jogo.", "Guarde este arquivo fora da pasta do jogo."]);
 }
 
 pub mod servicos {
+    use super::Txt;
     /// `servicos.titulo`
-    pub const TITULO: &str = "Serviços";
+    pub const TITULO: Txt = Txt(["Serviços", "Serviços"]);
     /// `servicos.dica`
-    pub const DICA: &str = "Firebase, anúncios, compras, notificações e login. Sem configurar, tudo funciona em modo teste.";
+    pub const DICA: Txt = Txt(["Firebase, anúncios, compras, notificações e login. Sem configurar, tudo funciona em modo teste.", "Firebase, anúncios, compras, notificações e login. Sem configurar, tudo funciona em modo teste."]);
     /// `servicos.estado.desligado`
-    pub const ESTADO_DESLIGADO: &str = "Desligado";
+    pub const ESTADO_DESLIGADO: Txt = Txt(["Desligado", "Desligado"]);
     /// `servicos.estado.teste`
-    pub const ESTADO_TESTE: &str = "Modo teste";
+    pub const ESTADO_TESTE: Txt = Txt(["Modo teste", "Modo teste"]);
     /// `servicos.estado.pronto`
-    pub const ESTADO_PRONTO: &str = "Pronto";
+    pub const ESTADO_PRONTO: Txt = Txt(["Pronto", "Pronto"]);
     /// `servicos.estado.falta`
-    pub const ESTADO_FALTA: &str = "Falta configurar";
+    pub const ESTADO_FALTA: Txt = Txt(["Falta configurar", "Falta configurar"]);
     /// `servicos.ver_guia`
-    pub const VER_GUIA: &str = "Ver o passo a passo";
+    pub const VER_GUIA: Txt = Txt(["Ver o passo a passo", "Ver o passo a passo"]);
     /// `servicos.firebase`
-    pub const FIREBASE: &str = "Firebase";
+    pub const FIREBASE: Txt = Txt(["Firebase", "Firebase"]);
     /// `servicos.firebase.arquivo_android`
-    pub const FIREBASE_ARQUIVO_ANDROID: &str = "Arquivo do Android (google-services.json)";
+    pub const FIREBASE_ARQUIVO_ANDROID: Txt = Txt(["Arquivo do Android (google-services.json)", "Arquivo do Android (google-services.json)"]);
     /// `servicos.firebase.arquivo_ios`
-    pub const FIREBASE_ARQUIVO_IOS: &str = "Arquivo do iPhone (GoogleService-Info.plist)";
+    pub const FIREBASE_ARQUIVO_IOS: Txt = Txt(["Arquivo do iPhone (GoogleService-Info.plist)", "Arquivo do iPhone (GoogleService-Info.plist)"]);
     /// `servicos.analytics`
-    pub const ANALYTICS: &str = "Analytics";
+    pub const ANALYTICS: Txt = Txt(["Analytics", "Analytics"]);
     /// `servicos.analytics.dica`
-    pub const ANALYTICS_DICA: &str = "Mostra no Firebase o que os jogadores fazem: fases, compras e anúncios.";
+    pub const ANALYTICS_DICA: Txt = Txt(["Mostra no Firebase o que os jogadores fazem: fases, compras e anúncios.", "Mostra no Firebase o que os jogadores fazem: fases, compras e anúncios."]);
     /// `servicos.crashlytics`
-    pub const CRASHLYTICS: &str = "Relatório de travamentos";
+    pub const CRASHLYTICS: Txt = Txt(["Relatório de travamentos", "Relatório de travamentos"]);
     /// `servicos.crashlytics.dica`
-    pub const CRASHLYTICS_DICA: &str = "Avisa quando e onde o jogo trava no celular.";
+    pub const CRASHLYTICS_DICA: Txt = Txt(["Avisa quando e onde o jogo trava no celular.", "Avisa quando e onde o jogo trava no celular."]);
     /// `servicos.remote`
-    pub const REMOTE: &str = "Valores remotos";
+    pub const REMOTE: Txt = Txt(["Valores remotos", "Valores remotos"]);
     /// `servicos.remote.dica`
-    pub const REMOTE_DICA: &str = "Mude valores do jogo pelo Firebase, sem publicar versão nova.";
+    pub const REMOTE_DICA: Txt = Txt(["Mude valores do jogo pelo Firebase, sem publicar versão nova.", "Mude valores do jogo pelo Firebase, sem publicar versão nova."]);
     /// `servicos.remote.padroes`
-    pub const REMOTE_PADROES: &str = "Valores padrão";
+    pub const REMOTE_PADROES: Txt = Txt(["Valores padrão", "Valores padrão"]);
     /// `servicos.remote.add`
-    pub const REMOTE_ADD: &str = "Adicionar valor";
+    pub const REMOTE_ADD: Txt = Txt(["Adicionar valor", "Adicionar valor"]);
     /// `servicos.push`
-    pub const PUSH: &str = "Notificações";
+    pub const PUSH: Txt = Txt(["Notificações", "Notificações"]);
     /// `servicos.push.local`
-    pub const PUSH_LOCAL: &str = "Notificações agendadas pelo jogo";
+    pub const PUSH_LOCAL: Txt = Txt(["Notificações agendadas pelo jogo", "Notificações agendadas pelo jogo"]);
     /// `servicos.push.remoto`
-    pub const PUSH_REMOTO: &str = "Notificações enviadas pelo Firebase";
+    pub const PUSH_REMOTO: Txt = Txt(["Notificações enviadas pelo Firebase", "Notificações enviadas pelo Firebase"]);
     /// `servicos.anuncios`
-    pub const ANUNCIOS: &str = "Anúncios (AdMob)";
+    pub const ANUNCIOS: Txt = Txt(["Anúncios (AdMob)", "Anúncios (AdMob)"]);
     /// `servicos.anuncios.id_app`
-    pub const ANUNCIOS_ID_APP: &str = "Id do app no AdMob";
+    pub const ANUNCIOS_ID_APP: Txt = Txt(["Id do app no AdMob", "Id do app no AdMob"]);
     /// `servicos.anuncios.banner`
-    pub const ANUNCIOS_BANNER: &str = "Banner";
+    pub const ANUNCIOS_BANNER: Txt = Txt(["Banner", "Banner"]);
     /// `servicos.anuncios.intersticial`
-    pub const ANUNCIOS_INTERSTICIAL: &str = "Tela cheia";
+    pub const ANUNCIOS_INTERSTICIAL: Txt = Txt(["Tela cheia", "Tela cheia"]);
     /// `servicos.anuncios.premiado`
-    pub const ANUNCIOS_PREMIADO: &str = "Premiado";
+    pub const ANUNCIOS_PREMIADO: Txt = Txt(["Premiado", "Premiado"]);
     /// `servicos.anuncios.teste_aviso`
-    pub const ANUNCIOS_TESTE_AVISO: &str = "Sem ids, os anúncios usam os anúncios de teste do Google.";
+    pub const ANUNCIOS_TESTE_AVISO: Txt = Txt(["Sem ids, os anúncios usam os anúncios de teste do Google.", "Sem ids, os anúncios usam os anúncios de teste do Google."]);
     /// `servicos.consentimento`
-    pub const CONSENTIMENTO: &str = "Consentimento de privacidade";
+    pub const CONSENTIMENTO: Txt = Txt(["Consentimento de privacidade", "Consentimento de privacidade"]);
     /// `servicos.consentimento.dica`
-    pub const CONSENTIMENTO_DICA: &str = "O jogo pede o consentimento antes do primeiro anúncio, como exigem a Europa e a Apple.";
+    pub const CONSENTIMENTO_DICA: Txt = Txt(["O jogo pede o consentimento antes do primeiro anúncio, como exigem a Europa e a Apple.", "O jogo pede o consentimento antes do primeiro anúncio, como exigem a Europa e a Apple."]);
     /// `servicos.compras`
-    pub const COMPRAS: &str = "Compras no app";
+    pub const COMPRAS: Txt = Txt(["Compras no app", "Compras no app"]);
     /// `servicos.compras.produto`
-    pub const COMPRAS_PRODUTO: &str = "Produto";
+    pub const COMPRAS_PRODUTO: Txt = Txt(["Produto", "Produto"]);
     /// `servicos.compras.id`
-    pub const COMPRAS_ID: &str = "Id do produto na loja";
+    pub const COMPRAS_ID: Txt = Txt(["Id do produto na loja", "Id do produto na loja"]);
     /// `servicos.compras.tipo.consumivel`
-    pub const COMPRAS_TIPO_CONSUMIVEL: &str = "Some ao usar (moedas, vidas)";
+    pub const COMPRAS_TIPO_CONSUMIVEL: Txt = Txt(["Some ao usar (moedas, vidas)", "Some ao usar (moedas, vidas)"]);
     /// `servicos.compras.tipo.permanente`
-    pub const COMPRAS_TIPO_PERMANENTE: &str = "Fica para sempre (remover anúncios)";
+    pub const COMPRAS_TIPO_PERMANENTE: Txt = Txt(["Fica para sempre (remover anúncios)", "Fica para sempre (remover anúncios)"]);
     /// `servicos.compras.add`
-    pub const COMPRAS_ADD: &str = "Adicionar produto";
+    pub const COMPRAS_ADD: Txt = Txt(["Adicionar produto", "Adicionar produto"]);
     /// `servicos.compras.loja_teste`
-    pub const COMPRAS_LOJA_TESTE: &str = "Sem as lojas configuradas, as compras usam uma loja de teste.";
+    pub const COMPRAS_LOJA_TESTE: Txt = Txt(["Sem as lojas configuradas, as compras usam uma loja de teste.", "Sem as lojas configuradas, as compras usam uma loja de teste."]);
     /// `servicos.login`
-    pub const LOGIN: &str = "Login";
+    pub const LOGIN: Txt = Txt(["Login", "Login"]);
     /// `servicos.login.google`
-    pub const LOGIN_GOOGLE: &str = "Continuar com o Google";
+    pub const LOGIN_GOOGLE: Txt = Txt(["Continuar com o Google", "Continuar com o Google"]);
     /// `servicos.login.apple`
-    pub const LOGIN_APPLE: &str = "Continuar com a Apple";
+    pub const LOGIN_APPLE: Txt = Txt(["Continuar com a Apple", "Continuar com a Apple"]);
     /// `servicos.login.google_web`
-    pub const LOGIN_GOOGLE_WEB: &str = "Client ID web do Google";
+    pub const LOGIN_GOOGLE_WEB: Txt = Txt(["Client ID web do Google", "Client ID web do Google"]);
     /// `servicos.login.google_ios`
-    pub const LOGIN_GOOGLE_IOS: &str = "Client ID do iPhone";
+    pub const LOGIN_GOOGLE_IOS: Txt = Txt(["Client ID do iPhone", "Client ID do iPhone"]);
     /// `servicos.login.apple_obrigatorio`
-    pub const LOGIN_APPLE_OBRIGATORIO: &str = "No iPhone, a Apple exige o login com Apple quando há login com Google.";
+    pub const LOGIN_APPLE_OBRIGATORIO: Txt = Txt(["No iPhone, a Apple exige o login com Apple quando há login com Google.", "No iPhone, a Apple exige o login com Apple quando há login com Google."]);
     /// `servicos.login.apagar_conta`
-    pub const LOGIN_APAGAR_CONTA: &str = "Apagar conta";
+    pub const LOGIN_APAGAR_CONTA: Txt = Txt(["Apagar conta", "Apagar conta"]);
 }
 
 pub mod status {
+    use super::Txt;
     /// `status.editando`
-    pub const EDITANDO: &str = "Editando";
+    pub const EDITANDO: Txt = Txt(["Editando", "Editing"]);
     /// `status.jogando`
-    pub const JOGANDO: &str = "Jogando";
+    pub const JOGANDO: Txt = Txt(["Jogando", "Playing"]);
     /// `status.pausado`
-    pub const PAUSADO: &str = "Pausado";
+    pub const PAUSADO: Txt = Txt(["Pausado", "Paused"]);
     /// `status.objetos_um`
-    pub const OBJETOS_UM: &str = "{cena} · 1 objeto";
+    pub const OBJETOS_UM: Txt = Txt(["{cena} · 1 objeto", "{cena} · 1 object"]);
     /// `status.objetos_varios`
-    pub const OBJETOS_VARIOS: &str = "{cena} · {n} objetos";
+    pub const OBJETOS_VARIOS: Txt = Txt(["{cena} · {n} objetos", "{cena} · {n} objects"]);
     /// `status.problemas.dica`
-    pub const PROBLEMAS_DICA: &str = "{e} erros, {a} avisos. Clique para ver";
+    pub const PROBLEMAS_DICA: Txt = Txt(["{e} erros, {a} avisos. Clique para ver", "{e} errors, {a} warnings. Click to see"]);
     /// `status.ia_desconectada`
-    pub const IA_DESCONECTADA: &str = "IA não conectada";
+    pub const IA_DESCONECTADA: Txt = Txt(["IA não conectada", "AI not connected"]);
     /// `status.ia_aguardando`
-    pub const IA_AGUARDANDO: &str = "Aguardando a IA";
+    pub const IA_AGUARDANDO: Txt = Txt(["Aguardando a IA", "Waiting for the AI"]);
     /// `status.ia_conectada`
-    pub const IA_CONECTADA: &str = "IA conectada";
+    pub const IA_CONECTADA: Txt = Txt(["IA conectada", "AI connected"]);
     /// `status.fps`
-    pub const FPS: &str = "{n} fps";
+    pub const FPS: Txt = Txt(["{n} fps", "{n} fps"]);
     /// `status.gerando`
-    pub const GERANDO: &str = "Gerando {alvo}…";
+    pub const GERANDO: Txt = Txt(["Gerando {alvo}…", "Building {alvo}…"]);
     /// `status.gerando_progresso`
-    pub const GERANDO_PROGRESSO: &str = "{alvo} · {pct}%";
+    pub const GERANDO_PROGRESSO: Txt = Txt(["{alvo} · {pct}%", "{alvo} · {pct}%"]);
     /// `status.ao_vivo`
-    pub const AO_VIVO: &str = "Jogando · edições ficam salvas";
+    pub const AO_VIVO: Txt = Txt(["Jogando · edições ficam salvas", "Playing · edits are saved"]);
     /// `status.celular_conectado`
-    pub const CELULAR_CONECTADO: &str = "Celular conectado · {ms} ms";
+    pub const CELULAR_CONECTADO: Txt = Txt(["Celular conectado · {ms} ms", "Phone connected · {ms} ms"]);
     /// `status.celular_reconectando`
-    pub const CELULAR_RECONECTANDO: &str = "Reconectando ao celular…";
+    pub const CELULAR_RECONECTANDO: Txt = Txt(["Reconectando ao celular…", "Reconnecting to the phone…"]);
     /// `status.celular_desconectado`
-    pub const CELULAR_DESCONECTADO: &str = "Celular desconectado";
+    pub const CELULAR_DESCONECTADO: Txt = Txt(["Celular desconectado", "Phone disconnected"]);
     /// `status.celular_conectado.dica`
-    pub const CELULAR_CONECTADO_DICA: &str = "{aparelho}. Cada mudança chega em {ms} ms.";
+    pub const CELULAR_CONECTADO_DICA: Txt = Txt(["{aparelho}. Cada mudança chega em {ms} ms.", "{aparelho}. Each change arrives in {ms} ms."]);
 }
 
 pub mod tempo {
+    use super::Txt;
     /// `tempo.agora`
-    pub const AGORA: &str = "agora há pouco";
+    pub const AGORA: Txt = Txt(["agora há pouco", "just now"]);
     /// `tempo.minutos_um`
-    pub const MINUTOS_UM: &str = "há 1 minuto";
+    pub const MINUTOS_UM: Txt = Txt(["há 1 minuto", "1 minute ago"]);
     /// `tempo.minutos_varios`
-    pub const MINUTOS_VARIOS: &str = "há {n} minutos";
+    pub const MINUTOS_VARIOS: Txt = Txt(["há {n} minutos", "{n} minutes ago"]);
     /// `tempo.horas_um`
-    pub const HORAS_UM: &str = "há 1 hora";
+    pub const HORAS_UM: Txt = Txt(["há 1 hora", "1 hour ago"]);
     /// `tempo.horas_varios`
-    pub const HORAS_VARIOS: &str = "há {n} horas";
+    pub const HORAS_VARIOS: Txt = Txt(["há {n} horas", "{n} hours ago"]);
     /// `tempo.ontem`
-    pub const ONTEM: &str = "ontem";
+    pub const ONTEM: Txt = Txt(["ontem", "yesterday"]);
     /// `tempo.dias_varios`
-    pub const DIAS_VARIOS: &str = "há {n} dias";
+    pub const DIAS_VARIOS: Txt = Txt(["há {n} dias", "{n} days ago"]);
 }
 
 pub mod timeline {
+    use super::Txt;
     /// `timeline.titulo`
-    pub const TITULO: &str = "Linha do tempo";
+    pub const TITULO: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
     /// `timeline.nova`
-    pub const NOVA: &str = "Nova animação";
+    pub const NOVA: Txt = Txt(["Nova animação", "Nova animação"]);
     /// `timeline.tocar`
-    pub const TOCAR: &str = "Tocar";
+    pub const TOCAR: Txt = Txt(["Tocar", "Tocar"]);
     /// `timeline.pausar`
-    pub const PAUSAR: &str = "Pausar";
+    pub const PAUSAR: Txt = Txt(["Pausar", "Pausar"]);
     /// `timeline.marcar`
-    pub const MARCAR: &str = "Marcar";
+    pub const MARCAR: Txt = Txt(["Marcar", "Marcar"]);
     /// `timeline.apagar_marca`
-    pub const APAGAR_MARCA: &str = "Apagar marca";
+    pub const APAGAR_MARCA: Txt = Txt(["Apagar marca", "Apagar marca"]);
     /// `timeline.vazia`
-    pub const VAZIA: &str = "Nenhuma animação nesta cena. Selecione um objeto e clique em Nova animação.";
+    pub const VAZIA: Txt = Txt(["Nenhuma animação nesta cena. Selecione um objeto e clique em Nova animação.", "Nenhuma animação nesta cena. Selecione um objeto e clique em Nova animação."]);
     /// `timeline.dica`
-    pub const DICA: &str = "Mexa no objeto e clique em Marcar para guardar como ele está neste segundo.";
+    pub const DICA: Txt = Txt(["Mexa no objeto e clique em Marcar para guardar como ele está neste segundo.", "Mexa no objeto e clique em Marcar para guardar como ele está neste segundo."]);
     /// `timeline.tempo`
-    pub const TEMPO: &str = "{s} s";
+    pub const TEMPO: Txt = Txt(["{s} s", "{s} s"]);
 }
 
 pub mod toast {
+    use super::Txt;
     /// `toast.projeto_aberto`
-    pub const PROJETO_ABERTO: &str = "{nome} aberto";
+    pub const PROJETO_ABERTO: Txt = Txt(["{nome} aberto", "{nome} opened"]);
     /// `toast.projeto_criado`
-    pub const PROJETO_CRIADO: &str = "{nome} criado. Conecte sua IA para começar.";
+    pub const PROJETO_CRIADO: Txt = Txt(["{nome} criado. Conecte sua IA para começar.", "{nome} created. Connect your AI to start."]);
     /// `toast.salvo`
-    pub const SALVO: &str = "Salvo";
+    pub const SALVO: Txt = Txt(["Salvo", "Saved"]);
     /// `toast.copiado`
-    pub const COPIADO: &str = "Copiado";
+    pub const COPIADO: Txt = Txt(["Copiado", "Copied"]);
     /// `toast.corrija_antes_de_jogar`
-    pub const CORRIJA_ANTES_DE_JOGAR: &str = "Corrija {n} problemas antes de jogar.";
+    pub const CORRIJA_ANTES_DE_JOGAR: Txt = Txt(["Corrija {n} problemas antes de jogar.", "Fix {n} problems before playing."]);
     /// `toast.erro_no_script`
-    pub const ERRO_NO_SCRIPT: &str = "Erro em {arquivo}, linha {l}";
+    pub const ERRO_NO_SCRIPT: Txt = Txt(["Erro em {arquivo}, linha {l}", "Error in {arquivo}, line {l}"]);
     /// `toast.ia_mudou_cena`
-    pub const IA_MUDOU_CENA: &str = "A IA {resumo}";
+    pub const IA_MUDOU_CENA: Txt = Txt(["A IA {resumo}", "The AI {resumo}"]);
     /// `toast.ia_mudou_script`
-    pub const IA_MUDOU_SCRIPT: &str = "A IA mudou {arquivo}";
+    pub const IA_MUDOU_SCRIPT: Txt = Txt(["A IA mudou {arquivo}", "The AI changed {arquivo}"]);
     /// `toast.excluido`
-    pub const EXCLUIDO: &str = "Excluído · Desfazer";
+    pub const EXCLUIDO: Txt = Txt(["Excluído · Desfazer", "Deleted · Undo"]);
     /// `toast.excluido_varios`
-    pub const EXCLUIDO_VARIOS: &str = "{nome} e mais {n} excluídos · Desfazer";
+    pub const EXCLUIDO_VARIOS: Txt = Txt(["{nome} e mais {n} excluídos · Desfazer", "{nome} and {n} more deleted · Undo"]);
     /// `toast.renomeou`
-    pub const RENOMEOU: &str = "\"{antigo}\" agora se chama \"{novo}\".";
+    pub const RENOMEOU: Txt = Txt(["\"{antigo}\" agora se chama \"{novo}\".", "\"{antigo}\" is now called \"{novo}\"."]);
     /// `toast.renomeou_scripts`
-    pub const RENOMEOU_SCRIPTS: &str = "\"{antigo}\" agora se chama \"{novo}\". Usado em: {scripts}.";
+    pub const RENOMEOU_SCRIPTS: Txt = Txt(["\"{antigo}\" agora se chama \"{novo}\". Usado em: {scripts}.", "\"{antigo}\" is now called \"{novo}\". Used in: {scripts}."]);
 }
 
 /// Todas as chaves com o texto, na ordem do catalogo. Usado pelo teste e pela paleta de comandos.
-pub const TODOS: &[(&str, &str)] = &[
+pub const TODOS: &[(&str, Txt)] = &[
     ("app.nome", app::NOME),
     ("app.slogan", app::SLOGAN),
     ("comum.cancelar", comum::CANCELAR),
@@ -3269,29 +3308,75 @@ pub const TODOS: &[(&str, &str)] = &[
 ];
 
 
+/// Idioma do editor: 0 = portugues, 1 = ingles. Muda na hora (Preferencias > Geral); nada roda por quadro.
+static IDIOMA: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+pub fn idioma() -> usize { IDIOMA.load(std::sync::atomic::Ordering::Relaxed) as usize }
+pub fn trocar_idioma(i: usize) { IDIOMA.store(i.min(1) as u8, std::sync::atomic::Ordering::Relaxed); }
+
+/// Um texto da interface em portugues e ingles. Vira `&str` sozinho (Deref) no idioma atual; onde precisa
+/// de `&'static str`, use `.get()`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Txt(pub [&'static str; 2]);
+impl Txt {
+    pub fn get(self) -> &'static str { self.0[idioma()] }
+    pub fn pt(self) -> &'static str { self.0[0] }
+}
+impl std::ops::Deref for Txt { type Target = str; fn deref(&self) -> &str { self.get() } }
+impl AsRef<str> for Txt { fn as_ref(&self) -> &str { self.get() } }
+impl std::fmt::Display for Txt { fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(self.get()) } }
+impl From<Txt> for String { fn from(t: Txt) -> String { t.get().into() } }
+impl From<Txt> for &'static str { fn from(t: Txt) -> &'static str { t.get() } }
+impl From<Txt> for bevy_egui::egui::WidgetText { fn from(t: Txt) -> Self { t.get().into() } }
+impl From<Txt> for bevy_egui::egui::RichText { fn from(t: Txt) -> Self { t.get().into() } }
+impl PartialEq<str> for Txt { fn eq(&self, o: &str) -> bool { self.get() == o } }
+impl PartialEq<&str> for Txt { fn eq(&self, o: &&str) -> bool { self.get() == *o } }
+impl PartialEq<Txt> for &str { fn eq(&self, o: &Txt) -> bool { *self == o.get() } }
+impl serde::Serialize for Txt { fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> { s.serialize_str(self.get()) } }
+
 /// Troca cada `{nome}` do texto pelo valor: `preencher(status::FPS, &[("n", &60)])`.
-pub fn preencher(texto: &str, valores: &[(&str, &dyn std::fmt::Display)]) -> String {
-    let mut t = texto.to_string();
+pub fn preencher(texto: impl AsRef<str>, valores: &[(&str, &dyn std::fmt::Display)]) -> String {
+    let mut t = texto.as_ref().to_string();
     for (k, v) in valores { t = t.replace(&format!("{{{k}}}"), &v.to_string()); }
     t
 }
 /// Escolhe a forma `_um` ou `_varios` pela quantidade.
-pub fn plural<'a>(n: usize, um: &'a str, varios: &'a str) -> &'a str { if n == 1 { um } else { varios } }
+pub fn plural<T>(n: usize, um: T, varios: T) -> T { if n == 1 { um } else { varios } }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn igual_ao_catalogo() {
-        let doc = include_str!("../../../../docs/TEXTOS.md");
-        let linhas: Vec<(String, String)> = doc.lines().filter_map(|l| {
+    fn catalogo(doc: &str) -> Vec<(String, String)> {
+        doc.lines().filter_map(|l| {
             let r = l.strip_prefix("| `")?;
             let (k, resto) = r.split_once("` | ")?;
             let t = resto.split(" |").next()?.trim().replace("\\n", "\n");
             k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.').then(|| (k.to_string(), t))
-        }).collect();
-        let gerado: Vec<(String, String)> = TODOS.iter().map(|(k, t)| (k.to_string(), t.to_string())).collect();
+        }).collect()
+    }
+    #[test]
+    fn igual_ao_catalogo() {
+        let linhas = catalogo(include_str!("../../../../docs/TEXTOS.md"));
+        let gerado: Vec<(String, String)> = TODOS.iter().map(|(k, t)| (k.to_string(), t.pt().to_string())).collect();
         assert_eq!(gerado, linhas, "docs/TEXTOS.md mudou: rode python3 crates/forja_editor/gerar_textos.py");
+    }
+    /// Ingles: so chaves que existem no portugues, as mesmas {variaveis} e nunca vazio; o que falta cai no
+    /// portugues.
+    #[test]
+    fn ingles_bate_com_o_portugues() {
+        let en = catalogo(include_str!("../../../../docs/TEXTOS_EN.md"));
+        let vars = |t: &str| { let mut v: Vec<String> = t.split('{').skip(1).filter_map(|x| x.split_once('}').map(|y| y.0.to_string())).collect(); v.sort(); v };
+        for (k, t) in &en {
+            let Some((_, pt)) = TODOS.iter().find(|(c, _)| c == k) else { panic!("{k} existe so no TEXTOS_EN.md") };
+            assert_eq!(vars(t), vars(pt.pt()), "{k}: as variaveis do ingles e do portugues sao diferentes");
+            assert_eq!(pt.0[1], t, "{k}: rode python3 crates/forja_editor/gerar_textos.py");
+        }
+        for (k, t) in TODOS { assert!(!t.0[0].is_empty() && !t.0[1].is_empty(), "{k} vazio"); }
+    }
+    /// Sem mexer no idioma global (os testes rodam juntos): cada texto guarda os dois idiomas.
+    #[test]
+    fn cada_texto_tem_os_dois_idiomas() {
+        assert_eq!(comum::CANCELAR.0, ["Cancelar", "Cancel"]);
+        assert_eq!(comum::CANCELAR.0[idioma()], comum::CANCELAR.get());
     }
     #[test]
     fn preenche_e_escolhe_plural() {

@@ -99,7 +99,7 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         st.view.touching = false;
         if ed.mode == Mode::Edit {
             let t = egui::Rect::from_center_size(rect.center(), egui::vec2(160.0, 40.0));
-            if ui.put(t, Button::new(textos::jogo::JOGAR_AQUI).icon(icons::PLAY).variant(Variant::Primary)).clicked() { ed.acts.push(Act::Play); }
+            if ui.put(t, Button::new(textos::jogo::JOGAR_AQUI.get()).icon(icons::PLAY).variant(Variant::Primary)).clicked() { ed.acts.push(Act::Play); }
         }
         return;
     }
@@ -128,7 +128,7 @@ fn stats(ui: &mut egui::Ui, area: egui::Rect, st: &mut Stage) {
 /// Ferramentas Mover, Girar e Escala flutuando no canto superior esquerdo da cena.
 fn tools(ui: &mut egui::Ui, rect: egui::Rect, ed: &mut Ed) {
     const ALL: [Tool; 3] = [Tool::Move, Tool::Rotate, Tool::Scale];
-    let opts = [(icons::MOVE, textos::cena::FERRAMENTA_MOVER, "W"), (icons::ROTATE, textos::cena::FERRAMENTA_GIRAR, "E"), (icons::SCALE, textos::cena::FERRAMENTA_ESCALA, "R")];
+    let opts = [(icons::MOVE, textos::cena::FERRAMENTA_MOVER.get(), "W"), (icons::ROTATE, textos::cena::FERRAMENTA_GIRAR.get(), "E"), (icons::SCALE, textos::cena::FERRAMENTA_ESCALA.get(), "R")];
     let mut i = ALL.iter().position(|t| *t == ed.tool).unwrap_or(0);
     egui::Area::new(ui.id().with("ferramentas")).fixed_pos(rect.left_top() + egui::vec2(space::S12, space::S12)).show(ui.ctx(), |ui| {
         ui.horizontal(|ui| {
@@ -137,7 +137,7 @@ fn tools(ui: &mut egui::Ui, rect: egui::Rect, ed: &mut Ed) {
             // Previa dos efeitos: so aparece quando a cena tem algum (particulas ou visual da camera).
             let any = ed.doc.as_ref().is_some_and(|d| d.scene.objects.iter().any(|o| o.components.particles.is_some() || o.components.visual.is_some()));
             if any {
-                let b = icon_button(egui_phosphor::regular::SPARKLE, textos::cena::PREVIA).variant(if ed.preview { Variant::Primary } else { Variant::Secondary });
+                let b = icon_button(egui_phosphor::regular::SPARKLE, textos::cena::PREVIA.get()).variant(if ed.preview { Variant::Primary } else { Variant::Secondary });
                 if ui.add(b).on_hover_text(textos::cena::PREVIA_DICA).clicked() { ed.preview = !ed.preview; }
             }
         });
@@ -150,7 +150,7 @@ fn ways(ui: &mut egui::Ui, rect: egui::Rect, ed: &Ed, st: &mut Stage) {
     let at = rect.left_top() + egui::vec2(space::S12, space::S12 + if ed.mode == Mode::Edit { size::CONTROL_MD + space::S12 } else { 0.0 });
     if any {
         egui::Area::new(ui.id().with("caminhos")).fixed_pos(at).show(ui.ctx(), |ui| {
-            let b = icon_button(egui_phosphor::regular::PATH, textos::cena::VER_CAMINHOS).variant(if st.view.ways { Variant::Primary } else { Variant::Secondary });
+            let b = icon_button(egui_phosphor::regular::PATH, textos::cena::VER_CAMINHOS.get()).variant(if st.view.ways { Variant::Primary } else { Variant::Secondary });
             if ui.add(b).clicked() { st.view.ways = !st.view.ways; }
         });
     }
@@ -158,7 +158,7 @@ fn ways(ui: &mut egui::Ui, rect: egui::Rect, ed: &Ed, st: &mut Stage) {
     if st.ways.on != on { st.ways.on = on; ui.ctx().request_repaint(); }
     // So pede quadros enquanto calcula; pronto, a cena volta a ficar parada.
     if on && st.ways.busy {
-        pill(ui.painter(), at + egui::vec2(size::CONTROL_MD + space::S12, 0.0), Align2::LEFT_TOP, textos::cena::CALCULANDO_CAMINHOS, &mut vec![]);
+        pill(ui.painter(), at + egui::vec2(size::CONTROL_MD + space::S12, 0.0), Align2::LEFT_TOP, textos::cena::CALCULANDO_CAMINHOS.get(), &mut vec![]);
         ui.ctx().request_repaint();
     }
 }
@@ -289,7 +289,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let f = ui.input(|i| i.key_pressed(egui::Key::F)) && !ui.ctx().egui_wants_keyboard_input();
     if (f || r.double_clicked()) && let Some((_, _, g)) = &sel { st.view.target = g.translation(); st.view.dist = st.view.dist.min(14.0); }
     orientation_gizmo(ui, rect, &mut st.view);
-    pill(&p, rect.left_bottom() + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_NAVEGACAO, &mut vec![]);
+    pill(&p, rect.left_bottom() + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_NAVEGACAO.get(), &mut vec![]);
     if ed.mode == Mode::Edit { tools(ui, rect, ed); }
     ways(ui, rect, ed, st);
     look_through(ui, rect, ed, st);
@@ -314,7 +314,7 @@ fn rail(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &
         hot |= near;
         p.circle(q, if near || picked.is_some() { 8.0 } else { 6.5 }, tk::BG_ELEVATED, Stroke::new(2.0, if picked.is_some() { tk::WARNING } else { col }));
         p.text(q, Align2::CENTER_CENTER, (i + 1).to_string(), FontId::proportional(tt::CAPTION), tk::TEXT_PRIMARY);
-        if i == 0 { pill(p, q + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_TRILHO, &mut vec![]); }
+        if i == 0 { pill(p, q + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_TRILHO.get(), &mut vec![]); }
         if ed.mode == Mode::Edit && r.drag_started_by(egui::PointerButton::Primary) && ui.input(|x| x.pointer.press_origin()).is_some_and(|m| m.distance(q) < 9.0) {
             st.view.rail = Some(RailPick { id: id.clone(), idx: i, at: w });
         }
@@ -366,7 +366,7 @@ fn look_through(ui: &mut egui::Ui, rect: egui::Rect, ed: &Ed, st: &mut Stage) {
     let Some(g) = ed.selected.as_ref().and_then(|s| st.index.0.get(s)).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return };
     let at = rect.right_bottom() + egui::vec2(-space::S12, -space::S12 - size::CONTROL_MD - space::S12);
     egui::Area::new(ui.id().with("ver_pela_camera")).pivot(Align2::RIGHT_BOTTOM).fixed_pos(at).show(ui.ctx(), |ui| {
-        if ui.add(icon_button(egui_phosphor::regular::VIDEO_CAMERA, textos::cena::VER_PELA_CAMERA).variant(Variant::Secondary)).clicked() {
+        if ui.add(icon_button(egui_phosphor::regular::VIDEO_CAMERA, textos::cena::VER_PELA_CAMERA.get()).variant(Variant::Secondary)).clicked() {
             let (yaw, pitch, _) = g.rotation().to_euler(EulerRot::YXZ);
             let d = 8.0;
             (st.view.yaw, st.view.pitch) = (yaw, (-pitch).clamp(-PITCH_MAX, PITCH_MAX));

@@ -24,6 +24,8 @@ use panels::viewport;
 fn main() {
     session::START.get_or_init(std::time::Instant::now);
     forja_runtime::thrift::lean();
+    // Idioma da interface escolhido nas Preferencias (~/.forja/prefs.json).
+    panels::prefs::load();
     let mut ed = Ed::default();
     if let Some(p) = std::env::args().nth(1).filter(|a| !a.starts_with('-')) { ed.acts.push(Act::Open(p.into())); }
     // Suite bench do selftest: sem teto da tela (vsync) e com o medidor por fase (perf).

@@ -13,13 +13,13 @@ pub fn title(c: &str) -> &str {
     match c {
         "mesh" => "Forma 3D", "model" => "Modelo 3D", "sprite" => "Imagem 2D", "light" => "Luz", "camera" => "Câmera", "rigidbody" => "Corpo físico",
         "collider" => "Colisão", "script" => "Script", "audio" => "Som", "particles" => "Partículas", "trail" => "Rastro", "text" => "Texto na tela", "button" => "Botão na tela",
-        "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", "joint" => "Junta", _ => NAMES.get(format!("comp.{c}").as_str()).copied().unwrap_or(c),
+        "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", "joint" => "Junta", _ => NAMES.get(format!("comp.{c}").as_str()).map_or(c, |t| t.get()),
     }
 }
 /// Nomes de campos e opcoes vem do catalogo (docs/TEXTOS.md): `campo.<nome>` e `opcao.<valor>`.
-static NAMES: LazyLock<std::collections::HashMap<&str, &str>> = LazyLock::new(|| crate::ds::textos::TODOS.iter().copied().collect());
-fn label(f: &str) -> &str { NAMES.get(format!("campo.{f}").as_str()).copied().unwrap_or(f) }
-fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).copied().unwrap_or(o) }
+static NAMES: LazyLock<std::collections::HashMap<&str, crate::ds::textos::Txt>> = LazyLock::new(|| crate::ds::textos::TODOS.iter().copied().collect());
+fn label(f: &str) -> &str { NAMES.get(format!("campo.{f}").as_str()).map_or(f, |t| t.get()) }
+fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).map_or(o, |t| t.get()) }
 /// `anchor` e um canto da tela nos componentes de interface e um ponto do objeto na junta.
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
@@ -152,8 +152,8 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     let id = egui::Id::new(PREVIEW_ONE);
     let mut on = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     row(ui, |ui| {
-        name(ui, crate::ds::textos::insp::PREVIA_OBJETO).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA);
-        if ui.add(Switch::new(&mut on, crate::ds::textos::insp::PREVIA_OBJETO)).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA).changed() { ui.data_mut(|d| d.insert_temp(id, on)); }
+        name(ui, crate::ds::textos::insp::PREVIA_OBJETO.get()).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA);
+        if ui.add(Switch::new(&mut on, crate::ds::textos::insp::PREVIA_OBJETO.get())).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA).changed() { ui.data_mut(|d| d.insert_temp(id, on)); }
     });
     let mut ch = fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| PARTICLES_SHOWN.contains(&k));
     egui::CollapsingHeader::new(RichText::new(crate::ds::textos::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("particulas-avancado").show(ui, |ui| {
@@ -191,7 +191,7 @@ fn visual(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     let presets = choices(s, "preset");
     let custom = cur.customized();
     let mut opts: Vec<(&str, &str)> = presets.iter().map(|p| (p.as_str(), option(p))).collect();
-    if custom { opts.insert(0, ("", crate::ds::textos::insp::ESTILO_MUDADO)); }
+    if custom { opts.insert(0, ("", crate::ds::textos::insp::ESTILO_MUDADO.get())); }
     let mut pick = if custom { String::new() } else { serde_json::to_value(cur.preset).ok().and_then(|x| x.as_str().map(String::from)).unwrap_or_default() };
     let picked = row(ui, |ui| {
         name(ui, label("preset")).on_hover_text(crate::ds::textos::insp::ESTILO_DICA);
@@ -460,9 +460,9 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
                     else if objects { f.objects.iter().map(|o| o.id.clone()).collect() }
                     else { f.files.iter().filter(|p| exts.iter().any(|e| p.rsplit_once('.').is_some_and(|(_, x)| x == *e))).cloned().collect() }
                 };
-                let empty = if name == "object" { insp::RODAS_DICA } else if objects { insp::NENHUM_OBJETO } else { insp::NENHUM_ARQUIVO };
-                let ch = Picker::new(egui::Id::new((owner, name)), &mut cur, list).placeholder(comum::ESCOLHER).empty(empty).no_match(insp::SEM_RESULTADO)
-                    .hint(if objects { hier::BUSCAR } else { insp::BUSCAR_ARQUIVO }).file(!objects).width(w).show(ui).changed();
+                let empty = if name == "object" { insp::RODAS_DICA.get() } else if objects { insp::NENHUM_OBJETO.get() } else { insp::NENHUM_ARQUIVO.get() };
+                let ch = Picker::new(egui::Id::new((owner, name)), &mut cur, list).placeholder(comum::ESCOLHER.get()).empty(empty).no_match(insp::SEM_RESULTADO.get())
+                    .hint(if objects { hier::BUSCAR.get() } else { insp::BUSCAR_ARQUIVO.get() }).file(!objects).width(w).show(ui).changed();
                 if ch { *x = json!(cur); }
                 return ch;
             }
@@ -528,10 +528,10 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     ui.add_space(space::S6);
     ui.style_mut().drag_value_text_style = egui::TextStyle::Monospace;
     let note = |ui: &mut Ui, t: &str| { ui.label(RichText::new(t).size(text::SMALL).color(color::WARNING)); ui.add_space(space::S8); };
-    if ed.live.elsewhere { note(ui, crate::ds::textos::ao_vivo::OUTRA_CENA); }
+    if ed.live.elsewhere { note(ui, crate::ds::textos::ao_vivo::OUTRA_CENA.get()); }
     let born = ed.born().is_some();
     if born {
-        note(ui, crate::ds::textos::ao_vivo::CRIADO_AVISO);
+        note(ui, crate::ds::textos::ao_vivo::CRIADO_AVISO.get());
         if ui.button(crate::ds::textos::ao_vivo::VER_MOLDE).clicked() { ed.selected = ed.selected.take().and_then(|s| s.split('#').next().map(Into::into)); return; }
     }
     let d = ed.doc.as_ref().unwrap();
