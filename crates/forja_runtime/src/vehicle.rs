@@ -147,7 +147,7 @@ pub fn attach(world: &mut World, e: Entity, car: &str, def: &core::Vehicle) {
         let o = objs.iter().find(|o| o.id == w.object)?;
         let id = if car.contains('#') { format!("{car}/{}", w.object) } else { w.object.clone() };
         let r = w.radius.unwrap_or(def.wheel_radius);
-        Some(Wheel { id, pos: o.position.into(), base: spawn::rotation(o.rotation), steer: w.steer, drive: w.drive, rear: false, spin: 0.0, want: r, r, width: w.width, camber: w.camber, offset: w.spread, pressure: 1.0, grip: w.grip, brake: 0.0, look: None,
+        Some(Wheel { id, pos: o.position.into(), base: spawn::rotation(o.rotation), steer: w.steer, drive: w.drive, rear: false, spin: 0.0, want: r, r, width: w.width, camber: w.camber, offset: w.wheel_offset, pressure: 1.0, grip: w.grip, brake: 0.0, look: None,
             hz: w.suspension_hz, damping: w.suspension_damping, travel: w.suspension_travel, turn: w.steer_angle, seen: default() })
     }).collect();
     let middle = wheels.iter().map(|w| w.pos.z).sum::<f32>() / wheels.len().max(1) as f32;

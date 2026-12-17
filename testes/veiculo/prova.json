@@ -1,0 +1,22 @@
+{
+ "scene": "main",
+ "frames": 900,
+ "seed": 1,
+ "track": ["carro", "porta"],
+ "expect": [
+  "get_var(\"virou\") == false",
+  "get_var(\"pulo\") < 0.5",
+  "position(\"carro\").y > get_var(\"altura\") + 0.04 && position(\"carro\").y < get_var(\"altura\") + 0.12",
+  "get_var(\"depois\") > get_var(\"antes\") + 5.0",
+  "get_var(\"pisou\") == true",
+  "get_var(\"patina\") > 0.5",
+  "get_var(\"longe\") < 5.2 && get_var(\"perto\") > 3.0",
+  "get_var(\"caiu\") == ()",
+  "get_var(\"inclina\") < -8.0 && get_var(\"inclina\") > -46.0",
+  "(rotation(\"porta\").y + 100.0).abs() < 8.0",
+  "(position(\"porta\").x - 5.4).abs() < 0.1 && (position(\"porta\").y - 1.0).abs() < 0.1",
+  "(get_var(\"tampa_y\") - 2.05).abs() < 0.02",
+  "get_var(\"tampa_giro\") < -60.0",
+  "position(get_var(\"tampa\")).y < 0.5"
+ ]
+}

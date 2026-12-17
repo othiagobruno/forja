@@ -364,6 +364,11 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.rpm` | Giro do motor | Veículo: parado e no limite, por minuto |
 | `campo.engine_curve` | Curva do motor | Veículo: pontos de giro e força, de 0 a 1 |
 | `campo.camber` | Cambagem | Carro, por roda, em graus; negativo = topo para dentro |
+| `campo.steer_angle` | Giro da roda | Carro, por roda, em graus; vazio = o do veículo, negativo = lado contrário |
+| `campo.wheel_offset` | Afastamento | Carro, por roda, em metros |
+| `comp.model_part` | Parte do modelo | uma peça do modelo 3D de outro objeto (porta, tampa) que vira objeto |
+| `campo.of` | Do objeto | Parte do modelo: quem tem o modelo 3D |
+| `campo.part` | Peça | Parte do modelo: nome da peça no arquivo 3D |
 | `campo.to` | Preso em | Junta |
 | `campo.anchor_junta` | Ponto preso | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface); antes "Ponto de encaixe" (não cabia em 96 px) |
 | `campo.to_anchor` | Ponto no outro | Junta; hoje "Ponto no outro"; antes "Encaixe no outro objeto" (não cabia em 96 px) |
