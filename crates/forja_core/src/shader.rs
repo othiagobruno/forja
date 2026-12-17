@@ -48,7 +48,7 @@ impl Kind {
         Some(match s { "float" | "f32" => Kind::Float, "color" => Kind::Color, "vec2" => Kind::Vec2, "vec3" => Kind::Vec3, "vec4" => Kind::Vec4, _ => return None })
     }
     /// Quantos numeros o valor tem.
-    pub fn len(self) -> usize { match self { Kind::Float => 1, Kind::Vec2 => 2, Kind::Vec3 => 3, Kind::Color | Kind::Vec4 => 4 } }
+    pub fn count(self) -> usize { match self { Kind::Float => 1, Kind::Vec2 => 2, Kind::Vec3 => 3, Kind::Color | Kind::Vec4 => 4 } }
     fn wgsl(self) -> &'static str { match self { Kind::Float => "f32", Kind::Vec2 => "vec2<f32>", Kind::Vec3 => "vec3<f32>", Kind::Color | Kind::Vec4 => "vec4<f32>" } }
     fn swizzle(self) -> &'static str { match self { Kind::Float => ".x", Kind::Vec2 => ".xy", Kind::Vec3 => ".xyz", Kind::Color | Kind::Vec4 => "" } }
 }
@@ -141,8 +141,8 @@ pub fn header(src: &str) -> Result<Header, Error> {
             Value::from(c)
         } else {
             let mut v = vec![];
-            for _ in 0..kind.len() {
-                let w = words.next().ok_or_else(|| bad(&format!("{kind_word} precisa de {} numero(s) no padrao", kind.len())))?;
+            for _ in 0..kind.count() {
+                let w = words.next().ok_or_else(|| bad(&format!("{kind_word} precisa de {} numero(s) no padrao", kind.count())))?;
                 v.push(w.trim_end_matches(',').parse::<f32>().map_err(|_| bad(&format!("'{w}' nao e numero")))?);
             }
             if kind == Kind::Float { Value::from(v[0]) } else { Value::from(v) }
@@ -173,14 +173,14 @@ pub fn pack(kind: Kind, v: &Value) -> Result<[f32; 4], String> {
         }
         (Kind::Float, Value::Number(n)) => Ok([n.as_f64().unwrap_or(0.0) as f32, 0.0, 0.0, 0.0]),
         (Kind::Float, Value::Bool(b)) => Ok([if *b { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0]),
-        (k, Value::Array(a)) if k != Kind::Float && (a.len() == k.len() || (k == Kind::Color && a.len() == 3)) => {
+        (k, Value::Array(a)) if k != Kind::Float && (a.len() == k.count() || (k == Kind::Color && a.len() == 3)) => {
             let mut out = [0.0, 0.0, 0.0, 1.0];
             for (i, x) in a.iter().enumerate() { out[i] = x.as_f64().ok_or_else(|| format!("'{x}' nao e numero"))? as f32; }
             Ok(out)
         }
         (Kind::Float, _) => Err(format!("esperava um numero, veio {v}")),
         (Kind::Color, _) => Err(format!("esperava uma cor #rrggbb, veio {v}")),
-        (k, _) => Err(format!("esperava uma lista com {} numeros, veio {v}", k.len())),
+        (k, _) => Err(format!("esperava uma lista com {} numeros, veio {v}", k.count())),
     }
 }
 
