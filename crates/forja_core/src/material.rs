@@ -65,7 +65,7 @@ impl Materials {
     pub fn for_part(&self, names: &[&str]) -> Option<MaterialSpec> {
         let folded: Vec<String> = names.iter().filter(|n| !n.is_empty()).map(|n| crate::visual::fold(n)).collect();
         let all = self.0.get("*");
-        let own = self.0.iter().find(|(k, _)| k.as_str() != "*" && { let k = crate::visual::fold(k); folded.iter().any(|n| *n == k) }).map(|(_, v)| v);
+        let own = self.0.iter().find(|(k, _)| k.as_str() != "*" && { let k = crate::visual::fold(k); folded.contains(&k) }).map(|(_, v)| v);
         match (all, own) {
             (None, None) => None,
             (Some(a), None) => Some(a.clone()),
