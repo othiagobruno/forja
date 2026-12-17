@@ -27,6 +27,8 @@ android {
             if (System.getenv('FORJA_KEYSTORE')) { signingConfig signingConfigs.upload }
         }
     }
+    // Pacotes extras de arquivos (android.asset_packs), so no AAB
+    __ASSET_PACKS__
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

@@ -147,6 +147,8 @@ pub struct Device {
     pub root: Option<PathBuf>,
     /// Ate quando a ultima vibracao dura (segundos do jogo): vibrar a cada quadro nao enfileira pedidos.
     busy_until: f32,
+    /// Pacotes extras do forja.json (android.asset_packs): nome e entrega.
+    pub packs: Vec<(String, crate::core::native::PackMode)>,
     /// A linha de fundo deste jogo, criada no primeiro pedido.
     link: Option<(Sender<Job>, Receiver<Done>)>,
 }

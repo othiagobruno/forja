@@ -58,6 +58,16 @@ pub fn android_manifest(p: &Project, has_icons: bool, share: bool, alarm: bool) 
     out
 }
 
+/// `assetPacks` do app/build.gradle: os modulos dos pacotes extras (gerados por `asset_pack_gradle`).
+fn asset_packs(packs: &[forja_core::native::AssetPack]) -> String {
+    if packs.is_empty() { return String::new(); }
+    format!("    assetPacks = [{}]\n", packs.iter().map(|p| format!("\":{}\"", p.name)).collect::<Vec<_>>().join(", "))
+}
+/// build.gradle do modulo de um pacote extra (templates/asset-pack.gradle, com os nomes da Play).
+pub fn asset_pack_gradle(p: &forja_core::native::AssetPack) -> String {
+    include_str!("../../../templates/asset-pack.gradle").replace("__PACK__", &p.name).replace("__MODE__", p.mode.gradle())
+}
+
 /// Troca as marcas do app/build.gradle do modelo: versoes do Android, arquiteturas e bibliotecas.
 pub fn android_gradle(template: &str, p: &Project, code: u32) -> String {
     let a = &p.android;
@@ -66,6 +76,7 @@ pub fn android_gradle(template: &str, p: &Project, code: u32) -> String {
     template.replace("__ID__", &p.bundle_id).replace("__VERSION_CODE__", &code.to_string()).replace("__VERSION__", &p.version)
         .replace("__MIN_SDK__", &a.min_sdk.to_string()).replace("__TARGET_SDK__", &a.target_sdk.to_string())
         .replace("__ABIS__", &abis).replace("    __DEPENDENCIES__\n", &deps)
+        .replace("    __ASSET_PACKS__\n", &asset_packs(&a.asset_packs))
 }
 
 /// Recursos gerados: nome (e por idioma), tela acesa, tema e tela de abertura.
@@ -215,6 +226,18 @@ mod tests {
         p
     }
 
+    #[test]
+    fn pacotes_extras_no_gradle() {
+        use forja_core::native::{AssetPack, PackMode};
+        let mut p = jogo();
+        let t = "android {\n    __ASSET_PACKS__\n    compileOptions {}\n}\n    __DEPENDENCIES__\n";
+        assert!(!android_gradle(t, &p, 1).contains("assetPacks"), "sem pacote, nada");
+        p.android.asset_packs = vec![AssetPack { name: "cenario_2".into(), folders: vec!["models/cidade".into()], mode: PackMode::InstallTime },
+            AssetPack { name: "musicas".into(), folders: vec!["sounds/musicas".into()], mode: PackMode::InstallTime }];
+        assert!(android_gradle(t, &p, 1).contains("    assetPacks = [\":cenario_2\", \":musicas\"]\n"));
+        let m = asset_pack_gradle(&p.android.asset_packs[0]);
+        assert!(m.contains("id 'com.android.asset-pack'") && m.contains("packName = \"cenario_2\"") && m.contains("Type = \"install-time\"") && !m.contains("__"), "{m}");
+    }
     #[test]
     fn manifesto_com_tudo_e_escapado() {
         let m = android_manifest(&jogo(), true, false, false);
