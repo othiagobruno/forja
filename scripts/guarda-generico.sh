@@ -1,20 +1,23 @@
 #!/bin/sh
 # Guarda da engine generica (AGENTS.md): acusa nome ou regra de um jogo especifico no repositorio
-# (crates/, projects/, scripts/, tests/, testes/). O Forja serve para qualquer jogo; o que e de um jogo so fica no projeto dele.
+# inteiro (codigo, docs, README, skills, testes, scripts). O Forja serve para qualquer jogo; o que e de um jogo so fica no projeto dele.
 #
 # Uso: scripts/guarda-generico.sh        resumo por arquivo
 #      scripts/guarda-generico.sh -v     cada linha encontrada
-# Modo aviso por padrao (sai 0). Com GUARDA_ESTRITO=1 falha quando acha algo. Quando as conversoes do TCR.md
+# Modo aviso por padrao (sai 0). Com GUARDA_ESTRITO=1 falha quando acha algo. Quando as conversoes de docs/PECAS_GENERICAS.md
 # terminarem, troque o padrao abaixo para 1 e o check.sh passa a barrar.
 # Excecoes (caminhos fora da busca): scripts/guarda-generico.excecoes, um pathspec do git por linha.
 cd "$(dirname "$0")/.." || exit 1
 ESTRITO="${GUARDA_ESTRITO:-0}"
 
+# Nomes de jogos que ja estiveram aqui, codificados para o nome nao voltar ao repositorio pelo proprio guarda.
+NOMES=$(printf '%s' 'YnJ1bm9nYW1lc3xicnVub19nYW1lc3xzaGVsZlsgX10/cG9wfGlsaGEgZGFzIG1vZWRhc3xjb2luWyBfXT9pc2xhbmR8Y2Fycm9zIHJlYmFpeGFkb3M=' | base64 -d)
+SIGLA=$(printf '%s' 'dGNy' | base64 -d)
 # Pedacos de palavra: pegam tambem NeonGlow, set_neon, flat_tire, camera_hood...
-PEDACOS='nitro|neon|lataria|garagem|minimap|photo_?mode|modo[ _]foto|insulfilm|livery|rebaixad|flat_?tire|pneu[ _]furado|selo_preco|cartao_item|barra_xp|far[oó]is|farol|headlight|taillight'
+PEDACOS='nitro|neon|lataria|garagem|minimap|photo_?mode|modo[ _]foto|insulfilm|livery|rebaixad|flat_?tire|pneu[ _]furado|selo_preco|cartao_item|barra_xp|far(o|ó)is|farol|headlight|taillight|persegui(c|ç)'"|$NOMES"
 # Palavras inteiras: curtas demais para buscar como pedaco ("xp" esta em "expand").
 # "loja" fica de fora: no codigo quer dizer publicar na App Store ou no Google Play.
-PALAVRAS='xp|tcr|hood|r[aá]dio|drift|tr[aâ]nsito|traffic'
+PALAVRAS='xp|'"$SIGLA"'|hood|r(a|á)dio|drift|tr(a|â)nsito|traffic|parque|ilha'
 
 EXC=""
 if [ -f scripts/guarda-generico.excecoes ]; then
@@ -22,8 +25,8 @@ if [ -f scripts/guarda-generico.excecoes ]; then
 fi
 # shellcheck disable=SC2086
 achados=$( {
-  git grep --untracked -I -i -n -E "$PEDACOS" -- crates projects scripts tests testes ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
-  git grep --untracked -I -i -n -w -E "$PALAVRAS" -- crates projects scripts tests testes ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
+  git grep --untracked -I -i -n -E "$PEDACOS" -- . ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
+  git grep --untracked -I -i -n -w -E "$PALAVRAS" -- . ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
 } 2>/dev/null | sort -u -t: -k1,1 -k2,2n)
 
 if [ -z "$achados" ]; then
@@ -32,7 +35,7 @@ if [ -z "$achados" ]; then
 fi
 
 arquivos=$(printf '%s\n' "$achados" | cut -d: -f1 | sort -u | wc -l | tr -d ' ')
-modo="aviso; vira erro quando as conversoes do TCR.md terminarem"
+modo="aviso; vira erro quando as conversoes de docs/PECAS_GENERICAS.md terminarem"
 [ "$ESTRITO" = 1 ] && modo="erro"
 echo "== guarda generico ($modo): $arquivos arquivos com nome de jogo especifico (AGENTS.md)"
 if [ "$1" = "-v" ]; then
