@@ -8,6 +8,7 @@ pub mod lang;
 pub mod live;
 pub mod merge;
 pub mod native;
+pub mod services;
 pub mod ops;
 pub mod particles;
 pub mod project;
@@ -69,6 +70,10 @@ pub struct Project {
     /// Ajustes do app de iPhone (versao minima, aparelhos, permissoes, Info.plist...)
     #[serde(default, skip_serializing_if = "native::Ios::is_default")]
     pub ios: native::Ios,
+    /// Servicos do celular: Firebase (Analytics, Crashlytics, Remote Config, mensagens), AdMob, compras no app,
+    /// login e notificacoes (docs/SERVICOS_MOBILE.md)
+    #[serde(default, skip_serializing_if = "services::Services::is_default")]
+    pub services: services::Services,
 }
 fn version() -> String { "0.1.0".into() }
 fn pt() -> String { "pt".into() }

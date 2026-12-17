@@ -82,13 +82,14 @@ pub fn check(root: &Path, p: &Project) -> Vec<Issue> {
         }
     }
     v.extend(crate::native::check(root, p.splash.as_ref(), &p.names, &p.android, &p.ios));
+    v.extend(crate::services::check(root, &p.services));
     v
 }
 
 /// Muda campos do `forja.json` (merge: so os campos enviados; `icon: null` tira o icone).
 /// Nada e gravado se algum campo ficar invalido.
 pub fn update(root: &Path, patch: &Map<String, Value>) -> Result<Project, Vec<Issue>> {
-    let fail = |m: String| vec![issue("forja.json", m, "Confira o nome dos campos: name, bundle_id, version, orientation, start_scene, icon, main_language, splash, names, android, ios")];
+    let fail = |m: String| vec![issue("forja.json", m, "Confira o nome dos campos: name, bundle_id, version, orientation, start_scene, icon, main_language, splash, names, android, ios, services (firebase, remote_defaults, admob, store, login, push)")];
     let p = ops::load_project(root).map_err(fail)?;
     let mut v = serde_json::to_value(&p).map_err(|e| fail(e.to_string()))?;
     for (k, x) in patch { if x.is_null() { v.as_object_mut().unwrap().remove(k); } else { v[k] = x.clone(); } }

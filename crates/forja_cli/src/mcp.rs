@@ -88,7 +88,7 @@ struct CiSetup {
 }
 #[derive(Deserialize, JsonSchema)]
 struct ProjectSet {
-    /// Campos a mudar: name, bundle_id, version (como 1.2.3), orientation (portrait ou landscape), start_scene, icon (PNG quadrado dentro do projeto; null tira), main_language (idioma base, como pt), splash ({color, image}), names (nome por idioma), android e ios (ajustes nativos; veja guide('app'))
+    /// Campos a mudar: name, bundle_id, version (como 1.2.3), orientation (portrait ou landscape), start_scene, icon (PNG quadrado dentro do projeto; null tira), main_language (idioma base, como pt), splash ({color, image}), names (nome por idioma), android e ios (ajustes nativos; veja guide('app')), services (firebase, remote_defaults, admob, store, login, push)
     changes: serde_json::Map<String, Value>,
 }
 #[derive(Deserialize, JsonSchema)]
