@@ -6,7 +6,7 @@ use std::{collections::{BTreeMap, BTreeSet, HashSet}, sync::{Arc, Mutex}};
 type R<T> = Result<T, Box<EvalAltResult>>;
 
 #[derive(Clone, Default)]
-pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, grounded: bool, tags: Vec<String>, parent: Option<Transform> }
+pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, grounded: bool, tags: Vec<String>, parent: Option<Transform>, anim: Option<String> }
 impl State {
     /// No mundo, mesmo que o objeto seja filho de outro.
     fn at(&self) -> Vec3 { self.parent.map_or(self.pos, |p| p.transform_point(self.pos)) }
@@ -18,7 +18,7 @@ enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Sound(String, f32),
     Drive(String, Vec3), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
-    Tween(String, tween::Kind, Vec3, f32, tween::Ease), Stop(String), Trail(String, bool),
+    Tween(String, tween::Kind, Vec3, f32, tween::Ease), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool),
 }
 /// Estado partilhado entre o motor e as funcoes de script.
 #[derive(Default)]
@@ -40,6 +40,8 @@ pub struct Shared {
     pub logs: Vec<String>,
     pub errors: Vec<String>,
     pub sounds: Vec<String>,
+    /// Animacoes que terminaram: objeto e nome.
+    pub ended: Vec<(String, String)>,
     pub contacts: usize,
     pub bot_axes: BTreeMap<String, Vec2>,
     pub bot_held: BTreeSet<String>,
@@ -54,6 +56,13 @@ impl Shared {
         ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
     }
     fn obj(&mut self, id: &str) -> R<&mut State> { self.objs.get_mut(id).ok_or_else(|| format!("objeto '{id}' nao existe").into()) }
+    fn animate(&mut self, id: &str, name: &str, fade: f32, once: bool) -> R<()> {
+        let o = self.obj(id)?;
+        if o.anim.is_none() { return Err(format!("'{id}' nao tem model nem sprite para animar").into()); }
+        o.anim = Some(name.into());
+        self.cmds.push(Cmd::Anim(id.into(), name.into(), fade, once));
+        Ok(())
+    }
     /// Lista de chamadas do script atual, depois de conferir que a funcao existe nele.
     fn timers(&mut self, f: &str) -> R<&mut Vec<Timer>> {
         let Some((id, ast)) = &self.current else { return Err("after e every so funcionam dentro de um script".into()) };
@@ -62,7 +71,7 @@ impl Shared {
         if v.len() >= 100 { return Err("mais de 100 chamadas marcadas no mesmo objeto; after dentro de on_update marca uma nova a cada passo".into()); }
         Ok(v)
     }
-    fn error(&mut self, m: String) { if !self.errors.contains(&m) && self.errors.len() < 100 { bevy::log::error!("{m}"); self.errors.push(m); } }
+    pub fn error(&mut self, m: String) { if !self.errors.contains(&m) && self.errors.len() < 100 { bevy::log::error!("{m}"); self.errors.push(m); } }
 }
 
 struct Inst { id: String, path: String, ast: Arc<AST>, this: Dynamic, started: bool }
@@ -75,7 +84,7 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
-    with(world, |s| { s.objs.clear(); s.cmds.clear(); s.templates.clear(); s.timers.clear(); });
+    with(world, |s| { s.objs.clear(); s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -213,6 +222,15 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_visible", |s, id: &str, v: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Visible(id.into(), v)); Ok(()) });
     f!("emit", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Emit(id.into(), n.clamp(0, 500) as u32)); Ok(()) });
     f!("set_trail", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Trail(id.into(), on)); Ok(()) });
+    macro_rules! anim { ($name:literal, $once:literal) => {
+        f!($name, |s, id: &str, a: &str| -> () { s.animate(id, a, anim::FADE, $once) });
+        f!($name, |s, id: &str, a: &str, secs: Dynamic| -> () { s.animate(id, a, num(&secs)?, $once) });
+    }; }
+    anim!("play_animation", false);
+    anim!("play_once", true);
+    f!("set_animation_speed", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::AnimSpeed(id.into(), num(&v)?)); Ok(()) });
+    f!("animation", |s, id: &str| -> String { Ok(s.obj(id)?.anim.clone().unwrap_or_default()) });
+    f!("set_flip", |s, id: &str, x: bool, y: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Flip(id.into(), x, y)); Ok(()) });
     f!("play_sound", |s, p: &str| -> () { s.cmds.push(Cmd::Sound(p.into(), 1.0)); Ok(()) });
     f!("play_sound", |s, p: &str, v: Dynamic| -> () { s.cmds.push(Cmd::Sound(p.into(), num(&v)?)); Ok(()) });
     f!("axis", |s, a: &str| -> Map { Ok(map2(s.axes.get(a).copied().unwrap_or_default())) });
@@ -365,13 +383,13 @@ fn ground(q: Query<Feet, With<RigidBody>>, space: SpatialQuery, sensors: Query<(
 
 fn snapshot(world: &mut World) {
     let sh = world.resource::<Scripts>().shared.clone();
-    let mut q = world.query::<(&Obj, &Transform, Option<&LinearVelocity>, Option<&ChildOf>)>();
+    let mut q = world.query::<(&Obj, &Transform, Option<&LinearVelocity>, Option<&ChildOf>, Option<&anim::Anim>)>();
     let mut s = sh.lock().unwrap();
     let mut old = std::mem::take(&mut s.objs);
-    for (o, t, v, up) in q.iter(world) {
+    for (o, t, v, up, an) in q.iter(world) {
         let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ);
         let grounded = old.remove(&o.def.id).is_some_and(|p| p.grounded);
-        s.objs.insert(o.def.id.clone(), State { pos: t.translation, rot: Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, scale: t.scale, vel: v.map(|v| v.0).unwrap_or_default(), grounded, tags: o.def.tags.clone(), parent: up.map(|p| joint::pose(world, p.parent())) });
+        s.objs.insert(o.def.id.clone(), State { pos: t.translation, rot: Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, scale: t.scale, vel: v.map(|v| v.0).unwrap_or_default(), grounded, tags: o.def.tags.clone(), parent: up.map(|p| joint::pose(world, p.parent())), anim: an.map(|a| a.name.clone()) });
     }
     s.time += world.resource::<Time<Fixed>>().timestep().as_secs_f32();
     if s.templates.is_empty() && let Some(c) = &world.resource::<Current>().scene { s.templates = c.objects.iter().map(|o| o.id.clone()).collect(); }
@@ -390,6 +408,12 @@ fn tapped(world: &mut World, taps: Vec<Vec2>) -> Vec<String> {
     }).collect()
 }
 
+fn groups(world: &World, id: String) -> Vec<String> {
+    let mut e = world.resource::<Index>().0.get(&id).copied();
+    let mut v = vec![id];
+    while let Some(p) = e.and_then(|e| world.get::<ChildOf>(e)).map(|p| p.parent()) { if let Some(o) = world.get::<Obj>(p) { v.push(o.def.id.clone()); } e = Some(p); }
+    v
+}
 /// Chamadas marcadas que vencem neste passo.
 fn due(s: &mut Shared, id: &str, dt: f32) -> Vec<String> {
     let Some(v) = s.timers.get_mut(id) else { return vec![] };
@@ -422,6 +446,9 @@ pub fn run(world: &mut World) {
     let pairs: Vec<(String, String)> = pairs.into_iter().filter_map(|(a, b)| Some((name(a)?, name(b)?))).collect();
     sh.lock().unwrap().contacts += pairs.len();
 
+    // Quem recebe o fim da animacao e o objeto e tambem os grupos onde ele esta.
+    let ended: Vec<(Vec<String>, String)> = { let v = std::mem::take(&mut sh.lock().unwrap().ended); v.into_iter().map(|(id, n)| (groups(world, id), n)).collect() };
+
     let engine = world.resource::<Scripts>().engine.clone();
     let dt = world.resource::<Time<Fixed>>().timestep().as_secs_f32();
     let mut list = std::mem::take(&mut world.resource_mut::<Scripts>().list);
@@ -450,6 +477,7 @@ pub fn run(world: &mut World) {
             let other = if *a == inst.id { b } else if *b == inst.id { a } else { continue };
             if alive(&inst.id) { call(inst, "on_collision", vec![other.clone().into()]); }
         }
+        for (ids, n) in &ended { if ids.contains(&inst.id) && alive(&inst.id) { call(inst, "on_animation_end", vec![n.clone().into()]); } }
         for t in &taps { if *t == inst.id && alive(&inst.id) { call(inst, "on_tap", vec![]); } }
     });
     {
@@ -514,6 +542,9 @@ fn apply(world: &mut World) {
             Cmd::Tween(id, k, to, secs, ease) => if let Some(e) = ent(world, &id) { tween::start(world, e, k, to, secs, ease); },
             Cmd::Stop(id) => if let Some(e) = ent(world, &id) { for k in [tween::Kind::Move, tween::Kind::Turn, tween::Kind::Size] { tween::stop(world, e, k); } },
             Cmd::Trail(id, on) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<trail::Trail>(e) { t.on = on; },
+            Cmd::Anim(id, n, fade, once) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.play(&n, fade, once); },
+            Cmd::AnimSpeed(id, v) => if let Some(e) = ent(world, &id) { anim::speed(world, e, v); },
+            Cmd::Flip(id, x, y) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.flip(x, y); },
             Cmd::Motor(id, v) => if let Some(e) = ent(world, &id) { joint::motor(world, e, Some(v)); },
             Cmd::RideHeight(id, h) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { c.ride_height = h.clamp(-0.5, 1.0); },
             Cmd::Sound(p, v) => fx::sound(world, &p, v, false, None),

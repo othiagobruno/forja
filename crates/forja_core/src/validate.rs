@@ -70,6 +70,17 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if c.collider.is_none() { add("warning", "body_without_collider", id, "rigidbody sem collider atravessa tudo".into(), "adicione \"collider\": {}"); }
             if o.parent.is_some() && b.kind == BodyKind::Dynamic { add("warning", "nested_body", id, "corpo dinamico dentro de outro objeto".into(), "deixe o corpo dinamico na raiz"); }
         }
+        if let Some(m) = &c.model && let Some(a) = &m.animation && let Ok(p) = ops::inside(root, &m.path) && let Some(all) = crate::glb::animations(&p)
+            && !all.contains(a) && a.parse().is_ok_and(|n: usize| n < all.len()).then_some(()).is_none() {
+            add("error", "unknown_animation", id, format!("a animacao '{a}' nao existe em {}", m.path), &if all.is_empty() { "o modelo nao tem animacoes; remova animation".into() } else { format!("use: {}", all.join(", ")) });
+        }
+        if let Some(s) = &c.sprite {
+            if s.columns == 0 || s.rows == 0 || s.fps < 0.0 || s.width <= 0.0 || s.height <= 0.0 { add("error", "sprite_value", id, "valor invalido em sprite".into(), "columns, rows, width e height maiores que 0; fps nao pode ser negativo"); }
+            for f in &s.animations { if f.from > f.to || f.to >= s.frames() { add("error", "sprite_frames", id, format!("a animacao '{}' vai do quadro {} ao {}, mas a imagem tem quadros de 0 a {}", f.name, f.from, f.to, s.frames() - 1), "corrija from e to"); } }
+            if let Some(a) = &s.animation && !s.animations.iter().any(|f| &f.name == a) {
+                add("error", "unknown_animation", id, format!("a animacao '{a}' nao existe neste sprite"), &format!("use: {}", s.animations.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join(", ")));
+            }
+        }
         if let Some(t) = &c.trail && (t.lifetime <= 0.0 || t.width <= 0.0 || t.width_end < 0.0) {
             add("error", "trail_value", id, "valor invalido em trail".into(), "lifetime e width maiores que 0; width_end nao pode ser negativo");
         }

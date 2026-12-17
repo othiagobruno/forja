@@ -1,7 +1,7 @@
 //! Painel da IA: como conectar o Claude Code ou o Codex, se a IA esta conectada e a linha do tempo do
 //! que ela mudou (lida de `.forja/history.jsonl`), com "Ver" e "Desfazer".
 use super::code::open_code;
-use crate::{app::cli, doc::*, ds::{icons::icon, tokens::{color, radius, space, text}}};
+use crate::{app::cli, doc::*, ds::{fields::{mono, section}, fonts::semibold, icons::icon, textos::{comum, ia as tx}, tokens::{color, radius, space, text}, widgets::{Button, Size, Variant, icon_button}}};
 use bevy_egui::egui::{self, FontId, RichText};
 use egui_phosphor::regular as ph;
 use forja_core::history::{self, Change, Entry};
@@ -42,33 +42,40 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
     match &c.seen {
         Some((t, _)) => {
             ui.horizontal(|ui| {
-                ui.label(icon(ph::CIRCLE).color(if now.saturating_sub(*t) < 120_000 { color::SUCCESS } else { color::TEXT_MUTED }));
-                ui.label(format!("Conectada. Última atividade {}.", when(now.saturating_sub(*t))));
+                ui.label(icon(ph::CIRCLE).size(8.0).color(if now.saturating_sub(*t) < 120_000 { color::SUCCESS } else { color::TEXT_MUTED }));
+                ui.label(RichText::new(tx::CONECTADA.replace("{quando}", &when(now.saturating_sub(*t)))).size(text::SMALL).color(color::TEXT_SECONDARY));
             });
-            egui::CollapsingHeader::new("Conectar outra IA").id_salt(id.with("outra")).show(ui, |ui| connect(ui, &root));
+            ui.add_space(space::S4);
+            egui::CollapsingHeader::new(RichText::new("Conectar outra IA").size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt(id.with("outra")).show(ui, |ui| connect(ui, &root));
         }
         None => {
-            ui.label(RichText::new("Conecte sua IA").font(FontId::proportional(text::TITLE)).strong());
-            ui.label(RichText::new("Copie o comando, cole no terminal e depois peça o que quiser. O que a IA mudar aparece aqui na hora, e ⌘Z desfaz.").color(color::TEXT_SECONDARY));
-            connect(ui, &root);
+            ui.label(RichText::new(tx::CONECTAR_TITULO).font(semibold(text::TITLE)).color(color::TEXT_PRIMARY));
             ui.add_space(space::S4);
-            ui.label(RichText::new("Depois, peça algo para a IA. Este painel muda sozinho quando ela se conectar.").color(color::TEXT_SECONDARY));
-            ui.horizontal(|ui| { ui.spinner(); ui.label(RichText::new("Esperando a primeira mensagem da IA…").color(color::TEXT_MUTED)); });
+            ui.label(RichText::new(tx::CONECTAR_TEXTO).color(color::TEXT_SECONDARY));
+            connect(ui, &root);
+            ui.add_space(space::S12);
+            ui.label(RichText::new(tx::CONECTAR_PASSO4).color(color::TEXT_SECONDARY));
+            ui.add_space(space::S4);
+            ui.horizontal(|ui| { ui.spinner(); ui.label(RichText::new(tx::AGUARDANDO).size(text::SMALL).color(color::TEXT_MUTED)); });
         }
     }
-    ui.separator();
+    ui.add_space(space::S12);
+    hairline(ui);
+    ui.add_space(space::S8);
 
     // Linha do tempo.
-    ui.label(RichText::new("O que a IA mudou").font(FontId::proportional(text::TITLE)).strong());
+    section(ui, tx::LINHA_DO_TEMPO);
+    ui.add_space(space::S4);
     let mut ask: Option<Ask> = ui.ctx().data(|d| d.get_temp(id.with("ask")));
     let mut go: Option<u64> = None;
     if c.items.is_empty() {
-        ui.label(RichText::new("Nada ainda. Peça algo para a IA e acompanhe aqui.").color(color::TEXT_SECONDARY));
+        ui.label(RichText::new(tx::LINHA_DO_TEMPO_VAZIA).color(color::TEXT_SECONDARY));
         ideas(ui);
     }
     egui::ScrollArea::vertical().id_salt(id.with("lista")).auto_shrink([false, true]).show(ui, |ui| {
         for (e, undone) in c.items.iter().rev() {
-            egui::Frame::new().fill(color::BG_ELEVATED).corner_radius(radius::SM).inner_margin(space::S8).show(ui, |ui| {
+            // Linhas planas separadas por um fio (Brasa 2.0: sem cartao).
+            egui::Frame::new().inner_margin(egui::Margin::symmetric(0, space::S8 as i8)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 let fg = if *undone { color::TEXT_MUTED } else { color::TEXT_PRIMARY };
                 ui.horizontal_wrapped(|ui| {
@@ -79,17 +86,17 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
                 });
                 ui.horizontal(|ui| {
                     let who = if e.by == "cli" { " · linha de comando" } else { "" };
-                    ui.label(RichText::new(format!("{}{who}{}", when(now.saturating_sub(e.time)), if *undone { " · desfeito" } else { "" })).small().color(color::TEXT_MUTED));
+                    ui.label(RichText::new(format!("{}{who}{}", when(now.saturating_sub(e.time)), if *undone { " · desfeito" } else { "" })).size(text::CAPTION).color(color::TEXT_MUTED));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if !*undone && ui.button("Desfazer").clicked() {
+                        if !*undone && ui.add(Button::new(tx::DESFAZER).variant(Variant::Ghost).size(Size::Sm)).clicked() {
                             let n = history::newer(&root, e.seq).len();
                             if n == 0 { go = Some(e.seq); } else { ask = Some(Ask { seq: e.seq, n }); }
                         }
-                        if ui.button("Ver").clicked() { show(ed, e); }
+                        if ui.add(Button::new(tx::VER).variant(Variant::Ghost).size(Size::Sm)).clicked() { show(ed, e); }
                     });
                 });
             });
-            ui.add_space(space::S4);
+            hairline(ui);
         }
     });
 
@@ -98,8 +105,8 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
         egui::Modal::new(id.with("confirma")).show(ui.ctx(), |ui| {
             ui.label(format!("Desfazer esta mudança e as {} que vieram depois?", a.n));
             ui.horizontal(|ui| {
-                if ui.button("Desfazer").clicked() { go = Some(a.seq); keep = false; }
-                if ui.button("Cancelar").clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) { keep = false; }
+                if ui.add(Button::primary(tx::DESFAZER)).clicked() { go = Some(a.seq); keep = false; }
+                if ui.add(Button::new(comum::CANCELAR)).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) { keep = false; }
             });
         });
         if !keep { ask = None; }
@@ -121,29 +128,42 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
 fn connect(ui: &mut egui::Ui, root: &Path) {
     let q = |p: &Path| format!("'{}'", p.display().to_string().replace('\'', "'\\''"));
     let cmd = format!("{} -p {} mcp", q(&cli()), q(root));
-    for (n, c) in [("Claude Code", format!("claude mcp add forja -- {cmd}")), ("Codex", format!("codex mcp add forja -- {cmd}"))] {
+    ui.add_space(space::S12);
+    for (step, t) in [(tx::CONECTAR_PASSO1, ""), (tx::CONECTAR_PASSO2, ""), (tx::CONECTAR_PASSO3, "")] {
+        let _ = t;
+        ui.label(RichText::new(step).size(text::SMALL).color(color::TEXT_MUTED));
+    }
+    for (n, c) in [(tx::CLAUDE_CODE, format!("claude mcp add forja -- {cmd}")), (tx::CODEX, format!("codex mcp add forja -- {cmd}"))] {
         ui.add_space(space::S8);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(n).strong());
-            if ui.add(egui::Button::new((icon(ph::COPY), "Copiar comando")).small()).clicked() { ui.ctx().copy_text(c.clone()); }
+            ui.label(RichText::new(n).font(semibold(text::BODY)).color(color::TEXT_PRIMARY));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.add(Button::new(tx::COPIAR_COMANDO).icon(ph::COPY).size(Size::Sm)).clicked() { ui.ctx().copy_text(c.clone()); }
+            });
         });
         egui::Frame::new().fill(color::BG_INPUT).corner_radius(radius::SM).inner_margin(space::S8).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.add(egui::Label::new(RichText::new(&c).font(FontId::monospace(text::MONO)).color(color::TEXT_SECONDARY)).wrap());
+            ui.add(egui::Label::new(RichText::new(&c).font(mono()).color(color::TEXT_SECONDARY)).wrap());
         });
     }
 }
 
 fn ideas(ui: &mut egui::Ui) {
     ui.add_space(space::S8);
-    ui.label(RichText::new("Ideias para pedir").strong());
-    for s in ["Crie uma fase com 10 moedas e um personagem que pula.", "Adicione um placar no topo e uma tela de vitória.", "Deixe o jogo mais bonito: cores, luz e partículas ao pegar moeda."] {
+    section(ui, tx::SUGESTOES_TITULO);
+    for s in [tx::SUGESTOES_1, tx::SUGESTOES_2, tx::SUGESTOES_3, tx::SUGESTOES_4] {
         // Botao antes do texto: o texto quebra linha sem empurrar o botao para baixo sozinho.
         ui.horizontal(|ui| {
-            if ui.small_button(icon(ph::COPY)).on_hover_text("Copiar").clicked() { ui.ctx().copy_text(s.into()); }
+            if ui.add(icon_button(ph::COPY, comum::COPIAR)).clicked() { ui.ctx().copy_text(s.into()); }
             ui.add(egui::Label::new(RichText::new(s).color(color::TEXT_SECONDARY)).wrap());
         });
     }
+}
+
+/// Fio de 1 px entre itens (`border.subtle`).
+fn hairline(ui: &mut egui::Ui) {
+    let (r, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
+    ui.painter().rect_filled(r, 0, color::BORDER_SUBTLE);
 }
 
 /// "Ver": seleciona o que mudou na cena, ou abre o script.

@@ -1,6 +1,6 @@
 //! Transforma a descricao dos objetos em entidades do motor.
 use crate::{core::*, *};
-use bevy::{camera::{ScalingMode, RenderTarget}, light::CascadeShadowConfigBuilder, core_pipeline::tonemapping::Tonemapping, post_process::bloom::Bloom, world_serialization::{WorldInstanceReady}};
+use bevy::{camera::{ScalingMode, RenderTarget}, light::CascadeShadowConfigBuilder, core_pipeline::tonemapping::Tonemapping, post_process::bloom::Bloom};
 
 /// Reaproveita malhas e materiais iguais. Objetos iguais viram uma so chamada de desenho.
 #[derive(Resource, Default)]
@@ -172,26 +172,14 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
 
     if let Some(m) = &c.mesh { mesh_parts(world, e, m); }
     if let Some(s) = &c.sprite {
-        let h = { let k = format!("quad{}x{}", s.width, s.height);
-            match world.resource::<Cache>().meshes.get(&k).cloned() { Some(h) => h, None => {
-                let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(Rectangle::new(s.width, s.height));
-                remember(&mut world.resource_mut::<Cache>().meshes, k, &h); h } } };
+        let h = world.resource_scope(|w, mut cache: Mut<Cache>| quad(&mut cache, &mut w.resource_mut::<Assets<bevy::prelude::Mesh>>(), s, 0));
         let mat = material(world, &s.color, 0.0, 1.0, 0.0, Some(&s.image), true);
-        world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat), bevy::light::NotShadowCaster));
+        world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat), bevy::light::NotShadowCaster, anim::Anim::sheet(s)));
+        if s.pixel_art { flat::sharpen(world, &s.image); }
     }
     if let Some(m) = &c.model {
         let server = world.resource::<AssetServer>().clone();
-        world.entity_mut(e).insert(WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(m.path.clone()))));
-        if let Some(n) = m.animation {
-            let clip = server.load(GltfAssetLabel::Animation(n).from_asset(m.path.clone()));
-            let (graph, node) = AnimationGraph::from_clip(clip);
-            let graph = world.resource_mut::<Assets<AnimationGraph>>().add(graph);
-            world.entity_mut(e).observe(move |on: On<WorldInstanceReady>, mut cmd: Commands, kids: Query<&Children>, mut players: Query<&mut AnimationPlayer>| {
-                for k in kids.iter_descendants(on.entity) {
-                    if let Ok(mut p) = players.get_mut(k) { p.play(node).repeat(); cmd.entity(k).insert(AnimationGraphHandle(graph.clone())); }
-                }
-            });
-        }
+        world.entity_mut(e).insert((WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(m.path.clone()))), anim::Anim::model(m)));
     }
     if let Some(l) = &c.light { light(world, e, l); }
     if let Some(k) = &c.camera {
@@ -238,6 +226,19 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     fx::ui(world, e, &c);
     if let Some(s) = &c.script && script { script::attach(world, &id, s); }
     e
+}
+/// Retangulo que mostra um quadro da imagem. Objetos no mesmo quadro dividem a malha, e o motor desenha todos de uma vez.
+pub fn quad(cache: &mut Cache, meshes: &mut Assets<bevy::prelude::Mesh>, s: &core::Sprite, frame: u32) -> Handle<bevy::prelude::Mesh> {
+    let k = format!("quad{}x{}:{}x{}:{frame}:{}{}", s.width, s.height, s.columns, s.rows, s.flip_x as u8, s.flip_y as u8);
+    if let Some(h) = cache.meshes.get(&k) { return h.clone(); }
+    let (c, r) = (s.columns.max(1), s.rows.max(1));
+    let (x, y, w, h) = ((frame % c) as f32 / c as f32, (frame / c % r) as f32 / r as f32, 1.0 / c as f32, 1.0 / r as f32);
+    let ((u0, u1), (v0, v1)) = (if s.flip_x { (x + w, x) } else { (x, x + w) }, if s.flip_y { (y + h, y) } else { (y, y + h) });
+    // Mesma ordem de cantos do Rectangle: direita-cima, esquerda-cima, esquerda-baixo, direita-baixo.
+    let m = bevy::prelude::Mesh::from(Rectangle::new(s.width, s.height)).with_inserted_attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_0, vec![[u1, v0], [u0, v0], [u0, v1], [u1, v1]]);
+    let m = meshes.add(m);
+    remember(&mut cache.meshes, k, &m);
+    m
 }
 /// Forma e material de uma malha. Tambem serve para trocar os dois com o jogo rodando.
 pub fn mesh_parts(world: &mut World, e: Entity, m: &core::Mesh) {

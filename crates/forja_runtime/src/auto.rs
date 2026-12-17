@@ -164,6 +164,7 @@ fn finish(world: &mut World) {
             j
         }).collect();
     objs.sort_by_key(|o| o["id"].as_str().unwrap_or("").to_string());
+    let anims: std::collections::BTreeMap<String, String> = world.query::<(&Obj, &anim::Anim)>().iter(world).filter(|(_, a)| !a.name.is_empty()).map(|(o, a)| (o.def.id.clone(), a.name.clone())).collect();
     let scene = world.resource::<Current>().name.clone();
     let mut a = world.remove_resource::<Auto>().unwrap();
     let missing: Vec<String> = a.shots.iter().filter(|s| !Path::new(s).is_file()).cloned().collect();
@@ -174,7 +175,7 @@ fn finish(world: &mut World) {
         let vars: std::collections::BTreeMap<String, Value> = s.vars.iter().map(|(k, v)| (k.to_string(), rhai::serde::from_dynamic(v).unwrap_or(Value::Null))).collect();
         let ok = s.errors.is_empty() && a.tick >= a.plan.frames && checks.iter().all(|c| c["pass"] == true);
         json!({"ok": ok, "scene": scene, "frames": a.tick, "simulate_ms": sim, "errors": s.errors, "expect": checks, "vars": vars, "contacts": s.contacts,
-            "sounds": s.sounds, "logs": s.logs, "screenshots": a.shots, "track": a.track, "moved_or_created": objs, "destroyed": gone, "timing": timing})
+            "sounds": s.sounds, "logs": s.logs, "screenshots": a.shots, "track": a.track, "moved_or_created": objs, "destroyed": gone, "animations": anims, "timing": timing})
     });
     let ok = rep["ok"] == true;
     if let Err(e) = core::ops::write(&a.out.join("report.json"), &serde_json::to_string_pretty(&rep).unwrap()) { eprintln!("{e}"); }

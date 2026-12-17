@@ -1,4 +1,5 @@
 //! Formato de projeto e de cena da Forja. Nao depende do motor grafico: a CLI e o MCP usam so isto.
+pub mod glb;
 pub mod bench;
 pub mod files;
 pub mod history;
@@ -178,9 +179,20 @@ fn rough() -> f32 { 0.7 }
 #[serde(deny_unknown_fields)]
 pub struct Model {
     pub path: String,
-    /// Numero da animacao do arquivo que toca em repeticao
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub animation: Option<usize>,
+    /// Animacao do arquivo que toca em repeticao, pelo nome (ou numero, a partir de 0)
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "name_or_number")]
+    #[schemars(with = "Option<String>")]
+    pub animation: Option<String>,
+    /// 1 = normal, 2 = o dobro
+    #[serde(default = "one")]
+    pub animation_speed: f32,
+}
+/// Cenas antigas guardavam o numero da animacao.
+fn name_or_number<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum X { N(u32), S(String) }
+    Ok(Option::<X>::deserialize(d)?.map(|x| match x { X::N(n) => n.to_string(), X::S(s) => s }))
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
@@ -193,7 +205,43 @@ pub struct Sprite {
     pub height: f32,
     #[serde(default = "white")]
     pub color: String,
+    /// Espelha na horizontal. O script muda com set_flip
+    #[serde(default)]
+    pub flip_x: bool,
+    #[serde(default)]
+    pub flip_y: bool,
+    /// Pixels nitidos, sem borrar. Para pixel art
+    #[serde(default)]
+    pub pixel_art: bool,
+    /// Quadros lado a lado na imagem
+    #[serde(default = "one_u")]
+    pub columns: u32,
+    /// Linhas de quadros na imagem
+    #[serde(default = "one_u")]
+    pub rows: u32,
+    /// Quadros por segundo
+    #[serde(default = "fps")]
+    pub fps: f32,
+    /// Sequencias com nome, como andar e pular. Sem nenhuma, passam todos os quadros
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub animations: Vec<Frames>,
+    /// Qual sequencia toca no comeco. Vazio = a primeira
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation: Option<String>,
 }
+fn one_u() -> u32 { 1 }
+fn fps() -> f32 { 10.0 }
+impl Sprite { pub fn frames(&self) -> u32 { self.columns.max(1) * self.rows.max(1) } }
+
+/// Sequencia de quadros de uma imagem. Os quadros contam da esquerda para a direita e de cima para baixo, a partir de 0.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields, default)]
+pub struct Frames {
+    pub name: String,
+    pub from: u32,
+    pub to: u32,
+}
+impl Default for Frames { fn default() -> Self { Self { name: "andar".into(), from: 0, to: 0 } } }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "snake_case")]

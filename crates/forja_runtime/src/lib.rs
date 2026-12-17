@@ -1,5 +1,7 @@
 //! Motor da Forja: carrega um projeto, monta a cena e executa fisica, scripts, entrada e interface.
+mod anim;
 pub mod auto;
+mod flat;
 mod fx;
 mod hull;
 mod input;
@@ -102,7 +104,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(Startup, |mut t: ResMut<Time<Virtual>>| t.pause())
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, flow)
-            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, trail::plugin));
+            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, trail::plugin, anim::plugin, flat::plugin));
     }
 }
 

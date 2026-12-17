@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Gera robo.glb (parado, andar, pular) e boneco.png (folha de 4 x 2 quadros) usados nos testes."""
+import json, math, os, struct, zlib
+here = os.path.dirname(os.path.abspath(__file__))
+
+# Robo de caixas: corpo, cabeca, dois bracos e duas pernas que giram no quadril. A frente e -Z.
+buf, views, accs = b"", [], []
+def acc(data, fmt, typ, comp, lo=None, hi=None):
+    global buf
+    raw = b"".join(struct.pack("<" + fmt, *d) for d in data)
+    views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)})
+    a = {"bufferView": len(views) - 1, "componentType": comp, "count": len(data), "type": typ}
+    if lo: a["min"], a["max"] = lo, hi
+    accs.append(a); buf += raw + b"\0" * (-len(raw) % 4)
+    return len(accs) - 1
+pos, nor, idx = [], [], []
+for ax in range(3):
+    for s in (-1, 1):
+        n = [0, 0, 0]; n[ax] = s; b = len(pos)
+        for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            p = [0, 0, 0]; p[ax] = s / 2; p[(ax + 1) % 3] = u / 2; p[(ax + 2) % 3] = v / 2
+            pos.append(p); nor.append(n)
+        idx += [b, b + 1, b + 2, b, b + 2, b + 3] if s > 0 else [b, b + 2, b + 1, b, b + 3, b + 2]
+P, N = acc(pos, "3f", "VEC3", 5126, [-.5] * 3, [.5] * 3), acc(nor, "3f", "VEC3", 5126)
+I = acc([(i,) for i in idx], "H", "SCALAR", 5123)
+mats = [{"pbrMetallicRoughness": {"baseColorFactor": c, "metallicFactor": 0, "roughnessFactor": .6}} for c in ([.18, .43, .92, 1], [.95, .95, .97, 1], [.1, .12, .18, 1])]
+meshes = [{"primitives": [{"attributes": {"POSITION": P, "NORMAL": N}, "indices": I, "material": m}]} for m in range(3)]
+nodes = [{"name": "Robo", "children": [1]}, {"name": "Corpo", "translation": [0, 1.05, 0], "children": [2, 3, 5, 7, 9, 11]},
+         {"name": "Tronco", "mesh": 0, "scale": [.6, .7, .35]}, {"name": "Pescoco", "translation": [0, .55, 0], "children": [4]}, {"name": "Cabeca", "mesh": 1, "scale": [.42, .36, .38]}]
+def limb(name, at, size, mat):
+    nodes.append({"name": name, "translation": at, "children": [len(nodes) + 1]})
+    nodes.append({"name": name + "_malha", "mesh": mat, "translation": [0, -size[1] / 2, 0], "scale": size})
+    return len(nodes) - 2
+arms = [limb("BracoE", [-.4, .3, 0], [.16, .6, .18], 1), limb("BracoD", [.4, .3, 0], [.16, .6, .18], 1)]
+legs = [limb("PernaE", [-.17, -.35, 0], [.2, .7, .22], 2), limb("PernaD", [.17, -.35, 0], [.2, .7, .22], 2)]
+def rx(a): return [math.sin(a / 2), 0, 0, math.cos(a / 2)]
+def clip(name, secs, n, tracks):
+    t = [secs * i / n for i in range(n + 1)]
+    T = acc([(x,) for x in t], "f", "SCALAR", 5126, [0], [secs])
+    ch, sa = [], []
+    for node, path, f in tracks:
+        v = [f(i / n) for i in range(n + 1)]
+        sa.append({"input": T, "output": acc(v, f"{len(v[0])}f", "VEC4" if len(v[0]) == 4 else "VEC3", 5126)})
+        ch.append({"sampler": len(sa) - 1, "target": {"node": node, "path": path}})
+    return {"name": name, "channels": ch, "samplers": sa}
+w = lambda k: math.sin(k * math.tau)
+anims = [
+    clip("parado", 2, 16, [(1, "translation", lambda k: [0, 1.05 + .02 * w(k), 0])] + [(l, "rotation", lambda k: rx(0)) for l in legs] + [(a, "rotation", lambda k: rx(.08 * w(k))) for a in arms]),
+    clip("andar", .8, 16, [(1, "translation", lambda k: [0, 1.05 + .04 * abs(w(k)), 0])] + [(l, "rotation", lambda k, s=s: rx(s * .7 * w(k))) for l, s in zip(legs, (1, -1))] + [(a, "rotation", lambda k, s=s: rx(s * .6 * w(k))) for a, s in zip(arms, (-1, 1))]),
+    clip("pular", .6, 12, [(1, "translation", lambda k: [0, 1.05 + .9 * math.sin(k * math.pi), 0])] + [(l, "rotation", lambda k: rx(.9 * math.sin(k * math.pi))) for l in legs] + [(a, "rotation", lambda k: rx(2.6 * math.sin(k * math.pi))) for a in arms]),
+]
+doc = {"asset": {"version": "2.0", "generator": "forja tests"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": meshes, "materials": mats, "animations": anims, "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(buf)}]}
+js = json.dumps(doc, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
+with open(os.path.join(here, "robo.glb"), "wb") as f:
+    f.write(b"glTF" + struct.pack("<II", 2, 28 + len(js) + len(buf)) + struct.pack("<I", len(js)) + b"JSON" + js + struct.pack("<I", len(buf)) + b"BIN\0" + buf)
+
+# Boneco 16 x 16 por quadro: linha 0 anda (4 quadros), linha 1 pula (4 quadros). O braco aponta para a direita.
+S, W, H = 16, 64, 32
+px = [[(0, 0, 0, 0)] * W for _ in range(H)]
+def box(fx, fy, x, y, w, h, c):
+    for j in range(y, y + h):
+        for i in range(x, x + w): px[fy * S + j][fx * S + i] = c + (255,)
+for f in range(8):
+    x, y = f % 4, f // 4
+    up = [0, 0, 0, 0] if y == 0 else [0, 2, 3, 1]
+    d = 4 - up[x]
+    box(x, y, 6, d - 1, 5, 4, (250, 214, 170)); box(x, y, 10, d, 1, 1, (20, 20, 30))
+    box(x, y, 6, d + 3, 5, 5, (47, 111, 235)); box(x, y, 11, d + 4, 3, 1, (250, 214, 170))
+    a, b = [(0, 3), (1, 2), (3, 0), (2, 1)][x] if y == 0 else [(1, 2)] * 4 and (0, 3)
+    box(x, y, 6 + a, d + 8, 2, 3, (40, 44, 60)); box(x, y, 6 + b, d + 8, 2, 3, (70, 76, 100))
+raw = b"".join(b"\0" + b"".join(bytes(p) for p in row) for row in px)
+chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+with open(os.path.join(here, "boneco.png"), "wb") as f:
+    f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))

@@ -118,8 +118,9 @@ pub fn work(world: &mut World) {
         ed.seen = (logs.len(), errs.len());
     }
     // Parado, o app quase nao gasta bateria; jogando, roda na velocidade da tela.
+    // So grava quando muda: regravar todo quadro marca o recurso como alterado sem motivo.
     let want = if ed.mode == Mode::Play { WinitSettings::game() } else { WinitSettings::desktop_app() };
-    world.insert_resource(want);
+    if world.get_resource::<WinitSettings>().is_none_or(|w| w.focused_mode != want.focused_mode) { world.insert_resource(want); }
     world.insert_resource(ed);
 }
 fn stop(world: &mut World, ed: &mut Ed) {
@@ -192,13 +193,25 @@ pub fn pick(ed: &Ed, new: bool) {
 }
 pub fn cli() -> PathBuf { std::env::current_exe().map(|p| p.with_file_name("forja")).unwrap_or_else(|_| "forja".into()) }
 
+/// Acorda o editor parado quando o hub avisa de uma mudanca (IA pelo MCP, arquivo salvo por fora,
+/// celular). Sem isto o editor so veria a mudanca no proximo movimento do mouse.
+pub fn wake_on_hub(proxy: Res<bevy::winit::EventLoopProxyWrapper>) {
+    let proxy = (**proxy).clone();
+    let rx = forja_core::live::Hub::global().subscribe("editor-acordar");
+    std::thread::Builder::new().name("forja-acordar".into()).spawn(move || {
+        for _ in rx { if proxy.send_event(bevy::winit::WinitUserEvent::WakeUp).is_err() { break; } }
+    }).ok();
+}
+
 /// Monta a janela: barra de cima, console, arvore, inspetor e a area central.
 pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: ResMut<Ed>, mut st: viewport::Stage, mut ready: Local<bool>, mut gallery: Local<Option<bool>>) {
     let ctx = ctx.get_mut().clone();
     // As fontes novas so valem a partir do quadro seguinte; ate la os icones usam a fonte padrao.
     if !*ready { theme::apply(&ctx); *ready = true; } else { crate::ds::fonts::loaded(); }
-    // Mesmo parado, acorda para ver o que a IA gravou.
-    ctx.request_repaint_after(std::time::Duration::from_millis(300));
+    // Nada de request_repaint_after aqui: o bevy_egui trata qualquer espera como "agora" e o editor
+    // redesenhava sem parar (164% de CPU parado). Quem acorda o editor parado e o hub (wake_on_hub).
+    // Enquanto algo que a IA mudou pisca na tela, segue redesenhando ate o brilho apagar.
+    if ed.doc.as_ref().is_some_and(|d| d.flash.values().any(|t| t.elapsed().as_secs_f32() < 2.5)) { ctx.request_repaint(); }
     let mut root = egui::Ui::new(ctx.clone(), "raiz".into(), egui::UiBuilder::new().layer_id(egui::LayerId::background()).max_rect(ctx.viewport_rect()));
     if *gallery.get_or_insert_with(crate::ds::gallery::wanted) { return crate::ds::gallery::show(&mut root); }
     let ed = &mut *ed;
@@ -207,6 +220,8 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     let bar = |line: bool| egui::Frame::new().fill(crate::ds::tokens::color::BG_SIDEBAR).inner_margin(egui::Margin::symmetric(8, 0))
         .stroke(if line { egui::Stroke::new(1.0, crate::ds::tokens::color::BORDER_SUBTLE) } else { egui::Stroke::NONE });
     egui::Panel::top("barra").exact_size(crate::ds::tokens::size::TOOLBAR).frame(bar(false)).show(&mut root, |ui| toolbar(ui, ed));
+    // "Tela inicial" fecha o projeto no meio do quadro: o resto dos paineis so volta no proximo.
+    if ed.doc.is_none() { ctx.request_repaint(); return; }
     egui::Panel::bottom("status").exact_size(crate::ds::tokens::size::STATUS_BAR).frame(bar(false)).show(&mut root, |ui| crate::panels::status::bar(ui, ed));
     egui::Panel::bottom("console").resizable(true).default_size(140.0).show(&mut root, |ui| console(ui, ed));
     egui::Panel::left("arvore").resizable(true).default_size(230.0).show(&mut root, |ui| crate::panels::files::left(ui, ed));
