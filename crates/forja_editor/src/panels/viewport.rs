@@ -100,9 +100,12 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     egui::Image::new((tex, rect.size())).corner_radius(DEVICE_RADIUS).paint_at(ui, rect);
     if ed.mode == Mode::Play { stats(ui, area, st); }
     let r = ui.allocate_rect(rect, Sense::click_and_drag());
-    if ed.mode != Mode::Play {
+    if ed.mode != Mode::Play || ed.montar {
+        // Montar tela ligado com o dedo no jogo: o jogo ve o dedo sair, nao fica preso.
+        if st.view.touching { st.touch.write(TouchInput { phase: TouchPhase::Ended, position: Vec2::ZERO, window: Entity::PLACEHOLDER, force: None, id: 1 }); }
         st.view.touching = false;
-        // Parado ou em pausa: os itens de tela se escolhem, arrastam e mudam de tamanho aqui.
+        let t0 = std::time::Instant::now();
+        // Parado, em pausa ou com Montar tela: os itens de tela se escolhem, arrastam e mudam de tamanho aqui.
         let tela = super::telas::Tela { min: rect.min, k, size: [w, h] };
         let itens = screen_items(ed, st, &tela);
         // "Jogar aqui" so na tela vazia: em cima dos itens ele atrapalharia escolher.
@@ -119,6 +122,8 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
             }
         }
         if super::telas::arrastando(ui.ctx()) { ed.hold(); }
+        // Custo do montar neste quadro (autoteste e bench), em microssegundos.
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("montar-tela-us"), t0.elapsed().as_secs_f32() * 1e6));
         return;
     }
     // O mouse vira um dedo. O jogo recebe o mesmo evento que receberia no celular.
