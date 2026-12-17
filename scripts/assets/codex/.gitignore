@@ -1,2 +1,4 @@
 out/
 codex.log
+work/
+__pycache__/

@@ -258,8 +258,8 @@ def add(id, pos, comp, rot=None, parent=None, active=True):
 add("camera", [0, 5, 22], {"camera": {"fov": 55}, "visual": {"preset": "dia", "bloom_intensity": .12, "saturation": 1.12, "depth_of_field": .25}}, [-10, 0, 0])
 add("sol", [20, 40, 20], {"light": {"kind": "directional", "intensity": 10000, "shadows": True, "time_of_day": 16.2}}, [-38, 48, 0])
 add("chao", [0, -.5, 0], {"mesh": {"shape": "box", "size": [160, 1, 160], "color": "#8fbc5a", "roughness": 1}, "rigidbody": {"kind": "static"}, "collider": {"friction": .9}})
-for i in range(-5, 6):
-    for j in range(-5, 6): add(f"grama_{i}_{j}", [i * 12, .005, j * 12], {"mesh": {"shape": "plane", "size": [12, 1, 12], "texture": "images/grama.png", "roughness": 1}}, [0, 90 * ((i * 3 + j * 5) % 4), 0])
+# Um gramado so, com a imagem repetindo a cada 12 m (texture_tile), no lugar de 121 placas.
+add("grama", [0, .005, 0], {"mesh": {"shape": "plane", "size": [132, 1, 132], "texture": "images/grama.png", "roughness": 1, "texture_tile": 12}})
 # Caminho de areia em curva suave; a Lia anda por ele.
 track = [(x, 5.5 * sin(x * .13)) for x in [k * 1.0 - 34 for k in range(69)]]
 for k, (x, z) in enumerate(track): add(f"trilha_{k}", [x, .0 + .001 * (k % 2), z], {"mesh": {"shape": "cylinder", "size": [3.2, .05, 3.2], "color": "#d9c08f", "roughness": 1}})

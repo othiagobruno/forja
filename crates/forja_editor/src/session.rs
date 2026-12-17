@@ -126,7 +126,7 @@ fn now(ed: &Ed, view: &View, win: Option<&Window>) -> Option<Session> {
         root: d.root.clone(), scene: d.name.clone(), selected: ed.selected.clone(), closed,
         camera: [view.yaw, view.pitch, view.dist, view.target.x, view.target.y, view.target.z].map(round),
         tool: match ed.tool { Tool::Move => "move", Tool::Rotate => "rotate", Tool::Scale => "scale" }.into(),
-        tab: match ed.tab { Tab::Scene => "scene", Tab::Game => "game", Tab::Code => "code" }.into(),
+        tab: match ed.tab { Tab::Scene => "scene", Tab::Game => "game", Tab::Code => "code", Tab::Image => "scene" }.into(),
         code: ed.code.iter().map(|c| c.path.clone()).collect(), code_at: ed.code_at,
         panels: SIZES.lock().map(|s| s.map(f32::round)).unwrap_or_default(), problems: ed.problems, build: ed.build.open,
         window: win.and_then(|w| match w.position { WindowPosition::At(p) => Some([p.x, p.y, w.resolution.width() as i32, w.resolution.height() as i32]), _ => None }),

@@ -327,6 +327,9 @@
           "metallic": 0.0,
           "roughness": 0.9,
           "emissive": 0.0
+        },
+        "particles": {
+          "preset": "fire"
         }
       }
     },
@@ -16663,10 +16666,18 @@
         112.0,
         0.0
       ],
+      "scale": [
+        1.0,
+        1.058,
+        1.0
+      ],
       "components": {
         "model": {
           "path": "models/arvore0.glb",
           "animation_speed": 1.0
+        },
+        "particles": {
+          "preset": "explosion"
         }
       }
     },

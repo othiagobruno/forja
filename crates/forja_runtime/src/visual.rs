@@ -75,7 +75,7 @@ fn quality_for(world: &World, v: Option<&Visual>) -> Quality {
     let q = world.get_resource::<QualityLevel>().copied().unwrap_or_default().0;
     v.and_then(|v| v.quality).map_or(q, |cap| q.min(cap))
 }
-fn device_quality(world: &World) -> Quality { world.get_resource::<QualityLevel>().copied().unwrap_or_default().0 }
+pub(crate) fn device_quality(world: &World) -> Quality { world.get_resource::<QualityLevel>().copied().unwrap_or_default().0 }
 
 /// Ceu que de fato aparece: a atmosfera so existe na qualidade alta.
 fn effective_sky(sky: Sky, q: Quality) -> Sky { if sky == Sky::Atmosphere && q < Quality::High { Sky::Gradient } else { sky } }

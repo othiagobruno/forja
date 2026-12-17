@@ -28,6 +28,9 @@ Decisão do usuário (17/12/2026): os sons dos jogos de exemplo saem do **Eleven
 | `projects/perseguicao/images/rua.png`, `cruzamento.png`, `calcada.png` | rua, cruzamento e calçada vistos de cima | 112×320, 224×224, 256×256 |
 | `projects/perseguicao/images/predio0..4.png` | 5 fachadas que emendam dos lados | 256×512 |
 | `projects/parque/images/grama.png` | grama que emenda nos 4 lados | 512×512 |
+| `crates/forja_editor/assets/particulas/<estilo>.png` | 18 miniaturas da galeria de partículas do inspetor, fundo #121316 (pedido `particulas`) | 112×112 |
+| `crates/forja_editor/assets/materiais/texturas/<nome>.png` | 12 texturas da biblioteca de materiais que se repetem nos 4 lados; `grass` é a grama do parque (pedido `materiais`) | 512×512 |
+| `crates/forja_editor/assets/materiais/miniaturas/<nome>.png` | 21 esferas da galeria de materiais, fundo #121316 (pedido `materiais`) | 112×112 |
 
 - Os pedidos estão em `scripts/assets/codex/<nome>/prompt.txt`. Para refazer: `CODEX=<binário do codex> PY=<python com Pillow> scripts/assets/codex/run.sh boneco`, revisar `out/preview.png` e copiar o arquivo para o lugar.
 - As texturas mantêm o tamanho em pixels de antes, então a memória de vídeo não muda (LEVE). O tamanho do sprite e do bloco no mundo vem de `width`/`height` e `tile_size`, não dos pixels.

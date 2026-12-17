@@ -96,7 +96,8 @@ próprio, textura e `texture_tile`. Valores iniciais (ajustar olhando no editor)
 - Água fica de fora agora: água parada sem movimento fica feia; entra quando houver textura que anda.
 
 ### C3. Onde ficam e como entram no jogo
-- A biblioteca mora no editor: `crates/forja_editor/assets/materiais/` (texturas + miniaturas) e uma
+- A biblioteca mora no editor: `crates/forja_editor/assets/materiais/` (`texturas/<nome>.png` e
+  `miniaturas/<nome>.png`, com o nome da chave; já estão na main, veja o ORIGEM.md da pasta) e uma
   tabela única com os valores acima (Caio decide o lugar no `forja_core`, para editor e MCP lerem a mesma).
 - Ao aplicar um material com textura, o editor copia a textura para `images/materiais/<nome>.png` do
   projeto, só se ainda não existir. O jogo e o app só levam o que foi copiado. Nada muda no runtime

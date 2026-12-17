@@ -211,3 +211,209 @@ Aprovado pelo Rodrigo em 16/12 (proposta desta seção, agora itens 8 a 11 do `R
 - [ ] A música pausa quando o app vai para o fundo e quando um anúncio aparece (`SERVICOS_MOBILE.md`), e volta depois.
 - [ ] No `run`, o relatório diz qual música está tocando e o volume; o bot não precisa de alto-falante.
 - [ ] Música não pesa: tocar música não sobe o uso de CPU com o jogo parado (item do André antes deste).
+
+---
+
+# Parte TCR: critérios de aceite da frente "preparar o Forja para o TCR"
+
+17/12/2026. Plano e donos: `docs/TCR.md` (Rodrigo). Aqui, o **pronto** de cada linha daquela tabela, escrito
+antes do código. A migração do TCR **não** é agora: nenhuma arte, cena ou código do TCR entra no repositório; as
+cenas de teste usam assets nossos (Codex e ElevenLabs, `ASSETS.md`).
+
+**Valem para todos os itens T1 a T19** (além da regra para todo recurso, no topo deste arquivo):
+- [ ] Commit cita `make leve` (e `forja bench grande` quando mexe no jogo) antes e depois; não pode piorar.
+- [ ] Componente, campo e função novos aparecem no manual da IA e a IA consegue usar pelo MCP sem ajuda.
+- [ ] Erro de quem faz o jogo (arquivo que falta, nome errado, valor fora da faixa) vira Problema e linha no Console
+      com o conserto sugerido; o jogo não para.
+- [ ] O que é do celular responde com resposta falsa no `run` e no editor, e o relatório do `run` mostra a chamada.
+- [ ] Textos de tela: o dono me pede as chaves quando o esquema estiver fechado; eu entrego PT e EN no mesmo dia.
+
+Lacunas que achei no TCR e não estão na tabela do `TCR.md` aparecem marcadas **(lacuna)**; o Rodrigo decide se entram
+e com quem. As que pus num item já existente seguem o dono dele.
+
+## T1. Telas do jogo no runtime (André) — completa a §2
+
+**História:** "A loja do TCR tem abas (Carros, Rodas, Pintura), 80 cartões que rolam com o dedo, cada um com foto,
+preço e botão, e as telas entram deslizando."
+
+- [ ] Tudo da §2 (runtime) acima.
+- [ ] **9 fatias:** botão de 120 e de 300 pontos de largura com a mesma imagem ficam com os cantos iguais.
+- [ ] **Abas:** um grupo de abas mostra uma página por vez; o script sabe qual está aberta e pode trocar.
+- [ ] **Lista com cartões:** a lista repete um "molde" de cartão (imagem, texto, preço, botão) por item de uma lista
+      de dados do script, e só desenha os cartões visíveis. 80 cartões rolando a 60 fps no `run`.
+- [ ] **Grade:** a lista também pode ser em grade (2 a 4 colunas), para a loja de rodas.
+- [ ] **Entrada animada:** item e tela entram e saem deslizando, aparecendo ou crescendo, com as curvas de `move_to`.
+      A animação de tela continua com o jogo em pausa.
+- [ ] **Pausa:** o script pausa o jogo (física, IA, animações do mundo) e a tela de pausa continua respondendo.
+- [ ] O bot do `run` troca de aba, rola até o item 60, toca em "Comprar" e digita a placa.
+
+## T2. Montar a tela arrastando (Fernanda)
+- [ ] Tudo da §2 (editor) acima, também para lista, abas e painel com filhos.
+- [ ] Ver a tela nos 4 aparelhos da aba Jogo, em pé e deitado, sem item saindo da área segura.
+- [ ] Item escondido pelo script continua selecionável na Hierarquia (com o olho para mostrar no editor).
+
+## T3. Kit visual das telas do jogo (Yasmin)
+- [ ] Estilos prontos, aplicados com um clique no inspetor e pelo nome na IA: botão (principal, secundário, perigo,
+      desligado), painel, cartão de item, barra de progresso de XP, selo de preço/moeda, selo "novo".
+- [ ] Imagens do kit saem do Codex, com 9 fatias marcadas; nada desenhado por código.
+- [ ] Tema claro e escuro do jogo trocado por uma linha de script, sem refazer a tela.
+- [ ] A tela de loja de teste (T1) usa só o kit e fica boa nos 4 aparelhos (foto do `run` aprovada por mim).
+- [ ] Botão com toque tem resposta visual (afunda) e som opcional.
+
+## T4. Materiais de carro (Júlio)
+
+**História:** "Na oficina o jogador pinta o capô de preto fosco, o resto de vermelho perolado, põe adesivo de chama,
+insulfilm escuro e neon azul embaixo, e vê o carro mudar na hora."
+
+- [ ] **Pintura com verniz:** brilho de verniz por cima da cor, com quantidade ajustável (fosco, acetinado, brilhante).
+- [ ] **Perolado/metálico:** pontinhos de brilho (flakes) com cor e tamanho ajustáveis; somem de longe sem piscar.
+- [ ] **Cor por peça:** capô, teto, para-choques, rodas e pinças com cores próprias, a partir de uma máscara de peças do modelo.
+- [ ] **Livery por máscara:** padrões prontos (faixa, degradê, chamas) com 2 a 3 cores escolhidas.
+- [ ] **Adesivos:** até 8 camadas com posição, tamanho, giro e cor; imagem do projeto.
+- [ ] **Texto na lataria/placa (lacuna do TCR: placa digitada):** texto do script vira imagem na peça (placa Mercosul
+      com até 8 letras), trocando enquanto o jogador digita.
+- [ ] **Vidro com insulfilm:** escurecimento de 0 a 1 só nos vidros.
+- [ ] **Luzes do carro:** farol, lanterna, freio e seta acendem pelo script e brilham com o bloom; farol ilumina à noite.
+- [ ] **Neon embaixo:** cor e força; acende o chão (junto com T6).
+- [ ] Tudo trocado pelo script sem recarregar o modelo; 6 pinturas trocadas em sequência no `run` com fotos.
+- [ ] 30 carros pintados diferentes na cena sem passar de +1 ms por quadro e sem uma cópia de textura por carro
+      além das máscaras.
+- [ ] O que o jogador escolheu cabe num valor salvável (`save`) e enviável pela rede (T13).
+
+## T5. Shaders do projeto (Júlio)
+- [ ] Um arquivo `.wgsl` do projeto vira material; os parâmetros declarados nele aparecem no inspetor com nome,
+      faixa e cor, e o script muda pelo nome.
+- [ ] Shader com erro: linha e mensagem no Console e em Problemas; o objeto fica com um material de aviso, o jogo segue.
+- [ ] Salvar o `.wgsl` com o jogo rodando atualiza na hora (editar jogando).
+- [ ] Prontos de fábrica: **mar** com ondas e espuma na margem; **céu** com nuvens que andam e estrelas à noite (segue
+      o dia e noite que já existe); **poça** que reflete. Os três numa cena do porto a 60 fps no `run`.
+- [ ] **Folhagem que abre (lacuna do TCR: SeeThrough):** copa de árvore e grade abrem em volta do alvo quando ficam
+      entre a câmera e o carro (fica com o Renan no T11 se for pela câmera).
+- [ ] A IA consegue criar um shader simples (cor que pulsa) pelo MCP e ver o erro se errar.
+
+## T6. Efeitos do carro (Sabrina)
+- [ ] Estilos novos na galeria, com miniatura do Codex (como `MATERIAIS.md` parte A): chama do nitro, faísca de
+      raspar no chão, raio da tempestade, fumaça do pneu furado, brilho do neon no chão.
+- [ ] Nitro e faísca saem dos pontos certos do carro (escapamento, fundo) sem configurar à mão, como a fumaça de pneu.
+- [ ] Faísca de raspar só aparece quando o carro rebaixado encosta no chão (quebra-molas, rampa).
+- [ ] Raio clareia a cena por um instante e combina com o trovão (T9).
+- [ ] Custo de cada estilo medido e anotado no `EFEITOS.md`; 10 carros com nitro ao mesmo tempo a 60 fps.
+
+## T7. Física do carro (Dev Senior)
+- [ ] Cambagem, largura de eixo, tamanho e largura de roda mudados pelo script com o jogo rodando; o carro continua
+      estável e não pula ao trocar.
+- [ ] **Pneu furado:** a roda furada abaixa, puxa para o lado e tem menos aderência; trocar volta ao normal.
+- [ ] **Nitro:** empurrão por tempo, com quantidade que acaba e recarrega; o script sabe quanto resta.
+- [ ] **Freio de mão e drift:** o traseiro escorrega controlável; o script lê o ângulo de drift (para pontuar).
+- [ ] **Suspensão que pula (lacuna do TCR: "pula-pula" no ritmo do som):** o script dá um impulso por roda ou por eixo,
+      para a suspensão saltar no ritmo da música (com o T9).
+- [ ] **Portas, capô e porta-malas (lacuna do TCR):** partes do modelo abrem e fecham pelo script, girando na
+      dobradiça, pelo nome da parte no `.glb`.
+- [ ] **Reboque:** um reboque engata, segue nas curvas sem atravessar e solta pelo script.
+- [ ] **Moto:** 2 rodas, inclina na curva, não cai parada no `run`, piloto montado (com T12).
+- [ ] Entrar e sair do carro a pé (lacuna do TCR): o script troca o controle do personagem para o carro e volta.
+
+## T8. Trânsito e multidão (Dev Senior)
+- [ ] Rede de ruas desenhada no editor (pontos e ligações, com mão e contramão) e lida pelo script.
+- [ ] Carros, motos e pedestres reaproveitados: só existem perto do jogador; os de longe somem e voltam em outro lugar.
+- [ ] Param no cruzamento e no semáforo, desviam do jogador e de outros, buzinam se bloqueados (evento no script).
+- [ ] Pedestres andam na calçada (usa a §5) e fogem do carro que chega rápido.
+- [ ] 60 carros + 100 pedestres na cidade de teste a 60 fps no `run`; custo cresce com quem está perto, não com o total.
+- [ ] A IA monta uma rede simples (um quarteirão) pelo MCP.
+
+## T9. Som do motor e música (André na base, Dev Senior no motor) — completa a §11
+- [ ] Tudo da §11 acima.
+- [ ] `set_pitch` e volume por som tocando, mudados a cada quadro sem estalo.
+- [ ] **Motor pelo giro:** laços gravados (lenta, médio, alto, com carga e sem carga) se misturam pelo RPM; acelerando
+      e soltando soam diferente; troca de marcha audível. Sons do ElevenLabs (pedir ao Rodrigo).
+- [ ] Carros do mesmo tipo dividem os mesmos sons na memória.
+- [ ] **Música do arquivo aos poucos:** começa a tocar antes de carregar inteira; 10 estações cadastradas sem passar de
+      +5 MB de memória.
+- [ ] **Rádio:** trocar de estação com chiado curto opcional; a estação continua "andando" enquanto o jogador ouve outra.
+- [ ] **Paredão (lacuna do TCR):** som de um objeto abafa com a distância (de longe só o grave) e atrás de paredes
+      opcional; o script lê a batida (BPM) da música tocando para mexer suspensão, neon e dança.
+- [ ] No `run`, o relatório mostra estação, faixa, volume e RPM do motor.
+
+## T10. Terreno e LOD (André) — completa a §7
+- [ ] Tudo da §7 acima.
+- [ ] **Ligar só perto (lacuna do TCR: NearbyOnly):** um grupo de objetos pesados só aparece com a câmera a menos de
+      X metros, conferido poucas vezes por segundo.
+- [ ] **Juntar cenário parado (lacuna do TCR: CityMesh):** objetos parados com o mesmo material viram um desenho só,
+      sem a pessoa fazer nada; a cidade de teste do T18 mostra a queda de chamadas de desenho no `bench`.
+- [ ] Distância de visão ajustável pelo jogo (opção gráfica baixa/média/alta).
+
+## T11. Câmeras do TCR (Renan)
+- [ ] **Capô:** câmera presa no carro, olhando à frente, sem tremer com a suspensão.
+- [ ] **Garagem:** gira em volta do carro com o dedo, com zoom de pinça (no computador, roda do mouse), com limites.
+- [ ] **Modo foto:** câmera livre, esconde as telas, ajuste de foco e filtro, tira foto em PNG (no `run`, grava o
+      arquivo; no celular, galeria pelo T16).
+- [ ] **Foto para a loja (lacuna do TCR: CarPhotoStudio):** tira a foto de um carro ou personagem num fundo limpo e
+      usa como imagem num cartão de tela (T1), sem precisar de arquivo pronto.
+- [ ] **Minimapa:** visão de cima num quadro da tela, com ícones de jogador, polícia e objetivo; custa < 0,3 ms.
+- [ ] Câmera a pé (lacuna do TCR: WalkCamera) passa para a de perseguição ao entrar no carro com troca suave.
+
+## T12. Gente animada (Heitor) — completa a §1
+- [ ] Animação de um arquivo (ex.: do Mixamo) toca em outro personagem com outro esqueleto humano.
+- [ ] Conjuntos de animação trocáveis pelo nome (danças, lutas, comemorações), como um pacote.
+- [ ] Pés no chão em rampa e escada; mãos presas no volante e no guidão (IK de 2 ossos) enquanto o volante gira.
+- [ ] Personagem sentado no carro e montado na moto, com as mãos certas.
+- [ ] 40 pedestres com animações compartilhadas na memória a 60 fps no `run`.
+- [ ] Dança no ritmo da música (usa a batida do T9).
+
+## T13. Online (Caio)
+- [ ] `http_get` e `http_post` com JSON; a resposta chega num evento, com código e corpo; nunca trava o quadro.
+- [ ] WebSocket: conectar, mandar, receber (texto e binário pequeno) e saber quando caiu; reconecta sozinho com espera
+      crescente, e o script fica sabendo.
+- [ ] Tempo limite e erro de rede viram evento com mensagem simples, nunca travam o jogo.
+- [ ] Endereço com `https`/`wss` funciona; certificado inválido é recusado e avisado (não há como desligar a checagem).
+- [ ] Teste com servidor local de eco no `run`: 20 mensagens por segundo sem pico de quadro; posições de 8 carros
+      suavizadas (o carro dos outros não pula).
+- [ ] Peso no binário medido e anotado no commit.
+- [ ] No editor, as chamadas aparecem no Console (endereço e tempo), sem mostrar senha ou token.
+- Fica no servidor do TCR (Node), não no Forja: placar, chat com moderação, salvar na nuvem; o Forja só precisa do HTTP e do WebSocket.
+
+## T14. Dados do jogo (Caio)
+- [ ] Arquivos JSON na pasta `dados/` do projeto lidos pelo script como tabelas (`data("carros")`).
+- [ ] Um arquivo de regras ao lado diz os campos obrigatórios e as ligações (peça → carro); o `check` e o editor
+      apontam campo que falta, tipo errado e peça que não existe, com o arquivo e a linha.
+- [ ] Catálogo de 80 carros validado em menos de 1 s.
+- [ ] Data e hora reais (`now()`), dia da semana, e diferença entre datas, para prêmio diário e evento da semana.
+- [ ] 300 arquivos de script no projeto sem o editor ficar lento ao abrir nem o jogo ao começar (medir).
+- [ ] A IA edita um catálogo pelo MCP e vê o erro de validação.
+
+## T15. Serviços do celular (Mateus no nativo, Caio no script)
+- [ ] Os critérios de `SERVICOS_MOBILE.md` etapas 0 a 4, com respostas falsas no `run` e no editor.
+- [ ] Anúncio premiado, intersticial e banner; compra consumível, permanente e assinatura (com restaurar); Analytics,
+      Crashlytics e Remote Config; login Google e Apple; notificação local agendada; consentimento UMP e ATT antes de
+      qualquer anúncio; pedir avaliação na loja.
+- [ ] Música pausa durante o anúncio e volta depois (§11).
+- [ ] O painel de Configurações do projeto (feito) mostra cada serviço como pronto, modo teste ou falta configurar.
+- [ ] Nada em aparelho real nem loja até o usuário pedir.
+
+## T16. Sensores e saída nativa (Mateus) — completa a §6
+- [ ] Tudo da §6 acima (vibração em 3 forças).
+- [ ] Inclinar o celular para virar, com sensibilidade e zona morta; no computador e no `run`, simulado pelas setas
+      ou pelo plano do bot.
+- [ ] Salvar foto na galeria e compartilhar (texto + imagem) com resposta falsa no `run` e no editor.
+
+## T17. Jogo grande no celular (Mateus)
+- [ ] Texturas comprimidas para celular na hora do build, sem a pessoa converter nada; o tamanho antes e depois sai no
+      registro do Gerar app.
+- [ ] Pacotes extras de arquivos (Play Asset Delivery; no iOS, o equivalente) para passar de 150 MB; o jogo sabe se um
+      pacote já baixou e mostra o progresso.
+- [ ] Carregar carro (modelo + texturas + sons) sob demanda e soltar da memória quando não precisa.
+- [ ] **Tela de carregamento (lacuna do TCR: LoadingScreen/LoadingSteps):** trocar de cena carregando aos poucos, com
+      porcentagem para uma barra de progresso, sem congelar a tela.
+- [ ] Projeto de teste de 1,5 GB gera AAB válido; abre no emulador só no Modo de teste.
+
+## T18. Provas de escala (Thaís)
+- [ ] Projeto "cidade grande" gerado por script (assets de teste, não do TCR): 80 carros `.glb`, 900 texturas, 250 sons,
+      3 cenas.
+- [ ] Tabela no `BENCH.md` com meta e resultado de: abrir o editor, abrir cada cena, apertar Jogar, memória do editor e
+      do `run`, tempo de quadro com 30 carros e trânsito.
+- [ ] Roda de novo a cada frente fechada da tabela do `TCR.md`; piora vira aviso para o dono e o Rodrigo.
+
+## T19. Critérios e textos (Lara)
+- [x] Critérios de T1 a T18 neste arquivo, antes do código (17/12/2026).
+- [ ] Textos PT e EN de cada campo, componente e mensagem nova, no dia em que o dono pedir.
+- [ ] Revisar a foto do `run` de cada tela nova (T1, T3) e de cada cena de teste antes de marcar a frente como pronta.

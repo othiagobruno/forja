@@ -10,6 +10,7 @@ pub mod merge;
 pub mod native;
 pub mod services;
 pub mod ops;
+pub mod paint;
 pub mod particles;
 pub mod project;
 pub mod rename;
@@ -26,6 +27,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub use visual::{Flicker, Quality, Sky, Tonemap, Visual, VisualPreset};
+pub use paint::Paint;
 pub use particles::{Blend, EmitShape, ParticlePreset, ParticleTexture, Particles};
 
 pub type V3 = [f32; 3];
@@ -177,6 +179,9 @@ components! {
     mesh: Mesh,
     /// Modelo 3D .glb ou .gltf
     model: Model,
+    /// Pintura de carro no modelo ou na malha: verniz, cor por peca, insulfilm, farois e neon. No script: set_paint,
+    /// set_part_color, set_tint, set_headlights e set_neon
+    paint: Paint,
     /// Imagem 2D no mundo, sem luz
     sprite: Sprite,
     /// Mapa 2D feito de blocos de uma imagem. Ja tem colisao, sem precisar de collider
@@ -190,6 +195,9 @@ components! {
     camera_rig: CameraRig,
     /// Trilho de camera: passeio por pontos, para abertura e vitrine. No script: play_rail(id) e stop_rail()
     camera_rail: CameraRail,
+    /// Minimapa: camera de cima que desenha numa imagem no canto da tela, com o alvo no centro. Fica num objeto
+    /// qualquer. No script: set_visible no objeto mostra e esconde
+    minimap: Minimap,
     rigidbody: Rigidbody,
     collider: Collider,
     /// Carro. Precisa de rigidbody dynamic, collider e rodas como objetos filhos
@@ -238,6 +246,9 @@ pub struct Mesh {
     pub emissive: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub texture: Option<String>,
+    /// Metros por repeticao da textura: chao de 20 m com 2 repete a imagem 10 x 10 vezes. 0 = estica a imagem no objeto
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub texture_tile: f32,
 }
 fn rough() -> f32 { 0.7 }
 
@@ -252,6 +263,13 @@ pub struct Model {
     /// 1 = normal, 2 = o dobro
     #[serde(default = "one")]
     pub animation_speed: f32,
+    /// Outros .glb so com animacoes (Mixamo "Without Skin") que tocam neste modelo, casando os ossos pelo nome.
+    /// O arquivo e lido uma vez e dividido por todos os objetos. Nome repetido: vale o do proprio modelo
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub animations_from: Vec<String>,
+}
+impl Default for Model {
+    fn default() -> Self { Self { path: String::new(), animation: None, animation_speed: 1.0, animations_from: vec![] } }
 }
 /// Cenas antigas guardavam o numero da animacao.
 fn name_or_number<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
@@ -503,7 +521,8 @@ pub struct CameraShot {
     #[serde(default)]
     pub at: f32,
     /// chase (atras, com atraso), side (lateral), top (de cima), low (rasante), orbit (gira em volta), fixed (parada
-    /// olhando o alvo), dolly (aproxima) ou crane (sobe); ou o id de um objeto (ponto de vista, ou trilho com
+    /// olhando o alvo), dolly (aproxima), crane (sobe), hood (no capo, sem atraso) ou garage (gira com o dedo, para
+    /// vitrine e garagem); ou o id de um objeto (ponto de vista, ou trilho com
     /// camera_rail); ou o id da propria camera, para voltar ao normal
     pub camera: String,
     /// id do objeto que o plano acompanha (tipos prontos)
@@ -527,7 +546,7 @@ pub struct CameraShot {
     /// dolly: distancia final; crane: altura final
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<f32>,
-    /// dolly e crane: segundos do movimento; orbit: graus por segundo
+    /// dolly e crane: segundos do movimento; orbit e garage: graus por segundo (garage gira assim quando ninguem mexe)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<f32>,
     /// fixed: ponto do mundo onde a camera fica. Sem isto, escolhe um ponto na frente do alvo
@@ -544,7 +563,53 @@ impl Default for CameraShot {
 #[serde(rename_all = "snake_case")]
 pub enum Transition { #[default] Cut, Blend }
 /// Tipos prontos de plano.
-pub const SHOT_KINDS: [&str; 8] = ["chase", "side", "top", "low", "orbit", "fixed", "dolly", "crane"];
+pub const SHOT_KINDS: [&str; 10] = ["chase", "side", "top", "low", "orbit", "fixed", "dolly", "crane", "hood", "garage"];
+
+/// Minimapa: camera de cima, so da imagem do canto, que redesenha poucas vezes por segundo para ficar leve.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct Minimap {
+    /// id do objeto no centro do mapa (o carro do jogador). Sem isto, o proprio objeto do minimapa
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// Metros do mapa de um lado ao outro. Maior = ve mais longe
+    pub area: f32,
+    /// Lado do mapa na tela, em fracao do lado menor da tela (0,3 = 30%)
+    pub size: f32,
+    /// Canto da tela onde o mapa fica
+    pub corner: Corner,
+    /// O mapa gira com o alvo e a frente dele fica sempre para cima
+    pub rotate: bool,
+    /// Redondo; desligado, quadrado com cantos suaves
+    pub round: bool,
+    /// Vezes por segundo que o mapa redesenha. Menos = mais leve
+    pub fps: f32,
+    /// Pixels de cada lado da imagem do mapa
+    pub resolution: u32,
+    /// Cor do ponto do alvo no centro
+    pub color: String,
+    /// Objetos marcados com um ponto colorido no mapa (viaturas, chegada)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<MapMark>,
+}
+impl Default for Minimap {
+    fn default() -> Self { Self { target: None, area: 80.0, size: 0.3, corner: Corner::TopRight, rotate: true, round: true, fps: 10.0, resolution: 256, color: "#ffffff".into(), marks: vec![] } }
+}
+/// Ponto colorido no minimapa.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct MapMark {
+    /// id do objeto marcado
+    pub id: String,
+    /// Cor do ponto
+    #[serde(default = "red")]
+    pub color: String,
+}
+fn red() -> String { "#ff3030".into() }
+/// Canto da tela.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Corner { #[default] TopRight, TopLeft, BottomRight, BottomLeft }
 
 /// Trilho de camera. Fica num objeto qualquer (pode ser vazio); os pontos contam a partir da posicao dele,
 /// entao mover o objeto move o trilho inteiro. A camera passa por todos os pontos numa curva suave.
@@ -692,10 +757,11 @@ fn up() -> V3 { [0.0, 1.0, 0.0] }
 fn spring_hz() -> f32 { 2.0 }
 fn spring_damping() -> f32 { 0.3 }
 
-/// fixed = colado; hinge = dobradica, gira num eixo; slider = trilho, corre num eixo; rope = corda; spring = mola
+/// fixed = colado; hinge = dobradica, gira num eixo; slider = trilho, corre num eixo; rope = corda; spring = mola; ball = engate de
+/// reboque, gira para todo lado
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum JointKind { Fixed, Hinge, Slider, Rope, Spring }
+pub enum JointKind { Fixed, Hinge, Slider, Rope, Spring, Ball }
 
 /// Carro com suspensao. A frente e -Z. Use drive(id, acelerador, volante, freio) no script.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
@@ -728,7 +794,24 @@ pub struct Vehicle {
     /// 0.2 = balanca muito, 0.6 = normal, 1 = sem balanco
     #[serde(default = "suspension_damping")]
     pub suspension_damping: f32,
+    /// Quanto a traseira solta depois que comeca a escorregar. 0 = agarra de volta, 1 = carro de drift
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub drift: f32,
+    /// Forca extra do nitro: 0.6 = motor 60% mais forte. 0 = sem nitro
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub nitro_boost: f32,
+    /// Segundos de nitro com o tanque cheio
+    #[serde(default = "nitro_seconds", skip_serializing_if = "is_nitro_seconds")]
+    pub nitro_seconds: f32,
+    /// Segundos para o tanque encher sozinho. 0 = nao enche (use refill_nitro no script)
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub nitro_recharge: f32,
+    /// Moto: inclinacao maxima na curva, em graus, e equilibrio parado (45 = comum). 0 = carro
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub lean: f32,
 }
+fn nitro_seconds() -> f32 { 3.0 }
+fn is_nitro_seconds(v: &f32) -> bool { *v == 3.0 }
 fn wheel_radius() -> f32 { 0.35 }
 fn engine_force() -> f32 { 9000.0 }
 fn brake_force() -> f32 { 14000.0 }
@@ -750,6 +833,12 @@ pub struct Wheel {
     /// Recebe a forca do motor
     #[serde(default)]
     pub drive: bool,
+    /// Raio desta roda, em metros. Vazio = wheel_radius
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f32>,
+    /// Cambagem em graus: negativo = o topo da roda cai para dentro
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub camber: f32,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]

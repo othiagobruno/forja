@@ -1,0 +1,140 @@
+{
+ "settings": {
+  "sky_color": "#0b0f1a",
+  "ambient_color": "#8090b0",
+  "ambient_brightness": 120
+ },
+ "objects": [
+  {
+   "id": "chao",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#3a3c40",
+     "roughness": 0.35,
+     "metallic": 0.1
+    }
+   },
+   "position": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "parede",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      20,
+      6,
+      0.2
+     ],
+     "color": "#22252b"
+    }
+   },
+   "position": [
+    0,
+    3,
+    6
+   ]
+  },
+  {
+   "id": "carro",
+   "components": {
+    "model": {
+     "path": "models/carro.glb"
+    },
+    "paint": {
+     "color": "#b01818"
+    },
+    "script": {
+     "path": "scripts/pinturas.rhai"
+    }
+   },
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    -25,
+    0
+   ]
+  },
+  {
+   "id": "sol",
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 5000,
+     "color": "#fff4e8",
+     "shadows": true
+    }
+   },
+   "rotation": [
+    -35,
+    150,
+    0
+   ]
+  },
+  {
+   "id": "luz_e",
+   "components": {
+    "light": {
+     "kind": "point",
+     "intensity": 400000,
+     "range": 14,
+     "color": "#ffe8cc"
+    }
+   },
+   "position": [
+    -2,
+    4,
+    -3
+   ]
+  },
+  {
+   "id": "luz_d",
+   "components": {
+    "light": {
+     "kind": "point",
+     "intensity": 250000,
+     "range": 14,
+     "color": "#cce0ff"
+    }
+   },
+   "position": [
+    3.5,
+    3.5,
+    1
+   ]
+  },
+  {
+   "id": "camera",
+   "components": {
+    "camera": {
+     "fov": 45
+    },
+    "visual": {}
+   },
+   "position": [
+    4.6,
+    2.1,
+    -5.4
+   ],
+   "rotation": [
+    -12,
+    140,
+    0
+   ]
+  }
+ ]
+}

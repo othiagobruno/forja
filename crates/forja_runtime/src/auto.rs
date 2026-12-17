@@ -123,6 +123,11 @@ fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<In
     }
 }
 
+/// Pasta de saida do `forja run` (fotos do take_photo vao para ela).
+pub fn out_dir(world: &World) -> Option<PathBuf> { world.get_resource::<Auto>().map(|a| a.out.clone()) }
+/// Foto gravada fora do roteiro (take_photo): entra no relatorio e da erro se o arquivo nao aparecer.
+pub fn note_capture(world: &mut World, path: &Path) { if let Some(mut a) = world.get_resource_mut::<Auto>() { a.shots.push(path.to_string_lossy().into()); } }
+
 /// Segundos de video ate agora. Em camera lenta o relogio do jogo anda menos que o video, e o som segue o video.
 pub fn clock(world: &World) -> Option<f32> { world.get_resource::<Auto>().filter(|a| a.tick > 0).map(|a| (a.tick + 1) as f32 / 60.0) }
 
@@ -170,8 +175,11 @@ fn step(world: &mut World) {
             _ => {}
         }
         // So desenha perto das fotos: o resto da simulacao nao precisa da placa de video.
-        let draw = a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(t..=t + 4)).any(|f| (t..=t + 4).contains(f));
-        for mut c in world.query::<&mut Camera>().iter_mut(world) { if c.is_active != draw { c.is_active = draw; } }
+        // Foto do modo foto (take_photo) tambem: desenha ate ela sair.
+        let photo = world.resource::<rig::Photos>().pending() || world.query::<&Screenshot>().iter(world).next().is_some();
+        let draw = photo || a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(t..=t + 4)).any(|f| (t..=t + 4).contains(f));
+        // O minimapa liga a propria camera so nos quadros em que redesenha.
+        for mut c in world.query_filtered::<&mut Camera, Without<crate::minimap::MiniCam>>().iter_mut(world) { if c.is_active != draw { c.is_active = draw; } }
         if a.plan.inspect.contains(&t) || a.plan.closeups.iter().any(|c| c.frame == t) {
             let mut l = look::inspect(world);
             for c in a.plan.closeups.iter().filter(|c| c.frame == t) {
@@ -244,6 +252,8 @@ fn finish(world: &mut World) {
     let cam = world.resource::<rig::Cost>();
     if let Some(p) = world.get_resource::<crate::perf::Perf>() { timing["fases"] = crate::perf::report(p); }
     if cam.frames > 0 { timing["camera_ms_avg"] = json!((cam.total.as_secs_f64() * 1000.0 / cam.frames as f64 * 1000.0).round() / 1000.0); }
+    let map = world.resource::<crate::minimap::Cost>();
+    if map.frames > 0 { timing["minimap_ms_avg"] = json!((map.total.as_secs_f64() * 1000.0 / map.frames as f64 * 1000.0).round() / 1000.0); timing["minimap_draws"] = json!(map.draws); }
     let rep = script::with(world, |s| {
         for m in missing { s.errors.push(format!("captura nao foi gravada: {m}")); }
         let vars: std::collections::BTreeMap<String, Value> = s.vars.iter().map(|(k, v)| (k.to_string(), rhai::serde::from_dynamic(v).unwrap_or(Value::Null))).collect();

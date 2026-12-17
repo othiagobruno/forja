@@ -5,6 +5,7 @@ pub mod code;
 pub mod console;
 pub mod files;
 pub mod hierarchy;
+pub mod imagem;
 pub mod inspector;
 pub mod prefs;
 pub mod project;

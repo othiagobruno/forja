@@ -22,7 +22,7 @@ pub struct Applied {
 }
 
 /// Componentes que mudam no lugar. Qualquer outro pede remontar o objeto.
-const IN_PLACE: [&str; 9] = ["tilemap", "nav_agent", "mesh", "light", "text", "button", "joystick", "bar", "timeline"];
+const IN_PLACE: [&str; 10] = ["tilemap", "nav_agent", "mesh", "paint", "light", "text", "button", "joystick", "bar", "timeline"];
 
 /// O que esta montado e a cena parada do editor, sem nada que o jogo tenha mexido.
 #[derive(Resource, Default)]
@@ -185,6 +185,8 @@ fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
         None if c.sprite.is_none() && c.tilemap.is_none() => { world.entity_mut(e).remove::<(Mesh3d, MeshMaterial3d<StandardMaterial>)>(); }
         None => {}
     }
+    // Depois da malha: a pintura repinta por cima da cor nova.
+    match &c.paint { Some(p) => paint::attach(world, e, p), None => paint::detach(world, e) }
     if changed.iter().any(|c| *c == "nav_agent") {
         match &c.nav_agent {
             Some(n) => match world.get_mut::<nav::Agent>(e) { Some(mut a) => a.refit(n), None => nav::attach(world, e, n, c) },

@@ -202,9 +202,9 @@ pub mod barra {
     /// `barra.prefs.dica`
     pub const PREFS_DICA: Txt = Txt(["Preferências (⌘,)", "Preferences (⌘,)"]);
     /// `barra.som.silenciar.dica`
-    pub const SOM_SILENCIAR_DICA: Txt = Txt(["Silenciar o jogo no editor", "Mute the game in the editor"]);
+    pub const SOM_SILENCIAR_DICA: Txt = Txt(["Silenciar o jogo (só no editor)", "Mute the game (editor only)"]);
     /// `barra.som.ligar.dica`
-    pub const SOM_LIGAR_DICA: Txt = Txt(["Ligar o som do jogo no editor", "Unmute the game in the editor"]);
+    pub const SOM_LIGAR_DICA: Txt = Txt(["Ligar o som do jogo (só no editor)", "Unmute the game (editor only)"]);
     /// `barra.gerar_app.android_loja`
     pub const GERAR_APP_ANDROID_LOJA: Txt = Txt(["Android para a loja (AAB)", "Android for the store (AAB)"]);
     /// `barra.gerar_app.iphone_aparelho`
@@ -453,6 +453,16 @@ pub mod campo {
     pub const SUSPENSION_HZ: Txt = Txt(["Dureza da mola", "Dureza da mola"]);
     /// `campo.suspension_damping`
     pub const SUSPENSION_DAMPING: Txt = Txt(["Amortecimento", "Amortecimento"]);
+    /// `campo.drift`
+    pub const DRIFT: Txt = Txt(["Drift", "Drift"]);
+    /// `campo.nitro_boost`
+    pub const NITRO_BOOST: Txt = Txt(["Força do nitro", "Força do nitro"]);
+    /// `campo.nitro_seconds`
+    pub const NITRO_SECONDS: Txt = Txt(["Tempo do nitro", "Tempo do nitro"]);
+    /// `campo.nitro_recharge`
+    pub const NITRO_RECHARGE: Txt = Txt(["Recarga nitro", "Recarga nitro"]);
+    /// `campo.camber`
+    pub const CAMBER: Txt = Txt(["Cambagem", "Cambagem"]);
     /// `campo.to`
     pub const TO: Txt = Txt(["Preso em", "Preso em"]);
     /// `campo.anchor_junta`
@@ -1327,6 +1337,32 @@ pub mod idiomas {
     pub const PEDIR_IA: Txt = Txt(["Pedir para a IA traduzir", "Pedir para a IA traduzir"]);
 }
 
+pub mod imagem {
+    use super::Txt;
+    /// `imagem.ajustar`
+    pub const AJUSTAR: Txt = Txt(["Ajustar", "Fit"]);
+    /// `imagem.ajustar.dica`
+    pub const AJUSTAR_DICA: Txt = Txt(["Mostrar a imagem inteira", "Show the whole image"]);
+    /// `imagem.tamanho_real.dica`
+    pub const TAMANHO_REAL_DICA: Txt = Txt(["Tamanho real (100%)", "Actual size (100%)"]);
+    /// `imagem.grade`
+    pub const GRADE: Txt = Txt(["Mostrar grade", "Show grid"]);
+    /// `imagem.grade.dica`
+    pub const GRADE_DICA: Txt = Txt(["Quadros de {largura} × {altura} px", "Frames of {largura} × {altura} px"]);
+    /// `imagem.abrir_app`
+    pub const ABRIR_APP: Txt = Txt(["Abrir no app padrão", "Open in default app"]);
+    /// `imagem.info`
+    pub const INFO: Txt = Txt(["{largura} × {altura} px · {tamanho} · {alfa}", "{largura} × {altura} px · {tamanho} · {alfa}"]);
+    /// `imagem.com_transparencia`
+    pub const COM_TRANSPARENCIA: Txt = Txt(["com transparência", "with transparency"]);
+    /// `imagem.sem_transparencia`
+    pub const SEM_TRANSPARENCIA: Txt = Txt(["sem transparência", "no transparency"]);
+    /// `imagem.reduzida`
+    pub const REDUZIDA: Txt = Txt(["mostrando reduzida para {lado} px", "shown reduced to {lado} px"]);
+    /// `imagem.erro`
+    pub const ERRO: Txt = Txt(["Não deu para abrir {arquivo}: {erro}", "Couldn't open {arquivo}: {erro}"]);
+}
+
 pub mod importar {
     use super::Txt;
     /// `importar.solte`
@@ -1551,6 +1587,8 @@ pub mod opcao {
     pub const FIXED: Txt = Txt(["Colado", "Colado"]);
     /// `opcao.hinge`
     pub const HINGE: Txt = Txt(["Dobradiça", "Dobradiça"]);
+    /// `opcao.ball`
+    pub const BALL: Txt = Txt(["Engate de bola", "Engate de bola"]);
     /// `opcao.slider`
     pub const SLIDER: Txt = Txt(["Trilho", "Trilho"]);
     /// `opcao.rope`
@@ -2528,6 +2566,11 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.suspension_travel", campo::SUSPENSION_TRAVEL),
     ("campo.suspension_hz", campo::SUSPENSION_HZ),
     ("campo.suspension_damping", campo::SUSPENSION_DAMPING),
+    ("campo.drift", campo::DRIFT),
+    ("campo.nitro_boost", campo::NITRO_BOOST),
+    ("campo.nitro_seconds", campo::NITRO_SECONDS),
+    ("campo.nitro_recharge", campo::NITRO_RECHARGE),
+    ("campo.camber", campo::CAMBER),
     ("campo.to", campo::TO),
     ("campo.anchor_junta", campo::ANCHOR_JUNTA),
     ("campo.to_anchor", campo::TO_ANCHOR),
@@ -2554,6 +2597,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.torus", opcao::TORUS),
     ("opcao.fixed", opcao::FIXED),
     ("opcao.hinge", opcao::HINGE),
+    ("opcao.ball", opcao::BALL),
     ("opcao.slider", opcao::SLIDER),
     ("opcao.rope", opcao::ROPE),
     ("opcao.spring", opcao::SPRING),
@@ -3311,6 +3355,17 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("importar.juntar_dica", importar::JUNTAR_DICA),
     ("importar.juntar_sim", importar::JUNTAR_SIM),
     ("importar.juntar_nao", importar::JUNTAR_NAO),
+    ("imagem.ajustar", imagem::AJUSTAR),
+    ("imagem.ajustar.dica", imagem::AJUSTAR_DICA),
+    ("imagem.tamanho_real.dica", imagem::TAMANHO_REAL_DICA),
+    ("imagem.grade", imagem::GRADE),
+    ("imagem.grade.dica", imagem::GRADE_DICA),
+    ("imagem.abrir_app", imagem::ABRIR_APP),
+    ("imagem.info", imagem::INFO),
+    ("imagem.com_transparencia", imagem::COM_TRANSPARENCIA),
+    ("imagem.sem_transparencia", imagem::SEM_TRANSPARENCIA),
+    ("imagem.reduzida", imagem::REDUZIDA),
+    ("imagem.erro", imagem::ERRO),
 ];
 
 

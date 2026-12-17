@@ -55,6 +55,7 @@ pub fn attach(world: &mut World, e: Entity, def: &core::Joint) {
             if let Some((min, max)) = limits { j = j.with_angle_limits(min.max(-180.0).to_radians(), max.min(180.0).to_radians()); }
             w.insert(j);
         }
+        JointKind::Ball => { w.insert(SphericalJoint::new(other, e).with_local_frame1(f2).with_local_frame2(f1)); }
         JointKind::Slider => {
             let mut j = PrismaticJoint::new(other, e).with_local_frame1(f2).with_local_frame2(f1).with_slider_axis(axis).with_motor(LinearMotor::new_disabled(MotorModel::DEFAULT));
             if let Some((min, max)) = limits { j = j.with_limits(min.max(-1e6), max.min(1e6)); }

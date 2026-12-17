@@ -134,6 +134,35 @@ Conclusão: no M5 Max, sombra, MSAA e bloom pesam pouco: alta → média tira ~0
 cascata quase não custa. FXAA no lugar do MSAA custa o mesmo que o MSAA (testado), então a média fica sem
 suavizar bordas. O grosso do quadro é CPU: scripts, física, extração e egui (André e Dev Senior).
 
+## Pintura de carro, TCR item 4a (Júlio), 17/12
+
+Componente `paint` no objeto do modelo (ou de uma malha simples, que vira lataria). Ele troca os materiais do modelo
+pelo papel de cada um, achado pelo nome do material ou da peça (pt ou en, sem ligar para acento):
+`tinta`/`paint`/`body` é lataria, `vidro`/`glass`, `farol`/`headlight`, `lanterna`/`taillight`.
+
+- **Lataria:** cor, `metallic`, `roughness` e verniz (`clearcoat`, a camada de brilho do Bevy).
+- **Cor por peça:** `parts: {"capo": "#111111"}`, pelo nome da peça (nó do .glb) ou do material.
+- **Insulfilm:** `tint` de 0 (claro) a 1 (preto); o vidro fica transparente na medida.
+- **Faróis e lanternas:** `lights` acende o brilho; na média e na alta, um facho (spot sem sombra) ilumina a rua.
+- **Neon:** `neon: "#00e0ff"` põe uma faixa que brilha embaixo da lataria e, fora da baixa, uma luz no chão.
+- **Script:** `set_paint(id, cor)`, `set_paint(id, #{...})`, `set_part_color`, `set_tint`, `set_headlights`, `set_neon`.
+  Troca na hora, sem recarregar o modelo.
+- **LEVE:** só trabalha quando a pintura muda ou o modelo termina de carregar. Carros com a mesma pintura
+  dividem os materiais (o motor desenha os iguais de uma vez).
+- **Ainda não (4b, depois do shader próprio do item 5):** perolado com flakes, livery por máscara e adesivos.
+
+Prova: `projects/garagem` (carro de teste gerado por `gerar.py`, sem arte do TCR). Cena `main`: o script troca as
+6 pinturas em 4,5 s (fotos `docs/img/efeitos/pintura_1.jpg` a `pintura_6.jpg`). Cenas `frota` (30 carros,
+6 pinturas) e `frota_sem` (os mesmos 30 sem `paint`) medem o custo.
+
+| 30 carros, debug, qualidade alta, 300 quadros, 3 rodadas | Média por quadro | p95 |
+|---|---|---|
+| Sem pintura | 1,58 a 1,69 ms | 2,02 a 2,16 ms |
+| Com pintura (6 pinturas, 5 faróis com facho, 5 neons) | 1,57 a 1,67 ms | 1,95 a 2,10 ms |
+
+Diferença dentro da variação da medida: bem abaixo da meta de +1 ms. A medida em release fica para quando o
+Mac estiver com menos builds rodando.
+
 ## Partículas, rodada 2 (Sabrina), 17/12
 Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
 - **Fogo e fumaça animados**: a imagem dos desenhos prontos passou a 8x4 (1024x512, gerada pelo motor). Fumaça,
@@ -169,3 +198,17 @@ mediana, com outros builds rodando (ruído de ±0,3 ms):
 | perseguição `main` | 2,15 / 2,54 ms | 2,11 / 2,51 ms | +0,02 ms (ruído) | 261 MB nos dois |
 
 Com o prepass, a névoa e a fumaça da cena `macio` param de cortar reto na caixa e na parede.
+
+## Efeitos do carro, TCR item 6 (Sabrina), 17/12
+- **nitro**: jato azul no miolo e laranja na ponta, para tras (+Z), preso ao objeto (anda e gira junto, `follow`), com
+  luz azul. Num filho atras do carro; `emitter_on` liga e desliga.
+- **scrape**: no carro, sai de cada ponto de contato da lataria (chao, muro), pela velocidade de raspar ali; parado
+  ou sem encostar, nada. Fora de carro, sai do objeto.
+- **lightning**: cada rajada vira um raio em zigue-zague do objeto ate o chao embaixo dele (meio empurrado para o lado,
+  com galho), com halo no mesmo desenho, clarao deitado no chao e luz de 60 m perto do chao. `rate` = raios por
+  segundo (0,12 no estilo); `emit(id, "raio")` solta um.
+- **flat_tire**: fumaca clara e lascas de borracha, mais quanto mais rapido o objeto anda (num filho na roda).
+- **neon_glow**: manchas de luz deitadas no chao numa caixa do tamanho do carro, que seguem o carro; o raio do chao
+  ignora o proprio carro. A cor muda com `color`. O neon de luz de verdade e do Julio (item 4).
+- **Custo** (forja run, 300 quadros, 3 rodadas): cena do carro com os 4 efeitos 0,73 a 1,03 ms por quadro, sem eles 0,75
+  a 1,07 ms: sem diferenca medivel. Raio: 0,84 a 0,88 ms. Editor parado: nada muda (so roda com Previa).

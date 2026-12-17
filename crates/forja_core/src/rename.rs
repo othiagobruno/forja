@@ -15,6 +15,7 @@ pub fn refs(o: &mut GameObject, f: &mut impl FnMut(&mut String)) {
     if let Some(t) = c.camera.as_mut().and_then(|c| c.follow.as_mut()) { f(t); }
     if let Some(r) = c.camera_rig.as_mut() { for t in r.follow.iter_mut().chain(r.look_at.iter_mut()).chain(r.focus.iter_mut()) { f(t); } }
     if let Some(t) = c.camera_rail.as_mut().and_then(|r| r.look_at.as_mut()) { f(t); }
+    if let Some(m) = c.minimap.as_mut() { for t in m.target.iter_mut().chain(m.marks.iter_mut().map(|k| &mut k.id)) { f(t); } }
     if let Some(t) = c.joint.as_mut().and_then(|j| j.to.as_mut()) { f(t); }
     for w in c.vehicle.iter_mut().flat_map(|v| &mut v.wheels) { f(&mut w.object); }
 }
@@ -68,6 +69,8 @@ fn other_meaning(f: &str, n: usize) -> bool {
         "get_var" | "set_var" | "save" | "load" => n == 0,
         "has_tag" | "set_text" | "set_color" | "color_to" | "tween" | "emit" | "set_emitter" => n == 1,
         "light_flicker" => n == 3,
+        "set_paint" | "set_tint" | "set_neon" | "set_headlights" => n == 1,
+        "set_part_color" => n >= 1,
         _ => false,
     }
 }

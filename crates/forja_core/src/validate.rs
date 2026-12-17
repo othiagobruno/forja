@@ -59,7 +59,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         let colors = [c.mesh.as_ref().map(|m| &m.color), c.sprite.as_ref().map(|m| &m.color), c.light.as_ref().map(|m| &m.color), c.particles.as_ref().map(|m| &m.color), c.particles.as_ref().and_then(|m| m.color_end.as_ref()), c.trail.as_ref().map(|m| &m.color),
             c.text.as_ref().map(|m| &m.color), c.button.as_ref().map(|m| &m.color), c.bar.as_ref().map(|m| &m.color)];
-        for x in colors.into_iter().flatten() {
+        for x in colors.into_iter().flatten().chain(c.paint.iter().flat_map(|p| p.colors())) {
             if parse_color(x).is_none() { add("error", "bad_color", id, format!("cor invalida '{x}'"), "use #rrggbb ou #rrggbbaa"); }
         }
         // Um emissor nao passa de 2 mil vivas: o celular para em 4 mil na cena toda.
@@ -159,7 +159,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if v.wheels.len() < 2 { add("error", "vehicle_wheels", id, "vehicle precisa de pelo menos 2 rodas".into(), "liste as rodas em vehicle.wheels"); }
             // Reboque: anda puxado por uma junta.
             if c.joint.is_none() && !v.wheels.iter().any(|w| w.drive) { add("warning", "vehicle_no_drive", id, "nenhuma roda recebe o motor".into(), "use \"drive\": true nas rodas de tracao"); }
-            if [v.wheel_radius, v.max_speed, v.suspension_hz].iter().any(|x| *x <= 0.0) || [v.engine_force, v.brake_force, v.grip, v.suspension_travel, v.suspension_damping].iter().any(|x| *x < 0.0) {
+            if [v.wheel_radius, v.max_speed, v.suspension_hz].iter().any(|x| *x <= 0.0) || [v.engine_force, v.brake_force, v.grip, v.suspension_travel, v.suspension_damping, v.drift, v.nitro_boost, v.nitro_seconds, v.nitro_recharge, v.lean].iter().any(|x| *x < 0.0) || v.wheels.iter().any(|w| w.radius.is_some_and(|r| r <= 0.0)) {
                 add("error", "vehicle_value", id, "valor invalido em vehicle".into(), "wheel_radius, max_speed e suspension_hz maiores que 0; os outros nao podem ser negativos");
             }
             for w in &v.wheels {
@@ -174,6 +174,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         if let Some(t) = c.camera.as_ref().and_then(|m| m.follow.as_ref()) && !parents.contains_key(t.as_str()) {
             add("error", "missing_target", id, format!("camera.follow aponta para '{t}', que nao existe"), "corrija o id");
         }
+        if c.paint.is_some() && c.model.is_none() && c.mesh.is_none() { add("warning", "paint_no_model", id, "paint so vale num objeto com model ou mesh".into(), "ponha o paint no objeto do modelo do carro"); }
         if c.visual.is_some() && c.camera.is_none() { add("warning", "visual_no_camera", id, "visual so vale no mesmo objeto da camera".into(), "mova o visual para o objeto da camera"); }
         if let Some(l) = &c.light && l.kind != LightKind::Directional && (l.time_of_day.is_some() || l.target.is_some()) {
             add("warning", "light_sun_only", id, "time_of_day e target so valem em light directional".into(), "use kind directional ou tire esses campos");
@@ -195,6 +196,17 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 add("error", "missing_target", id, format!("camera_rail.look_at aponta para '{t}', que nao existe"), "corrija o id");
             }
             if r.duration <= 0.0 { add("error", "rail_duration", id, "camera_rail.duration precisa ser maior que zero".into(), "use os segundos do passeio, como 6"); }
+        }
+        if let Some(m) = &c.minimap {
+            for t in m.target.iter().chain(m.marks.iter().map(|k| &k.id)) {
+                if !parents.contains_key(t.as_str()) { add("error", "missing_target", id, format!("minimap aponta para '{t}', que nao existe"), "corrija o id"); }
+            }
+            for x in std::iter::once(&m.color).chain(m.marks.iter().map(|k| &k.color)) {
+                if parse_color(x).is_none() { add("error", "bad_color", id, format!("cor invalida '{x}' no minimap"), "use #rrggbb ou #rrggbbaa"); }
+            }
+            if m.area <= 0.0 || m.size <= 0.0 || m.size > 1.0 || m.fps <= 0.0 || !(32..=2048).contains(&m.resolution) {
+                add("error", "minimap_value", id, "valor invalido em minimap".into(), "area e fps maiores que 0, size de 0,05 a 1 e resolution de 32 a 2048");
+            }
         }
     }
     match scene.objects.iter().filter(|o| o.active && o.components.camera.is_some()).count() {

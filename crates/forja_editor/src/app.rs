@@ -328,11 +328,13 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(&mut root, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         egui::Frame::new().fill(PANEL).show(ui, |ui| ui.horizontal(|ui| tabs(ui, ed)));
-        match ed.tab { Tab::Scene => viewport::scene(ui, ed, &mut st), Tab::Game => viewport::game(ui, ed, &mut st), Tab::Code => code(ui, ed) }
+        match ed.tab { Tab::Scene => viewport::scene(ui, ed, &mut st), Tab::Game => viewport::game(ui, ed, &mut st), Tab::Code => code(ui, ed), Tab::Image => crate::panels::imagem::image(ui, ed) }
     });
     if ed.show_ai { ai_window(&ctx, ed); }
     crate::panels::project::show(&ctx, ed);
     crate::import::drops(&ctx, ed, Some(central));
+    // Galerias que nao apareceram neste quadro soltam as miniaturas.
+    crate::ds::miniaturas::fim_do_quadro(&ctx);
     // Modo dev: quanto tempo do processo aberto ate o editor pronto com a sessao, uma vez.
     static TOLD: std::sync::Once = std::sync::Once::new();
     if crate::session::READY.get().is_some() { TOLD.call_once(|| crate::session::told(crate::session::START.get().map_or(0.0, |t| t.elapsed().as_secs_f64() * 1000.0))); }

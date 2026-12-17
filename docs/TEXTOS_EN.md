@@ -129,8 +129,8 @@ em etapas.
 | `barra.trilha.projeto.dica` | Project: open another, settings, start screen | |
 | `barra.trilha.cena.dica` | Switch scene | |
 | `barra.prefs.dica` | Preferences (⌘,) | |
-| `barra.som.silenciar.dica` | Mute the game in the editor | |
-| `barra.som.ligar.dica` | Unmute the game in the editor | |
+| `barra.som.silenciar.dica` | Mute the game (editor only) | |
+| `barra.som.ligar.dica` | Unmute the game (editor only) | |
 | `aba.cena` | Scene | |
 | `aba.jogo` | Game | |
 | `aba.nao_salvo.dica` | Unsaved changes | |
@@ -237,3 +237,14 @@ em etapas.
 | `prefs.velocidade.rapida` | Fast | |
 | `prefs.atalhos` | Shortcuts | |
 | `prefs.restaurar` | Reset to defaults | |
+| `imagem.ajustar` | Fit | |
+| `imagem.ajustar.dica` | Show the whole image | |
+| `imagem.tamanho_real.dica` | Actual size (100%) | |
+| `imagem.grade` | Show grid | |
+| `imagem.grade.dica` | Frames of {largura} × {altura} px | |
+| `imagem.abrir_app` | Open in default app | |
+| `imagem.info` | {largura} × {altura} px · {tamanho} · {alfa} | |
+| `imagem.com_transparencia` | with transparency | |
+| `imagem.sem_transparencia` | no transparency | |
+| `imagem.reduzida` | shown reduced to {lado} px | |
+| `imagem.erro` | Couldn't open {arquivo}: {erro} | |

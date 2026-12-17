@@ -125,8 +125,8 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 | `barra.trilha.projeto.dica` | Projeto: abrir outro, configurações, tela inicial | trilha "projeto / cena" |
 | `barra.trilha.cena.dica` | Trocar de cena | |
 | `barra.prefs.dica` | Preferências (⌘,) | |
-| `barra.som.silenciar.dica` | Silenciar o jogo no editor | alto-falante ao lado do Jogar; como o Mute Audio do Unity |
-| `barra.som.ligar.dica` | Ligar o som do jogo no editor | o mesmo botão, com o som desligado |
+| `barra.som.silenciar.dica` | Silenciar o jogo (só no editor) | alto-falante ao lado do Jogar; como o Mute Audio do Unity |
+| `barra.som.ligar.dica` | Ligar o som do jogo (só no editor) | o mesmo botão, com o som desligado |
 | `atividade.hierarquia` | Hierarquia | |
 | `atividade.arquivos` | Arquivos | |
 | `atividade.buscar` | Buscar | |
@@ -356,6 +356,11 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.suspension_travel` | Curso da mola | Carro; antes "Curso da suspensão" (não cabia em 96 px) |
 | `campo.suspension_hz` | Dureza da mola | Carro; antes "Dureza da suspensão" (não cabia em 96 px) |
 | `campo.suspension_damping` | Amortecimento | Carro |
+| `campo.drift` | Drift | Carro: quanto a traseira solta, de 0 a 1 |
+| `campo.nitro_boost` | Força do nitro | Carro: 0,6 = motor 60% mais forte; 0 = sem nitro |
+| `campo.nitro_seconds` | Tempo do nitro | Carro: segundos com o tanque cheio |
+| `campo.nitro_recharge` | Recarga nitro | Carro: segundos para encher sozinho; 0 = não enche |
+| `campo.camber` | Cambagem | Carro, por roda, em graus; negativo = topo para dentro |
 | `campo.to` | Preso em | Junta |
 | `campo.anchor_junta` | Ponto preso | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface); antes "Ponto de encaixe" (não cabia em 96 px) |
 | `campo.to_anchor` | Ponto no outro | Junta; hoje "Ponto no outro"; antes "Encaixe no outro objeto" (não cabia em 96 px) |
@@ -389,6 +394,7 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `opcao.torus` | Anel | |
 | `opcao.fixed` | Colado | Junta |
 | `opcao.hinge` | Dobradiça | Junta |
+| `opcao.ball` | Engate de bola | Junta |
 | `opcao.slider` | Trilho | Junta |
 | `opcao.rope` | Corda | Junta |
 | `opcao.spring` | Mola | Junta |
@@ -1290,6 +1296,17 @@ Pedido do usuário: arrastar arquivos para o editor traz e converte para o proje
 | `importar.juntar_dica` | {personagem} recebe {n} animações ({nomes}). Cada uma fica com o nome do arquivo. | |
 | `importar.juntar_sim` | Juntar | |
 | `importar.juntar_nao` | Trazer separados | |
+| `imagem.ajustar` | Ajustar | aba Imagem; mostra a imagem inteira |
+| `imagem.ajustar.dica` | Mostrar a imagem inteira |  |
+| `imagem.tamanho_real.dica` | Tamanho real (100%) | botão "100%" |
+| `imagem.grade` | Mostrar grade | folha de sprite |
+| `imagem.grade.dica` | Quadros de {largura} × {altura} px |  |
+| `imagem.abrir_app` | Abrir no app padrão | Pré-visualização no Mac |
+| `imagem.info` | {largura} × {altura} px · {tamanho} · {alfa} | rodapé da aba |
+| `imagem.com_transparencia` | com transparência |  |
+| `imagem.sem_transparencia` | sem transparência |  |
+| `imagem.reduzida` | mostrando reduzida para {lado} px | imagem maior que 4096 px |
+| `imagem.erro` | Não deu para abrir {arquivo}: {erro} |  |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
