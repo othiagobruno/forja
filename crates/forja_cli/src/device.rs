@@ -96,7 +96,8 @@ pub fn engine_fingerprint(engine: &Path, o: Orientation) -> String {
         for e in rd.flatten() {
             let p = e.path();
             let name = e.file_name();
-            if name.to_string_lossy().starts_with('.') || name == "target" { continue; }
+            // Testes, exemplos e textos nao entram no app: mudar um deles nao pede app de teste novo.
+            if name.to_string_lossy().starts_with('.') || ["target", "tests", "benches", "examples"].iter().any(|n| name == *n) || p.extension().is_some_and(|x| x == "md") { continue; }
             if p.is_dir() { walk(&p, out) } else { out.push(p) }
         }
     }
@@ -117,7 +118,10 @@ fn dev_apk(o: &mut Out, orientation: Orientation) -> Result<(PathBuf, String, bo
     let dir = dev_home().join(match orientation { Orientation::Portrait => "retrato", Orientation::Landscape => "paisagem" });
     let fp = engine_fingerprint(&mobile::engine_dir(), orientation);
     let stamp = dir.join(".forja/devplayer.fp");
-    if fs::read_to_string(&stamp).is_ok_and(|s| s.trim() == fp) && let Some(a) = find_apk(&dir) { return Ok((a, fp, false)); }
+    // Marca: impressao digital na 1a linha, caminho do APK na 2a.
+    if let Ok(m) = fs::read_to_string(&stamp) && let Some((f, a)) = m.split_once('\n') && f == fp && Path::new(a.trim()).is_file() {
+        return Ok((PathBuf::from(a.trim()), fp, false));
+    }
     if !dir.join("forja.json").is_file() {
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         forja_core::ops::create_project(&dir, "Forja Teste", dev_bundle(orientation))?;
@@ -128,26 +132,18 @@ fn dev_apk(o: &mut Out, orientation: Orientation) -> Result<(PathBuf, String, bo
     forja_core::ops::merge(&mut v, &json!({"orientation": orientation, "android": {"abis": [dev_abi()]}}));
     forja_core::ops::write(&f, &serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?)?;
     o.stage("build", "Preparando o app de teste (so na primeira vez ou quando o motor muda)", 0.1);
-    let mut fwd = |e: Value| (o.on)(e);
+    // O build do app de teste ocupa 10% a 80% da barra do "Ver no celular" (o resto e emulador e instalacao).
+    let mut fwd = |mut e: Value| {
+        if e["stage"] == "done" { return; }
+        if let Some(p) = e["progress"].as_f64() { e["progress"] = json!(0.1 + p * 0.7); }
+        (o.on)(e)
+    };
     let r = mobile::build_with(&dir, Target::Android, &mut fwd)?;
     if r["ok"] != true { return Err(r["error"].as_str().map(String::from).unwrap_or_else(|| format!("o app de teste nao gerou: {r}"))); }
-    let a = r["apk"].as_str().map(PathBuf::from).filter(|p| p.is_file()).or_else(|| find_apk(&dir)).ok_or("o build terminou sem APK")?;
-    let _ = fs::write(&stamp, &fp);
+    let a = r["apk"].as_str().map(PathBuf::from).filter(|p| p.is_file()).ok_or("o build terminou sem APK")?;
+    let _ = fs::write(&stamp, format!("{fp}\n{}", a.display()));
     Ok((a, fp, true))
 }
-fn find_apk(dir: &Path) -> Option<PathBuf> {
-    let d = dir.join(".forja/build");
-    let mut found = None;
-    fn walk(d: &Path, found: &mut Option<PathBuf>) {
-        for e in fs::read_dir(d).into_iter().flatten().flatten() {
-            let p = e.path();
-            if p.is_dir() { walk(&p, found) } else if p.extension().is_some_and(|x| x == "apk") { *found = Some(p) }
-        }
-    }
-    walk(&d, &mut found);
-    found
-}
-
 /// Clique em "Ver no celular" no Android.
 fn android_open(root: &Path, port: u16, on: &mut dyn FnMut(Value)) -> Result<Value, String> {
     let t0 = Instant::now();
@@ -306,11 +302,19 @@ fn show_simulator() -> Option<&'static str> {
 pub fn live(root: &Path) -> Result<Value, String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     if let Some(port) = editor_port(&root) { return Ok(json!({"ok": false, "error": format!("Ja tem um editor (ou forja live) aberto neste projeto, na porta {port}.")})); }
+    // Sem editor, as mensagens do jogo no celular saem aqui, uma linha JSON cada.
+    let rx = Hub::global().subscribe("forja-live");
     let srv = net::serve(&root, Hub::global())?;
     let _watch = forja_core::watch::start(&root, Hub::global())?;
     println!("{}", json!({"ok": true, "port": srv.port(), "next": "Deixe aberto. Em outra janela: forja device android (ou ios_simulator)."}));
     let _ = std::io::stdout().flush();
-    loop { std::thread::sleep(Duration::from_secs(3600)); }
+    for p in rx {
+        if let forja_core::live::Change::Log { level, text } = &p.change {
+            println!("{}", json!({"event": "log", "from": p.by, "level": level, "line": format!("[celular] {text}")}));
+            let _ = std::io::stdout().flush();
+        }
+    }
+    Ok(json!({"ok": true}))
 }
 
 #[cfg(test)]

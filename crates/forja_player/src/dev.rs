@@ -52,7 +52,8 @@ fn device() -> String {
 }
 
 /// O que o modo de teste preparou antes de o jogo abrir.
-pub struct Start { dir: PathBuf, addr: String, client: Option<Client> }
+/// `said`: o que aconteceu na conexao; vai para o registro quando o LogPlugin ja existe (em `plugin`).
+pub struct Start { dir: PathBuf, addr: String, client: Option<Client>, said: String }
 
 /// Antes de montar o app: conecta, baixa o projeto e diz de onde ler. `None` quando este app nao
 /// foi aberto para teste ou nao ha projeto nenhum (sem editor e sem copia de antes): o jogo do build.
@@ -62,14 +63,14 @@ pub fn start() -> Option<Start> {
     let _ = std::fs::create_dir_all(&dir);
     // O CLI liga o tunel do adb antes de abrir o app; ainda assim, alguns segundos de folga.
     let t = Instant::now();
-    let client = loop {
+    let (client, said) = loop {
         match connect(&addr, &dir) {
-            Ok((c, n, bytes)) => { info!("[celular] projeto baixado do editor: {n} arquivos, {} KB em {} ms", bytes / 1024, t.elapsed().as_millis()); break Some(c); }
-            Err(e) if t.elapsed() > Duration::from_secs(6) => { warn!("[celular] editor nao respondeu em {addr} ({e}); abrindo a ultima copia do projeto"); break None; }
+            Ok((c, n, bytes)) => break (Some(c), format!("[celular] projeto baixado do editor: {n} arquivos, {} KB em {} ms", bytes / 1024, t.elapsed().as_millis())),
+            Err(e) if t.elapsed() > Duration::from_secs(6) => break (None, format!("[celular] editor nao respondeu em {addr} ({e}); abrindo a ultima copia do projeto")),
             Err(_) => std::thread::sleep(Duration::from_millis(300)),
         }
     };
-    dir.join("forja.json").is_file().then_some(Start { dir, addr, client })
+    dir.join("forja.json").is_file().then_some(Start { dir, addr, client, said })
 }
 
 /// Conecta pedindo os arquivos e grava a sincronia na pasta. Devolve o cliente, quantos arquivos
@@ -128,11 +129,12 @@ struct Events(Mutex<Receiver<Event>>);
 struct LiveScenes(Mutex<Receiver<Arc<Patch>>>);
 
 pub fn plugin(app: &mut App, s: Start) {
+    info!("{}", s.said);
     let scenes = Hub::global().subscribe(SCENES);
     let (tx, rx) = channel();
     let logs = logs();
     let _ = std::thread::Builder::new().name("forja-dev".into()).spawn(move || link(s, tx, logs));
-    app.insert_resource(LiveScenes(Mutex::new(scenes))).insert_resource(Events(Mutex::new(rx))).add_systems(Update, (live_scenes, events));
+    app.insert_resource(LiveScenes(Mutex::new(scenes))).insert_resource(Events(Mutex::new(rx))).init_resource::<Reloading>().add_systems(Update, (live_scenes, events, images_ready));
 }
 
 /// Mensagens do jogo que vao para o Console do editor: avisos, erros e o que o script escreve.
@@ -234,12 +236,27 @@ fn events(world: &mut World) {
     let got: Vec<Event> = world.resource::<Events>().0.lock().unwrap().try_iter().collect();
     for e in got {
         match e {
-            Event::Reload(path) if !path.ends_with(".scene.json") && path != "forja.json" => { world.resource::<AssetServer>().reload(path); }
+            Event::Reload(path) if !path.ends_with(".scene.json") && path != "forja.json" => {
+                world.resource_mut::<Reloading>().0.insert(path.clone(), Instant::now());
+                world.resource::<AssetServer>().reload(path);
+            }
             Event::Resynced(n) if n > 0 => {
                 let name = world.resource::<forja_runtime::Current>().name.clone();
                 if !name.is_empty() { info!("[celular] reabrindo a cena {name} com o que mudou"); forja_runtime::open_scene(world, &name); }
             }
             _ => {}
+        }
+    }
+}
+
+/// Arquivos pedidos de novo ao AssetServer, para medir quando a imagem nova aparece.
+#[derive(Resource, Default)]
+struct Reloading(std::collections::HashMap<String, Instant>);
+fn images_ready(mut ev: MessageReader<AssetEvent<Image>>, server: Res<AssetServer>, mut r: ResMut<Reloading>) {
+    for e in ev.read() {
+        if let AssetEvent::Modified { id } = e && let Some(p) = server.get_path(*id) {
+            let path = p.path().to_string_lossy().replace('\\', "/");
+            if let Some(t) = r.0.remove(&path) { info!("[celular] imagem {path} trocada em {} ms", t.elapsed().as_millis()); }
         }
     }
 }
