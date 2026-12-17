@@ -1,6 +1,6 @@
 # Forja: catálogo de textos do editor (PT-BR)
 
-Versão 2.0, 16/12/2026 (Brasa 2, editar jogando, ver no celular) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+Versão 2.1, 16/12/2026 (Brasa 2, editar jogando, ver no celular, serviços e assinatura) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
 
 ## 0. Como usar
 
@@ -760,6 +760,65 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `console.origem_celular` | celular | etiqueta das linhas vindas do aparelho |
 | `cmd.ver_no_celular` | Ver no celular | comando da paleta |
 | `cmd.reiniciar_cena` | Reiniciar a cena | comando da paleta |
+
+## 19. Serviços e assinatura (`SERVICOS_MOBILE.md`)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `servicos.titulo` | Serviços | painel |
+| `servicos.dica` | Firebase, anúncios, compras, notificações e login. Sem configurar, tudo funciona em modo teste. | topo do painel |
+| `servicos.estado.desligado` | Desligado | etiqueta |
+| `servicos.estado.teste` | Modo teste | etiqueta; serviço ligado sem configuração completa |
+| `servicos.estado.pronto` | Pronto | etiqueta |
+| `servicos.estado.falta` | Falta configurar | etiqueta; com a lista do que falta |
+| `servicos.ver_guia` | Ver o passo a passo | link para `docs/guias` |
+| `servicos.firebase` | Firebase | |
+| `servicos.firebase.arquivo_android` | Arquivo do Android (google-services.json) | |
+| `servicos.firebase.arquivo_ios` | Arquivo do iPhone (GoogleService-Info.plist) | |
+| `servicos.analytics` | Analytics | |
+| `servicos.analytics.dica` | Mostra no Firebase o que os jogadores fazem: fases, compras e anúncios. | |
+| `servicos.crashlytics` | Relatório de travamentos | Crashlytics |
+| `servicos.crashlytics.dica` | Avisa quando e onde o jogo trava no celular. | |
+| `servicos.remote` | Valores remotos | Remote Config |
+| `servicos.remote.dica` | Mude valores do jogo pelo Firebase, sem publicar versão nova. | |
+| `servicos.remote.padroes` | Valores padrão | usados sem internet |
+| `servicos.push` | Notificações | |
+| `servicos.push.local` | Notificações agendadas pelo jogo | |
+| `servicos.push.remoto` | Notificações enviadas pelo Firebase | |
+| `servicos.anuncios` | Anúncios (AdMob) | |
+| `servicos.anuncios.id_app` | Id do app no AdMob | |
+| `servicos.anuncios.banner` | Banner | |
+| `servicos.anuncios.intersticial` | Tela cheia | interstitial |
+| `servicos.anuncios.premiado` | Premiado | rewarded |
+| `servicos.anuncios.teste_aviso` | Sem ids, os anúncios usam os anúncios de teste do Google. | |
+| `servicos.consentimento` | Consentimento de privacidade | UMP e ATT; sempre ligado |
+| `servicos.consentimento.dica` | O jogo pede o consentimento antes do primeiro anúncio, como exigem a Europa e a Apple. | |
+| `servicos.compras` | Compras no app | |
+| `servicos.compras.produto` | Produto | |
+| `servicos.compras.id` | Id do produto na loja | |
+| `servicos.compras.tipo.consumivel` | Some ao usar (moedas, vidas) | consumable |
+| `servicos.compras.tipo.permanente` | Fica para sempre (remover anúncios) | permanent |
+| `servicos.compras.add` | Adicionar produto | |
+| `servicos.compras.loja_teste` | Sem as lojas configuradas, as compras usam uma loja de teste. | |
+| `servicos.login` | Login | |
+| `servicos.login.google` | Continuar com o Google | também o texto do botão no jogo |
+| `servicos.login.apple` | Continuar com a Apple | também o texto do botão no jogo |
+| `servicos.login.apple_obrigatorio` | No iPhone, a Apple exige o login com Apple quando há login com Google. | |
+| `servicos.login.apagar_conta` | Apagar conta | exigência da Apple |
+| `proj.assinatura` | Assinatura | seção das Configurações do projeto |
+| `proj.assinatura.dica` | Necessária para gerar o app para as lojas e para aparelhos de verdade. | |
+| `proj.assinatura.android_chave` | Chave de envio do Android | arquivo .jks |
+| `proj.assinatura.android_alias` | Alias da chave | |
+| `proj.assinatura.android_senha_dica` | A senha é pedida ao gerar e não fica no projeto. | |
+| `proj.assinatura.apple_time` | Time da Apple (Team ID) | |
+| `proj.assinatura.apple_envio` | Envio ao TestFlight | chave da API |
+| `proj.assinatura.apple_chave` | Chave da API (.p8) | |
+| `proj.assinatura.apple_issuer` | Issuer ID | nome usado pela Apple |
+| `proj.assinatura.apple_key_id` | Key ID | nome usado pela Apple |
+| `proj.assinatura.fora_do_projeto` | Guarde este arquivo fora da pasta do jogo. | aviso se o arquivo estiver dentro do projeto |
+| `barra.gerar_app.android_loja` | Android para a loja (AAB) | Etapa 0 |
+| `barra.gerar_app.iphone_aparelho` | iPhone de verdade | Etapa 0 |
+| `barra.gerar_app.iphone_loja` | iPhone para a loja (TestFlight) | Etapa 0 |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 

@@ -157,6 +157,12 @@ pub mod barra {
     pub const TRILHA_CENA_DICA: &str = "Trocar de cena";
     /// `barra.prefs.dica`
     pub const PREFS_DICA: &str = "Preferências (⌘,)";
+    /// `barra.gerar_app.android_loja`
+    pub const GERAR_APP_ANDROID_LOJA: &str = "Android para a loja (AAB)";
+    /// `barra.gerar_app.iphone_aparelho`
+    pub const GERAR_APP_IPHONE_APARELHO: &str = "iPhone de verdade";
+    /// `barra.gerar_app.iphone_loja`
+    pub const GERAR_APP_IPHONE_LOJA: &str = "iPhone para a loja (TestFlight)";
 }
 
 pub mod build {
@@ -1246,6 +1252,111 @@ pub mod proj {
     pub const CENA_INICIAL: &str = "Cena inicial";
     /// `proj.icone`
     pub const ICONE: &str = "Ícone do app";
+    /// `proj.assinatura`
+    pub const ASSINATURA: &str = "Assinatura";
+    /// `proj.assinatura.dica`
+    pub const ASSINATURA_DICA: &str = "Necessária para gerar o app para as lojas e para aparelhos de verdade.";
+    /// `proj.assinatura.android_chave`
+    pub const ASSINATURA_ANDROID_CHAVE: &str = "Chave de envio do Android";
+    /// `proj.assinatura.android_alias`
+    pub const ASSINATURA_ANDROID_ALIAS: &str = "Alias da chave";
+    /// `proj.assinatura.android_senha_dica`
+    pub const ASSINATURA_ANDROID_SENHA_DICA: &str = "A senha é pedida ao gerar e não fica no projeto.";
+    /// `proj.assinatura.apple_time`
+    pub const ASSINATURA_APPLE_TIME: &str = "Time da Apple (Team ID)";
+    /// `proj.assinatura.apple_envio`
+    pub const ASSINATURA_APPLE_ENVIO: &str = "Envio ao TestFlight";
+    /// `proj.assinatura.apple_chave`
+    pub const ASSINATURA_APPLE_CHAVE: &str = "Chave da API (.p8)";
+    /// `proj.assinatura.apple_issuer`
+    pub const ASSINATURA_APPLE_ISSUER: &str = "Issuer ID";
+    /// `proj.assinatura.apple_key_id`
+    pub const ASSINATURA_APPLE_KEY_ID: &str = "Key ID";
+    /// `proj.assinatura.fora_do_projeto`
+    pub const ASSINATURA_FORA_DO_PROJETO: &str = "Guarde este arquivo fora da pasta do jogo.";
+}
+
+pub mod servicos {
+    /// `servicos.titulo`
+    pub const TITULO: &str = "Serviços";
+    /// `servicos.dica`
+    pub const DICA: &str = "Firebase, anúncios, compras, notificações e login. Sem configurar, tudo funciona em modo teste.";
+    /// `servicos.estado.desligado`
+    pub const ESTADO_DESLIGADO: &str = "Desligado";
+    /// `servicos.estado.teste`
+    pub const ESTADO_TESTE: &str = "Modo teste";
+    /// `servicos.estado.pronto`
+    pub const ESTADO_PRONTO: &str = "Pronto";
+    /// `servicos.estado.falta`
+    pub const ESTADO_FALTA: &str = "Falta configurar";
+    /// `servicos.ver_guia`
+    pub const VER_GUIA: &str = "Ver o passo a passo";
+    /// `servicos.firebase`
+    pub const FIREBASE: &str = "Firebase";
+    /// `servicos.firebase.arquivo_android`
+    pub const FIREBASE_ARQUIVO_ANDROID: &str = "Arquivo do Android (google-services.json)";
+    /// `servicos.firebase.arquivo_ios`
+    pub const FIREBASE_ARQUIVO_IOS: &str = "Arquivo do iPhone (GoogleService-Info.plist)";
+    /// `servicos.analytics`
+    pub const ANALYTICS: &str = "Analytics";
+    /// `servicos.analytics.dica`
+    pub const ANALYTICS_DICA: &str = "Mostra no Firebase o que os jogadores fazem: fases, compras e anúncios.";
+    /// `servicos.crashlytics`
+    pub const CRASHLYTICS: &str = "Relatório de travamentos";
+    /// `servicos.crashlytics.dica`
+    pub const CRASHLYTICS_DICA: &str = "Avisa quando e onde o jogo trava no celular.";
+    /// `servicos.remote`
+    pub const REMOTE: &str = "Valores remotos";
+    /// `servicos.remote.dica`
+    pub const REMOTE_DICA: &str = "Mude valores do jogo pelo Firebase, sem publicar versão nova.";
+    /// `servicos.remote.padroes`
+    pub const REMOTE_PADROES: &str = "Valores padrão";
+    /// `servicos.push`
+    pub const PUSH: &str = "Notificações";
+    /// `servicos.push.local`
+    pub const PUSH_LOCAL: &str = "Notificações agendadas pelo jogo";
+    /// `servicos.push.remoto`
+    pub const PUSH_REMOTO: &str = "Notificações enviadas pelo Firebase";
+    /// `servicos.anuncios`
+    pub const ANUNCIOS: &str = "Anúncios (AdMob)";
+    /// `servicos.anuncios.id_app`
+    pub const ANUNCIOS_ID_APP: &str = "Id do app no AdMob";
+    /// `servicos.anuncios.banner`
+    pub const ANUNCIOS_BANNER: &str = "Banner";
+    /// `servicos.anuncios.intersticial`
+    pub const ANUNCIOS_INTERSTICIAL: &str = "Tela cheia";
+    /// `servicos.anuncios.premiado`
+    pub const ANUNCIOS_PREMIADO: &str = "Premiado";
+    /// `servicos.anuncios.teste_aviso`
+    pub const ANUNCIOS_TESTE_AVISO: &str = "Sem ids, os anúncios usam os anúncios de teste do Google.";
+    /// `servicos.consentimento`
+    pub const CONSENTIMENTO: &str = "Consentimento de privacidade";
+    /// `servicos.consentimento.dica`
+    pub const CONSENTIMENTO_DICA: &str = "O jogo pede o consentimento antes do primeiro anúncio, como exigem a Europa e a Apple.";
+    /// `servicos.compras`
+    pub const COMPRAS: &str = "Compras no app";
+    /// `servicos.compras.produto`
+    pub const COMPRAS_PRODUTO: &str = "Produto";
+    /// `servicos.compras.id`
+    pub const COMPRAS_ID: &str = "Id do produto na loja";
+    /// `servicos.compras.tipo.consumivel`
+    pub const COMPRAS_TIPO_CONSUMIVEL: &str = "Some ao usar (moedas, vidas)";
+    /// `servicos.compras.tipo.permanente`
+    pub const COMPRAS_TIPO_PERMANENTE: &str = "Fica para sempre (remover anúncios)";
+    /// `servicos.compras.add`
+    pub const COMPRAS_ADD: &str = "Adicionar produto";
+    /// `servicos.compras.loja_teste`
+    pub const COMPRAS_LOJA_TESTE: &str = "Sem as lojas configuradas, as compras usam uma loja de teste.";
+    /// `servicos.login`
+    pub const LOGIN: &str = "Login";
+    /// `servicos.login.google`
+    pub const LOGIN_GOOGLE: &str = "Continuar com o Google";
+    /// `servicos.login.apple`
+    pub const LOGIN_APPLE: &str = "Continuar com a Apple";
+    /// `servicos.login.apple_obrigatorio`
+    pub const LOGIN_APPLE_OBRIGATORIO: &str = "No iPhone, a Apple exige o login com Apple quando há login com Google.";
+    /// `servicos.login.apagar_conta`
+    pub const LOGIN_APAGAR_CONTA: &str = "Apagar conta";
 }
 
 pub mod status {
@@ -1940,6 +2051,60 @@ pub const TODOS: &[(&str, &str)] = &[
     ("console.origem_celular", console::ORIGEM_CELULAR),
     ("cmd.ver_no_celular", cmd::VER_NO_CELULAR),
     ("cmd.reiniciar_cena", cmd::REINICIAR_CENA),
+    ("servicos.titulo", servicos::TITULO),
+    ("servicos.dica", servicos::DICA),
+    ("servicos.estado.desligado", servicos::ESTADO_DESLIGADO),
+    ("servicos.estado.teste", servicos::ESTADO_TESTE),
+    ("servicos.estado.pronto", servicos::ESTADO_PRONTO),
+    ("servicos.estado.falta", servicos::ESTADO_FALTA),
+    ("servicos.ver_guia", servicos::VER_GUIA),
+    ("servicos.firebase", servicos::FIREBASE),
+    ("servicos.firebase.arquivo_android", servicos::FIREBASE_ARQUIVO_ANDROID),
+    ("servicos.firebase.arquivo_ios", servicos::FIREBASE_ARQUIVO_IOS),
+    ("servicos.analytics", servicos::ANALYTICS),
+    ("servicos.analytics.dica", servicos::ANALYTICS_DICA),
+    ("servicos.crashlytics", servicos::CRASHLYTICS),
+    ("servicos.crashlytics.dica", servicos::CRASHLYTICS_DICA),
+    ("servicos.remote", servicos::REMOTE),
+    ("servicos.remote.dica", servicos::REMOTE_DICA),
+    ("servicos.remote.padroes", servicos::REMOTE_PADROES),
+    ("servicos.push", servicos::PUSH),
+    ("servicos.push.local", servicos::PUSH_LOCAL),
+    ("servicos.push.remoto", servicos::PUSH_REMOTO),
+    ("servicos.anuncios", servicos::ANUNCIOS),
+    ("servicos.anuncios.id_app", servicos::ANUNCIOS_ID_APP),
+    ("servicos.anuncios.banner", servicos::ANUNCIOS_BANNER),
+    ("servicos.anuncios.intersticial", servicos::ANUNCIOS_INTERSTICIAL),
+    ("servicos.anuncios.premiado", servicos::ANUNCIOS_PREMIADO),
+    ("servicos.anuncios.teste_aviso", servicos::ANUNCIOS_TESTE_AVISO),
+    ("servicos.consentimento", servicos::CONSENTIMENTO),
+    ("servicos.consentimento.dica", servicos::CONSENTIMENTO_DICA),
+    ("servicos.compras", servicos::COMPRAS),
+    ("servicos.compras.produto", servicos::COMPRAS_PRODUTO),
+    ("servicos.compras.id", servicos::COMPRAS_ID),
+    ("servicos.compras.tipo.consumivel", servicos::COMPRAS_TIPO_CONSUMIVEL),
+    ("servicos.compras.tipo.permanente", servicos::COMPRAS_TIPO_PERMANENTE),
+    ("servicos.compras.add", servicos::COMPRAS_ADD),
+    ("servicos.compras.loja_teste", servicos::COMPRAS_LOJA_TESTE),
+    ("servicos.login", servicos::LOGIN),
+    ("servicos.login.google", servicos::LOGIN_GOOGLE),
+    ("servicos.login.apple", servicos::LOGIN_APPLE),
+    ("servicos.login.apple_obrigatorio", servicos::LOGIN_APPLE_OBRIGATORIO),
+    ("servicos.login.apagar_conta", servicos::LOGIN_APAGAR_CONTA),
+    ("proj.assinatura", proj::ASSINATURA),
+    ("proj.assinatura.dica", proj::ASSINATURA_DICA),
+    ("proj.assinatura.android_chave", proj::ASSINATURA_ANDROID_CHAVE),
+    ("proj.assinatura.android_alias", proj::ASSINATURA_ANDROID_ALIAS),
+    ("proj.assinatura.android_senha_dica", proj::ASSINATURA_ANDROID_SENHA_DICA),
+    ("proj.assinatura.apple_time", proj::ASSINATURA_APPLE_TIME),
+    ("proj.assinatura.apple_envio", proj::ASSINATURA_APPLE_ENVIO),
+    ("proj.assinatura.apple_chave", proj::ASSINATURA_APPLE_CHAVE),
+    ("proj.assinatura.apple_issuer", proj::ASSINATURA_APPLE_ISSUER),
+    ("proj.assinatura.apple_key_id", proj::ASSINATURA_APPLE_KEY_ID),
+    ("proj.assinatura.fora_do_projeto", proj::ASSINATURA_FORA_DO_PROJETO),
+    ("barra.gerar_app.android_loja", barra::GERAR_APP_ANDROID_LOJA),
+    ("barra.gerar_app.iphone_aparelho", barra::GERAR_APP_IPHONE_APARELHO),
+    ("barra.gerar_app.iphone_loja", barra::GERAR_APP_IPHONE_LOJA),
 ];
 
 
