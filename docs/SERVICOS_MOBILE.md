@@ -58,6 +58,22 @@ Por isso a **Etapa 0 (base nativa)** vem antes de qualquer serviço.
 8. **Nada é publicado nem pago pelo Forja.** Criar produto na loja, subir versão e mandar push em
    massa são ações do usuário, com confirmação.
 
+### 3.1 Decisões do CTO (Rodrigo, 16/12/2026)
+Aprovadas as 8 decisões acima, com estes ajustes técnicos:
+- **Ponte única por mensagens**: um só canal Rust ↔ nativo (`native_call(servico, json)` e eventos
+  JSON de volta para o script), não uma função JNI/Swift por recurso. Android pela crate `jni`
+  (aprovada); iPhone por funções `@_cdecl` em Swift chamadas por `extern "C"` no Rust.
+- **Só entra o que está ligado**: dependências do Gradle e pacotes SPM são incluídos pelo build só
+  para os serviços marcados em `services` (controle do tamanho, risco R2).
+- **Projeto Xcode gerado pelo próprio Forja** a partir de `templates/ios`, sem instalar ferramenta
+  global (nada de XcodeGen/CocoaPods sem aprovação do usuário).
+- **Tempo real também no aparelho**: o build de aparelho da Etapa 0 já inclui o modo dev do player
+  (`docs/TEMPO_REAL.md` §3), para "Ver no celular" funcionar num iPhone e num Android reais.
+- **Ordem**: a Etapa 0 começa já com o Mateus, em paralelo ao editor. As etapas 1 a 4 começam depois
+  da Etapa 0 e depois do hub de tempo real do Caio. Brasa 2.0 e tempo real continuam prioridade da
+  Fernanda, do Caio, do André e do Dev Senior.
+- Donos da §6 confirmados.
+
 ## 4. API para scripts (Rhai) — proposta para o Caio
 
 Funções e eventos novos. Todas funcionam no modo teste e no `run`.
