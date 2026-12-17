@@ -134,7 +134,9 @@ fn simulator(o: &mut Out) -> Result<(String, String), String> {
     let (_, udid, name) = all.pop().ok_or("Nenhum simulador de iPhone instalado. No Xcode: Settings > Components.")?;
     o.stage("install", &format!("Ligando o simulador {name}"), 0.97);
     o.run("install", "ligar o simulador", Command::new("xcrun").args(["simctl", "boot", &udid]))?;
-    let _ = Command::new("open").args(["-a", "Simulator"]).status();
+    // Mostra a janela do simulador, se o app Simulator existir (no Xcode 27 deste Mac ele nao vem;
+    // o simulador roda sem janela e a foto sai por `simctl io`). Sem mensagem de erro no registro.
+    let _ = Command::new("open").args(["-b", "com.apple.iphonesimulator"]).stdout(Stdio::null()).stderr(Stdio::null()).status();
     Ok((udid, name))
 }
 /// "com.apple.CoreSimulator.SimRuntime.iOS-26-2" -> [26, 2]
