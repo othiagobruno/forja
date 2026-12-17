@@ -70,7 +70,7 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
     // Jogar/Pausar/Parar fica no meio da janela, sempre no mesmo lugar. O progresso do build foi
     // para a barra de status.
     let c = egui::Rect::from_center_size(full.center(), egui::vec2(120.0, size::CONTROL_MD));
-    ui.scope_builder(egui::UiBuilder::new().max_rect(c).layout(Layout::left_to_right(Align::Center)), |ui| {
+    let group = ui.scope_builder(egui::UiBuilder::new().max_rect(c).layout(Layout::left_to_right(Align::Center)), |ui| {
         let keys = [tx::JOGAR_DICA.get(), if ed.mode == Mode::Paused { tx::CONTINUAR_DICA.get() } else { tx::PAUSAR_DICA.get() }, tx::PARAR_DICA.get()];
         match transport(ui, ed.mode != Mode::Edit, ed.mode == Mode::Paused, keys) {
             Some(Transport::Play) if ed.mode == Mode::Edit => ed.acts.push(Act::Play),
@@ -79,9 +79,9 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
             Some(Transport::Stop) => ed.acts.push(Act::Stop),
             _ => {}
         }
-    });
+    }).response.rect;
     // Alto-falante logo a direita do Jogar/Pausar/Parar: silencia o jogo so no editor (Mute Audio do Unity).
-    let m = egui::Rect::from_min_size(egui::pos2(c.right() + space::S8, c.top()), egui::vec2(size::CONTROL_MD, size::CONTROL_MD));
+    let m = egui::Rect::from_min_size(egui::pos2(group.right() + space::S4, c.top()), egui::vec2(size::CONTROL_MD, size::CONTROL_MD));
     ui.scope_builder(egui::UiBuilder::new().max_rect(m).layout(Layout::left_to_right(Align::Center)), |ui| {
         let (glyph, tip) = if ed.muted { (egui_phosphor::regular::SPEAKER_SLASH, tx::SOM_LIGAR_DICA) } else { (egui_phosphor::regular::SPEAKER_HIGH, tx::SOM_SILENCIAR_DICA) };
         if ui.add(icon_button(glyph, tip.get()).selected(ed.muted)).clicked() { ed.muted = !ed.muted; crate::panels::prefs::set_muted(ed.muted); }
