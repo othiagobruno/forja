@@ -1,6 +1,6 @@
 //! Area central: cena com camera livre e alcas, ou o jogo rodando dentro de uma tela de celular.
 use crate::{doc::*, ds::{icons, textos, tokens::{color as tk, radius, size, space, text as tt}, widgets::{Button, Segmented, Variant, icon_button}}};
-use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
+use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, ui::{ComputedNode, UiGlobalTransform}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
 use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
 use forja_core::{GameObject, LightKind, Orientation};
 use forja_runtime::{Index, Obj, OffscreenTarget, Screen};
@@ -48,6 +48,9 @@ pub struct Stage<'w, 's> {
     clock: Res<'w, Time<Real>>,
     sky: Res<'w, ClearColor>,
     ways: ResMut<'w, forja_runtime::nav::ShowArea>,
+    /// Nos de tela de cada objeto e as caixas que o motor calculou (montar a tela arrastando)
+    ui_nodes: Query<'w, 's, (&'static forja_runtime::OwnedBy, &'static ComputedNode, &'static UiGlobalTransform, Option<&'static InheritedVisibility>, Option<&'static Children>)>,
+    nodes: Query<'w, 's, (&'static ComputedNode, &'static UiGlobalTransform)>,
 }
 
 impl Stage<'_, '_> {
@@ -99,10 +102,23 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let r = ui.allocate_rect(rect, Sense::click_and_drag());
     if ed.mode != Mode::Play {
         st.view.touching = false;
-        if ed.mode == Mode::Edit {
+        // Parado ou em pausa: os itens de tela se escolhem, arrastam e mudam de tamanho aqui.
+        let tela = super::telas::Tela { min: rect.min, k, size: [w, h] };
+        let itens = screen_items(ed, st, &tela);
+        // "Jogar aqui" so na tela vazia: em cima dos itens ele atrapalharia escolher.
+        if ed.mode == Mode::Edit && itens.is_empty() {
             let t = egui::Rect::from_center_size(rect.center(), egui::vec2(160.0, 40.0));
             if ui.put(t, Button::new(textos::jogo::JOGAR_AQUI.get()).icon(icons::PLAY).variant(Variant::Primary)).clicked() { ed.acts.push(Act::Play); }
         }
+        let sel = ed.selected.clone();
+        for m in super::telas::montar(ui, &r, &tela, &itens, sel.as_deref()) {
+            match m {
+                super::telas::Mudanca::Escolher(s) => ed.selected = s,
+                super::telas::Mudanca::Mexer(id, ps) => ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { super::telas::aplicar(o, &ps); }),
+                super::telas::Mudanca::Soltou => ed.commit(true),
+            }
+        }
+        if super::telas::arrastando(ui.ctx()) { ed.hold(); }
         return;
     }
     // O mouse vira um dedo. O jogo recebe o mesmo evento que receberia no celular.
@@ -112,6 +128,27 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let phase = if down && !st.view.touching && r.contains_pointer() { TouchPhase::Started } else if down && st.view.touching { TouchPhase::Moved } else if st.view.touching { TouchPhase::Ended } else { return };
     st.view.touching = phase != TouchPhase::Ended;
     st.touch.write(TouchInput { phase, position: at, window: Entity::PLACEHOLDER, force: None, id: 1 });
+}
+
+/// Itens de tela dos objetos da cena que o motor esta mostrando, na ordem da cena (o ultimo fica por cima).
+/// O texto nao tem tamanho na cena: a caixa dele vem do que o motor desenhou (no da tela inteira -> filhos).
+fn screen_items(ed: &Ed, st: &Stage, tela: &super::telas::Tela) -> Vec<(String, Vec<super::telas::Peca>)> {
+    let Some(d) = &ed.doc else { return vec![] };
+    let caixa = |n: &ComputedNode, t: &UiGlobalTransform| { let (c, s) = (t.to_scale_angle_translation().2 * n.inverse_scale_factor, n.size * n.inverse_scale_factor); [c.x - s.x / 2.0, c.y - s.y / 2.0, s.x, s.y] };
+    let junta = |a: Option<[f32; 4]>, b: [f32; 4]| Some(match a { None => b, Some(a) => { let (x, y) = (a[0].min(b[0]), a[1].min(b[1])); [x, y, (a[0] + a[2]).max(b[0] + b[2]) - x, (a[1] + a[3]).max(b[1] + b[3]) - y] } });
+    let mut vivos: std::collections::HashMap<&str, Option<[f32; 4]>> = Default::default();
+    for (own, n, t, vis, ch) in &st.ui_nodes {
+        if vis.is_some_and(|v| !v.get()) { continue; }
+        let Ok((o, ..)) = st.things.get(own.0) else { continue };
+        let Some(def) = d.scene.objects.iter().find(|x| x.id == o.def.id) else { continue };
+        let texto = vivos.entry(def.id.as_str()).or_default();
+        let b = caixa(n, t);
+        if b[2] >= tela.size[0] * 0.98 && b[3] >= tela.size[1] * 0.98 {
+            for c in ch.into_iter().flatten() { if let Ok((n, t)) = st.nodes.get(*c) && n.size.x > 0.0 { *texto = junta(*texto, caixa(n, t)); } }
+        }
+    }
+    let pai = |id: &str| d.scene.objects.iter().find(|x| x.id == id).cloned();
+    d.scene.objects.iter().filter_map(|o| { let t = *vivos.get(o.id.as_str())?; let ps = super::telas::pecas(o, tela, &pai, t); (!ps.is_empty()).then(|| (o.id.clone(), ps)) }).collect()
 }
 
 /// Canto da tela do aparelho, como num celular de verdade (nao e um raio de interface).

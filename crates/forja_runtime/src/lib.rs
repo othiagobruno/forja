@@ -1,8 +1,9 @@
 //! Motor da Forja: carrega um projeto, monta a cena e executa fisica, scripts, entrada e interface.
 mod anim;
 pub mod auto;
-/// Silencio do jogo so no editor (botao de alto-falante da barra).
-pub use fx::Mute;
+/// Silencio do jogo so no editor (botao de alto-falante da barra). OwnedBy liga cada no de tela ao objeto
+/// dele: o editor mede as caixas para montar a tela arrastando.
+pub use fx::{Mute, OwnedBy};
 mod fx;
 mod hull;
 mod input;
