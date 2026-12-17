@@ -356,3 +356,14 @@ em etapas.
 | `conserto.terrain_alone` | Move the other component to a separate object. | |
 | `problema.lod_without_model` | {objeto} has Lighter versions but no 3D Model. | |
 | `conserto.lod_without_model` | Add a 3D Model or remove Lighter versions. | |
+| `jogo.montar.dica` | Drag to move. Pull the corner to resize. | |
+| `jogo.montar.encaixe` | Pinned to: {canto} | |
+| `opcao.top_left` | Top left | |
+| `opcao.top` | Top | |
+| `opcao.top_right` | Top right | |
+| `opcao.left` | Left | |
+| `opcao.center` | Center | |
+| `opcao.right` | Right | |
+| `opcao.bottom_left` | Bottom left | |
+| `opcao.bottom` | Bottom | |
+| `opcao.bottom_right` | Bottom right | |

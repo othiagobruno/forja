@@ -185,6 +185,10 @@ impl Ed {
         self.acts.push(Act::Show);
     }
     /// Como edit, mas sem remontar a cena: quem chama ja mexeu no motor.
+    /// Passos que o desfazer tem agora (autoteste).
+    pub fn steps(&self) -> usize { self.doc.as_ref().map_or(0, |d| d.undo.len()) }
+    /// Arrasto parado no meio: o passo de desfazer continua aberto ate a pessoa soltar.
+    pub fn hold(&mut self) { if let Some(d) = &mut self.doc && let Some(b) = &mut d.base { b.1 = Instant::now(); } }
     pub fn edit_quiet(&mut self, f: impl FnOnce(&mut Scene)) { let n = self.acts.len(); self.edit(f); self.acts.truncate(n); }
     pub fn commit(&mut self, force: bool) {
         let Some(d) = &mut self.doc else { return };
