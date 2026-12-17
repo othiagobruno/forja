@@ -1,5 +1,6 @@
-# Atalhos do dia a dia. Ex.: make dev | make dev P=projects/outro | make dev-arquivos | make check | make leve
-P ?= projects/ilha
+# Atalhos do dia a dia. Ex.: make dev (tela inicial) | make dev P=projects/ilha | make dev-arquivos | make check | make leve
+# Sem P abre na tela inicial (escolher projeto). Ex.: make dev P=projects/ilha
+P ?=
 
 .PHONY: dev dev-arquivos check app leve
 
