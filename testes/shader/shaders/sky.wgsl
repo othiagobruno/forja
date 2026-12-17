@@ -17,7 +17,9 @@ fn surface(s: Surface, p: Params) -> vec4<f32> {
     cor = mix(cor, cor * vec3(0.02, 0.03, 0.08), p.noite);
     // Nuvens: ruido em camadas no plano do ceu.
     let uv = d.xz / max(d.y + 0.15, 0.05) * 0.8 + vec2(s.time * p.vento, 0.0);
-    let n = forja_noise(uv) * 0.5 + forja_noise(uv * 2.0) * 0.25 + forja_noise(uv * 4.0) * 0.125;
+    var n = forja_noise(uv) * 0.5 + forja_noise(uv * 2.0) * 0.25 + 0.0625;
+    // Qualidade media e alta: mais uma camada de detalhe (s.quality: 0 baixa, 1 media, 2 alta).
+    if s.quality > 0.5 { n += forja_noise(uv * 4.0) * 0.125 - 0.0625; }
     let c = smoothstep(1.0 - p.nuvens, 1.3 - p.nuvens, n / 0.875) * smoothstep(0.0, 0.15, d.y);
     cor = mix(cor, p.nuvem.rgb * mix(1.0, 0.08, p.noite), c * 0.9);
     // Estrelas: um ponto em poucas casas de uma grade, so de noite e onde nao tem nuvem.

@@ -25,20 +25,21 @@ def save(name, objs, settings=None):
 # Vitrine: os seis exemplos juntos, mais uma esfera comum para comparar.
 save("main", [
     obj("ceu", mesh=mesh("sphere", [300, 300, 300]), shader=sh("sky", nuvens=0.55)),
-    obj("piso", mesh=mesh("plane", [16, 1, 16]), shader=sh("reflection", tamanho=0.22)),
-    obj("agua", pos=[-5, 0.02, -3.5], mesh=mesh("plane", [6, 1, 5]), shader=sh("water")),
-    obj("pintura", pos=[0, 0.75, -1], mesh=mesh("sphere", [1.4, 1.4, 1.4]), shader=sh("sparkle_paint")),
-    obj("pulsa", pos=[2.6, 0.5, -1], mesh=mesh("box", [1, 1, 1]), shader=sh("pulse")),
-    obj("comum", pos=[-2.4, 0.6, -0.5], mesh=mesh("sphere", [1.2, 1.2, 1.2], "#c0c4c8", roughness=0.4)),
-    obj("personagem", pos=[0, 1, 1.5], mesh=mesh("capsule", [0.6, 2, 0.6], "#e0a040"), script={"path": "scripts/vitrine.rhai"}),
-    obj("parede", pos=[0, 1.4, 3.2], mesh=mesh("box", [7, 2.8, 0.25]), shader=sh("see_through", raio=1.2, borda=0.4)),
-    sol, cam([0, 2.6, 9], [-12, 0, 0]),
+    obj("piso", mesh=mesh("plane", [16, 1, 16]), shader=sh("reflection", chao="#77706a", tamanho=0.2)),
+    obj("agua", pos=[-4.2, 0.02, -2.5], mesh=mesh("plane", [5, 1, 4]), shader=sh("water")),
+    obj("pintura", pos=[-0.6, 0.75, -0.5], mesh=mesh("sphere", [1.4, 1.4, 1.4]), shader=sh("sparkle_paint")),
+    obj("pulsa", pos=[1.4, 0.5, -1.2], mesh=mesh("box", [1, 1, 1]), shader=sh("pulse")),
+    obj("comum", pos=[-2.6, 0.6, 1.2], mesh=mesh("sphere", [1.2, 1.2, 1.2], "#c0c4c8", roughness=0.4)),
+    obj("personagem", pos=[3.6, 1, 0.8], mesh=mesh("capsule", [0.6, 2, 0.6], "#e0a040"), script={"path": "scripts/vitrine.rhai"}),
+    obj("parede", pos=[3.6, 1.4, 2.6], mesh=mesh("box", [3.4, 2.8, 0.25]), shader=sh("see_through", raio=0.9, borda=0.35)),
+    sol, cam([0.4, 3.4, 10], [-14, 0, 0]),
 ])
 
-# Erro: o arquivo quebrado fica xadrez e o Console mostra a linha; o vizinho certo segue normal.
+# Erro: o jogo comeca certo (o Jogar recusa cena com erro); o plano prova_erro.json troca o shader para o quebrado
+# com o jogo rodando, como quem salva o arquivo errado. Ele fica xadrez e o Console mostra a linha; o vizinho segue.
 save("erro", [
     obj("piso", mesh=mesh("plane", [10, 1, 10], "#8a8c90")),
-    obj("quebrado", pos=[-1, 0.6, 0], mesh=mesh("box", [1.2, 1.2, 1.2]), shader=sh("quebrado")),
+    obj("quebrado", pos=[-1, 0.6, 0], mesh=mesh("box", [1.2, 1.2, 1.2]), shader=sh("pulse")),
     obj("certo", pos=[1, 0.6, 0], mesh=mesh("box", [1.2, 1.2, 1.2]), shader=sh("pulse")),
     sol, cam([0, 2, 5], [-15, 0, 0]),
 ])

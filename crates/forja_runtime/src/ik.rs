@@ -66,7 +66,8 @@ fn find_bone(e: Entity, key: &str, kids: &Query<&Children>, names: &Query<(&Name
     None
 }
 
-/// Giros locais novos do osso de cima e do meio para a ponta `c` chegar em `t` (Holden, "Simple Two Joint IK").
+/// Giros a somar (do lado local) no osso de cima e no do meio para a ponta `c` chegar em `t` (Holden, "Simple Two
+/// Joint IK").
 /// `hint`: para que lado dobrar quando a animacao vem com o membro todo esticado.
 pub fn two_bone(a: Vec3, b: Vec3, c: Vec3, t: Vec3, a_gr: Quat, b_gr: Quat, hint: Vec3) -> (Quat, Quat) {
     let eps = 1e-4;
@@ -83,7 +84,8 @@ pub fn two_bone(a: Vec3, b: Vec3, c: Vec3, t: Vec3, a_gr: Quat, b_gr: Quat, hint
     let r0 = Quat::from_axis_angle(a_gr.inverse() * axis0, ac_ab_1 - ac_ab_0);
     let r1 = Quat::from_axis_angle(b_gr.inverse() * axis0, ba_bc_1 - ba_bc_0);
     let r2 = if axis1 == Vec3::ZERO { Quat::IDENTITY } else { Quat::from_axis_angle(a_gr.inverse() * axis1, ac_at_0) };
-    (r0 * r2, r1)
+    // No mundo: primeiro dobra (r0 e r1, a direcao de `a` para `c` nao muda), depois vira para o alvo (r2).
+    (r2 * r0, r1)
 }
 
 #[allow(clippy::type_complexity)] // sistema do Bevy

@@ -11,7 +11,8 @@ fn run(name: &str, plan: RunPlan) -> Value {
     let pictures = std::env::var_os("FORJA_FOTOS").map(std::path::PathBuf::from);
     let out = pictures.as_ref().map_or_else(|| std::env::temp_dir().join(format!("forja-animacao-{name}-{}", std::process::id())), |p| p.join(name));
     std::fs::create_dir_all(&out).unwrap();
-    let plan = RunPlan { screenshots: if pictures.is_some() { plan.screenshots } else { vec![] }, ..plan };
+    // Deitado, como o projeto (orientation landscape).
+    let plan = RunPlan { screenshots: if pictures.is_some() { plan.screenshots } else { vec![] }, screen: [960, 540], ..plan };
     forja_runtime::auto::run(&root(), plan, &out);
     let r = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
     if pictures.is_none() { let _ = std::fs::remove_dir_all(&out); }
@@ -34,13 +35,24 @@ fn forty_figures_swap_animation_sets() {
     assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{}", r["errors"]);
     let t = &r["timing"];
     eprintln!("multidao: quadro p50 {} ms, animacao {} ms, IK {} ms, carga {} ms", t["frame_ms"]["p50"], t["animation_ms_avg"], t["ik_ms_avg"], t["load_ms"]);
+    // Cada conjunto e adaptado uma vez por corpo, em segundo plano, e dividido pelas 40 figuras.
+    for body in ["figura.glb", "figura_alta.glb"] {
+        let dst = forja_runtime::retarget::Skel::new(&forja_runtime::retarget::parse(&std::fs::read(root().join("models").join(body)).unwrap()).unwrap().json);
+        for set in ["base", "alegre", "cansado"] {
+            let src = forja_runtime::retarget::parse(&std::fs::read(root().join(format!("animacoes/{set}.glb"))).unwrap()).unwrap();
+            let at = std::time::Instant::now();
+            let a = forja_runtime::retarget::adapt(&src, &dst).unwrap();
+            assert_eq!(a.matched, a.bones, "{body} {set}: nem todo osso casou");
+            eprintln!("{body} + {set}: {} animacoes, {} de {} ossos, {:.1} ms", a.clips.len(), a.matched, a.bones, at.elapsed().as_secs_f32() * 1000.0);
+        }
+    }
 }
 
 /// Mao na manivela girando e pes na rampa: a ponta fica em cima do alvo.
 #[test]
 fn hand_follows_the_crank_and_feet_stand_on_the_ramp() {
     clean("main");
-    let r = run("main", RunPlan { scene: Some("main".into()), frames: 300, screenshots: vec![80, 160, 240], ..Default::default() });
+    let r = run("main", RunPlan { scene: Some("main".into()), frames: 300, screenshots: vec![60, 100, 140, 200, 260], ..Default::default() });
     assert_eq!(r["ok"], true, "{r:#}");
     assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{}", r["errors"]);
     let err = r["timing"]["ik_error_cm"].as_f64().expect("o IK nao rodou");

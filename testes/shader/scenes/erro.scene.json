@@ -32,7 +32,7 @@
      "color": "#ffffff"
     },
     "shader": {
-     "path": "shaders/quebrado.wgsl"
+     "path": "shaders/pulse.wgsl"
     }
    }
   },
