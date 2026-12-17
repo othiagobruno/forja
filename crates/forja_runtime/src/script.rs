@@ -11,7 +11,9 @@ pub struct State { pub pos: Vec3, rot: Vec3, scale: Vec3, pub vel: Vec3, /// Pas
     /// Vazio enquanto create() ainda nao virou entidade
     entity: Option<Entity>,
     /// Um script usou este objeto: ele e relido no proximo passo
-    used: bool }
+    used: bool,
+    /// Tem nav_agent; tem vehicle
+    walks: bool, car: bool }
 impl State {
     fn world(&self) -> Transform { let t = Transform { translation: self.pos, rotation: spawn::rotation(self.rot.into()), scale: self.scale }; self.parent.map_or(t, |p| p * t) }
     /// No mundo, mesmo que o objeto seja filho de outro.
@@ -23,7 +25,7 @@ struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, core::ParticlePreset), SetEmitter(String, core::ParticlePreset), EmitterOn(String, bool), Sound(String, f32),
-    Drive(String, Vec3), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
+    Drive(String, Vec3), Driver(String, driver::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
     Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
@@ -57,7 +59,7 @@ pub struct Shared {
     pub logs: Vec<String>,
     pub errors: Vec<String>,
     pub sounds: Vec<String>,
-    /// Sons tocados sem caixa de som (`forja run`): segundos de jogo, arquivo, volume e se repete. O video usa.
+    /// Sons tocados sem caixa de som (`forja run`): segundos de video, arquivo, volume e se repete. O video usa.
     pub sound_log: Vec<(f32, String, f32, bool)>,
     /// Quem chegou (true) ou ficou sem caminho (false).
     pub reached: Vec<(String, bool)>,
@@ -100,9 +102,16 @@ impl Shared {
     fn map(&mut self, id: &str) -> R<&mut tilemap::Live> { self.obj(id)?; self.maps.get_mut(id).ok_or_else(|| format!("'{id}' nao tem tilemap").into()) }
     fn go(&mut self, id: &str, g: nav::Goal, speed: Option<f32>) -> R<()> {
         let o = self.obj(id)?;
-        if o.going.is_none() { return Err(format!("'{id}' nao tem nav_agent para achar caminho").into()); }
+        if !o.walks { return Err(format!("'{id}' nao tem nav_agent para achar caminho").into()); }
         o.going = Some(true);
         self.cmds.push(Cmd::Go(id.into(), g, speed));
+        Ok(())
+    }
+    fn ride(&mut self, id: &str, g: driver::Goal, speed: Option<f32>) -> R<()> {
+        let o = self.obj(id)?;
+        if !o.car { return Err(format!("'{id}' nao e um carro: falta o vehicle com rodas").into()); }
+        o.going = Some(true);
+        self.cmds.push(Cmd::Driver(id.into(), g, speed));
         Ok(())
     }
     fn tween(&mut self, id: &str, p: Play) -> R<()> { self.obj(id)?; self.cmds.push(Cmd::Tween(id.into(), Box::new(p))); Ok(()) }
@@ -186,6 +195,17 @@ fn num(v: &Dynamic) -> R<f32> {
 fn v3(x: &Dynamic, y: &Dynamic, z: &Dynamic) -> R<Vec3> {
     let v = Vec3::new(num(x)?, num(y)?, num(z)?);
     if v.is_finite() { Ok(v) } else { Err("numero invalido (infinito ou NaN)".into()) }
+}
+/// Ponto do mundo: [x, y, z] ou #{x, y, z}, como position() devolve.
+fn point(v: &Dynamic) -> R<Vec3> {
+    if let Some(m) = v.read_lock::<Map>() && let (Some(x), Some(z)) = (m.get("x"), m.get("z")) { return v3(x, m.get("y").unwrap_or(&Dynamic::from(0.0f32)), z); }
+    if let Some(a) = v.read_lock::<Array>() && a.len() == 3 { return v3(&a[0], &a[1], &a[2]); }
+    Err(format!("esperava um ponto [x, y, z] ou position(id), recebi {v}").into())
+}
+fn points(a: &Array) -> R<Vec<Vec3>> {
+    if a.len() < 2 { return Err("o caminho precisa de pelo menos 2 pontos: [[0, 0, 0], [0, 0, -40]]".into()); }
+    if a.len() > 500 { return Err("caminho com mais de 500 pontos".into()); }
+    a.iter().map(point).collect()
 }
 /// Estilo de particulas pelo nome, em ingles ou portugues.
 fn preset(n: &str) -> R<core::ParticlePreset> {
@@ -300,6 +320,15 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(o.grounded.1)
     });
     f!("drive", |s, id: &str, throttle: Dynamic, steer: Dynamic, brake: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Drive(id.into(), v3(&throttle, &steer, &brake)?)); Ok(()) });
+    f!("drive_to", |s, id: &str, to: Dynamic| -> () { s.ride(id, driver::Goal::Point(point(&to)?), None) });
+    f!("drive_to", |s, id: &str, to: Dynamic, speed: Dynamic| -> () { s.ride(id, driver::Goal::Point(point(&to)?), Some(num(&speed)?)) });
+    f!("drive_path", |s, id: &str, path: Array| -> () { s.ride(id, driver::Goal::Path(points(&path)?), None) });
+    f!("drive_path", |s, id: &str, path: Array, speed: Dynamic| -> () { s.ride(id, driver::Goal::Path(points(&path)?), Some(num(&speed)?)) });
+    f!("chase", |s, id: &str, to: &str| -> () { s.obj(to)?; s.ride(id, driver::Goal::Chase(to.into(), driver::GAP), None) });
+    f!("chase", |s, id: &str, to: &str, gap: Dynamic| -> () { s.obj(to)?; s.ride(id, driver::Goal::Chase(to.into(), num(&gap)?), None) });
+    f!("chase", |s, id: &str, to: &str, gap: Dynamic, speed: Dynamic| -> () { s.obj(to)?; s.ride(id, driver::Goal::Chase(to.into(), num(&gap)?), Some(num(&speed)?)) });
+    f!("flee", |s, id: &str, from: &str| -> () { s.obj(from)?; s.ride(id, driver::Goal::Flee(from.into()), None) });
+    f!("flee", |s, id: &str, from: &str, speed: Dynamic| -> () { s.obj(from)?; s.ride(id, driver::Goal::Flee(from.into()), Some(num(&speed)?)) });
     f!("attach", |s, id: &str, to: &str| -> () { s.obj(id)?; s.obj(to)?; s.cmds.push(Cmd::Attach(id.into(), to.into())); Ok(()) });
     f!("detach", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Detach(id.into())); Ok(()) });
     f!("set_motor", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Motor(id.into(), num(&v)?)); Ok(()) });
@@ -655,6 +684,8 @@ const BOT: &str = "@bot";
 pub fn attach_bot(world: &mut World, src: &str) {
     let ast = world.resource::<Scripts>().engine.compile(src);
     match ast {
+        // So funcoes rodam: sem elas o bot nao faria nada, calado.
+        Ok(a) if !a.iter_functions().any(|f| matches!(f.name, "on_start" | "on_update")) => error(world, "bot: escreva fn on_start() { ... } ou fn on_update(dt) { ... }; comandos fora de uma funcao nao rodam".into()),
         Ok(a) => world.resource_mut::<Scripts>().list.push(Inst { id: BOT.into(), path: "bot".into(), ast: Code::new(a), this: Map::new().into(), started: false }),
         Err(e) => error(world, format!("bot: {e}")),
     }
@@ -674,7 +705,7 @@ pub fn gone(mut w: bevy::ecs::world::DeferredWorld, c: bevy::ecs::lifecycle::Hoo
     if let Some(mut g) = w.get_resource_mut::<Gone>() { g.0.push((c.entity, id)); }
 }
 
-type Seen<'a> = (Entity, &'a Obj, &'a Transform, Option<&'a LinearVelocity>, Option<&'a ChildOf>, Option<&'a anim::Anim>, Option<&'a fade::Opacity>, Option<&'a nav::Agent>);
+type Seen<'a> = (Entity, &'a Obj, &'a Transform, Option<&'a LinearVelocity>, Option<&'a ChildOf>, Option<&'a anim::Anim>, Option<&'a fade::Opacity>, Option<&'a nav::Agent>, Option<&'a driver::Driver>);
 type Moved = (With<Obj>, Or<(Changed<Obj>, Changed<Transform>, Changed<LinearVelocity>, Changed<ChildOf>, Changed<anim::Anim>, Changed<fade::Opacity>, Changed<nav::Agent>)>);
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct Lost<'w, 's> { a: RemovedComponents<'w, 's, LinearVelocity>, b: RemovedComponents<'w, 's, ChildOf>, c: RemovedComponents<'w, 's, anim::Anim>, d: RemovedComponents<'w, 's, fade::Opacity>, e: RemovedComponents<'w, 's, nav::Agent> }
@@ -701,7 +732,7 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
         t
     };
     for e in todo {
-        let Ok((e, o, t, v, up, an, op, go)) = all.get(e) else { continue };
+        let Ok((e, o, t, v, up, an, op, go, car)) = all.get(e) else { continue };
         if !s.objs.contains_key(&o.def.id) { s.objs.insert(o.def.id.clone(), State::default()); }
         let n = s.objs.get_mut(&o.def.id).expect("acabou de entrar");
         let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ);
@@ -710,7 +741,8 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
         n.vel = v.map(|v| v.0).unwrap_or_default();
         n.parent = up.map(|p| pose(p.parent()));
         n.alpha = op.map(|a| a.0);
-        n.going = go.map(|g| g.going());
+        n.going = go.map(|g| g.going()).or(car.map(|c| c.driving()));
+        (n.walks, n.car) = (go.is_some(), car.is_some());
         match (&mut n.anim, an) { (Some(n), Some(a)) => if *n != a.name { n.clone_from(&a.name); }, (n, a) => *n = a.map(|a| a.name.clone()) }
         if n.tags != o.def.tags {
             for t in std::mem::replace(&mut n.tags, o.def.tags.clone()) { if let Some(v) = s.tagged.get_mut(&t) { v.remove(&o.def.id); } }
@@ -878,7 +910,10 @@ fn apply(world: &mut World) {
             Cmd::EmitterOn(id, on) => if let Some(e) = ent(world, &id) { crate::particles::set_on(world, e, on); },
             Cmd::Drive(id, v) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) {
                 (c.throttle, c.steer, c.brake) = (v.x.clamp(-1.0, 1.0), v.y.clamp(-1.0, 1.0), v.z.clamp(0.0, 1.0));
+                // Quem pega o volante dispensa o motorista.
+                if let Some(mut d) = world.get_mut::<driver::Driver>(e) && d.driving() { d.go(None, None); }
             },
+            Cmd::Driver(id, g, speed) => if let Some(e) = ent(world, &id) && let Some(mut d) = world.get_mut::<driver::Driver>(e) { d.bypass_change_detection().go(Some(g), speed); },
             Cmd::Attach(id, to) => if let Some(e) = ent(world, &id) && let Some(mut j) = world.get::<Obj>(e).and_then(|o| o.def.components.joint.clone()) {
                 j.to = Some(to);
                 joint::attach(world, e, &j);
@@ -886,7 +921,9 @@ fn apply(world: &mut World) {
             Cmd::Detach(id) => if let Some(e) = ent(world, &id) { joint::cut(world, e); },
             Cmd::Tween(id, p) => if let Some(e) = ent(world, &id) { tween::start(world, e, *p); },
             Cmd::Timeline(id, on) => if let Some(e) = ent(world, &id) { if on { timeline::play(world, e); } else { timeline::stop(world, e); } },
-            Cmd::Stop(id) => if let Some(e) = ent(world, &id) { tween::stop(world, e, None); timeline::stop(world, e); if let Some(mut a) = world.get_mut::<nav::Agent>(e) && a.goal().is_some() { a.go(None, None); if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = Vec3::ZERO; } } },
+            Cmd::Stop(id) => if let Some(e) = ent(world, &id) {
+                if let Some(mut d) = world.get_mut::<driver::Driver>(e) && d.driving() { d.go(None, None); if let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { (c.throttle, c.steer, c.brake) = (0.0, 0.0, 1.0); } }
+                tween::stop(world, e, None); timeline::stop(world, e); if let Some(mut a) = world.get_mut::<nav::Agent>(e) && a.goal().is_some() { a.go(None, None); if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = Vec3::ZERO; } } },
             Cmd::Trail(id, on) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<trail::Trail>(e) { t.on = on; },
             Cmd::Anim(id, n, fade, once) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.play(&n, fade, once); },
             Cmd::AnimSpeed(id, v) => if let Some(e) = ent(world, &id) { anim::speed(world, e, v); },

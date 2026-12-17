@@ -1,0 +1,91 @@
+{
+  "quality": "high",
+  "bot": "fn on_start() {\n    this.fim = false;\n    drive_path(\"heroi\", [[0,0,30],[0,0,-54],[54,0,-54],[54,0,-162],[-54,0,-162],[-54,0,-54],[0,0,-54]], 24);\n}\nfn on_update(dt) {\n    if !this.fim && time() > 16.7 { this.fim = true; fade_screen(\"#000000\", 1.0, 0.8); }\n}",
+  "video": {
+    "format": "vertical",
+    "seconds": 20,
+    "fps": 30,
+    "name": "perseguicao"
+  },
+  "shots": [
+    {
+      "at": 0,
+      "camera": "low",
+      "target": "heroi",
+      "distance": 6,
+      "fov": 60
+    },
+    {
+      "at": 2.3,
+      "camera": "chase",
+      "target": "heroi",
+      "distance": 8.5
+    },
+    {
+      "at": 4.6,
+      "camera": "fixed",
+      "target": "heroi",
+      "point": [
+        -4.5,
+        1.1,
+        -61
+      ],
+      "fov": 50
+    },
+    {
+      "at": 7.4,
+      "camera": "side",
+      "target": "heroi",
+      "distance": 9,
+      "height": 1.4,
+      "fov": 55
+    },
+    {
+      "at": 9.2,
+      "camera": "top",
+      "target": "heroi",
+      "height": 26
+    },
+    {
+      "at": 11.6,
+      "camera": "chase",
+      "target": "policia1",
+      "distance": 8
+    },
+    {
+      "at": 13.0,
+      "camera": "fixed",
+      "target": "heroi",
+      "point": [
+        57.5,
+        0.9,
+        -129
+      ],
+      "fov": 60,
+      "time_scale": 0.25
+    },
+    {
+      "at": 16.2,
+      "camera": "dolly",
+      "target": "policia1",
+      "time_scale": 1.0,
+      "distance": 12,
+      "to": 6,
+      "speed": 2
+    },
+    {
+      "at": 17.6,
+      "camera": "crane",
+      "target": "heroi",
+      "distance": 10,
+      "height": 2,
+      "to": 16,
+      "speed": 3
+    }
+  ],
+  "expect": [
+    "going(\"policia1\") && going(\"policia2\")",
+    "distance(\"policia1\", \"heroi\") < 30",
+    "get_var(\"bateu\") == true"
+  ]
+}

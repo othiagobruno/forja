@@ -98,6 +98,9 @@ fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<In
     }
 }
 
+/// Segundos de video ate agora. Em camera lenta o relogio do jogo anda menos que o video, e o som segue o video.
+pub fn clock(world: &World) -> Option<f32> { world.get_resource::<Auto>().filter(|a| a.tick > 0).map(|a| (a.tick + 1) as f32 / 60.0) }
+
 fn step(world: &mut World) {
     let failed = matches!(*world.resource::<Flow>(), Flow::Failed);
     let late = world.resource::<Auto>().born.elapsed() > Duration::from_secs(120);

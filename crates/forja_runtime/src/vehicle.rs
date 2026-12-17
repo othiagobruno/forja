@@ -21,6 +21,15 @@ pub struct Vehicle {
 }
 struct Wheel { id: String, pos: Vec3, base: Quat, steer: bool, drive: bool, spin: f32 }
 
+impl Vehicle {
+    /// Definicao e distancia entre os eixos, para o motorista automatico.
+    pub fn shape(&self) -> (&core::Vehicle, f32) {
+        let z = self.wheels.iter().map(|w| w.pos.z);
+        (&self.def, (z.clone().fold(f32::MIN, f32::max) - z.fold(f32::MAX, f32::min)).max(0.5))
+    }
+    pub fn parts<'a>(&'a self, index: &'a Index) -> impl Iterator<Item = Entity> + 'a { self.wheels.iter().filter_map(|w| index.0.get(&w.id).copied()) }
+}
+
 pub fn plugin(app: &mut App) { app.add_systems(FixedUpdate, simulate.after(script::run).run_if(running)); }
 
 /// `car` e o id do objeto na cena; numa copia de molde as rodas se chamam "copia/roda".
@@ -33,11 +42,11 @@ pub fn attach(world: &mut World, e: Entity, car: &str, def: &core::Vehicle) {
     }).collect();
     // Peso na altura das rodas: o carro inclina na curva sem capotar a toa.
     let low = wheels.iter().map(|w| w.pos.y).fold(0.0, f32::min);
-    world.entity_mut(e).insert((CenterOfMass(Vec3::Y * low), NoAutoCenterOfMass,
+    world.entity_mut(e).insert((CenterOfMass(Vec3::Y * low), NoAutoCenterOfMass, driver::Driver::default(),
         Vehicle { def: def.clone(), wheels, throttle: 0.0, steer: 0.0, brake: 0.0, ride_height: 0.0, angle: 0.0, contacts: 0 }));
 }
 
-fn simulate(mut cars: Query<(Entity, &mut Vehicle, Forces, &ComputedMass)>, mut looks: Query<&mut Transform, Without<Vehicle>>, sensors: Query<(), With<Sensor>>, joints: Query<(Entity, &joint::Joint)>,
+pub fn simulate(mut cars: Query<(Entity, &mut Vehicle, Forces, &ComputedMass)>, mut looks: Query<&mut Transform, Without<Vehicle>>, sensors: Query<(), With<Sensor>>, joints: Query<(Entity, &joint::Joint)>,
     space: SpatialQuery, index: Res<Index>, gravity: Res<Gravity>) {
     for (entity, mut car, mut body, mass) in &mut cars {
         let car = &mut *car;
