@@ -293,6 +293,8 @@ em etapas.
 | `campo.side` | Lane offset | |
 | `campo.corner` | Corner | |
 | `campo.room` | Dodge room | |
+| `comp.tilt` | Tilt | |
+| `campo.sensitivity` | Sensitivity | |
 | `comp.crowd` | Crowd | |
 | `campo.graph` | Network | |
 | `campo.templates` | Templates | |

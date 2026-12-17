@@ -1,0 +1,206 @@
+package com.forja.player;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.media.MediaScannerConnection;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
+import android.provider.MediaStore;
+import android.view.Surface;
+
+import androidx.core.content.FileProvider;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+/**
+ * Lado Java da ponte do Forja (forja_runtime/src/device.rs e forja_player/src/android.rs).
+ * Cada pedido chega com um numero, um nome e dados em JSON, numa linha de fundo (nunca no quadro do jogo),
+ * e devolve JSON {"ok": true|false, ...}. Devolver null = a resposta vem depois por onResult(numero, json).
+ * Pecas novas (servicos do celular) entram como mais um nome no switch.
+ */
+public final class ForjaNative {
+    private ForjaNative() {}
+
+    /** Gravidade nos eixos da tela (x direita, y cima, z para fora), em m/s2. */
+    static native void onTilt(float x, float y, float z);
+    /** Resposta de um pedido que devolveu null. */
+    static native void onResult(long id, String json);
+
+    private static SensorEventListener tilt;
+    private static boolean tiltWanted;
+    private static final int ASK_STORAGE = 7316;
+
+    static String call(Activity a, long id, String name, String json) {
+        try {
+            JSONObject in = new JSONObject(json);
+            switch (name) {
+                case "vibrate": return vibrate(a, in);
+                case "save_image": return saveImage(a, in);
+                case "share": return share(a, in);
+                case "tilt_start": tiltWanted = true; return tiltOn(a);
+                case "tilt_stop": tiltWanted = false; tiltOff(a); return ok();
+                default: return err("este app nao tem o servico '" + name + "'");
+            }
+        } catch (Throwable e) {
+            return err(e.toString());
+        }
+    }
+
+    /** App em segundo plano: sensor desligado (bateria); volta sozinho. */
+    static void pause(Activity a) { tiltOff(a); }
+    static void resume(Activity a) { if (tiltWanted) tiltOn(a); }
+
+    private static String ok() { return "{\"ok\":true}"; }
+    private static String err(String why) {
+        try { return new JSONObject().put("ok", false).put("error", why).toString(); } catch (Exception e) { return "{\"ok\":false}"; }
+    }
+
+    private static String vibrate(Activity a, JSONObject in) {
+        Vibrator v;
+        if (Build.VERSION.SDK_INT >= 31) {
+            VibratorManager m = (VibratorManager) a.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+            v = m == null ? null : m.getDefaultVibrator();
+        } else {
+            v = (Vibrator) a.getSystemService(Context.VIBRATOR_SERVICE);
+        }
+        if (v == null || !v.hasVibrator()) return err("este aparelho nao vibra");
+        long ms = Math.max(5, Math.min(1000, in.optLong("ms", 35)));
+        double s = Math.max(0, Math.min(1, in.optDouble("strength", 0.6)));
+        int amp = v.hasAmplitudeControl() ? (int) Math.max(1, Math.round(s * 255)) : VibrationEffect.DEFAULT_AMPLITUDE;
+        v.vibrate(VibrationEffect.createOneShot(ms, amp));
+        return ok();
+    }
+
+    /** Imagem do pedido: arquivo (foto da tela) ou arquivo do projeto dentro do app (assets). */
+    private static byte[] image(Activity a, JSONObject in) throws Exception {
+        String path = in.getString("path");
+        try (InputStream s = in.optBoolean("asset") ? a.getAssets().open(path) : new FileInputStream(path)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] b = new byte[64 * 1024];
+            for (int n; (n = s.read(b)) > 0; ) o.write(b, 0, n);
+            return o.toByteArray();
+        }
+    }
+    private static String mime(String path) {
+        String p = path.toLowerCase();
+        return p.endsWith(".jpg") || p.endsWith(".jpeg") ? "image/jpeg" : p.endsWith(".webp") ? "image/webp" : "image/png";
+    }
+    private static String ext(String path) {
+        int i = path.lastIndexOf('.');
+        return i < 0 ? ".png" : path.substring(i);
+    }
+    private static String album(Activity a) {
+        CharSequence l = a.getApplicationInfo().loadLabel(a.getPackageManager());
+        return l.toString().replaceAll("[\\\\/:*?\"<>|]", "_");
+    }
+
+    private static String saveImage(Activity a, JSONObject in) throws Exception {
+        byte[] bytes = image(a, in);
+        String path = in.getString("path");
+        String file = in.optString("name", "imagem") + "_" + System.currentTimeMillis() + ext(path);
+        if (Build.VERSION.SDK_INT >= 29) {
+            // Android 10 ou mais novo: MediaStore, sem pedir permissao.
+            ContentResolver r = a.getContentResolver();
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.Images.Media.DISPLAY_NAME, file);
+            cv.put(MediaStore.Images.Media.MIME_TYPE, mime(path));
+            cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + album(a));
+            cv.put(MediaStore.Images.Media.IS_PENDING, 1);
+            Uri uri = r.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+            if (uri == null) return err("a galeria nao aceitou a imagem");
+            try (OutputStream o = r.openOutputStream(uri)) { o.write(bytes); }
+            cv.clear();
+            cv.put(MediaStore.Images.Media.IS_PENDING, 0);
+            r.update(uri, cv, null, null);
+            return ok();
+        }
+        // Android 8 e 9: precisa da permissao de gravar (o Forja poe no manifesto so ate o 9).
+        if (a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            a.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, ASK_STORAGE);
+            return err("permission");
+        }
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), album(a));
+        if (!dir.isDirectory() && !dir.mkdirs()) return err("nao deu para criar a pasta da galeria");
+        File out = new File(dir, file);
+        try (OutputStream o = new FileOutputStream(out)) { o.write(bytes); }
+        MediaScannerConnection.scanFile(a, new String[]{out.getAbsolutePath()}, new String[]{mime(path)}, null);
+        return ok();
+    }
+
+    private static String share(Activity a, JSONObject in) throws Exception {
+        Intent i = new Intent(Intent.ACTION_SEND);
+        String text = in.optString("text", "");
+        if (!text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+        if (in.has("path")) {
+            // A imagem vai por uma copia no cache, entregue pelo FileProvider do manifesto (sem permissao).
+            File dir = new File(a.getCacheDir(), "forja_share");
+            if (!dir.isDirectory() && !dir.mkdirs()) return err("nao deu para preparar a imagem");
+            File f = new File(dir, in.optString("name", "imagem") + ext(in.getString("path")));
+            try (OutputStream o = new FileOutputStream(f)) { o.write(image(a, in)); }
+            Uri u = FileProvider.getUriForFile(a, a.getPackageName() + ".forja.files", f);
+            i.setType(mime(f.getName()));
+            i.putExtra(Intent.EXTRA_STREAM, u);
+            i.setClipData(ClipData.newRawUri("", u));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } else {
+            i.setType("text/plain");
+        }
+        Intent chooser = Intent.createChooser(i, null);
+        a.runOnUiThread(() -> a.startActivity(chooser));
+        return ok();
+    }
+
+    private static synchronized String tiltOn(Activity a) {
+        if (tilt != null) return ok();
+        SensorManager sm = (SensorManager) a.getSystemService(Context.SENSOR_SERVICE);
+        if (sm == null) return err("sem sensores");
+        Sensor s = sm.getDefaultSensor(Sensor.TYPE_GRAVITY);
+        if (s == null) s = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        if (s == null) return err("este aparelho nao tem sensor de inclinacao");
+        final int rot = a.getWindowManager().getDefaultDisplay().getRotation();
+        tilt = new SensorEventListener() {
+            @Override public void onSensorChanged(SensorEvent e) {
+                float x = e.values[0], y = e.values[1];
+                // Eixos do aparelho -> eixos da tela, como no exemplo AccelerometerPlay do Android.
+                switch (rot) {
+                    case Surface.ROTATION_90: { float t = x; x = -y; y = t; break; }
+                    case Surface.ROTATION_180: x = -x; y = -y; break;
+                    case Surface.ROTATION_270: { float t = x; x = y; y = -t; break; }
+                    default: break;
+                }
+                onTilt(x, y, e.values[2]);
+            }
+            @Override public void onAccuracyChanged(Sensor s, int accuracy) {}
+        };
+        sm.registerListener(tilt, s, SensorManager.SENSOR_DELAY_GAME);
+        return ok();
+    }
+
+    private static synchronized void tiltOff(Activity a) {
+        if (tilt == null) return;
+        SensorManager sm = (SensorManager) a.getSystemService(Context.SENSOR_SERVICE);
+        if (sm != null) sm.unregisterListener(tilt);
+        tilt = null;
+    }
+}

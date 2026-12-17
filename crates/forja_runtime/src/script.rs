@@ -93,6 +93,8 @@ pub struct Shared {
     pub cam: rig::Info,
     /// HTTP e WebSocket (net.rs).
     pub net: net::Net,
+    /// Vibrar, galeria, compartilhar e servicos nativos (device.rs).
+    pub device: crate::device::Device,
     /// Fotos da tela tiradas sem nome, para numerar as proximas.
     shots: u32,
 }
@@ -199,7 +201,7 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
-    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); });
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -785,6 +787,25 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("ws_send", |s, conexao: i64, value: Dynamic| -> () { Ok(s.net.ws_send(conexao, ws_data(&value)?)?) });
     f!("ws_close", |s, conexao: i64| -> bool { Ok(s.net.ws_close(conexao)) });
     f!("ws_connected", |s, conexao: i64| -> bool { Ok(s.net.ws_open(conexao)) });
+    // Celular (device.rs): no computador e no run, cada pedido vira uma linha no Console e a resposta e simulada.
+    f!("vibrate", |s, force: Dynamic| -> () {
+        let (f, ms) = match force.clone().into_string() {
+            Ok(n) => crate::device::strength(&n).ok_or_else(|| format!("forca de vibracao '{n}' nao existe; use \"leve\", \"media\" ou \"forte\", ou vibrate(0.5, 0.04)"))?,
+            Err(_) => (num(&force)?, 35),
+        };
+        vibrate(s, f, ms)
+    });
+    f!("vibrate", |s, force: Dynamic, secs: Dynamic| -> () { let ms = (num(&secs)?.clamp(0.0, 1.0) * 1000.0) as u32; vibrate(s, num(&force)?, ms) });
+    f!("set_vibration", |s, on: bool| -> () { s.saves.insert(SAVED_VIBRATION.into(), on.into()); s.saves_dirty = true; Ok(()) });
+    f!("vibration", |s| -> bool { Ok(vibration_on(s)) });
+    f!("save_image", |s, file: &str| -> i64 { native(s, "save_image", serde_json::json!({}), Some(file)) });
+    f!("share", |s, text: &str| -> i64 { native(s, "share", serde_json::json!({"text": text}), None) });
+    f!("share", |s, text: &str, file: &str| -> i64 { native(s, "share", serde_json::json!({"text": text}), Some(file)) });
+    f!("native", |s, name: &str, data: Dynamic| -> i64 {
+        let d: serde_json::Value = if data.is_unit() { serde_json::json!({}) } else { rhai::serde::from_dynamic(&data)? };
+        native(s, name, d, None)
+    });
+    f!("bot_native", |s, name: &str, answer: Dynamic| -> () { let v: serde_json::Value = rhai::serde::from_dynamic(&answer)?; s.device.answers.insert(name.into(), v); Ok(()) });
     f!("log", |s, v: Dynamic| -> () { let m = v.to_string(); bevy::log::info!("[script] {m}"); if s.logs.len() < 500 { s.logs.push(m); } Ok(()) });
     e
 }
@@ -1048,6 +1069,7 @@ pub fn run(world: &mut World) {
     let reached = std::mem::take(&mut sh.lock().unwrap().reached);
     let blocked = std::mem::take(&mut sh.lock().unwrap().blocked);
     let net = sh.lock().unwrap().net.drain();
+    let native = sh.lock().unwrap().device.drain();
     let tweens = std::mem::take(&mut sh.lock().unwrap().tween_ended);
 
     let engine = world.resource::<Scripts>().engine.clone();
@@ -1092,6 +1114,12 @@ pub fn run(world: &mut World) {
                 net::Event::Ws { owner, id, kind, data, .. } if *owner == inst.id && alive(&inst.id) =>
                     call(inst, "on_ws", vec![(*id).into(), (*kind).into(), ws_dynamic(data)]),
                 _ => {}
+            }
+        }
+        for ev in &native {
+            if ev.owner == inst.id && alive(&inst.id) {
+                let v = rhai::serde::to_dynamic(&ev.value).unwrap_or(Dynamic::UNIT);
+                call(inst, "on_native", vec![ev.id.into(), ev.name.clone().into(), v]);
             }
         }
     });
@@ -1257,6 +1285,25 @@ fn ui_parts(world: &World, e: Entity) -> Vec<Entity> {
     o.iter().flat_map(|x| std::iter::once(x).chain(world.get::<Children>(x).into_iter().flat_map(|c| c.iter()))).collect()
 }
 
+const SAVED_VIBRATION: &str = "@vibracao";
+fn vibration_on(s: &Shared) -> bool { s.saves.get(SAVED_VIBRATION).and_then(|v| v.as_bool()).unwrap_or(true) }
+fn vibrate(s: &mut Shared, force: f32, ms: u32) -> R<()> {
+    if !force.is_finite() { return Err("forca de vibracao invalida".into()); }
+    if !vibration_on(s) || force <= 0.0 { return Ok(()); }
+    let now = s.time;
+    if let Some(l) = s.device.vibrate(now, force, ms) { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
+    Ok(())
+}
+/// Pedido ao lado nativo; a resposta chega em on_native do script que pediu.
+fn native(s: &mut Shared, name: &str, data: serde_json::Value, image: Option<&str>) -> R<i64> {
+    let Some((owner, _)) = &s.current else { return Err("o celular so responde dentro de um script".into()) };
+    let owner = owner.clone();
+    let gallery = (!s.cam.shot_dir.is_empty()).then(|| std::path::Path::new(&s.cam.shot_dir).join("galeria"));
+    let (id, line) = s.device.call(&owner, name, data, image, gallery)?;
+    if let Some(l) = line { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
+    Ok(id)
+}
+
 /// Caminho da foto na pasta de capturas (rig::Info.shot_dir), so com letras, numeros, - e _ no nome.
 fn screenshot(s: &mut Shared, name: &str) -> R<String> {
     let clean: String = name.trim_end_matches(".png").chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
@@ -1280,6 +1327,7 @@ pub fn load_saves(world: &mut World) {
         && let Some(v) = save_path(world).and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()) { with(world, |s| s.saves = v); }
     // Rodando de uma pasta (editor, `forja run`): os idiomas vem direto do disco.
     if let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) {
+        with(world, |s| s.device.root = Some(root.clone()));
         let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
         set_langs(world, core::lang::Langs::load(&root, &main), None);
     }

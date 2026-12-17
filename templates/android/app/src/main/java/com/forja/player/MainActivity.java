@@ -20,6 +20,23 @@ public class MainActivity extends GameActivity {
         }
     }
 
+    /** Ponte do Forja: chamado pelo Rust (forja_player/src/android.rs) numa linha de fundo. */
+    public String forjaCall(long id, String name, String json) {
+        return ForjaNative.call(this, id, name, json);
+    }
+
+    @Override
+    protected void onPause() {
+        ForjaNative.pause(this);
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ForjaNative.resume(this);
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);

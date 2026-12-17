@@ -5,6 +5,8 @@ use forja_runtime::ForjaPlugin;
 
 #[cfg(target_os = "ios")]
 mod ios;
+#[cfg(target_os = "android")]
+mod android;
 #[cfg(feature = "dev")]
 pub mod dev;
 
@@ -39,6 +41,8 @@ pub fn app(project: Option<String>) -> App {
     if mobile { app.insert_resource(Pace(Instant::now())).add_systems(Last, cap_fps); }
     #[cfg(target_os = "ios")]
     { ios::register(); app.add_plugins(ios::plugin); }
+    #[cfg(target_os = "android")]
+    forja_runtime::device::install(android::call);
     #[cfg(feature = "dev")]
     if let Some(s) = dev { dev::plugin(&mut app, s); }
     app

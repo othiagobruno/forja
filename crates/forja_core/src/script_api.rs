@@ -206,6 +206,15 @@ pub const FUNCS: &[Func] = &[
     f("Rede", "ws_send", &["conexao", "valor"], "", "Envia texto, mapa ou lista (vira JSON) ou blob (bytes, para posição de carro). Enquanto reconecta, guarda até 256 mensagens."),
     f("Rede", "ws_close", &["conexao"], "sim/não", "Fecha a conexão de vez; on_ws recebe \"closed\"."),
     f("Rede", "ws_connected", &["conexao"], "sim/não", "Se a conexão está aberta agora."),
+    f("Celular", "vibrate", &["forca"], "", "Vibra o aparelho: \"leve\", \"media\" ou \"forte\" (toque, batida, explosão). Respeita set_vibration. No computador e no run vira uma linha no Console."),
+    f("Celular", "vibrate", &["forca", "segundos"], "", "O mesmo, com força de 0 a 1 e duração (até 1 segundo)."),
+    f("Celular", "set_vibration", &["ligada"], "", "Liga (true) ou desliga (false) a vibração do jogo, para uma opção do menu; a escolha fica gravada no aparelho."),
+    f("Celular", "vibration", &[], "verdadeiro ou falso", "Se a vibração do jogo está ligada."),
+    f("Celular", "save_image", &["arquivo"], "número do pedido", "Salva uma imagem na galeria do aparelho: o caminho que screenshot() devolveu ou uma imagem do projeto (images/x.png). A resposta chega em on_native(pedido, \"save_image\", #{ok, error})."),
+    f("Celular", "share", &["texto"], "número do pedido", "Abre a janela de compartilhar do aparelho com o texto. A resposta chega em on_native(pedido, \"share\", #{ok})."),
+    f("Celular", "share", &["texto", "arquivo"], "número do pedido", "O mesmo, com uma imagem junto (o caminho de screenshot() ou images/x.png)."),
+    f("Celular", "native", &["nome", "dados"], "número do pedido", "Chama um serviço nativo do celular pelo nome, com um mapa de dados. A resposta chega em on_native(pedido, nome, resposta). No computador e no run a resposta é simulada (bot_native)."),
+    f("Bot", "bot_native", &["nome", "resposta"], "", "No computador, no editor e no run: o que o serviço nativo responde daqui em diante (#{ok: false, error: \"cancelado\"}). Vale para native, save_image e share."),
     f("Bot", "bot_axis", &["acao", "x", "y"], "", "Só no bot de run: segura o joystick neste passo."),
     f("Bot", "bot_press", &["acao"], "", "Só no bot de run: aperta o botão neste passo."),
 ];
@@ -223,6 +232,7 @@ pub const CALLBACKS: &[Func] = &[
     f("Eventos", "on_tap", &[], "", "Quando tocam no objeto (precisa de collider)."),
     f("Eventos", "on_http", &["pedido", "status", "corpo"], "", "Resposta de http_get ou http_post. status 200 = deu certo; 0 = não chegou ao servidor (corpo diz o motivo)."),
     f("Eventos", "on_ws", &["conexao", "tipo", "dados"], "", "WebSocket: tipo \"open\", \"message\" (dados = texto, mapa ou blob), \"error\" (caiu, vai tentar de novo) ou \"closed\"."),
+    f("Eventos", "on_native", &["pedido", "nome", "resposta"], "", "Resposta de save_image, share ou native: o número do pedido, o nome do serviço e o mapa que ele devolveu (ok = deu certo)."),
     f("Eventos", "on_reload", &[], "", "Quando o script é salvo com o jogo rodando: as variáveis de this continuam; use para iniciar as novas."),
 ];
 

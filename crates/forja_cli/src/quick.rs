@@ -76,7 +76,7 @@ pub(crate) fn native(root: &Path, p: &Project, release: bool) -> String {
     // O codigo do forja que gera manifesto, Gradle e recursos (e nao a data do executavel: recompilar o
     // forja por qualquer outro motivo nao pode pedir o Gradle de novo).
     // Script que passa a usar a rede pede INTERNET no manifesto: Gradle.
-    let net = format!("net={}", crate::mobile::uses_network(root));
+    let net = format!("uses={:?}", crate::mobile::script_uses(root));
     digest(&[json, format!("release={release}"), key, file_hash(GENERATOR.as_bytes()), net], &files)
 }
 
@@ -216,6 +216,12 @@ mod tests {
         assert!(crate::mobile::uses_network(&d));
         assert_ne!(n, native(&d, &p, false), "script com rede pede INTERNET: Gradle");
         assert!(auto_has_internet(&d, &p));
+        let n2 = native(&d, &p, false);
+        fs::write(d.join("scripts/celular.rhai"), "fn on_start() { vibrate(\"forte\"); share(\"oi\", \"images/a.png\"); }").unwrap();
+        let u = crate::mobile::script_uses(&d);
+        assert!(u.vibrate && u.share && !u.gallery, "{u:?}");
+        assert_ne!(n2, native(&d, &p, false), "vibrar e compartilhar mudam o manifesto: Gradle");
+        assert!(crate::mobile::auto_permissions(&d, p.clone()).android.permissions.iter().any(|x| x == "VIBRATE"));
         let _ = fs::remove_dir_all(&d);
     }
 }

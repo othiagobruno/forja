@@ -685,6 +685,8 @@ pub mod campo {
     pub const CORNER: Txt = Txt(["Curva", "Corner"]);
     /// `campo.room`
     pub const ROOM: Txt = Txt(["Desvio", "Dodge room"]);
+    /// `campo.sensitivity`
+    pub const SENSITIVITY: Txt = Txt(["Sensibilidade", "Sensitivity"]);
     /// `campo.graph`
     pub const GRAPH: Txt = Txt(["Rede", "Network"]);
     /// `campo.templates`
@@ -1065,6 +1067,8 @@ pub mod comp {
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.path_graph`
     pub const PATH_GRAPH: Txt = Txt(["Rede caminhos", "Path network"]);
+    /// `comp.tilt`
+    pub const TILT: Txt = Txt(["Inclinação", "Tilt"]);
     /// `comp.crowd`
     pub const CROWD: Txt = Txt(["Multidão", "Crowd"]);
     /// `comp.camera_view`
@@ -3360,6 +3364,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.side", campo::SIDE),
     ("campo.corner", campo::CORNER),
     ("campo.room", campo::ROOM),
+    ("comp.tilt", comp::TILT),
+    ("campo.sensitivity", campo::SENSITIVITY),
     ("comp.crowd", comp::CROWD),
     ("campo.graph", campo::GRAPH),
     ("campo.templates", campo::TEMPLATES),

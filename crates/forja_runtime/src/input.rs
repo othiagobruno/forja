@@ -34,7 +34,7 @@ const MOUSE: u64 = u64::MAX;
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
 fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
     windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>) {
-    if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); return; }
+    if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); crate::device::want_tilt(false); return; }
     let mut ev: Vec<(u64, TouchPhase, Vec2)> = msgs.read().map(|m| (m.id, m.phase, m.position)).collect();
     if let (Some(m), Ok(w)) = (mouse, windows.single()) && off.is_none() && let Some(p) = w.cursor_position() {
         if m.just_pressed(MouseButton::Left) { ev.push((MOUSE, TouchPhase::Started, p)); }
@@ -64,7 +64,16 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mouse: Op
     }
     let mut axes = BTreeMap::new();
     let down = |k: KeyCode| keys.as_ref().is_some_and(|x| x.pressed(k)) as i32 as f32;
+    let mut tilting = false;
     for o in &objs {
+        // Inclinacao do aparelho: um eixo como o do joystick. No computador, I J K L.
+        if let Some(t) = &o.def.components.tilt {
+            tilting = true;
+            let [x, y] = crate::device::tilt(t.sensitivity, t.dead_zone);
+            let mut v = Vec2::new(x + down(KeyCode::KeyL) - down(KeyCode::KeyJ), y + down(KeyCode::KeyI) - down(KeyCode::KeyK));
+            if let Some(f) = inp.forced_axes.get(&t.action) { v += *f; }
+            axes.insert(t.action.clone(), v.clamp_length_max(1.0));
+        }
         if let Some(b) = &o.def.components.button {
             let key = b.key.as_ref().is_some_and(|n| keys.as_ref().is_some_and(|k| k.get_pressed().any(|p| format!("{p:?}") == *n)));
             if key || inp.touches.values().any(|t| t.owner.as_ref() == Some(&b.action)) { held.insert(b.action.clone()); }
@@ -82,6 +91,7 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mouse: Op
             axes.insert(j.action.clone(), if v.length() < 0.1 { Vec2::ZERO } else { v });
         }
     }
+    crate::device::want_tilt(tilting);
     for a in held.difference(&inp.held.clone()) { inp.just.insert(a.clone()); }
     inp.held = held;
     inp.axes = axes;

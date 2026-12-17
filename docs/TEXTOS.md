@@ -1154,6 +1154,8 @@ Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câm
 | `campo.side` | Faixa direita | Rede caminhos: metros à direita da linha, em mão dupla |
 | `campo.corner` | Curva | Rede caminhos: metros antes do ponto onde a curva começa |
 | `campo.room` | Desvio | Rede caminhos: até quantos metros sai da linha para desviar; 0 = só espera |
+| `comp.tilt` | Inclinação | inclinar o aparelho vira um eixo, como o joystick; no computador, I J K L |
+| `campo.sensitivity` | Sensibilidade | Inclinação: 1 = 30 graus vai até o fim; 2 = bastam 15 |
 | `comp.crowd` | Multidão | povoa uma rede de caminhos em volta da câmera, reaproveitando os mesmos objetos |
 | `campo.graph` | Rede | Multidão: objeto com a Rede caminhos |
 | `campo.templates` | Moldes | Multidão: objetos copiados, sorteados |

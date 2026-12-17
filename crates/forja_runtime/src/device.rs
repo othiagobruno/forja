@@ -1,0 +1,302 @@
+//! Sensores e saida nativa do aparelho (peca 16) e a ponte para os servicos do celular (peca 15): vibrar,
+//! inclinacao, salvar imagem na galeria, compartilhar e `native(nome, dados)`.
+//!
+//! No celular, o player instala a ponte (`install`; Android em forja_player/src/android.rs) e cada pedido vai ao
+//! lado nativo numa linha de execucao de fundo; a resposta volta em `on_native(pedido, nome, resposta)` no proximo
+//! passo, ou mais tarde por `answer` (um anuncio que fecha). No computador, no editor e no `forja run` a resposta e
+//! simulada: cada chamada vira uma linha no Console e `bot_native(nome, resposta)` escolhe o que volta.
+//!
+//! LEVE: sem pedido, nada roda (a linha de fundo nasce no primeiro). O sensor de inclinacao so liga com um
+//! componente `tilt` na cena; ler a inclinacao no quadro e ler tres atomicos, sem chamar o Java.
+
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+/// Ponte do celular: (pedido, nome, dados em JSON) -> resposta em JSON, ou None quando a resposta vem depois
+/// por `answer`. Pedido 0 = ninguem espera resposta (vibrar, ligar o sensor).
+pub type Bridge = fn(i64, &str, &str) -> Option<String>;
+static BRIDGE: OnceLock<Bridge> = OnceLock::new();
+/// O player chama uma vez, antes do jogo comecar.
+pub fn install(b: Bridge) { let _ = BRIDGE.set(b); }
+fn bridge() -> Option<Bridge> { BRIDGE.get().copied() }
+
+/// Respostas que o lado nativo manda depois (pedido, JSON).
+static LATE: Mutex<Vec<(i64, String)>> = Mutex::new(Vec::new());
+pub fn answer(id: i64, json: &str) { LATE.lock().unwrap().push((id, json.into())); }
+
+/// Gravidade nos eixos da tela (x direita, y cima, z para fora), em m/s2, escrita pelo sensor.
+static RAW: [AtomicU32; 3] = [AtomicU32::new(0), AtomicU32::new(0), AtomicU32::new(0)];
+static HAS_RAW: AtomicBool = AtomicBool::new(false);
+static TILT_ON: AtomicBool = AtomicBool::new(false);
+/// Inclinacao para a frente (graus) de quando o sensor ligou: o ponto zero.
+static NEUTRAL: Mutex<Option<f32>> = Mutex::new(None);
+pub fn set_raw_tilt(v: [f32; 3]) {
+    for (a, x) in RAW.iter().zip(v) { a.store(x.to_bits(), Ordering::Relaxed); }
+    HAS_RAW.store(true, Ordering::Release);
+}
+
+/// Liga ou desliga o sensor de inclinacao (so muda algo quando o pedido muda).
+pub fn want_tilt(on: bool) {
+    if TILT_ON.swap(on, Ordering::Relaxed) == on { return; }
+    *NEUTRAL.lock().unwrap() = None;
+    HAS_RAW.store(false, Ordering::Release);
+    if bridge().is_some() { worker().send(Job { id: 0, epoch: 0, name: if on { "tilt_start" } else { "tilt_stop" }.into(), data: json!({}), wait: None, fake: None }).ok(); }
+}
+
+/// Inclinacao pronta para o jogo, de -1 a 1 em x e y. Sem sensor (computador) = zero.
+pub fn tilt(sensitivity: f32, dead_zone: f32) -> [f32; 2] {
+    if !HAS_RAW.load(Ordering::Acquire) { return [0.0; 2]; }
+    let g = [0, 1, 2].map(|i| f32::from_bits(RAW[i].load(Ordering::Relaxed)));
+    let mut n = NEUTRAL.lock().unwrap();
+    let pitch = pitch(g);
+    let zero = *n.get_or_insert(pitch);
+    shape(g, zero, sensitivity, dead_zone)
+}
+/// Graus que o topo do aparelho sobe, em volta do eixo x da tela.
+fn pitch(g: [f32; 3]) -> f32 { g[1].atan2(g[2]).to_degrees() }
+/// Gravidade -> inclinacao: 30 graus (com sensibilidade 1) vai ate o fim; zona morta em volta do zero.
+pub fn shape(g: [f32; 3], zero_pitch: f32, sensitivity: f32, dead_zone: f32) -> [f32; 2] {
+    let full = 30.0 / sensitivity.clamp(0.1, 10.0);
+    let roll = (-g[0]).atan2((g[1] * g[1] + g[2] * g[2]).sqrt()).to_degrees();
+    let mut fwd = zero_pitch - pitch(g);
+    if fwd > 180.0 { fwd -= 360.0 } else if fwd < -180.0 { fwd += 360.0 }
+    let (x, y) = (roll / full, fwd / full);
+    let len = (x * x + y * y).sqrt();
+    let dz = dead_zone.clamp(0.0, 0.9);
+    if !len.is_finite() || len <= dz { return [0.0; 2]; }
+    let k = ((len - dz) / (1.0 - dz)).min(1.0) / len;
+    [x * k, y * k]
+}
+
+/// Forca da vibracao pelo nome: (forca de 0 a 1, milissegundos).
+pub fn strength(name: &str) -> Option<(f32, u32)> {
+    match name { "leve" | "light" => Some((0.35, 15)), "media" | "média" | "medium" => Some((0.65, 35)), "forte" | "strong" | "heavy" => Some((1.0, 70)), _ => None }
+}
+
+/// Uma resposta que chegou, para o script que pediu.
+#[derive(Debug)]
+pub struct Event { pub owner: String, pub id: i64, pub name: String, pub value: Value }
+
+struct Job { id: i64, epoch: u64, name: String, data: Value, wait: Option<PathBuf>, fake: Option<Fake> }
+/// O que o computador precisa para simular a resposta.
+struct Fake { answer: Option<Value>, gallery: Option<PathBuf>, file: Option<PathBuf> }
+
+static WORKER: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
+static DONE: OnceLock<Mutex<Receiver<(u64, i64, Value)>>> = OnceLock::new();
+fn worker() -> Sender<Job> {
+    WORKER.get_or_init(|| {
+        let (tx, rx) = channel::<Job>();
+        let (dtx, drx) = channel();
+        let _ = DONE.set(Mutex::new(drx));
+        std::thread::Builder::new().name("forja-celular".into()).spawn(move || {
+            for j in rx {
+                // A foto de screenshot() so existe depois do proximo quadro.
+                if let Some(f) = &j.wait { let t = Instant::now(); while !f.is_file() && t.elapsed() < Duration::from_secs(3) { std::thread::sleep(Duration::from_millis(16)); } }
+                let v = match (&j.fake, bridge()) {
+                    (Some(f), _) => Some(fake(&j.name, f)),
+                    (None, Some(b)) => b(j.id, &j.name, &j.data.to_string()).map(|t| serde_json::from_str(&t).unwrap_or_else(|_| json!({"ok": false, "error": t}))),
+                    (None, None) => Some(json!({"ok": false, "error": "este aparelho ainda nao tem este servico"})),
+                };
+                if j.id != 0 && let Some(v) = v { let _ = dtx.send((j.epoch, j.id, v)); }
+            }
+        }).expect("linha de fundo do celular");
+        Mutex::new(tx)
+    }).lock().unwrap().clone()
+}
+
+fn fake(name: &str, f: &Fake) -> Value {
+    if let Some(a) = &f.answer { return a.clone(); }
+    if let Some(file) = &f.file && !file.is_file() { return json!({"ok": false, "error": format!("a imagem {} nao existe", file.display())}); }
+    match name {
+        "save_image" => {
+            let (Some(file), Some(dir)) = (&f.file, &f.gallery) else { return json!({"ok": false, "error": "sem pasta para a galeria simulada"}) };
+            let to = dir.join(file.file_name().unwrap_or_default());
+            match std::fs::create_dir_all(dir).and_then(|_| std::fs::copy(file, &to)) {
+                Ok(_) => json!({"ok": true, "path": to.to_string_lossy()}),
+                Err(e) => json!({"ok": false, "error": e.to_string()}),
+            }
+        }
+        "share" => json!({"ok": true}),
+        _ => json!({"ok": false, "error": format!("o computador nao simula '{name}'; no run, escolha a resposta com bot_native(\"{name}\", #{{ok: true}})")}),
+    }
+}
+
+/// Estado do aparelho no jogo: pedidos esperando resposta e as respostas simuladas.
+#[derive(Default)]
+pub struct Device {
+    next: i64,
+    epoch: u64,
+    pending: HashMap<i64, (String, String)>,
+    /// Respostas escolhidas pelo bot (bot_native), por nome.
+    pub answers: HashMap<String, Value>,
+    /// Pasta do projeto (computador): imagens do projeto.
+    pub root: Option<PathBuf>,
+    /// Ate quando a ultima vibracao dura (segundos do jogo): vibrar a cada quadro nao enfileira pedidos.
+    busy_until: f32,
+}
+
+/// Caminho de uma imagem: absoluto (de screenshot) ou do projeto, sem sair dele.
+fn image_path(arquivo: &str) -> Result<(bool, String), String> {
+    let p = Path::new(arquivo);
+    if p.is_absolute() { return Ok((true, arquivo.into())); }
+    if arquivo.is_empty() || p.components().any(|c| !matches!(c, Component::Normal(_))) { return Err(format!("caminho de imagem invalido: '{arquivo}'; use o que screenshot() devolve ou images/x.png")); }
+    Ok((false, arquivo.replace('\\', "/")))
+}
+
+/// Celular de verdade: sem ponte instalada no computador.
+fn on_phone() -> bool { cfg!(any(target_os = "android", target_os = "ios")) }
+
+impl Device {
+    /// Vibra se a pessoa nao desligou. Devolve a linha do Console (computador) ou None.
+    pub fn vibrate(&mut self, now: f32, force: f32, ms: u32) -> Option<String> {
+        if now < self.busy_until { return None; }
+        let ms = ms.clamp(5, 1000);
+        self.busy_until = now + ms as f32 / 1000.0;
+        if bridge().is_some() {
+            worker().send(Job { id: 0, epoch: 0, name: "vibrate".into(), data: json!({"ms": ms, "strength": force.clamp(0.0, 1.0)}), wait: None, fake: None }).ok();
+            return None;
+        }
+        Some(format!("celular: vibrar {:.2} por {ms} ms", force.clamp(0.0, 1.0)))
+    }
+
+    /// Manda um pedido e devolve o numero dele, e a linha do Console quando e simulado.
+    pub fn call(&mut self, owner: &str, name: &str, mut data: Value, image: Option<&str>, gallery: Option<PathBuf>) -> Result<(i64, Option<String>), String> {
+        if name.is_empty() || name.len() > 64 { return Err("nome de servico vazio ou longo demais".into()); }
+        self.next += 1;
+        let id = self.next;
+        let mut wait = None;
+        let mut file = None;
+        if let Some(a) = image {
+            let (abs, path) = image_path(a)?;
+            if abs { wait = Some(PathBuf::from(&path)); file = wait.clone(); } else { file = self.root.as_ref().map(|r| r.join(&path)); }
+            data["path"] = json!(path);
+            data["asset"] = json!(!abs);
+            data["name"] = json!(Path::new(&path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
+        }
+        let simulated = bridge().is_none() && !on_phone();
+        let fake = simulated.then(|| Fake { answer: self.answers.get(name).cloned(), gallery, file });
+        let line = simulated.then(|| {
+            let (path, text) = (data["path"].as_str().unwrap_or(""), data["text"].as_str().unwrap_or(""));
+            match name {
+                "save_image" => format!("celular: salvar na galeria {path}"),
+                "share" => format!("celular: compartilhar \"{text}\" {path}").trim_end().to_string(),
+                _ => format!("celular: native {name} {data}"),
+            }
+        });
+        self.pending.insert(id, (owner.into(), name.into()));
+        worker().send(Job { id, epoch: self.epoch, name: name.into(), data, wait, fake }).map_err(|_| "a linha de fundo do celular parou".to_string())?;
+        Ok((id, line))
+    }
+
+    /// Troca de cena: o que chegar de antes e descartado.
+    pub fn reset(&mut self) { self.epoch += 1; self.pending.clear(); }
+
+    /// Respostas que chegaram desde o ultimo passo.
+    pub fn drain(&mut self) -> Vec<Event> {
+        if self.pending.is_empty() { return vec![]; }
+        let mut got: Vec<(i64, Value)> = vec![];
+        if let Some(rx) = DONE.get() { for (ep, id, v) in rx.lock().unwrap().try_iter() { if ep == self.epoch { got.push((id, v)); } } }
+        for (id, t) in std::mem::take(&mut *LATE.lock().unwrap()) { got.push((id, serde_json::from_str(&t).unwrap_or_else(|_| json!({"ok": false, "error": t})))); }
+        got.into_iter().filter_map(|(id, value)| { let (owner, name) = self.pending.remove(&id)?; Some(Event { owner, id, name, value }) }).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const G: f32 = 9.81;
+    fn deg(a: f32) -> f32 { a.to_radians() }
+
+    #[test]
+    fn tilt_shape() {
+        // Em pe, parado no zero: nada.
+        let up = [0.0, G, 0.0];
+        assert_eq!(shape(up, pitch(up), 1.0, 0.08), [0.0, 0.0]);
+        // Lado direito para baixo 30 graus: x vai ate o fim.
+        let right = [-G * deg(30.0).sin(), G * deg(30.0).cos(), 0.0];
+        let v = shape(right, pitch(up), 1.0, 0.0);
+        assert!((v[0] - 1.0).abs() < 0.01 && v[1].abs() < 0.01, "{v:?}");
+        // 15 graus com sensibilidade 2 tambem vai ate o fim; com 1, metade.
+        let half = [-G * deg(15.0).sin(), G * deg(15.0).cos(), 0.0];
+        assert!((shape(half, pitch(up), 2.0, 0.0)[0] - 1.0).abs() < 0.01);
+        assert!((shape(half, pitch(up), 1.0, 0.0)[0] - 0.5).abs() < 0.01);
+        // Segurando a 45 graus, o topo descendo mais 15 = frente (y positivo); a mao tremendo 1 grau = zero.
+        let hold = [0.0, G * deg(45.0).sin(), G * deg(45.0).cos()];
+        let fwd = [0.0, G * deg(30.0).sin(), G * deg(30.0).cos()];
+        let y = shape(fwd, pitch(hold), 1.0, 0.0)[1];
+        assert!((y - 0.5).abs() < 0.02, "{y}");
+        let shake = [0.0, G * deg(44.0).sin(), G * deg(44.0).cos()];
+        assert_eq!(shape(shake, pitch(hold), 1.0, 0.08), [0.0, 0.0]);
+        // Nunca passa de 1.
+        let flat = [-G, 0.0, 0.0];
+        let v = shape(flat, pitch(up), 3.0, 0.1);
+        assert!((v[0] * v[0] + v[1] * v[1]).sqrt() <= 1.0001);
+    }
+
+    /// LEVE: o que roda em todo quadro custa nanossegundos (inclinacao lida de atomicos; fila vazia sem trava).
+    #[test]
+    fn per_frame_cost() {
+        set_raw_tilt([-2.0, 9.0, 3.0]);
+        let mut d = Device::default();
+        let n = 200_000;
+        let t = Instant::now();
+        let mut acc = 0.0;
+        for _ in 0..n { acc += tilt(1.0, 0.08)[0]; }
+        let tilt_ns = t.elapsed().as_nanos() as f64 / n as f64;
+        let t = Instant::now();
+        for _ in 0..n { assert!(d.drain().is_empty()); }
+        let drain_ns = t.elapsed().as_nanos() as f64 / n as f64;
+        eprintln!("custo por quadro: tilt {tilt_ns:.0} ns, fila vazia {drain_ns:.0} ns ({acc})");
+        assert!(tilt_ns < 2_000.0 && drain_ns < 500.0, "tilt {tilt_ns} ns, fila {drain_ns} ns");
+    }
+
+    #[test]
+    fn vibrate_names_and_flood() {
+        assert_eq!(strength("forte"), Some((1.0, 70)));
+        assert!(strength("muito").is_none());
+        let mut d = Device::default();
+        assert!(d.vibrate(0.0, 0.5, 40).unwrap().contains("40 ms"));
+        // Pedir de novo enquanto ainda vibra nao enfileira outro.
+        assert!(d.vibrate(0.02, 0.5, 40).is_none());
+        assert!(d.vibrate(0.05, 0.5, 40).is_some());
+    }
+
+    #[test]
+    fn simulated_answers() {
+        let dir = std::env::temp_dir().join(format!("forja-device-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("images")).unwrap();
+        std::fs::write(dir.join("images/foto.png"), b"png").unwrap();
+        let mut d = Device { root: Some(dir.clone()), ..Default::default() };
+        let gal = Some(dir.join("galeria"));
+        let (a, line) = d.call("o", "save_image", json!({}), Some("images/foto.png"), gal.clone()).unwrap();
+        assert!(line.unwrap().starts_with("celular: salvar na galeria images/foto.png"));
+        let (b, _) = d.call("o", "share", json!({"text": "oi"}), None, None).unwrap();
+        let (c, _) = d.call("o", "save_image", json!({}), Some("images/nao.png"), gal.clone()).unwrap();
+        d.answers.insert("ad.show".into(), json!({"ok": true, "result": "rewarded"}));
+        let (e, _) = d.call("o", "ad.show", json!({"type": "rewarded"}), None, None).unwrap();
+        let (f, _) = d.call("o", "outro", json!({}), None, None).unwrap();
+        assert!(d.call("o", "save_image", json!({}), Some("../fora.png"), None).is_err());
+        let mut got = HashMap::new();
+        let t = Instant::now();
+        while got.len() < 5 && t.elapsed() < Duration::from_secs(5) { for ev in d.drain() { got.insert(ev.id, ev); } std::thread::sleep(Duration::from_millis(5)); }
+        assert_eq!(got[&a].value["ok"], true);
+        assert!(dir.join("galeria/foto.png").is_file());
+        assert_eq!(got[&b].value["ok"], true);
+        assert_eq!(got[&c].value["ok"], false);
+        assert_eq!(got[&e].value["result"], "rewarded");
+        assert_eq!(got[&e].name, "ad.show");
+        assert_eq!(got[&f].value["ok"], false);
+        // Troca de cena descarta o que estava esperando.
+        let (_, _) = d.call("o", "share", json!({}), None, None).unwrap();
+        d.reset();
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(d.drain().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
