@@ -1121,6 +1121,7 @@ Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câm
 | `campo.recenter` | Voltar atrás | segundos sem mexer até a câmera voltar para trás do alvo; 0 = nunca |
 | `campo.auto_focus` | Foco no alvo | com Desfoque no Visual, o foco acompanha o alvo e troca nos cortes |
 | `campo.focus` | Objeto em foco | vazio = o alvo de Olhar para ou Seguir |
+| `campo.collide_camera` | Não atravessa | Câmera cinema, campo `collide`: chega mais perto do alvo quando uma parede fica no meio. O inspetor usa esta chave no lugar de `campo.collide` (Junta), como `anchor_junta` |
 | `campo.look_height` | Altura olhar | metros acima do alvo para onde a câmera olha |
 | `campo.look_smooth` | Giro suave | segundos para a câmera virar até o alvo |
 | `campo.fade_in` | Abre do preto | segundos de fade do preto ao abrir a cena |
@@ -1239,6 +1240,8 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `insp.previa_objeto.dica` | Mostra só estas partículas se mexendo na cena, sem apertar Jogar. Desligue para o editor ficar leve. | |
 | `cena.previa` | Prévia dos efeitos | botão na barra da aba Cena |
 | `cena.previa.dica` | Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve. | regra LEVE: começa desligada |
+| `cena.ver_pela_camera` | Ver pela câmera | botão da aba Cena com uma câmera selecionada: põe a vista no lugar dela |
+| `cena.dica_trilho` | Arraste os pontos do trilho. Shift sobe e desce. | aparece com um Trilho câmera selecionado |
 | `cmd.previa` | Ligar ou desligar a prévia dos efeitos | paleta |
 | `insp.custo` | Custo: {ms} ms por quadro | rodapé do componente; decimal com vírgula |
 | `insp.custo.alto` | Pesado para o celular. Use Qualidade baixa ou diminua a quantidade. | quando passa do limite do BENCH |

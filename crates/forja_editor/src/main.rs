@@ -1,6 +1,7 @@
 //! Forja: app de computador para criar e jogar, ao lado da IA.
 //! Este arquivo so monta o app; a logica fica em `app.rs` e cada parte da tela em `panels/`.
 mod app;
+mod awake;
 mod delta;
 mod doc;
 mod icon;
@@ -40,7 +41,7 @@ fn main() {
         // fica "alterada" e o editor parado redesenhava a 144 quadros/s (164% de CPU). O editor usa os
         // campos do egui, nao os do bevy_ui; sem o plugin, parado volta a 0 quadros/s.
         .disable::<bevy::ui_widgets::TextInputPlugin>())
-        .add_plugins((EguiPlugin::default(), ForjaPlugin, repaint::plugin, icon::plugin, preview::plugin, session::plugin))
+        .add_plugins((EguiPlugin::default(), ForjaPlugin, repaint::plugin, icon::plugin, preview::plugin, session::plugin, awake::plugin))
         .insert_resource(ClearColor(Color::srgb(0.07, 0.08, 0.1)))
         .insert_resource(WinitSettings::desktop_app())
         .insert_resource(EditMode)

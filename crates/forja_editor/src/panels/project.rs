@@ -107,14 +107,26 @@ fn prune(v: &mut Value) {
     }
 }
 
+/// Pagina onde fica o campo de um problema (`services.admob.units.banner` -> Anuncios).
+fn page_of(field_: &str) -> Page {
+    let f = field_.strip_prefix("services.").unwrap_or(field_);
+    if f.starts_with("firebase") || f.starts_with("remote_defaults") { Page::Firebase }
+    else if f.starts_with("admob") { Page::Ads }
+    else if f.starts_with("store") { Page::Store }
+    else if f.starts_with("push") { Page::Push }
+    else if f.starts_with("login") { Page::Login }
+    else if f.starts_with("android") { Page::Android }
+    else if f.starts_with("ios") { Page::Ios }
+    else { Page::General }
+}
+
 /// Estado de cada pagina, para o ponto da navegacao.
 pub fn mark(page: Page, s: &Value, signing: Option<&Value>, issues: &[Issue]) -> Option<Mark> {
-    let bad = |prefix: &str| issues.iter().any(|i| i.field.starts_with(prefix));
     let has = |p: &str| !get_str(s, p).is_empty();
+    if page != Page::Signing && issues.iter().any(|i| page_of(&i.field) == page) { return Some(Mark::Missing); }
     Some(match page {
         Page::General | Page::Android | Page::Ios => return None,
         Page::Signing => match signing { Some(v) if v["ok"] == true => Mark::Ready, Some(_) => Mark::Missing, None => return None },
-        _ if bad(match page { Page::Firebase => "services.firebase", Page::Ads => "services.admob", Page::Store => "services.store", Page::Push => "services.push", _ => "services.login" }) => Mark::Missing,
         Page::Firebase => if has("/firebase/android") || has("/firebase/ios") { Mark::Ready } else { Mark::Test },
         Page::Ads => match (has("/admob/android_app_id"), has("/admob/ios_app_id")) { (false, false) => Mark::Test, _ => Mark::Ready },
         Page::Store => if s.pointer("/store/products").and_then(Value::as_array).is_some_and(|a| !a.is_empty()) { Mark::Ready } else { Mark::Test },
@@ -186,6 +198,16 @@ fn svc_text(ui: &mut egui::Ui, s: &mut Value, path: &str, label: &str, hint: &st
 fn svc_switch(ui: &mut egui::Ui, s: &mut Value, path: &str, title: &str, help: Option<&str>) {
     let mut on = get_bool(s, path);
     if switch_row(ui, title, help, &mut on) { set(s, path, json!(on)); }
+}
+
+/// Erro solto (de uma lista ou de uma chave), em vermelho com o icone.
+fn error_line(ui: &mut egui::Ui, t_: &str) {
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = space::S4;
+        ui.label(RichText::new(icons::WARNING_CIRCLE).family(icons_family()).color(c::DANGER));
+        ui.label(RichText::new(t_).size(text::SMALL).color(c::DANGER));
+    });
+    ui.add_space(space::S12);
 }
 
 /// Aviso de modo teste no topo de um servico (o jogo funciona sem configurar nada).
@@ -283,10 +305,14 @@ pub fn show(ctx: &egui::Context, ed: &mut Ed) {
             save |= ui.add(Button::primary(comum::SALVAR).enabled(changed && f.issues.is_empty())).clicked();
             if ui.add(Button::new(comum::CANCELAR).variant(Variant::Ghost)).clicked() { f.open = false; }
             // Problema que nao e de um campo da pagina (o forja.json inteiro): aparece aqui, a esquerda.
-            if let Some(i) = f.issues.iter().find(|i| i.field == "forja.json") {
+            // Problema de outra pagina (ou do forja.json inteiro): aparece aqui, e o clique leva ate ele.
+            let here = f.issues.iter().any(|i| page_of(&i.field) == f.page && i.field != "forja.json");
+            if let Some(i) = f.issues.iter().find(|i| i.field == "forja.json" || (!here && page_of(&i.field) != f.page)).cloned() {
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = space::S6;
                     ui.label(RichText::new(icons::WARNING_CIRCLE).family(icons_family()).color(c::DANGER));
-                    ui.add(egui::Label::new(RichText::new(sentence(i)).size(text::SMALL).color(c::DANGER)).truncate());
+                    let r = ui.add(egui::Label::new(RichText::new(sentence(&i)).size(text::SMALL).color(c::DANGER)).truncate().sense(egui::Sense::click()));
+                    if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() && i.field != "forja.json" { f.page = page_of(&i.field); }
                 });
             }
         });
@@ -343,13 +369,19 @@ fn page(ui: &mut egui::Ui, f: &mut Form, root: &Path, scenes: &[String]) {
         Page::Push => {
             page_title(ui, sv::PUSH, None);
             svc_switch(ui, &mut f.services, "/push/local", sv::PUSH_LOCAL, None);
+            let pr = problem(&f.issues, "services.push.remote").or(problem(&f.issues, "services.push"));
             svc_switch(ui, &mut f.services, "/push/remote", sv::PUSH_REMOTO, None);
+            if let Some(b) = pr { error_line(ui, &b); }
         }
         Page::Login => {
             page_title(ui, sv::LOGIN, None);
-            svc_text(ui, &mut f.services, "/login/google_web_client_id", sv::LOGIN_GOOGLE_WEB, "….apps.googleusercontent.com", Note::None);
-            svc_text(ui, &mut f.services, "/login/google_ios_client_id", sv::LOGIN_GOOGLE_IOS, "….apps.googleusercontent.com", Note::None);
+            let issues = f.issues.clone();
+            let pw = problem(&issues, "services.login.google_web_client_id").or(problem(&issues, "services.login"));
+            svc_text(ui, &mut f.services, "/login/google_web_client_id", sv::LOGIN_GOOGLE_WEB, "….apps.googleusercontent.com", Note::pick(pw.as_deref(), None));
+            let pi = problem(&issues, "services.login.google_ios_client_id");
+            svc_text(ui, &mut f.services, "/login/google_ios_client_id", sv::LOGIN_GOOGLE_IOS, "….apps.googleusercontent.com", Note::pick(pi.as_deref(), None));
             svc_switch(ui, &mut f.services, "/login/apple", sv::LOGIN_APPLE, Some(sv::LOGIN_APPLE_OBRIGATORIO));
+            if let Some(b) = problem(&issues, "services.login.apple") { error_line(ui, &b); }
         }
     }
 }
@@ -499,6 +531,8 @@ fn firebase(ui: &mut egui::Ui, f: &mut Form, root: &Path) {
     let issues = f.issues.clone();
     let (pa, pi) = (problem(&issues, "services.firebase.android"), problem(&issues, "services.firebase.ios"));
     let (a, i) = (get_str(&f.services, "/firebase/android"), get_str(&f.services, "/firebase/ios"));
+    // Problema do Firebase como um todo (ligado sem arquivo, por exemplo): vai no primeiro campo.
+    let pa = pa.or(problem(&issues, "services.firebase"));
     let mut which = None;
     field(ui, sv::FIREBASE_ARQUIVO_ANDROID, Note::pick(pa.as_deref(), None), |ui| if file_row(ui, &a, "google-services.json") { which = Some(Target::FirebaseAndroid) });
     field(ui, sv::FIREBASE_ARQUIVO_IOS, Note::pick(pi.as_deref(), None), |ui| if file_row(ui, &i, "GoogleService-Info.plist") { which = Some(Target::FirebaseIos) });
@@ -511,7 +545,10 @@ fn firebase(ui: &mut egui::Ui, f: &mut Form, root: &Path) {
     svc_switch(ui, &mut f.services, "/firebase/analytics", sv::ANALYTICS, Some(sv::ANALYTICS_DICA));
     svc_switch(ui, &mut f.services, "/firebase/crashlytics", sv::CRASHLYTICS, Some(sv::CRASHLYTICS_DICA));
     svc_switch(ui, &mut f.services, "/firebase/remote_config", sv::REMOTE, Some(sv::REMOTE_DICA));
-    if get_bool(&f.services, "/firebase/remote_config") { remote_defaults(ui, &mut f.services); }
+    if get_bool(&f.services, "/firebase/remote_config") || f.services.get("remote_defaults").is_some() {
+        if let Some(b) = problem(&issues, "services.remote_defaults") { error_line(ui, &b); }
+        remote_defaults(ui, &mut f.services);
+    }
 }
 
 /// Valores padrao do Remote Config: chave e valor (numero, sim/nao ou texto).
@@ -561,7 +598,8 @@ fn ads(ui: &mut egui::Ui, f: &mut Form) {
     if ci { set(s, "/admob/ios_app_id", json!(i.trim())); }
     for (unit, name) in [("banner", sv::ANUNCIOS_BANNER), ("interstitial", sv::ANUNCIOS_INTERSTICIAL), ("rewarded", sv::ANUNCIOS_PREMIADO)] {
         group(ui, name);
-        let (pa, pi) = (problem(&issues, &format!("services.admob.units.{unit}.android")), problem(&issues, &format!("services.admob.units.{unit}.ios")));
+        let pu = problem(&issues, &format!("services.admob.units.{unit}"));
+        let (pa, pi) = (pu.or(problem(&issues, &format!("services.admob.units.{unit}.android"))), problem(&issues, &format!("services.admob.units.{unit}.ios")));
         let (pa_, pi_) = (format!("/admob/units/{unit}/android"), format!("/admob/units/{unit}/ios"));
         let mut a = get_str(s, &pa_);
         let mut i = get_str(s, &pi_);
@@ -603,6 +641,7 @@ fn store(ui: &mut egui::Ui, f: &mut Form) {
         ui.add_space(space::S6);
     }
     if let Some(n) = del { items.remove(n); dirty = true; }
+    if let Some(b) = problem(&issues, "services.store.products").or(problem(&issues, "services.store")) { error_line(ui, &b); }
     ui.add_space(space::S4);
     if ui.add(Button::new(sv::COMPRAS_ADD).icon(ph::PLUS).size(Size::Sm)).clicked() { items.push((String::new(), "consumable".into())); dirty = true; }
     if dirty {

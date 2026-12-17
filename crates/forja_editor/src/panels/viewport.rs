@@ -10,12 +10,14 @@ pub const DEVICES: [(&str, f32, f32); 4] = [("iPhone", 393.0, 852.0), ("iPhone P
 #[derive(Component)]
 pub struct EditorCam;
 #[derive(Resource)]
-pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, aim: Option<Aim>, ways: bool, touching: bool, fps: f32, stats: bool }
-impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, aim: None, ways: false, touching: false, fps: 0.0, stats: true } } }
+pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, aim: Option<Aim>, rail: Option<RailPick>, ways: bool, touching: bool, fps: f32, stats: bool }
+impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, aim: None, rail: None, ways: false, touching: false, fps: 0.0, stats: true } } }
 /// `aim`: ponto para onde o sol mira; mover o sol mantem esse ponto e muda de onde vem a luz.
 struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3, aim: Option<Vec3> }
 /// Arrastando o alvo do sol: objeto, altura do plano em que o alvo anda e o alvo agora.
 struct Aim { id: String, y: f32, at: Vec3 }
+/// Arrastando um ponto do trilho de camera: objeto, numero do ponto e onde ele esta no mundo.
+struct RailPick { id: String, idx: usize, at: Vec3 }
 
 /// Camera da aba Cena. Sem MSAA: as 4 amostras por pixel custavam ~33 MB de memoria de video com o
 /// editor parado (frente LEVE); o FXAA suaviza as bordas sem textura extra.
@@ -182,7 +184,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let rot = cam_rot(&st.view);
     let pan = r.dragged_by(egui::PointerButton::Middle) || r.dragged_by(egui::PointerButton::Secondary) || (alt && r.dragged());
     if pan { let s = st.view.dist * 0.0013; st.view.target += rot * Vec3::new(-delta.x * s, delta.y * s, 0.0); }
-    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
+    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() && st.view.rail.is_none() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
     let rot = cam_rot(&st.view);
     **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
     grid(&mut st.gizmos, &st.view, st.sky.0);
@@ -222,6 +224,8 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     if let Some(s) = &ed.selected { boxed(s, tk::ACCENT, 1.5); }
     emitter(&p, ed, st, &show);
     let sun_hot = sun(&p, ui, &r, ed, st, &show, &ray_at, mouse);
+    let rail_hot = rail(&p, ui, &r, ed, st, &show, &ray_at, mouse, shift);
+    camera_marks(&p, ed, st, &show);
 
     // Alcas do objeto selecionado.
     let sel = ed.selected.clone().and_then(|s| { let e = *st.index.0.get(&s)?; let g = *st.things.get(e).ok()?.1; Some((s, e, g)) })
@@ -271,9 +275,9 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
             }
         }
     }
-    if !r.dragged() && (st.view.drag.take().is_some() | st.view.aim.take().is_some()) { ed.commit(true); ed.acts.push(Act::Show); }
+    if !r.dragged() && (st.view.drag.take().is_some() | st.view.aim.take().is_some() | st.view.rail.take().is_some()) { ed.commit(true); ed.acts.push(Act::Show); }
 
-    if r.clicked() && let Some(m) = mouse && hot.is_none() && !sun_hot {
+    if r.clicked() && let Some(m) = mouse && hot.is_none() && !sun_hot && !rail_hot {
         let chip = chips.iter().find(|(_, q)| q.distance(m) < 11.0).map(|c| c.0.clone());
         let hit = chip.or_else(|| {
             let ray = ray_at(m)?;
@@ -288,6 +292,85 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     pill(&p, rect.left_bottom() + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_NAVEGACAO, &mut vec![]);
     if ed.mode == Mode::Edit { tools(ui, rect, ed); }
     ways(ui, rect, ed, st);
+    look_through(ui, rect, ed, st);
+}
+
+/// Trilho de camera do objeto selecionado: o caminho suave e os pontos numerados, que se arrastam no chao
+/// (com Shift, sobem e descem). Desenho parado, so com o trilho selecionado.
+#[allow(clippy::too_many_arguments)] // mesmo jeito do sol: pintor, entrada, estado e projecao
+fn rail(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &mut Stage, show: &impl Fn(Vec3) -> Option<Pos2>, ray_at: &impl Fn(Pos2) -> Option<Ray3d>, mouse: Option<Pos2>, shift: bool) -> bool {
+    let Some(id) = ed.selected.clone() else { return false };
+    let Some(def) = ed.object().and_then(|o| o.components.camera_rail.clone()) else { return false };
+    let Some(g) = st.index.0.get(&id).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return false };
+    let col = tk::INFO;
+    let line: Vec<Pos2> = def.curve(16).into_iter().filter_map(|v| show(g.transform_point(Vec3::from(v)))).collect();
+    if line.len() > 1 { p.add(egui::Shape::line(line, Stroke::new(2.0, col))); }
+    let mut hot = false;
+    for (i, v) in def.points.iter().enumerate() {
+        let picked = st.view.rail.as_ref().filter(|d| d.id == id && d.idx == i).map(|d| d.at);
+        let w = picked.unwrap_or_else(|| g.transform_point(Vec3::from(*v)));
+        let Some(q) = show(w) else { continue };
+        let near = mouse.is_some_and(|m| m.distance(q) < 9.0);
+        hot |= near;
+        p.circle(q, if near || picked.is_some() { 8.0 } else { 6.5 }, tk::BG_ELEVATED, Stroke::new(2.0, if picked.is_some() { tk::WARNING } else { col }));
+        p.text(q, Align2::CENTER_CENTER, (i + 1).to_string(), FontId::proportional(tt::CAPTION), tk::TEXT_PRIMARY);
+        if i == 0 { pill(p, q + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_TRILHO, &mut vec![]); }
+        if ed.mode == Mode::Edit && r.drag_started_by(egui::PointerButton::Primary) && ui.input(|x| x.pointer.press_origin()).is_some_and(|m| m.distance(q) < 9.0) {
+            st.view.rail = Some(RailPick { id: id.clone(), idx: i, at: w });
+        }
+    }
+    let Some(d) = st.view.rail.as_mut().filter(|d| d.id == id) else { return hot };
+    if let Some(ray) = mouse.and_then(ray_at) {
+        let (o, dir) = (ray.origin, *ray.direction);
+        if shift {
+            // Sobe e desce num plano em pe, de frente para a vista.
+            let n = Vec3::new(dir.x, 0.0, dir.z).normalize_or_zero();
+            let den = dir.dot(n);
+            if den.abs() > 1e-4 { let k = (d.at - o).dot(n) / den; if k > 0.0 { d.at.y = (o + dir * k).y; } }
+        } else if dir.y.abs() > 1e-4 {
+            // Anda num plano deitado, na altura em que o ponto estava.
+            let k = (d.at.y - o.y) / dir.y;
+            if k > 0.0 { let h = o + dir * k; (d.at.x, d.at.z) = (h.x, h.z); }
+        }
+    }
+    let local = g.affine().inverse().transform_point3(d.at).to_array().map(|v| (v * 1000.0).round() / 1000.0);
+    let idx = d.idx;
+    ed.edit_quiet(|s| if let Some(pt) = s.objects.iter_mut().find(|o| o.id == id).and_then(|o| o.components.camera_rail.as_mut()).and_then(|r| r.points.get_mut(idx)) { *pt = local; });
+    true
+}
+
+/// Camera de cinema selecionada: caixa dos limites (min e max) e linhas ate quem ela segue e olha.
+fn camera_marks(p: &egui::Painter, ed: &Ed, st: &Stage, show: &impl Fn(Vec3) -> Option<Pos2>) {
+    let Some(rig) = ed.object().and_then(|o| o.components.camera_rig.as_ref()) else { return };
+    let Some(g) = ed.selected.as_ref().and_then(|s| st.index.0.get(s)).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return };
+    let stroke = Stroke::new(1.5, tk::INFO.gamma_multiply(0.8));
+    if let (Some(a), Some(b)) = (rig.min, rig.max) {
+        let (a, b) = (Vec3::from(a), Vec3::from(b));
+        let c = |i: usize| Vec3::new(if i & 1 == 0 { a.x } else { b.x }, if i & 2 == 0 { a.y } else { b.y }, if i & 4 == 0 { a.z } else { b.z });
+        for (i, j) in [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)] {
+            if let (Some(x), Some(y)) = (show(c(i)), show(c(j))) { p.extend(egui::Shape::dashed_line(&[x, y], stroke, 6.0, 4.0)); }
+        }
+    }
+    let Some(from) = show(g.translation()) else { return };
+    for t in [&rig.follow, &rig.look_at, &rig.focus].into_iter().flatten() {
+        if let Some(q) = st.index.0.get(t).and_then(|e| st.things.get(*e).ok()).and_then(|x| show(x.1.translation())) { p.extend(egui::Shape::dashed_line(&[from, q], stroke, 6.0, 4.0)); }
+    }
+}
+
+/// Com uma camera selecionada, poe a vista da aba Cena no lugar e na direcao dela.
+fn look_through(ui: &mut egui::Ui, rect: egui::Rect, ed: &Ed, st: &mut Stage) {
+    if ed.mode == Mode::Play || !ed.object().is_some_and(|o| o.components.camera.is_some()) { return; }
+    let Some(g) = ed.selected.as_ref().and_then(|s| st.index.0.get(s)).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return };
+    let at = rect.right_bottom() + egui::vec2(-space::S12, -space::S12 - size::CONTROL_MD - space::S12);
+    egui::Area::new(ui.id().with("ver_pela_camera")).pivot(Align2::RIGHT_BOTTOM).fixed_pos(at).show(ui.ctx(), |ui| {
+        if ui.add(icon_button(egui_phosphor::regular::VIDEO_CAMERA, textos::cena::VER_PELA_CAMERA).variant(Variant::Secondary)).clicked() {
+            let (yaw, pitch, _) = g.rotation().to_euler(EulerRot::YXZ);
+            let d = 8.0;
+            (st.view.yaw, st.view.pitch) = (yaw, (-pitch).clamp(-PITCH_MAX, PITCH_MAX));
+            st.view.target = g.translation() + g.forward().as_vec3() * d;
+            st.view.dist = d;
+        }
+    });
 }
 /// Onde as particulas do objeto selecionado nascem: ponto, bola (raio), cone (disco, direcao e abertura)
 /// ou caixa (area). Desenho parado, so com o objeto selecionado (nada pede quadro).

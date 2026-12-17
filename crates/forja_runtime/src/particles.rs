@@ -139,8 +139,8 @@ fn texel(tile: u32, x: f32, y: f32) -> (f32, f32) {
         }
         // Folha: ponta fina, nervura no meio
         3 => {
-            let w = 0.42 * (1.0 - y * y).max(0.0).sqrt() * (1.0 - 0.25 * y);
-            let d = (x.abs() / w.max(0.01)).max(y.abs() / 0.95);
+            let w = 0.42 * (1.0 - (y / 0.88).powi(2)).max(0.0).sqrt() * (1.0 - 0.25 * y);
+            let d = (x.abs() / w.max(0.01)).max(y.abs() / 0.88);
             let vein = (-x * x * 900.0).exp() * 0.25;
             (0.85 - vein + 0.1 * y, smooth(1.0, 0.85, d))
         }
@@ -153,17 +153,22 @@ fn texel(tile: u32, x: f32, y: f32) -> (f32, f32) {
         5 => (1.0, (-((r - 0.74) / 0.09).powi(2)).exp() * smooth(1.0, 0.92, r)),
         // Fumaca: nuvem que se enrola, sobe e se desfaz
         8..=15 => {
-            let n = fbm(x * 1.6 + 7.3, y * 1.6 + 2.1 - z * 0.7, z * 1.3, 11);
-            let mask = smooth(1.0, 0.15, r * (1.0 + 0.12 * z) + (n - 0.5) * (0.55 + 0.25 * z));
-            ((0.78 + 0.3 * n + 0.08 * y).min(1.0), (mask * (0.55 + 0.9 * n) - 0.25 * z * (1.0 - n)).clamp(0.0, 1.0))
+            let n = fbm(x * 1.8 + 7.3, y * 1.8 + 2.1 - z * 0.8, z * 1.3, 11);
+            let fine = fbm(x * 4.0 - 1.3, y * 4.0 - z * 1.5, z * 2.0, 13);
+            let mask = smooth(1.0, 0.1, r * (1.0 + 0.12 * z) + (n - 0.5) * (0.7 + 0.3 * z));
+            ((0.62 + 0.45 * (n * 0.7 + fine * 0.3) + 0.08 * y).min(1.0), (mask * (0.45 + 1.1 * n) - 0.3 * z * (1.0 - fine)).clamp(0.0, 1.0))
         }
-        // Fogo: lingua que ondula, afina para cima e se apaga pela ponta
+        // Fogo: lingua que sobe ondulando, base redonda e ponta fina que se rasga
         16..=23 => {
-            let n = fbm(x * 2.2 + 3.7, y * 1.4 - 5.2 - z * 1.6, z * 1.1, 23);
-            let w = (0.62 - 0.32 * y.max(0.0)) * (1.0 - 0.3 * z);
-            let d = ((x / w).powi(2) + ((y + 0.15 + 0.2 * z) / (0.95 - 0.25 * z)).powi(2)).sqrt();
-            let a = smooth(1.0, 0.25, d + (n - 0.5) * (0.7 + 0.3 * z));
-            ((0.7 + 0.5 * smooth(0.8, 0.0, d)).min(1.0), a)
+            let h = (y + 1.0) * 0.5;
+            let sway = (fbm(y * 1.3 - z * 2.0, 0.5 + z, z, 29) - 0.5) * 0.7 * h;
+            let xs = x - sway;
+            let base = if y < -0.55 { (1.0 - ((y + 0.55) / 0.35).powi(2)).max(0.0).sqrt() } else { 1.0 };
+            let w = 0.6 * (1.0 - h).max(0.0).powf(0.6) * base * (1.0 - 0.2 * z) + 0.001;
+            let shape = smooth(1.0, 0.45, xs.abs() / w);
+            let n = fbm(xs * 2.5 + 3.7, y * 1.6 - z * 2.4, z * 1.1, 23);
+            let a = shape * smooth(0.15, 0.55, n + 0.75 - h * (0.9 + 0.4 * z));
+            ((0.65 + 0.45 * smooth(0.9, 0.1, xs.abs() / w) * (1.0 - 0.4 * h)).min(1.0), a)
         }
         // Bola de fogo: couve-flor com borda firme e dobras que escurecem
         _ => {

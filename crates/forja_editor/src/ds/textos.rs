@@ -623,6 +623,8 @@ pub mod campo {
     pub const AUTO_FOCUS: &str = "Foco no alvo";
     /// `campo.focus`
     pub const FOCUS: &str = "Objeto em foco";
+    /// `campo.collide_camera`
+    pub const COLLIDE_CAMERA: &str = "Não atravessa";
     /// `campo.look_height`
     pub const LOOK_HEIGHT: &str = "Altura olhar";
     /// `campo.look_smooth`
@@ -777,6 +779,10 @@ pub mod cena {
     pub const PREVIA: &str = "Prévia dos efeitos";
     /// `cena.previa.dica`
     pub const PREVIA_DICA: &str = "Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve.";
+    /// `cena.ver_pela_camera`
+    pub const VER_PELA_CAMERA: &str = "Ver pela câmera";
+    /// `cena.dica_trilho`
+    pub const DICA_TRILHO: &str = "Arraste os pontos do trilho. Shift sobe e desce.";
 }
 
 pub mod cmd {
@@ -3116,6 +3122,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.recenter", campo::RECENTER),
     ("campo.auto_focus", campo::AUTO_FOCUS),
     ("campo.focus", campo::FOCUS),
+    ("campo.collide_camera", campo::COLLIDE_CAMERA),
     ("campo.look_height", campo::LOOK_HEIGHT),
     ("campo.look_smooth", campo::LOOK_SMOOTH),
     ("campo.fade_in", campo::FADE_IN),
@@ -3215,6 +3222,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("insp.previa_objeto.dica", insp::PREVIA_OBJETO_DICA),
     ("cena.previa", cena::PREVIA),
     ("cena.previa.dica", cena::PREVIA_DICA),
+    ("cena.ver_pela_camera", cena::VER_PELA_CAMERA),
+    ("cena.dica_trilho", cena::DICA_TRILHO),
     ("cmd.previa", cmd::PREVIA),
     ("insp.custo", insp::CUSTO),
     ("insp.custo.alto", insp::CUSTO_ALTO),

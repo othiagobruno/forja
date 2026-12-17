@@ -567,6 +567,27 @@ pub struct CameraRail {
 impl Default for CameraRail {
     fn default() -> Self { Self { points: vec![], duration: 6.0, autoplay: true, looped: false, look_at: None, curve: curve::Curve::Smooth, blend_time: 1.0 } }
 }
+impl CameraRail {
+    /// Caminho suave por todos os pontos, `seg` pedacos por trecho, nas coordenadas do objeto do trilho.
+    pub fn curve(&self, seg: usize) -> Vec<V3> { catmull_rom(&self.points, seg) }
+}
+/// Curva Catmull-Rom que passa por todos os pontos: o caminho do trilho de camera, no jogo e no editor.
+pub fn catmull_rom(pts: &[V3], seg: usize) -> Vec<V3> {
+    let n = pts.len();
+    if n < 2 { return pts.to_vec(); }
+    let seg = seg.max(1);
+    let mut out = Vec::with_capacity((n - 1) * seg + 1);
+    for i in 0..n - 1 {
+        let p = |j: isize| pts[(i as isize + j).clamp(0, n as isize - 1) as usize];
+        let (p0, p1, p2, p3) = (p(-1), p(0), p(1), p(2));
+        for k in 0..seg {
+            let (t, t2, t3) = { let t = k as f32 / seg as f32; (t, t * t, t * t * t) };
+            out.push(std::array::from_fn(|a| 0.5 * (2.0 * p1[a] + (p2[a] - p0[a]) * t + (2.0 * p0[a] - 5.0 * p1[a] + 4.0 * p2[a] - p3[a]) * t2 + (3.0 * p1[a] - p0[a] - 3.0 * p2[a] + p3[a]) * t3)));
+        }
+    }
+    out.push(pts[n - 1]);
+    out
+}
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "snake_case")]

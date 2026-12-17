@@ -161,14 +161,8 @@ struct Shot { id: String, to: Option<Entity>, plan: Option<Plan>, from: Option<T
 struct Ride { id: String, samples: Vec<Vec3>, dist: Vec<f32>, look: Option<String>, curve: Curva, secs: f32, looped: bool, blend: f32, at: f32, turn: Option<Quat> }
 impl Ride {
     fn new(id: String, pts: &[Vec3], d: &core::CameraRail) -> Self {
-        let mut samples = vec![];
-        if pts.len() == 1 { samples.push(pts[0]); }
-        for i in 0..pts.len().saturating_sub(1) {
-            let p = |j: isize| pts[(i as isize + j).clamp(0, pts.len() as isize - 1) as usize];
-            let (p0, p1, p2, p3) = (p(-1), p(0), p(1), p(2));
-            for k in 0..SEG { samples.push(catmull(p0, p1, p2, p3, k as f32 / SEG as f32)); }
-        }
-        if let Some(l) = pts.last() && pts.len() > 1 { samples.push(*l); }
+        let raw: Vec<core::V3> = pts.iter().map(|p| p.to_array()).collect();
+        let samples: Vec<Vec3> = core::catmull_rom(&raw, SEG).into_iter().map(Vec3::from).collect();
         let mut dist = vec![0.0];
         for w in samples.windows(2) { dist.push(dist.last().unwrap() + w[0].distance(w[1])); }
         Self { id, samples, dist, look: d.look_at.clone(), curve: d.curve, secs: d.duration.max(0.01), looped: d.looped, blend: d.blend_time.max(0.0), at: 0.0, turn: None }
@@ -186,10 +180,6 @@ impl Ride {
 }
 /// Pontos por trecho entre dois pontos do trilho.
 const SEG: usize = 24;
-fn catmull(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, t: f32) -> Vec3 {
-    let (t2, t3) = (t * t, t * t * t);
-    0.5 * (2.0 * p1 + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t3)
-}
 
 #[derive(Component)]
 pub struct Rig {
