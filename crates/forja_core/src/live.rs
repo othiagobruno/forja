@@ -51,6 +51,13 @@ pub enum Change {
     Removed { path: String },
     /// Merge Patch do forja.json.
     Project { patch: Value },
+    /// Conteudo de um arquivo do projeto, em base64, para quem nao le o disco do editor (o celular).
+    /// O servidor de rede troca `Asset` por isto para os clientes que pedem arquivos.
+    File { path: String, data: String },
+    /// Aparelho conectado ao hub pela rede: state e connected, reconnecting ou gone (barra de status).
+    Peer { name: String, device: String, state: String },
+    /// Mensagem do jogo em outro aparelho para o Console do editor: level e info, warn ou error.
+    Log { level: String, text: String },
 }
 
 /// Uma mudanca com numero de ordem, hora e autor.

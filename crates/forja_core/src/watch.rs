@@ -75,7 +75,7 @@ impl State {
             Change::Script { path, source } => { self.scripts.insert(path.clone(), source.clone()); }
             Change::Project { patch } => ops::merge(&mut self.project, patch),
             Change::Removed { path } => { self.scripts.remove(path); if let Some(n) = scene_name(path) { self.scenes.remove(n); } }
-            Change::Asset { .. } => {}
+            Change::Asset { .. } | Change::File { .. } | Change::Peer { .. } | Change::Log { .. } => {}
         }
     }
 
