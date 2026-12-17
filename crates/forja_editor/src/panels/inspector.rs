@@ -896,14 +896,17 @@ mod tests {
     }
     #[test]
     fn every_field_has_a_name() {
-        fn check(root: &Value, s: &Value) {
+        // Junta todos os que faltam, para o catalogo (Lara) receber a lista inteira de uma vez.
+        fn check(root: &Value, s: &Value, out: &mut std::collections::BTreeSet<String>) {
             for (k, p) in s["properties"].as_object().into_iter().flatten() {
-                assert!(label(k) != k, "falta o nome em portugues do campo {k}");
+                if label(k) == k { out.insert(k.clone()); }
                 let (r, _) = resolve(root, p);
-                if kind(r) == "array" { let (i, _) = resolve(root, &r["items"]); if kind(i) == "object" { check(root, i); } }
+                if kind(r) == "array" { let (i, _) = resolve(root, &r["items"]); if kind(i) == "object" { check(root, i, out); } }
             }
         }
-        for c in all() { check(&SCHEMA, resolve(&SCHEMA, &SCHEMA["properties"][&c]).0); }
+        let mut missing = std::collections::BTreeSet::new();
+        for c in all() { check(&SCHEMA, resolve(&SCHEMA, &SCHEMA["properties"][&c]).0, &mut missing); }
+        assert!(missing.is_empty(), "falta o nome em portugues dos campos (campo.<nome> no TEXTOS.md): {missing:?}");
     }
     #[test]
     fn joint_anchor_is_not_a_screen_corner() {
@@ -954,8 +957,8 @@ mod tests {
     fn fotos_do_inspetor_e_da_hierarquia() {
         use crate::ds::foto::{foto, gravar, pasta};
         let Some(dir) = pasta() else { return };
-        let ilha = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
-        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&ilha, None).unwrap()), ..Default::default() };
+        let basico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
+        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&basico, None).unwrap()), ..Default::default() };
         for id in ["player", "camera", "raft"] {
             ed.selected = Some(id.into());
             gravar(&foto(300.0, 860.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join(format!("inspetor-{id}.png")));

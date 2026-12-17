@@ -461,7 +461,7 @@ mod tests {
         ed.build.run = None;
         ed.build.target = 1;
         ed.build.last = Some(Done { target: 1, secs: 3, v: json!({"ok": false, "stage": "environment", "issues": [
-            {"label": "Senha da chave", "detail": "nao achada no Chaves do macOS", "fix": "security add-generic-password -s forja-android -a com.forja.ilha -w"}]}) });
+            {"label": "Senha da chave", "detail": "nao achada no Chaves do macOS", "fix": "security add-generic-password -s forja-android -a com.forja.meujogo -w"}]}) });
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-aab-sem-chave.png"));
         ed.build.last = Some(Done { target: 1, secs: 110, v: json!({"ok": true, "aab": "/tmp/app-release.aab", "bytes": 29_642_463, "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."}) });
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-aab-pronto.png"));

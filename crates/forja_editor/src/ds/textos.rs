@@ -745,6 +745,24 @@ pub mod campo {
     pub const LIGHTS: Txt = Txt(["Faróis acesos", "Lights on"]);
     /// `campo.neon`
     pub const NEON: Txt = Txt(["Neon", "Neon"]);
+    /// `campo.texture_tile`
+    pub const TEXTURE_TILE: Txt = Txt(["Repetir a cada", "Repeat every"]);
+    /// `campo.follow_offset`
+    pub const FOLLOW_OFFSET: Txt = Txt(["Distância do alvo", "Distance from target"]);
+    /// `campo.follow_turn`
+    pub const FOLLOW_TURN: Txt = Txt(["Gira com o alvo", "Turns with target"]);
+    /// `campo.round`
+    pub const ROUND: Txt = Txt(["Redondo", "Round"]);
+    /// `campo.mirror`
+    pub const MIRROR: Txt = Txt(["Espelhado", "Mirrored"]);
+    /// `campo.border_color`
+    pub const BORDER_COLOR: Txt = Txt(["Cor da borda", "Border color"]);
+    /// `campo.resolution`
+    pub const RESOLUTION: Txt = Txt(["Resolução", "Resolution"]);
+    /// `campo.material`
+    pub const MATERIAL: Txt = Txt(["Material", "Material"]);
+    /// `campo.animations_from`
+    pub const ANIMATIONS_FROM: Txt = Txt(["Animações de", "Animations from"]);
 }
 
 pub mod celular {
@@ -1025,6 +1043,8 @@ pub mod comp {
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
     /// `comp.paint`
     pub const PAINT: Txt = Txt(["Pintura", "Paint"]);
+    /// `comp.camera_view`
+    pub const CAMERA_VIEW: Txt = Txt(["Câmera na tela", "Camera on screen"]);
 }
 
 pub mod comum {
@@ -3481,6 +3501,16 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.tint", campo::TINT),
     ("campo.lights", campo::LIGHTS),
     ("campo.neon", campo::NEON),
+    ("comp.camera_view", comp::CAMERA_VIEW),
+    ("campo.texture_tile", campo::TEXTURE_TILE),
+    ("campo.follow_offset", campo::FOLLOW_OFFSET),
+    ("campo.follow_turn", campo::FOLLOW_TURN),
+    ("campo.round", campo::ROUND),
+    ("campo.mirror", campo::MIRROR),
+    ("campo.border_color", campo::BORDER_COLOR),
+    ("campo.resolution", campo::RESOLUTION),
+    ("campo.material", campo::MATERIAL),
+    ("campo.animations_from", campo::ANIMATIONS_FROM),
     ("problema.paint_no_model", problema::PAINT_NO_MODEL),
     ("conserto.paint_no_model", conserto::PAINT_NO_MODEL),
 ];

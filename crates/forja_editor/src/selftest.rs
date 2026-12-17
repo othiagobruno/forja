@@ -2,7 +2,7 @@
 //!
 //! `FORJA_EDITOR_TEST=pasta forja_editor testes/basico` roda e grava as fotos e `manifest.json` em `pasta`.
 //! `FORJA_EDITOR_SUITE=fluxo,telas,codigo,ia,build` escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
-//! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de exemplo Ilha.
+//! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de teste (testes/basico).
 //!
 //! Cada passo espera uma condicao, com tempo maximo, em vez de um horario: o teste nao depende
 //! da velocidade da maquina. O projeto aberto e copiado para uma pasta temporaria, entao o

@@ -1362,6 +1362,16 @@ Saem quando o `paint` sair da engine (commit do Júlio): `comp.paint`, `campo.pa
 | `campo.tint` | Insulfilm | sai com o commit do Júlio |
 | `campo.lights` | Faróis acesos | sai com o commit do Júlio |
 | `campo.neon` | Neon | sai com o commit do Júlio |
+| `comp.camera_view` | Câmera na tela | câmera extra que desenha num quadro da tela (retrovisor, mapa visto de cima) |
+| `campo.texture_tile` | Repetir a cada | metros por repetição da textura; 0 = esticar |
+| `campo.follow_offset` | Distância do alvo | Câmera na tela, com follow |
+| `campo.follow_turn` | Gira com o alvo |  |
+| `campo.round` | Redondo |  |
+| `campo.mirror` | Espelhado | como um retrovisor |
+| `campo.border_color` | Cor da borda | vazio = sem borda |
+| `campo.resolution` | Resolução | pixels na altura |
+| `campo.material` | Material | etiqueta do material pronto no mesh (fica escondida; a galeria mostra) |
+| `campo.animations_from` | Animações de | outros .glb só com animações que tocam neste modelo |
 | `problema.paint_no_model` | {objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D. | sai com o commit do Júlio |
 | `conserto.paint_no_model` | Mova a Pintura para o objeto do modelo do carro. | sai com o commit do Júlio |
 

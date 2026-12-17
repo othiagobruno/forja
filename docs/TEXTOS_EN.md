@@ -277,6 +277,16 @@ em etapas.
 | `campo.emit_from` | Emit from | |
 | `campo.rate_by_speed` | Rate by speed | |
 | `campo.inherit` | Inherit motion | |
+| `comp.camera_view` | Camera on screen |  |
+| `campo.texture_tile` | Repeat every |  |
+| `campo.follow_offset` | Distance from target |  |
+| `campo.follow_turn` | Turns with target |  |
+| `campo.round` | Round |  |
+| `campo.mirror` | Mirrored |  |
+| `campo.border_color` | Border color |  |
+| `campo.resolution` | Resolution |  |
+| `campo.material` | Material | |
+| `campo.animations_from` | Animations from | |
 | `opcao.object` | Object | |
 | `opcao.wheels` | Wheels | |
 | `opcao.wheel_slip` | Slipping wheels | |

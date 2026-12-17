@@ -209,7 +209,7 @@ mod tests {
         let Some(dir) = pasta() else { return };
         let root = std::env::temp_dir().join(format!("forja-fotos-caio-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        ops::create_project(&root, "Ilha", "com.teste.fotos").unwrap();
+        ops::create_project(&root, "Meu Jogo", "com.teste.fotos").unwrap();
         files::new_script(&root, "player").unwrap();
         files::new_script(&root, "moeda").unwrap();
         std::fs::write(root.join("images/ceu.png"), b"png").unwrap();
