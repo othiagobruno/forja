@@ -144,10 +144,13 @@ pub fn limit(e: &mut rhai::Engine) {
 pub fn syntax_error(src: &str) -> Option<String> {
     let mut e = rhai::Engine::new();
     limit(&mut e);
-    e.compile(src).err().map(|e| {
-        let pos = if e.1.is_none() { String::new() } else { format!(" ({})", e.1) };
-        format!("{}{pos}", pt(&e.0))
-    })
+    e.compile(src).err().map(|e| parse_error(&e))
+}
+
+/// Erro de compilacao do Rhai em portugues, com "(line N, position M)".
+pub fn parse_error(e: &rhai::ParseError) -> String {
+    let pos = if e.1.is_none() { String::new() } else { format!(" ({})", e.1) };
+    format!("{}{pos}", pt(&e.0))
 }
 
 /// Erro de execucao de um script em portugues, com a posicao no formato que o editor le

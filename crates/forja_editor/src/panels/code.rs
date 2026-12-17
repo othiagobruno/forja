@@ -47,7 +47,12 @@ pub fn save_code(ed: &mut Ed) { save_tab(ed, ed.code_at); }
 fn save_tab(ed: &mut Ed, i: usize) {
     let (Some(c), Some(d)) = (ed.code.get_mut(i), &ed.doc) else { return };
     if c.text == c.saved { return; }
-    match ops::inside(&d.root, &c.path).and_then(|p| ops::write(&p, &c.text)) { Ok(()) => { c.saved = c.text.clone(); c.conflict = None; } Err(e) => ed.say(Level::Error, e) }
+    match ops::inside(&d.root, &c.path).and_then(|p| ops::write(&p, &c.text)) { Ok(()) => {
+        c.saved = c.text.clone();
+        c.conflict = None;
+        // Tempo real: o jogo rodando troca o script na hora, mantendo o estado.
+        forja_core::live::Hub::global().publish("editor", forja_core::live::Change::Script { path: c.path.clone(), source: c.text.clone() });
+    } Err(e) => ed.say(Level::Error, e) }
 }
 /// Salva todos os scripts abertos com mudanca. Chamado antes de jogar, trocar de projeto ou de cena.
 pub fn save_all(ed: &mut Ed) { for i in 0..ed.code.len() { save_tab(ed, i); } }

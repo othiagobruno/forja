@@ -91,6 +91,8 @@ pub fn plugin(app: &mut App) {
     let shared = Arc::new(Mutex::new(Shared { rng: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1), ..default() }));
     app.insert_resource(Scripts { engine: Arc::new(engine(shared.clone(), &mut vec![])), shared, list: vec![], asts: default() })
         .init_resource::<Contacts>()
+        .insert_resource(LiveScripts(Mutex::new(core::live::Hub::global().subscribe("jogo-scripts"))))
+        .add_systems(Update, live_scripts)
         .add_systems(Startup, load_saves)
         .add_systems(FixedUpdate, (contacts, ground, run).chain().run_if(running));
 }
@@ -248,12 +250,58 @@ pub fn attach(world: &mut World, id: &str, s: &core::Script) {
         let Some(src) = src else { error(world, format!("script '{}' nao carregou", s.path)); return };
         match world.resource::<Scripts>().engine.compile(src) {
             Ok(a) => { let a = Arc::new(a); world.resource_mut::<Scripts>().asts.insert(s.path.clone(), a.clone()); a }
-            Err(e) => { error(world, format!("{}: {e}", s.path)); return }
+            Err(e) => { error(world, format!("{}: {}", s.path, core::validate::parse_error(&e))); return }
         }
     } };
     let params = rhai::serde::to_dynamic(&s.params).unwrap_or_else(|_| Map::new().into());
     let this = Map::from([("id".into(), id.to_string().into()), ("params".into(), params)]);
     world.resource_mut::<Scripts>().list.push(Inst { id: id.into(), path: s.path.clone(), ast, this: this.into(), started: false });
+}
+
+/// Script quente: recompila `path` e troca as funcoes de todos os objetos que usam esse script,
+/// mantendo o `this` de cada um (vidas, pontos...). Quem tiver `on_reload()` recebe a chamada para
+/// iniciar variaveis novas. Erro de compilacao: a versao anterior continua rodando e o erro vai
+/// para o Console. Devolve quantos objetos trocaram.
+pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String> {
+    let engine = world.resource::<Scripts>().engine.clone();
+    let ast = match engine.compile(src) {
+        Ok(a) => Arc::new(a),
+        Err(e) => { let m = format!("{path}: {} (o jogo segue com a versao anterior)", core::validate::parse_error(&e)); error(world, m.clone()); return Err(m) }
+    };
+    let sh = world.resource::<Scripts>().shared.clone();
+    let mut sc = world.resource_mut::<Scripts>();
+    // Sem cache antigo: um objeto criado depois (spawn) ja nasce com a versao nova.
+    sc.asts.insert(path.into(), ast.clone());
+    let has_reload = ast.iter_functions().any(|d| d.name == "on_reload" && d.params.is_empty());
+    let mut n = 0;
+    for inst in sc.list.iter_mut().filter(|i| i.path == path) {
+        inst.ast = ast.clone();
+        n += 1;
+        if !has_reload || !inst.started { continue; }
+        sh.lock().unwrap().current = Some((inst.id.clone(), ast.clone()));
+        let opt = CallFnOptions::new().eval_ast(false).bind_this_ptr(&mut inst.this);
+        if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast, "on_reload", ()) {
+            sh.lock().unwrap().error(format!("{} ({}) em on_reload: {}", inst.path, inst.id, core::validate::runtime_error(&e)));
+        }
+    }
+    sh.lock().unwrap().current = None;
+    Ok(n)
+}
+
+/// Patches de script vindos do hub (editor, IA, disco, celular) viram [`reload`] no jogo rodando.
+#[derive(Resource)]
+struct LiveScripts(Mutex<std::sync::mpsc::Receiver<Arc<core::live::Patch>>>);
+fn live_scripts(world: &mut World) {
+    let got: Vec<(String, String)> = world.resource::<LiveScripts>().0.lock().unwrap().try_iter()
+        .filter_map(|p| match &p.change { core::live::Change::Script { path, source } => Some((path.clone(), source.clone())), _ => None }).collect();
+    // Parado (editando), nao ha jogo para trocar: o Jogar le o disco de novo.
+    if got.is_empty() || world.contains_resource::<EditMode>() { return; }
+    // Varios salvamentos seguidos do mesmo script: so o ultimo conta.
+    let mut last: Vec<(String, String)> = vec![];
+    for (p, s) in got { last.retain(|(q, _)| *q != p); last.push((p, s)); }
+    for (p, s) in last {
+        if let Ok(n) = reload(world, &p, &s) && n > 0 { bevy::log::info!("[script] {p} recarregado em {n} objeto(s)"); }
+    }
 }
 
 const BOT: &str = "@bot";
@@ -491,6 +539,29 @@ mod tests {
         let missing: Vec<_> = reg.iter().filter(|r| !table.contains(r)).collect();
         let extra: Vec<_> = table.iter().filter(|t| !reg.contains(t)).collect();
         assert!(missing.is_empty() && extra.is_empty(), "registradas sem entrada em script_api: {missing:?}; na tabela sem registro: {extra:?}");
+    }
+
+    /// Salvar o script com o jogo rodando troca as funcoes e mantem o estado de cada objeto.
+    #[test]
+    fn hot_reload_keeps_state() {
+        let shared: Arc<Mutex<Shared>> = Default::default();
+        let engine = Arc::new(engine(shared.clone(), &mut vec![]));
+        let mut world = World::new();
+        let v1 = Arc::new(engine.compile("fn on_update(dt) { this.pontos += 1; }").unwrap());
+        let this: Dynamic = Map::from([("id".into(), "a".into()), ("pontos".into(), Dynamic::from(7_i64))]).into();
+        let inst = |id: &str, this: Dynamic| Inst { id: id.into(), path: "scripts/a.rhai".into(), ast: v1.clone(), this, started: true };
+        world.insert_resource(Scripts { engine, shared, list: vec![inst("a", this.clone()), inst("b", this)], asts: default() });
+        let n = reload(&mut world, "scripts/a.rhai", "fn on_update(dt) { this.pontos += 10; } fn on_reload() { this.vidas = 3; }").unwrap();
+        assert_eq!(n, 2);
+        let sc = world.resource::<Scripts>();
+        let m = sc.list[0].this.read_lock::<Map>().unwrap().clone();
+        assert_eq!((m["pontos"].as_int().unwrap(), m["vidas"].as_int().unwrap()), (7, 3), "estado mantido e on_reload chamado");
+        assert!(sc.list[0].ast.iter_functions().any(|f| f.name == "on_reload"));
+        assert!(sc.asts.contains_key("scripts/a.rhai"));
+        // Erro de sintaxe: a versao anterior continua.
+        let e = reload(&mut world, "scripts/a.rhai", "fn on_update(dt) {").unwrap_err();
+        assert!(e.contains("versao anterior") && e.contains("line 1"), "{e}");
+        assert!(world.resource::<Scripts>().list[0].ast.iter_functions().any(|f| f.name == "on_reload"));
     }
 
     /// Script que cresce sem parar vira erro, nao trava nem esgota a memoria.

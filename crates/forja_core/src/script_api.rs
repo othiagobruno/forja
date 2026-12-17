@@ -101,6 +101,7 @@ pub const CALLBACKS: &[Func] = &[
     f("Eventos", "on_update", &["dt"], "", "A cada passo (60 por segundo); dt em segundos."),
     f("Eventos", "on_collision", &["other"], "", "Quando encosta em outro objeto; other é o id dele."),
     f("Eventos", "on_tap", &[], "", "Quando tocam no objeto (precisa de collider)."),
+    f("Eventos", "on_reload", &[], "", "Quando o script é salvo com o jogo rodando: as variáveis de this continuam; use para iniciar as novas."),
 ];
 
 /// A funcao com este nome e numero de parametros.
