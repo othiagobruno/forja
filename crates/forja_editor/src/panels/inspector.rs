@@ -155,12 +155,51 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
         name(ui, crate::ds::textos::insp::PREVIA_OBJETO.get()).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA);
         if ui.add(Switch::new(&mut on, crate::ds::textos::insp::PREVIA_OBJETO.get())).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA).changed() { ui.data_mut(|d| d.insert_temp(id, on)); }
     });
-    let mut ch = fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| PARTICLES_SHOWN.contains(&k));
+    // Estilo: galeria com um quadradinho de cada (no lugar da lista); clicar troca o efeito inteiro.
+    let cur = all.get("preset").and_then(|x| x.as_str()).map(String::from);
+    let mut ch = false;
+    if let Some(k) = particle_gallery(ui, cur.as_deref()) { all.insert("preset".into(), json!(k)); ch = true; }
+    ch |= fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| k != "preset" && PARTICLES_SHOWN.contains(&k));
     egui::CollapsingHeader::new(RichText::new(crate::ds::textos::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("particulas-avancado").show(ui, |ui| {
         ch |= fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| !PARTICLES_SHOWN.contains(&k));
     });
     if !ch { return false; }
     match particles_saved(before, all) { Some(n) => { *v = n; true } None => false }
+}
+/// Galeria dos estilos de particulas: um quadradinho com as cores de cada estilo (do nascer ao sumir) e o
+/// nome embaixo. Desenho parado, sem animar (LEVE). Devolve o estilo clicado.
+fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<&'static str> {
+    const TILE: f32 = 56.0;
+    let rgba = |c: Option<&String>, min_a: f32| c.and_then(|c| forja_core::parse_color(c)).map(|[r, g, b, a]| Color32::from_rgba_unmultiplied((r * 255.0) as u8, (g * 255.0) as u8, (b * 255.0) as u8, (a.max(min_a) * 255.0) as u8));
+    let mut pick = None;
+    name(ui, label("preset")).on_hover_text(crate::ds::textos::insp::ESTILO_DICA);
+    ui.add_space(space::S4);
+    let cols = ((ui.available_width() + space::S4) / (TILE + space::S4)).floor().max(1.0) as usize;
+    egui::Grid::new("galeria-particulas").spacing([space::S4, space::S4]).show(ui, |ui| {
+        for (i, p) in forja_core::ParticlePreset::ALL.iter().enumerate() {
+            let (key, d) = (p.name(), p.def());
+            let (rect, r) = ui.allocate_exact_size(egui::vec2(TILE, TILE + 14.0), egui::Sense::click());
+            let on = cur == Some(key);
+            let tile = egui::Rect::from_min_size(rect.min, egui::vec2(TILE, TILE));
+            let pa = ui.painter();
+            pa.rect_filled(tile, 6.0, Color32::from_rgb(0x12, 0x13, 0x16));
+            // Do sumir (fora) ao nascer (dentro): da para ver o fogo, a fumaca, a chuva... so pelas cores.
+            let rings = [(rgba(d.color_end.as_ref(), 0.25), 0.42), (rgba(d.color_mid.as_ref(), 0.5), 0.30), (rgba(Some(&d.color), 0.7), 0.18)];
+            for (c, k) in rings { if let Some(c) = c { pa.circle_filled(tile.center(), TILE * k, c); } }
+            let stroke = if on { egui::Stroke::new(2.0, color::ACCENT) } else if r.hovered() { egui::Stroke::new(1.0, color::BORDER_DEFAULT) } else { egui::Stroke::new(1.0, color::BORDER_SUBTLE) };
+            pa.rect_stroke(tile, 6.0, stroke, egui::StrokeKind::Inside);
+            let fg = if on { color::TEXT_PRIMARY } else { color::TEXT_SECONDARY };
+            // Nome numa linha so, cortado com "…" na largura do quadrado (o nome inteiro fica na dica).
+            let mut job = egui::text::LayoutJob::simple_singleline(option(key).into(), egui::FontId::proportional(10.0), fg);
+            job.wrap = egui::text::TextWrapping { max_width: TILE, max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
+            let g = ui.fonts_mut(|fo| fo.layout_job(job));
+            pa.galley(egui::pos2(tile.center().x - g.size().x / 2.0, tile.bottom() + 1.0), g, fg);
+            if r.on_hover_text(option(key)).clicked() && !on { pick = Some(key); }
+            if (i + 1) % cols == 0 { ui.end_row(); }
+        }
+    });
+    ui.add_space(space::S8);
+    pick
 }
 /// O que vai para a cena depois de mexer nos valores `all` (todos, ja com o estilo aplicado).
 fn particles_saved(before: Option<Value>, all: Map<String, Value>) -> Option<Value> {
