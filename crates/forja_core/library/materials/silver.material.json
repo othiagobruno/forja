@@ -1,0 +1,11 @@
+{
+  "names": {
+    "pt": "Prata",
+    "en": "Silver"
+  },
+  "material": {
+    "color": "#f0f0f0",
+    "metallic": 1,
+    "roughness": 0.2
+  }
+}

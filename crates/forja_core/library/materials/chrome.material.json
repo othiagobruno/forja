@@ -1,0 +1,11 @@
+{
+  "names": {
+    "pt": "Cromado",
+    "en": "Chrome"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 1,
+    "roughness": 0.05
+  }
+}

@@ -918,7 +918,6 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | Chave | Texto | Obs. |
 |---|---|---|
 | `campo.animation_speed` | Vel. animação | Modelo 3D; 1 = normal |
-| `campo.animations_from` | Animações de outro arquivo | Modelo 3D: .glb só com animações (Mixamo) que tocam neste corpo |
 | `campo.columns` | Colunas | |
 | `campo.rows` | Linhas | |
 | `campo.fps` | Quadros/s | quadro a quadro |
@@ -1146,6 +1145,24 @@ Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câm
 | `campo.blend_time` | Troca suave | Trilho câmera: segundos para voltar à câmera normal no fim do passeio |
 | `comp.camera_rail` | Trilho câmera | passeio de abertura |
 | `campo.points` | Pontos | por onde a câmera passa |
+| `comp.path_graph` | Rede caminhos | pontos ligados por onde pessoas, veículos, animais e inimigos andam |
+| `campo.links` | Ligações | Rede caminhos: que ponto liga com qual |
+| `campo.a` | Ponto A | Rede caminhos, ligação: número do ponto |
+| `campo.b` | Ponto B | Rede caminhos, ligação: número do outro ponto |
+| `campo.one_way` | Mão única | Rede caminhos: só de A para B |
+| `campo.priority` | Prioridade | Rede caminhos: no cruzamento, o maior passa primeiro |
+| `campo.side` | Faixa direita | Rede caminhos: metros à direita da linha, em mão dupla |
+| `campo.corner` | Curva | Rede caminhos: metros antes do ponto onde a curva começa |
+| `campo.room` | Desvio | Rede caminhos: até quantos metros sai da linha para desviar; 0 = só espera |
+| `comp.crowd` | Multidão | povoa uma rede de caminhos em volta da câmera, reaproveitando os mesmos objetos |
+| `campo.graph` | Rede | Multidão: objeto com a Rede caminhos |
+| `campo.templates` | Moldes | Multidão: objetos copiados, sorteados |
+| `campo.count` | Quantidade | Multidão: quantos ao mesmo tempo |
+| `campo.near` | Surge a partir | Multidão: metros; ninguém aparece mais perto |
+| `campo.far` | Some depois de | Multidão: metros; mais longe que isto, reaparece perto |
+| `campo.around` | Em volta de | Multidão: vazio = a câmera |
+| `campo.move_animation` | Anim. andando | Multidão |
+| `campo.idle_animation` | Anim. parado | Multidão |
 | `campo.duration` | Duração | segundos do começo ao fim |
 | `campo.autoplay` | Começa sozinho | ao abrir a cena |
 | `comp.camera_view` | Câmera na tela | câmera extra que desenha num quadro da tela: mapa visto de cima, retrovisor, foto de um objeto. Substitui o antigo `minimap` |
@@ -1284,6 +1301,10 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `cmd.previa` | Ligar ou desligar a prévia dos efeitos | paleta |
 | `insp.custo` | Custo: {ms} ms por quadro | rodapé do componente; decimal com vírgula |
 | `insp.custo.alto` | Pesado para o celular. Use Qualidade baixa ou diminua a quantidade. | quando passa do limite do BENCH |
+| `insp.material` | Material | galeria no inspetor da Forma 3D, acima de Cor |
+| `insp.material.dica` | Troca cor, brilho e textura de uma vez. Dá para desfazer. |  |
+| `insp.material.nenhum` | Nenhum | primeiro quadrado da galeria |
+| `insp.material.personalizado` | Personalizado | ao lado de Material quando alguém mexeu nos campos depois |
 
 ### 21.7 Problemas e como resolver
 
@@ -1364,6 +1385,8 @@ Saem quando o `paint` sair da engine (commit do Júlio): `comp.paint`, `campo.pa
 | `campo.tint` | Insulfilm | sai com o commit do Júlio |
 | `campo.lights` | Faróis acesos | sai com o commit do Júlio |
 | `campo.neon` | Neon | sai com o commit do Júlio |
+| `campo.material` | Material | etiqueta do material pronto no mesh (fica escondida; a galeria mostra) |
+| `campo.animations_from` | Animações de | outros .glb só com animações que tocam neste modelo |
 | `problema.paint_no_model` | {objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D. | sai com o commit do Júlio |
 | `conserto.paint_no_model` | Mova a Pintura para o objeto do modelo do carro. | sai com o commit do Júlio |
 

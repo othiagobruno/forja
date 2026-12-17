@@ -277,15 +277,39 @@ em etapas.
 | `campo.emit_from` | Emit from | |
 | `campo.rate_by_speed` | Rate by speed | |
 | `campo.inherit` | Inherit motion | |
+| `comp.camera_view` | Camera on screen |  |
+| `campo.texture_tile` | Repeat every |  |
+| `campo.follow_offset` | Distance from target |  |
+| `campo.follow_turn` | Turns with target |  |
+| `campo.round` | Round |  |
+| `campo.mirror` | Mirrored |  |
+| `campo.border_color` | Border color |  |
+| `campo.resolution` | Resolution |  |
+| `campo.material` | Material | |
+| `campo.animations_from` | Animations from | |
 | `opcao.object` | Object | |
 | `opcao.wheels` | Wheels | |
 | `opcao.wheel_slip` | Slipping wheels | |
 | `opcao.contacts` | Contact points | |
-| `comp.camera_view` | Camera on screen | |
-| `campo.follow_offset` | Offset | |
-| `campo.follow_turn` | Turn with it | |
-| `campo.round` | Round | |
-| `campo.mirror` | Mirrored | |
-| `campo.border_color` | Border color | |
-| `campo.resolution` | Resolution | |
-| `campo.texture_tile` | Repeat every | |
+| `comp.path_graph` | Path network | |
+| `campo.links` | Links | |
+| `campo.a` | Point A | |
+| `campo.b` | Point B | |
+| `campo.one_way` | One way | |
+| `campo.priority` | Priority | |
+| `campo.side` | Lane offset | |
+| `campo.corner` | Corner | |
+| `campo.room` | Dodge room | |
+| `comp.crowd` | Crowd | |
+| `campo.graph` | Network | |
+| `campo.templates` | Templates | |
+| `campo.count` | Count | |
+| `campo.near` | Appear from | |
+| `campo.far` | Recycle past | |
+| `campo.around` | Around | |
+| `campo.move_animation` | Moving anim. | |
+| `campo.idle_animation` | Idle anim. | |
+| `insp.material` | Material | |
+| `insp.material.dica` | Changes color, shine and texture at once. You can undo it. | |
+| `insp.material.nenhum` | None | |
+| `insp.material.personalizado` | Custom | |

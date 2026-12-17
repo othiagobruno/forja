@@ -1,0 +1,13 @@
+{
+  "names": {
+    "pt": "Grama",
+    "en": "Grass"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 0,
+    "roughness": 0.9,
+    "texture": "images/materiais/grass.png",
+    "texture_tile": 2
+  }
+}

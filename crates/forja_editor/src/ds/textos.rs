@@ -505,8 +505,6 @@ pub mod campo {
     pub const FIT: Txt = Txt(["Usar o modelo", "Usar o modelo"]);
     /// `campo.animation_speed`
     pub const ANIMATION_SPEED: Txt = Txt(["Vel. animação", "Vel. animação"]);
-    /// `campo.animations_from`
-    pub const ANIMATIONS_FROM: Txt = Txt(["Animações de outro arquivo", "Animações de outro arquivo"]);
     /// `campo.columns`
     pub const COLUMNS: Txt = Txt(["Colunas", "Colunas"]);
     /// `campo.rows`
@@ -671,14 +669,46 @@ pub mod campo {
     pub const BLEND_TIME: Txt = Txt(["Troca suave", "Troca suave"]);
     /// `campo.points`
     pub const POINTS: Txt = Txt(["Pontos", "Pontos"]);
+    /// `campo.links`
+    pub const LINKS: Txt = Txt(["Ligações", "Links"]);
+    /// `campo.a`
+    pub const A: Txt = Txt(["Ponto A", "Point A"]);
+    /// `campo.b`
+    pub const B: Txt = Txt(["Ponto B", "Point B"]);
+    /// `campo.one_way`
+    pub const ONE_WAY: Txt = Txt(["Mão única", "One way"]);
+    /// `campo.priority`
+    pub const PRIORITY: Txt = Txt(["Prioridade", "Priority"]);
+    /// `campo.side`
+    pub const SIDE: Txt = Txt(["Faixa direita", "Lane offset"]);
+    /// `campo.corner`
+    pub const CORNER: Txt = Txt(["Curva", "Corner"]);
+    /// `campo.room`
+    pub const ROOM: Txt = Txt(["Desvio", "Dodge room"]);
+    /// `campo.graph`
+    pub const GRAPH: Txt = Txt(["Rede", "Network"]);
+    /// `campo.templates`
+    pub const TEMPLATES: Txt = Txt(["Moldes", "Templates"]);
+    /// `campo.count`
+    pub const COUNT: Txt = Txt(["Quantidade", "Count"]);
+    /// `campo.near`
+    pub const NEAR: Txt = Txt(["Surge a partir", "Appear from"]);
+    /// `campo.far`
+    pub const FAR: Txt = Txt(["Some depois de", "Recycle past"]);
+    /// `campo.around`
+    pub const AROUND: Txt = Txt(["Em volta de", "Around"]);
+    /// `campo.move_animation`
+    pub const MOVE_ANIMATION: Txt = Txt(["Anim. andando", "Moving anim."]);
+    /// `campo.idle_animation`
+    pub const IDLE_ANIMATION: Txt = Txt(["Anim. parado", "Idle anim."]);
     /// `campo.duration`
     pub const DURATION: Txt = Txt(["Duração", "Duração"]);
     /// `campo.autoplay`
     pub const AUTOPLAY: Txt = Txt(["Começa sozinho", "Começa sozinho"]);
     /// `campo.follow_offset`
-    pub const FOLLOW_OFFSET: Txt = Txt(["Afastamento", "Offset"]);
+    pub const FOLLOW_OFFSET: Txt = Txt(["Afastamento", "Distance from target"]);
     /// `campo.follow_turn`
-    pub const FOLLOW_TURN: Txt = Txt(["Gira junto", "Turn with it"]);
+    pub const FOLLOW_TURN: Txt = Txt(["Gira junto", "Turns with target"]);
     /// `campo.round`
     pub const ROUND: Txt = Txt(["Redonda", "Round"]);
     /// `campo.mirror`
@@ -761,6 +791,10 @@ pub mod campo {
     pub const LIGHTS: Txt = Txt(["Faróis acesos", "Lights on"]);
     /// `campo.neon`
     pub const NEON: Txt = Txt(["Neon", "Neon"]);
+    /// `campo.material`
+    pub const MATERIAL: Txt = Txt(["Material", "Material"]);
+    /// `campo.animations_from`
+    pub const ANIMATIONS_FROM: Txt = Txt(["Animações de", "Animations from"]);
 }
 
 pub mod celular {
@@ -1035,6 +1069,10 @@ pub mod comp {
     pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
+    /// `comp.path_graph`
+    pub const PATH_GRAPH: Txt = Txt(["Rede caminhos", "Path network"]);
+    /// `comp.crowd`
+    pub const CROWD: Txt = Txt(["Multidão", "Crowd"]);
     /// `comp.camera_view`
     pub const CAMERA_VIEW: Txt = Txt(["Câmera na tela", "Camera on screen"]);
     /// `comp.timeline`
@@ -1601,6 +1639,14 @@ pub mod insp {
     pub const CUSTO: Txt = Txt(["Custo: {ms} ms por quadro", "Custo: {ms} ms por quadro"]);
     /// `insp.custo.alto`
     pub const CUSTO_ALTO: Txt = Txt(["Pesado para o celular. Use Qualidade baixa ou diminua a quantidade.", "Pesado para o celular. Use Qualidade baixa ou diminua a quantidade."]);
+    /// `insp.material`
+    pub const MATERIAL: Txt = Txt(["Material", "Material"]);
+    /// `insp.material.dica`
+    pub const MATERIAL_DICA: Txt = Txt(["Troca cor, brilho e textura de uma vez. Dá para desfazer.", "Changes color, shine and texture at once. You can undo it."]);
+    /// `insp.material.nenhum`
+    pub const MATERIAL_NENHUM: Txt = Txt(["Nenhum", "None"]);
+    /// `insp.material.personalizado`
+    pub const MATERIAL_PERSONALIZADO: Txt = Txt(["Personalizado", "Custom"]);
 }
 
 pub mod jogo {
@@ -3131,7 +3177,6 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("barra.gerar_app.iphone_aparelho", barra::GERAR_APP_IPHONE_APARELHO),
     ("barra.gerar_app.iphone_loja", barra::GERAR_APP_IPHONE_LOJA),
     ("campo.animation_speed", campo::ANIMATION_SPEED),
-    ("campo.animations_from", campo::ANIMATIONS_FROM),
     ("campo.columns", campo::COLUMNS),
     ("campo.rows", campo::ROWS),
     ("campo.fps", campo::FPS),
@@ -3318,6 +3363,24 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.blend_time", campo::BLEND_TIME),
     ("comp.camera_rail", comp::CAMERA_RAIL),
     ("campo.points", campo::POINTS),
+    ("comp.path_graph", comp::PATH_GRAPH),
+    ("campo.links", campo::LINKS),
+    ("campo.a", campo::A),
+    ("campo.b", campo::B),
+    ("campo.one_way", campo::ONE_WAY),
+    ("campo.priority", campo::PRIORITY),
+    ("campo.side", campo::SIDE),
+    ("campo.corner", campo::CORNER),
+    ("campo.room", campo::ROOM),
+    ("comp.crowd", comp::CROWD),
+    ("campo.graph", campo::GRAPH),
+    ("campo.templates", campo::TEMPLATES),
+    ("campo.count", campo::COUNT),
+    ("campo.near", campo::NEAR),
+    ("campo.far", campo::FAR),
+    ("campo.around", campo::AROUND),
+    ("campo.move_animation", campo::MOVE_ANIMATION),
+    ("campo.idle_animation", campo::IDLE_ANIMATION),
     ("campo.duration", campo::DURATION),
     ("campo.autoplay", campo::AUTOPLAY),
     ("comp.camera_view", comp::CAMERA_VIEW),
@@ -3437,6 +3500,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cmd.previa", cmd::PREVIA),
     ("insp.custo", insp::CUSTO),
     ("insp.custo.alto", insp::CUSTO_ALTO),
+    ("insp.material", insp::MATERIAL),
+    ("insp.material.dica", insp::MATERIAL_DICA),
+    ("insp.material.nenhum", insp::MATERIAL_NENHUM),
+    ("insp.material.personalizado", insp::MATERIAL_PERSONALIZADO),
     ("problema.particles_heavy", problema::PARTICLES_HEAVY),
     ("conserto.particles_heavy", conserto::PARTICLES_HEAVY),
     ("problema.rail_points", problema::RAIL_POINTS),
@@ -3487,6 +3554,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.tint", campo::TINT),
     ("campo.lights", campo::LIGHTS),
     ("campo.neon", campo::NEON),
+    ("campo.material", campo::MATERIAL),
+    ("campo.animations_from", campo::ANIMATIONS_FROM),
     ("problema.paint_no_model", problema::PAINT_NO_MODEL),
     ("conserto.paint_no_model", conserto::PAINT_NO_MODEL),
 ];

@@ -634,7 +634,7 @@ mod tests {
     }
     #[test]
     fn grade_escura_no_ceu_claro() {
-        assert!(is_light(Color::srgb_u8(0x8f, 0xd0, 0xf5)), "ceu da Ilha");
+        assert!(is_light(Color::srgb_u8(0x8f, 0xd0, 0xf5)), "ceu do projeto de teste");
         assert!(!is_light(Color::srgb_u8(0x0e, 0x0f, 0x11)), "fundo do editor");
     }
     #[test]

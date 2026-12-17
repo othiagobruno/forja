@@ -1,0 +1,13 @@
+{
+  "names": {
+    "pt": "Neve",
+    "en": "Snow"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 0,
+    "roughness": 0.7,
+    "texture": "images/materiais/snow.png",
+    "texture_tile": 2
+  }
+}

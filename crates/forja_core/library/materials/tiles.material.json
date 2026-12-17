@@ -1,0 +1,13 @@
+{
+  "names": {
+    "pt": "Azulejo",
+    "en": "Tiles"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 0,
+    "roughness": 0.3,
+    "texture": "images/materiais/tiles.png",
+    "texture_tile": 1
+  }
+}

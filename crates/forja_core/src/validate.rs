@@ -15,6 +15,7 @@ pub struct Issue {
 pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     let mut out = vec![];
     let mut add = |level, code, object: &str, message: String, fix: &str| out.push(Issue { level, code, object: object.into(), message, fix: fix.into() });
+    let mut known_materials: Option<Vec<crate::material_lib::Entry>> = None;
     let parents: HashMap<&str, Option<&str>> = scene.objects.iter().map(|o| (o.id.as_str(), o.parent.as_deref())).collect();
     let by_id: HashMap<&str, &GameObject> = scene.objects.iter().rev().map(|o| (o.id.as_str(), o)).collect();
     // Muitos objetos dividem os mesmos arquivos: cada um e conferido uma vez so.
@@ -38,6 +39,11 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             steps += 1;
             if p == id || steps > scene.objects.len() { add("error", "parent_cycle", id, "o objeto e pai de si mesmo".into(), "corrija parent"); break; }
             cur = parents.get(p).copied().flatten();
+        }
+        if let Some(name) = c.mesh.as_ref().and_then(|m| m.material.as_deref()) && !known_materials.get_or_insert_with(|| crate::material_lib::list(root)).iter()
+            .any(|e| e.name == name) {
+            let hint = crate::material_lib::closest(root, name).map(|n| format!("; quis dizer '{n}'?")).unwrap_or_default();
+            add("warning", "unknown_material", id, format!("material '{name}' nao existe{hint}"), "use um nome de material_list (a etiqueta nao muda os valores do mesh)");
         }
         let files = [c.model.as_ref().map(|m| &m.path), c.sprite.as_ref().map(|m| &m.image), c.tilemap.as_ref().map(|m| &m.image), c.mesh.as_ref().and_then(|m| m.texture.as_ref()),
             c.script.as_ref().map(|m| &m.path), c.audio.as_ref().map(|m| &m.path)];
@@ -199,12 +205,12 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if r.duration <= 0.0 { add("error", "rail_duration", id, "camera_rail.duration precisa ser maior que zero".into(), "use os segundos do passeio, como 6"); }
         }
         if let Some(g) = &c.path_graph {
-            if g.points.len() < 2 || g.links.is_empty() { add("error", "path_graph_empty", id, "path_graph precisa de pelo menos 2 pontos e 1 ligacao".into(), "preencha points e links: {\"points\": [[0,0,0],[0,0,-20]], \"links\": [{\"from\": 0, \"to\": 1}]}"); }
-            if let Some(l) = g.links.iter().find(|l| l.from == l.to || l.from.max(l.to) as usize >= g.points.len()) {
-                add("error", "path_graph_link", id, format!("ligacao de {} para {} nao vale: a rede tem os pontos 0 a {}", l.from, l.to, g.points.len().saturating_sub(1)), "use dois pontos diferentes da lista points");
+            if g.points.len() < 2 || g.links.is_empty() { add("error", "path_graph_empty", id, "path_graph precisa de pelo menos 2 pontos e 1 ligacao".into(), "preencha points e links: {\"points\": [[0,0,0],[0,0,-20]], \"links\": [{\"a\": 0, \"b\": 1}]}"); }
+            if let Some(l) = g.links.iter().find(|l| l.a == l.b || l.a.max(l.b) as usize >= g.points.len()) {
+                add("error", "path_graph_link", id, format!("ligacao de {} para {} nao vale: a rede tem os pontos 0 a {}", l.a, l.b, g.points.len().saturating_sub(1)), "use dois pontos diferentes da lista points");
             }
             if g.corner < 0.0 || g.room < 0.0 || g.links.iter().any(|l| l.speed.is_some_and(|v| v <= 0.0)) { add("error", "path_graph_value", id, "valor invalido em path_graph".into(), "corner e room nao podem ser negativos; speed maior que 0"); }
-            let tied: std::collections::HashSet<u32> = g.links.iter().flat_map(|l| [l.from, l.to]).collect();
+            let tied: std::collections::HashSet<u32> = g.links.iter().flat_map(|l| [l.a, l.b]).collect();
             if let Some(i) = (0..g.points.len() as u32).find(|i| !tied.contains(i)) && !g.links.is_empty() { add("warning", "path_graph_loose", id, format!("o ponto {i} do path_graph nao liga com nenhum"), "ligue o ponto em links ou tire da lista"); }
         }
         if let Some(w) = &c.crowd {

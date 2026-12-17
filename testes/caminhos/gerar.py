@@ -22,19 +22,19 @@ def city(n, people=100, cars=60):
         for z in range(n):
             i = x * n + z
             # As avenidas (uma a cada tres) tem a preferencia e andam mais rapido.
-            if z + 1 < n: road["links"].append({"from": i, "to": i + 1, "speed": 13 if x % 3 == 0 else 9, **({"priority": 1} if x % 3 == 0 else {})})
-            if x + 1 < n: road["links"].append({"from": i, "to": i + n, "speed": 9})
+            if z + 1 < n: road["links"].append({"a": i, "b": i + 1, "speed": 13 if x % 3 == 0 else 9, **({"priority": 1} if x % 3 == 0 else {})})
+            if x + 1 < n: road["links"].append({"a": i, "b": i + n, "speed": 9})
     walk, corner = {"points": [], "links": [], "side": 0.5, "corner": 0.6, "room": 1.2}, {}
     for x in range(n - 1):
         for z in range(n - 1):
             for k, (a, b) in enumerate([(WALK, WALK), (STEP - WALK, WALK), (STEP - WALK, STEP - WALK), (WALK, STEP - WALK)]):
                 corner[x, z, k] = len(walk["points"])
                 walk["points"].append([x * STEP + a, 0, z * STEP + b])
-            for k in range(4): walk["links"].append({"from": corner[x, z, k], "to": corner[x, z, (k + 1) % 4]})
+            for k in range(4): walk["links"].append({"a": corner[x, z, k], "b": corner[x, z, (k + 1) % 4]})
     for x in range(n - 1):
         for z in range(n - 1):
-            if x + 1 < n - 1: walk["links"] += [{"from": corner[x, z, 1], "to": corner[x + 1, z, 0]}, {"from": corner[x, z, 2], "to": corner[x + 1, z, 3]}]
-            if z + 1 < n - 1: walk["links"] += [{"from": corner[x, z, 3], "to": corner[x, z + 1, 0]}, {"from": corner[x, z, 2], "to": corner[x, z + 1, 1]}]
+            if x + 1 < n - 1: walk["links"] += [{"a": corner[x, z, 1], "b": corner[x + 1, z, 0]}, {"a": corner[x, z, 2], "b": corner[x + 1, z, 3]}]
+            if z + 1 < n - 1: walk["links"] += [{"a": corner[x, z, 3], "b": corner[x, z + 1, 0]}, {"a": corner[x, z, 2], "b": corner[x, z + 1, 1]}]
     o = [
         {"id": "camera", "position": [0, 16, 30], "rotation": [-25, 0, 0], "components": {"camera": {"fov": 60}, "camera_rig": {"follow": "centro", "offset": [0, 17, 26], "look_at": "centro", "smooth": 0.3}}},
         {"id": "sol", "rotation": [-50, 35, 0], "components": {"light": {"kind": "directional", "intensity": 9000}}},

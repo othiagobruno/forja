@@ -1,0 +1,12 @@
+{
+  "names": {
+    "pt": "Luminoso",
+    "en": "Glow"
+  },
+  "material": {
+    "color": "#39ff88",
+    "metallic": 0,
+    "roughness": 0.5,
+    "emissive": 3
+  }
+}

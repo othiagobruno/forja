@@ -87,7 +87,7 @@ fn negative_camber_tilts_the_wheels_inward() {
 }
 
 #[test]
-fn flat_tire_is_slower_and_sinks() {
+fn deflated_wheel_is_slower_and_sinks() {
     let run = |name: &str, air: &str| { let r = tuned(name, 360, json!({}), json!([]), &format!("set_wheel(this.id, \"fl\", #{{pressure: {air}}}); drive(this.id, 1, 0, 0); set_var(\"v\", speed(this.id)); set_var(\"y\", position(\"fl\").y); set_var(\"ar\", vehicle_info(this.id).pressure);"), &["vehicle_info(\"car\").wheels == 4"]); (r["vars"]["v"].as_f64().unwrap(), r["vars"]["ar"].as_f64().unwrap()) };
     let (ok, flat) = (run("cheio", "1"), run("furado", "0"));
     assert!(flat.0 < ok.0 - 0.5 && flat.0 > 10.0 && flat.1 == 0.0, "cheio {ok:?}, furado {flat:?}");

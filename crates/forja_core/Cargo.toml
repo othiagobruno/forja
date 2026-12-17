@@ -14,3 +14,5 @@ notify = { workspace = true, optional = true }
 [features]
 # Watcher de arquivos: so no desktop (editor e CLI), o player do celular nao precisa.
 watch = ["dep:notify"]
+# Texturas da biblioteca de materiais embutidas (5 MB): editor e CLI copiam para o projeto; o player nao liga.
+library = []

@@ -26,7 +26,7 @@ impl Net {
         let points: Vec<Vec3> = g.points.iter().map(|p| at.transform_point((*p).into())).collect();
         let n = points.len();
         let mut near: Vec<HashSet<usize>> = vec![default(); n];
-        let links: Vec<_> = g.links.iter().map(|l| (l.from as usize, l.to as usize, l)).filter(|(a, b, _)| a != b && *a < n && *b < n && points[*a].distance(points[*b]) > 0.05).collect();
+        let links: Vec<_> = g.links.iter().map(|l| (l.a as usize, l.b as usize, l)).filter(|(a, b, _)| a != b && *a < n && *b < n && points[*a].distance(points[*b]) > 0.05).collect();
         for (a, b, _) in &links { near[*a].insert(*b); near[*b].insert(*a); }
         let cross: Vec<bool> = near.iter().map(|v| v.len() > 2).collect();
         let mut edges: Vec<Edge> = vec![];
@@ -562,7 +562,7 @@ pub fn stop(world: &mut World, e: Entity) -> bool {
 mod tests {
     use super::*;
     fn net(points: &[[f32; 3]], links: &[(u32, u32, bool)], side: f32) -> Net {
-        let g = core::PathGraph { points: points.to_vec(), links: links.iter().map(|l| core::PathLink { from: l.0, to: l.1, one_way: l.2, ..default() }).collect(), side, ..default() };
+        let g = core::PathGraph { points: points.to_vec(), links: links.iter().map(|l| core::PathLink { a: l.0, b: l.1, one_way: l.2, ..default() }).collect(), side, ..default() };
         Net::new(&g, &GlobalTransform::IDENTITY)
     }
     #[test]

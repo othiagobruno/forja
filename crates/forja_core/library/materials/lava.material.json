@@ -1,0 +1,14 @@
+{
+  "names": {
+    "pt": "Lava",
+    "en": "Lava"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 0,
+    "roughness": 0.6,
+    "emissive": 1.5,
+    "texture": "images/materiais/lava.png",
+    "texture_tile": 2
+  }
+}

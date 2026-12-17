@@ -1,0 +1,13 @@
+{
+  "names": {
+    "pt": "Madeira",
+    "en": "Wood"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 0,
+    "roughness": 0.7,
+    "texture": "images/materiais/wood.png",
+    "texture_tile": 1
+  }
+}

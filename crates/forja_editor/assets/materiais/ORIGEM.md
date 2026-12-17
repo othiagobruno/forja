@@ -6,7 +6,7 @@ Decisão do usuário de 17/12/2026 (docs/MATERIAIS.md, Parte C). Valores de cada
 - `miniaturas/<nome>.png`: 21 esferas de 112×112 (56 pt em 2x), RGB, fundo exatamente #121316, para a galeria.
 
 Origem: geradas pelo **Codex** (geração de imagem embutida), não desenhadas por código. O Python só reduziu,
-emendou as bordas e conferiu. `grass.png` é a mesma grama dos projetos de exemplo (hoje em `forja-exemplos`), também do Codex.
+emendou as bordas e conferiu. `grass.png` é a mesma imagem de grama de um projeto de exemplo (hoje em `forja-exemplos`), também do Codex.
 Comprimidas sem perda com `oxipng -o 4 --strip safe` (pixels iguais aos originais).
 Pedido: `scripts/assets/codex/materiais/prompt.txt`. Para refazer: `CODEX=<binário do codex> PY=<python com Pillow>
 scripts/assets/codex/run.sh materiais`, revisar `out/preview.png` e `out/preview_tiles.png` e copiar para cá.

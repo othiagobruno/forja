@@ -317,6 +317,9 @@ impl Forja {
     #[tool(description = "Desfaz uma mudanca do historico pelo numero. Recusa se a cena ou o script mudou depois; desfaca primeiro as mais novas.")]
     async fn undo(&self, Parameters(a): Parameters<At<Undo>>) -> CallToolResult { self.on("undo", a.project, |r| api::undo(r, "mcp", a.args.seq)) }
 
+    #[tool(description = "Materiais prontos (ouro, prata, ferro, cromado, plastico, borracha, vidro, grama, terra, areia, pedra, neve, madeira, tabuas, tijolo, concreto, asfalto, azulejo, lava...): os do projeto e os da biblioteca, com nome na tela e valores. Aplique pelo nome no scene_edit: \"mesh\": {\"material\": \"brick\"} numa forma ou \"materials\": {\"*\": \"gold\"} num modelo; o preset e a textura vao para o projeto so na primeira vez.", annotations(read_only_hint = true))]
+    async fn material_list(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("material_list", a.project, api::materials) }
+
     #[tool(description = "Idiomas do jogo: textos de cada idioma, chaves que faltam traduzir por idioma e chaves usadas (@chave na tela, t(\"chave\") no script) que nao existem em nenhum.", annotations(read_only_hint = true))]
     async fn languages(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("languages", a.project, api::languages) }
 
@@ -476,9 +479,9 @@ mod tests {
         let root = Path::new("/p/jogos");
         assert_eq!(project_dir(root, None).unwrap(), root);
         assert_eq!(project_dir(root, Some(".".into())).unwrap(), root);
-        assert_eq!(project_dir(root, Some("ilha".into())).unwrap(), root.join("ilha"));
-        assert_eq!(project_dir(root, Some("/p/jogos/ilha".into())).unwrap(), root.join("ilha"));
-        for bad in ["/Users/thiago", "../fora", "ilha/../../fora", "/p/jogos/../fora", "/p/jogosx"] {
+        assert_eq!(project_dir(root, Some("meu_jogo".into())).unwrap(), root.join("meu_jogo"));
+        assert_eq!(project_dir(root, Some("/p/jogos/meu_jogo".into())).unwrap(), root.join("meu_jogo"));
+        for bad in ["/Users/thiago", "../fora", "meu_jogo/../../fora", "/p/jogos/../fora", "/p/jogosx"] {
             let e = project_dir(root, Some(bad.into())).unwrap_err();
             assert!(e.contains("caminho invalido"), "{bad}: {e}");
         }

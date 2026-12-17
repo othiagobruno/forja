@@ -1,0 +1,13 @@
+{
+  "names": {
+    "pt": "Tijolo",
+    "en": "Brick"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 0,
+    "roughness": 0.85,
+    "texture": "images/materiais/brick.png",
+    "texture_tile": 2
+  }
+}

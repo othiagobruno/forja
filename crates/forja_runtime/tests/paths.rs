@@ -22,11 +22,11 @@ fn on_arrive() { set_var(this.id + "_chegou", time()); } fn on_no_path() { set_v
     assert_eq!(r["ok"], true, "{name}: {r:#}");
     r
 }
-fn link(a: u32, b: u32) -> Value { json!({"from": a, "to": b}) }
+fn link(a: u32, b: u32) -> Value { json!({"a": a, "b": b}) }
 /// Cruz com o centro no ponto 0: norte 1, sul 2, oeste 3, leste 4.
 fn cross(side: f32, strong: i32) -> Value {
     json!({"id": "rede", "components": {"path_graph": {"points": [[0,0,0],[0,0,-30],[0,0,30],[-30,0,0],[30,0,0]], "side": side,
-        "links": [link(0, 1), link(0, 2), {"from": 0, "to": 3, "priority": strong}, {"from": 0, "to": 4, "priority": strong}]}}})
+        "links": [link(0, 1), link(0, 2), {"a": 0, "b": 3, "priority": strong}, {"a": 0, "b": 4, "priority": strong}]}}})
 }
 fn block(id: &str, at: [f32; 3]) -> Value { json!({"id": id, "position": at, "components": {"mesh": {"shape": "box", "size": [1, 1, 2]}, "collider": {}, "rigidbody": {"kind": "kinematic"}, "script": {"path": "scripts/eco.rhai"}}}) }
 
@@ -34,7 +34,7 @@ fn block(id: &str, at: [f32; 3]) -> Value { json!({"id": id, "position": at, "co
 #[test]
 fn travels_the_network_and_arrives() {
     run("viagem", 12.0, vec![cross(1.0, 0), block("a", [0.0, 0.5, 29.0]), json!({"id": "b", "position": [-29, 1, 0], "components": {"mesh": {"shape": "sphere", "size": [1, 1, 1]}, "script": {"path": "scripts/eco.rhai"}}}),
-        json!({"id": "solta", "components": {"path_graph": {"points": [[50,0,0],[60,0,0],[70,0,0]], "links": [{"from": 0, "to": 1, "one_way": true}, {"from": 1, "to": 2, "one_way": true}]}}}), block("c", [59.0, 0.5, 0.0])],
+        json!({"id": "solta", "components": {"path_graph": {"points": [[50,0,0],[60,0,0],[70,0,0]], "links": [{"a": 0, "b": 1, "one_way": true}, {"a": 1, "b": 2, "one_way": true}]}}}), block("c", [59.0, 0.5, 0.0])],
         &[], r#"fn on_start() { travel("a", "rede", 4, 8); travel("b", "rede", [0, 0, -30], 7); travel("c", "solta", 0, 5); set_var("rota", find_path("rede", 2, 4)); set_var("viz", path_links("rede", 0).len()); }
         fn on_update(dt) { if time() < 2.0 && !going("a") { set_var("parou", true); } }"#,
         &["get_var(\"a_chegou\", 0) > 5.0", "(position(\"a\").x - 30.0).abs() < 0.3 && (position(\"a\").y - 0.5).abs() < 0.1", "get_var(\"b_chegou\", 0) > 5.0", "(position(\"b\").z + 30.0).abs() < 0.3", "get_var(\"c_sem\", false)", "!going(\"a\") && !going(\"b\")", "get_var(\"parou\", false) == false",

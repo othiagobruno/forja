@@ -60,7 +60,7 @@ pub struct Doc {
     /// Objetos que a IA acabou de mexer, para piscarem na tela
     pub flash: HashMap<String, Instant>,
     /// Tempo real: watcher, servidor local e assinatura do hub. Liga no primeiro poll() (so o app
-    /// chama), para os testes que abrem a Ilha nao abrirem porta nem vigiarem a pasta.
+    /// chama), para os testes que abrem o projeto de teste nao abrirem porta nem vigiarem a pasta.
     live: Option<Live>,
 }
 
@@ -158,7 +158,7 @@ impl Ed {
     }
     pub fn say(&mut self, l: Level, m: impl Into<String>) { self.log.push((l, m.into())); if self.log.len() > 500 { self.log.remove(0); } }
     pub fn remember(&mut self, p: &Path) {
-        // Mesmo projeto por caminhos diferentes ("x/../ilha") vira uma linha so na tela inicial.
+        // Mesmo projeto por caminhos diferentes ("x/../jogo") vira uma linha so na tela inicial.
         let p = p.canonicalize().unwrap_or_else(|_| p.into());
         self.recent.retain(|x| x.canonicalize().unwrap_or_else(|_| x.clone()) != p);
         self.recent.insert(0, p.clone());

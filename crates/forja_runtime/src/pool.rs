@@ -105,7 +105,7 @@ fn update(world: &mut World, def: &core::Crowd, c: &mut Crowd) {
         // Longe de quem ja esta por ali, desta rede ou de outra.
         let mut taken: Vec<(Vec3, f32)> = world.query::<(&Rider, &Transform)>().iter(world).map(|(r, t)| (t.translation, r.long)).collect();
         let total: f32 = c.near.iter().map(|e| net.edges[*e].len).sum();
-        let mut rnd = || script::with(world, |s| s.random());
+        let rnd = || script::with(world, |s| s.random());
         let mut spot = |long: f32| (0..if first { 30 } else { 12 }).find_map(|_| {
             let mut k = rnd() * total;
             let e = *c.near.iter().find(|e| { k -= net.edges[**e].len; k <= 0.0 }).unwrap_or(&c.near[0]);
@@ -142,7 +142,7 @@ fn world_long(world: &World, e: Entity) -> f32 { world.get::<Rider>(e).map_or(1.
 fn bring(world: &mut World, def: &core::Crowd, net: &paths::Net, c: &mut Crowd, who: Option<Entity>, edge: usize, s: f32) {
     let x = &net.edges[edge];
     let ground = x.p + x.dir * s;
-    let mut rnd = || script::with(world, |s| s.random());
+    let rnd = || script::with(world, |s| s.random());
     let (pick, top) = (rnd(), def.speed[0] + (def.speed[1] - def.speed[0]) * rnd());
     let scene = world.resource::<Current>().scene.clone();
     let e = match who {
