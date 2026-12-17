@@ -107,6 +107,8 @@ fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n:
         let name = e.file_name();
         if name.to_string_lossy().starts_with('.') { continue; }
         let (src, dst) = (e.path(), to.join(&name));
+        // Caminho vazio na troca = fica de fora (pasta de um pacote extra): nao copia e o `prune` tira o que sobrou.
+        if swap.get(&src).is_some_and(|c| c.as_os_str().is_empty()) { continue; }
         seen.insert(name.clone());
         let Ok(meta) = fs::metadata(&src) else { continue };
         if meta.is_dir() {
@@ -168,6 +170,28 @@ fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Result<Synced
     }
     fs::copy(root.join("forja.json"), to.join("forja.json")).map_err(|e| e.to_string())?;
     Ok(total)
+}
+
+/// Pacotes extras do AAB (android.asset_packs): um modulo do Gradle por pacote, com as pastas dele em
+/// <pacote>/src/main/assets, e as mesmas pastas fora do app base (marcadas em `swap` com caminho vazio).
+fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::Swap, f: &mut Feed) -> Result<(), String> {
+    let packs = &p.android.asset_packs;
+    let mut settings = fs::read_to_string(g.join("settings.gradle")).map_err(|e| e.to_string())?;
+    for pk in packs {
+        let m = g.join(&pk.name);
+        fs::create_dir_all(&m).map_err(|e| e.to_string())?;
+        fs::write(m.join("build.gradle"), crate::native::asset_pack_gradle(pk)).map_err(|e| e.to_string())?;
+        let mut n = Synced::default();
+        for d in &pk.folders {
+            let d = d.trim_end_matches('/');
+            let s = sync_with(&root.join(d), &m.join("src/main/assets").join(d), true, swap)?;
+            (n.copied, n.kept) = (n.copied + s.copied, n.kept + s.kept);
+        }
+        settings += &format!("include ':{}'\n", pk.name);
+        f.line(&format!("pacote extra '{}' ({}): {} arquivos copiados, {} iguais", pk.name, pk.delivery.gradle(), n.copied, n.kept));
+    }
+    for pk in packs { for d in &pk.folders { swap.insert(root.join(d.trim_end_matches('/')), PathBuf::new()); } }
+    fs::write(g.join("settings.gradle"), settings).map_err(|e| e.to_string())
 }
 
 /// Texturas de material em ASTC (crate::textures), se o forja.json nao desligou (android.compress_textures).
@@ -274,7 +298,10 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     // bibliotecas, nomes por idioma, tela de abertura): crates/forja_cli/src/native.rs.
     let gradle_file = g.join("app/build.gradle");
     let t = fs::read_to_string(&gradle_file).map_err(|e| format!("{}: {e}", gradle_file.display()))?;
-    fs::write(&gradle_file, crate::native::android_gradle(&t, p, code(p))).map_err(|e| e.to_string())?;
+    // Pacotes extras so existem no AAB: no APK de teste (assembleDebug) os arquivos ficam no app.
+    let mut pg = p.clone();
+    if !release { pg.android.asset_packs.clear(); }
+    fs::write(&gradle_file, crate::native::android_gradle(&t, &pg, code(p))).map_err(|e| e.to_string())?;
     let uses = script_uses(root);
     let share = uses.share;
     fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons, share, uses.notify)).map_err(|e| e.to_string())?;
@@ -290,7 +317,8 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
         let n = sync(&root.join("native/android"), &g, false)?;
         f.line(&format!("native/android: {} arquivos por cima do que o Forja gerou", n.copied + n.kept));
     }
-    let swap = textures(root, p, f)?;
+    let mut swap = textures(root, p, f)?;
+    if release { asset_packs(root, p, &g, &mut swap, f)?; }
     let a = assets(root, &main.join("assets"), &swap)?;
     f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
     // O APK de teste leva o modo de desenvolvimento ("Ver no celular"), que precisa de rede local.

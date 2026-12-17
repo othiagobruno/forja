@@ -273,6 +273,7 @@ pub const FUNCS: &[Func] = &[
     f("Serviços do celular", "cancel_notifications", &[], "", "Cancela as notificações locais agendadas."),
     f("Serviços do celular", "ask_push", &[], "", "Pede permissão de notificação, no momento certo do jogo."),
     f("Serviços do celular", "ask_review", &[], "", "Pede ao jogador uma avaliação na loja (a loja decide se mostra)."),
+    f("Celular", "pack_state", &["nome"], "#{state, progress, ready}", "Estado de um pacote extra de arquivos (android.asset_packs do forja.json): state \"ready\" quando os arquivos ja estao no aparelho, progress de 0 a 1. O pacote de instalacao (install_time) chega pronto com o app; no computador e no run, tudo esta no projeto."),
     f("Bot", "bot_native", &["nome", "resposta"], "", "No computador, no editor e no run: o que o serviço nativo responde daqui em diante (#{ok: false, error: \"cancelado\"}). Vale para native, save_image e share."),
     f("Bot", "bot_ad", &["resultado"], "", "No computador e no run: daqui em diante, show_ad termina com \"rewarded\", \"closed\" ou \"failed\"."),
     f("Bot", "bot_purchase", &["resultado"], "", "No computador e no run: daqui em diante, buy termina com \"ok\", \"cancelled\" ou \"failed\"."),

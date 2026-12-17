@@ -17,6 +17,12 @@ fn tilt_vibrate_gallery_share_and_native() {
     let root = std::env::temp_dir().join(format!("forja-celular-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/celular"), &root);
+    // Pacote extra de arquivos (peca 17): no computador ja esta pronto.
+    std::fs::create_dir_all(root.join("images/fase2")).unwrap();
+    let f = root.join("forja.json");
+    let mut j: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&f).unwrap()).unwrap();
+    j["android"] = serde_json::json!({"asset_packs": [{"name": "fase2", "folders": ["images/fase2"]}]});
+    std::fs::write(&f, j.to_string()).unwrap();
     let bot = r#"fn on_start() { bot_native("servico.teste", #{ok: true, valor: 7}); }
 fn on_update(dt) { if time() < 1.5 { bot_axis("inclinar", 1, 0); } }"#;
     let plan = RunPlan { frames: 150, bot: Some(bot.into()), screen: [320, 480], expect: [
@@ -25,6 +31,7 @@ fn on_update(dt) { if time() < 1.5 { bot_axis("inclinar", 1, 0); } }"#;
         "get_var(\"resposta_save_image\").ok == true", "get_var(\"resposta_share\").ok == true",
         "get_var(\"resposta_servico.teste\").valor == 7", "get_var(\"pedido_servico.teste\") == get_var(\"servico\")",
         "vibration() == false",
+        "pack_state(\"fase2\").ready && pack_state(\"fase2\").progress == 1.0",
     ].map(String::from).to_vec(), ..Default::default() };
     let out = root.join("out");
     forja_runtime::auto::run(&root, plan, &out);

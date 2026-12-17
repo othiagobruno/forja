@@ -1015,6 +1015,14 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let d: serde_json::Value = if data.is_unit() { serde_json::json!({}) } else { rhai::serde::from_dynamic(&data)? };
         native(s, name, d, None)
     });
+    // Pacote extra de arquivos (android.asset_packs): o de instalacao ja chega pronto com o app; no computador, tudo esta no projeto.
+    f!("pack_state", |s, name: &str| -> Map {
+        if !s.device.packs.iter().any(|(n, _)| n == name) {
+            let all: Vec<&str> = s.device.packs.iter().map(|(n, _)| n.as_str()).collect();
+            return Err(format!("pacote '{name}' nao esta em android.asset_packs do forja.json; tem: {}", if all.is_empty() { "nenhum".into() } else { all.join(", ") }).into());
+        }
+        Ok(Map::from([("state".into(), "ready".into()), ("progress".into(), Dynamic::from(1.0f32)), ("ready".into(), true.into())]))
+    });
     f!("bot_native", |s, name: &str, answer: Dynamic| -> () { let v: serde_json::Value = rhai::serde::from_dynamic(&answer)?; s.device.answers.insert(name.into(), v); Ok(()) });
     // Servicos do celular (services.rs), por cima do native: no computador e no run respondem como o modo teste.
     use crate::services::{self as sv, Ask};
@@ -1702,7 +1710,7 @@ pub fn load_saves(world: &mut World) {
         let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
         set_langs(world, core::lang::Langs::load(&root, &main), None);
         set_data(world, data::from_disk(&root));
-        if let Ok(p) = core::ops::load_project(&root) { with(world, |s| s.svc.config = p.services); }
+        if let Ok(p) = core::ops::load_project(&root) { with(world, |s| { s.device.packs = p.android.asset_packs.iter().map(|x| (x.name.clone(), x.delivery)).collect(); s.svc.config = p.services; }); }
     }
 }
 
