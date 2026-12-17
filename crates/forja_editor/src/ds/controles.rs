@@ -174,7 +174,7 @@ impl Widget for Select<'_> {
             v.open.bg_stroke = Stroke::new(1.0, c::FOCUS_RING);
             ui.spacing_mut().interact_size.y = size::CONTROL_SM;
             let text = match mark(shown) { Some(g) => format!("{g}  {label}"), None => label.clone() };
-            egui::ComboBox::from_id_salt(self.id).width(w - ui.spacing().icon_width).icon(caret).selected_text(text).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt(self.id)/* largura de fora, ja com a seta */ .width(w).icon(caret).selected_text(text).show_ui(ui, |ui| {
                 for (i, (v, name)) in self.options.iter().enumerate() {
                     let item = match mark(Some(i)) { Some(g) => format!("{g}  {name}"), None => name.to_string() };
                     if ui.selectable_label(self.value.as_str() == *v, item).clicked() && self.value.as_str() != *v { *self.value = v.to_string(); changed = true; }
