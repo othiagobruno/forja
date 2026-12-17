@@ -105,13 +105,32 @@ impl Ed {
     pub fn commit(&mut self, force: bool) {
         let Some(d) = &mut self.doc else { return };
         if !force && d.base.as_ref().is_none_or(|b| b.1.elapsed().as_millis() < 350) { return; }
-        let Some((old, _)) = d.base.take() else { return };
-        d.push(old, vec![]);
-        if let Err(e) = d.save() { self.say(Level::Error, e); }
+        if d.base.is_none() { return; }
+        let mut notes = vec![];
+        let show = d.absorb(&mut notes);
+        let (old, _) = d.base.take().unwrap();
+        // Arrastar e voltar ao mesmo lugar nao vira um passo vazio de desfazer.
+        if text_of(&old) != text_of(&d.scene) {
+            d.push(old, vec![]);
+            if let Err(e) = d.save() { notes.push((Level::Error, e)); }
+        }
+        for (l, m) in notes { self.say(l, m); }
+        if show { self.acts.push(Act::Show); }
+    }
+    /// Traz agora o que a IA gravou e o poll() ainda nao viu. Salvar sem isto apagaria o trabalho dela.
+    fn catch_up(&mut self) -> bool {
+        let Some(d) = &mut self.doc else { return false };
+        let mut notes = vec![];
+        let show = d.absorb(&mut notes);
+        for (l, m) in notes { self.say(l, m); }
+        if show { self.acts.push(Act::Show); }
+        show
     }
     pub fn step(&mut self, back: bool) {
         if self.mode != Mode::Edit { return; }
         self.commit(true);
+        // A pessoa pediu para desfazer algo que ja via, nao a mudanca que chegou agora.
+        if self.catch_up() { self.say(Level::Info, "A cena acabou de mudar por fora. Desfaça de novo se quiser voltar essa mudança."); return; }
         let Some(d) = &mut self.doc else { return };
         let (from, to) = if back { (&mut d.undo, &mut d.redo) } else { (&mut d.redo, &mut d.undo) };
         let Some(s) = from.pop() else { return };
@@ -129,6 +148,7 @@ impl Ed {
     pub fn edit_files(&mut self, files: Vec<Edit>, f: impl FnOnce(&mut Scene)) -> usize {
         if self.mode != Mode::Edit || self.doc.is_none() { return 0; }
         self.commit(true);
+        self.catch_up();
         let back = self.write_files(files);
         let (n, d) = (back.len(), self.doc.as_mut().unwrap());
         let old = d.scene.clone();
@@ -175,31 +195,7 @@ impl Ed {
                 _ => {}
             }
         }
-        let mut show = false;
-        if d.base.is_none() && let Ok(text) = std::fs::read_to_string(ops::scene_path(&d.root, &d.name).unwrap()) && text != d.disk {
-            d.disk = text.clone();
-            match serde_json::from_str::<Scene>(&text) {
-                Ok(s) => {
-                    let key = |o: &GameObject| serde_json::to_string(o).unwrap();
-                    let old: HashMap<&str, String> = d.scene.objects.iter().map(|o| (o.id.as_str(), key(o))).collect();
-                    let (mut add, mut chg) = (vec![], vec![]);
-                    for o in &s.objects { match old.get(o.id.as_str()) { None => add.push(o.id.clone()), Some(k) if *k != key(o) => chg.push(o.id.clone()), _ => {} } }
-                    let del = d.scene.objects.iter().filter(|o| !s.objects.iter().any(|n| n.id == o.id)).count();
-                    for i in add.iter().chain(&chg) { d.flash.insert(i.clone(), Instant::now()); }
-                    let names = |v: &[String]| if v.len() > 4 { format!("{} e mais {}", v[..4].join(", "), v.len() - 4) } else { v.join(", ") };
-                    let mut p = vec![];
-                    if !add.is_empty() { p.push(format!("criou {}", names(&add))); }
-                    if !chg.is_empty() { p.push(format!("mudou {}", names(&chg))); }
-                    if del > 0 { p.push(format!("removeu {del}")); }
-                    notes.push((Level::Ai, format!("Cena alterada por fora: {}", if p.is_empty() { "configurações".into() } else { p.join("; ") })));
-                    let old = std::mem::replace(&mut d.scene, s);
-                    d.push(old, vec![]);
-                    d.issues = validate(&d.root, &d.scene);
-                    show = true;
-                }
-                Err(e) => notes.push((Level::Error, format!("A cena no disco tem um erro e nao foi carregada: {e}"))),
-            }
-        }
+        let show = d.base.is_none() && d.absorb(&mut notes);
         // Script aberto que mudou no disco: recarrega se nao ha mudanca local; se ha, pergunta (codigo.conflito).
         for c in self.code.iter_mut().filter(|c| reload.contains(&c.path)) {
             let Ok(t) = std::fs::read_to_string(d.root.join(&c.path)) else { continue };
@@ -229,7 +225,40 @@ fn list_files(root: &Path) -> Vec<String> {
     v.sort();
     v
 }
+/// A cena como ela fica no disco.
+fn text_of(s: &Scene) -> String { serde_json::to_string_pretty(s).unwrap() + "\n" }
 impl Doc {
+    /// Le a cena do disco se alguem de fora mudou. Com uma edicao em andamento, junta as duas e a de fora vira
+    /// um passo de desfazer anterior. Devolve se a tela precisa remontar.
+    fn absorb(&mut self, notes: &mut Vec<(Level, String)>) -> bool {
+        let Ok(text) = std::fs::read_to_string(ops::scene_path(&self.root, &self.name).unwrap()) else { return false };
+        if text == self.disk { return false; }
+        self.disk = text.clone();
+        let s = match serde_json::from_str::<Scene>(&text) {
+            Ok(s) => s,
+            Err(e) => { notes.push((Level::Error, format!("A cena no disco tem um erro e nao foi carregada: {e}"))); return false; }
+        };
+        let before = self.base.as_ref().map_or(&self.scene, |b| &b.0).clone();
+        let key = |o: &GameObject| serde_json::to_string(o).unwrap();
+        let old: HashMap<&str, String> = before.objects.iter().map(|o| (o.id.as_str(), key(o))).collect();
+        let (mut add, mut chg) = (vec![], vec![]);
+        for o in &s.objects { match old.get(o.id.as_str()) { None => add.push(o.id.clone()), Some(k) if *k != key(o) => chg.push(o.id.clone()), _ => {} } }
+        let del = before.objects.iter().filter(|o| !s.objects.iter().any(|n| n.id == o.id)).count();
+        for i in add.iter().chain(&chg) { self.flash.insert(i.clone(), Instant::now()); }
+        let names = |v: &[String]| if v.len() > 4 { format!("{} e mais {}", v[..4].join(", "), v.len() - 4) } else { v.join(", ") };
+        let mut p = vec![];
+        if !add.is_empty() { p.push(format!("criou {}", names(&add))); }
+        if !chg.is_empty() { p.push(format!("mudou {}", names(&chg))); }
+        if del > 0 { p.push(format!("removeu {del}")); }
+        notes.push((Level::Ai, format!("Cena alterada por fora: {}", if p.is_empty() { "configurações".into() } else { p.join("; ") })));
+        match &mut self.base {
+            Some(b) => { self.scene = forja_core::merge::scenes(&before, &self.scene, &s); b.0 = s; }
+            None => self.scene = s,
+        }
+        self.push(before, vec![]);
+        self.issues = validate(&self.root, &self.scene);
+        true
+    }
     fn push(&mut self, scene: Scene, files: Vec<Edit>) {
         self.undo.push(Step { scene, files });
         if self.undo.len() > 200 { self.undo.remove(0); }
@@ -246,8 +275,10 @@ impl Doc {
         Ok(Doc { issues: validate(&root, &scene), scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), root })
     }
     fn save(&mut self) -> Result<(), String> {
-        ops::save_scene(&self.root, &self.name, &self.scene)?;
-        self.disk = std::fs::read_to_string(ops::scene_path(&self.root, &self.name)?).map_err(|e| e.to_string())?;
+        // Guarda o que gravou, sem reler: uma mudanca da IA logo depois continua visivel para o absorb().
+        let text = text_of(&self.scene);
+        ops::write(&ops::scene_path(&self.root, &self.name)?, &text)?;
+        self.disk = text;
         self.issues = validate(&self.root, &self.scene);
         Ok(())
     }
@@ -256,5 +287,70 @@ impl Doc {
         let has = |s: &str| self.scene.objects.iter().any(|o| o.id == s);
         if !has(base) { return base.into(); }
         (2..).map(|n| format!("{base}_{n}")).find(|s| !has(s)).unwrap()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn open(name: &str) -> Ed {
+        let root = std::env::temp_dir().join(format!("forja-doc-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Doc", "com.teste.doc").unwrap();
+        Ed { doc: Some(Doc::open(&root, None).unwrap()), ..Default::default() }
+    }
+    fn disk(ed: &Ed) -> Scene { ops::load_scene(&ed.doc.as_ref().unwrap().root, "main").unwrap() }
+    /// A IA grava direto no disco.
+    fn ai(ed: &Ed, v: serde_json::Value) {
+        let mut s = disk(ed);
+        ops::upsert(&mut s, &[v]).unwrap();
+        ops::save_scene(&ed.doc.as_ref().unwrap().root, "main", &s).unwrap();
+    }
+    fn drag(ed: &mut Ed, x: f32) { ed.edit(|s| s.objects.iter_mut().find(|o| o.id == "ground").unwrap().position[0] = x); }
+    /// (x do chao, existe a torre), conferindo que a tela e o disco dizem o mesmo.
+    fn see(ed: &Ed) -> (f32, bool) {
+        let of = |s: &Scene| (s.objects.iter().find(|o| o.id == "ground").unwrap().position[0], s.objects.iter().any(|o| o.id == "torre"));
+        assert_eq!(of(&ed.doc.as_ref().unwrap().scene), of(&disk(ed)), "tela e disco diferentes");
+        of(&disk(ed))
+    }
+
+    #[test]
+    fn edit_without_change_is_not_a_step() {
+        let mut ed = open("vazio");
+        drag(&mut ed, 3.0);
+        ed.commit(true);
+        ed.edit(|_| {});
+        ed.step(true);
+        assert_eq!(see(&ed).0, 0.0, "o desfazer pegou um passo vazio");
+    }
+    #[test]
+    fn ai_change_during_a_drag_survives() {
+        let mut ed = open("junto");
+        drag(&mut ed, 3.0);
+        ai(&ed, serde_json::json!({"id": "torre"}));
+        ed.commit(true);
+        assert_eq!(see(&ed), (3.0, true));
+        ed.step(true);
+        assert_eq!(see(&ed), (0.0, true), "primeiro volta a minha");
+        ed.step(true);
+        assert_eq!(see(&ed), (0.0, false), "depois a da IA");
+        ed.step(false);
+        ed.step(false);
+        assert_eq!(see(&ed), (3.0, true));
+    }
+    #[test]
+    fn undo_does_not_erase_unseen_ai_change() {
+        let mut ed = open("desfazer");
+        drag(&mut ed, 3.0);
+        ed.commit(true);
+        ai(&ed, serde_json::json!({"id": "torre"}));
+        ed.step(true);
+        assert!(ed.doc.as_ref().unwrap().scene.objects.iter().any(|o| o.id == "torre"));
+        assert_eq!(see(&ed), (3.0, true));
+        ed.step(true);
+        assert_eq!(see(&ed), (3.0, false));
+        ed.step(true);
+        assert_eq!(see(&ed), (0.0, false));
     }
 }
