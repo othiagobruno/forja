@@ -306,3 +306,4 @@ em etapas.
 | `insp.material.dica` | Changes color, shine and texture at once. You can undo it. | |
 | `insp.material.nenhum` | None | |
 | `insp.material.personalizado` | Custom | |
+| `cena.dica_caminhos` | Drag the points (Shift moves up and down). Click a line to add a point. Delete removes the chosen point. | |

@@ -887,6 +887,8 @@ pub mod cena {
     pub const VER_PELA_CAMERA: Txt = Txt(["Ver pela câmera", "Ver pela câmera"]);
     /// `cena.dica_trilho`
     pub const DICA_TRILHO: Txt = Txt(["Arraste os pontos do trilho. Shift sobe e desce.", "Arraste os pontos do trilho. Shift sobe e desce."]);
+    /// `cena.dica_caminhos`
+    pub const DICA_CAMINHOS: Txt = Txt(["Arraste os pontos (Shift sobe e desce). Clique numa linha para pôr um ponto. Delete apaga o ponto escolhido.", "Drag the points (Shift moves up and down). Click a line to add a point. Delete removes the chosen point."]);
 }
 
 pub mod cmd {
@@ -3483,6 +3485,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cena.previa.dica", cena::PREVIA_DICA),
     ("cena.ver_pela_camera", cena::VER_PELA_CAMERA),
     ("cena.dica_trilho", cena::DICA_TRILHO),
+    ("cena.dica_caminhos", cena::DICA_CAMINHOS),
     ("cmd.previa", cmd::PREVIA),
     ("insp.custo", insp::CUSTO),
     ("insp.custo.alto", insp::CUSTO_ALTO),

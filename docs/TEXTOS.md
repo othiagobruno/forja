@@ -1298,6 +1298,7 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `cena.previa.dica` | Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve. | regra LEVE: começa desligada |
 | `cena.ver_pela_camera` | Ver pela câmera | botão da aba Cena com uma câmera selecionada: põe a vista no lugar dela |
 | `cena.dica_trilho` | Arraste os pontos do trilho. Shift sobe e desce. | aparece com um Trilho câmera selecionado |
+| `cena.dica_caminhos` | Arraste os pontos (Shift sobe e desce). Clique numa linha para pôr um ponto. Delete apaga o ponto escolhido. | aparece com uma Rede de caminhos selecionada |
 | `cmd.previa` | Ligar ou desligar a prévia dos efeitos | paleta |
 | `insp.custo` | Custo: {ms} ms por quadro | rodapé do componente; decimal com vírgula |
 | `insp.custo.alto` | Pesado para o celular. Use Qualidade baixa ou diminua a quantidade. | quando passa do limite do BENCH |
