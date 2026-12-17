@@ -52,8 +52,8 @@ Unity 6000.6.3f1 medido em 16/12/2026, opções padrão, projeto novo.
 | Parar e voltar a editar | 8 ms | 95 ms | **Forja, ~12x** |
 | Salvar script com o jogo rodando → efeito na tela | 62 ms, sem reiniciar o jogo | 1,9 s, recompila e recarrega | **Forja, ~31x** |
 | Mudança feita pela IA → aparece no editor | 3 ms | sem equivalente nativo | **Forja** |
-| Gerar o APK depois de mudar um script | 5 s | 21 s | **Forja, ~4x** |
-| Gerar o APK de novo, sem mudança | 5 s | 1,7 s | Unity, ~3x |
+| Gerar o APK depois de mudar um script | 0,6 s² | 21 s | **Forja, ~35x** |
+| Gerar o APK de novo, sem mudança | 0,03 s² | 1,7 s | **Forja, ~57x** |
 | Gerar o APK pela primeira vez | 68 s | 57 s | Unity, um pouco |
 | Editor parado, uso de CPU | 0,1% | 1,9% | **Forja, ~19x** |
 | Jogo com 1500 objetos no editor, tempo por quadro | 6,9 ms¹ | 3,3 ms | Unity¹ |
@@ -62,6 +62,11 @@ Unity 6000.6.3f1 medido em 16/12/2026, opções padrão, projeto novo.
    perfil de desenvolvimento; o Unity mediu sem esse teto e é compilado em modo final. Sem desenhar, o
    mesmo jogo custa **2,3 ms por quadro** no Forja (`forja bench`: scripts 0,5 ms, física 0,75 ms).
    A comparação justa, em modo final e sem teto, ainda falta.
+2. Medido em 17/12/2026 numa cópia da Ilha, 3 vezes cada (antes: 5 s nos dois casos). Sem mudança, o Forja
+   devolve o APK que já existe. Com cena, script, imagem ou som mudados, troca só esses arquivos dentro do
+   APK e assina de novo, sem o Gradle. Trocar uma imagem também leva 0,6 s. Ícone, versão e permissões
+   ainda passam pelo Gradle, com o daemon já aberto (1,1 a 1,8 s). O AAB da loja só aproveita o caso
+   "sem mudança". Detalhes em [docs/PIPELINE_BUILD.md](docs/PIPELINE_BUILD.md) §11c.
 
 **Projeto grande** (cena de 10 mil objetos, 61 cenas, 200 scripts): scripts custam 0,44 ms por quadro
 com 20 mil objetos, conferir o projeto inteiro leva 0,14 s e mudar 1 objeto pela IA ~30 ms. O custo

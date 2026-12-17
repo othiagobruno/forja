@@ -166,6 +166,8 @@ Notas:
 - A CPU do editor parado medida pela suíte `bench` do selftest (135%) não vale: a suíte roda um passo por
   quadro e mantém o editor acordado. A medida certa é o `make leve` (editor sozinho, 20 s parado).
 - O APK foi só gerado, numa cópia em /tmp; nada foi instalado nem aberto em celular ou emulador.
+- Depois desta tabela (17/12, Mateus): APK de novo sem mudança **0,03 s**, depois de mudar um script **0,6 s**
+  e depois de trocar uma imagem **0,6 s**, sem o Gradle. Medido 3 vezes cada; veja PIPELINE_BUILD.md §11c.
 - Arquivos: `/tmp/forja-bench-0046/manifest.json` e `log.txt`; logs do APK em `/tmp/apk-*.log`.
 
 ## Scripts e física com 1500 objetos (17/12/2026, Dev Senior)
