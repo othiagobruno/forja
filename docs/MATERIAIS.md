@@ -13,6 +13,12 @@ Regras que valem para tudo aqui:
 
 ## Parte A. Galerias com imagem do Codex (prioridade 1, é o que o usuário viu)
 
+> **Mudança (AGENTS.md, 17/12):** os estilos de partícula saem do código e viram presets em dados
+> (`particles/*.json`). A miniatura passa a morar ao lado do preset na biblioteca, e a galeria lista o
+> que há na biblioteca e no projeto, não um enum fixo. A biblioteca só tem estilos neutros: os com cara de
+> um jogo só (fumaça de pneu, escapamento) saem dela e ficam com o jogo que precisar (`AGENTS.md`: nada de
+> jogo específico no repositório).
+
 Hoje a galeria de estilos das partículas mostra bolinhas coloridas. As capturas do motor em
 `crates/forja_editor/assets/particulas/` ficaram escuras e pequenas e não estão ligadas.
 
@@ -97,11 +103,14 @@ próprio, textura e `texture_tile`. Valores iniciais (ajustar olhando no editor)
 
 ### C3. Onde ficam e como entram no jogo
 - A biblioteca mora no editor: `crates/forja_editor/assets/materiais/` (`texturas/<nome>.png` e
-  `miniaturas/<nome>.png`, com o nome da chave; já estão na main, veja o ORIGEM.md da pasta) e uma
-  tabela única com os valores acima (Caio decide o lugar no `forja_core`, para editor e MCP lerem a mesma).
-- Ao aplicar um material com textura, o editor copia a textura para `images/materiais/<nome>.png` do
-  projeto, só se ainda não existir. O jogo e o app só levam o que foi copiado. Nada muda no runtime
-  além do C1.
+  `miniaturas/<nome>.png`, com o nome da chave; já estão na main, veja o ORIGEM.md da pasta).
+- **Regra do `AGENTS.md` (usuário, 17/12): biblioteca pronta é DADO, não código.** Cada material é um
+  arquivo de preset (`<nome>.json`, no mesmo formato do material genérico do Júlio, TCR item 4:
+  cor, metálico, aspereza, verniz, emissivo, tingido, textura, repetição), com o nome na tela em PT e EN
+  dentro do próprio arquivo. A engine só lê o formato; nada de lista de materiais com nome no `forja_core`.
+- Ao escolher um material, o editor copia o preset para `materials/<nome>.json` do projeto e a textura
+  para `images/materiais/<nome>.png`, só se ainda não existirem. Cada jogo edita a sua cópia. O jogo e o
+  app só levam o que foi copiado. Nada muda no runtime além do C1.
 - **Aplicar copia os valores** para os campos do `mesh` e grava `material: "gold"` só como etiqueta
   (um passo de desfazer). Mexer em qualquer desses campos depois troca a etiqueta para "Personalizado".
   Assim cena antiga continua igual, o runtime não precisa conhecer materiais e o usuário pode ajustar.
@@ -112,8 +121,9 @@ próprio, textura e `texture_tile`. Valores iniciais (ajustar olhando no editor)
 - Etiqueta "Personalizado" quando o objeto foi ajustado depois.
 
 ### C5. IA pelo MCP (Caio)
-- A IA escolhe pelo nome: aplicar `material: "brick"` num objeto faz o mesmo que o clique (copia a
-  textura, preenche os campos). O manual da IA ganha a lista dos 21 nomes com uma linha cada.
+- A IA escolhe pelo nome: aplicar `material: "brick"` num objeto faz o mesmo que o clique (copia o
+  preset e a textura, preenche os campos). A IA lista o que há na biblioteca e no projeto por uma
+  ferramenta do MCP, em vez de uma lista fixa no manual.
 - `validate` avisa material com nome desconhecido e sugere o mais parecido.
 
 ### Pronto quando (Parte C inteira)

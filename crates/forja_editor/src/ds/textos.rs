@@ -711,6 +711,12 @@ pub mod campo {
     pub const RADIUS: Txt = Txt(["Raio", "Raio"]);
     /// `campo.clearcoat`
     pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
+    /// `campo.clearcoat_roughness`
+    pub const CLEARCOAT_ROUGHNESS: Txt = Txt(["Verniz fosco", "Coat roughness"]);
+    /// `campo.emissive_color`
+    pub const EMISSIVE_COLOR: Txt = Txt(["Cor do brilho", "Glow color"]);
+    /// `campo.unlit`
+    pub const UNLIT: Txt = Txt(["Sem luz", "Unlit"]);
     /// `campo.parts`
     pub const PARTS: Txt = Txt(["Cor por peça", "Part colors"]);
     /// `campo.tint`
@@ -995,6 +1001,8 @@ pub mod comp {
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.timeline`
     pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
+    /// `comp.materials`
+    pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
     /// `comp.paint`
     pub const PAINT: Txt = Txt(["Pintura", "Paint"]);
 }
@@ -1161,6 +1169,8 @@ pub mod conserto {
     pub const TIMELINE_VALUE: Txt = Txt(["Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.", "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida."]);
     /// `conserto.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
+    /// `conserto.materials_no_model`
+    pub const MATERIALS_NO_MODEL: Txt = Txt(["Mova os Materiais por parte para o objeto do modelo.", "Move the Materials by part to the model object."]);
     /// `conserto.paint_no_model`
     pub const PAINT_NO_MODEL: Txt = Txt(["Mova a Pintura para o objeto do modelo do carro.", "Move the Paint to the car model object."]);
 }
@@ -2007,6 +2017,8 @@ pub mod problema {
     pub const TIMELINE_VALUE: Txt = Txt(["{objeto} tem um erro na Linha do tempo.", "{objeto} tem um erro na Linha do tempo."]);
     /// `problema.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
+    /// `problema.materials_no_model`
+    pub const MATERIALS_NO_MODEL: Txt = Txt(["{objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Materials by part but no 3D Model or 3D Shape."]);
     /// `problema.paint_no_model`
     pub const PAINT_NO_MODEL: Txt = Txt(["{objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Paint but no 3D Model or 3D Shape."]);
 }
@@ -3382,8 +3394,14 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("imagem.sem_transparencia", imagem::SEM_TRANSPARENCIA),
     ("imagem.reduzida", imagem::REDUZIDA),
     ("imagem.erro", imagem::ERRO),
-    ("comp.paint", comp::PAINT),
+    ("comp.materials", comp::MATERIALS),
     ("campo.clearcoat", campo::CLEARCOAT),
+    ("campo.clearcoat_roughness", campo::CLEARCOAT_ROUGHNESS),
+    ("campo.emissive_color", campo::EMISSIVE_COLOR),
+    ("campo.unlit", campo::UNLIT),
+    ("problema.materials_no_model", problema::MATERIALS_NO_MODEL),
+    ("conserto.materials_no_model", conserto::MATERIALS_NO_MODEL),
+    ("comp.paint", comp::PAINT),
     ("campo.parts", campo::PARTS),
     ("campo.tint", campo::TINT),
     ("campo.lights", campo::LIGHTS),

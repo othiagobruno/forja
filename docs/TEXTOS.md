@@ -1308,22 +1308,37 @@ Pedido do usuário: arrastar arquivos para o editor traz e converte para o proje
 | `imagem.reduzida` | mostrando reduzida para {lado} px | imagem maior que 4096 px |
 | `imagem.erro` | Não deu para abrir {arquivo}: {erro} |  |
 
-## 23. Frente TCR (`TCR.md`, critérios em `RECURSOS_JOGO.md` parte TCR)
+## 23. Peças genéricas (`TCR.md`, critérios em `RECURSOS_JOGO.md`, parte Peças genéricas)
 
-Textos em PT e EN desde o começo (pedido do Rodrigo para a frente TCR).
+Textos em PT e EN desde o começo (pedido do Rodrigo para a frente TCR). Só nomes genéricos (`AGENTS.md`).
 
-### 23.1 Pintura de carro (Júlio; esquema `paint`, TCR 4a)
+### 23.1 Materiais por parte (Júlio; esquema `materials`, `MaterialSpec`, TCR item 4)
+
+Regra do `AGENTS.md`: peça genérica, sem nome de carro. `color`, `metallic`, `roughness`, `emissive`, `texture` e
+`opacity` (Transparência) já existem e valem aqui.
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `comp.paint` | Pintura | pinta a lataria, as peças, os vidros e as luzes do modelo do carro |
-| `campo.clearcoat` | Verniz | 0 = sem verniz (fosco), 1 = brilho de fábrica |
-| `campo.parts` | Cor por peça | peça do modelo e a cor dela, ex.: capô preto, teto branco |
-| `campo.tint` | Insulfilm | 0 = vidro claro, 1 = preto; vazio = o vidro do modelo |
-| `campo.lights` | Faróis acesos | faróis e lanternas; na qualidade média e alta o farol ilumina a rua |
-| `campo.neon` | Neon | cor do neon embaixo do carro; vazio = desligado |
-| `problema.paint_no_model` | {objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D. | |
-| `conserto.paint_no_model` | Mova a Pintura para o objeto do modelo do carro. | |
+| `comp.materials` | Materiais por parte | material de cada parte do modelo, pelo nome do nó ou do material; "*" = todas as partes |
+| `campo.clearcoat` | Verniz | camada de brilho por cima: 0 = sem verniz, 1 = brilho de fábrica |
+| `campo.clearcoat_roughness` | Verniz fosco | aspereza do verniz: 0 = espelho, 1 = fosco |
+| `campo.emissive_color` | Cor do brilho | cor do brilho próprio; vazio = a cor do material |
+| `campo.unlit` | Sem luz | mostra a cor pura, sem luz nem sombra |
+| `problema.materials_no_model` | {objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D. | |
+| `conserto.materials_no_model` | Mova os Materiais por parte para o objeto do modelo. | |
+
+Saem quando o `paint` sair da engine (commit do Júlio): `comp.paint`, `campo.parts`, `campo.tint`, `campo.lights`,
+`campo.neon`, `problema.paint_no_model`, `conserto.paint_no_model`.
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `comp.paint` | Pintura | sai com o commit do Júlio |
+| `campo.parts` | Cor por peça | sai com o commit do Júlio |
+| `campo.tint` | Insulfilm | sai com o commit do Júlio |
+| `campo.lights` | Faróis acesos | sai com o commit do Júlio |
+| `campo.neon` | Neon | sai com o commit do Júlio |
+| `problema.paint_no_model` | {objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D. | sai com o commit do Júlio |
+| `conserto.paint_no_model` | Mova a Pintura para o objeto do modelo do carro. | sai com o commit do Júlio |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 

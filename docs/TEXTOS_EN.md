@@ -256,3 +256,9 @@ em etapas.
 | `campo.neon` | Neon | |
 | `problema.paint_no_model` | {objeto} has Paint but no 3D Model or 3D Shape. | |
 | `conserto.paint_no_model` | Move the Paint to the car model object. | |
+| `comp.materials` | Materials by part | |
+| `campo.clearcoat_roughness` | Coat roughness | |
+| `campo.emissive_color` | Glow color | |
+| `campo.unlit` | Unlit | |
+| `problema.materials_no_model` | {objeto} has Materials by part but no 3D Model or 3D Shape. | |
+| `conserto.materials_no_model` | Move the Materials by part to the model object. | |
