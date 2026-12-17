@@ -146,6 +146,28 @@ pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
     Ok(out)
 }
 
+/// Grava um arquivo de dados (`data/<nome>.json` ou as regras `data/_rules.json`) e confere todos os dados do
+/// projeto: uma mudanca aqui pode quebrar a referencia de outro arquivo. JSON quebrado nao e gravado.
+pub fn data_write(root: &Path, by: &str, path: &str, text: &str) -> Res {
+    let _w = writing();
+    ops::load_project(root)?;
+    let file = path.strip_prefix(&format!("{}/", forja_core::data::DIR)).ok_or_else(|| format!("'{path}': dados ficam em {}/, como {}/itens.json", forja_core::data::DIR, forja_core::data::DIR))?;
+    let name = file.strip_suffix(".json").ok_or("o caminho precisa terminar em .json")?;
+    if name != forja_core::data::RULES.trim_end_matches(".json") && (!forja_core::data::name_ok(name) || name.starts_with('_')) { return Err(format!("nome invalido '{name}': use letras, numeros, _ ou -")); }
+    if text.len() > 8 << 20 { return Err("arquivo de dados maior que 8 MB".into()); }
+    let bad = if file == forja_core::data::RULES { forja_core::data::parse_rules(text).err() } else { forja_core::data::parse(file, text).err() };
+    if let Some(e) = bad { return Ok(json!({"written": false, "ok": false, "issues": [e]})); }
+    let p = ops::inside(root, path)?;
+    let before = std::fs::read_to_string(&p).ok();
+    if let Some(d) = p.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
+    ops::write(&p, text)?;
+    if before.as_deref() != Some(text) { live::net::send(root, by, live::Change::Asset { path: path.into() }); }
+    let issues = forja_core::data::check(root);
+    let mut out = json!({"written": path, "ok": !issues.iter().any(|i| i.level == "error"), "issues": issues});
+    record(root, by, history::script_change(path, before, text), &mut out);
+    Ok(out)
+}
+
 /// Idiomas do jogo: chaves de cada um, o que falta traduzir e as chaves usadas que nao existem.
 /// Materiais prontos: os do projeto (materials/) e os da biblioteca, com o nome na tela e os valores.
 pub fn materials(root: &Path) -> Res {
@@ -218,7 +240,11 @@ pub fn check(root: &Path) -> Res {
         errors += v.as_array().unwrap().iter().filter(|i| i["level"] == "error").count();
         all.insert(n, v);
     }
-    Ok(json!({"ok": errors == 0, "errors": errors, "scenes": all}))
+    let data = forja_core::data::check(root);
+    errors += data.iter().filter(|i| i.level == "error").count();
+    let mut out = json!({"ok": errors == 0, "errors": errors, "scenes": all});
+    if !data.is_empty() { out["data"] = json!(data); }
+    Ok(out)
 }
 
 fn player() -> Result<PathBuf, String> {
@@ -462,6 +488,52 @@ mod tests {
             let bad: Vec<_> = forja_core::rhai_lex::check(b);
             assert!(bad.is_empty(), "{bad:?}\n{b}");
         }
+    }
+
+    /// A IA grava dados pelo MCP e ve o erro com arquivo e linha; JSON quebrado nao e gravado; o check soma os erros.
+    #[test]
+    fn data_write_and_check() {
+        let root = std::env::temp_dir().join(format!("forja-api-{}-dados", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        create(&root, "Meu Jogo", "com.teste.dados").unwrap();
+        data_write(&root, "t", "data/grupos.json", r#"{"a": {}, "b": {}}"#).unwrap();
+        data_write(&root, "t", "data/_rules.json", r#"{"itens": {"fields": {"grupo": {"ref": "grupos", "required": true}}}}"#).unwrap();
+        let r = data_write(&root, "t", "data/itens.json", "[\n {\"id\": \"x\", \"grupo\": \"a\"},\n {\"id\": \"y\", \"grupo\": \"c\"}\n]").unwrap();
+        assert_eq!((r["ok"].clone(), r["issues"][0]["file"].clone(), r["issues"][0]["line"].clone()), (json!(false), json!("data/itens.json"), json!(3)), "{r:#}");
+        assert!(r["history"].is_u64());
+        let c = check(&root).unwrap();
+        assert_eq!((c["ok"].clone(), c["errors"].clone()), (json!(false), json!(1)), "{c:#}");
+        let r = data_write(&root, "t", "data/itens.json", "[{\"id\": ").unwrap();
+        assert_eq!(r["written"], false);
+        assert!(std::fs::read_to_string(root.join("data/itens.json")).unwrap().contains("\"y\""));
+        assert!(data_write(&root, "t", "scripts/x.json", "{}").is_err());
+        assert!(data_write(&root, "t", "data/../forja.json", "{}").is_err());
+        data_write(&root, "t", "data/itens.json", r#"[{"id": "x", "grupo": "b"}]"#).unwrap();
+        assert_eq!(check(&root).unwrap()["ok"], true);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Prova da peca 14: o catalogo de 80 itens de testes/dados confere em menos de 1 s, e uma referencia
+    /// quebrada aparece com arquivo, linha e o id parecido.
+    #[test]
+    fn catalog_of_80_items_checks_fast() {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/dados");
+        let root = std::env::temp_dir().join(format!("forja-api-{}-catalogo", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for d in ["", "data", "scenes", "scripts"] { std::fs::create_dir_all(root.join(d)).unwrap(); }
+        for f in ["forja.json", "data/itens.json", "data/grupos.json", "data/regras_do_dia.json", "data/_rules.json", "scenes/main.scene.json", "scripts/catalogo.rhai"] { std::fs::copy(src.join(f), root.join(f)).unwrap(); }
+        let t = Instant::now();
+        assert_eq!(check(&root).unwrap()["ok"], true);
+        let itens = std::fs::read_to_string(root.join("data/itens.json")).unwrap().replacen("\"grupo\": \"raro\"", "\"grupo\": \"rar\"", 1);
+        std::fs::write(root.join("data/itens.json"), itens).unwrap();
+        let c = check(&root).unwrap();
+        let ms = t.elapsed().as_secs_f64() * 1000.0;
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(c["errors"], 1, "{c:#}");
+        let i = &c["data"][0];
+        assert_eq!((i["file"].as_str(), i["line"].as_u64(), i["fix"].as_str()), (Some("data/itens.json"), Some(5), Some("Voce quis dizer 'raro'?")), "{c:#}");
+        assert!(ms < 1000.0, "duas conferencias em {ms:.0} ms");
+        eprintln!("catalogo de 80 itens: duas conferencias do projeto em {ms:.1} ms");
     }
 
     /// A IA ve o que falta traduzir e preenche; chave usada sem texto aparece em unknown_keys.

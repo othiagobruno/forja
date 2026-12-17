@@ -208,7 +208,7 @@ fn peer_drop(hub: &'static Hub, name: &str, since: u64) {
 pub fn project_files(root: &Path) -> Vec<String> {
     let mut out = vec![];
     if root.join("forja.json").is_file() { out.push("forja.json".into()); }
-    let mut stack: Vec<PathBuf> = ["scenes", "scripts", "images", "models", "sounds", crate::lang::DIR].iter().map(|d| root.join(d)).filter(|d| d.is_dir()).collect();
+    let mut stack: Vec<PathBuf> = crate::files::GAME_DIRS.iter().map(|d| root.join(d)).filter(|d| d.is_dir()).collect();
     while let Some(d) = stack.pop() {
         for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
             let p = e.path();

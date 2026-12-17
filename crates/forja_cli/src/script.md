@@ -68,6 +68,24 @@ fn on_ws(c, tipo, dados) {
 }
 ```
 ```rust
+// Dados do jogo: data/itens.json (lista com id) e data/grupos.json (objeto: cada chave e um id).
+// Premio do dia: uma vez por dia do calendario, maior a cada dia seguido.
+fn on_start() {
+    let item = data("itens", "item_07");          // () se o id nao existe
+    set_text("nome", item.nome + " - " + data("grupos", item.grupo).nome);
+    let ultimo = load("ultimo_premio", 0);
+    let dias = if ultimo == 0 { 1 } else { days_between(ultimo, now()) };
+    if dias >= 1 {
+        let seguidos = if dias == 1 { load("seguidos", 0) + 1 } else { 1 };
+        save("seguidos", seguidos);
+        save("ultimo_premio", now());
+        set_var("premio", 10 + 5 * seguidos);
+    }
+    let fim = time_at(2026, 12, 31, 23, 59);           // fim de um evento, na hora do aparelho
+    set_text("evento", `faltam ${(fim - now()) / 3600} horas`);
+}
+```
+```rust
 // Plano de cinema: corta entre planos prontos e mostra a curva em camera lenta.
 fn on_start() { camera_shot("carro", "chase"); after(4.0, "lado"); after(7.0, "alto"); after(10.0, "replay"); }
 fn lado() { camera_shot("carro", "side"); }

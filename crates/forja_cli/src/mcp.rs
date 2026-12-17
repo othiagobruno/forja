@@ -56,8 +56,9 @@ struct Edit {
 }
 #[derive(Deserialize, JsonSchema)]
 struct Write {
-    /// Caminho relativo, como scripts/player.rhai
+    /// Caminho relativo, como scripts/player.rhai (ou data/itens.json no data_write)
     path: String,
+    /// Conteudo inteiro do arquivo
     source: String,
 }
 #[derive(Deserialize, JsonSchema)]
@@ -311,6 +312,9 @@ impl Forja {
     #[tool(description = "Grava um script Rhai e confere a sintaxe, com linha e coluna do erro.")]
     async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("script_write", a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }
 
+    #[tool(description = "Grava um arquivo de dados do jogo (data/<nome>.json: lista de itens com id, ou objeto em que cada chave e um id) ou as regras deles (data/_rules.json: por arquivo, key, e em fields o type, required, min, max, one_of e ref para ids de outro arquivo). O script le com data(\"nome\"). Devolve os problemas de todos os dados com arquivo e linha; JSON quebrado nao e gravado.")]
+    async fn data_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("data_write", a.project, |r| api::data_write(r, "mcp", &a.args.path, &a.args.source)) }
+
     #[tool(description = "Lista as ultimas mudancas feitas pela IA ou pela linha de comando, da mais nova para a mais antiga.", annotations(read_only_hint = true))]
     async fn history(&self, Parameters(a): Parameters<At<History>>) -> CallToolResult { self.on("history", a.project, |r| api::history(r, a.args.limit.unwrap_or(20))) }
 
@@ -380,7 +384,7 @@ impl Forja {
         self.on("object_rename", a.project, |r| files::rename_object(r, "mcp", &a.args.scene, &a.args.from, &a.args.to, a.args.scripts))
     }
 
-    #[tool(description = "Confere todas as cenas e scripts do projeto.", annotations(read_only_hint = true))]
+    #[tool(description = "Confere todas as cenas, scripts e os dados (data/*.json com as regras de data/_rules.json) do projeto.", annotations(read_only_hint = true))]
     async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("validate", a.project, api::check) }
 
     #[tool(description = "Executa o jogo sem janela com um roteiro de entradas. Devolve erros, verificacoes, posicoes e as fotos da tela. Com inspect, diz o que esta na tela em cada quadro (objetos e interface com caixa e centro de 0 a 1, o mesmo sistema do toque); com closeups, manda fotos de perto de um objeto ou botao. Use depois de cada mudanca.")]

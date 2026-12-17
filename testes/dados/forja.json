@@ -1,0 +1,7 @@
+{
+  "name": "Dados do projeto",
+  "bundle_id": "com.forja.testes.dados",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "portrait"
+}
