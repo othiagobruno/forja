@@ -24,12 +24,19 @@ const CAIXAS: [&str; 2] = ["panel", "image"];
 /// Aparelho na aba Jogo: canto de cima da tela no editor, pixels do editor por pixel do aparelho e tamanho
 /// da tela do aparelho (pixels do aparelho, 393 x 852 num iPhone em pe).
 #[derive(Clone, Copy, Debug)]
-pub struct Tela { pub min: Pos2, pub k: f32, pub size: [f32; 2] }
+pub struct Tela { pub min: Pos2, pub k: f32, pub size: [f32; 2], pub aparelho: &'static str }
 impl Tela {
     /// Pixels do aparelho por ponto de projeto (390 no lado menor).
     pub fn kui(&self) -> f32 { self.size[0].min(self.size[1]) / UI_SHORT_SIDE }
     /// Retangulo [x, y, largura, altura] do aparelho em pixels do editor.
     pub fn rect(&self, r: [f32; 4]) -> Rect { Rect::from_min_size(self.min + egui::vec2(r[0], r[1]) * self.k, egui::vec2(r[2], r[3]) * self.k) }
+    /// Area segura do aparelho (sem entalhe e barra de gestos), em pixels do editor.
+    pub fn segura(&self) -> Rect {
+        let [t, r, b, l] = safe_insets(self.size);
+        Rect::from_min_max(self.min + egui::vec2(l, t) * self.k, self.min + egui::vec2(self.size[0] - r, self.size[1] - b) * self.k)
+    }
+    /// A caixa sai da area segura (meio pixel de folga, por arredondamento)?
+    pub fn fora(&self, b: Rect) -> bool { !self.segura().expand(0.5).contains_rect(b) }
     fn inteira(&self) -> Caixa { Caixa { rect: [0.0, 0.0, self.size[0], self.size[1]], margem: safe_insets(self.size) } }
 }
 
@@ -312,6 +319,17 @@ fn desenhar(p: &egui::Painter, t: Rect, tela: &Tela, itens: &[(String, Vec<Peca>
             p.rect_stroke(b, 2.0, Stroke::new(1.0, tk::ACCENT_TEXT.gamma_multiply(0.7)), StrokeKind::Outside);
         }
     }
+    // Fora da area segura do aparelho: contorno tracejado de aviso; com o mouse em cima, diz de qual aparelho.
+    for (id, ps) in itens {
+        let Some(b) = caixa(tela, drag, id, ps) else { continue };
+        if !tela.fora(b) { continue; }
+        let b = b.expand(3.0);
+        p.extend(egui::Shape::dashed_line(&[b.left_top(), b.right_top(), b.right_bottom(), b.left_bottom(), b.left_top()], Stroke::new(1.5, tk::WARNING), 5.0, 3.0));
+        if quente == Some(id.as_str()) || drag.as_ref().is_some_and(|a| &a.id == id) {
+            let txt = textos::preencher(textos::jogo::MONTAR_FORA_AREA, &[("aparelho", &tela.aparelho)]);
+            etiqueta(p, b.center_top() - egui::vec2(0.0, 4.0), Align2::CENTER_BOTTOM, &txt, tk::WARNING.gamma_multiply(0.85));
+        }
+    }
     if let Some(a) = drag {
         let linha = Stroke::new(1.0, tk::WARNING);
         if let Some(x) = a.guia[0] { let x = tela.min.x + x * tela.k; p.line_segment([egui::pos2(x, t.top()), egui::pos2(x, t.bottom())], linha); }
@@ -332,17 +350,26 @@ mod tests {
     fn obj(j: Value) -> GameObject { serde_json::from_value(j).unwrap() }
     fn sem_pai(_: &str) -> Option<GameObject> { None }
     /// iPhone em pe, 1 pixel do editor por pixel do aparelho, tela comecando em (0, 0).
-    fn iphone() -> Tela { Tela { min: Pos2::ZERO, k: 1.0, size: [393.0, 852.0] } }
+    fn iphone() -> Tela { Tela { min: Pos2::ZERO, k: 1.0, size: [393.0, 852.0], aparelho: "iPhone" } }
     fn botao(anchor: &str, off: [f32; 2], size: [f32; 2]) -> GameObject {
         obj(json!({"id": "b", "components": {"button": {"action": "pular", "label": "Pular", "anchor": anchor, "offset": off, "size": size}}}))
     }
     fn perto(a: f32, b: f32, tol: f32) -> bool { (a - b).abs() <= tol }
 
     #[test]
+    fn fora_da_area_segura_ganha_aviso() {
+        let t = iphone();
+        let s = t.segura();
+        assert!(s.top() > 0.0 && s.bottom() < 852.0, "iPhone tem entalhe e barra de gestos: {s:?}");
+        assert!(!t.fora(s.shrink(1.0)) && !t.fora(s));
+        assert!(t.fora(Rect::from_min_size(Pos2::ZERO, vec2(50.0, 30.0))), "no entalhe");
+        assert!(t.fora(Rect::from_min_max(pos2(10.0, 800.0), pos2(80.0, 851.0))), "na barra de gestos");
+    }
+    #[test]
     fn colocar_e_a_mesma_conta_do_motor() {
         // Em pe, deitado (com entalhe) e tablet: a caixa da tela inteira bate com forja_core::ui_rect.
         for size in [[393.0, 852.0], [852.0, 393.0], [820.0, 1180.0]] {
-            let t = Tela { min: Pos2::ZERO, k: 1.0, size };
+            let t = Tela { min: Pos2::ZERO, k: 1.0, size, aparelho: "iPhone" };
             for a in ["top_left", "top", "top_right", "left", "center", "right", "bottom_left", "bottom", "bottom_right"] {
                 let an: Anchor = serde_json::from_value(json!(a)).unwrap();
                 let r = colocar(&t.inteira(), an, [12.0, -7.0], [88.0, 40.0], t.kui());
@@ -443,7 +470,7 @@ mod tests {
     }
 
     /// Robo do egui: um quadro com a tela do aparelho em (50, 20), metade do tamanho.
-    const TELA: Tela = Tela { min: Pos2 { x: 50.0, y: 20.0 }, k: 0.5, size: [393.0, 852.0] };
+    const TELA: Tela = Tela { min: Pos2 { x: 50.0, y: 20.0 }, k: 0.5, size: [393.0, 852.0], aparelho: "iPhone" };
     fn quadro(ctx: &egui::Context, itens: &[(String, Vec<Peca>)], sel: Option<&str>, ev: Vec<Event>) -> Vec<Mudanca> {
         let input = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(600.0, 480.0))), events: ev, ..Default::default() };
         let mut out = vec![];
@@ -513,7 +540,7 @@ mod tests {
     #[test]
     fn foto_montar_tela() {
         let Some(dir) = crate::ds::foto::pasta() else { return };
-        let t = Tela { min: pos2(40.0, 20.0), k: 0.55, size: [393.0, 852.0] };
+        let t = Tela { min: pos2(40.0, 20.0), k: 0.55, size: [393.0, 852.0], aparelho: "iPhone" };
         let objs = [
             obj(json!({"id": "placar", "components": {"bar": {"anchor": "top", "offset": [0, 12], "size": [180, 16]}}})),
             obj(json!({"id": "joystick", "components": {"joystick": {"action": "andar", "anchor": "bottom_left", "offset": [24, -24]}}})),

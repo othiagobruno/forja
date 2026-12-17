@@ -1494,7 +1494,7 @@ na §20.1. As marcadas **proposta** trocam de nome quando o dono fechar o esquem
 | `pincel.bloqueia` | Bloqueia passagem | liga o bloco escolhido em Blocos sólidos |
 | `pincel.posicao` | coluna {c}, linha {l} | embaixo do mouse, na cena |
 | `pincel.recolher` | Recolher | fecha o painel Blocos |
-| `pincel.conta_gotas` | ⌥ clique pega o bloco da cena | |
+| `pincel.conta_gotas` | ⌥ clique pega o bloco da cena. | |
 | `particulas.do_projeto` | Do projeto | F26, desenho em `DESENHO_FASE2.md` (Yasmin); grupo: efeitos em `particles/` |
 | `particulas.biblioteca` | Biblioteca | grupo: escolher copia para `particles/` |
 | `particulas.ver_todos` | Ver todos | abre a janela da galeria |

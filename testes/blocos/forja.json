@@ -1,0 +1,7 @@
+{
+  "name": "Cena de teste de blocos 2D",
+  "bundle_id": "com.forja.teste.blocos",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "landscape"
+}

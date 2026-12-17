@@ -2172,7 +2172,7 @@ pub mod pincel {
     /// `pincel.recolher`
     pub const RECOLHER: Txt = Txt(["Recolher", "Collapse"]);
     /// `pincel.conta_gotas`
-    pub const CONTA_GOTAS: Txt = Txt(["⌥ clique pega o bloco da cena", "⌥ click picks the tile from the scene"]);
+    pub const CONTA_GOTAS: Txt = Txt(["⌥ clique pega o bloco da cena.", "⌥ click picks the tile from the scene."]);
 }
 
 pub mod prefs {

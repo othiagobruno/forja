@@ -539,7 +539,7 @@ em etapas.
 | `pincel.bloqueia` | Blocks movement | |
 | `pincel.posicao` | column {c}, row {l} | |
 | `pincel.recolher` | Collapse | |
-| `pincel.conta_gotas` | ⌥ click picks the tile from the scene | |
+| `pincel.conta_gotas` | ⌥ click picks the tile from the scene. | |
 | `particulas.do_projeto` | In this project | |
 | `particulas.biblioteca` | Library | |
 | `particulas.ver_todos` | See all | |

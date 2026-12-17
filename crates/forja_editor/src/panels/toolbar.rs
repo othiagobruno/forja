@@ -129,6 +129,17 @@ pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
                     if ui.add(b).on_hover_text(if ed.montar { jogo::MONTAR_DESLIGAR_DICA } else { jogo::MONTAR_LIGAR_DICA }).clicked() { ed.montar = !ed.montar; }
                 }
                 if ui.add(icon_button(icons::ROTATE_SCREEN, jogo::GIRAR.get())).clicked() { ed.landscape = !ed.landscape; }
+                // Idioma do jogo na aba Jogo (so com dois ou mais): troca na hora, parado ou jogando, sem mudar o projeto.
+                if ed.idiomas.todos.len() > 1 {
+                    // Primeira opcao, "Do aparelho" (valor vazio): o idioma do Mac ou o que o jogador gravou.
+                    let mut names: Vec<(&str, &str)> = vec![("", jogo::IDIOMA_APARELHO.get())];
+                    names.extend(ed.idiomas.todos.iter().map(|c| (c.as_str(), c.as_str())));
+                    let mut v = ed.idiomas.escolhido.clone().unwrap_or_default();
+                    let antes = v.clone();
+                    Select::new("idioma", &mut v, &names).width(120.0).show(ui).on_hover_text(jogo::IDIOMA_DICA);
+                    if v != antes { ed.idiomas.escolhido = (!v.is_empty()).then_some(v); }
+                    ui.label(egui::RichText::new(egui_phosphor::regular::TRANSLATE).color(c::ICON)).on_hover_text(jogo::IDIOMA);
+                }
                 let names: Vec<(&str, &str)> = viewport::DEVICES.iter().map(|d| (d.0, d.0)).collect();
                 let mut v = viewport::DEVICES[ed.device].0.to_string();
                 Select::new("aparelho", &mut v, &names).width(160.0).show(ui);
