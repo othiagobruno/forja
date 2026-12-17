@@ -104,13 +104,17 @@ pub fn engine_fingerprint(engine: &Path, o: Orientation) -> String {
     for d in ["crates/forja_core", "crates/forja_runtime", "crates/forja_player", "templates/android"] { walk(&engine.join(d), &mut files); }
     for f in ["Cargo.toml", "Cargo.lock", "crates/forja_cli/src/native.rs", "crates/forja_cli/src/mobile.rs"] { files.push(engine.join(f)); }
     files.sort();
-    let mut all = format!("{:?}|{}|", o, dev_abi()).into_bytes();
+    let mut all = format!("{:?}|{}|{RECURSOS}|", o, dev_abi()).into_bytes();
     for f in files {
         all.extend(f.strip_prefix(engine).unwrap_or(&f).to_string_lossy().as_bytes());
         all.extend(fs::read(&f).unwrap_or_default());
     }
     net::file_hash(&all)
 }
+
+/// O app de teste serve a qualquer jogo: este script (nunca chamado) faz o build por todas as permissoes e partes
+/// do manifesto que os scripts podem pedir (mobile::script_uses): rede, vibrar, galeria e compartilhar.
+const RECURSOS: &str = "// Gerado pelo Forja: o app de teste leva tudo o que um jogo pode pedir do celular.\nfn recursos() { http_get(\"\"); vibrate(\"leve\"); save_image(\"\"); share(\"\"); }\n";
 
 /// O APK de teste para a orientacao do jogo: o que ja existe, ou gera de novo se o motor mudou.
 /// Devolve (apk, impressao digital, gerou agora).
@@ -131,6 +135,7 @@ fn dev_apk(o: &mut Out, orientation: Orientation) -> Result<(PathBuf, String, bo
     let mut v: Value = serde_json::from_str(&fs::read_to_string(&f).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     forja_core::ops::merge(&mut v, &json!({"orientation": orientation, "android": {"abis": [dev_abi()]}}));
     forja_core::ops::write(&f, &serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?)?;
+    forja_core::ops::write(&dir.join("scripts/recursos.rhai"), RECURSOS)?;
     o.stage("build", "Preparando o app de teste (so na primeira vez ou quando o motor muda)", 0.1);
     // O build do app de teste ocupa 10% a 80% da barra do "Ver no celular" (o resto e emulador e instalacao).
     let mut fwd = |mut e: Value| {

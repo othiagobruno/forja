@@ -102,6 +102,8 @@ fn worker() -> Sender<Job> {
                     (None, Some(b)) => b(j.id, &j.name, &j.data.to_string()).map(|t| serde_json::from_str(&t).unwrap_or_else(|_| json!({"ok": false, "error": t}))),
                     (None, None) => Some(json!({"ok": false, "error": "este aparelho ainda nao tem este servico"})),
                 };
+                // Sem ninguem esperando (vibrar, sensor), a falha vai para o Console: senao some calada.
+                if j.id == 0 && let Some(v) = &v && v["ok"] == false { bevy::log::warn!("celular: {} falhou: {}", j.name, v["error"]); }
                 if j.id != 0 && let Some(v) = v { let _ = dtx.send((j.epoch, j.id, v)); }
             }
         }).expect("linha de fundo do celular");
