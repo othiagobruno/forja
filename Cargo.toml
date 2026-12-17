@@ -23,6 +23,11 @@ rhai = { version = "1.27", features = ["sync", "f32_float", "serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 schemars = "1"
+# Rede dos scripts (forja_runtime/src/net.rs): HTTP e WebSocket com rustls+ring (sem aws-lc, que pede cmake no
+# Android/iOS). Aprovadas pelo CTO (TCR item 13). Licencas MIT/Apache, ring ISC/MIT.
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+tungstenite = { version = "0.30", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 # Watcher de arquivos do tempo real (forja_core, feature "watch"). Aprovada pelo CTO.
 notify = "9"
 forja_core = { path = "crates/forja_core" }
