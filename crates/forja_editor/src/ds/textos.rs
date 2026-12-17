@@ -735,7 +735,7 @@ pub mod conserto {
     /// `conserto.joint_limits`
     pub const JOINT_LIMITS: &str = "Troque os dois valores.";
     /// `conserto.joint_value`
-    pub const JOINT_VALUE: &str = "Use valores positivos em dureza, força do motor e força para quebrar.";
+    pub const JOINT_VALUE: &str = "Use valores positivos em dureza, força do motor e resistência.";
     /// `conserto.vehicle_body`
     pub const VEHICLE_BODY: &str = "Adicione Corpo físico (Cai e colide) e Colisão.";
     /// `conserto.vehicle_wheels`
@@ -743,13 +743,13 @@ pub mod conserto {
     /// `conserto.vehicle_no_drive`
     pub const VEHICLE_NO_DRIVE: &str = "Marque Recebe o motor nas rodas de tração.";
     /// `conserto.vehicle_value`
-    pub const VEHICLE_VALUE: &str = "Use valores positivos em raio da roda, velocidade máxima e dureza da suspensão.";
+    pub const VEHICLE_VALUE: &str = "Use valores positivos em raio da roda, velocidade máxima e dureza da mola.";
     /// `conserto.missing_wheel`
     pub const MISSING_WHEEL: &str = "Crie a roda dentro do carro na Hierarquia.";
     /// `conserto.wheel_parent`
     pub const WHEEL_PARENT: &str = "Arraste a roda para dentro do carro na Hierarquia.";
     /// `conserto.fit_without_model`
-    pub const FIT_WITHOUT_MODEL: &str = "Desligue Seguir o modelo ou adicione um Modelo 3D.";
+    pub const FIT_WITHOUT_MODEL: &str = "Desligue Usar o modelo ou adicione um Modelo 3D.";
     /// `conserto.exact_dynamic`
     pub const EXACT_DYNAMIC: &str = "Use \"Contorno simples\" ou uma forma simples na Colisão.";
     /// `conserto.trail_value`
@@ -1219,7 +1219,7 @@ pub mod problema {
     /// `problema.wheel_parent`
     pub const WHEEL_PARENT: &str = "Uma das rodas não está dentro do carro \"{objeto}\".";
     /// `problema.fit_without_model`
-    pub const FIT_WITHOUT_MODEL: &str = "\"{objeto}\" usa Seguir o modelo, mas não tem Modelo 3D.";
+    pub const FIT_WITHOUT_MODEL: &str = "\"{objeto}\" está com Usar o modelo ligado, mas não tem Modelo 3D.";
     /// `problema.exact_dynamic`
     pub const EXACT_DYNAMIC: &str = "A colisão \"Cada detalhe\" não funciona em \"{objeto}\", que cai e colide.";
     /// `problema.trail_value`

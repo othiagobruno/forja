@@ -381,8 +381,8 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `opcao.slider` | Trilho | Junta |
 | `opcao.rope` | Corda | Junta |
 | `opcao.spring` | Mola | Junta |
-| `opcao.hull` | Contorno simples | Colisão > Seguir o modelo |
-| `opcao.exact` | Cada detalhe | Colisão > Seguir o modelo; só para objeto parado |
+| `opcao.hull` | Contorno simples | Colisão > Usar o modelo |
+| `opcao.exact` | Cada detalhe | Colisão > Usar o modelo; só para objeto parado |
 | `opcao.directional` | Sol | |
 | `opcao.point` | Lâmpada | |
 | `opcao.spot` | Holofote | |
@@ -621,7 +621,7 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `problema.vehicle_value` | Há um valor inválido no carro "{objeto}". |
 | `problema.missing_wheel` | Uma das rodas do carro "{objeto}" não existe. |
 | `problema.wheel_parent` | Uma das rodas não está dentro do carro "{objeto}". |
-| `problema.fit_without_model` | "{objeto}" usa Seguir o modelo, mas não tem Modelo 3D. |
+| `problema.fit_without_model` | "{objeto}" está com Usar o modelo ligado, mas não tem Modelo 3D. |
 | `problema.exact_dynamic` | A colisão "Cada detalhe" não funciona em "{objeto}", que cai e colide. |
 | `problema.trail_value` | Há um valor inválido no rastro de "{objeto}". |
 | `problema.wheel_collider` | A roda "{objeto}" tem colisão e atrapalha a suspensão. |
@@ -656,14 +656,14 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `conserto.joint_static` | Deixe pelo menos um dos dois como Cai e colide. |
 | `conserto.joint_axis` | Use 1 em X, Y ou Z. |
 | `conserto.joint_limits` | Troque os dois valores. |
-| `conserto.joint_value` | Use valores positivos em dureza, força do motor e força para quebrar. |
+| `conserto.joint_value` | Use valores positivos em dureza, força do motor e resistência. |
 | `conserto.vehicle_body` | Adicione Corpo físico (Cai e colide) e Colisão. |
 | `conserto.vehicle_wheels` | Adicione as rodas em Rodas. |
 | `conserto.vehicle_no_drive` | Marque Recebe o motor nas rodas de tração. |
-| `conserto.vehicle_value` | Use valores positivos em raio da roda, velocidade máxima e dureza da suspensão. |
+| `conserto.vehicle_value` | Use valores positivos em raio da roda, velocidade máxima e dureza da mola. |
 | `conserto.missing_wheel` | Crie a roda dentro do carro na Hierarquia. |
 | `conserto.wheel_parent` | Arraste a roda para dentro do carro na Hierarquia. |
-| `conserto.fit_without_model` | Desligue Seguir o modelo ou adicione um Modelo 3D. |
+| `conserto.fit_without_model` | Desligue Usar o modelo ou adicione um Modelo 3D. |
 | `conserto.exact_dynamic` | Use "Contorno simples" ou uma forma simples na Colisão. |
 | `conserto.trail_value` | Use duração e largura maiores que zero, e largura final sem número negativo. |
 | `conserto.wheel_collider` | Remova o componente Colisão da roda. |
