@@ -59,6 +59,8 @@ fn conn(c: TcpStream, hub: &'static Hub) {
         return;
     };
     let rx = hub.subscribe(&name);
+    let since = crate::history::now_ms();
+    CLIENTS.lock().unwrap_or_else(|e| e.into_inner()).push((name.clone(), since));
     if (&w).write_all(format!("{}\n", json!({"hello": "forja", "seq": hub.seq()})).as_bytes()).is_err() { return; }
     // Saida: o que o hub publica vai para o cliente, ate a conexao cair.
     let out = w.try_clone();
@@ -76,7 +78,14 @@ fn conn(c: TcpStream, hub: &'static Hub) {
         }
     }
     let _ = w.shutdown(Shutdown::Both);
+    let mut c = CLIENTS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(i) = c.iter().position(|(n, t)| *n == name && *t == since) { c.remove(i); }
 }
+
+/// Quem esta conectado agora ao hub deste processo: (nome, desde quando em ms). Para a barra de
+/// status ("celular conectado"). A latencia de cada patch e `history::now_ms() - patch.at`.
+pub fn clients() -> Vec<(String, u64)> { CLIENTS.lock().unwrap_or_else(|e| e.into_inner()).clone() }
+static CLIENTS: std::sync::Mutex<Vec<(String, u64)>> = std::sync::Mutex::new(Vec::new());
 
 fn read_port(file: &Path) -> Option<u16> {
     let v: Value = serde_json::from_str(&std::fs::read_to_string(file).ok()?).ok()?;
@@ -167,6 +176,7 @@ mod tests {
         cel.send(Change::Asset { path: "images/a.png".into() }).unwrap();
         assert_eq!(jogo.recv_timeout(Duration::from_secs(1)).unwrap().by, "celular");
         assert!(cel.recv(Duration::from_millis(100)).is_none(), "eco");
+        assert!(clients().iter().any(|(n, _)| n == "celular"), "{:?}", clients());
         // O que o editor publica chega ao celular.
         hub.publish("editor", Change::Removed { path: "sounds/b.ogg".into() });
         assert_eq!(cel.recv(Duration::from_secs(1)).unwrap().change, Change::Removed { path: "sounds/b.ogg".into() });
