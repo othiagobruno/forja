@@ -88,3 +88,28 @@ fn sprite_plays_frames_by_name() {
     let o = run("quadros", 5, sprite(json!({"animations": [{"name": "x", "from": 6, "to": 9}], "animation": "y"})), "", &[], vec![], vec![]);
     for c in ["sprite_frames", "unknown_animation"] { assert!(o.issues.iter().any(|i| i.code == c), "{c}: {:?}", o.issues); }
 }
+
+/// Personagem que anda com nav_agent, passageiro preso num carro e carro cujo proprio model tem animacao:
+/// cada um toca a sua pelo nome, e ninguem sai do caminho por causa dela.
+#[test]
+fn characters_animate_while_walking_and_riding() {
+    let clip = json!({"path": "models/robo.glb"});
+    let wheel = |id: &str, x: f32, z: f32| json!({"id": id, "parent": "carro", "position": [x, -0.35, z]});
+    let objects = json!([{"id": "ground", "components": {"mesh": {"size": [200, 1, 200]}}},
+        {"id": "camera", "position": [3, 3, 9], "rotation": [-14, 10, 0]},
+        {"id": "a", "position": [-3, 1, 0], "components": {"model": clip, "script": {"path": "scripts/j.rhai"}, "collider": {"shape": "capsule", "size": [0.8, 2, 0.8]}, "rigidbody": {"kind": "dynamic"}, "nav_agent": {"speed": 3}}},
+        {"id": "carro", "position": [4, 1, 0], "components": {"model": clip, "collider": {"shape": "box", "size": [1.8, 0.6, 4]}, "rigidbody": {"kind": "dynamic", "mass": 1000},
+            "vehicle": {"wheels": [{"object": "fl", "steer": true}, {"object": "fr", "steer": true}, {"object": "rl", "drive": true}, {"object": "rr", "drive": true}]}}},
+        wheel("fl", -0.85, -1.3), wheel("fr", 0.85, -1.3), wheel("rl", -0.85, 1.3), wheel("rr", 0.85, 1.3),
+        {"id": "carona", "parent": "carro", "position": [0, 0.5, 0], "components": {"model": clip}}]);
+    let s = r#"fn on_start() { go_to("a", -3, 0, -9); drive_to("carro", [4, 0, -40]); play_animation("carro", "parado"); this.andou = false; }
+        fn on_update(dt) {
+            play_animation("a", if going("a") { "andar" } else { "parado" });
+            play_animation("carona", if speed("carro") > 5.0 { "pular" } else { "parado" });
+            if animation("a") == "andar" { set_var("andou", true); }
+            if animation("carona") == "pular" { set_var("pulou", true); }
+        }"#;
+    let o = run("junto", 600, objects, s, &["get_var(\"andou\") && get_var(\"pulou\")", "animation(\"a\") == \"parado\" && animation(\"carona\") == \"parado\" && animation(\"carro\") == \"parado\"",
+        "(position(\"a\").z + 9.0).abs() < 1.0 && (position(\"a\").x + 3.0).abs() < 0.6", "(position(\"carro\").z + 40.0).abs() < 4.0", "position(\"carona\").x == 0 && position(\"carona\").z == 0"], vec![], vec![60, 120, 590]);
+    assert_eq!(o.report["ok"], true, "{:#}", o.report);
+}
