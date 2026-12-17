@@ -709,6 +709,16 @@ pub mod campo {
     pub const STRETCH: Txt = Txt(["Esticar", "Esticar"]);
     /// `campo.radius`
     pub const RADIUS: Txt = Txt(["Raio", "Raio"]);
+    /// `campo.clearcoat`
+    pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
+    /// `campo.parts`
+    pub const PARTS: Txt = Txt(["Cor por peça", "Part colors"]);
+    /// `campo.tint`
+    pub const TINT: Txt = Txt(["Insulfilm", "Window tint"]);
+    /// `campo.lights`
+    pub const LIGHTS: Txt = Txt(["Faróis acesos", "Lights on"]);
+    /// `campo.neon`
+    pub const NEON: Txt = Txt(["Neon", "Neon"]);
 }
 
 pub mod celular {
@@ -985,6 +995,8 @@ pub mod comp {
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.timeline`
     pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
+    /// `comp.paint`
+    pub const PAINT: Txt = Txt(["Pintura", "Paint"]);
 }
 
 pub mod comum {
@@ -1149,6 +1161,8 @@ pub mod conserto {
     pub const TIMELINE_VALUE: Txt = Txt(["Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.", "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida."]);
     /// `conserto.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
+    /// `conserto.paint_no_model`
+    pub const PAINT_NO_MODEL: Txt = Txt(["Mova a Pintura para o objeto do modelo do carro.", "Move the Paint to the car model object."]);
 }
 
 pub mod console {
@@ -1993,6 +2007,8 @@ pub mod problema {
     pub const TIMELINE_VALUE: Txt = Txt(["{objeto} tem um erro na Linha do tempo.", "{objeto} tem um erro na Linha do tempo."]);
     /// `problema.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
+    /// `problema.paint_no_model`
+    pub const PAINT_NO_MODEL: Txt = Txt(["{objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Paint but no 3D Model or 3D Shape."]);
 }
 
 pub mod problemas {
@@ -3366,6 +3382,14 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("imagem.sem_transparencia", imagem::SEM_TRANSPARENCIA),
     ("imagem.reduzida", imagem::REDUZIDA),
     ("imagem.erro", imagem::ERRO),
+    ("comp.paint", comp::PAINT),
+    ("campo.clearcoat", campo::CLEARCOAT),
+    ("campo.parts", campo::PARTS),
+    ("campo.tint", campo::TINT),
+    ("campo.lights", campo::LIGHTS),
+    ("campo.neon", campo::NEON),
+    ("problema.paint_no_model", problema::PAINT_NO_MODEL),
+    ("conserto.paint_no_model", conserto::PAINT_NO_MODEL),
 ];
 
 

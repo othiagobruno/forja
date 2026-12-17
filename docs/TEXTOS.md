@@ -1308,6 +1308,23 @@ Pedido do usuário: arrastar arquivos para o editor traz e converte para o proje
 | `imagem.reduzida` | mostrando reduzida para {lado} px | imagem maior que 4096 px |
 | `imagem.erro` | Não deu para abrir {arquivo}: {erro} |  |
 
+## 23. Frente TCR (`TCR.md`, critérios em `RECURSOS_JOGO.md` parte TCR)
+
+Textos em PT e EN desde o começo (pedido do Rodrigo para a frente TCR).
+
+### 23.1 Pintura de carro (Júlio; esquema `paint`, TCR 4a)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `comp.paint` | Pintura | pinta a lataria, as peças, os vidros e as luzes do modelo do carro |
+| `campo.clearcoat` | Verniz | 0 = sem verniz (fosco), 1 = brilho de fábrica |
+| `campo.parts` | Cor por peça | peça do modelo e a cor dela, ex.: capô preto, teto branco |
+| `campo.tint` | Insulfilm | 0 = vidro claro, 1 = preto; vazio = o vidro do modelo |
+| `campo.lights` | Faróis acesos | faróis e lanternas; na qualidade média e alta o farol ilumina a rua |
+| `campo.neon` | Neon | cor do neon embaixo do carro; vazio = desligado |
+| `problema.paint_no_model` | {objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D. | |
+| `conserto.paint_no_model` | Mova a Pintura para o objeto do modelo do carro. | |
+
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
 - Saem os símbolos como ícone: `⮪ ⮫ ⟲ ✨ ▶ ■ ⏸ ✖` e o "+" dentro dos textos dos botões.

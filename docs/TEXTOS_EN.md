@@ -248,3 +248,11 @@ em etapas.
 | `imagem.sem_transparencia` | no transparency | |
 | `imagem.reduzida` | shown reduced to {lado} px | |
 | `imagem.erro` | Couldn't open {arquivo}: {erro} | |
+| `comp.paint` | Paint | |
+| `campo.clearcoat` | Clear coat | |
+| `campo.parts` | Part colors | |
+| `campo.tint` | Window tint | |
+| `campo.lights` | Lights on | |
+| `campo.neon` | Neon | |
+| `problema.paint_no_model` | {objeto} has Paint but no 3D Model or 3D Shape. | |
+| `conserto.paint_no_model` | Move the Paint to the car model object. | |
