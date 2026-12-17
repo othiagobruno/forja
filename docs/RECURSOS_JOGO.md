@@ -1,8 +1,11 @@
 # Recursos de jogo: critérios de aceite
 
 Versão 1, 16/12/2026. Dona: Lara (Produto). Divisão e prioridade: `ROADMAP.md` (Rodrigo).
-Tudo é provado no `forja run` (bot + `expect` + fotos), no simulador de iPhone e no emulador
-Android. Nada em aparelho real por enquanto (decisão do usuário).
+Tudo é provado no `forja run` (bot + `expect` + fotos) e na janela do editor no Mac.
+
+> **Decisão do usuário (16/12/2026): primeiro terminar a plataforma.** Nada de simulador de iPhone,
+> emulador Android nem aparelho real por enquanto; ninguém confere nada neles até o usuário pedir.
+> Os critérios marcados *(celular, depois)* ficam guardados para essa volta.
 
 **Regra para todo recurso** (do roadmap): componente no esquema, funções na `script_api`, campos no
 inspetor (rótulos de até 14 letras), textos no catálogo, cena de teste e teste no `run`. Este
@@ -49,7 +52,7 @@ toco no botão, sem travar entre um e outro."
 - [ ] Animação que não repete (pulo, ataque) avisa o script quando acaba, para voltar ao "parado".
 - [ ] Nome de animação errado aparece em Problemas e no Console com a lista dos nomes válidos; o jogo não para.
 - [ ] No `run`, o relatório diz qual animação cada objeto está tocando, e o `expect` consegue conferir.
-- [ ] 30 personagens animados na mesma cena a 60 fps no simulador.
+- [ ] 30 personagens animados na mesma cena a 60 fps no `forja run` e no editor.
 - [ ] Editar jogando (§15 de `UX_FLUXOS.md`): trocar a animação no inspetor com o jogo rodando muda na hora.
 
 **v1:** troca por nome, transição, velocidade, aviso de fim. **Fase 2:** misturar duas animações (andar + acenar), máquina de estados visual.
@@ -64,7 +67,7 @@ jogo e uma tela para digitar o nome do jogador."
 - [ ] **Painel** com cor de fundo, cantos arredondados e margem interna, que agrupa outros itens e move junto.
 - [ ] Painel por cima do jogo **bloqueia o toque** no que está atrás (o menu de pausa não deixa o jogador pular).
 - [ ] **Lista com rolagem**: 50 itens rolam com o dedo, com inércia, a 60 fps; o script recebe qual item foi tocado.
-- [ ] **Campo de texto**: abre o teclado do simulador e do emulador, devolve o texto ao script quando confirma e respeita um limite de letras.
+- [ ] **Campo de texto**: recebe o teclado do computador no editor e no `run`, devolve o texto ao script quando confirma e respeita um limite de letras. *(celular, depois)* teclado do celular.
 - [ ] Tudo segue a regra de tela atual (390 pontos no lado menor, `anchor` + `offset`, área segura do entalhe) e fica certo nos 4 aparelhos da aba Jogo.
 - [ ] Mostrar e esconder uma tela inteira com uma chamada de script (ex.: abrir a loja).
 - [ ] No `run`, o bot consegue tocar num item da lista e digitar num campo.
@@ -79,14 +82,14 @@ jogo e uma tela para digitar o nome do jogador."
 
 ## 3. Ganhar dinheiro
 
-Critérios em `SERVICOS_MOBILE.md` §6. Com a decisão de 16/12, tudo é provado no emulador e no
-simulador com ids de teste e loja de teste; os critérios que pedem aparelho real ficam para depois.
+Critérios em `SERVICOS_MOBILE.md` §6. É o último da fila e depende do celular, então fica todo
+para depois da plataforma pronta; por enquanto, só a simulação no `run` (§4 de lá).
 
 ---
 
 ## 4. 2D (Dev Senior no runtime, Fernanda no pincel)
 
-**Situação:** runtime pronto na main (Dev Senior, e43a50c). Quadro a quadro e espelhar ficam dentro da Imagem 2D (`columns`, `rows`, `fps`, `animations`, `flip_x`, `flip_y`, `pixel_art`); o mapa é o componente `tilemap`. Funções de script: `tile`, `tile_at`, `tile_center`, `set_tile`. Falta: pincel no editor (Fernanda, depois da frente LEVE) e conferir no simulador, no emulador e na janela do editor.
+**Situação:** runtime pronto na main (Dev Senior, e43a50c). Quadro a quadro e espelhar ficam dentro da Imagem 2D (`columns`, `rows`, `fps`, `animations`, `flip_x`, `flip_y`, `pixel_art`); o mapa é o componente `tilemap`. Funções de script: `tile`, `tile_at`, `tile_center`, `set_tile`. Falta: pincel no editor (Fernanda, depois da frente LEVE) e conferir na janela do editor.
 
 **História:** "Meu personagem 2D tem uma folha de desenhos (sprite sheet), corre para os dois lados e
 anda num mapa feito de blocos que eu pinto no editor."
@@ -96,7 +99,7 @@ anda num mapa feito de blocos que eu pinto no editor."
 - [ ] **Espelhar** na horizontal e na vertical pelo inspetor e pelo script (virar para a esquerda sem desenho novo).
 - [ ] **Mapa de blocos**: uma grade usa os blocos de uma imagem de blocos (tileset); cada tipo de bloco pode ser sólido ou não.
 - [ ] O personagem 2D anda e pula sobre o mapa de blocos sem atravessar e sem "agarrar" nas emendas.
-- [ ] Mapa de 200 × 50 blocos a 60 fps no simulador.
+- [ ] Mapa de 200 × 50 blocos a 60 fps no `forja run` e no editor.
 - [ ] **Pincel no editor**: escolher um bloco, pintar, apagar e balde (preencher área); cada pincelada é um passo de desfazer.
 - [ ] A IA pinta pelo MCP com o mesmo formato (linhas de texto ou lista de blocos), e a mudança aparece no editor em < 100 ms.
 
@@ -104,7 +107,7 @@ anda num mapa feito de blocos que eu pinto no editor."
 
 ## 5. Inimigos que acham caminho (Dev Senior, `nav.rs`)
 
-**Situação:** pronto na main (Dev Senior, e43a50c): componente `nav_agent`, funções `go_to`, `follow`, `going`, `stop`, eventos `on_arrive` e `on_no_path`, `show_nav` no `run` e o botão na Cena que mostra onde dá para andar (só pede quadro enquanto calcula). Falta conferir na janela do editor, no simulador e no emulador, e com terreno.
+**Situação:** pronto na main (Dev Senior, e43a50c): componente `nav_agent`, funções `go_to`, `follow`, `going`, `stop`, eventos `on_arrive` e `on_no_path`, `show_nav` no `run` e o botão na Cena que mostra onde dá para andar (só pede quadro enquanto calcula). Falta conferir na janela do editor e com terreno.
 
 **História:** "O guarda me persegue pelo labirinto desviando das paredes, e os pedestres andam pela calçada."
 
@@ -113,7 +116,7 @@ anda num mapa feito de blocos que eu pinto no editor."
 - [ ] O script manda um objeto ir até um ponto ou seguir outro objeto, com velocidade e "tamanho" do agente.
 - [ ] O script fica sabendo quando chegou ou quando não há caminho.
 - [ ] No `run`, um inimigo sai de um canto de um labirinto e chega ao jogador sem atravessar parede (teste com `track` e `expect`).
-- [ ] 20 agentes andando ao mesmo tempo a 60 fps no simulador.
+- [ ] 20 agentes andando ao mesmo tempo a 60 fps no `forja run` e no editor.
 - [ ] Mudar uma parede no editor (ou jogando) recalcula a área em menos de 1 s.
 
 **v1:** caminho em área plana com rampas, seguir e ir até. **Fase 2:** portas e obstáculos que se movem, agentes que desviam uns dos outros.
@@ -124,7 +127,7 @@ anda num mapa feito de blocos que eu pinto no editor."
 - [ ] O script pede vibração em três forças: leve, média e forte (sem precisar saber milissegundos).
 - [ ] Desliga com uma opção do jogo (o script respeita a preferência do jogador).
 - [ ] No computador e no `run`, a vibração vira uma linha no Console/relatório (para o bot conferir).
-- [ ] No emulador e no simulador, a chamada chega ao lado nativo sem erro. A sensação em aparelho real fica para quando houver aparelho.
+- [ ] *(celular, depois)* No emulador, no simulador e no aparelho, a chamada chega ao lado nativo e vibra.
 
 ## 7. Cenário grande (André, `terrain.rs` e LOD)
 
@@ -134,7 +137,7 @@ anda num mapa feito de blocos que eu pinto no editor."
 - [ ] **Terreno** a partir de uma imagem de relevo (tons de cinza = altura), com tamanho em metros e altura máxima.
 - [ ] Terreno com pelo menos 2 texturas (ex.: grama e terra) misturadas por uma imagem de pintura.
 - [ ] Carro (`vehicle`) e personagem andam sobre o terreno com a colisão certa.
-- [ ] Terreno de 1 km × 1 km a 60 fps no simulador.
+- [ ] Terreno de 1 km × 1 km a 60 fps no `forja run` e no editor.
 - [ ] **LOD**: um modelo pode ter versões mais leves; longe da câmera, troca sozinho, sem salto visível.
 - [ ] Cena de estresse da cidade (definida pela Thaís) mostra no `forja bench` a queda de triângulos com LOD ligado.
 

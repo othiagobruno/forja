@@ -364,7 +364,11 @@ salvo vale em < 100 ms, sem perder o estado.
 **Donos:** Mateus (player dev, conexão, pareamento), Fernanda (indicador na status bar), Caio (hub).
 **Meta:** mudança salva aparece no celular em < 300 ms, sem gerar app e sem perder o estado.
 
-> **Decisão do usuário (16/12/2026): nada de aparelho real por enquanto.** A v1 é só o emulador
+> **Decisão do usuário (16/12/2026, atualizada): primeiro terminar a plataforma.** "Ver no celular"
+> inteiro fica para depois, inclusive no emulador e no simulador; ninguém confere nada neles agora.
+> Quando voltar, vale o que está abaixo.
+>
+> Decisão anterior: **nada de aparelho real por enquanto.** A v1 é só o emulador
 > Android e o simulador de iPhone. Cabo USB, Wi-Fi com código e iPhone de verdade passam para a
 > fase 2. Os passos 3 e os critérios marcados *(fase 2)* ficam guardados para essa volta.
 

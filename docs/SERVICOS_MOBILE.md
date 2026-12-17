@@ -144,6 +144,9 @@ e critérios.
 
 ### 6.1 Por enquanto: só emulador, simulador e `forja run` (decisão do usuário, 16/12/2026)
 
+> **Atualização do usuário:** primeiro terminar a plataforma. Nem emulador nem simulador agora; a
+> coluna "Prova agora" abaixo vale quando o usuário pedir o celular. Até lá, só a simulação no `run`.
+
 Nada de iPhone físico, TestFlight, Google Play ou conta da Apple até a plataforma estar pronta, e
 serviços vêm depois de tempo real, visual 2.0 e recursos de jogo. Cada etapa abaixo tem agora duas
 provas: **agora** (emulador Android, simulador de iPhone e bot do `run`) e **depois** (aparelho
