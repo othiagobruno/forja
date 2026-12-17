@@ -135,12 +135,22 @@ impl Ed {
         let (from, to) = if back { (&mut d.undo, &mut d.redo) } else { (&mut d.redo, &mut d.undo) };
         let Some(s) = from.pop() else { return };
         let at = to.len();
+        let diff = Diff::new(&d.scene, &s.scene);
+        let name = diff.renamed(&d.scene, &s.scene);
+        // O registro acompanha a cena: sem isto ele continuaria mostrando so o nome que foi desfeito.
+        let what = match &name {
+            Some((old, new)) => format!("\"{old}\" {} \"{new}\"", if back { "voltou a se chamar" } else { "agora se chama" }),
+            None if text_of(&d.scene) == text_of(&s.scene) => "scripts".into(),
+            None => diff.text(if back { "voltou" } else { "criou" }),
+        };
         to.push(Step { scene: std::mem::replace(&mut d.scene, s.scene), files: vec![] });
         let r = d.save();
         let files = self.write_files(s.files);
         let d = self.doc.as_mut().unwrap();
         if back { d.redo[at].files = files } else { d.undo[at].files = files }
+        if let Some((old, new)) = name && self.selected.as_ref() == Some(&old) { self.selected = Some(new); }
         if self.object().is_none() { self.selected = None; }
+        self.say(Level::Info, format!("{}: {what}.", if back { "Desfeito" } else { "Refeito" }));
         if let Err(e) = r { self.say(Level::Error, e); }
         self.acts.push(Act::Show);
     }
@@ -225,6 +235,31 @@ fn list_files(root: &Path) -> Vec<String> {
     v.sort();
     v
 }
+/// O que muda de uma cena para outra, por id.
+struct Diff { add: Vec<String>, change: Vec<String>, remove: Vec<String> }
+impl Diff {
+    fn new(a: &Scene, b: &Scene) -> Self {
+        let key = |o: &GameObject| serde_json::to_string(o).unwrap();
+        let old: HashMap<&str, String> = a.objects.iter().map(|o| (o.id.as_str(), key(o))).collect();
+        let mut d = Diff { add: vec![], change: vec![], remove: vec![] };
+        for o in &b.objects { match old.get(o.id.as_str()) { None => d.add.push(o.id.clone()), Some(k) if *k != key(o) => d.change.push(o.id.clone()), _ => {} } }
+        let new: std::collections::HashSet<&str> = b.objects.iter().map(|o| o.id.as_str()).collect();
+        d.remove = a.objects.iter().filter(|o| !new.contains(o.id.as_str())).map(|o| o.id.clone()).collect();
+        d
+    }
+    fn text(&self, create: &str) -> String {
+        let names = |v: &[String]| if v.len() > 4 { format!("{} e mais {}", v[..4].join(", "), v.len() - 4) } else { v.join(", ") };
+        let p: Vec<String> = [(create, &self.add), ("mudou", &self.change), ("removeu", &self.remove)].into_iter().filter(|(_, v)| !v.is_empty()).map(|(w, v)| format!("{w} {}", names(v))).collect();
+        if p.is_empty() { "configurações".into() } else { p.join("; ") }
+    }
+    /// Nome antigo e novo, quando a unica troca de objetos foi um renomear: mesmo lugar na lista e mesmo conteudo.
+    fn renamed(&self, a: &Scene, b: &Scene) -> Option<(String, String)> {
+        let ([old], [new]) = (&self.remove[..], &self.add[..]) else { return None };
+        let at = a.objects.iter().position(|o| &o.id == old)?;
+        let (x, y) = (&a.objects[at], b.objects.get(at)?);
+        (&y.id == new && serde_json::to_string(&x.components).ok() == serde_json::to_string(&y.components).ok() && x.position == y.position).then(|| (old.clone(), new.clone()))
+    }
+}
 /// A cena como ela fica no disco.
 fn text_of(s: &Scene) -> String { serde_json::to_string_pretty(s).unwrap() + "\n" }
 impl Doc {
@@ -239,18 +274,9 @@ impl Doc {
             Err(e) => { notes.push((Level::Error, format!("A cena no disco tem um erro e nao foi carregada: {e}"))); return false; }
         };
         let before = self.base.as_ref().map_or(&self.scene, |b| &b.0).clone();
-        let key = |o: &GameObject| serde_json::to_string(o).unwrap();
-        let old: HashMap<&str, String> = before.objects.iter().map(|o| (o.id.as_str(), key(o))).collect();
-        let (mut add, mut chg) = (vec![], vec![]);
-        for o in &s.objects { match old.get(o.id.as_str()) { None => add.push(o.id.clone()), Some(k) if *k != key(o) => chg.push(o.id.clone()), _ => {} } }
-        let del = before.objects.iter().filter(|o| !s.objects.iter().any(|n| n.id == o.id)).count();
-        for i in add.iter().chain(&chg) { self.flash.insert(i.clone(), Instant::now()); }
-        let names = |v: &[String]| if v.len() > 4 { format!("{} e mais {}", v[..4].join(", "), v.len() - 4) } else { v.join(", ") };
-        let mut p = vec![];
-        if !add.is_empty() { p.push(format!("criou {}", names(&add))); }
-        if !chg.is_empty() { p.push(format!("mudou {}", names(&chg))); }
-        if del > 0 { p.push(format!("removeu {del}")); }
-        notes.push((Level::Ai, format!("Cena alterada por fora: {}", if p.is_empty() { "configurações".into() } else { p.join("; ") })));
+        let diff = Diff::new(&before, &s);
+        for i in diff.add.iter().chain(&diff.change) { self.flash.insert(i.clone(), Instant::now()); }
+        notes.push((Level::Ai, format!("Cena alterada por fora: {}", diff.text("criou"))));
         match &mut self.base {
             Some(b) => { self.scene = forja_core::merge::scenes(&before, &self.scene, &s); b.0 = s; }
             None => self.scene = s,
@@ -323,6 +349,21 @@ mod tests {
         ed.edit(|_| {});
         ed.step(true);
         assert_eq!(see(&ed).0, 0.0, "o desfazer pegou um passo vazio");
+    }
+    #[test]
+    fn log_follows_undo_and_redo() {
+        let mut ed = open("registro");
+        ed.selected = Some("ground".into());
+        crate::panels::hierarchy::rename_object(&mut ed, "ground", "piso").unwrap();
+        let last = |ed: &Ed| ed.log.last().unwrap().1.clone();
+        ed.step(true);
+        assert_eq!((last(&ed), ed.selected.as_deref()), ("Desfeito: \"piso\" voltou a se chamar \"ground\".".into(), Some("ground")));
+        ed.step(false);
+        assert_eq!((last(&ed), ed.selected.as_deref()), ("Refeito: \"ground\" agora se chama \"piso\".".into(), Some("piso")));
+        ed.edit(|s| s.objects.retain(|o| o.id != "piso"));
+        ed.commit(true);
+        ed.step(true);
+        assert_eq!(last(&ed), "Desfeito: voltou piso.");
     }
     #[test]
     fn ai_change_during_a_drag_survives() {

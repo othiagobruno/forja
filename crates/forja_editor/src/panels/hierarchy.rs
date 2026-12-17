@@ -86,6 +86,7 @@ pub fn duplicate(ed: &mut Ed) {
     ed.edit(|s| for o in s.objects.iter_mut().filter(|o| names.values().any(|n| *n == o.id)) { rename::refs(o, &mut |r| if let Some(n) = names.get(r) { *r = n.clone(); }); });
     ed.commit(true);
     ed.selected = first;
+    ed.tree.reveal = true;
 }
 
 /// Posicao do objeto no mundo, somando todos os pais.
@@ -379,7 +380,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     if let Some(e) = name_error { ed.say(Level::Error, e); }
     match act {
         Some(Do::Rename(n)) => if let Some((id, ..)) = ed.tree.editing.take() && let Err(e) = rename_object(ed, &id, &n) { ed.say(Level::Error, e); },
-        Some(Do::Duplicate) => { duplicate(ed); ed.tree.reveal = true; }
+        Some(Do::Duplicate) => duplicate(ed),
         Some(Do::Delete) => delete(ed),
         Some(Do::Template(on)) => if let Some(id) = ed.selected.clone() { ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { o.active = on; }); ed.commit(true); },
         Some(Do::Copy(n)) => ui.ctx().copy_text(n),
@@ -426,6 +427,17 @@ fn renamed_card(ui: &mut egui::Ui, ed: &mut Ed) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Vale para o menu e para o atalho: a lista rola ate a copia.
+    #[test]
+    fn duplicate_is_revealed() {
+        let root = std::env::temp_dir().join(format!("forja-copia-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Copia", "com.teste.copia").unwrap();
+        let mut ed = Ed { doc: Some(Doc::open(&root, None).unwrap()), selected: Some("ground".into()), ..Default::default() };
+        duplicate(&mut ed);
+        assert!(ed.tree.reveal && ed.selected.as_deref() == Some("ground_2"));
+    }
 
     fn scene(v: Value) -> Scene {
         let mut s = Scene { settings: Default::default(), objects: vec![] };
