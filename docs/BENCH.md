@@ -438,3 +438,21 @@ Correções do André depois desta prova (17/12):
 - Editor numa cena enorme (autoteste `regioes`, 8100 caixas, acima de `editor_limit` 5000): a abertura caiu de
   70 ms para 39 a 46 ms, e o motor fica com 2048 objetos em vez de 8100. Um objeto escolhido fora da vista carrega
   em 11 a 14 ms. Salvar com 75% da cena fora do motor grava as 8100 caixas, conferido no disco.
+
+## Câmera na tela (`camera_view`, 17/12/2026, Renan)
+Main em `2ecb74e`, versão release, `scripts/camera-view-bench.sh` (`testes/luz`, com sombras e 8 tochas, desenha
+todo quadro a 1280x720, sem janela, 600 quadros). A camera_view fica num objeto a 40 m de altura, olhando para baixo,
+redonda e ortográfica, com a imagem de 256 px. São 9 rodadas intercaladas. Cada rodada é comparada com a base da
+mesma rodada. Mac ocupado (carga ~16, com 2 compilações na fila o tempo todo), então a faixa é larga.
+
+| Variante | quadro p50 | média | p95 | a mais por quadro (mediana; faixa sem os 2 extremos) | redesenhos em 600 quadros |
+|---|---|---|---|---|---|
+| sem camera_view | 12,42 ms | 12,66 | 13,56 | - | 0 |
+| camera_view padrão (10 por segundo) | 12,65 ms | 13,00 | 14,54 | **+0,32 ms** (−0,04 a 0,62) | 86 |
+| camera_view com `fps: 0` (todo quadro) | 13,65 ms | 13,81 | 16,23 | +0,94 ms (0,77 a 2,79) | 602 |
+
+- Cada redesenho custa ~0,9 ms, e quase tudo é desenho (a cena inteira de novo, com sombras). A parte de CPU da
+  camera_view, fora do desenho, fica em 0,001 ms por quadro.
+- No padrão de 10 por segundo, o custo fica perto da meta de 0,3 ms por quadro. Para gastar menos, use `fps` menor
+  ou `resolution` menor. Quando a imagem está escondida ou a câmera do jogo está desligada, ela não desenha.
+- Não medido: celular, a janela do editor e o Mac livre.
