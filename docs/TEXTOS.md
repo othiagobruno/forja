@@ -1018,8 +1018,10 @@ nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `
 | `opcao.torch` | Tocha | tremido irregular, como fogo |
 | `opcao.pulse` | Pulsar | sobe e desce devagar |
 | `opcao.broken` | Falhando | lâmpada com defeito |
+| `opcao.siren` | Giroflex | duas piscadas rápidas por ciclo, como a luz da polícia |
 | `campo.flicker_speed` | Ritmo | vezes por segundo |
 | `campo.flicker_amount` | Variação | 0 = parado, 1 = apaga de vez |
+| `campo.flicker_offset` | Atraso | 0 a 1; luzes com atrasos diferentes se revezam (giroflex: vermelho 0, azul 0,5) |
 | `campo.target` | Aponta para | Luz tipo Sol: ponto para onde o sol aponta; vazio = vale a rotação |
 | `campo.day_seconds` | Duração do dia | segundos para passar um dia inteiro; 0 = a hora fica parada |
 | `campo.horizon_color` | Cor horizonte | Tipo de céu Degradê |
@@ -1033,6 +1035,7 @@ nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `
 | `comp.visual` | Visual | perfil da câmera: cor, brilho e acabamento da imagem |
 | `campo.preset` | Estilo | Visual, Partículas e Animar; botão de preset |
 | `opcao.dia` | Dia |  |
+| `opcao.fim_de_tarde` | Fim de tarde | sol baixo e dourado, antes do pôr do sol |
 | `opcao.por_do_sol` | Pôr do sol |  |
 | `opcao.noite` | Noite |  |
 | `opcao.retro` | Retrô |  |

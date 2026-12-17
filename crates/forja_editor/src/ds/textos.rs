@@ -569,6 +569,8 @@ pub mod campo {
     pub const FLICKER_SPEED: &str = "Ritmo";
     /// `campo.flicker_amount`
     pub const FLICKER_AMOUNT: &str = "Variação";
+    /// `campo.flicker_offset`
+    pub const FLICKER_OFFSET: &str = "Atraso";
     /// `campo.target`
     pub const TARGET: &str = "Aponta para";
     /// `campo.day_seconds`
@@ -1510,8 +1512,12 @@ pub mod opcao {
     pub const PULSE: &str = "Pulsar";
     /// `opcao.broken`
     pub const BROKEN: &str = "Falhando";
+    /// `opcao.siren`
+    pub const SIREN: &str = "Giroflex";
     /// `opcao.dia`
     pub const DIA: &str = "Dia";
+    /// `opcao.fim_de_tarde`
+    pub const FIM_DE_TARDE: &str = "Fim de tarde";
     /// `opcao.por_do_sol`
     pub const POR_DO_SOL: &str = "Pôr do sol";
     /// `opcao.noite`
@@ -2862,8 +2868,10 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.torch", opcao::TORCH),
     ("opcao.pulse", opcao::PULSE),
     ("opcao.broken", opcao::BROKEN),
+    ("opcao.siren", opcao::SIREN),
     ("campo.flicker_speed", campo::FLICKER_SPEED),
     ("campo.flicker_amount", campo::FLICKER_AMOUNT),
+    ("campo.flicker_offset", campo::FLICKER_OFFSET),
     ("campo.target", campo::TARGET),
     ("campo.day_seconds", campo::DAY_SECONDS),
     ("campo.horizon_color", campo::HORIZON_COLOR),
@@ -2872,6 +2880,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("comp.visual", comp::VISUAL),
     ("campo.preset", campo::PRESET),
     ("opcao.dia", opcao::DIA),
+    ("opcao.fim_de_tarde", opcao::FIM_DE_TARDE),
     ("opcao.por_do_sol", opcao::POR_DO_SOL),
     ("opcao.noite", opcao::NOITE),
     ("opcao.retro", opcao::RETRO),
