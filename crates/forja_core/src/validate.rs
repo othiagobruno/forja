@@ -421,7 +421,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("scripts")).unwrap();
         std::fs::write(root.join("scripts/a.rhai"), "fn on_start() {\n  log(t(\"fase.n\", #{n: 1}));\n  log(t(\"sumiu\"));\n}\n").unwrap();
-        crate::lang::set(&root, "pt", json!({"fase.n": "Fase {n}", "titulo": "Ilha"}).as_object().unwrap()).unwrap();
+        crate::lang::set(&root, "pt", json!({"fase.n": "Fase {n}", "titulo": "Título"}).as_object().unwrap()).unwrap();
         crate::lang::set(&root, "en", json!({"fase.n": "Level {n}"}).as_object().unwrap()).unwrap();
         let s: Scene = serde_json::from_value(json!({"objects": [{"id": "cam", "components": {"camera": {}}},
             {"id": "hud", "components": {"text": {"text": "@nada"}, "script": {"path": "scripts/a.rhai"}}}]})).unwrap();

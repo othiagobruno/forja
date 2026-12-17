@@ -106,7 +106,7 @@ mod tests {
 
     #[test]
     fn bundle_ids() {
-        assert_eq!(bundle_id_problem("com.forja.ilha"), None);
+        assert_eq!(bundle_id_problem("com.forja.teste"), None);
         assert_eq!(bundle_id_problem("com.estudio2.jogo_"), Some("o trecho 'jogo_' tem '_'; use so letras minusculas e numeros".into()));
         assert!(bundle_id_problem("jogo").is_some());
         assert!(bundle_id_problem("com..jogo").is_some());
