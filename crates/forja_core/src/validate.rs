@@ -198,6 +198,21 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             }
             if r.duration <= 0.0 { add("error", "rail_duration", id, "camera_rail.duration precisa ser maior que zero".into(), "use os segundos do passeio, como 6"); }
         }
+        if let Some(g) = &c.path_graph {
+            if g.points.len() < 2 || g.links.is_empty() { add("error", "path_graph_empty", id, "path_graph precisa de pelo menos 2 pontos e 1 ligacao".into(), "preencha points e links: {\"points\": [[0,0,0],[0,0,-20]], \"links\": [{\"from\": 0, \"to\": 1}]}"); }
+            if let Some(l) = g.links.iter().find(|l| l.from == l.to || l.from.max(l.to) as usize >= g.points.len()) {
+                add("error", "path_graph_link", id, format!("ligacao de {} para {} nao vale: a rede tem os pontos 0 a {}", l.from, l.to, g.points.len().saturating_sub(1)), "use dois pontos diferentes da lista points");
+            }
+            if g.corner < 0.0 || g.room < 0.0 || g.links.iter().any(|l| l.speed.is_some_and(|v| v <= 0.0)) { add("error", "path_graph_value", id, "valor invalido em path_graph".into(), "corner e room nao podem ser negativos; speed maior que 0"); }
+            let tied: std::collections::HashSet<u32> = g.links.iter().flat_map(|l| [l.from, l.to]).collect();
+            if let Some(i) = (0..g.points.len() as u32).find(|i| !tied.contains(i)) && !g.links.is_empty() { add("warning", "path_graph_loose", id, format!("o ponto {i} do path_graph nao liga com nenhum"), "ligue o ponto em links ou tire da lista"); }
+        }
+        if let Some(w) = &c.crowd {
+            if !scene.objects.iter().any(|o| o.id == w.graph && o.components.path_graph.is_some()) { add("error", "missing_target", id, format!("crowd.graph '{}' nao e um objeto com path_graph", w.graph), "ponha o id do objeto da rede de caminhos"); }
+            if w.templates.is_empty() { add("error", "crowd_templates", id, "crowd sem moldes".into(), "liste em templates os ids dos objetos a copiar (com active false)"); }
+            for t in w.templates.iter().chain(&w.around) { if !parents.contains_key(t.as_str()) { add("error", "missing_target", id, format!("crowd aponta para '{t}', que nao existe"), "corrija o id"); } }
+            if w.near < 0.0 || w.far <= w.near || w.speed[0] <= 0.0 || w.speed[1] < w.speed[0] || w.count > 2000 { add("error", "crowd_value", id, "valor invalido em crowd".into(), "far maior que near, speed [minima, maxima] acima de 0 e count ate 2000"); }
+        }
         if let Some(v) = &c.camera_view {
             if let Some(t) = &v.follow && !parents.contains_key(t.as_str()) { add("error", "missing_target", id, format!("camera_view.follow aponta para '{t}', que nao existe"), "corrija o id"); }
             if !v.border_color.is_empty() && parse_color(&v.border_color).is_none() { add("error", "bad_color", id, format!("cor invalida '{}'", v.border_color), "use #rrggbb ou #rrggbbaa"); }

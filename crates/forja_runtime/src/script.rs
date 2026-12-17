@@ -28,6 +28,7 @@ enum Cmd {
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
+    Travel(String, String, paths::To, Option<f32>), Hold(String, usize, usize, bool), Take(String, Vec3), Give(String), Crowd(String, usize),
     Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
     Material(String, String, Option<serde_json::Value>),
 }
@@ -68,6 +69,12 @@ pub struct Shared {
     pub sound_volume: Option<f32>,
     /// Quem chegou (true) ou ficou sem caminho (false).
     pub reached: Vec<(String, bool)>,
+    /// Quem esta preso ha tempo demais numa rede de caminhos, e em quem.
+    pub blocked: Vec<(String, String)>,
+    /// Redes de caminhos da cena, prontas para consultar.
+    pub nets: HashMap<String, Arc<paths::Net>>,
+    /// Objetos guardados por molde, para o proximo take.
+    pub pool: HashMap<String, Vec<String>>,
     pub maps: BTreeMap<String, tilemap::Live>,
     /// Animacoes que terminaram: objeto e nome.
     pub ended: Vec<(String, String)>,
@@ -107,6 +114,17 @@ impl Shared {
         let Some(o) = self.objs.remove(id) else { return false };
         for t in &o.tags { if let Some(v) = self.tagged.get_mut(t) { v.remove(id); } }
         true
+    }
+    fn net(&self, id: &str) -> R<Arc<paths::Net>> { self.nets.get(id).cloned().ok_or_else(|| format!("'{id}' nao e um objeto com path_graph").into()) }
+    /// Nome para uma copia nova deste molde, e o da proxima copia guardada.
+    pub fn name(&mut self, t: &str) -> String { self.next += 1; format!("{t}#{}", self.next) }
+    pub fn pooled(&mut self, t: &str) -> Option<String> { self.pool.get_mut(t)?.pop() }
+    fn travel(&mut self, id: &str, net: &str, to: paths::To, speed: Option<f32>) -> R<()> {
+        self.net(net)?;
+        self.obj(id)?.going = Some(true);
+        if speed.is_some_and(|v| v.is_nan() || v <= 0.0) { return Err("a velocidade precisa ser maior que zero; para parar, use stop(id)".into()); }
+        self.cmds.push(Cmd::Travel(id.into(), net.into(), to, speed));
+        Ok(())
     }
     fn map(&mut self, id: &str) -> R<&mut tilemap::Live> { self.obj(id)?; self.maps.get_mut(id).ok_or_else(|| format!("'{id}' nao tem tilemap").into()) }
     fn go(&mut self, id: &str, g: nav::Goal, speed: Option<f32>) -> R<()> {
@@ -181,7 +199,7 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
-    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.reached.clear(); s.net.reset(); });
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -237,6 +255,11 @@ fn point(v: &Dynamic) -> R<Vec3> {
     if let Some(m) = v.read_lock::<Map>() && let (Some(x), Some(z)) = (m.get("x"), m.get("z")) { return v3(x, m.get("y").unwrap_or(&Dynamic::from(0.0f32)), z); }
     if let Some(a) = v.read_lock::<Array>() && a.len() == 3 { return v3(&a[0], &a[1], &a[2]); }
     Err(format!("esperava um ponto [x, y, z] ou position(id), recebi {v}").into())
+}
+/// Ponto de uma rede de caminhos: o numero dele ou um lugar do mundo.
+fn node(n: &paths::Net, v: &Dynamic) -> R<usize> {
+    if let Ok(i) = v.as_int() { return usize::try_from(i).ok().filter(|i| *i < n.points.len()).ok_or_else(|| format!("a rede tem os pontos 0 a {}, recebi {i}", n.points.len().saturating_sub(1)).into()); }
+    Ok(n.nearest(point(v)?))
 }
 fn points(a: &Array) -> R<Vec<Vec3>> {
     if a.len() < 2 { return Err("o caminho precisa de pelo menos 2 pontos: [[0, 0, 0], [0, 0, -40]]".into()); }
@@ -437,6 +460,22 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("flee", |s, id: &str, from: &str, speed: Dynamic| -> () { s.obj(from)?; s.ride(id, life::Goal::Flee(from.into()), Some(num(&speed)?)) });
     f!("wander", |s, id: &str, r: Dynamic| -> () { s.ride(id, life::Goal::Wander(num(&r)?.max(0.1)), None) });
     f!("wander", |s, id: &str, r: Dynamic, speed: Dynamic| -> () { s.ride(id, life::Goal::Wander(num(&r)?.max(0.1)), Some(num(&speed)?)) });
+    f!("roam", |s, id: &str, net: &str| -> () { s.travel(id, net, paths::To::Roam, None) });
+    f!("roam", |s, id: &str, net: &str, speed: Dynamic| -> () { s.travel(id, net, paths::To::Roam, Some(num(&speed)?)) });
+    f!("travel", |s, id: &str, net: &str, to: Dynamic| -> () { let p = node(&*s.net(net)?, &to)?; s.travel(id, net, paths::To::Point(p), None) });
+    f!("travel", |s, id: &str, net: &str, to: Dynamic, speed: Dynamic| -> () { let p = node(&*s.net(net)?, &to)?; s.travel(id, net, paths::To::Point(p), Some(num(&speed)?)) });
+    f!("hold_path", |s, net: &str, a: i64, b: i64, on: bool| -> () {
+        let n = s.net(net)?;
+        let (a, b) = (node(&n, &a.into())?, node(&n, &b.into())?);
+        if !n.out[a].iter().any(|e| n.edges[*e].b == b) { return Err(format!("'{net}' nao tem ligacao de {a} para {b}").into()); }
+        s.cmds.push(Cmd::Hold(net.into(), a, b, on));
+        Ok(())
+    });
+    f!("find_path", |s, net: &str, a: i64, b: i64| -> Array { let n = s.net(net)?; Ok(n.find(node(&n, &a.into())?, node(&n, &b.into())?).into_iter().map(|i| (i as i64).into()).collect()) });
+    f!("path_point", |s, net: &str, i: i64| -> Map { let n = s.net(net)?; Ok(map3(n.points[node(&n, &i.into())?])) });
+    f!("nearest_path_point", |s, net: &str, p: Dynamic| -> i64 { Ok(s.net(net)?.nearest(point(&p)?) as i64) });
+    f!("path_links", |s, net: &str, i: i64| -> Array { let n = s.net(net)?; Ok(n.out[node(&n, &i.into())?].iter().map(|e| (n.edges[*e].b as i64).into()).collect()) });
+    f!("set_crowd", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Crowd(id.into(), n.clamp(0, 2000) as usize)); Ok(()) });
     f!("attach", |s, id: &str, to: &str| -> () { s.obj(id)?; s.obj(to)?; s.cmds.push(Cmd::Attach(id.into(), to.into())); Ok(()) });
     f!("detach", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Detach(id.into())); Ok(()) });
     f!("set_motor", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Motor(id.into(), num(&v)?)); Ok(()) });
@@ -663,6 +702,20 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Spawn(t.into(), id.clone(), p));
         Ok(id)
     });
+    f!("take", |s, t: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> String {
+        if !s.templates.contains(t) { return Err(format!("molde '{t}' nao existe na cena").into()); }
+        let p = v3(&x, &y, &z)?;
+        let old = s.pooled(t);
+        let id = old.clone().unwrap_or_else(|| s.name(t));
+        s.objs.insert(id.clone(), State { pos: p, scale: Vec3::ONE, ..default() });
+        s.cmds.push(if old.is_some() { Cmd::Take(id.clone(), p) } else { Cmd::Spawn(t.into(), id.clone(), p) });
+        Ok(id)
+    });
+    f!("give_back", |s, id: &str| -> () {
+        if !id.contains('#') || id.contains('/') { return Err(format!("'{id}' nao veio de take nem de create").into()); }
+        if s.drop_obj(id) { s.cmds.push(Cmd::Give(id.into())); }
+        Ok(())
+    });
     f!("set_text", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Text(id.into(), v.to_string())); Ok(()) });
     f!("set_color", |s, id: &str, c: &str| -> () { s.obj(id)?; if core::parse_color(c).is_none() { return Err(format!("cor invalida '{c}', use #rrggbb").into()); } s.cmds.push(Cmd::Color(id.into(), c.into())); Ok(()) });
     f!("set_bar", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Bar(id.into(), num(&v)?)); Ok(()) });
@@ -882,7 +935,7 @@ pub fn gone(mut w: bevy::ecs::world::DeferredWorld, c: bevy::ecs::lifecycle::Hoo
     if let Some(mut g) = w.get_resource_mut::<Gone>() { g.0.push((c.entity, id)); }
 }
 
-type Seen<'a> = (Entity, &'a Obj, &'a Transform, Option<&'a LinearVelocity>, Option<&'a ChildOf>, Option<&'a anim::Anim>, Option<&'a fade::Opacity>, Option<&'a nav::Agent>, Option<&'a driver::Driver>, Has<life::Mover>);
+type Seen<'a> = (Entity, &'a Obj, &'a Transform, Option<&'a LinearVelocity>, Option<&'a ChildOf>, Option<&'a anim::Anim>, Option<&'a fade::Opacity>, Option<&'a nav::Agent>, Option<&'a driver::Driver>, Has<life::Mover>, Has<paths::Rider>);
 type Moved = (With<Obj>, Or<(Changed<Obj>, Changed<Transform>, Changed<LinearVelocity>, Changed<ChildOf>, Changed<anim::Anim>, Changed<fade::Opacity>, Changed<nav::Agent>)>);
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct Lost<'w, 's> { a: RemovedComponents<'w, 's, LinearVelocity>, b: RemovedComponents<'w, 's, ChildOf>, c: RemovedComponents<'w, 's, anim::Anim>, d: RemovedComponents<'w, 's, fade::Opacity>, e: RemovedComponents<'w, 's, nav::Agent>, f: RemovedComponents<'w, 's, life::Mover> }
@@ -890,7 +943,7 @@ pub struct Lost<'w, 's> { a: RemovedComponents<'w, 's, LinearVelocity>, b: Remov
 /// Atualiza o que os scripts enxergam. So le quem mudou desde o ultimo passo: objeto parado nao custa nada,
 /// e uma cena com milhares deles roda como uma pequena.
 #[allow(clippy::too_many_arguments)] // sistema do Bevy
-pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut gone: ResMut<Gone>, all: Query<Seen>, moved: Query<Entity, Moved>, kids: Query<&Children>, ups: Query<(&Transform, Option<&ChildOf>)>, mut lost: Lost) {
+pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut gone: ResMut<Gone>, all: Query<Seen, Without<pool::Pooled>>, moved: Query<Entity, Moved>, kids: Query<&Children>, ups: Query<(&Transform, Option<&ChildOf>)>, mut lost: Lost) {
     let mut s = sc.shared.lock().unwrap();
     let s = &mut *s;
     s.step += 1;
@@ -911,7 +964,7 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
         t
     };
     for e in todo {
-        let Ok((e, o, t, v, up, an, op, go, car, moves)) = all.get(e) else { continue };
+        let Ok((e, o, t, v, up, an, op, go, car, moves, rides)) = all.get(e) else { continue };
         if !s.objs.contains_key(&o.def.id) { s.objs.insert(o.def.id.clone(), State::default()); }
         let n = s.objs.get_mut(&o.def.id).expect("acabou de entrar");
         let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ);
@@ -921,7 +974,7 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
         n.parent = up.map(|p| pose(p.parent()));
         n.alpha = op.map(|a| a.0);
         // Parado entre dois pontos de um passeio ainda conta como indo.
-        n.going = if moves { Some(true) } else { go.map(|g| g.going()).or(car.map(|c| c.driving())) };
+        n.going = if moves || rides { Some(true) } else { go.map(|g| g.going()).or(car.map(|c| c.driving())) };
         n.walks = go.is_some();
         match (&mut n.anim, an) { (Some(n), Some(a)) => if *n != a.name { n.clone_from(&a.name); }, (n, a) => *n = a.map(|a| a.name.clone()) }
         if n.tags != o.def.tags {
@@ -993,6 +1046,7 @@ pub fn run(world: &mut World) {
     let ended: Vec<(Vec<String>, String)> = { let v = std::mem::take(&mut sh.lock().unwrap().ended); v.into_iter().map(|(id, n)| (groups(world, id), n)).collect() };
 
     let reached = std::mem::take(&mut sh.lock().unwrap().reached);
+    let blocked = std::mem::take(&mut sh.lock().unwrap().blocked);
     let net = sh.lock().unwrap().net.drain();
     let tweens = std::mem::take(&mut sh.lock().unwrap().tween_ended);
 
@@ -1029,6 +1083,7 @@ pub fn run(world: &mut World) {
             match n { Some(n) => call(inst, "on_tween_end", vec![n.clone().into()]), None => call(inst, "on_timeline_end", vec![]) }
         }
         for (id, ok) in &reached { if *id == inst.id && alive(&inst.id) { call(inst, if *ok { "on_arrive" } else { "on_no_path" }, vec![]); } }
+        for (id, by) in &blocked { if *id == inst.id && alive(&inst.id) { call(inst, "on_blocked", vec![by.clone().into()]); } }
         for t in &taps { if *t == inst.id && alive(&inst.id) { call(inst, "on_tap", vec![]); } }
         for ev in &net {
             match ev {
@@ -1057,7 +1112,7 @@ pub fn run(world: &mut World) {
 /// Corpo e collider guardados enquanto a fisica do objeto esta desligada (set_physics).
 #[derive(Component)]
 struct Shelved(Option<RigidBody>, Option<Collider>);
-fn shelve(world: &mut World, e: Entity, on: bool) {
+pub fn shelve(world: &mut World, e: Entity, on: bool) {
     if !on {
         if world.get::<Shelved>(e).is_some() { return; }
         let mut w = world.entity_mut(e);
@@ -1074,12 +1129,20 @@ fn shelve(world: &mut World, e: Entity, on: bool) {
     if let Some(b) = s.0 { w.insert(b); }
 }
 
+/// Tira o objeto da vista dos scripts: foi guardado.
+pub fn forget(world: &mut World, e: Entity) { if let Some(id) = world.get::<Obj>(e).map(|o| o.def.id.clone()) { world.resource_mut::<Gone>().0.push((e, id)); } }
+
 fn apply(world: &mut World) {
     let (cmds, objs) = with(world, |s| { let s = &mut *s; s.maps.retain(|id, _| s.objs.contains_key(id)); (std::mem::take(&mut s.cmds), std::mem::take(&mut s.objs)) });
     for c in cmds {
         let ent = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();
         match c {
             Cmd::Spawn(t, id, p) => spawn::template(world, &t, &id, p),
+            Cmd::Take(id, p) => pool::take(world, &id, p),
+            Cmd::Give(id) => if let Some(e) = ent(world, &id) { pool::give(world, e); },
+            Cmd::Crowd(id, n) => if let Some(e) = ent(world, &id) { pool::set_count(world, e, n); },
+            Cmd::Hold(id, a, b, on) => paths::hold(world, &id, a, b, on),
+            Cmd::Travel(id, net, to, v) => if let Some(e) = ent(world, &id) && !paths::order(world, e, &net, to, v) { with(world, |s| s.reached.push((id, false))); },
             Cmd::Destroy(id) => if let Some(e) = world.resource_mut::<Index>().0.remove(&id) {
                 // Os filhos saem junto; tira tambem do indice.
                 let kids: Vec<Entity> = { let mut q = world.query::<&Children>(); q.query(world).iter_descendants(e).collect() };

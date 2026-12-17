@@ -1,0 +1,7 @@
+{
+  "name": "Rede de caminhos",
+  "bundle_id": "com.forja.testes.caminhos",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "landscape"
+}

@@ -12,7 +12,8 @@ const CORNER: f32 = 7.0;
 pub const GAP: f32 = 7.0;
 
 #[derive(Clone, PartialEq, Debug)]
-pub enum Goal { Point(Vec3), Path(Vec<Vec3>), Chase(String, f32), Flee(String) }
+pub enum Goal { Point(Vec3), Path(Vec<Vec3>), Chase(String, f32), Flee(String), /// A rede de caminhos decide aonde mirar e a que velocidade, a cada passo (paths.rs).
+    Guide(Vec3, f32) }
 
 /// Todo carro tem um; sem `goal` ele obedece ao drive() do script.
 #[derive(Component, Default)]
@@ -33,6 +34,7 @@ pub struct Driver {
     near: bool,
 }
 impl Driver {
+    pub fn guide(&mut self, aim: Vec3, top: f32) { self.goal = Some(Goal::Guide(aim, top)); }
     pub fn driving(&self) -> bool { self.goal.is_some() }
     /// Repetir o mesmo pedido so troca a velocidade: pode ficar em on_update.
     pub fn go(&mut self, goal: Option<Goal>, top: Option<f32>) {
@@ -112,6 +114,7 @@ pub fn steer(mut cars: Query<Cars>, others: Query<(&GlobalTransform, Option<&Lin
                 limit = limit.min((2.0 * stop * (left - 1.0).max(0.0)).sqrt());
                 if left < 2.5 || (left < 6.0 && flat(p - pos).dot(fwd) < 0.0) { done = Some(true); }
             }
+            Goal::Guide(p, v) => (aim, limit) = (p, limit.min(v)),
             Goal::Path(_) => {
                 let n = d.line.len();
                 // Na primeira vez, entra pelo ponto mais perto; depois so anda para a frente.
@@ -176,9 +179,10 @@ pub fn steer(mut cars: Query<Cars>, others: Query<(&GlobalTransform, Option<&Lin
         // Desvia: se o rumo esta bloqueado, o mais parecido que esteja livre. Na frente de tudo fechado, freia.
         let look = flat(aim - pos);
         let walls = !matches!(d.goal, Some(Goal::Path(_)));
+        let guided = matches!(d.goal, Some(Goal::Guide(..)));
         let reach = (5.0 + speed.max(0.0) * 0.8).min(look.length().max(5.0));
         let mut way = look.normalize_or(fwd);
-        if way.dot(fwd) > -0.2 && let Some(first) = clear(&space, &sensors, &bodies, &car, &index, me, target, pos, way, reach, walls) {
+        if !guided && way.dot(fwd) > -0.2 && let Some(first) = clear(&space, &sensors, &bodies, &car, &index, me, target, pos, way, reach, walls) {
             let mut best = (way, first);
             for a in [14.0f32, -14.0, 28.0, -28.0, 45.0, -45.0, 70.0, -70.0] {
                 let dir = Quat::from_rotation_y(a.to_radians()) * look.normalize_or(fwd);

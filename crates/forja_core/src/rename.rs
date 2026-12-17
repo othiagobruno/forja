@@ -16,6 +16,7 @@ pub fn refs(o: &mut GameObject, f: &mut impl FnMut(&mut String)) {
     if let Some(r) = c.camera_rig.as_mut() { for t in r.follow.iter_mut().chain(r.look_at.iter_mut()).chain(r.focus.iter_mut()) { f(t); } }
     if let Some(t) = c.camera_rail.as_mut().and_then(|r| r.look_at.as_mut()) { f(t); }
     if let Some(t) = c.camera_view.as_mut().and_then(|v| v.follow.as_mut()) { f(t); }
+    if let Some(w) = c.crowd.as_mut() { f(&mut w.graph); for t in w.templates.iter_mut().chain(w.around.iter_mut()) { f(t); } }
     if let Some(t) = c.joint.as_mut().and_then(|j| j.to.as_mut()) { f(t); }
     for w in c.vehicle.iter_mut().flat_map(|v| &mut v.wheels) { f(&mut w.object); }
 }
