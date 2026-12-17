@@ -32,7 +32,7 @@ fn main() {
         .add_systems(Startup, (setup, viewport::spawn_camera))
         .add_systems(Update, work)
         .add_systems(EguiPrimaryContextPass, ui);
-    if std::env::var_os("FORJA_EDITOR_TEST").is_some() { app.add_systems(Update, selftest::selftest); }
+    if std::env::var_os("FORJA_EDITOR_TEST").is_some() { app.add_systems(Update, selftest::selftest.after(work)); }
     app.run();
 }
 

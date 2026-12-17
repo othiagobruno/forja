@@ -12,7 +12,7 @@ use bevy::{input::touch::{TouchInput, TouchPhase}, prelude::*, render::view::scr
 use bevy_egui::{PrimaryEguiContext, egui, input::EguiInputEvent};
 use forja_core::{history, ops};
 use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use std::{path::{Path, PathBuf}, time::{Duration, Instant}};
 
 type Res = Result<bool, String>;
 type Run = Box<dyn FnMut(&mut World, &mut Ctx) -> Res + Send + Sync>;
@@ -29,6 +29,12 @@ pub struct Ctx {
     frames: u32,
     /// Bugs conhecidos que o teste viu: nao derrubam o resto, mas saem no fim e no manifest
     warnings: Vec<String>,
+    /// Suite bench: inicio da medida, medidas, tempos de quadro e CPU no inicio da janela de 10 s
+    t0: Option<Instant>,
+    bench: Vec<Value>,
+    samples: Vec<f32>,
+    cpu: Option<(Instant, f64)>,
+    images: bevy::ecs::message::MessageCursor<AssetEvent<Image>>,
 }
 
 #[derive(Default)]
@@ -419,6 +425,177 @@ fn ia() -> Vec<Step> {
     v
 }
 
+// ---- Medidas de docs/TEMPO_REAL.md §2 (suite bench, so quando pedida) ----
+
+/// 4x4 pixels, para trocar a imagem de um material.
+const PNG_VERMELHO: &[u8] = &[137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,4,0,0,0,4,8,2,0,0,0,38,147,9,41,0,0,0,16,73,68,65,84,120,156,99,184,163,161,1,71,12,196,113,0,243,3,18,193,35,211,130,69,0,0,0,0,73,69,78,68,174,66,96,130];
+const PNG_AZUL: &[u8] = &[137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,4,0,0,0,4,8,2,0,0,0,38,147,9,41,0,0,0,16,73,68,65,84,120,156,99,208,8,184,3,71,12,196,113,0,29,146,21,65,199,129,64,56,0,0,0,0,73,69,78,68,174,66,96,130];
+
+fn ms(d: f64) -> f64 { (d * 10.0).round() / 10.0 }
+fn write_bytes(p: &Path, b: &[u8]) -> Result<(), String> {
+    if let Some(d) = p.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
+    std::fs::write(p, b).map_err(|e| format!("gravar {}: {e}", p.display()))
+}
+/// Acorda a janela como um clique faria (o editor parado so redesenha com evento ou a cada 300 ms).
+fn redraw(w: &mut World) { w.write_message(bevy::window::RequestRedraw); }
+/// Uma acao da pessoa: faz, acorda a janela e zera o relogio.
+fn trigger(name: &str, mut f: impl FnMut(&mut Ed, &Path) -> Result<(), String> + Send + Sync + 'static) -> Step {
+    step(name, 1.0, move |w, c| { let root = c.root.clone(); f(&mut w.resource_mut::<Ed>(), &root)?; c.t0 = Some(Instant::now()); redraw(w); Ok(true) })
+}
+/// Tempo ate a condicao valer, conferido depois do `work` do quadro. `awake` mantem a janela acordada
+/// (acao da pessoa); sem ele vale o ritmo real do editor parado (mudanca de fora: IA, disco).
+/// Passou do maximo: anota que nao aconteceu e segue.
+fn measure(name: &'static str, max: f32, awake: bool, f: impl Fn(&mut World, &Path) -> bool + Send + Sync + 'static) -> Step {
+    step(format!("medir {name}"), max + 2.0, move |w, c| {
+        let t = c.t0.map_or(0.0, |t| t.elapsed().as_secs_f64() * 1000.0);
+        let root = c.root.clone();
+        if f(w, &root) { c.bench.push(json!({"medida": name, "ms": ms(t)})); return Ok(true); }
+        if t > max as f64 * 1000.0 { c.bench.push(json!({"medida": name, "ms": null, "nota": format!("nao aconteceu em {max} s")})); return Ok(true); }
+        if awake { redraw(w); }
+        Ok(false)
+    })
+}
+/// Media e p95 do intervalo entre quadros, com a janela sempre acordada.
+fn frame_times(name: &'static str, n: usize) -> Step {
+    step(format!("quadros {name}"), 60.0, move |w, c| {
+        redraw(w);
+        c.samples.push(w.resource::<Time<Real>>().delta_secs() * 1000.0);
+        if c.samples.len() <= n { return Ok(false); }
+        let mut s: Vec<f32> = c.samples.drain(..).skip(1).collect();
+        s.sort_by(f32::total_cmp);
+        let avg = s.iter().sum::<f32>() / s.len() as f32;
+        c.bench.push(json!({"medida": name, "quadro_ms_media": ms(avg as f64), "quadro_ms_p95": ms(s[s.len() * 95 / 100] as f64), "fps": (1000.0 / avg).round()}));
+        Ok(true)
+    })
+}
+fn has_live(w: &mut World, id: &str) -> bool { w.query::<&forja_runtime::Obj>().iter(w).any(|o| o.def.id == id) }
+fn log_has(w: &World, text: &str) -> bool { w.resource::<Ed>().log.iter().any(|l| l.1.contains(text)) }
+/// Segundos de CPU usados por este processo ate agora (ps: "m:ss.cc" ou "h:mm:ss").
+fn cpu_secs() -> Result<f64, String> {
+    let o = std::process::Command::new("ps").args(["-o", "time=", "-p", &std::process::id().to_string()]).output().map_err(|e| e.to_string())?;
+    let t = String::from_utf8_lossy(&o.stdout).trim().to_string();
+    t.split(':').try_fold(0.0, |acc, p| p.trim().parse::<f64>().map(|v| acc * 60.0 + v)).map_err(|_| format!("ps devolveu {t:?}"))
+}
+
+/// Da criacao do app ate o projeto da linha de comando aberto.
+fn app_open() -> Step {
+    step("medir abrir o app com o projeto", 30.0, |w, c| {
+        if w.resource::<Ed>().doc.is_none() { return Ok(false); }
+        let t = w.resource::<Time<Real>>().startup().elapsed().as_secs_f64() * 1000.0;
+        c.bench.push(json!({"medida": "abrir o app com o projeto", "ms": ms(t)}));
+        Ok(true)
+    })
+}
+
+fn bench() -> Vec<Step> {
+    let mut v = vec![act("bench: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }), settle(20)];
+    for _ in 0..5 {
+        v.push(trigger("reabrir o projeto", |ed, root| { ed.doc = None; ed.acts.push(Act::Open(root.to_path_buf())); Ok(()) }));
+        v.push(measure("abrir projeto (ja aberto antes)", 10.0, true, |w, _| w.resource::<Ed>().doc.is_some()));
+        v.push(settle(10));
+        v.push(trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }));
+        v.push(measure("entrar no Jogar", 10.0, true, |w, _| w.resource::<Ed>().mode == Mode::Play && has_live(w, "player")));
+        v.push(settle(30));
+        v.push(trigger("parar", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }));
+        v.push(measure("parar e voltar a editar", 10.0, true, |w, _| w.resource::<Ed>().mode == Mode::Edit));
+        v.push(settle(10));
+    }
+    for i in 0..5 {
+        let id: &'static str = ["torre_b0", "torre_b1", "torre_b2", "torre_b3", "torre_b4"][i];
+        v.push(step("a IA muda a cena pelo MCP", 30.0, move |_, c| {
+            mcp_call(&c.root, "scene_edit", json!({"scene": "main", "upsert": [{"id": id, "position": [i as f32, 3.0, 0.0], "components": {"mesh": {"shape": "box"}}}]}))?;
+            c.t0 = Some(Instant::now());
+            Ok(true)
+        }));
+        v.push(measure("mudanca da IA (MCP) visivel no editor", 5.0, false, move |w, _| has(w.resource::<Ed>(), id)));
+    }
+    // CPU com o editor parado: 10 s sem acordar a janela.
+    v.push(settle(10));
+    v.push(step("medir CPU do editor parado (10 s)", 20.0, |_, c| {
+        let now = cpu_secs()?;
+        match c.cpu {
+            None => { c.cpu = Some((Instant::now(), now)); Ok(false) }
+            Some((t, s0)) if t.elapsed() >= Duration::from_secs(10) => {
+                let pct = (now - s0) / t.elapsed().as_secs_f64() * 100.0;
+                c.bench.push(json!({"medida": "CPU do editor parado", "pct": ms(pct)}));
+                c.cpu = None;
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
+    }));
+    // Com o jogo rodando: script salvo e mudanca da IA chegam?
+    v.extend([
+        trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }),
+        measure("entrar no Jogar", 10.0, true, |w, _| w.resource::<Ed>().mode == Mode::Play),
+        settle(30),
+        step("salvar script com o jogo rodando", 1.0, |_, c| {
+            let f = c.root.join(PLAYER);
+            let t = std::fs::read_to_string(&f).map_err(|e| e.to_string())?;
+            let _ = ORIGINAL.set(t.clone());
+            ops::write(&f, &t.replacen("fn on_update(dt) {", "fn on_update(dt) {\n    log(\"bench-quente\");", 1))?;
+            c.t0 = Some(Instant::now());
+            Ok(true)
+        }),
+        measure("salvar script -> efeito no jogo rodando", 3.0, false, |w, _| log_has(w, "bench-quente")),
+        step("a IA muda a cena com o jogo rodando", 30.0, |_, c| {
+            mcp_call(&c.root, "scene_edit", json!({"scene": "main", "upsert": [{"id": "torre_jogo", "position": [0.0, 3.0, 0.0], "components": {"mesh": {"shape": "box"}}}]}))?;
+            c.t0 = Some(Instant::now());
+            Ok(true)
+        }),
+        measure("mudanca da IA (MCP) visivel no jogo rodando", 3.0, false, |w, _| has_live(w, "torre_jogo")),
+        trigger("parar", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }),
+        measure("parar e voltar a editar", 10.0, true, |w, _| w.resource::<Ed>().mode == Mode::Edit),
+        step("devolver o script", 1.0, |_, c| { ops::write(&c.root.join(PLAYER), ORIGINAL.get().ok_or("sem o original")?)?; Ok(true) }),
+    ]);
+    // Trocar a imagem de um material.
+    v.extend([
+        step("imagem no material", 1.0, |w, c| {
+            write_bytes(&c.root.join("images/bench.png"), PNG_VERMELHO)?;
+            let mut ed = w.resource_mut::<Ed>();
+            ed.edit(|s| if let Some(m) = s.objects.iter_mut().find(|o| o.id == "island_1").and_then(|o| o.components.mesh.as_mut()) { m.texture = Some("images/bench.png".into()); });
+            ed.commit(true);
+            Ok(true)
+        }),
+        settle(60),
+        step("trocar a imagem no disco", 1.0, |w, c| {
+            c.images = w.resource::<Messages<AssetEvent<Image>>>().get_cursor_current();
+            write_bytes(&c.root.join("images/bench.png"), PNG_AZUL)?;
+            c.t0 = Some(Instant::now());
+            Ok(true)
+        }),
+        step("medir trocar imagem -> atualizada", 6.0, |w, c| {
+            let t = c.t0.map_or(0.0, |t| t.elapsed().as_secs_f64() * 1000.0);
+            let msgs = w.resource::<Messages<AssetEvent<Image>>>();
+            if c.images.read(msgs).any(|e| matches!(e, AssetEvent::Modified { .. })) { c.bench.push(json!({"medida": "trocar imagem -> atualizada", "ms": ms(t)})); return Ok(true); }
+            if t > 5000.0 { c.bench.push(json!({"medida": "trocar imagem -> atualizada", "ms": null, "nota": "nao aconteceu em 5 s"})); return Ok(true); }
+            Ok(false)
+        }),
+    ]);
+    // Cena de estresse do forja bench (1500 objetos, 600 corpos, 300 scripts).
+    v.extend([
+        step("gravar a cena de estresse", 5.0, |_, c| {
+            let mut scene = forja_core::bench::scene(forja_core::bench::Stress::default());
+            scene["settings"] = json!({"sky_color": "#8fd0f5"});
+            ops::write(&c.root.join("scenes/estresse.scene.json"), &scene.to_string())?;
+            ops::write(&c.root.join("scripts/spin.rhai"), "fn on_start() { this.t = 0.0; }\nfn on_update(dt) { this.t += dt; set_rotation(this.id, 0, this.t * 90.0, 0); }\n")?;
+            Ok(true)
+        }),
+        settle(5),
+        trigger("abrir a cena de estresse", |ed, _| { ed.acts.push(Act::Scene("estresse".into())); Ok(()) }),
+        measure("abrir a cena de 1500 objetos", 30.0, true, |w, _| w.resource::<Ed>().doc.as_ref().is_some_and(|d| d.name == "estresse")),
+        settle(30),
+        frame_times("editor com 1500 objetos", 120),
+        trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }),
+        measure("entrar no Jogar com 1500 objetos", 30.0, true, |w, _| w.resource::<Ed>().mode == Mode::Play && has_live(w, "body_0")),
+        settle(30),
+        frame_times("jogo com 1500 objetos", 300),
+        trigger("parar", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }),
+        measure("parar com 1500 objetos", 30.0, true, |w, _| w.resource::<Ed>().mode == Mode::Edit),
+    ]);
+    v
+}
+
 fn build_android() -> Vec<Step> {
     let mut v = vec![
         act("gerar APK", |ed, _| { build::start(ed, 0); check(ed.build.run.is_some(), || logs(ed)) }),
@@ -445,11 +622,14 @@ fn suite() -> String { std::env::var("FORJA_EDITOR_SUITE").unwrap_or_else(|_| "f
 fn plan() -> Vec<Step> {
     let suite = suite();
     let has = |s: &str| suite.split(',').any(|x| x.trim() == s || x.trim() == "tudo");
-    let mut v = open_copy();
+    let mut v = vec![];
+    if has("bench") { v.push(app_open()); }
+    v.extend(open_copy());
     if has("fluxo") { v.extend(fluxo()); }
     if has("telas") { v.extend(telas()); }
     if has("codigo") { v.extend(codigo()); }
     if has("ia") { v.extend(ia()); }
+    if suite.split(',').any(|x| x.trim() == "bench") { v.extend(bench()); }
     if has("build") { v.extend(build_android()); }
     if has("telas") { v.extend(inicio()); }
     v
@@ -482,11 +662,12 @@ pub fn selftest(world: &mut World, mut st: Local<State>) {
 }
 
 fn finish(world: &mut World, ctx: &Ctx, report: &[serde_json::Value], fail: Option<String>) {
-    let manifest = json!({"ok": fail.is_none(), "error": fail, "warnings": ctx.warnings, "shots": ctx.shots, "steps": report,
+    let manifest = json!({"ok": fail.is_none(), "error": fail, "warnings": ctx.warnings, "bench": ctx.bench, "shots": ctx.shots, "steps": report,
         "suite": suite()});
     let _ = std::fs::write(ctx.out.join("manifest.json"), serde_json::to_string_pretty(&manifest).unwrap_or_default());
     if let Some(p) = ctx.root.parent().filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("forja-editor-test-"))) { let _ = std::fs::remove_dir_all(p); }
     for w in &ctx.warnings { eprintln!("AVISO: {w}"); }
+    for b in &ctx.bench { println!("MEDIDA {b}"); }
     match fail {
         None => { println!("TESTE OK ({} fotos, {} avisos)", ctx.shots.len(), ctx.warnings.len()); world.write_message(AppExit::Success); }
         // O main ignora o AppExit do run(): sai aqui para o codigo 1 chegar ao script que chamou.
