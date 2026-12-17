@@ -176,6 +176,8 @@ fn telas() -> Vec<Step> {
     v.extend(shot("15-problemas"));
     v.push(act("tirar o problema", |ed, _| { ed.step(true); ed.problems = false; ed.selected = None; Ok(()) }));
     v.push(act("painel IA", |ed, _| { ed.show_ai = true; Ok(()) }));
+    // A janela da IA entra com fade: sem esperar, a foto sai translucida.
+    v.push(settle(40));
     v.extend(shot("16-ia"));
     v.push(act("painel build", |ed, _| { ed.show_ai = false; ed.build.open = true; build::check_env(ed); Ok(()) }));
     v.push(until("checagem do ambiente", 60.0, |ed, _| ed.build.env.is_some()));
