@@ -216,3 +216,33 @@ pub fn empty_state(ui: &mut Ui, glyph: &str, tint: Color32, title: &str, text_: 
         ui.label(egui::RichText::new(text_).size(text::SMALL).color(c::TEXT_MUTED));
     });
 }
+
+/// Bloco de um painel com cabecalho (icone, titulo em secao e, a direita, estado ou acoes) e corpo.
+/// Separa partes que fazem coisas diferentes no mesmo painel, como "Gerar app" e "Modo de teste".
+/// `lead` pinta a borda no azul da marca (a parte ativa, por exemplo o modo de teste ligado).
+pub fn card<R>(ui: &mut Ui, glyph: &str, title: &str, lead: bool, trailing: impl FnOnce(&mut Ui), body: impl FnOnce(&mut Ui) -> R) -> R {
+    egui::Frame::new().fill(c::BG_PANEL).stroke(Stroke::new(1.0, if lead { c::ACCENT } else { c::BORDER_SUBTLE })).corner_radius(radius::MD).inner_margin(space::S12).show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.horizontal(|ui| {
+            ui.set_height(size::CONTROL_MD);
+            ui.label(egui::RichText::new(glyph).family(icons_family()).size(size::ICON + 2.0).color(if lead { c::ACCENT_TEXT } else { c::ICON }));
+            super::fields::section(ui, title);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), trailing);
+        });
+        ui.add_space(space::S8);
+        // Dentro de ui.columns o egui justifica o texto (letras espacadas): o corpo volta ao normal.
+        ui.with_layout(egui::Layout::top_down(egui::Align::Min), body).inner
+    }).inner
+}
+
+/// Estado com bolinha colorida: "Conectado · 42 ms", "Reconectando…", "Parado".
+pub fn status_dot(ui: &mut Ui, t: &str, tone: Tone) -> Response {
+    let g = ui.painter().layout_no_wrap(t.into(), FontId::proportional(text::SMALL), tone.ink());
+    let pad = Vec2::new(space::S8, space::S2 + 1.0);
+    let (rect, r) = ui.allocate_exact_size(Vec2::new(g.size().x + 14.0 + pad.x * 2.0, g.size().y + pad.y * 2.0), Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(rect, CornerRadius::same(radius::FULL), tone.fill());
+    p.circle_filled(egui::pos2(rect.left() + pad.x + 3.5, rect.center().y), 3.5, tone.ink());
+    p.galley(egui::pos2(rect.left() + pad.x + 14.0, rect.center().y - g.size().y / 2.0), g, tone.ink());
+    r
+}

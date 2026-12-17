@@ -147,6 +147,40 @@ mod tests {
         }), &dir.join("picker.png"));
     }
 
+    /// Proposta do painel Gerar app com o Modo de teste separado (pedido do usuario, 17/12): `fotos_do_modo_de_teste`.
+    #[test]
+    fn fotos_do_modo_de_teste() {
+        use super::super::{icons, textos::{build as tb, celular as cel}, widgets::*};
+        let Some(dir) = pasta() else { return };
+        for (nome, ligado) in [("modo-teste-parado", false), ("modo-teste-ligado", true)] {
+            gravar(&foto(1100.0, 230.0, 4, |ui| {
+                egui::Frame::new().inner_margin(12).show(ui, |ui| {
+                    ui.columns(2, |cols| {
+                        card(&mut cols[0], icons::HAMMER, tb::TITULO, false, |_| {}, |ui| {
+                            ui.horizontal(|ui| {
+                                let mut t = 0;
+                                ui.add(Segmented::new(&mut t, &[(icons::ANDROID_LOGO, "APK de Android", ""), (icons::ANDROID_LOGO, "Para a loja (AAB)", ""), (icons::APPLE_LOGO, "iPhone", "")]));
+                                ui.add(Button::primary("Gerar").icon(icons::HAMMER));
+                            });
+                            ui.label(egui::RichText::new("Gera o app final para instalar ou publicar.").size(12.0).color(super::super::tokens::color::TEXT_MUTED));
+                        });
+                        card(&mut cols[1], icons::DEVICE_MOBILE, cel::TITULO, ligado, |ui| { if ligado { status_dot(ui, "Emulador conectado · 42 ms", Tone::Success); } else { status_dot(ui, cel::PARADO, Tone::Neutral); } }, |ui| {
+                            ui.horizontal(|ui| {
+                                if ligado {
+                                    ui.add(Button::new("Reiniciar jogo").icon(icons::ARROW_CLOCKWISE));
+                                    ui.add(Button::new("Parar").icon(icons::STOP).variant(Variant::Ghost));
+                                } else {
+                                    ui.add(Button::new(cel::VER).icon(icons::PLAY));
+                                }
+                            });
+                            ui.label(egui::RichText::new(cel::VER_DICA).size(12.0).color(super::super::tokens::color::TEXT_MUTED));
+                        });
+                    });
+                });
+            }), &dir.join(format!("{nome}.png")));
+        }
+    }
+
     /// Auditoria visual (docs/UI_AUDITORIA.md): a janela inteira em cada tela principal.
     /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_da_janela`
     #[test]

@@ -65,6 +65,8 @@ pub fn show(ui: &mut Ui) {
                 line(ui, "Button de verdade", |ui| { ui.add(Button::new("Desativado").enabled(false)); ui.add(Button::new("Com erro").error(true)); });
                 line(ui, "Kbd", |ui| { for k in ["⌘K", "⌘P", "⇧⌘Z", "F2"] { kbd(ui, k); } });
                 line(ui, "Badge", |ui| { for (i, t) in Tone::ALL.into_iter().enumerate() { badge(ui, [0, 2, 12, 7, 3, 1, 140][i], t); } });
+                line(ui, "Estado", |ui| { status_dot(ui, "Parado", Tone::Neutral); status_dot(ui, "Abrindo…", Tone::Info); status_dot(ui, "Conectado · 42 ms", Tone::Success); status_dot(ui, "Reconectando…", Tone::Warning); });
+                line(ui, "Card", |ui| { ui.allocate_ui(egui::vec2(420.0, 120.0), |ui| card(ui, icons::DEVICE_MOBILE, "Modo de teste", true, |ui| { status_dot(ui, "Conectado · 42 ms", Tone::Success); }, |ui| { ui.horizontal(|ui| { ui.add(Button::new("Reiniciar jogo").icon(icons::ARROW_CLOCKWISE)); ui.add(Button::new("Parar").icon(icons::STOP).variant(Variant::Ghost)); }); })); });
                 line(ui, "Chip", |ui| { for (t, n) in Tone::ALL.into_iter().zip(["molde", "selecionado", "ok", "aviso", "erro", "info", "IA mudou"]) { chip(ui, n, t); } });
                 line(ui, "Ícones", |ui| { for g in [icons::PLAY, icons::PAUSE, icons::STOP, icons::UNDO, icons::REDO, icons::AI, icons::ROTATE_SCREEN, icons::CLOSE] { ui.label(icon(g).size(16.0)); } });
             });
