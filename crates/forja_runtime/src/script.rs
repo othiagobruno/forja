@@ -84,8 +84,8 @@ pub struct Shared {
     pub lang_gen: u64,
     /// Estado da camera de cinema, para camera_info().
     pub cam: rig::Info,
-    /// Fotos tiradas sem nome, para numerar as proximas.
-    photos: u32,
+    /// Fotos da tela tiradas sem nome, para numerar as proximas.
+    shots: u32,
 }
 impl Shared {
     /// 0 a 1, repetivel com a mesma semente (splitmix64).
@@ -575,24 +575,14 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("play_rail", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Rail(id.into()))); Ok(()) });
     f!("stop_rail", |s| -> () { s.cmds.push(Cmd::Camera(rig::Order::RailStop)); Ok(()) });
-    f!("photo_mode", |s, on: bool| -> () { s.cmds.push(Cmd::Camera(rig::Order::Photo(on.then(rig::PhotoSpec::default)))); Ok(()) });
-    f!("photo_mode", |s, on: bool, opts: Map| -> () {
-        // Numero inteiro (distance: 5) vale como decimal.
-        let mut opts = opts;
-        for v in opts.values_mut() { if let Ok(i) = v.as_int() { *v = (i as rhai::FLOAT).into(); } }
-        let spec: rig::PhotoSpec = rhai::serde::from_dynamic(&opts.into()).map_err(|e| format!("photo_mode: {e}"))?;
-        if let Some(t) = &spec.target { s.obj(t)?; }
-        s.cmds.push(Cmd::Camera(rig::Order::Photo(on.then_some(spec))));
-        Ok(())
-    });
-    f!("take_photo", |s| -> String { s.photos += 1; let n = format!("foto_{}", s.photos); take_photo(s, &n) });
-    f!("take_photo", |s, name: &str| -> String { take_photo(s, name) });
+    f!("screenshot", |s| -> String { s.shots += 1; let n = format!("captura_{}", s.shots); screenshot(s, &n) });
+    f!("screenshot", |s, name: &str| -> String { screenshot(s, name) });
     f!("camera_info", |s| -> Map {
         let c = &s.cam;
         Ok(Map::from([("zoom".into(), (if c.zoom > 0.0 { c.zoom } else { 1.0 }).into()), ("shake".into(), c.shake.into()), ("fade".into(), c.fade.into()),
             ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into()),
             ("time_scale".into(), (if c.time_scale > 0.0 { c.time_scale } else { 1.0 }).into()), ("director".into(), c.director.into()),
-            ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into()), ("photo".into(), c.photo.into())]))
+            ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into())]))
     });
     f!("set_visual", |s, name: &str| -> () {
         let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("estilo '{name}' nao existe; use dia, por_do_sol, noite, retro ou neutro"))?;
@@ -1153,13 +1143,13 @@ fn ui_parts(world: &World, e: Entity) -> Vec<Entity> {
     o.iter().flat_map(|x| std::iter::once(x).chain(world.get::<Children>(x).into_iter().flat_map(|c| c.iter()))).collect()
 }
 
-/// Caminho da foto na pasta de fotos (rig::Info.photo_dir), so com letras, numeros, - e _ no nome.
-fn take_photo(s: &mut Shared, name: &str) -> R<String> {
+/// Caminho da foto na pasta de capturas (rig::Info.shot_dir), so com letras, numeros, - e _ no nome.
+fn screenshot(s: &mut Shared, name: &str) -> R<String> {
     let clean: String = name.trim_end_matches(".png").chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
-    if clean.is_empty() { return Err("take_photo: o nome esta vazio".into()); }
-    if s.cam.photo_dir.is_empty() { return Err("take_photo: este jogo nao tem pasta para gravar fotos".into()); }
-    let path = std::path::Path::new(&s.cam.photo_dir).join(format!("{clean}.png"));
-    s.cmds.push(Cmd::Camera(rig::Order::TakePhoto(path.clone())));
+    if clean.is_empty() { return Err("screenshot: o nome esta vazio".into()); }
+    if s.cam.shot_dir.is_empty() { return Err("screenshot: este jogo nao tem pasta para gravar fotos".into()); }
+    let path = std::path::Path::new(&s.cam.shot_dir).join(format!("{clean}.png"));
+    s.cmds.push(Cmd::Camera(rig::Order::Screenshot(path.clone())));
     Ok(path.to_string_lossy().into())
 }
 
