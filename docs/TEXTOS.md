@@ -1128,7 +1128,10 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
 | `campo.burst` | Rajada | quantas saem de uma vez ao ligar |
 | `campo.color_end` | Cor final | a partícula muda de cor até sumir |
-| `campo.hit_ground` | Bate no chão | fase 2; para no chão em vez de atravessar |
+| `campo.hit_ground` | Bate no chão | para no chão em vez de atravessar |
+| `campo.color_mid` | Cor do meio | cor no meio da vida; o fogo vai de branco para laranja e depois vermelho |
+| `campo.turbulence` | Agitação | balanço irregular, como chama e fumaça ao vento |
+| `opcao.soft` | Ponto macio | campo Textura das partículas; os outros valores (smoke, fire, sparks, water) usam os textos dos estilos |
 | `campo.drag` | Freio do ar | a partícula perde velocidade com o tempo |
 | `campo.area` | Área | caixa onde as partículas nascem (x, y, z em metros) |
 | `campo.blend` | Mistura | Somar luz para fogo e faísca; Transparente para fumaça e poeira |

@@ -653,6 +653,10 @@ pub mod campo {
     pub const COLOR_END: &str = "Cor final";
     /// `campo.hit_ground`
     pub const HIT_GROUND: &str = "Bate no chão";
+    /// `campo.color_mid`
+    pub const COLOR_MID: &str = "Cor do meio";
+    /// `campo.turbulence`
+    pub const TURBULENCE: &str = "Agitação";
     /// `campo.drag`
     pub const DRAG: &str = "Freio do ar";
     /// `campo.area`
@@ -1562,6 +1566,8 @@ pub mod opcao {
     pub const EXPLOSION: &str = "Explosão";
     /// `opcao.water`
     pub const WATER: &str = "Água";
+    /// `opcao.soft`
+    pub const SOFT: &str = "Ponto macio";
     /// `opcao.add`
     pub const ADD: &str = "Somar luz";
     /// `opcao.alpha`
@@ -2909,6 +2915,9 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.burst", campo::BURST),
     ("campo.color_end", campo::COLOR_END),
     ("campo.hit_ground", campo::HIT_GROUND),
+    ("campo.color_mid", campo::COLOR_MID),
+    ("campo.turbulence", campo::TURBULENCE),
+    ("opcao.soft", opcao::SOFT),
     ("campo.drag", campo::DRAG),
     ("campo.area", campo::AREA),
     ("campo.blend", campo::BLEND),
