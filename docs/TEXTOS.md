@@ -778,6 +778,9 @@ Modo de teste no emulador Android liberado pelo usuário em 17/12/2026 (dono: Ma
 | `celular.reiniciar` | Reiniciar jogo | botão do Modo de teste; não reinstala nada |
 | `celular.parar` | Parar | encerra o Modo de teste; o emulador continua aberto |
 | `celular.parado` | Modo de teste parado | toast |
+| `celular.fechar_emulador` | Fechar o emulador | depois de Parar |
+| `celular.fechar_emulador.dica` | O emulador gasta CPU do Mac. Feche quando terminar de testar. | |
+| `celular.deixar_aberto` | Deixar aberto | depois de Parar |
 | `celular.abrindo_emulador` | Abrindo o emulador… Pode levar 1 minuto. | |
 | `celular.sem_emulador` | O emulador Android não está instalado. Veja em Preparar o computador. | com botão para `build.ambiente.titulo` |
 | `celular.reiniciar_para_ver` | Esta mudança só aparece no celular depois de reiniciar o jogo. | com o botão `celular.reiniciar`; ex.: Configurações do projeto |
@@ -1072,6 +1075,9 @@ Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câm
 | `campo.dead_zone` | Folga | Câmera; o jogador anda um pouco antes de a câmera mexer |
 | `comp.camera_rig` | Câmera cinema | componente da câmera que segue, olha, treme e faz fade |
 | `campo.smooth` | Suavidade | segundos para a câmera alcançar o alvo; 0 = colada |
+| `campo.behind` | Atrás do alvo | câmera de perseguição: fica atrás e gira junto quando o alvo vira |
+| `campo.turn_smooth` | Curva suave | com Atrás do alvo: segundos para acompanhar a virada; maior = mais atraso na curva |
+| `campo.lean` | Inclina na curva | graus que a câmera tomba na curva, como num carro; 0 = sem balanço |
 | `campo.look_height` | Altura olhar | metros acima do alvo para onde a câmera olha |
 | `campo.look_smooth` | Giro suave | segundos para a câmera virar até o alvo |
 | `campo.fade_in` | Abre do preto | segundos de fade do preto ao abrir a cena |

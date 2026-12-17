@@ -607,6 +607,12 @@ pub mod campo {
     pub const DEAD_ZONE: &str = "Folga";
     /// `campo.smooth`
     pub const SMOOTH: &str = "Suavidade";
+    /// `campo.behind`
+    pub const BEHIND: &str = "Atrás do alvo";
+    /// `campo.turn_smooth`
+    pub const TURN_SMOOTH: &str = "Curva suave";
+    /// `campo.lean`
+    pub const LEAN: &str = "Inclina na curva";
     /// `campo.look_height`
     pub const LOOK_HEIGHT: &str = "Altura olhar";
     /// `campo.look_smooth`
@@ -708,6 +714,12 @@ pub mod celular {
     pub const PARAR: &str = "Parar";
     /// `celular.parado`
     pub const PARADO: &str = "Modo de teste parado";
+    /// `celular.fechar_emulador`
+    pub const FECHAR_EMULADOR: &str = "Fechar o emulador";
+    /// `celular.fechar_emulador.dica`
+    pub const FECHAR_EMULADOR_DICA: &str = "O emulador gasta CPU do Mac. Feche quando terminar de testar.";
+    /// `celular.deixar_aberto`
+    pub const DEIXAR_ABERTO: &str = "Deixar aberto";
     /// `celular.abrindo_emulador`
     pub const ABRINDO_EMULADOR: &str = "Abrindo o emulador… Pode levar 1 minuto.";
     /// `celular.sem_emulador`
@@ -2672,6 +2684,9 @@ pub const TODOS: &[(&str, &str)] = &[
     ("celular.reiniciar", celular::REINICIAR),
     ("celular.parar", celular::PARAR),
     ("celular.parado", celular::PARADO),
+    ("celular.fechar_emulador", celular::FECHAR_EMULADOR),
+    ("celular.fechar_emulador.dica", celular::FECHAR_EMULADOR_DICA),
+    ("celular.deixar_aberto", celular::DEIXAR_ABERTO),
     ("celular.abrindo_emulador", celular::ABRINDO_EMULADOR),
     ("celular.sem_emulador", celular::SEM_EMULADOR),
     ("celular.reiniciar_para_ver", celular::REINICIAR_PARA_VER),
@@ -2910,6 +2925,9 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.dead_zone", campo::DEAD_ZONE),
     ("comp.camera_rig", comp::CAMERA_RIG),
     ("campo.smooth", campo::SMOOTH),
+    ("campo.behind", campo::BEHIND),
+    ("campo.turn_smooth", campo::TURN_SMOOTH),
+    ("campo.lean", campo::LEAN),
     ("campo.look_height", campo::LOOK_HEIGHT),
     ("campo.look_smooth", campo::LOOK_SMOOTH),
     ("campo.fade_in", campo::FADE_IN),
