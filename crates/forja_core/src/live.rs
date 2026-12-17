@@ -11,6 +11,8 @@
 //!   mudou; `null` = campo removido, volta ao padrao; objeto com id novo = criado.
 //! - `remove` leva os ids pedidos. Os filhos vao junto (como em [`ops::remove`]).
 //! - `order` so vem quando a ordem dos objetos mudou: a lista completa de ids, na ordem nova.
+pub mod net;
+
 use crate::{ops, Scene};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

@@ -1,5 +1,5 @@
 //! Operacoes da Forja. A CLI e o MCP chamam exatamente estas funcoes.
-use forja_core::{history, ops, validate::{script_error, syntax_error, validate}, *};
+use forja_core::{history, live, ops, validate::{script_error, syntax_error, validate}, *};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -98,6 +98,9 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
         s.settings = serde_json::from_value(v).map_err(|e| format!("settings: {e}"))?;
     }
     ops::save_scene(root, &e.scene, &s)?;
+    // Tempo real: o editor aberto recebe so o que mudou, sem esperar o disco.
+    let empty = Scene { settings: Default::default(), objects: vec![] };
+    if let Some(c) = live::Change::scene_diff(&e.scene, before.as_ref().unwrap_or(&empty), &s) { live::net::send(root, by, c); }
     let mut out = json!({"created": created, "changed": changed, "removed": removed, "issues": validate(root, &s)});
     record(root, by, history::scene_change(&e.scene, before, &s, &created, &changed, &removed), &mut out);
     Ok(out)
@@ -110,6 +113,7 @@ pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
     let p = ops::inside(root, path)?;
     let before = std::fs::read_to_string(&p).ok();
     ops::write(&p, source)?;
+    if before.as_deref() != Some(source) { live::net::send(root, by, live::Change::Script { path: path.into(), source: source.into() }); }
     let mut out = match script_error(&p) {
         None => {
             let issues: Vec<Value> = forja_core::rhai_lex::check(source).into_iter().map(|(code, line, col, message)| {
@@ -222,5 +226,25 @@ mod tests {
         assert_eq!(seqs, (1..=8).collect::<Vec<_>>(), "cada edicao tem seu numero");
         let s = ops::load_scene(&root, "main").unwrap();
         assert!((0..8).all(|i| s.objects.iter().any(|o| o.id == format!("o{i}"))), "nenhuma edicao se perdeu");
+    }
+
+    /// Com um editor aberto, a edicao da IA chega ao hub dele na hora, so com o que mudou.
+    #[test]
+    fn mcp_edits_reach_the_open_editor() {
+        let root = std::env::temp_dir().join(format!("forja-api-{}-live", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Teste", "com.teste.jogo").unwrap();
+        let hub: &'static live::Hub = Box::leak(Box::default());
+        let rx = hub.subscribe("editor");
+        let _srv = live::net::serve(&root, hub).unwrap();
+        let e: SceneEdit = serde_json::from_value(json!({"scene": "main", "upsert": [{"id": "moeda", "position": [1, 2, 3]}]})).unwrap();
+        scene_edit(&root, "mcp", e).unwrap();
+        let p = rx.recv_timeout(std::time::Duration::from_secs(1)).expect("patch da cena");
+        assert_eq!(p.by, "mcp");
+        assert_eq!(p.change, live::Change::Scene { scene: "main".into(), upsert: vec![json!({"id": "moeda", "position": [1.0, 2.0, 3.0], "components": {}})], remove: vec![], settings: None, order: None });
+        script_write(&root, "mcp", "scripts/a.rhai", "fn on_start() {}\n").unwrap();
+        let p = rx.recv_timeout(std::time::Duration::from_secs(1)).expect("patch do script");
+        assert!(matches!(p.change, live::Change::Script { ref path, .. } if path == "scripts/a.rhai"));
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
