@@ -72,6 +72,8 @@ pub struct Report {
     pub root_motion: Vec<(String, f32)>,
     /// Recebeu meia volta para olhar para -Z
     pub turned: bool,
+    /// Unidade do arquivo de origem em metros (0,01 = centimetros, como no Mixamo); None = o formato nao diz
+    pub source_unit_m: Option<f32>,
     pub warnings: Vec<String>,
     pub ms: u64,
 }
@@ -89,6 +91,7 @@ pub fn to_glb_with(inputs: &[PathBuf], out: &Path, opt: &Options, progress: &dyn
     }
     let n = inputs.len() as f32;
     let mut warnings = vec![];
+    let mut source_unit_m = None;
     let mut model = match kind(first) {
         None => return Err(format!("{}: formato nao suportado; use glb, gltf, fbx, obj ou stl (com o Blender instalado: {})", first.display(), BLENDER_EXTS.join(", "))),
         Some(Kind::Gltf) if inputs.len() == 1 => return copy_gltf(first, out, start),
@@ -103,6 +106,7 @@ pub fn to_glb_with(inputs: &[PathBuf], out: &Path, opt: &Options, progress: &dyn
             }
             progress(0.05, &format!("lendo {}", name(&inputs[base])));
             let scene = fbx::load(&inputs[base], true)?;
+            if kind(&inputs[base]) == Some(Kind::Fbx) { source_unit_m = Some(scene.settings.original_unit_meters as f32); }
             let r = fbx::read(&scene, &inputs[base]);
             warnings.extend(r.warnings);
             let mut model = r.model;
@@ -146,12 +150,17 @@ pub fn to_glb_with(inputs: &[PathBuf], out: &Path, opt: &Options, progress: &dyn
     let bytes = gltf::write(&model);
     write(out, &bytes)?;
     let size = model.size().map(round);
+    // Personagem com esqueleto fora da altura de gente: fica registrado, para conferir se e o modelo ou a escala.
+    if !model.skins.is_empty() && !(1.4..=2.1).contains(&size[1]) {
+        let unit = source_unit_m.map(|u| format!(" (arquivo em {})", if (u - 0.01).abs() < 1e-6 { "centimetros".to_string() } else if (u - 1.0).abs() < 1e-6 { "metros".into() } else { format!("unidades de {u} m") })).unwrap_or_default();
+        warnings.push(format!("personagem com {} m de altura{unit}; gente do Mixamo costuma ter 1,7 a 1,9 m. Se nao for o tamanho do modelo, use scale", size[1].to_string().replace('.', ",")));
+    }
     if size.iter().any(|s| *s > 50.0) { warnings.push(format!("o modelo tem {} m; se ficou grande demais, use scale (0,01 para centimetros, 0,001 para milimetros)", size.iter().fold(0.0f32, |a, b| a.max(*b)))); }
     progress(1.0, "pronto");
     Ok(Report {
         glb: out.into(), meshes: model.meshes.len(), bones: model.skins.iter().map(|s| s.joints.len()).max().unwrap_or(0),
         clips: model.clips.iter().map(|c| (c.name.clone(), round(c.secs()))).collect(), size, bytes: bytes.len() as u64,
-        root_motion, turned, warnings, ms: start.elapsed().as_millis() as u64,
+        root_motion, turned, source_unit_m, warnings, ms: start.elapsed().as_millis() as u64,
     })
 }
 fn round(v: f32) -> f32 { (v * 100.0).round() / 100.0 }
@@ -170,7 +179,7 @@ fn copy_gltf(p: &Path, out: &Path, start: Instant) -> Result<Report, String> {
     let clips = index.as_ref().and_then(|j| j["animations"].as_array().cloned()).unwrap_or_default().iter().enumerate()
         .map(|(i, a)| (a["name"].as_str().map_or_else(|| i.to_string(), Into::into), 0.0)).collect();
     let count = |k: &str| index.as_ref().and_then(|j| j[k].as_array().map(Vec::len)).unwrap_or(0);
-    Ok(Report { glb: out.into(), meshes: count("meshes"), bones: 0, clips, size: [0.0; 3], bytes: std::fs::metadata(out).map(|m| m.len()).unwrap_or(0), root_motion: vec![], turned: false, warnings, ms: start.elapsed().as_millis() as u64 })
+    Ok(Report { glb: out.into(), meshes: count("meshes"), bones: 0, clips, size: [0.0; 3], bytes: std::fs::metadata(out).map(|m| m.len()).unwrap_or(0), root_motion: vec![], turned: false, source_unit_m: None, warnings, ms: start.elapsed().as_millis() as u64 })
 }
 /// Indice JSON de um .glb.
 pub fn glb_index(p: &Path) -> Option<serde_json::Value> {

@@ -19,6 +19,7 @@ fn personagem_mais_animacoes_viram_um_glb() {
         assert_eq!(r.clips.len(), g.clips.len(), "um clipe por arquivo de animacao; a pose T de 1 quadro fica de fora: {:?}", r.clips);
         assert!(r.turned, "personagem olha para -Z");
         assert!((1.0..2.5).contains(&r.size[1]), "altura de gente em metros: {:?}", r.size);
+        assert_eq!(r.source_unit_m, Some(0.01), "Mixamo vem em centimetros");
         if in_place { assert!(r.root_motion.is_empty()); }
     }
     let _ = std::fs::remove_file(out);

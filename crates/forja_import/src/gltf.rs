@@ -65,17 +65,27 @@ impl Model {
         }
     }
     /// Caixa em volta das malhas na pose inicial, em metros: largura, altura e profundidade.
+    /// Malha com esqueleto e medida como aparece no jogo, com os ossos aplicados: a geometria crua pode
+    /// estar em outro lugar (o sapato do Mixamo fica guardado acima da cabeca e o osso o leva ao pe).
     pub fn size(&self) -> [f32; 3] {
         let world = self.world();
         let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
         for (i, n) in self.nodes.iter().enumerate() {
             let Some(m) = n.mesh else { continue };
-            // Malha com esqueleto fica na pose de bind, ja no mundo (o glTF ignora o no dela).
-            let at = if n.skin.is_some() { ident() } else { world[i] };
+            let bones: Vec<[f32; 16]> = n.skin.map(|s| { let s = &self.skins[s]; s.joints.iter().zip(&s.ibm).map(|(j, ibm)| mul(&world[*j], ibm)).collect() }).unwrap_or_default();
             for p in &self.meshes[m].prims {
-                for v in &p.pos {
-                    let w = apply(&at, *v);
-                    for k in 0..3 { lo[k] = lo[k].min(w[k]); hi[k] = hi[k].max(w[k]); }
+                let skinned = !bones.is_empty() && p.joints.len() == p.pos.len();
+                for (k, v) in p.pos.iter().enumerate() {
+                    let w = if skinned {
+                        let mut acc = [0.0; 3];
+                        for (j, wt) in p.joints[k].iter().zip(p.weights[k]) {
+                            let Some(b) = bones.get(*j as usize) else { continue };
+                            let q = apply(b, *v);
+                            for c in 0..3 { acc[c] += q[c] * wt; }
+                        }
+                        acc
+                    } else { apply(&world[i], *v) };
+                    for c in 0..3 { lo[c] = lo[c].min(w[c]); hi[c] = hi[c].max(w[c]); }
                 }
             }
         }
@@ -295,6 +305,23 @@ mod tests {
         assert_eq!(j["accessors"][0]["max"], json!([1.0, 2.0, 0.0]));
         assert_eq!(&b[24 + jl..28 + jl], b"BIN\0");
         assert_eq!(j["buffers"][0]["byteLength"].as_u64().unwrap() as usize, b.len() - 28 - jl);
+    }
+    #[test]
+    fn skinned_size_uses_the_bones() {
+        // Triangulo guardado em y = 10, mas o osso (em y = 0) tem bind em y = 10: no jogo ele fica no chao.
+        let mut m = tri();
+        m.clips.clear();
+        m.nodes[0].t = [0.0; 3];
+        for v in &mut m.meshes[0].prims[0].pos { v[1] += 10.0; }
+        let p = &mut m.meshes[0].prims[0];
+        (p.joints, p.weights) = (vec![[0, 0, 0, 0]; 3], vec![[1.0, 0.0, 0.0, 0.0]; 3]);
+        m.nodes.push(Node::new("osso", None));
+        m.skins.push(Skin { joints: vec![1], ibm: vec![compose([0.0, -10.0, 0.0], [0.0, 0.0, 0.0, 1.0], [1.0; 3])], root: None });
+        m.nodes[0].skin = Some(0);
+        assert_eq!(m.size(), [1.0, 2.0, 0.0]);
+        m.nodes[1].t = [0.0, 0.0, 0.0];
+        let p = &m.meshes[0].prims[0].pos;
+        assert!(p.iter().all(|v| v[1] >= 10.0), "a geometria crua continua longe; so a medida usa os ossos");
     }
     #[test]
     fn size_scale_and_matrices() {
