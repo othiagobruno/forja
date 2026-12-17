@@ -85,7 +85,7 @@ pub struct Style {
     /// Fatias da imagem, em pixels da imagem: [cima, direita, baixo, esquerda]. Os cantos nao esticam
     #[serde(skip_serializing_if = "Option::is_none")]
     pub slices: Option<[f32; 4]>,
-    /// Cor do que enche: a parte cheia de uma barra, a alca da rolagem
+    /// Cor do que enche: a parte cheia de uma barra, a alca da rolagem de uma lista
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fill: Option<String>,
     /// Cor do texto de exemplo de um campo vazio
