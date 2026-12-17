@@ -1,4 +1,4 @@
-//! Material por parte de um modelo (docs/TCR.md item 4, regra do AGENTS.md: peca generica). Cada parte do modelo
+//! Material por parte de um modelo (peca generica, AGENTS.md). Cada parte do modelo
 //! (no ou material do .glb) pode trocar cor, metalico, aspereza, verniz, brilho proprio, transparencia e textura;
 //! o resto continua como veio do arquivo. Serve para carro, personagem, porta, placa, qualquer jogo.
 //! O mesmo formato serve para a biblioteca de materiais em dados (MATERIAIS.md): um material e um `MaterialSpec`.

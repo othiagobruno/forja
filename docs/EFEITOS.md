@@ -134,34 +134,35 @@ Conclusão: no M5 Max, sombra, MSAA e bloom pesam pouco: alta → média tira ~0
 cascata quase não custa. FXAA no lugar do MSAA custa o mesmo que o MSAA (testado), então a média fica sem
 suavizar bordas. O grosso do quadro é CPU: scripts, física, extração e egui (André e Dev Senior).
 
-## Pintura de carro, TCR item 4a (Júlio), 17/12
+## Material por parte do modelo, TCR item 4 (Júlio), 17/12
 
-Componente `paint` no objeto do modelo (ou de uma malha simples, que vira lataria). Ele troca os materiais do modelo
-pelo papel de cada um, achado pelo nome do material ou da peça (pt ou en, sem ligar para acento):
-`tinta`/`paint`/`body` é lataria, `vidro`/`glass`, `farol`/`headlight`, `lanterna`/`taillight`.
+Peça genérica (AGENTS.md). Substitui o `paint` de carro, que saiu da engine. Componente `materials` no objeto
+de um modelo ou de uma forma: a chave é o nome do nó ou do material no .glb (sem ligar para maiúscula e acento),
+e `"*"` vale para todas as partes (numa forma simples, só existe `"*"`). Não há nenhuma lista de nomes fixos na
+engine. Cada parte recebe um `MaterialSpec` (`forja_core::material`), com campos opcionais: `color`,
+`metallic`, `roughness`, `clearcoat`, `clearcoat_roughness`, `emissive`, `emissive_color`, `opacity`, `texture`
+e `unlit`. O campo vazio fica como veio do modelo, e a parte pelo nome vale por cima do `"*"`. A biblioteca de
+materiais da MATERIAIS.md (Caio) usa o mesmo formato.
 
-- **Lataria:** cor, `metallic`, `roughness` e verniz (`clearcoat`, a camada de brilho do Bevy).
-- **Cor por peça:** `parts: {"capo": "#111111"}`, pelo nome da peça (nó do .glb) ou do material.
-- **Insulfilm:** `tint` de 0 (claro) a 1 (preto); o vidro fica transparente na medida.
-- **Faróis e lanternas:** `lights` acende o brilho; na média e na alta, um facho (spot sem sombra) ilumina a rua.
-- **Neon:** `neon: "#00e0ff"` põe uma faixa que brilha embaixo da lataria e, fora da baixa, uma luz no chão.
-- **Script:** `set_paint(id, cor)`, `set_paint(id, #{...})`, `set_part_color`, `set_tint`, `set_headlights`, `set_neon`.
+- **Script:** `set_material(id, parte, #{...})` junta os campos e `reset_material(id, parte)` volta ao original.
   Troca na hora, sem recarregar o modelo.
-- **LEVE:** só trabalha quando a pintura muda ou o modelo termina de carregar. Carros com a mesma pintura
-  dividem os materiais (o motor desenha os iguais de uma vez).
-- **Ainda não (4b, depois do shader próprio do item 5):** perolado com flakes, livery por máscara e adesivos.
+- **Luzes:** são componentes normais (objeto filho com `light`); o script liga com `tween(id, "intensity", ...)`.
+- **LEVE:** só trabalha quando o componente muda ou o modelo termina de carregar. Partes com a mesma origem e
+  os mesmos campos dividem o material.
+- **Depois (item 5, shader do projeto):** máscara de cor e camadas de imagem por cima do material.
 
-Prova: `projects/garagem` (carro de teste gerado por `gerar.py`, sem arte do TCR). Cena `main`: o script troca as
-6 pinturas em 4,5 s (fotos `docs/img/efeitos/pintura_1.jpg` a `pintura_6.jpg`). Cenas `frota` (30 carros,
-6 pinturas) e `frota_sem` (os mesmos 30 sem `paint`) medem o custo.
+Prova neutra: `testes/materiais`, uma luminária gerada por `gerar.py` (base, haste, cúpula, lâmpada, vidro).
+A cena `main` troca 6 aparências em 4,5 s (foto `docs/img/efeitos/materiais_partes.jpg`). As cenas `muitos`
+(30 luminárias com materiais, 10 com luz acesa) e `muitos_sem` (as mesmas, sem materiais nem luzes) medem o custo.
+O teste `material::tests` roda `set_material` e `reset_material` no `forja run`, sem erros.
 
-| 30 carros, debug, qualidade alta, 300 quadros, 3 rodadas | Média por quadro | p95 |
+| 30 luminárias, debug, qualidade alta, 300 quadros, mediana de 5 rodadas (Mac com carga 18) | Média | Mediana |
 |---|---|---|
-| Sem pintura | 1,58 a 1,69 ms | 2,02 a 2,16 ms |
-| Com pintura (6 pinturas, 5 faróis com facho, 5 neons) | 1,57 a 1,67 ms | 1,95 a 2,10 ms |
+| Sem materiais | 1,38 ms | 1,38 ms |
+| Com materiais e 10 luzes | 1,55 ms | 1,30 ms |
 
-Diferença dentro da variação da medida: bem abaixo da meta de +1 ms. A medida em release fica para quando o
-Mac estiver com menos builds rodando.
+A diferença fica abaixo de 0,2 ms e dentro do ruído, longe da meta de +1 ms. A medida em release fica para
+quando o Mac estiver com menos builds rodando.
 
 ## Partículas, rodada 2 (Sabrina), 17/12
 Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
