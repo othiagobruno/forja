@@ -30,16 +30,23 @@ fn line(ui: &mut egui::Ui, l: Level, msg: &str, link: bool) -> egui::Response {
     if link { r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text("Abrir o script nesta linha") } else { r }
 }
 
+/// "data/itens.json, linha 12: mensagem. Conserto: ..." (sem conserto, so a mensagem).
+pub fn data_line(i: &forja_core::data::Issue) -> String {
+    let fix = if i.fix.is_empty() { String::new() } else { format!(" {} {}", tp::CONSERTO.get(), i.fix) };
+    format!("{}: {}.{fix}", tp::ARQUIVO_LINHA.get().replace("{arquivo}", &i.file).replace("{linha}", &i.line.to_string()), i.message.trim_end_matches('.'))
+}
+
 pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
     // Sem projeto aberto (tela inicial) o painel ainda aparece: lista vazia, sem pânico.
     let issues = ed.doc.as_ref().map(|d| d.issues.clone()).unwrap_or_default();
-    let errors = issues.iter().filter(|i| i.level == "error").count();
+    let dados = ed.doc.as_ref().map(|d| d.data_issues.clone()).unwrap_or_default();
+    let errors = issues.iter().filter(|i| i.level == "error").count() + dados.iter().filter(|i| i.level == "error").count();
     ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
     ui.horizontal(|ui| {
         ui.set_height(size::TAB_BAR);
         let (log, probs, build) = (!ed.problems && !ed.build.open, ed.problems && !ed.build.open, ed.build.open);
         if tab(ui, Some(ph::TERMINAL_WINDOW), tx::TITULO.get(), None, log).clicked() { ed.problems = false; ed.build.open = false; }
-        if tab(ui, Some(ph::WARNING_CIRCLE), tp::TITULO.get(), Some((issues.len(), if errors > 0 { Tone::Danger } else { Tone::Warning })), probs).clicked() { ed.problems = true; ed.build.open = false; }
+        if tab(ui, Some(ph::WARNING_CIRCLE), tp::TITULO.get(), Some((issues.len() + dados.len(), if errors > 0 { Tone::Danger } else { Tone::Warning })), probs).clicked() { ed.problems = true; ed.build.open = false; }
         if tab(ui, Some(ph::HAMMER), tb::TITULO.get(), None, build).clicked() { ed.build.open = true; }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| if log && !ed.log.is_empty() && ui.add(icon_button(ph::TRASH, tx::LIMPAR.get())).clicked() { ed.log.clear(); });
     });
@@ -52,12 +59,17 @@ pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
     let mut open: Option<(String, usize)> = None;
     egui::ScrollArea::vertical().auto_shrink([false, false]).stick_to_bottom(!ed.problems).show(ui, |ui| {
         if ed.problems {
-            if issues.is_empty() { return empty_state(ui, ph::CHECK_CIRCLE, c::SUCCESS, tp::NENHUM.get(), tp::VAZIO_TEXTO.get()); }
+            if issues.is_empty() && dados.is_empty() { return empty_state(ui, ph::CHECK_CIRCLE, c::SUCCESS, tp::NENHUM.get(), tp::VAZIO_TEXTO.get()); }
             for i in issues {
                 let t = format!("{}{}. Conserto: {}", if i.object.is_empty() { String::new() } else { format!("{}: ", i.object) }, i.message, i.fix);
                 let link = super::code::error_link(&i.message);
                 let r = line(ui, if i.level == "error" { Level::Error } else { Level::Warn }, &t, link.is_some() || !i.object.is_empty());
                 if r.clicked() { if let Some(l) = link { open = Some(l); } else if !i.object.is_empty() { ed.selected = Some(i.object.clone()); } }
+            }
+            // Dados do jogo (data/*.json): arquivo e linha; o clique abre o arquivo nessa linha.
+            for i in dados {
+                let t = data_line(&i);
+                if line(ui, if i.level == "error" { Level::Error } else { Level::Warn }, &t, true).on_hover_text(tp::ABRIR_DADOS.get()).clicked() { open = Some((i.file.clone(), i.line.max(1))); }
             }
         } else {
             if ed.log.is_empty() { return empty_state(ui, ph::TERMINAL_WINDOW, c::ICON, tx::VAZIO_TITULO.get(), tx::VAZIO_TEXTO.get()); }
@@ -70,3 +82,76 @@ pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
     if let Some((path, line)) = open { super::code::open_at(ed, &path, line); }
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::doc::Doc;
+    use bevy_egui::egui::{Event, PointerButton, RawInput, Rect, pos2, vec2};
+
+    fn copiar(de: &std::path::Path, para: &std::path::Path) {
+        std::fs::create_dir_all(para).unwrap();
+        for e in std::fs::read_dir(de).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() { copiar(&p, &para.join(e.file_name())); } else { std::fs::copy(&p, para.join(e.file_name())).unwrap(); }
+        }
+    }
+
+    /// Prova do Caio (testes/dados): um "grupo" trocado por um id que nao existe aparece em Problemas com o
+    /// arquivo e a linha, e o clique abre data/itens.json nessa linha.
+    #[test]
+    fn erro_nos_dados_aparece_com_arquivo_e_linha() {
+        let root = std::env::temp_dir().join(format!("forja-dados-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        copiar(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/dados"), &root);
+        let itens = root.join("data/itens.json");
+        let t = std::fs::read_to_string(&itens).unwrap().replacen("\"grupo\": \"medio\"", "\"grupo\": \"medoi\"", 1);
+        std::fs::write(&itens, t).unwrap();
+        let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&root, None).unwrap()), ..Default::default() };
+        for _ in 0..300 {
+            ed.doc.as_mut().unwrap().checked();
+            if !ed.doc.as_ref().unwrap().data_issues.is_empty() { break; }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let d = ed.doc.as_ref().unwrap();
+        assert!(d.issues.iter().all(|i| i.level != "error"), "a cena de teste esta certa: {:?}", d.issues);
+        let i = d.data_issues.iter().find(|i| i.message.contains("medoi")).unwrap_or_else(|| panic!("o erro nao apareceu: {:?}", d.data_issues));
+        assert_eq!((i.file.as_str(), i.line), ("data/itens.json", 3));
+        let texto = data_line(i);
+        assert!(texto.starts_with("data/itens.json, linha 3: "), "{texto}");
+        // Robo do egui: aba Problemas, clique na linha do erro dos dados.
+        ed.problems = true;
+        let antes = d.issues.len();
+        // Com as fontes do editor: outro teste (fotos) pode ja ter ligado a familia de icones.
+        let ctx = egui::Context::default();
+        crate::theme::apply(&ctx);
+        let quadro = |ed: &mut Ed, ev: Vec<Event>| {
+            let input = RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 300.0))), events: ev, ..Default::default() };
+            ctx.run_ui(input, |ui| console(ui, ed)).textures_delta.clear();
+        };
+        quadro(&mut ed, vec![]);
+        quadro(&mut ed, vec![]);
+        let y = size::TAB_BAR + 1.0 + space::S4 + 22.0 * antes as f32 + 11.0;
+        let p = pos2(200.0, y);
+        quadro(&mut ed, vec![Event::PointerMoved(p)]);
+        quadro(&mut ed, vec![Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: true, modifiers: Default::default() }, Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
+        let c = ed.code.iter().find(|c| c.path == "data/itens.json").expect("o clique abre o arquivo");
+        assert_eq!(c.goto, Some(3));
+        assert!(c.error.is_none(), "JSON certo nao mostra erro de script: {:?}", c.error);
+        // Foto (FORJA_FOTOS): a aba Problemas com o erro dos dados.
+        if let Some(dir) = crate::ds::foto::pasta() {
+            let img = crate::ds::foto::foto(900.0, 160.0, 3, |ui| console(ui, &mut ed));
+            crate::ds::foto::gravar(&img, &dir.join("problemas-dados.png"));
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn json_e_conferido_como_json() {
+        assert!(super::super::code::text_error("data/a.json", "[1, 2]").is_none());
+        let e = super::super::code::text_error("data/a.json", "[1,\n 2,,]").unwrap();
+        assert!(e.contains("line 2"), "{e}");
+        assert!(super::super::code::text_error("images/a.txt", "qualquer coisa {").is_none());
+        assert!(super::super::code::text_error("scripts/a.rhai", "fn x( {").is_some());
+    }
+}
