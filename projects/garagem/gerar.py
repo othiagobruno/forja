@@ -105,8 +105,9 @@ def car(path):
                   "pneu": ((14, 14, 15), 0, .9, 0), "aro": ((190, 192, 198), 1, .25, 0)})
 
 
-def obj(id, pos=None, rot=None, **comp):
+def obj(id, pos=None, rot=None, parent=None, **comp):
     o = {"id": id, "components": comp}
+    if parent: o["parent"] = parent
     if pos: o["position"] = pos
     if rot: o["rotation"] = rot
     return o
@@ -121,33 +122,53 @@ NIGHT = {"sky_color": "#0b0f1a", "ambient_color": "#8090b0", "ambient_brightness
 DAY = {"sky_color": "#9cc4e8", "ambient_color": "#ffffff", "ambient_brightness": 500}
 
 
+def paint(color, metallic=.5, roughness=.4, clearcoat=1.0):
+    """Pintura de carro = material generico na parte "tinta" do modelo."""
+    return {"color": color, "metallic": metallic, "roughness": roughness, "clearcoat": clearcoat, "clearcoat_roughness": .06}
+
+
+def lights(car, on):
+    """Farol: brilho nos materiais farol/lanterna e um spot normal preso ao carro (sem sombra)."""
+    return [obj(f"{car}_farol", [0, .68, -2.3], [-7, 0, 0], car, light={"kind": "spot", "intensity": 400000 if on else 0, "range": 30, "angle": 60, "color": "#fff2dc", "shadows": False})]
+
+
+def neon(car, color, on):
+    """Neon: uma placa fina que brilha embaixo da lataria e uma luz normal no chao."""
+    return [obj(f"{car}_neon", [0, .27, 0], None, car, mesh={"shape": "box", "size": [1.44, .025, 3.44], "color": color, "emissive": 6}),
+            obj(f"{car}_neon_luz", [0, .2, 0], None, car, light={"kind": "point", "intensity": 80000 if on else 0, "range": 3.9, "color": color, "shadows": False})]
+
+
 def main():
     car(os.path.join(HERE, "models", "carro.glb"))
     floor = obj("chao", [0, 0, 0], mesh={"shape": "plane", "size": [40, 1, 40], "color": "#3a3c40", "roughness": .35, "metallic": .1})
-    # Garagem: carro girando devagar sob tres lampadas, e o script troca as 6 pinturas.
+    # Garagem: o script do projeto (scripts/pinturas.rhai) troca 6 pinturas usando so pecas genericas.
     scene("main", [
         floor,
         obj("parede", [0, 3, 6], mesh={"shape": "box", "size": [20, 6, .2], "color": "#22252b"}),
-        obj("carro", [0, 0, 0], [0, -25, 0], model={"path": "models/carro.glb"}, paint={"color": "#b01818"}, script={"path": "scripts/pinturas.rhai"}),
+        obj("carro", [0, 0, 0], [0, -25, 0], model={"path": "models/carro.glb"}, materials={"tinta": paint("#b01818")}, script={"path": "scripts/pinturas.rhai"}),
+        *lights("carro", False), *neon("carro", "#00e0ff", False),
         obj("sol", None, [-35, 150, 0], light={"kind": "directional", "intensity": 5000, "color": "#fff4e8", "shadows": True}),
         obj("luz_e", [-2, 4, -3], light={"kind": "point", "intensity": 400000, "range": 14, "color": "#ffe8cc"}),
         obj("luz_d", [3.5, 3.5, 1], light={"kind": "point", "intensity": 250000, "range": 14, "color": "#cce0ff"}),
         obj("camera", [4.6, 2.1, -5.4], [-12, 140, 0], camera={"fov": 45}, visual={}),
     ], NIGHT)
-    # Frota: 30 carros, 6 pinturas, para medir o custo (forja run com e sem paint).
-    cars = []
-    paints = [{"color": "#b01818"}, {"color": "#1f4fd8", "metallic": .9, "roughness": .3}, {"color": "#f2f2ee", "parts": {"capo": "#111111", "teto": "#111111"}},
-              {"color": "#2a2a2c", "clearcoat": 0, "roughness": .8, "tint": .9}, {"color": "#f0c020", "lights": True}, {"color": "#7a20c0", "neon": "#00e0ff", "lights": True}]
+    # Frota: 30 carros, 6 pinturas, para medir o custo (forja run com e sem materiais e luzes).
+    looks = [{"tinta": paint("#b01818")}, {"tinta": paint("#1f4fd8", .9, .3)},
+             {"tinta": paint("#f2f2ee", .2, .35), "capo": {"color": "#111111"}, "teto": {"color": "#111111"}},
+             {"tinta": paint("#2a2a2c", 0, .85, 0), "vidro": {"color": "#050608", "opacity": .95}},
+             {"tinta": paint("#f0c020", .3, .35), "farol": {"emissive": 14}, "lanterna": {"emissive": 5}},
+             {"tinta": paint("#7a20c0"), "farol": {"emissive": 14}, "lanterna": {"emissive": 5}}]
+    cars, extras = [], []
     for i in range(30):
-        x, z = (i % 6) * 3.2 - 8, (i // 6) * 5.5 - 11
-        cars.append(obj(f"c{i}", [x, 0, z], [0, 20 * (i % 3), 0], model={"path": "models/carro.glb"}, paint=paints[i % 6]))
-    scene("frota", [floor, *cars,
-                    obj("sol", None, [-40, 135, 0], light={"kind": "directional", "intensity": 9000, "shadows": True}),
-                    obj("camera", [0, 14, 16], [-38, 0, 0], camera={"fov": 55}, visual={"preset": "dia"})], DAY)
-    # A mesma frota sem pintura: a base da medida.
-    scene("frota_sem", [floor, *[{**c, "components": {"model": c["components"]["model"]}} for c in cars],
-                        obj("sol", None, [-40, 135, 0], light={"kind": "directional", "intensity": 9000, "shadows": True}),
-                        obj("camera", [0, 14, 16], [-38, 0, 0], camera={"fov": 55}, visual={"preset": "dia"})], DAY)
+        x, z, id = (i % 6) * 3.2 - 8, (i // 6) * 5.5 - 11, f"c{i}"
+        cars.append(obj(id, [x, 0, z], [0, 20 * (i % 3), 0], model={"path": "models/carro.glb"}, materials=looks[i % 6]))
+        if i % 6 >= 4: extras += lights(id, True)
+        if i % 6 == 5: extras += neon(id, "#00e0ff", True)
+    sun = obj("sol", None, [-40, 135, 0], light={"kind": "directional", "intensity": 9000, "shadows": True})
+    cam = obj("camera", [0, 14, 16], [-38, 0, 0], camera={"fov": 55}, visual={"preset": "dia"})
+    scene("frota", [floor, *cars, *extras, sun, cam], DAY)
+    # A mesma frota sem materiais nem luzes: a base da medida.
+    scene("frota_sem", [floor, *[{**c, "components": {"model": c["components"]["model"]}} for c in cars], sun, cam], DAY)
 
 
 main()

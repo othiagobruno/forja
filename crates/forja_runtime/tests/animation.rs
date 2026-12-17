@@ -113,3 +113,15 @@ fn characters_animate_while_walking_and_riding() {
         "(position(\"a\").z + 9.0).abs() < 1.0 && (position(\"a\").x + 3.0).abs() < 0.6", "(position(\"carro\").z + 40.0).abs() < 4.0", "position(\"carona\").x == 0 && position(\"carona\").z == 0"], vec![], vec![60, 120, 590]);
     assert_eq!(o.report["ok"], true, "{:#}", o.report);
 }
+
+/// Parte do modelo pelo nome: gira, desloca, some e volta; nome errado lista as certas.
+#[test]
+fn a_part_of_the_model_moves_by_name() {
+    let names: Vec<String> = { let b = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados/robo.glb")).unwrap(); let n = u32::from_le_bytes(b[12..16].try_into().unwrap()) as usize;
+        let j: Value = serde_json::from_slice(&b[20..20 + n]).unwrap(); j["nodes"].as_array().unwrap().iter().filter_map(|x| x["name"].as_str().map(String::from)).collect() };
+    let part = names.last().unwrap();
+    let o = run("parte", 60, robot(json!({})), &format!("fn on_start() {{ set_part(\"a\", \"{part}\", #{{rotation: [0, 0, 90], position: [0, 0.3, 0], secs: 0.3}}); }}"), &[], vec![], vec![50]);
+    assert_eq!(o.report["errors"], json!([]), "{:#}", o.report["errors"]);
+    let o = run("parte_errada", 60, robot(json!({})), "fn on_start() { set_part(\"a\", \"porta\", #{rotation: [0, 60, 0]}); }", &[], vec![], vec![]);
+    assert!(o.report["errors"][0].as_str().unwrap().contains(part.as_str()), "{:#}", o.report["errors"]);
+}

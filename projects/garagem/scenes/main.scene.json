@@ -51,8 +51,14 @@
     "model": {
      "path": "models/carro.glb"
     },
-    "paint": {
-     "color": "#b01818"
+    "materials": {
+     "tinta": {
+      "color": "#b01818",
+      "metallic": 0.5,
+      "roughness": 0.4,
+      "clearcoat": 1.0,
+      "clearcoat_roughness": 0.06
+     }
     },
     "script": {
      "path": "scripts/pinturas.rhai"
@@ -66,6 +72,69 @@
    "rotation": [
     0,
     -25,
+    0
+   ]
+  },
+  {
+   "id": "carro_farol",
+   "components": {
+    "light": {
+     "kind": "spot",
+     "intensity": 0,
+     "range": 30,
+     "angle": 60,
+     "color": "#fff2dc",
+     "shadows": false
+    }
+   },
+   "parent": "carro",
+   "position": [
+    0,
+    0.68,
+    -2.3
+   ],
+   "rotation": [
+    -7,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "carro_neon",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.44,
+      0.025,
+      3.44
+     ],
+     "color": "#00e0ff",
+     "emissive": 6
+    }
+   },
+   "parent": "carro",
+   "position": [
+    0,
+    0.27,
+    0
+   ]
+  },
+  {
+   "id": "carro_neon_luz",
+   "components": {
+    "light": {
+     "kind": "point",
+     "intensity": 0,
+     "range": 3.9,
+     "color": "#00e0ff",
+     "shadows": false
+    }
+   },
+   "parent": "carro",
+   "position": [
+    0,
+    0.2,
     0
    ]
   },

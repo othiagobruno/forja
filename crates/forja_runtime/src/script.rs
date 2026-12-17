@@ -25,11 +25,11 @@ struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, core::ParticlePreset), SetEmitter(String, core::ParticlePreset), EmitterOn(String, bool), Wind(Vec3), Sound(String, f32), SoundVolume(f32),
-    Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
+    Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
     Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
-    Paint(String, serde_json::Value),
+    Material(String, String, Option<serde_json::Value>),
 }
 /// Mapa por nome com conta rapida: e consultado varias vezes por objeto a cada passo.
 type Fast<T> = std::collections::HashMap<String, T, bevy::platform::hash::FixedHasher>;
@@ -84,6 +84,8 @@ pub struct Shared {
     pub lang_gen: u64,
     /// Estado da camera de cinema, para camera_info().
     pub cam: rig::Info,
+    /// Fotos tiradas sem nome, para numerar as proximas.
+    photos: u32,
 }
 impl Shared {
     /// 0 a 1, repetivel com a mesma semente (splitmix64).
@@ -98,13 +100,6 @@ impl Shared {
         let o = self.objs.get_mut(id).ok_or_else(|| format!("objeto '{id}' nao existe"))?;
         if !std::mem::replace(&mut o.used, true) && let Some(e) = o.entity { self.used.push(e); }
         Ok(o)
-    }
-    /// Confere a mudanca de pintura agora, para o erro sair na linha do script, e aplica no fim do passo.
-    fn paint(&mut self, id: &str, patch: serde_json::Value) -> R<()> {
-        self.obj(id)?;
-        crate::paint::merge(&core::Paint::default(), &patch)?;
-        self.cmds.push(Cmd::Paint(id.into(), patch));
-        Ok(())
     }
     fn drop_obj(&mut self, id: &str) -> bool {
         let Some(o) = self.objs.remove(id) else { return false };
@@ -337,12 +332,6 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("drive", |s, id: &str, throttle: Dynamic, steer: Dynamic, brake: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Drive(id.into(), v3(&throttle, &steer, &brake)?)); Ok(()) });
     // Acerto do carro com o jogo rodando. Confere na hora, para o erro sair na linha certa do script.
     macro_rules! car { ($s:ident, $id:expr, $read:expr) => {{ $s.obj($id)?; ray::with_world(|w| ent_of(w, $id).and_then(|e| w.get::<vehicle::Vehicle>(e)).map($read)).flatten().ok_or_else(|| format!("'{}' nao e um carro: falta o vehicle com rodas", $id))? }}; }
-    f!("handbrake", |s, id: &str, force: Dynamic| -> () { car!(s, id, |_| ()); let v = num(&force)?.clamp(0.0, 1.0); s.cmds.push(Cmd::Car(id.into(), Box::new(move |c| c.handbrake = v))); Ok(()) });
-    f!("nitro", |s, id: &str, on: bool| -> () {
-        if car!(s, id, |c| c.def.nitro_boost) <= 0.0 { return Err(format!("'{id}' nao tem nitro: ponha nitro_boost no vehicle (0.6 = 60% mais forca)").into()); }
-        s.cmds.push(Cmd::Car(id.into(), Box::new(move |c| c.nitro = on))); Ok(())
-    });
-    f!("refill_nitro", |s, id: &str, v: Dynamic| -> () { car!(s, id, |_| ()); let v = num(&v)?.clamp(0.0, 1.0); s.cmds.push(Cmd::Car(id.into(), Box::new(move |c| c.tank = v))); Ok(()) });
     f!("set_wheel", |s, id: &str, which: &str, opts: Map| -> () {
         let ids = car!(s, id, |c| c.pick(which).into_iter().map(|i| (i, c.wheel_id(i).to_string())).collect::<Vec<_>>());
         if ids.is_empty() { return Err(format!("'{id}' nao tem a roda '{which}'; use todas, frente, tras, esquerda, direita ou o id dela").into()); }
@@ -350,9 +339,9 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         for (k, v) in &opts {
             match k.as_str() {
                 "radius" => f.radius = Some(num(v)?), "width" => f.width = Some(num(v)?), "camber" => f.camber = Some(num(v)?),
-                "offset" => f.offset = Some(num(v)?), "air" => f.air = Some(num(v)?),
+                "offset" => f.offset = Some(num(v)?), "pressure" => f.pressure = Some(num(v)?), "grip" => f.grip = Some(num(v)?), "brake" => f.brake = Some(num(v)?),
                 "model" => for (_, w) in &ids { s.cmds.push(Cmd::Model(w.clone(), v.to_string())); },
-                _ => return Err(format!("opcao '{k}' nao existe; use radius, width, camber, offset, air e model").into()),
+                _ => return Err(format!("opcao '{k}' nao existe; use radius, width, camber, offset, pressure, grip, brake e model").into()),
             }
         }
         s.cmds.push(Cmd::Car(id.into(), Box::new(move |c| for (i, _) in ids { c.fit(i, &f); })));
@@ -372,9 +361,32 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         })));
         Ok(())
     });
-    f!("car_info", |s, id: &str| -> Map {
-        let (r, g, d, n, w, a, t) = car!(s, id, |c| (c.rpm, c.gear, c.drift, c.tank, c.contacts, c.air(), c.throttle));
-        Ok(Map::from([("rpm".into(), r.into()), ("gear".into(), (g as rhai::INT).into()), ("drift".into(), d.into()), ("nitro".into(), n.into()), ("wheels".into(), (w as rhai::INT).into()), ("air".into(), a.into()), ("throttle".into(), t.into())]))
+    f!("vehicle_info", |s, id: &str| -> Map {
+        let (r, g, d, w, p, t) = car!(s, id, |c| (c.rpm, c.gear, c.slip, c.contacts, c.pressure(), c.throttle));
+        Ok(Map::from([("rpm".into(), r.into()), ("gear".into(), (g as rhai::INT).into()), ("slip".into(), d.into()), ("wheels".into(), (w as rhai::INT).into()), ("pressure".into(), p.into()), ("throttle".into(), t.into())]))
+    });
+    f!("impulse_at", |s, id: &str, at: Dynamic, j: Dynamic| -> () { s.obj(id)?; let (p, j) = (point(&at)?, point(&j)?); s.cmds.push(Cmd::ImpulseAt(id.into(), p, j)); Ok(()) });
+    f!("set_parent", |s, id: &str, to: &str| -> () {
+        s.obj(id)?;
+        if !to.is_empty() { s.obj(to)?; }
+        let up = |s: &mut Shared, id: &str| ray::with_world(|w| ent_of(w, id).and_then(|e| w.get::<ChildOf>(e)).and_then(|p| w.get::<Obj>(p.parent())).map(|o| o.def.id.clone())).flatten().filter(|i| s.objs.contains_key(i));
+        let mut at = Some(to.to_string());
+        while let Some(x) = at { if x == id { return Err(format!("'{to}' esta dentro de '{id}'").into()); } at = up(s, &x); }
+        s.cmds.push(Cmd::Parent(id.into(), to.into())); Ok(())
+    });
+    f!("set_physics", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Physics(id.into(), on)); Ok(()) });
+    f!("set_part", |s, id: &str, part: &str, opts: Map| -> () {
+        s.obj(id)?;
+        let mut p = parts::Pose::default();
+        for (k, v) in &opts {
+            match k.as_str() {
+                "rotation" => p.rotation = Some(spawn::rotation(point(v)?.into())), "position" => p.position = Some(point(v)?),
+                "scale" => p.scale = Some(num(v).map(Vec3::splat).or_else(|_| point(v))?), "secs" => p.secs = num(v)?.max(0.0),
+                "visible" => p.visible = Some(v.as_bool().map_err(|_| "visible e true ou false")?),
+                _ => return Err(format!("opcao '{k}' nao existe; use rotation, position, scale, visible e secs").into()),
+            }
+        }
+        s.cmds.push(Cmd::Part(id.into(), part.into(), p)); Ok(())
     });
     f!("set_model", |s, id: &str, path: &str| -> () {
         s.obj(id)?;
@@ -563,12 +575,24 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("play_rail", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Rail(id.into()))); Ok(()) });
     f!("stop_rail", |s| -> () { s.cmds.push(Cmd::Camera(rig::Order::RailStop)); Ok(()) });
+    f!("photo_mode", |s, on: bool| -> () { s.cmds.push(Cmd::Camera(rig::Order::Photo(on.then(rig::PhotoSpec::default)))); Ok(()) });
+    f!("photo_mode", |s, on: bool, opts: Map| -> () {
+        // Numero inteiro (distance: 5) vale como decimal.
+        let mut opts = opts;
+        for v in opts.values_mut() { if let Ok(i) = v.as_int() { *v = (i as rhai::FLOAT).into(); } }
+        let spec: rig::PhotoSpec = rhai::serde::from_dynamic(&opts.into()).map_err(|e| format!("photo_mode: {e}"))?;
+        if let Some(t) = &spec.target { s.obj(t)?; }
+        s.cmds.push(Cmd::Camera(rig::Order::Photo(on.then_some(spec))));
+        Ok(())
+    });
+    f!("take_photo", |s| -> String { s.photos += 1; let n = format!("foto_{}", s.photos); take_photo(s, &n) });
+    f!("take_photo", |s, name: &str| -> String { take_photo(s, name) });
     f!("camera_info", |s| -> Map {
         let c = &s.cam;
         Ok(Map::from([("zoom".into(), (if c.zoom > 0.0 { c.zoom } else { 1.0 }).into()), ("shake".into(), c.shake.into()), ("fade".into(), c.fade.into()),
             ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into()),
             ("time_scale".into(), (if c.time_scale > 0.0 { c.time_scale } else { 1.0 }).into()), ("director".into(), c.director.into()),
-            ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into())]))
+            ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into()), ("photo".into(), c.photo.into())]))
     });
     f!("set_visual", |s, name: &str| -> () {
         let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("estilo '{name}' nao existe; use dia, por_do_sol, noite, retro ou neutro"))?;
@@ -586,15 +610,14 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Flicker(id.into(), k, f, v));
         Ok(())
     });
-    f!("set_paint", |s, id: &str, color: &str| -> () { s.paint(id, serde_json::json!({"color": color})) });
-    f!("set_paint", |s, id: &str, m: Map| -> () {
-        let v: serde_json::Value = rhai::serde::from_dynamic(&Dynamic::from_map(m)).map_err(|e| format!("set_paint: {e}"))?;
-        s.paint(id, v)
+    f!("set_material", |s, id: &str, part: &str, m: Map| -> () {
+        let v: serde_json::Value = rhai::serde::from_dynamic(&Dynamic::from_map(m)).map_err(|e| format!("set_material: {e}"))?;
+        s.obj(id)?;
+        crate::material::merge(&Default::default(), part, Some(&v))?;
+        s.cmds.push(Cmd::Material(id.into(), part.into(), Some(v)));
+        Ok(())
     });
-    f!("set_part_color", |s, id: &str, part: &str, color: &str| -> () { s.paint(id, serde_json::json!({"parts": {part: color}})) });
-    f!("set_tint", |s, id: &str, v: Dynamic| -> () { let v = num(&v)?; s.paint(id, serde_json::json!({"tint": v.clamp(0.0, 1.0)})) });
-    f!("set_headlights", |s, id: &str, on: bool| -> () { s.paint(id, serde_json::json!({"lights": on})) });
-    f!("set_neon", |s, id: &str, color: &str| -> () { s.paint(id, serde_json::json!({"neon": if color.is_empty() { serde_json::Value::Null } else { color.into() }})) });
+    f!("reset_material", |s, id: &str, part: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Material(id.into(), part.into(), None)); Ok(()) });
     f!("set_quality", |s, name: &str| -> () {
         let q = core::Quality::from_name(name).ok_or_else(|| format!("qualidade '{name}' nao existe; use baixa, media ou alta"))?;
         s.cmds.push(Cmd::Quality(q));
@@ -990,6 +1013,26 @@ pub fn run(world: &mut World) {
     save(world);
 }
 
+/// Corpo e collider guardados enquanto a fisica do objeto esta desligada (set_physics).
+#[derive(Component)]
+struct Shelved(Option<RigidBody>, Option<Collider>);
+fn shelve(world: &mut World, e: Entity, on: bool) {
+    if !on {
+        if world.get::<Shelved>(e).is_some() { return; }
+        let mut w = world.entity_mut(e);
+        let (b, c) = (w.take::<RigidBody>(), w.take::<Collider>());
+        if b.is_some() || c.is_some() { w.insert(Shelved(b, c)); }
+        return;
+    }
+    let Some(s) = world.entity_mut(e).take::<Shelved>() else { return };
+    // O corpo volta onde o objeto esta agora, sem a velocidade de antes.
+    let t = joint::pose(world, e);
+    let mut w = world.entity_mut(e);
+    w.insert((avian3d::prelude::Position(t.translation), avian3d::prelude::Rotation(t.rotation), LinearVelocity::ZERO, AngularVelocity::ZERO));
+    if let Some(c) = s.1 { w.insert(c); }
+    if let Some(b) = s.0 { w.insert(b); }
+}
+
 fn apply(world: &mut World) {
     let (cmds, objs) = with(world, |s| { let s = &mut *s; s.maps.retain(|id, _| s.objs.contains_key(id)); (std::mem::take(&mut s.cmds), std::mem::take(&mut s.objs)) });
     for c in cmds {
@@ -1045,6 +1088,22 @@ fn apply(world: &mut World) {
                 if let Some(mut d) = world.get_mut::<driver::Driver>(e) && d.driving() { d.go(None, None); }
             },
             Cmd::Car(id, f) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { f(&mut c); },
+            Cmd::Part(id, name, p) => if let Some(e) = ent(world, &id) { parts::order(world, e, &name, p); },
+            Cmd::ImpulseAt(id, at, j) => if let Some(e) = ent(world, &id) && let (Some(m), Some(i), Some(c)) = (world.get::<ComputedMass>(e).map(|m| m.inverse()), world.get::<ComputedAngularInertia>(e).copied(), world.get::<ComputedCenterOfMass>(e).map(|c| c.0)) {
+                let t = joint::pose(world, e);
+                let turn = i.rotated(t.rotation).inverse() * (at - (t.translation + t.rotation * c)).cross(j);
+                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j * m; }
+                if let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 += turn; }
+            },
+            Cmd::Parent(id, to) => if let Some(e) = ent(world, &id) {
+                // Fica no mesmo lugar do mundo; set_position e set_rotation passam a contar a partir do pai.
+                let me = joint::pose(world, e);
+                let up = ent(world, &to);
+                let local = up.map_or(me, |p| { let m = joint::pose(world, p).to_matrix().inverse() * me.to_matrix(); Transform::from_matrix(m) });
+                match up { Some(p) => { world.entity_mut(e).insert(ChildOf(p)); } None => { world.entity_mut(e).remove::<ChildOf>(); } }
+                if let Some(mut t) = world.get_mut::<Transform>(e) { *t = local; }
+            },
+            Cmd::Physics(id, on) => if let Some(e) = ent(world, &id) { shelve(world, e, on); },
             Cmd::Model(id, path) => if let Some(e) = ent(world, &id) {
                 let mut m = world.get::<Obj>(e).and_then(|o| o.def.components.model.clone()).unwrap_or_default();
                 // Repetir o mesmo modelo nao recarrega: pode ficar em on_update.
@@ -1084,7 +1143,7 @@ fn apply(world: &mut World) {
             Cmd::Hour(h) => crate::visual::set_time_of_day(world, h),
             Cmd::Flicker(id, k, f, v) => if let Some(e) = ent(world, &id) { crate::visual::set_flicker(world, e, k, v, f.clamp(0.0, 1.0)); },
             Cmd::Quality(q) => crate::visual::set_quality(world, q),
-            Cmd::Paint(id, patch) => if let Some(e) = ent(world, &id) && let Err(m) = crate::paint::change(world, e, &patch) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
+            Cmd::Material(id, part, patch) => if let Some(e) = ent(world, &id) && let Err(m) = crate::material::change(world, e, &part, patch.as_ref()) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
         }
     }
     with(world, |s| s.objs = objs);
@@ -1092,6 +1151,16 @@ fn apply(world: &mut World) {
 fn ui_parts(world: &World, e: Entity) -> Vec<Entity> {
     let Some(o) = world.get::<fx::Owns>(e) else { return vec![] };
     o.iter().flat_map(|x| std::iter::once(x).chain(world.get::<Children>(x).into_iter().flat_map(|c| c.iter()))).collect()
+}
+
+/// Caminho da foto na pasta de fotos (rig::Info.photo_dir), so com letras, numeros, - e _ no nome.
+fn take_photo(s: &mut Shared, name: &str) -> R<String> {
+    let clean: String = name.trim_end_matches(".png").chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
+    if clean.is_empty() { return Err("take_photo: o nome esta vazio".into()); }
+    if s.cam.photo_dir.is_empty() { return Err("take_photo: este jogo nao tem pasta para gravar fotos".into()); }
+    let path = std::path::Path::new(&s.cam.photo_dir).join(format!("{clean}.png"));
+    s.cmds.push(Cmd::Camera(rig::Order::TakePhoto(path.clone())));
+    Ok(path.to_string_lossy().into())
 }
 
 fn save_path(_world: &World) -> Option<std::path::PathBuf> {

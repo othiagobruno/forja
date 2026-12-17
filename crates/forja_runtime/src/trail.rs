@@ -32,7 +32,7 @@ pub fn attach(world: &mut World, e: Entity, def: &core::Trail) {
 }
 
 type Drawn<'a> = (Entity, &'a mut Ribbon, &'a Mesh3d, &'a mut Visibility);
-fn update(mut cmd: Commands, mut q: Query<Drawn>, owners: Query<(&Trail, &GlobalTransform)>, cams: Query<&GlobalTransform, crate::minimap::GameCam>, mut meshes: ResMut<Assets<Mesh>>, time: Res<Time<Virtual>>) {
+fn update(mut cmd: Commands, mut q: Query<Drawn>, owners: Query<(&Trail, &GlobalTransform)>, cams: Query<&GlobalTransform, crate::view::GameCam>, mut meshes: ResMut<Assets<Mesh>>, time: Res<Time<Virtual>>) {
     let dt = time.delta_secs();
     if dt <= 0.0 { return; }
     let eye = cams.iter().next().map_or(Vec3::Y * 1000.0, |c| c.translation());

@@ -4,7 +4,8 @@
 //! arquivo custam o mesmo que um.
 //!
 //! O que muda de um esqueleto para o outro:
-//! - giro: o de cada osso e aplicado como diferenca da pose de descanso (corpo com outra pose inicial nao entorta);
+//! - giro: cada osso gira no mundo, a partir da pose de descanso dele, o mesmo que o par gira no arquivo (vale
+//!   com eixos de osso montados de outro jeito e com outra pose inicial);
 //! - quadril: o deslocamento e multiplicado pela razao entre as alturas do quadril (gente baixa da passos curtos
 //!   e nao flutua);
 //! - deslocamento dos outros ossos e escala ficam os do modelo: corpo com outra proporcao nao deforma.
@@ -12,7 +13,7 @@ use crate::*;
 use bevy::{
     animation::{animated_field, animation_curves::AnimatableCurve, gltf_curves::SteppedKeyframeCurve, AnimatedBy, AnimationTargetId, VariableCurve},
     asset::io::AssetSourceId,
-    math::curve::{ConstantCurve, Interval, UnevenSampleAutoCurve},
+    curve::{ConstantCurve, Interval, UnevenSampleAutoCurve},
     tasks::{futures_lite::future, IoTaskPool, Task},
 };
 use serde_json::Value;
@@ -123,12 +124,26 @@ fn floats(g: &Glb, a: usize) -> Result<(Vec<f32>, usize), String> {
     Ok((out, comps))
 }
 
-fn curve<T: bevy::animation::animatable::Animatable + Clone + Send + Sync + std::fmt::Debug + bevy::reflect::Reflect + bevy::reflect::TypePath + 'static>(
-    prop: impl bevy::animation::animation_curves::AnimatableProperty<Property = T> + Clone, times: Vec<f32>, vals: Vec<T>, step: bool,
-) -> Option<VariableCurve> {
-    if times.len() == 1 { return Some(VariableCurve::new(AnimatableCurve::new(prop, ConstantCurve::new(Interval::EVERYWHERE, vals[0].clone())))); }
-    if step { SteppedKeyframeCurve::new(times.into_iter().zip(vals)).ok().map(|c| VariableCurve::new(AnimatableCurve::new(prop, c))) }
-    else { UnevenSampleAutoCurve::new(times.into_iter().zip(vals)).ok().map(|c| VariableCurve::new(AnimatableCurve::new(prop, c))) }
+/// Curva do Bevy igual a que o carregador de glTF faria (um ponto so vira constante).
+macro_rules! curve {
+    ($prop:expr, $times:expr, $vals:expr, $step:expr) => {{
+        let (prop, times, vals) = ($prop, $times, $vals);
+        if times.len() == 1 { Some(VariableCurve::new(AnimatableCurve::new(prop, ConstantCurve::new(Interval::EVERYWHERE, vals[0])))) }
+        else if $step { SteppedKeyframeCurve::new(times.into_iter().zip(vals)).ok().map(|c| VariableCurve::new(AnimatableCurve::new(prop, c))) }
+        else { UnevenSampleAutoCurve::new(times.into_iter().zip(vals)).ok().map(|c| VariableCurve::new(AnimatableCurve::new(prop, c))) }
+    }};
+}
+
+/// Chaves de um canal de giro do arquivo.
+struct Keys<T> { times: Vec<f32>, vals: Vec<T>, step: bool }
+impl Keys<Quat> {
+    fn at(&self, t: f32) -> Quat {
+        let i = self.times.partition_point(|x| *x <= t);
+        if i == 0 { return self.vals[0]; }
+        if i >= self.times.len() || self.step { return self.vals[i - 1]; }
+        let (a, b) = (self.times[i - 1], self.times[i]);
+        self.vals[i - 1].slerp(self.vals[i], if b > a { (t - a) / (b - a) } else { 0.0 })
+    }
 }
 
 /// Resultado da adaptacao: clipes pelo nome e quantos ossos do arquivo acharam par no modelo.
@@ -156,13 +171,26 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
         }
         _ => 1.0,
     };
+    // Giro de descanso no mundo de cada no, e a ordem de pais antes dos filhos.
+    let rest_world = |k: &Skel| -> Vec<Quat> { (0..k.nodes.len()).map(|i| k.global(i).rotation.normalize()).collect() };
+    let (rs, rd) = (rest_world(&s), rest_world(dst));
+    let order = |k: &Skel| -> Vec<usize> {
+        let depth = |mut i: usize| { let mut d = 0; while let Some(p) = k.nodes[i].parent { i = p; d += 1; if d > k.nodes.len() { break; } } d };
+        let mut o: Vec<usize> = (0..k.nodes.len()).collect();
+        o.sort_by_key(|i| depth(*i));
+        o
+    };
+    let (os, od) = (order(&s), order(dst));
+    // Osso do modelo -> osso do arquivo.
+    let mut back: Vec<Option<usize>> = vec![None; dst.nodes.len()];
+    for (n, d) in pair.iter().enumerate() { if let Some(d) = d && back[*d].is_none() { back[*d] = Some(n); } }
     let mut clips = vec![];
     for (ai, a) in anims.iter().enumerate() {
         let mut clip = AnimationClip::default();
         let samplers = a["samplers"].as_array().cloned().unwrap_or_default();
+        let mut rot: HashMap<usize, Keys<Quat>> = HashMap::default();
         for ch in a["channels"].as_array().into_iter().flatten() {
             let Some(n) = ch["target"]["node"].as_u64().map(|n| n as usize) else { continue };
-            let Some(d) = pair.get(n).copied().flatten() else { continue };
             let path = ch["target"]["path"].as_str().unwrap_or("");
             let hips = s.hips == Some(n);
             if path != "rotation" && !(path == "translation" && hips) { continue; }
@@ -174,19 +202,47 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
             // Cubica: guarda so o valor do meio de cada trio (tangentes fora) e segue como linear.
             let vals: Vec<f32> = if interp == "CUBICSPLINE" { vals.chunks(comps * 3).flat_map(|c| c[comps..comps * 2].to_vec()).collect() } else { vals };
             let step = interp == "STEP";
-            let id = dst.id(d);
-            let c = if path == "rotation" {
-                // Diferenca da pose de descanso, no espaco do osso: q' = R_modelo * R_arquivo^-1 * q.
-                let fix = dst.nodes[d].rest.rotation * s.nodes[n].rest.rotation.inverse();
-                let q: Vec<Quat> = vals.chunks_exact(4).map(|q| (fix * Quat::from_slice(q)).normalize()).collect();
-                if q.len() != times.len() { continue; }
-                curve(animated_field!(Transform::rotation), times, q, step)
-            } else {
-                let v: Vec<Vec3> = vals.chunks_exact(3).map(|v| Vec3::from_slice(v) * k).collect();
+            if path == "rotation" {
+                let q: Vec<Quat> = vals.chunks_exact(4).map(|q| Quat::from_slice(q).normalize()).collect();
+                if q.len() == times.len() { rot.insert(n, Keys { times, vals: q, step }); }
+            } else if let Some(d) = pair.get(n).copied().flatten() {
+                // Quadril: a posicao no mundo do arquivo, na escala do corpo, levada para o pai do modelo.
+                let ps = s.nodes[n].parent.map_or(Quat::IDENTITY, |p| rs[p]);
+                let pd = dst.nodes[d].parent.map_or(Quat::IDENTITY, |p| rd[p]);
+                let v: Vec<Vec3> = vals.chunks_exact(3).map(|v| pd.inverse() * (ps * Vec3::from_slice(v)) * k).collect();
                 if v.len() != times.len() { continue; }
-                curve(animated_field!(Transform::translation), times, v, step)
-            };
-            if let Some(c) = c { clip.add_variable_curve_to_target(id, c); }
+                if let Some(c) = curve!(animated_field!(Transform::translation), times, v, step) { clip.add_variable_curve_to_target(dst.id(d), c); }
+            }
+        }
+        if !rot.is_empty() {
+            // Giro pelo mundo: cada osso do modelo gira, a partir da pose de descanso dele, o mesmo que o par gira
+            // no arquivo. Vale mesmo quando os eixos dos ossos foram montados de outro jeito (Mixamo, Blender).
+            let mut times: Vec<f32> = rot.values().flat_map(|k| k.times.iter().copied()).collect();
+            times.sort_by(f32::total_cmp);
+            times.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
+            let step = rot.values().all(|k| k.step);
+            // Osso do arquivo que se mexe (ele ou alguem acima dele).
+            let moves: Vec<bool> = { let mut m = vec![false; s.nodes.len()]; for &i in &os { m[i] = rot.contains_key(&i) || s.nodes[i].parent.is_some_and(|p| m[p]); } m };
+            let out: Vec<usize> = (0..dst.nodes.len()).filter(|d| back[*d].is_some_and(|n| moves[n])).collect();
+            let mut vals: Vec<Vec<Quat>> = vec![Vec::with_capacity(times.len()); out.len()];
+            let (mut gs, mut gd) = (vec![Quat::IDENTITY; s.nodes.len()], vec![Quat::IDENTITY; dst.nodes.len()]);
+            for &t in &times {
+                for &i in &os {
+                    let local = rot.get(&i).map_or(s.nodes[i].rest.rotation, |k| k.at(t));
+                    gs[i] = s.nodes[i].parent.map_or(local, |p| gs[p] * local);
+                }
+                for &d in &od {
+                    let up = dst.nodes[d].parent.map_or(Quat::IDENTITY, |p| gd[p]);
+                    gd[d] = match back[d] { Some(n) if moves[n] => gs[n] * rs[n].inverse() * rd[d], _ => up * dst.nodes[d].rest.rotation };
+                }
+                for (j, &d) in out.iter().enumerate() {
+                    let up = dst.nodes[d].parent.map_or(Quat::IDENTITY, |p| gd[p]);
+                    vals[j].push((up.inverse() * gd[d]).normalize());
+                }
+            }
+            for (d, q) in out.into_iter().zip(vals) {
+                if let Some(c) = curve!(animated_field!(Transform::rotation), times.clone(), q, step) { clip.add_variable_curve_to_target(dst.id(d), c); }
+            }
         }
         clips.push((a["name"].as_str().map_or_else(|| ai.to_string(), Into::into), clip));
     }
@@ -248,13 +304,14 @@ fn stamp_of(root: &std::path::Path, f: &str) -> Option<std::time::SystemTime> { 
 fn stamp(root: Option<&std::path::Path>, f: &str) -> Option<std::time::SystemTime> { root.and_then(|r| stamp_of(r, f)) }
 
 /// Modelo sem animacao propria nao ganha tocador do Bevy: os ossos nao tem alvo. Aqui eles ganham, pelo mesmo
-/// caminho de nomes que o carregador usaria, e o tocador fica no primeiro filho do objeto. None = a cena do
-/// modelo ainda nao apareceu.
+/// caminho de nomes que o carregador usaria, e o tocador fica na cena do arquivo (filho do objeto). None = a
+/// cena do modelo ainda nao apareceu.
 pub fn bind(world: &mut World, obj: Entity) -> Option<Entity> {
     let kids: Vec<Entity> = world.get::<Children>(obj)?.iter().filter(|k| !world.entity(*k).contains::<Obj>()).collect();
     let player = *kids.first()?;
     let mut found = vec![];
-    let mut todo: Vec<(Entity, Vec<Name>)> = kids.into_iter().map(|k| (k, vec![])).collect();
+    // O filho do objeto e a cena do arquivo ("Scene0"); o caminho comeca nos nos de cima do glTF, abaixo dela.
+    let mut todo: Vec<(Entity, Vec<Name>)> = kids.iter().flat_map(|k| world.get::<Children>(*k).into_iter().flatten().map(|c| (*c, vec![]))).collect();
     while let Some((e, mut path)) = todo.pop() {
         let r = world.entity(e);
         if r.contains::<Obj>() { continue; }
@@ -330,6 +387,6 @@ mod tests {
         let mut j = parse(&glb(1.0, Quat::IDENTITY, "")).unwrap().json;
         j["nodes"][1]["name"] = "Pelvis".into();
         j["nodes"][2]["name"] = "Wing".into();
-        assert!(adapt(&src, &Skel::new(&j)).unwrap_err().contains("esqueletos diferentes"));
+        assert!(adapt(&src, &Skel::new(&j)).err().unwrap().contains("esqueletos diferentes"));
     }
 }

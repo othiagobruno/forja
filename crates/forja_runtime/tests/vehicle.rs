@@ -76,7 +76,7 @@ fn wheels_change_while_driving_and_it_stays_stable() {
         if t > 2.0 { set_wheel(i, \"todas\", #{radius: 0.45, camber: -10, width: 1.3, offset: 0.08}); }
         drive(i, 0.6, if t > 4.0 { 0.4 } else { 0 }, 0);
         let r = rotation(i); if r.z.abs() > 20.0 || r.x.abs() > 20.0 { set_var(\"virou\", true); }",
-        &["get_var(\"virou\") == ()", "position(\"car\").y > get_var(\"alto\") + 0.06", "position(\"car\").y < get_var(\"alto\") + 0.14", "speed(\"car\") > 6.0", "car_info(\"car\").wheels == 4"]);
+        &["get_var(\"virou\") == ()", "position(\"car\").y > get_var(\"alto\") + 0.06", "position(\"car\").y < get_var(\"alto\") + 0.14", "speed(\"car\") > 6.0", "vehicle_info(\"car\").wheels == 4"]);
 }
 
 /// Cambagem negativa: o topo da roda cai para dentro, dos dois lados.
@@ -88,32 +88,65 @@ fn negative_camber_tilts_the_wheels_inward() {
 
 #[test]
 fn flat_tire_is_slower_and_sinks() {
-    let run = |name: &str, air: &str| { let r = tuned(name, 360, json!({}), json!([]), &format!("set_wheel(this.id, \"fl\", #{{air: {air}}}); drive(this.id, 1, 0, 0); set_var(\"v\", speed(this.id)); set_var(\"y\", position(\"fl\").y); set_var(\"ar\", car_info(this.id).air);"), &["car_info(\"car\").wheels == 4"]); (r["vars"]["v"].as_f64().unwrap(), r["vars"]["ar"].as_f64().unwrap()) };
+    let run = |name: &str, air: &str| { let r = tuned(name, 360, json!({}), json!([]), &format!("set_wheel(this.id, \"fl\", #{{pressure: {air}}}); drive(this.id, 1, 0, 0); set_var(\"v\", speed(this.id)); set_var(\"y\", position(\"fl\").y); set_var(\"ar\", vehicle_info(this.id).air);"), &["vehicle_info(\"car\").wheels == 4"]); (r["vars"]["v"].as_f64().unwrap(), r["vars"]["ar"].as_f64().unwrap()) };
     let (ok, flat) = (run("cheio", "1"), run("furado", "0"));
     assert!(flat.0 < ok.0 - 0.5 && flat.0 > 10.0 && flat.1 == 0.0, "cheio {ok:?}, furado {flat:?}");
 }
 
+/// Empurrao por tempo limitado feito so com script: mais forca e velocidade enquanto dura a reserva.
 #[test]
-fn nitro_pushes_until_the_tank_is_empty() {
-    tuned("nitro", 480, json!({"nitro_boost": 0.8, "nitro_seconds": 2}), json!([]), "let i = this.id; drive(i, 1, 0, 0); nitro(i, t > 3.0);
-        if t < 3.0 { set_var(\"antes\", speed(i)); } if t < 5.0 { set_var(\"meio\", speed(i)); }",
-        &["get_var(\"meio\") > get_var(\"antes\") + 6.0", "car_info(\"car\").nitro == 0", "car_info(\"car\").gear == 5", "car_info(\"car\").rpm > 5000.0"]);
+fn script_can_boost_the_engine_for_a_while() {
+    tuned("impulso", 480, json!({}), json!([]), "let i = this.id; if t < dt * 2.0 { this.reserva = 2.0; } drive(i, 1, 0, 0);
+        let usa = t > 3.0 && this.reserva > 0.0; if usa { this.reserva -= dt; } set_vehicle(i, #{engine_force: if usa { 17000 } else { 9000 }, max_speed: if usa { 40 } else { 30 }});
+        if t < 3.0 { set_var(\"antes\", speed(i)); } if t < 5.0 { set_var(\"meio\", speed(i)); } set_var(\"resta\", this.reserva);",
+        &["get_var(\"meio\") > get_var(\"antes\") + 8.0", "get_var(\"resta\") <= 0.0", "vehicle_info(\"car\").gear == 5", "vehicle_info(\"car\").rpm > 5000.0"]);
 }
 
-/// Freio de mao na curva joga a traseira. O carro comum volta a apontar para a frente; o de drift segue de lado, sem rodar.
+/// A curva do motor e as marchas vem da cena: motor fraco em giro baixo arranca pior.
 #[test]
-fn handbrake_starts_a_drift_that_only_a_drift_car_keeps() {
-    let update = "let i = this.id; drive(i, if t < 3.0 { 1 } else { 0.8 }, if t < 3.0 { 0 } else if t < 3.7 { 0.8 } else { 0.35 }, 0); handbrake(i, if t > 3.1 && t < 3.6 { 1 } else { 0 });
-        let d = car_info(i).drift; set_var(\"linha\", get_var(\"linha\", \"\") + \" \" + if (t * 60.0).to_int() % 12 == 0 { d.to_int().to_string() } else { \"\" });
-        if t > 4.2 && t < 5.5 { set_var(\"soma\", get_var(\"soma\", 0.0) + d * dt / 1.3); } if d > get_var(\"max\", 0.0) { set_var(\"max\", d); } if rotation(i).z.abs() > 40.0 { set_var(\"virou\", true); }";
-    let go = |name: &str, drift: f32| { let r = tuned(name, 340, json!({"drift": drift, "grip": 1.6, "engine_force": 12000}), json!([]), update, &["get_var(\"virou\") == ()", "speed(\"car\") > 5.0"]); println!("{name} {}", r["vars"]); (r["vars"]["soma"].as_f64().unwrap(), r["vars"]["max"].as_f64().unwrap()) };
-    let (normal, drift) = (go("firme", 0.0), go("drift", 1.0));
-    assert!(drift.0 > normal.0 + 6.0 && drift.1 < 75.0 && normal.0 < 12.0, "drift {drift:?}, normal {normal:?}");
+fn engine_curve_and_gears_come_from_the_scene() {
+    let go = |name: &str, v: Value| tuned(name, 150, v, json!([]), "drive(this.id, 1, 0, 0); set_var(\"v\", speed(this.id)); set_var(\"g\", vehicle_info(this.id).gear); set_var(\"r\", vehicle_info(this.id).rpm);", &[])["vars"].clone();
+    let (flat, weak) = (go("igual", json!({})), go("fraco", json!({"engine_curve": [[0, 0.2], [0.6, 1], [1, 0.7]]})));
+    assert!(weak["v"].as_f64().unwrap() < flat["v"].as_f64().unwrap() - 1.0, "{flat} {weak}");
+    let one = go("marcha", json!({"gears": [1.0], "rpm": [0.1, 100]}));
+    assert!(one["g"] == 1 && one["r"].as_f64().unwrap() < 101.0, "{one}");
+}
+
+/// Frear so as rodas de tras na curva joga a traseira. Com pneu que agarra, o carro volta; com slide_grip baixo e
+/// estabilidade em 35 graus, segue de lado sem rodar.
+#[test]
+fn rear_brake_slides_and_slide_grip_decides_if_it_keeps_sliding() {
+    let update = "let i = this.id; drive(i, if t < 3.0 { 1 } else { 0.8 }, if t < 3.0 { 0 } else if t < 3.7 { 0.8 } else { 0.35 }, 0); set_wheel(i, \"tras\", #{brake: if t > 3.1 && t < 3.6 { 1 } else { 0 }});
+        let d = vehicle_info(i).slip; set_var(\"linha\", get_var(\"linha\", \"\") + if (t * 60.0).to_int() % 12 == 0 { \" \" + d.to_int().to_string() } else { \"\" });
+        if t > 4.2 && t < 5.5 { set_var(\"media\", get_var(\"media\", 0.0) + d * dt / 1.3); } if d > get_var(\"max\", 0.0) { set_var(\"max\", d); } if rotation(i).z.abs() > 40.0 { set_var(\"virou\", true); }";
+    let go = |name: &str, v: Value| { let mut b = json!({"grip": 1.6, "engine_force": 12000}); ops::merge(&mut b, &v); let r = tuned(name, 340, b, json!([]), update, &["get_var(\"virou\") == ()", "speed(\"car\") > 5.0"]); println!("{name} {}", r["vars"]); (r["vars"]["media"].as_f64().unwrap(), r["vars"]["max"].as_f64().unwrap()) };
+    let (firm, loose) = (go("firme", json!({"stability": 14})), go("solto", json!({"slide_grip": 0.5, "stability": 35})));
+    assert!(loose.0 > firm.0 + 10.0 && loose.1 < 75.0 && firm.0 < 12.0, "solto {loose:?}, firme {firm:?}");
+}
+
+/// Empurrao num ponto levanta so aquele canto, e a suspensao segura na volta.
+#[test]
+fn impulse_at_a_wheel_hops_that_corner() {
+    tuned("pulo", 300, json!({}), json!([]), "if t > 2.0 && get_var(\"foi\") == () { set_var(\"foi\", true); impulse_at(this.id, world_position(\"fl\"), [0, 1800, 0]); }
+        let r = rotation(this.id); if t > 2.0 && r.z.abs() > get_var(\"giro\", 0.0) { set_var(\"giro\", r.z.abs()); }",
+        &["get_var(\"giro\") > 2.0", "get_var(\"giro\") < 40.0", "rotation(\"car\").z.abs() < 1.0", "vehicle_info(\"car\").wheels == 4"]);
+}
+
+/// Uma pessoa sobe no veiculo, anda junto e desce: set_physics e set_parent bastam.
+#[test]
+fn someone_rides_and_gets_off() {
+    let person = json!([{"id": "pessoa", "position": [5, 1, 0], "components": {"collider": {"shape": "capsule", "size": [0.6, 1.8, 0.6]}, "rigidbody": {"kind": "dynamic", "lock_rotation": true}}}]);
+    tuned("carona", 480, json!({}), person, "let i = this.id;
+        if t > 1.0 && get_var(\"subiu\") == () { set_var(\"subiu\", true); set_physics(\"pessoa\", false); set_parent(\"pessoa\", i); set_position(\"pessoa\", 0, 1, 0); }
+        drive(i, if t > 1.5 && t < 5.0 { 0.5 } else { 0 }, 0, if t > 5.0 { 1 } else { 0 });
+        if t > 4.0 && t < 4.1 { set_var(\"junto\", distance(i, \"pessoa\")); }
+        if t > 7.0 && get_var(\"desceu\") == () { set_var(\"desceu\", true); set_parent(\"pessoa\", \"\"); let p = position(i); set_position(\"pessoa\", p.x + 2.5, 1.2, p.z); set_physics(\"pessoa\", true); }",
+        &["get_var(\"junto\") < 1.2", "position(\"pessoa\").z < -8.0", "distance(\"pessoa\", \"car\") > 2.0", "distance(\"pessoa\", \"car\") < 3.5", "position(\"pessoa\").y > 0.6"]);
 }
 
 #[test]
 fn parked_car_sleeps_and_wakes_up_to_drive() {
-    let r = tuned("dormindo", 240, json!({}), json!([]), "let v = velocity(this.id); if t > 2.0 { let m = v.x.abs() + v.y.abs() + v.z.abs(); if m > get_var(\"mexe\", 0.0) { set_var(\"mexe\", m); } }", &["position(\"car\").y > 0.66 && position(\"car\").y < 0.74", "car_info(\"car\").gear == 0"]);
+    let r = tuned("dormindo", 240, json!({}), json!([]), "let v = velocity(this.id); if t > 2.0 { let m = v.x.abs() + v.y.abs() + v.z.abs(); if m > get_var(\"mexe\", 0.0) { set_var(\"mexe\", m); } }", &["position(\"car\").y > 0.66 && position(\"car\").y < 0.74", "vehicle_info(\"car\").gear == 0"]);
     assert_eq!(r["timing"]["bodies_awake"], 0, "{:#}", r["vars"]);
     tuned("acorda", 420, json!({}), json!([]), "if t > 4.0 { drive(this.id, 1, 0, 0); }", &["speed(\"car\") > 8.0"]);
 }
@@ -127,7 +160,7 @@ fn trailer_with_wheels_follows_through_a_curve() {
     tuned("reboque2", 720, json!({}), trailer, "let i = this.id; drive(i, 0.5, if t > 3.0 { 0.5 } else { 0 }, 0);
         if t > 1.0 { let d = distance(i, \"reboque\"); if d > get_var(\"longe\", 0.0) { set_var(\"longe\", d); } if d < get_var(\"perto\", 99.0) { set_var(\"perto\", d); }
         let r = rotation(\"reboque\"); if r.z.abs() > 25.0 || r.x.abs() > 25.0 { set_var(\"virou\", true); } }",
-        &["get_var(\"virou\") == ()", "get_var(\"longe\") < 5.1", "get_var(\"perto\") > 3.0", "speed(\"car\") > 5.0", "car_info(\"reboque\").wheels == 2"]);
+        &["get_var(\"virou\") == ()", "get_var(\"longe\") < 5.1", "get_var(\"perto\") > 3.0", "speed(\"car\") > 5.0", "vehicle_info(\"reboque\").wheels == 2"]);
 }
 
 /// Moto: duas rodas em linha. Fica em pe parada e inclina para dentro da curva.
@@ -139,12 +172,12 @@ fn bike_stands_still_and_leans_into_the_curve() {
     let mut s = ops::load_scene(&root, "main").unwrap();
     let wheel = |id: &str, p: &str, z: f32| json!({"id": id, "parent": p, "position": [0, -0.35, z]});
     let bike = |id: &str, x: f32| json!({"id": id, "position": [x, 1.0, 0], "components": {"mesh": {"shape": "box", "size": [0.4, 0.8, 1.8]}, "collider": {}, "rigidbody": {"kind": "dynamic", "mass": 220},
-        "vehicle": {"engine_force": 2400, "brake_force": 3000, "max_steer": 30, "lean": 45, "wheels": [{"object": format!("{id}_f"), "steer": true}, {"object": format!("{id}_t"), "drive": true}]}}});
+        "vehicle": {"engine_force": 2400, "brake_force": 3000, "max_steer": 30, "balance": 45, "wheels": [{"object": format!("{id}_f"), "steer": true}, {"object": format!("{id}_t"), "drive": true}]}}});
     ops::upsert(&mut s, &[json!({"id": "ground", "components": {"mesh": {"size": [600, 1, 600]}}}), bike("moto", 0.0), bike("parada", 6.0),
         wheel("moto_f", "moto", -0.7), wheel("moto_t", "moto", 0.7), wheel("parada_f", "parada", -0.7), wheel("parada_t", "parada", 0.7)]).unwrap();
     ops::save_scene(&root, "main", &s).unwrap();
     let plan = RunPlan { frames: 480, bot: Some("fn on_update(dt) { let t = time(); drive(\"moto\", if t < 3.0 { 1 } else { 0.4 }, if t > 3.5 { 0.5 } else { 0 }, 0); let r = rotation(\"moto\").z; if t < 3.4 && r.abs() > 8.0 { set_var(\"torta\", r); } set_var(\"incl\", r); if rotation(\"parada\").z.abs() > 3.0 { set_var(\"caiu\", true); } }".into()),
-        expect: ["get_var(\"torta\") == ()", "get_var(\"caiu\") == ()", "get_var(\"incl\") < -8.0", "get_var(\"incl\") > -46.0", "speed(\"moto\") > 5.0", "car_info(\"moto\").wheels == 2", "position(\"moto\").x > 3.0"].map(String::from).to_vec(),
+        expect: ["get_var(\"torta\") == ()", "get_var(\"caiu\") == ()", "get_var(\"incl\") < -8.0", "get_var(\"incl\") > -46.0", "speed(\"moto\") > 5.0", "vehicle_info(\"moto\").wheels == 2", "position(\"moto\").x > 3.0"].map(String::from).to_vec(),
         track: vec!["moto".into()], ..Default::default() };
     let out = root.join("out");
     forja_runtime::auto::run(&root, plan, &out);
