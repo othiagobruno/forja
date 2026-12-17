@@ -239,6 +239,9 @@ fn refresh(world: &mut World) {
         world.insert_resource(GlobalAmbientLight { color: c, brightness: amb_b * k, ..default() });
     }
     if let Some(h) = dome && let Some(mut m) = world.resource_mut::<Assets<bevy::prelude::Mesh>>().get_mut(&h) { paint_dome(&mut m, zen, hor, sun); }
+    // O reflexo ve o ceu que aparece: com uma cor so, o fundo; senao, alto e horizonte.
+    let (rz, rh) = if sky == Sky::Color { let c = clear.to_linear(); ([c.red, c.green, c.blue], [c.red, c.green, c.blue]) } else { (zen, hor) };
+    crate::envmap::paint(world, rz, rh);
     // Com hora do dia, a nevoa sem cor propria acompanha o horizonte.
     let fog_c = match fog { Some(c) if !(sun.is_some() && sky == Sky::Color && c == sky_color) => c, _ => lin(hor) };
     let glow = sun.filter(|s| !s.moon).map_or(Color::NONE, |s| Color::linear_rgba(s.tint[0], s.tint[1], s.tint[2], 0.5 * s.strength));
@@ -279,6 +282,9 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     let fog_c = world.resource::<SkyState>().fog.unwrap_or(lin(hor));
     let mut w = world.entity_mut(e);
     w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass)>();
+    // Reflexo do ceu nos metais lisos (envmap.rs): media e alta.
+    crate::envmap::camera(world, e, q);
+    let mut w = world.entity_mut(e);
     // Em parte dos aparelhos Android o MSAA derruba o app (bevy#8229).
     w.insert(if q == Quality::High && !cfg!(target_os = "android") { Msaa::Sample4 } else { Msaa::Off });
     // Profundidade da cena para a fase transparente (particulas somem macio onde encostam em qualquer objeto,

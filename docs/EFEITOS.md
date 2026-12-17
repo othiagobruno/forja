@@ -133,6 +133,25 @@ Conclusão: no M5 Max, sombra, MSAA e bloom pesam pouco: alta → média tira ~0
 cascata quase não custa. FXAA no lugar do MSAA custa o mesmo que o MSAA (testado), então a média fica sem
 suavizar bordas. O grosso do quadro é CPU: scripts, física, extração e egui (André e Dev Senior).
 
+## Reflexo do céu nos metais (Júlio), 17/12
+
+Pedido da Lara: Cromado, Ouro e Prata da biblioteca saíam cinza e foscos no `forja run`, porque não havia nada para
+refletir. Agora a câmera ganha um reflexo do céu (`envmap.rs`): um cubo de 32 px por lado, pintado com as cores do
+céu da cena (alto, horizonte e um chão escuro), usado só no especular. A parte difusa é preta, então paredes, chão
+e plástico ficam com a mesma luz de antes. O cubo só é repintado quando a cor do céu muda (hora do dia, `set_visual`),
+e nada roda por quadro. Funciona na qualidade média e na alta; a baixa fica como antes. `FORJA_X_SEM_REFLEXO=1` tira,
+só para medir.
+
+Prova: `testes/materiais`, cena `metais` (céu padrão, esferas com Cromado, Ouro, Prata, Cobre e Plástico da
+biblioteca). Foto `docs/img/efeitos/reflexo_ceu.jpg`: em cima sem reflexo, embaixo com reflexo.
+
+| debug, alta, 300 quadros desenhando todos, mediana de 5 rodadas (Mac com carga 13 a 14) | sem reflexo | com reflexo |
+|---|---|---|
+| `metais` (5 esferas) | 0,56 ms | 0,57 ms |
+| `muitos` (30 luminárias) | 0,62 ms | 0,64 ms |
+
+A diferença é de 0,01 a 0,02 ms, dentro do ruído. A memória sobe 24 KB (o cubo).
+
 ## Material por parte do modelo, item 4 (Júlio), 17/12
 
 Peça genérica (AGENTS.md). Substitui o `paint` de carro, que saiu da engine. Componente `materials` no objeto

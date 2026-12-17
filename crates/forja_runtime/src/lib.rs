@@ -25,6 +25,7 @@ mod trail;
 mod tween;
 mod timeline;
 mod fade;
+mod envmap;
 mod material;
 mod vehicle;
 mod driver;
