@@ -235,7 +235,8 @@ textos, plano de testes, tempo real e serviços mobile. Os guias para quem usa o
    e as cores e tamanhos de `ds::tokens`.
 4. Mudança visual vem com fotos do roteiro de teste (`FORJA_EDITOR_TEST=pasta forja_editor testes/basico`).
 
-Ao contribuir, você concorda que a sua contribuição é licenciada sob a mesma licença do projeto.
+Ao contribuir, você concorda que a sua contribuição é licenciada sob a mesma licença do projeto, com a
+exceção para SDKs das plataformas ([`LICENSE-EXCEPTION`](LICENSE-EXCEPTION)).
 
 ## Licença
 
@@ -251,6 +252,10 @@ License para mais detalhes. Você deve ter recebido uma cópia dela junto com es
 arquivo [`LICENSE`](LICENSE); se não, veja <https://www.gnu.org/licenses/>.
 
 Identificador SPDX: `GPL-3.0-or-later`.
+
+**Exceção para SDKs das plataformas** ([`LICENSE-EXCEPTION`](LICENSE-EXCEPTION), GPL-3 §7): um jogo feito com o
+Forja pode ser publicado junto com as bibliotecas oficiais das plataformas e lojas (Android, iPhone, Google Play,
+anúncios, compras, Firebase, login, notificações), mesmo que elas não sejam livres. O código do Forja continua GPL-3.
 
 ### Componentes de terceiros
 
