@@ -877,7 +877,7 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `comp.image` | Imagem na tela | tela do jogo |
 | `campo.slice` | Borda fixa | pixels da borda que não esticam (9 fatias) |
 | `comp.panel` | Painel na tela | |
-| `campo.radius` | Cantos | arredondamento |
+| `campo.corner_radius` | Cantos | Painel na tela; arredondamento (proposta) |
 | `campo.padding` | Margem interna | |
 | `campo.block_touch` | Bloqueia toque | não deixa o toque passar para o jogo |
 | `comp.list` | Lista na tela | com rolagem |
@@ -1082,21 +1082,29 @@ nomes que a `script_api` já aceita (`linear`, `smooth`, `in`, `out`, `back`, `b
 | `timeline.dica` | Mexa no objeto e clique em Marcar para guardar como ele está neste segundo. | |
 | `timeline.tempo` | {s} s | régua; decimal com vírgula (1,5 s) |
 
-### 21.5 Partículas e efeitos (Sabrina)
+### 21.5 Partículas e efeitos (Sabrina; nomes reais do esquema `particles`)
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `opcao.fx_fogo` | Fogo | Estilo das Partículas |
-| `opcao.fx_fumaca` | Fumaça | |
-| `opcao.fx_faisca` | Faíscas | |
-| `opcao.fx_poeira` | Poeira | |
-| `opcao.fx_chuva` | Chuva | |
-| `opcao.fx_explosao` | Explosão | |
-| `opcao.fx_agua` | Água | respingo |
+| `opcao.fire` | Fogo | Estilo das Partículas; `emit` aceita "fogo" e "fire" |
+| `opcao.smoke` | Fumaça | |
+| `opcao.sparks` | Faíscas | |
+| `opcao.dust` | Poeira | |
+| `opcao.rain` | Chuva | |
+| `opcao.explosion` | Explosão | |
+| `opcao.water` | Água | respingo |
 | `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
 | `campo.burst` | Rajada | quantas saem de uma vez ao ligar |
 | `campo.color_end` | Cor final | a partícula muda de cor até sumir |
-| `campo.hit_ground` | Bate no chão | para no chão em vez de atravessar |
+| `campo.hit_ground` | Bate no chão | fase 2; para no chão em vez de atravessar |
+| `campo.drag` | Freio do ar | a partícula perde velocidade com o tempo |
+| `campo.area` | Área | caixa onde as partículas nascem (x, y, z em metros) |
+| `campo.blend` | Mistura | Somar luz para fogo e faísca; Transparente para fumaça e poeira |
+| `campo.stretch` | Esticar | alonga na direção em que anda; faísca e chuva |
+| `campo.radius` | Raio | Partículas: tamanho da esfera ou do cone onde nascem |
+| `opcao.add` | Somar luz | Mistura; brilha onde se sobrepõe |
+| `opcao.alpha` | Transparente | Mistura |
+| `opcao.point_forma` | Ponto | Forma das Partículas; `opcao.point` continua "Lâmpada" para a luz |
 | `add.grupo.efeitos` | Efeitos | Menu Adicionar |
 | `add.fogo` | Fogo | fire |
 | `add.fumaca` | Fumaça | smoke |

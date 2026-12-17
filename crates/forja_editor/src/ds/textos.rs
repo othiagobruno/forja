@@ -531,8 +531,8 @@ pub mod campo {
     pub const LOD_DISTANCE: &str = "Distância";
     /// `campo.slice`
     pub const SLICE: &str = "Borda fixa";
-    /// `campo.radius`
-    pub const RADIUS: &str = "Cantos";
+    /// `campo.corner_radius`
+    pub const CORNER_RADIUS: &str = "Cantos";
     /// `campo.padding`
     pub const PADDING: &str = "Margem interna";
     /// `campo.block_touch`
@@ -639,6 +639,16 @@ pub mod campo {
     pub const COLOR_END: &str = "Cor final";
     /// `campo.hit_ground`
     pub const HIT_GROUND: &str = "Bate no chão";
+    /// `campo.drag`
+    pub const DRAG: &str = "Freio do ar";
+    /// `campo.area`
+    pub const AREA: &str = "Área";
+    /// `campo.blend`
+    pub const BLEND: &str = "Mistura";
+    /// `campo.stretch`
+    pub const STRETCH: &str = "Esticar";
+    /// `campo.radius`
+    pub const RADIUS: &str = "Raio";
 }
 
 pub mod celular {
@@ -1484,20 +1494,26 @@ pub mod opcao {
     pub const BOUNCE: &str = "Quicando";
     /// `opcao.elastic`
     pub const ELASTIC: &str = "Elástico";
-    /// `opcao.fx_fogo`
-    pub const FX_FOGO: &str = "Fogo";
-    /// `opcao.fx_fumaca`
-    pub const FX_FUMACA: &str = "Fumaça";
-    /// `opcao.fx_faisca`
-    pub const FX_FAISCA: &str = "Faíscas";
-    /// `opcao.fx_poeira`
-    pub const FX_POEIRA: &str = "Poeira";
-    /// `opcao.fx_chuva`
-    pub const FX_CHUVA: &str = "Chuva";
-    /// `opcao.fx_explosao`
-    pub const FX_EXPLOSAO: &str = "Explosão";
-    /// `opcao.fx_agua`
-    pub const FX_AGUA: &str = "Água";
+    /// `opcao.fire`
+    pub const FIRE: &str = "Fogo";
+    /// `opcao.smoke`
+    pub const SMOKE: &str = "Fumaça";
+    /// `opcao.sparks`
+    pub const SPARKS: &str = "Faíscas";
+    /// `opcao.dust`
+    pub const DUST: &str = "Poeira";
+    /// `opcao.rain`
+    pub const RAIN: &str = "Chuva";
+    /// `opcao.explosion`
+    pub const EXPLOSION: &str = "Explosão";
+    /// `opcao.water`
+    pub const WATER: &str = "Água";
+    /// `opcao.add`
+    pub const ADD: &str = "Somar luz";
+    /// `opcao.alpha`
+    pub const ALPHA: &str = "Transparente";
+    /// `opcao.point_forma`
+    pub const POINT_FORMA: &str = "Ponto";
 }
 
 pub mod paleta {
@@ -2638,7 +2654,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("comp.image", comp::IMAGE),
     ("campo.slice", campo::SLICE),
     ("comp.panel", comp::PANEL),
-    ("campo.radius", campo::RADIUS),
+    ("campo.corner_radius", campo::CORNER_RADIUS),
     ("campo.padding", campo::PADDING),
     ("campo.block_touch", campo::BLOCK_TOUCH),
     ("comp.list", comp::LIST),
@@ -2798,17 +2814,25 @@ pub const TODOS: &[(&str, &str)] = &[
     ("timeline.vazia", timeline::VAZIA),
     ("timeline.dica", timeline::DICA),
     ("timeline.tempo", timeline::TEMPO),
-    ("opcao.fx_fogo", opcao::FX_FOGO),
-    ("opcao.fx_fumaca", opcao::FX_FUMACA),
-    ("opcao.fx_faisca", opcao::FX_FAISCA),
-    ("opcao.fx_poeira", opcao::FX_POEIRA),
-    ("opcao.fx_chuva", opcao::FX_CHUVA),
-    ("opcao.fx_explosao", opcao::FX_EXPLOSAO),
-    ("opcao.fx_agua", opcao::FX_AGUA),
+    ("opcao.fire", opcao::FIRE),
+    ("opcao.smoke", opcao::SMOKE),
+    ("opcao.sparks", opcao::SPARKS),
+    ("opcao.dust", opcao::DUST),
+    ("opcao.rain", opcao::RAIN),
+    ("opcao.explosion", opcao::EXPLOSION),
+    ("opcao.water", opcao::WATER),
     ("campo.max_particles", campo::MAX_PARTICLES),
     ("campo.burst", campo::BURST),
     ("campo.color_end", campo::COLOR_END),
     ("campo.hit_ground", campo::HIT_GROUND),
+    ("campo.drag", campo::DRAG),
+    ("campo.area", campo::AREA),
+    ("campo.blend", campo::BLEND),
+    ("campo.stretch", campo::STRETCH),
+    ("campo.radius", campo::RADIUS),
+    ("opcao.add", opcao::ADD),
+    ("opcao.alpha", opcao::ALPHA),
+    ("opcao.point_forma", opcao::POINT_FORMA),
     ("add.grupo.efeitos", add::GRUPO_EFEITOS),
     ("add.fogo", add::FOGO),
     ("add.fumaca", add::FUMACA),
