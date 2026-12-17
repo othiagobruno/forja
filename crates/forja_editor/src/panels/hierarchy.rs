@@ -509,13 +509,34 @@ mod tests {
     }
 
     /// Mouse e teclado de mentira sobre a arvore de verdade, sem abrir janela.
-    struct Robot { ctx: egui::Context, ed: Ed, t: f64 }
+    struct Robot { ctx: egui::Context, ed: Ed, t: f64, seen: Vec<egui::Shape> }
     impl Robot {
         fn frame(&mut self, events: Vec<egui::Event>) {
             self.t += 0.05;
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(240.0, 600.0))), time: Some(self.t), events, ..Default::default() };
             let ed = &mut self.ed;
-            self.ctx.run_ui(input, |ui| tree(ui, ed)).textures_delta.clear();
+            let mut out = self.ctx.run_ui(input, |ui| tree(ui, ed));
+            out.textures_delta.clear();
+            self.seen = out.shapes.into_iter().map(|s| s.shape).collect();
+        }
+        /// Clica no texto desenhado na tela, onde quer que o tema o ponha. Ele precisa estar inteiro dentro da janela.
+        fn click_text(&mut self, text: &str) {
+            fn find(s: &egui::Shape, text: &str) -> Option<egui::Rect> {
+                match s {
+                    egui::Shape::Text(t) if t.galley.text() == text => Some(t.visual_bounding_rect()),
+                    egui::Shape::Vec(v) => v.iter().find_map(|s| find(s, text)),
+                    _ => None,
+                }
+            }
+            self.frame(vec![]);
+            let r = self.seen.iter().find_map(|s| find(s, text)).unwrap_or_else(|| panic!("'{text}' nao apareceu"));
+            assert!(r.min.y >= 0.0 && r.max.y <= 600.0, "'{text}' ficou fora da janela: {r:?}");
+            let pos = r.center();
+            for pressed in [None, Some(true), Some(false)] {
+                let mut e = vec![egui::Event::PointerMoved(pos)];
+                if let Some(pressed) = pressed { e.push(egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE }); }
+                self.frame(e);
+            }
         }
         fn mouse(&mut self, y: f32, down: Option<bool>) {
             let pos = egui::pos2(90.0, y);
@@ -540,7 +561,7 @@ mod tests {
         ops::create_project(&root, "T", "com.teste.t").unwrap();
         let mut ed = Ed { recent: vec![], ..Default::default() };
         ed.doc = Some(Doc::open(&root, None).unwrap());
-        let mut r = Robot { ctx: egui::Context::default(), ed, t: 0.0 };
+        let mut r = Robot { ctx: egui::Context::default(), ed, t: 0.0, seen: vec![] };
         r.frame(vec![]);
         // Um clique so seleciona: nada fica sendo arrastado.
         let y = r.row("sun");
@@ -578,7 +599,8 @@ mod tests {
         r.ed.doc = Some(Doc::open(&root, None).unwrap());
         rename_object(&mut r.ed, "chao", "piso").unwrap();
         r.frame(vec![]);
-        for y in (200..600).step_by(8) { if r.ed.tree.renamed.is_some() { r.t += 1.0; r.click(y as f32); } }
+        r.t += 1.0;
+        r.click_text("Atualizar nos scripts");
         assert_eq!(std::fs::read_to_string(&script).unwrap(), "fn on_start() { emit(\"piso\", 1); }");
         let _ = std::fs::remove_dir_all(&root);
     }
