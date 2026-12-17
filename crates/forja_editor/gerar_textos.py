@@ -46,8 +46,8 @@ mod tests {
         let linhas: Vec<(String, String)> = doc.lines().filter_map(|l| {
             let r = l.strip_prefix("| `")?;
             let (k, resto) = r.split_once("` | ")?;
-            let t = resto.split(" |").next()?.trim();
-            k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.').then(|| (k.to_string(), t.to_string()))
+            let t = resto.split(" |").next()?.trim().replace("\\n", "\n");
+            k.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.').then(|| (k.to_string(), t))
         }).collect();
         let gerado: Vec<(String, String)> = TODOS.iter().map(|(k, t)| (k.to_string(), t.to_string())).collect();
         assert_eq!(gerado, linhas, "docs/TEXTOS.md mudou: rode python3 crates/forja_editor/gerar_textos.py");
@@ -57,11 +57,17 @@ mod tests {
         assert_eq!(preencher("{cena} · {n} objetos", &[("cena", &"main"), ("n", &3)]), "main · 3 objetos");
         assert_eq!(plural(1, "um", "varios"), "um");
     }
+    #[test]
+    fn quebra_de_linha_do_catalogo_vira_quebra_de_verdade() {
+        assert!(codigo::NOVO_SCRIPT_MODELO.contains("\nfn on_start()"));
+        assert!(!codigo::NOVO_SCRIPT_MODELO.contains("\\n"));
+    }
 }
 """
 
 def lit(s):
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    # No catalogo, "\n" escrito na tabela e uma quebra de linha de verdade.
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\\\\n", "\\n") + '"'
 
 out = [
     "//! Textos da interface, gerados de docs/TEXTOS.md por crates/forja_editor/gerar_textos.py.",
