@@ -160,7 +160,8 @@ fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<Disk
         if let Some(mut n) = node {
             if let Some(r) = p.radius { n.border_radius = BorderRadius::all(pt(r)); }
             n.border = UiRect::all(pt(p.border_width));
-            if let Some([x, y]) = p.padding { n.padding = UiRect::axes(pt(x), pt(y)); }
+            // Respiro so no texto (selo, rotulo): numa caixa com filhos, quem arruma o lado de dentro e o item (padding do panel).
+            if is_text && let Some([x, y]) = p.padding { n.padding = UiRect::axes(pt(x), pt(y)); }
         }
         // Com estilo, o estilo manda: sem background, o item fica sem fundo (a cor do componente nao aparece).
         let fill = p.background.map_or(Color::NONE, a);

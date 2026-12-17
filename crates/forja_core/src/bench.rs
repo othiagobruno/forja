@@ -142,9 +142,9 @@ mod tests {
     fn prova_de_escala_usa_todas_as_texturas_e_sons() {
         let m = Media::default();
         let (mut tex, mut snd, mut models) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
-        for k in 0..MEDIA_SCENES.len() {
+        for (k, (.., objects)) in MEDIA_SCENES.iter().enumerate() {
             let s: crate::Scene = serde_json::from_value(media_scene(m, k)).expect("cena valida");
-            assert_eq!(s.objects.len() as u32, MEDIA_SCENES[k].3 + 3);
+            assert_eq!(s.objects.len() as u32, objects + 3);
             for c in s.objects.iter().map(|o| &o.components) {
                 tex.extend(c.mesh.as_ref().and_then(|x| x.texture.clone()));
                 snd.extend(c.audio.as_ref().map(|x| x.path.clone()));

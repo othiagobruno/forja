@@ -91,7 +91,7 @@ pub struct Style {
     /// Cor do texto de exemplo de um campo vazio
     #[serde(skip_serializing_if = "Option::is_none")]
     pub placeholder_color: Option<String>,
-    /// Respiro dentro do item, em pontos: [lados, cima e baixo]
+    /// Respiro dentro de um texto (selo, rotulo), em pontos: [lados, cima e baixo]. Num panel, vale o padding dele
     #[serde(skip_serializing_if = "Option::is_none")]
     pub padding: Option<[f32; 2]>,
     /// 0 a 1: o item inteiro, com texto e imagem
