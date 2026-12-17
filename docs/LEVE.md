@@ -55,7 +55,7 @@ entra no repositório como `forja bench grande` (Dev Senior), para todos medirem
 | Scripts por quadro, 300 scripts, 20 mil objetos | 4,39 ms (1.500 objetos: 0,53) | **< 1 ms**, quase igual com 1.500 ou 20 mil |
 | `forja edit` de 1 objeto na cena de 10 mil | 690 ms | **< 30 ms** |
 | `forja check` do projeto todo | 2,5 s | **< 300 ms**; depois de mudar 1 arquivo, só ele (< 20 ms) |
-| Histórico por edição | cena inteira (3,8 MB em 2 edições) | **só o que mudou** (< 10 KB numa edição pequena) |
+| Histórico por edição | 3,6 MB e 21,5 ms → **~0,3 KB e 7,4 ms** (91ad0fe, 602fa57) ✓; desfazer 76 → 28 ms | **só o que mudou** (< 10 KB numa edição pequena) |
 | Editor: mudar 1 objeto (inspetor, IA ou disco) → tela | remonta a cena | **< 16 ms**, sem remontar |
 | Editor: desfazer | cópia da cena inteira | só a diferença |
 | Editor: lista de objetos e painéis com 10 mil linhas | desenha tudo | só as linhas visíveis, < 2 ms |
