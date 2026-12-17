@@ -17,26 +17,18 @@ Decisão do usuário (16/12/2026): **todos trabalham juntos na mesma pasta, na m
 sem cópia do projeto, sem PR. Remoto: GitHub privado `othiagobruno/forja`; tudo sobe com push.
 
 - Pasta única: `/Users/thiago/Desktop/projetos/forja`, branch `main`. Um `target/` só.
-- Mexa só nos arquivos da sua área. Como outros editam a mesma pasta ao mesmo tempo, é **proibido**:
-  `git add -A`, `git add .`, `git commit -a`, `git stash`, `git reset --hard`, `git checkout -- .`,
-  `git restore` em arquivo alheio, `git clean`, `git rebase`, `cargo fmt` no projeto todo, `--force`.
+- Mexa de preferência nos arquivos da sua área. **Commit completo é permitido** (decisão do usuário):
+  pode levar arquivos de outras pessoas, inclusive com `git add -A` / `git commit -a`. A única condição é
+  a main compilar: `scripts/check.sh` passando com tudo o que vai no commit.
+- Continua **proibido**, porque apaga trabalho dos outros: `git stash`, `git reset --hard`,
+  `git checkout -- .`, `git restore` em arquivo alheio, `git clean`, `git rebase`, `--force`,
+  `cargo fmt` no projeto todo.
 - Commit e push **só de dentro de `/Users/thiago/Desktop/projetos/forja`** (nada de worktree, clone ou /tmp).
-  Assim a main local fica sempre igual ou à frente da origin.
-- A cada commit (o índice do git é um só para todos; por isso o commit SEMPRE leva os caminhos):
-  1. `git pull --ff-only origin main` (antes de tudo)
-  2. `scripts/check.sh` (check + test + clippy -D warnings)
-  3. Arquivo novo: `git add <arquivo novo>` (só os seus). Arquivo que já existe: não precisa de `git add`.
-  4. `git commit -m "<área>: ..." -- <seus caminhos>` (`editor:`, `core:`, `runtime:`, `cli:`, `player:`, `docs:`, `test:`).
-     Nunca `git commit` sem `-- <caminhos>`: ele levaria o que os outros deixaram no índice.
-  5. `git push origin main`
-  - Push recusado ou pull "Not possible to fast-forward": `git pull --no-rebase origin main` (merge,
-    sem reescrever nada) e push de novo. Se o merge acusar conflito em arquivo de outra área, pare e
-    avise o Rodrigo.
-  - Commite cedo: mudança parada muito tempo sem commit trava o pull dos outros.
-- **Arquivos compartilhados** (`forja_editor/src/{doc,app,main,theme}.rs`, `panels/{mod,toolbar,console}.rs`,
-  `Cargo.toml`, `Cargo.lock`): o `commit -- <arquivo>` leva o arquivo inteiro. Antes, `git diff -- <arquivo>`;
-  se houver trecho alheio, não commite: combine com o dono. Sua mudança neles entra no mesmo commit do
-  código que a usa, em minutos. Prefira guardar o estado do painel no seu próprio arquivo.
+- A cada commit: `git pull --ff-only origin main` → `scripts/check.sh` → `git commit` → `git push origin main`.
+  Push recusado ou pull "Not possible to fast-forward": `git pull --no-rebase origin main` (merge) e push de novo.
+- Se o check.sh falhar por arquivo de outra pessoa, não commite: avise o dono e espere, ou commite
+  só os seus caminhos (`git commit -m "..." -- <caminhos>`), se eles compilarem sozinhos.
+- Mensagem do commit: área (`editor:`, `core:`…) e o que entrou, citando o trabalho dos outros que foi junto.
 - Erro `index.lock`: outro bot está commitando; espere 5 s e repita. Não apague o lock.
 - `check.sh` falhou em arquivo de outra pessoa: não conserte, avise o dono e espere.
   Mantenha os seus arquivos sempre compilando (salve em passos pequenos).
