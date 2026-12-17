@@ -470,9 +470,9 @@ mod tests {
     }
     #[test]
     fn taxa_e_vida_dao_o_numero_certo_de_vivas() {
-        // 85 por segundo vivendo 0,6 s (0,48 a 0,72): perto de 51 vivas.
+        // 140 por segundo vivendo 0,65 s (0,52 a 0,78): perto de 91 vivas.
         let l = run(ParticlePreset::Fire.def(), 3.0);
-        assert!((38..=64).contains(&l.ps.len()), "{}", l.ps.len());
+        assert!((72..=110).contains(&l.ps.len()), "{}", l.ps.len());
         assert_eq!(l.inst.len(), l.ps.len() * 4);
     }
     #[test]
