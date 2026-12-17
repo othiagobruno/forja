@@ -69,7 +69,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
         r.add_systems(Render, (|d: Res<RenderDevice>| { let _ = d.poll(PollType::wait_indefinitely()); }).in_set(RenderSystems::PostCleanup));
     }
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
-    script::with(app.world(), |s| s.rng = plan.seed);
+    script::with(app.world(), |s| { s.rng = plan.seed; s.clock = plan.clock; });
     let langs = core::lang::Langs::load(project, &core::ops::load_project(project).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
     if let Some(l) = &plan.language && !langs.tables.contains_key(l) { script::error(app.world(), format!("language: o jogo nao tem idiomas/{l}.json")); }
     script::set_langs(app.world(), langs, plan.language.as_deref());
@@ -130,6 +130,7 @@ fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<In
                 touch.write(TouchInput { phase, position: p * screen.0, window: Entity::PLACEHOLDER, force: None, id: i as u64 });
             }
             InputEvent::Text { frame, text } => if *frame == t { inp.typed.push_str(text); },
+            InputEvent::Scroll { frame, x, y, dy } => if *frame == t { inp.wheel.push((Vec2::new(*x, *y) * screen.0, *dy)); },
         }
     }
 }
@@ -160,7 +161,9 @@ fn step(world: &mut World) {
     if a.plan.show_nav { world.resource_mut::<nav::ShowArea>().on = true; }
     if a.tick < a.plan.frames {
         // O primeiro quadro apos o aquecimento ainda tem o tempo parado.
-        if world.resource::<Time<Virtual>>().delta().is_zero() { world.insert_resource(a); return; }
+        // Na pausa do mundo (set_time_scale(0)) o tempo do jogo para, mas os quadros do roteiro continuam.
+        let v = world.resource::<Time<Virtual>>();
+        if v.delta().is_zero() && v.relative_speed() > 0.0 { world.insert_resource(a); return; }
         a.tick += 1;
         let now = Instant::now();
         let mut tm = world.resource_mut::<Timing>();

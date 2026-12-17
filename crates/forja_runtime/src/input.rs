@@ -23,6 +23,8 @@ pub struct Input {
     pub typed: String,
     /// Um campo de texto esta aberto: o teclado e dele, nao do joystick nem dos botoes
     pub typing: bool,
+    /// Roda do mouse desde o ultimo quadro: ponto da tela e pontos a rolar (positivo = desce)
+    pub wheel: Vec<(Vec2, f32)>,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Phase { Start, Move, End }
@@ -43,15 +45,22 @@ pub fn plugin(app: &mut App) {
 const MOUSE: u64 = u64::MAX;
 
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
-fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
+fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel: MessageReader<bevy::input::mouse::MouseWheel>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
     windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>, hits: Res<crate::screen::Hits>) {
-    if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); inp.ui.clear(); inp.typed.clear(); crate::device::want_tilt(false); return; }
+    if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); inp.ui.clear(); inp.typed.clear(); inp.wheel.clear(); wheel.clear(); crate::device::want_tilt(false); return; }
     let mut ev: Vec<(u64, TouchPhase, Vec2)> = msgs.read().map(|m| (m.id, m.phase, m.position)).collect();
     if let (Some(m), Ok(w)) = (mouse, windows.single()) && off.is_none() && let Some(p) = w.cursor_position() {
         if m.just_pressed(MouseButton::Left) { ev.push((MOUSE, TouchPhase::Started, p)); }
         else if m.pressed(MouseButton::Left) { ev.push((MOUSE, TouchPhase::Moved, p)); }
         if m.just_released(MouseButton::Left) { ev.push((MOUSE, TouchPhase::Ended, p)); }
+        // Roda: uma linha = 40 pontos. Para cima (y positivo) volta ao comeco da lista.
+        let k = (screen.0.min_element() / core::UI_SHORT_SIDE).max(1e-3);
+        for w in wheel.read() {
+            let dy = match w.unit { bevy::input::mouse::MouseScrollUnit::Line => -w.y * 40.0, bevy::input::mouse::MouseScrollUnit::Pixel => -w.y / k };
+            inp.wheel.push((p, dy));
+        }
     }
+    wheel.clear();
     let scr = [screen.0.x, screen.0.y];
     let rect = |r: [f32; 4]| Rect::new(r[0], r[1], r[0] + r[2], r[1] + r[3]);
     let mut held = inp.forced_held.clone();

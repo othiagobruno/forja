@@ -335,11 +335,11 @@
           "anchor": "center",
           "offset": [
             0,
-            0
+            8
           ],
           "size": [
             330,
-            470
+            370
           ],
           "padding": 16,
           "block": true,
@@ -372,11 +372,11 @@
           "anchor": "top",
           "offset": [
             0,
-            52
+            48
           ],
           "size": [
             298,
-            300
+            236
           ],
           "item_size": [
             298,

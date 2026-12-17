@@ -1,0 +1,21 @@
+{
+  "frames": 30,
+  "clock": 1797508800,
+  "screen": [
+    390,
+    844
+  ],
+  "screenshots": [
+    20
+  ],
+  "expect": [
+    "get_var(\"itens\") == 80",
+    "get_var(\"do_dia\") == \"item_32\"",
+    "get_var(\"cor\") == \"#e86b9b\"",
+    "get_var(\"premio\") == 45",
+    "get_var(\"sem_item\")",
+    "today().text == \"2026-12-17\"",
+    "today().weekday == 4",
+    "now() >= 1797508800"
+  ]
+}

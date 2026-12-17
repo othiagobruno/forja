@@ -182,6 +182,65 @@ O teste `material::tests` roda `set_material` e `reset_material` no `forja run`,
 A diferença fica abaixo de 0,2 ms e dentro do ruído, longe da meta de +1 ms. A medida em release fica para
 quando o Mac estiver com menos builds rodando.
 
+## Shader do projeto, peça 5 (Júlio), 17/12
+
+Peça genérica (`PECAS_GENERICAS.md`, item 5). Um arquivo `.wgsl` da pasta do projeto vira o material do objeto
+(a forma ou todas as partes do modelo): componente `shader` com `path` e `params`. O arquivo escreve só
+`fn surface(s: Surface, p: Params) -> vec4<f32>`; a Forja monta o resto em volta (`forja_core::shader::compose`):
+a entrada, os parâmetros, a névoa e o tonemapping da câmera.
+
+- **Entrada (`s`):** `position`, `normal`, `uv`, `view` (direção para a câmera), `camera`, `time`, `sun_dir`,
+  `sun_color` (já com a exposição), `ambient`, `screen` e `quality` (0 baixa, 1 média, 2 alta). Ajudas:
+  `forja_light(s, cor, brilho)`, `forja_noise(v2)` e `forja_hash(v2)`.
+- **Parâmetros:** uma linha de comentário por parâmetro, `// @param velocidade float = 1 0..4 Texto de ajuda`
+  (tipos `float`, `color`, `vec2`, `vec3` e `vec4`; até 16). No inspetor, cada um aparece com o nome, a ajuda e o
+  controle do tipo: com faixa vira barra, cor vira cor, vetor vira X Y Z. A cena grava só o que difere do padrão.
+  No script, `set_shader_param(id, nome, valor)` aceita número, `"#rrggbb"`, lista ou `position(id)`, e escreve só
+  o valor (pode ser todo quadro).
+- **Opções do arquivo:** `// @blend` deixa transparente pelo alfa, `// @double_sided` desenha os dois lados e
+  `// @no_shadow` tira a sombra.
+- **Erro:** o `check` (CLI, MCP, aba Problemas) compila o arquivo com o naga (feature `shader_check`, só no
+  editor e no CLI) e mostra `arquivo:linha:coluna` do arquivo do usuário. Com o jogo rodando, o objeto fica xadrez
+  rosa e preto e o Console mostra a linha; os outros objetos seguem normais. O Jogar recusa cena com erro, como
+  nos scripts.
+- **Tempo real:** salvar o `.wgsl` (editor, IA pelo `script_write` ou outro programa) troca o shader na hora,
+  parado ou rodando. Cada arquivo tem um lugar fixo de shader, e todos os objetos com ele dividem o pipeline.
+- **Exemplos neutros (nenhum embutido no jogo):** `pulse` (cor que pulsa), `water` (ondas, reflexo do céu e
+  espuma na borda), `sky` (degradê, nuvens e estrelas, numa esfera em volta da câmera), `reflection` (poça ou chão
+  molhado), `sparkle_paint` (pintura com brilho em pontinhos) e `see_through` (abre em volta de um ponto que o
+  script manda, para folhagem ou parede entre a câmera e o personagem). Ficam em
+  `crates/forja_core/library/shaders`; o menu Exemplos do componente copia para `shaders/` do projeto.
+- **IA:** `script_write` também grava `.wgsl` e devolve os parâmetros ou o erro com linha e coluna. O guia do MCP
+  explica o formato.
+
+Prova neutra: `testes/shader`. A cena `main` mostra os seis exemplos e uma esfera comum (`prova.json`); a cena
+`erro` troca um objeto para `shaders/quebrado.wgsl` com o jogo rodando (`prova_erro.json`) e o relatório mostra
+`quebrado.wgsl:6:23`. Foto `docs/img/efeitos/shader_projeto.jpg`: em cima a vitrine, embaixo o xadrez de aviso. O inspetor com a água
+(`docs/img/efeitos/shader_inspetor.jpg`) mostra os oito parâmetros do arquivo, cada um no controle do tipo.
+Testes: `shader::tests` (cabeçalho, valores, montagem, erro na linha certa, os seis exemplos compilam),
+`inspector::tests::shader_mostra_os_parametros_do_arquivo` (olhar não muda a cena; exemplo copiado vira arquivo) e
+`wgsl::tests` (salvar o arquivo monta de novo; no `forja run`, parâmetro pelo script, nome errado e arquivo com
+erro aparecem com a linha).
+
+| 200 objetos, debug, alta, 1280x720, 300 quadros desenhando todos, 3 rodadas (Mac com carga 39) | p50 | média |
+|---|---|---|
+| Material comum (`muitos_sem`) | 0,92 a 0,98 ms | 2,0 a 3,3 ms |
+| Shader do projeto, 4 exemplos misturados (`muitos`) | 0,94 a 0,98 ms | 1,6 a 1,9 ms |
+| Mesma cena, qualidade baixa | 0,96 ms | 2,0 ms |
+
+A diferença fica dentro do ruído. Carregar a cena também não muda (23 a 66 ms nas duas). Memória: 272 bytes de
+uniform por objeto. Conferir um `.wgsl` custa 0,5 ms por arquivo (`forja check`, debug) e só acontece quando ele
+muda. Compilação: o naga já vinha no Bevy (mesma versão, o `Cargo.lock` ganhou só a ligação com o `forja_core`),
+então nenhuma crate nova é compilada.
+
+### Falta / limites
+- O shader não recebe sombra (a superfície dele não lê o mapa de sombra); os objetos com shader fazem sombra
+  normalmente. Uma ajuda `forja_shadow(s)` fica para depois.
+- Sem textura do projeto nos parâmetros ainda (só números, cores e vetores).
+- No jogo empacotado (player sem o naga), um arquivo com erro some em vez de ficar xadrez; o `check` do build
+  barra antes.
+- Medida em release fica para quando o Mac estiver com menos builds rodando.
+
 ## Partículas, rodada 2 (Sabrina), 17/12
 Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
 - **Fogo e fumaça animados**: a imagem dos desenhos prontos passou a 8x4 (1024x512, gerada pelo motor). Fumaça,

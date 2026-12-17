@@ -14,6 +14,7 @@ pub mod look;
 pub mod live;
 pub mod nav;
 pub mod net;
+pub mod data;
 pub mod particles;
 pub mod perf;
 mod ray;
@@ -182,7 +183,8 @@ pub fn show_scene(world: &mut World, scene: core::Scene) {
 
 fn screen_size(mut s: ResMut<Screen>, w: Query<&Window>, off: Option<Res<OffscreenTarget>>) {
     if off.is_some() { return; }
-    if let Ok(w) = w.single() { s.0 = Vec2::new(w.width(), w.height()); }
+    // So quando muda: quem depende do tamanho (layout das telas) fica parado com a tela parada.
+    if let Ok(w) = w.single() && s.0 != Vec2::new(w.width(), w.height()) { s.0 = Vec2::new(w.width(), w.height()); }
 }
 
 fn flow(world: &mut World) {
@@ -204,7 +206,11 @@ fn flow(world: &mut World) {
                     for e in bad { script::error(world, e); }
                     core::particles::set_presets(ok);
                     open(world, &server, name)
-                } else { Flow::Presets(name, server.load_folder("particles")) }
+                } else {
+                    // Dados do jogo (data/*.json) do pacote: poucos arquivos pequenos, lidos uma vez.
+                    script::set_data(world, data::from_assets(&server));
+                    Flow::Presets(name, server.load_folder("particles"))
+                }
             } else { Flow::Project(h) }
         }
         Flow::Presets(name, h) => {

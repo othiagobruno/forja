@@ -288,14 +288,30 @@ No editor (janela 1440 × 900, vsync ligado; pico de memória da sessão: 1684 M
 
 Abrir o app com o projeto: 492 ms. "Abrir a cena" é a troca na tela; as texturas chegam depois, sem travar a janela.
 
-Metas propostas (para o Rodrigo confirmar):
+Metas (confirmadas pelo Rodrigo, 17/12):
 
-| Meta | Proposta | Hoje |
+| Meta | Valor | Hoje |
 |---|---|---|
 | Abrir a cena com tudo carregado | < 2 s | ✓ 1,06 s na cheia |
 | Entrar no Jogar | < 300 ms | ✓ até 65 ms |
-| Quadro p95 (release) | < 16,7 ms | ✓ sem janela (até 6 ms); — no editor (19,5 a 22,9 ms com o Mac em carga 50; medir de novo com o Mac livre) |
-| Memória | < 700 MB | — a base já ocupa 585 MB; pequena 782 MB, cheia 1635 MB |
+| Quadro p95 sem janela (release) | < 16,7 ms | ✓ até 6 ms |
+| Quadro p95 no editor | < 16,7 ms | a medir de novo com o Mac livre (carga < 5); com carga 50 deu 19,5 a 22,9 ms |
+| Memória | acima da base; o número fixo sai depois da peça 17 (texturas comprimidas) | pequena +197 MB, media +597 MB, cheia +1050 MB |
+
+**Por que a base dá 585 MB aqui e uns 110 MB no `make leve`:** são medidas diferentes, não é regressão. O
+`make leve` roda `forja run` sem foto, então o jogo não liga a placa de vídeo, e lê o "maximum resident set size".
+Esta prova tira uma foto no último quadro, o que liga a placa de vídeo, e lê o "peak memory footprint", que soma a
+memória da placa. O mesmo `forja_player`, na mesma cena básica, em release (17/12, 3 rodadas iguais):
+
+| | Memória residente (o que o leve lê) | Pico de footprint (o que esta prova lê) |
+|---|---|---|
+| sem desenhar (como no leve) | 80 MB | 22 MB |
+| desenhando (como nesta prova) | 181 MB | 559 MB |
+
+No meio da execução desenhando, o `footprint` do macOS mostra 306 MB, e 225 MB disso são memória da placa de vídeo
+(alvos de desenho, sombras, pipelines), mais 144 MB que o sistema pode tomar de volta. O pico de 559 MB inclui a
+subida (compilar e preparar os pipelines). Por isso a meta de memória daqui conta o que fica acima da base,
+sempre com a mesma medida.
 
 O que pesa é a textura sem compressão: a memória acima da base bate com largura × altura × 4 bytes de cada textura
 da cena (cheia: cerca de 915 MB previstos, 1050 medidos). As 25 texturas de 2048 px são 5% da cheia e quase metade

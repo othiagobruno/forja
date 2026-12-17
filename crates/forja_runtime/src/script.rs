@@ -100,6 +100,12 @@ pub struct Shared {
     pub net: net::Net,
     /// Vibrar, galeria, compartilhar e servicos nativos (device.rs).
     pub device: crate::device::Device,
+    /// Arquivos de data/ (data.rs).
+    pub data: data::Store,
+    /// Relogio de mentira do `forja run` (segundos desde 1970); None = o do aparelho.
+    pub clock: Option<i64>,
+    /// Segundos de jogo desde que abriu, sem voltar a zero na troca de cena.
+    uptime: f64,
     /// Fotos da tela tiradas sem nome, para numerar as proximas.
     shots: u32,
 }
@@ -182,6 +188,8 @@ impl Shared {
         self.saves_dirty = true;
         Ok(())
     }
+    /// Segundos desde 1970 (UTC): o relogio do aparelho, ou o do plano do `forja run` andando com o jogo.
+    fn now(&self) -> i64 { self.clock.map_or_else(data::system_now, |c| c + self.uptime as i64) }
     /// Parte do modelo vira objeto novo, com os componentes pedidos. Devolve o id dele.
     fn split(&mut self, id: &str, part: &str, comps: Map) -> R<String> {
         self.obj(id)?;
@@ -690,7 +698,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("camera_focus", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Focus(id.into()))); Ok(()) });
     f!("set_time_scale", |s, v: Dynamic| -> () {
         let v = num(&v)?;
-        if v.is_nan() || v <= 0.0 { return Err("set_time_scale precisa de um valor maior que zero: 1 = normal, 0,3 = camera lenta".into()); }
+        if v.is_nan() || v < 0.0 { return Err("set_time_scale precisa de 0 ou mais: 1 = normal, 0,3 = camera lenta, 0 = pausa do mundo".into()); }
         s.cmds.push(Cmd::Camera(rig::Order::TimeScale(v)));
         Ok(())
     });
@@ -862,7 +870,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     macro_rules! ui { ($s:ident, $id:expr, $comp:literal) => {{ $s.obj($id)?; if !ray::with_world(|w| screen::has(w, $id, $comp)).unwrap_or(false) { return Err(format!("'{}' nao tem {}", $id, $comp).into()); } }}; }
     f!("set_list", |s, id: &str, items: rhai::Array| -> () {
         ui!(s, id, "list");
-        let v = items.iter().map(|d| rhai::serde::from_dynamic::<serde_json::Value>(d)).collect::<Result<Vec<_>, _>>().map_err(|e| format!("set_list: {e}"))?;
+        let v = items.iter().map(rhai::serde::from_dynamic::<serde_json::Value>).collect::<Result<Vec<_>, _>>().map_err(|e| format!("set_list: {e}"))?;
         let id = id.to_string();
         s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_list(w, &id, v))));
         Ok(())
@@ -889,6 +897,15 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("ui_to", |s, id: &str, o: Map, secs: Dynamic| -> () { s.obj(id)?; let (l, t, id) = (look(&o)?, num(&secs)?, id.to_string()); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::animate_to(w, &id, l, t, Curve::Smooth)))); Ok(()) });
     f!("ui_to", |s, id: &str, o: Map, secs: Dynamic, c: &str| -> () { s.obj(id)?; let (l, t, c, id) = (look(&o)?, num(&secs)?, curve(c)?, id.to_string()); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::animate_to(w, &id, l, t, c)))); Ok(()) });
     f!("time", |s| -> f32 { Ok(s.time) });
+    f!("data", |s, file: &str| -> Dynamic { Ok(s.data.all(file)?) });
+    f!("data", |s, file: &str, id: Dynamic| -> Dynamic { Ok(s.data.row(file, &id.to_string())?) });
+    f!("data_ids", |s, file: &str| -> Array { Ok(s.data.ids(file)?) });
+    f!("now", |s| -> i64 { Ok(s.now()) });
+    f!("today", |s| -> Map { Ok(data::map(data::local(s.now()))) });
+    f!("date", |_s, t: i64| -> Map { Ok(data::map(data::local(t))) });
+    f!("days_between", |_s, a: i64, b: i64| -> i64 { Ok(data::days_between(a, b)) });
+    f!("time_at", |_s, y: i64, m: i64, d: i64| -> i64 { Ok(data::make(y, m, d, 0, 0, 0)?) });
+    f!("time_at", |_s, y: i64, m: i64, d: i64, h: i64, mi: i64| -> i64 { Ok(data::make(y, m, d, h, mi, 0)?) });
     f!("random", |s, a: Dynamic, b: Dynamic| -> f32 { let (a, b) = (num(&a)?, num(&b)?); Ok(a + (b - a) * s.random()) });
     f!("http_get", |s, url: &str| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, None, vec![])?) });
     f!("http_get", |s, url: &str, headers: Map| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, None, headers_of(headers))?) });
@@ -1015,6 +1032,9 @@ fn live_scripts(world: &mut World) {
         let now = with(world, |s| s.lang.clone());
         set_langs(world, core::lang::Langs::load(&root, &main), Some(&now));
     }
+    // Arquivo de dados salvo: o proximo data() ja le o novo.
+    let data_changed = patches.iter().any(|p| matches!(&p.change, Change::Asset { path } | Change::Removed { path } if path.starts_with(&format!("{}/", core::data::DIR))));
+    if data_changed && let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) { set_data(world, data::from_disk(&root)); }
     let got: Vec<(String, String)> = patches.iter()
         .filter_map(|p| match &p.change { Change::Script { path, source } => Some((path.clone(), source.clone())), _ => None }).collect();
     // Shader salvo: monta de novo na hora, parado ou rodando (o objeto parado tambem mostra o shader).
@@ -1082,7 +1102,7 @@ pub struct Lost<'w, 's> { a: RemovedComponents<'w, 's, LinearVelocity>, b: Remov
 /// Atualiza o que os scripts enxergam. So le quem mudou desde o ultimo passo: objeto parado nao custa nada,
 /// e uma cena com milhares deles roda como uma pequena.
 #[allow(clippy::too_many_arguments)] // sistema do Bevy
-pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut gone: ResMut<Gone>, all: Query<Seen, Without<pool::Pooled>>, moved: Query<Entity, Moved>, kids: Query<&Children>, ups: Query<(&Transform, Option<&ChildOf>)>, mut lost: Lost) {
+pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, virt: Res<Time<Virtual>>, cur: Res<Current>, mut gone: ResMut<Gone>, all: Query<Seen, Without<pool::Pooled>>, moved: Query<Entity, Moved>, kids: Query<&Children>, ups: Query<(&Transform, Option<&ChildOf>)>, mut lost: Lost) {
     let mut s = sc.shared.lock().unwrap();
     let s = &mut *s;
     s.step += 1;
@@ -1121,7 +1141,10 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, cur: Res<Current>, mut
             for t in &o.def.tags { s.tagged.entry(t.clone()).or_default().insert(o.def.id.clone()); }
         }
     }
-    s.time += time.timestep().as_secs_f32();
+    // Pausa do mundo (set_time_scale(0)): o script roda pelas telas, mas o relogio do jogo fica parado.
+    if virt.relative_speed() > 0.0 { s.time += time.timestep().as_secs_f32(); }
+    // O relogio de now() no run anda sempre, como o de verdade.
+    s.uptime += time.timestep().as_secs_f64();
     if s.templates.is_empty() && let Some(c) = &cur.scene { s.templates = c.objects.iter().map(|o| o.id.clone()).collect(); }
 }
 
@@ -1191,7 +1214,7 @@ pub fn run(world: &mut World) {
     let tweens = std::mem::take(&mut sh.lock().unwrap().tween_ended);
 
     let engine = world.resource::<Scripts>().engine.clone();
-    let dt = world.resource::<Time<Fixed>>().timestep().as_secs_f32();
+    let dt = if world.resource::<Time<Virtual>>().relative_speed() > 0.0 { world.resource::<Time<Fixed>>().timestep().as_secs_f32() } else { 0.0 };
     let mut list = std::mem::take(&mut world.resource_mut::<Scripts>().list);
     ray::scope(world, || for inst in &mut list {
         let alive = |id: &str| id == BOT || sh.lock().unwrap().objs.contains_key(id);
@@ -1460,8 +1483,12 @@ pub fn load_saves(world: &mut World) {
         with(world, |s| s.device.root = Some(root.clone()));
         let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
         set_langs(world, core::lang::Langs::load(&root, &main), None);
+        set_data(world, data::from_disk(&root));
     }
 }
+
+/// Troca os arquivos de data/; erro de JSON vai para o Console com arquivo e linha.
+pub fn set_data(world: &World, files: Vec<(String, String)>) { with(world, |s| for e in s.data.set(files) { s.error(e); }); }
 
 /// Chave do progresso gravado com o idioma escolhido pelo jogador.
 const SAVED_LANG: &str = "@idioma";

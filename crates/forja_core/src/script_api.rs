@@ -77,7 +77,7 @@ pub const FUNCS: &[Func] = &[
     f("Câmera", "camera_director", &["id"], "", "Diretor automático: a câmera escolhe sozinha os cortes entre os planos prontos acompanhando o objeto, com câmera lenta nas curvas fechadas. \"\" desliga."),
     f("Câmera", "camera_director", &["id", "opcoes"], "", "O mesmo, com #{shots: [\"chase\", \"side\", \"top\"], min: 2.5, max: 4.5, slow_motion: true, rivals: [\"policia1\"]}: min e max são os segundos de cada plano; rivals passando raspando também ganham câmera lenta."),
     f("Câmera", "camera_focus", &["id"], "", "Põe este objeto em foco (com desfoque ligado no visual da câmera). \"\" volta ao foco automático no alvo."),
-    f("Câmera", "set_time_scale", &["valor"], "", "Câmera lenta: 1 = normal, 0,3 = lenta, 2 = rápida. Vale para o jogo todo até mudar de novo."),
+    f("Câmera", "set_time_scale", &["valor"], "", "Câmera lenta: 1 = normal, 0,3 = lenta, 2 = rápida. 0 = pausa do mundo: física, animações e relógio param, mas as telas e os scripts seguem (on_update com dt 0) para a tela de pausa responder. Vale para o jogo todo até mudar de novo."),
     f("Câmera", "play_rail", &["id"], "", "A câmera passeia pelo trilho (camera_rail) deste objeto; no fim volta ao normal em blend_time segundos."),
     f("Câmera", "stop_rail", &[], "", "Para o passeio do trilho e a câmera volta ao normal."),
     f("Câmera", "screenshot", &[], "texto", "Grava o próximo quadro da tela em PNG e devolve o caminho do arquivo. No forja run vai para a pasta de saída e aparece em screenshots; no jogo, na pasta capturas."),
@@ -238,6 +238,15 @@ pub const FUNCS: &[Func] = &[
     f("Celular", "share", &["texto", "arquivo"], "número do pedido", "O mesmo, com uma imagem junto (o caminho de screenshot() ou images/x.png)."),
     f("Celular", "native", &["nome", "dados"], "número do pedido", "Chama um serviço nativo do celular pelo nome, com um mapa de dados. A resposta chega em on_native(pedido, nome, resposta). No computador e no run a resposta é simulada (bot_native)."),
     f("Bot", "bot_native", &["nome", "resposta"], "", "No computador, no editor e no run: o que o serviço nativo responde daqui em diante (#{ok: false, error: \"cancelado\"}). Vale para native, save_image e share."),
+    f("Dados", "data", &["arquivo"], "lista ou mapa", "Conteúdo de data/<arquivo>.json (lido uma vez ao abrir o jogo). Tabela: lista de itens com id, ou objeto em que cada chave é um id. Para tabela grande, guarde numa variável no on_start."),
+    f("Dados", "data", &["arquivo", "id"], "mapa ou ()", "Um item da tabela pelo id; () quando não existe: if data(\"itens\", id) == () { ... }."),
+    f("Dados", "data_ids", &["arquivo"], "lista", "Ids dos itens da tabela, na ordem do arquivo."),
+    f("Data e hora", "now", &[], "inteiro", "Segundos desde 1970 (UTC) no relógio do aparelho. Diferença entre duas datas: now() - antes, em segundos. No forja run, clock no plano fixa o começo."),
+    f("Data e hora", "today", &[], "#{year, month, day, hour, minute, second, weekday, yearday, text}", "Data e hora de agora na hora do aparelho. weekday: 0 = domingo a 6 = sábado; text: \"2026-12-17\" (bom para guardar com save)."),
+    f("Data e hora", "date", &["segundos"], "#{year, month, day, hour, minute, second, weekday, yearday, text}", "As partes de um instante (de now() ou time_at) na hora do aparelho."),
+    f("Data e hora", "days_between", &["de", "ate"], "inteiro", "Dias do calendário entre dois instantes (ate - de): de 23:59 a 00:01 do dia seguinte conta 1. Para prêmio do dia e sequência de dias."),
+    f("Data e hora", "time_at", &["ano", "mes", "dia"], "inteiro", "Instante de uma data à meia-noite, na hora do aparelho: time_at(2026, 12, 25)."),
+    f("Data e hora", "time_at", &["ano", "mes", "dia", "hora", "minuto"], "inteiro", "Instante de uma data e hora, na hora do aparelho. Fim de evento: time_at(2026, 12, 31, 23, 59) - now() = segundos que faltam."),
     f("Bot", "bot_axis", &["acao", "x", "y"], "", "Só no bot de run: segura o joystick neste passo."),
     f("Bot", "bot_press", &["acao"], "", "Só no bot de run: aperta o botão neste passo."),
 ];
@@ -263,10 +272,16 @@ pub const CALLBACKS: &[Func] = &[
 pub fn find(name: &str, arity: usize) -> Option<&'static Func> { FUNCS.iter().find(|f| f.name == name && f.params.len() == arity) }
 
 /// Nomes sem repeticao, na ordem da tabela.
-pub fn names() -> Vec<&'static str> {
-    let mut v: Vec<&str> = vec![];
-    for f in FUNCS { if !v.contains(&f.name) { v.push(f.name); } }
-    v
+pub fn names() -> Vec<&'static str> { name_list().to_vec() }
+/// Os mesmos nomes, montados uma vez: a conferencia de scripts pergunta a cada chamada.
+pub fn name_list() -> &'static [&'static str] {
+    static V: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+    V.get_or_init(|| { let mut seen = std::collections::HashSet::new(); FUNCS.iter().map(|f| f.name).filter(|n| seen.insert(*n)).collect() })
+}
+/// Este nome e de uma funcao da tabela?
+pub fn is_name(name: &str) -> bool {
+    static S: std::sync::OnceLock<std::collections::HashSet<&'static str>> = std::sync::OnceLock::new();
+    S.get_or_init(|| FUNCS.iter().map(|f| f.name).collect()).contains(name)
 }
 
 /// Tabela em Markdown para o manual: os eventos que o motor chama e uma linha por funcao, agrupada.

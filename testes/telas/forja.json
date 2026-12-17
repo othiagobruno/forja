@@ -2,6 +2,6 @@
   "name": "Cena de teste de telas",
   "bundle_id": "com.forja.teste.telas",
   "version": "0.1.0",
-  "start_scene": "loja",
+  "start_scene": "lista_e_abas",
   "orientation": "portrait"
 }

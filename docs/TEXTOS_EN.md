@@ -394,3 +394,4 @@ em etapas.
 | `comp.list` | Screen list | |
 | `comp.text_field` | Text field | |
 | `comp.tabs` | Screen tabs | |
+| `campo.scrollbar` | Scroll bar | |

@@ -131,9 +131,9 @@ fn sync_in(from: &Path, to: &Path, prune: bool, n: &mut Synced) -> Result<(), St
 /// So o que o jogo usa vai para o app: nada de pasta de build nem arquivos ocultos. Sincroniza em vez
 /// de apagar e copiar tudo: no projeto grande, so o que mudou e copiado.
 /// Pastas do jogo que vao para o app.
-pub(crate) const ASSET_DIRS: [&str; 5] = ["scenes", "scripts", "models", "images", "sounds"];
+pub(crate) const ASSET_DIRS: [&str; 10] = forja_core::files::GAME_DIRS;
 fn assets(root: &Path, to: &Path) -> Result<Synced, String> {
-    const DIRS: [&str; 5] = ASSET_DIRS;
+    const DIRS: [&str; 10] = ASSET_DIRS;
     fs::create_dir_all(to).map_err(|e| e.to_string())?;
     // O que nao e mais pasta do jogo (ou pasta apagada no projeto) sai do app.
     for e in fs::read_dir(to).map_err(|e| e.to_string())?.flatten() {

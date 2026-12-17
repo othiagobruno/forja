@@ -347,7 +347,8 @@ pub fn order(world: &mut World, o: Order) {
         (c.rgb, c.from, c.to, c.at, c.secs) = (rgb, from, to.clamp(0.0, 1.0), 0.0, secs.max(0.0));
         return;
     }
-    if let Order::TimeScale(v) = o { world.resource_mut::<Time<Virtual>>().set_relative_speed(v.clamp(0.05, 4.0)); return; }
+    // 0 = pausa do mundo (as telas e os scripts seguem, screen.rs).
+    if let Order::TimeScale(v) = o { world.resource_mut::<Time<Virtual>>().set_relative_speed(if v <= 0.0 { 0.0 } else { v.clamp(0.05, 4.0) }); return; }
     if let Order::Plan(p) = o { return plan(world, p); }
     if let Order::Screenshot(path) = o {
         // Dois quadros de espera: o `forja run` liga o desenho, e o que o script escondeu ja sai da imagem.
