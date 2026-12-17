@@ -68,7 +68,7 @@ fn on_ws(c, tipo, dados) {
 }
 ```
 ```rust
-// Perseguicao de cinema: corta entre planos prontos e mostra a curva em camera lenta.
+// Plano de cinema: corta entre planos prontos e mostra a curva em camera lenta.
 fn on_start() { camera_shot("carro", "chase"); after(4.0, "lado"); after(7.0, "alto"); after(10.0, "replay"); }
 fn lado() { camera_shot("carro", "side"); }
 fn alto() { camera_shot("carro", "top", 1.0, #{height: 22}); }

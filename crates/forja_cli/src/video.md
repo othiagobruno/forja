@@ -22,7 +22,7 @@ gravar: `record_video` (ou `video` no `run`) gera um MP4 com o som do jogo em `.
   `distance`, `height` e `fov` (lente). `transition`: `cut` (corte seco) ou `blend` (passa suave em `secs`).
   `time_scale` 0.3 = camera lenta a partir daquele plano; 1 volta ao normal. `camera` tambem aceita o id de um
   objeto (ponto de vista ou `camera_rail`). No script: `camera_shot`, `camera_to`, `play_rail`.
-- Camera principal de perseguicao: `camera_rig` com `follow`, `behind: true`, `offset` [0, altura, distancia],
+- Camera principal que segue por tras: `camera_rig` com `follow`, `behind: true`, `offset` [0, altura, distancia],
   `turn_smooth` (atraso na curva) e `lean` (balanco). Tremida: `shake(forca, segundos)`. Fim:
   `fade_screen("#000000", 1, 1.0)`.
 - Clima: `visual` na camera com `preset` (`fim_de_tarde`, `por_do_sol`, `noite`, `retro`); o sol (`sun`, ja

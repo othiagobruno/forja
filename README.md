@@ -23,7 +23,7 @@
 
 ---
 
-![Editor do Forja: cena da Ilha das Moedas, hierarquia e inspetor](docs/img/cena.png)
+![Editor do Forja: cena de teste, hierarquia e inspetor](docs/img/cena.png)
 
 ## Por que o Forja
 
@@ -79,7 +79,7 @@ Condições, notas e números completos em [docs/BENCH.md](docs/BENCH.md).
 
 | Tela inicial: novo jogo, abrir, conectar a IA e recentes | Jogo rodando dentro da tela de um celular |
 |---|---|
-| ![Tela inicial do Forja](docs/img/inicio.png) | ![Aba Jogo com a Ilha das Moedas rodando](docs/img/jogando.png) |
+| ![Tela inicial do Forja](docs/img/inicio.png) | ![Aba Jogo com a cena de teste rodando](docs/img/jogando.png) |
 
 | Código com realce, autocompletar e erro na linha | Painel da IA: o que ela mudou, com Ver e Desfazer |
 |---|---|
@@ -94,15 +94,7 @@ Condições, notas e números completos em [docs/BENCH.md](docs/BENCH.md).
 A IA monta a cena, dá vida a ela (dirigir, andar, voar, perseguir, fugir), escolhe os ângulos de câmera e grava o
 vídeo vertical com som em um comando, sem abrir janela. Clique na prévia para abrir o vídeo com som.
 
-| Parque: cachorro atrás do gato, revoada e gente passeando | Perseguição: fuga da polícia com câmera lenta |
-|---|---|
-| [![Prévia do vídeo do parque](docs/videos/parque.gif)](docs/videos/parque.mp4) | [![Prévia do vídeo da perseguição](docs/videos/perseguicao.gif)](docs/videos/perseguicao.mp4) |
-
-Os dois jogos ficam fora deste repositório (o Forja não leva jogo dentro), na pasta `forja-exemplos`:
-
-```sh
-forja -p ../forja-exemplos/parque run "$(cat ../forja-exemplos/parque/video.json)"
-```
+Os jogos de exemplo ficam fora deste repositório, em `forja-exemplos` (o Forja não leva jogo dentro).
 
 ## Efeitos de cena
 
@@ -207,7 +199,7 @@ meujogo/
 └── .forja/                 gerado (builds, histórico da IA); fora do git
 ```
 
-Um script Rhai (a moeda girando e flutuando da Ilha das Moedas):
+Um script Rhai (uma moeda girando e flutuando):
 
 ```rust
 fn on_start() { this.y = position(this.id).y; this.t = position(this.id).x; }

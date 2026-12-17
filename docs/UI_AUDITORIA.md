@@ -45,7 +45,7 @@ Ordem: do que mais pesa para quem abre o editor pela primeira vez.
 **Foto:** `janela-00-inicio.png`
 **O que se vê:** "Forja" em azul de 44 px como se fosse logo, um cartão só com campo + "Criar…",
 "Abrir um projeto…" solto embaixo, recentes com o caminho inteiro
-(`~/Desktop/projetos/forja/crates/forja_editor/../../projects/ilha`). Metade de cima da tela vazia.
+(`~/Desktop/projetos/forja/crates/forja_editor/../../jogos/meujogo`). Metade de cima da tela vazia.
 **Por que pesa:** é a primeira impressão. O resto do editor já está no 2.0 e a porta de entrada não.
 Os textos novos (`inicio.cartao.*`, `inicio.recente.aberto_em`) já existem no catálogo e não são usados.
 
@@ -58,14 +58,14 @@ ANTES                                   DEPOIS
  │ [Meu Jogo     ][Criar…]│             │ ＋        │ │ 📂        │ │ ✦ (lilás) │
  │ [Abrir um projeto…]    │             │ Novo jogo│ │ Abrir    │ │ Conectar │
  │ Recentes               │             │ do zero  │ │ projeto  │ │ IA       │
- │ Ilha das Moedas        │             └──────────┘ └──────────┘ └──────────┘
- │ ~/Desktop/.../../ilha  │              (só o 1º com o acento azul)
+ │ Meu Jogo        │             └──────────┘ └──────────┘ └──────────┘
+ │ ~/Desktop/.../meujogo  │              (só o 1º com o acento azul)
  └────────────────────────┘             RECENTES
-                                         Ilha das Moedas   ~/…/projects/ilha    há 2 horas
+                                         Meu Jogo   ~/…/jogos/meujogo    há 2 horas
                                          Carro             ~/Jogos/carro         ontem
 ```
 **Proposta:** 3 cartões (UX_FLUXOS §2), recentes em lista de 32 px com nome, pasta encurtada no meio
-(`~/…/projects/ilha`) em `text.muted` e tempo relativo à direita, mono. O campo do nome sai do cartão:
+(`~/…/jogos/meujogo`) em `text.muted` e tempo relativo à direita, mono. O campo do nome sai do cartão:
 "Novo jogo" abre um diálogo pequeno com nome + prévia da pasta (`inicio.novo.previa`).
 **Quem:** Yasmin (`welcome.rs`, é só visual; fluxo igual ao de hoje, combinado com a Lara).
 
@@ -132,7 +132,7 @@ DEPOIS (coluna da direita, ⌘L)
  Inspetor │ ✦ IA  ▔▔▔▔                     abas planas no topo da coluna
  ● Aguardando a IA
  1 Escolha   [Claude Code ▾]
- 2 Copie     [ forja mcp …/ilha   ⧉ Copiar ]  1 linha, cortada no meio
+ 2 Copie     [ forja mcp …/meujogo   ⧉ Copiar ]  1 linha, cortada no meio
  3 Cole no terminal e peça algo
  O QUE A IA MUDOU …
 ```
@@ -152,7 +152,7 @@ como botão preenchido. Textos fixos no código, fora do catálogo (`console.tit
 ```
 ANTES                                        DEPOIS
 (Atividade) Problemas (0) Gerar app  [Limpar] Console  Problemas ②  Build        Tudo·Avisos·Erros  ⌫
-Projeto aberto: Ilha das Moedas (branco)      ⓘ  Projeto aberto: Ilha das Moedas            12:04
+Projeto aberto: Meu Jogo (branco)      ⓘ  Projeto aberto: Meu Jogo            12:04
 IA: criou moeda              (azul)           ✦  criou moeda                      IA        12:05
 A câmera não segue ninguém   (amarelo)        ⚠  A câmera não segue ninguém                 12:05
 scripts/player.rhai:10: ...  (vermelho sub.)  ⊗  função set_postion não existe  player.rhai:10 ↗
@@ -170,7 +170,7 @@ do nível, texto em `text.primary`, origem e hora em `text.muted` mono, link do 
 O resto da barra está bom (trilha, desfazer, grupo central).
 **Proposta:** `⬆ Gerar app ▾` ghost com ícone e seta; `⚙` (Preferências, ⌘,) no fim; 8 px entre IA e ⚙.
 ```
-[● ● ●] Ilha das Moedas / main  ↶ ↷        [▷ ❚❚ ▢]        ⬆ Gerar app ▾   ✦ IA   ⚙
+[● ● ●] Meu Jogo / main  ↶ ↷        [▷ ❚❚ ▢]        ⬆ Gerar app ▾   ✦ IA   ⚙
 ```
 **Quem:** Yasmin (`toolbar.rs`, só visual, combinado com a Fernanda). O ⚙ abre a tela de preferências
 quando ela existir (F2, Fernanda); até lá não entra.

@@ -32,8 +32,8 @@ abertura definidos de um jeito só, e com tudo isso em skills prontas para a IA 
 
 ```json
 {
-  "name": "Ilha das Moedas",
-  "bundle_id": "com.estudio.ilha",
+  "name": "Meu Jogo",
+  "bundle_id": "com.estudio.meujogo",
   "version": "1.2.3",
   "start_scene": "main",
   "orientation": "portrait",
@@ -97,7 +97,7 @@ Três camadas, da mais segura para a mais livre. A IA e o editor usam só as dua
 
 ### 7.1 Nome por idioma
 ```json
-"names": { "en": "Coin Island", "es": "Isla de Monedas", "pt-BR": "Ilha das Moedas" }
+"names": { "en": "My Game", "es": "Mi Juego", "pt-BR": "Meu Jogo" }
 ```
 O celular mostra o nome no idioma dele; sem o idioma, vale `name`. Android: `values-<idioma>/strings.xml`.
 iPhone: `<idioma>.lproj/InfoPlist.strings` e `CFBundleLocalizations`.

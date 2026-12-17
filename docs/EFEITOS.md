@@ -12,7 +12,7 @@ deixar o editor parado gastando CPU, e cada efeito tem custo medido e um jeito d
 Uma cena nova `projects/vitrine` que mostra tudo junto e serve de prova:
 pôr do sol com céu e neblina, brilho (bloom) nas moedas e lanternas, luzes de tocha piscando com sombra,
 água e poeira em partículas, câmera que segue o jogador com suavidade, tremida ao pular, corte de cena com
-fade e uma câmera de abertura que passeia pela ilha. Antes e depois em foto, lado a lado no README.
+fade e uma câmera de abertura que passeia pela cena. Antes e depois em foto, lado a lado no README.
 
 ## Peças
 | Área | O que entra | Dono |
@@ -99,7 +99,7 @@ sol movido de lado: `sol_alvo_direita.jpg` e `sol_alvo_esquerda.jpg` (a sombra t
 - **Custo** (debug, sem janela, 1080x1920, cena `projects/luz` `giroflex`, p50): sem as luzes 6,3/5,8 ms (média/alta),
   com o giroflex 4,5/6,4 ms. A diferença fica dentro do ruído, e a memória não muda (~223 MB). São 2 luzes sem sombra por viatura.
 - Fotos: `docs/img/efeitos/giroflex_vermelho.jpg` e `giroflex_azul.jpg`; 40 quadros seguidos em
-  `/Users/thiago/OpenBot/Shared/forja/perseguicao/luz/giroflex_40_quadros.png`.
+  a foto de 40 quadros do giroflex, na pasta compartilhada do time.
 
 Receita da viatura (filhos do objeto do carro):
 ```json
@@ -134,7 +134,7 @@ Conclusão: no M5 Max, sombra, MSAA e bloom pesam pouco: alta → média tira ~0
 cascata quase não custa. FXAA no lugar do MSAA custa o mesmo que o MSAA (testado), então a média fica sem
 suavizar bordas. O grosso do quadro é CPU: scripts, física, extração e egui (André e Dev Senior).
 
-## Material por parte do modelo, TCR item 4 (Júlio), 17/12
+## Material por parte do modelo, item 4 (Júlio), 17/12
 
 Peça genérica (AGENTS.md). Substitui o `paint` de carro, que saiu da engine. Componente `materials` no objeto
 de um modelo ou de uma forma: a chave é o nome do nó ou do material no .glb (sem ligar para maiúscula e acento),
@@ -200,16 +200,3 @@ mediana, com outros builds rodando (ruído de ±0,3 ms):
 
 Com o prepass, a névoa e a fumaça da cena `macio` param de cortar reto na caixa e na parede.
 
-## Efeitos do carro, TCR item 6 (Sabrina), 17/12
-- **nitro**: jato azul no miolo e laranja na ponta, para tras (+Z), preso ao objeto (anda e gira junto, `follow`), com
-  luz azul. Num filho atras do carro; `emitter_on` liga e desliga.
-- **scrape**: no carro, sai de cada ponto de contato da lataria (chao, muro), pela velocidade de raspar ali; parado
-  ou sem encostar, nada. Fora de carro, sai do objeto.
-- **lightning**: cada rajada vira um raio em zigue-zague do objeto ate o chao embaixo dele (meio empurrado para o lado,
-  com galho), com halo no mesmo desenho, clarao deitado no chao e luz de 60 m perto do chao. `rate` = raios por
-  segundo (0,12 no estilo); `emit(id, "raio")` solta um.
-- **flat_tire**: fumaca clara e lascas de borracha, mais quanto mais rapido o objeto anda (num filho na roda).
-- **neon_glow**: manchas de luz deitadas no chao numa caixa do tamanho do carro, que seguem o carro; o raio do chao
-  ignora o proprio carro. A cor muda com `color`. O neon de luz de verdade e do Julio (item 4).
-- **Custo** (forja run, 300 quadros, 3 rodadas): cena do carro com os 4 efeitos 0,73 a 1,03 ms por quadro, sem eles 0,75
-  a 1,07 ms: sem diferenca medivel. Raio: 0,84 a 0,88 ms. Editor parado: nada muda (so roda com Previa).

@@ -263,7 +263,7 @@ local com a Thaís. Começa depois que o F0 da Fernanda entrar na main.
    `Do(ação)`, `Wait(condição, tempo_máximo)`, `Settle(n_quadros)`, `Shot(nome)`, `Check(condição, mensagem)`.
    Exemplo: "IA editou" → `Wait(|ed| tem "torre" && doc.base.is_none(), 5 s)` → `Do(desfazer)`.
    Estourou o tempo máximo = falha com mensagem clara, nunca espera infinita.
-2. **Projeto descartável.** O roteiro copia `projects/ilha` para uma pasta temporária e abre a cópia. O repositório nunca é alterado.
+2. **Projeto descartável.** O roteiro copia `testes/basico` para uma pasta temporária e abre a cópia. O repositório nunca é alterado.
 3. **Foto estável:**
    - janela fixa de 1440×900 e escala forçada (uma rodada em 1×, outra opcional em 2×);
    - fontes embutidas (o `theme.rs` atual lê `/System/Library/Fonts/SFNS.ttf`, o que muda a foto de máquina para máquina; o F0.2 já resolve);
@@ -293,7 +293,7 @@ local com a Thaís. Começa depois que o F0 da Fernanda entrar na main.
 # 1. Compilar (o roteiro usa a CLI `forja` para simular a IA)
 cargo build -p forja_cli -p forja_editor -p forja_player
 # 2. Rodar (um editor com janela por vez); fotos e manifest.json vão para a pasta
-FORJA_EDITOR_TEST=/tmp/fotos-novas target/debug/forja_editor projects/ilha
+FORJA_EDITOR_TEST=/tmp/fotos-novas target/debug/forja_editor testes/basico
 #    FORJA_EDITOR_SUITE=fluxo,telas,build inclui gerar o APK (minutos)
 # 3. Comparar com a base (sai 1 se alguma foto mudou ou sumiu)
 cargo run -p forja_editor --example compara_fotos -- /Users/thiago/OpenBot/Shared/forja/fotos-base/<commit> /tmp/fotos-novas

@@ -1329,11 +1329,11 @@ Pedido do usuário: arrastar arquivos para o editor traz e converte para o proje
 | `imagem.reduzida` | mostrando reduzida para {lado} px | imagem maior que 4096 px |
 | `imagem.erro` | Não deu para abrir {arquivo}: {erro} |  |
 
-## 23. Peças genéricas (`TCR.md`, critérios em `RECURSOS_JOGO.md`, parte Peças genéricas)
+## 23. Peças genéricas (`PECAS_GENERICAS.md`, critérios em `RECURSOS_JOGO.md`, parte Peças genéricas)
 
-Textos em PT e EN desde o começo (pedido do Rodrigo para a frente TCR). Só nomes genéricos (`AGENTS.md`).
+Textos em PT e EN desde o começo (pedido do Rodrigo). Só nomes genéricos (`AGENTS.md`).
 
-### 23.1 Materiais por parte (Júlio; esquema `materials`, `MaterialSpec`, TCR item 4)
+### 23.1 Materiais por parte (Júlio; esquema `materials`, `MaterialSpec`, item 4)
 
 Regra do `AGENTS.md`: peça genérica, sem nome de carro. `color`, `metallic`, `roughness`, `emissive`, `texture` e
 `opacity` (Transparência) já existem e valem aqui.

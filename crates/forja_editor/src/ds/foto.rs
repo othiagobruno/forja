@@ -211,7 +211,7 @@ mod tests {
         crate::ds::textos::trocar_idioma(0);
         let _ = std::fs::remove_dir_all(&tmp);
         let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&ilha, None).unwrap()), selected: Some("player".into()), ..Default::default() };
-        ed.say(Level::Info, "Projeto aberto: Ilha das Moedas");
+        ed.say(Level::Info, "Projeto aberto: Meu Jogo");
         ed.say(Level::Ai, "IA: criou moeda");
         ed.say(Level::Warn, "A câmera não segue ninguém");
         ed.say(Level::Error, "scripts/player.rhai:10: função set_postion não existe");

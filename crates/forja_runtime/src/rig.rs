@@ -98,7 +98,7 @@ impl Plan {
         let d = (want - old + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
         let yaw = old + d * ease_k(dt, lag);
         self.yaw = Some(yaw);
-        // Perseguicao inclina ate 5 graus para dentro da curva.
+        // Seguindo por tras, inclina ate 5 graus para dentro da curva.
         let rate = if dt > 0.0 { (yaw - old) / dt } else { 0.0 };
         self.roll += (5f32.to_radians() * (rate * 0.8).tanh() - self.roll) * ease_k(dt, 0.2);
         let r = Quat::from_rotation_y(yaw);
@@ -925,12 +925,12 @@ mod tests {
     /// Carro andando em circulo: o script poe na posicao e vira a frente para onde vai.
     const CIRCLE: &str = "fn on_update(dt) {\n  let a = time() * 0.8;\n  set_position(this.id, 12.0 * a.cos(), 0.5, 12.0 * a.sin());\n  set_rotation(this.id, 0, 180.0 - a * 57.2958, 0);\n";
 
-    /// Perseguicao: a camera fica atras do carro na curva, com atraso, e inclina para dentro.
+    /// Seguir por tras: a camera fica atras do carro na curva, com atraso, e inclina para dentro.
     #[test]
     fn chase_stays_behind_and_leans() {
         let script = format!("{CIRCLE}  if time() > 3.0 && this.ok == () {{\n    this.ok = true;\n    let c = position(\"camera\"); let p = position(this.id); let f = forward(this.id);\n\
             let dx = c.x - p.x; let dz = c.z - p.z; let n = (dx * dx + dz * dz).sqrt();\n    set_var(\"atras\", -(dx * f.x + dz * f.z) / n); set_var(\"dist\", n); set_var(\"roll\", rotation(\"camera\").z);\n  }}\n}}\n");
-        run("perseguicao", &[
+        run("seguir_por_tras", &[
             json!({"id": "camera", "components": {"camera": {}, "camera_rig": {"follow": "carro", "behind": true, "offset": [0, 2.5, 7], "smooth": 0.1, "turn_smooth": 0.3, "lean": 6, "look_at": "carro", "look_smooth": 0}}}),
             json!({"id": "carro", "position": [12, 0.5, 0], "components": {"mesh": {"shape": "box", "size": [1.8, 1, 4]}, "script": {"path": "scripts/dono.rhai"}}}),
         ], &script, json!({"frames": 200, "expect": [
@@ -940,12 +940,12 @@ mod tests {
     }
 
     /// Sem look_at, a camera por tras gira junto e continua olhando para o carro na curva (pedido do usuario:
-    /// na perseguicao ela ficava apontada para a frente e o carro sumia ao dobrar).
+    /// seguindo por tras ela ficava apontada para a frente e o carro sumia ao dobrar).
     #[test]
     fn chase_without_look_at_aims_at_the_car() {
         let script = format!("{CIRCLE}  if time() > 3.0 && this.ok == () {{\n    this.ok = true;\n    let c = position(\"camera\"); let p = position(this.id); let f = forward(\"camera\");\n\
             let dx = p.x - c.x; let dz = p.z - c.z; let n = (dx * dx + dz * dz).sqrt();\n    set_var(\"mira\", (dx * f.x + dz * f.z) / n);\n  }}\n}}\n");
-        run("perseguicao_sem_mira", &[
+        run("seguir_por_tras_sem_mira", &[
             json!({"id": "camera", "components": {"camera": {}, "camera_rig": {"follow": "carro", "behind": true, "offset": [0, 2.5, 7], "smooth": 0.1, "turn_smooth": 0.3, "look_smooth": 0}}}),
             json!({"id": "carro", "position": [12, 0.5, 0], "components": {"mesh": {"shape": "box", "size": [1.8, 1, 4]}, "script": {"path": "scripts/dono.rhai"}}}),
         ], &script, json!({"frames": 200, "expect": ["get_var(\"mira\") > 0.9"]}));
