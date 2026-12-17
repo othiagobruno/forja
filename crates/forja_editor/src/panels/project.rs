@@ -168,7 +168,7 @@ fn file_row(ui: &mut egui::Ui, path: &str, empty: &str) -> bool {
             ui.spacing_mut().item_spacing.x = space::S8;
             ui.label(RichText::new(ph::FILE).family(icons_family()).color(c::ICON));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                pick = ui.add(Button::new(comum::ESCOLHER_ARQUIVO).variant(Variant::Ghost).size(Size::Sm)).clicked();
+                pick = ui.add(Button::new(if path.is_empty() { comum::ESCOLHER_ARQUIVO } else { comum::TROCAR }).variant(Variant::Ghost).size(Size::Sm)).clicked();
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     if path.is_empty() { ui.label(RichText::new(empty).color(c::TEXT_MUTED)); } else { ui.add(egui::Label::new(RichText::new(path).font(mono()).color(c::TEXT_PRIMARY)).truncate()); }
                 });
