@@ -1,6 +1,6 @@
 # Forja: fluxos e critérios de aceite do editor
 
-Versão 1.1, 16/12/2026 (alinhada ao DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Base: `DESIGN_SYSTEM.md` (Brasa) e `PLANO_UI.md`.
+Versão 2, 16/12/2026 (Brasa 2.0 e TEMPO_REAL: editar jogando, ver no celular). Dona: Lara (Produto). Base: `DESIGN_SYSTEM.md` (Brasa) e `PLANO_UI.md`.
 Textos citados entre crases (`inicio.criar`) são chaves de `TEXTOS.md`.
 
 ## 0. Para quem e para quê
@@ -21,7 +21,7 @@ o que estou vendo, o que posso fazer aqui, e como volto atrás.
 | Salvar | Cena salva sozinha a cada mudança (como hoje). Script salva com ⌘S **e** sozinho ao trocar de aba, ao jogar e ao fechar. Nunca perder trabalho sem perguntar. |
 | Desfazer | ⌘Z desfaz mudanças da pessoa **e** da IA na cena. Mudanças da IA em scripts se desfazem pela linha do tempo (`.forja/history.jsonl`, Caio). |
 | Nome do objeto | O nome é o que os scripts usam. Renomear avisa quando algum script cita o nome antigo. |
-| Jogo rodando | Enquanto joga, a cena fica travada para edição (como hoje) e isso é dito na tela. |
+| Jogo rodando | **Tudo continua editável** (TEMPO_REAL). O que a pessoa e a IA mudam fica salvo na cena e aparece no jogo vivo; o que o jogo mexe sozinho (física, scripts) não é salvo. Ver §15. |
 | Linguagem | Sem jargão na interface. Termos técnicos aparecem só onde a pessoa precisa deles (nome de arquivo, código). Glossário em `TEXTOS.md` §1. |
 | Acento | Toda a interface com acentuação correta. Mensagens do motor (sem acento, pensadas para a IA) ganham versão humana no editor pela chave do problema (`TEXTOS.md` §14). |
 
@@ -39,6 +39,8 @@ flowchart LR
   B --> I[Preferências ⌘,]
   B --> J[Configurações do projeto]
   B --> K[Paleta ⌘K]
+  B --> L[Editar jogando §15]
+  B --> M[Ver no celular §16]
   K -.->|qualquer ação| B
   B -->|Tela inicial| A
 ```
@@ -79,7 +81,10 @@ de conexão da IA (ver risco R1 no fim).
 - [ ] Enter no campo de nome = Criar. ⌘O = Abrir. ⌘K funciona aqui também.
 - [ ] Tudo cabe sem rolagem em 1280×800.
 
-**v1:** criar em branco, abrir, recentes em cartões, remover recente, prévia do id.
+- [ ] (Brasa 2) Três cartões de ação lado a lado: Novo jogo, Abrir projeto, Conectar IA (`inicio.cartao.*`), cada um com ícone, título e uma linha. Só o Novo jogo usa o acento.
+- [ ] (Brasa 2) Recentes em lista simples, sem repetir o nome: nome, pasta em `text.muted` e tempo relativo (`tempo.*`: "há 2 horas").
+
+**v1:** criar em branco, abrir, recentes, remover recente, prévia do id, 3 cartões.
 **Fase 2:** modelos (2D, puzzle, corrida, a partir dos jogos de exemplo), novidades da versão, abrir exemplo "Ilha das Moedas" com um clique.
 
 ---
@@ -95,7 +100,9 @@ de conexão da IA (ver risco R1 no fim).
 4. **Toast:** resultado de ação demorada ou que a pessoa não vê (salvou, IA mudou algo, APK pronto). Some em 4 s; erro fica até fechar.
 
 ### Critérios de aceite
-- [ ] Botão Jogar sempre no mesmo lugar, no centro da toolbar; em modo jogo vira Pausar + Parar no mesmo lugar.
+- [ ] (Brasa 2) Jogar, Pausar e Parar num grupo de 3 ícones fixo no centro da toolbar, sem texto, com dica e atalho (`barra.*.dica`). Jogando, o Jogar fica verde e o Parar ativo.
+- [ ] (Brasa 2) Progresso de "Gerar app" aparece na barra de status (`status.gerando_progresso`), nunca na toolbar.
+- [ ] (Brasa 2) Projeto e cena como trilha ("Ilha das Moedas / main"), cada parte com menu.
 - [ ] Jogar com erros na cena: não roda, abre Problemas e mostra `toast.corrija_antes_de_jogar` com a contagem.
 - [ ] Jogar salva antes os scripts abertos não salvos (hoje não salva: o jogo roda a versão antiga). Dono: Caio.
 - [ ] Status bar mostra: modo (`status.editando` / `status.jogando` / `status.pausado`), cena e número de objetos, avisos e erros (clicável → Problemas), estado da IA, FPS quando jogando.
@@ -121,7 +128,7 @@ de conexão da IA (ver risco R1 no fim).
 ### Estados
 - Cena vazia: `EmptyState` com `cena.vazia.titulo` e ações `cena.adicionar` e `ia.pedir_para_ia`.
 - Objeto recém-mudado pela IA: pisca em `ai` por 2,5 s (já existe; trocar azul pelo token `ai`).
-- Jogo rodando: viewport congela e mostra `cena.travada_jogando`.
+- Jogo rodando: a aba Cena mostra o jogo vivo com câmera livre, e as alças funcionam (§15).
 
 ### Critérios de aceite
 - [ ] A dica de navegação (`cena.dica_navegacao`) aparece nas 3 primeiras aberturas e depois só ao passar o mouse no ícone de ajuda.
@@ -165,7 +172,7 @@ de conexão da IA (ver risco R1 no fim).
 
 ### Estados
 - Nada selecionado: Inspetor mostra as configurações da cena (`insp.cena.titulo`) com a dica `insp.cena.dica`.
-- Jogo rodando: tudo desativado com `insp.pare_para_editar` no topo.
+- Jogo rodando: tudo continua editável e mostra valores ao vivo (§15).
 - Campo inválido (cor errada, escala 0): `InlineError` no campo, valor não é aplicado.
 
 ### Critérios de aceite
@@ -310,6 +317,78 @@ de conexão da IA (ver risco R1 no fim).
 **v1:** comandos, objetos, arquivos, cenas, recentes. **Fase 2:** comandos com argumento ("Ir para linha 40"), ações da IA.
 
 ---
+
+## 15. Editar jogando (TEMPO_REAL)
+
+**Donos:** Dev Senior (inspetor e hierarquia no modo Jogar), André (runtime aplica o patch), Caio
+(hub e script quente). **Meta:** a mudança aparece no jogo no próximo quadro (< 16 ms) e o script
+salvo vale em < 100 ms, sem perder o estado.
+
+### Regras (o que a pessoa precisa entender sem manual)
+1. **O que você e a IA mudam fica salvo. O que o jogo mexe sozinho, não.** Física, scripts e
+   animações mexem só no objeto vivo; ao parar, tudo volta ao que está na cena salva.
+2. **Inspetor jogando mostra o valor vivo** (o que está acontecendo agora). Ao editar um campo, o
+   valor novo vai para a cena salva **e** para o objeto vivo no mesmo quadro.
+3. **Objeto criado pelo jogo** (cópia de molde, como `coin_3`) aparece na hierarquia em itálico com
+   a etiqueta `ao_vivo.criado_pelo_jogo`. Editar muda só o objeto vivo e mostra
+   `ao_vivo.criado_aviso`, com a ação `ao_vivo.aplicar_no_molde`.
+4. **Objeto destruído pelo jogo** sai da hierarquia viva; se estava selecionado, a seleção vira o pai
+   ou nada, sem erro.
+5. **Desfazer jogando** desfaz só o que a pessoa e a IA mudaram (na cena e no vivo), nunca o que o
+   jogo fez.
+6. **Script quente:** salvar um script troca as funções no jogo rodando e mantém as variáveis
+   `this.*`. `on_start` não roda de novo; quem quiser usa `ao_vivo.reiniciar_objeto`. Script com
+   erro: o jogo segue com a versão anterior, e o Código mostra `ao_vivo.script_erro`.
+7. **Guardar o que o jogo fez** (v1): menu do objeto → `ao_vivo.guardar_estado` copia posição,
+   rotação e escala vivas para a cena. Útil para posicionar algo jogando.
+
+### Critérios de aceite
+- [ ] Com o jogo rodando, mudar a cor de um objeto no inspetor muda no jogo no próximo quadro e continua a cor nova depois de Parar.
+- [ ] Mover um objeto com física enquanto joga: ele vai para o lugar novo, e Parar o devolve a esse lugar novo (foi a pessoa que mudou), não ao antigo.
+- [ ] Um objeto que caiu pela física volta à posição salva ao Parar.
+- [ ] Mudar `speed` no script do player e salvar: o player muda de velocidade em < 100 ms sem voltar ao início e sem perder moedas (`score` continua).
+- [ ] Erro de sintaxe salvo com o jogo rodando: o jogo não para, o Console mostra o erro com linha e o toast `ao_vivo.script_erro`.
+- [ ] Mudança da IA pelo MCP com o jogo rodando aparece no jogo em < 100 ms e pisca na hierarquia.
+- [ ] Editar uma cópia criada pelo jogo mostra o aviso e não grava nada na cena; "Aplicar no molde" grava no molde.
+- [ ] ⌘Z com o jogo rodando desfaz a última mudança da pessoa e não mexe em física nem em placar.
+- [ ] Primeira vez que alguém edita jogando: dica única `ao_vivo.primeira_vez`, que não volta depois.
+- [ ] Status bar mostra `status.ao_vivo` enquanto joga.
+- [ ] Parar volta a editar em < 100 ms, com a cena salva + as mudanças feitas jogando.
+
+**v1:** tudo acima, no jogo dentro do editor. **Fase 2:** avançar um quadro com o jogo pausado, gravar e voltar no tempo, editar jogando no celular pelo inspetor do celular.
+
+## 16. Ver no celular (TEMPO_REAL)
+
+**Donos:** Mateus (player dev, conexão, pareamento), Fernanda (indicador na status bar), Caio (hub).
+**Meta:** mudança salva aparece no celular em < 300 ms, sem gerar app e sem perder o estado.
+
+### Fluxos
+1. **Primeira vez no aparelho:** `celular.ver` (toolbar, paleta) → painel `celular.titulo` →
+   `celular.instalar_player` instala o Player Forja (versão de desenvolvimento) uma vez só
+   (Android pelo cabo ou emulador; simulador do iPhone). Mostra o progresso e `celular.instalar.texto`.
+2. **Conectar pelo cabo ou emulador:** o painel lista os aparelhos achados sozinho
+   (`celular.procurando`). Clicar num aparelho → o Player abre, baixa o projeto
+   (`celular.enviando`) e roda a cena inicial.
+3. **Conectar pela rede Wi-Fi (Android sem cabo):** `celular.wifi` → o editor mostra um código de 6
+   dígitos (`celular.codigo`) → a pessoa digita no Player → conecta. O código vale 2 minutos e só na
+   rede local.
+4. **Conectado:** status bar mostra `status.celular_conectado` (nome e latência). Toda mudança salva
+   (pessoa, IA, script, imagem, som) chega ao celular mantendo o estado. Logs e erros do celular
+   vão para o Console com a etiqueta `console.origem_celular`.
+5. **Caiu a conexão:** status `status.celular_reconectando`; reconecta sozinho quando o aparelho
+   volta, sem perder nada no editor.
+
+### Critérios de aceite
+- [ ] Do zero até o jogo rodando no Android pelo cabo em menos de 2 minutos, só com cliques (inclui instalar o Player).
+- [ ] Nenhum aparelho achado: `celular.nenhum` com o link `celular.ajuda_usb`, nunca uma lista vazia sem explicação.
+- [ ] Mudar uma cor no inspetor aparece no celular em < 300 ms; o jogo no celular não reinicia.
+- [ ] Salvar um script atualiza o celular com as mesmas regras do script quente (§15).
+- [ ] O Player Forja de desenvolvimento **nunca** vai para a loja: "Gerar app" para publicar não leva o servidor de desenvolvimento, e a validação bloqueia se levar.
+- [ ] Código de pareamento errado 5 vezes bloqueia por 1 minuto; fechar o editor derruba a conexão.
+- [ ] `celular.reiniciar` reinicia o jogo no celular sem reinstalar nada.
+- [ ] Até 3 aparelhos conectados ao mesmo tempo recebem a mesma mudança.
+
+**v1:** Android pelo cabo e pela rede Wi-Fi, emulador Android, simulador do iPhone. **Fase 2:** iPhone de verdade (depende da Etapa 0 de `SERVICOS_MOBILE.md`, assinatura da Apple), inspetor apontando para o objeto vivo do celular, QR code no lugar do código.
 
 ## 13. Priorização resumida
 

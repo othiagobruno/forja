@@ -49,6 +49,29 @@ pub mod add {
     pub const GRUPO_INTERFACE: &str = "Interface";
 }
 
+pub mod ao_vivo {
+    /// `ao_vivo.primeira_vez`
+    pub const PRIMEIRA_VEZ: &str = "Você pode editar com o jogo rodando. O que você e a IA mudarem fica salvo; o que o jogo mexer sozinho, não.";
+    /// `ao_vivo.valor_vivo.dica`
+    pub const VALOR_VIVO_DICA: &str = "Valor ao vivo no jogo";
+    /// `ao_vivo.criado_pelo_jogo`
+    pub const CRIADO_PELO_JOGO: &str = "criado pelo jogo";
+    /// `ao_vivo.criado_aviso`
+    pub const CRIADO_AVISO: &str = "Este objeto foi criado pelo jogo e some ao parar. A mudança vale só agora.";
+    /// `ao_vivo.aplicar_no_molde`
+    pub const APLICAR_NO_MOLDE: &str = "Aplicar no molde";
+    /// `ao_vivo.guardar_estado`
+    pub const GUARDAR_ESTADO: &str = "Guardar posição atual na cena";
+    /// `ao_vivo.reiniciar_objeto`
+    pub const REINICIAR_OBJETO: &str = "Reiniciar este objeto";
+    /// `ao_vivo.reiniciar_cena`
+    pub const REINICIAR_CENA: &str = "Reiniciar a cena";
+    /// `ao_vivo.script_atualizado`
+    pub const SCRIPT_ATUALIZADO: &str = "{arquivo} atualizado no jogo";
+    /// `ao_vivo.script_erro`
+    pub const SCRIPT_ERRO: &str = "{arquivo} tem um erro. O jogo continua com a versão anterior.";
+}
+
 pub mod app {
     /// `app.nome`
     pub const NOME: &str = "Forja";
@@ -120,6 +143,18 @@ pub mod barra {
     pub const GERAR_APP_IOS: &str = "iPhone (simulador)";
     /// `barra.ia`
     pub const IA: &str = "IA";
+    /// `barra.jogar.dica`
+    pub const JOGAR_DICA: &str = "Jogar (⌘P)";
+    /// `barra.pausar.dica`
+    pub const PAUSAR_DICA: &str = "Pausar (⌘⇧P)";
+    /// `barra.continuar.dica`
+    pub const CONTINUAR_DICA: &str = "Continuar (⌘⇧P)";
+    /// `barra.parar.dica`
+    pub const PARAR_DICA: &str = "Parar (⌘P)";
+    /// `barra.trilha.projeto.dica`
+    pub const TRILHA_PROJETO_DICA: &str = "Projeto: abrir outro, configurações, tela inicial";
+    /// `barra.trilha.cena.dica`
+    pub const TRILHA_CENA_DICA: &str = "Trocar de cena";
     /// `barra.prefs.dica`
     pub const PREFS_DICA: &str = "Preferências (⌘,)";
 }
@@ -398,6 +433,45 @@ pub mod campo {
     pub const FIT: &str = "Seguir o modelo";
 }
 
+pub mod celular {
+    /// `celular.ver`
+    pub const VER: &str = "Ver no celular";
+    /// `celular.ver.dica`
+    pub const VER_DICA: &str = "Abre o jogo no celular e atualiza a cada mudança, sem gerar app.";
+    /// `celular.titulo`
+    pub const TITULO: &str = "Ver no celular";
+    /// `celular.instalar_player`
+    pub const INSTALAR_PLAYER: &str = "Instalar o Player Forja";
+    /// `celular.instalar.texto`
+    pub const INSTALAR_TEXTO: &str = "Na primeira vez, o celular precisa do Player Forja. Leva cerca de 1 minuto.";
+    /// `celular.procurando`
+    pub const PROCURANDO: &str = "Procurando aparelhos…";
+    /// `celular.nenhum`
+    pub const NENHUM: &str = "Nenhum aparelho encontrado. Ligue o celular no cabo USB com a depuração USB ativa, ou abra um emulador.";
+    /// `celular.ajuda_usb`
+    pub const AJUDA_USB: &str = "Como ativar a depuração USB";
+    /// `celular.wifi`
+    pub const WIFI: &str = "Conectar pela rede Wi-Fi";
+    /// `celular.codigo`
+    pub const CODIGO: &str = "Digite este código no Player Forja: {codigo}";
+    /// `celular.codigo_expira`
+    pub const CODIGO_EXPIRA: &str = "O código vale por 2 minutos.";
+    /// `celular.codigo_bloqueado`
+    pub const CODIGO_BLOQUEADO: &str = "Muitas tentativas erradas. Tente de novo em 1 minuto.";
+    /// `celular.enviando`
+    pub const ENVIANDO: &str = "Enviando o jogo para o celular… {pct}%";
+    /// `celular.conectado`
+    pub const CONECTADO: &str = "Conectado a {aparelho}";
+    /// `celular.desconectar`
+    pub const DESCONECTAR: &str = "Desconectar";
+    /// `celular.reiniciar`
+    pub const REINICIAR: &str = "Reiniciar no celular";
+    /// `celular.desconectou`
+    pub const DESCONECTOU: &str = "{aparelho} desconectou. Tentando de novo…";
+    /// `celular.iphone_em_breve`
+    pub const IPHONE_EM_BREVE: &str = "iPhone de verdade chega em breve. Por enquanto, use o simulador.";
+}
+
 pub mod cena {
     /// `cena.adicionar`
     pub const ADICIONAR: &str = "Adicionar";
@@ -492,6 +566,10 @@ pub mod cmd {
     pub const LIMPAR_CONSOLE: &str = "Limpar console";
     /// `cmd.conectar_ia`
     pub const CONECTAR_IA: &str = "Conectar IA";
+    /// `cmd.ver_no_celular`
+    pub const VER_NO_CELULAR: &str = "Ver no celular";
+    /// `cmd.reiniciar_cena`
+    pub const REINICIAR_CENA: &str = "Reiniciar a cena";
 }
 
 pub mod codigo {
@@ -687,6 +765,8 @@ pub mod console {
     pub const FILTRO_AVISOS: &str = "Avisos";
     /// `console.filtro.erros`
     pub const FILTRO_ERROS: &str = "Erros";
+    /// `console.origem_celular`
+    pub const ORIGEM_CELULAR: &str = "celular";
 }
 
 pub mod dialogo {
@@ -846,6 +926,18 @@ pub mod inicio {
     pub const RECENTE_REMOVER: &str = "Remover da lista";
     /// `inicio.vazio.titulo`
     pub const VAZIO_TITULO: &str = "Comece seu primeiro jogo";
+    /// `inicio.cartao.novo.titulo`
+    pub const CARTAO_NOVO_TITULO: &str = "Novo jogo";
+    /// `inicio.cartao.novo.texto`
+    pub const CARTAO_NOVO_TEXTO: &str = "Comece um jogo do zero.";
+    /// `inicio.cartao.abrir.titulo`
+    pub const CARTAO_ABRIR_TITULO: &str = "Abrir projeto";
+    /// `inicio.cartao.abrir.texto`
+    pub const CARTAO_ABRIR_TEXTO: &str = "Continue um jogo que está no computador.";
+    /// `inicio.cartao.ia.titulo`
+    pub const CARTAO_IA_TITULO: &str = "Conectar IA";
+    /// `inicio.cartao.ia.texto`
+    pub const CARTAO_IA_TEXTO: &str = "Ligue o Claude Code ou o Codex ao Forja.";
     /// `inicio.vazio.texto`
     pub const VAZIO_TEXTO: &str = "Crie um jogo em branco e peça para a sua IA montar a primeira fase.";
 }
@@ -855,6 +947,8 @@ pub mod insp {
     pub const TITULO: &str = "Inspetor";
     /// `insp.pare_para_editar`
     pub const PARE_PARA_EDITAR: &str = "Pare o jogo para editar";
+    /// `insp.secao.transformacao`
+    pub const SECAO_TRANSFORMACAO: &str = "Transformação";
     /// `insp.cena.titulo`
     pub const CENA_TITULO: &str = "Cena";
     /// `insp.cena.dica`
@@ -1177,6 +1271,33 @@ pub mod status {
     pub const FPS: &str = "{n} fps";
     /// `status.gerando`
     pub const GERANDO: &str = "Gerando {alvo}…";
+    /// `status.gerando_progresso`
+    pub const GERANDO_PROGRESSO: &str = "{alvo} · {pct}%";
+    /// `status.ao_vivo`
+    pub const AO_VIVO: &str = "Jogando · edições ficam salvas";
+    /// `status.celular_conectado`
+    pub const CELULAR_CONECTADO: &str = "{aparelho} · {ms} ms";
+    /// `status.celular_reconectando`
+    pub const CELULAR_RECONECTANDO: &str = "Reconectando ao celular…";
+    /// `status.celular_desconectado`
+    pub const CELULAR_DESCONECTADO: &str = "Celular desconectado";
+}
+
+pub mod tempo {
+    /// `tempo.agora`
+    pub const AGORA: &str = "agora há pouco";
+    /// `tempo.minutos_um`
+    pub const MINUTOS_UM: &str = "há 1 minuto";
+    /// `tempo.minutos_varios`
+    pub const MINUTOS_VARIOS: &str = "há {n} minutos";
+    /// `tempo.horas_um`
+    pub const HORAS_UM: &str = "há 1 hora";
+    /// `tempo.horas_varios`
+    pub const HORAS_VARIOS: &str = "há {n} horas";
+    /// `tempo.ontem`
+    pub const ONTEM: &str = "ontem";
+    /// `tempo.dias_varios`
+    pub const DIAS_VARIOS: &str = "há {n} dias";
 }
 
 pub mod toast {
@@ -1244,6 +1365,19 @@ pub const TODOS: &[(&str, &str)] = &[
     ("inicio.recente.sumiu", inicio::RECENTE_SUMIU),
     ("inicio.recente.remover", inicio::RECENTE_REMOVER),
     ("inicio.vazio.titulo", inicio::VAZIO_TITULO),
+    ("inicio.cartao.novo.titulo", inicio::CARTAO_NOVO_TITULO),
+    ("inicio.cartao.novo.texto", inicio::CARTAO_NOVO_TEXTO),
+    ("inicio.cartao.abrir.titulo", inicio::CARTAO_ABRIR_TITULO),
+    ("inicio.cartao.abrir.texto", inicio::CARTAO_ABRIR_TEXTO),
+    ("inicio.cartao.ia.titulo", inicio::CARTAO_IA_TITULO),
+    ("inicio.cartao.ia.texto", inicio::CARTAO_IA_TEXTO),
+    ("tempo.agora", tempo::AGORA),
+    ("tempo.minutos_um", tempo::MINUTOS_UM),
+    ("tempo.minutos_varios", tempo::MINUTOS_VARIOS),
+    ("tempo.horas_um", tempo::HORAS_UM),
+    ("tempo.horas_varios", tempo::HORAS_VARIOS),
+    ("tempo.ontem", tempo::ONTEM),
+    ("tempo.dias_varios", tempo::DIAS_VARIOS),
     ("inicio.vazio.texto", inicio::VAZIO_TEXTO),
     ("barra.projeto.abrir_outro", barra::PROJETO_ABRIR_OUTRO),
     ("barra.projeto.configuracoes", barra::PROJETO_CONFIGURACOES),
@@ -1261,6 +1395,12 @@ pub const TODOS: &[(&str, &str)] = &[
     ("barra.gerar_app.android", barra::GERAR_APP_ANDROID),
     ("barra.gerar_app.ios", barra::GERAR_APP_IOS),
     ("barra.ia", barra::IA),
+    ("barra.jogar.dica", barra::JOGAR_DICA),
+    ("barra.pausar.dica", barra::PAUSAR_DICA),
+    ("barra.continuar.dica", barra::CONTINUAR_DICA),
+    ("barra.parar.dica", barra::PARAR_DICA),
+    ("barra.trilha.projeto.dica", barra::TRILHA_PROJETO_DICA),
+    ("barra.trilha.cena.dica", barra::TRILHA_CENA_DICA),
     ("barra.prefs.dica", barra::PREFS_DICA),
     ("atividade.hierarquia", atividade::HIERARQUIA),
     ("atividade.arquivos", atividade::ARQUIVOS),
@@ -1279,6 +1419,11 @@ pub const TODOS: &[(&str, &str)] = &[
     ("status.ia_conectada", status::IA_CONECTADA),
     ("status.fps", status::FPS),
     ("status.gerando", status::GERANDO),
+    ("status.gerando_progresso", status::GERANDO_PROGRESSO),
+    ("status.ao_vivo", status::AO_VIVO),
+    ("status.celular_conectado", status::CELULAR_CONECTADO),
+    ("status.celular_reconectando", status::CELULAR_RECONECTANDO),
+    ("status.celular_desconectado", status::CELULAR_DESCONECTADO),
     ("cena.adicionar", cena::ADICIONAR),
     ("cena.ferramenta.mover", cena::FERRAMENTA_MOVER),
     ("cena.ferramenta.girar", cena::FERRAMENTA_GIRAR),
@@ -1327,6 +1472,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("hier.scripts", hier::SCRIPTS),
     ("insp.titulo", insp::TITULO),
     ("insp.pare_para_editar", insp::PARE_PARA_EDITAR),
+    ("insp.secao.transformacao", insp::SECAO_TRANSFORMACAO),
     ("insp.cena.titulo", insp::CENA_TITULO),
     ("insp.cena.dica", insp::CENA_DICA),
     ("insp.nome", insp::NOME),
@@ -1763,6 +1909,37 @@ pub const TODOS: &[(&str, &str)] = &[
     ("prefs.velocidade.rapida", prefs::VELOCIDADE_RAPIDA),
     ("prefs.atalhos", prefs::ATALHOS),
     ("prefs.restaurar", prefs::RESTAURAR),
+    ("ao_vivo.primeira_vez", ao_vivo::PRIMEIRA_VEZ),
+    ("ao_vivo.valor_vivo.dica", ao_vivo::VALOR_VIVO_DICA),
+    ("ao_vivo.criado_pelo_jogo", ao_vivo::CRIADO_PELO_JOGO),
+    ("ao_vivo.criado_aviso", ao_vivo::CRIADO_AVISO),
+    ("ao_vivo.aplicar_no_molde", ao_vivo::APLICAR_NO_MOLDE),
+    ("ao_vivo.guardar_estado", ao_vivo::GUARDAR_ESTADO),
+    ("ao_vivo.reiniciar_objeto", ao_vivo::REINICIAR_OBJETO),
+    ("ao_vivo.reiniciar_cena", ao_vivo::REINICIAR_CENA),
+    ("ao_vivo.script_atualizado", ao_vivo::SCRIPT_ATUALIZADO),
+    ("ao_vivo.script_erro", ao_vivo::SCRIPT_ERRO),
+    ("celular.ver", celular::VER),
+    ("celular.ver.dica", celular::VER_DICA),
+    ("celular.titulo", celular::TITULO),
+    ("celular.instalar_player", celular::INSTALAR_PLAYER),
+    ("celular.instalar.texto", celular::INSTALAR_TEXTO),
+    ("celular.procurando", celular::PROCURANDO),
+    ("celular.nenhum", celular::NENHUM),
+    ("celular.ajuda_usb", celular::AJUDA_USB),
+    ("celular.wifi", celular::WIFI),
+    ("celular.codigo", celular::CODIGO),
+    ("celular.codigo_expira", celular::CODIGO_EXPIRA),
+    ("celular.codigo_bloqueado", celular::CODIGO_BLOQUEADO),
+    ("celular.enviando", celular::ENVIANDO),
+    ("celular.conectado", celular::CONECTADO),
+    ("celular.desconectar", celular::DESCONECTAR),
+    ("celular.reiniciar", celular::REINICIAR),
+    ("celular.desconectou", celular::DESCONECTOU),
+    ("celular.iphone_em_breve", celular::IPHONE_EM_BREVE),
+    ("console.origem_celular", console::ORIGEM_CELULAR),
+    ("cmd.ver_no_celular", cmd::VER_NO_CELULAR),
+    ("cmd.reiniciar_cena", cmd::REINICIAR_CENA),
 ];
 
 

@@ -1,6 +1,6 @@
 # Forja: catálogo de textos do editor (PT-BR)
 
-Versão 1.4, 16/12/2026 (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+Versão 2.0, 16/12/2026 (Brasa 2, editar jogando, ver no celular) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
 
 ## 0. Como usar
 
@@ -79,6 +79,19 @@ Versão 1.4, 16/12/2026 (painel Gerar app, carro, junta, problemas novos; DESIGN
 | `inicio.recente.sumiu` | Pasta não encontrada | cartão apagado |
 | `inicio.recente.remover` | Remover da lista | |
 | `inicio.vazio.titulo` | Comece seu primeiro jogo | sem recentes |
+| `inicio.cartao.novo.titulo` | Novo jogo | Brasa 2: cartão 1 (acento) |
+| `inicio.cartao.novo.texto` | Comece um jogo do zero. | |
+| `inicio.cartao.abrir.titulo` | Abrir projeto | cartão 2 |
+| `inicio.cartao.abrir.texto` | Continue um jogo que está no computador. | |
+| `inicio.cartao.ia.titulo` | Conectar IA | cartão 3 (cor `ai`) |
+| `inicio.cartao.ia.texto` | Ligue o Claude Code ou o Codex ao Forja. | |
+| `tempo.agora` | agora há pouco | tempo relativo (Recentes) |
+| `tempo.minutos_um` | há 1 minuto | |
+| `tempo.minutos_varios` | há {n} minutos | |
+| `tempo.horas_um` | há 1 hora | |
+| `tempo.horas_varios` | há {n} horas | |
+| `tempo.ontem` | ontem | |
+| `tempo.dias_varios` | há {n} dias | até 6 dias; depois, a data "12/12" |
 | `inicio.vazio.texto` | Crie um jogo em branco e peça para a sua IA montar a primeira fase. | |
 
 ## 4. Toolbar, activity bar, abas e status bar
@@ -101,6 +114,12 @@ Versão 1.4, 16/12/2026 (painel Gerar app, carro, junta, problemas novos; DESIGN
 | `barra.gerar_app.android` | Android (APK de teste) | |
 | `barra.gerar_app.ios` | iPhone (simulador) | |
 | `barra.ia` | IA | dica "Painel da IA (⌘L)"; hoje "✨ Conectar IA" |
+| `barra.jogar.dica` | Jogar (⌘P) | Brasa 2: grupo de ícones sem texto |
+| `barra.pausar.dica` | Pausar (⌘⇧P) | |
+| `barra.continuar.dica` | Continuar (⌘⇧P) | |
+| `barra.parar.dica` | Parar (⌘P) | |
+| `barra.trilha.projeto.dica` | Projeto: abrir outro, configurações, tela inicial | trilha "projeto / cena" |
+| `barra.trilha.cena.dica` | Trocar de cena | |
 | `barra.prefs.dica` | Preferências (⌘,) | |
 | `atividade.hierarquia` | Hierarquia | |
 | `atividade.arquivos` | Arquivos | |
@@ -119,6 +138,11 @@ Versão 1.4, 16/12/2026 (painel Gerar app, carro, junta, problemas novos; DESIGN
 | `status.ia_conectada` | IA conectada | |
 | `status.fps` | {n} fps | |
 | `status.gerando` | Gerando {alvo}… | |
+| `status.gerando_progresso` | {alvo} · {pct}% | Brasa 2: progresso sai da toolbar |
+| `status.ao_vivo` | Jogando · edições ficam salvas | editar jogando |
+| `status.celular_conectado` | {aparelho} · {ms} ms | |
+| `status.celular_reconectando` | Reconectando ao celular… | |
+| `status.celular_desconectado` | Celular desconectado | |
 
 ## 5. Aba Cena
 
@@ -133,7 +157,7 @@ Versão 1.4, 16/12/2026 (painel Gerar app, carro, junta, problemas novos; DESIGN
 | `cena.dica_navegacao` | Arraste para girar · Botão direito ou ⌥ para mover · Role para aproximar · F para focar · ⇧ para encaixar | hoje com " \| " |
 | `cena.vazia.titulo` | Cena vazia | |
 | `cena.vazia.texto` | Adicione um objeto ou peça para a sua IA montar a cena. | |
-| `cena.travada_jogando` | Pare o jogo para editar a cena | |
+| `cena.travada_jogando` | Pare o jogo para editar a cena | obsoleto com editar jogando; não usar |
 | `cena.ui_editar_no_jogo` | Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor. | |
 
 ### 5.1 Menu Adicionar (modelos prontos)
@@ -191,7 +215,8 @@ Versão 1.4, 16/12/2026 (painel Gerar app, carro, junta, problemas novos; DESIGN
 | Chave | Texto | Obs. |
 |---|---|---|
 | `insp.titulo` | Inspetor | |
-| `insp.pare_para_editar` | Pare o jogo para editar | |
+| `insp.pare_para_editar` | Pare o jogo para editar | obsoleto com editar jogando; não usar |
+| `insp.secao.transformacao` | Transformação | Brasa 2: cabeçalho de seção (o componente põe em caixa alta) |
 | `insp.cena.titulo` | Cena | |
 | `insp.cena.dica` | Selecione um objeto para ver os detalhes dele. | |
 | `insp.nome` | Nome | |
@@ -700,6 +725,42 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `prefs.atalhos` | Atalhos |
 | `prefs.restaurar` | Restaurar padrões |
 
+## 18. Editar jogando e ver no celular (TEMPO_REAL)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `ao_vivo.primeira_vez` | Você pode editar com o jogo rodando. O que você e a IA mudarem fica salvo; o que o jogo mexer sozinho, não. | dica única |
+| `ao_vivo.valor_vivo.dica` | Valor ao vivo no jogo | campo do inspetor jogando |
+| `ao_vivo.criado_pelo_jogo` | criado pelo jogo | etiqueta na hierarquia |
+| `ao_vivo.criado_aviso` | Este objeto foi criado pelo jogo e some ao parar. A mudança vale só agora. | |
+| `ao_vivo.aplicar_no_molde` | Aplicar no molde | |
+| `ao_vivo.guardar_estado` | Guardar posição atual na cena | menu do objeto jogando |
+| `ao_vivo.reiniciar_objeto` | Reiniciar este objeto | roda on_start de novo |
+| `ao_vivo.reiniciar_cena` | Reiniciar a cena | |
+| `ao_vivo.script_atualizado` | {arquivo} atualizado no jogo | toast |
+| `ao_vivo.script_erro` | {arquivo} tem um erro. O jogo continua com a versão anterior. | toast e barra no Código |
+| `celular.ver` | Ver no celular | toolbar e paleta |
+| `celular.ver.dica` | Abre o jogo no celular e atualiza a cada mudança, sem gerar app. | |
+| `celular.titulo` | Ver no celular | painel |
+| `celular.instalar_player` | Instalar o Player Forja | primeira vez no aparelho |
+| `celular.instalar.texto` | Na primeira vez, o celular precisa do Player Forja. Leva cerca de 1 minuto. | |
+| `celular.procurando` | Procurando aparelhos… | |
+| `celular.nenhum` | Nenhum aparelho encontrado. Ligue o celular no cabo USB com a depuração USB ativa, ou abra um emulador. | |
+| `celular.ajuda_usb` | Como ativar a depuração USB | link para o guia |
+| `celular.wifi` | Conectar pela rede Wi-Fi | |
+| `celular.codigo` | Digite este código no Player Forja: {codigo} | |
+| `celular.codigo_expira` | O código vale por 2 minutos. | |
+| `celular.codigo_bloqueado` | Muitas tentativas erradas. Tente de novo em 1 minuto. | |
+| `celular.enviando` | Enviando o jogo para o celular… {pct}% | |
+| `celular.conectado` | Conectado a {aparelho} | |
+| `celular.desconectar` | Desconectar | |
+| `celular.reiniciar` | Reiniciar no celular | |
+| `celular.desconectou` | {aparelho} desconectou. Tentando de novo… | toast |
+| `celular.iphone_em_breve` | iPhone de verdade chega em breve. Por enquanto, use o simulador. | |
+| `console.origem_celular` | celular | etiqueta das linhas vindas do aparelho |
+| `cmd.ver_no_celular` | Ver no celular | comando da paleta |
+| `cmd.reiniciar_cena` | Reiniciar a cena | comando da paleta |
+
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
 - Saem os símbolos como ícone: `⮪ ⮫ ⟲ ✨ ▶ ■ ⏸ ✖` e o "+" dentro dos textos dos botões.
@@ -708,3 +769,4 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 - Placeholders em inglês ("coin, enemy") → português.
 - Menu de contexto com atalho alinhado pelo componente `Menu`, sem espaços manuais ("Duplicar   ⌘D").
 - Mensagens do motor sem acento passam a aparecer só pela tradução da §14.
+- Brasa 2: cabeçalhos de seção ficam no catálogo em caixa normal ("Hierarquia", "Transformação"); o componente de seção põe em caixa alta (com acento: "TRANSFORMAÇÃO"). Nada de título repetido: a aba já diz o nome.
