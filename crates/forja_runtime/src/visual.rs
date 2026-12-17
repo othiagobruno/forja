@@ -262,7 +262,7 @@ fn paint_dome(m: &mut bevy::prelude::Mesh, zen: look::Rgb, hor: look::Rgb, sun: 
 }
 
 /// A cupula do ceu anda junto com a camera ativa.
-fn dome_follow(cams: Query<(&Camera, &GlobalTransform), With<Camera3d>>, mut dome: Query<&mut Transform, With<SkyDome>>) {
+fn dome_follow(cams: Query<(&Camera, &GlobalTransform), crate::minimap::GameCam>, mut dome: Query<&mut Transform, With<SkyDome>>) {
     let Ok(mut t) = dome.single_mut() else { return };
     let Some((_, g)) = cams.iter().find(|(c, _)| c.is_active) else { return };
     let p = g.translation();

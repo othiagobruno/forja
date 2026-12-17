@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 /// Camera do minimapa: as outras partes do motor que procuram "a camera do jogo" pulam esta.
 #[derive(Component)]
 pub struct MiniCam;
+/// Filtro das cameras do jogo (sem a do minimapa), para quem precisa da camera que o jogador ve.
+pub type GameCam = (With<Camera3d>, Without<MiniCam>);
 
 /// Minimapa ligado no objeto: camera, moldura, pontos e o relogio do proximo redesenho.
 #[derive(Component)]
@@ -23,7 +25,9 @@ pub struct Cost { pub total: Duration, pub frames: u32, pub draws: u32 }
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Cost>()
-        .add_systems(PostUpdate, (attach, run.run_if(any_with_component::<Mini>)).chain().after(TransformSystems::Propagate));
+        // Antes de propagar: a pose nova da camera ja vale neste quadro, e as sombras do sol sao calculadas para ela
+        // so quando esta ligada (ligar depois disso derruba o desenho).
+        .add_systems(PostUpdate, (attach, run.run_if(any_with_component::<Mini>)).chain().before(TransformSystems::Propagate));
 }
 
 /// Liga o minimapa nos objetos que tem o componente (e troca quando a cena muda o componente).
@@ -165,6 +169,7 @@ mod tests {
         ops::save_scene(&root, "main", &s).unwrap();
         ops::write(&root.join("scripts/dono.rhai"), "fn on_update(dt) { translate(this.id, 0, 0, -5.0 * dt); }\n").unwrap();
         let out = root.join("saida");
+        std::fs::create_dir_all(&out).unwrap();
         // Foto a cada 5 quadros: a camera do jogo desenha sempre, e o mapa so 10 vezes por segundo.
         let shots: Vec<u32> = (1..=12).map(|i| i * 5).collect();
         let plan: RunPlan = serde_json::from_value(json!({"frames": 60, "screen": [320, 240], "screenshots": shots})).unwrap();
