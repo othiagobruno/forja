@@ -4,11 +4,7 @@
 use forja_core::RunPlan;
 use serde_json::Value;
 
-/// A ponte do celular tem uma fila so por processo (como no aparelho, um jogo por vez): um jogo por vez aqui tambem.
-static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
 fn run(plan: RunPlan, tag: &str) -> Value {
-    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/servicos");
     let out = std::env::temp_dir().join(format!("forja-prova-servicos-{tag}-{}", std::process::id()));
     forja_runtime::auto::run(&root, plan, &out);
@@ -50,4 +46,11 @@ fn on_update(dt) {
     let plan = RunPlan { frames: 3, bot: Some("fn on_start() { buy(\"nao_existe\"); }".into()), ..Default::default() };
     let r = run(plan, "erro");
     assert!(r["errors"].to_string().contains("nao_existe") && r["errors"].to_string().contains("moedas_100"), "{r:#}");
+    // Compra pedida logo antes de trocar de cena: o resultado chega na cena nova.
+    let bot = r#"
+fn on_update(dt) { if time() > 0.1 && load("pediu", false) == false { save("pediu", true); buy("moedas_100"); load_scene("main"); } }
+fn on_purchase(id, r) { save("bot_compra", r); }"#;
+    let plan = RunPlan { frames: 30, bot: Some(bot.into()), expect: vec!["load(\"bot_compra\", \"\") == \"ok\"".into()], ..Default::default() };
+    let r = run(plan, "cena");
+    assert_eq!(r["expect"][0]["pass"], true, "{r:#}");
 }

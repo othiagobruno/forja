@@ -7,6 +7,8 @@
 //! resposta e o modo teste (anuncio entrega o premio, loja aprova, jogador de teste); bot_ad, bot_purchase,
 //! remote_set e bot_native escolhem outra.
 //!
+//! Os pedidos nao tem dono: sobrevivem a troca de cena (uma compra feita antes de load_scene chega depois).
+//!
 //! LEVE: nada roda sem pedido. Config remota, lista de produtos e compras feitas sao pedidas so no primeiro uso.
 use forja_core::services::{ProductKind, Services};
 use serde_json::{Value, json};
@@ -61,18 +63,6 @@ pub fn check_one(what: &str, v: &str, ok: &[&str]) -> Result<(), String> {
 }
 
 impl State {
-    /// Troca de cena: o device descarta o que estava esperando; o que dependia disso pode ser pedido de novo.
-    pub fn reset(&mut self) {
-        for a in std::mem::take(&mut self.pending).into_values() {
-            match a {
-                Ask::AdLoad(t) => { self.ready.remove(&t); }
-                Ask::Products => { self.asked.remove("products"); }
-                Ask::Remote => { self.asked.remove("remote"); }
-                Ask::Owned => { self.asked.remove("owned"); }
-                _ => {}
-            }
-        }
-    }
     pub fn kind(&self, id: &str) -> Option<ProductKind> { self.config.store.products.iter().find(|p| p.id == id).map(|p| p.kind) }
     pub fn product_ids(&self) -> Vec<String> { self.config.store.products.iter().map(|p| p.id.clone()).collect() }
 
