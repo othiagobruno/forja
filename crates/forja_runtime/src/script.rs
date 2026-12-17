@@ -752,6 +752,30 @@ mod tests {
         assert!(rep["expect"].as_array().unwrap().iter().all(|c| c["pass"] == true), "{:#}", rep["expect"]);
     }
 
+    /// Objeto sem script (chao com mesh e collider) tambem sai com destroy; id que nao existe da erro.
+    #[test]
+    fn destroy_works_on_objects_without_script() {
+        use forja_core::{RunPlan, ops};
+        use serde_json::json;
+        let root = std::env::temp_dir().join(format!("forja-destroy-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Teste", "com.teste.destroy").unwrap();
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "chao", "position": [0, -1, 0], "components": {"mesh": {"shape": "box"}, "collider": {"shape": "box"}}}),
+            json!({"id": "pedra", "components": {"mesh": {"shape": "box"}}}),
+            json!({"id": "chefe", "components": {"script": {"path": "scripts/chefe.rhai"}}})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        ops::write(&root.join("scripts/chefe.rhai"), "fn on_start() {\n  set_var(\"viu\", exists(\"chao\"));\n  destroy(\"chao\");\n  set_position(\"pedra\", 5, 0, 0);\n}\n").unwrap();
+        let expect = [r#"get_var("viu") == true"#, r#"!exists("chao")"#, r#"position("pedra").x == 5.0"#];
+        let plan: RunPlan = serde_json::from_value(json!({"frames": 5, "expect": expect})).unwrap();
+        let out = root.join("saida");
+        crate::auto::run(&root, plan, &out);
+        let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(rep["errors"], json!([]), "{:#}", rep["errors"]);
+        assert!(rep["expect"].as_array().unwrap().iter().all(|c| c["pass"] == true), "{:#}", rep["expect"]);
+    }
+
     /// Salvar o script com o jogo rodando troca as funcoes e mantem o estado de cada objeto.
     #[test]
     fn hot_reload_keeps_state() {
