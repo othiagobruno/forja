@@ -16,7 +16,10 @@ pub mod particles;
 pub mod project;
 pub mod rename;
 pub mod rhai_lex;
+pub mod shader;
 pub mod script_api;
+pub mod style;
+pub mod terrain;
 pub mod tiles;
 pub mod timeline;
 pub mod validate;
@@ -29,7 +32,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub use visual::{Flicker, Quality, Sky, Tonemap, Visual, VisualPreset};
 pub use material::{MaterialSpec, Materials};
+pub use shader::CustomShader;
 pub use particles::{Blend, EmitFrom, EmitShape, ParticlePreset, ParticleTexture, Particles};
+pub use terrain::{GroundLayer, Lod, LodLevel, Terrain};
 
 pub type V3 = [f32; 3];
 
@@ -180,13 +185,26 @@ components! {
     mesh: Mesh,
     /// Modelo 3D .glb ou .gltf
     model: Model,
+    /// IK de 2 ossos: mao ou pe preso a um objeto, ou pisando no chao. Precisa de model
+    ik: Ik,
     /// Material por parte do modelo (no ou material do .glb; "*" = todas; numa malha, "*"). Troca cor, metalico,
     /// aspereza, verniz, brilho, transparencia e textura. No script: set_material(id, parte, mapa) e reset_material
     materials: Materials,
+    /// Shader do projeto (.wgsl) no lugar do material: agua, ceu, brilho, o que o arquivo desenhar. Os parametros
+    /// declarados no arquivo (// @param) aparecem aqui. No script: set_shader_param(id, nome, valor)
+    shader: CustomShader,
+    /// Este objeto e uma parte do modelo de outro (um no do .glb: porta, tampa, torre, helice). Sai do lugar em que esta no
+    /// modelo e vira objeto comum: move, gira, recebe script, corpo, colisao e junta. No script: split_part
+    model_part: ModelPart,
     /// Imagem 2D no mundo, sem luz
     sprite: Sprite,
     /// Mapa 2D feito de blocos de uma imagem. Ja tem colisao, sem precisar de collider
     tilemap: Tilemap,
+    /// Terreno de uma imagem de relevo (claro = alto), com ate 4 texturas misturadas e pedacos mais simples de longe.
+    /// Ja tem colisao. No script: terrain_height(id, x, z)
+    terrain: Terrain,
+    /// Versoes mais leves do Modelo 3D, trocadas sozinhas pela distancia da camera, com passagem suave
+    lod: Lod,
     light: Light,
     camera: Camera,
     /// Perfil visual da camera (no mesmo objeto): tonemapping, brilho, cor, vinheta, desfoque e estilos prontos
@@ -228,6 +246,19 @@ components! {
     joystick: Joystick,
     /// Barra de progresso na tela (vida, energia)
     bar: Bar,
+    /// Imagem na tela. Com slice, os cantos ficam do mesmo tamanho em qualquer tamanho (9 fatias). Os filhos
+    /// de tela ficam dentro dela
+    image: UiImage,
+    /// Painel na tela: fundo, cantos redondos e margem. Os filhos de tela ficam dentro e andam junto; por cima do
+    /// jogo, bloqueia o toque no que esta atras. set_visible mostra e esconde com os filhos
+    panel: Panel,
+    /// Lista que rola com o dedo: repete um molde para cada item de set_list, e so desenha os visiveis.
+    /// No script: set_list, list_tapped e scroll_to
+    list: List,
+    /// Campo de texto na tela: tocar e digitar. No script: field_text, set_field_text e field_done
+    text_field: TextField,
+    /// Abas: uma fileira de botoes que mostra uma pagina (objeto) por vez. No script: tab e set_tab
+    tabs: Tabs,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
@@ -278,9 +309,56 @@ pub struct Model {
     /// O arquivo e lido uma vez e dividido por todos os objetos. Nome repetido: vale o do proprio modelo
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub animations_from: Vec<String>,
+    /// Conjuntos de animacao trocaveis pelo nome: cada um e um .glb so com animacoes, como em animations_from.
+    /// As animacoes do conjunto ativo valem por cima das de mesmo nome ("andar" de outro jeito). Todos sao lidos
+    /// no comeco, entao a troca e na hora, com mistura. No script: set_animation_set(id, nome)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub animation_sets: BTreeMap<String, String>,
+    /// Conjunto ativo no comeco, pelo nome. Vazio = nenhum
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub animation_set: Option<String>,
 }
 impl Default for Model {
-    fn default() -> Self { Self { path: String::new(), animation: None, animation_speed: 1.0, animations_from: vec![] } }
+    fn default() -> Self { Self { path: String::new(), animation: None, animation_speed: 1.0, animations_from: vec![], animation_sets: BTreeMap::new(), animation_set: None } }
+}
+impl Model {
+    /// Arquivos de animacao alem do modelo: animations_from e depois os conjuntos.
+    pub fn animation_files(&self) -> impl Iterator<Item = &String> { self.animations_from.iter().chain(self.animation_sets.values()) }
+}
+
+/// IK de 2 ossos: a ponta (mao ou pe) vai ate um objeto ou pisa no chao, dobrando os dois ossos de cima dela
+/// (cotovelo e ombro, joelho e coxa) no mesmo plano em que a animacao ja dobra. Roda depois da animacao, so nos
+/// objetos com este componente. No script: set_ik(id, osso, opcoes)
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Ik {
+    #[serde(default)]
+    pub chains: Vec<IkChain>,
+}
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct IkChain {
+    /// Osso da ponta, pelo nome no .glb (mao ou pe). "mixamorig:RightHand" e "RightHand" valem o mesmo
+    pub bone: String,
+    /// Objeto que a ponta segue. Vazio = pisa no chao embaixo dela, inclinando com a rampa (o quadril desce se
+    /// precisar)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// De 0 a 1: 0 = so a animacao, 1 = ponta no alvo
+    #[serde(default = "one")]
+    pub weight: f32,
+    /// Metros somados ao ponto do alvo, no espaco do alvo (no chao: para cima)
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub offset: V3,
+}
+/// A posicao, o giro e a escala vem do modelo; os do objeto so valem se a parte nao existir.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ModelPart {
+    /// id do objeto que tem o model
+    pub of: String,
+    /// Nome do no no arquivo .glb
+    pub part: String,
 }
 /// Cenas antigas guardavam o numero da animacao.
 fn name_or_number<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
@@ -603,7 +681,7 @@ pub struct CameraView {
     pub follow_turn: bool,
     /// Canto da tela
     pub anchor: Anchor,
-    /// Distancia do canto, em pontos da tela
+    /// Deslocamento do canto, em pontos da tela (x positivo vai para a direita: no canto direito, use negativo)
     pub offset: [f32; 2],
     /// Largura e altura na tela, em pontos
     pub size: [f32; 2],
@@ -620,7 +698,7 @@ pub struct CameraView {
 }
 impl Default for CameraView {
     fn default() -> Self {
-        Self { fov: 60.0, orthographic: None, follow: None, follow_offset: [0.0; 3], follow_turn: false, anchor: Anchor::TopRight, offset: [16.0, 16.0], size: [200.0, 200.0],
+        Self { fov: 60.0, orthographic: None, follow: None, follow_offset: [0.0; 3], follow_turn: false, anchor: Anchor::TopRight, offset: [-16.0, 16.0], size: [200.0, 200.0],
             round: false, mirror: false, border_color: "#ffffffc0".into(), fps: 10.0, resolution: 256 }
     }
 }
@@ -919,9 +997,27 @@ pub struct Wheel {
     /// Recebe a forca do motor
     #[serde(default)]
     pub drive: bool,
+    /// Quanto esta roda vira, em graus. Vazio = max_steer; negativo = vira para o lado contrario (eixo de tras de um caminhao)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steer_angle: Option<f32>,
     /// Raio desta roda, em metros. Vazio = wheel_radius
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radius: Option<f32>,
+    /// Largura, em vezes a do modelo da roda
+    #[serde(default = "one", skip_serializing_if = "is_one_f")]
+    pub width: f32,
+    /// Afasta a roda do corpo, em metros
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub spread: f32,
+    /// Dureza da suspensao desta roda. Vazio = a do veiculo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suspension_hz: Option<f32>,
+    /// Quanto a suspensao desta roda segura o balanco. Vazio = a do veiculo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suspension_damping: Option<f32>,
+    /// Curso da suspensao desta roda, em metros. Vazio = o do veiculo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suspension_travel: Option<f32>,
     /// Cambagem em graus: negativo = o topo da roda cai para dentro
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub camber: f32,
@@ -1008,6 +1104,15 @@ pub fn ui_rect(anchor: Anchor, offset: [f32; 2], size: [f32; 2], screen: [f32; 2
     [l + f[0] * (screen[0] - l - r - w) + offset[0] * k, t + f[1] * (screen[1] - t - b - h) + offset[1] * k, w, h]
 }
 
+/// Item de tela dentro de um panel ou image: retangulo [x, y, largura, altura] em pontos, a partir do canto do
+/// pai. `parent` e o tamanho do pai e `padding` a margem dele, em pontos; sem area segura. Para pixels, multiplique
+/// tudo pelo k da tela (lado menor / 390).
+pub fn ui_rect_in(anchor: Anchor, offset: [f32; 2], size: [f32; 2], parent: [f32; 2], padding: f32) -> [f32; 4] {
+    let f = anchor.fraction();
+    let (iw, ih) = ((parent[0] - 2.0 * padding).max(0.0), (parent[1] - 2.0 * padding).max(0.0));
+    [padding + f[0] * (iw - size[0]) + offset[0], padding + f[1] * (ih - size[1]) + offset[1], size[0], size[1]]
+}
+
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Text {
@@ -1021,6 +1126,9 @@ pub struct Text {
     /// Deslocamento em pontos (tela = 390 no lado menor). Y cresce para baixo
     #[serde(default)]
     pub offset: [f32; 2],
+    /// Estilo do projeto (styles/<nome>.style.json) ou da biblioteca. Vale mais que a cor e o tamanho escritos aqui
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
 }
 fn font() -> f32 { 24.0 }
 
@@ -1042,6 +1150,12 @@ pub struct Button {
     /// Tecla equivalente no computador, por exemplo Space
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
+    /// Estilo do projeto (styles/<nome>.style.json) ou da biblioteca. Vale mais que a cor e o tamanho escritos aqui
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+    /// Desligado: nao responde ao toque e usa a aparencia disabled do estilo. No script: set_enabled(id, ligado)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub disabled: bool,
 }
 fn btn() -> [f32; 2] { [88.0, 88.0] }
 fn btn_color() -> String { "#2f6fedcc".into() }
@@ -1075,9 +1189,168 @@ pub struct Bar {
     pub offset: [f32; 2],
     #[serde(default = "bar_size")]
     pub size: [f32; 2],
+    /// Estilo do projeto (styles/<nome>.style.json) ou da biblioteca. Vale mais que a cor e o tamanho escritos aqui
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
 }
 fn bar_color() -> String { "#3ecf6b".into() }
 fn bar_size() -> [f32; 2] { [160.0, 16.0] }
+
+/// Imagem na tela (botao, moldura, icone, fundo de painel).
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiImage {
+    /// Arquivo .png ou .jpg do projeto
+    pub path: String,
+    #[serde(default)]
+    pub anchor: Anchor,
+    #[serde(default)]
+    pub offset: [f32; 2],
+    #[serde(default = "img_size")]
+    pub size: [f32; 2],
+    /// Tinta multiplicada na imagem; o alfa deixa transparente
+    #[serde(default = "white")]
+    pub color: String,
+    /// 9 fatias: [cima, direita, baixo, esquerda] em pixels da imagem. Os cantos nao esticam, as bordas esticam
+    /// num sentido so e o meio estica nos dois
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slice: Option<[f32; 4]>,
+    /// Tamanho dos cantos: pontos de tela por pixel da imagem
+    #[serde(default = "one", skip_serializing_if = "is_one_f")]
+    pub slice_scale: f32,
+    /// Estilo de styles/<nome>.style.json
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+}
+fn img_size() -> [f32; 2] { [100.0, 100.0] }
+
+/// Painel: agrupa itens de tela (menu de pausa, loja, caixa de dialogo).
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Panel {
+    #[serde(default)]
+    pub anchor: Anchor,
+    #[serde(default)]
+    pub offset: [f32; 2],
+    #[serde(default = "panel_size")]
+    pub size: [f32; 2],
+    #[serde(default = "panel_color")]
+    pub color: String,
+    /// Raio dos cantos, em pontos
+    #[serde(default = "panel_radius")]
+    pub radius: f32,
+    /// Margem interna, em pontos: os filhos contam o anchor a partir dela
+    #[serde(default = "panel_radius")]
+    pub padding: f32,
+    /// Toque no painel nao passa para o que esta atras (botoes, joystick, toque no jogo)
+    #[serde(default = "yes")]
+    pub block: bool,
+    /// Camada: maior fica por cima. Mesma camada: o que vem depois na cena fica por cima
+    #[serde(default, skip_serializing_if = "is_zero_i")]
+    pub layer: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+}
+fn panel_size() -> [f32; 2] { [300.0, 200.0] }
+fn panel_color() -> String { "#14161ccc".into() }
+fn panel_radius() -> f32 { 12.0 }
+
+/// Lista com rolagem: cada item e uma copia do molde com os campos do item.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct List {
+    /// Objeto molde (active: false) com itens de tela: panel, image, text, button. Um texto "{nome}" mostra o
+    /// campo nome do item; um path "{icone}" troca a imagem; "{index}" e o numero da linha
+    pub item: String,
+    #[serde(default)]
+    pub anchor: Anchor,
+    #[serde(default)]
+    pub offset: [f32; 2],
+    #[serde(default = "list_size")]
+    pub size: [f32; 2],
+    /// Tamanho de cada item, em pontos
+    #[serde(default = "list_item")]
+    pub item_size: [f32; 2],
+    /// Colunas: 1 = lista, 2 a 4 = grade
+    #[serde(default = "one_u")]
+    pub columns: u32,
+    /// Espaco entre itens, em pontos
+    #[serde(default = "list_spacing")]
+    pub spacing: f32,
+    /// Fundo da lista
+    #[serde(default = "clear")]
+    pub color: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+}
+fn list_size() -> [f32; 2] { [300.0, 400.0] }
+fn list_item() -> [f32; 2] { [300.0, 64.0] }
+fn list_spacing() -> f32 { 8.0 }
+fn clear() -> String { "#00000000".into() }
+
+/// Campo de texto: nome do jogador, busca, codigo.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TextField {
+    #[serde(default)]
+    pub anchor: Anchor,
+    #[serde(default)]
+    pub offset: [f32; 2],
+    #[serde(default = "field_size")]
+    pub size: [f32; 2],
+    /// Texto inicial
+    #[serde(default)]
+    pub text: String,
+    /// Aparece apagado enquanto o campo esta vazio
+    #[serde(default)]
+    pub placeholder: String,
+    /// Maximo de letras
+    #[serde(default = "field_max")]
+    pub max_length: u32,
+    #[serde(default = "field_color")]
+    pub color: String,
+    #[serde(default = "field_text_color")]
+    pub text_color: String,
+    #[serde(default = "field_font")]
+    pub font_size: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+}
+fn field_size() -> [f32; 2] { [260.0, 48.0] }
+fn field_max() -> u32 { 24 }
+fn field_color() -> String { "#ffffffee".into() }
+fn field_text_color() -> String { "#1b1d22".into() }
+fn field_font() -> f32 { 20.0 }
+
+/// Abas: uma fileira de botoes; cada um mostra a sua pagina e esconde as outras.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Tabs {
+    /// Texto de cada aba
+    #[serde(default)]
+    pub labels: Vec<String>,
+    /// Objeto mostrado por cada aba, na mesma ordem
+    #[serde(default)]
+    pub pages: Vec<String>,
+    /// Aba aberta no comeco, de 0 em diante
+    #[serde(default)]
+    pub open: u32,
+    #[serde(default)]
+    pub anchor: Anchor,
+    #[serde(default)]
+    pub offset: [f32; 2],
+    /// Tamanho da fileira toda
+    #[serde(default = "tabs_size")]
+    pub size: [f32; 2],
+    #[serde(default = "tabs_color")]
+    pub color: String,
+    #[serde(default = "btn_color")]
+    pub selected_color: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+}
+fn tabs_size() -> [f32; 2] { [300.0, 44.0] }
+fn tabs_color() -> String { "#00000066".into() }
 
 /// Converte #rrggbb ou #rrggbbaa em RGBA de 0 a 1.
 pub fn parse_color(s: &str) -> Option<[f32; 4]> {
@@ -1223,5 +1496,7 @@ pub enum InputEvent {
     Axis { frame: u32, action: String, x: f32, y: f32, frames: u32 },
     /// Segura uma tecla do computador pelo nome: KeyW, KeyA, KeyS, KeyD, ArrowUp, ArrowLeft, Space, Enter, Escape, ShiftLeft, Digit1...
     Key { frame: u32, key: String, #[serde(default = "tap")] frames: u32 },
+    /// Digita no campo de texto que esta aberto (toque nele antes). "\n" confirma, como o Enter
+    Text { frame: u32, text: String },
 }
 fn tap() -> u32 { 3 }

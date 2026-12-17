@@ -787,6 +787,16 @@ pub mod campo {
     pub const MATERIAL: Txt = Txt(["Material", "Material"]);
     /// `campo.animations_from`
     pub const ANIMATIONS_FROM: Txt = Txt(["Animações de", "Animations from"]);
+    /// `campo.animation_sets`
+    pub const ANIMATION_SETS: Txt = Txt(["Conjuntos de animação", "Animation sets"]);
+    /// `campo.animation_set`
+    pub const ANIMATION_SET: Txt = Txt(["Conjunto ativo", "Active set"]);
+    /// `campo.chains`
+    pub const CHAINS: Txt = Txt(["Correntes", "Chains"]);
+    /// `campo.bone`
+    pub const BONE: Txt = Txt(["Osso da ponta", "Tip bone"]);
+    /// `campo.weight`
+    pub const WEIGHT: Txt = Txt(["Peso", "Weight"]);
 }
 
 pub mod celular {
@@ -1071,8 +1081,12 @@ pub mod comp {
     pub const CAMERA_VIEW: Txt = Txt(["Câmera na tela", "Camera on screen"]);
     /// `comp.timeline`
     pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
+    /// `comp.shader`
+    pub const SHADER: Txt = Txt(["Shader do projeto", "Project shader"]);
     /// `comp.materials`
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
+    /// `comp.ik`
+    pub const IK: Txt = Txt(["IK de 2 ossos", "2-bone IK"]);
 }
 
 pub mod comum {
@@ -1239,6 +1253,14 @@ pub mod conserto {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
     /// `conserto.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["Mova os Materiais por parte para o objeto do modelo.", "Move the Materials by part to the model object."]);
+    /// `conserto.unknown_animation_set`
+    pub const UNKNOWN_ANIMATION_SET: Txt = Txt(["Escolha um conjunto da lista em Conjunto ativo.", "Pick a set from the Active set list."]);
+    /// `conserto.ik_without_model`
+    pub const IK_WITHOUT_MODEL: Txt = Txt(["Mova o IK para o objeto do personagem.", "Move the IK to the character object."]);
+    /// `conserto.unknown_bone`
+    pub const UNKNOWN_BONE: Txt = Txt(["Escreva o nome da mão ou do pé como está no .glb.", "Type the hand or foot name as it is in the .glb."]);
+    /// `conserto.ik_weight`
+    pub const IK_WEIGHT: Txt = Txt(["Use um peso de 0 a 1.", "Use a weight from 0 to 1."]);
 }
 
 pub mod console {
@@ -1637,6 +1659,12 @@ pub mod insp {
     pub const MATERIAL_NENHUM: Txt = Txt(["Nenhum", "None"]);
     /// `insp.material.personalizado`
     pub const MATERIAL_PERSONALIZADO: Txt = Txt(["Personalizado", "Custom"]);
+    /// `insp.shader_exemplos`
+    pub const SHADER_EXEMPLOS: Txt = Txt(["Exemplos", "Examples"]);
+    /// `insp.shader_exemplos.dica`
+    pub const SHADER_EXEMPLOS_DICA: Txt = Txt(["Copia um shader de exemplo para a pasta shaders/ do projeto e usa neste objeto. Depois é seu: dá para editar.", "Copies an example shader into the project's shaders/ folder and uses it on this object. Then it is yours to edit."]);
+    /// `insp.shader_sem_parametros`
+    pub const SHADER_SEM_PARAMETROS: Txt = Txt(["Este shader não tem parâmetros. Escreva linhas // @param no arquivo para eles aparecerem aqui.", "This shader has no parameters. Write // @param lines in the file to show them here."]);
 }
 
 pub mod jogo {
@@ -1901,6 +1929,8 @@ pub mod opcao {
     pub const ALPHA: Txt = Txt(["Transparente", "Transparente"]);
     /// `opcao.point_forma`
     pub const POINT_FORMA: Txt = Txt(["Ponto", "Ponto"]);
+    /// `opcao.sem_conjunto`
+    pub const SEM_CONJUNTO: Txt = Txt(["Nenhum", "None"]);
 }
 
 pub mod paleta {
@@ -2093,6 +2123,12 @@ pub mod problema {
     pub const TRANSLATION_MISSING: Txt = Txt(["Falta o texto de {objeto} em algum idioma.", "Falta o texto de {objeto} em algum idioma."]);
     /// `problema.translation_unknown_key`
     pub const TRANSLATION_UNKNOWN_KEY: Txt = Txt(["{objeto} usa uma chave de tradução que não existe em nenhum idioma.", "{objeto} usa uma chave de tradução que não existe em nenhum idioma."]);
+    /// `problema.shader_error`
+    pub const SHADER_ERROR: Txt = Txt(["O shader de \"{objeto}\" tem um erro.", "The shader of \"{objeto}\" has an error."]);
+    /// `problema.shader_param`
+    pub const SHADER_PARAM: Txt = Txt(["\"{objeto}\" usa um parâmetro que o shader não tem, ou com o tipo errado.", "\"{objeto}\" uses a parameter the shader does not have, or with the wrong type."]);
+    /// `problema.shader_no_mesh`
+    pub const SHADER_NO_MESH: Txt = Txt(["{objeto} tem Shader do projeto, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has a Project shader but no 3D Model or 3D Shape."]);
     /// `problema.particles_heavy`
     pub const PARTICLES_HEAVY: Txt = Txt(["{objeto} solta partículas demais para o celular.", "{objeto} solta partículas demais para o celular."]);
     /// `problema.rail_points`
@@ -2109,6 +2145,14 @@ pub mod problema {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
     /// `problema.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["{objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Materials by part but no 3D Model or 3D Shape."]);
+    /// `problema.unknown_animation_set`
+    pub const UNKNOWN_ANIMATION_SET: Txt = Txt(["{objeto} usa um conjunto de animação que não existe.", "{objeto} uses an animation set that does not exist."]);
+    /// `problema.ik_without_model`
+    pub const IK_WITHOUT_MODEL: Txt = Txt(["{objeto} tem IK de 2 ossos, mas não tem Modelo 3D.", "{objeto} has 2-bone IK but no 3D Model."]);
+    /// `problema.unknown_bone`
+    pub const UNKNOWN_BONE: Txt = Txt(["{objeto} pede no IK um osso que o modelo não tem.", "{objeto} asks the IK for a bone the model does not have."]);
+    /// `problema.ik_weight`
+    pub const IK_WEIGHT: Txt = Txt(["{objeto} tem peso de IK fora de 0 a 1.", "{objeto} has an IK weight outside 0 to 1."]);
 }
 
 pub mod problemas {
@@ -3493,6 +3537,13 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("insp.material.dica", insp::MATERIAL_DICA),
     ("insp.material.nenhum", insp::MATERIAL_NENHUM),
     ("insp.material.personalizado", insp::MATERIAL_PERSONALIZADO),
+    ("comp.shader", comp::SHADER),
+    ("insp.shader_exemplos", insp::SHADER_EXEMPLOS),
+    ("insp.shader_exemplos.dica", insp::SHADER_EXEMPLOS_DICA),
+    ("insp.shader_sem_parametros", insp::SHADER_SEM_PARAMETROS),
+    ("problema.shader_error", problema::SHADER_ERROR),
+    ("problema.shader_param", problema::SHADER_PARAM),
+    ("problema.shader_no_mesh", problema::SHADER_NO_MESH),
     ("problema.particles_heavy", problema::PARTICLES_HEAVY),
     ("conserto.particles_heavy", conserto::PARTICLES_HEAVY),
     ("problema.rail_points", problema::RAIL_POINTS),
@@ -3540,6 +3591,21 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.materials_no_model", conserto::MATERIALS_NO_MODEL),
     ("campo.material", campo::MATERIAL),
     ("campo.animations_from", campo::ANIMATIONS_FROM),
+    ("campo.animation_sets", campo::ANIMATION_SETS),
+    ("campo.animation_set", campo::ANIMATION_SET),
+    ("opcao.sem_conjunto", opcao::SEM_CONJUNTO),
+    ("comp.ik", comp::IK),
+    ("campo.chains", campo::CHAINS),
+    ("campo.bone", campo::BONE),
+    ("campo.weight", campo::WEIGHT),
+    ("problema.unknown_animation_set", problema::UNKNOWN_ANIMATION_SET),
+    ("conserto.unknown_animation_set", conserto::UNKNOWN_ANIMATION_SET),
+    ("problema.ik_without_model", problema::IK_WITHOUT_MODEL),
+    ("conserto.ik_without_model", conserto::IK_WITHOUT_MODEL),
+    ("problema.unknown_bone", problema::UNKNOWN_BONE),
+    ("conserto.unknown_bone", conserto::UNKNOWN_BONE),
+    ("problema.ik_weight", problema::IK_WEIGHT),
+    ("conserto.ik_weight", conserto::IK_WEIGHT),
 ];
 
 

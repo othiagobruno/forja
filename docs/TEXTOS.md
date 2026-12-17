@@ -1306,6 +1306,13 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `insp.material.dica` | Troca cor, brilho e textura de uma vez. Dá para desfazer. |  |
 | `insp.material.nenhum` | Nenhum | primeiro quadrado da galeria |
 | `insp.material.personalizado` | Personalizado | ao lado de Material quando alguém mexeu nos campos depois |
+| `comp.shader` | Shader do projeto | arquivo .wgsl do projeto que desenha o objeto no lugar do material |
+| `insp.shader_exemplos` | Exemplos | menu no componente Shader do projeto |
+| `insp.shader_exemplos.dica` | Copia um shader de exemplo para a pasta shaders/ do projeto e usa neste objeto. Depois é seu: dá para editar. |  |
+| `insp.shader_sem_parametros` | Este shader não tem parâmetros. Escreva linhas // @param no arquivo para eles aparecerem aqui. |  |
+| `problema.shader_error` | O shader de "{objeto}" tem um erro. | a mensagem traz arquivo, linha e coluna |
+| `problema.shader_param` | "{objeto}" usa um parâmetro que o shader não tem, ou com o tipo errado. |  |
+| `problema.shader_no_mesh` | {objeto} tem Shader do projeto, mas não tem Modelo 3D nem Forma 3D. |  |
 
 ### 21.7 Problemas e como resolver
 
@@ -1382,6 +1389,21 @@ Outros campos de modelo:
 |---|---|---|
 | `campo.material` | Material | etiqueta do material pronto no mesh (fica escondida; a galeria mostra) |
 | `campo.animations_from` | Animações de | outros .glb só com animações que tocam neste modelo |
+| `campo.animation_sets` | Conjuntos de animação | nome e arquivo .glb só com animações; o ativo vale por cima das de mesmo nome |
+| `campo.animation_set` | Conjunto ativo | qual conjunto toca no começo; vazio = nenhum |
+| `opcao.sem_conjunto` | Nenhum | conjunto ativo vazio |
+| `comp.ik` | IK de 2 ossos | mão ou pé preso a um objeto, ou pisando no chão |
+| `campo.chains` | Correntes | uma por mão ou pé |
+| `campo.bone` | Osso da ponta | nome da mão ou do pé no .glb |
+| `campo.weight` | Peso | 0 = só a animação, 1 = ponta no alvo |
+| `problema.unknown_animation_set` | {objeto} usa um conjunto de animação que não existe. | |
+| `conserto.unknown_animation_set` | Escolha um conjunto da lista em Conjunto ativo. | |
+| `problema.ik_without_model` | {objeto} tem IK de 2 ossos, mas não tem Modelo 3D. | |
+| `conserto.ik_without_model` | Mova o IK para o objeto do personagem. | |
+| `problema.unknown_bone` | {objeto} pede no IK um osso que o modelo não tem. | |
+| `conserto.unknown_bone` | Escreva o nome da mão ou do pé como está no .glb. | |
+| `problema.ik_weight` | {objeto} tem peso de IK fora de 0 a 1. | |
+| `conserto.ik_weight` | Use um peso de 0 a 1. | |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 

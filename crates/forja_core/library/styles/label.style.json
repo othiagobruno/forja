@@ -1,0 +1,11 @@
+{
+  "names": {
+    "pt": "Texto",
+    "en": "Label"
+  },
+  "for": [
+    "text"
+  ],
+  "text_color": "$on_background",
+  "font_size": 18
+}

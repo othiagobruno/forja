@@ -308,7 +308,7 @@ impl Forja {
         self.on("scene_edit", a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
     }
 
-    #[tool(description = "Grava um script Rhai e confere a sintaxe, com linha e coluna do erro.")]
+    #[tool(description = "Grava um script Rhai (.rhai) ou um shader do projeto (.wgsl) e confere, com linha e coluna do erro. O shader volta com os parametros que declara (linhas // @param); o jogo aberto troca na hora. Leia guide() na parte Shader do projeto.")]
     async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("script_write", a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }
 
     #[tool(description = "Lista as ultimas mudancas feitas pela IA ou pela linha de comando, da mais nova para a mais antiga.", annotations(read_only_hint = true))]

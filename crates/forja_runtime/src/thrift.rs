@@ -57,6 +57,8 @@ fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image
         let Some(path) = server.get_path(id) else { continue };
         // Sem evento de mudanca: o envio para a placa acontece ainda neste quadro.
         let Some(i) = all.get_mut_untracked(id) else { continue };
+        // Lida so pelo processador (relevo do terreno): fica como esta.
+        if !i.asset_usage.contains(RenderAssetUsages::RENDER_WORLD) { continue; }
         let file = path.path().to_string_lossy().replace('\\', "/");
         if path.label().is_none() && sharp.0.contains(&file) { i.sampler = ImageSampler::nearest(); }
         if path.label().is_none() && tiled.0.contains(&file) { i.sampler = repeat(&i.sampler); }

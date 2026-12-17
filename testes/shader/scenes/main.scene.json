@@ -1,0 +1,211 @@
+{
+ "objects": [
+  {
+   "id": "ceu",
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      300,
+      300,
+      300
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/sky.wgsl",
+     "params": {
+      "nuvens": 0.55
+     }
+    }
+   }
+  },
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      16,
+      1,
+      16
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl",
+     "params": {
+      "tamanho": 0.22
+     }
+    }
+   }
+  },
+  {
+   "id": "agua",
+   "position": [
+    -5,
+    0.02,
+    -3.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      6,
+      1,
+      5
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "pintura",
+   "position": [
+    0,
+    0.75,
+    -1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "pulsa",
+   "position": [
+    2.6,
+    0.5,
+    -1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/pulse.wgsl"
+    }
+   }
+  },
+  {
+   "id": "comum",
+   "position": [
+    -2.4,
+    0.6,
+    -0.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.2,
+      1.2,
+      1.2
+     ],
+     "color": "#c0c4c8",
+     "roughness": 0.4
+    }
+   }
+  },
+  {
+   "id": "personagem",
+   "position": [
+    0,
+    1,
+    1.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.6,
+      2,
+      0.6
+     ],
+     "color": "#e0a040"
+    },
+    "script": {
+     "path": "scripts/vitrine.rhai"
+    }
+   }
+  },
+  {
+   "id": "parede",
+   "position": [
+    0,
+    1.4,
+    3.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      7,
+      2.8,
+      0.25
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/see_through.wgsl",
+     "params": {
+      "raio": 1.2,
+      "borda": 0.4
+     }
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -40,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    2.6,
+    9
+   ],
+   "rotation": [
+    -12,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 50
+    }
+   }
+  }
+ ]
+}

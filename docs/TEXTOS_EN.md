@@ -280,6 +280,21 @@ em etapas.
 | `campo.resolution` | Resolution |  |
 | `campo.material` | Material | |
 | `campo.animations_from` | Animations from | |
+| `campo.animation_sets` | Animation sets | |
+| `campo.animation_set` | Active set | |
+| `opcao.sem_conjunto` | None | |
+| `comp.ik` | 2-bone IK | |
+| `campo.chains` | Chains | |
+| `campo.bone` | Tip bone | |
+| `campo.weight` | Weight | |
+| `problema.unknown_animation_set` | {objeto} uses an animation set that does not exist. | |
+| `conserto.unknown_animation_set` | Pick a set from the Active set list. | |
+| `problema.ik_without_model` | {objeto} has 2-bone IK but no 3D Model. | |
+| `conserto.ik_without_model` | Move the IK to the character object. | |
+| `problema.unknown_bone` | {objeto} asks the IK for a bone the model does not have. | |
+| `conserto.unknown_bone` | Type the hand or foot name as it is in the .glb. | |
+| `problema.ik_weight` | {objeto} has an IK weight outside 0 to 1. | |
+| `conserto.ik_weight` | Use a weight from 0 to 1. | |
 | `opcao.object` | Object | |
 | `opcao.wheels` | Wheels | |
 | `opcao.wheel_slip` | Slipping wheels | |
@@ -306,4 +321,11 @@ em etapas.
 | `insp.material.dica` | Changes color, shine and texture at once. You can undo it. | |
 | `insp.material.nenhum` | None | |
 | `insp.material.personalizado` | Custom | |
+| `comp.shader` | Project shader | |
+| `insp.shader_exemplos` | Examples | |
+| `insp.shader_exemplos.dica` | Copies an example shader into the project's shaders/ folder and uses it on this object. Then it is yours to edit. | |
+| `insp.shader_sem_parametros` | This shader has no parameters. Write // @param lines in the file to show them here. | |
+| `problema.shader_error` | The shader of "{objeto}" has an error. | |
+| `problema.shader_param` | "{objeto}" uses a parameter the shader does not have, or with the wrong type. | |
+| `problema.shader_no_mesh` | {objeto} has a Project shader but no 3D Model or 3D Shape. | |
 | `cena.dica_caminhos` | Drag the points (Shift moves up and down). Click a line to add a point. Delete removes the chosen point. | |

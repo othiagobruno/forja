@@ -33,6 +33,9 @@ pub fn detach(world: &mut World, e: Entity) {
     }
 }
 
+/// Aplica de novo (o shader do projeto saiu e as partes voltaram ao material de origem).
+pub fn touch(world: &mut World, e: Entity) { if let Some(mut p) = world.get_mut::<PartMaterials>(e) { p.set_changed(); } }
+
 /// `set_material(id, parte, mapa)`: junta os campos na parte; `None` tira a parte (volta ao original).
 pub fn change(world: &mut World, e: Entity, part: &str, patch: Option<&serde_json::Value>) -> Result<(), String> {
     let cur = world.get::<PartMaterials>(e).map(|p| p.0.clone()).unwrap_or_default();
@@ -72,6 +75,8 @@ fn parts(world: &World, e: Entity) -> Vec<Entity> {
 
 fn apply(world: &mut World, e: Entity) {
     let Some(ms) = world.get::<PartMaterials>(e).map(|p| p.0.clone()) else { return };
+    // Com shader do projeto, ele desenha o objeto inteiro; os materiais voltam quando ele sair.
+    if world.get::<crate::wgsl::Active>(e).is_some() { return; }
     // Malha simples: vale o "*".
     if let Some(m) = world.get::<Obj>(e).and_then(|o| o.def.components.mesh.clone()) {
         let base = spawn::mesh_material(world, &m);

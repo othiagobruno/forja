@@ -297,7 +297,7 @@ impl Ed {
         for f in d.files.clone() {
             let Ok(t) = std::fs::metadata(d.root.join(&f)).and_then(|m| m.modified()) else { continue };
             match d.stamps.insert(f.clone(), t) {
-                Some(old) if old != t => { check |= f.ends_with(".rhai"); reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
+                Some(old) if old != t => { check |= f.ends_with(".rhai") || f.ends_with(".wgsl"); reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
                 None => { check = true; notes.push((Level::Ai, format!("{f} foi criado"))); }
                 _ => {}
             }

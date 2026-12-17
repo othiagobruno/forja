@@ -24,8 +24,8 @@ fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).map_or(o, 
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
     match c {
-        "mesh" | "model" => ph::CUBE, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
-        "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
+        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
+        "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "shader" => ph::PAINT_BRUSH, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }
 }
@@ -36,7 +36,7 @@ pub fn initial(c: &str) -> Value {
         "rigidbody" => json!({"kind": "dynamic"}), "script" => json!({"path": ""}), "audio" => json!({"path": ""}), "text" => json!({"text": "Texto", "anchor": "center"}),
         "button" => json!({"action": "jump", "label": "Pular", "anchor": "bottom_right", "offset": [-24, -26]}),
         "joystick" => json!({"action": "move", "anchor": "bottom_left", "offset": [22, -18]}),
-        "bar" => json!({"anchor": "top_left", "offset": [16, 16]}), "vehicle" => json!({"wheels": []}), "joint" => json!({"kind": "hinge"}), "particles" => json!({"preset": "fire"}), _ => json!({}),
+        "bar" => json!({"anchor": "top_left", "offset": [16, 16]}), "vehicle" => json!({"wheels": []}), "joint" => json!({"kind": "hinge"}), "particles" => json!({"preset": "fire"}), "shader" => json!({"path": ""}), _ => json!({}),
     }
 }
 pub fn all() -> Vec<String> { SCHEMA["properties"].as_object().unwrap().keys().cloned().collect() }
@@ -128,7 +128,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
         if let Some(x) = ask { *v = x; changed = true; }
         unfold(ui, name, |ui| {
             hint(ui, name, v);
-            changed |= match name.as_str() { "particles" => particles(ui, s, v, f), "mesh" => mesh(ui, s, v, f), "visual" => visual(ui, s, v, f), _ => fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) };
+            changed |= match name.as_str() { "particles" => particles(ui, s, v, f), "mesh" => mesh(ui, s, v, f), "visual" => visual(ui, s, v, f), "shader" => shader(ui, s, v, f), _ => fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) };
         });
     }
     if let Some(n) = gone { comps.shift_remove(&n); changed = true; }
@@ -261,6 +261,77 @@ fn mesh(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     if let Some(e) = ui.ctx().data(|d| d.get_temp::<String>(err_id)) { ui.label(RichText::new(e).size(text::SMALL).color(color::DANGER)); }
     ch |= fields_where(ui, &SCHEMA, s, m, "mesh", f, &|k| k != "material");
     ch
+}
+
+/// Shader do projeto: arquivo, exemplos e os parametros que o arquivo declara (linhas `// @param`), cada um no
+/// jeito do tipo (com faixa vira barra, cor vira cor, vetor vira X Y Z). So grava o que difere do padrao do arquivo.
+fn shader(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
+    use crate::ds::textos::insp;
+    use forja_core::shader as sh;
+    let Some(m) = v.as_object_mut() else { return false };
+    let mut ch = fields_where(ui, &SCHEMA, s, m, "shader", f, &|k| k == "path");
+    let err_id = egui::Id::new("shader-exemplo-erro");
+    if !f.root.as_os_str().is_empty() {
+        let mut pick = None;
+        row(ui, |ui| {
+            name(ui, "");
+            ui.menu_button(insp::SHADER_EXEMPLOS.get(), |ui| for (n, t) in sh::LIBRARY {
+                if ui.button(*n).on_hover_text(sh::about(t)).clicked() { pick = Some(*n); ui.close(); }
+            }).response.on_hover_text(insp::SHADER_EXEMPLOS_DICA.get());
+        });
+        if let Some(n) = pick {
+            match sh::install(f.root, n) {
+                Ok(p) => { m.insert("path".into(), json!(p)); m.shift_remove("params"); ui.ctx().data_mut(|d| d.remove::<String>(err_id)); ch = true; }
+                Err(e) => ui.ctx().data_mut(|d| d.insert_temp(err_id, e)),
+            }
+        }
+    }
+    if let Some(e) = ui.ctx().data(|d| d.get_temp::<String>(err_id)) { ui.label(RichText::new(e).size(text::SMALL).color(color::DANGER)); }
+    let path = m.get("path").and_then(Value::as_str).unwrap_or("").to_string();
+    if path.is_empty() || f.root.as_os_str().is_empty() { return ch; }
+    let h = match shader_header(ui.ctx(), f.root, &path) {
+        Ok(h) => h,
+        Err(e) => { ui.label(RichText::new(e).size(text::SMALL).color(color::DANGER)); return ch; }
+    };
+    if h.params.is_empty() { ui.label(RichText::new(insp::SHADER_SEM_PARAMETROS.get()).size(text::SMALL).color(color::TEXT_MUTED)); return ch; }
+    let mut params = m.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
+    let mut moved = false;
+    for p in &h.params {
+        let mut x = params.get(&p.name).cloned().unwrap_or_else(|| p.default.clone());
+        let c = row(ui, |ui| {
+            name(ui, &p.name).on_hover_text(if p.help.is_empty() { p.name.as_str() } else { p.help.as_str() });
+            let w = ui.available_width();
+            ui.push_id(&p.name, |ui| match (p.kind, p.min, p.max) {
+                (sh::Kind::Float, Some(a), Some(b)) => {
+                    let mut n = (x.as_f64().unwrap_or(0.0) * 1e4).round() / 1e4;
+                    let c = Slider::new(&mut n, a as f64..=b as f64).step(((b - a) as f64 / 100.0).max(0.0001)).decimals(if b - a > 20.0 { 0 } else { 2 }).show(ui).changed();
+                    if c { x = json!(n); }
+                    c
+                }
+                (sh::Kind::Float, _, _) => number(ui, &mut x, 0.02, false, w, None),
+                (sh::Kind::Color, _, _) => color(ui, &mut x),
+                _ => vector(ui, &mut x, 0.05),
+            }).inner
+        });
+        if c {
+            if x == p.default { params.shift_remove(&p.name); } else { params.insert(p.name.clone(), x); }
+            moved = true;
+        }
+    }
+    if moved { if params.is_empty() { m.shift_remove("params"); } else { m.insert("params".into(), Value::Object(params)); } }
+    ch | moved
+}
+/// Cabecalho do .wgsl, lido de novo so quando o arquivo muda (o inspetor redesenha a cada arrasto).
+fn shader_header(ctx: &egui::Context, root: &std::path::Path, path: &str) -> Result<forja_core::shader::Header, String> {
+    type Cache = (std::path::PathBuf, Option<std::time::SystemTime>, Result<forja_core::shader::Header, String>);
+    let full = root.join(path);
+    let t = std::fs::metadata(&full).and_then(|m| m.modified()).ok();
+    let id = egui::Id::new(("shader-cabecalho", path));
+    if let Some((r, tt, h)) = ctx.data(|d| d.get_temp::<Cache>(id)) && r == full && tt == t { return h; }
+    let h = std::fs::read_to_string(&full).map_err(|_| format!("arquivo '{path}' nao existe"))
+        .and_then(|src| forja_core::shader::check(&src).map_err(|e| e.show(path)));
+    ctx.data_mut(|d| d.insert_temp::<Cache>(id, (full, t, h.clone())));
+    h
 }
 
 /// Aplica o material `pick` no mesh `m` ("" = Nenhum): copia preset e textura para o projeto so se faltarem e
@@ -437,7 +508,7 @@ fn put(comps: &mut Map<String, Value>, name: &str, value: Option<Value>, kids: &
     }
     comps.insert(name.into(), v);
 }
-fn item_name(list: &str) -> &str { match list { "wheels" => "Roda", "animations" => "Animação", _ => "Item" } }
+fn item_name(list: &str) -> &str { match list { "wheels" => "Roda", "animations" => "Animação", "chains" => "Corrente", _ => "Item" } }
 /// Lista de itens com campos proprios, como as rodas do carro.
 fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, name: &str, f: &Files) -> bool {
     let mut a = v.get(name).and_then(Value::as_array).cloned().unwrap_or_default();
@@ -455,7 +526,7 @@ fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, nam
     if let Some(i) = gone { a.remove(i); ch = true; }
     if ui.button((icon(ph::PLUS), "Adicionar")).clicked() {
         let free = f.kids.iter().find(|k| !a.iter().any(|x| x["object"] == json!(k))).cloned().unwrap_or_default();
-        a.push(match name { "animations" => json!({"name": format!("animacao_{}", a.len() + 1), "from": 0, "to": 0}), _ => json!({"object": free}) });
+        a.push(match name { "animations" => json!({"name": format!("animacao_{}", a.len() + 1), "from": 0, "to": 0}), "chains" => json!({"bone": "RightHand"}), _ => json!({"object": free}) });
         ch = true;
     }
     if ch { v.insert(name.into(), Value::Array(a)); }
@@ -472,11 +543,17 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
         let help = prop["description"].as_str().unwrap_or("");
         let default = prop["default"].clone();
         if kind(s) == "object" {
-            changed |= params(ui, v, name);
+            // Mapa so de textos (conjuntos de animacao): nada de numero nem sim/nao.
+            let texts = (s["additionalProperties"]["type"] == "string").then(|| if name == "animation_sets" { &["glb", "gltf"][..] } else { &[][..] });
+            changed |= params(ui, v, name, texts, f);
             continue;
         }
         if kind(s) == "array" && let (item, _) = resolve(root, &s["items"]) && kind(item) == "object" {
             changed |= list(ui, root, item, v, name, f);
+            continue;
+        }
+        if kind(s) == "array" && let (item, _) = resolve(root, &s["items"]) && kind(item) == "string" {
+            changed |= strings(ui, v, name, f);
             continue;
         }
         row(ui, |ui| {
@@ -487,6 +564,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
             let on = v.get(name).is_some_and(|x| !x.is_null());
             if name == "map" { map_size(ui, v); return; }
             if name == "animation" { changed |= clips(ui, v, owner, f); return; }
+            if name == "animation_set" { changed |= active_set(ui, v); return; }
             // Texto opcional (alvo, acao, id): sem chave; vazio e "sem valor" e sai do arquivo. Gravar "" quebrava
             // a validacao (missing_target) e o jogo nem rodava.
             let text_opt = optional && kind(s) == "string" && s["enum"].is_null() && s["oneOf"].is_null() && !(name.ends_with("color") || name.starts_with("color_"));
@@ -525,7 +603,14 @@ fn map_size(ui: &mut Ui, v: &Map<String, Value>) {
 /// Escolha da animacao pelo nome: do arquivo do modelo, ou da lista do sprite.
 fn clips(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -> bool {
     let all: Vec<String> = match owner {
-        "model" => v["path"].as_str().map(|p| clip_names(&f.root.join(p))).unwrap_or_default(),
+        "model" => {
+            // Do modelo, de animations_from e dos conjuntos, sem repetir.
+            let files = v["path"].as_str().into_iter().chain(v.get("animations_from").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str))
+                .chain(v.get("animation_sets").and_then(Value::as_object).into_iter().flat_map(|m| m.values()).filter_map(Value::as_str));
+            let mut all: Vec<String> = vec![];
+            for p in files { for n in clip_names(&f.root.join(p)) { if !all.contains(&n) { all.push(n); } } }
+            all
+        }
         _ => v.get("animations").and_then(Value::as_array).into_iter().flatten().filter_map(|a| Some(a["name"].as_str()?.to_string())).collect(),
     };
     let none = label("sem_animacao");
@@ -535,6 +620,43 @@ fn clips(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -> boo
     let mut pick = cur.unwrap_or_default();
     let ch = Select::new(egui::Id::new((owner, "animation")), &mut pick, &names).show(ui).changed();
     if ch { if pick.is_empty() { v.shift_remove("animation"); } else { v.insert("animation".into(), json!(pick)); } }
+    ch
+}
+/// Conjunto de animacao ativo: um dos nomes de animation_sets, ou nenhum.
+fn active_set(ui: &mut Ui, v: &mut Map<String, Value>) -> bool {
+    let all: Vec<String> = v.get("animation_sets").and_then(Value::as_object).map(|m| m.keys().cloned().collect()).unwrap_or_default();
+    let names: Vec<(&str, &str)> = std::iter::once(("", option("sem_conjunto"))).chain(all.iter().map(|a| (a.as_str(), a.as_str()))).collect();
+    let mut pick = v.get("animation_set").and_then(Value::as_str).unwrap_or("").to_string();
+    let ch = Select::new(egui::Id::new("animation_set"), &mut pick, &names).show(ui).changed();
+    if ch { if pick.is_empty() { v.shift_remove("animation_set"); } else { v.insert("animation_set".into(), json!(pick)); } }
+    ch
+}
+/// Lista de textos: arquivos (animations_from), moldes (templates) ou texto livre.
+fn strings(ui: &mut Ui, v: &mut Map<String, Value>, name: &str, f: &Files) -> bool {
+    use crate::ds::textos::{comum, hier, insp};
+    let mut a: Vec<String> = v.get(name).and_then(Value::as_array).into_iter().flatten().filter_map(|x| x.as_str().map(Into::into)).collect();
+    let (mut ch, mut gone) = (false, None);
+    row(ui, |ui| ui.label(RichText::new(format!("{} ({})", label(name), a.len())).size(text::SMALL).color(color::TEXT_SECONDARY)));
+    let exts: &[&str] = if name == "animations_from" { &["glb", "gltf"] } else { &[] };
+    let objects = name == "templates";
+    for (i, x) in a.iter_mut().enumerate() {
+        ui.push_id((name, i), |ui| row(ui, |ui| {
+            let w = (ui.available_width() - size::CONTROL_MD - space::S8).max(50.0);
+            if objects || !exts.is_empty() {
+                let list = || -> Vec<String> {
+                    if objects { f.objects.iter().map(|o| o.id.clone()).collect() } else { f.files.iter().filter(|p| exts.iter().any(|e| p.rsplit_once('.').is_some_and(|(_, x)| x == *e))).cloned().collect() }
+                };
+                ch |= Picker::new(egui::Id::new((name, i)), x, list).placeholder(comum::ESCOLHER.get()).empty(if objects { insp::NENHUM_OBJETO.get() } else { insp::NENHUM_ARQUIVO.get() })
+                    .no_match(insp::SEM_RESULTADO.get()).hint(if objects { hier::BUSCAR.get() } else { insp::BUSCAR_ARQUIVO.get() }).file(!objects).width(w).show(ui).changed();
+            } else {
+                ch |= ui.add(line(x, w)).changed();
+            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.add(icon_button(icons::CLOSE, "Remover da lista")).clicked() { gone = Some(i); });
+        }));
+    }
+    if let Some(i) = gone { a.remove(i); ch = true; }
+    if ui.button((icon(ph::PLUS), "Adicionar")).clicked() { a.push(String::new()); ch = true; }
+    if ch { if a.is_empty() { v.shift_remove(name); } else { v.insert(name.into(), json!(a)); } }
     ch
 }
 /// Le os nomes uma vez por versao do arquivo: o inspetor passa aqui a cada quadro.
@@ -620,9 +742,9 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
         _ if name.ends_with("color") || name.starts_with("color_") => color(ui, x),
         _ => {
             let exts: &[&str] = match (owner, name) {
-                ("script", "path") => &["rhai"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") => &["png", "jpg", "jpeg"], _ => &[],
+                ("script", "path") => &["rhai"], ("shader", "path") => &["wgsl"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") => &["png", "jpg", "jpeg"], _ => &[],
             };
-            let objects = matches!(name, "follow" | "object" | "to" | "look_at" | "focus");
+            let objects = matches!(name, "follow" | "object" | "to" | "look_at" | "focus" | "target");
             if objects || !exts.is_empty() {
                 use crate::ds::textos::{comum, hier, insp};
                 let mut cur = x.as_str().unwrap_or("").to_string();
@@ -652,7 +774,8 @@ fn color(ui: &mut Ui, x: &mut Value) -> bool {
     ch
 }
 /// Parametros livres do script. Numero, texto e verdadeiro/falso; listas so pela IA ou pelo arquivo.
-fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str) -> bool {
+/// `texts`: so textos (Some), escolhidos entre os arquivos com estas extensoes quando a lista nao e vazia.
+fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str, texts: Option<&[&str]>, f: &Files) -> bool {
     let mut ch = false;
     let mut m = v.get(name).and_then(Value::as_object).cloned().unwrap_or_default();
     if !m.is_empty() { row(ui, |ui| ui.label(RichText::new(label(name)).size(text::SMALL).color(color::TEXT_MUTED))); }
@@ -664,6 +787,13 @@ fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str) -> bool {
             match x {
                 Value::Number(_) => ch |= number(ui, x, 0.05, false, w, None),
                 Value::Bool(b) => ch |= ui.add(Switch::new(b, k)).changed(),
+                Value::String(s) if texts.is_some_and(|e| !e.is_empty()) => {
+                    use crate::ds::textos::{comum, insp};
+                    let exts = texts.unwrap_or_default();
+                    let list = || -> Vec<String> { f.files.iter().filter(|p| exts.iter().any(|e| p.rsplit_once('.').is_some_and(|(_, x)| x == *e))).cloned().collect() };
+                    ch |= Picker::new(egui::Id::new((name, k.as_str())), s, list).placeholder(comum::ESCOLHER.get()).empty(insp::NENHUM_ARQUIVO.get()).no_match(insp::SEM_RESULTADO.get())
+                        .hint(insp::BUSCAR_ARQUIVO.get()).file(true).width(w).show(ui).changed();
+                }
                 Value::String(s) => ch |= ui.add(line(s, w)).changed(),
                 o => { ui.label(RichText::new(o.to_string()).small().color(color::TEXT_SECONDARY)).on_hover_text("Listas só podem ser editadas pela IA ou no arquivo."); }
             }
@@ -677,8 +807,9 @@ fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str) -> bool {
         let w = ui.available_width() - size::CONTROL_MD - space::S12;
         ui.add(line(&mut t, w).hint_text("Novo parâmetro"));
         let ok = !t.is_empty() && !m.contains_key(&t) && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-        ui.add_enabled_ui(ok, |ui| ui.menu_button(icon(ph::PLUS), |ui| for (n, x) in [("Adicionar número", json!(1.0)), ("Adicionar texto", json!("")), ("Adicionar sim/não", json!(true))] {
-            if ui.button(n).clicked() { m.insert(std::mem::take(&mut t), x); ch = true; }
+        let kinds = if texts.is_some() { vec![("Adicionar", json!(""))] } else { vec![("Adicionar número", json!(1.0)), ("Adicionar texto", json!("")), ("Adicionar sim/não", json!(true))] };
+        ui.add_enabled_ui(ok, |ui| ui.menu_button(icon(ph::PLUS), |ui| for (n, x) in &kinds {
+            if ui.button(*n).clicked() { m.insert(std::mem::take(&mut t), x.clone()); ch = true; }
         }));
         ui.data_mut(|d| d.insert_temp(id, t));
     });

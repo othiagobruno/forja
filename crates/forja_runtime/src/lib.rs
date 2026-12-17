@@ -5,6 +5,7 @@ pub mod auto;
 pub use fx::Mute;
 mod fx;
 mod hull;
+pub mod ik;
 mod input;
 mod joint;
 pub mod look;
@@ -18,15 +19,20 @@ pub mod retarget;
 pub mod rig;
 pub mod view;
 pub mod script;
+mod screen;
 mod spawn;
+pub mod style;
 pub mod thrift;
 mod tilemap;
+pub mod terrain;
+mod lod;
 mod trail;
 mod tween;
 mod timeline;
 mod fade;
 mod envmap;
 mod material;
+mod wgsl;
 mod vehicle;
 mod driver;
 mod life;
@@ -122,6 +128,7 @@ pub struct ForjaPlugin;
 impl Plugin for ForjaPlugin {
     fn build(&self, app: &mut App) {
         perf::switches(app);
+        wgsl::plugin(app);
         app.add_plugins(PhysicsPlugins::default().with_collision_hooks::<script::Quiet>())
             .init_asset::<ProjectAsset>().init_asset::<SceneAsset>().init_asset::<ScriptAsset>().init_asset::<PresetAsset>().init_asset_loader::<PresetLoader>()
             .init_asset_loader::<ProjectLoader>().init_asset_loader::<SceneLoader>().init_asset_loader::<ScriptLoader>()
@@ -133,8 +140,8 @@ impl Plugin for ForjaPlugin {
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
-            .add_plugins((script::plugin, input::plugin, fx::plugin, (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, anim::plugin, thrift::plugin, nav::plugin, (rig::plugin, view::plugin), visual::plugin))
-            .add_plugins((particles::plugin, material::plugin));
+            .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, nav::plugin, (rig::plugin, view::plugin), visual::plugin))
+            .add_plugins((particles::plugin, material::plugin, terrain::plugin, lod::plugin, style::plugin));
     }
 }
 
@@ -219,10 +226,13 @@ fn flow(world: &mut World) {
                 for o in &s.0.objects {
                     let c = &o.components;
                     if let Some(x) = &c.script && !world.contains_resource::<DiskRoot>() { files.push((x.path.clone(), server.load::<ScriptAsset>(x.path.clone()).untyped())); }
+                    if let Some(x) = &c.shader && !world.contains_resource::<DiskRoot>() { files.push((x.path.clone(), server.load::<wgsl::WgslText>(x.path.clone()).untyped())); }
                 }
                 let (models, images) = thrift::files(&s.0);
                 files.extend(models.into_iter().map(|p| (p.to_string(), server.load::<bevy::gltf::Gltf>(p.to_string()).untyped())));
                 files.extend(images.into_iter().map(|p| (p.to_string(), server.load::<Image>(p.to_string()).untyped())));
+                let grounds: Vec<core::Terrain> = s.0.objects.iter().filter_map(|o| o.components.terrain.clone()).collect();
+                files.extend(terrain::preload(world, &grounds));
                 world.resource_mut::<Current>().name = name;
                 Flow::Files { scene: h, files }
             } else { Flow::Scene(name, h) }

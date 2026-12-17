@@ -30,6 +30,9 @@ tungstenite = { version = "0.30", default-features = false, features = ["handsha
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 # Watcher de arquivos do tempo real (forja_core, feature "watch"). Aprovada pelo CTO.
 notify = "9"
+# Checagem dos shaders .wgsl do projeto (forja_core, feature "shader_check"): a mesma versao que o wgpu ja usa,
+# sem copia nova no Cargo.lock. Aprovada pelo CTO. Licenca MIT/Apache.
+naga = { version = "30.0.2", default-features = false, features = ["wgsl-in"] }
 forja_core = { path = "crates/forja_core" }
 forja_runtime = { path = "crates/forja_runtime" }
 forja_import = { path = "crates/forja_import" }

@@ -1,0 +1,24 @@
+{
+  "names": {
+    "pt": "Painel",
+    "en": "Panel"
+  },
+  "for": [
+    "panel"
+  ],
+  "background": "$surface",
+  "border_color": "$border",
+  "border_width": 1,
+  "radius": 20,
+  "padding": [
+    16,
+    16
+  ],
+  "shadow": {
+    "color": "$shadow",
+    "x": 0,
+    "y": 6,
+    "blur": 18,
+    "spread": 0
+  }
+}

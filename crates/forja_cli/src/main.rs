@@ -61,10 +61,15 @@ enum Cmd {
     Run { #[arg(default_value = "{}")] plan: String },
     /// Mede o motor com a cena de estresse (sem janela): carga e tempo por quadro, fisica e scripts
     Bench {
-        /// "grande": mede checar, editar e rodar um projeto de 10 mil objetos, 61 cenas e 200 scripts
-        #[arg(value_parser = ["grande"])] kind: Option<String>,
-        /// Com "grande": deixa o projeto nesta pasta nova, em vez de apagar no fim
+        /// "grande": mede checar, editar e rodar um projeto de 10 mil objetos, 61 cenas e 200 scripts.
+        /// "midia": prova de escala com muitos modelos, texturas e sons, rodada com a placa de video
+        #[arg(value_parser = ["grande", "midia"])] kind: Option<String>,
+        /// Com "grande" ou "midia": deixa o projeto nesta pasta nova, em vez de apagar no fim
         #[arg(long, requires = "kind")] keep: Option<PathBuf>,
+        /// Com "midia": quantos modelos .glb, texturas e sons o projeto tem
+        #[arg(long, default_value_t = 80)] models: u32,
+        #[arg(long, default_value_t = 900)] textures: u32,
+        #[arg(long, default_value_t = 250)] sounds: u32,
         #[arg(long, default_value_t = 1500)] objects: u32,
         #[arg(long, default_value_t = 600)] bodies: u32,
         #[arg(long, default_value_t = 300)] scripts: u32,
@@ -141,6 +146,8 @@ async fn main() {
         Cmd::History { limit } => api::history(&p, limit),
         Cmd::Undo { seq } => api::undo(&p, "cli", seq),
         Cmd::Run { plan } => parse(plan).and_then(|x| api::run(&p, x)),
+        Cmd::Bench { kind: Some(k), keep, models, textures, sounds, frames, .. } if k == "midia" =>
+            api::bench_media(forja_core::bench::Media { models, textures, sounds }, keep.as_deref(), frames),
         Cmd::Bench { kind: Some(_), keep, .. } => api::bench_big(keep.as_deref()),
         Cmd::Bench { objects, bodies, scripts, frames, .. } => api::bench(forja_core::bench::Stress { objects, bodies, scripts }, frames),
         Cmd::Play => api::play(&p),

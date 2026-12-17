@@ -17,7 +17,18 @@ pub struct Input {
     /// Entradas do roteiro de teste
     pub forced_held: BTreeSet<String>,
     pub forced_axes: BTreeMap<String, Vec2>,
+    /// Toques para as telas (lista, campo, aba): screen.rs le e esvazia
+    pub ui: Vec<UiTouch>,
+    /// Letras digitadas desde o ultimo quadro (roteiro do run); "\n" confirma
+    pub typed: String,
+    /// Um campo de texto esta aberto: o teclado e dele, nao do joystick nem dos botoes
+    pub typing: bool,
 }
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Phase { Start, Move, End }
+/// Um toque e o item de tela embaixo dele quando comecou.
+#[derive(Clone, Debug)]
+pub struct UiTouch { pub id: u64, pub phase: Phase, pub pos: Vec2, pub(crate) hit: Option<crate::screen::Hit> }
 impl Input {
     /// Primeiro dedo que nao esta sobre um controle.
     pub fn free_touch(&self) -> Option<Vec2> { self.touches.values().find(|t| t.owner.is_none()).map(|t| t.pos) }
@@ -33,8 +44,8 @@ const MOUSE: u64 = u64::MAX;
 
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
 fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
-    windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>) {
-    if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); return; }
+    windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>, hits: Res<crate::screen::Hits>) {
+    if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); inp.ui.clear(); inp.typed.clear(); return; }
     let mut ev: Vec<(u64, TouchPhase, Vec2)> = msgs.read().map(|m| (m.id, m.phase, m.position)).collect();
     if let (Some(m), Ok(w)) = (mouse, windows.single()) && off.is_none() && let Some(p) = w.cursor_position() {
         if m.just_pressed(MouseButton::Left) { ev.push((MOUSE, TouchPhase::Started, p)); }
@@ -47,27 +58,33 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mouse: Op
     for (id, phase, pos) in ev {
         match phase {
             TouchPhase::Started => {
-                let owner = objs.iter().find_map(|o| {
+                // Com a tela montada, vale o item que esta por cima (painel na frente segura o toque; botao dentro
+                // de painel ou de lista acha o lugar certo). Sem layout (testes sem tela), a conta pelo componente.
+                let hit = if hits.ready { hits.pick(pos).cloned() } else { None };
+                inp.ui.push(UiTouch { id, phase: Phase::Start, pos, hit: hit.clone() });
+                let owner = if hits.ready { hit.map(|h| match h { crate::screen::Hit::Action(a) => a, _ => String::new() }) } else { objs.iter().find_map(|o| {
                     let c = &o.def.components;
-                    if let Some(b) = &c.button && rect(ui_rect(b.anchor, b.offset, b.size, scr)).contains(pos) { return Some(b.action.clone()); }
+                    if let Some(b) = &c.button && !b.disabled && rect(ui_rect(b.anchor, b.offset, b.size, scr)).contains(pos) { return Some(b.action.clone()); }
                     if let Some(j) = &c.joystick && rect(ui_rect(j.anchor, j.offset, [j.size; 2], scr)).inflate(16.0).contains(pos) { return Some(j.action.clone()); }
                     None
-                });
+                }) };
                 if owner.is_none() { inp.taps.push(pos); }
                 // Conta mesmo que o dedo saia antes do proximo passo do jogo.
-                if let Some(a) = &owner && !inp.held.contains(a) { inp.just.insert(a.clone()); }
+                if let Some(a) = &owner && !a.is_empty() && !inp.held.contains(a) { inp.just.insert(a.clone()); }
                 inp.touches.insert(id, Touch { pos, owner });
             }
-            TouchPhase::Moved => if let Some(t) = inp.touches.get_mut(&id) { t.pos = pos; },
-            TouchPhase::Ended | TouchPhase::Canceled => { inp.touches.remove(&id); }
+            TouchPhase::Moved => if let Some(t) = inp.touches.get_mut(&id) { t.pos = pos; inp.ui.push(UiTouch { id, phase: Phase::Move, pos, hit: None }); },
+            TouchPhase::Ended | TouchPhase::Canceled => { inp.touches.remove(&id); inp.ui.push(UiTouch { id, phase: Phase::End, pos, hit: None }); }
         }
     }
     let mut axes = BTreeMap::new();
+    // Campo de texto aberto: as letras nao andam com o jogador.
+    let keys = keys.filter(|_| !inp.typing);
     let down = |k: KeyCode| keys.as_ref().is_some_and(|x| x.pressed(k)) as i32 as f32;
     for o in &objs {
         if let Some(b) = &o.def.components.button {
             let key = b.key.as_ref().is_some_and(|n| keys.as_ref().is_some_and(|k| k.get_pressed().any(|p| format!("{p:?}") == *n)));
-            if key || inp.touches.values().any(|t| t.owner.as_ref() == Some(&b.action)) { held.insert(b.action.clone()); }
+            if !b.disabled && (key || inp.touches.values().any(|t| t.owner.as_ref() == Some(&b.action))) { held.insert(b.action.clone()); }
         }
         if let Some(j) = &o.def.components.joystick {
             let mut v = Vec2::new(down(KeyCode::KeyD) + down(KeyCode::ArrowRight) - down(KeyCode::KeyA) - down(KeyCode::ArrowLeft),
