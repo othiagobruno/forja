@@ -61,7 +61,7 @@ def city(n, people=100, cars=60):
         for k, color in enumerate(["#f0c060", "#60c0a0", "#e08060"]):
             o.append({"id": f"pessoa_{k}", "active": False, "tags": ["pessoa"], "components": {"mesh": {"shape": "capsule", "size": [0.5, 1.2, 0.5], "color": color}}})
             o.append({"id": f"pessoa_{k}_cabeca", "parent": f"pessoa_{k}", "position": [0, 0.8, 0], "components": {"mesh": {"shape": "sphere", "size": [0.4, 0.4, 0.4], "color": "#e8c39e"}}})
-        o.append({"id": "transito", "components": {"crowd": {"graph": "ruas", "templates": ["veiculo_0", "veiculo_1"], "count": cars, "near": 40, "far": 110, "around": "centro", "speed": [8, 13]}}})
+        o.append({"id": "fluxo", "components": {"crowd": {"graph": "ruas", "templates": ["veiculo_0", "veiculo_1"], "count": cars, "near": 40, "far": 110, "around": "centro", "speed": [8, 13]}}})
         o.append({"id": "gente", "components": {"crowd": {"graph": "calcadas", "templates": ["pessoa_0", "pessoa_1", "pessoa_2"], "count": people, "near": 25, "far": 75, "around": "centro", "speed": [1.1, 1.9]}}})
     return {"settings": {"sky_color": "#a9c8e8", "ambient_brightness": 400}, "objects": o}
 
