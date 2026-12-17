@@ -354,9 +354,11 @@ fn reach(layers: &[Layer]) -> f32 {
         shape + travel + (0.5 * d.gravity.abs() * life * life).min(20.0) + d.size.max(d.size_end) + d.turbulence * life
     }).fold(1.0, f32::max).min(80.0)
 }
+/// Cameras 3D com o que a simulacao precisa: onde estao, se estao ligadas, exposicao e o que enxergam.
+type Cams<'w, 's> = Query<'w, 's, (&'static GlobalTransform, &'static Camera, Option<&'static bevy::camera::Exposure>, Option<&'static Frustum>), With<Camera3d>>;
 #[allow(clippy::too_many_arguments)]
 fn simulate(mut cmd: Commands, mut q: Query<Sim>, time: Res<Time<Virtual>>, real: Res<Time<Real>>, edit: Option<Res<EditMode>>, flow: Res<Flow>, k: Res<Quality>,
-    cams: Query<(&GlobalTransform, &Camera, Option<&bevy::camera::Exposure>, Option<&Frustum>), With<Camera3d>>, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights, mut lamps: Lamps,
+    cams: Cams, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights, mut lamps: Lamps,
     cars: Cars, index: Res<Index>, all: Query<&GlobalTransform>, wind: Option<Res<Wind>>) {
     let editing = edit.is_some();
     if !editing && !matches!(*flow, Flow::Running) { return; }
