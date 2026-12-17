@@ -158,7 +158,9 @@ if feitas and base:
         imgs = f"{im['first']} / {im['peak']} / {im['now']}" if im else "—"
         c = depois_da_carga(amostras[v][-1])
         mv = [x for _, x in c]
-        solta = "—" if not mv else ("sim" if max(mv) - mv[-1] > 0.25 * max(max(mv), 1) else "nao")
+        # Solta: depois do pico, a memoria cai pelo menos 10% dele em algum ponto (com regioes ela sobe e desce).
+        top = mv.index(max(mv)) if mv else 0
+        solta = "—" if not mv else ("sim" if max(mv) - min(mv[top:]) >= 0.1 * max(max(mv), 1) else "nao")
         L.append(f"| {nomes[v]} | {fmt(fps, 0)} | {fmt(p95, 2)} ms | {fmt(pior['max_ms'], 1)} ms ({pior['s']} s) | "
                  f"{fmt(cam, 0)} ({dr[-1].get('camera_min', '—')}-{dr[-1].get('camera_max', '—')}) | {reg} | {imgs} | {dorm} | "
                  f"{fmt(min(mv), 0) if mv else '—'} / {fmt(max(mv), 0) if mv else '—'} / {fmt(mv[-1], 0) if mv else '—'} MB | {solta} |")

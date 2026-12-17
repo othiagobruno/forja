@@ -423,6 +423,17 @@ Memória acima da base ao longo do caminho, com regiões (MB): 321, 514, 629, 77
 memória da placa, e porque os modelos animados ficam no cache de animação (`anim::Rigs`) enquanto a cena estiver
 aberta (ressalva do André; metade das peças é modelo, e um dos dois .glb tem animação).
 
+Com o `8fd422e` (a região do começo também sai, modelo animado sai do cache quando ninguém usa, quem sai antes de quem
+entra; 14:10, carga 14, 1 rodada):
+
+| Variação | FPS médio | Quadro p95 | Malhas da câmera (média, máx) | Regiões (pior trabalho) | Imagens na memória (início / pico / fim) | Memória acima da base (início / pico / fim) |
+|---|---|---|---|---|---|---|
+| regiões 64 m, carga 160 m | 168 | 8,4 ms | 1223, 1703 | 34 / 32 (2,31 ms) | 131 / 350 / 173 | 324 / 660 / 511 MB |
+| regiões + dormir a 60 m | 190 | 7,8 ms | 1225, 1705 | 34 / 32 (2,24 ms) | 131 / 350 / 173 | 325 / 660 / 575 MB |
+
+Ao longo do caminho, com regiões (MB, a cada 10%): 324, 515, 552, 576, 660, 636, 651, 574, 570, 647, 511. No meio do
+caminho a memória fica num patamar (regiões entram e saem na mesma medida) em vez de crescer. Sem regiões: 1812 MB parados.
+
 O maior quadro com carga de 16 a 19 variou entre 15 e 70 ms, em segundos diferentes a cada rodada: é ruído do Mac
 carregado, não uma troca de região fixa. O trabalho de região por quadro ficou estável em 2,2 ms (prazo de 2 ms).
 
