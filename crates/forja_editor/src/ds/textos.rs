@@ -1348,6 +1348,8 @@ pub mod insp {
     pub const DICA_SOL: &str = "Arraste o sol na cena para mudar de onde vem a luz.";
     /// `insp.dica_sol_hora`
     pub const DICA_SOL_HORA: &str = "A Hora do dia decide de onde vem a luz. Para arrastar o sol, desligue a Hora do dia.";
+    /// `insp.estilo.mudado`
+    pub const ESTILO_MUDADO: &str = "Do meu jeito";
     /// `insp.estilo.aplicar`
     pub const ESTILO_APLICAR: &str = "Aplicar estilo";
     /// `insp.estilo.dica`
@@ -1485,7 +1487,7 @@ pub mod opcao {
     /// `opcao.retro`
     pub const RETRO: &str = "Retrô";
     /// `opcao.proprio`
-    pub const PROPRIO: &str = "Do meu jeito";
+    pub const PROPRIO: &str = "Neutro";
     /// `opcao.neutral`
     pub const NEUTRAL: &str = "Fiel";
     /// `opcao.aces`
@@ -2819,6 +2821,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.noite", opcao::NOITE),
     ("opcao.retro", opcao::RETRO),
     ("opcao.proprio", opcao::PROPRIO),
+    ("insp.estilo.mudado", insp::ESTILO_MUDADO),
     ("campo.tonemapping", campo::TONEMAPPING),
     ("opcao.neutral", opcao::NEUTRAL),
     ("opcao.aces", opcao::ACES),

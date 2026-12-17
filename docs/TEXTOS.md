@@ -1021,7 +1021,8 @@ nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `
 | `opcao.por_do_sol` | Pôr do sol |  |
 | `opcao.noite` | Noite |  |
 | `opcao.retro` | Retrô |  |
-| `opcao.proprio` | Do meu jeito | padrão; aparece sozinho quando a pessoa muda um campo do estilo |
+| `opcao.proprio` | Neutro | padrão; base sem efeito de estilo |
+| `insp.estilo.mudado` | Do meu jeito | no lugar do nome do Estilo quando a pessoa preenche algum campo (`Visual::customized()`) |
 | `campo.tonemapping` | Tons | como as cores fortes são suavizadas |
 | `opcao.neutral` | Fiel | padrão; cores fiéis |
 | `opcao.aces` | Cinema | contraste alto |
