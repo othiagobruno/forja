@@ -61,7 +61,7 @@ impl ParticlePreset {
             Self::Rain => Particles { rate: 900.0, lifetime: 1.0, speed: 14.0, spread: 6.0, direction: [0.0, -1.0, 0.0], gravity: -9.8, shape: EmitShape::Box, area: [20.0, 0.0, 20.0],
                 size: 0.025, size_end: 0.025, color: c("#a9c4ff88"), stretch: 0.05, blend: Blend::Add, max_particles: 2000, ..p },
             Self::Explosion => Particles { rate: 0.0, burst: 80, lifetime: 0.9, speed: 8.0, spread: 360.0, gravity: 1.5, drag: 4.0, shape: EmitShape::Sphere, radius: 0.3,
-                size: 0.5, size_end: 1.6, color: c("#ffe6a0cc"), color_end: Some(c("#ff401000")), emissive: 2.5, blend: Blend::Add, max_particles: 300, ..p },
+                size: 0.45, size_end: 1.4, color: c("#ffc85a80"), color_end: Some(c("#b0280000")), emissive: 1.2, blend: Blend::Add, max_particles: 300, ..p },
             Self::Water => Particles { rate: 0.0, burst: 60, lifetime: 0.8, speed: 4.5, spread: 50.0, gravity: -9.8, drag: 0.2, shape: EmitShape::Cone, radius: 0.15,
                 size: 0.12, size_end: 0.05, color: c("#e6f4ffee"), color_end: Some(c("#7fb8ff00")), emissive: 0.3, stretch: 0.05, blend: Blend::Alpha, max_particles: 300, ..p },
         }
