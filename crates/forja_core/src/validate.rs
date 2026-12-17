@@ -35,7 +35,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if p == id || steps > scene.objects.len() { add("error", "parent_cycle", id, "o objeto e pai de si mesmo".into(), "corrija parent"); break; }
             cur = parents.get(p).copied().flatten();
         }
-        let files = [c.model.as_ref().map(|m| &m.path), c.sprite.as_ref().map(|m| &m.image), c.mesh.as_ref().and_then(|m| m.texture.as_ref()),
+        let files = [c.model.as_ref().map(|m| &m.path), c.sprite.as_ref().map(|m| &m.image), c.tilemap.as_ref().map(|m| &m.image), c.mesh.as_ref().and_then(|m| m.texture.as_ref()),
             c.script.as_ref().map(|m| &m.path), c.audio.as_ref().map(|m| &m.path)];
         for f in files.into_iter().flatten() {
             match ops::inside(root, f) {
@@ -84,6 +84,29 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if let Some(a) = &s.animation && !s.animations.iter().any(|f| &f.name == a) {
                 add("error", "unknown_animation", id, format!("a animacao '{a}' nao existe neste sprite"), &format!("use: {}", s.animations.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join(", ")));
             }
+        }
+        if let Some(m) = &c.tilemap {
+            if m.columns == 0 || m.rows == 0 || m.tile_size <= 0.0 { add("error", "tilemap_value", id, "valor invalido em tilemap".into(), "columns, rows e tile_size maiores que 0"); }
+            let odd: std::collections::BTreeSet<char> = m.map.iter().flat_map(|r| r.chars()).chain(m.solid_tiles.iter().flat_map(|s| s.chars())).filter(|c| !matches!(crate::tiles::tile(*c), Ok(t) if t.is_none_or(|t| t < m.tiles()))).collect();
+            if !odd.is_empty() {
+                add("error", "tilemap_letter", id, format!("o mapa usa blocos que a imagem nao tem: {}", odd.iter().map(|c| format!("'{c}'")).collect::<Vec<_>>().join(", ")),
+                    &format!("a imagem tem {} blocos: use . para vazio e de '0' a '{}', ou corrija columns e rows", m.tiles(), crate::tiles::letter(m.tiles() - 1)));
+            }
+            let (w, h) = (m.map.iter().map(|r| r.chars().count()).max().unwrap_or(0), m.map.len());
+            if w * h > crate::tiles::MAX { add("error", "tilemap_size", id, format!("mapa de {w} x {h} blocos e grande demais"), "divida em mais de um objeto com tilemap"); }
+            if c.mesh.is_some() || c.sprite.is_some() || c.model.is_some() { add("error", "tilemap_alone", id, "tilemap nao divide o objeto com mesh, sprite nem model".into(), "ponha o outro em um objeto separado"); }
+            if c.collider.is_some() { add("warning", "tilemap_collider", id, "o tilemap ja tem colisao propria".into(), "remova collider; solid_tiles diz o que bloqueia"); }
+        }
+        if let Some(n) = &c.nav_agent {
+            if [n.speed, n.agent_radius, n.agent_height].iter().any(|v| *v <= 0.0) || n.stop_distance < 0.0 || n.max_climb < 0.0 || !(0.0..90.0).contains(&n.max_slope) {
+                add("error", "nav_value", id, "valor invalido em nav_agent".into(), "speed, agent_radius e agent_height maiores que 0; max_slope de 0 a 89; os outros nao podem ser negativos");
+            }
+            if let Some(t) = &n.follow && (t == id || !parents.contains_key(t.as_str())) { add("error", "missing_target", id, format!("nav_agent.follow: '{t}' nao serve como alvo"), "use o id de outro objeto da cena"); }
+            if o.parent.is_some() { add("error", "nav_child", id, "nav_agent dentro de outro objeto nao anda".into(), "deixe o objeto na raiz da cena"); }
+            if c.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Static) { add("error", "nav_static", id, "nav_agent com corpo static nao anda".into(), "use kinematic ou dynamic"); }
+            let flat = c.rigidbody.as_ref().is_some_and(|b| b.lock_2d);
+            let still = |o: &GameObject| o.active && (o.components.tilemap.is_some() || o.components.collider.as_ref().is_some_and(|k| !k.sensor) && o.components.script.is_none() && o.components.rigidbody.as_ref().is_none_or(|b| b.kind == BodyKind::Static));
+            if !flat && !scene.objects.iter().any(still) { add("error", "nav_no_ground", id, "nao ha chao parado com collider para andar".into(), "ponha \"collider\": {} no chao, sem rigidbody ou com kind static"); }
         }
         if let Some(t) = &c.trail && (t.lifetime <= 0.0 || t.width <= 0.0 || t.width_end < 0.0) {
             add("error", "trail_value", id, "valor invalido em trail".into(), "lifetime e width maiores que 0; width_end nao pode ser negativo");

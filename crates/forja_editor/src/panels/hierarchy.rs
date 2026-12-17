@@ -37,6 +37,9 @@ fn presets() -> Vec<(&'static str, &'static str, Value)> {
         ("Cilindro", "cylinder", solid("cylinder", "#c9ced8")), ("Chão", "ground", json!({"mesh": {"shape": "box", "size": [10, 1, 10], "color": "#7cc96b"}, "collider": {}, "rigidbody": {"kind": "static"}})),
         ("-", "", json!({})), ("Sol", "sun", json!({"light": {"kind": "directional", "intensity": 8000, "shadows": true}})), ("Lâmpada", "lamp", json!({"light": inspector::initial("light")})), ("Câmera", "camera", json!({"camera": {}})), ("Partículas", "particles", json!({"particles": {"rate": 20}})),
         ("-", "", json!({})), ("Texto", "text", json!({"text": inspector::initial("text")})), ("Botão", "button", json!({"button": inspector::initial("button")})), ("Joystick", "joystick", json!({"joystick": inspector::initial("joystick")})), ("Barra", "bar", json!({"bar": inspector::initial("bar")})),
+        ("-", "", json!({})), (textos::add::SPRITE_ANIMADO, "sprite2d", json!({"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
+            "collider": {"shape": "capsule", "size": [0.5, 0.9, 0.5], "friction": 0.0}, "rigidbody": {"kind": "dynamic", "lock_2d": true, "lock_rotation": true}})),
+        (textos::add::MAPA_BLOCOS, "tilemap", json!({"tilemap": {"image": "images/blocos.png", "columns": 4, "rows": 2, "solid_tiles": "0123", "map": ["............", "........22..", "...33.......", "000000000000", "111111111111"]}})),
         ("-", "", json!({})), ("Vazio", "object", json!({})),
     ]
 }
@@ -46,11 +49,20 @@ fn choose(ui: &mut egui::Ui) -> Option<(&'static str, Value)> {
     for (n, id, c) in presets() { if n == "-" { ui.separator(); } else if ui.button(n).clicked() { r = Some((id, c)); } }
     r
 }
+/// Imagens que acompanham os modelos 2D. So entram no projeto se ainda nao houver uma com o mesmo nome.
+fn starter(root: &std::path::Path, comps: &Value) {
+    const ART: [(&str, &[u8]); 2] = [("images/blocos.png", include_bytes!("../../assets/2d/blocos.png")), ("images/boneco.png", include_bytes!("../../assets/2d/boneco.png"))];
+    for (f, b) in ART {
+        let to = root.join(f);
+        if ["sprite", "tilemap"].iter().any(|c| comps[c]["image"] == json!(f)) && !to.exists() && let Some(d) = to.parent() && std::fs::create_dir_all(d).is_ok() { let _ = std::fs::write(to, b); }
+    }
+}
 fn add(ed: &mut Ed, base: &str, comps: Value, parent: Option<String>) {
     let Some(d) = &ed.doc else { return };
+    starter(&d.root, &comps);
     let id = d.free_id(base);
     let mut v = json!({"id": id, "components": comps});
-    if base == "sun" { v["rotation"] = json!([-50, 35, 0]); v["position"] = json!([0, 6, 0]); } else if parent.is_none() { v["position"] = json!([0, 0.5, 0]); }
+    if base == "sun" { v["rotation"] = json!([-50, 35, 0]); v["position"] = json!([0, 6, 0]); } else if base == "tilemap" { v["position"] = json!([-6, 3, 0]); } else if parent.is_none() { v["position"] = json!([0, 0.5, 0]); }
     if let Some(p) = parent { ed.tree.closed.remove(&p); v["parent"] = json!(p); }
     let o: GameObject = serde_json::from_value(v).expect("modelo pronto valido");
     ed.edit(|s| s.objects.push(o));
@@ -180,7 +192,7 @@ pub fn update_scripts(ed: &mut Ed) {
 
 fn icon(c: &Components) -> &'static str {
     let names = c.names();
-    inspector::glyph(["camera", "light", "vehicle", "text", "button", "joystick", "bar", "particles", "sprite", "mesh", "model", "script", "audio"].into_iter().find(|k| names.iter().any(|n| n == k)).unwrap_or(""))
+    inspector::glyph(["camera", "light", "vehicle", "text", "button", "joystick", "bar", "particles", "tilemap", "sprite", "mesh", "model", "script", "audio"].into_iter().find(|k| names.iter().any(|n| n == k)).unwrap_or(""))
 }
 
 /// Uma linha visivel: indice do objeto, nivel e, quando tem filhos, se esta aberto.

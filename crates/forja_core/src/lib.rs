@@ -11,6 +11,7 @@ pub mod project;
 pub mod rename;
 pub mod rhai_lex;
 pub mod script_api;
+pub mod tiles;
 pub mod validate;
 #[cfg(feature = "watch")]
 pub mod watch;
@@ -133,6 +134,8 @@ components! {
     model: Model,
     /// Imagem 2D no mundo, sem luz
     sprite: Sprite,
+    /// Mapa 2D feito de blocos de uma imagem. Ja tem colisao, sem precisar de collider
+    tilemap: Tilemap,
     light: Light,
     camera: Camera,
     rigidbody: Rigidbody,
@@ -141,6 +144,8 @@ components! {
     vehicle: Vehicle,
     /// Prende este corpo a outro objeto ou a um ponto do mundo
     joint: Joint,
+    /// Anda sozinho ate um ponto ou atras de outro objeto, desviando do que esta parado
+    nav_agent: NavAgent,
     script: Script,
     audio: Audio,
     particles: Particles,
@@ -249,6 +254,62 @@ pub struct Frames {
     pub to: u32,
 }
 impl Default for Frames { fn default() -> Self { Self { name: "andar".into(), from: 0, to: 0 } } }
+
+/// Mapa de blocos no plano XY. A posicao do objeto e o canto de cima, a esquerda; o mapa segue para a direita e para baixo.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Tilemap {
+    /// Imagem com os blocos, lado a lado
+    pub image: String,
+    /// Blocos lado a lado na imagem
+    #[serde(default = "one_u")]
+    pub columns: u32,
+    /// Linhas de blocos na imagem
+    #[serde(default = "one_u")]
+    pub rows: u32,
+    /// Lado de cada bloco no jogo, em metros
+    #[serde(default = "one")]
+    pub tile_size: f32,
+    /// Uma linha de texto por linha do mapa, de cima para baixo. Cada letra e um bloco da imagem, contado da esquerda para a
+    /// direita e de cima para baixo: . = vazio, 0 a 9 = blocos 0 a 9, a a z = 10 a 35, A a Z = 36 a 61
+    #[serde(default)]
+    pub map: Vec<String>,
+    /// Letras dos blocos que bloqueiam, como "012a". Sem isto, todos bloqueiam; vazio, nenhum
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub solid_tiles: Option<String>,
+    #[serde(default = "half")]
+    pub friction: f32,
+    /// Pixels nitidos, sem borrar
+    #[serde(default = "yes")]
+    pub pixel_art: bool,
+}
+
+/// Comanda o proprio corpo: com rigidbody dynamic ele empurra e cai; kinematic ou sem corpo, segue o chao.
+/// No script: go_to(id, x, y, z), follow(id, id2) e stop(id); on_arrive() e on_no_path() avisam o resultado.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct NavAgent {
+    /// id de quem ele persegue desde o comeco. Sem isto, espera o script mandar
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub follow: Option<String>,
+    /// Metros por segundo
+    pub speed: f32,
+    /// Metros do centro ate o lado. So passa onde cabe
+    pub agent_radius: f32,
+    /// Altura livre que precisa para passar, em metros
+    pub agent_height: f32,
+    /// Para a esta distancia do alvo, em metros
+    pub stop_distance: f32,
+    /// Degrau mais alto que sobe, em metros
+    pub max_climb: f32,
+    /// Rampa mais inclinada que sobe, em graus
+    pub max_slope: f32,
+    /// Vira a frente para onde anda. Em jogo 2D nao gira
+    pub turn: bool,
+}
+impl Default for NavAgent {
+    fn default() -> Self { Self { follow: None, speed: 3.0, agent_radius: 0.4, agent_height: 1.8, stop_distance: 0.5, max_climb: 0.3, max_slope: 45.0, turn: true } }
+}
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "snake_case")]
@@ -661,6 +722,8 @@ pub struct RunPlan {
     pub until: Option<String>,
     /// Quadros em que a tela e salva em PNG
     pub screenshots: Vec<u32>,
+    /// Pinta de azul, nas capturas, onde cada nav_agent consegue andar
+    pub show_nav: bool,
     /// Largura e altura das capturas, em pixels
     pub screen: [u32; 2],
     /// ids cuja posicao entra no relatorio a cada 10 quadros
@@ -673,7 +736,7 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], screen: [390, 844], track: vec![], expect: vec![], language: None }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], expect: vec![], language: None }
     }
 }
 

@@ -1,5 +1,5 @@
 //! Area central: cena com camera livre e alcas, ou o jogo rodando dentro de uma tela de celular.
-use crate::{doc::*, ds::{icons, textos, tokens::{color as tk, radius, space, text as tt}, widgets::{Button, Segmented, Variant}}};
+use crate::{doc::*, ds::{icons, textos, tokens::{color as tk, radius, size, space, text as tt}, widgets::{Button, Segmented, Variant, icon_button}}};
 use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
 use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
 use forja_core::{GameObject, Orientation};
@@ -10,8 +10,8 @@ pub const DEVICES: [(&str, f32, f32); 4] = [("iPhone", 393.0, 852.0), ("iPhone P
 #[derive(Component)]
 pub struct EditorCam;
 #[derive(Resource)]
-pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, touching: bool, fps: f32, stats: bool }
-impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, touching: false, fps: 0.0, stats: true } } }
+pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, ways: bool, touching: bool, fps: f32, stats: bool }
+impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, ways: false, touching: false, fps: 0.0, stats: true } } }
 struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3 }
 
 pub fn spawn_camera(mut cmd: Commands) {
@@ -38,6 +38,7 @@ pub struct Stage<'w, 's> {
     gizmos: Gizmos<'w, 's>,
     clock: Res<'w, Time<Real>>,
     sky: Res<'w, ClearColor>,
+    ways: ResMut<'w, forja_runtime::nav::ShowArea>,
 }
 
 impl Stage<'_, '_> {
@@ -77,6 +78,7 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let bezel = 12.0;
     let k = ((area.width() - 48.0) / w).min((area.height() - 48.0) / h).max(0.1);
     let rect = egui::Rect::from_center_size(area.center(), egui::vec2(w * k, h * k));
+    st.ways.on = false;
     st.activate(false);
     let tex = st.fit(egui::vec2(w, h), k * ui.ctx().pixels_per_point());
     let p = ui.painter();
@@ -127,6 +129,25 @@ fn tools(ui: &mut egui::Ui, rect: egui::Rect, ed: &mut Ed) {
     });
 }
 
+/// Botao que mostra onde os agentes conseguem andar. So aparece quando a cena tem algum.
+fn ways(ui: &mut egui::Ui, rect: egui::Rect, ed: &Ed, st: &mut Stage) {
+    let any = ed.doc.as_ref().is_some_and(|d| d.scene.objects.iter().any(|o| o.components.nav_agent.is_some()));
+    let at = rect.left_top() + egui::vec2(space::S12, space::S12 + if ed.mode == Mode::Edit { size::CONTROL_MD + space::S12 } else { 0.0 });
+    if any {
+        egui::Area::new(ui.id().with("caminhos")).fixed_pos(at).show(ui.ctx(), |ui| {
+            let b = icon_button(egui_phosphor::regular::PATH, textos::cena::VER_CAMINHOS).variant(if st.view.ways { Variant::Primary } else { Variant::Secondary });
+            if ui.add(b).clicked() { st.view.ways = !st.view.ways; }
+        });
+    }
+    let on = any && st.view.ways;
+    if st.ways.on != on { st.ways.on = on; ui.ctx().request_repaint(); }
+    // So pede quadros enquanto calcula; pronto, a cena volta a ficar parada.
+    if on && st.ways.busy {
+        pill(ui.painter(), at + egui::vec2(size::CONTROL_MD + space::S12, 0.0), Align2::LEFT_TOP, textos::cena::CALCULANDO_CAMINHOS, &mut vec![]);
+        ui.ctx().request_repaint();
+    }
+}
+
 const AXES: [Vec3; 3] = [Vec3::X, Vec3::Y, Vec3::Z];
 const COLORS: [Color32; 3] = tk::AXIS;
 const AXIS_NAMES: [&str; 3] = ["X", "Y", "Z"];
@@ -166,7 +187,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let mut dots = vec![];
     for (o, g, _) in &st.things {
         let c = &o.def.components;
-        if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() || c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { continue; }
+        if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() || c.tilemap.is_some() || c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { continue; }
         if let Some(q) = show(g.translation()) { dots.push((o.def.id.clone(), q, super::inspector::dot(c))); }
     }
     // De cima para baixo: quem esta mais abaixo desce o rotulo se encostar no de cima.
@@ -244,6 +265,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     orientation_gizmo(ui, rect, &mut st.view);
     pill(&p, rect.left_bottom() + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_NAVEGACAO, &mut vec![]);
     if ed.mode == Mode::Edit { tools(ui, rect, ed); }
+    ways(ui, rect, ed, st);
 }
 fn cam_rot(v: &View) -> Quat { Quat::from_euler(EulerRot::YXZ, v.yaw, -v.pitch, 0.0) }
 

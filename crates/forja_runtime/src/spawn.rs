@@ -177,6 +177,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat), bevy::light::NotShadowCaster, anim::Anim::sheet(s)));
         if s.pixel_art { flat::sharpen(world, &s.image); }
     }
+    if let Some(m) = &c.tilemap { tilemap::attach(world, e, &id, m); }
     if let Some(m) = &c.model {
         let server = world.resource::<AssetServer>().clone();
         world.entity_mut(e).insert((WorldAssetRoot(server.load(GltfAssetLabel::Scene(0).from_asset(m.path.clone()))), anim::Anim::model(m)));
@@ -219,6 +220,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         w.insert((kind, Mass(b.mass), GravityScale(b.gravity_scale), LinearDamping(b.linear_damping), AngularDamping(b.angular_damping), lock));
         if b.kind != BodyKind::Static { w.insert((TransformInterpolation, SleepingDisabled)); }
     }
+    if let Some(n) = &c.nav_agent { nav::attach(world, e, n, &c); }
     if let Some(v) = &c.vehicle { vehicle::attach(world, e, &id, v); }
     if let Some(p) = &c.particles { world.entity_mut(e).insert(fx::Emitter { def: p.clone(), debt: 0.0, burst: 0 }); }
     if let Some(t) = &c.trail { trail::attach(world, e, t); }

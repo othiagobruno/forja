@@ -22,7 +22,7 @@ pub struct Applied {
 }
 
 /// Componentes que mudam no lugar. Qualquer outro pede remontar o objeto.
-const IN_PLACE: [&str; 6] = ["mesh", "light", "text", "button", "joystick", "bar"];
+const IN_PLACE: [&str; 8] = ["tilemap", "nav_agent", "mesh", "light", "text", "button", "joystick", "bar"];
 
 /// Aplica `new` sobre a cena em execucao. Sem cena montada, monta do zero.
 pub fn apply(world: &mut World, new: core::Scene) -> Applied {
@@ -51,14 +51,15 @@ pub fn apply(world: &mut World, new: core::Scene) -> Applied {
         // A camera guarda nevoa e bloom da configuracao da cena.
         let camera_settings = settings_changed && o.components.camera.is_some();
         if changed.iter().any(|c| c == "script") { out.scripts.push(o.id.clone()); }
-        if camera_settings || changed.iter().any(|c| c != "script" && !IN_PLACE.contains(&c.as_str())) {
+        let blocks = prev.components.tilemap.is_some() != o.components.tilemap.is_some();
+        if blocks || camera_settings || changed.iter().any(|c| c != "script" && !IN_PLACE.contains(&c.as_str())) {
             rebuild(world, e, prev, o);
             rebuilt.insert(o.id.clone());
             out.rebuilt.push(o.id.clone());
             continue;
         }
         let in_place: Vec<&String> = changed.iter().filter(|c| *c != "script").collect();
-        if !in_place.is_empty() { update(world, e, o); out.updated.push(o.id.clone()); }
+        if !in_place.is_empty() { update(world, e, o, &in_place); out.updated.push(o.id.clone()); }
         let moved = prev.position != o.position || prev.rotation != o.rotation || prev.scale != o.scale || prev.parent != o.parent || prev.tags != o.tags;
         if moved {
             place(world, e, prev, o);
@@ -111,6 +112,7 @@ fn remove(world: &mut World, id: &str) {
 fn rebuild(world: &mut World, e: Entity, prev: &GameObject, o: &GameObject) {
     let tf = pose(world, e, prev, o);
     let speed = (world.get::<LinearVelocity>(e).copied(), world.get::<AngularVelocity>(e).copied());
+    let goal = world.get::<nav::Agent>(e).and_then(|a| a.goal());
     let kids: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().collect()).unwrap_or_default();
     for k in &kids { world.entity_mut(*k).remove::<ChildOf>(); }
     joint::cut(world, e);
@@ -118,18 +120,26 @@ fn rebuild(world: &mut World, e: Entity, prev: &GameObject, o: &GameObject) {
     let n = spawn::object_with(world, o.clone(), false);
     world.entity_mut(n).insert(tf);
     if let (Some(l), Some(a)) = speed && o.components.rigidbody.is_some() { world.entity_mut(n).insert((l, a)); }
+    if goal.is_some() && let Some(mut a) = world.get_mut::<nav::Agent>(n) { a.go(goal, None); }
     spawn::link(world, o);
     for k in kids { world.entity_mut(k).insert(ChildOf(n)); }
 }
 
 /// Troca malha, luz e interface no proprio objeto.
-fn update(world: &mut World, e: Entity, o: &GameObject) {
+fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
     let c = &o.components;
     match &c.mesh {
         Some(m) => spawn::mesh_parts(world, e, m),
-        None if c.sprite.is_none() => { world.entity_mut(e).remove::<(Mesh3d, MeshMaterial3d<StandardMaterial>)>(); }
+        None if c.sprite.is_none() && c.tilemap.is_none() => { world.entity_mut(e).remove::<(Mesh3d, MeshMaterial3d<StandardMaterial>)>(); }
         None => {}
     }
+    if changed.iter().any(|c| *c == "nav_agent") {
+        match &c.nav_agent {
+            Some(n) => match world.get_mut::<nav::Agent>(e) { Some(mut a) => a.refit(n), None => nav::attach(world, e, n, c) },
+            None => { world.entity_mut(e).remove::<nav::Agent>(); }
+        }
+    }
+    if let Some(m) = &c.tilemap && changed.iter().any(|c| *c == "tilemap") { tilemap::attach(world, e, &o.id, m); }
     match &c.light {
         Some(l) => spawn::light(world, e, l),
         None => { world.entity_mut(e).remove::<(DirectionalLight, PointLight, SpotLight)>(); }

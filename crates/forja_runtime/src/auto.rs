@@ -102,6 +102,7 @@ fn step(world: &mut World) {
         if !script::has_bot(world) { a.plan.bot = None; }
     }
     a.ready.get_or_insert_with(Instant::now);
+    if a.plan.show_nav { world.resource_mut::<nav::ShowArea>().on = true; }
     if a.tick < a.plan.frames {
         // O primeiro quadro apos o aquecimento ainda tem o tempo parado.
         if world.resource::<Time<Virtual>>().delta().is_zero() { world.insert_resource(a); return; }

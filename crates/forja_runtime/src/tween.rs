@@ -66,7 +66,7 @@ fn mix(t: &Track, at: f32) -> Transform {
 }
 
 type Item<'a> = (&'a mut Tween, &'a mut Transform, Option<&'a RigidBody>, Option<&'a mut LinearVelocity>, Option<&'a mut AngularVelocity>, Has<ChildOf>);
-fn run(mut q: Query<Item>, time: Res<Time<Fixed>>) {
+pub fn run(mut q: Query<Item>, time: Res<Time<Fixed>>) {
     let dt = time.timestep().as_secs_f32();
     for (mut tw, mut t, body, mut lin, mut ang, child) in &mut q {
         if tw.0.iter().all(Option::is_none) { continue; }

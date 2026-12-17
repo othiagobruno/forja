@@ -859,7 +859,8 @@ me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
 | `campo.flip_y` | Ponta-cabeça | |
 | `comp.tilemap` | Mapa de blocos | 2D |
 | `campo.tileset` | Blocos | imagem com os blocos |
-| `campo.tile_size` | Tamanho bloco | em pixels da imagem |
+| `campo.tile_size` | Tamanho bloco | lado de cada bloco no jogo, em metros |
+| `campo.map` | Mapa | só mostra o tamanho; pinta-se na cena |
 | `campo.solid_tiles` | Blocos sólidos | quais blocos têm colisão |
 | `comp.nav_agent` | Acha caminho | inimigos |
 | `campo.agent_radius` | Largura | metros; por onde o agente passa |
@@ -867,6 +868,7 @@ me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
 | `campo.stop_distance` | Parar antes | metros antes do alvo |
 | `campo.max_climb` | Degrau máximo | metros |
 | `campo.max_slope` | Rampa máxima | graus |
+| `campo.turn` | Vira sozinho | a frente acompanha o movimento |
 | `comp.terrain` | Terreno | |
 | `campo.heightmap` | Relevo | imagem em tons de cinza: claro = alto |
 | `campo.max_height` | Altura máxima | metros |

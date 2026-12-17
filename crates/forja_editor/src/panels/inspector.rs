@@ -13,7 +13,7 @@ pub fn title(c: &str) -> &str {
     match c {
         "mesh" => "Forma 3D", "model" => "Modelo 3D", "sprite" => "Imagem 2D", "light" => "Luz", "camera" => "Câmera", "rigidbody" => "Corpo físico",
         "collider" => "Colisão", "script" => "Script", "audio" => "Som", "particles" => "Partículas", "trail" => "Rastro", "text" => "Texto na tela", "button" => "Botão na tela",
-        "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", "joint" => "Junta", _ => c,
+        "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", "joint" => "Junta", _ => NAMES.get(format!("comp.{c}").as_str()).copied().unwrap_or(c),
     }
 }
 /// Nomes de campos e opcoes vem do catalogo (docs/TEXTOS.md): `campo.<nome>` e `opcao.<valor>`.
@@ -24,7 +24,7 @@ fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).copied().u
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
     match c {
-        "mesh" | "model" => ph::CUBE, "sprite" => ph::IMAGE, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
+        "mesh" | "model" => ph::CUBE, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
         "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }
@@ -32,7 +32,7 @@ pub fn glyph(c: &str) -> &'static str {
 /// Valores iniciais de um componente novo, so com o que e obrigatorio.
 pub fn initial(c: &str) -> Value {
     match c {
-        "mesh" => json!({"shape": "box"}), "model" => json!({"path": ""}), "sprite" => json!({"image": ""}), "light" => json!({"kind": "point", "intensity": 100000}),
+        "mesh" => json!({"shape": "box"}), "model" => json!({"path": ""}), "sprite" => json!({"image": ""}), "tilemap" => json!({"image": "", "map": ["0"]}), "light" => json!({"kind": "point", "intensity": 100000}),
         "rigidbody" => json!({"kind": "dynamic"}), "script" => json!({"path": ""}), "audio" => json!({"path": ""}), "text" => json!({"text": "Texto", "anchor": "center"}),
         "button" => json!({"action": "jump", "label": "Pular", "anchor": "bottom_right", "offset": [-24, -26]}),
         "joystick" => json!({"action": "move", "anchor": "bottom_left", "offset": [22, -18]}),
@@ -212,6 +212,7 @@ pub fn fields(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Val
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
             self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{help}") });
             let on = v.get(name).is_some_and(|x| !x.is_null());
+            if name == "map" { map_size(ui, v); return; }
             if name == "animation" { changed |= clips(ui, v, owner, f); return; }
             if optional {
                 let mut b = on;
@@ -226,6 +227,12 @@ pub fn fields(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Val
         });
     }
     changed
+}
+/// O mapa de blocos se pinta na cena; aqui aparece so o tamanho.
+fn map_size(ui: &mut Ui, v: &Map<String, Value>) {
+    let rows: Vec<&str> = v.get("map").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).collect();
+    let w = rows.iter().map(|r| r.chars().count()).max().unwrap_or(0);
+    ui.label(RichText::new(format!("{w} × {} blocos", rows.len())).size(text::SMALL).color(color::TEXT_MUTED));
 }
 /// Escolha da animacao pelo nome: do arquivo do modelo, ou da lista do sprite.
 fn clips(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -> bool {
@@ -385,7 +392,7 @@ pub fn settings(ui: &mut Ui, v: &mut Map<String, Value>) -> bool { fields(ui, &S
 
 pub fn dot(c: &forja_core::Components) -> Color32 {
     if c.camera.is_some() { color::INFO } else if c.light.is_some() { color::WARNING } else if c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { color::AI }
-    else if c.script.is_some() { color::ACCENT } else if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() { color::SUCCESS } else { color::TEXT_SECONDARY }
+    else if c.script.is_some() { color::ACCENT } else if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() || c.tilemap.is_some() { color::SUCCESS } else { color::TEXT_SECONDARY }
 }
 
 /// Painel da direita: detalhes do objeto selecionado, ou da cena quando nada esta selecionado.

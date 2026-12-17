@@ -7,9 +7,11 @@ mod hull;
 mod input;
 mod joint;
 pub mod live;
+pub mod nav;
 mod ray;
 pub mod script;
 mod spawn;
+mod tilemap;
 mod trail;
 mod tween;
 mod fade;
@@ -106,7 +108,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, flow)
-            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, fade::plugin, trail::plugin, anim::plugin, flat::plugin));
+            .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, fade::plugin, trail::plugin, anim::plugin, flat::plugin, nav::plugin));
     }
 }
 
@@ -163,7 +165,7 @@ fn flow(world: &mut World) {
                     let c = &o.components;
                     if let Some(x) = &c.script && !world.contains_resource::<DiskRoot>() { files.push((x.path.clone(), server.load::<ScriptAsset>(x.path.clone()).untyped())); }
                     if let Some(x) = &c.model { files.push((x.path.clone(), server.load::<bevy::gltf::Gltf>(x.path.clone()).untyped())); }
-                    for i in [c.sprite.as_ref().map(|x| &x.image), c.mesh.as_ref().and_then(|x| x.texture.as_ref())].into_iter().flatten() {
+                    for i in [c.sprite.as_ref().map(|x| &x.image), c.tilemap.as_ref().map(|x| &x.image), c.mesh.as_ref().and_then(|x| x.texture.as_ref())].into_iter().flatten() {
                         files.push((i.clone(), server.load::<Image>(i.clone()).untyped()));
                     }
                 }

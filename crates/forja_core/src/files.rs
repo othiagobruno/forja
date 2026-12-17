@@ -73,6 +73,7 @@ pub fn new_scene(root: &Path, name: &str) -> Res<String> {
 fn paths(c: &mut Components, f: &mut impl FnMut(&mut String)) {
     if let Some(m) = &mut c.model { f(&mut m.path); }
     if let Some(m) = &mut c.sprite { f(&mut m.image); }
+    if let Some(m) = &mut c.tilemap { f(&mut m.image); }
     if let Some(m) = &mut c.mesh && let Some(t) = &mut m.texture { f(t); }
     if let Some(m) = &mut c.script { f(&mut m.path); }
     if let Some(m) = &mut c.audio { f(&mut m.path); }

@@ -491,6 +491,8 @@ pub mod campo {
     pub const TILESET: &str = "Blocos";
     /// `campo.tile_size`
     pub const TILE_SIZE: &str = "Tamanho bloco";
+    /// `campo.map`
+    pub const MAP: &str = "Mapa";
     /// `campo.solid_tiles`
     pub const SOLID_TILES: &str = "Blocos sólidos";
     /// `campo.agent_radius`
@@ -503,6 +505,8 @@ pub mod campo {
     pub const MAX_CLIMB: &str = "Degrau máximo";
     /// `campo.max_slope`
     pub const MAX_SLOPE: &str = "Rampa máxima";
+    /// `campo.turn`
+    pub const TURN: &str = "Vira sozinho";
     /// `campo.heightmap`
     pub const HEIGHTMAP: &str = "Relevo";
     /// `campo.max_height`
@@ -2374,6 +2378,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("comp.tilemap", comp::TILEMAP),
     ("campo.tileset", campo::TILESET),
     ("campo.tile_size", campo::TILE_SIZE),
+    ("campo.map", campo::MAP),
     ("campo.solid_tiles", campo::SOLID_TILES),
     ("comp.nav_agent", comp::NAV_AGENT),
     ("campo.agent_radius", campo::AGENT_RADIUS),
@@ -2381,6 +2386,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.stop_distance", campo::STOP_DISTANCE),
     ("campo.max_climb", campo::MAX_CLIMB),
     ("campo.max_slope", campo::MAX_SLOPE),
+    ("campo.turn", campo::TURN),
     ("comp.terrain", comp::TERRAIN),
     ("campo.heightmap", campo::HEIGHTMAP),
     ("campo.max_height", campo::MAX_HEIGHT),

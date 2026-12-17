@@ -72,3 +72,24 @@ raw = b"".join(b"\0" + b"".join(bytes(p) for p in row) for row in px)
 chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
 with open(os.path.join(here, "boneco.png"), "wb") as f:
     f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+# Blocos 16 x 16, 4 x 2: grama, terra, tijolo, caixa / nuvem, flor, espinho, moeda. Os tres primeiros da linha 1 tem fundo vazio.
+W, H = 64, 32
+px = [[(0, 0, 0, 0)] * W for _ in range(H)]
+def fill(t, f):
+    for j in range(16):
+        for i in range(16):
+            c = f(i, j)
+            if c: px[t // 4 * 16 + j][t % 4 * 16 + i] = c + (255,)
+soil = lambda i, j: (120, 82, 54) if (i * 7 + j * 5) % 11 else (98, 64, 42)
+fill(0, lambda i, j: ((96, 190, 80) if j < 3 else (70, 158, 62)) if j < 4 + (i * 3 % 4 == 0) else soil(i, j))
+fill(1, soil)
+fill(2, lambda i, j: (150, 150, 160) if j % 8 == 7 or (i + (j // 8) * 8) % 16 == 15 else (196, 92, 70))
+fill(3, lambda i, j: (112, 72, 36) if i in (0, 15) or j in (0, 15) or abs(i - j) < 2 else (190, 134, 72))
+fill(4, lambda i, j: (235, 244, 255) if (i - 8) ** 2 / 60 + (j - 9) ** 2 / 20 < 1 else None)
+fill(5, lambda i, j: (240, 90, 130) if (i - 8) ** 2 + (j - 7) ** 2 < 9 else (60, 150, 60) if i in (7, 8) and j > 8 else None)
+fill(6, lambda i, j: (200, 205, 215) if abs(i % 8 - 4) * 4 < j else None)
+fill(7, lambda i, j: (255, 206, 60) if (i - 8) ** 2 + (j - 8) ** 2 < 36 else None)
+raw = b"".join(b"\0" + b"".join(bytes(p) for p in row) for row in px)
+with open(os.path.join(here, "blocos.png"), "wb") as f:
+    f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))

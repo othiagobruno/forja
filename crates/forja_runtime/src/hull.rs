@@ -35,7 +35,7 @@ fn refit(world: &mut World) {
         forget(&mut world.resource_mut::<Shapes>().0, &path);
         let users: Vec<(Entity, Fit)> = world.query::<(Entity, &Obj)>().iter(world)
             .filter_map(|(e, o)| spawn::collider_model(&o.def.components).filter(|(p, _)| *p == path).map(|(_, f)| (e, f))).collect();
-        for (e, fit) in users { if let Some(c) = collider(world, &path, fit) { world.entity_mut(e).insert(c); } }
+        for (e, fit) in users { if let Some(c) = collider(world, &path, fit) { world.entity_mut(e).remove::<Collider>().insert(c); } }
     }
 }
 

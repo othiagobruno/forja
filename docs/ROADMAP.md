@@ -14,11 +14,11 @@ no emulador Android e no `forja run`.
 ## Recursos de jogo
 | # | Recurso | O que falta | Dono | Arquivos |
 |---|---|---|---|---|
-| 1 | Animação | trocar animação pelo script (parado, andar, pular) com transição suave | Dev Senior | `runtime/anim.rs` |
+| 1 | Animação | **pronto** (falta medir 30 personagens no simulador): animação pelo nome, com mistura de 0,2 s | Dev Senior | `runtime/anim.rs` |
 | 2 | Telas do jogo | imagem, painel, lista com rolagem, campo de texto (runtime); montar a tela arrastando no editor | André (runtime), Fernanda (editor) | `runtime/fx`/`ui`, aba Jogo |
 | 3 | Ganhar dinheiro | anúncios, compras, Firebase, push, login | Mateus (nativo), Caio (API de script) | ver SERVICOS_MOBILE |
-| 4 | 2D | animação quadro a quadro, espelhar, mapa de blocos (tilemap) e pintar no editor | Dev Senior (runtime), Fernanda (pincel) | `runtime/flip.rs`, `tilemap.rs` |
-| 5 | Inimigos espertos | achar caminho desviando de paredes | Dev Senior | `runtime/nav.rs` |
+| 4 | 2D | **runtime pronto**: quadro a quadro, espelhar, mapa de blocos; falta pintar no editor | Dev Senior (runtime), Fernanda (pincel) | `core/tiles.rs`, `runtime/tilemap.rs`, `flat.rs` |
+| 5 | Inimigos espertos | **pronto** (falta medir no simulador): `nav_agent`, `go_to`, `follow` e botão que mostra onde dá para andar | Dev Senior | `runtime/nav.rs` |
 | 6 | Celular | vibração (prova em aparelho real fica para depois) | Mateus | ponte nativa |
 | 7 | Cenário grande | terreno, LOD (modelo mais leve longe); luz pré-calculada depois | André | `runtime/terrain.rs` |
 | 8 | Sumir aos poucos | `fade_to(alvo, segundos)` igual a `move_to`/`scale_to`; componente de transparência | Caio | `script_api`, `runtime/script.rs` |
