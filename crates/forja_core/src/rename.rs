@@ -18,7 +18,9 @@ pub fn refs(o: &mut GameObject, f: &mut impl FnMut(&mut String)) {
     if let Some(t) = c.camera_view.as_mut().and_then(|v| v.follow.as_mut()) { f(t); }
     if let Some(w) = c.crowd.as_mut() { f(&mut w.graph); for t in w.templates.iter_mut().chain(w.around.iter_mut()) { f(t); } }
     if let Some(t) = c.joint.as_mut().and_then(|j| j.to.as_mut()) { f(t); }
+    if let Some(p) = c.model_part.as_mut() { f(&mut p.of); }
     for w in c.vehicle.iter_mut().flat_map(|v| &mut v.wheels) { f(&mut w.object); }
+    for t in c.ik.iter_mut().flat_map(|k| &mut k.chains).filter_map(|k| k.target.as_mut()) { f(t); }
 }
 
 /// Muda o nome e corrige parent, camera e rodas. Nao mexe em scripts nem nos parametros deles.
@@ -70,7 +72,7 @@ fn other_meaning(f: &str, n: usize) -> bool {
         "get_var" | "set_var" | "save" | "load" => n == 0,
         "has_tag" | "set_text" | "set_color" | "color_to" | "tween" | "emit" | "set_emitter" => n == 1,
         "light_flicker" => n == 3,
-        "set_material" | "reset_material" => n >= 1,
+        "set_material" | "reset_material" | "set_shader_param" => n >= 1,
         _ => false,
     }
 }

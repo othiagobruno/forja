@@ -1,0 +1,28 @@
+{
+  "names": {
+    "pt": "Botão com moldura",
+    "en": "Framed button"
+  },
+  "for": [
+    "button"
+  ],
+  "image": "styles/images/button_frame.png",
+  "slices": [
+    24,
+    24,
+    24,
+    24
+  ],
+  "image_color": "$primary",
+  "text_color": "$on_primary",
+  "font_size": 20,
+  "radius": 22,
+  "pressed": {
+    "image_color": "$primary_pressed",
+    "scale": 0.96
+  },
+  "disabled": {
+    "image_color": "$disabled",
+    "text_color": "$on_disabled"
+  }
+}

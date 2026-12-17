@@ -1,0 +1,23 @@
+{
+  "names": {
+    "pt": "Botão vazado",
+    "en": "Ghost button"
+  },
+  "for": [
+    "button"
+  ],
+  "background": "#00000000",
+  "text_color": "$primary",
+  "border_color": "$primary",
+  "border_width": 2,
+  "radius": 16,
+  "font_size": 20,
+  "pressed": {
+    "background": "$selected",
+    "scale": 0.96
+  },
+  "disabled": {
+    "text_color": "$on_disabled",
+    "border_color": "$disabled"
+  }
+}

@@ -1,0 +1,2 @@
+{"scene": "erro", "frames": 40, "screenshots": [35], "quality": "high", "screen": [1280, 720],
+ "edits": [{"frame": 5, "upsert": [{"id": "quebrado", "components": {"mesh": {"shape": "box", "size": [1.2, 1.2, 1.2]}, "shader": {"path": "shaders/quebrado.wgsl"}}}]}]}

@@ -185,3 +185,27 @@ fn bike_stands_still_and_leans_into_the_curve() {
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(r["ok"], true, "{r:#}");
 }
+
+/// A cena de prova das pecas: roda e suspensao trocadas andando, forca e chao liso pelo script, reboque, duas rodas, porta
+/// e tampa que sao partes do .glb. Tambem roda no terminal: `forja -p testes/veiculo run "$(cat testes/veiculo/prova.json)"`.
+#[test]
+fn the_vehicle_and_joint_pieces_work_together() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/veiculo");
+    let bad: Vec<_> = forja_core::validate::validate(&root, &ops::load_scene(&root, "main").unwrap()).into_iter().filter(|i| i.level != "info").collect();
+    assert!(bad.is_empty(), "{bad:?}");
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("prova.json")).unwrap()).unwrap();
+    let out = std::env::temp_dir().join(format!("forja-prova-veiculo-{}", std::process::id()));
+    forja_runtime::auto::run(&root, plan, &out);
+    let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&out);
+    assert_eq!(r["ok"], true, "{r:#}");
+}
+
+/// Suspensao de uma roda so, tracao ligada pelo script e erro que diz as partes que existem.
+#[test]
+fn one_wheel_has_its_own_spring_and_errors_name_the_parts() {
+    tuned("mola", 240, json!({"wheels": [{"object": "fl", "steer": true, "suspension_hz": 1.2}, {"object": "fr", "steer": true}, {"object": "rl"}, {"object": "rr"}]}), json!([]),
+        "let i = this.id; if t > 1.0 { set_wheel(i, \"frente\", #{drive: true}); drive(i, 1, 0, 0); } if t < 1.0 { set_var(\"mola\", position(\"fr\").y - position(\"fl\").y); }
+        let w = wheel_info(i, \"fl\"); set_var(\"chao\", w.ground); set_var(\"peso\", w.load); set_var(\"gira\", w.spin);",
+        &["speed(\"car\") > 5.0", "get_var(\"chao\") == \"ground\"", "get_var(\"peso\") > 1200.0 && get_var(\"peso\") < 3600.0", "get_var(\"gira\") > 2.0"]);
+}

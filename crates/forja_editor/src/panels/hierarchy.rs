@@ -39,6 +39,7 @@ fn presets() -> Vec<(&'static str, &'static str, Value)> {
         ("-", "", json!({})), ("Texto", "text", json!({"text": inspector::initial("text")})), ("Botão", "button", json!({"button": inspector::initial("button")})), ("Joystick", "joystick", json!({"joystick": inspector::initial("joystick")})), ("Barra", "bar", json!({"bar": inspector::initial("bar")})),
         ("-", "", json!({})), (textos::add::SPRITE_ANIMADO.get(), "sprite2d", json!({"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
             "collider": {"shape": "capsule", "size": [0.5, 0.9, 0.5], "friction": 0.0}, "rigidbody": {"kind": "dynamic", "lock_2d": true, "lock_rotation": true}})),
+        (textos::add::TERRENO.get(), "terrain", json!({"terrain": {"heightmap": RELEVO, "size": [100, 12, 100], "layers": (["grass", "stone", "snow", "sand"].map(|n| json!({"texture": format!("{}/{n}.png", forja_core::material_lib::TEXTURES)})))}})),
         (textos::add::MAPA_BLOCOS.get(), "tilemap", json!({"tilemap": {"image": "images/blocos.png", "columns": 4, "rows": 2, "solid_tiles": "0123", "map": ["............", "........22..", "...33.......", "000000000000", "111111111111"]}})),
         ("-", "", json!({})), ("Vazio", "object", json!({})),
     ]
@@ -49,8 +50,23 @@ fn choose(ui: &mut egui::Ui) -> Option<(&'static str, Value)> {
     for (n, id, c) in presets() { if n == "-" { ui.separator(); } else if ui.button(n).clicked() { r = Some((id, c)); } }
     r
 }
-/// Imagens que acompanham os modelos 2D. So entram no projeto se ainda nao houver uma com o mesmo nome.
+/// Relevo do terreno pronto (imagem do Codex, 16 bits, assets/terreno/ORIGEM.md).
+const RELEVO: &str = "images/terreno/relevo.png";
+/// Imagens que acompanham os modelos 2D e o terreno. So entram no projeto se ainda nao houver uma com o mesmo nome.
 fn starter(root: &std::path::Path, comps: &Value) {
+    if let Some(t) = comps.get("terrain") {
+        let mut files: Vec<(String, &[u8])> = vec![];
+        if t["heightmap"] == json!(RELEVO) { files.push((RELEVO.into(), include_bytes!("../../assets/terreno/relevo.png"))); }
+        // As texturas sao as da biblioteca de materiais, no mesmo lugar em que um material as copiaria.
+        for l in t["layers"].as_array().into_iter().flatten().filter_map(|l| l["texture"].as_str()) {
+            let name = l.strip_prefix(&format!("{}/", forja_core::material_lib::TEXTURES)).and_then(|n| n.strip_suffix(".png"));
+            if let Some(b) = name.and_then(forja_core::material_lib::library_texture) { files.push((l.into(), b)); }
+        }
+        for (f, b) in files {
+            let to = root.join(&f);
+            if !to.exists() && let Some(d) = to.parent() && std::fs::create_dir_all(d).is_ok() { let _ = std::fs::write(to, b); }
+        }
+    }
     const ART: [(&str, &[u8]); 2] = [("images/blocos.png", include_bytes!("../../assets/2d/blocos.png")), ("images/boneco.png", include_bytes!("../../assets/2d/boneco.png"))];
     for (f, b) in ART {
         let to = root.join(f);
@@ -62,7 +78,7 @@ fn add(ed: &mut Ed, base: &str, comps: Value, parent: Option<String>) {
     starter(&d.root, &comps);
     let id = d.free_id(base);
     let mut v = json!({"id": id, "components": comps});
-    if base == "sun" { v["rotation"] = json!([-50, 35, 0]); v["position"] = json!([0, 6, 0]); } else if base == "tilemap" { v["position"] = json!([-6, 3, 0]); } else if parent.is_none() { v["position"] = json!([0, 0.5, 0]); }
+    if base == "sun" { v["rotation"] = json!([-50, 35, 0]); v["position"] = json!([0, 6, 0]); } else if base == "tilemap" { v["position"] = json!([-6, 3, 0]); } else if base == "terrain" { v["position"] = json!([0, -1, 0]); } else if parent.is_none() { v["position"] = json!([0, 0.5, 0]); }
     if let Some(p) = parent { ed.tree.closed.remove(&p); v["parent"] = json!(p); }
     let o: GameObject = serde_json::from_value(v).expect("modelo pronto valido");
     ed.edit(|s| s.objects.push(o));

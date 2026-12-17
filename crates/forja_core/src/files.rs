@@ -73,12 +73,13 @@ pub fn new_scene(root: &Path, name: &str) -> Res<String> {
 
 /// Caminhos de arquivo que um objeto usa, para trocar ao renomear.
 fn paths(c: &mut Components, f: &mut impl FnMut(&mut String)) {
-    if let Some(m) = &mut c.model { f(&mut m.path); m.animations_from.iter_mut().for_each(&mut *f); }
+    if let Some(m) = &mut c.model { f(&mut m.path); m.animations_from.iter_mut().chain(m.animation_sets.values_mut()).for_each(&mut *f); }
     if let Some(m) = &mut c.sprite { f(&mut m.image); }
     if let Some(m) = &mut c.tilemap { f(&mut m.image); }
     if let Some(m) = &mut c.mesh && let Some(t) = &mut m.texture { f(t); }
     if let Some(m) = &mut c.script { f(&mut m.path); }
     if let Some(m) = &mut c.audio { f(&mut m.path); }
+    crate::terrain::paths(c, f);
 }
 
 /// Resultado de renomear: caminho novo, cenas corrigidas e scripts que citam o nome antigo em texto.

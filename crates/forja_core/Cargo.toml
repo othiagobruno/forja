@@ -10,9 +10,12 @@ serde_json.workspace = true
 schemars.workspace = true
 rhai.workspace = true
 notify = { workspace = true, optional = true }
+naga = { workspace = true, optional = true }
 
 [features]
 # Watcher de arquivos: so no desktop (editor e CLI), o player do celular nao precisa.
 watch = ["dep:notify"]
 # Texturas da biblioteca de materiais embutidas (5 MB): editor e CLI copiam para o projeto; o player nao liga.
 library = []
+# Compila o .wgsl do projeto para achar o erro com a linha certa: editor e CLI. O player nao liga.
+shader_check = ["dep:naga"]

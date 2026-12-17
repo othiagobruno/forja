@@ -1,0 +1,7 @@
+{
+  "name": "Shader do projeto",
+  "bundle_id": "com.forja.testes.shader",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "landscape"
+}

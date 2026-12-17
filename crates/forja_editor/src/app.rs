@@ -145,6 +145,7 @@ pub fn work(world: &mut World) {
 fn stop(world: &mut World, ed: &mut Ed) {
     if ed.mode == Mode::Edit { return; }
     ed.mode = Mode::Edit;
+    ed.montar = false;
     if ed.born().is_some() { ed.selected = None; }
     ed.live = Default::default();
     ed.tab = Tab::Scene;
@@ -357,6 +358,8 @@ fn keys(ctx: &egui::Context, ed: &mut Ed) {
     if hit(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z) { ed.step(false); }
     if hit(Modifiers::COMMAND, Key::Z) { ed.step(true); }
     if hit(Modifiers::COMMAND, Key::D) { duplicate(ed); }
+    // ⌘⇧M: montar tela jogando (as letras sozinhas sao do jogo).
+    if hit(Modifiers::COMMAND | Modifiers::SHIFT, Key::M) && ed.mode == Mode::Play { ed.montar = !ed.montar; ed.tab = Tab::Game; }
     // Com o jogo rodando as letras sao dele, e apagar so vale com a lista de objetos em foco.
     if ed.mode != Mode::Edit && !ed.tree.focused() { return; }
     // Com um ponto da rede de caminhos escolhido, Delete apaga o ponto (na aba Cena), nao o objeto.

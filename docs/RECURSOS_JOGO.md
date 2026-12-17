@@ -302,17 +302,17 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
       Nenhum preset com nome de jogo no código nem na biblioteca.
 
 ## T7. Veículo genérico e juntas (Dev Senior)
-- [ ] Rodas configuráveis (raio, largura, cambagem, suspensão, aderência, tração, direção), mudadas com o jogo
+- [x] Rodas configuráveis (raio, largura, cambagem, suspensão, aderência, tração, direção), mudadas com o jogo
       rodando sem o veículo pular.
-- [ ] Motor e marchas por curva (força pelo giro); o script lê giro, marcha e velocidade.
-- [ ] O script aplica força e impulso no corpo ou numa roda, e muda a aderência de cada roda (turbo, gelo, pneu
+- [x] Motor e marchas por curva (força pelo giro); o script lê giro, marcha e velocidade.
+- [x] O script aplica força e impulso no corpo ou numa roda, e muda a aderência de cada roda (turbo, gelo, pneu
       gasto e saltos são o jogo que decide, com essas três coisas).
-- [ ] **Juntas:** fixa, bola e **dobradiça com limites e motor** (porta, alavanca, ponte levadiça), criadas pelo
+- [x] **Juntas:** fixa, bola e **dobradiça com limites e motor** (porta, alavanca, ponte levadiça), criadas pelo
       inspetor e pelo script; engatar e soltar.
-- [ ] **Parte do modelo como objeto (lacuna):** um nó do `.glb` pode ser tratado como objeto (mover, girar, pôr
+- [x] **Parte do modelo como objeto (lacuna):** um nó do `.glb` pode ser tratado como objeto (mover, girar, pôr
       junta), sem separar o arquivo.
-- [ ] Equilíbrio para 2 rodas: não cai parado, inclina na curva.
-- [ ] Prova (`testes/veiculo`): um veículo de 4 rodas muda roda e cambagem pelo script e segue estável; recebe força e
+- [x] Equilíbrio para 2 rodas: não cai parado, inclina na curva.
+- [x] Prova (`testes/veiculo`): um veículo de 4 rodas muda roda e cambagem pelo script e segue estável; recebe força e
       perde aderência atrás pelo script; puxa um reboque numa curva; uma porta abre pela dobradiça; um de 2 rodas
       fica de pé parado no `run`. Nenhum efeito ou regra de um jogo embutido no veículo.
 
@@ -355,10 +355,10 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [ ] Prova (`testes/camera`): as quatro peças e o screenshot numa cena só; os tipos antigos de câmera saem da engine.
 
 ## T12. Animação (Heitor) — completa a §1
-- [ ] Animação de um arquivo (ex.: Mixamo) toca em outro modelo com outro esqueleto humano.
-- [ ] Conjuntos de animação trocáveis pelo nome (um pacote de várias animações).
-- [ ] IK de 2 ossos: pé no chão em rampa, mão presa a um ponto que se move.
-- [ ] Prova (`testes/animacao`): 40 personagens com animações compartilhadas na memória a 60 fps no `run`; um deles
+- [x] Animação de um arquivo (ex.: Mixamo) toca em outro modelo com outro esqueleto humano.
+- [x] Conjuntos de animação trocáveis pelo nome (um pacote de várias animações).
+- [x] IK de 2 ossos: pé no chão em rampa, mão presa a um ponto que se move.
+- [x] Prova (`testes/animacao`): 40 personagens com animações compartilhadas na memória a 60 fps no `run`; um deles
       com a mão presa a uma alavanca que gira.
 
 ## T13. Rede (Caio)

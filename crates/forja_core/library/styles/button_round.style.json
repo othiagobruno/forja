@@ -1,0 +1,44 @@
+{
+  "names": {
+    "pt": "Botão redondo",
+    "en": "Round button"
+  },
+  "for": [
+    "button"
+  ],
+  "background": "$surface",
+  "text_color": "$on_surface",
+  "border_color": "$border",
+  "border_width": 1,
+  "radius": 999,
+  "font_size": 22,
+  "shadow": {
+    "color": "$shadow",
+    "x": 0,
+    "y": 3,
+    "blur": 8,
+    "spread": 0
+  },
+  "pressed": {
+    "background": "$secondary_pressed",
+    "scale": 0.92,
+    "shadow": {
+      "color": "$shadow",
+      "x": 0,
+      "y": 1,
+      "blur": 3,
+      "spread": 0
+    }
+  },
+  "disabled": {
+    "background": "$disabled",
+    "text_color": "$on_disabled",
+    "shadow": {
+      "color": "#00000000",
+      "x": 0,
+      "y": 0,
+      "blur": 0,
+      "spread": 0
+    }
+  }
+}

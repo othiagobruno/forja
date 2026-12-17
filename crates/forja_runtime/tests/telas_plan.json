@@ -1,0 +1,75 @@
+{
+  "scene": "loja",
+  "frames": 270,
+  "inputs": [
+    {
+      "do": "touch",
+      "frame": 10,
+      "x": 0.5,
+      "y": 0.7109,
+      "frames": 20,
+      "to": [
+        0.5,
+        0.3555
+      ]
+    },
+    {
+      "do": "touch",
+      "frame": 60,
+      "x": 0.5,
+      "y": 0.5,
+      "frames": 3
+    },
+    {
+      "do": "touch",
+      "frame": 130,
+      "x": 0.7897,
+      "y": 0.2536,
+      "frames": 3
+    },
+    {
+      "do": "touch",
+      "frame": 150,
+      "x": 0.7128,
+      "y": 0.1754,
+      "frames": 3
+    },
+    {
+      "do": "touch",
+      "frame": 165,
+      "x": 0.5,
+      "y": 0.2678,
+      "frames": 3
+    },
+    {
+      "do": "text",
+      "frame": 175,
+      "text": "Ana\n"
+    },
+    {
+      "do": "touch",
+      "frame": 190,
+      "x": 0.9179,
+      "y": 0.09,
+      "frames": 3
+    },
+    {
+      "do": "touch",
+      "frame": 240,
+      "x": 0.5,
+      "y": 0.5924,
+      "frames": 3
+    }
+  ],
+  "bot": "fn on_update(dt) { if time() > 1.7 && !get_var(\"rolou\", false) { scroll_to(\"lista\", 60); set_var(\"rolou\", true); } }",
+  "expect": [
+    "get_var(\"primeiro\") >= 5",
+    "get_var(\"comprado\") == 60",
+    "get_var(\"tocado\") == 60",
+    "get_var(\"aba\") == 1",
+    "get_var(\"nome\") == \"Ana\"",
+    "get_var(\"atras\", false) == false",
+    "get_var(\"pausa_anim\") == 2",
+    "get_var(\"voltou\") == true"
+  ]
+}

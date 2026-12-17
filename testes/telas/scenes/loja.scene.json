@@ -1,0 +1,331 @@
+{
+  "objects": [
+    {
+      "id": "camera",
+      "position": [
+        0,
+        2,
+        8
+      ],
+      "components": {
+        "camera": {
+          "fov": 60.0
+        }
+      }
+    },
+    {
+      "id": "atras",
+      "components": {
+        "button": {
+          "action": "atras",
+          "label": "atras",
+          "anchor": "center",
+          "size": [
+            120,
+            120
+          ]
+        }
+      }
+    },
+    {
+      "id": "jogo",
+      "components": {
+        "script": {
+          "path": "scripts/telas.rhai"
+        }
+      }
+    },
+    {
+      "id": "loja",
+      "components": {
+        "panel": {
+          "anchor": "center",
+          "size": [
+            360,
+            640
+          ],
+          "color": "#14161cdd",
+          "radius": 16,
+          "padding": 12
+        }
+      }
+    },
+    {
+      "id": "abas",
+      "parent": "loja",
+      "components": {
+        "tabs": {
+          "anchor": "top",
+          "size": [
+            336,
+            44
+          ],
+          "labels": [
+            "Itens",
+            "Nome"
+          ],
+          "pages": [
+            "pagina_itens",
+            "pagina_nome"
+          ]
+        }
+      }
+    },
+    {
+      "id": "pagina_itens",
+      "parent": "loja",
+      "components": {
+        "panel": {
+          "anchor": "top",
+          "offset": [
+            0,
+            56
+          ],
+          "size": [
+            336,
+            540
+          ],
+          "color": "#00000000",
+          "radius": 0,
+          "padding": 0,
+          "block": false
+        }
+      }
+    },
+    {
+      "id": "lista",
+      "parent": "pagina_itens",
+      "components": {
+        "list": {
+          "item": "molde",
+          "anchor": "top",
+          "size": [
+            336,
+            540
+          ],
+          "item_size": [
+            336,
+            64
+          ],
+          "spacing": 8
+        }
+      }
+    },
+    {
+      "id": "pagina_nome",
+      "parent": "loja",
+      "components": {
+        "panel": {
+          "anchor": "top",
+          "offset": [
+            0,
+            56
+          ],
+          "size": [
+            336,
+            540
+          ],
+          "color": "#00000000",
+          "radius": 0,
+          "padding": 0,
+          "block": false
+        }
+      }
+    },
+    {
+      "id": "campo",
+      "parent": "pagina_nome",
+      "components": {
+        "text_field": {
+          "anchor": "top",
+          "offset": [
+            0,
+            20
+          ],
+          "placeholder": "Seu nome",
+          "max_length": 12
+        }
+      }
+    },
+    {
+      "id": "saudacao",
+      "parent": "pagina_nome",
+      "components": {
+        "text": {
+          "text": "",
+          "size": 22,
+          "anchor": "top",
+          "offset": [
+            0,
+            90
+          ]
+        }
+      }
+    },
+    {
+      "id": "moldura_120",
+      "parent": "pagina_nome",
+      "components": {
+        "image": {
+          "path": "images/moldura_botao.png",
+          "anchor": "top",
+          "offset": [
+            0,
+            150
+          ],
+          "size": [
+            120,
+            56
+          ],
+          "color": "#7fb2ff",
+          "slice": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "slice_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "moldura_300",
+      "parent": "pagina_nome",
+      "components": {
+        "image": {
+          "path": "images/moldura_botao.png",
+          "anchor": "top",
+          "offset": [
+            0,
+            220
+          ],
+          "size": [
+            300,
+            56
+          ],
+          "color": "#7fb2ff",
+          "slice": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "slice_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "texto_300",
+      "parent": "moldura_300",
+      "components": {
+        "text": {
+          "text": "Texto dentro da imagem",
+          "size": 18,
+          "anchor": "center",
+          "color": "#10233f"
+        }
+      }
+    },
+    {
+      "id": "pausar",
+      "components": {
+        "button": {
+          "action": "pausar",
+          "label": "II",
+          "anchor": "top_right",
+          "size": [
+            64,
+            44
+          ]
+        }
+      }
+    },
+    {
+      "id": "pausa",
+      "components": {
+        "panel": {
+          "anchor": "center",
+          "size": [
+            300,
+            220
+          ],
+          "color": "#000000ee",
+          "radius": 20,
+          "padding": 16,
+          "layer": 10
+        },
+        "script": {
+          "path": "scripts/pausa.rhai"
+        }
+      }
+    },
+    {
+      "id": "pausa_titulo",
+      "parent": "pausa",
+      "components": {
+        "text": {
+          "text": "Pausa",
+          "size": 30,
+          "anchor": "top"
+        }
+      }
+    },
+    {
+      "id": "voltar",
+      "parent": "pausa",
+      "components": {
+        "button": {
+          "action": "voltar",
+          "label": "Voltar",
+          "anchor": "bottom",
+          "size": [
+            200,
+            56
+          ]
+        }
+      }
+    },
+    {
+      "id": "molde",
+      "active": false,
+      "components": {
+        "panel": {
+          "anchor": "top_left",
+          "size": [
+            336,
+            64
+          ],
+          "color": "#ffffff1c",
+          "radius": 10,
+          "padding": 10
+        }
+      }
+    },
+    {
+      "id": "molde_nome",
+      "parent": "molde",
+      "components": {
+        "text": {
+          "text": "{nome}",
+          "size": 20,
+          "anchor": "left"
+        }
+      }
+    },
+    {
+      "id": "molde_comprar",
+      "parent": "molde",
+      "components": {
+        "button": {
+          "action": "comprar",
+          "label": "{preco}",
+          "anchor": "right",
+          "size": [
+            90,
+            44
+          ]
+        }
+      }
+    }
+  ]
+}

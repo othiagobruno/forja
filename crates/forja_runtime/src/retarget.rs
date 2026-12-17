@@ -18,17 +18,7 @@ use bevy::{
 };
 use serde_json::Value;
 
-/// Nome do osso sem o prefixo do programa: "mixamorig:LeftArm", "mixamorig1:LeftArm", "mixamorig_LeftArm",
-/// "Armature|LeftArm" e "Left_Arm" viram "leftarm".
-pub fn bone_key(name: &str) -> String {
-    let mut s = name.rsplit([':', '|']).next().unwrap_or(name).to_ascii_lowercase();
-    if let Some(rest) = s.strip_prefix("mixamorig") {
-        let rest = rest.trim_start_matches(|c: char| c.is_ascii_digit());
-        s = rest.strip_prefix(['_', '.']).unwrap_or(rest).to_string();
-    }
-    s.retain(|c| c.is_ascii_alphanumeric());
-    s
-}
+pub use crate::core::glb::bone_key;
 
 /// Indice (JSON) e dados (BIN) de um .glb. `.gltf` com o .bin ao lado nao e lido aqui.
 pub struct Glb { pub json: Value, pub bin: Vec<u8> }

@@ -57,6 +57,8 @@ fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image
         let Some(path) = server.get_path(id) else { continue };
         // Sem evento de mudanca: o envio para a placa acontece ainda neste quadro.
         let Some(i) = all.get_mut_untracked(id) else { continue };
+        // Lida so pelo processador (relevo do terreno): fica como esta.
+        if !i.asset_usage.contains(RenderAssetUsages::RENDER_WORLD) { continue; }
         let file = path.path().to_string_lossy().replace('\\', "/");
         if path.label().is_none() && sharp.0.contains(&file) { i.sampler = ImageSampler::nearest(); }
         if path.label().is_none() && tiled.0.contains(&file) { i.sampler = repeat(&i.sampler); }
@@ -120,7 +122,8 @@ pub fn sweep(world: &mut World) {
         let cur = &mut *cur;
         let Some(s) = &cur.scene else { return };
         let (models, images) = files(s);
-        cur.files.retain(|(p, _)| p.ends_with(".rhai") || models.contains(p.as_str()) || images.contains(p.as_str()));
+        // Scripts e shaders do projeto ficam: moldes criados depois e o arquivo salvo de novo leem daqui.
+        cur.files.retain(|(p, _)| p.ends_with(".rhai") || p.ends_with(".wgsl") || models.contains(p.as_str()) || images.contains(p.as_str()));
         anim::keep(world, &models);
         hull::keep(world, &models);
         if let Some(mut s) = world.get_resource_mut::<Sharp>() { s.0.retain(|p| images.contains(p.as_str())); }

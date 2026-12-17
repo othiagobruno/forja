@@ -1,0 +1,434 @@
+//! Shader do projeto (peca 5, docs/EFEITOS.md): um arquivo `.wgsl` da pasta do projeto vira o material do objeto.
+//! O arquivo escreve so a funcao `surface`; a Forja poe em volta a entrada (posicao, normal, uv, tempo, luz do
+//! sol), os parametros declarados no comeco e a saida com nevoa e tonemapping. Parametro e uma linha de comentario:
+//!
+//! ```text
+//! // @param velocidade float = 1 0..4 Velocidade das ondas
+//! // @param fundo color = #0b3a5c Cor da agua funda
+//! // @param centro vec3 = 0 1 0
+//! // @blend
+//! fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(p.fundo.rgb, 1.0); }
+//! ```
+//!
+//! `@blend` deixa o objeto transparente (o alfa da cor mistura com o que esta atras), `@double_sided` desenha os
+//! dois lados (esfera de ceu vista por dentro) e `@no_shadow` tira a sombra. Nao depende do motor: o
+//! runtime monta o shader de verdade com [`compose`]. A checagem com o compilador (naga) fica na feature
+//! `shader_check` (editor e CLI); sem ela [`check`] so le o cabecalho.
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+/// Final do nome dos arquivos de shader.
+pub const EXT: &str = "wgsl";
+/// Pasta dos shaders no projeto.
+pub const DIR: &str = "shaders";
+/// Quantos parametros cabem (cada um ocupa um vec4 no uniform). Depois deles vem um vec4 da Forja: a qualidade.
+pub const MAX_PARAMS: usize = 16;
+/// Posicao do vec4 da Forja no uniform (x = qualidade: 0 baixa, 1 media, 2 alta).
+pub const EXTRA: usize = MAX_PARAMS;
+
+/// Componente: o objeto desenha com um shader do projeto no lugar do material.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CustomShader {
+    /// Arquivo .wgsl do projeto (shaders/agua.wgsl). Ele escreve fn surface(s: Surface, p: Params) -> vec4<f32>
+    pub path: String,
+    /// Valores dos parametros do arquivo (linhas // @param), pelo nome. Faltando = o padrao do arquivo.
+    /// Numero, cor #rrggbb ou lista [x, y, z]. No script: set_shader_param(id, nome, valor)
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    #[schemars(with = "std::collections::BTreeMap<String, Value>")]
+    pub params: Map<String, Value>,
+}
+
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind { Float, Color, Vec2, Vec3, Vec4 }
+impl Kind {
+    fn parse(s: &str) -> Option<Kind> {
+        Some(match s { "float" | "f32" => Kind::Float, "color" => Kind::Color, "vec2" => Kind::Vec2, "vec3" => Kind::Vec3, "vec4" => Kind::Vec4, _ => return None })
+    }
+    /// Quantos numeros o valor tem.
+    pub fn len(self) -> usize { match self { Kind::Float => 1, Kind::Vec2 => 2, Kind::Vec3 => 3, Kind::Color | Kind::Vec4 => 4 } }
+    fn wgsl(self) -> &'static str { match self { Kind::Float => "f32", Kind::Vec2 => "vec2<f32>", Kind::Vec3 => "vec3<f32>", Kind::Color | Kind::Vec4 => "vec4<f32>" } }
+    fn swizzle(self) -> &'static str { match self { Kind::Float => ".x", Kind::Vec2 => ".xy", Kind::Vec3 => ".xyz", Kind::Color | Kind::Vec4 => "" } }
+}
+
+/// Exemplos neutros que o editor copia para a pasta `shaders/` do projeto. Nenhum vem embutido no jogo.
+#[cfg(feature = "library")]
+pub const LIBRARY: &[(&str, &str)] = &[
+    ("pulse", include_str!("../library/shaders/pulse.wgsl")),
+    ("water", include_str!("../library/shaders/water.wgsl")),
+    ("sky", include_str!("../library/shaders/sky.wgsl")),
+    ("reflection", include_str!("../library/shaders/reflection.wgsl")),
+    ("sparkle_paint", include_str!("../library/shaders/sparkle_paint.wgsl")),
+    ("see_through", include_str!("../library/shaders/see_through.wgsl")),
+];
+/// Primeira linha de comentario do exemplo: o que ele faz.
+#[cfg(feature = "library")]
+pub fn about(text: &str) -> &str { text.lines().next().and_then(|l| l.strip_prefix("//")).map_or("", str::trim) }
+/// Copia o exemplo `name` para `shaders/<name>.wgsl` se ainda nao existe (o do projeto nunca e trocado).
+/// Devolve o caminho no projeto.
+#[cfg(feature = "library")]
+pub fn install(root: &std::path::Path, name: &str) -> Result<String, String> {
+    let (_, text) = LIBRARY.iter().find(|(n, _)| *n == name).ok_or_else(|| format!("exemplo '{name}' nao existe"))?;
+    let rel = format!("{DIR}/{name}.{EXT}");
+    let file = root.join(&rel);
+    if !file.exists() { crate::ops::write(&file, text)?; }
+    Ok(rel)
+}
+
+/// Um parametro declarado no arquivo.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Param {
+    pub name: String,
+    pub kind: Kind,
+    /// Padrao como valor da cena: numero, "#rrggbb" ou lista.
+    pub default: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max: Option<f32>,
+    /// Texto de ajuda do fim da linha.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub help: String,
+}
+
+/// O que o cabecalho do arquivo declara.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+pub struct Header {
+    pub params: Vec<Param>,
+    /// Transparente: o alfa mistura com o que esta atras.
+    pub blend: bool,
+    /// Desenha os dois lados (esfera de ceu vista por dentro, folha fina).
+    pub double_sided: bool,
+    /// Nao faz sombra (ceu em volta da cena, vidro).
+    pub no_shadow: bool,
+}
+
+/// Erro com linha e coluna do arquivo do usuario (1 = primeira).
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Error { pub line: u32, pub column: u32, pub message: String }
+impl Error {
+    fn at(line: usize, message: impl Into<String>) -> Error { Error { line: line as u32, column: 1, message: message.into() } }
+    /// `shaders/agua.wgsl:12:5: mensagem`
+    pub fn show(&self, path: &str) -> String { format!("{path}:{}:{}: {}", self.line, self.column, self.message) }
+}
+
+fn ident(s: &str) -> bool {
+    let mut c = s.chars();
+    c.next().is_some_and(|f| f.is_ascii_alphabetic() || f == '_') && c.all(|x| x.is_ascii_alphanumeric() || x == '_') && !s.starts_with("__")
+}
+
+/// Le as linhas `// @param` e `// @blend` do arquivo.
+pub fn header(src: &str) -> Result<Header, Error> {
+    let mut h = Header::default();
+    for (i, line) in src.lines().enumerate() {
+        let Some(rest) = line.trim().strip_prefix("//").map(str::trim) else { continue };
+        match rest { "@blend" => { h.blend = true; continue; } "@double_sided" => { h.double_sided = true; continue; } "@no_shadow" => { h.no_shadow = true; continue; } _ => {} }
+        let Some(rest) = rest.strip_prefix("@param") else { continue };
+        let n = i + 1;
+        let bad = |m: &str| Error::at(n, format!("{m}. Escreva: // @param nome float = 1 0..4 Texto de ajuda"));
+        let mut words = rest.split_whitespace();
+        let name = words.next().ok_or_else(|| bad("falta o nome do parametro"))?.trim_end_matches(':').to_string();
+        if !ident(&name) { return Err(bad(&format!("nome '{name}' invalido: use letras, numeros e _"))); }
+        if h.params.iter().any(|p| p.name == name) { return Err(Error::at(n, format!("parametro '{name}' repetido"))); }
+        let kind_word = words.next().ok_or_else(|| bad("falta o tipo (float, color, vec2, vec3 ou vec4)"))?;
+        let kind = Kind::parse(kind_word).ok_or_else(|| bad(&format!("tipo '{kind_word}' nao existe; use float, color, vec2, vec3 ou vec4")))?;
+        if words.next() != Some("=") { return Err(bad("falta o '=' com o valor padrao")); }
+        let default = if kind == Kind::Color {
+            let c = words.next().ok_or_else(|| bad("falta a cor padrao (#rrggbb)"))?;
+            if crate::parse_color(c).is_none() { return Err(bad(&format!("cor '{c}' invalida; use #rrggbb"))); }
+            Value::from(c)
+        } else {
+            let mut v = vec![];
+            for _ in 0..kind.len() {
+                let w = words.next().ok_or_else(|| bad(&format!("{kind_word} precisa de {} numero(s) no padrao", kind.len())))?;
+                v.push(w.trim_end_matches(',').parse::<f32>().map_err(|_| bad(&format!("'{w}' nao e numero")))?);
+            }
+            if kind == Kind::Float { Value::from(v[0]) } else { Value::from(v) }
+        };
+        let mut words: Vec<&str> = words.collect();
+        let (mut min, mut max) = (None, None);
+        if let Some((a, b)) = words.first().and_then(|w| w.split_once("..")) {
+            let (a, b) = (a.parse::<f32>().map_err(|_| bad("faixa invalida; use 0..4"))?, b.parse::<f32>().map_err(|_| bad("faixa invalida; use 0..4"))?);
+            if a >= b { return Err(bad("faixa com o minimo maior que o maximo")); }
+            (min, max) = (Some(a), Some(b));
+            words.remove(0);
+        }
+        h.params.push(Param { name, kind, default, min, max, help: words.join(" ") });
+        if h.params.len() > MAX_PARAMS { return Err(Error::at(n, format!("mais de {MAX_PARAMS} parametros; junte alguns num vec4"))); }
+    }
+    Ok(h)
+}
+
+/// sRGB (0 a 1) para linear, que e o que o shader usa.
+fn linear(c: f32) -> f32 { if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) } }
+
+/// Um valor da cena (ou do script) para os 4 numeros do uniform. Cor vira linear.
+pub fn pack(kind: Kind, v: &Value) -> Result<[f32; 4], String> {
+    match (kind, v) {
+        (Kind::Color, Value::String(s)) => {
+            let c = crate::parse_color(s).ok_or_else(|| format!("cor '{s}' invalida; use #rrggbb"))?;
+            Ok([linear(c[0]), linear(c[1]), linear(c[2]), c[3]])
+        }
+        (Kind::Float, Value::Number(n)) => Ok([n.as_f64().unwrap_or(0.0) as f32, 0.0, 0.0, 0.0]),
+        (Kind::Float, Value::Bool(b)) => Ok([if *b { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0]),
+        (k, Value::Array(a)) if k != Kind::Float && (a.len() == k.len() || (k == Kind::Color && a.len() == 3)) => {
+            let mut out = [0.0, 0.0, 0.0, 1.0];
+            for (i, x) in a.iter().enumerate() { out[i] = x.as_f64().ok_or_else(|| format!("'{x}' nao e numero"))? as f32; }
+            Ok(out)
+        }
+        (Kind::Float, _) => Err(format!("esperava um numero, veio {v}")),
+        (Kind::Color, _) => Err(format!("esperava uma cor #rrggbb, veio {v}")),
+        (k, _) => Err(format!("esperava uma lista com {} numeros, veio {v}", k.len())),
+    }
+}
+
+/// Todos os valores do uniform: os da cena por cima dos padroes do arquivo. Nome que o arquivo nao declara e erro.
+pub fn values(h: &Header, params: &Map<String, Value>) -> Result<[[f32; 4]; MAX_PARAMS], String> {
+    let mut out = [[0.0; 4]; MAX_PARAMS];
+    for (i, p) in h.params.iter().enumerate() {
+        let v = params.get(&p.name).unwrap_or(&p.default);
+        out[i] = pack(p.kind, v).map_err(|e| format!("parametro '{}': {e}", p.name))?;
+    }
+    if let Some(k) = params.keys().find(|k| !h.params.iter().any(|p| &p.name == *k)) {
+        let names: Vec<&str> = h.params.iter().map(|p| p.name.as_str()).collect();
+        return Err(format!("o shader nao tem o parametro '{k}' (tem: {})", if names.is_empty() { "nenhum".into() } else { names.join(", ") }));
+    }
+    Ok(out)
+}
+
+/// Para quem monta o shader: GPU (o Bevy) ou so a checagem.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Target { Gpu, Check }
+
+/// Parte comum: entrada, parametros e ajudas. Os nomes `forja_*` sao da Forja.
+const COMMON: &str = "\
+struct Surface {
+    position: vec3<f32>,
+    normal: vec3<f32>,
+    uv: vec2<f32>,
+    view: vec3<f32>,
+    camera: vec3<f32>,
+    time: f32,
+    sun_dir: vec3<f32>,
+    sun_color: vec3<f32>,
+    ambient: vec3<f32>,
+    screen: vec2<f32>,
+    quality: f32,
+}
+fn forja_hash(p: vec2<f32>) -> f32 {
+    let q = fract(p * vec2<f32>(123.34, 456.21));
+    let r = q + dot(q, q + 45.32);
+    return fract(r.x * r.y);
+}
+fn forja_noise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = forja_hash(i);
+    let b = forja_hash(i + vec2<f32>(1.0, 0.0));
+    let c = forja_hash(i + vec2<f32>(0.0, 1.0));
+    let d = forja_hash(i + vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+fn forja_light(s: Surface, albedo: vec3<f32>, shine: f32) -> vec3<f32> {
+    let n = normalize(s.normal);
+    let d = max(dot(n, s.sun_dir), 0.0);
+    let h = normalize(s.sun_dir + s.view);
+    let sp = pow(max(dot(n, h), 0.0), mix(8.0, 256.0, shine)) * shine;
+    return albedo * (s.sun_color * d / 3.14159 + s.ambient) + s.sun_color * sp * 0.1;
+}
+";
+
+/// Nomes que o shader de verdade importa do motor: no `Check` viram declaracoes vazias, e o arquivo que usar o
+/// mesmo nome da erro na checagem, nao so na placa.
+const CHECK_STUBS: &str = "\
+struct VertexOutput { x: f32 }
+var<private> view: f32;
+var<private> globals: f32;
+var<private> lights: f32;
+var<private> fog: f32;
+fn tone_mapping() {}
+fn apply_fog() {}
+@group(2) @binding(0) var<uniform> forja_values: array<vec4<f32>, 17>;
+";
+
+const GPU_HEAD: &str = "\
+import bevy_pbr::render::forward_io::VertexOutput;
+import bevy_pbr::render::mesh_view_bindings::{view, globals, lights};
+@if(DISTANCE_FOG) import bevy_pbr::render::mesh_view_bindings::fog;
+@if(DISTANCE_FOG) import bevy_pbr::render::pbr_functions::apply_fog;
+@if(TONEMAP_IN_SHADER) import bevy_core_pipeline::tonemapping::tone_mapping;
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> forja_values: array<vec4<f32>, 17>;
+";
+
+/// Shader inteiro e a linha (0 = antes da primeira) em que o arquivo do usuario comeca.
+pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
+    let mut out = String::new();
+    out.push_str(if target == Target::Gpu { GPU_HEAD } else { CHECK_STUBS });
+    out.push_str(COMMON);
+    out.push_str("struct Params {\n");
+    if h.params.is_empty() { out.push_str("    forja_none: f32,\n"); }
+    for p in &h.params { out.push_str(&format!("    {}: {},\n", p.name, p.kind.wgsl())); }
+    out.push_str("}\n");
+    let before = out.lines().count();
+    out.push_str(src);
+    if !src.ends_with('\n') { out.push('\n'); }
+    let args: Vec<String> = if h.params.is_empty() { vec!["0.0".into()] } else { h.params.iter().enumerate().map(|(i, p)| format!("forja_values[{i}]{}", p.kind.swizzle())).collect() };
+    let params = format!("Params({})", args.join(", "));
+    if target == Target::Check {
+        out.push_str(&format!("@fragment\nfn forja_check(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {{\n    var s: Surface;\n    s.screen = pos.xy;\n    return surface(s, {params});\n}}\n"));
+        return (out, before);
+    }
+    out.push_str(&format!("\
+@fragment
+fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {{
+    var s: Surface;
+    s.position = in.world_position.xyz;
+    s.normal = normalize(in.world_normal) * select(-1.0, 1.0, front);
+    @if(VERTEX_UVS_A) {{ s.uv = in.uv; }}
+    s.camera = view.world_position;
+    s.view = normalize(view.world_position - s.position);
+    s.time = globals.time;
+    s.screen = in.position.xy;
+    s.quality = forja_values[16].x;
+    if lights.n_directional_lights > 0u {{
+        s.sun_dir = lights.directional_lights[0].direction_to_light;
+        s.sun_color = lights.directional_lights[0].color.rgb * view.exposure;
+    }}
+    s.ambient = lights.ambient_color.rgb * view.exposure;
+    var c = surface(s, {params});
+    @if(DISTANCE_FOG) {{ c = apply_fog(fog, c, s.position, view.world_position, in.position.xy); }}
+    @if(TONEMAP_IN_SHADER) {{ c = tone_mapping(c, view.color_grading); }}
+    return c;
+}}
+"));
+    (out, before)
+}
+
+/// Le o cabecalho e, com a feature `shader_check`, compila o arquivo como a placa compilaria. O erro vem com a
+/// linha do arquivo do usuario.
+pub fn check(src: &str) -> Result<Header, Error> {
+    let h = header(src)?;
+    if !src.contains("fn surface") {
+        return Err(Error::at(1, "falta a funcao surface. Escreva: fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0, 0.0, 1.0, 1.0); }"));
+    }
+    #[cfg(feature = "shader_check")]
+    compile(src, &h)?;
+    Ok(h)
+}
+
+#[cfg(feature = "shader_check")]
+fn compile(src: &str, h: &Header) -> Result<(), Error> {
+    use naga::valid::{Capabilities, ValidationFlags, Validator};
+    let (full, before) = compose(src, h, Target::Check);
+    let user_lines = src.lines().count().max(1);
+    // Linha do shader montado para linha do arquivo; fora dele (na entrada da Forja) vira a linha da surface.
+    let surface_line = src.lines().position(|l| l.contains("fn surface")).map_or(1, |i| i + 1);
+    let place = |line: u32, col: u32| -> (u32, u32) {
+        let l = line as usize;
+        if l > before && l <= before + user_lines { ((l - before) as u32, col) } else { (surface_line as u32, 1) }
+    };
+    let module = naga::front::wgsl::parse_str(&full).map_err(|e| {
+        // Marca dentro do arquivo do usuario; das que ha, a ultima e a do trecho errado ("esta expressao..."),
+        // a primeira costuma ser o que era esperado.
+        let mine = |l: &naga::SourceLocation| (l.line_number as usize) > before && (l.line_number as usize) <= before + user_lines;
+        let at = e.labels().map(|(s, _)| s.location(&full)).filter(mine).last().or_else(|| e.location(&full));
+        let (line, column) = at.map_or((surface_line as u32, 1), |l| place(l.line_number, l.line_position));
+        let extra: Vec<&str> = e.labels().map(|(_, t)| t).filter(|t| !t.is_empty()).collect();
+        let msg = if extra.is_empty() { e.message().to_string() } else { format!("{} ({})", e.message(), extra.join("; ")) };
+        Error { line, column, message: msg }
+    })?;
+    Validator::new(ValidationFlags::all(), Capabilities::default()).validate(&module).map_err(|e| {
+        let (line, column) = e.location(&full).map_or((surface_line as u32, 1), |l| place(l.line_number, l.line_position));
+        let mut msg = e.as_inner().to_string();
+        let mut cur: Option<&dyn std::error::Error> = std::error::Error::source(e.as_inner());
+        while let Some(s) = cur { msg.push_str(": "); msg.push_str(&s.to_string()); cur = s.source(); }
+        Error { line, column, message: msg }
+    })?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const OK: &str = "// Teste\n// @param velocidade float = 1 0..4 Velocidade das ondas\n// @param fundo color = #0b3a5c\n// @param centro vec3 = 0 1 0\n// @blend\n\
+        fn surface(s: Surface, p: Params) -> vec4<f32> {\n    let n = forja_noise(s.uv * 8.0 + s.time * p.velocidade);\n    return vec4(forja_light(s, p.fundo.rgb * n, 0.5), 0.5 + 0.0 * p.centro.x);\n}\n";
+
+    #[test]
+    fn cabecalho_vira_parametros() {
+        let h = header(OK).unwrap();
+        assert!(h.blend);
+        assert_eq!(h.params.len(), 3);
+        let v = &h.params[0];
+        assert_eq!((v.name.as_str(), v.kind, v.min, v.max, v.help.as_str()), ("velocidade", Kind::Float, Some(0.0), Some(4.0), "Velocidade das ondas"));
+        assert_eq!(h.params[1].default, json!("#0b3a5c"));
+        assert_eq!(h.params[2].default, json!([0.0, 1.0, 0.0]));
+        assert!(header("// @param x vec5 = 1").unwrap_err().message.contains("vec5"));
+        assert_eq!(header("\n\n// @param 9x float = 1").unwrap_err().line, 3);
+        assert!(header("// @param x float = 1\n// @param x float = 2").is_err(), "repetido");
+    }
+
+    #[test]
+    fn valores_da_cena_por_cima_do_padrao() {
+        let h = header(OK).unwrap();
+        let mut m = Map::new();
+        m.insert("velocidade".into(), json!(2.5));
+        m.insert("fundo".into(), json!("#ffffff"));
+        let v = values(&h, &m).unwrap();
+        assert_eq!(v[0][0], 2.5);
+        assert!((v[1][0] - 1.0).abs() < 1e-6, "branco linear = 1");
+        assert_eq!(v[2], [0.0, 1.0, 0.0, 1.0]);
+        m.insert("sumiu".into(), json!(1));
+        assert!(values(&h, &m).unwrap_err().contains("sumiu"));
+        m.remove("sumiu");
+        m.insert("centro".into(), json!("#fff"));
+        assert!(values(&h, &m).is_err(), "vec3 nao aceita texto");
+    }
+
+    #[test]
+    fn monta_com_o_arquivo_inteiro_e_sabe_a_linha() {
+        let h = header(OK).unwrap();
+        for t in [Target::Gpu, Target::Check] {
+            let (full, before) = compose(OK, &h, t);
+            assert_eq!(full.lines().nth(before).unwrap(), "// Teste", "primeira linha do usuario logo depois do comeco");
+            assert!(full.contains("velocidade: f32") && full.contains("forja_values[1]"));
+        }
+        assert!(compose(OK, &h, Target::Gpu).0.contains("@fragment\nfn fragment("));
+    }
+
+    #[cfg(all(feature = "library", feature = "shader_check"))]
+    #[test]
+    fn exemplos_compilam() {
+        for (n, t) in LIBRARY {
+            let h = check(t).unwrap_or_else(|e| panic!("{n}: {}", e.show(n)));
+            assert!(!about(t).is_empty() && h.params.iter().all(|p| !p.help.is_empty()), "{n}: diga o que o exemplo e cada parametro fazem");
+        }
+        let h = header(LIBRARY.iter().find(|x| x.0 == "sky").unwrap().1).unwrap();
+        assert!(h.double_sided && h.no_shadow && !h.blend);
+        assert!(header(LIBRARY.iter().find(|x| x.0 == "see_through").unwrap().1).unwrap().blend);
+    }
+
+    #[test]
+    fn sem_surface_e_erro_claro() {
+        assert!(check("fn outra() {}").unwrap_err().message.contains("fn surface"));
+    }
+
+    #[cfg(feature = "shader_check")]
+    #[test]
+    fn erro_do_compilador_na_linha_do_arquivo() {
+        assert!(check(OK).is_ok(), "{:?}", check(OK));
+        let bad = OK.replace("let n = forja_noise", "let n = nao_existe");
+        let e = check(&bad).unwrap_err();
+        assert_eq!(e.line, 7, "{e:?}");
+        assert!(e.message.contains("nao_existe"), "{e:?}");
+        let e = check("fn surface(s: Surface, p: Params) -> vec4<f32> {\n    return vec3(1.0);\n}\n").unwrap_err();
+        assert_eq!(e.line, 2, "{e:?}");
+        // Nome do motor repetido: na placa seria redefinicao; aqui ja aparece.
+        let e = check("fn view() {}\nfn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0); }\n").unwrap_err();
+        assert_eq!(e.line, 1, "{e:?}");
+    }
+}

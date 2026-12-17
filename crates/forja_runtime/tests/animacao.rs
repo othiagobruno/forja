@@ -1,0 +1,72 @@
+//! Cena de teste neutra `testes/animacao` no `forja run`, sem janela: conjuntos de animacao trocaveis em 40 figuras
+//! de 2 esqueletos, mao presa a uma manivela que gira e pes na rampa (IK de 2 ossos). `FORJA_FOTOS=pasta` grava
+//! fotos. Tambem roda no terminal: `forja -p testes/animacao run "$(cat testes/animacao/prova.json)"`.
+use forja_core::{RunPlan, validate::validate};
+use serde_json::Value;
+use std::path::Path;
+
+fn root() -> std::path::PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/animacao") }
+
+fn run(name: &str, plan: RunPlan) -> Value {
+    let pictures = std::env::var_os("FORJA_FOTOS").map(std::path::PathBuf::from);
+    let out = pictures.as_ref().map_or_else(|| std::env::temp_dir().join(format!("forja-animacao-{name}-{}", std::process::id())), |p| p.join(name));
+    std::fs::create_dir_all(&out).unwrap();
+    // Deitado, como o projeto (orientation landscape).
+    let plan = RunPlan { screenshots: if pictures.is_some() { plan.screenshots } else { vec![] }, screen: [960, 540], ..plan };
+    forja_runtime::auto::run(&root(), plan, &out);
+    let r = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    if pictures.is_none() { let _ = std::fs::remove_dir_all(&out); }
+    r
+}
+
+fn clean(scene: &str) {
+    let s = forja_core::ops::load_scene(&root(), scene).unwrap();
+    let issues: Vec<String> = validate(&root(), &s).into_iter().filter(|i| i.level == "error").map(|i| format!("{} {}", i.code, i.message)).collect();
+    assert!(issues.is_empty(), "{scene}: {issues:?}");
+}
+
+/// 40 figuras (2 esqueletos) com as mesmas animacoes, trocando de conjunto 3 vezes pelo script.
+#[test]
+fn forty_figures_swap_animation_sets() {
+    clean("multidao");
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root().join("prova.json")).unwrap()).unwrap();
+    let r = run("multidao", RunPlan { screenshots: vec![90, 210, 330, 450], ..plan });
+    assert_eq!(r["ok"], true, "{r:#}");
+    assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{}", r["errors"]);
+    let t = &r["timing"];
+    eprintln!("multidao: quadro p50 {} ms, animacao {} ms, IK {} ms, carga {} ms", t["frame_ms"]["p50"], t["animation_ms_avg"], t["ik_ms_avg"], t["load_ms"]);
+    // Cada conjunto e adaptado uma vez por corpo, em segundo plano, e dividido pelas 40 figuras.
+    for body in ["figura.glb", "figura_alta.glb"] {
+        let dst = forja_runtime::retarget::Skel::new(&forja_runtime::retarget::parse(&std::fs::read(root().join("models").join(body)).unwrap()).unwrap().json);
+        for set in ["base", "alegre", "cansado"] {
+            let src = forja_runtime::retarget::parse(&std::fs::read(root().join(format!("animacoes/{set}.glb"))).unwrap()).unwrap();
+            let at = std::time::Instant::now();
+            let a = forja_runtime::retarget::adapt(&src, &dst).unwrap();
+            assert_eq!(a.matched, a.bones, "{body} {set}: nem todo osso casou");
+            eprintln!("{body} + {set}: {} animacoes, {} de {} ossos, {:.1} ms", a.clips.len(), a.matched, a.bones, at.elapsed().as_secs_f32() * 1000.0);
+        }
+    }
+}
+
+/// Mao na manivela girando e pes na rampa: a ponta fica em cima do alvo.
+#[test]
+fn hand_follows_the_crank_and_feet_stand_on_the_ramp() {
+    clean("main");
+    let r = run("main", RunPlan { scene: Some("main".into()), frames: 300, screenshots: vec![60, 100, 140, 200, 260], ..Default::default() });
+    assert_eq!(r["ok"], true, "{r:#}");
+    assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{}", r["errors"]);
+    let err = r["timing"]["ik_error_cm"].as_f64().expect("o IK nao rodou");
+    assert!(err < 1.0, "a ponta ficou a {err} cm do alvo");
+    eprintln!("main: IK {} ms por quadro, maior erro {err} cm", r["timing"]["ik_ms_avg"]);
+}
+
+/// Custo do IK: a mesma multidao com 10 figuras de pes no chao e sem nenhum IK.
+#[test]
+fn ik_cost_in_the_crowd() {
+    let plan = |scene: &str| RunPlan { scene: Some(scene.into()), frames: 300, ..Default::default() };
+    let with = run("multidao-ik", plan("multidao"));
+    let without = run("multidao-sem-ik", plan("multidao_sem_ik"));
+    let p50 = |r: &Value| r["timing"]["frame_ms"]["p50"].clone();
+    eprintln!("40 figuras, 10 com IK nos pes: quadro p50 {} ms (IK {} ms); sem IK: {} ms", p50(&with), with["timing"]["ik_ms_avg"], p50(&without));
+    assert!(without["timing"]["ik_ms_avg"].is_null(), "sem o componente o IK nao pode rodar");
+}

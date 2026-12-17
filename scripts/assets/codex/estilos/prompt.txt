@@ -1,0 +1,16 @@
+Create 3 neutral UI frame images for a mobile game engine's screen style library. They will be drawn as 9-slice images (the 4 corners keep their size, the edges and the center stretch) and TINTED by the game's theme color (the engine multiplies each pixel by a color). So every image must be NEUTRAL: white and light grays only, no hue at all, so that tinting with blue makes a blue panel, with red a red button, and so on.
+
+Final files in out/, transparent background (RGBA PNG), exactly these names and sizes:
+panel_frame.png: 128x128 px. A soft rounded panel / card: corner radius about 28 px, solid near-white fill (#f4f4f4 to #ffffff, a very subtle top-to-bottom gradient is fine), a thin slightly darker rim (light gray, 2 px) and a gentle inner highlight along the top edge. The shape fills the whole square edge to edge (no outer margin, no drop shadow: the engine draws the shadow). Outside the rounded corners: fully transparent.
+button_frame.png: 128x64 px. A friendly rounded game button: corner radius about 22 px, near-white face, a slightly darker lower lip (the bottom 6 px a little darker gray, like a pressable 3D button), a soft glossy highlight in the upper third. Fills the whole image edge to edge, transparent outside the corners. No text, no icon.
+field_frame.png: 96x48 px. A text input field: corner radius about 12 px, white fill, a 2 px light-gray border, and a faint inner shadow along the top inside edge (looks slightly sunken). Fills the whole image, transparent outside the corners. No text.
+
+Important for 9-slice: all the detail must live in the corners and along the edges; the middle must be flat and even so it can stretch without visible artifacts. Edges must be perfectly straight and the left/right (and top/bottom) halves symmetric where the description says so.
+
+Suggested method: generate each one at high resolution with the image tool (on a flat background), then with Python make the outside of the rounded shape transparent (alpha), convert to grayscale (no hue), resize with a high-quality filter to the exact size, and check that the corners are transparent and the center is opaque and flat.
+
+General rules (apply to everything):
+- Create the artwork with your built-in image generation tool. Do not draw the art procedurally with code. You MAY use Python only to post-process the generated images (crop, mask, resize, convert to grayscale, verify). Python with Pillow and numpy is at: PYTHON_AQUI (use that interpreter; do not install anything).
+- All art must be 100% original: no logos, brands, text, letters, numbers, watermarks or signatures.
+- Work only inside the current directory. Save the final files in ./out/ with the exact names and pixel sizes requested. Also save ./out/preview.png: each frame shown 3 times on a mid-gray background, tinted blue (#2f6feb), green (#2fb36b) and dark (#2a2d33), stretched to 3 different sizes with 9-slice (use the corner sizes 32, 24 and 16), so a human can judge the stretch.
+- Before finishing, verify each final file with Python (size, RGBA mode, transparent corners, opaque flat center, no hue: max channel difference under 6) and print a short report. If something is wrong, fix it and verify again.

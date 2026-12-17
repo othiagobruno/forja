@@ -1,0 +1,151 @@
+{
+ "settings": {
+  "sky_color": "#9fc4e8",
+  "ambient_brightness": 500.0
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    2.2,
+    10
+   ],
+   "rotation": [
+    -6,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 50.0
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -28,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "piso",
+   "position": [
+    0,
+    -0.5,
+    -40
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      60,
+      1,
+      120
+     ],
+     "color": "#8a9a7a"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "versoes1",
+   "position": [
+    -1.5,
+    0,
+    4
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "components": {
+    "model": {
+     "path": "models/robo.glb"
+    },
+    "lod": {
+     "levels": [
+      {
+       "model": "models/luminaria.glb",
+       "distance": 20.0
+      },
+      {
+       "model": "",
+       "distance": 60.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "versoes2",
+   "position": [
+    3,
+    0,
+    -18
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "components": {
+    "model": {
+     "path": "models/robo.glb"
+    },
+    "lod": {
+     "levels": [
+      {
+       "model": "models/luminaria.glb",
+       "distance": 20.0
+      },
+      {
+       "model": "",
+       "distance": 60.0
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "versoes3",
+   "position": [
+    0,
+    0,
+    -65
+   ],
+   "scale": [
+    1.6,
+    1.6,
+    1.6
+   ],
+   "components": {
+    "model": {
+     "path": "models/robo.glb"
+    },
+    "lod": {
+     "levels": [
+      {
+       "model": "models/luminaria.glb",
+       "distance": 20.0
+      },
+      {
+       "model": "",
+       "distance": 60.0
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
