@@ -22,9 +22,6 @@ rfd = "0.18"
 # Icone da bigorna no editor (src/icon.rs). Ja vinham no Cargo.lock pelo Bevy; nenhum crate novo.
 image = { version = "0.25", default-features = false, features = ["png"] }
 winit = { version = "0.30", default-features = false }
-# So com a feature hotpatch: avisar o editor que o codigo trocou (hot.rs). Mesma versao que o Bevy ja usa
-# com o hotpatching (MIT/Apache); nenhum crate novo no Cargo.lock.
-subsecond = { version = "=0.7.10", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Icone no Dock e no Cmd+Tab. As mesmas versoes que o winit usa (MIT/Apache), aprovado pelo Rodrigo.
@@ -33,7 +30,3 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 # NSProcessInfo e NSString: o editor nao e suspenso (App Nap) com o jogo rodando (awake.rs).
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSProcessInfo", "NSString"] }
 
-[features]
-# Troca o codigo do editor e do jogo sem reabrir a janela (make dev-hot, com o dx do Dioxus). So no dev:
-# nunca no player, no release nem no APK (o forja_player nao liga esta feature).
-hotpatch = ["bevy/hotpatching", "dep:subsecond"]

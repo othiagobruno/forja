@@ -37,7 +37,7 @@ pub struct Session {
 }
 
 pub fn on() -> bool { std::env::var_os("FORJA_DEV_RESTORE").is_some() }
-/// O make dev-hot usa outro arquivo (FORJA_DEV_SESSION): com os dois abertos, um nao reabre no projeto do outro.
+/// FORJA_DEV_SESSION troca o arquivo da sessao (por exemplo, para dois editores abertos ao mesmo tempo).
 fn file() -> PathBuf {
     std::env::var_os("FORJA_DEV_SESSION").map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja/dev-session.json"))

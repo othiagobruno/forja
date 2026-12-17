@@ -4,8 +4,6 @@ mod app;
 mod awake;
 mod delta;
 mod doc;
-#[cfg(feature = "hotpatch")]
-mod hot;
 mod icon;
 mod import;
 mod preview;
@@ -58,9 +56,6 @@ fn main() {
     if let Some(r) = restore { app.insert_resource(r); }
     if bench { forja_runtime::perf::plugin(&mut app, std::env::var_os("FORJA_PERF_GPU").is_some()); }
     if std::env::var_os("FORJA_EDITOR_TEST").is_some() { app.add_systems(Update, selftest::selftest.after(work)); }
-    // make dev-hot: acorda a janela quando o dx troca o codigo e mede o save -> tela (hot.rs).
-    #[cfg(feature = "hotpatch")]
-    app.add_plugins(hot::plugin);
     app.run();
 }
 
