@@ -7,7 +7,7 @@ use std::path::Path;
 pub type Res<T> = Result<T, String>;
 
 /// Pastas do projeto que o navegador mostra, nesta ordem.
-pub const DIRS: [&str; 5] = ["scenes", "scripts", "models", "images", "sounds"];
+pub const DIRS: [&str; 6] = ["scenes", "scripts", "models", "images", "sounds", crate::data::DIR];
 /// Pastas que o jogo le: vao para o app do celular e para o Modo de teste. As que nao existem ficam de fora.
 pub const GAME_DIRS: [&str; 10] = ["scenes", "scripts", "models", "images", "sounds", crate::lang::DIR, "particles", crate::material_lib::DIR, "styles", crate::data::DIR];
 pub const TRASH: &str = ".forja/lixeira";

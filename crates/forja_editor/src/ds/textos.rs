@@ -2245,6 +2245,12 @@ pub mod problemas {
     pub const VAZIO_TEXTO: Txt = Txt(["Tudo certo para jogar e gerar o app.", "All set to play and build the app."]);
     /// `problemas.mostrar`
     pub const MOSTRAR: Txt = Txt(["Mostrar", "Show"]);
+    /// `problemas.arquivo_linha`
+    pub const ARQUIVO_LINHA: Txt = Txt(["{arquivo}, linha {linha}", "{arquivo}, line {linha}"]);
+    /// `problemas.conserto`
+    pub const CONSERTO: Txt = Txt(["Conserto:", "Fix:"]);
+    /// `problemas.abrir_dados`
+    pub const ABRIR_DADOS: Txt = Txt(["Abrir o arquivo nesta linha", "Open the file at this line"]);
 }
 
 pub mod proj {
@@ -3138,6 +3144,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("console.vazio.titulo", console::VAZIO_TITULO),
     ("console.vazio.texto", console::VAZIO_TEXTO),
     ("problemas.mostrar", problemas::MOSTRAR),
+    ("problemas.arquivo_linha", problemas::ARQUIVO_LINHA),
+    ("problemas.conserto", problemas::CONSERTO),
+    ("problemas.abrir_dados", problemas::ABRIR_DADOS),
     ("toast.projeto_aberto", toast::PROJETO_ABERTO),
     ("toast.projeto_criado", toast::PROJETO_CRIADO),
     ("toast.salvo", toast::SALVO),

@@ -16,7 +16,7 @@ pub fn open_code(ed: &mut Ed, f: &str) {
         match std::fs::read_to_string(root.join(f)) {
             Ok(t) => {
                 save_code(ed);
-                ed.code.push(Code { path: f.into(), saved: t.clone(), error: forja_core::validate::syntax_error(&t), text: t, conflict: None, goto: None });
+                ed.code.push(Code { path: f.into(), saved: t.clone(), error: text_error(f, &t), text: t, conflict: None, goto: None });
                 ed.code_at = ed.code.len() - 1;
             }
             Err(e) => { ed.say(Level::Error, e.to_string()); return }
@@ -25,6 +25,11 @@ pub fn open_code(ed: &mut Ed, f: &str) {
     ed.tab = Tab::Code;
 }
 /// Abre o script com o cursor na linha (a partir de 1). Para links de erro no Console e em Problemas.
+/// Erro do texto aberto: script pelo Rhai, `.json` pelo leitor de JSON (com a linha), o resto sem conferencia.
+pub fn text_error(path: &str, text: &str) -> Option<String> {
+    if path.ends_with(".json") { return serde_json::from_str::<serde_json::Value>(text).err().map(|e| format!("JSON com erro: {e} (line {}, position {})", e.line(), e.column())); }
+    path.ends_with(".rhai").then(|| forja_core::validate::syntax_error(text)).flatten()
+}
 pub fn open_at(ed: &mut Ed, f: &str, line: usize) {
     open_code(ed, f);
     if let Some(c) = ed.code.iter_mut().find(|c| c.path == f) { c.goto = Some(line); }
@@ -122,7 +127,7 @@ pub fn code(ui: &mut egui::Ui, ed: &mut Ed) {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tx::CONFLITO).color(color::TEXT_PRIMARY));
-                if ui.add(Button::new(tx::CONFLITO_USAR_IA.get()).size(Size::Sm)).clicked() { c.error = forja_core::validate::syntax_error(&theirs); c.text = theirs.clone(); c.saved = theirs.clone(); c.conflict = None; }
+                if ui.add(Button::new(tx::CONFLITO_USAR_IA.get()).size(Size::Sm)).clicked() { c.error = text_error(&c.path, &theirs); c.text = theirs.clone(); c.saved = theirs.clone(); c.conflict = None; }
                 if ui.add(Button::new(tx::CONFLITO_MANTER.get()).variant(Variant::Ghost).size(Size::Sm)).clicked() { c.saved = theirs.clone(); c.conflict = None; }
             });
         });
@@ -186,7 +191,7 @@ pub fn code(ui: &mut egui::Ui, ed: &mut Ed) {
             ui.add(egui::Label::new(RichText::new(n).font(mono()).color(color::TEXT_DISABLED)).selectable(false));
             let out = egui::TextEdit::multiline(&mut c.text).id(edit_id).code_editor().frame(egui::Frame::NONE)
                 .desired_width(f32::INFINITY).desired_rows(30).layouter(&mut layouter).show(ui);
-            if out.response.response.changed() { c.error = forja_core::validate::syntax_error(&c.text); }
+            if out.response.response.changed() { c.error = text_error(&c.path, &c.text); }
             // Destaque da busca ou linha pedida: rola ate la.
             let target = if v.scroll { out.cursor_range.map(|r| r.primary) } else { None }.or_else(|| hits.get(v.hit).filter(|_| v.scroll).map(|h| CCursor::new(c.text[..h.start].chars().count())));
             if let Some(t) = target { ui.scroll_to_rect(out.galley.pos_from_cursor(t).translate(out.galley_pos.to_vec2()).expand(40.0), None); v.scroll = false; }
