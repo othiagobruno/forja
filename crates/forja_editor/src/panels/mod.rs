@@ -3,6 +3,7 @@ pub mod ai;
 pub mod build;
 pub mod code;
 pub mod console;
+pub mod files;
 pub mod hierarchy;
 pub mod inspector;
 pub mod toolbar;

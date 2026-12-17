@@ -1,5 +1,5 @@
 //! O app aberto: le os arquivos do projeto, executa o que a interface pede e monta os paineis na janela.
-use crate::{doc::*, panels::{ai::ai_window, code::{code, save_all, save_code}, console::console, hierarchy::{delete, duplicate, tree}, inspector::inspect, toolbar::{tabs, toolbar}, viewport, welcome::welcome}, theme::{self, *}};
+use crate::{doc::*, panels::{ai::ai_window, code::{code, save_all, save_code}, console::console, hierarchy::{delete, duplicate}, inspector::inspect, toolbar::{tabs, toolbar}, viewport, welcome::welcome}, theme::{self, *}};
 use bevy::{asset::io::{AssetReader, AssetReaderError, PathStream, Reader, VecReader}, prelude::*, winit::WinitSettings};
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui};
 use forja_core::ops;
@@ -146,7 +146,7 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     keys(&ctx, ed);
     egui::Panel::top("barra").exact_size(48.0).show(&mut root, |ui| toolbar(ui, ed));
     egui::Panel::bottom("console").resizable(true).default_size(140.0).show(&mut root, |ui| console(ui, ed));
-    egui::Panel::left("arvore").resizable(true).default_size(230.0).show(&mut root, |ui| tree(ui, ed));
+    egui::Panel::left("arvore").resizable(true).default_size(230.0).show(&mut root, |ui| crate::panels::files::left(ui, ed));
     egui::Panel::right("inspetor").resizable(true).default_size(300.0).show(&mut root, |ui| inspect(ui, ed));
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(&mut root, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
