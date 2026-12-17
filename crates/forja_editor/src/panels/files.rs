@@ -1,7 +1,7 @@
 //! Navegador de arquivos: arvore do projeto, abrir, criar script e cena, renomear, lixeira com
 //! desfazer e "Mostrar no Finder". As operacoes ficam em `forja_core::files`.
 use super::{code::open_code, hierarchy::tree};
-use crate::{doc::*, ds::{fields::{TextField, section}, fonts::icons_family, icons::icon, textos::{arquivos as tx, codigo, comum}, tokens::{color, radius, size, space, text}, widgets::{Button, Size, Variant, icon_button}}};
+use crate::{doc::*, ds::{fields::{TextField, section}, fonts::icons_family, textos::{arquivos as tx, atividade, codigo, comum, hier}, tokens::{color, radius, size, space, text}, widgets::{Button, Size, Variant, activity_item, icon_button}}};
 use bevy_egui::egui::{self, FontId, RichText};
 use egui_phosphor::regular as ph;
 use forja_core::files::{self, Node};
@@ -22,19 +22,38 @@ struct View {
     focus: bool,
     /// Pastas que a pessoa abriu ou fechou (o padrao e scripts e cenas abertas).
     toggled: std::collections::BTreeSet<String>,
+    /// Lateral recolhida (clique no icone ativo da barra de atividades).
+    hidden: bool,
 }
 
-/// Painel da esquerda: Hierarquia ou Arquivos. Provisorio ate a activity bar do F1.
+fn view_id() -> egui::Id { egui::Id::new("forja_files") }
+fn view(ctx: &egui::Context) -> View { ctx.data(|d| d.get_temp(view_id())).unwrap_or_default() }
+
+/// So para as fotos: mostra Arquivos (ou Objetos) na lateral.
+#[cfg(test)]
+pub fn set_files(ctx: &egui::Context, on: bool) { let mut v = view(ctx); v.files = on; ctx.data_mut(|d| d.insert_temp(view_id(), v)); }
+
+/// A lateral (Objetos ou Arquivos) esta aberta? Recolhe ao clicar no icone ativo da barra de atividades.
+pub fn left_open(ctx: &egui::Context) -> bool { !view(ctx).hidden }
+
+/// Barra de atividades (BRASA_2 §2.5): coluna de icones na borda esquerda da janela. Clicar troca a
+/// lateral; clicar no icone ativo recolhe ou abre a lateral, dando mais espaco para a cena.
+pub fn activity(ui: &mut egui::Ui, _ed: &mut Ed) {
+    let mut v = view(ui.ctx());
+    ui.spacing_mut().item_spacing.y = 0.0;
+    ui.add_space(space::S4);
+    for (files, glyph, tip) in [(false, ph::TREE_STRUCTURE, hier::TITULO), (true, ph::FOLDER_SIMPLE, atividade::ARQUIVOS)] {
+        let on = v.files == files && !v.hidden;
+        if activity_item(ui, glyph, tip, on, 0).clicked() { if v.files == files { v.hidden = !v.hidden; } else { v.files = files; v.hidden = false; } }
+    }
+    ui.ctx().data_mut(|d| d.insert_temp(view_id(), v));
+}
+
+/// Lateral da esquerda: Objetos (hierarquia) ou Arquivos, escolhidos na barra de atividades.
 pub fn left(ui: &mut egui::Ui, ed: &mut Ed) {
-    let id = egui::Id::new("forja_files");
-    let mut v: View = ui.ctx().data(|d| d.get_temp(id)).unwrap_or_default();
-    ui.horizontal(|ui| {
-        if ui.selectable_label(!v.files, (icon(ph::TREE_STRUCTURE), "Hierarquia")).clicked() { v.files = false; }
-        if ui.selectable_label(v.files, (icon(ph::FOLDER), "Arquivos")).clicked() { v.files = true; }
-    });
-    ui.separator();
+    let mut v = view(ui.ctx());
     if v.files { panel(ui, ed, &mut v); } else { tree(ui, ed); }
-    ui.ctx().data_mut(|d| d.insert_temp(id, v));
+    ui.ctx().data_mut(|d| d.insert_temp(view_id(), v));
 }
 
 fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
@@ -101,17 +120,15 @@ fn row(ui: &mut egui::Ui, id: &str, depth: usize, caret: Option<bool>, glyph: &s
     let r = r.on_hover_text(id);
     if !ui.is_rect_visible(rect) { return r; }
     let p = ui.painter_at(rect);
-    if selected {
-        p.rect_filled(rect, 0, color::BG_SELECTED);
-        p.rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(size::INDICATOR, rect.height())), 0, color::ACCENT);
-    } else if r.hovered() {
-        p.rect_filled(rect, radius::XS, color::BG_HOVER);
-    }
+    // Linha "flutuante": fundo arredondado com 1 px de folga em cima e embaixo.
+    let pill = rect.shrink2(egui::vec2(0.0, 1.0));
+    if selected { p.rect_filled(pill, radius::SM, color::BG_SELECTED); } else if r.hovered() { p.rect_filled(pill, radius::SM, color::BG_HOVER); }
+    for k in 0..depth { let gx = rect.left() + space::S8 + k as f32 * 14.0 + 5.0; p.vline(gx, rect.y_range(), egui::Stroke::new(1.0, if selected { color::ACCENT.gamma_multiply(0.6) } else { color::BORDER_SUBTLE })); }
     let x = rect.left() + space::S8 + depth as f32 * 14.0;
     let y = rect.center().y;
     let ink = if selected { color::ON_SELECTED } else { color::TEXT_SECONDARY };
     if let Some(open) = caret {
-        p.text(egui::pos2(x + 5.0, y), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), color::TEXT_MUTED);
+        p.text(egui::pos2(x + 5.0, y), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), if selected { color::ON_SELECTED } else { color::TEXT_MUTED });
     }
     p.text(egui::pos2(x + 20.0, y), egui::Align2::CENTER_CENTER, glyph, FontId::new(size::ICON, icons_family()), if selected { color::ON_SELECTED } else { color::ICON });
     let mut job = egui::text::LayoutJob::simple_singleline(name.into(), FontId::proportional(text::BODY), ink);

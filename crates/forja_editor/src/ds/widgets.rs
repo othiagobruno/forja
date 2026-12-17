@@ -246,3 +246,28 @@ pub fn status_dot(ui: &mut Ui, t: &str, tone: Tone) -> Response {
     p.galley(egui::pos2(rect.left() + pad.x + 14.0, rect.center().y - g.size().y / 2.0), g, tone.ink());
     r
 }
+
+/// Item da barra de atividades (coluna de icones a esquerda): 44 x 40, icone de 18; o ativo fica claro
+/// com a barra de 2 px do azul da marca na borda esquerda. `tip` vira a dica e o nome para leitores de tela.
+pub fn activity_item(ui: &mut Ui, glyph: &str, tip: &str, active: bool, badge_n: usize) -> Response {
+    let (rect, r) = ui.allocate_exact_size(Vec2::new(size::ACTIVITY_BAR, 40.0), Sense::click());
+    r.widget_info(|| WidgetInfo::selected(WidgetType::SelectableLabel, true, active, tip));
+    let r = r.on_hover_text(tip);
+    let p = ui.painter();
+    let tile = Rect::from_center_size(rect.center(), Vec2::splat(32.0));
+    if r.hovered() && !active { p.rect_filled(tile, CornerRadius::same(radius::SM), c::BG_HOVER); }
+    if active {
+        p.rect_filled(tile, CornerRadius::same(radius::SM), c::BG_ACTIVE);
+        p.rect_filled(Rect::from_min_size(egui::pos2(rect.left(), tile.top() + 4.0), Vec2::new(size::INDICATOR, tile.height() - 8.0)), CornerRadius::same(1), c::ACCENT);
+    }
+    p.text(rect.center(), egui::Align2::CENTER_CENTER, glyph, FontId::new(size::ICON_BAR, icons_family()), if active || r.hovered() { c::TEXT_PRIMARY } else { c::ICON });
+    if badge_n > 0 {
+        let t = if badge_n > 99 { "99+".to_string() } else { badge_n.to_string() };
+        let g = p.layout_no_wrap(t, FontId::proportional(10.0), c::ON_ACCENT);
+        let b = Rect::from_min_size(egui::pos2(tile.right() - 10.0, tile.top() - 2.0), Vec2::new(g.size().x + 8.0, 14.0));
+        p.rect_filled(b, CornerRadius::same(radius::FULL), c::ACCENT);
+        p.galley(egui::pos2(b.left() + 4.0, b.center().y - g.size().y / 2.0), g, c::ON_ACCENT);
+    }
+    if r.has_focus() { focus_ring(ui, tile, radius::SM); }
+    r
+}

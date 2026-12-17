@@ -1,7 +1,7 @@
 //! Campos e estrutura do Brasa 2.0 (docs/BRASA_2.md §2.3 e §2.5): cabecalho de secao, campo de
 //! texto preenchido, chave liga/desliga e o grupo Jogar/Pausar/Parar.
 use super::{fonts::{icons_family, semibold}, icons, tokens::{color as c, radius, size, space, text}, widgets::State};
-use bevy_egui::egui::{self, text::LayoutJob, Color32, CornerRadius, FontId, Response, Sense, Stroke, StrokeKind, TextFormat, Ui, Vec2, Widget, WidgetInfo, WidgetType};
+use bevy_egui::egui::{self, text::LayoutJob, Color32, CornerRadius, FontId, Rect, Response, Sense, Stroke, StrokeKind, TextFormat, Ui, Vec2, Widget, WidgetInfo, WidgetType};
 
 /// Fonte dos numeros (posicao, cor hex, %): mono, com algarismos de mesma largura.
 pub fn mono() -> FontId { FontId::monospace(text::MONO) }
@@ -107,4 +107,26 @@ pub fn transport(ui: &mut Ui, playing: bool, paused: bool, tips: [&str; 3]) -> O
         });
     });
     hit
+}
+
+/// Busca de painel: lupa a esquerda, campo preenchido e × para limpar quando tem texto.
+/// `id` fixo deixa o painel pedir o foco (⌘F). Devolve a resposta do campo de texto.
+pub fn search(ui: &mut Ui, text_: &mut String, hint: &str, id: egui::Id) -> Response {
+    let w = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(w, size::CONTROL_MD), Sense::hover());
+    let under = ui.painter().add(egui::Shape::Noop);
+    let clear = Rect::from_center_size(egui::pos2(rect.right() - 14.0, rect.center().y), Vec2::splat(20.0));
+    let inner = Rect::from_min_max(rect.min + Vec2::new(28.0, 0.0), rect.max - Vec2::new(if text_.is_empty() { space::S8 } else { 28.0 }, 0.0));
+    let r = ui.put(inner, egui::TextEdit::singleline(text_).id(id).hint_text(hint).frame(egui::Frame::NONE).vertical_align(egui::Align::Center));
+    let st = if r.has_focus() { State::Focus } else if r.hovered() { State::Hover } else { State::Normal };
+    let (fill, edge) = match st { State::Focus => (c::BG_INPUT, Stroke::new(1.0, c::FOCUS_RING)), State::Hover => (c::BG_INPUT.blend(c::BG_HOVER), Stroke::new(1.0, c::BORDER_INPUT)), _ => (c::BG_INPUT, Stroke::NONE) };
+    ui.painter().set(under, egui::epaint::RectShape::new(rect, CornerRadius::same(radius::SM), fill, edge, StrokeKind::Inside));
+    ui.painter().text(egui::pos2(rect.left() + 15.0, rect.center().y), egui::Align2::CENTER_CENTER, egui_phosphor::regular::MAGNIFYING_GLASS, FontId::new(size::ICON, icons_family()), if st == State::Focus { c::TEXT_SECONDARY } else { c::ICON });
+    if !text_.is_empty() {
+        let x = ui.interact(clear, id.with("limpar"), Sense::click());
+        if x.hovered() { ui.painter().rect_filled(clear, CornerRadius::same(radius::XS), c::BG_ACTIVE); }
+        ui.painter().text(clear.center(), egui::Align2::CENTER_CENTER, egui_phosphor::regular::X, FontId::new(11.0, icons_family()), if x.hovered() { c::TEXT_PRIMARY } else { c::TEXT_MUTED });
+        if x.clicked() { text_.clear(); ui.memory_mut(|m| m.request_focus(id)); }
+    }
+    r
 }

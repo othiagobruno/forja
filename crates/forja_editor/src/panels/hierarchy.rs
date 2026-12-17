@@ -1,5 +1,5 @@
 //! Painel da esquerda: arvore de objetos da cena, menu Adicionar e lista de scripts.
-use super::{code::open_code, inspector};
+use super::inspector;
 use crate::{doc::*, ds::{fields::section, fonts::icons_family, textos, tokens::{color, radius, size, text}}, theme::*};
 use bevy::prelude::{EulerRot, GlobalTransform, Quat, Transform};
 use bevy_egui::egui::{self, Align, Color32, FontId, Key, Layout, Modifiers, RichText, text::LayoutJob};
@@ -266,8 +266,9 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     let mut new = None;
     ui.horizontal(|ui| {
         ui.set_height(size::PANEL_HEADER);
-        section(ui, "Objetos");
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text("Adicionar objeto") });
+        section(ui, textos::hier::SECAO_OBJETOS);
+        if let Some(d) = &ed.doc { ui.label(RichText::new(d.scene.objects.len().to_string()).size(text::CAPTION).color(color::TEXT_DISABLED)); }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).size(size::ICON + 1.0).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text(textos::hier::ADD_DICA) });
     });
     if let Some((id, c)) = new { add(ed, id, c, None); }
 
@@ -284,7 +285,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "Solte aqui para tirar do grupo", FontId::proportional(text::SMALL), color::TEXT_SECONDARY);
         if r.dnd_release_payload::<String>().is_some() { act = Some(Do::Move(id.to_string(), Drop::Root)); }
     } else {
-        let r = ui.add_sized(field, egui::TextEdit::singleline(&mut ed.search).id(find).hint_text("Buscar objeto").margin(egui::Margin::symmetric(8, 4)).vertical_align(Align::Center));
+        let r = crate::ds::fields::search(ui, &mut ed.search, textos::hier::BUSCAR, find);
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Escape)) { ed.search.clear(); ed.tree.reveal = true; }
     }
 
@@ -296,8 +297,6 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     }
     let list = rows(&seen(ed), &ed.tree.closed, &q);
     keys(ui, ed, &list, find);
-    let d = ed.doc.as_ref().unwrap();
-    let files: Vec<String> = d.files.iter().filter(|f| f.ends_with(".rhai")).cloned().collect();
     let mut pick = None;
     let mut name_error = None;
     let mut editing = ed.tree.editing.take();
@@ -305,8 +304,10 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     let d = ed.doc.as_ref().unwrap();
     let objs = seen(ed);
     let card = if ed.tree.renamed.is_some() { 150.0 } else { 0.0 };
-    let h = (ui.available_height() - 40.0 - size::ROW * files.len().min(6) as f32 - card).max(80.0);
-    if list.is_empty() && !q.is_empty() { ui.label(RichText::new(format!("Nenhum objeto com \"{q}\"")).color(color::TEXT_MUTED)); }
+    // A lista usa a altura toda: os scripts ficam so em Arquivos (UI_AUDITORIA item 4, ok da Lara).
+    ui.add_space(4.0);
+    let h = (ui.available_height() - card).max(80.0);
+    if list.is_empty() && !q.is_empty() { ui.add_space(8.0); ui.label(RichText::new(textos::preencher(textos::hier::SEM_RESULTADO, &[("busca", &q)])).size(text::SMALL).color(color::TEXT_MUTED)); }
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         egui::ScrollArea::vertical().id_salt("objetos").max_height(h).auto_shrink([false, true]).show_rows(ui, size::ROW, list.len(), |ui, range| {
@@ -329,9 +330,10 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 let (_, rect) = ui.allocate_space(egui::vec2(ui.available_width(), size::ROW));
                 let r = ui.interact(rect, ui.id().with(("linha", &o.id)), if edit { egui::Sense::click_and_drag() } else { egui::Sense::click() });
                 let p = ui.painter_at(rect);
+                // Linha "flutuante": fundo arredondado com 1 px de folga; guias finas mostram quem esta dentro de quem.
                 let fill = if sel { color::BG_SELECTED } else if r.hovered() { color::BG_HOVER } else { Color32::TRANSPARENT };
-                p.rect_filled(rect, radius::XS, fill);
-                if sel { p.rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(size::INDICATOR, rect.height())), 0, color::ACCENT); }
+                p.rect_filled(rect.shrink2(egui::vec2(0.0, 1.0)), radius::SM, fill);
+                for k in 0..deep { let gx = rect.left() + 4.0 + k as f32 * 14.0 + 7.0; p.vline(gx, rect.y_range(), egui::Stroke::new(1.0, if sel { color::ON_SELECTED.gamma_multiply(0.35) } else { color::BORDER_SUBTLE })); }
                 if let Some(t) = d.flash.get(&o.id) { p.rect_filled(rect, 5, color::AI.gamma_multiply(0.4 * (1.0 - t.elapsed().as_secs_f32() / 2.5).max(0.0))); }
                 let x = rect.left() + 4.0 + deep as f32 * 14.0;
                 let y = rect.center().y;
@@ -406,17 +408,6 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     if let Some(id) = &dragging { egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), ui.id().with("arrastando"), egui::PopupAnchor::Pointer).gap(12.0).show(|ui| ui.label(id.as_str())); }
     ed.tree.editing = editing;
     renamed_card(ui, ed);
-    ui.separator();
-    section(ui, "Scripts");
-    let mut open = None;
-    egui::ScrollArea::vertical().id_salt("scripts").auto_shrink([false, true]).show(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 0.0;
-        inspector::quiet(ui);
-        for f in files {
-            let b = egui::Button::new((RichText::new(ph::CODE).family(icons_family()).color(color::ICON), f.trim_start_matches("scripts/"))).min_size(egui::vec2(ui.available_width(), size::ROW)).right_text("");
-            if ui.add(b).clicked() { open = Some(f); }
-        }
-    });
     if pick.is_some() { select(ed, pick); }
     if let Some(e) = name_error { ed.say(Level::Error, e); }
     match act {
@@ -446,7 +437,6 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         }
         None => {}
     }
-    if let Some(f) = open { open_code(ed, &f); }
 }
 
 /// Depois de renomear: quem ainda usa o nome antigo e o botao que conserta.

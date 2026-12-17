@@ -277,7 +277,9 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     if ed.doc.is_none() { ctx.request_repaint(); return; }
     egui::Panel::bottom("status").exact_size(crate::ds::tokens::size::STATUS_BAR).frame(bar(false)).show(&mut root, |ui| crate::panels::status::bar(ui, ed));
     egui::Panel::bottom("console").resizable(true).default_size(140.0).show(&mut root, |ui| console(ui, ed));
-    egui::Panel::left("arvore").resizable(true).default_size(230.0).show(&mut root, |ui| crate::panels::files::left(ui, ed));
+    // Barra de atividades (icones Objetos e Arquivos) colada na borda; a lateral recolhe pelo icone ativo.
+    egui::Panel::left("atividade").exact_size(crate::ds::tokens::size::ACTIVITY_BAR).resizable(false).frame(egui::Frame::new().fill(crate::ds::tokens::color::BG_SIDEBAR)).show(&mut root, |ui| crate::panels::files::activity(ui, ed));
+    if crate::panels::files::left_open(&ctx) { egui::Panel::left("arvore").resizable(true).default_size(240.0).show(&mut root, |ui| crate::panels::files::left(ui, ed)); }
     egui::Panel::right("inspetor").resizable(true).default_size(300.0).show(&mut root, |ui| inspect(ui, ed));
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(&mut root, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;

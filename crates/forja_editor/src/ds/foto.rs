@@ -96,7 +96,8 @@ mod tests {
         egui::Panel::top("barra").exact_size(size::TOOLBAR).frame(bar()).show(ui, |ui| panels::toolbar::toolbar(ui, ed));
         egui::Panel::bottom("status").exact_size(size::STATUS_BAR).frame(bar()).show(ui, |ui| panels::status::bar(ui, ed));
         egui::Panel::bottom("console").resizable(true).default_size(140.0).show(ui, |ui| panels::console::console(ui, ed));
-        egui::Panel::left("arvore").resizable(true).default_size(230.0).show(ui, |ui| panels::files::left(ui, ed));
+        egui::Panel::left("atividade").exact_size(size::ACTIVITY_BAR).resizable(false).frame(egui::Frame::new().fill(c::BG_SIDEBAR)).show(ui, |ui| panels::files::activity(ui, ed));
+        if panels::files::left_open(ui.ctx()) { egui::Panel::left("arvore").resizable(true).default_size(240.0).show(ui, |ui| panels::files::left(ui, ed)); }
         egui::Panel::right("inspetor").resizable(true).default_size(300.0).show(ui, |ui| panels::inspector::inspect(ui, ed));
         egui::CentralPanel::default().frame(egui::Frame::new().fill(c::BG_APP)).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
@@ -219,10 +220,10 @@ mod tests {
         panels::code::open_code(&mut ed, "scripts/player.rhai");
         panels::code::open_code(&mut ed, "scripts/coin.rhai");
         ed.tab = Tab::Code;
-        gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-04-codigo.png"));
+        gravar(&foto(w, h, 4, |ui| { panels::files::set_files(ui.ctx(), true); janela(ui, &mut ed) }), &dir.join("janela-04-codigo.png"));
         ed.tab = Tab::Scene;
         ed.mode = Mode::Play;
-        gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-05-jogando.png"));
+        gravar(&foto(w, h, 4, |ui| { panels::files::set_files(ui.ctx(), false); janela(ui, &mut ed) }), &dir.join("janela-05-jogando.png"));
         ed.mode = Mode::Edit;
         ed.build.open = true;
         gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-06-build.png"));
