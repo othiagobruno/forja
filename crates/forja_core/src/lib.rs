@@ -9,6 +9,8 @@ pub mod rename;
 pub mod rhai_lex;
 pub mod script_api;
 pub mod validate;
+#[cfg(feature = "watch")]
+pub mod watch;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

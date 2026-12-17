@@ -7,7 +7,7 @@ publish.workspace = true
 name = "forja"
 path = "src/main.rs"
 [dependencies]
-forja_core.workspace = true
+forja_core = { workspace = true, features = ["watch"] }
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true

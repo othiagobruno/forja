@@ -8,3 +8,8 @@ serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 rhai.workspace = true
+notify = { workspace = true, optional = true }
+
+[features]
+# Watcher de arquivos: so no desktop (editor e CLI), o player do celular nao precisa.
+watch = ["dep:notify"]

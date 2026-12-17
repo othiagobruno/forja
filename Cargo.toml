@@ -14,6 +14,8 @@ rhai = { version = "1.27", features = ["sync", "f32_float", "serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 schemars = "1"
+# Watcher de arquivos do tempo real (forja_core, feature "watch"). Aprovada pelo CTO.
+notify = "9"
 forja_core = { path = "crates/forja_core" }
 forja_runtime = { path = "crates/forja_runtime" }
 
