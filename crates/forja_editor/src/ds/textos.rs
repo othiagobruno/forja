@@ -1264,6 +1264,35 @@ pub mod idiomas {
     pub const PEDIR_IA: &str = "Pedir para a IA traduzir";
 }
 
+pub mod importar {
+    /// `importar.solte`
+    pub const SOLTE: &str = "Solte para trazer para o projeto";
+    /// `importar.trazendo`
+    pub const TRAZENDO: &str = "Trazendo {n} de {total}…";
+    /// `importar.convertendo`
+    pub const CONVERTENDO: &str = "Convertendo {arquivo} para .glb…";
+    /// `importar.pronto`
+    pub const PRONTO: &str = "{arquivo} entrou em {pasta}.";
+    /// `importar.pronto_varios`
+    pub const PRONTO_VARIOS: &str = "{n} arquivos entraram no projeto.";
+    /// `importar.na_cena`
+    pub const NA_CENA: &str = "{arquivo} entrou na cena.";
+    /// `importar.nao_suportado`
+    pub const NAO_SUPORTADO: &str = "O Forja ainda não lê .{ext} ({arquivo}). Modelos: .glb, .gltf, .fbx, .obj, .stl. Imagens: .png, .jpg. Sons: .ogg, .wav.";
+    /// `importar.em_breve`
+    pub const EM_BREVE: &str = "A conversão de .{ext} chega em breve ({arquivo}). Por enquanto, exporte como .glb.";
+    /// `importar.erro`
+    pub const ERRO: &str = "Não deu para trazer {arquivo}: {erro}";
+    /// `importar.juntar`
+    pub const JUNTAR: &str = "Juntar como animações deste personagem?";
+    /// `importar.juntar_dica`
+    pub const JUNTAR_DICA: &str = "{personagem} recebe {n} animações ({nomes}). Cada uma fica com o nome do arquivo.";
+    /// `importar.juntar_sim`
+    pub const JUNTAR_SIM: &str = "Juntar";
+    /// `importar.juntar_nao`
+    pub const JUNTAR_NAO: &str = "Trazer separados";
+}
+
 pub mod inicio {
     /// `inicio.novo.titulo`
     pub const NOVO_TITULO: &str = "Novo jogo";
@@ -3032,6 +3061,19 @@ pub const TODOS: &[(&str, &str)] = &[
     ("conserto.timeline_value", conserto::TIMELINE_VALUE),
     ("problema.visual_no_camera", problema::VISUAL_NO_CAMERA),
     ("conserto.visual_no_camera", conserto::VISUAL_NO_CAMERA),
+    ("importar.solte", importar::SOLTE),
+    ("importar.trazendo", importar::TRAZENDO),
+    ("importar.convertendo", importar::CONVERTENDO),
+    ("importar.pronto", importar::PRONTO),
+    ("importar.pronto_varios", importar::PRONTO_VARIOS),
+    ("importar.na_cena", importar::NA_CENA),
+    ("importar.nao_suportado", importar::NAO_SUPORTADO),
+    ("importar.em_breve", importar::EM_BREVE),
+    ("importar.erro", importar::ERRO),
+    ("importar.juntar", importar::JUNTAR),
+    ("importar.juntar_dica", importar::JUNTAR_DICA),
+    ("importar.juntar_sim", importar::JUNTAR_SIM),
+    ("importar.juntar_nao", importar::JUNTAR_NAO),
 ];
 
 

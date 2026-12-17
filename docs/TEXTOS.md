@@ -1205,6 +1205,26 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
 | `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
 
+## 22. Trazer arquivos arrastando (modelos 3D, Mixamo, imagens e sons)
+
+Pedido do usuário: arrastar arquivos para o editor traz e converte para o projeto (Heitor lidera, Fernanda faz a tela).
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `importar.solte` | Solte para trazer para o projeto | por cima da janela enquanto arrasta |
+| `importar.trazendo` | Trazendo {n} de {total}… | |
+| `importar.convertendo` | Convertendo {arquivo} para .glb… | |
+| `importar.pronto` | {arquivo} entrou em {pasta}. | toast, 1 arquivo |
+| `importar.pronto_varios` | {n} arquivos entraram no projeto. | toast, vários |
+| `importar.na_cena` | {arquivo} entrou na cena. | modelo solto em cima da cena já vira objeto |
+| `importar.nao_suportado` | O Forja ainda não lê .{ext} ({arquivo}). Modelos: .glb, .gltf, .fbx, .obj, .stl. Imagens: .png, .jpg. Sons: .ogg, .wav. | |
+| `importar.em_breve` | A conversão de .{ext} chega em breve ({arquivo}). Por enquanto, exporte como .glb. | |
+| `importar.erro` | Não deu para trazer {arquivo}: {erro} | mesma voz de `build.falhou` |
+| `importar.juntar` | Juntar como animações deste personagem? | Mixamo: vários arquivos do mesmo boneco |
+| `importar.juntar_dica` | {personagem} recebe {n} animações ({nomes}). Cada uma fica com o nome do arquivo. | |
+| `importar.juntar_sim` | Juntar | |
+| `importar.juntar_nao` | Trazer separados | |
+
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
 - Saem os símbolos como ícone: `⮪ ⮫ ⟲ ✨ ▶ ■ ⏸ ✖` e o "+" dentro dos textos dos botões.
