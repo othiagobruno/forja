@@ -660,13 +660,23 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
 struct Drawn { inst: Vec<Vec4>, add: bool, image: AssetId<Image>, center: Vec3 }
 
 type Shown<'a> = (Entity, &'a Emitter, &'a GlobalTransform, Option<&'a InheritedVisibility>);
-fn extract(mut cmd: Commands, q: Extract<Query<Shown>>) {
+fn extract(mut cmd: Commands, q: Extract<Query<Shown>>, cams: Extract<Query<(&Camera, &bevy::camera::primitives::Frustum)>>) {
     for (e, em, g, vis) in &q {
         if vis.is_some_and(|v| !v.get()) { continue; }
         for l in em.layers.iter().filter(|l| !l.inst.is_empty()) {
+            // Recorte pela visao (peca 20): camada que nenhuma camera ve nao vai para a placa.
+            if !seen(&l.inst, &cams) { continue; }
             cmd.spawn((Drawn { inst: l.inst.clone(), add: l.def.blend == Blend::Add, image: l.image.id(), center: g.translation() }, MainEntity::from(e), TemporaryRenderEntity::default()));
         }
     }
+}
+
+/// Alguma camera ligada ve a esfera em volta destas particulas (posicao e tamanho na 1a linha de cada uma)?
+fn seen(inst: &[Vec4], cams: &Query<(&Camera, &bevy::camera::primitives::Frustum)>) -> bool {
+    let (mut lo, mut hi, mut big) = (Vec3::MAX, Vec3::MIN, 0.0f32);
+    for p in inst.iter().step_by(4) { lo = lo.min(p.truncate()); hi = hi.max(p.truncate()); big = big.max(p.w); }
+    let ball = bevy::camera::primitives::Sphere { center: ((lo + hi) * 0.5).into(), radius: (hi - lo).length() * 0.5 + big };
+    cams.iter().any(|(c, f)| c.is_active && f.intersects_sphere(&ball, false))
 }
 
 #[derive(Resource)]

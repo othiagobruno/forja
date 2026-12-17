@@ -1293,6 +1293,9 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `opcao.ground_glow` | Brilho no chão | mancha de luz colorida no chão embaixo do objeto |
 | `opcao.ring` | Anel | textura de onda que abre |
 | `campo.wind` | Vento | Configurações da cena; x, y, z em metros por segundo; move fumaça, chuva, neve e folhas juntos |
+| `campo.regions` | Regiões | Configurações da cena; cena montada pela câmera: regiões criadas e soltas pela distância |
+| `campo.load` | Carregar até | metros da câmera; as regiões saem a 1,25 vez isso |
+| `campo.sleep` | Dormir além de | metros da câmera; física, script e animação param; 0 = ninguém dorme |
 | `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
 | `campo.burst` | Rajada | quantas saem de uma vez ao ligar |
 | `campo.color_end` | Cor final | a partícula muda de cor até sumir |

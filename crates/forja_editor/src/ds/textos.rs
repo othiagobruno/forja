@@ -789,6 +789,12 @@ pub mod campo {
     pub const FADE: Txt = Txt(["Mistura", "Mistura"]);
     /// `campo.wind`
     pub const WIND: Txt = Txt(["Vento", "Vento"]);
+    /// `campo.regions`
+    pub const REGIONS: Txt = Txt(["Regiões", "Regions"]);
+    /// `campo.load`
+    pub const LOAD: Txt = Txt(["Carregar até", "Load within"]);
+    /// `campo.sleep`
+    pub const SLEEP: Txt = Txt(["Dormir além de", "Sleep beyond"]);
     /// `campo.max_particles`
     pub const MAX_PARTICLES: Txt = Txt(["Limite", "Limite"]);
     /// `campo.burst`
@@ -3633,6 +3639,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.ground_glow", opcao::GROUND_GLOW),
     ("opcao.ring", opcao::RING),
     ("campo.wind", campo::WIND),
+    ("campo.regions", campo::REGIONS),
+    ("campo.load", campo::LOAD),
+    ("campo.sleep", campo::SLEEP),
     ("campo.max_particles", campo::MAX_PARTICLES),
     ("campo.burst", campo::BURST),
     ("campo.color_end", campo::COLOR_END),

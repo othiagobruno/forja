@@ -5,6 +5,7 @@ use crate::{core::{Flicker, Quality, Sky, Tonemap, Visual, visual as look}, *};
 use bevy::{
     camera::Hdr,
     core_pipeline::{prepass::DepthPrepass, tonemapping::Tonemapping},
+    render::occlusion_culling::OcclusionCulling,
     light::{Atmosphere, CascadeShadowConfigBuilder, NotShadowCaster, NotShadowReceiver, atmosphere::ScatteringMedium},
     pbr::AtmosphereSettings,
     post_process::{bloom::{Bloom, BloomPrefilter}, dof::{DepthOfField, DepthOfFieldMode}, effect_stack::{ChromaticAberration, Vignette}},
@@ -281,7 +282,7 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     let (_, hor, _) = colors(world);
     let fog_c = world.resource::<SkyState>().fog.unwrap_or(lin(hor));
     let mut w = world.entity_mut(e);
-    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass)>();
+    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass, OcclusionCulling)>();
     // Reflexo do ceu nos metais lisos (envmap.rs): media e alta.
     crate::envmap::camera(world, e, q);
     let mut w = world.entity_mut(e);
@@ -290,7 +291,12 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     // Profundidade da cena para a fase transparente (particulas somem macio onde encostam em qualquer objeto,
     // particles.wesl). So na alta: custa um passe a mais de todos os objetos (docs/EFEITOS.md).
     // FORJA_X_SEM_PREPASS=1 tira, so para medir o custo.
-    if q == Quality::High && std::env::var_os("FORJA_X_SEM_PREPASS").is_none() { w.insert(DepthPrepass); }
+    if q == Quality::High && std::env::var_os("FORJA_X_SEM_PREPASS").is_none() {
+        w.insert(DepthPrepass);
+        // Recorte do que esta atras de outro objeto (peca 20): roda na placa, em cima da profundidade da cena; so na
+        // alta, onde ja ha prepass (no celular a media nao tem). FORJA_X_SEM_OCLUSAO=1 tira, para medir.
+        if std::env::var_os("FORJA_X_SEM_OCLUSAO").is_none() { w.insert(OcclusionCulling); }
+    }
     if let Some(end) = s.fog_end {
         let start = s.fog_start.unwrap_or(end * 0.4).min(end - 0.01);
         w.insert(DistanceFog { color: fog_c, falloff: FogFalloff::Linear { start, end }, ..default() });
@@ -400,6 +406,7 @@ mod tests {
         w.insert_resource(QualityLevel(Quality::High));
         camera(&mut w, e, None, &core::SceneSettings::default());
         assert!(w.get::<DepthPrepass>(e).is_some());
+        assert!(w.get::<OcclusionCulling>(e).is_some(), "alta recorta o que esta escondido atras de outro objeto");
         w.insert_resource(QualityLevel(Quality::Medium));
         camera(&mut w, e, None, &core::SceneSettings::default());
         assert!(w.get::<DepthPrepass>(e).is_none(), "media sem prepass (celular, LEVE)");

@@ -282,7 +282,10 @@ Memória = "peak memory footprint" do `/usr/bin/time -l` do macOS, que inclui o 
 Mac (M5 Max, 48 GB), release, main `ca84fc9` mais esta mudança, mediana de 3 rodadas de 300 quadros. Na hora, o Mac
 tinha carga de 47 a 60 com builds dos outros agentes; o p95 do editor tem esse ruído.
 
-Sem janela, desenhando (foto no último quadro liga a placa de vídeo):
+Sem janela, com a placa de vídeo ligada (foto no último quadro). Correção de 17/12: o `run` só desenha perto das
+fotos, então a carga e a memória abaixo valem, mas o quadro p50/p95 desta tabela é quase todo sem desenho. Desenhando
+todo quadro (`"until": "false"`, como o `scripts/bench-midia.sh` faz agora), com o Mac em carga 12: base 3,1 / 4,5 ms,
+pequena 3,5 / 4,9 ms, media 4,2 / 5,4 ms, cheia 5,2 / 7,5 ms (p50 / p95):
 
 | Cena | Carga | Quadro p50 | Quadro p95 | Memória |
 |---|---|---|---|---|
@@ -376,3 +379,44 @@ sistemas das telas; "post" é o layout do Bevy.
 - Rolando, as linhas que continuam na vista só mudam de posição. A que sai guarda os nós e volta como a próxima
   que entra, trocando só os textos `{campo}`.
 - Ruído alto nesta máquina (builds de outros rodando): rodadas isoladas foram de 1,1 a 2,9 ms.
+
+## Cena montada pela câmera: prova do percurso (peça 20, Thaís)
+
+A mesma prova de escala ganhou a cena `percurso`: uma faixa de 1200 × 56 m com 3600 peças (metade modelos, metade
+caixas com textura). Texturas, modelos e sons ficam em ordem ao longo dela, e cada trecho usa os seus. A câmera anda
+de ponta a ponta em 30 s de jogo (1800 quadros), sempre desenhando. `scripts/bench-midia.sh` mede, por rodada:
+
+- FPS médio e quadro p95;
+- maior quadro e em que segundo ele cai (`timing.per_second`, ligado por `FORJA_SERIE=1`);
+- malhas que a câmera desenha por quadro (`timing.drawn` do André);
+- memória acima da base ao longo do caminho, com amostras do `footprint` a cada 0,5 s. Com regiões, ela tem de subir
+  e descer; sem elas, fica parada no máximo.
+
+Antes de qualquer parte do André (main `3125dc4` mais só a contagem do `cull.rs`), Mac em carga 12, release, 1 rodada:
+
+| | FPS médio | Quadro p95 | Maior quadro | Malhas desenhadas (mín / média / máx) | Memória acima da base (552 MB) |
+|---|---|---|---|---|---|
+| antes | 169 | 7,5 ms | 10,7 ms (segundo 1) | 1 / 5385 / 11295 | 1806 MB do começo ao fim, não solta |
+
+Depois de cada parte (recorte pela visão, oclusão, regiões, objetos longe dormindo), uma linha nova nesta tabela,
+com o Mac livre (carga < 5) e 3 rodadas.
+
+## Cena montada pela câmera (peça 20, 17/12/2026, André)
+Cidade de 1651 malhas (`testes/regioes`, 30 x 30 quarteirões, 360 m), a câmera atravessa de ponta a ponta em
+660 quadros, desenhando todo quadro (`until: "false"`), release, 3 rodadas intercaladas, mediana.
+
+| Cena | Quadro médio | p95 | Maior | Malhas desenhadas | Malhas na cena | Memória (pico) |
+|---|---|---|---|---|---|---|
+| Sem regiões (`cidade`) | 1,20 ms | 1,62 ms | 2,24 ms | 151 | 1651 | 92 MB |
+| Com regiões (`cidade_regioes`, 48 m, carga 110 m) | 1,03 ms | 1,73 ms | 2,37 ms | 48 | 723 | 89 MB |
+
+- Recorte pela visão: olhando a cidade parada, 497 malhas desenhadas e 58 nas sombras; olhando o céu, 5 e 8.
+  Partículas e rastros (que escapavam) agora ficam de fora quando nenhuma câmera os vê.
+- Regiões: 32 entram e 30 saem no caminho; o maior trabalho de região num quadro foi de 0,30 a 0,34 ms (prazo de
+  2 ms). O maior quadro com regiões fica igual ao sem regiões: a troca não trava. Em debug, com a máquina ocupada,
+  apareceram quadros de 8 a 18 ms só com desenho ligado, que não se repetiram de uma rodada para outra.
+- Oclusão (qualidade alta, `FORJA_X_SEM_OCLUSAO=1` para comparar): 0,85 contra 0,84 ms nesta cidade de caixas
+  simples, ou seja, nem ganha nem perde. Fica ligada só na alta, que já tem o prepass. O ganho aparece com
+  modelos pesados escondidos atrás de paredes, e isso ainda não medi.
+- A prova grande (faixa de 1200 m com texturas, modelos e sons, memória ao longo do caminho) é a da Thaís
+  (`forja bench midia`, cena `percurso`).

@@ -409,3 +409,6 @@ em etapas.
 | `servicos.compras.tipo.consumivel` | Used up (coins, lives) | |
 | `servicos.compras.tipo.permanente` | Kept forever (remove ads) | |
 | `servicos.compras.tipo.assinatura` | Subscription (renews by itself, like a monthly pass) | |
+| `campo.regions` | Regions | |
+| `campo.load` | Load within | |
+| `campo.sleep` | Sleep beyond | |

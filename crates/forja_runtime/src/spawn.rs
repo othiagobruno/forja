@@ -45,6 +45,10 @@ pub fn mesh(world: &mut World, shape: Shape, s: V3) -> Handle<bevy::prelude::Mes
     h
 }
 
+/// Esquece os materiais com textura do cache: quem ainda usa fica com o seu, e a textura que ninguem mais usa sai
+/// da memoria (regiao que saiu da cena).
+pub fn forget_textures(world: &mut World) { world.resource_mut::<Cache>().materials.retain(|k, _| k.contains("|None|")); }
+
 pub fn material(world: &mut World, c: &str, metallic: f32, roughness: f32, emissive: f32, texture: Option<&str>, unlit: bool) -> Handle<StandardMaterial> {
     material_uv(world, c, metallic, roughness, emissive, texture, unlit, Vec2::ONE)
 }
@@ -151,7 +155,8 @@ pub fn scene(world: &mut World, scene: core::Scene) {
     let scene = std::sync::Arc::new(scene);
     settings(world, &scene.settings);
     world.resource_mut::<Current>().scene = Some(scene.clone());
-    let live = live_objects(&scene);
+    // Com regioes (peca 20), so nasce agora quem fica sempre e o que esta perto da camera.
+    let live = crate::region::split(world, live_objects(&scene), scene.settings.regions.as_ref());
     for o in &live { object(world, o.clone().into_owned()); }
     for o in &live { link(world, o); }
     for o in &live { parts::place(world, o); }

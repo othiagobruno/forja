@@ -1,6 +1,6 @@
 //! Rastro: fita que fica por onde o objeto passou (pneu, espada, projetil) e some aos poucos.
 use crate::*;
-use bevy::{camera::visibility::NoFrustumCulling, mesh::Indices};
+use bevy::{camera::primitives::Aabb, mesh::Indices};
 use std::collections::VecDeque;
 
 #[derive(Component)]
@@ -16,7 +16,7 @@ const MAX_POINTS: usize = 256;
 /// Acima disto (m/s) o objeto foi teleportado, e a fita recomeca.
 const TELEPORT: f32 = 400.0;
 
-pub fn plugin(app: &mut App) { app.add_systems(PostUpdate, update.after(TransformSystems::Propagate).run_if(running)); }
+pub fn plugin(app: &mut App) { app.add_systems(PostUpdate, update.after(TransformSystems::Propagate).before(bevy::camera::visibility::VisibilitySystems::CheckVisibility).run_if(running)); }
 
 pub fn attach(world: &mut World, e: Entity, def: &core::Trail) {
     if world.contains_resource::<EditMode>() { return; }
@@ -27,16 +27,16 @@ pub fn attach(world: &mut World, e: Entity, def: &core::Trail) {
     let k = 1.0 + def.emissive.max(0.0);
     let tint = LinearRgba::new(c.red * k, c.green * k, c.blue * k, c.alpha);
     let ribbon = world.spawn((Ribbon { def: def.clone(), owner: e, points: default(), tint }, Mesh3d(mesh), MeshMaterial3d(mat), Visibility::Hidden,
-        NoFrustumCulling, bevy::light::NotShadowCaster, bevy::light::NotShadowReceiver)).id();
+        Aabb::default(), bevy::light::NotShadowCaster, bevy::light::NotShadowReceiver)).id();
     world.entity_mut(e).insert(Trail { on: def.on, ribbon });
 }
 
-type Drawn<'a> = (Entity, &'a mut Ribbon, &'a Mesh3d, &'a mut Visibility);
+type Drawn<'a> = (Entity, &'a mut Ribbon, &'a Mesh3d, &'a mut Visibility, &'a mut Aabb);
 fn update(mut cmd: Commands, mut q: Query<Drawn>, owners: Query<(&Trail, &GlobalTransform)>, cams: Query<&GlobalTransform, crate::view::GameCam>, mut meshes: ResMut<Assets<Mesh>>, time: Res<Time<Virtual>>) {
     let dt = time.delta_secs();
     if dt <= 0.0 { return; }
     let eye = cams.iter().next().map_or(Vec3::Y * 1000.0, |c| c.translation());
-    for (e, mut r, mesh, mut vis) in &mut q {
+    for (e, mut r, mesh, mut vis, mut aabb) in &mut q {
         let (life, width) = (r.def.lifetime.max(0.01), r.def.width);
         let owner = owners.get(r.owner).ok().filter(|(t, _)| t.ribbon == e);
         let head = owner.filter(|(t, _)| t.on).map(|(_, g)| g.translation());
@@ -48,6 +48,9 @@ fn update(mut cmd: Commands, mut q: Query<Drawn>, owners: Query<(&Trail, &Global
         }
         let (pos, col, ix) = build(&r, eye);
         if ix.is_empty() { vis.set_if_neq(Visibility::Hidden); continue; }
+        // Caixa da fita de agora: fora da camera, nao e desenhada (antes ia sempre, com NoFrustumCulling).
+        let (lo, hi) = pos.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(Vec3::from(*p)), b.max(Vec3::from(*p))));
+        aabb.set_if_neq(Aabb::from_min_max(lo, hi));
         if let Some(mut m) = meshes.get_mut(&mesh.0) {
             m.insert_attribute(Mesh::ATTRIBUTE_POSITION, pos);
             m.insert_attribute(Mesh::ATTRIBUTE_COLOR, col);

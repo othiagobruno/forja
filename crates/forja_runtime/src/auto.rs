@@ -14,7 +14,9 @@ type Map = serde_json::Map<String, Value>;
 struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32, anim: Duration, anim_t: Option<Instant>,
     /// Fisica por etapa: arvore de formas, pares, contatos e solver.
     parts: [Duration; 4],
-    read: Duration }
+    read: Duration,
+    /// FORJA_SERIE=1 (prova da cena pela camera, `forja bench midia`): um ponto por segundo no relatorio.
+    series: bool }
 fn mark(t: &mut Option<Instant>) { *t = Some(Instant::now()); }
 fn script_start(mut t: ResMut<Timing>) { mark(&mut t.script_t); }
 fn script_end(mut t: ResMut<Timing>) { if let Some(s) = t.script_t.take() { t.script += s.elapsed(); } }
@@ -36,6 +38,11 @@ impl Timing {
         json!({"physics_parts_ms": parts, "snapshot_ms_avg": avg(self.read), "load_ms": load, "frame_ms": {"p50": at(0.5), "p95": at(0.95), "max": f.last().copied().map(r2),
             "avg": (!f.is_empty()).then(|| r2(f.iter().sum::<f32>() / f.len() as f32))},
             "scripts_ms_avg": avg(self.script), "physics_ms_avg": avg(self.physics), "animation_ms_avg": avg(self.anim)})
+    }
+    /// Um ponto por segundo de jogo (60 quadros): quadro medio e maior, para achar o pico de uma troca no caminho.
+    fn series(&self) -> Option<Value> {
+        self.series.then(|| self.frames.chunks(60).enumerate().map(|(k, f)|
+            json!({"s": k, "avg_ms": r2(f.iter().sum::<f32>() / f.len() as f32), "max_ms": r2(f.iter().copied().fold(0.0, f32::max))})).collect::<Vec<Value>>().into())
     }
 }
 fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
@@ -82,7 +89,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0 })
         .add_systems(First, inject)
-        .init_resource::<Timing>()
+        .insert_resource(Timing { series: std::env::var("FORJA_SERIE").is_ok_and(|v| v == "1"), ..default() })
         .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
         .add_systems(Last, step.after(sound::tend));
@@ -263,6 +270,7 @@ fn finish(world: &mut World) {
     let missing: Vec<String> = a.shots.iter().filter(|s| !Path::new(s).is_file()).cloned().collect();
     let sim = a.ready.map(|t| t.elapsed().as_millis() as u64);
     let mut timing = world.resource::<Timing>().report(a.ready.map(|t| t.duration_since(a.born).as_millis() as u64));
+    if let Some(s) = world.resource::<Timing>().series() { timing["per_second"] = s; }
     // Corpos que a fisica ainda calcula: quem parou tem de dormir.
     let (mut bodies, mut awake) = (0, 0);
     for (b, sleeping) in world.query::<(&RigidBody, Has<avian3d::prelude::Sleeping>)>().iter(world) { if b.is_dynamic() { bodies += 1; awake += !sleeping as u32; } }
@@ -272,6 +280,9 @@ fn finish(world: &mut World) {
     if let Some(p) = world.get_resource::<crate::perf::Perf>() { timing["fases"] = crate::perf::report(p); }
     if let Some(c) = world.get_resource::<crate::ik::Cost>() && c.frames > 0 { timing["ik_ms_avg"] = json!((c.total.as_secs_f64() * 1e5 / c.frames as f64).round() / 100.0); timing["ik_error_cm"] = json!((c.worst as f64 * 1000.0).round() / 10.0); }
     if cam.frames > 0 { timing["camera_ms_avg"] = json!((cam.total.as_secs_f64() * 1000.0 / cam.frames as f64 * 1000.0).round() / 1000.0); }
+    // Malhas que a camera principal desenha por quadro (peca 20).
+    if let Some(d) = world.get_resource::<crate::cull::Drawn>().and_then(crate::cull::report) { timing["drawn"] = d; }
+    if let Some(d) = world.get_resource::<crate::region::Streaming>().and_then(crate::region::report) { timing["regions"] = d; }
     let view = world.resource::<crate::view::Cost>();
     if view.frames > 0 { timing["camera_view_ms_avg"] = json!((view.total.as_secs_f64() * 1000.0 / view.frames as f64 * 1000.0).round() / 1000.0); timing["camera_view_draws"] = json!(view.draws); }
     let rep = script::with(world, |s| {

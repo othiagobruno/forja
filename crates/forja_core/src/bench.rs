@@ -123,6 +123,48 @@ pub fn media_scene(m: Media, k: usize) -> Value {
     json!({"settings": {"sky_color": "#9cc7e8"}, "objects": objs})
 }
 
+/// Percurso da prova da cena pela camera (peca 20): uma faixa muito maior que a tela, com as texturas, os modelos e
+/// os sons em ordem ao longo dela (cada trecho usa os seus), e a camera anda de ponta a ponta em `PATH_SECONDS`.
+pub const PATH_SCENE: &str = "percurso";
+pub const PATH_LENGTH: f32 = 1200.0;
+pub const PATH_SECONDS: f32 = 30.0;
+const PATH_COLS: u32 = 12;
+const PATH_STEP: f32 = 4.0;
+pub fn media_path_scene(m: Media) -> Value {
+    let rows = (PATH_LENGTH / PATH_STEP) as u32;
+    let start = PATH_LENGTH / 2.0;
+    let mut objs = vec![
+        json!({"id": "camera", "position": [0.0, 10.0, start + 10.0], "rotation": [-20.0, 0.0, 0.0],
+            "components": {"camera": {"fov": 60.0}, "script": {"path": format!("scripts/{PATH_SCENE}.rhai")}}}),
+        json!({"id": "sun", "rotation": [-50.0, 30.0, 0.0], "components": {"light": {"kind": "directional", "intensity": 6000.0, "shadows": true}}}),
+        json!({"id": "ground", "components": {"mesh": {"shape": "plane", "size": [PATH_COLS as f32 * PATH_STEP + 8.0, 1.0, PATH_LENGTH + 40.0], "color": "#7a7f86"}}}),
+    ];
+    let meshes = rows * PATH_COLS / 2;
+    for r in 0..rows {
+        let z = start - r as f32 * PATH_STEP;
+        for c in 0..PATH_COLS {
+            let i = r * PATH_COLS + c;
+            let x = (c as f32 - (PATH_COLS - 1) as f32 / 2.0) * PATH_STEP;
+            let mut comp = if i.is_multiple_of(2) {
+                json!({"model": {"path": media_model(r * m.models / rows)}})
+            } else {
+                json!({"mesh": {"shape": if i.is_multiple_of(3) { "sphere" } else { "box" }, "size": [1.6, 1.6, 1.6], "texture": media_texture(i / 2 * m.textures / meshes)}})
+            };
+            if c == 3 { comp["audio"] = json!({"path": media_sound(r * m.sounds / rows), "volume": 0.02, "looped": true}); }
+            if i % 8 == 5 { comp["script"] = json!({"path": "scripts/spin.rhai"}); }
+            objs.push(json!({"id": format!("peca_{i}"), "position": [x, 0.8, z], "components": comp}));
+        }
+    }
+    json!({"settings": {"sky_color": "#9cc7e8"}, "objects": objs})
+}
+fn path_script() -> String {
+    let start = PATH_LENGTH / 2.0 + 10.0;
+    let speed = (PATH_LENGTH + 20.0) / PATH_SECONDS;
+    format!("// Anda de ponta a ponta do percurso, em linha reta e sempre na mesma velocidade ({speed:.1} m/s).\n\
+fn on_start() {{ this.z = {start:.1}; }}\n\
+fn on_update(dt) {{ this.z -= {speed:.4} * dt; set_position(this.id, 0.0, 10.0, this.z); }}\n")
+}
+
 /// Grava o projeto da prova de escala em `root`, menos os arquivos de midia (quem chama copia os reais).
 pub fn write_media(root: &Path, m: Media) -> Res<()> {
     let project = json!({"name": "Escala", "bundle_id": "com.forja.escala", "start_scene": MEDIA_SCENES[0].0});
@@ -131,6 +173,9 @@ pub fn write_media(root: &Path, m: Media) -> Res<()> {
         let scene = serde_json::from_value::<crate::Scene>(media_scene(m, k)).map_err(|e| e.to_string())?;
         ops::save_scene(root, name, &scene)?;
     }
+    let path = serde_json::from_value::<crate::Scene>(media_path_scene(m)).map_err(|e| e.to_string())?;
+    ops::save_scene(root, PATH_SCENE, &path)?;
+    ops::write(&root.join(format!("scripts/{PATH_SCENE}.rhai")), &path_script())?;
     ops::write(&root.join("scripts/spin.rhai"), SPIN)
 }
 
@@ -153,6 +198,26 @@ mod tests {
         }
         assert_eq!((tex.len(), snd.len(), models.len()), (900, 250, 80));
         assert_eq!((0..900).filter(|i| media_texture_side(*i) == 2048).count(), 45);
+    }
+
+    #[test]
+    fn percurso_usa_toda_a_midia_em_ordem_ao_longo_do_caminho() {
+        let s: crate::Scene = serde_json::from_value(media_path_scene(Media::default())).expect("cena valida");
+        let num = |p: &str| p.trim_start_matches(|c: char| !c.is_ascii_digit()).trim_end_matches(|c: char| !c.is_ascii_digit()).parse::<u32>().unwrap();
+        let (mut tex, mut snd, mut models, mut last) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new(), std::collections::BTreeSet::new(), (f32::MAX, 0));
+        for o in &s.objects {
+            let c = &o.components;
+            if let Some(t) = c.mesh.as_ref().and_then(|x| x.texture.as_ref()) {
+                // Quem vem depois no caminho (z menor) nunca usa textura de antes: cada trecho tem as suas.
+                assert!(o.position[2] <= last.0 && num(t) >= last.1, "{} {t}", o.id);
+                last = (o.position[2], num(t));
+                tex.insert(t.clone());
+            }
+            snd.extend(c.audio.as_ref().map(|x| x.path.clone()));
+            models.extend(c.model.as_ref().map(|x| x.path.clone()));
+        }
+        assert_eq!((tex.len(), snd.len(), models.len()), (900, 250, 80));
+        assert!(path_script().contains("set_position"));
     }
 
     #[test]
