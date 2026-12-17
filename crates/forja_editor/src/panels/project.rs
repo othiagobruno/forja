@@ -515,11 +515,11 @@ fn signing(ui: &mut egui::Ui, f: &mut Form, root: &Path) {
     let issue = |id: &str| v["issues"].as_array().into_iter().flatten().find(|i| i["id"] == id).map(|i| sentence(&Issue { field: "", message: i["detail"].as_str().unwrap_or("").into(), fix: i["fix"].as_str().unwrap_or("").into() }));
     section(ui, tx::NAV_ANDROID);
     ui.add_space(space::S12);
-    let pk = issue("android_keystore").filter(|_| f.keystore.is_empty());
+    let pk = issue("android_keystore").filter(|_| !f.keystore.is_empty());
     let mut pick = false;
     field(ui, tx::ASSINATURA_ANDROID_CHAVE, Note::pick(pk.as_deref(), Some(tx::ASSINATURA_SO_NESTE_MAC)), |ui| pick = file_row(ui, &f.keystore, ".jks / .keystore"));
     if pick { ask_file(f, Target::Keystore, tx::ASSINATURA_ANDROID_CHAVE, ("Keystore", &["jks", "keystore"]), root.parent().unwrap_or(root)); }
-    let pa = issue("android_alias").filter(|_| f.alias.is_empty());
+    let pa = issue("android_alias").filter(|_| !f.alias.is_empty());
     let has_pw = v["android_password"] == true;
     pair(ui, 0.5,
         |ui| { field(ui, tx::ASSINATURA_ANDROID_ALIAS, Note::pick(pa.as_deref(), None), |ui| ui.add(TextField::new(&mut f.alias).hint("upload").error(pa.is_some()))); },
@@ -539,7 +539,9 @@ fn signing(ui: &mut egui::Ui, f: &mut Form, root: &Path) {
     let apple = v.get("apple").is_some();
     ui.add_enabled_ui(apple, |ui| {
         let ap = |id: &str| v["apple"]["issues"].as_array().into_iter().flatten().find(|i| i["id"] == id || i["field"] == id).map(|i| sentence(&Issue { field: "", message: i["detail"].as_str().or(i["message"].as_str()).unwrap_or("").into(), fix: i["fix"].as_str().unwrap_or("").into() }));
-        let (pt, pk, pi, pd) = (ap("apple_team_id"), ap("apple_key_p8"), ap("apple_issuer_id"), ap("apple_key_id"));
+        // So aponta problema de campo preenchido: vazio ja tem a dica, e o app pode ser so Android.
+        let typed = |i: usize, p: Option<String>| p.filter(|_| !f.apple[i].trim().is_empty());
+        let (pt, pk, pi, pd) = (typed(0, ap("apple_team_id")), typed(1, ap("apple_key_p8")), typed(2, ap("apple_issuer_id")), typed(3, ap("apple_key_id")));
         let [team, key, issuer, key_id] = &mut f.apple;
         field(ui, tx::ASSINATURA_APPLE_TIME, Note::pick(pt.as_deref(), None), |ui| ui.add(TextField::new(team).hint("ABCDE12345").error(pt.is_some())));
         section(ui, tx::ASSINATURA_APPLE_ENVIO);
