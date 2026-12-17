@@ -90,6 +90,19 @@ fn on_tween_end(nome) { if nome == "sequence" { play_timeline("camera"); } }   /
 // Idiomas: textos em idiomas/<codigo>.json.
 fn on_start() { set_text("titulo", t("fase.n", #{n: 3})); }
 ```
+```rust
+// Carro acertado pelo script: rodas, cambagem, pneu furado, nitro, drift, painel. Moto: vehicle com lean 45 e duas rodas em linha.
+fn on_start() { set_vehicle(this.id, #{engine_force: 14000, drift: 0.8, nitro_boost: 0.6}); set_wheel(this.id, "todas", #{radius: 0.42, camber: -6, model: "models/aro20.glb"}); }
+fn on_update(dt) {
+    let a = axis("dirigir");
+    drive(this.id, a.y, a.x, 0);
+    handbrake(this.id, if pressed("freio_de_mao") { 1 } else { 0 });
+    nitro(this.id, pressed("nitro"));
+    let p = car_info(this.id);                       // rpm, gear, drift, nitro, wheels, air, throttle
+    set_text("marcha", p.gear.to_string()); set_bar("giro", p.rpm / 7000.0);
+}
+fn on_collision(outro) { if has_tag(outro, "prego") { set_wheel(this.id, "frente", #{air: 0}); } }   // fura; air: 1 conserta
+```
 
 Numa funcao sua, `this` so existe se voce chamar `this.minha_funcao()`; chamando `minha_funcao()`, passe `this.id` como argumento. As funcoes marcadas com `after` e `every` ja recebem `this`. Variaveis soltas fora de funcoes nao sao vistas; constantes sim, como `global::NOME`.
 

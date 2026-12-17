@@ -100,13 +100,15 @@ fn nitro_pushes_until_the_tank_is_empty() {
         &["get_var(\"meio\") > get_var(\"antes\") + 6.0", "car_info(\"car\").nitro == 0", "car_info(\"car\").gear == 5", "car_info(\"car\").rpm > 5000.0"]);
 }
 
+/// Freio de mao na curva joga a traseira. O carro comum volta a apontar para a frente; o de drift segue de lado, sem rodar.
 #[test]
-fn handbrake_slides_a_drift_car_and_not_a_normal_one_for_long() {
-    let update = "let i = this.id; drive(i, if t < 3.0 { 1 } else { 0.7 }, if t > 3.0 { 0.8 } else { 0 }, 0); handbrake(i, if t > 3.0 && t < 3.6 { 1 } else { 0 });
-        let d = car_info(i).drift; if d > get_var(\"max\", 0.0) { set_var(\"max\", d); } if rotation(i).z.abs() > 40.0 { set_var(\"virou\", true); }";
-    let max = |name: &str, drift: f32| tuned(name, 330, json!({"drift": drift, "grip": 1.4}), json!([]), update, &["get_var(\"virou\") == ()"])["vars"]["max"].as_f64().unwrap();
-    let (normal, drift) = (max("firme", 0.0), max("drift", 1.0));
-    assert!(drift > 25.0 && drift > normal + 5.0, "drift {drift}, normal {normal}");
+fn handbrake_starts_a_drift_that_only_a_drift_car_keeps() {
+    let update = "let i = this.id; drive(i, if t < 3.0 { 1 } else { 0.8 }, if t < 3.0 { 0 } else if t < 3.7 { 0.8 } else { 0.35 }, 0); handbrake(i, if t > 3.1 && t < 3.6 { 1 } else { 0 });
+        let d = car_info(i).drift; set_var(\"linha\", get_var(\"linha\", \"\") + \" \" + if (t * 60.0).to_int() % 12 == 0 { d.to_int().to_string() } else { \"\" });
+        if t > 4.2 && t < 5.5 { set_var(\"soma\", get_var(\"soma\", 0.0) + d * dt / 1.3); } if d > get_var(\"max\", 0.0) { set_var(\"max\", d); } if rotation(i).z.abs() > 40.0 { set_var(\"virou\", true); }";
+    let go = |name: &str, drift: f32| { let r = tuned(name, 340, json!({"drift": drift, "grip": 1.6, "engine_force": 12000}), json!([]), update, &["get_var(\"virou\") == ()", "speed(\"car\") > 5.0"]); println!("{name} {}", r["vars"]); (r["vars"]["soma"].as_f64().unwrap(), r["vars"]["max"].as_f64().unwrap()) };
+    let (normal, drift) = (go("firme", 0.0), go("drift", 1.0));
+    assert!(drift.0 > normal.0 + 6.0 && drift.1 < 75.0 && normal.0 < 12.0, "drift {drift:?}, normal {normal:?}");
 }
 
 #[test]

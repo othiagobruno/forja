@@ -220,7 +220,14 @@ pub fn simulate(mut cmd: Commands, mut cars: Query<(Entity, &mut Vehicle, Forces
                     let slide = ((vs.abs() / (vf.abs() + 3.0) - 0.1) / 0.3).clamp(0.0, 1.0);
                     grip *= (1.0 - 0.5 * d.drift.min(1.0) * slide) * (1.0 - 0.6 * hand);
                 }
-                let tire = (fwd * along - side * vs * stop).clamp_length_max(grip * load);
+                let most = grip * load;
+                let mut tire = (fwd * along - side * vs * stop).clamp_length_max(most);
+                // No drift o motor vem antes de segurar de lado: o carro desliza sem morrer.
+                if d.drift > 0.0 && w.drive && hand == 0.0 && car.throttle > 0.0 {
+                    let a = along.clamp(-most * 0.85, most * 0.85);
+                    let b = (most * most - a * a).sqrt();
+                    tire = tire.lerp(fwd * a - side * (vs * stop).clamp(-b, b), d.drift.min(1.0));
+                }
                 // Um pouco acima do chao: menos inclinacao, mais controle no toque.
                 body.apply_force_at_point(tire, at + up * (com - at).dot(up) * 0.6);
                 w.spin = if hand > 0.5 { w.spin } else { (w.spin + vf / r * DT) % TAU };
@@ -240,6 +247,16 @@ pub fn simulate(mut cmd: Commands, mut cars: Query<(Entity, &mut Vehicle, Forces
 
         let flat = velocity.reject_from(up);
         car.drift = if flat.length() > 2.0 { flat.angle_between(ahead * speed.signum()).to_degrees() } else { 0.0 };
+
+        // Derrapagem com volta: passou do angulo que da para segurar, o carro resiste a rodar. O de drift segura bem mais.
+        let heading = ahead.reject_from(up).normalize_or(ahead);
+        let beta = if speed > 2.0 && flat.length() > 4.0 { flat.normalize().cross(heading).dot(up).atan2(flat.normalize().dot(heading)) } else { 0.0 };
+        let keep = (14.0 + 22.0 * d.drift.min(1.0) + 8.0 * car.handbrake).to_radians();
+        if beta.abs() > keep && car.contacts >= 2 && d.lean == 0.0 {
+            let over = beta - keep * beta.signum();
+            let turning = body.angular_velocity().dot(up);
+            body.apply_angular_acceleration(up * (-over * 40.0 - if turning * beta > 0.0 { turning * 7.0 } else { 0.0 }));
+        }
 
         // Moto: inclina para dentro da curva e fica em pe parada. Deitada de vez (batida), nao levanta sozinha.
         if d.lean > 0.0 && up.y > 0.35 {

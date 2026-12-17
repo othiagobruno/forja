@@ -356,6 +356,11 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.suspension_travel` | Curso da mola | Carro; antes "Curso da suspensão" (não cabia em 96 px) |
 | `campo.suspension_hz` | Dureza da mola | Carro; antes "Dureza da suspensão" (não cabia em 96 px) |
 | `campo.suspension_damping` | Amortecimento | Carro |
+| `campo.drift` | Drift | Carro: quanto a traseira solta, de 0 a 1 |
+| `campo.nitro_boost` | Força do nitro | Carro: 0,6 = motor 60% mais forte; 0 = sem nitro |
+| `campo.nitro_seconds` | Tempo do nitro | Carro: segundos com o tanque cheio |
+| `campo.nitro_recharge` | Recarga nitro | Carro: segundos para encher sozinho; 0 = não enche |
+| `campo.camber` | Cambagem | Carro, por roda, em graus; negativo = topo para dentro |
 | `campo.to` | Preso em | Junta |
 | `campo.anchor_junta` | Ponto preso | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface); antes "Ponto de encaixe" (não cabia em 96 px) |
 | `campo.to_anchor` | Ponto no outro | Junta; hoje "Ponto no outro"; antes "Encaixe no outro objeto" (não cabia em 96 px) |
