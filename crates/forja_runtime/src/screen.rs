@@ -92,6 +92,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         };
         let n = world.spawn((abs(), ImageNode { image, color: spawn::color(&i.color), image_mode, ..default() }, UiBox(i.anchor, i.offset, i.size))).id();
         if i.slice.is_some() { world.entity_mut(n).insert(Slice(i.slice_scale)); }
+        if let Some(st) = &i.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, i.size, 0.0);
         out.push(n);
     }
@@ -99,12 +100,14 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         let n = world.spawn((abs(), BackgroundColor(spawn::color(&p.color)), UiBox(p.anchor, p.offset, p.size), Round(p.radius))).id();
         if p.block { world.entity_mut(n).insert(Touchable(Hit::Block, 0.0)); }
         if p.layer != 0 { world.entity_mut(n).insert(GlobalZIndex(p.layer)); }
+        if let Some(st) = &p.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, p.size, p.padding);
         out.push(n);
     }
     if let Some(l) = &c.list {
         let track = world.spawn(full()).id();
         let n = world.spawn((Node { overflow: Overflow::clip(), ..abs() }, BackgroundColor(spawn::color(&l.color)), UiBox(l.anchor, l.offset, l.size))).add_child(track).id();
+        if let Some(st) = &l.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         world.entity_mut(n).insert((Touchable(Hit::List(n), 0.0), ListView { def: l.clone(), data: None, scroll: 0.0, vel: 0.0, held: false, rows: default(), track, dirty: false, tapped: None }));
         out.push(n);
     }
@@ -114,6 +117,8 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         let n = world.spawn((node, BackgroundColor(spawn::color(&f.color)), UiBox(f.anchor, f.offset, f.size), Round(10.0))).add_child(label).id();
         let text: String = f.text.chars().take(f.max_length as usize).collect();
         world.entity_mut(n).insert((Touchable(Hit::Field(n), 0.0), Field { def: f.clone(), text, label, done: false }));
+        // Com estilo, o estilo pinta (selected = campo aberto); sem, as cores do componente.
+        if let Some(st) = &f.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); world.entity_mut(label).insert(crate::style::StyledText); }
         out.push(n);
     }
     if let Some(t) = &c.tabs {
@@ -122,7 +127,10 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         let heads = t.labels.iter().enumerate().map(|(i, l)| {
             let label = world.spawn((bevy::prelude::Text::new(l.clone()), fx::font(18.0), fx::TextLabel { size: 18.0 })).id();
             let head = Node { flex_grow: 1.0, justify_content: JustifyContent::Center, align_items: AlignItems::Center, border_radius: BorderRadius::all(px(10)), ..default() };
-            world.spawn((head, BackgroundColor(Color::NONE), Touchable(Hit::Tab(n, i), 0.0), ChildOf(n))).add_child(label).id()
+            let h = world.spawn((head, BackgroundColor(Color::NONE), Touchable(Hit::Tab(n, i), 0.0), ChildOf(n))).add_child(label).id();
+            // Com estilo, cada aba usa o estilo (selected = aberta).
+            if let Some(st) = &t.style { world.entity_mut(h).insert(crate::style::Styled { selected: i == t.open as usize, ..crate::style::Styled::new(st) }); world.entity_mut(label).insert(crate::style::StyledText); }
+            h
         }).collect();
         world.entity_mut(n).insert(TabRow { def: t.clone(), open: t.open as usize, heads, shown: None });
         out.push(n);
@@ -256,27 +264,32 @@ fn typing(mut inp: ResMut<Input>, mut keys: MessageReader<KeyboardInput>, mut fo
 }
 
 /// Texto do campo, com o apagado quando vazio e o cursor piscando quando aberto.
-fn fields(q: Query<(Entity, &Field)>, focus: Res<Focus>, time: Res<Time<Real>>, mut labels: Query<(&mut bevy::prelude::Text, &mut TextColor)>) {
+fn fields(q: Query<(Entity, &Field)>, focus: Res<Focus>, time: Res<Time<Real>>, mut labels: Query<(&mut bevy::prelude::Text, &mut TextColor, Has<crate::style::StyledText>)>, mut styled: Query<&mut crate::style::Styled>) {
     let blink = (time.elapsed_secs() * 2.0) as i64 % 2 == 0;
     for (e, f) in &q {
         let open = focus.0 == Some(e);
         let (want, col) = if f.text.is_empty() && !open { (f.def.placeholder.clone(), spawn::color(&f.def.text_color).with_alpha(0.45)) }
             else { (format!("{}{}", f.text, if open && blink { "|" } else { "" }), spawn::color(&f.def.text_color)) };
-        let Ok((mut t, mut c)) = labels.get_mut(f.label) else { continue };
+        if let Ok(mut s) = styled.get_mut(e) && s.selected != open { s.selected = open; }
+        let Ok((mut t, mut c, by_style)) = labels.get_mut(f.label) else { continue };
         if t.0 != want { t.0 = want; }
-        if c.0 != col { c.0 = col; }
+        if !by_style && c.0 != col { c.0 = col; }
     }
 }
 
 /// Aba aberta: pinta a fileira e mostra so a pagina dela.
-fn tabs(mut q: Query<&mut TabRow>, mut faces: Query<&mut BackgroundColor>, ix: Res<Index>, mut cmds: Commands) {
+fn tabs(mut q: Query<&mut TabRow>, mut faces: Query<(&mut BackgroundColor, Option<&mut crate::style::Styled>)>, ix: Res<Index>, mut cmds: Commands) {
     for mut t in &mut q {
         let open = t.open.min(t.def.labels.len().max(t.def.pages.len()).saturating_sub(1));
         if t.open != open { t.open = open; }
         if t.shown == Some(open) { continue; }
         for (i, h) in t.heads.iter().enumerate() {
             let want = if i == open { spawn::color(&t.def.selected_color) } else { Color::NONE };
-            if let Ok(mut b) = faces.get_mut(*h) && b.0 != want { b.0 = want; }
+            match faces.get_mut(*h) {
+                Ok((_, Some(mut s))) => if s.selected != (i == open) { s.selected = i == open; },
+                Ok((mut b, None)) => if b.0 != want { b.0 = want; },
+                Err(_) => {}
+            }
         }
         // As paginas podem nascer depois das abas: tenta de novo ate achar todas.
         let pages: Vec<Option<Entity>> = t.def.pages.iter().map(|p| ix.0.get(p).copied()).collect();

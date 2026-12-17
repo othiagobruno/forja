@@ -962,6 +962,20 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `campo.spacing` | Espaço entre | |
 | `comp.input` | Campo de texto | tela do jogo |
 | `campo.placeholder` | Texto de dica | aparece com o campo vazio |
+| `comp.text_field` | Campo de texto | tela do jogo; tocar e digitar |
+| `comp.tabs` | Abas | fileira de botões que mostra uma página por vez |
+| `campo.block` | Segura o toque | o toque no painel não passa para o que está atrás |
+| `campo.layer` | Camada | maior fica por cima |
+| `campo.font_size` | Tamanho da letra |  |
+| `campo.item` | Molde do item | objeto copiado para cada item da lista |
+| `campo.item_size` | Tamanho do item | pontos |
+| `campo.labels` | Textos das abas |  |
+| `campo.max_length` | Máx. de letras |  |
+| `campo.open` | Aba aberta | de 0 em diante |
+| `campo.pages` | Páginas | objeto mostrado por cada aba |
+| `campo.selected_color` | Cor da escolhida |  |
+| `campo.slice_scale` | Tamanho dos cantos | pontos por pixel da imagem |
+| `campo.text_color` | Cor do texto |  |
 | `campo.max_chars` | Máx. de letras | |
 | `campo.keyboard` | Teclado | |
 | `opcao.teclado_texto` | Letras | |

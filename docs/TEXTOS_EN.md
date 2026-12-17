@@ -367,3 +367,17 @@ em etapas.
 | `opcao.bottom_left` | Bottom left | |
 | `opcao.bottom` | Bottom | |
 | `opcao.bottom_right` | Bottom right | |
+| `comp.text_field` | Text field | |
+| `comp.tabs` | Tabs | |
+| `campo.block` | Block touch | |
+| `campo.layer` | Layer | |
+| `campo.font_size` | Font size | |
+| `campo.item` | Item template | |
+| `campo.item_size` | Item size | |
+| `campo.labels` | Tab labels | |
+| `campo.max_length` | Max letters | |
+| `campo.open` | Open tab | |
+| `campo.pages` | Pages | |
+| `campo.selected_color` | Selected color | |
+| `campo.slice_scale` | Corner size | |
+| `campo.text_color` | Text color | |
