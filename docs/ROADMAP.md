@@ -1,0 +1,27 @@
+# Roadmap da plataforma
+
+16/12/2026. Dono: Rodrigo. Decisão do usuário: **primeiro terminar toda a plataforma**; nada em
+iPhone ou Android físico, TestFlight ou Play por enquanto. Tudo é testado no simulador de iPhone,
+no emulador Android e no `forja run`.
+
+## Frentes em andamento (prioridade nesta ordem)
+1. **Tempo real** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, aplicar ao vivo, editar jogando, script quente, "Ver no celular" no emulador e no simulador.
+2. **Visual 2.0** ([BRASA_2.md](BRASA_2.md)).
+3. **Recursos de jogo** (pedido do usuário, abaixo).
+4. **Serviços mobile** ([SERVICOS_MOBILE.md](SERVICOS_MOBILE.md)): só emulador e simulador, com ids de teste.
+
+## Recursos de jogo
+| # | Recurso | O que falta | Dono | Arquivos |
+|---|---|---|---|---|
+| 1 | Animação | trocar animação pelo script (parado, andar, pular) com transição suave | Dev Senior | `runtime/anim.rs` |
+| 2 | Telas do jogo | imagem, painel, lista com rolagem, campo de texto (runtime); montar a tela arrastando no editor | André (runtime), Fernanda (editor) | `runtime/fx`/`ui`, aba Jogo |
+| 3 | Ganhar dinheiro | anúncios, compras, Firebase, push, login | Mateus (nativo), Caio (API de script) | ver SERVICOS_MOBILE |
+| 4 | 2D | animação quadro a quadro, espelhar, mapa de blocos (tilemap) e pintar no editor | Dev Senior (runtime), Fernanda (pincel) | `runtime/flip.rs`, `tilemap.rs` |
+| 5 | Inimigos espertos | achar caminho desviando de paredes | Dev Senior | `runtime/nav.rs` |
+| 6 | Celular | vibração (prova em aparelho real fica para depois) | Mateus | ponte nativa |
+| 7 | Cenário grande | terreno, LOD (modelo mais leve longe); luz pré-calculada depois | André | `runtime/terrain.rs` |
+Fora por agora: efeitos próprios (água, contorno) e jogo online.
+
+Cada recurso entra com: componente no esquema, funções de script na tabela única (`script_api`),
+campos no inspetor, textos no catálogo (Lara), cena de teste e teste no `run` (Thaís).
+Crate nova só com ok do Rodrigo e licença compatível com GPL-3.
