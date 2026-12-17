@@ -1,6 +1,6 @@
 //! Inspetor gerado a partir do esquema dos componentes: um campo novo na engine aparece aqui sozinho.
 use super::hierarchy::rename_object;
-use crate::{doc::*, ds::{fields::{Switch, mono, section}, icons::{self, icon}, fonts::icons_family, tokens::{color, radius, size, space, text}, widgets::icon_button}};
+use crate::{doc::*, ds::{controles::{ColorField, NumberField, Select, Slider}, fields::{Switch, mono, section}, icons::{self, icon}, fonts::icons_family, tokens::{color, radius, size, space, text}, widgets::icon_button}};
 use bevy_egui::egui::{self, Color32, RichText, Ui};
 use forja_core::GameObject;
 use serde_json::{Map, Value, json};
@@ -231,7 +231,7 @@ pub fn fields(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Val
                 if !b { return; }
             }
             let mut x = v.get(name).filter(|x| !x.is_null()).cloned().unwrap_or(default);
-            if field(ui, s, &mut x, name, owner, f) { v.insert(name.clone(), x); changed = true; }
+            if field(ui, s, &mut x, name, owner, help, f) { v.insert(name.clone(), x); changed = true; }
         });
     }
     changed
@@ -273,14 +273,28 @@ fn blank(s: &Value) -> Value {
         _ => s["enum"][0].as_str().map(|e| json!(e)).unwrap_or(json!("")) }
 }
 
-fn number(ui: &mut Ui, x: &mut Value, speed: f64, int: bool, w: f32) -> bool {
+/// Numero no jeito do Brasa (virgula, unidade em cinza). Casas conforme o tamanho: 100000 lux sem
+/// casas, 0,35 com duas.
+fn number(ui: &mut Ui, x: &mut Value, speed: f64, int: bool, w: f32, unit: Option<&str>) -> bool {
     let mut n = x.as_f64().unwrap_or(0.0);
     // O esquema guarda f32; sem arredondar apareceria 0.30000001.
     n = (n * 1e4).round() / 1e4;
-    let d = egui::DragValue::new(&mut n).speed(speed).max_decimals(if int { 0 } else { 3 });
-    let ch = ui.add_sized([w, size::CONTROL_SM], d).changed();
+    let decimals = if int || n.abs() >= 100.0 { 0 } else if n.abs() >= 10.0 { 1 } else { 2 };
+    let mut d = NumberField::new(&mut n).speed(speed).decimals(decimals).width(w);
+    if int { d = d.range(0.0..=f64::MAX); }
+    if let Some(u) = unit { d = d.unit(u); }
+    let ch = d.show(ui).changed();
     if ch { *x = if int { json!(n.max(0.0) as u64) } else { json!(n) }; }
     ch
+}
+/// Unidade e faixa a partir da descricao do campo no esquema ("Segundos ate...", "em graus",
+/// "0 = parada, 1 = apaga"). Assim um campo novo na engine ja chega com a unidade certa.
+fn measure(name: &str, help: &str) -> (Option<&'static str>, bool) {
+    let h = help.to_lowercase();
+    let unit = if h.contains("metros por segundo") { Some("m/s") } else if h.contains("segundo") && !h.contains("por segundo") { Some("s") }
+        else if h.contains("graus") { Some("°") } else if h.contains("metros") { Some("m") } else { None };
+    let unit_range = (h.contains("0 a 1") || (h.contains("0 =") && h.contains("1 ="))) && !h.contains("2 =") && !h.contains("10 =");
+    (unit, unit.is_none() && (unit_range || matches!(name, "metallic" | "roughness" | "volume")))
 }
 /// X, Y e Z em campos iguais, com a letra dentro, na cor do eixo.
 pub fn vector(ui: &mut Ui, x: &mut Value, speed: f64) -> bool {
@@ -290,38 +304,39 @@ pub fn vector(ui: &mut Ui, x: &mut Value, speed: f64) -> bool {
     ui.spacing_mut().item_spacing.x = space::S4;
     let mut ch = false;
     for (i, v) in a.iter_mut().enumerate() {
-        let (rect, over) = ui.allocate_exact_size(egui::vec2(w, size::CONTROL_SM), egui::Sense::hover());
-        let edge = if over.contains_pointer() { egui::Stroke::new(1.0, color::BORDER_INPUT) } else { egui::Stroke::NONE };
-        ui.painter().rect(rect, radius::SM, color::BG_INPUT, edge, egui::StrokeKind::Inside);
-        ui.painter().text(egui::pos2(rect.left() + 9.0, rect.center().y), egui::Align2::CENTER_CENTER, ["X", "Y", "Z"][i.min(2)], egui::FontId::proportional(text::CAPTION), color::AXIS[i.min(2)]);
-        let inner = egui::Rect::from_min_max(rect.min + egui::vec2(14.0, 0.0), rect.max);
-        let mut ui = ui.new_child(egui::UiBuilder::new().id_salt(i).max_rect(inner).layout(egui::Layout::left_to_right(egui::Align::Center)));
-        let vis = &mut ui.visuals_mut().widgets;
-        for s in [&mut vis.inactive, &mut vis.hovered, &mut vis.active] { (s.weak_bg_fill, s.bg_stroke) = (Color32::TRANSPARENT, egui::Stroke::NONE); }
-        ui.spacing_mut().button_padding.x = space::S2;
-        ch |= number(&mut ui, v, speed, false, inner.width());
+        let mut k = (v.as_f64().unwrap_or(0.0) * 1e4).round() / 1e4;
+        let decimals = if k.abs() >= 100.0 { 1 } else { 2 };
+        ui.push_id(i, |ui| if NumberField::new(&mut k).speed(speed).decimals(decimals).width(w).prefix(["X", "Y", "Z"][i.min(2)], color::AXIS[i.min(2)]).show(ui).changed() { *v = json!(k); ch = true; });
     }
     ch
 }
 
-fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, f: &Files) -> bool {
+#[allow(clippy::too_many_arguments)]
+fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &str, f: &Files) -> bool {
     let w = ui.available_width();
     if let Some(opts) = s["enum"].as_array().cloned().or_else(|| s["oneOf"].as_array().map(|o| o.iter().map(|c| c["const"].clone()).collect())) {
-        let mut ch = false;
-        egui::ComboBox::from_id_salt((owner, name)).width(w).icon(caret).selected_text(option(x.as_str().unwrap_or(""))).show_ui(ui, |ui| {
-            for o in opts.iter().filter_map(Value::as_str) { ch |= ui.selectable_label(x.as_str() == Some(o), option(o)).clicked().then(|| *x = json!(o)).is_some(); }
-        });
+        let named: Vec<(&str, &str)> = opts.iter().filter_map(Value::as_str).map(|o| (o, option(o))).collect();
+        let mut cur = x.as_str().unwrap_or("").to_string();
+        let ch = Select::new(egui::Id::new((owner, name)), &mut cur, &named).width(w).show(ui).changed();
+        if ch { *x = json!(cur); }
         return ch;
     }
     match kind(s) {
         "boolean" => { let mut b = x.as_bool().unwrap_or(false); let ch = ui.add(Switch::new(&mut b, label(name))).changed(); *x = json!(b); ch }
         "number" => {
+            let (unit, unit_range) = measure(name, help);
+            if unit_range {
+                let mut n = (x.as_f64().unwrap_or(0.0) * 1e4).round() / 1e4;
+                let ch = Slider::new(&mut n, 0.0..=1.0).step(0.05).show(ui).changed();
+                if ch { *x = json!(n); }
+                return ch;
+            }
             let big = x.as_f64().unwrap_or(0.0).abs();
-            number(ui, x, if big > 1000.0 { big * 0.01 } else if big > 20.0 { 0.5 } else { 0.02 }, false, w)
+            number(ui, x, if big > 1000.0 { big * 0.01 } else if big > 20.0 { 0.5 } else { 0.02 }, false, w, unit)
         }
-        "integer" => number(ui, x, 0.1, true, w),
+        "integer" => number(ui, x, 0.1, true, w, None),
         "array" => vector(ui, x, if name == "offset" || (name == "size" && owner == "button" || owner == "bar") { 1.0 } else { 0.05 }),
-        _ if name.ends_with("color") => color(ui, x, w),
+        _ if name.ends_with("color") => color(ui, x),
         _ => {
             let exts: &[&str] = match (owner, name) {
                 ("script", "path") => &["rhai"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") => &["png", "jpg", "jpeg"], _ => &[],
@@ -345,19 +360,10 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, f: &Fil
         }
     }
 }
-fn color(ui: &mut Ui, x: &mut Value, w: f32) -> bool {
-    let c = forja_core::parse_color(x.as_str().unwrap_or("")).unwrap_or([1.0, 0.0, 1.0, 1.0]);
-    let mut b = c.map(|v| (v * 255.0).round() as u8);
-    let mut ch = ui.color_edit_button_srgba_unmultiplied(&mut b).changed();
-    if ch { *x = json!(if b[3] == 255 { format!("#{:02x}{:02x}{:02x}", b[0], b[1], b[2]) } else { format!("#{:02x}{:02x}{:02x}{:02x}", b[0], b[1], b[2], b[3]) }); }
-    // Enquanto o texto nao e uma cor valida, ele fica so no campo e a cena continua como estava.
-    let id = ui.next_auto_id().with("texto-da-cor");
-    let mut t: String = ui.data(|d| d.get_temp(id)).filter(|_| !ch).unwrap_or_else(|| x.as_str().unwrap_or("").to_string());
-    let bad = forja_core::parse_color(&t).is_none();
-    let mut e = ui.add(line(&mut t, (w - ui.spacing().interact_size.x - space::S8).max(60.0)).font(mono()).text_color(if bad { color::DANGER } else { color::TEXT_PRIMARY }));
-    if bad { e = e.on_hover_text("Use uma cor no formato #rrggbb."); }
-    if e.changed() && forja_core::parse_color(&t).is_some() { *x = json!(t); ch = true; }
-    if e.has_focus() { ui.data_mut(|d| d.insert_temp(id, t)); } else { ui.data_mut(|d| d.remove::<String>(id)); }
+fn color(ui: &mut Ui, x: &mut Value) -> bool {
+    let mut hex = x.as_str().unwrap_or("").to_string();
+    let ch = ColorField::new(&mut hex).show(ui).changed();
+    if ch { *x = json!(hex); }
     ch
 }
 /// Parametros livres do script. Numero, texto e verdadeiro/falso; listas so pela IA ou pelo arquivo.
@@ -371,7 +377,7 @@ fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str) -> bool {
             self::name(ui, k).on_hover_text(k.as_str());
             let w = (ui.available_width() - size::CONTROL_MD - space::S8).max(50.0);
             match x {
-                Value::Number(_) => ch |= number(ui, x, 0.05, false, w),
+                Value::Number(_) => ch |= number(ui, x, 0.05, false, w, None),
                 Value::Bool(b) => ch |= ui.add(Switch::new(b, k)).changed(),
                 Value::String(s) => ch |= ui.add(line(s, w)).changed(),
                 o => { ui.label(RichText::new(o.to_string()).small().color(color::TEXT_SECONDARY)).on_hover_text("Listas só podem ser editadas pela IA ou no arquivo."); }
@@ -512,6 +518,20 @@ mod tests {
             for x in [v.clone(), restored(&c, &v)] { serde_json::from_value::<Components>(json!({ &c: x })).unwrap_or_else(|e| panic!("{c}: {e}")); }
         }
         assert_eq!(restored("mesh", &json!({"shape": "sphere", "color": "#ff0000", "metallic": 1.0})), json!({"shape": "sphere"}));
+    }
+    #[test]
+    fn unidade_e_faixa_vem_da_descricao() {
+        // A descricao de verdade, do esquema: se alguem mudar o texto no core, o teste avisa.
+        let of = |name: &str| {
+            let help = SCHEMA["properties"].as_object().unwrap().values().find_map(|p| resolve(&SCHEMA, p).0["properties"][name]["description"].as_str()).unwrap_or("");
+            measure(name, help)
+        };
+        assert_eq!(of("flicker_amount"), (None, true), "0 = parada, 1 = apaga: barra");
+        assert_eq!(of("bounce"), (None, true));
+        assert_eq!(of("smooth"), (Some("s"), false), "segundos: numero com s, mesmo com 0 = e 1 =");
+        assert_eq!(of("max_slope"), (Some("°"), false));
+        assert_eq!(of("speed"), (Some("m/s"), false));
+        assert_eq!(of("intensity"), (None, false), "lux e lumens: numero livre");
     }
     #[test]
     fn every_field_has_a_name() {
