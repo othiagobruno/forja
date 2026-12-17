@@ -1,6 +1,6 @@
 //! Barra de status (BRASA_2 §2.1): 24 px no rodape, fundo bg.sidebar. A esquerda o modo e a cena;
 //! a direita o celular do Modo de teste, o build em andamento, os problemas e os fps do jogo.
-use crate::{doc::*, ds::{icons::{self, icon}, textos::{preencher, plural, status as st}, tokens::{color as c, space, text}}};
+use crate::{doc::*, ds::{icons::{self, icon}, textos::{preencher, plural, status as st}, tokens::{color as c, space, text}, widgets::Tone}};
 use bevy_egui::egui::{self, Align, Layout, RichText};
 
 pub fn bar(ui: &mut egui::Ui, ed: &mut Ed) {
@@ -30,22 +30,31 @@ pub fn bar(ui: &mut egui::Ui, ed: &mut Ed) {
     });
 }
 
-/// Celular do Modo de teste: conectado (com a latencia) ou reconectando. Quando ele conecta, cai, volta
+/// Estado do celular do Modo de teste, o mesmo na barra e no painel Gerar app.
+pub struct Phone { pub tone: Tone, pub text: String, pub tip: String }
+
+/// Celular conectado (com a latencia) ou reconectando; `None` sem celular. Quando ele conecta, cai, volta
 /// ou a latencia muda, o hub publica Change::Peer e acorda o editor parado (app::wake_on_hub).
-fn phone(ui: &mut egui::Ui) {
+pub fn phone_state() -> Option<Phone> {
     use forja_core::live::net::{PeerState, peers};
-    let Some(p) = peers().into_iter().find(|p| p.name == "celular") else { return };
+    let p = peers().into_iter().find(|p| p.name == "celular")?;
     let ms = p.ping_ms.map_or("–".to_string(), |m| m.to_string());
-    let (col, t) = match p.state {
-        PeerState::Connected => (c::SUCCESS, preencher(st::CELULAR_CONECTADO, &[("ms", &ms)])),
-        PeerState::Reconnecting => (c::WARNING, st::CELULAR_RECONECTANDO.to_string()),
-    };
+    let tip = preencher(st::CELULAR_CONECTADO_DICA, &[("aparelho", &p.device), ("ms", &ms)]);
+    Some(match p.state {
+        PeerState::Connected => Phone { tone: Tone::Success, text: preencher(st::CELULAR_CONECTADO, &[("ms", &ms)]), tip },
+        PeerState::Reconnecting => Phone { tone: Tone::Warning, text: st::CELULAR_RECONECTANDO.to_string(), tip },
+    })
+}
+
+fn phone(ui: &mut egui::Ui) {
+    let Some(p) = phone_state() else { return };
+    let col = if p.tone == Tone::Success { c::SUCCESS } else { c::WARNING };
     // Na barra da direita (direita para a esquerda): o texto entra primeiro e o icone fica a esquerda dele.
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = space::S4;
-        ui.label(RichText::new(t).size(text::CAPTION).color(c::TEXT_MUTED));
+        ui.label(RichText::new(p.text).size(text::CAPTION).color(c::TEXT_MUTED));
         ui.label(icon(icons::DEVICE_MOBILE).size(text::CAPTION).color(col));
-    }).response.on_hover_text(preencher(st::CELULAR_CONECTADO_DICA, &[("aparelho", &p.device), ("ms", &ms)]));
+    }).response.on_hover_text(p.tip);
 }
 
 /// Contagem de problemas da cena; clicar abre a aba Problemas.
