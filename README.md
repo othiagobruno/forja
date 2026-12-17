@@ -56,24 +56,43 @@ Mediana de 3 a 5 rodadas.
 | Gerar o APK pela primeira vez | 68 s | 57 s | Unity, um pouco |
 | Gerar o APK de novo, sem mudança | 12 s | 1,7 s | Unity, ~7x |
 | Jogo com 1500 objetos, tempo por quadro (média) | 7,1 ms¹ | 3,3 ms | Unity, ~2x |
-| Editor parado, uso de CPU | ~200% | 1,9% | Unity |
+| Editor parado, uso de CPU | 0,1 a 0,7%² | 1,9% | **Forja** |
 
 1. O Forja foi medido no perfil de desenvolvimento e com a janela presa a 144 Hz; o Unity é
    compilado em modo final. A medida do Forja em modo final ainda falta.
+2. Medido em 17/12/2026, depois do conserto do editor parado (era ~200% em 16/12).
 
-**Em que estamos trabalhando agora:** o editor parado ainda gasta CPU demais (prioridade 1), o APK
-sem mudança vai pular o que já está pronto, e o tempo por quadro vai ser medido em modo final.
+**Projeto grande** (cena de 10 mil objetos, 61 cenas, 200 scripts): scripts custam 0,44 ms por quadro
+com 20 mil objetos, conferir o projeto inteiro leva 0,14 s e mudar 1 objeto pela IA ~30 ms. O custo
+depende do que mudou, não do tamanho do projeto ([docs/LEVE.md](docs/LEVE.md)).
 Condições, notas e números completos em [docs/BENCH.md](docs/BENCH.md).
 
 ## Telas
+
+| Tela inicial: novo jogo, abrir, conectar a IA e recentes | Jogo rodando dentro da tela de um celular |
+|---|---|
+| ![Tela inicial do Forja](docs/img/inicio.png) | ![Aba Jogo com a Ilha das Moedas rodando](docs/img/jogando.png) |
 
 | Código com realce, autocompletar e erro na linha | Painel da IA: o que ela mudou, com Ver e Desfazer |
 |---|---|
 | ![Editor de código](docs/img/codigo.png) | ![Painel da IA](docs/img/ia.png) |
 
-| Gerar app: o que falta no computador e o andamento ao vivo |
+| Gerar app: APK de teste, AAB da loja, app de iPhone e Ver no celular |
 |---|
 | ![Painel Gerar app](docs/img/build.png) |
+
+## Efeitos de cena
+
+Luz com hora do dia, céu e névoa, estilos visuais prontos, partículas e câmera de cinema. Cada efeito tem
+custo medido e qualidade baixa, média (celular) e alta (computador). Detalhes em [docs/EFEITOS.md](docs/EFEITOS.md).
+
+| Dia | Pôr do sol | Noite | Retrô |
+|---|---|---|---|
+| ![Estilo Dia](docs/img/efeitos/dia_alta.jpg) | ![Estilo Pôr do sol](docs/img/efeitos/por_do_sol_alta.jpg) | ![Estilo Noite](docs/img/efeitos/noite_alta.jpg) | ![Estilo Retrô](docs/img/efeitos/retro_alta.jpg) |
+
+| Partículas: fogo, faísca, fumaça, explosão e chuva | Câmera: abrir do preto, seguir, tremida, zoom e troca de câmera |
+|---|---|
+| ![Partículas](docs/img/efeitos/particulas.jpg) | ![Câmera em 9 quadros](docs/img/efeitos/camera.jpg) |
 
 ## O que já tem
 
@@ -83,14 +102,17 @@ Condições, notas e números completos em [docs/BENCH.md](docs/BENCH.md).
 | Cena | câmera livre, alças de mover/girar/escala, grade, eixos de orientação clicáveis, foco na seleção (F) |
 | Jogo | aba Jogo dentro de uma tela de celular (iPhone, Android, iPad), retrato ou paisagem |
 | Código | várias abas, realce de Rhai, buscar e substituir, ir para linha, autocompletar com a assinatura de cada função, aviso de função inexistente |
-| Componentes | `mesh`, `model` (glTF), `sprite`, `light`, `camera`, `rigidbody`, `collider`, `vehicle`, `joint`, `script`, `audio`, `particles`, `trail`, `text`, `button`, `joystick`, `bar` |
-| IA | servidor MCP (`forja mcp`) com guia, criar projeto, ler e editar cena, gravar script, conferir, rodar com roteiro e fotos, histórico e desfazer, build e diagnóstico |
-| Gerar app | APK de Android para testar, AAB assinado para a Google Play, app para o simulador do iPhone, ícone e versão do projeto, diagnóstico do computador (`forja doctor`) |
-| Testes | `forja run` joga sem janela com um roteiro (ou um bot) e confere expressões; mesma semente, mesmo resultado |
+| Componentes | `mesh`, `model` (glTF), `sprite`, `tilemap`, `light`, `camera`, `camera_rig`, `camera_rail`, `visual`, `rigidbody`, `collider`, `vehicle`, `joint`, `nav_agent`, `script`, `audio`, `particles`, `trail`, `timeline`, `text`, `button`, `joystick`, `bar` |
+| Efeitos | luz com hora do dia e alvo (arrastar o sol muda a luz), tochas que piscam, céu em degradê ou atmosfera, névoa, estilos Dia/Pôr do sol/Noite/Retrô, partículas em camadas (fogo, fumaça, faísca, poeira, chuva, explosão, água) |
+| Câmera e animação | seguir com suavidade, tremida, zoom, troca de câmera, fade, trilho de câmera; 15 curvas de movimento, tween de posição/giro/escala/cor/luz/transparência, linha do tempo com keyframes |
+| Recursos de jogo | 2D com quadro a quadro e mapa de blocos, inimigos que acham caminho, vários idiomas, sumir aos poucos |
+| IA | servidor MCP (`forja mcp`) com 25 ferramentas: criar projeto, ler e editar cena, arquivos com lixeira, scripts, conferir, jogar passo a passo, ver a tela e os elementos, fotos e vídeo com som, histórico e desfazer, build e pipeline |
+| Gerar app | APK de Android para testar, AAB assinado para a Google Play, app para o simulador do iPhone, ícone e versão do projeto, pipeline no GitHub Actions ou Codemagic (`forja ci`), diagnóstico do computador (`forja doctor`) |
+| Testes | `forja run` joga sem janela com um roteiro (ou um bot) e confere expressões; mesma semente, mesmo resultado; `forja bench grande` mede um projeto de 10 mil objetos |
 
-Em andamento: visual 2.0 do editor ([`docs/BRASA_2.md`](docs/BRASA_2.md)), tudo em tempo real
-inclusive no celular ([`docs/TEMPO_REAL.md`](docs/TEMPO_REAL.md)) e serviços mobile: Firebase,
-AdMob, compras e login ([`docs/SERVICOS_MOBILE.md`](docs/SERVICOS_MOBILE.md)).
+Em andamento: modo de teste no emulador com mudanças ao vivo (Ver no celular), vídeos cinematográficos
+feitos pela IA (planos de câmera, carros dirigidos por roteiro), inspetores dos efeitos no editor e
+serviços mobile: Firebase, AdMob, compras e login ([`docs/SERVICOS_MOBILE.md`](docs/SERVICOS_MOBILE.md)).
 
 ## Começando
 
@@ -110,13 +132,13 @@ AdMob, compras e login ([`docs/SERVICOS_MOBILE.md`](docs/SERVICOS_MOBILE.md)).
 ```sh
 git clone https://github.com/othiagobruno/forja.git
 cd forja
-make dev                       # compila, abre o editor com a Ilha das Moedas e reabre a cada commit novo
+make dev                       # compila, abre o editor na tela inicial e reabre quando os commits param de chegar
 ```
 
 Outras formas:
 
 ```sh
-make dev P=caminho/do/jogo     # abre outro projeto
+make dev P=projects/ilha        # abre direto um projeto (aqui, o exemplo Ilha das Moedas)
 make dev-arquivos              # reabre a cada arquivo salvo
 cargo run -p forja_editor -- projects/ilha
 make app                       # gera dist/Forja.app
