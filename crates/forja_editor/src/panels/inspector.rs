@@ -16,6 +16,8 @@ pub fn title(c: &str) -> &str {
         "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", "joint" => "Junta", _ => c,
     }
 }
+/// `anchor` e um canto da tela nos componentes de interface e um ponto do objeto na junta.
+fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { "Ponto de encaixe" } else { label(f) } }
 fn label(f: &str) -> &str {
     match f {
         "shape" => "Forma", "size" => "Tamanho", "color" => "Cor", "metallic" => "Metálico", "roughness" => "Aspereza", "emissive" => "Brilho próprio", "texture" => "Textura",
@@ -25,9 +27,9 @@ fn label(f: &str) -> &str {
         "sensor" => "Só detectar", "fit" => "Seguir o modelo", "friction" => "Atrito", "bounce" => "Quique", "params" => "Parâmetros", "volume" => "Volume", "looped" => "Repetir", "rate" => "Partículas por segundo",
         "lifetime" => "Duração", "width_end" => "Largura final", "flat" => "Deitado no chão", "on" => "Começa ligado", "speed" => "Velocidade", "spread" => "Abertura", "direction" => "Direção", "gravity" => "Gravidade", "size_end" => "Tamanho final",
         "text" => "Texto", "anchor" => "Canto da tela", "offset" => "Deslocamento", "action" => "Nome da ação", "label" => "Texto do botão", "key" => "Tecla no computador", "value" => "Valor",
-        "sky_color" => "Cor do céu", "ambient_color" => "Cor da luz ambiente", "ambient_brightness" => "Força da luz ambiente", "wheels" => "Rodas", "wheel_radius" => "Raio da roda", "engine_force" => "Força do motor", "brake_force" => "Força do freio", "max_speed" => "Velocidade máxima", "max_steer" => "Giro do volante",
-        "grip" => "Aderência", "suspension_travel" => "Curso da suspensão", "suspension_hz" => "Dureza da suspensão", "suspension_damping" => "Amortecimento", "object" => "Objeto", "to" => "Preso em", "to_anchor" => "Ponto no outro", "axis" => "Eixo", "min" => "Limite mínimo", "max" => "Limite máximo", "length" => "Comprimento",
-        "motor_speed" => "Velocidade do motor", "motor_force" => "Força do motor", "spring_hz" => "Dureza da mola", "spring_damping" => "Amortecimento", "break_force" => "Quebra com força", "collide" => "Batem entre si", "steer" => "Vira com o volante", "drive" => "Recebe o motor", "fog_end" => "Névoa até", "bloom" => "Brilho extra (bloom)", _ => f,
+        "sky_color" => "Cor do céu", "ambient_color" => "Cor da luz ambiente", "ambient_brightness" => "Força da luz ambiente", "wheels" => "Rodas", "wheel_radius" => "Raio da roda", "engine_force" => "Força do motor", "brake_force" => "Força do freio", "max_speed" => "Velocidade máxima", "max_steer" => "Ângulo do volante",
+        "grip" => "Aderência", "suspension_travel" => "Curso da suspensão", "suspension_hz" => "Dureza da suspensão", "suspension_damping" => "Amortecimento", "object" => "Objeto da roda", "to" => "Preso em", "to_anchor" => "Encaixe no outro objeto", "axis" => "Eixo", "min" => "Limite mínimo", "max" => "Limite máximo", "length" => "Comprimento",
+        "motor_speed" => "Velocidade do motor", "motor_force" => "Força do motor", "spring_hz" => "Dureza da mola", "spring_damping" => "Amortecimento", "break_force" => "Força para quebrar", "collide" => "Batem entre si", "steer" => "Vira com o volante", "drive" => "Recebe o motor", "fog_end" => "Névoa até", "bloom" => "Brilho extra (bloom)", _ => f,
     }
 }
 fn option(o: &str) -> &str {
@@ -188,7 +190,7 @@ pub fn fields(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, Val
             continue;
         }
         ui.horizontal(|ui| {
-            let r = self::name(ui, label(name), if kind(s) == "array" { 92.0 } else { (ui.available_width() * 0.52).clamp(112.0, 158.0) });
+            let r = self::name(ui, named(name, kind(s)), if kind(s) == "array" { 92.0 } else { (ui.available_width() * 0.52).clamp(112.0, 158.0) });
             if !help.is_empty() { r.on_hover_text(help); }
             let on = v.get(name).is_some_and(|x| !x.is_null());
             if optional {
@@ -422,6 +424,11 @@ mod tests {
             }
         }
         for c in all() { check(&SCHEMA, resolve(&SCHEMA, &SCHEMA["properties"][&c]).0); }
+    }
+    #[test]
+    fn joint_anchor_is_not_a_screen_corner() {
+        let of = |c: &str| { let (s, _) = resolve(&SCHEMA, resolve(&SCHEMA, &SCHEMA["properties"][c]).0["properties"].get("anchor").unwrap()); named("anchor", kind(s)) };
+        assert_eq!((of("joint"), of("text")), ("Ponto de encaixe", "Canto da tela"));
     }
     #[test]
     fn car_finds_its_wheels() {
