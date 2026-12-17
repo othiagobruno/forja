@@ -9,7 +9,7 @@ jogo em tempo real e atualizar o player em tempo real, de forma performática; s
 aparece em menos de um quadro no editor, no jogo rodando dentro do editor e no celular ou emulador
 conectado, sem reiniciar, sem recompilar e sem perder o estado do jogo.
 
-## 2. Metas (medidas pela Thaís no Mac do time, com a Ilha e com a cena de estresse de 1500 objetos)
+## 2. Metas (medidas pela Thaís no Mac do time, com a cena básica (`testes/basico`) e com a cena de estresse de 1500 objetos)
 | Ação | Meta Forja | Hoje |
 |---|---|---|
 | Abrir projeto | < 1 s | medir |

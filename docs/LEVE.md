@@ -5,7 +5,7 @@ Isto vira a **frente 0** do ROADMAP: vem antes de tempo real, visual e recursos 
 que piora estes números não entra.
 
 ## Como medir
-`scripts/leve.sh` (ou `BIN=release scripts/leve.sh`): abre o editor numa cópia da Ilha em /tmp, espera
+`scripts/leve.sh` (ou `BIN=release scripts/leve.sh`): abre o editor numa cópia da cena básica (`testes/basico`) em /tmp, espera
 15 s, mede 20 s parado e roda `forja run` de 600 quadros. Abre uma janela por ~35 s.
 
 ## Metas
@@ -14,7 +14,7 @@ que piora estes números não entra.
 | Editor parado, CPU | 171% → **0,1–0,7%** (6bc4b0c) ✓ | **< 2%** (0 quadros/s sem nada mudar) |
 | Editor parado, memória | 308 MB; ~300 ou ~440 MB conforme a janela (Thaís, BENCH.md); FXAA (af79e08) e sombra 1024 parado (cef5eac): **footprint 294 MB** em debug, gráficos 122, malloc ~132; release ~288 MB (antes da sombra) | **< 250 MB** |
 | Editor em segundo plano ou minimizado | redesenha | 0 quadros/s; jogo rodando cai para 10 quadros/s |
-| Editor com o jogo rodando (Ilha) | preso a 144 Hz | 60 quadros/s por padrão (opção 30/60/120) |
+| Editor com o jogo rodando (cena básica) | preso a 144 Hz | 60 quadros/s por padrão (opção 30/60/120) |
 | `forja run` 600 quadros, memória | 107 → **101 MB** (Bevy só com o que o jogo usa, 6a522dd) ✓ | **< 150 MB** e não pode subir |
 | `forja mcp` / `forja live` parados | não medido | ~0% de CPU, < 40 MB |
 | Jogo no celular | depois: o usuário pediu para não testar em emulador nem simulador agora | código pronto para teto de 60 quadros/s e parar em segundo plano; medir quando ele pedir |

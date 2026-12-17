@@ -1,56 +1,75 @@
 #!/bin/sh
 # Guarda da engine generica (AGENTS.md): acusa nome ou regra de um jogo especifico no repositorio
-# inteiro (codigo, docs, README, skills, testes, scripts). O Forja serve para qualquer jogo; o que e de um jogo so fica no projeto dele.
+# inteiro (codigo, docs, README, skills, testes, scripts, Cargo.toml). O Forja serve para qualquer jogo;
+# o que e de um jogo so fica no projeto dele, fora deste repositorio.
 #
 # Uso: scripts/guarda-generico.sh        resumo por arquivo
 #      scripts/guarda-generico.sh -v     cada linha encontrada
-# Modo aviso por padrao (sai 0). Com GUARDA_ESTRITO=1 falha quando acha algo. Quando as conversoes de docs/PECAS_GENERICAS.md
-# terminarem, troque o padrao abaixo para 1 e o check.sh passa a barrar.
+#      scripts/guarda-generico.sh -l     mostra as listas de palavras
+# Estrito por padrao: palavra da lista ERRO faz o check.sh falhar. GUARDA_ESTRITO=0 so avisa.
+# A lista AVISO tem palavras comuns que ja foram nome de exemplo antigo: so avisa, nunca barra.
 # Excecoes (caminhos fora da busca): scripts/guarda-generico.excecoes, um pathspec do git por linha.
+#
+# As listas ficam codificadas para que nenhuma palavra de jogo volte ao repositorio pelo proprio guarda.
+# Para mudar: scripts/guarda-generico.sh -l, edite o texto e codifique com: printf '%s' 'a|b|c' | base64
 cd "$(dirname "$0")/.." || exit 1
-ESTRITO="${GUARDA_ESTRITO:-0}"
+ESTRITO="${GUARDA_ESTRITO:-1}"
+d() { printf '%s' "$1" | base64 -d; }
 
-# Nomes de jogos que ja estiveram aqui, codificados para o nome nao voltar ao repositorio pelo proprio guarda.
-NOMES=$(printf '%s' 'YnJ1bm9nYW1lc3xicnVub19nYW1lc3xzaGVsZlsgX10/cG9wfGlsaGEgZGFzIG1vZWRhc3xjb2luWyBfXT9pc2xhbmR8Y2Fycm9zIHJlYmFpeGFkb3M=' | base64 -d)
-SIGLA=$(printf '%s' 'dGNy' | base64 -d)
-# Pedacos de palavra: pegam tambem NeonGlow, set_neon, flat_tire, camera_hood...
-PEDACOS='nitro|neon|lataria|garagem|minimap|photo_?mode|modo[ _]foto|insulfilm|livery|rebaixad|flat_?tire|pneu[ _]furado|selo_preco|cartao_item|barra_xp|far(o|ó)is|farol|headlight|taillight|persegui(c|ç)'"|$NOMES"
-# Palavras inteiras: curtas demais para buscar como pedaco ("xp" esta em "expand").
-# "loja" fica de fora: no codigo quer dizer publicar na App Store ou no Google Play.
-PALAVRAS='xp|'"$SIGLA"'|hood|r(a|á)dio|drift|tr(a|â)nsito|traffic|parque|ilha'
+# ERRO, pedacos de palavra (pegam tambem nomes compostos e CamelCase).
+ERRO_PEDACOS=$(d 'bml0cm98bGF0YXJpYXxnYXJhZ2VtfG1pbmltYXB8cGhvdG9fP21vZGV8bW9kb1sgX11mb3RvfGluc3VsZmlsbXxsaXZlcnl8cmViYWl4YWR8ZmxhdF8/dGlyZXxwbmV1WyBfXWZ1cmFkb3xzZWxvX3ByZWNvfGNhcnRhb19pdGVtfGJhcnJhX3hwfGZhcihvfMOzKWlzfGZhcm9sfGhlYWRsaWdodHx0YWlsbGlnaHR8cGVyc2VndWkoY3zDpyl8YnJ1bm9nYW1lc3xicnVub19nYW1lc3xzaGVsZlsgX10/cG9wfGlsaGEgZGFzIG1vZWRhc3xjb2luWyBfXT9pc2xhbmQ=')
+# ERRO, palavras inteiras (curtas demais para pedaco), em qualquer caixa.
+ERRO_PALAVRAS=$(d 'dGNy')
+# AVISO, palavras inteiras.
+AVISO_PALAVRAS=$(d 'aWxoYXxwYXJxdWV8ZHJpZnR8aG9vZHx4cHxyKGF8w6EpZGlvfHRyKGF8w6IpbnNpdG98dHJhZmZpYw==')
+# Fora das listas de proposito: "loja" (no codigo e publicar na App Store ou Google Play) e "neon"
+# (tipo de material generico, de brilho; decisao do CTO).
+
+if [ "$1" = "-l" ]; then
+  printf 'ERRO (pedacos): %s\nERRO (palavras): %s\nAVISO (palavras): %s\n' "$ERRO_PEDACOS" "$ERRO_PALAVRAS" "$AVISO_PALAVRAS"
+  exit 0
+fi
 
 EXC=""
 if [ -f scripts/guarda-generico.excecoes ]; then
   EXC=$(grep -v '^[[:space:]]*#' scripts/guarda-generico.excecoes | grep -v '^[[:space:]]*$' | sed 's/^/:!/')
 fi
-# shellcheck disable=SC2086
-achados=$( {
-  git grep --untracked -I -i -n -E "$PEDACOS" -- . ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
-  git grep --untracked -I -i -n -w -E "$PALAVRAS" -- . ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC
-} 2>/dev/null | sort -u -t: -k1,1 -k2,2n)
+# busca <palavra|pedaco> <padrao>
+busca() {
+  w=""; [ "$1" = palavra ] && w="-w"
+  # shellcheck disable=SC2086
+  git grep --untracked -I -i -n $w -E "$2" -- . ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC 2>/dev/null
+}
+erros=$( { busca pedaco "$ERRO_PEDACOS"; busca palavra "$ERRO_PALAVRAS"; } | sort -u -t: -k1,1 -k2,2n)
+avisos=$(busca palavra "$AVISO_PALAVRAS" | sort -u -t: -k1,1 -k2,2n)
 
-if [ -z "$achados" ]; then
-  echo "== guarda generico: nada de jogo especifico no repositorio"
-  exit 0
-fi
-
-arquivos=$(printf '%s\n' "$achados" | cut -d: -f1 | sort -u | wc -l | tr -d ' ')
-modo="aviso; vira erro quando as conversoes de docs/PECAS_GENERICAS.md terminarem"
-[ "$ESTRITO" = 1 ] && modo="erro"
-echo "== guarda generico ($modo): $arquivos arquivos com nome de jogo especifico (AGENTS.md)"
-if [ "$1" = "-v" ]; then
-  printf '%s\n' "$achados" | cut -c1-220 | sed 's/^/  /'
-else
-  printf '%s\n' "$achados" | awk -F: -v p="$PEDACOS" -v q="(^|[^a-z0-9_])($PALAVRAS)($|[^a-z0-9_])" '
+# mostra <titulo> <linhas> <pedacos> <palavras>
+mostra() {
+  [ -z "$2" ] && return
+  echo "== guarda generico, $1: $(printf '%s\n' "$2" | cut -d: -f1 | sort -u | wc -l | tr -d ' ') arquivos (AGENTS.md)"
+  if [ "$VERBOSO" = 1 ]; then printf '%s\n' "$2" | cut -c1-220 | sed 's/^/  /'; return; fi
+  printf '%s\n' "$2" | awk -F: -v p="${3:-^$}" -v q="(^|[^a-z0-9_])($4)($|[^a-z0-9_])" '
     { n[$1]++; texto = tolower(substr($0, length($1) + length($2) + 3))
       linha = texto
-      while (match(linha, p)) { w[$1, substr(linha, RSTART, RLENGTH)] = 1; linha = substr(linha, RSTART + RLENGTH) }
+      while (p != "^$" && match(linha, p)) { w[$1, substr(linha, RSTART, RLENGTH)] = 1; linha = substr(linha, RSTART + RLENGTH) }
       linha = texto
       while (match(linha, q)) { m = substr(linha, RSTART, RLENGTH); gsub(/^[^a-z0-9_]|[^a-z0-9_]$/, "", m)
         w[$1, m] = 1; linha = substr(linha, RSTART + RLENGTH) } }
     END { for (f in n) { ws = ""; for (k in w) { split(k, a, SUBSEP); if (a[1] == f) ws = ws (ws ? ", " : "") a[2] }
           printf "  %s: %d linhas (%s)\n", f, n[f], ws } }' | sort
-  echo "  cada linha: scripts/guarda-generico.sh -v"
+}
+VERBOSO=0; [ "$1" = "-v" ] && VERBOSO=1
+
+if [ -z "$erros" ] && [ -z "$avisos" ]; then
+  echo "== guarda generico: nada de jogo especifico no repositorio"
+  exit 0
 fi
-[ "$ESTRITO" = 1 ] && exit 1
+titulo="ERRO"; [ "$ESTRITO" = 1 ] || titulo="erro (so aviso, GUARDA_ESTRITO=0)"
+mostra "$titulo" "$erros" "$ERRO_PEDACOS" "$ERRO_PALAVRAS"
+mostra "aviso" "$avisos" "" "$AVISO_PALAVRAS"
+[ "$VERBOSO" = 1 ] || echo "  cada linha: scripts/guarda-generico.sh -v"
+if [ -n "$erros" ] && [ "$ESTRITO" = 1 ]; then
+  echo "== guarda generico: tire o nome de jogo das linhas acima (o que e de um jogo fica no projeto dele)"
+  exit 1
+fi
 exit 0

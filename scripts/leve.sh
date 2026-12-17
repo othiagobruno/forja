@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Mede quanto o Forja gasta de CPU e memoria (docs/LEVE.md).
-#   scripts/leve.sh            editor parado na copia da Ilha + `forja run` sem janela
+#   scripts/leve.sh            editor parado na copia da cena basica (testes/basico) + `forja run` sem janela
 #   BIN=release scripts/leve.sh  mesmo, com os binarios de target/release
 # Abre UMA janela do editor por ~35 s: nao rode junto com outro teste de janela.
 set -euo pipefail
@@ -11,13 +11,13 @@ T="${CARGO_TARGET_DIR:-target}/$PERFIL"
 if [ "$PERFIL" = release ]; then cargo build -q --release -p forja_editor -p forja_cli -p forja_player; else cargo build -q -p forja_editor -p forja_cli -p forja_player; fi
 
 TMP="$(mktemp -d /tmp/forja-leve.XXXX)"
-cp -R testes/basico "$TMP/ilha"
-rm -rf "$TMP/ilha/.forja"
+cp -R testes/basico "$TMP/basico"
+rm -rf "$TMP/basico/.forja"
 
 # 1. Editor parado: abre, espera 15 s assentar e amostra 10 vezes a cada 2 s (top, que mede o intervalo).
 # FORJA_REDESENHO=1: o editor anota a cada segundo acordado quantos quadros fez e quem pediu (egui, eventos
 # da janela, hub). Parado nao imprime nada; o trecho so aparece no fim quando CPU ou memoria fogem do normal.
-FORJA_REDESENHO=1 RUST_LOG=error "$T/forja_editor" "$TMP/ilha" >/dev/null 2>"$TMP/editor.log" &
+FORJA_REDESENHO=1 RUST_LOG=error "$T/forja_editor" "$TMP/basico" >/dev/null 2>"$TMP/editor.log" &
 PID=$!
 trap 'kill $PID 2>/dev/null || true; rm -rf "$TMP"' EXIT
 sleep 15
@@ -28,8 +28,8 @@ FOOT=$(footprint "$PID" 2>/dev/null | head -14 || true)
 CPU=$(awk '{s+=$1; n++; if ($1>m) m=$1} END {if (n) printf "%.1f (max %.1f)", s/n, m; else print "?"}' "$TMP/top.txt")
 kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true
 
-# 2. Jogo sem janela: pico de memoria e tempo de CPU de 600 quadros da Ilha.
-RUN=$( { /usr/bin/time -l "$T/forja" -p "$TMP/ilha" run '{"frames": 600}' >/dev/null; } 2>&1 || true )
+# 2. Jogo sem janela: pico de memoria e tempo de CPU de 600 quadros da cena basica.
+RUN=$( { /usr/bin/time -l "$T/forja" -p "$TMP/basico" run '{"frames": 600}' >/dev/null; } 2>&1 || true )
 PICO=$(echo "$RUN" | awk '/maximum resident set size/ {printf "%.0f", $1/1048576}')
 USER=$(echo "$RUN" | awk '/ user / {print $3}')
 
