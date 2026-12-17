@@ -1,5 +1,5 @@
 {
-  "aliases": ["tire_smoke", "fumaca baixa", "fumaça baixa", "pneu", "fumaca_pneu", "derrapagem"],
+  "aliases": ["tire_smoke", "fumaca baixa", "fumaça baixa", "derrapagem"],
   "layers": [
     {
       "rate": 70.0,

@@ -104,7 +104,7 @@ fn shaded(i: Out) -> vec4<f32> {
     // Borda macia onde encosta no chao, em vez de um corte reto.
     let w = abs(i.soft.z);
     c.a = c.a * clamp((i.soft.x - i.soft.y) / w, 0.0, 1.0);
-    // Com a profundidade da cena: macia tambem em parede, carro e predio. A deitada no chao fica de fora.
+    // Com a profundidade da cena: macia tambem em parede, veiculo e predio. A deitada no chao fica de fora.
     @if(DEPTH_PREPASS) {
         if (i.soft.z > 0.0) {
             // Amostra 0 com MSAA, nivel 0 sem: o mesmo numero nos dois casos.
