@@ -213,7 +213,7 @@ mod tests {
         assert_ne!(a, assets(&d), "script novo muda os arquivos do jogo");
         assert_eq!(n, native(&d, &p, false), "e nao pede Gradle");
         fs::write(d.join("scripts/rede.rhai"), "fn on_start() { http_get(\"https://exemplo.com\"); }").unwrap();
-        assert!(crate::mobile::uses_network(&d));
+        assert!(crate::mobile::script_uses(&d).net);
         assert_ne!(n, native(&d, &p, false), "script com rede pede INTERNET: Gradle");
         assert!(auto_has_internet(&d, &p));
         let n2 = native(&d, &p, false);

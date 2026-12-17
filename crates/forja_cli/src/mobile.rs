@@ -346,7 +346,6 @@ fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) 
 /// Scripts que usam a rede (`http_get`, `http_post`, `ws_connect`): sem a permissao INTERNET, o app
 /// de verdade falha calado. Busca simples no texto dos .rhai (um comentario com o nome tambem conta,
 /// o que so acrescenta uma permissao inofensiva).
-pub(crate) fn uses_network(root: &Path) -> bool { script_uses(root).net }
 /// O que os scripts pedem do aparelho: decide permissoes e partes do manifesto, sem a pessoa configurar nada.
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Uses { pub net: bool, pub vibrate: bool, pub gallery: bool, pub share: bool }
