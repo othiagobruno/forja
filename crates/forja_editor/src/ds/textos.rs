@@ -607,6 +607,8 @@ pub mod campo {
     pub const SELECTED_COLOR: Txt = Txt(["Cor da escolhida", "Open tab color"]);
     /// `campo.slice_scale`
     pub const SLICE_SCALE: Txt = Txt(["Tamanho dos cantos", "Corner size"]);
+    /// `campo.scrollbar`
+    pub const SCROLLBAR: Txt = Txt(["Barra de rolagem", "Scroll bar"]);
     /// `campo.text_color`
     pub const TEXT_COLOR: Txt = Txt(["Cor do texto", "Text color"]);
     /// `campo.max_chars`
@@ -3345,6 +3347,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.pages", campo::PAGES),
     ("campo.selected_color", campo::SELECTED_COLOR),
     ("campo.slice_scale", campo::SLICE_SCALE),
+    ("campo.scrollbar", campo::SCROLLBAR),
     ("campo.text_color", campo::TEXT_COLOR),
     ("campo.max_chars", campo::MAX_CHARS),
     ("campo.keyboard", campo::KEYBOARD),
