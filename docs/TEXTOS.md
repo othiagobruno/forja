@@ -1150,6 +1150,7 @@ e `campo.value` (Valor), que já estão no catálogo.
 |---|---|---|
 | `insp.estilo.aplicar` | Aplicar estilo | botão de preset |
 | `insp.estilo.dica` | Troca vários campos de uma vez. Dá para desfazer. | |
+| `insp.avancado` | Avançado | grupo recolhido com os campos além dos 6 primeiros, em todo efeito (partículas, visual, luz); UI_AUDITORIA §3 |
 | `cena.previa` | Prévia dos efeitos | botão na barra da aba Cena |
 | `cena.previa.dica` | Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve. | regra LEVE: começa desligada |
 | `cmd.previa` | Ligar ou desligar a prévia dos efeitos | paleta |

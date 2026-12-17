@@ -1352,6 +1352,8 @@ pub mod insp {
     pub const ESTILO_APLICAR: &str = "Aplicar estilo";
     /// `insp.estilo.dica`
     pub const ESTILO_DICA: &str = "Troca vários campos de uma vez. Dá para desfazer.";
+    /// `insp.avancado`
+    pub const AVANCADO: &str = "Avançado";
     /// `insp.custo`
     pub const CUSTO: &str = "Custo: {ms} ms por quadro";
     /// `insp.custo.alto`
@@ -2929,6 +2931,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("add.trilho_camera", add::TRILHO_CAMERA),
     ("insp.estilo.aplicar", insp::ESTILO_APLICAR),
     ("insp.estilo.dica", insp::ESTILO_DICA),
+    ("insp.avancado", insp::AVANCADO),
     ("cena.previa", cena::PREVIA),
     ("cena.previa.dica", cena::PREVIA_DICA),
     ("cmd.previa", cmd::PREVIA),
