@@ -633,6 +633,12 @@ pub mod campo {
     pub const TIME: &str = "Segundo";
     /// `campo.curve`
     pub const CURVE: &str = "Curva";
+    /// `campo.clips`
+    pub const CLIPS: &str = "Animações";
+    /// `campo.once`
+    pub const ONCE: &str = "Só uma vez";
+    /// `campo.fade`
+    pub const FADE: &str = "Mistura";
     /// `campo.max_particles`
     pub const MAX_PARTICLES: &str = "Limite";
     /// `campo.burst`
@@ -2870,6 +2876,9 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.keys", campo::KEYS),
     ("campo.time", campo::TIME),
     ("campo.curve", campo::CURVE),
+    ("campo.clips", campo::CLIPS),
+    ("campo.once", campo::ONCE),
+    ("campo.fade", campo::FADE),
     ("opcao.position", opcao::POSITION),
     ("opcao.rotation", opcao::ROTATION),
     ("opcao.scale", opcao::SCALE),

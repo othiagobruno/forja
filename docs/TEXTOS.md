@@ -1079,6 +1079,9 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `campo.keys` | Marcas | keyframes |
 | `campo.time` | Segundo | em que segundo a marca fica |
 | `campo.curve` | Curva | até a próxima marca; padrão Suave |
+| `campo.clips` | Animações | Linha do tempo: animações do Modelo 3D ou da Imagem 2D que começam em certo segundo |
+| `campo.once` | Só uma vez | toca uma vez e para na última pose; desligado = repete até a próxima marca |
+| `campo.fade` | Mistura | segundos misturando com a pose anterior; só Modelo 3D |
 | `opcao.position` | Posição | O que muda |
 | `opcao.rotation` | Giro | em graus: 0 → 720 dá duas voltas |
 | `opcao.scale` | Tamanho | |
