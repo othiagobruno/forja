@@ -7,6 +7,7 @@ pub mod files;
 pub mod hierarchy;
 pub mod inspector;
 pub mod project;
+pub mod status;
 pub mod toolbar;
 pub mod viewport;
 pub mod welcome;

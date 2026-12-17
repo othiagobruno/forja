@@ -144,7 +144,10 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     let ed = &mut *ed;
     if ed.doc.is_none() { return welcome(&mut root, ed); }
     keys(&ctx, ed);
-    egui::Panel::top("barra").exact_size(48.0).show(&mut root, |ui| toolbar(ui, ed));
+    let bar = |line: bool| egui::Frame::new().fill(crate::ds::tokens::color::BG_SIDEBAR).inner_margin(egui::Margin::symmetric(8, 0))
+        .stroke(if line { egui::Stroke::new(1.0, crate::ds::tokens::color::BORDER_SUBTLE) } else { egui::Stroke::NONE });
+    egui::Panel::top("barra").exact_size(crate::ds::tokens::size::TOOLBAR).frame(bar(false)).show(&mut root, |ui| toolbar(ui, ed));
+    egui::Panel::bottom("status").exact_size(crate::ds::tokens::size::STATUS_BAR).frame(bar(false)).show(&mut root, |ui| crate::panels::status::bar(ui, ed));
     egui::Panel::bottom("console").resizable(true).default_size(140.0).show(&mut root, |ui| console(ui, ed));
     egui::Panel::left("arvore").resizable(true).default_size(230.0).show(&mut root, |ui| crate::panels::files::left(ui, ed));
     egui::Panel::right("inspetor").resizable(true).default_size(300.0).show(&mut root, |ui| inspect(ui, ed));

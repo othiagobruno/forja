@@ -86,7 +86,8 @@ pub enum Transport { Play, Pause, Stop }
 
 /// Grupo Jogar/Pausar/Parar no centro da toolbar: 3 icones num bloco unico, sem texto, com dica e
 /// atalho. Jogando, o Jogar fica verde e o Parar ativo; parado, Pausar e Parar ficam apagados.
-pub fn transport(ui: &mut Ui, playing: bool, paused: bool, keys: [&str; 3]) -> Option<Transport> {
+/// `tips`: dica de cada botao, ja com o atalho ("Jogar (⌘P)").
+pub fn transport(ui: &mut Ui, playing: bool, paused: bool, tips: [&str; 3]) -> Option<Transport> {
     let mut hit = None;
     egui::Frame::new().fill(c::BG_INPUT).corner_radius(radius::SM).inner_margin(space::S2).show(ui, |ui| {
         ui.spacing_mut().item_spacing.x = space::S2;
@@ -96,7 +97,7 @@ pub fn transport(ui: &mut Ui, playing: bool, paused: bool, keys: [&str; 3]) -> O
                 let lit = match act { Transport::Play => playing && !paused, Transport::Pause => paused, Transport::Stop => false };
                 let h = size::CONTROL_MD - space::S2 * 2.0;
                 let (rect, r) = ui.allocate_exact_size(Vec2::new(h + space::S4, h), if enabled { Sense::click() } else { Sense::hover() });
-                let r = r.on_hover_text(format!("{what} ({})", keys[i]));
+                let r = r.on_hover_text(tips[i]);
                 r.widget_info(|| WidgetInfo::labeled(WidgetType::Button, enabled, what));
                 let (fill, ink) = if lit && act == Transport::Play { (c::SUCCESS, c::ON_STATE) } else if lit { (c::BG_ACTIVE, c::TEXT_PRIMARY) } else if !enabled { (Color32::TRANSPARENT, c::TEXT_DISABLED) } else if r.hovered() { (c::BG_HOVER, c::TEXT_PRIMARY) } else { (Color32::TRANSPARENT, if playing && act == Transport::Stop { c::TEXT_PRIMARY } else { c::ICON }) };
                 ui.painter().rect_filled(rect, CornerRadius::same(radius::SM - 2), fill);

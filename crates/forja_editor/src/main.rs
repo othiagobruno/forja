@@ -20,7 +20,8 @@ fn main() {
     let mut app = App::new();
     app.register_asset_source(AssetSourceId::Default, AssetSourceBuilder::new(|| Box::new(ProjectReader)))
         .add_plugins(DefaultPlugins.set(AssetPlugin { unapproved_path_mode: UnapprovedPathMode::Forbid, ..default() }).set(WindowPlugin {
-            primary_window: Some(Window { title: "Forja".into(), resolution: (1440, 900).into(), ..default() }), ..default()
+            // macOS: barra de titulo transparente e conteudo por baixo dela; a toolbar faz o papel dela (BRASA_2 §2.1).
+            primary_window: Some(Window { title: "Forja".into(), resolution: (1440, 900).into(), titlebar_transparent: true, fullsize_content_view: true, titlebar_show_title: false, ..default() }), ..default()
         }))
         .add_plugins((EguiPlugin::default(), ForjaPlugin))
         .insert_resource(ClearColor(Color::srgb(0.07, 0.08, 0.1)))
@@ -31,7 +32,7 @@ fn main() {
         .init_resource::<viewport::View>()
         .add_systems(Startup, (setup, viewport::spawn_camera))
         .add_systems(Update, work)
-        .add_systems(EguiPrimaryContextPass, ui);
+        .add_systems(EguiPrimaryContextPass, (ui, panels::toolbar::drag_window).chain());
     if std::env::var_os("FORJA_EDITOR_TEST").is_some() { app.add_systems(Update, selftest::selftest.after(work)); }
     app.run();
 }

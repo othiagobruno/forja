@@ -39,7 +39,7 @@ pub fn show(ui: &mut Ui) {
                 line(ui, "Cabeçalho de seção", |ui| { section(ui, "Hierarquia"); ui.add_space(space::S24); section(ui, "Transformação"); });
                 line(ui, "Números em mono", |ui| { for n in ["0.00", "-0.35", "-6.00", "#c99a62", "100%"] { ui.label(RichText::new(n).font(mono())); } });
                 line(ui, "Jogar · Pausar · Parar", |ui| {
-                    for (playing, paused) in [(false, false), (true, false), (true, true)] { transport(ui, playing, paused, ["⌘P", "⇧⌘P", "⌘P"]); ui.add_space(space::S16); }
+                    for (playing, paused) in [(false, false), (true, false), (true, true)] { transport(ui, playing, paused, ["Jogar (⌘P)", "Pausar (⌘⇧P)", "Parar (⌘P)"]); ui.add_space(space::S16); }
                 });
             });
             group(ui, "Feedback", |ui, _| {
