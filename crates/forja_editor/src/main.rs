@@ -4,6 +4,7 @@ mod app;
 mod doc;
 mod ds;
 mod panels;
+mod repaint;
 mod selftest;
 mod theme;
 
@@ -22,8 +23,12 @@ fn main() {
         .add_plugins(DefaultPlugins.set(AssetPlugin { unapproved_path_mode: UnapprovedPathMode::Forbid, ..default() }).set(WindowPlugin {
             // macOS: barra de titulo transparente e conteudo por baixo dela; a toolbar faz o papel dela (BRASA_2 §2.1).
             primary_window: Some(Window { title: "Forja".into(), resolution: (1440, 900).into(), titlebar_transparent: true, fullsize_content_view: true, titlebar_show_title: false, ..default() }), ..default()
-        }))
-        .add_plugins((EguiPlugin::default(), ForjaPlugin))
+        })
+        // Bug do Bevy 0.20.1: o TextInputPlugin grava `window.ime_enabled` em todo quadro, a janela
+        // fica "alterada" e o editor parado redesenhava a 144 quadros/s (164% de CPU). O editor usa os
+        // campos do egui, nao os do bevy_ui; sem o plugin, parado volta a 0 quadros/s.
+        .disable::<bevy::ui_widgets::TextInputPlugin>())
+        .add_plugins((EguiPlugin::default(), ForjaPlugin, repaint::plugin))
         .insert_resource(ClearColor(Color::srgb(0.07, 0.08, 0.1)))
         .insert_resource(WinitSettings::desktop_app())
         .insert_resource(EditMode)
@@ -31,7 +36,7 @@ fn main() {
         .insert_resource(ed)
         .init_resource::<viewport::View>()
         .add_systems(Startup, (setup, viewport::spawn_camera, app::wake_on_hub))
-        .add_systems(Update, work)
+        .add_systems(Update, (work, app::redesenho_bevy))
         .add_systems(EguiPrimaryContextPass, (ui, panels::toolbar::drag_window).chain());
     if std::env::var_os("FORJA_EDITOR_TEST").is_some() { app.add_systems(Update, selftest::selftest.after(work)); }
     app.run();

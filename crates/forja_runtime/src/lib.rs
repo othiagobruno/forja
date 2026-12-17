@@ -103,10 +103,20 @@ impl Plugin for ForjaPlugin {
             .init_resource::<Screen>().init_resource::<SceneOverride>()
             .init_resource::<spawn::Cache>()
             .add_systems(Startup, |mut t: ResMut<Time<Virtual>>| t.pause())
+            .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, flow)
             .add_plugins((script::plugin, input::plugin, fx::plugin, vehicle::plugin, joint::plugin, ray::plugin, hull::plugin, tween::plugin, fade::plugin, trail::plugin, anim::plugin, flat::plugin));
     }
+}
+
+/// O Bevy so limpa as mensagens depois de um passo do FixedMain. Com o tempo do jogo pausado (editor
+/// parado, jogo pausado, anuncio na frente) o FixedMain nao roda e nenhuma mensagem sai da fila: um
+/// `RequestRedraw` antigo fica la, o winit o le de novo a cada quadro e a janela redesenha sem parar
+/// (164% de CPU com o editor parado), alem de a fila crescer para sempre. Pausado, limpa todo quadro.
+fn clear_messages_while_paused(time: Res<Time<Virtual>>, mut reg: ResMut<bevy::ecs::message::MessageRegistry>) {
+    use bevy::ecs::message::ShouldUpdateMessages;
+    if time.is_paused() && reg.should_update == ShouldUpdateMessages::Waiting { reg.should_update = ShouldUpdateMessages::Ready; }
 }
 
 /// Troca a cena em execucao. Tambem serve para recarregar a atual.
@@ -195,5 +205,28 @@ fn open(world: &mut World, server: &AssetServer, name: String) -> Flow {
     match core::ops::load_scene(&root.0, &name) {
         Ok(s) => { let h = world.resource_mut::<Assets<SceneAsset>>().add(SceneAsset(s)); Flow::Scene(name, h) }
         Err(e) => { script::error(world, e); Flow::Failed }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::{prelude::*, window::RequestRedraw};
+
+    fn app(fix: bool) -> App {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins).add_message::<RequestRedraw>();
+        if fix { app.add_systems(First, super::clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems)); }
+        app.update();
+        app.world_mut().resource_mut::<Time<Virtual>>().pause();
+        app.world_mut().write_message(RequestRedraw);
+        for _ in 0..4 { app.update(); }
+        app
+    }
+
+    /// Editor parado: o pedido de redesenho antigo precisa sair da fila, senao a janela nunca dorme.
+    #[test]
+    fn com_o_tempo_pausado_as_mensagens_saem_da_fila() {
+        assert!(!app(false).world().resource::<Messages<RequestRedraw>>().is_empty(), "sem a correcao o Bevy guarda a mensagem para sempre");
+        assert!(app(true).world().resource::<Messages<RequestRedraw>>().is_empty());
     }
 }

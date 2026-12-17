@@ -119,8 +119,19 @@ pub fn work(world: &mut World) {
     }
     // Parado, o app quase nao gasta bateria; jogando, roda na velocidade da tela.
     // So grava quando muda: regravar todo quadro marca o recurso como alterado sem motivo.
-    let want = if ed.mode == Mode::Play { WinitSettings::game() } else { WinitSettings::desktop_app() };
-    if world.get_resource::<WinitSettings>().is_none_or(|w| w.focused_mode != want.focused_mode) { world.insert_resource(want); }
+    let mut want = if ed.mode == Mode::Play { WinitSettings::game() } else { WinitSettings::desktop_app() };
+    // Diagnostico de bateria: FORJA_DIAG_MODO=dev,user,win ignora esse tipo de evento (mouse do
+    // sistema, acordar de fora, eventos de janela) para achar quem mantem o editor redesenhando.
+    if let Ok(k) = std::env::var("FORJA_DIAG_MODO") {
+        for m in [&mut want.focused_mode, &mut want.unfocused_mode] {
+            if let bevy::winit::UpdateMode::Reactive { react_to_device_events, react_to_user_events, react_to_window_events, .. } = m {
+                *react_to_device_events &= !k.contains("dev");
+                *react_to_user_events &= !k.contains("user");
+                *react_to_window_events &= !k.contains("win");
+            }
+        }
+    }
+    if world.get_resource::<WinitSettings>().is_none_or(|w| w.focused_mode != want.focused_mode || w.unfocused_mode != want.unfocused_mode) { world.insert_resource(want); }
     world.insert_resource(ed);
 }
 fn stop(world: &mut World, ed: &mut Ed) {
@@ -193,6 +204,39 @@ pub fn pick(ed: &Ed, new: bool) {
 }
 pub fn cli() -> PathBuf { std::env::current_exe().map(|p| p.with_file_name("forja")).unwrap_or_else(|_| "forja".into()) }
 
+/// Diagnostico de bateria: `FORJA_REDESENHO=1` imprime, a cada segundo, quantos quadros a interface
+/// desenhou e o motivo que o egui deu para o ultimo redesenho. Parado, sem mouse, deve dar 0.
+fn redesenho(ctx: &egui::Context) {
+    use std::sync::Mutex;
+    static S: Mutex<Option<(std::time::Instant, u32)>> = Mutex::new(None);
+    let mut g = S.lock().unwrap_or_else(|e| e.into_inner());
+    let (t, n) = g.get_or_insert((std::time::Instant::now(), 0));
+    *n += 1;
+    if t.elapsed().as_secs_f32() >= 1.0 {
+        eprintln!("redesenho: {n} quadros/s; motivo: {:?}", ctx.repaint_causes());
+        *g = Some((std::time::Instant::now(), 0));
+    }
+}
+
+/// Parte do Bevy do diagnostico `FORJA_REDESENHO`: quem pede quadro novo (RequestRedraw, eventos de
+/// janela) e o modo de atualizacao em vigor.
+#[allow(clippy::type_complexity)] // diagnostico
+pub fn redesenho_bevy(mut rr: MessageReader<bevy::window::RequestRedraw>, mut we: MessageReader<bevy::window::WindowEvent>, cfg: Res<WinitSettings>, win: Query<Ref<Window>, With<bevy::window::PrimaryWindow>>, mut acc: Local<(Option<std::time::Instant>, u32, u32, u32, Vec<String>, u32, u32)>) {
+    if std::env::var_os("FORJA_REDESENHO").is_none() { return; }
+    let t = *acc.0.get_or_insert_with(std::time::Instant::now);
+    acc.1 += 1;
+    acc.2 += rr.read().count() as u32;
+    if let Ok(w) = win.single() {
+        acc.5 += w.is_changed() as u32;
+        acc.6 += w.focused as u32;
+    }
+    for e in we.read() { acc.3 += 1; let k = format!("{e:?}").split('(').next().unwrap_or("").to_string(); if !acc.4.contains(&k) { acc.4.push(k); } }
+    if t.elapsed().as_secs_f32() >= 1.0 {
+        eprintln!("bevy: {} updates/s, {} RequestRedraw, {} eventos de janela {:?}, janela alterada {}x, em foco {}x, modo {:?}", acc.1, acc.2, acc.3, acc.4, acc.5, acc.6, cfg.unfocused_mode);
+        *acc = (Some(std::time::Instant::now()), 0, 0, 0, vec![], 0, 0);
+    }
+}
+
 /// Acorda o editor parado quando o hub avisa de uma mudanca (IA pelo MCP, arquivo salvo por fora,
 /// celular). Sem isto o editor so veria a mudanca no proximo movimento do mouse.
 pub fn wake_on_hub(proxy: Res<bevy::winit::EventLoopProxyWrapper>) {
@@ -212,6 +256,7 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     // redesenhava sem parar (164% de CPU parado). Quem acorda o editor parado e o hub (wake_on_hub).
     // Enquanto algo que a IA mudou pisca na tela, segue redesenhando ate o brilho apagar.
     if ed.doc.as_ref().is_some_and(|d| d.flash.values().any(|t| t.elapsed().as_secs_f32() < 2.5)) { ctx.request_repaint(); }
+    if std::env::var_os("FORJA_REDESENHO").is_some() { redesenho(&ctx); }
     let mut root = egui::Ui::new(ctx.clone(), "raiz".into(), egui::UiBuilder::new().layer_id(egui::LayerId::background()).max_rect(ctx.viewport_rect()));
     if *gallery.get_or_insert_with(crate::ds::gallery::wanted) { return crate::ds::gallery::show(&mut root); }
     let ed = &mut *ed;
