@@ -797,6 +797,10 @@ pub mod campo {
     pub const BONE: Txt = Txt(["Osso da ponta", "Tip bone"]);
     /// `campo.weight`
     pub const WEIGHT: Txt = Txt(["Peso", "Weight"]);
+    /// `campo.style`
+    pub const STYLE: Txt = Txt(["Estilo", "Style"]);
+    /// `campo.disabled`
+    pub const DISABLED: Txt = Txt(["Desligado", "Disabled"]);
 }
 
 pub mod celular {
@@ -1317,6 +1321,18 @@ pub mod erro {
     pub const CENA_COM_ERRO_NO_DISCO: Txt = Txt(["A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança.", "The scene on disk has an error and wasn't loaded. Ask the AI to fix it or undo the last change."]);
     /// `erro.id_pacote_invalido`
     pub const ID_PACOTE_INVALIDO: Txt = Txt(["Use letras minúsculas, números e pontos, como com.estudio.jogo.", "Use lowercase letters, numbers and dots, like com.studio.game."]);
+}
+
+pub mod estilo {
+    use super::Txt;
+    /// `estilo.nenhum`
+    pub const NENHUM: Txt = Txt(["Sem estilo", "No style"]);
+    /// `estilo.do_projeto`
+    pub const DO_PROJETO: Txt = Txt(["Do projeto", "In this project"]);
+    /// `estilo.da_biblioteca`
+    pub const DA_BIBLIOTECA: Txt = Txt(["Da biblioteca", "From the library"]);
+    /// `estilo.copiado`
+    pub const COPIADO: Txt = Txt(["{nome} copiado para styles/", "{nome} copied to styles/"]);
 }
 
 pub mod hier {
@@ -3606,6 +3622,12 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.unknown_bone", conserto::UNKNOWN_BONE),
     ("problema.ik_weight", problema::IK_WEIGHT),
     ("conserto.ik_weight", conserto::IK_WEIGHT),
+    ("campo.style", campo::STYLE),
+    ("campo.disabled", campo::DISABLED),
+    ("estilo.nenhum", estilo::NENHUM),
+    ("estilo.do_projeto", estilo::DO_PROJETO),
+    ("estilo.da_biblioteca", estilo::DA_BIBLIOTECA),
+    ("estilo.copiado", estilo::COPIADO),
 ];
 
 

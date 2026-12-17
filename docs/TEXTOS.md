@@ -1405,6 +1405,21 @@ Outros campos de modelo:
 | `problema.ik_weight` | {objeto} tem peso de IK fora de 0 a 1. | |
 | `conserto.ik_weight` | Use um peso de 0 a 1. | |
 
+### 23.2 Estilos e temas de tela (Yasmin; peça 3, `styles/<nome>.style.json` e `<nome>.theme.json`)
+
+Os nomes dos 16 estilos e 2 temas da biblioteca moram no próprio arquivo, em PT e EN (biblioteca é
+dado). Escolher um estilo da biblioteca copia o arquivo para `styles/` do projeto. `campo.preset`
+também diz "Estilo", mas é das partículas e nunca aparece junto.
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `campo.style` | Estilo | text, button e bar: estilo de tela pelo nome do arquivo em `styles/` |
+| `campo.disabled` | Desligado | botão que aparece, mas não responde ao toque |
+| `estilo.nenhum` | Sem estilo | primeira opção do seletor de estilo |
+| `estilo.do_projeto` | Do projeto | grupo do seletor: estilos que já estão em `styles/` |
+| `estilo.da_biblioteca` | Da biblioteca | grupo do seletor: escolher copia para `styles/` |
+| `estilo.copiado` | {nome} copiado para styles/ | aviso embaixo do seletor depois da cópia |
+
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
 - Saem os símbolos como ícone: `⮪ ⮫ ⟲ ✨ ▶ ■ ⏸ ✖` e o "+" dentro dos textos dos botões.

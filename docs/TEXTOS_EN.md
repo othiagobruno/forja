@@ -328,4 +328,10 @@ em etapas.
 | `problema.shader_error` | The shader of "{objeto}" has an error. | |
 | `problema.shader_param` | "{objeto}" uses a parameter the shader does not have, or with the wrong type. | |
 | `problema.shader_no_mesh` | {objeto} has a Project shader but no 3D Model or 3D Shape. | |
+| `campo.style` | Style | |
+| `campo.disabled` | Disabled | |
+| `estilo.nenhum` | No style | |
+| `estilo.do_projeto` | In this project | |
+| `estilo.da_biblioteca` | From the library | |
+| `estilo.copiado` | {nome} copied to styles/ | |
 | `cena.dica_caminhos` | Drag the points (Shift moves up and down). Click a line to add a point. Delete removes the chosen point. | |
