@@ -19,8 +19,6 @@ pub const MAX_BYTES: u64 = 4 << 20;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-// SceneEdit e o caso comum e vive pouco na memoria; caixa nele so mudaria os matches.
-#[allow(clippy::large_enum_variant)]
 pub enum Change {
     /// `before` ou `after` vazio = a cena nao existia
     Scene { scene: String, before: Option<Box<Scene>>, after: Option<Box<Scene>>, created: Vec<String>, changed: Vec<String>, removed: Vec<String> },
