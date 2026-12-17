@@ -1,6 +1,6 @@
 //! Aba de codigo: abre, edita e salva os scripts .rhai, com realce, erro na linha, buscar e substituir
 //! (⌘F, ⌥⌘F), ir para a linha (⌘G) e autocompletar das funcoes da Forja (`script_api`).
-use crate::{doc::*, ds::{icons::icon, tokens::{color, color::syntax, radius, space, text}}};
+use crate::{doc::*, ds::{fields::{TextField, mono}, fonts::icons_family, textos::codigo as tx, tokens::{color, color::syntax, radius, size, space, text}, widgets::{Button, Size, Variant, icon_button}}};
 use bevy_egui::egui::{self, Color32, FontId, Key, Modifiers, RichText, Stroke, TextFormat, text::{CCursor, CCursorRange, LayoutJob}};
 use egui_phosphor::regular as ph;
 use forja_core::{ops, rhai_lex::{self, Kind}, script_api};
@@ -79,14 +79,34 @@ pub fn tab_infos(ed: &Ed) -> Vec<TabInfo> {
         name: c.path.rsplit('/').next().unwrap_or(&c.path).to_string(), path: c.path.clone(), dirty: c.text != c.saved, active: ed.tab == Tab::Code && i == ed.code_at,
     }).collect()
 }
-/// Abas dos scripts abertos: nome, "•" quando nao salvo e × para fechar.
+/// Abas dos scripts abertos (Brasa 2.0): planas, 32 px; a ativa tem o fundo do centro, texto claro
+/// e linha de 2 px do acento no topo. O × aparece com o mouse em cima; sem mouse, "•" = nao salvo.
 pub fn tab_strip(ui: &mut egui::Ui, ed: &mut Ed) {
-    let mut close = None;
+    let (mut close, mut pick) = (None, None);
+    ui.spacing_mut().item_spacing.x = 0.0;
     for (i, t) in tab_infos(ed).into_iter().enumerate() {
-        let label = format!("{}{}", t.name, if t.dirty { " •" } else { "" });
-        if ui.selectable_label(t.active, label).on_hover_text(&t.path).clicked() { if i != ed.code_at { save_code(ed); } ed.code_at = i; ed.tab = Tab::Code; }
-        if ui.small_button(icon(ph::X)).on_hover_text("Fechar (⌘W)").clicked() { close = Some(i); }
+        let ink = if t.active { color::TEXT_PRIMARY } else { color::TEXT_SECONDARY };
+        let g = ui.painter().layout_no_wrap(t.name.clone(), FontId::proportional(text::BODY), ink);
+        let slot = 16.0;
+        let (rect, r) = ui.allocate_exact_size(egui::vec2(g.size().x + space::S12 * 2.0 + slot, size::TAB_BAR), egui::Sense::click());
+        let r = r.on_hover_text(&t.path);
+        let x_rect = egui::Rect::from_center_size(egui::pos2(rect.right() - space::S8 - slot / 2.0, rect.center().y), egui::vec2(slot, slot));
+        let x = ui.interact(x_rect, ui.id().with(("fechar_aba", i)), egui::Sense::click()).on_hover_text("Fechar (⌘W)");
+        let hover = r.hovered() || x.hovered();
+        let p = ui.painter();
+        p.rect_filled(rect, 0, if t.active { color::BG_APP } else if hover { color::BG_HOVER } else { Color32::TRANSPARENT });
+        if t.active { p.rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(rect.width(), size::INDICATOR)), 0, color::ACCENT); }
+        p.galley(egui::pos2(rect.left() + space::S12, rect.center().y - g.size().y / 2.0), g, ink);
+        if hover {
+            if x.hovered() { p.rect_filled(x_rect, radius::XS, color::BG_ACTIVE); }
+            p.text(x_rect.center(), egui::Align2::CENTER_CENTER, ph::X, FontId::new(11.0, icons_family()), ink);
+        } else if t.dirty {
+            p.circle_filled(x_rect.center(), 3.5, color::TEXT_SECONDARY);
+        }
+        p.vline(rect.right() - 0.5, rect.y_range(), Stroke::new(1.0, color::BORDER_SUBTLE));
+        if x.clicked() || r.middle_clicked() { close = Some(i); } else if r.clicked() { pick = Some(i); }
     }
+    if let Some(i) = pick { if i != ed.code_at { save_code(ed); } ed.code_at = i; ed.tab = Tab::Code; }
     if let Some(i) = close { close_code(ed, i); }
 }
 
@@ -119,9 +139,9 @@ pub fn code(ui: &mut egui::Ui, ed: &mut Ed) {
         egui::Frame::new().fill(color::AI.gamma_multiply(0.16)).inner_margin(space::S8).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(RichText::new("A IA mudou este script enquanto você editava.").color(color::TEXT_PRIMARY));
-                if ui.button("Usar a versão da IA").clicked() { c.error = forja_core::validate::syntax_error(&theirs); c.text = theirs.clone(); c.saved = theirs.clone(); c.conflict = None; }
-                if ui.button("Manter a minha").clicked() { c.saved = theirs.clone(); c.conflict = None; }
+                ui.label(RichText::new(tx::CONFLITO).color(color::TEXT_PRIMARY));
+                if ui.add(Button::new(tx::CONFLITO_USAR_IA).size(Size::Sm)).clicked() { c.error = forja_core::validate::syntax_error(&theirs); c.text = theirs.clone(); c.saved = theirs.clone(); c.conflict = None; }
+                if ui.add(Button::new(tx::CONFLITO_MANTER).variant(Variant::Ghost).size(Size::Sm)).clicked() { c.saved = theirs.clone(); c.conflict = None; }
             });
         });
     }
@@ -215,30 +235,30 @@ pub fn code(ui: &mut egui::Ui, ed: &mut Ed) {
     ui.ctx().data_mut(|d| d.insert_temp(view_id, v));
 }
 
-fn mono() -> FontId { FontId::monospace(text::MONO) }
 
 fn find_bar(ui: &mut egui::Ui, v: &mut View, src: &mut String, hits: &[Range<usize>]) {
     let Some(mut needle) = v.find.take() else { return };
     let mut close = false;
     let mut replace_now: Option<bool> = None;
     ui.horizontal(|ui| {
-        let r = ui.add(egui::TextEdit::singleline(&mut needle).hint_text("Buscar").desired_width(220.0));
+        let r = ui.add(TextField::new(&mut needle).hint(tx::BUSCAR).width(220.0));
         if std::mem::take(&mut v.focus_bar) { r.request_focus(); }
         if r.changed() { v.hit = 0; v.scroll = true; }
         let enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         let shift = ui.input(|i| i.modifiers.shift);
         let n = hits.len();
-        ui.label(RichText::new(if n == 0 { "0 de 0".into() } else { format!("{} de {n}", v.hit + 1) }).color(color::TEXT_SECONDARY));
+        let (i, total) = if n == 0 { (0, 0) } else { (v.hit + 1, n) };
+        ui.label(RichText::new(tx::RESULTADOS.replace("{i}", &i.to_string()).replace("{n}", &total.to_string())).font(mono()).color(color::TEXT_SECONDARY));
         let step = |v: &mut View, d: isize| if n > 0 { v.hit = (v.hit as isize + d).rem_euclid(n as isize) as usize; v.scroll = true; };
-        if ui.button(icon(ph::ARROW_UP)).on_hover_text("Anterior (⇧Enter)").clicked() || (enter && shift) { step(v, -1); }
-        if ui.button(icon(ph::ARROW_DOWN)).on_hover_text("Próximo (Enter)").clicked() || (enter && !shift) { step(v, 1); }
+        if ui.add(icon_button(ph::ARROW_UP, "Anterior (⇧Enter)")).clicked() || (enter && shift) { step(v, -1); }
+        if ui.add(icon_button(ph::ARROW_DOWN, "Próximo (Enter)")).clicked() || (enter && !shift) { step(v, 1); }
         if enter { r.request_focus(); }
         if let Some(rep) = &mut v.replace {
-            ui.add(egui::TextEdit::singleline(rep).hint_text("Substituir").desired_width(180.0));
-            if ui.button("Substituir").clicked() { replace_now = Some(false); }
-            if ui.button("Substituir tudo").clicked() { replace_now = Some(true); }
+            ui.add(TextField::new(rep).hint(tx::SUBSTITUIR).width(180.0));
+            if ui.add(Button::new(tx::SUBSTITUIR).size(Size::Sm)).clicked() { replace_now = Some(false); }
+            if ui.add(Button::new(tx::SUBSTITUIR_TUDO).size(Size::Sm)).clicked() { replace_now = Some(true); }
         }
-        if ui.button(icon(ph::X)).on_hover_text("Fechar (Esc)").clicked() || ((r.has_focus() || r.lost_focus()) && ui.input(|i| i.key_pressed(Key::Escape))) { close = true; }
+        if ui.add(icon_button(ph::X, "Fechar (Esc)")).clicked() || ((r.has_focus() || r.lost_focus()) && ui.input(|i| i.key_pressed(Key::Escape))) { close = true; }
     });
     if let (Some(all), Some(rep)) = (replace_now, v.replace.clone()) && !hits.is_empty() {
         let list: Vec<Range<usize>> = if all { hits.to_vec() } else { vec![hits[v.hit].clone()] };
@@ -254,7 +274,7 @@ fn goto_bar(ui: &mut egui::Ui, v: &mut View, src: &str) -> Option<usize> {
     let mut at = None;
     let mut close = false;
     ui.horizontal(|ui| {
-        let r = ui.add(egui::TextEdit::singleline(line).hint_text("Ir para a linha…").desired_width(140.0));
+        let r = ui.add(TextField::new(line).hint(tx::IR_PARA_LINHA).width(140.0));
         if std::mem::take(&mut v.focus_bar) { r.request_focus(); }
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
             if let Ok(n) = line.trim().parse::<usize>() { at = Some(line_start(src, n)); }

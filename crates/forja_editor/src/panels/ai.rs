@@ -2,7 +2,7 @@
 //! que ela mudou (lida de `.forja/history.jsonl`), com "Ver" e "Desfazer".
 use super::code::open_code;
 use crate::{app::cli, doc::*, ds::{fields::{mono, section}, fonts::semibold, icons::icon, textos::{comum, ia as tx}, tokens::{color, radius, space, text}, widgets::{Button, Size, Variant, icon_button}}};
-use bevy_egui::egui::{self, FontId, RichText};
+use bevy_egui::egui::{self, RichText};
 use egui_phosphor::regular as ph;
 use forja_core::history::{self, Change, Entry};
 use std::{path::Path, time::{Duration, Instant, SystemTime}};
@@ -42,7 +42,8 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
     match &c.seen {
         Some((t, _)) => {
             ui.horizontal(|ui| {
-                ui.label(icon(ph::CIRCLE).size(8.0).color(if now.saturating_sub(*t) < 120_000 { color::SUCCESS } else { color::TEXT_MUTED }));
+                let (r, _) = ui.allocate_exact_size(egui::vec2(8.0, 8.0), egui::Sense::hover());
+                ui.painter().circle_filled(r.center(), 4.0, if now.saturating_sub(*t) < 120_000 { color::SUCCESS } else { color::TEXT_MUTED });
                 ui.label(RichText::new(tx::CONECTADA.replace("{quando}", &when(now.saturating_sub(*t)))).size(text::SMALL).color(color::TEXT_SECONDARY));
             });
             ui.add_space(space::S4);

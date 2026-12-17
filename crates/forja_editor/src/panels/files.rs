@@ -177,3 +177,41 @@ fn open(ed: &mut Ed, n: &Node) {
     if n.name.ends_with(".rhai") { open_code(ed, &n.path); }
     else if let Some(s) = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json")) { ed.acts.push(Act::Scene(s.into())); ed.tab = Tab::Scene; }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use forja_core::{history, ops};
+
+    /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_codigo` grava Arquivos, Codigo e IA no estilo 2.0.
+    #[test]
+    fn fotos_codigo_ia_arquivos() {
+        use crate::ds::foto::{foto, gravar, pasta};
+        let Some(dir) = pasta() else { return };
+        let root = std::env::temp_dir().join(format!("forja-fotos-caio-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Ilha", "com.teste.fotos").unwrap();
+        files::new_script(&root, "player").unwrap();
+        files::new_script(&root, "moeda").unwrap();
+        std::fs::write(root.join("images/ceu.png"), b"png").unwrap();
+        let s = ops::load_scene(&root, "main").unwrap();
+        let mut s2 = s.clone();
+        ops::upsert(&mut s2, &[serde_json::json!({"id": "moeda"})]).unwrap();
+        history::record(&root, "mcp", None, history::scene_change("main", Some(s), &s2, &["moeda".into()], &[], &[]).unwrap()).unwrap();
+        history::record(&root, "mcp", None, history::script_change("scripts/moeda.rhai", None, "fn on_start() {}\n").unwrap()).unwrap();
+        history::touch_mcp(&root, "scene_edit");
+        let mut ed = Ed { doc: Some(Doc::open(&root, None).unwrap()), ..Default::default() };
+        super::super::code::open_code(&mut ed, "scripts/moeda.rhai");
+        super::super::code::open_code(&mut ed, "scripts/player.rhai");
+        ed.code[1].text.push_str("\nfn on_tap() {\n    set_postion(\"player\", 0.0, 2.0);\n}\n");
+        ed.code[1].error = forja_core::validate::syntax_error(&ed.code[1].text);
+        ed.tab = Tab::Code;
+        gravar(&foto(280.0, 360.0, 4, |ui| { egui::Frame::new().fill(color::BG_SIDEBAR).inner_margin(space::S8).show(ui, |ui| panel(ui, &mut ed, &mut View::default())); }), &dir.join("caio-arquivos.png"));
+        gravar(&foto(720.0, 360.0, 4, |ui| {
+            ui.horizontal(|ui| super::super::code::tab_strip(ui, &mut ed));
+            super::super::code::code(ui, &mut ed);
+        }), &dir.join("caio-codigo.png"));
+        gravar(&foto(380.0, 520.0, 4, |ui| { egui::Frame::new().fill(color::BG_SIDEBAR).inner_margin(space::S12).show(ui, |ui| super::super::ai::panel(ui, &mut ed)); }), &dir.join("caio-ia.png"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
