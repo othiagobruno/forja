@@ -65,6 +65,20 @@ pub mod add {
     pub const GRUPO_DOIS_D: &str = "2D";
     /// `add.grupo.mundo`
     pub const GRUPO_MUNDO: &str = "Mundo";
+    /// `add.grupo.efeitos`
+    pub const GRUPO_EFEITOS: &str = "Efeitos";
+    /// `add.fogo`
+    pub const FOGO: &str = "Fogo";
+    /// `add.fumaca`
+    pub const FUMACA: &str = "Fumaça";
+    /// `add.chuva`
+    pub const CHUVA: &str = "Chuva";
+    /// `add.explosao`
+    pub const EXPLOSAO: &str = "Explosão";
+    /// `add.tocha`
+    pub const TOCHA: &str = "Tocha";
+    /// `add.trilho_camera`
+    pub const TRILHO_CAMERA: &str = "Trilho de câmera";
 }
 
 pub mod ao_vivo {
@@ -539,6 +553,92 @@ pub mod campo {
     pub const OPACITY: &str = "Transparência";
     /// `campo.main_language`
     pub const MAIN_LANGUAGE: &str = "Idioma base";
+    /// `campo.time_of_day`
+    pub const TIME_OF_DAY: &str = "Hora do dia";
+    /// `campo.sky`
+    pub const SKY: &str = "Tipo de céu";
+    /// `campo.fog_start`
+    pub const FOG_START: &str = "Névoa desde";
+    /// `campo.fog_color`
+    pub const FOG_COLOR: &str = "Cor da névoa";
+    /// `campo.ambient_from_sky`
+    pub const AMBIENT_FROM_SKY: &str = "Luz do céu";
+    /// `campo.flicker`
+    pub const FLICKER: &str = "Piscar";
+    /// `campo.flicker_speed`
+    pub const FLICKER_SPEED: &str = "Ritmo";
+    /// `campo.flicker_amount`
+    pub const FLICKER_AMOUNT: &str = "Variação";
+    /// `campo.preset`
+    pub const PRESET: &str = "Estilo";
+    /// `campo.tonemapping`
+    pub const TONEMAPPING: &str = "Tons";
+    /// `campo.exposure`
+    pub const EXPOSURE: &str = "Exposição";
+    /// `campo.bloom_intensity`
+    pub const BLOOM_INTENSITY: &str = "Força brilho";
+    /// `campo.bloom_threshold`
+    pub const BLOOM_THRESHOLD: &str = "Limite brilho";
+    /// `campo.saturation`
+    pub const SATURATION: &str = "Saturação";
+    /// `campo.contrast`
+    pub const CONTRAST: &str = "Contraste";
+    /// `campo.temperature`
+    pub const TEMPERATURE: &str = "Temperatura";
+    /// `campo.vignette`
+    pub const VIGNETTE: &str = "Vinheta";
+    /// `campo.chromatic_aberration`
+    pub const CHROMATIC_ABERRATION: &str = "Borda colorida";
+    /// `campo.depth_of_field`
+    pub const DEPTH_OF_FIELD: &str = "Desfoque";
+    /// `campo.focus_distance`
+    pub const FOCUS_DISTANCE: &str = "Distância foco";
+    /// `campo.quality`
+    pub const QUALITY: &str = "Qualidade";
+    /// `campo.dead_zone`
+    pub const DEAD_ZONE: &str = "Folga";
+    /// `campo.look_ahead`
+    pub const LOOK_AHEAD: &str = "Olhar à frente";
+    /// `campo.bounds`
+    pub const BOUNDS: &str = "Limites";
+    /// `campo.look_at`
+    pub const LOOK_AT: &str = "Olhar para";
+    /// `campo.zoom`
+    pub const ZOOM: &str = "Zoom";
+    /// `campo.priority`
+    pub const PRIORITY: &str = "Prioridade";
+    /// `campo.blend_time`
+    pub const BLEND_TIME: &str = "Troca suave";
+    /// `campo.points`
+    pub const POINTS: &str = "Pontos";
+    /// `campo.duration`
+    pub const DURATION: &str = "Duração";
+    /// `campo.autoplay`
+    pub const AUTOPLAY: &str = "Começa sozinho";
+    /// `campo.camera_shake`
+    pub const CAMERA_SHAKE: &str = "Tremida";
+    /// `campo.shake_strength`
+    pub const SHAKE_STRENGTH: &str = "Força";
+    /// `campo.shake_time`
+    pub const SHAKE_TIME: &str = "Tempo";
+    /// `campo.property`
+    pub const PROPERTY: &str = "O que muda";
+    /// `campo.to_value`
+    pub const TO_VALUE: &str = "Valor final";
+    /// `campo.ease`
+    pub const EASE: &str = "Curva";
+    /// `campo.delay`
+    pub const DELAY: &str = "Espera";
+    /// `campo.ping_pong`
+    pub const PING_PONG: &str = "Vai e volta";
+    /// `campo.max_particles`
+    pub const MAX_PARTICLES: &str = "Limite";
+    /// `campo.burst`
+    pub const BURST: &str = "Rajada";
+    /// `campo.color_end`
+    pub const COLOR_END: &str = "Cor final";
+    /// `campo.hit_ground`
+    pub const HIT_GROUND: &str = "Bate no chão";
 }
 
 pub mod celular {
@@ -611,6 +711,10 @@ pub mod cena {
     pub const VER_CAMINHOS: &str = "Mostrar onde dá para andar";
     /// `cena.calculando_caminhos`
     pub const CALCULANDO_CAMINHOS: &str = "Calculando onde dá para andar…";
+    /// `cena.previa`
+    pub const PREVIA: &str = "Prévia dos efeitos";
+    /// `cena.previa.dica`
+    pub const PREVIA_DICA: &str = "Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve.";
 }
 
 pub mod cmd {
@@ -688,6 +792,8 @@ pub mod cmd {
     pub const REINICIAR_CENA: &str = "Reiniciar a cena";
     /// `cmd.ver_caminhos`
     pub const VER_CAMINHOS: &str = "Mostrar ou esconder onde dá para andar";
+    /// `cmd.previa`
+    pub const PREVIA: &str = "Ligar ou desligar a prévia dos efeitos";
 }
 
 pub mod codigo {
@@ -770,6 +876,14 @@ pub mod comp {
     pub const LIST: &str = "Lista na tela";
     /// `comp.input`
     pub const INPUT: &str = "Campo de texto";
+    /// `comp.visual`
+    pub const VISUAL: &str = "Visual";
+    /// `comp.camera_rail`
+    pub const CAMERA_RAIL: &str = "Trilho câmera";
+    /// `comp.tween`
+    pub const TWEEN: &str = "Animar";
+    /// `comp.timeline`
+    pub const TIMELINE: &str = "Linha do tempo";
 }
 
 pub mod comum {
@@ -914,6 +1028,14 @@ pub mod conserto {
     pub const TRANSLATION_MISSING: &str = "Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir.";
     /// `conserto.translation_unknown_key`
     pub const TRANSLATION_UNKNOWN_KEY: &str = "Confira o nome da chave ou crie o texto em `idiomas/`.";
+    /// `conserto.particles_heavy`
+    pub const PARTICLES_HEAVY: &str = "Diminua Por segundo ou Limite, ou use Qualidade baixa.";
+    /// `conserto.rail_points`
+    pub const RAIL_POINTS: &str = "Adicione pelo menos 2 pontos ao trilho.";
+    /// `conserto.tween_value`
+    pub const TWEEN_VALUE: &str = "Use Duração maior que zero e Espera de zero para cima.";
+    /// `conserto.visual_no_camera`
+    pub const VISUAL_NO_CAMERA: &str = "Mova o Visual para a Câmera.";
 }
 
 pub mod console {
@@ -1194,6 +1316,14 @@ pub mod insp {
     pub const TEXTO_CHAVE_DICA: &str = "Comece com @ para usar uma chave de tradução, como @loja.comprar.";
     /// `insp.texto_chave.mostrando`
     pub const TEXTO_CHAVE_MOSTRANDO: &str = "Mostrando em {idioma}: {texto}";
+    /// `insp.estilo.aplicar`
+    pub const ESTILO_APLICAR: &str = "Aplicar estilo";
+    /// `insp.estilo.dica`
+    pub const ESTILO_DICA: &str = "Troca vários campos de uma vez. Dá para desfazer.";
+    /// `insp.custo`
+    pub const CUSTO: &str = "Custo: {ms} ms por quadro";
+    /// `insp.custo.alto`
+    pub const CUSTO_ALTO: &str = "Pesado para o celular. Use Qualidade baixa ou diminua a quantidade.";
 }
 
 pub mod jogo {
@@ -1300,6 +1430,74 @@ pub mod opcao {
     pub const IDIOMA_EN: &str = "Inglês";
     /// `opcao.idioma_es`
     pub const IDIOMA_ES: &str = "Espanhol";
+    /// `opcao.sky_color`
+    pub const SKY_COLOR: &str = "Cor lisa";
+    /// `opcao.sky_atmosphere`
+    pub const SKY_ATMOSPHERE: &str = "Atmosfera";
+    /// `opcao.flicker_none`
+    pub const FLICKER_NONE: &str = "Não pisca";
+    /// `opcao.flicker_torch`
+    pub const FLICKER_TORCH: &str = "Tocha";
+    /// `opcao.flicker_pulse`
+    pub const FLICKER_PULSE: &str = "Pulsar";
+    /// `opcao.flicker_broken`
+    pub const FLICKER_BROKEN: &str = "Falhando";
+    /// `opcao.preset_dia`
+    pub const PRESET_DIA: &str = "Dia";
+    /// `opcao.preset_por_do_sol`
+    pub const PRESET_POR_DO_SOL: &str = "Pôr do sol";
+    /// `opcao.preset_noite`
+    pub const PRESET_NOITE: &str = "Noite";
+    /// `opcao.preset_retro`
+    pub const PRESET_RETRO: &str = "Retrô";
+    /// `opcao.preset_proprio`
+    pub const PRESET_PROPRIO: &str = "Do meu jeito";
+    /// `opcao.quality_low`
+    pub const QUALITY_LOW: &str = "Baixa";
+    /// `opcao.quality_medium`
+    pub const QUALITY_MEDIUM: &str = "Média";
+    /// `opcao.quality_high`
+    pub const QUALITY_HIGH: &str = "Alta";
+    /// `opcao.prop_position`
+    pub const PROP_POSITION: &str = "Posição";
+    /// `opcao.prop_rotation`
+    pub const PROP_ROTATION: &str = "Giro";
+    /// `opcao.prop_scale`
+    pub const PROP_SCALE: &str = "Tamanho";
+    /// `opcao.prop_color`
+    pub const PROP_COLOR: &str = "Cor";
+    /// `opcao.prop_alpha`
+    pub const PROP_ALPHA: &str = "Transparência";
+    /// `opcao.prop_light`
+    pub const PROP_LIGHT: &str = "Força da luz";
+    /// `opcao.linear`
+    pub const LINEAR: &str = "Constante";
+    /// `opcao.smooth`
+    pub const SMOOTH: &str = "Suave";
+    /// `opcao.in`
+    pub const IN: &str = "Sai devagar";
+    /// `opcao.out`
+    pub const OUT: &str = "Freia no fim";
+    /// `opcao.back`
+    pub const BACK: &str = "Passa e volta";
+    /// `opcao.bounce`
+    pub const BOUNCE: &str = "Quicando";
+    /// `opcao.elastic`
+    pub const ELASTIC: &str = "Elástico";
+    /// `opcao.fx_fogo`
+    pub const FX_FOGO: &str = "Fogo";
+    /// `opcao.fx_fumaca`
+    pub const FX_FUMACA: &str = "Fumaça";
+    /// `opcao.fx_faisca`
+    pub const FX_FAISCA: &str = "Faíscas";
+    /// `opcao.fx_poeira`
+    pub const FX_POEIRA: &str = "Poeira";
+    /// `opcao.fx_chuva`
+    pub const FX_CHUVA: &str = "Chuva";
+    /// `opcao.fx_explosao`
+    pub const FX_EXPLOSAO: &str = "Explosão";
+    /// `opcao.fx_agua`
+    pub const FX_AGUA: &str = "Água";
 }
 
 pub mod paleta {
@@ -1480,6 +1678,14 @@ pub mod problema {
     pub const TRANSLATION_MISSING: &str = "Falta o texto de {objeto} em algum idioma.";
     /// `problema.translation_unknown_key`
     pub const TRANSLATION_UNKNOWN_KEY: &str = "{objeto} usa uma chave de tradução que não existe em nenhum idioma.";
+    /// `problema.particles_heavy`
+    pub const PARTICLES_HEAVY: &str = "{objeto} solta partículas demais para o celular.";
+    /// `problema.rail_points`
+    pub const RAIL_POINTS: &str = "{objeto} tem um Trilho câmera com menos de 2 pontos.";
+    /// `problema.tween_value`
+    pub const TWEEN_VALUE: &str = "{objeto} tem um valor inválido em Animar.";
+    /// `problema.visual_no_camera`
+    pub const VISUAL_NO_CAMERA: &str = "{objeto} tem Visual, mas não é uma câmera.";
 }
 
 pub mod problemas {
@@ -1669,6 +1875,27 @@ pub mod tempo {
     pub const ONTEM: &str = "ontem";
     /// `tempo.dias_varios`
     pub const DIAS_VARIOS: &str = "há {n} dias";
+}
+
+pub mod timeline {
+    /// `timeline.titulo`
+    pub const TITULO: &str = "Linha do tempo";
+    /// `timeline.nova`
+    pub const NOVA: &str = "Nova animação";
+    /// `timeline.tocar`
+    pub const TOCAR: &str = "Tocar";
+    /// `timeline.pausar`
+    pub const PAUSAR: &str = "Pausar";
+    /// `timeline.marcar`
+    pub const MARCAR: &str = "Marcar";
+    /// `timeline.apagar_marca`
+    pub const APAGAR_MARCA: &str = "Apagar marca";
+    /// `timeline.vazia`
+    pub const VAZIA: &str = "Nenhuma animação nesta cena. Selecione um objeto e clique em Nova animação.";
+    /// `timeline.dica`
+    pub const DICA: &str = "Mexa no objeto e clique em Marcar para guardar como ele está neste segundo.";
+    /// `timeline.tempo`
+    pub const TEMPO: &str = "{s} s";
 }
 
 pub mod toast {
@@ -2492,6 +2719,118 @@ pub const TODOS: &[(&str, &str)] = &[
     ("conserto.translation_missing", conserto::TRANSLATION_MISSING),
     ("problema.translation_unknown_key", problema::TRANSLATION_UNKNOWN_KEY),
     ("conserto.translation_unknown_key", conserto::TRANSLATION_UNKNOWN_KEY),
+    ("campo.time_of_day", campo::TIME_OF_DAY),
+    ("campo.sky", campo::SKY),
+    ("opcao.sky_color", opcao::SKY_COLOR),
+    ("opcao.sky_atmosphere", opcao::SKY_ATMOSPHERE),
+    ("campo.fog_start", campo::FOG_START),
+    ("campo.fog_color", campo::FOG_COLOR),
+    ("campo.ambient_from_sky", campo::AMBIENT_FROM_SKY),
+    ("campo.flicker", campo::FLICKER),
+    ("opcao.flicker_none", opcao::FLICKER_NONE),
+    ("opcao.flicker_torch", opcao::FLICKER_TORCH),
+    ("opcao.flicker_pulse", opcao::FLICKER_PULSE),
+    ("opcao.flicker_broken", opcao::FLICKER_BROKEN),
+    ("campo.flicker_speed", campo::FLICKER_SPEED),
+    ("campo.flicker_amount", campo::FLICKER_AMOUNT),
+    ("comp.visual", comp::VISUAL),
+    ("campo.preset", campo::PRESET),
+    ("opcao.preset_dia", opcao::PRESET_DIA),
+    ("opcao.preset_por_do_sol", opcao::PRESET_POR_DO_SOL),
+    ("opcao.preset_noite", opcao::PRESET_NOITE),
+    ("opcao.preset_retro", opcao::PRESET_RETRO),
+    ("opcao.preset_proprio", opcao::PRESET_PROPRIO),
+    ("campo.tonemapping", campo::TONEMAPPING),
+    ("campo.exposure", campo::EXPOSURE),
+    ("campo.bloom_intensity", campo::BLOOM_INTENSITY),
+    ("campo.bloom_threshold", campo::BLOOM_THRESHOLD),
+    ("campo.saturation", campo::SATURATION),
+    ("campo.contrast", campo::CONTRAST),
+    ("campo.temperature", campo::TEMPERATURE),
+    ("campo.vignette", campo::VIGNETTE),
+    ("campo.chromatic_aberration", campo::CHROMATIC_ABERRATION),
+    ("campo.depth_of_field", campo::DEPTH_OF_FIELD),
+    ("campo.focus_distance", campo::FOCUS_DISTANCE),
+    ("campo.quality", campo::QUALITY),
+    ("opcao.quality_low", opcao::QUALITY_LOW),
+    ("opcao.quality_medium", opcao::QUALITY_MEDIUM),
+    ("opcao.quality_high", opcao::QUALITY_HIGH),
+    ("campo.dead_zone", campo::DEAD_ZONE),
+    ("campo.look_ahead", campo::LOOK_AHEAD),
+    ("campo.bounds", campo::BOUNDS),
+    ("campo.look_at", campo::LOOK_AT),
+    ("campo.zoom", campo::ZOOM),
+    ("campo.priority", campo::PRIORITY),
+    ("campo.blend_time", campo::BLEND_TIME),
+    ("comp.camera_rail", comp::CAMERA_RAIL),
+    ("campo.points", campo::POINTS),
+    ("campo.duration", campo::DURATION),
+    ("campo.autoplay", campo::AUTOPLAY),
+    ("campo.camera_shake", campo::CAMERA_SHAKE),
+    ("campo.shake_strength", campo::SHAKE_STRENGTH),
+    ("campo.shake_time", campo::SHAKE_TIME),
+    ("comp.tween", comp::TWEEN),
+    ("campo.property", campo::PROPERTY),
+    ("opcao.prop_position", opcao::PROP_POSITION),
+    ("opcao.prop_rotation", opcao::PROP_ROTATION),
+    ("opcao.prop_scale", opcao::PROP_SCALE),
+    ("opcao.prop_color", opcao::PROP_COLOR),
+    ("opcao.prop_alpha", opcao::PROP_ALPHA),
+    ("opcao.prop_light", opcao::PROP_LIGHT),
+    ("campo.to_value", campo::TO_VALUE),
+    ("campo.ease", campo::EASE),
+    ("opcao.linear", opcao::LINEAR),
+    ("opcao.smooth", opcao::SMOOTH),
+    ("opcao.in", opcao::IN),
+    ("opcao.out", opcao::OUT),
+    ("opcao.back", opcao::BACK),
+    ("opcao.bounce", opcao::BOUNCE),
+    ("opcao.elastic", opcao::ELASTIC),
+    ("campo.delay", campo::DELAY),
+    ("campo.ping_pong", campo::PING_PONG),
+    ("comp.timeline", comp::TIMELINE),
+    ("timeline.titulo", timeline::TITULO),
+    ("timeline.nova", timeline::NOVA),
+    ("timeline.tocar", timeline::TOCAR),
+    ("timeline.pausar", timeline::PAUSAR),
+    ("timeline.marcar", timeline::MARCAR),
+    ("timeline.apagar_marca", timeline::APAGAR_MARCA),
+    ("timeline.vazia", timeline::VAZIA),
+    ("timeline.dica", timeline::DICA),
+    ("timeline.tempo", timeline::TEMPO),
+    ("opcao.fx_fogo", opcao::FX_FOGO),
+    ("opcao.fx_fumaca", opcao::FX_FUMACA),
+    ("opcao.fx_faisca", opcao::FX_FAISCA),
+    ("opcao.fx_poeira", opcao::FX_POEIRA),
+    ("opcao.fx_chuva", opcao::FX_CHUVA),
+    ("opcao.fx_explosao", opcao::FX_EXPLOSAO),
+    ("opcao.fx_agua", opcao::FX_AGUA),
+    ("campo.max_particles", campo::MAX_PARTICLES),
+    ("campo.burst", campo::BURST),
+    ("campo.color_end", campo::COLOR_END),
+    ("campo.hit_ground", campo::HIT_GROUND),
+    ("add.grupo.efeitos", add::GRUPO_EFEITOS),
+    ("add.fogo", add::FOGO),
+    ("add.fumaca", add::FUMACA),
+    ("add.chuva", add::CHUVA),
+    ("add.explosao", add::EXPLOSAO),
+    ("add.tocha", add::TOCHA),
+    ("add.trilho_camera", add::TRILHO_CAMERA),
+    ("insp.estilo.aplicar", insp::ESTILO_APLICAR),
+    ("insp.estilo.dica", insp::ESTILO_DICA),
+    ("cena.previa", cena::PREVIA),
+    ("cena.previa.dica", cena::PREVIA_DICA),
+    ("cmd.previa", cmd::PREVIA),
+    ("insp.custo", insp::CUSTO),
+    ("insp.custo.alto", insp::CUSTO_ALTO),
+    ("problema.particles_heavy", problema::PARTICLES_HEAVY),
+    ("conserto.particles_heavy", conserto::PARTICLES_HEAVY),
+    ("problema.rail_points", problema::RAIL_POINTS),
+    ("conserto.rail_points", conserto::RAIL_POINTS),
+    ("problema.tween_value", problema::TWEEN_VALUE),
+    ("conserto.tween_value", conserto::TWEEN_VALUE),
+    ("problema.visual_no_camera", problema::VISUAL_NO_CAMERA),
+    ("conserto.visual_no_camera", conserto::VISUAL_NO_CAMERA),
 ];
 
 

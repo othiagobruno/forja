@@ -1,6 +1,6 @@
 # Forja: catálogo de textos do editor (PT-BR)
 
-Versão 2.3, 16/12/2026 (recursos de jogo §20, sem aparelho real por enquanto; Brasa 2, editar jogando, ver no celular, serviços e assinatura) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparelho real por enquanto; Brasa 2, editar jogando, ver no celular, serviços e assinatura) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
 
 ## 0. Como usar
 
@@ -975,6 +975,160 @@ Códigos de `validate` já existentes para animação, mapa de blocos e caminhos
 | `conserto.translation_missing` | Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir. | |
 | `problema.translation_unknown_key` | {objeto} usa uma chave de tradução que não existe em nenhum idioma. | |
 | `conserto.translation_unknown_key` | Confira o nome da chave ou crie o texto em `idiomas/`. | |
+
+## 21. Efeitos de cena: luz, câmera, animação e partículas (`EFEITOS.md`)
+
+Tudo aqui é **proposta**: o esquema ainda não existe. A chave usa o nome provável do campo no esquema;
+quem implementar me avisa o nome real que eu troco (Júlio luz e visual, Renan câmera, Heitor animação,
+Sabrina partículas, Fernanda telas, Caio script). Rótulos com até 14 letras (regra 7). As curvas usam os
+nomes que a `script_api` já aceita (`linear`, `smooth`, `in`, `out`, `back`, `bounce`, `elastic`).
+
+### 21.1 Luz e céu (Júlio)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `campo.time_of_day` | Hora do dia | Sol e céu; 0 a 24; 18 = pôr do sol |
+| `campo.sky` | Tipo de céu | Configurações da cena |
+| `opcao.sky_color` | Cor lisa | céu de hoje, uma cor só |
+| `opcao.sky_atmosphere` | Atmosfera | céu de verdade que muda com a Hora do dia |
+| `campo.fog_start` | Névoa desde | metros; junto de Névoa até |
+| `campo.fog_color` | Cor da névoa | |
+| `campo.ambient_from_sky` | Luz do céu | a luz ambiente acompanha a cor do céu |
+| `campo.flicker` | Piscar | Luz |
+| `opcao.flicker_none` | Não pisca | |
+| `opcao.flicker_torch` | Tocha | tremido irregular, como fogo |
+| `opcao.flicker_pulse` | Pulsar | sobe e desce devagar |
+| `opcao.flicker_broken` | Falhando | lâmpada com defeito |
+| `campo.flicker_speed` | Ritmo | vezes por segundo |
+| `campo.flicker_amount` | Variação | 0 = parado, 1 = apaga de vez |
+
+### 21.2 Visual da câmera, o pós-processamento (Júlio)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `comp.visual` | Visual | perfil da câmera: cor, brilho e acabamento da imagem |
+| `campo.preset` | Estilo | Visual, Partículas e Animar; botão de preset |
+| `opcao.preset_dia` | Dia | |
+| `opcao.preset_por_do_sol` | Pôr do sol | |
+| `opcao.preset_noite` | Noite | |
+| `opcao.preset_retro` | Retrô | |
+| `opcao.preset_proprio` | Do meu jeito | aparece sozinho quando a pessoa muda um campo do estilo |
+| `campo.tonemapping` | Tons | como as cores fortes são suavizadas |
+| `campo.exposure` | Exposição | mais claro ou mais escuro |
+| `campo.bloom_intensity` | Força brilho | bloom; 0 = desligado |
+| `campo.bloom_threshold` | Limite brilho | o quanto algo precisa brilhar para espalhar luz |
+| `campo.saturation` | Saturação | 0 = preto e branco |
+| `campo.contrast` | Contraste | |
+| `campo.temperature` | Temperatura | negativo = frio (azul), positivo = quente (laranja) |
+| `campo.vignette` | Vinheta | bordas escuras |
+| `campo.chromatic_aberration` | Borda colorida | aberração cromática; efeito de lente velha |
+| `campo.depth_of_field` | Desfoque | o que está longe do foco fica borrado |
+| `campo.focus_distance` | Distância foco | metros da câmera |
+| `campo.quality` | Qualidade | todo efeito tem; no celular, o jogo pode baixar sozinho |
+| `opcao.quality_low` | Baixa | leve, para celular simples |
+| `opcao.quality_medium` | Média | |
+| `opcao.quality_high` | Alta | mais bonito, gasta mais |
+
+### 21.3 Câmera (Renan)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `campo.dead_zone` | Folga | Câmera; o jogador anda um pouco antes de a câmera mexer |
+| `campo.look_ahead` | Olhar à frente | a câmera adianta para onde o jogador vai |
+| `campo.bounds` | Limites | a câmera não sai desta caixa |
+| `campo.look_at` | Olhar para | objeto que a câmera mantém no centro |
+| `campo.zoom` | Zoom | 1 = normal |
+| `campo.priority` | Prioridade | com várias câmeras, a maior aparece |
+| `campo.blend_time` | Troca suave | segundos para passar de uma câmera para outra |
+| `comp.camera_rail` | Trilho câmera | passeio de abertura |
+| `campo.points` | Pontos | por onde a câmera passa |
+| `campo.duration` | Duração | segundos do começo ao fim |
+| `campo.autoplay` | Começa sozinho | ao abrir a cena |
+| `campo.camera_shake` | Tremida | prévia no inspetor; no jogo vem do script `shake` |
+| `campo.shake_strength` | Força | |
+| `campo.shake_time` | Tempo | segundos |
+
+### 21.4 Animação (Heitor)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `comp.tween` | Animar | movimento pronto sem script: moeda girando, porta abrindo |
+| `campo.property` | O que muda | |
+| `opcao.prop_position` | Posição | |
+| `opcao.prop_rotation` | Giro | |
+| `opcao.prop_scale` | Tamanho | |
+| `opcao.prop_color` | Cor | |
+| `opcao.prop_alpha` | Transparência | |
+| `opcao.prop_light` | Força da luz | |
+| `campo.to_value` | Valor final | |
+| `campo.ease` | Curva | |
+| `opcao.linear` | Constante | mesma velocidade do começo ao fim |
+| `opcao.smooth` | Suave | começa e termina devagar |
+| `opcao.in` | Sai devagar | |
+| `opcao.out` | Freia no fim | |
+| `opcao.back` | Passa e volta | passa um pouco do ponto |
+| `opcao.bounce` | Quicando | |
+| `opcao.elastic` | Elástico | |
+| `campo.delay` | Espera | segundos antes de começar |
+| `campo.ping_pong` | Vai e volta | |
+| `comp.timeline` | Linha do tempo | animação com marcas, salva na cena |
+| `timeline.titulo` | Linha do tempo | painel embaixo da aba Cena |
+| `timeline.nova` | Nova animação | |
+| `timeline.tocar` | Tocar | |
+| `timeline.pausar` | Pausar | |
+| `timeline.marcar` | Marcar | guarda como o objeto está neste segundo (keyframe) |
+| `timeline.apagar_marca` | Apagar marca | |
+| `timeline.vazia` | Nenhuma animação nesta cena. Selecione um objeto e clique em Nova animação. | |
+| `timeline.dica` | Mexa no objeto e clique em Marcar para guardar como ele está neste segundo. | |
+| `timeline.tempo` | {s} s | régua; decimal com vírgula (1,5 s) |
+
+### 21.5 Partículas e efeitos (Sabrina)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `opcao.fx_fogo` | Fogo | Estilo das Partículas |
+| `opcao.fx_fumaca` | Fumaça | |
+| `opcao.fx_faisca` | Faíscas | |
+| `opcao.fx_poeira` | Poeira | |
+| `opcao.fx_chuva` | Chuva | |
+| `opcao.fx_explosao` | Explosão | |
+| `opcao.fx_agua` | Água | respingo |
+| `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
+| `campo.burst` | Rajada | quantas saem de uma vez ao ligar |
+| `campo.color_end` | Cor final | a partícula muda de cor até sumir |
+| `campo.hit_ground` | Bate no chão | para no chão em vez de atravessar |
+| `add.grupo.efeitos` | Efeitos | Menu Adicionar |
+| `add.fogo` | Fogo | fire |
+| `add.fumaca` | Fumaça | smoke |
+| `add.chuva` | Chuva | rain |
+| `add.explosao` | Explosão | explosion |
+| `add.tocha` | Tocha | torch: fogo + luz piscando |
+| `add.trilho_camera` | Trilho de câmera | camera_rail |
+
+### 21.6 Editor: estilos, prévia e custo (Fernanda)
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `insp.estilo.aplicar` | Aplicar estilo | botão de preset |
+| `insp.estilo.dica` | Troca vários campos de uma vez. Dá para desfazer. | |
+| `cena.previa` | Prévia dos efeitos | botão na barra da aba Cena |
+| `cena.previa.dica` | Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve. | regra LEVE: começa desligada |
+| `cmd.previa` | Ligar ou desligar a prévia dos efeitos | paleta |
+| `insp.custo` | Custo: {ms} ms por quadro | rodapé do componente; decimal com vírgula |
+| `insp.custo.alto` | Pesado para o celular. Use Qualidade baixa ou diminua a quantidade. | quando passa do limite do BENCH |
+
+### 21.7 Problemas e como resolver
+
+| Chave | Texto | Obs. |
+|---|---|---|
+| `problema.particles_heavy` | {objeto} solta partículas demais para o celular. | aviso |
+| `conserto.particles_heavy` | Diminua Por segundo ou Limite, ou use Qualidade baixa. | |
+| `problema.rail_points` | {objeto} tem um Trilho câmera com menos de 2 pontos. | |
+| `conserto.rail_points` | Adicione pelo menos 2 pontos ao trilho. | |
+| `problema.tween_value` | {objeto} tem um valor inválido em Animar. | |
+| `conserto.tween_value` | Use Duração maior que zero e Espera de zero para cima. | |
+| `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
+| `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
