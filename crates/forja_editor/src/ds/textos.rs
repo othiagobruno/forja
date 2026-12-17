@@ -783,14 +783,6 @@ pub mod campo {
     pub const EMISSIVE_COLOR: Txt = Txt(["Cor do brilho", "Glow color"]);
     /// `campo.unlit`
     pub const UNLIT: Txt = Txt(["Sem luz", "Unlit"]);
-    /// `campo.parts`
-    pub const PARTS: Txt = Txt(["Cor por peça", "Part colors"]);
-    /// `campo.tint`
-    pub const TINT: Txt = Txt(["Insulfilm", "Window tint"]);
-    /// `campo.lights`
-    pub const LIGHTS: Txt = Txt(["Faróis acesos", "Lights on"]);
-    /// `campo.neon`
-    pub const NEON: Txt = Txt(["Neon", "Neon"]);
     /// `campo.material`
     pub const MATERIAL: Txt = Txt(["Material", "Material"]);
     /// `campo.animations_from`
@@ -1079,8 +1071,6 @@ pub mod comp {
     pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
     /// `comp.materials`
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
-    /// `comp.paint`
-    pub const PAINT: Txt = Txt(["Pintura", "Paint"]);
 }
 
 pub mod comum {
@@ -1247,8 +1237,6 @@ pub mod conserto {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
     /// `conserto.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["Mova os Materiais por parte para o objeto do modelo.", "Move the Materials by part to the model object."]);
-    /// `conserto.paint_no_model`
-    pub const PAINT_NO_MODEL: Txt = Txt(["Mova a Pintura para o objeto do modelo do carro.", "Move the Paint to the car model object."]);
 }
 
 pub mod console {
@@ -2119,8 +2107,6 @@ pub mod problema {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
     /// `problema.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["{objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Materials by part but no 3D Model or 3D Shape."]);
-    /// `problema.paint_no_model`
-    pub const PAINT_NO_MODEL: Txt = Txt(["{objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Paint but no 3D Model or 3D Shape."]);
 }
 
 pub mod problemas {
@@ -3549,15 +3535,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.unlit", campo::UNLIT),
     ("problema.materials_no_model", problema::MATERIALS_NO_MODEL),
     ("conserto.materials_no_model", conserto::MATERIALS_NO_MODEL),
-    ("comp.paint", comp::PAINT),
-    ("campo.parts", campo::PARTS),
-    ("campo.tint", campo::TINT),
-    ("campo.lights", campo::LIGHTS),
-    ("campo.neon", campo::NEON),
     ("campo.material", campo::MATERIAL),
     ("campo.animations_from", campo::ANIMATIONS_FROM),
-    ("problema.paint_no_model", problema::PAINT_NO_MODEL),
-    ("conserto.paint_no_model", conserto::PAINT_NO_MODEL),
 ];
 
 

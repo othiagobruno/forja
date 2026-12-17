@@ -94,7 +94,7 @@ próprio, textura e `texture_tile`. Valores iniciais (ajustar olhando no editor)
 | plastic | Plástico | #e84a4a | 0 | 0,4 | 0 | — | — |
 | rubber | Borracha | #222222 | 0 | 0,95 | 0 | — | — |
 | glass | Vidro | #cfe8ff59 | 0 | 0,05 | 0 | — | — |
-| neon | Neon | #39ff88 | 0 | 0,5 | 3 | — | — |
+| glow | Luminoso | #39ff88 | 0 | 0,5 | 3 | — | — |
 | grass | Grama | #ffffff | 0 | 0,9 | 0 | grass.png | 2 m |
 | dirt | Terra | #ffffff | 0 | 0,95 | 0 | dirt.png | 2 m |
 | sand | Areia | #ffffff | 0 | 0,9 | 0 | sand.png | 2 m |
@@ -116,7 +116,7 @@ próprio, textura e `texture_tile`. Valores iniciais (ajustar olhando no editor)
 - A biblioteca mora no editor: `crates/forja_editor/assets/materiais/` (`texturas/<nome>.png` e
   `miniaturas/<nome>.png`, com o nome da chave; já estão na main, veja o ORIGEM.md da pasta).
 - **Regra do `AGENTS.md` (usuário, 17/12): biblioteca pronta é DADO, não código.** Cada material é um
-  arquivo de preset (`<nome>.json`, no mesmo formato do material genérico do Júlio, TCR item 4:
+  arquivo de preset (`<nome>.json`, no mesmo formato do material genérico do Júlio, item 4:
   cor, metálico, aspereza, verniz, emissivo, tingido, textura, repetição), com o nome na tela em PT e EN
   dentro do próprio arquivo. A engine só lê o formato; nada de lista de materiais com nome no `forja_core`.
 - Ao escolher um material, o editor copia o preset para `materials/<nome>.json` do projeto e a textura

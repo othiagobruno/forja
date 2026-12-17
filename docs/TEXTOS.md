@@ -1128,7 +1128,7 @@ Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câm
 | `campo.dead_zone` | Folga | Câmera; o jogador anda um pouco antes de a câmera mexer |
 | `comp.camera_rig` | Câmera cinema | componente da câmera que segue, olha, treme e faz fade |
 | `campo.smooth` | Suavidade | segundos para a câmera alcançar o alvo; 0 = colada |
-| `campo.behind` | Atrás do alvo | câmera de perseguição: fica atrás e gira junto quando o alvo vira |
+| `campo.behind` | Atrás do alvo | câmera que segue o alvo: fica atrás e gira junto quando o alvo vira |
 | `campo.turn_smooth` | Curva suave | com Atrás do alvo: segundos para acompanhar a virada; maior = mais atraso na curva |
 | `campo.lean` | Inclinação | graus que a câmera tomba na curva, como num carro; 0 = sem balanço |
 | `campo.player_orbit` | Girar no dedo | o jogador gira a câmera em volta do alvo arrastando fora dos controles; pinça aproxima |
@@ -1165,7 +1165,7 @@ Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câm
 | `campo.idle_animation` | Anim. parado | Multidão |
 | `campo.duration` | Duração | segundos do começo ao fim |
 | `campo.autoplay` | Começa sozinho | ao abrir a cena |
-| `comp.camera_view` | Câmera na tela | câmera extra que desenha num quadro da tela: mapa visto de cima, retrovisor, foto de um objeto. Substitui o antigo `minimap` |
+| `comp.camera_view` | Câmera na tela | câmera extra que desenha num quadro da tela: mapa visto de cima, retrovisor, foto de um objeto |
 | `campo.follow_offset` | Afastamento | onde a câmera fica em relação ao objeto que segue, em metros |
 | `campo.follow_turn` | Gira junto | a câmera vira quando o objeto que ela segue vira |
 | `campo.round` | Redonda | quadro em círculo em vez de retângulo |
@@ -1362,7 +1362,7 @@ Textos em PT e EN desde o começo (pedido do Rodrigo). Só nomes genéricos (`AG
 
 ### 23.1 Materiais por parte (Júlio; esquema `materials`, `MaterialSpec`, item 4)
 
-Regra do `AGENTS.md`: peça genérica, sem nome de carro. `color`, `metallic`, `roughness`, `emissive`, `texture` e
+Regra do `AGENTS.md`: peça genérica. `color`, `metallic`, `roughness`, `emissive`, `texture` e
 `opacity` (Transparência) já existem e valem aqui.
 
 | Chave | Texto | Obs. |
@@ -1375,20 +1375,12 @@ Regra do `AGENTS.md`: peça genérica, sem nome de carro. `color`, `metallic`, `
 | `problema.materials_no_model` | {objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D. | |
 | `conserto.materials_no_model` | Mova os Materiais por parte para o objeto do modelo. | |
 
-Saem quando o `paint` sair da engine (commit do Júlio): `comp.paint`, `campo.parts`, `campo.tint`, `campo.lights`,
-`campo.neon`, `problema.paint_no_model`, `conserto.paint_no_model`.
+Outros campos de modelo:
 
 | Chave | Texto | Obs. |
 |---|---|---|
-| `comp.paint` | Pintura | sai com o commit do Júlio |
-| `campo.parts` | Cor por peça | sai com o commit do Júlio |
-| `campo.tint` | Insulfilm | sai com o commit do Júlio |
-| `campo.lights` | Faróis acesos | sai com o commit do Júlio |
-| `campo.neon` | Neon | sai com o commit do Júlio |
 | `campo.material` | Material | etiqueta do material pronto no mesh (fica escondida; a galeria mostra) |
 | `campo.animations_from` | Animações de | outros .glb só com animações que tocam neste modelo |
-| `problema.paint_no_model` | {objeto} tem Pintura, mas não tem Modelo 3D nem Forma 3D. | sai com o commit do Júlio |
-| `conserto.paint_no_model` | Mova a Pintura para o objeto do modelo do carro. | sai com o commit do Júlio |
 
 ## 17. O que muda em relação a hoje (resumo para a revisão)
 
