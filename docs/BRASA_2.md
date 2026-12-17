@@ -29,6 +29,19 @@ Este documento **substitui** o que conflitar em `DESIGN_SYSTEM.md` 1.1.
 - Toolbar de 44 px, fundo `bg.sidebar`, arrastável para mover a janela (área vazia).
 - Barra de status de 24 px no rodapé, fundo `bg.sidebar`.
 
+### 2.2a Cor de destaque: AZUL (decisão do usuário, 16/12/2026)
+O acento deixa de ser laranja. Vale para tudo que dizia "acento"/"Brasa" neste documento.
+| Token | Antes | Agora | Uso |
+|---|---|---|---|
+| `accent` | `#FF7A3D` | `#2F6FEB` | botão primário, foco, barra de seleção, progresso (texto branco em cima: 4,7:1) |
+| `accent.hover` | `#FF8F5C` | `#3F7DF0` | |
+| `accent.text` | - | `#6CA0FF` | texto e ícone no acento sobre fundo escuro (links, aba ativa) |
+| `accent.muted` | laranja 16% | azul 18% | fundo de seleção e chips |
+| `on.accent` | `#140A04` | `#FFFFFF` | texto sobre o botão primário |
+| `focus.ring` | laranja | `#6CA0FF`, 2 px, afastado 2 px | |
+| `info` | `#5B9BFF` | `#38BDF8` | para não confundir com o acento |
+`warning` (`#E5A84B`) continua laranja-amarelo para avisos; `ai` continua lilás; eixos X/Y/Z não mudam.
+
 ### 2.2 Cores (troca em relação à 1.1)
 | Token | 1.1 | 2.0 | Motivo |
 |---|---|---|---|
