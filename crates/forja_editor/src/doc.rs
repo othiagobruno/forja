@@ -199,7 +199,7 @@ impl Ed {
         if show { self.acts.push(Act::Show); }
     }
     /// Traz agora o que a IA gravou e o poll() ainda nao viu. Salvar sem isto apagaria o trabalho dela.
-    fn catch_up(&mut self) -> bool {
+    pub fn catch_up(&mut self) -> bool {
         let Some(d) = &mut self.doc else { return false };
         let mut notes = vec![];
         let show = d.absorb(&mut notes);
@@ -338,19 +338,26 @@ impl Doc {
     fn absorb(&mut self, notes: &mut Vec<(Level, String)>) -> bool {
         let Ok(text) = std::fs::read_to_string(ops::scene_path(&self.root, &self.name).unwrap()) else { return false };
         if text == self.disk { return false; }
-        self.disk = text.clone();
+        // Sem ler a cena, o texto continua "nao visto": o save() se recusa a gravar por cima dele.
         let s = match serde_json::from_str::<Scene>(&text) {
             Ok(s) => s,
-            Err(e) => { notes.push((Level::Error, format!("A cena no disco tem um erro e nao foi carregada: {e}"))); return false; }
+            Err(e) => { notes.push((Level::Error, format!("A cena no disco tem um erro e nao foi carregada: {e}{}", if e.to_string().contains("unknown field") { ". O editor pode estar mais velho que a cena: feche e abra de novo." } else { "" }))); return false; }
         };
+        self.disk = text.clone();
         let before = self.base.as_ref().map_or(&self.scene, |b| &b.0);
         // So o texto mudou (espacos, ordem das chaves): nada para mostrar nem desfazer.
         let Some(delta) = Delta::new(before, &s) else { return false };
         let diff = delta.forward(&s);
         for i in diff.add.iter().chain(&diff.change) { self.flash.insert(i.clone(), Instant::now()); }
         notes.push((Level::Ai, format!("Cena alterada por fora: {}", diff.text("criou"))));
-        match &mut self.base {
-            Some(b) => { self.scene = forja_core::merge::scenes(&b.0, &self.scene, &s); b.0 = s; }
+        match self.base.as_ref().map(|b| forja_core::merge::try_scenes(&b.0, &self.scene, &s)) {
+            Some(Some(m)) => { self.scene = m; if let Some(b) = &mut self.base { b.0 = s; } }
+            // As duas mudancas nao cabem juntas: fica a do disco, e a da pessoa vai para uma copia (nada se perde).
+            Some(None) => {
+                match self.keep_copy() { Ok(p) => notes.push((Level::Warn, format!("A cena mudou por fora enquanto você editava, e as duas mudanças não cabem juntas. Fiquei com a do disco; a sua está em {p}."))), Err(e) => notes.push((Level::Error, e)) }
+                self.scene = s.clone();
+                if let Some(b) = &mut self.base { b.0 = s; }
+            }
             None => self.scene = s,
         }
         self.push(Some(delta), vec![]);
@@ -400,10 +407,23 @@ impl Doc {
     fn save(&mut self) -> Result<(), String> {
         // Guarda o que gravou, sem reler: uma mudanca da IA logo depois continua visivel para o absorb().
         let text = text_of(&self.scene);
-        ops::write(&ops::scene_path(&self.root, &self.name)?, &text)?;
+        let path = ops::scene_path(&self.root, &self.name)?;
+        // O disco mudou e o editor nao conseguiu ler nem juntar (cena com erro ou de um editor mais novo):
+        // nao grava por cima. A versao da tela vai para uma copia.
+        if std::fs::read_to_string(&path).is_ok_and(|now| now != self.disk) {
+            let p = self.keep_copy()?;
+            return Err(format!("A cena \"{}\" mudou no disco e o editor não conseguiu juntar com a sua mudança. Não gravei por cima; a sua versão está em {p}.", self.name));
+        }
+        ops::write(&path, &text)?;
         self.disk = text;
         self.recheck();
         Ok(())
+    }
+    /// Copia da cena da tela, para nao perder a mudanca da pessoa num conflito com o disco.
+    fn keep_copy(&self) -> Result<String, String> {
+        let p = self.root.join(".forja/conflitos").join(format!("{}.editor.scene.json", self.name));
+        ops::write(&p, &text_of(&self.scene))?;
+        Ok(p.strip_prefix(&self.root).unwrap_or(&p).display().to_string())
     }
     pub fn free_id(&self, base: &str) -> String {
         let base = base.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('_');
@@ -571,6 +591,48 @@ mod tests {
         ed.step(false);
         ed.step(false);
         assert_eq!(see(&ed), (3.0, true));
+    }
+    /// Jogar (commit forcado) sem edicao propria pendente: a cena mudada no disco fica, nada volta a versao velha.
+    #[test]
+    fn play_keeps_newer_disk_scene() {
+        let mut ed = open("jogar-disco");
+        ai(&ed, serde_json::json!({"id": "camera", "components": {"camera": {"fov": 60.0, "follow_speed": 5.0}}}));
+        ed.commit(true);
+        ed.catch_up();
+        let cam = |s: &Scene| s.objects.iter().find(|o| o.id == "camera").and_then(|o| o.components.camera.as_ref()).map(|c| (c.fov, c.follow_speed));
+        assert_eq!(cam(&disk(&ed)), Some((60.0, 5.0)));
+        assert_eq!(cam(&ed.doc.as_ref().unwrap().scene), Some((60.0, 5.0)), "o Jogar usa a cena nova");
+    }
+    /// A cena no disco veio de um editor mais novo (campo que este nao conhece) e a pessoa tinha uma mudanca:
+    /// Jogar nao grava a versao velha por cima, e a mudanca da pessoa vai para uma copia.
+    #[test]
+    fn play_never_overwrites_a_scene_it_cannot_read() {
+        let mut ed = open("jogar-novo");
+        drag(&mut ed, 3.0);
+        let path = ed.doc.as_ref().unwrap().root.join("scenes/main.scene.json");
+        let newer = std::fs::read_to_string(&path).unwrap().replacen("\"follow_speed\"", "\"campo_novo\": 1, \"follow_speed\"", 1);
+        let newer = if newer.contains("campo_novo") { newer } else { newer.replacen("\"objects\": [", "\"objects\": [{\"id\": \"x\", \"campo_novo\": 1},", 1) };
+        std::fs::write(&path, &newer).unwrap();
+        ed.commit(true);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), newer, "o disco ficou como a IA deixou");
+        let copy = ed.doc.as_ref().unwrap().root.join(".forja/conflitos/main.editor.scene.json");
+        let mine: Scene = serde_json::from_str(&std::fs::read_to_string(copy).unwrap()).unwrap();
+        assert_eq!(mine.objects.iter().find(|o| o.id == "ground").unwrap().position[0], 3.0, "a mudanca da pessoa nao se perdeu");
+        assert!(ed.log.iter().any(|(l, m)| *l == Level::Error && m.contains("Não gravei por cima")));
+    }
+    /// Edicao dos dois lados no mesmo objeto (a pessoa mexeu na camera, a IA tambem): as duas ficam.
+    #[test]
+    fn play_keeps_both_sides_on_the_same_object() {
+        let mut ed = open("jogar-dois");
+        ai(&ed, serde_json::json!({"id": "camera", "components": {"camera": {"fov": 90.0}}}));
+        ed.poll();
+        ed.edit(|s| s.objects.iter_mut().find(|o| o.id == "camera").unwrap().position[1] = 7.0);
+        ai(&ed, serde_json::json!({"id": "camera", "components": {"camera": {"fov": 60.0, "follow_speed": 5.0}}}));
+        ed.commit(true);
+        let s = disk(&ed);
+        let c = s.objects.iter().find(|o| o.id == "camera").unwrap();
+        assert_eq!(c.position[1], 7.0, "a edicao da pessoa ficou");
+        assert_eq!(c.components.camera.as_ref().map(|c| (c.fov, c.follow_speed)), Some((60.0, 5.0)), "a da IA tambem");
     }
     #[test]
     fn undo_does_not_erase_unseen_ai_change() {

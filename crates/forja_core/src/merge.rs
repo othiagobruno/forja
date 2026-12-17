@@ -4,14 +4,18 @@ use serde_json::{Map, Value};
 
 /// `base` e a cena de onde as duas partiram. Campo mudado so por um lado fica com a mudanca dele;
 /// mudado pelos dois, vale `mine`. Um objeto removido so continua se o outro lado mexeu nele.
-pub fn scenes(base: &Scene, mine: &Scene, theirs: &Scene) -> Scene {
+pub fn scenes(base: &Scene, mine: &Scene, theirs: &Scene) -> Scene { try_scenes(base, mine, theirs).unwrap_or_else(|| mine.clone()) }
+
+/// Como `scenes`, mas devolve None quando a mistura nao forma uma cena valida (o editor guarda uma copia
+/// da versao da pessoa e fica com a do disco, em vez de gravar a da pessoa por cima).
+pub fn try_scenes(base: &Scene, mine: &Scene, theirs: &Scene) -> Option<Scene> {
     let obj = |s: &Scene| -> Map<String, Value> { s.objects.iter().map(|o| (o.id.clone(), serde_json::to_value(o).unwrap())).collect() };
     let set = |s: &Scene| serde_json::to_value(&s.settings).unwrap();
     let settings = value(&set(base), &set(mine), &set(theirs));
     let objects = value(&obj(base).into(), &obj(mine).into(), &obj(theirs).into());
     // Os dois lados sao validos, mas a mistura pode nao ser; ai vale a da pessoa.
     let list: Vec<Value> = objects.as_object().unwrap().values().cloned().collect();
-    serde_json::from_value(serde_json::json!({"settings": settings, "objects": list})).unwrap_or_else(|_| mine.clone())
+    serde_json::from_value(serde_json::json!({"settings": settings, "objects": list})).ok()
 }
 
 fn value(base: &Value, mine: &Value, theirs: &Value) -> Value {

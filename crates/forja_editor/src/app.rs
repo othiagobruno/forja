@@ -76,6 +76,8 @@ pub fn work(world: &mut World) {
                 // Joga a versao que esta na tela: scripts abertos sao salvos antes.
                 save_all(&mut ed);
                 ed.commit(true);
+                // Joga a cena do disco se ela mudou por fora e o poll() ainda nao trouxe.
+                ed.catch_up();
                 let Some(d) = &ed.doc else { continue };
                 let bad = d.issues.iter().filter(|i| i.level == "error").count();
                 if bad > 0 { ed.problems = true; ed.say(Level::Error, format!("Corrija {bad} problema(s) antes de jogar")); continue; }

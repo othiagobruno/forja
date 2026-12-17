@@ -369,7 +369,10 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
             let on = v.get(name).is_some_and(|x| !x.is_null());
             if name == "map" { map_size(ui, v); return; }
             if name == "animation" { changed |= clips(ui, v, owner, f); return; }
-            if optional {
+            // Texto opcional (alvo, acao, id): sem chave; vazio e "sem valor" e sai do arquivo. Gravar "" quebrava
+            // a validacao (missing_target) e o jogo nem rodava.
+            let text_opt = optional && kind(s) == "string" && s["enum"].is_null() && s["oneOf"].is_null() && !(name.ends_with("color") || name.starts_with("color_"));
+            if optional && !text_opt {
                 let mut b = on;
                 if ui.add(Switch::new(&mut b, t)).changed() {
                     changed = true;
@@ -378,10 +381,22 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
                 if !b { return; }
             }
             let mut x = v.get(name).filter(|x| !x.is_null()).cloned().unwrap_or(default);
-            if field(ui, s, &mut x, name, owner, help, f) { v.insert(name.clone(), x); changed = true; }
+            if field(ui, s, &mut x, name, owner, help, f) {
+                if text_opt && x.as_str().is_some_and(|t| t.trim().is_empty()) { v.shift_remove(name); } else { v.insert(name.clone(), x); }
+                changed = true;
+            }
         });
     }
+    if changed { drop_empty_text(root, schema, v); }
     changed
+}
+/// Campo opcional de texto vazio ("") sai do componente: no JSON, vazio e "sem valor" (None). Vale para os
+/// alvos (follow, look_at, focus, look_action...); o validate recusa "" (missing_target).
+fn drop_empty_text(root: &Value, schema: &Value, v: &mut Map<String, Value>) {
+    for (name, prop) in schema["properties"].as_object().into_iter().flatten() {
+        let (s, optional) = resolve(root, prop);
+        if optional && kind(s) == "string" && v.get(name).and_then(Value::as_str).is_some_and(|t| t.trim().is_empty()) { v.shift_remove(name); }
+    }
 }
 /// O mapa de blocos se pinta na cena; aqui aparece so o tamanho.
 fn map_size(ui: &mut Ui, v: &Map<String, Value>) {
@@ -489,7 +504,7 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
             let exts: &[&str] = match (owner, name) {
                 ("script", "path") => &["rhai"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") => &["png", "jpg", "jpeg"], _ => &[],
             };
-            let objects = matches!(name, "follow" | "object" | "to");
+            let objects = matches!(name, "follow" | "object" | "to" | "look_at" | "focus");
             if objects || !exts.is_empty() {
                 use crate::ds::textos::{comum, hier, insp};
                 let mut cur = x.as_str().unwrap_or("").to_string();
@@ -654,6 +669,24 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     }
     ed.acts.extend(nudges);
     if let Some(n) = rename && let Err(e) = rename_object(ed, &o.id, &n) { ed.say(Level::Error, e); }
+}
+
+#[cfg(test)]
+mod empty_targets {
+    use super::*;
+    /// Alvo vazio no inspetor sai do JSON (None), em vez de gravar "" e quebrar a validacao.
+    #[test]
+    fn empty_target_leaves_the_json() {
+        let s = &SCHEMA["properties"]["camera_rig"];
+        let (s, _) = resolve(&SCHEMA, s);
+        let mut v = json!({"follow": "carro", "look_at": "", "look_action": " ", "focus": ""}).as_object().unwrap().clone();
+        drop_empty_text(&SCHEMA, s, &mut v);
+        assert_eq!(Value::Object(v), json!({"follow": "carro"}));
+        let (cam, _) = resolve(&SCHEMA, &SCHEMA["properties"]["camera"]);
+        let mut c = json!({"follow": "", "fov": 70.0}).as_object().unwrap().clone();
+        drop_empty_text(&SCHEMA, cam, &mut c);
+        assert_eq!(Value::Object(c), json!({"fov": 70.0}));
+    }
 }
 
 #[cfg(test)]
