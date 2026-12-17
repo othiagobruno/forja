@@ -26,6 +26,7 @@
       "components": {
         "camera": {
           "fov": 60.0,
+          "follow": "",
           "follow_speed": 8.0
         },
         "visual": {
@@ -28675,6 +28676,60 @@
           "path": "sounds/motor.wav",
           "volume": 0.28,
           "looped": true
+        }
+      }
+    },
+    {
+      "id": "volante",
+      "components": {
+        "joystick": {
+          "action": "dirigir",
+          "anchor": "bottom_left",
+          "offset": [
+            22.0,
+            -18.0
+          ],
+          "size": 130.0
+        }
+      }
+    },
+    {
+      "id": "freio",
+      "components": {
+        "button": {
+          "action": "freio",
+          "label": "Freio",
+          "anchor": "bottom_right",
+          "offset": [
+            -24.0,
+            -26.0
+          ],
+          "size": [
+            96.0,
+            96.0
+          ],
+          "color": "#c0392bcc",
+          "key": "Space"
+        }
+      }
+    },
+    {
+      "id": "som",
+      "components": {
+        "button": {
+          "action": "som",
+          "label": "Som: ligado",
+          "anchor": "top_right",
+          "offset": [
+            -16.0,
+            16.0
+          ],
+          "size": [
+            130.0,
+            44.0
+          ],
+          "color": "#000000aa",
+          "key": "KeyM"
         }
       }
     }
