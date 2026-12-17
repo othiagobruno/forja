@@ -1,7 +1,7 @@
 //! Roteiro de teste do proprio app, com fotos da janela.
 //!
 //! `FORJA_EDITOR_TEST=pasta forja_editor testes/basico` roda e grava as fotos e `manifest.json` em `pasta`.
-//! `FORJA_EDITOR_SUITE=fluxo,telas,codigo,ia,build` escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
+//! `FORJA_EDITOR_SUITE=fluxo,telas,montar,codigo,ia,build` escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
 //! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de teste (testes/basico).
 //!
 //! Cada passo espera uma condicao, com tempo maximo, em vez de um horario: o teste nao depende
@@ -623,6 +623,85 @@ fn build_android() -> Vec<Step> {
     v
 }
 
+/// Montar a tela arrastando, na janela de verdade: o motor desenha o botao onde a conta do editor diz; arrastar o
+/// botao ate o meio de baixo grava anchor bottom e offset 0 (encaixe), com um passo de desfazer, e desfazer volta.
+fn montar() -> Vec<Step> {
+    use std::sync::{Arc, Mutex};
+    let jump = |ed: &Ed| -> Option<Value> { let o = ed.doc.as_ref()?.scene.objects.iter().find(|o| o.id == "jump")?; serde_json::to_value(&o.components).ok().map(|c| c["button"].clone()) };
+    let caixas = |w: &mut World| { let mut q = w.query_filtered::<&mut bevy_egui::EguiContext, With<PrimaryEguiContext>>(); q.iter_mut(w).next().and_then(|mut c| crate::panels::telas::caixas(c.get_mut())) };
+    let ponto: Arc<Mutex<(egui::Pos2, egui::Pos2, usize)>> = Default::default();
+    let mut v = vec![act("aba jogo parada", |ed, _| { ed.tab = Tab::Game; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; Ok(()) }), settle(30)];
+    let p = ponto.clone();
+    v.push(step("o motor desenhou os itens", 10.0, move |w, _| {
+        redraw(w);
+        let Some((tela, cx)) = caixas(w) else { return Ok(false) };
+        let get = |id: &str| cx.iter().find(|x| x.0 == id).map(|x| x.1);
+        let (Some(b), Some(_score)) = (get("jump"), get("score")) else { return Ok(false) };
+        check(tela.contains_rect(b) && b.width() > 10.0, || format!("botao fora da tela: {b:?} em {tela:?}"))?;
+        let steps = w.resource::<Ed>().steps();
+        *p.lock().unwrap() = (b.center(), egui::pos2(tela.center().x, b.center().y), steps);
+        Ok(true)
+    }));
+    // A primeira foto da janela pode sair preta no Mac: esta e a do antes, a do arrasto vem depois.
+    v.extend(shot("39-montar-antes"));
+    let p = ponto.clone();
+    v.push(step("apertar e arrastar o botao", 1.0, move |w, _| {
+        let (de, ate, _) = *p.lock().unwrap();
+        let ctx = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("sem contexto do egui")?;
+        let mut evs = vec![egui::Event::PointerMoved(de), egui::Event::PointerButton { pos: de, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }];
+        for k in [0.1, 0.4, 0.8, 1.0] { evs.push(egui::Event::PointerMoved(de + (ate - de) * k)); }
+        // Um evento por quadro, como a mao: o egui ve o arrasto comecar e andar.
+        let mut todos = evs.into_iter();
+        let e = todos.next().unwrap();
+        w.write_message(EguiInputEvent { context: ctx, event: e });
+        w.insert_resource(Pendentes(todos.collect(), ctx));
+        redraw(w);
+        Ok(true)
+    }));
+    v.push(step("arrastando", 30.0, |w, _| {
+        redraw(w);
+        let Some(mut pend) = w.remove_resource::<Pendentes>() else { return Ok(true) };
+        if pend.0.is_empty() { return Ok(true); }
+        let e = pend.0.remove(0);
+        w.write_message(EguiInputEvent { context: pend.1, event: e });
+        w.insert_resource(pend);
+        Ok(false)
+    }));
+    v.push(settle(6));
+    v.extend(shot("40-montar-arrastando"));
+    let p = ponto.clone();
+    v.push(step("soltar", 1.0, move |w, _| {
+        let (_, ate, _) = *p.lock().unwrap();
+        let ctx = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("sem contexto do egui")?;
+        w.write_message(EguiInputEvent { context: ctx, event: egui::Event::PointerButton { pos: ate, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() } });
+        Ok(true)
+    }));
+    v.push(settle(6));
+    let p = ponto.clone();
+    v.push(step("gravou bottom com offset 0, um passo so", 3.0, move |w, c| {
+        redraw(w);
+        let ed = w.resource::<Ed>();
+        let b = jump(ed).ok_or("sem o botao jump")?;
+        if b["anchor"] != "bottom" { return Ok(false); }
+        check(b["offset"][0] == 0.0, || format!("offset {}", b["offset"]))?;
+        check(ed.selected.as_deref() == Some("jump"), || format!("selecionado {:?}", ed.selected))?;
+        let antes = p.lock().unwrap().2;
+        check(ed.steps() == antes + 1, || format!("{} passos de desfazer, esperava {}", ed.steps(), antes + 1))?;
+        let disco = on_disk(&c.root);
+        let d = disco.objects.iter().find(|o| o.id == "jump").and_then(|o| serde_json::to_value(&o.components).ok()).ok_or("jump no disco")?;
+        check(d["button"]["anchor"] == "bottom", || format!("disco: {}", d["button"]))?;
+        Ok(true)
+    }));
+    v.extend(shot("41-montar-solto"));
+    v.push(act("desfazer o arrasto", |ed, _| { ed.step(true); Ok(()) }));
+    v.push(until("o botao voltou", 3.0, move |ed, _| jump(ed).is_some_and(|b| b["anchor"] == "bottom_right" && b["offset"] == json!([-24.0, -26.0]))));
+    v.push(act("sem erros no log", |ed, _| check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))));
+    v
+}
+/// Eventos que faltam mandar, um por quadro.
+#[derive(Resource)]
+struct Pendentes(Vec<egui::Event>, Entity);
+
 fn inicio() -> Vec<Step> {
     let mut v = vec![act("tela inicial", |ed, _| { ed.doc = None; ed.code.clear(); ed.selected = None; Ok(()) })];
     v.extend(shot("00-inicio"));
@@ -639,6 +718,7 @@ fn plan() -> Vec<Step> {
     v.extend(open_copy());
     if has("fluxo") { v.extend(fluxo()); }
     if has("telas") { v.extend(telas()); }
+    if has("montar") { v.extend(montar()); }
     if has("codigo") { v.extend(codigo()); }
     if has("ia") { v.extend(ia()); }
     if suite.split(',').any(|x| x.trim() == "bench") { v.extend(bench()); }
