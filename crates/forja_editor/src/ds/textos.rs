@@ -388,6 +388,14 @@ pub mod campo {
     pub const BREAK_FORCE: &str = "Força para quebrar";
     /// `campo.collide`
     pub const COLLIDE: &str = "Batem entre si";
+    /// `campo.width_end`
+    pub const WIDTH_END: &str = "Largura final";
+    /// `campo.flat`
+    pub const FLAT: &str = "Deitado no chão";
+    /// `campo.on`
+    pub const ON: &str = "Começa ligado";
+    /// `campo.fit`
+    pub const FIT: &str = "Seguir o modelo";
 }
 
 pub mod cena {
@@ -536,6 +544,8 @@ pub mod comp {
     pub const AUDIO: &str = "Som";
     /// `comp.particles`
     pub const PARTICLES: &str = "Partículas";
+    /// `comp.trail`
+    pub const TRAIL: &str = "Rastro";
     /// `comp.text`
     pub const TEXT: &str = "Texto na tela";
     /// `comp.button`
@@ -633,7 +643,7 @@ pub mod conserto {
     /// `conserto.missing_joint_target`
     pub const MISSING_JOINT_TARGET: &str = "Escolha outro objeto em Preso em, ou deixe vazio para prender no mundo.";
     /// `conserto.joint_target_body`
-    pub const JOINT_TARGET_BODY: &str = "Adicione Corpo físico em \"{alvo}\" (Parado, se ele não se mexe).";
+    pub const JOINT_TARGET_BODY: &str = "Adicione Corpo físico no outro objeto (Parado, se ele não se mexe).";
     /// `conserto.joint_static`
     pub const JOINT_STATIC: &str = "Deixe pelo menos um dos dois como Cai e colide.";
     /// `conserto.joint_axis`
@@ -654,6 +664,12 @@ pub mod conserto {
     pub const MISSING_WHEEL: &str = "Crie a roda dentro do carro na Hierarquia.";
     /// `conserto.wheel_parent`
     pub const WHEEL_PARENT: &str = "Arraste a roda para dentro do carro na Hierarquia.";
+    /// `conserto.fit_without_model`
+    pub const FIT_WITHOUT_MODEL: &str = "Desligue Seguir o modelo ou adicione um Modelo 3D.";
+    /// `conserto.exact_dynamic`
+    pub const EXACT_DYNAMIC: &str = "Use \"Contorno simples\" ou uma forma simples na Colisão.";
+    /// `conserto.trail_value`
+    pub const TRAIL_VALUE: &str = "Use duração e largura maiores que zero, e largura final sem número negativo.";
     /// `conserto.wheel_collider`
     pub const WHEEL_COLLIDER: &str = "Remova o componente Colisão da roda.";
     /// `conserto.desconhecido`
@@ -933,6 +949,10 @@ pub mod opcao {
     pub const ROPE: &str = "Corda";
     /// `opcao.spring`
     pub const SPRING: &str = "Mola";
+    /// `opcao.hull`
+    pub const HULL: &str = "Contorno simples";
+    /// `opcao.exact`
+    pub const EXACT: &str = "Cada detalhe";
     /// `opcao.directional`
     pub const DIRECTIONAL: &str = "Sol";
     /// `opcao.point`
@@ -1057,7 +1077,7 @@ pub mod problema {
     /// `problema.nested_body`
     pub const NESTED_BODY: &str = "\"{objeto}\" cai e colide, mas está dentro de outro objeto.";
     /// `problema.missing_target`
-    pub const MISSING_TARGET: &str = "A câmera segue \"{alvo}\", que não existe.";
+    pub const MISSING_TARGET: &str = "A câmera \"{objeto}\" segue um objeto que não existe.";
     /// `problema.no_camera`
     pub const NO_CAMERA: &str = "A cena não tem câmera.";
     /// `problema.many_cameras`
@@ -1071,9 +1091,9 @@ pub mod problema {
     /// `problema.joint_self`
     pub const JOINT_SELF: &str = "A junta de \"{objeto}\" está presa nele mesmo.";
     /// `problema.missing_joint_target`
-    pub const MISSING_JOINT_TARGET: &str = "A junta de \"{objeto}\" está presa em \"{alvo}\", que não existe.";
+    pub const MISSING_JOINT_TARGET: &str = "A junta de \"{objeto}\" está presa num objeto que não existe.";
     /// `problema.joint_target_body`
-    pub const JOINT_TARGET_BODY: &str = "A junta de \"{objeto}\" está presa em \"{alvo}\", que não tem corpo físico.";
+    pub const JOINT_TARGET_BODY: &str = "A junta de \"{objeto}\" está presa num objeto sem corpo físico.";
     /// `problema.joint_static`
     pub const JOINT_STATIC: &str = "Nenhum dos dois lados da junta de \"{objeto}\" se mexe.";
     /// `problema.joint_axis`
@@ -1091,9 +1111,15 @@ pub mod problema {
     /// `problema.vehicle_value`
     pub const VEHICLE_VALUE: &str = "Há um valor inválido no carro \"{objeto}\".";
     /// `problema.missing_wheel`
-    pub const MISSING_WHEEL: &str = "A roda \"{roda}\" do carro \"{objeto}\" não existe.";
+    pub const MISSING_WHEEL: &str = "Uma das rodas do carro \"{objeto}\" não existe.";
     /// `problema.wheel_parent`
-    pub const WHEEL_PARENT: &str = "A roda \"{roda}\" não está dentro do carro \"{objeto}\".";
+    pub const WHEEL_PARENT: &str = "Uma das rodas não está dentro do carro \"{objeto}\".";
+    /// `problema.fit_without_model`
+    pub const FIT_WITHOUT_MODEL: &str = "\"{objeto}\" usa Seguir o modelo, mas não tem Modelo 3D.";
+    /// `problema.exact_dynamic`
+    pub const EXACT_DYNAMIC: &str = "A colisão \"Cada detalhe\" não funciona em \"{objeto}\", que cai e colide.";
+    /// `problema.trail_value`
+    pub const TRAIL_VALUE: &str = "Há um valor inválido no rastro de \"{objeto}\".";
     /// `problema.wheel_collider`
     pub const WHEEL_COLLIDER: &str = "A roda \"{objeto}\" tem colisão e atrapalha a suspensão.";
     /// `problema.desconhecido`
@@ -1338,6 +1364,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("comp.script", comp::SCRIPT),
     ("comp.audio", comp::AUDIO),
     ("comp.particles", comp::PARTICLES),
+    ("comp.trail", comp::TRAIL),
     ("comp.text", comp::TEXT),
     ("comp.button", comp::BUTTON),
     ("comp.joystick", comp::JOYSTICK),
@@ -1423,6 +1450,10 @@ pub const TODOS: &[(&str, &str)] = &[
     ("campo.spring_damping", campo::SPRING_DAMPING),
     ("campo.break_force", campo::BREAK_FORCE),
     ("campo.collide", campo::COLLIDE),
+    ("campo.width_end", campo::WIDTH_END),
+    ("campo.flat", campo::FLAT),
+    ("campo.on", campo::ON),
+    ("campo.fit", campo::FIT),
     ("opcao.box", opcao::BOX),
     ("opcao.sphere", opcao::SPHERE),
     ("opcao.capsule", opcao::CAPSULE),
@@ -1435,6 +1466,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.slider", opcao::SLIDER),
     ("opcao.rope", opcao::ROPE),
     ("opcao.spring", opcao::SPRING),
+    ("opcao.hull", opcao::HULL),
+    ("opcao.exact", opcao::EXACT),
     ("opcao.directional", opcao::DIRECTIONAL),
     ("opcao.point", opcao::POINT),
     ("opcao.spot", opcao::SPOT),
@@ -1638,6 +1671,9 @@ pub const TODOS: &[(&str, &str)] = &[
     ("problema.vehicle_value", problema::VEHICLE_VALUE),
     ("problema.missing_wheel", problema::MISSING_WHEEL),
     ("problema.wheel_parent", problema::WHEEL_PARENT),
+    ("problema.fit_without_model", problema::FIT_WITHOUT_MODEL),
+    ("problema.exact_dynamic", problema::EXACT_DYNAMIC),
+    ("problema.trail_value", problema::TRAIL_VALUE),
     ("problema.wheel_collider", problema::WHEEL_COLLIDER),
     ("problema.desconhecido", problema::DESCONHECIDO),
     ("conserto.duplicate_id", conserto::DUPLICATE_ID),
@@ -1672,6 +1708,9 @@ pub const TODOS: &[(&str, &str)] = &[
     ("conserto.vehicle_value", conserto::VEHICLE_VALUE),
     ("conserto.missing_wheel", conserto::MISSING_WHEEL),
     ("conserto.wheel_parent", conserto::WHEEL_PARENT),
+    ("conserto.fit_without_model", conserto::FIT_WITHOUT_MODEL),
+    ("conserto.exact_dynamic", conserto::EXACT_DYNAMIC),
+    ("conserto.trail_value", conserto::TRAIL_VALUE),
     ("conserto.wheel_collider", conserto::WHEEL_COLLIDER),
     ("conserto.desconhecido", conserto::DESCONHECIDO),
     ("console.titulo", console::TITULO),
