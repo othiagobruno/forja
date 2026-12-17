@@ -283,7 +283,7 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     egui::Panel::right("inspetor").resizable(true).default_size(300.0).show(&mut root, |ui| inspect(ui, ed));
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(&mut root, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        egui::Frame::new().fill(PANEL).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| ui.horizontal(|ui| tabs(ui, ed)));
+        egui::Frame::new().fill(PANEL).show(ui, |ui| ui.horizontal(|ui| tabs(ui, ed)));
         match ed.tab { Tab::Scene => viewport::scene(ui, ed, &mut st), Tab::Game => viewport::game(ui, ed, &mut st), Tab::Code => code(ui, ed) }
     });
     if ed.show_ai { ai_window(&ctx, ed); }

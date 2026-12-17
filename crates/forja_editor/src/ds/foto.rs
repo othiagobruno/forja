@@ -101,7 +101,7 @@ mod tests {
         egui::Panel::right("inspetor").resizable(true).default_size(300.0).show(ui, |ui| panels::inspector::inspect(ui, ed));
         egui::CentralPanel::default().frame(egui::Frame::new().fill(c::BG_APP)).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
-            egui::Frame::new().fill(c::BG_PANEL).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| ui.horizontal(|ui| panels::toolbar::tabs(ui, ed)));
+            egui::Frame::new().fill(c::BG_PANEL).show(ui, |ui| ui.horizontal(|ui| panels::toolbar::tabs(ui, ed)));
             if ed.tab == Tab::Code { return panels::code::code(ui, ed); }
             let r = ui.available_rect_before_wrap();
             ui.painter().rect_filled(r, 0, c::BG_APP.lerp_to_gamma(c::INFO, 0.08));

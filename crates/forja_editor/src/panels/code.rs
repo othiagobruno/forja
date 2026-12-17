@@ -1,7 +1,7 @@
 //! Aba de codigo: abre, edita e salva os scripts .rhai, com realce, erro na linha, buscar e substituir
 //! (⌘F, ⌥⌘F), ir para a linha (⌘G) e autocompletar das funcoes da Forja (`script_api`).
-use crate::{doc::*, ds::{fields::{TextField, mono}, fonts::icons_family, textos::codigo as tx, tokens::{color, color::syntax, radius, size, space, text}, widgets::{Button, Size, Variant, icon_button}}};
-use bevy_egui::egui::{self, Color32, FontId, Key, Modifiers, RichText, Stroke, TextFormat, text::{CCursor, CCursorRange, LayoutJob}};
+use crate::{doc::*, ds::{fields::{TextField, mono}, textos::codigo as tx, tokens::{color, color::syntax, radius, space}, widgets::{Button, Size, Variant, editor_tab, icon_button}}};
+use bevy_egui::egui::{self, Color32, Key, Modifiers, RichText, Stroke, TextFormat, text::{CCursor, CCursorRange, LayoutJob}};
 use egui_phosphor::regular as ph;
 use forja_core::{ops, rhai_lex::{self, Kind}, script_api};
 use std::ops::Range;
@@ -79,32 +79,14 @@ pub fn tab_infos(ed: &Ed) -> Vec<TabInfo> {
         name: c.path.rsplit('/').next().unwrap_or(&c.path).to_string(), path: c.path.clone(), dirty: c.text != c.saved, active: ed.tab == Tab::Code && i == ed.code_at,
     }).collect()
 }
-/// Abas dos scripts abertos (Brasa 2.0): planas, 32 px; a ativa tem o fundo do centro, texto claro
-/// e linha de 2 px do acento no topo. O × aparece com o mouse em cima; sem mouse, "•" = nao salvo.
+/// Abas dos scripts abertos: a mesma aba do ds que Cena e Jogo usam (`ds::widgets::editor_tab`).
+/// O × aparece com o mouse em cima; sem mouse, o ponto marca "nao salvo". Botao do meio fecha.
 pub fn tab_strip(ui: &mut egui::Ui, ed: &mut Ed) {
     let (mut close, mut pick) = (None, None);
     ui.spacing_mut().item_spacing.x = 0.0;
     for (i, t) in tab_infos(ed).into_iter().enumerate() {
-        let ink = if t.active { color::TEXT_PRIMARY } else { color::TEXT_SECONDARY };
-        let g = ui.painter().layout_no_wrap(t.name.clone(), FontId::proportional(text::BODY), ink);
-        let slot = 16.0;
-        let (rect, r) = ui.allocate_exact_size(egui::vec2(g.size().x + space::S12 * 2.0 + slot, size::TAB_BAR), egui::Sense::click());
-        let r = r.on_hover_text(&t.path);
-        let x_rect = egui::Rect::from_center_size(egui::pos2(rect.right() - space::S8 - slot / 2.0, rect.center().y), egui::vec2(slot, slot));
-        let x = ui.interact(x_rect, ui.id().with(("fechar_aba", i)), egui::Sense::click()).on_hover_text("Fechar (⌘W)");
-        let hover = r.hovered() || x.hovered();
-        let p = ui.painter();
-        p.rect_filled(rect, 0, if t.active { color::BG_APP } else if hover { color::BG_HOVER } else { Color32::TRANSPARENT });
-        if t.active { p.rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(rect.width(), size::INDICATOR)), 0, color::ACCENT); }
-        p.galley(egui::pos2(rect.left() + space::S12, rect.center().y - g.size().y / 2.0), g, ink);
-        if hover {
-            if x.hovered() { p.rect_filled(x_rect, radius::XS, color::BG_ACTIVE); }
-            p.text(x_rect.center(), egui::Align2::CENTER_CENTER, ph::X, FontId::new(11.0, icons_family()), ink);
-        } else if t.dirty {
-            p.circle_filled(x_rect.center(), 3.5, color::TEXT_SECONDARY);
-        }
-        p.vline(rect.right() - 0.5, rect.y_range(), Stroke::new(1.0, color::BORDER_SUBTLE));
-        if x.clicked() || r.middle_clicked() { close = Some(i); } else if r.clicked() { pick = Some(i); }
+        let (r, x) = ui.push_id(("aba_script", i), |ui| editor_tab(ui, Some(ph::FILE_CODE), &t.name, &t.path, t.active, t.dirty, true)).inner;
+        if x || r.middle_clicked() { close = Some(i); } else if r.clicked() { pick = Some(i); }
     }
     if let Some(i) = pick { if i != ed.code_at { save_code(ed); } ed.code_at = i; ed.tab = Tab::Code; }
     if let Some(i) = close { close_code(ed, i); }

@@ -1,9 +1,9 @@
 //! Barra de cima (BRASA_2 §2.4) e a fileira de abas da area central.
 //! `[● ● ●]  Projeto ▾ / cena ▾   ↶ ↷        [ ▶ ❚❚ ■ ]        Gerar app ▾   ✦ IA`
 //! A area vazia da barra arrasta a janela (a barra de titulo do macOS fica por baixo dela).
-use super::{code::save_code, viewport};
+use super::viewport;
 use super::build;
-use crate::{app::pick, doc::*, ds::{fields::{transport, Transport}, icons::{self, icon}, textos::barra as tx, tokens::{color as c, size, space}, widgets::icon_button}};
+use crate::{app::pick, doc::*, ds::{fields::{transport, Transport}, icons::{self, icon}, textos::{aba, barra as tx, cena, jogo}, tokens::{color as c, size, space}, widgets::{Segmented, editor_tab, icon_button}}};
 use bevy::{prelude::*, window::PrimaryWindow};
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui::{self, Align, Layout, RichText}};
 
@@ -95,16 +95,32 @@ pub fn drag_window(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, 
     }
 }
 
+/// Fileira de abas da area central: Cena, Jogo e cada script aberto, todas com a mesma aba do ds
+/// (`editor_tab`). A direita, as ferramentas da aba ativa: so icones, para a fileira caber em 32 px.
 pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
-    for (t, n) in [(Tab::Scene, "Cena"), (Tab::Game, "Jogo")] { if ui.selectable_label(ed.tab == t, n).clicked() { ed.tab = t; } }
+    ui.spacing_mut().item_spacing.x = 0.0;
+    for (t, g, n) in [(Tab::Scene, icons::CUBE, aba::CENA), (Tab::Game, icons::GAME, aba::JOGO)] {
+        if editor_tab(ui, Some(g), n, "", ed.tab == t, false, false).0.clicked() { ed.tab = t; }
+    }
     super::code::tab_strip(ui, ed);
-    ui.with_layout(Layout::right_to_left(Align::Center), |ui| match ed.tab {
-        Tab::Scene => for (t, n, k) in [(Tool::Scale, "Escala", "R"), (Tool::Rotate, "Girar", "E"), (Tool::Move, "Mover", "W")] { if ui.selectable_label(ed.tool == t, n).on_hover_text(k).clicked() { ed.tool = t; } },
-        Tab::Game => {
-            egui::ComboBox::from_id_salt("aparelho").selected_text(viewport::DEVICES[ed.device].0).show_ui(ui, |ui| for (i, d) in viewport::DEVICES.iter().enumerate() { ui.selectable_value(&mut ed.device, i, d.0); });
-            if ui.button(icon(icons::ROTATE_SCREEN)).on_hover_text("Girar a tela").clicked() { ed.landscape = !ed.landscape; }
+    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+        ui.spacing_mut().item_spacing.x = space::S4;
+        ui.add_space(space::S8);
+        match ed.tab {
+            Tab::Scene => {
+                // Da direita para a esquerda: na tela fica Mover, Girar, Escala (W, E, R).
+                let tools = [Tool::Scale, Tool::Rotate, Tool::Move];
+                let mut i = tools.iter().position(|t| *t == ed.tool).unwrap_or(2);
+                let opts = [(icons::SCALE, cena::FERRAMENTA_ESCALA, "R"), (icons::ROTATE, cena::FERRAMENTA_GIRAR, "E"), (icons::MOVE, cena::FERRAMENTA_MOVER, "W")];
+                ui.add(Segmented::new(&mut i, &opts).compact());
+                ed.tool = tools[i];
+            }
+            Tab::Game => {
+                if ui.add(icon_button(icons::ROTATE_SCREEN, jogo::GIRAR)).clicked() { ed.landscape = !ed.landscape; }
+                egui::ComboBox::from_id_salt("aparelho").selected_text(viewport::DEVICES[ed.device].0).show_ui(ui, |ui| for (i, d) in viewport::DEVICES.iter().enumerate() { ui.selectable_value(&mut ed.device, i, d.0); });
+            }
+            Tab::Code => {}
         }
-        Tab::Code => if ui.button("Salvar").on_hover_text("⌘S").clicked() { save_code(ed); },
     });
 }
 

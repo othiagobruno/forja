@@ -110,9 +110,11 @@ impl Widget for Button<'_> {
 
 /// Grupo de opcoes em que so uma vale, como as ferramentas mover/girar/escala.
 /// Cada opcao: (icone, nome, atalho). Devolve a resposta da opcao clicada, se houver.
-pub struct Segmented<'a> { selected: &'a mut usize, options: &'a [(&'a str, &'a str, &'a str)], forced: Option<State> }
+pub struct Segmented<'a> { selected: &'a mut usize, options: &'a [(&'a str, &'a str, &'a str)], forced: Option<State>, compact: bool }
 impl<'a> Segmented<'a> {
-    pub fn new(selected: &'a mut usize, options: &'a [(&'a str, &'a str, &'a str)]) -> Self { Self { selected, options, forced: None } }
+    pub fn new(selected: &'a mut usize, options: &'a [(&'a str, &'a str, &'a str)]) -> Self { Self { selected, options, forced: None, compact: false } }
+    /// So icones (nome e atalho viram a dica), para barras apertadas como a das abas.
+    pub fn compact(mut self) -> Self { self.compact = true; self }
     pub fn force(mut self, s: State) -> Self { self.forced = Some(s); self }
 }
 impl Widget for Segmented<'_> {
@@ -125,7 +127,8 @@ impl Widget for Segmented<'_> {
                 let mut all: Option<Response> = None;
                 for (i, (glyph, name, keys)) in self.options.iter().enumerate() {
                     let on = *self.selected == i;
-                    let mut b = Button::new(name).icon(glyph).shortcut(keys).variant(Variant::Ghost).size(Size::Sm).selected(on && self.forced != Some(State::Disabled));
+                    let tip = if keys.is_empty() { name.to_string() } else { format!("{name} ({keys})") };
+                    let mut b = if self.compact { Button { square: true, ..Button::new(&tip).icon(glyph) } } else { Button::new(name).icon(glyph).shortcut(keys) }.variant(Variant::Ghost).size(Size::Sm).selected(on && self.forced != Some(State::Disabled));
                     // O estado forcado vale para a opcao escolhida; desativado vale para todas.
                     if let Some(s) = self.forced.filter(|s| on || *s == State::Disabled) { b = b.force(s); }
                     // O fundo da opcao escolhida vai por baixo do botao, que so e medido depois.
@@ -270,4 +273,44 @@ pub fn activity_item(ui: &mut Ui, glyph: &str, tip: &str, active: bool, badge_n:
     }
     if r.has_focus() { focus_ring(ui, tile, radius::SM); }
     r
+}
+
+/// Aba do editor (Cena, Jogo e cada script): plana, 32 px, icone de 14, texto `text.secondary`; a ativa
+/// tem o fundo do centro, texto claro e linha de 2 px do azul da marca no topo. Com `closable`, o ×
+/// aparece com o mouse em cima; sem mouse, o ponto marca "nao salvo". Devolve (aba, clicou no ×).
+pub fn editor_tab(ui: &mut Ui, glyph: Option<&str>, name: &str, tip: &str, active: bool, dirty: bool, closable: bool) -> (Response, bool) {
+    let ink = if active { c::TEXT_PRIMARY } else { c::TEXT_SECONDARY };
+    let g = ui.painter().layout_no_wrap(name.into(), FontId::proportional(text::BODY), ink);
+    let icon_w = if glyph.is_some() { size::ICON + space::S6 } else { 0.0 };
+    // Fechavel: texto, 4 px, o × de 16 e 8 px ate a borda; sem ×, 12 px dos dois lados.
+    let right = if closable { space::S4 + 16.0 + space::S8 } else { space::S12 };
+    let (rect, r) = ui.allocate_exact_size(Vec2::new(space::S12 + icon_w + g.size().x + right, size::TAB_BAR), Sense::click());
+    r.widget_info(|| WidgetInfo::selected(WidgetType::SelectableLabel, true, active, name));
+    let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
+    let x_rect = Rect::from_center_size(egui::pos2(rect.right() - space::S8 - 8.0, rect.center().y), Vec2::splat(16.0));
+    let x = closable.then(|| ui.interact(x_rect, r.id.with("fechar"), Sense::click()).on_hover_text(format!("{} (⌘W)", super::textos::cmd::FECHAR_ABA)));
+    let hover = r.hovered() || x.as_ref().is_some_and(|x| x.hovered());
+    let p = ui.painter();
+    p.rect_filled(rect, 0, if active { c::BG_APP } else if hover { c::BG_HOVER } else { Color32::TRANSPARENT });
+    if active { p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(rect.width(), size::INDICATOR)), 0, c::ACCENT); }
+    let ink = if hover { c::TEXT_PRIMARY } else { ink };
+    let mut tx = rect.left() + space::S12;
+    if let Some(gl) = glyph {
+        p.text(egui::pos2(tx + size::ICON / 2.0, rect.center().y), egui::Align2::CENTER_CENTER, gl, FontId::new(size::ICON, icons_family()), if active { c::ACCENT_TEXT } else { c::ICON });
+        tx += icon_w;
+    }
+    p.galley_with_override_text_color(egui::pos2(tx, rect.center().y - g.size().y / 2.0), g, ink);
+    let mut closed = false;
+    if let Some(x) = x {
+        if hover {
+            if x.hovered() { p.rect_filled(x_rect, CornerRadius::same(radius::XS), c::BG_ACTIVE); }
+            p.text(x_rect.center(), egui::Align2::CENTER_CENTER, egui_phosphor::regular::X, FontId::new(11.0, icons_family()), ink);
+        } else if dirty {
+            p.circle_filled(x_rect.center(), 3.5, c::TEXT_SECONDARY);
+        }
+        closed = x.clicked();
+    }
+    p.vline(rect.right() - 0.5, rect.y_range(), Stroke::new(1.0, c::BORDER_SUBTLE));
+    if r.has_focus() { focus_ring(ui, rect.shrink(3.0), radius::XS); }
+    (r, closed)
 }
