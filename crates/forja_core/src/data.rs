@@ -57,7 +57,7 @@ impl Kind {
         }
     }
     fn name(self) -> &'static str {
-        match self { Kind::String => "texto", Kind::Number => "numero", Kind::Integer => "numero inteiro", Kind::Boolean => "true ou false", Kind::Array => "lista", Kind::Object => "objeto" }
+        match self { Kind::String => "texto", Kind::Number => "número", Kind::Integer => "número inteiro", Kind::Boolean => "true ou false", Kind::Array => "lista", Kind::Object => "objeto" }
     }
 }
 
@@ -90,12 +90,12 @@ pub fn names(root: &Path) -> Vec<String> {
 
 /// Le o texto como JSON; o erro diz a linha.
 pub fn parse(file: &str, text: &str) -> Result<Value, Issue> {
-    serde_json::from_str(text).map_err(|e| err(file, e.line(), format!("JSON invalido: {e}"), "Confira virgulas, aspas e chaves perto desta linha"))
+    serde_json::from_str(text).map_err(|e| err(file, e.line(), format!("JSON inválido: {e}"), "Confira vírgulas, aspas e chaves perto desta linha"))
 }
 
 /// Le as regras; o erro diz a linha.
 pub fn parse_rules(text: &str) -> Result<Rules, Issue> {
-    serde_json::from_str(text).map_err(|e| err(RULES, e.line(), format!("regra invalida: {e}"),
+    serde_json::from_str(text).map_err(|e| err(RULES, e.line(), format!("regra inválida: {e}"),
         "Cada arquivo tem {\"key\": \"id\", \"fields\": {\"campo\": {\"type\": \"string|number|integer|boolean|array|object\", \"required\": true, \"min\": 0, \"max\": 10, \"one_of\": [..], \"ref\": \"outro_arquivo\"}}}"))
 }
 
@@ -160,7 +160,7 @@ pub fn check(root: &Path) -> Vec<Issue> {
         let file = format!("{n}.json");
         let text = std::fs::read_to_string(dir.join(&file)).unwrap_or_default();
         let value = match parse(&file, &text) { Ok(v) => Some(v), Err(e) => { out.push(e); None } };
-        if !name_ok(&n) { out.push(err(&file, 1, format!("nome '{n}' invalido"), "Use letras, numeros, _ ou - no nome do arquivo")); }
+        if !name_ok(&n) { out.push(err(&file, 1, format!("nome '{n}' inválido"), "Use letras, números, _ ou - no nome do arquivo")); }
         docs.insert(n, Doc { text, value });
     }
     let Ok(rules_text) = std::fs::read_to_string(dir.join(RULES)) else { return out };
@@ -176,12 +176,12 @@ pub fn check(root: &Path) -> Vec<Issue> {
     for (name, rule) in &rules {
         let line = rule_line(name);
         let Some(doc) = docs.get(name) else {
-            out.push(err(RULES, line, format!("regra para '{name}', mas data/{name}.json nao existe"), closest(name, docs.keys()).map_or("Crie o arquivo ou apague a regra".into(), |c| format!("Voce quis dizer '{c}'?"))));
+            out.push(err(RULES, line, format!("regra para '{name}', mas data/{name}.json não existe"), closest(name, docs.keys()).map_or("Crie o arquivo ou apague a regra".into(), |c| format!("Você quis dizer '{c}'?"))));
             continue;
         };
         for (field, f) in &rule.fields {
             if let Some(r) = &f.refs && !docs.contains_key(r) {
-                out.push(err(RULES, line, format!("'{name}.{field}' aponta para '{r}', mas data/{r}.json nao existe"), closest(r, docs.keys()).map_or("Crie o arquivo ou corrija o ref".into(), |c| format!("Voce quis dizer '{c}'?"))));
+                out.push(err(RULES, line, format!("'{name}.{field}' aponta para '{r}', mas data/{r}.json não existe"), closest(r, docs.keys()).map_or("Crie o arquivo ou corrija o ref".into(), |c| format!("Você quis dizer '{c}'?"))));
             }
             if let (Some(a), Some(b)) = (f.min, f.max) && a > b { out.push(err(RULES, line, format!("'{name}.{field}': min ({a}) maior que max ({b})"), "Troque os dois de lugar")); }
         }
@@ -194,7 +194,7 @@ pub fn check(root: &Path) -> Vec<Issue> {
 fn check_file(name: &str, rule: &FileRule, v: &Value, text: &str, ids: &HashMap<&str, HashSet<String>>) -> Vec<Issue> {
     let file = format!("{name}.json");
     let Some(rows) = rows(v, &rule.key) else {
-        return vec![err(&file, 1, "nao e uma tabela", format!("Use uma lista de objetos, cada um com o campo '{}', ou um objeto em que cada chave e o id de um item", rule.key))];
+        return vec![err(&file, 1, "não é uma tabela", format!("Use uma lista de objetos, cada um com o campo '{}', ou um objeto em que cada chave é o id de um item", rule.key))];
     };
     let spots = spots(text);
     let by_name = matches!(v, Value::Object(_));
@@ -215,9 +215,9 @@ fn check_file(name: &str, rule: &FileRule, v: &Value, text: &str, ids: &HashMap<
         let line = spot.map_or(1, |s| s.line);
         let at = |f: &str| spot.and_then(|s| s.fields.iter().find(|(n, _)| n == f)).map_or(line, |(_, l)| *l);
         let what = id.as_deref().map_or(format!("item {}", i + 1), |id| format!("'{id}'"));
-        let Some(obj) = row.as_object() else { push(&mut out, err(&file, line, format!("item {} nao e um objeto", i + 1), "Cada item da lista e um objeto entre { }")); continue };
+        let Some(obj) = row.as_object() else { push(&mut out, err(&file, line, format!("item {} não é um objeto", i + 1), "Cada item da lista é um objeto entre { }")); continue };
         match id {
-            None => push(&mut out, err(&file, line, format!("item {} sem '{}'", i + 1, rule.key), format!("De um id em texto a cada item, no campo '{}'", rule.key))),
+            None => push(&mut out, err(&file, line, format!("item {} sem '{}'", i + 1, rule.key), format!("Dê um id em texto a cada item, no campo '{}'", rule.key))),
             Some(id) if !by_name => if let Some(first) = seen.insert(id.clone(), line) { push(&mut out, err(&file, line, format!("id '{id}' repetido (a primeira vez na linha {first})"), "Cada item precisa de um id diferente")); },
             _ => {}
         }
@@ -228,22 +228,22 @@ fn check_file(name: &str, rule: &FileRule, v: &Value, text: &str, ids: &HashMap<
                 if f.required { push(&mut out, err(&file, line, format!("{what}: falta '{field}'"), format!("Todo item precisa de '{field}'"))); }
                 continue;
             };
-            if let Some(k) = f.kind && !k.fits(v) { push(&mut out, err(&file, line, format!("{what}: '{field}' precisa ser {}, esta {v}", k.name()), format!("Troque por um valor do tipo {}", k.name()))); continue; }
+            if let Some(k) = f.kind && !k.fits(v) { push(&mut out, err(&file, line, format!("{what}: '{field}' precisa ser {}, está {v}", k.name()), format!("Troque por um valor do tipo {}", k.name()))); continue; }
             if let Some(n) = v.as_f64() {
-                if let Some(m) = f.min && n < m { push(&mut out, err(&file, line, format!("{what}: '{field}' = {n}, abaixo do minimo {m}"), format!("Use {m} ou mais"))); }
-                if let Some(m) = f.max && n > m { push(&mut out, err(&file, line, format!("{what}: '{field}' = {n}, acima do maximo {m}"), format!("Use {m} ou menos"))); }
+                if let Some(m) = f.min && n < m { push(&mut out, err(&file, line, format!("{what}: '{field}' = {n}, abaixo do mínimo {m}"), format!("Use {m} ou mais"))); }
+                if let Some(m) = f.max && n > m { push(&mut out, err(&file, line, format!("{what}: '{field}' = {n}, acima do máximo {m}"), format!("Use {m} ou menos"))); }
             }
             if !f.one_of.is_empty() && !f.one_of.contains(v) {
                 let ok: Vec<String> = f.one_of.iter().map(|x| x.to_string()).collect();
                 let near = v.as_str().and_then(|s| closest(s, f.one_of.iter().filter_map(Value::as_str)));
-                push(&mut out, err(&file, line, format!("{what}: '{field}' = {v} nao e um dos valores aceitos"), near.map_or(format!("Use um de: {}", ok.join(", ")), |c| format!("Voce quis dizer \"{c}\"?"))));
+                push(&mut out, err(&file, line, format!("{what}: '{field}' = {v} não é um dos valores aceitos"), near.map_or(format!("Use um de: {}", ok.join(", ")), |c| format!("Você quis dizer \"{c}\"?"))));
             }
             if let Some(r) = &f.refs && let Some(known) = ids.get(r.as_str()) {
                 let list: Vec<&Value> = match v { Value::Array(a) => a.iter().collect(), v => vec![v] };
                 for x in list {
-                    let Some(t) = id_text(x) else { push(&mut out, err(&file, line, format!("{what}: '{field}' precisa ser um id de {r} (texto), esta {x}"), "Use o id em texto")); continue };
+                    let Some(t) = id_text(x) else { push(&mut out, err(&file, line, format!("{what}: '{field}' precisa ser um id de {r} (texto), está {x}"), "Use o id em texto")); continue };
                     if !known.contains(&t) {
-                        push(&mut out, err(&file, line, format!("{what}: '{field}' aponta para '{t}', que nao existe em data/{r}.json"), closest(&t, known.iter()).map_or(format!("Use um id de data/{r}.json"), |c| format!("Voce quis dizer '{c}'?"))));
+                        push(&mut out, err(&file, line, format!("{what}: '{field}' aponta para '{t}', que não existe em data/{r}.json"), closest(&t, known.iter()).map_or(format!("Use um id de data/{r}.json"), |c| format!("Você quis dizer '{c}'?"))));
                     }
                 }
             }
@@ -306,9 +306,9 @@ mod tests {
         let v = check(d.path());
         let has = |line: usize, s: &str| v.iter().any(|i| i.line == line && i.message.contains(s));
         assert!(has(10, "'sumiu'"), "{v:#?}");
-        assert!(has(3, "falta 'nome'") && has(3, "precisa ser numero inteiro") && has(3, "nao e um dos valores"));
-        assert!(v.iter().any(|i| i.fix == "Voce quis dizer \"raro\"?"));
-        assert!(has(4, "aponta para 'fruta'") && v.iter().any(|i| i.fix == "Voce quis dizer 'frutas'?"));
+        assert!(has(3, "falta 'nome'") && has(3, "precisa ser número inteiro") && has(3, "não é um dos valores"));
+        assert!(v.iter().any(|i| i.fix == "Você quis dizer \"raro\"?"));
+        assert!(has(4, "aponta para 'fruta'") && v.iter().any(|i| i.fix == "Você quis dizer 'frutas'?"));
         assert!(has(4, "aponta para 'nada'"));
         assert!(has(5, "id 'a' repetido") && has(5, "'nome' precisa ser texto"));
         assert_eq!(v.len(), 8, "{v:#?}");

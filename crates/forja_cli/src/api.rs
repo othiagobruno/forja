@@ -171,7 +171,7 @@ pub fn data_write(root: &Path, by: &str, path: &str, text: &str) -> Res {
     ops::load_project(root)?;
     let file = path.strip_prefix(&format!("{}/", forja_core::data::DIR)).ok_or_else(|| format!("'{path}': dados ficam em {}/, como {}/itens.json", forja_core::data::DIR, forja_core::data::DIR))?;
     let name = file.strip_suffix(".json").ok_or("o caminho precisa terminar em .json")?;
-    if name != forja_core::data::RULES.trim_end_matches(".json") && (!forja_core::data::name_ok(name) || name.starts_with('_')) { return Err(format!("nome invalido '{name}': use letras, numeros, _ ou -")); }
+    if name != forja_core::data::RULES.trim_end_matches(".json") && (!forja_core::data::name_ok(name) || name.starts_with('_')) { return Err(format!("nome inválido '{name}': use letras, números, _ ou -")); }
     if text.len() > 8 << 20 { return Err("arquivo de dados maior que 8 MB".into()); }
     let bad = if file == forja_core::data::RULES { forja_core::data::parse_rules(text).err() } else { forja_core::data::parse(file, text).err() };
     if let Some(e) = bad { return Ok(json!({"written": false, "ok": false, "issues": [e]})); }
@@ -626,7 +626,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(c["errors"], 1, "{c:#}");
         let i = &c["data"][0];
-        assert_eq!((i["file"].as_str(), i["line"].as_u64(), i["fix"].as_str()), (Some("data/itens.json"), Some(5), Some("Voce quis dizer 'raro'?")), "{c:#}");
+        assert_eq!((i["file"].as_str(), i["line"].as_u64(), i["fix"].as_str()), (Some("data/itens.json"), Some(5), Some("Você quis dizer 'raro'?")), "{c:#}");
         assert!(ms < 1000.0, "duas conferencias em {ms:.0} ms");
         eprintln!("catalogo de 80 itens: duas conferencias do projeto em {ms:.1} ms");
     }
