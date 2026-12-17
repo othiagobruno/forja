@@ -190,6 +190,20 @@ builds rodando). Mediana, em ms:
 - **Linhas de execução:** 1 a 3 em vez de 18 deram p50 5 a 25% menor nesta cena; com 3000 corpos acordados, 3 ou mais
   empata com 18. Ainda não mudamos o padrão: falta medir desenhando.
 
+## Jogo com 1500 objetos em modo final, desenhando (17/12/2026, Rodrigo)
+Main em `7cf4fce`, `cargo build --release -p forja_cli`, roteiro do Júlio (`forja run` na cena de estresse, 600 quadros,
+desenha todo quadro a 900x1600, sem janela nem vsync), 5 rodadas intercaladas por qualidade. Mac ocupado (load ~10).
+
+| Qualidade | quadro médio (mediana) | p95 | scripts | física | memória |
+|---|---|---|---|---|---|
+| média (a do editor) | **3,79 ms** (3,15–3,97) | 5,24 | 0,46 | 0,64 | 206 MB |
+| alta | 3,78 ms (3,56–4,15) | 5,50 | 0,47 | 0,62 | 207 MB |
+| Unity 6000.6.3f1 (16/12) | 3,3 ms | 3,6 | - | - | - |
+
+Antes (Júlio, mesma medida, antes das melhorias de física e scripts do Dev Senior): média 4,77 ms, alta 5,14 ms.
+A diferença para o Unity caiu de ~2x (com o teto de 144 Hz) para ~15%. O p95 ainda é maior que o do Unity.
+Falta: medir na janela do editor com o Mac livre, com as chaves do André (abaixo).
+
 ## Chaves de teste do jogo com 1500 objetos (17/12/2026, André)
 Ajustes atrás de chave, desligados por padrão até a medida provar o ganho (`crates/forja_runtime/src/perf.rs`, `switches`):
 

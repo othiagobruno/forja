@@ -56,12 +56,14 @@ Unity 6000.6.3f1 medido em 16/12/2026, opções padrão, projeto novo.
 | Gerar o APK de novo, sem mudança | 0,03 s² | 1,7 s | **Forja, ~57x** |
 | Gerar o APK pela primeira vez | 68 s | 57 s | Unity, um pouco |
 | Editor parado, uso de CPU | 0,1% | 1,9% | **Forja, ~19x** |
-| Jogo com 1500 objetos no editor, tempo por quadro | 6,9 ms¹ | 3,3 ms | Unity¹ |
+| Jogo com 1500 objetos, tempo por quadro | 3,8 ms¹ | 3,3 ms | Unity, ~15% |
 
-1. O editor do Forja fica preso ao monitor de 144 Hz (6,9 ms é o mínimo que ele mostra) e foi medido no
-   perfil de desenvolvimento; o Unity mediu sem esse teto e é compilado em modo final. Sem desenhar, o
-   mesmo jogo custa **2,3 ms por quadro** no Forja (`forja bench`: scripts 0,5 ms, física 0,75 ms).
-   A comparação justa, em modo final e sem teto, ainda falta.
+1. Medido em 17/12/2026 com o código da main em modo final (release), sem o teto do monitor, desenhando todo
+   quadro a 900x1600 na qualidade média, que é a do editor (`forja run`, 600 quadros, mediana de 5 rodadas;
+   p95 5,2 ms; na qualidade alta, 3,8 ms). Antes: 6,9 ms com o teto de 144 Hz e 4,8 ms em modo final
+   sem teto. O que mudou: física e scripts mais leves (só calcula contato quem precisa) e qualidade média
+   no editor. Scripts custam 0,5 ms e física 0,6 ms por quadro. O Mac estava ocupado com outros builds;
+   o Unity foi medido com ele livre. Falta a medida dentro da janela do editor.
 2. Medido em 17/12/2026 numa cópia da Ilha, 3 vezes cada (antes: 5 s nos dois casos). Sem mudança, o Forja
    devolve o APK que já existe. Com cena, script, imagem ou som mudados, troca só esses arquivos dentro do
    APK e assina de novo, sem o Gradle. Trocar uma imagem também leva 0,6 s. Ícone, versão e permissões
