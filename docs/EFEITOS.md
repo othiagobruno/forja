@@ -198,3 +198,17 @@ mediana, com outros builds rodando (ruído de ±0,3 ms):
 | perseguição `main` | 2,15 / 2,54 ms | 2,11 / 2,51 ms | +0,02 ms (ruído) | 261 MB nos dois |
 
 Com o prepass, a névoa e a fumaça da cena `macio` param de cortar reto na caixa e na parede.
+
+## Efeitos do carro, TCR item 6 (Sabrina), 17/12
+- **nitro**: jato azul no miolo e laranja na ponta, para tras (+Z), preso ao objeto (anda e gira junto, `follow`), com
+  luz azul. Num filho atras do carro; `emitter_on` liga e desliga.
+- **scrape**: no carro, sai de cada ponto de contato da lataria (chao, muro), pela velocidade de raspar ali; parado
+  ou sem encostar, nada. Fora de carro, sai do objeto.
+- **lightning**: cada rajada vira um raio em zigue-zague do objeto ate o chao embaixo dele (meio empurrado para o lado,
+  com galho), com halo no mesmo desenho, clarao deitado no chao e luz de 60 m perto do chao. `rate` = raios por
+  segundo (0,12 no estilo); `emit(id, "raio")` solta um.
+- **flat_tire**: fumaca clara e lascas de borracha, mais quanto mais rapido o objeto anda (num filho na roda).
+- **neon_glow**: manchas de luz deitadas no chao numa caixa do tamanho do carro, que seguem o carro; o raio do chao
+  ignora o proprio carro. A cor muda com `color`. O neon de luz de verdade e do Julio (item 4).
+- **Custo** (forja run, 300 quadros, 3 rodadas): cena do carro com os 4 efeitos 0,73 a 1,03 ms por quadro, sem eles 0,75
+  a 1,07 ms: sem diferenca medivel. Raio: 0,84 a 0,88 ms. Editor parado: nada muda (so roda com Previa).

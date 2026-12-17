@@ -389,7 +389,8 @@ fn bolt(src: &Source, floor: f32, n: usize, strike: u32) -> Vec<(Vec3, Vec3)> {
     let mut seg: Vec<(Vec3, Vec3)> = path.windows(2).map(|w| (w[0], w[1])).collect();
     // Galho: sai de um ponto do meio, mais curto, para o lado e para baixo.
     let from = path[path.len() / 3 + (rnd(&mut r) * (path.len() / 3) as f32) as usize];
-    let dir = Vec3::new(rnd(&mut r) - 0.5, -0.8, rnd(&mut r) - 0.5).normalize();
+    let side = rnd(&mut r) * TAU;
+    let dir = Vec3::new(side.cos(), -0.9, side.sin()).normalize();
     let len = (top.y - end.y).abs() * 0.25;
     let mut a = from;
     while seg.len() < n {
@@ -414,11 +415,11 @@ fn reach(layers: &[Layer]) -> f32 {
     }).fold(1.0, f32::max).min(80.0)
 }
 /// Cameras 3D com o que a simulacao precisa: onde estao, se estao ligadas, exposicao e o que enxergam.
-type Cams<'w, 's> = Query<'w, 's, (&'static GlobalTransform, &'static Camera, Option<&'static bevy::camera::Exposure>, Option<&'static Frustum>), With<Camera3d>>;
+type Cams<'w, 's> = Query<'w, 's, (&'static GlobalTransform, &'static Camera, Option<&'static bevy::camera::Exposure>, Option<&'static Frustum>), crate::minimap::GameCam>;
 #[allow(clippy::too_many_arguments)]
 fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtual>>, Res<Time<Real>>), edit: Option<Res<EditMode>>, flow: Res<Flow>, k: Res<Quality>,
     cams: Cams, sc: Res<script::Scripts>, space: SpatialQuery, lights: Lights, mut lamps: Lamps,
-    cars: Cars, index: Res<Index>, all: Query<&GlobalTransform>, wind: Option<Res<Wind>>, touch: Collisions) {
+    cars: Cars, (index, all, parents): (Res<Index>, Query<&GlobalTransform>, Query<&ChildOf>), wind: Option<Res<Wind>>, touch: Collisions) {
     let editing = edit.is_some();
     if !editing && !matches!(*flow, Flow::Running) { return; }
     let dt = if editing { real.delta_secs().min(0.1) } else { time.delta_secs() };
@@ -447,7 +448,8 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtua
             };
             let kk = Quality { scale: k.scale * near * if seen { 1.0 } else { 0.25 }, cap: k.cap };
             // Chao embaixo do emissor: as particulas somem macias nele e, com hit_ground, quicam.
-            let filter = SpatialQueryFilter::from_excluded_entities([e]);
+            // Fora o proprio objeto e quem o carrega: o neon embaixo do carro acha o chao, nao a lataria.
+            let filter = SpatialQueryFilter::from_excluded_entities(std::iter::once(e).chain(parents.iter_ancestors(e).take(8)));
             em.floor = space.cast_ray(at + Vec3::Y * 0.05, Dir3::NEG_Y, 60.0, true, &filter).map_or(NO_FLOOR, |h| at.y + 0.05 - h.distance);
             // So o que nao tem brilho proprio recebe a luz da cena; a chama da explosao brilha sozinha.
             let lit_layer = |l: &Layer| l.def.blend == Blend::Alpha && l.def.emissive <= 0.0;
@@ -485,7 +487,7 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtua
                 }
             }
         }
-        lamp(&mut cmd, e, &mut em, &mut lamps, dt, &k);
+        lamp(&mut cmd, e, &mut em, &mut lamps, dt, &k, g.translation().y);
         let n = em.alive();
         if shot && n == 0 && em.layers.iter().all(|l| l.burst == 0) { cmd.entity(e).despawn(); }
         if !editing { counts.push((em.owner.clone(), n as u32)); }
@@ -497,14 +499,15 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtua
 }
 
 /// A luz do efeito segue o brilho da camada principal: a explosao acende e apaga, o fogo pisca.
-fn lamp(cmd: &mut Commands, e: Entity, em: &mut Emitter, lamps: &mut Lamps, dt: f32, k: &Quality) {
+fn lamp(cmd: &mut Commands, e: Entity, em: &mut Emitter, lamps: &mut Lamps, dt: f32, k: &Quality, at_y: f32) {
     let Some(main) = em.layers.first() else { return };
     let lumens = main.def.light;
     // Na qualidade baixa a luz extra sai: cada lampada custa no celular.
     if lumens <= 0.0 || k.scale <= 0.25 { return; }
     let Some(x) = em.lamp else {
-        let range = (lumens.sqrt() / 30.0).clamp(4.0, 20.0);
-        em.lamp = Some(cmd.spawn((PointLight { intensity: 0.0, range, ..default() }, Transform::from_xyz(0.0, 0.4, 0.0), Lamp, ChildOf(e))).id());
+        // O raio clareia de longe e a luz fica perto do chao, onde ele cai (o objeto esta no alto).
+        let (range, y) = if main.def.bolt { (60.0, (em.floor - at_y).min(0.0) * 0.8 + 2.0) } else { ((lumens.sqrt() / 30.0).clamp(4.0, 20.0), 0.4) };
+        em.lamp = Some(cmd.spawn((PointLight { intensity: 0.0, range, ..default() }, Transform::from_xyz(0.0, y, 0.0), Lamp, ChildOf(e))).id());
         return;
     };
     let Ok((mut p, _)) = lamps.get_mut(x) else { return };
@@ -537,17 +540,21 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
     if on { *debt += rate * weight * k.scale * dt; }
     let mut n = debt.floor() as usize;
     *debt -= n as f32;
-    n += (std::mem::take(burst) as f32 * k.scale).ceil() as usize;
+    let b = std::mem::take(burst);
+    // No raio, a rajada e o tamanho (segmentos), nao a quantidade: uma rajada = um raio.
+    let pulses = n + (b > 0) as usize;
+    n += (b as f32 * k.scale).ceil() as usize;
     if d.bolt {
         // Raio: cada rajada (ou cada vez que a taxa completa um) e um zigue-zague inteiro, sem particula avulsa.
-        for _ in 0..n.min(4) {
+        for _ in 0..pulses.min(4) {
             *strikes += 1;
             let seg = bolt(src, floor, d.burst.max(4) as usize, *strikes);
             let room = max.saturating_sub(ps.len()).min(k.cap.saturating_sub(*total));
             for &(a, b) in seg.iter().take(room) {
                 let mut p = born(d, (a + b) * 0.5, Quat::IDENTITY, floor, rng);
                 // O eixo de alongar e o proprio segmento: a particula nao anda (ver abaixo).
-                (p.vel, p.angle) = (b - a, 0.0);
+                // Um pouco mais comprido que o segmento, para emendar sem falha entre um e outro.
+                (p.vel, p.angle) = ((b - a) * 1.3, 0.0);
                 ps.push(p);
             }
             *total += seg.len().min(room);
@@ -845,7 +852,7 @@ mod tests {
         step(&mut core, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true);
         step(&mut halo, true, &g, 0.0, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true);
         assert_eq!(core.ps.len(), 34);
-        let ends: Vec<Vec3> = core.ps.iter().flat_map(|p| [p.pos - p.vel * 0.5, p.pos + p.vel * 0.5]).collect();
+        let ends: Vec<Vec3> = core.ps.iter().flat_map(|p| [p.pos - p.vel * 0.5 / 1.3, p.pos + p.vel * 0.5 / 1.3]).collect();
         let (lo, hi) = ends.iter().fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(v.y), hi.max(v.y)));
         assert!(lo.abs() < 0.01 && (hi - 20.0).abs() < 0.6, "do alto ate o chao: {lo} {hi}");
         assert!(core.ps.iter().zip(&halo.ps).all(|(a, b)| a.pos.distance(b.pos) < 1e-4), "halo no mesmo zigue-zague");
