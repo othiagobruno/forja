@@ -37,7 +37,7 @@ impl Field {
 }
 
 /// Animacao feita de marcas no tempo, tocada no proprio objeto. No script: play_timeline(id) e stop(id);
-/// no fim (sem loop), o script do objeto recebe on_tween_end("timeline").
+/// no fim (sem loop), o script do objeto recebe on_timeline_end().
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Timeline {
@@ -47,8 +47,30 @@ pub struct Timeline {
     pub looped: bool,
     /// Uma trilha por campo que muda
     pub tracks: Vec<TimelineTrack>,
+    /// Animacoes do model ou do sprite que comecam em certos instantes ("aos 1,2 s toca pular")
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub clips: Vec<ClipMark>,
 }
-impl Default for Timeline { fn default() -> Self { Self { autoplay: true, looped: false, tracks: vec![] } } }
+impl Default for Timeline { fn default() -> Self { Self { autoplay: true, looped: false, tracks: vec![], clips: vec![] } } }
+
+/// Marca que toca uma animacao do model ou do sprite do objeto, pelo nome.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ClipMark {
+    /// Segundos desde o comeco
+    pub time: f32,
+    /// Nome da animacao, como em play_animation
+    pub animation: String,
+    /// Toca uma vez e para na ultima pose. false = repete ate a proxima marca
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub once: bool,
+    /// Segundos de mistura com a pose anterior (so model)
+    #[serde(default = "clip_fade", skip_serializing_if = "is_clip_fade")]
+    pub fade: f32,
+}
+fn is_false(b: &bool) -> bool { !*b }
+fn clip_fade() -> f32 { 0.2 }
+fn is_clip_fade(f: &f32) -> bool { *f == clip_fade() }
 
 /// As marcas de um campo, em ordem de tempo.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
@@ -122,7 +144,10 @@ impl TimelineTrack {
 }
 impl Timeline {
     /// Segundos ate a ultima marca.
-    pub fn length(&self) -> f32 { self.tracks.iter().filter_map(|t| t.keys.iter().map(|k| k.time).reduce(f32::max)).fold(0.0, f32::max) }
+    pub fn length(&self) -> f32 {
+        let keys = self.tracks.iter().filter_map(|t| t.keys.iter().map(|k| k.time).reduce(f32::max));
+        keys.chain(self.clips.iter().map(|c| c.time)).fold(0.0, f32::max)
+    }
     /// Todos os campos em `t` segundos (o loop fica com quem chama).
     pub fn sample(&self, t: f32) -> impl Iterator<Item = (Field, Sample)> + '_ {
         self.tracks.iter().filter_map(move |tr| Some((tr.field, tr.sample(t)?)))
@@ -144,6 +169,11 @@ impl Timeline {
                     out.push(format!("'{f}' em {} s: valor {} nao serve; use {want}", k.time, serde_json::to_string(&k.value).unwrap_or_default()));
                 }
             }
+        }
+        for c in &self.clips {
+            if !c.time.is_finite() || c.time < 0.0 { out.push(format!("clips: tempo {} invalido; use segundos a partir de 0", c.time)); }
+            if c.animation.trim().is_empty() { out.push(format!("clips em {} s: falta o nome da animacao", c.time)); }
+            if !c.fade.is_finite() || c.fade < 0.0 { out.push(format!("clips em {} s: fade {} invalido; use segundos, 0 ou mais", c.time, c.fade)); }
         }
         out
     }
@@ -174,6 +204,19 @@ mod tests {
         assert_eq!(at(9.0)[1].1, Sample::Number(1.0));
         assert_eq!(at(0.5)[2].1, Sample::Color([0.5, 0.5, 0.5, 1.0]));
         assert_eq!(at(0.5)[3].1, Sample::Vector([1.0; 3]));
+    }
+    #[test]
+    fn clips_count_in_the_length_and_save_small() {
+        let t = tl(json!({"tracks": [{"field": "alpha", "keys": [{"time": 0, "value": 1}, {"time": 1, "value": 0}]}],
+            "clips": [{"time": 1.2, "animation": "pular", "once": true}, {"time": 2, "animation": "andar"}]}));
+        assert_eq!(t.length(), 2.0);
+        assert_eq!(t.clips[1], ClipMark { time: 2.0, animation: "andar".into(), once: false, fade: 0.2 });
+        let v = serde_json::to_value(&t).unwrap();
+        assert_eq!(v["clips"][1], json!({"time": 2.0, "animation": "andar"}), "once e fade padrao nao vao para o arquivo");
+        assert!(serde_json::to_value(Timeline::default()).unwrap().get("clips").is_none(), "sem marcas, nada no arquivo");
+        let bad = tl(json!({"clips": [{"time": -1, "animation": " "}]}));
+        let p = bad.problems().join(" | ");
+        assert!(p.contains("tempo -1 invalido") && p.contains("falta o nome"), "{p}");
     }
     #[test]
     fn rotation_goes_past_one_turn() {

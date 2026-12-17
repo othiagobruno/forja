@@ -92,6 +92,20 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 add("error", "unknown_animation", id, format!("a animacao '{a}' nao existe neste sprite"), &format!("use: {}", s.animations.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join(", ")));
             }
         }
+        if let Some(t) = &c.timeline && !t.clips.is_empty() {
+            // Nomes que o objeto tem: os do modelo (se der para ler o arquivo) ou os do sprite.
+            let names: Option<Vec<String>> = match (&c.model, &c.sprite) {
+                (Some(m), _) => ops::inside(root, &m.path).ok().and_then(|p| crate::glb::animations(&p)),
+                (None, Some(s)) => Some(s.animations.iter().map(|f| f.name.clone()).collect()),
+                _ => None,
+            };
+            if c.model.is_none() && c.sprite.is_none() { add("error", "unknown_animation", id, "timeline.clips toca animacoes, mas o objeto nao tem model nem sprite".into(), "ponha os clips no objeto do personagem ou tire clips"); }
+            for k in &t.clips {
+                if let Some(all) = &names && !all.contains(&k.animation) && (c.sprite.is_none() || !all.is_empty()) {
+                    add("error", "unknown_animation", id, format!("timeline.clips em {} s: a animacao '{}' nao existe", k.time, k.animation), &format!("use: {}", all.join(", ")));
+                }
+            }
+        }
         if let Some(m) = &c.tilemap {
             if m.columns == 0 || m.rows == 0 || m.tile_size <= 0.0 { add("error", "tilemap_value", id, "valor invalido em tilemap".into(), "columns, rows e tile_size maiores que 0"); }
             let odd: std::collections::BTreeSet<char> = m.map.iter().flat_map(|r| r.chars()).chain(m.solid_tiles.iter().flat_map(|s| s.chars())).filter(|c| !matches!(crate::tiles::tile(*c), Ok(t) if t.is_none_or(|t| t < m.tiles()))).collect();
@@ -395,6 +409,19 @@ mod tests {
         assert!(e.ends_with("(line 2, position 21)"), "{e}");
         assert!(syntax_error("fn on_start() {").unwrap().contains("Falta '}' para fechar o bloco"));
         assert!(syntax_error("let x = \"oi;").unwrap().contains("aspas"));
+    }
+    #[test]
+    fn timeline_clips_need_a_known_animation() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        ops::upsert(&mut s, &[
+            json!({"id": "heroi", "components": {"sprite": {"image": "h.png", "columns": 4, "animations": [{"name": "andar", "from": 0, "to": 1}, {"name": "pular", "from": 2, "to": 3}]},
+                "timeline": {"clips": [{"time": 0, "animation": "andar"}, {"time": 1.2, "animation": "voar", "once": true}]}}}),
+            json!({"id": "vazio", "components": {"timeline": {"clips": [{"time": 0, "animation": "andar"}]}}}),
+        ]).unwrap();
+        let v: Vec<_> = validate(Path::new("/"), &s).into_iter().filter(|i| i.code == "unknown_animation").collect();
+        assert!(v.iter().any(|i| i.object == "heroi" && i.message.contains("'voar'") && i.fix == "use: andar, pular"), "{v:?}");
+        assert!(!v.iter().any(|i| i.object == "heroi" && i.message.contains("'andar'")), "{v:?}");
+        assert!(v.iter().any(|i| i.object == "vazio" && i.message.contains("nem sprite")), "{v:?}");
     }
     #[test]
     fn timeline_problems_are_explained() {

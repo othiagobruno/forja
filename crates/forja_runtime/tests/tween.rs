@@ -117,3 +117,38 @@ fn mil_tweens_custam_pouco() {
     println!("animacao por quadro: {:.3} ms (parados: {:.3}); quadro medio {:.2} -> {:.2} ms", ms(&busy, "animation_ms_avg"), ms(&calm, "animation_ms_avg"), ms(&calm["frame_ms"], "avg"), ms(&busy["frame_ms"], "avg"));
     assert!(ms(&busy, "animation_ms_avg") < 2.0, "mil tweens custaram {} ms por quadro", ms(&busy, "animation_ms_avg"));
 }
+
+/// Linha do tempo que manda o sprite trocar de animacao: anda, pula uma vez em 1 s e volta a andar em 2 s.
+#[test]
+fn linha_do_tempo_toca_clipes() {
+    let root = std::env::temp_dir().join(format!("forja-tween-clipes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    ops::create_project(&root, "Clipes", "com.teste.clipes").unwrap();
+    std::fs::create_dir_all(root.join("images")).unwrap();
+    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados/boneco.png"), root.join("images/boneco.png")).unwrap();
+    let mut s = ops::load_scene(&root, "main").unwrap();
+    ops::upsert(&mut s, &[json!({"id": "heroi", "components": {
+        "sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "fps": 8, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
+        "script": {"path": "scripts/h.rhai"},
+        "timeline": {"tracks": [{"field": "position", "keys": [{"time": 0, "value": [0, 0, 0]}, {"time": 2, "value": [6, 0, 0], "curve": "linear"}]}],
+            "clips": [{"time": 0, "animation": "andar"}, {"time": 1, "animation": "pular", "once": true}, {"time": 2, "animation": "andar"}]}}})]).unwrap();
+    ops::save_scene(&root, "main", &s).unwrap();
+    ops::write(&root.join("scripts/h.rhai"), r#"
+        fn on_update(dt) {
+            if this.a == () && time() >= 0.5 { this.a = 1; set_var("antes", animation(this.id)); }
+            if this.b == () && time() >= 1.2 { this.b = 1; set_var("pulando", animation(this.id)); }
+        }
+        fn on_animation_end(n) { set_var("fim", n); set_var("quando", time()); }
+        fn on_timeline_end() { set_var("linha", time()); }
+    "#).unwrap();
+    let bad: Vec<_> = forja_core::validate::validate(&root, &s).into_iter().filter(|i| i.level == "error").collect();
+    assert!(bad.is_empty(), "{bad:?}");
+    let out = root.join("out");
+    let expect = [r#"get_var("antes") == "andar""#, r#"get_var("pulando") == "pular""#, r#"get_var("fim") == "pular" && get_var("quando") > 1.4 && get_var("quando") < 1.7"#,
+        r#"animation("heroi") == "andar" && (get_var("linha") - 2.0).abs() < 0.05 && (position("heroi").x - 6.0).abs() < 0.001"#];
+    forja_runtime::auto::run(&root, RunPlan { frames: 160, expect: expect.iter().map(|s| s.to_string()).collect(), ..Default::default() }, &out);
+    let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    let falhou: Vec<_> = r["expect"].as_array().unwrap().iter().filter(|c| c["pass"] != true).collect();
+    assert!(r["errors"] == json!([]) && falhou.is_empty(), "{falhou:#?}\nerros: {}\nvars: {:#}", r["errors"], r["vars"]);
+}
