@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 #[derive(serde::Serialize, serde::Deserialize, Default)]
 #[serde(default)]
-struct Prefs { idioma: String }
+struct Prefs { idioma: String, som_mudo: bool }
 
 /// Codigo gravado de cada idioma, na ordem de `textos::Txt` (0 = portugues, 1 = ingles).
 const IDIOMAS: [&str; 2] = ["pt", "en"];
@@ -17,6 +17,12 @@ fn read() -> Prefs { std::fs::read(file()).ok().and_then(|b| serde_json::from_sl
 
 /// Antes do primeiro quadro: aplica o idioma salvo (sem arquivo, portugues).
 pub fn load() { textos::trocar_idioma(IDIOMAS.iter().position(|i| *i == read().idioma).unwrap_or(0)); }
+
+/// Som do jogo desligado no editor, como ficou da ultima vez.
+pub fn muted() -> bool { read().som_mudo }
+/// Grava o alto-falante da barra.
+pub fn set_muted(on: bool) { let mut p = read(); p.som_mudo = on; save(&p); }
+fn save(p: &Prefs) { let _ = forja_core::ops::write(&file(), &serde_json::to_string_pretty(p).unwrap()); }
 
 fn open_id() -> egui::Id { egui::Id::new("preferencias") }
 pub fn open(ctx: &egui::Context) { ctx.data_mut(|d| d.insert_temp(open_id(), true)); }
@@ -45,7 +51,7 @@ fn show(ctx: &egui::Context) {
         textos::trocar_idioma(i);
         let mut p = read();
         p.idioma = IDIOMAS[i].into();
-        let _ = forja_core::ops::write(&file(), &serde_json::to_string_pretty(&p).unwrap());
+        save(&p);
         ctx.request_repaint();
     }
     if shown.close || shown.inner { ctx.data_mut(|d| d.insert_temp(open_id(), false)); }

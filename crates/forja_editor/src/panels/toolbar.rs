@@ -80,6 +80,12 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
             _ => {}
         }
     });
+    // Alto-falante logo a direita do Jogar/Pausar/Parar: silencia o jogo so no editor (Mute Audio do Unity).
+    let m = egui::Rect::from_min_size(egui::pos2(c.right() + space::S8, c.top()), egui::vec2(size::CONTROL_MD, size::CONTROL_MD));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(m).layout(Layout::left_to_right(Align::Center)), |ui| {
+        let (glyph, tip) = if ed.muted { (egui_phosphor::regular::SPEAKER_SLASH, tx::SOM_LIGAR_DICA) } else { (egui_phosphor::regular::SPEAKER_HIGH, tx::SOM_SILENCIAR_DICA) };
+        if ui.add(icon_button(glyph, tip.get()).selected(ed.muted)).clicked() { ed.muted = !ed.muted; crate::panels::prefs::set_muted(ed.muted); }
+    });
 }
 
 /// Cumpre o pedido da toolbar: arrastar a janela pela area vazia ou ampliar com dois cliques, como

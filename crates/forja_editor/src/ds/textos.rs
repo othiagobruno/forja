@@ -201,6 +201,10 @@ pub mod barra {
     pub const TRILHA_CENA_DICA: Txt = Txt(["Trocar de cena", "Switch scene"]);
     /// `barra.prefs.dica`
     pub const PREFS_DICA: Txt = Txt(["Preferências (⌘,)", "Preferences (⌘,)"]);
+    /// `barra.som.silenciar.dica`
+    pub const SOM_SILENCIAR_DICA: Txt = Txt(["Silenciar o jogo no editor", "Mute the game in the editor"]);
+    /// `barra.som.ligar.dica`
+    pub const SOM_LIGAR_DICA: Txt = Txt(["Ligar o som do jogo no editor", "Unmute the game in the editor"]);
     /// `barra.gerar_app.android_loja`
     pub const GERAR_APP_ANDROID_LOJA: Txt = Txt(["Android para a loja (AAB)", "Android for the store (AAB)"]);
     /// `barra.gerar_app.iphone_aparelho`
@@ -2332,6 +2336,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("barra.trilha.projeto.dica", barra::TRILHA_PROJETO_DICA),
     ("barra.trilha.cena.dica", barra::TRILHA_CENA_DICA),
     ("barra.prefs.dica", barra::PREFS_DICA),
+    ("barra.som.silenciar.dica", barra::SOM_SILENCIAR_DICA),
+    ("barra.som.ligar.dica", barra::SOM_LIGAR_DICA),
     ("atividade.hierarquia", atividade::HIERARQUIA),
     ("atividade.arquivos", atividade::ARQUIVOS),
     ("atividade.buscar", atividade::BUSCAR),

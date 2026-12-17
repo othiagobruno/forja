@@ -136,6 +136,8 @@ pub fn work(world: &mut World) {
         }
     }
     if world.get_resource::<WinitSettings>().is_none_or(|w| w.focused_mode != want.focused_mode || w.unfocused_mode != want.unfocused_mode) { world.insert_resource(want); }
+    // Alto-falante da barra: so mexe no motor quando muda.
+    if world.get_resource::<forja_runtime::Mute>().map(|m| m.0) != Some(ed.muted) { world.insert_resource(forja_runtime::Mute(ed.muted)); }
     world.insert_resource(ed);
 }
 fn stop(world: &mut World, ed: &mut Ed) {

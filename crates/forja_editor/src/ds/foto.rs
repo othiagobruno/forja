@@ -216,6 +216,12 @@ mod tests {
         ed.say(Level::Warn, "A câmera não segue ninguém");
         ed.say(Level::Error, "scripts/player.rhai:10: função set_postion não existe");
         gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-01-cena.png"));
+        // Alto-falante ao lado do Jogar: som ligado e silenciado.
+        for (mudo, nome) in [(false, "barra-som-ligado.png"), (true, "barra-som-mudo.png")] {
+            ed.muted = mudo;
+            gravar(&foto(w, crate::ds::tokens::size::TOOLBAR, 4, |ui| panels::toolbar::toolbar(ui, &mut ed)), &dir.join(nome));
+        }
+        ed.muted = false;
         ed.problems = true;
         gravar(&foto(w, h, 4, |ui| janela(ui, &mut ed)), &dir.join("janela-02-problemas.png"));
         ed.problems = false;

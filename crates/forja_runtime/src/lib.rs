@@ -1,6 +1,8 @@
 //! Motor da Forja: carrega um projeto, monta a cena e executa fisica, scripts, entrada e interface.
 mod anim;
 pub mod auto;
+/// Silencio do jogo so no editor (botao de alto-falante da barra).
+pub use fx::Mute;
 mod fx;
 mod hull;
 mod input;
