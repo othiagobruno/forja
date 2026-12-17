@@ -166,7 +166,7 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     f.stage("validate", "Conferindo cenas e scripts", 0.0);
     let release = t == Target::AndroidRelease;
     // Nada mudou desde o ultimo build (projeto, motor, icone, forja.json, chave): o mesmo arquivo, na hora.
-    if t != Target::IosSimulator && let Ok(p) = ops::load_project(&root) && let Some(out) = crate::quick::unchanged(&root, &p, release) {
+    if t != Target::IosSimulator && let Ok(p) = ops::load_project(&root).map(|p| auto_permissions(&root, p)) && let Some(out) = crate::quick::unchanged(&root, &p, release) {
         f.line("nada mudou desde o ultimo build: o mesmo arquivo, sem compilar nem montar de novo");
         f.stage("done", "Pronto", 1.0);
         let mut v = android_result(&p, &out, release);
@@ -179,6 +179,7 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     if c["ok"] != true { return Ok(json!({"ok": false, "stage": "validate", "issues": c["scenes"], "log": log})); }
     let p = ops::load_project(&root)?;
     let pi = project::check(&root, &p);
+    let p = auto_permissions(&root, p);
     if !pi.is_empty() { return Ok(json!({"ok": false, "stage": "validate", "issues": pi, "log": log})); }
     // So arquivos do jogo e/ou o motor mudaram: troca so isso dentro do APK, sem Gradle.
     if t == Target::Android {
@@ -334,6 +335,25 @@ fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) 
     let mut v = android_result(p, &plan.stamp.out, false);
     v["quick"] = d;
     Ok(v)
+}
+/// Scripts que usam a rede (`http_get`, `http_post`, `ws_connect`): sem a permissao INTERNET, o app
+/// de verdade falha calado. Busca simples no texto dos .rhai (um comentario com o nome tambem conta,
+/// o que so acrescenta uma permissao inofensiva).
+pub(crate) fn uses_network(root: &Path) -> bool {
+    fn scan(d: &Path) -> bool {
+        let Ok(rd) = fs::read_dir(d) else { return false };
+        rd.flatten().any(|e| {
+            let p = e.path();
+            if p.is_dir() { return scan(&p); }
+            p.extension().is_some_and(|x| x == "rhai") && fs::read_to_string(&p).is_ok_and(|t| ["http_get", "http_post", "ws_connect"].iter().any(|n| t.contains(n)))
+        })
+    }
+    scan(&root.join("scripts"))
+}
+/// Permissoes que o Forja poe sozinho, alem das do forja.json (hoje: INTERNET para quem usa a rede).
+pub(crate) fn auto_permissions(root: &Path, mut p: Project) -> Project {
+    if uses_network(root) && !p.android.permissions.iter().any(|x| crate::native::permission(x) == "android.permission.INTERNET") { p.android.permissions.push("INTERNET".into()); }
+    p
 }
 fn permissions(p: &Project) -> Vec<String> { let mut v: Vec<String> = p.android.permissions.iter().map(|x| crate::native::permission(x)).collect(); v.sort(); v.dedup(); v }
 fn abis(p: &Project) -> Vec<&'static str> { p.android.abis.iter().map(|a| a.android()).collect() }

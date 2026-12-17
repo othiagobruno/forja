@@ -7,6 +7,7 @@
 //! - o resto (primeira vez, icone, permissao, versao, nome, modelo do Android, AAB): Gradle.
 //!
 //! Tudo pela data e tamanho dos arquivos (como o cargo), sem ler o conteudo: projeto grande nao paga.
+//! A excecao sao os .rhai, lidos para saber se o jogo usa a rede (permissao INTERNET).
 use forja_core::{Project, live::net::file_hash};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -74,7 +75,9 @@ pub(crate) fn native(root: &Path, p: &Project, release: bool) -> String {
     let key = if release { crate::signing::fingerprint(&p.bundle_id) } else { String::new() };
     // O codigo do forja que gera manifesto, Gradle e recursos (e nao a data do executavel: recompilar o
     // forja por qualquer outro motivo nao pode pedir o Gradle de novo).
-    digest(&[json, format!("release={release}"), key, file_hash(GENERATOR.as_bytes())], &files)
+    // Script que passa a usar a rede pede INTERNET no manifesto: Gradle.
+    let net = format!("net={}", crate::mobile::uses_network(root));
+    digest(&[json, format!("release={release}"), key, file_hash(GENERATOR.as_bytes()), net], &files)
 }
 
 /// Fonte do que vira o projeto Android, embutida no executavel.
@@ -195,6 +198,7 @@ pub(crate) fn patch(root: &Path, p: &Project, plan: &Plan, main: &Path) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn auto_has_internet(d: &Path, p: &Project) -> bool { crate::mobile::auto_permissions(d, p.clone()).android.permissions.iter().any(|x| x == "INTERNET") }
     #[test]
     fn marca_muda_com_arquivo_do_jogo_e_nao_com_teste_do_motor() {
         let d = std::env::temp_dir().join(format!("forja-rapido-{}", std::process::id()));
@@ -208,6 +212,10 @@ mod tests {
         fs::write(d.join("scripts/a.rhai"), "fn on_start() {}").unwrap();
         assert_ne!(a, assets(&d), "script novo muda os arquivos do jogo");
         assert_eq!(n, native(&d, &p, false), "e nao pede Gradle");
+        fs::write(d.join("scripts/rede.rhai"), "fn on_start() { http_get(\"https://exemplo.com\"); }").unwrap();
+        assert!(crate::mobile::uses_network(&d));
+        assert_ne!(n, native(&d, &p, false), "script com rede pede INTERNET: Gradle");
+        assert!(auto_has_internet(&d, &p));
         let _ = fs::remove_dir_all(&d);
     }
 }
