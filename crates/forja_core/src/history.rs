@@ -19,12 +19,14 @@ pub const MAX_BYTES: u64 = 4 << 20;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(tag = "kind", rename_all = "snake_case")]
+// SceneEdit e o caso comum e vive pouco na memoria; caixa nele so mudaria os matches.
+#[allow(clippy::large_enum_variant)]
 pub enum Change {
     /// `before` ou `after` vazio = a cena nao existia
     Scene { scene: String, before: Option<Box<Scene>>, after: Option<Box<Scene>>, created: Vec<String>, changed: Vec<String>, removed: Vec<String> },
     /// Cena que ja existia e continua existindo: so o que mudou. `redo` leva do antes ao depois,
     /// `undo` volta. `after_hash` e a impressao da cena depois, para o desfazer saber se ela mudou.
-    SceneEdit { scene: String, redo: live::Change, undo: live::Change, after_hash: String, created: Vec<String>, changed: Vec<String>, removed: Vec<String> },
+    SceneEdit { scene: String, redo: Box<live::Change>, undo: Box<live::Change>, after_hash: String, created: Vec<String>, changed: Vec<String>, removed: Vec<String> },
     /// `before` ou `after` vazio = o arquivo nao existia
     Script { path: String, before: Option<String>, after: Option<String> },
 }
@@ -172,7 +174,7 @@ pub fn scene_change(scene: &str, before: Option<Scene>, after: &Scene, created: 
     } else {
         (live::Change::scene_diff(scene, &before, after)?, live::Change::scene_diff(scene, after, &before)?)
     };
-    Some(Change::SceneEdit { scene: scene.into(), redo, undo, after_hash: scene_hash(after), created: created.to_vec(), changed: changed.to_vec(), removed: removed.to_vec() })
+    Some(Change::SceneEdit { scene: scene.into(), redo: Box::new(redo), undo: Box::new(undo), after_hash: scene_hash(after), created: created.to_vec(), changed: changed.to_vec(), removed: removed.to_vec() })
 }
 
 /// Mudanca de script, ou nada quando o texto ficou igual.
@@ -515,7 +517,7 @@ mod tests {
         s.objects[10].position = [0.0, 0.0, 7.0];
         let Change::SceneEdit { redo, .. } = scene_change("main", Some(before), &s, &[], &[], &[]).unwrap() else { panic!() };
         let id = s.objects[10].id.clone();
-        assert_eq!(redo, live::Change::Scene { scene: "main".into(), upsert: vec![json!({"id": id, "position": [0.0, 0.0, 7.0]})], remove: vec![], settings: None, order: None, place: Default::default() });
+        assert_eq!(*redo, live::Change::Scene { scene: "main".into(), upsert: vec![json!({"id": id, "position": [0.0, 0.0, 7.0]})], remove: vec![], settings: None, order: None, place: Default::default() });
     }
     #[test]
     fn old_lines_with_whole_scenes_still_work() {

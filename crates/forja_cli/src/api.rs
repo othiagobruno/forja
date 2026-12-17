@@ -103,8 +103,8 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
     let change = history::scene_change(&e.scene, before, &s, &created, &changed, &removed);
     let empty = Scene { settings: Default::default(), objects: vec![] };
     match &change {
-        Some(history::Change::SceneEdit { redo, .. }) => live::net::send(root, by, redo.clone()),
-        Some(_) => if let Some(c) = live::Change::scene_diff(&e.scene, &empty, &s) { live::net::send(root, by, c) },
+        Some(history::Change::SceneEdit { redo, .. }) => { live::net::send(root, by, (**redo).clone()); }
+        Some(_) => if let Some(c) = live::Change::scene_diff(&e.scene, &empty, &s) { live::net::send(root, by, c); },
         None => {}
     }
     let mut out = json!({"created": created, "changed": changed, "removed": removed, "issues": validate(root, &s)});
@@ -173,7 +173,7 @@ pub fn undo(root: &Path, by: &str, seq: u64) -> Res {
     ops::load_project(root)?;
     let e = history::undo(root, seq, by)?;
     let mut out = e.brief();
-    if let history::Change::SceneEdit { redo, .. } = &e.change { live::net::send(root, by, redo.clone()); }
+    if let history::Change::SceneEdit { redo, .. } = &e.change { live::net::send(root, by, (**redo).clone()); }
     if let Some(scene) = e.change.scene() && let Ok(s) = ops::load_scene(root, scene) { out["issues"] = json!(validate(root, &s)); }
     Ok(out)
 }
