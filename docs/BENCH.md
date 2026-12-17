@@ -140,3 +140,30 @@ liberada. Medido **sem abrir janela**, perfil release, rodadas alternadas, media
 
 Limite combinado: 50 ms. **Falta:** "Abrir o app já com o projeto" com `FORJA_BENCH_LAUNCH_MS`, com e sem a opção.
 Essa medida abre janela e espera o Mac ficar livre.
+
+## Rodada de 17/12/2026 (Rodrigo)
+
+**Forja:** main em `d6ac2aa`, perfil dev, mesma máquina. Outros builds do time rodando em paralelo (load ~10),
+com prioridade normal. Unity: números de 16/12 (seção acima), não remedido.
+
+| Medida | 16/12 noite | 17/12 | Unity 6000.6.3f1 |
+|---|---|---|---|
+| Abrir o app já com o projeto | 321 ms | 381 ms (1 medida; abrir de novo: 7 ms) | 3,7 s |
+| Entrar no Jogar (mediana de 5) | 25 ms | 19 ms | 990 ms |
+| Parar e voltar a editar (mediana de 5) | 12 ms | 7,8 ms | 95 ms |
+| Salvar script → efeito, jogo rodando | 51 ms | 62 ms | 1,9 s |
+| Mudança da IA → editor / jogo rodando | 5 / 5 ms | 3,4 / 2,9 ms | — |
+| Trocar imagem → atualizada | 62 ms | 56 ms | — |
+| Editor parado, CPU (`make leve`, 20 s) | 204% | **0,1%** (footprint 296 MB) | 1,9% |
+| Editor com 1500 objetos, quadro médio / p95 | 6,9 / 8,3 ms | 7,1 / 9,2 ms (144 Hz) | — |
+| Jogo com 1500 objetos no editor, médio / p95 | 7,1 / 9,8 ms | 6,9 / 7,4 ms (144 Hz) | 3,3 / 3,6 ms |
+| `forja bench` sem janela, média / p95 (3 rodadas) | 5,5 / 6,3 ms | **2,3 / 3,3 ms** (scripts 0,5, física 0,75) | — |
+| APK, primeira vez (cópia nova da Ilha) | 68 s | 68,5 s | 57 s |
+| APK de novo, sem mudança | 12 s | **5,1 s** | 1,7 s |
+| APK depois de mudar um script | 7–8 s | **5,0 s** | 20,7 s |
+
+Notas:
+- A CPU do editor parado medida pela suíte `bench` do selftest (135%) não vale: a suíte roda um passo por
+  quadro e mantém o editor acordado. A medida certa é o `make leve` (editor sozinho, 20 s parado).
+- O APK foi só gerado, numa cópia em /tmp; nada foi instalado nem aberto em celular ou emulador.
+- Arquivos: `/tmp/forja-bench-0046/manifest.json` e `log.txt`; logs do APK em `/tmp/apk-*.log`.

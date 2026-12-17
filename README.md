@@ -42,25 +42,26 @@
 ## Forja × Unity
 
 Mesma cena de estresse (1500 objetos, 600 corpos com física, 300 girando por script), mesma máquina
-(Apple M5 Max), mesmo dia (16/12/2026). Unity 6000.6.3f1 com as opções padrão, num projeto novo.
-Mediana de 3 a 5 rodadas.
+(Apple M5 Max). Forja medido de novo em 17/12/2026 (perfil de desenvolvimento, mediana de 5 rodadas);
+Unity 6000.6.3f1 medido em 16/12/2026, opções padrão, projeto novo.
 
 | O que você faz | Forja | Unity | Quem ganha |
 |---|---|---|---|
-| Abrir o editor já com o projeto | 0,3 s | 3,7 s | **Forja, ~11x** |
-| Apertar Jogar | 25 ms | 990 ms | **Forja, ~39x** |
-| Parar e voltar a editar | 12 ms | 95 ms | **Forja, ~8x** |
-| Salvar script com o jogo rodando → efeito na tela | 51 ms, sem reiniciar o jogo | 1,9 s, recompila e recarrega | **Forja, ~37x** |
-| Mudança feita pela IA → aparece no editor | 5 ms | sem equivalente nativo | **Forja** |
-| Gerar o APK depois de mudar um script | 7 a 8 s | 21 s | **Forja, ~3x** |
+| Abrir o editor já com o projeto | 0,38 s | 3,7 s | **Forja, ~10x** |
+| Apertar Jogar | 19 ms | 990 ms | **Forja, ~52x** |
+| Parar e voltar a editar | 8 ms | 95 ms | **Forja, ~12x** |
+| Salvar script com o jogo rodando → efeito na tela | 62 ms, sem reiniciar o jogo | 1,9 s, recompila e recarrega | **Forja, ~31x** |
+| Mudança feita pela IA → aparece no editor | 3 ms | sem equivalente nativo | **Forja** |
+| Gerar o APK depois de mudar um script | 5 s | 21 s | **Forja, ~4x** |
+| Gerar o APK de novo, sem mudança | 5 s | 1,7 s | Unity, ~3x |
 | Gerar o APK pela primeira vez | 68 s | 57 s | Unity, um pouco |
-| Gerar o APK de novo, sem mudança | 12 s | 1,7 s | Unity, ~7x |
-| Jogo com 1500 objetos, tempo por quadro (média) | 7,1 ms¹ | 3,3 ms | Unity, ~2x |
-| Editor parado, uso de CPU | 0,1 a 0,7%² | 1,9% | **Forja** |
+| Editor parado, uso de CPU | 0,1% | 1,9% | **Forja, ~19x** |
+| Jogo com 1500 objetos no editor, tempo por quadro | 6,9 ms¹ | 3,3 ms | Unity¹ |
 
-1. O Forja foi medido no perfil de desenvolvimento e com a janela presa a 144 Hz; o Unity é
-   compilado em modo final. A medida do Forja em modo final ainda falta.
-2. Medido em 17/12/2026, depois do conserto do editor parado (era ~200% em 16/12).
+1. O editor do Forja fica preso ao monitor de 144 Hz (6,9 ms é o mínimo que ele mostra) e foi medido no
+   perfil de desenvolvimento; o Unity mediu sem esse teto e é compilado em modo final. Sem desenhar, o
+   mesmo jogo custa **2,3 ms por quadro** no Forja (`forja bench`: scripts 0,5 ms, física 0,75 ms).
+   A comparação justa, em modo final e sem teto, ainda falta.
 
 **Projeto grande** (cena de 10 mil objetos, 61 cenas, 200 scripts): scripts custam 0,44 ms por quadro
 com 20 mil objetos, conferir o projeto inteiro leva 0,14 s e mudar 1 objeto pela IA ~30 ms. O custo
