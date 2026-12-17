@@ -469,6 +469,14 @@ pub mod campo {
     pub const ENGINE_CURVE: Txt = Txt(["Curva do motor", "Curva do motor"]);
     /// `campo.camber`
     pub const CAMBER: Txt = Txt(["Cambagem", "Cambagem"]);
+    /// `campo.steer_angle`
+    pub const STEER_ANGLE: Txt = Txt(["Giro da roda", "Wheel turn"]);
+    /// `campo.wheel_offset`
+    pub const WHEEL_OFFSET: Txt = Txt(["Afastamento", "Spread"]);
+    /// `campo.of`
+    pub const OF: Txt = Txt(["Do objeto", "Of object"]);
+    /// `campo.part`
+    pub const PART: Txt = Txt(["Peça", "Part"]);
     /// `campo.to`
     pub const TO: Txt = Txt(["Preso em", "Preso em"]);
     /// `campo.anchor_junta`
@@ -1057,6 +1065,8 @@ pub mod comp {
     pub const VEHICLE: Txt = Txt(["Carro", "Carro"]);
     /// `comp.joint`
     pub const JOINT: Txt = Txt(["Junta", "Junta"]);
+    /// `comp.model_part`
+    pub const MODEL_PART: Txt = Txt(["Parte do modelo", "Model part"]);
     /// `comp.tilemap`
     pub const TILEMAP: Txt = Txt(["Mapa de blocos", "Mapa de blocos"]);
     /// `comp.nav_agent`
@@ -2764,6 +2774,11 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.rpm", campo::RPM),
     ("campo.engine_curve", campo::ENGINE_CURVE),
     ("campo.camber", campo::CAMBER),
+    ("campo.steer_angle", campo::STEER_ANGLE),
+    ("campo.wheel_offset", campo::WHEEL_OFFSET),
+    ("comp.model_part", comp::MODEL_PART),
+    ("campo.of", campo::OF),
+    ("campo.part", campo::PART),
     ("campo.to", campo::TO),
     ("campo.anchor_junta", campo::ANCHOR_JUNTA),
     ("campo.to_anchor", campo::TO_ANCHOR),

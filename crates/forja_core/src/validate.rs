@@ -79,7 +79,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         let sizes = [c.mesh.as_ref().map(|m| m.size), c.collider.as_ref().and_then(|m| m.size)];
         if sizes.into_iter().flatten().flatten().any(|v| v <= 0.0) { add("error", "bad_size", id, "size precisa ser maior que 0".into(), "use valores positivos"); }
         if let Some(col) = &c.collider {
-            if col.shape.is_none() && c.mesh.is_none() && c.model.is_none() { add("error", "collider_without_shape", id, "collider sem shape, mesh ou model".into(), "defina collider.shape e collider.size"); }
+            if col.shape.is_none() && c.mesh.is_none() && c.model.is_none() && c.model_part.is_none() { add("error", "collider_without_shape", id, "collider sem shape, mesh ou model".into(), "defina collider.shape e collider.size"); }
             if col.fit.is_some() && c.model.is_none() { add("warning", "fit_without_model", id, "collider.fit so vale com model".into(), "remova fit"); }
             if col.fit == Some(Fit::Exact) && c.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Dynamic) {
                 add("error", "exact_dynamic", id, "collider exact nao funciona em corpo dynamic".into(), "use \"fit\": \"hull\" ou uma shape simples");

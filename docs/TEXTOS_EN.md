@@ -301,6 +301,11 @@ em etapas.
 | `opcao.contacts` | Contact points | |
 | `comp.path_graph` | Path network | |
 | `campo.links` | Links | |
+| `campo.steer_angle` | Wheel turn | |
+| `campo.wheel_offset` | Spread | |
+| `comp.model_part` | Model part | |
+| `campo.of` | Of object | |
+| `campo.part` | Part | |
 | `campo.a` | Point A | |
 | `campo.b` | Point B | |
 | `campo.one_way` | One way | |
