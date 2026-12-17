@@ -321,7 +321,7 @@ Metas (confirmadas pelo Rodrigo, 17/12):
 | Abrir a cena com tudo carregado | < 2 s | ✓ 1,06 s na cheia |
 | Entrar no Jogar | < 300 ms | ✓ até 65 ms |
 | Quadro p95 sem janela (release) | < 16,7 ms | ✓ até 6 ms |
-| Quadro p95 no editor | < 16,7 ms | a medir de novo com o Mac livre (carga < 5); com carga 50 deu 19,5 a 22,9 ms |
+| Quadro p95 no editor | < 16,7 ms | ✓ 2,2 a 3,4 ms com o Mac livre (carga 4, 17/12 14:25; jogo na cheia: média 2,5, p95 3,4 ms); com carga 50 tinha dado 19,5 a 22,9 ms |
 | Memória | acima da base; o número fixo sai depois da peça 17 (texturas comprimidas) | pequena +197 MB, media +597 MB, cheia +1050 MB |
 
 **Por que a base dá 585 MB aqui e uns 110 MB no `make leve`:** são medidas diferentes, não é regressão. O
@@ -441,8 +441,20 @@ O que a prova mostra:
 - As regiões cortam o que a câmera desenha em 4 vezes e a memória acompanha o caminho (de +1,8 GB parados para +0,3 a +0,9 GB).
 - A oclusão custava cerca de 2,4 ms por quadro aqui; agora só liga com `settings.occlusion: true`.
 
-Falta: a rodada com o Mac livre (carga < 5, 3 rodadas), que roda sozinha quando ele acalmar, e de novo depois do
-conserto da memória.
+Rodada oficial, Mac livre (17/12, release, 3 rodadas, mediana; "antes" às 14:18 com carga 7, "depois" às 14:22 com
+carga 4; depois = main com o `8fd422e`):
+
+| Binário, variação | FPS médio | Quadro p95 | Maior quadro | Malhas da câmera (média, máx) | Regiões (pior trabalho) | Imagens (início / pico / fim) | Memória acima da base (início / pico / fim) |
+|---|---|---|---|---|---|---|---|
+| antes, sem regiões | 181 | 7,6 ms | 11,7 ms | 5385, 11295 | — | — | 1805 / 1811 / 1805 MB |
+| depois, sem regiões | 197 | 5,8 ms | 9,9 ms | 5385, 11295 | — | — | 1810 / 1814 / 1810 MB |
+| depois, regiões 64 m, carga 160 m | 265 | 5,9 ms | 12,2 ms | 1219, 1703 | 34 / 32 (2,14 ms) | 131 / 350 / 173 | 358 / 660 / 510 MB |
+| depois, regiões + dormir a 60 m | 267 | 6,1 ms | 11,1 ms | 1219, 1697 | 34 / 32 (2,13 ms), 3464 dormindo | 131 / 350 / 173 | 326 / 658 / 610 MB |
+
+Com regiões: +47% de FPS sobre o "antes", 4,4 vezes menos malhas desenhadas, o maior quadro até 12 ms (sem pico
+na troca de região) e um terço da memória, que sobe e desce no caminho. Dormir não muda o FPS aqui: as peças só
+giram (script leve) e não têm física. Tabelas completas: `/tmp/thais-p20-antes/tabela.md` e
+`/tmp/thais-p20-depois/tabela.md`.
 
 Correções do André depois desta prova (17/12):
 - Oclusão desligada por padrão, também na alta. Só liga com `settings.occlusion: true` numa cena que prove ganho.
