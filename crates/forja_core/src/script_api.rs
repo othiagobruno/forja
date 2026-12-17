@@ -239,10 +239,16 @@ pub const CALLBACKS: &[Func] = &[
 pub fn find(name: &str, arity: usize) -> Option<&'static Func> { FUNCS.iter().find(|f| f.name == name && f.params.len() == arity) }
 
 /// Nomes sem repeticao, na ordem da tabela.
-pub fn names() -> Vec<&'static str> {
-    let mut v: Vec<&str> = vec![];
-    for f in FUNCS { if !v.contains(&f.name) { v.push(f.name); } }
-    v
+pub fn names() -> Vec<&'static str> { name_list().to_vec() }
+/// Os mesmos nomes, montados uma vez: a conferencia de scripts pergunta a cada chamada.
+pub fn name_list() -> &'static [&'static str] {
+    static V: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+    V.get_or_init(|| { let mut seen = std::collections::HashSet::new(); FUNCS.iter().map(|f| f.name).filter(|n| seen.insert(*n)).collect() })
+}
+/// Este nome e de uma funcao da tabela?
+pub fn is_name(name: &str) -> bool {
+    static S: std::sync::OnceLock<std::collections::HashSet<&'static str>> = std::sync::OnceLock::new();
+    S.get_or_init(|| FUNCS.iter().map(|f| f.name).collect()).contains(name)
 }
 
 /// Tabela em Markdown para o manual: os eventos que o motor chama e uma linha por funcao, agrupada.

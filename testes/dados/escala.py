@@ -1,13 +1,21 @@
-"""Medida da peca 14: projeto com N scripts (padrao 300), cada um num objeto, contra o mesmo projeto sem scripts.
-Gera os dois projetos numa pasta temporaria (fora do repositorio) e mede, com o forja de release:
-`forja check` (le e confere todos os scripts) e `forja run` de 1 quadro (abre o jogo e compila os scripts).
-Rodar: python3 testes/dados/escala.py [caminho/do/forja] [N]"""
-import json, os, subprocess, sys, tempfile, time
+"""Medida da peca 14: abrir o jogo com N scripts (padrao 300), cada um num objeto.
+Gera numa pasta temporaria (fora do repositorio) o projeto com e sem data/ (80 itens) e mede, com o forja de
+release, `forja check` e `forja run` de 1 quadro (abre o jogo e compila os scripts). Com dois forja (antes e
+depois de uma mudanca), as rodadas sao intercaladas (A, B, A, B...) para a carga do Mac pesar igual nos dois;
+o numero e a mediana. O forja_player usado e o da mesma pasta de cada forja.
+Rodar: python3 testes/dados/escala.py caminho/forja [caminho/outro/forja] [--n 300] [--rodadas 10]"""
+import json, os, statistics, subprocess, sys, tempfile, time
 
-FORJA = sys.argv[1] if len(sys.argv) > 1 else "forja"
-N = int(sys.argv[2]) if len(sys.argv) > 2 else 300
+args = sys.argv[1:]
+def opt(name, default):
+    if name in args:
+        i = args.index(name); v = int(args[i + 1]); del args[i:i + 2]; return v
+    return default
+N = opt("--n", 300)
+ROUNDS = opt("--rodadas", 10)
+BINS = args or ["forja"]
 
-BODY = """// Script {i}: anda, conta toques e le um item dos dados.
+BODY = """// Script {i}: anda, conta toques e guarda um numero.
 fn on_start() {{
     this.base = position(this.id);
     this.toques = 0;
@@ -27,38 +35,40 @@ fn conta(a, b) {{
 """
 
 
-def project(root, scripts):
-    for d in ["scenes", "scripts", "data"]: os.makedirs(os.path.join(root, d), exist_ok=True)
+def project(root, data):
+    for d in ["scenes", "scripts"]: os.makedirs(os.path.join(root, d), exist_ok=True)
     json.dump({"name": "Escala", "bundle_id": "com.forja.testes.escala", "version": "0.1.0", "start_scene": "main"}, open(os.path.join(root, "forja.json"), "w"))
     objs = [{"id": "camera", "position": [0, 20, 40], "rotation": [-25, 0, 0], "components": {"camera": {"fov": 60.0}}}]
     for i in range(N):
-        o = {"id": f"o{i}", "position": [(i % 20) * 2.0 - 20, 0, (i // 20) * -2.0], "components": {"mesh": {"shape": "box", "size": [1, 1, 1]}}}
-        if scripts:
-            open(os.path.join(root, "scripts", f"s{i:03}.rhai"), "w").write(BODY.format(i=i))
-            o["components"]["script"] = {"path": f"scripts/s{i:03}.rhai"}
-        objs.append(o)
+        open(os.path.join(root, "scripts", f"s{i:03}.rhai"), "w").write(BODY.format(i=i))
+        objs.append({"id": f"o{i}", "position": [(i % 20) * 2.0 - 20, 0, (i // 20) * -2.0],
+                     "components": {"mesh": {"shape": "box", "size": [1, 1, 1]}, "script": {"path": f"scripts/s{i:03}.rhai"}}})
     json.dump({"objects": objs}, open(os.path.join(root, "scenes", "main.scene.json"), "w"))
-    json.dump([{"id": f"item_{k}", "valor": k} for k in range(80)], open(os.path.join(root, "data", "itens.json"), "w"))
+    if data:
+        os.makedirs(os.path.join(root, "data"), exist_ok=True)
+        json.dump([{"id": f"item_{k:02}", "nome": f"Item {k}", "preco": 5 * k} for k in range(80)], open(os.path.join(root, "data", "itens.json"), "w"))
 
 
-def timed(args, runs=3):
-    best = None
-    for _ in range(runs):
-        t = time.perf_counter()
-        out = subprocess.run(args, capture_output=True, text=True)
-        ms = (time.perf_counter() - t) * 1000
-        if out.returncode != 0 and '"ok": false' not in out.stdout: print(out.stdout[-400:], out.stderr[-400:])
-        best = ms if best is None else min(best, ms)
-    return best
+def once(cmd):
+    t = time.perf_counter()
+    out = subprocess.run(cmd, capture_output=True, text=True)
+    if out.returncode != 0: print("falhou:", " ".join(cmd[:3]), out.stdout[-300:], out.stderr[-300:])
+    return (time.perf_counter() - t) * 1000
 
 
 with tempfile.TemporaryDirectory() as tmp:
-    rows = []
-    for name, scripts in [("sem scripts", False), (f"{N} scripts", True)]:
-        root = os.path.join(tmp, name.replace(" ", "_"))
-        project(root, scripts)
-        c = timed([FORJA, "-p", root, "check"])
-        r = timed([FORJA, "-p", root, "run", json.dumps({"frames": 1})])
-        rows.append((name, c, r))
-    for name, c, r in rows: print(f"{name:>12}: check {c:7.1f} ms | abrir o jogo e rodar 1 quadro {r:7.1f} ms")
-    print(f"custo dos {N} scripts: check +{rows[1][1] - rows[0][1]:.1f} ms, abrir o jogo +{rows[1][2] - rows[0][2]:.1f} ms (melhor de 3)")
+    cases = []
+    for data in (False, True):
+        root = os.path.join(tmp, "com_data" if data else "sem_data")
+        project(root, data)
+        cases.append((f"{N} scripts, {'com data/ (80 itens)' if data else 'sem data/'}", root))
+    print(f"{ROUNDS} rodadas intercaladas, mediana em ms:")
+    for name, root in cases:
+        res = {(b, k): [] for b in BINS for k in ("check", "run")}
+        for r in range(ROUNDS):
+            # A ordem troca a cada rodada: quem roda primeiro nao leva vantagem de cache.
+            for b in (BINS if r % 2 == 0 else BINS[::-1]):
+                res[(b, "check")].append(once([b, "-p", root, "check"]))
+                res[(b, "run")].append(once([b, "-p", root, "run", json.dumps({"frames": 1})]))
+        for b in BINS:
+            print(f"  {name:<36} {os.path.basename(os.path.dirname(b)) or b:>8}: check {statistics.median(res[(b, 'check')]):7.1f} | abrir e 1 quadro {statistics.median(res[(b, 'run')]):7.1f}")
