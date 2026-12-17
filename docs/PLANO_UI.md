@@ -33,6 +33,10 @@ sem cópia do projeto, sem PR. Remoto: GitHub privado `othiagobruno/forja`; tudo
     sem reescrever nada) e push de novo. Se o merge acusar conflito em arquivo de outra área, pare e
     avise o Rodrigo.
   - Commite cedo: mudança parada muito tempo sem commit trava o pull dos outros.
+- **Arquivos compartilhados** (`forja_editor/src/{doc,app,main,theme}.rs`, `panels/{mod,toolbar,console}.rs`,
+  `Cargo.toml`, `Cargo.lock`): o `commit -- <arquivo>` leva o arquivo inteiro. Antes, `git diff -- <arquivo>`;
+  se houver trecho alheio, não commite: combine com o dono. Sua mudança neles entra no mesmo commit do
+  código que a usa, em minutos. Prefira guardar o estado do painel no seu próprio arquivo.
 - Erro `index.lock`: outro bot está commitando; espere 5 s e repita. Não apague o lock.
 - `check.sh` falhou em arquivo de outra pessoa: não conserte, avise o dono e espere.
   Mantenha os seus arquivos sempre compilando (salve em passos pequenos).
