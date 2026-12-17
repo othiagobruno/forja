@@ -48,6 +48,29 @@ pub fn write_project(root: &Path, s: Stress) -> Res<()> {
     ops::write(&root.join("scripts/spin.rhai"), SPIN)
 }
 
+/// Projeto grande de referencia (docs/LEVE.md): a cena principal com 10 mil objetos, 60 cenas de mil e 200 scripts.
+pub const BIG: Stress = Stress { objects: 10_000, bodies: 600, scripts: 1000 };
+pub const BIG_SCENES: u32 = 60;
+pub const BIG_SCRIPTS: u32 = 200;
+pub fn write_big(root: &Path) -> Res<()> {
+    write_project(root, BIG)?;
+    let spread = |s: Stress| {
+        let mut v = scene(s);
+        for (i, o) in v["objects"].as_array_mut().unwrap().iter_mut().enumerate() {
+            if let Some(p) = o.pointer_mut("/components/script/path") { *p = format!("scripts/s{}.rhai", i as u32 % BIG_SCRIPTS).into(); }
+        }
+        // Passa pela cena de verdade, para o arquivo sair igual ao que o editor grava.
+        serde_json::from_value::<crate::Scene>(v).map_err(|e| e.to_string())
+    };
+    ops::save_scene(root, "main", &spread(BIG)?)?;
+    let small = spread(Stress { objects: 1000, bodies: 50, scripts: 100 })?;
+    for k in 0..BIG_SCENES { ops::save_scene(root, &format!("fase{k}"), &small)?; }
+    // Scripts do tamanho de um de verdade: as funcoes extras so pesam na leitura e na checagem.
+    let extra: String = (0..40).map(|j| format!("fn conta_{j}(a) {{ let x = a + {j}; if x > 10 {{ x -= 1; }} x }}\n")).collect();
+    for k in 0..BIG_SCRIPTS { ops::write(&root.join(format!("scripts/s{k}.rhai")), &format!("{SPIN}{extra}"))?; }
+    std::fs::remove_file(root.join("scripts/spin.rhai")).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

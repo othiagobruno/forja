@@ -103,14 +103,30 @@ pub fn clear(world: &mut World) {
     let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<fx::Particle>, With<fx::OneShot>, With<joint::Pin>, With<trail::Ribbon>)>>().iter(world).collect();
     for e in all { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
     world.resource_mut::<Index>().0.clear();
+    if let Some(mut s) = world.get_resource_mut::<crate::live::Still>() { s.0 = false; }
     script::reset(world);
 }
 
-/// Objetos que existem no jogo: um molde inativo esconde tambem os filhos dele.
-pub fn live_objects(scene: &core::Scene) -> Vec<GameObject> {
-    let objs = &scene.objects;
-    let active = |o: &GameObject| { let mut c = Some(o); while let Some(x) = c { if !x.active { return false; } c = x.parent.as_ref().and_then(|p| objs.iter().find(|y| &y.id == p)); } true };
-    objs.iter().filter(|o| active(o)).cloned().collect()
+/// Objetos que existem no jogo: um molde inativo esconde tambem os filhos dele, e so a primeira camera vale.
+pub fn live_objects(scene: &core::Scene) -> Vec<std::borrow::Cow<'_, GameObject>> {
+    let by_id: HashMap<&str, &GameObject> = scene.objects.iter().rev().map(|o| (o.id.as_str(), o)).collect();
+    let active = |o: &GameObject| {
+        let (mut at, mut steps) = (Some(o), 0);
+        while let Some(x) = at {
+            if !x.active { return false; }
+            steps += 1;
+            if steps > scene.objects.len() { break; }
+            at = x.parent.as_deref().and_then(|p| by_id.get(p).copied());
+        }
+        true
+    };
+    let mut has_camera = false;
+    scene.objects.iter().filter(|o| active(o)).map(|o| {
+        if o.components.camera.is_none() || !std::mem::replace(&mut has_camera, true) { return std::borrow::Cow::Borrowed(o); }
+        let mut o = o.clone();
+        o.components.camera = None;
+        std::borrow::Cow::Owned(o)
+    }).collect()
 }
 /// Ceu, luz ambiente e gravidade da cena.
 pub fn settings(world: &mut World, s: &SceneSettings) {
@@ -120,14 +136,11 @@ pub fn settings(world: &mut World, s: &SceneSettings) {
 }
 
 pub fn scene(world: &mut World, scene: core::Scene) {
+    let scene = std::sync::Arc::new(scene);
     settings(world, &scene.settings);
+    world.resource_mut::<Current>().scene = Some(scene.clone());
     let live = live_objects(&scene);
-    world.resource_mut::<Current>().scene = Some(scene);
-    let mut has_camera = false;
-    for mut o in live.iter().cloned() {
-        if o.components.camera.is_some() && std::mem::replace(&mut has_camera, true) { o.components.camera = None; }
-        object(world, o);
-    }
+    for o in &live { object(world, o.clone().into_owned()); }
     for o in &live { link(world, o); }
     for o in &live { join(world, o); }
 }

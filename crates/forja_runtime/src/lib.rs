@@ -87,12 +87,13 @@ pub fn running(f: Res<Flow>) -> bool { matches!(*f, Flow::Running) }
 
 /// Objeto da cena em execucao.
 #[derive(Component, Clone)]
+#[component(on_remove = script::gone)]
 pub struct Obj { pub def: core::GameObject }
 #[derive(Resource, Default)]
 pub struct Index(pub HashMap<String, Entity>);
 /// Cena atual: serve de fonte dos moldes usados por spawn().
 #[derive(Resource, Default)]
-pub struct Current { pub name: String, pub scene: Option<core::Scene>, files: Vec<(String, UntypedHandle)> }
+pub struct Current { pub name: String, pub scene: Option<std::sync::Arc<core::Scene>>, files: Vec<(String, UntypedHandle)> }
 
 pub struct ForjaPlugin;
 impl Plugin for ForjaPlugin {
@@ -132,8 +133,14 @@ pub fn open_scene(world: &mut World, name: &str) {
 }
 /// Remonta a cena parada a partir de uma descricao que ainda esta na memoria do editor.
 pub fn show_scene(world: &mut World, scene: core::Scene) {
-    spawn::clear(world);
-    spawn::scene(world, scene);
+    // Ja esta na tela e parada: troca so o que mudou. Remontar milhares de objetos a cada numero trava o editor.
+    if world.contains_resource::<EditMode>() && world.get_resource::<live::Still>().is_some_and(|s| s.0) {
+        live::change(world, scene, true);
+    } else {
+        spawn::clear(world);
+        spawn::scene(world, scene);
+        world.insert_resource(live::Still(true));
+    }
     thrift::sweep(world);
 }
 

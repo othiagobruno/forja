@@ -188,8 +188,16 @@ pub fn check(root: &Path) -> Res {
     let mut errors = 0;
     let scenes = ops::list_scenes(root);
     if !scenes.contains(&p.start_scene) { return Err(format!("a cena inicial '{}' nao existe", p.start_scene)); }
-    for n in scenes {
-        let v = match ops::load_scene(root, &n) { Ok(s) => json!(validate(root, &s)), Err(e) => json!([{"level": "error", "code": "parse", "message": e}]) };
+    // Uma cena nao depende da outra: divide entre os nucleos.
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let done = std::sync::Mutex::new(vec![Value::Null; scenes.len()]);
+    std::thread::scope(|t| for _ in 0..std::thread::available_parallelism().map_or(1, |n| n.get()).min(scenes.len()) {
+        t.spawn(|| while let Some((i, n)) = { let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed); scenes.get(i).map(|n| (i, n)) } {
+            let v = match ops::load_scene(root, n) { Ok(s) => json!(validate(root, &s)), Err(e) => json!([{"level": "error", "code": "parse", "message": e}]) };
+            done.lock().unwrap()[i] = v;
+        });
+    });
+    for (n, v) in scenes.into_iter().zip(done.into_inner().unwrap()) {
         errors += v.as_array().unwrap().iter().filter(|i| i["level"] == "error").count();
         all.insert(n, v);
     }
@@ -235,6 +243,36 @@ pub fn run(root: &Path, plan: RunPlan) -> Res {
             Err(format!("o jogo fechou sem relatorio:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")))
         }
     }
+}
+
+/// Mede o dia a dia num projeto grande (docs/LEVE.md). Com `keep`, o projeto fica nessa pasta para outras medidas.
+pub fn bench_big(keep: Option<&Path>) -> Res {
+    let tmp = std::env::temp_dir().join(format!("forja-grande-{}", std::process::id()));
+    let dir = keep.unwrap_or(&tmp);
+    if dir.exists() { return Err(format!("{} ja existe; escolha uma pasta nova", dir.display())); }
+    let time = |f: &mut dyn FnMut() -> Res| -> std::result::Result<f64, String> { let t = Instant::now(); f()?; Ok((t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0) };
+    let work = || -> Res {
+        forja_core::bench::write_big(dir)?;
+        let first = time(&mut || check(dir))?;
+        let script = dir.join("scripts/s7.rhai");
+        ops::write(&script, &(std::fs::read_to_string(&script).map_err(|e| e.to_string())? + "// mudou\n"))?;
+        let again = time(&mut || check(dir))?;
+        let log = dir.join(history::FILE);
+        let mut edits = vec![];
+        for x in 0..5 {
+            let e: SceneEdit = serde_json::from_value(json!({"scene": "main", "upsert": [{"id": "prop_5000", "position": [x, 1, 2]}]})).map_err(|e| e.to_string())?;
+            let mut e = Some(e);
+            edits.push(time(&mut || scene_edit(dir, "bench", e.take().unwrap()))?);
+        }
+        let bytes = std::fs::metadata(&log).map(|m| m.len()).unwrap_or(0);
+        edits.sort_by(f64::total_cmp);
+        let r = run(dir, RunPlan { frames: 300, seed: 1, ..Default::default() })?;
+        Ok(json!({"ok": r["ok"], "check_ms": first, "check_after_one_change_ms": again, "edit_one_object_ms": edits[2], "history_bytes_after_5_edits": bytes,
+            "run": r["timing"], "errors": r["errors"], "objects": forja_core::bench::BIG.objects, "scenes": forja_core::bench::BIG_SCENES + 1, "scripts": forja_core::bench::BIG_SCRIPTS}))
+    };
+    let r = work();
+    if keep.is_none() { let _ = std::fs::remove_dir_all(&tmp); }
+    r
 }
 
 /// Cena de estresse numa pasta temporaria, rodada sem janela; devolve so as medidas.
