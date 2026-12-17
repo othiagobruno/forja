@@ -355,10 +355,10 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [ ] Prova (`testes/camera`): as quatro peças e o screenshot numa cena só; os tipos antigos de câmera saem da engine.
 
 ## T12. Animação (Heitor) — completa a §1
-- [ ] Animação de um arquivo (ex.: Mixamo) toca em outro modelo com outro esqueleto humano.
-- [ ] Conjuntos de animação trocáveis pelo nome (um pacote de várias animações).
-- [ ] IK de 2 ossos: pé no chão em rampa, mão presa a um ponto que se move.
-- [ ] Prova (`testes/animacao`): 40 personagens com animações compartilhadas na memória a 60 fps no `run`; um deles
+- [x] Animação de um arquivo (ex.: Mixamo) toca em outro modelo com outro esqueleto humano.
+- [x] Conjuntos de animação trocáveis pelo nome (um pacote de várias animações).
+- [x] IK de 2 ossos: pé no chão em rampa, mão presa a um ponto que se move.
+- [x] Prova (`testes/animacao`): 40 personagens com animações compartilhadas na memória a 60 fps no `run`; um deles
       com a mão presa a uma alavanca que gira.
 
 ## T13. Rede (Caio)

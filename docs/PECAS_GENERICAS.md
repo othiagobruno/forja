@@ -23,7 +23,7 @@ ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`
 | 9 | Som: tom e volume por som tocando, misturar laços, música lida do arquivo aos poucos com troca suave, canais de volume | Dev Senior | a fazer |
 | 10 | Terreno por imagem de relevo com texturas misturadas; LOD por distância | Sabrina | a fazer |
 | 11 | Câmera presa a um objeto com deslocamento, órbita por toque, câmera livre, câmera desenhando numa imagem da tela, foto da tela (`screenshot`) | Renan | pronto |
-| 12 | Animação: retarget entre modelos, conjuntos de animação trocáveis, IK de 2 ossos | Heitor | retarget pronto; conjuntos e IK a fazer |
+| 12 | Animação: retarget entre modelos, conjuntos de animação trocáveis, IK de 2 ossos | Heitor | pronto (prova em `testes/animacao`) |
 | 13 | Rede: HTTP e WebSocket pelo script, sem travar o quadro | Caio | pronto |
 | 14 | Dados do projeto em JSON com referências validadas pelo `check`; data e hora reais | Caio | a fazer |
 | 15 | Serviços do celular: anúncios, compras, analytics, crash, config remota, login, notificações, consentimento, avaliação | Mateus (nativo), Caio (script) | a fazer |

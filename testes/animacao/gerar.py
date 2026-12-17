@@ -227,7 +227,8 @@ LIGHTS = [obj("sol", {"light": {"kind": "directional", "intensity": 4000, "shado
           obj("piso", box("#4a4d52", (40, 1, 40), True, "plane"))]
 SETTINGS = {"sky_color": "#c9d3de", "ambient_color": "#d8dde6", "ambient_brightness": 400}
 RAMP = 22.0
-def ramp_y(x, cx=-3.0, h=0.45):
+RAMP_X = -1.4
+def ramp_y(x, cx=RAMP_X, h=0.45):
     """Altura da rampa (caixa de 0,2 m girada RAMP graus em Z) no ponto x."""
     return h + 0.1 / math.cos(math.radians(RAMP)) + (x - cx) * math.tan(math.radians(RAMP))
 def scene(name, objects, settings=SETTINGS):
@@ -248,23 +249,22 @@ def main():
 
     hand = [{"bone": "RightHand", "target": "punho"}]
     feet = [{"bone": "LeftFoot"}, {"bone": "RightFoot"}]
-    ry = ramp_y(-3.0)
     main_objs = LIGHTS + [
-        obj("rampa", box("#8a8f96", (3.2, 0.2, 2.4), True), (-3.0, 0.45, 0.0), (0, 0, RAMP)),
-        figure("na_rampa_com_ik", "parado", (-3.0, ry, -0.5), ik=feet),
-        figure("na_rampa_sem_ik", "parado", (-3.0, ry, 0.7)),
-        figure("subindo_com_ik", "andar", (-3.9, ramp_y(-3.9), 0.0), (0, -90, 0), ik=feet),
-        obj("banco", box("#6b5440", (0.5, 0.5, 0.5), True), (1.5, 0.25, 0.05)),
-        figure("sentada", "sentado", (1.5, 0.0, 0.0), ik=hand),
-        obj("manivela", {"script": {"path": "scripts/manivela.rhai"}}, (1.72, 0.8, -0.30)),
-        obj("manivela_eixo", box("#30343a", (0.3, 0.03, 0.03), shape="cylinder"), (0.12, 0, 0), (0, 0, 90), parent="manivela"),
-        obj("manivela_braco", box("#c0c4ca", (0.03, 0.14, 0.03)), (0, 0.07, 0), parent="manivela"),
-        obj("punho", box("#e0a030", (0.06, 0.06, 0.06), shape="sphere"), (-0.05, 0.14, 0), parent="manivela"),
-        obj("camera", {"camera": {"fov": 45}}, (-0.6, 1.9, -5.2), (-12, 180, 0)),
+        obj("rampa", box("#8a8f96", (3.2, 0.2, 2.4), True), (RAMP_X, 0.45, 0.0), (0, 0, RAMP)),
+        figure("na_rampa_com_ik", "parado", (-1.0, ramp_y(-1.0), -0.3), ik=feet),
+        figure("na_rampa_sem_ik", "parado", (-1.9, ramp_y(-1.9), -0.3)),
+        figure("subindo_com_ik", "andar", (-1.45, ramp_y(-1.45), 0.75), (0, -90, 0), ik=feet),
+        obj("banco", box("#6b5440", (0.5, 0.5, 0.5), True), (1.0, 0.25, 0.05)),
+        figure("sentada", "sentado", (1.0, 0.0, 0.0), ik=hand),
+        obj("manivela", {"script": {"path": "scripts/manivela.rhai"}}, (1.22, 0.8, -0.30)),
+        obj("manivela_eixo", box("#30343a", (0.04, 0.3, 0.04), shape="cylinder"), (0.12, 0, 0), (0, 0, 90), parent="manivela"),
+        obj("manivela_braco", box("#c0c4ca", (0.04, 0.14, 0.04)), (0, 0.07, 0), parent="manivela"),
+        obj("punho", box("#e0a030", (0.07, 0.07, 0.07), shape="sphere"), (-0.05, 0.14, 0), parent="manivela"),
+        obj("camera", {"camera": {"fov": 45}, "script": {"path": "scripts/camera.rhai"}}, (0.0, 1.35, -3.8), (-8, 180, 0)),
     ]
     scene("main", main_objs)
     for name, ik in (("multidao", True), ("multidao_sem_ik", False)):
-        o = LIGHTS + [obj("camera", {"camera": {"fov": 50}, "script": {"path": "scripts/multidao.rhai"}}, (0, 7, -15), (-24, 180, 0))]
+        o = LIGHTS + [obj("camera", {"camera": {"fov": 50}, "script": {"path": "scripts/multidao.rhai"}}, (0, 4.2, -9.0), (-20, 180, 0))]
         for i in range(40):
             x, z = (i % 8) * 1.4 - 4.9, (i // 8) * 1.6 - 3.2
             o.append(figure(f"p{i}", ["parado", "andar"][i % 2], (x, 0, z), alta=i % 3 == 0, sets=True, ik=feet if ik and i % 4 == 0 else None))
