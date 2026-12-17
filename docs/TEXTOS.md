@@ -740,6 +740,9 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `console.vazio.titulo` | Nada por aqui ainda | vazio do Console |
 | `console.vazio.texto` | Mensagens do jogo, dos scripts e da IA aparecem aqui. | |
 | `problemas.mostrar` | Mostrar | seleciona e foca |
+| `problemas.arquivo_linha` | {arquivo}, linha {linha} | problema nos dados do jogo (`data/*.json`) |
+| `problemas.conserto` | Conserto: | antes da sugestão |
+| `problemas.abrir_dados` | Abrir o arquivo nesta linha | dica da linha de um problema de dados |
 | `toast.projeto_aberto` | {nome} aberto | hoje "Projeto aberto: {nome}" |
 | `toast.projeto_criado` | {nome} criado. Conecte sua IA para começar. | com ação `ia.pedir_para_ia` |
 | `toast.salvo` | Salvo | |
