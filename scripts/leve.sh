@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 PERFIL="${BIN:-debug}"
 T="${CARGO_TARGET_DIR:-target}/$PERFIL"
-if [ "$PERFIL" = release ]; then cargo build -q --release -p forja_editor -p forja_cli -p forja_player; else cargo build -q -p forja_editor -p forja_cli -p forja_player; fi
+if [ "$PERFIL" = release ]; then sh scripts/fila.sh cargo build -q --release -p forja_editor -p forja_cli -p forja_player; else sh scripts/fila.sh cargo build -q -p forja_editor -p forja_cli -p forja_player; fi
 
 TMP="$(mktemp -d /tmp/forja-leve.XXXX)"
 cp -R testes/basico "$TMP/basico"
