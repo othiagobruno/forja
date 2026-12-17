@@ -125,8 +125,8 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 | `barra.trilha.projeto.dica` | Projeto: abrir outro, configurações, tela inicial | trilha "projeto / cena" |
 | `barra.trilha.cena.dica` | Trocar de cena | |
 | `barra.prefs.dica` | Preferências (⌘,) | |
-| `barra.som.silenciar.dica` | Silenciar o jogo no editor | alto-falante ao lado do Jogar; como o Mute Audio do Unity |
-| `barra.som.ligar.dica` | Ligar o som do jogo no editor | o mesmo botão, com o som desligado |
+| `barra.som.silenciar.dica` | Silenciar o jogo (só no editor) | alto-falante ao lado do Jogar; como o Mute Audio do Unity |
+| `barra.som.ligar.dica` | Ligar o som do jogo (só no editor) | o mesmo botão, com o som desligado |
 | `atividade.hierarquia` | Hierarquia | |
 | `atividade.arquivos` | Arquivos | |
 | `atividade.buscar` | Buscar | |

@@ -129,8 +129,8 @@ em etapas.
 | `barra.trilha.projeto.dica` | Project: open another, settings, start screen | |
 | `barra.trilha.cena.dica` | Switch scene | |
 | `barra.prefs.dica` | Preferences (⌘,) | |
-| `barra.som.silenciar.dica` | Mute the game in the editor | |
-| `barra.som.ligar.dica` | Unmute the game in the editor | |
+| `barra.som.silenciar.dica` | Mute the game (editor only) | |
+| `barra.som.ligar.dica` | Unmute the game (editor only) | |
 | `aba.cena` | Scene | |
 | `aba.jogo` | Game | |
 | `aba.nao_salvo.dica` | Unsaved changes | |

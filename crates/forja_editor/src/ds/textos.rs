@@ -202,9 +202,9 @@ pub mod barra {
     /// `barra.prefs.dica`
     pub const PREFS_DICA: Txt = Txt(["Preferências (⌘,)", "Preferences (⌘,)"]);
     /// `barra.som.silenciar.dica`
-    pub const SOM_SILENCIAR_DICA: Txt = Txt(["Silenciar o jogo no editor", "Mute the game in the editor"]);
+    pub const SOM_SILENCIAR_DICA: Txt = Txt(["Silenciar o jogo (só no editor)", "Mute the game (editor only)"]);
     /// `barra.som.ligar.dica`
-    pub const SOM_LIGAR_DICA: Txt = Txt(["Ligar o som do jogo no editor", "Unmute the game in the editor"]);
+    pub const SOM_LIGAR_DICA: Txt = Txt(["Ligar o som do jogo (só no editor)", "Unmute the game (editor only)"]);
     /// `barra.gerar_app.android_loja`
     pub const GERAR_APP_ANDROID_LOJA: Txt = Txt(["Android para a loja (AAB)", "Android for the store (AAB)"]);
     /// `barra.gerar_app.iphone_aparelho`
