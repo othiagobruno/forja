@@ -3178,6 +3178,7 @@ dependencies = [
  "base64 0.22.1",
  "clap",
  "forja_core",
+ "image",
  "rmcp",
  "schemars",
  "serde",

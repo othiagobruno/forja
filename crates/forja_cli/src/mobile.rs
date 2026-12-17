@@ -283,22 +283,28 @@ const DEBUG_MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 "#;
 /// Numero de build (versionCode / CFBundleVersion) a partir da versao: 1.2.3 vira 1002003.
 fn code(p: &Project) -> u32 { project::version_code(&p.version).unwrap_or(1) }
-/// Icone do jogo (ou a bigorna da Forja, se o projeto nao tiver) no tamanho pedido, com o sips do macOS.
+/// Icone do jogo (ou a bigorna da Forja, se o projeto nao tiver) no tamanho pedido. Feito em Rust
+/// (crate image, filtro Lanczos3), sem o sips do macOS: o mesmo build roda no Linux do CI.
 /// O padrao e o assets/icon-mobile.png: quadrado cheio e opaco, como o iPhone e o Android pedem
 /// (o assets/icon.png do app de desktop tem cantos transparentes). Gerado por scripts/icone-mobile.swift.
 /// Se nao der, o app sai com o icone padrao do sistema e o log avisa.
 fn icon(root: &Path, p: &Project, px: u32, out: &Path, f: &mut Feed) -> bool {
     let src = p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine().join("assets/icon-mobile.png"));
     let _ = fs::create_dir_all(out.parent().unwrap_or(root));
-    // Ja gerado de um icone que nao mudou depois: nao chama o sips de novo. O forja.json entra na
+    // Ja gerado de um icone que nao mudou depois: nao redimensiona de novo. O forja.json entra na
     // conta porque trocar de icone (outro arquivo, talvez mais antigo) muda o forja.json.
     let at = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
     if let (Some(o), Some(s), Some(j)) = (at(out), at(&src), at(&root.join("forja.json"))) && o >= s && o >= j { return true; }
-    let n = px.to_string();
-    let ok = src.is_file() && Command::new("sips").args(["-s", "format", "png", "-z", &n, &n]).arg(&src).arg("--out").arg(out)
-        .output().is_ok_and(|o| o.status.success() && out.is_file());
-    if !ok { f.line(&format!("aviso: nao deu para gerar o icone {px}x{px} de {}; o app fica com o icone padrao", src.display())); }
-    ok
+    match resize_png(&src, px, out) {
+        Ok(()) => true,
+        Err(e) => { f.line(&format!("aviso: nao deu para gerar o icone {px}x{px} de {} ({e}); o app fica com o icone padrao", src.display())); false }
+    }
+}
+/// PNG quadrado em `px` x `px`. Mantem o tipo de cor do original: icone sem transparencia continua
+/// sem canal alfa (a App Store recusa alfa).
+pub(crate) fn resize_png(src: &Path, px: u32, out: &Path) -> Result<(), String> {
+    let img = image::ImageReader::open(src).map_err(|e| e.to_string())?.with_guessed_format().map_err(|e| e.to_string())?.decode().map_err(|e| e.to_string())?;
+    img.resize_exact(px, px, image::imageops::FilterType::Lanczos3).save_with_format(out, image::ImageFormat::Png).map_err(|e| e.to_string())
 }
 fn size(p: &Path) -> u64 {
     if p.is_file() { return p.metadata().map(|m| m.len()).unwrap_or(0); }
@@ -328,6 +334,33 @@ fn newest(dirs: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
 mod tests {
     use std::time::Instant;
     fn tmp(n: &str) -> PathBuf { let d = std::env::temp_dir().join(format!("forja-sync-{}-{n}", std::process::id())); let _ = fs::remove_dir_all(&d); d }
+
+    /// Mesmo resultado do sips (que o Forja usava antes): `cargo test -p forja_cli icone_igual_ao_sips -- --nocapture`.
+    #[test]
+    fn icone_igual_ao_sips() {
+        let src = engine().join("assets/icon-mobile.png");
+        let d = tmp("icone");
+        fs::create_dir_all(&d).unwrap();
+        for px in [192u32, 120] {
+            let ours = d.join(format!("rust-{px}.png"));
+            resize_png(&src, px, &ours).unwrap();
+            let a = image::open(&ours).unwrap();
+            assert_eq!((a.width(), a.height(), a.color().has_alpha()), (px, px, false), "quadrado e sem alfa, como o original");
+            let theirs = d.join(format!("sips-{px}.png"));
+            let n = px.to_string();
+            let sips = Command::new("sips").args(["-s", "format", "png", "-z", &n, &n]).arg(&src).arg("--out").arg(&theirs).output();
+            if !sips.is_ok_and(|o| o.status.success()) { eprintln!("sem sips (nao e macOS): so o tamanho foi conferido"); continue; }
+            let (a, b) = (a.to_rgb8(), image::open(&theirs).unwrap().to_rgb8());
+            let diffs: Vec<f64> = a.as_raw().iter().zip(b.as_raw()).map(|(x, y)| (*x as f64 - *y as f64).abs()).collect();
+            let mean = diffs.iter().sum::<f64>() / diffs.len() as f64;
+            let max = diffs.iter().cloned().fold(0.0, f64::max);
+            let mse = diffs.iter().map(|d| d * d).sum::<f64>() / diffs.len() as f64;
+            let psnr = 10.0 * (255.0f64 * 255.0 / mse.max(1e-9)).log10();
+            eprintln!("{px}px: diferenca media {mean:.2}/255, maxima {max}/255, PSNR {psnr:.1} dB");
+            assert!(mean < 2.0 && psnr > 35.0, "icone {px}px diferente demais do sips");
+        }
+        let _ = fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn sync_copia_so_o_que_mudou_e_apaga_o_que_saiu() {

@@ -7,8 +7,8 @@
 workflows:
   forja-android:
     name: Forja - Android (AAB para a Play)
-    # macOS: o Forja usa o sips do macOS para os icones; a maquina ja tem SDK e NDK do Android.
-    instance_type: mac_mini_m2
+    # Linux: a maquina ja tem o SDK e o NDK do Android.
+    instance_type: linux_x2
     max_build_duration: 90
     environment:
       groups:

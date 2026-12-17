@@ -21,8 +21,8 @@ env:
 jobs:
   android:
     name: Android (AAB para a Play)
-    # macOS: o Forja usa o sips do macOS para os icones; a maquina ja tem SDK e NDK do Android.
-    runs-on: macos-15
+    # Linux: mais barato que macOS; a maquina ja tem o SDK e o NDK do Android.
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Projeto do jogo

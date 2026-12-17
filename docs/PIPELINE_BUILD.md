@@ -129,14 +129,14 @@ O que o pipeline faz, nos dois serviços:
 | | GitHub Actions | Codemagic |
 |---|---|---|
 | Quando roda | tag `v*` ou à mão (Run workflow) | tag `v*` ou à mão |
-| Máquina | macOS 15 | Mac mini M2 |
+| Máquina | Linux (Ubuntu 24.04) | Linux (linux_x2) |
 | Chave de envio | segredo `FORJA_ANDROID_KEYSTORE_BASE64` + alias e senhas | "Android keystores" com a referência `forja_upload` |
 | Saída | artefato `android-aab` do run | artefatos do build |
-| Custo | minutos de macOS valem 10x em repositório privado | plano do Codemagic |
+| Custo | minutos de Linux, os mais baratos | plano do Codemagic |
 
-- **Por que macOS:** os ícones são gerados com o `sips` do macOS. Para rodar em Linux (mais barato), o Forja
-  precisa gerar ícones sem o `sips` (biblioteca `image` do Rust, já presente no Cargo.lock). Pede o OK do CTO
-  para virar dependência da CLI.
+- **Por que Linux:** os ícones são gerados em Rust (crate `image`, filtro Lanczos3), sem o `sips` do macOS.
+  Comparado com o `sips` num ícone de 1024: diferença média de 0,37/255 em 192 px e 0,53/255 em 120 px
+  (PSNR 43,8 e 41,1 dB), ou seja, igual a olho nu.
 - **Repositório do Forja privado:** hoje o GitHub dele é privado. Enquanto for, cada jogo precisa de um
   segredo `FORJA_ENGINE_TOKEN` com leitura do repositório. Quando ele ficar público, o segredo some.
 - **Primeiro build:** compila o motor inteiro (20 a 40 min). Com o cache, os próximos levam uns 10 min.
