@@ -24,7 +24,7 @@ impl State {
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
-    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, core::ParticlePreset), SetEmitter(String, core::ParticlePreset), EmitterOn(String, bool), Sound(String, f32),
+    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, core::ParticlePreset), SetEmitter(String, core::ParticlePreset), EmitterOn(String, bool), Sound(String, f32), SoundVolume(f32),
     Drive(String, Vec3), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
@@ -63,6 +63,8 @@ pub struct Shared {
     pub sounds: Vec<String>,
     /// Sons tocados sem caixa de som (`forja run`): segundos de video, arquivo, volume e se repete. O video usa.
     pub sound_log: Vec<(f32, String, f32, bool)>,
+    /// Volume dos efeitos que o script pediu (`sound_volume`); None = 1.
+    pub sound_volume: Option<f32>,
     /// Quem chegou (true) ou ficou sem caminho (false).
     pub reached: Vec<(String, bool)>,
     pub maps: BTreeMap<String, tilemap::Live>,
@@ -593,6 +595,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("play_sound", |s, p: &str| -> () { s.cmds.push(Cmd::Sound(p.into(), 1.0)); Ok(()) });
     f!("play_sound", |s, p: &str, v: Dynamic| -> () { s.cmds.push(Cmd::Sound(p.into(), num(&v)?)); Ok(()) });
+    f!("sound_volume", |s, v: Dynamic| -> () { let v = num(&v)?.clamp(0.0, 1.0); s.sound_volume = Some(v); s.cmds.push(Cmd::SoundVolume(v)); Ok(()) });
+    f!("sound_volume", |s| -> f32 { Ok(s.sound_volume.unwrap_or(1.0)) });
     f!("axis", |s, a: &str| -> Map { Ok(map2(s.axes.get(a).copied().unwrap_or_default())) });
     f!("pressed", |s, a: &str| -> bool { Ok(s.held.contains(a) || s.just.contains(a)) });
     f!("just_pressed", |s, a: &str| -> bool { Ok(s.just.contains(a)) });
@@ -972,7 +976,6 @@ fn apply(world: &mut World) {
             Cmd::Drive(id, v) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) {
                 (c.throttle, c.steer, c.brake) = (v.x.clamp(-1.0, 1.0), v.y.clamp(-1.0, 1.0), v.z.clamp(0.0, 1.0));
                 // Quem pega o volante dispensa o motorista.
-                drop(c);
                 world.entity_mut(e).remove::<life::Mover>();
                 if let Some(mut d) = world.get_mut::<driver::Driver>(e) && d.driving() { d.go(None, None); }
             },
@@ -1000,6 +1003,7 @@ fn apply(world: &mut World) {
             Cmd::Motor(id, v) => if let Some(e) = ent(world, &id) { joint::motor(world, e, Some(v)); },
             Cmd::RideHeight(id, h) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { c.ride_height = h.clamp(-0.5, 1.0); },
             Cmd::Sound(p, v) => fx::sound(world, &p, v, false, None),
+            Cmd::SoundVolume(v) => fx::set_volume(world, v),
             Cmd::Camera(o) => rig::order(world, o),
             Cmd::Visual(p) => crate::visual::set_visual(world, core::Visual { preset: p, ..default() }, true),
             Cmd::Hour(h) => crate::visual::set_time_of_day(world, h),

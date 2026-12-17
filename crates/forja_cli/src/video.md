@@ -12,7 +12,8 @@ gravar: `record_video` (ou `video` no `run`) gera um MP4 com o som do jogo em `.
   Na mao: `drive(id, acelerador, volante, freio)`.
 - Jogador sem pessoa: `bot` no plano, um script com `fn on_update(dt)` que enxerga o jogo e age com
   `bot_axis`, `bot_press` ou as funcoes de carro acima.
-- Gente ou bicho que persegue: `nav_agent` com `follow`, ou `go_to` e `follow` no script.
+- Gente, bicho, passaro, drone, bola: os mesmos comandos. `go_path`, `chase(id, alvo)`, `flee(id, de)` e
+  `wander(id, metros)` (passeia sozinho; otimo para o fundo da cena). Com `nav_agent` anda, sem ele voa ou desliza.
 - Planos de camera: `shots` no plano, uma lista de trocas em horas marcadas: `{"at": 3, "camera": "top",
   "target": "carro"}`. Tipos prontos que acompanham o alvo: `chase` (atras, com atraso), `side` (lateral), `top`
   (de cima), `low` (rasante), `orbit` (gira em volta, `speed` em graus por segundo), `fixed` (parada, olhando o
