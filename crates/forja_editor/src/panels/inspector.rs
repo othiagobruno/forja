@@ -166,6 +166,11 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     if !ch { return false; }
     match particles_saved(before, all) { Some(n) => { *v = n; true } None => false }
 }
+/// Miniaturas dos estilos (112 px, fundo #121316), geradas pela Sabrina com o `forja run`
+/// (assets/particulas/ORIGEM.md). Embutidas: a galeria nao le disco.
+macro_rules! thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/particulas/", $n, ".png")) as &[u8])),*] } }
+const THUMBS: [(&str, &[u8]); 18] = thumbs!("fire", "smoke", "sparks", "dust", "rain", "explosion", "water", "tire_smoke", "impact", "muzzle_flash", "sparkle", "magic", "heal", "snow", "leaves", "fireflies", "mist", "exhaust");
+
 /// Galeria dos estilos de particulas: um quadradinho com as cores de cada estilo (do nascer ao sumir) e o
 /// nome embaixo. Desenho parado, sem animar (LEVE). Devolve o estilo clicado.
 fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<&'static str> {
@@ -183,9 +188,12 @@ fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<&'static str> {
             let tile = egui::Rect::from_min_size(rect.min, egui::vec2(TILE, TILE));
             let pa = ui.painter();
             pa.rect_filled(tile, 6.0, Color32::from_rgb(0x12, 0x13, 0x16));
-            // Do sumir (fora) ao nascer (dentro): da para ver o fogo, a fumaca, a chuva... so pelas cores.
+            // A miniatura do estilo; sem ela, circulos com as cores do sumir (fora) ao nascer (dentro).
+            let thumb = THUMBS.iter().find(|(n, _)| *n == key).and_then(|(n, b)| crate::panels::welcome::texture(ui.ctx(), &format!("particula-{n}"), || Some(b.to_vec()), 112));
+            if let Some(t) = &thumb { egui::Image::new(t).corner_radius(6.0).paint_at(ui, tile); }
+            let pa = ui.painter();
             let rings = [(rgba(d.color_end.as_ref(), 0.25), 0.42), (rgba(d.color_mid.as_ref(), 0.5), 0.30), (rgba(Some(&d.color), 0.7), 0.18)];
-            for (c, k) in rings { if let Some(c) = c { pa.circle_filled(tile.center(), TILE * k, c); } }
+            if thumb.is_none() { for (c, k) in rings { if let Some(c) = c { pa.circle_filled(tile.center(), TILE * k, c); } } }
             let stroke = if on { egui::Stroke::new(2.0, color::ACCENT) } else if r.hovered() { egui::Stroke::new(1.0, color::BORDER_DEFAULT) } else { egui::Stroke::new(1.0, color::BORDER_SUBTLE) };
             pa.rect_stroke(tile, 6.0, stroke, egui::StrokeKind::Inside);
             let fg = if on { color::TEXT_PRIMARY } else { color::TEXT_SECONDARY };
