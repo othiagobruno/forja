@@ -82,6 +82,20 @@ Condições, notas e números completos em [docs/BENCH.md](docs/BENCH.md).
 |---|
 | ![Painel Gerar app](docs/img/build.png) |
 
+## Vídeos feitos pelo próprio motor
+
+A IA monta a cena, dá vida a ela (dirigir, andar, voar, perseguir, fugir), escolhe os ângulos de câmera e grava o
+vídeo vertical com som em um comando, sem abrir janela. Clique na prévia para abrir o vídeo com som.
+
+| Parque: cachorro atrás do gato, revoada e gente passeando | Perseguição: fuga da polícia com câmera lenta |
+|---|---|
+| [![Prévia do vídeo do parque](docs/videos/parque.gif)](docs/videos/parque.mp4) | [![Prévia do vídeo da perseguição](docs/videos/perseguicao.gif)](docs/videos/perseguicao.mp4) |
+
+```sh
+forja -p projects/parque run "$(cat projects/parque/video.json)"
+forja -p projects/perseguicao run "$(cat projects/perseguicao/video.json)"
+```
+
 ## Efeitos de cena
 
 Luz com hora do dia, céu e névoa, estilos visuais prontos, partículas e câmera de cinema. Cada efeito tem
