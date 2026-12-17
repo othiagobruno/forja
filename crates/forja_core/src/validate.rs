@@ -401,6 +401,15 @@ fn pt(e: &rhai::ParseErrorType) -> String {
     }
 }
 
+/// Animacoes que o modelo toca: as do arquivo e as de animations_from. None = algum arquivo ilegivel.
+fn model_animations(root: &std::path::Path, m: &crate::Model) -> Option<Vec<String>> {
+    let mut all = vec![];
+    for f in std::iter::once(&m.path).chain(&m.animations_from) {
+        for n in crate::glb::animations(&ops::inside(root, f).ok()?)? { if !all.contains(&n) { all.push(n); } }
+    }
+    Some(all)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -499,13 +508,4 @@ mod tests {
         assert_eq!(of("visual_no_camera"), ["solto"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
     }
-}
-
-/// Animacoes que o modelo toca: as do arquivo e as de animations_from. None = algum arquivo ilegivel.
-fn model_animations(root: &std::path::Path, m: &crate::Model) -> Option<Vec<String>> {
-    let mut all = vec![];
-    for f in std::iter::once(&m.path).chain(&m.animations_from) {
-        for n in crate::glb::animations(&ops::inside(root, f).ok()?)? { if !all.contains(&n) { all.push(n); } }
-    }
-    Some(all)
 }

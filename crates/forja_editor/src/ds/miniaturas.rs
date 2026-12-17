@@ -34,6 +34,7 @@ pub fn fim_do_quadro(ctx: &egui::Context) {
 }
 
 /// Quantas texturas do grupo estao na memoria (para os testes).
+#[cfg(test)]
 pub fn carregadas(ctx: &egui::Context, grupo: &'static str) -> usize { ctx.data(|d| d.get_temp::<Grupo>(id(grupo)).map_or(0, |g| g.tex.len())) }
 
 #[cfg(test)]

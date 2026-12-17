@@ -58,7 +58,8 @@ struct Member { e: Entity, walking: Option<bool> }
 pub fn attach(world: &mut World, e: Entity, c: &core::Crowd) { world.entity_mut(e).insert(Crowd { count: c.count as usize, full: false, members: vec![], near: vec![], at: Vec3::INFINITY }); }
 pub fn set_count(world: &mut World, e: Entity, n: usize) { if let Some(mut c) = world.get_mut::<Crowd>(e) { c.count = n; } }
 
-fn crowds(world: &mut World, mut tick: Local<u32>, mut q: Local<Option<QueryState<(Entity, &'static Obj), With<Crowd>>>>) {
+type Crowds = QueryState<(Entity, &'static Obj), With<Crowd>>;
+fn crowds(world: &mut World, mut tick: Local<u32>, mut q: Local<Option<Crowds>>) {
     *tick = tick.wrapping_add(1);
     if !tick.is_multiple_of(6) && *tick > 2 { return; }
     let all: Vec<(Entity, core::Crowd)> = q.get_or_insert_with(|| world.query_filtered()).iter(world).filter_map(|(e, o)| Some((e, o.def.components.crowd.clone()?))).collect();
