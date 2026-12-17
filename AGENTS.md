@@ -33,4 +33,8 @@ Decisão do usuário (17/12/2026): "não quero nossa engine nichada, ela deve se
   pastas mistura os crates do projeto e quebra a compilação. Para não compilar tudo de novo, copie com
   `cp -c` (rápido no APFS).
 - Crate nova só com OK do CTO (Rodrigo) e licença compatível com GPL-3.
+- SDK de plataforma ou loja (Google Play, anúncios, compras, Firebase, StoreKit...): permitido pela exceção do
+  `LICENSE-EXCEPTION` (usuário, 17/12), sempre com OK do CTO. Entra só no projeto Android/iOS gerado de um jogo e só
+  quando o `forja.json` dele usa o recurso; nunca no repositório nem no binário da engine. Conta, chave e cadastro
+  continuam esperando o usuário.
 - Nada em aparelho, simulador, loja ou publicação sem o usuário pedir.
