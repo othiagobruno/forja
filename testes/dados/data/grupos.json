@@ -1,0 +1,22 @@
+{
+  "leve": {
+    "nome": "Leve",
+    "cor": "#e8c547",
+    "limite": 10
+  },
+  "medio": {
+    "nome": "Medio",
+    "cor": "#5fb3e8",
+    "limite": 15
+  },
+  "pesado": {
+    "nome": "Pesado",
+    "cor": "#9be36b",
+    "limite": 20
+  },
+  "raro": {
+    "nome": "Raro",
+    "cor": "#e86b9b",
+    "limite": 25
+  }
+}

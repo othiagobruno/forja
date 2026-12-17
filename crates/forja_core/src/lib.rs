@@ -2,6 +2,7 @@
 pub mod glb;
 pub mod bench;
 pub mod curve;
+pub mod data;
 pub mod files;
 pub mod history;
 pub mod lang;
@@ -1388,6 +1389,10 @@ pub struct RunPlan {
     pub frames: u32,
     /// Semente do random(): mesma semente, mesmo resultado
     pub seed: u64,
+    /// Data e hora de mentira para now() e today(): segundos desde 1970 (UTC) no comeco, andando com o jogo.
+    /// Para provar premio do dia, evento com data e contagem regressiva. Vazio = o relogio do computador
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clock: Option<i64>,
     pub inputs: Vec<InputEvent>,
     /// Codigo Rhai de um jogador automatico, com fn on_update(dt). Enxerga o jogo com as funcoes de script
     /// e joga com bot_axis(acao, x, y) e bot_press(acao). Melhor que inputs quando o jogo tem acaso ou alvos moveis
@@ -1428,7 +1433,7 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, clock: None, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None }
     }
 }
 

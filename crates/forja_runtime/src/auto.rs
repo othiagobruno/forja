@@ -69,7 +69,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
         r.add_systems(Render, (|d: Res<RenderDevice>| { let _ = d.poll(PollType::wait_indefinitely()); }).in_set(RenderSystems::PostCleanup));
     }
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
-    script::with(app.world(), |s| s.rng = plan.seed);
+    script::with(app.world(), |s| { s.rng = plan.seed; s.clock = plan.clock; });
     let langs = core::lang::Langs::load(project, &core::ops::load_project(project).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
     if let Some(l) = &plan.language && !langs.tables.contains_key(l) { script::error(app.world(), format!("language: o jogo nao tem idiomas/{l}.json")); }
     script::set_langs(app.world(), langs, plan.language.as_deref());
