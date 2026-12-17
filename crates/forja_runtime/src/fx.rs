@@ -9,13 +9,13 @@ pub struct OneShot;
 #[derive(Component)]
 pub struct TextLabel { size: f32 }
 #[derive(Component)]
-struct TextBox([f32; 2]);
+pub(crate) struct TextBox([f32; 2]);
 #[derive(Component)]
 struct UiBox(Anchor, [f32; 2], [f32; 2]);
 #[derive(Component)]
-struct Knob(String);
+pub(crate) struct Knob(String);
 #[derive(Component)]
-struct ButtonFace(String, Color);
+pub(crate) struct ButtonFace(String, Color);
 #[derive(Component)]
 pub struct BarFill(pub f32);
 

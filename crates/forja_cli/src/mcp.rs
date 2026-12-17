@@ -241,14 +241,17 @@ impl Forja {
     #[tool(description = "Confere todas as cenas e scripts do projeto.", annotations(read_only_hint = true))]
     async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("validate", a.project, api::check) }
 
-    #[tool(description = "Executa o jogo sem janela com um roteiro de entradas. Devolve erros, verificacoes, posicoes e as fotos da tela. Use depois de cada mudanca.")]
+    #[tool(description = "Executa o jogo sem janela com um roteiro de entradas. Devolve erros, verificacoes, posicoes e as fotos da tela. Com inspect, diz o que esta na tela em cada quadro (objetos e interface com caixa e centro de 0 a 1, o mesmo sistema do toque); com closeups, manda fotos de perto de um objeto ou botao. Use depois de cada mudanca.")]
     async fn run(&self, Parameters(a): Parameters<At<Run>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "run");
         let rep = slow(move || api::run(&root, a.args.plan)).await;
-        let shots: Vec<String> = rep.as_ref().ok().and_then(|r| r["screenshots"].as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from)).collect();
+        // Fotos de perto primeiro, depois as capturas inteiras.
+        let close = rep.as_ref().ok().and_then(|r| r["closeups"].as_array()).into_iter().flatten().filter_map(|c| c["file"].as_str().map(String::from));
+        let full = rep.as_ref().ok().and_then(|r| r["screenshots"].as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from));
+        let shots: Vec<String> = close.chain(full).collect();
         let mut res = out(rep);
-        for s in shots.iter().take(6) {
+        for s in shots.iter().take(8) {
             if let Ok(b) = std::fs::read(s) { res.content.push(ContentBlock::image(base64::engine::general_purpose::STANDARD.encode(b), "image/png")); }
         }
         res

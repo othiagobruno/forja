@@ -219,6 +219,8 @@ pub fn run(root: &Path, plan: RunPlan) -> Res {
     if plan.frames == 0 || plan.frames > 36000 { return Err("frames precisa ficar entre 1 e 36000".into()); }
     if plan.screen.iter().any(|v| !(64..=4096).contains(v)) { return Err("screen precisa ficar entre 64 e 4096".into()); }
     if let Some(f) = plan.screenshots.iter().find(|f| **f == 0 || **f > plan.frames) { return Err(format!("captura no quadro {f}, fora de 1 a {}", plan.frames)); }
+    if let Some(f) = plan.inspect.iter().chain(plan.closeups.iter().map(|c| &c.frame)).find(|f| **f == 0 || **f > plan.frames) { return Err(format!("inspect ou closeup no quadro {f}, fora de 1 a {}", plan.frames)); }
+    if plan.inspect.len() > 20 || plan.closeups.len() > 12 { return Err("no maximo 20 quadros em inspect e 12 closeups por execucao".into()); }
     for (n, x) in plan.bot.iter().map(|x| ("bot", x)).chain(plan.until.iter().map(|x| ("until", x))).chain(plan.expect.iter().map(|x| ("expect", x))) {
         if let Some(e) = syntax_error(x) { return Err(format!("{n}: {e}")); }
     }
@@ -236,12 +238,34 @@ pub fn run(root: &Path, plan: RunPlan) -> Res {
         std::thread::sleep(Duration::from_millis(15));
     }
     match std::fs::read_to_string(out.join("report.json")) {
-        Ok(s) => serde_json::from_str(&s).map_err(|e| e.to_string()),
+        Ok(s) => { let mut rep: Value = serde_json::from_str(&s).map_err(|e| e.to_string())?; closeups(&out, &mut rep); Ok(rep) }
         Err(_) => {
             let l = std::fs::read_to_string(out.join("log.txt")).unwrap_or_default();
             let tail: Vec<&str> = l.lines().rev().take(25).collect();
             Err(format!("o jogo fechou sem relatorio:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")))
         }
+    }
+}
+
+/// Recorta as fotos de perto da captura do quadro e amplia para pelo menos 256 pontos no lado menor.
+fn closeups(out: &Path, rep: &mut Value) {
+    let Some(list) = rep["closeups"].as_array_mut() else { return };
+    for c in list {
+        let (Some(from), Ok(b)) = (c["from"].as_str().map(String::from), serde_json::from_value::<[f32; 4]>(c["rect"].clone())) else { continue };
+        let made = image::open(&from).map_err(|e| e.to_string()).and_then(|img| {
+            let (w, h) = (img.width() as f32, img.height() as f32);
+            let (x, y) = ((b[0] * w) as u32, (b[1] * h) as u32);
+            let (cw, ch) = ((((b[2] - b[0]) * w) as u32).max(1).min(img.width() - x.min(img.width() - 1)), (((b[3] - b[1]) * h) as u32).max(1).min(img.height() - y.min(img.height() - 1)));
+            let part = img.crop_imm(x, y, cw, ch);
+            let k = (256.0 / cw.min(ch) as f32).clamp(1.0, 4.0);
+            let part = if k > 1.0 { part.resize((cw as f32 * k) as u32, (ch as f32 * k) as u32, image::imageops::FilterType::Lanczos3) } else { part };
+            let id: String = c["id"].as_str().unwrap_or("x").chars().map(|ch| if ch.is_alphanumeric() { ch } else { '_' }).collect();
+            let file = out.join(format!("closeup_{:05}_{id}.png", c["frame"].as_u64().unwrap_or(0)));
+            part.save_with_format(&file, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+            Ok(file.to_string_lossy().to_string())
+        });
+        match made { Ok(f) => c["file"] = json!(f), Err(e) => c["error"] = json!(format!("nao consegui recortar: {e}")) }
+        if let Some(o) = c.as_object_mut() { o.remove("from"); }
     }
 }
 

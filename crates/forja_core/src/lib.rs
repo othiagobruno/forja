@@ -839,6 +839,14 @@ pub struct RunPlan {
     pub screen: [u32; 2],
     /// ids cuja posicao entra no relatorio a cada 10 quadros
     pub track: Vec<String>,
+    /// Quadros em que o relatorio traz o que esta na tela: cada objeto visivel com posicao no mundo, ponto e
+    /// caixa na tela, e cada texto, botao, joystick e barra com caixa e texto. Tela de 0 a 1 a partir do canto
+    /// de cima a esquerda, o mesmo sistema do toque: o centro de uma caixa ja serve para tocar nela
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub inspect: Vec<u32>,
+    /// Fotos de perto de um objeto ou da interface dele, recortadas da captura daquele quadro
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub closeups: Vec<Closeup>,
     /// Expressoes de script que devem ser verdadeiras no fim, por exemplo get_var("score") >= 3
     pub expect: Vec<String>,
     /// Idioma do jogo nesta execucao, como "en" (arquivo idiomas/en.json). Sem isto, usa o idioma base
@@ -850,9 +858,14 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], expect: vec![], language: None, quality: None }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], expect: vec![], language: None, quality: None }
     }
 }
+
+/// Foto de perto de um objeto (ou do texto, botao ou barra dele) num quadro.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Closeup { pub frame: u32, pub id: String }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]

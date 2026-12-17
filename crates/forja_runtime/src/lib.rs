@@ -5,6 +5,7 @@ mod fx;
 mod hull;
 mod input;
 mod joint;
+pub mod look;
 pub mod live;
 pub mod nav;
 pub mod particles;
