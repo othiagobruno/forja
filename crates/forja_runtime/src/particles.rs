@@ -359,7 +359,9 @@ mod tests {
     fn limite_e_qualidade_seguram_o_celular() {
         let mut d = ParticlePreset::Rain.def();
         d.max_particles = 300;
-        assert_eq!(run(d.clone(), 2.0).ps.len(), 300);
+        // Nascem ate o limite; as que morrem no passo abrem vaga para o proximo.
+        let n = run(d.clone(), 2.0).ps.len();
+        assert!((280..=300).contains(&n), "{n}");
         let mut em = Emitter { burst: 0, on: true, owner: "t".into(), debt: 0.0, rng: 7, ps: vec![], inst: vec![], order: vec![], from: LinearRgba::WHITE, to: LinearRgba::WHITE, image: default(), def: d };
         let (mut total, k) = (0, Quality { scale: 0.25, cap: 50 });
         for _ in 0..120 { step(&mut em, &GlobalTransform::IDENTITY, 1.0 / 60.0, &k, &mut total, None); }

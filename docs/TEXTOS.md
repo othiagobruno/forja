@@ -1040,6 +1040,11 @@ nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `
 | Chave | Texto | Obs. |
 |---|---|---|
 | `campo.dead_zone` | Folga | Câmera; o jogador anda um pouco antes de a câmera mexer |
+| `comp.camera_rig` | Câmera cinema | componente da câmera que segue, olha, treme e faz fade |
+| `campo.smooth` | Suavidade | segundos para a câmera alcançar o alvo; 0 = colada |
+| `campo.look_height` | Altura olhar | metros acima do alvo para onde a câmera olha |
+| `campo.look_smooth` | Giro suave | segundos para a câmera virar até o alvo |
+| `campo.fade_in` | Abre do preto | segundos de fade do preto ao abrir a cena |
 | `campo.look_ahead` | Olhar à frente | a câmera adianta para onde o jogador vai |
 | `campo.bounds` | Limites | a câmera não sai desta caixa |
 | `campo.look_at` | Olhar para | objeto que a câmera mantém no centro |

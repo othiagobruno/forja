@@ -597,6 +597,14 @@ pub mod campo {
     pub const QUALITY: &str = "Qualidade";
     /// `campo.dead_zone`
     pub const DEAD_ZONE: &str = "Folga";
+    /// `campo.smooth`
+    pub const SMOOTH: &str = "Suavidade";
+    /// `campo.look_height`
+    pub const LOOK_HEIGHT: &str = "Altura olhar";
+    /// `campo.look_smooth`
+    pub const LOOK_SMOOTH: &str = "Giro suave";
+    /// `campo.fade_in`
+    pub const FADE_IN: &str = "Abre do preto";
     /// `campo.look_ahead`
     pub const LOOK_AHEAD: &str = "Olhar à frente";
     /// `campo.bounds`
@@ -888,6 +896,8 @@ pub mod comp {
     pub const INPUT: &str = "Campo de texto";
     /// `comp.visual`
     pub const VISUAL: &str = "Visual";
+    /// `comp.camera_rig`
+    pub const CAMERA_RIG: &str = "Câmera cinema";
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: &str = "Trilho câmera";
     /// `comp.timeline`
@@ -2804,6 +2814,11 @@ pub const TODOS: &[(&str, &str)] = &[
     ("opcao.quality_medium", opcao::QUALITY_MEDIUM),
     ("opcao.quality_high", opcao::QUALITY_HIGH),
     ("campo.dead_zone", campo::DEAD_ZONE),
+    ("comp.camera_rig", comp::CAMERA_RIG),
+    ("campo.smooth", campo::SMOOTH),
+    ("campo.look_height", campo::LOOK_HEIGHT),
+    ("campo.look_smooth", campo::LOOK_SMOOTH),
+    ("campo.fade_in", campo::FADE_IN),
     ("campo.look_ahead", campo::LOOK_AHEAD),
     ("campo.bounds", campo::BOUNDS),
     ("campo.look_at", campo::LOOK_AT),

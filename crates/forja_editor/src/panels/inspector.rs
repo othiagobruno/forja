@@ -129,10 +129,18 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
             });
         });
         if let Some(x) = ask { *v = x; changed = true; }
-        unfold(ui, name, |ui| changed |= fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f));
+        unfold(ui, name, |ui| { hint(ui, name, v); changed |= fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) });
     }
     if let Some(n) = gone { comps.shift_remove(&n); changed = true; }
     changed
+}
+/// Dica no topo do componente que precisa de uma. Sol: arrastar na cena muda de onde vem a luz,
+/// a nao ser que a Hora do dia esteja ligada.
+fn hint(ui: &mut Ui, name: &str, v: &Value) {
+    if name != "light" || v["kind"] != "directional" { return; }
+    let t = if v["time_of_day"].is_number() { crate::ds::textos::insp::DICA_SOL_HORA } else { crate::ds::textos::insp::DICA_SOL };
+    ui.add(egui::Label::new(RichText::new(t).size(text::CAPTION).color(color::TEXT_SECONDARY)).wrap());
+    ui.add_space(space::S4);
 }
 /// Botao Adicionar componente, com busca. Devolve o nome do escolhido e, se for colar, os valores.
 fn add_component(ui: &mut Ui, comps: &Map<String, Value>) -> Option<(String, Option<Value>)> {

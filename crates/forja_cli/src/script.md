@@ -45,6 +45,16 @@ fn on_collision(other) {
 }
 ```
 ```rust
+// Animacao: moeda pulsando sem fim, porta que abre em sequencia e luz que acende devagar.
+fn on_start() {
+    tween("moeda", "scale", 1.3, 0.4, #{curve: "in_out", repeat: 0, yoyo: true});
+    sequence("porta", [#{field: "scale", to: [1.1, 1.1, 1.1], secs: 0.15, curve: "back"}, #{wait: 0.2},
+        [#{field: "position", to: [0, 4, 0], secs: 1, curve: "out"}, #{field: "alpha", to: 0.0, secs: 1}]]);
+    light_to("lanterna", 80000, 2.0, "elastic"); color_to("lanterna", "#ffb347", 2.0);
+}
+fn on_tween_end(nome) { if nome == "sequence" { play_timeline("camera"); } }   // camera com o componente timeline
+```
+```rust
 // Idiomas: textos em idiomas/<codigo>.json.
 fn on_start() { set_text("titulo", t("fase.n", #{n: 3})); }
 ```

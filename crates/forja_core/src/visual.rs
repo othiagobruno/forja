@@ -88,11 +88,11 @@ impl VisualPreset {
         let n = Look::NEUTRAL;
         match self {
             Self::Proprio => n,
-            Self::Dia => Look { tonemapping: Tonemap::Agx, bloom_intensity: 0.05, saturation: 1.15, contrast: 1.05, vignette: 0.15, ..n },
-            Self::PorDoSol => Look { tonemapping: Tonemap::Film, exposure: 0.3, bloom_intensity: 0.18, bloom_threshold: 0.0, saturation: 1.2,
-                contrast: 1.1, temperature: 0.35, vignette: 0.35, ..n },
-            Self::Noite => Look { tonemapping: Tonemap::Aces, exposure: 0.6, bloom_intensity: 0.3, saturation: 0.75, contrast: 1.1,
-                temperature: -0.3, vignette: 0.45, ..n },
+            Self::Dia => Look { tonemapping: Tonemap::Film, bloom_intensity: 0.04, saturation: 1.1, contrast: 1.08, temperature: 0.05, vignette: 0.15, ..n },
+            Self::PorDoSol => Look { tonemapping: Tonemap::Film, exposure: 0.4, bloom_intensity: 0.2, saturation: 1.15, contrast: 1.1, temperature: 0.3,
+                vignette: 0.35, ..n },
+            Self::Noite => Look { tonemapping: Tonemap::Aces, exposure: 1.0, bloom_intensity: 0.3, saturation: 0.8, contrast: 1.1, temperature: -0.25,
+                vignette: 0.45, ..n },
             Self::Retro => Look { tonemapping: Tonemap::Reinhard, bloom_intensity: 0.12, saturation: 0.7, contrast: 1.2, temperature: 0.25,
                 vignette: 0.6, chromatic_aberration: 0.5, ..n },
         }

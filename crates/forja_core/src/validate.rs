@@ -57,10 +57,14 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 _ => {}
             }
         }
-        let colors = [c.mesh.as_ref().map(|m| &m.color), c.sprite.as_ref().map(|m| &m.color), c.light.as_ref().map(|m| &m.color), c.particles.as_ref().map(|m| &m.color), c.trail.as_ref().map(|m| &m.color),
+        let colors = [c.mesh.as_ref().map(|m| &m.color), c.sprite.as_ref().map(|m| &m.color), c.light.as_ref().map(|m| &m.color), c.particles.as_ref().map(|m| &m.color), c.particles.as_ref().and_then(|m| m.color_end.as_ref()), c.trail.as_ref().map(|m| &m.color),
             c.text.as_ref().map(|m| &m.color), c.button.as_ref().map(|m| &m.color), c.bar.as_ref().map(|m| &m.color)];
         for x in colors.into_iter().flatten() {
             if parse_color(x).is_none() { add("error", "bad_color", id, format!("cor invalida '{x}'"), "use #rrggbb ou #rrggbbaa"); }
+        }
+        // Um emissor nao passa de 2 mil vivas: o celular para em 4 mil na cena toda.
+        if let Some(p) = &c.particles && (p.rate * p.lifetime).max(p.burst as f32).min(p.max_particles as f32) > 2000.0 {
+            add("warning", "particles_heavy", id, format!("particles: ate {} vivas ao mesmo tempo, pesado para o celular", p.max_particles.min((p.rate * p.lifetime).max(p.burst as f32) as u32)), "diminua rate, lifetime ou max_particles");
         }
         if o.scale.iter().any(|v| *v <= 0.0) { add("error", "bad_scale", id, "scale precisa ser maior que 0".into(), "use valores positivos"); }
         let sizes = [c.mesh.as_ref().map(|m| m.size), c.collider.as_ref().and_then(|m| m.size)];

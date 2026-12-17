@@ -238,7 +238,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         if r.drag_started_by(egui::PointerButton::Primary) && !alt && let Some(axis) = ui.input(|i| i.pointer.press_origin()).and_then(|m| hot_at(m, &show, ed.tool, g, o, len)).or(hot) && let Some(ray) = mouse.and_then(&ray_at) && let Ok(t) = st.moves.get(*e) {
             let parent = st.parents.get(*e).ok().and_then(|p| st.things.get(p.parent()).ok()).map(|x| *x.1).unwrap_or_default();
             let t0 = measure(ed.tool, ray, o, axis_dir(ed.tool, g, axis), axis);
-            let aim = (ed.tool == Tool::Move && ed.object().is_some_and(aims)).then(|| aim_point(g));
+            let aim = ed.object().filter(|o| ed.tool == Tool::Move && aims(o)).map(|o| aim_point(g, o));
             st.view.drag = Some(Drag { axis, id: id.clone(), from: *t, parent, t0, world: o, aim });
         }
         if let Some(d) = &st.view.drag && let Some(ray) = ui.input(|i| i.pointer.interact_pos()).and_then(&ray_at) && let Ok(mut t) = st.moves.get_mut(*e) {
@@ -255,9 +255,10 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
                     Tool::Rotate => { if shift { let s = 15f32.to_radians(); v = (v / s).round() * s; } t.rotation = (pr.inverse() * Quat::from_axis_angle(AXES[d.axis], v) * pr * d.from.rotation).normalize(); }
                     Tool::Scale => { let mut s = d.from.scale; s[d.axis] = (s[d.axis] * (1.0 + v / len)).max(0.02); if shift { s = Vec3::splat(s[d.axis]); } t.scale = s; }
                 }
-                let (id, n, aimed) = (d.id.clone(), *t, d.aim.is_some());
+                let (id, n) = (d.id.clone(), *t);
                 let tool = ed.tool;
-                ed.edit_quiet(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { write_back(o, n, tool); if aimed { write_back(o, n, Tool::Rotate); } });
+                let aim = d.aim;
+                ed.edit_quiet(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { write_back(o, n, tool); if let Some(a) = aim { aim_at(o, n, a); } });
             }
         }
     }
@@ -284,16 +285,16 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
 #[allow(clippy::too_many_arguments)]
 fn sun(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &mut Stage, show: &impl Fn(Vec3) -> Option<Pos2>, ray_at: &impl Fn(Pos2) -> Option<Ray3d>, mouse: Option<Pos2>) -> bool {
     let mut hot = false;
-    let suns: Vec<(String, Entity, GlobalTransform, bool)> = st.things.iter().filter(|(o, ..)| is_sun(&o.def))
-        .filter_map(|(o, g, _)| Some((o.def.id.clone(), *st.index.0.get(&o.def.id)?, *g, aims(&o.def)))).collect();
-    for (id, e, g, aiming) in suns {
+    let suns: Vec<(String, Entity, GlobalTransform, bool, Vec3)> = st.things.iter().filter(|(o, ..)| is_sun(&o.def))
+        .filter_map(|(o, g, _)| Some((o.def.id.clone(), *st.index.0.get(&o.def.id)?, *g, aims(&o.def), aim_point(g, &o.def)))).collect();
+    for (id, e, g, aiming, aim) in suns {
         let Some(at) = show(g.translation()) else { continue };
         let sel = ed.selected.as_deref() == Some(id.as_str());
         p.text(at, Align2::CENTER_CENTER, egui_phosphor::regular::SUN, FontId::new(20.0, crate::ds::fonts::icons_family()), tk::WARNING);
         // Com hora do dia, quem manda e a hora: sem alvo para arrastar.
         if !aiming || ed.mode != Mode::Edit { continue; }
         let dragging = st.view.aim.as_ref().is_some_and(|a| a.id == id);
-        let tg = st.view.aim.as_ref().filter(|a| a.id == id).map_or_else(|| aim_point(&g), |a| a.at);
+        let tg = st.view.aim.as_ref().filter(|a| a.id == id).map_or(aim, |a| a.at);
         let Some(q) = show(tg) else { continue };
         let col = if sel || dragging { tk::WARNING } else { tk::WARNING.gamma_multiply(0.45) };
         p.extend(egui::Shape::dashed_line(&[at, q], Stroke::new(1.5, col), 6.0, 4.0));
@@ -314,8 +315,8 @@ fn sun(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &m
         let pr = st.parents.get(e).ok().and_then(|p| st.things.get(p.parent()).ok()).map(|x| x.1.rotation()).unwrap_or_default();
         if let Some(w) = look(g.translation(), a.at) && let Ok(mut t) = st.moves.get_mut(e) {
             t.rotation = (pr.inverse() * w).normalize();
-            let n = *t;
-            ed.edit_quiet(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { write_back(o, n, Tool::Rotate); });
+            let (n, at) = (*t, a.at);
+            ed.edit_quiet(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { aim_at(o, n, at); });
         }
     }
     hot
@@ -323,10 +324,18 @@ fn sun(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &m
 fn is_sun(o: &GameObject) -> bool { o.components.light.as_ref().is_some_and(|l| l.kind == LightKind::Directional) }
 /// Sol que segue a posicao: sem hora do dia, mover o sol muda de onde vem a luz.
 fn aims(o: &GameObject) -> bool { is_sun(o) && o.components.light.as_ref().is_some_and(|l| l.time_of_day.is_none()) }
-/// Para onde o sol mira: onde a luz encontra o chao (y = 0) ou, se nao chega nele, 10 m a frente.
-fn aim_point(g: &GlobalTransform) -> Vec3 {
+/// Para onde o sol mira: o `target` gravado ou, nas cenas antigas, onde a luz do giro encontra o chao
+/// (y = 0); se nao chega nele, 10 m a frente.
+fn aim_point(g: &GlobalTransform, o: &GameObject) -> Vec3 {
+    if let Some(t) = o.components.light.as_ref().and_then(|l| l.target) { return Vec3::from(t); }
     let (o, f) = (g.translation(), g.forward().as_vec3());
     if f.y < -0.05 && o.y > 0.0 { o + f * (o.y / -f.y) } else { o + f * 10.0 }
+}
+/// Grava o alvo (desde que o sol foi arrastado, ele passa a valer) e o giro que aponta para ele, para
+/// a luz do editor mudar na hora.
+fn aim_at(o: &mut GameObject, t: Transform, at: Vec3) {
+    write_back(o, t, Tool::Rotate);
+    if let Some(l) = &mut o.components.light { l.target = Some(at.to_array().map(|v| (v * 1000.0).round() / 1000.0)); }
 }
 /// Giro que faz a frente (-Z, para onde a luz vai) apontar de `from` para `to`.
 fn look(from: Vec3, to: Vec3) -> Option<Quat> {
@@ -456,6 +465,27 @@ pub fn orientation(ed: &mut Ed) { if let Some(d) = &ed.doc { ed.landscape = d.pr
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Bug do usuario: mover o sol nao mudava a luz. Agora o sol mira o mesmo ponto de onde estiver,
+    /// e o giro gravado na cena (graus) leva a luz para la.
+    #[test]
+    fn mover_o_sol_muda_de_onde_vem_a_luz() {
+        let sun = |at: Vec3, rot: Quat| GlobalTransform::from(Transform { translation: at, rotation: rot, scale: Vec3::ONE });
+        let start = sun(Vec3::new(0.0, 10.0, 10.0), Quat::from_rotation_x(-45f32.to_radians()));
+        let mut o: GameObject = serde_json::from_value(serde_json::json!({"id": "sun", "components": {"light": {"kind": "directional", "intensity": 10000}}})).unwrap();
+        let aim = aim_point(&start, &o);
+        assert!(aim.distance(Vec3::ZERO) < 1e-3, "o sol a 45 graus mira a origem: {aim}");
+        let moved = Vec3::new(56.353, 10.0, 0.0);
+        let mut t = Transform::from_translation(moved);
+        t.rotation = look(moved, aim).unwrap();
+        aim_at(&mut o, t, aim);
+        assert_eq!(o.components.light.as_ref().unwrap().target, Some([0.0; 3]), "arrastar grava o alvo");
+        assert_eq!(aim_point(&sun(moved, t.rotation), &o), Vec3::ZERO, "com alvo gravado, vale o alvo");
+        let back = Quat::from_euler(EulerRot::YXZ, o.rotation[1].to_radians(), o.rotation[0].to_radians(), o.rotation[2].to_radians());
+        let light = back * Vec3::NEG_Z;
+        assert!(light.dot((aim - moved).normalize()) > 0.9999, "a luz vai do sol para o alvo");
+        assert!(light.dot(start.forward().as_vec3()) < 0.9, "a direcao da luz mudou");
+        assert!(look(Vec3::new(0.0, 10.0, 0.0), Vec3::ZERO).is_some(), "sol bem em cima tambem gira");
+    }
     #[test]
     fn axis_measure_follows_mouse() {
         for (x, dir, ax) in [(3.0, Vec3::X, 0), (-2.5, Vec3::X, 0)] {

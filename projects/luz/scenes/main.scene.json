@@ -3,10 +3,10 @@
   "sky_color": "#6fa8dc",
   "horizon_color": "#d7e8f5",
   "ambient_color": "#ffffff",
-  "ambient_brightness": 250,
+  "ambient_brightness": 180,
   "fog_end": 90,
   "fog_start": 25,
-  "sky": "atmosphere",
+  "sky": "gradient",
   "ambient_from_sky": true
  },
  "objects": [
