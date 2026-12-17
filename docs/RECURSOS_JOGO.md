@@ -503,8 +503,11 @@ e fotos do `run` aprovadas por mim.
 - [ ] Escolher da biblioteca copia o efeito para `particles/` e avisa; escolher do projeto só troca. Dá para desfazer.
 - [ ] Miniatura da biblioteca é a imagem do Codex. Efeito do projeto sem miniatura mostra um ícone neutro (ou uma foto
       do próprio efeito tirada uma vez e guardada); nada desenhado por código.
-- [ ] Passar o mouse anima só aquele quadrado e para ao sair. **Galeria aberta e parada não pede quadro** (editor
-      parado < 2% de CPU).
+- [x] Miniatura **parada**: passar o mouse só destaca a borda (1 px `BORDER_STRONG`) e a dica mostra nome e
+      descrição inteiros; nada anima no hover nem na janela (`DESENHO_FASE2.md` §26). **Galeria aberta e parada não
+      pede quadro** (editor parado < 2% de CPU). Decisão do Rodrigo (17/12): prévia animada faria o editor pedir quadro
+      sem parar, contra a LEVE. Atendido na entrega da Sabrina (1b99cc2), teste
+      `janela_parada_nao_pede_quadro_e_abre_rapido`.
 - [ ] Com 30 efeitos, a galeria abre em < 200 ms e só carrega as miniaturas visíveis; o commit traz a memória a mais.
 - [ ] Prova (`testes/particulas`): foto da galeria com o editor em português e em inglês.
 
