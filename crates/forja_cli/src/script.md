@@ -43,6 +43,31 @@ fn on_tap() { stop_rail(); }   // tocar pula a abertura
 fn comecar() { set_var("state", "play"); }
 ```
 ```rust
+// Rede: nada trava o jogo; a resposta chega no proximo passo. JSON vira mapa sozinho.
+fn on_start() {
+    this.placar = http_get("https://api.exemplo.com/placar", #{"Authorization": "Bearer " + load("token", "")});
+    this.sala = ws_connect("wss://jogo.exemplo.com/sala");   // reconecta sozinho se cair; fecha ao trocar de cena
+}
+fn on_http(pedido, status, corpo) {
+    if pedido == this.placar && status == 200 { set_text("lider", corpo.top[0].nome); }
+    if status == 0 { log("sem internet: " + corpo); }   // 0 = nao chegou ao servidor
+}
+fn on_update(dt) {
+    // Posicao do carro em 12 bytes (blob), 20 vezes por segundo.
+    this.envio = (this.envio ?? 0.0) + dt;
+    if ws_connected(this.sala) && this.envio >= 0.05 {
+        this.envio = 0.0;
+        let p = position(this.id); let b = blob(12);
+        b.write_le(0, 4, p.x); b.write_le(4, 4, p.y); b.write_le(8, 4, p.z);
+        ws_send(this.sala, b);
+    }
+}
+fn on_ws(c, tipo, dados) {
+    if tipo == "message" && type_of(dados) == "map" && dados.tipo == "chegou" { log(dados.nome + " entrou na sala"); }
+    if tipo == "error" { log("caiu, tentando de novo: " + dados); }
+}
+```
+```rust
 // Perseguicao de cinema: corta entre planos prontos e mostra a curva em camera lenta.
 fn on_start() { camera_shot("carro", "chase"); after(4.0, "lado"); after(7.0, "alto"); after(10.0, "replay"); }
 fn lado() { camera_shot("carro", "side"); }

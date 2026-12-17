@@ -174,6 +174,14 @@ pub const FUNCS: &[Func] = &[
     f("Utilidades", "time", &[], "número", "Segundos desde o começo da cena."),
     f("Utilidades", "random", &["min", "max"], "número", "Sorteio entre min e max; repetível com a mesma semente."),
     f("Utilidades", "log", &["valor"], "", "Escreve no console."),
+    f("Rede", "http_get", &["url"], "número do pedido", "Busca um endereço https:// sem travar o jogo. A resposta chega em on_http(pedido, status, corpo); corpo em JSON vira mapa ou lista."),
+    f("Rede", "http_get", &["url", "cabecalhos"], "número do pedido", "Como http_get(url), com cabeçalhos: #{\"Authorization\": \"Bearer ...\"}."),
+    f("Rede", "http_post", &["url", "corpo"], "número do pedido", "Envia dados: mapa ou lista vai como JSON, texto vai como texto. A resposta chega em on_http."),
+    f("Rede", "http_post", &["url", "corpo", "cabecalhos"], "número do pedido", "Como http_post(url, corpo), com cabeçalhos."),
+    f("Rede", "ws_connect", &["url"], "número da conexão", "Abre um WebSocket (wss:// ou ws://). Avisa em on_ws(conexao, \"open\", ()) e reconecta sozinho se cair. Até 4 abertos; fecha ao trocar de cena."),
+    f("Rede", "ws_send", &["conexao", "valor"], "", "Envia texto, mapa ou lista (vira JSON) ou blob (bytes, para posição de carro). Enquanto reconecta, guarda até 256 mensagens."),
+    f("Rede", "ws_close", &["conexao"], "sim/não", "Fecha a conexão de vez; on_ws recebe \"closed\"."),
+    f("Rede", "ws_connected", &["conexao"], "sim/não", "Se a conexão está aberta agora."),
     f("Bot", "bot_axis", &["acao", "x", "y"], "", "Só no bot de run: segura o joystick neste passo."),
     f("Bot", "bot_press", &["acao"], "", "Só no bot de run: aperta o botão neste passo."),
 ];
@@ -189,6 +197,8 @@ pub const CALLBACKS: &[Func] = &[
     f("Eventos", "on_arrive", &[], "", "Quando go_to, go_path, drive_to ou drive_path chega, ou follow ou chase alcança o alvo."),
     f("Eventos", "on_no_path", &[], "", "Quando não há caminho até o alvo. follow continua tentando a cada segundo."),
     f("Eventos", "on_tap", &[], "", "Quando tocam no objeto (precisa de collider)."),
+    f("Eventos", "on_http", &["pedido", "status", "corpo"], "", "Resposta de http_get ou http_post. status 200 = deu certo; 0 = não chegou ao servidor (corpo diz o motivo)."),
+    f("Eventos", "on_ws", &["conexao", "tipo", "dados"], "", "WebSocket: tipo \"open\", \"message\" (dados = texto, mapa ou blob), \"error\" (caiu, vai tentar de novo) ou \"closed\"."),
     f("Eventos", "on_reload", &[], "", "Quando o script é salvo com o jogo rodando: as variáveis de this continuam; use para iniciar as novas."),
 ];
 

@@ -83,6 +83,8 @@ pub struct Shared {
     pub lang_gen: u64,
     /// Estado da camera de cinema, para camera_info().
     pub cam: rig::Info,
+    /// HTTP e WebSocket (net.rs).
+    pub net: net::Net,
 }
 impl Shared {
     /// 0 a 1, repetivel com a mesma semente (splitmix64).
@@ -130,6 +132,8 @@ impl Shared {
         Ok(())
     }
     /// Lista de chamadas do script atual, depois de conferir que a funcao existe nele.
+    /// Objeto cujo script esta rodando: ele recebe on_http e on_ws.
+    fn owner(&self) -> R<String> { self.current.as_ref().map(|c| c.0.clone()).ok_or_else(|| "a rede so funciona dentro de um script".into()) }
     fn timers(&mut self, f: &str) -> R<&mut Vec<Timer>> {
         let Some((id, ast)) = &self.current else { return Err("after e every so funcionam dentro de um script".into()) };
         if !ast.has(f, 0) { return Err(format!("este script nao tem a funcao '{f}' sem parametros").into()); }
@@ -174,7 +178,7 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
-    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.reached.clear(); });
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.reached.clear(); s.net.reset(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -194,6 +198,28 @@ pub fn plugin(app: &mut App) {
         .add_systems(Update, live_scripts)
         .add_systems(Startup, load_saves)
         .add_systems(FixedUpdate, (contacts, snapshot, run).chain().run_if(running));
+}
+
+/// Corpo de http_post: texto vai como texto; mapa ou lista vai como JSON.
+fn post_body(v: &Dynamic) -> R<(String, &'static str)> {
+    if let Ok(t) = v.clone().into_string() { return Ok((t, "text/plain; charset=utf-8")); }
+    if v.is_map() || v.is_array() { let j: serde_json::Value = rhai::serde::from_dynamic(v)?; return Ok((j.to_string(), "application/json")); }
+    Err(format!("o corpo do http_post precisa ser texto, mapa ou lista, recebi {}", v.type_name()).into())
+}
+fn headers_of(m: Map) -> Vec<(String, String)> { m.into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect() }
+/// ws_send: texto, mapa ou lista (vira JSON) ou blob (dados binarios).
+fn ws_data(v: &Dynamic) -> R<net::Data> {
+    if v.is_blob() { return Ok(net::Data::Bytes(v.clone().into_blob()?)); }
+    Ok(net::Data::Text(post_body(v).map_err(|_| format!("ws_send precisa de texto, mapa, lista ou blob, recebi {}", v.type_name()))?.0))
+}
+/// Resposta que e JSON (comeca com { ou [) chega como mapa ou lista; o resto, como texto.
+fn json_or_text(t: &str) -> Dynamic {
+    let s = t.trim_start();
+    if (s.starts_with('{') || s.starts_with('[')) && let Ok(v) = serde_json::from_str::<serde_json::Value>(s) && let Ok(d) = rhai::serde::to_dynamic(&v) { return d; }
+    t.into()
+}
+fn ws_dynamic(d: &net::Data) -> Dynamic {
+    match d { net::Data::None => Dynamic::UNIT, net::Data::Text(t) => json_or_text(t), net::Data::Bytes(b) => Dynamic::from_blob(b.clone()) }
 }
 
 fn num(v: &Dynamic) -> R<f32> {
@@ -617,6 +643,14 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("bot_press", |s, a: &str| -> () { s.bot_held.insert(a.into()); Ok(()) });
     f!("time", |s| -> f32 { Ok(s.time) });
     f!("random", |s, a: Dynamic, b: Dynamic| -> f32 { let (a, b) = (num(&a)?, num(&b)?); Ok(a + (b - a) * s.random()) });
+    f!("http_get", |s, url: &str| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, None, vec![])?) });
+    f!("http_get", |s, url: &str, headers: Map| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, None, headers_of(headers))?) });
+    f!("http_post", |s, url: &str, body: Dynamic| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, Some(post_body(&body)?), vec![])?) });
+    f!("http_post", |s, url: &str, body: Dynamic, headers: Map| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, Some(post_body(&body)?), headers_of(headers))?) });
+    f!("ws_connect", |s, url: &str| -> i64 { let o = s.owner()?; Ok(s.net.ws_connect(&o, url)?) });
+    f!("ws_send", |s, conexao: i64, value: Dynamic| -> () { Ok(s.net.ws_send(conexao, ws_data(&value)?)?) });
+    f!("ws_close", |s, conexao: i64| -> bool { Ok(s.net.ws_close(conexao)) });
+    f!("ws_connected", |s, conexao: i64| -> bool { Ok(s.net.ws_open(conexao)) });
     f!("log", |s, v: Dynamic| -> () { let m = v.to_string(); bevy::log::info!("[script] {m}"); if s.logs.len() < 500 { s.logs.push(m); } Ok(()) });
     e
 }
@@ -878,6 +912,7 @@ pub fn run(world: &mut World) {
     let ended: Vec<(Vec<String>, String)> = { let v = std::mem::take(&mut sh.lock().unwrap().ended); v.into_iter().map(|(id, n)| (groups(world, id), n)).collect() };
 
     let reached = std::mem::take(&mut sh.lock().unwrap().reached);
+    let net = sh.lock().unwrap().net.drain();
     let tweens = std::mem::take(&mut sh.lock().unwrap().tween_ended);
 
     let engine = world.resource::<Scripts>().engine.clone();
@@ -914,6 +949,15 @@ pub fn run(world: &mut World) {
         }
         for (id, ok) in &reached { if *id == inst.id && alive(&inst.id) { call(inst, if *ok { "on_arrive" } else { "on_no_path" }, vec![]); } }
         for t in &taps { if *t == inst.id && alive(&inst.id) { call(inst, "on_tap", vec![]); } }
+        for ev in &net {
+            match ev {
+                net::Event::Http { owner, id, status, body, .. } if *owner == inst.id && alive(&inst.id) =>
+                    call(inst, "on_http", vec![(*id).into(), (*status).into(), json_or_text(body)]),
+                net::Event::Ws { owner, id, kind, data, .. } if *owner == inst.id && alive(&inst.id) =>
+                    call(inst, "on_ws", vec![(*id).into(), (*kind).into(), ws_dynamic(data)]),
+                _ => {}
+            }
+        }
     });
     {
         let mut s = sh.lock().unwrap();
@@ -921,6 +965,8 @@ pub fn run(world: &mut World) {
         s.current = None;
         list.retain(|i| i.id == BOT || s.objs.contains_key(&i.id));
         s.timers.retain(|id, v| !v.is_empty() && (id == BOT || s.objs.contains_key(id)));
+        let objs = &s.objs;
+        s.net.retain(|id| id == BOT || objs.contains_key(id));
     }
     world.resource_mut::<Scripts>().list = list;
     apply(world);
@@ -1164,6 +1210,56 @@ mod tests {
         let e = reload(&mut world, "scripts/a.rhai", "fn on_update(dt) {").unwrap_err();
         assert!(e.contains("versao anterior") && e.contains("line 1"), "{e}");
         assert!(world.resource::<Scripts>().list[0].ast.has("on_reload", 0));
+    }
+
+    /// HTTP e WebSocket pelo script, no forja run, com servidores de eco locais: GET, POST com mapa (vira JSON),
+    /// resposta JSON vira mapa, endereco sem servidor da status 0, 20 mensagens e um blob voltam pelo on_ws.
+    #[test]
+    fn network_in_scripts() {
+        use forja_core::{RunPlan, ops};
+        use serde_json::json;
+        let (hp, wp) = (crate::net::tests::http_echo(), crate::net::tests::ws_echo());
+        let root = std::env::temp_dir().join(format!("forja-rede-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Teste", "com.teste.rede").unwrap();
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "rede", "components": {"script": {"path": "scripts/rede.rhai"}}})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        let src = format!(r#"fn on_start() {{
+  this.get = http_get("http://127.0.0.1:{hp}/oi", #{{"x-jogo": "tcr"}});
+  this.post = http_post("http://127.0.0.1:{hp}/placar", #{{nome: "ana", pontos: 7}});
+  this.ruim = http_get("http://127.0.0.1:1/nada");
+  this.ws = ws_connect("ws://127.0.0.1:{wp}/");
+  set_var("nn", this.nada ?? 5);
+}}
+fn on_http(pedido, status, corpo) {{
+  if pedido == this.get {{ set_var("get", corpo.path); set_var("status", status); }}
+  if pedido == this.post {{ set_var("post", corpo.body); }}
+  if pedido == this.ruim {{ set_var("ruim", status); }}
+}}
+fn on_ws(c, tipo, dados) {{
+  if tipo == "open" {{
+    set_var("aberto", ws_connected(c));
+    for i in 0..20 {{ ws_send(c, #{{carro: i, x: 1.5}}); }}
+    let b = blob(4); b.write_le(0, 4, 3.5); ws_send(c, b);
+  }}
+  if tipo == "message" {{
+    if type_of(dados) == "blob" {{ set_var("blob", dados.parse_le_float(0, 4)); }}
+    else {{ set_var("eco", get_var("eco", 0) + 1); set_var("ultimo", dados.carro); }}
+  }}
+}}
+"#);
+        ops::write(&root.join("scripts/rede.rhai"), &src).unwrap();
+        let until = r#"get_var("eco", 0) == 20 && get_var("blob", 0.0) == 3.5 && get_var("post", "") != "" && get_var("get", "") != "" && get_var("ruim", -1) == 0"#;
+        let expect = [r#"get_var("status") == 200"#, r#"get_var("get") == "/oi""#, r#"get_var("post") == "{\"nome\":\"ana\",\"pontos\":7}""#,
+            r#"get_var("ruim") == 0"#, r#"get_var("aberto") == true"#, r#"get_var("eco") == 20"#, r#"get_var("ultimo") == 19"#, r#"get_var("blob") == 3.5"#, r#"get_var("nn") == 5"#];
+        let plan: RunPlan = serde_json::from_value(json!({"frames": 200000, "until": until, "expect": expect})).unwrap();
+        let out = root.join("saida");
+        crate::auto::run(&root, plan, &out);
+        let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(rep["errors"], json!([]), "{:#}", rep["errors"]);
+        assert!(rep["expect"].as_array().unwrap().iter().all(|c| c["pass"] == true), "{:#}", rep["expect"]);
     }
 
     /// Script que cresce sem parar vira erro, nao trava nem esgota a memoria.

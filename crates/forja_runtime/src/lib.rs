@@ -10,6 +10,7 @@ mod joint;
 pub mod look;
 pub mod live;
 pub mod nav;
+pub mod net;
 pub mod particles;
 pub mod perf;
 mod ray;
