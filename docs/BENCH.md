@@ -167,3 +167,23 @@ Notas:
   quadro e mantém o editor acordado. A medida certa é o `make leve` (editor sozinho, 20 s parado).
 - O APK foi só gerado, numa cópia em /tmp; nada foi instalado nem aberto em celular ou emulador.
 - Arquivos: `/tmp/forja-bench-0046/manifest.json` e `log.txt`; logs do APK em `/tmp/apk-*.log`.
+
+## Scripts e física com 1500 objetos (17/12/2026, Dev Senior)
+`forja bench --frames 800`, sem janela e sem teto, 7 rodadas intercaladas (antes e depois na mesma hora, com outros
+builds rodando). Mediana, em ms:
+
+| | quadro p50 | p95 | scripts | física |
+|---|---|---|---|---|
+| release, antes | 2,18 | 3,16 | 0,48 | 0,67 |
+| release, depois | **1,65** | 2,93 | 0,42 | **0,41** |
+| debug, antes | 2,42 | 3,42 | 0,53 | 0,78 |
+| debug, depois | **1,61** | 2,87 | 0,39 | **0,43** |
+| release, 10 mil objetos: antes → depois | 3,72 → **2,99** | 4,96 → 4,20 | 1,41 → 1,25 | 1,44 → **0,78** |
+
+- **Contatos que ninguém ouve:** objeto com script girando encostado no chão recalculava o contato a cada passo (0,3 ms),
+  mesmo sem `on_collision`. Agora o par só entra na conta se um dos dois é dinâmico ou tem `on_collision`.
+- **Leitura dos scripts:** objeto usado e movido era lido duas vezes, e a busca por nome usa uma conta mais rápida.
+- Os 600 corpos dormem de verdade (`bodies_awake` no relatório, 0 depois de ~2,5 s). `physics_parts_ms` separa a
+  física em árvore, pares, contatos e solver.
+- **Linhas de execução:** 1 a 3 em vez de 18 deram p50 5 a 25% menor nesta cena; com 3000 corpos acordados, 3 ou mais
+  empata com 18. Ainda não mudamos o padrão: falta medir desenhando.
