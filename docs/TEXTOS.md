@@ -462,6 +462,13 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `ia.mudanca.arquivo_mudou` | mudou {arquivo} | hoje "{f} mudou" |
 | `ia.ver` | Ver | |
 | `ia.desfazer` | Desfazer | |
+| `ia.desfazer.pergunta_um` | Desfazer esta mudança e a que veio depois? | diálogo de confirmação (`ds::dialogo`), quando há 1 mudança depois |
+| `ia.desfazer.pergunta_varios` | Desfazer esta mudança e as {n} que vieram depois? | |
+| `ia.desfazer.feito_um` | Mudança da IA desfeita | Console |
+| `ia.desfazer.feito_varios` | {n} mudanças da IA desfeitas | |
+| `ia.desfazer.parcial_um` | 1 mudança desfeita. O resto parou porque {erro} | aviso no Console |
+| `ia.desfazer.parcial_varios` | {n} mudanças desfeitas. O resto parou porque {erro} | |
+| `ia.desfazer.falhou` | Não deu para desfazer: {erro} | quando nada foi desfeito |
 | `ia.sugestoes.titulo` | Ideias para pedir | |
 | `ia.sugestoes.1` | Crie uma fase com 10 moedas e um personagem que pula. | |
 | `ia.sugestoes.2` | Adicione um placar no topo e uma tela de vitória. | |
@@ -587,7 +594,8 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `proj.versao` | Versão | |
 | `proj.orientacao` | Orientação da tela | |
 | `proj.cena_inicial` | Cena inicial | |
-| `proj.icone` | Ícone do app | fase 2 |
+| `proj.icone` | Ícone do app | Configurações do projeto |
+| `proj.icone.dica` | PNG quadrado, 1024 × 1024, sem transparência | ao lado do ícone vazio; a App Store recusa ícone transparente (PIPELINE_BUILD §5) |
 
 ## 14. Problemas (texto humano por código de `forja_core::validate`)
 

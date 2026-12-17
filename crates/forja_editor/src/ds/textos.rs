@@ -1235,6 +1235,20 @@ pub mod ia {
     pub const VER: &str = "Ver";
     /// `ia.desfazer`
     pub const DESFAZER: &str = "Desfazer";
+    /// `ia.desfazer.pergunta_um`
+    pub const DESFAZER_PERGUNTA_UM: &str = "Desfazer esta mudança e a que veio depois?";
+    /// `ia.desfazer.pergunta_varios`
+    pub const DESFAZER_PERGUNTA_VARIOS: &str = "Desfazer esta mudança e as {n} que vieram depois?";
+    /// `ia.desfazer.feito_um`
+    pub const DESFAZER_FEITO_UM: &str = "Mudança da IA desfeita";
+    /// `ia.desfazer.feito_varios`
+    pub const DESFAZER_FEITO_VARIOS: &str = "{n} mudanças da IA desfeitas";
+    /// `ia.desfazer.parcial_um`
+    pub const DESFAZER_PARCIAL_UM: &str = "1 mudança desfeita. O resto parou porque {erro}";
+    /// `ia.desfazer.parcial_varios`
+    pub const DESFAZER_PARCIAL_VARIOS: &str = "{n} mudanças desfeitas. O resto parou porque {erro}";
+    /// `ia.desfazer.falhou`
+    pub const DESFAZER_FALHOU: &str = "Não deu para desfazer: {erro}";
     /// `ia.sugestoes.titulo`
     pub const SUGESTOES_TITULO: &str = "Ideias para pedir";
     /// `ia.sugestoes.1`
@@ -1875,6 +1889,8 @@ pub mod proj {
     pub const CENA_INICIAL: &str = "Cena inicial";
     /// `proj.icone`
     pub const ICONE: &str = "Ícone do app";
+    /// `proj.icone.dica`
+    pub const ICONE_DICA: &str = "PNG quadrado, 1024 × 1024, sem transparência";
     /// `proj.assinatura`
     pub const ASSINATURA: &str = "Assinatura";
     /// `proj.assinatura.dica`
@@ -2446,6 +2462,13 @@ pub const TODOS: &[(&str, &str)] = &[
     ("ia.mudanca.arquivo_mudou", ia::MUDANCA_ARQUIVO_MUDOU),
     ("ia.ver", ia::VER),
     ("ia.desfazer", ia::DESFAZER),
+    ("ia.desfazer.pergunta_um", ia::DESFAZER_PERGUNTA_UM),
+    ("ia.desfazer.pergunta_varios", ia::DESFAZER_PERGUNTA_VARIOS),
+    ("ia.desfazer.feito_um", ia::DESFAZER_FEITO_UM),
+    ("ia.desfazer.feito_varios", ia::DESFAZER_FEITO_VARIOS),
+    ("ia.desfazer.parcial_um", ia::DESFAZER_PARCIAL_UM),
+    ("ia.desfazer.parcial_varios", ia::DESFAZER_PARCIAL_VARIOS),
+    ("ia.desfazer.falhou", ia::DESFAZER_FALHOU),
     ("ia.sugestoes.titulo", ia::SUGESTOES_TITULO),
     ("ia.sugestoes.1", ia::SUGESTOES_1),
     ("ia.sugestoes.2", ia::SUGESTOES_2),
@@ -2556,6 +2579,7 @@ pub const TODOS: &[(&str, &str)] = &[
     ("proj.orientacao", proj::ORIENTACAO),
     ("proj.cena_inicial", proj::CENA_INICIAL),
     ("proj.icone", proj::ICONE),
+    ("proj.icone.dica", proj::ICONE_DICA),
     ("problema.duplicate_id", problema::DUPLICATE_ID),
     ("problema.missing_parent", problema::MISSING_PARENT),
     ("problema.parent_cycle", problema::PARENT_CYCLE),
