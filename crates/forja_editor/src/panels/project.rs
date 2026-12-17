@@ -1,7 +1,7 @@
 //! Configuracoes do projeto: dialogo aberto pelo menu do nome do projeto, na barra de cima.
 //! Nome, id do pacote, versao, orientacao, cena inicial e icone, conferidos por `forja_core::project`
 //! enquanto a pessoa digita; nada e gravado com problema.
-use crate::{doc::*, ds::{controles::Select, dialogo::{Dialog, Note, field, footer, pair}, fields::{TextField, mono}, fonts::icons_family, icons, textos::{comum, opcao, proj as tx, toast}, tokens::{color as c, radius, size, space}, widgets::{Button, Segmented, Size, Variant}}};
+use crate::{doc::*, ds::{controles::Select, dialogo::{Dialog, Note, field, footer, pair}, fields::{TextField, mono}, fonts::icons_family, icons, textos::{comum, opcao, proj as tx, toast}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Segmented, Size, Variant}}};
 use bevy_egui::egui::{self, RichText};
 use forja_core::{Orientation, Project, project::{self, Issue}};
 use serde_json::{Map, Value};
@@ -86,7 +86,10 @@ pub fn show(ctx: &egui::Context, ed: &mut Ed) {
                         pick |= ui.add(Button::new(comum::ESCOLHER).icon(icons::IMAGE).size(Size::Sm)).clicked();
                         if draft.icon.is_some() && ui.add(Button::new(comum::EXCLUIR).variant(Variant::Ghost).size(Size::Sm)).clicked() { draft.icon = None; }
                     });
-                    if let Some(i) = &draft.icon { ui.add(egui::Label::new(RichText::new(i).font(mono()).color(c::TEXT_MUTED)).truncate()); }
+                    match &draft.icon {
+                        Some(i) => { ui.add(egui::Label::new(RichText::new(i).font(mono()).color(c::TEXT_MUTED)).truncate()); }
+                        None => { ui.add(egui::Label::new(RichText::new(tx::ICONE_DICA).size(text::SMALL).color(c::TEXT_MUTED)).wrap()); }
+                    }
                 });
             });
         });
