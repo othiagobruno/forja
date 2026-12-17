@@ -750,7 +750,7 @@ fn montar() -> Vec<Step> {
     v.push(act("sem erros no log", |ed, _| check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))));
     v
 }
-/// Montar a tela com os itens do runtime (testes/telas, cena loja: painel dentro de painel, abas, lista, campo,
+/// Montar a tela com os itens do runtime (testes/telas, cena inicial: painel dentro de painel, abas, lista, campo,
 /// imagem): a caixa que o editor calcula bate com a que o motor desenhou, e arrastar um item de dentro de um painel
 /// grava o offset dele contado a partir do pai, com o motor desenhando no lugar novo.
 fn montar_telas() -> Vec<Step> {
@@ -770,7 +770,7 @@ fn montar_telas() -> Vec<Step> {
         Some((n, ruins))
     }
     let abas = |ed: &Ed| -> Option<Value> { let o = ed.doc.as_ref()?.scene.objects.iter().find(|o| o.id == "abas")?; serde_json::to_value(&o.components).ok().map(|c| c["tabs"].clone()) };
-    let mut v = vec![act("aba jogo na loja", |ed, _| { ed.tab = Tab::Game; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; check(ed.doc.as_ref().is_some_and(|d| d.name == "loja"), || "a cena aberta nao e a loja".into()) }), settle(40)];
+    let mut v = vec![act("aba jogo na cena de telas", |ed, _| { ed.tab = Tab::Game; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; check(ed.doc.as_ref().is_some_and(|d| d.scene.objects.iter().any(|o| o.id == "abas")), || "a cena aberta nao tem as abas".into()) }), settle(40)];
     v.push(step("a conta do editor bate com o motor", 10.0, |w, c| {
         redraw(w);
         let Some((n, ruins)) = ctx_de(w).and_then(|x| confere(&x)) else { return Ok(false) };
@@ -779,7 +779,7 @@ fn montar_telas() -> Vec<Step> {
         c.bench.push(json!({"medida": "itens de tela comparados com o motor", "valor": n}));
         Ok(true)
     }));
-    v.extend(shot("44-montar-loja"));
+    v.extend(shot("44-montar-telas"));
     let ponto: std::sync::Arc<std::sync::Mutex<(egui::Pos2, f32, usize)>> = Default::default();
     let p = ponto.clone();
     v.push(step("apertar nas abas e descer 30 px", 3.0, move |w, _| {
@@ -820,7 +820,7 @@ fn montar_telas() -> Vec<Step> {
         let Some((_, ruins)) = ctx_de(w).and_then(|x| confere(&x)) else { return Ok(false) };
         Ok(ruins.is_empty())
     }));
-    v.extend(shot("45-montar-loja-abas"));
+    v.extend(shot("45-montar-telas-abas"));
     v.push(act("desfazer", |ed, _| { ed.step(true); Ok(()) }));
     let p = ponto.clone();
     v.push(until("as abas voltaram", 3.0, move |ed, _| { let y0 = p.lock().unwrap().1; abas(ed).is_some_and(|t| t["offset"][1].as_f64().unwrap_or(0.0) as f32 == y0) }));
