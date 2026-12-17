@@ -99,12 +99,37 @@ fn fetch(from: Option<&str>, base64: Option<&str>) -> Result<Vec<u8>, String> {
     }
 }
 
+/// Arquivos do Firebase e a plataforma de cada um (o nome e o que o console do Firebase baixa).
+const FIREBASE: [(&str, &str); 2] = [("config/google-services.json", "android"), ("config/GoogleService-Info.plist", "ios")];
+
+/// Grava o arquivo de configuracao do Firebase em config/ e liga `services.firebase.<android|ios>` no forja.json.
+fn firebase(root: &Path, path: &str, os: &str, b: &[u8]) -> Res {
+    let _w = writing();
+    let mut p = ops::load_project(root)?;
+    let ok = match os {
+        "android" => serde_json::from_slice::<Value>(b).is_ok_and(|v| v.get("project_info").is_some() && v.get("client").is_some()),
+        _ => (b.starts_with(b"<?xml") || b.starts_with(b"bplist")) && String::from_utf8_lossy(b).contains("GOOGLE_APP_ID"),
+    };
+    if !ok { return Err(format!("isto nao e o {} do Firebase; baixe-o no console do Firebase, em Configuracoes do projeto > Seus apps", path.trim_start_matches("config/"))); }
+    let f = ops::inside(root, path)?;
+    let mut out = json!({"written": path});
+    if f.exists() { out["old_in_trash"] = json!(files::trash(root, path)?); }
+    if let Some(d) = f.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
+    std::fs::write(&f, b).map_err(|e| format!("nao consegui gravar {path}: {e}"))?;
+    if os == "android" { p.services.firebase.android = Some(path.into()) } else { p.services.firebase.ios = Some(path.into()) }
+    ops::write(&root.join("forja.json"), &(serde_json::to_string_pretty(&p).unwrap() + "\n"))?;
+    out["linked"] = json!(format!("services.firebase.{os}"));
+    out["hint"] = json!("ligue os servicos com project_update: {\"services\": {\"firebase\": {\"analytics\": true, \"crashlytics\": true}}}");
+    Ok(out)
+}
+
 /// Modelos que viram .glb na entrada (o jogo so le glTF).
 fn convertible(path: &str) -> bool { matches!(forja_import::kind(Path::new(path)), Some(k) if k != forja_import::Kind::Gltf) }
 
 /// Traz uma imagem, som ou modelo para o projeto. Se ja existe, o antigo vai para a lixeira. Modelo FBX,
 /// OBJ, STL (ou .blend, .dae, .3ds, .ply com o Blender instalado) vira um .glb com o mesmo nome.
 pub fn add(root: &Path, by: &str, path: &str, from: Option<&str>, base64: Option<&str>) -> Res {
+    if let Some((_, os)) = FIREBASE.iter().find(|(p, _)| *p == path) { return firebase(root, path, os, &fetch(from, base64)?); }
     if path.starts_with("models/") && convertible(path) {
         let bytes = fetch(from, base64)?;
         let tmp = std::env::temp_dir().join(format!("forja-modelo-{}-{}", std::process::id(), history::now_ms()));
@@ -314,6 +339,22 @@ mod tests {
         assert!(!root.join("images/ouro.png").exists());
         assert_eq!(restore(&root, "mcp", d["trashed"].as_str().unwrap()).unwrap()["restored"], json!("images/ouro.png"));
         assert!(root.join("images/ouro.png").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn firebase_files_go_to_config_and_link_the_project() {
+        let root = project("firebase");
+        let json = br#"{"project_info": {"project_id": "jogo"}, "client": []}"#;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(json);
+        assert!(add(&root, "mcp", "config/google-services.json", None, Some(&base64::engine::general_purpose::STANDARD.encode("{}"))).unwrap_err().contains("Firebase"));
+        assert_eq!(add(&root, "mcp", "config/google-services.json", None, Some(&b64)).unwrap()["linked"], json!("services.firebase.android"));
+        let plist = "<?xml version=\"1.0\"?><plist><dict><key>GOOGLE_APP_ID</key><string>1:2:ios:3</string></dict></plist>";
+        add(&root, "mcp", "config/GoogleService-Info.plist", None, Some(&base64::engine::general_purpose::STANDARD.encode(plist))).unwrap();
+        let p = ops::load_project(&root).unwrap();
+        assert_eq!((p.services.firebase.android.as_deref(), p.services.firebase.ios.as_deref()), (Some("config/google-services.json"), Some("config/GoogleService-Info.plist")));
+        assert!(forja_core::services::check(&root, &p.services).is_empty());
+        assert!(add(&root, "mcp", "config/outro.json", None, Some(&b64)).is_err(), "so os dois arquivos do Firebase");
         let _ = std::fs::remove_dir_all(&root);
     }
 

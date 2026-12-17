@@ -47,6 +47,26 @@ Para apps grandes. Mude só o que a pessoa pediu ou o que um recurso exige, e ex
   Android gerado. Use só como último recurso e avise a pessoa.
 - Referência completa: docs/PIPELINE_BUILD.md §6 e §7. Nada disso foi provado ainda em celular.
 
+## Servicos do celular (`services`)
+Firebase, anuncios, compras, login e notificacoes, por `project_update` com `{"services": {...}}` (so o que
+mudar). Cada problema volta com o campo (`services.admob.android_app_id`) e o conserto.
+- Firebase: traga o arquivo com `file_add` em `config/google-services.json` (Android) ou
+  `config/GoogleService-Info.plist` (iPhone); isso ja liga `services.firebase.android`/`ios`. Depois ligue
+  `analytics`, `crashlytics`, `remote_config` e `messaging`. `remote_defaults` = valores padrao do Remote
+  Config (numero, texto ou true/false).
+- `admob`: `android_app_id` e `ios_app_id` (`ca-app-pub-...~...`) e `units` `banner`, `interstitial`,
+  `rewarded`, cada um com `android` e `ios` (`ca-app-pub-.../...`). Sem id real, use os ids de teste do Google.
+- `store.products`: `[{"id": "coins_100", "kind": "consumable"}, {"id": "no_ads", "kind": "permanent"}]`, com
+  o mesmo id cadastrado na Google Play e na App Store.
+- `login`: `google_web_client_id`, `google_ios_client_id` e `apple` (a App Store exige Apple quando ha Google).
+- `push`: `local` (o jogo marca) e `remote` (pelo servidor; precisa de `firebase.messaging`).
+- Formato completo: docs/SERVICOS_MOBILE.md §5. Ligar cada servico no app e etapa do build, ainda em andamento.
+
+## Assinatura (`signing`)
+`signing` sem campos mostra o que falta para assinar; com `keystore` (caminho completo, FORA do projeto) e
+`alias` registra a chave de envio do Android. A senha nunca passa pelo MCP: peca a pessoa para guardar no
+editor (Configuracoes do projeto > Assinatura) ou no Terminal, com o comando que o conserto mostra.
+
 ## Regras
 - Nunca invente um `bundle_id` de outra empresa: use o estúdio da pessoa ou pergunte.
 - Depois de mudar, rode `validate` e mostre como ficou.

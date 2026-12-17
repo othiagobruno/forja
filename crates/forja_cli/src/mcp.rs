@@ -1,5 +1,5 @@
 //! Servidor MCP por entrada e saida padrao.
-use crate::{api, doctor, files, mobile, project, session};
+use crate::{api, doctor, files, mobile, project, session, signing};
 use base64::Engine;
 use forja_core::{RunPlan, history};
 use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, model::*, tool, tool_handler, tool_router};
@@ -131,6 +131,15 @@ struct ModelImport {
     /// Meia volta para olhar para -Z, a frente do Forja. Sem isto: so quem tem esqueleto
     #[serde(default)]
     turn_around: Option<bool>,
+}
+#[derive(Deserialize, JsonSchema)]
+struct Signing {
+    /// Chave de envio do Android (.jks ou .keystore): caminho completo no computador, FORA da pasta do projeto
+    #[serde(default)]
+    keystore: Option<String>,
+    /// Nome (alias) da chave dentro do arquivo
+    #[serde(default)]
+    alias: Option<String>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct FileRename {
@@ -319,7 +328,7 @@ impl Forja {
         res
     }
 
-    #[tool(description = "Traz uma imagem, som ou modelo 3D para o projeto: de um endereco https://, de um arquivo no computador ou em base64. Confere se o conteudo e mesmo do tipo da extensao. Modelo FBX, OBJ ou STL em models/ vira .glb sozinho (varios arquivos do Mixamo: model_import). O editor e o jogo aberto recarregam na hora.")]
+    #[tool(description = "Traz uma imagem, som ou modelo 3D para o projeto: de um endereco https://, de um arquivo no computador ou em base64. Confere se o conteudo e mesmo do tipo da extensao. Modelo FBX, OBJ ou STL em models/ vira .glb sozinho (varios arquivos do Mixamo: model_import). O google-services.json e o GoogleService-Info.plist do Firebase vao em config/ com esses nomes e ja ligam services.firebase no forja.json. O editor e o jogo aberto recarregam na hora.")]
     async fn file_add(&self, Parameters(a): Parameters<At<FileAdd>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "file_add");
@@ -333,6 +342,11 @@ impl Forja {
         history::touch_mcp(&root, "model_import");
         let m = a.args;
         out(slow(move || files::import_from(&root, "mcp", &m.files, m.to.as_deref(), forja_import::Options { in_place: m.in_place, scale: m.scale, turn_around: m.turn_around, ..Default::default() })).await)
+    }
+
+    #[tool(description = "Assinatura do app para as lojas. Sem campos, mostra o que esta registrado e o que falta; com keystore e alias, registra a chave de envio do Android (fica fora do projeto). A senha NUNCA passa por aqui: android_password diz so se ela ja esta guardada no Chaves do macOS, e o conserto de cada problema diz como guardar (editor ou Terminal).")]
+    async fn signing(&self, Parameters(a): Parameters<At<Signing>>) -> CallToolResult {
+        self.on("signing", a.project, |r| signing::command(r, a.args.keystore.map(PathBuf::from), a.args.alias))
     }
 
     #[tool(description = "Renomeia um arquivo (imagem, som, modelo, script ou cena) na mesma pasta e corrige as cenas que apontam para ele. Avisa quais scripts citam o caminho antigo em texto.")]
