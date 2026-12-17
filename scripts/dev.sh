@@ -47,8 +47,10 @@ build() {
   say "compilando..."
   local t0=$SECONDS
   # Prioridade baixa: o editor aberto e o resto do Mac continuam respondendo enquanto compila.
-  if nice -n 10 cargo build -q -p forja_editor -p forja_cli -p forja_player; then
+  # Primeiro so o editor (e o que ele precisa para abrir); a CLI e o player vem depois, em segundo plano.
+  if nice -n 10 cargo build -q -p forja_editor; then
     say "pronto em $((SECONDS - t0)) s"
+    ( nice -n 15 cargo build -q -p forja_cli -p forja_player >/dev/null 2>&1 & )
   else
     say "a compilacao falhou (veja acima); a versao aberta continua"
     return 1
@@ -60,9 +62,18 @@ stop() { [ -n "$PID" ] && kill "$PID" 2>/dev/null && wait "$PID" 2>/dev/null; PI
 trap 'stop; say "fechado"; exit 0' INT TERM
 
 say "modo: reinicia a cada $( [ "$MODE" = commits ] && echo 'commit novo' || echo 'arquivo salvo' )"
-build || exit 1
-start
+# Abre na hora a versao que ja existe e compila a nova por tras; quando ficar pronta, troca
+# (voltando no mesmo projeto e camera). Antes, esperava a compilacao inteira para abrir (~50 s).
 seen="$(stamp)"
+if [ -x "$BIN" ]; then
+  say "abrindo a versao anterior enquanto compila a nova"
+  start
+  before="$(binmark)"
+  if build && [ "$(binmark)" != "$before" ]; then stop; start; fi
+else
+  build || exit 1
+  start
+fi
 while true; do
   sleep 2
   if [ -n "$PID" ] && ! kill -0 "$PID" 2>/dev/null; then say "janela fechada"; exit 0; fi
