@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Magia", "en": "Magic"},
+  "description": {"pt": "Pontos roxos girando", "en": "Purple dots swirling"},
+  "category": "magic_glow",
   "aliases": ["magia"],
   "layers": [
     {

@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Jato de fumaça", "en": "Smoke jet"},
+  "description": {"pt": "Baforadas curtas para trás", "en": "Short puffs shooting back"},
+  "category": "fire_smoke",
   "aliases": ["exhaust", "jato de fumaca", "escapamento"],
   "layers": [
     {

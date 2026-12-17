@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Impacto", "en": "Impact"},
+  "description": {"pt": "Estouro curto de faísca e pó", "en": "Short burst of sparks and dust"},
+  "category": "sparks_impact",
   "aliases": ["impacto", "tiro", "bala"],
   "layers": [
     {

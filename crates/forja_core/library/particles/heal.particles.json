@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Cura", "en": "Heal"},
+  "description": {"pt": "Brilho verde subindo", "en": "Green glow rising"},
+  "category": "magic_glow",
   "aliases": ["cura"],
   "layers": [
     {

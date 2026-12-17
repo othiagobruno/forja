@@ -326,6 +326,7 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     // Area da cena, para saber se um arquivo arrastado caiu nela (import.rs).
     let central = root.available_rect_before_wrap();
     ed.preview_one = ctx.data(|d| d.get_temp::<bool>(egui::Id::new(crate::panels::inspector::PREVIEW_ONE))).unwrap_or(false);
+    if let Some(m) = ctx.data_mut(|d| { let m = d.get_temp::<String>(egui::Id::new(crate::panels::inspector::NOTICE)); d.remove::<String>(egui::Id::new(crate::panels::inspector::NOTICE)); m }) { ed.say(Level::Ok, m); }
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(&mut root, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         egui::Frame::new().fill(PANEL).show(ui, |ui| ui.horizontal(|ui| tabs(ui, ed)));

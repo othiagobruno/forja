@@ -1,5 +1,8 @@
 {
-  "aliases": ["neblina", "nevoa", "névoa"],
+  "names": {"pt": "Névoa", "en": "Mist"},
+  "description": {"pt": "Camada fina parada no ar", "en": "Thin layer hanging in the air"},
+  "category": "weather",
+  "aliases": ["neblina", "nevoa", "névoa", "fog"],
   "layers": [
     {
       "rate": 6.0,

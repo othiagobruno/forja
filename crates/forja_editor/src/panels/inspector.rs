@@ -18,7 +18,7 @@ pub fn title(c: &str) -> &str {
 }
 /// Nomes de campos e opcoes vem do catalogo (docs/TEXTOS.md): `campo.<nome>` e `opcao.<valor>`.
 static NAMES: LazyLock<std::collections::HashMap<&str, crate::ds::textos::Txt>> = LazyLock::new(|| crate::ds::textos::TODOS.iter().copied().collect());
-fn label(f: &str) -> &str { NAMES.get(format!("campo.{f}").as_str()).map_or(f, |t| t.get()) }
+pub(crate) fn label(f: &str) -> &str { NAMES.get(format!("campo.{f}").as_str()).map_or(f, |t| t.get()) }
 fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).map_or(o, |t| t.get()) }
 /// `anchor` e um canto da tela nos componentes de interface e um ponto do objeto na junta.
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
@@ -161,13 +161,27 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     // Estilo: galeria com um quadradinho de cada (no lugar da lista); clicar troca o efeito inteiro.
     let cur = all.get("preset").and_then(|x| x.as_str()).map(String::from);
     let mut ch = false;
-    if let Some(k) = particle_gallery(ui, cur.as_deref()) {
+    if let Some(k) = super::efeitos::inspector(ui, cur.as_deref(), f.root, |ui| { name(ui, label("preset")).on_hover_text(crate::ds::textos::insp::ESTILO_DICA); }) {
         // Da biblioteca: o efeito vira arquivo do projeto (particles/), que cada jogo edita na sua copia.
         let err_id = egui::Id::new("particulas-erro");
-        match if f.root.as_os_str().is_empty() { Ok(()) } else { install_particles(f.root, &k) } {
-            Ok(()) => { ui.ctx().data_mut(|d| d.remove::<String>(err_id)); all.insert("preset".into(), json!(k)); ch = true; }
+        match if f.root.as_os_str().is_empty() { Ok(false) } else { install_particles(f.root, &k) } {
+            Ok(copied) => {
+                ui.ctx().data_mut(|d| d.remove::<String>(err_id)); all.insert("preset".into(), json!(k)); ch = true;
+                if copied { ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(NOTICE), crate::ds::textos::particulas::COPIADO.get().replace("{nome}", &k))); }
+            }
             Err(e) => { ui.ctx().data_mut(|d| d.insert_temp(err_id, e)); }
         }
+    }
+    // Efeito do projeto: a imagem propria da galeria (campo thumbnail do arquivo do efeito).
+    if let Some(k) = cur.as_deref().filter(|k| !f.root.as_os_str().is_empty() && forja_core::particles::project_names().iter().any(|n| n == k)) {
+        let mut img = forja_core::particles::preset(k).and_then(|x| x.thumbnail.clone()).unwrap_or_default();
+        let list = || -> Vec<String> { f.files.iter().filter(|p| ["png", "jpg", "jpeg"].iter().any(|e| p.rsplit_once('.').is_some_and(|(_, x)| x.eq_ignore_ascii_case(e)))).cloned().collect() };
+        let changed = row(ui, |ui| {
+            name(ui, crate::ds::textos::insp::MINIATURA.get());
+            Picker::new(egui::Id::new(("particulas-miniatura", k)), &mut img, list).placeholder(crate::ds::textos::comum::ESCOLHER.get()).none(crate::ds::textos::insp::SHADER_IMAGEM_NENHUMA.get())
+                .empty(crate::ds::textos::insp::NENHUM_ARQUIVO.get()).file(true).show(ui).changed()
+        });
+        if changed && let Err(e) = super::efeitos::set_thumbnail(f.root, k, &img) { ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("particulas-erro"), e)); }
     }
     if let Some(e) = ui.ctx().data(|d| d.get_temp::<String>(egui::Id::new("particulas-erro"))) { ui.label(RichText::new(e).size(text::SMALL).color(color::DANGER)); }
     ch |= fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| k != "preset" && PARTICLES_SHOWN.contains(&k));
@@ -177,48 +191,20 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     if !ch { return false; }
     match particles_saved(before, all) { Some(n) => { *v = n; true } None => false }
 }
+/// Recado de um quadro para o app mostrar no Console (o inspetor nao tem o `Ed`).
+pub const NOTICE: &str = "forja_aviso_inspetor";
 /// Garante que o efeito `name` esta no projeto: copia o arquivo da biblioteca para particles/ so se ainda nao
-/// existir e passa a valer na hora (add_preset). Efeito que ja e do projeto nao muda.
-fn install_particles(root: &std::path::Path, name: &str) -> Result<(), String> {
+/// existir e passa a valer na hora (add_preset). Efeito que ja e do projeto nao muda. Devolve se copiou.
+fn install_particles(root: &std::path::Path, name: &str) -> Result<bool, String> {
     use forja_core::particles as p;
-    if p::project_names().iter().any(|n| n == name) { return Ok(()); }
-    let Some(text) = p::library_file(name) else { return Ok(()) };
+    if p::project_names().iter().any(|n| n == name) { return Ok(false); }
+    let Some(text) = p::library_file(name) else { return Ok(false) };
     let file = root.join("particles").join(format!("{name}.{}", p::EXT));
-    if !file.exists() { forja_core::ops::write(&file, text)?; }
+    let copied = !file.exists();
+    if copied { forja_core::ops::write(&file, text)?; }
     let preset = p::ParticlePreset::parse(&std::fs::read_to_string(&file).map_err(|e| e.to_string())?)?;
     p::add_preset(name, preset);
-    Ok(())
-}
-/// Miniaturas dos estilos (112 px, fundo #121316), geradas pelo Codex
-/// (assets/particulas/ORIGEM.md). Embutidas: a galeria nao le disco.
-macro_rules! thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/particulas/", $n, ".png")) as &[u8])),*] } }
-const THUMBS: [(&str, &[u8]); 18] = thumbs!("fire", "smoke", "sparks", "dust", "rain", "explosion", "water", "low_smoke", "impact", "flash", "sparkle", "magic", "heal", "snow", "leaves", "fireflies", "mist", "smoke_jet");
-
-/// Galeria dos estilos de particulas: um quadradinho com as cores de cada estilo (do nascer ao sumir) e o
-/// nome embaixo. Desenho parado, sem animar (LEVE). Devolve o estilo clicado.
-fn particle_gallery(ui: &mut Ui, cur: Option<&str>) -> Option<String> {
-    let rgba = |c: Option<&String>, min_a: f32| c.and_then(|c| forja_core::parse_color(c)).map(|[r, g, b, a]| Color32::from_rgba_unmultiplied((r * 255.0) as u8, (g * 255.0) as u8, (b * 255.0) as u8, (a.max(min_a) * 255.0) as u8));
-    let mut pick = None;
-    name(ui, label("preset")).on_hover_text(crate::ds::textos::insp::ESTILO_DICA);
-    ui.add_space(space::S4);
-    let cols = ((ui.available_width() + space::S4) / (TILE + space::S4)).floor().max(1.0) as usize;
-    egui::Grid::new("galeria-particulas").spacing([space::S4, space::S4]).show(ui, |ui| {
-        // Efeitos do projeto (particles/) primeiro, depois os da biblioteca que o projeto ainda nao tem.
-        let mut keys = forja_core::particles::project_names();
-        let lib: Vec<String> = forja_core::particles::library_names().into_iter().map(String::from).filter(|n| !keys.contains(n)).collect();
-        keys.extend(lib);
-        for (i, key) in keys.iter().enumerate() {
-            let Some(d) = forja_core::particles::preset(key).map(|p| p.layers[0].clone()) else { continue };
-            let key = key.as_str();
-            let on = cur == Some(key);
-            let thumb = THUMBS.iter().find(|(n, _)| *n == key).and_then(|(n, b)| crate::ds::miniaturas::pegar(ui.ctx(), "particulas", n, b));
-            let rings = [(rgba(d.color_end.as_ref(), 0.25), 0.42), (rgba(d.color_mid.as_ref(), 0.5), 0.30), (rgba(Some(&d.color), 0.7), 0.18)];
-            if gallery_tile(ui, option(key), thumb, &rings, on).clicked() && !on { pick = Some(key.to_string()); }
-            if (i + 1) % cols == 0 { ui.end_row(); }
-        }
-    });
-    ui.add_space(space::S8);
-    pick
+    Ok(copied)
 }
 /// Lado do quadradinho das galerias (particulas, materiais).
 const TILE: f32 = 56.0;
@@ -391,7 +377,7 @@ fn material_gallery(ui: &mut Ui, m: &Map<String, Value>, root: &std::path::Path)
         if cols == 1 { ui.end_row(); }
         for (i, e) in list.iter().enumerate() {
             let title = e.names.get(lang).or_else(|| e.names.get("pt")).cloned().unwrap_or_else(|| e.name.clone());
-            let thumb = MAT_THUMBS.iter().find(|(n, _)| *n == e.name).and_then(|(n, b)| crate::ds::miniaturas::pegar(ui.ctx(), "materiais", n, b));
+            let thumb = MAT_THUMBS.iter().find(|(n, _)| *n == e.name).and_then(|(n, b)| crate::ds::miniaturas::pegar(ui.ctx(), "materiais", n, b, 112));
             let swatch = [(e.material.color.as_deref().and_then(rgb), 0.36)];
             let on = cur == Some(e.name.as_str());
             if gallery_tile(ui, &title, thumb, &swatch, on).clicked() && !on { pick = Some(e.name.clone()); }
@@ -980,6 +966,7 @@ mod particles_library {
     /// Escolher da biblioteca copia o arquivo para particles/ do projeto uma vez so e nao apaga a copia editada.
     #[test]
     fn escolher_copia_para_o_projeto() {
+        let _g = super::super::efeitos::tests::PROJETO.lock().unwrap_or_else(|e| e.into_inner());
         let root = std::env::temp_dir().join(format!("forja-part-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         forja_core::ops::create_project(&root, "Meu Jogo", "com.teste.part").unwrap();

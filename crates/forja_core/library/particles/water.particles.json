@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Água", "en": "Water"},
+  "description": {"pt": "Respingo branco com gotas", "en": "White splash with droplets"},
+  "category": "weather",
   "aliases": ["agua", "água", "respingo"],
   "layers": [
     {
