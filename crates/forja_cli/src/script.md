@@ -86,6 +86,24 @@ fn on_start() {
 }
 ```
 ```rust
+// Servicos do celular: anuncio premiado, loja e login. No computador e no run, o modo teste responde
+// (anuncio entrega o premio, loja aprova, jogador de teste); no run, bot_ad e bot_purchase escolhem outra resposta.
+fn on_start() {
+    set_var("vidas", remote("vidas", 3));            // config remota, com o padrao do forja.json
+    if !owns("sem_anuncios") && ad_ready("banner") { show_ad("banner"); }
+    track("menu_aberto", #{fase: get_var("fase", 1)});
+}
+fn on_tap() { if ad_ready("rewarded") { show_ad("rewarded"); } }
+fn on_ad(tipo, resultado) {
+    if tipo == "rewarded" && resultado == "rewarded" { set_var("vidas", get_var("vidas", 0) + 1); }
+}
+fn on_purchase(id, resultado) {
+    if id == "moedas_100" && resultado == "ok" { save("moedas", load("moedas", 0) + 100); }
+    if id == "sem_anuncios" && (resultado == "ok" || resultado == "restored") { hide_banner(); }
+}
+fn on_login(jogador) { set_text("nome", if jogador == () { "Entrar" } else { jogador.name }); }
+```
+```rust
 // Plano de cinema: corta entre planos prontos e mostra a curva em camera lenta.
 fn on_start() { camera_shot("carro", "chase"); after(4.0, "lado"); after(7.0, "alto"); after(10.0, "replay"); }
 fn lado() { camera_shot("carro", "side"); }
