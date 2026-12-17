@@ -114,7 +114,7 @@ impl ParticlePreset {
                     size: 0.6, size_end: 2.4, color: s("#5a5a5a00"), color_mid: c("#6e6e6ec0"), color_end: c("#8a8a8a00"), texture: T::Smoke, blend: Alpha, max_particles: 120, ..p },
             ],
             Self::Sparks => vec![
-                Particles { rate: 45.0, lifetime: 0.9, speed: 5.5, spread: 70.0, gravity: -9.8, drag: 0.4, size: 0.05, size_end: 0.025, stretch: 0.035, hit_ground: true,
+                Particles { rate: 45.0, lifetime: 1.3, speed: 5.5, spread: 70.0, gravity: -9.8, drag: 0.4, size: 0.05, size_end: 0.025, stretch: 0.035, hit_ground: true,
                     color: s("#fffbe6"), color_mid: c("#ffc040"), color_end: c("#ff3a0000"), emissive: 7.0, texture: T::Sparks, blend: Add, max_particles: 300, on_hit: Some((2, 2)), ..p },
                 Particles { rate: 14.0, lifetime: 0.12, speed: 0.0, size: 0.35, size_end: 0.5, color: s("#ffd27a90"), color_end: c("#ff802000"), emissive: 3.0,
                     texture: T::Soft, blend: Add, max_particles: 4, ..x.clone() },
@@ -144,7 +144,7 @@ impl ParticlePreset {
                     size: 1.0, size_end: 2.6, color: s("#ffd08060"), color_end: c("#ff501000"), emissive: 1.5, texture: T::Soft, blend: Add, max_particles: 12, ..x.clone() },
                 // 2. Fumaca escura que sobe por cima da chama.
                 Particles { rate: 0.0, burst: 30, lifetime: 3.2, speed: 2.4, spread: 360.0, gravity: 1.0, drag: 2.4, turbulence: 0.6, shape: EmitShape::Sphere, radius: 0.6,
-                    size: 0.8, size_end: 3.4, color: s("#1c1c1c00"), color_mid: c("#2a2a2ac8"), color_end: c("#55555500"), texture: T::Smoke, blend: Alpha, max_particles: 60, hit_ground: true, delay: 0.25, ..x.clone() },
+                    size: 0.8, size_end: 3.4, color: s("#24222000"), color_mid: c("#383532c0"), color_end: c("#5a585500"), texture: T::Smoke, blend: Alpha, max_particles: 60, hit_ground: true, delay: 0.25, ..x.clone() },
                 // 3. Faiscas finas, so depois que a chama cresceu.
                 Particles { rate: 0.0, burst: 40, lifetime: 1.2, speed: 8.0, spread: 360.0, gravity: -9.8, drag: 1.2, size: 0.022, size_end: 0.012, stretch: 0.012, hit_ground: true,
                     color: s("#fffbe6"), color_mid: c("#ffb030"), color_end: c("#ff300000"), emissive: 6.0, texture: T::Sparks, blend: Add, max_particles: 80, delay: 0.14, on_hit: Some((4, 2)), ..x.clone() },
@@ -179,52 +179,52 @@ impl ParticlePreset {
                     color: s("#4a4036"), texture: T::Soft, blend: Alpha, max_particles: 12, ..x.clone() },
             ],
             Self::MuzzleFlash => vec![
-                Particles { burst: 4, lifetime: 0.07, speed: 6.0, spread: 20.0, direction: [0.0, 0.0, -1.0], drag: 10.0, gravity: 0.0, size: 0.28, size_end: 0.1, stretch: 0.03,
+                Particles { burst: 5, lifetime: 0.09, speed: 6.0, spread: 20.0, direction: [0.0, 0.0, -1.0], drag: 10.0, gravity: 0.0, size: 0.28, size_end: 0.1, stretch: 0.03,
                     color: s("#fff2c0"), color_end: c("#ff702000"), emissive: 4.0, texture: T::Fire, blend: Add, max_particles: 8, light: 30_000.0, ..p },
-                Particles { burst: 1, lifetime: 0.05, speed: 0.0, size: 0.5, size_end: 0.3, color: s("#ffe0a0d0"), color_end: c("#ff902000"), emissive: 4.0,
+                Particles { burst: 1, lifetime: 0.08, speed: 0.0, size: 0.55, size_end: 0.35, color: s("#ffe0a0d0"), color_end: c("#ff902000"), emissive: 4.0,
                     texture: T::Sparkle, blend: Add, max_particles: 2, ..x.clone() },
                 Particles { burst: 3, lifetime: 0.9, speed: 1.2, spread: 30.0, direction: [0.0, 0.0, -1.0], gravity: 0.4, drag: 3.0, turbulence: 0.5, size: 0.1, size_end: 0.5,
                     color: s("#8a8a8a00"), color_mid: c("#8a8a8a50"), color_end: c("#a0a0a000"), texture: T::Smoke, blend: Alpha, max_particles: 9, delay: 0.03, ..x.clone() },
             ],
             Self::Sparkle => vec![
-                Particles { rate: 10.0, lifetime: 0.9, speed: 0.3, spread: 360.0, gravity: 0.2, drag: 1.0, shape: EmitShape::Sphere, radius: 0.4, size: 0.2, size_end: 0.05,
+                Particles { rate: 16.0, lifetime: 0.9, speed: 0.3, spread: 360.0, gravity: 0.2, drag: 1.0, shape: EmitShape::Sphere, radius: 0.45, size: 0.26, size_end: 0.06,
                     color: s("#fff8d0"), color_mid: c("#ffe070c0"), color_end: c("#ffd04000"), emissive: 3.0, texture: T::Sparkle, blend: Add, max_particles: 20, blink: 6.0, ..p },
             ],
             Self::Magic => vec![
                 Particles { rate: 40.0, lifetime: 1.4, speed: 0.6, spread: 30.0, gravity: 1.0, drag: 1.0, turbulence: 1.5, shape: EmitShape::Cone, radius: 0.5, size: 0.12, size_end: 0.02,
-                    color: s("#d9c0ff"), color_mid: c("#8a5dffc0"), color_end: c("#3020ff00"), emissive: 3.0, texture: T::Soft, blend: Add, max_particles: 80, light: 8_000.0, ..p },
+                    color: s("#d9c0ff"), color_mid: c("#8a5dffc0"), color_end: c("#3020ff00"), emissive: 3.0, texture: T::Soft, blend: Add, max_particles: 80, light: 20_000.0, ..p },
                 Particles { rate: 8.0, lifetime: 1.0, speed: 0.5, spread: 60.0, gravity: 0.6, drag: 1.0, shape: EmitShape::Cone, radius: 0.45, size: 0.16, size_end: 0.04,
                     color: s("#f0e6ff"), color_end: c("#a080ff00"), emissive: 3.0, texture: T::Sparkle, blend: Add, max_particles: 16, blink: 8.0, ..x.clone() },
-                Particles { rate: 1.2, lifetime: 1.0, speed: 0.0, gravity: 0.0, size: 0.4, size_end: 2.0, color: s("#b080ff80"), color_end: c("#7040ff00"), emissive: 2.0,
-                    texture: T::Ring, blend: Add, max_particles: 3, ..x.clone() },
+                Particles { rate: 1.2, lifetime: 1.0, speed: 0.0, gravity: 0.0, size: 0.6, size_end: 2.4, color: s("#c8a0ffc0"), color_end: c("#7040ff00"), emissive: 2.5,
+                    texture: T::Ring, blend: Add, max_particles: 3, flat: true, on_floor: true, ..x.clone() },
             ],
             Self::Heal => vec![
                 Particles { rate: 18.0, lifetime: 1.6, speed: 0.9, spread: 10.0, gravity: 0.3, drag: 0.8, shape: EmitShape::Cone, radius: 0.5, size: 0.16, size_end: 0.05,
                     color: s("#d0ffd0"), color_mid: c("#60ff80c0"), color_end: c("#20c04000"), emissive: 2.0, texture: T::Sparkle, blend: Add, max_particles: 40, blink: 3.0, light: 6_000.0, ..p },
                 Particles { rate: 25.0, lifetime: 1.2, speed: 0.7, spread: 15.0, gravity: 0.5, drag: 0.8, turbulence: 0.6, shape: EmitShape::Cone, radius: 0.45, size: 0.08, size_end: 0.02,
                     color: s("#a0ffb0"), color_end: c("#40ff6000"), emissive: 2.0, texture: T::Soft, blend: Add, max_particles: 40, ..x.clone() },
-                Particles { rate: 0.8, lifetime: 1.2, speed: 0.0, gravity: 0.0, size: 0.4, size_end: 1.8, color: s("#80ff9060"), color_end: c("#40ff6000"), emissive: 1.5,
-                    texture: T::Ring, blend: Add, max_particles: 2, ..x.clone() },
+                Particles { rate: 0.8, lifetime: 1.2, speed: 0.0, gravity: 0.0, size: 0.5, size_end: 2.0, color: s("#90ffa0a0"), color_end: c("#40ff6000"), emissive: 2.0,
+                    texture: T::Ring, blend: Add, max_particles: 2, flat: true, on_floor: true, ..x.clone() },
             ],
             Self::Snow => vec![
-                Particles { rate: 300.0, lifetime: 6.0, speed: 1.0, spread: 10.0, direction: [0.0, -1.0, 0.0], gravity: -0.4, drag: 0.8, turbulence: 1.2, shape: EmitShape::Box, area: [20.0, 0.0, 20.0],
-                    size: 0.04, size_end: 0.04, color: s("#ffffffe0"), texture: T::Soft, blend: Alpha, max_particles: 2000, ..p },
+                Particles { rate: 500.0, lifetime: 7.0, speed: 1.0, spread: 10.0, direction: [0.0, -1.0, 0.0], gravity: -1.0, drag: 0.8, turbulence: 1.2, shape: EmitShape::Box, area: [20.0, 0.0, 20.0],
+                    size: 0.05, size_end: 0.05, color: s("#ffffffe0"), texture: T::Soft, blend: Alpha, max_particles: 2000, ..p },
             ],
             Self::Leaves => vec![
-                Particles { rate: 6.0, lifetime: 7.0, speed: 0.5, spread: 20.0, direction: [0.0, -1.0, 0.0], gravity: -0.6, drag: 1.2, turbulence: 2.0, shape: EmitShape::Box, area: [8.0, 0.0, 8.0],
+                Particles { rate: 10.0, lifetime: 7.0, speed: 0.5, spread: 20.0, direction: [0.0, -1.0, 0.0], gravity: -1.3, drag: 1.2, turbulence: 2.0, shape: EmitShape::Box, area: [8.0, 0.0, 8.0],
                     size: 0.14, size_end: 0.14, color: s("#e0a040"), color_mid: c("#c86428"), color_end: c("#8a402000"), texture: T::Leaves, blend: Alpha, hit_ground: true, max_particles: 80, ..p },
             ],
             Self::Fireflies => vec![
-                Particles { rate: 6.0, lifetime: 5.0, speed: 0.3, spread: 360.0, gravity: 0.0, drag: 0.5, turbulence: 0.8, shape: EmitShape::Sphere, radius: 3.0, size: 0.07, size_end: 0.06,
+                Particles { rate: 6.0, lifetime: 5.0, speed: 0.3, spread: 360.0, gravity: 0.0, drag: 0.5, turbulence: 0.8, shape: EmitShape::Sphere, radius: 3.0, size: 0.1, size_end: 0.08,
                     color: s("#e8ff80"), color_mid: c("#c0ff40c0"), color_end: c("#a0e02000"), emissive: 4.0, texture: T::Sparks, blend: Add, max_particles: 40, blink: 1.5, ..p },
             ],
             Self::Mist => vec![
-                Particles { rate: 4.0, lifetime: 9.0, speed: 0.1, spread: 360.0, gravity: 0.0, drag: 0.3, turbulence: 0.3, shape: EmitShape::Box, area: [12.0, 0.5, 12.0], size: 2.5, size_end: 4.0,
-                    color: s("#dfe6ee00"), color_mid: c("#dfe6ee40"), color_end: c("#dfe6ee00"), texture: T::Smoke, blend: Alpha, max_particles: 60, ..p },
+                Particles { rate: 6.0, burst: 30, lifetime: 9.0, speed: 0.1, spread: 360.0, gravity: 0.0, drag: 0.3, turbulence: 0.3, shape: EmitShape::Box, area: [12.0, 0.6, 12.0], size: 3.0, size_end: 5.0,
+                    color: s("#dfe6ee00"), color_mid: c("#dfe6ee48"), color_end: c("#dfe6ee00"), texture: T::Smoke, blend: Alpha, max_particles: 60, ..p },
             ],
             Self::Exhaust => vec![
                 Particles { rate: 25.0, lifetime: 1.2, speed: 1.2, spread: 15.0, direction: [0.0, 0.0, 1.0], gravity: 0.4, drag: 1.5, turbulence: 0.6, size: 0.08, size_end: 0.7,
-                    color: s("#50505000"), color_mid: c("#5a5a5a70"), color_end: c("#80808000"), texture: T::Smoke, blend: Alpha, max_particles: 60, ..p },
+                    color: s("#70707000"), color_mid: c("#7a7a7a78"), color_end: c("#9a9a9a00"), texture: T::Smoke, blend: Alpha, max_particles: 60, ..p },
             ],
         }
     }
@@ -350,11 +350,14 @@ pub struct Particles {
     /// So nos estilos: pisca tantas vezes por segundo (vaga-lume, estrelinha). 0 = nao pisca.
     #[serde(skip)]
     pub blink: f32,
+    /// So nos estilos: deitada no chao em vez de virada para a camera (anel de magia e de cura).
+    #[serde(skip)]
+    pub flat: bool,
 }
 impl Particles {
     /// Traz do estilo os campos que a cena nao grava (espera, respingo, piscar).
     pub fn with_internals(mut self) -> Self {
-        if let Some(p) = self.preset { let d = p.def(); (self.on_floor, self.delay, self.on_hit, self.blink) = (d.on_floor, d.delay, d.on_hit, d.blink); }
+        if let Some(p) = self.preset { let d = p.def(); (self.on_floor, self.delay, self.on_hit, self.blink, self.flat) = (d.on_floor, d.delay, d.on_hit, d.blink, d.flat); }
         self
     }
 }
@@ -362,7 +365,7 @@ impl Default for Particles {
     fn default() -> Self {
         Self { preset: None, rate: 0.0, burst: 0, lifetime: 0.8, speed: 4.0, spread: 60.0, direction: [0.0, 1.0, 0.0], gravity: -9.0, drag: 0.0,
             shape: EmitShape::Point, radius: 0.5, area: [1.0; 3], size: 0.15, size_end: 0.0, color: "#ffd24a".into(), color_mid: None, color_end: None, emissive: 0.0,
-            texture: ParticleTexture::Soft, image: None, blend: Blend::Alpha, stretch: 0.0, turbulence: 0.0, hit_ground: false, max_particles: 500, light: 0.0, on_floor: false, delay: 0.0, on_hit: None, blink: 0.0 }
+            texture: ParticleTexture::Soft, image: None, blend: Blend::Alpha, stretch: 0.0, turbulence: 0.0, hit_ground: false, max_particles: 500, light: 0.0, on_floor: false, delay: 0.0, on_hit: None, blink: 0.0, flat: false }
     }
 }
 

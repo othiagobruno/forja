@@ -72,6 +72,9 @@ fn on_collision(other) {
     if has_tag(other, "chao") { emit(this.id, "poeira"); }
     if has_tag(other, "inimigo") { emit(other, "explosao"); emitter_on("tocha", false); }
 }
+// Tiro: clarao na arma e impacto onde bateu; vento forte leva fumaca, folhas e neve para o lado.
+fn atirar(alvo) { emit("arma", "muzzle_flash"); emit(alvo, "impacto"); }
+fn tempestade() { set_wind(6, 0, 1); set_emitter("ceu", "neve"); }
 ```
 ```rust
 // Animacao: moeda pulsando sem fim, porta que abre em sequencia e luz que acende devagar.

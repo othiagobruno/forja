@@ -24,7 +24,7 @@ impl State {
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
-    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, core::ParticlePreset), SetEmitter(String, core::ParticlePreset), EmitterOn(String, bool), Sound(String, f32), SoundVolume(f32),
+    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Emit(String, u32), Effect(String, core::ParticlePreset), SetEmitter(String, core::ParticlePreset), EmitterOn(String, bool), Wind(Vec3), Sound(String, f32), SoundVolume(f32),
     Drive(String, Vec3), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
@@ -216,7 +216,7 @@ fn points(a: &Array) -> R<Vec<Vec3>> {
 }
 /// Estilo de particulas pelo nome, em ingles ou portugues.
 fn preset(n: &str) -> R<core::ParticlePreset> {
-    core::ParticlePreset::parse(n).ok_or_else(|| format!("estilo de particulas '{n}' nao existe; use fogo, fumaca, faisca, poeira, chuva, explosao ou agua").into())
+    core::ParticlePreset::parse(n).ok_or_else(|| format!("estilo de particulas '{n}' nao existe; use {}", core::ParticlePreset::ALL.map(|p| p.name()).join(", ")).into())
 }
 fn map3(v: Vec3) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into()), ("z".into(), v.z.into())]) }
 fn map2(v: Vec2) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into())]) }
@@ -564,6 +564,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("emit", |s, id: &str, estilo: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Effect(id.into(), preset(estilo)?)); Ok(()) });
     f!("set_emitter", |s, id: &str, estilo: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::SetEmitter(id.into(), preset(estilo)?)); Ok(()) });
     f!("emitter_on", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::EmitterOn(id.into(), on)); Ok(()) });
+    f!("set_wind", |s, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.cmds.push(Cmd::Wind(Vec3::new(num(&x)?, num(&y)?, num(&z)?))); Ok(()) });
     f!("particle_count", |s, id: &str| -> i64 { s.obj(id)?; Ok(s.particles.get(id).copied().unwrap_or(0) as i64) });
     f!("set_trail", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Trail(id.into(), on)); Ok(()) });
     macro_rules! anim { ($name:literal, $once:literal) => {
@@ -973,6 +974,7 @@ fn apply(world: &mut World) {
             Cmd::Effect(id, p) => if let Some(e) = ent(world, &id) { crate::particles::shot(world, e, &id, p); },
             Cmd::SetEmitter(id, p) => if let Some(e) = ent(world, &id) { crate::particles::set_preset(world, e, &id, p); },
             Cmd::EmitterOn(id, on) => if let Some(e) = ent(world, &id) { crate::particles::set_on(world, e, on); },
+            Cmd::Wind(v) => crate::particles::set_wind(world, v),
             Cmd::Drive(id, v) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) {
                 (c.throttle, c.steer, c.brake) = (v.x.clamp(-1.0, 1.0), v.y.clamp(-1.0, 1.0), v.z.clamp(0.0, 1.0));
                 // Quem pega o volante dispensa o motorista.

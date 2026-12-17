@@ -139,6 +139,7 @@ pub const FUNCS: &[Func] = &[
     f("Aparência", "set_emitter", &["id", "estilo"], "", "Troca as partículas do objeto por um estilo pronto; as que já saíram terminam."),
     f("Aparência", "emitter_on", &["id", "ligado"], "", "Liga (true) ou desliga (false) a saída contínua de partículas do objeto."),
     f("Aparência", "particle_count", &["id"], "número", "Quantas partículas do objeto estão vivas agora (as dele e as de emit(id, estilo))."),
+    f("Aparência", "set_wind", &["x", "y", "z"], "", "Vento da cena em metros por segundo: leva fumaça, folhas, neve e chuva. set_wind(0, 0, 0) para."),
     f("Aparência", "set_trail", &["id", "ligado"], "", "Liga (true) ou desliga (false) o rastro (trail) do objeto."),
     f("Animação", "play_animation", &["id", "animacao"], "", "Toca em repetição uma animação do model ou do sprite, com 0,2 s de mistura. Repetir o pedido não recomeça: pode ficar em on_update."),
     f("Animação", "play_animation", &["id", "animacao", "segundos"], "", "O mesmo, com outro tempo de mistura entre as poses (só model)."),

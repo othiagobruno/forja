@@ -234,6 +234,8 @@ fn colors(def: &core::Particles) -> [Vec4; 3] {
 fn layer(world: &mut World, owner: &str, i: usize, def: core::Particles) -> Layer {
     let (image, tex) = match &def.image { Some(p) => (world.resource::<AssetServer>().load(p.clone()), None), None => (world.resource::<Atlas>().0.clone(), Some(frames(def.texture))) };
     let shade = if def.image.is_none() && def.blend == Blend::Alpha && matches!(def.texture, core::ParticleTexture::Smoke | core::ParticleTexture::Explosion) { 1.0 } else { 0.0 };
+    // Deitada no chao: o desenho le 4 a mais.
+    let shade = shade + if def.flat { 4.0 } else { 0.0 };
     // Mesma semente do jogo, mesmo resultado (forja run com seed).
     let seed = script::with(world, |s| s.random()).to_bits() ^ owner.bytes().fold(2_166_136_261u32 ^ i as u32, |h, b| (h ^ b as u32).wrapping_mul(16_777_619));
     Layer { clock: 0.0, heat: 0.0, burst: def.burst, debt: 0.0, rng: seed | 1, ps: vec![], inst: vec![], order: vec![], colors: colors(&def), mid: def.color_mid.is_some(), image, tex, shade, pending: vec![], hits: vec![], def }
@@ -684,7 +686,7 @@ mod tests {
     }
     #[test]
     fn explosao_cresce_primeiro_e_as_faiscas_saem_depois() {
-        let faisca = ParticlePreset::Explosion.layers().pop().unwrap();
+        let faisca = ParticlePreset::Explosion.layers()[3].clone();
         assert_eq!(run(faisca.clone(), 0.1).ps.len(), 0, "antes da chama crescer, nada de faisca");
         assert!(!run(faisca, 0.3).ps.is_empty());
         // A luz acende com a chama e depois apaga.
@@ -694,8 +696,45 @@ mod tests {
     #[test]
     fn estilos_tem_camadas_extras() {
         assert_eq!(ParticlePreset::Fire.layers().len(), 4);
-        assert_eq!(ParticlePreset::Explosion.layers().len(), 4);
+        assert_eq!(ParticlePreset::Explosion.layers().len(), 5);
         assert!(ParticlePreset::ALL.iter().all(|p| p.layers()[0].preset == Some(*p) && p.layers()[1..].iter().all(|l| l.preset.is_none())));
+    }
+    #[test]
+    fn faisca_que_bate_no_chao_se_parte_em_menores() {
+        let mut ls: Vec<Layer> = ParticlePreset::Sparks.layers().into_iter().enumerate().map(|(i, d)| layer_of(d, 7 + i as u32)).collect();
+        let (mut total, k) = (0, Quality::of(core::Quality::High));
+        let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::new(0.0, 1.0, 0.0), 1.0, Vec3::ZERO)] };
+        let mut most = 0;
+        for _ in 0..90 {
+            for i in 0..ls.len() {
+                step(&mut ls[i], true, &g, 0.0, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, true);
+                if let Some((t, n)) = ls[i].def.on_hit { let h = std::mem::take(&mut ls[i].hits); ls[t].pending.extend(h.into_iter().map(|h| (h, n))); }
+            }
+            most = most.max(ls[2].ps.len());
+        }
+        assert!(most > 5, "estilhacos no chao: {most}");
+        assert!(ls[2].ps.iter().all(|p| p.pos.y >= -0.05 && p.pos.y < 1.0), "nascem no chao, nao no emissor");
+    }
+    #[test]
+    fn vento_leva_a_fumaca_e_longe_solta_menos() {
+        let mut l = layer_of(ParticlePreset::Smoke.def(), 7);
+        let (mut total, k) = (0, Quality::of(core::Quality::High));
+        let g = Source { rot: Quat::IDENTITY, points: vec![(Vec3::ZERO, 1.0, Vec3::ZERO)] };
+        for _ in 0..180 { step(&mut l, true, &g, NO_FLOOR, 1.0 / 60.0, &k, &mut total, None, None, Vec3::new(4.0, 0.0, 0.0), true); }
+        let x = l.ps.iter().map(|p| p.pos.x).sum::<f32>() / l.ps.len() as f32;
+        assert!(x > 1.5, "vai com o vento: {x}");
+        assert_eq!((lod(10.0), lod(200.0)), (1.0, 0.0));
+        assert!((lod(60.0) - 0.25).abs() < 1e-4);
+        // Fora da tela: continuam vivas, sem montar desenho.
+        step(&mut l, true, &g, NO_FLOOR, 1.0 / 60.0, &k, &mut total, None, None, Vec3::ZERO, false);
+        assert!(!l.ps.is_empty() && l.inst.is_empty());
+    }
+    #[test]
+    fn vaga_lume_pisca() {
+        let l = run(ParticlePreset::Fireflies.def(), 4.0);
+        let a: Vec<f32> = l.inst.as_chunks::<4>().0.iter().map(|v| v[1].w).collect();
+        let (lo, hi) = a.iter().fold((f32::MAX, 0.0f32), |(lo, hi), &x| (lo.min(x), hi.max(x)));
+        assert!(hi > 0.3 && lo < 0.1, "{lo} {hi}");
     }
     #[test]
     fn faisca_quica_no_chao_e_nao_atravessa() {

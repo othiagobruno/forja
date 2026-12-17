@@ -1,7 +1,7 @@
 // Particulas da Forja: um quadrado virado para a camera por instancia, sem malha.
 // Instancia (64 bytes): a = centro e tamanho; color = cor linear (ja com brilho); b = eixo de alongar e giro;
 // c = altura do chao, proximo quadro + mistura (parte inteira = quadro, fracao = quanto dele), desenho pronto
-// (-1 = imagem propria), luz falsa (0 ou 1).
+// (-1 = imagem propria), luz falsa (0 ou 1; mais 4 = deitada no chao).
 import bevy_render::view::View;
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -50,7 +50,15 @@ fn vertex(v: Instance) -> Out {
     var light = c.y;
     let eye = normalize(view.world_position - center);
     let along = cross(axis, eye);
-    if (dot(along, along) > 1e-10) {
+    let flat = v.c.w > 3.5;
+    let shade = select(v.c.w, v.c.w - 4.0, flat);
+    if (flat) {
+        // Deitada no chao (anel de magia): gira no proprio plano.
+        let cs = cos(v.b.w);
+        let sn = sin(v.b.w);
+        let r = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs) * size;
+        world = center + vec3(r.x, 0.0, r.y);
+    } else if (dot(along, along) > 1e-10) {
         // Alongada: comprimento no sentido do movimento (mais o tamanho), largura de frente para a camera.
         let side = normalize(along);
         let len = length(axis) + size;
@@ -74,7 +82,7 @@ fn vertex(v: Instance) -> Out {
         let n = floor(v.c.y);
         o.next = vec3(cell(n, base), v.c.y - n);
     }
-    o.soft = vec4(world.y, v.c.x, max(size * 0.5, 0.02), v.c.w * (light + 1.5));
+    o.soft = vec4(select(world.y, v.c.x + 100.0, flat), v.c.x, max(size * 0.5, 0.02), shade * (light + 1.5));
     return o;
 }
 

@@ -133,3 +133,21 @@ Debug (3 rodadas): alta 5,39 / p95 7,29 → média 5,30 / p95 6,89.
 Conclusão: no M5 Max, sombra, MSAA e bloom pesam pouco: alta → média tira ~0,4 ms, e a sombra do sol com 1
 cascata quase não custa. FXAA no lugar do MSAA custa o mesmo que o MSAA (testado), então a média fica sem
 suavizar bordas. O grosso do quadro é CPU: scripts, física, extração e egui (André e Dev Senior).
+
+## Partículas, rodada 2 (Sabrina), 17/12
+Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
+- **Fogo e fumaça animados**: a imagem dos desenhos prontos passou a 8x4 (1024x512, gerada pelo motor). Fumaça,
+  fogo e bola de fogo têm 8 quadros cada, tocados ao longo da vida da partícula, com mistura entre dois quadros
+  (sem salto). A chama é uma língua que ondula e afina; a fumaça se enrola e se desfaz.
+- **Leve**: longe da câmera sai menos (cheio até 25 m, um quarto a 60 m, nada depois de 120 m). Fora da tela
+  sai um quarto e não monta o desenho nem ordena. Sem câmera ativa (teste) vale tudo.
+- **Vento**: `settings.wind` e `set_wind(x, y, z)`. O ar puxa a velocidade no plano; a queda não muda.
+- **Respingo**: faísca que bate no chão se parte em duas menores; gota respinga.
+- **Fumaça com luz de verdade**: conta a luz do próprio efeito (fumaça do fogo e da explosão fica laranja) e
+  a sombra do sol (um raio por emissor; atrás de um prédio, sol a 25%).
+- **10 estilos novos**: impact, muzzle_flash, sparkle, magic, heal, snow, leaves, fireflies, mist, exhaust.
+  Desenhos novos: folha, estrela de quatro pontas e anel. O anel da magia e da cura fica deitado no chão.
+  Vaga-lume e estrelinha piscam. No carro, só fumaça de pneu, poeira e água saem das rodas; o escapamento sai
+  do objeto.
+- **Falta**: sumir macio encostando em qualquer objeto (precisa da profundidade da cena, com o André) e a
+  galeria com miniaturas no editor (Fernanda).
