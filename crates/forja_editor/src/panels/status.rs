@@ -1,6 +1,5 @@
 //! Barra de status (BRASA_2 §2.1): 24 px no rodape, fundo bg.sidebar. A esquerda o modo e a cena;
-//! a direita o build em andamento, os problemas e os fps do jogo. Os indicadores ao vivo do celular
-//! entram aqui quando o hub de tempo real existir (TEMPO_REAL §4).
+//! a direita o celular do Modo de teste, o build em andamento, os problemas e os fps do jogo.
 use crate::{doc::*, ds::{icons::{self, icon}, textos::{preencher, plural, status as st}, tokens::{color as c, space, text}}};
 use bevy_egui::egui::{self, Align, Layout, RichText};
 
@@ -26,8 +25,27 @@ pub fn bar(ui: &mut egui::Ui, ed: &mut Ed) {
             }
             problems(ui, ed);
             super::build::status_item(ui, ed);
+            phone(ui);
         });
     });
+}
+
+/// Celular do Modo de teste: conectado (com a latencia) ou reconectando. Quando ele conecta, cai, volta
+/// ou a latencia muda, o hub publica Change::Peer e acorda o editor parado (app::wake_on_hub).
+fn phone(ui: &mut egui::Ui) {
+    use forja_core::live::net::{PeerState, peers};
+    let Some(p) = peers().into_iter().find(|p| p.name == "celular") else { return };
+    let ms = p.ping_ms.map_or("–".to_string(), |m| m.to_string());
+    let (col, t) = match p.state {
+        PeerState::Connected => (c::SUCCESS, preencher(st::CELULAR_CONECTADO, &[("ms", &ms)])),
+        PeerState::Reconnecting => (c::WARNING, st::CELULAR_RECONECTANDO.to_string()),
+    };
+    // Na barra da direita (direita para a esquerda): o texto entra primeiro e o icone fica a esquerda dele.
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = space::S4;
+        ui.label(RichText::new(t).size(text::CAPTION).color(c::TEXT_MUTED));
+        ui.label(icon(icons::DEVICE_MOBILE).size(text::CAPTION).color(col));
+    }).response.on_hover_text(preencher(st::CELULAR_CONECTADO_DICA, &[("aparelho", &p.device), ("ms", &ms)]));
 }
 
 /// Contagem de problemas da cena; clicar abre a aba Problemas.
