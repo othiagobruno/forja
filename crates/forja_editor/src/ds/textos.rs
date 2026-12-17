@@ -389,6 +389,22 @@ pub mod campo {
     pub const VOLUME: Txt = Txt(["Volume", "Volume"]);
     /// `campo.looped`
     pub const LOOPED: Txt = Txt(["Repetir", "Repetir"]);
+    /// `campo.pitch`
+    pub const PITCH: Txt = Txt(["Tom", "Pitch"]);
+    /// `campo.channel`
+    pub const CHANNEL: Txt = Txt(["Canal", "Channel"]);
+    /// `campo.near_som`
+    pub const NEAR_SOM: Txt = Txt(["Cheio até", "Full within"]);
+    /// `campo.far_som`
+    pub const FAR_SOM: Txt = Txt(["Alcance", "Range"]);
+    /// `campo.falloff`
+    pub const FALLOFF: Txt = Txt(["Queda", "Falloff"]);
+    /// `campo.far_muffle`
+    pub const FAR_MUFFLE: Txt = Txt(["Abafa longe", "Far muffle"]);
+    /// `campo.fade_in_som`
+    pub const FADE_IN_SOM: Txt = Txt(["Sobe em", "Fade in"]);
+    /// `campo.bpm`
+    pub const BPM: Txt = Txt(["Batidas/min", "Beats/min"]);
     /// `campo.rate`
     pub const RATE: Txt = Txt(["Por segundo", "Por segundo"]);
     /// `campo.lifetime`
@@ -2776,6 +2792,14 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.params", campo::PARAMS),
     ("campo.volume", campo::VOLUME),
     ("campo.looped", campo::LOOPED),
+    ("campo.pitch", campo::PITCH),
+    ("campo.channel", campo::CHANNEL),
+    ("campo.near_som", campo::NEAR_SOM),
+    ("campo.far_som", campo::FAR_SOM),
+    ("campo.falloff", campo::FALLOFF),
+    ("campo.far_muffle", campo::FAR_MUFFLE),
+    ("campo.fade_in_som", campo::FADE_IN_SOM),
+    ("campo.bpm", campo::BPM),
     ("campo.rate", campo::RATE),
     ("campo.lifetime", campo::LIFETIME),
     ("campo.speed", campo::SPEED),

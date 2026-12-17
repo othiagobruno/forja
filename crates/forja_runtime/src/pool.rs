@@ -18,7 +18,7 @@ fn show(world: &mut World, e: Entity, on: bool) {
     world.entity_mut(e).insert(vis);
     let parts: Vec<Entity> = world.get::<fx::Owns>(e).map(|o| o.iter().collect()).unwrap_or_default();
     for p in parts { world.entity_mut(p).insert(vis); }
-    if let Some(s) = world.get::<AudioSink>(e) { if on { s.play() } else { s.pause() } }
+    sound::pause(world, e, !on);
 }
 
 /// Guarda o objeto com tudo o que esta dentro dele.

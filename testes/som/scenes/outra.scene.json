@@ -1,0 +1,62 @@
+{
+ "settings": {
+  "sky_color": "#1b2230",
+  "ambient_brightness": 300
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    3,
+    8
+   ],
+   "rotation": [
+    -15,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 60
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -50,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 5000
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      60,
+      1,
+      60
+     ],
+     "color": "#4a4e55"
+    }
+   }
+  },
+  {
+   "id": "musica",
+   "components": {
+    "script": {
+     "path": "scripts/continua.rhai"
+    }
+   }
+  }
+ ]
+}

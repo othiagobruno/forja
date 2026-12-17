@@ -9,6 +9,8 @@ Decisão do usuário (17/12/2026): sons saem do **ElevenLabs** e imagens padrão
   limpa nos laços).
 - Formatos que o motor lê: WAV e OGG (features `wav` e `vorbis` do Bevy). MP3 não. Efeitos em WAV mono 44,1 kHz
   com pico de no máximo -1 dB; músicas em OGG Vorbis estéreo, com emenda suave para repetir sem corte.
+- `testes/som/sounds`: três laços do mesmo motor em giros diferentes (`motor_lento`, `motor_medio`, `motor_rapido`, 4 s cada, mono) e
+  duas músicas de 24 s (`calma` a 100 e `agitada` a 120 batidas por minuto), em OGG.
 - Os sons dos jogos de exemplo e o conversor usado neles ficam em `../forja-exemplos`.
 
 ## Imagens (Codex)

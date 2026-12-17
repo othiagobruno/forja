@@ -203,13 +203,13 @@ Aprovado pelo Rodrigo em 16/12 (proposta desta seção, agora itens 8 a 11 do `R
 **História:** "A música do menu continua quando entro na fase e troca devagar para a música da fase."
 
 ### Critérios de aceite
-- [ ] `play_music(arquivo)` toca em loop, sem estalo na emenda. `play_music(arquivo, segundos)` troca da música atual para a nova, abaixando uma e subindo a outra no tempo pedido.
-- [ ] `stop_music(segundos)` para devagar. Tocar a mesma música que já está tocando não reinicia.
-- [ ] A música continua ao trocar de cena com `load_scene`.
-- [ ] `music_volume(v)` e `sound_volume(v)` separados, de 0 a 1, e gravados entre aberturas (para o menu de opções do jogo).
-- [ ] A música pausa quando o app vai para o fundo e quando um anúncio aparece (`SERVICOS_MOBILE.md`), e volta depois.
-- [ ] No `run`, o relatório diz qual música está tocando e o volume; o bot não precisa de alto-falante.
-- [ ] Música não pesa: tocar música não sobe o uso de CPU com o jogo parado (item do André antes deste).
+- [x] `play_music(arquivo)` toca em loop, sem estalo na emenda. `play_music(arquivo, segundos)` troca da música atual para a nova, abaixando uma e subindo a outra no tempo pedido.
+- [x] `stop_music(segundos)` para devagar. Tocar a mesma música que já está tocando não reinicia.
+- [x] A música continua ao trocar de cena com `load_scene`.
+- [x] `music_volume(v)` e `sound_volume(v)` separados, de 0 a 1, e gravados entre aberturas (para o menu de opções do jogo).
+- [ ] A música pausa quando o app vai para o fundo (feito, não conferido em aparelho) e quando um anúncio aparece (`SERVICOS_MOBILE.md`), e volta depois.
+- [x] No `run`, o relatório diz qual música está tocando e o volume; o bot não precisa de alto-falante.
+- [x] Música não pesa: tocar música não sobe o uso de CPU com o jogo parado (item do André antes deste).
 
 ---
 
@@ -324,16 +324,16 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [ ] Prova (`testes/caminhos`): 60 veículos + 100 pessoas andando num grafo a 60 fps no `run`, custo pelo que está
       perto. Serve igual para inimigos de tower defense e animais de fazenda.
 
-## T9. Som (André na base; Dev Senior no exemplo de laços) — completa a §11
-- [ ] Tudo da §11 acima.
-- [ ] Tom e volume por som tocando, mudados a cada quadro sem estalo; misturar laços pelo script.
-- [ ] Música lida do arquivo aos poucos; 10 músicas cadastradas sem passar de +5 MB.
-- [ ] Canais de volume (música, efeitos, voz e os que o jogo criar) com volume salvo.
-- [ ] **Volume por distância (lacuna):** o som de um objeto diminui com a distância por uma curva ajustável e pode
+## T9. Som (Dev Senior) — completa a §11
+- [ ] Tudo da §11 acima (falta o anúncio pausar a música, com o T15).
+- [x] Tom e volume por som tocando, mudados a cada quadro sem estalo; misturar laços pelo script.
+- [x] Música lida do arquivo aos poucos; 10 músicas cadastradas sem passar de +5 MB.
+- [x] Canais de volume (música, efeitos, voz e os que o jogo criar) com volume salvo.
+- [x] **Volume por distância (lacuna):** o som de um objeto diminui com a distância por uma curva ajustável e pode
       perder os agudos de longe (filtro).
-- [ ] **Nível e batida (lacuna):** o script lê o nível atual e a batida (BPM) do som tocando (jogo de ritmo, luz que
+- [x] **Nível e batida (lacuna):** o script lê o nível atual e a batida (BPM) do som tocando (jogo de ritmo, luz que
       pulsa com a música).
-- [ ] Prova (`testes/som`): um motor genérico com 3 laços misturados pelo valor de um controle deslizante troca sem
+- [x] Prova (`testes/som`): um motor genérico com 3 laços misturados pelo valor de um controle deslizante troca sem
       estalo; uma lista de músicas troca com fade; um som se afasta e abafa.
 
 ## T10. Terreno, LOD e cenário grande (André) — completa a §7

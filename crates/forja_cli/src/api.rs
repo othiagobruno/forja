@@ -358,27 +358,20 @@ fn film(root: &Path, out: &Path, v: &forja_core::Video, screen: [u32; 2], sounds
     if let Some(d) = file.parent() { let _ = std::fs::create_dir_all(d); }
     let ff = ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg", "/usr/bin/ffmpeg"].into_iter().find(|p| Path::new(p).is_file()).unwrap_or("ffmpeg");
     let seconds = n as f64 / fps as f64;
-    // Som do jogo: cada som que tocou entra no seu segundo, com o volume dele; musica em repeticao vai ate o fim.
+    // Som do jogo: o misturador do motor gravou a partida inteira; o video leva o pedaco dele.
     let start = (v.from.max(1) - 1) as f64 / 60.0;
     let mut cmd = Command::new(ff);
     cmd.args(["-hide_banner", "-loglevel", "error", "-y", "-framerate", &fps.to_string(), "-i"]).arg(dir.join("%05d.png"));
-    let mut mix = vec![];
     let mut missing = vec![];
-    for e in sounds.as_array().into_iter().flatten().take(64) {
-        let (Some(t), Some(p), vol, looped) = (e[0].as_f64(), e[1].as_str(), e[2].as_f64().unwrap_or(1.0), e[3].as_bool().unwrap_or(false)) else { continue };
-        let at = t - start;
-        if at >= seconds || (at < 0.0 && !looped) { continue; }
-        let Ok(f) = ops::inside(root, p) else { continue };
-        if !f.is_file() { missing.push(p.to_string()); continue; }
-        if looped { cmd.args(["-stream_loop", "-1"]); }
-        cmd.arg("-i").arg(&f);
-        let ms = (at.max(0.0) * 1000.0).round() as u64;
-        mix.push(format!("[{}:a]volume={vol:.3},adelay={ms}|{ms}[s{}]", mix.len() + 1, mix.len()));
+    let mut heard = 0;
+    for e in sounds.as_array().into_iter().flatten() {
+        let (Some(t), Some(p), looped) = (e[0].as_f64(), e[1].as_str(), e[3].as_bool().unwrap_or(false)) else { continue };
+        if t - start >= seconds || (t < start && !looped) { continue; }
+        if ops::inside(root, p).is_ok_and(|f| f.is_file()) { heard += 1; } else { missing.push(p.to_string()); }
     }
-    if !mix.is_empty() {
-        let labels: String = (0..mix.len()).map(|i| format!("[s{i}]")).collect();
-        let graph = format!("{};{labels}amix=inputs={}:normalize=0:duration=longest,atrim=0:{seconds:.3}[a]", mix.join(";"), mix.len());
-        cmd.args(["-filter_complex", &graph, "-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "160k"]);
+    let track = out.join("audio.wav");
+    if heard > 0 && track.is_file() {
+        cmd.args(["-ss", &format!("{start:.4}"), "-i"]).arg(&track).args(["-filter_complex", &format!("[1:a]apad,atrim=0:{seconds:.3}[a]"), "-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "160k"]);
     }
     let (preset, crf) = match v.quality { forja_core::VideoQuality::High => ("medium", "17"), forja_core::VideoQuality::Normal => ("veryfast", "23") };
     let st = cmd.args(["-c:v", "libx264", "-preset", preset, "-crf", crf, "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-t", &format!("{seconds:.3}"), "-movflags", "+faststart"]).arg(&file)
@@ -390,7 +383,7 @@ fn film(root: &Path, out: &Path, v: &forja_core::Video, screen: [u32; 2], sounds
             // Um quadro do meio, para a IA conferir o video sem abrir o MP4.
             let thumb = file.with_extension("png");
             let _ = Command::new(ff).args(["-hide_banner", "-loglevel", "error", "-y", "-ss", &format!("{:.2}", seconds / 2.0), "-i"]).arg(&file).args(["-frames:v", "1", "-vf", "scale=-2:720"]).arg(&thumb).output();
-            let mut j = json!({"file": file, "thumbnail": thumb, "frames": n, "fps": fps, "seconds": (seconds * 100.0).round() / 100.0, "size": screen, "bytes": bytes, "sounds": mix.len()});
+            let mut j = json!({"file": file, "thumbnail": thumb, "frames": n, "fps": fps, "seconds": (seconds * 100.0).round() / 100.0, "size": screen, "bytes": bytes, "sounds": heard});
             if !missing.is_empty() { j["sounds_missing"] = json!(missing); }
             j
         }

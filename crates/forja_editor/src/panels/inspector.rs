@@ -563,7 +563,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
         }
         row(ui, |ui| {
             // Mesmo campo, sentido diferente: "collide" da junta (batem entre si) e da camera (nao atravessa).
-            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig", "collide") => label("collide_camera"), _ => named(name, kind(s)) };
+            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig", "collide") => label("collide_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), _ => named(name, kind(s)) };
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
             self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{help}") });
             let on = v.get(name).is_some_and(|x| !x.is_null());

@@ -1048,7 +1048,33 @@ pub struct Audio {
     pub volume: f32,
     #[serde(default)]
     pub looped: bool,
+    /// Tom: 1 = o do arquivo, 2 = uma oitava acima e duas vezes mais rapido
+    #[serde(default = "one", skip_serializing_if = "is_one_f")]
+    pub pitch: f32,
+    /// Canal de volume: effects, music, voice ou um nome do jogo. No script: channel_volume(canal, volume)
+    #[serde(default = "effects", skip_serializing_if = "is_effects")]
+    pub channel: String,
+    /// Metros em que o som some. 0 = toca igual em qualquer lugar
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub far: f32,
+    /// Metros ate onde ele ainda esta no volume cheio
+    #[serde(default = "one", skip_serializing_if = "is_one_f")]
+    pub near: f32,
+    /// Curva da distancia: 1 = reta, 2 = cai rapido perto, 0.5 = segura e some no fim
+    #[serde(default = "one", skip_serializing_if = "is_one_f")]
+    pub falloff: f32,
+    /// Quanto o som perde os agudos de longe: 0 = nada, 1 = bem abafado
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub far_muffle: f32,
+    /// Segundos para subir do silencio no comeco
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub fade_in: f32,
+    /// Batidas por minuto, para sound_info contar a batida. Vazio = a etiqueta BPM do .ogg, se houver
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bpm: Option<f32>,
 }
+fn effects() -> String { "effects".into() }
+fn is_effects(v: &String) -> bool { v == "effects" }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
@@ -1422,6 +1448,9 @@ pub struct RunPlan {
     /// Grava um video MP4 da tela, com o som do jogo, em .forja/videos/. Para TikTok, use screen [1080, 1920]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub video: Option<Video>,
+    /// Grava o som da partida em audio.wav na pasta de saida (com video, ele ja vai junto)
+    #[serde(default)]
+    pub audio: bool,
     /// Expressoes de script que devem ser verdadeiras no fim, por exemplo get_var("score") >= 3
     pub expect: Vec<String>,
     /// Idioma do jogo nesta execucao, como "en" (arquivo idiomas/en.json). Sem isto, usa o idioma base
@@ -1433,7 +1462,7 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, clock: None, inputs: vec![], bot: None, until: None, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None }
     }
 }
 
