@@ -220,12 +220,12 @@ remonta a tabela. Precisa da janela do editor livre na frente e de ninguém comp
 ## Rede de caminhos e multidão (17/12/2026)
 
 `testes/caminhos`, versão release num Mac, sem janela, 1800 quadros (a multidão: mediana de 5
-rodadas; o cenário: de 3; o mapa grande: 1 rodada, com 79 ms no quadro em que a cena abre).
+rodadas no antes e depois, de 3 na tabela; o cenário: de 3; o mapa grande: 1 rodada, com 79 ms no quadro em que a cena abre).
 
 | Cena | Quadro p50 | p95 |
 |---|---|---|
 | Só o cenário (12 x 12 quarteirões) | 0,59 ms | |
-| + 60 veículos com física e 100 pessoas | 0,91 ms | 1,0 ms |
+| + 60 veículos com física e 100 pessoas | 0,96 ms | 1,1 ms |
 | A mesma multidão em 40 x 40 quarteirões (11 vezes mais cenário) | 1,01 ms | 1,1 ms |
 
 A vez onde a rua cruza a calçada não mudou o custo (0,91 ms antes e depois) e levou os contatos entre veículo e

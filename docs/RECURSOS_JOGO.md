@@ -317,7 +317,7 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
       fica de pé parado no `run`. Nenhum efeito ou regra de um jogo embutido no veículo.
 
 ## T8. Caminhos e reaproveitamento (Dev Senior)
-- [ ] Grafo de caminhos (pontos ligados, mão única ou dupla, prioridade nas junções) desenhado no editor e lido
+- [x] Grafo de caminhos (pontos ligados, mão única ou dupla, prioridade nas junções) desenhado no editor e lido
       pelo script; objetos seguem o caminho, esperam na junção e desviam de obstáculos.
 - [x] Reaproveitar objetos (pool): pegar e devolver um objeto pronto sem criar nem destruir.
 - [x] Só perto da câmera: objetos longe param de calcular e voltam quando a câmera chega.

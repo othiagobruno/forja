@@ -36,7 +36,7 @@ def city(n, people=100, cars=60):
             if x + 1 < n - 1: walk["links"] += [{"a": corner[x, z, 1], "b": corner[x + 1, z, 0]}, {"a": corner[x, z, 2], "b": corner[x + 1, z, 3]}]
             if z + 1 < n - 1: walk["links"] += [{"a": corner[x, z, 3], "b": corner[x, z + 1, 0]}, {"a": corner[x, z, 2], "b": corner[x, z + 1, 1]}]
     o = [
-        {"id": "camera", "position": [0, 16, 30], "rotation": [-25, 0, 0], "components": {"camera": {"fov": 60}, "camera_rig": {"follow": "centro", "offset": [0, 17, 26], "look_at": "centro", "smooth": 0.3}}},
+        {"id": "camera", "position": [0, 16, 30], "rotation": [-25, 0, 0], "components": {"camera": {"fov": 60}, "camera_rig": {"follow": "centro", "offset": [0, 34, 34], "look_at": "centro", "smooth": 0.3, "collide": False}}},
         {"id": "sol", "rotation": [-50, 35, 0], "components": {"light": {"kind": "directional", "intensity": 9000}}},
         {"id": "chao", "position": [0, 0, 0], "components": {"mesh": {"shape": "plane", "size": [STEP * n + 40, 1, STEP * n + 40], "color": "#4a4e55"}, "collider": {}}},
         {"id": "ruas", "position": [-half, 0, -half], "components": {"path_graph": road}},
