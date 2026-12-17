@@ -25,16 +25,27 @@ Se o Terminal disser que `keytool` não existe, use o do Android Studio:
 ## 2. Guardar com segurança
 - **Nunca** coloque o arquivo `.jks` dentro da pasta do jogo nem no GitHub.
 - Faça uma cópia de segurança do `.jks` (por exemplo, num pendrive ou num cofre na nuvem).
-- Guarde no gerenciador de senhas: caminho do arquivo, senha e alias (`upload`).
+- Guarde também no seu gerenciador de senhas: caminho do arquivo, senha e alias (`upload`).
 - Perdeu a chave? Com a Assinatura de apps do Google Play ligada (passo 4), dá para pedir uma nova
   ao suporte da Play, mas leva dias. Melhor não perder.
 
 ## 3. Informar ao Forja
-No Forja, em **Configurações do projeto › Assinatura › Android**, escolha o arquivo `.jks` e
-informe o alias. A senha é pedida na hora de gerar e pode ficar guardada no Vault do OpenBot; ela não
-vai para o `forja.json`.
+No Forja, em **Configurações do projeto › Assinatura › Android**, escolha o arquivo `.jks`, informe
+o alias e a senha. O Forja:
+- grava a senha nas **Chaves do macOS** (o app Acesso às Chaves), nunca no projeto;
+- grava o caminho do arquivo e o alias só neste computador, em `~/.forja/signing/`, e não no
+  `forja.json` (que vai para o GitHub). Quem trabalhar em outro Mac informa a chave no Mac dele;
+- recusa um `.jks` que esteja dentro da pasta do jogo.
 
-> Os nomes exatos dos campos serão confirmados quando o Mateus terminar a Etapa 0.
+Pelo Terminal, na pasta do jogo, dá no mesmo:
+
+```bash
+forja signing --keystore ~/ChavesAndroid/meujogo-upload.jks --alias upload
+security add-generic-password -s forja-android -a com.estudio.meujogo -w
+```
+
+O segundo comando pergunta a senha (troque `com.estudio.meujogo` pelo id do pacote do jogo); nada
+fica no histórico do Terminal. `forja signing` sem nada mostra o que ainda falta.
 
 ## 4. Criar o app na Google Play (primeira vez)
 1. Entre no [Play Console](https://play.google.com/console) › **Criar app**. Use o mesmo id do pacote
@@ -42,7 +53,8 @@ vai para o `forja.json`.
 2. Deixe ligada a **Assinatura de apps do Google Play** (é o padrão). A Google guarda a chave final;
    a sua é só a de envio.
 3. Em **Testar › Teste interno**, crie uma versão e envie o primeiro AAB gerado pelo Forja
-   (**Gerar app › Android para a loja**). O primeiro envio é sempre feito à mão pelo site.
+   (**Gerar app › Android para a loja (AAB)**, ou `forja build android_release` no Terminal). O
+   Forja gera o arquivo `.aab` mas não envia: o primeiro envio é sempre feito à mão pelo site.
 4. Em **Testadores**, adicione o seu e-mail e o do time. Abra o link de teste no celular e instale.
 
 ## 5. Anote para depois (login com Google, Etapa 4)

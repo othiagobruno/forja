@@ -12,6 +12,7 @@ confere cada item na lista "Preparar o computador" e no painel Serviços e avisa
 Próximos (etapas 1 a 4 de `docs/SERVICOS_MOBILE.md`): Firebase, AdMob e consentimento, produtos de
 compra nas lojas, chave de notificação da Apple (APNs), login com Google e Apple.
 
-Regra de ouro: **senha, chave e arquivo de chave nunca ficam na pasta do jogo.** Guarde no seu
-gerenciador de senhas (ou no Vault do OpenBot) e, para os arquivos, numa pasta fora do projeto com
-cópia de segurança.
+Regra de ouro: **senha, chave e arquivo de chave nunca ficam na pasta do jogo** (ela vai para o
+GitHub). O Forja guarda as senhas nas **Chaves do macOS** e os caminhos dos arquivos só neste
+computador (`~/.forja/signing/`). Os arquivos de chave ficam numa pasta fora do projeto, com cópia
+de segurança.

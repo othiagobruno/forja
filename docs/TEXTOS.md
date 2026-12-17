@@ -809,7 +809,9 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `proj.assinatura.dica` | Necessária para gerar o app para as lojas e para aparelhos de verdade. | |
 | `proj.assinatura.android_chave` | Chave de envio do Android | arquivo .jks |
 | `proj.assinatura.android_alias` | Alias da chave | |
-| `proj.assinatura.android_senha_dica` | A senha é pedida ao gerar e não fica no projeto. | |
+| `proj.assinatura.android_senha_dica` | A senha fica guardada nas Chaves do macOS, não no projeto. | Keychain, serviço forja-android |
+| `proj.assinatura.so_neste_mac` | Os caminhos das chaves ficam só neste Mac. Em outro computador, informe de novo. | ~/.forja/signing |
+| `proj.assinatura.jks_dentro_do_projeto` | A chave não pode ficar dentro da pasta do jogo, que vai para o GitHub. Mova o arquivo para fora e escolha de novo. | erro |
 | `proj.assinatura.apple_time` | Time da Apple (Team ID) | |
 | `proj.assinatura.apple_envio` | Envio ao TestFlight | chave da API |
 | `proj.assinatura.apple_chave` | Chave da API (.p8) | |

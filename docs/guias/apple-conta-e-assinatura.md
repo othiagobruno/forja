@@ -38,9 +38,8 @@ Leva uns 15 minutos.
 3. Anote o **Issuer ID** e o **Key ID**, e baixe o arquivo **`.p8`**. Ele só pode ser baixado
    **uma vez**: guarde numa pasta fora do projeto, com cópia de segurança.
 4. No Forja: **Configurações do projeto › Assinatura › iPhone › Envio ao TestFlight**: escolha o
-   `.p8` e cole os dois ids. O arquivo não vai para o `forja.json`, só o caminho dele.
-
-> Os nomes exatos dos campos serão confirmados quando o Mateus terminar a Etapa 0.
+   `.p8` e cole os dois ids. O caminho do `.p8` fica só neste computador (`~/.forja/signing/`),
+   nunca no `forja.json`, e o arquivo continua fora da pasta do jogo.
 
 ## Deu erro?
 - "No signing certificate" ou "No account": refaça o passo 1 e abra o Xcode uma vez.

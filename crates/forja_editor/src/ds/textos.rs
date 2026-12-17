@@ -1261,7 +1261,11 @@ pub mod proj {
     /// `proj.assinatura.android_alias`
     pub const ASSINATURA_ANDROID_ALIAS: &str = "Alias da chave";
     /// `proj.assinatura.android_senha_dica`
-    pub const ASSINATURA_ANDROID_SENHA_DICA: &str = "A senha é pedida ao gerar e não fica no projeto.";
+    pub const ASSINATURA_ANDROID_SENHA_DICA: &str = "A senha fica guardada nas Chaves do macOS, não no projeto.";
+    /// `proj.assinatura.so_neste_mac`
+    pub const ASSINATURA_SO_NESTE_MAC: &str = "Os caminhos das chaves ficam só neste Mac. Em outro computador, informe de novo.";
+    /// `proj.assinatura.jks_dentro_do_projeto`
+    pub const ASSINATURA_JKS_DENTRO_DO_PROJETO: &str = "A chave não pode ficar dentro da pasta do jogo, que vai para o GitHub. Mova o arquivo para fora e escolha de novo.";
     /// `proj.assinatura.apple_time`
     pub const ASSINATURA_APPLE_TIME: &str = "Time da Apple (Team ID)";
     /// `proj.assinatura.apple_envio`
@@ -2096,6 +2100,8 @@ pub const TODOS: &[(&str, &str)] = &[
     ("proj.assinatura.android_chave", proj::ASSINATURA_ANDROID_CHAVE),
     ("proj.assinatura.android_alias", proj::ASSINATURA_ANDROID_ALIAS),
     ("proj.assinatura.android_senha_dica", proj::ASSINATURA_ANDROID_SENHA_DICA),
+    ("proj.assinatura.so_neste_mac", proj::ASSINATURA_SO_NESTE_MAC),
+    ("proj.assinatura.jks_dentro_do_projeto", proj::ASSINATURA_JKS_DENTRO_DO_PROJETO),
     ("proj.assinatura.apple_time", proj::ASSINATURA_APPLE_TIME),
     ("proj.assinatura.apple_envio", proj::ASSINATURA_APPLE_ENVIO),
     ("proj.assinatura.apple_chave", proj::ASSINATURA_APPLE_CHAVE),
