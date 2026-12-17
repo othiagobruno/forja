@@ -3,6 +3,7 @@ mod api;
 mod ci;
 mod device;
 mod doctor;
+mod files;
 mod mcp;
 mod mobile;
 mod project;

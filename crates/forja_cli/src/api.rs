@@ -76,7 +76,7 @@ pub fn scene_get(root: &Path, scene: &str, ids: &[String]) -> Res {
 }
 
 /// Uma gravacao por vez: o MCP atende chamadas em paralelo e cada edicao le, muda e grava o arquivo inteiro.
-fn writing() -> std::sync::MutexGuard<'static, ()> {
+pub(crate) fn writing() -> std::sync::MutexGuard<'static, ()> {
     static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
     LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }

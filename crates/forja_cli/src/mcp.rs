@@ -1,5 +1,5 @@
 //! Servidor MCP por entrada e saida padrao.
-use crate::{api, doctor, mobile, project};
+use crate::{api, doctor, files, mobile, project};
 use base64::Engine;
 use forja_core::{RunPlan, history};
 use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, model::*, tool, tool_handler, tool_router};
@@ -99,6 +99,46 @@ struct LanguageSet {
     texts: serde_json::Map<String, Value>,
 }
 #[derive(Deserialize, JsonSchema)]
+struct FilePath {
+    /// Caminho relativo ao projeto, como images/moeda.png, scripts/player.rhai ou scenes/main.scene.json. Uma pasta lista os arquivos dela
+    path: String,
+}
+#[derive(Deserialize, JsonSchema)]
+struct FileAdd {
+    /// Onde gravar: images/ (png, jpg), sounds/ (ogg, wav) ou models/ (glb, gltf, bin). Pode ter subpasta. Se ja existe, o antigo vai para a lixeira
+    path: String,
+    /// Endereco https:// para baixar, ou caminho completo de um arquivo no computador
+    #[serde(default)]
+    from: Option<String>,
+    /// Conteudo em base64 (aceita "data:image/png;base64,..."), no lugar de from
+    #[serde(default)]
+    base64: Option<String>,
+}
+#[derive(Deserialize, JsonSchema)]
+struct FileRename {
+    /// Caminho atual, como images/moeda.png
+    path: String,
+    /// Nome novo na mesma pasta, com ou sem extensao (sem, mantem a antiga)
+    to: String,
+}
+#[derive(Deserialize, JsonSchema)]
+struct FileRestore {
+    /// Caminho devolvido por file_delete, como .forja/lixeira/1765900000000/images/moeda.png
+    trashed: String,
+}
+fn yes() -> bool { true }
+#[derive(Deserialize, JsonSchema)]
+struct ObjectRename {
+    scene: String,
+    /// Nome (id) atual do objeto
+    from: String,
+    /// Nome novo
+    to: String,
+    /// Troca tambem o nome no texto dos scripts que citam o objeto (padrao: sim)
+    #[serde(default = "yes")]
+    scripts: bool,
+}
+#[derive(Deserialize, JsonSchema)]
 struct Doctor {
     /// android ou ios_simulator. Sem isto, confere os dois
     #[serde(default)]
@@ -159,6 +199,43 @@ impl Forja {
     #[tool(description = "Grava textos num idioma (cria idiomas/<idioma>.json se faltar), juntando com o que ja existe. Devolve o que ainda falta traduzir nele.")]
     async fn language_set(&self, Parameters(a): Parameters<At<LanguageSet>>) -> CallToolResult {
         self.on("language_set", a.project, |r| api::language_set(r, "mcp", &a.args.language, &a.args.texts))
+    }
+
+    #[tool(description = "Le um arquivo do projeto: script, cena, idioma ou forja.json voltam como texto; imagem volta como imagem para voce ver; pasta lista os arquivos.", annotations(read_only_hint = true))]
+    async fn file_read(&self, Parameters(a): Parameters<At<FilePath>>) -> CallToolResult {
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "file_read");
+        let path = a.args.path;
+        let rep = files::read(&root, &path);
+        let image = rep.as_ref().is_ok_and(|r| r["image"] == true);
+        let mut res = out(rep);
+        if image && let Ok(b) = std::fs::read(root.join(&path)) {
+            let mime = if path.to_ascii_lowercase().ends_with(".png") { "image/png" } else { "image/jpeg" };
+            res.content.push(ContentBlock::image(base64::engine::general_purpose::STANDARD.encode(b), mime));
+        }
+        res
+    }
+
+    #[tool(description = "Traz uma imagem, som ou modelo 3D para o projeto: de um endereco https://, de um arquivo no computador ou em base64. Confere se o conteudo e mesmo do tipo da extensao. O editor e o jogo aberto recarregam na hora.")]
+    async fn file_add(&self, Parameters(a): Parameters<At<FileAdd>>) -> CallToolResult {
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "file_add");
+        let f = a.args;
+        out(slow(move || files::add(&root, "mcp", &f.path, f.from.as_deref(), f.base64.as_deref())).await)
+    }
+
+    #[tool(description = "Renomeia um arquivo (imagem, som, modelo, script ou cena) na mesma pasta e corrige as cenas que apontam para ele. Avisa quais scripts citam o caminho antigo em texto.")]
+    async fn file_rename(&self, Parameters(a): Parameters<At<FileRename>>) -> CallToolResult { self.on("file_rename", a.project, |r| files::rename_file(r, "mcp", &a.args.path, &a.args.to)) }
+
+    #[tool(description = "Manda um arquivo ou pasta para a lixeira do projeto (.forja/lixeira). Avisa quais objetos ainda usam o arquivo. Desfaz com file_restore.")]
+    async fn file_delete(&self, Parameters(a): Parameters<At<FilePath>>) -> CallToolResult { self.on("file_delete", a.project, |r| files::delete(r, "mcp", &a.args.path)) }
+
+    #[tool(description = "Traz de volta um arquivo da lixeira, pelo caminho que file_delete devolveu.")]
+    async fn file_restore(&self, Parameters(a): Parameters<At<FileRestore>>) -> CallToolResult { self.on("file_restore", a.project, |r| files::restore(r, "mcp", &a.args.trashed)) }
+
+    #[tool(description = "Renomeia um objeto da cena sem quebrar quem o cita: filhos, camera, juntas, rodas, parametros de script e, por padrao, o texto dos scripts (position(\"velho\") vira position(\"novo\")). Entra no historico.")]
+    async fn object_rename(&self, Parameters(a): Parameters<At<ObjectRename>>) -> CallToolResult {
+        self.on("object_rename", a.project, |r| files::rename_object(r, "mcp", &a.args.scene, &a.args.from, &a.args.to, a.args.scripts))
     }
 
     #[tool(description = "Confere todas as cenas e scripts do projeto.", annotations(read_only_hint = true))]
