@@ -23,3 +23,4 @@ Motor de jogos mobile em Rust. Tudo e texto: cenas em JSON, logica em Rhai. Nao 
 - Para provar que uma fase tem fim, use `bot` e `until` em `run`: o bot joga olhando o estado do jogo.
 - Tempo real: com o editor da pessoa aberto, cada `scene_edit` e `script_write` aparece na hora no editor e no jogo rodando, sem reiniciar. Script salvo com o jogo rodando mantem as variaveis de `this`; use `on_reload()` para iniciar as novas.
 - Para testar uma mudanca com o jogo em andamento, use `edits` em `run`: `[{"frame": 120, "upsert": [...], "remove": [...]}]` muda a cena naquele passo, sem reiniciar.
+- Varios idiomas: textos ficam em `idiomas/<codigo>.json` (`pt`, `en`, `es`), um mapa de chave para texto. Na cena, escreva `"@loja.comprar"` no lugar do texto; no script, `t("loja.comprar")` ou `t("fase.n", #{n: 3})` com `{n}` no texto. `languages` mostra o que falta traduzir; `language_set` grava. Para conferir se cabe na tela, use `"language": "en"` em `run` e olhe as fotos.

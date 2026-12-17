@@ -142,7 +142,7 @@ mod tests {
     }
     #[test]
     fn sem_icone_manda_null_para_tirar() {
-        let p = Project { name: "J".into(), bundle_id: "com.a.b".into(), version: "1.0".into(), start_scene: "main".into(), orientation: Orientation::Portrait, icon: None };
+        let p = Project { name: "J".into(), bundle_id: "com.a.b".into(), version: "1.0".into(), start_scene: "main".into(), orientation: Orientation::Portrait, icon: None, main_language: "pt".into() };
         assert_eq!(patch(&p)["icon"], Value::Null);
     }
 }

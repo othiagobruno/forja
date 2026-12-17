@@ -127,6 +127,34 @@ pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
     Ok(out)
 }
 
+/// Idiomas do jogo: chaves de cada um, o que falta traduzir e as chaves usadas que nao existem.
+pub fn languages(root: &Path) -> Res {
+    let p = ops::load_project(root)?;
+    let langs = lang::Langs::load(root, &p.main_language);
+    let mut used = std::collections::BTreeSet::new();
+    for n in ops::list_scenes(root) {
+        let Ok(s) = ops::load_scene(root, &n) else { continue };
+        used.extend(lang::scene_keys(&s).into_iter().map(|(_, k)| k));
+        for o in &s.objects {
+            if let Some(sc) = &o.components.script && let Ok(src) = std::fs::read_to_string(root.join(&sc.path)) { used.extend(lang::script_keys(&src).into_iter().map(|(k, _)| k)); }
+        }
+    }
+    let unknown: Vec<_> = used.iter().filter(|k| !langs.has(k)).collect();
+    let tables: serde_json::Map<String, Value> = langs.tables.iter().map(|(c, t)| (c.clone(), json!(t))).collect();
+    Ok(json!({"main_language": p.main_language, "languages": tables, "missing": langs.missing(), "unknown_keys": unknown}))
+}
+
+/// Junta textos no arquivo de um idioma (cria se faltar). null apaga a chave.
+pub fn language_set(root: &Path, by: &str, code: &str, entries: &serde_json::Map<String, Value>) -> Res {
+    let _w = writing();
+    ops::load_project(root)?;
+    let n = lang::set(root, code, entries)?;
+    let path = format!("{}/{code}.json", lang::DIR);
+    live::net::send(root, by, live::Change::Asset { path: path.clone() });
+    let missing = lang::Langs::load(root, &ops::load_project(root)?.main_language).missing().remove(code).unwrap_or_default();
+    Ok(json!({"written": path, "keys": n, "missing": missing}))
+}
+
 /// Ultimas mudancas feitas por fora do editor, da mais nova para a mais antiga, sem o conteudo.
 pub fn history(root: &Path, limit: usize) -> Res {
     ops::load_project(root)?;
@@ -238,6 +266,26 @@ mod tests {
         assert_eq!(seqs, (1..=8).collect::<Vec<_>>(), "cada edicao tem seu numero");
         let s = ops::load_scene(&root, "main").unwrap();
         assert!((0..8).all(|i| s.objects.iter().any(|o| o.id == format!("o{i}"))), "nenhuma edicao se perdeu");
+    }
+
+    /// A IA ve o que falta traduzir e preenche; chave usada sem texto aparece em unknown_keys.
+    #[test]
+    fn languages_list_and_fill() {
+        let root = std::env::temp_dir().join(format!("forja-api-{}-idiomas", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        create(&root, "Jogo", "com.teste.idiomas").unwrap();
+        scene_edit(&root, "t", SceneEdit { scene: "main".into(), upsert: vec![json!({"id": "titulo", "components": {"text": {"text": "@menu.titulo"}}}).as_object().unwrap().clone()], remove: vec![], settings: None }).unwrap();
+        language_set(&root, "t", "pt", json!({"menu.titulo": "Ilha", "menu.jogar": "Jogar"}).as_object().unwrap()).unwrap();
+        let r = language_set(&root, "t", "en", json!({"menu.jogar": "Play"}).as_object().unwrap()).unwrap();
+        assert_eq!(r["missing"], json!(["menu.titulo"]));
+        script_write(&root, "t", "scripts/a.rhai", "fn on_start() { log(t(\"fim\")); }").unwrap();
+        scene_edit(&root, "t", SceneEdit { scene: "main".into(), upsert: vec![json!({"id": "titulo", "components": {"script": {"path": "scripts/a.rhai"}}}).as_object().unwrap().clone()], remove: vec![], settings: None }).unwrap();
+        let l = languages(&root).unwrap();
+        assert_eq!(l["main_language"], "pt");
+        assert_eq!(l["missing"], json!({"en": ["menu.titulo"]}));
+        assert_eq!(l["unknown_keys"], json!(["fim"]));
+        assert!(language_set(&root, "t", "en", json!({"x": 3}).as_object().unwrap()).is_err());
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     /// Com um editor aberto, a edicao da IA chega ao hub dele na hora, so com o que mudou.

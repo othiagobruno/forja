@@ -17,6 +17,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     let mut add = |level, code, object: &str, message: String, fix: &str| out.push(Issue { level, code, object: object.into(), message, fix: fix.into() });
     let parents: HashMap<&str, Option<&str>> = scene.objects.iter().map(|o| (o.id.as_str(), o.parent.as_deref())).collect();
     let mut seen = HashSet::new();
+    // (objeto, chave, onde): `@chave` na cena e `t("chave")` nos scripts.
+    let mut keys: Vec<(String, String, String)> = crate::lang::scene_keys(scene).into_iter().map(|(id, k)| (id, k, String::new())).collect();
     for c in [&scene.settings.sky_color, &scene.settings.ambient_color] {
         if parse_color(c).is_none() { add("error", "bad_color", "", format!("cor invalida '{c}' em settings"), "use #rrggbb"); }
     }
@@ -42,10 +44,12 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 Ok(p) if f.ends_with(".rhai") => if let Some(e) = script_error(&p) {
                     add("error", "script_syntax", id, format!("{f}: {e}"), "corrija a linha indicada");
                 } else {
-                    for (code, line, col, m) in crate::rhai_lex::check(&std::fs::read_to_string(&p).unwrap_or_default()) {
+                    let src = std::fs::read_to_string(&p).unwrap_or_default();
+                    for (code, line, col, m) in crate::rhai_lex::check(&src) {
                         let (level, fix) = if code == "wrong_arity" { ("error", "corrija o numero de parametros") } else { ("warning", "corrija o nome da funcao") };
                         add(level, code, id, format!("{f}:{line}:{col}: {m}"), fix);
                     }
+                    keys.extend(crate::lang::script_keys(&src).into_iter().map(|(k, line)| (id.to_string(), k, format!("{f}:{line}: "))));
                 },
                 _ => {}
             }
@@ -134,6 +138,15 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     }
     let shadows = scene.objects.iter().filter(|o| o.active && o.components.light.as_ref().is_some_and(|l| l.shadows)).count();
     if shadows > 1 { add("warning", "mobile_shadows", "", format!("{shadows} luzes com sombra pesam no celular"), "deixe sombra so na luz principal"); }
+    let langs = crate::lang::Langs::load(root, &ops::load_project(root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
+    for (id, key, at) in keys.into_iter().filter(|(_, k, _)| !langs.has(k)) {
+        let fix = if langs.tables.is_empty() { format!("crie idiomas/pt.json com \"{key}\": \"texto\"") } else { format!("adicione \"{key}\" em idiomas/{}.json", langs.main) };
+        add("warning", "translation_unknown_key", &id, format!("{at}a chave '{key}' nao existe em nenhum idioma; na tela aparece [{key}]"), &fix);
+    }
+    for (code, miss) in langs.missing() {
+        let list = if miss.len() > 8 { format!("{} e mais {}", miss[..8].join(", "), miss.len() - 8) } else { miss.join(", ") };
+        add("warning", "translation_missing", "", format!("faltam {} chaves em idiomas/{code}.json: {list}; aparece o texto em {}", miss.len(), langs.main), &format!("traduza as chaves em idiomas/{code}.json"));
+    }
     out
 }
 
@@ -275,6 +288,25 @@ fn pt(e: &rhai::ParseErrorType) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn translations_show_up_as_problems() {
+        let root = std::env::temp_dir().join(format!("forja-val-lang-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("scripts")).unwrap();
+        std::fs::write(root.join("scripts/a.rhai"), "fn on_start() {\n  log(t(\"fase.n\", #{n: 1}));\n  log(t(\"sumiu\"));\n}\n").unwrap();
+        crate::lang::set(&root, "pt", json!({"fase.n": "Fase {n}", "titulo": "Ilha"}).as_object().unwrap()).unwrap();
+        crate::lang::set(&root, "en", json!({"fase.n": "Level {n}"}).as_object().unwrap()).unwrap();
+        let s: Scene = serde_json::from_value(json!({"objects": [{"id": "cam", "components": {"camera": {}}},
+            {"id": "hud", "components": {"text": {"text": "@nada"}, "script": {"path": "scripts/a.rhai"}}}]})).unwrap();
+        let v = validate(&root, &s);
+        let codes: Vec<_> = v.iter().filter(|i| i.code.starts_with("translation")).map(|i| (i.code, i.object.as_str(), i.message.as_str())).collect();
+        assert!(codes.iter().any(|(c, o, m)| *c == "translation_unknown_key" && *o == "hud" && m.contains("'nada'")), "{codes:?}");
+        assert!(codes.iter().any(|(c, _, m)| *c == "translation_unknown_key" && m.starts_with("scripts/a.rhai:3: ") && m.contains("'sumiu'")), "{codes:?}");
+        assert!(codes.iter().any(|(c, _, m)| *c == "translation_missing" && m.contains("en.json: titulo")), "{codes:?}");
+        assert_eq!(codes.len(), 3, "{codes:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn runtime_errors_in_portuguese() {

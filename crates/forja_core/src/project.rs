@@ -63,6 +63,11 @@ pub fn check(root: &Path, p: &Project) -> Vec<Issue> {
     if !root.join("scenes").join(format!("{}.scene.json", p.start_scene)).is_file() {
         v.push(issue("start_scene", format!("a cena inicial '{}' nao existe", p.start_scene), "Escolha uma das cenas da pasta scenes"));
     }
+    if !crate::lang::code_ok(&p.main_language) {
+        v.push(issue("main_language", format!("idioma base '{}' invalido", p.main_language), "Use o codigo do idioma, como pt, en ou es"));
+    } else if root.join(crate::lang::DIR).is_dir() && !root.join(crate::lang::DIR).join(format!("{}.json", p.main_language)).is_file() {
+        v.push(issue("main_language", format!("o idioma base '{}' nao tem idiomas/{}.json", p.main_language, p.main_language), "Crie esse arquivo ou escolha um idioma que exista na pasta idiomas"));
+    }
     if let Some(icon) = &p.icon {
         let path = root.join(icon);
         let inside = !Path::new(icon).is_absolute() && !icon.split(['/', '\\']).any(|s| s == "..");
@@ -82,7 +87,7 @@ pub fn check(root: &Path, p: &Project) -> Vec<Issue> {
 /// Muda campos do `forja.json` (merge: so os campos enviados; `icon: null` tira o icone).
 /// Nada e gravado se algum campo ficar invalido.
 pub fn update(root: &Path, patch: &Map<String, Value>) -> Result<Project, Vec<Issue>> {
-    let fail = |m: String| vec![issue("forja.json", m, "Confira o nome dos campos: name, bundle_id, version, orientation, start_scene, icon")];
+    let fail = |m: String| vec![issue("forja.json", m, "Confira o nome dos campos: name, bundle_id, version, orientation, start_scene, icon, main_language")];
     let p = ops::load_project(root).map_err(fail)?;
     let mut v = serde_json::to_value(&p).map_err(|e| fail(e.to_string()))?;
     for (k, x) in patch { if x.is_null() { v.as_object_mut().unwrap().remove(k); } else { v[k] = x.clone(); } }

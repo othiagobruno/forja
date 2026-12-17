@@ -77,8 +77,15 @@ struct Run { plan: RunPlan }
 struct Build { target: mobile::Target }
 #[derive(Deserialize, JsonSchema)]
 struct ProjectSet {
-    /// Campos a mudar: name, bundle_id, version (como 1.2.3), orientation (portrait ou landscape), start_scene, icon (PNG quadrado dentro do projeto; null tira)
+    /// Campos a mudar: name, bundle_id, version (como 1.2.3), orientation (portrait ou landscape), start_scene, icon (PNG quadrado dentro do projeto; null tira), main_language (idioma base, como pt)
     changes: serde_json::Map<String, Value>,
+}
+#[derive(Deserialize, JsonSchema)]
+struct LanguageSet {
+    /// Codigo do idioma, como pt, en ou es (arquivo idiomas/<codigo>.json)
+    language: String,
+    /// Chave e texto, como {"loja.comprar": "Buy", "fase.n": "Level {n}"}. null apaga a chave
+    texts: serde_json::Map<String, Value>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct Doctor {
@@ -114,7 +121,7 @@ impl Forja {
     #[tool(description = "Mostra configuracao, cenas e arquivos do projeto.", annotations(read_only_hint = true))]
     async fn project_info(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("project_info", a.project, api::info) }
 
-    #[tool(description = "Muda as configuracoes do app (nome, id do pacote, versao, orientacao, cena inicial, icone). Confere tudo antes e nao grava nada se algum campo ficar invalido; devolve o problema e o conserto por campo.")]
+    #[tool(description = "Muda as configuracoes do app (nome, id do pacote, versao, orientacao, cena inicial, icone, idioma base). Confere tudo antes e nao grava nada se algum campo ficar invalido; devolve o problema e o conserto por campo.")]
     async fn project_update(&self, Parameters(a): Parameters<At<ProjectSet>>) -> CallToolResult { self.on("project_update", a.project, |r| project::set(r, &a.args.changes)) }
 
     #[tool(description = "Le uma cena: resumo, ou objetos completos quando recebe ids.", annotations(read_only_hint = true))]
@@ -134,6 +141,14 @@ impl Forja {
 
     #[tool(description = "Desfaz uma mudanca do historico pelo numero. Recusa se a cena ou o script mudou depois; desfaca primeiro as mais novas.")]
     async fn undo(&self, Parameters(a): Parameters<At<Undo>>) -> CallToolResult { self.on("undo", a.project, |r| api::undo(r, "mcp", a.args.seq)) }
+
+    #[tool(description = "Idiomas do jogo: textos de cada idioma, chaves que faltam traduzir por idioma e chaves usadas (@chave na tela, t(\"chave\") no script) que nao existem em nenhum.", annotations(read_only_hint = true))]
+    async fn languages(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("languages", a.project, api::languages) }
+
+    #[tool(description = "Grava textos num idioma (cria idiomas/<idioma>.json se faltar), juntando com o que ja existe. Devolve o que ainda falta traduzir nele.")]
+    async fn language_set(&self, Parameters(a): Parameters<At<LanguageSet>>) -> CallToolResult {
+        self.on("language_set", a.project, |r| api::language_set(r, "mcp", &a.args.language, &a.args.texts))
+    }
 
     #[tool(description = "Confere todas as cenas e scripts do projeto.", annotations(read_only_hint = true))]
     async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("validate", a.project, api::check) }

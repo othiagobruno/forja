@@ -49,6 +49,9 @@ pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool {
         .add_plugins(ForjaPlugin);
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
     script::with(app.world(), |s| s.rng = plan.seed);
+    let langs = core::lang::Langs::load(project, &core::ops::load_project(project).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
+    if let Some(l) = &plan.language && !langs.tables.contains_key(l) { script::error(app.world(), format!("language: o jogo nao tem idiomas/{l}.json")); }
+    script::set_langs(app.world(), langs, plan.language.as_deref());
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![] })
         .add_systems(First, inject)

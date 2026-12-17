@@ -45,6 +45,10 @@ pub struct Shared {
     pub contacts: usize,
     pub bot_axes: BTreeMap<String, Vec2>,
     pub bot_held: BTreeSet<String>,
+    /// Textos de `idiomas/*.json` e o idioma em uso. `lang_gen` sobe a cada troca: quem mostra `@chave` redesenha.
+    pub langs: core::lang::Langs,
+    pub lang: String,
+    pub lang_gen: u64,
 }
 impl Shared {
     /// 0 a 1, repetivel com a mesma semente (splitmix64).
@@ -70,6 +74,19 @@ impl Shared {
         let v = self.timers.entry(id.clone()).or_default();
         if v.len() >= 100 { return Err("mais de 100 chamadas marcadas no mesmo objeto; after dentro de on_update marca uma nova a cada passo".into()); }
         Ok(v)
+    }
+    /// Texto de tela: `@chave` vira o texto no idioma atual; o resto fica como esta.
+    pub fn text(&self, s: &str) -> String {
+        match core::lang::key_of(s) { Some(k) => self.langs.text(&self.lang, k, &Default::default()), None => s.into() }
+    }
+    fn set_language(&mut self, code: &str) -> R<()> {
+        if !self.langs.tables.contains_key(code) {
+            return Err(format!("o jogo nao tem o idioma '{code}'; tem: {}. Crie idiomas/{code}.json", self.langs.codes().join(", ")).into());
+        }
+        if self.lang != code { self.lang = code.into(); self.lang_gen += 1; }
+        self.saves.insert(SAVED_LANG.into(), code.into());
+        self.saves_dirty = true;
+        Ok(())
     }
     pub fn error(&mut self, m: String) { if !self.errors.contains(&m) && self.errors.len() < 100 { bevy::log::error!("{m}"); self.errors.push(m); } }
 }
@@ -248,6 +265,11 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("get_var", |s, k: &str| -> Dynamic { Ok(s.vars.get(k).cloned().unwrap_or(Dynamic::UNIT)) });
     f!("get_var", |s, k: &str, d: Dynamic| -> Dynamic { Ok(s.vars.get(k).cloned().unwrap_or(d)) });
     f!("set_var", |s, k: &str, v: Dynamic| -> () { s.vars.insert(k.into(), v); Ok(()) });
+    f!("t", |s, k: &str| -> String { Ok(s.langs.text(&s.lang, k, &Default::default())) });
+    f!("t", |s, k: &str, v: Map| -> String { let v: serde_json::Map<String, serde_json::Value> = rhai::serde::from_dynamic(&v.into())?; Ok(s.langs.text(&s.lang, k, &v)) });
+    f!("language", |s| -> String { Ok(s.lang.clone()) });
+    f!("languages", |s| -> Array { Ok(s.langs.tables.keys().map(|c| Dynamic::from(c.clone())).collect()) });
+    f!("set_language", |s, code: &str| -> () { s.set_language(code) });
     f!("save", |s, k: &str, v: Dynamic| -> () { s.saves.insert(k.into(), rhai::serde::from_dynamic(&v)?); s.saves_dirty = true; Ok(()) });
     f!("load", |s, k: &str, d: Dynamic| -> Dynamic { match s.saves.get(k) { Some(v) => rhai::serde::to_dynamic(v), None => Ok(d) } });
     f!("load_scene", |s, n: &str| -> () { s.next_scene = Some(n.into()); Ok(()) });
@@ -337,8 +359,17 @@ pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String>
 #[derive(Resource)]
 struct LiveScripts(Mutex<std::sync::mpsc::Receiver<Arc<core::live::Patch>>>);
 fn live_scripts(world: &mut World) {
-    let got: Vec<(String, String)> = world.resource::<LiveScripts>().0.lock().unwrap().try_iter()
-        .filter_map(|p| match &p.change { core::live::Change::Script { path, source } => Some((path.clone(), source.clone())), _ => None }).collect();
+    use forja_core::live::Change;
+    let patches: Vec<_> = world.resource::<LiveScripts>().0.lock().unwrap().try_iter().collect();
+    // Arquivo de idioma salvo: textos novos na hora, mantendo o idioma atual.
+    let langs_changed = patches.iter().any(|p| matches!(&p.change, Change::Asset { path } | Change::Removed { path } if path.starts_with(core::lang::DIR) && path.ends_with(".json")));
+    if langs_changed && let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) {
+        let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
+        let now = with(world, |s| s.lang.clone());
+        set_langs(world, core::lang::Langs::load(&root, &main), Some(&now));
+    }
+    let got: Vec<(String, String)> = patches.iter()
+        .filter_map(|p| match &p.change { Change::Script { path, source } => Some((path.clone(), source.clone())), _ => None }).collect();
     // Parado (editando), nao ha jogo para trocar: o Jogar le o disco de novo.
     if got.is_empty() || world.contains_resource::<EditMode>() { return; }
     // Varios salvamentos seguidos do mesmo script: so o ultimo conta.
@@ -576,9 +607,47 @@ fn save_path(_world: &World) -> Option<std::path::PathBuf> {
     { Some(_world.get_resource::<DiskRoot>().map(|d| d.0.join(".forja")).or_else(|| std::env::var_os("FORJA_SAVE_DIR").map(Into::into))?.join("save.json")) }
 }
 pub fn load_saves(world: &mut World) {
-    if world.contains_resource::<Sandbox>() { return; }
-    if let Some(v) = save_path(world).and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()) { with(world, |s| s.saves = v); }
+    if !world.contains_resource::<Sandbox>()
+        && let Some(v) = save_path(world).and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()) { with(world, |s| s.saves = v); }
+    // Rodando de uma pasta (editor, `forja run`): os idiomas vem direto do disco.
+    if let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) {
+        let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
+        set_langs(world, core::lang::Langs::load(&root, &main), None);
+    }
 }
+
+/// Chave do progresso gravado com o idioma escolhido pelo jogador.
+const SAVED_LANG: &str = "@idioma";
+
+/// Idioma do sistema, como "pt-BR". No celular quem chama `set_langs` passa o do aparelho.
+fn device_language() -> Option<String> {
+    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|k| std::env::var(k).ok()).find(|v| !v.is_empty() && v != "C" && v != "POSIX")
+        .map(|v| v.split(['.', '@']).next().unwrap_or("").to_string())
+}
+
+/// Carrega os idiomas do jogo e escolhe o atual: `prefer` (plano do run, seletor do editor, idioma do
+/// aparelho no celular), senao a escolha gravada do jogador, senao o idioma do sistema, senao o base.
+pub fn set_langs(world: &World, langs: core::lang::Langs, prefer: Option<&str>) {
+    with(world, |s| {
+        let saved = s.saves.get(SAVED_LANG).and_then(|v| v.as_str()).filter(|c| langs.tables.contains_key(*c)).map(String::from);
+        let forced = prefer.filter(|c| langs.tables.contains_key(*c)).map(String::from);
+        s.lang = forced.or(saved).unwrap_or_else(|| langs.pick(&prefer.map(String::from).or_else(device_language).unwrap_or_default()));
+        s.langs = langs;
+        s.lang_gen += 1;
+    });
+}
+
+/// Troca o idioma por fora (seletor da aba Jogo no editor). Nao grava a escolha.
+pub fn set_language(world: &World, code: &str) -> Result<(), String> {
+    with(world, |s| {
+        if !s.langs.tables.contains_key(code) { return Err(format!("o jogo nao tem o idioma '{code}'")); }
+        if s.lang != code { s.lang = code.into(); s.lang_gen += 1; }
+        Ok(())
+    })
+}
+
+/// Texto de tela com `@chave` resolvido no idioma atual.
+pub fn text(world: &World, s: &str) -> String { with(world, |x| x.text(s)) }
 fn save(world: &mut World) {
     let Some(data) = with(world, |s| std::mem::take(&mut s.saves_dirty).then(|| serde_json::to_string(&s.saves).unwrap())) else { return };
     if world.contains_resource::<Sandbox>() { return; }
@@ -600,6 +669,32 @@ mod tests {
         let missing: Vec<_> = reg.iter().filter(|r| !table.contains(r)).collect();
         let extra: Vec<_> = table.iter().filter(|t| !reg.contains(t)).collect();
         assert!(missing.is_empty() && extra.is_empty(), "registradas sem entrada em script_api: {missing:?}; na tabela sem registro: {extra:?}");
+    }
+
+    /// t(), language() e set_language() no jogo rodando, com o idioma escolhido pelo plano do run.
+    #[test]
+    fn languages_in_scripts() {
+        use forja_core::{RunPlan, ops};
+        use serde_json::json;
+        let root = std::env::temp_dir().join(format!("forja-idiomas-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Teste", "com.teste.idiomas").unwrap();
+        forja_core::lang::set(&root, "pt", json!({"ola": "Ola {nome}, fase {n}", "so.pt": "Só pt"}).as_object().unwrap()).unwrap();
+        forja_core::lang::set(&root, "en", json!({"ola": "Hi {nome}, level {n}"}).as_object().unwrap()).unwrap();
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "hud", "components": {"script": {"path": "scripts/hud.rhai"}}})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        ops::write(&root.join("scripts/hud.rhai"), "fn on_start() {\n  set_var(\"a\", t(\"ola\", #{nome: \"Ana\", n: 3}));\n  set_var(\"b\", t(\"so.pt\"));\n  set_var(\"c\", t(\"nada\"));\n\
+            set_var(\"antes\", language());\n  set_language(\"pt\");\n  set_var(\"d\", t(\"ola\", #{nome: \"Ana\", n: 3}));\n  set_var(\"n\", languages().len());\n}\n").unwrap();
+        let expect = [r#"get_var("a") == "Hi Ana, level 3""#, r#"get_var("b") == "Só pt""#, r#"get_var("c") == "[nada]""#,
+            r#"get_var("antes") == "en""#, r#"language() == "pt""#, r#"get_var("d") == "Ola Ana, fase 3""#, r#"get_var("n") == 2"#];
+        let plan: RunPlan = serde_json::from_value(json!({"frames": 5, "language": "en", "expect": expect})).unwrap();
+        let out = root.join("saida");
+        crate::auto::run(&root, plan, &out);
+        let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(rep["errors"], json!([]), "{:#}", rep["errors"]);
+        assert!(rep["expect"].as_array().unwrap().iter().all(|c| c["pass"] == true), "{:#}", rep["expect"]);
     }
 
     /// Salvar o script com o jogo rodando troca as funcoes e mantem o estado de cada objeto.

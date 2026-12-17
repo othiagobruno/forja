@@ -3,6 +3,7 @@ pub mod glb;
 pub mod bench;
 pub mod files;
 pub mod history;
+pub mod lang;
 pub mod live;
 pub mod merge;
 pub mod ops;
@@ -44,8 +45,14 @@ pub struct Project {
     /// Icone do app: PNG quadrado dentro do projeto (ideal 1024x1024), como images/icone.png
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
+    /// Idioma base do jogo (codigo de `idiomas/<codigo>.json`): vale quando falta uma traducao
+    /// ou quando o aparelho fala um idioma que o jogo nao tem.
+    #[serde(default = "pt", skip_serializing_if = "is_pt")]
+    pub main_language: String,
 }
 fn version() -> String { "0.1.0".into() }
+fn pt() -> String { "pt".into() }
+fn is_pt(s: &String) -> bool { s == "pt" }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
 #[serde(rename_all = "snake_case")]
@@ -660,10 +667,13 @@ pub struct RunPlan {
     pub track: Vec<String>,
     /// Expressoes de script que devem ser verdadeiras no fim, por exemplo get_var("score") >= 3
     pub expect: Vec<String>,
+    /// Idioma do jogo nesta execucao, como "en" (arquivo idiomas/en.json). Sem isto, usa o idioma base
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], screen: [390, 844], track: vec![], expect: vec![] }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, inputs: vec![], bot: None, until: None, screenshots: vec![], screen: [390, 844], track: vec![], expect: vec![], language: None }
     }
 }
 
