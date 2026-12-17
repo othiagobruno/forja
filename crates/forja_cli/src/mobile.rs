@@ -1,5 +1,5 @@
 //! Monta o app de iOS (simulador) e o APK de Android, com o projeto dentro.
-use forja_core::{Orientation, Project, ops, project};
+use forja_core::{Project, ops, project};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -137,7 +137,6 @@ fn assets(root: &Path, to: &Path) -> Result<Synced, String> {
     fs::copy(root.join("forja.json"), to.join("forja.json")).map_err(|e| e.to_string())?;
     Ok(total)
 }
-fn xml(s: &str) -> String { s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\'', "\\'") }
 
 pub fn build(root: &Path, t: Target) -> Result<Value, String> { build_with(root, t, &mut |_| {}) }
 
@@ -182,34 +181,12 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let icons = [("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.png", 180), ("AppIcon76x76@2x~ipad.png", 152)]
         .iter().all(|(n, s)| icon(root, p, *s, &app.join(n), f));
     let icons = if icons { "<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array></dict></dict>\n<key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string><string>AppIcon76x76</string></array></dict></dict>" } else { "" };
-    let o = match p.orientation { Orientation::Portrait => "<string>UIInterfaceOrientationPortrait</string>", Orientation::Landscape => "<string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string>" };
-    let name = xml(&p.name).replace("\\'", "'");
-    fs::write(app.join("Info.plist"), format!(r#"<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleExecutable</key><string>Game</string>
-<key>CFBundleIdentifier</key><string>{id}</string>
-<key>CFBundleName</key><string>{name}</string>
-<key>CFBundleDisplayName</key><string>{name}</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>{v}</string>
-<key>CFBundleVersion</key><string>{code}</string>
-{icons}
-<key>LSRequiresIPhoneOS</key><true/>
-<key>MinimumOSVersion</key><string>15.0</string>
-<key>CFBundleSupportedPlatforms</key><array><string>iPhoneSimulator</string></array>
-<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
-<key>UILaunchScreen</key><dict/>
-<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/>
-<key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>
-<key>UISceneConfigurationName</key><string>Default</string><key>UISceneDelegateClassName</key><string>ForjaSceneDelegate</string>
-</dict></array></dict></dict>
-<key>UIRequiresFullScreen</key><true/>
-<key>UIStatusBarHidden</key><true/>
-<key>CADisableMinimumFrameDurationOnPhone</key><true/>
-<key>UISupportedInterfaceOrientations</key><array>{o}</array>
-</dict></plist>
-"#, id = p.bundle_id, v = p.version, code = code(p))).map_err(|e| e.to_string())?;
+    // Tela de abertura: o logo vai solto no app (UILaunchScreen > UIImageName). A cor de fundo pede o
+    // catalogo de assets do projeto Xcode (fase 2).
+    let splash = p.splash.as_ref().and_then(|s| s.image.as_ref());
+    if let Some(img) = splash { fs::copy(root.join(img), app.join("forja_splash.png")).map_err(|e| e.to_string())?; } else { let _ = fs::remove_file(app.join("forja_splash.png")); }
+    fs::write(app.join("Info.plist"), crate::native::ios_plist(p, code(p), icons, "iPhoneSimulator", splash.map(|_| "forja_splash.png"))).map_err(|e| e.to_string())?;
+    crate::native::ios_localized(&app, p)?;
     f.stage("sign", "Assinando para o simulador", 0.95);
     exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app), "assinar para o simulador", f, (0.95, 0.99), "", 1)?;
     Ok(json!({"ok": true, "app": app, "bundle_id": p.bundle_id, "bytes": size(&app),
@@ -232,12 +209,17 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     let main = g.join("app/src/main");
     let icons = [("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)]
         .iter().all(|(d, s)| icon(root, p, *s, &main.join(format!("res/mipmap-{d}/ic_launcher.png")), f));
-    for file in [g.join("app/build.gradle"), main.join("AndroidManifest.xml"), main.join("res/values/strings.xml")] {
-        let s = fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-        let s = s.replace("__ID__", &p.bundle_id).replace("__VERSION_CODE__", &code(p).to_string()).replace("__VERSION__", &p.version).replace("__NAME__", &xml(&p.name))
-            .replace("__ICON__", if icons { "@mipmap/ic_launcher" } else { "@android:drawable/sym_def_app_icon" })
-            .replace("__ORIENTATION__", match p.orientation { Orientation::Portrait => "portrait", Orientation::Landscape => "sensorLandscape" });
-        fs::write(&file, s).map_err(|e| e.to_string())?;
+    // Manifesto, Gradle e recursos saem do forja.json (versoes, arquiteturas, permissoes, links,
+    // bibliotecas, nomes por idioma, tela de abertura): crates/forja_cli/src/native.rs.
+    let gradle_file = g.join("app/build.gradle");
+    let t = fs::read_to_string(&gradle_file).map_err(|e| format!("{}: {e}", gradle_file.display()))?;
+    fs::write(&gradle_file, crate::native::android_gradle(&t, p, code(p))).map_err(|e| e.to_string())?;
+    fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons)).map_err(|e| e.to_string())?;
+    crate::native::android_resources(root, p, &main.join("res"), icons)?;
+    // Saida de emergencia: native/android do projeto vai por cima do que o Forja gerou.
+    if root.join("native/android").is_dir() {
+        let n = sync(&root.join("native/android"), &g, false)?;
+        f.line(&format!("native/android: {} arquivos por cima do que o Forja gerou", n.copied + n.kept));
     }
     let a = assets(root, &main.join("assets"))?;
     f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
@@ -248,8 +230,16 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
         fs::create_dir_all(&dbg).map_err(|e| e.to_string())?;
         fs::write(dbg.join("AndroidManifest.xml"), DEBUG_MANIFEST).map_err(|e| e.to_string())?;
     }
+    // Cada arquitetura pede o alvo do Rust instalado; falta vira problema com o conserto, antes de compilar.
+    let installed = Command::new("rustup").args(["target", "list", "--installed"]).current_dir(engine()).output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
+    let missing: Vec<Value> = p.android.abis.iter().filter(|a| !installed.lines().any(|l| l.trim() == a.rust_target()))
+        .map(|a| json!({"id": "rust_target", "label": format!("Alvo do Rust para {}", a.android()), "detail": "nao instalado", "fix": format!("rustup target add {}", a.rust_target())})).collect();
+    if !missing.is_empty() && !installed.is_empty() { return Ok(json!({"ok": false, "stage": "environment", "issues": missing})); }
     f.stage("compile", "Compilando o jogo para Android (a primeira vez leva alguns minutos)", 0.10);
-    exec(Command::new("cargo").args(["ndk", "-t", "arm64-v8a", "-P", "26", "-o"]).arg(main.join("jniLibs"))
+    let mut ndk_cmd = Command::new("cargo");
+    ndk_cmd.arg("ndk");
+    for a in &p.android.abis { ndk_cmd.args(["-t", a.android()]); }
+    exec(ndk_cmd.args(["-P", &p.android.min_sdk.to_string(), "-o"]).arg(main.join("jniLibs"))
         .args(["build", "--release", "-p", "forja_player", "--lib"]).args(if release { &[][..] } else { &["--features", "dev"][..] }).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
         "compilar para Android", f, (0.10, 0.80), "Compiling ", crates())?;
     // O Gradle reaproveita o APK anterior e deixa buracos no arquivo (165 MB no disco com 88 MB de
@@ -267,14 +257,17 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     if release {
         let aab = g.join("app/build/outputs/bundle/release/app-release.aab");
         if !aab.is_file() { return Err("o Gradle terminou sem gerar o AAB".into()); }
-        return Ok(json!({"ok": true, "aab": aab, "bundle_id": p.bundle_id, "version_code": code(p), "bytes": size(&aab),
+        // Permissoes e arquiteturas no resultado: a Play pergunta o motivo de cada permissao sensivel.
+        return Ok(json!({"ok": true, "aab": aab, "bundle_id": p.bundle_id, "version_code": code(p), "bytes": size(&aab), "permissions": permissions(p), "abis": abis(p),
             "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."}));
     }
     let apk = g.join("app/build/outputs/apk/debug/app-debug.apk");
     if !apk.is_file() { return Err("o Gradle terminou sem gerar o APK".into()); }
-    Ok(json!({"ok": true, "apk": apk, "bundle_id": p.bundle_id, "bytes": size(&apk),
+    Ok(json!({"ok": true, "apk": apk, "bundle_id": p.bundle_id, "bytes": size(&apk), "permissions": permissions(p), "abis": abis(p),
         "next": format!("adb install -r '{}' && adb shell monkey -p {} 1", apk.display(), p.bundle_id)}))
 }
+fn permissions(p: &Project) -> Vec<String> { let mut v: Vec<String> = p.android.permissions.iter().map(|x| crate::native::permission(x)).collect(); v.sort(); v.dedup(); v }
+fn abis(p: &Project) -> Vec<&'static str> { p.android.abis.iter().map(|a| a.android()).collect() }
 /// So no APK de teste: o modo de desenvolvimento conversa com o editor por 127.0.0.1 (adb reverse).
 const DEBUG_MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">

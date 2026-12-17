@@ -88,7 +88,7 @@ struct CiSetup {
 }
 #[derive(Deserialize, JsonSchema)]
 struct ProjectSet {
-    /// Campos a mudar: name, bundle_id, version (como 1.2.3), orientation (portrait ou landscape), start_scene, icon (PNG quadrado dentro do projeto; null tira), main_language (idioma base, como pt)
+    /// Campos a mudar: name, bundle_id, version (como 1.2.3), orientation (portrait ou landscape), start_scene, icon (PNG quadrado dentro do projeto; null tira), main_language (idioma base, como pt), splash ({color, image}), names (nome por idioma), android e ios (ajustes nativos; veja guide('app'))
     changes: serde_json::Map<String, Value>,
 }
 #[derive(Deserialize, JsonSchema)]
@@ -172,7 +172,7 @@ impl Forja {
     #[tool(description = "Mostra configuracao, cenas e arquivos do projeto.", annotations(read_only_hint = true))]
     async fn project_info(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("project_info", a.project, api::info) }
 
-    #[tool(description = "Muda as configuracoes do app (nome, id do pacote, versao, orientacao, cena inicial, icone, idioma base). Confere tudo antes e nao grava nada se algum campo ficar invalido; devolve o problema e o conserto por campo.")]
+    #[tool(description = "Muda as configuracoes do app (nome e nome por idioma, id do pacote, versao, orientacao, cena inicial, icone, idioma base, tela de abertura e ajustes nativos android e ios). Leia guide(app) antes. Confere tudo antes e nao grava nada se algum campo ficar invalido; devolve o problema e o conserto por campo.")]
     async fn project_update(&self, Parameters(a): Parameters<At<ProjectSet>>) -> CallToolResult { self.on("project_update", a.project, |r| project::set(r, &a.args.changes)) }
 
     #[tool(description = "Le uma cena: resumo, ou objetos completos quando recebe ids.", annotations(read_only_hint = true))]

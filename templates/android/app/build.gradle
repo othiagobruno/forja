@@ -5,11 +5,11 @@ android {
     compileSdk 36
     defaultConfig {
         applicationId "__ID__"
-        minSdk 26
-        targetSdk 36
+        minSdk __MIN_SDK__
+        targetSdk __TARGET_SDK__
         versionCode __VERSION_CODE__
         versionName "__VERSION__"
-        ndk { abiFilters 'arm64-v8a' }
+        ndk { abiFilters __ABIS__ }
     }
     // Chave de envio da Play: o Forja passa caminho e senhas so pelo ambiente (forja signing), nunca no projeto.
     signingConfigs {
@@ -36,4 +36,6 @@ android {
 dependencies {
     implementation libs.appcompat
     implementation libs.games.activity
+    // Bibliotecas do forja.json (android.dependencies)
+    __DEPENDENCIES__
 }

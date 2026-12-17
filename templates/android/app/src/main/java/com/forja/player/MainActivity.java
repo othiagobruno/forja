@@ -1,12 +1,23 @@
 package com.forja.player;
 
+import android.os.Bundle;
 import android.view.View;
+import android.view.WindowManager;
 
 import com.google.androidgamesdk.GameActivity;
 
 public class MainActivity extends GameActivity {
     static {
         System.loadLibrary("forja_player");
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // forja.json android.keep_screen_on (res/values/bools.xml gerado pelo Forja)
+        if (getResources().getBoolean(R.bool.forja_keep_screen_on)) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
     }
 
     @Override

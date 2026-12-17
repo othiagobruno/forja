@@ -7,6 +7,7 @@ pub mod history;
 pub mod lang;
 pub mod live;
 pub mod merge;
+pub mod native;
 pub mod ops;
 pub mod particles;
 pub mod project;
@@ -56,6 +57,18 @@ pub struct Project {
     /// ou quando o aparelho fala um idioma que o jogo nao tem.
     #[serde(default = "pt", skip_serializing_if = "is_pt")]
     pub main_language: String,
+    /// Tela de abertura (cor de fundo e logo), entre tocar no icone e o primeiro quadro
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub splash: Option<native::Splash>,
+    /// Nome do app em outros idiomas (codigo do idioma -> nome). Sem o idioma do aparelho, vale `name`
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub names: std::collections::BTreeMap<String, String>,
+    /// Ajustes do app de Android (versao minima, permissoes, bibliotecas, links...)
+    #[serde(default, skip_serializing_if = "native::Android::is_default")]
+    pub android: native::Android,
+    /// Ajustes do app de iPhone (versao minima, aparelhos, permissoes, Info.plist...)
+    #[serde(default, skip_serializing_if = "native::Ios::is_default")]
+    pub ios: native::Ios,
 }
 fn version() -> String { "0.1.0".into() }
 fn pt() -> String { "pt".into() }

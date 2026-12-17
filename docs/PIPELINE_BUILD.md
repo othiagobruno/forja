@@ -11,7 +11,8 @@ abertura definidos de um jeito só, e com tudo isso em skills prontas para a IA 
 | Configuração do app | tudo no `forja.json` do jogo: nome, id, versão, ícone, orientação, cena inicial | pronto |
 | Versão e número de build | `version` "1.2.3" gera o número de build 1002003 sozinho | pronto |
 | Ícones | um PNG quadrado de 1024 gera todos os tamanhos | pronto |
-| Tela de abertura (splash) | campo `splash` com cor e imagem | proposta (§6) |
+| Tela de abertura (splash) | campo `splash` com cor e imagem | pronto em código (§6) |
+| Ajustes nativos | nome por idioma, blocos `android` e `ios`, pasta `native/` | pronto em código (§7) |
 | Assinatura Android | chave de envio fora do projeto; no CI, por segredos | pronto |
 | Pipeline | `forja ci github` ou `forja ci codemagic` escreve o arquivo no projeto | pronto, ainda não rodado num serviço |
 | Skills para a IA | `skills/` no repositório e tópicos `app`, `build` e `ci` no manual do MCP | pronto |
@@ -72,25 +73,103 @@ ou pela IA (ferramenta `project_update`). Campo inválido não é gravado e vem 
 - Sem `icon`, o jogo sai com a bigorna do Forja (`assets/icon-mobile.png`).
 - Ícone adaptativo do Android (frente e fundo separados) fica para a fase 2.
 
-## 6. Tela de abertura (splash), proposta
+## 6. Tela de abertura (splash)
 
-O que aparece entre tocar no ícone e o primeiro quadro do jogo (hoje, uma tela preta de 1 a 2 s).
+O que aparece entre tocar no ícone e o primeiro quadro do jogo (sem ela, uma tela preta de 1 a 2 s).
 
 ```json
 "splash": { "color": "#101113", "image": "images/logo.png" }
 ```
 
-- **`color`**: fundo da tela inteira. Padrão: a cor de fundo da primeira cena.
-- **`image`** (opcional): logo no centro, PNG com transparência, ideal 512x512. Sem imagem, usa o ícone.
-- **Android:** a partir do Android 12, pela tela de abertura do próprio sistema (`windowSplashScreenBackground`
-  e ícone central). Nos anteriores, pelo fundo da janela do jogo (cor com a imagem no meio).
-- **iPhone:** `UILaunchScreen` no Info.plist, com a cor e a imagem.
-- Fica até o primeiro quadro do jogo. Uma abertura animada ou com logo do estúdio é uma cena do próprio jogo
-  (`start_scene`), feita com scripts.
-- **Por que ainda é proposta:** muda o modelo do Android e o Info.plist, e isso só pode ser conferido rodando
-  no emulador e no simulador, o que está parado por decisão do usuário. Entra quando o celular voltar.
+- **`color`** (obrigatório): fundo da tela inteira, `#rrggbb`.
+- **`image`** (opcional): logo no centro, PNG com transparência dentro do projeto, ideal 512x512. Sem
+  imagem, usa o ícone.
+- **Android:** a cor e o logo viram o fundo da janela do jogo (todas as versões) e, a partir do Android 12,
+  a tela de abertura do próprio sistema (`windowSplashScreenBackground` e ícone central).
+- **iPhone:** o logo vai no `UILaunchScreen` do Info.plist. A cor de fundo no iPhone pede o catálogo de
+  assets do projeto Xcode e entra na fase 2.
+- Fica até o primeiro quadro do jogo. Uma abertura animada ou com o logo do estúdio é uma cena do próprio
+  jogo (`start_scene`), feita com scripts (`load_scene` para seguir).
 
-## 7. Assinatura
+## 7. Ajustes nativos (para apps grandes)
+
+Três camadas, da mais segura para a mais livre. A IA e o editor usam só as duas primeiras.
+
+### 7.1 Nome por idioma
+```json
+"names": { "en": "Coin Island", "es": "Isla de Monedas", "pt-BR": "Ilha das Moedas" }
+```
+O celular mostra o nome no idioma dele; sem o idioma, vale `name`. Android: `values-<idioma>/strings.xml`.
+iPhone: `<idioma>.lproj/InfoPlist.strings` e `CFBundleLocalizations`.
+
+### 7.2 Bloco `android`
+```json
+"android": {
+  "min_sdk": 26, "target_sdk": 36,
+  "abis": ["arm64_v8a", "armeabi_v7a", "x86_64"],
+  "permissions": ["VIBRATE", "POST_NOTIFICATIONS", "com.google.android.gms.permission.AD_ID"],
+  "features": [{ "name": "android.hardware.camera", "required": false }],
+  "meta_data": { "com.google.android.gms.ads.APPLICATION_ID": "ca-app-pub-...~..." },
+  "deep_links": [{ "scheme": "https", "host": "meujogo.com", "path_prefix": "/convite", "auto_verify": true }],
+  "dependencies": ["com.google.android.play:review:2.0.2"],
+  "keep_screen_on": true, "allow_backup": false, "large_heap": false
+}
+```
+| Campo | Padrão | Para quê | Regra |
+|---|---|---|---|
+| `min_sdk` | 26 (Android 8) | celular mais antigo aceito | 26 até o `target_sdk` |
+| `target_sdk` | 36 | API alvo (a Play exige recente) | 34 a 36 |
+| `abis` | `arm64_v8a` | processadores: `armeabi_v7a` (32 bits antigos), `x86_64` (emuladores, Chromebook) | cada uma aumenta o app e o build; o alvo do Rust precisa estar instalado (o build diz o comando) |
+| `permissions` | nenhuma | nome curto (`VIBRATE`) ou completo | repetidas saem uma vez; o resultado do build lista todas, porque a Play pergunta o motivo das sensíveis |
+| `features` | nenhuma | hardware usado; `required: false` deixa instalar sem ele | nome do Android |
+| `meta_data` | nenhuma | chaves de SDKs no `application` | nome com pontos |
+| `deep_links` | nenhum | links que abrem o jogo | `auto_verify` só com `https` e `host` (o site precisa do `assetlinks.json`) |
+| `dependencies` | nenhuma | bibliotecas do Gradle | `grupo:nome:versao` |
+| `keep_screen_on` | true | tela não apaga durante o jogo | |
+| `allow_backup` | false | backup dos dados no Google Drive | |
+| `large_heap` | false | mais memória para jogos grandes | |
+
+### 7.3 Bloco `ios`
+```json
+"ios": {
+  "min_ios": "15.0", "devices": ["iphone", "ipad"], "status_bar_hidden": true,
+  "usage": { "camera": "Para tirar a foto do seu personagem", "tracking": "Para mostrar anúncios do seu interesse" },
+  "url_schemes": ["meujogo"], "background_modes": ["audio"], "encryption_exempt": true,
+  "info_plist": { "GADApplicationIdentifier": "ca-app-pub-...~...", "SKAdNetworkItems": [{ "SKAdNetworkIdentifier": "cstr6suwn9.skadnetwork" }] }
+}
+```
+| Campo | Padrão | Para quê | Regra |
+|---|---|---|---|
+| `min_ios` | 15.0 | iOS mais antigo aceito | 15.0 ou mais |
+| `devices` | iphone e ipad | aparelhos | pelo menos um |
+| `status_bar_hidden` | true | esconde a barra de cima | |
+| `usage` | nenhum | motivo de cada permissão (vira `NS...UsageDescription`) | chaves: camera, microphone, photos, photos_add, location, tracking, contacts, bluetooth, motion, face_id, calendars, speech; motivo claro (a Apple recusa vago) |
+| `url_schemes` | nenhum | `meujogo://` abre o jogo | minúsculas |
+| `background_modes` | nenhum | audio, fetch, remote-notification, processing, location | |
+| `encryption_exempt` | true | só criptografia do sistema (HTTPS): evita a pergunta de exportação | |
+| `info_plist` | nenhuma | qualquer outra chave (SDKs, `SKAdNetworkItems`...) em JSON | não troca chave que outro campo controla (id, versão, ícone, `usage`...) |
+
+Links universais (`associated_domains`) e outras permissões especiais da Apple são "entitlements" da
+assinatura e entram com o projeto Xcode da fase 2.
+
+### 7.4 Pasta `native/` (saída de emergência)
+- `native/android/` vai **por cima** do projeto Android gerado, a cada build: o mesmo caminho de
+  `.forja/android/` (por exemplo `native/android/app/src/main/res/xml/network_security_config.xml` ou um
+  `native/android/app/src/main/java/...` próprio). O registro do build diz quantos arquivos entraram.
+- Trocar um arquivo que o Forja gera (manifesto, `build.gradle`) pela pasta `native/` desliga os campos
+  acima para aquele arquivo: só quando não há outro jeito.
+- O iPhone usa `info_plist`; uma pasta `native/ios/` entra com o projeto Xcode da fase 2.
+- Nada de chave, senha ou `google-services.json` com segredo nessa pasta se o repositório for público.
+
+### 7.5 Como o Forja aplica
+- Tudo é validado no `forja project --set`, na ferramenta `project_update` e antes de cada build: campo
+  inválido não é gravado e vem com o conserto.
+- O manifesto, o `build.gradle`, os recursos e o Info.plist são gerados de novo a cada build. Mexer em
+  `.forja/` à mão não adianta: some no próximo build.
+- **Provado só em teste:** os arquivos gerados passam no `xmllint` e no `plutil`. O app com esses ajustes
+  ainda não rodou em emulador nem simulador (decisão do usuário: nada de celular por enquanto).
+
+## 8. Assinatura
 
 ### Android
 - **No computador:** `forja signing --keystore ~/ChavesAndroid/jogo-upload.jks --alias upload` registra só o
@@ -106,7 +185,7 @@ O que aparece entre tocar no ícone e o primeiro quadro do jogo (hoje, uma tela 
 Time da Apple, certificado e perfil de distribuição, mais o projeto Xcode para aparelho. No Codemagic, a
 assinatura automática da Apple (chave da API do App Store Connect). Parado por decisão do usuário.
 
-## 8. Pipeline no GitHub Actions ou no Codemagic
+## 9. Pipeline no GitHub Actions ou no Codemagic
 
 ```
 forja ci github        -> .github/workflows/forja.yml
@@ -141,14 +220,14 @@ O que o pipeline faz, nos dois serviços:
   segredo `FORJA_ENGINE_TOKEN` com leitura do repositório. Quando ele ficar público, o segredo some.
 - **Primeiro build:** compila o motor inteiro (20 a 40 min). Com o cache, os próximos levam uns 10 min.
 
-## 9. Publicar nas lojas
+## 10. Publicar nas lojas
 
 - O pipeline **só gera**. Quem envia o `.aab` é o dono do jogo: o primeiro de cada app sempre à mão, no Play
   Console (teste interno).
 - **Fase 2, com aprovação:** envio automático para o teste interno da Play (conta de serviço do Google, bloco
   `publishing` comentado no `codemagic.yaml`) e para o TestFlight.
 
-## 10. Skills e MCP
+## 11. Skills e MCP
 
 - `skills/forja-app/SKILL.md`: configurar o app (nome, id, versão, ícone, orientação, tela de abertura).
 - `skills/forja-build/SKILL.md`: gerar o app de teste e o da loja, assinatura e o que fazer quando falha.
@@ -156,9 +235,11 @@ O que o pipeline faz, nos dois serviços:
 - No MCP, o manual (`guide`) ganha os tópicos `app`, `build` e `ci` com o mesmo texto das skills, e a
   ferramenta `ci_setup` escreve o pipeline no projeto.
 
-## 11. O que ainda não foi provado
+## 12. O que ainda não foi provado
 
 - Nenhum pipeline rodou num serviço de verdade: isso exige um repositório do jogo no GitHub ou no Codemagic
   e os segredos do dono. Os arquivos foram conferidos como YAML válido, e o `forja ci` tem teste.
 - Build de celular não foi rodado depois destas mudanças (decisão do usuário: nada de celular por enquanto).
   A assinatura por variáveis tem teste próprio.
+- Os ajustes nativos (§6 e §7) geram arquivos conferidos por `xmllint` e `plutil` nos testes, mas o app
+  com eles ainda não abriu em emulador nem simulador.

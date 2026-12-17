@@ -6,6 +6,7 @@ mod doctor;
 mod files;
 mod mcp;
 mod mobile;
+mod native;
 mod project;
 mod signing;
 use clap::{Parser, Subcommand};
