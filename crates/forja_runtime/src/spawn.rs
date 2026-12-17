@@ -78,9 +78,15 @@ fn collider(shape: Shape, s: V3) -> avian3d::prelude::Collider {
         Shape::Torus => C::cylinder(s[0] / 2.0, s[1]),
     }
 }
-/// Forma e tamanho efetivos do collider.
+/// O modelo que da a forma do collider, quando nenhuma forma foi escolhida.
+fn collider_model(c: &Components) -> Option<(&str, Fit)> {
+    let (k, m) = (c.collider.as_ref()?, c.model.as_ref()?);
+    (k.shape.is_none() && (c.mesh.is_none() || k.fit.is_some())).then(|| (m.path.as_str(), k.fit.unwrap_or(Fit::Hull)))
+}
+/// Forma e tamanho efetivos do collider. None tambem quando a forma vem do modelo.
 pub fn collider_shape(c: &Components) -> Option<(Shape, V3)> {
     let k = c.collider.as_ref()?;
+    if collider_model(c).is_some() { return None; }
     let m = c.mesh.as_ref();
     Some((k.shape.or(m.map(|m| m.shape))?, k.size.or(m.map(|m| m.size)).unwrap_or([1.0; 3])))
 }
@@ -89,6 +95,7 @@ pub fn clear(world: &mut World) {
     let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<fx::Particle>, With<fx::OneShot>, With<joint::Pin>)>>().iter(world).collect();
     for e in all { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
     world.resource_mut::<Index>().0.clear();
+    hull::clear(world);
     script::reset(world);
 }
 
@@ -208,10 +215,13 @@ pub fn object(world: &mut World, o: GameObject) {
         }
         if let Some(t) = &k.follow { w.insert(fx::Follow { target: t.clone(), speed: k.follow_speed, offset: None }); }
     }
-    if let Some((shape, size)) = collider_shape(&c) {
-        let k = c.collider.as_ref().unwrap();
+    let shape = match collider_model(&c) {
+        Some((path, fit)) => hull::collider(world, path, fit),
+        None => collider_shape(&c).map(|(shape, size)| collider(shape, size)),
+    };
+    if let (Some(shape), Some(k)) = (shape, &c.collider) {
         let mut w = world.entity_mut(e);
-        w.insert((collider(shape, size), Friction::new(k.friction), Restitution::new(k.bounce), CollisionEventsEnabled));
+        w.insert((shape, Friction::new(k.friction), Restitution::new(k.bounce), CollisionEventsEnabled));
         if k.sensor { w.insert(Sensor); }
         // Com script, o objeto costuma ser movido todo quadro: cinematico custa menos que mover um estatico.
         if c.rigidbody.is_none() { w.insert(if c.script.is_some() { RigidBody::Kinematic } else { RigidBody::Static }); }

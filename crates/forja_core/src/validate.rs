@@ -58,8 +58,12 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         if o.scale.iter().any(|v| *v <= 0.0) { add("error", "bad_scale", id, "scale precisa ser maior que 0".into(), "use valores positivos"); }
         let sizes = [c.mesh.as_ref().map(|m| m.size), c.collider.as_ref().and_then(|m| m.size)];
         if sizes.into_iter().flatten().flatten().any(|v| v <= 0.0) { add("error", "bad_size", id, "size precisa ser maior que 0".into(), "use valores positivos"); }
-        if let Some(col) = &c.collider && col.shape.is_none() && c.mesh.is_none() {
-            add("error", "collider_without_shape", id, "collider sem shape e sem mesh".into(), "defina collider.shape e collider.size");
+        if let Some(col) = &c.collider {
+            if col.shape.is_none() && c.mesh.is_none() && c.model.is_none() { add("error", "collider_without_shape", id, "collider sem shape, mesh ou model".into(), "defina collider.shape e collider.size"); }
+            if col.fit.is_some() && c.model.is_none() { add("warning", "fit_without_model", id, "collider.fit so vale com model".into(), "remova fit"); }
+            if col.fit == Some(Fit::Exact) && c.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Dynamic) {
+                add("error", "exact_dynamic", id, "collider exact nao funciona em corpo dynamic".into(), "use \"fit\": \"hull\" ou uma shape simples");
+            }
         }
         if let Some(b) = &c.rigidbody {
             if b.mass <= 0.0 { add("error", "bad_mass", id, "mass precisa ser maior que 0".into(), "use um valor positivo"); }
@@ -147,6 +151,14 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn model_collider_problems_are_explained() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        ops::upsert(&mut s, &[json!({"id":"a","components":{"collider":{"fit":"hull"}}}), json!({"id":"b","components":{"model":{"path":"m.glb"},"collider":{"fit":"exact"},"rigidbody":{"kind":"dynamic"}}})]).unwrap();
+        let found: Vec<_> = validate(Path::new("/"), &s).into_iter().map(|i| (i.code, i.object)).collect();
+        for (c, o) in [("collider_without_shape", "a"), ("fit_without_model", "a"), ("exact_dynamic", "b")] { assert!(found.contains(&(c, o.into())), "{c}: {found:?}"); }
+        assert!(!found.contains(&("collider_without_shape", "b".into())));
+    }
     #[test]
     fn joint_problems_are_explained() {
         let mut s = Scene { settings: Default::default(), objects: vec![] };

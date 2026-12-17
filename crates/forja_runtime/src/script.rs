@@ -270,18 +270,26 @@ fn contacts(mut r: MessageReader<CollisionStart>, mut c: ResMut<Contacts>) {
     c.0.extend(r.read().map(|e| (e.body1.unwrap_or(e.collider1), e.body2.unwrap_or(e.collider2))));
 }
 
-fn ground(q: Query<(Entity, &Obj, &Transform, Option<&vehicle::Vehicle>), With<RigidBody>>, space: SpatialQuery, sensors: Query<(), With<Sensor>>, sc: Res<Scripts>) {
-    for (e, o, t, car) in &q {
+type Feet<'a> = (Entity, &'a Obj, &'a Transform, Option<&'a vehicle::Vehicle>, Option<&'a ColliderAabb>);
+fn ground(q: Query<Feet, With<RigidBody>>, space: SpatialQuery, sensors: Query<(), With<Sensor>>, sc: Res<Scripts>) {
+    for (e, o, t, car, aabb) in &q {
         let c = &o.def.components;
         if c.script.is_none() { continue; }
-        let Some((shape, size)) = spawn::collider_shape(c) else { continue };
-        let half = if shape == core::Shape::Sphere { size[0] } else { size[1] } * t.scale.y / 2.0;
+        // Meio, meia altura e raio do pe. Forma tirada do modelo: vale a caixa em volta dela.
+        let (mid, half, r) = match (spawn::collider_shape(c), aabb) {
+            (Some((shape, size)), _) => {
+                let ball = shape == core::Shape::Sphere;
+                (t.translation, if ball { size[0] } else { size[1] } * t.scale.y / 2.0, if ball { size[0] } else { size[0].min(size[2]) } * t.scale.x.min(t.scale.z) / 2.0)
+            }
+            (None, Some(b)) => { let h = (b.max - b.min) / 2.0; ((b.min + b.max) / 2.0, h.y, h.x.min(h.z)) }
+            _ => continue,
+        };
         // Centro e quatro pontos em volta: na beirada da plataforma o centro ja esta no ar, mas o pe ainda apoia.
-        let r = if shape == core::Shape::Sphere { size[0] } else { size[0].min(size[2]) } * t.scale.x.min(t.scale.z) / 2.0 * 0.7;
+        let r = r * 0.7;
         let filter = SpatialQueryFilter::from_excluded_entities([e]);
         let hit = if let Some(car) = car { car.contacts > 0 } else {
             [Vec3::ZERO, Vec3::X * r, Vec3::NEG_X * r, Vec3::Z * r, Vec3::NEG_Z * r].into_iter()
-                .any(|o| space.cast_ray_predicate(t.translation + o, Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some())
+                .any(|o| space.cast_ray_predicate(mid + o, Dir3::NEG_Y, half + 0.12, true, &filter, &|x| !sensors.contains(x)).is_some())
         };
         if let Some(s) = sc.shared.lock().unwrap().objs.get_mut(&o.def.id) { s.grounded = hit; }
     }

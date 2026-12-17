@@ -22,7 +22,7 @@ fn label(f: &str) -> &str {
         "path" => "Arquivo", "animation" => "Animação", "image" => "Imagem", "width" => "Largura", "height" => "Altura", "kind" => "Tipo", "intensity" => "Intensidade",
         "range" => "Alcance", "angle" => "Abertura", "shadows" => "Sombras", "fov" => "Campo de visão", "orthographic" => "Visão 2D (altura)", "follow" => "Seguir", "follow_speed" => "Rapidez ao seguir",
         "mass" => "Massa", "gravity_scale" => "Gravidade", "linear_damping" => "Freio ao andar", "angular_damping" => "Freio ao girar", "lock_rotation" => "Não girar", "lock_2d" => "Só em 2D",
-        "sensor" => "Só detectar", "friction" => "Atrito", "bounce" => "Quique", "params" => "Parâmetros", "volume" => "Volume", "looped" => "Repetir", "rate" => "Partículas por segundo",
+        "sensor" => "Só detectar", "fit" => "Seguir o modelo", "friction" => "Atrito", "bounce" => "Quique", "params" => "Parâmetros", "volume" => "Volume", "looped" => "Repetir", "rate" => "Partículas por segundo",
         "lifetime" => "Duração", "speed" => "Velocidade", "spread" => "Abertura", "direction" => "Direção", "gravity" => "Gravidade", "size_end" => "Tamanho final",
         "text" => "Texto", "anchor" => "Canto da tela", "offset" => "Deslocamento", "action" => "Nome da ação", "label" => "Texto do botão", "key" => "Tecla no computador", "value" => "Valor",
         "sky_color" => "Cor do céu", "ambient_color" => "Cor da luz ambiente", "ambient_brightness" => "Força da luz ambiente", "wheels" => "Rodas", "wheel_radius" => "Raio da roda", "engine_force" => "Força do motor", "brake_force" => "Força do freio", "max_speed" => "Velocidade máxima", "max_steer" => "Giro do volante",
@@ -33,7 +33,7 @@ fn label(f: &str) -> &str {
 fn option(o: &str) -> &str {
     match o {
         "box" => "Caixa", "sphere" => "Esfera", "capsule" => "Cápsula", "cylinder" => "Cilindro", "cone" => "Cone", "plane" => "Plano", "torus" => "Anel",
-        "fixed" => "Colado", "hinge" => "Dobradiça", "slider" => "Trilho", "rope" => "Corda", "spring" => "Mola", "directional" => "Sol", "point" => "Lâmpada", "spot" => "Holofote", "dynamic" => "Cai e colide", "static" => "Parado", "kinematic" => "Movido por script",
+        "hull" => "Contorno simples", "exact" => "Cada detalhe", "fixed" => "Colado", "hinge" => "Dobradiça", "slider" => "Trilho", "rope" => "Corda", "spring" => "Mola", "directional" => "Sol", "point" => "Lâmpada", "spot" => "Holofote", "dynamic" => "Cai e colide", "static" => "Parado", "kinematic" => "Movido por script",
         "top_left" => "Cima, esquerda", "top" => "Cima", "top_right" => "Cima, direita", "left" => "Esquerda", "center" => "Centro", "right" => "Direita",
         "bottom_left" => "Baixo, esquerda", "bottom" => "Baixo", "bottom_right" => "Baixo, direita", _ => o,
     }

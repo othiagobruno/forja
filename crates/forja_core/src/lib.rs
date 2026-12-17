@@ -252,14 +252,22 @@ pub struct Rigidbody {
     pub lock_2d: bool,
 }
 
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Fit { Hull, Exact }
+
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Collider {
-    /// Sem este campo, usa a forma e o tamanho do mesh
+    /// Sem este campo, usa a forma e o tamanho do mesh, ou o contorno do model
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<Shape>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<V3>,
+    /// Como seguir o model: hull (padrao; contorno sem buracos, leve) ou exact (cada triangulo; so para o que nao e dynamic).
+    /// Personagem animado: prefira shape capsule
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fit: Option<Fit>,
     /// true = detecta o contato sem bloquear (moeda, linha de chegada)
     #[serde(default)]
     pub sensor: bool,
