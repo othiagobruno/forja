@@ -1,0 +1,11 @@
+{
+  "names": {
+    "pt": "Plástico",
+    "en": "Plastic"
+  },
+  "material": {
+    "color": "#e84a4a",
+    "metallic": 0,
+    "roughness": 0.4
+  }
+}

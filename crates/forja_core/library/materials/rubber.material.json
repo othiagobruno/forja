@@ -1,0 +1,11 @@
+{
+  "names": {
+    "pt": "Borracha",
+    "en": "Rubber"
+  },
+  "material": {
+    "color": "#222222",
+    "metallic": 0,
+    "roughness": 0.95
+  }
+}

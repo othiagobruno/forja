@@ -15,6 +15,7 @@ pub struct Issue {
 pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     let mut out = vec![];
     let mut add = |level, code, object: &str, message: String, fix: &str| out.push(Issue { level, code, object: object.into(), message, fix: fix.into() });
+    let mut known_materials: Option<Vec<crate::material_lib::Entry>> = None;
     let parents: HashMap<&str, Option<&str>> = scene.objects.iter().map(|o| (o.id.as_str(), o.parent.as_deref())).collect();
     let by_id: HashMap<&str, &GameObject> = scene.objects.iter().rev().map(|o| (o.id.as_str(), o)).collect();
     // Muitos objetos dividem os mesmos arquivos: cada um e conferido uma vez so.
@@ -38,6 +39,11 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             steps += 1;
             if p == id || steps > scene.objects.len() { add("error", "parent_cycle", id, "o objeto e pai de si mesmo".into(), "corrija parent"); break; }
             cur = parents.get(p).copied().flatten();
+        }
+        if let Some(name) = c.mesh.as_ref().and_then(|m| m.material.as_deref()) && !known_materials.get_or_insert_with(|| crate::material_lib::list(root)).iter()
+            .any(|e| e.name == name) {
+            let hint = crate::material_lib::closest(root, name).map(|n| format!("; quis dizer '{n}'?")).unwrap_or_default();
+            add("warning", "unknown_material", id, format!("material '{name}' nao existe{hint}"), "use um nome de material_list (a etiqueta nao muda os valores do mesh)");
         }
         let files = [c.model.as_ref().map(|m| &m.path), c.sprite.as_ref().map(|m| &m.image), c.tilemap.as_ref().map(|m| &m.image), c.mesh.as_ref().and_then(|m| m.texture.as_ref()),
             c.script.as_ref().map(|m| &m.path), c.audio.as_ref().map(|m| &m.path)];

@@ -1,0 +1,13 @@
+{
+  "names": {
+    "pt": "Concreto",
+    "en": "Concrete"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 0,
+    "roughness": 0.9,
+    "texture": "images/materiais/concrete.png",
+    "texture_tile": 2
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "names": {
+    "pt": "Cobre",
+    "en": "Copper"
+  },
+  "material": {
+    "color": "#d98c5f",
+    "metallic": 1,
+    "roughness": 0.35
+  }
+}

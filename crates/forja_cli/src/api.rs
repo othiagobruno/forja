@@ -97,7 +97,13 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
     let before = if exists { Some(ops::load_scene(root, &e.scene)?) } else { None };
     let mut s = before.clone().unwrap_or(Scene { settings: Default::default(), objects: vec![] });
     let removed = if e.remove.is_empty() { vec![] } else { ops::remove(&mut s, &e.remove)? };
-    let (created, changed) = ops::upsert(&mut s, &e.upsert.into_iter().map(Value::Object).collect::<Vec<_>>())?;
+    // Nome de material ("mesh": {"material": "brick"}, "materials": {"*": "gold"}) vira valores; copia o preset
+    // e a textura da biblioteca para o projeto so quando falta.
+    let mut patches: Vec<Value> = e.upsert.into_iter().map(Value::Object).collect();
+    let mut installed = vec![];
+    material_lib::check_names(root, &patches)?;
+    for p in &mut patches { installed.extend(material_lib::expand(root, p, &|n| material_lib::library_texture(n).map(<[u8]>::to_vec))?); }
+    let (created, changed) = ops::upsert(&mut s, &patches)?;
     if let Some(p) = e.settings {
         let mut v = json!(s.settings);
         ops::merge(&mut v, &Value::Object(p));
@@ -114,6 +120,7 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
         None => {}
     }
     let mut out = json!({"created": created, "changed": changed, "removed": removed, "issues": validate(root, &s)});
+    if !installed.is_empty() { out["files_added"] = json!(installed); }
     record(root, by, change, &mut out);
     Ok(out)
 }
@@ -140,6 +147,14 @@ pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
 }
 
 /// Idiomas do jogo: chaves de cada um, o que falta traduzir e as chaves usadas que nao existem.
+/// Materiais prontos: os do projeto (materials/) e os da biblioteca, com o nome na tela e os valores.
+pub fn materials(root: &Path) -> Res {
+    ops::load_project(root)?;
+    let (_, errors) = material_lib::read_project(root);
+    Ok(json!({"materials": material_lib::list(root), "errors": errors,
+        "how": "aplique com scene_edit: \"mesh\": {\"material\": \"brick\"} numa forma, ou \"materials\": {\"*\": \"gold\"} (ou o nome de uma parte) num modelo. Copia o preset e a textura para o projeto so na primeira vez; materials/<nome>.material.json do projeto pode ser editado e vale para o jogo."}))
+}
+
 pub fn languages(root: &Path) -> Res {
     let p = ops::load_project(root)?;
     let langs = lang::Langs::load(root, &p.main_language);

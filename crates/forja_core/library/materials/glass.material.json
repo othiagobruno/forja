@@ -1,0 +1,11 @@
+{
+  "names": {
+    "pt": "Vidro",
+    "en": "Glass"
+  },
+  "material": {
+    "color": "#cfe8ff59",
+    "metallic": 0,
+    "roughness": 0.05
+  }
+}

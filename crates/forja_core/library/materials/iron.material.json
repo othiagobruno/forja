@@ -1,0 +1,11 @@
+{
+  "names": {
+    "pt": "Ferro",
+    "en": "Iron"
+  },
+  "material": {
+    "color": "#8a8a8a",
+    "metallic": 1,
+    "roughness": 0.55
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "names": {
+    "pt": "Terra",
+    "en": "Dirt"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 0,
+    "roughness": 0.95,
+    "texture": "images/materiais/dirt.png",
+    "texture_tile": 2
+  }
+}

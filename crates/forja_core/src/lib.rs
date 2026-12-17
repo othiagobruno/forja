@@ -8,6 +8,7 @@ pub mod lang;
 pub mod live;
 pub mod merge;
 pub mod native;
+pub mod material_lib;
 pub mod services;
 pub mod ops;
 pub mod material;
@@ -249,6 +250,10 @@ pub struct Mesh {
     /// Metros por repeticao da textura: chao de 20 m com 2 repete a imagem 10 x 10 vezes. 0 = estica a imagem no objeto
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub texture_tile: f32,
+    /// Material pronto aplicado (materials/<nome>.material.json ou a biblioteca). So etiqueta: os valores estao
+    /// nos campos acima, e mexer neles depois deixa o objeto "Personalizado"
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub material: Option<String>,
 }
 fn rough() -> f32 { 0.7 }
 

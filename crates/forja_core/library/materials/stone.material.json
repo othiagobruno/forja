@@ -1,0 +1,13 @@
+{
+  "names": {
+    "pt": "Pedra",
+    "en": "Stone"
+  },
+  "material": {
+    "color": "#ffffff",
+    "metallic": 0,
+    "roughness": 0.8,
+    "texture": "images/materiais/stone.png",
+    "texture_tile": 2
+  }
+}

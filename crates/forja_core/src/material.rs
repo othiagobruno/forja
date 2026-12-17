@@ -37,6 +37,9 @@ pub struct MaterialSpec {
     /// Imagem do projeto (images/...) no lugar da textura de cor
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub texture: Option<String>,
+    /// Metros por repeticao da textura (chao de 20 m com 2 repete 10 x 10 vezes). 0 = estica
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub texture_tile: Option<f32>,
     /// true = sem luz nem sombra (so a cor)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlit: Option<bool>,
@@ -47,7 +50,7 @@ impl MaterialSpec {
     /// `other` por cima deste: so os campos preenchidos de `other` trocam.
     pub fn layered(&self, other: &MaterialSpec) -> MaterialSpec {
         macro_rules! pick { ($($f:ident),*) => { MaterialSpec { $($f: other.$f.clone().or_else(|| self.$f.clone()),)* } } }
-        pick!(color, metallic, roughness, clearcoat, clearcoat_roughness, emissive, emissive_color, opacity, texture, unlit)
+        pick!(color, metallic, roughness, clearcoat, clearcoat_roughness, emissive, emissive_color, opacity, texture, texture_tile, unlit)
     }
 }
 
