@@ -52,7 +52,7 @@ Mesmas regras de cima (LEVE com antes/depois, genérico, fila de 2 compilações
 | 32 | Inimigos andando sobre terreno (`nav_agent` com terreno) e medida no `run` e no editor | Dev Senior | a fazer |
 | 33 | `make leve` do editor parado | Yasmin | esperando o Mac livre (abre janela; roda sozinho com o usuário 10 min fora e a fila vazia) |
 | 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | a fazer |
-| 35 | Critérios de aceite e textos PT/EN da fase 2 | Lara | a fazer |
+| 35 | Critérios de aceite e textos PT/EN da fase 2 | Lara | pronto (045e415): F21 a F35 em `RECURSOS_JOGO.md`, textos em `TEXTOS.md` §23.3 e EN; segue trocando as chaves "proposta" e revisando as fotos de cada item |
 
 Fica esperando o usuário: SDKs com conta (anúncios, compras, Firebase, login, avaliação), iPhone, aparelho real e lojas.
 
