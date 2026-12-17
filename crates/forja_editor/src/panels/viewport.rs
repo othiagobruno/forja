@@ -14,8 +14,10 @@ pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3,
 impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, ways: false, touching: false, fps: 0.0, stats: true } } }
 struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3 }
 
+/// Camera da aba Cena. Sem MSAA: as 4 amostras por pixel custavam ~33 MB de memoria de video com o
+/// editor parado (frente LEVE); o FXAA suaviza as bordas sem textura extra.
 pub fn spawn_camera(mut cmd: Commands) {
-    cmd.spawn((EditorCam, Camera3d::default(), if std::env::var_os("FORJA_MSAA_OFF").is_some() { Msaa::Off } else { Msaa::Sample4 } /* DIAG-TEMP */, Camera { is_active: false, ..default() }, Tonemapping::KhronosPbrNeutral, Projection::Perspective(PerspectiveProjection { fov: 50f32.to_radians(), ..default() })));
+    cmd.spawn((EditorCam, Camera3d::default(), Msaa::Off, bevy::anti_alias::fxaa::Fxaa::default(), Camera { is_active: false, ..default() }, Tonemapping::KhronosPbrNeutral, Projection::Perspective(PerspectiveProjection { fov: 50f32.to_radians(), ..default() })));
 }
 
 /// Estado do motor que a area central le e altera.

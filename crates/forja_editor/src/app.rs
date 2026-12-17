@@ -213,7 +213,7 @@ fn redesenho(ctx: &egui::Context) {
     let (t, n) = g.get_or_insert((std::time::Instant::now(), 0));
     *n += 1;
     if t.elapsed().as_secs_f32() >= 1.0 {
-        eprintln!("redesenho: {n} quadros/s; motivo: {:?}", ctx.repaint_causes());
+        eprintln!("redesenho: {n} quadros/s; motivo: {:?}; atlas de letras {:?}", ctx.repaint_causes(), ctx.fonts(|f| f.font_image_size()));
         *g = Some((std::time::Instant::now(), 0));
     }
 }
