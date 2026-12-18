@@ -367,7 +367,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("images")).unwrap();
         std::fs::write(dir.join("images/foto.png"), b"png").unwrap();
         let mut d = Device { root: Some(dir.clone()), ..Default::default() };
-        let gal = Some(dir.join("galeria"));
+        let gal = Some(dir.join("gallery"));
         let (a, line) = d.call("o", "save_image", json!({}), Some("images/foto.png"), gal.clone()).unwrap();
         assert!(line.unwrap().starts_with("phone: save to gallery images/foto.png"));
         let (b, _) = d.call("o", "share", json!({"text": "oi"}), None, None).unwrap();
@@ -380,7 +380,7 @@ mod tests {
         let t = Instant::now();
         while got.len() < 5 && t.elapsed() < Duration::from_secs(5) { for ev in d.drain() { got.insert(ev.id, ev); } std::thread::sleep(Duration::from_millis(5)); }
         assert_eq!(got[&a].value["ok"], true);
-        assert!(dir.join("galeria/foto.png").is_file());
+        assert!(dir.join("gallery/foto.png").is_file());
         assert_eq!(got[&b].value["ok"], true);
         assert_eq!(got[&c].value["ok"], false);
         assert_eq!(got[&e].value["result"], "rewarded");

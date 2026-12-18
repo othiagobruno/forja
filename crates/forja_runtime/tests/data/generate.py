@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera robo.glb (parado, andar, pular) e boneco.png (folha de 4 x 2 quadros) usados nos testes."""
+"""Gera robot.glb (parado, andar, pular), character.png e tilemap.png (folha de 4 x 2 quadros) usados nos testes."""
 import json, math, os, struct, zlib
 here = os.path.dirname(os.path.abspath(__file__))
 
@@ -51,7 +51,7 @@ anims = [
 ]
 doc = {"asset": {"version": "2.0", "generator": "forja tests"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": meshes, "materials": mats, "animations": anims, "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(buf)}]}
 js = json.dumps(doc, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
-with open(os.path.join(here, "robo.glb"), "wb") as f:
+with open(os.path.join(here, "robot.glb"), "wb") as f:
     f.write(b"glTF" + struct.pack("<II", 2, 28 + len(js) + len(buf)) + struct.pack("<I", len(js)) + b"JSON" + js + struct.pack("<I", len(buf)) + b"BIN\0" + buf)
 
 # Boneco 16 x 16 por quadro: linha 0 anda (4 quadros), linha 1 pula (4 quadros). O braco aponta para a direita.
@@ -70,7 +70,7 @@ for f in range(8):
     box(x, y, 6 + a, d + 8, 2, 3, (40, 44, 60)); box(x, y, 6 + b, d + 8, 2, 3, (70, 76, 100))
 raw = b"".join(b"\0" + b"".join(bytes(p) for p in row) for row in px)
 chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-with open(os.path.join(here, "boneco.png"), "wb") as f:
+with open(os.path.join(here, "character.png"), "wb") as f:
     f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 # Blocos 16 x 16, 4 x 2: grama, terra, tijolo, caixa / nuvem, flor, espinho, moeda. Os tres primeiros da linha 1 tem fundo vazio.
@@ -91,5 +91,5 @@ fill(5, lambda i, j: (240, 90, 130) if (i - 8) ** 2 + (j - 7) ** 2 < 9 else (60,
 fill(6, lambda i, j: (200, 205, 215) if abs(i % 8 - 4) * 4 < j else None)
 fill(7, lambda i, j: (255, 206, 60) if (i - 8) ** 2 + (j - 8) ** 2 < 36 else None)
 raw = b"".join(b"\0" + b"".join(bytes(p) for p in row) for row in px)
-with open(os.path.join(here, "blocos.png"), "wb") as f:
+with open(os.path.join(here, "tilemap.png"), "wb") as f:
     f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))

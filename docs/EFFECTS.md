@@ -416,7 +416,7 @@ With the prepass, the fog and smoke in the `macio` scene stop cutting straight t
 
 ## Baked light (piece 30, 17/12/2026, André)
 Optional feature: only those who mark objects `static` and a light `baked` pay for it; a scene without `luz/` stays the same (the systems do not run).
-Bake: `forja_assar <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s.
+Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s.
 `forja run` in release, 600 frames, 3 alternating rounds:
 
 | Scene `testes/luz_fixa` (257 static blocks, baked sun) | p50 | p95 | Meshes | Shadows drawn | Memory |

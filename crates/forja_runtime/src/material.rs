@@ -154,7 +154,7 @@ mod tests {
             if this.n == 5 { set_material(\"caixa\", \"*\", #{color: \"#1040ff\", metallic: 0.9, opacity: 0.5}); }\n\
             if this.n == 10 { reset_material(\"caixa\", \"*\"); } }\n").unwrap();
         let plan: RunPlan = serde_json::from_value(json!({"frames": 20})).unwrap();
-        let out = root.join("saida");
+        let out = root.join("out");
         crate::auto::run(&root, plan, &out);
         let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&root);

@@ -8,7 +8,7 @@
 //! O trilho (`camera_rail`) leva a camera por pontos numa curva suave (Catmull-Rom), com velocidade igual em
 //! todo o caminho; no fim volta para casa em `blend_time` segundos.
 //!
-//! `screenshot()` grava um PNG do proximo quadro (no `forja run`, na pasta de saida; no jogo, em `capturas`).
+//! `screenshot()` grava um PNG do proximo quadro (no `forja run`, na pasta de saida; no jogo, em `captures`).
 use crate::*;
 use forja_core::curve::Curve as Curva;
 use std::time::{Duration, Instant};
@@ -462,15 +462,15 @@ fn plan(world: &mut World, p: core::CameraShot) {
     r.shot = Some(shot);
 }
 
-/// Pasta das fotos da tela: a de saida no `forja run`; no jogo, `capturas` ao lado do progresso gravado.
+/// Pasta das fotos da tela: a de saida no `forja run`; no jogo, `captures` ao lado do progresso gravado.
 fn shot_dir(world: &mut World) {
     let dir = auto::out_dir(world).or_else(|| {
         #[cfg(target_os = "android")]
-        { return bevy::android::ANDROID_APP.get()?.internal_data_path().map(|p| p.join("capturas")); }
+        { return bevy::android::ANDROID_APP.get()?.internal_data_path().map(|p| p.join("captures")); }
         #[cfg(target_os = "ios")]
-        { return Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join("Documents/capturas")); }
+        { return Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join("Documents/captures")); }
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        { Some(world.get_resource::<DiskRoot>().map(|d| d.0.join(".forja")).or_else(|| std::env::var_os("FORJA_SAVE_DIR").map(Into::into))?.join("capturas")) }
+        { Some(world.get_resource::<DiskRoot>().map(|d| d.0.join(".forja")).or_else(|| std::env::var_os("FORJA_SAVE_DIR").map(Into::into))?.join("captures")) }
     });
     if let (Some(d), Some(sc)) = (dir, world.get_resource::<script::Scripts>()) { sc.shared.lock().unwrap().cam.shot_dir = d.to_string_lossy().into(); }
 }
@@ -868,7 +868,7 @@ mod tests {
         ops::upsert(&mut s, objs).unwrap();
         ops::save_scene(&root, "main", &s).unwrap();
         ops::write(&root.join("scripts/dono.rhai"), script).unwrap();
-        let out = root.join("saida");
+        let out = root.join("out");
         crate::auto::run(&root, serde_json::from_value::<RunPlan>(plan).unwrap(), &out);
         let rep: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&root);
@@ -1105,7 +1105,7 @@ mod tests {
         for p in ["/tmp/a", "/tmp/b"] {
             w.insert_resource(DiskRoot(p.into()));
             tick.run(w);
-            assert_eq!(dir(w), std::path::Path::new(p).join(".forja/capturas").to_string_lossy());
+            assert_eq!(dir(w), std::path::Path::new(p).join(".forja/captures").to_string_lossy());
         }
     }
 

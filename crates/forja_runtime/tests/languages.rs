@@ -34,7 +34,7 @@ fn run(frames: u32) -> (Vec<(String, String, String)>, Value) {
     ops::write(&root.join("scripts/hud.rhai"), "fn on_start() {\n  set_text(\"placar\", \"@pontos\", #{n: 5});\n  set_list(\"lista\", [#{nome: \"@fruta\"}]);\n  after(0.3, \"trocar\");\n}\n\
         fn trocar() {\n  set_language(\"en\");\n  set_text(\"livre\", \"123\");\n}\n").unwrap();
     let plan: RunPlan = serde_json::from_value(json!({"frames": frames, "language": "pt"})).unwrap();
-    let out = root.join("saida");
+    let out = root.join("out");
     forja_runtime::auto::run(&root, plan, &out);
     let rep: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).expect("sem report.json")).unwrap();
     let _ = std::fs::remove_dir_all(&root);

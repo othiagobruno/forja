@@ -80,7 +80,7 @@ pub const FUNCS: &[Func] = &[
     f("Camera", "set_time_scale", &["value"], "", "Slow motion: 1 = normal, 0.3 = slow, 2 = fast. 0 = pauses the world: physics, animations and the clock stop, but screens and scripts keep going (on_update with dt 0) so the pause screen responds. Applies to the whole game until changed again."),
     f("Camera", "play_rail", &["id"], "", "The camera travels along this object's rail (camera_rail); at the end it goes back to normal in blend_time seconds."),
     f("Camera", "stop_rail", &[], "", "Stops the rail and the camera goes back to normal."),
-    f("Camera", "screenshot", &[], "text", "Saves the next frame of the screen as PNG and returns the file path. In forja run it goes to the output folder and shows up in screenshots; in the game, to the capturas folder."),
+    f("Camera", "screenshot", &[], "text", "Saves the next frame of the screen as PNG and returns the file path. In forja run it goes to the output folder and shows up in screenshots; in the game, to the captures folder."),
     f("Camera", "screenshot", &["name"], "text", "The same, with the file name (without .png)."),
     f("Camera", "fade_screen", &["color", "alpha", "seconds"], "", "Covers the screen with a color (#000000 black, #ffffff white): alpha 1 = whole screen, 0 = gone. Good between two scenes."),
     f("Camera", "camera_info", &[], "#{zoom, shake, fade, view, follow, look, rail, time_scale, director, focus, orbit, pulled}", "Camera state: zoom, shake, how much the screen is covered, which shot is showing, who it follows and looks at, rail, time speed, director on, focus distance, player turn (degrees) and whether a wall pulled the camera closer."),

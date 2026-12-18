@@ -42,6 +42,6 @@ fn on_update(dt) { if time() < 1.5 { bot_axis("inclinar", 1, 0); } }"#;
     assert_eq!(logs.iter().filter(|l| l.starts_with("phone: vibrate")).count(), 2, "{logs:?}");
     assert!(logs.iter().any(|l| l.starts_with("phone: save to gallery")), "{logs:?}");
     assert!(logs.iter().any(|l| l.starts_with("phone: share \"Meu Jogo\"")), "{logs:?}");
-    assert!(out.join("galeria/foto.png").is_file(), "a foto nao foi para a galeria simulada");
+    assert!(out.join("gallery/foto.png").is_file(), "a foto nao foi para a galeria simulada");
     let _ = std::fs::remove_dir_all(&root);
 }

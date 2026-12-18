@@ -1,10 +1,10 @@
-//! Assa a luz de uma cena pela linha de comando (peca 30), sem janela: `forja_assar <pasta do projeto> <cena>`.
+//! Assa a luz de uma cena pela linha de comando (peca 30), sem janela: `forja_bake <pasta do projeto> <cena>`.
 //! Mostra o andamento e grava luz/<cena>/. O editor usa a mesma funcao (forja_runtime::bake::headless).
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
-    let (Some(root), Some(scene)) = (a.get(1), a.get(2)) else { eprintln!("usage: forja_assar <project folder> <scene>"); std::process::exit(2) };
+    let (Some(root), Some(scene)) = (a.get(1), a.get(2)) else { eprintln!("usage: forja_bake <project folder> <scene>"); std::process::exit(2) };
     let root = std::fs::canonicalize(root).unwrap_or_else(|e| { eprintln!("{root}: {e}"); std::process::exit(2) });
     let (cancel, progress) = (AtomicBool::new(false), AtomicU64::new(0));
     let r = std::thread::scope(|s| {
