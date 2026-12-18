@@ -260,6 +260,7 @@ O que o pipeline faz, nos dois serviços:
 - `skills/forja-app/SKILL.md`: configurar o app (nome, id, versão, ícone, orientação, tela de abertura).
 - `skills/forja-build/SKILL.md`: gerar o app de teste e o da loja, assinatura e o que fazer quando falha.
 - `skills/forja-ci/SKILL.md`: montar o pipeline no GitHub Actions ou no Codemagic, segredos e tags.
+- `skills/forja-jogo/SKILL.md`: criar ou melhorar o jogo da pessoa (menor versão jogável, duas jogadas de prova, conserto mais barato). No MCP: `guide` com topic `jogo`.
 - No MCP, o manual (`guide`) ganha os tópicos `app`, `build` e `ci` com o mesmo texto das skills, e a
   ferramenta `ci_setup` escreve o pipeline no projeto.
 

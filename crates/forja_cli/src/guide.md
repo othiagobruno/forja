@@ -3,6 +3,7 @@
 Motor de jogos mobile em Rust. Tudo e texto: cenas em JSON, logica em Rhai. Nao existe editor visual a operar.
 
 ## Ciclo de trabalho
+0. Pessoa comecando um jogo, mandando uma ideia ou dizendo que algo "nao parece certo": leia `guide` com topic `jogo` (menor versao jogavel, duas jogadas de prova, conserto mais barato, gasto zero sem OK).
 1. `project_info` para ver cenas e arquivos. `project_create` se ainda nao ha projeto.
    `file_read` le qualquer arquivo: script, cena e idioma como texto; imagem volta como imagem para voce ver.
    `file_add` traz imagem, som ou modelo 3D (endereco https, caminho no computador ou base64). `file_rename` corrige as cenas que usam o arquivo; `file_delete` manda para a lixeira e `file_restore` traz de volta. `object_rename` troca o nome de um objeto e corrige filhos, parametros e scripts.

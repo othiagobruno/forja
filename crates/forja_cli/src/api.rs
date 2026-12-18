@@ -39,9 +39,11 @@ pub fn guide(topic: &str) -> Res {
         "app" => json!(include_str!("../../../skills/forja-app/SKILL.md")),
         "build" => json!(include_str!("../../../skills/forja-build/SKILL.md")),
         "ci" => json!(include_str!("../../../skills/forja-ci/SKILL.md")),
+        // Como criar o jogo da pessoa: menor versao jogavel, duas jogadas de prova, conserto mais barato.
+        "jogo" | "game" => json!(include_str!("../../../skills/forja-jogo/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, mixamo, styles, app, build, ci ou um componente: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, mixamo, styles, app, build, ci, jogo ou um componente: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();

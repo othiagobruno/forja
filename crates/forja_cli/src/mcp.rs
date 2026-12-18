@@ -23,7 +23,7 @@ struct At<T> {
 struct None_ {}
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, video (cena com vida e video cinematografico), mixamo (personagem do Mixamo e modelos 3D: fbx, obj, stl), app (configurar o app), build (gerar o app), ci (pipeline na nuvem) ou o nome de um componente
+    /// overview, script, components, object, settings, run, video (cena com vida e video cinematografico), mixamo (personagem do Mixamo e modelos 3D: fbx, obj, stl), app (configurar o app), build (gerar o app), ci (pipeline na nuvem), jogo (como criar ou melhorar o jogo da pessoa) ou o nome de um componente
     #[serde(default)]
     topic: String,
 }
