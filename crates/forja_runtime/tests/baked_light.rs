@@ -80,7 +80,7 @@ fn no_jogo_os_fixos_ganham_a_luz() {
     let got: Arc<Mutex<(usize, bool, bool)>> = Default::default();
     let g = got.clone();
     let plan: RunPlan = serde_json::from_value(json!({"frames": 10})).unwrap();
-    forja_runtime::auto::run_with(&root, plan, &root.join("saida"), move |app| {
+    forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
         app.insert_resource(forja_runtime::auto::Hook(Box::new(move |w| {
             let n = w.query::<&bevy::pbr::Lightmap>().iter(w).count();
             let sun = w.query::<&bevy::prelude::DirectionalLight>().iter(w).all(|d| !d.affects_lightmapped_mesh_diffuse);
@@ -114,7 +114,7 @@ fn regiao_que_sai_solta_a_luz() {
     // Quadro 20: so a regiao de perto; quadro 120: a camera mudou e so a de longe.
     let plan: RunPlan = serde_json::from_value(json!({"frames": 120})).unwrap();
     let (a, b) = (format!("luz/main/{fp}"), format!("luz/main/{fl}"));
-    forja_runtime::auto::run_with(&root, plan, &root.join("saida"), move |app| {
+    forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
         let g2 = g.clone();
         let (a2, b2) = (a.clone(), b.clone());
         app.add_systems(bevy::app::Last, move |server: bevy::prelude::Res<bevy::asset::AssetServer>, mut n: bevy::prelude::Local<u32>| {

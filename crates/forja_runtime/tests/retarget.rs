@@ -46,8 +46,8 @@ fn without_animations(glb: &[u8]) -> Vec<u8> {
 
 #[test]
 fn model_without_animations_plays_the_ones_from_another_file() {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados");
-    let robo = data.join("robo.glb");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let robo = data.join("robot.glb");
     let bare = std::env::temp_dir().join(format!("forja-boneco-{}.glb", std::process::id()));
     std::fs::write(&bare, without_animations(&std::fs::read(&robo).unwrap())).unwrap();
     let objects = json!([{"id": "camera", "position": [2.6, 2.2, -4.2], "rotation": [-14, 148, 0]},
@@ -61,8 +61,8 @@ fn model_without_animations_plays_the_ones_from_another_file() {
 
 #[test]
 fn unknown_animation_lists_the_names_from_both_files() {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados");
-    let robo = data.join("robo.glb");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let robo = data.join("robot.glb");
     let bare = std::env::temp_dir().join(format!("forja-boneco2-{}.glb", std::process::id()));
     std::fs::write(&bare, without_animations(&std::fs::read(&robo).unwrap())).unwrap();
     let objects = json!([{"id": "a", "components": {"model": {"path": "models/boneco.glb", "animations_from": ["models/robo.glb"]}, "script": {"path": "scripts/j.rhai"}}}]);

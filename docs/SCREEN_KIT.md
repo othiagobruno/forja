@@ -87,7 +87,7 @@ Nothing runs per frame. An item is only painted when its style, state, theme or 
 `test_scenes/screens`, scene `styles`, only with styles from the project's `styles/`: menu (title, badge, buttons of every
 type, one disabled, bar), pause (panel with a frame) and options (panel with a scrolling list of 12 cards), both
 windows on top of a veil (`panel` with `layer` 10 and `block`) that darkens the menu and holds the touch.
-`crates/forja_runtime/tests/estilos.rs` runs on the 4 devices of the Game tab: switches the theme twice, opens and
+`crates/forja_runtime/tests/styles.rs` runs on the 4 devices of the Game tab: switches the theme twice, opens and
 closes the pause twice, taps Play behind the veil (doesn't count), opens the options and scrolls the list, and taps
 the disabled button, which doesn't respond. `FORJA_FOTOS=pasta` saves menu, pause and options in the 2 themes.
 

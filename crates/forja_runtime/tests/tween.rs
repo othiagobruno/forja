@@ -125,7 +125,7 @@ fn linha_do_tempo_toca_clipes() {
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Clipes", "com.teste.clipes").unwrap();
     std::fs::create_dir_all(root.join("images")).unwrap();
-    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados/boneco.png"), root.join("images/boneco.png")).unwrap();
+    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/character.png"), root.join("images/boneco.png")).unwrap();
     let mut s = ops::load_scene(&root, "main").unwrap();
     ops::upsert(&mut s, &[json!({"id": "heroi", "components": {
         "sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "fps": 8, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},

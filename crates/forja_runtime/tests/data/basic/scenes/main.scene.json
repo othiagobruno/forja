@@ -461,7 +461,7 @@
           "bounce": 0.0
         },
         "script": {
-          "path": "scripts/mover.rhai",
+          "path": "scripts/move.rhai",
           "params": {
             "period": 5,
             "x": 0,
@@ -566,7 +566,7 @@
           "bounce": 0.0
         },
         "script": {
-          "path": "scripts/mover.rhai",
+          "path": "scripts/move.rhai",
           "params": {
             "period": 3.2,
             "spin": 240,

@@ -2,7 +2,7 @@
 //! e com inercia, o bot rola ate o item 60 e toca no botao dele, troca de aba, digita num campo, abre e fecha um
 //! painel de pausa animado, e o painel da janela segura o toque no botao que esta atras dele.
 //! Se quebrar, rode o mesmo roteiro pela CLI e leia o relatorio:
-//!   forja -p test_scenes/screens run "$(cat crates/forja_runtime/tests/telas_plan.json)"
+//!   forja -p test_scenes/screens run "$(cat crates/forja_runtime/tests/screens_plan.json)"
 use forja_core::RunPlan;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -18,12 +18,12 @@ fn copy_dir(from: &Path, to: &Path) {
 #[test]
 fn lista_rola_toca_digita_e_pausa() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/screens");
-    let plan: RunPlan = serde_json::from_str(include_str!("telas_plan.json")).expect("telas_plan.json invalido");
+    let plan: RunPlan = serde_json::from_str(include_str!("screens_plan.json")).expect("screens_plan.json invalido");
     let tmp = std::env::temp_dir().join(format!("forja-telas-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
     let project = tmp.join("telas");
     copy_dir(&root, &project);
-    let out = tmp.join("saida");
+    let out = tmp.join("out");
     std::fs::create_dir_all(&out).unwrap();
     let ok = forja_runtime::auto::run(&project, plan, &out);
     let text = std::fs::read_to_string(out.join("report.json")).expect("o jogo fechou sem report.json");
@@ -55,7 +55,7 @@ fn campos_de_letras_e_de_numeros() {
     let _ = std::fs::remove_dir_all(&tmp);
     let project = tmp.join("telas");
     copy_dir(&root, &project);
-    let out = tmp.join("saida");
+    let out = tmp.join("out");
     std::fs::create_dir_all(&out).unwrap();
     let ok = forja_runtime::auto::run(&project, plan, &out);
     let text = std::fs::read_to_string(out.join("report.json")).expect("o jogo fechou sem report.json");

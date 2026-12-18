@@ -476,7 +476,7 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
             if v.is_empty() { Err(format!("no .{ext} in {dir}")) } else { Ok(v) }
         };
         let t = Instant::now();
-        let models = [repo.join("test_scenes/materials/models/lamp.glb"), repo.join("crates/forja_runtime/tests/dados/robo.glb")];
+        let models = [repo.join("test_scenes/materials/models/lamp.glb"), repo.join("crates/forja_runtime/tests/data/robot.glb")];
         let sounds = pick("test_scenes/basic/sounds", "wav")?;
         let textures = pick("crates/forja_editor/assets/materials/textures", "png")?;
         write_media(dir, m)?;

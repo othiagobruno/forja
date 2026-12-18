@@ -69,7 +69,7 @@ fn menu_e_pausa_com_estilos_nos_4_aparelhos_e_2_temas() {
         copy_dir(&root(), &project);
         let pf = project.join("forja.json");
         if !pf.exists() { std::fs::write(&pf, r#"{"name": "Telas", "bundle_id": "com.forja.teste.telas", "start_scene": "styles", "orientation": "portrait"}"#).unwrap(); }
-        let out = pictures.as_ref().map_or_else(|| tmp.join("saida"), |p| p.join(name));
+        let out = pictures.as_ref().map_or_else(|| tmp.join("out"), |p| p.join(name));
         std::fs::create_dir_all(&out).unwrap();
         let ok = forja_runtime::auto::run(&project, plan, &out);
         let rep: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).expect("sem report.json")).unwrap();
