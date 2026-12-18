@@ -58,7 +58,7 @@ fn bot_chooses_time_and_failure() {
 fn wrong_names_explain() {
     let plan = RunPlan { frames: 3, bot: Some("fn on_start() { pack_load(\"nada\"); }".into()), ..Default::default() };
     let e = run(plan, "nome")["errors"].to_string();
-    assert!(e.contains("pacote 'nada'") && e.contains("tem: inicio, fase2"), "{e}");
+    assert!(e.contains("pack 'nada'") && e.contains("it has: inicio, fase2"), "{e}");
     let plan = RunPlan { frames: 3, bot: Some("fn on_start() { pack_unload(\"inicio\"); }".into()), ..Default::default() };
     let e = run(plan, "instalacao")["errors"].to_string();
     assert!(e.contains("install_time"), "{e}");

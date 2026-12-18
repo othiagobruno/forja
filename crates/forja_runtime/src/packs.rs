@@ -61,6 +61,9 @@ fn place(folders: &[String], base: Option<&Path>) {
     HAS_PLACES.store(!p.is_empty(), Ordering::Release);
 }
 
+/// Error of a failed download with no reason from the device. Pack errors are `code: sentence`; scripts compare by the code.
+pub const DOWNLOAD_FAILED: &str = "download_failed: The device could not download the pack.";
+
 /// Estado de um pacote como o script ve.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Info { pub state: St, pub progress: f64, pub bytes: u64, pub total: u64, pub error: String }
@@ -120,7 +123,7 @@ impl Packs {
     fn get(&mut self, name: &str) -> Result<&mut Pack, String> {
         if !self.list.iter().any(|p| p.name == name) {
             let all: Vec<&str> = self.list.iter().map(|p| p.name.as_str()).collect();
-            return Err(format!("pacote '{name}' nao esta em android.asset_packs do forja.json; tem: {}", if all.is_empty() { "nenhum".into() } else { all.join(", ") }));
+            return Err(format!("pack '{name}' is not in android.asset_packs in forja.json; it has: {}. Use one of these names or add the pack there", if all.is_empty() { "none".into() } else { all.join(", ") }));
         }
         Ok(self.list.iter_mut().find(|p| p.name == name).unwrap())
     }
@@ -158,7 +161,7 @@ impl Packs {
         let phone = self.phone;
         let p = self.get(name)?;
         if p.mode == PackMode::InstallTime {
-            return Err(format!("o pacote '{name}' e de instalacao (install_time): fica no aparelho junto com o app. Para poder soltar, use mode on_demand ou fast_follow"));
+            return Err(format!("pack '{name}' is install_time: it stays on the device with the app. To unload it, use mode on_demand or fast_follow"));
         }
         if p.st == St::NotInstalled { return Ok(Todo::Nothing); }
         p.st = St::NotInstalled;
@@ -181,11 +184,11 @@ impl Packs {
         let name = self.asks.remove(&id)?;
         if v["ok"] != false { return Some(()); }
         // "pack.states" (nome vazio) recusado: os pacotes ficam em "checking" e o pack_load pede de novo.
-        if name.is_empty() { bevy::log::warn!("celular: o aparelho nao contou os pacotes: {}", v["error"]); return Some(()); }
+        if name.is_empty() { bevy::log::warn!("phone: the device did not report the packs: {}", v["error"]); return Some(()); }
         let p = self.list.iter_mut().find(|p| p.name == name)?;
         if !p.st.going() { return Some(()); }
         p.st = St::Failed;
-        p.error = v["error"].as_str().unwrap_or("o aparelho nao conseguiu baixar o pacote").into();
+        p.error = v["error"].as_str().unwrap_or(DOWNLOAD_FAILED).into();
         self.ended.push((name, St::Failed));
         Some(())
     }
@@ -218,14 +221,14 @@ impl Packs {
 
     fn apply(&mut self, r: Report) {
         let Some(p) = self.list.iter_mut().find(|p| p.name == r.name) else {
-            bevy::log::warn!("celular: aviso de um pacote que nao esta no forja.json: {}", r.name);
+            bevy::log::warn!("phone: report for a pack that is not in forja.json: {}", r.name);
             return;
         };
-        let Some(st) = r.st else { bevy::log::warn!("celular: pacote {}: estado desconhecido", r.name); return };
+        let Some(st) = r.st else { bevy::log::warn!("phone: pack {}: unknown state", r.name); return };
         let was = p.st;
         (p.st, p.done, p.total) = (st, r.done, r.total.max(r.done));
         p.error = r.error;
-        if st == St::Failed && p.error.is_empty() { p.error = "o aparelho nao conseguiu baixar o pacote".into(); }
+        if st == St::Failed && p.error.is_empty() { p.error = DOWNLOAD_FAILED.into(); }
         if st == St::Ready { place(&p.folders, (!r.path.is_empty()).then(|| Path::new(&r.path))); }
         if matches!(st, St::NotInstalled | St::Failed) { place(&p.folders, None); }
         // So avisa o fim de um pedido (pack_load); o estado inicial contado pelo aparelho nao vira evento.
@@ -262,7 +265,7 @@ mod tests {
         let _one = one();
         let mut p = packs();
         assert_eq!((st(&mut p, "base_extra"), st(&mut p, "seguinte"), st(&mut p, "fase2")), (St::Ready, St::Ready, St::NotInstalled));
-        assert!(p.info("nada").unwrap_err().contains("tem: base_extra, seguinte, fase2"));
+        assert!(p.info("nada").unwrap_err().contains("it has: base_extra, seguinte, fase2"));
         // Sem bot: pronto no proximo passo, com um so evento.
         assert!(matches!(p.load("fase2", None).unwrap(), Todo::Line(_)));
         assert_eq!(p.load("fase2", None).unwrap(), Todo::Nothing);
