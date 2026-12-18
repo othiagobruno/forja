@@ -56,6 +56,9 @@ pub fn act(root: &Path, t: Target, a: Action, on: &mut dyn FnMut(Value)) -> Resu
     if t == Target::AndroidRelease {
         return Ok(json!({"ok": false, "stage": "validate", "error": "The store package does not open in Test mode. Use the android target."}));
     }
+    if t.desktop() {
+        return Ok(json!({"ok": false, "stage": "validate", "error": "Test mode is for phones: use the android target. To try the game on this computer, use Play in the editor or `forja play`."}));
+    }
     if t == Target::Android && a != Action::Open { return android_control(&root, a); }
     // Sem editor aberto o app abriria, mas nao receberia nada: avisa antes de gastar o build.
     let Some(port) = editor_port(&root) else {
