@@ -1,4 +1,4 @@
-//! Passo de desfazer que guarda so o que mudou na cena (docs/LEVE.md, projetos grandes).
+//! Passo de desfazer que guarda so o que mudou na cena (docs/LIGHTWEIGHT.md, projetos grandes).
 //!
 //! Antes cada passo era uma copia da cena inteira: 100 passos numa cena de 10 mil objetos ocupavam
 //! 1,3 GB. Agora o passo guarda os objetos que mudaram ou sumiram, os ids dos que foram criados e,

@@ -522,7 +522,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// Projetos grandes (docs/LEVE.md): custo das acoes do editor numa cena de 10 mil objetos.
+    /// Projetos grandes (docs/LIGHTWEIGHT.md): custo das acoes do editor numa cena de 10 mil objetos.
     /// `cargo test --release -p forja_editor grande -- --ignored --nocapture`
     #[test]
     #[ignore]

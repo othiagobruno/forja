@@ -8,7 +8,7 @@
 //! ```
 //! - Geral, Android e iPhone editam o forja.json (conferido por `forja_core::project` enquanto a pessoa
 //!   digita; nada e gravado com problema);
-//! - Servicos editam o bloco `services` do forja.json (formato em docs/SERVICOS_MOBILE.md §5);
+//! - Servicos editam o bloco `services` do forja.json (formato em docs/MOBILE_SERVICES.md §5);
 //! - Assinatura fica fora do projeto: o `forja signing` guarda caminhos em ~/.forja/signing e a senha
 //!   nas Chaves do macOS. O editor nunca guarda senha.
 use crate::{doc::*, ds::{controles::Select, dialogo::{Dialog, Note, field, footer, group, page_title, pair, switch_row}, fields::{TextField, mono, section}, fonts::icons_family, icons, textos::{comum, opcao, proj as tx, servicos as sv, toast}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Segmented, Size, Variant, icon_button}}};

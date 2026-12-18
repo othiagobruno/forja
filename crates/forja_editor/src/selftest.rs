@@ -4,7 +4,7 @@
 //! `FORJA_EDITOR_SUITE=fluxo,telas,montar,idioma,codigo,ia,build` (`montar-telas` roda com testes/telas, `pincel` com
 //! testes/blocos, `luz` com testes/luz_fixa) escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
 //! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de teste (testes/basico). `pecas` abre e joga cada
-//! cena de `FORJA_EDITOR_CENAS` com fotos (scripts/prova-editor.sh).
+//! cena de `FORJA_EDITOR_CENAS` com fotos (scripts/proof-editor.sh).
 //!
 //! Cada passo espera uma condicao, com tempo maximo, em vez de um horario: o teste nao depende
 //! da velocidade da maquina. O projeto aberto e copiado para uma pasta temporaria, entao o
@@ -445,7 +445,7 @@ fn ia() -> Vec<Step> {
     v
 }
 
-// ---- Medidas de docs/TEMPO_REAL.md §2 (suite bench, so quando pedida) ----
+// ---- Medidas de docs/REAL_TIME.md §2 (suite bench, so quando pedida) ----
 
 /// 4x4 pixels, para trocar a imagem de um material.
 const PNG_VERMELHO: &[u8] = &[137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,4,0,0,0,4,8,2,0,0,0,38,147,9,41,0,0,0,16,73,68,65,84,120,156,99,184,163,161,1,71,12,196,113,0,243,3,18,193,35,211,130,69,0,0,0,0,73,69,78,68,174,66,96,130];
@@ -599,7 +599,7 @@ fn bench() -> Vec<Step> {
             Ok(false)
         }),
     ]);
-    // FORJA_BENCH_SO_QUADROS=1: so a cena de estresse (rodadas curtas do scripts/bench-chaves.sh).
+    // FORJA_BENCH_SO_QUADROS=1: so a cena de estresse (rodadas curtas do scripts/bench-keys.sh).
     if std::env::var("FORJA_BENCH_SO_QUADROS").is_ok_and(|x| x == "1") { v.truncate(2); }
     // Cena de estresse do forja bench (1500 objetos, 600 corpos, 300 scripts).
     v.extend([
@@ -627,7 +627,7 @@ fn bench() -> Vec<Step> {
 
 /// Suite escala: o projeto da prova de escala (`forja bench midia --keep pasta`, docs/BENCH.md), cena a cena:
 /// abrir no editor, quadros do editor, entrar no Jogar com tudo carregado, quadros do jogo e parar.
-/// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=escala forja_editor pasta` (scripts/bench-midia.sh faz isso).
+/// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=escala forja_editor pasta` (scripts/bench-media.sh faz isso).
 fn escala() -> Vec<Step> {
     let mut v = vec![act("escala: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }), settle(20)];
     let name = |what: &str, scene: &str| -> &'static str { Box::leak(format!("{what} {scene}").into_boxed_str()) };
@@ -787,7 +787,7 @@ fn regioes() -> Vec<Step> {
 /// abrir, esperar as texturas, foto do editor, Jogar uns 3 s, quadros do jogo, foto do jogo, Parar, e os erros e
 /// avisos que o log teve nessa cena. Cada foto vem da janela e da imagem da vista (`shot_vista`). Cena com erro de proposito: `FORJA_EDITOR_ERRO_ESPERADO=nome` (ai falha se o
 /// erro NAO aparecer). No fim grava `folha.png` (janela, cena e jogo lado a lado, uma linha por cena) e falha se alguma
-/// cena teve erro inesperado ou nao entrou no Jogar. `scripts/prova-editor.sh` roda isto em todos os testes/.
+/// cena teve erro inesperado ou nao entrou no Jogar. `scripts/proof-editor.sh` roda isto em todos os testes/.
 fn pecas() -> Vec<Step> {
     use std::sync::{Arc, Mutex};
     let lista = |k: &str| -> Vec<String> { std::env::var(k).unwrap_or_default().split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect() };

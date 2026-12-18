@@ -50,7 +50,7 @@ pub struct Done { pub target: usize, pub v: Value, pub secs: u64 }
 /// ("Compilando o jogo para Android (a primeira vez...)") nao cabe numa barra.
 pub fn status(ed: &Ed) -> Option<(String, f32)> { ed.build.run.as_ref().map(|r| ((if r.phone { cel::VER } else { TARGETS[r.target].1 }).to_string(), r.progress)) }
 
-/// Item da barra de status (BRASA_2 §2.4): "APK de Android · 42%" com uma barra fina do acento.
+/// Item da barra de status (EDITOR_THEME §2.4): "APK de Android · 42%" com uma barra fina do acento.
 /// Nao desenha nada sem build em andamento. Clicar abre a aba Build.
 pub fn status_item(ui: &mut egui::Ui, ed: &mut Ed) -> Option<egui::Response> {
     let (name, p) = status(ed)?;

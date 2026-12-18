@@ -1,4 +1,4 @@
-//! Tokens do design system Brasa 2.0 (docs/BRASA_2.md §2, sobre docs/DESIGN_SYSTEM.md §2). Unica porta de cor, tamanho e raio do editor.
+//! Tokens do design system Brasa 2.0 (docs/EDITOR_THEME.md §2, sobre docs/DESIGN_SYSTEM.md §2). Unica porta de cor, tamanho e raio do editor.
 //! Cores com transparencia ficam pre-multiplicadas, como o egui espera.
 // A tabela vem inteira do design system; os paineis passam a usar cada token no F1.
 #![allow(dead_code)]
@@ -46,7 +46,7 @@ pub mod color {
     /// Icones neutros: cor so em estado (selecionado, erro, jogando).
     pub const ICON: Color32 = hex(0x8B8F98);
 
-    /// Destaque azul (BRASA_2 §2.2a, decisao do usuario): botao primario, foco, selecao, progresso.
+    /// Destaque azul (EDITOR_THEME §2.2a, decisao do usuario): botao primario, foco, selecao, progresso.
     pub const ACCENT: Color32 = hex(0x2F6FEB);
     pub const ACCENT_HOVER: Color32 = hex(0x3F7DF0);
     /// So para TEXTO azul sobre o fundo escuro (link), onde o azul da marca nao passa AA (3,9:1).
@@ -84,7 +84,7 @@ pub mod color {
     }
 }
 
-/// Tamanhos de texto em pontos (BRASA_2 §2.3).
+/// Tamanhos de texto em pontos (EDITOR_THEME §2.3).
 pub mod text {
     /// Cabecalho de secao (caixa alta), barra de status e dicas.
     pub const CAPTION: f32 = 11.0;

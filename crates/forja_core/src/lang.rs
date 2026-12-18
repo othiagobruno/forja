@@ -1,4 +1,4 @@
-//! Varios idiomas no jogo (docs/RECURSOS_JOGO.md §10). Cada idioma e um arquivo
+//! Varios idiomas no jogo (docs/GAME_FEATURES.md §10). Cada idioma e um arquivo
 //! `idiomas/<codigo>.json` com `"chave": "texto"`. Texto de tela usa `@chave`; script usa `t("chave")`.
 //! Valores entram com `{nome}`: `t("fase.n", #{n: 3})` com `"fase.n": "Fase {n}"`.
 //! Ordem de busca: idioma escolhido, idioma base do projeto (`main_language`), e por fim `[chave]`.

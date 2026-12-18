@@ -45,7 +45,7 @@ pub fn app(project: Option<String>) -> App {
         ..default()
     })).insert_resource(winit(mobile)).add_plugins(ForjaPlugin).add_systems(Update, pause_audio);
     if let Some(r) = root { app.insert_resource(r); }
-    // Celular: no maximo 60 quadros/s, mesmo em tela de 120 Hz (bateria e calor; docs/LEVE.md).
+    // Celular: no maximo 60 quadros/s, mesmo em tela de 120 Hz (bateria e calor; docs/LIGHTWEIGHT.md).
     if mobile { app.insert_resource(Pace(Instant::now())).add_systems(Last, cap_fps); }
     #[cfg(target_os = "ios")]
     { ios::register(); app.add_plugins(ios::plugin); }

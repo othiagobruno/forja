@@ -25,7 +25,7 @@ User decision (17/12/2026): "I don't want our engine niche; it must be configura
   AudioSource, UI, networking, never a mechanic, effect, screen or item that only one game uses.
 - **Nothing with the name or rule of a game** in `crates/`: no functions, components, styles, presets or texts that
   describe a mechanic, an effect, a screen, a mode or an item of a specific game (the list of banned words lives
-  in the guard, `scripts/guarda-generico.sh`).
+  in the guard, `scripts/guard-generic.sh`).
   That is **game configuration** and lives in the game's project: scripts (`scripts/*.rhai`), data
   (`data/*.json`), presets (`particles/`, `materials/`, `styles/`), scenes and assets.
 - Quick test before adding something to the engine: "would a puzzle game, a platformer and a racing game use this
@@ -38,13 +38,13 @@ User decision (17/12/2026): "I don't want our engine niche; it must be configura
   "screens"). Real games live in their own repositories and use Forja.
 
 ## Other rules
-- LEVE comes first (`docs/LEVE.md`): the commit states before/after numbers.
+- LEVE comes first (`docs/LIGHTWEIGHT.md`): the commit states before/after numbers.
 - Sounds from ElevenLabs and images from Codex (`docs/ASSETS.md`); nothing synthesized or drawn by code.
 - Git: everyone on `main` in the single folder; commit only your own paths, `git pull --no-rebase`,
   `scripts/check.sh` passing, `git push`. Forbidden: stash, reset --hard, rebase, --force, clean.
 - At most 2 builds at the same time on the Mac, never use the whole machine: every build
   (`cargo build/check/test/clippy/run`, `cargo ndk`, gradle), from any folder, copy or worktree, goes through
-  `scripts/fila.sh` (e.g. `scripts/fila.sh cargo test -p forja_core`; `scripts/fila.sh --ver` shows the slots).
+  `scripts/queue.sh` (e.g. `scripts/queue.sh cargo test -p forja_core`; `scripts/queue.sh --ver` shows the slots).
   `check.sh`, `dev.sh` and the measuring scripts already use it. Each build uses at most 6 cores (`.cargo/config.toml`).
 - Each worktree or copy uses its own `target/` (its own `CARGO_TARGET_DIR`). Sharing one `target/` between folders
   mixes the project's crates and breaks the build. To avoid rebuilding everything, copy with `cp -c` (fast on APFS).

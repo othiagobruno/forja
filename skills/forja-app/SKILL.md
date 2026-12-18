@@ -46,7 +46,7 @@ For big apps. Change only what the person asked for or what a feature requires, 
 - More architectures (`abis`) make the app bigger and the build slower: only with a reason.
 - What these fields don't cover goes in the project's `native/android/` folder, which is laid over the
   generated Android project. Use it only as a last resort and tell the person.
-- Full reference: docs/PIPELINE_BUILD.md §6 and §7. None of this has been proven on a phone yet.
+- Full reference: docs/BUILD_PIPELINE.md §6 and §7. None of this has been proven on a phone yet.
 
 ## Phone services (`services`)
 Firebase, ads, purchases, sign-in and notifications, through `project_update` with `{"services": {...}}`
@@ -62,7 +62,7 @@ Firebase, ads, purchases, sign-in and notifications, through `project_update` wi
 - `login`: `google_web_client_id`, `google_ios_client_id` and `apple` (the App Store requires Apple when
   there is Google).
 - `push`: `local` (set by the game) and `remote` (from the server; needs `firebase.messaging`).
-- Full format: docs/SERVICOS_MOBILE.md §5. Turning on each service in the app is a build step, still in
+- Full format: docs/MOBILE_SERVICES.md §5. Turning on each service in the app is a build step, still in
   progress.
 
 ## Signing (`signing`)

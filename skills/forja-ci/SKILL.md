@@ -39,4 +39,4 @@ description: Sets up the pipeline that builds a Forja game's app on GitHub Actio
   approves (commented `publishing` block in codemagic.yaml).
 - Never write a secret in the pipeline file, the repository or the chat.
 - iPhone in CI doesn't exist yet (phase 2).
-- Details: docs/PIPELINE_BUILD.md.
+- Details: docs/BUILD_PIPELINE.md.

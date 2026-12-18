@@ -280,7 +280,7 @@ pub const FUNCS: &[Func] = &[
     f("Bot", "bot_native", &["name", "answer"], "", "On the computer, in the editor and in run: what the native service answers from now on (#{ok: false, error: \"cancelled\"}). Applies to native, save_image and share."),
     f("Bot", "bot_ad", &["result"], "", "On the computer and in run: from now on, show_ad ends with \"rewarded\", \"closed\" or \"failed\"."),
     f("Bot", "bot_pack", &["name", "seconds"], "", "On the computer and in run: the next pack_load of the pack takes this many seconds, with progress going up (without bot, it is ready in the next step)."),
-    f("Bot", "bot_pack", &["name", "seconds", "error"], "", "The same, ending in \"failed\" with this error (\"no internet\"), to test the failure screen."),
+    f("Bot", "bot_pack", &["name", "seconds", "error"], "", "The same, ending in \"failed\" with this error, to test the failure screen: bot_pack(\"level2\", 0.3, \"no_internet\")."),
     f("Bot", "bot_purchase", &["result"], "", "On the computer and in run: from now on, buy ends with \"ok\", \"cancelled\" or \"failed\"."),
     f("Bot", "remote_set", &["key", "value"], "", "On the computer and in run: tests another remote config value."),
     f("Data", "data", &["file"], "list or map", "Contents of data/<file>.json (read once when the game opens). Table: a list of items with id, or an object where each key is an id. For a big table, keep it in a variable in on_start."),
@@ -314,7 +314,7 @@ pub const CALLBACKS: &[Func] = &[
     f("Events", "on_ad", &["kind", "result"], "", "End of a show_ad: \"rewarded\" (got the reward), \"closed\" or \"failed\". Arrives in every script with this event."),
     f("Events", "on_purchase", &["id", "result"], "", "End of buy or restore_purchases: \"ok\", \"cancelled\", \"failed\" or \"restored\". Arrives in every script with this event."),
     f("Events", "on_login", &["player"], "", "End of login or logout: #{id, name}, or () when it failed or signed out."),
-    f("Events", "on_pack", &["name", "state"], "", "End of a pack_load: \"ready\" (files ready, you can now load the scene or the model) or \"failed\" (pack_state(name).error says why). Arrives in every script with this event."),
+    f("Events", "on_pack", &["name", "state"], "", "End of a pack_load: \"ready\" (files ready, you can now load the scene or the model) or \"failed\" (pack_state(name).error says why, as \"code: sentence\"; compare by the code, like error.starts_with(\"no_internet\")). Arrives in every script with this event."),
     f("Events", "on_push", &["data"], "", "The player opened the game from a notification; data is its map."),
     f("Events", "on_reload", &[], "", "When the script is saved while the game runs: the variables in this stay; use it to set up the new ones."),
 ];

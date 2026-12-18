@@ -35,7 +35,7 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
         _ => cache = Some(Cache { at: Instant::now(), stamp, items: history::timeline(&root), seen: history::mcp_seen(&root) }),
     }
     let c = cache.clone().unwrap();
-    // Bateria (docs/LEVE.md): o que a IA muda acorda o editor pelo hub. Aqui so o relogio: esperando a
+    // Bateria (docs/LIGHTWEIGHT.md): o que a IA muda acorda o editor pelo hub. Aqui so o relogio: esperando a
     // conexao, confere a cada 2 s; conectada, a cada 30 s para o "ha X min" e o ponto verde.
     ui.ctx().request_repaint_after(Duration::from_secs(if c.seen.is_some() { 30 } else { 2 }));
     let now = history::now_ms();

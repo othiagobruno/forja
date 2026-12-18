@@ -1,5 +1,5 @@
 """Itens 28 e 29 da fase 2: rodadas intercaladas em release (forja run desenhando, alta, 1280x720, 300 quadros).
-Antes: sh scripts/fila.sh cargo build --release -p forja_player (e o forja em debug). Uso: python3 testes/shader/medir_release.py [rodadas]"""
+Antes: sh scripts/queue.sh cargo build --release -p forja_player (e o forja em debug). Uso: python3 testes/shader/medir_release.py [rodadas]"""
 import json, os, subprocess, statistics, sys
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
 env = dict(os.environ, FORJA_PLAYER=f"{R}/target/release/forja_player")

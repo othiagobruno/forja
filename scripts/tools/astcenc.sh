@@ -2,7 +2,7 @@
 # astcenc (ARM-software/astc-encoder, Apache-2.0): compressor de texturas ASTC usado pelo `forja build` (peca 17).
 # Aprovado pelo usuario so dentro do projeto: baixa o release oficial na versao fixa, confere o SHA-256 e guarda em
 # tools/astcenc/<versao>/ (ignorada pelo git). Nada de brew, nada no PATH. Imprime o caminho do executavel.
-# Uso: sh scripts/ferramentas/astcenc.sh
+# Uso: sh scripts/tools/astcenc.sh
 set -eu
 cd "$(dirname "$0")/../.."
 VERSAO=5.7.1

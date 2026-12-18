@@ -1,4 +1,4 @@
-// Prova dos estilos e temas (docs/KIT_TELAS.md): menu, pausa e lista de opcoes so com estilos de styles/,
+// Prova dos estilos e temas (docs/SCREEN_KIT.md): menu, pausa e lista de opcoes so com estilos de styles/,
 // nos temas light e dark. Pausa e opcoes abrem por cima de um veu (panel com layer e block).
 fn on_start() {
     set_var("tema", "light");

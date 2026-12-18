@@ -31,7 +31,7 @@ fn main() {
     if let Some(p) = std::env::args().nth(1).filter(|a| !a.starts_with('-')) { ed.acts.push(Act::Open(p.into())); }
     // Suite bench do selftest: sem teto da tela (vsync) e com o medidor por fase (perf).
     let bench = std::env::var("FORJA_EDITOR_SUITE").is_ok_and(|s| s.split(',').any(|x| x.trim() == "bench"));
-    // macOS: barra de titulo transparente e conteudo por baixo dela; a toolbar faz o papel dela (BRASA_2 §2.1).
+    // macOS: barra de titulo transparente e conteudo por baixo dela; a toolbar faz o papel dela (EDITOR_THEME §2.1).
     let mut win = Window { title: "Forja".into(), resolution: (1440, 900).into(), titlebar_transparent: true, fullsize_content_view: true, titlebar_show_title: false, present_mode: if bench { bevy::window::PresentMode::AutoNoVsync } else { default() }, ..default() };
     // Modo dev (FORJA_DEV_RESTORE): reabre o projeto, a cena e a janela de antes (session.rs).
     let restore = session::boot(&mut ed, &mut win);
@@ -48,7 +48,7 @@ fn main() {
         .insert_resource(ClearColor(Color::srgb(0.07, 0.08, 0.1)))
         .insert_resource(WinitSettings::desktop_app())
         .insert_resource(EditMode)
-        // Jogo rodando no editor em qualidade media (docs/EFEITOS.md, custo medido); FORJA_QUALITY=high pede a alta.
+        // Jogo rodando no editor em qualidade media (docs/EFFECTS.md, custo medido); FORJA_QUALITY=high pede a alta.
         .insert_resource(forja_runtime::visual::QualityLevel::editor())
         .insert_resource(OffscreenTarget { image: Handle::default(), scale: 1.0 })
         .insert_resource(ed)

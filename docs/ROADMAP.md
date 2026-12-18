@@ -5,17 +5,17 @@ iPhone or Android, TestFlight or Play for now. User's decision (16/12, night): *
 The only proofs are `forja run` and the editor window on the Mac.
 
 ## Fronts in progress (priority in this order)
-**Focus now (user, 16/12 night): scene effects, light, camera and animation** ([EFEITOS.md](EFEITOS.md)), with 4 new devs
+**Focus now (user, 16/12 night): scene effects, light, camera and animation** ([EFFECTS.md](EFFECTS.md)), with 4 new devs
 (Júlio, Renan, Heitor, Sabrina). People already on large projects finish that part and then help with the effects.
 **Rule (user, 17/12): generic engine, configurable for any game** ([AGENTS.md](../AGENTS.md)). Whatever belongs to a
 specific game stays in that game's repository, in scripts, data and presets.
-**New front (user, 17/12): generic pieces** ([PECAS_GENERICAS.md](PECAS_GENERICAS.md)): screens, materials, project
+**New front (user, 17/12): generic pieces** ([GENERIC_PIECES.md](GENERIC_PIECES.md)): screens, materials, project
 shader, particles from data, configurable vehicle, sound, network, phone services, with an owner per item. The migration itself is not for now.
-0. (rule for everything) **Forja LEVE** (lightweight, [LEVE.md](LEVE.md)): little CPU and little memory, and **performance in large projects** (cost by what changed, not by size). User's request. Comes before everything.
-1. **Real time** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, live apply, edit while playing, hot script. **Test mode** (user's request, 17/12): "See on phone" opens the game in the Android emulator with live changes (scene, script, image, model, sound), without building the app again. Owner: Mateus. iPhone simulator and real device stay on hold.
-2. **Visual 2.0** ([BRASA_2.md](BRASA_2.md)).
+0. (rule for everything) **Forja LEVE** (lightweight, [LIGHTWEIGHT.md](LIGHTWEIGHT.md)): little CPU and little memory, and **performance in large projects** (cost by what changed, not by size). User's request. Comes before everything.
+1. **Real time** ([REAL_TIME.md](REAL_TIME.md)): hub, watcher, live apply, edit while playing, hot script. **Test mode** (user's request, 17/12): "See on phone" opens the game in the Android emulator with live changes (scene, script, image, model, sound), without building the app again. Owner: Mateus. iPhone simulator and real device stay on hold.
+2. **Visual 2.0** ([EDITOR_THEME.md](EDITOR_THEME.md)).
 3. **Game features** (user's request, below).
-4. **Mobile services** ([SERVICOS_MOBILE.md](SERVICOS_MOBILE.md)): code and tests in `forja run`; nothing on an emulator or simulator for now.
+4. **Mobile services** ([MOBILE_SERVICES.md](MOBILE_SERVICES.md)): code and tests in `forja run`; nothing on an emulator or simulator for now.
 
 ## Game features
 | # | Feature | What is missing | Owner | Files |

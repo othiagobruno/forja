@@ -1,4 +1,4 @@
-//! Barra de cima (BRASA_2 §2.4) e a fileira de abas da area central.
+//! Barra de cima (EDITOR_THEME §2.4) e a fileira de abas da area central.
 //! `[● ● ●]  Projeto ▾ / cena ▾   ↶ ↷        [ ▶ ❚❚ ■ ]        Gerar app ▾   ✦ IA`
 //! A area vazia da barra arrasta a janela (a barra de titulo do macOS fica por baixo dela).
 use super::viewport;
@@ -89,7 +89,7 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
 }
 
 /// Cumpre o pedido da toolbar: arrastar a janela pela area vazia ou ampliar com dois cliques, como
-/// a barra de titulo do macOS (BRASA_2 §2.1; sem `movable_by_window_background`, que arrastaria a
+/// a barra de titulo do macOS (EDITOR_THEME §2.1; sem `movable_by_window_background`, que arrastaria a
 /// janela junto com a cena).
 pub fn drag_window(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut win: Single<&mut Window, With<PrimaryWindow>>, mut zoomed: Local<bool>) {
     let ctx = ctx.get_mut();

@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
-sh scripts/fila.sh cargo build --release -p forja_editor -p forja_cli -p forja_player
+sh scripts/queue.sh cargo build --release -p forja_editor -p forja_cli -p forja_player
 A=dist/Forja.app/Contents; rm -rf dist/Forja.app; mkdir -p $A/MacOS $A/Resources
 R="${CARGO_TARGET_DIR:-target}/release"
 cp "$R/forja_editor" "$R/forja" "$R/forja_player" $A/MacOS/

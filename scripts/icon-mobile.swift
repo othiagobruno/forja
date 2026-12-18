@@ -1,5 +1,5 @@
 // Gera assets/icon-mobile.png a partir de assets/icon.png: quadrado cheio, sem transparencia,
-// como o iPhone e o Android pedem. Uso: swift -O scripts/icone-mobile.swift assets/icon.png assets/icon-mobile.png
+// como o iPhone e o Android pedem. Uso: swift -O scripts/icon-mobile.swift assets/icon.png assets/icon-mobile.png
 // Bigorna em quadrado cheio e opaco: recorta o "azulejo" do icone e pinta os cantos com a cor dele.
 import Foundation
 import CoreGraphics

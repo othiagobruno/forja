@@ -1,5 +1,5 @@
 //! Servicos do celular no `forja.json` (`services`): Firebase (Analytics, Crashlytics, Remote Config,
-//! mensagens), AdMob, compras no app, login e notificacoes. Formato de docs/SERVICOS_MOBILE.md §5.
+//! mensagens), AdMob, compras no app, login e notificacoes. Formato de docs/MOBILE_SERVICES.md §5.
 //! Aqui so o formato e a conferencia; quem liga cada servico no app e o build (Etapa 0 do Mateus).
 use crate::project::Issue;
 use schemars::JsonSchema;

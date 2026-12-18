@@ -1,6 +1,6 @@
 # Screen styles and themes
 
-Owner: Yasmin (piece 3 of `PECAS_GENERICAS.md`). Rule from `AGENTS.md`: style is **project data**, not code. The
+Owner: Yasmin (piece 3 of `GENERIC_PIECES.md`). Rule from `AGENTS.md`: style is **project data**, not code. The
 engine only reads the format; the library is neutral and the editor (or the MCP) copies it into the project, which
 edits its own copy.
 
@@ -62,7 +62,7 @@ Text on a button (`on_*`) passes AA contrast (large text) in both themes.
 | `tab` | tabs | `selected` = open tab |
 | `title`, `label` | text | title and plain text |
 
-Images: `library/styles/images/` (3 PNG, 3.3 KB), made by Codex with `scripts/assets/codex/estilos/prompt.txt`
+Images: `library/styles/images/` (3 PNG, 3.3 KB), made by Codex with `scripts/assets/codex/styles/prompt.txt`
 (`docs/ASSETS.md`). White and gray, no hue, for the theme to tint.
 
 ## Errors
@@ -91,4 +91,4 @@ windows on top of a veil (`panel` with `layer` 10 and `block`) that darkens the 
 closes the pause twice, taps Play behind the veil (doesn't count), opens the options and scrolls the list, and taps
 the disabled button, which doesn't respond. `FORJA_FOTOS=pasta` saves menu, pause and options in the 2 themes.
 
-Pending: `make leve` with the editor stopped (opens a window; run it when the Mac is free).
+Pending: `make lightweight` with the editor stopped (opens a window; run it when the Mac is free).

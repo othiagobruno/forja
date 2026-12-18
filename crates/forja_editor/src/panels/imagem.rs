@@ -1,5 +1,5 @@
 //! Aba Imagem: duas vezes numa .png ou .jpg do painel Arquivos abre a imagem no centro, como os scripts
-//! (MATERIAIS.md parte B). Fundo xadrez onde e transparente, zoom pela roda ou pinca (pixels nitidos acima
+//! (MATERIALS.md parte B). Fundo xadrez onde e transparente, zoom pela roda ou pinca (pixels nitidos acima
 //! de 100%, os sprites sao pixel art), Ajustar e 100%, grade dos quadros da folha de sprite e "Abrir no app
 //! padrao". LEVE: le o arquivo e cria a textura so ao abrir a aba, rele quando o vigia de arquivos ve
 //! mudanca e solta a textura ao fechar; nada pede quadro sem entrada da pessoa.

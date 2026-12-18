@@ -56,7 +56,7 @@ No screen uses a "loose" color, size or radius: always a token. Clippy does not 
 | `axis.x / y / z` | `#EF5B5B / #3FB97A / #5B9BFF` | gizmos and vector fields |
 
 Minimum contrast: all text at AA (4.5:1) on the background where it shows; controls and focus at 3:1.
-Table worked out in `PLANO_TESTES_UI.md` §1 (Thaís).
+Table worked out in `UI_TEST_PLAN.md` §1 (Thaís).
 
 Syntax (Rhai): keyword `#C792EA`, function `#82AAFF`, text `#C3E88D`, number `#F78C6C`,
 comment `#7A818E` (italic), type/const `#FFCB6B`, operator `text.secondary`.

@@ -1,4 +1,4 @@
-//! Luz, ceu e visual da camera (docs/EFEITOS.md): a descricao que vai na cena e as contas que nao
+//! Luz, ceu e visual da camera (docs/EFFECTS.md): a descricao que vai na cena e as contas que nao
 //! dependem do motor (hora do dia, cores do ceu, piscar, estilos prontos). O runtime e o editor usam.
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

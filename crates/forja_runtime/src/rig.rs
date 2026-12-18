@@ -1,4 +1,4 @@
-//! Camera de cinema (`camera_rig`, docs/EFEITOS.md): segue com suavidade, folga, adianto e limites, olha para
+//! Camera de cinema (`camera_rig`, docs/EFFECTS.md): segue com suavidade, folga, adianto e limites, olha para
 //! um objeto, treme, faz zoom suave, passa para o ponto de vista de outro objeto e cobre a tela com uma cor (fade).
 //!
 //! A camera guarda a pose "de casa" (a que seguir e olhar calculam) separada da que aparece: a tremida e a

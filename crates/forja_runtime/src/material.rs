@@ -1,6 +1,6 @@
 //! Material por parte do modelo (componente `materials`). Cada parte do .glb (pelo nome do no
 //! ou do material) ou a malha simples ("*") ganha os campos pedidos por cima do material que ja tinha.
-//! So trabalha quando o componente muda ou o modelo termina de carregar: parado, nao gasta nada (docs/LEVE.md).
+//! So trabalha quando o componente muda ou o modelo termina de carregar: parado, nao gasta nada (docs/LIGHTWEIGHT.md).
 //! Partes com o mesmo material de origem e os mesmos campos dividem o material, e o motor desenha juntas.
 use crate::*;
 use bevy::world_serialization::WorldInstanceReady;

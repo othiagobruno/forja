@@ -109,7 +109,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         if let Some(s) = &c.sprite {
             if s.columns == 0 || s.rows == 0 || s.fps < 0.0 || s.width <= 0.0 || s.height <= 0.0 { add("error", "sprite_value", id, "invalid value in sprite".into(), "columns, rows, width and height greater than 0; fps cannot be negative"); }
             for f in &s.animations { if f.from > f.to || f.to >= s.frames() { add("error", "sprite_frames", id, format!("the animation '{}' goes from frame {} to {}, but the image has frames 0 to {}", f.name, f.from, f.to, s.frames() - 1), "fix from and to"); } }
-            if let Some(a) = &s.animation && !s.animations.iter().any(|f| &f.name == a) {
+            if let Some(a) = &s.animation && s.animation(a).is_none() {
                 add("error", "unknown_animation", id, format!("the animation '{a}' does not exist in this sprite"), &format!("use: {}", s.animations.iter().map(|f| f.name.as_str()).collect::<Vec<_>>().join(", ")));
             }
         }
@@ -122,7 +122,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             };
             if c.model.is_none() && c.sprite.is_none() { add("error", "unknown_animation", id, "timeline.clips plays animations, but the object has no model or sprite".into(), "put the clips on the character object or remove clips"); }
             for k in &t.clips {
-                if let Some(all) = &names && !all.contains(&k.animation) && (c.sprite.is_none() || !all.is_empty()) {
+                let old_walk = c.model.is_none() && k.animation == crate::OLD_WALK && names.as_ref().is_some_and(|all| all.iter().any(|n| n == "walk"));
+                if let Some(all) = &names && !all.contains(&k.animation) && !old_walk && (c.sprite.is_none() || !all.is_empty()) {
                     add("error", "unknown_animation", id, format!("timeline.clips at {} second(s): the animation '{}' does not exist", k.time, k.animation), &format!("use: {}", all.join(", ")));
                 }
             }
@@ -342,7 +343,7 @@ fn styles(root: &Path, scene: &Scene) -> Vec<Issue> {
     let mut add = |level, code, object: &str, message: String, fix: &str| out.push(Issue { level, code, object: object.into(), message, fix: fix.into() });
     if used.is_empty() { return out; }
     let (book, bad) = crate::style::Book::load(root);
-    for e in bad { add("error", "style_file", "", e, "fix the file in styles/ (format in docs/KIT_TELAS.md)"); }
+    for e in bad { add("error", "style_file", "", e, "fix the file in styles/ (format in docs/SCREEN_KIT.md)"); }
     let mut seen = HashSet::new();
     for (id, comp, name) in &used {
         let Some((key, s)) = book.find(name) else {
@@ -574,6 +575,18 @@ mod tests {
         assert!(v.iter().any(|i| i.object == "heroi" && i.message.contains("'voar'") && i.fix == "use: andar, pular"), "{v:?}");
         assert!(!v.iter().any(|i| i.object == "heroi" && i.message.contains("'andar'")), "{v:?}");
         assert!(v.iter().any(|i| i.object == "vazio" && i.message.contains("or sprite")), "{v:?}");
+    }
+    #[test]
+    fn unnamed_sprite_animation_is_walk_and_old_name_still_plays() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        ops::upsert(&mut s, &[json!({"id": "heroi", "components": {"sprite": {"image": "h.png", "columns": 4, "animation": "andar", "animations": [{"from": 0, "to": 3}]},
+            "timeline": {"clips": [{"time": 0, "animation": "andar"}, {"time": 1, "animation": "walk"}]}}})]).unwrap();
+        let sp = s.objects[0].components.sprite.as_ref().unwrap();
+        assert_eq!(sp.animations[0].name, "walk", "no name = walk");
+        assert_eq!(sp.animation("andar").map(|f| f.to), Some(3), "old projects ask for andar and get the same frames");
+        assert!(sp.animation("run").is_none());
+        let v: Vec<_> = validate(Path::new("/"), &s).into_iter().filter(|i| i.code == "unknown_animation").collect();
+        assert!(v.is_empty(), "{v:?}");
     }
     #[test]
     fn timeline_problems_are_explained() {

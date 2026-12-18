@@ -6,7 +6,7 @@
 - "this menu [particle style gallery] looks awful... use a more realistic image, made by Codex".
 
 Rules for everything here:
-- **LEVE (docs/LEVE.md):** nothing runs per frame while the editor is idle; an image is read only when it
+- **LEVE (docs/LIGHTWEIGHT.md):** nothing runs per frame while the editor is idle; an image is read only when it
   shows up and leaves memory when it goes away; the user's game ships only what it uses.
 - **Assets (docs/ASSETS.md):** images come from Codex (`scripts/assets/codex/run.sh`), never drawn by code.
 - New screen text goes into `docs/TEXTOS.md` and `docs/TEXTOS_EN.md` (Lara writes it; ask her for the keys).
@@ -23,7 +23,7 @@ Today the particle style gallery shows colored dots. The engine captures in
 `crates/forja_editor/assets/particulas/` came out dark and small and are not hooked up.
 
 - **Images:** 18 new thumbnails, one per style, with the same file names as today (`fire.png`,
-  `magic.png`...), 112×112 opaque PNG, background #121316. Ready prompt in `scripts/assets/codex/particulas/prompt.txt`.
+  `magic.png`...), 112×112 opaque PNG, background #121316. Ready prompt in `scripts/assets/codex/particles/prompt.txt`.
 - **Who:** Yasmin runs Codex and approves the look (the set must feel like one family);
   Fernanda swaps the dots for the images in the inspector.
 - **Behavior:** the image loads when the gallery shows up and leaves memory when the component
@@ -67,7 +67,7 @@ Today the texture stretches: on a 20 m floor, grass turns into a blur. It needs 
   E.g. a 20×20 floor with `texture_tile: 2` repeats the grass 10×10 times.
 - Image with a repeating sampler. The same image on many objects is still a single one in memory.
 - Done when: a scene with repeating grass is no slower and no heavier (measure
-  with `scripts/leve.sh` before and after).
+  with `scripts/lightweight.sh` before and after).
 - **Done (André, 17/12):** `mesh.texture_tile` on main (7c17ab3; test `spawn::tests::textura_repete_pelo_tamanho_do_objeto`
   in bb9dbab). An image used with repetition is marked in `thrift::tile` and read with repeat, with no copy: it stays a single one
   in memory. Each face of the shape goes from 0 to 1; the width counts x and the other direction counts depth on the plane
@@ -77,8 +77,8 @@ Today the texture stretches: on a 20 m floor, grass turns into a blur. It needs 
   | | before | after |
   |---|---|---|
   | lawn scene in `forja run` (900x1600, high, 300 frames, median of 3) | 2.81 ms, p95 3.32, 257 MB | 2.64 ms, p95 3.11, 250 MB |
-  | `scripts/leve.sh`, `forja run` 600 frames | 106 MB | 107 MB |
-  | `scripts/leve.sh`, idle editor | 137% (someone else's typing landed in the test window) | 0.1%, 332 MB |
+  | `scripts/lightweight.sh`, `forja run` 600 frames | 106 MB | 107 MB |
+  | `scripts/lightweight.sh`, idle editor | 137% (someone else's typing landed in the test window) | 0.1%, 332 MB |
 
 ### C2. The materials (Lara writes the list; Yasmin runs Codex)
 A material is just a set of values that already exist in `mesh`: color, metallic, roughness, emissive,
@@ -109,7 +109,7 @@ texture and `texture_tile`. Starting values (tune by looking in the editor):
 | lava | Lava | #ffffff | 0 | 0.6 | 1.5 | lava.png | 2 m |
 
 - Each material also has a 112×112 thumbnail (sphere with the material, background #121316) for the gallery.
-- Ready prompt in `scripts/assets/codex/materiais/prompt.txt`.
+- Ready prompt in `scripts/assets/codex/materials/prompt.txt`.
 - Water stays out for now: still water with no motion looks bad; it comes in when there is a moving texture.
 
 ### C3. Where they live and how they get into the game

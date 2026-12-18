@@ -1,4 +1,4 @@
-//! Particulas (docs/EFEITOS.md): simulacao em CPU, uma lista por emissor, e desenho com instancias: um
+//! Particulas (docs/EFFECTS.md): simulacao em CPU, uma lista por emissor, e desenho com instancias: um
 //! quadrado virado para a camera por particula, todas de um emissor numa chamada so, sem entidade por
 //! particula. Sem placa de video (`forja run`, `forja bench`) a simulacao roda igual; so nao desenha.
 //! Editor parado: nada anima. So o objeto com `Preview` roda, com o tempo real.

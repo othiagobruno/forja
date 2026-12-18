@@ -5,7 +5,7 @@ This becomes **front 0** of the ROADMAP: it comes before real time, visuals and 
 that makes these numbers worse does not go in.
 
 ## How to measure
-`scripts/leve.sh` (or `BIN=release scripts/leve.sh`): opens the editor on a copy of the basic scene (`testes/basico`) in /tmp, waits
+`scripts/lightweight.sh` (or `BIN=release scripts/lightweight.sh`): opens the editor on a copy of the basic scene (`testes/basico`) in /tmp, waits
 15 s, measures 20 s idle and runs `forja run` for 600 frames. Opens a window for ~35 s.
 
 ## Targets
@@ -39,9 +39,9 @@ User's order (16/12, night): **nobody runs anything on the phone** (simulator, e
    in the background and a 60 frames/s cap (code and `forja run` only; no emulator or simulator until the user asks).
 5. **Dev Senior (assets and animation):** images and models loaded once and shared, unload
    what left the scene, sprite sheets and animations with no copy per object.
-6. **Rodrigo:** `scripts/leve.sh`, review of each commit in this front and the "today" table kept up to date.
+6. **Rodrigo:** `scripts/lightweight.sh`, review of each commit in this front and the "today" table kept up to date.
 
-Each commit in this front states the number before and after in its message (output of `scripts/leve.sh`).
+Each commit in this front states the number before and after in its message (output of `scripts/lightweight.sh`).
 
 ## Large projects (user's request, 16/12 night)
 "Let's focus more on performance, especially in large projects." Rule: **the cost of an action

@@ -28,7 +28,7 @@ The first build compiles the engine and takes a few minutes; the next ones are m
 - The person puts the password in the macOS Keychain themselves, in Terminal:
   `security add-generic-password -s forja-android -a <bundle_id> -w` (the Mac asks for the password).
 - **Never ask for, repeat or save a password in the chat, in a file or in forja.json.**
-- No key yet: guide the person with `docs/guias/android-chave-de-envio.md` and remind them that if the key is
+- No key yet: guide the person with `docs/guides/android-upload-key.md` and remind them that if the key is
   lost, they must ask Google to replace it.
 - In CI, the same information comes through secrets (skill forja-ci).
 

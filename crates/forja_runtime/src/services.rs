@@ -1,4 +1,4 @@
-//! Servicos do celular no script (peca 15, docs/SERVICOS_MOBILE.md §4): anuncios, compras, analytics, travamentos,
+//! Servicos do celular no script (peca 15, docs/MOBILE_SERVICES.md §4): anuncios, compras, analytics, travamentos,
 //! config remota, login, notificacoes, consentimento e avaliacao, por cima da ponte `native` do device.rs.
 //!
 //! Cada funcao manda um pedido com nome fixo (ad.show, iap.buy...) que o lado nativo atende. A resposta nao vai

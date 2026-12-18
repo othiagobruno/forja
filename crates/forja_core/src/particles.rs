@@ -1,4 +1,4 @@
-//! Particulas (docs/EFEITOS.md): o emissor que vai na cena e os efeitos prontos. Nao depende do motor;
+//! Particulas (docs/EFFECTS.md): o emissor que vai na cena e os efeitos prontos. Nao depende do motor;
 //! o runtime simula e desenha, o editor mostra os campos.
 //!
 //! Efeito pronto e DADO, nao codigo: o arquivo `particles/<nome>.particles.json` do projeto, com as camadas e
