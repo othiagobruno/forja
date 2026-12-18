@@ -2610,3 +2610,15 @@ Screen texts from Yasmin's proposal (§10), in the final voice. Store fields and
 | `publicar.revisao.senha` | Senha de teste |  |
 | `publicar.revisao.senha_dica` | Fica nas Chaves do Mac, nunca no projeto. |  |
 | `publicar.revisao.notas` | Notas para a revisão | up to 4,000 bytes |
+
+## 27. Performance tab: phone limits (U3, André; limits in `forja_runtime::profiler::PHONE`)
+
+Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `run` summary). `{n}` is the measured value and `{max}` the limit (150 draw calls, 200,000 triangles, 1,000 objects, 1 light with shadows, 500 MB). The other `desempenho.*` keys come with the panel (Yasmin's proposal, `DESIGN_UNITY_PARITY.md` §4.6).
+
+| Key | Text | Notes |
+|---|---|---|
+| `desempenho.limite.draw_calls` | Muitas chamadas de desenho para um celular: {n} (o limite é {max}). Junte objetos com o mesmo material. | |
+| `desempenho.limite.triangles` | Triângulos demais para um celular: {n} (o limite é {max}). Use versões mais leves dos modelos de longe (LOD). | |
+| `desempenho.limite.objects` | Objetos demais desenhados ao mesmo tempo: {n} (o limite é {max}). Esconda o que está longe ou junte cenário parado. | |
+| `desempenho.limite.shadow_lights` | Mais de uma luz com sombra: {n} (o limite é {max}). Deixe a sombra só na luz principal. | |
+| `desempenho.limite.memory_mb` | Memória alta para um celular: {n} MB (o limite é {max} MB). Diminua imagens grandes e sons longos. | |
