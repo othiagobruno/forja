@@ -19,7 +19,7 @@ const GOOGLE_TOKEN: &str = "https://oauth2.googleapis.com/token";
 /// Onde as credenciais moram e com quem as lojas falam. `from_env` no uso normal; os testes montam um com pasta
 /// propria, sem Keychain e com o servidor falso.
 #[derive(Clone, Debug)]
-pub struct Vault { pub dir: PathBuf, pub keychain: bool, pub apple_api: String }
+pub struct Vault { pub dir: PathBuf, pub keychain: bool, pub apple_api: String, pub play_api: String }
 impl Vault {
     pub fn from_env() -> Vault {
         let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
@@ -27,6 +27,7 @@ impl Vault {
             dir: std::env::var_os("FORJA_CREDENTIALS_DIR").map(PathBuf::from).unwrap_or_else(|| home.join(".forja/credentials")),
             keychain: cfg!(target_os = "macos") && std::env::var("FORJA_CREDENTIALS").as_deref() != Ok("file"),
             apple_api: std::env::var("FORJA_ASC_API").unwrap_or_else(|_| "https://api.appstoreconnect.apple.com".into()),
+            play_api: std::env::var("FORJA_PLAY_API").unwrap_or_else(|_| "https://androidpublisher.googleapis.com".into()),
         }
     }
     fn meta_path(&self, name: &str) -> PathBuf { self.dir.join(format!("{name}.json")) }
@@ -98,10 +99,11 @@ fn save(v: &Vault, name: &str, secret: &str, mut m: Value) -> Result<Value, Stri
     Ok(m)
 }
 
-/// O que pode aparecer de uma credencial: nunca a chave.
+/// O que pode aparecer de uma credencial (regra 1 do docs/DESIGN_PUBLISH.md): nome, tipo, onde esta e o e-mail da
+/// conta de servico. Nunca a chave, o caminho do arquivo, o key id, o issuer id ou o token.
 fn public(m: &Value) -> Value {
     let mut o = json!({"name": m["name"], "kind": m["kind"], "storage": m["storage"]});
-    for k in ["account", "project_id", "key_id", "issuer"] { if !m[k].is_null() { o[k] = m[k].clone(); } }
+    for k in ["account", "project_id"] { if !m[k].is_null() { o[k] = m[k].clone(); } }
     o
 }
 
@@ -186,7 +188,7 @@ pub fn list(v: &Vault) -> Value {
         .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
         .filter_map(|e| fs::read_to_string(e.path()).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok())).map(|m| public(&m)).collect();
     all.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
-    json!({"ok": true, "credentials": all, "folder": v.dir})
+    json!({"ok": true, "credentials": all})
 }
 
 /// Apaga a credencial (Keychain e arquivos).
@@ -243,7 +245,7 @@ pub(crate) mod tests {
     pub(crate) fn vault(tag: &str, api: &str) -> Vault {
         let dir = std::env::temp_dir().join(format!("forja-cred-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        Vault { dir, keychain: false, apple_api: api.into() }
+        Vault { dir, keychain: false, apple_api: api.into(), play_api: api.into() }
     }
 
     fn p8() -> (String, String) {
@@ -266,9 +268,12 @@ pub(crate) mod tests {
         assert_eq!(r["ok"], true, "{r}");
         assert!(r["check"].as_str().unwrap().contains("3"), "{r}");
         let l = list(&v);
-        assert_eq!(l["credentials"][0]["key_id"], "2X9R4HXF34");
+        assert_eq!(l["credentials"][0]["kind"], "apple");
         let fragment = &b64[10..40];
-        for out in [r.to_string(), l.to_string(), check(&v, "apple").unwrap().to_string()] { assert!(!out.contains(fragment) && !out.contains("PRIVATE KEY"), "segredo vazou: {out}"); }
+        // Regra 1: nem a chave, nem o key id, o issuer id ou o caminho do arquivo.
+        for out in [r.to_string(), l.to_string(), check(&v, "apple").unwrap().to_string()] {
+            for bad in [fragment, "PRIVATE KEY", "2X9R4HXF34", "57246542-96fe", f.to_str().unwrap()] { assert!(!out.contains(bad), "{bad} apareceu: {out}"); }
+        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
