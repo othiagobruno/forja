@@ -57,7 +57,7 @@ fn child_text(world: &World, e: Entity) -> Option<(Entity, String)> {
 
 /// Estado da tela agora. Objetos fora da tela ou sem malha so entram na contagem `objects_off_screen`.
 pub fn inspect(world: &mut World) -> Value {
-    let Some((cam_id, cam, cg)) = camera(world) else { return json!({"error": "a cena nao tem camera"}) };
+    let Some((cam_id, cam, cg)) = camera(world) else { return json!({"error": "the scene has no camera"}) };
     let size = cam.logical_viewport_size().filter(|s| s.min_element() > 0.0).unwrap_or(Vec2::ONE);
     let phys = cam.physical_target_size().map(|s| s.as_vec2()).filter(|s| s.min_element() > 0.0).unwrap_or(size);
     let list: Vec<(Entity, String, GlobalTransform, bool, Option<Vec3>, bool)> = world.query::<(Entity, &Obj, &GlobalTransform, Option<&InheritedVisibility>, Option<&LinearVelocity>)>()

@@ -59,7 +59,7 @@ pub fn event_name_ok(n: &str) -> bool {
     !n.is_empty() && n.len() <= 40 && n.starts_with(|c: char| c.is_ascii_lowercase()) && n.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 pub fn check_one(what: &str, v: &str, ok: &[&str]) -> Result<(), String> {
-    if ok.contains(&v) { Ok(()) } else { Err(format!("{what} '{v}' não existe; use {}", ok.iter().map(|x| format!("\"{x}\"")).collect::<Vec<_>>().join(", "))) }
+    if ok.contains(&v) { Ok(()) } else { Err(format!("{what} '{v}' doesn't exist; use {}", ok.iter().map(|x| format!("\"{x}\"")).collect::<Vec<_>>().join(", "))) }
 }
 
 impl State {

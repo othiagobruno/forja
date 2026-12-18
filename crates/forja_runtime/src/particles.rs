@@ -570,7 +570,7 @@ fn step(l: &mut Layer, on: bool, src: &Source, floor: f32, dt: f32, k: &Quality,
     for _ in 0..n {
         // Roda escolhida pelo peso: a que derrapa mais solta mais.
         let mut pick = rnd(rng) * weight;
-        let &(at, _, vel) = src.points.iter().find(|p| { pick -= p.1; pick <= 0.0 }).or(src.points.first()).expect("ao menos um ponto");
+        let &(at, _, vel) = src.points.iter().find(|p| { pick -= p.1; pick <= 0.0 }).or(src.points.first()).expect("at least one point");
         let mut p = born(d, at, src.rot, floor, rng);
         p.vel += vel;
         ps.push(p);

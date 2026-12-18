@@ -71,5 +71,5 @@ fn missing_file_is_reported_and_the_rest_lands() {
     let r = std::panic::catch_unwind(|| play("sem-arquivo", json!([cart(json!({"kind": "dynamic", "gravity_scale": 0}))]), WALK,
         vec![(20, json!([{"id": "a", "position": [0, 30, 0]}, {"id": "n", "components": {"script": {"path": "scripts/sumiu.rhai"}}}]), &[])], &["(position(\"a\").y - 30.0).abs() < 0.05"]));
     let m = r.unwrap_err().downcast_ref::<String>().cloned().unwrap_or_default();
-    assert!(m.contains("arquivo 'scripts/sumiu.rhai' nao carregou") && m.contains("\"pass\": true"), "{m}");
+    assert!(m.contains("file 'scripts/sumiu.rhai' didn't load") && m.contains("\"pass\": true"), "{m}");
 }

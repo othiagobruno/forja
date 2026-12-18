@@ -120,10 +120,10 @@ fn report(world: &mut World) {
 /// Troca o tema. Erro explica e sugere o nome parecido.
 pub fn set_theme(world: &mut World, name: &str) -> Result<(), String> {
     if !world.contains_resource::<Styles>() { start(world); }
-    let Some(mut s) = world.get_resource_mut::<Styles>() else { return Err("os estilos do pacote ainda estao chegando".into()) };
+    let Some(mut s) = world.get_resource_mut::<Styles>() else { return Err("the pack styles are still arriving".into()) };
     let key = match s.book.find_theme(name) {
         Some((k, _)) => k.to_string(),
-        None => return Err(match s.book.closest_theme(name) { Some(c) => format!("set_theme: o tema '{name}' nao existe; quis dizer '{c}'?"), None => format!("set_theme: o tema '{name}' nao existe; use {}", s.book.themes.keys().cloned().collect::<Vec<_>>().join(", ")) }),
+        None => return Err(match s.book.closest_theme(name) { Some(c) => format!("set_theme: theme '{name}' doesn't exist; did you mean '{c}'?"), None => format!("set_theme: theme '{name}' doesn't exist; use {}", s.book.themes.keys().cloned().collect::<Vec<_>>().join(", ")) }),
     };
     if s.theme.as_deref() != Some(&key) { s.theme = Some(key); }
     Ok(())
@@ -135,7 +135,7 @@ pub fn check_style(world: &World, name: &str) -> Result<String, String> {
     if let Some((k, _)) = book.find(name) { return Ok(k.to_string()); }
     let disk = world.get_resource::<DiskRoot>().map(|d| Book::load(&d.0).0);
     if let Some((k, _)) = disk.as_ref().and_then(|b| b.find(name)) { return Ok(k.to_string()); }
-    Err(match book.closest(name) { Some(c) => format!("o estilo '{name}' nao existe; quis dizer '{c}'?"), None => format!("o estilo '{name}' nao existe em styles/ nem na biblioteca") })
+    Err(match book.closest(name) { Some(c) => format!("style '{name}' doesn't exist; did you mean '{c}'?"), None => format!("style '{name}' isn't in styles/ or in the library") })
 }
 
 /// Botao com estilo: o dedo em cima liga `pressed`. So muda quando muda.
@@ -205,7 +205,7 @@ fn image(path: &str, root: Option<&DiskRoot>, packed: Option<&std::collections::
     let in_project = match (root, packed) { (Some(r), _) => r.0.join(path).is_file(), (None, Some(p)) => !path.starts_with("styles/") || p.contains(path), (None, None) => true };
     if in_project { return Some(server.load(path.to_string())); }
     if let Some(h) = lib.get(path) { return Some(h.clone()); }
-    let Some(bytes) = core::style::library_image(path) else { errors.new.push(format!("estilo: a imagem '{path}' nao existe no projeto")); return None };
+    let Some(bytes) = core::style::library_image(path) else { errors.new.push(format!("style: image '{path}' isn't in the project")); return None };
     let img = Image::from_buffer(bytes, ImageType::Extension("png"), CompressedImageFormats::NONE, true, ImageSampler::linear(), RenderAssetUsages::RENDER_WORLD).ok()?;
     let h = images.add(img);
     lib.insert(path.to_string(), h.clone());

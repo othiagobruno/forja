@@ -371,9 +371,9 @@ pub fn order(world: &mut World, o: Order) {
     let dir_spec = match &o {
         Order::Director(Some(d)) => {
             let ix = world.resource::<Index>().0.clone();
-            let Some(&target) = ix.get(&d.target) else { script::error(world, format!("diretor: o alvo '{}' nao existe", d.target)); return };
+            let Some(&target) = ix.get(&d.target) else { script::error(world, format!("director: target '{}' doesn't exist", d.target)); return };
             let mut kinds = vec![];
-            for k in &d.kinds { match Kind::parse(k) { Some(x) => kinds.push(x), None => { script::error(world, format!("diretor: tipo de plano '{k}' nao existe; use {}", core::SHOT_KINDS.join(", "))); return } } }
+            for k in &d.kinds { match Kind::parse(k) { Some(x) => kinds.push(x), None => { script::error(world, format!("director: shot type '{k}' doesn't exist; use {}", core::SHOT_KINDS.join(", "))); return } } }
             if kinds.is_empty() { kinds = vec![Kind::Chase, Kind::Side, Kind::Low, Kind::Chase, Kind::Top, Kind::Orbit, Kind::Fixed, Kind::Dolly]; }
             let rivals = d.rivals.iter().filter_map(|r| ix.get(r).copied()).collect();
             Some(Director { target, kinds, min: d.min.max(0.5), max: d.max.max(d.min.max(0.5)), slow: d.slow_motion, rivals, clock: 0.0, next: 0.0, n: 0, last: None,
@@ -381,7 +381,7 @@ pub fn order(world: &mut World, o: Order) {
         }
         _ => None,
     };
-    let Some(cam) = ensure(world) else { script::error(world, "a cena nao tem camera".into()); return };
+    let Some(cam) = ensure(world) else { script::error(world, "the scene has no camera".into()); return };
     let found = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();
     let lens_of = |w: &World, id: &str| -> Option<(bool, f32)> {
         let c = w.resource::<Current>().scene.as_ref()?.objects.iter().find(|o| o.id == id)?.components.camera.clone()?;
@@ -392,15 +392,15 @@ pub fn order(world: &mut World, o: Order) {
     // Pontos do trilho no mundo, a partir do objeto que tem o trilho.
     let ride = match (&o, target) {
         (Order::Rail(id), Some(e)) => {
-            let Some(d) = world.get::<Obj>(e).and_then(|x| x.def.components.camera_rail.clone()) else { script::error(world, format!("'{id}' nao tem camera_rail")); return };
+            let Some(d) = world.get::<Obj>(e).and_then(|x| x.def.components.camera_rail.clone()) else { script::error(world, format!("'{id}' has no camera_rail")); return };
             let t = if world.get::<ChildOf>(e).is_some() { world.get::<GlobalTransform>(e).map(|g| g.compute_transform()) } else { world.get::<Transform>(e).copied() }.unwrap_or_default();
             let pts: Vec<Vec3> = d.points.iter().map(|p| t.transform_point(Vec3::from(*p))).collect();
-            if pts.is_empty() { script::error(world, format!("o trilho de '{id}' nao tem pontos")); return; }
+            if pts.is_empty() { script::error(world, format!("the rail of '{id}' has no points")); return; }
             Some(Ride::new(id.clone(), &pts, &d))
         }
         _ => None,
     };
-    let mut r = world.get_mut::<Rig>(cam).expect("ensure acabou de ligar");
+    let mut r = world.get_mut::<Rig>(cam).expect("ensure just turned it on");
     match o {
         Order::Follow(id, off) => {
             r.def.follow = (!id.is_empty()).then_some(id);
@@ -448,14 +448,14 @@ fn plan(world: &mut World, p: core::CameraShot) {
         match found {
             Some(e) if world.get::<Obj>(e).is_some_and(|o| o.def.components.camera_rail.is_some()) => order(world, Order::Rail(p.camera)),
             Some(_) => order(world, Order::To(p.camera, secs, Curva::Smooth)),
-            None => script::error(world, format!("plano: '{}' nao e um tipo ({}) nem um objeto da cena", p.camera, core::SHOT_KINDS.join(", "))),
+            None => script::error(world, format!("shot: '{}' is not a type ({}) or an object of the scene", p.camera, core::SHOT_KINDS.join(", "))),
         }
         return;
     };
-    let Some(t) = p.target.as_deref() else { script::error(world, format!("plano {}: falta o alvo (target)", p.camera)); return };
-    let Some(target) = world.resource::<Index>().0.get(t).copied() else { script::error(world, format!("plano {}: o alvo '{t}' nao existe", p.camera)); return };
-    let Some(cam) = ensure(world) else { script::error(world, "a cena nao tem camera".into()); return };
-    let mut r = world.get_mut::<Rig>(cam).expect("ensure acabou de ligar");
+    let Some(t) = p.target.as_deref() else { script::error(world, format!("shot {}: the target is missing", p.camera)); return };
+    let Some(target) = world.resource::<Index>().0.get(t).copied() else { script::error(world, format!("shot {}: target '{t}' doesn't exist", p.camera)); return };
+    let Some(cam) = ensure(world) else { script::error(world, "the scene has no camera".into()); return };
+    let mut r = world.get_mut::<Rig>(cam).expect("ensure just turned it on");
     (r.ride, r.director) = (None, None);
     let mut shot = make_shot(kind, target, p.camera, secs, p.distance, p.height, p.fov, p.to, p.speed, p.point.map(Vec3::from));
     if let Some(pl) = &mut shot.plan { (pl.tilt, pl.action) = (p.roll.unwrap_or(0.0).to_radians(), p.action); }
@@ -486,7 +486,7 @@ fn capture(world: &mut World) {
         now.into_iter().map(|q| q.0).collect()
     };
     for path in due {
-        if let Some(d) = path.parent() && let Err(e) = std::fs::create_dir_all(d) { script::error(world, format!("screenshot: nao deu para criar {}: {e}", d.display())); continue; }
+        if let Some(d) = path.parent() && let Err(e) = std::fs::create_dir_all(d) { script::error(world, format!("screenshot: couldn't create {}: {e}", d.display())); continue; }
         let shot = match world.get_resource::<OffscreenTarget>() { Some(t) => Screenshot::image(t.image.clone()), None => Screenshot::primary_window() };
         world.spawn(shot).observe(save_to_disk(path.clone()));
         auto::note_capture(world, &path);

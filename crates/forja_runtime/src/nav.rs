@@ -24,7 +24,7 @@ struct Wall { shape: Collider, at: Vec3, rot: Quat, size: Vec3, min: Vec3, max: 
 /// Relevo (terrain): a altura e a inclinacao saem direto da grade, sem raio nem teste de corpo. Vale para o terreno
 /// em pe (pode girar em volta do eixo Y).
 impl Wall {
-    fn grid(&self) -> &avian3d::parry::shape::HeightField { self.shape.shape_scaled().as_heightfield().expect("so com land") }
+    fn grid(&self) -> &avian3d::parry::shape::HeightField { self.shape.shape_scaled().as_heightfield().expect("only with land") }
     /// Altura e normal do relevo neste ponto. None = fora do terreno.
     fn height(&self, x: f32, z: f32) -> Option<(f32, Vec3)> {
         let g = self.grid();

@@ -24,14 +24,14 @@ pub fn plugin(app: &mut App) {
 
 /// Pose da parte vista do objeto do modelo, como esta no arquivo, e o no dela.
 fn find(world: &World, of: Entity, name: &str) -> Result<(Transform, Handle<GltfNode>), String> {
-    let o = world.get::<Obj>(of).ok_or("o objeto do modelo nao existe")?;
-    let path = &o.def.components.model.as_ref().ok_or_else(|| format!("'{}' nao tem model", o.def.id))?.path;
-    let g = world.resource::<AssetServer>().get_handle::<Gltf>(path.clone()).and_then(|h| world.resource::<Assets<Gltf>>().get(&h)).ok_or_else(|| format!("o modelo '{path}' ainda esta carregando"))?;
+    let o = world.get::<Obj>(of).ok_or("the model's object doesn't exist")?;
+    let path = &o.def.components.model.as_ref().ok_or_else(|| format!("'{}' has no model", o.def.id))?.path;
+    let g = world.resource::<AssetServer>().get_handle::<Gltf>(path.clone()).and_then(|h| world.resource::<Assets<Gltf>>().get(&h)).ok_or_else(|| format!("model '{path}' is still loading"))?;
     let nodes = world.resource::<Assets<GltfNode>>();
     let Some(want) = g.named_nodes.get(name) else {
         let mut all: Vec<&str> = g.named_nodes.keys().map(|k| &**k).collect();
         all.sort_unstable();
-        return Err(format!("o modelo de '{}' nao tem a parte '{name}'; tem: {}", o.def.id, all.join(", ")));
+        return Err(format!("the model of '{}' has no part '{name}'; it has: {}", o.def.id, all.join(", ")));
     };
     let mut up: HashMap<AssetId<GltfNode>, AssetId<GltfNode>> = HashMap::new();
     for h in &g.nodes { for c in nodes.get(h).into_iter().flat_map(|n| &n.children) { up.insert(c.id(), h.id()); } }
@@ -85,7 +85,7 @@ fn settle(world: &mut World, e: Entity) {
 
 pub fn order(world: &mut World, e: Entity, name: &str, pose: Pose) {
     if world.get::<Parts>(e).is_none() { world.entity_mut(e).insert(Parts::default()); }
-    let mut p = world.get_mut::<Parts>(e).expect("acabou de entrar");
+    let mut p = world.get_mut::<Parts>(e).expect("was just added");
     // O ultimo pedido da mesma parte vale.
     match p.orders.iter_mut().find(|o| o.name == name) { Some(o) => o.pose = pose, None => p.orders.push(Order { name: name.into(), pose, waited: 0.0 }) }
 }
@@ -110,7 +110,7 @@ fn run(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Parts)>, tree: Query<
                 x.waited += dt;
                 if names.is_empty() && x.waited < 5.0 || x.waited < 0.1 { wait.push(x); continue; }
                 names.sort(); names.dedup();
-                sc.shared.lock().unwrap().errors.push(format!("set_part: o modelo de '{}' nao tem a parte '{}'; tem: {}", o.def.id, x.name, names.join(", ")));
+                sc.shared.lock().unwrap().errors.push(format!("set_part: the model of '{}' has no part '{}'; it has: {}", o.def.id, x.name, names.join(", ")));
                 continue;
             };
             if let Some(v) = x.pose.visible { cmd.entity(n).insert(if v { Visibility::Inherited } else { Visibility::Hidden }); }

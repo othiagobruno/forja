@@ -144,13 +144,13 @@ fn build_if_ready(world: &mut World, e: Entity) {
     let server = world.resource::<AssetServer>();
     if server.load_state(h.id()).is_failed() {
         world.entity_mut(e).remove::<Pending>();
-        if world.contains_resource::<script::Scripts>() { script::error(world, format!("'{id}': a imagem de relevo '{}' nao carregou", def.heightmap)); }
+        if world.contains_resource::<script::Scripts>() { script::error(world, format!("'{id}': heightmap image '{}' didn't load", def.heightmap)); }
         return;
     }
     let Some(img) = world.resource::<Assets<Image>>().get(&h) else { return };
     let Some(relief) = relief(img) else {
         world.entity_mut(e).remove::<Pending>();
-        if world.contains_resource::<script::Scripts>() { script::error(world, format!("'{id}': a imagem de relevo '{}' esta vazia ou num formato que o terreno nao le", def.heightmap)); }
+        if world.contains_resource::<script::Scripts>() { script::error(world, format!("'{id}': heightmap image '{}' is empty or in a format the terrain can't read", def.heightmap)); }
         return;
     };
     world.entity_mut(e).remove::<Pending>();
