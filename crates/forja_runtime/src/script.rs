@@ -194,7 +194,7 @@ impl Shared {
     }
     fn set_language(&mut self, code: &str) -> R<()> {
         if !self.langs.tables.contains_key(code) {
-            return Err(format!("o jogo nao tem o idioma '{code}'; tem: {}. Crie idiomas/{code}.json", self.langs.codes().join(", ")).into());
+            return Err(format!("o jogo nao tem o idioma '{code}'; tem: {}. Crie languages/{code}.json", self.langs.codes().join(", ")).into());
         }
         if self.lang != code { self.lang = code.into(); self.lang_gen += 1; }
         self.saves.insert(SAVED_LANG.into(), code.into());
@@ -1171,7 +1171,7 @@ fn live_scripts(world: &mut World) {
     use forja_core::live::Change;
     let patches: Vec<_> = world.resource::<LiveScripts>().0.lock().unwrap().try_iter().collect();
     // Arquivo de idioma salvo: textos novos na hora, mantendo o idioma atual.
-    let langs_changed = patches.iter().any(|p| matches!(&p.change, Change::Asset { path } | Change::Removed { path } if path.starts_with(core::lang::DIR) && path.ends_with(".json")));
+    let langs_changed = patches.iter().any(|p| matches!(&p.change, Change::Asset { path } | Change::Removed { path } if (path.starts_with(core::lang::DIR) || path.starts_with(core::lang::OLD_DIR)) && path.ends_with(".json")));
     // Estilo ou tema salvo: a tela repinta na hora, no jogo rodando e no editor parado.
     let styles_changed = patches.iter().any(|p| matches!(&p.change, Change::Asset { path } | Change::Removed { path } if path.starts_with("styles/") && path.ends_with(".json")));
     if styles_changed && world.contains_resource::<crate::style::Styles>() && let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) { crate::style::reload(world, &root); }

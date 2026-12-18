@@ -98,7 +98,7 @@ struct ProjectSet {
 }
 #[derive(Deserialize, JsonSchema)]
 struct LanguageSet {
-    /// Language code, like pt, en or es (file idiomas/<code>.json)
+    /// Language code, like pt, en or es (file languages/<code>.json)
     language: String,
     /// Key and text, like {"shop.buy": "Buy", "level.n": "Level {n}"}. null deletes the key
     texts: serde_json::Map<String, Value>,
@@ -334,7 +334,7 @@ impl Forja {
     #[tool(description = "Game languages: the texts of each language, keys missing a translation per language and keys in use (@key on screen, t(\"key\") in a script) that exist in none.", annotations(read_only_hint = true))]
     async fn languages(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("languages", a.project, api::languages) }
 
-    #[tool(description = "Saves texts in a language (creates idiomas/<language>.json if missing), merging with what is already there. Returns what is still missing a translation in it.")]
+    #[tool(description = "Saves texts in a language (creates languages/<language>.json if missing), merging with what is already there. Returns what is still missing a translation in it.")]
     async fn language_set(&self, Parameters(a): Parameters<At<LanguageSet>>) -> CallToolResult {
         self.on("language_set", a.project, |r| api::language_set(r, "mcp", &a.args.language, &a.args.texts))
     }

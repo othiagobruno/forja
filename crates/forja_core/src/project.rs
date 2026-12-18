@@ -63,10 +63,11 @@ pub fn check(root: &Path, p: &Project) -> Vec<Issue> {
     if !root.join("scenes").join(format!("{}.scene.json", p.start_scene)).is_file() {
         v.push(issue("start_scene", format!("the start scene '{}' does not exist", p.start_scene), "Choose one of the scenes in the scenes folder"));
     }
+    let d = crate::lang::dir(root);
     if !crate::lang::code_ok(&p.main_language) {
         v.push(issue("main_language", format!("invalid main language '{}'", p.main_language), "Use the language code, like pt, en or es"));
-    } else if root.join(crate::lang::DIR).is_dir() && !root.join(crate::lang::DIR).join(format!("{}.json", p.main_language)).is_file() {
-        v.push(issue("main_language", format!("the main language '{}' has no idiomas/{}.json", p.main_language, p.main_language), "Create this file or choose a language that exists in the idiomas folder"));
+    } else if root.join(d).is_dir() && !root.join(d).join(format!("{}.json", p.main_language)).is_file() {
+        v.push(issue("main_language", format!("the main language '{}' has no {d}/{}.json", p.main_language, p.main_language), format!("Create this file or choose a language that exists in the {d} folder")));
     }
     if let Some(icon) = &p.icon {
         let path = root.join(icon);

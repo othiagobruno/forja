@@ -1,11 +1,16 @@
 //! Varios idiomas no jogo (docs/GAME_FEATURES.md §10). Cada idioma e um arquivo
-//! `idiomas/<codigo>.json` com `"chave": "texto"`. Texto de tela usa `@chave`; script usa `t("chave")`.
+//! `languages/<codigo>.json` (projetos antigos: `idiomas/`) com `"chave": "texto"`. Texto de tela usa `@chave`; script usa `t("chave")`.
 //! Valores entram com `{nome}`: `t("fase.n", #{n: 3})` com `"fase.n": "Fase {n}"`.
 //! Ordem de busca: idioma escolhido, idioma base do projeto (`main_language`), e por fim `[chave]`.
 use serde_json::{Map, Value};
 use std::{collections::{BTreeMap, BTreeSet}, path::Path};
 
-pub const DIR: &str = "idiomas";
+pub const DIR: &str = "languages";
+/// Folder of the texts in projects made before it was renamed to `languages/`. Still read when `languages/` is missing.
+pub const OLD_DIR: &str = "idiomas";
+/// Folder of the texts in this project: `languages/`, or `idiomas/` in an old project that only has that one.
+/// One or two folder checks, when the texts are read or written (never per frame).
+pub fn dir(root: &Path) -> &'static str { if !root.join(DIR).is_dir() && root.join(OLD_DIR).is_dir() { OLD_DIR } else { DIR } }
 pub type Table = BTreeMap<String, String>;
 
 /// Todos os idiomas do projeto.
@@ -17,9 +22,9 @@ pub struct Langs {
 }
 
 impl Langs {
-    /// Le `idiomas/*.json` do projeto. Arquivo com erro fica de fora (a validacao avisa).
+    /// Le `languages/*.json` (ou `idiomas/*.json` num projeto antigo) do projeto. Arquivo com erro fica de fora (a validacao avisa).
     pub fn load(root: &Path, main: &str) -> Langs {
-        let files = std::fs::read_dir(root.join(DIR)).into_iter().flatten().flatten().filter_map(|e| {
+        let files = std::fs::read_dir(root.join(dir(root))).into_iter().flatten().flatten().filter_map(|e| {
             let name = e.file_name().to_str()?.strip_suffix(".json")?.to_string();
             Some((name, std::fs::read_to_string(e.path()).ok()?))
         });
@@ -93,8 +98,9 @@ pub fn parse(text: &str) -> Result<Table, String> {
 /// Devolve quantas chaves o idioma tem depois.
 pub fn set(root: &Path, code: &str, entries: &Map<String, Value>) -> Result<usize, String> {
     if !code_ok(code) { return Err(format!("invalid language code: '{code}'. Use one like pt, en, es or pt-br")); }
-    let p = root.join(DIR).join(format!("{code}.json"));
-    let mut t = match std::fs::read_to_string(&p) { Ok(s) => parse(&s).map_err(|e| format!("{DIR}/{code}.json: {e}"))?, Err(_) => Table::new() };
+    let d = dir(root);
+    let p = root.join(d).join(format!("{code}.json"));
+    let mut t = match std::fs::read_to_string(&p) { Ok(s) => parse(&s).map_err(|e| format!("{d}/{code}.json: {e}"))?, Err(_) => Table::new() };
     for (k, v) in entries {
         if k.trim().is_empty() { return Err("empty key".into()); }
         match v { Value::Null => { t.remove(k); } Value::String(s) => { t.insert(k.clone(), s.clone()); } other => return Err(format!("\"{k}\" must be text, got {other}")) }
@@ -180,6 +186,20 @@ mod tests {
         assert_eq!(key_of("@ com espaço"), None);
     }
 
+    #[test]
+    fn old_projects_keep_the_idiomas_folder() {
+        let root = std::env::temp_dir().join(format!("forja-lang-old-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(dir(&root), DIR, "new project: languages/");
+        std::fs::create_dir_all(root.join(OLD_DIR)).unwrap();
+        std::fs::write(root.join(OLD_DIR).join("pt.json"), "{\"a\": \"A\"}").unwrap();
+        assert_eq!(Langs::load(&root, "pt").tables["pt"]["a"], "A", "old project still reads idiomas/");
+        set(&root, "pt", json!({"b": "B"}).as_object().unwrap()).unwrap();
+        assert!(root.join(OLD_DIR).join("pt.json").is_file() && !root.join(DIR).exists(), "writes where the texts already are");
+        std::fs::create_dir_all(root.join(DIR)).unwrap();
+        assert_eq!(dir(&root), DIR, "once languages/ exists, it wins");
+        let _ = std::fs::remove_dir_all(&root);
+    }
     #[test]
     fn set_merges_and_removes() {
         let root = std::env::temp_dir().join(format!("forja-lang-{}", std::process::id()));

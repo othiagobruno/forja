@@ -1,4 +1,4 @@
-//! Mede um FBX: unidade do arquivo, caixa das malhas no mundo e altura dos ossos. Uso: medir arquivo.fbx
+//! Mede um FBX: unidade do arquivo, caixa das malhas no mundo e altura dos ossos. Usage: cargo run -p forja_import --example measure -- file.fbx
 fn main() {
     let p = std::env::args().nth(1).unwrap();
     for conv in [false, true] {
