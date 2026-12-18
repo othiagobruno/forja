@@ -979,9 +979,8 @@ guide: `guides/store-keywords.md`.
 - [ ] Proof (`test_scenes/screens`): 5 captures in PT and EN at each size, and a 20 s preview; photos approved by me.
       Done in `test_scenes/store_media` (a scene that plays, PT and EN, captions): 5 captures per size and language,
       feature graphic and a 20 s preview. `test_scenes/store_media` accepted as the proof scene (Lara, 2026-12-18). Photos
-      approved except two fixes: the first iPhone PT capture hides the player behind a block (pick a frame where the
-      player shows), and the preview is silent because the scene has no sound (add a sound already in the project so
-      the proof shows game audio). Thaís's check still to do.
+      and preview approved by Lara on 2026-12-18 after two fixes (f5c3334: captures 1 s after each block passes the
+      player; the preview plays `upbeat.ogg`, -22 dB average). Thaís's check still to do.
 
 ## S5. Listing as project data (Caio; Lara helps)
 - [ ] `store/` folder: texts per language, screenshots, notes, and `store/forms/` with the answers of
