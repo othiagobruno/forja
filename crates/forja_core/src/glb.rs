@@ -22,6 +22,36 @@ pub fn animations(p: &Path) -> Option<Vec<String>> {
 pub fn nodes(p: &Path) -> Option<Vec<String>> {
     Some(index(p)?["nodes"].as_array().into_iter().flatten().filter_map(|n| n["name"].as_str().map(Into::into)).collect())
 }
+/// Nomes dos blend shapes (morph targets) das malhas, sem repetir; sem nome, vale o numero. None = arquivo ilegivel.
+pub fn blend_shapes(p: &Path) -> Option<Vec<String>> {
+    let i = index(p)?;
+    let mut all: Vec<String> = vec![];
+    for m in i["meshes"].as_array().into_iter().flatten() {
+        let n = m["primitives"].as_array().into_iter().flatten().filter_map(|x| x["targets"].as_array().map(Vec::len)).max().unwrap_or(0);
+        let names = m["extras"]["targetNames"].as_array();
+        for k in 0..n {
+            let s = names.and_then(|v| v.get(k)).and_then(Value::as_str).map_or_else(|| k.to_string(), Into::into);
+            if !all.contains(&s) { all.push(s); }
+        }
+    }
+    Some(all)
+}
+/// Blend shapes que alguma animacao do proprio arquivo move (canal "weights"): no editor, o controle deles fica
+/// travado, porque a animacao ganha. None = arquivo ilegivel.
+pub fn animated_blend_shapes(p: &Path) -> Option<Vec<String>> {
+    let i = index(p)?;
+    let meshes: Vec<usize> = i["animations"].as_array().into_iter().flatten().flat_map(|a| a["channels"].as_array().into_iter().flatten())
+        .filter(|c| c["target"]["path"] == "weights").filter_map(|c| i["nodes"][c["target"]["node"].as_u64()? as usize]["mesh"].as_u64()).map(|m| m as usize).collect();
+    let mut all: Vec<String> = vec![];
+    for m in i["meshes"].as_array().into_iter().flatten().enumerate().filter(|(k, _)| meshes.contains(k)).map(|(_, m)| m) {
+        let n = m["primitives"].as_array().into_iter().flatten().filter_map(|x| x["targets"].as_array().map(Vec::len)).max().unwrap_or(0);
+        for t in 0..n {
+            let s = m["extras"]["targetNames"].get(t).and_then(Value::as_str).map_or_else(|| t.to_string(), Into::into);
+            if !all.contains(&s) { all.push(s); }
+        }
+    }
+    Some(all)
+}
 /// Nome do osso sem o prefixo do programa: "mixamorig:LeftArm", "mixamorig1:LeftArm", "mixamorig_LeftArm",
 /// "Armature|LeftArm" e "Left_Arm" viram "leftarm".
 pub fn bone_key(name: &str) -> String {

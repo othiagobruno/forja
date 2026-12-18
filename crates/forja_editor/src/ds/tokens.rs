@@ -82,6 +82,17 @@ pub mod color {
         pub const CONSTANT: Color32 = hex(0xFFCB6B);
         pub const OPERATOR: Color32 = TEXT_SECONDARY;
     }
+
+    /// Pinos dos grafos, por tipo (DESIGN_UNITY_PARITY §3.3): as cores da sintaxe, sem cor nova.
+    pub mod port {
+        use super::*;
+        pub const NUMBER: Color32 = TEXT_SECONDARY;
+        pub const VEC2: Color32 = syntax::STRING;
+        pub const VEC3: Color32 = syntax::CONSTANT;
+        pub const COLOR: Color32 = syntax::KEYWORD;
+        /// Pino quadrado.
+        pub const TEXTURE: Color32 = syntax::FUNCTION;
+    }
 }
 
 /// Tamanhos de texto em pontos (EDITOR_THEME §2.3).

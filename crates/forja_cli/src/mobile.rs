@@ -1,4 +1,4 @@
-//! Monta o app de iOS (simulador) e o APK de Android, com o projeto dentro.
+//! Monta o app de iOS (simulador) e o APK de Android, com o projeto dentro. Computador e Web: crate::desktop.
 use forja_core::{Project, ops, project};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -14,27 +14,39 @@ pub enum Target {
     Android,
     /// AAB for Google Play, signed with the upload key saved by `forja signing`
     AndroidRelease,
+    /// Mac app (.app) with the game inside, signed only for this Mac
+    Mac,
+    /// Windows game: folder with the .exe and the game files, plus a .zip
+    Windows,
+    /// Linux game: folder with the program and the game files, plus a .tar.gz
+    Linux,
+    /// Web page with the game (WebAssembly), to put on any web server
+    Web,
+}
+impl Target {
+    /// Computador ou Web (crate::desktop): sem modo de teste, sem loja.
+    pub fn desktop(self) -> bool { matches!(self, Target::Mac | Target::Windows | Target::Linux | Target::Web) }
 }
 
-fn engine() -> PathBuf {
+pub(crate) fn engine() -> PathBuf {
     std::env::var_os("FORJA_HOME").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap().into())
 }
 /// Pasta de build do cargo: respeita CARGO_TARGET_DIR (target compartilhado do time).
-fn target_dir() -> PathBuf { std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|| engine().join("target")) }
+pub(crate) fn target_dir() -> PathBuf { std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|| engine().join("target")) }
 fn home(p: &str) -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(p) }
 
 /// Build ao vivo: etapa, progresso de 0 a 1 e cada linha do log, para o painel Build e `forja build --stream`.
 /// Tudo tambem vai para .forja/build.log do projeto.
-struct Feed<'a> { on: &'a mut dyn FnMut(Value), log: Option<fs::File>, stage: &'static str, last: f64, marks: Vec<(&'static str, std::time::Instant)> }
+pub(crate) struct Feed<'a> { on: &'a mut dyn FnMut(Value), log: Option<fs::File>, stage: &'static str, last: f64, marks: Vec<(&'static str, std::time::Instant)> }
 impl Feed<'_> {
-    fn stage(&mut self, stage: &'static str, label: &str, progress: f64) {
+    pub(crate) fn stage(&mut self, stage: &'static str, label: &str, progress: f64) {
         self.stage = stage;
         self.last = progress;
         self.marks.push((stage, std::time::Instant::now()));
         self.write(&format!("== {label}"));
         (self.on)(json!({"event": "stage", "stage": stage, "label": label, "progress": progress}));
     }
-    fn line(&mut self, line: &str) {
+    pub(crate) fn line(&mut self, line: &str) {
         self.write(line);
         (self.on)(json!({"event": "log", "stage": self.stage, "line": line}));
     }
@@ -61,7 +73,7 @@ impl Feed<'_> {
 
 /// Roda uma ferramenta passando cada linha adiante. O progresso anda de `span.0` a `span.1`
 /// contando as linhas que comecam com `step` ate `expected` (estimativa; para perto do fim).
-fn exec(c: &mut Command, what: &str, f: &mut Feed, span: (f64, f64), step: &str, expected: usize) -> Result<(), String> {
+pub(crate) fn exec(c: &mut Command, what: &str, f: &mut Feed, span: (f64, f64), step: &str, expected: usize) -> Result<(), String> {
     let path = std::env::var("PATH").unwrap_or_default();
     let mut child = c.env("PATH", format!("{}:{path}", home(".cargo/bin").display())).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped())
         .spawn().map_err(|e| format!("{what}: {e}"))?;
@@ -82,7 +94,7 @@ fn exec(c: &mut Command, what: &str, f: &mut Feed, span: (f64, f64), step: &str,
     Err(format!("{what} failed:\n{}", Vec::from(tail).join("\n")))
 }
 /// Pacotes do Cargo.lock: teto para o progresso da compilacao.
-fn crates() -> usize { fs::read_to_string(engine().join("Cargo.lock")).map(|s| s.matches("[[package]]").count()).unwrap_or(500) }
+pub(crate) fn crates() -> usize { fs::read_to_string(engine().join("Cargo.lock")).map(|s| s.matches("[[package]]").count()).unwrap_or(500) }
 fn copy(from: &Path, to: &Path) -> Result<(), String> { sync(from, to, false).map(|_| ()) }
 
 /// Quanto o [`sync`] fez: arquivos copiados, mantidos (iguais) e apagados.
@@ -150,7 +162,7 @@ fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n:
 /// de apagar e copiar tudo: no projeto grande, so o que mudou e copiado.
 /// Pastas do jogo que vao para o app.
 pub(crate) const ASSET_DIRS: [&str; 11] = forja_core::files::GAME_DIRS;
-fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Result<Synced, String> {
+pub(crate) fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Result<Synced, String> {
     const DIRS: [&str; 11] = ASSET_DIRS;
     fs::create_dir_all(to).map_err(|e| e.to_string())?;
     // O que nao e mais pasta do jogo (ou pasta apagada no projeto) sai do app.
@@ -212,6 +224,7 @@ pub fn build(root: &Path, t: Target) -> Result<Value, String> { build_with(root,
 /// Como `build`, mas avisa cada etapa, o progresso e as linhas do log por `on` enquanto compila.
 /// O resultado sempre traz `log` (arquivo com o log inteiro) e, se falhar, `stage` e `error`.
 pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<Value, String> {
+    let started = std::time::Instant::now();
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     let log = root.join(".forja/build.log");
     let _ = fs::create_dir_all(root.join(".forja"));
@@ -219,9 +232,9 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     f.stage("validate", "Checking scenes and scripts", 0.0);
     let release = t == Target::AndroidRelease;
     // Nada mudou desde o ultimo build (projeto, motor, icone, forja.json, chave): o mesmo arquivo, na hora.
-    if t != Target::IosSimulator && let Ok(p) = ops::load_project(&root).map(|p| auto_permissions(&root, p)) && let Some(out) = crate::quick::unchanged(&root, &p, release) {
+    if matches!(t, Target::Android | Target::AndroidRelease) && let Ok(p) = ops::load_project(&root).map(|p| auto_permissions(&root, p)) && let Some(out) = crate::quick::unchanged(&root, &p, release) {
         f.line("nothing changed since the last build: same file, no new compile or packaging");
-        f.stage("done", "Pronto", 1.0);
+        f.stage("done", "Done", 1.0);
         let mut v = android_result(&p, &out, release);
         v["unchanged"] = json!(true);
         v["log"] = json!(log);
@@ -238,7 +251,7 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     if t == Target::Android {
         match crate::quick::plan(&root, &p) {
             Ok(plan) => match quick_apk(&root, &p, &plan, &mut f) {
-                Ok(mut v) => { f.stage("done", "Pronto", 1.0); v["log"] = json!(log); v["ms"] = f.times(); return Ok(v); }
+                Ok(mut v) => { f.stage("done", "Done", 1.0); v["log"] = json!(log); v["ms"] = f.times(); return Ok(v); }
                 Err(e) => f.line(&format!("fast path did not work ({e}); building with Gradle")),
             },
             Err(why) => f.line(&format!("building with Gradle: {why}")),
@@ -248,9 +261,18 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     f.stage("environment", "Checking the tools on this computer", 0.05);
     let env = crate::doctor::report(Some(t));
     if env["ok"] != true { return Ok(json!({"ok": false, "stage": "environment", "issues": env["missing"], "log": log})); }
-    let r = match t { Target::IosSimulator => ios(&root, &p, &mut f), Target::Android => android(&root, &p, &mut f, false), Target::AndroidRelease => android(&root, &p, &mut f, true) };
+    let r = match t {
+        Target::IosSimulator => ios(&root, &p, &mut f),
+        Target::Android => android(&root, &p, &mut f, false),
+        Target::AndroidRelease => android(&root, &p, &mut f, true),
+        Target::Mac | Target::Windows | Target::Linux | Target::Web => crate::desktop::build(&root, &p, t, &mut f),
+    };
     match r {
-        Ok(mut v) => { if v["ok"] == true { f.stage("done", "Pronto", 1.0); } v["log"] = json!(log); v["ms"] = f.times(); Ok(v) }
+        Ok(mut v) => {
+            // Tempo e tamanho de cada build ficam no log (U10: comparar os alvos).
+            if v["ok"] == true { f.line(&format!("built in {:.1} s, {:.1} MB", started.elapsed().as_secs_f64(), v["bytes"].as_f64().unwrap_or(0.0) / 1048576.0)); f.stage("done", "Done", 1.0); }
+            v["log"] = json!(log); v["ms"] = f.times(); Ok(v)
+        }
         Err(e) => { f.line(&e); Ok(json!({"ok": false, "stage": f.stage, "error": e, "log": log})) }
     }
 }
@@ -455,7 +477,7 @@ const DEBUG_MANIFEST: &str = r#"<?xml version="1.0" encoding="utf-8"?>
 </manifest>
 "#;
 /// Numero de build (versionCode / CFBundleVersion) a partir da versao: 1.2.3 vira 1002003.
-fn code(p: &Project) -> u32 { project::version_code(&p.version).unwrap_or(1) }
+pub(crate) fn code(p: &Project) -> u32 { project::version_code(&p.version).unwrap_or(1) }
 /// Icone do jogo (ou a bigorna da Forja, se o projeto nao tiver) no tamanho pedido. Feito em Rust
 /// (crate image, filtro Lanczos3), sem o sips do macOS: o mesmo build roda no Linux do CI.
 /// O padrao e o assets/icon-mobile.png: quadrado cheio e opaco, como o iPhone e o Android pedem
@@ -479,7 +501,7 @@ pub(crate) fn resize_png(src: &Path, px: u32, out: &Path) -> Result<(), String> 
     let img = image::ImageReader::open(src).map_err(|e| e.to_string())?.with_guessed_format().map_err(|e| e.to_string())?.decode().map_err(|e| e.to_string())?;
     img.resize_exact(px, px, image::imageops::FilterType::Lanczos3).save_with_format(out, image::ImageFormat::Png).map_err(|e| e.to_string())
 }
-fn size(p: &Path) -> u64 {
+pub(crate) fn size(p: &Path) -> u64 {
     if p.is_file() { return p.metadata().map(|m| m.len()).unwrap_or(0); }
     fs::read_dir(p).into_iter().flatten().flatten().map(|e| size(&e.path())).sum()
 }

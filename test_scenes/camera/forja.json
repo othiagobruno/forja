@@ -1,0 +1,7 @@
+{
+  "name": "Cameras",
+  "bundle_id": "com.forja.testes.cameras",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "landscape"
+}

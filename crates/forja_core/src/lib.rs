@@ -1,5 +1,6 @@
 //! Formato de projeto e de cena da Forja. Nao depende do motor grafico: a CLI e o MCP usam so isto.
 pub mod glb;
+pub mod animator;
 pub mod bench;
 pub mod curve;
 pub mod data;
@@ -19,6 +20,9 @@ pub mod project;
 pub mod rename;
 pub mod rhai_lex;
 pub mod shader;
+pub mod probe;
+pub mod decal;
+pub mod shader_graph;
 pub mod script_api;
 pub mod style;
 pub mod terrain;
@@ -145,6 +149,23 @@ pub struct SceneSettings {
     /// ~2.4 ms per frame with no gain on the test route (docs/BENCH.md); turn it on only in a scene that proves a gain
     #[serde(skip_serializing_if = "is_false")]
     pub occlusion: bool,
+    /// Fog thickness per meter (0.02 = light haze, 0.1 = thick). With it, the fog grows with distance like real air
+    /// (from fog_start) and lights up towards the sun. 0 = only the linear fog of fog_end
+    #[serde(skip_serializing_if = "is_zero_f")]
+    pub fog_density: f32,
+    /// Fog by height: up to this height (meters, world Y) the fog is full; above it, it thins out (valley, mist on the
+    /// ground). null = the same at every height
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fog_height: Option<f32>,
+    /// With fog_height: meters above it for the fog to thin to about a third. Small = a thin layer on the ground
+    #[serde(skip_serializing_if = "is_fog_thickness")]
+    pub fog_thickness: f32,
+    /// Seconds of the smooth change between virtual cameras that don't set their own blend. 0 = hard cut
+    #[serde(skip_serializing_if = "is_one_f")]
+    pub camera_blend: f32,
+    /// Pace of that change: smooth, linear and the other curves
+    #[serde(skip_serializing_if = "is_default")]
+    pub camera_curve: curve::Curve,
 }
 
 /// Scene in regions (piece 20). The objects of each ground square (x, z) appear when the camera comes near and leave
@@ -172,7 +193,7 @@ impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false, wind: [0.0; 3], regions: None, occlusion: false }
+            ambient_from_sky: false, wind: [0.0; 3], regions: None, occlusion: false, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth }
     }
 }
 
@@ -226,6 +247,9 @@ components! {
     model: Model,
     /// 2-bone IK: hand or foot held to an object, or stepping on the ground. Needs model
     ik: Ik,
+    /// State machine for the model's animations: states, parameters, transitions, blend trees (1D/2D), layers
+    /// with a bone mask and events. Needs model. In scripts: set_param, set_trigger, state, set_layer_weight
+    animator: animator::Animator,
     /// Material per model part (node or material of the .glb; "*" = all; on a mesh, "*"). Changes color, metallic,
     /// roughness, clearcoat, glow, transparency and texture. In scripts: set_material(id, part, map) and reset_material
     materials: Materials,
@@ -245,6 +269,12 @@ components! {
     /// Lighter versions of the 3D model, swapped by camera distance on their own, with a smooth transition
     lod: Lod,
     light: Light,
+    /// Reflection probe: metal and glass inside the box reflect this place (not only the sky). Calculate saves it
+    /// to probes/<scene>/<id>.probe; without the file the game captures it when the scene starts
+    reflection_probe: probe::ReflectionProbe,
+    /// Decal: a project image projected down (the object's -Y) onto what is inside the box: stain, mark, footprint,
+    /// painted sign. In scripts: add_decal
+    decal: decal::Decal,
     camera: Camera,
     /// Camera look profile (on the same object): tonemapping, glow, color, vignette, blur and ready-made styles
     visual: Visual,
@@ -253,6 +283,9 @@ components! {
     camera_rig: CameraRig,
     /// Camera rail: a ride through points, for intros and showcases. In scripts: play_rail(id) and stop_rail()
     camera_rail: CameraRail,
+    /// Virtual camera: a spot the game camera goes to. The active one with the highest priority wins, with a smooth change
+    /// (blend). Goes on any object (it can be empty). In scripts: camera_priority, camera_use; set_visible turns it off
+    virtual_camera: VirtualCamera,
     /// Extra camera that draws into an image on the screen (rear-view mirror, top-down map, security camera, window
     /// inside the screen). Goes on any object: points where the object points. set_visible shows and hides it
     camera_view: CameraView,
@@ -358,9 +391,13 @@ pub struct Model {
     /// Active set at the start, by name. Empty = none
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub animation_set: Option<String>,
+    /// Blend shapes (morph targets of the .glb: smile, blink, a door that bends) by name, from 0 to 1. An
+    /// animation that moves the same shape wins. In scripts: set_blend_shape(id, name, weight)
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub blend_shapes: BTreeMap<String, f32>,
 }
 impl Default for Model {
-    fn default() -> Self { Self { path: String::new(), animation: None, animation_speed: 1.0, animations_from: vec![], animation_sets: BTreeMap::new(), animation_set: None } }
+    fn default() -> Self { Self { path: String::new(), animation: None, animation_speed: 1.0, animations_from: vec![], animation_sets: BTreeMap::new(), animation_set: None, blend_shapes: BTreeMap::new() } }
 }
 impl Model {
     /// Arquivos de animacao alem do modelo: animations_from e depois os conjuntos.
@@ -573,6 +610,7 @@ pub struct Light {
 fn range() -> f32 { 20.0 }
 fn is_one_f(v: &f32) -> bool { *v == 1.0 }
 fn is_zero_f(v: &f32) -> bool { *v == 0.0 }
+fn is_fog_thickness(v: &f32) -> bool { *v == 4.0 }
 fn flicker_speed() -> f32 { 4.0 }
 fn is_flicker_speed(v: &f32) -> bool { *v == 4.0 }
 fn is_half(v: &f32) -> bool { *v == 0.5 }
@@ -636,6 +674,13 @@ pub struct CameraRig {
     pub fade_in: f32,
     /// Doesn't go through walls: gets closer to the target when something is in between and slowly moves back
     pub collide: bool,
+    /// Objects between the camera and the target turn see-through instead (the camera stays where it is). Objects with the
+    /// tag `never_fade` (the ground) stay solid
+    #[serde(skip_serializing_if = "is_false")]
+    pub see_through: bool,
+    /// With see_through: how much of them still shows, 0 to 1 (0 = gone, 1 = solid)
+    #[serde(skip_serializing_if = "is_see_through_alpha")]
+    pub see_through_alpha: f32,
     /// The player turns the camera around the target by dragging a finger (or the mouse) outside the controls; pinch zooms
     pub player_orbit: bool,
     /// Joystick (action) that turns the camera around the target
@@ -652,7 +697,7 @@ pub struct CameraRig {
 impl Default for CameraRig {
     fn default() -> Self {
         Self { follow: None, offset: None, behind: false, turn_smooth: 0.4, lean: 0.0, smooth: 0.3, dead_zone: 0.0, look_ahead: 0.0, min: None, max: None, look_at: None, look_height: 0.0, look_smooth: 0.15, fade_in: 0.0,
-            collide: true, player_orbit: false, look_action: None, recenter: 2.0, auto_focus: true, focus: None }
+            collide: true, see_through: false, see_through_alpha: SEE_THROUGH_ALPHA, player_orbit: false, look_action: None, recenter: 2.0, auto_focus: true, focus: None }
     }
 }
 
@@ -715,6 +760,59 @@ impl Default for CameraShot {
 pub enum Transition { #[default] Cut, Blend }
 /// Tipos prontos de plano.
 pub const SHOT_KINDS: [&str; 10] = ["chase", "side", "top", "low", "orbit", "fixed", "dolly", "crane", "mount", "free"];
+
+/// Virtual camera: the game camera goes to it when it has the highest priority among the active ones (Cinemachine style).
+/// Without `kind`, the camera stands where the object is (child of a car, moves with it) and looks at `target`; with `kind`,
+/// it is a ready-made shot around `target`.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct VirtualCamera {
+    /// Higher wins. 0 or less = standby: only camera_use and the timeline call it. Turned off (set_visible false) does not count
+    pub priority: i32,
+    /// Seconds of the smooth change when this camera takes over. 0 = hard cut. Without this, camera_blend of the scene
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blend: Option<f32>,
+    /// Pace of the change: smooth, linear and the other curves. Without this, camera_curve of the scene
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub curve: Option<curve::Curve>,
+    /// id of an object whose box (position, rotation and scale; scale 1 = 1 m) is this camera's zone: it only counts while
+    /// the target (or, without one, whoever the game camera follows) is inside. Entering switches, leaving goes back
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
+    /// id of the object this camera watches
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// Ready-made shot around the target: chase, side, top, low, orbit, fixed, dolly, crane, mount or free.
+    /// Without this, the camera stands where the object is
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// With kind: distance to the target, in meters
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub distance: Option<f32>,
+    /// With kind: height above the target, in meters
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height: Option<f32>,
+    /// Lens: vertical degrees. Without this, the lens of the game camera
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fov: Option<f32>,
+    /// Doesn't go through walls: gets closer to the target when something is in between
+    pub collide: bool,
+    /// Objects between the camera and the target turn see-through instead (the camera stays where it is). Objects with the
+    /// tag `never_fade` (the ground) stay solid
+    #[serde(skip_serializing_if = "is_false")]
+    pub see_through: bool,
+    /// With see_through: how much of them still shows, 0 to 1 (0 = gone, 1 = solid)
+    #[serde(skip_serializing_if = "is_see_through_alpha")]
+    pub see_through_alpha: f32,
+}
+impl Default for VirtualCamera {
+    fn default() -> Self { Self { priority: 10, blend: None, curve: None, zone: None, target: None, kind: None, distance: None, height: None, fov: None, collide: true, see_through: false, see_through_alpha: SEE_THROUGH_ALPHA } }
+}
+/// Transparencia padrao de quem fica entre a camera e o alvo.
+pub const SEE_THROUGH_ALPHA: f32 = 0.25;
+/// Etiqueta de quem nunca fica transparente na frente da camera (o chao).
+pub const NEVER_FADE_TAG: &str = "never_fade";
+fn is_see_through_alpha(v: &f32) -> bool { *v == SEE_THROUGH_ALPHA }
 
 /// Extra camera that draws into an image on the screen. It only runs on the frames it redraws (`fps`), without
 /// edge smoothing, into a small image: it stays light.
