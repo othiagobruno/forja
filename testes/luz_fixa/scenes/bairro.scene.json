@@ -1,0 +1,5201 @@
+{
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    45,
+    95
+   ],
+   "rotation": [
+    -28,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 60.0
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -50,
+    -30,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 8000.0,
+     "shadows": true,
+     "baked": true
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "static": true,
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      180,
+      1,
+      180
+     ],
+     "color": "#7a8088"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_0",
+   "static": true,
+   "position": [
+    -75.0,
+    6.0,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_1",
+   "static": true,
+   "position": [
+    -75.0,
+    6.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_2",
+   "static": true,
+   "position": [
+    -75.0,
+    2.5,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_3",
+   "static": true,
+   "position": [
+    -75.0,
+    8.0,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_4",
+   "static": true,
+   "position": [
+    -75.0,
+    1.5,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_5",
+   "static": true,
+   "position": [
+    -75.0,
+    4.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_6",
+   "static": true,
+   "position": [
+    -75.0,
+    1.5,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_7",
+   "static": true,
+   "position": [
+    -75.0,
+    8.0,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_8",
+   "static": true,
+   "position": [
+    -75.0,
+    6.0,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_9",
+   "static": true,
+   "position": [
+    -75.0,
+    8.0,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_10",
+   "static": true,
+   "position": [
+    -75.0,
+    8.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_11",
+   "static": true,
+   "position": [
+    -75.0,
+    1.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_12",
+   "static": true,
+   "position": [
+    -75.0,
+    2.5,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_13",
+   "static": true,
+   "position": [
+    -75.0,
+    8.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_14",
+   "static": true,
+   "position": [
+    -75.0,
+    6.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_0_15",
+   "static": true,
+   "position": [
+    -75.0,
+    6.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_0",
+   "static": true,
+   "position": [
+    -65.0,
+    8.0,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_1",
+   "static": true,
+   "position": [
+    -65.0,
+    4.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_2",
+   "static": true,
+   "position": [
+    -65.0,
+    1.5,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_3",
+   "static": true,
+   "position": [
+    -65.0,
+    6.0,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_4",
+   "static": true,
+   "position": [
+    -65.0,
+    6.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_5",
+   "static": true,
+   "position": [
+    -65.0,
+    4.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_6",
+   "static": true,
+   "position": [
+    -65.0,
+    2.5,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_7",
+   "static": true,
+   "position": [
+    -65.0,
+    1.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_8",
+   "static": true,
+   "position": [
+    -65.0,
+    8.0,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_9",
+   "static": true,
+   "position": [
+    -65.0,
+    6.0,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_10",
+   "static": true,
+   "position": [
+    -65.0,
+    4.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_11",
+   "static": true,
+   "position": [
+    -65.0,
+    1.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_12",
+   "static": true,
+   "position": [
+    -65.0,
+    1.5,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_13",
+   "static": true,
+   "position": [
+    -65.0,
+    2.5,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_14",
+   "static": true,
+   "position": [
+    -65.0,
+    6.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_1_15",
+   "static": true,
+   "position": [
+    -65.0,
+    6.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_0",
+   "static": true,
+   "position": [
+    -55.0,
+    1.5,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_1",
+   "static": true,
+   "position": [
+    -55.0,
+    4.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_2",
+   "static": true,
+   "position": [
+    -55.0,
+    1.5,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_3",
+   "static": true,
+   "position": [
+    -55.0,
+    4.0,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_4",
+   "static": true,
+   "position": [
+    -55.0,
+    6.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_5",
+   "static": true,
+   "position": [
+    -55.0,
+    2.5,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_6",
+   "static": true,
+   "position": [
+    -55.0,
+    1.5,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_7",
+   "static": true,
+   "position": [
+    -55.0,
+    1.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_8",
+   "static": true,
+   "position": [
+    -55.0,
+    6.0,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_9",
+   "static": true,
+   "position": [
+    -55.0,
+    8.0,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_10",
+   "static": true,
+   "position": [
+    -55.0,
+    6.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_11",
+   "static": true,
+   "position": [
+    -55.0,
+    2.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_12",
+   "static": true,
+   "position": [
+    -55.0,
+    6.0,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_13",
+   "static": true,
+   "position": [
+    -55.0,
+    6.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_14",
+   "static": true,
+   "position": [
+    -55.0,
+    2.5,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_2_15",
+   "static": true,
+   "position": [
+    -55.0,
+    4.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_0",
+   "static": true,
+   "position": [
+    -45.0,
+    1.5,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_1",
+   "static": true,
+   "position": [
+    -45.0,
+    2.5,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_2",
+   "static": true,
+   "position": [
+    -45.0,
+    8.0,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_3",
+   "static": true,
+   "position": [
+    -45.0,
+    1.5,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_4",
+   "static": true,
+   "position": [
+    -45.0,
+    2.5,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_5",
+   "static": true,
+   "position": [
+    -45.0,
+    4.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_6",
+   "static": true,
+   "position": [
+    -45.0,
+    8.0,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_7",
+   "static": true,
+   "position": [
+    -45.0,
+    4.0,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_8",
+   "static": true,
+   "position": [
+    -45.0,
+    1.5,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_9",
+   "static": true,
+   "position": [
+    -45.0,
+    1.5,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_10",
+   "static": true,
+   "position": [
+    -45.0,
+    8.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_11",
+   "static": true,
+   "position": [
+    -45.0,
+    1.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_12",
+   "static": true,
+   "position": [
+    -45.0,
+    4.0,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_13",
+   "static": true,
+   "position": [
+    -45.0,
+    2.5,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_14",
+   "static": true,
+   "position": [
+    -45.0,
+    8.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_3_15",
+   "static": true,
+   "position": [
+    -45.0,
+    6.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_0",
+   "static": true,
+   "position": [
+    -35.0,
+    2.5,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_1",
+   "static": true,
+   "position": [
+    -35.0,
+    2.5,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_2",
+   "static": true,
+   "position": [
+    -35.0,
+    2.5,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_3",
+   "static": true,
+   "position": [
+    -35.0,
+    8.0,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_4",
+   "static": true,
+   "position": [
+    -35.0,
+    6.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_5",
+   "static": true,
+   "position": [
+    -35.0,
+    8.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_6",
+   "static": true,
+   "position": [
+    -35.0,
+    6.0,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_7",
+   "static": true,
+   "position": [
+    -35.0,
+    1.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_8",
+   "static": true,
+   "position": [
+    -35.0,
+    1.5,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_9",
+   "static": true,
+   "position": [
+    -35.0,
+    2.5,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_10",
+   "static": true,
+   "position": [
+    -35.0,
+    4.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_11",
+   "static": true,
+   "position": [
+    -35.0,
+    8.0,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_12",
+   "static": true,
+   "position": [
+    -35.0,
+    4.0,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_13",
+   "static": true,
+   "position": [
+    -35.0,
+    1.5,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_14",
+   "static": true,
+   "position": [
+    -35.0,
+    2.5,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_4_15",
+   "static": true,
+   "position": [
+    -35.0,
+    8.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_0",
+   "static": true,
+   "position": [
+    -25.0,
+    4.0,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_1",
+   "static": true,
+   "position": [
+    -25.0,
+    2.5,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_2",
+   "static": true,
+   "position": [
+    -25.0,
+    1.5,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_3",
+   "static": true,
+   "position": [
+    -25.0,
+    6.0,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_4",
+   "static": true,
+   "position": [
+    -25.0,
+    2.5,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_5",
+   "static": true,
+   "position": [
+    -25.0,
+    1.5,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_6",
+   "static": true,
+   "position": [
+    -25.0,
+    4.0,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_7",
+   "static": true,
+   "position": [
+    -25.0,
+    8.0,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_8",
+   "static": true,
+   "position": [
+    -25.0,
+    1.5,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_9",
+   "static": true,
+   "position": [
+    -25.0,
+    2.5,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_10",
+   "static": true,
+   "position": [
+    -25.0,
+    4.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_11",
+   "static": true,
+   "position": [
+    -25.0,
+    8.0,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_12",
+   "static": true,
+   "position": [
+    -25.0,
+    1.5,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_13",
+   "static": true,
+   "position": [
+    -25.0,
+    4.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_14",
+   "static": true,
+   "position": [
+    -25.0,
+    1.5,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_5_15",
+   "static": true,
+   "position": [
+    -25.0,
+    8.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_0",
+   "static": true,
+   "position": [
+    -15.0,
+    6.0,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_1",
+   "static": true,
+   "position": [
+    -15.0,
+    4.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_2",
+   "static": true,
+   "position": [
+    -15.0,
+    2.5,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_3",
+   "static": true,
+   "position": [
+    -15.0,
+    1.5,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_4",
+   "static": true,
+   "position": [
+    -15.0,
+    8.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_5",
+   "static": true,
+   "position": [
+    -15.0,
+    1.5,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_6",
+   "static": true,
+   "position": [
+    -15.0,
+    4.0,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_7",
+   "static": true,
+   "position": [
+    -15.0,
+    1.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_8",
+   "static": true,
+   "position": [
+    -15.0,
+    1.5,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_9",
+   "static": true,
+   "position": [
+    -15.0,
+    1.5,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_10",
+   "static": true,
+   "position": [
+    -15.0,
+    8.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_11",
+   "static": true,
+   "position": [
+    -15.0,
+    8.0,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_12",
+   "static": true,
+   "position": [
+    -15.0,
+    6.0,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_13",
+   "static": true,
+   "position": [
+    -15.0,
+    8.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_14",
+   "static": true,
+   "position": [
+    -15.0,
+    1.5,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_6_15",
+   "static": true,
+   "position": [
+    -15.0,
+    1.5,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_0",
+   "static": true,
+   "position": [
+    -5.0,
+    6.0,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_1",
+   "static": true,
+   "position": [
+    -5.0,
+    6.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_2",
+   "static": true,
+   "position": [
+    -5.0,
+    6.0,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_3",
+   "static": true,
+   "position": [
+    -5.0,
+    8.0,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_4",
+   "static": true,
+   "position": [
+    -5.0,
+    8.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_5",
+   "static": true,
+   "position": [
+    -5.0,
+    4.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_6",
+   "static": true,
+   "position": [
+    -5.0,
+    6.0,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_7",
+   "static": true,
+   "position": [
+    -5.0,
+    2.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_8",
+   "static": true,
+   "position": [
+    -5.0,
+    6.0,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_9",
+   "static": true,
+   "position": [
+    -5.0,
+    4.0,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_10",
+   "static": true,
+   "position": [
+    -5.0,
+    4.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_11",
+   "static": true,
+   "position": [
+    -5.0,
+    2.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_12",
+   "static": true,
+   "position": [
+    -5.0,
+    8.0,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_13",
+   "static": true,
+   "position": [
+    -5.0,
+    4.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_14",
+   "static": true,
+   "position": [
+    -5.0,
+    6.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_7_15",
+   "static": true,
+   "position": [
+    -5.0,
+    4.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_0",
+   "static": true,
+   "position": [
+    5.0,
+    4.0,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_1",
+   "static": true,
+   "position": [
+    5.0,
+    6.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_2",
+   "static": true,
+   "position": [
+    5.0,
+    2.5,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_3",
+   "static": true,
+   "position": [
+    5.0,
+    2.5,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_4",
+   "static": true,
+   "position": [
+    5.0,
+    2.5,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_5",
+   "static": true,
+   "position": [
+    5.0,
+    2.5,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_6",
+   "static": true,
+   "position": [
+    5.0,
+    4.0,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_7",
+   "static": true,
+   "position": [
+    5.0,
+    1.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_8",
+   "static": true,
+   "position": [
+    5.0,
+    2.5,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_9",
+   "static": true,
+   "position": [
+    5.0,
+    6.0,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_10",
+   "static": true,
+   "position": [
+    5.0,
+    4.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_11",
+   "static": true,
+   "position": [
+    5.0,
+    6.0,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_12",
+   "static": true,
+   "position": [
+    5.0,
+    8.0,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_13",
+   "static": true,
+   "position": [
+    5.0,
+    4.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_14",
+   "static": true,
+   "position": [
+    5.0,
+    4.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_8_15",
+   "static": true,
+   "position": [
+    5.0,
+    1.5,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_0",
+   "static": true,
+   "position": [
+    15.0,
+    8.0,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_1",
+   "static": true,
+   "position": [
+    15.0,
+    4.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_2",
+   "static": true,
+   "position": [
+    15.0,
+    4.0,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_3",
+   "static": true,
+   "position": [
+    15.0,
+    2.5,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_4",
+   "static": true,
+   "position": [
+    15.0,
+    6.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_5",
+   "static": true,
+   "position": [
+    15.0,
+    1.5,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_6",
+   "static": true,
+   "position": [
+    15.0,
+    2.5,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_7",
+   "static": true,
+   "position": [
+    15.0,
+    1.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_8",
+   "static": true,
+   "position": [
+    15.0,
+    6.0,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_9",
+   "static": true,
+   "position": [
+    15.0,
+    8.0,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_10",
+   "static": true,
+   "position": [
+    15.0,
+    1.5,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_11",
+   "static": true,
+   "position": [
+    15.0,
+    2.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_12",
+   "static": true,
+   "position": [
+    15.0,
+    4.0,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_13",
+   "static": true,
+   "position": [
+    15.0,
+    1.5,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_14",
+   "static": true,
+   "position": [
+    15.0,
+    8.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_9_15",
+   "static": true,
+   "position": [
+    15.0,
+    2.5,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_0",
+   "static": true,
+   "position": [
+    25.0,
+    4.0,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_1",
+   "static": true,
+   "position": [
+    25.0,
+    8.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_2",
+   "static": true,
+   "position": [
+    25.0,
+    6.0,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_3",
+   "static": true,
+   "position": [
+    25.0,
+    1.5,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_4",
+   "static": true,
+   "position": [
+    25.0,
+    6.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_5",
+   "static": true,
+   "position": [
+    25.0,
+    6.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_6",
+   "static": true,
+   "position": [
+    25.0,
+    2.5,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_7",
+   "static": true,
+   "position": [
+    25.0,
+    6.0,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_8",
+   "static": true,
+   "position": [
+    25.0,
+    6.0,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_9",
+   "static": true,
+   "position": [
+    25.0,
+    2.5,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_10",
+   "static": true,
+   "position": [
+    25.0,
+    1.5,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_11",
+   "static": true,
+   "position": [
+    25.0,
+    2.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_12",
+   "static": true,
+   "position": [
+    25.0,
+    1.5,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_13",
+   "static": true,
+   "position": [
+    25.0,
+    8.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_14",
+   "static": true,
+   "position": [
+    25.0,
+    4.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_10_15",
+   "static": true,
+   "position": [
+    25.0,
+    4.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_0",
+   "static": true,
+   "position": [
+    35.0,
+    1.5,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_1",
+   "static": true,
+   "position": [
+    35.0,
+    4.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_2",
+   "static": true,
+   "position": [
+    35.0,
+    4.0,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_3",
+   "static": true,
+   "position": [
+    35.0,
+    1.5,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_4",
+   "static": true,
+   "position": [
+    35.0,
+    1.5,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_5",
+   "static": true,
+   "position": [
+    35.0,
+    1.5,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_6",
+   "static": true,
+   "position": [
+    35.0,
+    8.0,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_7",
+   "static": true,
+   "position": [
+    35.0,
+    2.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_8",
+   "static": true,
+   "position": [
+    35.0,
+    2.5,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_9",
+   "static": true,
+   "position": [
+    35.0,
+    6.0,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_10",
+   "static": true,
+   "position": [
+    35.0,
+    2.5,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_11",
+   "static": true,
+   "position": [
+    35.0,
+    8.0,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_12",
+   "static": true,
+   "position": [
+    35.0,
+    8.0,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_13",
+   "static": true,
+   "position": [
+    35.0,
+    8.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_14",
+   "static": true,
+   "position": [
+    35.0,
+    4.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_11_15",
+   "static": true,
+   "position": [
+    35.0,
+    8.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_0",
+   "static": true,
+   "position": [
+    45.0,
+    4.0,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_1",
+   "static": true,
+   "position": [
+    45.0,
+    8.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_2",
+   "static": true,
+   "position": [
+    45.0,
+    8.0,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_3",
+   "static": true,
+   "position": [
+    45.0,
+    2.5,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_4",
+   "static": true,
+   "position": [
+    45.0,
+    8.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_5",
+   "static": true,
+   "position": [
+    45.0,
+    8.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_6",
+   "static": true,
+   "position": [
+    45.0,
+    8.0,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_7",
+   "static": true,
+   "position": [
+    45.0,
+    1.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_8",
+   "static": true,
+   "position": [
+    45.0,
+    8.0,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_9",
+   "static": true,
+   "position": [
+    45.0,
+    8.0,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_10",
+   "static": true,
+   "position": [
+    45.0,
+    6.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_11",
+   "static": true,
+   "position": [
+    45.0,
+    2.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_12",
+   "static": true,
+   "position": [
+    45.0,
+    8.0,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_13",
+   "static": true,
+   "position": [
+    45.0,
+    6.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_14",
+   "static": true,
+   "position": [
+    45.0,
+    4.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_12_15",
+   "static": true,
+   "position": [
+    45.0,
+    6.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_0",
+   "static": true,
+   "position": [
+    55.0,
+    2.5,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_1",
+   "static": true,
+   "position": [
+    55.0,
+    6.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_2",
+   "static": true,
+   "position": [
+    55.0,
+    8.0,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_3",
+   "static": true,
+   "position": [
+    55.0,
+    1.5,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_4",
+   "static": true,
+   "position": [
+    55.0,
+    6.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_5",
+   "static": true,
+   "position": [
+    55.0,
+    4.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_6",
+   "static": true,
+   "position": [
+    55.0,
+    1.5,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_7",
+   "static": true,
+   "position": [
+    55.0,
+    2.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_8",
+   "static": true,
+   "position": [
+    55.0,
+    2.5,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_9",
+   "static": true,
+   "position": [
+    55.0,
+    4.0,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_10",
+   "static": true,
+   "position": [
+    55.0,
+    4.0,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_11",
+   "static": true,
+   "position": [
+    55.0,
+    8.0,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_12",
+   "static": true,
+   "position": [
+    55.0,
+    1.5,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_13",
+   "static": true,
+   "position": [
+    55.0,
+    8.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_14",
+   "static": true,
+   "position": [
+    55.0,
+    8.0,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_13_15",
+   "static": true,
+   "position": [
+    55.0,
+    2.5,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_0",
+   "static": true,
+   "position": [
+    65.0,
+    1.5,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_1",
+   "static": true,
+   "position": [
+    65.0,
+    6.0,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_2",
+   "static": true,
+   "position": [
+    65.0,
+    8.0,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_3",
+   "static": true,
+   "position": [
+    65.0,
+    8.0,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_4",
+   "static": true,
+   "position": [
+    65.0,
+    8.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_5",
+   "static": true,
+   "position": [
+    65.0,
+    8.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_6",
+   "static": true,
+   "position": [
+    65.0,
+    2.5,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_7",
+   "static": true,
+   "position": [
+    65.0,
+    2.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_8",
+   "static": true,
+   "position": [
+    65.0,
+    8.0,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_9",
+   "static": true,
+   "position": [
+    65.0,
+    2.5,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_10",
+   "static": true,
+   "position": [
+    65.0,
+    2.5,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_11",
+   "static": true,
+   "position": [
+    65.0,
+    2.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_12",
+   "static": true,
+   "position": [
+    65.0,
+    2.5,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_13",
+   "static": true,
+   "position": [
+    65.0,
+    4.0,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_14",
+   "static": true,
+   "position": [
+    65.0,
+    1.5,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_14_15",
+   "static": true,
+   "position": [
+    65.0,
+    6.0,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      12,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_0",
+   "static": true,
+   "position": [
+    75.0,
+    2.5,
+    -75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_1",
+   "static": true,
+   "position": [
+    75.0,
+    1.5,
+    -65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_2",
+   "static": true,
+   "position": [
+    75.0,
+    2.5,
+    -55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_3",
+   "static": true,
+   "position": [
+    75.0,
+    4.0,
+    -45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      8,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_4",
+   "static": true,
+   "position": [
+    75.0,
+    8.0,
+    -35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_5",
+   "static": true,
+   "position": [
+    75.0,
+    8.0,
+    -25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      16,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_6",
+   "static": true,
+   "position": [
+    75.0,
+    1.5,
+    -15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_7",
+   "static": true,
+   "position": [
+    75.0,
+    1.5,
+    -5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_8",
+   "static": true,
+   "position": [
+    75.0,
+    1.5,
+    5.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_9",
+   "static": true,
+   "position": [
+    75.0,
+    2.5,
+    15.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_10",
+   "static": true,
+   "position": [
+    75.0,
+    2.5,
+    25.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_11",
+   "static": true,
+   "position": [
+    75.0,
+    2.5,
+    35.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#a8b0ba"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_12",
+   "static": true,
+   "position": [
+    75.0,
+    2.5,
+    45.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#d6b89a"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_13",
+   "static": true,
+   "position": [
+    75.0,
+    1.5,
+    55.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_14",
+   "static": true,
+   "position": [
+    75.0,
+    2.5,
+    65.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      5,
+      6
+     ],
+     "color": "#9fb59a"
+    }
+   }
+  },
+  {
+   "id": "bloco_15_15",
+   "static": true,
+   "position": [
+    75.0,
+    1.5,
+    75.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      3,
+      6
+     ],
+     "color": "#c9c2b5"
+    }
+   }
+  },
+  {
+   "id": "bola_a",
+   "position": [
+    -5,
+    2,
+    5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "color": "#e05040"
+    },
+    "script": {
+     "path": "scripts/vai_e_volta.rhai"
+    }
+   }
+  }
+ ],
+ "settings": {
+  "regions": {
+   "size": 40,
+   "load": 400
+  }
+ }
+}

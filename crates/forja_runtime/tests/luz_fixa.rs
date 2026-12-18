@@ -1,0 +1,132 @@
+//! Peca 30: luz assada. Cena minuscula (chao, caixa e bola fixos, sol assado): o assado grava um arquivo por regiao e o
+//! mapa, a caixa faz sombra no chao, a mesma cena sai identica em dois assados ao mesmo tempo, forma sem segundo UV vai
+//! para a lista de fora sem travar o assado, e no jogo os objetos fixos ganham a luz e o sol para de somar a parte difusa
+//! neles. Com regioes, a luz da regiao que sai e solta da memoria. Sem limite por tempo.
+use forja_core::{RunPlan, ops};
+use serde_json::json;
+use std::{path::{Path, PathBuf}, sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering}}};
+
+static N: AtomicU32 = AtomicU32::new(0);
+
+fn project(objs: Vec<serde_json::Value>, regions: Option<serde_json::Value>) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("forja-luz-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+    let _ = std::fs::remove_dir_all(&root);
+    ops::create_project(&root, "Teste", "com.teste.luz").unwrap();
+    let mut s = ops::load_scene(&root, "main").unwrap();
+    s.objects.retain(|o| o.components.camera.is_some());
+    ops::upsert(&mut s, &objs).unwrap();
+    if let Some(r) = regions { s.settings.regions = Some(serde_json::from_value(r).unwrap()); }
+    ops::save_scene(&root, "main", &s).unwrap();
+    root
+}
+
+fn small() -> Vec<serde_json::Value> {
+    vec![
+        json!({"id": "chao", "static": true, "components": {"mesh": {"shape": "plane", "size": [12, 1, 12], "color": "#b0b0b0"}}}),
+        json!({"id": "caixa", "static": true, "position": [0, 1, 0], "components": {"mesh": {"shape": "box", "size": [2, 2, 2], "color": "#c08060"}}}),
+        json!({"id": "bola", "static": true, "position": [3, 1, 3], "components": {"mesh": {"shape": "sphere", "size": [1, 1, 1]}}}),
+        json!({"id": "cano", "static": true, "position": [-3, 1, 3], "components": {"mesh": {"shape": "cylinder", "size": [1, 2, 1]}}}),
+        json!({"id": "sol", "rotation": [-60, 20, 0], "components": {"light": {"kind": "directional", "intensity": 10000, "shadows": true, "baked": true}}}),
+    ]
+}
+
+fn bake(root: &Path) -> forja_runtime::bake::Report {
+    forja_runtime::bake::headless(root, "main", &AtomicBool::new(false), &AtomicU64::new(0)).expect("assado falhou")
+}
+
+/// Texels (RGB9E5) do retangulo de um objeto, em cor linear.
+fn texels(root: &Path, id: &str) -> Vec<[f32; 3]> {
+    let map = forja_core::lightmap::load(root, "main").expect("sem mapa");
+    let e = &map.objects[id];
+    let b = std::fs::read(root.join("luz/main").join(&e.file)).unwrap();
+    let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap());
+    let (w, h) = (u(4) as f32, u(8) as f32);
+    let (x0, y0, x1, y1) = ((e.rect[0] * w) as usize, (e.rect[1] * h) as usize, (e.rect[2] * w) as usize, (e.rect[3] * h) as usize);
+    let mut out = vec![];
+    for y in y0 + 1..y1 - 1 { for x in x0 + 1..x1 - 1 {
+        let v = u(16 + (y * w as usize + x) * 4);
+        let ex = 2f32.powi((v >> 27) as i32 - 15 - 9);
+        out.push([(v & 511) as f32 * ex, ((v >> 9) & 511) as f32 * ex, ((v >> 18) & 511) as f32 * ex]);
+    } }
+    out
+}
+
+#[test]
+fn assa_sombra_e_igual_nas_duas_vezes() {
+    let (a, b) = (project(small(), None), project(small(), None));
+    // Os dois assados ao mesmo tempo, disputando os nucleos: a saida tem de ser a mesma.
+    let (ra, _rb) = std::thread::scope(|s| { let x = s.spawn(|| bake(&a)); let y = s.spawn(|| bake(&b)); (x.join().unwrap(), y.join().unwrap()) });
+    assert_eq!(ra.files, vec!["tudo.luz".to_string()], "{ra:?}");
+    assert_eq!(ra.objects, 3, "chao, caixa e bola: {ra:?}");
+    assert!(ra.skipped.contains_key("cano"), "cilindro sem segundo UV fica de fora: {ra:?}");
+    assert_eq!(std::fs::read(a.join("luz/main/tudo.luz")).unwrap(), std::fs::read(b.join("luz/main/tudo.luz")).unwrap(), "dois assados da mesma cena diferem");
+    let map = forja_core::lightmap::load(&a, "main").unwrap();
+    assert_eq!(map.hash, forja_core::lightmap::hash(&ops::load_scene(&a, "main").unwrap(), &Default::default()));
+    // Sol de 10000 lux a 60 graus: chao aberto ~ 10000 * sin(60) / pi = 2757, mais o ceu e o rebote. Na sombra da
+    // caixa, so o ceu e o rebote.
+    let chao = texels(&a, "chao");
+    let lum = |c: &[f32; 3]| (c[0] + c[1] + c[2]) / 3.0;
+    let max = chao.iter().map(lum).fold(0.0, f32::max);
+    let min = chao.iter().map(lum).fold(f32::MAX, f32::min);
+    assert!((2757.0..4500.0).contains(&max), "chao no sol: {max}");
+    assert!(min < max * 0.4, "sem sombra da caixa no chao: min {min}, max {max}");
+    for r in [&a, &b] { let _ = std::fs::remove_dir_all(r); }
+}
+
+#[test]
+fn no_jogo_os_fixos_ganham_a_luz() {
+    let root = project(small(), None);
+    bake(&root);
+    let got: Arc<Mutex<(usize, bool, bool)>> = Default::default();
+    let g = got.clone();
+    let plan: RunPlan = serde_json::from_value(json!({"frames": 10})).unwrap();
+    forja_runtime::auto::run_with(&root, plan, &root.join("saida"), move |app| {
+        app.insert_resource(forja_runtime::auto::Hook(Box::new(move |w| {
+            let n = w.query::<&bevy::pbr::Lightmap>().iter(w).count();
+            let sun = w.query::<&bevy::prelude::DirectionalLight>().iter(w).all(|d| !d.affects_lightmapped_mesh_diffuse);
+            let amb = !w.resource::<bevy::prelude::GlobalAmbientLight>().affects_lightmapped_meshes;
+            *g.lock().unwrap() = (n, sun, amb);
+        })));
+    });
+    let (n, sun, amb) = *got.lock().unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(n, 3, "chao, caixa e bola com Lightmap");
+    assert!(sun && amb, "sol e ceu ainda somam a parte difusa nos fixos (sol {sun}, ceu {amb})");
+}
+
+#[test]
+fn regiao_que_sai_solta_a_luz() {
+    // Duas caixas fixas a 300 m uma da outra, regioes de 40 m; a camera vai de uma para a outra.
+    let objs = vec![
+        json!({"id": "perto", "static": true, "position": [0, 1, 0], "components": {"mesh": {"shape": "box", "size": [2, 2, 2]}}}),
+        json!({"id": "longe", "static": true, "position": [300, 1, 0], "components": {"mesh": {"shape": "box", "size": [2, 2, 2]}}}),
+        json!({"id": "sol", "rotation": [-60, 20, 0], "components": {"light": {"kind": "directional", "intensity": 10000, "baked": true}}}),
+        json!({"id": "viagem", "tags": ["always"], "components": {"script": {"path": "scripts/viagem.rhai"}}}),
+    ];
+    let root = project(objs, Some(json!({"size": 40, "load": 60})));
+    ops::write(&root.join("scripts/viagem.rhai"), "fn on_start() { after(0.5, \"ir\"); }\nfn ir() { set_position(\"camera\", 300.0, 5.0, 10.0); }\n").unwrap();
+    let r = bake(&root);
+    assert_eq!(r.files.len(), 2, "um arquivo por regiao: {r:?}");
+    let map = forja_core::lightmap::load(&root, "main").unwrap();
+    let (fp, fl) = (map.objects["perto"].file.clone(), map.objects["longe"].file.clone());
+    let got: Arc<Mutex<Vec<(bool, bool)>>> = Default::default();
+    let g = got.clone();
+    // Quadro 20: so a regiao de perto; quadro 120: a camera mudou e so a de longe.
+    let plan: RunPlan = serde_json::from_value(json!({"frames": 120})).unwrap();
+    let (a, b) = (format!("luz/main/{fp}"), format!("luz/main/{fl}"));
+    forja_runtime::auto::run_with(&root, plan, &root.join("saida"), move |app| {
+        let g2 = g.clone();
+        let (a2, b2) = (a.clone(), b.clone());
+        app.add_systems(bevy::app::Last, move |server: bevy::prelude::Res<bevy::asset::AssetServer>, mut n: bevy::prelude::Local<u32>| {
+            *n += 1;
+            if *n == 40 { g2.lock().unwrap().push((server.get_handle::<bevy::image::Image>(&a2).is_some(), server.get_handle::<bevy::image::Image>(&b2).is_some())); }
+        });
+        app.insert_resource(forja_runtime::auto::Hook(Box::new(move |w| {
+            let s = w.resource::<bevy::asset::AssetServer>();
+            g.lock().unwrap().push((s.get_handle::<bevy::image::Image>(&a).is_some(), s.get_handle::<bevy::image::Image>(&b).is_some()));
+        })));
+    });
+    let seen = got.lock().unwrap().clone();
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(seen, vec![(true, false), (false, true)], "luz da regiao (perto, longe) no comeco e no fim");
+}

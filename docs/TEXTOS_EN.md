@@ -414,6 +414,7 @@ em etapas.
 | `campo.load` | Load within | |
 | `campo.sleep` | Sleep beyond | |
 | `campo.occlusion` | Cull hidden objects | |
+| `campo.baked` | Baked light | |
 | `campo.editor_limit` | Editor loads everything up to | |
 
 ### Recursos de jogo (§20: 2D, caminhos, telas, idiomas) e fase 2 (§23.3)

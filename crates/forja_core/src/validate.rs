@@ -306,6 +306,31 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         add("warning", "translation_missing", "", format!("faltam {} chaves em idiomas/{code}.json: {list}; aparece o texto em {}", miss.len(), langs.main), &format!("traduza as chaves em idiomas/{code}.json"));
     }
     out.extend(styles(root, scene));
+    out.extend(lightmap_issues(root, scene));
+    out
+}
+
+/// Luz assada (peca 30): objeto `static` que nao recebe luz e assado que ficou velho.
+fn lightmap_issues(root: &Path, scene: &Scene) -> Vec<Issue> {
+    let mut out = vec![];
+    let fixed: Vec<&GameObject> = scene.objects.iter().filter(|o| o.active && o.fixed).collect();
+    for o in &fixed {
+        let c = &o.components;
+        let why = match (&c.mesh, &c.model) {
+            (Some(m), _) if !matches!(m.shape, Shape::Box | Shape::Plane | Shape::Sphere) => Some("a forma nao tem segundo UV".to_string()),
+            (None, Some(m)) if crate::glb::has_uv1(&root.join(&m.path)) == Some(false) => Some(format!("o modelo {} nao tem segundo UV (TEXCOORD_1)", m.path)),
+            (None, None) => Some("so forma ou modelo recebem luz assada".to_string()),
+            _ => None,
+        };
+        if let Some(why) = why { out.push(Issue { level: "warning", code: "lightmap_no_uv", object: o.id.clone(), message: format!("{why}: fica com luz em tempo real"), fix: "use caixa, plano ou esfera, ou exporte o modelo com o segundo UV".into() }); }
+    }
+    if crate::lightmap::wanted(scene) {
+        let s = ops::load_project(root).map(|p| p.lightmap).unwrap_or_default();
+        let h = crate::lightmap::hash(scene, &s);
+        let fresh = std::fs::read_dir(root.join(crate::lightmap::DIR)).into_iter().flatten().flatten()
+            .any(|d| std::fs::read(d.path().join("mapa.lightmap.json")).ok().and_then(|b| serde_json::from_slice::<crate::lightmap::Map>(&b).ok()).is_some_and(|m| m.hash == h));
+        if !fresh { out.push(Issue { level: "warning", code: "lightmap_old", object: String::new(), message: "a luz assada esta velha ou nao foi assada: objetos static ou luzes baked mudaram".into(), fix: "asse de novo (editor: Luz, Assar luz)".into() }); }
+    }
     out
 }
 

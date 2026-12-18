@@ -6,6 +6,7 @@ pub mod data;
 pub mod files;
 pub mod history;
 pub mod lang;
+pub mod lightmap;
 pub mod live;
 pub mod merge;
 pub mod native;
@@ -83,7 +84,9 @@ pub struct Project {
     /// Servicos do celular: Firebase (Analytics, Crashlytics, Remote Config, mensagens), AdMob, compras no app,
     /// login e notificacoes (docs/SERVICOS_MOBILE.md)
     #[serde(default, skip_serializing_if = "services::Services::is_default")]
-    pub services: services::Services,
+    pub services: services::Services,    /// Luz assada (lightmap): densidade e teto de memoria
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub lightmap: lightmap::Settings,
 }
 fn version() -> String { "0.1.0".into() }
 fn pt() -> String { "pt".into() }
@@ -192,6 +195,10 @@ pub struct GameObject {
     pub rotation: V3,
     #[serde(default = "v1", skip_serializing_if = "is_one")]
     pub scale: V3,
+    /// Nao se mexe no jogo: recebe a luz assada (lightmap) das luzes com `baked`. Assar: editor (Luz, Assar luz).
+    /// Precisa de forma (caixa, plano ou esfera) ou de modelo com o segundo UV (TEXCOORD_1)
+    #[serde(default, rename = "static", skip_serializing_if = "is_false")]
+    pub fixed: bool,
     #[serde(default)]
     pub components: Components,
 }
@@ -549,7 +556,10 @@ pub struct Light {
     pub flicker_amount: f32,
     /// Atraso no ciclo do piscar, de 0 a 1: no giroflex, vermelho com 0 e azul com 0,5 se revezam
     #[serde(default, skip_serializing_if = "is_zero_f")]
-    pub flicker_offset: f32,
+    pub flicker_offset: f32,    /// Luz assada nos objetos `static` (lightmap): neles a luz e a sombra difusas vem do arquivo assado e no jogo
+    /// fica so o brilho. Nos outros objetos ela continua em tempo real
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub baked: bool,
 }
 fn range() -> f32 { 20.0 }
 fn is_one_f(v: &f32) -> bool { *v == 1.0 }

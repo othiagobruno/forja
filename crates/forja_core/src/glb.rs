@@ -33,3 +33,10 @@ pub fn bone_key(name: &str) -> String {
     s.retain(|c| c.is_ascii_alphanumeric());
     s
 }
+
+/// O modelo tem o segundo UV (TEXCOORD_1) em todas as malhas? None = arquivo ilegivel. Luz assada (peca 30).
+pub fn has_uv1(p: &Path) -> Option<bool> {
+    let i = index(p)?;
+    let prims: Vec<&Value> = i["meshes"].as_array()?.iter().flat_map(|m| m["primitives"].as_array().into_iter().flatten()).collect();
+    Some(!prims.is_empty() && prims.iter().all(|x| x["attributes"].get("TEXCOORD_1").is_some()))
+}

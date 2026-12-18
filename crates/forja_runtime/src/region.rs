@@ -21,7 +21,7 @@ use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-type Cell = (i32, i32);
+pub type Cell = (i32, i32);
 /// Uma familia: o id do objeto do topo e os dos filhos dele, na ordem da cena.
 type Family = Vec<String>;
 
@@ -89,7 +89,8 @@ fn keeps(o: &GameObject, size: f32) -> bool {
 pub fn split<'a>(world: &mut World, live: Vec<std::borrow::Cow<'a, GameObject>>, def: Option<&Regions>) -> Vec<std::borrow::Cow<'a, GameObject>> {
     let edit = world.contains_resource::<EditMode>();
     let mut st = Streaming { def: def.cloned(), ..default() };
-    let Some(r) = def.filter(|r| r.size > 0.0 && (!edit || live.len() > r.editor_limit as usize)) else { world.insert_resource(st); return live; };
+    let all = world.contains_resource::<Everything>();
+    let Some(r) = def.filter(|r| r.size > 0.0 && !all && (!edit || live.len() > r.editor_limit as usize)) else { world.insert_resource(st); return live; };
     st.on = true;
     let cam = world.resource::<Eye>().0.filter(|_| edit).unwrap_or_else(|| camera(live.iter().map(|o| o.as_ref())));
     let near = |c: Cell| gap(c, r.size, cam) <= r.load;
@@ -117,6 +118,18 @@ fn camera<'a>(mut objs: impl Iterator<Item = &'a GameObject>) -> Vec3 {
 }
 
 /// Onde cada objeto fica: `None` fica sempre (nasce com a cena); `Some((topo, regiao))` vai com a familia do topo.
+/// Assador da luz (peca 30): a cena nasce inteira, sem regioes, para todos os objetos fixos entrarem.
+#[derive(Resource)]
+pub struct Everything;
+/// Regiao de cada objeto da cena (None = fica sempre ou cena sem regioes): a luz assada fica num arquivo por regiao.
+pub fn cells(scene: &Scene) -> HashMap<String, Option<Cell>> {
+    let live = spawn::live_objects(scene);
+    let refs: Vec<&GameObject> = live.iter().map(|o| o.as_ref()).collect();
+    match scene.settings.regions.as_ref().filter(|r| r.size > 0.0) {
+        Some(r) => partition(&refs, r).into_iter().zip(&refs).map(|(p, o)| (o.id.clone(), p.map(|(_, c)| c))).collect(),
+        None => refs.iter().map(|o| (o.id.clone(), None)).collect(),
+    }
+}
 fn partition(live: &[&GameObject], r: &Regions) -> Vec<Option<(String, Cell)>> {
     let by_id: HashMap<&str, &GameObject> = live.iter().map(|o| (o.id.as_str(), *o)).collect();
     fn top<'a>(o: &'a GameObject, by_id: &HashMap<&str, &'a GameObject>) -> &'a GameObject {

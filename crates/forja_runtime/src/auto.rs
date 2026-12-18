@@ -51,7 +51,14 @@ impl Timing {
 }
 fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
 
-pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
+pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool { run_with(project, plan, out, |_| {}) }
+
+/// Codigo de quem chamou, no fim do run, com o mundo ainda inteiro (assador da luz: le as malhas ja carregadas).
+#[derive(Resource)]
+pub struct Hook(pub Box<dyn FnMut(&mut World) + Send + Sync>);
+
+/// Como `run`, com `setup` mexendo no App antes de rodar (recursos extras, Hook).
+pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnce(&mut App)) -> bool {
     let mut app = App::new();
     // Foto de perto sai da captura do quadro. inspect nao precisa da placa de video.
     for c in &plan.closeups { if !plan.screenshots.contains(&c.frame) { plan.screenshots.push(c.frame); } }
@@ -98,6 +105,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
         .add_systems(PostUpdate, (skel_start.before(bevy::app::AnimationSystems), skel_end.after(bevy::app::AnimationSystems).before(crate::ik::solve)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
         .add_systems(Last, step.after(sound::tend));
+    setup(&mut app);
     app.run().is_success()
 }
 
@@ -248,6 +256,7 @@ fn r(v: f32) -> f64 { (v as f64 * 1000.0).round() / 1000.0 }
 
 fn finish(world: &mut World) {
     if world.resource::<Auto>().drain == u32::MAX { return; }
+    if let Some(mut h) = world.remove_resource::<Hook>() { (h.0)(world); }
     let expect: Vec<String> = world.resource::<Auto>().plan.expect.clone();
     let checks: Vec<Value> = expect.iter().map(|x| match script::eval(world, x) {
         Ok(p) => json!({"expr": x, "pass": p}),

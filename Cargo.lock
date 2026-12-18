@@ -3270,6 +3270,8 @@ dependencies = [
  "hound",
  "lewton",
  "ndk",
+ "parry3d",
+ "rayon",
  "rhai",
  "rustls",
  "serde",

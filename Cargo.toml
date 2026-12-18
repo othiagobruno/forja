@@ -37,6 +37,11 @@ hound = { version = "3.5.1", default-features = false }
 # Checagem dos shaders .wgsl do projeto (forja_core, feature "shader_check"): a mesma versao que o wgpu ja usa,
 # sem copia nova no Cargo.lock. Aprovada pelo CTO. Licenca MIT/Apache.
 naga = { version = "30.0.2", default-features = false, features = ["wgsl-in"] }
+# Assador da luz (forja_runtime, feature "bake", so no editor): raios contra as malhas fixas e 4 nucleos num pool
+# proprio. As mesmas versoes que o avian (parry3d) e o bevy (rayon) ja usam, sem copia nova no Cargo.lock.
+# Aprovadas pelo CTO (peca 30). parry3d Apache-2.0, rayon MIT/Apache.
+parry3d = { version = "0.31.1", default-features = false, features = ["std"] }
+rayon = "1.12.0"
 forja_core = { path = "crates/forja_core" }
 forja_runtime = { path = "crates/forja_runtime" }
 forja_import = { path = "crates/forja_import" }

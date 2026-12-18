@@ -216,7 +216,7 @@ impl Shared {
         let mut v: serde_json::Value = rhai::serde::from_dynamic(&comps.into()).map_err(|e| e.to_string())?;
         v["model_part"] = serde_json::json!({"of": id, "part": part});
         let components: core::Components = serde_json::from_value(v).map_err(|e| format!("split_part: {e}"))?;
-        let o = core::GameObject { id: name.clone(), parent: None, active: true, tags: vec![], position: at.translation.into(), rotation: live::degrees(at.rotation).into(), scale: at.scale.into(), components };
+        let o = core::GameObject { id: name.clone(), parent: None, active: true, tags: vec![], position: at.translation.into(), rotation: live::degrees(at.rotation).into(), scale: at.scale.into(), fixed: false, components };
         self.objs.insert(name.clone(), State { pos: at.translation, rot: live::degrees(at.rotation), scale: at.scale, ..default() });
         self.cmds.push(Cmd::Split(Box::new(o)));
         Ok(name)

@@ -413,3 +413,16 @@ mediana, com outros builds rodando (ruído de ±0,3 ms):
 
 Com o prepass, a névoa e a fumaça da cena `macio` param de cortar reto na caixa e na parede.
 
+
+## Luz assada (peça 30, 17/12/2026, André)
+Recurso opcional: só paga quem marca objetos `static` e uma luz `baked`; cena sem `luz/` fica igual (os sistemas não rodam).
+Assar: `forja_assar <projeto> <cena>` (ou o botão do editor), 4 núcleos, determinístico; o bairro levou 1,4 s.
+`forja run` em release, 600 quadros, 3 rodadas alternadas:
+
+| Cena `testes/luz_fixa` (257 blocos fixos, sol assado) | p50 | p95 | Malhas | Sombras desenhadas | Memória |
+|---|---|---|---|---|---|
+| Luz em tempo real (sem `luz/`) | 1,5 a 2,9 ms | 2,4 a 3,4 ms | 102 | 24 | 173 MB |
+| Luz assada (3 MB em `luz/bairro/`) | 2,6 a 3,2 ms | 3,3 a 3,9 ms | 102 | 0 | 185 MB |
+
+No Mac custa ~0,5 ms de CPU no preparo; o ganho esperado é na GPU do celular, ainda sem prova no aparelho. Pelo `FORJA_PERF`, a diferença é o preparo do render (`r_preparar` 0,92 -> 1,41 ms). Estado: pronto, opcional;
+falta prova no aparelho.

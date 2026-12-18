@@ -35,6 +35,9 @@ pub mod thrift;
 mod tilemap;
 pub mod terrain;
 mod lod;
+pub mod lightmap;
+#[cfg(feature = "bake")]
+pub mod bake;
 mod trail;
 mod tween;
 mod timeline;
@@ -149,7 +152,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
-            .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, cull::plugin, region::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, nav::plugin, (rig::plugin, view::plugin), visual::plugin))
+            .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, nav::plugin, (rig::plugin, view::plugin), visual::plugin))
             .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, style::plugin));
     }
 }
@@ -254,10 +257,13 @@ fn flow(world: &mut World) {
                     if let Some(x) = &c.shader && !world.contains_resource::<DiskRoot>() { files.push((x.path.clone(), server.load::<wgsl::WgslText>(x.path.clone()).untyped())); }
                 }
                 // Com regioes, so os arquivos de quem nasce agora; cada regiao pede os dela quando entra.
-                let first = region::first(&s.0);
+                let first = if world.contains_resource::<region::Everything>() { std::borrow::Cow::Borrowed(&s.0) } else { region::first(&s.0) };
                 let (models, images) = thrift::files(&first);
                 files.extend(models.into_iter().map(|p| (p.to_string(), server.load::<bevy::gltf::Gltf>(p.to_string()).untyped())));
                 files.extend(images.into_iter().map(|p| (p.to_string(), server.load::<Image>(p.to_string()).untyped())));
+                // Luz assada (peca 30): no pacote, o mapa vem junto com os arquivos; do disco, e lido na hora.
+                let lm = core::lightmap::map_path(&name);
+                if !world.contains_resource::<DiskRoot>() && folder_exists(&server, &format!("{}/{name}", core::lightmap::DIR)) { files.push((lm, server.load::<lightmap::MapAsset>(core::lightmap::map_path(&name)).untyped())); }
                 let grounds: Vec<core::Terrain> = s.0.objects.iter().filter_map(|o| o.components.terrain.clone()).collect();
                 files.extend(terrain::preload(world, &grounds));
                 world.resource_mut::<Current>().name = name;
@@ -280,6 +286,9 @@ fn flow(world: &mut World) {
                     let (a, b) = (thrift::files(&first), thrift::files(&held));
                     a.0.iter().chain(&a.1).filter(|p| !b.0.contains(*p) && !b.1.contains(*p)).map(|p| p.to_string()).collect()
                 };
+                let packed = files.iter().find(|(p, _)| p.ends_with(".lightmap.json")).and_then(|(_, h)| world.resource::<Assets<lightmap::MapAsset>>().get(h.id().typed::<lightmap::MapAsset>()).map(|m| m.0.clone()));
+                let name = world.resource::<Current>().name.clone();
+                lightmap::prepare(world, &name, packed.as_ref());
                 // Segura os arquivos na memoria: os moldes podem precisar deles mais tarde.
                 world.resource_mut::<Current>().files = files;
                 spawn::scene(world, def);

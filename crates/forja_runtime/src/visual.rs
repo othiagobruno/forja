@@ -455,7 +455,7 @@ mod tests {
         w.insert_resource(QualityLevel(Quality::High));
         let e = w.spawn((Transform::default(), DirectionalLight { illuminance: 10_000.0, ..default() })).id();
         let l = core::Light { kind: core::LightKind::Directional, color: "#ffffff".into(), intensity: 10_000.0, range: 20.0, angle: 45.0, shadows: true,
-            target: None, time_of_day: Some(17.6), day_seconds: 0.0, flicker: Flicker::None, flicker_speed: 4.0, flicker_amount: 0.5, flicker_offset: 0.0 };
+            target: None, time_of_day: Some(17.6), day_seconds: 0.0, flicker: Flicker::None, flicker_speed: 4.0, flicker_amount: 0.5, flicker_offset: 0.0, baked: false };
         light(&mut w, e, &l, "sol", [0.0; 3]);
         let d = w.get::<DirectionalLight>(e).unwrap();
         let c = d.color.to_linear();
@@ -474,7 +474,7 @@ mod tests {
         let mut app = App::new();
         app.add_systems(PostUpdate, aim);
         let l = core::Light { kind: core::LightKind::Directional, color: "#ffffff".into(), intensity: 10_000.0, range: 20.0, angle: 45.0, shadows: true,
-            target: None, time_of_day: None, day_seconds: 0.0, flicker: Flicker::None, flicker_speed: 4.0, flicker_amount: 0.5, flicker_offset: 0.0 };
+            target: None, time_of_day: None, day_seconds: 0.0, flicker: Flicker::None, flicker_speed: 4.0, flicker_amount: 0.5, flicker_offset: 0.0, baked: false };
         assert_eq!(sun_target(&l, [0.0; 3]), Some(Vec3::ZERO), "sem rotacao, aponta para o centro");
         assert_eq!(sun_target(&l, [-50.0, 30.0, 0.0]), None, "cena antiga com rotacao continua igual");
         assert_eq!(sun_target(&core::Light { target: Some([1.0, 0.0, 2.0]), ..l.clone() }, [-50.0, 30.0, 0.0]), Some(Vec3::new(1.0, 0.0, 2.0)));
@@ -498,7 +498,7 @@ mod tests {
         let other = w.spawn(MeshMaterial3d(shared.clone())).id();
         let e = w.spawn((Transform::default(), PointLight::default(), MeshMaterial3d(shared.clone()))).id();
         let l = core::Light { kind: core::LightKind::Point, color: "#ff0000".into(), intensity: 1000.0, range: 10.0, angle: 45.0, shadows: false,
-            target: None, time_of_day: None, day_seconds: 0.0, flicker: Flicker::Siren, flicker_speed: 2.0, flicker_amount: 1.0, flicker_offset: 0.5 };
+            target: None, time_of_day: None, day_seconds: 0.0, flicker: Flicker::Siren, flicker_speed: 2.0, flicker_amount: 1.0, flicker_offset: 0.5, baked: false };
         light(&mut w, e, &l, "giro", [0.0; 3]);
         let mine = w.get::<MeshMaterial3d<StandardMaterial>>(e).unwrap().0.clone();
         assert_ne!(mine, shared, "material proprio");

@@ -343,3 +343,13 @@ O APK resultante passa no `aapt dump badging`, no `apksigner verify` (v2 e v3) e
   A assinatura por variáveis tem teste próprio.
 - Os ajustes nativos (§6 e §7) geram arquivos conferidos por `xmllint` e `plutil` nos testes, mas o app
   com eles ainda não abriu em emulador nem simulador.
+
+## 11d. Luz assada (peça 30)
+A luz assada não é feita no build: o build leva os arquivos que já estão em `luz/<cena>/`. Para assar sem o editor
+(CI, script), compile o binário do runtime com a feature do assador e chame com a pasta do projeto e a cena:
+
+    scripts/fila.sh cargo build --release -p forja_runtime --features bake --bin forja_assar
+    target/release/forja_assar caminho/do/projeto nome_da_cena
+
+Ele mostra o andamento, grava `luz/<cena>/*.luz` e `mapa.lightmap.json` e imprime o relatório (objetos, de fora com o
+motivo, bytes, densidade). O `validate` avisa `lightmap_old` quando a cena mudou depois do último assado.

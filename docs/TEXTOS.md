@@ -1297,6 +1297,7 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `campo.load` | Carregar até | metros da câmera; as regiões saem a 1,25 vez isso |
 | `campo.sleep` | Dormir além de | metros da câmera; física, script e animação param; 0 = ninguém dorme |
 | `campo.occlusion` | Recortar o que está escondido | só na qualidade alta; ligue só se a cena provar ganho (custa tempo de placa) |
+| `campo.baked` | Luz assada | peça 30: nos objetos fixos a luz difusa e a sombra vêm do arquivo assado |
 | `campo.editor_limit` | Editor carrega tudo até | objetos; acima disso o editor carrega em volta da câmera dele, e salvar guarda a cena inteira |
 | `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
 | `campo.burst` | Rajada | quantas saem de uma vez ao ligar |
