@@ -3227,6 +3227,8 @@ pub mod hier {
     pub const SO_NESTA_COPIA: Txt = Txt(["Só nesta cópia", "Only in this copy"]);
     /// `hier.molde_sumiu`
     pub const MOLDE_SUMIU: Txt = Txt(["O arquivo do molde sumiu. Esta cópia continua como está.", "The template file is gone. This copy stays as it is."]);
+    /// `hier.secao_molde`
+    pub const SECAO_MOLDE: Txt = Txt(["Molde", "Template"]);
 }
 
 pub mod ia {
@@ -3661,6 +3663,14 @@ pub mod molde {
     pub const COMPONENTE_TIRADO: Txt = Txt(["{componente}: removido nesta cópia", "{componente}: removed in this copy"]);
     /// `molde.sumiu_barra`
     pub const SUMIU_BARRA: Txt = Txt(["O arquivo do molde {nome} sumiu. Esta cópia continua como está.", "The template file {nome} is gone. This copy stays as it is."]);
+    /// `molde.abrir`
+    pub const ABRIR: Txt = Txt(["Abrir", "Open"]);
+    /// `molde.editando`
+    pub const EDITANDO: Txt = Txt(["Editando o molde {nome}", "Editing template {nome}"]);
+    /// `molde.editando_dica`
+    pub const EDITANDO_DICA: Txt = Txt(["· as mudanças vão para todas as cópias", "· changes go to every copy"]);
+    /// `molde.voltar`
+    pub const VOLTAR: Txt = Txt(["Voltar para a cena", "Back to scene"]);
 }
 
 pub mod opcao {
@@ -5044,6 +5054,11 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("molde.so_nesta_copia", molde::SO_NESTA_COPIA),
     ("molde.componente_tirado", molde::COMPONENTE_TIRADO),
     ("molde.sumiu_barra", molde::SUMIU_BARRA),
+    ("hier.secao_molde", hier::SECAO_MOLDE),
+    ("molde.abrir", molde::ABRIR),
+    ("molde.editando", molde::EDITANDO),
+    ("molde.editando_dica", molde::EDITANDO_DICA),
+    ("molde.voltar", molde::VOLTAR),
     ("insp.titulo", insp::TITULO),
     ("insp.pare_para_editar", insp::PARE_PARA_EDITAR),
     ("insp.secao.transformacao", insp::SECAO_TRANSFORMACAO),

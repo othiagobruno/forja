@@ -77,8 +77,10 @@ pub fn work(world: &mut World) {
             }
             Act::Show => show = true,
             Act::Play => {
-                // Joga a versao que esta na tela: scripts abertos sao salvos antes.
+                // Joga a versao que esta na tela: scripts abertos sao salvos antes. Editando um molde, volta para a
+                // cena e joga, num clique so (§1.6).
                 save_all(&mut ed);
+                if ed.doc.as_ref().is_some_and(|d| d.mold().is_some()) { ed.close_mold(true); }
                 ed.commit(true);
                 // Joga a cena do disco se ela mudou por fora e o poll() ainda nao trouxe.
                 ed.catch_up();
@@ -353,7 +355,7 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(&mut root, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         egui::Frame::new().fill(PANEL).show(ui, |ui| ui.horizontal(|ui| tabs(ui, ed)));
-        match ed.tab { Tab::Scene => viewport::scene(ui, ed, &mut st), Tab::Game => viewport::game(ui, ed, &mut st), Tab::Code => code(ui, ed), Tab::Image => crate::panels::image_view::image(ui, ed) }
+        match ed.tab { Tab::Scene => { crate::panels::prefab::mode_bar(ui, ed); viewport::scene(ui, ed, &mut st) } Tab::Game => viewport::game(ui, ed, &mut st), Tab::Code => code(ui, ed), Tab::Image => crate::panels::image_view::image(ui, ed) }
     });
     if ed.show_ai { ai_window(&ctx, ed); }
     crate::panels::project::show(&ctx, ed);
