@@ -657,6 +657,37 @@ fn escala() -> Vec<Step> {
     v
 }
 
+/// Suite andar: 20 agentes com caminhos longos num terreno de relevo (`testes/terreno`, cena `andar`): quadros do
+/// editor parado na cena, tempo do botao que mostra onde da para andar e quadros com o jogo rodando.
+/// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=andar forja_editor testes/terreno`.
+fn andar() -> Vec<Step> {
+    let mut v = vec![
+        act("andar: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }),
+        settle(20),
+        trigger("abrir a cena", |ed, _| { ed.acts.push(Act::Scene("andar".into())); Ok(()) }),
+        measure("abrir a cena do terreno", 60.0, true, |w, _| w.resource::<Ed>().doc.as_ref().is_some_and(|d| d.name == "andar")),
+        settle(60),
+        frame_times("editor com o terreno", 120),
+        step("mostrar onde da para andar", 1.0, |w, c| { w.resource_mut::<View>().ways = true; c.t0 = Some(Instant::now()); redraw(w); Ok(true) }),
+        measure("area de andar pronta", 30.0, true, |w, _| w.resource::<forja_runtime::nav::ShowArea>().ready()),
+        settle(10),
+    ];
+    v.extend(shot("andar_area"));
+    v.extend([
+        step("esconder a area", 1.0, |w, _| { w.resource_mut::<View>().ways = false; redraw(w); Ok(true) }),
+        settle(10),
+        trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }),
+        measure("entrar no Jogar com o terreno", 60.0, true, |w, _| w.resource::<Ed>().mode == Mode::Play && has_live(w, "agente1")),
+        settle(5),
+        frame_times("jogo: 20 agentes procurando caminho", 300),
+        frame_times("jogo: 20 agentes andando no terreno", 1200),
+    ]);
+    v.extend(shot("andar_jogo"));
+    v.push(trigger("parar", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }));
+    v.push(measure("parar com o terreno", 30.0, true, |w, _| w.resource::<Ed>().mode == Mode::Edit));
+    v
+}
+
 /// Lado da grade da cena enorme da suite regioes: 90 x 90 caixas, 8 m entre elas (720 m de lado).
 const ENORME: usize = 90;
 const PASSO: f32 = 8.0;
@@ -1284,6 +1315,7 @@ fn plan() -> Vec<Step> {
     if escala_on { v.extend(escala()); }
     if suite.split(',').any(|x| x.trim() == "regioes") { v.extend(regioes()); }
     if suite.split(',').any(|x| x.trim() == "pecas") { v.extend(pecas()); }
+    if suite.split(',').any(|x| x.trim() == "andar") { v.extend(andar()); }
     if has("build") { v.extend(build_android()); }
     if has("telas") { v.extend(inicio()); }
     v
