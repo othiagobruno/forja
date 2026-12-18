@@ -12,6 +12,7 @@ pub mod hierarchy;
 pub mod image_view;
 pub mod light;
 pub mod inspector;
+pub mod prefab;
 pub mod prefs;
 pub mod shader_graph;
 pub mod project;

@@ -222,6 +222,27 @@ Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device 
 | `hier.menu.adicionar_filho` | Adicionar dentro | |
 | `hier.soltar_raiz` | Solte aqui para tirar do grupo | while dragging |
 | `hier.scripts` | Scripts | current list; goes away when Files exists |
+| `hier.menu.criar_molde` | Criar molde | U1: saves prefabs/<name>.prefab.json; the object becomes a copy |
+| `hier.menu.abrir_molde` | Abrir molde | U1: template mode (next part) |
+| `hier.menu.desligar_molde` | Desligar do molde | U1: becomes a normal object; one undo step |
+| `hier.so_nesta_copia` | Só nesta cópia | U1: tooltip of the + after an object added inside a copy |
+| `hier.molde_sumiu` | O arquivo do molde sumiu. Esta cópia continua como está. | U1: tooltip of the broken-link icon |
+| `molde.titulo` | Molde | U1 template bar in the Inspector (DESIGN_UNITY_PARITY §1.5) |
+| `molde.criado` | Molde {nome} criado. Este objeto agora é uma cópia. |  |
+| `molde.aplicado` | Molde {nome} atualizado. As cópias que não mudaram esse campo seguem junto. | after Apply; Undo brings the file back |
+| `molde.mostrar_arquivo` | Mostrar arquivo |  |
+| `molde.desligar` | Desligar do molde |  |
+| `molde.mudancas_um` | 1 mudança nesta cópia |  |
+| `molde.mudancas_varios` | {n} mudanças nesta cópia |  |
+| `molde.reverter_tudo` | Reverter tudo |  |
+| `molde.reverter` | Reverter |  |
+| `molde.aplicar` | Aplicar no molde | secondary button: the screen's primary stays Play |
+| `molde.aplicar_em` | Aplicar em {nome} | nested copy: one item per template, innermost first |
+| `molde.campo_diferente` | Diferente do molde (era {valor}) | tooltip on a changed field |
+| `molde.reverter_campo` | Reverter para o molde ({valor}) | right click on a changed field |
+| `molde.so_nesta_copia` | só nesta cópia | chip on a component added only in this copy |
+| `molde.componente_tirado` | {componente}: tirado nesta cópia | row at the end of the Inspector, with Revert |
+| `molde.sumiu_barra` | O arquivo do molde {nome} sumiu. Esta cópia continua como está. |  |
 
 ## 8. Inspector
 
