@@ -688,3 +688,60 @@ runs wrapped in `/usr/bin/time -l`.
 - Today's `test_scenes/basic` project gives the same as the 16/12 ilha (106.9 MB in debug).
 - Since then `scripts/lightweight.sh` shows both lines: RSS (target < 150 MB) and the game's peak footprint (must not rise above the base above).
   First release round with the new line: RSS 87 MB, footprint 23.3 MB.
+
+## Unity parity: base before U1 to U10 and the line of each piece (U11, Thaís)
+Base measured on 18/12 at `bbf4172` (main before any U piece), Mac busy with other team builds (load 12 to 14),
+3 rounds. Every U piece repeats the same set before it becomes "done" (GAME_FEATURES, "Unity parity"); a number worse than
+the base by more than the spread below becomes a notice to the owner and to Rodrigo.
+
+The set, every step through `scripts/queue.sh`: `make lightweight` (debug) and `BIN=release make lightweight`, then, in
+release, `forja bench`, `forja bench --objects 10000` and `forja bench grande`.
+
+| Measurement | debug | release | Goal |
+|---|---|---|---|
+| Idle editor, CPU | 0.1% (2 rounds; the 1st had someone moving the mouse over the window) | 0.1 and 0.7% | < 2% |
+| Idle editor, memory (RSS) | 351 to 353 MB | 318 to 341 MB | < 250 MB (still above, as on 17/12) |
+| `forja run` 600 frames, RSS | 107.2 MB (106.9 to 107.4) | 82.2 MB | < 150 MB |
+| `forja run` 600 frames, game peak footprint | 27.5 MB (27.2 to 28.0) | 23.0 MB | not above 17/12: 27.3 / 22.8 MB ✓ (noise) |
+
+**`make lightweight` measured a player that does not ship.** It built the player in the same `cargo build` as the
+editor, so Cargo merged the features and the player got editor-only code: 114.7 MB RSS and 29.0 MB footprint in debug
+(24.1 MB in release), against 107.2 / 27.5 MB for the player built alone (3 interleaved rounds, same commit). It looked like
+a +1.6 MB regression since 17/12; bisecting showed no commit that causes it. `scripts/lightweight.sh` now builds the
+editor and the game in two separate builds, and the base above is the player built alone.
+
+| `forja bench` (release, median of 3) | frame p50 | p95 | mean | scripts | physics | load |
+|---|---|---|---|---|---|---|
+| 1500 objects, 600 bodies, 300 scripts | 2.07 ms (1.83 to 2.42) | 3.34 | 2.27 | 0.49 | 0.47 | 42 ms |
+| 10 thousand objects (2 rounds) | 2.05 ms | 2.9 | 2.14 | 0.53 | 0.42 | 88 ms |
+| `bench grande` (10 thousand objects, 61 scenes, 200 scripts) | 3.58 ms (3.55 to 4.7) | 5.15 | 3.73 | 1.60 | 0.83 | 125 ms |
+
+`bench grande`, also: `check` 132 ms (126 to 141), `check` after changing 1 file 60.8 ms, `edit` of 1 object in the CLI
+40.2 ms, history after 5 edits 1817 bytes.
+
+**After the first U commits** (`d888493`: U5 decals and fog, U6 graph core, U2 animator, U9 cameras, U10 Mac export),
+2 rounds, fixed script: `forja run` RSS 108 to 109 MB debug and 83 to 84 MB release (+1 to 2 MB of code), footprint
+27.4 to 27.5 MB debug and 22.5 to 23.2 MB release (same as the base); idle editor 0.1% in debug (the release rounds had
+someone typing into the window). The benches ran with load 20 and 200 MB of free memory (stress p50 2.8 to 3.5 ms): not
+comparable, they are measured again with the Mac calm.
+
+**Line of each piece.** Scene names and goals come from GAME_FEATURES, "Unity parity" (Lara). The `run` test goes in
+`crates/forja_runtime/tests/` (or `forja_cli/tests/` for MCP and builds) and runs in `check.sh`.
+
+| # | Piece | Proof scene | Goal (GAME_FEATURES) | Measured | Status |
+|---|---|---|---|---|---|
+| U1 | Templates | `test_scenes/templates` | 200 copies share models and materials; opening a scene with 200 copies, no spike above 2 ms | — | waiting for delivery |
+| U2 | Animator, shapes | `test_scenes/animator` | 30 characters with Animator at 60 fps in `run`; extra cost over F31 | — | waiting |
+| U3 | Performance | `test_scenes/profiler` | closed tab costs nothing; recording < 0.3 ms per frame; numbers within 10% of `forja bench` | — | waiting |
+| U4 | Pause points | `test_scenes/pause_points` | no pause point: scripts at most 3% slower (bench, 300 scripts) | — | waiting |
+| U5 | Light | `test_scenes/light` | 2 lamps and 1 spot with shadows < 2 ms per frame; 100 decals < 1 ms | — | waiting |
+| U6 | Shader graph | `test_scenes/shader` | graph water at most 5% over the hand-written one | — | waiting |
+| U7 | Physics | `test_scenes/physics` | 10 ragdolls < 2 ms of physics; 400-point cape < 0.5 ms | — | waiting |
+| U8 | Navigation, network | `test_scenes/network` | 8 players at 20 updates/s < 10 KB/s each; 50 agents avoiding < 1 ms | — | delivered (ebcb7e9), next to check |
+| U9 | Cameras | `test_scenes/camera` | hidden-target check < 0.2 ms with 200 objects | **0.004 ms** per frame with 200 boxes and see_through on (0.004 off); frame 1.22 vs 1.17 ms (release, 3 interleaved rounds, noise); `proof.json` 13/13 in release | `tests/camera.rs` ✓; editor window ✓ (see below) |
+| U10 | Mac, Windows, Linux, Web | `test_scenes/basic`, `test_scenes/screens` | Mac player in a menu < 5% CPU; empty game < 30 MB on Mac, < 15 MB compressed on Web | — | waiting |
+
+U9 in the editor window (`scripts/proof-editor.sh camera`, release, `d27768a`): scenes `main` and `many` open, play and
+stop with 0 errors and 0 warnings in the log, Play in 5.5 and 7.2 ms, 135 to 137 frames/s; in the Game tab of `main` the
+wall between the camera and the character is faded. The separate game photo of the suite came out black (variation 0.0)
+for both scenes and also for `test_scenes/basic`, so it is the suite's photo, not U9: the `run` photos stand in for it.

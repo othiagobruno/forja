@@ -46,7 +46,8 @@ const MOUSE: u64 = u64::MAX;
 
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
 fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel: MessageReader<bevy::input::mouse::MouseWheel>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
-    windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>, hits: Res<crate::screen::Hits>) {
+    windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>, hits: Res<crate::screen::Hits>,
+    pads: Query<&bevy::input::gamepad::Gamepad>) {
     if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); inp.ui.clear(); inp.typed.clear(); inp.wheel.clear(); wheel.clear(); crate::device::want_tilt(false); return; }
     let mut ev: Vec<(u64, TouchPhase, Vec2)> = msgs.read().map(|m| (m.id, m.phase, m.position)).collect();
     if let (Some(m), Ok(w)) = (mouse, windows.single()) && off.is_none() && let Some(p) = w.cursor_position() {
@@ -90,6 +91,19 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel
     // Campo de texto aberto: as letras nao andam com o jogador.
     let keys = keys.filter(|_| !inp.typing);
     let down = |k: KeyCode| keys.as_ref().is_some_and(|x| x.pressed(k)) as i32 as f32;
+    // Controle de videogame (jogo exportado para computador, feature gamepad do forja_player): o analogico esquerdo
+    // e o direcional andam como o WASD; South (A/X) aperta os botoes de Space ou Enter, East (B/O) os de Escape ou
+    // Backspace, Start os de Enter ou Escape. Sem controle ligado a lista e vazia e nada disso custa.
+    let (mut pad, mut pad_keys) = (Vec2::ZERO, Vec::<&str>::new());
+    if !inp.typing {
+        use bevy::input::gamepad::GamepadButton as B;
+        for g in &pads {
+            pad += g.left_stick() + g.dpad();
+            for (b, k) in [(B::South, ["Space", "Enter"]), (B::East, ["Escape", "Backspace"]), (B::Start, ["Enter", "Escape"])] {
+                if g.pressed(b) { pad_keys.extend(k); }
+            }
+        }
+    }
     let mut tilting = false;
     for o in &objs {
         // Inclinacao do aparelho: um eixo como o do joystick. No computador, I J K L.
@@ -101,12 +115,12 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel
             axes.insert(t.action.clone(), v.clamp_length_max(1.0));
         }
         if let Some(b) = &o.def.components.button {
-            let key = b.key.as_ref().is_some_and(|n| keys.as_ref().is_some_and(|k| k.get_pressed().any(|p| format!("{p:?}") == *n)));
+            let key = b.key.as_ref().is_some_and(|n| keys.as_ref().is_some_and(|k| k.get_pressed().any(|p| format!("{p:?}") == *n)) || pad_keys.contains(&n.as_str()));
             if !b.disabled && (key || inp.touches.values().any(|t| t.owner.as_ref() == Some(&b.action))) { held.insert(b.action.clone()); }
         }
         if let Some(j) = &o.def.components.joystick {
             let mut v = Vec2::new(down(KeyCode::KeyD) + down(KeyCode::ArrowRight) - down(KeyCode::KeyA) - down(KeyCode::ArrowLeft),
-                down(KeyCode::KeyW) + down(KeyCode::ArrowUp) - down(KeyCode::KeyS) - down(KeyCode::ArrowDown));
+                down(KeyCode::KeyW) + down(KeyCode::ArrowUp) - down(KeyCode::KeyS) - down(KeyCode::ArrowDown)) + pad;
             let r = rect(ui_rect(j.anchor, j.offset, [j.size; 2], scr));
             if let Some(t) = inp.touches.values().find(|t| t.owner.as_ref() == Some(&j.action)) {
                 let d = (t.pos - r.center()) / (r.width() / 2.0);
@@ -121,4 +135,34 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel
     for a in held.difference(&inp.held.clone()) { inp.just.insert(a.clone()); }
     inp.held = held;
     inp.axes = axes;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::input::gamepad::{Gamepad, GamepadAxis, GamepadButton, GamepadInput};
+
+    /// Controle de videogame: o analogico anda no joystick e o A aperta o botao de Space; sem controle, nada muda.
+    #[test]
+    fn gamepad_drives_joystick_and_buttons() {
+        let mut app = App::new();
+        app.insert_resource(Screen(Vec2::new(390.0, 844.0))).insert_resource(Flow::Running).init_resource::<crate::screen::Hits>()
+            .add_message::<TouchInput>().add_message::<bevy::input::mouse::MouseWheel>();
+        plugin(&mut app);
+        let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": "pad", "components": {
+            "joystick": {"action": "move"}, "button": {"action": "jump", "key": "Space"}}})).unwrap();
+        app.world_mut().spawn(Obj { def });
+        app.update();
+        let inp = app.world().resource::<Input>();
+        assert_eq!(inp.axes.get("move"), Some(&Vec2::ZERO));
+        assert!(!inp.held.contains("jump"), "sem controle, nada apertado");
+        let mut g = Gamepad::default();
+        g.analog_mut().set(GamepadInput::Axis(GamepadAxis::LeftStickX), 1.0);
+        g.digital_mut().press(GamepadButton::South);
+        app.world_mut().spawn(g);
+        app.update();
+        let inp = app.world().resource::<Input>();
+        assert_eq!(inp.axes.get("move"), Some(&Vec2::X));
+        assert!(inp.held.contains("jump") && inp.just.contains("jump"));
+    }
 }

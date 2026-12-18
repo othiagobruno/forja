@@ -1154,8 +1154,8 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `conserto.net_value` | Use Por segundo de 1 a 60, Espera de 0 a 1 e até 16 Campos com letras, números e _. | |
 | `problema.net_child` | {objeto} é multijogador, mas está dentro de outro objeto e não é compartilhado. | |
 | `conserto.net_child` | Coloque Multijogador no objeto da raiz da cena; os filhos vão junto. | |
-| `problema.obstacle_collider` | {objeto} é um obstáculo sem colisor. | |
-| `conserto.obstacle_collider` | Adicione um colisor: é a forma que os agentes contornam. | |
+| `problema.obstacle_collider` | {objeto} é um obstáculo sem Colisão. | |
+| `conserto.obstacle_collider` | Adicione uma Colisão: é a forma que os agentes contornam. | |
 | `problema.obstacle_value` | {objeto} tem Parado por negativo. | |
 | `conserto.obstacle_value` | Use 0 segundo ou mais. | |
 | `problema.nav_value` | {objeto} tem um valor inválido em Acha caminho. | |

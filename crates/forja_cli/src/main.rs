@@ -13,6 +13,7 @@ mod publish;
 mod quick;
 mod session;
 mod signing;
+mod store;
 mod textures;
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
@@ -126,6 +127,8 @@ enum Cmd {
     /// Project settings (name, bundle_id, version, orientation, start_scene, icon), checked.
     /// With --set, changes only the fields in the JSON ("-" reads from standard input); icon: null removes the icon
     Project { #[arg(long)] set: Option<String> },
+    /// App stores (Google Play and App Store Connect): saved credentials. Nothing reaches a store without approval
+    Store { #[command(subcommand)] cmd: StoreCmd },
     /// Minimal multiplayer room server for local tests (protocol in docs/MULTIPLAYER.md). Runs until stopped
     RoomServer {
         /// Address to listen on. 0.0.0.0:7777 lets phones on the same Wi-Fi join
@@ -139,6 +142,32 @@ enum Cmd {
     },
     /// MCP server
     Mcp,
+}
+#[derive(Subcommand)]
+enum StoreCmd {
+    /// Save a store credential by name. The secret goes to the macOS Keychain (or ~/.forja/credentials, mode 600) and never shows again
+    Login { #[command(subcommand)] which: Login },
+    /// Check a saved credential with a read-only call to the store
+    Check { name: String },
+    /// List saved credentials: names, kind and account, never secrets
+    List,
+    /// Delete a saved credential
+    Remove { name: String },
+}
+#[derive(Subcommand)]
+enum Login {
+    /// Google Play: the service account JSON key file (docs/guides/store-credentials.md)
+    Google {
+        #[arg(long)] json: PathBuf,
+        #[arg(long, default_value = "google")] name: String,
+    },
+    /// App Store Connect: the API key (.p8) with its key id and issuer id (docs/guides/store-credentials.md)
+    Apple {
+        #[arg(long)] key: PathBuf,
+        #[arg(long)] key_id: String,
+        #[arg(long)] issuer: String,
+        #[arg(long, default_value = "apple")] name: String,
+    },
 }
 fn input(s: String) -> Result<String, String> {
     if s != "-" { return Ok(s); }
@@ -202,6 +231,16 @@ async fn main() {
         }
         Cmd::Project { set: None } => project::get(&p),
         Cmd::Project { set: Some(j) } => parse::<serde_json::Map<String, Value>>(j).and_then(|m| project::set(&p, &m)),
+        Cmd::Store { cmd } => {
+            let v = store::cred::Vault::from_env();
+            match cmd {
+                StoreCmd::Login { which: Login::Google { json, name } } => store::cred::login_google(&v, &name, &json),
+                StoreCmd::Login { which: Login::Apple { key, key_id, issuer, name } } => store::cred::login_apple(&v, &name, &key, &key_id, &issuer),
+                StoreCmd::Check { name } => store::cred::check(&v, &name),
+                StoreCmd::List => Ok(store::cred::list(&v)),
+                StoreCmd::Remove { name } => store::cred::remove(&v, &name),
+            }
+        }
         Cmd::Mcp => { if let Err(e) = mcp::serve(p).await { eprintln!("{e}"); std::process::exit(1); } return }
     };
     let (v, ok) = match r { Ok(v) => { let ok = v["ok"] != false; (v, ok) } Err(e) => (json!({"ok": false, "error": e}), false) };
