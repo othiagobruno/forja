@@ -893,7 +893,8 @@ pub mod tests {
             let mut ed = Ed::default();
             let img = crate::ds::photo::foto(1280.0, 520.0, 6, |ui| {
                 if first.replace(false) { open(ui.ctx(), &root, arquivo).unwrap(); }
-                if let Some(sh) = shared(ui.ctx()) && let Ok(mut s) = sh.lock() && s.framed && !s.space_used { prep(&mut s); s.space_used = true; }
+                // O fio puxado precisa voltar a cada quadro: sem botao apertado, o painel o solta.
+                if let Some(sh) = shared(ui.ctx()) && let Ok(mut s) = sh.lock() && s.framed && (!s.space_used || nome == "fio") { prep(&mut s); s.space_used = true; }
                 show(ui, &mut ed);
             });
             crate::ds::photo::gravar(&img, &dir.join(format!("grafo-{nome}.png")));
