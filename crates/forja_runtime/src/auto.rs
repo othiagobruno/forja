@@ -94,9 +94,9 @@ pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnc
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
     script::with(app.world(), |s| { s.rng = plan.seed; s.clock = plan.clock; });
     let langs = core::lang::Langs::load(project, &core::ops::load_project(project).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
-    if let Some(l) = &plan.language && !langs.tables.contains_key(l) { script::error(app.world(), format!("language: o jogo nao tem idiomas/{l}.json")); }
+    if let Some(l) = &plan.language && !langs.tables.contains_key(l) { script::error(app.world(), format!("language: the game has no idiomas/{l}.json")); }
     script::set_langs(app.world(), langs, plan.language.as_deref());
-    for e in &plan.inputs { if let InputEvent::Key { key, .. } = e && key_code(key).is_none() { script::error(app.world(), format!("inputs: tecla '{key}' nao existe (use KeyW, ArrowUp, Space...)")); } }
+    for e in &plan.inputs { if let InputEvent::Key { key, .. } = e && key_code(key).is_none() { script::error(app.world(), format!("inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...)")); } }
     if let Some(q) = plan.quality { app.insert_resource(visual::QualityLevel(q)); }
     if plan.audio || plan.video.is_some() {
         let _ = std::fs::create_dir_all(out);
@@ -177,7 +177,7 @@ fn step(world: &mut World) {
     let failed = matches!(*world.resource::<Flow>(), Flow::Failed);
     let late = world.resource::<Auto>().born.elapsed() > Duration::from_secs(120);
     if failed || late {
-        if late { script::error(world, "tempo esgotado: a execucao passou de 120 segundos".into()); }
+        if late { script::error(world, "time is up: the run went over 120 seconds".into()); }
         return finish(world);
     }
     if !running(world) { return; }
@@ -230,7 +230,7 @@ fn step(world: &mut World) {
                 let file = a.out.join(format!("frame_{t:05}.png")).to_string_lossy().to_string();
                 a.close.push(match look::closeup_rect(&l, &c.id) {
                     Some(b) => json!({"frame": t, "id": c.id, "rect": b, "from": file}),
-                    None => json!({"frame": t, "id": c.id, "error": format!("'{}' nao aparece na tela neste quadro", c.id)}),
+                    None => json!({"frame": t, "id": c.id, "error": format!("'{}' isn't on the screen in this frame", c.id)}),
                 });
             }
             if a.plan.inspect.contains(&t) { l["frame"] = json!(t); a.looks.push(l); }
@@ -311,7 +311,7 @@ fn finish(world: &mut World) {
     let view = world.resource::<crate::view::Cost>();
     if view.frames > 0 { timing["camera_view_ms_avg"] = json!((view.total.as_secs_f64() * 1000.0 / view.frames as f64 * 1000.0).round() / 1000.0); timing["camera_view_draws"] = json!(view.draws); }
     let rep = script::with(world, |s| {
-        for m in missing { s.errors.push(format!("captura nao foi gravada: {m}")); }
+        for m in missing { s.errors.push(format!("capture wasn't saved: {m}")); }
         let vars: std::collections::BTreeMap<String, Value> = s.vars.iter().map(|(k, v)| (k.to_string(), rhai::serde::from_dynamic(v).unwrap_or(Value::Null))).collect();
         let ok = s.errors.is_empty() && a.tick >= a.plan.frames && checks.iter().all(|c| c["pass"] == true);
         json!({"ok": ok, "scene": scene, "frames": a.tick, "simulate_ms": sim, "errors": s.errors, "expect": checks, "vars": vars, "contacts": s.contacts,

@@ -61,7 +61,7 @@ pub fn land(world: &mut World) -> Option<Applied> {
     let ready = |h: &UntypedHandle| server.load_state(h.id()).is_failed() || server.is_loaded_with_dependencies(h.id());
     if !world.get_resource::<Waiting>()?.files.iter().all(|(_, h)| ready(h)) { return None; }
     let w = world.remove_resource::<Waiting>()?;
-    for (p, h) in &w.files { if server.load_state(h.id()).is_failed() { script::error(world, format!("arquivo '{p}' nao carregou")); } }
+    for (p, h) in &w.files { if server.load_state(h.id()).is_failed() { script::error(world, format!("file '{p}' didn't load")); } }
     // Segura os arquivos enquanto a cena viver, como os do comeco.
     world.resource_mut::<Current>().files.extend(w.files);
     Some(apply(world, w.scene))

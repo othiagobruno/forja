@@ -68,15 +68,15 @@ impl Disk {
     }
     fn open(&self, path: &str) -> Result<Box<dyn File>, String> {
         match &self.0 {
-            Some(root) => std::fs::File::open(core::ops::inside(root, path)?).map(|f| Box::new(BufReader::with_capacity(32 << 10, f)) as Box<dyn File>).map_err(|_| format!("som '{path}' nao existe")),
+            Some(root) => std::fs::File::open(core::ops::inside(root, path)?).map(|f| Box::new(BufReader::with_capacity(32 << 10, f)) as Box<dyn File>).map_err(|_| format!("sound '{path}' doesn't exist")),
             #[cfg(target_os = "android")]
             None => {
                 // Musica num pacote baixado (fast_follow, on_demand) mora fora do APK (packs.rs).
                 if let Some(f) = crate::packs::find(path) {
-                    return std::fs::File::open(f).map(|f| Box::new(BufReader::with_capacity(32 << 10, f)) as Box<dyn File>).map_err(|_| format!("som '{path}' nao existe"));
+                    return std::fs::File::open(f).map(|f| Box::new(BufReader::with_capacity(32 << 10, f)) as Box<dyn File>).map_err(|_| format!("sound '{path}' doesn't exist"));
                 }
                 let name = std::ffi::CString::new(path).map_err(|e| e.to_string())?;
-                let mut a = bevy::android::ANDROID_APP.get().and_then(|a| a.asset_manager().open(&name)).ok_or_else(|| format!("som '{path}' nao existe"))?;
+                let mut a = bevy::android::ANDROID_APP.get().and_then(|a| a.asset_manager().open(&name)).ok_or_else(|| format!("sound '{path}' doesn't exist"))?;
                 // Som fica sem compactar no APK: le direto de la. Compactado, so da para ler inteiro.
                 if let Ok(d) = a.open_file_descriptor() {
                     let mut r = Range { file: std::fs::File::from(d.fd), from: d.offset as u64, size: d.size as u64, at: 0 };
@@ -88,7 +88,7 @@ impl Disk {
                 Ok(Box::new(std::io::Cursor::new(all)))
             }
             #[cfg(not(target_os = "android"))]
-            None => Err(format!("som '{path}' nao existe")),
+            None => Err(format!("sound '{path}' doesn't exist")),
         }
     }
     /// Quando o arquivo mudou: o som salvo de novo toca na versao nova.
@@ -124,7 +124,7 @@ struct Pcm { data: Vec<i16>, channels: usize, rate: u32 }
 impl Decoder {
     fn open(disk: &Disk, path: &str) -> Result<Decoder, String> {
         let f = disk.open(path)?;
-        let bad = |e: String| format!("som '{path}' nao abriu ({e}); use .ogg (Vorbis) ou .wav");
+        let bad = |e: String| format!("sound '{path}' didn't open ({e}); use .ogg (Vorbis) or .wav");
         match path.rsplit('.').next().unwrap_or("").to_lowercase().as_str() {
             "ogg" | "oga" => lewton::inside_ogg::OggStreamReader::new(f).map(|d| Decoder::Ogg(Box::new(d))).map_err(|e| bad(format!("{e:?}"))),
             "wav" => hound::WavReader::new(f).map(Decoder::Wav).map_err(|e| bad(e.to_string())),
@@ -178,7 +178,7 @@ fn load(disk: &Disk, path: &str) -> Result<Loaded, String> {
         all.data.extend(p.data);
         if all.data.len() / all.channels > (SHORT * rate as f32) as usize { return Ok(Loaded::Long); }
     }
-    if all.data.is_empty() { return Err(format!("som '{path}' esta vazio")); }
+    if all.data.is_empty() { return Err(format!("sound '{path}' is empty")); }
     all.data.shrink_to_fit();
     Ok(Loaded::Clip(Arc::new(Clip { pcm: all, bpm })))
 }

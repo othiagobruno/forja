@@ -35,10 +35,10 @@ pub fn attach(world: &mut World, e: Entity, k: &core::Ik) {
 }
 
 pub fn change(world: &mut World, e: Entity, bone: &str, c: Change) -> Result<(), String> {
-    let Some(mut ik) = world.get_mut::<Ik>(e) else { return Err("o objeto nao tem o componente ik".into()) };
+    let Some(mut ik) = world.get_mut::<Ik>(e) else { return Err("the object has no ik component".into()) };
     let key = core::glb::bone_key(bone);
     let names: Vec<String> = ik.chains.iter().map(|k| k.def.bone.clone()).collect();
-    let Some(k) = ik.chains.iter_mut().find(|k| k.key == key) else { return Err(format!("o ik nao tem corrente com a ponta \"{bone}\". Use: {}.", names.join(", "))) };
+    let Some(k) = ik.chains.iter_mut().find(|k| k.key == key) else { return Err(format!("the ik has no chain with the tip \"{bone}\". Use: {}.", names.join(", "))) };
     if let Some(t) = c.target { k.def.target = t; }
     if let Some(w) = c.weight { k.def.weight = w; }
     if let Some(o) = c.offset { k.def.offset = o.into(); }

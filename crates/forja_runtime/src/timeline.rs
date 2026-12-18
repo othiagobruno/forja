@@ -86,7 +86,7 @@ pub fn run(world: &mut World) {
             match world.get_mut::<anim::Anim>(e) {
                 // Repetir a mesma animacao em repeticao nao recomeca; a do loop seguinte recomeca so se for once.
                 Some(mut a) => a.play(&name, fade, once),
-                None => if let Some(o) = world.get::<Obj>(e) { let m = format!("{}: timeline.clips pede '{name}', mas o objeto nao tem model nem sprite", o.def.id); script::error(world, m); },
+                None => if let Some(o) = world.get::<Obj>(e) { let m = format!("{}: timeline.clips asks for '{name}', but the object has no model or sprite", o.def.id); script::error(world, m); },
             }
         }
         if over {

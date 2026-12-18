@@ -80,7 +80,7 @@ fn agent() -> &'static ureq::Agent {
 
 fn check_url(url: &str, schemes: &[&str]) -> Result<(), String> {
     if schemes.iter().any(|s| url.strip_prefix(s).and_then(|r| r.strip_prefix("://")).is_some_and(|r| !r.is_empty())) { return Ok(()); }
-    Err(format!("endereco '{url}' precisa comecar com {}", schemes.iter().map(|s| format!("{s}://")).collect::<Vec<_>>().join(" ou ")))
+    Err(format!("address '{url}' must start with {}", schemes.iter().map(|s| format!("{s}://")).collect::<Vec<_>>().join(" or ")))
 }
 
 impl Net {
@@ -91,7 +91,7 @@ impl Net {
     pub fn http(&mut self, owner: &str, url: &str, body: Option<(String, &'static str)>, headers: Vec<(String, String)>) -> Result<i64, String> {
         check_url(url, &["https", "http"])?;
         if self.http_busy.load(Ordering::Relaxed) >= MAX_HTTP {
-            return Err(format!("ja ha {MAX_HTTP} pedidos esperando resposta; espere o on_http de algum"));
+            return Err(format!("there are already {MAX_HTTP} requests waiting for an answer; wait for an on_http"));
         }
         let id = self.id();
         let (tx, epoch, owner, url, busy) = (self.tx.clone(), self.epoch, owner.to_string(), url.to_string(), self.http_busy.clone());
@@ -100,30 +100,30 @@ impl Net {
             let (status, body) = match request(&url, body, &headers) { Ok(r) => r, Err(e) => (0, e) };
             busy.fetch_sub(1, Ordering::Relaxed);
             let _ = tx.send(Event::Http { epoch, owner, id, status, body });
-        }).map_err(|e| { self.http_busy.fetch_sub(1, Ordering::Relaxed); format!("nao deu para comecar o pedido: {e}") })?;
+        }).map_err(|e| { self.http_busy.fetch_sub(1, Ordering::Relaxed); format!("couldn't start the request: {e}") })?;
         Ok(id)
     }
 
     pub fn ws_connect(&mut self, owner: &str, url: &str) -> Result<i64, String> {
         check_url(url, &["wss", "ws"])?;
-        if self.ws.len() >= MAX_WS { return Err(format!("ja ha {MAX_WS} conexoes abertas; feche uma com ws_close")); }
+        if self.ws.len() >= MAX_WS { return Err(format!("there are already {MAX_WS} open connections; close one with ws_close")); }
         let id = self.id();
         let (out, rx) = channel();
         let (tx, epoch, o, url) = (self.tx.clone(), self.epoch, owner.to_string(), url.to_string());
         std::thread::Builder::new().name("forja-ws".into()).spawn(move || socket(&url, rx, &|kind, data| { let _ = tx.send(Event::Ws { epoch, owner: o.clone(), id, kind, data }); }))
-            .map_err(|e| format!("nao deu para abrir a conexao: {e}"))?;
+            .map_err(|e| format!("couldn't open the connection: {e}"))?;
         self.ws.insert(id, Conn { owner: owner.into(), tx: out, open: false });
         Ok(id)
     }
 
     pub fn ws_send(&mut self, id: i64, data: Data) -> Result<(), String> {
-        let c = self.ws.get(&id).ok_or_else(|| format!("conexao {id} nao existe (ja fechou ou nunca abriu)"))?;
+        let c = self.ws.get(&id).ok_or_else(|| format!("connection {id} doesn't exist (it closed or never opened)"))?;
         let m = match data {
             Data::Text(t) => tungstenite::Message::text(t),
             Data::Bytes(b) => tungstenite::Message::binary(b),
-            Data::None => return Err("ws_send precisa de texto, mapa, lista ou blob".into()),
+            Data::None => return Err("ws_send needs text, a map, a list or a blob".into()),
         };
-        c.tx.send(Out::Send(m)).map_err(|_| format!("conexao {id} ja fechou"))
+        c.tx.send(Out::Send(m)).map_err(|_| format!("connection {id} is already closed"))
     }
 
     pub fn ws_close(&mut self, id: i64) -> bool {
@@ -186,12 +186,12 @@ fn request(url: &str, body: Option<(String, &'static str)>, headers: &[(String, 
 /// Motivo em palavras simples, com o original no fim.
 fn why(e: &str) -> String {
     let l = e.to_lowercase();
-    let what = if l.contains("timeout") || l.contains("timed out") { "o servidor demorou demais para responder" }
-        else if l.contains("dns") || l.contains("lookup") || l.contains("resolve") { "endereco nao encontrado (sem internet ou nome errado)" }
-        else if l.contains("refused") { "o servidor recusou a conexao (esta desligado?)" }
+    let what = if l.contains("timeout") || l.contains("timed out") { "the server took too long to answer" }
+        else if l.contains("dns") || l.contains("lookup") || l.contains("resolve") { "address not found (no internet or wrong name)" }
+        else if l.contains("refused") { "the server refused the connection (is it off?)" }
         else if l.contains("certificate") || l.contains("tls") { "a conexao segura falhou (certificado)" }
-        else if l.contains("limit") { "resposta grande demais (limite de 4 MB)" }
-        else { "nao deu para falar com o servidor" };
+        else if l.contains("limit") { "answer too big (limit is 4 MB)" }
+        else { "couldn't talk to the server" };
     format!("{what}: {e}")
 }
 
@@ -343,7 +343,7 @@ pub(crate) mod tests {
         assert!(body.contains("POST") && body.contains("{\\\"x\\\":1}"), "{body}");
         let (s, body) = get(c);
         assert_eq!(s, 0);
-        assert!(body.contains("recusou"), "{body}");
+        assert!(body.contains("refused the connection"), "{body}");
     }
 
     /// 20 mensagens por segundo durante 3 s: todas voltam, e o custo no quadro (enviar + ler a fila) fica em microssegundos.

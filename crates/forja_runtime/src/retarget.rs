@@ -24,11 +24,11 @@ pub use crate::core::glb::bone_key;
 pub struct Glb { pub json: Value, pub bin: Vec<u8> }
 pub fn parse(b: &[u8]) -> Result<Glb, String> {
     if b.first() == Some(&b'{') { return serde_json::from_slice(b).map(|json| Glb { json, bin: vec![] }).map_err(|e| e.to_string()); }
-    if b.len() < 20 || &b[..4] != b"glTF" { return Err("nao e um arquivo .glb".into()); }
+    if b.len() < 20 || &b[..4] != b"glTF" { return Err("not a .glb file".into()); }
     let u = |i: usize| b.get(i..i + 4).map(|x| u32::from_le_bytes(x.try_into().unwrap()) as usize);
     let (mut at, mut json, mut bin) = (12, None, vec![]);
     while let (Some(len), Some(kind)) = (u(at), u(at + 4)) {
-        let Some(data) = b.get(at + 8..at + 8 + len) else { return Err("arquivo .glb cortado".into()) };
+        let Some(data) = b.get(at + 8..at + 8 + len) else { return Err(".glb file is cut short".into()) };
         match kind {
             0x4E4F_534A => json = Some(serde_json::from_slice(data).map_err(|e| e.to_string())?),
             0x004E_4942 => bin = data.to_vec(),
@@ -36,7 +36,7 @@ pub fn parse(b: &[u8]) -> Result<Glb, String> {
         }
         at += 8 + len;
     }
-    Ok(Glb { json: json.ok_or("o .glb nao tem indice")?, bin })
+    Ok(Glb { json: json.ok_or("the .glb has no index")?, bin })
 }
 
 /// Esqueleto lido do indice: nome, pai, pose de descanso e o caminho de nomes que o Bevy usa como alvo.
@@ -89,19 +89,19 @@ impl Skel {
 /// Numeros de um accessor, ja como f32 (aceita inteiros normalizados, que o glTF permite no giro).
 fn floats(g: &Glb, a: usize) -> Result<(Vec<f32>, usize), String> {
     let acc = &g.json["accessors"][a];
-    let n = acc["count"].as_u64().ok_or("accessor sem count")? as usize;
-    let comps = match acc["type"].as_str() { Some("SCALAR") => 1, Some("VEC2") => 2, Some("VEC3") => 3, Some("VEC4") => 4, t => return Err(format!("accessor {t:?} nao suportado")) };
+    let n = acc["count"].as_u64().ok_or("accessor without count")? as usize;
+    let comps = match acc["type"].as_str() { Some("SCALAR") => 1, Some("VEC2") => 2, Some("VEC3") => 3, Some("VEC4") => 4, t => return Err(format!("accessor {t:?} not supported")) };
     let ct = acc["componentType"].as_u64().unwrap_or(5126);
-    let size = match ct { 5120 | 5121 => 1, 5122 | 5123 => 2, 5126 => 4, _ => return Err(format!("tipo {ct} nao suportado")) };
-    let view = &g.json["bufferViews"][acc["bufferView"].as_u64().ok_or("accessor sem dados (esparso nao e suportado)")? as usize];
-    if view["buffer"].as_u64().unwrap_or(0) != 0 { return Err("so o primeiro buffer do .glb e lido".into()); }
+    let size = match ct { 5120 | 5121 => 1, 5122 | 5123 => 2, 5126 => 4, _ => return Err(format!("type {ct} not supported")) };
+    let view = &g.json["bufferViews"][acc["bufferView"].as_u64().ok_or("accessor without data (sparse is not supported)")? as usize];
+    if view["buffer"].as_u64().unwrap_or(0) != 0 { return Err("only the first buffer of the .glb is read".into()); }
     let start = view["byteOffset"].as_u64().unwrap_or(0) as usize + acc["byteOffset"].as_u64().unwrap_or(0) as usize;
     let stride = view["byteStride"].as_u64().map_or(comps * size, |s| s as usize);
     let mut out = Vec::with_capacity(n * comps);
     for e in 0..n {
         for c in 0..comps {
             let at = start + e * stride + c * size;
-            let b = g.bin.get(at..at + size).ok_or("dados da animacao fora do arquivo")?;
+            let b = g.bin.get(at..at + size).ok_or("animation data outside the file")?;
             out.push(match ct {
                 5126 => f32::from_le_bytes(b.try_into().unwrap()),
                 5120 => (b[0] as i8 as f32 / 127.0).max(-1.0),
@@ -143,13 +143,13 @@ pub struct Adapted { pub clips: Vec<(String, AnimationClip)>, pub matched: usize
 pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
     let s = Skel::new(&src.json);
     let anims = src.json["animations"].as_array().cloned().unwrap_or_default();
-    if anims.is_empty() { return Err("o arquivo nao tem animacoes".into()); }
+    if anims.is_empty() { return Err("the file has no animations".into()); }
     // Par de cada osso do arquivo no modelo.
     let pair: Vec<Option<usize>> = s.nodes.iter().map(|n| dst.keys.get(&bone_key(&n.name)).copied()).collect();
     let animated: std::collections::BTreeSet<usize> = anims.iter().flat_map(|a| a["channels"].as_array().cloned().unwrap_or_default()).filter_map(|c| c["target"]["node"].as_u64().map(|n| n as usize)).collect();
     let bones = animated.len();
     let matched = animated.iter().filter(|n| pair.get(**n).copied().flatten().is_some()).count();
-    if matched == 0 { return Err("nenhum osso do arquivo existe no modelo (esqueletos diferentes)".into()); }
+    if matched == 0 { return Err("no bone of the file exists in the model (different skeletons)".into()); }
     // Altura do quadril: o deslocamento dele cresce ou encolhe com o corpo.
     let k = match (s.hips, dst.hips) {
         (Some(a), Some(b)) => {
@@ -185,8 +185,8 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
             let hips = s.hips == Some(n);
             if path != "rotation" && !(path == "translation" && hips) { continue; }
             let sm = &samplers[ch["sampler"].as_u64().unwrap_or(0) as usize];
-            let (times, _) = floats(src, sm["input"].as_u64().ok_or("sampler sem tempo")? as usize)?;
-            let (vals, comps) = floats(src, sm["output"].as_u64().ok_or("sampler sem valores")? as usize)?;
+            let (times, _) = floats(src, sm["input"].as_u64().ok_or("sampler without times")? as usize)?;
+            let (vals, comps) = floats(src, sm["output"].as_u64().ok_or("sampler without values")? as usize)?;
             if times.is_empty() { continue; }
             let interp = sm["interpolation"].as_str().unwrap_or("LINEAR");
             // Cubica: guarda so o valor do meio de cada trio (tangentes fora) e segue como linear.
@@ -273,7 +273,7 @@ impl Shared {
         if let Job::Reading(t) = job && let Some(r) = future::block_on(future::poll_once(t)) {
             *job = match r {
                 Ok(a) => {
-                    if a.matched * 2 < a.bones { warn!("{from}: so {} de {} ossos existem em {model}", a.matched, a.bones); }
+                    if a.matched * 2 < a.bones { warn!("{from}: only {} of {} bones exist in {model}", a.matched, a.bones); }
                     Job::Ready { clips: a.clips.into_iter().map(|(n, c)| (n, clips.add(c))).collect(), stamp: stamp(root, from) }
                 }
                 Err(e) => Job::Failed(e),
@@ -377,6 +377,6 @@ mod tests {
         let mut j = parse(&glb(1.0, Quat::IDENTITY, "")).unwrap().json;
         j["nodes"][1]["name"] = "Pelvis".into();
         j["nodes"][2]["name"] = "Wing".into();
-        assert!(adapt(&src, &Skel::new(&j)).err().unwrap().contains("esqueletos diferentes"));
+        assert!(adapt(&src, &Skel::new(&j)).err().unwrap().contains("different skeletons"));
     }
 }
