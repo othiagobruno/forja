@@ -36,7 +36,7 @@ pub fn set_files(ctx: &egui::Context, on: bool) { let mut v = view(ctx); v.files
 /// A lateral (Objetos ou Arquivos) esta aberta? Recolhe ao clicar no icone ativo da barra de atividades.
 pub fn left_open(ctx: &egui::Context) -> bool { !view(ctx).hidden }
 
-/// Barra de atividades (BRASA_2 §2.5): coluna de icones na borda esquerda da janela. Clicar troca a
+/// Barra de atividades (EDITOR_THEME §2.5): coluna de icones na borda esquerda da janela. Clicar troca a
 /// lateral; clicar no icone ativo recolhe ou abre a lateral, dando mais espaco para a cena.
 pub fn activity(ui: &mut egui::Ui, _ed: &mut Ed) {
     let mut v = view(ui.ctx());

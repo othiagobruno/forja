@@ -325,7 +325,7 @@ pub fn light(world: &mut World, e: Entity, l: &core::Light) {
 mod tests {
     use super::*;
 
-    /// MATERIAIS.md C1: chao de 20 m com texture_tile 2 repete 10 x 10; 0 estica como antes.
+    /// MATERIALS.md C1: chao de 20 m com texture_tile 2 repete 10 x 10; 0 estica como antes.
     #[test]
     fn textura_repete_pelo_tamanho_do_objeto() {
         let m = |shape, size, tile| core::Mesh { shape, size, color: "#ffffff".into(), metallic: 0.0, roughness: 1.0, emissive: 0.0, texture: Some("images/g.png".into()), texture_tile: tile, material: None };

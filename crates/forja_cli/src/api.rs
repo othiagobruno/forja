@@ -424,7 +424,7 @@ fn closeups(out: &Path, rep: &mut Value) {
     }
 }
 
-/// Mede o dia a dia num projeto grande (docs/LEVE.md). Com `keep`, o projeto fica nessa pasta para outras medidas.
+/// Mede o dia a dia num projeto grande (docs/LIGHTWEIGHT.md). Com `keep`, o projeto fica nessa pasta para outras medidas.
 pub fn bench_big(keep: Option<&Path>) -> Res {
     let tmp = std::env::temp_dir().join(format!("forja-grande-{}", std::process::id()));
     let dir = keep.unwrap_or(&tmp);

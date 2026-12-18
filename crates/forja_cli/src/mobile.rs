@@ -459,7 +459,7 @@ fn code(p: &Project) -> u32 { project::version_code(&p.version).unwrap_or(1) }
 /// Icone do jogo (ou a bigorna da Forja, se o projeto nao tiver) no tamanho pedido. Feito em Rust
 /// (crate image, filtro Lanczos3), sem o sips do macOS: o mesmo build roda no Linux do CI.
 /// O padrao e o assets/icon-mobile.png: quadrado cheio e opaco, como o iPhone e o Android pedem
-/// (o assets/icon.png do app de desktop tem cantos transparentes). Gerado por scripts/icone-mobile.swift.
+/// (o assets/icon.png do app de desktop tem cantos transparentes). Gerado por scripts/icon-mobile.swift.
 /// Se nao der, o app sai com o icone padrao do sistema e o log avisa.
 fn icon(root: &Path, p: &Project, px: u32, out: &Path, f: &mut Feed) -> bool {
     let src = p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine().join("assets/icon-mobile.png"));

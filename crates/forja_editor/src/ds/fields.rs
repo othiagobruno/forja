@@ -1,4 +1,4 @@
-//! Campos e estrutura do Brasa 2.0 (docs/BRASA_2.md §2.3 e §2.5): cabecalho de secao, campo de
+//! Campos e estrutura do Brasa 2.0 (docs/EDITOR_THEME.md §2.3 e §2.5): cabecalho de secao, campo de
 //! texto preenchido, chave liga/desliga e o grupo Jogar/Pausar/Parar.
 use super::{fonts::{icons_family, semibold}, icons, tokens::{color as c, radius, size, space, text}, widgets::State};
 use bevy_egui::egui::{self, text::LayoutJob, Color32, CornerRadius, FontId, Rect, Response, Sense, Stroke, StrokeKind, TextFormat, Ui, Vec2, Widget, WidgetInfo, WidgetType};

@@ -48,9 +48,9 @@ build() {
   local t0=$SECONDS
   # Prioridade baixa: o editor aberto e o resto do Mac continuam respondendo enquanto compila.
   # Primeiro so o editor (e o que ele precisa para abrir); a CLI e o player vem depois, em segundo plano.
-  if nice -n 10 sh scripts/fila.sh cargo build -q -p forja_editor; then
+  if nice -n 10 sh scripts/queue.sh cargo build -q -p forja_editor; then
     say "pronto em $((SECONDS - t0)) s"
-    ( nice -n 15 sh scripts/fila.sh cargo build -q -p forja_cli -p forja_player >/dev/null 2>&1 & )
+    ( nice -n 15 sh scripts/queue.sh cargo build -q -p forja_cli -p forja_player >/dev/null 2>&1 & )
   else
     say "a compilacao falhou (veja acima); a versao aberta continua"
     return 1

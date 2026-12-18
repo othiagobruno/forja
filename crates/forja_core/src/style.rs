@@ -1,4 +1,4 @@
-//! Estilos e temas de tela (docs/KIT_TELAS.md). Regra do AGENTS.md: biblioteca e DADO, nao codigo.
+//! Estilos e temas de tela (docs/SCREEN_KIT.md). Regra do AGENTS.md: biblioteca e DADO, nao codigo.
 //!
 //! Um estilo e um arquivo `styles/<nome>.style.json` do projeto com a aparencia de um item de tela (fundo, borda,
 //! cantos, sombra, imagem de 9 fatias, cor e tamanho do texto) e dos estados dele (tocado, desligado,

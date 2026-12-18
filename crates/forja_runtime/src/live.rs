@@ -1,4 +1,4 @@
-//! Mudanca ao vivo (docs/TEMPO_REAL.md): aplica uma versao nova da cena sobre a que esta rodando,
+//! Mudanca ao vivo (docs/REAL_TIME.md): aplica uma versao nova da cena sobre a que esta rodando,
 //! mexendo so no que mudou. Posicao, cor, luz e textos mudam no mesmo objeto, sem perder velocidade,
 //! juntas nem o `this` do script. So o que muda a natureza do objeto (corpo, colisor, modelo...) e remontado.
 use crate::{core::{self, GameObject}, *};

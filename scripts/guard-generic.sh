@@ -3,15 +3,15 @@
 # inteiro (codigo, docs, README, skills, testes, scripts, Cargo.toml). O Forja serve para qualquer jogo;
 # o que e de um jogo so fica no projeto dele, fora deste repositorio.
 #
-# Uso: scripts/guarda-generico.sh        resumo por arquivo
-#      scripts/guarda-generico.sh -v     cada linha encontrada
-#      scripts/guarda-generico.sh -l     mostra as listas de palavras
+# Uso: scripts/guard-generic.sh        resumo por arquivo
+#      scripts/guard-generic.sh -v     cada linha encontrada
+#      scripts/guard-generic.sh -l     mostra as listas de palavras
 # Estrito por padrao: palavra da lista ERRO faz o check.sh falhar. GUARDA_ESTRITO=0 so avisa.
 # A lista AVISO tem palavras comuns que ja foram nome de exemplo antigo: so avisa, nunca barra.
-# Excecoes (caminhos fora da busca): scripts/guarda-generico.excecoes, um pathspec do git por linha.
+# Excecoes (caminhos fora da busca): scripts/guard-generic.exceptions, um pathspec do git por linha.
 #
 # As listas ficam codificadas para que nenhuma palavra de jogo volte ao repositorio pelo proprio guarda.
-# Para mudar: scripts/guarda-generico.sh -l, edite o texto e codifique com: printf '%s' 'a|b|c' | base64
+# Para mudar: scripts/guard-generic.sh -l, edite o texto e codifique com: printf '%s' 'a|b|c' | base64
 cd "$(dirname "$0")/.." || exit 1
 ESTRITO="${GUARDA_ESTRITO:-1}"
 d() { printf '%s' "$1" | base64 -d; }
@@ -33,8 +33,8 @@ if [ "$1" = "-l" ]; then
 fi
 
 EXC=""
-if [ -f scripts/guarda-generico.excecoes ]; then
-  EXC=$(grep -v '^[[:space:]]*#' scripts/guarda-generico.excecoes | grep -v '^[[:space:]]*$' | sed 's/^/:!/')
+if [ -f scripts/guard-generic.exceptions ]; then
+  EXC=$(grep -v '^[[:space:]]*#' scripts/guard-generic.exceptions | grep -v '^[[:space:]]*$' | sed 's/^/:!/')
 fi
 # Separador solto: espaco, "_" ou "[ _]" entre duas palavras do pedaco vira "[ _]?", entao "pedaco composto",
 # "pedaco_composto", "pedacocomposto" e "PedacoComposto" caem todos.
@@ -70,7 +70,7 @@ busca() {
     camelo) c=$(camelo "$2"); [ -n "$c" ] || return 0; set -- "" "[[:lower:][:digit:]]($c)" ;;
   esac
   # shellcheck disable=SC2086
-  git grep --untracked -I -n $1 -E "$2" -- . ':!scripts/guarda-generico.sh' ':!scripts/guarda-generico.excecoes' $EXC 2>/dev/null
+  git grep --untracked -I -n $1 -E "$2" -- . ':!scripts/guard-generic.sh' ':!scripts/guard-generic.exceptions' $EXC 2>/dev/null
 }
 PEDACOS=$(solto "$ERRO_PEDACOS")
 [ -n "$PEDACOS" ] || PEDACOS=$ERRO_PEDACOS
@@ -101,7 +101,7 @@ fi
 titulo="ERRO"; [ "$ESTRITO" = 1 ] || titulo="erro (so aviso, GUARDA_ESTRITO=0)"
 mostra "$titulo" "$erros" "$ERRO_PEDACOS" "$ERRO_PALAVRAS"
 mostra "aviso" "$avisos" "" "$AVISO_PALAVRAS"
-[ "$VERBOSO" = 1 ] || echo "  cada linha: scripts/guarda-generico.sh -v"
+[ "$VERBOSO" = 1 ] || echo "  cada linha: scripts/guard-generic.sh -v"
 if [ -n "$erros" ] && [ "$ESTRITO" = 1 ]; then
   echo "== guarda generico: tire o nome de jogo das linhas acima (o que e de um jogo fica no projeto dele)"
   exit 1

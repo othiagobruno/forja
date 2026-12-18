@@ -118,7 +118,7 @@ AFTER
 │  │ ▾ player     │
 └──┴──────────────┘
 ```
-**Proposal:** activity bar (BRASA_2 §2.5), fixed panel width when switching, and the SCRIPTS list leaves the
+**Proposal:** activity bar (EDITOR_THEME §2.5), fixed panel width when switching, and the SCRIPTS list leaves the
 hierarchy (it stays only in Files; the object's script opens from the inspector).
 **Who:** Fernanda (shell). Yasmin makes `ds::ActivityBar`. Lara reviews the removal of the SCRIPTS list.
 
@@ -239,7 +239,7 @@ person saves and nothing visible happens.
 ## 3. Inspectors and styles for effects (light, camera, animation, particles)
 
 Proposed standard for Júlio, Renan, Heitor and Sabrina, **to be agreed with Fernanda** (owner of the
-inspector). It applies to every new component in `EFEITOS.md`.
+inspector). It applies to every new component in `EFFECTS.md`.
 
 ```
  ⌄ ✸ PARTICLES                      [Style ▾]   ⋯     header: icon + name + styles + menu

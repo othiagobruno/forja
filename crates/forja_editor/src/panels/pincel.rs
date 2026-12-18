@@ -1,5 +1,5 @@
 //! Pincel do mapa de blocos (`tilemap`) na aba Cena, com um mapa selecionado e o jogo parado
-//! (desenho da Yasmin: docs/DESENHO_FASE2.md, item 25).
+//! (desenho da Yasmin: docs/DESIGN_PHASE2.md, item 25).
 //!
 //! Painel "Blocos":
 //! - as ferramentas Pintar (B), Apagar (D) e Preencher (G);

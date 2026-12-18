@@ -1,5 +1,5 @@
 //! Pinceis do Brasa para telas de destaque (tela inicial, dialogos): degrade, luz suave, pontilhado e
-//! sombra. Tudo desenho parado, feito so quando a tela redesenha (sem animacao, docs/LEVE.md).
+//! sombra. Tudo desenho parado, feito so quando a tela redesenha (sem animacao, docs/LIGHTWEIGHT.md).
 use bevy_egui::egui::{Color32, Mesh, Painter, Pos2, Rect, Shadow, Vec2, epaint::CornerRadius, pos2, vec2};
 
 /// Contorno de um retangulo arredondado como poligono (para pintar degrade dentro).

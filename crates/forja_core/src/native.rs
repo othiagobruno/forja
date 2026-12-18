@@ -1,4 +1,4 @@
-//! Ajustes nativos do app no `forja.json` (docs/PIPELINE_BUILD.md §7): tela de abertura, nome por
+//! Ajustes nativos do app no `forja.json` (docs/BUILD_PIPELINE.md §7): tela de abertura, nome por
 //! idioma e os blocos `android` e `ios`. Tudo validado aqui; a CLI (forja_cli/src/native.rs) transforma
 //! em manifesto, Gradle e Info.plist. O que estes campos nao cobrem vai na pasta `native/` do projeto.
 use crate::project::{Issue, png_size};

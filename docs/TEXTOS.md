@@ -1,6 +1,6 @@
 # Forja: editor text catalog (PT-BR)
 
-Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device for now; Brasa 2, edit while playing, view on the phone, services and signing) (Build app panel, car, joint, new problems; DESIGN_SYSTEM 1.1). Owner: Lara (Product). Voice: `DESIGN_SYSTEM.md` §6. Flows: `UX_FLUXOS.md`.
+Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device for now; Brasa 2, edit while playing, view on the phone, services and signing) (Build app panel, car, joint, new problems; DESIGN_SYSTEM 1.1). Owner: Lara (Product). Voice: `DESIGN_SYSTEM.md` §6. Flows: `UX_FLOWS.md`.
 
 ## 0. How to use
 
@@ -913,7 +913,7 @@ Test mode on the Android emulator allowed by the user on 2026-12-17 (owner: Mate
 | `cmd.reiniciar_celular` | Reiniciar o jogo no celular | palette command |
 | `cmd.reiniciar_cena` | Reiniciar a cena | palette command |
 
-## 19. Services and signing (`SERVICOS_MOBILE.md`)
+## 19. Services and signing (`MOBILE_SERVICES.md`)
 
 | Key | Text | Notes |
 |---|---|---|
@@ -923,7 +923,7 @@ Test mode on the Android emulator allowed by the user on 2026-12-17 (owner: Mate
 | `servicos.estado.teste` | Modo teste | tag; service on without a complete setup |
 | `servicos.estado.pronto` | Pronto | tag |
 | `servicos.estado.falta` | Falta configurar | tag; with the list of what is missing |
-| `servicos.ver_guia` | Ver o passo a passo | link to `docs/guias` |
+| `servicos.ver_guia` | Ver o passo a passo | link to `docs/guides` |
 | `servicos.firebase` | Firebase | |
 | `servicos.firebase.arquivo_android` | Arquivo do Android (google-services.json) | |
 | `servicos.firebase.arquivo_ios` | Arquivo do iPhone (GoogleService-Info.plist) | |
@@ -981,7 +981,7 @@ Test mode on the Android emulator allowed by the user on 2026-12-17 (owner: Mate
 | `barra.gerar_app.iphone_aparelho` | iPhone de verdade | Stage 0 |
 | `barra.gerar_app.iphone_loja` | iPhone para a loja (TestFlight) | Stage 0 |
 
-## 20. Game features (`RECURSOS_JOGO.md`)
+## 20. Game features (`GAME_FEATURES.md`)
 
 Keys match the delivered schema (2D, tile map and paths, commit e43a50c); the rest
 is still a proposal. If the name in the schema changes, tell me and I change the key. Labels up to 14 letters (rule 7).
@@ -1149,7 +1149,7 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `problema.translation_unknown_key` | {objeto} usa uma chave de tradução que não existe em nenhum idioma. | |
 | `conserto.translation_unknown_key` | Confira o nome da chave ou crie o texto em `idiomas/`. | |
 
-## 21. Scene effects: light, camera, animation and particles (`EFEITOS.md`)
+## 21. Scene effects: light, camera, animation and particles (`EFFECTS.md`)
 
 Everything here is a **proposal**: the schema does not exist yet. The key uses the likely field name in the schema;
 whoever implements it tells me the real name and I change it (Júlio light and visual, Renan camera, Heitor animation,
@@ -1470,7 +1470,7 @@ User request: dragging files into the editor brings them in and converts them fo
 | `imagem.reduzida` | mostrando reduzida para {lado} px | image larger than 4096 px |
 | `imagem.erro` | Não deu para abrir {arquivo}: {erro} |  |
 
-## 23. Generic pieces (`PECAS_GENERICAS.md`, criteria in `RECURSOS_JOGO.md`, Generic pieces part)
+## 23. Generic pieces (`GENERIC_PIECES.md`, criteria in `GAME_FEATURES.md`, Generic pieces part)
 
 Texts in PT and EN from the start (Rodrigo's request). Generic names only (`AGENTS.md`).
 
@@ -1526,7 +1526,7 @@ also says "Estilo", but it belongs to particles and never shows up together.
 | `estilo.da_biblioteca` | Da biblioteca | picker group: choosing copies to `styles/` |
 | `estilo.copiado` | {nome} copiado para styles/ | warning below the picker after the copy |
 
-### 23.3 Phase 2 (items 21 to 35; criteria in `RECURSOS_JOGO.md`, Phase 2 part)
+### 23.3 Phase 2 (items 21 to 35; criteria in `GAME_FEATURES.md`, Phase 2 part)
 
 Already existed and still apply: brush (`pincel.*`), screen building (`jogo.montar.*`), language picker
 (`jogo.idioma*`, `insp.texto_chave.*`, `idiomas.*`) and keyboard (`campo.keyboard`, `opcao.text`, `opcao.number`), in §20.3 and
@@ -1543,7 +1543,7 @@ Already existed and still apply: brush (`pincel.*`), screen building (`jogo.mont
 | `console.pacote_falhou` | Pacote {nome} não chegou: {motivo} | {motivo} in simple words (no internet, no space) |
 | `console.pacote_solto` | Pacote {nome} solto da memória | |
 | `jogo.montar.fora_area` | Fora da área segura de {aparelho} | F24, tooltip on the item's warning outline |
-| `pincel.ferramentas.pintar.dica` | Pintar (B) | F25, design in `DESENHO_FASE2.md` (Yasmin); button tooltip |
+| `pincel.ferramentas.pintar.dica` | Pintar (B) | F25, design in `DESIGN_PHASE2.md` (Yasmin); button tooltip |
 | `pincel.ferramentas.apagar.dica` | Apagar (D) | |
 | `pincel.ferramentas.preencher.dica` | Preencher (G) | |
 | `pincel.bloco` | Bloco {n} | block thumbnail |
@@ -1552,7 +1552,7 @@ Already existed and still apply: brush (`pincel.*`), screen building (`jogo.mont
 | `pincel.posicao` | coluna {c}, linha {l} | under the mouse, in the scene |
 | `pincel.recolher` | Recolher | closes the Blocks panel |
 | `pincel.conta_gotas` | ⌥ clique pega o bloco da cena. | |
-| `particulas.do_projeto` | Do projeto | F26, design in `DESENHO_FASE2.md` (Yasmin); group: effects in `particles/` |
+| `particulas.do_projeto` | Do projeto | F26, design in `DESIGN_PHASE2.md` (Yasmin); group: effects in `particles/` |
 | `particulas.biblioteca` | Biblioteca | group: choosing copies to `particles/` |
 | `particulas.ver_todos` | Ver todos | opens the gallery window |
 | `particulas.mais.dica` | Ver os {n} efeitos | |

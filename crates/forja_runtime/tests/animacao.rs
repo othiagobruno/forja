@@ -71,7 +71,7 @@ fn ik_cost_in_the_crowd() {
     assert!(without["timing"]["ik_ms_avg"].is_null(), "sem o componente o IK nao pode rodar");
 }
 
-/// Cena da medida de 30 personagens (scripts/bench-animacao.sh): as 30 figuras animam, 18 andam pelo script e o
+/// Cena da medida de 30 personagens (scripts/bench-animation.sh): as 30 figuras animam, 18 andam pelo script e o
 /// relatorio traz o tempo da animacao de esqueleto. Aqui so confere a cena; o numero sai em release no script.
 #[test]
 fn thirty_characters_report_skeleton_time() {

@@ -1,4 +1,4 @@
-//! Galeria dos efeitos de particulas (F26, desenho da Yasmin em docs/DESENHO_FASE2.md, secao 26): a grade no
+//! Galeria dos efeitos de particulas (F26, desenho da Yasmin em docs/DESIGN_PHASE2.md, secao 26): a grade no
 //! inspetor, com os grupos "Do projeto" e "Biblioteca" em ate 2 linhas cada, e a janela "Ver todos", com busca e as
 //! categorias do arquivo do efeito. Nome, descricao, grupo e imagem vem do arquivo do efeito (`.particles.json`).
 //! LEVE: nada anima; a miniatura so e lida quando o cartao aparece na tela e sai da memoria quando a galeria some
@@ -374,7 +374,7 @@ pub mod tests {
         close(&ctx);
         ctx.run_ui(input(), |ui| miniaturas::fim_do_quadro(ui.ctx())).textures_delta.clear();
         assert_eq!(miniaturas::carregadas(&ctx, "particulas"), 0);
-        // Inspetor (300 pt de largura, 2 linhas por grupo): miniaturas de 112 px, menos de 2 MB (docs/MATERIAIS.md).
+        // Inspetor (300 pt de largura, 2 linhas por grupo): miniaturas de 112 px, menos de 2 MB (docs/MATERIALS.md).
         for _ in 0..3 {
             ctx.run_ui(input(), |ui| { egui::Frame::new().show(ui, |ui| { ui.set_max_width(300.0); inspector(ui, Some("fire"), Path::new(""), |_| {}); }); miniaturas::fim_do_quadro(ui.ctx()); }).textures_delta.clear();
         }

@@ -82,7 +82,7 @@ pub struct Project {
     #[serde(default, skip_serializing_if = "native::Ios::is_default")]
     pub ios: native::Ios,
     /// Phone services: Firebase (Analytics, Crashlytics, Remote Config, messages), AdMob, in-app purchases,
-    /// sign-in and notifications (docs/SERVICOS_MOBILE.md)
+    /// sign-in and notifications (docs/MOBILE_SERVICES.md)
     #[serde(default, skip_serializing_if = "services::Services::is_default")]
     pub services: services::Services,
     /// Baked light (lightmap): density and memory cap

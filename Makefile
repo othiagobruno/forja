@@ -1,8 +1,8 @@
-# Atalhos do dia a dia. Ex.: make dev (tela inicial) | make dev P=testes/basico | make dev-arquivos | make check | make leve
+# Atalhos do dia a dia. Ex.: make dev (tela inicial) | make dev P=testes/basico | make dev-arquivos | make check | make lightweight
 # Sem P abre na tela inicial (escolher projeto). Ex.: make dev P=testes/basico
 P ?=
 
-.PHONY: dev dev-commits dev-arquivos check app leve
+.PHONY: dev dev-commits dev-arquivos check app lightweight
 
 dev:            ## abre o editor e reabre com commit novo, 15 s depois do ultimo (volta no mesmo projeto e camera)
 	@./scripts/dev.sh $(P)
@@ -18,5 +18,5 @@ check:          ## check + test + clippy (obrigatorio antes do push)
 app:            ## gera dist/Forja.app
 	@./scripts/make-app.sh
 
-leve:           ## mede CPU e memoria do editor parado e do jogo (docs/LEVE.md)
-	@./scripts/leve.sh
+lightweight:    ## mede CPU e memoria do editor parado e do jogo (docs/LIGHTWEIGHT.md)
+	@./scripts/lightweight.sh

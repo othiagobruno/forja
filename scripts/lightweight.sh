@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Mede quanto o Forja gasta de CPU e memoria (docs/LEVE.md).
-#   scripts/leve.sh            editor parado na copia da cena basica (testes/basico) + `forja run` sem janela
-#   BIN=release scripts/leve.sh  mesmo, com os binarios de target/release
+# Mede quanto o Forja gasta de CPU e memoria (docs/LIGHTWEIGHT.md).
+#   scripts/lightweight.sh            editor parado na copia da cena basica (testes/basico) + `forja run` sem janela
+#   BIN=release scripts/lightweight.sh  mesmo, com os binarios de target/release
 # Abre UMA janela do editor por ~35 s: nao rode junto com outro teste de janela.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 PERFIL="${BIN:-debug}"
 T="${CARGO_TARGET_DIR:-target}/$PERFIL"
-if [ "$PERFIL" = release ]; then sh scripts/fila.sh cargo build -q --release -p forja_editor -p forja_cli -p forja_player; else sh scripts/fila.sh cargo build -q -p forja_editor -p forja_cli -p forja_player; fi
+if [ "$PERFIL" = release ]; then sh scripts/queue.sh cargo build -q --release -p forja_editor -p forja_cli -p forja_player; else sh scripts/queue.sh cargo build -q -p forja_editor -p forja_cli -p forja_player; fi
 
 TMP="$(mktemp -d /tmp/forja-leve.XXXX)"
 cp -R testes/basico "$TMP/basico"

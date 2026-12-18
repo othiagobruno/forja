@@ -6,6 +6,6 @@ top and a flat area at the bottom right. Used by the Terrain item in the Add men
 material library (`../materiais/texturas/`), copied to `images/materiais/` the same way a material would be.
 
 Source: made by **Codex** (built-in image generation), not drawn by code. Python only converted it to
-16 bits, scaled it down and smoothed it. Prompt: `scripts/assets/codex/terreno/prompt.txt` (the same prompt made the painting
+16 bits, scaled it down and smoothed it. Prompt: `scripts/assets/codex/terrain/prompt.txt` (the same prompt made the painting
 of the test scene `testes/terreno`). To make it again: `CODEX=<codex binary> PY=<python with Pillow>
-scripts/assets/codex/run.sh terreno`, review `out/preview.png`, and copy `out/relevo.png` here.
+scripts/assets/codex/run.sh terrain`, review `out/preview.png`, and copy `out/relevo.png` here.

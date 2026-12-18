@@ -8,15 +8,15 @@ Everything is proven in `forja run` (bot + `expect` + photos) and in the editor 
 > Criteria marked *(phone, later)* are kept for that return.
 >
 > **Exception (user, 2026-12-17):** **Test mode** on the Android emulator, in the Build app panel, is allowed
-> (owner: Mateus; `UX_FLUXOS.md` §16). Only for that feature. iPhone simulator and real device stay paused.
+> (owner: Mateus; `UX_FLOWS.md` §16). Only for that feature. iPhone simulator and real device stay paused.
 
 **Rule for every feature** (from the roadmap): component in the schema, functions in `script_api`, fields in the
 inspector (labels up to 14 letters), texts in the catalog, a test scene and a test in `run`. This document says
 **what must work for the feature to be done**, thinking of people who do not code and of the AI that builds the
 game through MCP.
 
-**Cost rule (front 0, `LEVE.md`, user decision on 2026-12-16):** low CPU and memory come before any feature
-here. A feature only goes in if `make leve` does not get worse (idle editor < 2% CPU and < 250 MB, `forja run`
+**Cost rule (front 0, `LIGHTWEIGHT.md`, user decision on 2026-12-16):** low CPU and memory come before any feature
+here. A feature only goes in if `make lightweight` does not get worse (idle editor < 2% CPU and < 250 MB, `forja run`
 < 150 MB, phone < 150 MB), and the commit shows the before and after.
 What weighs the most, and how to stay light:
 - **Terrain and large worlds (§7):** the most expensive in memory; texture and height map at a limited size, LOD on by default.
@@ -32,7 +32,7 @@ The "Good for" column shows examples of use in any genre.
 |---|---|---|---|
 | 1 | Character animation | Dev Senior | characters, creatures and drivers |
 | 2 | Game screens | André (runtime), Fernanda (editor) | all: shop, level map, pause, victory, profile |
-| 3 | Making money | Mateus (native), Caio (script) | all (see `SERVICOS_MOBILE.md`) |
+| 3 | Making money | Mateus (native), Caio (script) | all (see `MOBILE_SERVICES.md`) |
 | 4 | 2D: frame by frame, flip, tile map | Dev Senior (runtime), Fernanda (brush) | 2D games and puzzles |
 | 5 | Enemies that find their way | Dev Senior | enemies, crowds and computer-driven vehicles |
 | 6 | Vibration | Mateus | all (combo, victory, crash) |
@@ -55,7 +55,7 @@ button, without freezing between one and the other."
 - [ ] A wrong animation name shows in Problems and in the Console with the list of valid names; the game does not stop.
 - [ ] In `run`, the report says which animation each object is playing, and `expect` can check it.
 - [ ] 30 animated characters in the same scene at 60 fps in `forja run` and in the editor.
-- [ ] Edit while playing (§15 of `UX_FLUXOS.md`): changing the animation in the inspector while the game runs changes it right away.
+- [ ] Edit while playing (§15 of `UX_FLOWS.md`): changing the animation in the inspector while the game runs changes it right away.
 
 **v1:** switch by name, blend, speed, end notice. **Phase 2:** blend two animations (walk + wave), visual state machine.
 
@@ -84,7 +84,7 @@ a screen to type the player's name."
 
 ## 3. Making money
 
-Criteria in `SERVICOS_MOBILE.md` §6. It is last in line and depends on the phone, so all of it waits until the
+Criteria in `MOBILE_SERVICES.md` §6. It is last in line and depends on the phone, so all of it waits until the
 platform is done; for now, only the simulation in `run` (§4 there).
 
 ---
@@ -207,15 +207,15 @@ Approved by Rodrigo on 2026-12-16 (proposal of this section, now items 8 to 11 o
 - [x] `stop_music(seconds)` stops slowly. Playing the same music that is already playing does not restart it.
 - [x] Music keeps playing when switching scenes with `load_scene`.
 - [x] `music_volume(v)` and `sound_volume(v)` are separate, from 0 to 1, and saved between launches (for the game's options menu).
-- [ ] Music pauses when the app goes to the background (done, not checked on a device) and when an ad shows (`SERVICOS_MOBILE.md`), and comes back after.
+- [ ] Music pauses when the app goes to the background (done, not checked on a device) and when an ad shows (`MOBILE_SERVICES.md`), and comes back after.
 - [x] In `run`, the report says which music is playing and the volume; the bot needs no speaker.
 - [x] Music is light: playing music does not raise CPU use while the game is stopped (André's item before this one).
 
 ---
 
-# Generic pieces: acceptance criteria (`PECAS_GENERICAS.md`)
+# Generic pieces: acceptance criteria (`GENERIC_PIECES.md`)
 
-Version 3, 2026-12-17. Plan and owners: `docs/PECAS_GENERICAS.md` (Rodrigo). **User rule (`AGENTS.md`): Forja is
+Version 3, 2026-12-17. Plan and owners: `docs/GENERIC_PIECES.md` (Rodrigo). **User rule (`AGENTS.md`): Forja is
 generic and configurable for any game, and nothing from a specific game goes into the repository** (not in the code,
 not in the docs, not in the tests). The example games live outside the repository, in `../forja-exemplos`. Each item
 below is a piece that serves any genre. Anything that belongs to one game only (its effects, screens, cameras and
@@ -232,7 +232,7 @@ rules) lives in that game's repository, made with scripts, data and presets on t
 - [ ] **Proof in a neutral test scene in `testes/<nome>`** (like `testes/basico`, `testes/luz`, `testes/materiais`,
       `testes/telas`), which runs in `run` with `expect` and photos. The example games live outside the repository,
       in `../forja-exemplos`, and do not count as proof.
-- [ ] The commit quotes `make leve` (and `forja bench grande` when it touches the game) before and after; it cannot
+- [ ] The commit quotes `make lightweight` (and `forja bench grande` when it touches the game) before and after; it cannot
       get worse.
 - [ ] The AI uses the piece through MCP with no help; the manual shows examples from more than one genre.
 - [ ] A mistake by the game maker becomes a Problem and a Console line with the fix; the game does not stop.
@@ -305,7 +305,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 - [ ] An emitter that follows a node of the model and turns on by whatever the script says (speed, contact, any
       value).
 - [ ] Changing the file while the game runs updates right away; old scenes that used a style stay the same.
-- [ ] Proof (`testes/particulas`): the library presets run together at 60 fps; the cost of each one in `EFEITOS.md`.
+- [ ] Proof (`testes/particulas`): the library presets run together at 60 fps; the cost of each one in `EFFECTS.md`.
       No preset with a game name in the code or in the library.
 
 ## T7. Generic vehicle and joints (Dev Senior)
@@ -390,7 +390,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 - [ ] Proof (`testes/dados`): a neutral 80-item catalog validated in < 1 s, with a broken reference pointed out.
 
 ## T15. Phone services (Mateus on native, Caio on script)
-- [ ] The criteria of `SERVICOS_MOBILE.md` stages 0 to 4, with fake responses in `run` and in the editor: ads
+- [ ] The criteria of `MOBILE_SERVICES.md` stages 0 to 4, with fake responses in `run` and in the editor: ads
       (rewarded, interstitial, banner), purchases (consumable, permanent, subscription, restore), analytics, crash,
       remote config, Google and Apple sign-in, local notification, consent before ads, rating request.
 - [ ] Music pauses during the ad and comes back after (§11).
@@ -424,11 +424,11 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 
 ---
 
-# Phase 2: acceptance criteria (items 21 to 35 of `PECAS_GENERICAS.md`)
+# Phase 2: acceptance criteria (items 21 to 35 of `GENERIC_PIECES.md`)
 
 Version 1, 2026-12-17. User request: "bora seguir com todos" (let's go with all of them). Owners and status:
-`docs/PECAS_GENERICAS.md`, Phase 2 section (Rodrigo). **All general rules from T1 to T19 apply** (the 3-genre test,
-generic names, proof in `testes/<nome>` with `run`, `expect` and photos, `make leve` before and after, AI through MCP,
+`docs/GENERIC_PIECES.md`, Phase 2 section (Rodrigo). **All general rules from T1 to T19 apply** (the 3-genre test,
+generic names, proof in `testes/<nome>` with `run`, `expect` and photos, `make lightweight` before and after, AI through MCP,
 an error becomes a Problem and a Console line, anything phone-only gives a fake answer in `run` and in the editor).
 Screen texts: `TEXTOS.md` §23.3 (PT) and `TEXTOS_EN.md` (EN); keys marked "proposal" change to the real name when the
 owner settles the schema.
@@ -487,7 +487,7 @@ item 34) and `run` photos approved by me.
       changes `size`.
 - [ ] Near a corner or the center, the item snaps with a guide line, `anchor` changes by itself and "Pinned to:
       {canto}" shows.
-- [ ] What you build this way stays saved in the scene when you stop (rule 1 of edit while playing, `UX_FLUXOS.md`
+- [ ] What you build this way stays saved in the scene when you stop (rule 1 of edit while playing, `UX_FLOWS.md`
       §15). One undo step per drag.
 - [ ] Works for a list with a template, tabs and a group with children (moves the whole group). An item hidden by the
       script can still be selected in the Hierarchy.
@@ -503,7 +503,7 @@ item 34) and `run` photos approved by me.
 - [ ] The chosen tile shows over the grid under the mouse before the click. Dragging fast paints a line with no gaps.
 - [ ] One stroke (from click to release) is one undo step. Fill on a 200 × 50 map finishes in < 100 ms.
 - [ ] From the panel you can mark a tile as solid ("Blocks movement", the Solid tiles field). ⌥ click in the scene
-      picks the tile (eyedropper). Design and shortcuts in `DESENHO_FASE2.md` (Yasmin).
+      picks the tile (eyedropper). Design and shortcuts in `DESIGN_PHASE2.md` (Yasmin).
 - [ ] While playing, painting a solid tile makes the character collide with it on the next frame.
 - [x] The AI paints through MCP in the same format and the change shows in the editor in < 100 ms. (Caio: `paint` in
       `scene_edit`, ~1.5 ms per request and one undo step each; `docs/BENCH.md`, test
@@ -515,14 +515,14 @@ item 34) and `run` photos approved by me.
 ## F26. Particle gallery with thumbnails (Sabrina; design by Yasmin) — completes T6
 - [ ] In the Particles inspector, a grid gallery shows each effect with a thumbnail and a name (the PT and EN name comes
       from the effect file itself), in two groups: **In this project** and **Library**, with "See all" opening the
-      window with search by name and the categories from the design (`DESENHO_FASE2.md`, Yasmin); an effect with no
+      window with search by name and the categories from the design (`DESIGN_PHASE2.md`, Yasmin); an effect with no
       category goes to Other.
 - [ ] Choosing from the library copies the effect to `particles/` and says so; choosing from the project only swaps it.
       It can be undone.
 - [ ] A library thumbnail is the Codex image. A project effect with no thumbnail shows a neutral icon (or a photo of the
       effect itself, taken once and kept); nothing drawn by code.
 - [x] **Still** thumbnail: hovering only highlights the border (1 px `BORDER_STRONG`) and the tooltip shows the full
-      name and description; nothing animates on hover or in the window (`DESENHO_FASE2.md` §26). **An open, idle gallery
+      name and description; nothing animates on hover or in the window (`DESIGN_PHASE2.md` §26). **An open, idle gallery
       does not request frames** (idle editor < 2% CPU). Rodrigo's decision (2026-12-17): an animated preview would make
       the editor request frames nonstop, against LEVE. Met in Sabrina's delivery (1b99cc2), test
       `janela_parada_nao_pede_quadro_e_abre_rapido`.
@@ -595,10 +595,10 @@ item 34) and `run` photos approved by me.
 - [ ] Proof (`testes/terreno` or `testes/caminhos`): with `track` and `expect`, an agent leaves the foot of a hill, goes
       up the slope it can climb and reaches the player without cutting through the steep part.
 
-## F33. `make leve` with the editor idle (Yasmin)
-- [ ] `make leve` measures the idle editor with a project open: CPU < 2% and memory < 250 MB; number in `LEVE.md`.
+## F33. `make lightweight` with the editor idle (Yasmin)
+- [ ] `make lightweight` measures the idle editor with a project open: CPU < 2% and memory < 250 MB; number in `LIGHTWEIGHT.md`.
 - [ ] It also measures idle with each new Phase 2 panel open (brush, particle gallery, build screen).
-- [ ] It goes through the queue (`scripts/fila.sh`) and ends with an error when it goes over the goal.
+- [ ] It goes through the queue (`scripts/queue.sh`) and ends with an error when it goes over the goal.
 
 ## F34. Proof in the editor window (Thaís)
 - [ ] Pieces 1 to 20 and each item F21 to F33 checked in the editor window on the Mac, with a photo and a date.

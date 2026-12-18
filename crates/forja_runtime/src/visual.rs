@@ -1,4 +1,4 @@
-//! Luz e pos-processamento (docs/EFEITOS.md): hora do dia, luz que pisca, ceu em degrade ou atmosfera,
+//! Luz e pos-processamento (docs/EFFECTS.md): hora do dia, luz que pisca, ceu em degrade ou atmosfera,
 //! neblina e o perfil visual da camera, cada um com nivel de qualidade para o celular.
 //! Regra da LEVE: com o tempo parado (editor) nada aqui roda por quadro; so recalcula quando algo muda.
 use crate::{core::{Flicker, Quality, Sky, Tonemap, Visual, visual as look}, *};
@@ -299,7 +299,7 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     // Em parte dos aparelhos Android o MSAA derruba o app (bevy#8229).
     w.insert(if q == Quality::High && !cfg!(target_os = "android") { Msaa::Sample4 } else { Msaa::Off });
     // Profundidade da cena para a fase transparente (particulas somem macio onde encostam em qualquer objeto,
-    // particles.wesl). So na alta: custa um passe a mais de todos os objetos (docs/EFEITOS.md).
+    // particles.wesl). So na alta: custa um passe a mais de todos os objetos (docs/EFFECTS.md).
     // FORJA_X_SEM_PREPASS=1 tira, so para medir o custo.
     if q == Quality::High && std::env::var_os("FORJA_X_SEM_PREPASS").is_none() {
         w.insert(DepthPrepass);
