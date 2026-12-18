@@ -617,7 +617,8 @@ item 34) and `run` photos approved by me.
 # Unity parity: acceptance criteria (U1 to U11 of `ROADMAP.md`)
 
 Version 1, 2026-12-18. User request: "Vamos implementar tudo!" (let's implement everything), meaning Unity level **for
-mobile games**. Plan and owners: `docs/ROADMAP.md`, "Unity parity" section (Rodrigo, 032beb0). **All general rules
+mobile games**. Plan and owners: `docs/ROADMAP.md`, "Unity parity" section (Rodrigo, 032beb0). Screens of U1, U2, U3, U4
+and U6: `docs/DESIGN_UNITY_PARITY.md` (Yasmin); screen names follow it (Template, Pause point, Performance, Shapes). **All general rules
 from T1 to T19 apply** (the 3-genre test, generic names, proof in `test_scenes/<nome>` with `run`, `expect` and photos,
 `make lightweight` before and after, AI through MCP, an error becomes a Problem and a Console line, anything
 phone-only gives a fake answer in `run` and in the editor).
@@ -640,43 +641,52 @@ phone-only gives a fake answer in `run` and in the editor).
 An item is only "done" with: a commit on main, an automated test in `check.sh`, the proof in the editor window
 (Thaís), the LEVE numbers (Thaís) and `run` photos approved by me.
 
-## U1. Prefabs (Caio on core, runtime and MCP; Fernanda on the editor; design by Yasmin)
+## U1. Templates, the prefabs (Caio on core, runtime and MCP; Fernanda on the editor; design by Yasmin)
 Like in Unity: prefab asset, instances with overrides, apply and revert, nested prefabs, variants.
-- [ ] **A prefab is a project file in `prefabs/`** with an object, its children, components and scripts. Dragging an
-      object from the Hierarchy to the Project panel creates it (also "Create prefab" in the right-click menu and
-      through MCP), and that object becomes its first instance.
-- [ ] **Instance:** dragging the prefab into the scene, or `create(prefab, x, y, z)` and `take(prefab, x, y, z)` in the
-      script, accept the prefab file. The object with `active: false` keeps working as a template.
-- [ ] The Hierarchy marks an instance with its own icon and color (design by Yasmin); the Inspector shows "Prefab:
-      {nome}" with **Open**, **Select file** and **Overrides**.
-- [ ] **Editing the prefab** (opened on its own, with the scene hidden behind it) updates every instance in the open
-      scene right away, and in the other scenes when they open, with no extra step.
-- [ ] **Overrides:** a field changed on an instance shows in bold with a mark in the margin; right-click gives "Apply to
-      prefab" and "Revert". The Overrides menu lists everything (fields, added or removed children and components)
-      with Apply all and Revert all. Each apply or revert is one undo step.
-- [ ] **Nested prefabs:** a prefab inside another one. Changing the inner prefab updates the outer one; an override on
-      the outer instance stays.
-- [ ] **Variant:** a prefab based on another one, with its own overrides (a faster enemy, a coin of another color);
+Screen names (glossary, `DESIGN_UNITY_PARITY.md` §1, Yasmin): **Molde / Template** for the file and **cópia / copy** for
+a placed object linked to it; "prefab" never shows on screen. **Decision (Lara, 2026-12-18; Caio confirms the data
+side):** the template file replaces today's hidden template in the scene; "Transformar em molde" becomes "Criar molde",
+which creates the file. Folder and extension: Caio's call.
+- [ ] **A template is a project file** with an object, its children, components and scripts. "Create template" in the
+      Hierarchy right-click menu and in the palette, dragging a Hierarchy row onto the Files panel, or MCP creates it
+      with no dialog, and that object becomes its first copy. Several selected objects: one template each, one undo
+      step.
+- [ ] **Copy:** dragging the template file into the Scene or the Hierarchy, "Copy of a template…" in the "+" menu, or
+      `create(nome, x, y, z)` and `take(nome, x, y, z)` in the script. The script finds the file first, then the old
+      hidden template, so old projects keep working; an old hidden template gets "Save as template file".
+- [ ] The Hierarchy marks a copy with the template icon; the Inspector shows the template bar with **Open**, the number
+      of changes in this copy, **Revert all** and **Apply to template** (design §1.4 and §1.5). "Unlink from template"
+      turns the copy into a normal object.
+- [ ] **Template mode** (double click on the file, Open, or the row arrow): the Scene shows the template alone; each
+      change saves the file; going back (Esc or "Back to scene") updates the copies in the open scene, and the other
+      scenes when they open, with no extra step.
+- [ ] **Changes in a copy:** a changed field gets the mark and its label in semibold, with "Apply to template" and
+      "Revert to template" on right-click; added or removed children and components count too. Name, position and
+      rotation of the root never count as changes. Apply and Revert ask no confirmation and show a toast with Undo
+      ("Template coin updated: 12 copies in 3 scenes."); each one is one undo step.
+- [ ] **Nested templates:** a template inside another one. Changing the inner one updates the outer one; a change on
+      the outer copy stays; Apply asks which template gets it (innermost first).
+- [ ] **Variant:** a template based on another one, with its own changes (a faster enemy, a coin of another color);
       changing the base updates the variant in the fields the variant did not change.
-- [ ] Renaming or moving the prefab file in the Project panel keeps the instances linked. A missing prefab file: a
-      Problem and a Console line with the file name; the object keeps its last data with a warning, and the game does
-      not stop. A prefab that contains itself is refused with a message.
-- [ ] The AI creates a prefab, places instances, changes an override, applies it and lists the instances of a prefab,
-      all through MCP.
-- [ ] LEVE: 200 instances of the same prefab share models and materials in memory; opening a scene with 200 instances
-      takes at most 10% more than with 200 plain objects; creating 50 per second from a prefab in `run` causes no frame
-      spike above 2 ms.
-- [ ] Not in this round: editing a prefab while playing saves nothing (the same rule as Unity); prefabs shared between
-      projects.
-- [ ] Proof (`test_scenes/prefabs`): a prefab with 3 children used in 2 scenes; changing its color changes both; an
-      instance with an override keeps it; a nested prefab and a variant; the script creates 100 instances in `run`.
+- [ ] **While playing** (rule of `REAL_TIME.md`): everything stays editable, and Apply and Revert go to the file.
+- [ ] Renaming or moving the template file in Files keeps the copies linked. A missing template file: a Problem and a
+      Console line with the file name; the copy keeps its last data with the "file is gone" mark, and the game does
+      not stop. A template that contains itself is refused with a message.
+- [ ] The AI creates a template, places copies, changes a field on a copy, applies it and lists the copies of a
+      template, all through MCP.
+- [ ] LEVE: 200 copies of the same template share models and materials in memory; opening a scene with 200 copies
+      takes at most 10% more than with 200 plain objects; creating 50 per second from a template in `run` causes no
+      frame spike above 2 ms.
+- [ ] Not in this round: templates shared between projects.
+- [ ] Proof (`test_scenes/templates`): a template with 3 children used in 2 scenes; changing its color changes both; a
+      copy with a change keeps it; a nested template and a variant; the script creates 100 copies in `run`.
 
-## U2. Animator and blend shapes (Heitor; graph window by Fernanda; design by Yasmin)
+## U2. Animator and blend shapes (Heitor; Animator tab by Fernanda; design by Yasmin)
 Like in Unity: Animator Controller with parameters, transitions, blend trees, layers with masks, animation events,
 root motion; blend shapes from the model.
 - [ ] **The Animator component uses a project file** with states (each one an animation or a blend tree) and
-      transitions with conditions on parameters (number, true/false, trigger), blend time and "wait for the end of
-      the animation". "From any state" transitions exist.
+      transitions with conditions on parameters (Number, Whole number, Yes/no, Trigger), blend time and "wait for the
+      end of the animation". "From any state" transitions exist. Screens: `DESIGN_UNITY_PARITY.md` §2 (Yasmin).
 - [ ] **From the script:** set a parameter, fire a trigger, read the current state; the object's script gets an event
       when it enters a state. The final names go in the single `script_api` table.
 - [ ] **Blend tree 1D** (stopped, walk and run by speed) and **2D** (direction x and y, for walking sideways), with no
@@ -685,55 +695,66 @@ root motion; blend shapes from the model.
 - [ ] **Animation events:** a mark at a time of an animation calls a script function (footstep sound); it fires only
       once per loop, also inside a blend tree.
 - [ ] **Root motion** on or off per Animator: the animation moves the object.
-- [ ] **Graph window:** states as boxes and transitions as arrows, created by dragging; while playing, the current state
-      and the transition in progress light up live, and the parameters can be changed by hand.
-- [ ] **Blend shapes:** the morph targets of the `.glb` come in on import; the Inspector lists them by name with a 0 to
-      100 slider; the script changes them by name; animations in the `.glb` that move them play together with the
-      skeleton.
+- [ ] **Animator tab** in the bottom panel (the shared graph canvas): states as boxes and transitions as arrows, created
+      by dragging; while playing, the current state and the transition in progress light up live, and the parameters
+      can be changed by hand. A transition with no condition and no "wait for the end" shows the warning style.
+- [ ] **Blend shapes ("Shapes" in the Inspector):** the morph targets of the `.glb` come in on import; the Inspector
+      lists them by name with a 0 to 100 slider (search from 9 shapes on); the script changes them by name; animations
+      in the `.glb` that move them play together with the skeleton, and the slider is disabled while an animation
+      drives it.
 - [ ] A transition to a state that does not exist, or a parameter that does not exist: a Problem and a Console line; the
       character stays in the current state.
 - [ ] The AI builds a 3-state machine (stopped, run, jump) through MCP and connects it to the joystick by script.
 - [ ] LEVE: 30 characters with an Animator (2 layers, 1 blend tree) at 60 fps in `run`; the extra cost compared with F31
-      goes into `BENCH.md`. The closed or idle graph window does not request frames.
+      goes into `BENCH.md`. The closed tab costs nothing; open with the game stopped, it does not request frames.
 - [ ] Not in this round: animation retargeting beyond what T12 already does, state machines inside states.
 - [ ] Proof (`test_scenes/animator`): a character blends stopped, walk and run by the joystick, jumps by a trigger, waves
       on the upper layer, the footstep event shows in the Console; a face model with a smile blend shape at 0, 50 and
       100 (photos). The model with morph targets has its origin in `ASSETS.md`.
 
-## U3. Profiler (André on the data; Fernanda on the panel; Thaís checks)
+## U3. Performance, the profiler (André on the data; Fernanda on the panel; Thaís checks)
 Like in Unity: Profiler window with CPU by area, memory, rendering and a frame history.
-- [ ] **Profiler panel** in the editor, recording while playing: frame time split into scripts (by file, and the 5 most
-      expensive functions), physics, animation, render, screens, sound, particles and other; GPU time where the Mac
-      gives it.
-- [ ] **Memory:** total, textures, models, sounds, scripts; number of objects; draw calls and triangles.
-- [ ] **History:** a graph of the last 10 seconds; a frame above the goal (16.6 ms) is marked in red. Clicking a frame
-      pauses the recording and shows its breakdown.
+Screen name: **Desempenho / Performance** (`DESIGN_UNITY_PARITY.md` §4, Yasmin).
+- [ ] **Performance tab** in the bottom panel (Time, Memory and Drawing), collecting **only while the game plays and the
+      tab is open**: frame time split into Scripts (by file, and the 5 most expensive functions), Physics, Drawing,
+      Screens, Sound, Animation and Other; GPU time where the Mac gives it.
+- [ ] **Memory:** total, textures, models, sounds, scripts; number of objects. **Drawing:** draw calls and triangles,
+      with a plain-words tip when a limit for phones is passed (limits from André, text from me).
+- [ ] **History:** a chart of the last 10 seconds; a frame above the goal (16.6 ms) gets a spike mark, with "previous
+      spike" and "next spike". Clicking a frame freezes the view and shows its breakdown. When the game stops, the last
+      10 s stay on screen.
 - [ ] `forja run --profile` (final name from André) saves the same data to a file the panel opens.
 - [ ] The numbers agree with `forja bench` within 10%.
 - [ ] The AI reads a summary (the 5 most expensive parts and the spikes) through MCP to find what is slow.
-- [ ] LEVE: with the panel closed, the profiler costs < 0.05 ms per frame; recording, < 0.3 ms per frame. Open while
-      the game is stopped, the panel does not request frames (idle editor < 2% CPU).
+- [ ] LEVE: with the tab closed or the game stopped, collecting costs nothing; recording costs < 0.3 ms per frame, and
+      the chart redraws at most 10 times per second. Open while the game is stopped, the tab does not request frames
+      (idle editor < 2% CPU).
 - [ ] Not in this round: a connection to a game running on a phone (waits for the user), a GPU breakdown by draw.
 - [ ] Proof (`test_scenes/profiler`): a scene with a slow script on purpose (heavy loop) and a spike every 2 s; the
-      panel puts that file first and marks the spikes in red; photos in PT and EN.
+      Performance tab puts that file first and marks the spikes; photos in PT and EN.
 
-## U4. Script debugger (Caio on the Rhai side and MCP; Fernanda on the script editor)
+## U4. Pause points, the script debugger (Caio on the Rhai side and MCP; Fernanda on the Code tab)
 Like in Unity with an attached code editor: breakpoints, step, variables, call stack, pause on error.
-- [ ] Clicking the margin of the script editor sets a **breakpoint** (red dot). It is saved in the local settings of the
-      project, never in the exported game. A breakpoint on a line with no code moves to the next valid line.
-- [ ] While playing, reaching that line **pauses the world** and shows the line highlighted, the local variables, the
-      object's fields and the **call stack** (each function with file and line).
-- [ ] **Continue, Step over, Step into, Step out** with buttons and shortcuts (design by Yasmin; the usual ones are F5,
-      F10, F11 and ⇧F11).
-- [ ] **Conditional breakpoint:** stops only when an expression is true (`score > 10`).
-- [ ] **Pause on error** (on by default): a script error stops at the line, with the message.
-- [ ] Hovering over a variable shows its value. Editing the script moves the breakpoints with their lines.
-- [ ] The AI sets a breakpoint, plays, reads the variables and the stack and steps forward, all through MCP.
-- [ ] LEVE: with no breakpoint, scripts are at most 3% slower (bench with 300 scripts); with breakpoints, at most 10%.
-      In `run` and in the exported game, breakpoints cost nothing.
-- [ ] Not in this round: changing a variable value while paused, debugging a game running on a phone.
-- [ ] Proof (`test_scenes/debugger`): a script with a loop and a function call; the automated test stops at the line,
-      reads a variable, steps into the function, sees 2 levels in the stack and continues.
+Screen name: **ponto de pausa / pause point** and the **Pausa / Pause** tab; the glossary avoids "debug"
+(`DESIGN_UNITY_PARITY.md` §5, Yasmin).
+- [ ] Clicking the margin of the Code tab (or F9 on the cursor line) sets a **pause point** (red dot); ⌘ click turns it
+      off without deleting it. It is saved in the local settings of the project, never in the exported game. A line
+      with no code shows a gray ring and the tooltip "This line has no code. The game doesn't stop here."
+- [ ] While playing, reaching that line **pauses the game** (no game time passes) and brings the file to the front at
+      the line, with the Pause tab showing the **values** (this part, the object, the script; what changed in the last
+      step gets a dot) and the **call path** (each function with its line; clicking one shows its values).
+- [ ] **Continue (F5), Next line (F10), Go into function (F11), Finish function (⇧F11) and Stop game (⇧F5)**, as buttons
+      in the pause bar and in the palette.
+- [ ] **Pause on error** (off by default, a checkbox in the Pause tab): a script error pauses at its line, with the
+      message, instead of only going to the Console.
+- [ ] Editing the script while paused saves it, and the new code runs on Continue. Pause points move with their lines.
+- [ ] The AI sets a pause point, plays, reads the values and the call path and steps forward, all through MCP.
+- [ ] LEVE: with no pause point, scripts are at most 3% slower (bench with 300 scripts); with pause points, at most
+      10%. While paused, the editor uses no CPU. In `run` and in the exported game, pause points cost nothing.
+- [ ] Not in this round: changing a value while paused and pause points with a condition (v2, Caio's call); pausing a
+      game running on a phone.
+- [ ] Proof (`test_scenes/pause_points`): a script with a loop and a function call; the automated test stops at the
+      line, reads a value, goes into the function, sees 2 levels in the call path and continues.
 
 ## U5. Light: lamp shadows, reflection probes, fog and decals (Júlio; shader format with Sabrina)
 Like in Unity (URP, mobile): point and spot shadows, reflection probes, fog, decals, quality levels.
@@ -758,20 +779,22 @@ Like in Unity (URP, mobile): point and spot shadows, reflection probes, fog, dec
 
 ## U6. Shader graph (Sabrina; Júlio and Yasmin help)
 Like in Unity: Shader Graph with blocks, live preview and properties in the Inspector.
-- [ ] **Graph window:** blocks (numbers and math, image, time, position and UV, color, normal, edge light, noise, mix,
-      parameter) joined by wires, and an output block (color, metallic, roughness, emission, transparency, normal).
-- [ ] The graph **generates the same `.wgsl` project shader** of T5; its parameters show in the Inspector in the same
-      way, and the script changes them by name. Editing the generated `.wgsl` by hand warns that the graph will
-      overwrite it.
-- [ ] **Preview** in the window (sphere, cube or plane) that updates only when something changes; animating the
-      preview is a button that starts off (LEVE).
+- [ ] **Shader tab** in the bottom panel (the shared graph canvas, `DESIGN_UNITY_PARITY.md` §3, Yasmin): blocks (numbers
+      and math, image, time, position and UV, color, normal, edge light, noise, mix, parameter) joined by wires, and an
+      output block (color, metallic, roughness, emission, transparency, normal, unlit).
+- [ ] The graph is a project file in `shaders/` and **generates the same `.wgsl` project shader** of T5, 250 ms after a
+      change ends (never on every frame of a drag); its parameters show in the Inspector in the same way, and the
+      script changes them by name. The generated `.wgsl` opened in the Code tab shows a bar saying hand changes are
+      lost, with "Open graph".
+- [ ] **The preview is the object itself in the Scene**, which changes live above the bottom panel; no preview window
+      and no preview per block.
 - [ ] A wire between types that do not fit is refused with a tooltip; an error in the generated shader points to the
       block that caused it.
-- [ ] Copy, paste and undo per action; a group of blocks can be named and folded.
+- [ ] Copy, paste (also between graphs) and undo per action; one drag is one undo step.
 - [ ] Neutral examples copied into the project: water with foam, dissolve, edge light, scrolling image.
 - [ ] The AI builds a graph through MCP (adds blocks, connects them) and sees the same errors.
-- [ ] LEVE: the water example made with the graph costs at most 5% more than the hand-written one; the idle window does
-      not request frames.
+- [ ] LEVE: the water example made with the graph costs at most 5% more than the hand-written one; the closed tab costs
+      nothing and the open tab with the game stopped does not request frames.
 - [ ] Not in this round: shaders for screens and particles, sub-graphs shared between projects.
 - [ ] Proof (`test_scenes/shader`): 3 graph materials on objects, and the water from the graph next to the hand-written
       water (photos).
@@ -857,7 +880,8 @@ Like in Unity: Build Settings with desktop and WebGL targets from the same proje
       plays the exported Mac app.
 
 ## U11. Product and quality (Lara and Thaís)
-- [x] Criteria U1 to U10 with a Unity reference, a limit and a proof in a neutral scene (version 1, 2026-12-18).
+- [x] Criteria U1 to U10 with a Unity reference, a limit and a proof in a neutral scene (version 1, 2026-12-18),
+      aligned with the screens of `DESIGN_UNITY_PARITY.md` (Yasmin, efb1b16).
 - [ ] PT and EN texts for each new field, panel and message, on the day the owner asks (Lara).
 - [ ] Review the `run` photos of each proof before the item becomes "done" (Lara).
 - [ ] A user guide "Coming from Unity" in `docs/guides/` with what each Unity piece is called in Forja, written when
