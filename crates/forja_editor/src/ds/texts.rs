@@ -3217,6 +3217,16 @@ pub mod hier {
     pub const SOLTAR_RAIZ: Txt = Txt(["Solte aqui para tirar do grupo", "Drop here to take it out of the group"]);
     /// `hier.scripts`
     pub const SCRIPTS: Txt = Txt(["Scripts", "Scripts"]);
+    /// `hier.menu.criar_molde`
+    pub const MENU_CRIAR_MOLDE: Txt = Txt(["Criar molde", "Create template"]);
+    /// `hier.menu.abrir_molde`
+    pub const MENU_ABRIR_MOLDE: Txt = Txt(["Abrir molde", "Open template"]);
+    /// `hier.menu.desligar_molde`
+    pub const MENU_DESLIGAR_MOLDE: Txt = Txt(["Desligar do molde", "Unlink from template"]);
+    /// `hier.so_nesta_copia`
+    pub const SO_NESTA_COPIA: Txt = Txt(["Só nesta cópia", "Only in this copy"]);
+    /// `hier.molde_sumiu`
+    pub const MOLDE_SUMIU: Txt = Txt(["O arquivo do molde sumiu. Esta cópia continua como está.", "The template file is gone. This copy stays as it is."]);
 }
 
 pub mod ia {
@@ -3615,6 +3625,42 @@ pub mod luz_fixa {
     pub const APAGAR: Txt = Txt(["Apagar luz calculada", "Delete calculated lighting"]);
     /// `luz_fixa.celular`
     pub const CELULAR: Txt = Txt(["Luz calculada no celular: {mb} MB de {limite} MB", "Calculated lighting on phones: {mb} MB of {limite} MB"]);
+}
+
+pub mod molde {
+    use super::Txt;
+    /// `molde.titulo`
+    pub const TITULO: Txt = Txt(["Molde", "Template"]);
+    /// `molde.criado`
+    pub const CRIADO: Txt = Txt(["Molde {nome} criado. Este objeto agora é uma cópia.", "Template {nome} created. This object is now a copy."]);
+    /// `molde.aplicado`
+    pub const APLICADO: Txt = Txt(["Molde {nome} atualizado. As cópias que não mudaram esse campo seguem junto.", "Template {nome} updated. Copies that did not change that field follow it."]);
+    /// `molde.mostrar_arquivo`
+    pub const MOSTRAR_ARQUIVO: Txt = Txt(["Mostrar arquivo", "Show file"]);
+    /// `molde.desligar`
+    pub const DESLIGAR: Txt = Txt(["Desligar do molde", "Unlink from template"]);
+    /// `molde.mudancas_um`
+    pub const MUDANCAS_UM: Txt = Txt(["1 mudança nesta cópia", "1 change in this copy"]);
+    /// `molde.mudancas_varios`
+    pub const MUDANCAS_VARIOS: Txt = Txt(["{n} mudanças nesta cópia", "{n} changes in this copy"]);
+    /// `molde.reverter_tudo`
+    pub const REVERTER_TUDO: Txt = Txt(["Reverter tudo", "Revert all"]);
+    /// `molde.reverter`
+    pub const REVERTER: Txt = Txt(["Reverter", "Revert"]);
+    /// `molde.aplicar`
+    pub const APLICAR: Txt = Txt(["Aplicar no molde", "Apply to template"]);
+    /// `molde.aplicar_em`
+    pub const APLICAR_EM: Txt = Txt(["Aplicar em {nome}", "Apply to {nome}"]);
+    /// `molde.campo_diferente`
+    pub const CAMPO_DIFERENTE: Txt = Txt(["Diferente do molde (era {valor})", "Different from the template (was {valor})"]);
+    /// `molde.reverter_campo`
+    pub const REVERTER_CAMPO: Txt = Txt(["Reverter para o molde ({valor})", "Revert to template ({valor})"]);
+    /// `molde.so_nesta_copia`
+    pub const SO_NESTA_COPIA: Txt = Txt(["só nesta cópia", "only in this copy"]);
+    /// `molde.componente_tirado`
+    pub const COMPONENTE_TIRADO: Txt = Txt(["{componente}: removido nesta cópia", "{componente}: removed in this copy"]);
+    /// `molde.sumiu_barra`
+    pub const SUMIU_BARRA: Txt = Txt(["O arquivo do molde {nome} sumiu. Esta cópia continua como está.", "The template file {nome} is gone. This copy stays as it is."]);
 }
 
 pub mod opcao {
@@ -4977,6 +5023,27 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("hier.menu.adicionar_filho", hier::MENU_ADICIONAR_FILHO),
     ("hier.soltar_raiz", hier::SOLTAR_RAIZ),
     ("hier.scripts", hier::SCRIPTS),
+    ("hier.menu.criar_molde", hier::MENU_CRIAR_MOLDE),
+    ("hier.menu.abrir_molde", hier::MENU_ABRIR_MOLDE),
+    ("hier.menu.desligar_molde", hier::MENU_DESLIGAR_MOLDE),
+    ("hier.so_nesta_copia", hier::SO_NESTA_COPIA),
+    ("hier.molde_sumiu", hier::MOLDE_SUMIU),
+    ("molde.titulo", molde::TITULO),
+    ("molde.criado", molde::CRIADO),
+    ("molde.aplicado", molde::APLICADO),
+    ("molde.mostrar_arquivo", molde::MOSTRAR_ARQUIVO),
+    ("molde.desligar", molde::DESLIGAR),
+    ("molde.mudancas_um", molde::MUDANCAS_UM),
+    ("molde.mudancas_varios", molde::MUDANCAS_VARIOS),
+    ("molde.reverter_tudo", molde::REVERTER_TUDO),
+    ("molde.reverter", molde::REVERTER),
+    ("molde.aplicar", molde::APLICAR),
+    ("molde.aplicar_em", molde::APLICAR_EM),
+    ("molde.campo_diferente", molde::CAMPO_DIFERENTE),
+    ("molde.reverter_campo", molde::REVERTER_CAMPO),
+    ("molde.so_nesta_copia", molde::SO_NESTA_COPIA),
+    ("molde.componente_tirado", molde::COMPONENTE_TIRADO),
+    ("molde.sumiu_barra", molde::SUMIU_BARRA),
     ("insp.titulo", insp::TITULO),
     ("insp.pare_para_editar", insp::PARE_PARA_EDITAR),
     ("insp.secao.transformacao", insp::SECAO_TRANSFORMACAO),

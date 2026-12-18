@@ -251,7 +251,7 @@ fn found(name: &str, q: &str) -> Option<std::ops::Range<usize>> {
         .map(|i| c[i].0..c.get(i + q.len()).map_or(name.len(), |x| x.0))
 }
 
-enum Do { Rename(String), Duplicate, Delete, Template(bool), Copy(String), Inside(String, &'static str, Value), Move(String, Drop), Toggle(String), Keep, Restart(String) }
+enum Do { Rename(String), Duplicate, Delete, Template(bool), NewTemplate(String), Unlink(String), Copy(String), Inside(String, &'static str, Value), Move(String, Drop), Toggle(String), Keep, Restart(String) }
 
 /// Teclas da arvore: F2 ou Enter renomeia, setas andam, Command+F busca.
 fn keys(ui: &egui::Ui, ed: &mut Ed, rows: &[Row], find: egui::Id) {
@@ -328,6 +328,8 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     let reveal = std::mem::take(&mut ed.tree.reveal);
     let d = ed.doc.as_ref().unwrap();
     let objs = seen(ed);
+    // Copias de moldes (U1): sem nenhuma na cena, nada a procurar.
+    let molds = super::prefab::any(&d.scene);
     let card = if ed.tree.renamed.is_some() { 150.0 } else { 0.0 };
     // A lista usa a altura toda: os scripts ficam so em Arquivos (UI_AUDIT item 4, ok da Lara).
     ui.add_space(4.0);
@@ -368,7 +370,15 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                     p.text(a.center(), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), if b.hovered() || sel { color::ON_SELECTED } else { color::TEXT_MUTED });
                     if b.clicked() { act = Some(Do::Toggle(o.id.clone())); }
                 }
-                p.text(egui::pos2(x + 22.0, y), egui::Align2::CENTER_CENTER, icon(&o.components), FontId::new(size::ICON, icons_family()), if sel { color::ON_SELECTED } else if o.active { color::ICON } else { color::TEXT_DISABLED });
+                use super::prefab::Mark;
+                let pm = if molds && !born { super::prefab::mark(d, o) } else { Mark::None };
+                // Copia: o icone do molde em ACCENT_TEXT; arquivo sumido: corrente quebrada em WARNING (§1.4).
+                let (glyph, ink) = match pm {
+                    Mark::Copy => (ph::CUBE, color::ACCENT_TEXT),
+                    Mark::Broken => (ph::LINK_BREAK, color::WARNING),
+                    _ => (icon(&o.components), if o.active { color::ICON } else { color::TEXT_DISABLED }),
+                };
+                p.text(egui::pos2(x + 22.0, y), egui::Align2::CENTER_CENTER, glyph, FontId::new(size::ICON, icons_family()), if sel { color::ON_SELECTED } else { ink });
                 let at = egui::pos2(x + 33.0, y);
                 if let Some((id, t, started)) = &mut editing && *id == o.id {
                     let field = egui::Rect::from_min_max(egui::pos2(at.x - 4.0, rect.top() + 1.0), rect.right_bottom() - egui::vec2(2.0, 1.0));
@@ -392,7 +402,10 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 let tag = if born { 100.0 } else if o.active { 0.0 } else { 46.0 };
                 job.wrap = egui::text::TextWrapping::truncate_at_width((rect.right() - at.x - 6.0 - tag).max(20.0));
                 let g = ui.ctx().fonts_mut(|f| f.layout_job(job));
+                let gw = g.size().x;
                 p.galley(egui::pos2(at.x, y - g.size().y / 2.0), g, base);
+                if pm == Mark::Added { p.text(egui::pos2(at.x + gw + 6.0, y), egui::Align2::LEFT_CENTER, ph::PLUS, FontId::new(10.0, icons_family()), if sel { color::ON_SELECTED } else { color::ACCENT_TEXT }); }
+                let r = match pm { Mark::Added => r.on_hover_text(texts::hier::SO_NESTA_COPIA), Mark::Broken => r.on_hover_text(texts::hier::MOLDE_SUMIU), _ => r };
                 if !mark.is_empty() { p.text(rect.right_center() - egui::vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, mark, FontId::proportional(text::CAPTION), if sel { color::ON_SELECTED.gamma_multiply(0.8) } else { color::TEXT_MUTED }); }
 
                 if r.clicked() || r.secondary_clicked() { pick = Some(o.id.clone()); }
@@ -415,6 +428,9 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                     if item(ui, "Renomear", "F2") { editing = Some((o.id.clone(), o.id.clone(), false)); }
                     if item(ui, "Duplicar", "⌘D") { act = Some(Do::Duplicate); }
                     ui.add_enabled_ui(edit, |ui| ui.menu_button("Adicionar dentro", |ui| if let Some((b, c)) = choose(ui) { act = Some(Do::Inside(o.id.clone(), b, c)); }));
+                    // Molde em arquivo (U1): objeto comum vira copia; a raiz de uma copia pode se desligar.
+                    if o.prefab.is_some() { if item(ui, texts::hier::MENU_DESLIGAR_MOLDE.get(), "") { act = Some(Do::Unlink(o.id.clone())); } }
+                    else if forja_core::prefab::instance_of(&d.scene, &o.id).is_none() && o.active && item(ui, texts::hier::MENU_CRIAR_MOLDE.get(), "") { act = Some(Do::NewTemplate(o.id.clone())); }
                     if item(ui, if o.active { "Transformar em molde" } else { "Usar como objeto normal" }, "") { act = Some(Do::Template(!o.active)); }
                     if born { if ui.button(texts::ao_vivo::VER_MOLDE).clicked() { pick = o.id.split('#').next().map(Into::into); } }
                     else if ed.mode != Mode::Edit {
@@ -441,6 +457,8 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         Some(Do::Delete) => delete(ed),
         Some(Do::Template(on)) => if let Some(id) = ed.selected.clone() { ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { o.active = on; }); ed.commit(true); },
         Some(Do::Restart(id)) => ed.acts.push(Act::Restart(id)),
+        Some(Do::NewTemplate(id)) => super::prefab::create(ed, &id),
+        Some(Do::Unlink(id)) => super::prefab::unlink(ed, &id),
         Some(Do::Keep) => if let Some((id, [p, r, s])) = ed.live.pose.clone() {
             ed.edit(|x| if let Some(o) = x.objects.iter_mut().find(|o| o.id == id) { (o.position, o.rotation, o.scale) = (p, r, s); });
             ed.commit(true);

@@ -69,6 +69,25 @@ pub fn quiet(ui: &mut Ui) {
     w.inactive.weak_bg_fill = Color32::TRANSPARENT;
     for s in [&mut w.hovered, &mut w.active, &mut w.open] { (s.weak_bg_fill, s.bg_stroke) = (color::BG_HOVER, egui::Stroke::NONE); }
 }
+/// Rotulo de campo mudado numa copia de molde: TEXT_PRIMARY e mais forte (§1.5).
+fn name_strong(ui: &mut Ui, t: &str) -> egui::Response {
+    ui.allocate_ui_with_layout(egui::vec2(size::LABEL_W, size::CONTROL_SM), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_min_width(size::LABEL_W);
+        ui.add(egui::Label::new(RichText::new(t).size(text::SMALL).strong().color(color::TEXT_PRIMARY)).truncate().sense(egui::Sense::click()))
+    }).inner
+}
+/// Copia de molde do objeto que o inspetor mostra neste quadro (None fora de copia).
+fn copy_id() -> egui::Id { egui::Id::new("molde-atual") }
+fn copy_info(ui: &Ui) -> Option<std::sync::Arc<super::prefab::Info>> { ui.ctx().data(|d| d.get_temp(copy_id())) }
+/// Campo de componente de uma copia: se mudou, rotulo forte, barra, dica "era" e menu de aplicar e reverter.
+fn label_of(ui: &mut Ui, t: &str, owner: &str, name: &str) -> egui::Response {
+    let top = SCHEMA["properties"].get(owner).is_some();
+    if top && let Some(i) = copy_info(ui) && !i.added(owner) {
+        let ptr = format!("/components/{owner}/{name}");
+        if i.is_changed(&ptr) { let r = name_strong(ui, t); super::prefab::field(ui, &r, &i, &ptr); return r; }
+    }
+    self::name(ui, t)
+}
 /// Uma linha do inspetor: rotulo a esquerda, valor ocupando o resto.
 fn row<T>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> T) -> T {
     ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), size::FIELD_ROW), egui::Layout::left_to_right(egui::Align::Center), |ui| { ui.set_min_height(size::FIELD_ROW); add(ui) }).inner
@@ -130,6 +149,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
     for (name, v) in comps.iter_mut() {
         let (s, _) = resolve(&SCHEMA, &SCHEMA["properties"][name]);
         let mut ask = None;
+        let only_here = copy_info(ui).is_some_and(|i| i.added(name));
         folding(ui, name, glyph(name), title(name), |ui| {
             quiet(ui);
             ui.menu_button(icon(ph::DOTS_THREE).color(color::ICON), |ui| {
@@ -140,6 +160,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
                 ui.separator();
                 if ui.button("Remover componente").clicked() { gone = Some(name.clone()); }
             });
+            if only_here { crate::ds::widgets::chip(ui, crate::ds::texts::molde::SO_NESTA_COPIA.get(), crate::ds::widgets::Tone::Accent); }
         });
         if let Some(x) = ask { *v = x; changed = true; }
         unfold(ui, name, |ui| {
@@ -639,7 +660,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
             // Mesmo campo, sentido diferente: "collide" da junta (batem entre si) e da camera (nao atravessa).
             let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig" | "virtual_camera", "collide") => label("collide_camera"), ("virtual_camera", "blend") => label("blend_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), (o, _) if anim(o) => anim_label(name, kind(s)), _ => named(name, kind(s)) };
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
-            self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{}", crate::engine::dica(help)) });
+            label_of(ui, t, owner, name).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{}", crate::engine::dica(help)) });
             let on = v.get(name).is_some_and(|x| !x.is_null());
             if name == "map" { map_size(ui, v); return; }
             if name == "animation" { changed |= clips(ui, v, owner, f); return; }
@@ -1011,6 +1032,9 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     let pose = ed.live.pose.as_ref().filter(|p| p.0 == o.id).map(|p| p.1);
     let mut nudges = vec![];
     let (mut ch, mut rename) = (false, None);
+    // Copia de molde (U1): barra, campos mudados e pedidos de aplicar ou reverter. So recalcula quando algo muda.
+    let copy = if born { None } else { super::prefab::info(ui.ctx(), d, &o).map(std::sync::Arc::new) };
+    ui.ctx().data_mut(|m| if let Some(i) = &copy { m.insert_temp(copy_id(), i.clone()); } else { m.remove::<std::sync::Arc<super::prefab::Info>>(copy_id()); });
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| ui.add_enabled_ui(!born, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         row(ui, |ui| {
@@ -1029,17 +1053,20 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
             if r.changed() { v["tags"] = json!(t.split(',').map(str::trim).filter(|s| !s.is_empty()).collect::<Vec<_>>()); ch = true; }
             if r.has_focus() { ui.data_mut(|d| d.insert_temp(k, t)); } else { ui.data_mut(|d| d.remove::<String>(k)); }
         });
-        row(ui, |ui| {
+        // O molde escondido antigo (objeto inativo) nao vale dentro de uma copia de molde em arquivo.
+        if copy.is_none() { row(ui, |ui| {
             let tip = format!("Não aparece no jogo. Scripts criam cópias com create(\"{}\", x, y, z).", o.id);
             name(ui, "Molde").on_hover_text(&tip);
             let mut m = !o.active;
             if ui.add(Switch::new(&mut m, "Molde")).on_hover_text(tip).changed() { v["active"] = json!(!m); ch = true; }
-        });
+        }); }
         ui.add_space(space::S8);
+        if let Some(i) = &copy { super::prefab::bar(ui, i); }
         folding(ui, "transform", ph::ARROWS_OUT_CARDINAL, "Transformação", |_| {});
         unfold(ui, "transform", |ui| for (at, (k, n, s, def)) in [("position", "Posição", 0.05, [0.0; 3]), ("rotation", "Rotação", 1.0, [0.0; 3]), ("scale", "Escala", 0.02, [1.0; 3])].into_iter().enumerate() {
             row(ui, |ui| {
-                let tip = name(ui, n);
+                let ptr = format!("/{k}");
+                let tip = match &copy { Some(i) if i.is_changed(&ptr) => { let r = name_strong(ui, n); super::prefab::field(ui, &r, i, &ptr); r } _ => name(ui, n) };
                 let saved = v.get(k).cloned().unwrap_or(json!(def));
                 // Jogando, aparece o valor vivo. So o eixo mexido vai para a cena; os outros continuam com o jogo.
                 let now = pose.map_or(saved.clone(), |p| json!(p[at].map(|n| (n as f64 * 1e4).round() / 1e4)));
@@ -1059,6 +1086,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
         let comps = v["components"].as_object_mut().unwrap();
         ch |= components(ui, comps, &Files { files: &d.files, objects: &d.scene.objects, kids: &kids, root: &root, scene: &d.name, id: &o.id });
         if ui.ctx().data_mut(|m| m.remove_temp::<bool>(probe_click())).is_some() { nudges.push(Act::Probe(o.id.clone())); }
+        if let Some(i) = &copy { super::prefab::removed(ui, i, comps); }
         ui.painter().hline(ui.clip_rect().x_range(), ui.cursor().top(), egui::Stroke::new(1.0, color::BORDER_SUBTLE));
         ui.add_space(space::S12);
         if let Some((c, value)) = add_component(ui, comps) {
@@ -1074,6 +1102,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     }
     ed.acts.extend(nudges);
     if let Some(n) = rename && let Err(e) = rename_object(ed, &o.id, &n) { ed.say(Level::Error, e); }
+    if let Some(i) = &copy && let Some(a) = super::prefab::take_ask(ui.ctx()) { super::prefab::run(ed, &o.id, a, i); }
 }
 
 #[cfg(test)]

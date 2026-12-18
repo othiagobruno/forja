@@ -174,6 +174,27 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `hier.menu.adicionar_filho` | Add inside | |
 | `hier.soltar_raiz` | Drop here to take it out of the group | |
 | `hier.scripts` | Scripts | |
+| `hier.menu.criar_molde` | Create template |  |
+| `hier.menu.abrir_molde` | Open template |  |
+| `hier.menu.desligar_molde` | Unlink from template |  |
+| `hier.so_nesta_copia` | Only in this copy |  |
+| `hier.molde_sumiu` | The template file is gone. This copy stays as it is. |  |
+| `molde.titulo` | Template |  |
+| `molde.criado` | Template {nome} created. This object is now a copy. |  |
+| `molde.aplicado` | Template {nome} updated. Copies that did not change that field follow it. |  |
+| `molde.mostrar_arquivo` | Show file |  |
+| `molde.desligar` | Unlink from template |  |
+| `molde.mudancas_um` | 1 change in this copy |  |
+| `molde.mudancas_varios` | {n} changes in this copy |  |
+| `molde.reverter_tudo` | Revert all |  |
+| `molde.reverter` | Revert |  |
+| `molde.aplicar` | Apply to template |  |
+| `molde.aplicar_em` | Apply to {nome} |  |
+| `molde.campo_diferente` | Different from the template (was {valor}) |  |
+| `molde.reverter_campo` | Revert to template ({valor}) |  |
+| `molde.so_nesta_copia` | only in this copy |  |
+| `molde.componente_tirado` | {componente}: removed in this copy |  |
+| `molde.sumiu_barra` | The template file {nome} is gone. This copy stays as it is. |  |
 | `paleta.placeholder` | Search command, object, file or scene | |
 | `paleta.dica` | > commands   @ objects   # files | |
 | `paleta.vazio` | Nothing found for "{busca}" | |
