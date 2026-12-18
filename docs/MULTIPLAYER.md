@@ -91,8 +91,9 @@ in `scene_edit`.
 
 No room joined: no thread, no resource, no system runs (zero). In a room: one background thread for the socket, and
 per step one pass over the `net_sync` objects. Updates are sent only for objects that moved, at most `rate` per
-second each (15 by default), so a still scene sends one keep-alive per object per second. Numbers in
-`docs/BENCH.md` ("Multiplayer").
+second each (15 by default), so a still scene sends one keep-alive per object per second. With 8 players sending
+their character 20 times per second, each player uses 7.6 to 7.8 KB/s (sent plus received) and the network step costs
+0.02 ms. Numbers in `docs/BENCH.md` ("Navigation and multiplayer").
 
 ## Protocol (version 1)
 

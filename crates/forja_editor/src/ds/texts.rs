@@ -2607,6 +2607,14 @@ pub mod conserto {
     pub const TILEMAP_ALONE: Txt = Txt(["Ponha o outro componente em um objeto separado.", "Put the other component on a separate object."]);
     /// `conserto.tilemap_collider`
     pub const TILEMAP_COLLIDER: Txt = Txt(["Remova a Colisão; Blocos sólidos diz o que bloqueia.", "Remove Collision; Solid tiles says what blocks."]);
+    /// `conserto.net_value`
+    pub const NET_VALUE: Txt = Txt(["Use Por segundo de 1 a 60, Espera de 0 a 1 e até 16 Campos com letras, números e _.", "Use Per second from 1 to 60, Delay from 0 to 1 and up to 16 Fields with letters, digits and _."]);
+    /// `conserto.net_child`
+    pub const NET_CHILD: Txt = Txt(["Coloque Multijogador no objeto da raiz da cena; os filhos vão junto.", "Put Multiplayer on the object at the scene root; its children go with it."]);
+    /// `conserto.obstacle_collider`
+    pub const OBSTACLE_COLLIDER: Txt = Txt(["Adicione um colisor: é a forma que os agentes contornam.", "Add a collider: it is the shape agents go around."]);
+    /// `conserto.obstacle_value`
+    pub const OBSTACLE_VALUE: Txt = Txt(["Use 0 segundo ou mais.", "Use 0 seconds or more."]);
     /// `conserto.nav_value`
     pub const NAV_VALUE: Txt = Txt(["Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89.", "Use Speed, Body radius and Height greater than zero, and Max slope from 0 to 89."]);
     /// `conserto.nav_child`
@@ -3965,6 +3973,14 @@ pub mod problema {
     pub const TILEMAP_ALONE: Txt = Txt(["{objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D.", "{objeto} has a Tile map together with a 3D Shape, 2D Image or 3D Model."]);
     /// `problema.tilemap_collider`
     pub const TILEMAP_COLLIDER: Txt = Txt(["{objeto} já tem colisão no Mapa de blocos.", "{objeto} already gets collision from the Tile map."]);
+    /// `problema.net_value`
+    pub const NET_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Multijogador.", "{objeto} has an invalid value in Multiplayer."]);
+    /// `problema.net_child`
+    pub const NET_CHILD: Txt = Txt(["{objeto} é multijogador, mas está dentro de outro objeto e não é compartilhado.", "{objeto} is multiplayer, but it is inside another object and is not shared."]);
+    /// `problema.obstacle_collider`
+    pub const OBSTACLE_COLLIDER: Txt = Txt(["{objeto} é um obstáculo sem colisor.", "{objeto} is an obstacle with no collider."]);
+    /// `problema.obstacle_value`
+    pub const OBSTACLE_VALUE: Txt = Txt(["{objeto} tem Parado por negativo.", "{objeto} has a negative Still for."]);
     /// `problema.nav_value`
     pub const NAV_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Acha caminho.", "{objeto} has an invalid value in Pathfinder."]);
     /// `problema.nav_child`
@@ -5295,6 +5311,14 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.tilemap_alone", conserto::TILEMAP_ALONE),
     ("problema.tilemap_collider", problema::TILEMAP_COLLIDER),
     ("conserto.tilemap_collider", conserto::TILEMAP_COLLIDER),
+    ("problema.net_value", problema::NET_VALUE),
+    ("conserto.net_value", conserto::NET_VALUE),
+    ("problema.net_child", problema::NET_CHILD),
+    ("conserto.net_child", conserto::NET_CHILD),
+    ("problema.obstacle_collider", problema::OBSTACLE_COLLIDER),
+    ("conserto.obstacle_collider", conserto::OBSTACLE_COLLIDER),
+    ("problema.obstacle_value", problema::OBSTACLE_VALUE),
+    ("conserto.obstacle_value", conserto::OBSTACLE_VALUE),
     ("problema.nav_value", problema::NAV_VALUE),
     ("conserto.nav_value", conserto::NAV_VALUE),
     ("problema.nav_child", problema::NAV_CHILD),

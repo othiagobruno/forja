@@ -565,7 +565,7 @@ pub struct NavAgent {
     pub turn: bool,
     /// Steps aside from other agents and from bodies that move (player, car, crate) instead of walking into them
     pub avoid: bool,
-    /// When two agents meet, the bigger one keeps its way and the other steps aside more (0 to 100)
+    /// When two agents meet, the bigger one keeps its way and the other steps aside more (0 up to 100)
     pub priority: f32,
 }
 impl Default for NavAgent {

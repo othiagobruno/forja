@@ -721,6 +721,14 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.tilemap_alone` | Put the other component on a separate object. | |
 | `problema.tilemap_collider` | {objeto} already gets collision from the Tile map. | |
 | `conserto.tilemap_collider` | Remove Collision; Solid tiles says what blocks. | |
+| `problema.net_value` | {objeto} has an invalid value in Multiplayer. | |
+| `conserto.net_value` | Use Per second from 1 to 60, Delay from 0 to 1 and up to 16 Fields with letters, digits and _. | |
+| `problema.net_child` | {objeto} is multiplayer, but it is inside another object and is not shared. | |
+| `conserto.net_child` | Put Multiplayer on the object at the scene root; its children go with it. | |
+| `problema.obstacle_collider` | {objeto} is an obstacle with no collider. | |
+| `conserto.obstacle_collider` | Add a collider: it is the shape agents go around. | |
+| `problema.obstacle_value` | {objeto} has a negative Still for. | |
+| `conserto.obstacle_value` | Use 0 seconds or more. | |
 | `problema.nav_value` | {objeto} has an invalid value in Pathfinder. | |
 | `conserto.nav_value` | Use Speed, Body radius and Height greater than zero, and Max slope from 0 to 89. | |
 | `problema.nav_child` | {objeto} uses Pathfinder, but it is inside another object and won't move. | |

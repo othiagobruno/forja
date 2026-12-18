@@ -30,6 +30,7 @@ fn det(a: Vec2, b: Vec2) -> f32 { a.x * b.y - a.y * b.x }
 
 /// New velocity for an agent at `pos` with `vel` now, that wants `want`, cannot pass `top` and looks `horizon`
 /// seconds ahead. `dt` is the step: someone already touching is pushed out within it.
+#[allow(clippy::too_many_arguments)]
 pub fn velocity(pos: Vec2, vel: Vec2, radius: f32, want: Vec2, top: f32, horizon: f32, dt: f32, near: &[Near]) -> Vec2 {
     if near.is_empty() { return want; }
     let want = Vec2::from_angle(-KEEP_RIGHT).rotate(want);

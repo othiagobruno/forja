@@ -607,6 +607,41 @@ What changed:
 Not measured: phone. The photos from the suite and from `run` came out black or were not saved: the Mac screen was asleep.
 Agents do not yet avoid each other.
 
+## Navigation and multiplayer (U8, 18/12/2026, Dev Senior)
+Release, no window, base `fe991d4` (main) vs the U8 commit on top of it. Instructions retired are the steady measure;
+the Mac had a load of 24 to 27 (other builds), so times are noisy. Medians of interleaved rounds.
+
+**Nothing new costs anything when it is not used** (`test_scenes/basic`, no agents and no room, 600 frames, 6 rounds):
+5.559 → 5.591 billion instructions (+0.6%, inside the noise: 4.80–5.85 vs 5.44–5.83). With no room there is no thread
+and no system; with no agent walking, the avoidance does not even list who is near.
+
+| Scene | | arrived | closest two agents | mean `nav_ms` | worst step | instructions |
+|---|---|---|---|---|---|---|
+| `test_scenes/network` corridor: 50 agents, 25 each way, 20 m x 6 m | before (no avoidance) | 50 in 12 s | **0.00 m (on top of each other)** | 0.09 ms | 1.88 ms | 29.0 bn |
+| | after | 50 in 18.5 s | **0.62 m** (bodies 0.70 m) | 0.19 ms | 1.88 ms | 29.7 bn (+2.7%) |
+| `test_scenes/terrain` walk: 20 agents on relief, 90 s | before | 20 of 20 | | 0.60 ms | | 41.9 bn |
+| | after | 20 of 20 | | 0.66 ms | | 42.9 bn (+2.5%) |
+
+The 50 agents take longer because they now walk around each other instead of through; none stands still for 2 s
+(test `fifty_cross_a_corridor`, 10 cm in any 2 s until it arrives) and none goes into a wall. Goal of the criteria:
+50 agents under 1 ms per frame; measured 0.19 ms (0.11 ms in the test without load).
+
+**Multiplayer** (`crates/forja_runtime/tests/multiplayer.rs`, example room server on this Mac):
+
+| | round trip | drawn behind | lost | data per player | network step |
+|---|---|---|---|---|---|
+| 2 games, 150 ms added each way, 2% of position updates lost | 317 ms | ~200 ms (+ one update) | 5 | 2.5 KB/s | |
+| 8 players (1 game + 7 bots), each sending its character 20 times per second | 17 ms | | 0 | **7.6–7.8 KB/s** (goal < 10) | 0.02 ms |
+
+Before the rounding fix the 8 players used 14.3 KB/s: numbers went out as `0.47900000214576721`. Now positions go in
+centimeters and rotations with 3 digits, and the server sends the others' updates together every 50 ms.
+
+On the other player's screen, its character moves at the speed it walks (2.0 m/s on average) with no jump above
+1.6x and no stop below 0.4x in 180 steps, with the bad network on. Room values (a counter both add to) end equal on
+both; a script field (`hp`) reaches the other one even when position updates are lost.
+
+Not measured: phone, and the editor window (with Thaís). Captures of `run` were not saved: the Mac screen was asleep.
+
 ## `forja run` memory: 16/12 vs 17/12 (Thaís)
 Rodrigo's request: Yasmin's `make lightweight` gave 112 MB for `forja run` (16/12: 101 MB). Comparison of 581d500 (the 16/12 measurement) with 2ea4c14
 (main on 17/12), on clean copies (`git archive`), with the same project (the 16/12 `projects/ilha`), interleaved rounds and the Mac at load

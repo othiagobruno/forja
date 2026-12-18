@@ -467,11 +467,9 @@ fn step(world: &mut World) {
                     r.lag += (late - r.lag) * if late > r.lag { 0.2 } else { 0.02 };
                 }
                 let extra = &o[8];
-                if let Some(mut s) = world.get_mut::<Synced>(e) {
-                    if s.buf.back().is_none_or(|b| b.t <= snap.t) {
-                        if s.buf.len() >= KEPT { s.buf.pop_front(); }
-                        s.buf.push_back(snap);
-                    }
+                if let Some(mut s) = world.get_mut::<Synced>(e) && s.buf.back().is_none_or(|b| b.t <= snap.t) {
+                    if s.buf.len() >= KEPT { s.buf.pop_front(); }
+                    s.buf.push_back(snap);
                 }
                 if let Some(m) = extra["f"].as_object() { fields_in.push((nid.into(), m.clone())); }
                 if let Some(a) = extra["a"].as_str() && let Some(mut x) = world.get_mut::<anim::Anim>(e) { x.play(a, 0.2, extra["o"] == true); }
