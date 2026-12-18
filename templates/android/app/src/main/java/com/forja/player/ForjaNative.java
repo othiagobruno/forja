@@ -92,13 +92,13 @@ public final class ForjaNative {
                 case "push.ask": return pushAsk(a, id);
                 case "push.opened": return pushOpened(a);
                 // Precisam do SDK e da conta do servico (docs/SERVICOS_MOBILE.md): ainda nao estao no app.
-                case "ad.load": case "ad.show": case "ad.hide": return err("sem_sdk: anuncios precisam do AdMob ligado no forja.json (services.admob)");
-                case "iap.products": case "iap.buy": case "iap.restore": case "iap.owned": return err("sem_sdk: compras precisam da Google Play Billing e do app na Play");
-                case "analytics.event": case "crash.log": case "crash.key": case "remote.fetch": return err("sem_sdk: precisa do Firebase ligado no forja.json (services.firebase)");
-                case "login.start": case "login.out": return err("sem_sdk: login precisa do Firebase Auth");
-                case "consent.ask": return err("sem_sdk: consentimento precisa do UMP do AdMob");
-                case "review.ask": return err("sem_sdk: pedir avaliacao precisa da biblioteca Play Review");
-                default: return err("este app nao tem o servico '" + name + "'");
+                case "ad.load": case "ad.show": case "ad.hide": return err("sem_sdk: Ads need AdMob turned on in forja.json (services.admob)");
+                case "iap.products": case "iap.buy": case "iap.restore": case "iap.owned": return err("sem_sdk: Purchases need Google Play Billing and the app on Google Play");
+                case "analytics.event": case "crash.log": case "crash.key": case "remote.fetch": return err("sem_sdk: Needs Firebase turned on in forja.json (services.firebase)");
+                case "login.start": case "login.out": return err("sem_sdk: Sign-in needs Firebase Auth");
+                case "consent.ask": return err("sem_sdk: Consent needs the AdMob UMP library");
+                case "review.ask": return err("sem_sdk: Asking for a rating needs the Play Review library");
+                default: return err("This app does not have the '" + name + "' service");
             }
         } catch (Throwable e) {
             return err(e.toString());
@@ -244,7 +244,7 @@ public final class ForjaNative {
 
     private static String notifySchedule(Activity a, JSONObject in) throws Exception {
         AlarmManager am = (AlarmManager) a.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return err("sem AlarmManager");
+        if (am == null) return err("This device has no AlarmManager, so notifications cannot be scheduled");
         int id = in.optInt("id", (int) (System.currentTimeMillis() & 0x7fffffff));
         Intent i = new Intent(a, ForjaAlarm.class);
         i.putExtra("id", id);
@@ -307,7 +307,7 @@ public final class ForjaNative {
         } else {
             v = (Vibrator) a.getSystemService(Context.VIBRATOR_SERVICE);
         }
-        if (v == null || !v.hasVibrator()) return err("este aparelho nao vibra");
+        if (v == null || !v.hasVibrator()) return err("This device cannot vibrate");
         long ms = Math.max(5, Math.min(1000, in.optLong("ms", 35)));
         double s = Math.max(0, Math.min(1, in.optDouble("strength", 0.6)));
         int amp = v.hasAmplitudeControl() ? (int) Math.max(1, Math.round(s * 255)) : VibrationEffect.DEFAULT_AMPLITUDE;
@@ -351,7 +351,7 @@ public final class ForjaNative {
             cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + album(a));
             cv.put(MediaStore.Images.Media.IS_PENDING, 1);
             Uri uri = r.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
-            if (uri == null) return err("a galeria nao aceitou a imagem");
+            if (uri == null) return err("The gallery did not accept the image. Check the storage permission and try again");
             try (OutputStream o = r.openOutputStream(uri)) { o.write(bytes); }
             cv.clear();
             cv.put(MediaStore.Images.Media.IS_PENDING, 0);
@@ -364,7 +364,7 @@ public final class ForjaNative {
             return err("permission");
         }
         File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), album(a));
-        if (!dir.isDirectory() && !dir.mkdirs()) return err("nao deu para criar a pasta da galeria");
+        if (!dir.isDirectory() && !dir.mkdirs()) return err("Could not create the gallery folder. Check the free space and try again");
         File out = new File(dir, file);
         try (OutputStream o = new FileOutputStream(out)) { o.write(bytes); }
         MediaScannerConnection.scanFile(a, new String[]{out.getAbsolutePath()}, new String[]{mime(path)}, null);
@@ -378,7 +378,7 @@ public final class ForjaNative {
         if (in.has("path")) {
             // A imagem vai por uma copia no cache, entregue pelo FileProvider do manifesto (sem permissao).
             File dir = new File(a.getCacheDir(), "forja_share");
-            if (!dir.isDirectory() && !dir.mkdirs()) return err("nao deu para preparar a imagem");
+            if (!dir.isDirectory() && !dir.mkdirs()) return err("Could not prepare the image. Check the free space and try again");
             File f = new File(dir, in.optString("name", "imagem") + ext(in.getString("path")));
             try (OutputStream o = new FileOutputStream(f)) { o.write(image(a, in)); }
             Uri u = FileProvider.getUriForFile(a, a.getPackageName() + ".forja.files", f);
@@ -397,10 +397,10 @@ public final class ForjaNative {
     private static synchronized String tiltOn(Activity a) {
         if (tilt != null) return ok();
         SensorManager sm = (SensorManager) a.getSystemService(Context.SENSOR_SERVICE);
-        if (sm == null) return err("sem sensores");
+        if (sm == null) return err("This device has no sensors");
         Sensor s = sm.getDefaultSensor(Sensor.TYPE_GRAVITY);
         if (s == null) s = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-        if (s == null) return err("este aparelho nao tem sensor de inclinacao");
+        if (s == null) return err("This device has no tilt sensor");
         final int rot = a.getWindowManager().getDefaultDisplay().getRotation();
         tilt = new SensorEventListener() {
             @Override public void onSensorChanged(SensorEvent e) {

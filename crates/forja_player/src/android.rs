@@ -9,7 +9,7 @@ use jni::{JNIEnv, JavaVM, objects::{JClass, JObject, JString, JValue}, sys::{jfl
 /// Pedido ao Java; None = a resposta vem depois por onResult.
 pub fn call(id: i64, name: &str, json: &str) -> Option<String> {
     let err = |e: String| Some(serde_json::json!({"ok": false, "error": e}).to_string());
-    let Some(app) = bevy::android::ANDROID_APP.get() else { return err("o app ainda nao abriu".into()) };
+    let Some(app) = bevy::android::ANDROID_APP.get() else { return err("The app has not finished opening yet. Try again in a moment".into()) };
     // SAFETY: o ponteiro da JavaVM vem do proprio Android e vale enquanto o app vive.
     let vm = match unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) } { Ok(v) => v, Err(e) => return err(e.to_string()) };
     let mut env = match vm.attach_current_thread_permanently() { Ok(e) => e, Err(e) => return err(e.to_string()) };
