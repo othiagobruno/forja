@@ -5,8 +5,8 @@ the Unity comparison are also from 16/12/2026, further down.
 
 ## How to measure
 ```sh
-# Editor (opens a copy of `testes/basico`; the window must not be in use by another test)
-FORJA_EDITOR_SUITE=bench FORJA_EDITOR_TEST=/tmp/saida target/debug/forja_editor testes/basico
+# Editor (opens a copy of `test_scenes/basic`; the window must not be in use by another test)
+FORJA_EDITOR_SUITE=bench FORJA_EDITOR_TEST=/tmp/saida target/debug/forja_editor test_scenes/basic
 # each measurement comes out as "MEDIDA {...}" and in /tmp/saida/manifest.json (bench field)
 # Runtime with no window, stress scene
 target/debug/forja bench            # 1500 objects, 600 bodies, 300 scripts, 600 frames
@@ -27,8 +27,8 @@ target/debug/forja -p <copy> build android
 |---|---|---|---|
 | Open the app with the project | < 1 s | 494 ms (265–655) | within |
 | Reopen project | < 1 s | 10 ms (9–40) | within |
-| Enter Play mode (`testes/basico`) | < 150 ms | 20 ms (5–121) | within |
-| Stop and go back to editing (`testes/basico`) | < 100 ms | 8 ms (3–26) | within |
+| Enter Play mode (`test_scenes/basic`) | < 150 ms | 20 ms (5–121) | within |
+| Stop and go back to editing (`test_scenes/basic`) | < 100 ms | 8 ms (3–26) | within |
 | Change a value in the inspector while the game runs | next frame | blocked ("Stop the game to edit") | missing |
 | Save script → effect in the running game | < 100 ms | does not happen (5 of 5: nothing in 3 s) | missing |
 | AI change (MCP) → visible in the editor | < 100 ms | 316 ms (12–327) | over (3x) |
@@ -46,7 +46,7 @@ target/debug/forja -p <copy> build android
 | iOS app | < 70 s | ~67 s (Mateus's measurement, not redone) | within |
 
 ## What stands out
-1. **Idle CPU at 164%.** The editor open on `testes/basico`, with nobody touching it, uses more than one and a half cores. I checked from the outside with `ps` on a normal editor, no test: 15.6 s of CPU in 10 s. The target is < 2%, and this drains the laptop battery all the time. It is the first thing to look into: something repaints or works nonstop, even with `desktop_app`.
+1. **Idle CPU at 164%.** The editor open on `test_scenes/basic`, with nobody touching it, uses more than one and a half cores. I checked from the outside with `ps` on a normal editor, no test: 15.6 s of CPU in 10 s. The target is < 2%, and this drains the laptop battery all the time. It is the first thing to look into: something repaints or works nonstop, even with `desktop_app`.
 2. **The AI takes about 316 ms to show up.** The idle editor wakes every 300 ms (`request_repaint_after`) and only reads the disk once 330 ms have passed. The value is stuck to that pace; the watcher with `notify` and the hub fix it.
 3. **Nothing gets in while the game runs.** Neither the saved script nor the AI change reaches the game: `poll()` stops outside Edit mode. This is exactly what the hub and the live runtime will change.
 4. **p95 frame of 10 to 12 ms with 1500 objects,** above the 8 ms. The mean passes, but spikes show up (max 71 ms with no window).
@@ -78,12 +78,12 @@ driven by files), 5 times each, median.
 | Save script → effect, while editing | - | (the script only runs in Play) | 1.8 s of recompiling (1.7–2.1) | Forja |
 | Save script → effect, with the game running | does not happen | 51 ms, without restarting the game | 1.9 s, recompiles and reloads | Forja, ~37x |
 | AI change (MCP) → editor / running game | 316 ms / does not happen | 5 ms / 5 ms | no native equivalent | Forja |
-| Swap image → updated (`testes/basico`) | 264 ms | 62 ms | not measured | - |
+| Swap image → updated (`test_scenes/basic`) | 264 ms | 62 ms | not measured | - |
 | Idle editor, CPU | 164% | 204% (179–252); after `6bc4b0c`: **~1% (0.0–2.2)** | 1.9% | tie (see below) |
 | Game with 1500 objects, mean / p95 frame | 7.6 / 10.3 ms (131 fps) | 7.1 / 9.8 ms (141 fps)² | 3.3 / 3.6 ms (304 fps) | Unity, ~2x |
 | Editor with 1500 objects, mean / p95 frame | 7.9 / 11.9 ms | 6.9 / 8.3 ms (144 fps)² | not measured (Scene view) | - |
 | `forja bench` with no window, mean / p95 | 7.55 / 11.44 ms | 5.5 / 6.3 ms (scripts 1.4, physics 2.0) | - | - |
-| APK, first time | 91 s (`testes/basico`) | 68 s (`testes/basico`) | 57 s (stress, 118 MB) | Unity, slightly |
+| APK, first time | 91 s (`test_scenes/basic`) | 68 s (`test_scenes/basic`) | 57 s (stress, 118 MB) | Unity, slightly |
 | APK again, no change | 12 s | 12 s | 1.7 s | Unity, ~7x |
 | APK after changing a script | - | 7–8 s³ | 20.7 s (28 s for the whole process) | Forja, ~3x |
 
@@ -96,7 +96,7 @@ driven by files), 5 times each, median.
 **Conditions that favor one side or the other**
 - Forja was on the dev profile (`opt-level` 1). Unity is an engine compiled in release. For the 1500-object frame,
   part of the gap is that; Forja's release build needs to be measured before drawing conclusions.
-- Forja's APK is from `testes/basico` (a small scene); Unity's is from the stress scene. APK time barely depends on the scene
+- Forja's APK is from `test_scenes/basic` (a small scene); Unity's is from the stress scene. APK time barely depends on the scene
   in either (it is compiling and packaging), but it is not the same scene.
 - Unity has domain reload on (the default). With it off, Unity's Play drops a lot, but then static state is not
   reset; we measured the default, which is what people use.
@@ -138,7 +138,7 @@ freed memory. Measured **without opening a window**, release profile, alternatin
 | What | With the relaunch | Without the relaunch | Difference |
 |---|---|---|---|
 | Editor, from launch to the start of `main` (40 rounds) | 11.8 ms (10.5–14.1) | 7.0 ms (6.2–8.1) | **+4.8 ms** |
-| `forja_player`, `testes/basico` loaded and 1 frame, no graphics card (20 rounds) | 48.3 ms | 40.5 ms (option set to 0) | **+7.8 ms** |
+| `forja_player`, `test_scenes/basic` loaded and 1 frame, no graphics card (20 rounds) | 48.3 ms | 40.5 ms (option set to 0) | **+7.8 ms** |
 
 Agreed limit: 50 ms. **Missing:** "Open the app with the project" with `FORJA_BENCH_LAUNCH_MS`, with and without the option.
 That measurement opens a window and needs the Mac to be free.
@@ -160,7 +160,7 @@ at normal priority. Unity: numbers from 16/12 (section above), not measured agai
 | Editor with 1500 objects, mean / p95 frame | 6.9 / 8.3 ms | 7.1 / 9.2 ms (144 Hz) | — |
 | Game with 1500 objects in the editor, mean / p95 | 7.1 / 9.8 ms | 6.9 / 7.4 ms (144 Hz) | 3.3 / 3.6 ms |
 | `forja bench` with no window, mean / p95 (3 rounds) | 5.5 / 6.3 ms | **2.3 / 3.3 ms** (scripts 0.5, physics 0.75) | — |
-| APK, first time (fresh copy of `testes/basico`) | 68 s | 68.5 s | 57 s |
+| APK, first time (fresh copy of `test_scenes/basic`) | 68 s | 68.5 s | 57 s |
 | APK again, no change | 12 s | **5.1 s** | 1.7 s |
 | APK after changing a script | 7–8 s | **5.0 s** | 20.7 s |
 
@@ -221,7 +221,7 @@ rebuilds the table. It needs the editor window free in front and nobody compilin
 
 ## Path network and crowd (17/12/2026)
 
-`testes/caminhos`, release build on a Mac, no window, 1800 frames (the crowd: median of 5
+`test_scenes/paths`, release build on a Mac, no window, 1800 frames (the crowd: median of 5
 rounds for before and after, of 3 in the table; the scenery: of 3; the big map: 1 round, with 79 ms on the frame where the scene opens).
 
 | Scene | Frame p50 | p95 |
@@ -232,7 +232,7 @@ rounds for before and after, of 3 in the table; the scenery: of 3; the big map: 
 
 Right of way where the street crosses the sidewalk did not change the cost (0.91 ms before and after) and took contacts between vehicle and
 person from 29 (seed 1) to 0 (10 seeds), over 60 s. To check the contacts:
-`forja -p testes/caminhos run "$(cat testes/caminhos/prova.json)"`. Not measured on a phone.
+`forja -p test_scenes/paths run "$(cat test_scenes/paths/proof.json)"`. Not measured on a phone.
 
 Turns that do not cut the sidewalk and the same result on every build (60 vehicles and 100 people, median of 12 interleaved
 rounds, load 14 to 18): p50 2.10 → 2.10 ms, p95 3.79 → 3.81 ms, 35.8 → 35.3 billion instructions. Over 100
@@ -240,7 +240,7 @@ seeds, 0 contacts; the smallest distance was 0.37 m. Before, 5 of 60 seeds had a
 
 ## Configurable vehicle and joints (T7)
 
-Mac, release, no window, 1800 frames, `testes/veiculo` scene `muitos` (40 vehicles with 4 spinning wheels), median of 15
+Mac, release, no window, 1800 frames, `test_scenes/vehicle` scene `many` (40 vehicles with 4 spinning wheels), median of 15
 interleaved rounds. "Vehicle only" is the previous version plus this piece; "after" is that day's main:
 
 | | p50 | p95 | physics per frame | instructions for the whole round |
@@ -256,7 +256,7 @@ A model part as an object (`model_part`) only does work when the model arrives; 
 
 ## Sound (T9)
 
-Mac, release, no window, `testes/som`, 30 s of game, 3 alternating rounds. In the game, mixing runs on the sound thread, not in the
+Mac, release, no window, `test_scenes/sound`, 30 s of game, 3 alternating rounds. In the game, mixing runs on the sound thread, not in the
 frame; here `run` measures it in `audio.mix_ms_total`.
 
 | | mixing in 30 s | per 60 fps frame | process memory |
@@ -274,7 +274,7 @@ tracks, every one already played); fully decoded it would be 32 MB. On the Mac's
 
 `forja bench midia` generates a project with **80 .glb models, 900 textures and 250 sounds**, copied from the real files
 in the repository: Codex textures from the material library resized to 256 px (half), 512 (30%), 1024 (15%) and
-2048 (5%), ElevenLabs sounds from `testes/basico`, and the models from `testes/materiais` and the runtime tests. That is
+2048 (5%), ElevenLabs sounds from `test_scenes/basic`, and the models from `test_scenes/materials` and the runtime tests. That is
 609 MB of media in three neutral scenes, and each scene uses its own share of the textures and sounds, so the whole project
 is counted:
 
@@ -296,7 +296,7 @@ pequena 3.5 / 4.9 ms, media 4.2 / 5.4 ms, cheia 5.2 / 7.5 ms (p50 / p95):
 
 | Scene | Load | Frame p50 | Frame p95 | Memory |
 |---|---|---|---|---|
-| `testes/basico` (base) | 310 ms | 2.43 ms | 7.25 ms | 585 MB |
+| `test_scenes/basic` (base) | 310 ms | 2.43 ms | 7.25 ms | 585 MB |
 | pequena | 472 ms | 1.56 ms | 5.77 ms | 782 MB |
 | media | 751 ms | 1.80 ms | 5.03 ms | 1182 MB |
 | cheia | 1090 ms | 2.37 ms | 5.99 ms | 1635 MB |
@@ -368,7 +368,7 @@ the Mac was busier in the second round, and it is not an ASTC cost. In ASTC, the
 texture.
 
 ## Screens idle and scrolling (piece 1, 17/12/2026, André)
-Scene `testes/telas` (window with tabs, a list of 80 items with a template, a field, pause), 600 frames without drawing,
+Scene `test_scenes/screens` (window with tabs, a list of 80 items with a template, a field, pause), 600 frames without drawing,
 release, 5 interleaved rounds before (2a51e2b) and after (f6269fd), median. "Update" is the phase where the screen
 systems run; "post" is Bevy's layout.
 
@@ -459,7 +459,7 @@ spin (a light script) and have no physics. Full tables: `/tmp/thais-p20-antes/ta
 André's fixes after this test (17/12):
 - Occlusion off by default, on high quality too. It only turns on with `settings.occlusion: true` in a scene that proves a gain.
 - Loading only asks for the files of what is born with the scene (what is always there and the nearby regions, `region::first`).
-  Each region asks for its own on entering, and they leave memory when it leaves. In the city in `testes/regioes` (one
+  Each region asks for its own on entering, and they leave memory when it leaves. In the city in `test_scenes/regions` (one
   texture per row), images in memory were 39 → 39 → 39 (start, peak, end). Now they are
   20 → 39 → 31, and the test `regioes_nascem_e_saem_pelo_caminho` checks this.
 - On the first frame, the newly created camera was still at zero. That loaded the middle of the map and released the start
@@ -470,7 +470,7 @@ André's fixes after this test (17/12):
   in 11 to 14 ms. Saving with 75% of the scene outside the engine writes all 8100 boxes, checked on disk.
 
 ## Camera on screen (`camera_view`, 17/12/2026, Renan)
-Main at `2ecb74e`, release build, `scripts/camera-view-bench.sh` (`testes/luz`, with shadows and 8 torches, drawing
+Main at `2ecb74e`, release build, `scripts/camera-view-bench.sh` (`test_scenes/light`, with shadows and 8 torches, drawing
 every frame at 1280x720, no window, 600 frames). The camera_view sits on an object 40 m up, looking down,
 round and orthographic, with a 256 px image. 9 interleaved rounds. Each round is compared with the base of the
 same round. Busy Mac (load ~16, with 2 compilations in the queue the whole time), so the range is wide.
@@ -488,7 +488,7 @@ same round. Busy Mac (load ~16, with 2 compilations in the queue the whole time)
 - Not measured: phone, the editor window and a free Mac.
 
 ## 30 animated characters in `forja run` (piece 31, 17/12/2026, Heitor)
-Main at `fd1b282`, release build, `scripts/bench-animation.sh` (`testes/animacao`, drawing every frame at 1920x1080,
+Main at `fd1b282`, release build, `scripts/bench-animation.sh` (`test_scenes/animation`, drawing every frame at 1920x1080,
 no window and no vsync, 600 frames, with shadow). 30 figures with a 16-bone skeleton and skin (2 different
 bodies, animations from another file retargeted to the body). 18 walk in circles moved by the script, 12 stand still,
 and all switch animation sets every 2.5 s (0.2 s blend). 5 interleaved rounds, median. Busy Mac
@@ -496,9 +496,9 @@ and all switch animation sets every 2.5 s (0.2 s blend). 5 interleaved rounds, m
 
 | Scene | animated models | mean frame (range) | p50 | p95 | skeleton | IK | scripts | memory |
 |---|---|---|---|---|---|---|---|---|
-| `trinta_vazio` (only ground, light and camera) | 0 | 1.45 ms (1.42–1.56) | 1.37 | 1.81 | - | - | 0.04 | 191 MB |
-| `trinta` | 30 | **1.85 ms** (1.73–2.40) | 1.79 | 2.24 | 0.15 | - | 0.12 | 205 MB |
-| `trinta_ik` (IK on both feet of every figure) | 30 | 1.91 ms (1.87–2.87) | 1.85 | 2.23 | 0.15 | 0.04 | 0.13 | 205 MB |
+| `thirty_empty` (only ground, light and camera) | 0 | 1.45 ms (1.42–1.56) | 1.37 | 1.81 | - | - | 0.04 | 191 MB |
+| `thirty` | 30 | **1.85 ms** (1.73–2.40) | 1.79 | 2.24 | 0.15 | - | 0.12 | 205 MB |
+| `thirty_ik` (IK on both feet of every figure) | 30 | 1.91 ms (1.87–2.87) | 1.85 | 2.23 | 0.15 | 0.04 | 0.13 | 205 MB |
 
 - **60 fps target (16.7 ms) met with plenty of room:** 30 characters cost +0.40 ms per frame and +14 MB. The worst p95
   (2.24 ms) is ~13% of the budget.
@@ -515,15 +515,15 @@ and all switch animation sets every 2.5 s (0.2 s blend). 5 interleaved rounds, m
 ## Project shader with shadow and image, physical sky (phase 2 items 28 and 29, 17/12/2026, Júlio)
 `forja run` drawing every frame (photo on the last one), **release** (`FORJA_PLAYER=target/release/forja_player`), high,
 1280x720, 300 frames, 5 interleaved rounds (each round goes through the 5 scenes), Mac at load ~11 (other builds).
-How to repeat: `python3 testes/shader/medir_release.py 5` (build `forja_player` in release through the queue first).
+How to repeat: `python3 test_scenes/shader/measure_release.py 5` (build `forja_player` in release through the queue first).
 
 | Scene | p50 (range) | p50 median | p95 median |
 |---|---|---|---|
-| `testes/shader` `muitos_sem`: 200 objects, regular material | 1.84 to 2.99 ms | 2.16 ms | 3.03 ms |
-| `muitos`: the same with 4 project shaders, with sun shadow | 1.30 to 3.14 ms | 2.24 ms | 3.13 ms |
-| `muitos_tex`: the same with `textured` (512x512 image and shadow) | 1.19 to 3.17 ms | 2.22 ms | 2.84 ms |
-| `testes/luz` `main`: gradient sky | 7.32 to 9.48 ms | 7.95 ms | 9.90 ms |
-| `testes/luz` `atmosfera`: physical sky | 7.82 to 8.85 ms | 8.23 ms | 9.58 ms |
+| `test_scenes/shader` `many_without`: 200 objects, regular material | 1.84 to 2.99 ms | 2.16 ms | 3.03 ms |
+| `many`: the same with 4 project shaders, with sun shadow | 1.30 to 3.14 ms | 2.24 ms | 3.13 ms |
+| `many_tex`: the same with `textured` (512x512 image and shadow) | 1.19 to 3.17 ms | 2.22 ms | 2.84 ms |
+| `test_scenes/light` `main`: gradient sky | 7.32 to 9.48 ms | 7.95 ms | 9.90 ms |
+| `test_scenes/light` `atmosphere`: physical sky | 7.82 to 8.85 ms | 8.23 ms | 9.58 ms |
 
 Within the noise in both cases. Details in docs/EFFECTS.md (items 28 and 29).
 
@@ -533,17 +533,17 @@ Optional feature: only those who mark objects `static` and a `baked` light pay f
 Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s.
 `forja run` in release, 600 frames, 3 alternating rounds:
 
-| Scene `testes/luz_fixa` (257 static blocks, baked sun) | p50 | p95 | Meshes | Shadows drawn | Memory |
+| Scene `test_scenes/baked_light` (257 static blocks, baked sun) | p50 | p95 | Meshes | Shadows drawn | Memory |
 |---|---|---|---|---|---|
 | Real-time light (no `lightmaps/`) | 1.5 to 2.9 ms | 2.4 to 3.4 ms | 102 | 24 | 173 MB |
-| Baked light (3 MB in `lightmaps/bairro/`) | 2.6 to 3.2 ms | 3.3 to 3.9 ms | 102 | 0 | 185 MB |
+| Baked light (3 MB in `lightmaps/neighborhood/`) | 2.6 to 3.2 ms | 3.3 to 3.9 ms | 102 | 0 | 185 MB |
 
 On the Mac it costs ~0.5 ms of CPU in preparation; the expected gain is on the phone GPU, still unproven on a device. Per `FORJA_PERF`, the difference is render prep (`r_preparar` 0.92 -> 1.41 ms). Status: done, optional;
 device test missing.
 
 ## AI painting 2D tiles through MCP (F25, phase 2 item 25, 17/12/2026, Caio)
 Test `api::tests::mcp_paints_tiles_and_editor_follows` (`cargo test -p forja_cli --bin forja mcp_paints -- --nocapture`),
-on the neutral scene `testes/blocos`, test profile (optimized with debug info). Each request is a `scene_edit` with `paint`:
+on the neutral scene `test_scenes/tilemap`, test profile (optimized with debug info). Each request is a `scene_edit` with `paint`:
 it writes the scene and the history, sends the change over the local network to the open editor's hub, and the editor applies it to its copy.
 The clock covers all of that. 5 rounds, median (range). Busy Mac, with other compilations in the queue.
 
@@ -564,24 +564,24 @@ The clock covers all of that. 5 rounds, median (range). Busy Mac, with other com
 - **Not measured:** drawing in the editor window (the frame after the change arrives) and the phone.
 
 ## Enemies on terrain (piece 32, 17/12/2026, Dev Senior)
-`testes/terreno`, scenes `andar` (400 x 400 m relief with cliffs; 20 kinematic `nav_agent` agents following a target
-that moves, each 108–235 m from it, with detours of 200 to 460 m) and `andar_grande` (1 x 1 km, 40 agents at 120–300 m).
+`test_scenes/terrain`, scenes `walk` (400 x 400 m relief with cliffs; 20 kinematic `nav_agent` agents following a target
+that moves, each 108–235 m from it, with detours of 200 to 460 m) and `walk_large` (1 x 1 km, 40 agents at 120–300 m).
 Release, no window, 5 interleaved rounds, median, Mac load 10 to 13. `nav_ms` is new in the `run` report:
 time spent finding paths and walking per step (mean and worst).
 
 | Scene | | arrived | no path | frame p50 | p95 | mean `nav_ms` | worst step | instructions | memory |
 |---|---|---|---|---|---|---|---|---|---|
-| `andar` (90 s) | before | 4 of 20 | 16 | 4.13 ms | 5.30 ms | 3.16 ms | 7.1 ms | 164 bn | 108 MB |
+| `walk` (90 s) | before | 4 of 20 | 16 | 4.13 ms | 5.30 ms | 3.16 ms | 7.1 ms | 164 bn | 108 MB |
 | | after | **20 of 20** | 0 | **0.77 ms** | 3.21 ms | **0.37 ms** | 4.9 ms | 62 bn | 39 MB |
-| `andar_grande` (90 s) | before | 40 of 40 | 1 | 0.74 ms | 1.62 ms | 0.04 ms | 12.4 ms | 44.4 bn | 40 MB |
+| `walk_large` (90 s) | before | 40 of 40 | 1 | 0.74 ms | 1.62 ms | 0.04 ms | 12.4 ms | 44.4 bn | 40 MB |
 | | after | 40 of 40 | 0 | 0.71 ms | 1.57 ms | 0.02 ms | 1.0 ms | 42.5 bn | 40 MB |
 | 20 agents at 60–110 m (40 s) | before | 19 of 20 | 1 | 0.93 ms | 2.04 ms | 0.30 ms | 4.4 ms | 22.8 bn | 54 MB |
 | | after | 20 of 20 | 0 | 0.66 ms | 1.53 ms | 0.04 ms | 4.2 ms | 18.3 bn | 39 MB |
 
-In the first 5 seconds of `andar`, when all 20 search at once: `nav_ms` 2.46 → 1.23 ms, worst step
+In the first 5 seconds of `walk`, when all 20 search at once: `nav_ms` 2.46 → 1.23 ms, worst step
 4.96 → 2.04 ms (4 rounds).
 
-**In the editor window** (`andar` suite, `FORJA_EDITOR_SUITE=andar forja_editor testes/terreno`, release, load ~7,
+**In the editor window** (`walk` suite, `FORJA_EDITOR_SUITE=andar forja_editor test_scenes/terrain`, release, load ~7,
 2 rounds before and 3 after, not counting the 1st warm-up one):
 
 | | editor idle on the scene | walkable area ready (button) | game, 5 s searching | game, 20 s walking |
@@ -623,6 +623,6 @@ runs wrapped in `/usr/bin/time -l`.
   webpki-roots, sound mixer, packs, languages, regions); no single commit explains it.
 - The player's dirty memory halved (Malloc Small 31 → 16 MB, Malloc Large 6 → 0). Graphics are not included: run without photos uses no
   graphics card memory.
-- Today's `testes/basico` project gives the same as the 16/12 ilha (106.9 MB in debug).
+- Today's `test_scenes/basic` project gives the same as the 16/12 ilha (106.9 MB in debug).
 - Since then `scripts/lightweight.sh` shows both lines: RSS (target < 150 MB) and the game's peak footprint (must not rise above the base above).
   First release round with the new line: RSS 87 MB, footprint 23.3 MB.

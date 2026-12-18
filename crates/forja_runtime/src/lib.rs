@@ -350,7 +350,7 @@ mod tests {
     /// Projeto sem a pasta particles/: o jogo nem pede a pasta (pedir dava erro no log do celular).
     #[test]
     fn pasta_que_nao_existe_nao_e_pedida() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/som");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/sound");
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, AssetPlugin { file_path: root.to_string_lossy().into(), ..default() }));
         let server = app.world().resource::<AssetServer>().clone();

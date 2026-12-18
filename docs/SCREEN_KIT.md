@@ -84,7 +84,7 @@ Nothing runs per frame. An item is only painted when its style, state, theme or 
 0.69 s / 100 MB.
 
 ## Proof
-`testes/telas`, scene `estilos`, only with styles from the project's `styles/`: menu (title, badge, buttons of every
+`test_scenes/screens`, scene `styles`, only with styles from the project's `styles/`: menu (title, badge, buttons of every
 type, one disabled, bar), pause (panel with a frame) and options (panel with a scrolling list of 12 cards), both
 windows on top of a veil (`panel` with `layer` 10 and `block`) that darkens the menu and holds the touch.
 `crates/forja_runtime/tests/styles.rs` runs on the 4 devices of the Game tab: switches the theme twice, opens and

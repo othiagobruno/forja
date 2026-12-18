@@ -802,15 +802,15 @@ mod tests {
     /// Lido aos poucos, sai igual ao arquivo inteiro na memoria, da a volta sem buraco e nunca guarda mais que um pedaco.
     #[test]
     fn musica_lida_aos_poucos_e_igual_a_da_memoria() {
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testes/som");
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/sound");
         let disk = Disk(Some(root));
-        let mut d = Decoder::open(&disk, "sounds/agitada.ogg").unwrap();
+        let mut d = Decoder::open(&disk, "sounds/upbeat.ogg").unwrap();
         let mut all = Pcm { data: vec![], channels: 2, rate: 44100 };
         while let Some(p) = d.next() { all.data.extend(p.data); }
         let secs = all.data.len() as f32 / 2.0 / 44100.0;
         assert!((secs - 24.0).abs() < 0.01, "{secs}");
         let whole = all.data.len() * 2;
-        let (rx, _) = stream(&disk, "sounds/agitada.ogg", true, 0.0).unwrap();
+        let (rx, _) = stream(&disk, "sounds/upbeat.ogg", true, 0.0).unwrap();
         let (tx, mut a) = mixer();
         tx.send(Order::Add(voice(1, Input::Clip(Arc::new(Clip { pcm: all, bpm: None })), true))).unwrap();
         let (tx, mut b) = mixer();
@@ -836,7 +836,7 @@ mod tests {
     /// O som dentro do APK e um pedaco de um arquivo maior.
     #[test]
     fn som_no_meio_de_outro_arquivo_abre_igual() {
-        let ogg = std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testes/som/sounds/motor_lento.ogg")).unwrap();
+        let ogg = std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/sound/sounds/engine_slow.ogg")).unwrap();
         let p = std::env::temp_dir().join(format!("forja-som-pedaco-{}", std::process::id()));
         std::fs::write(&p, [&[7u8; 1234][..], &ogg, &[9u8; 500]].concat()).unwrap();
         let mut r = Range { file: std::fs::File::open(&p).unwrap(), from: 1234, size: ogg.len() as u64, at: 0 };
@@ -864,11 +864,11 @@ mod tests {
     fn na_caixa_de_som_o_tempo_anda() {
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, AssetPlugin::default(), AudioPlugin::default())).init_resource::<Flow>().init_resource::<Assets<Image>>();
-        app.insert_resource(SoundRoot(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testes/som"))).insert_resource(Mute(true));
+        app.insert_resource(SoundRoot(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/sound"))).insert_resource(Mute(true));
         app.add_plugins(plugin);
         script::plugin(&mut app);
-        play(app.world_mut(), 1, Spec { looped: true, ..Spec::new("sounds/motor_lento.ogg") }, false);
-        play(app.world_mut(), 2, Spec { looped: true, channel: "music".into(), ..Spec::new("sounds/agitada.ogg") }, true);
+        play(app.world_mut(), 1, Spec { looped: true, ..Spec::new("sounds/engine_slow.ogg") }, false);
+        play(app.world_mut(), 2, Spec { looped: true, channel: "music".into(), ..Spec::new("sounds/upbeat.ogg") }, true);
         let run = |app: &mut App, secs: f32| { let t = Instant::now(); while t.elapsed().as_secs_f32() < secs { app.update(); std::thread::sleep(Duration::from_millis(10)); } };
         run(&mut app, 2.0);
         let at = |app: &App, i: i64| app.world().resource::<Sounds>().info(i).unwrap().position;

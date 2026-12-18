@@ -100,14 +100,14 @@ mod tests {
         }
     }
 
-    /// Prova do Caio (testes/dados): um "grupo" trocado por um id que nao existe aparece em Problemas com o
-    /// arquivo e a linha, e o clique abre data/itens.json nessa linha.
+    /// Prova do Caio (test_scenes/data): um "grupo" trocado por um id que nao existe aparece em Problemas com o
+    /// arquivo e a linha, e o clique abre data/items.json nessa linha.
     #[test]
     fn erro_nos_dados_aparece_com_arquivo_e_linha() {
         let root = std::env::temp_dir().join(format!("forja-dados-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        copiar(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/dados"), &root);
-        let itens = root.join("data/itens.json");
+        copiar(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/data"), &root);
+        let itens = root.join("data/items.json");
         let t = std::fs::read_to_string(&itens).unwrap().replacen("\"grupo\": \"medio\"", "\"grupo\": \"medoi\"", 1);
         std::fs::write(&itens, t).unwrap();
         let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&root, None).unwrap()), ..Default::default() };
@@ -119,9 +119,9 @@ mod tests {
         let d = ed.doc.as_ref().unwrap();
         assert!(d.issues.iter().all(|i| i.level != "error"), "a cena de teste esta certa: {:?}", d.issues);
         let i = d.data_issues.iter().find(|i| i.message.contains("medoi")).unwrap_or_else(|| panic!("o erro nao apareceu: {:?}", d.data_issues));
-        assert_eq!((i.file.as_str(), i.line), ("data/itens.json", 3));
+        assert_eq!((i.file.as_str(), i.line), ("data/items.json", 3));
         let texto = data_line(i);
-        assert!(texto.starts_with("data/itens.json, linha 3: "), "{texto}");
+        assert!(texto.starts_with("data/items.json, linha 3: "), "{texto}");
         // Robo do egui: aba Problemas, clique na linha do erro dos dados.
         ed.problems = true;
         let antes = d.issues.len();
@@ -138,7 +138,7 @@ mod tests {
         let p = pos2(200.0, y);
         quadro(&mut ed, vec![Event::PointerMoved(p)]);
         quadro(&mut ed, vec![Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: true, modifiers: Default::default() }, Event::PointerButton { pos: p, button: PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
-        let c = ed.code.iter().find(|c| c.path == "data/itens.json").expect("o clique abre o arquivo");
+        let c = ed.code.iter().find(|c| c.path == "data/items.json").expect("o clique abre o arquivo");
         assert_eq!(c.goto, Some(3));
         assert!(c.error.is_none(), "JSON certo nao mostra erro de script: {:?}", c.error);
         // Foto (FORJA_FOTOS): a aba Problemas com o erro dos dados.

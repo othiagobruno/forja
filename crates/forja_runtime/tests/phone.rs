@@ -1,5 +1,5 @@
 //! Peca 16 no `forja run`: inclinacao pelo bot, vibrar como linha no relatorio, galeria e compartilhar
-//! simulados, e a ponte `native` com a resposta escolhida por `bot_native`. Cena neutra testes/celular.
+//! simulados, e a ponte `native` com a resposta escolhida por `bot_native`. Cena neutra test_scenes/phone.
 use forja_core::RunPlan;
 use serde_json::Value;
 use std::path::Path;
@@ -16,7 +16,7 @@ fn copy(from: &Path, to: &Path) {
 fn tilt_vibrate_gallery_share_and_native() {
     let root = std::env::temp_dir().join(format!("forja-celular-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
-    copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/celular"), &root);
+    copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/phone"), &root);
     // Pacote extra de arquivos (peca 17): no computador ja esta pronto.
     std::fs::create_dir_all(root.join("images/fase2")).unwrap();
     let f = root.join("forja.json");

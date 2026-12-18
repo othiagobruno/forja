@@ -1,8 +1,0 @@
-{
-  "settings": {"sky_color": "#203024"},
-  "objects": [
-    {"id": "camera", "position": [0.0, 0.0, 6.0], "components": {"camera": {"fov": 60.0}}},
-    {"id": "blocos", "components": {"sprite": {"image": "images/fase2/blocos.png", "width": 4.0, "height": 2.0}}},
-    {"id": "fase", "components": {"script": {"path": "scripts/fase.rhai"}}}
-  ]
-}

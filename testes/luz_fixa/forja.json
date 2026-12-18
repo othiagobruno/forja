@@ -1,7 +1,0 @@
-{
-  "name": "Cena de teste da luz assada",
-  "bundle_id": "com.forja.teste.luz",
-  "version": "0.1.0",
-  "start_scene": "bairro",
-  "orientation": "landscape"
-}

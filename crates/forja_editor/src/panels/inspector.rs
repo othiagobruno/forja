@@ -1239,7 +1239,7 @@ mod tests {
     fn fotos_do_inspetor_e_da_hierarquia() {
         use crate::ds::photo::{foto, gravar, pasta};
         let Some(dir) = pasta() else { return };
-        let basico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
+        let basico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/basic");
         let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&basico, None).unwrap()), ..Default::default() };
         for id in ["player", "camera", "raft"] {
             ed.selected = Some(id.into());
