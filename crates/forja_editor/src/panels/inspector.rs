@@ -33,7 +33,7 @@ fn child_owner(owner: &str, list: &str) -> String { if anim(owner) { format!("an
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
     match c {
-        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "terrain" => ph::MOUNTAINS, "lod" => ph::STACK_SIMPLE, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" | "virtual_camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "animator" => ph::FLOW_ARROW, "decal" => ph::STAMP, "reflection_probe" => ph::SPHERE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
+        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "terrain" => ph::MOUNTAINS, "lod" => ph::STACK_SIMPLE, "nav_agent" => ph::PERSON_SIMPLE_RUN, "net_sync" => ph::USERS_THREE, "nav_obstacle" => ph::TRAFFIC_CONE, "light" => ph::LIGHTBULB, "camera" | "virtual_camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "animator" => ph::FLOW_ARROW, "decal" => ph::STAMP, "reflection_probe" => ph::SPHERE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
         "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "shader" => ph::PAINT_BRUSH, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }

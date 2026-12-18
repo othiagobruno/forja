@@ -668,6 +668,16 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.max_climb` | Max step | |
 | `campo.max_slope` | Max slope | |
 | `campo.turn` | Auto turn | |
+| `campo.avoid` | Avoid others | |
+| `comp.net_sync` | Multiplayer | |
+| `campo.transfer` | Can be taken | |
+| `campo.fields` | Fields | |
+| `campo.on_leave` | Owner leaves | |
+| `opcao.remove` | Removed | |
+| `opcao.host` | Host keeps it | |
+| `comp.nav_obstacle` | Obstacle | |
+| `campo.still_time` | Still for | |
+| `campo.carve` | Blocks path | |
 | `campo.slice` | Fixed border | |
 | `campo.corner_radius` | Corners | |
 | `campo.padding` | Inner margin | |
@@ -730,6 +740,14 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.tilemap_alone` | Put the other component on a separate object. | |
 | `problema.tilemap_collider` | {objeto} already gets collision from the Tile map. | |
 | `conserto.tilemap_collider` | Remove Collision; Solid tiles says what blocks. | |
+| `problema.net_value` | {objeto} has an invalid value in Multiplayer. | |
+| `conserto.net_value` | Use Per second from 1 to 60, Delay from 0 to 1 and up to 16 Fields with letters, digits and _. | |
+| `problema.net_child` | {objeto} is multiplayer, but it is inside another object and is not shared. | |
+| `conserto.net_child` | Put Multiplayer on the object at the scene root; its children go with it. | |
+| `problema.obstacle_collider` | {objeto} is an obstacle with no collider. | |
+| `conserto.obstacle_collider` | Add a collider: it is the shape agents go around. | |
+| `problema.obstacle_value` | {objeto} has a negative Still for. | |
+| `conserto.obstacle_value` | Use 0 seconds or more. | |
 | `problema.nav_value` | {objeto} has an invalid value in Pathfinder. | |
 | `conserto.nav_value` | Use Speed, Body radius and Height greater than zero, and Max slope from 0 to 89. | |
 | `problema.nav_child` | {objeto} uses Pathfinder, but it is inside another object and won't move. | |
@@ -1456,3 +1474,139 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.phone_save_to_gallery` | phone: save to gallery {path} | |
 | `cli.jogo.phone_share` | phone: share "{text}" {path} | |
 | `cli.jogo.phone_native` | phone: native {name} {data} | |
+
+### Publish to the stores (§26)
+
+| Key | Text | Notes |
+|---|---|---|
+| `barra.gerar_app.publicar` | Publish to the stores… | |
+| `publicar.titulo` | Publish | |
+| `publicar.servidor_teste` | Test server | |
+| `publicar.conferir` | Check stores | |
+| `publicar.conferido_ha` | Checked {tempo} ago | |
+| `publicar.revisar_enviar` | Review and send… | |
+| `publicar.motivo.conectar` | Connect a store first | |
+| `publicar.motivo.problemas` | Fix {n} problems first | |
+| `publicar.motivo.nada` | Nothing to send | |
+| `publicar.nav.visao` | Overview | |
+| `publicar.nav.textos` | Texts | |
+| `publicar.nav.capturas` | Screenshots | |
+| `publicar.nav.formularios` | Forms | |
+| `publicar.nav.versao` | Version & track | |
+| `publicar.nav.mudancas` | Changes | |
+| `publicar.nav.envios` | Recent sends | |
+| `publicar.loja.nao_conectada` | Not connected | |
+| `publicar.loja.conectada` | Connected | |
+| `publicar.loja.conectar` | Connect… | |
+| `publicar.loja.app_nao_existe` | The app {pacote} does not exist in {loja} yet. | |
+| `publicar.loja.criar_no_site` | Only you can create it, on the store site. Then check again. | |
+| `publicar.loja.chave_recusada` | {loja} refused the saved key. It may have been removed. Connect again. | |
+| `publicar.loja.sem_internet` | No internet. Showing what Forja saw at {hora}. | |
+| `publicar.conectar.escolher_chave` | Choose the key file… | |
+| `publicar.conectar.ok` | Connected. Forja saved the key in the Mac Keychain. You can delete the downloaded file. | |
+| `publicar.salvo_chaves` | Saved in the Keychain | |
+| `publicar.trocar` | Replace… | |
+| `publicar.pronto.titulo` | Ready to send? | |
+| `publicar.campo.longo` | Too long for {loja}: {n} of {max} characters. Cut {resto}. | |
+| `publicar.campo.longo_bytes` | Too long for the App Store: {n} of {max} bytes (accented letters count 2). Cut {resto}. | |
+| `publicar.campo.falta` | Missing. The store will show the {idioma} text. | |
+| `publicar.copiar_de` | Copy from {idioma} | |
+| `publicar.mesmas_capturas` | Same screenshots for every language | |
+| `publicar.captura.tamanho_errado` | {atual}. This slot needs {certo}. | |
+| `publicar.captura.jogando` | Capture by playing… | |
+| `publicar.captura.nova` | New | |
+| `publicar.trilha.producao_alcance` | Release to | |
+| `publicar.trilha.alcance_dica` | You can raise it later or stop it. Players who already got it keep this version. | |
+| `publicar.build.ja_usado` | Build {n} was already sent to {loja}. Every send needs a new number. | |
+| `publicar.build.subir_para` | Raise to {n} | |
+| `publicar.mudancas.comparado_ha` | Compared {tempo} ago | |
+| `publicar.mudancas.comparar` | Compare again | |
+| `publicar.mudancas.vazio` | The stores already match your project. | |
+| `publicar.publico` | public | |
+| `publicar.confirmar.titulo` | Send to the stores? | |
+| `publicar.confirmar.sem_volta` | This cannot be taken back | |
+| `publicar.confirmar.marcar` | I checked the changes. Real people will see the public steps. | |
+| `publicar.confirmar.enviar` | Send {n} changes | |
+| `publicar.confirmar.enviar_teste` | Send to the test server | |
+| `publicar.confirmar.mudou` | Your files changed after this comparison. Compare again to send. | |
+| `publicar.enviando` | Sending to the stores · {i} of {n} | |
+| `publicar.parar_depois` | Stop after this step | |
+| `publicar.fim.ok` | Sent | |
+| `publicar.fim.parcial` | Sent {i} of {n} | |
+| `publicar.fim.nada` | Nothing was sent | |
+| `publicar.fim.resto_ok` | The other changes were sent. Nothing else changed in the store. | |
+| `publicar.reenviar` | Send the failed ones again… | |
+| `publicar.ia.pede` | The AI wants to send {n} changes to the stores | |
+| `publicar.ia.pedido` | Asked by the AI | |
+| `publicar.ia.nao_enviar` | Don't send | |
+| `publicar.envios.vazio` | No sends yet | |
+| `publicar.campo.nome` | App name | |
+| `publicar.campo.subtitulo` | Subtitle | |
+| `publicar.campo.palavras` | Keywords | |
+| `publicar.campo.desc_curta` | Short description | |
+| `publicar.campo.desc_completa` | Full description | |
+| `publicar.campo.promo` | Promotional text | |
+| `publicar.campo.novidades` | What's new | |
+| `publicar.campo.url_suporte` | Support URL | |
+| `publicar.campo.url_marketing` | Marketing URL | |
+| `publicar.campo.url_privacidade` | Privacy policy URL | |
+| `publicar.form.idade` | Age rating | |
+| `publicar.form.privacidade` | Data safety and privacy | |
+| `publicar.form.anuncios` | Ads in the game | |
+| `publicar.form.publico_alvo` | Target audience | |
+| `publicar.form.cripto` | Encryption (export compliance) | |
+| `publicar.form.revisao` | Review information for Apple | |
+| `publicar.form.do_projeto` | From your project | |
+| `publicar.form.respondido` | Answered {n} of {total} | |
+| `publicar.form.nao_respondido` | Not answered | |
+| `publicar.form.mudou` | Changed since the last send | |
+| `publicar.form.responder` | Answer… | |
+| `publicar.form.revisar` | Review… | |
+| `publicar.form.por_que` | Why the store asks | |
+| `publicar.form.so_voce` | Only you can answer. Forja does not choose for you. | |
+| `publicar.form.so_no_site` | Only on the store site | |
+| `publicar.form.so_no_site_dica` | Open the site, answer with the answers below and come back to mark it done. | |
+| `publicar.form.feito_no_site` | I did it on the site | |
+| `publicar.resposta.nao` | None | |
+| `publicar.resposta.as_vezes` | Infrequent | |
+| `publicar.resposta.frequente` | Frequent | |
+| `publicar.idade.advertising` | Advertising | |
+| `publicar.idade.alcohol` | Alcohol, tobacco or drugs | |
+| `publicar.idade.contests` | Contests | |
+| `publicar.idade.gambling` | Gambling | |
+| `publicar.idade.gambling_simulated` | Simulated gambling | |
+| `publicar.idade.weapons` | Guns or other weapons | |
+| `publicar.idade.health` | Health or wellness topics | |
+| `publicar.idade.loot_box` | Loot boxes | |
+| `publicar.idade.medical` | Medical or treatment information | |
+| `publicar.idade.messaging` | Messaging and chat | |
+| `publicar.idade.parental` | Parental controls | |
+| `publicar.idade.age_assurance` | Age assurance | |
+| `publicar.idade.profanity` | Profanity or crude humor | |
+| `publicar.idade.sexual` | Sexual content or nudity | |
+| `publicar.idade.sexual_graphic` | Graphic sexual content and nudity | |
+| `publicar.idade.social` | Social media | |
+| `publicar.idade.location` | Shared location | |
+| `publicar.idade.dating` | Dating and relationships | |
+| `publicar.idade.horror` | Horror or fear themes | |
+| `publicar.idade.mature` | Mature or suggestive themes | |
+| `publicar.idade.web` | Unrestricted web access | |
+| `publicar.idade.ugc` | User-generated content | |
+| `publicar.idade.violence_cartoon` | Cartoon or fantasy violence | |
+| `publicar.idade.violence_realistic` | Realistic violence | |
+| `publicar.idade.violence_graphic` | Prolonged graphic or sadistic realistic violence | |
+| `publicar.cripto.usa` | Does the game use encryption? | |
+| `publicar.cripto.usa_dica` | HTTPS connections count too. If unsure, open Why the store asks. | |
+| `publicar.cripto.isenta` | Is it exempt (only HTTPS and the system's standard encryption)? | |
+| `publicar.anuncios.tem` | Does the game show ads? | |
+| `publicar.anuncios.tem_dica` | Ads from SDKs, banners and rewarded videos count too. | |
+| `publicar.anuncios.rastreio` | Does it use player data for other companies' ads (tracking)? | |
+| `publicar.publico_alvo.idades` | Which ages is the game for? | |
+| `publicar.publico_alvo.criancas` | Could the game appeal to children? | |
+| `publicar.revisao.contato` | Contact for the review | |
+| `publicar.revisao.telefone_dica` | With + and the country code, like +1 555 010 0000. | |
+| `publicar.revisao.conta_demo` | Does the review need an account to get into the game? | |
+| `publicar.revisao.usuario` | Test user | |
+| `publicar.revisao.senha` | Test password | |
+| `publicar.revisao.senha_dica` | Kept in the Mac Keychain, never in the project. | |
+| `publicar.revisao.notas` | Notes for App Review | |

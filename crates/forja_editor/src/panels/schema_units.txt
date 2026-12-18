@@ -63,6 +63,8 @@ NavAgent.max_climb m
 NavAgent.max_slope °
 NavAgent.speed m/s
 NavAgent.stop_distance m
+NavObstacle.still_time s
+NetSync.delay s
 Particles.area m
 Particles.delay s
 Particles.gravity m/s

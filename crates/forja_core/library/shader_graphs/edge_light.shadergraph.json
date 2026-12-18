@@ -6,8 +6,8 @@
       "id": 1,
       "kind": "output",
       "pos": [
-        800,
-        0
+        960,
+        -160
       ],
       "values": {
         "smooth": 0.5
@@ -17,8 +17,8 @@
       "id": 2,
       "kind": "param_color",
       "pos": [
-        0,
-        -120
+        720,
+        -160
       ],
       "values": {
         "name": "color",
@@ -30,8 +30,8 @@
       "id": 3,
       "kind": "param_color",
       "pos": [
-        0,
-        0
+        480,
+        -160
       ],
       "values": {
         "name": "rim",
@@ -44,7 +44,7 @@
       "kind": "param_float",
       "pos": [
         0,
-        100
+        -80
       ],
       "values": {
         "name": "power",
@@ -58,8 +58,8 @@
       "id": 5,
       "kind": "param_float",
       "pos": [
-        0,
-        200
+        240,
+        -8
       ],
       "values": {
         "name": "strength",
@@ -73,24 +73,24 @@
       "id": 6,
       "kind": "fresnel",
       "pos": [
-        200,
-        100
+        240,
+        -152
       ]
     },
     {
       "id": 7,
       "kind": "multiply",
       "pos": [
-        400,
-        100
+        480,
+        24
       ]
     },
     {
       "id": 8,
       "kind": "multiply",
       "pos": [
-        600,
-        40
+        720,
+        24
       ]
     }
   ],
