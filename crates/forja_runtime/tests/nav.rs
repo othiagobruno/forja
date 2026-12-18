@@ -84,7 +84,7 @@ fn says_when_there_is_no_way() {
 }
 #[test]
 fn waits_for_a_target_out_of_reach() {
-    // Alvo em cima de um bloco alto: sem caminho, sem gastar procurando. Quando ele desce, a perseguicao continua.
+    // Alvo em cima de um bloco alto: sem caminho, sem gastar procurando. Quando ele desce, o agente volta a seguir.
     let v = vec![floor(60.0), camera(40.0), block("alto", [12.0, 1.5, 0.0], [4.0, 3.0, 4.0]), player([12.0, 3.8, 0.0]), guard("g", [-12.0, 0.8, 0.0], Some("kinematic"), json!({"follow": "p", "speed": 5}))];
     let s = format!("{HEAR} fn on_start() {{ after(9.0, \"desce\"); }} fn desce() {{ set_var(\"antes\", get_var(\"fim\")); set_position(\"p\", 12, 0.8, 6); }}");
     let (r, _) = run("fora-de-alcance", v, &s, RunPlan { frames: 1080, expect: vec!["get_var(\"antes\") == \"sem caminho\"".into(), "get_var(\"fim\") == \"chegou\"".into()], ..Default::default() });
