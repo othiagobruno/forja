@@ -1583,6 +1583,558 @@ pub mod cli {
     pub const BUILD_IS_NULL: Txt = Txt(["'{k}' tem null", "'{k}' is null"]);
     /// `cli.build.info_plist_has_no_null`
     pub const BUILD_INFO_PLIST_HAS_NO_NULL: Txt = Txt(["O Info.plist não tem null; tire o campo ou use texto, número, true/false, lista ou objeto", "Info.plist has no null; remove the field or use text, a number, true/false, a list or an object"]);
+    /// `cli.script.inside`
+    pub const SCRIPT_INSIDE: Txt = Txt(["dentro de {f}(): {motivo}", "inside {f}(): {motivo}"]);
+    /// `cli.script.does_not_take_value_s`
+    pub const SCRIPT_DOES_NOT_TAKE_VALUE_S: Txt = Txt(["{name} não recebe {args} valor(es) desse tipo. Use {a}", "{name} does not take {args} value(s) of this type. Use {a}"]);
+    /// `cli.script.the_function_does_not_exist`
+    pub const SCRIPT_THE_FUNCTION_DOES_NOT_EXIST: Txt = Txt(["a função {name} não existe. Quis dizer {n}?", "the function {name} does not exist. Did you mean {n}?"]);
+    /// `cli.script.the_function_does_not_exist_2`
+    pub const SCRIPT_THE_FUNCTION_DOES_NOT_EXIST_2: Txt = Txt(["a função {name} não existe (nem no script, nem na API da Forja)", "the function {name} does not exist (not in the script, not in the Forja API)"]);
+    /// `cli.script.the_variable_does_not_exist`
+    pub const SCRIPT_THE_VARIABLE_DOES_NOT_EXIST: Txt = Txt(["a variável '{v}' não existe aqui. Crie com let {v} = ... ou guarde em this.{v} para usar em outra função", "the variable '{v}' does not exist here. Create it with let {v} = ... or keep it in this.{v} to use it in another function"]);
+    /// `cli.script.the_field_does_not_exist`
+    pub const SCRIPT_THE_FIELD_DOES_NOT_EXIST: Txt = Txt(["o campo '{p}' não existe", "the field '{p}' does not exist"]);
+    /// `cli.script.this_does_not_exist_here`
+    pub const SCRIPT_THIS_DOES_NOT_EXIST_HERE: Txt = Txt(["this não existe aqui. Para usar this dentro de outra função do script, chame com this na frente: this.minha_função()", "this does not exist here. To use this inside another function of the script, call it with this in front: this.my_function()"]);
+    /// `cli.script.expected_got`
+    pub const SCRIPT_EXPECTED_GOT: Txt = Txt(["esperava {tipo}, veio {tipo_b}", "expected {tipo}, got {tipo_b}"]);
+    /// `cli.script.division_by_zero`
+    pub const SCRIPT_DIVISION_BY_ZERO: Txt = Txt(["divisão por zero", "division by zero"]);
+    /// `cli.script.the_list_has_item_s`
+    pub const SCRIPT_THE_LIST_HAS_ITEM_S: Txt = Txt(["a lista tem {n} item(ns) e o índice {i} está fora", "the list has {n} item(s) and index {i} is out of range"]);
+    /// `cli.script.the_key_does_not_exist`
+    pub const SCRIPT_THE_KEY_DOES_NOT_EXIST: Txt = Txt(["a chave {i} não existe", "the key {i} does not exist"]);
+    /// `cli.script.the_script_took_too_long`
+    pub const SCRIPT_THE_SCRIPT_TOOK_TOO_LONG: Txt = Txt(["o script demorou demais neste quadro (loop sem fim?) e foi parado", "the script took too long in this frame (endless loop?) and was stopped"]);
+    /// `cli.script.a_function_called_itself_too`
+    pub const SCRIPT_A_FUNCTION_CALLED_ITSELF_TOO: Txt = Txt(["uma função chamou a si mesma vezes demais e foi parada", "a function called itself too many times and was stopped"]);
+    /// `cli.script.too_big`
+    pub const SCRIPT_TOO_BIG: Txt = Txt(["{what} grande demais", "{what} too big"]);
+    /// `cli.script.the_constant_cannot_be_changed`
+    pub const SCRIPT_THE_CONSTANT_CANNOT_BE_CHANGED: Txt = Txt(["não dá para mudar a constante {c}", "the constant {c} cannot be changed"]);
+    /// `cli.script.error`
+    pub const SCRIPT_ERROR: Txt = Txt(["erro: {v}", "error: {v}"]);
+    /// `cli.script.decimal_number`
+    pub const SCRIPT_DECIMAL_NUMBER: Txt = Txt(["número com vírgula", "decimal number"]);
+    /// `cli.script.true_false`
+    pub const SCRIPT_TRUE_FALSE: Txt = Txt(["verdadeiro/falso", "true/false"]);
+    /// `cli.script.nothing`
+    pub const SCRIPT_NOTHING: Txt = Txt(["nada", "nothing"]);
+    /// `cli.script.map`
+    pub const SCRIPT_MAP: Txt = Txt(["mapa", "map"]);
+    /// `cli.script.the_script_ends_too_early`
+    pub const SCRIPT_THE_SCRIPT_ENDS_TOO_EARLY: Txt = Txt(["O script termina no meio: falta fechar algum '}', ')' ou ']'", "The script ends too early: a '}', ')' or ']' is not closed"]);
+    /// `cli.script.was_not_expected_here`
+    pub const SCRIPT_WAS_NOT_EXPECTED_HERE: Txt = Txt(["'{s}' não era esperado aqui", "'{s}' was not expected here"]);
+    /// `cli.script.text_without_closing_quotes_close`
+    pub const SCRIPT_TEXT_WITHOUT_CLOSING_QUOTES_CLOSE: Txt = Txt(["Texto sem aspas de fechamento: feche com \" na mesma linha", "Text without closing quotes: close it with \" on the same line"]);
+    /// `cli.script.invalid_number`
+    pub const SCRIPT_INVALID_NUMBER: Txt = Txt(["Número inválido: '{s}'", "Invalid number: '{s}'"]);
+    /// `cli.script.invalid_name_use_letters_numbers`
+    pub const SCRIPT_INVALID_NAME_USE_LETTERS_NUMBERS: Txt = Txt(["Nome inválido: '{s}'. Use letras, números e _", "Invalid name: '{s}'. Use letters, numbers and _"]);
+    /// `cli.script.invalid_sequence`
+    pub const SCRIPT_INVALID_SEQUENCE: Txt = Txt(["Sequência com \\ inválida: '{s}'", "Invalid \\ sequence: '{s}'"]);
+    /// `cli.script.invalid_symbol`
+    pub const SCRIPT_INVALID_SYMBOL: Txt = Txt(["Símbolo inválido: '{s}'", "Invalid symbol: '{s}'"]);
+    /// `cli.script.unknown_operator`
+    pub const SCRIPT_UNKNOWN_OPERATOR: Txt = Txt(["Operador desconhecido: '{s}'", "Unknown operator: '{s}'"]);
+    /// `cli.script.between_the_values_passed_to`
+    pub const SCRIPT_BETWEEN_THE_VALUES_PASSED_TO: Txt = Txt(["entre os valores passados para {n}(…)", "between the values passed to {n}(…)"]);
+    /// `cli.script.to_close_the_call_to`
+    pub const SCRIPT_TO_CLOSE_THE_CALL_TO: Txt = Txt(["para fechar a chamada de {n}(…)", "to close the call to {n}(…)"]);
+    /// `cli.script.to_open_the_function_call`
+    pub const SCRIPT_TO_OPEN_THE_FUNCTION_CALL: Txt = Txt(["para abrir a chamada da função", "to open the function call"]);
+    /// `cli.script.between_the_parameters_of`
+    pub const SCRIPT_BETWEEN_THE_PARAMETERS_OF: Txt = Txt(["entre os parâmetros de {n}", "between the parameters of {n}"]);
+    /// `cli.script.to_close_the_parameters_of`
+    pub const SCRIPT_TO_CLOSE_THE_PARAMETERS_OF: Txt = Txt(["para fechar os parâmetros de {n}", "to close the parameters of {n}"]);
+    /// `cli.script.at_the_end_of_this`
+    pub const SCRIPT_AT_THE_END_OF_THIS: Txt = Txt(["no fim desta instrução", "at the end of this statement"]);
+    /// `cli.script.to_open_the_block`
+    pub const SCRIPT_TO_OPEN_THE_BLOCK: Txt = Txt(["para abrir o bloco", "to open the block"]);
+    /// `cli.script.to_close_the_block`
+    pub const SCRIPT_TO_CLOSE_THE_BLOCK: Txt = Txt(["para fechar o bloco", "to close the block"]);
+    /// `cli.script.between_the_list_items`
+    pub const SCRIPT_BETWEEN_THE_LIST_ITEMS: Txt = Txt(["entre os itens da lista", "between the list items"]);
+    /// `cli.script.to_close_the_list`
+    pub const SCRIPT_TO_CLOSE_THE_LIST: Txt = Txt(["para fechar a lista", "to close the list"]);
+    /// `cli.script.between_the_map_fields`
+    pub const SCRIPT_BETWEEN_THE_MAP_FIELDS: Txt = Txt(["entre os campos do mapa", "between the map fields"]);
+    /// `cli.script.to_close_the_map`
+    pub const SCRIPT_TO_CLOSE_THE_MAP: Txt = Txt(["para fechar o mapa", "to close the map"]);
+    /// `cli.script.to_close_the`
+    pub const SCRIPT_TO_CLOSE_THE: Txt = Txt(["para fechar o '('", "to close the '('"]);
+    /// `cli.script.to_close_the_2`
+    pub const SCRIPT_TO_CLOSE_THE_2: Txt = Txt(["para fechar o '['", "to close the '['"]);
+    /// `cli.script.missing`
+    pub const SCRIPT_MISSING: Txt = Txt(["Falta '{t}' {motivo}", "Missing '{t}' {motivo}"]);
+    /// `cli.script.a_symbol_is_missing_here`
+    pub const SCRIPT_A_SYMBOL_IS_MISSING_HERE: Txt = Txt(["Falta um símbolo aqui", "A symbol is missing here"]);
+    /// `cli.script.an_expression_is_missing_here`
+    pub const SCRIPT_AN_EXPRESSION_IS_MISSING_HERE: Txt = Txt(["Falta uma expressão ({s}) aqui", "An expression ({s}) is missing here"]);
+    /// `cli.script.the_variable_name_is_missing`
+    pub const SCRIPT_THE_VARIABLE_NAME_IS_MISSING: Txt = Txt(["Falta o nome da variável", "The variable name is missing"]);
+    /// `cli.script.the_field_name_is_missing`
+    pub const SCRIPT_THE_FIELD_NAME_IS_MISSING: Txt = Txt(["Falta o nome do campo depois do '.'", "The field name is missing after the '.'"]);
+    /// `cli.script.reserved_word_in_the_language`
+    pub const SCRIPT_RESERVED_WORD_IN_THE_LANGUAGE: Txt = Txt(["Palavra reservada da linguagem: '{s}'. Escolha outro nome", "Reserved word in the language: '{s}'. Choose another name"]);
+    /// `cli.script.this_name_cannot_be_used`
+    pub const SCRIPT_THIS_NAME_CANNOT_BE_USED: Txt = Txt(["Este nome não pode ser usado em variável: '{s}'", "This name cannot be used for a variable: '{s}'"]);
+    /// `cli.script.repeated_variable`
+    pub const SCRIPT_REPEATED_VARIABLE: Txt = Txt(["Variável repetida: '{s}'", "Repeated variable: '{s}'"]);
+    /// `cli.script.repeated_field_in_the_map`
+    pub const SCRIPT_REPEATED_FIELD_IN_THE_MAP: Txt = Txt(["Campo repetido no mapa: '{s}'", "Repeated field in the map: '{s}'"]);
+    /// `cli.script.the_function_with_parameter_s`
+    pub const SCRIPT_THE_FUNCTION_WITH_PARAMETER_S: Txt = Txt(["A função {s} com {n} parâmetro(s) já existe neste script", "The function {s} with {n} parameter(s) already exists in this script"]);
+    /// `cli.script.the_function_name_is_missing`
+    pub const SCRIPT_THE_FUNCTION_NAME_IS_MISSING: Txt = Txt(["Falta o nome da função depois de 'fn'", "The function name is missing after 'fn'"]);
+    /// `cli.script.parameter_is_repeated_in`
+    pub const SCRIPT_PARAMETER_IS_REPEATED_IN: Txt = Txt(["Parâmetro '{a}' repetido em {s}", "Parameter '{a}' is repeated in {s}"]);
+    /// `cli.script.fn_functions_go_outside_other`
+    pub const SCRIPT_FN_FUNCTIONS_GO_OUTSIDE_OTHER: Txt = Txt(["Funções 'fn' ficam fora de outras funções e blocos", "'fn' functions go outside other functions and blocks"]);
+    /// `cli.script.the_constant_cannot_be_changed_2`
+    pub const SCRIPT_THE_CONSTANT_CANNOT_BE_CHANGED_2: Txt = Txt(["Não dá para mudar a constante {s}", "The constant {s} cannot be changed"]);
+    /// `cli.script.a_value_cannot_be_stored`
+    pub const SCRIPT_A_VALUE_CANNOT_BE_STORED: Txt = Txt(["Não dá para guardar um valor aqui: o lado esquerdo do '=' precisa ser uma variável ou campo", "A value cannot be stored here: the left side of '=' must be a variable or a field"]);
+    /// `cli.script.break_only_works_inside_a`
+    pub const SCRIPT_BREAK_ONLY_WORKS_INSIDE_A: Txt = Txt(["'break' só funciona dentro de um loop", "'break' only works inside a loop"]);
+    /// `cli.script.expression_too_complex_split_it`
+    pub const SCRIPT_EXPRESSION_TOO_COMPLEX_SPLIT_IT: Txt = Txt(["Expressão complicada demais: quebre em partes menores", "Expression too complex: split it into smaller parts"]);
+    /// `cli.script.expected_got_2`
+    pub const SCRIPT_EXPECTED_GOT_2: Txt = Txt(["Esperava {r}, veio {a}", "Expected {r}, got {a}"]);
+    /// `cli.script.takes_other_parameters_use`
+    pub const SCRIPT_TAKES_OTHER_PARAMETERS_USE: Txt = Txt(["{a} recebe outros parâmetros: use {b}", "{a} takes other parameters: use {b}"]);
+    /// `cli.script.function_does_not_exist_did`
+    pub const SCRIPT_FUNCTION_DOES_NOT_EXIST_DID: Txt = Txt(["função '{a}' não existe; quis dizer {near}?", "function '{a}' does not exist; did you mean {near}?"]);
+    /// `cli.jogo.animation_sets_only_work_on`
+    pub const JOGO_ANIMATION_SETS_ONLY_WORK_ON: Txt = Txt(["conjuntos de animação só valem em model", "animation sets only work on a model"]);
+    /// `cli.jogo.animation_set_doesn_t_exist`
+    pub const JOGO_ANIMATION_SET_DOESN_T_EXIST: Txt = Txt(["o conjunto de animação \"{name}\" não existe. {a}", "animation set \"{name}\" doesn't exist. {a}"]);
+    /// `cli.jogo.put_the_files_in_animation`
+    pub const JOGO_PUT_THE_FILES_IN_ANIMATION: Txt = Txt(["Ponha os arquivos em animation_sets.", "Put the files in animation_sets."]);
+    /// `cli.jogo.the_file_has_no_animations`
+    pub const JOGO_THE_FILE_HAS_NO_ANIMATIONS: Txt = Txt(["O arquivo não tem animações.", "The file has no animations."]);
+    /// `cli.jogo.animation_doesn_t_exist_in`
+    pub const JOGO_ANIMATION_DOESN_T_EXIST_IN: Txt = Txt(["{id}: a animação \"{name}\" não existe em {file}. {motivo}", "{id}: animation \"{name}\" doesn't exist in {file}. {motivo}"]);
+    /// `cli.jogo.the_object_has_no_model`
+    pub const JOGO_THE_OBJECT_HAS_NO_MODEL: Txt = Txt(["o objeto não tem model", "the object has no model"]);
+    /// `cli.jogo.language_the_game_has_no`
+    pub const JOGO_LANGUAGE_THE_GAME_HAS_NO: Txt = Txt(["language: o jogo não tem idiomas/{l}.json", "language: the game has no idiomas/{l}.json"]);
+    /// `cli.jogo.inputs_key_doesn_t_exist`
+    pub const JOGO_INPUTS_KEY_DOESN_T_EXIST: Txt = Txt(["inputs: tecla '{key}' não existe (use KeyW, ArrowUp, Space...)", "inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...)"]);
+    /// `cli.jogo.time_is_up_the_run`
+    pub const JOGO_TIME_IS_UP_THE_RUN: Txt = Txt(["tempo esgotado: a execução passou de 120 segundos", "time is up: the run went over 120 seconds"]);
+    /// `cli.jogo.isn_t_on_the_screen`
+    pub const JOGO_ISN_T_ON_THE_SCREEN: Txt = Txt(["'{a}' não aparece na tela neste quadro", "'{a}' isn't on the screen in this frame"]);
+    /// `cli.jogo.capture_wasn_t_saved`
+    pub const JOGO_CAPTURE_WASN_T_SAVED: Txt = Txt(["captura não foi gravada: {motivo}", "capture wasn't saved: {motivo}"]);
+    /// `cli.jogo.no_scene_is_loaded`
+    pub const JOGO_NO_SCENE_IS_LOADED: Txt = Txt(["nenhuma cena carregada", "no scene is loaded"]);
+    /// `cli.jogo.the_scene_has_nothing_to`
+    pub const JOGO_THE_SCENE_HAS_NOTHING_TO: Txt = Txt(["a cena não tem o que assar: marque objetos como static e uma luz com baked", "the scene has nothing to bake: mark objects as static and a light as baked"]);
+    /// `cli.jogo.mesh_didn_t_load`
+    pub const JOGO_MESH_DIDN_T_LOAD: Txt = Txt(["malha não carregou", "mesh didn't load"]);
+    /// `cli.jogo.mesh_has_no_uv`
+    pub const JOGO_MESH_HAS_NO_UV: Txt = Txt(["malha sem UV", "mesh has no UV"]);
+    /// `cli.jogo.model_has_no_second_uv`
+    pub const JOGO_MODEL_HAS_NO_SECOND_UV: Txt = Txt(["modelo sem segundo UV (TEXCOORD_1): fica com luz em tempo real", "model has no second UV (TEXCOORD_1): it keeps real-time light"]);
+    /// `cli.jogo.only_a_shape_or_a`
+    pub const JOGO_ONLY_A_SHAPE_OR_A: Txt = Txt(["só forma ou modelo recebem luz assada", "only a shape or a model gets baked light"]);
+    /// `cli.jogo.the_scene_didn_t_open`
+    pub const JOGO_THE_SCENE_DIDN_T_OPEN: Txt = Txt(["a cena não abriu (veja os erros com forja run)", "the scene didn't open (see the errors with forja run)"]);
+    /// `cli.jogo.the_game_has_no_data`
+    pub const JOGO_THE_GAME_HAS_NO_DATA: Txt = Txt(["o jogo não tem data/{name}.json (a pasta data/ está vazia ou não existe)", "the game has no data/{name}.json (the data/ folder is empty or missing)"]);
+    /// `cli.jogo.the_game_has_no_data_2`
+    pub const JOGO_THE_GAME_HAS_NO_DATA_2: Txt = Txt(["o jogo não tem data/{name}.json; tem: {a}", "the game has no data/{name}.json; it has: {a}"]);
+    /// `cli.jogo.invalid_date_month_from_1`
+    pub const JOGO_INVALID_DATE_MONTH_FROM_1: Txt = Txt(["data inválida {y}-{mo}-{d} {h}:{mi}:{s}: mês de 1 a 12, dia de 1 a 31, hora de 0 a 23, minuto e segundo de 0 a 59", "invalid date {y}-{mo}-{d} {h}:{mi}:{s}: month from 1 to 12, day from 1 to 31, hour from 0 to 23, minute and second from 0 to 59"]);
+    /// `cli.jogo.has_a_goal`
+    pub const JOGO_HAS_A_GOAL: Txt = Txt(["tem destino", "has a goal"]);
+    /// `cli.jogo.couldn_t_build_the_collider`
+    pub const JOGO_COULDN_T_BUILD_THE_COLLIDER: Txt = Txt(["não deu para criar o collider de '{path}'; use collider.shape e collider.size", "couldn't build the collider of '{path}'; use collider.shape and collider.size"]);
+    /// `cli.jogo.part_of_has_no_mesh`
+    pub const JOGO_PART_OF_HAS_NO_MESH: Txt = Txt(["a parte '{name}' de '{path}' não tem malha para virar collider; use collider.shape e collider.size", "part '{name}' of '{path}' has no mesh to become a collider; use collider.shape and collider.size"]);
+    /// `cli.jogo.the_object_has_no_ik`
+    pub const JOGO_THE_OBJECT_HAS_NO_IK: Txt = Txt(["o objeto não tem o componente ik", "the object has no ik component"]);
+    /// `cli.jogo.the_ik_has_no_chain`
+    pub const JOGO_THE_IK_HAS_NO_CHAIN: Txt = Txt(["o ik não tem corrente com a ponta \"{bone}\". Use: {a}.", "the ik has no chain with the tip \"{bone}\". Use: {a}."]);
+    /// `cli.jogo.scene`
+    pub const JOGO_SCENE: Txt = Txt(["cena '{name}': {erro}", "scene '{name}': {erro}"]);
+    /// `cli.jogo.file_didn_t_load`
+    pub const JOGO_FILE_DIDN_T_LOAD: Txt = Txt(["arquivo '{p}' não carregou", "file '{p}' didn't load"]);
+    /// `cli.jogo.fixed_list`
+    pub const JOGO_FIXED_LIST: Txt = Txt(["lista fixa", "fixed list"]);
+    /// `cli.jogo.invalid_baked_light_image`
+    pub const JOGO_INVALID_BAKED_LIGHT_IMAGE: Txt = Txt(["imagem de luz assada inválida", "invalid baked light image"]);
+    /// `cli.jogo.baked_light_image_is_cut`
+    pub const JOGO_BAKED_LIGHT_IMAGE_IS_CUT: Txt = Txt(["imagem de luz assada cortada ({w}x{h})", "baked light image is cut short ({w}x{h})"]);
+    /// `cli.jogo.shape_has_no_second_uv`
+    pub const JOGO_SHAPE_HAS_NO_SECOND_UV: Txt = Txt(["forma sem segundo UV (use caixa, plano, esfera ou modelo com TEXCOORD_1)", "shape has no second UV (use box, plane, sphere or a model with TEXCOORD_1)"]);
+    /// `cli.jogo.lod_the_bevy_depth_shader`
+    pub const JOGO_LOD_THE_BEVY_DEPTH_SHADER: Txt = Txt(["versões leves: o shader de profundidade da Bevy mudou; a troca pode abrir buracos na qualidade alta", "lod: the Bevy depth shader changed; switching may open holes at high quality"]);
+    /// `cli.jogo.the_scene_has_no_camera`
+    pub const JOGO_THE_SCENE_HAS_NO_CAMERA: Txt = Txt(["a cena não tem câmera", "the scene has no camera"]);
+    /// `cli.jogo.the_material_needs_a_map`
+    pub const JOGO_THE_MATERIAL_NEEDS_A_MAP: Txt = Txt(["o material precisa de um mapa, como #{color}", "the material needs a map, like #{color}"]);
+    /// `cli.jogo.invalid_material`
+    pub const JOGO_INVALID_MATERIAL: Txt = Txt(["material inválido: {erro}", "invalid material: {erro}"]);
+    /// `cli.jogo.invalid_color_use_rrggbb`
+    pub const JOGO_INVALID_COLOR_USE_RRGGBB: Txt = Txt(["cor inválida '{c}'; use #rrggbb", "invalid color '{c}'; use #rrggbb"]);
+    /// `cli.jogo.only_with_land`
+    pub const JOGO_ONLY_WITH_LAND: Txt = Txt(["só com land", "only with land"]);
+    /// `cli.jogo.address_must_start_with`
+    pub const JOGO_ADDRESS_MUST_START_WITH: Txt = Txt(["endereço '{url}' precisa começar com {a}", "address '{url}' must start with {a}"]);
+    /// `cli.jogo.there_are_already_requests_waiting`
+    pub const JOGO_THERE_ARE_ALREADY_REQUESTS_WAITING: Txt = Txt(["já há {max_http} pedidos esperando resposta; espere o on_http de algum", "there are already {max_http} requests waiting for an answer; wait for an on_http"]);
+    /// `cli.jogo.couldn_t_start_the_request`
+    pub const JOGO_COULDN_T_START_THE_REQUEST: Txt = Txt(["não deu para começar o pedido: {erro}", "couldn't start the request: {erro}"]);
+    /// `cli.jogo.there_are_already_open_connections`
+    pub const JOGO_THERE_ARE_ALREADY_OPEN_CONNECTIONS: Txt = Txt(["já há {max_ws} conexões abertas; feche uma com ws_close", "there are already {max_ws} open connections; close one with ws_close"]);
+    /// `cli.jogo.couldn_t_open_the_connection`
+    pub const JOGO_COULDN_T_OPEN_THE_CONNECTION: Txt = Txt(["não deu para abrir a conexão: {erro}", "couldn't open the connection: {erro}"]);
+    /// `cli.jogo.connection_doesn_t_exist_it`
+    pub const JOGO_CONNECTION_DOESN_T_EXIST_IT: Txt = Txt(["conexão {id} não existe (já fechou ou nunca abriu)", "connection {id} doesn't exist (it closed or never opened)"]);
+    /// `cli.jogo.ws_send_needs_text_a`
+    pub const JOGO_WS_SEND_NEEDS_TEXT_A: Txt = Txt(["ws_send precisa de texto, mapa, lista ou blob", "ws_send needs text, a map, a list or a blob"]);
+    /// `cli.jogo.connection_is_already_closed`
+    pub const JOGO_CONNECTION_IS_ALREADY_CLOSED: Txt = Txt(["conexão {id} já fechou", "connection {id} is already closed"]);
+    /// `cli.jogo.the_server_took_too_long`
+    pub const JOGO_THE_SERVER_TOOK_TOO_LONG: Txt = Txt(["o servidor demorou demais para responder", "the server took too long to answer"]);
+    /// `cli.jogo.address_not_found_no_internet`
+    pub const JOGO_ADDRESS_NOT_FOUND_NO_INTERNET: Txt = Txt(["endereço não encontrado (sem internet ou nome errado)", "address not found (no internet or wrong name)"]);
+    /// `cli.jogo.the_server_refused_the_connection`
+    pub const JOGO_THE_SERVER_REFUSED_THE_CONNECTION: Txt = Txt(["o servidor recusou a conexão (está desligado?)", "the server refused the connection (is it off?)"]);
+    /// `cli.jogo.answer_too_big_limit_is`
+    pub const JOGO_ANSWER_TOO_BIG_LIMIT_IS: Txt = Txt(["resposta grande demais (limite de 4 MB)", "answer too big (limit is 4 MB)"]);
+    /// `cli.jogo.couldn_t_talk_to_the`
+    pub const JOGO_COULDN_T_TALK_TO_THE: Txt = Txt(["não deu para falar com o servidor", "couldn't talk to the server"]);
+    /// `cli.jogo.at_least_one_point`
+    pub const JOGO_AT_LEAST_ONE_POINT: Txt = Txt(["ao menos um ponto", "at least one point"]);
+    /// `cli.jogo.the_model_s_object_doesn`
+    pub const JOGO_THE_MODEL_S_OBJECT_DOESN: Txt = Txt(["o objeto do modelo não existe", "the model's object doesn't exist"]);
+    /// `cli.jogo.has_no_model`
+    pub const JOGO_HAS_NO_MODEL: Txt = Txt(["'{a}' não tem model", "'{a}' has no model"]);
+    /// `cli.jogo.model_is_still_loading`
+    pub const JOGO_MODEL_IS_STILL_LOADING: Txt = Txt(["o modelo '{path}' ainda está carregando", "model '{path}' is still loading"]);
+    /// `cli.jogo.the_model_of_has_no`
+    pub const JOGO_THE_MODEL_OF_HAS_NO: Txt = Txt(["o modelo de '{a}' não tem a parte '{name}'; tem: {b}", "the model of '{a}' has no part '{name}'; it has: {b}"]);
+    /// `cli.jogo.was_just_added`
+    pub const JOGO_WAS_JUST_ADDED: Txt = Txt(["acabou de entrar", "was just added"]);
+    /// `cli.jogo.set_part_the_model_of`
+    pub const JOGO_SET_PART_THE_MODEL_OF: Txt = Txt(["set_part: o modelo de '{a}' não tem a parte '{b}'; tem: {c}", "set_part: the model of '{a}' has no part '{b}'; it has: {c}"]);
+    /// `cli.jogo.regions_the_files_didn_t`
+    pub const JOGO_REGIONS_THE_FILES_DIDN_T: Txt = Txt(["regiões: os arquivos não chegaram em {max} quadros; o jogo seguiu sem esperar", "regions: the files didn't arrive in {max} frames; the game went on without waiting"]);
+    /// `cli.jogo.not_a_glb_file`
+    pub const JOGO_NOT_A_GLB_FILE: Txt = Txt(["não é um arquivo .glb", "not a .glb file"]);
+    /// `cli.jogo.glb_file_is_cut_short`
+    pub const JOGO_GLB_FILE_IS_CUT_SHORT: Txt = Txt(["arquivo .glb cortado", ".glb file is cut short"]);
+    /// `cli.jogo.the_glb_has_no_index`
+    pub const JOGO_THE_GLB_HAS_NO_INDEX: Txt = Txt(["o .glb não tem índice", "the .glb has no index"]);
+    /// `cli.jogo.accessor_without_count`
+    pub const JOGO_ACCESSOR_WITHOUT_COUNT: Txt = Txt(["accessor sem count", "accessor without count"]);
+    /// `cli.jogo.accessor_not_supported`
+    pub const JOGO_ACCESSOR_NOT_SUPPORTED: Txt = Txt(["accessor {t} não suportado", "accessor {t} not supported"]);
+    /// `cli.jogo.type_not_supported`
+    pub const JOGO_TYPE_NOT_SUPPORTED: Txt = Txt(["tipo {ct} não suportado", "type {ct} not supported"]);
+    /// `cli.jogo.accessor_without_data_sparse_is`
+    pub const JOGO_ACCESSOR_WITHOUT_DATA_SPARSE_IS: Txt = Txt(["accessor sem dados (esparso não é suportado)", "accessor without data (sparse is not supported)"]);
+    /// `cli.jogo.only_the_first_buffer_of`
+    pub const JOGO_ONLY_THE_FIRST_BUFFER_OF: Txt = Txt(["só o primeiro buffer do .glb é lido", "only the first buffer of the .glb is read"]);
+    /// `cli.jogo.animation_data_outside_the_file`
+    pub const JOGO_ANIMATION_DATA_OUTSIDE_THE_FILE: Txt = Txt(["dados da animação fora do arquivo", "animation data outside the file"]);
+    /// `cli.jogo.the_file_has_no_animations_2`
+    pub const JOGO_THE_FILE_HAS_NO_ANIMATIONS_2: Txt = Txt(["o arquivo não tem animações", "the file has no animations"]);
+    /// `cli.jogo.no_bone_of_the_file`
+    pub const JOGO_NO_BONE_OF_THE_FILE: Txt = Txt(["nenhum osso do arquivo existe no modelo (esqueletos diferentes)", "no bone of the file exists in the model (different skeletons)"]);
+    /// `cli.jogo.sampler_without_times`
+    pub const JOGO_SAMPLER_WITHOUT_TIMES: Txt = Txt(["sampler sem tempo", "sampler without times"]);
+    /// `cli.jogo.sampler_without_values`
+    pub const JOGO_SAMPLER_WITHOUT_VALUES: Txt = Txt(["sampler sem valores", "sampler without values"]);
+    /// `cli.jogo.only_of_bones_exist_in`
+    pub const JOGO_ONLY_OF_BONES_EXIST_IN: Txt = Txt(["{from}: só {a} de {b} ossos existem em {model}", "{from}: only {a} of {b} bones exist in {model}"]);
+    /// `cli.jogo.director_target_doesn_t_exist`
+    pub const JOGO_DIRECTOR_TARGET_DOESN_T_EXIST: Txt = Txt(["diretor: o alvo '{a}' não existe", "director: target '{a}' doesn't exist"]);
+    /// `cli.jogo.director_shot_type_doesn_t`
+    pub const JOGO_DIRECTOR_SHOT_TYPE_DOESN_T: Txt = Txt(["diretor: tipo de plano '{k}' não existe; use {a}", "director: shot type '{k}' doesn't exist; use {a}"]);
+    /// `cli.jogo.has_no_camera_rail`
+    pub const JOGO_HAS_NO_CAMERA_RAIL: Txt = Txt(["'{id}' não tem camera_rail", "'{id}' has no camera_rail"]);
+    /// `cli.jogo.the_rail_of_has_no`
+    pub const JOGO_THE_RAIL_OF_HAS_NO: Txt = Txt(["o trilho de '{id}' não tem pontos", "the rail of '{id}' has no points"]);
+    /// `cli.jogo.ensure_just_turned_it_on`
+    pub const JOGO_ENSURE_JUST_TURNED_IT_ON: Txt = Txt(["ensure acabou de ligar", "ensure just turned it on"]);
+    /// `cli.jogo.shot_is_not_a_type`
+    pub const JOGO_SHOT_IS_NOT_A_TYPE: Txt = Txt(["plano: '{a}' não é um tipo ({b}) nem um objeto da cena", "shot: '{a}' is not a type ({b}) or an object of the scene"]);
+    /// `cli.jogo.shot_the_target_is_missing`
+    pub const JOGO_SHOT_THE_TARGET_IS_MISSING: Txt = Txt(["plano {a}: falta o alvo (target)", "shot {a}: the target is missing"]);
+    /// `cli.jogo.shot_target_doesn_t_exist`
+    pub const JOGO_SHOT_TARGET_DOESN_T_EXIST: Txt = Txt(["plano {a}: o alvo '{t}' não existe", "shot {a}: target '{t}' doesn't exist"]);
+    /// `cli.jogo.screenshot_couldn_t_create`
+    pub const JOGO_SCREENSHOT_COULDN_T_CREATE: Txt = Txt(["screenshot: não deu para criar {a}: {erro}", "screenshot: couldn't create {a}: {erro}"]);
+    /// `cli.jogo.doesn_t_exist_use`
+    pub const JOGO_DOESN_T_EXIST_USE: Txt = Txt(["{what} '{v}' não existe; use {a}", "{what} '{v}' doesn't exist; use {a}"]);
+    /// `cli.jogo.test_player`
+    pub const JOGO_TEST_PLAYER: Txt = Txt(["Jogador de teste", "Test player"]);
+    /// `cli.jogo.sound_doesn_t_exist`
+    pub const JOGO_SOUND_DOESN_T_EXIST: Txt = Txt(["som '{path}' não existe", "sound '{path}' doesn't exist"]);
+    /// `cli.jogo.sound_didn_t_open_use`
+    pub const JOGO_SOUND_DIDN_T_OPEN_USE: Txt = Txt(["som '{path}' não abriu ({erro}); use .ogg (Vorbis) ou .wav", "sound '{path}' didn't open ({erro}); use .ogg (Vorbis) or .wav"]);
+    /// `cli.jogo.sound_is_empty`
+    pub const JOGO_SOUND_IS_EMPTY: Txt = Txt(["som '{path}' está vazio", "sound '{path}' is empty"]);
+    /// `cli.jogo.the_pack_styles_are_still`
+    pub const JOGO_THE_PACK_STYLES_ARE_STILL: Txt = Txt(["os estilos do pacote ainda estão chegando", "the pack styles are still arriving"]);
+    /// `cli.jogo.set_theme_theme_doesn_t`
+    pub const JOGO_SET_THEME_THEME_DOESN_T: Txt = Txt(["set_theme: o tema '{name}' não existe; quis dizer '{c}'?", "set_theme: theme '{name}' doesn't exist; did you mean '{c}'?"]);
+    /// `cli.jogo.set_theme_theme_doesn_t_2`
+    pub const JOGO_SET_THEME_THEME_DOESN_T_2: Txt = Txt(["set_theme: o tema '{name}' não existe; use {a}", "set_theme: theme '{name}' doesn't exist; use {a}"]);
+    /// `cli.jogo.style_doesn_t_exist_did`
+    pub const JOGO_STYLE_DOESN_T_EXIST_DID: Txt = Txt(["o estilo '{name}' não existe; quis dizer '{c}'?", "style '{name}' doesn't exist; did you mean '{c}'?"]);
+    /// `cli.jogo.style_isn_t_in_styles`
+    pub const JOGO_STYLE_ISN_T_IN_STYLES: Txt = Txt(["o estilo '{name}' não existe em styles/ nem na biblioteca", "style '{name}' isn't in styles/ or in the library"]);
+    /// `cli.jogo.style_image_isn_t_in`
+    pub const JOGO_STYLE_IMAGE_ISN_T_IN: Txt = Txt(["estilo: a imagem '{path}' não existe no projeto", "style: image '{path}' isn't in the project"]);
+    /// `cli.jogo.heightmap_image_didn_t_load`
+    pub const JOGO_HEIGHTMAP_IMAGE_DIDN_T_LOAD: Txt = Txt(["'{id}': a imagem de relevo '{a}' não carregou", "'{id}': heightmap image '{a}' didn't load"]);
+    /// `cli.jogo.heightmap_image_is_empty_or`
+    pub const JOGO_HEIGHTMAP_IMAGE_IS_EMPTY_OR: Txt = Txt(["'{id}': a imagem de relevo '{a}' está vazia ou num formato que o terreno não lê", "'{id}': heightmap image '{a}' is empty or in a format the terrain can't read"]);
+    /// `cli.jogo.timeline_clips_asks_for_but`
+    pub const JOGO_TIMELINE_CLIPS_ASKS_FOR_BUT: Txt = Txt(["{a}: timeline.clips pede '{name}', mas o objeto não tem model nem sprite", "{a}: timeline.clips asks for '{name}', but the object has no model or sprite"]);
+    /// `cli.jogo.can_t_animate`
+    pub const JOGO_CAN_T_ANIMATE: Txt = Txt(["{a}: não dá para animar '{b}' ({c})", "{a}: can't animate '{b}' ({c})"]);
+    /// `cli.jogo.was_just_read`
+    pub const JOGO_WAS_JUST_READ: Txt = Txt(["acabou de ler", "was just read"]);
+    /// `cli.jogo.needs_light`
+    pub const JOGO_NEEDS_LIGHT: Txt = Txt(["precisa de light", "needs light"]);
+    /// `cli.jogo.needs_mesh_sprite_text_or`
+    pub const JOGO_NEEDS_MESH_SPRITE_TEXT_OR: Txt = Txt(["precisa de mesh, sprite, text ou light", "needs mesh, sprite, text or light"]);
+    /// `cli.jogo.invalid_value`
+    pub const JOGO_INVALID_VALUE: Txt = Txt(["valor inválido", "invalid value"]);
+    /// `cli.jogo.file_doesn_t_exist`
+    pub const JOGO_FILE_DOESN_T_EXIST: Txt = Txt(["arquivo '{path}' não existe", "file '{path}' doesn't exist"]);
+    /// `cli.jogo.file_didn_t_load_2`
+    pub const JOGO_FILE_DIDN_T_LOAD_2: Txt = Txt(["arquivo '{path}' não carregou{a}", "file '{path}' didn't load{a}"]);
+    /// `cli.jogo.shader_parameter_image_doesn_t`
+    pub const JOGO_SHADER_PARAMETER_IMAGE_DOESN_T: Txt = Txt(["{id}: shader {a}: parâmetro '{b}': imagem '{f}' não existe", "{id}: shader {a}: parameter '{b}': image '{f}' doesn't exist"]);
+    /// `cli.jogo.the_object_has_no_shader`
+    pub const JOGO_THE_OBJECT_HAS_NO_SHADER: Txt = Txt(["o objeto não tem shader", "the object has no shader"]);
+    /// `cli.jogo.shader_has_an_error_see`
+    pub const JOGO_SHADER_HAS_AN_ERROR_SEE: Txt = Txt(["o shader {a} está com erro; veja o Console", "shader {a} has an error; see the Console"]);
+    /// `cli.jogo.shader_has_no_parameter_it`
+    pub const JOGO_SHADER_HAS_NO_PARAMETER_IT: Txt = Txt(["o shader {a} não tem o parâmetro '{name}' (tem: {b})", "shader {a} has no parameter '{name}' (it has: {b})"]);
+    /// `cli.jogo.parameter_image_doesn_t_exist`
+    pub const JOGO_PARAMETER_IMAGE_DOESN_T_EXIST: Txt = Txt(["parâmetro '{name}': imagem '{f}' não existe", "parameter '{name}': image '{f}' doesn't exist"]);
+    /// `cli.jogo.parameter`
+    pub const JOGO_PARAMETER: Txt = Txt(["parâmetro '{name}': {erro}", "parameter '{name}': {erro}"]);
+    /// `cli.jogo.object_doesn_t_exist`
+    pub const JOGO_OBJECT_DOESN_T_EXIST: Txt = Txt(["objeto '{id}' não existe", "object '{id}' doesn't exist"]);
+    /// `cli.jogo.is_not_an_object_with`
+    pub const JOGO_IS_NOT_AN_OBJECT_WITH: Txt = Txt(["'{id}' não é um objeto com path_graph", "'{id}' is not an object with path_graph"]);
+    /// `cli.jogo.speed_must_be_above_zero`
+    pub const JOGO_SPEED_MUST_BE_ABOVE_ZERO: Txt = Txt(["a velocidade precisa ser maior que zero; para parar, use stop(id)", "speed must be above zero; to stop, use stop(id)"]);
+    /// `cli.jogo.has_no_tilemap`
+    pub const JOGO_HAS_NO_TILEMAP: Txt = Txt(["'{id}' não tem tilemap", "'{id}' has no tilemap"]);
+    /// `cli.jogo.has_no_model_or_sprite`
+    pub const JOGO_HAS_NO_MODEL_OR_SPRITE: Txt = Txt(["'{id}' não tem model nem sprite para animar", "'{id}' has no model or sprite to animate"]);
+    /// `cli.jogo.the_network_only_works_inside`
+    pub const JOGO_THE_NETWORK_ONLY_WORKS_INSIDE: Txt = Txt(["a rede só funciona dentro de um script", "the network only works inside a script"]);
+    /// `cli.jogo.after_and_every_only_work`
+    pub const JOGO_AFTER_AND_EVERY_ONLY_WORK: Txt = Txt(["after e every só funcionam dentro de um script", "after and every only work inside a script"]);
+    /// `cli.jogo.this_script_has_no_function`
+    pub const JOGO_THIS_SCRIPT_HAS_NO_FUNCTION: Txt = Txt(["este script não tem a função '{f}' sem parametros", "this script has no function '{f}' without parameters"]);
+    /// `cli.jogo.more_than_100_calls_scheduled`
+    pub const JOGO_MORE_THAN_100_CALLS_SCHEDULED: Txt = Txt(["mais de 100 chamadas marcadas no mesmo objeto; after dentro de on_update marca uma nova a cada passo", "more than 100 calls scheduled on the same object; after inside on_update schedules a new one every step"]);
+    /// `cli.jogo.the_game_has_no_language`
+    pub const JOGO_THE_GAME_HAS_NO_LANGUAGE: Txt = Txt(["o jogo não tem o idioma '{code}'; tem: {a}. Crie idiomas/{code}.json", "the game has no language '{code}'; it has: {a}. Create idiomas/{code}.json"]);
+    /// `cli.jogo.was_just_created_use_split`
+    pub const JOGO_WAS_JUST_CREATED_USE_SPLIT: Txt = Txt(["'{id}' acabou de ser criado: use split_part no próximo passo", "'{id}' was just created: use split_part in the next step"]);
+    /// `cli.jogo.part_of_is_already_the`
+    pub const JOGO_PART_OF_IS_ALREADY_THE: Txt = Txt(["a parte '{part}' de '{id}' já é o objeto '{name}'", "part '{part}' of '{id}' is already the object '{name}'"]);
+    /// `cli.jogo.expected_the_number_play_sound`
+    pub const JOGO_EXPECTED_THE_NUMBER_PLAY_SOUND: Txt = Txt(["esperava o número que play_sound devolve ou o id de um objeto com áudio, recebi {v}", "expected the number play_sound returns or the id of an object with audio, got {v}"]);
+    /// `cli.jogo.the_http_post_body_must`
+    pub const JOGO_THE_HTTP_POST_BODY_MUST: Txt = Txt(["o corpo do http_post precisa ser texto, mapa ou lista, recebi {a}", "the http_post body must be text, a map or a list, got {a}"]);
+    /// `cli.jogo.ws_send_needs_text_a_2`
+    pub const JOGO_WS_SEND_NEEDS_TEXT_A_2: Txt = Txt(["ws_send precisa de texto, mapa, lista ou blob, recebi {a}", "ws_send needs text, a map, a list or a blob, got {a}"]);
+    /// `cli.jogo.expected_a_number_got`
+    pub const JOGO_EXPECTED_A_NUMBER_GOT: Txt = Txt(["esperava um número, recebi {t}", "expected a number, got {t}"]);
+    /// `cli.jogo.invalid_number_infinite_or_nan`
+    pub const JOGO_INVALID_NUMBER_INFINITE_OR_NAN: Txt = Txt(["número inválido (infinito ou NaN)", "invalid number (infinite or NaN)"]);
+    /// `cli.jogo.expected_a_point_x_y`
+    pub const JOGO_EXPECTED_A_POINT_X_Y: Txt = Txt(["esperava um ponto [x, y, z] ou position(id), recebi {v}", "expected a point [x, y, z] or position(id), got {v}"]);
+    /// `cli.jogo.the_network_has_points_0`
+    pub const JOGO_THE_NETWORK_HAS_POINTS_0: Txt = Txt(["a rede tem os pontos 0 a {a}, recebi {i}", "the network has points 0 to {a}, got {i}"]);
+    /// `cli.jogo.the_path_needs_at_least`
+    pub const JOGO_THE_PATH_NEEDS_AT_LEAST: Txt = Txt(["o caminho precisa de pelo menos 2 pontos: [[0, 0, 0], [0, 0, -40]]", "the path needs at least 2 points: [[0, 0, 0], [0, 0, -40]]"]);
+    /// `cli.jogo.path_with_more_than_500`
+    pub const JOGO_PATH_WITH_MORE_THAN_500: Txt = Txt(["caminho com mais de 500 pontos", "path with more than 500 points"]);
+    /// `cli.jogo.particle_effect_isn_t_in`
+    pub const JOGO_PARTICLE_EFFECT_ISN_T_IN: Txt = Txt(["efeito de partículas '{n}' não existe em particles/ nem na biblioteca; use {a}", "particle effect '{n}' isn't in particles/ or in the library; use {a}"]);
+    /// `cli.jogo.curve_doesn_t_exist_use`
+    pub const JOGO_CURVE_DOESN_T_EXIST_USE: Txt = Txt(["curva '{name}' não existe; use {a}", "curve '{name}' doesn't exist; use {a}"]);
+    /// `cli.jogo.field_doesn_t_exist_use`
+    pub const JOGO_FIELD_DOESN_T_EXIST_USE: Txt = Txt(["campo '{name}' não existe; use {a}", "field '{name}' doesn't exist; use {a}"]);
+    /// `cli.jogo.yoyo_is_true_or_false`
+    pub const JOGO_YOYO_IS_TRUE_OR_FALSE: Txt = Txt(["yoyo é true ou false", "yoyo is true or false"]);
+    /// `cli.jogo.option_doesn_t_exist_use`
+    pub const JOGO_OPTION_DOESN_T_EXIST_USE: Txt = Txt(["opção '{k}' não existe; use curve, delay, repeat, yoyo é name", "option '{k}' doesn't exist; use curve, delay, repeat, yoyo and name"]);
+    /// `cli.jogo.sequence_takes_up_to_200`
+    pub const JOGO_SEQUENCE_TAKES_UP_TO_200: Txt = Txt(["sequence aceita até 200 passos", "sequence takes up to 200 steps"]);
+    /// `cli.jogo.is_true_or_false`
+    pub const JOGO_IS_TRUE_OR_FALSE: Txt = Txt(["{k} é true ou false", "{k} is true or false"]);
+    /// `cli.jogo.option_doesn_t_exist_use_2`
+    pub const JOGO_OPTION_DOESN_T_EXIST_USE_2: Txt = Txt(["opção '{k}' não existe; use secs, volume, pitch, looped, start, bpm, channel e muffle", "option '{k}' doesn't exist; use secs, volume, pitch, looped, start, bpm, channel and muffle"]);
+    /// `cli.jogo.option_doesn_t_exist_use_3`
+    pub const JOGO_OPTION_DOESN_T_EXIST_USE_3: Txt = Txt(["opção '{k}' não existe; use volume, pitch, looped, channel, secs, start, bpm, muffle, at, near, far, falloff e far_muffle", "option '{k}' doesn't exist; use volume, pitch, looped, channel, secs, start, bpm, muffle, at, near, far, falloff and far_muffle"]);
+    /// `cli.jogo.is_not_a_car_it`
+    pub const JOGO_IS_NOT_A_CAR_IT: Txt = Txt(["'{a}' não é um carro: falta o vehicle com rodas", "'{a}' is not a car: it needs a vehicle with wheels"]);
+    /// `cli.jogo.has_no_wheel_use_all`
+    pub const JOGO_HAS_NO_WHEEL_USE_ALL: Txt = Txt(["'{id}' não tem a roda '{which}'; use todas, frente, trás, esquerda, direita ou o id dela", "'{id}' has no wheel '{which}'; use all, front, rear, left, right or the wheel id"]);
+    /// `cli.jogo.drive_is_true_or_false`
+    pub const JOGO_DRIVE_IS_TRUE_OR_FALSE: Txt = Txt(["drive é true ou false", "drive is true or false"]);
+    /// `cli.jogo.steer_is_true_or_false`
+    pub const JOGO_STEER_IS_TRUE_OR_FALSE: Txt = Txt(["steer é true ou false", "steer is true or false"]);
+    /// `cli.jogo.option_doesn_t_exist_use_4`
+    pub const JOGO_OPTION_DOESN_T_EXIST_USE_4: Txt = Txt(["opção '{k}' não existe; use radius, width, camber, offset, pressure, grip, brake, suspension_hz, suspension_damping, suspension_travel, steer_angle, drive, steer é model", "option '{k}' doesn't exist; use radius, width, camber, offset, pressure, grip, brake, suspension_hz, suspension_damping, suspension_travel, steer_angle, drive, steer and model"]);
+    /// `cli.jogo.wheels_change_with_set_wheel`
+    pub const JOGO_WHEELS_CHANGE_WITH_SET_WHEEL: Txt = Txt(["as rodas mudam com set_wheel(id, roda, opções)", "wheels change with set_wheel(id, wheel, options)"]);
+    /// `cli.jogo.visible_is_true_or_false`
+    pub const JOGO_VISIBLE_IS_TRUE_OR_FALSE: Txt = Txt(["visible é true ou false", "visible is true or false"]);
+    /// `cli.jogo.option_doesn_t_exist_use_5`
+    pub const JOGO_OPTION_DOESN_T_EXIST_USE_5: Txt = Txt(["opção '{k}' não existe; use rotation, position, scale, visible é secs", "option '{k}' doesn't exist; use rotation, position, scale, visible and secs"]);
+    /// `cli.jogo.set_model_expects_a_glb`
+    pub const JOGO_SET_MODEL_EXPECTS_A_GLB: Txt = Txt(["set_model espera um .glb do projeto, recebi '{path}'", "set_model expects a .glb from the project, got '{path}'"]);
+    /// `cli.jogo.has_no_link_from_to`
+    pub const JOGO_HAS_NO_LINK_FROM_TO: Txt = Txt(["'{net}' não tem ligação de {a} para {b}", "'{net}' has no link from {a} to {b}"]);
+    /// `cli.jogo.the_joint_needs_two_different`
+    pub const JOGO_THE_JOINT_NEEDS_TWO_DIFFERENT: Txt = Txt(["a junta precisa de dois objetos diferentes; \"\" prende no mundo", "the joint needs two different objects; \"\" holds it to the world"]);
+    /// `cli.jogo.has_no_rigidbody_the_joint`
+    pub const JOGO_HAS_NO_RIGIDBODY_THE_JOINT: Txt = Txt(["'{x}' não tem rigidbody: a junta precisa dele nos dois lados", "'{x}' has no rigidbody: the joint needs one on both sides"]);
+    /// `cli.jogo.came_from_a_map`
+    pub const JOGO_CAME_FROM_A_MAP: Txt = Txt(["veio de um mapa", "came from a map"]);
+    /// `cli.jogo.every_needs_a_time_above`
+    pub const JOGO_EVERY_NEEDS_A_TIME_ABOVE: Txt = Txt(["every precisa de um tempo maior que zero", "every needs a time above zero"]);
+    /// `cli.jogo.has_no_color_needs_mesh`
+    pub const JOGO_HAS_NO_COLOR_NEEDS_MESH: Txt = Txt(["'{id}' não tem cor (precisa de mesh, sprite, text ou light)", "'{id}' has no color (needs mesh, sprite, text or light)"]);
+    /// `cli.jogo.has_no_light`
+    pub const JOGO_HAS_NO_LIGHT: Txt = Txt(["'{id}' não tem light", "'{id}' has no light"]);
+    /// `cli.jogo.has_no_timeline`
+    pub const JOGO_HAS_NO_TIMELINE: Txt = Txt(["'{id}' não tem timeline", "'{id}' has no timeline"]);
+    /// `cli.jogo.camera_zoom_needs_a_value`
+    pub const JOGO_CAMERA_ZOOM_NEEDS_A_VALUE: Txt = Txt(["camera_zoom precisa de um valor maior que zero: 1 = normal, 2 = aproxima o dobro", "camera_zoom needs a value above zero: 1 = normal, 2 = twice as close"]);
+    /// `cli.jogo.invalid_color_use_rrggbb_3`
+    pub const JOGO_INVALID_COLOR_USE_RRGGBB_3: Txt = Txt(["cor inválida '{c}', use #rrggbb", "invalid color '{c}', use #rrggbb"]);
+    /// `cli.jogo.shot_type_doesn_t_exist`
+    pub const JOGO_SHOT_TYPE_DOESN_T_EXIST: Txt = Txt(["tipo de plano '{a}' não existe; use {b}", "shot type '{a}' doesn't exist; use {b}"]);
+    /// `cli.jogo.shake_doesn_t_exist_use`
+    pub const JOGO_SHAKE_DOESN_T_EXIST_USE: Txt = Txt(["tremida '{name}' não existe; use {a}", "shake '{name}' doesn't exist; use {a}"]);
+    /// `cli.jogo.set_time_scale_needs_0`
+    pub const JOGO_SET_TIME_SCALE_NEEDS_0: Txt = Txt(["set_time_scale precisa de 0 ou mais: 1 = normal, 0,3 = câmera lenta, 0 = pausa do mundo", "set_time_scale needs 0 or more: 1 = normal, 0.3 = slow motion, 0 = the world pauses"]);
+    /// `cli.jogo.style_doesn_t_exist_use`
+    pub const JOGO_STYLE_DOESN_T_EXIST_USE: Txt = Txt(["estilo '{name}' não existe; use dia, por_do_sol, noite, retro ou neutro", "style '{name}' doesn't exist; use day, sunset, night, retro or neutro"]);
+    /// `cli.jogo.kind_doesn_t_exist_use`
+    pub const JOGO_KIND_DOESN_T_EXIST_USE: Txt = Txt(["jeito '{kind}' não existe; use tocha, pulsar, falhando ou giroflex", "kind '{kind}' doesn't exist; use torch, pulse, broken or siren"]);
+    /// `cli.jogo.quality_doesn_t_exist_use`
+    pub const JOGO_QUALITY_DOESN_T_EXIST_USE: Txt = Txt(["qualidade '{name}' não existe; use baixa, média ou alta", "quality '{name}' doesn't exist; use low, medium or high"]);
+    /// `cli.jogo.object_isn_t_in_the`
+    pub const JOGO_OBJECT_ISN_T_IN_THE: Txt = Txt(["objeto '{id}' não existe na cena", "object '{id}' isn't in the scene"]);
+    /// `cli.jogo.template_isn_t_in_the`
+    pub const JOGO_TEMPLATE_ISN_T_IN_THE: Txt = Txt(["molde '{t}' não existe na cena", "template '{t}' isn't in the scene"]);
+    /// `cli.jogo.didn_t_come_from_take`
+    pub const JOGO_DIDN_T_COME_FROM_TAKE: Txt = Txt(["'{id}' não veio de take nem de create", "'{id}' didn't come from take or create"]);
+    /// `cli.jogo.has_no_model_to_change`
+    pub const JOGO_HAS_NO_MODEL_TO_CHANGE: Txt = Txt(["'{id}' não tem model para trocar o conjunto de animações", "'{id}' has no model to change the animation set"]);
+    /// `cli.jogo.target_is_the_id_of`
+    pub const JOGO_TARGET_IS_THE_ID_OF: Txt = Txt(["target é o id de um objeto, ou \"\" para pisar no chão", "target is the id of an object, or \"\" to step on the ground"]);
+    /// `cli.jogo.option_doesn_t_exist_use_6`
+    pub const JOGO_OPTION_DOESN_T_EXIST_USE_6: Txt = Txt(["opção '{k}' não existe; use target, weight e offset", "option '{k}' doesn't exist; use target, weight and offset"]);
+    /// `cli.jogo.has_no_terrain_or_the`
+    pub const JOGO_HAS_NO_TERRAIN_OR_THE: Txt = Txt(["'{id}' não tem terrain (ou a imagem de relevo não carregou)", "'{id}' has no terrain (or the heightmap image didn't load)"]);
+    /// `cli.jogo.tile_doesn_t_exist_the`
+    pub const JOGO_TILE_DOESN_T_EXIST_THE: Txt = Txt(["o bloco {n} não existe: a imagem tem de 0 a {a}, e -1 apaga", "tile {n} doesn't exist: the image has 0 to {a}, and -1 erases"]);
+    /// `cli.jogo.column_row_is_outside_the`
+    pub const JOGO_COLUMN_ROW_IS_OUTSIDE_THE: Txt = Txt(["a coluna {x}, linha {y} fica fora do mapa", "column {x}, row {y} is outside the map"]);
+    /// `cli.jogo.paused_is_true_or_false`
+    pub const JOGO_PAUSED_IS_TRUE_OR_FALSE: Txt = Txt(["paused é true ou false", "paused is true or false"]);
+    /// `cli.jogo.option_doesn_t_exist_use_7`
+    pub const JOGO_OPTION_DOESN_T_EXIST_USE_7: Txt = Txt(["opção '{k}' não existe; use volume, pitch, muffle, paused é secs", "option '{k}' doesn't exist; use volume, pitch, muffle, paused and secs"]);
+    /// `cli.jogo.has_no`
+    pub const JOGO_HAS_NO: Txt = Txt(["'{a}' não tem {b}", "'{a}' has no {b}"]);
+    /// `cli.jogo.offset_is_x_y`
+    pub const JOGO_OFFSET_IS_X_Y: Txt = Txt(["offset é [x, y]", "offset is [x, y]"]);
+    /// `cli.jogo.option_doesn_t_exist_use_8`
+    pub const JOGO_OPTION_DOESN_T_EXIST_USE_8: Txt = Txt(["opção '{k}' não existe; use offset, alpha e scale", "option '{k}' doesn't exist; use offset, alpha and scale"]);
+    /// `cli.jogo.vibration_strength_doesn_t_exist`
+    pub const JOGO_VIBRATION_STRENGTH_DOESN_T_EXIST: Txt = Txt(["força de vibração '{n}' não existe; use \"leve\", \"média\" ou \"forte\", ou vibrate(0.5, 0.04)", "vibration strength '{n}' doesn't exist; use \"light\", \"medium\" or \"strong\", or vibrate(0.5, 0.04)"]);
+    /// `cli.jogo.ad_type`
+    pub const JOGO_AD_TYPE: Txt = Txt(["tipo de anúncio", "ad type"]);
+    /// `cli.jogo.product_isn_t_in_services`
+    pub const JOGO_PRODUCT_ISN_T_IN_SERVICES: Txt = Txt(["o produto '{id}' não está em services.store.products do forja.json; tem: {a}", "product '{id}' isn't in services.store.products of forja.json; it has: {a}"]);
+    /// `cli.jogo.notify_seconds_from_1_to`
+    pub const JOGO_NOTIFY_SECONDS_FROM_1_TO: Txt = Txt(["notify: segundos de 1 a 30 dias (2592000)", "notify: seconds from 1 to 30 days (2592000)"]);
+    /// `cli.jogo.ad_result`
+    pub const JOGO_AD_RESULT: Txt = Txt(["resultado de anúncio", "ad result"]);
+    /// `cli.jogo.purchase_result`
+    pub const JOGO_PURCHASE_RESULT: Txt = Txt(["resultado de compra", "purchase result"]);
+    /// `cli.jogo.script_didn_t_load`
+    pub const JOGO_SCRIPT_DIDN_T_LOAD: Txt = Txt(["script '{a}' não carregou", "script '{a}' didn't load"]);
+    /// `cli.jogo.the_game_keeps_the_previous`
+    pub const JOGO_THE_GAME_KEEPS_THE_PREVIOUS: Txt = Txt(["{path}: {a} (o jogo segue com a versão anterior)", "{path}: {a} (the game keeps the previous version)"]);
+    /// `cli.jogo.in_on_reload`
+    pub const JOGO_IN_ON_RELOAD: Txt = Txt(["{a} ({b}) em on_reload: {c}", "{a} ({b}) in on_reload: {c}"]);
+    /// `cli.jogo.script_reloaded_on_object_s`
+    pub const JOGO_SCRIPT_RELOADED_ON_OBJECT_S: Txt = Txt(["[script] {p} recarregado em {n} objeto(s)", "[script] {p} reloaded on {n} object(s)"]);
+    /// `cli.jogo.bot_write_fn_on_start`
+    pub const JOGO_BOT_WRITE_FN_ON_START: Txt = Txt(["bot: escreva fn on_start() { ... } ou fn on_update(dt) { ... }; comandos fora de uma função não rodam", "bot: write fn on_start() { ... } or fn on_update(dt) { ... }; commands outside a function don't run"]);
+    /// `cli.jogo.in`
+    pub const JOGO_IN: Txt = Txt(["{a} ({b}) em {f}: {erro}", "{a} ({b}) in {f}: {erro}"]);
+    /// `cli.jogo.invalid_vibration_strength`
+    pub const JOGO_INVALID_VIBRATION_STRENGTH: Txt = Txt(["força de vibração inválida", "invalid vibration strength"]);
+    /// `cli.jogo.track_must_be_snake_case`
+    pub const JOGO_TRACK_MUST_BE_SNAKE_CASE: Txt = Txt(["track: '{name}' precisa ser em snake_case (letras minúsculas, números e _), até 40 letras, como fase_concluida", "track: '{name}' must be snake_case (lowercase letters, numbers and _), up to 40 letters, like level_complete"]);
+    /// `cli.jogo.phone_pack_states`
+    pub const JOGO_PHONE_PACK_STATES: Txt = Txt(["celular: pack.states: {erro}", "phone: pack.states: {erro}"]);
+    /// `cli.jogo.the_phone_only_answers_inside`
+    pub const JOGO_THE_PHONE_ONLY_ANSWERS_INSIDE: Txt = Txt(["o celular só responde dentro de um script", "the phone only answers inside a script"]);
+    /// `cli.jogo.screenshot_the_name_is_empty`
+    pub const JOGO_SCREENSHOT_THE_NAME_IS_EMPTY: Txt = Txt(["screenshot: o nome está vazio", "screenshot: the name is empty"]);
+    /// `cli.jogo.screenshot_this_game_has_no`
+    pub const JOGO_SCREENSHOT_THIS_GAME_HAS_NO: Txt = Txt(["screenshot: este jogo não tem pasta para gravar fotos", "screenshot: this game has no folder to save pictures"]);
+    /// `cli.jogo.the_game_has_no_language_2`
+    pub const JOGO_THE_GAME_HAS_NO_LANGUAGE_2: Txt = Txt(["o jogo não tem o idioma '{code}'", "the game has no language '{code}'"]);
+    /// `cli.jogo.progress_wasn_t_saved`
+    pub const JOGO_PROGRESS_WASN_T_SAVED: Txt = Txt(["progresso não foi salvo: {erro}", "progress wasn't saved: {erro}"]);
+    /// `cli.jogo.expects_x_y_z_got`
+    pub const JOGO_EXPECTS_X_Y_Z_GOT: Txt = Txt(["'{a}' espera [x, y, z], recebi {v}", "'{a}' expects [x, y, z], got {v}"]);
+    /// `cli.jogo.doesn_t_work_in_a`
+    pub const JOGO_DOESN_T_WORK_IN_A: Txt = Txt(["'{k}' não vale num passo; use field, to, secs e curve, ou wait", "'{k}' doesn't work in a step; use field, to, secs and curve, or wait"]);
+    /// `cli.jogo.is_inside`
+    pub const JOGO_IS_INSIDE: Txt = Txt(["'{to}' está dentro de '{id}'", "'{to}' is inside '{id}'"]);
+    /// `cli.jogo.usage_forja_assar_project_folder`
+    pub const JOGO_USAGE_FORJA_ASSAR_PROJECT_FOLDER: Txt = Txt(["uso: forja_assar <pasta do projeto> <cena>", "usage: forja_assar <project folder> <scene>"]);
+    /// `cli.jogo.this_device_doesn_t_have`
+    pub const JOGO_THIS_DEVICE_DOESN_T_HAVE: Txt = Txt(["este aparelho ainda não tem este serviço", "this device doesn't have this service yet"]);
+    /// `cli.jogo.phone_failed`
+    pub const JOGO_PHONE_FAILED: Txt = Txt(["celular: {a} falhou: {b}", "phone: {a} failed: {b}"]);
+    /// `cli.jogo.phone_background_thread`
+    pub const JOGO_PHONE_BACKGROUND_THREAD: Txt = Txt(["linha de fundo do celular", "phone background thread"]);
+    /// `cli.jogo.image_doesn_t_exist`
+    pub const JOGO_IMAGE_DOESN_T_EXIST: Txt = Txt(["a imagem {a} não existe", "image {a} doesn't exist"]);
+    /// `cli.jogo.no_folder_for_the_simulated`
+    pub const JOGO_NO_FOLDER_FOR_THE_SIMULATED: Txt = Txt(["sem pasta para a galeria simulada", "no folder for the simulated gallery"]);
+    /// `cli.jogo.invalid_image_path_use_what`
+    pub const JOGO_INVALID_IMAGE_PATH_USE_WHAT: Txt = Txt(["caminho de imagem inválido: '{arquivo}'; use o que screenshot() devolve ou images/x.png", "invalid image path: '{arquivo}'; use what screenshot() returns or images/x.png"]);
+    /// `cli.jogo.the_phone_background_thread_stopped`
+    pub const JOGO_THE_PHONE_BACKGROUND_THREAD_STOPPED: Txt = Txt(["a linha de fundo do celular parou", "the phone background thread stopped"]);
+    /// `cli.jogo.phone_vibrate_for_ms`
+    pub const JOGO_PHONE_VIBRATE_FOR_MS: Txt = Txt(["celular: vibrar {a} por {ms} ms", "phone: vibrate {a} for {ms} ms"]);
+    /// `cli.jogo.service_name_is_empty_or`
+    pub const JOGO_SERVICE_NAME_IS_EMPTY_OR: Txt = Txt(["nome de serviço vazio ou longo demais", "service name is empty or too long"]);
+    /// `cli.jogo.phone_save_to_gallery`
+    pub const JOGO_PHONE_SAVE_TO_GALLERY: Txt = Txt(["celular: salvar na galeria {path}", "phone: save to gallery {path}"]);
+    /// `cli.jogo.phone_share`
+    pub const JOGO_PHONE_SHARE: Txt = Txt(["celular: compartilhar \"{text}\" {path}", "phone: share \"{text}\" {path}"]);
+    /// `cli.jogo.phone_native`
+    pub const JOGO_PHONE_NATIVE: Txt = Txt(["celular: native {name} {data}", "phone: native {name} {data}"]);
 }
 
 pub mod cmd {
@@ -4996,6 +5548,282 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.build.use_the_info_plist_key", cli::BUILD_USE_THE_INFO_PLIST_KEY),
     ("cli.build.is_null", cli::BUILD_IS_NULL),
     ("cli.build.info_plist_has_no_null", cli::BUILD_INFO_PLIST_HAS_NO_NULL),
+    ("cli.script.inside", cli::SCRIPT_INSIDE),
+    ("cli.script.does_not_take_value_s", cli::SCRIPT_DOES_NOT_TAKE_VALUE_S),
+    ("cli.script.the_function_does_not_exist", cli::SCRIPT_THE_FUNCTION_DOES_NOT_EXIST),
+    ("cli.script.the_function_does_not_exist_2", cli::SCRIPT_THE_FUNCTION_DOES_NOT_EXIST_2),
+    ("cli.script.the_variable_does_not_exist", cli::SCRIPT_THE_VARIABLE_DOES_NOT_EXIST),
+    ("cli.script.the_field_does_not_exist", cli::SCRIPT_THE_FIELD_DOES_NOT_EXIST),
+    ("cli.script.this_does_not_exist_here", cli::SCRIPT_THIS_DOES_NOT_EXIST_HERE),
+    ("cli.script.expected_got", cli::SCRIPT_EXPECTED_GOT),
+    ("cli.script.division_by_zero", cli::SCRIPT_DIVISION_BY_ZERO),
+    ("cli.script.the_list_has_item_s", cli::SCRIPT_THE_LIST_HAS_ITEM_S),
+    ("cli.script.the_key_does_not_exist", cli::SCRIPT_THE_KEY_DOES_NOT_EXIST),
+    ("cli.script.the_script_took_too_long", cli::SCRIPT_THE_SCRIPT_TOOK_TOO_LONG),
+    ("cli.script.a_function_called_itself_too", cli::SCRIPT_A_FUNCTION_CALLED_ITSELF_TOO),
+    ("cli.script.too_big", cli::SCRIPT_TOO_BIG),
+    ("cli.script.the_constant_cannot_be_changed", cli::SCRIPT_THE_CONSTANT_CANNOT_BE_CHANGED),
+    ("cli.script.error", cli::SCRIPT_ERROR),
+    ("cli.script.decimal_number", cli::SCRIPT_DECIMAL_NUMBER),
+    ("cli.script.true_false", cli::SCRIPT_TRUE_FALSE),
+    ("cli.script.nothing", cli::SCRIPT_NOTHING),
+    ("cli.script.map", cli::SCRIPT_MAP),
+    ("cli.script.the_script_ends_too_early", cli::SCRIPT_THE_SCRIPT_ENDS_TOO_EARLY),
+    ("cli.script.was_not_expected_here", cli::SCRIPT_WAS_NOT_EXPECTED_HERE),
+    ("cli.script.text_without_closing_quotes_close", cli::SCRIPT_TEXT_WITHOUT_CLOSING_QUOTES_CLOSE),
+    ("cli.script.invalid_number", cli::SCRIPT_INVALID_NUMBER),
+    ("cli.script.invalid_name_use_letters_numbers", cli::SCRIPT_INVALID_NAME_USE_LETTERS_NUMBERS),
+    ("cli.script.invalid_sequence", cli::SCRIPT_INVALID_SEQUENCE),
+    ("cli.script.invalid_symbol", cli::SCRIPT_INVALID_SYMBOL),
+    ("cli.script.unknown_operator", cli::SCRIPT_UNKNOWN_OPERATOR),
+    ("cli.script.between_the_values_passed_to", cli::SCRIPT_BETWEEN_THE_VALUES_PASSED_TO),
+    ("cli.script.to_close_the_call_to", cli::SCRIPT_TO_CLOSE_THE_CALL_TO),
+    ("cli.script.to_open_the_function_call", cli::SCRIPT_TO_OPEN_THE_FUNCTION_CALL),
+    ("cli.script.between_the_parameters_of", cli::SCRIPT_BETWEEN_THE_PARAMETERS_OF),
+    ("cli.script.to_close_the_parameters_of", cli::SCRIPT_TO_CLOSE_THE_PARAMETERS_OF),
+    ("cli.script.at_the_end_of_this", cli::SCRIPT_AT_THE_END_OF_THIS),
+    ("cli.script.to_open_the_block", cli::SCRIPT_TO_OPEN_THE_BLOCK),
+    ("cli.script.to_close_the_block", cli::SCRIPT_TO_CLOSE_THE_BLOCK),
+    ("cli.script.between_the_list_items", cli::SCRIPT_BETWEEN_THE_LIST_ITEMS),
+    ("cli.script.to_close_the_list", cli::SCRIPT_TO_CLOSE_THE_LIST),
+    ("cli.script.between_the_map_fields", cli::SCRIPT_BETWEEN_THE_MAP_FIELDS),
+    ("cli.script.to_close_the_map", cli::SCRIPT_TO_CLOSE_THE_MAP),
+    ("cli.script.to_close_the", cli::SCRIPT_TO_CLOSE_THE),
+    ("cli.script.to_close_the_2", cli::SCRIPT_TO_CLOSE_THE_2),
+    ("cli.script.missing", cli::SCRIPT_MISSING),
+    ("cli.script.a_symbol_is_missing_here", cli::SCRIPT_A_SYMBOL_IS_MISSING_HERE),
+    ("cli.script.an_expression_is_missing_here", cli::SCRIPT_AN_EXPRESSION_IS_MISSING_HERE),
+    ("cli.script.the_variable_name_is_missing", cli::SCRIPT_THE_VARIABLE_NAME_IS_MISSING),
+    ("cli.script.the_field_name_is_missing", cli::SCRIPT_THE_FIELD_NAME_IS_MISSING),
+    ("cli.script.reserved_word_in_the_language", cli::SCRIPT_RESERVED_WORD_IN_THE_LANGUAGE),
+    ("cli.script.this_name_cannot_be_used", cli::SCRIPT_THIS_NAME_CANNOT_BE_USED),
+    ("cli.script.repeated_variable", cli::SCRIPT_REPEATED_VARIABLE),
+    ("cli.script.repeated_field_in_the_map", cli::SCRIPT_REPEATED_FIELD_IN_THE_MAP),
+    ("cli.script.the_function_with_parameter_s", cli::SCRIPT_THE_FUNCTION_WITH_PARAMETER_S),
+    ("cli.script.the_function_name_is_missing", cli::SCRIPT_THE_FUNCTION_NAME_IS_MISSING),
+    ("cli.script.parameter_is_repeated_in", cli::SCRIPT_PARAMETER_IS_REPEATED_IN),
+    ("cli.script.fn_functions_go_outside_other", cli::SCRIPT_FN_FUNCTIONS_GO_OUTSIDE_OTHER),
+    ("cli.script.the_constant_cannot_be_changed_2", cli::SCRIPT_THE_CONSTANT_CANNOT_BE_CHANGED_2),
+    ("cli.script.a_value_cannot_be_stored", cli::SCRIPT_A_VALUE_CANNOT_BE_STORED),
+    ("cli.script.break_only_works_inside_a", cli::SCRIPT_BREAK_ONLY_WORKS_INSIDE_A),
+    ("cli.script.expression_too_complex_split_it", cli::SCRIPT_EXPRESSION_TOO_COMPLEX_SPLIT_IT),
+    ("cli.script.expected_got_2", cli::SCRIPT_EXPECTED_GOT_2),
+    ("cli.script.takes_other_parameters_use", cli::SCRIPT_TAKES_OTHER_PARAMETERS_USE),
+    ("cli.script.function_does_not_exist_did", cli::SCRIPT_FUNCTION_DOES_NOT_EXIST_DID),
+    ("cli.jogo.animation_sets_only_work_on", cli::JOGO_ANIMATION_SETS_ONLY_WORK_ON),
+    ("cli.jogo.animation_set_doesn_t_exist", cli::JOGO_ANIMATION_SET_DOESN_T_EXIST),
+    ("cli.jogo.put_the_files_in_animation", cli::JOGO_PUT_THE_FILES_IN_ANIMATION),
+    ("cli.jogo.the_file_has_no_animations", cli::JOGO_THE_FILE_HAS_NO_ANIMATIONS),
+    ("cli.jogo.animation_doesn_t_exist_in", cli::JOGO_ANIMATION_DOESN_T_EXIST_IN),
+    ("cli.jogo.the_object_has_no_model", cli::JOGO_THE_OBJECT_HAS_NO_MODEL),
+    ("cli.jogo.language_the_game_has_no", cli::JOGO_LANGUAGE_THE_GAME_HAS_NO),
+    ("cli.jogo.inputs_key_doesn_t_exist", cli::JOGO_INPUTS_KEY_DOESN_T_EXIST),
+    ("cli.jogo.time_is_up_the_run", cli::JOGO_TIME_IS_UP_THE_RUN),
+    ("cli.jogo.isn_t_on_the_screen", cli::JOGO_ISN_T_ON_THE_SCREEN),
+    ("cli.jogo.capture_wasn_t_saved", cli::JOGO_CAPTURE_WASN_T_SAVED),
+    ("cli.jogo.no_scene_is_loaded", cli::JOGO_NO_SCENE_IS_LOADED),
+    ("cli.jogo.the_scene_has_nothing_to", cli::JOGO_THE_SCENE_HAS_NOTHING_TO),
+    ("cli.jogo.mesh_didn_t_load", cli::JOGO_MESH_DIDN_T_LOAD),
+    ("cli.jogo.mesh_has_no_uv", cli::JOGO_MESH_HAS_NO_UV),
+    ("cli.jogo.model_has_no_second_uv", cli::JOGO_MODEL_HAS_NO_SECOND_UV),
+    ("cli.jogo.only_a_shape_or_a", cli::JOGO_ONLY_A_SHAPE_OR_A),
+    ("cli.jogo.the_scene_didn_t_open", cli::JOGO_THE_SCENE_DIDN_T_OPEN),
+    ("cli.jogo.the_game_has_no_data", cli::JOGO_THE_GAME_HAS_NO_DATA),
+    ("cli.jogo.the_game_has_no_data_2", cli::JOGO_THE_GAME_HAS_NO_DATA_2),
+    ("cli.jogo.invalid_date_month_from_1", cli::JOGO_INVALID_DATE_MONTH_FROM_1),
+    ("cli.jogo.has_a_goal", cli::JOGO_HAS_A_GOAL),
+    ("cli.jogo.couldn_t_build_the_collider", cli::JOGO_COULDN_T_BUILD_THE_COLLIDER),
+    ("cli.jogo.part_of_has_no_mesh", cli::JOGO_PART_OF_HAS_NO_MESH),
+    ("cli.jogo.the_object_has_no_ik", cli::JOGO_THE_OBJECT_HAS_NO_IK),
+    ("cli.jogo.the_ik_has_no_chain", cli::JOGO_THE_IK_HAS_NO_CHAIN),
+    ("cli.jogo.scene", cli::JOGO_SCENE),
+    ("cli.jogo.file_didn_t_load", cli::JOGO_FILE_DIDN_T_LOAD),
+    ("cli.jogo.fixed_list", cli::JOGO_FIXED_LIST),
+    ("cli.jogo.invalid_baked_light_image", cli::JOGO_INVALID_BAKED_LIGHT_IMAGE),
+    ("cli.jogo.baked_light_image_is_cut", cli::JOGO_BAKED_LIGHT_IMAGE_IS_CUT),
+    ("cli.jogo.shape_has_no_second_uv", cli::JOGO_SHAPE_HAS_NO_SECOND_UV),
+    ("cli.jogo.lod_the_bevy_depth_shader", cli::JOGO_LOD_THE_BEVY_DEPTH_SHADER),
+    ("cli.jogo.the_scene_has_no_camera", cli::JOGO_THE_SCENE_HAS_NO_CAMERA),
+    ("cli.jogo.the_material_needs_a_map", cli::JOGO_THE_MATERIAL_NEEDS_A_MAP),
+    ("cli.jogo.invalid_material", cli::JOGO_INVALID_MATERIAL),
+    ("cli.jogo.invalid_color_use_rrggbb", cli::JOGO_INVALID_COLOR_USE_RRGGBB),
+    ("cli.jogo.only_with_land", cli::JOGO_ONLY_WITH_LAND),
+    ("cli.jogo.address_must_start_with", cli::JOGO_ADDRESS_MUST_START_WITH),
+    ("cli.jogo.there_are_already_requests_waiting", cli::JOGO_THERE_ARE_ALREADY_REQUESTS_WAITING),
+    ("cli.jogo.couldn_t_start_the_request", cli::JOGO_COULDN_T_START_THE_REQUEST),
+    ("cli.jogo.there_are_already_open_connections", cli::JOGO_THERE_ARE_ALREADY_OPEN_CONNECTIONS),
+    ("cli.jogo.couldn_t_open_the_connection", cli::JOGO_COULDN_T_OPEN_THE_CONNECTION),
+    ("cli.jogo.connection_doesn_t_exist_it", cli::JOGO_CONNECTION_DOESN_T_EXIST_IT),
+    ("cli.jogo.ws_send_needs_text_a", cli::JOGO_WS_SEND_NEEDS_TEXT_A),
+    ("cli.jogo.connection_is_already_closed", cli::JOGO_CONNECTION_IS_ALREADY_CLOSED),
+    ("cli.jogo.the_server_took_too_long", cli::JOGO_THE_SERVER_TOOK_TOO_LONG),
+    ("cli.jogo.address_not_found_no_internet", cli::JOGO_ADDRESS_NOT_FOUND_NO_INTERNET),
+    ("cli.jogo.the_server_refused_the_connection", cli::JOGO_THE_SERVER_REFUSED_THE_CONNECTION),
+    ("cli.jogo.answer_too_big_limit_is", cli::JOGO_ANSWER_TOO_BIG_LIMIT_IS),
+    ("cli.jogo.couldn_t_talk_to_the", cli::JOGO_COULDN_T_TALK_TO_THE),
+    ("cli.jogo.at_least_one_point", cli::JOGO_AT_LEAST_ONE_POINT),
+    ("cli.jogo.the_model_s_object_doesn", cli::JOGO_THE_MODEL_S_OBJECT_DOESN),
+    ("cli.jogo.has_no_model", cli::JOGO_HAS_NO_MODEL),
+    ("cli.jogo.model_is_still_loading", cli::JOGO_MODEL_IS_STILL_LOADING),
+    ("cli.jogo.the_model_of_has_no", cli::JOGO_THE_MODEL_OF_HAS_NO),
+    ("cli.jogo.was_just_added", cli::JOGO_WAS_JUST_ADDED),
+    ("cli.jogo.set_part_the_model_of", cli::JOGO_SET_PART_THE_MODEL_OF),
+    ("cli.jogo.regions_the_files_didn_t", cli::JOGO_REGIONS_THE_FILES_DIDN_T),
+    ("cli.jogo.not_a_glb_file", cli::JOGO_NOT_A_GLB_FILE),
+    ("cli.jogo.glb_file_is_cut_short", cli::JOGO_GLB_FILE_IS_CUT_SHORT),
+    ("cli.jogo.the_glb_has_no_index", cli::JOGO_THE_GLB_HAS_NO_INDEX),
+    ("cli.jogo.accessor_without_count", cli::JOGO_ACCESSOR_WITHOUT_COUNT),
+    ("cli.jogo.accessor_not_supported", cli::JOGO_ACCESSOR_NOT_SUPPORTED),
+    ("cli.jogo.type_not_supported", cli::JOGO_TYPE_NOT_SUPPORTED),
+    ("cli.jogo.accessor_without_data_sparse_is", cli::JOGO_ACCESSOR_WITHOUT_DATA_SPARSE_IS),
+    ("cli.jogo.only_the_first_buffer_of", cli::JOGO_ONLY_THE_FIRST_BUFFER_OF),
+    ("cli.jogo.animation_data_outside_the_file", cli::JOGO_ANIMATION_DATA_OUTSIDE_THE_FILE),
+    ("cli.jogo.the_file_has_no_animations_2", cli::JOGO_THE_FILE_HAS_NO_ANIMATIONS_2),
+    ("cli.jogo.no_bone_of_the_file", cli::JOGO_NO_BONE_OF_THE_FILE),
+    ("cli.jogo.sampler_without_times", cli::JOGO_SAMPLER_WITHOUT_TIMES),
+    ("cli.jogo.sampler_without_values", cli::JOGO_SAMPLER_WITHOUT_VALUES),
+    ("cli.jogo.only_of_bones_exist_in", cli::JOGO_ONLY_OF_BONES_EXIST_IN),
+    ("cli.jogo.director_target_doesn_t_exist", cli::JOGO_DIRECTOR_TARGET_DOESN_T_EXIST),
+    ("cli.jogo.director_shot_type_doesn_t", cli::JOGO_DIRECTOR_SHOT_TYPE_DOESN_T),
+    ("cli.jogo.has_no_camera_rail", cli::JOGO_HAS_NO_CAMERA_RAIL),
+    ("cli.jogo.the_rail_of_has_no", cli::JOGO_THE_RAIL_OF_HAS_NO),
+    ("cli.jogo.ensure_just_turned_it_on", cli::JOGO_ENSURE_JUST_TURNED_IT_ON),
+    ("cli.jogo.shot_is_not_a_type", cli::JOGO_SHOT_IS_NOT_A_TYPE),
+    ("cli.jogo.shot_the_target_is_missing", cli::JOGO_SHOT_THE_TARGET_IS_MISSING),
+    ("cli.jogo.shot_target_doesn_t_exist", cli::JOGO_SHOT_TARGET_DOESN_T_EXIST),
+    ("cli.jogo.screenshot_couldn_t_create", cli::JOGO_SCREENSHOT_COULDN_T_CREATE),
+    ("cli.jogo.doesn_t_exist_use", cli::JOGO_DOESN_T_EXIST_USE),
+    ("cli.jogo.test_player", cli::JOGO_TEST_PLAYER),
+    ("cli.jogo.sound_doesn_t_exist", cli::JOGO_SOUND_DOESN_T_EXIST),
+    ("cli.jogo.sound_didn_t_open_use", cli::JOGO_SOUND_DIDN_T_OPEN_USE),
+    ("cli.jogo.sound_is_empty", cli::JOGO_SOUND_IS_EMPTY),
+    ("cli.jogo.the_pack_styles_are_still", cli::JOGO_THE_PACK_STYLES_ARE_STILL),
+    ("cli.jogo.set_theme_theme_doesn_t", cli::JOGO_SET_THEME_THEME_DOESN_T),
+    ("cli.jogo.set_theme_theme_doesn_t_2", cli::JOGO_SET_THEME_THEME_DOESN_T_2),
+    ("cli.jogo.style_doesn_t_exist_did", cli::JOGO_STYLE_DOESN_T_EXIST_DID),
+    ("cli.jogo.style_isn_t_in_styles", cli::JOGO_STYLE_ISN_T_IN_STYLES),
+    ("cli.jogo.style_image_isn_t_in", cli::JOGO_STYLE_IMAGE_ISN_T_IN),
+    ("cli.jogo.heightmap_image_didn_t_load", cli::JOGO_HEIGHTMAP_IMAGE_DIDN_T_LOAD),
+    ("cli.jogo.heightmap_image_is_empty_or", cli::JOGO_HEIGHTMAP_IMAGE_IS_EMPTY_OR),
+    ("cli.jogo.timeline_clips_asks_for_but", cli::JOGO_TIMELINE_CLIPS_ASKS_FOR_BUT),
+    ("cli.jogo.can_t_animate", cli::JOGO_CAN_T_ANIMATE),
+    ("cli.jogo.was_just_read", cli::JOGO_WAS_JUST_READ),
+    ("cli.jogo.needs_light", cli::JOGO_NEEDS_LIGHT),
+    ("cli.jogo.needs_mesh_sprite_text_or", cli::JOGO_NEEDS_MESH_SPRITE_TEXT_OR),
+    ("cli.jogo.invalid_value", cli::JOGO_INVALID_VALUE),
+    ("cli.jogo.file_doesn_t_exist", cli::JOGO_FILE_DOESN_T_EXIST),
+    ("cli.jogo.file_didn_t_load_2", cli::JOGO_FILE_DIDN_T_LOAD_2),
+    ("cli.jogo.shader_parameter_image_doesn_t", cli::JOGO_SHADER_PARAMETER_IMAGE_DOESN_T),
+    ("cli.jogo.the_object_has_no_shader", cli::JOGO_THE_OBJECT_HAS_NO_SHADER),
+    ("cli.jogo.shader_has_an_error_see", cli::JOGO_SHADER_HAS_AN_ERROR_SEE),
+    ("cli.jogo.shader_has_no_parameter_it", cli::JOGO_SHADER_HAS_NO_PARAMETER_IT),
+    ("cli.jogo.parameter_image_doesn_t_exist", cli::JOGO_PARAMETER_IMAGE_DOESN_T_EXIST),
+    ("cli.jogo.parameter", cli::JOGO_PARAMETER),
+    ("cli.jogo.object_doesn_t_exist", cli::JOGO_OBJECT_DOESN_T_EXIST),
+    ("cli.jogo.is_not_an_object_with", cli::JOGO_IS_NOT_AN_OBJECT_WITH),
+    ("cli.jogo.speed_must_be_above_zero", cli::JOGO_SPEED_MUST_BE_ABOVE_ZERO),
+    ("cli.jogo.has_no_tilemap", cli::JOGO_HAS_NO_TILEMAP),
+    ("cli.jogo.has_no_model_or_sprite", cli::JOGO_HAS_NO_MODEL_OR_SPRITE),
+    ("cli.jogo.the_network_only_works_inside", cli::JOGO_THE_NETWORK_ONLY_WORKS_INSIDE),
+    ("cli.jogo.after_and_every_only_work", cli::JOGO_AFTER_AND_EVERY_ONLY_WORK),
+    ("cli.jogo.this_script_has_no_function", cli::JOGO_THIS_SCRIPT_HAS_NO_FUNCTION),
+    ("cli.jogo.more_than_100_calls_scheduled", cli::JOGO_MORE_THAN_100_CALLS_SCHEDULED),
+    ("cli.jogo.the_game_has_no_language", cli::JOGO_THE_GAME_HAS_NO_LANGUAGE),
+    ("cli.jogo.was_just_created_use_split", cli::JOGO_WAS_JUST_CREATED_USE_SPLIT),
+    ("cli.jogo.part_of_is_already_the", cli::JOGO_PART_OF_IS_ALREADY_THE),
+    ("cli.jogo.expected_the_number_play_sound", cli::JOGO_EXPECTED_THE_NUMBER_PLAY_SOUND),
+    ("cli.jogo.the_http_post_body_must", cli::JOGO_THE_HTTP_POST_BODY_MUST),
+    ("cli.jogo.ws_send_needs_text_a_2", cli::JOGO_WS_SEND_NEEDS_TEXT_A_2),
+    ("cli.jogo.expected_a_number_got", cli::JOGO_EXPECTED_A_NUMBER_GOT),
+    ("cli.jogo.invalid_number_infinite_or_nan", cli::JOGO_INVALID_NUMBER_INFINITE_OR_NAN),
+    ("cli.jogo.expected_a_point_x_y", cli::JOGO_EXPECTED_A_POINT_X_Y),
+    ("cli.jogo.the_network_has_points_0", cli::JOGO_THE_NETWORK_HAS_POINTS_0),
+    ("cli.jogo.the_path_needs_at_least", cli::JOGO_THE_PATH_NEEDS_AT_LEAST),
+    ("cli.jogo.path_with_more_than_500", cli::JOGO_PATH_WITH_MORE_THAN_500),
+    ("cli.jogo.particle_effect_isn_t_in", cli::JOGO_PARTICLE_EFFECT_ISN_T_IN),
+    ("cli.jogo.curve_doesn_t_exist_use", cli::JOGO_CURVE_DOESN_T_EXIST_USE),
+    ("cli.jogo.field_doesn_t_exist_use", cli::JOGO_FIELD_DOESN_T_EXIST_USE),
+    ("cli.jogo.yoyo_is_true_or_false", cli::JOGO_YOYO_IS_TRUE_OR_FALSE),
+    ("cli.jogo.option_doesn_t_exist_use", cli::JOGO_OPTION_DOESN_T_EXIST_USE),
+    ("cli.jogo.sequence_takes_up_to_200", cli::JOGO_SEQUENCE_TAKES_UP_TO_200),
+    ("cli.jogo.is_true_or_false", cli::JOGO_IS_TRUE_OR_FALSE),
+    ("cli.jogo.option_doesn_t_exist_use_2", cli::JOGO_OPTION_DOESN_T_EXIST_USE_2),
+    ("cli.jogo.option_doesn_t_exist_use_3", cli::JOGO_OPTION_DOESN_T_EXIST_USE_3),
+    ("cli.jogo.is_not_a_car_it", cli::JOGO_IS_NOT_A_CAR_IT),
+    ("cli.jogo.has_no_wheel_use_all", cli::JOGO_HAS_NO_WHEEL_USE_ALL),
+    ("cli.jogo.drive_is_true_or_false", cli::JOGO_DRIVE_IS_TRUE_OR_FALSE),
+    ("cli.jogo.steer_is_true_or_false", cli::JOGO_STEER_IS_TRUE_OR_FALSE),
+    ("cli.jogo.option_doesn_t_exist_use_4", cli::JOGO_OPTION_DOESN_T_EXIST_USE_4),
+    ("cli.jogo.wheels_change_with_set_wheel", cli::JOGO_WHEELS_CHANGE_WITH_SET_WHEEL),
+    ("cli.jogo.visible_is_true_or_false", cli::JOGO_VISIBLE_IS_TRUE_OR_FALSE),
+    ("cli.jogo.option_doesn_t_exist_use_5", cli::JOGO_OPTION_DOESN_T_EXIST_USE_5),
+    ("cli.jogo.set_model_expects_a_glb", cli::JOGO_SET_MODEL_EXPECTS_A_GLB),
+    ("cli.jogo.has_no_link_from_to", cli::JOGO_HAS_NO_LINK_FROM_TO),
+    ("cli.jogo.the_joint_needs_two_different", cli::JOGO_THE_JOINT_NEEDS_TWO_DIFFERENT),
+    ("cli.jogo.has_no_rigidbody_the_joint", cli::JOGO_HAS_NO_RIGIDBODY_THE_JOINT),
+    ("cli.jogo.came_from_a_map", cli::JOGO_CAME_FROM_A_MAP),
+    ("cli.jogo.every_needs_a_time_above", cli::JOGO_EVERY_NEEDS_A_TIME_ABOVE),
+    ("cli.jogo.has_no_color_needs_mesh", cli::JOGO_HAS_NO_COLOR_NEEDS_MESH),
+    ("cli.jogo.has_no_light", cli::JOGO_HAS_NO_LIGHT),
+    ("cli.jogo.has_no_timeline", cli::JOGO_HAS_NO_TIMELINE),
+    ("cli.jogo.camera_zoom_needs_a_value", cli::JOGO_CAMERA_ZOOM_NEEDS_A_VALUE),
+    ("cli.jogo.invalid_color_use_rrggbb_3", cli::JOGO_INVALID_COLOR_USE_RRGGBB_3),
+    ("cli.jogo.shot_type_doesn_t_exist", cli::JOGO_SHOT_TYPE_DOESN_T_EXIST),
+    ("cli.jogo.shake_doesn_t_exist_use", cli::JOGO_SHAKE_DOESN_T_EXIST_USE),
+    ("cli.jogo.set_time_scale_needs_0", cli::JOGO_SET_TIME_SCALE_NEEDS_0),
+    ("cli.jogo.style_doesn_t_exist_use", cli::JOGO_STYLE_DOESN_T_EXIST_USE),
+    ("cli.jogo.kind_doesn_t_exist_use", cli::JOGO_KIND_DOESN_T_EXIST_USE),
+    ("cli.jogo.quality_doesn_t_exist_use", cli::JOGO_QUALITY_DOESN_T_EXIST_USE),
+    ("cli.jogo.object_isn_t_in_the", cli::JOGO_OBJECT_ISN_T_IN_THE),
+    ("cli.jogo.template_isn_t_in_the", cli::JOGO_TEMPLATE_ISN_T_IN_THE),
+    ("cli.jogo.didn_t_come_from_take", cli::JOGO_DIDN_T_COME_FROM_TAKE),
+    ("cli.jogo.has_no_model_to_change", cli::JOGO_HAS_NO_MODEL_TO_CHANGE),
+    ("cli.jogo.target_is_the_id_of", cli::JOGO_TARGET_IS_THE_ID_OF),
+    ("cli.jogo.option_doesn_t_exist_use_6", cli::JOGO_OPTION_DOESN_T_EXIST_USE_6),
+    ("cli.jogo.has_no_terrain_or_the", cli::JOGO_HAS_NO_TERRAIN_OR_THE),
+    ("cli.jogo.tile_doesn_t_exist_the", cli::JOGO_TILE_DOESN_T_EXIST_THE),
+    ("cli.jogo.column_row_is_outside_the", cli::JOGO_COLUMN_ROW_IS_OUTSIDE_THE),
+    ("cli.jogo.paused_is_true_or_false", cli::JOGO_PAUSED_IS_TRUE_OR_FALSE),
+    ("cli.jogo.option_doesn_t_exist_use_7", cli::JOGO_OPTION_DOESN_T_EXIST_USE_7),
+    ("cli.jogo.has_no", cli::JOGO_HAS_NO),
+    ("cli.jogo.offset_is_x_y", cli::JOGO_OFFSET_IS_X_Y),
+    ("cli.jogo.option_doesn_t_exist_use_8", cli::JOGO_OPTION_DOESN_T_EXIST_USE_8),
+    ("cli.jogo.vibration_strength_doesn_t_exist", cli::JOGO_VIBRATION_STRENGTH_DOESN_T_EXIST),
+    ("cli.jogo.ad_type", cli::JOGO_AD_TYPE),
+    ("cli.jogo.product_isn_t_in_services", cli::JOGO_PRODUCT_ISN_T_IN_SERVICES),
+    ("cli.jogo.notify_seconds_from_1_to", cli::JOGO_NOTIFY_SECONDS_FROM_1_TO),
+    ("cli.jogo.ad_result", cli::JOGO_AD_RESULT),
+    ("cli.jogo.purchase_result", cli::JOGO_PURCHASE_RESULT),
+    ("cli.jogo.script_didn_t_load", cli::JOGO_SCRIPT_DIDN_T_LOAD),
+    ("cli.jogo.the_game_keeps_the_previous", cli::JOGO_THE_GAME_KEEPS_THE_PREVIOUS),
+    ("cli.jogo.in_on_reload", cli::JOGO_IN_ON_RELOAD),
+    ("cli.jogo.script_reloaded_on_object_s", cli::JOGO_SCRIPT_RELOADED_ON_OBJECT_S),
+    ("cli.jogo.bot_write_fn_on_start", cli::JOGO_BOT_WRITE_FN_ON_START),
+    ("cli.jogo.in", cli::JOGO_IN),
+    ("cli.jogo.invalid_vibration_strength", cli::JOGO_INVALID_VIBRATION_STRENGTH),
+    ("cli.jogo.track_must_be_snake_case", cli::JOGO_TRACK_MUST_BE_SNAKE_CASE),
+    ("cli.jogo.phone_pack_states", cli::JOGO_PHONE_PACK_STATES),
+    ("cli.jogo.the_phone_only_answers_inside", cli::JOGO_THE_PHONE_ONLY_ANSWERS_INSIDE),
+    ("cli.jogo.screenshot_the_name_is_empty", cli::JOGO_SCREENSHOT_THE_NAME_IS_EMPTY),
+    ("cli.jogo.screenshot_this_game_has_no", cli::JOGO_SCREENSHOT_THIS_GAME_HAS_NO),
+    ("cli.jogo.the_game_has_no_language_2", cli::JOGO_THE_GAME_HAS_NO_LANGUAGE_2),
+    ("cli.jogo.progress_wasn_t_saved", cli::JOGO_PROGRESS_WASN_T_SAVED),
+    ("cli.jogo.expects_x_y_z_got", cli::JOGO_EXPECTS_X_Y_Z_GOT),
+    ("cli.jogo.doesn_t_work_in_a", cli::JOGO_DOESN_T_WORK_IN_A),
+    ("cli.jogo.is_inside", cli::JOGO_IS_INSIDE),
+    ("cli.jogo.usage_forja_assar_project_folder", cli::JOGO_USAGE_FORJA_ASSAR_PROJECT_FOLDER),
+    ("cli.jogo.this_device_doesn_t_have", cli::JOGO_THIS_DEVICE_DOESN_T_HAVE),
+    ("cli.jogo.phone_failed", cli::JOGO_PHONE_FAILED),
+    ("cli.jogo.phone_background_thread", cli::JOGO_PHONE_BACKGROUND_THREAD),
+    ("cli.jogo.image_doesn_t_exist", cli::JOGO_IMAGE_DOESN_T_EXIST),
+    ("cli.jogo.no_folder_for_the_simulated", cli::JOGO_NO_FOLDER_FOR_THE_SIMULATED),
+    ("cli.jogo.invalid_image_path_use_what", cli::JOGO_INVALID_IMAGE_PATH_USE_WHAT),
+    ("cli.jogo.the_phone_background_thread_stopped", cli::JOGO_THE_PHONE_BACKGROUND_THREAD_STOPPED),
+    ("cli.jogo.phone_vibrate_for_ms", cli::JOGO_PHONE_VIBRATE_FOR_MS),
+    ("cli.jogo.service_name_is_empty_or", cli::JOGO_SERVICE_NAME_IS_EMPTY_OR),
+    ("cli.jogo.phone_save_to_gallery", cli::JOGO_PHONE_SAVE_TO_GALLERY),
+    ("cli.jogo.phone_share", cli::JOGO_PHONE_SHARE),
+    ("cli.jogo.phone_native", cli::JOGO_PHONE_NATIVE),
 ];
 
 
