@@ -597,6 +597,25 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `grafo.exemplo.dissolve` | Dissolve |  |
 | `grafo.exemplo.edge_light` | Edge light |  |
 | `grafo.exemplo.scrolling_image` | Scrolling image |  |
+| `grafo.erro.bad_name` | Parameter name '{name}' is not valid: use letters, numbers and _ |  |
+| `grafo.erro.bad_color` | Color '{color}' is not valid: use #rrggbb |  |
+| `grafo.erro.image_spaces` | The image path cannot have spaces |  |
+| `grafo.erro.repeated_id` | Repeated block number: {id} |  |
+| `grafo.erro.unknown_kind` | Block type '{kind}' doesn't exist |  |
+| `grafo.erro.no_output` | The graph has no output. Add the Output block. |  |
+| `grafo.erro.two_outputs` | The graph has more than one output. Keep one. |  |
+| `grafo.erro.missing_block` | A wire points to a block that doesn't exist |  |
+| `grafo.erro.no_output_pin` | Block '{kind}' has no output '{pin}' |  |
+| `grafo.erro.no_input_pin` | Block '{kind}' has no input '{pin}' |  |
+| `grafo.erro.texture_only` | Input '{pin}': a texture only goes into Sample texture |  |
+| `grafo.erro.two_wires` | Input '{pin}' has more than one wire |  |
+| `grafo.erro.repeated_name` | Parameter name '{name}' is repeated |  |
+| `grafo.erro.too_many_params` | More than {n} parameters. Combine some into a vector. |  |
+| `grafo.erro.too_many_textures` | More than {n} textures in the same shader |  |
+| `grafo.erro.loop` | The wires make a loop: a block cannot read its own result |  |
+| `grafo.erro.no_value` | Output '{pin}' has no value |  |
+| `grafo.erro.compile` | The shader didn't compile: {msg} |  |
+| `grafo.erro.file` | Couldn't save the file: {msg} |  |
 | `grafo.opcao.unlit` | Unlit | |
 | `grafo.opcao.blend` | Transparent | |
 | `grafo.opcao.double_sided` | Two sides | |

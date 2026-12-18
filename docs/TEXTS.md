@@ -1793,6 +1793,25 @@ Block names come from `forja_core::shader_graph::KINDS` (`grafo.bloco.<kind>`), 
 | `grafo.exemplo.dissolve` | Dissolver |  |
 | `grafo.exemplo.edge_light` | Luz de borda |  |
 | `grafo.exemplo.scrolling_image` | Imagem rolando |  |
+| `grafo.erro.bad_name` | O nome de parâmetro '{name}' não vale: use letras, números e _ |  |
+| `grafo.erro.bad_color` | A cor '{color}' não vale: use #rrggbb |  |
+| `grafo.erro.image_spaces` | O caminho da imagem não pode ter espaços |  |
+| `grafo.erro.repeated_id` | Número de bloco repetido: {id} |  |
+| `grafo.erro.unknown_kind` | O tipo de bloco '{kind}' não existe |  |
+| `grafo.erro.no_output` | O grafo não tem saída. Adicione o bloco Saída. |  |
+| `grafo.erro.two_outputs` | O grafo tem mais de uma saída. Deixe só uma. |  |
+| `grafo.erro.missing_block` | Um fio aponta para um bloco que não existe |  |
+| `grafo.erro.no_output_pin` | O bloco '{kind}' não tem a saída '{pin}' |  |
+| `grafo.erro.no_input_pin` | O bloco '{kind}' não tem a entrada '{pin}' |  |
+| `grafo.erro.texture_only` | Entrada '{pin}': textura só liga em Ler textura |  |
+| `grafo.erro.two_wires` | A entrada '{pin}' tem mais de um fio |  |
+| `grafo.erro.repeated_name` | O nome de parâmetro '{name}' está repetido |  |
+| `grafo.erro.too_many_params` | Mais de {n} parâmetros. Junte alguns num vetor. |  |
+| `grafo.erro.too_many_textures` | Mais de {n} texturas no mesmo shader |  |
+| `grafo.erro.loop` | Os fios formam um laço: um bloco não pode ler o próprio resultado |  |
+| `grafo.erro.no_value` | A saída '{pin}' não tem valor |  |
+| `grafo.erro.compile` | O shader não compilou: {msg} | compiler text stays in English |
+| `grafo.erro.file` | Não deu para gravar o arquivo: {msg} |  |
 | `grafo.opcao.unlit` | Sem luz |  |
 | `grafo.opcao.blend` | Transparente |  |
 | `grafo.opcao.double_sided` | Dois lados |  |
