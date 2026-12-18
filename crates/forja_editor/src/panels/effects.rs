@@ -3,16 +3,16 @@
 //! categorias do arquivo do efeito. Nome, descricao, grupo e imagem vem do arquivo do efeito (`.particles.json`).
 //! LEVE: nada anima; a miniatura so e lida quando o cartao aparece na tela e sai da memoria quando a galeria some
 //! (`ds::miniaturas`); o cursor da busca nao pisca, para a janela aberta e parada nao pedir quadro.
-use crate::ds::{fields::{search, section}, fonts::{icons_family, semibold}, miniaturas, textos::{idioma, particulas as tx}, tokens::{color as c, radius, space, text},
+use crate::ds::{fields::{search, section}, fonts::{icons_family, semibold}, thumbnails, texts::{idioma, particulas as tx}, tokens::{color as c, radius, space, text},
     widgets::{Button, Size, Variant, empty_state}};
 use bevy_egui::egui::{self, Color32, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
 use egui_phosphor::regular as ph;
 use forja_core::particles as p;
 use std::path::Path;
 
-/// Miniaturas da biblioteca (224 px, fundo #121316), geradas pelo Codex (assets/particulas/ORIGEM.md).
+/// Miniaturas da biblioteca (224 px, fundo #121316), geradas pelo Codex (assets/particles/ORIGIN.md).
 /// Embutidas: a galeria nao le o disco para elas.
-macro_rules! thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/particulas/", $n, ".png")) as &[u8])),*] } }
+macro_rules! thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/particles/", $n, ".png")) as &[u8])),*] } }
 const THUMBS: [(&str, &[u8]); 22] = thumbs!("contact_sparks", "dust", "explosion", "fire", "fireflies", "flame_jet", "flash", "ground_glow", "heal", "impact",
     "leaves", "lightning", "low_smoke", "magic", "mist", "rain", "smoke", "smoke_jet", "snow", "sparkle", "sparks", "water");
 
@@ -55,8 +55,8 @@ fn order(s: &str) -> String {
 /// `side` em pontos: guarda o dobro em pixels (tela retina), nao a imagem inteira.
 fn thumb(ui: &Ui, it: &Item, root: &Path, side: f32) -> Option<egui::TextureHandle> {
     let px = (side * 2.0) as u32;
-    if let Some(t) = &it.thumb && !root.as_os_str().is_empty() && let Some(h) = miniaturas::pegar_arquivo(ui.ctx(), "particulas", &root.join(t), px) { return Some(h); }
-    THUMBS.iter().find(|(n, _)| *n == it.key).and_then(|(n, b)| miniaturas::pegar(ui.ctx(), "particulas", n, b, px))
+    if let Some(t) = &it.thumb && !root.as_os_str().is_empty() && let Some(h) = thumbnails::pegar_arquivo(ui.ctx(), "particulas", &root.join(t), px) { return Some(h); }
+    THUMBS.iter().find(|(n, _)| *n == it.key).and_then(|(n, b)| thumbnails::pegar(ui.ctx(), "particulas", n, b, px))
 }
 
 /// Fundo, imagem (ou o icone neutro quando o efeito nao tem imagem) e borda de um quadrado.
@@ -204,7 +204,7 @@ fn window(ctx: &egui::Context, cur: Option<&str>, root: &Path) -> Option<String>
     let hid = egui::Id::new(HEIGHT);
     let now = (ctx.content_rect().height() * 0.8).min(600.0);
     let height = ctx.data_mut(|d| *d.get_temp_mut_or_insert_with(hid, || now));
-    let shown = crate::ds::dialogo::Dialog::new("janela-particulas", tx::JANELA_TITULO.get()).glyph(ph::SPARKLE).lead(tx::JANELA_APOIO.get()).width(680.0).show(ctx, |ui| {
+    let shown = crate::ds::dialog::Dialog::new("janela-particulas", tx::JANELA_TITULO.get()).glyph(ph::SPARKLE).lead(tx::JANELA_APOIO.get()).width(680.0).show(ctx, |ui| {
         // Sem cursor piscando: a janela aberta e parada nao pede quadro (LEVE). Barra de rolagem so ao rolar ou com o mouse.
         ui.visuals_mut().text_cursor.blink = false;
         ui.spacing_mut().scroll = egui::style::ScrollStyle { dormant_background_opacity: 0.0, dormant_handle_opacity: 0.0, ..egui::style::ScrollStyle::floating() };
@@ -296,7 +296,7 @@ pub mod tests {
     #[test]
     fn toda_a_biblioteca_tem_miniatura() {
         for n in p::library_names() {
-            let (_, png) = THUMBS.iter().find(|(k, _)| *k == n).unwrap_or_else(|| panic!("{n} sem miniatura em assets/particulas"));
+            let (_, png) = THUMBS.iter().find(|(k, _)| *k == n).unwrap_or_else(|| panic!("{n} sem miniatura em assets/particles"));
             let i = image::load_from_memory(png).unwrap();
             assert_eq!((i.width(), i.height()), (224, 224), "{n}");
         }
@@ -347,7 +347,7 @@ pub mod tests {
         let extra = (0..8).map(|i| (format!("meu_{i}"), p::ParticlePreset::parse(r#"{"layers": [{}]}"#).unwrap()));
         p::set_presets(extra.collect::<Vec<_>>());
         assert_eq!(items("").0.len() + items("").1.len(), 30);
-        let ctx = crate::ds::foto::contexto();
+        let ctx = crate::ds::photo::contexto();
         // O relogio anda 1 s por quadro, como o editor acordando de vez em quando: animacao que nao acaba aparece.
         let relogio = std::cell::Cell::new(0.0);
         let input = || { relogio.set(relogio.get() + 1.0); egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), time: Some(relogio.get()), ..Default::default() } };
@@ -358,13 +358,13 @@ pub mod tests {
         let mut lidas = 0;
         let mut ms = 0.0;
         for n in 0..8 {
-            let mut out = ctx.run_ui(input(), |ui| { window(ui.ctx(), Some("fire"), Path::new("")); miniaturas::fim_do_quadro(ui.ctx()); });
+            let mut out = ctx.run_ui(input(), |ui| { window(ui.ctx(), Some("fire"), Path::new("")); thumbnails::fim_do_quadro(ui.ctx()); });
             out.textures_delta.clear();
             esperas.push(out.viewport_output.get(&egui::ViewportId::ROOT).map(|v| v.repaint_delay));
-            if n == 1 { ms = t.elapsed().as_secs_f64() * 1000.0; lidas = miniaturas::carregadas(&ctx, "particulas"); }
+            if n == 1 { ms = t.elapsed().as_secs_f64() * 1000.0; lidas = thumbnails::carregadas(&ctx, "particulas"); }
         }
         let espera = *esperas.last().unwrap();
-        let mb = miniaturas::bytes(&ctx, "particulas") as f64 / 1048576.0;
+        let mb = thumbnails::bytes(&ctx, "particulas") as f64 / 1048576.0;
         eprintln!("janela com 30 efeitos: primeiro quadro {ms:.1} ms, {lidas} miniaturas lidas ({mb:.2} MB na placa), pedido de quadro parado: {espera:?}");
         assert!(ms < 200.0, "abriu em {ms:.0} ms");
         assert!(lidas > 0 && lidas < 22, "so as que aparecem: {lidas}");
@@ -372,13 +372,13 @@ pub mod tests {
         assert_eq!(espera, Some(std::time::Duration::MAX), "aberta e parada nao pede quadro");
         // Fechou: no quadro seguinte as miniaturas saem da memoria.
         close(&ctx);
-        ctx.run_ui(input(), |ui| miniaturas::fim_do_quadro(ui.ctx())).textures_delta.clear();
-        assert_eq!(miniaturas::carregadas(&ctx, "particulas"), 0);
+        ctx.run_ui(input(), |ui| thumbnails::fim_do_quadro(ui.ctx())).textures_delta.clear();
+        assert_eq!(thumbnails::carregadas(&ctx, "particulas"), 0);
         // Inspetor (300 pt de largura, 2 linhas por grupo): miniaturas de 112 px, menos de 2 MB (docs/MATERIALS.md).
         for _ in 0..3 {
-            ctx.run_ui(input(), |ui| { egui::Frame::new().show(ui, |ui| { ui.set_max_width(300.0); inspector(ui, Some("fire"), Path::new(""), |_| {}); }); miniaturas::fim_do_quadro(ui.ctx()); }).textures_delta.clear();
+            ctx.run_ui(input(), |ui| { egui::Frame::new().show(ui, |ui| { ui.set_max_width(300.0); inspector(ui, Some("fire"), Path::new(""), |_| {}); }); thumbnails::fim_do_quadro(ui.ctx()); }).textures_delta.clear();
         }
-        let (n, mb) = (miniaturas::carregadas(&ctx, "particulas"), miniaturas::bytes(&ctx, "particulas") as f64 / 1048576.0);
+        let (n, mb) = (thumbnails::carregadas(&ctx, "particulas"), thumbnails::bytes(&ctx, "particulas") as f64 / 1048576.0);
         eprintln!("inspetor com 30 efeitos: {n} miniaturas, {mb:.2} MB na placa");
         assert!(mb < 2.0, "inspetor: {mb:.2} MB");
         p::set_presets(vec![]);
@@ -406,29 +406,29 @@ pub mod tests {
     /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_da_galeria_de_particulas`
     #[test]
     fn fotos_da_galeria_de_particulas() {
-        let Some(dir) = crate::ds::foto::pasta() else { return };
+        let Some(dir) = crate::ds::photo::pasta() else { return };
         let _g = PROJETO.lock().unwrap_or_else(|e| e.into_inner());
         let mine = p::ParticlePreset::parse(r#"{"names": {"pt": "Meu fogo", "en": "My fire"}, "description": {"pt": "Chama alta e azulada", "en": "Tall bluish flame"}, "layers": [{}]}"#).unwrap();
         p::set_presets(vec![("meu_fogo".into(), mine), ("smoke".into(), (*p::preset("smoke").unwrap()).clone())]);
         let root = Path::new("");
         for (lang, tag) in [(0, "pt"), (1, "en")] {
-            crate::ds::textos::trocar_idioma(lang);
-            let img = crate::ds::foto::foto(300.0, 360.0, 4, |ui| {
+            crate::ds::texts::trocar_idioma(lang);
+            let img = crate::ds::photo::foto(300.0, 360.0, 4, |ui| {
                 ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(OPEN), false));
                 egui::Frame::new().inner_margin(12).show(ui, |ui| { inspector(ui, Some("Fumaça"), root, |ui| { super::super::inspector::name(ui, super::super::inspector::label("preset")); }); });
             });
-            crate::ds::foto::gravar(&img, &dir.join(format!("particulas-inspetor-{tag}.png")));
+            crate::ds::photo::gravar(&img, &dir.join(format!("particulas-inspetor-{tag}.png")));
             for (q, nome) in [("", "vazia"), ("fog", "fog"), ("nada disso", "sem")] {
                 let first = std::cell::Cell::new(true);
-                let img = crate::ds::foto::foto(900.0, 760.0, 5, |ui| {
+                let img = crate::ds::photo::foto(900.0, 760.0, 5, |ui| {
                     // Como o editor: "Ver todos" abre (foco na busca) e a pessoa digita.
                     if first.replace(false) { show(ui.ctx()); ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(QUERY), q.to_string())); }
                     window(ui.ctx(), Some("Fumaça"), root);
                 });
-                crate::ds::foto::gravar(&img, &dir.join(format!("particulas-janela-{nome}-{tag}.png")));
+                crate::ds::photo::gravar(&img, &dir.join(format!("particulas-janela-{nome}-{tag}.png")));
             }
         }
-        crate::ds::textos::trocar_idioma(0);
+        crate::ds::texts::trocar_idioma(0);
         p::set_presets(vec![]);
     }
 }

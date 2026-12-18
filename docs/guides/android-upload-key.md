@@ -10,7 +10,7 @@ key**. You create this key once and use it for every version of the same game. I
 In the Mac Terminal (Java comes with Android Studio):
 
 ```bash
-mkdir -p ~/ChavesAndroid
+mkdir -p ~/AndroidKeys
 keytool -genkeypair -v -keystore ~/AndroidKeys/mygame-upload.jks \
   -keyalg RSA -keysize 2048 -validity 10000 -alias upload
 ```

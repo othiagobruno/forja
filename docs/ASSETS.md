@@ -17,11 +17,11 @@ User's decision (17/12/2026): sounds come from **ElevenLabs** and default images
 
 | File | What it is | Size |
 |---|---|---|
-| `crates/forja_editor/assets/2d/boneco.png` | animated sprite from the Add menu: 4×2 frames of 32 px (walk 0-3, jump 4-7) | 128×64 |
-| `crates/forja_editor/assets/2d/blocos.png` | tile map from the Add menu: 4×2 tiles of 32 px (0-3 solid) | 128×64 |
-| `crates/forja_editor/assets/particulas/<style>.png` | 18 thumbnails for the particle gallery in the inspector, background #121316 (prompt `particles`) | 112×112 |
-| `crates/forja_editor/assets/materiais/texturas/<name>.png` | 12 textures for the material library that repeat seamlessly on all 4 sides (prompt `materials`) | 512×512 |
-| `crates/forja_editor/assets/materiais/miniaturas/<name>.png` | 21 spheres for the material gallery, background #121316 (prompt `materials`) | 112×112 |
+| `crates/forja_editor/assets/2d/character.png` | animated sprite from the Add menu: 4×2 frames of 32 px (walk 0-3, jump 4-7) | 128×64 |
+| `crates/forja_editor/assets/2d/tilemap.png` | tile map from the Add menu: 4×2 tiles of 32 px (0-3 solid) | 128×64 |
+| `crates/forja_editor/assets/particles/<style>.png` | 18 thumbnails for the particle gallery in the inspector, background #121316 (prompt `particles`) | 112×112 |
+| `crates/forja_editor/assets/materials/textures/<name>.png` | 12 textures for the material library that repeat seamlessly on all 4 sides (prompt `materials`) | 512×512 |
+| `crates/forja_editor/assets/materials/thumbnails/<name>.png` | 21 spheres for the material gallery, background #121316 (prompt `materials`) | 112×112 |
 | `crates/forja_core/library/styles/images/<name>.png` | 3 nine-slice frames for the screen style library (panel, button, field), white and gray so the theme can color them (prompt `styles`, `docs/SCREEN_KIT.md`) | 128×128, 128×64, 96×48 |
 
 - The prompts are in `scripts/assets/codex/<name>/prompt.txt`. To remake one: `CODEX=<codex binary> PY=<python with Pillow> scripts/assets/codex/run.sh character`, check `out/preview.png` and copy the file into place.

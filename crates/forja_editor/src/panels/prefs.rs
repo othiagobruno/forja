@@ -1,7 +1,7 @@
 //! Preferencias do editor (⌘, ou a engrenagem no pe da barra de atividades). Ficam em
 //! ~/.forja/prefs.json, do editor e nao do projeto do jogo. Por enquanto: o idioma da interface.
 //! Parado, nada se mexe (LEVE): a janela so existe enquanto esta aberta.
-use crate::ds::{controles::Select, dialogo::{Dialog, Note, field, footer}, icons, textos::{self, comum, prefs as t}, tokens::size, widgets::Button};
+use crate::ds::{controls::Select, dialog::{Dialog, Note, field, footer}, icons, texts::{self, comum, prefs as t}, tokens::size, widgets::Button};
 use bevy_egui::egui;
 use std::path::PathBuf;
 
@@ -9,14 +9,14 @@ use std::path::PathBuf;
 #[serde(default)]
 struct Prefs { idioma: String, som_mudo: bool }
 
-/// Codigo gravado de cada idioma, na ordem de `textos::Txt` (0 = portugues, 1 = ingles).
+/// Codigo gravado de cada idioma, na ordem de `texts::Txt` (0 = portugues, 1 = ingles).
 const IDIOMAS: [&str; 2] = ["pt", "en"];
 
 fn file() -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja/prefs.json") }
 fn read() -> Prefs { std::fs::read(file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default() }
 
 /// Antes do primeiro quadro: aplica o idioma salvo (sem arquivo, portugues).
-pub fn load() { textos::trocar_idioma(IDIOMAS.iter().position(|i| *i == read().idioma).unwrap_or(0)); }
+pub fn load() { texts::trocar_idioma(IDIOMAS.iter().position(|i| *i == read().idioma).unwrap_or(0)); }
 
 /// Som do jogo desligado no editor, como ficou da ultima vez.
 pub fn muted() -> bool { read().som_mudo }
@@ -38,7 +38,7 @@ pub fn frame(ctx: &egui::Context) {
 }
 
 fn show(ctx: &egui::Context) {
-    let mut lang = IDIOMAS[textos::idioma()].to_string();
+    let mut lang = IDIOMAS[texts::idioma()].to_string();
     let opts = [(IDIOMAS[0], t::IDIOMA_PT.get()), (IDIOMAS[1], t::IDIOMA_EN.get())];
     let shown = Dialog::new(open_id(), &t::TITULO).glyph(icons::GEAR).width(400.0).show(ctx, |ui| {
         ui.label(egui::RichText::new(t::GERAL).strong());
@@ -46,9 +46,9 @@ fn show(ctx: &egui::Context) {
         field(ui, &t::IDIOMA, Note::pick(None, Some(t::IDIOMA_DICA.get())), |ui| { Select::new("prefs-idioma", &mut lang, &opts).height(size::CONTROL_MD).show(ui); });
         footer(ui, |ui| ui.add(Button::primary(comum::OK.get())).clicked())
     });
-    if lang != IDIOMAS[textos::idioma()] {
+    if lang != IDIOMAS[texts::idioma()] {
         let i = IDIOMAS.iter().position(|x| *x == lang).unwrap_or(0);
-        textos::trocar_idioma(i);
+        texts::trocar_idioma(i);
         let mut p = read();
         p.idioma = IDIOMAS[i].into();
         save(&p);
