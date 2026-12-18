@@ -1,5 +1,5 @@
 //! Assa a luz de uma cena pela linha de comando (peca 30), sem janela: `forja_bake <pasta do projeto> <cena>`.
-//! Mostra o andamento e grava luz/<cena>/. O editor usa a mesma funcao (forja_runtime::bake::headless).
+//! Mostra o andamento e grava lightmaps/<cena>/. O editor usa a mesma funcao (forja_runtime::bake::headless).
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 fn main() {
