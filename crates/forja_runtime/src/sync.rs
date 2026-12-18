@@ -469,9 +469,13 @@ fn step(world: &mut World) {
                     r.lag += (late - r.lag) * if late > r.lag { 0.2 } else { 0.02 };
                 }
                 let extra = &o[8];
-                if let Some(mut s) = world.get_mut::<Synced>(e) && s.buf.back().is_none_or(|b| b.t <= snap.t) {
-                    if s.buf.len() >= KEPT { s.buf.pop_front(); }
-                    s.buf.push_back(snap);
+                if let Some(mut s) = world.get_mut::<Synced>(e) {
+                    // Two updates stamped in the same millisecond (one batch): the newest replaces the other. Older: dropped.
+                    match s.buf.back() {
+                        Some(b) if snap.t < b.t => {}
+                        Some(b) if snap.t - b.t < 1.0 => { *s.buf.back_mut().unwrap() = snap; }
+                        _ => { if s.buf.len() >= KEPT { s.buf.pop_front(); } s.buf.push_back(snap); }
+                    }
                 }
                 if let Some(m) = extra["f"].as_object() { fields_in.push((nid.into(), m.clone())); }
                 if let Some(a) = extra["a"].as_str() && let Some(mut x) = world.get_mut::<anim::Anim>(e) { x.play(a, 0.2, extra["o"] == true); }
@@ -580,7 +584,10 @@ fn sample(buf: &mut VecDeque<Snap>, at: f64) -> Option<(Vec3, Quat)> {
     let (a, b) = match buf.len() { 0 => return None, 1 => return Some((buf[0].pos, buf[0].rot)), _ => (buf[0], buf[1]) };
     if at <= a.t { return Some((a.pos, a.rot)); }
     let span = (b.t - a.t).max(1e-3);
-    let k = ((at - a.t) / span).min(1.0 + AHEAD * 1000.0 / span) as f32;
+    // Ahead of the last update only with a speed measured over a real interval: two updates a moment apart would
+    // give a huge speed (one of them sent the object hundreds of meters away).
+    let ahead = if span >= 10.0 { AHEAD * 1000.0 / span } else { 0.0 };
+    let k = ((at - a.t) / span).min(1.0 + ahead) as f32;
     Some((a.pos.lerp(b.pos, k), if k <= 1.0 { a.rot.slerp(b.rot, k) } else { b.rot }))
 }
 
@@ -599,5 +606,8 @@ mod tests {
         // Late: keeps going with the last speed, up to AHEAD.
         assert!((sample(&mut b, 300.0).unwrap().0.x - 3.0).abs() < 1e-4);
         assert!((sample(&mut b, 2000.0).unwrap().0.x - (2.0 + AHEAD as f32 * 10.0)).abs() < 1e-3);
+        // Two updates almost at the same time: no wild guess ahead, it waits on the last one.
+        let mut b: VecDeque<Snap> = [s(0.0, 0.0), s(0.2, 0.05)].into();
+        assert!((sample(&mut b, 300.0).unwrap().0.x - 0.05).abs() < 1e-5);
     }
 }
