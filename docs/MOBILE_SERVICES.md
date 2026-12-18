@@ -122,7 +122,7 @@ answer; `remote_set(chave, valor)` tests Remote Config variants.
 }
 ```
 
-Validation (`forja_core::validate`) with human text in the editor (§14 of `TEXTOS.md`), for example:
+Validation (`forja_core::validate`) with human text in the editor (§14 of `TEXTS.md`), for example:
 a production ad id in a test build, a product used in a script and not listed, Google sign-in
 without Apple sign-in on iPhone, Firebase turned on without the config file.
 

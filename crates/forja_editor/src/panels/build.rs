@@ -5,14 +5,14 @@
 //!   cada mudanca chega ao vivo. Reiniciar jogo e Parar (com a oferta de fechar o emulador).
 //!
 //! O trabalho pesado roda no `forja build|device --stream`, fora da janela; aqui so chegam os eventos.
-use crate::{app::cli, doc::*, ds::{controles::Select, fields::{mono, section}, icons::{self, icon}, textos::{barra, build as tx, celular as cel, plural, preencher, status as st}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Size, Tone, Variant, chip, icon_button, status_dot}}};
+use crate::{app::cli, doc::*, ds::{controls::Select, fields::{mono, section}, icons::{self, icon}, texts::{barra, build as tx, celular as cel, plural, preencher, status as st}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Size, Tone, Variant, chip, icon_button, status_dot}}};
 use bevy_egui::egui::{self, Align, Layout, RichText};
 use serde_json::{Value, json};
 use std::{collections::VecDeque, io::{BufRead, BufReader}, process::{Command, Stdio}, sync::{Mutex, mpsc::{Receiver, channel}}, time::Instant};
 
 /// Alvos: (nome na CLI, nome na tela). O AAB e o pacote da Play, assinado com a chave de envio
 /// registrada em `forja signing`; o Forja nao envia nada a loja.
-pub const TARGETS: [(&str, crate::ds::textos::Txt); 3] = [("android", tx::ALVO_ANDROID), ("android_release", barra::GERAR_APP_ANDROID_LOJA), ("ios_simulator", tx::ALVO_IOS)];
+pub const TARGETS: [(&str, crate::ds::texts::Txt); 3] = [("android", tx::ALVO_ANDROID), ("android_release", barra::GERAR_APP_ANDROID_LOJA), ("ios_simulator", tx::ALVO_IOS)];
 /// Alvo do `forja doctor` para cada alvo de build (o AAB usa as ferramentas do Android).
 fn env_target(t: &str) -> &str { if t == "android_release" { "android" } else { t } }
 const MAX_LINES: usize = 3000;
@@ -161,7 +161,7 @@ pub fn poll(ed: &mut Ed) {
         let b = &mut ed.build;
         let Some(r) = &mut b.run else { break };
         match v["event"].as_str() {
-            Some("stage") => { r.label = crate::motor::cli(v["label"].as_str().unwrap_or("")).into_owned(); r.stage = v["stage"].as_str().unwrap_or("").into(); r.progress = v["progress"].as_f64().unwrap_or(0.0) as f32; }
+            Some("stage") => { r.label = crate::engine::cli(v["label"].as_str().unwrap_or("")).into_owned(); r.stage = v["stage"].as_str().unwrap_or("").into(); r.progress = v["progress"].as_f64().unwrap_or(0.0) as f32; }
             Some("progress") => r.progress = v["progress"].as_f64().unwrap_or(0.0) as f32,
             Some(_) => { b.lines.push_back(v["line"].as_str().unwrap_or("").into()); if b.lines.len() > MAX_LINES { b.lines.pop_front(); } }
             None => {
@@ -188,7 +188,7 @@ fn mb(v: &Value) -> String { preencher(tx::TAMANHO, &[("n", &format!("{:.1}", v[
 /// Primeira linha util do erro, ou quantos problemas impediram o build.
 fn headline(v: &Value) -> String {
     if let Some(n) = v["issues"].as_array().map(Vec::len).filter(|n| *n > 0) { return preencher(plural(n, tx::PROBLEMAS_ANTES_UM, tx::PROBLEMAS_ANTES_VARIOS), &[("n", &n)]); }
-    v["error"].as_str().and_then(|e| e.lines().next()).map_or(tx::ERRO_DESCONHECIDO.get().to_string(), |e| crate::motor::cli(e).into_owned())
+    v["error"].as_str().and_then(|e| e.lines().next()).map_or(tx::ERRO_DESCONHECIDO.get().to_string(), |e| crate::engine::cli(e).into_owned())
 }
 fn stage_name(s: &str) -> &str {
     match s { "validate" => tx::ETAPA_NOME_VALIDATE.get(), "environment" => tx::ETAPA_NOME_ENVIRONMENT.get(), "package" => tx::ETAPA_NOME_PACKAGE.get(), "compile" => tx::ETAPA_NOME_COMPILE.get(), "gradle" => tx::ETAPA_NOME_GRADLE.get(), "sign" => tx::ETAPA_NOME_SIGN.get(), s => s }
@@ -335,14 +335,14 @@ fn environment(ui: &mut egui::Ui, ed: &Ed) -> bool {
                 ui.set_min_height(size::ROW);
                 ui.spacing_mut().item_spacing.x = space::S8;
                 ui.label(icon(glyph).color(ink));
-                ui.label(RichText::new(crate::motor::cli(ch["label"].as_str().unwrap_or(""))).color(c::TEXT_PRIMARY));
+                ui.label(RichText::new(crate::engine::cli(ch["label"].as_str().unwrap_or(""))).color(c::TEXT_PRIMARY));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let d = crate::motor::cli(ch["detail"].as_str().unwrap_or(""));
+                    let d = crate::engine::cli(ch["detail"].as_str().unwrap_or(""));
                     let detail = if !required && !ok { format!("{d} · {}", tx::AMBIENTE_OPCIONAL) } else { d.into_owned() };
                     ui.add(egui::Label::new(RichText::new(detail).font(mono()).color(c::TEXT_MUTED)).truncate());
                 });
             });
-            if !ok && let Some(fix) = ch["fix"].as_str().map(crate::motor::cli) {
+            if !ok && let Some(fix) = ch["fix"].as_str().map(crate::engine::cli) {
                 ui.horizontal(|ui| {
                     ui.add_space(size::ICON + space::S8);
                     ui.add(egui::Label::new(RichText::new(preencher(tx::CONSERTO, &[("conserto", &fix)])).size(text::SMALL).color(c::TEXT_SECONDARY)).wrap());
@@ -373,7 +373,7 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
             let store = v["aab"].is_string();
             chip(ui, tx::CHIP_PRONTO.get(), Tone::Success);
             let r = ui.label(RichText::new(preencher(tx::RESULTADO, &[("alvo", &name), ("tamanho", &mb(v)), ("tempo", &time(d.secs))])).size(text::SMALL).color(c::TEXT_PRIMARY));
-            if store && let Some(next) = v["next"].as_str() { r.on_hover_text(crate::motor::cli(next)); }
+            if store && let Some(next) = v["next"].as_str() { r.on_hover_text(crate::engine::cli(next)); }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = space::S2;
                 if let Some(next) = v["next"].as_str().filter(|_| !store) && ui.add(icon_button(icons::COPY, tx::COPIAR_INSTALAR.get()).size(Size::Sm)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
@@ -394,15 +394,15 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
         for i in v["issues"].as_array().into_iter().flatten() {
             let s = |k: &str| i[k].as_str().unwrap_or("");
             // Scene problems (with `code`) use the catalog; the rest are fixed CLI sentences.
-            let (line, fix) = if let Some(code) = i["code"].as_str() { crate::motor::problema_de(code, s("object"), s("message"), s("fix")) } else {
+            let (line, fix) = if let Some(code) = i["code"].as_str() { crate::engine::problema_de(code, s("object"), s("message"), s("fix")) } else {
                 let what = i["label"].as_str().or(i["field"].as_str()).or(i["object"].as_str()).unwrap_or("");
                 let msg = i["detail"].as_str().or(i["message"].as_str()).unwrap_or("");
-                (format!("{}: {}", crate::motor::cli(what), crate::motor::cli(msg)), crate::motor::cli(s("fix")).into_owned())
+                (format!("{}: {}", crate::engine::cli(what), crate::engine::cli(msg)), crate::engine::cli(s("fix")).into_owned())
             };
             ui.add(egui::Label::new(RichText::new(line).size(text::SMALL).color(c::DANGER)).wrap());
             if !fix.is_empty() { ui.add(egui::Label::new(muted(preencher(tx::CONSERTO, &[("conserto", &fix)]))).wrap()); }
         }
-        if let Some(e) = v["error"].as_str() { ui.label(RichText::new(crate::motor::cli(e.lines().next().unwrap_or(""))).size(text::SMALL).color(c::DANGER)); }
+        if let Some(e) = v["error"].as_str() { ui.label(RichText::new(crate::engine::cli(e.lines().next().unwrap_or(""))).size(text::SMALL).color(c::DANGER)); }
     }
     ui.add_space(space::S6);
     // 2.0: area preenchida, sem contorno.
@@ -412,7 +412,7 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
             ui.spacing_mut().item_spacing.y = space::S2;
             let line = |ui: &mut egui::Ui, l: &str, ink| { ui.add(egui::Label::new(RichText::new(l).font(mono()).color(ink)).extend()); };
             if phone_log {
-                let lines: Vec<&(Level, String)> = ed.log.iter().filter(|(_, m)| m.starts_with("[celular]")).collect();
+                let lines: Vec<&(Level, String)> = ed.log.iter().filter(|(_, m)| m.starts_with("[phone]")).collect();
                 if lines.is_empty() { ui.label(muted(cel::VER_DICA)); }
                 for (l, m) in lines {
                     line(ui, m, match l { Level::Error => c::DANGER, Level::Warn => c::WARNING, _ => c::TEXT_SECONDARY });
@@ -452,7 +452,7 @@ mod tests {
     /// barrado pela chave e o item da barra de status, para conferir o visual sem abrir a janela.
     #[test]
     fn fotos_do_build() {
-        use crate::ds::foto::{foto, gravar, pasta};
+        use crate::ds::photo::{foto, gravar, pasta};
         let Some(dir) = pasta() else { return };
         let mut ed = Ed::default();
         ed.build.env = Some(json!({"ready": {"android": true}, "checks": [
@@ -479,8 +479,8 @@ mod tests {
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-celular-procurando.png"));
         ed.build.run = None;
         ed.build.phone.on = true;
-        ed.say(Level::Info, "[celular] [script] moeda pegou: 3");
-        ed.say(Level::Warn, "[celular] textura nao achada: sprites/fundo.png");
+        ed.say(Level::Info, "[phone] [script] moeda pegou: 3");
+        ed.say(Level::Warn, "[phone] textura nao achada: sprites/fundo.png");
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-celular-ligado.png"));
         ed.build.phone.on = false;
         ed.build.phone.offer_close = true;

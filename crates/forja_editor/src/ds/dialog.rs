@@ -12,7 +12,7 @@
 //! └──────────────────────────────────────────┘
 //! ```
 //! Esc, o × e o clique fora fecham. Parado, nada se mexe (LEVE).
-use super::{fonts::{icons_family, semibold}, icons, paint, textos::comum, tokens::{color as c, radius, shadow, space, text}, widgets::{Size, icon_button}};
+use super::{fonts::{icons_family, semibold}, icons, paint, texts::comum, tokens::{color as c, radius, shadow, space, text}, widgets::{Size, icon_button}};
 use bevy_egui::egui::{self, Align, Align2, Color32, CornerRadius, FontId, Layout, Margin, Rect, RichText, Sense, Stroke, Ui, Vec2};
 
 /// Margem lateral do dialogo; o rodape usa para chegar ate as bordas.

@@ -8,7 +8,7 @@ only scaled them down and fixed the background.
 Prompt: `scripts/assets/codex/particles224/prompt.txt` (remakes all 22 from the current ones). To make them again: copy
 these PNGs to `scripts/assets/codex/particles224/ref/`, run `CODEX=<codex binary> PY=<python with Pillow>
 scripts/assets/codex/run.sh particles224`, review `out/preview.png`, and copy the 22 PNGs here.
-New effect in the library: the image with the same name goes here and in the `THUMBS` list in `panels/efeitos.rs` (the test
+New effect in the library: the image with the same name goes here and in the `THUMBS` list in `panels/effects.rs` (the test
 `toda_a_biblioteca_tem_miniatura` checks it).
 Each image must look like what the engine really draws for that effect (Sabrina checks); if it promises more, change the prompt.
 Built into the editor binary (`include_bytes!`): the gallery does not read them from disk. A project effect with its own

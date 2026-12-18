@@ -14,7 +14,7 @@
 //!
 //! LEVE: sem o mapa selecionado nada roda. A imagem dos blocos e lida uma vez quando o painel aparece e sai da
 //! memoria quando ele some. As contas ficam fora do desenho, para os testes.
-use crate::ds::{fonts, icons, textos::{pincel as tx, preencher}, tokens::{color as tk, radius, space, text as tt}, widgets::{Segmented, Variant, icon_button, kbd}};
+use crate::ds::{fonts, icons, texts::{pincel as tx, preencher}, tokens::{color as tk, radius, space, text as tt}, widgets::{Segmented, Variant, icon_button, kbd}};
 use bevy::{math::{Affine3A, Vec3}, prelude::Ray3d};
 use bevy_egui::egui::{self, Align, Align2, Color32, FontId, Layout, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use egui_phosphor::regular as ph;
@@ -425,7 +425,7 @@ mod tests {
     fn raiz() -> std::path::PathBuf {
         let root = std::env::temp_dir().join(format!("forja-pincel-{}", std::process::id()));
         std::fs::create_dir_all(root.join("images")).unwrap();
-        std::fs::write(root.join("images/blocos.png"), include_bytes!("../../assets/2d/blocos.png")).unwrap();
+        std::fs::write(root.join("images/blocos.png"), include_bytes!("../../assets/2d/tilemap.png")).unwrap();
         root
     }
 
@@ -591,17 +591,17 @@ mod tests {
     /// Foto do painel e do pincel na cena (FORJA_FOTOS), com a imagem de blocos que o editor poe no projeto.
     #[test]
     fn foto_do_pincel() {
-        let Some(dir) = crate::ds::foto::pasta() else { return };
+        let Some(dir) = crate::ds::photo::pasta() else { return };
         let root = raiz();
         let m = mapa(&["............", "........22..", "...33.......", "000000000000", "111111111111"]);
-        let img = crate::ds::foto::foto(760.0, 420.0, 3, |ui| {
+        let img = crate::ds::photo::foto(760.0, 420.0, 3, |ui| {
             crate::theme::apply(ui.ctx());
             escolher(ui.ctx(), "mapa", Ferramenta::Pintar, 3);
             let r = ui.allocate_rect(ui.max_rect(), Sense::click_and_drag());
             cena(&ui.painter().clone(), ui, &r, &root, "mapa", &m, Affine3A::IDENTITY, &show, &ray, Some(centro(6, 2)), pos2(12.0, 408.0));
             painel(ui.ctx(), pos2(748.0, 12.0), 396.0, &root, "mapa", &m);
         });
-        crate::ds::foto::gravar(&img, &dir.join("cena-pincel-blocos.png"));
+        crate::ds::photo::gravar(&img, &dir.join("cena-pincel-blocos.png"));
         let _ = std::fs::remove_dir_all(root);
     }
 }

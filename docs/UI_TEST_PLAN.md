@@ -296,7 +296,7 @@ cargo build -p forja_cli -p forja_editor -p forja_player
 FORJA_EDITOR_TEST=/tmp/fotos-novas target/debug/forja_editor testes/basico
 #    FORJA_EDITOR_SUITE=fluxo,telas,build also builds the APK (minutes)
 # 3. Compare with the baseline (exits 1 if any photo changed or is gone)
-cargo run -p forja_editor --example compara_fotos -- /Users/thiago/OpenBot/Shared/forja/fotos-base/<commit> /tmp/fotos-novas
+cargo run -p forja_editor --example compare_photos -- /Users/thiago/OpenBot/Shared/forja/fotos-base/<commit> /tmp/fotos-novas
 #    report and diff-*.png (magenta = changed) in /tmp/fotos-novas/comparacao
 ```
 

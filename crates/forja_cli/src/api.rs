@@ -478,7 +478,7 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
         let t = Instant::now();
         let models = [repo.join("testes/materiais/models/luminaria.glb"), repo.join("crates/forja_runtime/tests/dados/robo.glb")];
         let sounds = pick("testes/basico/sounds", "wav")?;
-        let textures = pick("crates/forja_editor/assets/materiais/texturas", "png")?;
+        let textures = pick("crates/forja_editor/assets/materials/textures", "png")?;
         write_media(dir, m)?;
         for d in ["models", "textures", "sounds"] { std::fs::create_dir_all(dir.join(d)).map_err(|e| e.to_string())?; }
         let copy = |from: &Path, to: &str| -> Result<(), String> { std::fs::copy(from, dir.join(to)).map(|_| ()).map_err(|e| format!("{}: {e}", from.display())) };
