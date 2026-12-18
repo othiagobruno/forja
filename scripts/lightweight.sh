@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Mede quanto o Forja gasta de CPU e memoria (docs/LIGHTWEIGHT.md).
-#   scripts/lightweight.sh            editor parado na copia da cena basica (testes/basico) + `forja run` sem janela
+#   scripts/lightweight.sh            editor parado na copia da cena basica (test_scenes/basic) + `forja run` sem janela
 #   BIN=release scripts/lightweight.sh  mesmo, com os binarios de target/release
 # Abre UMA janela do editor por ~35 s: nao rode junto com outro teste de janela.
 set -euo pipefail
@@ -11,7 +11,7 @@ T="${CARGO_TARGET_DIR:-target}/$PERFIL"
 if [ "$PERFIL" = release ]; then sh scripts/queue.sh cargo build -q --release -p forja_editor -p forja_cli -p forja_player; else sh scripts/queue.sh cargo build -q -p forja_editor -p forja_cli -p forja_player; fi
 
 TMP="$(mktemp -d /tmp/forja-leve.XXXX)"
-cp -R testes/basico "$TMP/basico"
+cp -R test_scenes/basic "$TMP/basico"
 rm -rf "$TMP/basico/.forja"
 
 # 1. Editor parado: abre, espera 15 s assentar e amostra 10 vezes a cada 2 s (top, que mede o intervalo).

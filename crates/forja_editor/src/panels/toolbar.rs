@@ -160,7 +160,7 @@ mod tests {
     fn fotos_da_barra() {
         use crate::ds::foto::{foto, gravar, pasta};
         let Some(dir) = pasta() else { return };
-        let basico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
+        let basico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/basic");
         let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&basico, None).unwrap()), ..Default::default() };
         let frame = || egui::Frame::new().fill(c::BG_SIDEBAR).inner_margin(egui::Margin::symmetric(8, 0));
         for (mode, name) in [(Mode::Edit, "editando"), (Mode::Play, "jogando"), (Mode::Paused, "pausado")] {

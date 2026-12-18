@@ -235,7 +235,7 @@ mod tests {
         assert!(!tem_ponto(&ctx, Some("rede")));
     }
 
-    /// Rede grande (500 pontos, como as calcadas de testes/caminhos): o desenho de um quadro fica abaixo de 3 ms
+    /// Rede grande (500 pontos, como as calcadas de test_scenes/paths): o desenho de um quadro fica abaixo de 3 ms
     /// mesmo sem otimizar (so acontece quando a tela redesenha; parado, nada roda).
     #[test]
     fn rede_grande_desenha_rapido() {

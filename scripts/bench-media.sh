@@ -38,7 +38,7 @@ mkdir -p "$SAIDA"
 PROJ="$SAIDA/projeto"
 echo "gerando e medindo sem janela em $PROJ"
 "$BIN/forja" bench midia --keep "$PROJ" --frames "$QUADROS" > "$SAIDA/bench.json"
-cp -R testes/basico "$SAIDA/basico"
+cp -R test_scenes/basic "$SAIDA/basico"
 
 # Memoria ao longo da execucao: o footprint do macOS (inclui a placa de video) a cada meio segundo, "ms MB".
 agora() { perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000'; }
@@ -140,7 +140,7 @@ if feitas and base:
     p = b.get("path", {})
     L += ["", "## Percurso (peca 20)", "",
           f"Faixa de {fmt(p.get('length_m'), 0)} m com {p.get('objects')} objetos; a camera anda de ponta a ponta em 1800 quadros, desenhando todos. "
-          f"Base (testes/basico, footprint durante a execucao): {fmt(base, 0)} MB. Mediana das rodadas; memoria da ultima rodada.", "",
+          f"Base (test_scenes/basic, footprint durante a execucao): {fmt(base, 0)} MB. Mediana das rodadas; memoria da ultima rodada.", "",
           "| Variacao | FPS medio | Quadro p95 | Maior quadro (segundo) | Malhas desenhadas media (min-max) | Regioes entraram / sairam, pior trabalho | Imagens na memoria (inicio / pico / fim) | Dormindo no fim | Memoria acima da base (min / max / fim) | Solta memoria |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for v in feitas:

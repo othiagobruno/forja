@@ -1,0 +1,79 @@
+{
+ "objects": [
+  {
+   "id": "dado",
+   "position": [
+    -1.05,
+    0,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      2,
+      1,
+      2
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/show_data.wgsl",
+     "params": {
+      "dado": "textures/heightmap.png",
+      "cor": "textures/heightmap.png"
+     }
+    }
+   }
+  },
+  {
+   "id": "cor",
+   "position": [
+    1.05,
+    0,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      2,
+      1,
+      2
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/show_data.wgsl",
+     "params": {
+      "dado": "textures/heightmap.png",
+      "cor": "textures/heightmap.png",
+      "usar_cor": 1
+     }
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    6,
+    0
+   ],
+   "rotation": [
+    -90,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 22
+    },
+    "visual": {
+     "preset": "proprio",
+     "tonemapping": "none"
+    }
+   }
+  }
+ ]
+}

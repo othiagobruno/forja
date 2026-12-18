@@ -100,13 +100,13 @@ mod tests {
         }
     }
 
-    /// Prova do Caio (testes/dados): um "grupo" trocado por um id que nao existe aparece em Problemas com o
+    /// Prova do Caio (test_scenes/data): um "grupo" trocado por um id que nao existe aparece em Problemas com o
     /// arquivo e a linha, e o clique abre data/itens.json nessa linha.
     #[test]
     fn erro_nos_dados_aparece_com_arquivo_e_linha() {
         let root = std::env::temp_dir().join(format!("forja-dados-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        copiar(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/dados"), &root);
+        copiar(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/data"), &root);
         let itens = root.join("data/itens.json");
         let t = std::fs::read_to_string(&itens).unwrap().replacen("\"grupo\": \"medio\"", "\"grupo\": \"medoi\"", 1);
         std::fs::write(&itens, t).unwrap();

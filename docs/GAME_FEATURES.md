@@ -229,8 +229,8 @@ rules) lives in that game's repository, made with scripts, data and presets on t
 - [ ] **The library is data:** ready-made styles, materials and particles are files the editor copies into the
       project; the engine only reads the format, and the game edits its own copy. The library holds only neutral
       things.
-- [ ] **Proof in a neutral test scene in `testes/<nome>`** (like `testes/basico`, `testes/luz`, `testes/materiais`,
-      `testes/telas`), which runs in `run` with `expect` and photos. The example games live outside the repository,
+- [ ] **Proof in a neutral test scene in `test_scenes/<nome>`** (like `test_scenes/basic`, `test_scenes/light`, `test_scenes/materials`,
+      `test_scenes/screens`), which runs in `run` with `expect` and photos. The example games live outside the repository,
       in `../forja-exemplos`, and do not count as proof.
 - [ ] The commit quotes `make lightweight` (and `forja bench grande` when it touches the game) before and after; it cannot
       get worse.
@@ -250,7 +250,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 - [ ] **Enter and exit animation** for items and groups (slide, fade in, grow) with the `move_to` curves, which keeps
       running while the game is paused.
 - [ ] **World pause:** the script pauses physics, animations and world scripts; the screens keep responding.
-- [ ] Proof (`testes/telas`): an 80-item list with template scrolling at 60 fps in `run`; the bot switches tabs,
+- [ ] Proof (`test_scenes/screens`): an 80-item list with template scrolling at 60 fps in `run`; the bot switches tabs,
       scrolls to item 60, taps a button and types in a field.
 
 ## T2. Build the screen by dragging (Fernanda)
@@ -266,7 +266,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 - [ ] Library images come from Codex, with the 9 slices marked.
 - [ ] A theme (a set of styles) is switched with one line of script, without rebuilding the screen.
 - [ ] Changing the style file while the game runs updates right away.
-- [ ] Proof (`testes/telas`): a menu screen, a pause screen and a list use only project styles and look good on the
+- [ ] Proof (`test_scenes/screens`): a menu screen, a pause screen and a list use only project styles and look good on the
       4 devices and in the 2 themes (`run` photos approved by me).
 
 ## T4. Full material, per part of the model (Júlio)
@@ -283,7 +283,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 - [ ] **Light attached to a node (gap):** any light can follow a node of the model (flashlight in a hand, a robot's
       light).
 - [ ] The material state fits in a value that can be saved (`save`) and sent over the network (T13).
-- [ ] Proof (`testes/materiais`): a model with 4 parts switches 6 combinations from the script, with photos in `run`;
+- [ ] Proof (`test_scenes/materials`): a model with 4 parts switches 6 combinations from the script, with photos in `run`;
       30 copies with different materials add no more than 1 ms per frame.
 
 ## T5. Project shader (Júlio)
@@ -305,7 +305,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 - [ ] An emitter that follows a node of the model and turns on by whatever the script says (speed, contact, any
       value).
 - [ ] Changing the file while the game runs updates right away; old scenes that used a style stay the same.
-- [ ] Proof (`testes/particulas`): the library presets run together at 60 fps; the cost of each one in `EFFECTS.md`.
+- [ ] Proof (`test_scenes/particles`): the library presets run together at 60 fps; the cost of each one in `EFFECTS.md`.
       No preset with a game name in the code or in the library.
 
 ## T7. Generic vehicle and joints (Dev Senior)
@@ -319,7 +319,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 - [x] **Part of the model as an object (gap):** a node of the `.glb` can be treated as an object (move, rotate, add a
       joint), without splitting the file.
 - [x] Balance for 2 wheels: does not fall when stopped, leans in turns.
-- [x] Proof (`testes/veiculo`): a 4-wheel vehicle changes wheel and camber from the script and stays stable; gets a
+- [x] Proof (`test_scenes/vehicle`): a 4-wheel vehicle changes wheel and camber from the script and stays stable; gets a
       force and loses rear grip from the script; pulls a trailer through a turn; a door opens on its hinge; a
       2-wheel one stays upright when stopped in `run`. No effect or rule from a game built into the vehicle.
 
@@ -328,7 +328,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
       script; objects follow the path, wait at the junction and steer around obstacles.
 - [x] Reuse objects (pool): take and return a ready object without creating or destroying it.
 - [x] Only near the camera: far objects stop computing and come back when the camera gets close.
-- [ ] Proof (`testes/caminhos`): 60 vehicles + 100 people walking on a graph at 60 fps in `run`, cost by what is
+- [ ] Proof (`test_scenes/paths`): 60 vehicles + 100 people walking on a graph at 60 fps in `run`, cost by what is
       nearby. Works the same for tower defense enemies and farm animals.
 
 ## T9. Sound (Dev Senior) — completes §11
@@ -340,7 +340,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
       lose the highs when far away (filter).
 - [x] **Level and beat (gap):** the script reads the current level and the beat (BPM) of the playing sound (rhythm
       game, light that pulses with the music).
-- [x] Proof (`testes/som`): a generic engine with 3 loops mixed by the value of a slider switches without a click; a
+- [x] Proof (`test_scenes/sound`): a generic engine with 3 loops mixed by the value of a slider switches without a click; a
       song list switches with a fade; a sound moves away and gets muffled.
 
 ## T10. Terrain, LOD and large scenery (André) — completes §7
@@ -361,13 +361,13 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
       through T16.
 - [ ] Smooth switch between two cameras; **objects between the camera and the target** can turn transparent (gap,
       with T5).
-- [ ] Proof (`testes/camera`): the four pieces and the screenshot in one scene; the old camera types leave the engine.
+- [ ] Proof (`test_scenes/camera`): the four pieces and the screenshot in one scene; the old camera types leave the engine.
 
 ## T12. Animation (Heitor) — completes §1
 - [x] An animation from one file (e.g. Mixamo) plays on another model with a different human skeleton.
 - [x] Animation sets switchable by name (a pack of several animations).
 - [x] 2-bone IK: foot on the ground on a slope, hand attached to a moving point.
-- [x] Proof (`testes/animacao`): 40 characters with animations shared in memory at 60 fps in `run`; one of them with
+- [x] Proof (`test_scenes/animation`): 40 characters with animations shared in memory at 60 fps in `run`; one of them with
       its hand attached to a turning lever.
 
 ## T13. Network (Caio)
@@ -387,7 +387,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 - [ ] Real date and time, day of the week and difference between dates.
 - [ ] 300 scripts in the project without the editor getting slow to open or the game slow to start (measure).
 - [ ] The AI edits a data file through MCP and sees the validation error.
-- [ ] Proof (`testes/dados`): a neutral 80-item catalog validated in < 1 s, with a broken reference pointed out.
+- [ ] Proof (`test_scenes/data`): a neutral 80-item catalog validated in < 1 s, with a broken reference pointed out.
 
 ## T15. Phone services (Mateus on native, Caio on script)
 - [ ] The criteria of `MOBILE_SERVICES.md` stages 0 to 4, with fake responses in `run` and in the editor: ads
@@ -428,7 +428,7 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 
 Version 1, 2026-12-17. User request: "bora seguir com todos" (let's go with all of them). Owners and status:
 `docs/GENERIC_PIECES.md`, Phase 2 section (Rodrigo). **All general rules from T1 to T19 apply** (the 3-genre test,
-generic names, proof in `testes/<nome>` with `run`, `expect` and photos, `make lightweight` before and after, AI through MCP,
+generic names, proof in `test_scenes/<nome>` with `run`, `expect` and photos, `make lightweight` before and after, AI through MCP,
 an error becomes a Problem and a Console line, anything phone-only gives a fake answer in `run` and in the editor).
 Screen texts: `TEXTOS.md` §23.3 (PT) and `TEXTOS_EN.md` (EN); keys marked "proposal" change to the real name when the
 owner settles the schema.
@@ -449,7 +449,7 @@ item 34) and `run` photos approved by me.
 - [ ] Build time and the size of each pack go into the build log.
 - [ ] The Play Asset Delivery library or any other Gradle dependency only after Rodrigo's OK (name, version and
       license).
-- [ ] Proof (`testes/pacotes`): one pack of each delivery mode.
+- [ ] Proof (`test_scenes/packs`): one pack of each delivery mode.
 
 ## F22. Loading and unloading packs from the script (Caio on the script, Mateus on native)
 - [ ] `pack_load(nome)` requests the pack; `pack_state(nome)` returns the state (waiting, downloading, waiting for
@@ -465,7 +465,7 @@ item 34) and `run` photos approved by me.
       object gets a warning and the game does not stop.
 - [ ] On the computer and in `run`: a fake answer with progress moving over a time the bot plan picks (e.g. 3 s), and a
       Console line; `expect` checks the states and the event.
-- [ ] Proof (`testes/pacotes`): a screen with a progress bar made only with library styles; photos at 0%, halfway and
+- [ ] Proof (`test_scenes/packs`): a screen with a progress bar made only with library styles; photos at 0%, halfway and
       ready.
 
 ## F23. Phone keyboard in the text field (Mateus)
@@ -494,7 +494,7 @@ item 34) and `run` photos approved by me.
 - [ ] An item outside the safe area of the chosen device gets a warning outline.
 - [ ] LEVE: Build screen mode does not request frames by itself while the game is paused; an idle editor stays under 2%
       CPU.
-- [ ] Proof (`testes/telas`): in the editor window, move the pause button to the other corner and resize a card while
+- [ ] Proof (`test_scenes/screens`): in the editor window, move the pause button to the other corner and resize a card while
       the game runs; photos on the 4 devices of the Game tab.
 
 ## F25. 2D tile map brush (Fernanda; design by Yasmin) — completes §4
@@ -509,7 +509,7 @@ item 34) and `run` photos approved by me.
       `scene_edit`, ~1.5 ms per request and one undo step each; `docs/BENCH.md`, test
       `mcp_paints_tiles_and_editor_follows`.)
 - [ ] LEVE: an open, idle panel does not request frames; the commit includes the undo memory after 100 strokes.
-- [ ] Proof: a neutral 2D scene in `testes/` with a tile map; paint a platform, fill an area, erase and undo, with
+- [ ] Proof: a neutral 2D scene in `test_scenes/` with a tile map; paint a platform, fill an area, erase and undo, with
       photos in the editor window.
 
 ## F26. Particle gallery with thumbnails (Sabrina; design by Yasmin) — completes T6
@@ -528,7 +528,7 @@ item 34) and `run` photos approved by me.
       `janela_parada_nao_pede_quadro_e_abre_rapido`.
 - [ ] With 30 effects, the gallery opens in < 200 ms and only loads the visible thumbnails; the commit includes the
       extra memory.
-- [ ] Proof (`testes/particulas`): a photo of the gallery with the editor in Portuguese and in English.
+- [ ] Proof (`test_scenes/particles`): a photo of the gallery with the editor in Portuguese and in English.
 
 ## F27. Full languages (André on screen, Mateus on the device, Fernanda on the selector) — completes §10
 - [ ] Text and button with `@chave` show the text in the current language in `run`, in the editor and on the phone.
@@ -542,7 +542,7 @@ item 34) and `run` photos approved by me.
       view: it does not touch the project or the player's saved choice.
 - [ ] In the Inspector, a Text field that starts with @ shows "Showing in {idioma}: {texto}" below it.
 - [ ] LEVE: only the current language and the base language stay in memory; switching language does not raise memory.
-- [ ] Proof (`testes/telas`): the same screen in Portuguese and in English, `run` photos of both; switch with the
+- [ ] Proof (`test_scenes/screens`): the same screen in Portuguese and in English, `run` photos of both; switch with the
       selector while the game runs.
 
 ## F28. Project shader receives shadows and accepts an image (Júlio) — completes T5
@@ -554,7 +554,7 @@ item 34) and `run` photos approved by me.
       the parameter and the file; the object turns pink and black checkerboard and the game does not stop.
 - [ ] Swapping the image while playing updates right away. The same image on many objects is in memory only once.
 - [ ] At least one example shader uses an image and shows shadows; the AI creates a shader with an image through MCP.
-- [ ] Proof (`testes/shader`): a photo with a cube's shadow falling on an object with a project shader and an image
+- [ ] Proof (`test_scenes/shader`): a photo with a cube's shadow falling on an object with a project shader and an image
       parameter swapped by the script; shadow cost in the commit.
 
 ## F29. Physical sky without too much brightness (Júlio)
@@ -565,7 +565,7 @@ item 34) and `run` photos approved by me.
       Exposure field still works as before. An old scene with Atmosphere changes little (before and after photos in the
       commit).
 - [ ] With the time of day moving (Day length), brightness changes smoothly, without flicker.
-- [ ] Proof (`testes/luz`): photos at 6:00, 12:00, 18:00 and 22:00, with Atmosphere and Gradient side by side.
+- [ ] Proof (`test_scenes/light`): photos at 6:00, 12:00, 18:00 and 22:00, with Atmosphere and Gradient side by side.
 
 ## F30. Pre-calculated lighting for large scenery (André; proposal to Rodrigo before starting)
 - [ ] A button calculates the lighting of the still objects in the scene, with a percentage and Cancel; the editor stays
@@ -577,11 +577,11 @@ item 34) and `run` photos approved by me.
 - [ ] Before Build app, the panel shows how much the calculated lighting takes (MB) and the phone limit from the
       proposal.
 - [ ] The game gets lighter with calculated lighting: `forja bench grande` before and after in `BENCH.md`.
-- [ ] Proof (`testes/terreno` or `testes/regioes`): photos with and without calculated lighting, and the time to
+- [ ] Proof (`test_scenes/terrain` or `test_scenes/regions`): photos with and without calculated lighting, and the time to
       calculate.
 
 ## F31. 30 animated characters in `forja run` (Heitor) — measures §1
-- [ ] A proof scene in `testes/animacao` with 30 characters animated at the same time.
+- [ ] A proof scene in `test_scenes/animation` with 30 characters animated at the same time.
 - [ ] Number in `BENCH.md`: FPS, frame p95 and memory, with the Mac free (no other build in the queue).
 - [ ] Goal from §1: 60 fps. If it misses, the commit says where the time goes and what it proposes.
 
@@ -592,7 +592,7 @@ item 34) and `run` photos approved by me.
 - [ ] Calculating the area does not freeze the frame (it runs in the background); time and memory in the commit, with a
       1 km² terrain.
 - [ ] 20 agents chasing the player over the terrain at 60 fps in `run` and in the editor.
-- [ ] Proof (`testes/terreno` or `testes/caminhos`): with `track` and `expect`, an agent leaves the foot of a hill, goes
+- [ ] Proof (`test_scenes/terrain` or `test_scenes/paths`): with `track` and `expect`, an agent leaves the foot of a hill, goes
       up the slope it can climb and reaches the player without cutting through the steep part.
 
 ## F33. `make lightweight` with the editor idle (Yasmin)

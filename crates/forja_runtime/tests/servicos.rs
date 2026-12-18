@@ -1,11 +1,11 @@
 //! Peca 15, lado do script: anuncios, compras, config remota, login e notificacao no modo teste do `run`, com os
 //! eventos chegando em todos os scripts. Tambem roda no terminal:
-//! `forja -p testes/servicos run "$(cat testes/servicos/prova.json)"`.
+//! `forja -p test_scenes/services run "$(cat test_scenes/services/proof.json)"`.
 use forja_core::RunPlan;
 use serde_json::Value;
 
 fn run(plan: RunPlan, tag: &str) -> Value {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/servicos");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/services");
     let out = std::env::temp_dir().join(format!("forja-prova-servicos-{tag}-{}", std::process::id()));
     forja_runtime::auto::run(&root, plan, &out);
     let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
@@ -15,8 +15,8 @@ fn run(plan: RunPlan, tag: &str) -> Value {
 
 #[test]
 fn test_mode_answers_reach_every_script() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/servicos");
-    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("prova.json")).unwrap()).unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/services");
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("proof.json")).unwrap()).unwrap();
     let r = run(plan, "teste");
     assert_eq!(r["ok"], true, "{r:#}");
     // Analytics, travamento e notificacao viram linhas no Console.

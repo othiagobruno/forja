@@ -1,6 +1,6 @@
 #!/bin/sh
 # Guarda da engine generica (AGENTS.md): acusa nome ou regra de um jogo especifico no repositorio
-# inteiro (codigo, docs, README, skills, testes, scripts, Cargo.toml). O Forja serve para qualquer jogo;
+# inteiro (codigo, docs, README, skills, test_scenes, scripts, Cargo.toml). O Forja serve para qualquer jogo;
 # o que e de um jogo so fica no projeto dele, fora deste repositorio.
 #
 # Uso: scripts/guard-generic.sh        resumo por arquivo

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 /// Cor a partir de #rrggbb (so para os degrades desta tela).
 const fn hx(v: u32) -> Color32 { Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8) }
 
-/// Pasta com a casa do usuario trocada por "~" e o meio cortado quando e comprida: `~/…/testes/basico`.
+/// Pasta com a casa do usuario trocada por "~" e o meio cortado quando e comprida: `~/…/test_scenes/basic`.
 pub(crate) fn short_path(p: &Path) -> String {
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let s = match home.as_deref().and_then(|h| p.strip_prefix(h).ok()) {
@@ -269,7 +269,7 @@ mod tests {
         assert_eq!(ago(5 * 86_400), "há 5 dias");
         let home = std::env::var("HOME").unwrap();
         assert_eq!(short_path(Path::new(&format!("{home}/Jogos/carro"))), "~/Jogos/carro");
-        assert_eq!(short_path(Path::new(&format!("{home}/Desktop/projetos/forja/crates/forja_editor/testes/basico"))), "~/…/testes/basico");
+        assert_eq!(short_path(Path::new(&format!("{home}/Desktop/projetos/forja/crates/forja_editor/test_scenes/basic"))), "~/…/test_scenes/basic");
     }
     #[test]
     fn pacote_acompanha_o_nome_ate_mexer() {

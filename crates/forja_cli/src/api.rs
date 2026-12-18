@@ -476,8 +476,8 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
             if v.is_empty() { Err(format!("no .{ext} in {dir}")) } else { Ok(v) }
         };
         let t = Instant::now();
-        let models = [repo.join("testes/materiais/models/luminaria.glb"), repo.join("crates/forja_runtime/tests/dados/robo.glb")];
-        let sounds = pick("testes/basico/sounds", "wav")?;
+        let models = [repo.join("test_scenes/materials/models/lamp.glb"), repo.join("crates/forja_runtime/tests/dados/robo.glb")];
+        let sounds = pick("test_scenes/basic/sounds", "wav")?;
         let textures = pick("crates/forja_editor/assets/materiais/texturas", "png")?;
         write_media(dir, m)?;
         for d in ["models", "textures", "sounds"] { std::fs::create_dir_all(dir.join(d)).map_err(|e| e.to_string())?; }
@@ -627,25 +627,25 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// Prova da peca 14: o catalogo de 80 itens de testes/dados confere em menos de 1 s, e uma referencia
+    /// Prova da peca 14: o catalogo de 80 itens de test_scenes/data confere em menos de 1 s, e uma referencia
     /// quebrada aparece com arquivo, linha e o id parecido.
     #[test]
     fn catalog_of_80_items_checks_fast() {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/dados");
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/data");
         let root = std::env::temp_dir().join(format!("forja-api-{}-catalogo", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for d in ["", "data", "scenes", "scripts"] { std::fs::create_dir_all(root.join(d)).unwrap(); }
-        for f in ["forja.json", "data/itens.json", "data/grupos.json", "data/regras_do_dia.json", "data/_rules.json", "scenes/main.scene.json", "scripts/catalogo.rhai"] { std::fs::copy(src.join(f), root.join(f)).unwrap(); }
+        for f in ["forja.json", "data/items.json", "data/groups.json", "data/day_rules.json", "data/_rules.json", "scenes/main.scene.json", "scripts/catalog.rhai"] { std::fs::copy(src.join(f), root.join(f)).unwrap(); }
         let t = Instant::now();
         assert_eq!(check(&root).unwrap()["ok"], true);
-        let itens = std::fs::read_to_string(root.join("data/itens.json")).unwrap().replacen("\"grupo\": \"raro\"", "\"grupo\": \"rar\"", 1);
-        std::fs::write(root.join("data/itens.json"), itens).unwrap();
+        let itens = std::fs::read_to_string(root.join("data/items.json")).unwrap().replacen("\"grupo\": \"raro\"", "\"grupo\": \"rar\"", 1);
+        std::fs::write(root.join("data/items.json"), itens).unwrap();
         let c = check(&root).unwrap();
         let ms = t.elapsed().as_secs_f64() * 1000.0;
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(c["errors"], 1, "{c:#}");
         let i = &c["data"][0];
-        assert_eq!((i["file"].as_str(), i["line"].as_u64(), i["fix"].as_str()), (Some("data/itens.json"), Some(5), Some("Did you mean 'raro'?")), "{c:#}");
+        assert_eq!((i["file"].as_str(), i["line"].as_u64(), i["fix"].as_str()), (Some("data/items.json"), Some(5), Some("Did you mean 'raro'?")), "{c:#}");
         assert!(ms < 1000.0, "duas conferencias em {ms:.0} ms");
         eprintln!("catalogo de 80 itens: duas conferencias do projeto em {ms:.1} ms");
     }
@@ -690,16 +690,16 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// Prova F25 (IA pelo MCP): na cena neutra testes/blocos, cada pedido de pintura (lote de casas, area, balde e
+    /// Prova F25 (IA pelo MCP): na cena neutra test_scenes/tilemap, cada pedido de pintura (lote de casas, area, balde e
     /// apagar) chega ao editor aberto, que aplica a mudanca; cada pedido e um passo de desfazer. Mede e mostra o tempo
     /// de cada pedido (gravar + chegar + aplicar no editor) num mapa de 200 x 50; sem limite por relogio no teste.
     #[test]
     fn mcp_paints_tiles_and_editor_follows() {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/blocos");
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/tilemap");
         let root = std::env::temp_dir().join(format!("forja-api-{}-blocos", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for d in ["scenes", "images"] { std::fs::create_dir_all(root.join(d)).unwrap(); }
-        for f in ["forja.json", "scenes/main.scene.json", "images/blocos.png", "images/boneco.png"] { std::fs::copy(src.join(f), root.join(f)).unwrap(); }
+        for f in ["forja.json", "scenes/main.scene.json", "images/tilemap.png", "images/character.png"] { std::fs::copy(src.join(f), root.join(f)).unwrap(); }
         let hub: &'static live::Hub = Box::leak(Box::default());
         let rx = hub.subscribe("editor");
         let _srv = live::net::serve(&root, hub).unwrap();

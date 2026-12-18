@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Prova na janela do editor das pecas genericas (docs/GENERIC_PIECES.md, item 34): cada projeto de testes/ aberto
+# Prova na janela do editor das pecas genericas (docs/GENERIC_PIECES.md, item 34): cada projeto de test_scenes/ aberto
 # no editor de verdade, cada cena aberta, jogada uns 3 s e parada, com foto do editor e do jogo, quadros do jogo
 # e os erros do log. Abre a janela; nada vai para o celular.
 #
 # Uso (na raiz do projeto, no Mac):
-#   scripts/proof-editor.sh                 # compila o editor em release (pela fila) e prova todos os testes/
-#   scripts/proof-editor.sh telas som       # so esses projetos
+#   scripts/proof-editor.sh                 # compila o editor em release (pela fila) e prova todos os test_scenes/
+#   scripts/proof-editor.sh screens sound       # so esses projetos
 #   scripts/proof-editor.sh --sem-build ... # usa o que ja esta compilado
 # Variaveis: SAIDA (/tmp/forja-prova-<hora>), CARGO_TARGET_DIR (target), ERRO_ESPERADO (cenas com erro de proposito).
 # Saida: SAIDA/<projeto>/ com as fotos, manifest.json e folha.png (janela, cena e jogo lado a lado, uma linha por cena);
@@ -26,27 +26,27 @@ done
 BIN=${CARGO_TARGET_DIR:-target}/release
 if [ "$BUILD" = 1 ]; then sh scripts/queue.sh cargo build --release -p forja_editor -p forja_cli -p forja_player; fi
 if [ ${#PROJETOS[@]} = 0 ]; then
-  for d in testes/*/; do [ -f "$d/forja.json" ] && PROJETOS+=("$(basename "$d")"); done
+  for d in test_scenes/*/; do [ -f "$d/forja.json" ] && PROJETOS+=("$(basename "$d")"); done
 fi
 
 # Pecas que cada projeto prova e partes do roteiro alem de abrir e jogar as cenas.
 pecas() {
   case "$1" in
-    basico) echo "2 11" ;; telas) echo "1 2 3" ;; materiais|luz) echo "4" ;; shader) echo "5" ;; particulas) echo "6" ;;
-    veiculo) echo "7 11" ;; caminhos) echo "8 11" ;; som) echo "9" ;; terreno) echo "10" ;; animacao) echo "12" ;;
-    dados) echo "14" ;; servicos) echo "15" ;; celular) echo "16 11" ;; regioes) echo "20" ;; *) echo "-" ;;
+    basic) echo "2 11" ;; screens) echo "1 2 3" ;; materials|light) echo "4" ;; shader) echo "5" ;; particles) echo "6" ;;
+    vehicle) echo "7 11" ;; paths) echo "8 11" ;; sound) echo "9" ;; terrain) echo "10" ;; animation) echo "12" ;;
+    data) echo "14" ;; services) echo "15" ;; phone) echo "16 11" ;; regions) echo "20" ;; *) echo "-" ;;
   esac
 }
 extra() {
   case "$1" in
-    basico) echo ",montar" ;; telas) echo ",montar-telas" ;; regioes) echo ",regioes" ;; *) echo "" ;;
+    basic) echo ",montar" ;; screens) echo ",montar-telas" ;; regions) echo ",regioes" ;; *) echo "" ;;
   esac
 }
 
 mkdir -p "$SAIDA"
 falhou=0
 for p in "${PROJETOS[@]}"; do
-  dir="testes/$p"
+  dir="test_scenes/$p"
   [ -f "$dir/forja.json" ] || { echo "sem projeto: $dir"; falhou=1; continue; }
   cenas=$(cd "$dir/scenes" && ls *.scene.json | sed 's/\.scene\.json$//' | paste -sd, -)
   echo "== $p: $cenas"

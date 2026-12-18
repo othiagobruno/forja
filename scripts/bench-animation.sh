@@ -1,7 +1,7 @@
 #!/bin/sh
 # Medida de 30 personagens animados no `forja run` (peca 31, docs/BENCH.md).
-# Cenas de testes/animacao: trinta_vazio (so o cenario), trinta (30 figuras com esqueleto, 18 andando, troca de
-# conjunto a cada 2,5 s) e trinta_ik (as mesmas com IK nos pes). Versao release, desenhando todo quadro sem janela
+# Cenas de test_scenes/animation: thirty_empty (so o cenario), thirty (30 figuras com esqueleto, 18 andando, troca de
+# conjunto a cada 2,5 s) e thirty_ik (as mesmas com IK nos pes). Versao release, desenhando todo quadro sem janela
 # nem vsync, rodadas intercaladas; a tabela usa a mediana.
 #
 #   scripts/bench-animation.sh                 compila (pela fila) e mede, 5 rodadas de 600 quadros
@@ -22,8 +22,8 @@ mkdir -p "$SAIDA"
 rm -f "$SAIDA"/*.json "$SAIDA"/*.mem
 k=1
 while [ $k -le "$RODADAS" ]; do
-    for s in trinta_vazio trinta trinta_ik; do
-        /usr/bin/time -l "$BIN" -p testes/animacao run \
+    for s in thirty_empty thirty thirty_ik; do
+        /usr/bin/time -l "$BIN" -p test_scenes/animation run \
             "{\"scene\":\"$s\",\"frames\":600,\"screen\":[$W,$H],\"screenshots\":[600]}" \
             > "$SAIDA/${s}_$k.json" 2> "$SAIDA/${s}_$k.mem"
     done
@@ -35,7 +35,7 @@ import json, re, statistics, sys
 out, n, tela = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 med = lambda v: round(statistics.median(v), 2) if v else None
 rows, tab = [], {}
-for s in ("trinta_vazio", "trinta", "trinta_ik"):
+for s in ("thirty_empty", "thirty", "thirty_ik"):
     r = [json.load(open(f"{out}/{s}_{k}.json")) for k in range(1, n + 1)]
     bad = [e for x in r for e in x.get("errors", [])]
     mem = [int(re.search(r"(\d+)\s+maximum resident set size", open(f"{out}/{s}_{k}.mem").read()).group(1)) / 2**20 for k in range(1, n + 1)]
