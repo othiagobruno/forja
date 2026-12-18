@@ -24,89 +24,89 @@ pub const THEME_EXT: &str = "theme.json";
 /// Pasta das imagens que vem da biblioteca.
 pub const IMAGES: &str = "styles/images";
 
-/// Sombra embaixo do item. Medidas em pontos (tela = 390 no lado menor).
+/// Shadow under the item. Sizes in points (screen = 390 on the short side).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Shadow {
-    /// #rrggbbaa ou $cor do tema
+    /// #rrggbbaa or a theme $color
     pub color: String,
     pub x: f32,
-    /// Para baixo e positivo
+    /// Positive is down
     pub y: f32,
-    /// Quanto a sombra espalha macia
+    /// How much the shadow spreads softly
     pub blur: f32,
-    /// Quanto a sombra passa do tamanho do item
+    /// How much the shadow goes past the item's size
     pub spread: f32,
 }
 impl Default for Shadow {
     fn default() -> Self { Self { color: "#00000040".into(), x: 0.0, y: 3.0, blur: 8.0, spread: 0.0 } }
 }
 
-/// Arquivo de estilo. Todos os campos sao opcionais. Com estilo, o estilo manda: o que ele nao diz fica sem
-/// (sem fundo, sem borda, sem sombra); cor e tamanho do texto, sem o estilo dizer, ficam os do item.
-/// `pressed`, `disabled` e `selected` tem os mesmos campos de aparencia e mudam so o que escrevem.
+/// Style file. All fields are optional. With a style, the style rules: what it doesn't say stays off
+/// (no background, no border, no shadow); text color and size, if the style doesn't say, stay the item's own.
+/// `pressed`, `disabled` and `selected` have the same look fields and only change what they write.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Style {
-    /// Nome na tela por idioma: {"pt": "Botão principal", "en": "Primary button"}
+    /// Name on the screen per language: {"pt": "Botão principal", "en": "Primary button"}
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub names: BTreeMap<String, String>,
-    /// Itens para os quais o estilo foi pensado (button, bar, text, panel...). So ajuda a galeria a filtrar;
-    /// qualquer item aceita qualquer estilo
+    /// Items the style was made for (button, bar, text, panel...). Only helps the gallery filter;
+    /// any item accepts any style
     #[serde(rename = "for", skip_serializing_if = "Vec::is_empty")]
     pub for_items: Vec<String>,
-    /// Cor de fundo: #rrggbb, #rrggbbaa ou $cor do tema
+    /// Background color: #rrggbb, #rrggbbaa or a theme $color
     #[serde(skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub border_color: Option<String>,
-    /// Espessura da borda, em pontos
+    /// Border thickness, in points
     #[serde(skip_serializing_if = "Option::is_none")]
     pub border_width: Option<f32>,
-    /// Raio dos cantos, em pontos. Metade da altura (ou mais) vira pilula
+    /// Corner radius, in points. Half the height (or more) makes a pill
     #[serde(skip_serializing_if = "Option::is_none")]
     pub radius: Option<f32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shadow: Option<Shadow>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_color: Option<String>,
-    /// Tamanho do texto, em pontos
+    /// Text size, in points
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_size: Option<f32>,
-    /// Fonte do projeto (.ttf ou .otf). Sem isto, a fonte padrao
+    /// Project font (.ttf or .otf). Without this, the default font
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
-    /// Imagem do fundo (.png), esticada em 9 fatias pelas medidas de `slices`. Fica por cima da cor de fundo
+    /// Background image (.png), stretched as 9-slice by the `slices` sizes. Goes on top of the background color
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
-    /// Cor que pinta a imagem (multiplica): uma imagem clara vira de qualquer cor do tema
+    /// Color that tints the image (multiplies): a light image takes any theme color
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image_color: Option<String>,
-    /// Fatias da imagem, em pixels da imagem: [cima, direita, baixo, esquerda]. Os cantos nao esticam
+    /// Image slices, in image pixels: [top, right, bottom, left]. Corners don't stretch
     #[serde(skip_serializing_if = "Option::is_none")]
     pub slices: Option<[f32; 4]>,
-    /// Cor do que enche: a parte cheia de uma barra, a alca da rolagem de uma lista
+    /// Fill color: the full part of a bar, the scroll handle of a list
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fill: Option<String>,
-    /// Cor do texto de exemplo de um campo vazio
+    /// Color of the sample text in an empty field
     #[serde(skip_serializing_if = "Option::is_none")]
     pub placeholder_color: Option<String>,
-    /// Respiro dentro de um texto (selo, rotulo), em pontos: [lados, cima e baixo]. Num panel, vale o padding dele
+    /// Space inside a text (badge, label), in points: [sides, top and bottom]. On a panel, its padding is used
     #[serde(skip_serializing_if = "Option::is_none")]
     pub padding: Option<[f32; 2]>,
-    /// 0 a 1: o item inteiro, com texto e imagem
+    /// 0 to 1: the whole item, with text and image
     #[serde(skip_serializing_if = "Option::is_none")]
     pub opacity: Option<f32>,
-    /// Tamanho do item: 1 = normal (0,96 no tocado da um afundar leve)
+    /// Item size: 1 = normal (0.96 when pressed gives a light push-in)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<f32>,
-    /// O que muda enquanto o dedo esta em cima
+    /// What changes while the finger is on it
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pressed: Option<Box<Style>>,
-    /// O que muda quando o item esta desligado (nao responde ao toque)
+    /// What changes when the item is turned off (doesn't respond to touch)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disabled: Option<Box<Style>>,
-    /// O que muda quando o item esta escolhido (aba ativa, item marcado de uma lista)
+    /// What changes when the item is selected (active tab, checked list item)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selected: Option<Box<Style>>,
 }
@@ -115,10 +115,10 @@ impl Style {
     pub fn parse(text: &str) -> Result<Self, String> {
         let s: Self = serde_json::from_str(text).map_err(|e| e.to_string())?;
         for (state, inner) in s.states() {
-            if !inner.names.is_empty() || !inner.for_items.is_empty() { return Err(format!("{state}: names e for so valem no estilo, nao no estado")); }
-            if inner.states().next().is_some() { return Err(format!("{state}: estado dentro de estado nao vale")); }
+            if !inner.names.is_empty() || !inner.for_items.is_empty() { return Err(format!("{state}: names and for only work in the style, not in a state; move them up")); }
+            if inner.states().next().is_some() { return Err(format!("{state}: a state inside a state doesn't work; move it up one level")); }
         }
-        if let Some(s) = s.slices && s.iter().any(|v| *v < 0.0) { return Err("slices: as medidas nao podem ser negativas".into()); }
+        if let Some(s) = s.slices && s.iter().any(|v| *v < 0.0) { return Err("slices: sizes can't be negative; use 0 or more".into()); }
         Ok(s)
     }
     fn states(&self) -> impl Iterator<Item = (&'static str, &Style)> {
@@ -154,23 +154,23 @@ impl Style {
     }
 }
 
-/// Arquivo de tema: cores com nome, que os estilos usam com `$nome`.
+/// Theme file: named colors, which styles use with `$name`.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Theme {
-    /// Nome na tela por idioma: {"pt": "Claro", "en": "Light"}
+    /// Name on the screen per language: {"pt": "Claro", "en": "Light"}
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub names: BTreeMap<String, String>,
-    /// O jogo comeca com este tema (so um deveria ter). Sem nenhum, vale o primeiro em ordem de nome
+    /// The game starts with this theme (only one should have it). With none, the first by name is used
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub default: bool,
-    /// Nome da cor -> #rrggbb ou #rrggbbaa: {"primary": "#2f6feb", "text": "#1d1f24"}
+    /// Color name -> #rrggbb or #rrggbbaa: {"primary": "#2f6feb", "text": "#1d1f24"}
     pub colors: BTreeMap<String, String>,
 }
 impl Theme {
     pub fn parse(text: &str) -> Result<Self, String> {
         let t: Self = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        for (k, c) in &t.colors { if crate::parse_color(c).is_none() { return Err(format!("colors.{k}: cor invalida '{c}' (use #rrggbb ou #rrggbbaa)")); } }
+        for (k, c) in &t.colors { if crate::parse_color(c).is_none() { return Err(format!("colors.{k}: color '{c}' is not valid (use #rrggbb or #rrggbbaa)")); } }
         Ok(t)
     }
     pub fn title(&self, key: &str, lang: &str) -> String {
@@ -322,19 +322,19 @@ impl Book {
                 for (tn, t) in &self.themes {
                     if !t.colors.contains_key(var) {
                         let none = BTreeMap::new();
-                        let hint = near(t.colors.keys().map(|k| (k, &none)), var).map(|n| format!("; quis dizer '${n}'?")).unwrap_or_default();
-                        out.push(format!("estilo '{key}', {field}: o tema '{tn}' nao tem a cor '${var}'{hint}"));
+                        let hint = near(t.colors.keys().map(|k| (k, &none)), var).map(|n| format!("; did you mean '${n}'?")).unwrap_or_default();
+                        out.push(format!("style '{key}', {field}: the theme '{tn}' has no color '${var}'{hint}"));
                     }
                 }
-            } else if crate::parse_color(c).is_none() { out.push(format!("estilo '{key}', {field}: cor invalida '{c}' (use #rrggbb, #rrggbbaa ou $cor do tema)")); }
+            } else if crate::parse_color(c).is_none() { out.push(format!("style '{key}', {field}: color '{c}' is not valid (use #rrggbb, #rrggbbaa or a theme $color)")); }
         }
         out
     }
     fn missing(&self, n: &str) -> String {
-        match self.closest(n) { Some(c) => format!("estilo '{n}' nao existe; quis dizer '{c}'?"), None => format!("estilo '{n}' nao existe em styles/ nem na biblioteca") }
+        match self.closest(n) { Some(c) => format!("style '{n}' doesn't exist; did you mean '{c}'?"), None => format!("style '{n}' doesn't exist in styles/ or in the library") }
     }
     fn missing_theme(&self, n: &str) -> String {
-        match self.closest_theme(n) { Some(c) => format!("tema '{n}' nao existe; quis dizer '{c}'?"), None => format!("tema '{n}' nao existe; use {}", self.themes.keys().cloned().collect::<Vec<_>>().join(", ")) }
+        match self.closest_theme(n) { Some(c) => format!("theme '{n}' doesn't exist; did you mean '{c}'?"), None => format!("theme '{n}' doesn't exist; use {}", self.themes.keys().cloned().collect::<Vec<_>>().join(", ")) }
     }
 }
 
@@ -348,11 +348,11 @@ fn near<'a>(all: impl Iterator<Item = (&'a String, &'a BTreeMap<String, String>)
 /// Cor escrita (#rrggbb, #rrggbbaa ou $nome do tema) em RGBA.
 fn color(c: &str, theme: Option<&Theme>) -> Result<[f32; 4], String> {
     if let Some(var) = c.strip_prefix('$') {
-        let Some(t) = theme else { return Err(format!("a cor '{c}' precisa de um tema (styles/<nome>.theme.json)")) };
-        let Some(v) = t.colors.get(var) else { return Err(format!("o tema nao tem a cor '{c}'")) };
-        return crate::parse_color(v).ok_or_else(|| format!("cor invalida '{v}' em '{c}'"));
+        let Some(t) = theme else { return Err(format!("the color '{c}' needs a theme (styles/<name>.theme.json)")) };
+        let Some(v) = t.colors.get(var) else { return Err(format!("the theme has no color '{c}'")) };
+        return crate::parse_color(v).ok_or_else(|| format!("color '{v}' in '{c}' is not valid"));
     }
-    crate::parse_color(c).ok_or_else(|| format!("cor invalida '{c}' (use #rrggbb, #rrggbbaa ou $cor do tema)"))
+    crate::parse_color(c).ok_or_else(|| format!("color '{c}' is not valid (use #rrggbb, #rrggbbaa or a theme $color)"))
 }
 
 /// O que `install` copiou para o projeto.
@@ -387,7 +387,7 @@ pub fn install(root: &Path, name: &str) -> Result<Installed, String> {
     if let Some(t) = library_file(key) { put(format!("{DIR}/{key}.{EXT}"), t.as_bytes(), &mut out)?; }
     for f in s.files() {
         if root.join(f).exists() { continue; }
-        let Some(bytes) = library_image(f) else { return Err(format!("o estilo '{key}' usa '{f}', que nao esta no projeto")) };
+        let Some(bytes) = library_image(f) else { return Err(format!("the style '{key}' uses '{f}', which is not in the project")) };
         put(f.to_string(), bytes, &mut out)?;
     }
     if s.colors().iter().any(|(_, c)| c.starts_with('$')) {
@@ -407,7 +407,7 @@ pub fn install_used(root: &Path, patches: &[serde_json::Value]) -> Result<Vec<St
         let id = p["id"].as_str().unwrap_or("");
         for (comp, c) in p["components"].as_object().into_iter().flatten() {
             let Some(n) = c.get("style").and_then(serde_json::Value::as_str) else { continue };
-            if book.find(n).is_none() { return Err(format!("objeto '{id}', {comp}.style: {}", book.missing(n))); }
+            if book.find(n).is_none() { return Err(format!("object '{id}', {comp}.style: {}", book.missing(n))); }
             want.push(n.to_string());
         }
     }
@@ -467,19 +467,19 @@ mod tests {
         let claro = b.paint("panel", Some("light"), States::default()).unwrap();
         let escuro = b.paint("panel", Some("dark"), States::default()).unwrap();
         assert_ne!(claro.background, escuro.background, "o painel muda de cor com o tema");
-        assert!(b.paint("panel", None, States::default()).unwrap_err().contains("precisa de um tema"));
+        assert!(b.paint("panel", None, States::default()).unwrap_err().contains("needs a theme"));
     }
     #[test]
     fn erro_explica_e_sugere() {
         let b = Book::library();
-        assert!(b.paint("buton_primary", Some("light"), States::default()).unwrap_err().contains("quis dizer 'button_primary'"));
-        assert!(b.paint("button_primary", Some("drak"), States::default()).unwrap_err().contains("quis dizer 'dark'"));
+        assert!(b.paint("buton_primary", Some("light"), States::default()).unwrap_err().contains("did you mean 'button_primary'"));
+        assert!(b.paint("button_primary", Some("drak"), States::default()).unwrap_err().contains("did you mean 'dark'"));
         assert_eq!(b.find("Botão principal").unwrap().0, "button_primary", "acha pelo nome na tela");
         let (b, _) = Book::with_files([("y.style.json".to_string(), r#"{"background": "$primay"}"#.to_string())]);
         let e = b.check("y");
-        assert!(e.iter().any(|m| m.contains("'$primay'") && m.contains("quis dizer '$primary'")), "{e:?}");
+        assert!(e.iter().any(|m| m.contains("'$primay'") && m.contains("did you mean '$primary'")), "{e:?}");
         assert!(Style::parse(r##"{"backgrund": "#fff"}"##).is_err(), "campo errado da erro");
-        assert!(Style::parse(r#"{"pressed": {"pressed": {}}}"#).unwrap_err().contains("estado dentro de estado"));
+        assert!(Style::parse(r#"{"pressed": {"pressed": {}}}"#).unwrap_err().contains("a state inside a state"));
         assert!(Theme::parse(r#"{"colors": {"a": "azul"}}"#).unwrap_err().contains("colors.a"));
     }
     #[test]

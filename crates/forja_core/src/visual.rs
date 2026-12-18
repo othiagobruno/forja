@@ -3,44 +3,44 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// Tipo de ceu da cena.
+/// Scene sky type.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Sky {
-    /// Uma cor so (sky_color)
+    /// A single color (sky_color)
     #[default]
     Color,
-    /// Degrade de sky_color (alto) ate horizon_color; acompanha a hora do dia do sol
+    /// Gradient from sky_color (top) to horizon_color; follows the sun's time of day
     Gradient,
-    /// Ceu de verdade calculado pela luz do sol. So na qualidade alta; na media e na baixa vira degrade
+    /// Real sky computed from the sunlight. High quality only; on medium and low it becomes a gradient
     Atmosphere,
 }
 
-/// Jeito de a luz piscar.
+/// How the light flickers.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Flicker {
     #[default]
     None,
-    /// Tremido irregular, como fogo
+    /// Irregular flicker, like fire
     Torch,
-    /// Sobe e desce devagar
+    /// Rises and falls slowly
     Pulse,
-    /// Lampada com defeito: apaga de vez em quando
+    /// Faulty lamp: goes dark now and then
     Broken,
-    /// Sinalizador (giroflex): duas piscadas rapidas por ciclo. Duas luzes com flicker_offset 0 e 0,5 se revezam
+    /// Beacon (police light): two quick flashes per cycle. Two lights with flicker_offset 0 and 0.5 take turns
     Siren,
 }
 
-/// Nivel de qualidade dos efeitos. No celular o padrao e medium.
+/// Effects quality level. On phones the default is medium.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Quality {
-    /// Sem brilho, desfoque, vinheta nem sombra de lampada; sombra do sol menor
+    /// No glow, blur, vignette or lamp shadows; smaller sun shadow
     Low,
-    /// Brilho, vinheta e desfoque simples; ceu em degrade
+    /// Glow, vignette and simple blur; gradient sky
     Medium,
-    /// Tudo, com atmosfera e desfoque de lente
+    /// Everything, with atmosphere and lens blur
     #[default]
     High,
 }
@@ -56,16 +56,16 @@ impl Quality {
     }
 }
 
-/// Estilo pronto do visual. Os campos preenchidos no componente valem por cima do estilo.
+/// Ready-made visual style. Fields filled in the component override the style.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum VisualPreset {
-    /// Base neutra: so os campos que voce mudar
+    /// Neutral base: only the fields you change
     #[default]
     Proprio,
     Dia,
     PorDoSol,
-    /// Sol baixo e dourado, antes do por do sol: bom para cenas de acao
+    /// Low golden sun, before sunset: good for action scenes
     FimDeTarde,
     Noite,
     Retro,
@@ -106,66 +106,66 @@ impl VisualPreset {
     }
 }
 
-/// Como as cores fortes sao suavizadas para caber na tela.
+/// How strong colors are softened to fit the screen.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Tonemap {
-    /// Fiel as cores (Khronos PBR Neutral). Padrao
+    /// True to the colors (Khronos PBR Neutral). Default
     #[default]
     Neutral,
-    /// Cinema, contraste alto, laranja e azul
+    /// Cinema, high contrast, orange and blue
     Aces,
-    /// Suave e realista, cores um pouco lavadas
+    /// Soft and realistic, slightly washed-out colors
     Agx,
-    /// Jogo moderno, neutro (TonyMcMapface)
+    /// Modern game, neutral (TonyMcMapface)
     Film,
-    /// Filmic do Blender
+    /// Blender's Filmic
     Blender,
-    /// Antigo, cores fortes estouram
+    /// Old style, strong colors blow out
     Reinhard,
-    /// Sem suavizar
+    /// No softening
     None,
 }
 
-/// Perfil visual da camera: cor, brilho e acabamento da imagem. Vai no mesmo objeto da camera.
-/// Campo vazio = valor do estilo (preset).
+/// Camera look profile: color, glow and image finish. Goes on the same object as the camera.
+/// Empty field = the style's value (preset).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Visual {
     pub preset: VisualPreset,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tonemapping: Option<Tonemap>,
-    /// Exposicao em pontos: +1 = o dobro de claro, -1 = metade
+    /// Exposure in stops: +1 = twice as bright, -1 = half
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exposure: Option<f32>,
-    /// Brilho em volta do que e muito claro (bloom), de 0 a 1. 0 = desligado
+    /// Glow around what is very bright (bloom), from 0 to 1. 0 = off
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bloom_intensity: Option<f32>,
-    /// O quanto algo precisa brilhar para espalhar luz. 0 = tudo espalha um pouco; 1 = so o que brilha forte
+    /// How bright something must be to spread light. 0 = everything spreads a little; 1 = only what shines strongly
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bloom_threshold: Option<f32>,
-    /// 1 = normal, 0 = preto e branco
+    /// 1 = normal, 0 = black and white
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saturation: Option<f32>,
     /// 1 = normal
     #[serde(skip_serializing_if = "Option::is_none")]
     pub contrast: Option<f32>,
-    /// De -1 (frio, azul) a 1 (quente, laranja)
+    /// From -1 (cold, blue) to 1 (warm, orange)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub temperature: Option<f32>,
-    /// Bordas escuras, de 0 a 1
+    /// Dark edges, from 0 to 1
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vignette: Option<f32>,
-    /// Borda colorida de lente velha, de 0 a 1
+    /// Colored edge of an old lens, from 0 to 1
     #[serde(skip_serializing_if = "Option::is_none")]
     pub chromatic_aberration: Option<f32>,
-    /// Desfoque do que esta longe do foco, de 0 a 1. 0 = desligado
+    /// Blur of what is far from the focus, from 0 to 1. 0 = off
     #[serde(skip_serializing_if = "Option::is_none")]
     pub depth_of_field: Option<f32>,
-    /// Distancia do foco em metros, a partir da camera
+    /// Focus distance in meters, from the camera
     #[serde(skip_serializing_if = "Option::is_none")]
     pub focus_distance: Option<f32>,
-    /// Teto de qualidade desta camera. Vazio = a qualidade do aparelho
+    /// Quality cap for this camera. Empty = the device's quality
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<Quality>,
 }

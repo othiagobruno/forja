@@ -18,7 +18,7 @@ pub fn merge(target: &mut Value, patch: &Value) {
 pub fn inside(root: &Path, rel: &str) -> Res<PathBuf> {
     let p = Path::new(rel);
     if rel.is_empty() || !p.components().all(|c| matches!(c, Component::Normal(_))) {
-        return Err(format!("caminho invalido: '{rel}'. Use um caminho relativo dentro do projeto"));
+        return Err(format!("invalid path: '{rel}'. Use a relative path inside the project"));
     }
     Ok(root.join(p))
 }
@@ -26,7 +26,7 @@ pub fn inside(root: &Path, rel: &str) -> Res<PathBuf> {
 pub fn scene_path(root: &Path, name: &str) -> Res<PathBuf> { inside(root, &format!("scenes/{name}.scene.json")) }
 
 fn read<T: serde::de::DeserializeOwned>(p: &Path) -> Res<T> {
-    let s = std::fs::read_to_string(p).map_err(|e| format!("nao consegui ler {}: {e}", p.display()))?;
+    let s = std::fs::read_to_string(p).map_err(|e| format!("could not read {}: {e}", p.display()))?;
     serde_json::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))
 }
 
@@ -34,7 +34,7 @@ fn read<T: serde::de::DeserializeOwned>(p: &Path) -> Res<T> {
 pub fn write(p: &Path, text: &str) -> Res<()> {
     if let Some(d) = p.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
     let tmp = p.with_extension(format!("tmp{}", std::process::id()));
-    std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, p)).map_err(|e| format!("nao consegui gravar {}: {e}", p.display()))
+    std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, p)).map_err(|e| format!("could not save {}: {e}", p.display()))
 }
 
 pub fn load_project(root: &Path) -> Res<Project> { read(&root.join("forja.json")) }
@@ -59,11 +59,11 @@ pub fn upsert(scene: &mut Scene, patches: &[Value]) -> Res<(Vec<String>, Vec<Str
     let (mut created, mut changed) = (vec![], vec![]);
     for (i, p) in patches.iter().enumerate() {
         let id = p.get("id").and_then(Value::as_str).filter(|s| !s.is_empty())
-            .ok_or_else(|| format!("item {i}: falta o campo \"id\""))?.to_string();
+            .ok_or_else(|| format!("item {i}: the \"id\" field is missing"))?.to_string();
         let slot = at.get(&id).copied();
         let mut v = match slot { Some(n) => serde_json::to_value(if n < old { edited.get(&n).unwrap_or(&scene.objects[n]) } else { &fresh[n - old] }).unwrap(), None => json!({}) };
         merge(&mut v, p);
-        let obj: GameObject = serde_json::from_value(v).map_err(|e| format!("objeto '{id}': {e}"))?;
+        let obj: GameObject = serde_json::from_value(v).map_err(|e| format!("object '{id}': {e}"))?;
         match slot {
             Some(n) if n < old => { edited.insert(n, obj); changed.push(id) }
             Some(n) => { fresh[n - old] = obj; changed.push(id) }
@@ -79,7 +79,7 @@ pub fn upsert(scene: &mut Scene, patches: &[Value]) -> Res<(Vec<String>, Vec<Str
 pub fn remove(scene: &mut Scene, ids: &[String]) -> Res<Vec<String>> {
     let all: HashSet<&str> = scene.objects.iter().map(|o| o.id.as_str()).collect();
     for id in ids {
-        if !all.contains(id.as_str()) { return Err(format!("objeto '{id}' nao existe")); }
+        if !all.contains(id.as_str()) { return Err(format!("object '{id}' does not exist")); }
     }
     let mut kids: HashMap<&str, Vec<&str>> = HashMap::new();
     for o in &scene.objects { if let Some(p) = &o.parent { kids.entry(p).or_default().push(&o.id); } }
@@ -106,7 +106,7 @@ pub fn summary(scene: &Scene) -> Value {
 }
 
 pub fn create_project(root: &Path, name: &str, bundle_id: &str) -> Res<()> {
-    if root.join("forja.json").exists() { return Err(format!("ja existe um projeto em {}", root.display())); }
+    if root.join("forja.json").exists() { return Err(format!("there is already a project in {}", root.display())); }
     let p = Project { name: name.into(), bundle_id: bundle_id.into(), version: version(), start_scene: "main".into(), orientation: Orientation::Portrait, icon: None, main_language: "pt".into(), splash: None, names: Default::default(), android: Default::default(), ios: Default::default(), services: Default::default(), lightmap: Default::default() };
     let mut s = Scene { settings: Default::default(), objects: vec![] };
     upsert(&mut s, &[

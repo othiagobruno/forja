@@ -1,4 +1,4 @@
-//! Servidor MCP por entrada e saida padrao.
+//! MCP server over standard input and output.
 use crate::{api, doctor, files, mobile, project, session, signing};
 use base64::Engine;
 use forja_core::{RunPlan, history};
@@ -13,7 +13,7 @@ pub struct Forja { root: PathBuf }
 
 #[derive(Deserialize, JsonSchema)]
 struct At<T> {
-    /// Pasta do projeto. Sem isto, usa a pasta em que o servidor foi aberto
+    /// Project folder. Without it, uses the folder the server was opened in
     #[serde(default)]
     project: Option<PathBuf>,
     #[serde(flatten)]
@@ -23,57 +23,57 @@ struct At<T> {
 struct None_ {}
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, video (cena com vida e video cinematografico), mixamo (personagem do Mixamo e modelos 3D: fbx, obj, stl), app (configurar o app), build (gerar o app), ci (pipeline na nuvem), jogo (como criar ou melhorar o jogo da pessoa) ou o nome de um componente
+    /// overview, script, components, object, settings, run, styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
     #[serde(default)]
     topic: String,
 }
 #[derive(Deserialize, JsonSchema)]
 struct Create {
     name: String,
-    /// Identificador nas lojas, como com.estudio.jogo
+    /// Store identifier, like com.studio.game
     bundle_id: String,
 }
 #[derive(Deserialize, JsonSchema)]
 struct Get {
     scene: String,
-    /// Sem ids: resumo da cena. Com ids: estes objetos completos
+    /// Without ids: scene summary. With ids: these objects in full
     #[serde(default)]
     ids: Vec<String>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct Edit {
-    /// Nome da cena. Uma cena nova e criada se nao existir
+    /// Scene name. A new scene is created if it does not exist
     scene: String,
-    /// Objetos a criar ou alterar (JSON Merge Patch). Cada um precisa de "id"; null remove um campo
+    /// Objects to create or change (JSON Merge Patch). Each one needs an "id"; null removes a field
     #[serde(default)]
     upsert: Vec<serde_json::Map<String, Value>>,
-    /// ids a remover, junto com os filhos
+    /// ids to remove, together with their children
     #[serde(default)]
     remove: Vec<String>,
-    /// Campos de settings a alterar
+    /// settings fields to change
     #[serde(default)]
     settings: Option<serde_json::Map<String, Value>>,
-    /// Blocos de tilemap, depois do upsert, em ordem: {"id", "tile" (-1 apaga), e "cells" [[coluna, linha], ...],
-    /// "rect" [coluna, linha, largura, altura] ou "fill" [coluna, linha] (balde)}. Coluna 0 e a da esquerda; linha 0, a de cima
+    /// Tilemap tiles, after upsert, in order: {"id", "tile" (-1 erases), and "cells" [[column, row], ...],
+    /// "rect" [column, row, width, height] or "fill" [column, row] (bucket)}. Column 0 is the left one; row 0, the top one
     #[serde(default)]
     paint: Vec<forja_core::tiles::Paint>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct Write {
-    /// Caminho relativo, como scripts/player.rhai (ou data/itens.json no data_write)
+    /// Relative path, like scripts/player.rhai (or data/items.json in data_write)
     path: String,
-    /// Conteudo inteiro do arquivo
+    /// Whole file content
     source: String,
 }
 #[derive(Deserialize, JsonSchema)]
 struct History {
-    /// Quantas mudancas, das mais novas. Padrao 20
+    /// How many changes, newest first. Default 20
     #[serde(default)]
     limit: Option<usize>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct Undo {
-    /// Numero da mudanca, visto em history ou no campo "history" da resposta de scene_edit e script_write
+    /// Change number, seen in history or in the "history" field of the scene_edit and script_write answer
     seq: u64,
 }
 #[derive(Deserialize, JsonSchema)]
@@ -82,170 +82,170 @@ struct Run { plan: RunPlan }
 struct Build { target: mobile::Target }
 #[derive(Deserialize, JsonSchema)]
 struct CiSetup {
-    /// github (GitHub Actions) ou codemagic
+    /// github (GitHub Actions) or codemagic
     service: crate::ci::Service,
-    /// Versao do Forja usada no build, como v0.3.0. Sem isto, main
+    /// Forja version used in the build, like v0.3.0. Without it, main
     #[serde(default)]
     forja_ref: Option<String>,
-    /// Troca o arquivo do pipeline se ja existir
+    /// Replaces the pipeline file if it already exists
     #[serde(default)]
     force: bool,
 }
 #[derive(Deserialize, JsonSchema)]
 struct ProjectSet {
-    /// Campos a mudar: name, bundle_id, version (como 1.2.3), orientation (portrait ou landscape), start_scene, icon (PNG quadrado dentro do projeto; null tira), main_language (idioma base, como pt), splash ({color, image}), names (nome por idioma), android e ios (ajustes nativos; veja guide('app')), services (firebase, remote_defaults, admob, store, login, push)
+    /// Fields to change: name, bundle_id, version (like 1.2.3), orientation (portrait or landscape), start_scene, icon (square PNG inside the project; null removes it), main_language (base language, like en), splash ({color, image}), names (name per language), android and ios (native settings; see guide('app')), services (firebase, remote_defaults, admob, store, login, push)
     changes: serde_json::Map<String, Value>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct LanguageSet {
-    /// Codigo do idioma, como pt, en ou es (arquivo idiomas/<codigo>.json)
+    /// Language code, like pt, en or es (file idiomas/<code>.json)
     language: String,
-    /// Chave e texto, como {"loja.comprar": "Buy", "fase.n": "Level {n}"}. null apaga a chave
+    /// Key and text, like {"shop.buy": "Buy", "level.n": "Level {n}"}. null deletes the key
     texts: serde_json::Map<String, Value>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct FilePath {
-    /// Caminho relativo ao projeto, como images/moeda.png, scripts/player.rhai ou scenes/main.scene.json. Uma pasta lista os arquivos dela
+    /// Path relative to the project, like images/coin.png, scripts/player.rhai or scenes/main.scene.json. A folder lists its files
     path: String,
 }
 #[derive(Deserialize, JsonSchema)]
 struct FileAdd {
-    /// Onde gravar: images/ (png, jpg), sounds/ (ogg, wav) ou models/ (glb, gltf, bin). Pode ter subpasta. Se ja existe, o antigo vai para a lixeira
+    /// Where to save: images/ (png, jpg), sounds/ (ogg, wav) or models/ (glb, gltf, bin). Subfolders are fine. If it already exists, the old one goes to the trash
     path: String,
-    /// Endereco https:// para baixar, ou caminho completo de um arquivo no computador
+    /// https:// address to download, or the full path of a file on the computer
     #[serde(default)]
     from: Option<String>,
-    /// Conteudo em base64 (aceita "data:image/png;base64,..."), no lugar de from
+    /// Content in base64 (accepts "data:image/png;base64,..."), instead of from
     #[serde(default)]
     base64: Option<String>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct ModelImport {
-    /// Arquivos do modelo: caminhos completos no computador ou enderecos https://. fbx, obj, stl, glb (e blend, dae, 3ds, ply com o Blender instalado).
-    /// Varios FBX do Mixamo (o personagem "With Skin" e as animacoes "Without Skin") viram um modelo so, uma animacao por arquivo, com o nome do arquivo
+    /// Model files: full paths on the computer or https:// addresses. fbx, obj, stl, glb (and blend, dae, 3ds, ply with Blender installed).
+    /// Several Mixamo FBX files (the character "With Skin" and the animations "Without Skin") become one model, one animation per file, named after the file
     files: Vec<String>,
-    /// Onde gravar, como models/heroi.glb. Sem isto, models/<nome do personagem>.glb
+    /// Where to save, like models/hero.glb. Without it, models/<character name>.glb
     #[serde(default)]
     to: Option<String>,
-    /// Prende no lugar as animacoes que andam sozinhas (root motion): o script move o personagem
+    /// Pins in place the animations that move by themselves (root motion): the script moves the character
     #[serde(default)]
     in_place: bool,
-    /// Escala extra. A unidade do arquivo ja vira metro sozinha (o Mixamo vem em centimetros)
+    /// Extra scale. The file's unit already becomes meters by itself (Mixamo comes in centimeters)
     #[serde(default)]
     scale: Option<f32>,
-    /// Meia volta para olhar para -Z, a frente do Forja. Sem isto: so quem tem esqueleto
+    /// Half turn to face -Z, Forja's forward. Without it: only models with a skeleton
     #[serde(default)]
     turn_around: Option<bool>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct Signing {
-    /// Chave de envio do Android (.jks ou .keystore): caminho completo no computador, FORA da pasta do projeto
+    /// Android upload key (.jks or .keystore): full path on the computer, OUTSIDE the project folder
     #[serde(default)]
     keystore: Option<String>,
-    /// Nome (alias) da chave dentro do arquivo
+    /// Name (alias) of the key inside the file
     #[serde(default)]
     alias: Option<String>,
-    /// Apple: Team ID (10 letras e numeros, developer.apple.com > Membership)
+    /// Apple: Team ID (10 letters and digits, developer.apple.com > Membership)
     #[serde(default)]
     apple_team: Option<String>,
-    /// Apple: caminho completo da chave da API do App Store Connect (AuthKey_XXXX.p8), FORA do projeto
+    /// Apple: full path of the App Store Connect API key (AuthKey_XXXX.p8), OUTSIDE the project
     #[serde(default)]
     apple_key: Option<String>,
-    /// Apple: Issuer ID da chave (UUID)
+    /// Apple: the key's Issuer ID (UUID)
     #[serde(default)]
     apple_issuer: Option<String>,
-    /// Apple: Key ID da chave (10 letras e numeros)
+    /// Apple: the key's Key ID (10 letters and digits)
     #[serde(default)]
     apple_key_id: Option<String>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct FileRename {
-    /// Caminho atual, como images/moeda.png
+    /// Current path, like images/coin.png
     path: String,
-    /// Nome novo na mesma pasta, com ou sem extensao (sem, mantem a antiga)
+    /// New name in the same folder, with or without extension (without, it keeps the old one)
     to: String,
 }
 #[derive(Deserialize, JsonSchema)]
 struct FileRestore {
-    /// Caminho devolvido por file_delete, como .forja/lixeira/1765900000000/images/moeda.png
+    /// Path returned by file_delete, like .forja/lixeira/1765900000000/images/coin.png
     trashed: String,
 }
 fn yes() -> bool { true }
 #[derive(Deserialize, JsonSchema)]
 struct PlayStart {
-    /// Cena para jogar. Sem isto, a inicial
+    /// Scene to play. Without it, the start scene
     #[serde(default)]
     scene: Option<String>,
-    /// Semente do random(); a mesma semente repete a mesma partida
+    /// Seed for random(); the same seed repeats the same match
     #[serde(default)]
     seed: Option<u64>,
-    /// Largura e altura da tela em pixels (padrao 390 x 844, celular em pe)
+    /// Screen width and height in pixels (default 390 x 844, phone upright)
     #[serde(default)]
     screen: Option<[u32; 2]>,
-    /// Idioma do jogo, como "en"
+    /// Game language, like "en"
     #[serde(default)]
     language: Option<String>,
 }
 fn thirty() -> u32 { 30 }
 #[derive(Deserialize, JsonSchema)]
 struct RecordVideo {
-    /// Roteiro como no run (bot, inputs, edits, scene, seed...). Sem isto, a cena inicial roda sozinha
+    /// Plan as in run (bot, inputs, edits, scene, seed...). Without it, the start scene runs by itself
     #[serde(default)]
     plan: Option<RunPlan>,
-    /// vertical (1080x1920, padrao: TikTok, Reels, Shorts), horizontal (1920x1080, YouTube) ou square (1080x1080)
+    /// vertical (1080x1920, default: TikTok, Reels, Shorts), horizontal (1920x1080, YouTube) or square (1080x1080)
     #[serde(default)]
     format: Option<forja_core::VideoFormat>,
-    /// Duracao em segundos (padrao 15, maximo 120 a 30 fps)
+    /// Length in seconds (default 15, max 120 at 30 fps)
     #[serde(default)]
     seconds: Option<f32>,
-    /// 30 (padrao) ou 60
+    /// 30 (default) or 60
     #[serde(default)]
     fps: Option<u32>,
-    /// high (padrao, para postar) ou normal
+    /// high (default, for posting) or normal
     #[serde(default)]
     quality: Option<forja_core::VideoQuality>,
-    /// Nome do arquivo em .forja/videos/, sem extensao
+    /// File name in .forja/videos/, without extension
     #[serde(default)]
     name: Option<String>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct PlayStep {
-    /// Partida devolvida por play_start
+    /// Match returned by play_start
     session: String,
-    /// Quadros a avancar, de 1 a 3600 (60 = 1 segundo). Padrao 30
+    /// Frames to advance, from 1 to 3600 (60 = 1 second). Default 30
     #[serde(default = "thirty")]
     frames: u32,
-    /// Entradas como no run (touch, button, axis), com frame contado a partir de agora (1 = proximo quadro)
+    /// Inputs as in run (touch, button, axis), with frame counted from now (1 = next frame)
     #[serde(default)]
     inputs: Vec<Value>,
-    /// Toca no centro deste objeto ou elemento de interface (id), pelo que a ultima olhada mostrou. Precisa de frames >= 8
+    /// Taps the center of this object or UI element (id), based on the last look. Needs frames >= 8
     #[serde(default)]
     tap: Option<String>,
-    /// Mudancas na cena com o jogo rodando, como edits no run, com frame contado a partir de agora
+    /// Scene changes with the game running, like edits in run, with frame counted from now
     #[serde(default)]
     edits: Vec<Value>,
-    /// Expressoes de script conferidas no fim do passo, como get_var("vidas") == 3
+    /// Script expressions checked at the end of the step, like get_var("lives") == 3
     #[serde(default)]
     expect: Vec<String>,
-    /// ids para foto de perto no fim do passo
+    /// ids for a close-up picture at the end of the step
     #[serde(default)]
     closeups: Vec<String>,
-    /// Planos de camera como no run (chase, side, top, low, orbit, fixed, dolly, crane ou id), com at em segundos a partir de agora; time_scale faz camera lenta
+    /// Camera shots as in run (chase, side, top, low, orbit, fixed, dolly, crane or an id), with at in seconds from now; time_scale makes slow motion
     #[serde(default)]
     shots: Vec<Value>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct PlayStop {
-    /// Partida devolvida por play_start
+    /// Match returned by play_start
     session: String,
-    /// Filma a partida inteira num MP4, com o som do jogo, em .forja/videos/. Para TikTok, comece a partida com screen [1080, 1920]
+    /// Films the whole match into an MP4, with the game sound, in .forja/videos/. For TikTok, start the match with screen [1080, 1920]
     #[serde(default)]
     video: bool,
-    /// Quadros por segundo do video: 30 (padrao) ou 60
+    /// Video frames per second: 30 (default) or 60
     #[serde(default)]
     fps: Option<u32>,
 }
-/// Resultado com as fotos anexadas: as de perto primeiro, depois a tela inteira.
+/// Result with the pictures attached: close-ups first, then the full screen.
 fn with_images(rep: api::Res) -> CallToolResult {
     let close = rep.as_ref().ok().and_then(|r| r["closeups"].as_array()).into_iter().flatten().filter_map(|c| c["file"].as_str().map(String::from));
     let full = rep.as_ref().ok().and_then(|r| r["screenshots"].as_array()).into_iter().flatten().filter_map(|s| s.as_str().map(String::from));
@@ -259,17 +259,17 @@ fn with_images(rep: api::Res) -> CallToolResult {
 #[derive(Deserialize, JsonSchema)]
 struct ObjectRename {
     scene: String,
-    /// Nome (id) atual do objeto
+    /// Current name (id) of the object
     from: String,
-    /// Nome novo
+    /// New name
     to: String,
-    /// Troca tambem o nome no texto dos scripts que citam o objeto (padrao: sim)
+    /// Also changes the name in the text of scripts that mention the object (default: yes)
     #[serde(default = "yes")]
     scripts: bool,
 }
 #[derive(Deserialize, JsonSchema)]
 struct Doctor {
-    /// android ou ios_simulator. Sem isto, confere os dois
+    /// android or ios_simulator. Without it, checks both
     #[serde(default)]
     target: Option<mobile::Target>,
 }
@@ -281,65 +281,65 @@ fn out(r: api::Res) -> CallToolResult {
         Err(e) => CallToolResult::error(vec![ContentBlock::text(e)]),
     }
 }
-/// Trabalho pesado fora da fila do servidor.
+/// Heavy work outside the server queue.
 async fn slow(f: impl FnOnce() -> api::Res + Send + 'static) -> api::Res { tokio::task::spawn_blocking(f).await.unwrap_or_else(|e| Err(e.to_string())) }
 
 #[tool_router]
 impl Forja {
     fn at(&self, p: Option<PathBuf>) -> Result<PathBuf, String> { project_dir(&self.root, p) }
-    /// Roda `f` na pasta do projeto, ou devolve o erro de caminho. Marca o contato da IA para o editor.
+    /// Runs `f` in the project folder, or returns the path error. Marks the AI contact for the editor.
     fn on(&self, tool: &str, p: Option<PathBuf>, f: impl FnOnce(&Path) -> api::Res) -> CallToolResult {
         out(self.at(p).and_then(|r| { let res = f(&r); history::touch_mcp(&r, tool); res }))
     }
 
-    #[tool(description = "Manual da engine. Leia 'overview' primeiro; depois 'script' e os componentes que for usar.", annotations(read_only_hint = true))]
+    #[tool(description = "Engine manual. Read 'overview' first; then 'script' and the components you will use.", annotations(read_only_hint = true))]
     async fn guide(&self, Parameters(t): Parameters<Topic>) -> CallToolResult { out(api::guide(&t.topic)) }
 
-    #[tool(description = "Cria um projeto de jogo com cena inicial, camera, luz e chao.")]
+    #[tool(description = "Creates a game project with a start scene, camera, light and ground.")]
     async fn project_create(&self, Parameters(a): Parameters<At<Create>>) -> CallToolResult { self.on("project_create", a.project, |r| api::create(r, &a.args.name, &a.args.bundle_id)) }
 
-    #[tool(description = "Mostra configuracao, cenas e arquivos do projeto.", annotations(read_only_hint = true))]
+    #[tool(description = "Shows the project settings, scenes and files.", annotations(read_only_hint = true))]
     async fn project_info(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("project_info", a.project, api::info) }
 
-    #[tool(description = "Muda as configuracoes do app (nome e nome por idioma, id do pacote, versao, orientacao, cena inicial, icone, idioma base, tela de abertura e ajustes nativos android e ios). Leia guide(app) antes. Confere tudo antes e nao grava nada se algum campo ficar invalido; devolve o problema e o conserto por campo.")]
+    #[tool(description = "Changes the app settings (name and name per language, package id, version, orientation, start scene, icon, base language, splash screen and native android and ios settings). Read guide(app) first. Checks everything first and saves nothing if any field would be invalid; returns the problem and the fix per field.")]
     async fn project_update(&self, Parameters(a): Parameters<At<ProjectSet>>) -> CallToolResult { self.on("project_update", a.project, |r| project::set(r, &a.args.changes)) }
 
-    #[tool(description = "Le uma cena: resumo, ou objetos completos quando recebe ids.", annotations(read_only_hint = true))]
+    #[tool(description = "Reads a scene: a summary, or full objects when given ids.", annotations(read_only_hint = true))]
     async fn scene_get(&self, Parameters(a): Parameters<At<Get>>) -> CallToolResult { self.on("scene_get", a.project, |r| api::scene_get(r, &a.args.scene, &a.args.ids)) }
 
-    #[tool(description = "Cria, altera e remove objetos de uma cena e pinta blocos de tilemap (paint: casas, retangulo, balde, -1 apaga) numa so chamada, tudo ou nada; cada chamada e um passo do undo e o editor aberto ve na hora. Devolve os problemas achados e como corrigir.")]
+    #[tool(description = "Creates, changes and removes objects in a scene and paints tilemap tiles (paint: cells, rectangle, bucket, -1 erases) in a single call, all or nothing; each call is one undo step and the open editor sees it at once. Returns the problems found and how to fix them.")]
     async fn scene_edit(&self, Parameters(a): Parameters<At<Edit>>) -> CallToolResult {
         let e = a.args;
         self.on("scene_edit", a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings, paint: e.paint }))
     }
 
-    #[tool(description = "Grava um script Rhai (.rhai) ou um shader do projeto (.wgsl) e confere, com linha e coluna do erro. O shader volta com os parametros que declara (linhas // @param); o jogo aberto troca na hora. Leia guide() na parte Shader do projeto.")]
+    #[tool(description = "Saves a Rhai script (.rhai) or a project shader (.wgsl) and checks it, with the line and column of any error. A shader comes back with the parameters it declares (// @param lines); the open game swaps it at once. Read guide(), part Project shader.")]
     async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("script_write", a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }
 
-    #[tool(description = "Grava um arquivo de dados do jogo (data/<nome>.json: lista de itens com id, ou objeto em que cada chave e um id) ou as regras deles (data/_rules.json: por arquivo, key, e em fields o type, required, min, max, one_of e ref para ids de outro arquivo). O script le com data(\"nome\"). Devolve os problemas de todos os dados com arquivo e linha; JSON quebrado nao e gravado.")]
+    #[tool(description = "Saves a game data file (data/<name>.json: a list of items with id, or an object where each key is an id) or their rules (data/_rules.json: per file, key, and in fields the type, required, min, max, one_of and ref to ids in another file). The script reads it with data(\"name\"). Returns the problems of all data with file and line; broken JSON is not saved.")]
     async fn data_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("data_write", a.project, |r| api::data_write(r, "mcp", &a.args.path, &a.args.source)) }
 
-    #[tool(description = "Lista as ultimas mudancas feitas pela IA ou pela linha de comando, da mais nova para a mais antiga.", annotations(read_only_hint = true))]
+    #[tool(description = "Lists the latest changes made by the AI or the command line, newest first.", annotations(read_only_hint = true))]
     async fn history(&self, Parameters(a): Parameters<At<History>>) -> CallToolResult { self.on("history", a.project, |r| api::history(r, a.args.limit.unwrap_or(20))) }
 
-    #[tool(description = "Desfaz uma mudanca do historico pelo numero. Recusa se a cena ou o script mudou depois; desfaca primeiro as mais novas.")]
+    #[tool(description = "Undoes a change from the history by its number. Refuses if the scene or script changed after it; undo the newest ones first.")]
     async fn undo(&self, Parameters(a): Parameters<At<Undo>>) -> CallToolResult { self.on("undo", a.project, |r| api::undo(r, "mcp", a.args.seq)) }
 
-    #[tool(description = "Materiais prontos (ouro, prata, ferro, cromado, plastico, borracha, vidro, grama, terra, areia, pedra, neve, madeira, tabuas, tijolo, concreto, asfalto, azulejo, lava...): os do projeto e os da biblioteca, com nome na tela e valores. Aplique pelo nome no scene_edit: \"mesh\": {\"material\": \"brick\"} numa forma ou \"materials\": {\"*\": \"gold\"} num modelo; o preset e a textura vao para o projeto so na primeira vez.", annotations(read_only_hint = true))]
+    #[tool(description = "Ready-made materials (gold, silver, iron, chrome, plastic, rubber, glass, grass, dirt, sand, stone, snow, wood, planks, brick, concrete, asphalt, tile, lava...): the project's and the library's, with display name and values. Apply by name in scene_edit: \"mesh\": {\"material\": \"brick\"} on a shape or \"materials\": {\"*\": \"gold\"} on a model; the preset and texture go into the project only the first time.", annotations(read_only_hint = true))]
     async fn material_list(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("material_list", a.project, api::materials) }
 
-    #[tool(description = "Estilos e temas de tela (botao principal, secundario, perigo, vazado, redondo e com moldura; painel; cartao; barra; selo; campo de texto; aba; titulo; texto) e os temas light e dark: os do projeto (styles/) e os da biblioteca, com nome na tela, para que item servem e valores. Use pelo nome no campo style de qualquer item de tela no scene_edit; a copia vai para o projeto so na primeira vez.", annotations(read_only_hint = true))]
+    #[tool(description = "Screen styles and themes (primary, secondary, danger, outline, round and framed buttons; panel; card; bar; badge; text field; tab; title; text) and the light and dark themes: the project's (styles/) and the library's, with display name, which item they are for and values. Use by name in the style field of any screen item in scene_edit; the copy goes into the project only the first time.", annotations(read_only_hint = true))]
     async fn style_list(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("style_list", a.project, api::styles) }
 
-    #[tool(description = "Idiomas do jogo: textos de cada idioma, chaves que faltam traduzir por idioma e chaves usadas (@chave na tela, t(\"chave\") no script) que nao existem em nenhum.", annotations(read_only_hint = true))]
+    #[tool(description = "Game languages: the texts of each language, keys missing a translation per language and keys in use (@key on screen, t(\"key\") in a script) that exist in none.", annotations(read_only_hint = true))]
     async fn languages(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("languages", a.project, api::languages) }
 
-    #[tool(description = "Grava textos num idioma (cria idiomas/<idioma>.json se faltar), juntando com o que ja existe. Devolve o que ainda falta traduzir nele.")]
+    #[tool(description = "Saves texts in a language (creates idiomas/<language>.json if missing), merging with what is already there. Returns what is still missing a translation in it.")]
     async fn language_set(&self, Parameters(a): Parameters<At<LanguageSet>>) -> CallToolResult {
         self.on("language_set", a.project, |r| api::language_set(r, "mcp", &a.args.language, &a.args.texts))
     }
 
-    #[tool(description = "Le um arquivo do projeto: script, cena, idioma ou forja.json voltam como texto; imagem volta como imagem para voce ver; pasta lista os arquivos.", annotations(read_only_hint = true))]
+    #[tool(description = "Reads a project file: script, scene, language or forja.json come back as text; an image comes back as an image for you to see; a folder lists its files.", annotations(read_only_hint = true))]
     async fn file_read(&self, Parameters(a): Parameters<At<FilePath>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "file_read");
@@ -354,7 +354,7 @@ impl Forja {
         res
     }
 
-    #[tool(description = "Traz uma imagem, som ou modelo 3D para o projeto: de um endereco https://, de um arquivo no computador ou em base64. Confere se o conteudo e mesmo do tipo da extensao. Modelo FBX, OBJ ou STL em models/ vira .glb sozinho (varios arquivos do Mixamo: model_import). O google-services.json e o GoogleService-Info.plist do Firebase vao em config/ com esses nomes e ja ligam services.firebase no forja.json. O editor e o jogo aberto recarregam na hora.")]
+    #[tool(description = "Brings an image, sound or 3D model into the project: from an https:// address, a file on the computer or base64. Checks that the content really matches the extension. An FBX, OBJ or STL model in models/ becomes .glb by itself (several Mixamo files: model_import). Firebase's google-services.json and GoogleService-Info.plist go in config/ with those names and turn on services.firebase in forja.json. The editor and the open game reload at once.")]
     async fn file_add(&self, Parameters(a): Parameters<At<FileAdd>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "file_add");
@@ -362,7 +362,7 @@ impl Forja {
         out(slow(move || files::add(&root, "mcp", &f.path, f.from.as_deref(), f.base64.as_deref())).await)
     }
 
-    #[tool(description = "Traz um modelo 3D para o projeto como .glb (o formato que o jogo le): FBX, OBJ, STL, glTF, e .blend, .dae, .3ds e .ply com o Blender instalado. Personagem do Mixamo com varias animacoes vira um modelo so; devolve os nomes das animacoes (para play_animation), o tamanho em metros, os ossos e o tempo. Leia guide('mixamo').")]
+    #[tool(description = "Brings a 3D model into the project as .glb (the format the game reads): FBX, OBJ, STL, glTF, and .blend, .dae, .3ds and .ply with Blender installed. A Mixamo character with several animations becomes one model; returns the animation names (for play_animation), the size in meters, the bones and the time taken. Read guide('mixamo').")]
     async fn model_import(&self, Parameters(a): Parameters<At<ModelImport>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "model_import");
@@ -370,31 +370,31 @@ impl Forja {
         out(slow(move || files::import_from(&root, "mcp", &m.files, m.to.as_deref(), forja_import::Options { in_place: m.in_place, scale: m.scale, turn_around: m.turn_around, ..Default::default() })).await)
     }
 
-    #[tool(description = "Assinatura do app para as lojas. Sem campos, mostra o que esta registrado e o que falta; com keystore e alias, registra a chave de envio do Android (fica fora do projeto); com apple_team, apple_key (.p8 fora do projeto), apple_issuer e apple_key_id, registra a chave da API da Apple. A senha NUNCA passa por aqui: android_password diz so se ela ja esta guardada no Chaves do macOS, e o conserto de cada problema diz como guardar (editor ou Terminal).")]
+    #[tool(description = "App signing for the stores. With no fields, shows what is registered and what is missing; with keystore and alias, registers the Android upload key (it stays outside the project); with apple_team, apple_key (.p8 outside the project), apple_issuer and apple_key_id, registers the Apple API key. The password NEVER goes through here: android_password only says whether it is already stored in the macOS Keychain, and each problem's fix says how to store it (editor or Terminal).")]
     async fn signing(&self, Parameters(a): Parameters<At<Signing>>) -> CallToolResult {
         let g = a.args;
         self.on("signing", a.project, |r| signing::command(r, signing::Set { keystore: g.keystore.map(PathBuf::from), alias: g.alias, apple_team: g.apple_team,
             apple_key: g.apple_key.map(PathBuf::from), apple_issuer: g.apple_issuer, apple_key_id: g.apple_key_id, password: None }))
     }
 
-    #[tool(description = "Renomeia um arquivo (imagem, som, modelo, script ou cena) na mesma pasta e corrige as cenas que apontam para ele. Avisa quais scripts citam o caminho antigo em texto.")]
+    #[tool(description = "Renames a file (image, sound, model, script or scene) in the same folder and fixes the scenes that point to it. Reports which scripts mention the old path in their text.")]
     async fn file_rename(&self, Parameters(a): Parameters<At<FileRename>>) -> CallToolResult { self.on("file_rename", a.project, |r| files::rename_file(r, "mcp", &a.args.path, &a.args.to)) }
 
-    #[tool(description = "Manda um arquivo ou pasta para a lixeira do projeto (.forja/lixeira). Avisa quais objetos ainda usam o arquivo. Desfaz com file_restore.")]
+    #[tool(description = "Moves a file or folder to the project trash (.forja/lixeira). Reports which objects still use the file. Undo with file_restore.")]
     async fn file_delete(&self, Parameters(a): Parameters<At<FilePath>>) -> CallToolResult { self.on("file_delete", a.project, |r| files::delete(r, "mcp", &a.args.path)) }
 
-    #[tool(description = "Traz de volta um arquivo da lixeira, pelo caminho que file_delete devolveu.")]
+    #[tool(description = "Brings a file back from the trash, by the path file_delete returned.")]
     async fn file_restore(&self, Parameters(a): Parameters<At<FileRestore>>) -> CallToolResult { self.on("file_restore", a.project, |r| files::restore(r, "mcp", &a.args.trashed)) }
 
-    #[tool(description = "Renomeia um objeto da cena sem quebrar quem o cita: filhos, camera, juntas, rodas, parametros de script e, por padrao, o texto dos scripts (position(\"velho\") vira position(\"novo\")). Entra no historico.")]
+    #[tool(description = "Renames a scene object without breaking what refers to it: children, camera, joints, wheels, script parameters and, by default, the script text (position(\"old\") becomes position(\"new\")). Goes into the history.")]
     async fn object_rename(&self, Parameters(a): Parameters<At<ObjectRename>>) -> CallToolResult {
         self.on("object_rename", a.project, |r| files::rename_object(r, "mcp", &a.args.scene, &a.args.from, &a.args.to, a.args.scripts))
     }
 
-    #[tool(description = "Confere todas as cenas, scripts e os dados (data/*.json com as regras de data/_rules.json) do projeto.", annotations(read_only_hint = true))]
+    #[tool(description = "Checks all the project's scenes, scripts and data (data/*.json with the rules in data/_rules.json).", annotations(read_only_hint = true))]
     async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("validate", a.project, api::check) }
 
-    #[tool(description = "Executa o jogo sem janela com um roteiro de entradas. Devolve erros, verificacoes, posicoes e as fotos da tela. Com inspect, diz o que esta na tela em cada quadro (objetos e interface com caixa e centro de 0 a 1, o mesmo sistema do toque); com closeups, manda fotos de perto de um objeto ou botao. Use depois de cada mudanca.")]
+    #[tool(description = "Runs the game without a window with a plan of inputs. Returns errors, checks, positions and screen pictures. With inspect, says what is on screen at each frame (objects and UI with box and center from 0 to 1, the same system as touch); with closeups, sends close-up pictures of an object or button. Use it after each change.")]
     async fn run(&self, Parameters(a): Parameters<At<Run>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "run");
@@ -402,7 +402,7 @@ impl Forja {
         with_images(rep)
     }
 
-    #[tool(description = "Grava um video MP4 do jogo rodando sozinho, com o som do jogo, pronto para postar (vertical 1080x1920 por padrao). Leia guide('video') para montar uma cena com vida: bot como jogador, carros e perseguidores, cortes de camera, clima e efeitos. Devolve o caminho do MP4 e um quadro do meio para voce conferir.")]
+    #[tool(description = "Records an MP4 video of the game playing by itself, with the game sound, ready to post (vertical 1080x1920 by default). Read guide('video') to build a scene with life: a bot as the player, cars and chasers, camera cuts, mood and effects. Returns the MP4 path and a frame from the middle for you to check.")]
     async fn record_video(&self, Parameters(a): Parameters<At<RecordVideo>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "record_video");
@@ -421,7 +421,7 @@ impl Forja {
         res
     }
 
-    #[tool(description = "Comeca uma partida para jogar aos poucos: devolve a foto da tela e o que esta nela (objetos e interface com center de 0 a 1). Depois use play_step para avancar com toques e botoes, olhando a cada passo. Termine com play_stop.")]
+    #[tool(description = "Starts a match to play step by step: returns the screen picture and what is on it (objects and UI with center from 0 to 1). Then use play_step to advance with taps and buttons, looking at each step. Finish with play_stop.")]
     async fn play_start(&self, Parameters(a): Parameters<At<PlayStart>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "play_start");
@@ -429,7 +429,7 @@ impl Forja {
         with_images(slow(move || session::start(&root, p.scene, p.seed, p.screen, p.language)).await)
     }
 
-    #[tool(description = "Avanca uma partida: alguns quadros com entradas (toque, botao, joystick), um toque no centro de um botao ou objeto pelo id (tap), troca de camera (shots), mudancas na cena e expressoes a conferir. Devolve a foto e o que esta na tela no ultimo quadro, as variaveis e os erros. Mudou um script ou a cena no meio? O proximo passo ja usa a versao nova.")]
+    #[tool(description = "Advances a match: a few frames with inputs (touch, button, joystick), a tap on the center of a button or object by id (tap), camera switches (shots), scene changes and expressions to check. Returns the picture and what is on screen at the last frame, the variables and the errors. Changed a script or the scene midway? The next step already uses the new version.")]
     async fn play_step(&self, Parameters(a): Parameters<At<PlayStep>>) -> CallToolResult {
         let p = a.args;
         let st = session::Step { frames: p.frames, inputs: p.inputs, tap: p.tap, edits: p.edits, expect: p.expect, closeups: p.closeups, shots: p.shots };
@@ -437,45 +437,45 @@ impl Forja {
         with_images(slow(move || session::step(&id, st)).await)
     }
 
-    #[tool(description = "Fecha uma partida e devolve o roteiro inteiro dela (serve como plan do run para repetir ou virar teste). Com video: true, filma a partida inteira que voce jogou e devolve o caminho do MP4.")]
+    #[tool(description = "Closes a match and returns its whole plan (works as the run plan to repeat it or turn it into a test). With video: true, films the whole match you played and returns the MP4 path.")]
     async fn play_stop(&self, Parameters(a): Parameters<At<PlayStop>>) -> CallToolResult {
         let p = a.args;
         let v = p.video.then(|| forja_core::Video { fps: p.fps.unwrap_or(30), ..Default::default() });
         out(slow(move || session::stop(&p.session, v)).await)
     }
 
-    #[tool(description = "Compila o app: android (APK de teste), android_release (AAB assinado para a Google Play, precisa da chave de envio) ou ios_simulator. A primeira vez leva alguns minutos. Nunca publica. Antes, leia guide('build').")]
+    #[tool(description = "Builds the app: android (test APK), android_release (signed AAB for Google Play, needs the upload key) or ios_simulator. The first time takes a few minutes. Never publishes. Read guide('build') first.")]
     async fn build(&self, Parameters(a): Parameters<At<Build>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "build");
         out(slow(move || mobile::build(&root, a.args.target)).await)
     }
 
-    #[tool(description = "Poe no projeto do jogo o pipeline que gera o app na nuvem: github (GitHub Actions, .github/workflows/forja.yml) ou codemagic (codemagic.yaml). So escreve o arquivo e lista os segredos a cadastrar; nao publica nada. Antes, leia guide('ci').")]
+    #[tool(description = "Adds to the game project the pipeline that builds the app in the cloud: github (GitHub Actions, .github/workflows/forja.yml) or codemagic (codemagic.yaml). Only writes the file and lists the secrets to register; publishes nothing. Read guide('ci') first.")]
     async fn ci_setup(&self, Parameters(a): Parameters<At<CiSetup>>) -> CallToolResult { self.on("ci_setup", a.project, |r| crate::ci::setup(r, a.args.service, a.args.forja_ref, a.args.force)) }
 
-    #[tool(description = "Confere se o computador tem o que precisa para gerar o app (SDK Android, NDK, Java, Xcode, alvos do Rust). Devolve o que falta e como resolver.", annotations(read_only_hint = true))]
+    #[tool(description = "Checks whether the computer has what it needs to build the app (Android SDK, NDK, Java, Xcode, Rust targets). Returns what is missing and how to fix it.", annotations(read_only_hint = true))]
     async fn doctor(&self, Parameters(d): Parameters<Doctor>) -> CallToolResult { out(slow(move || Ok(doctor::report(d.target))).await) }
 }
 
 #[tool_handler]
 impl ServerHandler for Forja {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions("Forja: motor de jogos mobile operado por IA. Comece por guide(topic: overview).")
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions("Forja: a mobile game engine run by AI. Start with guide(topic: overview).")
     }
 }
 
-/// Pasta do projeto pedida pela IA. So vale dentro da raiz do servidor: a IA nao le nem grava fora dela.
+/// Project folder asked for by the AI. Only valid inside the server root: the AI does not read or write outside it.
 fn project_dir(root: &Path, p: Option<PathBuf>) -> Result<PathBuf, String> {
     let Some(p) = p else { return Ok(root.to_path_buf()) };
     let rel = if p.is_absolute() { p.strip_prefix(root).map(Path::to_path_buf).unwrap_or(p) } else { p };
     if rel.as_os_str().is_empty() || rel == Path::new(".") { return Ok(root.to_path_buf()); }
-    let s = rel.to_str().ok_or("caminho invalido: use letras comuns no nome da pasta")?;
-    forja_core::ops::inside(root, s).map_err(|e| format!("{e}. O servidor so mexe dentro de {}", root.display()))
+    let s = rel.to_str().ok_or("invalid path: use plain letters in the folder name")?;
+    forja_core::ops::inside(root, s).map_err(|e| format!("{e}. The server only works inside {}", root.display()))
 }
 
 pub async fn serve(root: PathBuf) -> Result<(), String> {
-    let root = root.canonicalize().map_err(|e| format!("pasta {}: {e}", root.display()))?;
+    let root = root.canonicalize().map_err(|e| format!("folder {}: {e}", root.display()))?;
     let s = Forja { root }.serve(rmcp::transport::stdio()).await.map_err(|e| e.to_string())?;
     s.waiting().await.map_err(|e| e.to_string())?;
     Ok(())
@@ -494,7 +494,7 @@ mod tests {
         assert_eq!(project_dir(root, Some("/p/jogos/meu_jogo".into())).unwrap(), root.join("meu_jogo"));
         for bad in ["/Users/thiago", "../fora", "meu_jogo/../../fora", "/p/jogos/../fora", "/p/jogosx"] {
             let e = project_dir(root, Some(bad.into())).unwrap_err();
-            assert!(e.contains("caminho invalido"), "{bad}: {e}");
+            assert!(e.contains("invalid path"), "{bad}: {e}");
         }
     }
 }

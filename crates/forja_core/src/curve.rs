@@ -4,40 +4,40 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::f32::consts::TAU;
 
-/// Como o valor anda do comeco ao fim. `in` acelera, `out` freia, `in_out` faz os dois.
+/// How the value moves from start to end. `in` speeds up, `out` slows down, `in_out` does both.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Curve {
-    /// Velocidade constante
+    /// Constant speed
     Linear,
-    /// Suave no comeco e no fim (padrao)
+    /// Smooth at the start and end (default)
     #[default]
     Smooth,
-    /// Comeca devagar e acelera
+    /// Starts slow and speeds up
     In,
-    /// Comeca rapido e freia
+    /// Starts fast and slows down
     Out,
-    /// Acelera e freia, mais marcado que smooth
+    /// Speeds up and slows down, stronger than smooth
     InOut,
-    /// Como in, mais forte
+    /// Like in, stronger
     CubicIn,
-    /// Como out, mais forte
+    /// Like out, stronger
     CubicOut,
-    /// Como in_out, mais forte
+    /// Like in_out, stronger
     CubicInOut,
-    /// Recua um pouco antes de ir
+    /// Pulls back a little before going
     BackIn,
-    /// Passa um pouco do fim e volta
+    /// Goes a little past the end and comes back
     Back,
-    /// Recua antes e passa do fim
+    /// Pulls back before and goes past the end
     BackInOut,
-    /// Mola no comeco
+    /// Spring at the start
     ElasticIn,
-    /// Mola no fim: passa e balanca ate parar
+    /// Spring at the end: overshoots and wobbles until it stops
     Elastic,
-    /// Quica no comeco
+    /// Bounces at the start
     BounceIn,
-    /// Quica no fim, como bola no chao
+    /// Bounces at the end, like a ball on the floor
     Bounce,
 }
 

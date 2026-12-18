@@ -57,7 +57,7 @@ impl Kind {
         }
     }
     fn name(self) -> &'static str {
-        match self { Kind::String => "texto", Kind::Number => "número", Kind::Integer => "número inteiro", Kind::Boolean => "true ou false", Kind::Array => "lista", Kind::Object => "objeto" }
+        match self { Kind::String => "text", Kind::Number => "number", Kind::Integer => "whole number", Kind::Boolean => "true or false", Kind::Array => "list", Kind::Object => "object" }
     }
 }
 
@@ -66,14 +66,16 @@ pub type Rules = BTreeMap<String, FileRule>;
 #[derive(serde::Serialize, Debug, Clone, PartialEq)]
 pub struct Issue {
     pub level: &'static str,
+    /// Stable name of the problem, like `data_bad_ref`; the editor shows its own text by it.
+    pub code: &'static str,
     /// Caminho a partir da raiz do projeto, como `data/itens.json`.
     pub file: String,
     pub line: usize,
     pub message: String,
     pub fix: String,
 }
-fn err(file: &str, line: usize, message: impl Into<String>, fix: impl Into<String>) -> Issue {
-    Issue { level: "error", file: format!("{DIR}/{file}"), line, message: message.into(), fix: fix.into() }
+fn err(code: &'static str, file: &str, line: usize, message: impl Into<String>, fix: impl Into<String>) -> Issue {
+    Issue { level: "error", code, file: format!("{DIR}/{file}"), line, message: message.into(), fix: fix.into() }
 }
 
 /// Nome valido de arquivo de dados (sem `.json`): letras, numeros, `_` e `-`.
@@ -90,13 +92,13 @@ pub fn names(root: &Path) -> Vec<String> {
 
 /// Le o texto como JSON; o erro diz a linha.
 pub fn parse(file: &str, text: &str) -> Result<Value, Issue> {
-    serde_json::from_str(text).map_err(|e| err(file, e.line(), format!("JSON inválido: {e}"), "Confira vírgulas, aspas e chaves perto desta linha"))
+    serde_json::from_str(text).map_err(|e| err("data_json", file, e.line(), format!("invalid JSON: {e}"), "Check commas, quotes and braces near this line"))
 }
 
 /// Le as regras; o erro diz a linha.
 pub fn parse_rules(text: &str) -> Result<Rules, Issue> {
-    serde_json::from_str(text).map_err(|e| err(RULES, e.line(), format!("regra inválida: {e}"),
-        "Cada arquivo tem {\"key\": \"id\", \"fields\": {\"campo\": {\"type\": \"string|number|integer|boolean|array|object\", \"required\": true, \"min\": 0, \"max\": 10, \"one_of\": [..], \"ref\": \"outro_arquivo\"}}}"))
+    serde_json::from_str(text).map_err(|e| err("rules_json", RULES, e.line(), format!("invalid rule: {e}"),
+        "Each file has {\"key\": \"id\", \"fields\": {\"field\": {\"type\": \"string|number|integer|boolean|array|object\", \"required\": true, \"min\": 0, \"max\": 10, \"one_of\": [..], \"ref\": \"other_file\"}}}"))
 }
 
 /// Itens de uma tabela: lista de objetos (id no campo `key`) ou objeto de objetos (id = nome da chave).
@@ -160,7 +162,7 @@ pub fn check(root: &Path) -> Vec<Issue> {
         let file = format!("{n}.json");
         let text = std::fs::read_to_string(dir.join(&file)).unwrap_or_default();
         let value = match parse(&file, &text) { Ok(v) => Some(v), Err(e) => { out.push(e); None } };
-        if !name_ok(&n) { out.push(err(&file, 1, format!("nome '{n}' inválido"), "Use letras, números, _ ou - no nome do arquivo")); }
+        if !name_ok(&n) { out.push(err("data_name", &file, 1, format!("invalid name '{n}'"), "Use letters, numbers, _ or - in the file name")); }
         docs.insert(n, Doc { text, value });
     }
     let Ok(rules_text) = std::fs::read_to_string(dir.join(RULES)) else { return out };
@@ -176,14 +178,14 @@ pub fn check(root: &Path) -> Vec<Issue> {
     for (name, rule) in &rules {
         let line = rule_line(name);
         let Some(doc) = docs.get(name) else {
-            out.push(err(RULES, line, format!("regra para '{name}', mas data/{name}.json não existe"), closest(name, docs.keys()).map_or("Crie o arquivo ou apague a regra".into(), |c| format!("Você quis dizer '{c}'?"))));
+            out.push(err("rule_no_file", RULES, line, format!("rule for '{name}', but data/{name}.json does not exist"), closest(name, docs.keys()).map_or("Create the file or delete the rule".into(), |c| format!("Did you mean '{c}'?"))));
             continue;
         };
         for (field, f) in &rule.fields {
             if let Some(r) = &f.refs && !docs.contains_key(r) {
-                out.push(err(RULES, line, format!("'{name}.{field}' aponta para '{r}', mas data/{r}.json não existe"), closest(r, docs.keys()).map_or("Crie o arquivo ou corrija o ref".into(), |c| format!("Você quis dizer '{c}'?"))));
+                out.push(err("rule_bad_ref", RULES, line, format!("'{name}.{field}' points to '{r}', but data/{r}.json does not exist"), closest(r, docs.keys()).map_or("Create the file or fix the ref".into(), |c| format!("Did you mean '{c}'?"))));
             }
-            if let (Some(a), Some(b)) = (f.min, f.max) && a > b { out.push(err(RULES, line, format!("'{name}.{field}': min ({a}) maior que max ({b})"), "Troque os dois de lugar")); }
+            if let (Some(a), Some(b)) = (f.min, f.max) && a > b { out.push(err("rule_min_max", RULES, line, format!("'{name}.{field}': min ({a}) is greater than max ({b})"), "Swap the two values")); }
         }
         let Some(v) = &doc.value else { continue };
         out.extend(check_file(name, rule, v, &doc.text, &ids));
@@ -194,7 +196,7 @@ pub fn check(root: &Path) -> Vec<Issue> {
 fn check_file(name: &str, rule: &FileRule, v: &Value, text: &str, ids: &HashMap<&str, HashSet<String>>) -> Vec<Issue> {
     let file = format!("{name}.json");
     let Some(rows) = rows(v, &rule.key) else {
-        return vec![err(&file, 1, "não é uma tabela", format!("Use uma lista de objetos, cada um com o campo '{}', ou um objeto em que cada chave é o id de um item", rule.key))];
+        return vec![err("data_not_table", &file, 1, "is not a table", format!("Use a list of objects, each with the field '{}', or an object where each key is the id of an item", rule.key))];
     };
     let spots = spots(text);
     let by_name = matches!(v, Value::Object(_));
@@ -207,7 +209,7 @@ fn check_file(name: &str, rule: &FileRule, v: &Value, text: &str, ids: &HashMap<
         let mut names: HashMap<&str, usize> = HashMap::new();
         for s in &spots {
             let Some(n) = s.name.as_deref() else { continue };
-            if let Some(first) = names.insert(n, s.line) { push(&mut out, err(&file, s.line, format!("id '{n}' repetido (a primeira vez na linha {first})"), "Cada item precisa de um id diferente")); }
+            if let Some(first) = names.insert(n, s.line) { push(&mut out, err("data_id_repeated", &file, s.line, format!("id '{n}' is repeated (first time on line {first})"), "Each item needs a different id")); }
         }
     }
     for (i, (id, row)) in rows.iter().enumerate() {
@@ -215,41 +217,41 @@ fn check_file(name: &str, rule: &FileRule, v: &Value, text: &str, ids: &HashMap<
         let line = spot.map_or(1, |s| s.line);
         let at = |f: &str| spot.and_then(|s| s.fields.iter().find(|(n, _)| n == f)).map_or(line, |(_, l)| *l);
         let what = id.as_deref().map_or(format!("item {}", i + 1), |id| format!("'{id}'"));
-        let Some(obj) = row.as_object() else { push(&mut out, err(&file, line, format!("item {} não é um objeto", i + 1), "Cada item da lista é um objeto entre { }")); continue };
+        let Some(obj) = row.as_object() else { push(&mut out, err("data_item_not_object", &file, line, format!("item {} is not an object", i + 1), "Each item in the list is an object between { }")); continue };
         match id {
-            None => push(&mut out, err(&file, line, format!("item {} sem '{}'", i + 1, rule.key), format!("Dê um id em texto a cada item, no campo '{}'", rule.key))),
-            Some(id) if !by_name => if let Some(first) = seen.insert(id.clone(), line) { push(&mut out, err(&file, line, format!("id '{id}' repetido (a primeira vez na linha {first})"), "Cada item precisa de um id diferente")); },
+            None => push(&mut out, err("data_no_id", &file, line, format!("item {} has no '{}'", i + 1, rule.key), format!("Give each item a text id in the field '{}'", rule.key))),
+            Some(id) if !by_name => if let Some(first) = seen.insert(id.clone(), line) { push(&mut out, err("data_id_repeated", &file, line, format!("id '{id}' is repeated (first time on line {first})"), "Each item needs a different id")); },
             _ => {}
         }
         for (field, f) in &rule.fields {
             let line = at(field);
             let v = obj.get(field).filter(|v| !v.is_null());
             let Some(v) = v else {
-                if f.required { push(&mut out, err(&file, line, format!("{what}: falta '{field}'"), format!("Todo item precisa de '{field}'"))); }
+                if f.required { push(&mut out, err("data_missing_field", &file, line, format!("{what}: '{field}' is missing"), format!("Every item needs '{field}'"))); }
                 continue;
             };
-            if let Some(k) = f.kind && !k.fits(v) { push(&mut out, err(&file, line, format!("{what}: '{field}' precisa ser {}, está {v}", k.name()), format!("Troque por um valor do tipo {}", k.name()))); continue; }
+            if let Some(k) = f.kind && !k.fits(v) { push(&mut out, err("data_wrong_type", &file, line, format!("{what}: '{field}' must be {}, but is {v}", k.name()), format!("Change it to a value of type {}", k.name()))); continue; }
             if let Some(n) = v.as_f64() {
-                if let Some(m) = f.min && n < m { push(&mut out, err(&file, line, format!("{what}: '{field}' = {n}, abaixo do mínimo {m}"), format!("Use {m} ou mais"))); }
-                if let Some(m) = f.max && n > m { push(&mut out, err(&file, line, format!("{what}: '{field}' = {n}, acima do máximo {m}"), format!("Use {m} ou menos"))); }
+                if let Some(m) = f.min && n < m { push(&mut out, err("data_below_min", &file, line, format!("{what}: '{field}' = {n}, below the minimum {m}"), format!("Use {m} or more"))); }
+                if let Some(m) = f.max && n > m { push(&mut out, err("data_above_max", &file, line, format!("{what}: '{field}' = {n}, above the maximum {m}"), format!("Use {m} or less"))); }
             }
             if !f.one_of.is_empty() && !f.one_of.contains(v) {
                 let ok: Vec<String> = f.one_of.iter().map(|x| x.to_string()).collect();
                 let near = v.as_str().and_then(|s| closest(s, f.one_of.iter().filter_map(Value::as_str)));
-                push(&mut out, err(&file, line, format!("{what}: '{field}' = {v} não é um dos valores aceitos"), near.map_or(format!("Use um de: {}", ok.join(", ")), |c| format!("Você quis dizer \"{c}\"?"))));
+                push(&mut out, err("data_not_allowed", &file, line, format!("{what}: '{field}' = {v} is not one of the allowed values"), near.map_or(format!("Use one of: {}", ok.join(", ")), |c| format!("Did you mean \"{c}\"?"))));
             }
             if let Some(r) = &f.refs && let Some(known) = ids.get(r.as_str()) {
                 let list: Vec<&Value> = match v { Value::Array(a) => a.iter().collect(), v => vec![v] };
                 for x in list {
-                    let Some(t) = id_text(x) else { push(&mut out, err(&file, line, format!("{what}: '{field}' precisa ser um id de {r} (texto), está {x}"), "Use o id em texto")); continue };
+                    let Some(t) = id_text(x) else { push(&mut out, err("data_ref_not_text", &file, line, format!("{what}: '{field}' must be an id from {r} (text), but is {x}"), "Use the id as text")); continue };
                     if !known.contains(&t) {
-                        push(&mut out, err(&file, line, format!("{what}: '{field}' aponta para '{t}', que não existe em data/{r}.json"), closest(&t, known.iter()).map_or(format!("Use um id de data/{r}.json"), |c| format!("Você quis dizer '{c}'?"))));
+                        push(&mut out, err("data_bad_ref", &file, line, format!("{what}: '{field}' points to '{t}', which does not exist in data/{r}.json"), closest(&t, known.iter()).map_or(format!("Use an id from data/{r}.json"), |c| format!("Did you mean '{c}'?"))));
                     }
                 }
             }
         }
     }
-    if more > 0 { out.push(err(&file, 1, format!("mais {more} problemas neste arquivo"), "Corrija os de cima e confira de novo")); }
+    if more > 0 { out.push(err("data_more", &file, 1, format!("{more} more problems in this file"), "Fix the ones above and check again")); }
     out
 }
 
@@ -306,11 +308,11 @@ mod tests {
         let v = check(d.path());
         let has = |line: usize, s: &str| v.iter().any(|i| i.line == line && i.message.contains(s));
         assert!(has(10, "'sumiu'"), "{v:#?}");
-        assert!(has(3, "falta 'nome'") && has(3, "precisa ser número inteiro") && has(3, "não é um dos valores"));
-        assert!(v.iter().any(|i| i.fix == "Você quis dizer \"raro\"?"));
-        assert!(has(4, "aponta para 'fruta'") && v.iter().any(|i| i.fix == "Você quis dizer 'frutas'?"));
-        assert!(has(4, "aponta para 'nada'"));
-        assert!(has(5, "id 'a' repetido") && has(5, "'nome' precisa ser texto"));
+        assert!(has(3, "'nome' is missing") && has(3, "must be whole number") && has(3, "is not one of the allowed values"));
+        assert!(v.iter().any(|i| i.fix == "Did you mean \"raro\"?"));
+        assert!(has(4, "points to 'fruta'") && v.iter().any(|i| i.fix == "Did you mean 'frutas'?"));
+        assert!(has(4, "points to 'nada'"));
+        assert!(has(5, "id 'a' is repeated") && has(5, "'nome' must be text"));
         assert_eq!(v.len(), 8, "{v:#?}");
         assert!(v.iter().all(|i| i.file.starts_with("data/")));
     }
@@ -324,6 +326,6 @@ mod tests {
         let v = check(d.path());
         assert_eq!((v.len(), v[0].line), (1, 2), "{v:#?}");
         let d = project(&[("a.json", "{\"b\": {}, \"b\": {}}"), ("_rules.json", "{\"a\": {}}")]);
-        assert!(check(d.path()).iter().any(|i| i.message.contains("'b' repetido")));
+        assert!(check(d.path()).iter().any(|i| i.message.contains("'b' is repeated")));
     }
 }

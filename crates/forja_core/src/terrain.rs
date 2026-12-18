@@ -9,27 +9,27 @@ pub const MAX_SIDE: usize = 1025;
 /// Texturas misturadas no mesmo terreno.
 pub const MAX_LAYERS: usize = 4;
 
-/// Terreno feito de uma imagem de relevo. O objeto fica no centro, na altura do ponto mais baixo; a imagem e
-/// vista de cima, com o alto dela para a frente (-Z). Ja tem colisao, sem precisar de collider.
+/// Terrain made from a height image. The object sits at the center, at the height of the lowest point; the image is
+/// seen from above, with its top facing forward (-Z). Already has collision, no collider needed.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Terrain {
-    /// Imagem em tons de cinza vista de cima: claro = alto, escuro = baixo. PNG de 16 bits sai sem degraus
+    /// Grayscale image seen from above: light = high, dark = low. A 16-bit PNG comes out without steps
     pub heightmap: String,
-    /// Largura (X), altura maxima (Y) e profundidade (Z), em metros
+    /// Width (X), maximum height (Y) and depth (Z), in meters
     #[serde(default = "size")]
     pub size: V3,
-    /// Texturas do chao, de 1 a 4. Sem Pintura, a 1a fica no plano, a 2a nas encostas, a 3a no alto e a 4a no baixo
+    /// Ground textures, from 1 to 4. Without a splatmap, the 1st goes on flat ground, the 2nd on slopes, the 3rd up high and the 4th down low
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub layers: Vec<GroundLayer>,
-    /// Imagem do tamanho do terreno que diz onde vai cada textura: vermelho = 1a, verde = 2a, azul = 3a, preto = 4a.
-    /// Cores entre elas misturam. Sem ela, a mistura vem do relevo
+    /// Image the size of the terrain that says where each texture goes: red = 1st, green = 2nd, blue = 3rd, black = 4th.
+    /// Colors in between blend. Without it, the blend comes from the relief
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub splatmap: Option<String>,
-    /// Metros por repeticao das texturas
+    /// Meters per texture repeat
     #[serde(default = "scale")]
     pub texture_scale: f32,
-    /// Metros da camera ate o relevo comecar a ficar mais simples; cada degrau seguinte fica ao dobro. 0 = sempre todo o detalhe
+    /// Meters from the camera until the relief starts getting simpler; each next step is at double. 0 = always full detail
     #[serde(default = "lod")]
     pub lod_distance: f32,
     #[serde(default = "friction")]
@@ -43,15 +43,15 @@ fn friction() -> f32 { 0.8 }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct GroundLayer {
-    /// Imagem que se repete sem emenda (grama, terra, pedra)
+    /// Image that repeats seamlessly (grass, dirt, stone)
     pub texture: String,
-    /// Tinge a textura: branco = como a imagem
+    /// Tints the texture: white = as the image
     #[serde(default = "crate::white")]
     pub color: String,
 }
 
-/// Versoes mais leves do Modelo 3D do objeto. Cada uma aparece a partir da sua distancia da camera, e a troca
-/// e suave (as duas se misturam por um instante). A ultima pode ficar sem modelo: dali em diante o objeto some.
+/// Lighter versions of the object's 3D model. Each one shows from its distance from the camera, and the swap
+/// is smooth (both blend for a moment). The last one can have no model: from there on the object disappears.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Lod {
@@ -60,10 +60,10 @@ pub struct Lod {
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct LodLevel {
-    /// Arquivo .glb mais leve. Vazio = nada: o objeto some desta distancia em diante
+    /// Lighter .glb file. Empty = nothing: the object disappears from this distance on
     #[serde(default)]
     pub model: String,
-    /// Metros da camera a partir dos quais esta versao aparece
+    /// Meters from the camera from which this version shows
     pub distance: f32,
 }
 impl Lod {

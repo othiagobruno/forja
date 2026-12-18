@@ -39,14 +39,14 @@ fn vk_format(block: (u32, u32), srgb: bool) -> Option<u32> {
 /// Bloco, largura, altura e os blocos de um .astc.
 pub type Astc<'a> = ((u32, u32), u32, u32, &'a [u8]);
 pub fn parse_astc(b: &[u8]) -> Result<Astc<'_>, String> {
-    if b.len() < 16 || b[0..4] != [0x13, 0xAB, 0xA1, 0x5C] { return Err("arquivo .astc invalido".into()); }
+    if b.len() < 16 || b[0..4] != [0x13, 0xAB, 0xA1, 0x5C] { return Err("invalid .astc file".into()); }
     let n3 = |i: usize| b[i] as u32 | (b[i + 1] as u32) << 8 | (b[i + 2] as u32) << 16;
     let (bw, bh, bd) = (b[4] as u32, b[5] as u32, b[6] as u32);
     let (w, h, d) = (n3(7), n3(10), n3(13));
-    if bd != 1 || d != 1 { return Err("textura 3D nao suportada".into()); }
+    if bd != 1 || d != 1 { return Err("3D textures are not supported".into()); }
     let need = w.div_ceil(bw) as usize * h.div_ceil(bh) as usize * 16;
     let data = &b[16..];
-    if data.len() != need { return Err(format!("arquivo .astc cortado: {} bytes, esperava {need}", data.len())); }
+    if data.len() != need { return Err(format!("the .astc file is cut short: {} bytes, expected {need}", data.len())); }
     Ok(((bw, bh), w, h, data))
 }
 

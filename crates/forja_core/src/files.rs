@@ -12,7 +12,7 @@ pub const DIRS: [&str; 6] = ["scenes", "scripts", "models", "images", "sounds", 
 pub const GAME_DIRS: [&str; 10] = ["scenes", "scripts", "models", "images", "sounds", crate::lang::DIR, "particles", crate::material_lib::DIR, "styles", crate::data::DIR];
 pub const TRASH: &str = ".forja/lixeira";
 /// Conteudo de um script novo (TEXTOS `codigo.novo_script.modelo`).
-pub const SCRIPT_TEMPLATE: &str = "// Roda uma vez quando o objeto aparece.\nfn on_start() {\n}\n\n// Roda a cada quadro. dt = segundos desde o último quadro.\nfn on_update(dt) {\n}\n";
+pub const SCRIPT_TEMPLATE: &str = "// Runs once when the object appears.\nfn on_start() {\n}\n\n// Runs every frame. dt = seconds since the last frame.\nfn on_update(dt) {\n}\n";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Node {
@@ -43,7 +43,7 @@ fn walk(root: &Path, rel: &str) -> Vec<Node> {
 fn check_name(name: &str) -> Res<()> {
     let ok = !name.trim().is_empty() && name.len() <= 64 && !name.starts_with('.')
         && name.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | ' ' | '.'));
-    if ok { Ok(()) } else { Err(format!("nome invalido '{name}': use letras, numeros, _ ou -")) }
+    if ok { Ok(()) } else { Err(format!("invalid name '{name}': use letters, numbers, _ or -")) }
 }
 
 /// Cria `scripts/<nome>.rhai` com o modelo. Devolve o caminho relativo.
@@ -52,7 +52,7 @@ pub fn new_script(root: &Path, name: &str) -> Res<String> {
     check_name(name)?;
     let rel = format!("scripts/{name}.rhai");
     let p = ops::inside(root, &rel)?;
-    if p.exists() { return Err(format!("ja existe {rel}")); }
+    if p.exists() { return Err(format!("{rel} already exists")); }
     ops::write(&p, SCRIPT_TEMPLATE)?;
     Ok(rel)
 }
@@ -61,7 +61,7 @@ pub fn new_script(root: &Path, name: &str) -> Res<String> {
 pub fn new_scene(root: &Path, name: &str) -> Res<String> {
     let name = name.trim().trim_end_matches(".scene.json");
     check_name(name)?;
-    if ops::scene_path(root, name)?.exists() { return Err(format!("a cena '{name}' ja existe")); }
+    if ops::scene_path(root, name)?.exists() { return Err(format!("the scene '{name}' already exists")); }
     let mut s = Scene { settings: Default::default(), objects: vec![] };
     ops::upsert(&mut s, &[
         json!({"id":"camera","position":[0,4,9],"rotation":[-18,0,0],"components":{"camera":{}}}),
@@ -90,8 +90,8 @@ pub struct Renamed { pub path: String, pub scenes: Vec<String>, pub scripts: Vec
 /// Cenas que apontam para o arquivo sao corrigidas; renomear a cena inicial atualiza o forja.json.
 pub fn rename(root: &Path, from: &str, to: &str) -> Res<Renamed> {
     let src = ops::inside(root, from)?;
-    if !src.is_file() { return Err(format!("'{from}' nao e um arquivo")); }
-    let (dir, old) = from.rsplit_once('/').ok_or("so arquivos dentro das pastas do projeto")?;
+    if !src.is_file() { return Err(format!("'{from}' is not a file")); }
+    let (dir, old) = from.rsplit_once('/').ok_or("only files inside the project folders")?;
     let ext = [".scene.json", ".rhai"].into_iter().find(|e| old.ends_with(e)).map(String::from)
         .or_else(|| old.rsplit_once('.').map(|(_, e)| format!(".{e}"))).unwrap_or_default();
     let to = to.trim();
@@ -100,7 +100,7 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Res<Renamed> {
     let rel = format!("{dir}/{new}");
     if rel == from { return Ok(Renamed { path: rel, scenes: vec![], scripts: vec![] }); }
     let dst = ops::inside(root, &rel)?;
-    if dst.exists() { return Err(format!("ja existe {rel}")); }
+    if dst.exists() { return Err(format!("{rel} already exists")); }
     std::fs::rename(&src, &dst).map_err(|e| e.to_string())?;
 
     let mut scenes = vec![];
@@ -128,25 +128,25 @@ fn flatten(v: &[Node]) -> Vec<String> { v.iter().flat_map(|n| if n.dir { flatten
 /// Move para `.forja/lixeira/<hora>/<caminho>`. Devolve o caminho na lixeira, para `restore`.
 pub fn trash(root: &Path, rel: &str) -> Res<String> {
     let src = ops::inside(root, rel)?;
-    if !src.exists() { return Err(format!("'{rel}' nao existe")); }
-    if DIRS.contains(&rel) { return Err(format!("a pasta {rel} faz parte do projeto")); }
+    if !src.exists() { return Err(format!("'{rel}' does not exist")); }
+    if DIRS.contains(&rel) { return Err(format!("the folder {rel} is part of the project")); }
     if let Some(s) = rel.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json")) && ops::load_project(root).is_ok_and(|p| p.start_scene == s) {
-        return Err(format!("'{s}' e a cena inicial; escolha outra cena inicial antes"));
+        return Err(format!("'{s}' is the start scene; choose another start scene first"));
     }
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     let to = format!("{TRASH}/{stamp}/{rel}");
     let dst = root.join(&to);
     std::fs::create_dir_all(dst.parent().unwrap()).map_err(|e| e.to_string())?;
-    std::fs::rename(&src, &dst).map_err(|e| format!("nao consegui mover {rel}: {e}"))?;
+    std::fs::rename(&src, &dst).map_err(|e| format!("could not move {rel}: {e}"))?;
     Ok(to)
 }
 
 /// Devolve da lixeira para o lugar de origem. Devolve o caminho original.
 pub fn restore(root: &Path, trashed: &str) -> Res<String> {
-    let rest = trashed.strip_prefix(TRASH).and_then(|s| s.strip_prefix('/')).ok_or("nao esta na lixeira")?;
-    let rel = rest.split_once('/').map(|(_, r)| r).ok_or("caminho da lixeira invalido")?;
+    let rest = trashed.strip_prefix(TRASH).and_then(|s| s.strip_prefix('/')).ok_or("not in the trash")?;
+    let rel = rest.split_once('/').map(|(_, r)| r).ok_or("invalid trash path")?;
     let dst = ops::inside(root, rel)?;
-    if dst.exists() { return Err(format!("ja existe outro {rel}")); }
+    if dst.exists() { return Err(format!("another {rel} already exists")); }
     if let Some(d) = dst.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
     std::fs::rename(root.join(trashed), &dst).map_err(|e| e.to_string())?;
     Ok(rel.to_string())

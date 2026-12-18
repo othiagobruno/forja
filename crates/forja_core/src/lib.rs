@@ -49,42 +49,43 @@ fn is_true(b: &bool) -> bool { *b }
 fn is_zero(v: &V3) -> bool { *v == [0.0; 3] }
 fn is_one(v: &V3) -> bool { *v == [1.0; 3] }
 
-/// `forja.json`, na raiz do projeto.
+/// `forja.json`, at the project root.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Project {
     pub name: String,
-    /// Identificador do app nas lojas, por exemplo com.estudio.jogo
+    /// App id in the stores, for example com.studio.game
     pub bundle_id: String,
     #[serde(default = "version")]
     pub version: String,
-    /// Nome da cena inicial, sem pasta nem extensao
+    /// Name of the first scene, without folder or extension
     pub start_scene: String,
     #[serde(default)]
     pub orientation: Orientation,
-    /// Icone do app: PNG quadrado dentro do projeto (ideal 1024x1024), como images/icone.png
+    /// App icon: square PNG inside the project (ideally 1024x1024), such as images/icon.png
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
-    /// Idioma base do jogo (codigo de `idiomas/<codigo>.json`): vale quando falta uma traducao
-    /// ou quando o aparelho fala um idioma que o jogo nao tem.
+    /// Base language of the game (code of `idiomas/<code>.json`): used when a translation is missing
+    /// or when the device uses a language the game doesn't have.
     #[serde(default = "pt", skip_serializing_if = "is_pt")]
     pub main_language: String,
-    /// Tela de abertura (cor de fundo e logo), entre tocar no icone e o primeiro quadro
+    /// Launch screen (background color and logo), between tapping the icon and the first frame
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub splash: Option<native::Splash>,
-    /// Nome do app em outros idiomas (codigo do idioma -> nome). Sem o idioma do aparelho, vale `name`
+    /// App name in other languages (language code -> name). Without the device language, `name` is used
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub names: std::collections::BTreeMap<String, String>,
-    /// Ajustes do app de Android (versao minima, permissoes, bibliotecas, links...)
+    /// Android app settings (minimum version, permissions, libraries, links...)
     #[serde(default, skip_serializing_if = "native::Android::is_default")]
     pub android: native::Android,
-    /// Ajustes do app de iPhone (versao minima, aparelhos, permissoes, Info.plist...)
+    /// iPhone app settings (minimum version, devices, permissions, Info.plist...)
     #[serde(default, skip_serializing_if = "native::Ios::is_default")]
     pub ios: native::Ios,
-    /// Servicos do celular: Firebase (Analytics, Crashlytics, Remote Config, mensagens), AdMob, compras no app,
-    /// login e notificacoes (docs/SERVICOS_MOBILE.md)
+    /// Phone services: Firebase (Analytics, Crashlytics, Remote Config, messages), AdMob, in-app purchases,
+    /// sign-in and notifications (docs/SERVICOS_MOBILE.md)
     #[serde(default, skip_serializing_if = "services::Services::is_default")]
-    pub services: services::Services,    /// Luz assada (lightmap): densidade e teto de memoria
+    pub services: services::Services,
+    /// Baked light (lightmap): density and memory cap
     #[serde(default, skip_serializing_if = "is_default")]
     pub lightmap: lightmap::Settings,
 }
@@ -96,7 +97,7 @@ fn is_pt(s: &String) -> bool { s == "pt" }
 #[serde(rename_all = "snake_case")]
 pub enum Orientation { #[default] Portrait, Landscape }
 
-/// `scenes/<nome>.scene.json`
+/// `scenes/<name>.scene.json`
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Scene {
@@ -112,55 +113,55 @@ pub struct SceneSettings {
     pub gravity: V3,
     pub sky_color: String,
     pub ambient_color: String,
-    /// Luz ambiente. 80 = escuro, 400 = dia claro
+    /// Ambient light. 80 = dark, 400 = bright day
     pub ambient_brightness: f32,
-    /// Distancia em que a nevoa cobre tudo. null = sem nevoa
+    /// Distance where the fog covers everything. null = no fog
     pub fog_end: Option<f32>,
-    /// Brilho antigo da cena. Prefira o componente visual na camera
+    /// Old scene brightness. Prefer the visual component on the camera
     pub bloom: bool,
-    /// color = uma cor so; gradient = degrade ate o horizonte; atmosphere = ceu de verdade (qualidade alta)
+    /// color = a single color; gradient = fades to the horizon; atmosphere = real sky (high quality)
     #[serde(skip_serializing_if = "is_default")]
     pub sky: Sky,
-    /// Cor do ceu na linha do horizonte (degrade). null = o ceu clareado
+    /// Sky color at the horizon line (gradient). null = the lightened sky
     #[serde(skip_serializing_if = "Option::is_none")]
     pub horizon_color: Option<String>,
-    /// Distancia em que a nevoa comeca. null = 40% de fog_end
+    /// Distance where the fog starts. null = 40% of fog_end
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fog_start: Option<f32>,
-    /// Cor da nevoa. null = cor do horizonte, que acompanha a hora do dia
+    /// Fog color. null = horizon color, which follows the time of day
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fog_color: Option<String>,
-    /// A luz ambiente acompanha o ceu: escurece a noite e esquenta no por do sol
+    /// Ambient light follows the sky: darker at night and warmer at sunset
     #[serde(skip_serializing_if = "is_default")]
     pub ambient_from_sky: bool,
-    /// Vento em metros por segundo (x, y, z): leva fumaca, folhas, neve e chuva. Script: set_wind(x, y, z)
+    /// Wind in meters per second (x, y, z): carries smoke, leaves, snow and rain. Script: set_wind(x, y, z)
     #[serde(skip_serializing_if = "is_default")]
     pub wind: V3,
-    /// Cena montada pela camera: regioes criadas e soltas pela distancia, e objetos longe que dormem.
-    /// null = tudo sempre presente e acordado
+    /// Scene built around the camera: regions loaded and unloaded by distance, and far objects that sleep.
+    /// null = everything always present and awake
     #[serde(skip_serializing_if = "Option::is_none")]
     pub regions: Option<Regions>,
-    /// Recorta na placa o que esta escondido atras de outro objeto (so na qualidade alta). Desligado: custou
-    /// ~2,4 ms por quadro sem ganho no percurso da prova (docs/BENCH.md); ligue so numa cena que prove ganho
+    /// Skips drawing what is hidden behind other objects (high quality only). Off: it cost
+    /// ~2.4 ms per frame with no gain on the test route (docs/BENCH.md); turn it on only in a scene that proves a gain
     #[serde(skip_serializing_if = "is_false")]
     pub occlusion: bool,
 }
 
-/// Cena em regioes (peca 20). Os objetos de cada quadrado do chao (x, z) nascem quando a camera chega perto e saem
-/// quando ela se afasta, com os arquivos lidos em segundo plano e soltos da memoria. Ficam sempre: quem tem a etiqueta
-/// `always`, a camera, luz do sol, terreno, rede de caminhos, multidao e objeto maior que uma regiao. Os scripts
-/// recebem on_region(regiao, "entrou" ou "saiu")
+/// Scene in regions (piece 20). The objects of each ground square (x, z) appear when the camera comes near and leave
+/// when it moves away, with files read in the background and freed from memory. Always kept: objects with the tag
+/// `always`, the camera, sunlight, terrain, path network, crowd and any object bigger than a region. Scripts
+/// get on_region(region, "entrou" or "saiu")
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Regions {
-    /// Lado de cada regiao, em metros. 0 = sem regioes (tudo presente), so o dormir abaixo
+    /// Side of each region, in meters. 0 = no regions (everything present), only the sleeping below
     pub size: f32,
-    /// Distancia da camera ate onde as regioes ficam carregadas, em metros. Saem a 1,25 x isto
+    /// Distance from the camera within which regions stay loaded, in meters. They unload at 1.25 x this
     pub load: f32,
-    /// Alem desta distancia o objeto dorme: fisica, on_update e animacao param e voltam onde estavam. 0 = ninguem dorme
+    /// Beyond this distance the object sleeps: physics, on_update and animation stop and resume where they were. 0 = nobody sleeps
     pub sleep: f32,
-    /// No editor tudo fica carregado; com mais objetos que isto, o editor carrega as regioes em volta da camera dele
-    /// (escolher um objeto de fora carrega a regiao dele; gravar nunca perde os que nao estao carregados)
+    /// In the editor everything stays loaded; with more objects than this, the editor loads the regions around its camera
+    /// (selecting an object outside loads its region; saving never loses the ones not loaded)
     pub editor_limit: u32,
 }
 impl Default for Regions { fn default() -> Self { Self { size: 64.0, load: 160.0, sleep: 0.0, editor_limit: 5000 } } }
@@ -178,25 +179,25 @@ impl Default for SceneSettings {
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct GameObject {
-    /// Nome unico na cena. Scripts e comandos usam este nome
+    /// Unique name in the scene. Scripts and commands use this name
     pub id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent: Option<String>,
-    /// false = nao aparece no jogo, mas serve de molde para `create(id, x, y, z)` nos scripts
+    /// false = doesn't show in the game, but works as a template for `create(id, x, y, z)` in scripts
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub active: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
-    /// Metros, Y para cima, -Z para frente
+    /// Meters, Y up, -Z forward
     #[serde(default, skip_serializing_if = "is_zero")]
     pub position: V3,
-    /// Graus em X, Y, Z
+    /// Degrees in X, Y, Z
     #[serde(default, skip_serializing_if = "is_zero")]
     pub rotation: V3,
     #[serde(default = "v1", skip_serializing_if = "is_one")]
     pub scale: V3,
-    /// Nao se mexe no jogo: recebe a luz assada (lightmap) das luzes com `baked`. Assar: editor (Luz, Assar luz).
-    /// Precisa de forma (caixa, plano ou esfera) ou de modelo com o segundo UV (TEXCOORD_1)
+    /// Doesn't move in the game: gets the baked light (lightmap) of lights with `baked`. Bake: editor (Light, Bake light).
+    /// Needs a shape (box, plane or sphere) or a model with a second UV (TEXCOORD_1)
     #[serde(default, rename = "static", skip_serializing_if = "is_false")]
     pub fixed: bool,
     #[serde(default)]
@@ -205,7 +206,7 @@ pub struct GameObject {
 
 macro_rules! components {
     ($($(#[$m:meta])* $name:ident : $ty:ty),* $(,)?) => {
-        /// Cada componente aparece no maximo uma vez por objeto.
+        /// Each component appears at most once per object.
         #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
         #[serde(deny_unknown_fields)]
         pub struct Components {
@@ -219,85 +220,85 @@ macro_rules! components {
     };
 }
 components! {
-    /// Forma 3D simples com material
+    /// Simple 3D shape with a material
     mesh: Mesh,
-    /// Modelo 3D .glb ou .gltf
+    /// 3D model .glb or .gltf
     model: Model,
-    /// IK de 2 ossos: mao ou pe preso a um objeto, ou pisando no chao. Precisa de model
+    /// 2-bone IK: hand or foot held to an object, or stepping on the ground. Needs model
     ik: Ik,
-    /// Material por parte do modelo (no ou material do .glb; "*" = todas; numa malha, "*"). Troca cor, metalico,
-    /// aspereza, verniz, brilho, transparencia e textura. No script: set_material(id, parte, mapa) e reset_material
+    /// Material per model part (node or material of the .glb; "*" = all; on a mesh, "*"). Changes color, metallic,
+    /// roughness, clearcoat, glow, transparency and texture. In scripts: set_material(id, part, map) and reset_material
     materials: Materials,
-    /// Shader do projeto (.wgsl) no lugar do material: agua, ceu, brilho, o que o arquivo desenhar. Os parametros
-    /// declarados no arquivo (// @param) aparecem aqui. No script: set_shader_param(id, nome, valor)
+    /// Project shader (.wgsl) instead of the material: water, sky, glow, whatever the file draws. Parameters
+    /// declared in the file (// @param) show up here. In scripts: set_shader_param(id, name, value)
     shader: CustomShader,
-    /// Este objeto e uma parte do modelo de outro (um no do .glb: porta, tampa, torre, helice). Sai do lugar em que esta no
-    /// modelo e vira objeto comum: move, gira, recebe script, corpo, colisao e junta. No script: split_part
+    /// This object is a part of another object's model (a .glb node: door, lid, turret, propeller). It leaves its place in the
+    /// model and becomes a normal object: moves, turns, takes a script, body, collision and joint. In scripts: split_part
     model_part: ModelPart,
-    /// Imagem 2D no mundo, sem luz
+    /// 2D image in the world, without light
     sprite: Sprite,
-    /// Mapa 2D feito de blocos de uma imagem. Ja tem colisao, sem precisar de collider
+    /// 2D map made of tiles from an image. Already has collision, no collider needed
     tilemap: Tilemap,
-    /// Terreno de uma imagem de relevo (claro = alto), com ate 4 texturas misturadas e pedacos mais simples de longe.
-    /// Ja tem colisao. No script: terrain_height(id, x, z)
+    /// Terrain from a height image (light = high), with up to 4 blended textures and simpler pieces far away.
+    /// Already has collision. In scripts: terrain_height(id, x, z)
     terrain: Terrain,
-    /// Versoes mais leves do Modelo 3D, trocadas sozinhas pela distancia da camera, com passagem suave
+    /// Lighter versions of the 3D model, swapped by camera distance on their own, with a smooth transition
     lod: Lod,
     light: Light,
     camera: Camera,
-    /// Perfil visual da camera (no mesmo objeto): tonemapping, brilho, cor, vinheta, desfoque e estilos prontos
+    /// Camera look profile (on the same object): tonemapping, glow, color, vignette, blur and ready-made styles
     visual: Visual,
-    /// Camera de cinema, no mesmo objeto da camera: segue com suavidade e limites, olha para um objeto e abre a cena
-    /// com fade. No script: camera_follow, camera_look_at, shake, camera_zoom, camera_to e fade_screen
+    /// Cinema camera, on the same object as the camera: follows smoothly with limits, looks at an object and opens the scene
+    /// with a fade. In scripts: camera_follow, camera_look_at, shake, camera_zoom, camera_to and fade_screen
     camera_rig: CameraRig,
-    /// Trilho de camera: passeio por pontos, para abertura e vitrine. No script: play_rail(id) e stop_rail()
+    /// Camera rail: a ride through points, for intros and showcases. In scripts: play_rail(id) and stop_rail()
     camera_rail: CameraRail,
-    /// Camera extra que desenha numa imagem na tela (retrovisor, mapa visto de cima, camera de seguranca, janela
-    /// dentro da tela). Fica num objeto qualquer: aponta para onde o objeto aponta. set_visible mostra e esconde
+    /// Extra camera that draws into an image on the screen (rear-view mirror, top-down map, security camera, window
+    /// inside the screen). Goes on any object: points where the object points. set_visible shows and hides it
     camera_view: CameraView,
     rigidbody: Rigidbody,
     collider: Collider,
-    /// Carro. Precisa de rigidbody dynamic, collider e rodas como objetos filhos
+    /// Car. Needs a dynamic rigidbody, a collider and wheels as child objects
     vehicle: Vehicle,
-    /// Prende este corpo a outro objeto ou a um ponto do mundo
+    /// Holds this body to another object or to a point in the world
     joint: Joint,
-    /// Anda sozinho ate um ponto ou atras de outro objeto, desviando do que esta parado
+    /// Walks on its own to a point or after another object, going around what is standing still
     nav_agent: NavAgent,
-    /// Rede de caminhos: pontos ligados entre si, por onde qualquer objeto anda (pessoa, veiculo, animal, inimigo).
-    /// Fica num objeto qualquer. No script: roam, travel, find_path e hold_path
+    /// Path network: linked points that any object walks along (person, vehicle, animal, enemy).
+    /// Goes on any object. In scripts: roam, travel, find_path and hold_path
     path_graph: PathGraph,
-    /// Povoa uma rede de caminhos em volta da camera com copias de moldes, sempre as mesmas, reaproveitadas:
-    /// quem fica longe reaparece perto, fora da vista. No script: set_crowd(id, quantidade)
+    /// Fills a path network around the camera with copies of templates, always the same ones, reused:
+    /// whoever is far reappears nearby, out of view. In scripts: set_crowd(id, amount)
     crowd: Crowd,
     script: Script,
     audio: Audio,
     particles: Particles,
-    /// Fita que fica por onde o objeto passou: pneu, espada, projetil
+    /// Ribbon left where the object went: tire, sword, projectile
     trail: Trail,
-    /// Animacao com marcas no tempo (keyframes) por campo: posicao, giro, escala, cor, luz e transparencia
+    /// Animation with keyframes per field: position, rotation, scale, color, light and transparency
     timeline: timeline::Timeline,
-    /// Texto na tela
+    /// Text on the screen
     text: Text,
-    /// Botao de toque na tela
+    /// Touch button on the screen
     button: Button,
-    /// Joystick virtual na tela
+    /// Virtual joystick on the screen
     joystick: Joystick,
-    /// Inclinacao do aparelho lida como um joystick: axis(action) da x e y de -1 a 1
+    /// Device tilt read as a joystick: axis(action) gives x and y from -1 to 1
     tilt: Tilt,
-    /// Barra de progresso na tela (vida, energia)
+    /// Progress bar on the screen (health, energy)
     bar: Bar,
-    /// Imagem na tela. Com slice, os cantos ficam do mesmo tamanho em qualquer tamanho (9 fatias). Os filhos
-    /// de tela ficam dentro dela
+    /// Image on the screen. With slice, the corners keep the same size at any size (9-slice). Screen
+    /// children stay inside it
     image: UiImage,
-    /// Painel na tela: fundo, cantos redondos e margem. Os filhos de tela ficam dentro e andam junto; por cima do
-    /// jogo, bloqueia o toque no que esta atras. set_visible mostra e esconde com os filhos
+    /// Panel on the screen: background, rounded corners and padding. Screen children stay inside and move with it; on top of the
+    /// game, it blocks touches on what is behind. set_visible shows and hides it with its children
     panel: Panel,
-    /// Lista que rola com o dedo: repete um molde para cada item de set_list, e so desenha os visiveis.
-    /// No script: set_list, list_tapped e scroll_to
+    /// List that scrolls with the finger: repeats a template for each item of set_list, and only draws the visible ones.
+    /// In scripts: set_list, list_tapped and scroll_to
     list: List,
-    /// Campo de texto na tela: tocar e digitar. No script: field_text, set_field_text e field_done
+    /// Text field on the screen: tap and type. In scripts: field_text, set_field_text and field_done
     text_field: TextField,
-    /// Abas: uma fileira de botoes que mostra uma pagina (objeto) por vez. No script: tab e set_tab
+    /// Tabs: a row of buttons that shows one page (object) at a time. In scripts: tab and set_tab
     tabs: Tabs,
 }
 
@@ -309,26 +310,26 @@ pub enum Shape { Box, Sphere, Capsule, Cylinder, Cone, Plane, Torus }
 #[serde(deny_unknown_fields)]
 pub struct Mesh {
     pub shape: Shape,
-    /// Largura, altura, profundidade em metros
+    /// Width, height, depth in meters
     #[serde(default = "v1")]
     pub size: V3,
-    /// #rrggbb ou #rrggbbaa
+    /// #rrggbb or #rrggbbaa
     #[serde(default = "white")]
     pub color: String,
     #[serde(default)]
     pub metallic: f32,
     #[serde(default = "rough")]
     pub roughness: f32,
-    /// Brilho proprio. 0 = nenhum; acima de 1 aparece com bloom
+    /// Own glow. 0 = none; above 1 it shows with bloom
     #[serde(default)]
     pub emissive: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub texture: Option<String>,
-    /// Metros por repeticao da textura: chao de 20 m com 2 repete a imagem 10 x 10 vezes. 0 = estica a imagem no objeto
+    /// Meters per texture repeat: a 20 m floor with 2 repeats the image 10 x 10 times. 0 = stretches the image over the object
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub texture_tile: f32,
-    /// Material pronto aplicado (materials/<nome>.material.json ou a biblioteca). So etiqueta: os valores estao
-    /// nos campos acima, e mexer neles depois deixa o objeto "Personalizado"
+    /// Ready-made material applied (materials/<name>.material.json or the library). Only a label: the values are
+    /// in the fields above, and changing them later marks the object "Custom"
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub material: Option<String>,
 }
@@ -338,23 +339,23 @@ fn rough() -> f32 { 0.7 }
 #[serde(deny_unknown_fields)]
 pub struct Model {
     pub path: String,
-    /// Animacao do arquivo que toca em repeticao, pelo nome (ou numero, a partir de 0)
+    /// Animation from the file that plays in a loop, by name (or number, from 0)
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "name_or_number")]
     #[schemars(with = "Option<String>")]
     pub animation: Option<String>,
-    /// 1 = normal, 2 = o dobro
+    /// 1 = normal, 2 = twice as fast
     #[serde(default = "one")]
     pub animation_speed: f32,
-    /// Outros .glb so com animacoes (Mixamo "Without Skin") que tocam neste modelo, casando os ossos pelo nome.
-    /// O arquivo e lido uma vez e dividido por todos os objetos. Nome repetido: vale o do proprio modelo
+    /// Other .glb files with animations only (Mixamo "Without Skin") that play on this model, matching bones by name.
+    /// The file is read once and shared by all objects. Repeated name: the model's own wins
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub animations_from: Vec<String>,
-    /// Conjuntos de animacao trocaveis pelo nome: cada um e um .glb so com animacoes, como em animations_from.
-    /// As animacoes do conjunto ativo valem por cima das de mesmo nome ("andar" de outro jeito). Todos sao lidos
-    /// no comeco, entao a troca e na hora, com mistura. No script: set_animation_set(id, nome)
+    /// Animation sets swappable by name: each one is a .glb with animations only, as in animations_from.
+    /// The animations of the active set override those with the same name ("andar" done another way). All are read
+    /// at the start, so the swap is instant, with blending. In scripts: set_animation_set(id, name)
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub animation_sets: BTreeMap<String, String>,
-    /// Conjunto ativo no comeco, pelo nome. Vazio = nenhum
+    /// Active set at the start, by name. Empty = none
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub animation_set: Option<String>,
 }
@@ -366,9 +367,9 @@ impl Model {
     pub fn animation_files(&self) -> impl Iterator<Item = &String> { self.animations_from.iter().chain(self.animation_sets.values()) }
 }
 
-/// IK de 2 ossos: a ponta (mao ou pe) vai ate um objeto ou pisa no chao, dobrando os dois ossos de cima dela
-/// (cotovelo e ombro, joelho e coxa) no mesmo plano em que a animacao ja dobra. Roda depois da animacao, so nos
-/// objetos com este componente. No script: set_ik(id, osso, opcoes)
+/// 2-bone IK: the tip (hand or foot) goes to an object or steps on the ground, bending the two bones above it
+/// (elbow and shoulder, knee and thigh) in the same plane the animation already bends. Runs after the animation, only on
+/// objects with this component. In scripts: set_ik(id, bone, options)
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Ik {
@@ -378,27 +379,27 @@ pub struct Ik {
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct IkChain {
-    /// Osso da ponta, pelo nome no .glb (mao ou pe). "mixamorig:RightHand" e "RightHand" valem o mesmo
+    /// Tip bone, by its name in the .glb (hand or foot). "mixamorig:RightHand" and "RightHand" are the same
     pub bone: String,
-    /// Objeto que a ponta segue. Vazio = pisa no chao embaixo dela, inclinando com a rampa (o quadril desce se
-    /// precisar)
+    /// Object the tip follows. Empty = steps on the ground under it, tilting with the slope (the hips go down if
+    /// needed)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<String>,
-    /// De 0 a 1: 0 = so a animacao, 1 = ponta no alvo
+    /// From 0 to 1: 0 = animation only, 1 = tip on the target
     #[serde(default = "one")]
     pub weight: f32,
-    /// Metros somados ao ponto do alvo, no espaco do alvo (no chao: para cima)
+    /// Meters added to the target point, in the target's space (on the ground: up)
     #[serde(default, skip_serializing_if = "is_zero")]
     pub offset: V3,
 }
-/// A posicao, o giro e a escala vem do modelo; os do objeto so valem se a parte nao existir.
+/// Position, rotation and scale come from the model; the object's own only count if the part doesn't exist.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModelPart {
-    /// id do objeto que tem o model
+    /// id of the object that has the model
     #[serde(default)]
     pub of: String,
-    /// Nome do no no arquivo .glb
+    /// Node name in the .glb file
     #[serde(default)]
     pub part: String,
 }
@@ -420,27 +421,27 @@ pub struct Sprite {
     pub height: f32,
     #[serde(default = "white")]
     pub color: String,
-    /// Espelha na horizontal. O script muda com set_flip
+    /// Mirrors horizontally. Scripts change it with set_flip
     #[serde(default)]
     pub flip_x: bool,
     #[serde(default)]
     pub flip_y: bool,
-    /// Pixels nitidos, sem borrar. Para pixel art
+    /// Sharp pixels, no blur. For pixel art
     #[serde(default)]
     pub pixel_art: bool,
-    /// Quadros lado a lado na imagem
+    /// Frames side by side in the image
     #[serde(default = "one_u")]
     pub columns: u32,
-    /// Linhas de quadros na imagem
+    /// Rows of frames in the image
     #[serde(default = "one_u")]
     pub rows: u32,
-    /// Quadros por segundo
+    /// Frames per second
     #[serde(default = "fps")]
     pub fps: f32,
-    /// Sequencias com nome, como andar e pular. Sem nenhuma, passam todos os quadros
+    /// Named sequences, such as walk and jump. With none, all frames play
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub animations: Vec<Frames>,
-    /// Qual sequencia toca no comeco. Vazio = a primeira
+    /// Which sequence plays at the start. Empty = the first one
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub animation: Option<String>,
 }
@@ -448,7 +449,7 @@ fn one_u() -> u32 { 1 }
 fn fps() -> f32 { 10.0 }
 impl Sprite { pub fn frames(&self) -> u32 { self.columns.max(1) * self.rows.max(1) } }
 
-/// Sequencia de quadros de uma imagem. Os quadros contam da esquerda para a direita e de cima para baixo, a partir de 0.
+/// Sequence of frames from an image. Frames count left to right and top to bottom, from 0.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Frames {
@@ -458,56 +459,56 @@ pub struct Frames {
 }
 impl Default for Frames { fn default() -> Self { Self { name: "andar".into(), from: 0, to: 0 } } }
 
-/// Mapa de blocos no plano XY. A posicao do objeto e o canto de cima, a esquerda; o mapa segue para a direita e para baixo.
+/// Tile map on the XY plane. The object's position is the top-left corner; the map goes right and down.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Tilemap {
-    /// Imagem com os blocos, lado a lado
+    /// Image with the tiles, side by side
     pub image: String,
-    /// Blocos lado a lado na imagem
+    /// Tiles side by side in the image
     #[serde(default = "one_u")]
     pub columns: u32,
-    /// Linhas de blocos na imagem
+    /// Rows of tiles in the image
     #[serde(default = "one_u")]
     pub rows: u32,
-    /// Lado de cada bloco no jogo, em metros
+    /// Side of each tile in the game, in meters
     #[serde(default = "one")]
     pub tile_size: f32,
-    /// Uma linha de texto por linha do mapa, de cima para baixo. Cada letra e um bloco da imagem, contado da esquerda para a
-    /// direita e de cima para baixo: . = vazio, 0 a 9 = blocos 0 a 9, a a z = 10 a 35, A a Z = 36 a 61
+    /// One line of text per map row, top to bottom. Each character is a tile from the image, counted left to
+    /// right and top to bottom: . = empty, 0 to 9 = tiles 0 to 9, a to z = 10 to 35, A to Z = 36 to 61
     #[serde(default)]
     pub map: Vec<String>,
-    /// Letras dos blocos que bloqueiam, como "012a". Sem isto, todos bloqueiam; vazio, nenhum
+    /// Characters of the tiles that block, such as "012a". Without this, all block; empty, none
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub solid_tiles: Option<String>,
     #[serde(default = "half")]
     pub friction: f32,
-    /// Pixels nitidos, sem borrar
+    /// Sharp pixels, no blur
     #[serde(default = "yes")]
     pub pixel_art: bool,
 }
 
-/// Comanda o proprio corpo: com rigidbody dynamic ele empurra e cai; kinematic ou sem corpo, segue o chao.
-/// No script: go_to(id, x, y, z), follow(id, id2) e stop(id); on_arrive() e on_no_path() avisam o resultado.
+/// Drives its own body: with a dynamic rigidbody it pushes and falls; kinematic or without a body, it follows the ground.
+/// In scripts: go_to(id, x, y, z), follow(id, id2) and stop(id); on_arrive() and on_no_path() report the result.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct NavAgent {
-    /// id de quem ele persegue desde o comeco. Sem isto, espera o script mandar
+    /// id of who it chases from the start. Without this, it waits for the script
     #[serde(skip_serializing_if = "Option::is_none")]
     pub follow: Option<String>,
-    /// Metros por segundo
+    /// Meters per second
     pub speed: f32,
-    /// Metros do centro ate o lado. So passa onde cabe
+    /// Meters from the center to the side. It only goes where it fits
     pub agent_radius: f32,
-    /// Altura livre que precisa para passar, em metros
+    /// Free height it needs to pass, in meters
     pub agent_height: f32,
-    /// Para a esta distancia do alvo, em metros
+    /// Stops at this distance from the target, in meters
     pub stop_distance: f32,
-    /// Degrau mais alto que sobe, em metros
+    /// Highest step it climbs, in meters
     pub max_climb: f32,
-    /// Rampa mais inclinada que sobe, em graus
+    /// Steepest slope it climbs, in degrees
     pub max_slope: f32,
-    /// Vira a frente para onde anda. Em jogo 2D nao gira
+    /// Turns to face where it walks. In a 2D game it doesn't turn
     pub turn: bool,
 }
 impl Default for NavAgent {
@@ -524,40 +525,40 @@ pub struct Light {
     pub kind: LightKind,
     #[serde(default = "white")]
     pub color: String,
-    /// directional: lux (10000 = dia). point e spot: lumens (100000 = forte)
+    /// directional: lux (10000 = day). point and spot: lumens (100000 = strong)
     pub intensity: f32,
     #[serde(default = "range")]
     pub range: f32,
-    /// Abertura do spot em graus
+    /// Spot opening in degrees
     #[serde(default = "angle")]
     pub angle: f32,
     #[serde(default)]
     pub shadows: bool,
-    /// So directional: ponto do mundo para onde o sol aponta. Mover o objeto muda de onde vem a luz e a sombra.
-    /// null = vale a rotacao do objeto; sem rotacao, aponta para [0, 0, 0]
+    /// Directional only: world point the sun points at. Moving the object changes where light and shadow come from.
+    /// null = the object's rotation is used; without rotation, it points at [0, 0, 0]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<V3>,
-    /// So directional: hora do dia, de 0 a 24 (6 nasce, 12 meio-dia, 18 se poe). Gira o sol e muda a cor; a
-    /// rotacao Y do objeto escolhe de onde ele nasce. null = o sol fica na rotacao do objeto
+    /// Directional only: time of day, from 0 to 24 (6 sunrise, 12 noon, 18 sunset). Turns the sun and changes its color; the
+    /// object's Y rotation picks where it rises. null = the sun keeps the object's rotation
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_of_day: Option<f32>,
-    /// Segundos para passar um dia inteiro (com time_of_day). 0 = a hora fica parada
+    /// Seconds for a whole day to pass (with time_of_day). 0 = time stands still
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub day_seconds: f32,
-    /// Luz que pisca: torch (tocha), pulse (pulsar), broken (falhando) ou siren (giroflex). Uma malha com brilho
-    /// (emissive) no mesmo objeto pisca junto
+    /// Flickering light: torch, pulse, broken or siren (police light). A glowing mesh
+    /// (emissive) on the same object flickers along
     #[serde(default, skip_serializing_if = "is_default")]
     pub flicker: Flicker,
-    /// Vezes por segundo que a luz pisca
+    /// Times per second the light flickers
     #[serde(default = "flicker_speed", skip_serializing_if = "is_flicker_speed")]
     pub flicker_speed: f32,
-    /// Quanto a luz cai ao piscar: 0 = parada, 1 = apaga de vez
+    /// How much the light drops when flickering: 0 = steady, 1 = goes fully dark
     #[serde(default = "half", skip_serializing_if = "is_half")]
     pub flicker_amount: f32,
-    /// Atraso no ciclo do piscar, de 0 a 1: no giroflex, vermelho com 0 e azul com 0,5 se revezam
+    /// Delay in the flicker cycle, from 0 to 1: for a police light, red with 0 and blue with 0.5 take turns
     #[serde(default, skip_serializing_if = "is_zero_f")]
-    pub flicker_offset: f32,    /// Luz assada nos objetos `static` (lightmap): neles a luz e a sombra difusas vem do arquivo assado e no jogo
-    /// fica so o brilho. Nos outros objetos ela continua em tempo real
+    pub flicker_offset: f32,    /// Light baked onto `static` objects (lightmap): on them the diffuse light and shadow come from the baked file, and in the game
+    /// only the shine remains. On other objects it stays real-time
     #[serde(default, skip_serializing_if = "is_false")]
     pub baked: bool,
 }
@@ -572,71 +573,71 @@ fn angle() -> f32 { 45.0 }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Camera {
-    /// Graus na vertical
+    /// Vertical degrees
     pub fov: f32,
-    /// Altura visivel em metros; liga a camera 2D (ortografica)
+    /// Visible height in meters; turns on the 2D (orthographic) camera
     #[serde(skip_serializing_if = "Option::is_none")]
     pub orthographic: Option<f32>,
-    /// id do objeto para seguir, mantendo a distancia inicial
+    /// id of the object to follow, keeping the starting distance
     #[serde(skip_serializing_if = "Option::is_none")]
     pub follow: Option<String>,
-    /// Rapidez ao seguir. Maior = mais colado
+    /// How fast it follows. Higher = closer
     pub follow_speed: f32,
 }
 impl Default for Camera {
     fn default() -> Self { Self { fov: 60.0, orthographic: None, follow: None, follow_speed: 8.0 } }
 }
 
-/// Camera de cinema. Fica no objeto que tem `camera`; com ela, `camera.follow` deixa de valer.
+/// Cinema camera. Goes on the object that has `camera`; with it, `camera.follow` no longer applies.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct CameraRig {
-    /// id do objeto que a camera segue
+    /// id of the object the camera follows
     #[serde(skip_serializing_if = "Option::is_none")]
     pub follow: Option<String>,
-    /// Distancia da camera ate o alvo, em metros. Sem isto, mantem a distancia do comeco. Com behind, conta na frente do
-    /// alvo: [0, 2.5, 7] = 7 m atras e 2,5 m acima
+    /// Distance from the camera to the target, in meters. Without this, keeps the starting distance. With behind, it counts in front of the
+    /// target: [0, 2.5, 7] = 7 m behind and 2.5 m above
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<V3>,
-    /// Fica atras do alvo e gira junto quando ele vira (camera que segue por tras)
+    /// Stays behind the target and turns with it when it turns (chase camera)
     pub behind: bool,
-    /// Com behind: segundos para a camera acompanhar a virada do alvo. Maior = mais atraso na curva
+    /// With behind: seconds for the camera to follow the target's turn. Higher = more lag in curves
     pub turn_smooth: f32,
-    /// Graus que a camera inclina na curva, como num carro de verdade. 0 = sem balanco
+    /// Degrees the camera leans in curves, like in a real car. 0 = no lean
     pub lean: f32,
-    /// Segundos para alcancar o alvo. 0 = colado, 0,3 = suave, 1 = preguicoso
+    /// Seconds to catch up with the target. 0 = locked, 0.3 = smooth, 1 = lazy
     pub smooth: f32,
-    /// Folga em metros: o alvo anda isto sem a camera mexer
+    /// Slack in meters: the target moves this much without the camera moving
     pub dead_zone: f32,
-    /// Segundos de adianto: a camera vai na frente, para onde o alvo esta indo. 0 = sem adianto
+    /// Seconds of lead: the camera goes ahead, to where the target is heading. 0 = no lead
     pub look_ahead: f32,
-    /// Canto minimo que a camera nao passa (x, y, z)
+    /// Minimum corner the camera doesn't pass (x, y, z)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub min: Option<V3>,
-    /// Canto maximo que a camera nao passa (x, y, z)
+    /// Maximum corner the camera doesn't pass (x, y, z)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max: Option<V3>,
-    /// id do objeto para onde a camera olha
+    /// id of the object the camera looks at
     #[serde(skip_serializing_if = "Option::is_none")]
     pub look_at: Option<String>,
-    /// Altura acima do centro do alvo para onde olha, em metros (a cabeca, nao o pe)
+    /// Height above the target's center to look at, in meters (the head, not the feet)
     pub look_height: f32,
-    /// Segundos para virar ate o alvo. 0 = na hora
+    /// Seconds to turn toward the target. 0 = instantly
     pub look_smooth: f32,
-    /// Segundos de fade do preto quando a cena comeca. 0 = sem fade
+    /// Seconds of fade from black when the scene starts. 0 = no fade
     pub fade_in: f32,
-    /// Nao atravessa parede: chega mais perto do alvo quando algo fica no meio e volta devagar
+    /// Doesn't go through walls: gets closer to the target when something is in between and slowly moves back
     pub collide: bool,
-    /// O jogador gira a camera em volta do alvo arrastando o dedo (ou o mouse) fora dos controles; pinca aproxima
+    /// The player turns the camera around the target by dragging a finger (or the mouse) outside the controls; pinch zooms
     pub player_orbit: bool,
-    /// Joystick (acao) que gira a camera em volta do alvo
+    /// Joystick (action) that turns the camera around the target
     #[serde(skip_serializing_if = "Option::is_none")]
     pub look_action: Option<String>,
-    /// Segundos sem mexer na camera para ela voltar sozinha para tras do alvo quando ele anda. 0 = nunca
+    /// Seconds without touching the camera before it goes back behind the target on its own when it moves. 0 = never
     pub recenter: f32,
-    /// Com desfoque (visual.depth_of_field), o foco acompanha o alvo e muda de um para outro nos cortes
+    /// With blur (visual.depth_of_field), the focus follows the target and moves from one to the other on cuts
     pub auto_focus: bool,
-    /// id do objeto em foco. Sem isto, o alvo do plano, de look_at ou de follow
+    /// id of the object in focus. Without this, the target of the shot, of look_at or of follow
     #[serde(skip_serializing_if = "Option::is_none")]
     pub focus: Option<String>,
 }
@@ -647,54 +648,54 @@ impl Default for CameraRig {
     }
 }
 
-/// Um plano de camera: tipo pronto que acompanha um alvo, ou um objeto da cena. Serve na lista `shots` do run e em
-/// `camera_shot` no script.
+/// A camera shot: a ready-made type that follows a target, or an object in the scene. Used in the `shots` list of run and in
+/// `camera_shot` in scripts.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CameraShot {
-    /// Segundos desde o comeco do run em que o plano entra (so na lista `shots`)
+    /// Seconds from the start of the run when the shot begins (only in the `shots` list)
     #[serde(default)]
     pub at: f32,
-    /// chase (atras, com atraso), side (lateral), top (de cima), low (rasante), orbit (gira em volta), fixed (parada
-    /// olhando o alvo), dolly (aproxima), crane (sobe), mount (presa ao alvo, sem atraso, no deslocamento `point`) ou
-    /// free (livre: gira com o dedo em volta de um ponto que anda pelo joystick `action`); ou o id de um objeto (ponto de vista, ou trilho com
-    /// camera_rail); ou o id da propria camera, para voltar ao normal
+    /// chase (behind, with lag), side, top, low (close to the ground), orbit (circles around), fixed (still,
+    /// looking at the target), dolly (moves closer), crane (rises), mount (attached to the target, no lag, at the `point` offset) or
+    /// free (free: turns with the finger around a point that moves with the `action` joystick); or the id of an object (viewpoint, or a rail with
+    /// camera_rail); or the camera's own id, to go back to normal
     pub camera: String,
-    /// id do objeto que o plano acompanha (tipos prontos)
+    /// id of the object the shot follows (ready-made types)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<String>,
-    /// cut = corte seco; blend = passa suave em `secs`
+    /// cut = hard cut; blend = smooth change over `secs`
     #[serde(default)]
     pub transition: Transition,
-    /// Segundos da troca suave (blend)
+    /// Seconds of the smooth change (blend)
     #[serde(default = "one")]
     pub secs: f32,
-    /// Distancia ate o alvo, em metros. Sem isto, a de cada tipo
+    /// Distance to the target, in meters. Without this, each type's own
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distance: Option<f32>,
-    /// Altura acima do alvo, em metros
+    /// Height above the target, in meters
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height: Option<f32>,
-    /// Lente: graus na vertical (menor = mais perto, como teleobjetiva)
+    /// Lens: vertical degrees (smaller = closer, like a telephoto)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fov: Option<f32>,
-    /// dolly: distancia final; crane: altura final
+    /// dolly: final distance; crane: final height
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<f32>,
-    /// dolly e crane: segundos do movimento; orbit: graus por segundo quando ninguem mexe (0 = parada)
+    /// dolly and crane: seconds of the move; orbit: degrees per second when nobody touches it (0 = still)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<f32>,
-    /// fixed: ponto do mundo onde a camera fica (sem isto, um ponto na frente do alvo); mount: deslocamento no alvo,
-    /// em metros (x, y, z; -z e a frente)
+    /// fixed: world point where the camera stays (without this, a point in front of the target); mount: offset on the target,
+    /// in meters (x, y, z; -z is forward)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub point: Option<V3>,
-    /// Inclinacao da imagem em graus (plano holandes)
+    /// Image tilt in degrees (Dutch angle)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roll: Option<f32>,
-    /// free: joystick (acao) que anda com o centro da camera pelo chao
+    /// free: joystick (action) that moves the camera center along the ground
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub action: Option<String>,
-    /// Camera lenta a partir deste plano: 1 = normal, 0.3 = lenta. Sem isto, mantem a de antes
+    /// Slow motion from this shot on: 1 = normal, 0.3 = slow. Without this, keeps the previous one
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_scale: Option<f32>,
 }
@@ -707,38 +708,38 @@ pub enum Transition { #[default] Cut, Blend }
 /// Tipos prontos de plano.
 pub const SHOT_KINDS: [&str; 10] = ["chase", "side", "top", "low", "orbit", "fixed", "dolly", "crane", "mount", "free"];
 
-/// Camera extra que desenha numa imagem na tela. So fica ligada nos quadros em que redesenha (`fps`), sem
-/// suavizacao de bordas, numa imagem pequena: fica leve.
+/// Extra camera that draws into an image on the screen. It only runs on the frames it redraws (`fps`), without
+/// edge smoothing, into a small image: it stays light.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct CameraView {
-    /// Graus na vertical
+    /// Vertical degrees
     pub fov: f32,
-    /// Altura visivel em metros; liga a camera 2D (ortografica), como num mapa visto de cima
+    /// Visible height in meters; turns on the 2D (orthographic) camera, like a map seen from above
     #[serde(skip_serializing_if = "Option::is_none")]
     pub orthographic: Option<f32>,
-    /// id do objeto que a camera acompanha. Sem isto, fica onde o objeto dela esta (filho de um carro, anda junto)
+    /// id of the object the camera follows. Without this, it stays where its object is (child of a car, moves with it)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub follow: Option<String>,
-    /// Com follow: distancia ate o alvo, em metros. [0, 100, 0] = 100 m acima
+    /// With follow: distance to the target, in meters. [0, 100, 0] = 100 m above
     pub follow_offset: V3,
-    /// Com follow: gira com o alvo (so o giro de lado, sem inclinar)
+    /// With follow: turns with the target (only the sideways turn, no tilt)
     pub follow_turn: bool,
-    /// Canto da tela
+    /// Screen corner
     pub anchor: Anchor,
-    /// Deslocamento do canto, em pontos da tela (x positivo vai para a direita: no canto direito, use negativo)
+    /// Offset from the corner, in screen points (positive x goes right: in the right corner, use negative)
     pub offset: [f32; 2],
-    /// Largura e altura na tela, em pontos
+    /// Width and height on the screen, in points
     pub size: [f32; 2],
-    /// Redondo
+    /// Round
     pub round: bool,
-    /// Espelhada de lado, como um retrovisor
+    /// Mirrored sideways, like a rear-view mirror
     pub mirror: bool,
-    /// Cor da borda. "" = sem borda
+    /// Border color. "" = no border
     pub border_color: String,
-    /// Vezes por segundo que redesenha. Menos = mais leve; 0 = todo quadro
+    /// Times per second it redraws. Fewer = lighter; 0 = every frame
     pub fps: f32,
-    /// Pixels da imagem na altura (a largura segue o formato de size)
+    /// Image pixels in height (the width follows the shape of size)
     pub resolution: u32,
 }
 impl Default for CameraView {
@@ -748,25 +749,25 @@ impl Default for CameraView {
     }
 }
 
-/// Trilho de camera. Fica num objeto qualquer (pode ser vazio); os pontos contam a partir da posicao dele,
-/// entao mover o objeto move o trilho inteiro. A camera passa por todos os pontos numa curva suave.
+/// Camera rail. Goes on any object (it can be empty); points count from its position,
+/// so moving the object moves the whole rail. The camera passes through all points on a smooth curve.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct CameraRail {
-    /// Pontos por onde a camera passa, em ordem, em metros a partir do objeto. Precisa de pelo menos 2
+    /// Points the camera passes through, in order, in meters from the object. Needs at least 2
     pub points: Vec<V3>,
-    /// Segundos do comeco ao fim
+    /// Seconds from start to end
     pub duration: f32,
-    /// Comeca sozinho quando a cena abre
+    /// Starts on its own when the scene opens
     pub autoplay: bool,
-    /// Volta ao comeco e repete ate stop_rail()
+    /// Goes back to the start and repeats until stop_rail()
     pub looped: bool,
-    /// id do objeto para onde a camera olha no passeio. Sem isto, olha para onde o trilho vai
+    /// id of the object the camera looks at during the ride. Without this, it looks where the rail goes
     #[serde(skip_serializing_if = "Option::is_none")]
     pub look_at: Option<String>,
-    /// Ritmo do passeio: linear, smooth (comeca e termina devagar) e as outras curvas
+    /// Pace of the ride: linear, smooth (starts and ends slowly) and the other curves
     pub curve: curve::Curve,
-    /// Segundos para voltar a camera normal no fim. 0 = fica parada no ultimo ponto
+    /// Seconds to go back to the normal camera at the end. 0 = stays still at the last point
     pub blend_time: f32,
 }
 impl Default for CameraRail {
@@ -794,20 +795,20 @@ pub fn catmull_rom(pts: &[V3], seg: usize) -> Vec<V3> {
     out
 }
 
-/// Rede de caminhos. Quem anda nela guarda distancia de quem vai na frente, espera a vez no cruzamento e desvia do
-/// que estiver parado no caminho.
+/// Path network. Whoever walks on it keeps distance from whoever is ahead, waits for their turn at crossings and goes around
+/// what is standing in the way.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct PathGraph {
-    /// Pontos em metros a partir do objeto, na altura do chao. O numero do ponto e a posicao dele na lista, a partir de 0
+    /// Points in meters from the object, at ground height. A point's number is its position in the list, from 0
     pub points: Vec<V3>,
-    /// Que ponto liga com qual
+    /// Which point links to which
     pub links: Vec<PathLink>,
-    /// Metros a direita da linha para quem anda numa ligacao de mao dupla (negativo = esquerda). 0 = todos na linha
+    /// Meters to the right of the line for whoever walks on a two-way link (negative = left). 0 = everyone on the line
     pub side: f32,
-    /// Metros antes do ponto em que a curva comeca; e tambem onde se espera a vez no cruzamento
+    /// Meters before the point where the curve starts; also where they wait for their turn at crossings
     pub corner: f32,
-    /// Ate quantos metros pode sair da linha para desviar de um obstaculo. 0 = so espera
+    /// How many meters it can leave the line to go around an obstacle. 0 = only waits
     pub room: f32,
 }
 impl Default for PathGraph {
@@ -816,46 +817,46 @@ impl Default for PathGraph {
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct PathLink {
-    /// Numero de um dos pontos, a partir de 0
+    /// Number of one of the points, from 0
     pub a: u32,
-    /// Numero do outro ponto
+    /// Number of the other point
     pub b: u32,
-    /// Mao unica: so se anda de a para b
+    /// One way: only from a to b
     #[serde(default, skip_serializing_if = "is_false")]
     pub one_way: bool,
-    /// Velocidade maxima neste trecho, em metros por segundo
+    /// Top speed on this stretch, in meters per second
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<f32>,
-    /// No cruzamento, quem vem da ligacao de numero maior passa primeiro. Iguais: quem chegou antes
+    /// At crossings, whoever comes from the link with the higher number goes first. Equal: whoever arrived first
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub priority: i32,
 }
 fn is_false(v: &bool) -> bool { !v }
 fn is_zero_i(v: &i32) -> bool { *v == 0 }
 
-/// Gente, veiculos ou bichos numa rede de caminhos, so em volta de quem joga.
+/// People, vehicles or animals on a path network, only around the player.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Crowd {
-    /// id do objeto com path_graph
+    /// id of the object with path_graph
     pub graph: String,
-    /// ids dos moldes, sorteados (objetos da cena com active false)
+    /// ids of the templates, picked at random (scene objects with active false)
     pub templates: Vec<String>,
-    /// Quantos ao mesmo tempo. E tambem o maximo que existe na memoria
+    /// How many at the same time. Also the most that exist in memory
     pub count: u32,
-    /// Metros: ninguem aparece mais perto que isto, para nao surgir na cara do jogador
+    /// Meters: nobody appears closer than this, so they don't pop up in the player's face
     pub near: f32,
-    /// Metros: mais longe que isto, sai dali e reaparece mais perto
+    /// Meters: farther than this, it leaves and reappears closer
     pub far: f32,
-    /// id do objeto que fica no centro. Sem isto, a camera
+    /// id of the object at the center. Without this, the camera
     #[serde(skip_serializing_if = "Option::is_none")]
     pub around: Option<String>,
-    /// Velocidade minima e maxima em metros por segundo: cada um sorteia a sua
+    /// Minimum and maximum speed in meters per second: each one picks its own
     pub speed: [f32; 2],
-    /// Animacao do molde enquanto anda
+    /// Template animation while walking
     #[serde(skip_serializing_if = "Option::is_none")]
     pub move_animation: Option<String>,
-    /// Animacao do molde enquanto espera
+    /// Template animation while waiting
     #[serde(skip_serializing_if = "Option::is_none")]
     pub idle_animation: Option<String>,
 }
@@ -881,7 +882,7 @@ pub struct Rigidbody {
     pub angular_damping: f32,
     #[serde(default)]
     pub lock_rotation: bool,
-    /// Prende o corpo no plano XY, para jogos 2D
+    /// Locks the body to the XY plane, for 2D games
     #[serde(default)]
     pub lock_2d: bool,
 }
@@ -893,69 +894,69 @@ pub enum Fit { Hull, Exact }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Collider {
-    /// Sem este campo, usa a forma e o tamanho do mesh, ou o contorno do model
+    /// Without this field, uses the shape and size of the mesh, or the outline of the model
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<Shape>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<V3>,
-    /// Como seguir o model: hull (padrao; contorno sem buracos, leve) ou exact (cada triangulo; so para o que nao e dynamic).
-    /// Personagem animado: prefira shape capsule
+    /// How to follow the model: hull (default; outline without holes, light) or exact (every triangle; only for what is not dynamic).
+    /// Animated character: prefer shape capsule
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fit: Option<Fit>,
-    /// true = detecta o contato sem bloquear (moeda, linha de chegada)
+    /// true = detects contact without blocking (coin, finish line)
     #[serde(default)]
     pub sensor: bool,
     #[serde(default = "half")]
     pub friction: f32,
-    /// 0 = nao quica, 1 = quica por completo
+    /// 0 = doesn't bounce, 1 = bounces fully
     #[serde(default)]
     pub bounce: f32,
 }
 fn half() -> f32 { 0.5 }
 
-/// Junta entre este corpo e outro. Na cena, ponha os dois ja na posicao em que ficam presos.
-/// No script: attach(id, id2) prende, detach(id) solta e set_motor(id, velocidade) move.
+/// Joint between this body and another. In the scene, put both already where they are held together.
+/// In scripts: attach(id, id2) holds, detach(id) lets go and set_motor(id, speed) moves.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Joint {
     pub kind: JointKind,
-    /// id do outro objeto, que tambem precisa de rigidbody. Sem isto, prende no mundo
+    /// id of the other object, which also needs a rigidbody. Without this, holds to the world
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
-    /// Ponto preso, em metros a partir do centro deste objeto. Numa porta, a borda da dobradica
+    /// Held point, in meters from this object's center. On a door, the hinge edge
     #[serde(default)]
     pub anchor: V3,
-    /// Ponto preso no outro objeto, a partir do centro dele. Sem isto, usa o mesmo lugar de anchor
+    /// Held point on the other object, from its center. Without this, uses the same place as anchor
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to_anchor: Option<V3>,
-    /// hinge: em volta de que eixo gira. slider: para que lado corre
+    /// hinge: which axis it turns around. slider: which way it slides
     #[serde(default = "up")]
     pub axis: V3,
-    /// Limite de baixo: graus na hinge, metros no slider
+    /// Lower limit: degrees on the hinge, meters on the slider
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min: Option<f32>,
-    /// Limite de cima: graus na hinge, metros no slider
+    /// Upper limit: degrees on the hinge, meters on the slider
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<f32>,
-    /// rope e spring: comprimento em metros. Sem isto, a distancia que eles tem na cena
+    /// rope and spring: length in meters. Without this, the distance they have in the scene
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub length: Option<f32>,
-    /// Liga o motor: graus por segundo na hinge, metros por segundo no slider. 0 = segura parado
+    /// Turns on the motor: degrees per second on the hinge, meters per second on the slider. 0 = holds still
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motor_speed: Option<f32>,
-    /// Forca maxima do motor. Sem isto, nada segura o motor
+    /// Maximum motor force. Without this, nothing holds the motor back
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub motor_force: Option<f32>,
-    /// Balancos por segundo da mola. 1 = mole, 4 = dura. Nao depende da massa
+    /// Spring swings per second. 1 = soft, 4 = stiff. Doesn't depend on mass
     #[serde(default = "spring_hz")]
     pub spring_hz: f32,
-    /// 0 = balanca para sempre, 0.3 = normal, 1 = nao balanca
+    /// 0 = swings forever, 0.3 = normal, 1 = doesn't swing
     #[serde(default = "spring_damping")]
     pub spring_damping: f32,
-    /// Quebra quando a forca passa disto, em newtons. Segurar 1 kg pede cerca de 10
+    /// Breaks when the force goes above this, in newtons. Holding 1 kg takes about 10
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub break_force: Option<f32>,
-    /// Os dois objetos batem um no outro
+    /// The two objects collide with each other
     #[serde(default)]
     pub collide: bool,
 }
@@ -963,59 +964,59 @@ fn up() -> V3 { [0.0, 1.0, 0.0] }
 fn spring_hz() -> f32 { 2.0 }
 fn spring_damping() -> f32 { 0.3 }
 
-/// fixed = colado; hinge = dobradica, gira num eixo; slider = trilho, corre num eixo; rope = corda; spring = mola; ball = engate de
-/// reboque, gira para todo lado
+/// fixed = glued; hinge = turns on one axis; slider = rail, slides on one axis; rope; spring; ball = tow
+/// hitch, turns every way
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum JointKind { Fixed, Hinge, Slider, Rope, Spring, Ball }
 
-/// Carro com suspensao. A frente e -Z. Use drive(id, acelerador, volante, freio) no script.
+/// Car with suspension. Forward is -Z. Use drive(id, throttle, steering, brake) in scripts.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Vehicle {
-    /// Rodas: objetos filhos sem colisor, na posicao em que ficam com o carro parado
+    /// Wheels: child objects without a collider, where they sit with the car standing still
     pub wheels: Vec<Wheel>,
     #[serde(default = "wheel_radius")]
     pub wheel_radius: f32,
-    /// Forca total do motor, em newtons. 8 vezes a massa = carro comum; 15 vezes = esportivo
+    /// Total motor force, in newtons. 8 times the mass = normal car; 15 times = sports car
     #[serde(default = "engine_force")]
     pub engine_force: f32,
     #[serde(default = "brake_force")]
     pub brake_force: f32,
-    /// Metros por segundo. 30 = 108 km/h
+    /// Meters per second. 30 = 108 km/h
     #[serde(default = "max_speed")]
     pub max_speed: f32,
-    /// Angulo maximo do volante, em graus
+    /// Maximum steering angle, in degrees
     #[serde(default = "max_steer")]
     pub max_steer: f32,
-    /// Aderencia dos pneus. 0.5 = gelo, 1.5 = asfalto, 3 = arcade
+    /// Tire grip. 0.5 = ice, 1.5 = asphalt, 3 = arcade
     #[serde(default = "grip")]
     pub grip: f32,
-    /// Quanto a roda sobe ao passar em um buraco, em metros
+    /// How far the wheel rises over a bump, in meters
     #[serde(default = "travel")]
     pub suspension_travel: f32,
-    /// Dureza: 1.5 = macia, 2.5 = normal, 4 = dura. Nao depende da massa
+    /// Stiffness: 1.5 = soft, 2.5 = normal, 4 = stiff. Doesn't depend on mass
     #[serde(default = "suspension_hz")]
     pub suspension_hz: f32,
-    /// 0.2 = balanca muito, 0.6 = normal, 1 = sem balanco
+    /// 0.2 = bounces a lot, 0.6 = normal, 1 = no bounce
     #[serde(default = "suspension_damping")]
     pub suspension_damping: f32,
-    /// Aderencia que sobra quando o pneu ja esta escorregando: 1 = a mesma, 0.5 = metade (a traseira segue solta)
+    /// Grip left when the tire is already sliding: 1 = the same, 0.5 = half (the rear stays loose)
     #[serde(default = "one", skip_serializing_if = "is_one_f")]
     pub slide_grip: f32,
-    /// Controle de estabilidade: graus que o veiculo pode andar de lado antes de se endireitar sozinho. 0 = desligado
+    /// Stability control: degrees the vehicle can go sideways before straightening on its own. 0 = off
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub stability: f32,
-    /// Veiculo de 2 rodas: fica em pe e inclina na curva ate este angulo, em graus (moto e bicicleta: 45). 0 = desligado
+    /// 2-wheel vehicle: stays upright and leans into curves up to this angle, in degrees (motorcycle and bicycle: 45). 0 = off
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub balance: f32,
-    /// Marchas: ate que parte da velocidade maxima vai cada uma, em ordem. Vazio = 5 marchas comuns
+    /// Gears: up to what part of top speed each one goes, in order. Empty = 5 normal gears
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gears: Vec<f32>,
-    /// Giro do motor parado e no limite, por minuto
+    /// Engine revs per minute when idle and at the limit
     #[serde(default = "rpm", skip_serializing_if = "is_rpm")]
     pub rpm: [f32; 2],
-    /// Curva do motor: pontos [giro de 0 a 1, forca de 0 a 1]. Vazio = forca igual em todo giro
+    /// Engine curve: points [revs from 0 to 1, force from 0 to 1]. Empty = same force at all revs
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub engine_curve: Vec<[f32; 2]>,
 }
@@ -1034,39 +1035,39 @@ fn suspension_damping() -> f32 { 0.6 }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Wheel {
-    /// id do objeto filho que aparece como roda
+    /// id of the child object shown as the wheel
     pub object: String,
-    /// Vira com o volante
+    /// Turns with the steering
     #[serde(default)]
     pub steer: bool,
-    /// Recebe a forca do motor
+    /// Gets the motor force
     #[serde(default)]
     pub drive: bool,
-    /// Quanto esta roda vira, em graus. Vazio = max_steer; negativo = vira para o lado contrario (eixo de tras de um caminhao)
+    /// How much this wheel turns, in degrees. Empty = max_steer; negative = turns the other way (rear axle of a truck)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steer_angle: Option<f32>,
-    /// Raio desta roda, em metros. Vazio = wheel_radius
+    /// Radius of this wheel, in meters. Empty = wheel_radius
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radius: Option<f32>,
-    /// Largura, em vezes a do modelo da roda
+    /// Width, in times the wheel model's
     #[serde(default = "one", skip_serializing_if = "is_one_f")]
     pub width: f32,
-    /// Afasta a roda do corpo, em metros
+    /// Moves the wheel away from the body, in meters
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub wheel_offset: f32,
-    /// Dureza da suspensao desta roda. Vazio = a do veiculo
+    /// Suspension stiffness of this wheel. Empty = the vehicle's
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suspension_hz: Option<f32>,
-    /// Quanto a suspensao desta roda segura o balanco. Vazio = a do veiculo
+    /// How much this wheel's suspension holds the bounce. Empty = the vehicle's
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suspension_damping: Option<f32>,
-    /// Curso da suspensao desta roda, em metros. Vazio = o do veiculo
+    /// Suspension travel of this wheel, in meters. Empty = the vehicle's
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub suspension_travel: Option<f32>,
-    /// Cambagem em graus: negativo = o topo da roda cai para dentro
+    /// Camber in degrees: negative = the top of the wheel tilts inward
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub camber: f32,
-    /// Aderencia desta roda, em vezes: 0.7 = 30% menos que as outras
+    /// Grip of this wheel, in times: 0.7 = 30% less than the others
     #[serde(default = "one", skip_serializing_if = "is_one_f")]
     pub grip: f32,
 }
@@ -1074,9 +1075,9 @@ pub struct Wheel {
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Script {
-    /// Caminho do arquivo .rhai
+    /// Path of the .rhai file
     pub path: String,
-    /// Valores lidos no script como this.params.nome
+    /// Values read in the script as this.params.name
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub params: BTreeMap<String, serde_json::Value>,
 }
@@ -1084,34 +1085,34 @@ pub struct Script {
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Audio {
-    /// .ogg ou .wav
+    /// .ogg or .wav
     pub path: String,
     #[serde(default = "one")]
     pub volume: f32,
     #[serde(default)]
     pub looped: bool,
-    /// Tom: 1 = o do arquivo, 2 = uma oitava acima e duas vezes mais rapido
+    /// Pitch: 1 = the file's, 2 = one octave up and twice as fast
     #[serde(default = "one", skip_serializing_if = "is_one_f")]
     pub pitch: f32,
-    /// Canal de volume: effects, music, voice ou um nome do jogo. No script: channel_volume(canal, volume)
+    /// Volume channel: effects, music, voice or a name from the game. In scripts: channel_volume(channel, volume)
     #[serde(default = "effects", skip_serializing_if = "is_effects")]
     pub channel: String,
-    /// Metros em que o som some. 0 = toca igual em qualquer lugar
+    /// Meters where the sound fades out. 0 = plays the same anywhere
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub far: f32,
-    /// Metros ate onde ele ainda esta no volume cheio
+    /// Meters up to which it is still at full volume
     #[serde(default = "one", skip_serializing_if = "is_one_f")]
     pub near: f32,
-    /// Curva da distancia: 1 = reta, 2 = cai rapido perto, 0.5 = segura e some no fim
+    /// Distance curve: 1 = straight, 2 = drops fast up close, 0.5 = holds and fades at the end
     #[serde(default = "one", skip_serializing_if = "is_one_f")]
     pub falloff: f32,
-    /// Quanto o som perde os agudos de longe: 0 = nada, 1 = bem abafado
+    /// How much the sound loses highs far away: 0 = nothing, 1 = very muffled
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub far_muffle: f32,
-    /// Segundos para subir do silencio no comeco
+    /// Seconds to rise from silence at the start
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub fade_in: f32,
-    /// Batidas por minuto, para sound_info contar a batida. Vazio = a etiqueta BPM do .ogg, se houver
+    /// Beats per minute, so sound_info counts the beat. Empty = the BPM tag of the .ogg, if any
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bpm: Option<f32>,
 }
@@ -1121,18 +1122,18 @@ fn is_effects(v: &String) -> bool { v == "effects" }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Trail {
-    /// Segundos ate sumir
+    /// Seconds until it fades
     pub lifetime: f32,
-    /// Largura na ponta nova, em metros
+    /// Width at the new end, in meters
     pub width: f32,
-    /// Largura na ponta velha, antes de sumir
+    /// Width at the old end, before it fades
     pub width_end: f32,
     pub color: String,
-    /// Brilho proprio. Acima de 0 aparece com bloom
+    /// Own glow. Above 0 it shows with bloom
     pub emissive: f32,
-    /// true = deitado no chao, como marca de pneu. false = virado para a camera
+    /// true = lying on the ground, like a tire mark. false = facing the camera
     pub flat: bool,
-    /// Comeca ligado. O script liga e desliga com set_trail(id, ligado)
+    /// Starts on. The script turns it on and off with set_trail(id, on)
     pub on: bool,
 }
 impl Default for Trail {
@@ -1194,10 +1195,10 @@ pub struct Text {
     pub color: String,
     #[serde(default)]
     pub anchor: Anchor,
-    /// Deslocamento em pontos (tela = 390 no lado menor). Y cresce para baixo
+    /// Offset in points (screen = 390 on the short side). Y grows downward
     #[serde(default)]
     pub offset: [f32; 2],
-    /// Estilo do projeto (styles/<nome>.style.json) ou da biblioteca. Vale mais que a cor e o tamanho escritos aqui
+    /// Project style (styles/<name>.style.json) or library style. Wins over the color and size written here
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
 }
@@ -1206,7 +1207,7 @@ fn font() -> f32 { 24.0 }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Button {
-    /// Nome lido em pressed(nome), just_pressed(nome)
+    /// Name read in pressed(name), just_pressed(name)
     pub action: String,
     #[serde(default)]
     pub label: String,
@@ -1218,13 +1219,13 @@ pub struct Button {
     pub size: [f32; 2],
     #[serde(default = "btn_color")]
     pub color: String,
-    /// Tecla equivalente no computador, por exemplo Space
+    /// Matching key on the computer, for example Space
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
-    /// Estilo do projeto (styles/<nome>.style.json) ou da biblioteca. Vale mais que a cor e o tamanho escritos aqui
+    /// Project style (styles/<name>.style.json) or library style. Wins over the color and size written here
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
-    /// Desligado: nao responde ao toque e usa a aparencia disabled do estilo. No script: set_enabled(id, ligado)
+    /// Off: doesn't respond to touch and uses the style's disabled look. In scripts: set_enabled(id, on)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub disabled: bool,
 }
@@ -1234,31 +1235,31 @@ fn btn_color() -> String { "#2f6fedcc".into() }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Joystick {
-    /// Nome lido em axis(nome). No computador responde a WASD e setas
+    /// Name read in axis(name). On the computer it responds to WASD and arrow keys
     pub action: String,
     #[serde(default)]
     pub anchor: Anchor,
     #[serde(default)]
     pub offset: [f32; 2],
-    /// Diametro
+    /// Diameter
     #[serde(default = "joy")]
     pub size: f32,
 }
 fn joy() -> f32 { 130.0 }
 
-/// Inclinacao do aparelho como um joystick, sem nada na tela: axis(action) devolve x (direita positivo) e y (frente
-/// positivo: topo do aparelho para baixo) de -1 a 1. O ponto zero e como a pessoa segura o aparelho ao comecar.
-/// O sensor so liga com este componente na cena. No computador responde a I, J, K e L; no run, a bot_axis e aos inputs de eixo
+/// Device tilt as a joystick, with nothing on the screen: axis(action) returns x (right positive) and y (forward
+/// positive: top of the device down) from -1 to 1. Zero is how the person holds the device at the start.
+/// The sensor only turns on with this component in the scene. On the computer it responds to I, J, K and L; in run, to bot_axis and axis inputs
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Tilt {
-    /// Nome lido em axis(nome)
+    /// Name read in axis(name)
     #[serde(default = "tilt_action")]
     pub action: String,
-    /// 1 = inclinar 30 graus vai ate o fim; 2 = bastam 15 graus
+    /// 1 = tilting 30 degrees goes all the way; 2 = 15 degrees is enough
     #[serde(default = "one")]
     pub sensitivity: f32,
-    /// Parte do comeco que nao conta, de 0 a 0,9: segura a mao que treme
+    /// Starting part that doesn't count, from 0 to 0.9: ignores a shaky hand
     #[serde(default = "tilt_dead")]
     pub dead_zone: f32,
 }
@@ -1269,7 +1270,7 @@ fn tilt_dead() -> f32 { 0.08 }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Bar {
-    /// 0 a 1
+    /// 0 to 1
     #[serde(default = "one")]
     pub value: f32,
     #[serde(default = "bar_color")]
@@ -1280,18 +1281,18 @@ pub struct Bar {
     pub offset: [f32; 2],
     #[serde(default = "bar_size")]
     pub size: [f32; 2],
-    /// Estilo do projeto (styles/<nome>.style.json) ou da biblioteca. Vale mais que a cor e o tamanho escritos aqui
+    /// Project style (styles/<name>.style.json) or library style. Wins over the color and size written here
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
 }
 fn bar_color() -> String { "#3ecf6b".into() }
 fn bar_size() -> [f32; 2] { [160.0, 16.0] }
 
-/// Imagem na tela (botao, moldura, icone, fundo de painel).
+/// Image on the screen (button, frame, icon, panel background).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiImage {
-    /// Arquivo .png ou .jpg do projeto
+    /// .png or .jpg file of the project
     pub path: String,
     #[serde(default)]
     pub anchor: Anchor,
@@ -1299,23 +1300,23 @@ pub struct UiImage {
     pub offset: [f32; 2],
     #[serde(default = "img_size")]
     pub size: [f32; 2],
-    /// Tinta multiplicada na imagem; o alfa deixa transparente
+    /// Tint multiplied into the image; alpha makes it transparent
     #[serde(default = "white")]
     pub color: String,
-    /// 9 fatias: [cima, direita, baixo, esquerda] em pixels da imagem. Os cantos nao esticam, as bordas esticam
-    /// num sentido so e o meio estica nos dois
+    /// 9-slice: [top, right, bottom, left] in image pixels. Corners don't stretch, edges stretch
+    /// one way only and the middle stretches both ways
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slice: Option<[f32; 4]>,
-    /// Tamanho dos cantos: pontos de tela por pixel da imagem
+    /// Corner size: screen points per image pixel
     #[serde(default = "one", skip_serializing_if = "is_one_f")]
     pub slice_scale: f32,
-    /// Estilo de styles/<nome>.style.json
+    /// Style from styles/<name>.style.json
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
 }
 fn img_size() -> [f32; 2] { [100.0, 100.0] }
 
-/// Painel: agrupa itens de tela (menu de pausa, loja, caixa de dialogo).
+/// Panel: groups screen items (pause menu, shop, dialog box).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Panel {
@@ -1327,16 +1328,16 @@ pub struct Panel {
     pub size: [f32; 2],
     #[serde(default = "panel_color")]
     pub color: String,
-    /// Raio dos cantos, em pontos
+    /// Corner radius, in points
     #[serde(default = "panel_radius")]
     pub radius: f32,
-    /// Margem interna, em pontos: os filhos contam o anchor a partir dela
+    /// Padding, in points: children count their anchor from it
     #[serde(default = "panel_radius")]
     pub padding: f32,
-    /// Toque no painel nao passa para o que esta atras (botoes, joystick, toque no jogo)
+    /// Touches on the panel don't pass to what is behind (buttons, joystick, game touches)
     #[serde(default = "yes")]
     pub block: bool,
-    /// Camada: maior fica por cima. Mesma camada: o que vem depois na cena fica por cima
+    /// Layer: higher is on top. Same layer: what comes later in the scene is on top
     #[serde(default, skip_serializing_if = "is_zero_i")]
     pub layer: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1346,12 +1347,12 @@ fn panel_size() -> [f32; 2] { [300.0, 200.0] }
 fn panel_color() -> String { "#14161ccc".into() }
 fn panel_radius() -> f32 { 12.0 }
 
-/// Lista com rolagem: cada item e uma copia do molde com os campos do item.
+/// Scrolling list: each item is a copy of the template with the item's fields.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct List {
-    /// Objeto molde (active: false) com itens de tela: panel, image, text, button. Um texto "{nome}" mostra o
-    /// campo nome do item; um path "{icone}" troca a imagem; "{index}" e o numero da linha
+    /// Template object (active: false) with screen items: panel, image, text, button. A text "{name}" shows the
+    /// item's name field; a path "{icon}" swaps the image; "{index}" is the row number
     pub item: String,
     #[serde(default)]
     pub anchor: Anchor,
@@ -1359,19 +1360,19 @@ pub struct List {
     pub offset: [f32; 2],
     #[serde(default = "list_size")]
     pub size: [f32; 2],
-    /// Tamanho de cada item, em pontos
+    /// Size of each item, in points
     #[serde(default = "list_item")]
     pub item_size: [f32; 2],
-    /// Colunas: 1 = lista, 2 a 4 = grade
+    /// Columns: 1 = list, 2 to 4 = grid
     #[serde(default = "one_u")]
     pub columns: u32,
-    /// Espaco entre itens, em pontos
+    /// Space between items, in points
     #[serde(default = "list_spacing")]
     pub spacing: f32,
-    /// Fundo da lista
+    /// List background
     #[serde(default = "clear")]
     pub color: String,
-    /// Barra fina na direita mostrando onde a lista esta (so aparece quando ha o que rolar)
+    /// Thin bar on the right showing where the list is (only shows when there is something to scroll)
     #[serde(default, skip_serializing_if = "is_false")]
     pub scrollbar: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1382,7 +1383,7 @@ fn list_item() -> [f32; 2] { [300.0, 64.0] }
 fn list_spacing() -> f32 { 8.0 }
 fn clear() -> String { "#00000000".into() }
 
-/// Campo de texto: nome do jogador, busca, codigo.
+/// Text field: player name, search, code.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TextField {
@@ -1392,13 +1393,13 @@ pub struct TextField {
     pub offset: [f32; 2],
     #[serde(default = "field_size")]
     pub size: [f32; 2],
-    /// Texto inicial
+    /// Starting text
     #[serde(default)]
     pub text: String,
-    /// Aparece apagado enquanto o campo esta vazio
+    /// Shown dimmed while the field is empty
     #[serde(default)]
     pub placeholder: String,
-    /// Maximo de letras
+    /// Maximum letters
     #[serde(default = "field_max")]
     pub max_length: u32,
     #[serde(default = "field_color")]
@@ -1409,11 +1410,11 @@ pub struct TextField {
     pub font_size: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
-    /// Teclado do celular: letras ou numeros
+    /// Phone keyboard: letters or numbers
     #[serde(default, skip_serializing_if = "Keyboard::is_text")]
     pub keyboard: Keyboard,
 }
-/// Teclado que o celular abre no campo de texto.
+/// Keyboard the phone opens in the text field.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum Keyboard { #[default] Text, Number }
@@ -1424,24 +1425,24 @@ fn field_color() -> String { "#ffffffee".into() }
 fn field_text_color() -> String { "#1b1d22".into() }
 fn field_font() -> f32 { 20.0 }
 
-/// Abas: uma fileira de botoes; cada um mostra a sua pagina e esconde as outras.
+/// Tabs: a row of buttons; each one shows its page and hides the others.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Tabs {
-    /// Texto de cada aba
+    /// Text of each tab
     #[serde(default)]
     pub labels: Vec<String>,
-    /// Objeto mostrado por cada aba, na mesma ordem
+    /// Object shown by each tab, in the same order
     #[serde(default)]
     pub pages: Vec<String>,
-    /// Aba aberta no comeco, de 0 em diante
+    /// Tab open at the start, from 0
     #[serde(default)]
     pub open: u32,
     #[serde(default)]
     pub anchor: Anchor,
     #[serde(default)]
     pub offset: [f32; 2],
-    /// Tamanho da fileira toda
+    /// Size of the whole row
     #[serde(default = "tabs_size")]
     pub size: [f32; 2],
     #[serde(default = "tabs_color")]
@@ -1462,71 +1463,71 @@ pub fn parse_color(s: &str) -> Option<[f32; 4]> {
     Some([b(0)?, b(2)?, b(4)?, if h.len() == 8 { b(6)? } else { 1.0 }])
 }
 
-/// Uma mudanca feita com o jogo rodando.
+/// A change made while the game is running.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct LiveEdit {
     pub frame: u32,
-    /// Objetos novos ou so os campos que mudam, com `id`
+    /// New objects, or only the fields that change, with `id`
     pub upsert: Vec<serde_json::Value>,
-    /// ids que saem, com tudo que esta dentro deles
+    /// ids that leave, with everything inside them
     pub remove: Vec<String>,
 }
-/// Roteiro de uma execucao automatica: entradas, capturas e verificacoes.
+/// Script of an automatic run: inputs, captures and checks.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct RunPlan {
-    /// Mudancas na cena com o jogo ja rodando, como no editor: nao reinicia nem grava em disco
+    /// Changes to the scene while the game is already running, like in the editor: doesn't restart or save to disk
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub edits: Vec<LiveEdit>,
-    /// Cena a executar. Sem isto, usa a inicial
+    /// Scene to run. Without this, uses the first scene
     pub scene: Option<String>,
-    /// Quadros a simular, a 60 por segundo
+    /// Frames to simulate, at 60 per second
     pub frames: u32,
-    /// Semente do random(): mesma semente, mesmo resultado
+    /// Seed for random(): same seed, same result
     pub seed: u64,
-    /// Data e hora de mentira para now() e today(): segundos desde 1970 (UTC) no comeco, andando com o jogo.
-    /// Para provar premio do dia, evento com data e contagem regressiva. Vazio = o relogio do computador
+    /// Fake date and time for now() and today(): seconds since 1970 (UTC) at the start, moving with the game.
+    /// To prove a daily reward, a dated event and a countdown. Empty = the computer clock
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clock: Option<i64>,
     pub inputs: Vec<InputEvent>,
-    /// Codigo Rhai de um jogador automatico, com fn on_update(dt). Enxerga o jogo com as funcoes de script
-    /// e joga com bot_axis(acao, x, y) e bot_press(acao). Melhor que inputs quando o jogo tem acaso ou alvos moveis
+    /// Rhai code of an automatic player, with fn on_update(dt). It sees the game with the script functions
+    /// and plays with bot_axis(action, x, y) and bot_press(action). Better than inputs when the game has randomness or moving targets
     pub bot: Option<String>,
-    /// Termina antes de frames quando esta expressao fica verdadeira, por exemplo get_var("state") == "win"
+    /// Ends before frames when this expression becomes true, for example get_var("state") == "win"
     pub until: Option<String>,
-    /// Quadros em que a tela e salva em PNG
+    /// Frames when the screen is saved as PNG
     pub screenshots: Vec<u32>,
-    /// Pinta de azul, nas capturas, onde cada nav_agent consegue andar
+    /// Paints in blue, in the captures, where each nav_agent can walk
     pub show_nav: bool,
-    /// Largura e altura das capturas, em pixels
+    /// Width and height of the captures, in pixels
     pub screen: [u32; 2],
-    /// ids cuja posicao entra no relatorio a cada 10 quadros
+    /// ids whose position goes into the report every 10 frames
     pub track: Vec<String>,
-    /// Quadros em que o relatorio traz o que esta na tela: cada objeto visivel com posicao no mundo, ponto e
-    /// caixa na tela, e cada texto, botao, joystick e barra com caixa e texto. Tela de 0 a 1 a partir do canto
-    /// de cima a esquerda, o mesmo sistema do toque: o centro de uma caixa ja serve para tocar nela
+    /// Frames when the report lists what is on the screen: each visible object with world position, point and
+    /// box on the screen, and each text, button, joystick and bar with box and text. Screen from 0 to 1 from the
+    /// top-left corner, the same system as touch: the center of a box is a good point to tap it
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub inspect: Vec<u32>,
-    /// Fotos de perto de um objeto ou da interface dele, recortadas da captura daquele quadro
+    /// Close-up photos of an object or its UI, cropped from that frame's capture
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub closeups: Vec<Closeup>,
-    /// Lista de planos: troca de camera em horas marcadas, com tipos prontos (chase, side, top, low, orbit, fixed,
-    /// dolly, crane), pontos de vista da cena, trilhos e camera lenta por trecho
+    /// List of shots: changes the camera at set times, with ready-made types (chase, side, top, low, orbit, fixed,
+    /// dolly, crane), scene viewpoints, rails and slow motion per stretch
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub shots: Vec<CameraShot>,
-    /// Grava um video MP4 da tela, com o som do jogo, em .forja/videos/. Para TikTok, use screen [1080, 1920]
+    /// Records an MP4 video of the screen, with the game sound, in .forja/videos/. For TikTok, use screen [1080, 1920]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub video: Option<Video>,
-    /// Grava o som da partida em audio.wav na pasta de saida (com video, ele ja vai junto)
+    /// Records the match sound to audio.wav in the output folder (with video, it already goes along)
     #[serde(default)]
     pub audio: bool,
-    /// Expressoes de script que devem ser verdadeiras no fim, por exemplo get_var("score") >= 3
+    /// Script expressions that must be true at the end, for example get_var("score") >= 3
     pub expect: Vec<String>,
-    /// Idioma do jogo nesta execucao, como "en" (arquivo idiomas/en.json). Sem isto, usa o idioma base
+    /// Game language for this run, such as "en" (file idiomas/en.json). Without this, uses the base language
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
-    /// Qualidade dos efeitos nesta execucao: low, medium ou high. Sem isto, a do aparelho
+    /// Effects quality for this run: low, medium or high. Without this, the device's
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<Quality>,
 }
@@ -1536,26 +1537,26 @@ impl Default for RunPlan {
     }
 }
 
-/// Trecho filmado de uma execucao.
+/// Filmed stretch of a run.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Video {
-    /// Primeiro quadro filmado (padrao 1)
+    /// First filmed frame (default 1)
     pub from: u32,
-    /// Ultimo quadro filmado. Sem isto, ate o fim
+    /// Last filmed frame. Without this, until the end
     #[serde(skip_serializing_if = "Option::is_none")]
     pub to: Option<u32>,
-    /// Quadros por segundo do video: 30 (padrao) ou 60
+    /// Video frames per second: 30 (default) or 60
     pub fps: u32,
-    /// Duracao em segundos a partir de `from`. Estica `frames` da execucao se precisar
+    /// Length in seconds from `from`. Stretches the run's `frames` if needed
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seconds: Option<f32>,
-    /// Formato pronto, que troca o `screen`: vertical (1080x1920, TikTok, Reels, Shorts), horizontal (1920x1080, YouTube) ou square (1080x1080)
+    /// Ready-made format that replaces `screen`: vertical (1080x1920, TikTok, Reels, Shorts), horizontal (1920x1080, YouTube) or square (1080x1080)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub format: Option<VideoFormat>,
-    /// high (padrao, para postar) ou normal (arquivo menor, mais rapido)
+    /// high (default, for posting) or normal (smaller file, faster)
     pub quality: VideoQuality,
-    /// Nome do arquivo em .forja/videos/, sem extensao. Sem isto, video-<hora>
+    /// File name in .forja/videos/, without extension. Without this, video-<time>
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 }
@@ -1587,7 +1588,7 @@ impl Video {
     }
 }
 
-/// Foto de perto de um objeto (ou do texto, botao ou barra dele) num quadro.
+/// Close-up photo of an object (or of its text, button or bar) in a frame.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Closeup { pub frame: u32, pub id: String }
@@ -1595,19 +1596,19 @@ pub struct Closeup { pub frame: u32, pub id: String }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(tag = "do", rename_all = "snake_case", deny_unknown_fields)]
 pub enum InputEvent {
-    /// Toque real na tela; x e y de 0 a 1
+    /// Real touch on the screen; x and y from 0 to 1
     Touch { frame: u32, x: f32, y: f32, #[serde(default = "tap")] frames: u32,
-        /// Arrasta ate este ponto durante o toque
+        /// Drags to this point during the touch
         #[serde(default)] to: Option<[f32; 2]> },
-    /// Segura um botao pelo nome da acao
+    /// Holds a button by the action name
     Button { frame: u32, action: String, #[serde(default = "tap")] frames: u32 },
-    /// Segura um joystick pelo nome da acao; x e y de -1 a 1, y positivo = para cima
+    /// Holds a joystick by the action name; x and y from -1 to 1, positive y = up
     Axis { frame: u32, action: String, x: f32, y: f32, frames: u32 },
-    /// Segura uma tecla do computador pelo nome: KeyW, KeyA, KeyS, KeyD, ArrowUp, ArrowLeft, Space, Enter, Escape, ShiftLeft, Digit1...
+    /// Holds a computer key by name: KeyW, KeyA, KeyS, KeyD, ArrowUp, ArrowLeft, Space, Enter, Escape, ShiftLeft, Digit1...
     Key { frame: u32, key: String, #[serde(default = "tap")] frames: u32 },
-    /// Digita no campo de texto que esta aberto (toque nele antes). "\n" confirma, como o Enter
+    /// Types into the open text field (tap it first). "\n" confirms, like Enter
     Text { frame: u32, text: String },
-    /// Roda do mouse no ponto x, y (0 a 1): dy em pontos, positivo rola a lista para baixo
+    /// Mouse wheel at point x, y (0 to 1): dy in points, positive scrolls the list down
     Scroll { frame: u32, x: f32, y: f32, dy: f32 },
 }
 fn tap() -> u32 { 3 }

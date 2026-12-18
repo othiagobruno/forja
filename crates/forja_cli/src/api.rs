@@ -34,7 +34,7 @@ pub fn guide(topic: &str) -> Res {
         "video" => json!(include_str!("video.md")),
         "mixamo" | "models" => json!(include_str!("mixamo.md")),
         // Formato dos arquivos de estilo e tema de tela (styles/), com a descricao de cada campo.
-        "styles" | "style" => json!({"style_file": schema(schemars::schema_for!(forja_core::style::Style)), "theme_file": schema(schemars::schema_for!(forja_core::style::Theme)), "doc": "styles/<nome>.style.json e styles/<nome>.theme.json; veja style_list"}),
+        "styles" | "style" => json!({"style_file": schema(schemars::schema_for!(forja_core::style::Style)), "theme_file": schema(schemars::schema_for!(forja_core::style::Theme)), "doc": "styles/<name>.style.json and styles/<name>.theme.json; see style_list"}),
         // Mesmo texto das skills do repositorio (skills/): configurar, gerar e montar o pipeline do app.
         "app" => json!(include_str!("../../../skills/forja-app/SKILL.md")),
         "build" => json!(include_str!("../../../skills/forja-build/SKILL.md")),
@@ -43,7 +43,7 @@ pub fn guide(topic: &str) -> Res {
         "jogo" | "game" => json!(include_str!("../../../skills/forja-jogo/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topico '{one}' nao existe. Use overview, script, components, object, settings, run, video, mixamo, styles, app, build, ci, jogo ou um componente: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, video, mixamo, styles, app, build, ci, game or a component: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();
@@ -58,7 +58,7 @@ pub fn guide(topic: &str) -> Res {
 
 pub fn create(root: &Path, name: &str, bundle: &str) -> Res {
     let ok = bundle.split('.').count() >= 2 && bundle.split('.').all(|p| p.starts_with(|c: char| c.is_ascii_lowercase()) && p.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()));
-    if !ok { return Err(format!("bundle_id invalido '{bundle}'. Use letras minusculas e pontos, como com.estudio.jogo")); }
+    if !ok { return Err(format!("invalid bundle_id '{bundle}'. Use lowercase letters and dots, like com.studio.game")); }
     ops::create_project(root, name, bundle)?;
     info(root)
 }
@@ -80,7 +80,7 @@ fn walk(root: &Path, d: &Path, out: &mut Vec<String>) {
 pub fn scene_get(root: &Path, scene: &str, ids: &[String]) -> Res {
     let s = ops::load_scene(root, scene)?;
     if ids.is_empty() { return Ok(ops::summary(&s)); }
-    ids.iter().map(|id| s.objects.iter().find(|o| &o.id == id).map(|o| json!(o)).ok_or_else(|| format!("objeto '{id}' nao existe"))).collect::<Result<Vec<_>, _>>().map(Value::Array)
+    ids.iter().map(|id| s.objects.iter().find(|o| &o.id == id).map(|o| json!(o)).ok_or_else(|| format!("object '{id}' does not exist"))).collect::<Result<Vec<_>, _>>().map(Value::Array)
 }
 
 /// Uma gravacao por vez: o MCP atende chamadas em paralelo e cada edicao le, muda e grava o arquivo inteiro.
@@ -146,14 +146,14 @@ fn shader_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
     Ok(match forja_core::shader::check(source) {
         Ok(h) => json!({"path": path, "ok": true, "params": h.params, "blend": h.blend}),
         Err(e) => json!({"path": path, "ok": false, "error": e.show(path), "line": e.line, "col": e.column,
-            "fix": "corrija a linha indicada; o arquivo escreve fn surface(s: Surface, p: Params) -> vec4<f32>"}),
+            "fix": "fix the line shown; the file writes fn surface(s: Surface, p: Params) -> vec4<f32>"}),
     })
 }
 pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
     let _w = writing();
     ops::load_project(root)?;
     if path.ends_with(".wgsl") { return shader_write(root, by, path, source); }
-    if !path.ends_with(".rhai") { return Err("o caminho precisa terminar em .rhai (script) ou .wgsl (shader)".into()); }
+    if !path.ends_with(".rhai") { return Err("the path must end in .rhai (script) or .wgsl (shader)".into()); }
     let p = ops::inside(root, path)?;
     let before = std::fs::read_to_string(&p).ok();
     ops::write(&p, source)?;
@@ -176,10 +176,10 @@ pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
 pub fn data_write(root: &Path, by: &str, path: &str, text: &str) -> Res {
     let _w = writing();
     ops::load_project(root)?;
-    let file = path.strip_prefix(&format!("{}/", forja_core::data::DIR)).ok_or_else(|| format!("'{path}': dados ficam em {}/, como {}/itens.json", forja_core::data::DIR, forja_core::data::DIR))?;
-    let name = file.strip_suffix(".json").ok_or("o caminho precisa terminar em .json")?;
-    if name != forja_core::data::RULES.trim_end_matches(".json") && (!forja_core::data::name_ok(name) || name.starts_with('_')) { return Err(format!("nome inválido '{name}': use letras, números, _ ou -")); }
-    if text.len() > 8 << 20 { return Err("arquivo de dados maior que 8 MB".into()); }
+    let file = path.strip_prefix(&format!("{}/", forja_core::data::DIR)).ok_or_else(|| format!("'{path}': data lives in {}/, like {}/items.json", forja_core::data::DIR, forja_core::data::DIR))?;
+    let name = file.strip_suffix(".json").ok_or("the path must end in .json")?;
+    if name != forja_core::data::RULES.trim_end_matches(".json") && (!forja_core::data::name_ok(name) || name.starts_with('_')) { return Err(format!("invalid name '{name}': use letters, digits, _ or -")); }
+    if text.len() > 8 << 20 { return Err("data file larger than 8 MB".into()); }
     let bad = if file == forja_core::data::RULES { forja_core::data::parse_rules(text).err() } else { forja_core::data::parse(file, text).err() };
     if let Some(e) = bad { return Ok(json!({"written": false, "ok": false, "issues": [e]})); }
     let p = ops::inside(root, path)?;
@@ -199,7 +199,7 @@ pub fn materials(root: &Path) -> Res {
     ops::load_project(root)?;
     let (_, errors) = material_lib::read_project(root);
     Ok(json!({"materials": material_lib::list(root), "errors": errors,
-        "how": "aplique com scene_edit: \"mesh\": {\"material\": \"brick\"} numa forma, ou \"materials\": {\"*\": \"gold\"} (ou o nome de uma parte) num modelo. Copia o preset e a textura para o projeto so na primeira vez; materials/<nome>.material.json do projeto pode ser editado e vale para o jogo."}))
+        "how": "apply with scene_edit: \"mesh\": {\"material\": \"brick\"} on a shape, or \"materials\": {\"*\": \"gold\"} (or the name of a part) on a model. Copies the preset and texture into the project only the first time; the project's materials/<name>.material.json can be edited and counts for the game."}))
 }
 
 pub fn styles(root: &Path) -> Res {
@@ -208,7 +208,7 @@ pub fn styles(root: &Path) -> Res {
     let styles: Vec<Value> = book.styles.iter().map(|(k, s)| json!({"name": k, "names": s.names, "for": s.for_items, "in_project": book.own.contains(k), "in_library": forja_core::style::library_file(k).is_some(), "style": s})).collect();
     let themes: Vec<Value> = book.themes.iter().map(|(k, t)| json!({"name": k, "names": t.names, "in_project": book.own.contains(&format!("{k}.theme")), "colors": t.colors})).collect();
     Ok(json!({"styles": styles, "themes": themes, "start_theme": book.start_theme(), "errors": errors,
-        "how": "use pelo nome no campo style de qualquer item de tela no scene_edit (\"button\": {\"action\": \"jogar\", \"style\": \"button_primary\"}); o estilo, a imagem e os temas da biblioteca vao para styles/ so na primeira vez. Estilo proprio: crie styles/<nome>.style.json (formato no guide topic styles). Cores \"$nome\" vem do tema; no script, set_theme(\"dark\"), set_style(id, nome) e set_enabled(id, ligado)."}))
+        "how": "use by name in the style field of any screen item in scene_edit (\"button\": {\"action\": \"play\", \"style\": \"button_primary\"}); the library style, image and themes go into styles/ only the first time. Your own style: create styles/<name>.style.json (format in guide topic styles). Colors \"$name\" come from the theme; in a script, set_theme(\"dark\"), set_style(id, name) and set_enabled(id, on)."}))
 }
 
 pub fn languages(root: &Path) -> Res {
@@ -260,7 +260,7 @@ pub fn check(root: &Path) -> Res {
     let mut all = serde_json::Map::new();
     let mut errors = 0;
     let scenes = ops::list_scenes(root);
-    if !scenes.contains(&p.start_scene) { return Err(format!("a cena inicial '{}' nao existe", p.start_scene)); }
+    if !scenes.contains(&p.start_scene) { return Err(format!("the start scene '{}' does not exist", p.start_scene)); }
     // Uma cena nao depende da outra: divide entre os nucleos.
     let next = std::sync::atomic::AtomicUsize::new(0);
     let done = std::sync::Mutex::new(vec![Value::Null; scenes.len()]);
@@ -287,7 +287,7 @@ pub fn check(root: &Path) -> Res {
 fn player() -> Result<PathBuf, String> {
     if let Some(p) = std::env::var_os("FORJA_PLAYER") { return Ok(p.into()); }
     let p = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("forja_player");
-    if p.is_file() { Ok(p) } else { Err(format!("falta {}. Rode: cargo build -p forja_player", p.display())) }
+    if p.is_file() { Ok(p) } else { Err(format!("{} is missing. Run: cargo build -p forja_player", p.display())) }
 }
 
 pub fn run(root: &Path, mut plan: RunPlan) -> Res {
@@ -297,18 +297,18 @@ pub fn run(root: &Path, mut plan: RunPlan) -> Res {
     let name = plan.scene.clone().unwrap_or(project.start_scene);
     let bad: Vec<_> = validate(&root, &ops::load_scene(&root, &name)?).into_iter().filter(|i| i.level == "error").collect();
     if !bad.is_empty() { return Ok(json!({"ok": false, "stage": "validate", "issues": bad})); }
-    if plan.frames == 0 || plan.frames > 36000 { return Err("frames precisa ficar entre 1 e 36000".into()); }
-    if plan.screen.iter().any(|v| !(64..=4096).contains(v)) { return Err("screen precisa ficar entre 64 e 4096".into()); }
-    if let Some(f) = plan.screenshots.iter().find(|f| **f == 0 || **f > plan.frames) { return Err(format!("captura no quadro {f}, fora de 1 a {}", plan.frames)); }
-    if let Some(f) = plan.inspect.iter().chain(plan.closeups.iter().map(|c| &c.frame)).find(|f| **f == 0 || **f > plan.frames) { return Err(format!("inspect ou closeup no quadro {f}, fora de 1 a {}", plan.frames)); }
-    if plan.inspect.len() > 20 || plan.closeups.len() > 12 { return Err("no maximo 20 quadros em inspect e 12 closeups por execucao".into()); }
+    if plan.frames == 0 || plan.frames > 36000 { return Err("frames must be between 1 and 36000".into()); }
+    if plan.screen.iter().any(|v| !(64..=4096).contains(v)) { return Err("screen must be between 64 and 4096".into()); }
+    if let Some(f) = plan.screenshots.iter().find(|f| **f == 0 || **f > plan.frames) { return Err(format!("screenshot at frame {f}, outside 1 to {}", plan.frames)); }
+    if let Some(f) = plan.inspect.iter().chain(plan.closeups.iter().map(|c| &c.frame)).find(|f| **f == 0 || **f > plan.frames) { return Err(format!("inspect or closeup at frame {f}, outside 1 to {}", plan.frames)); }
+    if plan.inspect.len() > 20 || plan.closeups.len() > 12 { return Err("at most 20 frames in inspect and 12 closeups per run".into()); }
     for (n, x) in plan.bot.iter().map(|x| ("bot", x)).chain(plan.until.iter().map(|x| ("until", x))).chain(plan.expect.iter().map(|x| ("expect", x))) {
         if let Some(e) = syntax_error(x) { return Err(format!("{n}: {e}")); }
     }
     if let Some(v) = &plan.video {
-        if v.fps != 30 && v.fps != 60 { return Err("video.fps precisa ser 30 ou 60".into()); }
-        if let Some(n) = &v.name && (n.is_empty() || n.len() > 64 || !n.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))) { return Err("video.name: use letras, numeros, _ ou -".into()); }
-        if v.frames(plan.frames).count() > 3600 { return Err("video de no maximo 1 minuto a 60 quadros por segundo ou 2 minutos a 30".into()); }
+        if v.fps != 30 && v.fps != 60 { return Err("video.fps must be 30 or 60".into()); }
+        if let Some(n) = &v.name && (n.is_empty() || n.len() > 64 || !n.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))) { return Err("video.name: use letters, digits, _ or -".into()); }
+        if v.frames(plan.frames).count() > 3600 { return Err("video of at most 1 minute at 60 frames per second, or 2 minutes at 30".into()); }
     }
     let (plan_video, plan_screen) = (plan.video.clone(), plan.screen);
     let (out, _alone) = run_dir(&root)?;
@@ -321,7 +321,7 @@ pub fn run(root: &Path, mut plan: RunPlan) -> Res {
     let start = Instant::now();
     loop {
         if child.try_wait().map_err(|e| e.to_string())?.is_some() { break; }
-        if start.elapsed() > Duration::from_secs(180) { let _ = child.kill(); let _ = child.wait(); return Err("a execucao travou e foi encerrada apos 180 s".into()); }
+        if start.elapsed() > Duration::from_secs(180) { let _ = child.kill(); let _ = child.wait(); return Err("the run got stuck and was stopped after 180 s".into()); }
         std::thread::sleep(Duration::from_millis(15));
     }
     match std::fs::read_to_string(out.join("report.json")) {
@@ -334,7 +334,7 @@ pub fn run(root: &Path, mut plan: RunPlan) -> Res {
         Err(_) => {
             let l = std::fs::read_to_string(out.join("log.txt")).unwrap_or_default();
             let tail: Vec<&str> = l.lines().rev().take(25).collect();
-            Err(format!("o jogo fechou sem relatorio:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")))
+            Err(format!("the game closed without a report:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")))
         }
     }
 }
@@ -362,7 +362,7 @@ fn film(root: &Path, out: &Path, v: &forja_core::Video, screen: [u32; 2], sounds
     let fps = v.fps;
     let dir = out.join("video");
     let n = std::fs::read_dir(&dir).map(|d| d.count()).unwrap_or(0);
-    if n == 0 { return json!({"error": "nenhum quadro foi filmado"}); }
+    if n == 0 { return json!({"error": "no frame was filmed"}); }
     let name = format!("{}.mp4", v.name.clone().unwrap_or_else(|| format!("video-{}", history::now_ms())));
     let file = root.join(".forja/videos").join(&name);
     if let Some(d) = file.parent() { let _ = std::fs::create_dir_all(d); }
@@ -397,8 +397,8 @@ fn film(root: &Path, out: &Path, v: &forja_core::Video, screen: [u32; 2], sounds
             if !missing.is_empty() { j["sounds_missing"] = json!(missing); }
             j
         }
-        Ok(o) => json!({"error": format!("o ffmpeg falhou: {}", String::from_utf8_lossy(&o.stderr).trim()), "frames_dir": dir}),
-        Err(_) => json!({"error": "ffmpeg nao encontrado; instale com `brew install ffmpeg`", "frames_dir": dir}),
+        Ok(o) => json!({"error": format!("ffmpeg failed: {}", String::from_utf8_lossy(&o.stderr).trim()), "frames_dir": dir}),
+        Err(_) => json!({"error": "ffmpeg not found; install it with `brew install ffmpeg`", "frames_dir": dir}),
     }
 }
 
@@ -419,7 +419,7 @@ fn closeups(out: &Path, rep: &mut Value) {
             part.save_with_format(&file, image::ImageFormat::Png).map_err(|e| e.to_string())?;
             Ok(file.to_string_lossy().to_string())
         });
-        match made { Ok(f) => c["file"] = json!(f), Err(e) => c["error"] = json!(format!("nao consegui recortar: {e}")) }
+        match made { Ok(f) => c["file"] = json!(f), Err(e) => c["error"] = json!(format!("could not crop: {e}")) }
         if let Some(o) = c.as_object_mut() { o.remove("from"); }
     }
 }
@@ -428,7 +428,7 @@ fn closeups(out: &Path, rep: &mut Value) {
 pub fn bench_big(keep: Option<&Path>) -> Res {
     let tmp = std::env::temp_dir().join(format!("forja-grande-{}", std::process::id()));
     let dir = keep.unwrap_or(&tmp);
-    if dir.exists() { return Err(format!("{} ja existe; escolha uma pasta nova", dir.display())); }
+    if dir.exists() { return Err(format!("{} already exists; pick a new folder", dir.display())); }
     let time = |f: &mut dyn FnMut() -> Res| -> std::result::Result<f64, String> { let t = Instant::now(); f()?; Ok((t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0) };
     let work = || -> Res {
         forja_core::bench::write_big(dir)?;
@@ -464,16 +464,16 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
     use forja_core::bench::{MEDIA_SCENES, media_model, media_sound, media_texture, media_texture_side, write_media};
     let tmp = std::env::temp_dir().join(format!("forja-midia-{}", std::process::id()));
     let dir = keep.unwrap_or(&tmp);
-    if dir.exists() { return Err(format!("{} ja existe; escolha uma pasta nova", dir.display())); }
-    if m.models == 0 || m.textures == 0 || m.sounds == 0 { return Err("models, textures e sounds precisam ser pelo menos 1".into()); }
+    if dir.exists() { return Err(format!("{} already exists; pick a new folder", dir.display())); }
+    if m.models == 0 || m.textures == 0 || m.sounds == 0 { return Err("models, textures and sounds must be at least 1".into()); }
     let ms = |t: Instant| (t.elapsed().as_secs_f64() * 10_000.0).round() / 10.0;
     let work = || -> Res {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let pick = |dir: &str, ext: &str| -> Result<Vec<PathBuf>, String> {
-            let mut v: Vec<PathBuf> = std::fs::read_dir(repo.join(dir)).map_err(|e| format!("{dir}: {e} (a prova usa os arquivos do repositorio do Forja)"))?
+            let mut v: Vec<PathBuf> = std::fs::read_dir(repo.join(dir)).map_err(|e| format!("{dir}: {e} (the proof uses the files from the Forja repository)"))?
                 .flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == ext)).collect();
             v.sort();
-            if v.is_empty() { Err(format!("nenhum .{ext} em {dir}")) } else { Ok(v) }
+            if v.is_empty() { Err(format!("no .{ext} in {dir}")) } else { Ok(v) }
         };
         let t = Instant::now();
         let models = [repo.join("testes/materiais/models/luminaria.glb"), repo.join("crates/forja_runtime/tests/dados/robo.glb")];
@@ -645,7 +645,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(c["errors"], 1, "{c:#}");
         let i = &c["data"][0];
-        assert_eq!((i["file"].as_str(), i["line"].as_u64(), i["fix"].as_str()), (Some("data/itens.json"), Some(5), Some("Você quis dizer 'raro'?")), "{c:#}");
+        assert_eq!((i["file"].as_str(), i["line"].as_u64(), i["fix"].as_str()), (Some("data/itens.json"), Some(5), Some("Did you mean 'raro'?")), "{c:#}");
         assert!(ms < 1000.0, "duas conferencias em {ms:.0} ms");
         eprintln!("catalogo de 80 itens: duas conferencias do projeto em {ms:.1} ms");
     }

@@ -90,7 +90,7 @@ fn guia() {
     assert!(overview.as_str().is_some_and(|s| s.len() > 200), "overview vazio");
     let mesh = m.ok("guide", json!({"topic": "mesh"}));
     assert!(mesh.is_object(), "esquema do componente mesh: {mesh}");
-    m.fails("guide", json!({"topic": "nao_existe"}), "nao existe");
+    m.fails("guide", json!({"topic": "nao_existe"}), "does not exist");
 }
 
 #[test]
@@ -109,16 +109,16 @@ fn projeto_fica_dentro_da_raiz() {
 
     // Fora da raiz: nada e lido nem criado.
     let fora = t.0.parent().unwrap().to_path_buf();
-    m.fails("project_info", json!({"project": fora}), "caminho invalido");
-    m.fails("project_info", json!({"project": "/Users"}), "caminho invalido");
-    m.fails("project_info", json!({"project": "../fora"}), "caminho invalido");
-    m.fails("project_info", json!({"project": "sub/../../fora"}), "caminho invalido");
+    m.fails("project_info", json!({"project": fora}), "invalid path");
+    m.fails("project_info", json!({"project": "/Users"}), "invalid path");
+    m.fails("project_info", json!({"project": "../fora"}), "invalid path");
+    m.fails("project_info", json!({"project": "sub/../../fora"}), "invalid path");
     let vizinho = t.0.parent().unwrap().join(format!("forja-mcp-vizinho-{}", std::process::id()));
-    m.fails("project_create", json!({"project": vizinho, "name": "X", "bundle_id": "com.x.y"}), "caminho invalido");
+    m.fails("project_create", json!({"project": vizinho, "name": "X", "bundle_id": "com.x.y"}), "invalid path");
     assert!(!vizinho.exists(), "project_create escreveu fora da raiz: {}", vizinho.display());
 
     m.fails("project_create", json!({"project": "outro", "name": "X", "bundle_id": "Com.X"}), "bundle_id");
-    m.fails("project_create", json!({"project": "sub/novo", "name": "X", "bundle_id": "com.x.y"}), "ja existe");
+    m.fails("project_create", json!({"project": "sub/novo", "name": "X", "bundle_id": "com.x.y"}), "already a project");
 }
 
 #[test]
@@ -165,7 +165,7 @@ fn scripts() {
     assert_eq!(r["ok"], false, "{r}");
     assert!(r["error"].as_str().is_some_and(|e| e.contains("line 2")), "o erro precisa da linha: {r}");
     m.fails("script_write", json!({"path": "scripts/a.txt", "source": ""}), ".rhai");
-    m.fails("script_write", json!({"path": "../fora.rhai", "source": ""}), "caminho invalido");
+    m.fails("script_write", json!({"path": "../fora.rhai", "source": ""}), "invalid path");
     assert!(!t.0.parent().unwrap().join("fora.rhai").exists());
 }
 
@@ -184,7 +184,7 @@ fn estilos_de_tela() {
     for f in ["styles/button_framed.style.json", "styles/images/button_frame.png", "styles/light.theme.json", "styles/dark.theme.json"] { assert!(t.0.join(f).is_file(), "nao copiou {f}"); }
     let l = m.ok("style_list", json!({}));
     assert!(l["styles"].as_array().unwrap().iter().any(|s| s["name"] == "button_framed" && s["in_project"] == true), "a copia do projeto aparece: {l}");
-    m.fails("scene_edit", json!({"scene": "main", "upsert": [{"id": "sair", "components": {"button": {"action": "sair", "style": "buton_danger"}}}]}), "quis dizer 'button_danger'");
+    m.fails("scene_edit", json!({"scene": "main", "upsert": [{"id": "sair", "components": {"button": {"action": "sair", "style": "buton_danger"}}}]}), "did you mean 'button_danger'");
     let g = m.ok("guide", json!({"topic": "styles"}));
     assert!(g["style_file"]["properties"]["pressed"].is_object(), "guide styles sem o formato: {g}");
     let v = m.ok("validate", json!({"scene": "main"}));

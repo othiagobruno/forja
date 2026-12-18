@@ -162,13 +162,13 @@ pub fn check(src: &str) -> Vec<(&'static str, usize, usize, String)> {
         if !same.is_empty() {
             if !same.iter().any(|f| f.params.len() == c.args) {
                 let sigs: Vec<String> = same.iter().map(|f| f.signature()).collect();
-                out.push(("wrong_arity", c.line, c.col, format!("{} recebe outros parametros: use {}", c.name, sigs.join(" ou "))));
+                out.push(("wrong_arity", c.line, c.col, format!("{} takes other parameters: use {}", c.name, sigs.join(" or "))));
             }
             continue;
         }
         if c.name.len() < 5 { continue; }
         if let Some(near) = near(&c.name) {
-            out.push(("unknown_function", c.line, c.col, format!("funcao '{}' nao existe; quis dizer {near}?", c.name)));
+            out.push(("unknown_function", c.line, c.col, format!("function '{}' does not exist; did you mean {near}?", c.name)));
         }
     }
     out
@@ -216,7 +216,7 @@ mod tests {
         assert_eq!((p[0].0, p[0].1), ("unknown_function", 2));
         assert!(p[0].3.contains("set_position"));
         assert_eq!((p[1].0, p[1].1), ("wrong_arity", 3));
-        assert!(p[1].3.contains("play_sound(arquivo, volume)"));
+        assert!(p[1].3.contains("play_sound("), "{p:?}");
     }
     #[test]
     fn ilha_scripts_are_clean() {

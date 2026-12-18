@@ -22,52 +22,52 @@ use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, OnceLock, mpsc};
 
-/// O que mudou.
+/// What changed.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Change {
-    /// Objetos ou configuracoes de uma cena.
+    /// Objects or settings of a scene.
     Scene {
-        /// Nome da cena, sem pasta nem extensao
+        /// Scene name, without folder or extension
         scene: String,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         upsert: Vec<Value>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         remove: Vec<String>,
-        /// Merge Patch das configuracoes da cena (gravidade, ceu, luz ambiente...)
+        /// Merge Patch of the scene settings (gravity, sky, ambient light...)
         #[serde(default, skip_serializing_if = "Option::is_none")]
         settings: Option<Value>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         order: Option<Vec<String>>,
-        /// Posicao (0 = primeiro) de objetos novos que nao entram no fim.
+        /// Position (0 = first) of new objects that don't go at the end.
         #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
         place: BTreeMap<String, usize>,
     },
-    /// Script novo ou alterado, com o texto inteiro (scripts sao pequenos).
+    /// New or changed script, with the whole text (scripts are small).
     Script { path: String, source: String },
-    /// Imagem, som ou modelo mudou no disco: quem usa recarrega (o celular baixa de novo).
+    /// Image, sound or model changed on disk: whoever uses it reloads (the phone downloads it again).
     Asset { path: String },
-    /// Arquivo apagado ou movido para a lixeira.
+    /// File deleted or moved to the trash.
     Removed { path: String },
-    /// Merge Patch do forja.json.
+    /// Merge Patch of forja.json.
     Project { patch: Value },
-    /// Conteudo de um arquivo do projeto, em base64, para quem nao le o disco do editor (o celular).
-    /// O servidor de rede troca `Asset` por isto para os clientes que pedem arquivos.
+    /// Content of a project file, in base64, for those who don't read the editor's disk (the phone).
+    /// The network server swaps `Asset` for this for clients that ask for files.
     File { path: String, data: String },
-    /// Aparelho conectado ao hub pela rede: state e connected, reconnecting ou gone (barra de status).
+    /// Device connected to the hub over the network: state is connected, reconnecting or gone (status bar).
     Peer { name: String, device: String, state: String },
-    /// Mensagem do jogo em outro aparelho para o Console do editor: level e info, warn ou error.
+    /// Message from the game on another device to the editor Console: level is info, warn or error.
     Log { level: String, text: String },
 }
 
-/// Uma mudanca com numero de ordem, hora e autor.
+/// A change with a sequence number, time and author.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 pub struct Patch {
-    /// Sobe 1 a cada patch do hub. O celular usa para saber se perdeu algum.
+    /// Goes up by 1 with each hub patch. The phone uses it to know if it missed one.
     pub seq: u64,
-    /// Milissegundos desde 1970, para medir latencia.
+    /// Milliseconds since 1970, to measure latency.
     pub at: u64,
-    /// Quem mudou: "editor", "mcp", "disco", "celular"... Quem assina ignora o proprio eco.
+    /// Who changed it: "editor", "mcp", "disco", "celular"... Subscribers ignore their own echo.
     pub by: String,
     #[serde(flatten)]
     pub change: Change,
@@ -76,7 +76,7 @@ pub struct Patch {
 impl Patch {
     /// Uma linha de JSON, sem quebra no meio: o formato da rede.
     pub fn to_line(&self) -> String { serde_json::to_string(self).unwrap() }
-    pub fn from_line(s: &str) -> Result<Self, String> { serde_json::from_str(s.trim()).map_err(|e| format!("patch invalido: {e}")) }
+    pub fn from_line(s: &str) -> Result<Self, String> { serde_json::from_str(s.trim()).map_err(|e| format!("patch is not valid: {e}")) }
     /// Ids de objetos que este patch toca (criados, alterados ou removidos).
     pub fn objects(&self) -> Vec<&str> {
         match &self.change {
