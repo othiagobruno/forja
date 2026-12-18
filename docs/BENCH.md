@@ -540,3 +540,90 @@ Assar: `forja_assar <projeto> <cena>` (ou o botão do editor), 4 núcleos, deter
 
 No Mac custa ~0,5 ms de CPU no preparo; o ganho esperado é na GPU do celular, ainda sem prova no aparelho. Pelo `FORJA_PERF`, a diferença é o preparo do render (`r_preparar` 0,92 -> 1,41 ms). Estado: pronto, opcional;
 falta prova no aparelho.
+
+## Pintar blocos 2D pela IA no MCP (F25, fase 2 item 25, 17/12/2026, Caio)
+Teste `api::tests::mcp_paints_tiles_and_editor_follows` (`cargo test -p forja_cli --bin forja mcp_paints -- --nocapture`),
+na cena neutra `testes/blocos`, perfil de teste (otimizado com depuração). Cada pedido é um `scene_edit` com `paint`:
+grava a cena e o histórico, manda a mudança pela rede local ao hub do editor aberto, e o editor aplica na cópia dele.
+O relógio pega tudo isso. 5 rodadas, mediana (faixa). Mac ocupado, com outras compilações na fila.
+
+| Pedido (mapa de 200 × 50) | tempo do pedido |
+|---|---|
+| Lote de 220 casas (`cells`; o mapa de 16 × 6 cresce para 200 × 50) | 1,48 ms (1,36–1,67) |
+| Área de 100 × 15 (`rect`) | 1,15 ms (0,95–1,21) |
+| Balde no vazio, ~8 mil casas (`fill`) | 1,25 ms (1,16–1,39) |
+| Apagar: balde de volta e 20 casas (`tile: -1`) | 1,05 ms (1,02–1,37) |
+| Desfazer cada um dos 4 (`undo`, um passo por pedido) | 0,85 a 1,16 ms |
+
+- **Meta < 100 ms cumprida com folga:** o pior pedido fica em ~1,7% da meta. O teste não tem limite de relógio. Ele
+  confere que o editor vê o mesmo mapa que o disco depois de cada pedido e de cada desfazer.
+- **LEVE, tamanho do pedido:** antes, a IA reescrevia o `map` inteiro no `upsert` (10.200 bytes para a área). Com
+  `paint` são 46 bytes.
+- **Memória do desfazer:** o histórico guarda o mapa antes e depois em cada pedido, 70 KB em 4 pedidos (~17 KB cada
+  num mapa de 200 × 50). O histórico já tem teto de 100 passos e 4 MB.
+- **Não medido:** o desenho na janela do editor (o quadro seguinte à chegada da mudança) e o celular.
+
+## Inimigos sobre terreno (peça 32, 17/12/2026, Dev Senior)
+`testes/terreno`, cenas `andar` (relevo de 400 x 400 m com paredões; 20 agentes `nav_agent` kinematic seguindo um alvo
+que anda, cada um a 108–235 m dele, com voltas de 200 a 460 m) e `andar_grande` (1 x 1 km, 40 agentes a 120–300 m).
+Release, sem janela, 5 rodadas intercaladas, mediana, carga do Mac de 10 a 13. `nav_ms` é novo no relatório do `run`:
+tempo de achar caminho e andar por passo (média e o pior).
+
+| Cena | | chegaram | sem caminho | quadro p50 | p95 | `nav_ms` médio | pior passo | instruções | memória |
+|---|---|---|---|---|---|---|---|---|---|
+| `andar` (90 s) | antes | 4 de 20 | 16 | 4,13 ms | 5,30 ms | 3,16 ms | 7,1 ms | 164 bi | 108 MB |
+| | depois | **20 de 20** | 0 | **0,77 ms** | 3,21 ms | **0,37 ms** | 4,9 ms | 62 bi | 39 MB |
+| `andar_grande` (90 s) | antes | 40 de 40 | 1 | 0,74 ms | 1,62 ms | 0,04 ms | 12,4 ms | 44,4 bi | 40 MB |
+| | depois | 40 de 40 | 0 | 0,71 ms | 1,57 ms | 0,02 ms | 1,0 ms | 42,5 bi | 40 MB |
+| 20 agentes a 60–110 m (40 s) | antes | 19 de 20 | 1 | 0,93 ms | 2,04 ms | 0,30 ms | 4,4 ms | 22,8 bi | 54 MB |
+| | depois | 20 de 20 | 0 | 0,66 ms | 1,53 ms | 0,04 ms | 4,2 ms | 18,3 bi | 39 MB |
+
+Nos 5 primeiros segundos de `andar`, quando os 20 procuram ao mesmo tempo: `nav_ms` 2,46 → 1,23 ms, pior passo
+4,96 → 2,04 ms (4 rodadas).
+
+**Na janela do editor** (suíte `andar`, `FORJA_EDITOR_SUITE=andar forja_editor testes/terreno`, release, carga ~7,
+2 rodadas antes e 3 depois, sem contar a 1ª de aquecimento):
+
+| | editor parado na cena | área de andar pronta (botão) | jogo, 5 s procurando | jogo, 20 s andando |
+|---|---|---|---|---|
+| antes | 1,8–1,9 ms | 65–67 ms | 2,0 ms (p95 3,8) | 2,0–2,1 ms (p95 4,4–4,5) |
+| depois | 1,8 ms | 62–64 ms | **1,8 ms** (p95 3,0) | **1,8 ms** (p95 3,0) |
+
+O que mudou:
+- **Relevo lido direto da grade.** Altura e inclinação saem da imagem do terreno, sem raio. Onde a encosta é suave
+  em volta do corpo, ele cabe sem teste de corpo. O teste de corpo contra o relevo também não funcionava antes:
+  a física devolvia "não sei" e o corpo passava por dentro dos paredões.
+- **Casas grandes para caminhos longos.** Uma busca com casas de 0,2 m parava em 60 mil casas (uns 50 x 50 m) e
+  dizia "sem caminho". Agora tenta primeiro com casas de até 8 m, conferindo cada trecho reto, e as casas pequenas
+  ficam para as passagens estreitas.
+- **Alvo fora de alcance.** Antes, cada agente procurava de novo a cada 1 s para sempre, gastando o passo inteiro. Agora o
+  agente olha em volta do alvo e tenta cada vez mais devagar, até 8 s. Se o alvo ou o cenário muda, tenta logo.
+- **No máximo 4 começam a procurar por passo**, e o custo conta os testes de verdade. Por isso caiu o pior passo.
+- Na área do botão, as placas acompanham a encosta.
+- **Corpo dynamic:** os 20 também chegam, mas pode sair do chão ao passar correndo por cima de um morro (até 3,6 m
+  de queda na prova), porque é física de verdade. O kinematic fica colado no chão: no máximo 0,21 m acima e 0,03 m
+  abaixo do desenho.
+
+Não medido: celular. As fotos da suíte e do `run` saíram pretas ou não foram gravadas: a tela do Mac estava dormindo.
+Agentes ainda não desviam uns dos outros.
+
+## Memória do `forja run`: 16/12 contra 17/12 (Thaís)
+Pedido do Rodrigo: o `make leve` da Yasmin deu 112 MB no `forja run` (16/12: 101 MB). Comparação de 581d500 (medida de 16/12) com 2ea4c14
+(main de 17/12), em cópias limpas (`git archive`), com o mesmo projeto (o `projects/ilha` de 16/12), rodadas intercaladas e o Mac com carga
+10 a 14. RSS = pico de RSS do `/usr/bin/time -l`, o número do `make leve`. Footprint = peak memory footprint do próprio `forja_player`, que
+roda embrulhado no `/usr/bin/time -l`.
+
+| Perfil | RSS 581d500 | RSS 2ea4c14 | Footprint do player 581d500 | Footprint do player 2ea4c14 | Código (`__TEXT` do player) |
+|---|---|---|---|---|---|
+| release (5 rodadas) | 79,2 MB (78,2 a 80,8) | 81,8 MB (81,3 a 82,4) | 41,5 MB | **22,8 MB** | 65,7 → 74,0 MB |
+| debug (4 rodadas) | 103,8 MB (102,5 a 105,2) | 106,6 MB (106,4 a 106,9) | 47,8 MB | **27,3 MB** | 93 → 104 MB |
+
+- Os +11 MB não se repetem: o RSS sobe 2,6 a 2,8 MB, e só por causa do código. O código que fica de fato na memória foi de 33 para 37 MB.
+  Isso é memória limpa, que o sistema descarta e relê do disco. O código cresceu com as funções novas somadas (rede com rustls, ring e
+  webpki-roots, misturador de som, pacotes, idiomas, regiões); nenhum commit sozinho explica.
+- A memória suja do player caiu à metade (Malloc Small 31 → 16 MB, Malloc Large 6 → 0). Gráficos não entram: o run sem fotos não usa
+  memória de placa.
+- O projeto `testes/basico` de hoje dá o mesmo que a ilha de 16/12 (106,9 MB em debug).
+- Desde então o `scripts/leve.sh` mostra as duas linhas: o RSS (meta < 150 MB) e o footprint de pico do jogo (não subir da base acima).
+  Primeira rodada em release com a linha nova: RSS 87 MB, footprint 23,3 MB.
+

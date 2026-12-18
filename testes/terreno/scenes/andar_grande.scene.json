@@ -1,0 +1,2782 @@
+{
+ "settings": {
+  "sky_color": "#9fc4e8",
+  "ambient_brightness": 180.0,
+  "horizon_color": "#d8e6f0",
+  "fog_end": 900.0
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    100,
+    203.18362401770045,
+    350.0
+   ],
+   "rotation": [
+    -42,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55.0
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -28,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "components": {
+    "terrain": {
+     "heightmap": "images/relevo.png",
+     "size": [
+      1000,
+      70,
+      1000
+     ],
+     "layers": [
+      {
+       "texture": "images/grass.png"
+      },
+      {
+       "texture": "images/stone.png"
+      },
+      {
+       "texture": "images/snow.png"
+      },
+      {
+       "texture": "images/sand.png"
+      }
+     ],
+     "texture_scale": 4.0,
+     "lod_distance": 80.0
+    }
+   }
+  },
+  {
+   "id": "alvo",
+   "position": [
+    100,
+    24.08,
+    150
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#2f6feb"
+    },
+    "script": {
+     "path": "scripts/andar_alvo.rhai"
+    }
+   }
+  },
+  {
+   "id": "juiz",
+   "components": {
+    "script": {
+     "path": "scripts/andar_juiz.rhai"
+    }
+   }
+  },
+  {
+   "id": "bloco1",
+   "position": [
+    373.62,
+    22.94,
+    418.7
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco2",
+   "position": [
+    -149.08,
+    24.38,
+    351.3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco3",
+   "position": [
+    312.3,
+    22.81,
+    0.95
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco4",
+   "position": [
+    -178.56,
+    16.03,
+    258.75
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco5",
+   "position": [
+    36.12,
+    22.23,
+    283.81
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco6",
+   "position": [
+    126.51,
+    24.87,
+    116.91
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco7",
+   "position": [
+    322.62,
+    19.95,
+    68.41
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco8",
+   "position": [
+    54.17,
+    24.35,
+    380.44
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco9",
+   "position": [
+    -93.54,
+    5.67,
+    -11.64
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco10",
+   "position": [
+    -95.85,
+    23.78,
+    156.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco11",
+   "position": [
+    204.69,
+    0.73,
+    -40.89
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco12",
+   "position": [
+    240.64,
+    22.76,
+    393.96
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco13",
+   "position": [
+    12.27,
+    29.81,
+    438.59
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco14",
+   "position": [
+    372.96,
+    21.42,
+    89.92
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco15",
+   "position": [
+    192.95,
+    10.89,
+    -0.06
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco16",
+   "position": [
+    100.5,
+    23.7,
+    348.91
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco17",
+   "position": [
+    329.71,
+    22.5,
+    389.82
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco18",
+   "position": [
+    140.62,
+    22.61,
+    402.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco19",
+   "position": [
+    91.97,
+    0.77,
+    -16.91
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco20",
+   "position": [
+    301.02,
+    22.8,
+    376.02
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco21",
+   "position": [
+    263.79,
+    22.8,
+    137.86
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco22",
+   "position": [
+    298.64,
+    22.19,
+    187.31
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco23",
+   "position": [
+    169.48,
+    27.8,
+    94.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco24",
+   "position": [
+    93.34,
+    24.11,
+    69.96
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco25",
+   "position": [
+    329.24,
+    22.24,
+    320.57
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco26",
+   "position": [
+    -194.95,
+    17.98,
+    339.04
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco27",
+   "position": [
+    -164.74,
+    14.64,
+    241.75
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco28",
+   "position": [
+    -64.03,
+    25.75,
+    375.29
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco29",
+   "position": [
+    -118.1,
+    1.24,
+    9.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco30",
+   "position": [
+    53.75,
+    21.93,
+    280.18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco31",
+   "position": [
+    17.41,
+    12.01,
+    -46.87
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco32",
+   "position": [
+    -150.26,
+    32.33,
+    422.74
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco33",
+   "position": [
+    237.65,
+    1.06,
+    -137.31
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco34",
+   "position": [
+    288.01,
+    25.75,
+    -55.73
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco35",
+   "position": [
+    214.9,
+    25.8,
+    81.34
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco36",
+   "position": [
+    -109.15,
+    17.28,
+    -128.24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco37",
+   "position": [
+    176.65,
+    22.36,
+    298.61
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco38",
+   "position": [
+    93.26,
+    14.66,
+    35.03
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco39",
+   "position": [
+    243.97,
+    22.69,
+    391.21
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco40",
+   "position": [
+    223.21,
+    23.14,
+    133.67
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco41",
+   "position": [
+    196.5,
+    20.69,
+    39.78
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco42",
+   "position": [
+    68.69,
+    24.65,
+    374.86
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco43",
+   "position": [
+    150.97,
+    29.49,
+    85.77
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco44",
+   "position": [
+    -113.7,
+    32.31,
+    425.84
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco45",
+   "position": [
+    163.65,
+    26.46,
+    101.85
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco46",
+   "position": [
+    134.77,
+    13.48,
+    -65.66
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco47",
+   "position": [
+    -179.87,
+    19.84,
+    -53.3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco48",
+   "position": [
+    181.05,
+    22.33,
+    154.96
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco49",
+   "position": [
+    396.72,
+    29.44,
+    -10.52
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco50",
+   "position": [
+    -49.53,
+    21.55,
+    204.74
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco51",
+   "position": [
+    225.7,
+    16.18,
+    3.97
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco52",
+   "position": [
+    115.71,
+    17.52,
+    -147.11
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco53",
+   "position": [
+    45.24,
+    17.62,
+    -83.3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco54",
+   "position": [
+    -55.48,
+    14.83,
+    -90.14
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco55",
+   "position": [
+    -136.87,
+    17.54,
+    -135.34
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco56",
+   "position": [
+    72.31,
+    24.29,
+    171.32
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      2
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco57",
+   "position": [
+    210.81,
+    22.78,
+    306.31
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco58",
+   "position": [
+    283.65,
+    22.46,
+    105.36
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco59",
+   "position": [
+    154.81,
+    22.82,
+    378.86
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      6,
+      8
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "bloco60",
+   "position": [
+    -91.26,
+    13.8,
+    -93.73
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      4,
+      6,
+      4
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "agente1",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -128.85,
+    17.49,
+    69.89
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente2",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    214.24,
+    23.76,
+    409.47
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente3",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -15.04,
+    25.04,
+    374.61
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente4",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -80.97,
+    34.17,
+    315.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente5",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    295.24,
+    23.38,
+    337.24
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente6",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -164.01,
+    13.52,
+    232.38
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente7",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    78.0,
+    24.96,
+    383.73
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente8",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    234.14,
+    17.15,
+    -18.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente9",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    94.27,
+    20.97,
+    -80.54
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente10",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    24.04,
+    23.2,
+    279.55
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente11",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -116.2,
+    15.3,
+    56.96
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente12",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    332.62,
+    25.56,
+    2.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente13",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -126.22,
+    17.32,
+    219.92
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente14",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -72.79,
+    14.64,
+    -86.76
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente15",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -115.12,
+    21.2,
+    74.95
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente16",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    90.52,
+    25.35,
+    369.48
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente17",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    231.73,
+    23.1,
+    286.75
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente18",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    208.13,
+    27.77,
+    86.8
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente19",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -106.16,
+    17.99,
+    207.93
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente20",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    129.14,
+    23.04,
+    267.37
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente21",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    219.52,
+    2.56,
+    -99.41
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente22",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    236.68,
+    22.55,
+    195.45
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente23",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    127.16,
+    23.74,
+    333.78
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente24",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    338.92,
+    23.23,
+    329.14
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente25",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    346.82,
+    23.28,
+    258.81
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente26",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    384.35,
+    22.6,
+    84.36
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente27",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    225.04,
+    23.73,
+    381.09
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente28",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -2.35,
+    12.56,
+    -46.48
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente29",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -27.81,
+    12.76,
+    -56.39
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente30",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -50.84,
+    30.06,
+    158.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente31",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -98.26,
+    13.09,
+    -55.49
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente32",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    258.6,
+    23.08,
+    287.35
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente33",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    80.0,
+    23.06,
+    281.32
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente34",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    285.84,
+    21.64,
+    79.95
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente35",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    242.05,
+    25.8,
+    85.71
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente36",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -47.77,
+    31.38,
+    288.75
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente37",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    227.96,
+    23.73,
+    397.18
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente38",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    235.47,
+    22.79,
+    169.71
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente39",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    -87.27,
+    32.36,
+    339.77
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  },
+  {
+   "id": "agente40",
+   "tags": [
+    "agente"
+   ],
+   "position": [
+    29.53,
+    25.46,
+    378.56
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.8,
+      1.8,
+      0.8
+     ],
+     "color": "#e5484d"
+    },
+    "collider": {
+     "friction": 0.0
+    },
+    "rigidbody": {
+     "kind": "kinematic",
+     "lock_rotation": true
+    },
+    "nav_agent": {
+     "follow": "alvo",
+     "speed": 6.0,
+     "stop_distance": 1.5
+    },
+    "script": {
+     "path": "scripts/andar_agente.rhai"
+    }
+   }
+  }
+ ]
+}
