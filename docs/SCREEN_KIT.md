@@ -77,7 +77,7 @@ stop.
 - MCP: `style_list` (styles and themes with values), `guide` topic `styles` (format) and `scene_edit` with `"style"`
   copies from the library the first time; a wrong name refuses the edit with a suggestion.
 
-## LEVE
+## LIGHTWEIGHT
 Nothing runs per frame. An item is only painted when its style, state, theme or the screen size changes (test
 `parado_nao_repinta`). Measurement (`forja run`, 600 frames, no window, debug, 3 times): basic scene before 0.73 to
 1.15 s / 101 MB, after 0.82 to 0.95 s / 101 MB; test screen without style 0.68 to 0.74 s / 95 MB, with style 0.59 to
