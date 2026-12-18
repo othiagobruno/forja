@@ -1908,3 +1908,279 @@ When the engine changes a sentence, change the English here too (test `motor::te
 | `cli.build.use_the_info_plist_key` | Use o nome da chave do Info.plist, como GADApplicationIdentifier |
 | `cli.build.is_null` | '{k}' tem null |
 | `cli.build.info_plist_has_no_null` | O Info.plist não tem null; tire o campo ou use texto, número, true/false, lista ou objeto |
+| `cli.script.inside` | dentro de {f}(): {motivo} |
+| `cli.script.does_not_take_value_s` | {name} não recebe {args} valor(es) desse tipo. Use {a} |
+| `cli.script.the_function_does_not_exist` | a função {name} não existe. Quis dizer {n}? |
+| `cli.script.the_function_does_not_exist_2` | a função {name} não existe (nem no script, nem na API da Forja) |
+| `cli.script.the_variable_does_not_exist` | a variável '{v}' não existe aqui. Crie com let {v} = ... ou guarde em this.{v} para usar em outra função |
+| `cli.script.the_field_does_not_exist` | o campo '{p}' não existe |
+| `cli.script.this_does_not_exist_here` | this não existe aqui. Para usar this dentro de outra função do script, chame com this na frente: this.minha_função() |
+| `cli.script.expected_got` | esperava {tipo}, veio {tipo_b} |
+| `cli.script.division_by_zero` | divisão por zero |
+| `cli.script.the_list_has_item_s` | a lista tem {n} item(ns) e o índice {i} está fora |
+| `cli.script.the_key_does_not_exist` | a chave {i} não existe |
+| `cli.script.the_script_took_too_long` | o script demorou demais neste quadro (loop sem fim?) e foi parado |
+| `cli.script.a_function_called_itself_too` | uma função chamou a si mesma vezes demais e foi parada |
+| `cli.script.too_big` | {what} grande demais |
+| `cli.script.the_constant_cannot_be_changed` | não dá para mudar a constante {c} |
+| `cli.script.error` | erro: {v} |
+| `cli.script.decimal_number` | número com vírgula |
+| `cli.script.true_false` | verdadeiro/falso |
+| `cli.script.nothing` | nada |
+| `cli.script.map` | mapa |
+| `cli.script.the_script_ends_too_early` | O script termina no meio: falta fechar algum '}', ')' ou ']' |
+| `cli.script.was_not_expected_here` | '{s}' não era esperado aqui |
+| `cli.script.text_without_closing_quotes_close` | Texto sem aspas de fechamento: feche com " na mesma linha |
+| `cli.script.invalid_number` | Número inválido: '{s}' |
+| `cli.script.invalid_name_use_letters_numbers` | Nome inválido: '{s}'. Use letras, números e _ |
+| `cli.script.invalid_sequence` | Sequência com \ inválida: '{s}' |
+| `cli.script.invalid_symbol` | Símbolo inválido: '{s}' |
+| `cli.script.unknown_operator` | Operador desconhecido: '{s}' |
+| `cli.script.between_the_values_passed_to` | entre os valores passados para {n}(…) |
+| `cli.script.to_close_the_call_to` | para fechar a chamada de {n}(…) |
+| `cli.script.to_open_the_function_call` | para abrir a chamada da função |
+| `cli.script.between_the_parameters_of` | entre os parâmetros de {n} |
+| `cli.script.to_close_the_parameters_of` | para fechar os parâmetros de {n} |
+| `cli.script.at_the_end_of_this` | no fim desta instrução |
+| `cli.script.to_open_the_block` | para abrir o bloco |
+| `cli.script.to_close_the_block` | para fechar o bloco |
+| `cli.script.between_the_list_items` | entre os itens da lista |
+| `cli.script.to_close_the_list` | para fechar a lista |
+| `cli.script.between_the_map_fields` | entre os campos do mapa |
+| `cli.script.to_close_the_map` | para fechar o mapa |
+| `cli.script.to_close_the` | para fechar o '(' |
+| `cli.script.to_close_the_2` | para fechar o '[' |
+| `cli.script.missing` | Falta '{t}' {motivo} |
+| `cli.script.a_symbol_is_missing_here` | Falta um símbolo aqui |
+| `cli.script.an_expression_is_missing_here` | Falta uma expressão ({s}) aqui |
+| `cli.script.the_variable_name_is_missing` | Falta o nome da variável |
+| `cli.script.the_field_name_is_missing` | Falta o nome do campo depois do '.' |
+| `cli.script.reserved_word_in_the_language` | Palavra reservada da linguagem: '{s}'. Escolha outro nome |
+| `cli.script.this_name_cannot_be_used` | Este nome não pode ser usado em variável: '{s}' |
+| `cli.script.repeated_variable` | Variável repetida: '{s}' |
+| `cli.script.repeated_field_in_the_map` | Campo repetido no mapa: '{s}' |
+| `cli.script.the_function_with_parameter_s` | A função {s} com {n} parâmetro(s) já existe neste script |
+| `cli.script.the_function_name_is_missing` | Falta o nome da função depois de 'fn' |
+| `cli.script.parameter_is_repeated_in` | Parâmetro '{a}' repetido em {s} |
+| `cli.script.fn_functions_go_outside_other` | Funções 'fn' ficam fora de outras funções e blocos |
+| `cli.script.the_constant_cannot_be_changed_2` | Não dá para mudar a constante {s} |
+| `cli.script.a_value_cannot_be_stored` | Não dá para guardar um valor aqui: o lado esquerdo do '=' precisa ser uma variável ou campo |
+| `cli.script.break_only_works_inside_a` | 'break' só funciona dentro de um loop |
+| `cli.script.expression_too_complex_split_it` | Expressão complicada demais: quebre em partes menores |
+| `cli.script.expected_got_2` | Esperava {r}, veio {a} |
+| `cli.script.takes_other_parameters_use` | {a} recebe outros parâmetros: use {b} |
+| `cli.script.function_does_not_exist_did` | função '{a}' não existe; quis dizer {near}? |
+| `cli.jogo.animation_sets_only_work_on` | conjuntos de animação só valem em model |
+| `cli.jogo.animation_set_doesn_t_exist` | o conjunto de animação "{name}" não existe. {a} |
+| `cli.jogo.put_the_files_in_animation` | Ponha os arquivos em animation_sets. |
+| `cli.jogo.the_file_has_no_animations` | O arquivo não tem animações. |
+| `cli.jogo.animation_doesn_t_exist_in` | {id}: a animação "{name}" não existe em {file}. {motivo} |
+| `cli.jogo.the_object_has_no_model` | o objeto não tem model |
+| `cli.jogo.language_the_game_has_no` | language: o jogo não tem idiomas/{l}.json |
+| `cli.jogo.inputs_key_doesn_t_exist` | inputs: tecla '{key}' não existe (use KeyW, ArrowUp, Space...) |
+| `cli.jogo.time_is_up_the_run` | tempo esgotado: a execução passou de 120 segundos |
+| `cli.jogo.isn_t_on_the_screen` | '{a}' não aparece na tela neste quadro |
+| `cli.jogo.capture_wasn_t_saved` | captura não foi gravada: {motivo} |
+| `cli.jogo.no_scene_is_loaded` | nenhuma cena carregada |
+| `cli.jogo.the_scene_has_nothing_to` | a cena não tem o que assar: marque objetos como static e uma luz com baked |
+| `cli.jogo.mesh_didn_t_load` | malha não carregou |
+| `cli.jogo.mesh_has_no_uv` | malha sem UV |
+| `cli.jogo.model_has_no_second_uv` | modelo sem segundo UV (TEXCOORD_1): fica com luz em tempo real |
+| `cli.jogo.only_a_shape_or_a` | só forma ou modelo recebem luz assada |
+| `cli.jogo.the_scene_didn_t_open` | a cena não abriu (veja os erros com forja run) |
+| `cli.jogo.the_game_has_no_data` | o jogo não tem data/{name}.json (a pasta data/ está vazia ou não existe) |
+| `cli.jogo.the_game_has_no_data_2` | o jogo não tem data/{name}.json; tem: {a} |
+| `cli.jogo.invalid_date_month_from_1` | data inválida {y}-{mo}-{d} {h}:{mi}:{s}: mês de 1 a 12, dia de 1 a 31, hora de 0 a 23, minuto e segundo de 0 a 59 |
+| `cli.jogo.has_a_goal` | tem destino |
+| `cli.jogo.couldn_t_build_the_collider` | não deu para criar o collider de '{path}'; use collider.shape e collider.size |
+| `cli.jogo.part_of_has_no_mesh` | a parte '{name}' de '{path}' não tem malha para virar collider; use collider.shape e collider.size |
+| `cli.jogo.the_object_has_no_ik` | o objeto não tem o componente ik |
+| `cli.jogo.the_ik_has_no_chain` | o ik não tem corrente com a ponta "{bone}". Use: {a}. |
+| `cli.jogo.scene` | cena '{name}': {erro} |
+| `cli.jogo.file_didn_t_load` | arquivo '{p}' não carregou |
+| `cli.jogo.fixed_list` | lista fixa |
+| `cli.jogo.invalid_baked_light_image` | imagem de luz assada inválida |
+| `cli.jogo.baked_light_image_is_cut` | imagem de luz assada cortada ({w}x{h}) |
+| `cli.jogo.shape_has_no_second_uv` | forma sem segundo UV (use caixa, plano, esfera ou modelo com TEXCOORD_1) |
+| `cli.jogo.lod_the_bevy_depth_shader` | versões leves: o shader de profundidade da Bevy mudou; a troca pode abrir buracos na qualidade alta |
+| `cli.jogo.the_scene_has_no_camera` | a cena não tem câmera |
+| `cli.jogo.the_material_needs_a_map` | o material precisa de um mapa, como #{color} |
+| `cli.jogo.invalid_material` | material inválido: {erro} |
+| `cli.jogo.invalid_color_use_rrggbb` | cor inválida '{c}'; use #rrggbb |
+| `cli.jogo.only_with_land` | só com land |
+| `cli.jogo.address_must_start_with` | endereço '{url}' precisa começar com {a} |
+| `cli.jogo.there_are_already_requests_waiting` | já há {max_http} pedidos esperando resposta; espere o on_http de algum |
+| `cli.jogo.couldn_t_start_the_request` | não deu para começar o pedido: {erro} |
+| `cli.jogo.there_are_already_open_connections` | já há {max_ws} conexões abertas; feche uma com ws_close |
+| `cli.jogo.couldn_t_open_the_connection` | não deu para abrir a conexão: {erro} |
+| `cli.jogo.connection_doesn_t_exist_it` | conexão {id} não existe (já fechou ou nunca abriu) |
+| `cli.jogo.ws_send_needs_text_a` | ws_send precisa de texto, mapa, lista ou blob |
+| `cli.jogo.connection_is_already_closed` | conexão {id} já fechou |
+| `cli.jogo.the_server_took_too_long` | o servidor demorou demais para responder |
+| `cli.jogo.address_not_found_no_internet` | endereço não encontrado (sem internet ou nome errado) |
+| `cli.jogo.the_server_refused_the_connection` | o servidor recusou a conexão (está desligado?) |
+| `cli.jogo.answer_too_big_limit_is` | resposta grande demais (limite de 4 MB) |
+| `cli.jogo.couldn_t_talk_to_the` | não deu para falar com o servidor |
+| `cli.jogo.at_least_one_point` | ao menos um ponto |
+| `cli.jogo.the_model_s_object_doesn` | o objeto do modelo não existe |
+| `cli.jogo.has_no_model` | '{a}' não tem model |
+| `cli.jogo.model_is_still_loading` | o modelo '{path}' ainda está carregando |
+| `cli.jogo.the_model_of_has_no` | o modelo de '{a}' não tem a parte '{name}'; tem: {b} |
+| `cli.jogo.was_just_added` | acabou de entrar |
+| `cli.jogo.set_part_the_model_of` | set_part: o modelo de '{a}' não tem a parte '{b}'; tem: {c} |
+| `cli.jogo.regions_the_files_didn_t` | regiões: os arquivos não chegaram em {max} quadros; o jogo seguiu sem esperar |
+| `cli.jogo.not_a_glb_file` | não é um arquivo .glb |
+| `cli.jogo.glb_file_is_cut_short` | arquivo .glb cortado |
+| `cli.jogo.the_glb_has_no_index` | o .glb não tem índice |
+| `cli.jogo.accessor_without_count` | accessor sem count |
+| `cli.jogo.accessor_not_supported` | accessor {t} não suportado |
+| `cli.jogo.type_not_supported` | tipo {ct} não suportado |
+| `cli.jogo.accessor_without_data_sparse_is` | accessor sem dados (esparso não é suportado) |
+| `cli.jogo.only_the_first_buffer_of` | só o primeiro buffer do .glb é lido |
+| `cli.jogo.animation_data_outside_the_file` | dados da animação fora do arquivo |
+| `cli.jogo.the_file_has_no_animations_2` | o arquivo não tem animações |
+| `cli.jogo.no_bone_of_the_file` | nenhum osso do arquivo existe no modelo (esqueletos diferentes) |
+| `cli.jogo.sampler_without_times` | sampler sem tempo |
+| `cli.jogo.sampler_without_values` | sampler sem valores |
+| `cli.jogo.only_of_bones_exist_in` | {from}: só {a} de {b} ossos existem em {model} |
+| `cli.jogo.director_target_doesn_t_exist` | diretor: o alvo '{a}' não existe |
+| `cli.jogo.director_shot_type_doesn_t` | diretor: tipo de plano '{k}' não existe; use {a} |
+| `cli.jogo.has_no_camera_rail` | '{id}' não tem camera_rail |
+| `cli.jogo.the_rail_of_has_no` | o trilho de '{id}' não tem pontos |
+| `cli.jogo.ensure_just_turned_it_on` | ensure acabou de ligar |
+| `cli.jogo.shot_is_not_a_type` | plano: '{a}' não é um tipo ({b}) nem um objeto da cena |
+| `cli.jogo.shot_the_target_is_missing` | plano {a}: falta o alvo (target) |
+| `cli.jogo.shot_target_doesn_t_exist` | plano {a}: o alvo '{t}' não existe |
+| `cli.jogo.screenshot_couldn_t_create` | screenshot: não deu para criar {a}: {erro} |
+| `cli.jogo.doesn_t_exist_use` | {what} '{v}' não existe; use {a} |
+| `cli.jogo.test_player` | Jogador de teste |
+| `cli.jogo.sound_doesn_t_exist` | som '{path}' não existe |
+| `cli.jogo.sound_didn_t_open_use` | som '{path}' não abriu ({erro}); use .ogg (Vorbis) ou .wav |
+| `cli.jogo.sound_is_empty` | som '{path}' está vazio |
+| `cli.jogo.the_pack_styles_are_still` | os estilos do pacote ainda estão chegando |
+| `cli.jogo.set_theme_theme_doesn_t` | set_theme: o tema '{name}' não existe; quis dizer '{c}'? |
+| `cli.jogo.set_theme_theme_doesn_t_2` | set_theme: o tema '{name}' não existe; use {a} |
+| `cli.jogo.style_doesn_t_exist_did` | o estilo '{name}' não existe; quis dizer '{c}'? |
+| `cli.jogo.style_isn_t_in_styles` | o estilo '{name}' não existe em styles/ nem na biblioteca |
+| `cli.jogo.style_image_isn_t_in` | estilo: a imagem '{path}' não existe no projeto |
+| `cli.jogo.heightmap_image_didn_t_load` | '{id}': a imagem de relevo '{a}' não carregou |
+| `cli.jogo.heightmap_image_is_empty_or` | '{id}': a imagem de relevo '{a}' está vazia ou num formato que o terreno não lê |
+| `cli.jogo.timeline_clips_asks_for_but` | {a}: timeline.clips pede '{name}', mas o objeto não tem model nem sprite |
+| `cli.jogo.can_t_animate` | {a}: não dá para animar '{b}' ({c}) |
+| `cli.jogo.was_just_read` | acabou de ler |
+| `cli.jogo.needs_light` | precisa de light |
+| `cli.jogo.needs_mesh_sprite_text_or` | precisa de mesh, sprite, text ou light |
+| `cli.jogo.invalid_value` | valor inválido |
+| `cli.jogo.file_doesn_t_exist` | arquivo '{path}' não existe |
+| `cli.jogo.file_didn_t_load_2` | arquivo '{path}' não carregou{a} |
+| `cli.jogo.shader_parameter_image_doesn_t` | {id}: shader {a}: parâmetro '{b}': imagem '{f}' não existe |
+| `cli.jogo.the_object_has_no_shader` | o objeto não tem shader |
+| `cli.jogo.shader_has_an_error_see` | o shader {a} está com erro; veja o Console |
+| `cli.jogo.shader_has_no_parameter_it` | o shader {a} não tem o parâmetro '{name}' (tem: {b}) |
+| `cli.jogo.parameter_image_doesn_t_exist` | parâmetro '{name}': imagem '{f}' não existe |
+| `cli.jogo.parameter` | parâmetro '{name}': {erro} |
+| `cli.jogo.object_doesn_t_exist` | objeto '{id}' não existe |
+| `cli.jogo.is_not_an_object_with` | '{id}' não é um objeto com path_graph |
+| `cli.jogo.speed_must_be_above_zero` | a velocidade precisa ser maior que zero; para parar, use stop(id) |
+| `cli.jogo.has_no_tilemap` | '{id}' não tem tilemap |
+| `cli.jogo.has_no_model_or_sprite` | '{id}' não tem model nem sprite para animar |
+| `cli.jogo.the_network_only_works_inside` | a rede só funciona dentro de um script |
+| `cli.jogo.after_and_every_only_work` | after e every só funcionam dentro de um script |
+| `cli.jogo.this_script_has_no_function` | este script não tem a função '{f}' sem parametros |
+| `cli.jogo.more_than_100_calls_scheduled` | mais de 100 chamadas marcadas no mesmo objeto; after dentro de on_update marca uma nova a cada passo |
+| `cli.jogo.the_game_has_no_language` | o jogo não tem o idioma '{code}'; tem: {a}. Crie idiomas/{code}.json |
+| `cli.jogo.was_just_created_use_split` | '{id}' acabou de ser criado: use split_part no próximo passo |
+| `cli.jogo.part_of_is_already_the` | a parte '{part}' de '{id}' já é o objeto '{name}' |
+| `cli.jogo.expected_the_number_play_sound` | esperava o número que play_sound devolve ou o id de um objeto com áudio, recebi {v} |
+| `cli.jogo.the_http_post_body_must` | o corpo do http_post precisa ser texto, mapa ou lista, recebi {a} |
+| `cli.jogo.ws_send_needs_text_a_2` | ws_send precisa de texto, mapa, lista ou blob, recebi {a} |
+| `cli.jogo.expected_a_number_got` | esperava um número, recebi {t} |
+| `cli.jogo.invalid_number_infinite_or_nan` | número inválido (infinito ou NaN) |
+| `cli.jogo.expected_a_point_x_y` | esperava um ponto [x, y, z] ou position(id), recebi {v} |
+| `cli.jogo.the_network_has_points_0` | a rede tem os pontos 0 a {a}, recebi {i} |
+| `cli.jogo.the_path_needs_at_least` | o caminho precisa de pelo menos 2 pontos: [[0, 0, 0], [0, 0, -40]] |
+| `cli.jogo.path_with_more_than_500` | caminho com mais de 500 pontos |
+| `cli.jogo.particle_effect_isn_t_in` | efeito de partículas '{n}' não existe em particles/ nem na biblioteca; use {a} |
+| `cli.jogo.curve_doesn_t_exist_use` | curva '{name}' não existe; use {a} |
+| `cli.jogo.field_doesn_t_exist_use` | campo '{name}' não existe; use {a} |
+| `cli.jogo.yoyo_is_true_or_false` | yoyo é true ou false |
+| `cli.jogo.option_doesn_t_exist_use` | opção '{k}' não existe; use curve, delay, repeat, yoyo é name |
+| `cli.jogo.sequence_takes_up_to_200` | sequence aceita até 200 passos |
+| `cli.jogo.is_true_or_false` | {k} é true ou false |
+| `cli.jogo.option_doesn_t_exist_use_2` | opção '{k}' não existe; use secs, volume, pitch, looped, start, bpm, channel e muffle |
+| `cli.jogo.option_doesn_t_exist_use_3` | opção '{k}' não existe; use volume, pitch, looped, channel, secs, start, bpm, muffle, at, near, far, falloff e far_muffle |
+| `cli.jogo.is_not_a_car_it` | '{a}' não é um carro: falta o vehicle com rodas |
+| `cli.jogo.has_no_wheel_use_all` | '{id}' não tem a roda '{which}'; use todas, frente, trás, esquerda, direita ou o id dela |
+| `cli.jogo.drive_is_true_or_false` | drive é true ou false |
+| `cli.jogo.steer_is_true_or_false` | steer é true ou false |
+| `cli.jogo.option_doesn_t_exist_use_4` | opção '{k}' não existe; use radius, width, camber, offset, pressure, grip, brake, suspension_hz, suspension_damping, suspension_travel, steer_angle, drive, steer é model |
+| `cli.jogo.wheels_change_with_set_wheel` | as rodas mudam com set_wheel(id, roda, opções) |
+| `cli.jogo.visible_is_true_or_false` | visible é true ou false |
+| `cli.jogo.option_doesn_t_exist_use_5` | opção '{k}' não existe; use rotation, position, scale, visible é secs |
+| `cli.jogo.set_model_expects_a_glb` | set_model espera um .glb do projeto, recebi '{path}' |
+| `cli.jogo.has_no_link_from_to` | '{net}' não tem ligação de {a} para {b} |
+| `cli.jogo.the_joint_needs_two_different` | a junta precisa de dois objetos diferentes; "" prende no mundo |
+| `cli.jogo.has_no_rigidbody_the_joint` | '{x}' não tem rigidbody: a junta precisa dele nos dois lados |
+| `cli.jogo.came_from_a_map` | veio de um mapa |
+| `cli.jogo.every_needs_a_time_above` | every precisa de um tempo maior que zero |
+| `cli.jogo.has_no_color_needs_mesh` | '{id}' não tem cor (precisa de mesh, sprite, text ou light) |
+| `cli.jogo.has_no_light` | '{id}' não tem light |
+| `cli.jogo.has_no_timeline` | '{id}' não tem timeline |
+| `cli.jogo.camera_zoom_needs_a_value` | camera_zoom precisa de um valor maior que zero: 1 = normal, 2 = aproxima o dobro |
+| `cli.jogo.invalid_color_use_rrggbb_3` | cor inválida '{c}', use #rrggbb |
+| `cli.jogo.shot_type_doesn_t_exist` | tipo de plano '{a}' não existe; use {b} |
+| `cli.jogo.shake_doesn_t_exist_use` | tremida '{name}' não existe; use {a} |
+| `cli.jogo.set_time_scale_needs_0` | set_time_scale precisa de 0 ou mais: 1 = normal, 0,3 = câmera lenta, 0 = pausa do mundo |
+| `cli.jogo.style_doesn_t_exist_use` | estilo '{name}' não existe; use dia, por_do_sol, noite, retro ou neutro |
+| `cli.jogo.kind_doesn_t_exist_use` | jeito '{kind}' não existe; use tocha, pulsar, falhando ou giroflex |
+| `cli.jogo.quality_doesn_t_exist_use` | qualidade '{name}' não existe; use baixa, média ou alta |
+| `cli.jogo.object_isn_t_in_the` | objeto '{id}' não existe na cena |
+| `cli.jogo.template_isn_t_in_the` | molde '{t}' não existe na cena |
+| `cli.jogo.didn_t_come_from_take` | '{id}' não veio de take nem de create |
+| `cli.jogo.has_no_model_to_change` | '{id}' não tem model para trocar o conjunto de animações |
+| `cli.jogo.target_is_the_id_of` | target é o id de um objeto, ou "" para pisar no chão |
+| `cli.jogo.option_doesn_t_exist_use_6` | opção '{k}' não existe; use target, weight e offset |
+| `cli.jogo.has_no_terrain_or_the` | '{id}' não tem terrain (ou a imagem de relevo não carregou) |
+| `cli.jogo.tile_doesn_t_exist_the` | o bloco {n} não existe: a imagem tem de 0 a {a}, e -1 apaga |
+| `cli.jogo.column_row_is_outside_the` | a coluna {x}, linha {y} fica fora do mapa |
+| `cli.jogo.paused_is_true_or_false` | paused é true ou false |
+| `cli.jogo.option_doesn_t_exist_use_7` | opção '{k}' não existe; use volume, pitch, muffle, paused é secs |
+| `cli.jogo.has_no` | '{a}' não tem {b} |
+| `cli.jogo.offset_is_x_y` | offset é [x, y] |
+| `cli.jogo.option_doesn_t_exist_use_8` | opção '{k}' não existe; use offset, alpha e scale |
+| `cli.jogo.vibration_strength_doesn_t_exist` | força de vibração '{n}' não existe; use "leve", "média" ou "forte", ou vibrate(0.5, 0.04) |
+| `cli.jogo.ad_type` | tipo de anúncio |
+| `cli.jogo.product_isn_t_in_services` | o produto '{id}' não está em services.store.products do forja.json; tem: {a} |
+| `cli.jogo.notify_seconds_from_1_to` | notify: segundos de 1 a 30 dias (2592000) |
+| `cli.jogo.ad_result` | resultado de anúncio |
+| `cli.jogo.purchase_result` | resultado de compra |
+| `cli.jogo.script_didn_t_load` | script '{a}' não carregou |
+| `cli.jogo.the_game_keeps_the_previous` | {path}: {a} (o jogo segue com a versão anterior) |
+| `cli.jogo.in_on_reload` | {a} ({b}) em on_reload: {c} |
+| `cli.jogo.script_reloaded_on_object_s` | [script] {p} recarregado em {n} objeto(s) |
+| `cli.jogo.bot_write_fn_on_start` | bot: escreva fn on_start() { ... } ou fn on_update(dt) { ... }; comandos fora de uma função não rodam |
+| `cli.jogo.in` | {a} ({b}) em {f}: {erro} |
+| `cli.jogo.invalid_vibration_strength` | força de vibração inválida |
+| `cli.jogo.track_must_be_snake_case` | track: '{name}' precisa ser em snake_case (letras minúsculas, números e _), até 40 letras, como fase_concluida |
+| `cli.jogo.phone_pack_states` | celular: pack.states: {erro} |
+| `cli.jogo.the_phone_only_answers_inside` | o celular só responde dentro de um script |
+| `cli.jogo.screenshot_the_name_is_empty` | screenshot: o nome está vazio |
+| `cli.jogo.screenshot_this_game_has_no` | screenshot: este jogo não tem pasta para gravar fotos |
+| `cli.jogo.the_game_has_no_language_2` | o jogo não tem o idioma '{code}' |
+| `cli.jogo.progress_wasn_t_saved` | progresso não foi salvo: {erro} |
+| `cli.jogo.expects_x_y_z_got` | '{a}' espera [x, y, z], recebi {v} |
+| `cli.jogo.doesn_t_work_in_a` | '{k}' não vale num passo; use field, to, secs e curve, ou wait |
+| `cli.jogo.is_inside` | '{to}' está dentro de '{id}' |
+| `cli.jogo.usage_forja_assar_project_folder` | uso: forja_assar <pasta do projeto> <cena> |
+| `cli.jogo.this_device_doesn_t_have` | este aparelho ainda não tem este serviço |
+| `cli.jogo.phone_failed` | celular: {a} falhou: {b} |
+| `cli.jogo.phone_background_thread` | linha de fundo do celular |
+| `cli.jogo.image_doesn_t_exist` | a imagem {a} não existe |
+| `cli.jogo.no_folder_for_the_simulated` | sem pasta para a galeria simulada |
+| `cli.jogo.invalid_image_path_use_what` | caminho de imagem inválido: '{arquivo}'; use o que screenshot() devolve ou images/x.png |
+| `cli.jogo.the_phone_background_thread_stopped` | a linha de fundo do celular parou |
+| `cli.jogo.phone_vibrate_for_ms` | celular: vibrar {a} por {ms} ms |
+| `cli.jogo.service_name_is_empty_or` | nome de serviço vazio ou longo demais |
+| `cli.jogo.phone_save_to_gallery` | celular: salvar na galeria {path} |
+| `cli.jogo.phone_share` | celular: compartilhar "{text}" {path} |
+| `cli.jogo.phone_native` | celular: native {name} {data} |

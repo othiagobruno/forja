@@ -8,6 +8,9 @@ User decision (18/12/2026): skills, MCP, CLI, README and documentation are **alw
   every message the tools return, including `validate` problems.
 - **CLI** (`forja`): help, output and error messages.
 - **README and documentation** (`README.md`, `AGENTS.md`, `docs/`, `ORIGEM.md` files): English only.
+- **File and folder names** (user, 18/12): English only, in the whole repository and in the game project
+  format. Renames follow the approved map in `docs/RENAME_MAP.md`; a renamed project folder keeps reading
+  the old name in existing projects.
 - The **editor UI** keeps its own language catalogs (`docs/TEXTOS.md` for Portuguese, `docs/TEXTOS_EN.md` for
   English). A message shared by the engine and the editor is English in the engine; the editor shows the
   Portuguese text from its catalog.
