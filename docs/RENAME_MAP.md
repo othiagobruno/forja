@@ -1,6 +1,6 @@
 # Rename map: Portuguese file and folder names to English
 
-Version 1, 2026-12-18. Owner: Lara (Product). Status: **approved by Rodrigo (2026-12-18)**, with 3 decisions: `BRASA_2.md` → `EDITOR_THEME.md`; `crates/forja_import` →
+Version 1, 2026-12-18. Owner: Lara (Product). Status: **done (2026-12-18): no Portuguese file or folder name left in the repository.** Approved by Rodrigo (2026-12-18), with 3 decisions: `BRASA_2.md` → `EDITOR_THEME.md`; `crates/forja_import` →
 Caio; `make leve` → `make lightweight`. Rodrigo's part is done (docs, scripts, Makefile; also `docs/guias/README.md` →
 `docs/guides/README.md` and `docs/img/efeitos/camera.jpg` → `docs/img/effects/camera.jpg`, added after this map). The other
 owners can start, each on their own paths.
