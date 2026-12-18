@@ -1251,8 +1251,8 @@ fn idioma() -> Vec<Step> {
     fn lang(w: &World) -> String { forja_runtime::script::with(w, |s| s.lang.clone()) }
     let mut v = vec![
         act("dois idiomas no projeto", |ed, root| {
-            ops::write(&root.join("idiomas/pt.json"), "{\n  \"teste.ola\": \"Olá\"\n}\n")?;
-            ops::write(&root.join("idiomas/en.json"), "{\n  \"teste.ola\": \"Hello\"\n}\n")?;
+            ops::write(&root.join("languages/pt.json"), "{\n  \"teste.ola\": \"Olá\"\n}\n")?;
+            ops::write(&root.join("languages/en.json"), "{\n  \"teste.ola\": \"Hello\"\n}\n")?;
             ed.acts.push(Act::Open(root.to_path_buf()));
             Ok(())
         }),
