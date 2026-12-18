@@ -15,11 +15,11 @@ use serde_json::{Map, Value, json};
 use std::{path::{Path, PathBuf}, sync::{Arc, Mutex, OnceLock, mpsc::{Receiver, Sender, channel}}, time::{Duration, Instant}};
 
 /// Nome do celular no hub do editor.
-pub const NAME: &str = "celular";
+pub const NAME: &str = "phone";
 /// Porta fixa do lado do aparelho Android (`adb reverse tcp:47800 tcp:<porta do editor>`).
 pub const ANDROID_PORT: u16 = 47800;
 /// Quem assina o hub local para as mudancas de cena.
-const SCENES: &str = "celular-cena";
+const SCENES: &str = "phone-scene";
 
 /// Endereco do editor, ou `None` se este app nao foi aberto para desenvolvimento.
 pub fn addr() -> Option<String> {
@@ -42,11 +42,11 @@ fn device() -> String {
     {
         let prop = |k: &str| std::process::Command::new("getprop").arg(k).output().ok().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).filter(|s| !s.is_empty());
         let model = prop("ro.product.model").unwrap_or_else(|| "Android".into());
-        if prop("ro.kernel.qemu").as_deref() == Some("1") || prop("ro.boot.qemu").as_deref() == Some("1") { return format!("Emulador Android ({model})"); }
+        if prop("ro.kernel.qemu").as_deref() == Some("1") || prop("ro.boot.qemu").as_deref() == Some("1") { return format!("Android emulator ({model})"); }
         format!("Android ({model})")
     }
     #[cfg(target_os = "ios")]
-    { "Simulador de iPhone".into() }
+    { "iPhone simulator".into() }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     { "Computador".into() }
 }
@@ -65,8 +65,8 @@ pub fn start() -> Option<Start> {
     let t = Instant::now();
     let (client, said) = loop {
         match connect(&addr, &dir) {
-            Ok((c, n, bytes)) => break (Some(c), format!("[celular] projeto baixado do editor: {n} arquivos, {} KB em {} ms", bytes / 1024, t.elapsed().as_millis())),
-            Err(e) if t.elapsed() > Duration::from_secs(6) => break (None, format!("[celular] editor nao respondeu em {addr} ({e}); abrindo a ultima copia do projeto")),
+            Ok((c, n, bytes)) => break (Some(c), format!("[phone] project downloaded from the editor: {n} files, {} KB in {} ms", bytes / 1024, t.elapsed().as_millis())),
+            Err(e) if t.elapsed() > Duration::from_secs(6) => break (None, format!("[phone] the editor did not answer at {addr} ({e}); opening the last copy of the project")),
             Err(_) => std::thread::sleep(Duration::from_millis(300)),
         }
     };
@@ -85,7 +85,7 @@ fn connect(addr: &str, dir: &Path) -> std::io::Result<(Client, usize, usize)> {
     while c.synced().is_none() && t.elapsed() < Duration::from_secs(60) {
         if let Some(p) = c.recv(Duration::from_millis(500)) { write_local(dir, &p.change); }
     }
-    let v = c.synced().cloned().ok_or_else(|| std::io::Error::other("o editor nao terminou de mandar o projeto"))?;
+    let v = c.synced().cloned().ok_or_else(|| std::io::Error::other("the editor did not finish sending the project"))?;
     Ok((c, v["synced"].as_u64().unwrap_or(0) as usize, v["bytes"].as_u64().unwrap_or(0) as usize))
 }
 
@@ -161,7 +161,7 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for ToEditor {
         e.record(&mut Msg(&mut text));
         // O proprio modo de teste nao volta para o editor (evita eco), e o resto do Bevy so com aviso ou erro.
         let script = text.starts_with("[script]");
-        if text.starts_with("[celular]") || !(script || level <= tracing::Level::WARN) { return; }
+        if text.starts_with("[phone]") || !(script || level <= tracing::Level::WARN) { return; }
         let lv = if level == tracing::Level::ERROR { "error" } else if level == tracing::Level::WARN { "warn" } else { "info" };
         if let Some(tx) = LOGS.get().and_then(|m| m.lock().ok()?.clone()) { let _ = tx.send((lv.into(), text)); }
     }
@@ -177,8 +177,8 @@ fn link(s: Start, tx: Sender<Event>, logs: Receiver<(String, String)>) {
     loop {
         if client.is_none() {
             match connect(&s.addr, &s.dir) {
-                Ok((c, n, _)) => { info!("[celular] reconectado ao editor ({n} arquivos novos)"); let _ = tx.send(Event::Resynced(n)); client = Some(c); }
-                Err(e) if !said => { info!("[celular] editor nao respondeu em {} ({e}); tentando de novo", s.addr); said = true; }
+                Ok((c, n, _)) => { info!("[phone] reconnected to the editor ({n} new files)"); let _ = tx.send(Event::Resynced(n)); client = Some(c); }
+                Err(e) if !said => { info!("[phone] the editor did not answer at {} ({e}); trying again", s.addr); said = true; }
                 Err(_) => {}
             }
         }
@@ -186,7 +186,7 @@ fn link(s: Start, tx: Sender<Event>, logs: Receiver<(String, String)>) {
             said = false;
             wait = 1;
             relay(&mut c, &s.dir, &tx, &logs);
-            warn!("[celular] conexao com o editor caiu; tentando de novo");
+            warn!("[phone] lost the connection to the editor; trying again");
         }
         std::thread::sleep(Duration::from_secs(wait));
         wait = (wait + 1).min(5);
@@ -243,7 +243,7 @@ fn events(world: &mut World) {
             }
             Event::Resynced(n) if n > 0 => {
                 let name = world.resource::<forja_runtime::Current>().name.clone();
-                if !name.is_empty() { info!("[celular] reabrindo a cena {name} com o que mudou"); forja_runtime::open_scene(world, &name); }
+                if !name.is_empty() { info!("[phone] reopening scene {name} with the changes"); forja_runtime::open_scene(world, &name); }
             }
             _ => {}
         }
@@ -257,7 +257,7 @@ fn images_ready(mut ev: MessageReader<AssetEvent<Image>>, server: Res<AssetServe
     for e in ev.read() {
         if let AssetEvent::Modified { id } = e && let Some(p) = server.get_path(*id) {
             let path = p.path().to_string_lossy().replace('\\', "/");
-            if let Some(t) = r.0.remove(&path) { info!("[celular] imagem {path} trocada em {} ms", t.elapsed().as_millis()); }
+            if let Some(t) = r.0.remove(&path) { info!("[phone] image {path} replaced in {} ms", t.elapsed().as_millis()); }
         }
     }
 }
@@ -274,10 +274,10 @@ fn live_scenes(world: &mut World) {
         let lag = forja_core::history::now_ms().saturating_sub(p.at);
         match p.change.apply(&mut s) {
             Ok(()) => match forja_runtime::live::request(world, s) {
-                Some(a) => info!("[celular] cena {scene} em {lag} ms: {a:?}"),
-                None => info!("[celular] cena {scene}: esperando arquivos novos"),
+                Some(a) => info!("[phone] scene {scene} in {lag} ms: {a:?}"),
+                None => info!("[phone] scene {scene}: waiting for new files"),
             },
-            Err(e) => forja_runtime::script::error(world, format!("Mudanca da cena {scene} nao aplicada no celular: {e}")),
+            Err(e) => forja_runtime::script::error(world, format!("Change to scene {scene} was not applied on the phone: {e}")),
         }
     }
 }
@@ -300,7 +300,7 @@ mod tests {
     #[test]
     fn copia_do_projeto_fica_em_dia() {
         let base = std::env::temp_dir().join(format!("forja-dev-{}", std::process::id()));
-        let (ed, cel) = (base.join("editor"), base.join("celular"));
+        let (ed, cel) = (base.join("editor"), base.join("phone"));
         let _ = std::fs::remove_dir_all(&base);
         ops::create_project(&ed, "Teste", "com.teste.dev").unwrap();
         std::fs::create_dir_all(ed.join("images")).unwrap();
