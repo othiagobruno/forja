@@ -2566,6 +2566,10 @@ Screen texts from Yasmin's proposal (§10), in the final voice. Store fields and
 | `publicar.captura.tamanho_errado` | {atual}. Este espaço precisa de {certo}. |  |
 | `publicar.captura.jogando` | Capturar jogando… |  |
 | `publicar.captura.nova` | Nova |  |
+| `publicar.captura.cru_nota` | O Forja salva as telas cruas do jogo. A sua IA monta as imagens da loja a partir delas. | note in the Capture by playing dialog (STORE_RULES.md §2, raw prints) |
+| `publicar.captura.cru_salvas` | {n} capturas cruas salvas. Peça à sua IA para montar as imagens da loja a partir delas. | toast at the end, with Show folder |
+| `publicar.captura.cru_linha` | {n} capturas cruas para a sua IA | row under each device; does not count as a store slot |
+| `publicar.mostrar_pasta` | Mostrar pasta |  |
 | `publicar.trilha.producao_alcance` | Liberar para | staged rollout percentage |
 | `publicar.trilha.alcance_dica` | Você pode aumentar depois ou parar. Quem já recebeu fica com esta versão. |  |
 | `publicar.build.ja_usado` | O build {n} já foi enviado à {loja}. Cada envio precisa de um número novo. |  |
