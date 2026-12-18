@@ -5,7 +5,8 @@
 //! `forja run` with `"profile": true`).
 //!
 //! Parts of a frame (ms):
-//! - scripts: every script function call, per file and per function, with the number of calls;
+//! - scripts: the whole script step (the same number `forja run` and bench give), split per file and per function
+//!   with the number of calls (what's left is the engine's own work around the calls: what scripts see, commands);
 //! - physics: Avian's step (from `PhysicsSystems::First` to `Last`), summed over the fixed steps of the frame;
 //! - drawing: the render thread (extract commands up to cleanup). It runs next to the game thread, so the parts
 //!   can add up to more than the frame;
@@ -84,7 +85,8 @@ pub struct Profiler {
     n: u64,
     open: Option<Instant>,
     physics: (Option<Instant>, f32, u32),
-    spans: [(Option<Instant>, f32); 3],
+    /// Screens, sound, animation and the whole script step (calls plus what the engine does around them).
+    spans: [(Option<Instant>, f32); 4],
     scripts: Arc<Mutex<Clock>>,
     render: Arc<Mutex<RenderSide>>,
     /// `on` for the render world, which can't read this resource.
@@ -97,7 +99,7 @@ pub struct Profiler {
 impl Default for Profiler {
     fn default() -> Self {
         Self { on: false, goal_ms: 1000.0 / 60.0, frames: VecDeque::with_capacity(FRAMES), memory: VecDeque::with_capacity(SAMPLES), n: 0, open: None,
-            physics: (None, 0.0, 0), spans: [(None, 0.0); 3], scripts: default(), render: default(), render_on: default(), sampled: None, drawing: default(), triangles: default() }
+            physics: (None, 0.0, 0), spans: [(None, 0.0); 4], scripts: default(), render: default(), render_on: default(), sampled: None, drawing: default(), triangles: default() }
     }
 }
 
@@ -149,7 +151,8 @@ pub fn plugin(app: &mut App) {
             start(2).before(AnimationSystems), stop(2).after(AnimationSystems),
             (drawing, memory).run_if(on),
         ))
-        .add_systems(Last, (start(1).before(crate::sound::tend), stop(1).after(crate::sound::tend)));
+        .add_systems(Last, (start(1).before(crate::sound::tend), stop(1).after(crate::sound::tend)))
+        .add_systems(FixedUpdate, (start(3).before(crate::script::run), stop(3).after(crate::script::run)));
     let side = { let p = app.world().resource::<Profiler>(); Side(p.render_on.clone(), p.render.clone()) };
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
         r.insert_resource(side);
@@ -184,7 +187,8 @@ fn close(mut p: ResMut<Profiler>) {
         .map(|((file, function), (ms, calls))| Call { file, function, ms, calls }).collect();
     scripts.sort_by(|a, b| b.ms.total_cmp(&a.ms));
     let (render, draw_calls) = { let r = p.render.lock().unwrap(); (r.ms, r.draw_calls) };
-    let s: f32 = scripts.iter().map(|c| c.ms).sum();
+    // The script part is the whole script step (what `run` and bench call scripts); the files split the calls.
+    let s: f32 = p.spans[3].1.max(scripts.iter().map(|c| c.ms).sum());
     let (physics, steps) = (p.physics.1, p.physics.2);
     let [ui, sound, anim] = [p.spans[0].1, p.spans[1].1, p.spans[2].1];
     let other = (total - s - physics - ui - sound - anim - render).max(0.0);

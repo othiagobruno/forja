@@ -270,6 +270,19 @@ mod tests {
         assert!(s.points().iter().all(|p| p.distance(ball.a) >= ball.r), "no point inside the sphere");
     }
 
+    /// Cost of a 20 × 20 cape with two spheres, per 60 Hz frame (2 steps). LEVE goal: < 0.5 ms.
+    /// `cargo test -p forja_runtime --lib cloth::tests::cost -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn cost() {
+        let balls = [Round { a: Vec3::new(0.0, -0.4, -0.2), b: Vec3::new(0.0, -0.9, -0.2), r: 0.2 }, Round { a: Vec3::new(0.0, -0.3, -0.1), b: Vec3::new(0.0, -0.3, -0.1), r: 0.15 }];
+        let mut s = sheet(core::physics::Cloth { size: [0.8, 1.0], points: [20, 20], ..default() });
+        for _ in 0..120 { s.tick(1.0 / HZ, |p| p, Vec3::new(0.0, 0.0, -3.0), &balls); }
+        let t = std::time::Instant::now();
+        for _ in 0..1200 { s.tick(1.0 / HZ, |p| p, Vec3::new(0.0, 0.0, -3.0), &balls); }
+        println!("cloth 20x20: {:.3} ms per frame", t.elapsed().as_secs_f64() * 1000.0 / 600.0);
+    }
+
     #[test]
     fn capsule_pushes_points_out() {
         let o = Round { a: Vec3::ZERO, b: Vec3::Y, r: 0.5 };

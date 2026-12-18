@@ -3,7 +3,7 @@
   boxes that rest, a ball dropped fast from high up) and a car that drives up the gentle ramp;
 - people: a character (models/figure.glb, animations/base.glb from test_scenes/animation) with a ragdoll and a cape,
   hit in the chest so it falls, and getting up; a flag on a pole in the wind;
-- ten: 10 ragdolls falling at once and a 20 x 20 cape (the LIGHTWEIGHT numbers).
+- ten: 10 ragdolls falling at once and a 12 x 16 cape; ten_still: the same standing (the LIGHTWEIGHT numbers).
 Usage, in this folder: python3 generate.py"""
 import json, math, random, struct, zlib
 
@@ -113,3 +113,6 @@ ten = [
 for i in range(10):
     ten += person(f"p{i}", (i % 5 - 2) * 1.6, (i // 5) * 2.0 - 1.0, {"ragdoll": {"active": True}}, cape=i == 0)
 json.dump({"settings": {"sky_color": "#a9c8e8", "ambient_brightness": 200.0}, "objects": ten}, open("scenes/ten.scene.json", "w"), indent=1)
+# The same ten standing (animation, no ragdoll): the base of the ragdoll cost in docs/BENCH.md.
+still = json.loads(json.dumps(ten).replace('"active": true', '"active": false'))
+json.dump({"settings": {"sky_color": "#a9c8e8", "ambient_brightness": 200.0}, "objects": still}, open("scenes/ten_still.scene.json", "w"), indent=1)

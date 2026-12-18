@@ -271,11 +271,8 @@ struct Contacts(Vec<(Entity, Entity)>);
 
 pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut world.resource::<Scripts>().shared.lock().unwrap()) }
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
-/// A script needs the next frame: an on_update, an on_start still to run or a call scheduled with `after` (idle.rs).
-pub fn ticking(world: &World) -> bool {
-    let s = world.resource::<Scripts>();
-    s.list.iter().any(|i| !i.started || i.ast.has("on_update", 1)) || !s.shared.lock().unwrap().timers.is_empty()
-}
+/// A script has an on_start still to run (idle.rs: the first frame of a script is never skipped).
+pub fn starting(world: &World) -> bool { world.resource::<Scripts>().list.iter().any(|i| !i.started) }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
     with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.anim_events.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
