@@ -141,7 +141,6 @@ pub fn login_password(v: &Vault, name: &str, password: &str) -> Result<Value, St
 }
 
 /// A senha salva, so para mandar a loja (dados da revisao). Nunca vai para o resultado.
-#[cfg_attr(not(test), allow(dead_code))] // usada pelos dados da revisao da Apple (S3, proxima parte)
 pub(crate) fn password(v: &Vault, name: &str) -> Result<String, String> {
     let m = meta(v, name)?;
     if m["kind"] != "password" { return Err(format!("credential '{name}' is not a password")); }

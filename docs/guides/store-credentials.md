@@ -60,6 +60,17 @@ The Google Play Developer API uses a *service account*: a robot user with its ow
 Sending the `.ipa` and signing it also need a distribution certificate. That comes with the Apple build step
 (S3); this guide will say how when it is ready.
 
+## Demo account password for App Review
+
+When the game needs a sign-in, Apple's reviewers need a demo account. Save its password as a credential:
+
+    forja store login password demo
+
+Type the password and press Enter. Forja reads it only from the keyboard (stdin), never from an argument, so
+it does not show in the process list or in the shell history. Then put only the name in
+`store/forms/review.json`: `"demo_account_password_credential": "demo"`. Forja sends the password to Apple
+with the review details. The plan shows only "(from credential demo)".
+
 ## Other commands
 
     forja store list           # names, kind and service account e-mail; never the key, key id or issuer id
