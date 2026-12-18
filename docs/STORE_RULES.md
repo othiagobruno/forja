@@ -182,7 +182,7 @@ Same sources as above, read again on 2026-12-18 for Caio's questions. "chars" = 
 `store_bad_url`: a URL without `https://` or `http://` (Apple asks for "the entire URL, including the protocol").
 
 Screenshots and video for `store_shot_size` and `store_shot_count`: the tables in §2 are the rule. Summary:
-- Play phone: 2 to 8; PNG or JPEG, no alpha required (24-bit PNG accepted); each side 320 to 3,840 px; long side at
+- Play phone: 2 to 8; PNG or JPEG (the page says nothing about alpha; Forja sends them without alpha); each side 320 to 3,840 px; long side at
   most 2.3 × the short side; up to 8 MB. At least 2 screenshots across device types to publish. Icon 512 × 512 PNG
   (alpha allowed), up to 1,024 KB. Feature graphic 1024 × 500, JPEG or 24-bit PNG, no alpha.
 - App Store: 1 to 10 per device size; JPEG or PNG, **no alpha**; accepted sizes per device in §2; iPhone "Dynamic Island
