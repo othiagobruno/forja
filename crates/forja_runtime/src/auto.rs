@@ -189,6 +189,7 @@ fn step(world: &mut World) {
     }
     a.ready.get_or_insert_with(Instant::now);
     if a.plan.show_nav { world.resource_mut::<nav::ShowArea>().on = true; }
+    if a.plan.profile && !world.resource::<crate::profiler::Profiler>().on { world.resource_mut::<crate::profiler::Profiler>().on = true; }
     if a.tick < a.plan.frames {
         // O primeiro quadro apos o aquecimento ainda tem o tempo parado.
         // Na pausa do mundo (set_time_scale(0)) o tempo do jogo para, mas os quadros do roteiro continuam.
@@ -322,6 +323,10 @@ fn finish(world: &mut World) {
     if let Some(x) = audio { rep["audio"] = x; }
     // Textos de tela com @chave e o que mostram no idioma do fim do run.
     if !keys.is_empty() { rep["keys"] = json!(keys); }
+    if a.plan.profile && let Some(p) = world.get_resource::<crate::profiler::Profiler>() {
+        rep["profile"] = crate::profiler::summary(p);
+        if let Err(e) = core::ops::write(&a.out.join("profile.json"), &serde_json::to_string(&crate::profiler::export(p)).unwrap()) { eprintln!("{e}"); }
+    }
     let ok = rep["ok"] == true;
     if let Err(e) = core::ops::write(&a.out.join("report.json"), &serde_json::to_string_pretty(&rep).unwrap()) { eprintln!("{e}"); }
     a.drain = u32::MAX;

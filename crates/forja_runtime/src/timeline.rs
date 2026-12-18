@@ -17,7 +17,7 @@ impl Player {
 }
 /// Marcador: tem linha do tempo tocando. O sistema so roda com alguem marcado.
 #[derive(Component)]
-struct Playing;
+pub(crate) struct Playing;
 
 pub fn plugin(app: &mut App) { app.add_systems(FixedUpdate, run.after(tween::run).run_if(running).run_if(any_with_component::<Playing>)); }
 

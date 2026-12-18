@@ -1,0 +1,10 @@
+{
+ "scene": "ten",
+ "frames": 300,
+ "seed": 1,
+ "profile": true,
+ "expect": [
+  "get_var(\"ragdolls\") == 10",
+  "get_var(\"lowest\") > -1.2"
+ ]
+}
