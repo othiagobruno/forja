@@ -1,40 +1,53 @@
-# Regras do Forja para quem mexe no código (pessoas e IAs)
+# Forja rules for everyone who touches the code (people and AIs)
 
-## O Forja é uma engine genérica
-Decisão do usuário (17/12/2026): "não quero nossa engine nichada, ela deve ser configurável para qualquer jogo".
+## English for everything people and AIs read outside the editor
+User decision (18/12/2026): skills, MCP, CLI, README and documentation are **always in English**.
 
-- A engine (`crates/`) só ganha **peças genéricas**: componentes, parâmetros e funções de script que servem para
-  qualquer gênero (corrida, plataforma, puzzle, tiro, simulação). Como no Unity: WheelCollider, Material, Camera,
-  AudioSource, UI, rede, nunca uma mecânica, efeito, tela ou item que só um jogo usa.
-- **Nada com nome ou regra de um jogo** em `crates/`: sem funções, componentes, estilos, presets ou textos que
-  descrevam uma mecânica, um efeito, uma tela, um modo ou um item de um jogo específico (a lista de palavras
-  barradas fica no guarda, `scripts/guarda-generico.sh`).
-  Isso é **configuração do jogo** e mora no projeto dele: scripts (`scripts/*.rhai`), dados (`data/*.json`),
-  presets (`particles/`, `materials/`, `styles/`), cenas e assets.
-- Teste rápido antes de criar algo na engine: "um jogo de puzzle, um de plataforma e um de corrida usariam isso
-  do mesmo jeito?" Se só um usaria, é do jogo. Se todos usariam com parâmetros diferentes, é da engine, com o
-  nome genérico e os parâmetros abertos.
-- Bibliotecas prontas (materiais, partículas, estilos de tela) são **dados**, não código: a engine lê o formato,
-  e o editor copia o preset para o projeto quando a pessoa escolhe. Cada jogo edita a sua cópia.
-- **Nada de jogo específico no repositório inteiro** (usuário, 17/12): nem em `crates/`, nem em `projects/`, nem em
-  testes. A prova de uma peça genérica é uma cena de teste neutra, com nomes genéricos ("veiculo", "materiais",
-  "telas"). Os jogos de verdade moram nos repositórios deles e usam o Forja.
+- **Skills** (`skills/*/SKILL.md`): English only.
+- **MCP**: tool and parameter descriptions, the manual (`guide` and its topics), component and script docs and
+  every message the tools return, including `validate` problems.
+- **CLI** (`forja`): help, output and error messages.
+- **README and documentation** (`README.md`, `AGENTS.md`, `docs/`, `ORIGEM.md` files): English only.
+- The **editor UI** keeps its own language catalogs (`docs/TEXTOS.md` for Portuguese, `docs/TEXTOS_EN.md` for
+  English). A message shared by the engine and the editor is English in the engine; the editor shows the
+  Portuguese text from its catalog.
+- Write simple English: short sentences, no programmer jargon, error = what happened + how to fix it
+  (voice and glossary in `docs/TEXTOS_EN.md`).
 
-## Outras regras
-- LEVE vem antes de tudo (`docs/LEVE.md`): commit cita antes/depois.
-- Sons do ElevenLabs e imagens do Codex (`docs/ASSETS.md`); nada sintetizado ou desenhado por código.
-- Git: todos na `main` da pasta única; commit só dos próprios caminhos, `git pull --no-rebase`,
-  `scripts/check.sh` passando, `git push`. Proibido stash, reset --hard, rebase, --force, clean.
-- No máximo 2 compilações ao mesmo tempo no Mac, nunca usar a máquina inteira: toda compilação
-  (`cargo build/check/test/clippy/run`, `cargo ndk`, gradle), de qualquer pasta, cópia ou worktree, passa por
-  `scripts/fila.sh` (ex.: `scripts/fila.sh cargo test -p forja_core`; `scripts/fila.sh --ver` mostra as vagas).
-  O `check.sh`, o `dev.sh` e os scripts de medida já usam. Cada uma usa no máximo 6 núcleos (`.cargo/config.toml`).
-- Cada worktree ou cópia usa um `target/` só dela (`CARGO_TARGET_DIR` próprio). Dividir o mesmo `target/` entre
-  pastas mistura os crates do projeto e quebra a compilação. Para não compilar tudo de novo, copie com
-  `cp -c` (rápido no APFS).
-- Crate nova só com OK do CTO (Rodrigo) e licença compatível com GPL-3.
-- SDK de plataforma ou loja (Google Play, anúncios, compras, Firebase, StoreKit...): permitido pela exceção do
-  `LICENSE-EXCEPTION` (usuário, 17/12), sempre com OK do CTO. Entra só no projeto Android/iOS gerado de um jogo e só
-  quando o `forja.json` dele usa o recurso; nunca no repositório nem no binário da engine. Conta, chave e cadastro
-  continuam esperando o usuário.
-- Nada em aparelho, simulador, loja ou publicação sem o usuário pedir.
+## Forja is a generic engine
+User decision (17/12/2026): "I don't want our engine niche; it must be configurable for any game".
+
+- The engine (`crates/`) only gets **generic pieces**: components, parameters and script functions that work for
+  any genre (racing, platformer, puzzle, shooter, simulation). Like Unity: WheelCollider, Material, Camera,
+  AudioSource, UI, networking, never a mechanic, effect, screen or item that only one game uses.
+- **Nothing with the name or rule of a game** in `crates/`: no functions, components, styles, presets or texts that
+  describe a mechanic, an effect, a screen, a mode or an item of a specific game (the list of banned words lives
+  in the guard, `scripts/guarda-generico.sh`).
+  That is **game configuration** and lives in the game's project: scripts (`scripts/*.rhai`), data
+  (`data/*.json`), presets (`particles/`, `materials/`, `styles/`), scenes and assets.
+- Quick test before adding something to the engine: "would a puzzle game, a platformer and a racing game use this
+  the same way?" If only one would, it belongs to the game. If all would, with different parameters, it belongs
+  to the engine, with a generic name and open parameters.
+- Ready-made libraries (materials, particles, UI styles) are **data**, not code: the engine reads the format, and
+  the editor copies the preset into the project when the person picks it. Each game edits its own copy.
+- **No specific game anywhere in the repository** (user, 17/12): not in `crates/`, not in `projects/`, not in
+  tests. The proof of a generic piece is a neutral test scene with generic names ("vehicle", "materials",
+  "screens"). Real games live in their own repositories and use Forja.
+
+## Other rules
+- LEVE comes first (`docs/LEVE.md`): the commit states before/after numbers.
+- Sounds from ElevenLabs and images from Codex (`docs/ASSETS.md`); nothing synthesized or drawn by code.
+- Git: everyone on `main` in the single folder; commit only your own paths, `git pull --no-rebase`,
+  `scripts/check.sh` passing, `git push`. Forbidden: stash, reset --hard, rebase, --force, clean.
+- At most 2 builds at the same time on the Mac, never use the whole machine: every build
+  (`cargo build/check/test/clippy/run`, `cargo ndk`, gradle), from any folder, copy or worktree, goes through
+  `scripts/fila.sh` (e.g. `scripts/fila.sh cargo test -p forja_core`; `scripts/fila.sh --ver` shows the slots).
+  `check.sh`, `dev.sh` and the measuring scripts already use it. Each build uses at most 6 cores (`.cargo/config.toml`).
+- Each worktree or copy uses its own `target/` (its own `CARGO_TARGET_DIR`). Sharing one `target/` between folders
+  mixes the project's crates and breaks the build. To avoid rebuilding everything, copy with `cp -c` (fast on APFS).
+- New crate only with the CTO's OK (Rodrigo) and a GPL-3 compatible license.
+- Platform or store SDK (Google Play, ads, purchases, Firebase, StoreKit...): allowed by the exception in
+  `LICENSE-EXCEPTION` (user, 17/12), always with the CTO's OK. It goes only into a game's generated Android/iOS
+  project and only when its `forja.json` uses the feature; never into the repository or the engine binary.
+  Accounts, keys and sign-ups still wait for the user.
+- Nothing on a device, simulator, store or publishing unless the user asks.
