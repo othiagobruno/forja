@@ -1,0 +1,638 @@
+{
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    40,
+    150
+   ],
+   "rotation": [
+    -10,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -12,
+    160,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "components": {
+    "terrain": {
+     "heightmap": "images/heightmap.png",
+     "size": [
+      400,
+      45,
+      400
+     ],
+     "layers": [
+      {
+       "texture": "images/grass.png"
+      }
+     ],
+     "texture_scale": 6.0,
+     "lod_distance": 60.0
+    }
+   }
+  },
+  {
+   "id": "queimado00",
+   "position": [
+    -14,
+    20,
+    95
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado01",
+   "position": [
+    -7,
+    20,
+    95
+   ],
+   "rotation": [
+    0,
+    41,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado02",
+   "position": [
+    0,
+    20,
+    95
+   ],
+   "rotation": [
+    0,
+    82,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado03",
+   "position": [
+    7,
+    20,
+    95
+   ],
+   "rotation": [
+    0,
+    123,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado04",
+   "position": [
+    14,
+    20,
+    95
+   ],
+   "rotation": [
+    0,
+    164,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado05",
+   "position": [
+    -14,
+    20,
+    102
+   ],
+   "rotation": [
+    0,
+    205,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado06",
+   "position": [
+    -7,
+    20,
+    102
+   ],
+   "rotation": [
+    0,
+    246,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado07",
+   "position": [
+    0,
+    20,
+    102
+   ],
+   "rotation": [
+    0,
+    287,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado08",
+   "position": [
+    7,
+    20,
+    102
+   ],
+   "rotation": [
+    0,
+    328,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado09",
+   "position": [
+    14,
+    20,
+    102
+   ],
+   "rotation": [
+    0,
+    9,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado10",
+   "position": [
+    -14,
+    20,
+    109
+   ],
+   "rotation": [
+    0,
+    50,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado11",
+   "position": [
+    -7,
+    20,
+    109
+   ],
+   "rotation": [
+    0,
+    91,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado12",
+   "position": [
+    0,
+    20,
+    109
+   ],
+   "rotation": [
+    0,
+    132,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado13",
+   "position": [
+    7,
+    20,
+    109
+   ],
+   "rotation": [
+    0,
+    173,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado14",
+   "position": [
+    14,
+    20,
+    109
+   ],
+   "rotation": [
+    0,
+    214,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado15",
+   "position": [
+    -14,
+    20,
+    116
+   ],
+   "rotation": [
+    0,
+    255,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado16",
+   "position": [
+    -7,
+    20,
+    116
+   ],
+   "rotation": [
+    0,
+    296,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado17",
+   "position": [
+    0,
+    20,
+    116
+   ],
+   "rotation": [
+    0,
+    337,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado18",
+   "position": [
+    7,
+    20,
+    116
+   ],
+   "rotation": [
+    0,
+    18,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado19",
+   "position": [
+    14,
+    20,
+    116
+   ],
+   "rotation": [
+    0,
+    59,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado20",
+   "position": [
+    -14,
+    20,
+    123
+   ],
+   "rotation": [
+    0,
+    100,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado21",
+   "position": [
+    -7,
+    20,
+    123
+   ],
+   "rotation": [
+    0,
+    141,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado22",
+   "position": [
+    0,
+    20,
+    123
+   ],
+   "rotation": [
+    0,
+    182,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado23",
+   "position": [
+    7,
+    20,
+    123
+   ],
+   "rotation": [
+    0,
+    223,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "queimado24",
+   "position": [
+    14,
+    20,
+    123
+   ],
+   "rotation": [
+    0,
+    264,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      4,
+      60,
+      4
+     ]
+    }
+   }
+  }
+ ],
+ "settings": {
+  "sky": "gradient",
+  "sky_color": "#7fa8d8",
+  "horizon_color": "#e8d8c0",
+  "ambient_brightness": 250
+ }
+}
