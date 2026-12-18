@@ -1,5 +1,5 @@
 //! Area central: cena com camera livre e alcas, ou o jogo rodando dentro de uma tela de celular.
-use crate::{doc::*, ds::{icons, textos, tokens::{color as tk, radius, size, space, text as tt}, widgets::{Button, Segmented, Variant, icon_button}}};
+use crate::{doc::*, ds::{icons, texts, tokens::{color as tk, radius, size, space, text as tt}, widgets::{Button, Segmented, Variant, icon_button}}};
 use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, ui::{ComputedNode, UiGlobalTransform}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
 use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
 use forja_core::{GameObject, LightKind, Orientation};
@@ -111,24 +111,24 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         st.view.touching = false;
         let t0 = std::time::Instant::now();
         // Parado, em pausa ou com Montar tela: os itens de tela se escolhem, arrastam e mudam de tamanho aqui.
-        let tela = super::telas::Tela { min: rect.min, k, size: [w, h], aparelho: DEVICES[ed.device].0 };
+        let tela = super::screens::Tela { min: rect.min, k, size: [w, h], aparelho: DEVICES[ed.device].0 };
         let (itens, motor) = screen_items(ed, st, &tela);
         let motor: Vec<(String, egui::Rect)> = motor.into_iter().map(|(id, r)| (id, tela.rect(r))).collect();
         ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("montar-tela-motor"), motor));
         // "Jogar aqui" so na tela vazia: em cima dos itens ele atrapalharia escolher.
         if ed.mode == Mode::Edit && itens.is_empty() {
             let t = egui::Rect::from_center_size(rect.center(), egui::vec2(160.0, 40.0));
-            if ui.put(t, Button::new(textos::jogo::JOGAR_AQUI.get()).icon(icons::PLAY).variant(Variant::Primary)).clicked() { ed.acts.push(Act::Play); }
+            if ui.put(t, Button::new(texts::jogo::JOGAR_AQUI.get()).icon(icons::PLAY).variant(Variant::Primary)).clicked() { ed.acts.push(Act::Play); }
         }
         let sel = ed.selected.clone();
-        for m in super::telas::montar(ui, &r, &tela, &itens, sel.as_deref()) {
+        for m in super::screens::montar(ui, &r, &tela, &itens, sel.as_deref()) {
             match m {
-                super::telas::Mudanca::Escolher(s) => ed.selected = s,
-                super::telas::Mudanca::Mexer(id, ps) => ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { super::telas::aplicar(o, &ps); }),
-                super::telas::Mudanca::Soltou => ed.commit(true),
+                super::screens::Mudanca::Escolher(s) => ed.selected = s,
+                super::screens::Mudanca::Mexer(id, ps) => ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { super::screens::aplicar(o, &ps); }),
+                super::screens::Mudanca::Soltou => ed.commit(true),
             }
         }
-        if super::telas::arrastando(ui.ctx()) { ed.hold(); }
+        if super::screens::arrastando(ui.ctx()) { ed.hold(); }
         // Custo do montar neste quadro (autoteste e bench), em microssegundos.
         ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("montar-tela-us"), t0.elapsed().as_secs_f32() * 1e6));
         return;
@@ -145,8 +145,8 @@ pub fn game(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
 /// Itens de tela dos objetos da cena que o motor esta mostrando, na ordem da cena (o ultimo fica por cima), e a
 /// caixa que o motor desenhou para cada um (pixels do aparelho; o autoteste confere com a conta do editor).
 /// O texto nao tem tamanho na cena: a caixa dele vem das letras que o motor desenhou (filhos do no dele).
-type Items = Vec<(String, Vec<super::telas::Peca>)>;
-fn screen_items(ed: &Ed, st: &Stage, tela: &super::telas::Tela) -> (Items, Vec<(String, [f32; 4])>) {
+type Items = Vec<(String, Vec<super::screens::Peca>)>;
+fn screen_items(ed: &Ed, st: &Stage, tela: &super::screens::Tela) -> (Items, Vec<(String, [f32; 4])>) {
     let Some(d) = &ed.doc else { return Default::default() };
     let caixa = |n: &ComputedNode, t: &UiGlobalTransform| { let (c, s) = (t.to_scale_angle_translation().2 * n.inverse_scale_factor, n.size * n.inverse_scale_factor); [c.x - s.x / 2.0, c.y - s.y / 2.0, s.x, s.y] };
     let junta = |a: Option<[f32; 4]>, b: [f32; 4]| Some(match a { None => b, Some(a) => { let (x, y) = (a[0].min(b[0]), a[1].min(b[1])); [x, y, (a[0] + a[2]).max(b[0] + b[2]) - x, (a[1] + a[3]).max(b[1] + b[3]) - y] } });
@@ -163,7 +163,7 @@ fn screen_items(ed: &Ed, st: &Stage, tela: &super::telas::Tela) -> (Items, Vec<(
         } else { v.1 = junta(v.1, caixa(n, t)); }
     }
     let pai = |id: &str| d.scene.objects.iter().find(|x| x.id == id).cloned();
-    let itens = d.scene.objects.iter().filter_map(|o| { let t = vivos.get(o.id.as_str())?.0; let ps = super::telas::pecas(o, tela, &pai, t); (!ps.is_empty()).then(|| (o.id.clone(), ps)) }).collect();
+    let itens = d.scene.objects.iter().filter_map(|o| { let t = vivos.get(o.id.as_str())?.0; let ps = super::screens::pecas(o, tela, &pai, t); (!ps.is_empty()).then(|| (o.id.clone(), ps)) }).collect();
     (itens, vivos.into_iter().filter_map(|(id, v)| Some((id.to_string(), v.1.or(v.0)?))).collect())
 }
 
@@ -177,13 +177,13 @@ fn stats(ui: &mut egui::Ui, area: egui::Rect, st: &mut Stage) {
     let fps = st.view.fps.round();
     let t = if st.view.stats { format!("{fps} fps · {:.1} ms · {} objetos", 1000.0 / st.view.fps.max(1.0), st.things.iter().count()) } else { format!("{fps} fps") };
     let r = pill(ui.painter(), area.left_top() + egui::vec2(space::S12, space::S12), Align2::LEFT_TOP, &t, &mut vec![]);
-    if ui.interact(r, ui.id().with("fps"), Sense::click()).on_hover_text(textos::jogo::MOSTRAR_FPS).clicked() { st.view.stats = !st.view.stats; }
+    if ui.interact(r, ui.id().with("fps"), Sense::click()).on_hover_text(texts::jogo::MOSTRAR_FPS).clicked() { st.view.stats = !st.view.stats; }
 }
 
 /// Ferramentas Mover, Girar e Escala flutuando no canto superior esquerdo da cena.
 fn tools(ui: &mut egui::Ui, rect: egui::Rect, ed: &mut Ed) {
     const ALL: [Tool; 3] = [Tool::Move, Tool::Rotate, Tool::Scale];
-    let opts = [(icons::MOVE, textos::cena::FERRAMENTA_MOVER.get(), "W"), (icons::ROTATE, textos::cena::FERRAMENTA_GIRAR.get(), "E"), (icons::SCALE, textos::cena::FERRAMENTA_ESCALA.get(), "R")];
+    let opts = [(icons::MOVE, texts::cena::FERRAMENTA_MOVER.get(), "W"), (icons::ROTATE, texts::cena::FERRAMENTA_GIRAR.get(), "E"), (icons::SCALE, texts::cena::FERRAMENTA_ESCALA.get(), "R")];
     let mut i = ALL.iter().position(|t| *t == ed.tool).unwrap_or(0);
     egui::Area::new(ui.id().with("ferramentas")).fixed_pos(rect.left_top() + egui::vec2(space::S12, space::S12)).show(ui.ctx(), |ui| {
         ui.horizontal(|ui| {
@@ -192,8 +192,8 @@ fn tools(ui: &mut egui::Ui, rect: egui::Rect, ed: &mut Ed) {
             // Previa dos efeitos: so aparece quando a cena tem algum (particulas ou visual da camera).
             let any = ed.doc.as_ref().is_some_and(|d| d.scene.objects.iter().any(|o| o.components.particles.is_some() || o.components.visual.is_some()));
             if any {
-                let b = icon_button(egui_phosphor::regular::SPARKLE, textos::cena::PREVIA.get()).variant(if ed.preview { Variant::Primary } else { Variant::Secondary });
-                if ui.add(b).on_hover_text(textos::cena::PREVIA_DICA).clicked() { ed.preview = !ed.preview; }
+                let b = icon_button(egui_phosphor::regular::SPARKLE, texts::cena::PREVIA.get()).variant(if ed.preview { Variant::Primary } else { Variant::Secondary });
+                if ui.add(b).on_hover_text(texts::cena::PREVIA_DICA).clicked() { ed.preview = !ed.preview; }
             }
         });
     });
@@ -205,7 +205,7 @@ fn ways(ui: &mut egui::Ui, rect: egui::Rect, ed: &Ed, st: &mut Stage) {
     let at = rect.left_top() + egui::vec2(space::S12, space::S12 + if ed.mode == Mode::Edit { size::CONTROL_MD + space::S12 } else { 0.0 });
     if any {
         egui::Area::new(ui.id().with("caminhos")).fixed_pos(at).show(ui.ctx(), |ui| {
-            let b = icon_button(egui_phosphor::regular::PATH, textos::cena::VER_CAMINHOS.get()).variant(if st.view.ways { Variant::Primary } else { Variant::Secondary });
+            let b = icon_button(egui_phosphor::regular::PATH, texts::cena::VER_CAMINHOS.get()).variant(if st.view.ways { Variant::Primary } else { Variant::Secondary });
             if ui.add(b).clicked() { st.view.ways = !st.view.ways; }
         });
     }
@@ -213,7 +213,7 @@ fn ways(ui: &mut egui::Ui, rect: egui::Rect, ed: &Ed, st: &mut Stage) {
     if st.ways.on != on { st.ways.on = on; ui.ctx().request_repaint(); }
     // So pede quadros enquanto calcula; pronto, a cena volta a ficar parada.
     if on && st.ways.busy {
-        pill(ui.painter(), at + egui::vec2(size::CONTROL_MD + space::S12, 0.0), Align2::LEFT_TOP, textos::cena::CALCULANDO_CAMINHOS.get(), &mut vec![]);
+        pill(ui.painter(), at + egui::vec2(size::CONTROL_MD + space::S12, 0.0), Align2::LEFT_TOP, texts::cena::CALCULANDO_CAMINHOS.get(), &mut vec![]);
         ui.ctx().request_repaint();
     }
 }
@@ -238,10 +238,10 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     if r.hovered() { st.view.dist = (st.view.dist * (-scroll * 0.002).exp() / pinch).clamp(0.5, 400.0); }
     let rot = cam_rot(&st.view);
     // Pincel do mapa de blocos ligado: o arrasto pinta (direito apaga); a vista anda pelo botao do meio, ⌥ e a roda.
-    let brush = ed.born().is_none() && super::pincel::ligado(ui.ctx(), ed.selected.as_deref()) && ed.object().is_some_and(|o| o.components.tilemap.is_some());
+    let brush = ed.born().is_none() && super::brush::ligado(ui.ctx(), ed.selected.as_deref()) && ed.object().is_some_and(|o| o.components.tilemap.is_some());
     let pan = r.dragged_by(egui::PointerButton::Middle) || (!brush && r.dragged_by(egui::PointerButton::Secondary)) || (alt && r.dragged());
     if pan { let s = st.view.dist * 0.0013; st.view.target += rot * Vec3::new(-delta.x * s, delta.y * s, 0.0); }
-    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() && st.view.rail.is_none() && super::caminhos::estado(ui.ctx()).drag.is_none() && !brush { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
+    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() && st.view.rail.is_none() && super::paths::estado(ui.ctx()).drag.is_none() && !brush { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
     let rot = cam_rot(&st.view);
     **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
     grid(&mut st.gizmos, &st.view, st.sky.0);
@@ -360,7 +360,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let f = ui.input(|i| i.key_pressed(egui::Key::F)) && !ui.ctx().egui_wants_keyboard_input();
     if (f || r.double_clicked()) && let Some((_, _, g)) = &sel { st.view.target = g.translation(); st.view.dist = st.view.dist.min(14.0); }
     orientation_gizmo(ui, rect, &mut st.view);
-    pill(&p, rect.left_bottom() + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_NAVEGACAO.get(), &mut vec![]);
+    pill(&p, rect.left_bottom() + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, texts::cena::DICA_NAVEGACAO.get(), &mut vec![]);
     if ed.mode == Mode::Edit { tools(ui, rect, ed); }
     ways(ui, rect, ed, st);
     look_through(ui, rect, ed, st);
@@ -385,7 +385,7 @@ fn rail(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &
         hot |= near;
         p.circle(q, if near || picked.is_some() { 8.0 } else { 6.5 }, tk::BG_ELEVATED, Stroke::new(2.0, if picked.is_some() { tk::WARNING } else { col }));
         p.text(q, Align2::CENTER_CENTER, (i + 1).to_string(), FontId::proportional(tt::CAPTION), tk::TEXT_PRIMARY);
-        if i == 0 { pill(p, q + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, textos::cena::DICA_TRILHO.get(), &mut vec![]); }
+        if i == 0 { pill(p, q + egui::vec2(space::S12, -space::S12), Align2::LEFT_BOTTOM, texts::cena::DICA_TRILHO.get(), &mut vec![]); }
         if ed.mode == Mode::Edit && r.drag_started_by(egui::PointerButton::Primary) && ui.input(|x| x.pointer.press_origin()).is_some_and(|m| m.distance(q) < 9.0) {
             st.view.rail = Some(RailPick { id: id.clone(), idx: i, at: w });
         }
@@ -410,46 +410,46 @@ fn rail(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &
     true
 }
 
-/// Rede de caminhos do objeto selecionado (panels/caminhos.rs): desenha e aplica o que a pessoa fez. Arrastar
+/// Rede de caminhos do objeto selecionado (panels/paths.rs): desenha e aplica o que a pessoa fez. Arrastar
 /// so muda a tela (edit_quiet) e vira um passo ao soltar; inserir e apagar sao um passo cada.
 #[allow(clippy::too_many_arguments)] // mesmo jeito do trilho
 fn paths(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &mut Stage, show: &impl Fn(Vec3) -> Option<Pos2>, ray_at: &impl Fn(Pos2) -> Option<Ray3d>, mouse: Option<Pos2>, shift: bool) -> bool {
-    use super::caminhos::{self, Mudanca};
+    use super::paths::{self, Mudanca};
     // Sem rede selecionada, esquece o ponto escolhido (Delete volta a apagar o objeto).
-    let Some(net) = ed.object().and_then(|o| o.components.path_graph.clone()) else { if !caminhos::estado(ui.ctx()).id.is_empty() { caminhos::soltar(ui.ctx()); } return false };
+    let Some(net) = ed.object().and_then(|o| o.components.path_graph.clone()) else { if !paths::estado(ui.ctx()).id.is_empty() { paths::soltar(ui.ctx()); } return false };
     let Some(id) = ed.selected.clone() else { return false };
     let Some(g) = st.index.0.get(&id).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return false };
-    let (hot, changes) = caminhos::rede(p, ui, r, &id, &net, g.affine(), show, ray_at, mouse, shift, ed.mode == Mode::Edit);
+    let (hot, changes) = paths::rede(p, ui, r, &id, &net, g.affine(), show, ray_at, mouse, shift, ed.mode == Mode::Edit);
     let with = |s: &mut forja_core::Scene, f: &dyn Fn(&mut forja_core::PathGraph)| if let Some(n) = s.objects.iter_mut().find(|o| o.id == id).and_then(|o| o.components.path_graph.as_mut()) { f(n); };
     for c in changes {
         match c {
             Mudanca::Mover(i, at) => ed.edit_quiet(|s| with(s, &|n| if let Some(pt) = n.points.get_mut(i) { *pt = at; })),
             Mudanca::Soltou => { ed.commit(true); ed.acts.push(Act::Show); }
-            Mudanca::Inserir(k, at) => { ed.edit(|s| with(s, &|n| { caminhos::inserir(n, k, at); })); ed.commit(true); }
-            Mudanca::Apagar(i) => { ed.edit(|s| with(s, &|n| caminhos::apagar(n, i))); ed.commit(true); }
+            Mudanca::Inserir(k, at) => { ed.edit(|s| with(s, &|n| { paths::inserir(n, k, at); })); ed.commit(true); }
+            Mudanca::Apagar(i) => { ed.edit(|s| with(s, &|n| paths::apagar(n, i))); ed.commit(true); }
         }
     }
     hot
 }
 
-/// Pincel do mapa de blocos selecionado (panels/pincel.rs): painel "Blocos" abaixo da bussola dos eixos, desenho na
+/// Pincel do mapa de blocos selecionado (panels/brush.rs): painel "Blocos" abaixo da bussola dos eixos, desenho na
 /// cena e o que a pessoa fez. Uma pincelada e um passo de desfazer (ao soltar); balde e "Bloqueia passagem", um
 /// passo cada. Jogando, o mapa e a colisao mudam no jogo e ficam na cena ao parar. Sem o mapa selecionado nada roda.
 #[allow(clippy::too_many_arguments)] // mesmo jeito do trilho
 fn tiles(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &Stage, show: &impl Fn(Vec3) -> Option<Pos2>, ray_at: &impl Fn(Pos2) -> Option<Ray3d>, mouse: Option<Pos2>, rect: egui::Rect) -> bool {
-    use super::pincel::{self, Mudanca};
+    use super::brush::{self, Mudanca};
     let t0 = std::time::Instant::now();
     let ctx = ui.ctx();
     // Parado ou jogando (o mapa muda no jogo na hora, com a colisao); objeto criado pelo jogo nao se pinta.
-    if ed.born().is_some() || !ed.object().is_some_and(|o| o.components.tilemap.is_some()) { if !pincel::estado(ctx).id.is_empty() { pincel::soltar(ctx); } return false; }
+    if ed.born().is_some() || !ed.object().is_some_and(|o| o.components.tilemap.is_some()) { if !brush::estado(ctx).id.is_empty() { brush::soltar(ctx); } return false; }
     let (Some(id), Some(d)) = (ed.selected.clone(), ed.doc.as_ref()) else { return false };
     let Some(g) = st.index.0.get(&id).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return false };
     let root = d.root.clone();
     let Some(m) = ed.object().and_then(|o| o.components.tilemap.as_ref()) else { return false };
     // Chip da posicao acima da dica de navegacao; painel abaixo da bussola (que vai ate ~92 pt do topo).
     let canto = rect.left_bottom() + egui::vec2(space::S12, -space::S12 - size::CONTROL_MD - space::S8);
-    let (hot, mut changes) = pincel::cena(p, ui, r, &root, &id, m, g.affine(), show, ray_at, mouse, canto);
-    changes.extend(pincel::painel(ctx, rect.right_top() + egui::vec2(-space::S12, 104.0), rect.height() - 104.0 - space::S12, &root, &id, m));
+    let (hot, mut changes) = brush::cena(p, ui, r, &root, &id, m, g.affine(), show, ray_at, mouse, canto);
+    changes.extend(brush::painel(ctx, rect.right_top() + egui::vec2(-space::S12, 104.0), rect.height() - 104.0 - space::S12, &root, &id, m));
     let with = |s: &mut forja_core::Scene, f: &dyn Fn(&mut forja_core::Tilemap)| if let Some(t) = s.objects.iter_mut().find(|o| o.id == id).and_then(|o| o.components.tilemap.as_mut()) { f(t); };
     for c in changes {
         match c {
@@ -460,7 +460,7 @@ fn tiles(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: 
         }
     }
     // Pincelada parada no meio: o passo de desfazer so fecha ao soltar.
-    if pincel::estado(ctx).pintando { ed.hold(); }
+    if brush::estado(ctx).pintando { ed.hold(); }
     ctx.data_mut(|d| d.insert_temp(egui::Id::new("pincel-us"), t0.elapsed().as_secs_f32() * 1e6));
     hot
 }
@@ -492,7 +492,7 @@ fn look_through(ui: &mut egui::Ui, rect: egui::Rect, ed: &Ed, st: &mut Stage) {
     let Some(g) = ed.selected.as_ref().and_then(|s| st.index.0.get(s)).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return };
     let at = rect.right_bottom() + egui::vec2(-space::S12, -space::S12 - size::CONTROL_MD - space::S12);
     egui::Area::new(ui.id().with("ver_pela_camera")).pivot(Align2::RIGHT_BOTTOM).fixed_pos(at).show(ui.ctx(), |ui| {
-        if ui.add(icon_button(egui_phosphor::regular::VIDEO_CAMERA, textos::cena::VER_PELA_CAMERA.get()).variant(Variant::Secondary)).clicked() {
+        if ui.add(icon_button(egui_phosphor::regular::VIDEO_CAMERA, texts::cena::VER_PELA_CAMERA.get()).variant(Variant::Secondary)).clicked() {
             let (yaw, pitch, _) = g.rotation().to_euler(EulerRot::YXZ);
             let d = 8.0;
             (st.view.yaw, st.view.pitch) = (yaw, (-pitch).clamp(-PITCH_MAX, PITCH_MAX));

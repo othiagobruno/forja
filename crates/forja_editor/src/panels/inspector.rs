@@ -1,6 +1,6 @@
 //! Inspetor gerado a partir do esquema dos componentes: um campo novo na engine aparece aqui sozinho.
 use super::hierarchy::rename_object;
-use crate::{doc::*, ds::{controles::{ColorField, NumberField, Picker, Select, Slider}, fields::{Switch, section}, icons::{self, icon}, fonts::icons_family, tokens::{color, size, space, text}, widgets::icon_button}};
+use crate::{doc::*, ds::{controls::{ColorField, NumberField, Picker, Select, Slider}, fields::{Switch, section}, icons::{self, icon}, fonts::icons_family, tokens::{color, size, space, text}, widgets::icon_button}};
 use bevy_egui::egui::{self, Color32, RichText, Ui};
 use forja_core::GameObject;
 use serde_json::{Map, Value, json};
@@ -16,8 +16,8 @@ pub fn title(c: &str) -> &str {
         "joystick" => "Joystick", "bar" => "Barra", "vehicle" => "Carro", "joint" => "Junta", _ => NAMES.get(format!("comp.{c}").as_str()).map_or(c, |t| t.get()),
     }
 }
-/// Nomes de campos e opcoes vem do catalogo (docs/TEXTOS.md): `campo.<nome>` e `opcao.<valor>`.
-static NAMES: LazyLock<std::collections::HashMap<&str, crate::ds::textos::Txt>> = LazyLock::new(|| crate::ds::textos::TODOS.iter().copied().collect());
+/// Nomes de campos e opcoes vem do catalogo (docs/TEXTS.md): `campo.<nome>` e `opcao.<valor>`.
+static NAMES: LazyLock<std::collections::HashMap<&str, crate::ds::texts::Txt>> = LazyLock::new(|| crate::ds::texts::TODOS.iter().copied().collect());
 pub(crate) fn label(f: &str) -> &str { NAMES.get(format!("campo.{f}").as_str()).map_or(f, |t| t.get()) }
 fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).map_or(o, |t| t.get()) }
 /// `anchor` e um canto da tela nos componentes de interface e um ponto do objeto na junta.
@@ -140,7 +140,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
 /// Chave da previa so do objeto selecionado, na memoria do egui (o app copia para `Ed::preview_one`).
 pub const PREVIEW_ONE: &str = "forja_previa_objeto";
 
-/// Campos das particulas a vista (UI_AUDITORIA §3, ate 6); o resto fica em Avancado.
+/// Campos das particulas a vista (UI_AUDIT §3, ate 6); o resto fica em Avancado.
 const PARTICLES_SHOWN: [&str; 6] = ["preset", "rate", "burst", "color", "color_end", "size"];
 
 /// Particulas: o estilo vem primeiro e ja e o efeito inteiro. Campo fora do arquivo mostra o valor do
@@ -155,19 +155,19 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     let id = egui::Id::new(PREVIEW_ONE);
     let mut on = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     row(ui, |ui| {
-        name(ui, crate::ds::textos::insp::PREVIA_OBJETO.get()).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA);
-        if ui.add(Switch::new(&mut on, crate::ds::textos::insp::PREVIA_OBJETO.get())).on_hover_text(crate::ds::textos::insp::PREVIA_OBJETO_DICA).changed() { ui.data_mut(|d| d.insert_temp(id, on)); }
+        name(ui, crate::ds::texts::insp::PREVIA_OBJETO.get()).on_hover_text(crate::ds::texts::insp::PREVIA_OBJETO_DICA);
+        if ui.add(Switch::new(&mut on, crate::ds::texts::insp::PREVIA_OBJETO.get())).on_hover_text(crate::ds::texts::insp::PREVIA_OBJETO_DICA).changed() { ui.data_mut(|d| d.insert_temp(id, on)); }
     });
     // Estilo: galeria com um quadradinho de cada (no lugar da lista); clicar troca o efeito inteiro.
     let cur = all.get("preset").and_then(|x| x.as_str()).map(String::from);
     let mut ch = false;
-    if let Some(k) = super::efeitos::inspector(ui, cur.as_deref(), f.root, |ui| { name(ui, label("preset")).on_hover_text(crate::ds::textos::insp::ESTILO_DICA); }) {
+    if let Some(k) = super::effects::inspector(ui, cur.as_deref(), f.root, |ui| { name(ui, label("preset")).on_hover_text(crate::ds::texts::insp::ESTILO_DICA); }) {
         // Da biblioteca: o efeito vira arquivo do projeto (particles/), que cada jogo edita na sua copia.
         let err_id = egui::Id::new("particulas-erro");
         match if f.root.as_os_str().is_empty() { Ok(false) } else { install_particles(f.root, &k) } {
             Ok(copied) => {
                 ui.ctx().data_mut(|d| d.remove::<String>(err_id)); all.insert("preset".into(), json!(k)); ch = true;
-                if copied { ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(NOTICE), crate::ds::textos::particulas::COPIADO.get().replace("{nome}", &k))); }
+                if copied { ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new(NOTICE), crate::ds::texts::particulas::COPIADO.get().replace("{nome}", &k))); }
             }
             Err(e) => { ui.ctx().data_mut(|d| d.insert_temp(err_id, e)); }
         }
@@ -177,15 +177,15 @@ fn particles(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
         let mut img = forja_core::particles::preset(k).and_then(|x| x.thumbnail.clone()).unwrap_or_default();
         let list = || -> Vec<String> { f.files.iter().filter(|p| ["png", "jpg", "jpeg"].iter().any(|e| p.rsplit_once('.').is_some_and(|(_, x)| x.eq_ignore_ascii_case(e)))).cloned().collect() };
         let changed = row(ui, |ui| {
-            name(ui, crate::ds::textos::insp::MINIATURA.get());
-            Picker::new(egui::Id::new(("particulas-miniatura", k)), &mut img, list).placeholder(crate::ds::textos::comum::ESCOLHER.get()).none(crate::ds::textos::insp::SHADER_IMAGEM_NENHUMA.get())
-                .empty(crate::ds::textos::insp::NENHUM_ARQUIVO.get()).file(true).show(ui).changed()
+            name(ui, crate::ds::texts::insp::MINIATURA.get());
+            Picker::new(egui::Id::new(("particulas-miniatura", k)), &mut img, list).placeholder(crate::ds::texts::comum::ESCOLHER.get()).none(crate::ds::texts::insp::SHADER_IMAGEM_NENHUMA.get())
+                .empty(crate::ds::texts::insp::NENHUM_ARQUIVO.get()).file(true).show(ui).changed()
         });
-        if changed && let Err(e) = super::efeitos::set_thumbnail(f.root, k, &img) { ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("particulas-erro"), e)); }
+        if changed && let Err(e) = super::effects::set_thumbnail(f.root, k, &img) { ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("particulas-erro"), e)); }
     }
     if let Some(e) = ui.ctx().data(|d| d.get_temp::<String>(egui::Id::new("particulas-erro"))) { ui.label(RichText::new(e).size(text::SMALL).color(color::DANGER)); }
     ch |= fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| k != "preset" && PARTICLES_SHOWN.contains(&k));
-    egui::CollapsingHeader::new(RichText::new(crate::ds::textos::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("particulas-avancado").show(ui, |ui| {
+    egui::CollapsingHeader::new(RichText::new(crate::ds::texts::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("particulas-avancado").show(ui, |ui| {
         ch |= fields_where(ui, &SCHEMA, s, &mut all, "particles", f, &|k| !PARTICLES_SHOWN.contains(&k));
     });
     if !ch { return false; }
@@ -227,8 +227,8 @@ fn gallery_tile(ui: &mut Ui, title: &str, thumb: Option<egui::TextureHandle>, ri
     r.on_hover_text(title)
 }
 
-/// Miniaturas da biblioteca de materiais (dados do editor, assets/materiais/ORIGEM.md).
-macro_rules! mat_thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/materiais/miniaturas/", $n, ".png")) as &[u8])),*] } }
+/// Miniaturas da biblioteca de materiais (dados do editor, assets/materials/ORIGIN.md).
+macro_rules! mat_thumbs { ($($n:literal),* $(,)?) => { [$(($n, include_bytes!(concat!("../../assets/materials/thumbnails/", $n, ".png")) as &[u8])),*] } }
 const MAT_THUMBS: [(&str, &[u8]); 21] = mat_thumbs!("gold", "silver", "iron", "copper", "chrome", "plastic", "rubber", "glass", "glow",
     "grass", "dirt", "sand", "stone", "snow", "wood", "planks", "brick", "concrete", "asphalt", "tiles", "lava");
 
@@ -255,7 +255,7 @@ fn mesh(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
 /// Shader do projeto: arquivo, exemplos e os parametros que o arquivo declara (linhas `// @param`), cada um no
 /// jeito do tipo (com faixa vira barra, cor vira cor, vetor vira X Y Z). So grava o que difere do padrao do arquivo.
 fn shader(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
-    use crate::ds::textos::insp;
+    use crate::ds::texts::insp;
     use forja_core::shader as sh;
     let Some(m) = v.as_object_mut() else { return false };
     let mut ch = fields_where(ui, &SCHEMA, s, m, "shader", f, &|k| k == "path");
@@ -356,10 +356,10 @@ fn materials(ctx: &egui::Context, root: &std::path::Path) -> MatList {
 
 /// Galeria "Material": "Nenhum" e cada material. Devolve o escolhido ("" = Nenhum).
 fn material_gallery(ui: &mut Ui, m: &Map<String, Value>, root: &std::path::Path) -> Option<String> {
-    use crate::ds::textos::insp;
+    use crate::ds::texts::insp;
     let list = materials(ui.ctx(), root);
     let cur = m.get("material").and_then(Value::as_str);
-    let lang = if crate::ds::textos::idioma() == 1 { "en" } else { "pt" };
+    let lang = if crate::ds::texts::idioma() == 1 { "en" } else { "pt" };
     // "Personalizado": tem etiqueta, mas alguem mexeu nos campos depois.
     let custom = cur.and_then(|c| list.iter().find(|e| e.name == c)).is_some_and(|e| {
         serde_json::from_value::<forja_core::Mesh>(Value::Object(m.clone())).is_ok_and(|mesh| !forja_core::material_lib::mesh_matches(&mesh, &e.material))
@@ -377,7 +377,7 @@ fn material_gallery(ui: &mut Ui, m: &Map<String, Value>, root: &std::path::Path)
         if cols == 1 { ui.end_row(); }
         for (i, e) in list.iter().enumerate() {
             let title = e.names.get(lang).or_else(|| e.names.get("pt")).cloned().unwrap_or_else(|| e.name.clone());
-            let thumb = MAT_THUMBS.iter().find(|(n, _)| *n == e.name).and_then(|(n, b)| crate::ds::miniaturas::pegar(ui.ctx(), "materiais", n, b, 112));
+            let thumb = MAT_THUMBS.iter().find(|(n, _)| *n == e.name).and_then(|(n, b)| crate::ds::thumbnails::pegar(ui.ctx(), "materiais", n, b, 112));
             let swatch = [(e.material.color.as_deref().and_then(rgb), 0.36)];
             let on = cur == Some(e.name.as_str());
             if gallery_tile(ui, &title, thumb, &swatch, on).clicked() && !on { pick = Some(e.name.clone()); }
@@ -417,10 +417,10 @@ fn visual(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     let presets = choices(s, "preset");
     let custom = cur.customized();
     let mut opts: Vec<(&str, &str)> = presets.iter().map(|p| (p.as_str(), option(p))).collect();
-    if custom { opts.insert(0, ("", crate::ds::textos::insp::ESTILO_MUDADO.get())); }
+    if custom { opts.insert(0, ("", crate::ds::texts::insp::ESTILO_MUDADO.get())); }
     let mut pick = if custom { String::new() } else { serde_json::to_value(cur.preset).ok().and_then(|x| x.as_str().map(String::from)).unwrap_or_default() };
     let picked = row(ui, |ui| {
-        name(ui, label("preset")).on_hover_text(crate::ds::textos::insp::ESTILO_DICA);
+        name(ui, label("preset")).on_hover_text(crate::ds::texts::insp::ESTILO_DICA);
         Select::new(egui::Id::new(("visual", "preset")), &mut pick, &opts).show(ui).changed()
     });
     if picked && !pick.is_empty() {
@@ -449,7 +449,7 @@ fn visual(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
         r.changed()
     };
     for n in &nums[..5] { ch |= num(ui, m, *n); }
-    egui::CollapsingHeader::new(RichText::new(crate::ds::textos::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("visual-avancado").show(ui, |ui| {
+    egui::CollapsingHeader::new(RichText::new(crate::ds::texts::insp::AVANCADO).size(text::SMALL).color(color::TEXT_SECONDARY)).id_salt("visual-avancado").show(ui, |ui| {
         let tones = choices(s, "tonemapping");
         let named: Vec<(&str, &str)> = tones.iter().map(|t| (t.as_str(), option(t))).collect();
         let mut t = serde_json::to_value(l.tonemapping).ok().and_then(|x| x.as_str().map(String::from)).unwrap_or_default();
@@ -468,7 +468,7 @@ fn visual(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
 /// a nao ser que a Hora do dia esteja ligada.
 fn hint(ui: &mut Ui, name: &str, v: &Value) {
     if name != "light" || v["kind"] != "directional" { return; }
-    let t = if v["time_of_day"].is_number() { crate::ds::textos::insp::DICA_SOL_HORA } else { crate::ds::textos::insp::DICA_SOL };
+    let t = if v["time_of_day"].is_number() { crate::ds::texts::insp::DICA_SOL_HORA } else { crate::ds::texts::insp::DICA_SOL };
     ui.add(egui::Label::new(RichText::new(t).size(text::CAPTION).color(color::TEXT_SECONDARY)).wrap());
     ui.add_space(space::S4);
 }
@@ -560,7 +560,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
             // Mesmo campo, sentido diferente: "collide" da junta (batem entre si) e da camera (nao atravessa).
             let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig", "collide") => label("collide_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), _ => named(name, kind(s)) };
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
-            self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{}", crate::motor::dica(help)) });
+            self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{}", crate::engine::dica(help)) });
             let on = v.get(name).is_some_and(|x| !x.is_null());
             if name == "map" { map_size(ui, v); return; }
             if name == "animation" { changed |= clips(ui, v, owner, f); return; }
@@ -602,13 +602,13 @@ fn map_size(ui: &mut Ui, v: &Map<String, Value>) {
     ui.label(RichText::new(format!("{w} × {} blocos", rows.len())).size(text::SMALL).color(color::TEXT_MUTED));
 }
 /// Texto do catalogo pela chave inteira, com o texto de reserva enquanto a chave nao existe.
-fn txt<'a>(key: &str, pt: &'a str, en: &'a str) -> &'a str { NAMES.get(key).map_or(if crate::ds::textos::idioma() == 1 { en } else { pt }, |t| t.get()) }
+fn txt<'a>(key: &str, pt: &'a str, en: &'a str) -> &'a str { NAMES.get(key).map_or(if crate::ds::texts::idioma() == 1 { en } else { pt }, |t| t.get()) }
 /// Estilo de um item de tela (docs/SCREEN_KIT.md): os do projeto (styles/) primeiro, depois os da biblioteca, com o
 /// nome na tela do proprio arquivo. Escolher um da biblioteca copia o arquivo (e a imagem e os temas que ele usa)
 /// para styles/ do projeto, so o que falta; a copia do projeto nunca e trocada.
 fn style_pick(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -> bool {
     use forja_core::style;
-    let lang = if crate::ds::textos::idioma() == 1 { "en" } else { "pt" };
+    let lang = if crate::ds::texts::idioma() == 1 { "en" } else { "pt" };
     let (book, _) = style::Book::load(f.root);
     let fits = |s: &style::Style| s.for_items.is_empty() || s.for_items.iter().any(|x| x == owner);
     let mine = |k: &str| book.own.contains(k);
@@ -632,7 +632,7 @@ fn style_pick(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -
     if pick.is_empty() { v.shift_remove("style"); return true; }
     if !f.root.as_os_str().is_empty() && !mine(&pick) {
         match style::install(f.root, &pick) {
-            Ok(r) if !r.created.is_empty() => { ui.ctx().data_mut(|d| d.insert_temp(err_id, crate::ds::textos::preencher(txt("estilo.copiado", "{nome} copiado para styles/", "{nome} copied to styles/"), &[("nome", &r.name)]))); }
+            Ok(r) if !r.created.is_empty() => { ui.ctx().data_mut(|d| d.insert_temp(err_id, crate::ds::texts::preencher(txt("estilo.copiado", "{nome} copiado para styles/", "{nome} copied to styles/"), &[("nome", &r.name)]))); }
             Ok(_) => ui.ctx().data_mut(|d| d.remove::<String>(err_id)),
             Err(e) => { ui.ctx().data_mut(|d| d.insert_temp(err_id, e)); return false; }
         }
@@ -673,7 +673,7 @@ fn active_set(ui: &mut Ui, v: &mut Map<String, Value>) -> bool {
 }
 /// Lista de textos: arquivos (animations_from), moldes (templates) ou texto livre.
 fn strings(ui: &mut Ui, v: &mut Map<String, Value>, name: &str, f: &Files) -> bool {
-    use crate::ds::textos::{comum, hier, insp};
+    use crate::ds::texts::{comum, hier, insp};
     let mut a: Vec<String> = v.get(name).and_then(Value::as_array).into_iter().flatten().filter_map(|x| x.as_str().map(Into::into)).collect();
     let (mut ch, mut gone) = (false, None);
     row(ui, |ui| ui.label(RichText::new(format!("{} ({})", label(name), a.len())).size(text::SMALL).color(color::TEXT_SECONDARY)));
@@ -789,7 +789,7 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
             };
             let objects = matches!(name, "follow" | "object" | "to" | "of" | "look_at" | "focus" | "target");
             if objects || !exts.is_empty() {
-                use crate::ds::textos::{comum, hier, insp};
+                use crate::ds::texts::{comum, hier, insp};
                 let mut cur = x.as_str().unwrap_or("").to_string();
                 // So roda com a lista aberta.
                 let list = || -> Vec<String> {
@@ -831,7 +831,7 @@ fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str, texts: Option<&[&
                 Value::Number(_) => ch |= number(ui, x, 0.05, false, w, None),
                 Value::Bool(b) => ch |= ui.add(Switch::new(b, k)).changed(),
                 Value::String(s) if texts.is_some_and(|e| !e.is_empty()) => {
-                    use crate::ds::textos::{comum, insp};
+                    use crate::ds::texts::{comum, insp};
                     let exts = texts.unwrap_or_default();
                     let list = || -> Vec<String> { f.files.iter().filter(|p| exts.iter().any(|e| p.rsplit_once('.').is_some_and(|(_, x)| x == *e))).cloned().collect() };
                     ch |= Picker::new(egui::Id::new((name, k.as_str())), s, list).placeholder(comum::ESCOLHER.get()).empty(insp::NENHUM_ARQUIVO.get()).no_match(insp::SEM_RESULTADO.get())
@@ -874,11 +874,11 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     ui.add_space(space::S6);
     ui.style_mut().drag_value_text_style = egui::TextStyle::Monospace;
     let note = |ui: &mut Ui, t: &str| { ui.label(RichText::new(t).size(text::SMALL).color(color::WARNING)); ui.add_space(space::S8); };
-    if ed.live.elsewhere { note(ui, crate::ds::textos::ao_vivo::OUTRA_CENA.get()); }
+    if ed.live.elsewhere { note(ui, crate::ds::texts::ao_vivo::OUTRA_CENA.get()); }
     let born = ed.born().is_some();
     if born {
-        note(ui, crate::ds::textos::ao_vivo::CRIADO_AVISO.get());
-        if ui.button(crate::ds::textos::ao_vivo::VER_MOLDE).clicked() { ed.selected = ed.selected.take().and_then(|s| s.split('#').next().map(Into::into)); return; }
+        note(ui, crate::ds::texts::ao_vivo::CRIADO_AVISO.get());
+        if ui.button(crate::ds::texts::ao_vivo::VER_MOLDE).clicked() { ed.selected = ed.selected.take().and_then(|s| s.split('#').next().map(Into::into)); return; }
     }
     let d = ed.doc.as_ref().unwrap();
     let Some(o) = ed.object().or(ed.born()).cloned() else {
@@ -890,7 +890,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
         let mut ch = false;
         ch |= settings(ui, v.as_object_mut().unwrap());
         if ch { match serde_json::from_value(v) { Ok(s) => ed.edit(|x| x.settings = s), Err(e) => ed.say(Level::Error, e.to_string()) } }
-        super::luz::painel(ui, ed, forja_runtime::bake::headless);
+        super::light::painel(ui, ed, forja_runtime::bake::headless);
         return;
     };
     let root = d.root.clone();
@@ -932,7 +932,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
                 let saved = v.get(k).cloned().unwrap_or(json!(def));
                 // Jogando, aparece o valor vivo. So o eixo mexido vai para a cena; os outros continuam com o jogo.
                 let now = pose.map_or(saved.clone(), |p| json!(p[at].map(|n| (n as f64 * 1e4).round() / 1e4)));
-                if pose.is_some() { tip.on_hover_text(crate::ds::textos::ao_vivo::VALOR_VIVO_DICA); }
+                if pose.is_some() { tip.on_hover_text(crate::ds::texts::ao_vivo::VALOR_VIVO_DICA); }
                 let mut x = now.clone();
                 if vector(ui, &mut x, s) {
                     if k == "scale" { for n in x.as_array_mut().into_iter().flatten() { *n = json!(n.as_f64().unwrap_or(1.0).max(0.001)); } }
@@ -970,7 +970,7 @@ mod particles_library {
     /// Escolher da biblioteca copia o arquivo para particles/ do projeto uma vez so e nao apaga a copia editada.
     #[test]
     fn escolher_copia_para_o_projeto() {
-        let _g = super::super::efeitos::tests::PROJETO.lock().unwrap_or_else(|e| e.into_inner());
+        let _g = super::super::effects::tests::PROJETO.lock().unwrap_or_else(|e| e.into_inner());
         let root = std::env::temp_dir().join(format!("forja-part-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         forja_core::ops::create_project(&root, "Meu Jogo", "com.teste.part").unwrap();
@@ -1024,15 +1024,15 @@ mod materials_gallery {
     /// Foto do inspetor da Forma 3D com a galeria (FORJA_FOTOS).
     #[test]
     fn fotos_da_galeria_de_materiais() {
-        let Some(dir) = crate::ds::foto::pasta() else { return };
+        let Some(dir) = crate::ds::photo::pasta() else { return };
         let root = project("foto");
         let mut m = json!({"shape": "sphere"}).as_object().unwrap().clone();
         apply_material(&root, &mut m, "gold").unwrap();
         m.insert("roughness".into(), json!(0.9));
         let mut v = Value::Object(m);
         let schema = resolve(&SCHEMA, &SCHEMA["properties"]["mesh"]).0.clone();
-        let img = crate::ds::foto::foto(320.0, 900.0, 6, |ui| { mesh(ui, &schema, &mut v, &Files { files: &[], objects: &[], kids: &[], root: &root }); });
-        crate::ds::foto::gravar(&img, &dir.join("inspetor-material.png"));
+        let img = crate::ds::photo::foto(320.0, 900.0, 6, |ui| { mesh(ui, &schema, &mut v, &Files { files: &[], objects: &[], kids: &[], root: &root }); });
+        crate::ds::photo::gravar(&img, &dir.join("inspetor-material.png"));
         let _ = std::fs::remove_dir_all(&root);
     }
 }
@@ -1083,24 +1083,24 @@ mod tests {
         m.insert("preset".into(), json!("rain"));
         assert_eq!(particles_saved(Some(json!("fire")), m), Some(json!({"preset": "rain"})), "aplicar estilo troca tudo");
     }
-    /// Fotos sem janela dos inspetores de efeito (UI_AUDITORIA §3): estilo primeiro, Avancado aberto.
+    /// Fotos sem janela dos inspetores de efeito (UI_AUDIT §3): estilo primeiro, Avancado aberto.
     /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_dos_efeitos`
     #[test]
     fn fotos_dos_efeitos() {
-        let Some(dir) = crate::ds::foto::pasta() else { return };
+        let Some(dir) = crate::ds::photo::pasta() else { return };
         let f = Files { files: &[], objects: &[], kids: &[], root: std::path::Path::new("") };
         for (nome, v) in [("visual", json!({"visual": {"preset": "por_do_sol", "saturation": 1.4}})), ("particulas", json!({"particles": {"preset": "fire", "size": 0.5}}))] {
             let mut comps = v.as_object().unwrap().clone();
-            let img = crate::ds::foto::foto(320.0, 640.0, 6, |ui| {
+            let img = crate::ds::photo::foto(320.0, 640.0, 6, |ui| {
                 for id in ["visual-avancado", "particulas-avancado"] { egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), ui.make_persistent_id(id), true).store(ui.ctx()); }
                 components(ui, &mut comps, &f);
             });
-            crate::ds::foto::gravar(&img, &dir.join(format!("inspetor-{nome}.png")));
+            crate::ds::photo::gravar(&img, &dir.join(format!("inspetor-{nome}.png")));
         }
     }
     /// Unit of every field in the schema, taken while the descriptions were still in Portuguese (2026-12-18): the
     /// move to English cannot drop an "s", "m" or "°". A field that gains or changes a unit on purpose: run with
-    /// FORJA_UNIDADES=1 to rewrite `unidades_esquema.txt` and review the diff.
+    /// FORJA_UNIDADES=1 to rewrite `schema_units.txt` and review the diff.
     #[test]
     fn unidades_do_esquema() {
         let mut got = vec![];
@@ -1115,9 +1115,9 @@ mod tests {
             }
         }
         got.sort();
-        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/src/panels/unidades_esquema.txt");
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/src/panels/schema_units.txt");
         if std::env::var_os("FORJA_UNIDADES").is_some() { std::fs::write(file, got.join("\n") + "\n").unwrap(); }
-        let want: Vec<&str> = include_str!("unidades_esquema.txt").lines().collect();
+        let want: Vec<&str> = include_str!("schema_units.txt").lines().collect();
         assert!(got.len() > 30, "{got:?}");
         assert_eq!(got, want, "a unidade de algum campo mudou: confira a descricao no forja_core");
     }
@@ -1147,7 +1147,7 @@ mod tests {
         }
         let mut missing = std::collections::BTreeSet::new();
         for c in all() { check(&SCHEMA, resolve(&SCHEMA, &SCHEMA["properties"][&c]).0, &mut missing); }
-        assert!(missing.is_empty(), "falta o nome em portugues dos campos (campo.<nome> no TEXTOS.md): {missing:?}");
+        assert!(missing.is_empty(), "falta o nome em portugues dos campos (campo.<nome> no TEXTS.md): {missing:?}");
     }
     #[test]
     fn joint_anchor_is_not_a_screen_corner() {
@@ -1183,7 +1183,7 @@ mod tests {
         let mut ed = Ed { recent: vec![], ..Default::default() };
         ed.doc = Some(Doc::open(&root, None).unwrap());
         ed.selected = Some("tudo".into());
-        let ctx = crate::ds::foto::contexto();
+        let ctx = crate::ds::photo::contexto();
         let before = json!(ed.doc.as_ref().unwrap().scene);
         for n in 0..60 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 4000.0))), time: Some(n as f64 * 0.1), events: vec![egui::Event::PointerMoved(egui::pos2(40.0, n as f32 * 60.0))], ..Default::default() };
@@ -1209,7 +1209,7 @@ mod tests {
         let mut ed = Ed { recent: vec![], ..Default::default() };
         ed.doc = Some(Doc::open(&root, None).unwrap());
         ed.selected = Some("lago".into());
-        let ctx = crate::ds::foto::contexto();
+        let ctx = crate::ds::photo::contexto();
         let before = json!(ed.doc.as_ref().unwrap().scene);
         for n in 0..30 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 2000.0))), time: Some(n as f64 * 0.1), events: vec![egui::Event::PointerMoved(egui::pos2(40.0, n as f32 * 60.0))], ..Default::default() };
@@ -1228,8 +1228,8 @@ mod tests {
         }
         assert_eq!(json!(ed.doc.as_ref().unwrap().scene), before);
         assert_eq!(shader_header(&ctx, &root, "shaders/textured.wgsl").unwrap().slot("imagem"), Some((sh::Kind::Texture, 0)));
-        if let Some(dir) = crate::ds::foto::pasta() {
-            use crate::ds::foto::{foto, gravar};
+        if let Some(dir) = crate::ds::photo::pasta() {
+            use crate::ds::photo::{foto, gravar};
             gravar(&foto(300.0, 1500.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join("inspetor-shader.png"));
         }
         let _ = std::fs::remove_dir_all(&root);
@@ -1237,7 +1237,7 @@ mod tests {
     /// Para conferir o visual: FORJA_FOTOS=pasta cargo test -p forja_editor fotos
     #[test]
     fn fotos_do_inspetor_e_da_hierarquia() {
-        use crate::ds::foto::{foto, gravar, pasta};
+        use crate::ds::photo::{foto, gravar, pasta};
         let Some(dir) = pasta() else { return };
         let basico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
         let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&basico, None).unwrap()), ..Default::default() };
@@ -1248,10 +1248,10 @@ mod tests {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../forja_runtime/tests/dados");
         let tmp = std::env::temp_dir().join(format!("forja-fotos-{}", std::process::id()));
         ops::create_project(&tmp, "Fotos", "com.teste.fotos").unwrap();
-        for (f, d) in [("robo.glb", "models"), ("boneco.png", "images")] { std::fs::create_dir_all(tmp.join(d)).unwrap(); std::fs::copy(data.join(f), tmp.join(d).join(f)).unwrap(); }
+        for (f, d, to) in [("robo.glb", "models", "robo.glb"), ("boneco.png", "images", "character.png")] { std::fs::create_dir_all(tmp.join(d)).unwrap(); std::fs::copy(data.join(f), tmp.join(d).join(to)).unwrap(); }
         let mut s = ops::load_scene(&tmp, "main").unwrap();
         ops::upsert(&mut s, &[json!({"id": "robo", "components": {"model": {"path": "models/robo.glb", "animation": "andar"}}}),
-            json!({"id": "boneco", "components": {"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}]}}})]).unwrap();
+            json!({"id": "boneco", "components": {"sprite": {"image": "images/character.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}]}}})]).unwrap();
         ops::save_scene(&tmp, "main", &s).unwrap();
         let mut other = Ed { recent: vec![], doc: Some(Doc::open(&tmp, None).unwrap()), ..Default::default() };
         for id in ["robo", "boneco"] {

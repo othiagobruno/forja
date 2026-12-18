@@ -11,11 +11,11 @@ User decision (18/12/2026): skills, MCP, CLI, README and documentation are **alw
 - **File and folder names** (user, 18/12): English only, in the whole repository and in the game project
   format. Renames follow the approved map in `docs/RENAME_MAP.md`; a renamed project folder keeps reading
   the old name in existing projects.
-- The **editor UI** keeps its own language catalogs (`docs/TEXTOS.md` for Portuguese, `docs/TEXTOS_EN.md` for
+- The **editor UI** keeps its own language catalogs (`docs/TEXTS.md` for Portuguese, `docs/TEXTS_EN.md` for
   English). A message shared by the engine and the editor is English in the engine; the editor shows the
   Portuguese text from its catalog.
 - Write simple English: short sentences, no programmer jargon, error = what happened + how to fix it
-  (voice and glossary in `docs/TEXTOS_EN.md`).
+  (voice and glossary in `docs/TEXTS_EN.md`).
 
 ## Forja is a generic engine
 User decision (17/12/2026): "I don't want our engine niche; it must be configurable for any game".

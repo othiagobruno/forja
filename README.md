@@ -231,7 +231,7 @@ texts, test plan, real time and mobile services. The guides for people who use F
    `cargo clippy -- -D warnings`). Nothing goes in with a clippy warning.
 2. Small commits, with the message starting with the area: `editor:`, `core:`, `runtime:`, `cli:`,
    `player:`, `docs:`, `test:`.
-3. Interface in Brazilian Portuguese, with the texts from the catalog [`docs/TEXTOS.md`](docs/TEXTOS.md)
+3. Interface in Brazilian Portuguese, with the texts from the catalog [`docs/TEXTS.md`](docs/TEXTS.md)
    and the colors and sizes from `ds::tokens`.
 4. Visual changes come with screenshots from the test plan (`FORJA_EDITOR_TEST=pasta forja_editor testes/basico`).
 

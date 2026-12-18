@@ -430,7 +430,7 @@ Version 1, 2026-12-17. User request: "bora seguir com todos" (let's go with all 
 `docs/GENERIC_PIECES.md`, Phase 2 section (Rodrigo). **All general rules from T1 to T19 apply** (the 3-genre test,
 generic names, proof in `testes/<nome>` with `run`, `expect` and photos, `make lightweight` before and after, AI through MCP,
 an error becomes a Problem and a Console line, anything phone-only gives a fake answer in `run` and in the editor).
-Screen texts: `TEXTOS.md` §23.3 (PT) and `TEXTOS_EN.md` (EN); keys marked "proposal" change to the real name when the
+Screen texts: `TEXTS.md` §23.3 (PT) and `TEXTS_EN.md` (EN); keys marked "proposal" change to the real name when the
 owner settles the schema.
 
 An item is only "done" with: a commit on main, an automated test in `check.sh`, a proof in the editor window (Thaís,
@@ -607,7 +607,7 @@ item 34) and `run` photos approved by me.
 
 ## F35. Phase 2 criteria and texts (Lara)
 - [x] Criteria F21 to F35 are generic, with proof in a neutral scene (version 1, 2026-12-17).
-- [x] Phase 2 PT and EN texts in the catalog (`TEXTOS.md` §23.3) and the English for §20 (2D, paths, screens and
+- [x] Phase 2 PT and EN texts in the catalog (`TEXTS.md` §23.3) and the English for §20 (2D, paths, screens and
       languages).
 - [ ] Swap the "proposal" keys for the real name on the same day each owner settles the schema.
 - [ ] Review the `run` photos of each proof before the item becomes "done".

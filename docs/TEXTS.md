@@ -6,9 +6,9 @@ Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device 
 
 - **Key:** `area.element[.variant]`, lowercase, no accents, separated by dots. E.g. `inicio.criar`.
 - **Variables:** in braces, `{nome}`, `{n}`. Plural with two keys: `_um` and `_varios`.
-- **Where it lives:** `python3 crates/forja_editor/gerar_textos.py` turns this file and `TEXTOS_EN.md` into
-  `crates/forja_editor/src/ds/textos.rs` (one constant per key); commit the three together. English in
-  `TEXTOS_EN.md` (same keys; user decision, 2026-12-17).
+- **Where it lives:** `python3 crates/forja_editor/generate_texts.py` turns this file and `TEXTS_EN.md` into
+  `crates/forja_editor/src/ds/texts.rs` (one constant per key); commit the three together. English in
+  `TEXTS_EN.md` (same keys; user decision, 2026-12-17).
 - **Voice rules (for the Portuguese text):**
   1. Verb first on buttons and commands: "Criar jogo", "Abrir projeto".
   2. Short sentences. A period only on full sentences (tooltips, errors), never on buttons.
@@ -69,7 +69,7 @@ Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device 
 
 | Key | Text | Notes |
 |---|---|---|
-| `inicio.novo.titulo` | Novo jogo | title of the small dialog opened by the New game card (UI_AUDITORIA 1) |
+| `inicio.novo.titulo` | Novo jogo | title of the small dialog opened by the New game card (UI_AUDIT 1) |
 | `inicio.novo.nome_placeholder` | Nome do jogo | current default "Meu Jogo" stays |
 | `inicio.novo.nome_invalido` | Use pelo menos uma letra no nome. | disabled button |
 | `inicio.novo.previa` | Pasta: {pasta} · Pacote: {id} | |
@@ -434,7 +434,7 @@ Field tooltips come from the schema descriptions in `forja_core` (today without 
 | `opcao.bottom` | Baixo | |
 | `opcao.bottom_right` | Baixo, direita | "Baixo dir." |
 | `opcao.portrait` | Em pé | project |
-| `opcao.do_objeto` | Do objeto | Collision > Shape and Size: uses the object's own shape and size; replaces the "usar próprio" switch (UI_AUDITORIA 8) |
+| `opcao.do_objeto` | Do objeto | Collision > Shape and Size: uses the object's own shape and size; replaces the "usar próprio" switch (UI_AUDIT 8) |
 | `opcao.landscape` | Deitado | project |
 
 ## 10. Code and Files
@@ -623,7 +623,7 @@ Field tooltips come from the schema descriptions in `forja_core` (today without 
 | `proj.orientacao` | Orientação da tela | |
 | `proj.cena_inicial` | Cena inicial | |
 | `proj.icone` | Ícone do app | Project settings |
-| `proj.icone.dica` | PNG quadrado, 1024 × 1024, sem transparência | next to the empty icon; the App Store rejects a transparent icon (PIPELINE_BUILD §5) |
+| `proj.icone.dica` | PNG quadrado, 1024 × 1024, sem transparência | next to the empty icon; the App Store rejects a transparent icon (BUILD_PIPELINE §5) |
 | `proj.nav.grupo_projeto` | Projeto | group in the left navigation (large Settings window) |
 | `proj.nav.grupo_lojas` | Lojas | |
 | `proj.nav.grupo_servicos` | Serviços | |
@@ -841,7 +841,7 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `prefs.buscar` | Buscar preferência |
 | `prefs.geral` | Geral |
 | `prefs.abrir_ultimo` | Abrir o último projeto ao iniciar |
-| `prefs.idioma` | Idioma do editor | General; list `prefs.idioma.*`; English in `TEXTOS_EN.md` |
+| `prefs.idioma` | Idioma do editor | General; list `prefs.idioma.*`; English in `TEXTS_EN.md` |
 | `prefs.idioma.dica` | Muda na hora. Texto que ainda não tem tradução aparece em português. | |
 | `prefs.idioma.pt` | Português | always in its own language |
 | `prefs.idioma.en` | English | always in its own language |
@@ -859,7 +859,7 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `prefs.atalhos` | Atalhos |
 | `prefs.restaurar` | Restaurar padrões |
 
-## 18. Edit while playing and view on the phone (TEMPO_REAL)
+## 18. Edit while playing and view on the phone (REAL_TIME)
 
 Test mode on the Android emulator allowed by the user on 2026-12-17 (owner: Mateus). iPhone simulator and real device stay paused.
 
@@ -1397,7 +1397,7 @@ and `campo.value` (Valor), which are already in the catalog.
 |---|---|---|
 | `insp.estilo.aplicar` | Aplicar estilo | preset button |
 | `insp.estilo.dica` | Troca vários campos de uma vez. Dá para desfazer. | |
-| `insp.avancado` | Avançado | collapsed group with the fields beyond the first 6, in every effect (particles, visual, light); UI_AUDITORIA §3 |
+| `insp.avancado` | Avançado | collapsed group with the fields beyond the first 6, in every effect (particles, visual, light); UI_AUDIT §3 |
 | `insp.previa_objeto` | Prévia | switch in the particles Inspector; only this emitter moves in the Scene tab; starts off (LEVE) |
 | `insp.previa_objeto.dica` | Mostra só estas partículas se mexendo na cena, sem apertar Jogar. Desligue para o editor ficar leve. | |
 | `cena.previa` | Prévia dos efeitos | button on the Scene tab bar |
@@ -1600,7 +1600,7 @@ The engine and the CLI write in English (data files, project settings, rename, f
 signing). The editor shows them in Portuguese through these keys: **the English of each key is the exact sentence
 the engine writes**, with `{name}` where a value goes (file, number, name). Values named `erro`, `motivo`, `depois`
 or `tipo` are sentences too and get translated as well. A sentence that is not here shows as the engine wrote it.
-When the engine changes a sentence, change the English here too (test `motor::tests` in `forja_editor`).
+When the engine changes a sentence, change the English here too (test `engine::tests` in `forja_editor`).
 
 | Key | Text |
 |---|---|
@@ -1745,7 +1745,6 @@ When the engine changes a sentence, change the English here too (test `motor::te
 | `cli.build.to_see_the_iphone_on` | Para ver o iPhone na tela, instale o Simulator no Xcode (Settings > Components). O jogo já está rodando no simulador, sem janela. |
 | `cli.build.an_editor_or_forja_live` | Já tem um editor (ou forja live) aberto neste projeto, na porta {port}. Feche-o ou use esse. |
 | `cli.build.leave_this_open_in_another` | Deixe aberto. Em outra janela: forja device android (ou ios_simulator). |
-| `cli.build.phone` | [celular] {text} |
 | `cli.build.failed_2` | {cmd} falhou |
 | `cli.build.installed` | {t} instalado |
 | `cli.build.not_installed` | {t} não instalado |

@@ -1,6 +1,6 @@
 //! Compara as fotos do selftest (antes/depois) e escreve um relatorio com as diferencas marcadas.
 //!
-//!   cargo run -p forja_editor --example compara_fotos -- <pasta-base> <pasta-nova> [saida] [--variam 02-ia,03-jogando,16-ia]
+//!   cargo run -p forja_editor --example compare_photos -- <pasta-base> <pasta-nova> [saida] [--variam 02-ia,03-jogando,16-ia]
 //!
 //! - Um pixel conta como diferente quando algum canal muda mais de 2 (tolera arredondamento).
 //! - Uma foto "mudou" quando mais de 0,1% dos pixels mudam, ou quando o tamanho muda.
@@ -41,7 +41,7 @@ fn main() {
     let variam: Vec<String> = flag.and_then(|i| args.get(i + 1)).map(|s| s.split(',').map(|x| x.trim().to_string()).collect()).unwrap_or_else(|| vec!["02-ia".into(), "03-jogando".into(), "16-ia".into()]);
     let pos: Vec<&String> = args.iter().enumerate().filter(|(i, _)| flag.is_none_or(|f| *i != f && *i != f + 1)).map(|(_, a)| a).collect();
     let (Some(base), Some(nova)) = (pos.first(), pos.get(1)) else {
-        eprintln!("uso: compara_fotos <pasta-base> <pasta-nova> [saida] [--variam a,b]");
+        eprintln!("uso: compare_photos <pasta-base> <pasta-nova> [saida] [--variam a,b]");
         std::process::exit(2);
     };
     let (base, nova) = (PathBuf::from(base), PathBuf::from(nova));

@@ -1,7 +1,7 @@
 # Forja: editor flows and acceptance criteria
 
 Version 2, 16/12/2026 (Brasa 2.0 and REAL_TIME: edit while playing, see it on the phone). Owner: Lara (Product). Based on: `DESIGN_SYSTEM.md` (Brasa) and `UI_PLAN.md`.
-Texts quoted in backticks (`inicio.criar`) are keys from `TEXTOS.md`.
+Texts quoted in backticks (`inicio.criar`) are keys from `TEXTS.md`.
 
 ## 0. Who it is for and why
 
@@ -22,8 +22,8 @@ what am I looking at, what can I do here, and how do I go back.
 | Undo | ⌘Z undoes changes made by the person **and** by the AI in the scene. AI changes to scripts are undone through the timeline (`.forja/history.jsonl`, Caio). |
 | Object name | The name is what scripts use. Renaming warns when a script mentions the old name. |
 | Game running | **Everything stays editable** (REAL_TIME). What the person and the AI change is saved in the scene and shows up in the live game; what the game moves by itself (physics, scripts) is not saved. See §15. |
-| Language | No jargon in the interface. Technical terms show up only where the person needs them (file name, code). Glossary in `TEXTOS.md` §1. |
-| Accents | The whole interface uses correct accents. Engine messages (no accents, written for the AI) get a human version in the editor through the problem key (`TEXTOS.md` §14). |
+| Language | No jargon in the interface. Technical terms show up only where the person needs them (file name, code). Glossary in `TEXTS.md` §1. |
+| Accents | The whole interface uses correct accents. Engine messages (no accents, written for the AI) get a human version in the editor through the problem key (`TEXTS.md` §14). |
 
 ## 1. Screen map
 
@@ -184,7 +184,7 @@ connection command (see risk R1 at the end).
 - [ ] Delete (⌫ or menu) asks no confirmation, even with children: deletes and shows `toast.excluido` with the Undo action (DS 1.1 §5). ⌘Z also brings it back.
 - [ ] Dragging a dynamic body inside another object shows the warning `problema.nested_body` right away.
 - [ ] Component card: title, icon, menu (Remove, Reset to default, Copy values, Paste values).
-- [ ] Field labels in Portuguese (table `TEXTOS.md` §9) and a hover hint with the description.
+- [ ] Field labels in Portuguese (table `TEXTS.md` §9) and a hover hint with the description.
 - [ ] File picker lists only the right types and shows `insp.nenhum_arquivo` + action `insp.importar` when empty.
 - [ ] Dragging a number (NumberField) creates **one** undo step, not one per frame.
 
@@ -266,7 +266,7 @@ connection command (see risk R1 at the end).
 
 ### Acceptance criteria
 - [ ] Tabs Console, Problems (with count in a `Badge`) and Build app (`build.titulo`; the Portuguese screen never says "build").
-- [ ] Problems show human text through the problem key (`TEXTOS.md` §14), the object and a button `problemas.mostrar` that selects and focuses.
+- [ ] Problems show human text through the problem key (`TEXTS.md` §14), the object and a button `problemas.mostrar` that selects and focuses.
 - [ ] Filter by level in the Console (all, warnings, errors) and `console.limpar`.
 - [ ] No problems: empty with `problemas.nenhum` and `problemas.vazio.texto`. Empty console: `console.vazio.titulo` and `console.vazio.texto`.
 
@@ -311,7 +311,7 @@ connection command (see risk R1 at the end).
 - [ ] Search tolerates typos and accents ("camera" finds "Câmera").
 - [ ] Recently used commands show first when the field is empty.
 - [ ] A command not available right now (e.g. Duplicate with no selection) shows disabled with the reason, it does not disappear.
-- [ ] Every button and menu item in the editor has a matching command (list in `TEXTOS.md` §12).
+- [ ] Every button and menu item in the editor has a matching command (list in `TEXTS.md` §12).
 - [ ] ⌘⇧/ and ⌘? (ABNT2 keyboard) open the list of shortcuts.
 - [ ] Esc closes it and gives the focus back to where it was.
 
@@ -426,6 +426,6 @@ status bar, `status.celular_conectado` with the hint `status.celular_conectado.d
 ## 14. Decisions made (Rodrigo, 16/12/2026)
 
 - **R1. Terminal:** approved. The v1 acceptance allows a single step in the terminal to connect the AI (and to install the build SDKs). The button that registers the MCP by itself is left for phase 2.
-- **R2. Engine texts:** approved. The editor translates through the problem's `code` key in `ds/textos.rs` (Fernanda), with no new crate; the AI keeps getting the current text. Caio owns the schema descriptions and the problem codes.
+- **R2. Engine texts:** approved. The editor translates through the problem's `code` key in `ds/texts.rs` (Fernanda), with no new crate; the AI keeps getting the current text. Caio owns the schema descriptions and the problem codes.
 - **R3. Save and undo:** Play saves open scripts, and AI undo covers scripts through `.forja/history.jsonl` (Caio). Rename warns and offers to update the scripts (Dev Senior).
 - With the trash in `.forja/lixeira` (Caio), deleting a file in Files asks no confirmation; it shows the toast "Moved to the trash" with Undo.
