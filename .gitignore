@@ -8,3 +8,5 @@ templates/android/build/
 templates/android/app/build/
 templates/android/local.properties
 tools/
+__pycache__/
+*.pyc
