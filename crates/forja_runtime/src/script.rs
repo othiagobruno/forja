@@ -26,7 +26,7 @@ enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     Text(String, String), TextKey(String, String, serde_json::Map<String, serde_json::Value>), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
-    Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
+    Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Param(String, String, f32), Trigger(String, String), LayerWeight(String, String, f32), Shape(String, String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
     Travel(String, String, paths::To, Option<f32>), Hold(String, usize, usize, bool), Take(String, Vec3), Give(String), Crowd(String, usize),
     Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
@@ -90,6 +90,8 @@ pub struct Shared {
     pub grounds: HashMap<String, Arc<crate::terrain::Surface>>,
     /// Animacoes que terminaram: objeto e nome.
     pub ended: Vec<(String, String)>,
+    /// Eventos do animator que tocaram: objeto e nome (a funcao do script com esse nome, ou on_animation_event).
+    pub anim_events: Vec<(String, String)>,
     /// Animacoes (tween) que terminaram: objeto e nome; None = a linha do tempo dele.
     pub tween_ended: Vec<(String, Option<String>)>,
     pub contacts: usize,
@@ -281,7 +283,7 @@ pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.n
 pub fn reset(world: &mut World) {
     // Changing scene leaves the multiplayer room, like it closes the WebSockets.
     crate::sync::leave(world);
-    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.anim_events.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -772,6 +774,23 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("play_rail", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Rail(id.into()))); Ok(()) });
     f!("stop_rail", |s| -> () { s.cmds.push(Cmd::Camera(rig::Order::RailStop)); Ok(()) });
+    f!("camera_priority", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Priority(id.into(), n.clamp(i32::MIN as i64, i32::MAX as i64) as i32))); Ok(()) });
+    f!("camera_use", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Use(id.into(), None))); Ok(()) });
+    f!("camera_use", |s, id: &str, secs: Dynamic| -> () { if !id.is_empty() { s.obj(id)?; } let t = num(&secs)?; s.cmds.push(Cmd::Camera(rig::Order::Use(id.into(), Some(t.max(0.0))))); Ok(()) });
+    f!("shake_at", |s, id: &str, name: &str, radius: Dynamic| -> () {
+        s.obj(id)?;
+        if !rig::SHAKES.split(", ").any(|k| k == name) && !["explosão", "explosion", "step", "earthquake", "hit", "crash", "light"].contains(&name) {
+            return Err(format!("shake '{name}' doesn't exist; use explosion, step, earthquake, hit or light").into());
+        }
+        s.cmds.push(Cmd::Camera(rig::Order::ShakeAt { at: id.into(), shake: rig::Shake::Kind(name.into()), radius: num(&radius)?.max(0.01) }));
+        Ok(())
+    });
+    f!("shake_at", |s, id: &str, force: Dynamic, secs: Dynamic, radius: Dynamic| -> () {
+        s.obj(id)?;
+        let shake = rig::Shake::Force(num(&force)?.clamp(0.0, 1.0), num(&secs)?.max(0.0));
+        s.cmds.push(Cmd::Camera(rig::Order::ShakeAt { at: id.into(), shake, radius: num(&radius)?.max(0.01) }));
+        Ok(())
+    });
     f!("screenshot", |s| -> String { s.shots += 1; let n = format!("captura_{}", s.shots); screenshot(s, &n) });
     f!("screenshot", |s, name: &str| -> String { screenshot(s, name) });
     f!("camera_info", |s| -> Map {
@@ -779,7 +798,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(Map::from([("zoom".into(), (if c.zoom > 0.0 { c.zoom } else { 1.0 }).into()), ("shake".into(), c.shake.into()), ("fade".into(), c.fade.into()),
             ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into()),
             ("time_scale".into(), (if c.time_scale > 0.0 { c.time_scale } else { 1.0 }).into()), ("director".into(), c.director.into()),
-            ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into())]))
+            ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into()),
+            ("live".into(), c.live.clone().into()), ("see_through".into(), (c.see_through as i64).into())]))
     });
     f!("set_visual", |s, name: &str| -> () {
         let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("style '{name}' doesn't exist; use day, sunset, night, retro or neutro"))?;
@@ -880,6 +900,18 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         if s.obj(id)?.anim.is_none() { return Err(format!("'{id}' has no model to change the animation set").into()); }
         s.cmds.push(Cmd::AnimSet(id.into(), nome.into())); Ok(())
     });
+    f!("set_param", |s, id: &str, nome: &str, v: Dynamic| -> () {
+        s.obj(id)?;
+        let v = if let Ok(b) = v.as_bool() { b as u8 as f32 } else { num(&v).map_err(|_| format!("set_param: the value of '{nome}' is a number or true/false"))? };
+        s.cmds.push(Cmd::Param(id.into(), nome.into(), v)); Ok(())
+    });
+    f!("set_trigger", |s, id: &str, nome: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Trigger(id.into(), nome.into())); Ok(()) });
+    f!("state", |s, id: &str| -> String { Ok(s.obj(id)?.anim.clone().unwrap_or_default()) });
+    f!("set_layer_weight", |s, id: &str, camada: Dynamic, v: Dynamic| -> () {
+        s.obj(id)?;
+        s.cmds.push(Cmd::LayerWeight(id.into(), camada.to_string(), num(&v)?)); Ok(())
+    });
+    f!("set_blend_shape", |s, id: &str, nome: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Shape(id.into(), nome.into(), num(&v)?)); Ok(()) });
     f!("set_ik", |s, id: &str, osso: &str, opts: Map| -> () {
         s.obj(id)?;
         let mut c = ik::Change::default();
@@ -1432,6 +1464,7 @@ pub fn run(world: &mut World) {
 
     // Quem recebe o fim da animacao e o objeto e tambem os grupos onde ele esta.
     let ended: Vec<(Vec<String>, String)> = { let v = std::mem::take(&mut sh.lock().unwrap().ended); v.into_iter().map(|(id, n)| (groups(world, id), n)).collect() };
+    let anim_events: Vec<(Vec<String>, String)> = { let v = std::mem::take(&mut sh.lock().unwrap().anim_events); v.into_iter().map(|(id, n)| (groups(world, id), n)).collect() };
 
     let reached = std::mem::take(&mut sh.lock().unwrap().reached);
     let blocked = std::mem::take(&mut sh.lock().unwrap().blocked);
@@ -1503,6 +1536,12 @@ pub fn run(world: &mut World) {
             if alive(&inst.id) { call(inst, "on_collision", vec![other.to_string().into()]); }
         }
         for (ids, n) in &ended { if ids.contains(&inst.id) && alive(&inst.id) { call(inst, "on_animation_end", vec![n.clone().into()]); } }
+        // Evento do animator: a funcao do script com o nome do evento; sem ela, on_animation_event(nome).
+        for (ids, n) in &anim_events {
+            if !ids.contains(&inst.id) || !alive(&inst.id) { continue; }
+            if let Some(st) = n.strip_prefix(crate::animator::ENTERED) { call(inst, "on_state_enter", vec![st.into()]); }
+            else if ast.has(n, 0) { call(inst, n, vec![]); } else { call(inst, "on_animation_event", vec![n.clone().into()]); }
+        }
         for (id, n) in &tweens {
             if *id != inst.id || !alive(&inst.id) { continue; }
             match n { Some(n) => call(inst, "on_tween_end", vec![n.clone().into()]), None => call(inst, "on_timeline_end", vec![]) }
@@ -1695,6 +1734,10 @@ fn apply(world: &mut World) {
             Cmd::AnimSpeed(id, v) => if let Some(e) = ent(world, &id) { anim::speed(world, e, v); },
             Cmd::AnimSet(id, n) => if let Some(e) = ent(world, &id) && let Err(m) = anim::set_animation_set(world, e, &n) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
             Cmd::Ik(id, bone, c) => if let Some(e) = ent(world, &id) && let Err(m) = ik::change(world, e, &bone, c) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
+            Cmd::Param(id, n, v) => if let Some(e) = ent(world, &id) && let Err(m) = crate::animator::set_param(world, e, &n, v) { with(world, |s| s.errors.push(format!("{id}: set_param: {m}"))); },
+            Cmd::Trigger(id, n) => if let Some(e) = ent(world, &id) && let Err(m) = crate::animator::set_trigger(world, e, &n) { with(world, |s| s.errors.push(format!("{id}: set_trigger: {m}"))); },
+            Cmd::LayerWeight(id, l, v) => if let Some(e) = ent(world, &id) && let Err(m) = crate::animator::set_layer_weight(world, e, &l, v) { with(world, |s| s.errors.push(format!("{id}: set_layer_weight: {m}"))); },
+            Cmd::Shape(id, n, v) => if let Some(e) = ent(world, &id) { crate::animator::set_shape(world, e, &n, v); },
             Cmd::Flip(id, x, y) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.flip(x, y); },
             Cmd::Go(id, g, speed) => if let Some(e) = ent(world, &id) {
                 world.entity_mut(e).remove::<life::Mover>();

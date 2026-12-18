@@ -26,3 +26,15 @@ User's decision (17/12/2026): sounds come from **ElevenLabs** and default images
 
 - The prompts are in `scripts/assets/codex/<name>/prompt.txt`. To remake one: `CODEX=<codex binary> PY=<python with Pillow> scripts/assets/codex/run.sh character`, check `out/preview.png` and copy the file into place.
 - The size of the sprite and the tile in the world comes from `width`/`height` and `tile_size`, not from the pixels.
+
+## Test models made by script (boxes, no drawing)
+
+Simple box models for the neutral test scenes, written by a Python script with no other program, like
+`test_scenes/materials/generate.py`. To remake them: `python3 test_scenes/animation/generate.py` (same bytes every time).
+
+| File | What it is |
+|---|---|
+| `test_scenes/animation/models/figure.glb`, `figure_tall.glb` | box figures with a 16-bone skeleton (the second with "mixamorig:" names, taller, other bone axes), no animation of their own |
+| `test_scenes/animation/animations/base.glb`, `happy.glb`, `tired.glb` | bones and animations only (idle, walk, sit), for `animations_from` and the animation sets |
+| `test_scenes/animation/animations/locomotion.glb` | animator clips (U2): idle, walk, run, walk_left, walk_right, walk_back, wave (right arm only), jump (once) and walk_forward (the hips walk 1.4 m: root motion) |
+| `test_scenes/animation/models/face.glb` | box head with no skeleton and two blend shapes (morph targets): `smile` (the lower half opens) and `blink` (the top comes down), and the animation `blink` that moves them |

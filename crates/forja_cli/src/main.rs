@@ -1,6 +1,7 @@
 //! `forja`: linha de comando e servidor MCP. A saida e sempre JSON; codigo de saida 0 = certo, 1 = problema.
 mod api;
 mod ci;
+mod desktop;
 mod device;
 mod doctor;
 mod files;

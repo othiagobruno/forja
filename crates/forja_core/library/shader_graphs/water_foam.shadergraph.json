@@ -1,0 +1,575 @@
+{
+  "version": 1,
+  "about": "Water with foam: deep and shallow color by the viewing angle, moving ripples and foam at the edge of the mesh (uv)",
+  "nodes": [
+    {
+      "id": 1,
+      "kind": "output",
+      "pos": [
+        1400,
+        0
+      ],
+      "values": {
+        "smooth": 0.92
+      }
+    },
+    {
+      "id": 2,
+      "kind": "param_color",
+      "pos": [
+        0,
+        -240
+      ],
+      "values": {
+        "name": "deep",
+        "default": "#0b3a5c",
+        "help": "Deep water color, seen from above"
+      }
+    },
+    {
+      "id": 3,
+      "kind": "param_color",
+      "pos": [
+        0,
+        -120
+      ],
+      "values": {
+        "name": "shallow",
+        "default": "#2f8fa8",
+        "help": "Shallow water color, seen from the side"
+      }
+    },
+    {
+      "id": 4,
+      "kind": "fresnel",
+      "pos": [
+        200,
+        -80
+      ],
+      "values": {
+        "power": 4
+      }
+    },
+    {
+      "id": 5,
+      "kind": "mix",
+      "pos": [
+        400,
+        -200
+      ]
+    },
+    {
+      "id": 6,
+      "kind": "uv",
+      "pos": [
+        0,
+        40
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "time",
+      "pos": [
+        0,
+        120
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "param_float",
+      "pos": [
+        0,
+        200
+      ],
+      "values": {
+        "name": "speed",
+        "default": 0.6,
+        "min": 0,
+        "max": 4,
+        "help": "Wave speed"
+      }
+    },
+    {
+      "id": 9,
+      "kind": "param_float",
+      "pos": [
+        0,
+        300
+      ],
+      "values": {
+        "name": "waves",
+        "default": 6,
+        "min": 0,
+        "max": 30,
+        "help": "How many ripples fit on the water"
+      }
+    },
+    {
+      "id": 10,
+      "kind": "multiply",
+      "pos": [
+        200,
+        40
+      ]
+    },
+    {
+      "id": 11,
+      "kind": "multiply",
+      "pos": [
+        200,
+        160
+      ]
+    },
+    {
+      "id": 12,
+      "kind": "add",
+      "pos": [
+        400,
+        80
+      ]
+    },
+    {
+      "id": 13,
+      "kind": "noise",
+      "pos": [
+        600,
+        80
+      ],
+      "values": {
+        "scale": 1
+      }
+    },
+    {
+      "id": 14,
+      "kind": "subtract",
+      "pos": [
+        800,
+        80
+      ],
+      "values": {
+        "b": 0.5
+      }
+    },
+    {
+      "id": 15,
+      "kind": "multiply",
+      "pos": [
+        1000,
+        80
+      ],
+      "values": {
+        "b": 0.6
+      }
+    },
+    {
+      "id": 16,
+      "kind": "combine",
+      "pos": [
+        1000,
+        200
+      ],
+      "values": {
+        "y": 0
+      }
+    },
+    {
+      "id": 17,
+      "kind": "normal",
+      "pos": [
+        1000,
+        360
+      ]
+    },
+    {
+      "id": 18,
+      "kind": "add",
+      "pos": [
+        1200,
+        240
+      ]
+    },
+    {
+      "id": 19,
+      "kind": "one_minus",
+      "pos": [
+        200,
+        440
+      ]
+    },
+    {
+      "id": 20,
+      "kind": "min",
+      "pos": [
+        400,
+        420
+      ]
+    },
+    {
+      "id": 21,
+      "kind": "split",
+      "pos": [
+        600,
+        420
+      ]
+    },
+    {
+      "id": 22,
+      "kind": "min",
+      "pos": [
+        800,
+        420
+      ]
+    },
+    {
+      "id": 23,
+      "kind": "param_float",
+      "pos": [
+        0,
+        560
+      ],
+      "values": {
+        "name": "edge",
+        "default": 0.06,
+        "min": 0,
+        "max": 0.3,
+        "help": "Foam width at the edge (part of the water size)"
+      }
+    },
+    {
+      "id": 24,
+      "kind": "noise",
+      "pos": [
+        400,
+        580
+      ],
+      "values": {
+        "scale": 60
+      }
+    },
+    {
+      "id": 25,
+      "kind": "multiply",
+      "pos": [
+        600,
+        580
+      ]
+    },
+    {
+      "id": 26,
+      "kind": "multiply",
+      "pos": [
+        600,
+        680
+      ],
+      "values": {
+        "b": 0.3
+      }
+    },
+    {
+      "id": 27,
+      "kind": "add",
+      "pos": [
+        800,
+        560
+      ]
+    },
+    {
+      "id": 28,
+      "kind": "smoothstep",
+      "pos": [
+        1000,
+        520
+      ]
+    },
+    {
+      "id": 29,
+      "kind": "one_minus",
+      "pos": [
+        1200,
+        520
+      ]
+    },
+    {
+      "id": 30,
+      "kind": "param_color",
+      "pos": [
+        1000,
+        -240
+      ],
+      "values": {
+        "name": "foam",
+        "default": "#f2f7fa",
+        "help": "Foam color"
+      }
+    },
+    {
+      "id": 31,
+      "kind": "mix",
+      "pos": [
+        1200,
+        -120
+      ]
+    },
+    {
+      "id": 32,
+      "kind": "panner",
+      "pos": [
+        200,
+        580
+      ],
+      "values": {
+        "speed": [
+          0.4,
+          0.0
+        ]
+      }
+    },
+    {
+      "id": 33,
+      "kind": "multiply",
+      "pos": [
+        800,
+        680
+      ],
+      "values": {
+        "b": 0.5
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": 2,
+      "out": "rgb",
+      "to": 5,
+      "in": "a"
+    },
+    {
+      "from": 3,
+      "out": "rgb",
+      "to": 5,
+      "in": "b"
+    },
+    {
+      "from": 4,
+      "out": "out",
+      "to": 5,
+      "in": "t"
+    },
+    {
+      "from": 6,
+      "out": "uv",
+      "to": 10,
+      "in": "a"
+    },
+    {
+      "from": 9,
+      "out": "out",
+      "to": 10,
+      "in": "b"
+    },
+    {
+      "from": 7,
+      "out": "seconds",
+      "to": 11,
+      "in": "a"
+    },
+    {
+      "from": 8,
+      "out": "out",
+      "to": 11,
+      "in": "b"
+    },
+    {
+      "from": 10,
+      "out": "out",
+      "to": 12,
+      "in": "a"
+    },
+    {
+      "from": 11,
+      "out": "out",
+      "to": 12,
+      "in": "b"
+    },
+    {
+      "from": 12,
+      "out": "out",
+      "to": 13,
+      "in": "uv"
+    },
+    {
+      "from": 13,
+      "out": "out",
+      "to": 14,
+      "in": "a"
+    },
+    {
+      "from": 14,
+      "out": "out",
+      "to": 15,
+      "in": "a"
+    },
+    {
+      "from": 15,
+      "out": "out",
+      "to": 16,
+      "in": "x"
+    },
+    {
+      "from": 15,
+      "out": "out",
+      "to": 16,
+      "in": "z"
+    },
+    {
+      "from": 17,
+      "out": "out",
+      "to": 18,
+      "in": "a"
+    },
+    {
+      "from": 16,
+      "out": "xyz",
+      "to": 18,
+      "in": "b"
+    },
+    {
+      "from": 18,
+      "out": "out",
+      "to": 1,
+      "in": "normal"
+    },
+    {
+      "from": 6,
+      "out": "uv",
+      "to": 19,
+      "in": "x"
+    },
+    {
+      "from": 6,
+      "out": "uv",
+      "to": 20,
+      "in": "a"
+    },
+    {
+      "from": 19,
+      "out": "out",
+      "to": 20,
+      "in": "b"
+    },
+    {
+      "from": 20,
+      "out": "out",
+      "to": 21,
+      "in": "in"
+    },
+    {
+      "from": 21,
+      "out": "x",
+      "to": 22,
+      "in": "a"
+    },
+    {
+      "from": 21,
+      "out": "y",
+      "to": 22,
+      "in": "b"
+    },
+    {
+      "from": 6,
+      "out": "uv",
+      "to": 32,
+      "in": "uv"
+    },
+    {
+      "from": 32,
+      "out": "uv",
+      "to": 24,
+      "in": "uv"
+    },
+    {
+      "from": 24,
+      "out": "out",
+      "to": 25,
+      "in": "a"
+    },
+    {
+      "from": 23,
+      "out": "out",
+      "to": 33,
+      "in": "a"
+    },
+    {
+      "from": 33,
+      "out": "out",
+      "to": 25,
+      "in": "b"
+    },
+    {
+      "from": 22,
+      "out": "out",
+      "to": 27,
+      "in": "a"
+    },
+    {
+      "from": 25,
+      "out": "out",
+      "to": 27,
+      "in": "b"
+    },
+    {
+      "from": 23,
+      "out": "out",
+      "to": 26,
+      "in": "a"
+    },
+    {
+      "from": 26,
+      "out": "out",
+      "to": 28,
+      "in": "lo"
+    },
+    {
+      "from": 23,
+      "out": "out",
+      "to": 28,
+      "in": "hi"
+    },
+    {
+      "from": 27,
+      "out": "out",
+      "to": 28,
+      "in": "x"
+    },
+    {
+      "from": 28,
+      "out": "out",
+      "to": 29,
+      "in": "x"
+    },
+    {
+      "from": 5,
+      "out": "out",
+      "to": 31,
+      "in": "a"
+    },
+    {
+      "from": 30,
+      "out": "rgb",
+      "to": 31,
+      "in": "b"
+    },
+    {
+      "from": 29,
+      "out": "out",
+      "to": 31,
+      "in": "t"
+    },
+    {
+      "from": 31,
+      "out": "out",
+      "to": 1,
+      "in": "base"
+    }
+  ]
+}

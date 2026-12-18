@@ -426,3 +426,88 @@ Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, determinis
 
 On the Mac it costs ~0.5 ms of CPU in preparation; the expected gain is on the phone GPU, still without proof on a device. According to `FORJA_PERF`, the difference is render preparation (`r_preparar` 0.92 -> 1.41 ms). Status: done, optional;
 missing proof on a device.
+
+## U5 Light, part 1: lamps and spotlights with shadows in the project shader (Júlio), 18/12
+- **What changed:** `forja_light` (used by `textured`, `water`, `reflection` and any project file) now also adds the
+  lamps (point) and spotlights that touch the pixel, each with its own shadow, from the same shadow maps as the plain
+  material. Files that already exist get it without any edit. This closes the gap noted in item 28.
+- **Two engine functions for any file** (and for the shader graph, U6, agreed with Sabrina):
+  - `forja_lamps(s, diffuse, spec, gloss) -> vec3<f32>`: the sum of the lamps and spotlights, with shadows and exposure.
+    `diffuse` is the matte color, `spec` the shine color (0.04 for plastic, the base color for metal), `gloss` 0 = rough,
+    1 = mirror. (`smooth` is a reserved word in WGSL, so the name is `gloss`.)
+  - `forja_reflect(s, dir, gloss) -> vec3<f32>`: what the surroundings reflect in a direction: the reflection probe
+    that covers the pixel (part 2), else the camera's sky cube (medium and high), else the ambient color (low).
+  - No new field in `Surface`. `@no_shadow` also turns off the lamp shadows (the light still comes).
+  - `forja_lit(s, base, metal, gloss)` (Sabrina's, for the shader graph): sun with shadow, ambient, lamps and the
+    reflection with Fresnel, like a plain material with metallic and roughness. It also reads the sun shadow.
+- **How:** Bevy's light clusters: the shader reads which lights touch the pixel's cluster and walks only those. A pixel
+  with no lamp near it reads one number and skips the loop.
+- **Shadow budget per quality** (`visual::shadow_budget`): low none (as before); medium (phone) 1 lamp and 2
+  spotlights; high 4 and 4. Before, lamps had a shadow only on high and spots had no limit. The ones nearest to the
+  camera keep the shadow; the others still light, without a shadow, and the Console says which, once:
+  `warning: these lights without shadow on medium quality (limit: 1 lamps and 2 spots with shadow; the nearest to the camera keep it): ...`.
+  Test: `visual::tests::sombra_das_lampadas_pelo_limite_da_qualidade`.
+- **Fade for the camera (Renan, U9):** `wgsl::set_fade(world, mesh_entity, alpha)` multiplies the alpha the file returns
+  (`forja_values[16].z` = 1 - alpha) and turns blending on while alpha < 1; 1 goes back to the file's mode. Test
+  `wgsl::tests::fade_liga_mistura_e_volta`.
+
+Proof: `test_scenes/shader`, scene `lamps` (night; left half with `textured`, right half with the plain material and
+the same colors; a lamp between two pillars, a spotlight over each ball). Photos
+`docs/img/effects/u5_lamps_before.jpg` (before: the left half is dark, only ambient) and `docs/img/effects/u5_lamps.jpg`
+(after). Mirrored points in the photo (left = project shader, right = plain material):
+
+| point | left | right |
+|---|---|---|
+| floor lit by the lamp | (137, 56, 0) | (143, 60, 1) |
+| wall in the pillar's shadow | (0, 2, 5) | (0, 1, 2) |
+| floor in the ball's shadow | (8, 3, 0) | (9, 3, 0) |
+| floor under the spotlight | (54, 29, 2) | (55, 29, 3) |
+| wall lit by the lamp | (89, 51, 6) | (90, 52, 5) |
+
+Cost, **release**, high, 1280x720, 300 frames drawing, 5 interleaved rounds (before and after players in clean clones;
+`python3 test_scenes/shader/measure_ab.py 5 <before> <after> many_without many_tex many_tex_lamps many_without_lamps`):
+
+| 200 objects | before p50 median (range) | after p50 median (range) |
+|---|---|---|
+| plain material, sun (`many_without`) | 2.10 ms (1.59 to 2.81) | 1.96 ms (1.65 to 2.42) |
+| all `textured`, sun (`many_tex`) | 1.97 ms (1.63 to 2.83) | 2.17 ms (1.23 to 2.33) |
+| all `textured`, 4 lamps with shadows (`many_tex_lamps`) | 6.95 ms (5.45 to 7.98), lamps did not light the shader | 6.74 ms (6.00 to 8.44) |
+| plain material, 4 lamps with shadows (`many_without_lamps`) | 6.93 ms (6.67 to 7.54) | 6.67 ms (6.05 to 7.25) |
+
+Scenes without lamps: within noise (the ranges overlap). With lamps, the project shader now costs the same as the plain
+material (6.74 against 6.67 ms). The ~4.7 ms of the 4 lamps is the cube shadows (each lamp draws the 200 objects 6
+times), the same before and after: that is why medium keeps only 1 lamp. Memory: nothing new per object; the lamp
+shadow textures are the ones Bevy already had (1024 per cube face on high, 512 on medium).
+
+## Cameras like Cinemachine, U9 (Renan), 18/12
+- **Virtual cameras** (`virtual_camera` on any object): the active one with the highest priority takes the game camera,
+  blending position, rotation and lens over `blend` seconds with `curve` (without them, the scene's `camera_blend` and
+  `camera_curve`). Priority 0 or less = standby. `camera_priority(id, n)`, `camera_use(id[, s])` (ahead of the
+  priorities; "" gives back), `timeline.cameras` (marks), `set_visible(id, false)` turns one off. Without `kind` the camera
+  stands where the object is (child of a car moves with it) and looks at `target`; with `kind` it is a ready-made shot.
+- **Blend from a moving camera:** the camera that was on screen keeps moving during the switch; a switch in the middle
+  of another starts from where the camera is.
+- **Zone:** `zone` = an object whose box (position, rotation, scale) is the area; the camera only counts while the target
+  (or whoever the game camera follows) is inside.
+- **Target never hidden:** `see_through` (camera_rig and virtual_camera) fades what is between the camera and the target
+  to `see_through_alpha` in 0.2 s and back; tag `never_fade` keeps an object solid; `collide` moves closer instead.
+  Looks 10 times per second (one ray, up to 8 objects). Each faded mesh gets a copy of its material while faded; the
+  original comes back at the end (unless something else changed the material meanwhile). Project shader (`shader`)
+  objects do not fade yet: waiting for an entry in `wgsl.rs` (Júlio).
+- **Shake from a point:** `shake_at(id, name | strength, [seconds,] radius)`: full strength with the camera on the
+  object, nothing beyond the radius.
+- Scene view: each virtual camera shows its frame; while playing the one in charge stands out; selected, the line to
+  the target and the zone box.
+
+Cost (`forja run`, debug, no window, 600 frames, M5 Max with other builds running):
+
+| Scene | camera ms/frame | frame avg (median of runs) |
+|---|---|---|
+| Without the feature (copy of `test_scenes/camera` with no virtual camera and no see_through), before | 0.004 | 1.20 ms (5 runs) |
+| Same scene, after | 0.004 | 1.14 ms (5 runs, noise) |
+| `test_scenes/camera` (`proof.json`: 3 cameras, timeline, zone, see-through, shake_at) | 0.007 | 2.72 ms (drawing 8 photos) |
+| `test_scenes/camera` `many` (200 boxes with collider, see_through on) | MANY_ON | MANY_ON_FRAME |
+| Same, see_through off (collide moves closer) | MANY_OFF | MANY_OFF_FRAME |
+
+Without virtual cameras and without see_through nothing new runs: the system that turns on the cinema camera and the
+fade system have run conditions; the camera only checks an empty query.

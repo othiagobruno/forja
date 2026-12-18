@@ -84,9 +84,42 @@ save("many_tex", muitos_tex())
 # bater com os numeros do arquivo. "dados" usa o relevo (cinza de 16 bits, que a placa ja le sem conversao);
 # "data8" usa as tabuas (PNG de 8 bits, que a placa le como cor: sem linear o numero sai errado).
 def dados(img): return [
-    obj("dado", pos=[-1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("mostra_dado", dado=img, cor=img)),
-    obj("cor", pos=[1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("mostra_dado", dado=img, cor=img, usar_cor=1)),
+    obj("dado", pos=[-1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("show_data", dado=img, cor=img)),
+    obj("cor", pos=[1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("show_data", dado=img, cor=img, usar_cor=1)),
     obj("camera", pos=[0, 6, 0], rot=[-90, 0, 0], camera={"fov": 22}, visual={"preset": "proprio", "tonemapping": "none"}),
 ]
 save("data", dados("textures/heightmap.png"))
 save("data8", dados("textures/planks.png"))
+
+# U5.1: lamp and spotlight, with their shadows, in the project shader. Night (no sun, low ambient). Left half uses
+# the textured example (project shader), right half the plain material with the same colors: the light and the
+# shadows must match. A point lamp between the two pillars casts both shadows on floor and wall; a spotlight from
+# above casts the ball's shadow.
+NIGHT = {"sky": "color", "sky_color": "#05070c", "ambient_color": "#8090b0", "ambient_brightness": 15}
+def lamps():
+    objs = [
+        obj("piso_shader", pos=[-3, 0, 0], mesh=mesh("plane", [6, 1, 10]), shader=sh("textured", imagem="textures/planks.png", repetir=[3, 5])),
+        obj("piso_comum", pos=[3, 0, 0], mesh=mesh("plane", [6, 1, 10], "#ffffff", texture="textures/planks.png", texture_tile=2)),
+        obj("parede_shader", pos=[-3, 2, -4], mesh=mesh("box", [6, 4, 0.3]), shader=sh("textured", cor="#d8d0c8")),
+        obj("parede_comum", pos=[3, 2, -4], mesh=mesh("box", [6, 4, 0.3], "#d8d0c8")),
+        obj("pilar_e", pos=[-1.5, 1.1, -1.2], mesh=mesh("box", [0.5, 2.2, 0.5], "#c0c4c8")),
+        obj("pilar_d", pos=[1.5, 1.1, -1.2], mesh=mesh("box", [0.5, 2.2, 0.5], "#c0c4c8")),
+        obj("bola_e", pos=[-3.5, 0.6, 2], mesh=mesh("sphere", [1.2, 1.2, 1.2], "#e0a040")),
+        obj("bola_d", pos=[3.5, 0.6, 2], mesh=mesh("sphere", [1.2, 1.2, 1.2], "#e0a040")),
+        obj("lampada", pos=[0, 1.4, 0.4], light={"kind": "point", "color": "#ffb066", "intensity": 120000, "range": 14, "shadows": True}),
+        obj("spot_e", pos=[-3.5, 4.5, 3.2], rot=[-75, 0, 0], light={"kind": "spot", "color": "#cfe3ff", "intensity": 160000, "range": 12, "angle": 50, "shadows": True}),
+        obj("spot_d", pos=[3.5, 4.5, 3.2], rot=[-75, 0, 0], light={"kind": "spot", "color": "#cfe3ff", "intensity": 160000, "range": 12, "angle": 50, "shadows": True}),
+        cam([0, 4.2, 9.5], [-20, 0, 0]),
+    ]
+    return objs
+save("lamps", lamps(), NIGHT)
+
+# Cost of the lamps in the shader: the 200 objects of "many_tex" (all textured) and of "many_without" (plain material)
+# with 4 lamps with shadows over the field.
+def com_lampadas(objs):
+    out = [o for o in objs if o["id"] != "sol"]
+    for i, (x, z) in enumerate([(-8, -6), (8, -6), (-8, 6), (8, 6)]):
+        out.append(obj(f"lampada{i}", pos=[x, 2.5, z], light={"kind": "point", "color": "#ffd0a0", "intensity": 200000, "range": 14, "shadows": True}))
+    return out
+save("many_tex_lamps", com_lampadas(muitos_tex()), NIGHT)
+save("many_without_lamps", com_lampadas(muitos(False)), NIGHT)

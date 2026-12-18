@@ -1231,6 +1231,8 @@ engine names (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `el
 
 Zoom and camera switching are script-only (`camera_zoom`, `camera_to`). The Cinema camera also uses `follow` (Seguir), `offset` (Deslocamento), `min` and `max` (the box corners) and `look_at`; the Camera rail uses `looped` (Repetir) and `curve` (Curva), already in the catalog.
 
+The tag `never_fade` (typed in Tags, like any tag) keeps an object solid in front of the camera, like the ground. Tags are names the game types, so they are not translated and have no key.
+
 | Key | Text | Notes |
 |---|---|---|
 | `campo.dead_zone` | Folga | Camera; the player moves a little before the camera moves |
@@ -1251,6 +1253,15 @@ Zoom and camera switching are script-only (`camera_zoom`, `camera_to`). The Cine
 | `campo.look_ahead` | Olhar à frente | the camera leads toward where the player is going |
 | `campo.look_at` | Olhar para | object the camera keeps in the center |
 | `campo.blend_time` | Troca suave | Camera rail: seconds to return to the normal camera at the end of the ride |
+| `comp.virtual_camera` | Câmera virtual | U9: a spot the game camera goes to; the active one with the highest priority takes the camera, with a smooth switch of Blend time seconds; priority 0 or less is a backup that only camera_use and the timeline call |
+| `campo.see_through` | Ver através | Cinema camera and Virtual camera: objects between the camera and the target turn transparent, and the camera does not move |
+| `campo.blend_camera` | Troca suave | Virtual camera, field `blend`: seconds of the smooth switch when this camera takes over. The Inspector uses this key instead of `campo.blend` (Particles), like `collide_camera` |
+| `campo.cameras` | Câmeras | Timeline: marks that pass the game camera to a Virtual camera at a moment; empty goes back to the priorities |
+| `campo.zone` | Zona | Virtual camera: object whose box (position, rotation and scale; scale 1 = 1 m) is the zone; the camera only counts with the target inside: it enters, the camera switches; it leaves, it goes back |
+| `campo.see_through_alpha` | Transparência | Cinema camera and Virtual camera: how much whoever stands between the camera and the target fades, from 0 (gone) to 1 (solid); default 0.25. Same word as `campo.opacity` (0 = invisible, 1 = normal) |
+| `campo.camera_blend` | Troca câmeras | Scene settings: seconds of the smooth switch for Virtual cameras with no Blend time of their own; default 1 |
+| `campo.camera_curve` | Curva câmeras | Scene settings: the pace of that switch |
+| `campo.camera` | Câmera | Timeline, Cameras mark: the Virtual camera that takes the game camera; empty goes back to the priorities |
 | `comp.camera_rail` | Trilho câmera | opening ride |
 | `campo.points` | Pontos | where the camera passes |
 | `comp.path_graph` | Rede caminhos | linked points where people, vehicles, animals and enemies walk |
@@ -1444,10 +1455,61 @@ and `campo.value` (Valor), which are already in the catalog.
 | `conserto.rig_without_camera` | Adicione uma Câmera ao mesmo objeto. | |
 | `problema.rig_bounds` | Os limites da Câmera cinema de {objeto} estão trocados. | Minimum limit is above the maximum |
 | `conserto.rig_bounds` | Troque os valores de Limite mínimo e Limite máximo. | |
+| `problema.virtual_camera_kind` | A Câmera virtual de {objeto} tem um tipo que não existe ou está sem alvo. | |
+| `conserto.virtual_camera_kind` | Em Tipo, use chase, side, top, low, orbit, fixed, dolly, crane, mount ou free, e escolha em Aponta para o objeto que a câmera segue. | |
 | `problema.timeline_value` | {objeto} tem um erro na Linha do tempo. | the engine message says which mark |
 | `conserto.timeline_value` | Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida. | |
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
 | `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
+
+### 21.8 Animator and shapes (Heitor, U2; `animator` schema and `Model.blend_shapes`)
+
+Fields reused with the same meaning: kind, value, weight, blend (Mistura, the blend tree), speed, looped, fade, time, name, keys, clips.
+
+| Key | Text | Notes |
+|---|---|---|
+| `comp.animator` | Animador | U2: state machine for the model's animations (states, transitions, parameters, layers). Tab "Animador · {objeto}" (`DESIGN_UNITY_PARITY.md` §2) |
+| `campo.parameters` | Parâmetros | Animator: values the transitions and blend trees read; scripts change them with set_param and set_trigger |
+| `campo.animator.layers` | Camadas | Animator, field `layers`. The Inspector looks for `campo.animator.<campo>` before `campo.<campo>` (`campo.layers` is Texturas, terrain) |
+| `campo.animator.from` | De | Animator transition: state it leaves; "*" = any state (`campo.from` is Primeiro) |
+| `campo.animator.to` | Para | Animator transition: state it goes to (`campo.to` is Preso em) |
+| `campo.mask` | Ossos | Animator layer: bones this layer moves, each with everything under it; empty = whole body. Design: Body parts, "{n} de {total} ossos" |
+| `campo.start` | Estado inicial | Animator layer: state at the start; empty = the first one |
+| `campo.states` | Estados | Animator layer |
+| `campo.clip` | Animação | Animator state and blend tree: animation it plays, by name |
+| `campo.speed_param` | Vel. parâmetro | Animator state: number parameter that multiplies the speed |
+| `campo.events` | Eventos | Animator state: script calls at moments of the animation |
+| `campo.x` | X | Blend tree: number parameter of the first axis; in each animation, the value of x where it plays alone |
+| `campo.y` | Y | Blend tree: parameter of the second axis (2D; empty = 1D); in each animation, the value of y where it plays alone |
+| `campo.transitions` | Transições | Animator layer |
+| `campo.conditions` | Condições | Animator transition: all must hold; none = leaves as soon as it can |
+| `campo.exit_time` | Esperar até | Animator transition: point of the animation it waits for before leaving, 0 to 1 (1 = the end). Design: "Esperar o fim da animação" |
+| `campo.param` | Parâmetro | Animator condition |
+| `campo.op` | Comparação | Animator condition: é sim, é não, or the symbols >, <, == and != (kept as symbols) |
+| `campo.blend_shapes` | Formas | Model: blend shapes of the .glb (smile, blink), 0 to 100%; same word as `insp.formas` |
+| `campo.shapes` | Formas | Timeline: keys for the model's blend shapes |
+| `campo.root_motion` | Move o objeto | Animator, field `root_motion`: the animation walking forward moves the object (for animations made to move, like Mixamo without In Place) |
+| `campo.position` | Lugar no grafo | Animator state: place of the box in the graph; Heitor suggests hiding it in the Inspector |
+| `opcao.int` | Número inteiro | Animator parameter kind (`opcao.number` is Números today; the design says Número) |
+| `opcao.bool` | Sim/não | Animator parameter kind |
+| `opcao.trigger` | Gatilho | Animator parameter kind: turns on with set_trigger and off when a transition uses it |
+| `opcao.if` | é sim | Animator condition `op` "if": true, or the trigger is on |
+| `opcao.not` | é não | Animator condition `op` "not" |
+| `campo.controller` | Arquivo | Animator: the project's animator file (animators/<nome>.animator.json), shared by several characters; Unity's Animator Controller |
+| `problema.animator_without_model` | {objeto} tem Animador, mas não tem Modelo 3D. |  |
+| `conserto.animator_without_model` | Ponha o Animador no objeto do personagem, junto do Modelo 3D. |  |
+| `problema.animator_value` | {objeto} tem um erro no Animador. | the engine message says what: a state or parameter that does not exist, a layer with no states... |
+| `conserto.animator_value` | Corrija a parte do Animador que a mensagem aponta. |  |
+| `problema.animator_controller` | O arquivo do Animador de {objeto} não existe ou tem um erro de escrita. | the engine message has line:column |
+| `conserto.animator_controller` | Confira o caminho em Arquivo, ou corrija o arquivo na linha indicada. |  |
+| `problema.animation_with_animator` | {objeto} tem Animação no Modelo 3D e também Animador; quem escolhe a animação é o Animador. | warning |
+| `conserto.animation_with_animator` | Tire a Animação do Modelo 3D. O Animador começa pelo Estado inicial da primeira camada. |  |
+| `problema.unknown_blend_shape` | {objeto} pede uma forma que o modelo não tem. | blend shape |
+| `conserto.unknown_blend_shape` | Use um nome da lista de Formas do Modelo 3D. |  |
+| `problema.blend_shape_without_model` | {objeto} tem Formas na Linha do tempo, mas não tem Modelo 3D. |  |
+| `conserto.blend_shape_without_model` | Ponha a Linha do tempo no objeto do modelo. |  |
+| `problema.blend_shape_weight` | {objeto} tem uma forma com peso fora de 0 a 1. |  |
+| `conserto.blend_shape_weight` | Use um peso de 0 a 1. |  |
 
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 
@@ -1516,8 +1578,8 @@ Other model fields:
 | `conserto.unknown_animation_set` | Escolha um conjunto da lista em Conjunto ativo. | |
 | `problema.ik_without_model` | {objeto} tem IK de 2 ossos, mas não tem Modelo 3D. | |
 | `conserto.ik_without_model` | Mova o IK para o objeto do personagem. | |
-| `problema.unknown_bone` | {objeto} pede no IK um osso que o modelo não tem. | |
-| `conserto.unknown_bone` | Escreva o nome da mão ou do pé como está no .glb. | |
+| `problema.unknown_bone` | {objeto} pede um osso que o modelo não tem. | IK and the Animator layer mask |
+| `conserto.unknown_bone` | Escreva o nome do osso como está no .glb. | |
 | `problema.ik_weight` | {objeto} tem peso de IK fora de 0 a 1. | |
 | `conserto.ik_weight` | Use um peso de 0 a 1. | |
 
@@ -1593,6 +1655,147 @@ Already existed and still apply: brush (`pincel.*`), screen building (`jogo.mont
 | `luz_fixa.celular` | Luz calculada no celular: {mb} MB de {limite} MB | Build app panel |
 | `problema.lightmap_old` | A luz calculada ficou velha: o cenário mudou depois do cálculo. | proposal (André); does not block Play or Build app |
 | `conserto.lightmap_old` | Clique em Calcular luz de novo. | |
+
+### 25. Shader graph (U6, Sabrina; design `DESIGN_UNITY_PARITY.md` §3)
+
+Block names come from `forja_core::shader_graph::KINDS` (`grafo.bloco.<kind>`), pin words from the inputs and outputs (`grafo.pino.<name>`; letters such as a, b, x, uv and rgb stay as they are).
+
+| Key | Text | Notes |
+|---|---|---|
+| `grafo.aba` | Shader · {nome} | bottom panel tab |
+| `grafo.novo` | Novo grafo de shader |  |
+| `grafo.novo_dica` | Cria um shader de blocos em shaders/ e usa neste objeto. |  |
+| `grafo.editar` | Editar grafo |  |
+| `grafo.fechar` | Fechar grafo |  |
+| `grafo.parametros` | Parâmetros |  |
+| `grafo.blocos` | Blocos |  |
+| `grafo.buscar` | Buscar bloco |  |
+| `grafo.adicionar` | Adicionar bloco |  |
+| `grafo.adicionar_parametro` | Adicionar parâmetro |  |
+| `grafo.sem_parametros` | Nenhum parâmetro. Parâmetros viram campos no Inspetor do objeto. |  |
+| `grafo.nada_encontrado` | Nenhum bloco com esse nome |  |
+| `grafo.vazio` | Clique com o botão direito ou aperte Espaço para adicionar um bloco. |  |
+| `grafo.pronto` | Pronto |  |
+| `grafo.ver_codigo` | Ver código |  |
+| `grafo.enquadrar` | Enquadrar tudo (F) |  |
+| `grafo.expandir` | Expandir (⇧Espaço) |  |
+| `grafo.recolher` | Recolher (⇧Espaço) |  |
+| `grafo.arquivo_gerado` | Este arquivo é feito pelo grafo {nome}. Mudanças à mão se perdem na próxima vez. |  |
+| `grafo.abrir_grafo` | Abrir grafo |  |
+| `grafo.tipo_nao_encaixa` | {de} não entra em {para}. Use Separar. |  |
+| `grafo.uma_saida` | O grafo sempre tem uma saída |  |
+| `grafo.ligue_transparente` | Ligue Transparente |  |
+| `grafo.nao_abriu` | Não deu para abrir o grafo {arquivo}: {erro} |  |
+| `grafo.nome` | Nome | parameter name, used in scripts |
+| `grafo.padrao` | Padrão | parameter default value |
+| `grafo.minimo` | Mín |  |
+| `grafo.maximo` | Máx |  |
+| `grafo.textura.leitura` | Leitura |  |
+| `grafo.textura.cor` | Cor |  |
+| `grafo.textura.dado` | Dado |  |
+| `grafo.textura.dado.dica` | Dado: mapas de normal e máscaras, não aparece como cor |  |
+| `grafo.tipo.numero` | Número |  |
+| `grafo.tipo.vec2` | Vetor 2 |  |
+| `grafo.tipo.vec3` | Vetor 3 |  |
+| `grafo.tipo.cor` | Cor | color or vector 4 |
+| `grafo.tipo.textura` | Textura |  |
+| `grafo.grupo.input` | Entrada |  |
+| `grafo.grupo.parameter` | Parâmetro |  |
+| `grafo.grupo.constant` | Constante |  |
+| `grafo.grupo.math` | Matemática |  |
+| `grafo.grupo.noise` | Ruído |  |
+| `grafo.grupo.surface` | Superfície |  |
+| `grafo.grupo.uv` | UV |  |
+| `grafo.grupo.output` | Saída |  |
+| `grafo.bloco.uv` | UV |  |
+| `grafo.bloco.position` | Posição | world position |
+| `grafo.bloco.normal` | Normal |  |
+| `grafo.bloco.view` | Direção da câmera |  |
+| `grafo.bloco.camera` | Posição da câmera |  |
+| `grafo.bloco.time` | Tempo |  |
+| `grafo.bloco.screen` | Posição na tela |  |
+| `grafo.bloco.sun` | Sol |  |
+| `grafo.bloco.ambient` | Ambiente |  |
+| `grafo.bloco.param_float` | Número | parameter |
+| `grafo.bloco.param_color` | Cor | parameter |
+| `grafo.bloco.param_vec2` | Vetor 2 | parameter |
+| `grafo.bloco.param_vec3` | Vetor 3 | parameter |
+| `grafo.bloco.param_vec4` | Vetor 4 | parameter |
+| `grafo.bloco.texture` | Textura | parameter |
+| `grafo.bloco.float` | Número fixo |  |
+| `grafo.bloco.vec2` | Vetor 2 fixo |  |
+| `grafo.bloco.vec3` | Vetor 3 fixo |  |
+| `grafo.bloco.color` | Cor fixa |  |
+| `grafo.bloco.add` | Somar |  |
+| `grafo.bloco.subtract` | Subtrair |  |
+| `grafo.bloco.multiply` | Multiplicar |  |
+| `grafo.bloco.divide` | Dividir |  |
+| `grafo.bloco.power` | Potência |  |
+| `grafo.bloco.min` | Mínimo |  |
+| `grafo.bloco.max` | Máximo |  |
+| `grafo.bloco.mix` | Misturar | search also finds lerp |
+| `grafo.bloco.clamp` | Limitar |  |
+| `grafo.bloco.saturate` | Limitar 0 a 1 | saturate |
+| `grafo.bloco.one_minus` | 1 − x |  |
+| `grafo.bloco.negate` | Inverter sinal |  |
+| `grafo.bloco.abs` | Valor absoluto |  |
+| `grafo.bloco.fract` | Fração |  |
+| `grafo.bloco.floor` | Piso |  |
+| `grafo.bloco.sqrt` | Raiz quadrada |  |
+| `grafo.bloco.sin` | Seno |  |
+| `grafo.bloco.cos` | Cosseno |  |
+| `grafo.bloco.smoothstep` | Suavizar |  |
+| `grafo.bloco.step` | Degrau |  |
+| `grafo.bloco.remap` | Remapear |  |
+| `grafo.bloco.dot` | Produto escalar |  |
+| `grafo.bloco.length` | Comprimento |  |
+| `grafo.bloco.distance` | Distância |  |
+| `grafo.bloco.normalize` | Normalizar |  |
+| `grafo.bloco.split` | Separar |  |
+| `grafo.bloco.combine` | Juntar |  |
+| `grafo.bloco.noise` | Ruído |  |
+| `grafo.bloco.random` | Aleatório |  |
+| `grafo.bloco.sample_texture` | Ler textura |  |
+| `grafo.bloco.fresnel` | Fresnel (borda) |  |
+| `grafo.bloco.tiling_offset` | Repetir e deslocar |  |
+| `grafo.bloco.panner` | Rolar com o tempo |  |
+| `grafo.bloco.rotate_uv` | Girar UV |  |
+| `grafo.bloco.output` | Saída |  |
+| `grafo.saida.base` | Cor base |  |
+| `grafo.saida.emission` | Brilho emitido |  |
+| `grafo.saida.metal` | Metal |  |
+| `grafo.saida.smooth` | Lisura |  |
+| `grafo.saida.alpha` | Transparência |  |
+| `grafo.saida.normal` | Normal |  |
+| `grafo.novo_vazio` | Vazio | new graph with only the output |
+| `grafo.exemplo.water_foam` | Água com espuma |  |
+| `grafo.exemplo.dissolve` | Dissolver |  |
+| `grafo.exemplo.edge_light` | Luz de borda |  |
+| `grafo.exemplo.scrolling_image` | Imagem rolando |  |
+| `grafo.opcao.unlit` | Sem luz |  |
+| `grafo.opcao.blend` | Transparente |  |
+| `grafo.opcao.double_sided` | Dois lados |  |
+| `grafo.opcao.no_shadow` | Sem sombra |  |
+| `grafo.pino.seconds` | segundos |  |
+| `grafo.pino.direction` | direção |  |
+| `grafo.pino.color` | cor |  |
+| `grafo.pino.texture` | textura |  |
+| `grafo.pino.scale` | escala |  |
+| `grafo.pino.power` | potência |  |
+| `grafo.pino.tiling` | repetir |  |
+| `grafo.pino.offset` | deslocar |  |
+| `grafo.pino.speed` | velocidade |  |
+| `grafo.pino.center` | centro |  |
+| `grafo.pino.degrees` | graus |  |
+| `grafo.pino.edge` | limite |  |
+| `grafo.pino.lo` | mín |  |
+| `grafo.pino.hi` | máx |  |
+| `grafo.pino.in_min` | de mín |  |
+| `grafo.pino.in_max` | de máx |  |
+| `grafo.pino.out_min` | para mín |  |
+| `grafo.pino.out_max` | para máx |  |
+| `grafo.pino.out` | saída |  |
+| `grafo.pino.normal` | normal |  |
 
 ## 17. What changes compared to today (summary for the review)
 

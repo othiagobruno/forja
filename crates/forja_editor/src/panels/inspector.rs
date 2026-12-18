@@ -24,7 +24,7 @@ fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).map_or(o, 
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
     match c {
-        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "terrain" => ph::MOUNTAINS, "lod" => ph::STACK_SIMPLE, "nav_agent" => ph::PERSON_SIMPLE_RUN, "net_sync" => ph::USERS_THREE, "nav_obstacle" => ph::TRAFFIC_CONE, "light" => ph::LIGHTBULB, "camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
+        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "terrain" => ph::MOUNTAINS, "lod" => ph::STACK_SIMPLE, "nav_agent" => ph::PERSON_SIMPLE_RUN, "net_sync" => ph::USERS_THREE, "nav_obstacle" => ph::TRAFFIC_CONE, "light" => ph::LIGHTBULB, "camera" | "virtual_camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
         "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "shader" => ph::PAINT_BRUSH, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }
@@ -267,7 +267,28 @@ fn shader(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
             ui.menu_button(insp::SHADER_EXEMPLOS.get(), |ui| for (n, t) in sh::LIBRARY {
                 if ui.button(*n).on_hover_text(sh::about(t)).clicked() { pick = Some(*n); ui.close(); }
             }).response.on_hover_text(insp::SHADER_EXEMPLOS_DICA.get());
+            // Shader de blocos (U6): cria o grafo e o .wgsl, usa neste objeto e abre a aba Shader.
+            let mut example = None;
+            ui.menu_button(crate::ds::texts::grafo::NOVO.get(), |ui| for (id, label) in super::shader_graph::examples() {
+                if ui.button(label).clicked() { example = Some(id); ui.close(); }
+            }).response.on_hover_text(crate::ds::texts::grafo::NOVO_DICA.get());
+            if let Some(x) = example {
+                match super::shader_graph::create_from(f.root, x) {
+                    Ok((g, w)) => { m.insert("path".into(), json!(w)); m.shift_remove("params"); let _ = super::shader_graph::open(ui.ctx(), f.root, &g); ch = true; }
+                    Err(e) => { ui.ctx().data_mut(|d| d.insert_temp(err_id, e)); }
+                }
+            }
         });
+        // O .wgsl e feito por um grafo: "Editar grafo" abre a aba Shader.
+        let cur = m.get("path").and_then(Value::as_str).unwrap_or("");
+        let graph = cur.strip_suffix(".wgsl").map(|b| format!("{b}.{}", forja_core::shader_graph::EXT));
+        if let Some(g) = graph.filter(|g| f.files.iter().any(|x| x == g)) {
+            row(ui, |ui| {
+                name(ui, "");
+                if ui.add(crate::ds::widgets::Button::new(crate::ds::texts::grafo::EDITAR.get()).icon(egui_phosphor::regular::GRAPH).variant(crate::ds::widgets::Variant::Ghost).size(crate::ds::widgets::Size::Sm)).clicked()
+                    && let Err(e) = super::shader_graph::open(ui.ctx(), f.root, &g) { ui.ctx().data_mut(|d| d.insert_temp(err_id, e)); }
+            });
+        }
         if let Some(n) = pick {
             match sh::install(f.root, n) {
                 Ok(p) => { m.insert("path".into(), json!(p)); m.shift_remove("params"); ui.ctx().data_mut(|d| d.remove::<String>(err_id)); ch = true; }
@@ -558,7 +579,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
         }
         row(ui, |ui| {
             // Mesmo campo, sentido diferente: "collide" da junta (batem entre si) e da camera (nao atravessa).
-            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig", "collide") => label("collide_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), _ => named(name, kind(s)) };
+            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig" | "virtual_camera", "collide") => label("collide_camera"), ("virtual_camera", "blend") => label("blend_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), _ => named(name, kind(s)) };
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
             self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{}", crate::engine::dica(help)) });
             let on = v.get(name).is_some_and(|x| !x.is_null());

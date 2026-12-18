@@ -8,17 +8,17 @@ pub const FADE: f32 = 0.2;
 
 #[derive(Component)]
 pub struct Anim {
-    src: Src,
+    pub(crate) src: Src,
     /// Animacao pedida. Vazio = nenhuma
     pub name: String,
     pub speed: f32,
     once: bool,
-    fade: f32,
+    pub(crate) fade: f32,
     /// Falta comecar a tocar `name`
-    pending: bool,
+    pub(crate) pending: bool,
     done: bool,
 }
-enum Src {
+pub(crate) enum Src {
     /// `from`: arquivos so com animacoes que tocam neste modelo (retarget). `sets`: conjuntos trocaveis (nome,
     /// arquivo), e `set` o ativo ("" = nenhum)
     Model { path: String, from: Vec<String>, sets: Vec<(String, String)>, set: String, players: Vec<Entity> },
@@ -58,26 +58,26 @@ impl Anim {
 /// Grafo de animacao de cada arquivo, dividido por todos os objetos que usam o mesmo modelo (e os mesmos
 /// arquivos de animacao: a chave e o modelo seguido deles, um por linha).
 #[derive(Resource, Default)]
-struct Rigs { files: HashMap<String, Handle<Gltf>>, ready: HashMap<String, Rig> }
+pub(crate) struct Rigs { files: HashMap<String, Handle<Gltf>>, pub(crate) ready: HashMap<String, Rig> }
 /// `clips`: as do modelo e de animations_from. `sets`: as de cada conjunto, no mesmo grafo, para a troca misturar.
-struct Rig { graph: Handle<AnimationGraph>, clips: Vec<(String, AnimationNodeIndex)>, sets: HashMap<String, Vec<(String, AnimationNodeIndex)>> }
+pub(crate) struct Rig { pub(crate) graph: Handle<AnimationGraph>, clips: Vec<(String, AnimationNodeIndex)>, sets: HashMap<String, Vec<(String, AnimationNodeIndex)>> }
 impl Rig {
-    fn find(&self, set: &str, name: &str) -> Option<AnimationNodeIndex> {
+    pub(crate) fn find(&self, set: &str, name: &str) -> Option<AnimationNodeIndex> {
         let by_name = |l: &[(String, AnimationNodeIndex)]| l.iter().find(|c| c.0 == name).map(|c| c.1);
         self.sets.get(set).and_then(|l| by_name(l)).or_else(|| by_name(&self.clips)).or_else(|| self.clips.get(name.parse::<usize>().ok()?).map(|c| c.1))
     }
-    fn names(&self, set: &str) -> Vec<String> {
+    pub(crate) fn names(&self, set: &str) -> Vec<String> {
         let mut all: Vec<String> = self.clips.iter().map(|c| c.0.clone()).collect();
         for (n, _) in self.sets.get(set).into_iter().flatten() { if !all.contains(n) { all.push(n.clone()); } }
         all
     }
 }
-fn rig_key(path: &str, from: &[String], sets: &[(String, String)]) -> String {
+pub(crate) fn rig_key(path: &str, from: &[String], sets: &[(String, String)]) -> String {
     std::iter::once(path.to_string()).chain(from.iter().cloned()).chain(sets.iter().map(|(n, f)| format!("{n}={f}"))).collect::<Vec<_>>().join("\n")
 }
 fn rig_model(key: &str) -> &str { key.split('\n').next().unwrap_or(key) }
 
-pub fn plugin(app: &mut App) { app.init_resource::<Rigs>().init_resource::<retarget::Shared>().add_systems(Update, (models, sheets)); }
+pub fn plugin(app: &mut App) { app.init_resource::<Rigs>().init_resource::<retarget::Shared>().add_systems(Update, (models, sheets)); animator::plugin(app); }
 
 /// Modelos com animacao guardados agora (relatorio do `run`: a regiao que sai solta os dela).
 pub fn cached(world: &World) -> Vec<String> { let mut v: Vec<String> = world.resource::<Rigs>().files.keys().cloned().collect(); v.sort(); v }
@@ -90,23 +90,75 @@ pub fn keep(world: &mut World, models: &std::collections::HashSet<&str>) {
     world.resource_mut::<retarget::Shared>().keep(models);
 }
 
-fn unknown(sc: &script::Scripts, id: &str, name: &str, file: &str, all: Vec<String>) {
+pub(crate) fn unknown(sc: &script::Scripts, id: &str, name: &str, file: &str, all: Vec<String>) {
     let has = if all.is_empty() { "The file has no animations.".into() } else { format!("Use: {}.", all.join(", ")) };
     sc.shared.lock().unwrap().error(format!("{id}: animation \"{name}\" doesn\'t exist in {file}. {has}"));
 }
 
+/// O que montar um rig precisa: arquivos, grafos, clipes adaptados e o aviso de erro.
+#[derive(bevy::ecs::system::SystemParam)]
+pub(crate) struct Load<'w> {
+    server: Res<'w, AssetServer>, gltfs: Res<'w, Assets<Gltf>>, pub(crate) graphs: ResMut<'w, Assets<AnimationGraph>>, pub(crate) rigs: ResMut<'w, Rigs>,
+    pub(crate) sc: Res<'w, script::Scripts>, shared: ResMut<'w, retarget::Shared>, pub(crate) clips: ResMut<'w, Assets<AnimationClip>>, disk: Option<Res<'w, DiskRoot>>,
+}
+impl Load<'_> {
+    /// Grafo com todas as animacoes do modelo, dos arquivos de animations_from e dos conjuntos, montado uma vez por
+    /// modelo e arquivos (`key`) e dividido por todos. false = algum arquivo ainda le (ou falhou: ja avisado).
+    pub(crate) fn rig(&mut self, key: &str, id: &str, path: &str, from: &[String], sets: &[(String, String)]) -> bool {
+        if self.rigs.ready.contains_key(key) { return true; }
+        let h = self.rigs.files.entry(path.to_string()).or_insert_with(|| self.server.load(path.to_string())).clone();
+        let Some(g) = self.gltfs.get(&h) else { return false };
+        // Clipes de outros arquivos, adaptados a este esqueleto. Enquanto algum le, espera.
+        let mut extra: Vec<(String, Handle<AnimationClip>)> = vec![];
+        let mut packs: Vec<(String, Vec<(String, Handle<AnimationClip>)>)> = vec![];
+        let mut wait = false;
+        for (f, pack) in from.iter().map(|f| (f, None)).chain(sets.iter().map(|(n, f)| (f, Some(n)))) {
+            match self.shared.get(&self.server, &mut self.clips, self.disk.as_ref().map(|d| d.0.as_path()), path, f) {
+                retarget::State::Wait => wait = true,
+                retarget::State::Ready(c) => match pack { None => extra.extend(c.iter().cloned()), Some(n) => packs.push((n.clone(), c.to_vec())) },
+                retarget::State::Failed(m) => self.sc.shared.lock().unwrap().error(format!("{id}: {} {m}", pack.map_or("animations_from".into(), |n| format!("animation_sets.{n}")))),
+            }
+        }
+        if wait { return false; }
+        let name = |i: usize| g.named_animations.iter().find(|(_, h)| **h == g.animations[i]).map_or_else(|| i.to_string(), |(n, _)| n.to_string());
+        let mut all: Vec<(String, Handle<AnimationClip>)> = (0..g.animations.len()).map(|i| (name(i), g.animations[i].clone())).collect();
+        // Nome repetido: vale o do proprio modelo, depois o do primeiro arquivo.
+        for (n, h) in extra { if !all.iter().any(|(m, _)| *m == n) { all.push((n, h)); } }
+        let base = all.len();
+        let (graph, nodes) = AnimationGraph::from_clips(all.iter().map(|c| c.1.clone()).chain(packs.iter().flat_map(|p| p.1.iter().map(|c| c.1.clone()))));
+        let mut nodes = nodes.into_iter();
+        let clips = all.into_iter().zip(nodes.by_ref().take(base)).map(|((name, _), n)| (name, n)).collect();
+        let sets = packs.into_iter().map(|(set, l)| { let l = l.into_iter().zip(nodes.by_ref()).map(|((name, _), n)| (name, n)).collect(); (set, l) }).collect();
+        let graph = self.graphs.add(graph);
+        self.rigs.ready.insert(key.to_string(), Rig { graph, clips, sets });
+        true
+    }
+}
+/// Tocadores de animacao do modelo do objeto `e`: o esqueleto aparece alguns quadros depois do objeto, e outro
+/// objeto dentro deste cuida das proprias animacoes. Modelo sem animacao propria tocando as de outro arquivo: os
+/// ossos ganham alvo aqui (`retarget::bind`).
+pub(crate) fn players_of(cmd: &mut Commands, e: Entity, mine: &mut Vec<Entity>, tree: &Query<(Option<&Children>, Has<Obj>, Has<AnimationPlayer>)>, other_files: bool) {
+    let mut todo: Vec<Entity> = tree.get(e).ok().and_then(|t| t.0).into_iter().flatten().copied().collect();
+    while let Some(k) = todo.pop() {
+        let Ok((kids, object, player)) = tree.get(k) else { continue };
+        if object { continue; }
+        if player { mine.push(k); }
+        todo.extend(kids.into_iter().flatten());
+    }
+    if mine.is_empty() && other_files { cmd.queue(move |w: &mut World| { retarget::bind(w, e); }); }
+}
+
 #[allow(clippy::too_many_arguments, clippy::type_complexity)] // sistema do Bevy
-fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim)>, tree: Query<(Option<&Children>, Has<Obj>, Has<AnimationPlayer>)>, mut players: Query<(&mut AnimationPlayer, Option<&mut AnimationTransitions>)>,
-    server: Res<AssetServer>, gltfs: Res<Assets<Gltf>>, mut graphs: ResMut<Assets<AnimationGraph>>, mut rigs: ResMut<Rigs>, sc: Res<script::Scripts>, mut changed: MessageReader<AssetEvent<Gltf>>,
-    (mut shared, mut clips, disk, time, mut every): (ResMut<retarget::Shared>, ResMut<Assets<AnimationClip>>, Option<Res<DiskRoot>>, Res<Time<Real>>, Local<f32>)) {
+fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim), Without<animator::Machine>>, tree: Query<(Option<&Children>, Has<Obj>, Has<AnimationPlayer>)>, mut players: Query<(&mut AnimationPlayer, Option<&mut AnimationTransitions>)>,
+    mut load: Load, mut changed: MessageReader<AssetEvent<Gltf>>, time: Res<Time<Real>>, mut every: Local<f32>) {
     // O arquivo mudou: a lista de animacoes e relida.
-    for ev in changed.read() { if let AssetEvent::Modified { id } = ev { let r = &mut *rigs; r.ready.retain(|p, _| r.files.get(rig_model(p)).is_none_or(|h| h.id() != *id)); } }
+    for ev in changed.read() { if let AssetEvent::Modified { id } = ev { let r = &mut *load.rigs; r.ready.retain(|p, _| r.files.get(rig_model(p)).is_none_or(|h| h.id() != *id)); } }
     // No editor, um arquivo de animacoes trocado no disco refaz a adaptacao (uma olhada por segundo).
     let mut redo = vec![];
-    if let Some(d) = &disk && { *every += time.delta_secs(); *every >= 1.0 } {
+    if let Some(d) = load.disk.as_ref().map(|d| d.0.clone()) && { *every += time.delta_secs(); *every >= 1.0 } {
         *every = 0.0;
-        redo = shared.stale(&d.0);
-        rigs.ready.retain(|k, _| !redo.iter().any(|m| m == rig_model(k)));
+        redo = load.shared.stale(&d);
+        load.rigs.ready.retain(|k, _| !redo.iter().any(|m| m == rig_model(k)));
     }
     for (e, obj, mut a) in &mut q {
         // Os scripts so leem o nome, e quem troca o nome avisa. Sem isto, todo modelo parado contaria como mudado.
@@ -115,54 +167,17 @@ fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim)>, tree: Quer
         if a.name.is_empty() { continue; }
         if redo.contains(path) { a.pending = true; }
         if !a.pending && !a.once { continue; }
-        let rigs = &mut *rigs;
         let key = rig_key(path, from, sets);
-        if !rigs.ready.contains_key(&key) {
-            let h = rigs.files.entry(path.clone()).or_insert_with(|| server.load(path.clone()));
-            let Some(g) = gltfs.get(&*h) else { continue };
-            // Clipes de outros arquivos, adaptados a este esqueleto. Enquanto algum le, espera.
-            let mut extra: Vec<(String, Handle<AnimationClip>)> = vec![];
-            let mut packs: Vec<(String, Vec<(String, Handle<AnimationClip>)>)> = vec![];
-            let mut wait = false;
-            for (f, pack) in from.iter().map(|f| (f, None)).chain(sets.iter().map(|(n, f)| (f, Some(n)))) {
-                match shared.get(&server, &mut clips, disk.as_ref().map(|d| d.0.as_path()), path, f) {
-                    retarget::State::Wait => wait = true,
-                    retarget::State::Ready(c) => match pack { None => extra.extend(c.iter().cloned()), Some(n) => packs.push((n.clone(), c.to_vec())) },
-                    retarget::State::Failed(m) => sc.shared.lock().unwrap().error(format!("{}: {} {m}", obj.def.id, pack.map_or("animations_from".into(), |n| format!("animation_sets.{n}")))),
-                }
-            }
-            if wait { continue; }
-            let name = |i: usize| g.named_animations.iter().find(|(_, h)| **h == g.animations[i]).map_or_else(|| i.to_string(), |(n, _)| n.to_string());
-            let mut all: Vec<(String, Handle<AnimationClip>)> = (0..g.animations.len()).map(|i| (name(i), g.animations[i].clone())).collect();
-            // Nome repetido: vale o do proprio modelo, depois o do primeiro arquivo.
-            for (n, h) in extra { if !all.iter().any(|(m, _)| *m == n) { all.push((n, h)); } }
-            let base = all.len();
-            let (graph, nodes) = AnimationGraph::from_clips(all.iter().map(|c| c.1.clone()).chain(packs.iter().flat_map(|p| p.1.iter().map(|c| c.1.clone()))));
-            let mut nodes = nodes.into_iter();
-            let clips = all.into_iter().zip(nodes.by_ref().take(base)).map(|((name, _), n)| (name, n)).collect();
-            let sets = packs.into_iter().map(|(set, l)| { let l = l.into_iter().zip(nodes.by_ref()).map(|((name, _), n)| (name, n)).collect(); (set, l) }).collect();
-            rigs.ready.insert(key.clone(), Rig { graph: graphs.add(graph), clips, sets });
-        }
-        let rig = &rigs.ready[&key];
+        if !load.rig(&key, &obj.def.id, path, from, sets) { continue; }
+        let rig = &load.rigs.ready[&key];
         let Some(node) = rig.find(set, &a.name) else {
-            unknown(&sc, &obj.def.id, &a.name, path, rig.names(set));
+            unknown(&load.sc, &obj.def.id, &a.name, path, rig.names(set));
             (a.pending, a.once) = (false, false);
             continue;
         };
         if a.pending {
-            // O esqueleto aparece alguns quadros depois do objeto. Outro objeto dentro deste cuida das proprias animacoes.
             mine.retain(|p| players.contains(*p));
-            if mine.is_empty() {
-                let mut todo: Vec<Entity> = tree.get(e).ok().and_then(|t| t.0).into_iter().flatten().copied().collect();
-                while let Some(k) = todo.pop() {
-                    let Ok((kids, object, player)) = tree.get(k) else { continue };
-                    if object { continue; }
-                    if player { mine.push(k); }
-                    todo.extend(kids.into_iter().flatten());
-                }
-                // Modelo sem animacao propria tocando as de outro arquivo: os ossos ganham alvo aqui.
-                if mine.is_empty() && !(from.is_empty() && sets.is_empty()) { cmd.queue(move |w: &mut World| { retarget::bind(w, e); }); }
-            }
+            if mine.is_empty() { players_of(&mut cmd, e, mine, &tree, !(from.is_empty() && sets.is_empty())); }
             if mine.is_empty() { continue; }
             let repeat = if a.once { bevy::animation::RepeatAnimation::Never } else { bevy::animation::RepeatAnimation::Forever };
             for p in mine.iter() {
@@ -186,7 +201,7 @@ fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim)>, tree: Quer
             a.pending = false;
         } else if !a.done && mine.iter().any(|p| players.get(*p).is_ok_and(|(p, _)| p.animation(node).is_some_and(|x| x.is_finished()))) {
             a.done = true;
-            sc.shared.lock().unwrap().ended.push((obj.def.id.clone(), a.name.clone()));
+            load.sc.shared.lock().unwrap().ended.push((obj.def.id.clone(), a.name.clone()));
         }
     }
 }

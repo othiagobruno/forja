@@ -87,3 +87,44 @@ fn thirty_characters_report_skeleton_time() {
     let empty = run("trinta-vazio", RunPlan { scene: Some("thirty_empty".into()), frames: 30, ..Default::default() });
     assert!(empty["timing"]["skeleton_ms_avg"].is_null(), "sem modelo animado o relatorio nao mostra o esqueleto");
 }
+
+/// Animator (U2): a figura passa por parado, andar e correr pela velocidade (blend 1D), pula por gatilho e volta no
+/// fim do pulo, anda de lado (blend 2D) e acena numa camada de cima so com o braco. Os eventos chamam as funcoes do
+/// script com o nome deles. As tres cabecas provam os blend shapes: peso de partida + script, timeline e animator.
+#[test]
+fn animator_state_machine_layers_events_and_blend_shapes() {
+    clean("animator");
+    let expect = ["get_var(\"estados\") == \"move,jump,move,strafe,move,\"", "get_var(\"pulos\") == 1", "get_var(\"passos\") >= 4", "get_var(\"fim\") == \"jump\""];
+    let r = run("animator", RunPlan { scene: Some("animator".into()), frames: 400, expect: expect.map(String::from).to_vec(), track: vec!["andarilho".into()],
+        screenshots: vec![60, 120, 150, 260, 300, 400], ..Default::default() });
+    assert_eq!(r["ok"], true, "{:#}", serde_json::json!({"errors": r["errors"], "expect": r["expect"], "vars": r["vars"], "animators": r["animators"]}));
+    let a = &r["animators"]["heroi"];
+    assert_eq!(a["layers"]["base"], "move", "{a:#}");
+    assert_eq!(a["layers"]["arms"], "none", "{a:#}");
+    let s = &r["blend_shapes"];
+    assert_eq!(s["rosto_script"]["smile"], 0.6, "peso de partida da cena: {s:#}");
+    let blink = s["rosto_script"]["blink"].as_f64().unwrap();
+    assert!(blink > 0.0 && blink <= 1.0, "set_blend_shape do script: {s:#}");
+    assert!(s["rosto_timeline"]["smile"].as_f64().unwrap() > 0.0, "a timeline move o sorriso: {s:#}");
+    // Root motion: o quadril anda 1,4 m por volta para a frente (girado 90 graus: -X) e quem anda e o objeto.
+    let track = r["track"]["andarilho"].as_array().expect("track");
+    let x = |v: &serde_json::Value| v[1].as_f64();
+    let (first, last) = (track.first().and_then(x), track.last().and_then(x));
+    assert!(first.zip(last).is_some_and(|(a, b)| a - b > 4.0), "andou de {first:?} para {last:?}: {}", r["track"]);
+    assert!(r["timing"]["animator_ms_avg"].as_f64().is_some(), "{:#}", r["timing"]);
+    eprintln!("animator (debug): {} ms por quadro, esqueleto {} ms", r["timing"]["animator_ms_avg"], r["timing"]["skeleton_ms_avg"]);
+}
+
+/// Medida de 30 personagens com animator (scripts/bench-animation.sh); aqui so confere a cena.
+#[test]
+fn thirty_characters_with_animator() {
+    clean("thirty_animator");
+    let r = run("thirty_animator", RunPlan { scene: Some("thirty_animator".into()), frames: 200, expect: vec!["get_var(\"trocas\") == 1".into()], screenshots: vec![200], ..Default::default() });
+    assert_eq!(r["ok"], true, "{r:#}");
+    assert_eq!(r["animators"].as_object().map(|m| m.len()), Some(30));
+    // Aos 2,5 s as pares ligam o aceno; as impares seguem sem.
+    assert_eq!(r["animators"]["a0"]["layers"]["arms"], "wave");
+    assert_eq!(r["animators"]["a1"]["layers"]["arms"], "none");
+    assert!(r["animators"]["a0"]["params"]["speed"].as_f64().unwrap() > 1.0);
+    eprintln!("30 com animator (debug, sem desenho): quadro p50 {} ms, animator {} ms, esqueleto {} ms", r["timing"]["frame_ms"]["p50"], r["timing"]["animator_ms_avg"], r["timing"]["skeleton_ms_avg"]);
+}
