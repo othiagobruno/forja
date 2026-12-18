@@ -241,7 +241,7 @@ Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device 
 | `molde.campo_diferente` | Diferente do molde (era {valor}) | tooltip on a changed field |
 | `molde.reverter_campo` | Reverter para o molde ({valor}) | right click on a changed field |
 | `molde.so_nesta_copia` | só nesta cópia | chip on a component added only in this copy |
-| `molde.componente_tirado` | {componente}: tirado nesta cópia | row at the end of the Inspector, with Revert |
+| `molde.componente_tirado` | {componente}: removido nesta cópia | row at the end of the Inspector, with Revert |
 | `molde.sumiu_barra` | O arquivo do molde {nome} sumiu. Esta cópia continua como está. |  |
 
 ## 8. Inspector

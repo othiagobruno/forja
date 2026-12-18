@@ -3658,7 +3658,7 @@ pub mod molde {
     /// `molde.so_nesta_copia`
     pub const SO_NESTA_COPIA: Txt = Txt(["só nesta cópia", "only in this copy"]);
     /// `molde.componente_tirado`
-    pub const COMPONENTE_TIRADO: Txt = Txt(["{componente}: tirado nesta cópia", "{componente}: removed in this copy"]);
+    pub const COMPONENTE_TIRADO: Txt = Txt(["{componente}: removido nesta cópia", "{componente}: removed in this copy"]);
     /// `molde.sumiu_barra`
     pub const SUMIU_BARRA: Txt = Txt(["O arquivo do molde {nome} sumiu. Esta cópia continua como está.", "The template file {nome} is gone. This copy stays as it is."]);
 }
