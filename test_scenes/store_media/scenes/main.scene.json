@@ -324,6 +324,17 @@
      "color": "#3a7bd5"
     }
    }
+  },
+  {
+   "id": "musica",
+   "components": {
+    "audio": {
+     "path": "sounds/upbeat.ogg",
+     "looped": true,
+     "channel": "music",
+     "volume": 0.8
+    }
+   }
   }
  ]
 }
