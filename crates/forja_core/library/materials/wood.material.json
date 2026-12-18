@@ -7,7 +7,7 @@
     "color": "#ffffff",
     "metallic": 0,
     "roughness": 0.7,
-    "texture": "images/materiais/wood.png",
+    "texture": "images/materials/wood.png",
     "texture_tile": 1
   }
 }

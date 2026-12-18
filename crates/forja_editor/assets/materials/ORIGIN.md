@@ -13,5 +13,5 @@ scripts/assets/codex/run.sh materials`, review `out/preview.png` and `out/previe
 Codex's `work/` folder is a draft (77 MB) and stays out of git.
 
 Lightweight: the editor reads an image only when it shows on screen and drops it when the gallery closes. When you apply a material,
-its texture is copied to the project's `images/materiais/<name>.png` (only if it is not there yet); the game ships only what
+its texture is copied to the project's `images/materials/<name>.png` (only if it is not there yet); the game ships only what
 was copied.

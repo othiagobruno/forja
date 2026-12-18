@@ -360,8 +360,8 @@ mod tests {
         let srv = serve(&d, hub).unwrap();
         assert_eq!(read_port(&d.join(FILE)), Some(srv.port()));
 
-        let mut cel = Client::connect_addr(format!("127.0.0.1:{}", srv.port()), "celular").expect("celular conecta pelo endereco");
-        // O aviso de "celular conectado" (Change::Peer) chega antes; os patches vem depois.
+        let mut cel = Client::connect_addr(format!("127.0.0.1:{}", srv.port()), "phone").expect("phone conecta pelo endereco");
+        // O aviso de "phone conectado" (Change::Peer) chega antes; os patches vem depois.
         assert!(matches!(jogo.recv_timeout(LIMIT).unwrap().change, Change::Peer { .. }));
         let t = Instant::now();
         assert!(send(&d, "mcp", Change::Script { path: "scripts/a.rhai".into(), source: "fn on_start() {}".into() }));
@@ -375,9 +375,9 @@ mod tests {
 
         // O que o celular manda entra no hub e nao volta para ele.
         cel.send(Change::Asset { path: "images/a.png".into() }).unwrap();
-        assert_eq!(jogo.recv_timeout(LIMIT).unwrap().by, "celular");
+        assert_eq!(jogo.recv_timeout(LIMIT).unwrap().by, "phone");
         assert!(cel.recv(Duration::from_millis(100)).is_none(), "eco");
-        assert!(clients().iter().any(|(n, _)| n == "celular"), "{:?}", clients());
+        assert!(clients().iter().any(|(n, _)| n == "phone"), "{:?}", clients());
         // O que o editor publica chega ao celular.
         hub.publish("editor", Change::Removed { path: "sounds/b.ogg".into() });
         assert_eq!(cel.recv(LIMIT).unwrap().change, Change::Removed { path: "sounds/b.ogg".into() });
@@ -410,7 +410,7 @@ mod tests {
         assert_eq!(unb64(&b64(b"")).unwrap(), b"");
         for n in 0..40u8 { let v: Vec<u8> = (0..n).map(|i| i.wrapping_mul(37)).collect(); assert_eq!(unb64(&b64(&v)).unwrap(), v); }
         assert_eq!(b64(b"Forja!"), "Rm9yamEh");
-        let d = dir("celular");
+        let d = dir("phone");
         crate::ops::create_project(&d, "Teste", "com.teste.cel").unwrap();
         std::fs::create_dir_all(d.join("images")).unwrap();
         std::fs::write(d.join("images/a.png"), b"png-1").unwrap();
@@ -423,7 +423,7 @@ mod tests {
         let mine = || -> Vec<Peer> { peers().into_iter().filter(|p| p.device == device).collect() };
         // O celular ja tem a cena igual e uma imagem velha que saiu do projeto.
         let scene = std::fs::read(d.join("scenes/main.scene.json")).unwrap();
-        let hello = json!({"hello": "celular", "device": device, "files": true,
+        let hello = json!({"hello": "phone", "device": device, "files": true,
             "sync": {"scenes/main.scene.json": file_hash(&scene), "images/velha.png": "x"}});
         let mut cel = Client::connect_with(&addr, hello).unwrap();
         assert_eq!(next_peer_state(&editor), "connected");
@@ -450,7 +450,7 @@ mod tests {
         drop(cel);
         assert_eq!(next_peer_state(&editor), "reconnecting");
         assert_eq!(mine().iter().map(|p| p.state).collect::<Vec<_>>(), vec![PeerState::Reconnecting]);
-        let _cel = Client::connect_with(&addr, json!({"hello": "celular", "device": device})).unwrap();
+        let _cel = Client::connect_with(&addr, json!({"hello": "phone", "device": device})).unwrap();
         assert_eq!(next_peer_state(&editor), "connected");
         assert_eq!(mine().iter().map(|p| p.state).collect::<Vec<_>>(), vec![PeerState::Connected], "voltou: um so, conectado");
         drop(srv);

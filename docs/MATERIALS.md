@@ -120,7 +120,7 @@ texture and `texture_tile`. Starting values (tune by looking in the editor):
   color, metallic, roughness, clearcoat, emissive, unlit, texture, repeat), with the on-screen name in PT and EN
   inside the file itself. The engine only reads the format; no list of named materials in `forja_core`.
 - When a material is picked, the editor copies the preset to the project's `materials/<name>.json` and the texture
-  to `images/materiais/<name>.png`, only if they do not exist yet. Each game edits its own copy. The game and the
+  to `images/materials/<name>.png`, only if they do not exist yet. Each game edits its own copy. The game and the
   app ship only what was copied. Nothing changes in the runtime besides C1.
 - **Applying copies the values** into the `mesh` fields and saves `material: "gold"` only as a tag
   (one undo step). Changing any of those fields later switches the tag to "Custom".
