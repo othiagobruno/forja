@@ -24,8 +24,13 @@ Nothing reaches a store without the person's yes, every time.
 3. Texts per store language in `store/listings/<lang>.json` (pt-BR, en-US): `title`, `subtitle` (App Store),
    `short` (Google Play), `full`, `keywords` (App Store, 100 UTF-8 bytes, commas, no spaces), `promo`, `whats_new`
    (not on the first App Store version; required from the second). Choose words with docs/guides/store-keywords.md.
-4. Screenshots: `store/screenshots/<apple|google>/<device>/<lang|all>/01.png...` (made by playing with the capture
-   action, or added by the person). `all` serves every language without its own folder.
+4. Screenshots, in two steps (see "Store images" below):
+   - Raw prints: the `store_capture` tool plays the game and saves them in
+     `store/captures/<apple|google>/<device>/<lang>/01.png...` (and `store/captures/google/feature_graphic/`).
+   - Final images: you make them from those prints in `store/screenshots/<apple|google>/<device>/<lang|all>/01.png...`
+     (Google feature graphic: `store/screenshots/google/feature_graphic/<lang|all>.png`). This is the folder the
+     `store` tool sends; capture never writes to it or deletes from it. `all` serves every language without its own
+     folder. To send a raw print as it is, copy it there.
 5. Forms in `store/forms/`, answered by the person: `age_rating.json` (Apple names, 13 frequency + 13 yes/no answers,
    `kids_age_band`, `age_rating_override`), `export_compliance.json`, `ads.json`, `review.json`, `privacy.json` and
    `data_safety.json` (export the CSV in Play Console, App content, Data safety, then `action: "data_safety_import"`
@@ -40,6 +45,20 @@ Nothing reaches a store without the person's yes, every time.
 10. With their yes: `action: "push"` with that `confirm` (and `approved` ids if they said yes to only some). `upload`,
     `release` and `submit` send only that part of the same plan. If the answer says `store_changed`, plan again and
     ask again.
+
+## Store images
+Rules for each final image in `store/screenshots/` (docs/STORE_RULES.md §2, "Raw prints and the final store images"):
+- The exact size of its slot, PNG or JPEG, **no alpha** (solid background), one set per language (or `all`).
+  `validate` checks size, alpha and how many each slot takes.
+- It shows the game being played: start from a raw print of the game, never only title art, a logo, a menu or a
+  splash screen (Apple guideline 2.3.3).
+- A caption, when there is one, says what the player does, in the listing language, readable on a phone (at least
+  1/20 of the image height). No "#1", "Best", "Top", "App of the year" or other ranking words, no price or promotion,
+  no call to action ("download now").
+- No other game's or brand's name or art, and nothing the game does not have.
+- Art comes from the project's own images (made with Codex, origin in `ASSETS.md`); no drawing made by code.
+
+`validate` cannot see what an image shows: check the last four rules yourself and show the images to the person.
 
 ## After
 - Report what was sent and what failed, with the fix the tool gives. A failed action can be sent again only after a
