@@ -35,7 +35,7 @@ struct Rooms {
 }
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
+    /// overview, script, components, object, settings, run, prefab (prefab file format), store (store page files), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
     #[serde(default)]
     topic: String,
 }
@@ -92,6 +92,11 @@ struct Undo {
 struct Run { plan: RunPlan }
 #[derive(Deserialize, JsonSchema)]
 struct Build { target: mobile::Target }
+#[derive(Deserialize, JsonSchema)]
+struct Probes {
+    /// Scene whose reflection probes are calculated
+    scene: String,
+}
 #[derive(Deserialize, JsonSchema)]
 struct CiSetup {
     /// github (GitHub Actions) or codemagic
@@ -345,6 +350,9 @@ impl Forja {
         self.on("scene_edit", a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings, paint: e.paint }))
     }
 
+    #[tool(description = "Prefabs: an object with its children saved in prefabs/<name>.prefab.json and placed in any scene. An instance keeps only what it changed; parts are named \"<instance>/<part>\" (\"enemy_1/gun\"). Actions: list, open, create, place, changes, apply, revert, edit. Scripts: create(name, x, y, z) and take also take a prefab name. Read guide(), part Prefabs.")]
+    async fn prefab(&self, Parameters(a): Parameters<At<api::PrefabCall>>) -> CallToolResult { self.on("prefab", a.project, |r| api::prefab(r, "mcp", a.args)) }
+
     #[tool(description = "Saves a Rhai script (.rhai) or a project shader (.wgsl) and checks it, with the line and column of any error. A shader comes back with the parameters it declares (// @param lines); the open game swaps it at once. Read guide(), part Project shader.")]
     async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("script_write", a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }
 
@@ -431,6 +439,16 @@ impl Forja {
 
     #[tool(description = "Checks all the project's scenes, scripts and data (data/*.json with the rules in data/_rules.json).", annotations(read_only_hint = true))]
     async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("validate", a.project, api::check) }
+
+    #[tool(description = "Store page and publishing (Google Play and App Store) from the project's store/ folder: texts per language, screenshots, forms, build, release and review. Actions: init, validate, status, categories, checklist, data_safety_import, plan, push, upload, release, submit. Reaching a store needs the person's yes EVERY time: call plan, show the person each action (say which are public), ask them, and only with their yes call push (or upload, release, submit) with the plan's confirm code. Never answer a store form for the person and never put a password or key anywhere: credentials are names. Read guide('store') and the forja-store skill first.")]
+    async fn store(&self, Parameters(a): Parameters<At<crate::publish::StoreCall>>) -> CallToolResult { self.on("store", a.project, |r| crate::publish::store(r, "mcp", a.args)) }
+
+    #[tool(description = "Calculates the reflection probes (reflection_probe) of a scene: runs it for a moment and saves each one in probes/<scene>/<id>.probe, so shiny surfaces reflect the place. Do it again after moving walls, lights or the probe. Returns the files saved and a picture.")]
+    async fn probes_calculate(&self, Parameters(a): Parameters<At<Probes>>) -> CallToolResult {
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "probes_calculate");
+        out(slow(move || api::probes(&root, &a.args.scene)).await)
+    }
 
     #[tool(description = "Runs the game without a window with a plan of inputs. Returns errors, checks, positions and screen pictures. With inspect, says what is on screen at each frame (objects and UI with box and center from 0 to 1, the same system as touch); with closeups, sends close-up pictures of an object or button. Use it after each change.")]
     async fn run(&self, Parameters(a): Parameters<At<Run>>) -> CallToolResult {

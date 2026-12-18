@@ -31,6 +31,14 @@ pub fn guide(topic: &str) -> Res {
         "object" => schema(schemars::schema_for!(GameObject)),
         "settings" => schema(schemars::schema_for!(SceneSettings)),
         "run" => schema(schemars::schema_for!(RunPlan)),
+        "store" | "publish" => json!({"doc": include_str!("../../../skills/forja-store/SKILL.md"), "rules": "docs/STORE_RULES.md (limits per field and image, checked by validate)",
+            "store_json": schema(schemars::schema_for!(forja_core::store::Settings)), "listing_file": schema(schemars::schema_for!(forja_core::store::Texts)),
+            "screenshots": forja_core::store::DEVICES.iter().map(|d| json!({"folder": format!("store/screenshots/{}/{}/<lang|all>/", d.shop.key(), d.name), "label": d.label, "sizes": d.sizes, "min": d.min, "max": d.max, "required": d.required})).collect::<Vec<_>>(),
+            "forms": {"age_rating": schema(schemars::schema_for!(forja_core::store::AgeRating)), "export_compliance": schema(schemars::schema_for!(forja_core::store::ExportCompliance)),
+                "ads": schema(schemars::schema_for!(forja_core::store::Ads)), "review": schema(schemars::schema_for!(forja_core::store::Review)),
+                "privacy": schema(schemars::schema_for!(forja_core::store::Privacy)), "data_safety": schema(schemars::schema_for!(forja_core::store::DataSafety)),
+                "age_rating_questions": {"frequency": forja_core::store::AGE_FREQUENCY, "yes_no": forja_core::store::AGE_YES_NO}}}),
+        "prefab" | "prefabs" => json!({"prefab_file": schema(schemars::schema_for!(forja_core::prefab::Prefab)), "doc": "prefabs/<name>.prefab.json: objects[0] is the root, every other object is inside it. In a scene, an instance is its root with \"prefab\": \"<name>\"; its parts are \"<instance>/<part>\". Use the prefab tool to create, place, apply and revert"}),
         "video" => json!(include_str!("video.md")),
         // Capturas e video de previa das lojas feitos jogando (S4): como montar store/capture.json, e o formato dele.
         "store_capture" | "capture" => json!({"doc": include_str!("store_capture.md"), "file": schema(schemars::schema_for!(forja_core::capture::StoreCapture)),
@@ -46,7 +54,7 @@ pub fn guide(topic: &str) -> Res {
         "jogo" | "game" => json!(include_str!("../../../skills/forja-game/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, video, store_capture, mixamo, styles, app, build, ci, game or a component: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, prefab, store, video, store_capture, mixamo, styles, app, build, ci, game or a component: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();
@@ -121,7 +129,9 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
     for p in &mut patches { installed.extend(material_lib::expand(root, p, &|n| material_lib::library_texture(n).map(<[u8]>::to_vec))?); }
     // Estilo de tela da biblioteca ("style": "button_primary"): o arquivo, a imagem e os temas vao para styles/ so na primeira vez.
     installed.extend(forja_core::style::install_used(root, &patches)?);
-    let (created, changed) = ops::upsert(&mut s, &patches)?;
+    let (mut created, changed) = ops::upsert(&mut s, &patches)?;
+    // {"id": "e1", "prefab": "enemy"} brings the prefab parts with it.
+    created.extend(forja_core::prefab::settle(root, &mut s, &created)?);
     if let Some(p) = e.settings {
         let mut v = json!(s.settings);
         ops::merge(&mut v, &Value::Object(p));
@@ -144,6 +154,104 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
     if !installed.is_empty() { out["files_added"] = json!(installed); }
     record(root, by, change, &mut out);
     Ok(out)
+}
+
+#[derive(Deserialize, JsonSchema, Default)]
+#[serde(deny_unknown_fields, default)]
+pub struct PrefabCall {
+    /// list (prefabs and where each is used), open (the prefab's objects), create (object and children become a prefab
+    /// and the object its instance), place (new instance), changes (what an instance object changed), apply (put changes
+    /// into the prefab file), revert (take the prefab's value back), edit (change the prefab file itself)
+    pub action: String,
+    /// Prefab name, file prefabs/<name>.prefab.json: letters, digits, _ and -
+    pub name: String,
+    /// Scene, for create, place, changes, apply and revert
+    pub scene: String,
+    /// create: the object to turn into a prefab. place: the new instance id. changes, apply, revert: an object of the
+    /// instance (its root or a part, "enemy_1/gun")
+    pub id: String,
+    /// apply, revert: one field as a JSON pointer ("/components/mesh/color"). Without it, every change of the object;
+    /// on the root, of the whole instance (its position, rotation and scale stay)
+    pub field: Option<String>,
+    /// apply on a nested prefab: which prefab receives the change (default: the outermost)
+    pub into: Option<String>,
+    /// place: position [x, y, z]
+    pub position: V3,
+    /// place: parent object id
+    pub parent: Option<String>,
+    /// edit: objects of the prefab to create or change (JSON Merge Patch with "id", the prefab's own ids)
+    pub upsert: Vec<serde_json::Map<String, Value>>,
+    /// edit: prefab object ids to remove, with their children
+    pub remove: Vec<String>,
+}
+
+/// Prefabs: one file in prefabs/ reused in any scene. Scene changes go to the history and to the open editor.
+pub fn prefab(root: &Path, by: &str, a: PrefabCall) -> Res {
+    use forja_core::prefab as pf;
+    let _w = writing();
+    ops::load_project(root)?;
+    let need = |v: &str, what: &str| if v.is_empty() { Err(format!("'{what}' is missing for action '{}'", a.action)) } else { Ok(()) };
+    // A prefab file written: history (undo brings the old text back) and the open editor and game reload it.
+    let file_written = |f: &Path, before: Option<String>, out: &mut Value| {
+        let rel = f.strip_prefix(root).unwrap_or(f).to_string_lossy().replace('\\', "/");
+        let after = std::fs::read_to_string(f).unwrap_or_default();
+        if before.as_deref() != Some(after.as_str()) { live::net::send(root, by, live::Change::Asset { path: rel.clone() }); }
+        if let Some(c) = history::script_change(&rel, before, &after) { let _ = history::record(root, by, None, c); }
+        match out.get_mut("files_written").and_then(Value::as_array_mut) { Some(v) => v.push(json!(rel)), None => out["files_written"] = json!([rel]) }
+    };
+    match a.action.as_str() {
+        "list" => Ok(json!({"prefabs": pf::list(root).into_iter().map(|n| { let used = pf::uses(root, &n); json!({"name": n, "used_in": used.into_iter().map(|(w, c)| json!({"in": w, "copies": c})).collect::<Vec<_>>()}) }).collect::<Vec<_>>()})),
+        "open" => { need(&a.name, "name")?; Ok(json!({"name": a.name, "objects": pf::open(root, &a.name)?.objects})) }
+        "changes" => {
+            need(&a.scene, "scene")?; need(&a.id, "id")?;
+            let s = ops::load_scene(root, &a.scene)?;
+            let mut p = pf::Prefabs::new(root);
+            let src = serde_json::to_value(pf::source(&s, &a.id, &mut p)?).unwrap();
+            let fields: Vec<Value> = pf::overrides(&s, &a.id, &mut p)?.into_iter().map(|f| json!({"field": f, "prefab": src.pointer(&f)})).collect();
+            Ok(json!({"id": a.id, "in": pf::chain(&s, &a.id).into_iter().map(|(r, n)| json!({"instance": r, "prefab": n})).collect::<Vec<_>>(), "changes": fields}))
+        }
+        "edit" => {
+            need(&a.name, "name")?;
+            let f = pf::path(root, &a.name)?;
+            let before = std::fs::read_to_string(&f).ok();
+            let mut s = pf::open(root, &a.name)?;
+            let removed = if a.remove.is_empty() { vec![] } else { ops::remove(&mut s, &a.remove)? };
+            let patches: Vec<Value> = a.upsert.into_iter().map(Value::Object).collect();
+            let (created, changed) = ops::upsert(&mut s, &patches)?;
+            pf::save(root, &a.name, &s.objects, &mut [])?;
+            let mut out = json!({"name": a.name, "created": created, "changed": changed, "removed": removed});
+            file_written(&f, before, &mut out);
+            Ok(out)
+        }
+        "create" | "place" | "apply" | "revert" => {
+            need(&a.scene, "scene")?; need(&a.id, "id")?;
+            let before = ops::load_scene(root, &a.scene)?;
+            let mut s = before.clone();
+            let mut out = json!({"scene": a.scene, "id": a.id});
+            let field = a.field.as_deref();
+            let mut files: Vec<(PathBuf, Option<String>)> = vec![];
+            let mut keep = |f: PathBuf| { let b = std::fs::read_to_string(&f).ok(); files.push((f, b)); };
+            match a.action.as_str() {
+                "create" => { need(&a.name, "name")?; keep(pf::path(root, &a.name)?); pf::create(root, &mut s, &a.id, &a.name)?; }
+                "place" => { need(&a.name, "name")?; out["created"] = json!(pf::instantiate(root, &mut s, &a.name, &a.id, a.position, a.parent.as_deref())?); }
+                "apply" => {
+                    let chain = pf::chain(&s, &a.id);
+                    let target = a.into.clone().or_else(|| chain.first().map(|(_, n)| n.clone())).ok_or_else(|| format!("'{}' is not part of a prefab instance", a.id))?;
+                    keep(pf::path(root, &target)?);
+                    pf::apply_in(root, &mut s, &a.id, field, &target)?;
+                }
+                _ => pf::revert(root, &mut s, &a.id, field)?,
+            }
+            ops::save_scene(root, &a.scene, &s)?;
+            for (f, b) in files { file_written(&f, b, &mut out); }
+            let change = history::scene_change(&a.scene, Some(before), &s, &[], &[], &[]);
+            if let Some(history::Change::SceneEdit { redo, .. }) = &change { live::net::send(root, by, (**redo).clone()); }
+            out["issues"] = json!(validate(root, &s));
+            record(root, by, change, &mut out);
+            Ok(out)
+        }
+        other => Err(format!("unknown action '{other}'. Use list, open, create, place, changes, apply, revert or edit")),
+    }
 }
 
 /// Shader do projeto (.wgsl): grava, avisa o editor e o jogo aberto (que trocam na hora) e devolve o erro com
@@ -333,7 +441,22 @@ fn player() -> Result<PathBuf, String> {
     if p.is_file() { Ok(p) } else { Err(format!("{} is missing. Run: cargo build -p forja_player", p.display())) }
 }
 
-pub fn run(root: &Path, mut plan: RunPlan) -> Res {
+pub fn run(root: &Path, plan: RunPlan) -> Res { run_with(root, plan, false) }
+
+/// Calculates the reflection probes of a scene: runs it with drawing on and the player saves each probe in
+/// probes/<scene>/<id>.probe. Returns what it saved.
+pub fn probes(root: &Path, scene: &str) -> Res {
+    let s = ops::load_scene(root, scene)?;
+    let ids: Vec<&str> = s.objects.iter().filter(|o| o.components.reflection_probe.is_some()).map(|o| o.id.as_str()).collect();
+    if ids.is_empty() { return Err(format!("scene '{scene}' has no object with reflection_probe; add one with scene_edit first")); }
+    let plan = RunPlan { scene: Some(scene.into()), frames: 60, screenshots: vec![50], ..Default::default() };
+    let rep = run_with(root, plan, true)?;
+    let saved: Vec<Value> = rep["logs"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|l| l.starts_with("probe ")).map(|l| json!(l)).collect();
+    let ok = saved.len() >= ids.len() && rep["errors"].as_array().is_none_or(|e| e.is_empty());
+    Ok(json!({"ok": ok, "scene": scene, "probes": ids, "saved": saved, "errors": rep["errors"], "screenshots": rep["screenshots"]}))
+}
+
+fn run_with(root: &Path, mut plan: RunPlan, bake_probes: bool) -> Res {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     Video::fit(&mut plan);
     let project = ops::load_project(&root)?;
@@ -359,7 +482,9 @@ pub fn run(root: &Path, mut plan: RunPlan) -> Res {
     let file = out.join("plan.json");
     ops::write(&file, &serde_json::to_string(&plan).unwrap())?;
     let log = std::fs::File::create(out.join("log.txt")).map_err(|e| e.to_string())?;
-    let mut child = Command::new(player()?).arg(&root).arg("--plan").arg(&file).arg("--out").arg(&out)
+    let mut cmd = Command::new(player()?);
+    if bake_probes { cmd.env("FORJA_BAKE_PROBES", &root); }
+    let mut child = cmd.arg(&root).arg("--plan").arg(&file).arg("--out").arg(&out)
         .stdin(std::process::Stdio::null()).stdout(log.try_clone().map_err(|e| e.to_string())?).stderr(log).spawn().map_err(|e| e.to_string())?;
     let start = Instant::now();
     loop {
@@ -612,6 +737,34 @@ mod tests {
         assert!(a.0.ends_with("run") && a.0 != b.0, "{:?} {:?}", a.0, b.0);
         drop(a);
         assert!(run_dir(&root).unwrap().0.ends_with("run"), "livre de novo quando a primeira acaba");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn prefab_tool_creates_places_and_applies() {
+        let root = std::env::temp_dir().join(format!("forja-api-{}-prefab", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Test", "com.test.game").unwrap();
+        let call = |v: Value| prefab(&root, "mcp", serde_json::from_value(v).unwrap());
+        let e: SceneEdit = serde_json::from_value(json!({"scene": "main", "upsert": [
+            {"id": "coin", "position": [2, 1, 0], "components": {"mesh": {"shape": "cylinder", "color": "#ffcc00"}}},
+            {"id": "shine", "parent": "coin", "components": {"light": {"kind": "point", "intensity": 800}}}]})).unwrap();
+        scene_edit(&root, "mcp", e).unwrap();
+        let out = call(json!({"action": "create", "scene": "main", "id": "coin", "name": "coin"})).unwrap();
+        assert_eq!(out["files_written"], json!(["prefabs/coin.prefab.json"]));
+        assert!(out["issues"].as_array().unwrap().iter().all(|i| i["level"] != "error"), "{out}");
+        call(json!({"action": "place", "scene": "main", "id": "coin2", "name": "coin", "position": [5, 1, 0]})).unwrap();
+        // scene_edit with only "prefab" brings the parts too.
+        let e: SceneEdit = serde_json::from_value(json!({"scene": "main", "upsert": [{"id": "coin3", "prefab": "coin"}]})).unwrap();
+        assert_eq!(scene_edit(&root, "mcp", e).unwrap()["created"], json!(["coin3", "coin3/shine"]));
+        let e: SceneEdit = serde_json::from_value(json!({"scene": "main", "upsert": [{"id": "coin2", "components": {"mesh": {"color": "#ff0000"}}}]})).unwrap();
+        scene_edit(&root, "mcp", e).unwrap();
+        let ch = call(json!({"action": "changes", "scene": "main", "id": "coin2"})).unwrap();
+        assert_eq!(ch["changes"], json!([{"field": "/components/mesh/color", "prefab": "#ffcc00"}]));
+        call(json!({"action": "apply", "scene": "main", "id": "coin2", "field": "/components/mesh/color"})).unwrap();
+        let s = ops::load_scene(&root, "main").unwrap();
+        assert!(s.objects.iter().filter(|o| o.prefab.is_some()).all(|o| o.components.mesh.as_ref().unwrap().color == "#ff0000"));
+        assert!(call(json!({"action": "explode"})).unwrap_err().contains("unknown action"));
         let _ = std::fs::remove_dir_all(&root);
     }
 

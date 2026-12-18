@@ -201,6 +201,15 @@ pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
     for o in &made { join(world, o); }
 }
 
+/// A copy of a prefab (create and take): objects already named for the copy; the root goes to `pos`.
+pub fn copy(world: &mut World, mut made: Vec<GameObject>, pos: Vec3) {
+    if let Some(r) = made.first_mut() { (r.parent, r.position, r.active) = (None, pos.into(), true); }
+    for o in &made { object(world, o.clone()); }
+    for o in &made { link(world, o); }
+    for o in &made { parts::place(world, o); }
+    for o in &made { join(world, o); }
+}
+
 pub fn object(world: &mut World, o: GameObject) { object_with(world, o, true); }
 /// `script: false` monta o objeto sem ligar o script: quem chama mantem o script que ja roda (mudanca ao vivo).
 pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {

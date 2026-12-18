@@ -10,6 +10,7 @@ mod mcp;
 mod mobile;
 mod native;
 mod project;
+mod publish;
 mod quick;
 mod session;
 mod signing;
@@ -34,12 +35,16 @@ enum Cmd {
     New { name: String, bundle_id: String },
     /// Settings, scenes and files
     Info,
-    /// Manual: overview, script, components, object, settings, run or a component
+    /// Manual: overview, script, components, object, settings, run, prefab or a component
     Guide { #[arg(default_value = "overview")] topic: String },
     /// Read a scene or some of its objects
     Scene { name: String, ids: Vec<String> },
     /// Edit a scene. JSON with scene, upsert, remove and settings; "-" reads from standard input
     Edit { json: String },
+    /// Calculate the reflection probes of a scene (probes/<scene>/<id>.probe)
+    Probes { scene: String },
+    /// Prefabs: JSON with action (list, open, create, place, changes, apply, revert, edit) and its fields; "-" reads from standard input
+    Prefab { json: String },
     /// Bring 3D models into models/ as .glb: fbx, obj, stl, glb (and blend, dae, 3ds, ply with Blender).
     /// Several Mixamo FBX files (character and animations) become one model, one animation per file
     Import {
@@ -157,6 +162,9 @@ enum StoreCmd {
     List,
     /// Delete a saved credential
     Remove { name: String },
+    /// Store page and publishing: JSON with action (init, validate, status, categories, checklist, data_safety_import,
+    /// plan, push, upload, release, submit); "-" reads from standard input. Nothing reaches a store without a plan's confirm code
+    Run { json: String },
     /// Compare the project with the store and list the exact changes, each with an id. Nothing is sent. Google Play for now
     Plan {
         #[arg(default_value = "google")] store: String,
@@ -212,6 +220,8 @@ async fn main() {
         Cmd::Guide { topic } => api::guide(&topic),
         Cmd::Scene { name, ids } => api::scene_get(&p, &name, &ids),
         Cmd::Edit { json } => parse(json).and_then(|e| api::scene_edit(&p, "cli", e)),
+        Cmd::Probes { scene } => api::probes(&p, &scene),
+        Cmd::Prefab { json } => parse(json).and_then(|e| api::prefab(&p, "cli", e)),
         Cmd::Import { files: list, to, in_place, scale, turn_around } => {
             let list: Vec<PathBuf> = list.into_iter().map(|f| if f.is_absolute() { f } else { std::env::current_dir().map(|d| d.join(&f)).unwrap_or(f) }).collect();
             files::import(&p, "cli", &list, to.as_deref(), forja_import::Options { in_place, scale, turn_around, ..Default::default() })
@@ -263,6 +273,7 @@ async fn main() {
                 StoreCmd::Check { name } => store::cred::check(&v, &name),
                 StoreCmd::List => Ok(store::cred::list(&v)),
                 StoreCmd::Remove { name } => store::cred::remove(&v, &name),
+                StoreCmd::Run { json } => parse(json).and_then(|e| publish::store(&p, "cli", e)),
                 StoreCmd::Plan { store: s, credential, track, rollout } => store_only_google(&s)
                     .and_then(|_| store::play::want_from_project(&p, &track, rollout)).and_then(|w| store::play::plan(&v, &credential, &w)),
                 StoreCmd::Push { store: s, credential, track, rollout, approve } => store_only_google(&s)
