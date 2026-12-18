@@ -781,6 +781,8 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `conserto.wheel_value` | Use raio, largura e mola maiores que zero, e aderência e amortecimento sem número negativo. |
 | `problema.lightmap_no_uv` | "{objeto}" não pode receber luz calculada e fica com luz em tempo real. |
 | `conserto.lightmap_no_uv` | Use caixa, plano ou esfera, ou exporte o modelo com o segundo UV. |
+| `problema.prefab_broken` | A cópia "{objeto}" não abre: o arquivo de molde sumiu ou está com erro. |
+| `conserto.prefab_broken` | Conserte ou traga de volta o arquivo na pasta prefabs, ou apague a cópia. |
 | `problema.wrong_arity` | O script de "{objeto}" chama uma função com o número errado de valores. |
 | `conserto.wrong_arity` | Corrija a linha indicada. |
 | `problema.unknown_function` | O script de "{objeto}" chama uma função que não existe. |
