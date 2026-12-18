@@ -296,13 +296,42 @@ pub fn wire(a: Pos2, b: Pos2, color: Color32, width: f32) -> Shape {
 pub fn wires_slot(ui: &Ui) -> egui::layers::ShapeIdx { ui.painter().add(Shape::Noop) }
 pub fn set_wires(ui: &Ui, slot: egui::layers::ShapeIdx, wires: Vec<Shape>) { ui.painter().set(slot, Shape::Vec(wires)); }
 
-/// Pilula de dica no meio de baixo do canvas (grafo vazio). Fica no grafo: com zoom, cresce junto.
-pub fn hint(ui: &Ui, cv: &Canvas, t: &str) {
+/// Pilula de dica (grafo vazio): 24 abaixo dos nos, ou 32 acima da base do canvas se nao couber; nunca em cima de
+/// um no (`nodes` em coordenadas do grafo). Fica no grafo: com zoom, cresce junto.
+pub fn hint(ui: &Ui, cv: &Canvas, t: &str, nodes: &[Rect]) {
     let g = ui.painter().layout_no_wrap(t.to_string(), egui::FontId::proportional(text::SMALL), c::TEXT_SECONDARY);
-    let center = cv.graph(cv.rect.center() + vec2(0.0, cv.rect.height() * 0.3));
-    let r = Rect::from_center_size(center, g.size() + vec2(space::S16 * 2.0, space::S8 * 2.0));
+    let size = g.size() + vec2(space::S16 * 2.0, space::S8 * 2.0);
+    let x = cv.graph(cv.rect.center()).x;
+    let below = nodes.iter().map(|r| r.bottom()).fold(f32::NEG_INFINITY, f32::max);
+    let floor = cv.graph(pos2(cv.rect.center().x, cv.rect.bottom() - space::S32)).y - size.y / 2.0;
+    let y = if below.is_finite() { (below + space::S24 + size.y / 2.0).min(floor) } else { cv.graph(cv.rect.center()).y };
+    let r = Rect::from_center_size(pos2(x, y), size);
+    if nodes.iter().any(|n| n.intersects(r)) { return; }
     ui.painter().rect_filled(r, CornerRadius::same(radius::FULL), c::BG_ELEVATED.gamma_multiply(0.9));
-    ui.painter().galley(center - g.size() / 2.0, g, c::TEXT_SECONDARY);
+    ui.painter().galley(r.center() - g.size() / 2.0, g, c::TEXT_SECONDARY);
+}
+
+/// Caixa de marcar legivel sobre o fundo do no: 14, fundo `BG_INPUT` e borda `BORDER_STRONG`; marcada, `ACCENT` com
+/// o check branco; foco `FOCUS_RING`; desligada a 40%.
+pub fn checkbox(ui: &mut Ui, on: &mut bool, label: &str) -> Response {
+    let font = egui::FontId::proportional(text::SMALL);
+    let g = ui.painter().layout_no_wrap(label.to_string(), font, c::TEXT_SECONDARY);
+    let (rect, mut r) = ui.allocate_exact_size(vec2(14.0 + space::S8 + g.size().x, ROW.max(g.size().y)), Sense::click());
+    if r.clicked() && ui.is_enabled() { *on = !*on; r.mark_changed(); }
+    let k = if ui.is_enabled() { 1.0 } else { 0.4 };
+    let b = Rect::from_center_size(pos2(rect.left() + 7.0, rect.center().y), Vec2::splat(14.0));
+    let p = ui.painter();
+    if *on {
+        p.rect_filled(b, radius::XS, c::ACCENT.gamma_multiply(k));
+        let pts = [pos2(b.left() + 3.0, b.center().y), pos2(b.left() + 6.0, b.bottom() - 4.0), pos2(b.right() - 3.0, b.top() + 4.0)];
+        p.line(pts.to_vec(), Stroke::new(1.6, c::ON_ACCENT.gamma_multiply(k)));
+    } else {
+        p.rect(b, radius::XS, c::BG_INPUT.gamma_multiply(k), Stroke::new(1.0, (if r.hovered() { c::TEXT_PRIMARY } else { c::BORDER_STRONG }).gamma_multiply(k)), StrokeKind::Inside);
+    }
+    if r.has_focus() { p.rect_stroke(b.expand(size::FOCUS_GAP + 1.0), radius::XS + 3, Stroke::new(size::FOCUS_WIDTH, c::FOCUS_RING), StrokeKind::Middle); }
+    p.galley(pos2(b.right() + space::S8, rect.center().y - g.size().y / 2.0), g, c::TEXT_SECONDARY.gamma_multiply(k));
+    r.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, ui.is_enabled(), *on, label));
+    r
 }
 
 /// Exemplo para a galeria (`--galeria`): nos normal, escolhido, com erro e sem uso, pinos de cada tipo e um fio.

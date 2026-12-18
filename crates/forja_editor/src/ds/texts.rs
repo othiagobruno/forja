@@ -3075,6 +3075,44 @@ pub mod grafo {
     pub const EXEMPLO_EDGE_LIGHT: Txt = Txt(["Luz de borda", "Edge light"]);
     /// `grafo.exemplo.scrolling_image`
     pub const EXEMPLO_SCROLLING_IMAGE: Txt = Txt(["Imagem rolando", "Scrolling image"]);
+    /// `grafo.erro.bad_name`
+    pub const ERRO_BAD_NAME: Txt = Txt(["O nome de parâmetro '{name}' não vale: use letras, números e _", "Parameter name '{name}' is not valid: use letters, numbers and _"]);
+    /// `grafo.erro.bad_color`
+    pub const ERRO_BAD_COLOR: Txt = Txt(["A cor '{color}' não vale: use #rrggbb", "Color '{color}' is not valid: use #rrggbb"]);
+    /// `grafo.erro.image_spaces`
+    pub const ERRO_IMAGE_SPACES: Txt = Txt(["O caminho da imagem não pode ter espaços", "The image path cannot have spaces"]);
+    /// `grafo.erro.repeated_id`
+    pub const ERRO_REPEATED_ID: Txt = Txt(["Número de bloco repetido: {id}", "Repeated block number: {id}"]);
+    /// `grafo.erro.unknown_kind`
+    pub const ERRO_UNKNOWN_KIND: Txt = Txt(["O tipo de bloco '{kind}' não existe", "Block type '{kind}' doesn't exist"]);
+    /// `grafo.erro.no_output`
+    pub const ERRO_NO_OUTPUT: Txt = Txt(["O grafo não tem saída. Adicione o bloco Saída.", "The graph has no output. Add the Output block."]);
+    /// `grafo.erro.two_outputs`
+    pub const ERRO_TWO_OUTPUTS: Txt = Txt(["O grafo tem mais de uma saída. Deixe só uma.", "The graph has more than one output. Keep one."]);
+    /// `grafo.erro.missing_block`
+    pub const ERRO_MISSING_BLOCK: Txt = Txt(["Um fio aponta para um bloco que não existe", "A wire points to a block that doesn't exist"]);
+    /// `grafo.erro.no_output_pin`
+    pub const ERRO_NO_OUTPUT_PIN: Txt = Txt(["O bloco '{kind}' não tem a saída '{pin}'", "Block '{kind}' has no output '{pin}'"]);
+    /// `grafo.erro.no_input_pin`
+    pub const ERRO_NO_INPUT_PIN: Txt = Txt(["O bloco '{kind}' não tem a entrada '{pin}'", "Block '{kind}' has no input '{pin}'"]);
+    /// `grafo.erro.texture_only`
+    pub const ERRO_TEXTURE_ONLY: Txt = Txt(["Entrada '{pin}': textura só liga em Ler textura", "Input '{pin}': a texture only goes into Sample texture"]);
+    /// `grafo.erro.two_wires`
+    pub const ERRO_TWO_WIRES: Txt = Txt(["A entrada '{pin}' tem mais de um fio", "Input '{pin}' has more than one wire"]);
+    /// `grafo.erro.repeated_name`
+    pub const ERRO_REPEATED_NAME: Txt = Txt(["O nome de parâmetro '{name}' está repetido", "Parameter name '{name}' is repeated"]);
+    /// `grafo.erro.too_many_params`
+    pub const ERRO_TOO_MANY_PARAMS: Txt = Txt(["Mais de {n} parâmetros. Junte alguns num vetor.", "More than {n} parameters. Combine some into a vector."]);
+    /// `grafo.erro.too_many_textures`
+    pub const ERRO_TOO_MANY_TEXTURES: Txt = Txt(["Mais de {n} texturas no mesmo shader", "More than {n} textures in the same shader"]);
+    /// `grafo.erro.loop`
+    pub const ERRO_LOOP: Txt = Txt(["Os fios formam um laço: um bloco não pode ler o próprio resultado", "The wires make a loop: a block cannot read its own result"]);
+    /// `grafo.erro.no_value`
+    pub const ERRO_NO_VALUE: Txt = Txt(["A saída '{pin}' não tem valor", "Output '{pin}' has no value"]);
+    /// `grafo.erro.compile`
+    pub const ERRO_COMPILE: Txt = Txt(["O shader não compilou: {msg}", "The shader didn't compile: {msg}"]);
+    /// `grafo.erro.file`
+    pub const ERRO_FILE: Txt = Txt(["Não deu para gravar o arquivo: {msg}", "Couldn't save the file: {msg}"]);
     /// `grafo.opcao.unlit`
     pub const OPCAO_UNLIT: Txt = Txt(["Sem luz", "Unlit"]);
     /// `grafo.opcao.blend`
@@ -6275,6 +6313,25 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("grafo.exemplo.dissolve", grafo::EXEMPLO_DISSOLVE),
     ("grafo.exemplo.edge_light", grafo::EXEMPLO_EDGE_LIGHT),
     ("grafo.exemplo.scrolling_image", grafo::EXEMPLO_SCROLLING_IMAGE),
+    ("grafo.erro.bad_name", grafo::ERRO_BAD_NAME),
+    ("grafo.erro.bad_color", grafo::ERRO_BAD_COLOR),
+    ("grafo.erro.image_spaces", grafo::ERRO_IMAGE_SPACES),
+    ("grafo.erro.repeated_id", grafo::ERRO_REPEATED_ID),
+    ("grafo.erro.unknown_kind", grafo::ERRO_UNKNOWN_KIND),
+    ("grafo.erro.no_output", grafo::ERRO_NO_OUTPUT),
+    ("grafo.erro.two_outputs", grafo::ERRO_TWO_OUTPUTS),
+    ("grafo.erro.missing_block", grafo::ERRO_MISSING_BLOCK),
+    ("grafo.erro.no_output_pin", grafo::ERRO_NO_OUTPUT_PIN),
+    ("grafo.erro.no_input_pin", grafo::ERRO_NO_INPUT_PIN),
+    ("grafo.erro.texture_only", grafo::ERRO_TEXTURE_ONLY),
+    ("grafo.erro.two_wires", grafo::ERRO_TWO_WIRES),
+    ("grafo.erro.repeated_name", grafo::ERRO_REPEATED_NAME),
+    ("grafo.erro.too_many_params", grafo::ERRO_TOO_MANY_PARAMS),
+    ("grafo.erro.too_many_textures", grafo::ERRO_TOO_MANY_TEXTURES),
+    ("grafo.erro.loop", grafo::ERRO_LOOP),
+    ("grafo.erro.no_value", grafo::ERRO_NO_VALUE),
+    ("grafo.erro.compile", grafo::ERRO_COMPILE),
+    ("grafo.erro.file", grafo::ERRO_FILE),
     ("grafo.opcao.unlit", grafo::OPCAO_UNLIT),
     ("grafo.opcao.blend", grafo::OPCAO_BLEND),
     ("grafo.opcao.double_sided", grafo::OPCAO_DOUBLE_SIDED),

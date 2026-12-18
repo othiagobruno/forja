@@ -1,5 +1,6 @@
 //! `forja`: linha de comando e servidor MCP. A saida e sempre JSON; codigo de saida 0 = certo, 1 = problema.
 mod api;
+mod capture;
 mod ci;
 mod desktop;
 mod device;
@@ -119,6 +120,17 @@ enum Cmd {
     /// Project settings (name, bundle_id, version, orientation, start_scene, icon), checked.
     /// With --set, changes only the fields in the JSON ("-" reads from standard input); icon: null removes the icon
     Project { #[arg(long)] set: Option<String> },
+    /// Store screenshots and App Store preview video made by playing (store/capture.json)
+    Capture {
+        /// Only these devices (iphone_6_9, iphone_6_5, iphone_6_3, ipad_13, phone, tablet_7, tablet_10, feature_graphic, iphone, ipad)
+        #[arg(long, value_delimiter = ',')] devices: Vec<String>,
+        /// Only these languages
+        #[arg(long, value_delimiter = ',')] languages: Vec<String>,
+        /// Skip the preview video
+        #[arg(long)] no_preview: bool,
+        /// Only the preview video
+        #[arg(long)] only_preview: bool,
+    },
     /// App stores (Google Play and App Store Connect): saved credentials. Nothing reaches a store without approval
     Store { #[command(subcommand)] cmd: StoreCmd },
     /// Minimal multiplayer room server for local tests (protocol in docs/MULTIPLAYER.md). Runs until stopped
@@ -220,6 +232,8 @@ async fn main() {
         }
         Cmd::Project { set: None } => project::get(&p),
         Cmd::Project { set: Some(j) } => parse::<serde_json::Map<String, Value>>(j).and_then(|m| project::set(&p, &m)),
+        Cmd::Capture { devices, languages, no_preview, only_preview } =>
+            capture::run(&p, capture::Only { devices, languages, preview: !no_preview, screenshots: !only_preview }),
         Cmd::Store { cmd } => {
             let v = store::cred::Vault::from_env();
             match cmd {

@@ -17,7 +17,9 @@ struct Blind(bool);
 const SHADOW: usize = 2048;
 /// Editor parado: pesa 24 MB a menos e ninguem ve a diferenca.
 const EDIT_SHADOW: usize = 1024;
-const LAMP_SHADOW: usize = 1024;
+/// Lamp (cube) shadow, per face, on every quality (Rodrigo, 18/12: lightness first; 512 is enough edge for a phone).
+/// FORJA_X_LAMP_1024=1 goes back to 1024 on high, only to measure the difference.
+const LAMP_SHADOW: usize = 512;
 /// A Bevy reserva a textura de sombra mesmo sem nenhuma luz com sombra; assim ela custa quase nada.
 const NONE: usize = 16;
 
@@ -77,13 +79,13 @@ fn repeat(s: &ImageSampler) -> ImageSampler {
 }
 
 /// So reserva as texturas de sombra quando a cena tem uma luz que usa. Unico lugar que muda esses tamanhos.
-/// Qualidade (visual.rs): na baixa e na media o sol usa 1024; lampada 512 na media (na baixa ela nem tem sombra).
+/// Qualidade (visual.rs): na baixa e na media o sol usa 1024; lampada 512 na media e na alta (na baixa ela nem tem sombra).
 fn shadows(edit: Option<Res<EditMode>>, q: Option<Res<visual::QualityLevel>>, sun: Query<&DirectionalLight>, lamp: Query<&PointLight>, spot: Query<&SpotLight>, mut big: ResMut<DirectionalLightShadowMap>, mut cube: ResMut<PointLightShadowMap>) {
     let high = q.is_none_or(|q| q.0 == core::Quality::High);
     // Holofotes dividem a textura do sol.
     let want = if sun.iter().any(|l| l.shadow_maps_enabled) || spot.iter().any(|l| l.shadow_maps_enabled) { if edit.is_some() || !high { EDIT_SHADOW } else { SHADOW } } else { NONE };
     if big.size != want { big.size = want; }
-    let want = if lamp.iter().any(|l| l.shadow_maps_enabled) { if high { LAMP_SHADOW } else { LAMP_SHADOW / 2 } } else { NONE };
+    let want = if lamp.iter().any(|l| l.shadow_maps_enabled) { if high && std::env::var_os("FORJA_X_LAMP_1024").is_some() { 1024 } else { LAMP_SHADOW } } else { NONE };
     if cube.size != want { cube.size = want; }
 }
 
