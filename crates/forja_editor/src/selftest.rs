@@ -1,9 +1,9 @@
 //! Roteiro de teste do proprio app, com fotos da janela.
 //!
-//! `FORJA_EDITOR_TEST=pasta forja_editor testes/basico` roda e grava as fotos e `manifest.json` em `pasta`.
-//! `FORJA_EDITOR_SUITE=fluxo,telas,montar,idioma,codigo,ia,build` (`montar-telas` roda com testes/telas, `pincel` com
-//! testes/blocos, `luz` com testes/luz_fixa) escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
-//! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de teste (testes/basico). `pecas` abre e joga cada
+//! `FORJA_EDITOR_TEST=pasta forja_editor test_scenes/basic` roda e grava as fotos e `manifest.json` em `pasta`.
+//! `FORJA_EDITOR_SUITE=fluxo,telas,montar,idioma,codigo,ia,build` (`montar-telas` roda com test_scenes/screens, `pincel` com
+//! test_scenes/tilemap, `luz` com test_scenes/baked_light) escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
+//! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de teste (test_scenes/basic). `pecas` abre e joga cada
 //! cena de `FORJA_EDITOR_CENAS` com fotos (scripts/proof-editor.sh).
 //!
 //! Cada passo espera uma condicao, com tempo maximo, em vez de um horario: o teste nao depende
@@ -657,15 +657,15 @@ fn escala() -> Vec<Step> {
     v
 }
 
-/// Suite andar: 20 agentes com caminhos longos num terreno de relevo (`testes/terreno`, cena `andar`): quadros do
+/// Suite andar: 20 agentes com caminhos longos num terreno de relevo (`test_scenes/terrain`, cena `walk`): quadros do
 /// editor parado na cena, tempo do botao que mostra onde da para andar e quadros com o jogo rodando.
-/// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=andar forja_editor testes/terreno`.
+/// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=andar forja_editor test_scenes/terrain`.
 fn andar() -> Vec<Step> {
     let mut v = vec![
         act("andar: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }),
         settle(20),
-        trigger("abrir a cena", |ed, _| { ed.acts.push(Act::Scene("andar".into())); Ok(()) }),
-        measure("abrir a cena do terreno", 60.0, true, |w, _| w.resource::<Ed>().doc.as_ref().is_some_and(|d| d.name == "andar")),
+        trigger("abrir a cena", |ed, _| { ed.acts.push(Act::Scene("walk".into())); Ok(()) }),
+        measure("abrir a cena do terreno", 60.0, true, |w, _| w.resource::<Ed>().doc.as_ref().is_some_and(|d| d.name == "walk")),
         settle(60),
         frame_times("editor com o terreno", 120),
         step("mostrar onde da para andar", 1.0, |w, c| { w.resource_mut::<View>().ways = true; c.t0 = Some(Instant::now()); redraw(w); Ok(true) }),
@@ -787,7 +787,7 @@ fn regioes() -> Vec<Step> {
 /// abrir, esperar as texturas, foto do editor, Jogar uns 3 s, quadros do jogo, foto do jogo, Parar, e os erros e
 /// avisos que o log teve nessa cena. Cada foto vem da janela e da imagem da vista (`shot_vista`). Cena com erro de proposito: `FORJA_EDITOR_ERRO_ESPERADO=nome` (ai falha se o
 /// erro NAO aparecer). No fim grava `folha.png` (janela, cena e jogo lado a lado, uma linha por cena) e falha se alguma
-/// cena teve erro inesperado ou nao entrou no Jogar. `scripts/proof-editor.sh` roda isto em todos os testes/.
+/// cena teve erro inesperado ou nao entrou no Jogar. `scripts/proof-editor.sh` roda isto em todos os test_scenes/.
 fn pecas() -> Vec<Step> {
     use std::sync::{Arc, Mutex};
     let lista = |k: &str| -> Vec<String> { std::env::var(k).unwrap_or_default().split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect() };
@@ -994,7 +994,7 @@ fn montar() -> Vec<Step> {
     v.push(act("sem erros no log", |ed, _| check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))));
     v
 }
-/// Montar a tela com os itens do runtime (testes/telas, cena inicial: painel dentro de painel, abas, lista, campo,
+/// Montar a tela com os itens do runtime (test_scenes/screens, cena inicial: painel dentro de painel, abas, lista, campo,
 /// imagem): a caixa que o editor calcula bate com a que o motor desenhou, e arrastar um item de dentro de um painel
 /// grava o offset dele contado a partir do pai, com o motor desenhando no lugar novo.
 fn montar_telas() -> Vec<Step> {
@@ -1141,7 +1141,7 @@ fn bombear(nome: &str, maior: std::sync::Arc<std::sync::Mutex<f32>>) -> Step {
     })
 }
 
-/// Pincel do mapa de blocos (testes/blocos, vista de frente): pintar uma plataforma, encher o chao, apagar e desfazer
+/// Pincel do mapa de blocos (test_scenes/tilemap, vista de frente): pintar uma plataforma, encher o chao, apagar e desfazer
 /// com o jogo parado; jogando, pintar um bloco solido muda o mapa do jogo na hora e fica na cena ao parar.
 fn pincel() -> Vec<Step> {
     use crate::panels::brush::{self, Ferramenta};
@@ -1195,7 +1195,7 @@ fn pincel() -> Vec<Step> {
             (ed.tab, ed.show_ai, ed.problems, ed.build.open) = (Tab::Scene, false, false, false);
             ed.selected = Some("mapa".into());
             *o.lock().unwrap() = mapa(ed);
-            check(!o.lock().unwrap().is_empty(), || "a cena aberta nao tem o mapa (abra testes/blocos)".into())
+            check(!o.lock().unwrap().is_empty(), || "a cena aberta nao tem o mapa (abra test_scenes/tilemap)".into())
         }),
         step("vista de frente", 1.0, |w, _| { let mut v = w.resource_mut::<View>(); (v.yaw, v.pitch, v.dist, v.target) = (0.0, 0.0, 17.0, Vec3::new(8.0, -3.0, 0.0)); redraw(w); Ok(true) }),
         settle(20),
@@ -1284,26 +1284,26 @@ fn idioma() -> Vec<Step> {
     v.push(act("sem erros no log", |ed, _| check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))));
     v
 }
-/// Luz calculada pelo botao das configuracoes da cena (testes/luz_fixa, cena bairro): calcula de verdade na thread,
+/// Luz calculada pelo botao das configuracoes da cena (test_scenes/baked_light, cena neighborhood): calcula de verdade na thread,
 /// a interface segue viva, a cena reabre e o arquivo existe; depois Cancelar no meio nao grava nada.
 fn luz() -> Vec<Step> {
     use crate::panels::light;
     use std::sync::{Arc, Mutex, atomic::Ordering};
-    let mapa = |root: &Path| root.join(forja_core::lightmap::map_path("bairro"));
+    let mapa = |root: &Path| root.join(forja_core::lightmap::map_path("neighborhood"));
     /// Inicio do calculo e a data do arquivo da luz depois dele.
     type Marca = Arc<Mutex<Option<(Instant, Option<std::time::SystemTime>)>>>;
     let t0: Marca = Default::default();
     let mut v = vec![
-        act("abrir a cena bairro", |ed, _| { ed.acts.push(Act::Scene("bairro".into())); Ok(()) }),
-        until("cena bairro aberta", 20.0, |ed, _| ed.doc.as_ref().is_some_and(|d| d.name == "bairro")),
+        act("abrir a cena neighborhood", |ed, _| { ed.acts.push(Act::Scene("neighborhood".into())); Ok(()) }),
+        until("cena neighborhood aberta", 20.0, |ed, _| ed.doc.as_ref().is_some_and(|d| d.name == "neighborhood")),
         act("nada selecionado: configuracoes da cena", |ed, _| { (ed.selected, ed.tab, ed.show_ai, ed.problems) = (None, Tab::Scene, false, false); Ok(()) }),
         settle(10),
     ];
     let t = t0.clone();
     v.push(act("Calcular luz", move |ed, root| {
-        let _ = std::fs::remove_dir_all(root.join(forja_core::lightmap::DIR).join("bairro"));
+        let _ = std::fs::remove_dir_all(root.join(forja_core::lightmap::DIR).join("neighborhood"));
         *t.lock().unwrap() = Some((Instant::now(), None));
-        ed.assar = Some(light::comecar(root, "bairro", forja_runtime::bake::headless));
+        ed.assar = Some(light::comecar(root, "neighborhood", forja_runtime::bake::headless));
         Ok(())
     }));
     v.extend(shot("55-luz-calculando"));
@@ -1315,16 +1315,16 @@ fn luz() -> Vec<Step> {
         check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))?;
         let pronta = crate::ds::texts::luz_fixa::PRONTA.get().split('{').next().unwrap_or_default();
         check(ed.log.iter().any(|l| l.1.starts_with(pronta)), || logs(ed))?;
-        check(mapa(&c.root).is_file(), || "sem luz/bairro/mapa.lightmap.json".into())?;
+        check(mapa(&c.root).is_file(), || "sem luz/neighborhood/mapa.lightmap.json".into())?;
         let mut g = t.lock().unwrap();
         let (i, _) = g.take().unwrap();
-        c.bench.push(json!({"medida": "calcular luz da cena bairro pelo editor (s)", "valor": ms(i.elapsed().as_secs_f64()), "build": if cfg!(debug_assertions) { "debug" } else { "release" }}));
+        c.bench.push(json!({"medida": "calcular luz da cena neighborhood pelo editor (s)", "valor": ms(i.elapsed().as_secs_f64()), "build": if cfg!(debug_assertions) { "debug" } else { "release" }}));
         *g = Some((Instant::now(), std::fs::metadata(mapa(&c.root)).and_then(|m| m.modified()).ok()));
         Ok(true)
     }));
     v.push(settle(20));
     v.extend(shot("56-luz-pronta"));
-    v.push(act("calcular de novo e cancelar no meio", |ed, root| { ed.assar = Some(light::comecar(root, "bairro", forja_runtime::bake::headless)); Ok(()) }));
+    v.push(act("calcular de novo e cancelar no meio", |ed, root| { ed.assar = Some(light::comecar(root, "neighborhood", forja_runtime::bake::headless)); Ok(()) }));
     v.push(step("cancelar quando o andamento passar de 0", 300.0, |w, _| {
         redraw(w);
         let ed = w.resource::<Ed>();
@@ -1378,7 +1378,7 @@ fn plan() -> Vec<Step> {
     if escala_on { v.extend(escala()); }
     if suite.split(',').any(|x| x.trim() == "regioes") { v.extend(regioes()); }
     if suite.split(',').any(|x| x.trim() == "pecas") { v.extend(pecas()); }
-    if suite.split(',').any(|x| x.trim() == "andar") { v.extend(andar()); }
+    if suite.split(',').any(|x| x.trim() == "walk") { v.extend(andar()); }
     if has("build") { v.extend(build_android()); }
     if has("telas") { v.extend(inicio()); }
     v

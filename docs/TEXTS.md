@@ -2170,7 +2170,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.expects_x_y_z_got` | '{a}' espera [x, y, z], recebi {v} |
 | `cli.jogo.doesn_t_work_in_a` | '{k}' não vale num passo; use field, to, secs e curve, ou wait |
 | `cli.jogo.is_inside` | '{to}' está dentro de '{id}' |
-| `cli.jogo.usage_forja_assar_project_folder` | uso: forja_assar <pasta do projeto> <cena> |
+| `cli.jogo.usage_forja_bake_project_folder` | uso: forja_bake <pasta do projeto> <cena> |
 | `cli.jogo.this_device_doesn_t_have` | este aparelho ainda não tem este serviço |
 | `cli.jogo.phone_failed` | celular: {a} falhou: {b} |
 | `cli.jogo.phone_background_thread` | linha de fundo do celular |

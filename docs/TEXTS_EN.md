@@ -1194,7 +1194,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.expects_x_y_z_got` | '{a}' expects [x, y, z], got {v} | |
 | `cli.jogo.doesn_t_work_in_a` | '{k}' doesn't work in a step; use field, to, secs and curve, or wait | |
 | `cli.jogo.is_inside` | '{to}' is inside '{id}' | |
-| `cli.jogo.usage_forja_assar_project_folder` | usage: forja_assar <project folder> <scene> | |
+| `cli.jogo.usage_forja_bake_project_folder` | usage: forja_bake <project folder> <scene> | |
 | `cli.jogo.this_device_doesn_t_have` | this device doesn't have this service yet | |
 | `cli.jogo.phone_failed` | phone: {a} failed: {b} | |
 | `cli.jogo.phone_background_thread` | phone background thread | |

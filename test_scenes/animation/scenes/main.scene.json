@@ -1,0 +1,290 @@
+{
+ "settings": {
+  "sky_color": "#c9d3de",
+  "ambient_color": "#d8dde6",
+  "ambient_brightness": 400
+ },
+ "objects": [
+  {
+   "id": "sol",
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 4000,
+     "shadows": true
+    }
+   },
+   "rotation": [
+    -45,
+    140,
+    0
+   ]
+  },
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#4a4d52",
+     "roughness": 0.6
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "rampa",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      3.2,
+      0.2,
+      2.4
+     ],
+     "color": "#8a8f96",
+     "roughness": 0.6
+    },
+    "collider": {}
+   },
+   "position": [
+    -1.4,
+    0.45,
+    0.0
+   ],
+   "rotation": [
+    0,
+    0,
+    22.0
+   ]
+  },
+  {
+   "id": "na_rampa_com_ik",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ik": {
+     "chains": [
+      {
+       "bone": "LeftFoot"
+      },
+      {
+       "bone": "RightFoot"
+      }
+     ]
+    }
+   },
+   "position": [
+    -1.0,
+    0.719463964601821,
+    -0.3
+   ]
+  },
+  {
+   "id": "na_rampa_sem_ik",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    }
+   },
+   "position": [
+    -1.9,
+    0.35584036135017993,
+    -0.3
+   ]
+  },
+  {
+   "id": "subindo_com_ik",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "andar"
+    },
+    "ik": {
+     "chains": [
+      {
+       "bone": "LeftFoot"
+      },
+      {
+       "bone": "RightFoot"
+      }
+     ]
+    }
+   },
+   "position": [
+    -1.45,
+    0.5376521629760005,
+    0.75
+   ],
+   "rotation": [
+    0,
+    -90,
+    0
+   ]
+  },
+  {
+   "id": "banco",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "color": "#6b5440",
+     "roughness": 0.6
+    },
+    "collider": {}
+   },
+   "position": [
+    1.0,
+    0.25,
+    0.05
+   ]
+  },
+  {
+   "id": "sentada",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "sentado"
+    },
+    "ik": {
+     "chains": [
+      {
+       "bone": "RightHand",
+       "target": "punho"
+      }
+     ]
+    }
+   },
+   "position": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "id": "manivela",
+   "components": {
+    "script": {
+     "path": "scripts/crank.rhai"
+    }
+   },
+   "position": [
+    1.22,
+    0.8,
+    -0.3
+   ]
+  },
+  {
+   "id": "manivela_eixo",
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.04,
+      0.3,
+      0.04
+     ],
+     "color": "#30343a",
+     "roughness": 0.6
+    }
+   },
+   "parent": "manivela",
+   "position": [
+    0.12,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ]
+  },
+  {
+   "id": "manivela_braco",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.04,
+      0.14,
+      0.04
+     ],
+     "color": "#c0c4ca",
+     "roughness": 0.6
+    }
+   },
+   "parent": "manivela",
+   "position": [
+    0,
+    0.07,
+    0
+   ]
+  },
+  {
+   "id": "punho",
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      0.07,
+      0.07,
+      0.07
+     ],
+     "color": "#e0a030",
+     "roughness": 0.6
+    }
+   },
+   "parent": "manivela",
+   "position": [
+    -0.05,
+    0.14,
+    0
+   ]
+  },
+  {
+   "id": "camera",
+   "components": {
+    "camera": {
+     "fov": 45
+    },
+    "script": {
+     "path": "scripts/camera.rhai"
+    }
+   },
+   "position": [
+    0.0,
+    1.35,
+    -3.8
+   ],
+   "rotation": [
+    -8,
+    180,
+    0
+   ]
+  }
+ ]
+}

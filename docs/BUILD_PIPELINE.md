@@ -311,7 +311,7 @@ keeps what went into the last build, by the date and size of each file, like car
 - **Store AAB:** "nothing changed" still applies; any change goes through Gradle, because the store signing stays with it.
 - **When the fast path doesn't work,** the log says why (for example, "building with Gradle: first build of this project").
 
-**Where the 5 s went (before).** Copy of `testes/basico`, no change, 18-core Mac, 17/12:
+**Where the 5 s went (before).** Copy of `test_scenes/basic`, no change, 18-core Mac, 17/12:
 
 | Step | Time |
 |---|---|

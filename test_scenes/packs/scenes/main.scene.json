@@ -1,0 +1,9 @@
+{
+  "settings": {"sky_color": "#1d2330"},
+  "objects": [
+    {"id": "camera", "position": [0.0, 0.0, 6.0], "components": {"camera": {"fov": 60.0}}},
+    {"id": "chao", "position": [0.0, -1.0, 0.0], "components": {"sprite": {"image": "images/start/brick.png", "width": 2.0, "height": 2.0}}},
+    {"id": "carregar", "components": {"script": {"path": "scripts/load.rhai"}}},
+    {"id": "texto", "components": {"text": {"text": "", "size": 22, "color": "#ffffff", "anchor": "top_left", "offset": [24.0, 40.0]}}}
+  ]
+}

@@ -187,13 +187,13 @@ fn bike_stands_still_and_leans_into_the_curve() {
 }
 
 /// A cena de prova das pecas: roda e suspensao trocadas andando, forca e chao liso pelo script, reboque, duas rodas, porta
-/// e tampa que sao partes do .glb. Tambem roda no terminal: `forja -p testes/veiculo run "$(cat testes/veiculo/prova.json)"`.
+/// e tampa que sao partes do .glb. Tambem roda no terminal: `forja -p test_scenes/vehicle run "$(cat test_scenes/vehicle/proof.json)"`.
 #[test]
 fn the_vehicle_and_joint_pieces_work_together() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/veiculo");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/vehicle");
     let bad: Vec<_> = forja_core::validate::validate(&root, &ops::load_scene(&root, "main").unwrap()).into_iter().filter(|i| i.level != "info").collect();
     assert!(bad.is_empty(), "{bad:?}");
-    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("prova.json")).unwrap()).unwrap();
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("proof.json")).unwrap()).unwrap();
     let out = std::env::temp_dir().join(format!("forja-prova-veiculo-{}", std::process::id()));
     forja_runtime::auto::run(&root, plan, &out);
     let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();

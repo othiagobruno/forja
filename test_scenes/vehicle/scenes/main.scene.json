@@ -1,0 +1,574 @@
+{
+ "settings": {
+  "sky_color": "#9cc4e8",
+  "ambient_brightness": 500
+ },
+ "objects": [
+  {
+   "id": "chao",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      600,
+      1,
+      600
+     ],
+     "color": "#5a5f67"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -50,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    9,
+    7,
+    14
+   ],
+   "components": {
+    "camera": {
+     "fov": 60
+    },
+    "camera_rig": {
+     "follow": "carro",
+     "offset": [
+      7,
+      6,
+      11
+     ],
+     "look_at": "carro"
+    }
+   }
+  },
+  {
+   "id": "carro",
+   "position": [
+    0,
+    0.75,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.8,
+      0.6,
+      4
+     ],
+     "color": "#d9534f"
+    },
+    "collider": {},
+    "rigidbody": {
+     "kind": "dynamic",
+     "mass": 1100
+    },
+    "vehicle": {
+     "grip": 2.0,
+     "wheels": [
+      {
+       "object": "carro_r0",
+       "steer": true
+      },
+      {
+       "object": "carro_r1",
+       "steer": true
+      },
+      {
+       "object": "carro_r2",
+       "drive": true,
+       "steer": true,
+       "steer_angle": -5
+      },
+      {
+       "object": "carro_r3",
+       "drive": true,
+       "steer": true,
+       "steer_angle": -5
+      }
+     ]
+    },
+    "script": {
+     "path": "scripts/car.rhai"
+    }
+   }
+  },
+  {
+   "id": "carro_cabine",
+   "position": [
+    0,
+    0.55,
+    0.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      0.5,
+      2
+     ],
+     "color": "#22262c"
+    }
+   },
+   "parent": "carro"
+  },
+  {
+   "id": "carro_r0",
+   "parent": "carro",
+   "position": [
+    -0.85,
+    -0.35,
+    -1.3
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.25,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "carro_r1",
+   "parent": "carro",
+   "position": [
+    0.85,
+    -0.35,
+    -1.3
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.25,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "carro_r2",
+   "parent": "carro",
+   "position": [
+    -0.85,
+    -0.35,
+    1.3
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.25,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "carro_r3",
+   "parent": "carro",
+   "position": [
+    0.85,
+    -0.35,
+    1.3
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.25,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "reboque",
+   "position": [
+    0,
+    1.0,
+    4.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.6,
+      0.5,
+      2.4
+     ],
+     "color": "#3f7fd0"
+    },
+    "collider": {},
+    "rigidbody": {
+     "kind": "dynamic",
+     "mass": 350
+    },
+    "joint": {
+     "kind": "ball",
+     "to": "carro",
+     "anchor": [
+      0,
+      -0.2,
+      -2.2
+     ]
+    },
+    "vehicle": {
+     "wheels": [
+      {
+       "object": "reboque_e"
+      },
+      {
+       "object": "reboque_d"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "reboque_e",
+   "parent": "reboque",
+   "position": [
+    -0.9,
+    -0.3,
+    0.2
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.25,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "reboque_d",
+   "parent": "reboque",
+   "position": [
+    0.9,
+    -0.3,
+    0.2
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.25,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "liso",
+   "position": [
+    0,
+    0.02,
+    -95
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      40,
+      0.04,
+      40
+     ],
+     "color": "#cfe8f5"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "duas_parada",
+   "position": [
+    -6,
+    0.8,
+    2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.35,
+      0.8,
+      1.8
+     ],
+     "color": "#4caf7a"
+    },
+    "collider": {},
+    "rigidbody": {
+     "kind": "dynamic",
+     "mass": 220
+    },
+    "vehicle": {
+     "engine_force": 2400,
+     "brake_force": 3000,
+     "max_steer": 30,
+     "balance": 45,
+     "wheels": [
+      {
+       "object": "duas_parada_f",
+       "steer": true
+      },
+      {
+       "object": "duas_parada_t",
+       "drive": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "duas_parada_f",
+   "parent": "duas_parada",
+   "position": [
+    0,
+    -0.35,
+    -0.75
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.12,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "duas_parada_t",
+   "parent": "duas_parada",
+   "position": [
+    0,
+    -0.35,
+    0.75
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.12,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "duas_andando",
+   "position": [
+    -12,
+    0.8,
+    2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.35,
+      0.8,
+      1.8
+     ],
+     "color": "#e0a030"
+    },
+    "collider": {},
+    "rigidbody": {
+     "kind": "dynamic",
+     "mass": 220
+    },
+    "vehicle": {
+     "engine_force": 2400,
+     "brake_force": 3000,
+     "max_steer": 30,
+     "balance": 45,
+     "wheels": [
+      {
+       "object": "duas_andando_f",
+       "steer": true
+      },
+      {
+       "object": "duas_andando_t",
+       "drive": true
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "duas_andando_f",
+   "parent": "duas_andando",
+   "position": [
+    0,
+    -0.35,
+    -0.75
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.12,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "duas_andando_t",
+   "parent": "duas_andando",
+   "position": [
+    0,
+    -0.35,
+    0.75
+   ],
+   "rotation": [
+    0,
+    0,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.7,
+      0.12,
+      0.7
+     ],
+     "color": "#15171a"
+    }
+   }
+  },
+  {
+   "id": "armario",
+   "position": [
+    6,
+    0,
+    -4
+   ],
+   "components": {
+    "model": {
+     "path": "models/cabinet.glb"
+    },
+    "collider": {
+     "fit": "exact"
+    },
+    "rigidbody": {
+     "kind": "static"
+    },
+    "script": {
+     "path": "scripts/cabinet.rhai"
+    }
+   }
+  },
+  {
+   "id": "porta",
+   "components": {
+    "model_part": {
+     "of": "armario",
+     "part": "porta"
+    },
+    "collider": {},
+    "rigidbody": {
+     "kind": "dynamic",
+     "mass": 8
+    },
+    "joint": {
+     "kind": "hinge",
+     "to": "armario",
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -100,
+     "max": 0,
+     "motor_speed": -60,
+     "motor_force": 60
+    }
+   }
+  }
+ ]
+}
