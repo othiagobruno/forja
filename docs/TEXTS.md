@@ -248,6 +248,10 @@ Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device 
 | `molde.editando` | Editando o molde {nome} | template mode bar on the Scene tab |
 | `molde.editando_dica` |  · as mudanças vão para todas as cópias | after the name, muted |
 | `molde.voltar` | Voltar para a cena | also Esc |
+| `molde.nome_do_molde` | O nome vem do molde. Renomeie no molde, ou renomeie a cópia {copia}. | tooltip on the read-only name of a part of a copy |
+| `molde.copia_de_molde` | Cópia de um molde | Hierarchy + menu: one item per template file |
+| `molde.nenhum_molde` | Nenhum molde ainda. Crie um com o botão direito num objeto. |  |
+| `molde.solte_para_criar` | Solte para criar o molde {nome} | Files panel while dragging a Hierarchy row |
 
 ## 8. Inspector
 

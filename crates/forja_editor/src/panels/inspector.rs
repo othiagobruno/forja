@@ -1037,13 +1037,20 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
     ui.ctx().data_mut(|m| if let Some(i) = &copy { m.insert_temp(copy_id(), i.clone()); } else { m.remove::<std::sync::Arc<super::prefab::Info>>(copy_id()); });
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| ui.add_enabled_ui(!born, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        row(ui, |ui| {
+        // Parte de copia de molde: mostra so o nome dela, sem editar; o nome vem do molde (Caio, 18/12).
+        let part = copy.as_ref().is_some_and(|i| i.root != o.id) && super::prefab::is_part(&d.scene, &o.id);
+        if part { row(ui, |ui| {
+            let w = ui.available_width();
+            let mut t = o.id.rsplit('/').next().unwrap_or(&o.id).to_string();
+            let root = copy.as_ref().map_or("", |i| i.root.as_str());
+            ui.add_enabled(false, line(&mut t, w).font(egui::FontId::proportional(text::BODY))).on_disabled_hover_text(crate::ds::texts::preencher(crate::ds::texts::molde::NOME_DO_MOLDE, &[("copia", &root)]));
+        }); } else { row(ui, |ui| {
             let k = egui::Id::new(("nome", &o.id));
             let mut t: String = ui.data(|d| d.get_temp(k)).unwrap_or_else(|| o.id.clone());
             let w = ui.available_width();
             let r = ui.add(line(&mut t, w).font(egui::FontId::proportional(text::BODY)));
             if r.lost_focus() && t != o.id { rename = Some(t.trim().to_string()); ui.data_mut(|d| d.remove::<String>(k)); } else { ui.data_mut(|d| d.insert_temp(k, t)); }
-        });
+        }); }
         row(ui, |ui| {
             name(ui, "Etiquetas");
             let k = egui::Id::new(("tags", &o.id));

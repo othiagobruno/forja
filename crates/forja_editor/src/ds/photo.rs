@@ -16,7 +16,9 @@ pub fn contexto() -> egui::Context {
 }
 
 /// Roda `quadros` quadros do painel e devolve a imagem do ultimo, com 2 pixels por ponto.
-pub fn foto(w: f32, h: f32, quadros: usize, mut draw: impl FnMut(&mut egui::Ui)) -> ColorImage {
+pub fn foto(w: f32, h: f32, quadros: usize, draw: impl FnMut(&mut egui::Ui)) -> ColorImage { foto_mouse(w, h, quadros, None, draw) }
+/// Como `foto`, com o mouse parado em `mouse` (estados de hover: seta na linha, lugar de soltar destacado).
+pub fn foto_mouse(w: f32, h: f32, quadros: usize, mouse: Option<egui::Pos2>, mut draw: impl FnMut(&mut egui::Ui)) -> ColorImage {
     const PPP: f32 = 2.0;
     let ctx = egui::Context::default();
     crate::theme::apply(&ctx);
@@ -26,6 +28,7 @@ pub fn foto(w: f32, h: f32, quadros: usize, mut draw: impl FnMut(&mut egui::Ui))
         // As familias de fonte novas so valem a partir do segundo quadro.
         let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(w, h))), time: Some(n as f64 * 0.1), ..Default::default() };
         input.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(PPP);
+        if let Some(m) = mouse { input.events.push(egui::Event::PointerMoved(m)); }
         let mut out = ctx.run_ui(input, |ui| if n > 0 {
             fonts::loaded();
             ui.painter().rect_filled(ui.max_rect(), 0, super::tokens::color::BG_SIDEBAR);

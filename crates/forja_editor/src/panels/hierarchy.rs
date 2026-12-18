@@ -21,7 +21,7 @@ pub struct Tree {
     /// O ultimo clique foi aqui, entao setas e F com Command sao da arvore
     focus: bool,
 }
-impl Tree { pub fn focused(&self) -> bool { self.focus } }
+impl Tree { pub fn focused(&self) -> bool { self.focus } pub fn reveal(&mut self) { self.reveal = true; } }
 /// Quem ainda cita o nome antigo depois de renomear.
 struct Renamed { old: String, new: String, scripts: Vec<String>, params: Vec<String>, scenes: Vec<String> }
 
@@ -251,14 +251,16 @@ fn found(name: &str, q: &str) -> Option<std::ops::Range<usize>> {
         .map(|i| c[i].0..c.get(i + q.len()).map_or(name.len(), |x| x.0))
 }
 
-enum Do { Rename(String), Duplicate, Delete, Template(bool), NewTemplate(String), Unlink(String), OpenMold(String), Copy(String), Inside(String, &'static str, Value), Move(String, Drop), Toggle(String), Keep, Restart(String) }
+enum Do { Rename(String), Duplicate, Delete, Template(bool), NewTemplate(String), Unlink(String), OpenMold(String), PlaceMold(String, Option<String>), Copy(String), Inside(String, &'static str, Value), Move(String, Drop), Toggle(String), Keep, Restart(String) }
 
 /// Teclas da arvore: F2 ou Enter renomeia, setas andam, Command+F busca.
 fn keys(ui: &egui::Ui, ed: &mut Ed, rows: &[Row], find: egui::Id) {
     if ed.tab == Tab::Code || ui.ctx().egui_wants_keyboard_input() { return; }
     let hit = |m: Modifiers, k: Key| ui.input_mut(|i| i.consume_key(m, k));
     if ed.tree.focus && hit(Modifiers::COMMAND, Key::F) { ui.memory_mut(|m| m.request_focus(find)); return; }
-    if let Some(id) = ed.selected.clone() && ed.born().is_none() && (hit(Modifiers::NONE, Key::F2) || ed.tree.focus && hit(Modifiers::NONE, Key::Enter)) {
+    // Parte de copia de molde: o nome vem do molde (o inspetor explica).
+    let part = ed.selected.as_ref().is_some_and(|id| ed.doc.as_ref().is_some_and(|d| super::prefab::is_part(&d.scene, id)));
+    if let Some(id) = ed.selected.clone() && ed.born().is_none() && !part && (hit(Modifiers::NONE, Key::F2) || ed.tree.focus && hit(Modifiers::NONE, Key::Enter)) {
         ed.tree.editing = Some((id.clone(), id, false));
         ed.tree.reveal = true;
         return;
@@ -288,14 +290,20 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     if ed.doc.is_none() { return; }
     let area = ui.max_rect();
     if ui.input(|i| i.pointer.any_pressed()) { ed.tree.focus = ui.input(|i| i.pointer.interact_pos()).is_some_and(|p| area.contains(p)); }
-    let mut new = None;
+    let (mut new, mut mold) = (None, None);
     ui.horizontal(|ui| {
         ui.set_height(size::PANEL_HEADER);
         section(ui, if ed.doc.as_ref().is_some_and(|d| d.mold().is_some()) { texts::hier::SECAO_MOLDE.get() } else { texts::hier::SECAO_OBJETOS.get() });
         if let Some(d) = &ed.doc { ui.label(RichText::new(d.scene.objects.len().to_string()).size(text::CAPTION).color(color::TEXT_DISABLED)); }
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).size(size::ICON + 1.0).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text(texts::hier::ADD_DICA) });
+        let root = ed.doc.as_ref().map(|d| d.root.clone()).unwrap_or_default();
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).size(size::ICON + 1.0).color(color::ICON), |ui| {
+            new = choose(ui);
+            ui.separator();
+            mold = super::prefab::pick_menu(ui, &root);
+        }).response.on_hover_text(texts::hier::ADD_DICA) });
     });
     if let Some((id, c)) = new { add(ed, id, c, None); }
+    if let Some(n) = mold { super::prefab::place(ed, &n, [0.0; 3], None); }
 
     let mut act = None;
     let find = ui.id().with("buscar");
@@ -408,10 +416,24 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 p.galley(egui::pos2(at.x, y - g.size().y / 2.0), g, base);
                 if pm == Mark::Added { p.text(egui::pos2(at.x + gw + 6.0, y), egui::Align2::LEFT_CENTER, ph::PLUS, FontId::new(10.0, icons_family()), if sel { color::ON_SELECTED } else { color::ACCENT_TEXT }); }
                 let r = match pm { Mark::Added => r.on_hover_text(texts::hier::SO_NESTA_COPIA), Mark::Broken => r.on_hover_text(texts::hier::MOLDE_SUMIU), _ => r };
+                // Copia com o mouse em cima: seta "Abrir molde" no fim da linha (§1.4).
+                if pm == Mark::Copy && dragging.is_none() && r.hovered() && let Some(n) = &o.prefab {
+                    let a = egui::Rect::from_center_size(egui::pos2(rect.right() - 12.0, y), egui::vec2(20.0, size::ROW - 4.0));
+                    let b = ui.interact(a, ui.id().with(("abrir-molde", &o.id)), egui::Sense::click()).on_hover_text(texts::hier::MENU_ABRIR_MOLDE);
+                    if b.hovered() { p.rect_filled(a, radius::SM, if sel { color::ON_SELECTED.gamma_multiply(0.2) } else { color::BG_HOVER }); }
+                    p.text(a.center(), egui::Align2::CENTER_CENTER, ph::CARET_RIGHT, FontId::new(size::ICON, icons_family()), if sel { color::ON_SELECTED } else { color::ICON });
+                    if b.clicked() { act = Some(Do::OpenMold(n.clone())); }
+                }
+                // Arquivo de molde arrastado de Arquivos: solto na linha, a copia nasce dentro dela.
+                // (So com um molde no arrasto: soltar tira o que estiver sendo arrastado, de qualquer tipo.)
+                let mold_drag = egui::DragAndDrop::has_payload_of_type::<super::prefab::MoldDrag>(ui.ctx());
+                if edit && mold_drag && r.dnd_hover_payload::<super::prefab::MoldDrag>().is_some() { p.rect_stroke(rect, 5, egui::Stroke::new(2.0, color::ACCENT), egui::StrokeKind::Inside); }
+                if edit && mold_drag && let Some(m) = r.dnd_release_payload::<super::prefab::MoldDrag>() { act = Some(Do::PlaceMold(m.0.clone(), Some(o.id.clone()))); }
                 if !mark.is_empty() { p.text(rect.right_center() - egui::vec2(8.0, 0.0), egui::Align2::RIGHT_CENTER, mark, FontId::proportional(text::CAPTION), if sel { color::ON_SELECTED.gamma_multiply(0.8) } else { color::TEXT_MUTED }); }
 
                 if r.clicked() || r.secondary_clicked() { pick = Some(o.id.clone()); }
-                if r.double_clicked() && edit { editing = Some((o.id.clone(), o.id.clone(), false)); }
+                let part = molds && !born && super::prefab::is_part(&d.scene, &o.id);
+                if r.double_clicked() && edit && !part { editing = Some((o.id.clone(), o.id.clone(), false)); }
                 if q.is_empty() && edit { r.dnd_set_drag_payload(o.id.clone()); }
                 if edit && let Some(from) = &dragging && **from != o.id && let Some(m) = ui.input(|i| i.pointer.hover_pos()) && r.contains_pointer() {
                     let k = (m.y - rect.top()) / rect.height();
@@ -427,7 +449,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 r.context_menu(|ui| {
                     ui.set_min_width(190.0);
                     let item = |ui: &mut egui::Ui, t: &str, k: &str| ui.add_enabled(edit, egui::Button::new(t).shortcut_text(k)).clicked();
-                    if item(ui, "Renomear", "F2") { editing = Some((o.id.clone(), o.id.clone(), false)); }
+                    if ui.add_enabled(edit && !part, egui::Button::new("Renomear").shortcut_text("F2")).clicked() { editing = Some((o.id.clone(), o.id.clone(), false)); }
                     if item(ui, "Duplicar", "⌘D") { act = Some(Do::Duplicate); }
                     ui.add_enabled_ui(edit, |ui| ui.menu_button("Adicionar dentro", |ui| if let Some((b, c)) = choose(ui) { act = Some(Do::Inside(o.id.clone(), b, c)); }));
                     // Molde em arquivo (U1): objeto comum vira copia; a raiz de uma copia pode se desligar.
@@ -451,6 +473,8 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
             }
         });
     });
+    // Molde solto fora das linhas: copia na raiz.
+    if act.is_none() && egui::DragAndDrop::has_payload_of_type::<super::prefab::MoldDrag>(ui.ctx()) && let Some(m) = ui.interact(area, ui.id().with("soltar-molde"), egui::Sense::hover()).dnd_release_payload::<super::prefab::MoldDrag>() { act = Some(Do::PlaceMold(m.0.clone(), None)); }
     if let Some(id) = &dragging { egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), ui.id().with("arrastando"), egui::PopupAnchor::Pointer).gap(12.0).show(|ui| ui.label(id.as_str())); }
     ed.tree.editing = editing;
     renamed_card(ui, ed);
@@ -465,6 +489,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         Some(Do::NewTemplate(id)) => super::prefab::create(ed, &id),
         Some(Do::Unlink(id)) => super::prefab::unlink(ed, &id),
         Some(Do::OpenMold(n)) => ed.open_mold(&n),
+        Some(Do::PlaceMold(n, parent)) => super::prefab::place(ed, &n, [0.0; 3], parent),
         Some(Do::Keep) => if let Some((id, [p, r, s])) = ed.live.pose.clone() {
             ed.edit(|x| if let Some(o) = x.objects.iter_mut().find(|o| o.id == id) { (o.position, o.rotation, o.scale) = (p, r, s); });
             ed.commit(true);

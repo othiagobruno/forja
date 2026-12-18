@@ -267,6 +267,12 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let show = |w: Vec3| cam.world_to_viewport(&eye, w).ok().map(|v| Pos2::new(rect.left() + v.x, rect.top() + v.y));
     let ray_at = |m: Pos2| cam.viewport_to_world(&eye, Vec2::new(m.x - rect.left(), m.y - rect.top())).ok();
     let mouse = ui.input(|i| i.pointer.interact_pos()).filter(|m| rect.contains(*m));
+    // Molde arrastado de Arquivos (§1.3): contorno na vista e, solto, a copia nasce no chao embaixo do mouse.
+    if r.dnd_hover_payload::<super::prefab::MoldDrag>().is_some() { p.rect_stroke(rect.shrink(1.0), 0, Stroke::new(2.0, tk::ACCENT), egui::StrokeKind::Inside); }
+    if egui::DragAndDrop::has_payload_of_type::<super::prefab::MoldDrag>(ui.ctx()) && let Some(m) = r.dnd_release_payload::<super::prefab::MoldDrag>() {
+        let at = mouse.and_then(&ray_at).and_then(|ray| (ray.direction.y < -1e-4).then(|| ray.origin + *ray.direction * (-ray.origin.y / ray.direction.y))).unwrap_or(st.view.target);
+        super::prefab::place(ed, &m.0, (at * 100.0).round().to_array().map(|v| v / 100.0), None);
+    }
 
     // Objetos sem forma visivel ganham uma etiqueta que tambem seleciona.
     let mut chips: Vec<(String, Pos2)> = vec![];

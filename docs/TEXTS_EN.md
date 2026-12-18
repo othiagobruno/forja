@@ -200,6 +200,10 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `molde.editando` | Editing template {nome} |  |
 | `molde.editando_dica` |  · changes go to every copy |  |
 | `molde.voltar` | Back to scene |  |
+| `molde.nome_do_molde` | The name comes from the template. Rename it in the template, or rename the copy {copia}. |  |
+| `molde.copia_de_molde` | Copy of a template |  |
+| `molde.nenhum_molde` | No templates yet. Create one by right-clicking an object. |  |
+| `molde.solte_para_criar` | Drop to create the template {nome} |  |
 | `paleta.placeholder` | Search command, object, file or scene | |
 | `paleta.dica` | > commands   @ objects   # files | |
 | `paleta.vazio` | Nothing found for "{busca}" | |

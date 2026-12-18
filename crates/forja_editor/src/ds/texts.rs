@@ -3671,6 +3671,14 @@ pub mod molde {
     pub const EDITANDO_DICA: Txt = Txt(["· as mudanças vão para todas as cópias", "· changes go to every copy"]);
     /// `molde.voltar`
     pub const VOLTAR: Txt = Txt(["Voltar para a cena", "Back to scene"]);
+    /// `molde.nome_do_molde`
+    pub const NOME_DO_MOLDE: Txt = Txt(["O nome vem do molde. Renomeie no molde, ou renomeie a cópia {copia}.", "The name comes from the template. Rename it in the template, or rename the copy {copia}."]);
+    /// `molde.copia_de_molde`
+    pub const COPIA_DE_MOLDE: Txt = Txt(["Cópia de um molde", "Copy of a template"]);
+    /// `molde.nenhum_molde`
+    pub const NENHUM_MOLDE: Txt = Txt(["Nenhum molde ainda. Crie um com o botão direito num objeto.", "No templates yet. Create one by right-clicking an object."]);
+    /// `molde.solte_para_criar`
+    pub const SOLTE_PARA_CRIAR: Txt = Txt(["Solte para criar o molde {nome}", "Drop to create the template {nome}"]);
 }
 
 pub mod opcao {
@@ -5059,6 +5067,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("molde.editando", molde::EDITANDO),
     ("molde.editando_dica", molde::EDITANDO_DICA),
     ("molde.voltar", molde::VOLTAR),
+    ("molde.nome_do_molde", molde::NOME_DO_MOLDE),
+    ("molde.copia_de_molde", molde::COPIA_DE_MOLDE),
+    ("molde.nenhum_molde", molde::NENHUM_MOLDE),
+    ("molde.solte_para_criar", molde::SOLTE_PARA_CRIAR),
     ("insp.titulo", insp::TITULO),
     ("insp.pare_para_editar", insp::PARE_PARA_EDITAR),
     ("insp.secao.transformacao", insp::SECAO_TRANSFORMACAO),

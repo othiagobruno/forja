@@ -44,7 +44,11 @@ pub fn activity(ui: &mut egui::Ui, _ed: &mut Ed) {
     ui.add_space(space::S4);
     for (files, glyph, tip) in [(false, ph::TREE_STRUCTURE, hier::TITULO.get()), (true, ph::FOLDER_SIMPLE, atividade::ARQUIVOS.get())] {
         let on = v.files == files && !v.hidden;
-        if activity_item(ui, glyph, tip, on, 0).clicked() { if v.files == files { v.hidden = !v.hidden; } else { v.files = files; v.hidden = false; } }
+        let r = activity_item(ui, glyph, tip, on, 0);
+        if r.clicked() { if v.files == files { v.hidden = !v.hidden; } else { v.files = files; v.hidden = false; } }
+        // Arrastando um objeto (para virar molde) ou um molde (para virar copia): passar pelo icone abre o painel dele.
+        let carrying = egui::DragAndDrop::has_payload_of_type::<String>(ui.ctx()) || egui::DragAndDrop::has_payload_of_type::<super::prefab::MoldDrag>(ui.ctx());
+        if carrying && r.contains_pointer() && !on { v.files = files; v.hidden = false; }
     }
     ui.ctx().data_mut(|d| d.insert_temp(view_id(), v));
 }
@@ -100,7 +104,29 @@ fn panel(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View) {
             ui.ctx().request_repaint_after(Duration::from_secs(1));
         }
     }
-    let nodes = files::tree(&root);
+    // Objeto arrastado da Hierarquia: o painel inteiro e o lugar de soltar, e vira molde em prefabs/ (§1.2).
+    if let Some(id) = egui::DragAndDrop::payload::<String>(ui.ctx()) {
+        let area = ui.available_rect_before_wrap();
+        let r = ui.interact(area, ui.id().with("soltar-objeto"), egui::Sense::hover());
+        let on = r.contains_pointer();
+        ui.painter().rect(area.shrink(2.0), radius::SM, if on { color::BG_HOVER } else { egui::Color32::TRANSPARENT }, egui::Stroke::new(1.0, if on { color::ACCENT } else { color::BORDER_DEFAULT }), egui::StrokeKind::Inside);
+        // O aviso ganha a linha dele no topo, para a lista nao passar por cima.
+        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), size::ROW + space::S4), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            ui.add_space(space::S8);
+            ui.label(RichText::new(ph::CUBE).family(icons_family()).size(size::ICON).color(color::ACCENT_TEXT));
+            ui.add(egui::Label::new(RichText::new(crate::ds::texts::preencher(crate::ds::texts::molde::SOLTE_PARA_CRIAR, &[("nome", &id.as_str())])).size(text::SMALL).color(if on { color::TEXT_PRIMARY } else { color::TEXT_SECONDARY })).truncate());
+        });
+        if r.dnd_release_payload::<String>().is_some() { super::prefab::create(ed, &id); }
+        ui.ctx().request_repaint();
+    }
+    let mut nodes = files::tree(&root);
+    // Moldes (U1): a pasta prefabs/ entra na lista quando existe (a lista fixa do core ainda nao a tem).
+    let molds = forja_core::prefab::list(&root);
+    if !molds.is_empty() && !nodes.iter().any(|n| n.path == forja_core::prefab::DIR) {
+        let dir = forja_core::prefab::DIR;
+        let children = molds.iter().map(|m| { let name = format!("{m}{}", forja_core::prefab::EXT); Node { path: format!("{dir}/{name}"), name, dir: false, children: vec![] } }).collect();
+        nodes.push(Node { path: dir.into(), name: dir.into(), dir: true, children });
+    }
     if nodes.iter().all(|n| n.children.is_empty()) {
         ui.label(RichText::new(tx::VAZIO).color(color::TEXT_SECONDARY));
     }
@@ -177,6 +203,12 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
     };
     let r = row(ui, &n.path, depth, None, glyph, &n.name, selected);
     if r.clicked() { open(ui.ctx(), ed, n); }
+    // Molde: arrasta para a Cena ou para a Hierarquia e vira copia (§1.3).
+    if let Some(m) = n.path.strip_prefix("prefabs/").and_then(|p| p.strip_suffix(forja_core::prefab::EXT)) {
+        let d = r.interact(egui::Sense::click_and_drag());
+        d.dnd_set_drag_payload(super::prefab::MoldDrag(m.to_string()));
+        if d.dragged() { egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), ui.id().with("arrastando-molde"), egui::PopupAnchor::Pointer).gap(12.0).show(|ui| ui.label(format!("{} {m}", ph::CUBE))); }
+    }
     r.context_menu(|ui| {
         if ui.button("Abrir").clicked() { open(ui.ctx(), ed, n); ui.close(); }
         if ui.button(comum::RENOMEAR).clicked() { v.rename = Some((n.path.clone(), n.name.clone())); v.new = None; v.focus = true; ui.close(); }

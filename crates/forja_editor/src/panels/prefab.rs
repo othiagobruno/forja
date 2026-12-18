@@ -33,6 +33,9 @@ fn inside_copy(s: &Scene, o: &GameObject) -> bool {
     false
 }
 
+/// Parte de uma copia (nao a raiz): o nome vem do molde e nao se renomeia (forja_core recusa).
+pub fn is_part(s: &Scene, id: &str) -> bool { id.contains('/') && prefab::instance_of(s, id).is_some_and(|(_, p)| !p.is_empty()) }
+
 /// Nome livre para o molde de um objeto: o nome dele (so letras, numeros, _ e -) e, se ja existe, `_2`, `_3`...
 pub fn free_name(root: &std::path::Path, id: &str) -> String {
     let base: String = id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect();
@@ -50,6 +53,30 @@ pub fn create(ed: &mut Ed, id: &str) {
         Err(e) => ed.say(Level::Error, crate::engine::cli(&e).into_owned()),
     }
 }
+/// Arquivo de molde sendo arrastado do painel Arquivos (nome do molde). Solto na Cena ou na Hierarquia vira copia.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MoldDrag(pub String);
+
+/// Poe uma copia do molde na cena (§1.3): nome do molde + numero se ja existe, no lugar e dentro de quem pedir.
+pub fn place(ed: &mut Ed, name: &str, at: forja_core::V3, parent: Option<String>) {
+    let Some(d) = &ed.doc else { return };
+    let (root, id) = (d.root.clone(), d.free_id(name));
+    let mut err = None;
+    ed.edit(|s| if let Err(e) = prefab::instantiate(&root, s, name, &id, at, parent.as_deref()) { err = Some(e); });
+    ed.commit(true);
+    match err { Some(e) => ed.say(Level::Error, crate::engine::cli(&e).into_owned()), None => { ed.selected = Some(id); ed.tree.reveal(); } }
+}
+/// Itens "Copia de um molde…" do menu +: um por molde do projeto. Devolve o escolhido.
+pub fn pick_menu(ui: &mut Ui, root: &std::path::Path) -> Option<String> {
+    let mut out = None;
+    ui.menu_button(tx::COPIA_DE_MOLDE.get(), |ui| {
+        let list = prefab::list(root);
+        if list.is_empty() { ui.label(RichText::new(tx::NENHUM_MOLDE.get()).size(text::SMALL).color(color::TEXT_MUTED)); }
+        for n in list { if ui.button(format!("{} {n}", ph::CUBE)).clicked() { out = Some(n); } }
+    });
+    out
+}
+
 /// "Desligar do molde": a raiz deixa de ser copia; as partes ficam como objetos normais.
 pub fn unlink(ed: &mut Ed, id: &str) {
     ed.edit(|s| if let Some(o) = s.objects.iter_mut().find(|o| o.id == id) { o.prefab = None; o.overrides.clear(); });
@@ -272,6 +299,7 @@ mod tests {
         let ed = Ed { recent: vec![], doc: Some(Doc::open(&tmp, None).unwrap()), ..Default::default() };
         (tmp, ed)
     }
+    fn ctx_files() -> egui::Context { egui::Context::default() }
     fn rand_tag() -> u128 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos() }
     fn obj<'a>(ed: &'a Ed, id: &str) -> &'a GameObject { ed.doc.as_ref().unwrap().scene.objects.iter().find(|o| o.id == id).unwrap() }
 
@@ -296,6 +324,7 @@ mod tests {
         // Mudou a cor da tampa: aparece como mudanca, com o valor do molde na dica.
         ed.edit(|s| s.objects.iter_mut().find(|o| o.id == "bau/tampa").unwrap().components.mesh.as_mut().unwrap().color = "#00ff00".into());
         ed.commit(true);
+        assert!(is_part(&ed.doc.as_ref().unwrap().scene, "bau/tampa") && !is_part(&ed.doc.as_ref().unwrap().scene, "bau"));
         let ctx = egui::Context::default();
         let i = info(&ctx, ed.doc.as_ref().unwrap(), obj(&ed, "bau/tampa")).unwrap();
         assert_eq!((i.root.as_str(), i.name.as_str()), ("bau", "bau"));
@@ -363,6 +392,22 @@ mod tests {
         ed.selected = Some("bau/tampa".into());
         let _ = small(&mut ed);
         gravar(&foto(300.0, 900.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| crate::panels::inspector::inspect(ui, &mut ed)); }), &dir.join("molde-inspetor-tirado.png"));
+        // Seta "Abrir molde" com o mouse na linha da copia (bau e a 4a linha: y ~ 8 + 32 + 4 + 40 + 4 + 3*28 + 14).
+        {
+            use crate::ds::photo::foto_mouse;
+            ed.selected = None;
+            let at = Some(egui::pos2(120.0, 8.0 + size::PANEL_HEADER + size::CONTROL_MD + 4.0 + 3.0 * size::ROW + size::ROW / 2.0));
+            let _ = foto_mouse(260.0, 300.0, 4, at, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| crate::panels::hierarchy::tree(ui, &mut ed)); });
+            gravar(&foto_mouse(260.0, 300.0, 4, at, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| crate::panels::hierarchy::tree(ui, &mut ed)); }), &dir.join("molde-seta-abrir.png"));
+            // Arquivos com um objeto da Hierarquia sendo arrastado por cima: o painel e o lugar de soltar.
+            crate::panels::files::set_files(&ctx_files(), true);
+            let shot = foto_mouse(260.0, 300.0, 4, Some(egui::pos2(130.0, 150.0)), |ui| {
+                crate::panels::files::set_files(ui.ctx(), true);
+                egui::DragAndDrop::set_payload(ui.ctx(), "bau".to_string());
+                egui::Frame::new().inner_margin(8).show(ui, |ui| crate::panels::files::left(ui, &mut ed));
+            });
+            gravar(&shot, &dir.join("molde-soltar-em-arquivos.png"));
+        }
         // Modo molde: a barra da aba Cena e a arvore so com o molde.
         ed.open_mold("bau");
         gravar(&foto(760.0, 40.0, 4, |ui| mode_bar(ui, &mut ed)), &dir.join("molde-modo-barra.png"));
@@ -395,7 +440,15 @@ mod tests {
         assert!(d.mold().is_none());
         assert_eq!(obj(&ed, "bau/tampa").components.mesh.as_ref().unwrap().color, "#0000ff", "a copia segue o molde");
         assert_eq!((ed.selected.as_deref(), ed.steps()), (Some("bau"), steps));
-        // Molde que nao existe: avisa e fica na cena.
+        // Copia nova pelo menu ou arrastando o arquivo: bau_2, no lugar pedido, selecionada.
+        place(&mut ed, "bau", [3.0, 0.0, 1.0], None);
+        assert_eq!(ed.selected.as_deref(), Some("bau_2"));
+        assert_eq!((obj(&ed, "bau_2").prefab.as_deref(), obj(&ed, "bau_2").position), (Some("bau"), [3.0, 0.0, 1.0]));
+        assert!(ed.doc.as_ref().unwrap().scene.objects.iter().any(|o| o.id == "bau_2/tampa"));
+        ed.step(true);
+        assert!(!ed.doc.as_ref().unwrap().scene.objects.iter().any(|o| o.id.starts_with("bau_2")));
+        // Molde que nao existe: avisa e fica na cena, com a selecao.
+        ed.selected = Some("bau".into());
         ed.open_mold("nada");
         assert!(ed.doc.as_ref().unwrap().mold().is_none() && ed.selected.as_deref() == Some("bau"));
         let _ = std::fs::remove_dir_all(&tmp);
