@@ -131,6 +131,23 @@ pub fn login_apple(v: &Vault, name: &str, file: &Path, key_id: &str, issuer: &st
     check(v, name)
 }
 
+/// Salva um segredo simples por nome, como a senha da conta de demonstracao que a revisao da Apple usa
+/// (store/forms/review.json guarda so o nome). A senha chega pelo stdin, nunca em argumento.
+pub fn login_password(v: &Vault, name: &str, password: &str) -> Result<Value, String> {
+    valid(name)?;
+    if password.is_empty() { return Err("the password is empty: type it and press Enter".into()); }
+    let m = save(v, name, password, json!({"kind": "password"}))?;
+    Ok(json!({"ok": true, "name": name, "kind": "password", "storage": m["storage"]}))
+}
+
+/// A senha salva, so para mandar a loja (dados da revisao). Nunca vai para o resultado.
+#[cfg_attr(not(test), allow(dead_code))] // usada pelos dados da revisao da Apple (S3, proxima parte)
+pub(crate) fn password(v: &Vault, name: &str) -> Result<String, String> {
+    let m = meta(v, name)?;
+    if m["kind"] != "password" { return Err(format!("credential '{name}' is not a password")); }
+    read_secret(v, name, m["storage"].as_str().unwrap_or("file"))
+}
+
 /// Token de acesso do Google Play (OAuth com o JWT da conta de servico). Vale 1 hora.
 pub fn google_token(v: &Vault, name: &str) -> Result<String, String> {
     let m = meta(v, name)?;
@@ -162,6 +179,7 @@ pub fn apple_token(v: &Vault, name: &str) -> Result<String, String> {
 pub fn check(v: &Vault, name: &str) -> Result<Value, String> {
     let m = meta(v, name)?;
     let mut out = public(&m);
+    if m["kind"] == "password" { out["ok"] = json!(true); out["check"] = json!("saved; it is checked when a store uses it"); return Ok(out); }
     let r = if m["kind"] == "google" {
         google_token(v, name).map(|_| "Google gave an access token for the Play Developer API".to_string())
     } else {
@@ -290,6 +308,17 @@ pub(crate) mod tests {
         remove(&v, "apple").unwrap();
         assert!(check(&v, "apple").unwrap_err().contains("no credential named"));
         let _ = (fs::remove_dir_all(&v.dir), fs::remove_file(f));
+    }
+
+    #[test]
+    fn password_is_saved_and_never_shown() {
+        let v = vault("pass", "http://127.0.0.1:1");
+        let r = login_password(&v, "review-demo", "s3cr3t-Pass").unwrap();
+        let all = format!("{r}{}{}", list(&v), check(&v, "review-demo").unwrap());
+        assert!(!all.contains("s3cr3t"), "{all}");
+        assert_eq!(password(&v, "review-demo").unwrap(), "s3cr3t-Pass");
+        assert!(login_password(&v, "x", "").is_err());
+        let _ = fs::remove_dir_all(&v.dir);
     }
 
     /// Google: a conta de servico assina o JWT e o servidor falso de token devolve o acesso. Sem openssl, so o formato.

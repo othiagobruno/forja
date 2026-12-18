@@ -6,6 +6,7 @@
 //!   forja.json ou repositorio; o MCP so recebe o nome da credencial;
 //! - nada chega a loja sem a aprovacao do usuario para aquela acao.
 pub mod apple;
+pub mod backend;
 pub mod cred;
 #[cfg(test)]
 pub(crate) mod fake;

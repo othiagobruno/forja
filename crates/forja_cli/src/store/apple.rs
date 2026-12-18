@@ -30,6 +30,8 @@ pub struct Want {
     pub testflight: Vec<String>,
     /// Enviar a versao para a revisao da Apple
     pub submit: bool,
+    /// Sem build na Apple e sem .ipa: pula TestFlight e revisao em vez de parar o plano (ferramenta `store`)
+    pub optional: bool,
 }
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Texts {
@@ -150,6 +152,7 @@ fn diff(w: &Want, n: &Now) -> Result<Vec<Value>, String> {
                     ipa.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default(), bytes as f64 / 1048576.0, w.version, w.build),
                     Value::Null, json!({"path": ipa, "bytes": bytes, "sha256": super::play::sha256(ipa)?})));
             }
+            None if w.optional => return diff(&Want { testflight: vec![], submit: false, optional: false, ..w.clone() }, n),
             None if !w.testflight.is_empty() || w.submit => return Err(format!("build {} of version {} is not in App Store Connect yet: build the .ipa first", w.build, w.version)),
             None => {}
         }
@@ -365,7 +368,7 @@ mod tests {
         fs::write(&ipa, vec![9u8; 1001]).unwrap();
         let w = Want { bundle_id: "com.test.game".into(), version: "1.0.3".into(), build: "1002003".into(), ipa: Some(ipa.clone()),
             locales: [("pt-BR".to_string(), Texts { name: Some("Meu Jogo".into()), keywords: Some("corrida,carro".into()), ..Default::default() })].into(),
-            testflight: vec!["Friends".into()], submit: false };
+            testflight: vec!["Friends".into()], submit: false, optional: false };
         // Sem build ainda, TestFlight pede o build: o plano mostra o envio e o TestFlight.
         let p = plan(&v, "apple", &w).unwrap();
         let ids: Vec<&str> = p["actions"].as_array().unwrap().iter().map(|a| a["id"].as_str().unwrap()).collect();

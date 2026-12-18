@@ -66,20 +66,19 @@ pub fn backend(shop: Shop, credential: &str) -> Result<Box<dyn Backend>, String>
     real(shop, credential)
 }
 
-/// The real stores. App Store: categories work today (credential from S1); plan and push for both stores arrive
-/// with S2 and S3 (Mateus), which replace the rest of this function.
+/// The real stores, through the saved credential (S1): Google Play (S2) and the App Store (S3), in crate::store.
 fn real(shop: Shop, credential: &str) -> Result<Box<dyn Backend>, String> {
+    let vault = crate::store::cred::Vault::from_env();
     match shop {
-        Shop::Apple => Ok(Box::new(AppleApi { vault: crate::store::cred::Vault::from_env(), cred: credential.into() })),
-        Shop::Google => Err(format!("the {} connection is not ready yet (S2); validate and the fake store (FORJA_STORE_FAKE) work today", shop.name())),
+        Shop::Apple => Ok(Box::new(AppleApi { vault, cred: credential.into() })),
+        Shop::Google => Ok(Box::new(crate::store::backend::Play { vault, cred: credential.into() })),
     }
 }
 
 /// App Store Connect with a saved credential (by name).
 struct AppleApi { vault: crate::store::cred::Vault, cred: String }
-const NOT_YET: &str = "comparing and sending to the App Store arrives with S3; validate and categories work today";
 impl Backend for AppleApi {
-    fn status(&self, _: &Path, _: &Store) -> Res { Ok(json!({"connected": true, "credential": self.cred, "note": NOT_YET})) }
+    fn status(&self, _: &Path, _: &Store) -> Res { crate::store::backend::apple_status(&self.vault, &self.cred) }
     fn known(&self) -> Result<Known, String> {
         Ok(Known { apple_has_version: None, apple_categories: Some(self.categories()?.iter().filter_map(|c| c["id"].as_str().map(String::from)).collect()) })
     }
@@ -95,8 +94,10 @@ impl Backend for AppleApi {
             .filter(|c| c["type"] == "appCategories" && c["id"].as_str().is_some_and(|id| seen.insert(id.to_string())))
             .map(|c| json!({"id": c["id"], "platforms": c["attributes"]["platforms"], "parent": c["relationships"]["parent"]["data"]["id"]})).collect())
     }
-    fn plan(&self, _: &Path, _: &Store, _: Option<&Path>) -> Result<Vec<Action>, String> { Err(NOT_YET.into()) }
-    fn push(&self, _: &Path, _: &Store, _: Option<&Path>, _: &[String]) -> Result<Vec<Outcome>, String> { Err(NOT_YET.into()) }
+    fn plan(&self, root: &Path, st: &Store, build: Option<&Path>) -> Result<Vec<Action>, String> { crate::store::backend::apple_plan(&self.vault, &self.cred, root, st, build) }
+    fn push(&self, root: &Path, st: &Store, build: Option<&Path>, approved: &[String]) -> Result<Vec<Outcome>, String> {
+        crate::store::backend::apple_push(&self.vault, &self.cred, root, st, build, approved)
+    }
 }
 
 #[derive(Deserialize, JsonSchema, Default)]
@@ -390,7 +391,7 @@ mod tests {
         assert_eq!(cats.iter().map(|c| c["id"].as_str().unwrap()).collect::<Vec<_>>(), ["GAMES", "GAMES_PUZZLE"]);
         assert_eq!(cats[1]["parent"], "GAMES");
         assert_eq!(a.known().unwrap().apple_categories.unwrap(), ["GAMES", "GAMES_PUZZLE"]);
-        assert!(a.plan(&dir, &Store::default(), None).unwrap_err().contains("S3"));
+        assert!(a.plan(&dir, &Store::default(), None).is_err(), "no forja.json and no app on this fake server");
         assert!(!serde_json::to_string(&cats).unwrap().contains(&b64[10..40]), "the key never comes back");
         let _ = (std::fs::remove_dir_all(&dir), std::fs::remove_file(&key));
     }
