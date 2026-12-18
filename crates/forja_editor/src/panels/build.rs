@@ -335,7 +335,7 @@ fn environment(ui: &mut egui::Ui, ed: &Ed) -> bool {
                 ui.set_min_height(size::ROW);
                 ui.spacing_mut().item_spacing.x = space::S8;
                 ui.label(icon(glyph).color(ink));
-                ui.label(RichText::new(ch["label"].as_str().unwrap_or("")).color(c::TEXT_PRIMARY));
+                ui.label(RichText::new(crate::motor::cli(ch["label"].as_str().unwrap_or(""))).color(c::TEXT_PRIMARY));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let d = crate::motor::cli(ch["detail"].as_str().unwrap_or(""));
                     let detail = if !required && !ok { format!("{d} · {}", tx::AMBIENTE_OPCIONAL) } else { d.into_owned() };
@@ -373,7 +373,7 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
             let store = v["aab"].is_string();
             chip(ui, tx::CHIP_PRONTO.get(), Tone::Success);
             let r = ui.label(RichText::new(preencher(tx::RESULTADO, &[("alvo", &name), ("tamanho", &mb(v)), ("tempo", &time(d.secs))])).size(text::SMALL).color(c::TEXT_PRIMARY));
-            if store && let Some(next) = v["next"].as_str() { r.on_hover_text(next); }
+            if store && let Some(next) = v["next"].as_str() { r.on_hover_text(crate::motor::cli(next)); }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = space::S2;
                 if let Some(next) = v["next"].as_str().filter(|_| !store) && ui.add(icon_button(icons::COPY, tx::COPIAR_INSTALAR.get()).size(Size::Sm)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }

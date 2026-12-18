@@ -242,6 +242,10 @@ mod tests {
         assert_eq!(cli(&e), "O nome não pode ficar vazio.");
         let e = forja_core::ops::inside(&dir, "../fora").unwrap_err();
         assert!(cli(&e).starts_with("caminho inválido"), "{e}");
+        // CLI sentences (build steps, signing), with and without values inside.
+        assert_eq!(cli("Building the APK (Gradle)"), "Montando o APK (Gradle)");
+        assert_eq!(cli("Starting the Pixel_7 emulator (it can take a minute)"), "Ligando o emulador Pixel_7 (pode levar um minuto)");
+        assert_eq!(cli("Key password"), "Senha da chave");
         // In English, nothing changes.
         trocar_idioma(1);
         assert_eq!(cli(&e), e);

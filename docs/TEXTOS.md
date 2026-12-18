@@ -1711,3 +1711,200 @@ When the engine changes a sentence, change the English here too (test `motor::te
 | `cli.tempo_real.porta` | tempo real: não consegui abrir a porta local: {erro} |
 | `cli.tempo_real.endereco` | endereço vazio |
 | `cli.tempo_real.outro` | não é o editor da Forja: {erro} |
+| `cli.build.could_not_run` | {what}: não deu para rodar ({erro}) |
+| `cli.build.failed` | {what} falhou: {a} |
+| `cli.build.the_store_package_does_not` | O pacote da loja não abre no modo de teste. Use o alvo android. |
+| `cli.build.open_the_project_in_the` | Abra o projeto no editor (ou rode `forja live`) para o celular receber as mudanças ao vivo. |
+| `cli.build.warning` | aviso: {motivo} |
+| `cli.build.opening_the_game_on_the` | Abrindo o jogo no celular |
+| `cli.build.change_something_in_the_editor` | Mude algo no editor: a cena e os scripts mudam no celular na hora. |
+| `cli.build.preparing_the_test_app_only` | Preparando o app de teste (só na primeira vez ou quando o motor muda) |
+| `cli.build.the_test_app_was_not` | o app de teste não gerou: {motivo} |
+| `cli.build.the_build_finished_without_an` | o build terminou sem APK. Abra o registro do build para ver o motivo |
+| `cli.build.looking_for_the_android_emulator` | Procurando o emulador Android |
+| `cli.build.installing_the_test_app_on` | Instalando o app de teste no emulador |
+| `cli.build.install_the_test_app` | instalar o app de teste |
+| `cli.build.connecting_the_app_to_the` | Ligando o app ao editor |
+| `cli.build.connect_the_app_to_the` | ligar o app ao editor |
+| `cli.build.open_the_game` | abrir o jogo |
+| `cli.build.opening_the_game_on_the_2` | Abrindo o jogo no emulador |
+| `cli.build.change_something_in_the_editor_2` | Mude algo no editor: cena, scripts, imagens e sons chegam ao emulador na hora. |
+| `cli.build.the_test_app_is_not` | O app de teste não está instalado. Clique em Ver no celular. |
+| `cli.build.no_android_emulator_is_running` | Nenhum emulador Android ligado e o emulador do SDK não foi encontrado. Rode: forja doctor android |
+| `cli.build.no_emulator_has_been_created` | Nenhum emulador criado. No Android Studio: Device Manager > Create Virtual Device. |
+| `cli.build.starting_the_emulator_it_can` | Ligando o emulador {avd} (pode levar um minuto) |
+| `cli.build.start_the_emulator` | ligar o emulador: {erro} |
+| `cli.build.waiting_for_the_emulator_to` | Esperando o emulador {avd} terminar de ligar |
+| `cli.build.the_emulator_did_not_finish` | O emulador {avd} não terminou de iniciar em 4 minutos. Feche-o e clique em Ver no celular de novo. |
+| `cli.build.no_iphone_simulator_is_installed` | Nenhum simulador de iPhone instalado. No Xcode: Settings > Components. |
+| `cli.build.starting_the_simulator` | Ligando o simulador {name} |
+| `cli.build.start_the_simulator` | ligar o simulador |
+| `cli.build.looking_for_the_iphone_simulator` | Procurando o simulador de iPhone |
+| `cli.build.installing_on_the_simulator` | Instalando no simulador |
+| `cli.build.install_the_app` | instalar o app |
+| `cli.build.to_see_the_iphone_on` | Para ver o iPhone na tela, instale o Simulator no Xcode (Settings > Components). O jogo já está rodando no simulador, sem janela. |
+| `cli.build.an_editor_or_forja_live` | Já tem um editor (ou forja live) aberto neste projeto, na porta {port}. Feche-o ou use esse. |
+| `cli.build.leave_this_open_in_another` | Deixe aberto. Em outra janela: forja device android (ou ios_simulator). |
+| `cli.build.phone` | [celular] {text} |
+| `cli.build.failed_2` | {cmd} falhou |
+| `cli.build.installed` | {t} instalado |
+| `cli.build.not_installed` | {t} não instalado |
+| `cli.build.rust_target` | Alvo do Rust |
+| `cli.build.in_the_engine_folder_rustup` | Na pasta da engine: rustup target add {t} |
+| `cli.build.nothing_in` | nada em {a} |
+| `cli.build.install_android_studio_and_the` | Instale o Android Studio e o Android SDK pelo SDK Manager, ou defina ANDROID_HOME |
+| `cli.build.android_platform` | Plataforma Android |
+| `cli.build.not_installed_gradle_tries_to` | não instalada; o Gradle tenta baixar sozinho |
+| `cli.build.no_ndk_found` | nenhum NDK encontrado |
+| `cli.build.java_needs_17_or_newer` | Java {motivo}; precisa do 17 ou mais novo |
+| `cli.build.java_not_found_in` | Java não encontrado em {a} |
+| `cli.build.install_android_studio_it_comes` | Instale o Android Studio (já traz o Java) ou defina JAVA_HOME com um JDK 17+ |
+| `cli.build.adb_install_on_a_device` | adb (instalar no aparelho) |
+| `cli.build.android_emulator` | Emulador Android |
+| `cli.build.virtual_device` | aparelho virtual: {l} |
+| `cli.build.no_virtual_device` | nenhum aparelho virtual |
+| `cli.build.android_studio_device_manager_create` | Android Studio > Device Manager > criar um aparelho virtual |
+| `cli.build.the_ios_app_can_only` | o app de iOS só pode ser gerado num Mac |
+| `cli.build.use_a_mac_with_xcode` | Use um Mac com Xcode |
+| `cli.build.only_the_command_line_tools` | só as Command Line Tools ({p}) |
+| `cli.build.install_xcode_from_the_app` | Instale o Xcode pela App Store e rode: sudo xcode-select -s /Applications/Xcode.app |
+| `cli.build.ios_simulator_sdk` | SDK do simulador iOS |
+| `cli.build.open_xcode_settings_components_and` | Abra o Xcode > Settings > Components e instale a plataforma iOS |
+| `cli.build.simulator_open` | Simulador aberto |
+| `cli.build.simulator_s_running` | {booted} simulador(es) ligado(s) |
+| `cli.build.open_the_simulator_app_xcode` | Abra o app Simulator (Xcode > Open Developer Tool > Simulator) |
+| `cli.build.install_rust_https_rustup_rs` | Instale o Rust (https://rustup.rs) e, na pasta da engine, rode: rustup show |
+| `cli.build.extra_pack_mb_files_copied` | pacote extra '{a}' ({b}): {c} MB, {d} arquivos copiados, {f} iguais |
+| `cli.build.extra_packs_mb_in_total` | Pacotes extras: {a}, {b} MB no total |
+| `cli.build.checking_scenes_and_scripts` | Conferindo cenas e scripts |
+| `cli.build.nothing_changed_since_the_last` | nada mudou desde o último build: o mesmo arquivo, sem compilar nem montar de novo |
+| `cli.build.fast_path_did_not_work` | caminho rápido não deu ({erro}); montando com o Gradle |
+| `cli.build.building_with_gradle` | montando com o Gradle: {motivo} |
+| `cli.build.checking_the_tools_on_this` | Conferindo as ferramentas do computador |
+| `cli.build.compiling_the_game_for_ios` | Compilando o jogo para iOS (a primeira vez leva alguns minutos) |
+| `cli.build.compile_for_ios` | compilar para iOS |
+| `cli.build.packaging_the_app_with_the` | Montando o app com os arquivos do jogo |
+| `cli.build.game_files_copied_unchanged_deleted` | arquivos do jogo: {a} copiados, {b} iguais, {c} apagados |
+| `cli.build.signing_for_the_simulator` | Assinando para o simulador |
+| `cli.build.sign_for_the_simulator` | assinar para o simulador |
+| `cli.build.preparing_the_android_project_with` | Preparando o projeto Android com os arquivos do jogo |
+| `cli.build.native_android_files_placed_over` | native/android: {a} arquivos por cima do que o Forja gerou |
+| `cli.build.rust_target_for` | Alvo do Rust para {a} |
+| `cli.build.not_installed_2` | não instalado |
+| `cli.build.building_an_unsigned_aab_for` | Montando o AAB sem assinatura, só para prova local (Gradle) |
+| `cli.build.building_the_signed_aab_for` | Montando o AAB assinado para a Play (Gradle) |
+| `cli.build.building_the_apk_gradle` | Montando o APK (Gradle) |
+| `cli.build.build_the_aab` | montar o AAB |
+| `cli.build.build_the_apk` | montar o APK |
+| `cli.build.gradle_finished_without_making_the` | o Gradle terminou sem gerar o AAB |
+| `cli.build.unsigned_aab_only_for_local` | AAB sem assinatura: só para prova local com o bundletool; a Play não aceita. |
+| `cli.build.gradle_finished_without_making_the_2` | o Gradle terminou sem gerar o APK |
+| `cli.build.upload_the_aab_in_the` | Envie o .aab na Play Console (teste interno). O Forja não publica sozinho. |
+| `cli.build.android_ndk_not_found_run` | NDK do Android não encontrado. Rode: forja doctor android |
+| `cli.build.compiling_the_game_for_android` | Compilando o jogo para Android (a primeira vez leva alguns minutos) |
+| `cli.build.compile_for_android` | compilar para Android |
+| `cli.build.updating_the_game_files` | Atualizando os arquivos do jogo |
+| `cli.build.replacing_what_changed_inside_the` | Trocando o que mudou dentro do APK e assinando |
+| `cli.build.no_gradle_game_files_replaced` | sem Gradle: {a} arquivos do jogo trocados{b} |
+| `cli.build.warning_could_not_make_the` | aviso: não deu para gerar o ícone {px}x{px} de {a} ({erro}); o app fica com o ícone padrão |
+| `cli.build.build_failed` | montar falhou |
+| `cli.build.forja_signing_keystore_path_outside` | forja signing --keystore /caminho/fora/do/projeto/upload.jks --alias upload (para {bundle}) |
+| `cli.build.does_not_exist` | {a} não existe |
+| `cli.build.no_upload_key_saved` | nenhuma chave de envio registrada |
+| `cli.build.android_upload_key` | Chave de envio do Android |
+| `cli.build.save_the_key_it_stays` | Registre a chave (fica fora do projeto): {set}. No CI: FORJA_ANDROID_KEYSTORE com o caminho da chave decodificada |
+| `cli.build.key_name_alias` | Nome (alias) da chave |
+| `cli.build.not_set` | não informado |
+| `cli.build.set_the_alias_on_ci` | Informe o alias: {set}. No CI: FORJA_ANDROID_KEY_ALIAS |
+| `cli.build.key_password` | Senha da chave |
+| `cli.build.not_found_in_the_macos` | não achada no Chaves do macOS nem em FORJA_ANDROID_STORE_PASSWORD |
+| `cli.build.save_the_password_in_project` | Guarde a senha em Configurações do projeto > Assinatura, ou no Terminal (ele pergunta, nada fica no histórico): security add-generic-password -s {keychain_android} -a {bundle} -w |
+| `cli.build.saving_the_password_only_works` | guardar a senha só funciona no macOS. No Linux e no CI, use a variável FORJA_ANDROID_STORE_PASSWORD |
+| `cli.build.the_password_is_empty_type` | A senha está vazia. Digite a senha da chave |
+| `cli.build.the_password_has_a_line` | A senha tem quebra de linha. Digite tudo numa linha só |
+| `cli.build.the_macos_keychain_did_not` | o Chaves do macOS não guardou a senha ({a}) |
+| `cli.build.no_details` | sem detalhe |
+| `cli.build.the_macos_keychain_did_not_2` | o Chaves do macOS não guardou a senha |
+| `cli.build.apple_team_id` | Team ID da Apple |
+| `cli.build.copy_it_from_developer_apple` | Copie em developer.apple.com > Membership (10 letras e números) |
+| `cli.build.does_not_look_like_a` | {t} não parece um Team ID |
+| `cli.build.it_has_10_capital_letters` | São 10 letras maiúsculas e números, como A1B2C3D4E5 |
+| `cli.build.api_key_p8` | Chave da API (.p8) |
+| `cli.build.download_the_key_in_app` | Baixe a chave em App Store Connect > Usuários e acesso > Integrações e guarde fora do projeto |
+| `cli.build.check_the_path_of_the` | Confira o caminho do arquivo AuthKey_XXXX.p8 |
+| `cli.build.is_inside_the_project` | está dentro do projeto |
+| `cli.build.move_the_p8_outside_the` | Mova o .p8 para fora do projeto (iria para o repositório) |
+| `cli.build.copy_it_from_app_store` | Copie em App Store Connect > Usuários e acesso > Integrações (um UUID) |
+| `cli.build.does_not_look_like_an` | {t} não parece um Issuer ID |
+| `cli.build.it_is_a_uuid_like` | É um UUID, como 57246542-96fe-1a63-e053-0824d011072a |
+| `cli.build.it_shows_next_to_the` | Aparece ao lado da chave em Integrações (10 letras e números) |
+| `cli.build.does_not_look_like_a_2` | {t} não parece um Key ID |
+| `cli.build.it_has_10_capital_letters_2` | São 10 letras maiúsculas e números |
+| `cli.build.cannot_be_inside_the_project` | {what} não pode ficar dentro do projeto (iria para o repositório). Guarde fora, como em ~/chaves/ |
+| `cli.build.the_upload_key` | a chave de envio |
+| `cli.build.the_apple_api_key` | a chave da API da Apple |
+| `cli.build.pack_has_google_play_accepts` | pacote '{a}' tem {b}; a Play aceita até {c} por pacote: divida as pastas em dois pacotes |
+| `cli.build.the_base_app_has_google` | o app base fica com {a}; a Play aceita até {b}: mande mais pastas para pacotes |
+| `cli.build.the_base_app_and_install` | app base e pacotes de instalação somam {a}; a Play aceita até {b}: passe pacotes para fast_follow ou on_demand |
+| `cli.build.fast_follow_and_on_demand` | pacotes fast_follow e on_demand somam {a}; a Play aceita até {b}: tire pastas dos pacotes |
+| `cli.build.extra_packs_google_play_accepts` | {a} pacotes extras; a Play aceita até {play_packs} |
+| `cli.build.merge_folders_into_fewer_packs` | Junte pastas em menos pacotes |
+| `cli.build.pack_has_an_invalid_name` | pacote '{a}' com nome inválido |
+| `cli.build.use_lowercase_letters_digits_and` | Use letras minúsculas, números e _, começando por letra, como cenario_2 (não app nem base) |
+| `cli.build.pack_is_repeated` | pacote '{a}' repetido |
+| `cli.build.give_each_pack_a_different` | Dê um nome diferente a cada pacote |
+| `cli.build.pack_has_no_folders` | pacote '{a}' sem pastas |
+| `cli.build.list_the_game_folders_that` | Liste as pastas do jogo que vão nele, como models/cidade |
+| `cli.build.pack_folder_cannot_go_in` | pacote '{a}': pasta '{f}' não pode ir num pacote |
+| `cli.build.use_a_game_file_folder` | Use uma pasta de arquivos do jogo, como models/cidade, images/fase2 ou sounds/musicas (cenas e scripts ficam no app base) |
+| `cli.build.pack_folder_does_not_exist` | pacote '{a}': a pasta '{f}' não existe |
+| `cli.build.create_the_folder_or_remove` | Crie a pasta ou tire ela da lista |
+| `cli.build.folder_is_in_two_packs` | pasta '{f}' em dois pacotes |
+| `cli.build.put_each_folder_in_only` | Cada pasta vai num pacote só |
+| `cli.build.not_found_inside_the_project` | '{rel}' não encontrado dentro do projeto |
+| `cli.build.is_not_a_png` | '{rel}' não é um PNG |
+| `cli.build.invalid_color` | cor '{a}' inválida |
+| `cli.build.use_rrggbb_like_101113` | Use #rrggbb, como #101113 |
+| `cli.build.splash_image` | imagem da abertura: {motivo} |
+| `cli.build.put_a_png_in_the` | Coloque um PNG na pasta images e use o caminho dele, como images/logo.png |
+| `cli.build.invalid_language` | idioma '{lang}' inválido |
+| `cli.build.use_the_language_code_like` | Use o código do idioma, como en, es ou pt-BR |
+| `cli.build.name_in_is_empty_or` | nome em '{lang}' vazio ou com mais de 50 letras |
+| `cli.build.use_a_short_name_google` | Use um nome curto; a Play aceita até 30 letras no título |
+| `cli.build.min_sdk_is_outside_26` | min_sdk {a} fora de 26 a {b} |
+| `cli.build.use_26_android_8_or` | Use 26 (Android 8) ou mais, até o target_sdk |
+| `cli.build.target_sdk_is_outside_34` | target_sdk {a} fora de 34 a 36 |
+| `cli.build.use_36_google_play_asks` | Use 36: a Play pede uma API recente |
+| `cli.build.no_architecture_in_abis` | nenhuma arquitetura em abis |
+| `cli.build.use_at_least_arm64_v8a` | Use pelo menos arm64_v8a |
+| `cli.build.repeated_architecture_in_abis` | arquitetura repetida em abis |
+| `cli.build.list_each_one_only_once` | Liste cada uma uma vez só |
+| `cli.build.invalid_permission` | permissão '{p}' inválida |
+| `cli.build.use_the_short_name_like` | Use o nome curto, como VIBRATE, ou o completo, como com.google.android.gms.permission.AD_ID |
+| `cli.build.invalid_feature` | recurso '{a}' inválido |
+| `cli.build.use_the_android_name_like` | Use o nome do Android, como android.hardware.camera |
+| `cli.build.invalid_meta_data` | meta_data '{k}' inválido |
+| `cli.build.use_letters_digits_and_dots` | Use letras, números, _ e pontos, como com.google.android.gms.ads.APPLICATION_ID |
+| `cli.build.deep_link_with_invalid_scheme` | deep link com esquema '{a}' inválido |
+| `cli.build.use_https_or_your_own` | Use https ou um esquema próprio em minúsculas, como meujogo |
+| `cli.build.auto_verify_only_works_for` | auto_verify só vale para https com host |
+| `cli.build.use_scheme_https_and_a` | Use scheme https e host, como meujogo.com |
+| `cli.build.invalid_library` | biblioteca '{d}' inválida |
+| `cli.build.use_group_name_version_like` | Use grupo:nome:versão, como com.google.android.play:review:2.0.2 |
+| `cli.build.invalid_min_ios` | min_ios '{a}' inválido |
+| `cli.build.use_15_0_or_higher` | Use 15.0 ou mais, como 16.0 |
+| `cli.build.no_device_in_devices` | nenhum aparelho em devices |
+| `cli.build.use_iphone_ipad_or_both` | Use iphone, ipad ou os dois |
+| `cli.build.unknown_permission_in_usage` | permissão '{k}' desconhecida em usage |
+| `cli.build.use_one_of_these` | Use uma destas: {a} |
+| `cli.build.reason_for_is_too_short` | motivo de '{k}' curto demais |
+| `cli.build.tell_the_player_why_the` | Explique para a pessoa por que o jogo precisa disso; a Apple recusa motivo vago |
+| `cli.build.invalid_scheme` | esquema '{s}' inválido |
+| `cli.build.use_lowercase_letters_digits_or` | Use letras minúsculas, números, +, . ou -, como meujogo |
+| `cli.build.unknown_background_mode` | modo em segundo plano '{motivo}' desconhecido |
+| `cli.build.info_plist_cannot_change` | info_plist não pode trocar '{k}' |
+| `cli.build.this_key_comes_from_another` | Essa chave sai de outro campo do forja.json (nome, versão, ícone, usage, url_schemes...) |
+| `cli.build.invalid_key_in_info_plist` | chave '{k}' inválida em info_plist |
+| `cli.build.use_the_info_plist_key` | Use o nome da chave do Info.plist, como GADApplicationIdentifier |
+| `cli.build.is_null` | '{k}' tem null |
+| `cli.build.info_plist_has_no_null` | O Info.plist não tem null; tire o campo ou use texto, número, true/false, lista ou objeto |

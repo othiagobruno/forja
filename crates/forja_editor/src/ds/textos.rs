@@ -1189,6 +1189,400 @@ pub mod cli {
     pub const TEMPO_REAL_ENDERECO: Txt = Txt(["endereço vazio", "empty address"]);
     /// `cli.tempo_real.outro`
     pub const TEMPO_REAL_OUTRO: Txt = Txt(["não é o editor da Forja: {erro}", "this is not the Forja editor: {erro}"]);
+    /// `cli.build.could_not_run`
+    pub const BUILD_COULD_NOT_RUN: Txt = Txt(["{what}: não deu para rodar ({erro})", "{what}: could not run ({erro})"]);
+    /// `cli.build.failed`
+    pub const BUILD_FAILED: Txt = Txt(["{what} falhou: {a}", "{what} failed: {a}"]);
+    /// `cli.build.the_store_package_does_not`
+    pub const BUILD_THE_STORE_PACKAGE_DOES_NOT: Txt = Txt(["O pacote da loja não abre no modo de teste. Use o alvo android.", "The store package does not open in Test mode. Use the android target."]);
+    /// `cli.build.open_the_project_in_the`
+    pub const BUILD_OPEN_THE_PROJECT_IN_THE: Txt = Txt(["Abra o projeto no editor (ou rode `forja live`) para o celular receber as mudanças ao vivo.", "Open the project in the editor (or run `forja live`) so the phone gets your changes live."]);
+    /// `cli.build.warning`
+    pub const BUILD_WARNING: Txt = Txt(["aviso: {motivo}", "warning: {motivo}"]);
+    /// `cli.build.opening_the_game_on_the`
+    pub const BUILD_OPENING_THE_GAME_ON_THE: Txt = Txt(["Abrindo o jogo no celular", "Opening the game on the phone"]);
+    /// `cli.build.change_something_in_the_editor`
+    pub const BUILD_CHANGE_SOMETHING_IN_THE_EDITOR: Txt = Txt(["Mude algo no editor: a cena e os scripts mudam no celular na hora.", "Change something in the editor: the scene and scripts update on the phone right away."]);
+    /// `cli.build.preparing_the_test_app_only`
+    pub const BUILD_PREPARING_THE_TEST_APP_ONLY: Txt = Txt(["Preparando o app de teste (só na primeira vez ou quando o motor muda)", "Preparing the test app (only the first time or when the engine changes)"]);
+    /// `cli.build.the_test_app_was_not`
+    pub const BUILD_THE_TEST_APP_WAS_NOT: Txt = Txt(["o app de teste não gerou: {motivo}", "the test app was not built: {motivo}"]);
+    /// `cli.build.the_build_finished_without_an`
+    pub const BUILD_THE_BUILD_FINISHED_WITHOUT_AN: Txt = Txt(["o build terminou sem APK. Abra o registro do build para ver o motivo", "the build finished without an APK. Open the build log to see why"]);
+    /// `cli.build.looking_for_the_android_emulator`
+    pub const BUILD_LOOKING_FOR_THE_ANDROID_EMULATOR: Txt = Txt(["Procurando o emulador Android", "Looking for the Android emulator"]);
+    /// `cli.build.installing_the_test_app_on`
+    pub const BUILD_INSTALLING_THE_TEST_APP_ON: Txt = Txt(["Instalando o app de teste no emulador", "Installing the test app on the emulator"]);
+    /// `cli.build.install_the_test_app`
+    pub const BUILD_INSTALL_THE_TEST_APP: Txt = Txt(["instalar o app de teste", "install the test app"]);
+    /// `cli.build.connecting_the_app_to_the`
+    pub const BUILD_CONNECTING_THE_APP_TO_THE: Txt = Txt(["Ligando o app ao editor", "Connecting the app to the editor"]);
+    /// `cli.build.connect_the_app_to_the`
+    pub const BUILD_CONNECT_THE_APP_TO_THE: Txt = Txt(["ligar o app ao editor", "connect the app to the editor"]);
+    /// `cli.build.open_the_game`
+    pub const BUILD_OPEN_THE_GAME: Txt = Txt(["abrir o jogo", "open the game"]);
+    /// `cli.build.opening_the_game_on_the_2`
+    pub const BUILD_OPENING_THE_GAME_ON_THE_2: Txt = Txt(["Abrindo o jogo no emulador", "Opening the game on the emulator"]);
+    /// `cli.build.change_something_in_the_editor_2`
+    pub const BUILD_CHANGE_SOMETHING_IN_THE_EDITOR_2: Txt = Txt(["Mude algo no editor: cena, scripts, imagens e sons chegam ao emulador na hora.", "Change something in the editor: scenes, scripts, images and sounds reach the emulator right away."]);
+    /// `cli.build.the_test_app_is_not`
+    pub const BUILD_THE_TEST_APP_IS_NOT: Txt = Txt(["O app de teste não está instalado. Clique em Ver no celular.", "The test app is not installed. Click See on phone."]);
+    /// `cli.build.no_android_emulator_is_running`
+    pub const BUILD_NO_ANDROID_EMULATOR_IS_RUNNING: Txt = Txt(["Nenhum emulador Android ligado e o emulador do SDK não foi encontrado. Rode: forja doctor android", "No Android emulator is running and the SDK emulator was not found. Run: forja doctor android"]);
+    /// `cli.build.no_emulator_has_been_created`
+    pub const BUILD_NO_EMULATOR_HAS_BEEN_CREATED: Txt = Txt(["Nenhum emulador criado. No Android Studio: Device Manager > Create Virtual Device.", "No emulator has been created. In Android Studio: Device Manager > Create Virtual Device."]);
+    /// `cli.build.starting_the_emulator_it_can`
+    pub const BUILD_STARTING_THE_EMULATOR_IT_CAN: Txt = Txt(["Ligando o emulador {avd} (pode levar um minuto)", "Starting the {avd} emulator (it can take a minute)"]);
+    /// `cli.build.start_the_emulator`
+    pub const BUILD_START_THE_EMULATOR: Txt = Txt(["ligar o emulador: {erro}", "start the emulator: {erro}"]);
+    /// `cli.build.waiting_for_the_emulator_to`
+    pub const BUILD_WAITING_FOR_THE_EMULATOR_TO: Txt = Txt(["Esperando o emulador {avd} terminar de ligar", "Waiting for the {avd} emulator to finish starting"]);
+    /// `cli.build.the_emulator_did_not_finish`
+    pub const BUILD_THE_EMULATOR_DID_NOT_FINISH: Txt = Txt(["O emulador {avd} não terminou de iniciar em 4 minutos. Feche-o e clique em Ver no celular de novo.", "The {avd} emulator did not finish starting in 4 minutes. Close it and click See on phone again."]);
+    /// `cli.build.no_iphone_simulator_is_installed`
+    pub const BUILD_NO_IPHONE_SIMULATOR_IS_INSTALLED: Txt = Txt(["Nenhum simulador de iPhone instalado. No Xcode: Settings > Components.", "No iPhone simulator is installed. In Xcode: Settings > Components."]);
+    /// `cli.build.starting_the_simulator`
+    pub const BUILD_STARTING_THE_SIMULATOR: Txt = Txt(["Ligando o simulador {name}", "Starting the {name} simulator"]);
+    /// `cli.build.start_the_simulator`
+    pub const BUILD_START_THE_SIMULATOR: Txt = Txt(["ligar o simulador", "start the simulator"]);
+    /// `cli.build.looking_for_the_iphone_simulator`
+    pub const BUILD_LOOKING_FOR_THE_IPHONE_SIMULATOR: Txt = Txt(["Procurando o simulador de iPhone", "Looking for the iPhone simulator"]);
+    /// `cli.build.installing_on_the_simulator`
+    pub const BUILD_INSTALLING_ON_THE_SIMULATOR: Txt = Txt(["Instalando no simulador", "Installing on the simulator"]);
+    /// `cli.build.install_the_app`
+    pub const BUILD_INSTALL_THE_APP: Txt = Txt(["instalar o app", "install the app"]);
+    /// `cli.build.to_see_the_iphone_on`
+    pub const BUILD_TO_SEE_THE_IPHONE_ON: Txt = Txt(["Para ver o iPhone na tela, instale o Simulator no Xcode (Settings > Components). O jogo já está rodando no simulador, sem janela.", "To see the iPhone on screen, install Simulator in Xcode (Settings > Components). The game is already running on the simulator, without a window."]);
+    /// `cli.build.an_editor_or_forja_live`
+    pub const BUILD_AN_EDITOR_OR_FORJA_LIVE: Txt = Txt(["Já tem um editor (ou forja live) aberto neste projeto, na porta {port}. Feche-o ou use esse.", "An editor (or forja live) is already open for this project, on port {port}. Close it or use that one."]);
+    /// `cli.build.leave_this_open_in_another`
+    pub const BUILD_LEAVE_THIS_OPEN_IN_ANOTHER: Txt = Txt(["Deixe aberto. Em outra janela: forja device android (ou ios_simulator).", "Leave this open. In another window: forja device android (or ios_simulator)."]);
+    /// `cli.build.phone`
+    pub const BUILD_PHONE: Txt = Txt(["[celular] {text}", "[phone] {text}"]);
+    /// `cli.build.failed_2`
+    pub const BUILD_FAILED_2: Txt = Txt(["{cmd} falhou", "{cmd} failed"]);
+    /// `cli.build.installed`
+    pub const BUILD_INSTALLED: Txt = Txt(["{t} instalado", "{t} installed"]);
+    /// `cli.build.not_installed`
+    pub const BUILD_NOT_INSTALLED: Txt = Txt(["{t} não instalado", "{t} not installed"]);
+    /// `cli.build.rust_target`
+    pub const BUILD_RUST_TARGET: Txt = Txt(["Alvo do Rust", "Rust target"]);
+    /// `cli.build.in_the_engine_folder_rustup`
+    pub const BUILD_IN_THE_ENGINE_FOLDER_RUSTUP: Txt = Txt(["Na pasta da engine: rustup target add {t}", "In the engine folder: rustup target add {t}"]);
+    /// `cli.build.nothing_in`
+    pub const BUILD_NOTHING_IN: Txt = Txt(["nada em {a}", "nothing in {a}"]);
+    /// `cli.build.install_android_studio_and_the`
+    pub const BUILD_INSTALL_ANDROID_STUDIO_AND_THE: Txt = Txt(["Instale o Android Studio e o Android SDK pelo SDK Manager, ou defina ANDROID_HOME", "Install Android Studio and the Android SDK from the SDK Manager, or set ANDROID_HOME"]);
+    /// `cli.build.android_platform`
+    pub const BUILD_ANDROID_PLATFORM: Txt = Txt(["Plataforma Android", "Android platform"]);
+    /// `cli.build.not_installed_gradle_tries_to`
+    pub const BUILD_NOT_INSTALLED_GRADLE_TRIES_TO: Txt = Txt(["não instalada; o Gradle tenta baixar sozinho", "not installed; Gradle tries to download it on its own"]);
+    /// `cli.build.no_ndk_found`
+    pub const BUILD_NO_NDK_FOUND: Txt = Txt(["nenhum NDK encontrado", "no NDK found"]);
+    /// `cli.build.java_needs_17_or_newer`
+    pub const BUILD_JAVA_NEEDS_17_OR_NEWER: Txt = Txt(["Java {motivo}; precisa do 17 ou mais novo", "Java {motivo}; needs 17 or newer"]);
+    /// `cli.build.java_not_found_in`
+    pub const BUILD_JAVA_NOT_FOUND_IN: Txt = Txt(["Java não encontrado em {a}", "Java not found in {a}"]);
+    /// `cli.build.install_android_studio_it_comes`
+    pub const BUILD_INSTALL_ANDROID_STUDIO_IT_COMES: Txt = Txt(["Instale o Android Studio (já traz o Java) ou defina JAVA_HOME com um JDK 17+", "Install Android Studio (it comes with Java) or set JAVA_HOME to a JDK 17+"]);
+    /// `cli.build.adb_install_on_a_device`
+    pub const BUILD_ADB_INSTALL_ON_A_DEVICE: Txt = Txt(["adb (instalar no aparelho)", "adb (install on a device)"]);
+    /// `cli.build.android_emulator`
+    pub const BUILD_ANDROID_EMULATOR: Txt = Txt(["Emulador Android", "Android emulator"]);
+    /// `cli.build.virtual_device`
+    pub const BUILD_VIRTUAL_DEVICE: Txt = Txt(["aparelho virtual: {l}", "virtual device: {l}"]);
+    /// `cli.build.no_virtual_device`
+    pub const BUILD_NO_VIRTUAL_DEVICE: Txt = Txt(["nenhum aparelho virtual", "no virtual device"]);
+    /// `cli.build.android_studio_device_manager_create`
+    pub const BUILD_ANDROID_STUDIO_DEVICE_MANAGER_CREATE: Txt = Txt(["Android Studio > Device Manager > criar um aparelho virtual", "Android Studio > Device Manager > create a virtual device"]);
+    /// `cli.build.the_ios_app_can_only`
+    pub const BUILD_THE_IOS_APP_CAN_ONLY: Txt = Txt(["o app de iOS só pode ser gerado num Mac", "the iOS app can only be built on a Mac"]);
+    /// `cli.build.use_a_mac_with_xcode`
+    pub const BUILD_USE_A_MAC_WITH_XCODE: Txt = Txt(["Use um Mac com Xcode", "Use a Mac with Xcode"]);
+    /// `cli.build.only_the_command_line_tools`
+    pub const BUILD_ONLY_THE_COMMAND_LINE_TOOLS: Txt = Txt(["só as Command Line Tools ({p})", "only the Command Line Tools ({p})"]);
+    /// `cli.build.install_xcode_from_the_app`
+    pub const BUILD_INSTALL_XCODE_FROM_THE_APP: Txt = Txt(["Instale o Xcode pela App Store e rode: sudo xcode-select -s /Applications/Xcode.app", "Install Xcode from the App Store and run: sudo xcode-select -s /Applications/Xcode.app"]);
+    /// `cli.build.ios_simulator_sdk`
+    pub const BUILD_IOS_SIMULATOR_SDK: Txt = Txt(["SDK do simulador iOS", "iOS simulator SDK"]);
+    /// `cli.build.open_xcode_settings_components_and`
+    pub const BUILD_OPEN_XCODE_SETTINGS_COMPONENTS_AND: Txt = Txt(["Abra o Xcode > Settings > Components e instale a plataforma iOS", "Open Xcode > Settings > Components and install the iOS platform"]);
+    /// `cli.build.simulator_open`
+    pub const BUILD_SIMULATOR_OPEN: Txt = Txt(["Simulador aberto", "Simulator open"]);
+    /// `cli.build.simulator_s_running`
+    pub const BUILD_SIMULATOR_S_RUNNING: Txt = Txt(["{booted} simulador(es) ligado(s)", "{booted} simulator(s) running"]);
+    /// `cli.build.open_the_simulator_app_xcode`
+    pub const BUILD_OPEN_THE_SIMULATOR_APP_XCODE: Txt = Txt(["Abra o app Simulator (Xcode > Open Developer Tool > Simulator)", "Open the Simulator app (Xcode > Open Developer Tool > Simulator)"]);
+    /// `cli.build.install_rust_https_rustup_rs`
+    pub const BUILD_INSTALL_RUST_HTTPS_RUSTUP_RS: Txt = Txt(["Instale o Rust (https://rustup.rs) e, na pasta da engine, rode: rustup show", "Install Rust (https://rustup.rs) and, in the engine folder, run: rustup show"]);
+    /// `cli.build.extra_pack_mb_files_copied`
+    pub const BUILD_EXTRA_PACK_MB_FILES_COPIED: Txt = Txt(["pacote extra '{a}' ({b}): {c} MB, {d} arquivos copiados, {f} iguais", "extra pack '{a}' ({b}): {c} MB, {d} files copied, {f} unchanged"]);
+    /// `cli.build.extra_packs_mb_in_total`
+    pub const BUILD_EXTRA_PACKS_MB_IN_TOTAL: Txt = Txt(["Pacotes extras: {a}, {b} MB no total", "Extra packs: {a}, {b} MB in total"]);
+    /// `cli.build.checking_scenes_and_scripts`
+    pub const BUILD_CHECKING_SCENES_AND_SCRIPTS: Txt = Txt(["Conferindo cenas e scripts", "Checking scenes and scripts"]);
+    /// `cli.build.nothing_changed_since_the_last`
+    pub const BUILD_NOTHING_CHANGED_SINCE_THE_LAST: Txt = Txt(["nada mudou desde o último build: o mesmo arquivo, sem compilar nem montar de novo", "nothing changed since the last build: same file, no new compile or packaging"]);
+    /// `cli.build.fast_path_did_not_work`
+    pub const BUILD_FAST_PATH_DID_NOT_WORK: Txt = Txt(["caminho rápido não deu ({erro}); montando com o Gradle", "fast path did not work ({erro}); building with Gradle"]);
+    /// `cli.build.building_with_gradle`
+    pub const BUILD_BUILDING_WITH_GRADLE: Txt = Txt(["montando com o Gradle: {motivo}", "building with Gradle: {motivo}"]);
+    /// `cli.build.checking_the_tools_on_this`
+    pub const BUILD_CHECKING_THE_TOOLS_ON_THIS: Txt = Txt(["Conferindo as ferramentas do computador", "Checking the tools on this computer"]);
+    /// `cli.build.compiling_the_game_for_ios`
+    pub const BUILD_COMPILING_THE_GAME_FOR_IOS: Txt = Txt(["Compilando o jogo para iOS (a primeira vez leva alguns minutos)", "Compiling the game for iOS (the first time takes a few minutes)"]);
+    /// `cli.build.compile_for_ios`
+    pub const BUILD_COMPILE_FOR_IOS: Txt = Txt(["compilar para iOS", "compile for iOS"]);
+    /// `cli.build.packaging_the_app_with_the`
+    pub const BUILD_PACKAGING_THE_APP_WITH_THE: Txt = Txt(["Montando o app com os arquivos do jogo", "Packaging the app with the game files"]);
+    /// `cli.build.game_files_copied_unchanged_deleted`
+    pub const BUILD_GAME_FILES_COPIED_UNCHANGED_DELETED: Txt = Txt(["arquivos do jogo: {a} copiados, {b} iguais, {c} apagados", "game files: {a} copied, {b} unchanged, {c} deleted"]);
+    /// `cli.build.signing_for_the_simulator`
+    pub const BUILD_SIGNING_FOR_THE_SIMULATOR: Txt = Txt(["Assinando para o simulador", "Signing for the simulator"]);
+    /// `cli.build.sign_for_the_simulator`
+    pub const BUILD_SIGN_FOR_THE_SIMULATOR: Txt = Txt(["assinar para o simulador", "sign for the simulator"]);
+    /// `cli.build.preparing_the_android_project_with`
+    pub const BUILD_PREPARING_THE_ANDROID_PROJECT_WITH: Txt = Txt(["Preparando o projeto Android com os arquivos do jogo", "Preparing the Android project with the game files"]);
+    /// `cli.build.native_android_files_placed_over`
+    pub const BUILD_NATIVE_ANDROID_FILES_PLACED_OVER: Txt = Txt(["native/android: {a} arquivos por cima do que o Forja gerou", "native/android: {a} files placed over what Forja generated"]);
+    /// `cli.build.rust_target_for`
+    pub const BUILD_RUST_TARGET_FOR: Txt = Txt(["Alvo do Rust para {a}", "Rust target for {a}"]);
+    /// `cli.build.not_installed_2`
+    pub const BUILD_NOT_INSTALLED_2: Txt = Txt(["não instalado", "not installed"]);
+    /// `cli.build.building_an_unsigned_aab_for`
+    pub const BUILD_BUILDING_AN_UNSIGNED_AAB_FOR: Txt = Txt(["Montando o AAB sem assinatura, só para prova local (Gradle)", "Building an unsigned AAB, for local testing only (Gradle)"]);
+    /// `cli.build.building_the_signed_aab_for`
+    pub const BUILD_BUILDING_THE_SIGNED_AAB_FOR: Txt = Txt(["Montando o AAB assinado para a Play (Gradle)", "Building the signed AAB for Google Play (Gradle)"]);
+    /// `cli.build.building_the_apk_gradle`
+    pub const BUILD_BUILDING_THE_APK_GRADLE: Txt = Txt(["Montando o APK (Gradle)", "Building the APK (Gradle)"]);
+    /// `cli.build.build_the_aab`
+    pub const BUILD_BUILD_THE_AAB: Txt = Txt(["montar o AAB", "build the AAB"]);
+    /// `cli.build.build_the_apk`
+    pub const BUILD_BUILD_THE_APK: Txt = Txt(["montar o APK", "build the APK"]);
+    /// `cli.build.gradle_finished_without_making_the`
+    pub const BUILD_GRADLE_FINISHED_WITHOUT_MAKING_THE: Txt = Txt(["o Gradle terminou sem gerar o AAB", "Gradle finished without making the AAB. Open the build log to see why"]);
+    /// `cli.build.unsigned_aab_only_for_local`
+    pub const BUILD_UNSIGNED_AAB_ONLY_FOR_LOCAL: Txt = Txt(["AAB sem assinatura: só para prova local com o bundletool; a Play não aceita.", "Unsigned AAB: only for local testing with bundletool. Google Play does not accept it."]);
+    /// `cli.build.gradle_finished_without_making_the_2`
+    pub const BUILD_GRADLE_FINISHED_WITHOUT_MAKING_THE_2: Txt = Txt(["o Gradle terminou sem gerar o APK", "Gradle finished without making the APK. Open the build log to see why"]);
+    /// `cli.build.upload_the_aab_in_the`
+    pub const BUILD_UPLOAD_THE_AAB_IN_THE: Txt = Txt(["Envie o .aab na Play Console (teste interno). O Forja não publica sozinho.", "Upload the .aab in the Play Console (internal testing). Forja does not publish on its own."]);
+    /// `cli.build.android_ndk_not_found_run`
+    pub const BUILD_ANDROID_NDK_NOT_FOUND_RUN: Txt = Txt(["NDK do Android não encontrado. Rode: forja doctor android", "Android NDK not found. Run: forja doctor android"]);
+    /// `cli.build.compiling_the_game_for_android`
+    pub const BUILD_COMPILING_THE_GAME_FOR_ANDROID: Txt = Txt(["Compilando o jogo para Android (a primeira vez leva alguns minutos)", "Compiling the game for Android (the first time takes a few minutes)"]);
+    /// `cli.build.compile_for_android`
+    pub const BUILD_COMPILE_FOR_ANDROID: Txt = Txt(["compilar para Android", "compile for Android"]);
+    /// `cli.build.updating_the_game_files`
+    pub const BUILD_UPDATING_THE_GAME_FILES: Txt = Txt(["Atualizando os arquivos do jogo", "Updating the game files"]);
+    /// `cli.build.replacing_what_changed_inside_the`
+    pub const BUILD_REPLACING_WHAT_CHANGED_INSIDE_THE: Txt = Txt(["Trocando o que mudou dentro do APK e assinando", "Replacing what changed inside the APK and signing"]);
+    /// `cli.build.no_gradle_game_files_replaced`
+    pub const BUILD_NO_GRADLE_GAME_FILES_REPLACED: Txt = Txt(["sem Gradle: {a} arquivos do jogo trocados{b}", "no Gradle: {a} game files replaced{b}"]);
+    /// `cli.build.warning_could_not_make_the`
+    pub const BUILD_WARNING_COULD_NOT_MAKE_THE: Txt = Txt(["aviso: não deu para gerar o ícone {px}x{px} de {a} ({erro}); o app fica com o ícone padrão", "warning: could not make the {px}x{px} icon from {a} ({erro}); the app keeps the default icon"]);
+    /// `cli.build.build_failed`
+    pub const BUILD_BUILD_FAILED: Txt = Txt(["montar falhou", "build failed"]);
+    /// `cli.build.forja_signing_keystore_path_outside`
+    pub const BUILD_FORJA_SIGNING_KEYSTORE_PATH_OUTSIDE: Txt = Txt(["forja signing --keystore /caminho/fora/do/projeto/upload.jks --alias upload (para {bundle})", "forja signing --keystore /path/outside/the/project/upload.jks --alias upload (for {bundle})"]);
+    /// `cli.build.does_not_exist`
+    pub const BUILD_DOES_NOT_EXIST: Txt = Txt(["{a} não existe", "{a} does not exist"]);
+    /// `cli.build.no_upload_key_saved`
+    pub const BUILD_NO_UPLOAD_KEY_SAVED: Txt = Txt(["nenhuma chave de envio registrada", "no upload key saved"]);
+    /// `cli.build.android_upload_key`
+    pub const BUILD_ANDROID_UPLOAD_KEY: Txt = Txt(["Chave de envio do Android", "Android upload key"]);
+    /// `cli.build.save_the_key_it_stays`
+    pub const BUILD_SAVE_THE_KEY_IT_STAYS: Txt = Txt(["Registre a chave (fica fora do projeto): {set}. No CI: FORJA_ANDROID_KEYSTORE com o caminho da chave decodificada", "Save the key (it stays outside the project): {set}. On CI: FORJA_ANDROID_KEYSTORE with the path of the decoded key"]);
+    /// `cli.build.key_name_alias`
+    pub const BUILD_KEY_NAME_ALIAS: Txt = Txt(["Nome (alias) da chave", "Key name (alias)"]);
+    /// `cli.build.not_set`
+    pub const BUILD_NOT_SET: Txt = Txt(["não informado", "not set"]);
+    /// `cli.build.set_the_alias_on_ci`
+    pub const BUILD_SET_THE_ALIAS_ON_CI: Txt = Txt(["Informe o alias: {set}. No CI: FORJA_ANDROID_KEY_ALIAS", "Set the alias: {set}. On CI: FORJA_ANDROID_KEY_ALIAS"]);
+    /// `cli.build.key_password`
+    pub const BUILD_KEY_PASSWORD: Txt = Txt(["Senha da chave", "Key password"]);
+    /// `cli.build.not_found_in_the_macos`
+    pub const BUILD_NOT_FOUND_IN_THE_MACOS: Txt = Txt(["não achada no Chaves do macOS nem em FORJA_ANDROID_STORE_PASSWORD", "not found in the macOS Keychain or in FORJA_ANDROID_STORE_PASSWORD"]);
+    /// `cli.build.save_the_password_in_project`
+    pub const BUILD_SAVE_THE_PASSWORD_IN_PROJECT: Txt = Txt(["Guarde a senha em Configurações do projeto > Assinatura, ou no Terminal (ele pergunta, nada fica no histórico): security add-generic-password -s {keychain_android} -a {bundle} -w", "Save the password in Project settings > Signing, or in Terminal (it asks for it, nothing stays in the history): security add-generic-password -s {keychain_android} -a {bundle} -w"]);
+    /// `cli.build.saving_the_password_only_works`
+    pub const BUILD_SAVING_THE_PASSWORD_ONLY_WORKS: Txt = Txt(["guardar a senha só funciona no macOS. No Linux e no CI, use a variável FORJA_ANDROID_STORE_PASSWORD", "Saving the password only works on macOS. On Linux and on CI, use the FORJA_ANDROID_STORE_PASSWORD variable"]);
+    /// `cli.build.the_password_is_empty_type`
+    pub const BUILD_THE_PASSWORD_IS_EMPTY_TYPE: Txt = Txt(["A senha está vazia. Digite a senha da chave", "The password is empty. Type the key password"]);
+    /// `cli.build.the_password_has_a_line`
+    pub const BUILD_THE_PASSWORD_HAS_A_LINE: Txt = Txt(["A senha tem quebra de linha. Digite tudo numa linha só", "The password has a line break. Type it on a single line"]);
+    /// `cli.build.the_macos_keychain_did_not`
+    pub const BUILD_THE_MACOS_KEYCHAIN_DID_NOT: Txt = Txt(["o Chaves do macOS não guardou a senha ({a})", "the macOS Keychain did not save the password ({a})"]);
+    /// `cli.build.no_details`
+    pub const BUILD_NO_DETAILS: Txt = Txt(["sem detalhe", "no details"]);
+    /// `cli.build.the_macos_keychain_did_not_2`
+    pub const BUILD_THE_MACOS_KEYCHAIN_DID_NOT_2: Txt = Txt(["o Chaves do macOS não guardou a senha", "the macOS Keychain did not save the password"]);
+    /// `cli.build.apple_team_id`
+    pub const BUILD_APPLE_TEAM_ID: Txt = Txt(["Team ID da Apple", "Apple Team ID"]);
+    /// `cli.build.copy_it_from_developer_apple`
+    pub const BUILD_COPY_IT_FROM_DEVELOPER_APPLE: Txt = Txt(["Copie em developer.apple.com > Membership (10 letras e números)", "Copy it from developer.apple.com > Membership (10 letters and digits)"]);
+    /// `cli.build.does_not_look_like_a`
+    pub const BUILD_DOES_NOT_LOOK_LIKE_A: Txt = Txt(["{t} não parece um Team ID", "{t} does not look like a Team ID"]);
+    /// `cli.build.it_has_10_capital_letters`
+    pub const BUILD_IT_HAS_10_CAPITAL_LETTERS: Txt = Txt(["São 10 letras maiúsculas e números, como A1B2C3D4E5", "It has 10 capital letters and digits, like A1B2C3D4E5"]);
+    /// `cli.build.api_key_p8`
+    pub const BUILD_API_KEY_P8: Txt = Txt(["Chave da API (.p8)", "API key (.p8)"]);
+    /// `cli.build.download_the_key_in_app`
+    pub const BUILD_DOWNLOAD_THE_KEY_IN_APP: Txt = Txt(["Baixe a chave em App Store Connect > Usuários e acesso > Integrações e guarde fora do projeto", "Download the key in App Store Connect > Users and Access > Integrations and keep it outside the project"]);
+    /// `cli.build.check_the_path_of_the`
+    pub const BUILD_CHECK_THE_PATH_OF_THE: Txt = Txt(["Confira o caminho do arquivo AuthKey_XXXX.p8", "Check the path of the AuthKey_XXXX.p8 file"]);
+    /// `cli.build.is_inside_the_project`
+    pub const BUILD_IS_INSIDE_THE_PROJECT: Txt = Txt(["está dentro do projeto", "is inside the project"]);
+    /// `cli.build.move_the_p8_outside_the`
+    pub const BUILD_MOVE_THE_P8_OUTSIDE_THE: Txt = Txt(["Mova o .p8 para fora do projeto (iria para o repositório)", "Move the .p8 outside the project (it would go into the repository)"]);
+    /// `cli.build.copy_it_from_app_store`
+    pub const BUILD_COPY_IT_FROM_APP_STORE: Txt = Txt(["Copie em App Store Connect > Usuários e acesso > Integrações (um UUID)", "Copy it from App Store Connect > Users and Access > Integrations (a UUID)"]);
+    /// `cli.build.does_not_look_like_an`
+    pub const BUILD_DOES_NOT_LOOK_LIKE_AN: Txt = Txt(["{t} não parece um Issuer ID", "{t} does not look like an Issuer ID"]);
+    /// `cli.build.it_is_a_uuid_like`
+    pub const BUILD_IT_IS_A_UUID_LIKE: Txt = Txt(["É um UUID, como 57246542-96fe-1a63-e053-0824d011072a", "It is a UUID, like 57246542-96fe-1a63-e053-0824d011072a"]);
+    /// `cli.build.it_shows_next_to_the`
+    pub const BUILD_IT_SHOWS_NEXT_TO_THE: Txt = Txt(["Aparece ao lado da chave em Integrações (10 letras e números)", "It shows next to the key in Integrations (10 letters and digits)"]);
+    /// `cli.build.does_not_look_like_a_2`
+    pub const BUILD_DOES_NOT_LOOK_LIKE_A_2: Txt = Txt(["{t} não parece um Key ID", "{t} does not look like a Key ID"]);
+    /// `cli.build.it_has_10_capital_letters_2`
+    pub const BUILD_IT_HAS_10_CAPITAL_LETTERS_2: Txt = Txt(["São 10 letras maiúsculas e números", "It has 10 capital letters and digits"]);
+    /// `cli.build.cannot_be_inside_the_project`
+    pub const BUILD_CANNOT_BE_INSIDE_THE_PROJECT: Txt = Txt(["{what} não pode ficar dentro do projeto (iria para o repositório). Guarde fora, como em ~/chaves/", "{what} cannot be inside the project (it would go into the repository). Keep it outside, like in ~/keys/"]);
+    /// `cli.build.the_upload_key`
+    pub const BUILD_THE_UPLOAD_KEY: Txt = Txt(["a chave de envio", "The upload key"]);
+    /// `cli.build.the_apple_api_key`
+    pub const BUILD_THE_APPLE_API_KEY: Txt = Txt(["a chave da API da Apple", "The Apple API key"]);
+    /// `cli.build.pack_has_google_play_accepts`
+    pub const BUILD_PACK_HAS_GOOGLE_PLAY_ACCEPTS: Txt = Txt(["pacote '{a}' tem {b}; a Play aceita até {c} por pacote: divida as pastas em dois pacotes", "pack '{a}' has {b}; Google Play accepts up to {c} per pack. Split its folders into two packs"]);
+    /// `cli.build.the_base_app_has_google`
+    pub const BUILD_THE_BASE_APP_HAS_GOOGLE: Txt = Txt(["o app base fica com {a}; a Play aceita até {b}: mande mais pastas para pacotes", "the base app has {a}; Google Play accepts up to {b}. Move more folders into packs"]);
+    /// `cli.build.the_base_app_and_install`
+    pub const BUILD_THE_BASE_APP_AND_INSTALL: Txt = Txt(["app base e pacotes de instalação somam {a}; a Play aceita até {b}: passe pacotes para fast_follow ou on_demand", "the base app and install-time packs add up to {a}; Google Play accepts up to {b}. Switch some packs to fast_follow or on_demand"]);
+    /// `cli.build.fast_follow_and_on_demand`
+    pub const BUILD_FAST_FOLLOW_AND_ON_DEMAND: Txt = Txt(["pacotes fast_follow e on_demand somam {a}; a Play aceita até {b}: tire pastas dos pacotes", "fast_follow and on_demand packs add up to {a}; Google Play accepts up to {b}. Remove folders from the packs"]);
+    /// `cli.build.extra_packs_google_play_accepts`
+    pub const BUILD_EXTRA_PACKS_GOOGLE_PLAY_ACCEPTS: Txt = Txt(["{a} pacotes extras; a Play aceita até {play_packs}", "{a} extra packs; Google Play accepts up to {play_packs}"]);
+    /// `cli.build.merge_folders_into_fewer_packs`
+    pub const BUILD_MERGE_FOLDERS_INTO_FEWER_PACKS: Txt = Txt(["Junte pastas em menos pacotes", "Merge folders into fewer packs"]);
+    /// `cli.build.pack_has_an_invalid_name`
+    pub const BUILD_PACK_HAS_AN_INVALID_NAME: Txt = Txt(["pacote '{a}' com nome inválido", "pack '{a}' has an invalid name"]);
+    /// `cli.build.use_lowercase_letters_digits_and`
+    pub const BUILD_USE_LOWERCASE_LETTERS_DIGITS_AND: Txt = Txt(["Use letras minúsculas, números e _, começando por letra, como cenario_2 (não app nem base)", "Use lowercase letters, digits and _, starting with a letter, like level_2 (not app or base)"]);
+    /// `cli.build.pack_is_repeated`
+    pub const BUILD_PACK_IS_REPEATED: Txt = Txt(["pacote '{a}' repetido", "pack '{a}' is repeated"]);
+    /// `cli.build.give_each_pack_a_different`
+    pub const BUILD_GIVE_EACH_PACK_A_DIFFERENT: Txt = Txt(["Dê um nome diferente a cada pacote", "Give each pack a different name"]);
+    /// `cli.build.pack_has_no_folders`
+    pub const BUILD_PACK_HAS_NO_FOLDERS: Txt = Txt(["pacote '{a}' sem pastas", "pack '{a}' has no folders"]);
+    /// `cli.build.list_the_game_folders_that`
+    pub const BUILD_LIST_THE_GAME_FOLDERS_THAT: Txt = Txt(["Liste as pastas do jogo que vão nele, como models/cidade", "List the game folders that go in it, like models/city"]);
+    /// `cli.build.pack_folder_cannot_go_in`
+    pub const BUILD_PACK_FOLDER_CANNOT_GO_IN: Txt = Txt(["pacote '{a}': pasta '{f}' não pode ir num pacote", "pack '{a}': folder '{f}' cannot go in a pack"]);
+    /// `cli.build.use_a_game_file_folder`
+    pub const BUILD_USE_A_GAME_FILE_FOLDER: Txt = Txt(["Use uma pasta de arquivos do jogo, como models/cidade, images/fase2 ou sounds/musicas (cenas e scripts ficam no app base)", "Use a game file folder, like models/city, images/level2 or sounds/music (scenes and scripts stay in the base app)"]);
+    /// `cli.build.pack_folder_does_not_exist`
+    pub const BUILD_PACK_FOLDER_DOES_NOT_EXIST: Txt = Txt(["pacote '{a}': a pasta '{f}' não existe", "pack '{a}': folder '{f}' does not exist"]);
+    /// `cli.build.create_the_folder_or_remove`
+    pub const BUILD_CREATE_THE_FOLDER_OR_REMOVE: Txt = Txt(["Crie a pasta ou tire ela da lista", "Create the folder or remove it from the list"]);
+    /// `cli.build.folder_is_in_two_packs`
+    pub const BUILD_FOLDER_IS_IN_TWO_PACKS: Txt = Txt(["pasta '{f}' em dois pacotes", "folder '{f}' is in two packs"]);
+    /// `cli.build.put_each_folder_in_only`
+    pub const BUILD_PUT_EACH_FOLDER_IN_ONLY: Txt = Txt(["Cada pasta vai num pacote só", "Put each folder in only one pack"]);
+    /// `cli.build.not_found_inside_the_project`
+    pub const BUILD_NOT_FOUND_INSIDE_THE_PROJECT: Txt = Txt(["'{rel}' não encontrado dentro do projeto", "'{rel}' not found inside the project"]);
+    /// `cli.build.is_not_a_png`
+    pub const BUILD_IS_NOT_A_PNG: Txt = Txt(["'{rel}' não é um PNG", "'{rel}' is not a PNG"]);
+    /// `cli.build.invalid_color`
+    pub const BUILD_INVALID_COLOR: Txt = Txt(["cor '{a}' inválida", "invalid color '{a}'"]);
+    /// `cli.build.use_rrggbb_like_101113`
+    pub const BUILD_USE_RRGGBB_LIKE_101113: Txt = Txt(["Use #rrggbb, como #101113", "Use #rrggbb, like #101113"]);
+    /// `cli.build.splash_image`
+    pub const BUILD_SPLASH_IMAGE: Txt = Txt(["imagem da abertura: {motivo}", "splash image: {motivo}"]);
+    /// `cli.build.put_a_png_in_the`
+    pub const BUILD_PUT_A_PNG_IN_THE: Txt = Txt(["Coloque um PNG na pasta images e use o caminho dele, como images/logo.png", "Put a PNG in the images folder and use its path, like images/logo.png"]);
+    /// `cli.build.invalid_language`
+    pub const BUILD_INVALID_LANGUAGE: Txt = Txt(["idioma '{lang}' inválido", "invalid language '{lang}'"]);
+    /// `cli.build.use_the_language_code_like`
+    pub const BUILD_USE_THE_LANGUAGE_CODE_LIKE: Txt = Txt(["Use o código do idioma, como en, es ou pt-BR", "Use the language code, like en, es or pt-BR"]);
+    /// `cli.build.name_in_is_empty_or`
+    pub const BUILD_NAME_IN_IS_EMPTY_OR: Txt = Txt(["nome em '{lang}' vazio ou com mais de 50 letras", "name in '{lang}' is empty or longer than 50 characters"]);
+    /// `cli.build.use_a_short_name_google`
+    pub const BUILD_USE_A_SHORT_NAME_GOOGLE: Txt = Txt(["Use um nome curto; a Play aceita até 30 letras no título", "Use a short name; Google Play accepts up to 30 characters in the title"]);
+    /// `cli.build.min_sdk_is_outside_26`
+    pub const BUILD_MIN_SDK_IS_OUTSIDE_26: Txt = Txt(["min_sdk {a} fora de 26 a {b}", "min_sdk {a} is outside 26 to {b}"]);
+    /// `cli.build.use_26_android_8_or`
+    pub const BUILD_USE_26_ANDROID_8_OR: Txt = Txt(["Use 26 (Android 8) ou mais, até o target_sdk", "Use 26 (Android 8) or higher, up to target_sdk"]);
+    /// `cli.build.target_sdk_is_outside_34`
+    pub const BUILD_TARGET_SDK_IS_OUTSIDE_34: Txt = Txt(["target_sdk {a} fora de 34 a 36", "target_sdk {a} is outside 34 to 36"]);
+    /// `cli.build.use_36_google_play_asks`
+    pub const BUILD_USE_36_GOOGLE_PLAY_ASKS: Txt = Txt(["Use 36: a Play pede uma API recente", "Use 36: Google Play asks for a recent API level"]);
+    /// `cli.build.no_architecture_in_abis`
+    pub const BUILD_NO_ARCHITECTURE_IN_ABIS: Txt = Txt(["nenhuma arquitetura em abis", "no architecture in abis"]);
+    /// `cli.build.use_at_least_arm64_v8a`
+    pub const BUILD_USE_AT_LEAST_ARM64_V8A: Txt = Txt(["Use pelo menos arm64_v8a", "Use at least arm64_v8a"]);
+    /// `cli.build.repeated_architecture_in_abis`
+    pub const BUILD_REPEATED_ARCHITECTURE_IN_ABIS: Txt = Txt(["arquitetura repetida em abis", "repeated architecture in abis"]);
+    /// `cli.build.list_each_one_only_once`
+    pub const BUILD_LIST_EACH_ONE_ONLY_ONCE: Txt = Txt(["Liste cada uma uma vez só", "List each one only once"]);
+    /// `cli.build.invalid_permission`
+    pub const BUILD_INVALID_PERMISSION: Txt = Txt(["permissão '{p}' inválida", "invalid permission '{p}'"]);
+    /// `cli.build.use_the_short_name_like`
+    pub const BUILD_USE_THE_SHORT_NAME_LIKE: Txt = Txt(["Use o nome curto, como VIBRATE, ou o completo, como com.google.android.gms.permission.AD_ID", "Use the short name, like VIBRATE, or the full one, like com.google.android.gms.permission.AD_ID"]);
+    /// `cli.build.invalid_feature`
+    pub const BUILD_INVALID_FEATURE: Txt = Txt(["recurso '{a}' inválido", "invalid feature '{a}'"]);
+    /// `cli.build.use_the_android_name_like`
+    pub const BUILD_USE_THE_ANDROID_NAME_LIKE: Txt = Txt(["Use o nome do Android, como android.hardware.camera", "Use the Android name, like android.hardware.camera"]);
+    /// `cli.build.invalid_meta_data`
+    pub const BUILD_INVALID_META_DATA: Txt = Txt(["meta_data '{k}' inválido", "invalid meta_data '{k}'"]);
+    /// `cli.build.use_letters_digits_and_dots`
+    pub const BUILD_USE_LETTERS_DIGITS_AND_DOTS: Txt = Txt(["Use letras, números, _ e pontos, como com.google.android.gms.ads.APPLICATION_ID", "Use letters, digits, _ and dots, like com.google.android.gms.ads.APPLICATION_ID"]);
+    /// `cli.build.deep_link_with_invalid_scheme`
+    pub const BUILD_DEEP_LINK_WITH_INVALID_SCHEME: Txt = Txt(["deep link com esquema '{a}' inválido", "deep link with invalid scheme '{a}'"]);
+    /// `cli.build.use_https_or_your_own`
+    pub const BUILD_USE_HTTPS_OR_YOUR_OWN: Txt = Txt(["Use https ou um esquema próprio em minúsculas, como meujogo", "Use https or your own lowercase scheme, like mygame"]);
+    /// `cli.build.auto_verify_only_works_for`
+    pub const BUILD_AUTO_VERIFY_ONLY_WORKS_FOR: Txt = Txt(["auto_verify só vale para https com host", "auto_verify only works for https with a host"]);
+    /// `cli.build.use_scheme_https_and_a`
+    pub const BUILD_USE_SCHEME_HTTPS_AND_A: Txt = Txt(["Use scheme https e host, como meujogo.com", "Use scheme https and a host, like mygame.com"]);
+    /// `cli.build.invalid_library`
+    pub const BUILD_INVALID_LIBRARY: Txt = Txt(["biblioteca '{d}' inválida", "invalid library '{d}'"]);
+    /// `cli.build.use_group_name_version_like`
+    pub const BUILD_USE_GROUP_NAME_VERSION_LIKE: Txt = Txt(["Use grupo:nome:versão, como com.google.android.play:review:2.0.2", "Use group:name:version, like com.google.android.play:review:2.0.2"]);
+    /// `cli.build.invalid_min_ios`
+    pub const BUILD_INVALID_MIN_IOS: Txt = Txt(["min_ios '{a}' inválido", "invalid min_ios '{a}'"]);
+    /// `cli.build.use_15_0_or_higher`
+    pub const BUILD_USE_15_0_OR_HIGHER: Txt = Txt(["Use 15.0 ou mais, como 16.0", "Use 15.0 or higher, like 16.0"]);
+    /// `cli.build.no_device_in_devices`
+    pub const BUILD_NO_DEVICE_IN_DEVICES: Txt = Txt(["nenhum aparelho em devices", "no device in devices"]);
+    /// `cli.build.use_iphone_ipad_or_both`
+    pub const BUILD_USE_IPHONE_IPAD_OR_BOTH: Txt = Txt(["Use iphone, ipad ou os dois", "Use iphone, ipad or both"]);
+    /// `cli.build.unknown_permission_in_usage`
+    pub const BUILD_UNKNOWN_PERMISSION_IN_USAGE: Txt = Txt(["permissão '{k}' desconhecida em usage", "unknown permission '{k}' in usage"]);
+    /// `cli.build.use_one_of_these`
+    pub const BUILD_USE_ONE_OF_THESE: Txt = Txt(["Use uma destas: {a}", "Use one of these: {a}"]);
+    /// `cli.build.reason_for_is_too_short`
+    pub const BUILD_REASON_FOR_IS_TOO_SHORT: Txt = Txt(["motivo de '{k}' curto demais", "reason for '{k}' is too short"]);
+    /// `cli.build.tell_the_player_why_the`
+    pub const BUILD_TELL_THE_PLAYER_WHY_THE: Txt = Txt(["Explique para a pessoa por que o jogo precisa disso; a Apple recusa motivo vago", "Tell the player why the game needs this; Apple rejects vague reasons"]);
+    /// `cli.build.invalid_scheme`
+    pub const BUILD_INVALID_SCHEME: Txt = Txt(["esquema '{s}' inválido", "invalid scheme '{s}'"]);
+    /// `cli.build.use_lowercase_letters_digits_or`
+    pub const BUILD_USE_LOWERCASE_LETTERS_DIGITS_OR: Txt = Txt(["Use letras minúsculas, números, +, . ou -, como meujogo", "Use lowercase letters, digits, +, . or -, like mygame"]);
+    /// `cli.build.unknown_background_mode`
+    pub const BUILD_UNKNOWN_BACKGROUND_MODE: Txt = Txt(["modo em segundo plano '{motivo}' desconhecido", "unknown background mode '{motivo}'"]);
+    /// `cli.build.info_plist_cannot_change`
+    pub const BUILD_INFO_PLIST_CANNOT_CHANGE: Txt = Txt(["info_plist não pode trocar '{k}'", "info_plist cannot change '{k}'"]);
+    /// `cli.build.this_key_comes_from_another`
+    pub const BUILD_THIS_KEY_COMES_FROM_ANOTHER: Txt = Txt(["Essa chave sai de outro campo do forja.json (nome, versão, ícone, usage, url_schemes...)", "This key comes from another forja.json field (name, version, icon, usage, url_schemes...)"]);
+    /// `cli.build.invalid_key_in_info_plist`
+    pub const BUILD_INVALID_KEY_IN_INFO_PLIST: Txt = Txt(["chave '{k}' inválida em info_plist", "invalid key '{k}' in info_plist"]);
+    /// `cli.build.use_the_info_plist_key`
+    pub const BUILD_USE_THE_INFO_PLIST_KEY: Txt = Txt(["Use o nome da chave do Info.plist, como GADApplicationIdentifier", "Use the Info.plist key name, like GADApplicationIdentifier"]);
+    /// `cli.build.is_null`
+    pub const BUILD_IS_NULL: Txt = Txt(["'{k}' tem null", "'{k}' is null"]);
+    /// `cli.build.info_plist_has_no_null`
+    pub const BUILD_INFO_PLIST_HAS_NO_NULL: Txt = Txt(["O Info.plist não tem null; tire o campo ou use texto, número, true/false, lista ou objeto", "Info.plist has no null; remove the field or use text, a number, true/false, a list or an object"]);
 }
 
 pub mod cmd {
@@ -4405,6 +4799,203 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.tempo_real.porta", cli::TEMPO_REAL_PORTA),
     ("cli.tempo_real.endereco", cli::TEMPO_REAL_ENDERECO),
     ("cli.tempo_real.outro", cli::TEMPO_REAL_OUTRO),
+    ("cli.build.could_not_run", cli::BUILD_COULD_NOT_RUN),
+    ("cli.build.failed", cli::BUILD_FAILED),
+    ("cli.build.the_store_package_does_not", cli::BUILD_THE_STORE_PACKAGE_DOES_NOT),
+    ("cli.build.open_the_project_in_the", cli::BUILD_OPEN_THE_PROJECT_IN_THE),
+    ("cli.build.warning", cli::BUILD_WARNING),
+    ("cli.build.opening_the_game_on_the", cli::BUILD_OPENING_THE_GAME_ON_THE),
+    ("cli.build.change_something_in_the_editor", cli::BUILD_CHANGE_SOMETHING_IN_THE_EDITOR),
+    ("cli.build.preparing_the_test_app_only", cli::BUILD_PREPARING_THE_TEST_APP_ONLY),
+    ("cli.build.the_test_app_was_not", cli::BUILD_THE_TEST_APP_WAS_NOT),
+    ("cli.build.the_build_finished_without_an", cli::BUILD_THE_BUILD_FINISHED_WITHOUT_AN),
+    ("cli.build.looking_for_the_android_emulator", cli::BUILD_LOOKING_FOR_THE_ANDROID_EMULATOR),
+    ("cli.build.installing_the_test_app_on", cli::BUILD_INSTALLING_THE_TEST_APP_ON),
+    ("cli.build.install_the_test_app", cli::BUILD_INSTALL_THE_TEST_APP),
+    ("cli.build.connecting_the_app_to_the", cli::BUILD_CONNECTING_THE_APP_TO_THE),
+    ("cli.build.connect_the_app_to_the", cli::BUILD_CONNECT_THE_APP_TO_THE),
+    ("cli.build.open_the_game", cli::BUILD_OPEN_THE_GAME),
+    ("cli.build.opening_the_game_on_the_2", cli::BUILD_OPENING_THE_GAME_ON_THE_2),
+    ("cli.build.change_something_in_the_editor_2", cli::BUILD_CHANGE_SOMETHING_IN_THE_EDITOR_2),
+    ("cli.build.the_test_app_is_not", cli::BUILD_THE_TEST_APP_IS_NOT),
+    ("cli.build.no_android_emulator_is_running", cli::BUILD_NO_ANDROID_EMULATOR_IS_RUNNING),
+    ("cli.build.no_emulator_has_been_created", cli::BUILD_NO_EMULATOR_HAS_BEEN_CREATED),
+    ("cli.build.starting_the_emulator_it_can", cli::BUILD_STARTING_THE_EMULATOR_IT_CAN),
+    ("cli.build.start_the_emulator", cli::BUILD_START_THE_EMULATOR),
+    ("cli.build.waiting_for_the_emulator_to", cli::BUILD_WAITING_FOR_THE_EMULATOR_TO),
+    ("cli.build.the_emulator_did_not_finish", cli::BUILD_THE_EMULATOR_DID_NOT_FINISH),
+    ("cli.build.no_iphone_simulator_is_installed", cli::BUILD_NO_IPHONE_SIMULATOR_IS_INSTALLED),
+    ("cli.build.starting_the_simulator", cli::BUILD_STARTING_THE_SIMULATOR),
+    ("cli.build.start_the_simulator", cli::BUILD_START_THE_SIMULATOR),
+    ("cli.build.looking_for_the_iphone_simulator", cli::BUILD_LOOKING_FOR_THE_IPHONE_SIMULATOR),
+    ("cli.build.installing_on_the_simulator", cli::BUILD_INSTALLING_ON_THE_SIMULATOR),
+    ("cli.build.install_the_app", cli::BUILD_INSTALL_THE_APP),
+    ("cli.build.to_see_the_iphone_on", cli::BUILD_TO_SEE_THE_IPHONE_ON),
+    ("cli.build.an_editor_or_forja_live", cli::BUILD_AN_EDITOR_OR_FORJA_LIVE),
+    ("cli.build.leave_this_open_in_another", cli::BUILD_LEAVE_THIS_OPEN_IN_ANOTHER),
+    ("cli.build.phone", cli::BUILD_PHONE),
+    ("cli.build.failed_2", cli::BUILD_FAILED_2),
+    ("cli.build.installed", cli::BUILD_INSTALLED),
+    ("cli.build.not_installed", cli::BUILD_NOT_INSTALLED),
+    ("cli.build.rust_target", cli::BUILD_RUST_TARGET),
+    ("cli.build.in_the_engine_folder_rustup", cli::BUILD_IN_THE_ENGINE_FOLDER_RUSTUP),
+    ("cli.build.nothing_in", cli::BUILD_NOTHING_IN),
+    ("cli.build.install_android_studio_and_the", cli::BUILD_INSTALL_ANDROID_STUDIO_AND_THE),
+    ("cli.build.android_platform", cli::BUILD_ANDROID_PLATFORM),
+    ("cli.build.not_installed_gradle_tries_to", cli::BUILD_NOT_INSTALLED_GRADLE_TRIES_TO),
+    ("cli.build.no_ndk_found", cli::BUILD_NO_NDK_FOUND),
+    ("cli.build.java_needs_17_or_newer", cli::BUILD_JAVA_NEEDS_17_OR_NEWER),
+    ("cli.build.java_not_found_in", cli::BUILD_JAVA_NOT_FOUND_IN),
+    ("cli.build.install_android_studio_it_comes", cli::BUILD_INSTALL_ANDROID_STUDIO_IT_COMES),
+    ("cli.build.adb_install_on_a_device", cli::BUILD_ADB_INSTALL_ON_A_DEVICE),
+    ("cli.build.android_emulator", cli::BUILD_ANDROID_EMULATOR),
+    ("cli.build.virtual_device", cli::BUILD_VIRTUAL_DEVICE),
+    ("cli.build.no_virtual_device", cli::BUILD_NO_VIRTUAL_DEVICE),
+    ("cli.build.android_studio_device_manager_create", cli::BUILD_ANDROID_STUDIO_DEVICE_MANAGER_CREATE),
+    ("cli.build.the_ios_app_can_only", cli::BUILD_THE_IOS_APP_CAN_ONLY),
+    ("cli.build.use_a_mac_with_xcode", cli::BUILD_USE_A_MAC_WITH_XCODE),
+    ("cli.build.only_the_command_line_tools", cli::BUILD_ONLY_THE_COMMAND_LINE_TOOLS),
+    ("cli.build.install_xcode_from_the_app", cli::BUILD_INSTALL_XCODE_FROM_THE_APP),
+    ("cli.build.ios_simulator_sdk", cli::BUILD_IOS_SIMULATOR_SDK),
+    ("cli.build.open_xcode_settings_components_and", cli::BUILD_OPEN_XCODE_SETTINGS_COMPONENTS_AND),
+    ("cli.build.simulator_open", cli::BUILD_SIMULATOR_OPEN),
+    ("cli.build.simulator_s_running", cli::BUILD_SIMULATOR_S_RUNNING),
+    ("cli.build.open_the_simulator_app_xcode", cli::BUILD_OPEN_THE_SIMULATOR_APP_XCODE),
+    ("cli.build.install_rust_https_rustup_rs", cli::BUILD_INSTALL_RUST_HTTPS_RUSTUP_RS),
+    ("cli.build.extra_pack_mb_files_copied", cli::BUILD_EXTRA_PACK_MB_FILES_COPIED),
+    ("cli.build.extra_packs_mb_in_total", cli::BUILD_EXTRA_PACKS_MB_IN_TOTAL),
+    ("cli.build.checking_scenes_and_scripts", cli::BUILD_CHECKING_SCENES_AND_SCRIPTS),
+    ("cli.build.nothing_changed_since_the_last", cli::BUILD_NOTHING_CHANGED_SINCE_THE_LAST),
+    ("cli.build.fast_path_did_not_work", cli::BUILD_FAST_PATH_DID_NOT_WORK),
+    ("cli.build.building_with_gradle", cli::BUILD_BUILDING_WITH_GRADLE),
+    ("cli.build.checking_the_tools_on_this", cli::BUILD_CHECKING_THE_TOOLS_ON_THIS),
+    ("cli.build.compiling_the_game_for_ios", cli::BUILD_COMPILING_THE_GAME_FOR_IOS),
+    ("cli.build.compile_for_ios", cli::BUILD_COMPILE_FOR_IOS),
+    ("cli.build.packaging_the_app_with_the", cli::BUILD_PACKAGING_THE_APP_WITH_THE),
+    ("cli.build.game_files_copied_unchanged_deleted", cli::BUILD_GAME_FILES_COPIED_UNCHANGED_DELETED),
+    ("cli.build.signing_for_the_simulator", cli::BUILD_SIGNING_FOR_THE_SIMULATOR),
+    ("cli.build.sign_for_the_simulator", cli::BUILD_SIGN_FOR_THE_SIMULATOR),
+    ("cli.build.preparing_the_android_project_with", cli::BUILD_PREPARING_THE_ANDROID_PROJECT_WITH),
+    ("cli.build.native_android_files_placed_over", cli::BUILD_NATIVE_ANDROID_FILES_PLACED_OVER),
+    ("cli.build.rust_target_for", cli::BUILD_RUST_TARGET_FOR),
+    ("cli.build.not_installed_2", cli::BUILD_NOT_INSTALLED_2),
+    ("cli.build.building_an_unsigned_aab_for", cli::BUILD_BUILDING_AN_UNSIGNED_AAB_FOR),
+    ("cli.build.building_the_signed_aab_for", cli::BUILD_BUILDING_THE_SIGNED_AAB_FOR),
+    ("cli.build.building_the_apk_gradle", cli::BUILD_BUILDING_THE_APK_GRADLE),
+    ("cli.build.build_the_aab", cli::BUILD_BUILD_THE_AAB),
+    ("cli.build.build_the_apk", cli::BUILD_BUILD_THE_APK),
+    ("cli.build.gradle_finished_without_making_the", cli::BUILD_GRADLE_FINISHED_WITHOUT_MAKING_THE),
+    ("cli.build.unsigned_aab_only_for_local", cli::BUILD_UNSIGNED_AAB_ONLY_FOR_LOCAL),
+    ("cli.build.gradle_finished_without_making_the_2", cli::BUILD_GRADLE_FINISHED_WITHOUT_MAKING_THE_2),
+    ("cli.build.upload_the_aab_in_the", cli::BUILD_UPLOAD_THE_AAB_IN_THE),
+    ("cli.build.android_ndk_not_found_run", cli::BUILD_ANDROID_NDK_NOT_FOUND_RUN),
+    ("cli.build.compiling_the_game_for_android", cli::BUILD_COMPILING_THE_GAME_FOR_ANDROID),
+    ("cli.build.compile_for_android", cli::BUILD_COMPILE_FOR_ANDROID),
+    ("cli.build.updating_the_game_files", cli::BUILD_UPDATING_THE_GAME_FILES),
+    ("cli.build.replacing_what_changed_inside_the", cli::BUILD_REPLACING_WHAT_CHANGED_INSIDE_THE),
+    ("cli.build.no_gradle_game_files_replaced", cli::BUILD_NO_GRADLE_GAME_FILES_REPLACED),
+    ("cli.build.warning_could_not_make_the", cli::BUILD_WARNING_COULD_NOT_MAKE_THE),
+    ("cli.build.build_failed", cli::BUILD_BUILD_FAILED),
+    ("cli.build.forja_signing_keystore_path_outside", cli::BUILD_FORJA_SIGNING_KEYSTORE_PATH_OUTSIDE),
+    ("cli.build.does_not_exist", cli::BUILD_DOES_NOT_EXIST),
+    ("cli.build.no_upload_key_saved", cli::BUILD_NO_UPLOAD_KEY_SAVED),
+    ("cli.build.android_upload_key", cli::BUILD_ANDROID_UPLOAD_KEY),
+    ("cli.build.save_the_key_it_stays", cli::BUILD_SAVE_THE_KEY_IT_STAYS),
+    ("cli.build.key_name_alias", cli::BUILD_KEY_NAME_ALIAS),
+    ("cli.build.not_set", cli::BUILD_NOT_SET),
+    ("cli.build.set_the_alias_on_ci", cli::BUILD_SET_THE_ALIAS_ON_CI),
+    ("cli.build.key_password", cli::BUILD_KEY_PASSWORD),
+    ("cli.build.not_found_in_the_macos", cli::BUILD_NOT_FOUND_IN_THE_MACOS),
+    ("cli.build.save_the_password_in_project", cli::BUILD_SAVE_THE_PASSWORD_IN_PROJECT),
+    ("cli.build.saving_the_password_only_works", cli::BUILD_SAVING_THE_PASSWORD_ONLY_WORKS),
+    ("cli.build.the_password_is_empty_type", cli::BUILD_THE_PASSWORD_IS_EMPTY_TYPE),
+    ("cli.build.the_password_has_a_line", cli::BUILD_THE_PASSWORD_HAS_A_LINE),
+    ("cli.build.the_macos_keychain_did_not", cli::BUILD_THE_MACOS_KEYCHAIN_DID_NOT),
+    ("cli.build.no_details", cli::BUILD_NO_DETAILS),
+    ("cli.build.the_macos_keychain_did_not_2", cli::BUILD_THE_MACOS_KEYCHAIN_DID_NOT_2),
+    ("cli.build.apple_team_id", cli::BUILD_APPLE_TEAM_ID),
+    ("cli.build.copy_it_from_developer_apple", cli::BUILD_COPY_IT_FROM_DEVELOPER_APPLE),
+    ("cli.build.does_not_look_like_a", cli::BUILD_DOES_NOT_LOOK_LIKE_A),
+    ("cli.build.it_has_10_capital_letters", cli::BUILD_IT_HAS_10_CAPITAL_LETTERS),
+    ("cli.build.api_key_p8", cli::BUILD_API_KEY_P8),
+    ("cli.build.download_the_key_in_app", cli::BUILD_DOWNLOAD_THE_KEY_IN_APP),
+    ("cli.build.check_the_path_of_the", cli::BUILD_CHECK_THE_PATH_OF_THE),
+    ("cli.build.is_inside_the_project", cli::BUILD_IS_INSIDE_THE_PROJECT),
+    ("cli.build.move_the_p8_outside_the", cli::BUILD_MOVE_THE_P8_OUTSIDE_THE),
+    ("cli.build.copy_it_from_app_store", cli::BUILD_COPY_IT_FROM_APP_STORE),
+    ("cli.build.does_not_look_like_an", cli::BUILD_DOES_NOT_LOOK_LIKE_AN),
+    ("cli.build.it_is_a_uuid_like", cli::BUILD_IT_IS_A_UUID_LIKE),
+    ("cli.build.it_shows_next_to_the", cli::BUILD_IT_SHOWS_NEXT_TO_THE),
+    ("cli.build.does_not_look_like_a_2", cli::BUILD_DOES_NOT_LOOK_LIKE_A_2),
+    ("cli.build.it_has_10_capital_letters_2", cli::BUILD_IT_HAS_10_CAPITAL_LETTERS_2),
+    ("cli.build.cannot_be_inside_the_project", cli::BUILD_CANNOT_BE_INSIDE_THE_PROJECT),
+    ("cli.build.the_upload_key", cli::BUILD_THE_UPLOAD_KEY),
+    ("cli.build.the_apple_api_key", cli::BUILD_THE_APPLE_API_KEY),
+    ("cli.build.pack_has_google_play_accepts", cli::BUILD_PACK_HAS_GOOGLE_PLAY_ACCEPTS),
+    ("cli.build.the_base_app_has_google", cli::BUILD_THE_BASE_APP_HAS_GOOGLE),
+    ("cli.build.the_base_app_and_install", cli::BUILD_THE_BASE_APP_AND_INSTALL),
+    ("cli.build.fast_follow_and_on_demand", cli::BUILD_FAST_FOLLOW_AND_ON_DEMAND),
+    ("cli.build.extra_packs_google_play_accepts", cli::BUILD_EXTRA_PACKS_GOOGLE_PLAY_ACCEPTS),
+    ("cli.build.merge_folders_into_fewer_packs", cli::BUILD_MERGE_FOLDERS_INTO_FEWER_PACKS),
+    ("cli.build.pack_has_an_invalid_name", cli::BUILD_PACK_HAS_AN_INVALID_NAME),
+    ("cli.build.use_lowercase_letters_digits_and", cli::BUILD_USE_LOWERCASE_LETTERS_DIGITS_AND),
+    ("cli.build.pack_is_repeated", cli::BUILD_PACK_IS_REPEATED),
+    ("cli.build.give_each_pack_a_different", cli::BUILD_GIVE_EACH_PACK_A_DIFFERENT),
+    ("cli.build.pack_has_no_folders", cli::BUILD_PACK_HAS_NO_FOLDERS),
+    ("cli.build.list_the_game_folders_that", cli::BUILD_LIST_THE_GAME_FOLDERS_THAT),
+    ("cli.build.pack_folder_cannot_go_in", cli::BUILD_PACK_FOLDER_CANNOT_GO_IN),
+    ("cli.build.use_a_game_file_folder", cli::BUILD_USE_A_GAME_FILE_FOLDER),
+    ("cli.build.pack_folder_does_not_exist", cli::BUILD_PACK_FOLDER_DOES_NOT_EXIST),
+    ("cli.build.create_the_folder_or_remove", cli::BUILD_CREATE_THE_FOLDER_OR_REMOVE),
+    ("cli.build.folder_is_in_two_packs", cli::BUILD_FOLDER_IS_IN_TWO_PACKS),
+    ("cli.build.put_each_folder_in_only", cli::BUILD_PUT_EACH_FOLDER_IN_ONLY),
+    ("cli.build.not_found_inside_the_project", cli::BUILD_NOT_FOUND_INSIDE_THE_PROJECT),
+    ("cli.build.is_not_a_png", cli::BUILD_IS_NOT_A_PNG),
+    ("cli.build.invalid_color", cli::BUILD_INVALID_COLOR),
+    ("cli.build.use_rrggbb_like_101113", cli::BUILD_USE_RRGGBB_LIKE_101113),
+    ("cli.build.splash_image", cli::BUILD_SPLASH_IMAGE),
+    ("cli.build.put_a_png_in_the", cli::BUILD_PUT_A_PNG_IN_THE),
+    ("cli.build.invalid_language", cli::BUILD_INVALID_LANGUAGE),
+    ("cli.build.use_the_language_code_like", cli::BUILD_USE_THE_LANGUAGE_CODE_LIKE),
+    ("cli.build.name_in_is_empty_or", cli::BUILD_NAME_IN_IS_EMPTY_OR),
+    ("cli.build.use_a_short_name_google", cli::BUILD_USE_A_SHORT_NAME_GOOGLE),
+    ("cli.build.min_sdk_is_outside_26", cli::BUILD_MIN_SDK_IS_OUTSIDE_26),
+    ("cli.build.use_26_android_8_or", cli::BUILD_USE_26_ANDROID_8_OR),
+    ("cli.build.target_sdk_is_outside_34", cli::BUILD_TARGET_SDK_IS_OUTSIDE_34),
+    ("cli.build.use_36_google_play_asks", cli::BUILD_USE_36_GOOGLE_PLAY_ASKS),
+    ("cli.build.no_architecture_in_abis", cli::BUILD_NO_ARCHITECTURE_IN_ABIS),
+    ("cli.build.use_at_least_arm64_v8a", cli::BUILD_USE_AT_LEAST_ARM64_V8A),
+    ("cli.build.repeated_architecture_in_abis", cli::BUILD_REPEATED_ARCHITECTURE_IN_ABIS),
+    ("cli.build.list_each_one_only_once", cli::BUILD_LIST_EACH_ONE_ONLY_ONCE),
+    ("cli.build.invalid_permission", cli::BUILD_INVALID_PERMISSION),
+    ("cli.build.use_the_short_name_like", cli::BUILD_USE_THE_SHORT_NAME_LIKE),
+    ("cli.build.invalid_feature", cli::BUILD_INVALID_FEATURE),
+    ("cli.build.use_the_android_name_like", cli::BUILD_USE_THE_ANDROID_NAME_LIKE),
+    ("cli.build.invalid_meta_data", cli::BUILD_INVALID_META_DATA),
+    ("cli.build.use_letters_digits_and_dots", cli::BUILD_USE_LETTERS_DIGITS_AND_DOTS),
+    ("cli.build.deep_link_with_invalid_scheme", cli::BUILD_DEEP_LINK_WITH_INVALID_SCHEME),
+    ("cli.build.use_https_or_your_own", cli::BUILD_USE_HTTPS_OR_YOUR_OWN),
+    ("cli.build.auto_verify_only_works_for", cli::BUILD_AUTO_VERIFY_ONLY_WORKS_FOR),
+    ("cli.build.use_scheme_https_and_a", cli::BUILD_USE_SCHEME_HTTPS_AND_A),
+    ("cli.build.invalid_library", cli::BUILD_INVALID_LIBRARY),
+    ("cli.build.use_group_name_version_like", cli::BUILD_USE_GROUP_NAME_VERSION_LIKE),
+    ("cli.build.invalid_min_ios", cli::BUILD_INVALID_MIN_IOS),
+    ("cli.build.use_15_0_or_higher", cli::BUILD_USE_15_0_OR_HIGHER),
+    ("cli.build.no_device_in_devices", cli::BUILD_NO_DEVICE_IN_DEVICES),
+    ("cli.build.use_iphone_ipad_or_both", cli::BUILD_USE_IPHONE_IPAD_OR_BOTH),
+    ("cli.build.unknown_permission_in_usage", cli::BUILD_UNKNOWN_PERMISSION_IN_USAGE),
+    ("cli.build.use_one_of_these", cli::BUILD_USE_ONE_OF_THESE),
+    ("cli.build.reason_for_is_too_short", cli::BUILD_REASON_FOR_IS_TOO_SHORT),
+    ("cli.build.tell_the_player_why_the", cli::BUILD_TELL_THE_PLAYER_WHY_THE),
+    ("cli.build.invalid_scheme", cli::BUILD_INVALID_SCHEME),
+    ("cli.build.use_lowercase_letters_digits_or", cli::BUILD_USE_LOWERCASE_LETTERS_DIGITS_OR),
+    ("cli.build.unknown_background_mode", cli::BUILD_UNKNOWN_BACKGROUND_MODE),
+    ("cli.build.info_plist_cannot_change", cli::BUILD_INFO_PLIST_CANNOT_CHANGE),
+    ("cli.build.this_key_comes_from_another", cli::BUILD_THIS_KEY_COMES_FROM_ANOTHER),
+    ("cli.build.invalid_key_in_info_plist", cli::BUILD_INVALID_KEY_IN_INFO_PLIST),
+    ("cli.build.use_the_info_plist_key", cli::BUILD_USE_THE_INFO_PLIST_KEY),
+    ("cli.build.is_null", cli::BUILD_IS_NULL),
+    ("cli.build.info_plist_has_no_null", cli::BUILD_INFO_PLIST_HAS_NO_NULL),
 ];
 
 
