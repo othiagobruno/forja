@@ -1,4 +1,4 @@
-# Performance measurements (docs/TEMPO_REAL.md §2)
+# Performance measurements (docs/REAL_TIME.md §2)
 
 Owner: Thaís (QA). "Before" table from 16/12/2026, on main `c247dc5` plus the `bench` suite. "After" table and
 the Unity comparison are also from 16/12/2026, further down.
@@ -11,7 +11,7 @@ FORJA_EDITOR_SUITE=bench FORJA_EDITOR_TEST=/tmp/saida target/debug/forja_editor 
 # Runtime with no window, stress scene
 target/debug/forja bench            # 1500 objects, 600 bodies, 300 scripts, 600 frames
 # Scale test (80 models, 900 textures, 250 sounds), release; --editor also measures in the window
-scripts/bench-midia.sh
+scripts/bench-media.sh
 # APK: twice in a row on the same copy (the 2nd is the incremental one)
 target/debug/forja -p <copy> build android
 ```
@@ -110,7 +110,7 @@ driven by files), 5 times each, median.
   nothing changed and skips almost everything).
 
 ## Idle editor after `6bc4b0c` (16/12/2026, evening)
-`scripts/leve.sh` (dev profile), 6 rounds, one window at a time (without `make dev` open):
+`scripts/lightweight.sh` (dev profile), 6 rounds, one window at a time (without `make dev` open):
 
 | Round | Mean CPU (worst 2 s sample) | Memory |
 |---|---|---|
@@ -126,7 +126,7 @@ driven by files), 5 times each, median.
 - **CPU:** median ~1%, within the 2% target. Isolated spikes of 10–21% in a 2 s sample remain, in 3 of 6
   rounds: something still wakes up now and then (maybe the disk check every 2 s, or the end of an animation).
 - **Memory on two levels:** ~300 MB in 4 rounds and ~440 MB in 2, with nothing changed between them. This explains the
-  297 × 432 MB gap in LEVE.md. The target is < 250 MB; the owner is André.
+  297 × 432 MB gap in LIGHTWEIGHT.md. The target is < 250 MB; the owner is André.
 - `forja run` 600 frames: peak of 107–111 MB (target < 150 MB).
 
 Unity files: `bench2/unity/` (results.jsonl, logs for creation, opening, round and build; the C# scripts used).
@@ -156,7 +156,7 @@ at normal priority. Unity: numbers from 16/12 (section above), not measured agai
 | Save script → effect, game running | 51 ms | 62 ms | 1.9 s |
 | AI change → editor / running game | 5 / 5 ms | 3.4 / 2.9 ms | — |
 | Swap image → updated | 62 ms | 56 ms | — |
-| Idle editor, CPU (`make leve`, 20 s) | 204% | **0.1%** (footprint 296 MB) | 1.9% |
+| Idle editor, CPU (`make lightweight`, 20 s) | 204% | **0.1%** (footprint 296 MB) | 1.9% |
 | Editor with 1500 objects, mean / p95 frame | 6.9 / 8.3 ms | 7.1 / 9.2 ms (144 Hz) | — |
 | Game with 1500 objects in the editor, mean / p95 | 7.1 / 9.8 ms | 6.9 / 7.4 ms (144 Hz) | 3.3 / 3.6 ms |
 | `forja bench` with no window, mean / p95 (3 rounds) | 5.5 / 6.3 ms | **2.3 / 3.3 ms** (scripts 0.5, physics 0.75) | — |
@@ -166,10 +166,10 @@ at normal priority. Unity: numbers from 16/12 (section above), not measured agai
 
 Notes:
 - The idle editor CPU measured by the selftest `bench` suite (135%) does not count: the suite runs one step per
-  frame and keeps the editor awake. The right measurement is `make leve` (editor alone, 20 s idle).
+  frame and keeps the editor awake. The right measurement is `make lightweight` (editor alone, 20 s idle).
 - The APK was only built, in a copy in /tmp; nothing was installed or opened on a phone or emulator.
 - After this table (17/12, Mateus): APK again with no change **0.03 s**, after changing a script **0.6 s**
-  and after swapping an image **0.6 s**, without Gradle. Measured 3 times each; see PIPELINE_BUILD.md §11c.
+  and after swapping an image **0.6 s**, without Gradle. Measured 3 times each; see BUILD_PIPELINE.md §11c.
 - Files: `/tmp/forja-bench-0046/manifest.json` and `log.txt`; APK logs in `/tmp/apk-*.log`.
 
 ## Scripts and physics with 1500 objects (17/12/2026, Dev Senior)
@@ -214,7 +214,7 @@ Tweaks behind a switch, off by default until a measurement proves the gain (`cra
 | `FORJA_X_RETIDO=1` | Every object with a mesh gets `NoCpuCulling`: visibility is only rechecked when it changes (Bevy 0.20 keeps it in a table, in the main world and in the render queue), and camera culling is left to the GPU. |
 | `FORJA_X_SEM_INDIRETO=1` | Cameras with `NoIndirectDrawing`: batches built on the CPU, without the compute pass on the GPU. Compares the cost of `r_preparar`. |
 
-`scripts/bench-chaves.sh` runs the `bench` suite only on the stress scene (`FORJA_BENCH_SO_QUADROS=1`), in debug and in
+`scripts/bench-keys.sh` runs the `bench` suite only on the stress scene (`FORJA_BENCH_SO_QUADROS=1`), in debug and in
 release, with each switch (base, retido, sem_indireto, both), 3 interleaved rounds, and writes `tabela.md` and
 `tabela.json` to the output folder. `--so-build` compiles before the window; `--sem-build` only measures (~6 min); `--tabela DIR`
 rebuilds the table. It needs the editor window free in front and nobody compiling.
@@ -282,8 +282,8 @@ is counted:
 - `media`: 1000 pieces, 40 models, 300 textures, 84 sounds
 - `cheia`: 3000 pieces, 80 models, 500 textures, 139 sounds
 
-To redo it after each finished front, in release: `scripts/bench-midia.sh` (no window) or
-`scripts/bench-midia.sh --editor` (also opens the editor window, `escala` suite). The table goes to `<folder>/tabela.md`.
+To redo it after each finished front, in release: `scripts/bench-media.sh` (no window) or
+`scripts/bench-media.sh --editor` (also opens the editor window, `escala` suite). The table goes to `<folder>/tabela.md`.
 Memory = "peak memory footprint" from macOS `/usr/bin/time -l`, which includes what the graphics card uses.
 
 Mac (M5 Max, 48 GB), release, main `ca84fc9` plus this change, median of 3 rounds of 300 frames. At the time, the Mac
@@ -291,7 +291,7 @@ had a load of 47 to 60 with other agents' builds; the editor p95 carries that no
 
 No window, with the graphics card on (photo on the last frame). Correction from 17/12: `run` only draws near the
 photos, so the load and memory below are valid, but the p50/p95 frame in this table is almost entirely without drawing. Drawing
-every frame (`"until": "false"`, as `scripts/bench-midia.sh` does now), with the Mac at load 12: base 3.1 / 4.5 ms,
+every frame (`"until": "false"`, as `scripts/bench-media.sh` does now), with the Mac at load 12: base 3.1 / 4.5 ms,
 pequena 3.5 / 4.9 ms, media 4.2 / 5.4 ms, cheia 5.2 / 7.5 ms (p50 / p95):
 
 | Scene | Load | Frame p50 | Frame p95 | Memory |
@@ -324,8 +324,8 @@ Targets (confirmed by Rodrigo, 17/12):
 | Frame p95 in the editor | < 16.7 ms | ✓ 2.2 to 3.4 ms with the Mac free (load 4, 17/12 14:25; game on cheia: mean 2.5, p95 3.4 ms); at load 50 it had given 19.5 to 22.9 ms |
 | Memory | above the base; the fixed number comes after piece 17 (compressed textures) | pequena +197 MB, media +597 MB, cheia +1050 MB |
 
-**Why the base gives 585 MB here and about 110 MB in `make leve`:** they are different measurements, not a regression.
-`make leve` runs `forja run` without a photo, so the game does not turn on the graphics card, and it reads the "maximum resident set size".
+**Why the base gives 585 MB here and about 110 MB in `make lightweight`:** they are different measurements, not a regression.
+`make lightweight` runs `forja run` without a photo, so the game does not turn on the graphics card, and it reads the "maximum resident set size".
 This test takes a photo on the last frame, which turns on the graphics card, and reads the "peak memory footprint", which adds
 graphics card memory. The same `forja_player`, on the same basic scene, in release (17/12, 3 identical rounds):
 
@@ -351,7 +351,7 @@ small .glb files to copy), switching scenes from a script with all of this loade
 ## ASTC compressed textures (piece 17, 17/12/2026, Mateus)
 
 The Android build writes material textures as ASTC 4x4 (KTX2, `android.compress_textures`, on by default). To
-measure on the Mac, `FORJA_TEXTURAS=astc scripts/bench-midia.sh` makes the scale test project match the app's. It is the
+measure on the Mac, `FORJA_TEXTURAS=astc scripts/bench-media.sh` makes the scale test project match the app's. It is the
 same `forja_player` in release, with 3 rounds of 300 frames, and memory is the "peak memory footprint":
 
 | Scene | PNG memory (MB) | ASTC memory (MB) | Above the base, PNG → ASTC | Load PNG → ASTC (ms) |
@@ -391,7 +391,7 @@ systems run; "post" is Bevy's layout.
 
 The same scale test gained the `percurso` scene: a 1200 × 56 m strip with 3600 pieces (half models, half
 textured boxes). Textures, models and sounds are laid out in order along it, and each stretch uses its own. The camera travels
-end to end in 30 s of game (1800 frames), always drawing. `scripts/bench-midia.sh` measures, per round:
+end to end in 30 s of game (1800 frames), always drawing. `scripts/bench-media.sh` measures, per round:
 
 - mean FPS and p95 frame;
 - largest frame and the second it falls on (`timing.per_second`, enabled by `FORJA_SERIE=1`);
@@ -488,7 +488,7 @@ same round. Busy Mac (load ~16, with 2 compilations in the queue the whole time)
 - Not measured: phone, the editor window and a free Mac.
 
 ## 30 animated characters in `forja run` (piece 31, 17/12/2026, Heitor)
-Main at `fd1b282`, release build, `scripts/bench-animacao.sh` (`testes/animacao`, drawing every frame at 1920x1080,
+Main at `fd1b282`, release build, `scripts/bench-animation.sh` (`testes/animacao`, drawing every frame at 1920x1080,
 no window and no vsync, 600 frames, with shadow). 30 figures with a 16-bone skeleton and skin (2 different
 bodies, animations from another file retargeted to the body). 18 walk in circles moved by the script, 12 stand still,
 and all switch animation sets every 2.5 s (0.2 s blend). 5 interleaved rounds, median. Busy Mac
@@ -507,9 +507,9 @@ and all switch animation sets every 2.5 s (0.2 s blend). 5 interleaved rounds, m
   for the GPU. A round with `FORJA_PERF=1` shows post +0.24 ms, the fixed step +0.37 ms and render prep
   +0.1 ms. That mode is heavier than normal, so the numbers only work as proportions.
 - **IK on the 60 feet:** +0.04 ms (a ray down to the ground at each foot).
-- **How to repeat:** `scripts/bench-animacao.sh` compiles through the queue. `--sem-build` only measures. `BIN=` measures a copy of the
+- **How to repeat:** `scripts/bench-animation.sh` compiles through the queue. `--sem-build` only measures. `BIN=` measures a copy of the
   binary, so another compilation does not swap the file mid-measurement.
-- **Not measured:** phone, the editor window and a free Mac. The "in the editor" target (RECURSOS_JOGO.md) is left for
+- **Not measured:** phone, the editor window and a free Mac. The "in the editor" target (GAME_FEATURES.md) is left for
   Thaís's test (34).
 
 ## Project shader with shadow and image, physical sky (phase 2 items 28 and 29, 17/12/2026, Júlio)
@@ -525,7 +525,7 @@ How to repeat: `python3 testes/shader/medir_release.py 5` (build `forja_player` 
 | `testes/luz` `main`: gradient sky | 7.32 to 9.48 ms | 7.95 ms | 9.90 ms |
 | `testes/luz` `atmosfera`: physical sky | 7.82 to 8.85 ms | 8.23 ms | 9.58 ms |
 
-Within the noise in both cases. Details in docs/EFEITOS.md (items 28 and 29).
+Within the noise in both cases. Details in docs/EFFECTS.md (items 28 and 29).
 
 
 ## Baked lighting (piece 30, 17/12/2026, André)
@@ -608,9 +608,9 @@ Not measured: phone. The photos from the suite and from `run` came out black or 
 Agents do not yet avoid each other.
 
 ## `forja run` memory: 16/12 vs 17/12 (Thaís)
-Rodrigo's request: Yasmin's `make leve` gave 112 MB for `forja run` (16/12: 101 MB). Comparison of 581d500 (the 16/12 measurement) with 2ea4c14
+Rodrigo's request: Yasmin's `make lightweight` gave 112 MB for `forja run` (16/12: 101 MB). Comparison of 581d500 (the 16/12 measurement) with 2ea4c14
 (main on 17/12), on clean copies (`git archive`), with the same project (the 16/12 `projects/ilha`), interleaved rounds and the Mac at load
-10 to 14. RSS = peak RSS from `/usr/bin/time -l`, the `make leve` number. Footprint = peak memory footprint of `forja_player` itself, which
+10 to 14. RSS = peak RSS from `/usr/bin/time -l`, the `make lightweight` number. Footprint = peak memory footprint of `forja_player` itself, which
 runs wrapped in `/usr/bin/time -l`.
 
 | Profile | RSS 581d500 | RSS 2ea4c14 | Player footprint 581d500 | Player footprint 2ea4c14 | Code (player `__TEXT`) |
@@ -624,5 +624,5 @@ runs wrapped in `/usr/bin/time -l`.
 - The player's dirty memory halved (Malloc Small 31 → 16 MB, Malloc Large 6 → 0). Graphics are not included: run without photos uses no
   graphics card memory.
 - Today's `testes/basico` project gives the same as the 16/12 ilha (106.9 MB in debug).
-- Since then `scripts/leve.sh` shows both lines: RSS (target < 150 MB) and the game's peak footprint (must not rise above the base above).
+- Since then `scripts/lightweight.sh` shows both lines: RSS (target < 150 MB) and the game's peak footprint (must not rise above the base above).
   First release round with the new line: RSS 87 MB, footprint 23.3 MB.

@@ -1,6 +1,9 @@
 # Rename map: Portuguese file and folder names to English
 
-Version 1, 2026-12-18. Owner: Lara (Product). Status: **proposal, waiting for Rodrigo's approval. Nobody renames before that.**
+Version 1, 2026-12-18. Owner: Lara (Product). Status: **approved by Rodrigo (2026-12-18)**, with 3 decisions: `BRASA_2.md` → `EDITOR_THEME.md`; `crates/forja_import` →
+Caio; `make leve` → `make lightweight`. Rodrigo's part is done (docs, scripts, Makefile; also `docs/guias/README.md` →
+`docs/guides/README.md` and `docs/img/efeitos/camera.jpg` → `docs/img/effects/camera.jpg`, added after this map). The other
+owners can start, each on their own paths.
 User rule (2026-12-18): file and folder names are in English too, like docs, MCP, skills and CLI (`AGENTS.md`).
 
 ## 0. Rules
@@ -14,8 +17,7 @@ User rule (2026-12-18): file and folder names are in English too, like docs, MCP
 - Done = no Portuguese file or folder name in the repo, links and scripts working, `check.sh` OK in a clean copy.
 - Size: 425 tracked paths change. 44 folders (§3), 271 files with a new name (§4); the other 154 only move with their folder.
 
-**Kept on purpose:** `forja` and `forja_*` (brand); `BRASA_2.md` (Brasa is the proper name of the editor theme, like a product
-name; Rodrigo decides if it becomes `EDITOR_THEME_2.md`); `pt.json`, `en.json`, `dicas_pt` → `tips_pt` keeps the language code.
+**Kept on purpose:** `forja` and `forja_*` (brand); `pt.json`, `en.json`, `dicas_pt` → `tips_pt` keeps the language code.
 
 ## 1. Short glossary used
 

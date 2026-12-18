@@ -235,7 +235,7 @@ const MAT_THUMBS: [(&str, &[u8]); 21] = mat_thumbs!("gold", "silver", "iron", "c
 /// Campos do mesh que um material preenche; "Nenhum" tira todos (voltam ao padrao) e a etiqueta.
 const MAT_FIELDS: [&str; 6] = ["material", "texture", "texture_tile", "metallic", "roughness", "emissive"];
 
-/// Forma 3D: galeria "Material" acima dos campos (MATERIAIS.md C4). Escolher copia o preset e a textura para o
+/// Forma 3D: galeria "Material" acima dos campos (MATERIALS.md C4). Escolher copia o preset e a textura para o
 /// projeto so se faltarem (material_lib::install) e junta os valores no mesh num passo so de desfazer.
 fn mesh(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     let Some(m) = v.as_object_mut() else { return false };
@@ -603,7 +603,7 @@ fn map_size(ui: &mut Ui, v: &Map<String, Value>) {
 }
 /// Texto do catalogo pela chave inteira, com o texto de reserva enquanto a chave nao existe.
 fn txt<'a>(key: &str, pt: &'a str, en: &'a str) -> &'a str { NAMES.get(key).map_or(if crate::ds::textos::idioma() == 1 { en } else { pt }, |t| t.get()) }
-/// Estilo de um item de tela (docs/KIT_TELAS.md): os do projeto (styles/) primeiro, depois os da biblioteca, com o
+/// Estilo de um item de tela (docs/SCREEN_KIT.md): os do projeto (styles/) primeiro, depois os da biblioteca, com o
 /// nome na tela do proprio arquivo. Escolher um da biblioteca copia o arquivo (e a imagem e os temas que ele usa)
 /// para styles/ do projeto, so o que falta; a copia do projeto nunca e trocada.
 fn style_pick(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, f: &Files) -> bool {

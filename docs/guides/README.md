@@ -5,9 +5,9 @@ checks each item in the "Prepare your computer" list and in the Services panel, 
 
 | Guide | What for | When |
 |---|---|---|
-| [Turn on USB debugging on Android](android-depuracao-usb.md) | "See on phone" and installing over the cable | later |
-| [Android upload key](android-chave-de-envio.md) | build the package (AAB) for Google Play | works now; uploading to Play is for later |
-| [Apple account and iPhone signing](apple-conta-e-assinatura.md) | run on a real iPhone and send to TestFlight | later |
+| [Turn on USB debugging on Android](android-usb-debugging.md) | "See on phone" and installing over the cable | later |
+| [Android upload key](android-upload-key.md) | build the package (AAB) for Google Play | works now; uploading to Play is for later |
+| [Apple account and iPhone signing](apple-account-and-signing.md) | run on a real iPhone and send to TestFlight | later |
 
 > **For now (decision of 16/12/2026), no real phone.** The platform comes first: everything runs on the
 > Android emulator, on the iPhone simulator and in `forja run`. You don't
@@ -16,7 +16,7 @@ checks each item in the "Prepare your computer" list and in the Services panel, 
 > **New (17/12/2026):** Test mode, in the Build app panel, opens the game on the Android emulator and shows
 > each change right away. The emulator comes with Android Studio; you don't need a real phone.
 
-Next (stages 1 to 4 of `docs/SERVICOS_MOBILE.md`): Firebase, AdMob and consent, purchase products
+Next (stages 1 to 4 of `docs/MOBILE_SERVICES.md`): Firebase, AdMob and consent, purchase products
 in the stores, Apple notification key (APNs), sign in with Google and Apple.
 
 Golden rule: **passwords, keys and key files never go in the game folder** (it goes to

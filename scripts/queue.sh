@@ -3,8 +3,8 @@
 # (pedido do usuario, 17/12/2026: "devemos rodar apenas 2 build por vez, nunca consumir tudo dos recursos do Mac").
 # Cada compilacao ja usa no maximo 6 dos 18 nucleos (.cargo/config.toml), entao 2 juntas deixam 6 livres.
 #
-#   scripts/fila.sh cargo test -p forja_core      espera uma vaga, roda e solta a vaga ao terminar (ou ao cair)
-#   scripts/fila.sh --ver                         mostra quem esta com as vagas
+#   scripts/queue.sh cargo test -p forja_core      espera uma vaga, roda e solta a vaga ao terminar (ou ao cair)
+#   scripts/queue.sh --ver                         mostra quem esta com as vagas
 #
 # Toda compilacao passa por aqui: cargo build/check/test/clippy/run, cargo ndk, gradle. O check.sh, o dev.sh
 # e os scripts de medida ja usam. Dentro de uma vaga (FORJA_FILA_VAGA definida) roda direto, sem esperar de
@@ -28,7 +28,7 @@ ver() {
 }
 
 [ "$1" = "--ver" ] && { ver; exit 0; }
-[ $# -gt 0 ] || { echo "uso: scripts/fila.sh comando... | scripts/fila.sh --ver" >&2; exit 2; }
+[ $# -gt 0 ] || { echo "uso: scripts/queue.sh comando... | scripts/queue.sh --ver" >&2; exit 2; }
 [ -n "$FORJA_FILA_VAGA" ] && exec "$@"
 
 quem="$(basename "$PWD"): $*"

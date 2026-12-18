@@ -1,5 +1,5 @@
 //! `forja ci github|codemagic`: poe no projeto do jogo o pipeline que gera o app fora deste
-//! computador (docs/PIPELINE_BUILD.md). So escreve o arquivo: nao cria segredo, nao envia nada e nao
+//! computador (docs/BUILD_PIPELINE.md). So escreve o arquivo: nao cria segredo, nao envia nada e nao
 //! publica em loja. O projeto do jogo precisa ser a raiz do repositorio git.
 use serde_json::{Value, json};
 use std::path::Path;

@@ -1,4 +1,4 @@
-//! Materiais prontos (docs/MATERIAIS.md, Parte C). Regra do AGENTS.md: biblioteca e DADO, nao codigo.
+//! Materiais prontos (docs/MATERIALS.md, Parte C). Regra do AGENTS.md: biblioteca e DADO, nao codigo.
 //!
 //! Um material pronto e um arquivo `materials/<nome>.material.json` do projeto, com o nome na tela por idioma e
 //! um `MaterialSpec` (o mesmo formato do componente `materials` e do set_material). A biblioteca

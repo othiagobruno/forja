@@ -3,9 +3,9 @@
 # chave de teste do runtime (crates/forja_runtime/src/perf.rs, `switches`) e monta a tabela sozinho.
 #
 # Uso (na raiz do projeto, com a janela do editor livre na frente e ninguem compilando):
-#   scripts/bench-chaves.sh --so-build     # antes da janela: compila debug e release do editor
-#   scripts/bench-chaves.sh --sem-build    # na janela: so mede (2 perfis x 4 chaves x 3 rodadas, ~6 min)
-#   scripts/bench-chaves.sh --tabela DIR   # remonta a tabela de uma pasta ja medida
+#   scripts/bench-keys.sh --so-build     # antes da janela: compila debug e release do editor
+#   scripts/bench-keys.sh --sem-build    # na janela: so mede (2 perfis x 4 chaves x 3 rodadas, ~6 min)
+#   scripts/bench-keys.sh --tabela DIR   # remonta a tabela de uma pasta ja medida
 # Variaveis: RODADAS (3), PERFIS ("debug release"), CHAVES ("base retido sem_indireto ambos"),
 #            PROJETO (testes/basico), SAIDA (/tmp/forja-chaves-<hora>).
 # Rodadas intercaladas (rodada 1 de tudo, depois a 2...), para a carga do Mac pesar igual em todos.
@@ -67,7 +67,7 @@ if [ "$modo" = "--tabela" ]; then tabela "${2:?pasta}"; exit 0; fi
 
 if [ "$modo" != "--sem-build" ]; then
     for p in $PERFIS; do
-        if [ "$p" = release ]; then nice -n 10 sh scripts/fila.sh cargo build --release -p forja_editor; else nice -n 10 sh scripts/fila.sh cargo build -p forja_editor; fi
+        if [ "$p" = release ]; then nice -n 10 sh scripts/queue.sh cargo build --release -p forja_editor; else nice -n 10 sh scripts/queue.sh cargo build -p forja_editor; fi
     done
     [ "$modo" = "--so-build" ] && exit 0
 fi

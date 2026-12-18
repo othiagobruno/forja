@@ -1,5 +1,5 @@
 //! Texturas comprimidas no build do Android (peca 17). As imagens usadas como textura de material (campo `texture`
-//! nas cenas e em materials/) viram ASTC 4x4 em KTX2 pelo astcenc (scripts/ferramentas/astcenc.sh baixa a versao
+//! nas cenas e em materials/) viram ASTC 4x4 em KTX2 pelo astcenc (scripts/tools/astcenc.sh baixa a versao
 //! fixa, com checksum, em tools/astcenc/). No app, cada uma fica no caminho do PNG com um `.meta` ao lado
 //! (forja_core::texture): cenas, materiais e scripts nao mudam. Sprites, mapas de blocos, telas e terreno ficam PNG
 //! (pixel art e o relevo, que o processador le, nao aguentam a perda do ASTC).
@@ -49,10 +49,10 @@ pub fn referenced(root: &Path) -> BTreeSet<String> {
     out
 }
 
-/// Caminho do astcenc; baixa na primeira vez (scripts/ferramentas/astcenc.sh: versao fixa, SHA-256 conferido).
+/// Caminho do astcenc; baixa na primeira vez (scripts/tools/astcenc.sh: versao fixa, SHA-256 conferido).
 fn astcenc() -> Result<PathBuf, String> {
     let engine = crate::mobile::engine_dir();
-    let o = Command::new("sh").arg(engine.join("scripts/ferramentas/astcenc.sh")).current_dir(&engine).output().map_err(|e| format!("astcenc: {e}"))?;
+    let o = Command::new("sh").arg(engine.join("scripts/tools/astcenc.sh")).current_dir(&engine).output().map_err(|e| format!("astcenc: {e}"))?;
     if !o.status.success() { return Err(format!("astcenc: {}", String::from_utf8_lossy(&o.stderr).trim())); }
     let p = PathBuf::from(String::from_utf8_lossy(&o.stdout).trim());
     if p.is_file() { Ok(p) } else { Err(format!("astcenc: program not found in {}", p.display())) }

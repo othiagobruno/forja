@@ -1,7 +1,7 @@
 //! Tela inicial (Brasa 2.0, UX_FLUXOS §2). O editor sempre abre aqui (pedido do usuario).
 //! Marca com luz azul e bancada pontilhada, tres cartoes de acao (Novo jogo, Abrir projeto, Conectar IA),
 //! recentes com o icone de cada jogo, e o dialogo "Novo jogo" com nome e id do pacote.
-//! Tudo parado: nada anima nem pede redesenho (docs/LEVE.md).
+//! Tudo parado: nada anima nem pede redesenho (docs/LIGHTWEIGHT.md).
 use super::console::tint;
 use crate::{app::{pick, plain}, doc::*, ds::{dialogo::{Dialog, Note, field, footer}, fields::{TextField, section}, fonts::{icons_family, semibold}, paint, textos::{app as marca, comum, erro, inicio as tx, plural, preencher, proj, tempo}, tokens::{color as c, radius, size, text}, widgets::{Button, Variant, kbd}}};
 use bevy_egui::egui::{self, Align2, Color32, CornerRadius, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Vec2, pos2, vec2};

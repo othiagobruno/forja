@@ -343,7 +343,7 @@ fn styles(root: &Path, scene: &Scene) -> Vec<Issue> {
     let mut add = |level, code, object: &str, message: String, fix: &str| out.push(Issue { level, code, object: object.into(), message, fix: fix.into() });
     if used.is_empty() { return out; }
     let (book, bad) = crate::style::Book::load(root);
-    for e in bad { add("error", "style_file", "", e, "fix the file in styles/ (format in docs/KIT_TELAS.md)"); }
+    for e in bad { add("error", "style_file", "", e, "fix the file in styles/ (format in docs/SCREEN_KIT.md)"); }
     let mut seen = HashSet::new();
     for (id, comp, name) in &used {
         let Some((key, s)) = book.find(name) else {

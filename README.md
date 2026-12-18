@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/icone.png" width="128" alt="Forja icon">
+  <img src="docs/img/icon.png" width="128" alt="Forja icon">
 </p>
 
 <h1 align="center">Forja</h1>
@@ -23,7 +23,7 @@
 
 ---
 
-![Forja editor: test scene, hierarchy and inspector](docs/img/cena.png)
+![Forja editor: test scene, hierarchy and inspector](docs/img/scene.png)
 
 ## Why Forja
 
@@ -68,22 +68,22 @@ Unity 6000.6.3f1 measured on 16/12/2026, default options, new project.
    returns the APK that already exists. When a scene, script, image or sound changed, it swaps only those files inside the
    APK and signs it again, without Gradle. Swapping an image also takes 0.6 s. Icon, version and permissions
    still go through Gradle, with the daemon already open (1.1 to 1.8 s). The store AAB only benefits from the
-   "no changes" case. Details in [docs/PIPELINE_BUILD.md](docs/PIPELINE_BUILD.md) §11c.
+   "no changes" case. Details in [docs/BUILD_PIPELINE.md](docs/BUILD_PIPELINE.md) §11c.
 
 **Large project** (scene with 10,000 objects, 61 scenes, 200 scripts): scripts cost 0.44 ms per frame
 with 20,000 objects, checking the whole project takes 0.14 s and changing 1 object through the AI ~30 ms. The cost
-depends on what changed, not on the size of the project ([docs/LEVE.md](docs/LEVE.md)).
+depends on what changed, not on the size of the project ([docs/LIGHTWEIGHT.md](docs/LIGHTWEIGHT.md)).
 Conditions, notes and full numbers in [docs/BENCH.md](docs/BENCH.md).
 
 ## Screens
 
 | Start screen: new game, open, connect AI and recent | Game playing inside a phone screen |
 |---|---|
-| ![Forja start screen](docs/img/inicio.png) | ![Game tab with the test scene playing](docs/img/jogando.png) |
+| ![Forja start screen](docs/img/start.png) | ![Game tab with the test scene playing](docs/img/playing.png) |
 
 | Code with highlighting, autocomplete and errors on the line | AI panel: what it changed, with View and Undo |
 |---|---|
-| ![Code editor](docs/img/codigo.png) | ![AI panel](docs/img/ia.png) |
+| ![Code editor](docs/img/code.png) | ![AI panel](docs/img/ai.png) |
 
 | Build app: test APK, store AAB, iPhone app and See on phone |
 |---|
@@ -99,15 +99,15 @@ The example games are kept outside this repository, in `forja-exemplos` (Forja d
 ## Scene effects
 
 Light with time of day, sky and fog, ready-made visual styles, particles and a cinema camera. Each effect has
-a measured cost and low, medium (phone) and high (computer) quality. Details in [docs/EFEITOS.md](docs/EFEITOS.md).
+a measured cost and low, medium (phone) and high (computer) quality. Details in [docs/EFFECTS.md](docs/EFFECTS.md).
 
 | Day | Sunset | Night | Retro |
 |---|---|---|---|
-| ![Day style](docs/img/efeitos/dia_alta.jpg) | ![Sunset style](docs/img/efeitos/por_do_sol_alta.jpg) | ![Night style](docs/img/efeitos/noite_alta.jpg) | ![Retro style](docs/img/efeitos/retro_alta.jpg) |
+| ![Day style](docs/img/effects/day_high.jpg) | ![Sunset style](docs/img/effects/sunset_high.jpg) | ![Night style](docs/img/effects/night_high.jpg) | ![Retro style](docs/img/effects/retro_high.jpg) |
 
 | Particles: fire, sparks, smoke, explosion and rain | Camera: fade in from black, follow, shake, zoom and camera switch |
 |---|---|
-| ![Particles](docs/img/efeitos/particulas.jpg) | ![Camera in 9 frames](docs/img/efeitos/camera.jpg) |
+| ![Particles](docs/img/effects/particles.jpg) | ![Camera in 9 frames](docs/img/effects/camera.jpg) |
 
 ## What it has so far
 
@@ -127,7 +127,7 @@ a measured cost and low, medium (phone) and high (computer) quality. Details in 
 
 In progress: test mode on the emulator with live changes (See on phone), cinematic videos
 made by the AI (camera shots, cars that follow a planned route), effect inspectors in the editor and
-mobile services: Firebase, AdMob, purchases and login ([`docs/SERVICOS_MOBILE.md`](docs/SERVICOS_MOBILE.md)).
+mobile services: Firebase, AdMob, purchases and login ([`docs/MOBILE_SERVICES.md`](docs/MOBILE_SERVICES.md)).
 
 ## Getting started
 
@@ -140,7 +140,7 @@ mobile services: Firebase, AdMob, purchases and login ([`docs/SERVICOS_MOBILE.md
 - For iPhone: Xcode.
 - `forja doctor` tells you what is missing on your computer and how to fix it.
 - Accounts, keys and stores (Apple, Google Play, phone on a cable): step by step in
-  [`docs/guias/`](docs/guias/README.md).
+  [`docs/guides/`](docs/guides/README.md).
 
 ### Start the editor
 
@@ -223,7 +223,7 @@ fn on_update(dt) {
 
 Design documents are in [`docs/`](docs/): design system, interface plan, UX flows,
 texts, test plan, real time and mobile services. The guides for people who use Forja are in
-[`docs/guias/`](docs/guias/README.md).
+[`docs/guides/`](docs/guides/README.md).
 
 ## Contributing
 

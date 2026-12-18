@@ -1,4 +1,4 @@
-//! Montar a tela arrastando na aba Jogo (docs/PECAS_GENERICAS.md item 2; RECURSOS_JOGO.md §2 e T2).
+//! Montar a tela arrastando na aba Jogo (docs/GENERIC_PIECES.md item 2; GAME_FEATURES.md §2 e T2).
 //! Item de tela e qualquer componente do objeto com `anchor` e `offset` (e `size` opcional: [largura, altura]
 //! ou um numero so), entao texto, botao, joystick, barra, camera_view e os itens novos entram sem lista de nomes.
 //! Clicar escolhe; arrastar grava `offset`; puxar o canto muda `size`. Perto de um lado ou do centro o item

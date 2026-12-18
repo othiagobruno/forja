@@ -129,7 +129,7 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` and `CFBundleLocalizations`.
 | `allow_backup` | false | data backup to Google Drive | |
 | `large_heap` | false | more memory for big games | |
 | `asset_packs` | none | extra packs of files in the Play AAB: `[{"name": "fase2", "folders": ["models/fase2", "sounds/fase2"], "mode": "on_demand"}]` | Play asset packs, with 3 delivery modes (`mode`): `install_time` (default, together with the app), `fast_follow` (right after install, on its own) and `on_demand` (only when the script asks, `pack_load`). The folders leave the base app and go into their own module. The game reads them by the same paths; `pack_load(name)`, `pack_unload(name)`, `pack_state(name)` and `on_pack(name, state)` download, release and show progress (item 22). In the test APK and on the computer everything stays together. Scenes and scripts stay in the base app. Limits, library and license: §7.6 |
-| `compress_textures` | true | material textures (`texture` field in scenes and in `materials/`) go into the app as ASTC 4x4 (KTX2): 4 times less video memory | the official astcenc is downloaded the first time to `tools/astcenc/` (fixed version, SHA-256 checked, `scripts/ferramentas/astcenc.sh`); each texture is compressed once and kept in `.forja/texturas/`. Sides that aren't a multiple of 4, sprites, tile maps, screens and terrain stay PNG. The build log shows the memory before and after |
+| `compress_textures` | true | material textures (`texture` field in scenes and in `materials/`) go into the app as ASTC 4x4 (KTX2): 4 times less video memory | the official astcenc is downloaded the first time to `tools/astcenc/` (fixed version, SHA-256 checked, `scripts/tools/astcenc.sh`); each texture is compressed once and kept in `.forja/texturas/`. Sides that aren't a multiple of 4, sprites, tile maps, screens and terrain stay PNG. The build log shows the memory before and after |
 
 ### 7.3 `ios` block
 ```json
@@ -207,7 +207,7 @@ come with the phase 2 Xcode project.
 ### Android
 - **On the computer:** `forja signing --keystore ~/AndroidKeys/jogo-upload.jks --alias upload` saves only the
   path, outside the project (Forja refuses a key inside the game folder). The password is kept in the macOS Keychain
-  (guide `docs/guias/android-chave-de-envio.md`).
+  (guide `docs/guides/android-upload-key.md`).
 - **On CI:** no Keychain and no file. The key comes from a secret, and the variables
   `FORJA_ANDROID_KEYSTORE`, `FORJA_ANDROID_KEY_ALIAS`, `FORJA_ANDROID_STORE_PASSWORD` and
   `FORJA_ANDROID_KEY_PASSWORD` are used instead of the saved path. They reach Gradle only through the process
@@ -354,7 +354,7 @@ The resulting APK passes `aapt dump badging`, `apksigner verify` (v2 and v3) and
 Baked lighting isn't made during the build: the build takes the files that are already in `luz/<cena>/`. To bake without the editor
 (CI, script), compile the runtime binary with the baker feature and call it with the project folder and the scene:
 
-    scripts/fila.sh cargo build --release -p forja_runtime --features bake --bin forja_assar
+    scripts/queue.sh cargo build --release -p forja_runtime --features bake --bin forja_assar
     target/release/forja_assar path/to/project scene_name
 
 It shows the progress, writes `luz/<cena>/*.luz` and `mapa.lightmap.json` and prints the report (objects, those left out with the

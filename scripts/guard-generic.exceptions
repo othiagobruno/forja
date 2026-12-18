@@ -1,4 +1,4 @@
-# Caminhos fora do guarda generico (scripts/guarda-generico.sh), um pathspec do git por linha.
+# Caminhos fora do guarda generico (scripts/guard-generic.sh), um pathspec do git por linha.
 # So entra aqui o que nao e codigo nem conteudo de jogo. Diga o motivo na linha de cima.
 
 # Pasta de build e dependencias geradas.

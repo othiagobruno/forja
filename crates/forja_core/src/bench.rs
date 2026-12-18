@@ -1,5 +1,5 @@
 //! Cena de estresse para `forja bench`: muitos objetos, corpos e scripts, sempre iguais, para comparar
-//! o desempenho do motor antes e depois de cada mudanca (docs/TEMPO_REAL.md §2).
+//! o desempenho do motor antes e depois de cada mudanca (docs/REAL_TIME.md §2).
 use crate::ops::{self, Res};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -48,7 +48,7 @@ pub fn write_project(root: &Path, s: Stress) -> Res<()> {
     ops::write(&root.join("scripts/spin.rhai"), SPIN)
 }
 
-/// Projeto grande de referencia (docs/LEVE.md): a cena principal com 10 mil objetos, 60 cenas de mil e 200 scripts.
+/// Projeto grande de referencia (docs/LIGHTWEIGHT.md): a cena principal com 10 mil objetos, 60 cenas de mil e 200 scripts.
 pub const BIG: Stress = Stress { objects: 10_000, bodies: 600, scripts: 1000 };
 pub const BIG_SCENES: u32 = 60;
 pub const BIG_SCRIPTS: u32 = 200;

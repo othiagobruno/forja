@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Prova na janela do editor das pecas genericas (docs/PECAS_GENERICAS.md, item 34): cada projeto de testes/ aberto
+# Prova na janela do editor das pecas genericas (docs/GENERIC_PIECES.md, item 34): cada projeto de testes/ aberto
 # no editor de verdade, cada cena aberta, jogada uns 3 s e parada, com foto do editor e do jogo, quadros do jogo
 # e os erros do log. Abre a janela; nada vai para o celular.
 #
 # Uso (na raiz do projeto, no Mac):
-#   scripts/prova-editor.sh                 # compila o editor em release (pela fila) e prova todos os testes/
-#   scripts/prova-editor.sh telas som       # so esses projetos
-#   scripts/prova-editor.sh --sem-build ... # usa o que ja esta compilado
+#   scripts/proof-editor.sh                 # compila o editor em release (pela fila) e prova todos os testes/
+#   scripts/proof-editor.sh telas som       # so esses projetos
+#   scripts/proof-editor.sh --sem-build ... # usa o que ja esta compilado
 # Variaveis: SAIDA (/tmp/forja-prova-<hora>), CARGO_TARGET_DIR (target), ERRO_ESPERADO (cenas com erro de proposito).
 # Saida: SAIDA/<projeto>/ com as fotos, manifest.json e folha.png (janela, cena e jogo lado a lado, uma linha por cena);
 # SAIDA/resumo.txt com a tabela. Sai com 1 se algum projeto falhou.
@@ -24,7 +24,7 @@ for a in "$@"; do
   esac
 done
 BIN=${CARGO_TARGET_DIR:-target}/release
-if [ "$BUILD" = 1 ]; then sh scripts/fila.sh cargo build --release -p forja_editor -p forja_cli -p forja_player; fi
+if [ "$BUILD" = 1 ]; then sh scripts/queue.sh cargo build --release -p forja_editor -p forja_cli -p forja_player; fi
 if [ ${#PROJETOS[@]} = 0 ]; then
   for d in testes/*/; do [ -f "$d/forja.json" ] && PROJETOS+=("$(basename "$d")"); done
 fi

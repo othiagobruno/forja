@@ -1,4 +1,4 @@
-# Made by `forja ci codemagic` (docs/PIPELINE_BUILD.md). Builds the signed Google Play package (AAB).
+# Made by `forja ci codemagic` (docs/BUILD_PIPELINE.md). Builds the signed Google Play package (AAB).
 # It publishes to no store: the .aab comes out as a build artifact, and a person uploads it to Google Play.
 #
 # In Codemagic (Team settings):

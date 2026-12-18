@@ -3,9 +3,9 @@
 # copiados dos arquivos reais do repositorio, medido em release. Rode de novo a cada frente fechada.
 #
 # Uso (na raiz do projeto, no Mac, com ninguem compilando):
-#   scripts/bench-midia.sh              # compila em release e mede sem janela (RODADAS por cena)
-#   scripts/bench-midia.sh --editor     # tambem no editor: abrir a cena, Jogar, quadros e Parar (abre a janela)
-#   scripts/bench-midia.sh --sem-build  # usa o que ja esta compilado
+#   scripts/bench-media.sh              # compila em release e mede sem janela (RODADAS por cena)
+#   scripts/bench-media.sh --editor     # tambem no editor: abrir a cena, Jogar, quadros e Parar (abre a janela)
+#   scripts/bench-media.sh --sem-build  # usa o que ja esta compilado
 # Variaveis: RODADAS (3), QUADROS (300), SAIDA (/tmp/forja-midia-<hora>), CARGO_TARGET_DIR (target).
 # Memoria = "peak memory footprint" do /usr/bin/time -l do macOS: inclui o que a placa de video usa.
 # Percurso (peca 20, cena montada pela camera): a camera anda 1200 m em 30 s; a tabela traz FPS, maior quadro,
@@ -31,7 +31,7 @@ if [ "$BUILD" = 1 ]; then
   pkgs="-p forja_cli -p forja_player"
   if [ "$EDITOR" = 1 ]; then pkgs="$pkgs -p forja_editor"; fi
   # shellcheck disable=SC2086
-  sh scripts/fila.sh cargo build --release $pkgs
+  sh scripts/queue.sh cargo build --release $pkgs
 fi
 
 mkdir -p "$SAIDA"

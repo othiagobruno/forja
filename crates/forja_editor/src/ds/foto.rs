@@ -182,7 +182,7 @@ mod tests {
         }
     }
 
-    /// Auditoria visual (docs/UI_AUDITORIA.md): a janela inteira em cada tela principal.
+    /// Auditoria visual (docs/UI_AUDIT.md): a janela inteira em cada tela principal.
     /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_da_janela`
     #[test]
     fn fotos_da_janela() {

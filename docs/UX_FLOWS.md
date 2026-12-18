@@ -1,6 +1,6 @@
 # Forja: editor flows and acceptance criteria
 
-Version 2, 16/12/2026 (Brasa 2.0 and TEMPO_REAL: edit while playing, see it on the phone). Owner: Lara (Product). Based on: `DESIGN_SYSTEM.md` (Brasa) and `PLANO_UI.md`.
+Version 2, 16/12/2026 (Brasa 2.0 and TEMPO_REAL: edit while playing, see it on the phone). Owner: Lara (Product). Based on: `DESIGN_SYSTEM.md` (Brasa) and `UI_PLAN.md`.
 Texts quoted in backticks (`inicio.criar`) are keys from `TEXTOS.md`.
 
 ## 0. Who it is for and why
@@ -406,7 +406,7 @@ status bar, `status.celular_conectado` with the hint `status.celular_conectado.d
 - [ ] `celular.reiniciar` restarts the game on the phone without reinstalling anything.
 - [ ] *(later)* Emulator and simulator connected at the same time get the same change (up to 3).
 
-**Now:** Test mode on the Android emulator. **Later:** iPhone simulator. **Phase 2:** real Android through the cable and over the Wi-Fi network, real iPhone (Apple signing, `SERVICOS_MOBILE.md` Step 0), inspector pointing at the live object on the phone, QR code instead of the code.
+**Now:** Test mode on the Android emulator. **Later:** iPhone simulator. **Phase 2:** real Android through the cable and over the Wi-Fi network, real iPhone (Apple signing, `MOBILE_SERVICES.md` Step 0), inspector pointing at the live object on the phone, QR code instead of the code.
 
 ## 13. Priorities in short
 

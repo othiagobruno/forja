@@ -91,7 +91,7 @@ public final class ForjaNative {
                 case "notify.cancel": return notifyCancel(a);
                 case "push.ask": return pushAsk(a, id);
                 case "push.opened": return pushOpened(a);
-                // Precisam do SDK e da conta do servico (docs/SERVICOS_MOBILE.md): ainda nao estao no app.
+                // Precisam do SDK e da conta do servico (docs/MOBILE_SERVICES.md): ainda nao estao no app.
                 case "ad.load": case "ad.show": case "ad.hide": return err("sem_sdk: Ads need AdMob turned on in forja.json (services.admob)");
                 case "iap.products": case "iap.buy": case "iap.restore": case "iap.owned": return err("sem_sdk: Purchases need Google Play Billing and the app on Google Play");
                 case "analytics.event": case "crash.log": case "crash.key": case "remote.fetch": return err("sem_sdk: Needs Firebase turned on in forja.json (services.firebase)");

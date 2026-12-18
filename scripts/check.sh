@@ -1,15 +1,15 @@
 #!/bin/sh
 # Checagem obrigatoria antes de pedir revisao: compila, testa e passa o clippy sem avisos.
-# No maximo 2 compilacoes ao mesmo tempo no Mac, de qualquer pasta ou copia: scripts/fila.sh.
+# No maximo 2 compilacoes ao mesmo tempo no Mac, de qualquer pasta ou copia: scripts/queue.sh.
 set -e
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
-# No maximo 2 compilacoes ao mesmo tempo no Mac (scripts/fila.sh): espera uma vaga e segura ate o fim.
-[ -n "${FORJA_FILA_VAGA:-}" ] || exec sh scripts/fila.sh sh scripts/check.sh "$@"
+# No maximo 2 compilacoes ao mesmo tempo no Mac (scripts/queue.sh): espera uma vaga e segura ate o fim.
+[ -n "${FORJA_FILA_VAGA:-}" ] || exec sh scripts/queue.sh sh scripts/check.sh "$@"
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-6}"
 echo "== jobs: $CARGO_BUILD_JOBS"
 # Engine generica (AGENTS.md): palavra de jogo barra (GUARDA_ESTRITO=0 so avisa).
-sh scripts/guarda-generico.sh
+sh scripts/guard-generic.sh
 cargo check --workspace --all-targets
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings

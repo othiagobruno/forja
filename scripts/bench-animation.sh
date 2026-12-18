@@ -4,10 +4,10 @@
 # conjunto a cada 2,5 s) e trinta_ik (as mesmas com IK nos pes). Versao release, desenhando todo quadro sem janela
 # nem vsync, rodadas intercaladas; a tabela usa a mediana.
 #
-#   scripts/bench-animacao.sh                 compila (pela fila) e mede, 5 rodadas de 600 quadros
-#   scripts/bench-animacao.sh --sem-build     so mede
-#   RODADAS=3 TELA=1280x720 scripts/bench-animacao.sh
-#   BIN=/tmp/copia/forja scripts/bench-animacao.sh --sem-build    mede um binario copiado (outro build nao troca no meio)
+#   scripts/bench-animation.sh                 compila (pela fila) e mede, 5 rodadas de 600 quadros
+#   scripts/bench-animation.sh --sem-build     so mede
+#   RODADAS=3 TELA=1280x720 scripts/bench-animation.sh
+#   BIN=/tmp/copia/forja scripts/bench-animation.sh --sem-build    mede um binario copiado (outro build nao troca no meio)
 #
 # Saida em /tmp/bench-animacao (SAIDA muda): um JSON por execucao, tabela.md e tabela.json.
 set -e
@@ -17,7 +17,7 @@ RODADAS=${RODADAS:-5}
 TELA=${TELA:-1920x1080}
 BIN=${BIN:-target/release/forja}
 W=${TELA%x*}; H=${TELA#*x}
-[ "$1" = "--sem-build" ] || sh scripts/fila.sh cargo build --release -p forja_cli -p forja_player
+[ "$1" = "--sem-build" ] || sh scripts/queue.sh cargo build --release -p forja_cli -p forja_player
 mkdir -p "$SAIDA"
 rm -f "$SAIDA"/*.json "$SAIDA"/*.mem
 k=1

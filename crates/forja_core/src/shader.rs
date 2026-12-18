@@ -1,4 +1,4 @@
-//! Shader do projeto (peca 5, docs/EFEITOS.md): um arquivo `.wgsl` da pasta do projeto vira o material do objeto.
+//! Shader do projeto (peca 5, docs/EFFECTS.md): um arquivo `.wgsl` da pasta do projeto vira o material do objeto.
 //! O arquivo escreve so a funcao `surface`; a Forja poe em volta a entrada (posicao, normal, uv, tempo, luz do
 //! sol), os parametros declarados no comeco e a saida com nevoa e tonemapping. Parametro e uma linha de comentario:
 //!

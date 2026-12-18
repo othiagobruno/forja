@@ -1,6 +1,6 @@
 # Editor UI test plan (Brasa)
 
-Version 1, 16/12/2026. Owner: Thaís (QA). Based on `DESIGN_SYSTEM.md` v1 and `PLANO_UI.md` v1.
+Version 1, 16/12/2026. Owner: Thaís (QA). Based on `DESIGN_SYSTEM.md` v1 and `UI_PLAN.md` v1.
 Read only, no changes: `crates/forja_editor/src` (main.rs, doc.rs, theme.rs, view.rs, inspector.rs).
 
 How to use: each item is a box to tick in the PR. **[A]** = covered by the automated script
@@ -310,7 +310,7 @@ Intentional visual change: run, check the report and copy the photos to a new
 ### 5.3 Full flow (end to end) [M], later [A]
 Create game → add object → change color in the inspector → write a script → see the error → fix it →
 Play → Stop → undo → Build APK. All **without a terminal**, done by someone who does not code,
-timed. This is the "Done when" criterion in `PLANO_UI.md`.
+timed. This is the "Done when" criterion in `UI_PLAN.md`.
 
 ---
 

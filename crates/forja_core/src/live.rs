@@ -1,6 +1,6 @@
 //! Tempo real: toda mudanca (editor, IA pelo MCP, arquivo no disco, celular) vira um [`Patch`] e
 //! passa pelo [`Hub`]. Quem mostra o jogo (editor, jogo rodando, player no celular) assina o hub e
-//! aplica so o que mudou, sem reiniciar. Ver docs/TEMPO_REAL.md.
+//! aplica so o que mudou, sem reiniciar. Ver docs/REAL_TIME.md.
 //!
 //! Formato (uma linha JSON por patch, igual na memoria e na rede):
 //! ```json

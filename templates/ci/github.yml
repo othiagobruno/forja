@@ -1,4 +1,4 @@
-# Made by `forja ci github` (docs/PIPELINE_BUILD.md). Builds the signed Google Play package (AAB).
+# Made by `forja ci github` (docs/BUILD_PIPELINE.md). Builds the signed Google Play package (AAB).
 # It publishes to no store: the .aab comes out as a run artifact, and a person uploads it to Google Play.
 #
 # Repository secrets (Settings > Secrets and variables > Actions):

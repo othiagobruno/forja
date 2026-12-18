@@ -1,4 +1,4 @@
-//! Estilos e temas de tela (docs/KIT_TELAS.md). O formato e a biblioteca moram em forja_core::style; aqui eles
+//! Estilos e temas de tela (docs/SCREEN_KIT.md). O formato e a biblioteca moram em forja_core::style; aqui eles
 //! viram fundo, borda, cantos, sombra, imagem de 9 fatias e texto dos itens de tela.
 //!
 //! LEVE: nada roda por quadro. Um item so e pintado quando o estilo dele, o estado (tocado, desligado,
