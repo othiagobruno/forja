@@ -5,7 +5,7 @@
 //! gruda, com linha guia, e o `anchor` muda sozinho para o lado em que ele esta (fica certo em qualquer
 //! aparelho). Um passo de desfazer por arrasto. Item dentro de um painel ou imagem conta a partir da area
 //! interna do pai. As contas ficam separadas do desenho para os testes; parado, nada roda (LEVE).
-use crate::ds::{textos, tokens::{color as tk, text as tt}};
+use crate::ds::{texts, tokens::{color as tk, text as tt}};
 use bevy_egui::egui::{self, Align2, FontId, Pos2, Rect, Stroke, StrokeKind};
 use forja_core::{Anchor, GameObject, UI_SHORT_SIDE, safe_insets};
 use serde_json::{Value, json};
@@ -91,7 +91,7 @@ fn ancora(f: [f32; 2]) -> Anchor {
 }
 /// Nome do canto para a pessoa ("Cima, direita").
 pub fn nome_do_canto(a: Anchor) -> &'static str {
-    use textos::opcao as o;
+    use texts::opcao as o;
     match a {
         Anchor::TopLeft => o::TOP_LEFT.get(), Anchor::Top => o::TOP.get(), Anchor::TopRight => o::TOP_RIGHT.get(),
         Anchor::Left => o::LEFT.get(), Anchor::Center => o::CENTER.get(), Anchor::Right => o::RIGHT.get(),
@@ -292,7 +292,7 @@ pub fn montar(ui: &egui::Ui, r: &egui::Response, tela: &Tela, itens: &[(String, 
     desenhar(&p, r.rect, tela, itens, sel_agora.as_deref(), quente.as_deref(), &e.drag);
     // Dica, uma vez, com o mouse no item escolhido.
     if e.drag.is_none() && quente.is_some() && quente == sel_agora {
-        etiqueta(&p, r.rect.center_bottom() - egui::vec2(0.0, 12.0), Align2::CENTER_BOTTOM, textos::jogo::MONTAR_DICA.get(), tk::BG_ELEVATED.gamma_multiply(0.92));
+        etiqueta(&p, r.rect.center_bottom() - egui::vec2(0.0, 12.0), Align2::CENTER_BOTTOM, texts::jogo::MONTAR_DICA.get(), tk::BG_ELEVATED.gamma_multiply(0.92));
     }
     // Cursor: mao no item, seta dupla na alca.
     if let Some(m) = mouse.filter(|m| r.rect.expand(ALCA).contains(*m)) {
@@ -326,7 +326,7 @@ fn desenhar(p: &egui::Painter, t: Rect, tela: &Tela, itens: &[(String, Vec<Peca>
         let b = b.expand(3.0);
         p.extend(egui::Shape::dashed_line(&[b.left_top(), b.right_top(), b.right_bottom(), b.left_bottom(), b.left_top()], Stroke::new(1.5, tk::WARNING), 5.0, 3.0));
         if quente == Some(id.as_str()) || drag.as_ref().is_some_and(|a| &a.id == id) {
-            let txt = textos::preencher(textos::jogo::MONTAR_FORA_AREA, &[("aparelho", &tela.aparelho)]);
+            let txt = texts::preencher(texts::jogo::MONTAR_FORA_AREA, &[("aparelho", &tela.aparelho)]);
             etiqueta(p, b.center_top() - egui::vec2(0.0, 4.0), Align2::CENTER_BOTTOM, &txt, tk::WARNING.gamma_multiply(0.85));
         }
     }
@@ -335,7 +335,7 @@ fn desenhar(p: &egui::Painter, t: Rect, tela: &Tela, itens: &[(String, Vec<Peca>
         if let Some(x) = a.guia[0] { let x = tela.min.x + x * tela.k; p.line_segment([egui::pos2(x, t.top()), egui::pos2(x, t.bottom())], linha); }
         if let Some(y) = a.guia[1] { let y = tela.min.y + y * tela.k; p.line_segment([egui::pos2(t.left(), y), egui::pos2(t.right(), y)], linha); }
         if !a.canto && let (Some(b), Some(pc)) = (uniao(tela, &a.agora), a.agora.first()) {
-            let txt = textos::jogo::MONTAR_ENCAIXE.get().replace("{canto}", nome_do_canto(pc.anchor));
+            let txt = texts::jogo::MONTAR_ENCAIXE.get().replace("{canto}", nome_do_canto(pc.anchor));
             etiqueta(p, b.center_bottom() + egui::vec2(0.0, 6.0), Align2::CENTER_TOP, &txt, tk::BG_ELEVATED.gamma_multiply(0.92));
         }
     }
@@ -539,7 +539,7 @@ mod tests {
     /// para o canto, com a linha guia e o canto em que vai ficar.
     #[test]
     fn foto_montar_tela() {
-        let Some(dir) = crate::ds::foto::pasta() else { return };
+        let Some(dir) = crate::ds::photo::pasta() else { return };
         let t = Tela { min: pos2(40.0, 20.0), k: 0.55, size: [393.0, 852.0], aparelho: "iPhone" };
         let objs = [
             obj(json!({"id": "placar", "components": {"bar": {"anchor": "top", "offset": [0, 12], "size": [180, 16]}}})),
@@ -547,7 +547,7 @@ mod tests {
             obj(json!({"id": "pular", "components": {"button": {"action": "pular", "label": "Pular", "anchor": "center", "offset": [60, 140], "size": [88, 88]}}})),
         ];
         let it: Vec<_> = objs.iter().map(|o| (o.id.clone(), pecas(o, &t, &sem_pai, None))).collect();
-        let img = crate::ds::foto::foto(300.0, 510.0, 3, |ui| {
+        let img = crate::ds::photo::foto(300.0, 510.0, 3, |ui| {
             let tela = t.rect([0.0, 0.0, 393.0, 852.0]);
             let p = ui.painter().clone();
             p.rect_filled(tela.expand(6.0), 18.0, tk::BG_ELEVATED);
@@ -560,6 +560,6 @@ mod tests {
             let (agora, guia) = mover(&it[2].1, [z[0] - 4.0 - r0[0], z[1] - 60.0 - r0[1]], &t);
             desenhar(&p, tela, &t, &it, Some("pular"), None, &Some(Arrasto { id: "pular".into(), canto: false, de: it[2].1.clone(), agora, guia }));
         });
-        crate::ds::foto::gravar(&img, &dir.join("jogo-montar-tela.png"));
+        crate::ds::photo::gravar(&img, &dir.join("jogo-montar-tela.png"));
     }
 }

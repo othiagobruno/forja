@@ -105,7 +105,7 @@ pub struct Ed {
     /// Scripts abertos, um por aba; `code_at` e a aba ativa.
     pub code: Vec<Code>,
     pub code_at: usize,
-    /// Imagens abertas em abas (panels/imagem.rs) e a ativa
+    /// Imagens abertas em abas (panels/image_view.rs) e a ativa
     pub images: Vec<String>,
     pub image_at: usize,
     pub log: Vec<(Level, String)>,
@@ -135,7 +135,7 @@ pub struct Ed {
     /// Seletor de idioma da aba Jogo
     pub idiomas: Idiomas,
     /// Luz calculada em andamento (botao das configuracoes da cena)
-    pub assar: Option<crate::panels::luz::Assando>,
+    pub assar: Option<crate::panels::light::Assando>,
     pub problems: bool,
     pub seen: (usize, usize),
     pub tx: std::sync::Mutex<std::sync::mpsc::Sender<Back>>,
@@ -184,7 +184,7 @@ impl Ed {
     pub fn say(&mut self, l: Level, m: impl Into<String>) {
         // Engine errors come in English; the catalog (`cli.*`) gives the editor's language.
         let m = m.into();
-        let m = if matches!(l, Level::Error | Level::Warn) { crate::motor::cli(&m).into_owned() } else { m };
+        let m = if matches!(l, Level::Error | Level::Warn) { crate::engine::cli(&m).into_owned() } else { m };
         self.log.push((l, m));
         if self.log.len() > 500 { self.log.remove(0); }
     }

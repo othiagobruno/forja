@@ -19,7 +19,7 @@ pub fn section(ui: &mut Ui, title: &str) -> Response {
 pub struct TextField<'a> { text: &'a mut String, hint: &'a str, width: Option<f32>, forced: Option<State>, error: bool, password: bool }
 impl<'a> TextField<'a> {
     pub fn new(text: &'a mut String) -> Self { Self { text, hint: "", width: None, forced: None, error: false, password: false } }
-    /// Contorno vermelho fora do foco (o erro aparece embaixo, com `dialogo::field`).
+    /// Contorno vermelho fora do foco (o erro aparece embaixo, com `dialog::field`).
     pub fn error(mut self, on: bool) -> Self { self.error = on; self }
     /// Esconde o que e digitado (senhas).
     pub fn password(mut self, on: bool) -> Self { self.password = on; self }

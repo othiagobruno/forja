@@ -1,4 +1,4 @@
-//! Textos da interface, gerados de docs/TEXTOS.md e docs/TEXTOS_EN.md por crates/forja_editor/gerar_textos.py.
+//! Textos da interface, gerados de docs/TEXTS.md e docs/TEXTS_EN.md por crates/forja_editor/generate_texts.py.
 //! Nao edite a mao: mude o catalogo (Lara) e rode o script. `{nome}` e trocado por `preencher`.
 // O catalogo cobre todas as telas; cada tela passa a usar o seu texto conforme e refeita.
 #![allow(dead_code)]
@@ -5884,20 +5884,20 @@ mod tests {
     }
     #[test]
     fn igual_ao_catalogo() {
-        let linhas = catalogo(include_str!("../../../../docs/TEXTOS.md"));
+        let linhas = catalogo(include_str!("../../../../docs/TEXTS.md"));
         let gerado: Vec<(String, String)> = TODOS.iter().map(|(k, t)| (k.to_string(), t.pt().to_string())).collect();
-        assert_eq!(gerado, linhas, "docs/TEXTOS.md mudou: rode python3 crates/forja_editor/gerar_textos.py");
+        assert_eq!(gerado, linhas, "docs/TEXTS.md mudou: rode python3 crates/forja_editor/generate_texts.py");
     }
     /// Ingles: so chaves que existem no portugues, as mesmas {variaveis} e nunca vazio; o que falta cai no
     /// portugues.
     #[test]
     fn ingles_bate_com_o_portugues() {
-        let en = catalogo(include_str!("../../../../docs/TEXTOS_EN.md"));
+        let en = catalogo(include_str!("../../../../docs/TEXTS_EN.md"));
         let vars = |t: &str| { let mut v: Vec<String> = t.split('{').skip(1).filter_map(|x| x.split_once('}').map(|y| y.0.to_string())).collect(); v.sort(); v };
         for (k, t) in &en {
-            let Some((_, pt)) = TODOS.iter().find(|(c, _)| c == k) else { panic!("{k} existe so no TEXTOS_EN.md") };
+            let Some((_, pt)) = TODOS.iter().find(|(c, _)| c == k) else { panic!("{k} existe so no TEXTS_EN.md") };
             assert_eq!(vars(t), vars(pt.pt()), "{k}: as variaveis do ingles e do portugues sao diferentes");
-            assert_eq!(pt.0[1], t, "{k}: rode python3 crates/forja_editor/gerar_textos.py");
+            assert_eq!(pt.0[1], t, "{k}: rode python3 crates/forja_editor/generate_texts.py");
         }
         for (k, t) in TODOS { assert!(!t.0[0].is_empty() && !t.0[1].is_empty(), "{k} vazio"); }
     }

@@ -1,6 +1,6 @@
 //! Painel da esquerda: arvore de objetos da cena, menu Adicionar e lista de scripts.
 use super::inspector;
-use crate::{doc::*, ds::{fields::section, fonts::icons_family, textos, tokens::{color, radius, size, text}}, theme::*};
+use crate::{doc::*, ds::{fields::section, fonts::icons_family, texts, tokens::{color, radius, size, text}}, theme::*};
 use bevy::prelude::{EulerRot, GlobalTransform, Quat, Transform};
 use bevy_egui::egui::{self, Align, Color32, FontId, Key, Layout, Modifiers, RichText, text::LayoutJob};
 use egui_phosphor::regular as ph;
@@ -37,10 +37,10 @@ fn presets() -> Vec<(&'static str, &'static str, Value)> {
         ("Cilindro", "cylinder", solid("cylinder", "#c9ced8")), ("Chão", "ground", json!({"mesh": {"shape": "box", "size": [10, 1, 10], "color": "#7cc96b"}, "collider": {}, "rigidbody": {"kind": "static"}})),
         ("-", "", json!({})), ("Sol", "sun", json!({"light": {"kind": "directional", "intensity": 8000, "shadows": true}})), ("Lâmpada", "lamp", json!({"light": inspector::initial("light")})), ("Câmera", "camera", json!({"camera": {}})), ("Partículas", "particles", json!({"particles": {"rate": 20}})),
         ("-", "", json!({})), ("Texto", "text", json!({"text": inspector::initial("text")})), ("Botão", "button", json!({"button": inspector::initial("button")})), ("Joystick", "joystick", json!({"joystick": inspector::initial("joystick")})), ("Barra", "bar", json!({"bar": inspector::initial("bar")})),
-        ("-", "", json!({})), (textos::add::SPRITE_ANIMADO.get(), "sprite2d", json!({"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
+        ("-", "", json!({})), (texts::add::SPRITE_ANIMADO.get(), "sprite2d", json!({"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
             "collider": {"shape": "capsule", "size": [0.5, 0.9, 0.5], "friction": 0.0}, "rigidbody": {"kind": "dynamic", "lock_2d": true, "lock_rotation": true}})),
-        (textos::add::TERRENO.get(), "terrain", json!({"terrain": {"heightmap": RELEVO, "size": [100, 12, 100], "layers": (["grass", "stone", "snow", "sand"].map(|n| json!({"texture": format!("{}/{n}.png", forja_core::material_lib::TEXTURES)})))}})),
-        (textos::add::MAPA_BLOCOS.get(), "tilemap", json!({"tilemap": {"image": "images/blocos.png", "columns": 4, "rows": 2, "solid_tiles": "0123", "map": ["............", "........22..", "...33.......", "000000000000", "111111111111"]}})),
+        (texts::add::TERRENO.get(), "terrain", json!({"terrain": {"heightmap": RELEVO, "size": [100, 12, 100], "layers": (["grass", "stone", "snow", "sand"].map(|n| json!({"texture": format!("{}/{n}.png", forja_core::material_lib::TEXTURES)})))}})),
+        (texts::add::MAPA_BLOCOS.get(), "tilemap", json!({"tilemap": {"image": "images/blocos.png", "columns": 4, "rows": 2, "solid_tiles": "0123", "map": ["............", "........22..", "...33.......", "000000000000", "111111111111"]}})),
         ("-", "", json!({})), ("Vazio", "object", json!({})),
     ]
 }
@@ -50,13 +50,13 @@ fn choose(ui: &mut egui::Ui) -> Option<(&'static str, Value)> {
     for (n, id, c) in presets() { if n == "-" { ui.separator(); } else if ui.button(n).clicked() { r = Some((id, c)); } }
     r
 }
-/// Relevo do terreno pronto (imagem do Codex, 16 bits, assets/terreno/ORIGEM.md).
+/// Relevo do terreno pronto (imagem do Codex, 16 bits, assets/terrain/ORIGIN.md).
 const RELEVO: &str = "images/terreno/relevo.png";
 /// Imagens que acompanham os modelos 2D e o terreno. So entram no projeto se ainda nao houver uma com o mesmo nome.
 fn starter(root: &std::path::Path, comps: &Value) {
     if let Some(t) = comps.get("terrain") {
         let mut files: Vec<(String, &[u8])> = vec![];
-        if t["heightmap"] == json!(RELEVO) { files.push((RELEVO.into(), include_bytes!("../../assets/terreno/relevo.png"))); }
+        if t["heightmap"] == json!(RELEVO) { files.push((RELEVO.into(), include_bytes!("../../assets/terrain/heightmap.png"))); }
         // As texturas sao as da biblioteca de materiais, no mesmo lugar em que um material as copiaria.
         for l in t["layers"].as_array().into_iter().flatten().filter_map(|l| l["texture"].as_str()) {
             let name = l.strip_prefix(&format!("{}/", forja_core::material_lib::TEXTURES)).and_then(|n| n.strip_suffix(".png"));
@@ -67,7 +67,7 @@ fn starter(root: &std::path::Path, comps: &Value) {
             if !to.exists() && let Some(d) = to.parent() && std::fs::create_dir_all(d).is_ok() { let _ = std::fs::write(to, b); }
         }
     }
-    const ART: [(&str, &[u8]); 2] = [("images/blocos.png", include_bytes!("../../assets/2d/blocos.png")), ("images/boneco.png", include_bytes!("../../assets/2d/boneco.png"))];
+    const ART: [(&str, &[u8]); 2] = [("images/blocos.png", include_bytes!("../../assets/2d/tilemap.png")), ("images/boneco.png", include_bytes!("../../assets/2d/character.png"))];
     for (f, b) in ART {
         let to = root.join(f);
         if ["sprite", "tilemap"].iter().any(|c| comps[c]["image"] == json!(f)) && !to.exists() && let Some(d) = to.parent() && std::fs::create_dir_all(d).is_ok() { let _ = std::fs::write(to, b); }
@@ -100,7 +100,7 @@ pub fn delete(ed: &mut Ed) {
     if let Some(id) = ed.selected.take() { let f = family(ed, &id); ed.edit(|s| s.objects.retain(|o| !f.contains(&o.id))); ed.commit(true); }
 }
 /// Objeto criado pelo jogo nao esta na cena: avisa em vez de fingir que mudou.
-fn read_only(ed: &mut Ed) -> bool { let b = ed.born().is_some(); if b { ed.say(Level::Info, textos::ao_vivo::CRIADO_AVISO); } b }
+fn read_only(ed: &mut Ed) -> bool { let b = ed.born().is_some(); if b { ed.say(Level::Info, texts::ao_vivo::CRIADO_AVISO); } b }
 pub fn duplicate(ed: &mut Ed) {
     if read_only(ed) { return; }
     let Some(id) = ed.selected.clone() else { return };
@@ -282,9 +282,9 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     let mut new = None;
     ui.horizontal(|ui| {
         ui.set_height(size::PANEL_HEADER);
-        section(ui, textos::hier::SECAO_OBJETOS.get());
+        section(ui, texts::hier::SECAO_OBJETOS.get());
         if let Some(d) = &ed.doc { ui.label(RichText::new(d.scene.objects.len().to_string()).size(text::CAPTION).color(color::TEXT_DISABLED)); }
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).size(size::ICON + 1.0).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text(textos::hier::ADD_DICA) });
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).size(size::ICON + 1.0).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text(texts::hier::ADD_DICA) });
     });
     if let Some((id, c)) = new { add(ed, id, c, None); }
 
@@ -301,7 +301,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "Solte aqui para tirar do grupo", FontId::proportional(text::SMALL), color::TEXT_SECONDARY);
         if r.dnd_release_payload::<String>().is_some() { act = Some(Do::Move(id.to_string(), Drop::Root)); }
     } else {
-        let r = crate::ds::fields::search(ui, &mut ed.search, textos::hier::BUSCAR.get(), find);
+        let r = crate::ds::fields::search(ui, &mut ed.search, texts::hier::BUSCAR.get(), find);
         if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Escape)) { ed.search.clear(); ed.tree.reveal = true; }
     }
 
@@ -323,7 +323,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     // A lista usa a altura toda: os scripts ficam so em Arquivos (UI_AUDITORIA item 4, ok da Lara).
     ui.add_space(4.0);
     let h = (ui.available_height() - card).max(80.0);
-    if list.is_empty() && !q.is_empty() { ui.add_space(8.0); ui.label(RichText::new(textos::preencher(textos::hier::SEM_RESULTADO, &[("busca", &q)])).size(text::SMALL).color(color::TEXT_MUTED)); }
+    if list.is_empty() && !q.is_empty() { ui.add_space(8.0); ui.label(RichText::new(texts::preencher(texts::hier::SEM_RESULTADO, &[("busca", &q)])).size(text::SMALL).color(color::TEXT_MUTED)); }
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         egui::ScrollArea::vertical().id_salt("objetos").max_height(h).auto_shrink([false, true]).show_rows(ui, size::ROW, list.len(), |ui, range| {
@@ -377,7 +377,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 let base = if sel { color::ON_SELECTED } else if o.active { TEXT } else { color::TEXT_MUTED };
                 let mut job = LayoutJob::default();
                 let font = |c| egui::TextFormat { italics: born, ..egui::TextFormat::simple(FontId::proportional(text::BODY), c) };
-                let mark = if born { textos::ao_vivo::CRIADO_PELO_JOGO.get() } else if o.active { "" } else { "molde" };
+                let mark = if born { texts::ao_vivo::CRIADO_PELO_JOGO.get() } else if o.active { "" } else { "molde" };
                 let f = found(&o.id, &q).filter(|_| !q.is_empty()).unwrap_or(0..0);
                 for (t, c) in [(&o.id[..f.start], base), (&o.id[f.clone()], if sel { color::ON_SELECTED } else { color::ACCENT_TEXT }), (&o.id[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, font(c)); } }
                 let tag = if born { 100.0 } else if o.active { 0.0 } else { 46.0 };
@@ -407,11 +407,11 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                     if item(ui, "Duplicar", "⌘D") { act = Some(Do::Duplicate); }
                     ui.add_enabled_ui(edit, |ui| ui.menu_button("Adicionar dentro", |ui| if let Some((b, c)) = choose(ui) { act = Some(Do::Inside(o.id.clone(), b, c)); }));
                     if item(ui, if o.active { "Transformar em molde" } else { "Usar como objeto normal" }, "") { act = Some(Do::Template(!o.active)); }
-                    if born { if ui.button(textos::ao_vivo::VER_MOLDE).clicked() { pick = o.id.split('#').next().map(Into::into); } }
+                    if born { if ui.button(texts::ao_vivo::VER_MOLDE).clicked() { pick = o.id.split('#').next().map(Into::into); } }
                     else if ed.mode != Mode::Edit {
                         ui.separator();
-                        if ui.button(textos::ao_vivo::GUARDAR_ESTADO).clicked() { act = Some(Do::Keep); }
-                        if ui.button(textos::ao_vivo::REINICIAR_OBJETO).clicked() { act = Some(Do::Restart(o.id.clone())); }
+                        if ui.button(texts::ao_vivo::GUARDAR_ESTADO).clicked() { act = Some(Do::Keep); }
+                        if ui.button(texts::ao_vivo::REINICIAR_OBJETO).clicked() { act = Some(Do::Restart(o.id.clone())); }
                         ui.separator();
                     }
                     if ui.button("Copiar nome").clicked() { act = Some(Do::Copy(o.id.clone())); }
@@ -614,7 +614,7 @@ mod tests {
         ops::create_project(&root, "T", "com.teste.t").unwrap();
         let mut ed = Ed { recent: vec![], ..Default::default() };
         ed.doc = Some(Doc::open(&root, None).unwrap());
-        let mut r = Robot { ctx: crate::ds::foto::contexto(), ed, t: 0.0, seen: vec![] };
+        let mut r = Robot { ctx: crate::ds::photo::contexto(), ed, t: 0.0, seen: vec![] };
         r.frame(vec![]);
         // Um clique so seleciona: nada fica sendo arrastado.
         let y = r.row("sun");

@@ -356,7 +356,7 @@ mod tests {
     /// painel cresce 1 px por quadro e toma a tela (bug do inspetor, 17/12).
     #[test]
     fn painel_nao_cresce_sozinho() {
-        let ctx = super::super::foto::contexto();
+        let ctx = super::super::photo::contexto();
         let (mut a, mut b, mut s, mut h) = (0.4, 1.5, "box".to_string(), "#ff7a3d".to_string());
         let mut widths = vec![];
         for n in 0..40 {
@@ -377,7 +377,7 @@ mod tests {
     /// Com o popup fechado, a lista de 10 mil nunca e montada.
     #[test]
     fn picker_fechado_nao_monta_a_lista() {
-        let ctx = super::super::foto::contexto();
+        let ctx = super::super::photo::contexto();
         let mut v = "player".to_string();
         let calls = std::cell::Cell::new(0);
         for n in 0..10 {
@@ -393,7 +393,7 @@ mod tests {
     /// Clicar abre, digitar filtra e Enter escolhe o primeiro achado; so entao a lista e montada.
     #[test]
     fn picker_busca_e_escolhe() {
-        let ctx = super::super::foto::contexto();
+        let ctx = super::super::photo::contexto();
         let mut v = String::new();
         let calls = std::cell::Cell::new(0);
         let mut at = egui::Pos2::ZERO;
@@ -422,7 +422,7 @@ mod tests {
     /// Arrastar e digitar mudam o valor; olhar nao muda (o inspetor so grava no desfazer o que mudou).
     #[test]
     fn olhar_nao_muda_o_valor() {
-        let ctx = super::super::foto::contexto();
+        let ctx = super::super::photo::contexto();
         let (mut a, mut b, mut s, mut h) = (0.4, 1.5, "box".to_string(), "#ff7a3d".to_string());
         for n in 0..20 {
             let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(300.0, 200.0))), time: Some(n as f64 * 0.1), events: vec![egui::Event::PointerMoved(egui::pos2(10.0 + n as f32 * 14.0, 40.0))], ..Default::default() };

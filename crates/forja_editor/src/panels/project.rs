@@ -11,7 +11,7 @@
 //! - Servicos editam o bloco `services` do forja.json (formato em docs/MOBILE_SERVICES.md §5);
 //! - Assinatura fica fora do projeto: o `forja signing` guarda caminhos em ~/.forja/signing e a senha
 //!   nas Chaves do macOS. O editor nunca guarda senha.
-use crate::{doc::*, ds::{controles::Select, dialogo::{Dialog, Note, field, footer, group, page_title, pair, switch_row}, fields::{TextField, mono, section}, fonts::icons_family, icons, textos::{comum, opcao, proj as tx, servicos as sv, toast}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Segmented, Size, Variant, icon_button}}};
+use crate::{doc::*, ds::{controls::Select, dialog::{Dialog, Note, field, footer, group, page_title, pair, switch_row}, fields::{TextField, mono, section}, fonts::icons_family, icons, texts::{comum, opcao, proj as tx, servicos as sv, toast}, tokens::{color as c, radius, size, space, text}, widgets::{Button, Segmented, Size, Variant, icon_button}}};
 use bevy_egui::egui::{self, RichText};
 use egui_phosphor::regular as ph;
 use forja_core::{Orientation, Project, native::Device, project::{self, Issue}};
@@ -135,7 +135,7 @@ pub fn mark(page: Page, s: &Value, signing: Option<&Value>, issues: &[Issue]) ->
     })
 }
 
-const NAV: [(Option<crate::ds::textos::Txt>, Page, &str, crate::ds::textos::Txt); 9] = [
+const NAV: [(Option<crate::ds::texts::Txt>, Page, &str, crate::ds::texts::Txt); 9] = [
     (Some(tx::NAV_GRUPO_PROJETO), Page::General, ph::SLIDERS_HORIZONTAL, tx::NAV_GERAL),
     (None, Page::Android, ph::ANDROID_LOGO, tx::NAV_ANDROID),
     (None, Page::Ios, ph::APPLE_LOGO, tx::NAV_IPHONE),
@@ -378,7 +378,7 @@ fn problem(issues: &[Issue], field_: &str) -> Option<String> { issues.iter().fin
 /// "o que esta errado. Como resolver" numa frase so, com ponto entre as partes.
 fn sentence(i: &Issue) -> String {
     // Fixed CLI and engine sentences come in English; the catalog (`cli.*`) gives the Portuguese.
-    let (m, fix) = (crate::motor::cli(i.message.trim()), crate::motor::cli(i.fix.trim()));
+    let (m, fix) = (crate::engine::cli(i.message.trim()), crate::engine::cli(i.fix.trim()));
     let dot = if m.ends_with(['.', '!', '?', ':']) { "" } else { "." };
     format!("{m}{dot} {fix}")
 }

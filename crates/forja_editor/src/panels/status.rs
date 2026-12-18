@@ -1,6 +1,6 @@
 //! Barra de status (EDITOR_THEME §2.1): 24 px no rodape, fundo bg.sidebar. A esquerda o modo e a cena;
 //! a direita o celular do Modo de teste, o build em andamento, os problemas e os fps do jogo.
-use crate::{doc::*, ds::{icons::{self, icon}, textos::{preencher, plural, status as st}, tokens::{color as c, space, text}, widgets::Tone}};
+use crate::{doc::*, ds::{icons::{self, icon}, texts::{preencher, plural, status as st}, tokens::{color as c, space, text}, widgets::Tone}};
 use bevy_egui::egui::{self, Align, Layout, RichText};
 
 pub fn bar(ui: &mut egui::Ui, ed: &mut Ed) {

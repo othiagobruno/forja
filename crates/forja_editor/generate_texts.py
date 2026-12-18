@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Gera src/ds/textos.rs a partir dos catalogos docs/TEXTOS.md e docs/TEXTOS_EN.md (dona: Lara).
+"""Gera src/ds/texts.rs a partir dos catalogos docs/TEXTS.md e docs/TEXTS_EN.md (dona: Lara).
 
-Uso, na raiz do projeto: python3 crates/forja_editor/gerar_textos.py
+Uso, na raiz do projeto: python3 crates/forja_editor/generate_texts.py
 Cada linha de tabela `| `chave` | Texto | Obs. |` vira uma constante: `inicio.criar` -> `inicio::CRIAR`,
 com o portugues e o ingles: `Txt(["Criar", "Create"])`. Sem traducao, o ingles recebe o portugues.
 Chave que so existe no ingles e erro.
-O teste em textos.rs compara o arquivo gerado com o documento; se falhar, rode este script de novo.
+O teste em texts.rs compara o arquivo gerado com o documento; se falhar, rode este script de novo.
 """
 import re, sys
 from pathlib import Path
@@ -20,11 +20,11 @@ def read(path):
             out.append((m.group(1), m.group(2).strip()))
     return out
 
-rows = read("docs/TEXTOS.md")
-en = dict(read("docs/TEXTOS_EN.md"))
+rows = read("docs/TEXTS.md")
+en = dict(read("docs/TEXTS_EN.md"))
 so_en = sorted(set(en) - {k for k, _ in rows})
 if so_en:
-    sys.exit("chaves so no TEXTOS_EN.md (crie primeiro no TEXTOS.md): " + ", ".join(so_en))
+    sys.exit("chaves so no TEXTS_EN.md (crie primeiro no TEXTS.md): " + ", ".join(so_en))
 
 mods, names = {}, set()
 for key, text in rows:
@@ -95,20 +95,20 @@ mod tests {
     }
     #[test]
     fn igual_ao_catalogo() {
-        let linhas = catalogo(include_str!("../../../../docs/TEXTOS.md"));
+        let linhas = catalogo(include_str!("../../../../docs/TEXTS.md"));
         let gerado: Vec<(String, String)> = TODOS.iter().map(|(k, t)| (k.to_string(), t.pt().to_string())).collect();
-        assert_eq!(gerado, linhas, "docs/TEXTOS.md mudou: rode python3 crates/forja_editor/gerar_textos.py");
+        assert_eq!(gerado, linhas, "docs/TEXTS.md mudou: rode python3 crates/forja_editor/generate_texts.py");
     }
     /// Ingles: so chaves que existem no portugues, as mesmas {variaveis} e nunca vazio; o que falta cai no
     /// portugues.
     #[test]
     fn ingles_bate_com_o_portugues() {
-        let en = catalogo(include_str!("../../../../docs/TEXTOS_EN.md"));
+        let en = catalogo(include_str!("../../../../docs/TEXTS_EN.md"));
         let vars = |t: &str| { let mut v: Vec<String> = t.split('{').skip(1).filter_map(|x| x.split_once('}').map(|y| y.0.to_string())).collect(); v.sort(); v };
         for (k, t) in &en {
-            let Some((_, pt)) = TODOS.iter().find(|(c, _)| c == k) else { panic!("{k} existe so no TEXTOS_EN.md") };
+            let Some((_, pt)) = TODOS.iter().find(|(c, _)| c == k) else { panic!("{k} existe so no TEXTS_EN.md") };
             assert_eq!(vars(t), vars(pt.pt()), "{k}: as variaveis do ingles e do portugues sao diferentes");
-            assert_eq!(pt.0[1], t, "{k}: rode python3 crates/forja_editor/gerar_textos.py");
+            assert_eq!(pt.0[1], t, "{k}: rode python3 crates/forja_editor/generate_texts.py");
         }
         for (k, t) in TODOS { assert!(!t.0[0].is_empty() && !t.0[1].is_empty(), "{k} vazio"); }
     }
@@ -140,7 +140,7 @@ def lit(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\\\\n", "\\n") + '"'
 
 out = [
-    "//! Textos da interface, gerados de docs/TEXTOS.md e docs/TEXTOS_EN.md por crates/forja_editor/gerar_textos.py.",
+    "//! Textos da interface, gerados de docs/TEXTS.md e docs/TEXTS_EN.md por crates/forja_editor/generate_texts.py.",
     "//! Nao edite a mao: mude o catalogo (Lara) e rode o script. `{nome}` e trocado por `preencher`.",
     "// O catalogo cobre todas as telas; cada tela passa a usar o seu texto conforme e refeita.",
     "#![allow(dead_code)]",
@@ -165,5 +165,5 @@ for key, text in rows:
 out.append("];")
 out.append("")
 out.append(TAIL.rstrip("\n"))
-(root / "crates/forja_editor/src/ds/textos.rs").write_text("\n".join(out) + "\n", encoding="utf-8")
+(root / "crates/forja_editor/src/ds/texts.rs").write_text("\n".join(out) + "\n", encoding="utf-8")
 print(f"{len(rows)} textos em {len(mods)} areas, {sum(1 for k, _ in rows if k in en)} com ingles")

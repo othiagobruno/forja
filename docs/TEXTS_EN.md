@@ -5,10 +5,10 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 
 ## 0. How it works
 
-- **Same keys as `TEXTOS.md`.** This file holds only the translation. Portuguese stays the base: a new key
-  goes into `TEXTOS.md` first.
+- **Same keys as `TEXTS.md`.** This file holds only the translation. Portuguese stays the base: a new key
+  goes into `TEXTS.md` first.
 - **Missing translation = shows in Portuguese.** The editor never shows the key or an empty text.
-- **A key that exists only here is an error:** `gerar_textos.py` stops and the editor test fails.
+- **A key that exists only here is an error:** `generate_texts.py` stops and the editor test fails.
 - **Same variables:** `{nome}`, `{n}` etc. with the same names as in Portuguese. Plural with `_um` and `_varios`,
   as in Portuguese.
 - **Scope:** these two catalogs are only for the editor interface, which speaks Portuguese and English
@@ -19,7 +19,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
      problems), with review by a native speaker before any launch.
   3. **Now a rule (user, 2026-12-18), no longer "before launch":** MCP (tool descriptions and the AI guide),
      skills, CLI (`forja --help`, outputs and errors), README and docs are always in English. Engine messages
-     (`validate`) go out in English; where the editor shows them, it uses the Portuguese from `TEXTOS.md`.
+     (`validate`) go out in English; where the editor shows them, it uses the Portuguese from `TEXTS.md`.
      Owners: Caio (MCP and engine messages), Mateus (CLI), Fernanda (editor in Portuguese), Rodrigo (README,
      `AGENTS.md`, skills), each owner for their docs. File names and paths stay as they are.
      Example games follow later, when they ship.

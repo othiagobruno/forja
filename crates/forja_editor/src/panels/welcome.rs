@@ -3,7 +3,7 @@
 //! recentes com o icone de cada jogo, e o dialogo "Novo jogo" com nome e id do pacote.
 //! Tudo parado: nada anima nem pede redesenho (docs/LIGHTWEIGHT.md).
 use super::console::tint;
-use crate::{app::{pick, plain}, doc::*, ds::{dialogo::{Dialog, Note, field, footer}, fields::{TextField, section}, fonts::{icons_family, semibold}, paint, textos::{app as marca, comum, erro, inicio as tx, plural, preencher, proj, tempo}, tokens::{color as c, radius, size, text}, widgets::{Button, Variant, kbd}}};
+use crate::{app::{pick, plain}, doc::*, ds::{dialog::{Dialog, Note, field, footer}, fields::{TextField, section}, fonts::{icons_family, semibold}, paint, texts::{app as marca, comum, erro, inicio as tx, plural, preencher, proj, tempo}, tokens::{color as c, radius, size, text}, widgets::{Button, Variant, kbd}}};
 use bevy_egui::egui::{self, Align2, Color32, CornerRadius, FontId, Rect, RichText, Sense, Stroke, StrokeKind, Vec2, pos2, vec2};
 use egui_phosphor::regular as ph;
 use forja_core::ops;
@@ -230,7 +230,7 @@ pub fn welcome(ui: &mut egui::Ui, ed: &mut Ed) {
     if asking { new_game(&ctx, ed); }
 }
 
-/// Dialogo "Novo jogo" (ds::dialogo): nome e id do pacote (ja certinho para as lojas), Cancelar e Criar jogo.
+/// Dialogo "Novo jogo" (ds::dialog): nome e id do pacote (ja certinho para as lojas), Cancelar e Criar jogo.
 fn new_game(ctx: &egui::Context, ed: &mut Ed) {
     let shown = Dialog::new("forja_novo_jogo_dialogo", tx::NOVO_TITULO.get()).glyph(ph::PLUS).lead(tx::CARTAO_NOVO_TEXTO.get()).show(ctx, |ui| {
         let named = !plain(&ed.new_name).is_empty();

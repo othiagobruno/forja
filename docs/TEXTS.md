@@ -6,9 +6,9 @@ Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device 
 
 - **Key:** `area.element[.variant]`, lowercase, no accents, separated by dots. E.g. `inicio.criar`.
 - **Variables:** in braces, `{nome}`, `{n}`. Plural with two keys: `_um` and `_varios`.
-- **Where it lives:** `python3 crates/forja_editor/gerar_textos.py` turns this file and `TEXTOS_EN.md` into
-  `crates/forja_editor/src/ds/textos.rs` (one constant per key); commit the three together. English in
-  `TEXTOS_EN.md` (same keys; user decision, 2026-12-17).
+- **Where it lives:** `python3 crates/forja_editor/generate_texts.py` turns this file and `TEXTS_EN.md` into
+  `crates/forja_editor/src/ds/texts.rs` (one constant per key); commit the three together. English in
+  `TEXTS_EN.md` (same keys; user decision, 2026-12-17).
 - **Voice rules (for the Portuguese text):**
   1. Verb first on buttons and commands: "Criar jogo", "Abrir projeto".
   2. Short sentences. A period only on full sentences (tooltips, errors), never on buttons.
@@ -841,7 +841,7 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `prefs.buscar` | Buscar preferência |
 | `prefs.geral` | Geral |
 | `prefs.abrir_ultimo` | Abrir o último projeto ao iniciar |
-| `prefs.idioma` | Idioma do editor | General; list `prefs.idioma.*`; English in `TEXTOS_EN.md` |
+| `prefs.idioma` | Idioma do editor | General; list `prefs.idioma.*`; English in `TEXTS_EN.md` |
 | `prefs.idioma.dica` | Muda na hora. Texto que ainda não tem tradução aparece em português. | |
 | `prefs.idioma.pt` | Português | always in its own language |
 | `prefs.idioma.en` | English | always in its own language |
@@ -1600,7 +1600,7 @@ The engine and the CLI write in English (data files, project settings, rename, f
 signing). The editor shows them in Portuguese through these keys: **the English of each key is the exact sentence
 the engine writes**, with `{name}` where a value goes (file, number, name). Values named `erro`, `motivo`, `depois`
 or `tipo` are sentences too and get translated as well. A sentence that is not here shows as the engine wrote it.
-When the engine changes a sentence, change the English here too (test `motor::tests` in `forja_editor`).
+When the engine changes a sentence, change the English here too (test `engine::tests` in `forja_editor`).
 
 | Key | Text |
 |---|---|

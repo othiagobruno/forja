@@ -3,7 +3,7 @@
 //! A area vazia da barra arrasta a janela (a barra de titulo do macOS fica por baixo dela).
 use super::viewport;
 use super::build;
-use crate::{app::pick, doc::*, ds::{controles::Select, fields::{transport, Transport}, icons::{self, icon}, textos::{aba, barra as tx, cena, jogo}, tokens::{color as c, size, space}, widgets::{Segmented, Variant, editor_tab, icon_button}}};
+use crate::{app::pick, doc::*, ds::{controls::Select, fields::{transport, Transport}, icons::{self, icon}, texts::{aba, barra as tx, cena, jogo}, tokens::{color as c, size, space}, widgets::{Segmented, Variant, editor_tab, icon_button}}};
 use bevy::{prelude::*, window::PrimaryWindow};
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui::{self, Align, Layout, RichText}};
 
@@ -109,7 +109,7 @@ pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
         if editor_tab(ui, Some(g), n, "", ed.tab == t, false, false).0.clicked() { ed.tab = t; }
     }
     super::code::tab_strip(ui, ed);
-    super::imagem::tab_strip(ui, ed);
+    super::image_view::tab_strip(ui, ed);
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = space::S4;
         ui.add_space(space::S8);
@@ -146,7 +146,7 @@ pub fn tabs(ui: &mut egui::Ui, ed: &mut Ed) {
                 ed.device = viewport::DEVICES.iter().position(|d| d.0 == v).unwrap_or(0);
             }
             Tab::Code => {}
-            Tab::Image => super::imagem::tools(ui, ed),
+            Tab::Image => super::image_view::tools(ui, ed),
         }
     });
 }
@@ -158,7 +158,7 @@ mod tests {
     /// Para conferir o visual: FORJA_FOTOS=pasta cargo test -p forja_editor fotos_da_barra
     #[test]
     fn fotos_da_barra() {
-        use crate::ds::foto::{foto, gravar, pasta};
+        use crate::ds::photo::{foto, gravar, pasta};
         let Some(dir) = pasta() else { return };
         let basico = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/basico");
         let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&basico, None).unwrap()), ..Default::default() };

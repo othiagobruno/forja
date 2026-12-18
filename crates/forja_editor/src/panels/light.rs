@@ -4,7 +4,7 @@
 //!
 //! LEVE: so aparece quando a cena tem o que calcular (objeto `static` e luz `baked`) ou ja tem luz calculada. Parado,
 //! nada roda; calculando, a interface acorda 5 vezes por segundo so para mostrar o andamento.
-use crate::{doc::*, ds::{textos::{self, luz_fixa as tx, preencher}, tokens::{color as tk, space, text as tt}, widgets::{Button, Variant}}};
+use crate::{doc::*, ds::{texts::{self, luz_fixa as tx, preencher}, tokens::{color as tk, space, text as tt}, widgets::{Button, Variant}}};
 use bevy_egui::egui;
 use forja_core::lightmap;
 use forja_runtime::bake::Report;
@@ -72,7 +72,7 @@ pub fn painel(ui: &mut egui::Ui, ed: &mut Ed, assador: Assador) {
         ui.add_space(space::S4);
         ui.add(egui::ProgressBar::new(p).desired_height(6.0));
         ui.add_space(space::S4);
-        if ui.add(Button::new(textos::comum::CANCELAR.get())).clicked() { a.cancel.store(true, Ordering::Relaxed); }
+        if ui.add(Button::new(texts::comum::CANCELAR.get())).clicked() { a.cancel.store(true, Ordering::Relaxed); }
         // So enquanto calcula: o andamento anda sem a pessoa mexer no mouse.
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
         return;

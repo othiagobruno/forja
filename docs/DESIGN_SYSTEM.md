@@ -160,9 +160,9 @@ Shortcut rules: check the exact modifiers (egui accepts ⌘⇧P as ⌘P); combin
 
 ## 6. Texts (voice)
 
-Brazilian Portuguese first (English in `TEXTOS_EN.md`, same keys), short sentences, verb first ("Create game", "Open project").
+Brazilian Portuguese first (English in `TEXTS_EN.md`, same keys), short sentences, verb first ("Create game", "Open project").
 An error says what happened and how to fix it. No "Oops!", no blaming the user. Lara reviews them all.
-Catalog: `TEXTOS.md`, implemented in `ds/textos.rs` (no new crate). Engine problems are
+Catalog: `TEXTS.md`, implemented in `ds/texts.rs` (no new crate). Engine problems are
 translated in the editor by the problem's `code` key; the text the AI receives does not change.
 
 ## 7. DX (for people who code the editor)

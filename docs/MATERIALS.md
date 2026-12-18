@@ -9,7 +9,7 @@ Rules for everything here:
 - **LEVE (docs/LIGHTWEIGHT.md):** nothing runs per frame while the editor is idle; an image is read only when it
   shows up and leaves memory when it goes away; the user's game ships only what it uses.
 - **Assets (docs/ASSETS.md):** images come from Codex (`scripts/assets/codex/run.sh`), never drawn by code.
-- New screen text goes into `docs/TEXTOS.md` and `docs/TEXTOS_EN.md` (Lara writes it; ask her for the keys).
+- New screen text goes into `docs/TEXTS.md` and `docs/TEXTS_EN.md` (Lara writes it; ask her for the keys).
 
 ## Part A. Galleries with Codex images (priority 1, this is what the user saw)
 
@@ -20,7 +20,7 @@ Rules for everything here:
 > (`AGENTS.md`: nothing game-specific in the repository).
 
 Today the particle style gallery shows colored dots. The engine captures in
-`crates/forja_editor/assets/particulas/` came out dark and small and are not hooked up.
+`crates/forja_editor/assets/particles/` came out dark and small and are not hooked up.
 
 - **Images:** 18 new thumbnails, one per style, with the same file names as today (`fire.png`,
   `magic.png`...), 112×112 opaque PNG, background #121316. Ready prompt in `scripts/assets/codex/particles/prompt.txt`.
@@ -113,7 +113,7 @@ texture and `texture_tile`. Starting values (tune by looking in the editor):
 - Water stays out for now: still water with no motion looks bad; it comes in when there is a moving texture.
 
 ### C3. Where they live and how they get into the game
-- The library lives in the editor: `crates/forja_editor/assets/materiais/` (`texturas/<name>.png` and
+- The library lives in the editor: `crates/forja_editor/assets/materials/` (`texturas/<name>.png` and
   `miniaturas/<name>.png`, named after the key; already on main, see the folder's ORIGEM.md).
 - **`AGENTS.md` rule (user, 17/12): a ready-made library is DATA, not code.** Each material is a
   preset file (`<name>.json`, in the same format as Júlio's generic material, item 4:

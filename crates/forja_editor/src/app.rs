@@ -42,7 +42,7 @@ pub fn work(world: &mut World) {
         }
     }
     crate::panels::build::poll(&mut ed);
-    crate::panels::luz::poll(&mut ed);
+    crate::panels::light::poll(&mut ed);
     ed.commit(false);
     ed.poll();
     let mut show = false;
@@ -184,7 +184,7 @@ fn show_live(world: &mut World, ed: &mut Ed) {
     if world.resource::<Current>().name != d.name { return; }
     live::request(world, d.scene.clone());
     let seen = recent_dir().join("viu-editar-jogando");
-    if !seen.exists() && ops::write(&seen, "").is_ok() { ed.say(Level::Info, crate::ds::textos::ao_vivo::PRIMEIRA_VEZ); }
+    if !seen.exists() && ops::write(&seen, "").is_ok() { ed.say(Level::Info, crate::ds::texts::ao_vivo::PRIMEIRA_VEZ); }
 }
 fn recent_dir() -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".forja") }
 /// Um numero digitado no inspetor vai direto para o objeto vivo, mesmo que a cena ja tivesse esse valor.
@@ -349,13 +349,13 @@ pub fn ui(mut ctx: Single<&mut EguiContext, With<PrimaryEguiContext>>, mut ed: R
     egui::CentralPanel::default().frame(egui::Frame::new().fill(BG)).show(&mut root, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         egui::Frame::new().fill(PANEL).show(ui, |ui| ui.horizontal(|ui| tabs(ui, ed)));
-        match ed.tab { Tab::Scene => viewport::scene(ui, ed, &mut st), Tab::Game => viewport::game(ui, ed, &mut st), Tab::Code => code(ui, ed), Tab::Image => crate::panels::imagem::image(ui, ed) }
+        match ed.tab { Tab::Scene => viewport::scene(ui, ed, &mut st), Tab::Game => viewport::game(ui, ed, &mut st), Tab::Code => code(ui, ed), Tab::Image => crate::panels::image_view::image(ui, ed) }
     });
     if ed.show_ai { ai_window(&ctx, ed); }
     crate::panels::project::show(&ctx, ed);
     crate::import::drops(&ctx, ed, Some(central));
     // Galerias que nao apareceram neste quadro soltam as miniaturas.
-    crate::ds::miniaturas::fim_do_quadro(&ctx);
+    crate::ds::thumbnails::fim_do_quadro(&ctx);
     // Modo dev: quanto tempo do processo aberto ate o editor pronto com a sessao, uma vez.
     static TOLD: std::sync::Once = std::sync::Once::new();
     if crate::session::READY.get().is_some() { TOLD.call_once(|| crate::session::told(crate::session::START.get().map_or(0.0, |t| t.elapsed().as_secs_f64() * 1000.0))); }
@@ -383,11 +383,11 @@ fn keys(ctx: &egui::Context, ed: &mut Ed) {
     // Com o jogo rodando as letras sao dele, e apagar so vale com a lista de objetos em foco.
     if ed.mode != Mode::Edit && !ed.tree.focused() { return; }
     // Com um ponto da rede de caminhos escolhido, Delete apaga o ponto (na aba Cena), nao o objeto.
-    if crate::panels::caminhos::tem_ponto(ctx, ed.selected.as_deref()) { return; }
+    if crate::panels::paths::tem_ponto(ctx, ed.selected.as_deref()) { return; }
     if hit(Modifiers::NONE, Key::Delete) || hit(Modifiers::NONE, Key::Backspace) { delete(ed); }
     if ed.mode != Mode::Edit { return; }
     // W, E e R tambem desligam o pincel do mapa de blocos.
-    for (k, t) in [(Key::W, Tool::Move), (Key::E, Tool::Rotate), (Key::R, Tool::Scale)] { if hit(Modifiers::NONE, k) { ed.tool = t; crate::panels::pincel::desligar(ctx); } }
+    for (k, t) in [(Key::W, Tool::Move), (Key::E, Tool::Rotate), (Key::R, Tool::Scale)] { if hit(Modifiers::NONE, k) { ed.tool = t; crate::panels::brush::desligar(ctx); } }
 }
 
 #[cfg(test)]

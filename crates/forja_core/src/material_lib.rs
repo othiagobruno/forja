@@ -51,7 +51,7 @@ pub fn library_preset(name: &str) -> Option<MaterialPreset> { library_file(name)
 /// Textura da biblioteca (PNG). So no editor e na linha de comando (feature "library"); o jogo leva a copia do projeto.
 #[cfg(feature = "library")]
 pub fn library_texture(name: &str) -> Option<&'static [u8]> {
-    macro_rules! tex { ($($n:literal),*) => { match name { $($n => Some(&include_bytes!(concat!("../../forja_editor/assets/materiais/texturas/", $n, ".png"))[..]),)* _ => None } } }
+    macro_rules! tex { ($($n:literal),*) => { match name { $($n => Some(&include_bytes!(concat!("../../forja_editor/assets/materials/textures/", $n, ".png"))[..]),)* _ => None } } }
     tex!("asphalt", "brick", "concrete", "dirt", "grass", "lava", "planks", "sand", "snow", "stone", "tiles", "wood")
 }
 

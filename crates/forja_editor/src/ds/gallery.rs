@@ -1,6 +1,6 @@
 //! Galeria do design system: `forja_editor --galeria`. Cada componente aparece em todos os estados,
 //! lado a lado, para conferir na tela e nas fotos de teste sem depender do mouse.
-use super::{controles::*, fields::*, fonts, icons::{self, icon}, tokens::{color as c, space, text}, widgets::*};
+use super::{controls::*, fields::*, fonts, icons::{self, icon}, tokens::{color as c, space, text}, widgets::*};
 use bevy_egui::egui::{self, RichText, Ui};
 
 /// Abre a galeria quando o app recebe `--galeria`.

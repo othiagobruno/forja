@@ -1,7 +1,7 @@
 //! Painel de baixo (Brasa 2.0, UI_AUDITORIA item 6): Console, Problemas e Build em abas planas.
 //! Cada linha: icone na cor do tipo, texto claro; so o icone carrega a cor, para o painel nao virar
 //! arco-iris e o erro saltar aos olhos.
-use crate::{doc::*, ds::{fonts::icons_family, textos::{build as tb, console as tx, problemas as tp}, tokens::{color as c, size, space, text}, widgets::{Tone, empty_state, icon_button, tab}}};
+use crate::{doc::*, ds::{fonts::icons_family, texts::{build as tb, console as tx, problemas as tp}, tokens::{color as c, size, space, text}, widgets::{Tone, empty_state, icon_button, tab}}};
 use bevy_egui::egui::{self, Align, Color32, FontId, Layout};
 use egui_phosphor::regular as ph;
 
@@ -32,8 +32,8 @@ fn line(ui: &mut egui::Ui, l: Level, msg: &str, link: bool) -> egui::Response {
 
 /// "data/itens.json, linha 12: mensagem. Conserto: ..." (sem conserto, so a mensagem).
 pub fn data_line(i: &forja_core::data::Issue) -> String {
-    let fix = if i.fix.is_empty() { String::new() } else { format!(" {} {}", tp::CONSERTO.get(), crate::motor::cli(&i.fix)) };
-    format!("{}: {}.{fix}", tp::ARQUIVO_LINHA.get().replace("{arquivo}", &i.file).replace("{linha}", &i.line.to_string()), crate::motor::cli(&i.message).trim_end_matches('.'))
+    let fix = if i.fix.is_empty() { String::new() } else { format!(" {} {}", tp::CONSERTO.get(), crate::engine::cli(&i.fix)) };
+    format!("{}: {}.{fix}", tp::ARQUIVO_LINHA.get().replace("{arquivo}", &i.file).replace("{linha}", &i.line.to_string()), crate::engine::cli(&i.message).trim_end_matches('.'))
 }
 
 pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
@@ -62,7 +62,7 @@ pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
             if issues.is_empty() && dados.is_empty() { return empty_state(ui, ph::CHECK_CIRCLE, c::SUCCESS, tp::NENHUM.get(), tp::VAZIO_TEXTO.get()); }
             for i in issues {
                 // The engine speaks English; the line uses the catalog by `code`, and the engine sentence goes in the tip.
-                let (m, fix) = crate::motor::problema(&i);
+                let (m, fix) = crate::engine::problema(&i);
                 let t = format!("{}. {} {}", m.trim_end_matches('.'), tp::CONSERTO.get(), fix);
                 let link = super::code::error_link(&i.message);
                 let r = line(ui, if i.level == "error" { Level::Error } else { Level::Warn }, &t, link.is_some() || !i.object.is_empty());
@@ -142,9 +142,9 @@ mod tests {
         assert_eq!(c.goto, Some(3));
         assert!(c.error.is_none(), "JSON certo nao mostra erro de script: {:?}", c.error);
         // Foto (FORJA_FOTOS): a aba Problemas com o erro dos dados.
-        if let Some(dir) = crate::ds::foto::pasta() {
-            let img = crate::ds::foto::foto(900.0, 160.0, 3, |ui| console(ui, &mut ed));
-            crate::ds::foto::gravar(&img, &dir.join("problemas-dados.png"));
+        if let Some(dir) = crate::ds::photo::pasta() {
+            let img = crate::ds::photo::foto(900.0, 160.0, 3, |ui| console(ui, &mut ed));
+            crate::ds::photo::gravar(&img, &dir.join("problemas-dados.png"));
         }
         let _ = std::fs::remove_dir_all(&root);
     }
