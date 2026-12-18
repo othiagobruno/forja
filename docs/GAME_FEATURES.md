@@ -359,8 +359,10 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
       size and rate; costs < 0.3 ms at 256 px (top-down map, rearview mirror, photo of an object for an icon).
 - [ ] `screenshot()` saves the screen (with or without the game screens) as PNG in `run`; on the phone, gallery
       through T16.
-- [ ] Smooth switch between two cameras; **objects between the camera and the target** can turn transparent (gap,
-      with T5).
+- [x] Smooth switch between two cameras; **objects between the camera and the target** can turn transparent (gap,
+      with T5). Done in U9: `virtual_camera` (priority and blend, Cinemachine style), `camera_priority`, `camera_use`,
+      `timeline.cameras`, `see_through` in `camera_rig` and `virtual_camera` (or `collide` moves closer), `shake_at`.
+      Proof: `test_scenes/camera` (`proof.json`).
 - [ ] Proof (`test_scenes/camera`): the four pieces and the screenshot in one scene; the old camera types leave the engine.
 
 ## T12. Animation (Heitor) — completes §1
@@ -691,9 +693,11 @@ root motion; blend shapes from the model.
       when it enters a state. The final names go in the single `script_api` table.
 - [ ] **Blend tree 1D** (stopped, walk and run by speed) and **2D** (direction x and y, for walking sideways), with no
       jump between poses.
-- [ ] **Layers with a mask by bones:** the upper body waves while the legs run; layer weight from 0 to 1, replace or add.
-- [ ] **Animation events:** a mark at a time of an animation calls a script function (footstep sound); it fires only
-      once per loop, also inside a blend tree.
+- [ ] **Layers with a mask by bones:** the upper body waves while the legs run; layer weight from 0 to 1.
+      The first layer moves the whole body.
+- [ ] **Animation events:** a mark at a time of an animation calls the script function with that name, or
+      `on_animation_event(name)` (footstep sound); it fires only once per loop, also inside a blend tree, counting on
+      the strongest animation of the state.
 - [ ] **Root motion** on or off per Animator: the animation moves the object.
 - [ ] **Animator tab** in the bottom panel (the shared graph canvas): states as boxes and transitions as arrows, created
       by dragging; while playing, the current state and the transition in progress light up live, and the parameters
@@ -707,7 +711,9 @@ root motion; blend shapes from the model.
 - [ ] The AI builds a 3-state machine (stopped, run, jump) through MCP and connects it to the joystick by script.
 - [ ] LEVE: 30 characters with an Animator (2 layers, 1 blend tree) at 60 fps in `run`; the extra cost compared with F31
       goes into `BENCH.md`. The closed tab costs nothing; open with the game stopped, it does not request frames.
-- [ ] Not in this round: animation retargeting beyond what T12 already does, state machines inside states.
+- [ ] Not in this round: animation retargeting beyond what T12 already does, state machines inside states, layers
+      that add instead of replace, "can be interrupted" on a transition, pose preview with the game stopped (v2 in
+      Heitor's format and Yasmin's design, b81d618).
 - [ ] Proof (`test_scenes/animator`): a character blends stopped, walk and run by the joystick, jumps by a trigger, waves
       on the upper layer, the footstep event shows in the Console; a face model with a smile blend shape at 0, 50 and
       100 (photos). The model with morph targets has its origin in `ASSETS.md`.
