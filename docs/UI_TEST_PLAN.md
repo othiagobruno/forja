@@ -263,7 +263,7 @@ locally with Thaís. It starts after Fernanda's F0 lands on main.
    `Do(action)`, `Wait(condition, max_time)`, `Settle(n_frames)`, `Shot(name)`, `Check(condition, message)`.
    Example: "AI edited" → `Wait(|ed| has "torre" && doc.base.is_none(), 5 s)` → `Do(undo)`.
    Going over the max time = failure with a clear message, never an endless wait.
-2. **Throwaway project.** The script copies `testes/basico` to a temporary folder and opens the copy. The repository is never changed.
+2. **Throwaway project.** The script copies `test_scenes/basic` to a temporary folder and opens the copy. The repository is never changed.
 3. **Stable photo:**
    - fixed 1440×900 window and forced scale (one run at 1×, another optional one at 2×);
    - embedded fonts (the current `theme.rs` reads `/System/Library/Fonts/SFNS.ttf`, which changes the photo from machine to machine; F0.2 already fixes this);
@@ -293,7 +293,7 @@ locally with Thaís. It starts after Fernanda's F0 lands on main.
 # 1. Build (the script uses the `forja` CLI to stand in for the AI)
 cargo build -p forja_cli -p forja_editor -p forja_player
 # 2. Run (one editor window at a time); photos and manifest.json go to the folder
-FORJA_EDITOR_TEST=/tmp/fotos-novas target/debug/forja_editor testes/basico
+FORJA_EDITOR_TEST=/tmp/fotos-novas target/debug/forja_editor test_scenes/basic
 #    FORJA_EDITOR_SUITE=fluxo,telas,build also builds the APK (minutes)
 # 3. Compare with the baseline (exits 1 if any photo changed or is gone)
 cargo run -p forja_editor --example compare_photos -- /Users/thiago/OpenBot/Shared/forja/fotos-base/<commit> /tmp/fotos-novas

@@ -1,0 +1,231 @@
+{
+ "settings": {
+  "sky_color": "#9fc4e8",
+  "ambient_brightness": 180.0,
+  "horizon_color": "#d8e6f0",
+  "fog_end": 900.0
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    95,
+    260
+   ],
+   "rotation": [
+    -17,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55.0
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -28,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "components": {
+    "terrain": {
+     "heightmap": "images/heightmap.png",
+     "size": [
+      400,
+      45,
+      400
+     ],
+     "layers": [
+      {
+       "texture": "images/grass.png"
+      },
+      {
+       "texture": "images/dirt.png"
+      },
+      {
+       "texture": "images/stone.png"
+      },
+      {
+       "texture": "images/sand.png"
+      }
+     ],
+     "texture_scale": 4.0,
+     "lod_distance": 60.0,
+     "splatmap": "images/paint.png"
+    }
+   }
+  },
+  {
+   "id": "juiz",
+   "components": {
+    "script": {
+     "path": "scripts/judge.rhai"
+    }
+   }
+  },
+  {
+   "id": "bola1",
+   "tags": [
+    "bola"
+   ],
+   "position": [
+    -120,
+    70,
+    90
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "color": "#ff7a3d"
+    },
+    "collider": {
+     "friction": 0.9
+    },
+    "rigidbody": {
+     "kind": "dynamic",
+     "linear_damping": 0.6,
+     "angular_damping": 0.6
+    }
+   }
+  },
+  {
+   "id": "bola2",
+   "tags": [
+    "bola"
+   ],
+   "position": [
+    -40,
+    70,
+    10
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "color": "#ff7a3d"
+    },
+    "collider": {
+     "friction": 0.9
+    },
+    "rigidbody": {
+     "kind": "dynamic",
+     "linear_damping": 0.6,
+     "angular_damping": 0.6
+    }
+   }
+  },
+  {
+   "id": "bola3",
+   "tags": [
+    "bola"
+   ],
+   "position": [
+    30,
+    70,
+    -60
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "color": "#ff7a3d"
+    },
+    "collider": {
+     "friction": 0.9
+    },
+    "rigidbody": {
+     "kind": "dynamic",
+     "linear_damping": 0.6,
+     "angular_damping": 0.6
+    }
+   }
+  },
+  {
+   "id": "bola4",
+   "tags": [
+    "bola"
+   ],
+   "position": [
+    110,
+    70,
+    120
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "color": "#ff7a3d"
+    },
+    "collider": {
+     "friction": 0.9
+    },
+    "rigidbody": {
+     "kind": "dynamic",
+     "linear_damping": 0.6,
+     "angular_damping": 0.6
+    }
+   }
+  },
+  {
+   "id": "bola5",
+   "tags": [
+    "bola"
+   ],
+   "position": [
+    140,
+    70,
+    -140
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "color": "#ff7a3d"
+    },
+    "collider": {
+     "friction": 0.9
+    },
+    "rigidbody": {
+     "kind": "dynamic",
+     "linear_damping": 0.6,
+     "angular_damping": 0.6
+    }
+   }
+  },
+  {
+   "id": "bola6",
+   "tags": [
+    "bola"
+   ],
+   "position": [
+    -150,
+    70,
+    -150
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "color": "#ff7a3d"
+    },
+    "collider": {
+     "friction": 0.9
+    },
+    "rigidbody": {
+     "kind": "dynamic",
+     "linear_damping": 0.6,
+     "angular_damping": 0.6
+    }
+   }
+  }
+ ]
+}

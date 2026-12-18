@@ -7,7 +7,7 @@
 #   scripts/bench-keys.sh --sem-build    # na janela: so mede (2 perfis x 4 chaves x 3 rodadas, ~6 min)
 #   scripts/bench-keys.sh --tabela DIR   # remonta a tabela de uma pasta ja medida
 # Variaveis: RODADAS (3), PERFIS ("debug release"), CHAVES ("base retido sem_indireto ambos"),
-#            PROJETO (testes/basico), SAIDA (/tmp/forja-chaves-<hora>).
+#            PROJETO (test_scenes/basic), SAIDA (/tmp/forja-chaves-<hora>).
 # Rodadas intercaladas (rodada 1 de tudo, depois a 2...), para a carga do Mac pesar igual em todos.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 RODADAS=${RODADAS:-3}
 PERFIS=${PERFIS:-"debug release"}
 CHAVES=${CHAVES:-"base retido sem_indireto ambos"}
-PROJETO=${PROJETO:-testes/basico}
+PROJETO=${PROJETO:-test_scenes/basic}
 SAIDA=${SAIDA:-/tmp/forja-chaves-$(date +%H%M%S)}
 modo=${1:-}
 

@@ -1,0 +1,46 @@
+{
+  "items": {
+    "key": "id",
+    "fields": {
+      "nome": {
+        "type": "string",
+        "required": true
+      },
+      "grupo": {
+        "type": "string",
+        "required": true,
+        "ref": "groups"
+      },
+      "preco": {
+        "type": "integer",
+        "required": true,
+        "min": 0
+      },
+      "peso": {
+        "type": "number",
+        "min": 0,
+        "max": 10
+      },
+      "combina": {
+        "type": "array",
+        "ref": "items"
+      }
+    }
+  },
+  "groups": {
+    "fields": {
+      "nome": {
+        "type": "string",
+        "required": true
+      },
+      "cor": {
+        "type": "string",
+        "required": true
+      },
+      "limite": {
+        "type": "integer",
+        "min": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+ "settings": {
+  "sky_color": "#9fc4e8",
+  "ambient_brightness": 180.0,
+  "horizon_color": "#d8e6f0",
+  "fog_end": 900.0
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    95,
+    260
+   ],
+   "rotation": [
+    -17,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55.0
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -28,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "components": {
+    "terrain": {
+     "heightmap": "images/heightmap.png",
+     "size": [
+      400,
+      45,
+      400
+     ],
+     "layers": [
+      {
+       "texture": "images/grass.png"
+      },
+      {
+       "texture": "images/stone.png"
+      },
+      {
+       "texture": "images/snow.png"
+      },
+      {
+       "texture": "images/sand.png"
+      }
+     ],
+     "texture_scale": 4.0,
+     "lod_distance": 60.0
+    }
+   }
+  }
+ ]
+}

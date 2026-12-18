@@ -1,11 +1,11 @@
 //! Peca 22, lado do script: baixar e soltar pacotes extras de arquivos (pack_load, pack_unload, pack_state,
 //! on_pack) no `run`, onde a descida e simulada. Tambem roda no terminal:
-//! `forja -p testes/pacotes run "$(cat testes/pacotes/prova.json)"`.
+//! `forja -p test_scenes/packs run "$(cat test_scenes/packs/proof.json)"`.
 use forja_core::RunPlan;
 use serde_json::Value;
 
 fn run(plan: RunPlan, tag: &str) -> Value {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/pacotes");
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/packs");
     let out = std::env::temp_dir().join(format!("forja-prova-pacotes-{tag}-{}", std::process::id()));
     forja_runtime::auto::run(&root, plan, &out);
     let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
@@ -17,8 +17,8 @@ fn failed(r: &Value) -> Vec<&Value> { r["expect"].as_array().unwrap().iter().fil
 /// Sem bot: o pacote chega no proximo passo, a fase abre com os arquivos dele e solta o pacote ao entrar.
 #[test]
 fn load_opens_the_level_and_unload_frees_it() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/pacotes");
-    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("prova.json")).unwrap()).unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/packs");
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("proof.json")).unwrap()).unwrap();
     let r = run(plan, "prova");
     assert!(failed(&r).is_empty() && r["errors"].as_array().is_none_or(|e| e.is_empty()), "{r:#}");
     let logs = r["logs"].to_string();

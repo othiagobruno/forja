@@ -1,7 +1,7 @@
 //! Regressao: a cena de teste basica, jogada do inicio ao fim por um bot.
 //! Roda sem janela e sem placa de video (sem fotos), igual a `forja run`.
 //!
-//! Usa uma copia fixa em `tests/dados/basico`, nao `testes/basico`: quem abre a cena no
+//! Usa uma copia fixa em `tests/dados/basico`, nao `test_scenes/basic`: quem abre a cena no
 //! `make dev` pode mexer nela a vontade sem quebrar este teste. Se ela mudar de proposito,
 //! atualize a copia junto.
 //! Se quebrar, rode o mesmo roteiro pela CLI e leia o relatorio:

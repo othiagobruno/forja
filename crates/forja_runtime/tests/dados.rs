@@ -1,12 +1,12 @@
 //! Peca 14: os dados de data/ chegam ao script e a data e hora seguem o relogio do plano.
-//! Tambem roda no terminal: `forja -p testes/dados run "$(cat testes/dados/prova.json)"`.
+//! Tambem roda no terminal: `forja -p test_scenes/data run "$(cat test_scenes/data/proof.json)"`.
 use forja_core::RunPlan;
 use serde_json::Value;
 
 #[test]
 fn catalog_and_clock_in_run() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/dados");
-    let mut plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("prova.json")).unwrap()).unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/data");
+    let mut plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("proof.json")).unwrap()).unwrap();
     plan.screenshots.clear();
     let out = std::env::temp_dir().join(format!("forja-prova-dados-{}", std::process::id()));
     forja_runtime::auto::run(&root, plan, &out);

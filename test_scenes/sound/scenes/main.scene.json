@@ -1,0 +1,146 @@
+{
+ "settings": {
+  "sky_color": "#1b2230",
+  "ambient_brightness": 300
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    3,
+    8
+   ],
+   "rotation": [
+    -15,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 60
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -50,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 5000
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      60,
+      1,
+      60
+     ],
+     "color": "#4a4e55"
+    }
+   }
+  },
+  {
+   "id": "maquina",
+   "position": [
+    -2,
+    0.75,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#d9822b"
+    },
+    "script": {
+     "path": "scripts/machine.rhai"
+    }
+   }
+  },
+  {
+   "id": "controle",
+   "components": {
+    "joystick": {
+     "action": "giro",
+     "anchor": "bottom_left",
+     "offset": [
+      22,
+      -18
+     ]
+    }
+   }
+  },
+  {
+   "id": "caixa",
+   "position": [
+    2,
+    0.6,
+    4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      1.2,
+      0.8
+     ],
+     "color": "#3f7fd0"
+    },
+    "audio": {
+     "path": "sounds/engine_mid.ogg",
+     "looped": true,
+     "volume": 0.8,
+     "near": 3,
+     "far": 40,
+     "far_muffle": 0.9
+    },
+    "script": {
+     "path": "scripts/push_away.rhai"
+    }
+   }
+  },
+  {
+   "id": "luz",
+   "position": [
+    0,
+    3,
+    1
+   ],
+   "components": {
+    "light": {
+     "kind": "point",
+     "intensity": 0,
+     "range": 12,
+     "color": "#ffd9a0"
+    },
+    "script": {
+     "path": "scripts/crash.rhai"
+    }
+   }
+  },
+  {
+   "id": "musica",
+   "components": {
+    "script": {
+     "path": "scripts/music.rhai"
+    }
+   }
+  }
+ ]
+}
