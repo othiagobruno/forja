@@ -539,13 +539,37 @@ Fallbacks:
 - Tests: a fake Play with edits (`store/play.rs`). check.sh never calls a real store. The first real call waits for
   the user.
 
-### 14.3 App Store Connect (S3, next part)
-Build upload through the `buildUploads` API (App Store Connect API 4.1):
-- `POST /v1/buildUploads`;
-- `POST /v1/buildUploadFiles`, which returns `uploadOperations`;
-- `PATCH /v1/buildUploadFiles/{id}` with `uploaded` and `sourceFileChecksums`.
-
-The rest of S3 comes in this part too: TestFlight groups, version, localizations, screenshots, age rating, review
-info and submit for review.
-
-The `.ipa` needs the iOS device Rust target (an install, waiting for approval) and a distribution certificate.
+### 14.3 App Store Connect (S3, API ready against the fake store)
+- App Store Connect API with the ES256 JWT. There is no draft like the Play edit, so what was done before an error
+  stays done; the result says, per action, what was sent and what was not.
+- `forja store plan apple [--testflight <groups>] [--submit]` reads:
+  - the app (by bundle id) and the build (version and build number);
+  - the App Store version and its texts per language (version texts and app info: name, subtitle);
+  - the TestFlight groups and the review state.
+- Actions:
+  - `build:upload_ipa`;
+  - `version:create:<version>`;
+  - `texts:<locale>:name|subtitle|keywords|description|promo|whats_new`;
+  - `testflight:<group>` (`public` when the group is external);
+  - `review:submit`.
+- `push` plans again, refuses with `store_changed`, and does the approved actions in that order:
+  - the build upload uses `buildUploads` (API 4.1): `POST /v1/buildUploads`, then `POST /v1/buildUploadFiles`
+    with `fileName`, `fileSize` and `uti`, which returns `uploadOperations`; each part goes to its URL with
+    its headers; then `PATCH /v1/buildUploadFiles/{id}` with `uploaded: true` and the SHA-256 in
+    `sourceFileChecksums.file`;
+  - the review goes through `reviewSubmissions`: choose the build, create the submission, add the version,
+    then `submitted: true`.
+- Errors in plain words:
+  - the app is not in App Store Connect: create it there first;
+  - the build is not there yet: build the `.ipa`;
+  - the TestFlight group does not exist;
+  - the version is already in review: raise the version;
+  - the build is still processing: run push again in a few minutes.
+- To confirm on the first real call (it waits for the user): `assetType` `ASSET` and `uti` `com.apple.ipa`.
+  Apple's page lists them as plain strings, without the values.
+- Not yet:
+  - the `.ipa` itself: it needs the iOS device Rust target, an install waiting for approval, and a distribution
+    certificate;
+  - screenshots per device size;
+  - age rating;
+  - review info.

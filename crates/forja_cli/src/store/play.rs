@@ -113,7 +113,7 @@ fn answer(r: Result<(u16, Value), String>, pkg: &str, what: &str) -> Result<Valu
     })
 }
 
-fn sha256(file: &Path) -> Result<String, String> {
+pub(crate) fn sha256(file: &Path) -> Result<String, String> {
     use std::io::Read;
     let mut f = fs::File::open(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let mut c = ring::digest::Context::new(&ring::digest::SHA256);
