@@ -611,3 +611,257 @@ item 34) and `run` photos approved by me.
       languages).
 - [ ] Swap the "proposal" keys for the real name on the same day each owner settles the schema.
 - [ ] Review the `run` photos of each proof before the item becomes "done".
+
+---
+
+# Unity parity: acceptance criteria (U1 to U11 of `ROADMAP.md`)
+
+Version 1, 2026-12-18. User request: "Vamos implementar tudo!" (let's implement everything), meaning Unity level **for
+mobile games**. Plan and owners: `docs/ROADMAP.md`, "Unity parity" section (Rodrigo, 032beb0). **All general rules
+from T1 to T19 apply** (the 3-genre test, generic names, proof in `test_scenes/<nome>` with `run`, `expect` and photos,
+`make lightweight` before and after, AI through MCP, an error becomes a Problem and a Console line, anything
+phone-only gives a fake answer in `run` and in the editor).
+
+**On top of that, for every item U1 to U10:**
+- [ ] **Unity level means what a mobile game maker uses in Unity**, not every Unity option. Each item has a "Like in
+      Unity" line (the reference) and a "Not in this round" line (the limit). Something outside both lines needs
+      Rodrigo's OK before it is built.
+- [ ] **Project files are readable text** (JSON or WGSL) that the AI edits through MCP; `check` validates them and
+      points to the file and line of the error.
+- [ ] **Old projects open with no change** and play the same; nothing the game already uses stops working
+      (`play_animation`, `create`/`take` with a template, `camera_to`, project shader by hand).
+- [ ] **The numbers below are goals.** An owner who cannot reach one says why in the commit and proposes another
+      number; Rodrigo decides. A goal is measured on the Mac with no other build in the queue.
+- [ ] **Each item has a Thaís line in `LIGHTWEIGHT.md` or `BENCH.md`** (cost per frame and memory) before it becomes
+      "done".
+- [ ] Screen texts: the owner asks me for the keys when the schema is settled; I deliver PT and EN in `TEXTS.md` and
+      `TEXTS_EN.md` on the same day.
+
+An item is only "done" with: a commit on main, an automated test in `check.sh`, the proof in the editor window
+(Thaís), the LEVE numbers (Thaís) and `run` photos approved by me.
+
+## U1. Prefabs (Caio on core, runtime and MCP; Fernanda on the editor; design by Yasmin)
+Like in Unity: prefab asset, instances with overrides, apply and revert, nested prefabs, variants.
+- [ ] **A prefab is a project file in `prefabs/`** with an object, its children, components and scripts. Dragging an
+      object from the Hierarchy to the Project panel creates it (also "Create prefab" in the right-click menu and
+      through MCP), and that object becomes its first instance.
+- [ ] **Instance:** dragging the prefab into the scene, or `create(prefab, x, y, z)` and `take(prefab, x, y, z)` in the
+      script, accept the prefab file. The object with `active: false` keeps working as a template.
+- [ ] The Hierarchy marks an instance with its own icon and color (design by Yasmin); the Inspector shows "Prefab:
+      {nome}" with **Open**, **Select file** and **Overrides**.
+- [ ] **Editing the prefab** (opened on its own, with the scene hidden behind it) updates every instance in the open
+      scene right away, and in the other scenes when they open, with no extra step.
+- [ ] **Overrides:** a field changed on an instance shows in bold with a mark in the margin; right-click gives "Apply to
+      prefab" and "Revert". The Overrides menu lists everything (fields, added or removed children and components)
+      with Apply all and Revert all. Each apply or revert is one undo step.
+- [ ] **Nested prefabs:** a prefab inside another one. Changing the inner prefab updates the outer one; an override on
+      the outer instance stays.
+- [ ] **Variant:** a prefab based on another one, with its own overrides (a faster enemy, a coin of another color);
+      changing the base updates the variant in the fields the variant did not change.
+- [ ] Renaming or moving the prefab file in the Project panel keeps the instances linked. A missing prefab file: a
+      Problem and a Console line with the file name; the object keeps its last data with a warning, and the game does
+      not stop. A prefab that contains itself is refused with a message.
+- [ ] The AI creates a prefab, places instances, changes an override, applies it and lists the instances of a prefab,
+      all through MCP.
+- [ ] LEVE: 200 instances of the same prefab share models and materials in memory; opening a scene with 200 instances
+      takes at most 10% more than with 200 plain objects; creating 50 per second from a prefab in `run` causes no frame
+      spike above 2 ms.
+- [ ] Not in this round: editing a prefab while playing saves nothing (the same rule as Unity); prefabs shared between
+      projects.
+- [ ] Proof (`test_scenes/prefabs`): a prefab with 3 children used in 2 scenes; changing its color changes both; an
+      instance with an override keeps it; a nested prefab and a variant; the script creates 100 instances in `run`.
+
+## U2. Animator and blend shapes (Heitor; graph window by Fernanda; design by Yasmin)
+Like in Unity: Animator Controller with parameters, transitions, blend trees, layers with masks, animation events,
+root motion; blend shapes from the model.
+- [ ] **The Animator component uses a project file** with states (each one an animation or a blend tree) and
+      transitions with conditions on parameters (number, true/false, trigger), blend time and "wait for the end of
+      the animation". "From any state" transitions exist.
+- [ ] **From the script:** set a parameter, fire a trigger, read the current state; the object's script gets an event
+      when it enters a state. The final names go in the single `script_api` table.
+- [ ] **Blend tree 1D** (stopped, walk and run by speed) and **2D** (direction x and y, for walking sideways), with no
+      jump between poses.
+- [ ] **Layers with a mask by bones:** the upper body waves while the legs run; layer weight from 0 to 1, replace or add.
+- [ ] **Animation events:** a mark at a time of an animation calls a script function (footstep sound); it fires only
+      once per loop, also inside a blend tree.
+- [ ] **Root motion** on or off per Animator: the animation moves the object.
+- [ ] **Graph window:** states as boxes and transitions as arrows, created by dragging; while playing, the current state
+      and the transition in progress light up live, and the parameters can be changed by hand.
+- [ ] **Blend shapes:** the morph targets of the `.glb` come in on import; the Inspector lists them by name with a 0 to
+      100 slider; the script changes them by name; animations in the `.glb` that move them play together with the
+      skeleton.
+- [ ] A transition to a state that does not exist, or a parameter that does not exist: a Problem and a Console line; the
+      character stays in the current state.
+- [ ] The AI builds a 3-state machine (stopped, run, jump) through MCP and connects it to the joystick by script.
+- [ ] LEVE: 30 characters with an Animator (2 layers, 1 blend tree) at 60 fps in `run`; the extra cost compared with F31
+      goes into `BENCH.md`. The closed or idle graph window does not request frames.
+- [ ] Not in this round: animation retargeting beyond what T12 already does, state machines inside states.
+- [ ] Proof (`test_scenes/animator`): a character blends stopped, walk and run by the joystick, jumps by a trigger, waves
+      on the upper layer, the footstep event shows in the Console; a face model with a smile blend shape at 0, 50 and
+      100 (photos). The model with morph targets has its origin in `ASSETS.md`.
+
+## U3. Profiler (André on the data; Fernanda on the panel; Thaís checks)
+Like in Unity: Profiler window with CPU by area, memory, rendering and a frame history.
+- [ ] **Profiler panel** in the editor, recording while playing: frame time split into scripts (by file, and the 5 most
+      expensive functions), physics, animation, render, screens, sound, particles and other; GPU time where the Mac
+      gives it.
+- [ ] **Memory:** total, textures, models, sounds, scripts; number of objects; draw calls and triangles.
+- [ ] **History:** a graph of the last 10 seconds; a frame above the goal (16.6 ms) is marked in red. Clicking a frame
+      pauses the recording and shows its breakdown.
+- [ ] `forja run --profile` (final name from André) saves the same data to a file the panel opens.
+- [ ] The numbers agree with `forja bench` within 10%.
+- [ ] The AI reads a summary (the 5 most expensive parts and the spikes) through MCP to find what is slow.
+- [ ] LEVE: with the panel closed, the profiler costs < 0.05 ms per frame; recording, < 0.3 ms per frame. Open while
+      the game is stopped, the panel does not request frames (idle editor < 2% CPU).
+- [ ] Not in this round: a connection to a game running on a phone (waits for the user), a GPU breakdown by draw.
+- [ ] Proof (`test_scenes/profiler`): a scene with a slow script on purpose (heavy loop) and a spike every 2 s; the
+      panel puts that file first and marks the spikes in red; photos in PT and EN.
+
+## U4. Script debugger (Caio on the Rhai side and MCP; Fernanda on the script editor)
+Like in Unity with an attached code editor: breakpoints, step, variables, call stack, pause on error.
+- [ ] Clicking the margin of the script editor sets a **breakpoint** (red dot). It is saved in the local settings of the
+      project, never in the exported game. A breakpoint on a line with no code moves to the next valid line.
+- [ ] While playing, reaching that line **pauses the world** and shows the line highlighted, the local variables, the
+      object's fields and the **call stack** (each function with file and line).
+- [ ] **Continue, Step over, Step into, Step out** with buttons and shortcuts (design by Yasmin; the usual ones are F5,
+      F10, F11 and ⇧F11).
+- [ ] **Conditional breakpoint:** stops only when an expression is true (`score > 10`).
+- [ ] **Pause on error** (on by default): a script error stops at the line, with the message.
+- [ ] Hovering over a variable shows its value. Editing the script moves the breakpoints with their lines.
+- [ ] The AI sets a breakpoint, plays, reads the variables and the stack and steps forward, all through MCP.
+- [ ] LEVE: with no breakpoint, scripts are at most 3% slower (bench with 300 scripts); with breakpoints, at most 10%.
+      In `run` and in the exported game, breakpoints cost nothing.
+- [ ] Not in this round: changing a variable value while paused, debugging a game running on a phone.
+- [ ] Proof (`test_scenes/debugger`): a script with a loop and a function call; the automated test stops at the line,
+      reads a variable, steps into the function, sees 2 levels in the stack and continues.
+
+## U5. Light: lamp shadows, reflection probes, fog and decals (Júlio; shader format with Sabrina)
+Like in Unity (URP, mobile): point and spot shadows, reflection probes, fog, decals, quality levels.
+- [ ] **Lamps and spots cast shadows** on normal materials and on the project shader, and they light the project shader
+      (this closes the known gap of F28). Shadow on or off per light.
+- [ ] Too many lights with shadows for the quality level: a warning that says which ones were left without a shadow.
+- [ ] **Reflection probe:** a component with a box area and a **Calculate** button; metal objects inside the box reflect
+      the place; moving from one box to another blends the two; outside every box, the sky is reflected. An option to
+      update while playing every N frames, with its cost shown.
+- [ ] **Fog:** color, density and start; fog by height (valley, mist on the ground); works with the Atmosphere sky and
+      on the project shader.
+- [ ] **Decals:** a project image projected onto surfaces (terrain and models) with size, color and fade; the script
+      creates one at a point (tire mark, footprint, stain) with a maximum count, and the oldest one fades out.
+- [ ] Each piece can be turned off by graphics quality (low, medium, high) for weak phones.
+- [ ] The AI places a probe, calculates it, turns on fog and creates a decal through MCP.
+- [ ] LEVE: 2 lamps and 1 spot with shadows add < 2 ms per frame in `run`; 100 decals < 1 ms; the memory of each probe
+      goes into the commit.
+- [ ] Not in this round: probes on moving objects, volumetric light.
+- [ ] Proof (`test_scenes/light`): a room at night with 2 lamps and 1 spot casting shadows on a normal material and on a
+      project shader; a metal sphere reflecting the room; fog in a valley; 50 decals on the floor and on the terrain
+      (photos).
+
+## U6. Shader graph (Sabrina; Júlio and Yasmin help)
+Like in Unity: Shader Graph with blocks, live preview and properties in the Inspector.
+- [ ] **Graph window:** blocks (numbers and math, image, time, position and UV, color, normal, edge light, noise, mix,
+      parameter) joined by wires, and an output block (color, metallic, roughness, emission, transparency, normal).
+- [ ] The graph **generates the same `.wgsl` project shader** of T5; its parameters show in the Inspector in the same
+      way, and the script changes them by name. Editing the generated `.wgsl` by hand warns that the graph will
+      overwrite it.
+- [ ] **Preview** in the window (sphere, cube or plane) that updates only when something changes; animating the
+      preview is a button that starts off (LEVE).
+- [ ] A wire between types that do not fit is refused with a tooltip; an error in the generated shader points to the
+      block that caused it.
+- [ ] Copy, paste and undo per action; a group of blocks can be named and folded.
+- [ ] Neutral examples copied into the project: water with foam, dissolve, edge light, scrolling image.
+- [ ] The AI builds a graph through MCP (adds blocks, connects them) and sees the same errors.
+- [ ] LEVE: the water example made with the graph costs at most 5% more than the hand-written one; the idle window does
+      not request frames.
+- [ ] Not in this round: shaders for screens and particles, sub-graphs shared between projects.
+- [ ] Proof (`test_scenes/shader`): 3 graph materials on objects, and the water from the graph next to the hand-written
+      water (photos).
+
+## U7. Physics: ragdoll, cloth and the terrain bug (André; ragdoll pose with Heitor)
+Like in Unity: ragdoll from the skeleton, Cloth component, bodies stable on Terrain.
+- [ ] **Ragdoll:** a button (and MCP) creates the bodies and joints of a character from its skeleton, with limits. The
+      script switches between animation and physics keeping the pose and the speed, and back to the animation with a
+      blend (getting up). A force can hit one bone.
+- [ ] **Cloth:** a component on a model (flag, cape, curtain) with fixed points, wind, and collision with spheres and
+      capsules of the character.
+- [ ] **Terrain bug:** a dynamic body on the relief does not fall through and does not shake. A ball rolls down a hill,
+      a box rests on a slope, a vehicle drives over the relief; a regression test in `check.sh`.
+- [ ] The AI creates a ragdoll and a cloth through MCP.
+- [ ] LEVE: 10 ragdolls at once add < 2 ms of physics per frame; a 400-point cape < 0.5 ms.
+- [ ] Not in this round: cloth that collides with every object, breakable objects.
+- [ ] Proof (`test_scenes/physics`): a character falls as a ragdoll from a hit and gets up; a cape and a flag in the
+      wind; the ball, the box and the vehicle on the relief (photos and `expect`).
+
+## U8. Navigation and multiplayer (Dev Senior; script API with Caio)
+Like in Unity: NavMesh agents that avoid each other and moving obstacles; multiplayer with rooms, ownership, synced
+objects, interpolation and prediction.
+- [ ] **Agents avoid each other** (radius and priority): 50 agents crossing a corridor in two directions do not overlap,
+      and none stays stuck for more than 2 s.
+- [ ] **Moving obstacle:** an object marked as an obstacle opens a hole in the walkable area when it stops (door, box)
+      and closes it when it leaves.
+- [ ] **Rooms:** create, join, leave and list, from the script; an event when a player enters or leaves.
+- [ ] **Authority:** each object has an owner; the server decides what matters (score, life). A player who leaves
+      hands over or removes their objects, as the game chooses.
+- [ ] **Synced object:** a component says what goes over the network (position, rotation, Animator parameters, script
+      fields); remote objects move with **interpolation**; the player's own character responds right away
+      (**prediction**) and is corrected by the server with no visible jump.
+- [ ] **Network events** to everyone or to one player, from the script.
+- [ ] **A room server** that runs on the computer with a `forja` command (final name from Dev Senior), over WebSocket
+      (T13); no paid service and no account.
+- [ ] **Bad network simulation** in the editor and in `run`: delay and packet loss chosen by hand or by the bot plan;
+      two game copies run on the same Mac for testing.
+- [ ] The AI creates a room, marks an object as synced and reads who is connected through MCP.
+- [ ] LEVE: 8 players with 20 updates per second use < 10 KB/s each (number in the commit); 50 agents avoiding each
+      other add < 1 ms per frame.
+- [ ] Not in this round: matchmaking, accounts, voice chat, a server published on the internet (waits for the user).
+- [ ] Proof (`test_scenes/network`): a local server and 2 clients in `run` with 150 ms of delay; remote movement smooth,
+      the own character responsive, a shared counter the same on both; 50 agents in the corridor (`expect`).
+
+## U9. Cameras (Renan)
+Like in Unity (Cinemachine): several cameras with priority, smooth blend between them, and the target never hidden.
+- [ ] **Several cameras in the scene:** the active one is the one with the highest priority; changing the priority or
+      calling it from the script switches with a blend of position, rotation and lens (0 = hard cut). The default blend
+      time and curve live in the scene settings.
+- [ ] A switch in the middle of another blend starts from where the camera is, with no jump; the blend works with both
+      cameras moving.
+- [ ] **Camera zone:** entering an area switches to another camera, and leaving goes back (with no script).
+- [ ] **Target never hidden:** objects between the camera and the target fade to a transparency you choose in 0.2 s and
+      come back when clear; marked objects (the ground) never fade. Option for the camera to move closer instead.
+      Works with the project shader (T5).
+- [ ] In the Scene view, each camera shows its view frame and the active one stands out while playing; the selected
+      camera shows a small preview.
+- [ ] The AI creates 2 cameras, a zone and turns on "target never hidden" through MCP.
+- [ ] LEVE: the hidden-target check runs a few times per second and costs < 0.2 ms with 200 objects.
+- [ ] Not in this round: split screen, cameras following a spline path beyond `camera_rail`.
+- [ ] Proof (`test_scenes/camera`): 3 cameras switching with a blend, a zone that changes the camera, walls between the
+      camera and the character fading (photos and `expect`).
+
+## U10. More platforms: Mac, Windows, Linux and Web (Mateus)
+Like in Unity: Build Settings with desktop and WebGL targets from the same project.
+- [ ] The Build app panel gets the targets **Mac** (first), **Windows**, **Linux** and **Web**, with no change to the
+      project.
+- [ ] **Mac:** an `.app` that opens the game with no editor installed; window, full screen, resolution and quit;
+      keyboard, mouse and gamepad drive the same actions as touch and the joystick; saves in the user folder. Not
+      signed or notarized (that needs an Apple account and waits for the user).
+- [ ] **Windows and Linux:** the build is made from the Mac. If it needs a tool installed outside the project, Mateus
+      asks Rodrigo, who asks the user. Running it on a real machine waits for one.
+- [ ] **Web:** opens in the browser from a local server; sound starts after the first click (a browser rule) with a
+      notice; saves in browser storage; touch works in a phone browser. The size of the download goes into the log.
+- [ ] Phone-only services (ads, purchases, vibration, packs) give a fake answer with a Console line on desktop and Web.
+      `check` warns before the build about features a target does not have.
+- [ ] Build time and size of each target go into the build log.
+- [ ] Nothing is published (no store, no site, no game portal) until the user asks.
+- [ ] LEVE: the Mac player in a menu screen uses < 5% CPU; an empty game is < 30 MB on Mac and < 15 MB compressed on
+      Web (numbers in the commit).
+- [ ] Not in this round: consoles, signing, installers, Mac App Store.
+- [ ] Proof: `test_scenes/basic` and `test_scenes/screens` exported to Mac and Web, photos of each running; the bot plan
+      plays the exported Mac app.
+
+## U11. Product and quality (Lara and Thaís)
+- [x] Criteria U1 to U10 with a Unity reference, a limit and a proof in a neutral scene (version 1, 2026-12-18).
+- [ ] PT and EN texts for each new field, panel and message, on the day the owner asks (Lara).
+- [ ] Review the `run` photos of each proof before the item becomes "done" (Lara).
+- [ ] A user guide "Coming from Unity" in `docs/guides/` with what each Unity piece is called in Forja, written when
+      half of U1 to U10 is done (Lara).
+- [ ] A neutral test scene in `test_scenes/` and a `run` test for each piece as it is delivered (Thaís).
+- [ ] The LEVE numbers of each piece (`make lightweight`, `forja bench`) in `LIGHTWEIGHT.md` or `BENCH.md`; any regression
+      becomes a notice to the owner and to Rodrigo (Thaís).
