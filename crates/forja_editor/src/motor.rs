@@ -95,10 +95,15 @@ fn casar<'a>(modelo: &[Parte], s: &'a str) -> Option<Vec<(&'static str, &'a str)
 }
 
 /// Values that are sentences themselves ("could not read x: {erro}") and get translated too.
-const FRASE_DENTRO: [&str; 4] = ["erro", "motivo", "depois", "tipo"];
+const FRASE_DENTRO: [&str; 5] = ["erro", "motivo", "depois", "tipo", "tipo_b"];
 
 fn traduzir(s: &str, fundo: u8) -> Option<String> {
     let s = s.trim_end();
+    // Script errors end with the place in the code: translate the sentence and keep the place as it is
+    // (the Console link reads it).
+    if let Some(i) = s.rfind(" (line ") && s.ends_with(')') && s[i..].contains("position") {
+        return traduzir(&s[..i], fundo).map(|t| format!("{t}{}", &s[i..]));
+    }
     let f = &*FRASES;
     if let Some(pt) = f.exatas.get(s) { return Some(pt.to_string()); }
     f.modelos.iter().find_map(|(m, pt)| {
@@ -247,6 +252,10 @@ mod tests {
         assert_eq!(cli("Building the APK (Gradle)"), "Montando o APK (Gradle)");
         assert_eq!(cli("Starting the Pixel_7 emulator (it can take a minute)"), "Ligando o emulador Pixel_7 (pode levar um minuto)");
         assert_eq!(cli("Key password"), "Senha da chave");
+        // Game and script errors (forja_runtime, runtime_error), with the place in the code kept.
+        assert_eq!(cli("mesh has no UV"), "malha sem UV");
+        assert_eq!(cli("scripts/a.rhai (bola) in on_update: expected decimal number, got text (line 3, position 7)"),
+            "scripts/a.rhai (bola) em on_update: esperava número com vírgula, veio texto (line 3, position 7)");
         // In English, nothing changes.
         trocar_idioma(1);
         assert_eq!(cli(&e), e);

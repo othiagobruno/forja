@@ -932,3 +932,279 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.build.use_the_info_plist_key` | Use the Info.plist key name, like GADApplicationIdentifier | |
 | `cli.build.is_null` | '{k}' is null | |
 | `cli.build.info_plist_has_no_null` | Info.plist has no null; remove the field or use text, a number, true/false, a list or an object | |
+| `cli.script.inside` | inside {f}(): {motivo} | |
+| `cli.script.does_not_take_value_s` | {name} does not take {args} value(s) of this type. Use {a} | |
+| `cli.script.the_function_does_not_exist` | the function {name} does not exist. Did you mean {n}? | |
+| `cli.script.the_function_does_not_exist_2` | the function {name} does not exist (not in the script, not in the Forja API) | |
+| `cli.script.the_variable_does_not_exist` | the variable '{v}' does not exist here. Create it with let {v} = ... or keep it in this.{v} to use it in another function | |
+| `cli.script.the_field_does_not_exist` | the field '{p}' does not exist | |
+| `cli.script.this_does_not_exist_here` | this does not exist here. To use this inside another function of the script, call it with this in front: this.my_function() | |
+| `cli.script.expected_got` | expected {tipo}, got {tipo_b} | |
+| `cli.script.division_by_zero` | division by zero | |
+| `cli.script.the_list_has_item_s` | the list has {n} item(s) and index {i} is out of range | |
+| `cli.script.the_key_does_not_exist` | the key {i} does not exist | |
+| `cli.script.the_script_took_too_long` | the script took too long in this frame (endless loop?) and was stopped | |
+| `cli.script.a_function_called_itself_too` | a function called itself too many times and was stopped | |
+| `cli.script.too_big` | {what} too big | |
+| `cli.script.the_constant_cannot_be_changed` | the constant {c} cannot be changed | |
+| `cli.script.error` | error: {v} | |
+| `cli.script.decimal_number` | decimal number | |
+| `cli.script.true_false` | true/false | |
+| `cli.script.nothing` | nothing | |
+| `cli.script.map` | map | |
+| `cli.script.the_script_ends_too_early` | The script ends too early: a '}', ')' or ']' is not closed | |
+| `cli.script.was_not_expected_here` | '{s}' was not expected here | |
+| `cli.script.text_without_closing_quotes_close` | Text without closing quotes: close it with " on the same line | |
+| `cli.script.invalid_number` | Invalid number: '{s}' | |
+| `cli.script.invalid_name_use_letters_numbers` | Invalid name: '{s}'. Use letters, numbers and _ | |
+| `cli.script.invalid_sequence` | Invalid \ sequence: '{s}' | |
+| `cli.script.invalid_symbol` | Invalid symbol: '{s}' | |
+| `cli.script.unknown_operator` | Unknown operator: '{s}' | |
+| `cli.script.between_the_values_passed_to` | between the values passed to {n}(…) | |
+| `cli.script.to_close_the_call_to` | to close the call to {n}(…) | |
+| `cli.script.to_open_the_function_call` | to open the function call | |
+| `cli.script.between_the_parameters_of` | between the parameters of {n} | |
+| `cli.script.to_close_the_parameters_of` | to close the parameters of {n} | |
+| `cli.script.at_the_end_of_this` | at the end of this statement | |
+| `cli.script.to_open_the_block` | to open the block | |
+| `cli.script.to_close_the_block` | to close the block | |
+| `cli.script.between_the_list_items` | between the list items | |
+| `cli.script.to_close_the_list` | to close the list | |
+| `cli.script.between_the_map_fields` | between the map fields | |
+| `cli.script.to_close_the_map` | to close the map | |
+| `cli.script.to_close_the` | to close the '(' | |
+| `cli.script.to_close_the_2` | to close the '[' | |
+| `cli.script.missing` | Missing '{t}' {motivo} | |
+| `cli.script.a_symbol_is_missing_here` | A symbol is missing here | |
+| `cli.script.an_expression_is_missing_here` | An expression ({s}) is missing here | |
+| `cli.script.the_variable_name_is_missing` | The variable name is missing | |
+| `cli.script.the_field_name_is_missing` | The field name is missing after the '.' | |
+| `cli.script.reserved_word_in_the_language` | Reserved word in the language: '{s}'. Choose another name | |
+| `cli.script.this_name_cannot_be_used` | This name cannot be used for a variable: '{s}' | |
+| `cli.script.repeated_variable` | Repeated variable: '{s}' | |
+| `cli.script.repeated_field_in_the_map` | Repeated field in the map: '{s}' | |
+| `cli.script.the_function_with_parameter_s` | The function {s} with {n} parameter(s) already exists in this script | |
+| `cli.script.the_function_name_is_missing` | The function name is missing after 'fn' | |
+| `cli.script.parameter_is_repeated_in` | Parameter '{a}' is repeated in {s} | |
+| `cli.script.fn_functions_go_outside_other` | 'fn' functions go outside other functions and blocks | |
+| `cli.script.the_constant_cannot_be_changed_2` | The constant {s} cannot be changed | |
+| `cli.script.a_value_cannot_be_stored` | A value cannot be stored here: the left side of '=' must be a variable or a field | |
+| `cli.script.break_only_works_inside_a` | 'break' only works inside a loop | |
+| `cli.script.expression_too_complex_split_it` | Expression too complex: split it into smaller parts | |
+| `cli.script.expected_got_2` | Expected {r}, got {a} | |
+| `cli.script.takes_other_parameters_use` | {a} takes other parameters: use {b} | |
+| `cli.script.function_does_not_exist_did` | function '{a}' does not exist; did you mean {near}? | |
+| `cli.jogo.animation_sets_only_work_on` | animation sets only work on a model | |
+| `cli.jogo.animation_set_doesn_t_exist` | animation set "{name}" doesn't exist. {a} | |
+| `cli.jogo.put_the_files_in_animation` | Put the files in animation_sets. | |
+| `cli.jogo.the_file_has_no_animations` | The file has no animations. | |
+| `cli.jogo.animation_doesn_t_exist_in` | {id}: animation "{name}" doesn't exist in {file}. {motivo} | |
+| `cli.jogo.the_object_has_no_model` | the object has no model | |
+| `cli.jogo.language_the_game_has_no` | language: the game has no idiomas/{l}.json | |
+| `cli.jogo.inputs_key_doesn_t_exist` | inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...) | |
+| `cli.jogo.time_is_up_the_run` | time is up: the run went over 120 seconds | |
+| `cli.jogo.isn_t_on_the_screen` | '{a}' isn't on the screen in this frame | |
+| `cli.jogo.capture_wasn_t_saved` | capture wasn't saved: {motivo} | |
+| `cli.jogo.no_scene_is_loaded` | no scene is loaded | |
+| `cli.jogo.the_scene_has_nothing_to` | the scene has nothing to bake: mark objects as static and a light as baked | |
+| `cli.jogo.mesh_didn_t_load` | mesh didn't load | |
+| `cli.jogo.mesh_has_no_uv` | mesh has no UV | |
+| `cli.jogo.model_has_no_second_uv` | model has no second UV (TEXCOORD_1): it keeps real-time light | |
+| `cli.jogo.only_a_shape_or_a` | only a shape or a model gets baked light | |
+| `cli.jogo.the_scene_didn_t_open` | the scene didn't open (see the errors with forja run) | |
+| `cli.jogo.the_game_has_no_data` | the game has no data/{name}.json (the data/ folder is empty or missing) | |
+| `cli.jogo.the_game_has_no_data_2` | the game has no data/{name}.json; it has: {a} | |
+| `cli.jogo.invalid_date_month_from_1` | invalid date {y}-{mo}-{d} {h}:{mi}:{s}: month from 1 to 12, day from 1 to 31, hour from 0 to 23, minute and second from 0 to 59 | |
+| `cli.jogo.has_a_goal` | has a goal | |
+| `cli.jogo.couldn_t_build_the_collider` | couldn't build the collider of '{path}'; use collider.shape and collider.size | |
+| `cli.jogo.part_of_has_no_mesh` | part '{name}' of '{path}' has no mesh to become a collider; use collider.shape and collider.size | |
+| `cli.jogo.the_object_has_no_ik` | the object has no ik component | |
+| `cli.jogo.the_ik_has_no_chain` | the ik has no chain with the tip "{bone}". Use: {a}. | |
+| `cli.jogo.scene` | scene '{name}': {erro} | |
+| `cli.jogo.file_didn_t_load` | file '{p}' didn't load | |
+| `cli.jogo.fixed_list` | fixed list | |
+| `cli.jogo.invalid_baked_light_image` | invalid baked light image | |
+| `cli.jogo.baked_light_image_is_cut` | baked light image is cut short ({w}x{h}) | |
+| `cli.jogo.shape_has_no_second_uv` | shape has no second UV (use box, plane, sphere or a model with TEXCOORD_1) | |
+| `cli.jogo.lod_the_bevy_depth_shader` | lod: the Bevy depth shader changed; switching may open holes at high quality | |
+| `cli.jogo.the_scene_has_no_camera` | the scene has no camera | |
+| `cli.jogo.the_material_needs_a_map` | the material needs a map, like #{color} | |
+| `cli.jogo.invalid_material` | invalid material: {erro} | |
+| `cli.jogo.invalid_color_use_rrggbb` | invalid color '{c}'; use #rrggbb | |
+| `cli.jogo.only_with_land` | only with land | |
+| `cli.jogo.address_must_start_with` | address '{url}' must start with {a} | |
+| `cli.jogo.there_are_already_requests_waiting` | there are already {max_http} requests waiting for an answer; wait for an on_http | |
+| `cli.jogo.couldn_t_start_the_request` | couldn't start the request: {erro} | |
+| `cli.jogo.there_are_already_open_connections` | there are already {max_ws} open connections; close one with ws_close | |
+| `cli.jogo.couldn_t_open_the_connection` | couldn't open the connection: {erro} | |
+| `cli.jogo.connection_doesn_t_exist_it` | connection {id} doesn't exist (it closed or never opened) | |
+| `cli.jogo.ws_send_needs_text_a` | ws_send needs text, a map, a list or a blob | |
+| `cli.jogo.connection_is_already_closed` | connection {id} is already closed | |
+| `cli.jogo.the_server_took_too_long` | the server took too long to answer | |
+| `cli.jogo.address_not_found_no_internet` | address not found (no internet or wrong name) | |
+| `cli.jogo.the_server_refused_the_connection` | the server refused the connection (is it off?) | |
+| `cli.jogo.answer_too_big_limit_is` | answer too big (limit is 4 MB) | |
+| `cli.jogo.couldn_t_talk_to_the` | couldn't talk to the server | |
+| `cli.jogo.at_least_one_point` | at least one point | |
+| `cli.jogo.the_model_s_object_doesn` | the model's object doesn't exist | |
+| `cli.jogo.has_no_model` | '{a}' has no model | |
+| `cli.jogo.model_is_still_loading` | model '{path}' is still loading | |
+| `cli.jogo.the_model_of_has_no` | the model of '{a}' has no part '{name}'; it has: {b} | |
+| `cli.jogo.was_just_added` | was just added | |
+| `cli.jogo.set_part_the_model_of` | set_part: the model of '{a}' has no part '{b}'; it has: {c} | |
+| `cli.jogo.regions_the_files_didn_t` | regions: the files didn't arrive in {max} frames; the game went on without waiting | |
+| `cli.jogo.not_a_glb_file` | not a .glb file | |
+| `cli.jogo.glb_file_is_cut_short` | .glb file is cut short | |
+| `cli.jogo.the_glb_has_no_index` | the .glb has no index | |
+| `cli.jogo.accessor_without_count` | accessor without count | |
+| `cli.jogo.accessor_not_supported` | accessor {t} not supported | |
+| `cli.jogo.type_not_supported` | type {ct} not supported | |
+| `cli.jogo.accessor_without_data_sparse_is` | accessor without data (sparse is not supported) | |
+| `cli.jogo.only_the_first_buffer_of` | only the first buffer of the .glb is read | |
+| `cli.jogo.animation_data_outside_the_file` | animation data outside the file | |
+| `cli.jogo.the_file_has_no_animations_2` | the file has no animations | |
+| `cli.jogo.no_bone_of_the_file` | no bone of the file exists in the model (different skeletons) | |
+| `cli.jogo.sampler_without_times` | sampler without times | |
+| `cli.jogo.sampler_without_values` | sampler without values | |
+| `cli.jogo.only_of_bones_exist_in` | {from}: only {a} of {b} bones exist in {model} | |
+| `cli.jogo.director_target_doesn_t_exist` | director: target '{a}' doesn't exist | |
+| `cli.jogo.director_shot_type_doesn_t` | director: shot type '{k}' doesn't exist; use {a} | |
+| `cli.jogo.has_no_camera_rail` | '{id}' has no camera_rail | |
+| `cli.jogo.the_rail_of_has_no` | the rail of '{id}' has no points | |
+| `cli.jogo.ensure_just_turned_it_on` | ensure just turned it on | |
+| `cli.jogo.shot_is_not_a_type` | shot: '{a}' is not a type ({b}) or an object of the scene | |
+| `cli.jogo.shot_the_target_is_missing` | shot {a}: the target is missing | |
+| `cli.jogo.shot_target_doesn_t_exist` | shot {a}: target '{t}' doesn't exist | |
+| `cli.jogo.screenshot_couldn_t_create` | screenshot: couldn't create {a}: {erro} | |
+| `cli.jogo.doesn_t_exist_use` | {what} '{v}' doesn't exist; use {a} | |
+| `cli.jogo.test_player` | Test player | |
+| `cli.jogo.sound_doesn_t_exist` | sound '{path}' doesn't exist | |
+| `cli.jogo.sound_didn_t_open_use` | sound '{path}' didn't open ({erro}); use .ogg (Vorbis) or .wav | |
+| `cli.jogo.sound_is_empty` | sound '{path}' is empty | |
+| `cli.jogo.the_pack_styles_are_still` | the pack styles are still arriving | |
+| `cli.jogo.set_theme_theme_doesn_t` | set_theme: theme '{name}' doesn't exist; did you mean '{c}'? | |
+| `cli.jogo.set_theme_theme_doesn_t_2` | set_theme: theme '{name}' doesn't exist; use {a} | |
+| `cli.jogo.style_doesn_t_exist_did` | style '{name}' doesn't exist; did you mean '{c}'? | |
+| `cli.jogo.style_isn_t_in_styles` | style '{name}' isn't in styles/ or in the library | |
+| `cli.jogo.style_image_isn_t_in` | style: image '{path}' isn't in the project | |
+| `cli.jogo.heightmap_image_didn_t_load` | '{id}': heightmap image '{a}' didn't load | |
+| `cli.jogo.heightmap_image_is_empty_or` | '{id}': heightmap image '{a}' is empty or in a format the terrain can't read | |
+| `cli.jogo.timeline_clips_asks_for_but` | {a}: timeline.clips asks for '{name}', but the object has no model or sprite | |
+| `cli.jogo.can_t_animate` | {a}: can't animate '{b}' ({c}) | |
+| `cli.jogo.was_just_read` | was just read | |
+| `cli.jogo.needs_light` | needs light | |
+| `cli.jogo.needs_mesh_sprite_text_or` | needs mesh, sprite, text or light | |
+| `cli.jogo.invalid_value` | invalid value | |
+| `cli.jogo.file_doesn_t_exist` | file '{path}' doesn't exist | |
+| `cli.jogo.file_didn_t_load_2` | file '{path}' didn't load{a} | |
+| `cli.jogo.shader_parameter_image_doesn_t` | {id}: shader {a}: parameter '{b}': image '{f}' doesn't exist | |
+| `cli.jogo.the_object_has_no_shader` | the object has no shader | |
+| `cli.jogo.shader_has_an_error_see` | shader {a} has an error; see the Console | |
+| `cli.jogo.shader_has_no_parameter_it` | shader {a} has no parameter '{name}' (it has: {b}) | |
+| `cli.jogo.parameter_image_doesn_t_exist` | parameter '{name}': image '{f}' doesn't exist | |
+| `cli.jogo.parameter` | parameter '{name}': {erro} | |
+| `cli.jogo.object_doesn_t_exist` | object '{id}' doesn't exist | |
+| `cli.jogo.is_not_an_object_with` | '{id}' is not an object with path_graph | |
+| `cli.jogo.speed_must_be_above_zero` | speed must be above zero; to stop, use stop(id) | |
+| `cli.jogo.has_no_tilemap` | '{id}' has no tilemap | |
+| `cli.jogo.has_no_model_or_sprite` | '{id}' has no model or sprite to animate | |
+| `cli.jogo.the_network_only_works_inside` | the network only works inside a script | |
+| `cli.jogo.after_and_every_only_work` | after and every only work inside a script | |
+| `cli.jogo.this_script_has_no_function` | this script has no function '{f}' without parameters | |
+| `cli.jogo.more_than_100_calls_scheduled` | more than 100 calls scheduled on the same object; after inside on_update schedules a new one every step | |
+| `cli.jogo.the_game_has_no_language` | the game has no language '{code}'; it has: {a}. Create idiomas/{code}.json | |
+| `cli.jogo.was_just_created_use_split` | '{id}' was just created: use split_part in the next step | |
+| `cli.jogo.part_of_is_already_the` | part '{part}' of '{id}' is already the object '{name}' | |
+| `cli.jogo.expected_the_number_play_sound` | expected the number play_sound returns or the id of an object with audio, got {v} | |
+| `cli.jogo.the_http_post_body_must` | the http_post body must be text, a map or a list, got {a} | |
+| `cli.jogo.ws_send_needs_text_a_2` | ws_send needs text, a map, a list or a blob, got {a} | |
+| `cli.jogo.expected_a_number_got` | expected a number, got {t} | |
+| `cli.jogo.invalid_number_infinite_or_nan` | invalid number (infinite or NaN) | |
+| `cli.jogo.expected_a_point_x_y` | expected a point [x, y, z] or position(id), got {v} | |
+| `cli.jogo.the_network_has_points_0` | the network has points 0 to {a}, got {i} | |
+| `cli.jogo.the_path_needs_at_least` | the path needs at least 2 points: [[0, 0, 0], [0, 0, -40]] | |
+| `cli.jogo.path_with_more_than_500` | path with more than 500 points | |
+| `cli.jogo.particle_effect_isn_t_in` | particle effect '{n}' isn't in particles/ or in the library; use {a} | |
+| `cli.jogo.curve_doesn_t_exist_use` | curve '{name}' doesn't exist; use {a} | |
+| `cli.jogo.field_doesn_t_exist_use` | field '{name}' doesn't exist; use {a} | |
+| `cli.jogo.yoyo_is_true_or_false` | yoyo is true or false | |
+| `cli.jogo.option_doesn_t_exist_use` | option '{k}' doesn't exist; use curve, delay, repeat, yoyo and name | |
+| `cli.jogo.sequence_takes_up_to_200` | sequence takes up to 200 steps | |
+| `cli.jogo.is_true_or_false` | {k} is true or false | |
+| `cli.jogo.option_doesn_t_exist_use_2` | option '{k}' doesn't exist; use secs, volume, pitch, looped, start, bpm, channel and muffle | |
+| `cli.jogo.option_doesn_t_exist_use_3` | option '{k}' doesn't exist; use volume, pitch, looped, channel, secs, start, bpm, muffle, at, near, far, falloff and far_muffle | |
+| `cli.jogo.is_not_a_car_it` | '{a}' is not a car: it needs a vehicle with wheels | |
+| `cli.jogo.has_no_wheel_use_all` | '{id}' has no wheel '{which}'; use all, front, rear, left, right or the wheel id | |
+| `cli.jogo.drive_is_true_or_false` | drive is true or false | |
+| `cli.jogo.steer_is_true_or_false` | steer is true or false | |
+| `cli.jogo.option_doesn_t_exist_use_4` | option '{k}' doesn't exist; use radius, width, camber, offset, pressure, grip, brake, suspension_hz, suspension_damping, suspension_travel, steer_angle, drive, steer and model | |
+| `cli.jogo.wheels_change_with_set_wheel` | wheels change with set_wheel(id, wheel, options) | |
+| `cli.jogo.visible_is_true_or_false` | visible is true or false | |
+| `cli.jogo.option_doesn_t_exist_use_5` | option '{k}' doesn't exist; use rotation, position, scale, visible and secs | |
+| `cli.jogo.set_model_expects_a_glb` | set_model expects a .glb from the project, got '{path}' | |
+| `cli.jogo.has_no_link_from_to` | '{net}' has no link from {a} to {b} | |
+| `cli.jogo.the_joint_needs_two_different` | the joint needs two different objects; "" holds it to the world | |
+| `cli.jogo.has_no_rigidbody_the_joint` | '{x}' has no rigidbody: the joint needs one on both sides | |
+| `cli.jogo.came_from_a_map` | came from a map | |
+| `cli.jogo.every_needs_a_time_above` | every needs a time above zero | |
+| `cli.jogo.has_no_color_needs_mesh` | '{id}' has no color (needs mesh, sprite, text or light) | |
+| `cli.jogo.has_no_light` | '{id}' has no light | |
+| `cli.jogo.has_no_timeline` | '{id}' has no timeline | |
+| `cli.jogo.camera_zoom_needs_a_value` | camera_zoom needs a value above zero: 1 = normal, 2 = twice as close | |
+| `cli.jogo.invalid_color_use_rrggbb_3` | invalid color '{c}', use #rrggbb | |
+| `cli.jogo.shot_type_doesn_t_exist` | shot type '{a}' doesn't exist; use {b} | |
+| `cli.jogo.shake_doesn_t_exist_use` | shake '{name}' doesn't exist; use {a} | |
+| `cli.jogo.set_time_scale_needs_0` | set_time_scale needs 0 or more: 1 = normal, 0.3 = slow motion, 0 = the world pauses | |
+| `cli.jogo.style_doesn_t_exist_use` | style '{name}' doesn't exist; use day, sunset, night, retro or neutro | |
+| `cli.jogo.kind_doesn_t_exist_use` | kind '{kind}' doesn't exist; use torch, pulse, broken or siren | |
+| `cli.jogo.quality_doesn_t_exist_use` | quality '{name}' doesn't exist; use low, medium or high | |
+| `cli.jogo.object_isn_t_in_the` | object '{id}' isn't in the scene | |
+| `cli.jogo.template_isn_t_in_the` | template '{t}' isn't in the scene | |
+| `cli.jogo.didn_t_come_from_take` | '{id}' didn't come from take or create | |
+| `cli.jogo.has_no_model_to_change` | '{id}' has no model to change the animation set | |
+| `cli.jogo.target_is_the_id_of` | target is the id of an object, or "" to step on the ground | |
+| `cli.jogo.option_doesn_t_exist_use_6` | option '{k}' doesn't exist; use target, weight and offset | |
+| `cli.jogo.has_no_terrain_or_the` | '{id}' has no terrain (or the heightmap image didn't load) | |
+| `cli.jogo.tile_doesn_t_exist_the` | tile {n} doesn't exist: the image has 0 to {a}, and -1 erases | |
+| `cli.jogo.column_row_is_outside_the` | column {x}, row {y} is outside the map | |
+| `cli.jogo.paused_is_true_or_false` | paused is true or false | |
+| `cli.jogo.option_doesn_t_exist_use_7` | option '{k}' doesn't exist; use volume, pitch, muffle, paused and secs | |
+| `cli.jogo.has_no` | '{a}' has no {b} | |
+| `cli.jogo.offset_is_x_y` | offset is [x, y] | |
+| `cli.jogo.option_doesn_t_exist_use_8` | option '{k}' doesn't exist; use offset, alpha and scale | |
+| `cli.jogo.vibration_strength_doesn_t_exist` | vibration strength '{n}' doesn't exist; use "light", "medium" or "strong", or vibrate(0.5, 0.04) | |
+| `cli.jogo.ad_type` | ad type | |
+| `cli.jogo.product_isn_t_in_services` | product '{id}' isn't in services.store.products of forja.json; it has: {a} | |
+| `cli.jogo.notify_seconds_from_1_to` | notify: seconds from 1 to 30 days (2592000) | |
+| `cli.jogo.ad_result` | ad result | |
+| `cli.jogo.purchase_result` | purchase result | |
+| `cli.jogo.script_didn_t_load` | script '{a}' didn't load | |
+| `cli.jogo.the_game_keeps_the_previous` | {path}: {a} (the game keeps the previous version) | |
+| `cli.jogo.in_on_reload` | {a} ({b}) in on_reload: {c} | |
+| `cli.jogo.script_reloaded_on_object_s` | [script] {p} reloaded on {n} object(s) | |
+| `cli.jogo.bot_write_fn_on_start` | bot: write fn on_start() { ... } or fn on_update(dt) { ... }; commands outside a function don't run | |
+| `cli.jogo.in` | {a} ({b}) in {f}: {erro} | |
+| `cli.jogo.invalid_vibration_strength` | invalid vibration strength | |
+| `cli.jogo.track_must_be_snake_case` | track: '{name}' must be snake_case (lowercase letters, numbers and _), up to 40 letters, like level_complete | |
+| `cli.jogo.phone_pack_states` | phone: pack.states: {erro} | |
+| `cli.jogo.the_phone_only_answers_inside` | the phone only answers inside a script | |
+| `cli.jogo.screenshot_the_name_is_empty` | screenshot: the name is empty | |
+| `cli.jogo.screenshot_this_game_has_no` | screenshot: this game has no folder to save pictures | |
+| `cli.jogo.the_game_has_no_language_2` | the game has no language '{code}' | |
+| `cli.jogo.progress_wasn_t_saved` | progress wasn't saved: {erro} | |
+| `cli.jogo.expects_x_y_z_got` | '{a}' expects [x, y, z], got {v} | |
+| `cli.jogo.doesn_t_work_in_a` | '{k}' doesn't work in a step; use field, to, secs and curve, or wait | |
+| `cli.jogo.is_inside` | '{to}' is inside '{id}' | |
+| `cli.jogo.usage_forja_assar_project_folder` | usage: forja_assar <project folder> <scene> | |
+| `cli.jogo.this_device_doesn_t_have` | this device doesn't have this service yet | |
+| `cli.jogo.phone_failed` | phone: {a} failed: {b} | |
+| `cli.jogo.phone_background_thread` | phone background thread | |
+| `cli.jogo.image_doesn_t_exist` | image {a} doesn't exist | |
+| `cli.jogo.no_folder_for_the_simulated` | no folder for the simulated gallery | |
+| `cli.jogo.invalid_image_path_use_what` | invalid image path: '{arquivo}'; use what screenshot() returns or images/x.png | |
+| `cli.jogo.the_phone_background_thread_stopped` | the phone background thread stopped | |
+| `cli.jogo.phone_vibrate_for_ms` | phone: vibrate {a} for {ms} ms | |
+| `cli.jogo.service_name_is_empty_or` | service name is empty or too long | |
+| `cli.jogo.phone_save_to_gallery` | phone: save to gallery {path} | |
+| `cli.jogo.phone_share` | phone: share "{text}" {path} | |
+| `cli.jogo.phone_native` | phone: native {name} {data} | |

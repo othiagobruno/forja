@@ -180,6 +180,11 @@ come with the phase 2 Xcode project.
   each pack 1.5 GB; base app plus `install_time` packs 4 GB; `fast_follow` and `on_demand` together 30 GB; up to
   100 packs. `check`, `forja project` and the build log warn (without blocking) which pack went over and by how much, counting the
   files as they are; the compressed download is usually a little smaller. More than 100 packs is an error.
+- **Errors.** A failed pack gives `error` as `code: sentence in English`, like
+  "no_internet: No internet connection. Try again when the device is online." Scripts compare the code with
+  `starts_with`, never the sentence, and show players their own translated text. Codes from the phone:
+  `no_internet`, `no_space`, `not_allowed` (Play refused for now, app in the background), `not_from_play`,
+  `play_unavailable`, `pack_not_found`, `play_error` (any other Play error, with its number) and `canceled`.
 - **Build log:** size of each pack, the total ("Extra packs: n, X MB in total") and the warnings.
 - **Google library.** `fast_follow` and `on_demand` need `com.google.android.play:asset-delivery:2.3.0`
   to request the pack and find its folder on the device. It goes **only** into the generated `build.gradle` of a game that
