@@ -115,6 +115,15 @@ fn animator_state_machine_layers_events_and_blend_shapes() {
     eprintln!("animator (debug): {} ms por quadro, esqueleto {} ms", r["timing"]["animator_ms_avg"], r["timing"]["skeleton_ms_avg"]);
 }
 
+/// Blend shape smile em 0, 50% e 100% (foto de perto com FORJA_FOTOS).
+#[test]
+fn smile_blend_shape_at_three_weights() {
+    clean("faces");
+    let r = run("faces", RunPlan { scene: Some("faces".into()), frames: 30, screenshots: vec![30], ..Default::default() });
+    assert_eq!(r["ok"], true, "{r:#}");
+    for (id, w) in [("smile_0", 0.0), ("smile_50", 0.5), ("smile_100", 1.0)] { assert_eq!(r["blend_shapes"][id]["smile"], w, "{:#}", r["blend_shapes"]); }
+}
+
 /// Medida de 30 personagens com animator (scripts/bench-animation.sh); aqui so confere a cena.
 #[test]
 fn thirty_characters_with_animator() {

@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct Decal {
     /// Project image (textures/stain.png). Its transparency says where it shows
+    #[serde(default)]
     pub image: String,
     /// Width (X), how far it reaches up and down (Y) and length (Z), in meters. Turn the object to turn the decal
     #[serde(default = "size")]
@@ -22,6 +23,9 @@ pub struct Decal {
     pub opacity: f32,
 }
 fn size() -> V3 { [1.0, 1.0, 1.0] }
+impl Default for Decal {
+    fn default() -> Self { Self { image: String::new(), size: size(), color: crate::white(), opacity: 1.0 } }
+}
 
 /// Most decals made by scripts per image; the oldest one fades out to make room.
 pub const MAX_DEFAULT: u32 = 50;

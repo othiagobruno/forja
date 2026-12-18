@@ -112,7 +112,7 @@ pub struct State {
 pub struct BlendTree {
     /// Number parameter on the first axis (speed, or sideways)
     pub x: String,
-    /// Number parameter on the second axis (forward): 2D. Empty = 1D
+    /// Number parameter on the forward axis: 2D (direction). Empty = 1D
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub y: Option<String>,
     /// The animations and where each one plays alone. All of them keep the same step: walk and run put the feet

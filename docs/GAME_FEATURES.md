@@ -648,7 +648,7 @@ Like in Unity: prefab asset, instances with overrides, apply and revert, nested 
 Screen names (glossary, `DESIGN_UNITY_PARITY.md` §1, Yasmin): **Molde / Template** for the file and **cópia / copy** for
 a placed object linked to it; "prefab" never shows on screen. **Decision (Lara, 2026-12-18; Caio confirms the data
 side):** the template file replaces today's hidden template in the scene; "Transformar em molde" becomes "Criar molde",
-which creates the file. Folder and extension: Caio's call.
+which creates the file. The file is `prefabs/<nome>.prefab.json` (Caio, 2026-12-18).
 - [ ] **A template is a project file** with an object, its children, components and scripts. "Create template" in the
       Hierarchy right-click menu and in the palette, dragging a Hierarchy row onto the Files panel, or MCP creates it
       with no dialog, and that object becomes its first copy. Several selected objects: one template each, one undo
@@ -663,8 +663,8 @@ which creates the file. Folder and extension: Caio's call.
       change saves the file; going back (Esc or "Back to scene") updates the copies in the open scene, and the other
       scenes when they open, with no extra step.
 - [ ] **Changes in a copy:** a changed field gets the mark and its label in semibold, with "Apply to template" and
-      "Revert to template" on right-click; added or removed children and components count too. Name, position and
-      rotation of the root never count as changes. Apply and Revert ask no confirmation and show a toast with Undo
+      "Revert to template" on right-click; added or removed children and components count too. Name, parent,
+      position, rotation and scale of the root never count as changes (Caio, as in Unity). Apply and Revert ask no confirmation and show a toast with Undo
       ("Template coin updated: 12 copies in 3 scenes."); each one is one undo step.
 - [ ] **Nested templates:** a template inside another one. Changing the inner one updates the outer one; a change on
       the outer copy stays; Apply asks which template gets it (innermost first).
@@ -855,19 +855,20 @@ Like in Unity (Cinemachine): several cameras with priority, smooth blend between
       cameras moving. (Test `blend_leaves_a_moving_camera`.)
 - [x] **Camera zone:** entering an area switches to another camera, and leaving goes back (with no script).
       (`virtual_camera.zone`: the box of an object; test `zone_switches_the_camera`.)
-- [ ] **Target never hidden:** objects between the camera and the target fade to a transparency you choose in 0.2 s and
+- [x] **Target never hidden:** objects between the camera and the target fade to a transparency you choose in 0.2 s and
       come back when clear; marked objects (the ground) never fade. Option for the camera to move closer instead.
-      Works with the project shader (T5). Done for normal materials (`see_through`, `see_through_alpha`, tag
-      `never_fade`, `collide` moves closer); missing: objects with a project shader (asked Júlio for a fade entry in
-      `wgsl.rs`).
+      Works with the project shader (T5). (`see_through`, `see_through_alpha`, tag `never_fade`, `collide` moves closer;
+      project shader through `wgsl::set_fade`, Júlio.)
 - [ ] In the Scene view, each camera shows its view frame and the active one stands out while playing; the selected
       camera shows a small preview. Done: frames, live camera stands out, line to the target and zone box; "look through
       the camera" also on virtual cameras. Missing: the small preview.
 - [ ] The AI creates 2 cameras, a zone and turns on "target never hidden" through MCP.
-- [ ] LEVE: the hidden-target check runs a few times per second and costs < 0.2 ms with 200 objects.
+- [x] LEVE: the hidden-target check runs a few times per second and costs < 0.2 ms with 200 objects. (10 per second;
+      camera 0.006 ms per frame with the fade, `test_scenes/camera` `many`, EFFECTS.md.)
 - [ ] Not in this round: split screen, cameras following a spline path beyond `camera_rail`.
-- [ ] Proof (`test_scenes/camera`): 3 cameras switching with a blend, a zone that changes the camera, walls between the
-      camera and the character fading (photos and `expect`).
+- [x] Proof (`test_scenes/camera`): 3 cameras switching with a blend, a zone that changes the camera, walls between the
+      camera and the character fading (photos and `expect`). (`proof.json`: 13/13 expect, 8 photos; `run` photos approved by
+      Lara on 2026-12-18; the editor window proof with Thaís still to do.)
 
 ## U10. More platforms: Mac, Windows, Linux and Web (Mateus)
 Like in Unity: Build Settings with desktop and WebGL targets from the same project.

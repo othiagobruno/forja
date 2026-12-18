@@ -115,7 +115,7 @@ pub fn from_rgb9e5(p: u32) -> [f32; 3] {
 
 /// One face read back from the GPU (`Rgba16Float`, side x side, rows without padding) to RGB9E5.
 pub fn face_from_rgba16f(bytes: &[u8], out: &mut Vec<u32>) {
-    for px in bytes.chunks_exact(8) {
+    for px in bytes.as_chunks::<8>().0 {
         let c = |i: usize| f16_to_f32(u16::from_le_bytes([px[i], px[i + 1]]));
         out.push(rgb9e5([c(0), c(2), c(4)]));
     }

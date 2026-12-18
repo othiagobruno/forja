@@ -342,6 +342,12 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.blend_shape_without_model` | Put the Timeline on the model's object. | |
 | `problema.blend_shape_weight` | {objeto} has a shape with a weight outside 0 to 1. | |
 | `conserto.blend_shape_weight` | Use a weight from 0 to 1. | |
+| `comp.reflection_probe` | Reflection probe | |
+| `comp.decal` | Decal | |
+| `campo.update_every` | Update every | |
+| `campo.fog_density` | Fog density | |
+| `campo.fog_height` | Fog height | |
+| `campo.fog_thickness` | Fog layer | |
 | `campo.material` | Material | |
 | `comp.model_part` | Model part | |
 | `campo.block` | Blocks touch | |
