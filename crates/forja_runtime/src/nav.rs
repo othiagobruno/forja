@@ -3,19 +3,71 @@
 //! Por isso abrir a fase nao custa nada e mexer no cenario vale no passo seguinte.
 use crate::{core::NavAgent, *};
 use avian3d::{collision::collider::contact_query::intersection_test, prelude::Collider};
-use std::{cmp::Ordering, collections::{BinaryHeap, HashSet}};
+use bevy::platform::collections::{HashMap, HashSet};
+use std::{cmp::Ordering, collections::BinaryHeap, sync::atomic::{AtomicUsize, Ordering::Relaxed}};
 
 /// Casas abertas por passo, somando todos os agentes. Mantem 60 quadros por segundo com muita gente andando.
 const BUDGET: usize = 1500;
 /// Casas que uma busca abre antes de desistir.
 const LIMIT: usize = 60_000;
+/// Casas pequenas abertas antes de tentar com as grandes, quando o alvo esta perto mas a volta pode ser longa.
+const SMALL: usize = 12_000;
+/// Casas vistas a partir do alvo para saber se ele esta num lugar fechado (em cima de uma pedra, atras de um muro).
+const CLOSED: usize = 6_000;
+/// Agentes que comecam a procurar caminho no mesmo passo. Os outros ficam para os passos seguintes.
+const STARTS: usize = 4;
 /// Lado dos grupos de paredes, em metros.
 const GROUP: f32 = 8.0;
 
 /// Objeto parado que segura o agente ou serve de chao.
-struct Wall { shape: Collider, at: Vec3, rot: Quat, size: Vec3, min: Vec3, max: Vec3 }
+struct Wall { shape: Collider, at: Vec3, rot: Quat, size: Vec3, min: Vec3, max: Vec3, land: bool }
+/// Relevo (terrain): a altura e a inclinacao saem direto da grade, sem raio nem teste de corpo. Vale para o terreno
+/// em pe (pode girar em volta do eixo Y).
+impl Wall {
+    fn grid(&self) -> &avian3d::parry::shape::HeightField { self.shape.shape_scaled().as_heightfield().expect("so com land") }
+    /// Altura e normal do relevo neste ponto. None = fora do terreno.
+    fn height(&self, x: f32, z: f32) -> Option<(f32, Vec3)> {
+        let g = self.grid();
+        let p = self.rot.inverse() * (Vec3::new(x, self.at.y, z) - self.at);
+        let (i, j) = g.cell_at_point(p)?;
+        let (h, k) = (g.heights(), g.scale());
+        let (u, v) = ((p.x / k.x + 0.5) / g.unit_cell_width() - j as f32, (p.z / k.z + 0.5) / g.unit_cell_height() - i as f32);
+        // Os mesmos dois triangulos da colisao, divididos na diagonal.
+        let (b, c) = (h[(i, j + 1)], h[(i + 1, j)]);
+        let (y, dx, dz) = if u + v <= 1.0 { let a = h[(i, j)]; (a + u * (b - a) + v * (c - a), b - a, c - a) }
+            else { let d = h[(i + 1, j + 1)]; (d + (1.0 - u) * (c - d) + (1.0 - v) * (b - d), d - c, d - b) };
+        let n = Vec3::new(-dx * k.y / g.cell_width(), 1.0, -dz * k.y / g.cell_height()).normalize();
+        Some((y * k.y + self.at.y, self.rot * n))
+    }
+    /// Nenhuma encosta ingreme demais a menos de `r` deste ponto.
+    fn gentle(&self, x: f32, z: f32, r: f32, steep: f32) -> bool {
+        let g = self.grid();
+        let p = self.rot.inverse() * (Vec3::new(x, self.at.y, z) - self.at);
+        let (h, k, most) = (g.heights(), g.scale(), 1.0 / (steep * steep).max(1e-4) - 1.0);
+        let ((i0, j0), (i1, j1)) = (g.closest_cell_at_point(p - Vec3::new(r, 0.0, r)), g.closest_cell_at_point(p + Vec3::new(r, 0.0, r)));
+        let (kx, kz) = (k.y / g.cell_width(), k.y / g.cell_height());
+        let ok = |dx: f32, dz: f32| (dx * kx).powi(2) + (dz * kz).powi(2) <= most;
+        (i0..=i1).all(|i| (j0..=j1).all(|j| {
+            let (a, b, c, d) = (h[(i, j)], h[(i, j + 1)], h[(i + 1, j)], h[(i + 1, j + 1)]);
+            ok(b - a, c - a) && ok(d - c, d - b)
+        }))
+    }
+    /// O corpo com centro em `c` encosta no relevo. O teste pronto do parry nao sabe ler relevo: aqui vai triangulo
+    /// por triangulo, so os que ficam embaixo do corpo.
+    fn touches(&self, shape: &Collider, c: Vec3, half: Vec3) -> bool {
+        use avian3d::parry::{math::Pose, query::intersection_test};
+        let g = self.grid();
+        let p = self.rot.inverse() * (c - self.at);
+        let ((i0, j0), (i1, j1)) = (g.closest_cell_at_point(p - half), g.closest_cell_at_point(p + half));
+        let (body, at) = (&**shape.shape_scaled(), Pose::from_translation(p));
+        (i0..=i1).any(|i| (j0..=j1).any(|j| { let t = g.triangles_at(i, j); [t.0, t.1].into_iter().flatten().any(|t|
+            t.a.y.max(t.b.y).max(t.c.y) > p.y - half.y && intersection_test(&Pose::IDENTITY, &t, &at, body).is_ok_and(|x| x.intersecting)) }))
+    }
+}
 #[derive(Resource, Default)]
-pub struct Ground { walls: HashMap<Entity, Wall>, groups: HashMap<IVec3, Vec<Entity>>, wide: Vec<Entity>, changed: Vec<(Vec3, Vec3)>, version: u32 }
+pub struct Ground { walls: HashMap<Entity, Wall>, groups: HashMap<IVec3, Vec<Entity>>, wide: Vec<Entity>, lands: Vec<Entity>, changed: Vec<(Vec3, Vec3)>, version: u32,
+    /// Testes de chao e de corpo feitos desde a ultima conta: e o que custa de verdade numa busca.
+    work: AtomicUsize }
 /// O que cada medida de agente ja descobriu do chao.
 #[derive(Resource, Default)]
 pub struct Fields(HashMap<[u32; 5], Field>);
@@ -24,17 +76,21 @@ fn cells(min: Vec3, max: Vec3) -> (IVec3, IVec3) { ((min / GROUP).floor().as_ive
 fn each(a: IVec3, b: IVec3) -> impl Iterator<Item = IVec3> { (a.x..=b.x).flat_map(move |x| (a.y..=b.y).flat_map(move |y| (a.z..=b.z).map(move |z| IVec3::new(x, y, z)))) }
 
 impl Ground {
+    /// O trabalho feito desde a ultima conta, na mesma medida de BUDGET (uma casa nova = ate 8 testes).
+    fn spent(&self) -> usize { self.work.swap(0, Relaxed) / 8 }
     fn put(&mut self, e: Entity, w: Wall) {
         self.take(e);
         self.forget(w.min, w.max);
         let (a, b) = cells(w.min, w.max);
         let n = (b - a + IVec3::ONE).as_i64vec3().element_product();
         if n > 2000 { self.wide.push(e); } else { for c in each(a, b) { self.groups.entry(c).or_default().push(e); } }
+        if w.land { self.lands.push(e); }
         self.walls.insert(e, w);
     }
     fn take(&mut self, e: Entity) {
         let Some(w) = self.walls.remove(&e) else { return };
         self.wide.retain(|x| *x != e);
+        self.lands.retain(|x| *x != e);
         let (a, b) = cells(w.min, w.max);
         if (b - a + IVec3::ONE).as_i64vec3().element_product() <= 2000 { for c in each(a, b) { if let Some(v) = self.groups.get_mut(&c) { v.retain(|x| *x != e); } } }
         self.forget(w.min, w.max);
@@ -49,40 +105,77 @@ impl Ground {
         let (a, b) = cells(min, max);
         each(a, b).filter_map(|c| self.groups.get(&c)).flatten().chain(&self.wide).map(|e| &self.walls[e]).filter(move |w| w.min.cmple(max).all() && w.max.cmpge(min).all())
     }
-    /// Primeiro chao para baixo deste ponto: altura e inclinacao (1 = plano).
-    fn floor(&self, from: Vec3, down: f32) -> Option<(f32, f32)> {
-        let (d, n) = self.near(from - Vec3::Y * down, from).filter_map(|w| w.shape.cast_ray(w.at, w.rot, from, Vec3::NEG_Y, down, true)).min_by(|a, b| a.0.total_cmp(&b.0))?;
+    /// Primeiro chao para baixo deste ponto: altura e normal (Y 1 = plano).
+    fn floor(&self, from: Vec3, down: f32) -> Option<(f32, Vec3)> {
+        let hit = |w: &Wall| if w.land { w.height(from.x, from.z).map(|(y, n)| (from.y - y, n)).filter(|h| (0.0..=down).contains(&h.0)) } else { w.shape.cast_ray(w.at, w.rot, from, Vec3::NEG_Y, down, true) };
+        let (d, n) = self.near(from - Vec3::Y * down, from).filter_map(hit).min_by(|a, b| a.0.total_cmp(&b.0))?;
         // Distancia zero: o ponto esta dentro de alguma coisa.
-        (d > 1e-4).then_some((from.y - d, n.y))
+        (d > 1e-4).then_some((from.y - d, n))
     }
     /// Cabe um corpo com o pe nesta altura.
     fn fits(&self, s: &Spec, p: Vec3) -> bool {
         let half = Vec3::new(s.radius, s.body / 2.0, s.radius);
         let c = if s.flat { p } else { p + Vec3::Y * (s.lift + s.body / 2.0) };
-        !self.near(c - half, c + half).any(|w| intersection_test(&w.shape, w.at, w.rot, &s.shape(), c, Quat::IDENTITY).unwrap_or(false))
+        // Relevo sem encosta ingreme por perto nunca alcanca o corpo: ele comeca acima da rampa mais forte que sobe.
+        let under = |w: &Wall| !s.flat && w.land && w.gentle(p.x, p.z, s.radius, s.steep) && w.height(p.x, p.z).is_some_and(|h| p.y > h.0 - 0.01);
+        let shape = s.shape();
+        !self.near(c - half, c + half).any(|w| !under(w) && if w.land { w.touches(&shape, c, half) } else { intersection_test(&w.shape, w.at, w.rot, &shape, c, Quat::IDENTITY).unwrap_or(false) })
     }
     /// Altura do chao que segura um pe neste ponto, vindo da altura `y`.
     fn foot(&self, s: &Spec, x: f32, y: f32, z: f32) -> Option<f32> {
         let rise = s.rise();
-        let at = |dx: f32, dz: f32| self.floor(Vec3::new(x + dx, y + rise, z + dz), rise * 2.0).filter(|f| f.1 >= s.steep).map(|f| f.0);
+        let at = |dx: f32, dz: f32| self.floor(Vec3::new(x + dx, y + rise, z + dz), rise * 2.0).filter(|f| f.1.y >= s.steep).map(|f| f.0);
         // Fresta no chao, como entre uma rampa e o patamar: vale o apoio dos dois lados, como um pe de verdade.
         let r = s.radius * 0.5;
         at(0.0, 0.0).or_else(|| [(r, 0.0), (0.0, r)].into_iter().find_map(|(a, b)| Some(at(a, b)?.max(at(-a, -b)?))))
     }
     /// O chao neste ponto, vindo de uma altura parecida. None = nao da para ficar aqui.
     fn stand(&self, s: &Spec, x: f32, y: f32, z: f32) -> Option<Vec3> {
+        self.work.fetch_add(1, Relaxed);
         if s.flat { let p = Vec3::new(x, y, z); return self.fits(s, p).then_some(p); }
         let h = self.foot(s, x, y, z)?;
         let p = Vec3::new(x, h, z);
         self.fits(s, p).then_some(p)
     }
-    /// Da para ir em linha reta de um ponto ao outro.
-    fn clear(&self, s: &Spec, a: Vec3, b: Vec3) -> bool {
+    /// Anda em linha reta, subindo e descendo com o chao. Devolve onde o pe parou. None = algo no meio.
+    fn walk(&self, s: &Spec, a: Vec3, b: Vec3) -> Option<Vec3> {
+        if let Some(p) = self.open(s, a, b) { return Some(p); }
         let n = (s.flatten(b - a).length() / s.cell).ceil().max(1.0) as usize;
         let mut p = a;
         for i in 1..=n {
             let q = a.lerp(b, i as f32 / n as f32);
-            match self.stand(s, q.x, if s.flat { q.y } else { p.y }, q.z) { Some(x) => p = x, None => return false }
+            p = self.stand(s, q.x, if s.flat { q.y } else { p.y }, q.z)?;
+        }
+        Some(p)
+    }
+    /// O mesmo no caso mais comum de cenario grande: so relevo, sem encosta ingreme e sem nada por cima. Custa
+    /// umas poucas leituras da grade.
+    fn open(&self, s: &Spec, a: Vec3, b: Vec3) -> Option<Vec3> {
+        if s.flat { return None; }
+        let land = self.lands.iter().find(|e| self.walls[*e].height(a.x, a.z).is_some_and(|h| (h.0 - a.y).abs() < 0.05))?;
+        let w = &self.walls[land];
+        let n = (s.flatten(b - a).length() / s.radius).ceil().max(1.0) as usize;
+        // Cada ponto lido custa como um teste de chao.
+        self.work.fetch_add(n + 1, Relaxed);
+        let (mut lo, mut hi, mut end) = (a.y, a.y, a.y);
+        for i in 0..=n {
+            let q = a.lerp(b, i as f32 / n as f32);
+            if !w.gentle(q.x, q.z, s.radius * 1.5, s.steep) { return None; }
+            end = w.height(q.x, q.z)?.0;
+            (lo, hi) = (lo.min(end), hi.max(end));
+        }
+        let side = Vec3::new(s.radius, 0.0, s.radius);
+        let (min, max) = (a.min(b).with_y(lo - s.rise()) - side, a.max(b).with_y(hi + s.lift + s.body) + side);
+        self.near(min, max).all(|o| std::ptr::eq(o, w)).then_some(b.with_y(end))
+    }
+    /// Da para ir em linha reta de um ponto ao outro.
+    fn clear(&self, s: &Spec, a: Vec3, b: Vec3) -> bool {
+        // Em pedacos: uma pedra no meio do campo so pesa no pedaco dela.
+        let n = (s.flatten(b - a).length() / GROUP).ceil().max(1.0) as usize;
+        let mut p = a;
+        for i in 1..=n {
+            let q = a.lerp(b, i as f32 / n as f32);
+            match self.walk(s, p, if s.flat { q } else { q.with_y(p.y) }) { Some(x) => p = x, None => return false }
         }
         s.flat || (p.y - b.y).abs() < s.height
     }
@@ -162,42 +255,87 @@ impl PartialEq for Open { fn eq(&self, o: &Self) -> bool { self.cmp(o) == Orderi
 impl Eq for Open {}
 impl PartialOrd for Open { fn partial_cmp(&self, o: &Self) -> Option<Ordering> { Some(self.cmp(o)) } }
 impl Ord for Open { fn cmp(&self, o: &Self) -> Ordering { o.0.total_cmp(&self.0).then(self.1.cmp(&o.1)) } }
-/// Busca que pode durar varios passos.
-struct Search { open: BinaryHeap<Open>, came: HashMap<Cell, (Cell, f32, Vec3)>, done: HashSet<Cell>, goal: Cell, end: Vec3, count: u32 }
+/// Busca que pode durar varios passos. `plan`: tamanho da casa (em casas pequenas) e quantas abrir em cada
+/// tentativa. Com casas grandes a busca atravessa um mapa inteiro; as pequenas acham as passagens estreitas.
+struct Search { open: BinaryHeap<Open>, came: HashMap<Cell, (Cell, f32, Vec3)>, done: HashSet<Cell>, start: (Cell, Vec3), goal: (Cell, Vec3), end: Vec3, count: u32, plan: Vec<(i32, usize)>,
+    /// O lugar do alvo, visto de dentro para fora: casas a abrir e as ja vistas.
+    back: Option<(Vec<Cell>, HashSet<Cell>)> }
 enum Found { Path(Vec<Vec3>), Nothing, More }
 impl Search {
-    fn new(start: (Cell, Vec3), goal: (Cell, Vec3), end: Vec3) -> Self {
-        Self { open: BinaryHeap::from([Open(0.0, 0, start.0)]), came: HashMap::from([(start.0, (start.0, 0.0, start.1))]), done: HashSet::new(), goal: goal.0, end, count: 0 }
+    fn new(s: &Spec, start: (Cell, Vec3), goal: (Cell, Vec3), end: Vec3) -> Self {
+        let away = s.flatten(goal.1 - start.1).length();
+        let big = ((s.radius * 4.0).max(away / 80.0).min(GROUP) / s.cell).round() as i32;
+        let plan = if s.flat || big < 2 { vec![(1, LIMIT)] } else if away < s.cell * 150.0 { vec![(1, SMALL), (big, LIMIT), (1, LIMIT)] } else { vec![(big, LIMIT), (1, LIMIT)] };
+        let mut x = Self { open: BinaryHeap::new(), came: HashMap::default(), done: HashSet::default(), start, goal, end, count: 0, plan, back: None };
+        x.begin();
+        x
+    }
+    /// Alvo ou comeco fora de qualquer chao.
+    fn lost() -> Self { Self { open: BinaryHeap::new(), came: HashMap::default(), done: HashSet::default(), start: default(), goal: default(), end: Vec3::ZERO, count: 0, plan: vec![(1, 0)], back: None } }
+    fn begin(&mut self) {
+        self.open.clear(); self.came.clear(); self.done.clear();
+        self.open.push(Open(0.0, 0, self.start.0));
+        self.came.insert(self.start.0, (self.start.0, 0.0, self.start.1));
+    }
+    fn check_goal(&mut self) { self.back = Some((vec![self.goal.0], HashSet::default())); }
+    fn path(&self, mut at: Cell) -> Found {
+        let mut v = vec![self.end];
+        loop { let (from, _, p) = self.came[&at]; v.push(p); if from == at { break; } at = from; }
+        v.reverse();
+        Found::Path(v)
     }
     fn run(&mut self, g: &Ground, f: &mut Field, budget: &mut usize) -> Found {
-        let size = f.spec.cell;
+        let s = f.spec;
         while *budget > 0 {
-            let Some(Open(_, _, c)) = self.open.pop() else { return Found::Nothing };
+            if let Some((todo, seen)) = &mut self.back {
+                let Some(c) = todo.pop() else { return Found::Nothing };
+                if seen.len() > CLOSED || (c.0 == self.start.0.0 && c.1 == self.start.0.1 && (c.2 - self.start.0.2).abs() <= 2) { self.back = None; continue; }
+                *budget -= 1;
+                for (x, y) in [(1, 0), (0, 1), (-1, 0), (0, -1)] {
+                    let Some(p) = f.stand(g, (c.0 + x, c.1 + y, c.2)) else { continue };
+                    let k = (c.0 + x, c.1 + y, s.cell(p).2);
+                    if seen.insert(k) { todo.push(k); }
+                }
+                *budget = budget.saturating_sub(g.spent());
+                continue;
+            }
+            let (step, limit) = self.plan[0];
+            let next = if self.done.len() < limit { self.open.pop() } else { None };
+            let Some(Open(_, _, c)) = next else {
+                // Tudo o que da para alcancar ja foi visto, casa por casa: nao ha caminho.
+                if (step == 1 && self.open.is_empty()) || self.plan.len() == 1 { return Found::Nothing; }
+                self.plan.remove(0);
+                self.begin();
+                self.check_goal();
+                continue;
+            };
             if !self.done.insert(c) { continue; }
             *budget -= 1;
-            if c.0 == self.goal.0 && c.1 == self.goal.1 && (c.2 - self.goal.2).abs() <= 2 {
-                let (mut v, mut at) = (vec![self.end], c);
-                loop { let (from, _, p) = self.came[&at]; v.push(p); if from == at { break; } at = from; }
-                v.reverse();
-                return Found::Path(v);
-            }
-            if self.done.len() > LIMIT { return Found::Nothing; }
-            let (_, cost, _) = self.came[&c];
+            let (_, cost, here) = self.came[&c];
+            let goal = self.goal.0;
+            if step == 1 { if c.0 == goal.0 && c.1 == goal.1 && (c.2 - goal.2).abs() <= 2 { return self.path(c); } }
+            else if (c.0 - goal.0).abs() <= step && (c.1 - goal.1).abs() <= step && g.walk(&s, here, self.goal.1.with_y(here.y)).is_some_and(|p| (p.y - self.goal.1.y).abs() < 0.5) { return self.path(c); }
+            let size = s.cell * step as f32;
             let mut side = [false; 4];
             for (i, (x, y)) in [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)].into_iter().enumerate() {
-                // Na diagonal os dois lados precisam estar livres: nao corta quina.
-                if i >= 4 && !(side[i - 4] && side[(i - 3) % 4]) { continue; }
-                let Some(p) = f.stand(g, (c.0 + x, c.1 + y, c.2)) else { continue };
+                let k = (c.0 + x * step, c.1 + y * step, c.2);
+                let p = if step == 1 {
+                    // Na diagonal os dois lados precisam estar livres: nao corta quina.
+                    if i >= 4 && !(side[i - 4] && side[(i - 3) % 4]) { continue; }
+                    f.stand(g, k)
+                } else { g.walk(&s, here, s.point(k).with_y(here.y)) };
+                let Some(p) = p else { continue };
                 if i < 4 { side[i] = true; }
-                let k = (c.0 + x, c.1 + y, f.spec.cell(p).2);
+                let k = (k.0, k.1, s.cell(p).2);
                 let new = cost + if i < 4 { size } else { size * std::f32::consts::SQRT_2 };
                 if self.done.contains(&k) || self.came.get(&k).is_some_and(|o| o.1 <= new) { continue; }
                 self.came.insert(k, (c, new, p));
-                let (dx, dy) = ((k.0 - self.goal.0).abs() as f32, (k.1 - self.goal.1).abs() as f32);
-                let left = (dx.max(dy) + 0.414 * dx.min(dy)) * size;
+                let (dx, dy) = ((k.0 - goal.0).abs() as f32, (k.1 - goal.1).abs() as f32);
+                let left = (dx.max(dy) + 0.414 * dx.min(dy)) * s.cell;
                 self.count += 1;
                 self.open.push(Open(new + left * 1.1, self.count, k));
             }
+            *budget = budget.saturating_sub(g.spent());
         }
         Found::More
     }
@@ -222,14 +360,16 @@ pub enum Goal { Point(Vec3), Object(String) }
 #[derive(Component)]
 pub struct Agent {
     def: NavAgent, spec: Spec, goal: Option<Goal>, speed: f32, path: Vec<Vec3>, at: usize, search: Option<Search>,
-    planned: Option<Vec3>, version: u32, wait: f32, stop: Option<f32>, arrived: bool, failed: bool, mark: (f32, Vec3),
+    planned: Option<Vec3>, version: u32, wait: f32, stop: Option<f32>, arrived: bool, failed: bool, mark: (f32, Vec3), tries: u32,
+    /// Por onde ele andou desde que a busca comecou: o caminho novo sai do comeco dela, nao de onde ele esta agora.
+    trail: Vec<Vec3>,
 }
 impl Agent {
     /// Distancia em que para, diferente da do componente.
     pub fn stop_at(&mut self, m: Option<f32>) { self.stop = m; }
     pub fn pace(&self, v: Option<f32>) -> f32 { v.unwrap_or(self.def.speed) }
     pub fn new(n: &NavAgent, flat: bool) -> Self {
-        Self { def: n.clone(), spec: Spec::new(n, flat), goal: n.follow.clone().map(Goal::Object), speed: n.speed, path: vec![], at: 0, search: None, planned: None, version: 0, wait: 0.0, stop: None, arrived: false, failed: false, mark: (0.0, Vec3::ZERO) }
+        Self { def: n.clone(), spec: Spec::new(n, flat), goal: n.follow.clone().map(Goal::Object), speed: n.speed, path: vec![], at: 0, search: None, planned: None, version: 0, wait: 0.0, stop: None, arrived: false, failed: false, mark: (0.0, Vec3::ZERO), tries: 0, trail: vec![] }
     }
     pub fn go(&mut self, goal: Option<Goal>, speed: Option<f32>) {
         self.speed = speed.unwrap_or(self.def.speed);
@@ -274,7 +414,7 @@ fn notice(mut g: ResMut<Ground>, new: Query<Still, Fresh>, all: Query<(), (With<
         shape.set_scale(size, 8);
         let b = shape.aabb(t.translation, t.rotation, 0.0);
         let raw = c.clone();
-        g.put(e, Wall { at: t.translation, rot: t.rotation, size, min: b.min, max: b.max, shape: if raw.scale() == size { raw } else { shape } });
+        g.put(e, Wall { at: t.translation, rot: t.rotation, size, min: b.min, max: b.max, land: shape.shape_scaled().as_heightfield().is_some() && (t.rotation * Vec3::Y).y > 0.9999, shape: if raw.scale() == size { raw } else { shape } });
     }
 }
 
@@ -297,7 +437,7 @@ pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, 
     order.rotate_left(*tick % n);
     let order: Vec<Entity> = order.into_iter().map(|o| o.1).collect();
     let dt = time.timestep().as_secs_f32();
-    let mut budget = BUDGET;
+    let (mut budget, mut starts) = (BUDGET, STARTS);
     let mut events = vec![];
     for (i, e) in order.into_iter().enumerate() {
         let Ok((_, o, mut a, mut t, body, mut vel, spin, aabb)) = q.get_mut(e) else { continue };
@@ -325,43 +465,61 @@ pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, 
 
         // Pedir caminho: primeiro a reta; so procura se houver algo no meio.
         a.wait -= dt;
-        let moved = a.planned.is_none_or(|p| p.distance(target) > 0.3f32.max(away * 0.1));
-        if a.search.is_none() && a.wait <= 0.0 && (moved || a.version != ground.version) {
+        let far = a.planned.map(|p| p.distance(target));
+        let (moved, fresh) = (far.is_none_or(|d| d > 0.3f32.max(away * 0.1)), a.version != ground.version);
+        // Alvo sem caminho: o cenario ou o alvo mudou, tenta de novo logo.
+        if a.failed && (fresh || far.is_some_and(|d| d > 2.0)) { a.wait = a.wait.min(1.0); }
+        if a.search.is_none() && starts > 0 && budget > 0 && a.wait <= 0.0 && (moved || fresh || a.failed) {
+            starts -= 1;
+            a.trail.clear();
+            if fresh { a.tries = 0; }
             (a.planned, a.version, a.wait) = (Some(target), ground.version, 0.2);
             let feet = if s.flat { pos } else { ground.floor(pos, foot + 3.0).map_or(pos - Vec3::Y * foot, |f| pos.with_y(f.0)) };
             let end = if s.flat { target } else { ground.floor(target + Vec3::Y * 0.5, 8.0).map_or(target, |f| target.with_y(f.0)) };
-            let f = fields.0.entry(s.key()).or_insert_with(|| Field { spec: s, seen: HashMap::new() });
+            let f = fields.0.entry(s.key()).or_insert_with(|| Field { spec: s, seen: HashMap::default() });
             let reach = s.radius * 2.0 + s.cell;
+            a.trail.push(feet);
             match (f.nearest(ground, feet, reach), f.nearest(ground, end, reach + a.stop.unwrap_or(a.def.stop_distance))) {
-                (Some(_), Some(_)) if ground.clear(&s, feet, end) => { (a.path, a.at, a.failed) = (vec![end], 0, false); }
+                (Some(_), Some(_)) if ground.clear(&s, feet, end) => { (a.path, a.at, a.failed, a.tries) = (vec![end], 0, false, 0); }
                 (Some(from), Some(to)) => {
                     // Alvo encostado na parede: o caminho termina na casa livre mais perto dele.
                     let last = if ground.clear(&s, to.1, end) { end } else { to.1 };
-                    a.search = Some(Search::new(from, to, last));
+                    let mut x = Search::new(&s, from, to, last);
+                    if a.failed { x.check_goal(); }
+                    a.search = Some(x);
                 }
-                _ => a.search = Some(Search { open: BinaryHeap::new(), came: HashMap::new(), done: HashSet::new(), goal: (0, 0, 0), end, count: 0 }),
+                _ => a.search = Some(Search::lost()),
             }
+            budget = budget.saturating_sub(ground.spent());
         }
         if let Some(mut x) = a.search.take() {
-            let f = fields.0.entry(s.key()).or_insert_with(|| Field { spec: s, seen: HashMap::new() });
+            let f = fields.0.entry(s.key()).or_insert_with(|| Field { spec: s, seen: HashMap::default() });
             let mut mine = (budget / (n - i)).max(50).min(budget);
             let had = mine;
             let r = x.run(ground, f, &mut mine);
             budget -= had - mine;
             match r {
                 Found::More => a.search = Some(x),
-                Found::Path(v) => { (a.path, a.at, a.failed) = (straighten(ground, &s, v), 0, false); }
+                Found::Path(v) => { (a.path, a.at, a.failed, a.tries) = ({
+                        let here = if s.flat { pos } else { pos - Vec3::Y * foot };
+                        straighten(ground, &s, std::iter::once(here).chain(a.trail.drain(..).rev()).chain(v).collect())
+                    }, 0, false, 0); }
                 Found::Nothing => {
                     (a.path, a.at) = (vec![], 0);
                     if !std::mem::replace(&mut a.failed, true) { events.push((o.def.id.clone(), false)); }
                     // Quem persegue tenta de novo: o alvo pode descer, ou uma porta abrir.
-                    if chase { (a.planned, a.wait) = (None, 1.0); } else { a.goal = None; }
+                    // Cada vez mais devagar, ate 8 s: um alvo que nao da para alcancar nao pode pesar no jogo.
+                    if chase { a.wait = (1u32 << a.tries.min(3)) as f32; a.tries += 1; } else { a.goal = None; }
                 }
             }
+            budget = budget.saturating_sub(ground.spent());
         }
 
         // Andar.
-        while a.at + 1 < a.path.len() && s.flatten(a.path[a.at] - pos).length() < (a.speed * dt * 1.5).max(0.08) { a.at += 1; }
+        while a.at + 1 < a.path.len() && s.flatten(a.path[a.at] - pos).length() < (a.speed * dt * 1.5).max(0.08) {
+            if a.search.is_some() { a.trail.push(a.path[a.at]); }
+            a.at += 1;
+        }
         let Some(next) = a.path.get(a.at).copied() else { still(&mut vel, kind, s.flat); continue };
         let last = a.at + 1 == a.path.len();
         let d = s.flatten(next - pos);
@@ -382,13 +540,15 @@ pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, 
         let dir = d.normalize_or_zero();
         let go = dir * a.speed.min(if last { (left - stop).max(0.0) / dt + 0.02 } else { f32::MAX });
         let here = pos + go * dt;
-        // Sem apoio embaixo (uma fresta), segue a altura do caminho.
-        let up = if s.flat { 0.0 } else { ground.foot(&s, here.x, pos.y - foot, here.z).unwrap_or(next.y) + foot - pos.y };
+        // Encosta forte demais debaixo do pe (empurrado para la): segue o chao mesmo assim. Sem apoio nenhum (uma
+        // fresta), segue a altura do caminho.
+        let up = if s.flat { 0.0 } else { ground.foot(&s, here.x, pos.y - foot, here.z)
+            .or_else(|| ground.floor(here - Vec3::Y * (foot - s.rise()), s.rise() * 2.0).map(|f| f.0)).unwrap_or(next.y) + foot - pos.y };
         match (body, vel) {
             (Some(RigidBody::Dynamic), Some(mut v)) => {
                 v.0 = if s.flat { go.with_z(v.0.z) } else { go.with_y(v.0.y) };
                 // Degrau logo a frente: um empurrao para subir.
-                if !s.flat && let Some(f) = ground.floor(pos + dir * (s.radius + 0.1) + Vec3::Y * (s.climb + 0.05 - foot), s.climb + 0.02) && f.1 > s.steep && f.0 - (pos.y - foot) > 0.03 { v.0.y = v.0.y.max((2.0 * 9.81 * (f.0 - (pos.y - foot) + 0.05)).sqrt()); }
+                if !s.flat && let Some(f) = ground.floor(pos + dir * (s.radius + 0.1) + Vec3::Y * (s.climb + 0.05 - foot), s.climb + 0.02) && f.1.y > s.steep && f.0 - (pos.y - foot) > 0.03 { v.0.y = v.0.y.max((2.0 * 9.81 * (f.0 - (pos.y - foot) + 0.05)).sqrt()); }
             }
             (Some(_), Some(mut v)) => v.0 = go.with_y(if s.flat { go.y } else { (up / dt).clamp(-12.0, 12.0) }),
             _ => t.translation = here + Vec3::Y * up.clamp(-12.0 * dt, 12.0 * dt),
@@ -407,6 +567,10 @@ pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, 
 #[derive(Resource, Default)]
 pub struct ShowArea { pub on: bool, /// Ainda calculando.
     pub busy: bool, drawn: Option<Entity>, made: Option<(u32, Vec<(String, Vec3)>)>, work: Vec<(Field, Vec<Cell>)>, tiles: Vec<(Vec3, f32, bool)> }
+impl ShowArea {
+    /// A area ja esta desenhada.
+    pub fn ready(&self) -> bool { !self.busy && self.drawn.is_some() }
+}
 /// Ate onde a area aparece em volta de cada agente, em metros, e quantas casas no maximo.
 const AROUND: f32 = 40.0;
 const TILES: usize = 60_000;
@@ -432,7 +596,7 @@ fn area(world: &mut World) {
             show.made = Some((g.version, agents.iter().map(|a| (a.0.clone(), a.1)).collect()));
             show.tiles.clear();
             show.work = agents.iter().filter_map(|(_, p, s)| {
-                let mut f = Field { spec: *s, seen: HashMap::new() };
+                let mut f = Field { spec: *s, seen: HashMap::default() };
                 let feet = if s.flat { *p } else { p.with_y(g.floor(*p + Vec3::Y * 0.1, 20.0)?.0) };
                 let start = f.nearest(g, feet, s.radius * 4.0)?.0;
                 f.seen.clear();
@@ -469,14 +633,76 @@ fn area(world: &mut World) {
     });
 }
 fn tiles(v: &[(Vec3, f32, bool)]) -> Mesh {
+    // Inclinacao de cada casa pelas vizinhas: a placa acompanha a encosta em vez de entrar nela.
+    let key = |p: Vec3, s: f32| ((p.x / s).round() as i32, (p.z / s).round() as i32, (p.y / s).round() as i32);
+    let at: HashMap<(i32, i32), Vec<f32>> = v.iter().filter(|t| !t.2).fold(HashMap::default(), |mut m, (p, s, _)| { let k = key(*p, *s); m.entry((k.0, k.1)).or_default().push(p.y); m });
+    let near = |x: i32, z: i32, y: f32, s: f32| at.get(&(x, z)).and_then(|v| v.iter().copied().filter(|h| (h - y).abs() < s * 2.0).min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs())));
     let (mut pos, mut ix) = (vec![], vec![]);
     for (p, s, flat) in v {
         let h = s * 0.5;
         let b = pos.len() as u32;
-        for (x, y) in [(-h, -h), (-h, h), (h, h), (h, -h)] { pos.push(if *flat { [p.x + x, p.y + y, p.z + 0.6] } else { [p.x + x, p.y + 0.04, p.z + y] }); }
+        let (k, s) = (key(*p, *s), *s);
+        let slope = |a: Option<f32>, b: Option<f32>| match (a, b) { (Some(a), Some(b)) => (b - a) / (2.0 * s), (Some(a), None) => (p.y - a) / s, (None, Some(b)) => (b - p.y) / s, _ => 0.0 };
+        let (gx, gz) = if *flat { (0.0, 0.0) } else { (slope(near(k.0 - 1, k.1, p.y, s), near(k.0 + 1, k.1, p.y, s)), slope(near(k.0, k.1 - 1, p.y, s), near(k.0, k.1 + 1, p.y, s))) };
+        for (x, y) in [(-h, -h), (-h, h), (h, h), (h, -h)] { pos.push(if *flat { [p.x + x, p.y + y, p.z + 0.6] } else { [p.x + x, p.y + 0.04 + gx * x + gz * y, p.z + y] }); }
         ix.extend([b, b + 1, b + 2, b, b + 2, b + 3]);
     }
     let n = vec![[0.0, 1.0, 0.0]; pos.len()];
     Mesh::new(bevy::mesh::PrimitiveTopology::TriangleList, bevy::asset::RenderAssetUsages::default()).with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos)
         .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, n).with_inserted_indices(bevy::mesh::Indices::U32(ix))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Morro com vale e um paredao, num terreno que nao e quadrado e esta girado e fora da origem.
+    fn ground() -> Ground {
+        let n = (65, 49);
+        let h = |x: usize, z: usize| { let (a, b) = (x as f32 / 64.0, z as f32 / 48.0); 0.4 + 0.25 * (a * 9.0).sin() * (b * 7.0).cos() + if a > 0.7 { 0.3 } else { 0.0 } };
+        let flat: Vec<f32> = (0..n.0).flat_map(|x| (0..n.1).map(move |z| h(x, z))).collect();
+        let shape = Collider::heightfield(flat.chunks(n.0).map(<[f32]>::to_vec).collect(), Vec3::new(60.0, 12.0, 40.0));
+        let (at, rot) = (Vec3::new(13.0, 4.0, -21.0), Quat::from_rotation_y(0.6));
+        let b = shape.aabb(at, rot, 0.0);
+        let mut g = Ground::default();
+        g.put(Entity::from_raw_u32(1).unwrap(), Wall { at, rot, size: Vec3::ONE, min: b.min, max: b.max, shape, land: true });
+        g
+    }
+    fn points() -> impl Iterator<Item = (f32, f32)> { (0..60).flat_map(|i| (0..60).map(move |j| (-25.0 + i as f32 * 1.27, -55.0 + j as f32 * 1.13))) }
+
+    #[test]
+    fn relevo_lido_da_grade_e_igual_ao_raio() {
+        let g = ground();
+        let w = g.walls.values().next().unwrap();
+        let mut n = 0;
+        for (x, z) in points() {
+            let ray = w.shape.cast_ray(w.at, w.rot, Vec3::new(x, 50.0, z), Vec3::NEG_Y, 100.0, true);
+            let Some((y, nor)) = w.height(x, z) else { assert!(ray.is_none(), "fora da grade em {x} {z}"); continue };
+            let (d, m) = ray.unwrap();
+            assert!((y - (50.0 - d)).abs() < 0.01, "altura em {x} {z}: {y} e {}", 50.0 - d);
+            // Em cima de uma aresta os dois triangulos valem.
+            if (nor.y - m.y).abs() < 0.01 { n += 1; }
+        }
+        assert!(n > 1500, "so {n} normais iguais");
+    }
+    #[test]
+    fn relevo_suave_nunca_toca_o_corpo() {
+        // O atalho so pode dizer "cabe" onde o teste de corpo completo tambem diz.
+        let g = ground();
+        let w = g.walls.values().next().unwrap();
+        for (r, h, climb) in [(0.4, 1.8, 0.3), (1.2, 1.5, 0.2), (0.3, 0.9, 0.05)] {
+            let s = Spec::new(&NavAgent { agent_radius: r, agent_height: h, max_climb: climb, ..default() }, false);
+            let mut n = 0;
+            for (x, z) in points() {
+                let Some((y, _)) = w.height(x, z) else { continue };
+                if !w.gentle(x, z, s.radius, s.steep) { continue; }
+                n += 1;
+                let c = Vec3::new(x, y + s.lift + s.body / 2.0, z);
+                assert!(!w.touches(&s.shape(), c, Vec3::new(s.radius, s.body / 2.0, s.radius)), "raio {r} encosta em {x} {z}");
+            }
+            assert!(n > 300, "so {n} pontos suaves");
+            // E ao lado do paredao o corpo encosta mesmo.
+            assert!(points().any(|(x, z)| w.height(x, z).is_some_and(|(y, _)| w.touches(&s.shape(), Vec3::new(x, y + s.lift + s.body / 2.0, z), Vec3::new(s.radius, s.body / 2.0, s.radius)))), "raio {r} nunca encosta");
+        }
+    }
 }

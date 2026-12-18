@@ -29,9 +29,23 @@ CPU=$(awk '{s+=$1; n++; if ($1>m) m=$1} END {if (n) printf "%.1f (max %.1f)", s/
 kill "$PID" 2>/dev/null || true; wait "$PID" 2>/dev/null || true
 
 # 2. Jogo sem janela: pico de memoria e tempo de CPU de 600 quadros da cena basica.
-RUN=$( { /usr/bin/time -l "$T/forja" -p "$TMP/basico" run '{"frames": 600}' >/dev/null; } 2>&1 || true )
+# RSS conta tambem o codigo carregado (limpo, o sistema rele do disco): sobe com o tamanho do binario. O footprint
+# de pico do proprio forja_player e a memoria suja, a que o celular cobra. Para medir so o player, ele roda
+# embrulhado no /usr/bin/time -l, numa pasta com uma copia do forja (o forja procura o forja_player ao lado dele).
+TA="$(cd "$T" && pwd)"
+W="$TMP/medir"
+mkdir -p "$W"
+cp "$TA/forja" "$W/forja"
+cat > "$W/forja_player" <<EOF
+#!/bin/bash
+/usr/bin/time -l "$TA/forja_player" "\$@" 2> >(tee -a "$W/player.log" >&2)
+EOF
+chmod +x "$W/forja_player"
+RUN=$( { /usr/bin/time -l "$W/forja" -p "$TMP/basico" run '{"frames": 600}' >/dev/null; } 2>&1 || true )
+sleep 0.3
 PICO=$(echo "$RUN" | awk '/maximum resident set size/ {printf "%.0f", $1/1048576}')
 USER=$(echo "$RUN" | awk '/ user / {print $3}')
+PFOOT=$(awk '/peak memory footprint/ {printf "%.1f", $1/1048576}' "$W/player.log" 2>/dev/null)
 
 echo "LEVE perfil=$PERFIL"
 echo "  editor parado: CPU media ${CPU}%  memoria ${RSS} MB   (meta: < 2% e < 250 MB)"
@@ -41,4 +55,5 @@ if [ "${MAXCPU:-0}" -gt 20 ] || [ "${RSS:-0}" -gt 400 ]; then
   echo "  fora do normal: o que acordou o editor nos ultimos segundos (FORJA_REDESENHO):"
   grep -E '^(bevy|redesenho|hub)' "$TMP/editor.log" | tail -8 | cut -c1-240 | sed 's/^/    /'
 fi
-echo "  forja run 600 quadros: pico de memoria ${PICO:-?} MB, CPU ${USER:-?} s de usuario   (meta: < 150 MB)"
+echo "  forja run 600 quadros: pico de memoria ${PICO:-?} MB (RSS), CPU ${USER:-?} s de usuario   (meta: < 150 MB)"
+echo "  forja run 600 quadros: footprint de pico do jogo ${PFOOT:-?} MB   (meta: nao subir da base de 17/12: 27,3 MB debug, 22,8 MB release)"

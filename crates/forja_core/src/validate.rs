@@ -154,8 +154,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if o.parent.is_some() { add("error", "nav_child", id, "nav_agent dentro de outro objeto nao anda".into(), "deixe o objeto na raiz da cena"); }
             if c.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Static) { add("error", "nav_static", id, "nav_agent com corpo static nao anda".into(), "use kinematic ou dynamic"); }
             let flat = c.rigidbody.as_ref().is_some_and(|b| b.lock_2d);
-            let still = |o: &GameObject| o.active && (o.components.tilemap.is_some() || o.components.collider.as_ref().is_some_and(|k| !k.sensor) && o.components.script.is_none() && o.components.rigidbody.as_ref().is_none_or(|b| b.kind == BodyKind::Static));
-            if !flat && !*ground.get_or_insert_with(|| scene.objects.iter().any(still)) { add("error", "nav_no_ground", id, "nao ha chao parado com collider para andar".into(), "ponha \"collider\": {} no chao, sem rigidbody ou com kind static"); }
+            let still = |o: &GameObject| o.active && (o.components.tilemap.is_some() || o.components.terrain.is_some() || o.components.collider.as_ref().is_some_and(|k| !k.sensor) && o.components.script.is_none() && o.components.rigidbody.as_ref().is_none_or(|b| b.kind == BodyKind::Static));
+            if !flat && !*ground.get_or_insert_with(|| scene.objects.iter().any(still)) { add("error", "nav_no_ground", id, "nao ha chao parado com collider para andar".into(), "ponha \"collider\": {} no chao, sem rigidbody ou com kind static, ou use um terrain"); }
         }
         if let Some(t) = &c.trail && (t.lifetime <= 0.0 || t.width <= 0.0 || t.width_end < 0.0) {
             add("error", "trail_value", id, "valor invalido em trail".into(), "lifetime e width maiores que 0; width_end nao pode ser negativo");
