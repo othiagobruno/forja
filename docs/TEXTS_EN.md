@@ -289,6 +289,16 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.mirror` | Mirrored |  |
 | `campo.border_color` | Border color |  |
 | `campo.resolution` | Resolution |  |
+| `comp.virtual_camera` | Virtual camera |  |
+| `campo.see_through` | See through |  |
+| `campo.blend_camera` | Blend time |  |
+| `campo.cameras` | Cameras | Timeline |
+| `campo.kind` | Type |  |
+| `campo.target` | Points at |  |
+| `campo.zone` | Zone |  |
+| `campo.see_through_alpha` | Fade to | 0 = gone, 1 = solid |
+| `campo.camera_blend` | Camera blend | Scene settings |
+| `campo.camera_curve` | Camera curve | Scene settings |
 | `campo.material` | Material | |
 | `comp.model_part` | Model part | |
 | `campo.block` | Blocks touch | |
@@ -587,6 +597,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.audio_value` | Use pitch, falloff and beats per minute above zero, muffle from 0 to 1, and no negative numbers. | |
 | `problema.camera_view_value` | There is an invalid value in the Screen camera of "{objeto}". | |
 | `conserto.camera_view_value` | Use a size above zero, frames per second that are not negative, and a resolution from 16 to 2048. | |
+| `problema.virtual_camera_kind` | The Virtual camera of {objeto} has a type that does not exist, or no target. | |
+| `conserto.virtual_camera_kind` | In Type, use chase, side, top, low, orbit, fixed, dolly, crane, mount or free, and in Points at pick the object the camera follows. | |
 | `problema.crowd_templates` | The Crowd in "{objeto}" has no templates. | |
 | `conserto.crowd_templates` | In Templates, pick the objects to copy, turned off in the scene. | |
 | `problema.crowd_value` | There is an invalid value in the Crowd of "{objeto}". | |
