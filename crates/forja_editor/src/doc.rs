@@ -181,7 +181,13 @@ impl Ed {
     pub fn new_bundle_id(&self) -> String {
         self.new_bundle.clone().unwrap_or_else(|| { let s = crate::app::plain(&self.new_name); format!("com.estudio.{}", if s.is_empty() { "jogo" } else { &s }) })
     }
-    pub fn say(&mut self, l: Level, m: impl Into<String>) { self.log.push((l, m.into())); if self.log.len() > 500 { self.log.remove(0); } }
+    pub fn say(&mut self, l: Level, m: impl Into<String>) {
+        // Engine errors come in English; the catalog (`cli.*`) gives the editor's language.
+        let m = m.into();
+        let m = if matches!(l, Level::Error | Level::Warn) { crate::motor::cli(&m).into_owned() } else { m };
+        self.log.push((l, m));
+        if self.log.len() > 500 { self.log.remove(0); }
+    }
     pub fn remember(&mut self, p: &Path) {
         // Mesmo projeto por caminhos diferentes ("x/../jogo") vira uma linha so na tela inicial.
         let p = p.canonicalize().unwrap_or_else(|_| p.into());

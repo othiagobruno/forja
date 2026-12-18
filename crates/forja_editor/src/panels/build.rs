@@ -161,7 +161,7 @@ pub fn poll(ed: &mut Ed) {
         let b = &mut ed.build;
         let Some(r) = &mut b.run else { break };
         match v["event"].as_str() {
-            Some("stage") => { r.label = v["label"].as_str().unwrap_or("").into(); r.stage = v["stage"].as_str().unwrap_or("").into(); r.progress = v["progress"].as_f64().unwrap_or(0.0) as f32; }
+            Some("stage") => { r.label = crate::motor::cli(v["label"].as_str().unwrap_or("")).into_owned(); r.stage = v["stage"].as_str().unwrap_or("").into(); r.progress = v["progress"].as_f64().unwrap_or(0.0) as f32; }
             Some("progress") => r.progress = v["progress"].as_f64().unwrap_or(0.0) as f32,
             Some(_) => { b.lines.push_back(v["line"].as_str().unwrap_or("").into()); if b.lines.len() > MAX_LINES { b.lines.pop_front(); } }
             None => {
@@ -188,7 +188,7 @@ fn mb(v: &Value) -> String { preencher(tx::TAMANHO, &[("n", &format!("{:.1}", v[
 /// Primeira linha util do erro, ou quantos problemas impediram o build.
 fn headline(v: &Value) -> String {
     if let Some(n) = v["issues"].as_array().map(Vec::len).filter(|n| *n > 0) { return preencher(plural(n, tx::PROBLEMAS_ANTES_UM, tx::PROBLEMAS_ANTES_VARIOS), &[("n", &n)]); }
-    v["error"].as_str().and_then(|e| e.lines().next()).unwrap_or(tx::ERRO_DESCONHECIDO.get()).to_string()
+    v["error"].as_str().and_then(|e| e.lines().next()).map_or(tx::ERRO_DESCONHECIDO.get().to_string(), |e| crate::motor::cli(e).into_owned())
 }
 fn stage_name(s: &str) -> &str {
     match s { "validate" => tx::ETAPA_NOME_VALIDATE.get(), "environment" => tx::ETAPA_NOME_ENVIRONMENT.get(), "package" => tx::ETAPA_NOME_PACKAGE.get(), "compile" => tx::ETAPA_NOME_COMPILE.get(), "gradle" => tx::ETAPA_NOME_GRADLE.get(), "sign" => tx::ETAPA_NOME_SIGN.get(), s => s }
@@ -335,13 +335,14 @@ fn environment(ui: &mut egui::Ui, ed: &Ed) -> bool {
                 ui.set_min_height(size::ROW);
                 ui.spacing_mut().item_spacing.x = space::S8;
                 ui.label(icon(glyph).color(ink));
-                ui.label(RichText::new(ch["label"].as_str().unwrap_or("")).color(c::TEXT_PRIMARY));
+                ui.label(RichText::new(crate::motor::cli(ch["label"].as_str().unwrap_or(""))).color(c::TEXT_PRIMARY));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let detail = if !required && !ok { format!("{} · {}", ch["detail"].as_str().unwrap_or(""), tx::AMBIENTE_OPCIONAL) } else { ch["detail"].as_str().unwrap_or("").to_string() };
+                    let d = crate::motor::cli(ch["detail"].as_str().unwrap_or(""));
+                    let detail = if !required && !ok { format!("{d} · {}", tx::AMBIENTE_OPCIONAL) } else { d.into_owned() };
                     ui.add(egui::Label::new(RichText::new(detail).font(mono()).color(c::TEXT_MUTED)).truncate());
                 });
             });
-            if !ok && let Some(fix) = ch["fix"].as_str() {
+            if !ok && let Some(fix) = ch["fix"].as_str().map(crate::motor::cli) {
                 ui.horizontal(|ui| {
                     ui.add_space(size::ICON + space::S8);
                     ui.add(egui::Label::new(RichText::new(preencher(tx::CONSERTO, &[("conserto", &fix)])).size(text::SMALL).color(c::TEXT_SECONDARY)).wrap());
@@ -372,7 +373,7 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
             let store = v["aab"].is_string();
             chip(ui, tx::CHIP_PRONTO.get(), Tone::Success);
             let r = ui.label(RichText::new(preencher(tx::RESULTADO, &[("alvo", &name), ("tamanho", &mb(v)), ("tempo", &time(d.secs))])).size(text::SMALL).color(c::TEXT_PRIMARY));
-            if store && let Some(next) = v["next"].as_str() { r.on_hover_text(next); }
+            if store && let Some(next) = v["next"].as_str() { r.on_hover_text(crate::motor::cli(next)); }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = space::S2;
                 if let Some(next) = v["next"].as_str().filter(|_| !store) && ui.add(icon_button(icons::COPY, tx::COPIAR_INSTALAR.get()).size(Size::Sm)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
@@ -391,12 +392,17 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
     if !phone_log && let Some(v) = ed.build.last.as_ref().filter(|d| d.v["device"].is_null() && d.v["ok"] != true).map(|d| &d.v) {
         ui.add_space(space::S4);
         for i in v["issues"].as_array().into_iter().flatten() {
-            let what = i["label"].as_str().or(i["field"].as_str()).or(i["object"].as_str()).unwrap_or("");
-            let msg = i["detail"].as_str().or(i["message"].as_str()).unwrap_or("");
-            ui.add(egui::Label::new(RichText::new(format!("{what}: {msg}")).size(text::SMALL).color(c::DANGER)).wrap());
-            if let Some(fix) = i["fix"].as_str() { ui.add(egui::Label::new(muted(preencher(tx::CONSERTO, &[("conserto", &fix)]))).wrap()); }
+            let s = |k: &str| i[k].as_str().unwrap_or("");
+            // Scene problems (with `code`) use the catalog; the rest are fixed CLI sentences.
+            let (line, fix) = if let Some(code) = i["code"].as_str() { crate::motor::problema_de(code, s("object"), s("message"), s("fix")) } else {
+                let what = i["label"].as_str().or(i["field"].as_str()).or(i["object"].as_str()).unwrap_or("");
+                let msg = i["detail"].as_str().or(i["message"].as_str()).unwrap_or("");
+                (format!("{}: {}", crate::motor::cli(what), crate::motor::cli(msg)), crate::motor::cli(s("fix")).into_owned())
+            };
+            ui.add(egui::Label::new(RichText::new(line).size(text::SMALL).color(c::DANGER)).wrap());
+            if !fix.is_empty() { ui.add(egui::Label::new(muted(preencher(tx::CONSERTO, &[("conserto", &fix)]))).wrap()); }
         }
-        if let Some(e) = v["error"].as_str() { ui.label(RichText::new(e.lines().next().unwrap_or("")).size(text::SMALL).color(c::DANGER)); }
+        if let Some(e) = v["error"].as_str() { ui.label(RichText::new(crate::motor::cli(e.lines().next().unwrap_or(""))).size(text::SMALL).color(c::DANGER)); }
     }
     ui.add_space(space::S6);
     // 2.0: area preenchida, sem contorno.
@@ -417,7 +423,7 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
             for l in &ed.build.lines {
                 let low = l.to_lowercase();
                 // Sem quebra de linha: o log rola na horizontal, e linhas longas nao saem com letras espacadas.
-                line(ui, l, if low.starts_with("error") || low.contains("falhou") { c::DANGER } else if low.starts_with("warning") || low.starts_with("aviso") { c::WARNING } else { c::TEXT_SECONDARY });
+                line(ui, l, if low.starts_with("error") || low.contains("falhou") || low.contains("failed") { c::DANGER } else if low.starts_with("warning") || low.starts_with("aviso") { c::WARNING } else { c::TEXT_SECONDARY });
             }
         });
     });

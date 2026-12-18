@@ -973,6 +973,618 @@ pub mod cena {
     pub const DICA_CAMINHOS: Txt = Txt(["Arraste os pontos (Shift sobe e desce). Clique numa linha para pôr um ponto. Delete apaga o ponto escolhido.", "Drag the points (Shift moves up and down). Click a line to add a point. Delete removes the chosen point."]);
 }
 
+pub mod cli {
+    use super::Txt;
+    /// `cli.dados.tipo_texto`
+    pub const DADOS_TIPO_TEXTO: Txt = Txt(["texto", "text"]);
+    /// `cli.dados.tipo_numero`
+    pub const DADOS_TIPO_NUMERO: Txt = Txt(["número", "number"]);
+    /// `cli.dados.tipo_inteiro`
+    pub const DADOS_TIPO_INTEIRO: Txt = Txt(["número inteiro", "whole number"]);
+    /// `cli.dados.tipo_sim_nao`
+    pub const DADOS_TIPO_SIM_NAO: Txt = Txt(["true ou false", "true or false"]);
+    /// `cli.dados.tipo_lista`
+    pub const DADOS_TIPO_LISTA: Txt = Txt(["lista", "list"]);
+    /// `cli.dados.tipo_objeto`
+    pub const DADOS_TIPO_OBJETO: Txt = Txt(["objeto", "object"]);
+    /// `cli.dados.json`
+    pub const DADOS_JSON: Txt = Txt(["JSON inválido: {erro}", "invalid JSON: {erro}"]);
+    /// `cli.dados.json_conserto`
+    pub const DADOS_JSON_CONSERTO: Txt = Txt(["Confira vírgulas, aspas e chaves perto desta linha", "Check commas, quotes and braces near this line"]);
+    /// `cli.dados.regra`
+    pub const DADOS_REGRA: Txt = Txt(["regra inválida: {erro}", "invalid rule: {erro}"]);
+    /// `cli.dados.nome`
+    pub const DADOS_NOME: Txt = Txt(["nome '{n}' inválido", "invalid name '{n}'"]);
+    /// `cli.dados.nome_conserto`
+    pub const DADOS_NOME_CONSERTO: Txt = Txt(["Use letras, números, _ ou - no nome do arquivo", "Use letters, numbers, _ or - in the file name"]);
+    /// `cli.dados.regra_sem_arquivo`
+    pub const DADOS_REGRA_SEM_ARQUIVO: Txt = Txt(["regra para '{nome}', mas data/{nome}.json não existe", "rule for '{nome}', but data/{nome}.json does not exist"]);
+    /// `cli.dados.regra_sem_arquivo_conserto`
+    pub const DADOS_REGRA_SEM_ARQUIVO_CONSERTO: Txt = Txt(["Crie o arquivo ou apague a regra", "Create the file or delete the rule"]);
+    /// `cli.dados.quis_dizer`
+    pub const DADOS_QUIS_DIZER: Txt = Txt(["Você quis dizer '{c}'?", "Did you mean '{c}'?"]);
+    /// `cli.dados.quis_dizer_aspas`
+    pub const DADOS_QUIS_DIZER_ASPAS: Txt = Txt(["Você quis dizer \"{c}\"?", "Did you mean \"{c}\"?"]);
+    /// `cli.dados.ref_sem_arquivo`
+    pub const DADOS_REF_SEM_ARQUIVO: Txt = Txt(["'{nome}.{campo}' aponta para '{r}', mas data/{r}.json não existe", "'{nome}.{campo}' points to '{r}', but data/{r}.json does not exist"]);
+    /// `cli.dados.ref_sem_arquivo_conserto`
+    pub const DADOS_REF_SEM_ARQUIVO_CONSERTO: Txt = Txt(["Crie o arquivo ou corrija o ref", "Create the file or fix the ref"]);
+    /// `cli.dados.min_max`
+    pub const DADOS_MIN_MAX: Txt = Txt(["'{nome}.{campo}': min ({a}) maior que max ({b})", "'{nome}.{campo}': min ({a}) is greater than max ({b})"]);
+    /// `cli.dados.min_max_conserto`
+    pub const DADOS_MIN_MAX_CONSERTO: Txt = Txt(["Troque os dois de lugar", "Swap the two values"]);
+    /// `cli.dados.nao_tabela`
+    pub const DADOS_NAO_TABELA: Txt = Txt(["não é uma tabela", "is not a table"]);
+    /// `cli.dados.nao_tabela_conserto`
+    pub const DADOS_NAO_TABELA_CONSERTO: Txt = Txt(["Use uma lista de objetos, cada um com o campo '{campo}', ou um objeto em que cada chave é o id de um item", "Use a list of objects, each with the field '{campo}', or an object where each key is the id of an item"]);
+    /// `cli.dados.id_repetido`
+    pub const DADOS_ID_REPETIDO: Txt = Txt(["id '{id}' repetido (a primeira vez na linha {linha})", "id '{id}' is repeated (first time on line {linha})"]);
+    /// `cli.dados.id_repetido_conserto`
+    pub const DADOS_ID_REPETIDO_CONSERTO: Txt = Txt(["Cada item precisa de um id diferente", "Each item needs a different id"]);
+    /// `cli.dados.item_nao_objeto`
+    pub const DADOS_ITEM_NAO_OBJETO: Txt = Txt(["item {i} não é um objeto", "item {i} is not an object"]);
+    /// `cli.dados.item_nao_objeto_conserto`
+    pub const DADOS_ITEM_NAO_OBJETO_CONSERTO: Txt = Txt(["Cada item da lista é um objeto entre { }", "Each item in the list is an object between { }"]);
+    /// `cli.dados.item_sem_id`
+    pub const DADOS_ITEM_SEM_ID: Txt = Txt(["item {i} sem '{campo}'", "item {i} has no '{campo}'"]);
+    /// `cli.dados.item_sem_id_conserto`
+    pub const DADOS_ITEM_SEM_ID_CONSERTO: Txt = Txt(["Dê um id em texto a cada item, no campo '{campo}'", "Give each item a text id in the field '{campo}'"]);
+    /// `cli.dados.falta`
+    pub const DADOS_FALTA: Txt = Txt(["{item}: falta '{campo}'", "{item}: '{campo}' is missing"]);
+    /// `cli.dados.falta_conserto`
+    pub const DADOS_FALTA_CONSERTO: Txt = Txt(["Todo item precisa de '{campo}'", "Every item needs '{campo}'"]);
+    /// `cli.dados.tipo_errado`
+    pub const DADOS_TIPO_ERRADO: Txt = Txt(["{item}: '{campo}' precisa ser {tipo}, está {v}", "{item}: '{campo}' must be {tipo}, but is {v}"]);
+    /// `cli.dados.tipo_errado_conserto`
+    pub const DADOS_TIPO_ERRADO_CONSERTO: Txt = Txt(["Troque por um valor do tipo {tipo}", "Change it to a value of type {tipo}"]);
+    /// `cli.dados.abaixo`
+    pub const DADOS_ABAIXO: Txt = Txt(["{item}: '{campo}' = {n}, abaixo do mínimo {m}", "{item}: '{campo}' = {n}, below the minimum {m}"]);
+    /// `cli.dados.abaixo_conserto`
+    pub const DADOS_ABAIXO_CONSERTO: Txt = Txt(["Use {m} ou mais", "Use {m} or more"]);
+    /// `cli.dados.acima`
+    pub const DADOS_ACIMA: Txt = Txt(["{item}: '{campo}' = {n}, acima do máximo {m}", "{item}: '{campo}' = {n}, above the maximum {m}"]);
+    /// `cli.dados.acima_conserto`
+    pub const DADOS_ACIMA_CONSERTO: Txt = Txt(["Use {m} ou menos", "Use {m} or less"]);
+    /// `cli.dados.nao_aceito`
+    pub const DADOS_NAO_ACEITO: Txt = Txt(["{item}: '{campo}' = {v} não é um dos valores aceitos", "{item}: '{campo}' = {v} is not one of the allowed values"]);
+    /// `cli.dados.nao_aceito_conserto`
+    pub const DADOS_NAO_ACEITO_CONSERTO: Txt = Txt(["Use um de: {lista}", "Use one of: {lista}"]);
+    /// `cli.dados.ref_nao_texto`
+    pub const DADOS_REF_NAO_TEXTO: Txt = Txt(["{item}: '{campo}' precisa ser um id de {r} (texto), está {x}", "{item}: '{campo}' must be an id from {r} (text), but is {x}"]);
+    /// `cli.dados.ref_nao_texto_conserto`
+    pub const DADOS_REF_NAO_TEXTO_CONSERTO: Txt = Txt(["Use o id em texto", "Use the id as text"]);
+    /// `cli.dados.ref_ruim`
+    pub const DADOS_REF_RUIM: Txt = Txt(["{item}: '{campo}' aponta para '{t}', que não existe em data/{r}.json", "{item}: '{campo}' points to '{t}', which does not exist in data/{r}.json"]);
+    /// `cli.dados.ref_ruim_conserto`
+    pub const DADOS_REF_RUIM_CONSERTO: Txt = Txt(["Use um id de data/{r}.json", "Use an id from data/{r}.json"]);
+    /// `cli.dados.mais`
+    pub const DADOS_MAIS: Txt = Txt(["mais {n} problemas neste arquivo", "{n} more problems in this file"]);
+    /// `cli.dados.mais_conserto`
+    pub const DADOS_MAIS_CONSERTO: Txt = Txt(["Corrija os de cima e confira de novo", "Fix the ones above and check again"]);
+    /// `cli.projeto.id_dois_trechos`
+    pub const PROJETO_ID_DOIS_TRECHOS: Txt = Txt(["precisa de pelo menos dois trechos separados por ponto", "needs at least two parts separated by a dot"]);
+    /// `cli.projeto.id_longo`
+    pub const PROJETO_ID_LONGO: Txt = Txt(["longo demais (no máximo 150 letras)", "too long (150 characters at most)"]);
+    /// `cli.projeto.id_trecho_vazio`
+    pub const PROJETO_ID_TRECHO_VAZIO: Txt = Txt(["tem um trecho vazio (dois pontos seguidos ou ponto na ponta)", "has an empty part (two dots in a row or a dot at the start or end)"]);
+    /// `cli.projeto.id_comeco`
+    pub const PROJETO_ID_COMECO: Txt = Txt(["o trecho '{p}' precisa começar com letra minúscula", "the part '{p}' must start with a lowercase letter"]);
+    /// `cli.projeto.id_letra`
+    pub const PROJETO_ID_LETRA: Txt = Txt(["o trecho '{p}' tem '{c}'; use só letras minúsculas e números", "the part '{p}' has '{c}'; use only lowercase letters and numbers"]);
+    /// `cli.projeto.id_reservada`
+    pub const PROJETO_ID_RESERVADA: Txt = Txt(["'{p}' é palavra reservada e o Android não aceita", "'{p}' is a reserved word and Android does not accept it"]);
+    /// `cli.projeto.nome_vazio`
+    pub const PROJETO_NOME_VAZIO: Txt = Txt(["o nome está vazio", "the name is empty"]);
+    /// `cli.projeto.nome_vazio_conserto`
+    pub const PROJETO_NOME_VAZIO_CONSERTO: Txt = Txt(["Dê um nome ao jogo, como 'Meu Jogo'", "Give the game a name, like 'My Game'"]);
+    /// `cli.projeto.nome_longo`
+    pub const PROJETO_NOME_LONGO: Txt = Txt(["nome longo demais (mais de 50 letras)", "the name is too long (more than 50 characters)"]);
+    /// `cli.projeto.nome_longo_conserto`
+    pub const PROJETO_NOME_LONGO_CONSERTO: Txt = Txt(["Use um nome curto: embaixo do ícone cabem cerca de 12 letras", "Use a short name: about 12 characters fit under the icon"]);
+    /// `cli.projeto.id_invalido`
+    pub const PROJETO_ID_INVALIDO: Txt = Txt(["id do pacote '{id}' inválido: {motivo}", "invalid package id '{id}': {motivo}"]);
+    /// `cli.projeto.id_invalido_conserto`
+    pub const PROJETO_ID_INVALIDO_CONSERTO: Txt = Txt(["Use o formato com.estudio.jogo: letras minúsculas, números e pontos, sem palavras reservadas como new ou class", "Use the format com.studio.game: lowercase letters, numbers and dots, with no reserved words like new or class"]);
+    /// `cli.projeto.versao`
+    pub const PROJETO_VERSAO: Txt = Txt(["versão '{v}' inválida", "invalid version '{v}'"]);
+    /// `cli.projeto.versao_conserto`
+    pub const PROJETO_VERSAO_CONSERTO: Txt = Txt(["Use números separados por ponto, como 1.0 ou 1.2.3 (até 2099.999.999)", "Use numbers separated by dots, like 1.0 or 1.2.3 (up to 2099.999.999)"]);
+    /// `cli.projeto.cena_inicial`
+    pub const PROJETO_CENA_INICIAL: Txt = Txt(["a cena inicial '{cena}' não existe", "the start scene '{cena}' does not exist"]);
+    /// `cli.projeto.cena_inicial_conserto`
+    pub const PROJETO_CENA_INICIAL_CONSERTO: Txt = Txt(["Escolha uma das cenas da pasta scenes", "Choose one of the scenes in the scenes folder"]);
+    /// `cli.projeto.idioma`
+    pub const PROJETO_IDIOMA: Txt = Txt(["idioma base '{codigo}' inválido", "invalid main language '{codigo}'"]);
+    /// `cli.projeto.idioma_conserto`
+    pub const PROJETO_IDIOMA_CONSERTO: Txt = Txt(["Use o código do idioma, como pt, en ou es", "Use the language code, like pt, en or es"]);
+    /// `cli.projeto.idioma_sem_arquivo`
+    pub const PROJETO_IDIOMA_SEM_ARQUIVO: Txt = Txt(["o idioma base '{codigo}' não tem idiomas/{arquivo}.json", "the main language '{codigo}' has no idiomas/{arquivo}.json"]);
+    /// `cli.projeto.idioma_sem_arquivo_conserto`
+    pub const PROJETO_IDIOMA_SEM_ARQUIVO_CONSERTO: Txt = Txt(["Crie esse arquivo ou escolha um idioma que exista na pasta idiomas", "Create this file or choose a language that exists in the idiomas folder"]);
+    /// `cli.projeto.icone_sumiu`
+    pub const PROJETO_ICONE_SUMIU: Txt = Txt(["ícone '{icone}' não encontrado dentro do projeto", "icon '{icone}' was not found inside the project"]);
+    /// `cli.projeto.icone_sumiu_conserto`
+    pub const PROJETO_ICONE_SUMIU_CONSERTO: Txt = Txt(["Coloque um PNG na pasta images e escolha ele de novo", "Put a PNG in the images folder and choose it again"]);
+    /// `cli.projeto.icone_png`
+    pub const PROJETO_ICONE_PNG: Txt = Txt(["'{icone}' não é um PNG", "'{icone}' is not a PNG"]);
+    /// `cli.projeto.icone_png_conserto`
+    pub const PROJETO_ICONE_PNG_CONSERTO: Txt = Txt(["Exporte o ícone como PNG", "Export the icon as PNG"]);
+    /// `cli.projeto.icone_quadrado`
+    pub const PROJETO_ICONE_QUADRADO: Txt = Txt(["ícone {w}x{h} não é quadrado", "the {w}x{h} icon is not square"]);
+    /// `cli.projeto.icone_quadrado_conserto`
+    pub const PROJETO_ICONE_QUADRADO_CONSERTO: Txt = Txt(["Use uma imagem quadrada, de preferência 1024x1024", "Use a square image, 1024x1024 if possible"]);
+    /// `cli.projeto.icone_pequeno`
+    pub const PROJETO_ICONE_PEQUENO: Txt = Txt(["ícone pequeno demais ({w}x{h})", "the icon is too small ({w}x{h})"]);
+    /// `cli.projeto.icone_pequeno_conserto`
+    pub const PROJETO_ICONE_PEQUENO_CONSERTO: Txt = Txt(["Use pelo menos 512x512; o ideal é 1024x1024", "Use at least 512x512; 1024x1024 is best"]);
+    /// `cli.renomear.vazio`
+    pub const RENOMEAR_VAZIO: Txt = Txt(["O nome não pode ficar vazio.", "The name cannot be empty."]);
+    /// `cli.renomear.caractere`
+    pub const RENOMEAR_CARACTERE: Txt = Txt(["O nome não pode ter o caractere {c}.", "The name cannot have the character {c}."]);
+    /// `cli.renomear.sumiu`
+    pub const RENOMEAR_SUMIU: Txt = Txt(["O objeto \"{nome}\" não existe.", "The object \"{nome}\" does not exist."]);
+    /// `cli.renomear.repetido`
+    pub const RENOMEAR_REPETIDO: Txt = Txt(["Já existe um objeto chamado \"{nome}\". Escolha outro nome.", "There is already an object named \"{nome}\". Choose another name."]);
+    /// `cli.historico.abrir`
+    pub const HISTORICO_ABRIR: Txt = Txt(["não consegui abrir {arquivo}: {erro}", "could not open {arquivo}: {erro}"]);
+    /// `cli.historico.mudanca_sumiu`
+    pub const HISTORICO_MUDANCA_SUMIU: Txt = Txt(["a mudança {n} não está no histórico", "change {n} is not in the history"]);
+    /// `cli.historico.mudou_depois`
+    pub const HISTORICO_MUDOU_DEPOIS: Txt = Txt(["mudou depois desta mudança; desfaça primeiro as mais novas", "changed after this change; undo the newer ones first"]);
+    /// `cli.historico.cena`
+    pub const HISTORICO_CENA: Txt = Txt(["a cena '{cena}' {depois}", "the scene '{cena}' {depois}"]);
+    /// `cli.historico.script`
+    pub const HISTORICO_SCRIPT: Txt = Txt(["o script '{arquivo}' {depois}", "the script '{arquivo}' {depois}"]);
+    /// `cli.historico.nao_gravou`
+    pub const HISTORICO_NAO_GRAVOU: Txt = Txt(["o histórico não gravou a volta", "the history did not save the undo"]);
+    /// `cli.historico.ja_desfeita`
+    pub const HISTORICO_JA_DESFEITA: Txt = Txt(["a mudança {n} não está no histórico ou já foi desfeita", "change {n} is not in the history or was already undone"]);
+    /// `cli.arquivos.nome`
+    pub const ARQUIVOS_NOME: Txt = Txt(["nome inválido '{nome}': use letras, números, _ ou -", "invalid name '{nome}': use letters, numbers, _ or -"]);
+    /// `cli.arquivos.ja_existe`
+    pub const ARQUIVOS_JA_EXISTE: Txt = Txt(["já existe {arquivo}", "{arquivo} already exists"]);
+    /// `cli.arquivos.cena_existe`
+    pub const ARQUIVOS_CENA_EXISTE: Txt = Txt(["a cena '{nome}' já existe", "the scene '{nome}' already exists"]);
+    /// `cli.arquivos.nao_arquivo`
+    pub const ARQUIVOS_NAO_ARQUIVO: Txt = Txt(["'{arquivo}' não é um arquivo", "'{arquivo}' is not a file"]);
+    /// `cli.arquivos.so_pastas`
+    pub const ARQUIVOS_SO_PASTAS: Txt = Txt(["só arquivos dentro das pastas do projeto", "only files inside the project folders"]);
+    /// `cli.arquivos.nao_existe`
+    pub const ARQUIVOS_NAO_EXISTE: Txt = Txt(["'{arquivo}' não existe", "'{arquivo}' does not exist"]);
+    /// `cli.arquivos.pasta_do_projeto`
+    pub const ARQUIVOS_PASTA_DO_PROJETO: Txt = Txt(["a pasta {arquivo} faz parte do projeto", "the folder {arquivo} is part of the project"]);
+    /// `cli.arquivos.cena_inicial`
+    pub const ARQUIVOS_CENA_INICIAL: Txt = Txt(["'{cena}' é a cena inicial; escolha outra cena inicial antes", "'{cena}' is the start scene; choose another start scene first"]);
+    /// `cli.arquivos.mover`
+    pub const ARQUIVOS_MOVER: Txt = Txt(["não consegui mover {arquivo}: {erro}", "could not move {arquivo}: {erro}"]);
+    /// `cli.arquivos.fora_lixeira`
+    pub const ARQUIVOS_FORA_LIXEIRA: Txt = Txt(["não está na lixeira", "not in the trash"]);
+    /// `cli.arquivos.lixeira_invalida`
+    pub const ARQUIVOS_LIXEIRA_INVALIDA: Txt = Txt(["caminho da lixeira inválido", "invalid trash path"]);
+    /// `cli.arquivos.outro_existe`
+    pub const ARQUIVOS_OUTRO_EXISTE: Txt = Txt(["já existe outro {arquivo}", "another {arquivo} already exists"]);
+    /// `cli.ops.caminho`
+    pub const OPS_CAMINHO: Txt = Txt(["caminho inválido: '{arquivo}'. Use um caminho relativo dentro do projeto", "invalid path: '{arquivo}'. Use a relative path inside the project"]);
+    /// `cli.ops.ler`
+    pub const OPS_LER: Txt = Txt(["não consegui ler {arquivo}: {erro}", "could not read {arquivo}: {erro}"]);
+    /// `cli.ops.gravar`
+    pub const OPS_GRAVAR: Txt = Txt(["não consegui gravar {arquivo}: {erro}", "could not save {arquivo}: {erro}"]);
+    /// `cli.ops.sem_id`
+    pub const OPS_SEM_ID: Txt = Txt(["item {i}: falta o campo \"id\"", "item {i}: the \"id\" field is missing"]);
+    /// `cli.ops.objeto`
+    pub const OPS_OBJETO: Txt = Txt(["objeto '{id}': {erro}", "object '{id}': {erro}"]);
+    /// `cli.ops.objeto_sumiu`
+    pub const OPS_OBJETO_SUMIU: Txt = Txt(["objeto '{id}' não existe", "object '{id}' does not exist"]);
+    /// `cli.ops.projeto_existe`
+    pub const OPS_PROJETO_EXISTE: Txt = Txt(["já existe um projeto em {pasta}", "there is already a project in {pasta}"]);
+    /// `cli.idiomas.texto`
+    pub const IDIOMAS_TEXTO: Txt = Txt(["\"{chave}\" precisa ser texto, veio {v}", "\"{chave}\" must be text, got {v}"]);
+    /// `cli.idiomas.codigo`
+    pub const IDIOMAS_CODIGO: Txt = Txt(["código de idioma inválido: '{codigo}'. Use como pt, en, es ou pt-br", "invalid language code: '{codigo}'. Use one like pt, en, es or pt-br"]);
+    /// `cli.idiomas.chave_vazia`
+    pub const IDIOMAS_CHAVE_VAZIA: Txt = Txt(["chave vazia", "empty key"]);
+    /// `cli.tempo_real.porta`
+    pub const TEMPO_REAL_PORTA: Txt = Txt(["tempo real: não consegui abrir a porta local: {erro}", "live editing: could not open the local port: {erro}"]);
+    /// `cli.tempo_real.endereco`
+    pub const TEMPO_REAL_ENDERECO: Txt = Txt(["endereço vazio", "empty address"]);
+    /// `cli.tempo_real.outro`
+    pub const TEMPO_REAL_OUTRO: Txt = Txt(["não é o editor da Forja: {erro}", "this is not the Forja editor: {erro}"]);
+    /// `cli.build.could_not_run`
+    pub const BUILD_COULD_NOT_RUN: Txt = Txt(["{what}: não deu para rodar ({erro})", "{what}: could not run ({erro})"]);
+    /// `cli.build.failed`
+    pub const BUILD_FAILED: Txt = Txt(["{what} falhou: {a}", "{what} failed: {a}"]);
+    /// `cli.build.the_store_package_does_not`
+    pub const BUILD_THE_STORE_PACKAGE_DOES_NOT: Txt = Txt(["O pacote da loja não abre no modo de teste. Use o alvo android.", "The store package does not open in Test mode. Use the android target."]);
+    /// `cli.build.open_the_project_in_the`
+    pub const BUILD_OPEN_THE_PROJECT_IN_THE: Txt = Txt(["Abra o projeto no editor (ou rode `forja live`) para o celular receber as mudanças ao vivo.", "Open the project in the editor (or run `forja live`) so the phone gets your changes live."]);
+    /// `cli.build.warning`
+    pub const BUILD_WARNING: Txt = Txt(["aviso: {motivo}", "warning: {motivo}"]);
+    /// `cli.build.opening_the_game_on_the`
+    pub const BUILD_OPENING_THE_GAME_ON_THE: Txt = Txt(["Abrindo o jogo no celular", "Opening the game on the phone"]);
+    /// `cli.build.change_something_in_the_editor`
+    pub const BUILD_CHANGE_SOMETHING_IN_THE_EDITOR: Txt = Txt(["Mude algo no editor: a cena e os scripts mudam no celular na hora.", "Change something in the editor: the scene and scripts update on the phone right away."]);
+    /// `cli.build.preparing_the_test_app_only`
+    pub const BUILD_PREPARING_THE_TEST_APP_ONLY: Txt = Txt(["Preparando o app de teste (só na primeira vez ou quando o motor muda)", "Preparing the test app (only the first time or when the engine changes)"]);
+    /// `cli.build.the_test_app_was_not`
+    pub const BUILD_THE_TEST_APP_WAS_NOT: Txt = Txt(["o app de teste não gerou: {motivo}", "the test app was not built: {motivo}"]);
+    /// `cli.build.the_build_finished_without_an`
+    pub const BUILD_THE_BUILD_FINISHED_WITHOUT_AN: Txt = Txt(["o build terminou sem APK. Abra o registro do build para ver o motivo", "the build finished without an APK. Open the build log to see why"]);
+    /// `cli.build.looking_for_the_android_emulator`
+    pub const BUILD_LOOKING_FOR_THE_ANDROID_EMULATOR: Txt = Txt(["Procurando o emulador Android", "Looking for the Android emulator"]);
+    /// `cli.build.installing_the_test_app_on`
+    pub const BUILD_INSTALLING_THE_TEST_APP_ON: Txt = Txt(["Instalando o app de teste no emulador", "Installing the test app on the emulator"]);
+    /// `cli.build.install_the_test_app`
+    pub const BUILD_INSTALL_THE_TEST_APP: Txt = Txt(["instalar o app de teste", "install the test app"]);
+    /// `cli.build.connecting_the_app_to_the`
+    pub const BUILD_CONNECTING_THE_APP_TO_THE: Txt = Txt(["Ligando o app ao editor", "Connecting the app to the editor"]);
+    /// `cli.build.connect_the_app_to_the`
+    pub const BUILD_CONNECT_THE_APP_TO_THE: Txt = Txt(["ligar o app ao editor", "connect the app to the editor"]);
+    /// `cli.build.open_the_game`
+    pub const BUILD_OPEN_THE_GAME: Txt = Txt(["abrir o jogo", "open the game"]);
+    /// `cli.build.opening_the_game_on_the_2`
+    pub const BUILD_OPENING_THE_GAME_ON_THE_2: Txt = Txt(["Abrindo o jogo no emulador", "Opening the game on the emulator"]);
+    /// `cli.build.change_something_in_the_editor_2`
+    pub const BUILD_CHANGE_SOMETHING_IN_THE_EDITOR_2: Txt = Txt(["Mude algo no editor: cena, scripts, imagens e sons chegam ao emulador na hora.", "Change something in the editor: scenes, scripts, images and sounds reach the emulator right away."]);
+    /// `cli.build.the_test_app_is_not`
+    pub const BUILD_THE_TEST_APP_IS_NOT: Txt = Txt(["O app de teste não está instalado. Clique em Ver no celular.", "The test app is not installed. Click See on phone."]);
+    /// `cli.build.no_android_emulator_is_running`
+    pub const BUILD_NO_ANDROID_EMULATOR_IS_RUNNING: Txt = Txt(["Nenhum emulador Android ligado e o emulador do SDK não foi encontrado. Rode: forja doctor android", "No Android emulator is running and the SDK emulator was not found. Run: forja doctor android"]);
+    /// `cli.build.no_emulator_has_been_created`
+    pub const BUILD_NO_EMULATOR_HAS_BEEN_CREATED: Txt = Txt(["Nenhum emulador criado. No Android Studio: Device Manager > Create Virtual Device.", "No emulator has been created. In Android Studio: Device Manager > Create Virtual Device."]);
+    /// `cli.build.starting_the_emulator_it_can`
+    pub const BUILD_STARTING_THE_EMULATOR_IT_CAN: Txt = Txt(["Ligando o emulador {avd} (pode levar um minuto)", "Starting the {avd} emulator (it can take a minute)"]);
+    /// `cli.build.start_the_emulator`
+    pub const BUILD_START_THE_EMULATOR: Txt = Txt(["ligar o emulador: {erro}", "start the emulator: {erro}"]);
+    /// `cli.build.waiting_for_the_emulator_to`
+    pub const BUILD_WAITING_FOR_THE_EMULATOR_TO: Txt = Txt(["Esperando o emulador {avd} terminar de ligar", "Waiting for the {avd} emulator to finish starting"]);
+    /// `cli.build.the_emulator_did_not_finish`
+    pub const BUILD_THE_EMULATOR_DID_NOT_FINISH: Txt = Txt(["O emulador {avd} não terminou de iniciar em 4 minutos. Feche-o e clique em Ver no celular de novo.", "The {avd} emulator did not finish starting in 4 minutes. Close it and click See on phone again."]);
+    /// `cli.build.no_iphone_simulator_is_installed`
+    pub const BUILD_NO_IPHONE_SIMULATOR_IS_INSTALLED: Txt = Txt(["Nenhum simulador de iPhone instalado. No Xcode: Settings > Components.", "No iPhone simulator is installed. In Xcode: Settings > Components."]);
+    /// `cli.build.starting_the_simulator`
+    pub const BUILD_STARTING_THE_SIMULATOR: Txt = Txt(["Ligando o simulador {name}", "Starting the {name} simulator"]);
+    /// `cli.build.start_the_simulator`
+    pub const BUILD_START_THE_SIMULATOR: Txt = Txt(["ligar o simulador", "start the simulator"]);
+    /// `cli.build.looking_for_the_iphone_simulator`
+    pub const BUILD_LOOKING_FOR_THE_IPHONE_SIMULATOR: Txt = Txt(["Procurando o simulador de iPhone", "Looking for the iPhone simulator"]);
+    /// `cli.build.installing_on_the_simulator`
+    pub const BUILD_INSTALLING_ON_THE_SIMULATOR: Txt = Txt(["Instalando no simulador", "Installing on the simulator"]);
+    /// `cli.build.install_the_app`
+    pub const BUILD_INSTALL_THE_APP: Txt = Txt(["instalar o app", "install the app"]);
+    /// `cli.build.to_see_the_iphone_on`
+    pub const BUILD_TO_SEE_THE_IPHONE_ON: Txt = Txt(["Para ver o iPhone na tela, instale o Simulator no Xcode (Settings > Components). O jogo já está rodando no simulador, sem janela.", "To see the iPhone on screen, install Simulator in Xcode (Settings > Components). The game is already running on the simulator, without a window."]);
+    /// `cli.build.an_editor_or_forja_live`
+    pub const BUILD_AN_EDITOR_OR_FORJA_LIVE: Txt = Txt(["Já tem um editor (ou forja live) aberto neste projeto, na porta {port}. Feche-o ou use esse.", "An editor (or forja live) is already open for this project, on port {port}. Close it or use that one."]);
+    /// `cli.build.leave_this_open_in_another`
+    pub const BUILD_LEAVE_THIS_OPEN_IN_ANOTHER: Txt = Txt(["Deixe aberto. Em outra janela: forja device android (ou ios_simulator).", "Leave this open. In another window: forja device android (or ios_simulator)."]);
+    /// `cli.build.phone`
+    pub const BUILD_PHONE: Txt = Txt(["[celular] {text}", "[phone] {text}"]);
+    /// `cli.build.failed_2`
+    pub const BUILD_FAILED_2: Txt = Txt(["{cmd} falhou", "{cmd} failed"]);
+    /// `cli.build.installed`
+    pub const BUILD_INSTALLED: Txt = Txt(["{t} instalado", "{t} installed"]);
+    /// `cli.build.not_installed`
+    pub const BUILD_NOT_INSTALLED: Txt = Txt(["{t} não instalado", "{t} not installed"]);
+    /// `cli.build.rust_target`
+    pub const BUILD_RUST_TARGET: Txt = Txt(["Alvo do Rust", "Rust target"]);
+    /// `cli.build.in_the_engine_folder_rustup`
+    pub const BUILD_IN_THE_ENGINE_FOLDER_RUSTUP: Txt = Txt(["Na pasta da engine: rustup target add {t}", "In the engine folder: rustup target add {t}"]);
+    /// `cli.build.nothing_in`
+    pub const BUILD_NOTHING_IN: Txt = Txt(["nada em {a}", "nothing in {a}"]);
+    /// `cli.build.install_android_studio_and_the`
+    pub const BUILD_INSTALL_ANDROID_STUDIO_AND_THE: Txt = Txt(["Instale o Android Studio e o Android SDK pelo SDK Manager, ou defina ANDROID_HOME", "Install Android Studio and the Android SDK from the SDK Manager, or set ANDROID_HOME"]);
+    /// `cli.build.android_platform`
+    pub const BUILD_ANDROID_PLATFORM: Txt = Txt(["Plataforma Android", "Android platform"]);
+    /// `cli.build.not_installed_gradle_tries_to`
+    pub const BUILD_NOT_INSTALLED_GRADLE_TRIES_TO: Txt = Txt(["não instalada; o Gradle tenta baixar sozinho", "not installed; Gradle tries to download it on its own"]);
+    /// `cli.build.no_ndk_found`
+    pub const BUILD_NO_NDK_FOUND: Txt = Txt(["nenhum NDK encontrado", "no NDK found"]);
+    /// `cli.build.java_needs_17_or_newer`
+    pub const BUILD_JAVA_NEEDS_17_OR_NEWER: Txt = Txt(["Java {motivo}; precisa do 17 ou mais novo", "Java {motivo}; needs 17 or newer"]);
+    /// `cli.build.java_not_found_in`
+    pub const BUILD_JAVA_NOT_FOUND_IN: Txt = Txt(["Java não encontrado em {a}", "Java not found in {a}"]);
+    /// `cli.build.install_android_studio_it_comes`
+    pub const BUILD_INSTALL_ANDROID_STUDIO_IT_COMES: Txt = Txt(["Instale o Android Studio (já traz o Java) ou defina JAVA_HOME com um JDK 17+", "Install Android Studio (it comes with Java) or set JAVA_HOME to a JDK 17+"]);
+    /// `cli.build.adb_install_on_a_device`
+    pub const BUILD_ADB_INSTALL_ON_A_DEVICE: Txt = Txt(["adb (instalar no aparelho)", "adb (install on a device)"]);
+    /// `cli.build.android_emulator`
+    pub const BUILD_ANDROID_EMULATOR: Txt = Txt(["Emulador Android", "Android emulator"]);
+    /// `cli.build.virtual_device`
+    pub const BUILD_VIRTUAL_DEVICE: Txt = Txt(["aparelho virtual: {l}", "virtual device: {l}"]);
+    /// `cli.build.no_virtual_device`
+    pub const BUILD_NO_VIRTUAL_DEVICE: Txt = Txt(["nenhum aparelho virtual", "no virtual device"]);
+    /// `cli.build.android_studio_device_manager_create`
+    pub const BUILD_ANDROID_STUDIO_DEVICE_MANAGER_CREATE: Txt = Txt(["Android Studio > Device Manager > criar um aparelho virtual", "Android Studio > Device Manager > create a virtual device"]);
+    /// `cli.build.the_ios_app_can_only`
+    pub const BUILD_THE_IOS_APP_CAN_ONLY: Txt = Txt(["o app de iOS só pode ser gerado num Mac", "the iOS app can only be built on a Mac"]);
+    /// `cli.build.use_a_mac_with_xcode`
+    pub const BUILD_USE_A_MAC_WITH_XCODE: Txt = Txt(["Use um Mac com Xcode", "Use a Mac with Xcode"]);
+    /// `cli.build.only_the_command_line_tools`
+    pub const BUILD_ONLY_THE_COMMAND_LINE_TOOLS: Txt = Txt(["só as Command Line Tools ({p})", "only the Command Line Tools ({p})"]);
+    /// `cli.build.install_xcode_from_the_app`
+    pub const BUILD_INSTALL_XCODE_FROM_THE_APP: Txt = Txt(["Instale o Xcode pela App Store e rode: sudo xcode-select -s /Applications/Xcode.app", "Install Xcode from the App Store and run: sudo xcode-select -s /Applications/Xcode.app"]);
+    /// `cli.build.ios_simulator_sdk`
+    pub const BUILD_IOS_SIMULATOR_SDK: Txt = Txt(["SDK do simulador iOS", "iOS simulator SDK"]);
+    /// `cli.build.open_xcode_settings_components_and`
+    pub const BUILD_OPEN_XCODE_SETTINGS_COMPONENTS_AND: Txt = Txt(["Abra o Xcode > Settings > Components e instale a plataforma iOS", "Open Xcode > Settings > Components and install the iOS platform"]);
+    /// `cli.build.simulator_open`
+    pub const BUILD_SIMULATOR_OPEN: Txt = Txt(["Simulador aberto", "Simulator open"]);
+    /// `cli.build.simulator_s_running`
+    pub const BUILD_SIMULATOR_S_RUNNING: Txt = Txt(["{booted} simulador(es) ligado(s)", "{booted} simulator(s) running"]);
+    /// `cli.build.open_the_simulator_app_xcode`
+    pub const BUILD_OPEN_THE_SIMULATOR_APP_XCODE: Txt = Txt(["Abra o app Simulator (Xcode > Open Developer Tool > Simulator)", "Open the Simulator app (Xcode > Open Developer Tool > Simulator)"]);
+    /// `cli.build.install_rust_https_rustup_rs`
+    pub const BUILD_INSTALL_RUST_HTTPS_RUSTUP_RS: Txt = Txt(["Instale o Rust (https://rustup.rs) e, na pasta da engine, rode: rustup show", "Install Rust (https://rustup.rs) and, in the engine folder, run: rustup show"]);
+    /// `cli.build.extra_pack_mb_files_copied`
+    pub const BUILD_EXTRA_PACK_MB_FILES_COPIED: Txt = Txt(["pacote extra '{a}' ({b}): {c} MB, {d} arquivos copiados, {f} iguais", "extra pack '{a}' ({b}): {c} MB, {d} files copied, {f} unchanged"]);
+    /// `cli.build.extra_packs_mb_in_total`
+    pub const BUILD_EXTRA_PACKS_MB_IN_TOTAL: Txt = Txt(["Pacotes extras: {a}, {b} MB no total", "Extra packs: {a}, {b} MB in total"]);
+    /// `cli.build.checking_scenes_and_scripts`
+    pub const BUILD_CHECKING_SCENES_AND_SCRIPTS: Txt = Txt(["Conferindo cenas e scripts", "Checking scenes and scripts"]);
+    /// `cli.build.nothing_changed_since_the_last`
+    pub const BUILD_NOTHING_CHANGED_SINCE_THE_LAST: Txt = Txt(["nada mudou desde o último build: o mesmo arquivo, sem compilar nem montar de novo", "nothing changed since the last build: same file, no new compile or packaging"]);
+    /// `cli.build.fast_path_did_not_work`
+    pub const BUILD_FAST_PATH_DID_NOT_WORK: Txt = Txt(["caminho rápido não deu ({erro}); montando com o Gradle", "fast path did not work ({erro}); building with Gradle"]);
+    /// `cli.build.building_with_gradle`
+    pub const BUILD_BUILDING_WITH_GRADLE: Txt = Txt(["montando com o Gradle: {motivo}", "building with Gradle: {motivo}"]);
+    /// `cli.build.checking_the_tools_on_this`
+    pub const BUILD_CHECKING_THE_TOOLS_ON_THIS: Txt = Txt(["Conferindo as ferramentas do computador", "Checking the tools on this computer"]);
+    /// `cli.build.compiling_the_game_for_ios`
+    pub const BUILD_COMPILING_THE_GAME_FOR_IOS: Txt = Txt(["Compilando o jogo para iOS (a primeira vez leva alguns minutos)", "Compiling the game for iOS (the first time takes a few minutes)"]);
+    /// `cli.build.compile_for_ios`
+    pub const BUILD_COMPILE_FOR_IOS: Txt = Txt(["compilar para iOS", "compile for iOS"]);
+    /// `cli.build.packaging_the_app_with_the`
+    pub const BUILD_PACKAGING_THE_APP_WITH_THE: Txt = Txt(["Montando o app com os arquivos do jogo", "Packaging the app with the game files"]);
+    /// `cli.build.game_files_copied_unchanged_deleted`
+    pub const BUILD_GAME_FILES_COPIED_UNCHANGED_DELETED: Txt = Txt(["arquivos do jogo: {a} copiados, {b} iguais, {c} apagados", "game files: {a} copied, {b} unchanged, {c} deleted"]);
+    /// `cli.build.signing_for_the_simulator`
+    pub const BUILD_SIGNING_FOR_THE_SIMULATOR: Txt = Txt(["Assinando para o simulador", "Signing for the simulator"]);
+    /// `cli.build.sign_for_the_simulator`
+    pub const BUILD_SIGN_FOR_THE_SIMULATOR: Txt = Txt(["assinar para o simulador", "sign for the simulator"]);
+    /// `cli.build.preparing_the_android_project_with`
+    pub const BUILD_PREPARING_THE_ANDROID_PROJECT_WITH: Txt = Txt(["Preparando o projeto Android com os arquivos do jogo", "Preparing the Android project with the game files"]);
+    /// `cli.build.native_android_files_placed_over`
+    pub const BUILD_NATIVE_ANDROID_FILES_PLACED_OVER: Txt = Txt(["native/android: {a} arquivos por cima do que o Forja gerou", "native/android: {a} files placed over what Forja generated"]);
+    /// `cli.build.rust_target_for`
+    pub const BUILD_RUST_TARGET_FOR: Txt = Txt(["Alvo do Rust para {a}", "Rust target for {a}"]);
+    /// `cli.build.not_installed_2`
+    pub const BUILD_NOT_INSTALLED_2: Txt = Txt(["não instalado", "not installed"]);
+    /// `cli.build.building_an_unsigned_aab_for`
+    pub const BUILD_BUILDING_AN_UNSIGNED_AAB_FOR: Txt = Txt(["Montando o AAB sem assinatura, só para prova local (Gradle)", "Building an unsigned AAB, for local testing only (Gradle)"]);
+    /// `cli.build.building_the_signed_aab_for`
+    pub const BUILD_BUILDING_THE_SIGNED_AAB_FOR: Txt = Txt(["Montando o AAB assinado para a Play (Gradle)", "Building the signed AAB for Google Play (Gradle)"]);
+    /// `cli.build.building_the_apk_gradle`
+    pub const BUILD_BUILDING_THE_APK_GRADLE: Txt = Txt(["Montando o APK (Gradle)", "Building the APK (Gradle)"]);
+    /// `cli.build.build_the_aab`
+    pub const BUILD_BUILD_THE_AAB: Txt = Txt(["montar o AAB", "build the AAB"]);
+    /// `cli.build.build_the_apk`
+    pub const BUILD_BUILD_THE_APK: Txt = Txt(["montar o APK", "build the APK"]);
+    /// `cli.build.gradle_finished_without_making_the`
+    pub const BUILD_GRADLE_FINISHED_WITHOUT_MAKING_THE: Txt = Txt(["o Gradle terminou sem gerar o AAB", "Gradle finished without making the AAB. Open the build log to see why"]);
+    /// `cli.build.unsigned_aab_only_for_local`
+    pub const BUILD_UNSIGNED_AAB_ONLY_FOR_LOCAL: Txt = Txt(["AAB sem assinatura: só para prova local com o bundletool; a Play não aceita.", "Unsigned AAB: only for local testing with bundletool. Google Play does not accept it."]);
+    /// `cli.build.gradle_finished_without_making_the_2`
+    pub const BUILD_GRADLE_FINISHED_WITHOUT_MAKING_THE_2: Txt = Txt(["o Gradle terminou sem gerar o APK", "Gradle finished without making the APK. Open the build log to see why"]);
+    /// `cli.build.upload_the_aab_in_the`
+    pub const BUILD_UPLOAD_THE_AAB_IN_THE: Txt = Txt(["Envie o .aab na Play Console (teste interno). O Forja não publica sozinho.", "Upload the .aab in the Play Console (internal testing). Forja does not publish on its own."]);
+    /// `cli.build.android_ndk_not_found_run`
+    pub const BUILD_ANDROID_NDK_NOT_FOUND_RUN: Txt = Txt(["NDK do Android não encontrado. Rode: forja doctor android", "Android NDK not found. Run: forja doctor android"]);
+    /// `cli.build.compiling_the_game_for_android`
+    pub const BUILD_COMPILING_THE_GAME_FOR_ANDROID: Txt = Txt(["Compilando o jogo para Android (a primeira vez leva alguns minutos)", "Compiling the game for Android (the first time takes a few minutes)"]);
+    /// `cli.build.compile_for_android`
+    pub const BUILD_COMPILE_FOR_ANDROID: Txt = Txt(["compilar para Android", "compile for Android"]);
+    /// `cli.build.updating_the_game_files`
+    pub const BUILD_UPDATING_THE_GAME_FILES: Txt = Txt(["Atualizando os arquivos do jogo", "Updating the game files"]);
+    /// `cli.build.replacing_what_changed_inside_the`
+    pub const BUILD_REPLACING_WHAT_CHANGED_INSIDE_THE: Txt = Txt(["Trocando o que mudou dentro do APK e assinando", "Replacing what changed inside the APK and signing"]);
+    /// `cli.build.no_gradle_game_files_replaced`
+    pub const BUILD_NO_GRADLE_GAME_FILES_REPLACED: Txt = Txt(["sem Gradle: {a} arquivos do jogo trocados{b}", "no Gradle: {a} game files replaced{b}"]);
+    /// `cli.build.warning_could_not_make_the`
+    pub const BUILD_WARNING_COULD_NOT_MAKE_THE: Txt = Txt(["aviso: não deu para gerar o ícone {px}x{px} de {a} ({erro}); o app fica com o ícone padrão", "warning: could not make the {px}x{px} icon from {a} ({erro}); the app keeps the default icon"]);
+    /// `cli.build.build_failed`
+    pub const BUILD_BUILD_FAILED: Txt = Txt(["montar falhou", "build failed"]);
+    /// `cli.build.forja_signing_keystore_path_outside`
+    pub const BUILD_FORJA_SIGNING_KEYSTORE_PATH_OUTSIDE: Txt = Txt(["forja signing --keystore /caminho/fora/do/projeto/upload.jks --alias upload (para {bundle})", "forja signing --keystore /path/outside/the/project/upload.jks --alias upload (for {bundle})"]);
+    /// `cli.build.does_not_exist`
+    pub const BUILD_DOES_NOT_EXIST: Txt = Txt(["{a} não existe", "{a} does not exist"]);
+    /// `cli.build.no_upload_key_saved`
+    pub const BUILD_NO_UPLOAD_KEY_SAVED: Txt = Txt(["nenhuma chave de envio registrada", "no upload key saved"]);
+    /// `cli.build.android_upload_key`
+    pub const BUILD_ANDROID_UPLOAD_KEY: Txt = Txt(["Chave de envio do Android", "Android upload key"]);
+    /// `cli.build.save_the_key_it_stays`
+    pub const BUILD_SAVE_THE_KEY_IT_STAYS: Txt = Txt(["Registre a chave (fica fora do projeto): {set}. No CI: FORJA_ANDROID_KEYSTORE com o caminho da chave decodificada", "Save the key (it stays outside the project): {set}. On CI: FORJA_ANDROID_KEYSTORE with the path of the decoded key"]);
+    /// `cli.build.key_name_alias`
+    pub const BUILD_KEY_NAME_ALIAS: Txt = Txt(["Nome (alias) da chave", "Key name (alias)"]);
+    /// `cli.build.not_set`
+    pub const BUILD_NOT_SET: Txt = Txt(["não informado", "not set"]);
+    /// `cli.build.set_the_alias_on_ci`
+    pub const BUILD_SET_THE_ALIAS_ON_CI: Txt = Txt(["Informe o alias: {set}. No CI: FORJA_ANDROID_KEY_ALIAS", "Set the alias: {set}. On CI: FORJA_ANDROID_KEY_ALIAS"]);
+    /// `cli.build.key_password`
+    pub const BUILD_KEY_PASSWORD: Txt = Txt(["Senha da chave", "Key password"]);
+    /// `cli.build.not_found_in_the_macos`
+    pub const BUILD_NOT_FOUND_IN_THE_MACOS: Txt = Txt(["não achada no Chaves do macOS nem em FORJA_ANDROID_STORE_PASSWORD", "not found in the macOS Keychain or in FORJA_ANDROID_STORE_PASSWORD"]);
+    /// `cli.build.save_the_password_in_project`
+    pub const BUILD_SAVE_THE_PASSWORD_IN_PROJECT: Txt = Txt(["Guarde a senha em Configurações do projeto > Assinatura, ou no Terminal (ele pergunta, nada fica no histórico): security add-generic-password -s {keychain_android} -a {bundle} -w", "Save the password in Project settings > Signing, or in Terminal (it asks for it, nothing stays in the history): security add-generic-password -s {keychain_android} -a {bundle} -w"]);
+    /// `cli.build.saving_the_password_only_works`
+    pub const BUILD_SAVING_THE_PASSWORD_ONLY_WORKS: Txt = Txt(["guardar a senha só funciona no macOS. No Linux e no CI, use a variável FORJA_ANDROID_STORE_PASSWORD", "Saving the password only works on macOS. On Linux and on CI, use the FORJA_ANDROID_STORE_PASSWORD variable"]);
+    /// `cli.build.the_password_is_empty_type`
+    pub const BUILD_THE_PASSWORD_IS_EMPTY_TYPE: Txt = Txt(["A senha está vazia. Digite a senha da chave", "The password is empty. Type the key password"]);
+    /// `cli.build.the_password_has_a_line`
+    pub const BUILD_THE_PASSWORD_HAS_A_LINE: Txt = Txt(["A senha tem quebra de linha. Digite tudo numa linha só", "The password has a line break. Type it on a single line"]);
+    /// `cli.build.the_macos_keychain_did_not`
+    pub const BUILD_THE_MACOS_KEYCHAIN_DID_NOT: Txt = Txt(["o Chaves do macOS não guardou a senha ({a})", "the macOS Keychain did not save the password ({a})"]);
+    /// `cli.build.no_details`
+    pub const BUILD_NO_DETAILS: Txt = Txt(["sem detalhe", "no details"]);
+    /// `cli.build.the_macos_keychain_did_not_2`
+    pub const BUILD_THE_MACOS_KEYCHAIN_DID_NOT_2: Txt = Txt(["o Chaves do macOS não guardou a senha", "the macOS Keychain did not save the password"]);
+    /// `cli.build.apple_team_id`
+    pub const BUILD_APPLE_TEAM_ID: Txt = Txt(["Team ID da Apple", "Apple Team ID"]);
+    /// `cli.build.copy_it_from_developer_apple`
+    pub const BUILD_COPY_IT_FROM_DEVELOPER_APPLE: Txt = Txt(["Copie em developer.apple.com > Membership (10 letras e números)", "Copy it from developer.apple.com > Membership (10 letters and digits)"]);
+    /// `cli.build.does_not_look_like_a`
+    pub const BUILD_DOES_NOT_LOOK_LIKE_A: Txt = Txt(["{t} não parece um Team ID", "{t} does not look like a Team ID"]);
+    /// `cli.build.it_has_10_capital_letters`
+    pub const BUILD_IT_HAS_10_CAPITAL_LETTERS: Txt = Txt(["São 10 letras maiúsculas e números, como A1B2C3D4E5", "It has 10 capital letters and digits, like A1B2C3D4E5"]);
+    /// `cli.build.api_key_p8`
+    pub const BUILD_API_KEY_P8: Txt = Txt(["Chave da API (.p8)", "API key (.p8)"]);
+    /// `cli.build.download_the_key_in_app`
+    pub const BUILD_DOWNLOAD_THE_KEY_IN_APP: Txt = Txt(["Baixe a chave em App Store Connect > Usuários e acesso > Integrações e guarde fora do projeto", "Download the key in App Store Connect > Users and Access > Integrations and keep it outside the project"]);
+    /// `cli.build.check_the_path_of_the`
+    pub const BUILD_CHECK_THE_PATH_OF_THE: Txt = Txt(["Confira o caminho do arquivo AuthKey_XXXX.p8", "Check the path of the AuthKey_XXXX.p8 file"]);
+    /// `cli.build.is_inside_the_project`
+    pub const BUILD_IS_INSIDE_THE_PROJECT: Txt = Txt(["está dentro do projeto", "is inside the project"]);
+    /// `cli.build.move_the_p8_outside_the`
+    pub const BUILD_MOVE_THE_P8_OUTSIDE_THE: Txt = Txt(["Mova o .p8 para fora do projeto (iria para o repositório)", "Move the .p8 outside the project (it would go into the repository)"]);
+    /// `cli.build.copy_it_from_app_store`
+    pub const BUILD_COPY_IT_FROM_APP_STORE: Txt = Txt(["Copie em App Store Connect > Usuários e acesso > Integrações (um UUID)", "Copy it from App Store Connect > Users and Access > Integrations (a UUID)"]);
+    /// `cli.build.does_not_look_like_an`
+    pub const BUILD_DOES_NOT_LOOK_LIKE_AN: Txt = Txt(["{t} não parece um Issuer ID", "{t} does not look like an Issuer ID"]);
+    /// `cli.build.it_is_a_uuid_like`
+    pub const BUILD_IT_IS_A_UUID_LIKE: Txt = Txt(["É um UUID, como 57246542-96fe-1a63-e053-0824d011072a", "It is a UUID, like 57246542-96fe-1a63-e053-0824d011072a"]);
+    /// `cli.build.it_shows_next_to_the`
+    pub const BUILD_IT_SHOWS_NEXT_TO_THE: Txt = Txt(["Aparece ao lado da chave em Integrações (10 letras e números)", "It shows next to the key in Integrations (10 letters and digits)"]);
+    /// `cli.build.does_not_look_like_a_2`
+    pub const BUILD_DOES_NOT_LOOK_LIKE_A_2: Txt = Txt(["{t} não parece um Key ID", "{t} does not look like a Key ID"]);
+    /// `cli.build.it_has_10_capital_letters_2`
+    pub const BUILD_IT_HAS_10_CAPITAL_LETTERS_2: Txt = Txt(["São 10 letras maiúsculas e números", "It has 10 capital letters and digits"]);
+    /// `cli.build.cannot_be_inside_the_project`
+    pub const BUILD_CANNOT_BE_INSIDE_THE_PROJECT: Txt = Txt(["{what} não pode ficar dentro do projeto (iria para o repositório). Guarde fora, como em ~/chaves/", "{what} cannot be inside the project (it would go into the repository). Keep it outside, like in ~/keys/"]);
+    /// `cli.build.the_upload_key`
+    pub const BUILD_THE_UPLOAD_KEY: Txt = Txt(["a chave de envio", "The upload key"]);
+    /// `cli.build.the_apple_api_key`
+    pub const BUILD_THE_APPLE_API_KEY: Txt = Txt(["a chave da API da Apple", "The Apple API key"]);
+    /// `cli.build.pack_has_google_play_accepts`
+    pub const BUILD_PACK_HAS_GOOGLE_PLAY_ACCEPTS: Txt = Txt(["pacote '{a}' tem {b}; a Play aceita até {c} por pacote: divida as pastas em dois pacotes", "pack '{a}' has {b}; Google Play accepts up to {c} per pack. Split its folders into two packs"]);
+    /// `cli.build.the_base_app_has_google`
+    pub const BUILD_THE_BASE_APP_HAS_GOOGLE: Txt = Txt(["o app base fica com {a}; a Play aceita até {b}: mande mais pastas para pacotes", "the base app has {a}; Google Play accepts up to {b}. Move more folders into packs"]);
+    /// `cli.build.the_base_app_and_install`
+    pub const BUILD_THE_BASE_APP_AND_INSTALL: Txt = Txt(["app base e pacotes de instalação somam {a}; a Play aceita até {b}: passe pacotes para fast_follow ou on_demand", "the base app and install-time packs add up to {a}; Google Play accepts up to {b}. Switch some packs to fast_follow or on_demand"]);
+    /// `cli.build.fast_follow_and_on_demand`
+    pub const BUILD_FAST_FOLLOW_AND_ON_DEMAND: Txt = Txt(["pacotes fast_follow e on_demand somam {a}; a Play aceita até {b}: tire pastas dos pacotes", "fast_follow and on_demand packs add up to {a}; Google Play accepts up to {b}. Remove folders from the packs"]);
+    /// `cli.build.extra_packs_google_play_accepts`
+    pub const BUILD_EXTRA_PACKS_GOOGLE_PLAY_ACCEPTS: Txt = Txt(["{a} pacotes extras; a Play aceita até {play_packs}", "{a} extra packs; Google Play accepts up to {play_packs}"]);
+    /// `cli.build.merge_folders_into_fewer_packs`
+    pub const BUILD_MERGE_FOLDERS_INTO_FEWER_PACKS: Txt = Txt(["Junte pastas em menos pacotes", "Merge folders into fewer packs"]);
+    /// `cli.build.pack_has_an_invalid_name`
+    pub const BUILD_PACK_HAS_AN_INVALID_NAME: Txt = Txt(["pacote '{a}' com nome inválido", "pack '{a}' has an invalid name"]);
+    /// `cli.build.use_lowercase_letters_digits_and`
+    pub const BUILD_USE_LOWERCASE_LETTERS_DIGITS_AND: Txt = Txt(["Use letras minúsculas, números e _, começando por letra, como cenario_2 (não app nem base)", "Use lowercase letters, digits and _, starting with a letter, like level_2 (not app or base)"]);
+    /// `cli.build.pack_is_repeated`
+    pub const BUILD_PACK_IS_REPEATED: Txt = Txt(["pacote '{a}' repetido", "pack '{a}' is repeated"]);
+    /// `cli.build.give_each_pack_a_different`
+    pub const BUILD_GIVE_EACH_PACK_A_DIFFERENT: Txt = Txt(["Dê um nome diferente a cada pacote", "Give each pack a different name"]);
+    /// `cli.build.pack_has_no_folders`
+    pub const BUILD_PACK_HAS_NO_FOLDERS: Txt = Txt(["pacote '{a}' sem pastas", "pack '{a}' has no folders"]);
+    /// `cli.build.list_the_game_folders_that`
+    pub const BUILD_LIST_THE_GAME_FOLDERS_THAT: Txt = Txt(["Liste as pastas do jogo que vão nele, como models/cidade", "List the game folders that go in it, like models/city"]);
+    /// `cli.build.pack_folder_cannot_go_in`
+    pub const BUILD_PACK_FOLDER_CANNOT_GO_IN: Txt = Txt(["pacote '{a}': pasta '{f}' não pode ir num pacote", "pack '{a}': folder '{f}' cannot go in a pack"]);
+    /// `cli.build.use_a_game_file_folder`
+    pub const BUILD_USE_A_GAME_FILE_FOLDER: Txt = Txt(["Use uma pasta de arquivos do jogo, como models/cidade, images/fase2 ou sounds/musicas (cenas e scripts ficam no app base)", "Use a game file folder, like models/city, images/level2 or sounds/music (scenes and scripts stay in the base app)"]);
+    /// `cli.build.pack_folder_does_not_exist`
+    pub const BUILD_PACK_FOLDER_DOES_NOT_EXIST: Txt = Txt(["pacote '{a}': a pasta '{f}' não existe", "pack '{a}': folder '{f}' does not exist"]);
+    /// `cli.build.create_the_folder_or_remove`
+    pub const BUILD_CREATE_THE_FOLDER_OR_REMOVE: Txt = Txt(["Crie a pasta ou tire ela da lista", "Create the folder or remove it from the list"]);
+    /// `cli.build.folder_is_in_two_packs`
+    pub const BUILD_FOLDER_IS_IN_TWO_PACKS: Txt = Txt(["pasta '{f}' em dois pacotes", "folder '{f}' is in two packs"]);
+    /// `cli.build.put_each_folder_in_only`
+    pub const BUILD_PUT_EACH_FOLDER_IN_ONLY: Txt = Txt(["Cada pasta vai num pacote só", "Put each folder in only one pack"]);
+    /// `cli.build.not_found_inside_the_project`
+    pub const BUILD_NOT_FOUND_INSIDE_THE_PROJECT: Txt = Txt(["'{rel}' não encontrado dentro do projeto", "'{rel}' not found inside the project"]);
+    /// `cli.build.is_not_a_png`
+    pub const BUILD_IS_NOT_A_PNG: Txt = Txt(["'{rel}' não é um PNG", "'{rel}' is not a PNG"]);
+    /// `cli.build.invalid_color`
+    pub const BUILD_INVALID_COLOR: Txt = Txt(["cor '{a}' inválida", "invalid color '{a}'"]);
+    /// `cli.build.use_rrggbb_like_101113`
+    pub const BUILD_USE_RRGGBB_LIKE_101113: Txt = Txt(["Use #rrggbb, como #101113", "Use #rrggbb, like #101113"]);
+    /// `cli.build.splash_image`
+    pub const BUILD_SPLASH_IMAGE: Txt = Txt(["imagem da abertura: {motivo}", "splash image: {motivo}"]);
+    /// `cli.build.put_a_png_in_the`
+    pub const BUILD_PUT_A_PNG_IN_THE: Txt = Txt(["Coloque um PNG na pasta images e use o caminho dele, como images/logo.png", "Put a PNG in the images folder and use its path, like images/logo.png"]);
+    /// `cli.build.invalid_language`
+    pub const BUILD_INVALID_LANGUAGE: Txt = Txt(["idioma '{lang}' inválido", "invalid language '{lang}'"]);
+    /// `cli.build.use_the_language_code_like`
+    pub const BUILD_USE_THE_LANGUAGE_CODE_LIKE: Txt = Txt(["Use o código do idioma, como en, es ou pt-BR", "Use the language code, like en, es or pt-BR"]);
+    /// `cli.build.name_in_is_empty_or`
+    pub const BUILD_NAME_IN_IS_EMPTY_OR: Txt = Txt(["nome em '{lang}' vazio ou com mais de 50 letras", "name in '{lang}' is empty or longer than 50 characters"]);
+    /// `cli.build.use_a_short_name_google`
+    pub const BUILD_USE_A_SHORT_NAME_GOOGLE: Txt = Txt(["Use um nome curto; a Play aceita até 30 letras no título", "Use a short name; Google Play accepts up to 30 characters in the title"]);
+    /// `cli.build.min_sdk_is_outside_26`
+    pub const BUILD_MIN_SDK_IS_OUTSIDE_26: Txt = Txt(["min_sdk {a} fora de 26 a {b}", "min_sdk {a} is outside 26 to {b}"]);
+    /// `cli.build.use_26_android_8_or`
+    pub const BUILD_USE_26_ANDROID_8_OR: Txt = Txt(["Use 26 (Android 8) ou mais, até o target_sdk", "Use 26 (Android 8) or higher, up to target_sdk"]);
+    /// `cli.build.target_sdk_is_outside_34`
+    pub const BUILD_TARGET_SDK_IS_OUTSIDE_34: Txt = Txt(["target_sdk {a} fora de 34 a 36", "target_sdk {a} is outside 34 to 36"]);
+    /// `cli.build.use_36_google_play_asks`
+    pub const BUILD_USE_36_GOOGLE_PLAY_ASKS: Txt = Txt(["Use 36: a Play pede uma API recente", "Use 36: Google Play asks for a recent API level"]);
+    /// `cli.build.no_architecture_in_abis`
+    pub const BUILD_NO_ARCHITECTURE_IN_ABIS: Txt = Txt(["nenhuma arquitetura em abis", "no architecture in abis"]);
+    /// `cli.build.use_at_least_arm64_v8a`
+    pub const BUILD_USE_AT_LEAST_ARM64_V8A: Txt = Txt(["Use pelo menos arm64_v8a", "Use at least arm64_v8a"]);
+    /// `cli.build.repeated_architecture_in_abis`
+    pub const BUILD_REPEATED_ARCHITECTURE_IN_ABIS: Txt = Txt(["arquitetura repetida em abis", "repeated architecture in abis"]);
+    /// `cli.build.list_each_one_only_once`
+    pub const BUILD_LIST_EACH_ONE_ONLY_ONCE: Txt = Txt(["Liste cada uma uma vez só", "List each one only once"]);
+    /// `cli.build.invalid_permission`
+    pub const BUILD_INVALID_PERMISSION: Txt = Txt(["permissão '{p}' inválida", "invalid permission '{p}'"]);
+    /// `cli.build.use_the_short_name_like`
+    pub const BUILD_USE_THE_SHORT_NAME_LIKE: Txt = Txt(["Use o nome curto, como VIBRATE, ou o completo, como com.google.android.gms.permission.AD_ID", "Use the short name, like VIBRATE, or the full one, like com.google.android.gms.permission.AD_ID"]);
+    /// `cli.build.invalid_feature`
+    pub const BUILD_INVALID_FEATURE: Txt = Txt(["recurso '{a}' inválido", "invalid feature '{a}'"]);
+    /// `cli.build.use_the_android_name_like`
+    pub const BUILD_USE_THE_ANDROID_NAME_LIKE: Txt = Txt(["Use o nome do Android, como android.hardware.camera", "Use the Android name, like android.hardware.camera"]);
+    /// `cli.build.invalid_meta_data`
+    pub const BUILD_INVALID_META_DATA: Txt = Txt(["meta_data '{k}' inválido", "invalid meta_data '{k}'"]);
+    /// `cli.build.use_letters_digits_and_dots`
+    pub const BUILD_USE_LETTERS_DIGITS_AND_DOTS: Txt = Txt(["Use letras, números, _ e pontos, como com.google.android.gms.ads.APPLICATION_ID", "Use letters, digits, _ and dots, like com.google.android.gms.ads.APPLICATION_ID"]);
+    /// `cli.build.deep_link_with_invalid_scheme`
+    pub const BUILD_DEEP_LINK_WITH_INVALID_SCHEME: Txt = Txt(["deep link com esquema '{a}' inválido", "deep link with invalid scheme '{a}'"]);
+    /// `cli.build.use_https_or_your_own`
+    pub const BUILD_USE_HTTPS_OR_YOUR_OWN: Txt = Txt(["Use https ou um esquema próprio em minúsculas, como meujogo", "Use https or your own lowercase scheme, like mygame"]);
+    /// `cli.build.auto_verify_only_works_for`
+    pub const BUILD_AUTO_VERIFY_ONLY_WORKS_FOR: Txt = Txt(["auto_verify só vale para https com host", "auto_verify only works for https with a host"]);
+    /// `cli.build.use_scheme_https_and_a`
+    pub const BUILD_USE_SCHEME_HTTPS_AND_A: Txt = Txt(["Use scheme https e host, como meujogo.com", "Use scheme https and a host, like mygame.com"]);
+    /// `cli.build.invalid_library`
+    pub const BUILD_INVALID_LIBRARY: Txt = Txt(["biblioteca '{d}' inválida", "invalid library '{d}'"]);
+    /// `cli.build.use_group_name_version_like`
+    pub const BUILD_USE_GROUP_NAME_VERSION_LIKE: Txt = Txt(["Use grupo:nome:versão, como com.google.android.play:review:2.0.2", "Use group:name:version, like com.google.android.play:review:2.0.2"]);
+    /// `cli.build.invalid_min_ios`
+    pub const BUILD_INVALID_MIN_IOS: Txt = Txt(["min_ios '{a}' inválido", "invalid min_ios '{a}'"]);
+    /// `cli.build.use_15_0_or_higher`
+    pub const BUILD_USE_15_0_OR_HIGHER: Txt = Txt(["Use 15.0 ou mais, como 16.0", "Use 15.0 or higher, like 16.0"]);
+    /// `cli.build.no_device_in_devices`
+    pub const BUILD_NO_DEVICE_IN_DEVICES: Txt = Txt(["nenhum aparelho em devices", "no device in devices"]);
+    /// `cli.build.use_iphone_ipad_or_both`
+    pub const BUILD_USE_IPHONE_IPAD_OR_BOTH: Txt = Txt(["Use iphone, ipad ou os dois", "Use iphone, ipad or both"]);
+    /// `cli.build.unknown_permission_in_usage`
+    pub const BUILD_UNKNOWN_PERMISSION_IN_USAGE: Txt = Txt(["permissão '{k}' desconhecida em usage", "unknown permission '{k}' in usage"]);
+    /// `cli.build.use_one_of_these`
+    pub const BUILD_USE_ONE_OF_THESE: Txt = Txt(["Use uma destas: {a}", "Use one of these: {a}"]);
+    /// `cli.build.reason_for_is_too_short`
+    pub const BUILD_REASON_FOR_IS_TOO_SHORT: Txt = Txt(["motivo de '{k}' curto demais", "reason for '{k}' is too short"]);
+    /// `cli.build.tell_the_player_why_the`
+    pub const BUILD_TELL_THE_PLAYER_WHY_THE: Txt = Txt(["Explique para a pessoa por que o jogo precisa disso; a Apple recusa motivo vago", "Tell the player why the game needs this; Apple rejects vague reasons"]);
+    /// `cli.build.invalid_scheme`
+    pub const BUILD_INVALID_SCHEME: Txt = Txt(["esquema '{s}' inválido", "invalid scheme '{s}'"]);
+    /// `cli.build.use_lowercase_letters_digits_or`
+    pub const BUILD_USE_LOWERCASE_LETTERS_DIGITS_OR: Txt = Txt(["Use letras minúsculas, números, +, . ou -, como meujogo", "Use lowercase letters, digits, +, . or -, like mygame"]);
+    /// `cli.build.unknown_background_mode`
+    pub const BUILD_UNKNOWN_BACKGROUND_MODE: Txt = Txt(["modo em segundo plano '{motivo}' desconhecido", "unknown background mode '{motivo}'"]);
+    /// `cli.build.info_plist_cannot_change`
+    pub const BUILD_INFO_PLIST_CANNOT_CHANGE: Txt = Txt(["info_plist não pode trocar '{k}'", "info_plist cannot change '{k}'"]);
+    /// `cli.build.this_key_comes_from_another`
+    pub const BUILD_THIS_KEY_COMES_FROM_ANOTHER: Txt = Txt(["Essa chave sai de outro campo do forja.json (nome, versão, ícone, usage, url_schemes...)", "This key comes from another forja.json field (name, version, icon, usage, url_schemes...)"]);
+    /// `cli.build.invalid_key_in_info_plist`
+    pub const BUILD_INVALID_KEY_IN_INFO_PLIST: Txt = Txt(["chave '{k}' inválida em info_plist", "invalid key '{k}' in info_plist"]);
+    /// `cli.build.use_the_info_plist_key`
+    pub const BUILD_USE_THE_INFO_PLIST_KEY: Txt = Txt(["Use o nome da chave do Info.plist, como GADApplicationIdentifier", "Use the Info.plist key name, like GADApplicationIdentifier"]);
+    /// `cli.build.is_null`
+    pub const BUILD_IS_NULL: Txt = Txt(["'{k}' tem null", "'{k}' is null"]);
+    /// `cli.build.info_plist_has_no_null`
+    pub const BUILD_INFO_PLIST_HAS_NO_NULL: Txt = Txt(["O Info.plist não tem null; tire o campo ou use texto, número, true/false, lista ou objeto", "Info.plist has no null; remove the field or use text, a number, true/false, a list or an object"]);
+}
+
 pub mod cmd {
     use super::Txt;
     /// `cmd.paleta`
@@ -1289,6 +1901,58 @@ pub mod conserto {
     pub const WHEEL_COLLIDER: Txt = Txt(["Remova o componente Colisão da roda.", "Remova o componente Colisão da roda."]);
     /// `conserto.desconhecido`
     pub const DESCONHECIDO: Txt = Txt(["{conserto original}", "{conserto original}"]);
+    /// `conserto.audio_distance`
+    pub const AUDIO_DISTANCE: Txt = Txt(["Deixe a distância em que o som toca cheio menor que a distância em que ele some.", "Make the full-volume distance smaller than the distance where the sound fades out."]);
+    /// `conserto.audio_format`
+    pub const AUDIO_FORMAT: Txt = Txt(["Converta o som para .ogg (música) ou .wav.", "Convert the sound to .ogg (music) or .wav."]);
+    /// `conserto.audio_value`
+    pub const AUDIO_VALUE: Txt = Txt(["Use tom, queda e batidas por minuto maiores que zero, abafado de 0 a 1 e nada negativo.", "Use pitch, falloff and beats per minute above zero, muffle from 0 to 1, and no negative numbers."]);
+    /// `conserto.camera_view_value`
+    pub const CAMERA_VIEW_VALUE: Txt = Txt(["Use tamanho maior que zero, quadros por segundo sem número negativo e resolução de 16 a 2048.", "Use a size above zero, frames per second that are not negative, and a resolution from 16 to 2048."]);
+    /// `conserto.crowd_templates`
+    pub const CROWD_TEMPLATES: Txt = Txt(["Escolha em Moldes os objetos a copiar, desligados na cena.", "In Templates, pick the objects to copy, turned off in the scene."]);
+    /// `conserto.crowd_value`
+    pub const CROWD_VALUE: Txt = Txt(["Use Some depois de maior que Surge a partir, velocidade acima de zero (a mínima antes da máxima) e Quantidade até 2000.", "Make the fade-out distance larger than the appear distance, speed above zero (minimum before maximum), and count up to 2000."]);
+    /// `conserto.light_sun_only`
+    pub const LIGHT_SUN_ONLY: Txt = Txt(["Troque o tipo da luz para Sol ou limpe esses campos.", "Change the light type to Sun or clear those fields."]);
+    /// `conserto.part_and_model`
+    pub const PART_AND_MODEL: Txt = Txt(["Remova o Modelo 3D ou a Forma 3D.", "Remove the 3D model or the 3D shape."]);
+    /// `conserto.part_no_model`
+    pub const PART_NO_MODEL: Txt = Txt(["Escolha o objeto que tem o Modelo 3D.", "Pick the object that has the 3D model."]);
+    /// `conserto.path_graph_empty`
+    pub const PATH_GRAPH_EMPTY: Txt = Txt(["Adicione pontos e ligue dois deles em Ligações.", "Add points and link two of them in Links."]);
+    /// `conserto.path_graph_link`
+    pub const PATH_GRAPH_LINK: Txt = Txt(["Ligue dois pontos diferentes da lista Pontos.", "Link two different points from the Points list."]);
+    /// `conserto.path_graph_loose`
+    pub const PATH_GRAPH_LOOSE: Txt = Txt(["Ligue o ponto em Ligações ou tire-o da lista.", "Link the point in Links or remove it from the list."]);
+    /// `conserto.path_graph_value`
+    pub const PATH_GRAPH_VALUE: Txt = Txt(["Use curva e espaço sem número negativo e velocidade maior que zero.", "Use corner and room values that are not negative, and a speed above zero."]);
+    /// `conserto.sprite_frames`
+    pub const SPRITE_FRAMES: Txt = Txt(["Corrija o primeiro e o último quadro da animação.", "Fix the first and last frame of the animation."]);
+    /// `conserto.sprite_value`
+    pub const SPRITE_VALUE: Txt = Txt(["Use colunas, linhas, largura e altura maiores que zero, e quadros por segundo sem número negativo.", "Use columns, rows, width and height above zero, and frames per second that are not negative."]);
+    /// `conserto.style_color`
+    pub const STYLE_COLOR: Txt = Txt(["Adicione a cor no tema ou corrija o nome.", "Add the color to the theme or fix the name."]);
+    /// `conserto.style_file`
+    pub const STYLE_FILE: Txt = Txt(["Corrija o arquivo na pasta styles.", "Fix the file in the styles folder."]);
+    /// `conserto.unknown_material`
+    pub const UNKNOWN_MATERIAL: Txt = Txt(["Escolha um material na galeria.", "Pick a material from the gallery."]);
+    /// `conserto.unknown_style`
+    pub const UNKNOWN_STYLE: Txt = Txt(["Escolha um estilo da pasta styles ou da biblioteca.", "Pick a style from the styles folder or the library."]);
+    /// `conserto.wheel_value`
+    pub const WHEEL_VALUE: Txt = Txt(["Use raio, largura e mola maiores que zero, e aderência e amortecimento sem número negativo.", "Use radius, width and spring above zero, and grip and damping that are not negative."]);
+    /// `conserto.lightmap_no_uv`
+    pub const LIGHTMAP_NO_UV: Txt = Txt(["Use caixa, plano ou esfera, ou exporte o modelo com o segundo UV.", "Use a box, plane or sphere, or export the model with a second UV."]);
+    /// `conserto.wrong_arity`
+    pub const WRONG_ARITY: Txt = Txt(["Corrija a linha indicada.", "Fix the line shown."]);
+    /// `conserto.unknown_function`
+    pub const UNKNOWN_FUNCTION: Txt = Txt(["Corrija o nome da função.", "Fix the function name."]);
+    /// `conserto.shader_error`
+    pub const SHADER_ERROR: Txt = Txt(["Abra o shader e corrija a linha indicada.", "Open the shader and fix the line shown."]);
+    /// `conserto.shader_param`
+    pub const SHADER_PARAM: Txt = Txt(["Use um parâmetro que o shader tem, com o tipo certo.", "Use a parameter the shader has, with the right type."]);
+    /// `conserto.shader_no_mesh`
+    pub const SHADER_NO_MESH: Txt = Txt(["Adicione um Modelo 3D ou uma Forma 3D, ou tire o Shader do projeto.", "Add a 3D model or a 3D shape, or remove the project shader."]);
     /// `conserto.heightmap_missing`
     pub const HEIGHTMAP_MISSING: Txt = Txt(["Escolha uma imagem em tons de cinza no campo Relevo.", "Pick a grayscale image in the Height map field."]);
     /// `conserto.terrain_value`
@@ -2299,6 +2963,52 @@ pub mod problema {
     pub const WHEEL_COLLIDER: Txt = Txt(["A roda \"{objeto}\" tem colisão e atrapalha a suspensão.", "A roda \"{objeto}\" tem colisão e atrapalha a suspensão."]);
     /// `problema.desconhecido`
     pub const DESCONHECIDO: Txt = Txt(["{mensagem original}", "{mensagem original}"]);
+    /// `problema.audio_distance`
+    pub const AUDIO_DISTANCE: Txt = Txt(["Em \"{objeto}\", o som some antes de começar a diminuir.", "In \"{objeto}\", the sound fades out before it starts to get quieter."]);
+    /// `problema.audio_format`
+    pub const AUDIO_FORMAT: Txt = Txt(["O som de \"{objeto}\" não é .ogg nem .wav.", "The sound in \"{objeto}\" is not .ogg or .wav."]);
+    /// `problema.audio_value`
+    pub const AUDIO_VALUE: Txt = Txt(["Há um valor inválido no som de \"{objeto}\".", "There is an invalid value in the sound of \"{objeto}\"."]);
+    /// `problema.camera_view_value`
+    pub const CAMERA_VIEW_VALUE: Txt = Txt(["Há um valor inválido na Câmera na tela de \"{objeto}\".", "There is an invalid value in the Screen camera of \"{objeto}\"."]);
+    /// `problema.crowd_templates`
+    pub const CROWD_TEMPLATES: Txt = Txt(["A Multidão de \"{objeto}\" não tem moldes.", "The Crowd in \"{objeto}\" has no templates."]);
+    /// `problema.crowd_value`
+    pub const CROWD_VALUE: Txt = Txt(["Há um valor inválido na Multidão de \"{objeto}\".", "There is an invalid value in the Crowd of \"{objeto}\"."]);
+    /// `problema.light_sun_only`
+    pub const LIGHT_SUN_ONLY: Txt = Txt(["Hora do dia e Aponta para só valem na luz Sol (\"{objeto}\").", "Time of day and Points at only work on a Sun light (\"{objeto}\")."]);
+    /// `problema.part_and_model`
+    pub const PART_AND_MODEL: Txt = Txt(["\"{objeto}\" é parte de um modelo e também tem Modelo 3D ou Forma 3D, que aparecem por cima.", "\"{objeto}\" is part of a model and also has a 3D model or 3D shape, which shows on top."]);
+    /// `problema.part_no_model`
+    pub const PART_NO_MODEL: Txt = Txt(["A Parte do modelo de \"{objeto}\" aponta para um objeto sem Modelo 3D.", "The Model part in \"{objeto}\" points to an object with no 3D model."]);
+    /// `problema.path_graph_empty`
+    pub const PATH_GRAPH_EMPTY: Txt = Txt(["A Rede caminhos de \"{objeto}\" precisa de pelo menos 2 pontos e 1 ligação.", "The Path network in \"{objeto}\" needs at least 2 points and 1 link."]);
+    /// `problema.path_graph_link`
+    pub const PATH_GRAPH_LINK: Txt = Txt(["Uma ligação da Rede caminhos de \"{objeto}\" usa um ponto que não existe.", "A link in the Path network of \"{objeto}\" uses a point that does not exist."]);
+    /// `problema.path_graph_loose`
+    pub const PATH_GRAPH_LOOSE: Txt = Txt(["Um ponto da Rede caminhos de \"{objeto}\" não está ligado a nenhum outro.", "A point in the Path network of \"{objeto}\" is not linked to any other."]);
+    /// `problema.path_graph_value`
+    pub const PATH_GRAPH_VALUE: Txt = Txt(["Há um valor inválido na Rede caminhos de \"{objeto}\".", "There is an invalid value in the Path network of \"{objeto}\"."]);
+    /// `problema.sprite_frames`
+    pub const SPRITE_FRAMES: Txt = Txt(["Uma animação da Imagem 2D de \"{objeto}\" usa quadros que a imagem não tem.", "An animation in the 2D image of \"{objeto}\" uses frames the image does not have."]);
+    /// `problema.sprite_value`
+    pub const SPRITE_VALUE: Txt = Txt(["Há um valor inválido na Imagem 2D de \"{objeto}\".", "There is an invalid value in the 2D image of \"{objeto}\"."]);
+    /// `problema.style_color`
+    pub const STYLE_COLOR: Txt = Txt(["O estilo de \"{objeto}\" usa uma cor que o tema não tem.", "The style of \"{objeto}\" uses a color the theme does not have."]);
+    /// `problema.style_file`
+    pub const STYLE_FILE: Txt = Txt(["Um arquivo da pasta styles tem um erro.", "A file in the styles folder has an error."]);
+    /// `problema.unknown_material`
+    pub const UNKNOWN_MATERIAL: Txt = Txt(["\"{objeto}\" usa um material que não existe.", "\"{objeto}\" uses a material that does not exist."]);
+    /// `problema.unknown_style`
+    pub const UNKNOWN_STYLE: Txt = Txt(["\"{objeto}\" usa um estilo que não existe.", "\"{objeto}\" uses a style that does not exist."]);
+    /// `problema.wheel_value`
+    pub const WHEEL_VALUE: Txt = Txt(["Há um valor inválido na roda \"{objeto}\".", "There is an invalid value in the wheel \"{objeto}\"."]);
+    /// `problema.lightmap_no_uv`
+    pub const LIGHTMAP_NO_UV: Txt = Txt(["\"{objeto}\" não pode receber luz calculada e fica com luz em tempo real.", "\"{objeto}\" cannot get calculated lighting, so it keeps real-time lighting."]);
+    /// `problema.wrong_arity`
+    pub const WRONG_ARITY: Txt = Txt(["O script de \"{objeto}\" chama uma função com o número errado de valores.", "The script of \"{objeto}\" calls a function with the wrong number of values."]);
+    /// `problema.unknown_function`
+    pub const UNKNOWN_FUNCTION: Txt = Txt(["O script de \"{objeto}\" chama uma função que não existe.", "The script of \"{objeto}\" calls a function that does not exist."]);
     /// `problema.heightmap_missing`
     pub const HEIGHTMAP_MISSING: Txt = Txt(["{objeto} é um terreno sem a imagem de relevo.", "{objeto} is a terrain without a height map."]);
     /// `problema.terrain_value`
@@ -3277,6 +3987,55 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.trail_value", conserto::TRAIL_VALUE),
     ("conserto.wheel_collider", conserto::WHEEL_COLLIDER),
     ("conserto.desconhecido", conserto::DESCONHECIDO),
+    ("problema.audio_distance", problema::AUDIO_DISTANCE),
+    ("conserto.audio_distance", conserto::AUDIO_DISTANCE),
+    ("problema.audio_format", problema::AUDIO_FORMAT),
+    ("conserto.audio_format", conserto::AUDIO_FORMAT),
+    ("problema.audio_value", problema::AUDIO_VALUE),
+    ("conserto.audio_value", conserto::AUDIO_VALUE),
+    ("problema.camera_view_value", problema::CAMERA_VIEW_VALUE),
+    ("conserto.camera_view_value", conserto::CAMERA_VIEW_VALUE),
+    ("problema.crowd_templates", problema::CROWD_TEMPLATES),
+    ("conserto.crowd_templates", conserto::CROWD_TEMPLATES),
+    ("problema.crowd_value", problema::CROWD_VALUE),
+    ("conserto.crowd_value", conserto::CROWD_VALUE),
+    ("problema.light_sun_only", problema::LIGHT_SUN_ONLY),
+    ("conserto.light_sun_only", conserto::LIGHT_SUN_ONLY),
+    ("problema.part_and_model", problema::PART_AND_MODEL),
+    ("conserto.part_and_model", conserto::PART_AND_MODEL),
+    ("problema.part_no_model", problema::PART_NO_MODEL),
+    ("conserto.part_no_model", conserto::PART_NO_MODEL),
+    ("problema.path_graph_empty", problema::PATH_GRAPH_EMPTY),
+    ("conserto.path_graph_empty", conserto::PATH_GRAPH_EMPTY),
+    ("problema.path_graph_link", problema::PATH_GRAPH_LINK),
+    ("conserto.path_graph_link", conserto::PATH_GRAPH_LINK),
+    ("problema.path_graph_loose", problema::PATH_GRAPH_LOOSE),
+    ("conserto.path_graph_loose", conserto::PATH_GRAPH_LOOSE),
+    ("problema.path_graph_value", problema::PATH_GRAPH_VALUE),
+    ("conserto.path_graph_value", conserto::PATH_GRAPH_VALUE),
+    ("problema.sprite_frames", problema::SPRITE_FRAMES),
+    ("conserto.sprite_frames", conserto::SPRITE_FRAMES),
+    ("problema.sprite_value", problema::SPRITE_VALUE),
+    ("conserto.sprite_value", conserto::SPRITE_VALUE),
+    ("problema.style_color", problema::STYLE_COLOR),
+    ("conserto.style_color", conserto::STYLE_COLOR),
+    ("problema.style_file", problema::STYLE_FILE),
+    ("conserto.style_file", conserto::STYLE_FILE),
+    ("problema.unknown_material", problema::UNKNOWN_MATERIAL),
+    ("conserto.unknown_material", conserto::UNKNOWN_MATERIAL),
+    ("problema.unknown_style", problema::UNKNOWN_STYLE),
+    ("conserto.unknown_style", conserto::UNKNOWN_STYLE),
+    ("problema.wheel_value", problema::WHEEL_VALUE),
+    ("conserto.wheel_value", conserto::WHEEL_VALUE),
+    ("problema.lightmap_no_uv", problema::LIGHTMAP_NO_UV),
+    ("conserto.lightmap_no_uv", conserto::LIGHTMAP_NO_UV),
+    ("problema.wrong_arity", problema::WRONG_ARITY),
+    ("conserto.wrong_arity", conserto::WRONG_ARITY),
+    ("problema.unknown_function", problema::UNKNOWN_FUNCTION),
+    ("conserto.unknown_function", conserto::UNKNOWN_FUNCTION),
+    ("conserto.shader_error", conserto::SHADER_ERROR),
+    ("conserto.shader_param", conserto::SHADER_PARAM),
+    ("conserto.shader_no_mesh", conserto::SHADER_NO_MESH),
     ("console.titulo", console::TITULO),
     ("console.limpar", console::LIMPAR),
     ("console.filtro.tudo", console::FILTRO_TUDO),
@@ -3933,6 +4692,310 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("luz_fixa.celular", luz_fixa::CELULAR),
     ("problema.lightmap_old", problema::LIGHTMAP_OLD),
     ("conserto.lightmap_old", conserto::LIGHTMAP_OLD),
+    ("cli.dados.tipo_texto", cli::DADOS_TIPO_TEXTO),
+    ("cli.dados.tipo_numero", cli::DADOS_TIPO_NUMERO),
+    ("cli.dados.tipo_inteiro", cli::DADOS_TIPO_INTEIRO),
+    ("cli.dados.tipo_sim_nao", cli::DADOS_TIPO_SIM_NAO),
+    ("cli.dados.tipo_lista", cli::DADOS_TIPO_LISTA),
+    ("cli.dados.tipo_objeto", cli::DADOS_TIPO_OBJETO),
+    ("cli.dados.json", cli::DADOS_JSON),
+    ("cli.dados.json_conserto", cli::DADOS_JSON_CONSERTO),
+    ("cli.dados.regra", cli::DADOS_REGRA),
+    ("cli.dados.nome", cli::DADOS_NOME),
+    ("cli.dados.nome_conserto", cli::DADOS_NOME_CONSERTO),
+    ("cli.dados.regra_sem_arquivo", cli::DADOS_REGRA_SEM_ARQUIVO),
+    ("cli.dados.regra_sem_arquivo_conserto", cli::DADOS_REGRA_SEM_ARQUIVO_CONSERTO),
+    ("cli.dados.quis_dizer", cli::DADOS_QUIS_DIZER),
+    ("cli.dados.quis_dizer_aspas", cli::DADOS_QUIS_DIZER_ASPAS),
+    ("cli.dados.ref_sem_arquivo", cli::DADOS_REF_SEM_ARQUIVO),
+    ("cli.dados.ref_sem_arquivo_conserto", cli::DADOS_REF_SEM_ARQUIVO_CONSERTO),
+    ("cli.dados.min_max", cli::DADOS_MIN_MAX),
+    ("cli.dados.min_max_conserto", cli::DADOS_MIN_MAX_CONSERTO),
+    ("cli.dados.nao_tabela", cli::DADOS_NAO_TABELA),
+    ("cli.dados.nao_tabela_conserto", cli::DADOS_NAO_TABELA_CONSERTO),
+    ("cli.dados.id_repetido", cli::DADOS_ID_REPETIDO),
+    ("cli.dados.id_repetido_conserto", cli::DADOS_ID_REPETIDO_CONSERTO),
+    ("cli.dados.item_nao_objeto", cli::DADOS_ITEM_NAO_OBJETO),
+    ("cli.dados.item_nao_objeto_conserto", cli::DADOS_ITEM_NAO_OBJETO_CONSERTO),
+    ("cli.dados.item_sem_id", cli::DADOS_ITEM_SEM_ID),
+    ("cli.dados.item_sem_id_conserto", cli::DADOS_ITEM_SEM_ID_CONSERTO),
+    ("cli.dados.falta", cli::DADOS_FALTA),
+    ("cli.dados.falta_conserto", cli::DADOS_FALTA_CONSERTO),
+    ("cli.dados.tipo_errado", cli::DADOS_TIPO_ERRADO),
+    ("cli.dados.tipo_errado_conserto", cli::DADOS_TIPO_ERRADO_CONSERTO),
+    ("cli.dados.abaixo", cli::DADOS_ABAIXO),
+    ("cli.dados.abaixo_conserto", cli::DADOS_ABAIXO_CONSERTO),
+    ("cli.dados.acima", cli::DADOS_ACIMA),
+    ("cli.dados.acima_conserto", cli::DADOS_ACIMA_CONSERTO),
+    ("cli.dados.nao_aceito", cli::DADOS_NAO_ACEITO),
+    ("cli.dados.nao_aceito_conserto", cli::DADOS_NAO_ACEITO_CONSERTO),
+    ("cli.dados.ref_nao_texto", cli::DADOS_REF_NAO_TEXTO),
+    ("cli.dados.ref_nao_texto_conserto", cli::DADOS_REF_NAO_TEXTO_CONSERTO),
+    ("cli.dados.ref_ruim", cli::DADOS_REF_RUIM),
+    ("cli.dados.ref_ruim_conserto", cli::DADOS_REF_RUIM_CONSERTO),
+    ("cli.dados.mais", cli::DADOS_MAIS),
+    ("cli.dados.mais_conserto", cli::DADOS_MAIS_CONSERTO),
+    ("cli.projeto.id_dois_trechos", cli::PROJETO_ID_DOIS_TRECHOS),
+    ("cli.projeto.id_longo", cli::PROJETO_ID_LONGO),
+    ("cli.projeto.id_trecho_vazio", cli::PROJETO_ID_TRECHO_VAZIO),
+    ("cli.projeto.id_comeco", cli::PROJETO_ID_COMECO),
+    ("cli.projeto.id_letra", cli::PROJETO_ID_LETRA),
+    ("cli.projeto.id_reservada", cli::PROJETO_ID_RESERVADA),
+    ("cli.projeto.nome_vazio", cli::PROJETO_NOME_VAZIO),
+    ("cli.projeto.nome_vazio_conserto", cli::PROJETO_NOME_VAZIO_CONSERTO),
+    ("cli.projeto.nome_longo", cli::PROJETO_NOME_LONGO),
+    ("cli.projeto.nome_longo_conserto", cli::PROJETO_NOME_LONGO_CONSERTO),
+    ("cli.projeto.id_invalido", cli::PROJETO_ID_INVALIDO),
+    ("cli.projeto.id_invalido_conserto", cli::PROJETO_ID_INVALIDO_CONSERTO),
+    ("cli.projeto.versao", cli::PROJETO_VERSAO),
+    ("cli.projeto.versao_conserto", cli::PROJETO_VERSAO_CONSERTO),
+    ("cli.projeto.cena_inicial", cli::PROJETO_CENA_INICIAL),
+    ("cli.projeto.cena_inicial_conserto", cli::PROJETO_CENA_INICIAL_CONSERTO),
+    ("cli.projeto.idioma", cli::PROJETO_IDIOMA),
+    ("cli.projeto.idioma_conserto", cli::PROJETO_IDIOMA_CONSERTO),
+    ("cli.projeto.idioma_sem_arquivo", cli::PROJETO_IDIOMA_SEM_ARQUIVO),
+    ("cli.projeto.idioma_sem_arquivo_conserto", cli::PROJETO_IDIOMA_SEM_ARQUIVO_CONSERTO),
+    ("cli.projeto.icone_sumiu", cli::PROJETO_ICONE_SUMIU),
+    ("cli.projeto.icone_sumiu_conserto", cli::PROJETO_ICONE_SUMIU_CONSERTO),
+    ("cli.projeto.icone_png", cli::PROJETO_ICONE_PNG),
+    ("cli.projeto.icone_png_conserto", cli::PROJETO_ICONE_PNG_CONSERTO),
+    ("cli.projeto.icone_quadrado", cli::PROJETO_ICONE_QUADRADO),
+    ("cli.projeto.icone_quadrado_conserto", cli::PROJETO_ICONE_QUADRADO_CONSERTO),
+    ("cli.projeto.icone_pequeno", cli::PROJETO_ICONE_PEQUENO),
+    ("cli.projeto.icone_pequeno_conserto", cli::PROJETO_ICONE_PEQUENO_CONSERTO),
+    ("cli.renomear.vazio", cli::RENOMEAR_VAZIO),
+    ("cli.renomear.caractere", cli::RENOMEAR_CARACTERE),
+    ("cli.renomear.sumiu", cli::RENOMEAR_SUMIU),
+    ("cli.renomear.repetido", cli::RENOMEAR_REPETIDO),
+    ("cli.historico.abrir", cli::HISTORICO_ABRIR),
+    ("cli.historico.mudanca_sumiu", cli::HISTORICO_MUDANCA_SUMIU),
+    ("cli.historico.mudou_depois", cli::HISTORICO_MUDOU_DEPOIS),
+    ("cli.historico.cena", cli::HISTORICO_CENA),
+    ("cli.historico.script", cli::HISTORICO_SCRIPT),
+    ("cli.historico.nao_gravou", cli::HISTORICO_NAO_GRAVOU),
+    ("cli.historico.ja_desfeita", cli::HISTORICO_JA_DESFEITA),
+    ("cli.arquivos.nome", cli::ARQUIVOS_NOME),
+    ("cli.arquivos.ja_existe", cli::ARQUIVOS_JA_EXISTE),
+    ("cli.arquivos.cena_existe", cli::ARQUIVOS_CENA_EXISTE),
+    ("cli.arquivos.nao_arquivo", cli::ARQUIVOS_NAO_ARQUIVO),
+    ("cli.arquivos.so_pastas", cli::ARQUIVOS_SO_PASTAS),
+    ("cli.arquivos.nao_existe", cli::ARQUIVOS_NAO_EXISTE),
+    ("cli.arquivos.pasta_do_projeto", cli::ARQUIVOS_PASTA_DO_PROJETO),
+    ("cli.arquivos.cena_inicial", cli::ARQUIVOS_CENA_INICIAL),
+    ("cli.arquivos.mover", cli::ARQUIVOS_MOVER),
+    ("cli.arquivos.fora_lixeira", cli::ARQUIVOS_FORA_LIXEIRA),
+    ("cli.arquivos.lixeira_invalida", cli::ARQUIVOS_LIXEIRA_INVALIDA),
+    ("cli.arquivos.outro_existe", cli::ARQUIVOS_OUTRO_EXISTE),
+    ("cli.ops.caminho", cli::OPS_CAMINHO),
+    ("cli.ops.ler", cli::OPS_LER),
+    ("cli.ops.gravar", cli::OPS_GRAVAR),
+    ("cli.ops.sem_id", cli::OPS_SEM_ID),
+    ("cli.ops.objeto", cli::OPS_OBJETO),
+    ("cli.ops.objeto_sumiu", cli::OPS_OBJETO_SUMIU),
+    ("cli.ops.projeto_existe", cli::OPS_PROJETO_EXISTE),
+    ("cli.idiomas.texto", cli::IDIOMAS_TEXTO),
+    ("cli.idiomas.codigo", cli::IDIOMAS_CODIGO),
+    ("cli.idiomas.chave_vazia", cli::IDIOMAS_CHAVE_VAZIA),
+    ("cli.tempo_real.porta", cli::TEMPO_REAL_PORTA),
+    ("cli.tempo_real.endereco", cli::TEMPO_REAL_ENDERECO),
+    ("cli.tempo_real.outro", cli::TEMPO_REAL_OUTRO),
+    ("cli.build.could_not_run", cli::BUILD_COULD_NOT_RUN),
+    ("cli.build.failed", cli::BUILD_FAILED),
+    ("cli.build.the_store_package_does_not", cli::BUILD_THE_STORE_PACKAGE_DOES_NOT),
+    ("cli.build.open_the_project_in_the", cli::BUILD_OPEN_THE_PROJECT_IN_THE),
+    ("cli.build.warning", cli::BUILD_WARNING),
+    ("cli.build.opening_the_game_on_the", cli::BUILD_OPENING_THE_GAME_ON_THE),
+    ("cli.build.change_something_in_the_editor", cli::BUILD_CHANGE_SOMETHING_IN_THE_EDITOR),
+    ("cli.build.preparing_the_test_app_only", cli::BUILD_PREPARING_THE_TEST_APP_ONLY),
+    ("cli.build.the_test_app_was_not", cli::BUILD_THE_TEST_APP_WAS_NOT),
+    ("cli.build.the_build_finished_without_an", cli::BUILD_THE_BUILD_FINISHED_WITHOUT_AN),
+    ("cli.build.looking_for_the_android_emulator", cli::BUILD_LOOKING_FOR_THE_ANDROID_EMULATOR),
+    ("cli.build.installing_the_test_app_on", cli::BUILD_INSTALLING_THE_TEST_APP_ON),
+    ("cli.build.install_the_test_app", cli::BUILD_INSTALL_THE_TEST_APP),
+    ("cli.build.connecting_the_app_to_the", cli::BUILD_CONNECTING_THE_APP_TO_THE),
+    ("cli.build.connect_the_app_to_the", cli::BUILD_CONNECT_THE_APP_TO_THE),
+    ("cli.build.open_the_game", cli::BUILD_OPEN_THE_GAME),
+    ("cli.build.opening_the_game_on_the_2", cli::BUILD_OPENING_THE_GAME_ON_THE_2),
+    ("cli.build.change_something_in_the_editor_2", cli::BUILD_CHANGE_SOMETHING_IN_THE_EDITOR_2),
+    ("cli.build.the_test_app_is_not", cli::BUILD_THE_TEST_APP_IS_NOT),
+    ("cli.build.no_android_emulator_is_running", cli::BUILD_NO_ANDROID_EMULATOR_IS_RUNNING),
+    ("cli.build.no_emulator_has_been_created", cli::BUILD_NO_EMULATOR_HAS_BEEN_CREATED),
+    ("cli.build.starting_the_emulator_it_can", cli::BUILD_STARTING_THE_EMULATOR_IT_CAN),
+    ("cli.build.start_the_emulator", cli::BUILD_START_THE_EMULATOR),
+    ("cli.build.waiting_for_the_emulator_to", cli::BUILD_WAITING_FOR_THE_EMULATOR_TO),
+    ("cli.build.the_emulator_did_not_finish", cli::BUILD_THE_EMULATOR_DID_NOT_FINISH),
+    ("cli.build.no_iphone_simulator_is_installed", cli::BUILD_NO_IPHONE_SIMULATOR_IS_INSTALLED),
+    ("cli.build.starting_the_simulator", cli::BUILD_STARTING_THE_SIMULATOR),
+    ("cli.build.start_the_simulator", cli::BUILD_START_THE_SIMULATOR),
+    ("cli.build.looking_for_the_iphone_simulator", cli::BUILD_LOOKING_FOR_THE_IPHONE_SIMULATOR),
+    ("cli.build.installing_on_the_simulator", cli::BUILD_INSTALLING_ON_THE_SIMULATOR),
+    ("cli.build.install_the_app", cli::BUILD_INSTALL_THE_APP),
+    ("cli.build.to_see_the_iphone_on", cli::BUILD_TO_SEE_THE_IPHONE_ON),
+    ("cli.build.an_editor_or_forja_live", cli::BUILD_AN_EDITOR_OR_FORJA_LIVE),
+    ("cli.build.leave_this_open_in_another", cli::BUILD_LEAVE_THIS_OPEN_IN_ANOTHER),
+    ("cli.build.phone", cli::BUILD_PHONE),
+    ("cli.build.failed_2", cli::BUILD_FAILED_2),
+    ("cli.build.installed", cli::BUILD_INSTALLED),
+    ("cli.build.not_installed", cli::BUILD_NOT_INSTALLED),
+    ("cli.build.rust_target", cli::BUILD_RUST_TARGET),
+    ("cli.build.in_the_engine_folder_rustup", cli::BUILD_IN_THE_ENGINE_FOLDER_RUSTUP),
+    ("cli.build.nothing_in", cli::BUILD_NOTHING_IN),
+    ("cli.build.install_android_studio_and_the", cli::BUILD_INSTALL_ANDROID_STUDIO_AND_THE),
+    ("cli.build.android_platform", cli::BUILD_ANDROID_PLATFORM),
+    ("cli.build.not_installed_gradle_tries_to", cli::BUILD_NOT_INSTALLED_GRADLE_TRIES_TO),
+    ("cli.build.no_ndk_found", cli::BUILD_NO_NDK_FOUND),
+    ("cli.build.java_needs_17_or_newer", cli::BUILD_JAVA_NEEDS_17_OR_NEWER),
+    ("cli.build.java_not_found_in", cli::BUILD_JAVA_NOT_FOUND_IN),
+    ("cli.build.install_android_studio_it_comes", cli::BUILD_INSTALL_ANDROID_STUDIO_IT_COMES),
+    ("cli.build.adb_install_on_a_device", cli::BUILD_ADB_INSTALL_ON_A_DEVICE),
+    ("cli.build.android_emulator", cli::BUILD_ANDROID_EMULATOR),
+    ("cli.build.virtual_device", cli::BUILD_VIRTUAL_DEVICE),
+    ("cli.build.no_virtual_device", cli::BUILD_NO_VIRTUAL_DEVICE),
+    ("cli.build.android_studio_device_manager_create", cli::BUILD_ANDROID_STUDIO_DEVICE_MANAGER_CREATE),
+    ("cli.build.the_ios_app_can_only", cli::BUILD_THE_IOS_APP_CAN_ONLY),
+    ("cli.build.use_a_mac_with_xcode", cli::BUILD_USE_A_MAC_WITH_XCODE),
+    ("cli.build.only_the_command_line_tools", cli::BUILD_ONLY_THE_COMMAND_LINE_TOOLS),
+    ("cli.build.install_xcode_from_the_app", cli::BUILD_INSTALL_XCODE_FROM_THE_APP),
+    ("cli.build.ios_simulator_sdk", cli::BUILD_IOS_SIMULATOR_SDK),
+    ("cli.build.open_xcode_settings_components_and", cli::BUILD_OPEN_XCODE_SETTINGS_COMPONENTS_AND),
+    ("cli.build.simulator_open", cli::BUILD_SIMULATOR_OPEN),
+    ("cli.build.simulator_s_running", cli::BUILD_SIMULATOR_S_RUNNING),
+    ("cli.build.open_the_simulator_app_xcode", cli::BUILD_OPEN_THE_SIMULATOR_APP_XCODE),
+    ("cli.build.install_rust_https_rustup_rs", cli::BUILD_INSTALL_RUST_HTTPS_RUSTUP_RS),
+    ("cli.build.extra_pack_mb_files_copied", cli::BUILD_EXTRA_PACK_MB_FILES_COPIED),
+    ("cli.build.extra_packs_mb_in_total", cli::BUILD_EXTRA_PACKS_MB_IN_TOTAL),
+    ("cli.build.checking_scenes_and_scripts", cli::BUILD_CHECKING_SCENES_AND_SCRIPTS),
+    ("cli.build.nothing_changed_since_the_last", cli::BUILD_NOTHING_CHANGED_SINCE_THE_LAST),
+    ("cli.build.fast_path_did_not_work", cli::BUILD_FAST_PATH_DID_NOT_WORK),
+    ("cli.build.building_with_gradle", cli::BUILD_BUILDING_WITH_GRADLE),
+    ("cli.build.checking_the_tools_on_this", cli::BUILD_CHECKING_THE_TOOLS_ON_THIS),
+    ("cli.build.compiling_the_game_for_ios", cli::BUILD_COMPILING_THE_GAME_FOR_IOS),
+    ("cli.build.compile_for_ios", cli::BUILD_COMPILE_FOR_IOS),
+    ("cli.build.packaging_the_app_with_the", cli::BUILD_PACKAGING_THE_APP_WITH_THE),
+    ("cli.build.game_files_copied_unchanged_deleted", cli::BUILD_GAME_FILES_COPIED_UNCHANGED_DELETED),
+    ("cli.build.signing_for_the_simulator", cli::BUILD_SIGNING_FOR_THE_SIMULATOR),
+    ("cli.build.sign_for_the_simulator", cli::BUILD_SIGN_FOR_THE_SIMULATOR),
+    ("cli.build.preparing_the_android_project_with", cli::BUILD_PREPARING_THE_ANDROID_PROJECT_WITH),
+    ("cli.build.native_android_files_placed_over", cli::BUILD_NATIVE_ANDROID_FILES_PLACED_OVER),
+    ("cli.build.rust_target_for", cli::BUILD_RUST_TARGET_FOR),
+    ("cli.build.not_installed_2", cli::BUILD_NOT_INSTALLED_2),
+    ("cli.build.building_an_unsigned_aab_for", cli::BUILD_BUILDING_AN_UNSIGNED_AAB_FOR),
+    ("cli.build.building_the_signed_aab_for", cli::BUILD_BUILDING_THE_SIGNED_AAB_FOR),
+    ("cli.build.building_the_apk_gradle", cli::BUILD_BUILDING_THE_APK_GRADLE),
+    ("cli.build.build_the_aab", cli::BUILD_BUILD_THE_AAB),
+    ("cli.build.build_the_apk", cli::BUILD_BUILD_THE_APK),
+    ("cli.build.gradle_finished_without_making_the", cli::BUILD_GRADLE_FINISHED_WITHOUT_MAKING_THE),
+    ("cli.build.unsigned_aab_only_for_local", cli::BUILD_UNSIGNED_AAB_ONLY_FOR_LOCAL),
+    ("cli.build.gradle_finished_without_making_the_2", cli::BUILD_GRADLE_FINISHED_WITHOUT_MAKING_THE_2),
+    ("cli.build.upload_the_aab_in_the", cli::BUILD_UPLOAD_THE_AAB_IN_THE),
+    ("cli.build.android_ndk_not_found_run", cli::BUILD_ANDROID_NDK_NOT_FOUND_RUN),
+    ("cli.build.compiling_the_game_for_android", cli::BUILD_COMPILING_THE_GAME_FOR_ANDROID),
+    ("cli.build.compile_for_android", cli::BUILD_COMPILE_FOR_ANDROID),
+    ("cli.build.updating_the_game_files", cli::BUILD_UPDATING_THE_GAME_FILES),
+    ("cli.build.replacing_what_changed_inside_the", cli::BUILD_REPLACING_WHAT_CHANGED_INSIDE_THE),
+    ("cli.build.no_gradle_game_files_replaced", cli::BUILD_NO_GRADLE_GAME_FILES_REPLACED),
+    ("cli.build.warning_could_not_make_the", cli::BUILD_WARNING_COULD_NOT_MAKE_THE),
+    ("cli.build.build_failed", cli::BUILD_BUILD_FAILED),
+    ("cli.build.forja_signing_keystore_path_outside", cli::BUILD_FORJA_SIGNING_KEYSTORE_PATH_OUTSIDE),
+    ("cli.build.does_not_exist", cli::BUILD_DOES_NOT_EXIST),
+    ("cli.build.no_upload_key_saved", cli::BUILD_NO_UPLOAD_KEY_SAVED),
+    ("cli.build.android_upload_key", cli::BUILD_ANDROID_UPLOAD_KEY),
+    ("cli.build.save_the_key_it_stays", cli::BUILD_SAVE_THE_KEY_IT_STAYS),
+    ("cli.build.key_name_alias", cli::BUILD_KEY_NAME_ALIAS),
+    ("cli.build.not_set", cli::BUILD_NOT_SET),
+    ("cli.build.set_the_alias_on_ci", cli::BUILD_SET_THE_ALIAS_ON_CI),
+    ("cli.build.key_password", cli::BUILD_KEY_PASSWORD),
+    ("cli.build.not_found_in_the_macos", cli::BUILD_NOT_FOUND_IN_THE_MACOS),
+    ("cli.build.save_the_password_in_project", cli::BUILD_SAVE_THE_PASSWORD_IN_PROJECT),
+    ("cli.build.saving_the_password_only_works", cli::BUILD_SAVING_THE_PASSWORD_ONLY_WORKS),
+    ("cli.build.the_password_is_empty_type", cli::BUILD_THE_PASSWORD_IS_EMPTY_TYPE),
+    ("cli.build.the_password_has_a_line", cli::BUILD_THE_PASSWORD_HAS_A_LINE),
+    ("cli.build.the_macos_keychain_did_not", cli::BUILD_THE_MACOS_KEYCHAIN_DID_NOT),
+    ("cli.build.no_details", cli::BUILD_NO_DETAILS),
+    ("cli.build.the_macos_keychain_did_not_2", cli::BUILD_THE_MACOS_KEYCHAIN_DID_NOT_2),
+    ("cli.build.apple_team_id", cli::BUILD_APPLE_TEAM_ID),
+    ("cli.build.copy_it_from_developer_apple", cli::BUILD_COPY_IT_FROM_DEVELOPER_APPLE),
+    ("cli.build.does_not_look_like_a", cli::BUILD_DOES_NOT_LOOK_LIKE_A),
+    ("cli.build.it_has_10_capital_letters", cli::BUILD_IT_HAS_10_CAPITAL_LETTERS),
+    ("cli.build.api_key_p8", cli::BUILD_API_KEY_P8),
+    ("cli.build.download_the_key_in_app", cli::BUILD_DOWNLOAD_THE_KEY_IN_APP),
+    ("cli.build.check_the_path_of_the", cli::BUILD_CHECK_THE_PATH_OF_THE),
+    ("cli.build.is_inside_the_project", cli::BUILD_IS_INSIDE_THE_PROJECT),
+    ("cli.build.move_the_p8_outside_the", cli::BUILD_MOVE_THE_P8_OUTSIDE_THE),
+    ("cli.build.copy_it_from_app_store", cli::BUILD_COPY_IT_FROM_APP_STORE),
+    ("cli.build.does_not_look_like_an", cli::BUILD_DOES_NOT_LOOK_LIKE_AN),
+    ("cli.build.it_is_a_uuid_like", cli::BUILD_IT_IS_A_UUID_LIKE),
+    ("cli.build.it_shows_next_to_the", cli::BUILD_IT_SHOWS_NEXT_TO_THE),
+    ("cli.build.does_not_look_like_a_2", cli::BUILD_DOES_NOT_LOOK_LIKE_A_2),
+    ("cli.build.it_has_10_capital_letters_2", cli::BUILD_IT_HAS_10_CAPITAL_LETTERS_2),
+    ("cli.build.cannot_be_inside_the_project", cli::BUILD_CANNOT_BE_INSIDE_THE_PROJECT),
+    ("cli.build.the_upload_key", cli::BUILD_THE_UPLOAD_KEY),
+    ("cli.build.the_apple_api_key", cli::BUILD_THE_APPLE_API_KEY),
+    ("cli.build.pack_has_google_play_accepts", cli::BUILD_PACK_HAS_GOOGLE_PLAY_ACCEPTS),
+    ("cli.build.the_base_app_has_google", cli::BUILD_THE_BASE_APP_HAS_GOOGLE),
+    ("cli.build.the_base_app_and_install", cli::BUILD_THE_BASE_APP_AND_INSTALL),
+    ("cli.build.fast_follow_and_on_demand", cli::BUILD_FAST_FOLLOW_AND_ON_DEMAND),
+    ("cli.build.extra_packs_google_play_accepts", cli::BUILD_EXTRA_PACKS_GOOGLE_PLAY_ACCEPTS),
+    ("cli.build.merge_folders_into_fewer_packs", cli::BUILD_MERGE_FOLDERS_INTO_FEWER_PACKS),
+    ("cli.build.pack_has_an_invalid_name", cli::BUILD_PACK_HAS_AN_INVALID_NAME),
+    ("cli.build.use_lowercase_letters_digits_and", cli::BUILD_USE_LOWERCASE_LETTERS_DIGITS_AND),
+    ("cli.build.pack_is_repeated", cli::BUILD_PACK_IS_REPEATED),
+    ("cli.build.give_each_pack_a_different", cli::BUILD_GIVE_EACH_PACK_A_DIFFERENT),
+    ("cli.build.pack_has_no_folders", cli::BUILD_PACK_HAS_NO_FOLDERS),
+    ("cli.build.list_the_game_folders_that", cli::BUILD_LIST_THE_GAME_FOLDERS_THAT),
+    ("cli.build.pack_folder_cannot_go_in", cli::BUILD_PACK_FOLDER_CANNOT_GO_IN),
+    ("cli.build.use_a_game_file_folder", cli::BUILD_USE_A_GAME_FILE_FOLDER),
+    ("cli.build.pack_folder_does_not_exist", cli::BUILD_PACK_FOLDER_DOES_NOT_EXIST),
+    ("cli.build.create_the_folder_or_remove", cli::BUILD_CREATE_THE_FOLDER_OR_REMOVE),
+    ("cli.build.folder_is_in_two_packs", cli::BUILD_FOLDER_IS_IN_TWO_PACKS),
+    ("cli.build.put_each_folder_in_only", cli::BUILD_PUT_EACH_FOLDER_IN_ONLY),
+    ("cli.build.not_found_inside_the_project", cli::BUILD_NOT_FOUND_INSIDE_THE_PROJECT),
+    ("cli.build.is_not_a_png", cli::BUILD_IS_NOT_A_PNG),
+    ("cli.build.invalid_color", cli::BUILD_INVALID_COLOR),
+    ("cli.build.use_rrggbb_like_101113", cli::BUILD_USE_RRGGBB_LIKE_101113),
+    ("cli.build.splash_image", cli::BUILD_SPLASH_IMAGE),
+    ("cli.build.put_a_png_in_the", cli::BUILD_PUT_A_PNG_IN_THE),
+    ("cli.build.invalid_language", cli::BUILD_INVALID_LANGUAGE),
+    ("cli.build.use_the_language_code_like", cli::BUILD_USE_THE_LANGUAGE_CODE_LIKE),
+    ("cli.build.name_in_is_empty_or", cli::BUILD_NAME_IN_IS_EMPTY_OR),
+    ("cli.build.use_a_short_name_google", cli::BUILD_USE_A_SHORT_NAME_GOOGLE),
+    ("cli.build.min_sdk_is_outside_26", cli::BUILD_MIN_SDK_IS_OUTSIDE_26),
+    ("cli.build.use_26_android_8_or", cli::BUILD_USE_26_ANDROID_8_OR),
+    ("cli.build.target_sdk_is_outside_34", cli::BUILD_TARGET_SDK_IS_OUTSIDE_34),
+    ("cli.build.use_36_google_play_asks", cli::BUILD_USE_36_GOOGLE_PLAY_ASKS),
+    ("cli.build.no_architecture_in_abis", cli::BUILD_NO_ARCHITECTURE_IN_ABIS),
+    ("cli.build.use_at_least_arm64_v8a", cli::BUILD_USE_AT_LEAST_ARM64_V8A),
+    ("cli.build.repeated_architecture_in_abis", cli::BUILD_REPEATED_ARCHITECTURE_IN_ABIS),
+    ("cli.build.list_each_one_only_once", cli::BUILD_LIST_EACH_ONE_ONLY_ONCE),
+    ("cli.build.invalid_permission", cli::BUILD_INVALID_PERMISSION),
+    ("cli.build.use_the_short_name_like", cli::BUILD_USE_THE_SHORT_NAME_LIKE),
+    ("cli.build.invalid_feature", cli::BUILD_INVALID_FEATURE),
+    ("cli.build.use_the_android_name_like", cli::BUILD_USE_THE_ANDROID_NAME_LIKE),
+    ("cli.build.invalid_meta_data", cli::BUILD_INVALID_META_DATA),
+    ("cli.build.use_letters_digits_and_dots", cli::BUILD_USE_LETTERS_DIGITS_AND_DOTS),
+    ("cli.build.deep_link_with_invalid_scheme", cli::BUILD_DEEP_LINK_WITH_INVALID_SCHEME),
+    ("cli.build.use_https_or_your_own", cli::BUILD_USE_HTTPS_OR_YOUR_OWN),
+    ("cli.build.auto_verify_only_works_for", cli::BUILD_AUTO_VERIFY_ONLY_WORKS_FOR),
+    ("cli.build.use_scheme_https_and_a", cli::BUILD_USE_SCHEME_HTTPS_AND_A),
+    ("cli.build.invalid_library", cli::BUILD_INVALID_LIBRARY),
+    ("cli.build.use_group_name_version_like", cli::BUILD_USE_GROUP_NAME_VERSION_LIKE),
+    ("cli.build.invalid_min_ios", cli::BUILD_INVALID_MIN_IOS),
+    ("cli.build.use_15_0_or_higher", cli::BUILD_USE_15_0_OR_HIGHER),
+    ("cli.build.no_device_in_devices", cli::BUILD_NO_DEVICE_IN_DEVICES),
+    ("cli.build.use_iphone_ipad_or_both", cli::BUILD_USE_IPHONE_IPAD_OR_BOTH),
+    ("cli.build.unknown_permission_in_usage", cli::BUILD_UNKNOWN_PERMISSION_IN_USAGE),
+    ("cli.build.use_one_of_these", cli::BUILD_USE_ONE_OF_THESE),
+    ("cli.build.reason_for_is_too_short", cli::BUILD_REASON_FOR_IS_TOO_SHORT),
+    ("cli.build.tell_the_player_why_the", cli::BUILD_TELL_THE_PLAYER_WHY_THE),
+    ("cli.build.invalid_scheme", cli::BUILD_INVALID_SCHEME),
+    ("cli.build.use_lowercase_letters_digits_or", cli::BUILD_USE_LOWERCASE_LETTERS_DIGITS_OR),
+    ("cli.build.unknown_background_mode", cli::BUILD_UNKNOWN_BACKGROUND_MODE),
+    ("cli.build.info_plist_cannot_change", cli::BUILD_INFO_PLIST_CANNOT_CHANGE),
+    ("cli.build.this_key_comes_from_another", cli::BUILD_THIS_KEY_COMES_FROM_ANOTHER),
+    ("cli.build.invalid_key_in_info_plist", cli::BUILD_INVALID_KEY_IN_INFO_PLIST),
+    ("cli.build.use_the_info_plist_key", cli::BUILD_USE_THE_INFO_PLIST_KEY),
+    ("cli.build.is_null", cli::BUILD_IS_NULL),
+    ("cli.build.info_plist_has_no_null", cli::BUILD_INFO_PLIST_HAS_NO_NULL),
 ];
 
 

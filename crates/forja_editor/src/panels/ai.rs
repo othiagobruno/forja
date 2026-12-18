@@ -121,8 +121,8 @@ pub fn panel(ui: &mut egui::Ui, ed: &mut Ed) {
     if let Some(seq) = go {
         match history::undo_to(&root, seq, "editor") {
             Ok(n) => ed.say(Level::Info, preencher(plural(n, tx::DESFAZER_FEITO_UM, tx::DESFAZER_FEITO_VARIOS), &[("n", &n)])),
-            Err((0, e)) => ed.say(Level::Warn, preencher(tx::DESFAZER_FALHOU, &[("erro", &e)])),
-            Err((n, e)) => ed.say(Level::Warn, preencher(plural(n, tx::DESFAZER_PARCIAL_UM, tx::DESFAZER_PARCIAL_VARIOS), &[("n", &n), ("erro", &e)])),
+            Err((0, e)) => ed.say(Level::Warn, preencher(tx::DESFAZER_FALHOU, &[("erro", &crate::motor::cli(&e))])),
+            Err((n, e)) => ed.say(Level::Warn, preencher(plural(n, tx::DESFAZER_PARCIAL_UM, tx::DESFAZER_PARCIAL_VARIOS), &[("n", &n), ("erro", &crate::motor::cli(&e))])),
         }
         cache = None;
     }

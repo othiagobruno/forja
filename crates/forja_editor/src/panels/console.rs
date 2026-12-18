@@ -32,8 +32,8 @@ fn line(ui: &mut egui::Ui, l: Level, msg: &str, link: bool) -> egui::Response {
 
 /// "data/itens.json, linha 12: mensagem. Conserto: ..." (sem conserto, so a mensagem).
 pub fn data_line(i: &forja_core::data::Issue) -> String {
-    let fix = if i.fix.is_empty() { String::new() } else { format!(" {} {}", tp::CONSERTO.get(), i.fix) };
-    format!("{}: {}.{fix}", tp::ARQUIVO_LINHA.get().replace("{arquivo}", &i.file).replace("{linha}", &i.line.to_string()), i.message.trim_end_matches('.'))
+    let fix = if i.fix.is_empty() { String::new() } else { format!(" {} {}", tp::CONSERTO.get(), crate::motor::cli(&i.fix)) };
+    format!("{}: {}.{fix}", tp::ARQUIVO_LINHA.get().replace("{arquivo}", &i.file).replace("{linha}", &i.line.to_string()), crate::motor::cli(&i.message).trim_end_matches('.'))
 }
 
 pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
@@ -61,9 +61,12 @@ pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
         if ed.problems {
             if issues.is_empty() && dados.is_empty() { return empty_state(ui, ph::CHECK_CIRCLE, c::SUCCESS, tp::NENHUM.get(), tp::VAZIO_TEXTO.get()); }
             for i in issues {
-                let t = format!("{}{}. Conserto: {}", if i.object.is_empty() { String::new() } else { format!("{}: ", i.object) }, i.message, i.fix);
+                // The engine speaks English; the line uses the catalog by `code`, and the engine sentence goes in the tip.
+                let (m, fix) = crate::motor::problema(&i);
+                let t = format!("{}. {} {}", m.trim_end_matches('.'), tp::CONSERTO.get(), fix);
                 let link = super::code::error_link(&i.message);
                 let r = line(ui, if i.level == "error" { Level::Error } else { Level::Warn }, &t, link.is_some() || !i.object.is_empty());
+                let r = if t.contains(&i.message) { r } else { r.on_hover_text(format!("{}\n{}", i.message, i.fix)) };
                 if r.clicked() { if let Some(l) = link { open = Some(l); } else if !i.object.is_empty() { ed.selected = Some(i.object.clone()); } }
             }
             // Dados do jogo (data/*.json): arquivo e linha; o clique abre o arquivo nessa linha.

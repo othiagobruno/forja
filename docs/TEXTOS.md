@@ -735,6 +735,60 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `conserto.wheel_collider` | Remova o componente Colisão da roda. |
 | `conserto.desconhecido` | {conserto original} |
 
+### 14.3 More codes (Fernanda, 2026-12-18, when the engine switched to English)
+
+| Key | Text |
+|---|---|
+| `problema.audio_distance` | Em "{objeto}", o som some antes de começar a diminuir. |
+| `conserto.audio_distance` | Deixe a distância em que o som toca cheio menor que a distância em que ele some. |
+| `problema.audio_format` | O som de "{objeto}" não é .ogg nem .wav. |
+| `conserto.audio_format` | Converta o som para .ogg (música) ou .wav. |
+| `problema.audio_value` | Há um valor inválido no som de "{objeto}". |
+| `conserto.audio_value` | Use tom, queda e batidas por minuto maiores que zero, abafado de 0 a 1 e nada negativo. |
+| `problema.camera_view_value` | Há um valor inválido na Câmera na tela de "{objeto}". |
+| `conserto.camera_view_value` | Use tamanho maior que zero, quadros por segundo sem número negativo e resolução de 16 a 2048. |
+| `problema.crowd_templates` | A Multidão de "{objeto}" não tem moldes. |
+| `conserto.crowd_templates` | Escolha em Moldes os objetos a copiar, desligados na cena. |
+| `problema.crowd_value` | Há um valor inválido na Multidão de "{objeto}". |
+| `conserto.crowd_value` | Use Some depois de maior que Surge a partir, velocidade acima de zero (a mínima antes da máxima) e Quantidade até 2000. |
+| `problema.light_sun_only` | Hora do dia e Aponta para só valem na luz Sol ("{objeto}"). |
+| `conserto.light_sun_only` | Troque o tipo da luz para Sol ou limpe esses campos. |
+| `problema.part_and_model` | "{objeto}" é parte de um modelo e também tem Modelo 3D ou Forma 3D, que aparecem por cima. |
+| `conserto.part_and_model` | Remova o Modelo 3D ou a Forma 3D. |
+| `problema.part_no_model` | A Parte do modelo de "{objeto}" aponta para um objeto sem Modelo 3D. |
+| `conserto.part_no_model` | Escolha o objeto que tem o Modelo 3D. |
+| `problema.path_graph_empty` | A Rede caminhos de "{objeto}" precisa de pelo menos 2 pontos e 1 ligação. |
+| `conserto.path_graph_empty` | Adicione pontos e ligue dois deles em Ligações. |
+| `problema.path_graph_link` | Uma ligação da Rede caminhos de "{objeto}" usa um ponto que não existe. |
+| `conserto.path_graph_link` | Ligue dois pontos diferentes da lista Pontos. |
+| `problema.path_graph_loose` | Um ponto da Rede caminhos de "{objeto}" não está ligado a nenhum outro. |
+| `conserto.path_graph_loose` | Ligue o ponto em Ligações ou tire-o da lista. |
+| `problema.path_graph_value` | Há um valor inválido na Rede caminhos de "{objeto}". |
+| `conserto.path_graph_value` | Use curva e espaço sem número negativo e velocidade maior que zero. |
+| `problema.sprite_frames` | Uma animação da Imagem 2D de "{objeto}" usa quadros que a imagem não tem. |
+| `conserto.sprite_frames` | Corrija o primeiro e o último quadro da animação. |
+| `problema.sprite_value` | Há um valor inválido na Imagem 2D de "{objeto}". |
+| `conserto.sprite_value` | Use colunas, linhas, largura e altura maiores que zero, e quadros por segundo sem número negativo. |
+| `problema.style_color` | O estilo de "{objeto}" usa uma cor que o tema não tem. |
+| `conserto.style_color` | Adicione a cor no tema ou corrija o nome. |
+| `problema.style_file` | Um arquivo da pasta styles tem um erro. |
+| `conserto.style_file` | Corrija o arquivo na pasta styles. |
+| `problema.unknown_material` | "{objeto}" usa um material que não existe. |
+| `conserto.unknown_material` | Escolha um material na galeria. |
+| `problema.unknown_style` | "{objeto}" usa um estilo que não existe. |
+| `conserto.unknown_style` | Escolha um estilo da pasta styles ou da biblioteca. |
+| `problema.wheel_value` | Há um valor inválido na roda "{objeto}". |
+| `conserto.wheel_value` | Use raio, largura e mola maiores que zero, e aderência e amortecimento sem número negativo. |
+| `problema.lightmap_no_uv` | "{objeto}" não pode receber luz calculada e fica com luz em tempo real. |
+| `conserto.lightmap_no_uv` | Use caixa, plano ou esfera, ou exporte o modelo com o segundo UV. |
+| `problema.wrong_arity` | O script de "{objeto}" chama uma função com o número errado de valores. |
+| `conserto.wrong_arity` | Corrija a linha indicada. |
+| `problema.unknown_function` | O script de "{objeto}" chama uma função que não existe. |
+| `conserto.unknown_function` | Corrija o nome da função. |
+| `conserto.shader_error` | Abra o shader e corrija a linha indicada. |
+| `conserto.shader_param` | Use um parâmetro que o shader tem, com o tipo certo. |
+| `conserto.shader_no_mesh` | Adicione um Modelo 3D ou uma Forma 3D, ou tire o Shader do projeto. |
+
 ## 15. Console, Problems, toasts, errors and dialogs
 
 | Key | Text | Notes |
@@ -1539,3 +1593,318 @@ Already existed and still apply: brush (`pincel.*`), screen building (`jogo.mont
 - Context menu with the shortcut aligned by the `Menu` component, no manual spaces ("Duplicar   ⌘D").
 - Engine messages without accents only show through the translation in §14.
 - Brasa 2: section headers stay in normal case in the catalog ("Hierarquia", "Transformação"); the section component puts them in uppercase (with accents: "TRANSFORMAÇÃO"). No repeated title: the tab already says the name.
+
+## 24. Engine and CLI sentences (`cli.*`, Fernanda, 2026-12-18)
+
+The engine and the CLI write in English (data files, project settings, rename, files, history, build steps and
+signing). The editor shows them in Portuguese through these keys: **the English of each key is the exact sentence
+the engine writes**, with `{name}` where a value goes (file, number, name). Values named `erro`, `motivo`, `depois`
+or `tipo` are sentences too and get translated as well. A sentence that is not here shows as the engine wrote it.
+When the engine changes a sentence, change the English here too (test `motor::tests` in `forja_editor`).
+
+| Key | Text |
+|---|---|
+| `cli.dados.tipo_texto` | texto |
+| `cli.dados.tipo_numero` | número |
+| `cli.dados.tipo_inteiro` | número inteiro |
+| `cli.dados.tipo_sim_nao` | true ou false |
+| `cli.dados.tipo_lista` | lista |
+| `cli.dados.tipo_objeto` | objeto |
+| `cli.dados.json` | JSON inválido: {erro} |
+| `cli.dados.json_conserto` | Confira vírgulas, aspas e chaves perto desta linha |
+| `cli.dados.regra` | regra inválida: {erro} |
+| `cli.dados.nome` | nome '{n}' inválido |
+| `cli.dados.nome_conserto` | Use letras, números, _ ou - no nome do arquivo |
+| `cli.dados.regra_sem_arquivo` | regra para '{nome}', mas data/{nome}.json não existe |
+| `cli.dados.regra_sem_arquivo_conserto` | Crie o arquivo ou apague a regra |
+| `cli.dados.quis_dizer` | Você quis dizer '{c}'? |
+| `cli.dados.quis_dizer_aspas` | Você quis dizer "{c}"? |
+| `cli.dados.ref_sem_arquivo` | '{nome}.{campo}' aponta para '{r}', mas data/{r}.json não existe |
+| `cli.dados.ref_sem_arquivo_conserto` | Crie o arquivo ou corrija o ref |
+| `cli.dados.min_max` | '{nome}.{campo}': min ({a}) maior que max ({b}) |
+| `cli.dados.min_max_conserto` | Troque os dois de lugar |
+| `cli.dados.nao_tabela` | não é uma tabela |
+| `cli.dados.nao_tabela_conserto` | Use uma lista de objetos, cada um com o campo '{campo}', ou um objeto em que cada chave é o id de um item |
+| `cli.dados.id_repetido` | id '{id}' repetido (a primeira vez na linha {linha}) |
+| `cli.dados.id_repetido_conserto` | Cada item precisa de um id diferente |
+| `cli.dados.item_nao_objeto` | item {i} não é um objeto |
+| `cli.dados.item_nao_objeto_conserto` | Cada item da lista é um objeto entre { } |
+| `cli.dados.item_sem_id` | item {i} sem '{campo}' |
+| `cli.dados.item_sem_id_conserto` | Dê um id em texto a cada item, no campo '{campo}' |
+| `cli.dados.falta` | {item}: falta '{campo}' |
+| `cli.dados.falta_conserto` | Todo item precisa de '{campo}' |
+| `cli.dados.tipo_errado` | {item}: '{campo}' precisa ser {tipo}, está {v} |
+| `cli.dados.tipo_errado_conserto` | Troque por um valor do tipo {tipo} |
+| `cli.dados.abaixo` | {item}: '{campo}' = {n}, abaixo do mínimo {m} |
+| `cli.dados.abaixo_conserto` | Use {m} ou mais |
+| `cli.dados.acima` | {item}: '{campo}' = {n}, acima do máximo {m} |
+| `cli.dados.acima_conserto` | Use {m} ou menos |
+| `cli.dados.nao_aceito` | {item}: '{campo}' = {v} não é um dos valores aceitos |
+| `cli.dados.nao_aceito_conserto` | Use um de: {lista} |
+| `cli.dados.ref_nao_texto` | {item}: '{campo}' precisa ser um id de {r} (texto), está {x} |
+| `cli.dados.ref_nao_texto_conserto` | Use o id em texto |
+| `cli.dados.ref_ruim` | {item}: '{campo}' aponta para '{t}', que não existe em data/{r}.json |
+| `cli.dados.ref_ruim_conserto` | Use um id de data/{r}.json |
+| `cli.dados.mais` | mais {n} problemas neste arquivo |
+| `cli.dados.mais_conserto` | Corrija os de cima e confira de novo |
+| `cli.projeto.id_dois_trechos` | precisa de pelo menos dois trechos separados por ponto |
+| `cli.projeto.id_longo` | longo demais (no máximo 150 letras) |
+| `cli.projeto.id_trecho_vazio` | tem um trecho vazio (dois pontos seguidos ou ponto na ponta) |
+| `cli.projeto.id_comeco` | o trecho '{p}' precisa começar com letra minúscula |
+| `cli.projeto.id_letra` | o trecho '{p}' tem '{c}'; use só letras minúsculas e números |
+| `cli.projeto.id_reservada` | '{p}' é palavra reservada e o Android não aceita |
+| `cli.projeto.nome_vazio` | o nome está vazio |
+| `cli.projeto.nome_vazio_conserto` | Dê um nome ao jogo, como 'Meu Jogo' |
+| `cli.projeto.nome_longo` | nome longo demais (mais de 50 letras) |
+| `cli.projeto.nome_longo_conserto` | Use um nome curto: embaixo do ícone cabem cerca de 12 letras |
+| `cli.projeto.id_invalido` | id do pacote '{id}' inválido: {motivo} |
+| `cli.projeto.id_invalido_conserto` | Use o formato com.estudio.jogo: letras minúsculas, números e pontos, sem palavras reservadas como new ou class |
+| `cli.projeto.versao` | versão '{v}' inválida |
+| `cli.projeto.versao_conserto` | Use números separados por ponto, como 1.0 ou 1.2.3 (até 2099.999.999) |
+| `cli.projeto.cena_inicial` | a cena inicial '{cena}' não existe |
+| `cli.projeto.cena_inicial_conserto` | Escolha uma das cenas da pasta scenes |
+| `cli.projeto.idioma` | idioma base '{codigo}' inválido |
+| `cli.projeto.idioma_conserto` | Use o código do idioma, como pt, en ou es |
+| `cli.projeto.idioma_sem_arquivo` | o idioma base '{codigo}' não tem idiomas/{arquivo}.json |
+| `cli.projeto.idioma_sem_arquivo_conserto` | Crie esse arquivo ou escolha um idioma que exista na pasta idiomas |
+| `cli.projeto.icone_sumiu` | ícone '{icone}' não encontrado dentro do projeto |
+| `cli.projeto.icone_sumiu_conserto` | Coloque um PNG na pasta images e escolha ele de novo |
+| `cli.projeto.icone_png` | '{icone}' não é um PNG |
+| `cli.projeto.icone_png_conserto` | Exporte o ícone como PNG |
+| `cli.projeto.icone_quadrado` | ícone {w}x{h} não é quadrado |
+| `cli.projeto.icone_quadrado_conserto` | Use uma imagem quadrada, de preferência 1024x1024 |
+| `cli.projeto.icone_pequeno` | ícone pequeno demais ({w}x{h}) |
+| `cli.projeto.icone_pequeno_conserto` | Use pelo menos 512x512; o ideal é 1024x1024 |
+| `cli.renomear.vazio` | O nome não pode ficar vazio. |
+| `cli.renomear.caractere` | O nome não pode ter o caractere {c}. |
+| `cli.renomear.sumiu` | O objeto "{nome}" não existe. |
+| `cli.renomear.repetido` | Já existe um objeto chamado "{nome}". Escolha outro nome. |
+| `cli.historico.abrir` | não consegui abrir {arquivo}: {erro} |
+| `cli.historico.mudanca_sumiu` | a mudança {n} não está no histórico |
+| `cli.historico.mudou_depois` | mudou depois desta mudança; desfaça primeiro as mais novas |
+| `cli.historico.cena` | a cena '{cena}' {depois} |
+| `cli.historico.script` | o script '{arquivo}' {depois} |
+| `cli.historico.nao_gravou` | o histórico não gravou a volta |
+| `cli.historico.ja_desfeita` | a mudança {n} não está no histórico ou já foi desfeita |
+| `cli.arquivos.nome` | nome inválido '{nome}': use letras, números, _ ou - |
+| `cli.arquivos.ja_existe` | já existe {arquivo} |
+| `cli.arquivos.cena_existe` | a cena '{nome}' já existe |
+| `cli.arquivos.nao_arquivo` | '{arquivo}' não é um arquivo |
+| `cli.arquivos.so_pastas` | só arquivos dentro das pastas do projeto |
+| `cli.arquivos.nao_existe` | '{arquivo}' não existe |
+| `cli.arquivos.pasta_do_projeto` | a pasta {arquivo} faz parte do projeto |
+| `cli.arquivos.cena_inicial` | '{cena}' é a cena inicial; escolha outra cena inicial antes |
+| `cli.arquivos.mover` | não consegui mover {arquivo}: {erro} |
+| `cli.arquivos.fora_lixeira` | não está na lixeira |
+| `cli.arquivos.lixeira_invalida` | caminho da lixeira inválido |
+| `cli.arquivos.outro_existe` | já existe outro {arquivo} |
+| `cli.ops.caminho` | caminho inválido: '{arquivo}'. Use um caminho relativo dentro do projeto |
+| `cli.ops.ler` | não consegui ler {arquivo}: {erro} |
+| `cli.ops.gravar` | não consegui gravar {arquivo}: {erro} |
+| `cli.ops.sem_id` | item {i}: falta o campo "id" |
+| `cli.ops.objeto` | objeto '{id}': {erro} |
+| `cli.ops.objeto_sumiu` | objeto '{id}' não existe |
+| `cli.ops.projeto_existe` | já existe um projeto em {pasta} |
+| `cli.idiomas.texto` | "{chave}" precisa ser texto, veio {v} |
+| `cli.idiomas.codigo` | código de idioma inválido: '{codigo}'. Use como pt, en, es ou pt-br |
+| `cli.idiomas.chave_vazia` | chave vazia |
+| `cli.tempo_real.porta` | tempo real: não consegui abrir a porta local: {erro} |
+| `cli.tempo_real.endereco` | endereço vazio |
+| `cli.tempo_real.outro` | não é o editor da Forja: {erro} |
+| `cli.build.could_not_run` | {what}: não deu para rodar ({erro}) |
+| `cli.build.failed` | {what} falhou: {a} |
+| `cli.build.the_store_package_does_not` | O pacote da loja não abre no modo de teste. Use o alvo android. |
+| `cli.build.open_the_project_in_the` | Abra o projeto no editor (ou rode `forja live`) para o celular receber as mudanças ao vivo. |
+| `cli.build.warning` | aviso: {motivo} |
+| `cli.build.opening_the_game_on_the` | Abrindo o jogo no celular |
+| `cli.build.change_something_in_the_editor` | Mude algo no editor: a cena e os scripts mudam no celular na hora. |
+| `cli.build.preparing_the_test_app_only` | Preparando o app de teste (só na primeira vez ou quando o motor muda) |
+| `cli.build.the_test_app_was_not` | o app de teste não gerou: {motivo} |
+| `cli.build.the_build_finished_without_an` | o build terminou sem APK. Abra o registro do build para ver o motivo |
+| `cli.build.looking_for_the_android_emulator` | Procurando o emulador Android |
+| `cli.build.installing_the_test_app_on` | Instalando o app de teste no emulador |
+| `cli.build.install_the_test_app` | instalar o app de teste |
+| `cli.build.connecting_the_app_to_the` | Ligando o app ao editor |
+| `cli.build.connect_the_app_to_the` | ligar o app ao editor |
+| `cli.build.open_the_game` | abrir o jogo |
+| `cli.build.opening_the_game_on_the_2` | Abrindo o jogo no emulador |
+| `cli.build.change_something_in_the_editor_2` | Mude algo no editor: cena, scripts, imagens e sons chegam ao emulador na hora. |
+| `cli.build.the_test_app_is_not` | O app de teste não está instalado. Clique em Ver no celular. |
+| `cli.build.no_android_emulator_is_running` | Nenhum emulador Android ligado e o emulador do SDK não foi encontrado. Rode: forja doctor android |
+| `cli.build.no_emulator_has_been_created` | Nenhum emulador criado. No Android Studio: Device Manager > Create Virtual Device. |
+| `cli.build.starting_the_emulator_it_can` | Ligando o emulador {avd} (pode levar um minuto) |
+| `cli.build.start_the_emulator` | ligar o emulador: {erro} |
+| `cli.build.waiting_for_the_emulator_to` | Esperando o emulador {avd} terminar de ligar |
+| `cli.build.the_emulator_did_not_finish` | O emulador {avd} não terminou de iniciar em 4 minutos. Feche-o e clique em Ver no celular de novo. |
+| `cli.build.no_iphone_simulator_is_installed` | Nenhum simulador de iPhone instalado. No Xcode: Settings > Components. |
+| `cli.build.starting_the_simulator` | Ligando o simulador {name} |
+| `cli.build.start_the_simulator` | ligar o simulador |
+| `cli.build.looking_for_the_iphone_simulator` | Procurando o simulador de iPhone |
+| `cli.build.installing_on_the_simulator` | Instalando no simulador |
+| `cli.build.install_the_app` | instalar o app |
+| `cli.build.to_see_the_iphone_on` | Para ver o iPhone na tela, instale o Simulator no Xcode (Settings > Components). O jogo já está rodando no simulador, sem janela. |
+| `cli.build.an_editor_or_forja_live` | Já tem um editor (ou forja live) aberto neste projeto, na porta {port}. Feche-o ou use esse. |
+| `cli.build.leave_this_open_in_another` | Deixe aberto. Em outra janela: forja device android (ou ios_simulator). |
+| `cli.build.phone` | [celular] {text} |
+| `cli.build.failed_2` | {cmd} falhou |
+| `cli.build.installed` | {t} instalado |
+| `cli.build.not_installed` | {t} não instalado |
+| `cli.build.rust_target` | Alvo do Rust |
+| `cli.build.in_the_engine_folder_rustup` | Na pasta da engine: rustup target add {t} |
+| `cli.build.nothing_in` | nada em {a} |
+| `cli.build.install_android_studio_and_the` | Instale o Android Studio e o Android SDK pelo SDK Manager, ou defina ANDROID_HOME |
+| `cli.build.android_platform` | Plataforma Android |
+| `cli.build.not_installed_gradle_tries_to` | não instalada; o Gradle tenta baixar sozinho |
+| `cli.build.no_ndk_found` | nenhum NDK encontrado |
+| `cli.build.java_needs_17_or_newer` | Java {motivo}; precisa do 17 ou mais novo |
+| `cli.build.java_not_found_in` | Java não encontrado em {a} |
+| `cli.build.install_android_studio_it_comes` | Instale o Android Studio (já traz o Java) ou defina JAVA_HOME com um JDK 17+ |
+| `cli.build.adb_install_on_a_device` | adb (instalar no aparelho) |
+| `cli.build.android_emulator` | Emulador Android |
+| `cli.build.virtual_device` | aparelho virtual: {l} |
+| `cli.build.no_virtual_device` | nenhum aparelho virtual |
+| `cli.build.android_studio_device_manager_create` | Android Studio > Device Manager > criar um aparelho virtual |
+| `cli.build.the_ios_app_can_only` | o app de iOS só pode ser gerado num Mac |
+| `cli.build.use_a_mac_with_xcode` | Use um Mac com Xcode |
+| `cli.build.only_the_command_line_tools` | só as Command Line Tools ({p}) |
+| `cli.build.install_xcode_from_the_app` | Instale o Xcode pela App Store e rode: sudo xcode-select -s /Applications/Xcode.app |
+| `cli.build.ios_simulator_sdk` | SDK do simulador iOS |
+| `cli.build.open_xcode_settings_components_and` | Abra o Xcode > Settings > Components e instale a plataforma iOS |
+| `cli.build.simulator_open` | Simulador aberto |
+| `cli.build.simulator_s_running` | {booted} simulador(es) ligado(s) |
+| `cli.build.open_the_simulator_app_xcode` | Abra o app Simulator (Xcode > Open Developer Tool > Simulator) |
+| `cli.build.install_rust_https_rustup_rs` | Instale o Rust (https://rustup.rs) e, na pasta da engine, rode: rustup show |
+| `cli.build.extra_pack_mb_files_copied` | pacote extra '{a}' ({b}): {c} MB, {d} arquivos copiados, {f} iguais |
+| `cli.build.extra_packs_mb_in_total` | Pacotes extras: {a}, {b} MB no total |
+| `cli.build.checking_scenes_and_scripts` | Conferindo cenas e scripts |
+| `cli.build.nothing_changed_since_the_last` | nada mudou desde o último build: o mesmo arquivo, sem compilar nem montar de novo |
+| `cli.build.fast_path_did_not_work` | caminho rápido não deu ({erro}); montando com o Gradle |
+| `cli.build.building_with_gradle` | montando com o Gradle: {motivo} |
+| `cli.build.checking_the_tools_on_this` | Conferindo as ferramentas do computador |
+| `cli.build.compiling_the_game_for_ios` | Compilando o jogo para iOS (a primeira vez leva alguns minutos) |
+| `cli.build.compile_for_ios` | compilar para iOS |
+| `cli.build.packaging_the_app_with_the` | Montando o app com os arquivos do jogo |
+| `cli.build.game_files_copied_unchanged_deleted` | arquivos do jogo: {a} copiados, {b} iguais, {c} apagados |
+| `cli.build.signing_for_the_simulator` | Assinando para o simulador |
+| `cli.build.sign_for_the_simulator` | assinar para o simulador |
+| `cli.build.preparing_the_android_project_with` | Preparando o projeto Android com os arquivos do jogo |
+| `cli.build.native_android_files_placed_over` | native/android: {a} arquivos por cima do que o Forja gerou |
+| `cli.build.rust_target_for` | Alvo do Rust para {a} |
+| `cli.build.not_installed_2` | não instalado |
+| `cli.build.building_an_unsigned_aab_for` | Montando o AAB sem assinatura, só para prova local (Gradle) |
+| `cli.build.building_the_signed_aab_for` | Montando o AAB assinado para a Play (Gradle) |
+| `cli.build.building_the_apk_gradle` | Montando o APK (Gradle) |
+| `cli.build.build_the_aab` | montar o AAB |
+| `cli.build.build_the_apk` | montar o APK |
+| `cli.build.gradle_finished_without_making_the` | o Gradle terminou sem gerar o AAB |
+| `cli.build.unsigned_aab_only_for_local` | AAB sem assinatura: só para prova local com o bundletool; a Play não aceita. |
+| `cli.build.gradle_finished_without_making_the_2` | o Gradle terminou sem gerar o APK |
+| `cli.build.upload_the_aab_in_the` | Envie o .aab na Play Console (teste interno). O Forja não publica sozinho. |
+| `cli.build.android_ndk_not_found_run` | NDK do Android não encontrado. Rode: forja doctor android |
+| `cli.build.compiling_the_game_for_android` | Compilando o jogo para Android (a primeira vez leva alguns minutos) |
+| `cli.build.compile_for_android` | compilar para Android |
+| `cli.build.updating_the_game_files` | Atualizando os arquivos do jogo |
+| `cli.build.replacing_what_changed_inside_the` | Trocando o que mudou dentro do APK e assinando |
+| `cli.build.no_gradle_game_files_replaced` | sem Gradle: {a} arquivos do jogo trocados{b} |
+| `cli.build.warning_could_not_make_the` | aviso: não deu para gerar o ícone {px}x{px} de {a} ({erro}); o app fica com o ícone padrão |
+| `cli.build.build_failed` | montar falhou |
+| `cli.build.forja_signing_keystore_path_outside` | forja signing --keystore /caminho/fora/do/projeto/upload.jks --alias upload (para {bundle}) |
+| `cli.build.does_not_exist` | {a} não existe |
+| `cli.build.no_upload_key_saved` | nenhuma chave de envio registrada |
+| `cli.build.android_upload_key` | Chave de envio do Android |
+| `cli.build.save_the_key_it_stays` | Registre a chave (fica fora do projeto): {set}. No CI: FORJA_ANDROID_KEYSTORE com o caminho da chave decodificada |
+| `cli.build.key_name_alias` | Nome (alias) da chave |
+| `cli.build.not_set` | não informado |
+| `cli.build.set_the_alias_on_ci` | Informe o alias: {set}. No CI: FORJA_ANDROID_KEY_ALIAS |
+| `cli.build.key_password` | Senha da chave |
+| `cli.build.not_found_in_the_macos` | não achada no Chaves do macOS nem em FORJA_ANDROID_STORE_PASSWORD |
+| `cli.build.save_the_password_in_project` | Guarde a senha em Configurações do projeto > Assinatura, ou no Terminal (ele pergunta, nada fica no histórico): security add-generic-password -s {keychain_android} -a {bundle} -w |
+| `cli.build.saving_the_password_only_works` | guardar a senha só funciona no macOS. No Linux e no CI, use a variável FORJA_ANDROID_STORE_PASSWORD |
+| `cli.build.the_password_is_empty_type` | A senha está vazia. Digite a senha da chave |
+| `cli.build.the_password_has_a_line` | A senha tem quebra de linha. Digite tudo numa linha só |
+| `cli.build.the_macos_keychain_did_not` | o Chaves do macOS não guardou a senha ({a}) |
+| `cli.build.no_details` | sem detalhe |
+| `cli.build.the_macos_keychain_did_not_2` | o Chaves do macOS não guardou a senha |
+| `cli.build.apple_team_id` | Team ID da Apple |
+| `cli.build.copy_it_from_developer_apple` | Copie em developer.apple.com > Membership (10 letras e números) |
+| `cli.build.does_not_look_like_a` | {t} não parece um Team ID |
+| `cli.build.it_has_10_capital_letters` | São 10 letras maiúsculas e números, como A1B2C3D4E5 |
+| `cli.build.api_key_p8` | Chave da API (.p8) |
+| `cli.build.download_the_key_in_app` | Baixe a chave em App Store Connect > Usuários e acesso > Integrações e guarde fora do projeto |
+| `cli.build.check_the_path_of_the` | Confira o caminho do arquivo AuthKey_XXXX.p8 |
+| `cli.build.is_inside_the_project` | está dentro do projeto |
+| `cli.build.move_the_p8_outside_the` | Mova o .p8 para fora do projeto (iria para o repositório) |
+| `cli.build.copy_it_from_app_store` | Copie em App Store Connect > Usuários e acesso > Integrações (um UUID) |
+| `cli.build.does_not_look_like_an` | {t} não parece um Issuer ID |
+| `cli.build.it_is_a_uuid_like` | É um UUID, como 57246542-96fe-1a63-e053-0824d011072a |
+| `cli.build.it_shows_next_to_the` | Aparece ao lado da chave em Integrações (10 letras e números) |
+| `cli.build.does_not_look_like_a_2` | {t} não parece um Key ID |
+| `cli.build.it_has_10_capital_letters_2` | São 10 letras maiúsculas e números |
+| `cli.build.cannot_be_inside_the_project` | {what} não pode ficar dentro do projeto (iria para o repositório). Guarde fora, como em ~/chaves/ |
+| `cli.build.the_upload_key` | a chave de envio |
+| `cli.build.the_apple_api_key` | a chave da API da Apple |
+| `cli.build.pack_has_google_play_accepts` | pacote '{a}' tem {b}; a Play aceita até {c} por pacote: divida as pastas em dois pacotes |
+| `cli.build.the_base_app_has_google` | o app base fica com {a}; a Play aceita até {b}: mande mais pastas para pacotes |
+| `cli.build.the_base_app_and_install` | app base e pacotes de instalação somam {a}; a Play aceita até {b}: passe pacotes para fast_follow ou on_demand |
+| `cli.build.fast_follow_and_on_demand` | pacotes fast_follow e on_demand somam {a}; a Play aceita até {b}: tire pastas dos pacotes |
+| `cli.build.extra_packs_google_play_accepts` | {a} pacotes extras; a Play aceita até {play_packs} |
+| `cli.build.merge_folders_into_fewer_packs` | Junte pastas em menos pacotes |
+| `cli.build.pack_has_an_invalid_name` | pacote '{a}' com nome inválido |
+| `cli.build.use_lowercase_letters_digits_and` | Use letras minúsculas, números e _, começando por letra, como cenario_2 (não app nem base) |
+| `cli.build.pack_is_repeated` | pacote '{a}' repetido |
+| `cli.build.give_each_pack_a_different` | Dê um nome diferente a cada pacote |
+| `cli.build.pack_has_no_folders` | pacote '{a}' sem pastas |
+| `cli.build.list_the_game_folders_that` | Liste as pastas do jogo que vão nele, como models/cidade |
+| `cli.build.pack_folder_cannot_go_in` | pacote '{a}': pasta '{f}' não pode ir num pacote |
+| `cli.build.use_a_game_file_folder` | Use uma pasta de arquivos do jogo, como models/cidade, images/fase2 ou sounds/musicas (cenas e scripts ficam no app base) |
+| `cli.build.pack_folder_does_not_exist` | pacote '{a}': a pasta '{f}' não existe |
+| `cli.build.create_the_folder_or_remove` | Crie a pasta ou tire ela da lista |
+| `cli.build.folder_is_in_two_packs` | pasta '{f}' em dois pacotes |
+| `cli.build.put_each_folder_in_only` | Cada pasta vai num pacote só |
+| `cli.build.not_found_inside_the_project` | '{rel}' não encontrado dentro do projeto |
+| `cli.build.is_not_a_png` | '{rel}' não é um PNG |
+| `cli.build.invalid_color` | cor '{a}' inválida |
+| `cli.build.use_rrggbb_like_101113` | Use #rrggbb, como #101113 |
+| `cli.build.splash_image` | imagem da abertura: {motivo} |
+| `cli.build.put_a_png_in_the` | Coloque um PNG na pasta images e use o caminho dele, como images/logo.png |
+| `cli.build.invalid_language` | idioma '{lang}' inválido |
+| `cli.build.use_the_language_code_like` | Use o código do idioma, como en, es ou pt-BR |
+| `cli.build.name_in_is_empty_or` | nome em '{lang}' vazio ou com mais de 50 letras |
+| `cli.build.use_a_short_name_google` | Use um nome curto; a Play aceita até 30 letras no título |
+| `cli.build.min_sdk_is_outside_26` | min_sdk {a} fora de 26 a {b} |
+| `cli.build.use_26_android_8_or` | Use 26 (Android 8) ou mais, até o target_sdk |
+| `cli.build.target_sdk_is_outside_34` | target_sdk {a} fora de 34 a 36 |
+| `cli.build.use_36_google_play_asks` | Use 36: a Play pede uma API recente |
+| `cli.build.no_architecture_in_abis` | nenhuma arquitetura em abis |
+| `cli.build.use_at_least_arm64_v8a` | Use pelo menos arm64_v8a |
+| `cli.build.repeated_architecture_in_abis` | arquitetura repetida em abis |
+| `cli.build.list_each_one_only_once` | Liste cada uma uma vez só |
+| `cli.build.invalid_permission` | permissão '{p}' inválida |
+| `cli.build.use_the_short_name_like` | Use o nome curto, como VIBRATE, ou o completo, como com.google.android.gms.permission.AD_ID |
+| `cli.build.invalid_feature` | recurso '{a}' inválido |
+| `cli.build.use_the_android_name_like` | Use o nome do Android, como android.hardware.camera |
+| `cli.build.invalid_meta_data` | meta_data '{k}' inválido |
+| `cli.build.use_letters_digits_and_dots` | Use letras, números, _ e pontos, como com.google.android.gms.ads.APPLICATION_ID |
+| `cli.build.deep_link_with_invalid_scheme` | deep link com esquema '{a}' inválido |
+| `cli.build.use_https_or_your_own` | Use https ou um esquema próprio em minúsculas, como meujogo |
+| `cli.build.auto_verify_only_works_for` | auto_verify só vale para https com host |
+| `cli.build.use_scheme_https_and_a` | Use scheme https e host, como meujogo.com |
+| `cli.build.invalid_library` | biblioteca '{d}' inválida |
+| `cli.build.use_group_name_version_like` | Use grupo:nome:versão, como com.google.android.play:review:2.0.2 |
+| `cli.build.invalid_min_ios` | min_ios '{a}' inválido |
+| `cli.build.use_15_0_or_higher` | Use 15.0 ou mais, como 16.0 |
+| `cli.build.no_device_in_devices` | nenhum aparelho em devices |
+| `cli.build.use_iphone_ipad_or_both` | Use iphone, ipad ou os dois |
+| `cli.build.unknown_permission_in_usage` | permissão '{k}' desconhecida em usage |
+| `cli.build.use_one_of_these` | Use uma destas: {a} |
+| `cli.build.reason_for_is_too_short` | motivo de '{k}' curto demais |
+| `cli.build.tell_the_player_why_the` | Explique para a pessoa por que o jogo precisa disso; a Apple recusa motivo vago |
+| `cli.build.invalid_scheme` | esquema '{s}' inválido |
+| `cli.build.use_lowercase_letters_digits_or` | Use letras minúsculas, números, +, . ou -, como meujogo |
+| `cli.build.unknown_background_mode` | modo em segundo plano '{motivo}' desconhecido |
+| `cli.build.info_plist_cannot_change` | info_plist não pode trocar '{k}' |
+| `cli.build.this_key_comes_from_another` | Essa chave sai de outro campo do forja.json (nome, versão, ícone, usage, url_schemes...) |
+| `cli.build.invalid_key_in_info_plist` | chave '{k}' inválida em info_plist |
+| `cli.build.use_the_info_plist_key` | Use o nome da chave do Info.plist, como GADApplicationIdentifier |
+| `cli.build.is_null` | '{k}' tem null |
+| `cli.build.info_plist_has_no_null` | O Info.plist não tem null; tire o campo ou use texto, número, true/false, lista ou objeto |

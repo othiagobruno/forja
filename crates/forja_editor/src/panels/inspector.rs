@@ -560,7 +560,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
             // Mesmo campo, sentido diferente: "collide" da junta (batem entre si) e da camera (nao atravessa).
             let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig", "collide") => label("collide_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), _ => named(name, kind(s)) };
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
-            self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{help}") });
+            self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{}", crate::motor::dica(help)) });
             let on = v.get(name).is_some_and(|x| !x.is_null());
             if name == "map" { map_size(ui, v); return; }
             if name == "animation" { changed |= clips(ui, v, owner, f); return; }
@@ -732,7 +732,7 @@ fn number(ui: &mut Ui, x: &mut Value, speed: f64, int: bool, w: f32, unit: Optio
 /// "0 = parada, 1 = apaga"). Assim um campo novo na engine ja chega com a unidade certa.
 fn measure(name: &str, help: &str) -> (Option<&'static str>, bool) {
     let h = help.to_lowercase();
-    // Portuguese and English: the descriptions moved to English on 2026-12-18.
+    // Portuguese and English: the descriptions moved to English on 2026-12-18 (`unidades_do_esquema` checks both).
     let has = |a: &[&str]| a.iter().any(|w| h.contains(w));
     let unit = if has(&["metros por segundo", "meters per second"]) { Some("m/s") }
         else if has(&["segundo", "second"]) && !has(&["por segundo", "per second"]) { Some("s") }
@@ -1097,6 +1097,29 @@ mod tests {
             });
             crate::ds::foto::gravar(&img, &dir.join(format!("inspetor-{nome}.png")));
         }
+    }
+    /// Unit of every field in the schema, taken while the descriptions were still in Portuguese (2026-12-18): the
+    /// move to English cannot drop an "s", "m" or "°". A field that gains or changes a unit on purpose: run with
+    /// FORJA_UNIDADES=1 to rewrite `unidades_esquema.txt` and review the diff.
+    #[test]
+    fn unidades_do_esquema() {
+        let mut got = vec![];
+        for (nome, s) in [("components", &*SCHEMA), ("settings", &*SETTINGS)] {
+            let defs = s["$defs"].as_object().into_iter().flatten().map(|(k, v)| (k.as_str(), v));
+            for (def, d) in defs.chain([(nome, s)]) {
+                for (name, p) in d["properties"].as_object().into_iter().flatten() {
+                    let Some(h) = p["description"].as_str() else { continue };
+                    let (u, r) = measure(name, h);
+                    if u.is_some() || r { got.push(format!("{def}.{name} {}", u.unwrap_or("0-1"))); }
+                }
+            }
+        }
+        got.sort();
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/src/panels/unidades_esquema.txt");
+        if std::env::var_os("FORJA_UNIDADES").is_some() { std::fs::write(file, got.join("\n") + "\n").unwrap(); }
+        let want: Vec<&str> = include_str!("unidades_esquema.txt").lines().collect();
+        assert!(got.len() > 30, "{got:?}");
+        assert_eq!(got, want, "a unidade de algum campo mudou: confira a descricao no forja_core");
     }
     #[test]
     fn unidade_e_faixa_vem_da_descricao() {
