@@ -13,7 +13,17 @@ pub mod dev;
 pub fn app(project: Option<String>) -> App {
     let mobile = cfg!(any(target_os = "ios", target_os = "android"));
     let mut assets = AssetPlugin::default();
+    // Jogo exportado (app do Mac, pasta do Windows ou do Linux): roda sem projeto ao lado, como no celular. Na Web
+    // quem segura os quadros e o navegador (e o sleep travaria a pagina).
+    let exported = project.is_none() && !mobile && !cfg!(target_arch = "wasm32");
+    let project = project.or_else(bundled);
+    #[cfg(not(target_arch = "wasm32"))]
     let root = project.as_ref().map(|p| forja_runtime::SoundRoot(bevy::asset::io::file::FileAssetReader::get_base_path().join(p)));
+    let (title, landscape, id) = desktop_window(project.as_deref());
+    if exported && let Some(dir) = save_dir(&id) && std::env::var_os("FORJA_SAVE_DIR").is_none() {
+        // SAFETY: antes do App::new, quando o programa ainda nao abriu nenhuma outra thread.
+        unsafe { std::env::set_var("FORJA_SAVE_DIR", dir) };
+    }
     if let Some(p) = project { assets.file_path = p; }
     let mut app = App::new();
     // Modo de teste: baixa o projeto do editor antes de abrir e le os arquivos dessa copia.
@@ -33,20 +43,25 @@ pub fn app(project: Option<String>) -> App {
     let log = bevy::log::LogPlugin::default();
     app.add_plugins(DefaultPlugins.set(assets).set(log).set(WindowPlugin {
         primary_window: Some(Window {
-            title: "Forja".into(),
-            resolution: (390, 844).into(),
+            title,
+            resolution: if landscape { (844, 390).into() } else { (390, 844).into() },
             resizable: !mobile,
             mode: if mobile { WindowMode::BorderlessFullscreen(MonitorSelection::Primary) } else { WindowMode::Windowed },
             prefers_home_indicator_hidden: true,
             prefers_status_bar_hidden: true,
             preferred_screen_edges_deferring_system_gestures: ScreenEdge::Bottom,
+            // Web: desenha no <canvas id="forja"> da pagina (native::web_index) e ocupa a janela toda.
+            canvas: cfg!(target_arch = "wasm32").then(|| "#forja".into()),
+            fit_canvas_to_parent: cfg!(target_arch = "wasm32"),
             ..default()
         }),
         ..default()
     })).insert_resource(winit(mobile)).add_plugins(ForjaPlugin).add_systems(Update, pause_audio);
+    #[cfg(not(target_arch = "wasm32"))]
     if let Some(r) = root { app.insert_resource(r); }
-    // Celular: no maximo 60 quadros/s, mesmo em tela de 120 Hz (bateria e calor; docs/LIGHTWEIGHT.md).
-    if mobile { app.insert_resource(Pace(Instant::now())).add_systems(Last, cap_fps); }
+    // Celular e jogo exportado: no maximo 60 quadros/s, mesmo em tela de 120 Hz (bateria e calor; docs/LIGHTWEIGHT.md).
+    // Mac de 120 Hz, test_scenes/vehicle exportado: de ~150% para ~55% de CPU.
+    if mobile || exported { app.insert_resource(Pace(Instant::now())).add_systems(Last, cap_fps); }
     #[cfg(target_os = "ios")]
     { ios::register(); app.add_plugins(ios::plugin); }
     #[cfg(target_os = "android")]
@@ -54,6 +69,43 @@ pub fn app(project: Option<String>) -> App {
     #[cfg(feature = "dev")]
     if let Some(s) = dev { dev::plugin(&mut app, s); }
     app
+}
+/// Jogo exportado para computador (forja_cli/src/desktop.rs): no app do Mac os arquivos do jogo ficam em
+/// Contents/Resources/assets. No Windows e no Linux ficam em assets/ ao lado do programa, o padrao do Bevy.
+fn bundled() -> Option<String> {
+    #[cfg(target_os = "macos")]
+    {
+        let exe = std::env::current_exe().ok()?;
+        let macos = exe.parent()?;
+        if macos.ends_with("Contents/MacOS") && macos.join("../Resources/assets/forja.json").is_file() { return Some("../Resources/assets".into()); }
+    }
+    None
+}
+/// Nome do jogo na janela, se ela fica deitada e o id do jogo, lidos do forja.json antes de abrir (no computador).
+/// No celular e na Web o sistema ou a pagina decidem: fica "Forja" em pe.
+fn desktop_window(project: Option<&str>) -> (String, bool, String) {
+    #[cfg(not(any(target_os = "ios", target_os = "android", target_arch = "wasm32")))]
+    {
+        let base = bevy::asset::io::file::FileAssetReader::get_base_path().join(project.unwrap_or("assets"));
+        if let Ok(v) = std::fs::read_to_string(base.join("forja.json")).map(|s| serde_json::from_str::<serde_json::Value>(&s).unwrap_or_default()) {
+            let name = v["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).unwrap_or("Forja");
+            return (name.into(), v["orientation"] == "landscape", v["bundle_id"].as_str().unwrap_or("").into());
+        }
+    }
+    let _ = project;
+    ("Forja".into(), false, String::new())
+}
+/// Onde o jogo exportado guarda o progresso: na pasta do usuario, nunca dentro do app (no Mac isso quebraria a
+/// assinatura, e em /Applications nem sempre da para gravar). Mac: ~/Library/Application Support/<id>;
+/// Windows: %APPDATA%\<id>; Linux: $XDG_DATA_HOME/<id> ou ~/.local/share/<id>.
+fn save_dir(id: &str) -> Option<std::path::PathBuf> {
+    let id: String = id.chars().filter(|c| c.is_alphanumeric() || matches!(c, '.' | '-' | '_')).collect();
+    if id.is_empty() { return None; }
+    let var = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(std::path::PathBuf::from);
+    let base = if cfg!(target_os = "macos") { var("HOME")?.join("Library/Application Support") }
+        else if cfg!(windows) { var("APPDATA")? }
+        else { var("XDG_DATA_HOME").or_else(|| var("HOME").map(|h| h.join(".local/share")))? };
+    Some(base.join(id))
 }
 /// Desktop: o padrao de jogo do Bevy. Celular: sem foco (outra tela por cima, app em segundo
 /// plano), acorda so 1 vez por segundo em vez de desenhar sem parar.
@@ -84,3 +136,15 @@ fn pause_audio(mut life: MessageReader<AppLifecycle>, sinks: Query<&AudioSink>) 
 #[cfg(target_os = "android")]
 #[bevy_main]
 fn main() { app(None).run(); }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn exported_game_saves_in_the_user_folder() {
+        assert_eq!(super::save_dir(""), None);
+        let d = super::save_dir("com.studio/../game").unwrap();
+        assert!(d.ends_with("com.studio..game"), "{}", d.display());
+        #[cfg(target_os = "macos")]
+        assert!(d.to_string_lossy().contains("/Library/Application Support/"), "{}", d.display());
+    }
+}

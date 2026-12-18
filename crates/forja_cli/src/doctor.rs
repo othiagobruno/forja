@@ -6,6 +6,10 @@ use std::{path::Path, process::Command};
 
 const ANDROID: &str = "android";
 const IOS: &str = "ios_simulator";
+const MAC: &str = "mac";
+const WINDOWS: &str = "windows";
+const LINUX: &str = "linux";
+const WEB: &str = "web";
 
 struct Check {
     id: &'static str,
@@ -18,7 +22,9 @@ struct Check {
     fix: String,
 }
 
-fn name(t: Target) -> &'static str { match t { Target::Android | Target::AndroidRelease => ANDROID, Target::IosSimulator => IOS } }
+fn name(t: Target) -> &'static str {
+    match t { Target::Android | Target::AndroidRelease => ANDROID, Target::IosSimulator => IOS, Target::Mac => MAC, Target::Windows => WINDOWS, Target::Linux => LINUX, Target::Web => WEB }
+}
 
 /// Roda uma ferramenta na pasta da engine (vale o rust-toolchain.toml dela) sem deixar o rustup instalar nada.
 fn run(cmd: &str, args: &[&str]) -> Result<String, String> {
@@ -50,9 +56,67 @@ fn rust_target(t: &str) -> Check {
         Ok(_) => (false, format!("{t} not installed")),
         Err(e) => (false, e),
     };
-    let target = if t.contains("android") { ANDROID } else { IOS };
-    Check { id: if target == ANDROID { "rust_android" } else { "rust_ios_sim" }, label: "Rust target", target, required: true, ok, detail,
-        fix: format!("In the engine folder: rustup target add {t}") }
+    let (id, target) = match t {
+        _ if t.contains("android") => ("rust_android", ANDROID),
+        _ if t.contains("windows") => ("rust_windows", WINDOWS),
+        _ if t.contains("linux") => ("rust_linux", LINUX),
+        _ if t.starts_with("wasm32") => ("rust_web", WEB),
+        _ if t.ends_with("apple-darwin") => ("rust_mac_other", MAC),
+        _ => ("rust_ios_sim", IOS),
+    };
+    Check { id, label: "Rust target", target, required: true, ok, detail, fix: format!("In the engine folder: rustup target add {t}") }
+}
+fn tool(id: &'static str, label: &'static str, target: &'static str, required: bool, r: Result<String, String>, fix: String) -> Check {
+    Check { id, label, target, required, ok: r.is_ok(), detail: r.unwrap_or_else(|e| e), fix }
+}
+
+/// Mac: so o que vem no proprio Mac. O alvo do outro processador e opcional (app universal, tambem para Intel).
+fn mac() -> Vec<Check> {
+    if !cfg!(target_os = "macos") {
+        return vec![Check { id: "macos", label: "macOS", target: MAC, required: true, ok: false, detail: "the Mac app can only be built on a Mac".into(), fix: "Use a Mac".into() }];
+    }
+    let cs = Path::new("/usr/bin/codesign").is_file();
+    let mut other = rust_target(crate::desktop::MAC_OTHER);
+    other.required = false;
+    other.label = "Rust target for the other Mac processor (optional: one app for Apple Silicon and Intel)";
+    vec![Check { id: "codesign", label: "codesign", target: MAC, required: true, ok: cs, detail: if cs { "/usr/bin/codesign".into() } else { "not found".into() },
+        fix: "Install the Xcode Command Line Tools: xcode-select --install".into() }, other]
+}
+/// Windows e Linux de outro sistema: alvo do Rust, cargo-zigbuild e zig (o linker). Linux tambem pede o pkg-config e
+/// as bibliotecas do som (libasound) do Debian numa pasta (desktop::linux_sysroot).
+fn desktop(t: Target) -> Vec<Check> {
+    let g = name(t);
+    let mut v = vec![rust_target(crate::desktop::rust_target(t))];
+    if crate::desktop::use_mingw(t) {
+        v.push(tool("mingw", "mingw-w64 (linker)", g, true, run(crate::desktop::MINGW, &["--version"]), "brew install mingw-w64".into()));
+    } else if crate::desktop::cross(t) {
+        v.push(tool("cargo_zigbuild", "cargo-zigbuild", g, true, run("cargo", &["zigbuild", "--version"]), "cargo install cargo-zigbuild".into()));
+        v.push(tool("zig", "zig (linker)", g, true, run("zig", &["version"]), "brew install zig".into()));
+    }
+    if t == Target::Linux {
+        v.push(tool("pkg_config", "pkg-config", g, true, run("pkg-config", &["--version"]), "brew install pkgconf (on Linux: sudo apt install pkg-config)".into()));
+        if crate::desktop::cross(t) {
+            let s = crate::desktop::linux_sysroot();
+            let pc = s.join("usr/lib/x86_64-linux-gnu/pkgconfig/alsa.pc");
+            v.push(Check { id: "linux_sysroot", label: "Linux sound library (libasound2-dev)", target: g, required: true, ok: pc.is_file(),
+                detail: if pc.is_file() { s.display().to_string() } else { format!("{} not found", pc.display()) },
+                fix: format!("Unpack the Debian packages libasound2-dev and libasound2 (amd64) into {} (docs/BUILD_PIPELINE.md, section 13)", s.display()) });
+        } else {
+            v.push(tool("alsa_dev", "Sound library (libasound2-dev)", g, true, run("pkg-config", &["--modversion", "alsa"]), "sudo apt install libasound2-dev".into()));
+        }
+    }
+    v
+}
+/// Web: alvo wasm32, a ferramenta wasm-bindgen na mesma versao do Cargo.lock e, opcional, o wasm-opt.
+fn web() -> Vec<Check> {
+    let want = crate::desktop::wasm_bindgen_version().unwrap_or_default();
+    let have = run("wasm-bindgen", &["--version"]);
+    let ok = have.as_ref().is_ok_and(|l| l.split_whitespace().nth(1) == Some(want.as_str()));
+    vec![rust_target(crate::desktop::rust_target(Target::Web)),
+        Check { id: "wasm_bindgen", label: "wasm-bindgen", target: WEB, required: true, ok,
+            detail: match have { Ok(l) if ok => l, Ok(l) => format!("{l}; the engine needs {want}"), Err(e) => e },
+            fix: format!("cargo install wasm-bindgen-cli --version {want}") },
+        tool("wasm_opt", "wasm-opt (optional: smaller download)", WEB, false, run("wasm-opt", &["--version"]), "brew install binaryen".into())]
 }
 
 fn android() -> Vec<Check> {
@@ -115,18 +179,23 @@ fn ios() -> Vec<Check> {
     v
 }
 
-/// Lista de checagem. Com um alvo, so os itens dele; `ok` diz se esse alvo ja pode ser gerado.
+/// Lista de checagem. Com um alvo, so os itens dele; `ok` diz se esse alvo ja pode ser gerado. Sem alvo: Android,
+/// iPhone e Mac (os do painel Build). Windows, Linux e Web so quando pedidos.
 pub fn report(only: Option<Target>) -> Value {
-    let want = |t: &str| only.is_none_or(|o| name(o) == t);
+    let groups: Vec<&str> = match only { Some(t) => vec![name(t)], None => vec![ANDROID, IOS, MAC] };
+    let want = |t: &str| groups.contains(&t);
     let mut all = Vec::new();
     if want(ANDROID) { all.extend(android()); }
     if want(IOS) { all.extend(ios()); }
+    if want(MAC) { all.extend(mac()); }
+    if let Some(t) = only.filter(|t| matches!(t, Target::Windows | Target::Linux)) { all.extend(desktop(t)); }
+    if want(WEB) { all.extend(web()); }
     let rust = run("cargo", &["--version"]);
     all.insert(0, Check { id: "rust", label: "Rust (cargo)", target: "all", required: true, ok: rust.is_ok(), detail: rust.unwrap_or_else(|e| e),
         fix: "Install Rust (https://rustup.rs) and, in the engine folder, run: rustup show".into() });
     let ready = |t: &str| all.iter().filter(|c| c.required && (c.target == t || c.target == "all")).all(|c| c.ok);
     let mut targets = serde_json::Map::new();
-    for t in [ANDROID, IOS].into_iter().filter(|t| want(t)) { targets.insert(t.into(), ready(t).into()); }
+    for t in groups { targets.insert(t.into(), ready(t).into()); }
     let missing: Vec<Value> = all.iter().filter(|c| c.required && !c.ok).map(|c| json!({"id": c.id, "label": c.label, "detail": c.detail, "fix": c.fix})).collect();
     let checks: Vec<Value> = all.iter().map(|c| json!({"id": c.id, "label": c.label, "target": c.target, "required": c.required, "ok": c.ok, "detail": c.detail, "fix": c.fix})).collect();
     json!({"ok": targets.values().all(|v| v == true), "ready": targets, "missing": missing, "checks": checks})

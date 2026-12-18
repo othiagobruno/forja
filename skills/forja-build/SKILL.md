@@ -1,6 +1,6 @@
 ---
 name: forja-build
-description: Builds a Forja game's app (test APK or signed AAB for Google Play) and solves what is missing (tools, upload key, version). Use when the person asks to build, export, compile or prepare the app for the store.
+description: Builds a Forja game's app (test APK, signed AAB for Google Play, Mac app, Windows, Linux or Web) and solves what is missing (tools, upload key, version). Use when the person asks to build, export, compile or prepare the app for the store or for computers.
 ---
 
 # Build the app
@@ -15,6 +15,13 @@ description: Builds a Forja game's app (test APK or signed AAB for Google Play) 
 - `android`: test APK, signed with the debug key, to install on an emulator or a device.
 - `android_release`: AAB for Google Play, signed with the game owner's **upload key**.
 - `ios_simulator`: app for the iPhone simulator. Real iPhone and TestFlight don't exist yet.
+- `mac`: Mac app (`.forja/mac/<Name>.app`) with the game inside, the icon and the name. Needs only what comes
+  with the Mac. It is signed only for this Mac: giving it to other people needs a Developer ID signature and
+  Apple notarization (Apple account), which Forja does not do.
+- `windows`, `linux`: folder with the program and the game files, plus a `.zip` or `.tar.gz` to send.
+- `web`: page with the game in WebAssembly (`.forja/web`), to put on any web server.
+- `windows`, `linux` and `web` need tools that are not on the computer yet: run `doctor` with the target and
+  show the list. **Installing them needs the person's approval.**
 
 **Not proven yet in this Forja version:** the generated app hasn't been checked on an emulator, simulator
 or device since the latest changes. Don't promise it runs on the phone; say the file was built and that

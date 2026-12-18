@@ -186,6 +186,69 @@ pub fn ios_plist(p: &Project, code: u32, icons: &str, platform: &str, splash_ima
         bar = if i.status_bar_hidden { "<true/>" } else { "<false/>" }, enc = if i.encryption_exempt { "<false/>" } else { "<true/>" })
 }
 
+/// Info.plist do app do Mac (crate::desktop). `exe` e o nome do executavel em Contents/MacOS; `icon` diz se
+/// Contents/Resources/AppIcon.icns existe. Nomes por idioma: os mesmos InfoPlist.strings do iPhone.
+pub fn mac_plist(p: &Project, code: u32, exe: &str, icon: bool) -> String {
+    let name = attr(&p.name);
+    let mut extra = String::new();
+    if icon { extra += "<key>CFBundleIconFile</key><string>AppIcon</string>\n"; }
+    if !p.names.is_empty() {
+        let mut langs: Vec<&str> = std::iter::once(p.main_language.as_str()).chain(p.names.keys().map(String::as_str)).collect();
+        langs.dedup();
+        extra += &format!("<key>CFBundleLocalizations</key><array>{}</array>\n", langs.iter().map(|l| format!("<string>{}</string>", attr(l))).collect::<String>());
+    }
+    format!(r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>{exe}</string>
+<key>CFBundleIdentifier</key><string>{id}</string>
+<key>CFBundleName</key><string>{name}</string>
+<key>CFBundleDisplayName</key><string>{name}</string>
+<key>CFBundleDevelopmentRegion</key><string>{lang}</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>{v}</string>
+<key>CFBundleVersion</key><string>{code}</string>
+<key>LSMinimumSystemVersion</key><string>11.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.games</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+{extra}</dict></plist>
+"#, exe = attr(exe), id = attr(&p.bundle_id), v = attr(&p.version), lang = attr(&p.main_language))
+}
+
+/// Pagina do jogo na Web (crate::desktop): a tela ocupa a janela toda e o jogo carrega o game.js do wasm-bindgen.
+/// O winit avisa que assumiu o laco de eventos com uma excecao de proposito: essa nao e erro.
+pub fn web_index(p: &Project, icon: bool) -> String {
+    let link = if icon { "<link rel=\"icon\" href=\"icon.png\">\n" } else { "" };
+    format!(r#"<!doctype html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>{name}</title>
+{link}<style>html, body {{ margin: 0; height: 100%; background: #000; overflow: hidden; }} canvas#forja {{ width: 100%; height: 100%; display: block; outline: none; touch-action: none; }}</style>
+</head>
+<body>
+<canvas id="forja"></canvas>
+<script type="module">
+import init from "./game.js";
+init().catch((e) => {{ if (!String(e && e.message).startsWith("Using exceptions for control flow")) throw e; }});
+</script>
+</body>
+</html>
+"#, lang = attr(&p.main_language), name = attr(&p.name))
+}
+
+/// Atalho do jogo no Linux (<nome>.desktop): abre o programa da mesma pasta.
+pub fn linux_desktop(p: &Project, exe: &str, icon: bool) -> String {
+    let one = |s: &str| s.replace(['\n', '\r'], " ");
+    let mut s = format!("[Desktop Entry]\nType=Application\nName={}\nExec=./{}\nCategories=Game;\nTerminal=false\n", one(&p.name), one(exe));
+    if icon { s += &format!("Icon=./{}.png\n", one(exe)); }
+    for (lang, n) in &p.names { s += &format!("Name[{}]={}\n", one(lang), one(n)); }
+    s
+}
+
 /// Nome do app por idioma no iPhone: <idioma>.lproj/InfoPlist.strings.
 pub fn ios_localized(app: &Path, p: &Project) -> Result<(), String> {
     for e in fs::read_dir(app).map_err(|e| e.to_string())?.flatten() {
@@ -323,5 +386,25 @@ mod tests {
         fs::write(&f, &s).unwrap();
         if let Ok(o) = std::process::Command::new("plutil").arg("-lint").arg(&f).output() { assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stdout)); }
         let _ = fs::remove_file(f);
+    }
+
+    #[test]
+    fn mac_web_linux_files() {
+        let p = jogo();
+        let s = mac_plist(&p, 1_002_003, "Meu \"Jogo\" & Cia", true);
+        for x in ["<key>CFBundleExecutable</key><string>Meu &quot;Jogo&quot; &amp; Cia</string>", "<key>CFBundleVersion</key><string>1002003</string>",
+            "<key>CFBundleIconFile</key><string>AppIcon</string>", "<key>LSMinimumSystemVersion</key><string>11.0</string>",
+            "<key>CFBundleLocalizations</key><array><string>pt</string><string>en</string><string>pt-BR</string></array>"] {
+            assert!(s.contains(x), "faltou {x}\n{s}");
+        }
+        assert!(!s.contains("UIDeviceFamily") && !mac_plist(&p, 1, "x", false).contains("CFBundleIconFile"));
+        let f = std::env::temp_dir().join(format!("forja-mac-{}.plist", std::process::id()));
+        fs::write(&f, &s).unwrap();
+        if let Ok(o) = std::process::Command::new("plutil").arg("-lint").arg(&f).output() { assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stdout)); }
+        let _ = fs::remove_file(f);
+        let h = web_index(&p, true);
+        assert!(h.contains("<title>Meu &quot;Jogo&quot; &amp; Cia</title>") && h.contains("<canvas id=\"forja\">") && h.contains("import init from \"./game.js\"") && h.contains("icon.png"));
+        let d = linux_desktop(&p, "meu-jogo", true);
+        assert!(d.starts_with("[Desktop Entry]\n") && d.contains("Exec=./meu-jogo\n") && d.contains("Icon=./meu-jogo.png\n") && d.contains("Name[en]="), "{d}");
     }
 }
