@@ -10,7 +10,7 @@
 //! - Every quality: it is a mesh like any other (on phones the cost is the triangles of the decals only).
 use crate::*;
 use std::collections::HashSet;
-use bevy::{asset::RenderAssetUsages, camera::primitives::Aabb, light::{NotShadowCaster, NotShadowReceiver}, mesh::{Indices, PrimitiveTopology, VertexAttributeValues}};
+use bevy::{asset::RenderAssetUsages, camera::primitives::Aabb, math::Affine3A, light::{NotShadowCaster, NotShadowReceiver}, mesh::{Indices, PrimitiveTopology, VertexAttributeValues}};
 
 /// One decal: where it is, its image, color and the cut geometry (triangles, in the world).
 struct One { image: String, owner: Option<Entity>, color: [f32; 4], geo: Geo, fade: Option<f32>, scripted: bool, age: u64 }
