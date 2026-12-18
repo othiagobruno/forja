@@ -644,8 +644,8 @@ question changed.
   | with shadow, cube 512 (now) | 5.12 ms (4.80 to 5.52) | 5.89 ms |
 
   The size of the cube does not change the time: the cost is the 13 shadow views (6 faces per lamp plus the spot), each
-  one a pass over the objects, about 0.24 ms each here. 512 saves GPU memory (a cube of 512 is a quarter of one of 1024:
-  ~6 MB less per lamp), not time. So 2 lamps and 1 spot with shadow still add ~3.1 ms on high: over the 2 ms target.
+  one a pass over the objects, about 0.24 ms each here. 512 saves GPU memory (6 faces of depth, 4 bytes per pixel: 24 MB per
+  lamp at 1024, 6 MB at 512, so 18 MB less per lamp), not time. So 2 lamps and 1 spot with shadow still add ~3.1 ms on high: over the 2 ms target.
   The limit of 2 lamps on high keeps a scene with more lamps from going further; the scene of the criterion already has
   only 2. What would reach < 2 ms on high is 1 lamp with shadow (as on medium: +1.95 ms) or lamps casting shadow only
   from the objects near them.
