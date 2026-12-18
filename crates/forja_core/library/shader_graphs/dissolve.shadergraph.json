@@ -1,22 +1,23 @@
 {
   "version": 1,
-  "about": "Dissolve: the surface disappears in a noise pattern as amount goes from 0 to 1, with a glowing edge",
+  "about": "Dissolve: the surface disappears in a noise pattern as amount goes from 0 to 1, with a glowing edge (no shadow: the shadow pass does not see the holes)",
   "blend": true,
+  "no_shadow": true,
   "nodes": [
     {
       "id": 1,
       "kind": "output",
       "pos": [
-        1000,
-        0
+        1680,
+        -160
       ]
     },
     {
       "id": 2,
       "kind": "param_color",
       "pos": [
-        400,
-        -200
+        1440,
+        -160
       ],
       "values": {
         "name": "color",
@@ -29,7 +30,7 @@
       "kind": "param_float",
       "pos": [
         0,
-        0
+        -240
       ],
       "values": {
         "name": "amount",
@@ -44,7 +45,7 @@
       "kind": "param_float",
       "pos": [
         0,
-        100
+        -80
       ],
       "values": {
         "name": "scale",
@@ -59,7 +60,7 @@
       "kind": "param_float",
       "pos": [
         0,
-        200
+        80
       ],
       "values": {
         "name": "edge_width",
@@ -73,8 +74,8 @@
       "id": 6,
       "kind": "param_color",
       "pos": [
-        0,
-        300
+        960,
+        -24
       ],
       "values": {
         "name": "edge_color",
@@ -86,67 +87,67 @@
       "id": 7,
       "kind": "noise",
       "pos": [
-        200,
-        100
+        240,
+        -144
       ]
     },
     {
       "id": 8,
       "kind": "step",
       "pos": [
-        400,
-        0
+        720,
+        -128
       ]
     },
     {
       "id": 9,
       "kind": "add",
       "pos": [
-        200,
-        200
+        240,
+        0
       ]
     },
     {
       "id": 10,
       "kind": "smoothstep",
       "pos": [
-        400,
-        120
+        480,
+        -80
       ]
     },
     {
       "id": 11,
       "kind": "one_minus",
       "pos": [
-        600,
-        120
+        720,
+        8
       ]
     },
     {
       "id": 12,
       "kind": "multiply",
       "pos": [
-        600,
-        240
+        960,
+        -160
       ]
     },
     {
       "id": 13,
       "kind": "multiply",
       "pos": [
-        800,
-        200
+        1200,
+        -72
       ]
     },
     {
       "id": 14,
       "kind": "multiply",
       "pos": [
-        800,
-        300
+        1440,
+        24
       ],
       "values": {
-        "b": 4
+        "b": 2.5
       }
     }
   ],

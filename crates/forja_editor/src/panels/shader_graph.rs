@@ -255,7 +255,7 @@ fn matches(id: &str, q: &str) -> bool {
     [t.0[0], t.0[1], id, extra_words(id)].iter().any(|s| fold(s).contains(&q))
 }
 
-fn width(g: Group) -> f32 { match g { Group::Output => 208.0, Group::Input | Group::Parameter | Group::Constant => 140.0, _ => 168.0 } }
+fn width(g: Group) -> f32 { match g { Group::Output => 208.0, Group::Parameter => 176.0, Group::Input | Group::Constant => 140.0, _ => 168.0 } }
 
 /// Tipo de um pino de entrada para o fio (`Dyn` aceita numero e vetores).
 fn input_accepts(i: &sg::In, from: Ty) -> bool { match i.ty { PinTy::Fixed(t) => from.fits(t), PinTy::Dyn => from != Ty::Texture } }

@@ -6,8 +6,8 @@
       "id": 1,
       "kind": "output",
       "pos": [
-        1000,
-        0
+        1200,
+        -160
       ],
       "values": {
         "smooth": 0.3
@@ -17,8 +17,8 @@
       "id": 2,
       "kind": "texture",
       "pos": [
-        400,
-        -120
+        480,
+        -152
       ],
       "values": {
         "name": "image",
@@ -31,7 +31,7 @@
       "kind": "param_vec2",
       "pos": [
         0,
-        0
+        -72
       ],
       "values": {
         "name": "tiles",
@@ -46,8 +46,8 @@
       "id": 4,
       "kind": "param_vec2",
       "pos": [
-        0,
-        100
+        240,
+        8
       ],
       "values": {
         "name": "speed",
@@ -62,32 +62,32 @@
       "id": 5,
       "kind": "tiling_offset",
       "pos": [
-        200,
-        0
+        240,
+        -152
       ]
     },
     {
       "id": 6,
       "kind": "panner",
       "pos": [
-        400,
-        40
+        480,
+        8
       ]
     },
     {
       "id": 7,
       "kind": "sample_texture",
       "pos": [
-        600,
-        0
+        720,
+        -216
       ]
     },
     {
       "id": 8,
       "kind": "param_color",
       "pos": [
-        600,
-        160
+        720,
+        32
       ],
       "values": {
         "name": "tint",
@@ -99,8 +99,8 @@
       "id": 9,
       "kind": "multiply",
       "pos": [
-        800,
-        40
+        960,
+        -72
       ]
     }
   ],
