@@ -1,0 +1,244 @@
+{
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    3,
+    8
+   ],
+   "rotation": [
+    -15,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55.0
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -50,
+    30,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 8000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "floor",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      20,
+      1,
+      20
+     ],
+     "color": "#6f7a66"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "heavy",
+   "components": {
+    "script": {
+     "path": "scripts/slow.rhai"
+    }
+   }
+  },
+  {
+   "id": "spiky",
+   "components": {
+    "script": {
+     "path": "scripts/spike.rhai"
+    }
+   }
+  },
+  {
+   "id": "box0",
+   "position": [
+    -4.2,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "color": "#3e63dd"
+    },
+    "script": {
+     "path": "scripts/spin.rhai"
+    }
+   }
+  },
+  {
+   "id": "box1",
+   "position": [
+    -3.0,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "color": "#3e63dd"
+    },
+    "script": {
+     "path": "scripts/spin.rhai"
+    }
+   }
+  },
+  {
+   "id": "box2",
+   "position": [
+    -1.7999999999999998,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "color": "#3e63dd"
+    },
+    "script": {
+     "path": "scripts/spin.rhai"
+    }
+   }
+  },
+  {
+   "id": "box3",
+   "position": [
+    -0.6,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "color": "#3e63dd"
+    },
+    "script": {
+     "path": "scripts/spin.rhai"
+    }
+   }
+  },
+  {
+   "id": "box4",
+   "position": [
+    0.6,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "color": "#3e63dd"
+    },
+    "script": {
+     "path": "scripts/spin.rhai"
+    }
+   }
+  },
+  {
+   "id": "box5",
+   "position": [
+    1.7999999999999998,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "color": "#3e63dd"
+    },
+    "script": {
+     "path": "scripts/spin.rhai"
+    }
+   }
+  },
+  {
+   "id": "box6",
+   "position": [
+    3.0,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "color": "#3e63dd"
+    },
+    "script": {
+     "path": "scripts/spin.rhai"
+    }
+   }
+  },
+  {
+   "id": "box7",
+   "position": [
+    4.2,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "color": "#3e63dd"
+    },
+    "script": {
+     "path": "scripts/spin.rhai"
+    }
+   }
+  }
+ ]
+}

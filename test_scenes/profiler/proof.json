@@ -1,0 +1,11 @@
+{
+ "scene": "main",
+ "frames": 300,
+ "seed": 1,
+ "profile": true,
+ "screenshots": [120],
+ "screen": [960, 600],
+ "expect": [
+  "get_var(\"spikes\") >= 2"
+ ]
+}
