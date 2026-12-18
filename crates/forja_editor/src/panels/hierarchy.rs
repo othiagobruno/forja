@@ -37,10 +37,10 @@ fn presets() -> Vec<(&'static str, &'static str, Value)> {
         ("Cilindro", "cylinder", solid("cylinder", "#c9ced8")), ("Chão", "ground", json!({"mesh": {"shape": "box", "size": [10, 1, 10], "color": "#7cc96b"}, "collider": {}, "rigidbody": {"kind": "static"}})),
         ("-", "", json!({})), ("Sol", "sun", json!({"light": {"kind": "directional", "intensity": 8000, "shadows": true}})), ("Lâmpada", "lamp", json!({"light": inspector::initial("light")})), ("Câmera", "camera", json!({"camera": {}})), ("Partículas", "particles", json!({"particles": {"rate": 20}})),
         ("-", "", json!({})), ("Texto", "text", json!({"text": inspector::initial("text")})), ("Botão", "button", json!({"button": inspector::initial("button")})), ("Joystick", "joystick", json!({"joystick": inspector::initial("joystick")})), ("Barra", "bar", json!({"bar": inspector::initial("bar")})),
-        ("-", "", json!({})), (texts::add::SPRITE_ANIMADO.get(), "sprite2d", json!({"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
+        ("-", "", json!({})), (texts::add::SPRITE_ANIMADO.get(), "sprite2d", json!({"sprite": {"image": "images/character.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
             "collider": {"shape": "capsule", "size": [0.5, 0.9, 0.5], "friction": 0.0}, "rigidbody": {"kind": "dynamic", "lock_2d": true, "lock_rotation": true}})),
-        (texts::add::TERRENO.get(), "terrain", json!({"terrain": {"heightmap": RELEVO, "size": [100, 12, 100], "layers": (["grass", "stone", "snow", "sand"].map(|n| json!({"texture": format!("{}/{n}.png", forja_core::material_lib::TEXTURES)})))}})),
-        (texts::add::MAPA_BLOCOS.get(), "tilemap", json!({"tilemap": {"image": "images/blocos.png", "columns": 4, "rows": 2, "solid_tiles": "0123", "map": ["............", "........22..", "...33.......", "000000000000", "111111111111"]}})),
+        (texts::add::TERRENO.get(), "terrain", json!({"terrain": {"heightmap": HEIGHTMAP, "size": [100, 12, 100], "layers": (["grass", "stone", "snow", "sand"].map(|n| json!({"texture": format!("{}/{n}.png", forja_core::material_lib::TEXTURES)})))}})),
+        (texts::add::MAPA_BLOCOS.get(), "tilemap", json!({"tilemap": {"image": "images/tilemap.png", "columns": 4, "rows": 2, "solid_tiles": "0123", "map": ["............", "........22..", "...33.......", "000000000000", "111111111111"]}})),
         ("-", "", json!({})), ("Vazio", "object", json!({})),
     ]
 }
@@ -51,12 +51,12 @@ fn choose(ui: &mut egui::Ui) -> Option<(&'static str, Value)> {
     r
 }
 /// Relevo do terreno pronto (imagem do Codex, 16 bits, assets/terrain/ORIGIN.md).
-const RELEVO: &str = "images/terreno/relevo.png";
+const HEIGHTMAP: &str = "images/terrain/heightmap.png";
 /// Imagens que acompanham os modelos 2D e o terreno. So entram no projeto se ainda nao houver uma com o mesmo nome.
 fn starter(root: &std::path::Path, comps: &Value) {
     if let Some(t) = comps.get("terrain") {
         let mut files: Vec<(String, &[u8])> = vec![];
-        if t["heightmap"] == json!(RELEVO) { files.push((RELEVO.into(), include_bytes!("../../assets/terrain/heightmap.png"))); }
+        if t["heightmap"] == json!(HEIGHTMAP) { files.push((HEIGHTMAP.into(), include_bytes!("../../assets/terrain/heightmap.png"))); }
         // As texturas sao as da biblioteca de materiais, no mesmo lugar em que um material as copiaria.
         for l in t["layers"].as_array().into_iter().flatten().filter_map(|l| l["texture"].as_str()) {
             let name = l.strip_prefix(&format!("{}/", forja_core::material_lib::TEXTURES)).and_then(|n| n.strip_suffix(".png"));
@@ -67,7 +67,7 @@ fn starter(root: &std::path::Path, comps: &Value) {
             if !to.exists() && let Some(d) = to.parent() && std::fs::create_dir_all(d).is_ok() { let _ = std::fs::write(to, b); }
         }
     }
-    const ART: [(&str, &[u8]); 2] = [("images/blocos.png", include_bytes!("../../assets/2d/tilemap.png")), ("images/boneco.png", include_bytes!("../../assets/2d/character.png"))];
+    const ART: [(&str, &[u8]); 2] = [("images/tilemap.png", include_bytes!("../../assets/2d/tilemap.png")), ("images/character.png", include_bytes!("../../assets/2d/character.png"))];
     for (f, b) in ART {
         let to = root.join(f);
         if ["sprite", "tilemap"].iter().any(|c| comps[c]["image"] == json!(f)) && !to.exists() && let Some(d) = to.parent() && std::fs::create_dir_all(d).is_ok() { let _ = std::fs::write(to, b); }
