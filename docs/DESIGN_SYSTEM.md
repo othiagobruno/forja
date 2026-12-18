@@ -1,175 +1,175 @@
-# Brasa: design system do Forja (editor desktop)
+# Brasa: Forja design system (desktop editor)
 
-Versão 1.1, 16/12/2026 (contraste revisado com a Thaís). Dono: Rodrigo (CTO). Implementação: Fernanda (Editor & UX).
+Version 1.1, 16/12/2026 (contrast reviewed with Thaís). Owner: Rodrigo (CTO). Implementation: Fernanda (Editor & UX).
 
-Referência de estilo: a sobriedade de editores modernos como o Cursor (fundo quase preto,
-bordas discretas, densidade alta, um único acento, IA em painel lateral). **Só a linguagem
-visual.** Nada de logo, ícones, nomes, textos ou arquivos do Cursor. Marca, cores de acento,
-ícone e nome são do Forja.
+Style reference: the sober look of modern editors like Cursor (almost black background,
+subtle borders, high density, a single accent, AI in a side panel). **Only the visual
+language.** No Cursor logo, icons, names, texts or files. Brand, accent colors,
+icon and name belong to Forja.
 
-## 1. Princípios
+## 1. Principles
 
-1. **O jogo é o protagonista.** O editor é neutro (cinzas); cor só onde há significado
-   (acento, estado, eixo, erro).
-2. **Denso, mas respirando.** Controles de 28 px, texto de 13 px, espaçamento em múltiplos de 4.
-3. **Um acento só.** Laranja Brasa para ação principal, foco e seleção. Nunca para decorar.
-4. **Teclado primeiro.** Toda ação tem lugar na paleta de comandos (⌘K) e, se frequente, atalho.
-5. **Feedback imediato.** Hover em 120 ms, toasts para resultado, nunca um clique sem resposta.
-6. **Simples para quem não é programador.** Textos em português claro, sem jargão.
+1. **The game is the star.** The editor is neutral (grays); color only where it means something
+   (accent, state, axis, error).
+2. **Dense, but with room to breathe.** 28 px controls, 13 px text, spacing in multiples of 4.
+3. **Only one accent.** Brasa orange for the main action, focus and selection. Never to decorate.
+4. **Keyboard first.** Every action has a place in the command palette (⌘K) and, if frequent, a shortcut.
+5. **Immediate feedback.** Hover in 120 ms, toasts for results, never a click without a response.
+6. **Simple for people who don't code.** Texts in plain words (Portuguese and English catalogs), no jargon.
 
 ## 2. Tokens
 
-Todos os valores vivem em um único lugar: `crates/forja_editor/src/ds/tokens.rs`.
-Nenhuma tela usa cor, tamanho ou raio "solto": sempre um token. O clippy não pega isso; a revisão pega.
+All values live in one place: `crates/forja_editor/src/ds/tokens.rs`.
+No screen uses a "loose" color, size or radius: always a token. Clippy does not catch this; review does.
 
-### 2.1 Cores (tema escuro, padrão)
+### 2.1 Colors (dark theme, default)
 
-| Token | Hex | Uso |
+| Token | Hex | Use |
 |---|---|---|
-| `bg.app` | `#0E0F11` | fundo da janela, área central vazia |
-| `bg.sidebar` | `#131417` | activity bar e barras laterais |
-| `bg.panel` | `#17181B` | painéis (inspetor, console, abas) |
-| `bg.elevated` | `#1D1F23` | menus, popovers, paleta, diálogos |
-| `bg.input` | `#1A1B1F` | campos de texto e número |
-| `bg.hover` | branco 4% | linha/botão com mouse em cima |
-| `bg.active` | branco 7% | pressionado, aba ativa |
-| `bg.selected` | acento 14% | item selecionado (árvore, lista) |
-| `border.subtle` | `#232529` | divisórias entre painéis |
-| `border.default` | `#2C2F35` | contorno de cartões (decorativo) |
-| `border.input` | `#666970` | contorno de campos e controles (3:1, WCAG 1.4.11) |
-| `border.strong` | `#82858D` | campo com hover (mais claro que `border.input`) |
-| `text.primary` | `#E6E7EA` | texto principal |
-| `text.secondary` | `#A1A4AB` | rótulos, descrições |
-| `text.muted` | `#82868F` | dicas, placeholders, números de linha |
-| `text.disabled` | `#4A4D54` | desativado |
-| `accent` | `#FF7A3D` | Brasa: ação principal, foco, seleção |
+| `bg.app` | `#0E0F11` | window background, empty central area |
+| `bg.sidebar` | `#131417` | activity bar and side bars |
+| `bg.panel` | `#17181B` | panels (inspector, console, tabs) |
+| `bg.elevated` | `#1D1F23` | menus, popovers, palette, dialogs |
+| `bg.input` | `#1A1B1F` | text and number fields |
+| `bg.hover` | white 4% | row/button with the mouse over it |
+| `bg.active` | white 7% | pressed, active tab |
+| `bg.selected` | accent 14% | selected item (tree, list) |
+| `border.subtle` | `#232529` | dividers between panels |
+| `border.default` | `#2C2F35` | card outline (decorative) |
+| `border.input` | `#666970` | outline of fields and controls (3:1, WCAG 1.4.11) |
+| `border.strong` | `#82858D` | field on hover (lighter than `border.input`) |
+| `text.primary` | `#E6E7EA` | main text |
+| `text.secondary` | `#A1A4AB` | labels, descriptions |
+| `text.muted` | `#82868F` | hints, placeholders, line numbers |
+| `text.disabled` | `#4A4D54` | disabled |
+| `accent` | `#FF7A3D` | Brasa: main action, focus, selection |
 | `accent.hover` | `#FF8F5C` | |
-| `accent.muted` | acento 16% | fundo de chips e seleção |
-| `on.accent` | `#140A04` | texto sobre o acento |
-| `on.danger / on.success / on.info` | `#140A04` | texto sobre botão de estado (texto claro não passa AA) |
-| `focus.ring` | acento 100%, 2 px, afastado 2 px do controle | contorno de foco por teclado (visível também no botão primário e na seleção) |
-| `success` | `#3FB97A` | ok, jogar |
-| `warning` | `#E5A84B` | avisos |
-| `danger` | `#EF5B5B` | erro, parar, excluir |
-| `info` | `#5B9BFF` | informação, links |
-| `ai` | `#A78BFA` | tudo que a IA fez ou mostra |
-| `axis.x / y / z` | `#EF5B5B / #3FB97A / #5B9BFF` | gizmos e campos de vetor |
+| `accent.muted` | accent 16% | chip and selection background |
+| `on.accent` | `#140A04` | text on the accent |
+| `on.danger / on.success / on.info` | `#140A04` | text on a state button (light text does not pass AA) |
+| `focus.ring` | accent 100%, 2 px, 2 px away from the control | keyboard focus outline (also visible on the primary button and on the selection) |
+| `success` | `#3FB97A` | ok, play |
+| `warning` | `#E5A84B` | warnings |
+| `danger` | `#EF5B5B` | error, stop, delete |
+| `info` | `#5B9BFF` | information, links |
+| `ai` | `#A78BFA` | everything the AI did or shows |
+| `axis.x / y / z` | `#EF5B5B / #3FB97A / #5B9BFF` | gizmos and vector fields |
 
-Contraste mínimo: todo texto com AA (4.5:1) sobre o fundo onde aparece; controles e foco com 3:1.
-Tabela calculada em `PLANO_TESTES_UI.md` §1 (Thaís).
+Minimum contrast: all text at AA (4.5:1) on the background where it shows; controls and focus at 3:1.
+Table worked out in `PLANO_TESTES_UI.md` §1 (Thaís).
 
-Sintaxe (Rhai): palavra-chave `#C792EA`, função `#82AAFF`, texto `#C3E88D`, número `#F78C6C`,
-comentário `#7A818E` (itálico), tipo/const `#FFCB6B`, operador `text.secondary`.
+Syntax (Rhai): keyword `#C792EA`, function `#82AAFF`, text `#C3E88D`, number `#F78C6C`,
+comment `#7A818E` (italic), type/const `#FFCB6B`, operator `text.secondary`.
 
-Tema claro: fase 2. Os tokens já nascem com nome semântico para permitir isso.
+Light theme: phase 2. The tokens are born with semantic names to allow this.
 
-### 2.2 Tipografia
+### 2.2 Typography
 
-Fontes embutidas no binário (`include_bytes!`), licença OFL: **Inter** (interface) e
-**JetBrains Mono** (código e números). Nada lido de `/System/Library` (quebra fora do Mac).
+Fonts embedded in the binary (`include_bytes!`), OFL license: **Inter** (interface) and
+**JetBrains Mono** (code and numbers). Nothing read from `/System/Library` (breaks outside the Mac).
 
-| Token | Tamanho | Peso | Uso |
+| Token | Size | Weight | Use |
 |---|---|---|---|
-| `caption` | 11 | regular | dicas, status bar, badges |
-| `small` | 12 | regular | rótulos de campo, abas |
-| `body` | 13 | regular | padrão |
-| `body.strong` | 13 | semibold | títulos de seção |
-| `title` | 15 | semibold | título de painel/diálogo |
-| `heading` | 20 | semibold | tela inicial |
-| `display` | 32 | bold | logo/boas-vindas |
-| `mono` | 12.5 | regular | código, console, valores |
+| `caption` | 11 | regular | hints, status bar, badges |
+| `small` | 12 | regular | field labels, tabs |
+| `body` | 13 | regular | default |
+| `body.strong` | 13 | semibold | section titles |
+| `title` | 15 | semibold | panel/dialog title |
+| `heading` | 20 | semibold | start screen |
+| `display` | 32 | bold | logo/welcome |
+| `mono` | 12.5 | regular | code, console, values |
 
-### 2.3 Espaço, raio, tamanhos
+### 2.3 Space, radius, sizes
 
-- Espaço (px): `2 4 6 8 12 16 20 24 32`.
-- Raio: `xs 4` (chips), `sm 6` (botões, campos), `md 8` (cartões, menus), `lg 12` (diálogos), `full` (pílulas).
-- Altura de controle: `sm 24`, `md 28` (padrão), `lg 32`.
-- Ícones: 14 px dentro de controles, 16 px na activity bar e toolbar.
-- Layout fixo: toolbar 40, barra de abas 34, status bar 24, activity bar 44 de largura,
-  linha de árvore/lista 26.
+- Space (px): `2 4 6 8 12 16 20 24 32`.
+- Radius: `xs 4` (chips), `sm 6` (buttons, fields), `md 8` (cards, menus), `lg 12` (dialogs), `full` (pills).
+- Control height: `sm 24`, `md 28` (default), `lg 32`.
+- Icons: 14 px inside controls, 16 px in the activity bar and toolbar.
+- Fixed layout: toolbar 40, tab bar 34, status bar 24, activity bar 44 wide,
+  tree/list row 26.
 
-### 2.4 Elevação e movimento
+### 2.4 Elevation and motion
 
-- `shadow.popover`: y 8, blur 24, preto 40%. `shadow.dialog`: y 16, blur 48, preto 50%.
-- Movimento: hover 120 ms, abrir painel/menu 160 ms, ease-out. Preferência "Reduzir movimento" zera tudo.
+- `shadow.popover`: y 8, blur 24, black 40%. `shadow.dialog`: y 16, blur 48, black 50%.
+- Motion: hover 120 ms, open panel/menu 160 ms, ease-out. The "Reduce motion" preference turns it all off.
 
-### 2.5 Ícones
+### 2.5 Icons
 
-Um único conjunto de ícones em fonte (sugestão: Phosphor via crate `egui-phosphor`, licença MIT;
-Fernanda confirma compatibilidade com a versão do egui do `bevy_egui 0.43`). Proibido emoji e
-símbolos Unicode soltos (hoje: `⮪ ⮫ ⟲ ✨ ▶ ■`).
+A single icon set in a font (suggestion: Phosphor via the `egui-phosphor` crate, MIT license;
+Fernanda confirms it works with the egui version of `bevy_egui 0.43`). No emoji and no
+loose Unicode symbols (today: `⮪ ⮫ ⟲ ✨ ▶ ■`).
 
-## 3. Componentes
+## 3. Components
 
-Módulo `crates/forja_editor/src/ds/`. Cada componente é uma função ou struct com builder,
-sem estado global, e aparece na **galeria** (`forja-editor --galeria`).
+Module `crates/forja_editor/src/ds/`. Each component is a function or a struct with a builder,
+with no global state, and shows up in the **gallery** (`forja-editor --galeria`).
 
-| Grupo | Componentes |
+| Group | Components |
 |---|---|
-| Ações | `Button` (primary, secondary, ghost, danger; sm/md/lg; com ícone e atalho), `IconButton`, `SplitButton`, `Segmented` (ferramentas W/E/R) |
-| Campos | `TextInput`, `SearchInput` (ícone + limpar), `NumberField` (arrastar para mudar), `Vec3Field` (rótulos X/Y/Z com cor de eixo), `Select`, `Checkbox`, `Switch`, `Slider`, `ColorField` (amostra + seletor), `AssetPicker` |
-| Navegação | `ActivityBar`, `Tabs` (editor, com sujo e fechar), `Breadcrumb`, `TreeRow` (recuo, seta, ícone, renomear inline, arrastar) |
-| Estrutura | `PanelHeader` (título + ações), `Section` (recolhível, com ícone e menu), `Splitter`, `Card`, `EmptyState` (ícone, texto, ação) |
-| Sobreposição | `Menu` / `ContextMenu` (com atalhos à direita), `Tooltip` (texto + `Kbd`), `Dialog`, `CommandPalette`, `Toast` |
-| Feedback | `Badge` (contagem), `Chip`/`Tag`, `Kbd`, `Spinner`, `ProgressBar`, `StatusItem`, `InlineError` |
+| Actions | `Button` (primary, secondary, ghost, danger; sm/md/lg; with icon and shortcut), `IconButton`, `SplitButton`, `Segmented` (W/E/R tools) |
+| Fields | `TextInput`, `SearchInput` (icon + clear), `NumberField` (drag to change), `Vec3Field` (X/Y/Z labels with axis color), `Select`, `Checkbox`, `Switch`, `Slider`, `ColorField` (swatch + picker), `AssetPicker` |
+| Navigation | `ActivityBar`, `Tabs` (editor, with unsaved mark and close), `Breadcrumb`, `TreeRow` (indent, arrow, icon, inline rename, drag) |
+| Structure | `PanelHeader` (title + actions), `Section` (collapsible, with icon and menu), `Splitter`, `Card`, `EmptyState` (icon, text, action) |
+| Overlay | `Menu` / `ContextMenu` (with shortcuts on the right), `Tooltip` (text + `Kbd`), `Dialog`, `CommandPalette`, `Toast` |
+| Feedback | `Badge` (count), `Chip`/`Tag`, `Kbd`, `Spinner`, `ProgressBar`, `StatusItem`, `InlineError` |
 
-Estados obrigatórios para todo controle: normal, hover, ativo, foco (teclado), desativado, erro.
+Required states for every control: normal, hover, active, focus (keyboard), disabled, error.
 
-## 4. Layout da janela
+## 4. Window layout
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ ◆ Meu Jogo ▾ Cena: main ▾  ↶ ↷        ▶ Jogar  ⏸  ■        Gerar app ▾  IA  ⚙ │ toolbar 40
+│ ◆ My Game ▾ Scene: main ▾  ↶ ↷        ▶ Play   ⏸  ■        Build app ▾  AI  ⚙ │ toolbar 40
 ├──┬──────────────┬───────────────────────────────────────┬─────────────────┤
-│▣ │ HIERARQUIA   │ Cena │ Jogo │ player.rhai •  ×        │ Inspetor │ IA   │ abas 34
+│▣ │ HIERARCHY    │ Scene │ Game │ player.rhai •  ×       │ Inspector │ AI  │ tabs 34
 │⌕ │ ▸ player     │                                       │                 │
-│▤ │   camera     │        viewport / jogo / código       │  seções         │
-│⚙ │ ARQUIVOS     │                                       │  recolhíveis    │
+│▤ │   camera     │        viewport / game / code         │  collapsible    │
+│⚙ │ FILES        │                                       │  sections       │
 │  │ ▸ scripts    │───────────────────────────────────────│                 │
-│  │              │ Console │ Problemas 2 │ Build         │                 │
+│  │              │ Console │ Problems 2 │ Build          │                 │
 ├──┴──────────────┴───────────────────────────────────────┴─────────────────┤
-│ ● Editando  main · 24 objetos   ⚠ 2         IA conectada   60 fps   Forja │ status 24
+│ ● Editing   main · 24 objects   ⚠ 2         AI connected   60 fps   Forja │ status 24
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Activity bar: Hierarquia, Arquivos, Buscar, (fase 2: Assets). Barras laterais e painel inferior
-recolhem (⌘B, ⌘J) e lembram o tamanho entre aberturas (salvo nas preferências do usuário).
+Activity bar: Hierarchy, Files, Search, (phase 2: Assets). Side bars and the bottom panel
+collapse (⌘B, ⌘J) and remember their size between sessions (saved in the user preferences).
 
-## 5. Atalhos
+## 5. Shortcuts
 
-| Ação | Atalho |
+| Action | Shortcut |
 |---|---|
-| Paleta de comandos (inclui abrir arquivo, objeto, cena) | ⌘K |
-| Jogar / parar (mantém fluxo do Unity) | ⌘P |
-| Pausar | ⌘⇧P |
-| Salvar | ⌘S |
-| Desfazer / refazer | ⌘Z / ⇧⌘Z |
-| Duplicar / excluir | ⌘D / ⌫ |
-| Renomear | F2 ou Enter |
-| Focar seleção na cena | F |
-| Mover / girar / escala | W / E / R |
-| Barra lateral / painel inferior / painel IA | ⌘B / ⌘J / ⌘L |
-| Fechar aba / próxima aba | ⌘W / ⌃Tab |
-| Buscar no arquivo / substituir | ⌘F / ⌥⌘F |
-| Preferências | ⌘, |
-| Lista de atalhos | ⌘⇧/ (no ABNT2 vira ⌘?; aceitar os dois) |
-| Buscar fora do código (foca a busca do painel ativo) | ⌘F |
+| Command palette (includes open file, object, scene) | ⌘K |
+| Play / stop (keeps the Unity flow) | ⌘P |
+| Pause | ⌘⇧P |
+| Save | ⌘S |
+| Undo / redo | ⌘Z / ⇧⌘Z |
+| Duplicate / delete | ⌘D / ⌫ |
+| Rename | F2 or Enter |
+| Focus selection in the scene | F |
+| Move / rotate / scale | W / E / R |
+| Side bar / bottom panel / AI panel | ⌘B / ⌘J / ⌘L |
+| Close tab / next tab | ⌘W / ⌃Tab |
+| Search in file / replace | ⌘F / ⌥⌘F |
+| Preferences | ⌘, |
+| Shortcut list | ⌘⇧/ (on ABNT2 it becomes ⌘?; accept both) |
+| Search outside code (focuses the search of the active panel) | ⌘F |
 
-Regras de atalho: conferir modificadores exatos (o egui aceita ⌘⇧P como ⌘P); combinações com
-⇧/⌥ são testadas antes das simples. ⌫ exclui sem confirmar e mostra toast "Excluído · Desfazer".
+Shortcut rules: check the exact modifiers (egui accepts ⌘⇧P as ⌘P); combinations with
+⇧/⌥ are tested before the plain ones. ⌫ deletes without asking and shows the toast "Deleted · Undo".
 
-## 6. Textos (voz)
+## 6. Texts (voice)
 
-Português do Brasil, frases curtas, verbo no começo ("Criar jogo", "Abrir projeto").
-Erro diz o que houve e como resolver. Sem "Ops!", sem culpa no usuário. Lara revisa todos.
-Catálogo: `TEXTOS.md`, implementado em `ds/textos.rs` (sem crate nova). Problemas do motor são
-traduzidos no editor pela chave `code` do problema; o texto que a IA recebe não muda.
+Brazilian Portuguese first (English in `TEXTOS_EN.md`, same keys), short sentences, verb first ("Create game", "Open project").
+An error says what happened and how to fix it. No "Oops!", no blaming the user. Lara reviews them all.
+Catalog: `TEXTOS.md`, implemented in `ds/textos.rs` (no new crate). Engine problems are
+translated in the editor by the problem's `code` key; the text the AI receives does not change.
 
-## 7. DX (para quem programa o editor)
+## 7. DX (for people who code the editor)
 
-- `ds::tokens` e `ds::*` são a única porta de cor/tamanho/componente.
-- Galeria: `cargo run -p forja_editor -- --galeria` mostra todos os componentes e estados.
-- Fotos de regressão: o roteiro `FORJA_EDITOR_TEST` tira fotos das telas principais e da galeria;
-  Thaís compara antes/depois em cada PR visual.
-- `main.rs` vira só montagem do app; cada painel em `src/panels/<nome>.rs`.
-- Checagem antes do merge: `cargo check`, `cargo test`, `cargo clippy -- -D warnings`, roteiro de fotos.
+- `ds::tokens` and `ds::*` are the only way in for color/size/component.
+- Gallery: `cargo run -p forja_editor -- --galeria` shows all components and states.
+- Regression screenshots: the `FORJA_EDITOR_TEST` script takes screenshots of the main screens and the gallery;
+  Thaís compares before/after on each visual PR.
+- `main.rs` becomes only the app setup; each panel in `src/panels/<nome>.rs`.
+- Checks before merge: `cargo check`, `cargo test`, `cargo clippy -- -D warnings`, screenshot script.

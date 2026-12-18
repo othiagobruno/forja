@@ -1,105 +1,105 @@
-# Plano: editor desktop completo com o design system Brasa
+# Plan: full desktop editor with the Brasa design system
 
-Versão 1, 16/12/2026. Dono: Rodrigo (CTO). Design system: `DESIGN_SYSTEM.md` (mesma pasta).
+Version 1, 16/12/2026. Owner: Rodrigo (CTO). Design system: `DESIGN_SYSTEM.md` (same folder).
 
-## Situação hoje
+## Where we are today
 
-- Editor em egui (`bevy_egui 0.43`), ~1.300 linhas, quase tudo em `main.rs`.
-- Tem: tela inicial, toolbar, hierarquia simples, inspetor por schema, cena/jogo/código em abas,
-  console + problemas, janela "Conectar IA", gerar APK/iOS, desfazer (inclusive da IA).
-- Falta: design system, ícones, fontes próprias, paleta de comandos, navegador de arquivos,
-  arrastar e soltar na hierarquia, multi-seleção, realce de sintaxe, várias abas de código,
-  busca, painel de build, preferências, layout que se lembra, status bar, toasts, galeria.
+- Editor in egui (`bevy_egui 0.43`), ~1,300 lines, almost all in `main.rs`.
+- Has: start screen, toolbar, simple hierarchy, inspector built from the schema, scene/game/code in tabs,
+  console + problems, "Connect AI" window, build APK/iOS, undo (including what the AI changed).
+- Missing: design system, icons, our own fonts, command palette, file browser,
+  drag and drop in the hierarchy, multi-select, syntax highlighting, several code tabs,
+  search, build panel, preferences, a layout that is remembered, status bar, toasts, gallery.
 
-## Regras do time (valem para todos)
+## Team rules (they apply to everyone)
 
-Decisão do usuário (16/12/2026): **todos trabalham juntos na mesma pasta, na main**. Sem worktree,
-sem cópia do projeto, sem PR. Remoto: GitHub privado `othiagobruno/forja`; tudo sobe com push.
+User decision (16/12/2026): **everyone works together in the same folder, on main**. No worktree,
+no copy of the project, no PR. Remote: private GitHub `othiagobruno/forja`; everything goes up with push.
 
-- Pasta única: `/Users/thiago/Desktop/projetos/forja`, branch `main`. Um `target/` só.
-- Mexa de preferência nos arquivos da sua área. **Commit completo é permitido** (decisão do usuário):
-  pode levar arquivos de outras pessoas, inclusive com `git add -A` / `git commit -a`. A única condição é
-  a main compilar: `scripts/check.sh` passando com tudo o que vai no commit.
-- Continua **proibido**, porque apaga trabalho dos outros: `git stash`, `git reset --hard`,
-  `git checkout -- .`, `git restore` em arquivo alheio, `git clean`, `git rebase`, `--force`,
-  `cargo fmt` no projeto todo.
-- Commit e push **só de dentro de `/Users/thiago/Desktop/projetos/forja`** (nada de worktree, clone ou /tmp).
-- A cada commit: `git pull --ff-only origin main` → `scripts/check.sh` → `git commit` → `git push origin main`.
-  Push recusado ou pull "Not possible to fast-forward": `git pull --no-rebase origin main` (merge) e push de novo.
-- Se o check.sh falhar por arquivo de outra pessoa, não commite: avise o dono e espere, ou commite
-  só os seus caminhos (`git commit -m "..." -- <caminhos>`), se eles compilarem sozinhos.
-- Mensagem do commit: área (`editor:`, `core:`…) e o que entrou, citando o trabalho dos outros que foi junto.
-- Erro `index.lock`: outro bot está commitando; espere 5 s e repita. Não apague o lock.
-- `check.sh` falhou em arquivo de outra pessoa: não conserte, avise o dono e espere.
-  Mantenha os seus arquivos sempre compilando (salve em passos pequenos).
-- Abrir o editor (janela): um por vez. O roteiro de fotos roda só com a Thaís.
-- Mudança visual: fotos do roteiro de teste com a Thaís.
-- Rodrigo revisa os commits na main depois do push e pede correção quando precisar.
-- Quebrou a main: quem quebrou conserta na hora, antes de qualquer outra coisa.
-- Commits pequenos (até ~400 linhas). Nada de dependência nova sem avisar o Rodrigo.
-  Nada de publicar, instalar globalmente ou gastar dinheiro.
+- One folder: `/Users/thiago/Desktop/projetos/forja`, branch `main`. Only one `target/`.
+- Prefer to change the files in your own area. **Full commits are allowed** (user decision):
+  they may carry other people's files, even with `git add -A` / `git commit -a`. The only condition is
+  that main compiles: `scripts/check.sh` passing with everything that goes in the commit.
+- Still **forbidden**, because it wipes out other people's work: `git stash`, `git reset --hard`,
+  `git checkout -- .`, `git restore` on someone else's file, `git clean`, `git rebase`, `--force`,
+  `cargo fmt` on the whole project.
+- Commit and push **only from inside `/Users/thiago/Desktop/projetos/forja`** (no worktree, clone or /tmp).
+- For each commit: `git pull --ff-only origin main` → `scripts/check.sh` → `git commit` → `git push origin main`.
+  Push refused or pull "Not possible to fast-forward": `git pull --no-rebase origin main` (merge) and push again.
+- If check.sh fails because of someone else's file, don't commit: tell the owner and wait, or commit
+  only your own paths (`git commit -m "..." -- <caminhos>`), if they compile on their own.
+- Commit message: area (`editor:`, `core:`…) and what went in, naming the work of others that went along.
+- `index.lock` error: another bot is committing; wait 5 s and try again. Don't delete the lock.
+- `check.sh` failed on someone else's file: don't fix it, tell the owner and wait.
+  Keep your own files compiling at all times (save in small steps).
+- Opening the editor (window): one at a time. The screenshot script runs only with Thaís.
+- Visual change: screenshots from the test script with Thaís.
+- Rodrigo reviews the commits on main after the push and asks for fixes when needed.
+- Broke main: whoever broke it fixes it right away, before anything else.
+- Small commits (up to ~400 lines). No new dependency without telling Rodrigo.
+  No publishing, no global installs and no spending money.
 
-## Fases e ordem
+## Phases and order
 
 ```mermaid
 flowchart LR
-  F0[F0 Fundação<br/>Fernanda] --> F1[F1 Casca<br/>Fernanda]
-  F0 --> H[Hierarquia+Inspetor<br/>Dev Senior]
-  F0 --> C[Código+IA+Arquivos<br/>Caio]
+  F0[F0 Foundation<br/>Fernanda] --> F1[F1 Shell<br/>Fernanda]
+  F0 --> H[Hierarchy+Inspector<br/>Dev Senior]
+  F0 --> C[Code+AI+Files<br/>Caio]
   F0 --> V[Viewport<br/>André]
-  F0 --> B[Build+Projeto<br/>Mateus]
-  F1 --> P[Paleta+Prefs<br/>Fernanda]
-  H & C & V & B & P --> Q[Polimento+QA<br/>Thaís]
-  L[Lara: fluxos, textos, critérios] -.-> F0 & H & C & V & B
+  F0 --> B[Build+Project<br/>Mateus]
+  F1 --> P[Palette+Prefs<br/>Fernanda]
+  H & C & V & B & P --> Q[Polish+QA<br/>Thaís]
+  L[Lara: flows, texts, criteria] -.-> F0 & H & C & V & B
 ```
 
-**F0 é o gargalo**: só ela mexe na estrutura de `main.rs`. Até o merge dela, os outros estudam
-o código, escrevem a lógica isolada e não tocam em `main.rs`.
+**F0 is the bottleneck**: only F0 touches the structure of `main.rs`. Until F0 is merged, the others study
+the code, write the logic on its own and don't touch `main.rs`.
 
-## Tarefas por pessoa
+## Tasks per person
 
-### Fernanda (Editor & UX), caminho crítico
-- **F0.1** Separar `main.rs` em `app.rs` + `panels/{toolbar,hierarchy,inspector,viewport,code,console,welcome,ai}.rs`, sem mudar comportamento (roteiro de teste continua passando).
-- **F0.2** `ds/tokens.rs` + fontes Inter/JetBrains Mono embutidas + ícones + `theme::apply` novo.
-- **F0.3** Componentes base do `DESIGN_SYSTEM.md` §3 + galeria `--galeria`.
-- **F1** Casca: toolbar nova, activity bar, abas do editor, painéis recolhíveis que lembram tamanho, status bar, toasts.
-- **F2** Paleta de comandos (⌘K, registro central de comandos que os outros usam), tela de preferências (⌘,), lista de atalhos (⌘⇧/), tela inicial nova (recentes em cartões, modelos).
+### Fernanda (Editor & UX), critical path
+- **F0.1** Split `main.rs` into `app.rs` + `panels/{toolbar,hierarchy,inspector,viewport,code,console,welcome,ai}.rs`, without changing behavior (the test script keeps passing).
+- **F0.2** `ds/tokens.rs` + built-in Inter/JetBrains Mono fonts + icons + new `theme::apply`.
+- **F0.3** Base components from `DESIGN_SYSTEM.md` §3 + `--galeria` gallery.
+- **F1** Shell: new toolbar, activity bar, editor tabs, collapsible panels that remember their size, status bar, toasts.
+- **F2** Command palette (⌘K, one central list of commands that the others use), preferences screen (⌘,), shortcut list (⌘⇧/), new start screen (recent projects as cards, templates).
 
-### Dev Senior | Unity Clone: Hierarquia e Inspetor
-- Hierarquia: ícone por tipo, arrastar para reordenar e mudar o pai, multi-seleção (⇧/⌘), renomear inline (F2), mostrar/ocultar, menu de contexto completo, busca com destaque.
-- Inspetor: seções recolhíveis com ícone, menu do componente (remover, resetar, copiar/colar valores), `Vec3Field`, `ColorField`, seletores de arquivo/objeto, edição de vários objetos ao mesmo tempo (fase 2).
+### Dev Senior | Unity Clone: Hierarchy and Inspector
+- Hierarchy: icon per type, drag to reorder and to change the parent, multi-select (⇧/⌘), rename in place (F2), show/hide, full context menu, search with highlight.
+- Inspector: collapsible sections with an icon, component menu (remove, reset, copy/paste values), `Vec3Field`, `ColorField`, file/object pickers, editing several objects at once (phase 2).
 
-### Caio (Scripts, Core & MCP): Código, IA e Arquivos
-- Editor de código: realce de sintaxe Rhai, várias abas com indicador de não salvo, buscar/substituir, ir para linha, sublinhar erro na linha, autocompletar com a API dos scripts (`script.md`).
-- Painel IA (direita, ⌘L): status da conexão MCP, comandos prontos para Claude Code/Codex, linha do tempo do que a IA mudou com "ver" e "desfazer". Sem chat próprio com chave de API (precisa aprovação do usuário).
-- Navegador de arquivos (activity bar): árvore do projeto, criar script/cena, renomear, excluir (com confirmação), abrir no Finder. Operações em `forja_core::ops` com testes.
+### Caio (Scripts, Core & MCP): Code, AI and Files
+- Code editor: Rhai syntax highlighting, several tabs with an unsaved marker, find/replace, go to line, underline the error on its line, autocomplete with the script API (`script.md`).
+- AI panel (right, ⌘L): MCP connection status, ready-made commands for Claude Code/Codex, timeline of what the AI changed with "View" and "Undo". No built-in chat with an API key (needs the user's approval).
+- File browser (activity bar): project tree, create script/scene, rename, delete (with confirmation), open in Finder. Operations in `forja_core::ops` with tests.
 
-### André (Runtime, Render & Física): Viewport
-- Grade infinita discreta, gizmos com cores de eixo do Brasa, gizmo de orientação no canto (clicar = vista), barra flutuante da cena (ferramenta, local/global, snap, vista).
-- Foco na seleção (F), contorno de seleção, clicar para selecionar na cena.
-- Aba Jogo: moldura do aparelho mais limpa, sobreposição opcional de FPS/objetos/física.
+### André (Runtime, Render & Physics): Viewport
+- Subtle infinite grid, gizmos with the Brasa axis colors, orientation gizmo in the corner (click = view), floating scene bar (tool, local/global, snap, view).
+- Focus on the selection (F), selection outline, click to select in the scene.
+- Game tab: cleaner device frame, optional overlay with FPS/objects/physics.
 
-### Mateus (Mobile & Builds): Build e Projeto
-- Painel Build (aba no painel inferior): escolher alvo, barra de progresso, log ao vivo, "abrir pasta", erro com o conserto sugerido.
-- Configurações do projeto: nome, id do pacote, ícone, orientação, versão, com validação.
-- Diagnóstico de ambiente (SDK Android, Xcode) mostrado como lista de checagem.
+### Mateus (Mobile & Builds): Build and Project
+- Build panel (tab in the bottom panel): choose target, progress bar, live log, "Open folder", error with the suggested fix.
+- Project settings: name, package id, icon, orientation, version, with checks.
+- Setup check (Android SDK, Xcode) shown as a checklist.
 
-### Lara (Produto)
-- Mapa de fluxos e critérios de aceite por tela (tela inicial, cena, código, IA, build, preferências).
-- Todos os textos da interface (catálogo único), revisão de voz.
-- Priorização: o que é v1 e o que fica para fase 2.
+### Lara (Product)
+- Flow map and acceptance criteria per screen (start screen, scene, code, AI, build, preferences).
+- All interface texts (one catalog), voice review.
+- Priorities: what is v1 and what waits for phase 2.
 
 ### Thaís (QA)
-- Plano de testes por componente e por tela, checagem de contraste AA.
-- Estender o roteiro `FORJA_EDITOR_TEST` com fotos de todas as telas e da galeria; comparar em cada PR visual.
-- Teste de atalhos e de fluxos completos (criar jogo → editar → jogar → gerar APK).
+- Test plan per component and per screen, AA contrast check.
+- Extend the `FORJA_EDITOR_TEST` script with screenshots of every screen and of the gallery; compare them in each visual PR.
+- Test shortcuts and complete flows (create game → edit → play → build APK).
 
 ### Rodrigo (CTO)
-- Dono do `DESIGN_SYSTEM.md`, API do `ds`, revisão e merge, desbloqueio de conflitos.
+- Owner of `DESIGN_SYSTEM.md` and the `ds` API, review and merge, unblocking conflicts.
 
-## Pronto quando
+## Done when
 
-- Nenhuma cor/tamanho fora de `ds::tokens`; nenhum emoji/símbolo solto como ícone.
-- Todas as ações na paleta de comandos; atalhos da tabela funcionando.
-- Roteiro de teste com fotos passando; contraste AA; clippy limpo.
-- Fluxo completo feito só com o editor, sem terminal, por alguém que não programa.
+- No color/size outside `ds::tokens`; no stray emoji/symbol used as an icon.
+- Every action in the command palette; shortcuts from the table working.
+- Test script with screenshots passing; AA contrast; clippy clean.
+- A complete flow done only with the editor, no terminal, by someone who doesn't code.
