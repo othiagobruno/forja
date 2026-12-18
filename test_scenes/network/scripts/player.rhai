@@ -26,7 +26,7 @@ fn on_update(dt) {
         if type_of(this.last) == "map" && this.t > 4.0 && this.t < 8.0 {
             let v = sqrt((p.x - this.last.x) ** 2 + (p.z - this.last.z) ** 2) / dt;
             this.steps += 1;
-            if v > 3.2 { this.jumps += 1; }
+            if v > 4.0 { this.jumps += 1; }
             if v < 0.8 { this.stops += 1; }
         }
         this.last = p;
