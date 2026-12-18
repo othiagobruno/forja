@@ -49,8 +49,8 @@ impl Store {
             let text = self.raw.get(name).ok_or_else(|| {
                 let mut have: Vec<&str> = self.raw.keys().map(String::as_str).collect();
                 have.sort();
-                if have.is_empty() { format!("o jogo não tem data/{name}.json (a pasta data/ está vazia ou não existe)") }
-                else { format!("o jogo não tem data/{name}.json; tem: {}", have.join(", ")) }
+                if have.is_empty() { format!("the game has no data/{name}.json (the data/ folder is empty or missing)") }
+                else { format!("the game has no data/{name}.json; it has: {}", have.join(", ")) }
             })?;
             let v = core::parse(&format!("{name}.json"), text).map_err(|e| format!("{}:{}: {}", e.file, e.line, e.message))?;
             let key = self.keys.get(name).map_or(core::KEY, String::as_str);
@@ -190,7 +190,7 @@ pub fn days_between(a: i64, b: i64) -> i64 {
 }
 pub fn make(y: i64, mo: i64, d: i64, h: i64, mi: i64, s: i64) -> Result<i64, String> {
     if !(1..=12).contains(&mo) || !(1..=31).contains(&d) || !(0..=23).contains(&h) || !(0..=59).contains(&mi) || !(0..=59).contains(&s) {
-        return Err(format!("data inválida {y}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}: mês de 1 a 12, dia de 1 a 31, hora de 0 a 23, minuto e segundo de 0 a 59"));
+        return Err(format!("invalid date {y}-{mo:02}-{d:02} {h:02}:{mi:02}:{s:02}: month from 1 to 12, day from 1 to 31, hour from 0 to 23, minute and second from 0 to 59"));
     }
     Ok(sys::make(y, mo, d, h, mi, s))
 }
@@ -239,6 +239,6 @@ mod tests {
         assert!(s.row("itens", "z").unwrap().is_unit());
         assert_eq!(s.row("grupos", "x").unwrap().read_lock::<Map>().unwrap()["cor"].clone().into_string().unwrap(), "azul");
         assert!(s.all("quebrado").unwrap_err().contains("data/quebrado.json:2"));
-        assert!(s.all("nada").unwrap_err().contains("tem: grupos, itens, quebrado"));
+        assert!(s.all("nada").unwrap_err().contains("it has: grupos, itens, quebrado"));
     }
 }

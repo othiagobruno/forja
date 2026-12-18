@@ -107,7 +107,7 @@ pub fn steer(mut cars: Query<Cars>, others: Query<(&GlobalTransform, Option<&Lin
         let aim;
         let mut done = None;
         let mut target = None;
-        match d.goal.clone().expect("tem destino") {
+        match d.goal.clone().expect("has a goal") {
             Goal::Point(p) => {
                 let left = flat(p - pos).length();
                 aim = p;

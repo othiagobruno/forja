@@ -167,7 +167,7 @@ fn advance(world: &mut World, e: Entity, p: &mut Play, dt: f32, b: Body) -> bool
             let field = p.tracks[i].field;
             let Some(from) = prev.or_else(|| read(world, e, field)) else {
                 p.tracks[i].off = true;
-                if let Some(o) = world.get::<Obj>(e) { script::error(world, format!("{}: nao da para animar '{}' ({})", o.def.id.clone(), field.name(), need(field))); }
+                if let Some(o) = world.get::<Obj>(e) { script::error(world, format!("{}: can't animate '{}' ({})", o.def.id.clone(), field.name(), need(field))); }
                 continue;
             };
             let tr = &mut p.tracks[i];
@@ -177,7 +177,7 @@ fn advance(world: &mut World, e: Entity, p: &mut Play, dt: f32, b: Body) -> bool
         }
         let tr = &mut p.tracks[i];
         let k = if tr.secs <= 0.0 { 1.0 } else { ((t - tr.start) / tr.secs).clamp(0.0, 1.0) };
-        let from = tr.from.expect("acabou de ler");
+        let from = tr.from.expect("was just read");
         let value = |k: f32| from.mix(tr.to, tr.curve.at(k));
         let by_speed = b.moves && matches!(tr.field, Field::Position | Field::Rotation);
         if k == tr.last {
@@ -203,7 +203,7 @@ fn advance(world: &mut World, e: Entity, p: &mut Play, dt: f32, b: Body) -> bool
 }
 
 fn need(f: Field) -> &'static str {
-    match f { Field::Intensity => "precisa de light", Field::Color => "precisa de mesh, sprite, text ou light", _ => "valor invalido" }
+    match f { Field::Intensity => "needs light", Field::Color => "needs mesh, sprite, text or light", _ => "invalid value" }
 }
 
 /// Corpo andando: velocidade para chegar em `now` no proximo passo da fisica.

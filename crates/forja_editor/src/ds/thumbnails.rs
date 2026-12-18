@@ -57,7 +57,7 @@ pub fn carregadas(ctx: &egui::Context, grupo: &'static str) -> usize { ctx.data(
 #[cfg(test)]
 mod tests {
     use super::*;
-    const PNG: &[u8] = include_bytes!("../../assets/particulas/fire.png");
+    const PNG: &[u8] = include_bytes!("../../assets/particles/fire.png");
     /// Aparece: le uma vez; some por um quadro: solta.
     #[test]
     fn solta_quando_a_galeria_some() {

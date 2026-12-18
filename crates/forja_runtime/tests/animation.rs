@@ -64,7 +64,7 @@ fn wrong_name_lists_the_right_ones() {
     let o = run("errado", 30, robot(json!({"animation": "correr"})), "fn on_start() { play_animation(\"a\", \"voar\"); }", &[], vec![], vec![]);
     let i = o.issues.iter().find(|i| i.code == "unknown_animation").expect("aparece em Problemas");
     assert_eq!(i.fix, "use: parado, andar, pular");
-    assert!(o.report["errors"].to_string().contains("\\\"voar\\\" não existe em models/robo.glb. Use: parado, andar, pular."), "{:#}", o.report);
+    assert!(o.report["errors"].to_string().contains("\\\"voar\\\" doesn\'t exist in models/robo.glb. Use: parado, andar, pular."), "{:#}", o.report);
     assert_eq!(o.report["frames"], 30, "o jogo nao para");
 }
 #[test]

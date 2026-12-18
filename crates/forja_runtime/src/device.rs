@@ -156,13 +156,13 @@ fn spawn_worker() -> (Sender<Job>, Receiver<Done>) {
                 let v = match (&j.fake, bridge()) {
                     (Some(f), _) => Some(fake(&j.name, f)),
                     (None, Some(b)) => b(j.id, &j.name, &j.data.to_string()).map(|t| serde_json::from_str(&t).unwrap_or_else(|_| json!({"ok": false, "error": t}))),
-                    (None, None) => Some(json!({"ok": false, "error": "este aparelho ainda nao tem este servico"})),
+                    (None, None) => Some(json!({"ok": false, "error": "this device doesn't have this service yet"})),
                 };
                 // Sem ninguem esperando (vibrar, sensor), a falha vai para o Console: senao some calada.
-                if j.id == 0 && let Some(v) = &v && v["ok"] == false { bevy::log::warn!("celular: {} falhou: {}", j.name, v["error"]); }
+                if j.id == 0 && let Some(v) = &v && v["ok"] == false { bevy::log::warn!("phone: {} failed: {}", j.name, v["error"]); }
                 if j.id != 0 && let Some(v) = v { let _ = dtx.send((j.epoch, j.id, v)); }
             }
-    }).expect("linha de fundo do celular");
+    }).expect("phone background thread");
     (tx, drx)
 }
 /// Linha de fundo do sensor (liga e desliga, sem resposta), uma por processo como o proprio sensor.
@@ -171,10 +171,10 @@ fn sensor() -> Sender<Job> { SENSOR.get_or_init(|| Mutex::new(spawn_worker().0))
 
 fn fake(name: &str, f: &Fake) -> Value {
     if let Some(a) = &f.answer { return a.clone(); }
-    if let Some(file) = &f.file && !file.is_file() { return json!({"ok": false, "error": format!("a imagem {} nao existe", file.display())}); }
+    if let Some(file) = &f.file && !file.is_file() { return json!({"ok": false, "error": format!("image {} doesn't exist", file.display())}); }
     match name {
         "save_image" => {
-            let (Some(file), Some(dir)) = (&f.file, &f.gallery) else { return json!({"ok": false, "error": "sem pasta para a galeria simulada"}) };
+            let (Some(file), Some(dir)) = (&f.file, &f.gallery) else { return json!({"ok": false, "error": "no folder for the simulated gallery"}) };
             let to = dir.join(file.file_name().unwrap_or_default());
             match std::fs::create_dir_all(dir).and_then(|_| std::fs::copy(file, &to)) {
                 Ok(_) => json!({"ok": true, "path": to.to_string_lossy()}),
@@ -182,7 +182,7 @@ fn fake(name: &str, f: &Fake) -> Value {
             }
         }
         "share" => json!({"ok": true}),
-        _ => json!({"ok": false, "error": format!("o computador nao simula '{name}'; no run, escolha a resposta com bot_native(\"{name}\", #{{ok: true}})")}),
+        _ => json!({"ok": false, "error": format!("the computer doesn\'t simulate '{name}'; in run, pick the answer with bot_native(\"{name}\", #{{ok: true}})")}),
     }
 }
 
@@ -210,7 +210,7 @@ pub struct Device {
 fn image_path(arquivo: &str) -> Result<(bool, String), String> {
     let p = Path::new(arquivo);
     if p.is_absolute() { return Ok((true, arquivo.into())); }
-    if arquivo.is_empty() || p.components().any(|c| !matches!(c, Component::Normal(_))) { return Err(format!("caminho de imagem invalido: '{arquivo}'; use o que screenshot() devolve ou images/x.png")); }
+    if arquivo.is_empty() || p.components().any(|c| !matches!(c, Component::Normal(_))) { return Err(format!("invalid image path: '{arquivo}'; use what screenshot() returns or images/x.png")); }
     Ok((false, arquivo.replace('\\', "/")))
 }
 
@@ -219,7 +219,7 @@ fn on_phone() -> bool { cfg!(any(target_os = "android", target_os = "ios")) }
 
 impl Device {
     fn send(&mut self, j: Job) -> Result<(), String> {
-        self.link.get_or_insert_with(spawn_worker).0.send(j).map_err(|_| "a linha de fundo do celular parou".to_string())
+        self.link.get_or_insert_with(spawn_worker).0.send(j).map_err(|_| "the phone background thread stopped".to_string())
     }
     /// Vibra se a pessoa nao desligou. Devolve a linha do Console (computador) ou None.
     pub fn vibrate(&mut self, now: f32, force: f32, ms: u32) -> Option<String> {
@@ -230,13 +230,13 @@ impl Device {
             self.send(Job { id: 0, epoch: 0, name: "vibrate".into(), data: json!({"ms": ms, "strength": force.clamp(0.0, 1.0)}), wait: None, fake: None }).ok();
             return None;
         }
-        Some(format!("celular: vibrar {:.2} por {ms} ms", force.clamp(0.0, 1.0)))
+        Some(format!("phone: vibrate {:.2} for {ms} ms", force.clamp(0.0, 1.0)))
     }
 
     /// Manda um pedido e devolve o numero dele, e a linha do Console quando e simulado. Dono vazio = pedido do
     /// proprio motor (compra, anuncio, login): a resposta sobrevive a troca de cena e quem a entrega e quem chamou.
     pub fn call(&mut self, owner: &str, name: &str, mut data: Value, image: Option<&str>, gallery: Option<PathBuf>) -> Result<(i64, Option<String>), String> {
-        if name.is_empty() || name.len() > 64 { return Err("nome de servico vazio ou longo demais".into()); }
+        if name.is_empty() || name.len() > 64 { return Err("service name is empty or too long".into()); }
         self.next += 1;
         let id = self.next;
         let mut wait = None;
@@ -253,9 +253,9 @@ impl Device {
         let line = simulated.then(|| {
             let (path, text) = (data["path"].as_str().unwrap_or(""), data["text"].as_str().unwrap_or(""));
             match name {
-                "save_image" => format!("celular: salvar na galeria {path}"),
-                "share" => format!("celular: compartilhar \"{text}\" {path}").trim_end().to_string(),
-                _ => format!("celular: native {name} {data}"),
+                "save_image" => format!("phone: save to gallery {path}"),
+                "share" => format!("phone: share \"{text}\" {path}").trim_end().to_string(),
+                _ => format!("phone: native {name} {data}"),
             }
         });
         self.pending.insert(id, (owner.into(), name.into()));
@@ -369,7 +369,7 @@ mod tests {
         let mut d = Device { root: Some(dir.clone()), ..Default::default() };
         let gal = Some(dir.join("galeria"));
         let (a, line) = d.call("o", "save_image", json!({}), Some("images/foto.png"), gal.clone()).unwrap();
-        assert!(line.unwrap().starts_with("celular: salvar na galeria images/foto.png"));
+        assert!(line.unwrap().starts_with("phone: save to gallery images/foto.png"));
         let (b, _) = d.call("o", "share", json!({"text": "oi"}), None, None).unwrap();
         let (c, _) = d.call("o", "save_image", json!({}), Some("images/nao.png"), gal.clone()).unwrap();
         d.answers.insert("ad.show".into(), json!({"ok": true, "result": "rewarded"}));

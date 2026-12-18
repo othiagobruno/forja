@@ -288,7 +288,7 @@ pub fn editor_tab(ui: &mut Ui, glyph: Option<&str>, name: &str, tip: &str, activ
     r.widget_info(|| WidgetInfo::selected(WidgetType::SelectableLabel, true, active, name));
     let r = if tip.is_empty() { r } else { r.on_hover_text(tip) };
     let x_rect = Rect::from_center_size(egui::pos2(rect.right() - space::S8 - 8.0, rect.center().y), Vec2::splat(16.0));
-    let x = closable.then(|| ui.interact(x_rect, r.id.with("fechar"), Sense::click()).on_hover_text(format!("{} (⌘W)", super::textos::cmd::FECHAR_ABA)));
+    let x = closable.then(|| ui.interact(x_rect, r.id.with("fechar"), Sense::click()).on_hover_text(format!("{} (⌘W)", super::texts::cmd::FECHAR_ABA)));
     let hover = r.hovered() || x.as_ref().is_some_and(|x| x.hovered());
     let p = ui.painter();
     p.rect_filled(rect, 0, if active { c::BG_APP } else if hover { c::BG_HOVER } else { Color32::TRANSPARENT });

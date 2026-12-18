@@ -920,7 +920,7 @@ fn montar() -> Vec<Step> {
         let p = ponto.clone();
         v.push(step("o motor desenhou os itens", 10.0, move |w, _| {
             redraw(w);
-            let Some((tela, cx)) = egui_ctx(w).and_then(|c| crate::panels::telas::caixas(&c)) else { return Ok(false) };
+            let Some((tela, cx)) = egui_ctx(w).and_then(|c| crate::panels::screens::caixas(&c)) else { return Ok(false) };
             let get = |id: &str| cx.iter().find(|x| x.0 == id).map(|x| x.1);
             let (Some(b), Some(_score)) = (get("jump"), get("score")) else { return Ok(false) };
             check(tela.contains_rect(b) && b.width() > 10.0, || format!("botao fora da tela: {b:?} em {tela:?}"))?;
@@ -1001,7 +1001,7 @@ fn montar_telas() -> Vec<Step> {
     fn ctx_de(w: &mut World) -> Option<egui::Context> { let mut q = w.query_filtered::<&mut bevy_egui::EguiContext, With<PrimaryEguiContext>>(); q.iter_mut(w).next().map(|mut c| c.get_mut().clone()) }
     /// Itens em que a conta do editor e o motor diferem mais de 1,5 px; e quantos foram comparados.
     fn confere(c: &egui::Context) -> Option<(usize, Vec<String>)> {
-        let (_, editor) = crate::panels::telas::caixas(c)?;
+        let (_, editor) = crate::panels::screens::caixas(c)?;
         let motor: Vec<(String, egui::Rect)> = c.data(|d| d.get_temp(egui::Id::new("montar-tela-motor")))?;
         let mut n = 0;
         let mut ruins = vec![];
@@ -1027,7 +1027,7 @@ fn montar_telas() -> Vec<Step> {
     let ponto: std::sync::Arc<std::sync::Mutex<(egui::Pos2, f32, usize)>> = Default::default();
     let p = ponto.clone();
     v.push(step("apertar nas abas e descer 30 px", 3.0, move |w, _| {
-        let (_, cx) = ctx_de(w).and_then(|c| crate::panels::telas::caixas(&c)).ok_or("sem caixas")?;
+        let (_, cx) = ctx_de(w).and_then(|c| crate::panels::screens::caixas(&c)).ok_or("sem caixas")?;
         let b = cx.iter().find(|x| x.0 == "abas").map(|x| x.1).ok_or("abas nao aparecem na aba Jogo")?;
         let y0 = abas(w.resource::<Ed>()).and_then(|t| t["offset"][1].as_f64()).unwrap_or(0.0) as f32;
         let de = b.center();
@@ -1077,7 +1077,7 @@ fn montar_telas() -> Vec<Step> {
     let p = ponto.clone();
     v.push(step("jogando: apertar nas abas e descer 30 px", 3.0, move |w, _| {
         redraw(w);
-        let Some((_, cx)) = ctx_de(w).and_then(|c| crate::panels::telas::caixas(&c)) else { return Ok(false) };
+        let Some((_, cx)) = ctx_de(w).and_then(|c| crate::panels::screens::caixas(&c)) else { return Ok(false) };
         let Some(b) = cx.iter().find(|x| x.0 == "abas").map(|x| x.1) else { return Ok(false) };
         let y0 = abas(w.resource::<Ed>()).and_then(|t| t["offset"][1].as_f64()).unwrap_or(0.0) as f32;
         let de = b.center();
@@ -1144,7 +1144,7 @@ fn bombear(nome: &str, maior: std::sync::Arc<std::sync::Mutex<f32>>) -> Step {
 /// Pincel do mapa de blocos (test_scenes/tilemap, vista de frente): pintar uma plataforma, encher o chao, apagar e desfazer
 /// com o jogo parado; jogando, pintar um bloco solido muda o mapa do jogo na hora e fica na cena ao parar.
 fn pincel() -> Vec<Step> {
-    use crate::panels::pincel::{self, Ferramenta};
+    use crate::panels::brush::{self, Ferramenta};
     use std::sync::{Arc, Mutex};
     fn mapa(ed: &Ed) -> Vec<String> { ed.doc.as_ref().and_then(|d| d.scene.objects.iter().find(|o| o.id == "mapa")).and_then(|o| o.components.tilemap.as_ref()).map(|t| t.map.clone()).unwrap_or_default() }
     fn mapa_disco(root: &Path) -> Vec<String> { on_disk(root).objects.into_iter().find(|o| o.id == "mapa").and_then(|o| o.components.tilemap).map(|t| t.map).unwrap_or_default() }
@@ -1161,7 +1161,7 @@ fn pincel() -> Vec<Step> {
         step(nome, 3.0, move |w, _| {
             redraw(w);
             let c = ui_ctx(w).ok_or("sem contexto do egui")?;
-            pincel::escolher(&c, "mapa", f, bloco);
+            brush::escolher(&c, "mapa", f, bloco);
             let (a, b) = (casa(w, de.0, de.1)?, casa(w, ate.0, ate.1)?);
             let ed = w.resource::<Ed>();
             *antes.lock().unwrap() = (ed.steps(), mapa(ed));
@@ -1287,7 +1287,7 @@ fn idioma() -> Vec<Step> {
 /// Luz calculada pelo botao das configuracoes da cena (test_scenes/baked_light, cena neighborhood): calcula de verdade na thread,
 /// a interface segue viva, a cena reabre e o arquivo existe; depois Cancelar no meio nao grava nada.
 fn luz() -> Vec<Step> {
-    use crate::panels::luz;
+    use crate::panels::light;
     use std::sync::{Arc, Mutex, atomic::Ordering};
     let mapa = |root: &Path| root.join(forja_core::lightmap::map_path("neighborhood"));
     /// Inicio do calculo e a data do arquivo da luz depois dele.
@@ -1303,7 +1303,7 @@ fn luz() -> Vec<Step> {
     v.push(act("Calcular luz", move |ed, root| {
         let _ = std::fs::remove_dir_all(root.join(forja_core::lightmap::DIR).join("neighborhood"));
         *t.lock().unwrap() = Some((Instant::now(), None));
-        ed.assar = Some(luz::comecar(root, "neighborhood", forja_runtime::bake::headless));
+        ed.assar = Some(light::comecar(root, "neighborhood", forja_runtime::bake::headless));
         Ok(())
     }));
     v.extend(shot("55-luz-calculando"));
@@ -1313,7 +1313,7 @@ fn luz() -> Vec<Step> {
         let ed = w.resource::<Ed>();
         if ed.assar.is_some() { return Ok(false); }
         check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))?;
-        let pronta = crate::ds::textos::luz_fixa::PRONTA.get().split('{').next().unwrap_or_default();
+        let pronta = crate::ds::texts::luz_fixa::PRONTA.get().split('{').next().unwrap_or_default();
         check(ed.log.iter().any(|l| l.1.starts_with(pronta)), || logs(ed))?;
         check(mapa(&c.root).is_file(), || "sem luz/neighborhood/mapa.lightmap.json".into())?;
         let mut g = t.lock().unwrap();
@@ -1324,7 +1324,7 @@ fn luz() -> Vec<Step> {
     }));
     v.push(settle(20));
     v.extend(shot("56-luz-pronta"));
-    v.push(act("calcular de novo e cancelar no meio", |ed, root| { ed.assar = Some(luz::comecar(root, "neighborhood", forja_runtime::bake::headless)); Ok(()) }));
+    v.push(act("calcular de novo e cancelar no meio", |ed, root| { ed.assar = Some(light::comecar(root, "neighborhood", forja_runtime::bake::headless)); Ok(()) }));
     v.push(step("cancelar quando o andamento passar de 0", 300.0, |w, _| {
         redraw(w);
         let ed = w.resource::<Ed>();

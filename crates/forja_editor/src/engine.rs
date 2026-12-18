@@ -1,12 +1,12 @@
 //! Text that the engine and the CLI send in English, shown in the editor's language.
-//! - Problems from `validate`: catalog by `code` (`problema.<code>` and `conserto.<code>`, TEXTOS.md section 14).
-//! - Inspector tips (the `///` of the components): table English -> Portuguese in `assets/dicas_pt.json`.
+//! - Problems from `validate`: catalog by `code` (`problema.<code>` and `conserto.<code>`, TEXTS.md section 14).
+//! - Inspector tips (the `///` of the components): table English -> Portuguese in `assets/tips_pt.json`.
 //! - Fixed CLI sentences (build steps, signing): catalog keys `cli.*`, whose English is the CLI sentence itself.
 //!
 //! Anything not found shows as the engine wrote it, so nothing ever shows empty.
 use std::{borrow::Cow, collections::HashMap, sync::LazyLock};
 
-use crate::ds::textos::{TODOS, Txt, aba, idioma, preencher};
+use crate::ds::texts::{TODOS, Txt, aba, idioma, preencher};
 use forja_core::validate::Issue;
 
 static CHAVES: LazyLock<HashMap<&'static str, Txt>> = LazyLock::new(|| TODOS.iter().copied().collect());
@@ -37,7 +37,7 @@ pub fn problema_de(code: &str, object: &str, message: &str, fix: &str) -> (Strin
 }
 
 /// English -> Portuguese of the component descriptions (the inspector tips).
-static DICAS: LazyLock<HashMap<String, String>> = LazyLock::new(|| serde_json::from_str(include_str!("../assets/dicas_pt.json")).unwrap_or_default());
+static DICAS: LazyLock<HashMap<String, String>> = LazyLock::new(|| serde_json::from_str(include_str!("../assets/tips_pt.json")).unwrap_or_default());
 
 /// Inspector tip in the editor's language. A description without Portuguese shows as it is.
 pub fn dica(help: &str) -> &str {
@@ -132,7 +132,7 @@ pub fn cli(s: &str) -> Cow<'_, str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ds::textos::trocar_idioma;
+    use crate::ds::texts::trocar_idioma;
 
     fn issue(code: &'static str, object: &str, message: &str) -> Issue {
         Issue { level: "error", code, object: object.into(), message: message.into(), fix: "engine fix".into() }
@@ -170,7 +170,7 @@ mod tests {
         codes.dedup();
         assert!(codes.len() > 80, "{codes:?}");
         let faltam: Vec<_> = codes.iter().filter(|c| !CHAVES.contains_key(format!("problema.{c}").as_str()) || !CHAVES.contains_key(format!("conserto.{c}").as_str())).collect();
-        assert!(faltam.is_empty(), "codes sem texto em docs/TEXTOS.md, secao 14: {faltam:?}");
+        assert!(faltam.is_empty(), "codes sem texto em docs/TEXTS.md, secao 14: {faltam:?}");
     }
 
     #[test]
@@ -252,6 +252,8 @@ mod tests {
         assert_eq!(cli("Building the APK (Gradle)"), "Montando o APK (Gradle)");
         assert_eq!(cli("Starting the Pixel_7 emulator (it can take a minute)"), "Ligando o emulador Pixel_7 (pode levar um minuto)");
         assert_eq!(cli("Key password"), "Senha da chave");
+        // The phone tag stays as is: the Build panel filters the game messages by it.
+        assert_eq!(cli("[phone] texture not found: a.png"), "[phone] texture not found: a.png");
         // Game and script errors (forja_runtime, runtime_error), with the place in the code kept.
         assert_eq!(cli("mesh has no UV"), "malha sem UV");
         assert_eq!(cli("scripts/a.rhai (bola) in on_update: expected decimal number, got text (line 3, position 7)"),

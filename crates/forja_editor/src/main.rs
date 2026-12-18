@@ -6,7 +6,7 @@ mod delta;
 mod doc;
 mod icon;
 mod import;
-mod motor;
+mod engine;
 mod preview;
 mod ds;
 mod panels;

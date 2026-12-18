@@ -1,16 +1,16 @@
 //! Paineis da janela do editor. Cada um desenha uma parte da tela e deixa os pedidos em `Ed`.
 pub mod ai;
 pub mod build;
-pub mod caminhos;
-pub mod pincel;
-pub mod telas;
+pub mod paths;
+pub mod brush;
+pub mod screens;
 pub mod code;
 pub mod console;
-pub mod efeitos;
+pub mod effects;
 pub mod files;
 pub mod hierarchy;
-pub mod imagem;
-pub mod luz;
+pub mod image_view;
+pub mod light;
 pub mod inspector;
 pub mod prefs;
 pub mod project;

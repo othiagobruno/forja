@@ -39,9 +39,9 @@ fn on_update(dt) { if time() < 1.5 { bot_axis("inclinar", 1, 0); } }"#;
     assert_eq!(r["ok"], true, "{r:#}");
     let logs: Vec<&str> = r["logs"].as_array().unwrap().iter().filter_map(|l| l.as_str()).collect();
     // leve no comeco e forte na borda; o forte depois de set_vibration(false) nao vibra.
-    assert_eq!(logs.iter().filter(|l| l.starts_with("celular: vibrar")).count(), 2, "{logs:?}");
-    assert!(logs.iter().any(|l| l.starts_with("celular: salvar na galeria")), "{logs:?}");
-    assert!(logs.iter().any(|l| l.starts_with("celular: compartilhar \"Meu Jogo\"")), "{logs:?}");
+    assert_eq!(logs.iter().filter(|l| l.starts_with("phone: vibrate")).count(), 2, "{logs:?}");
+    assert!(logs.iter().any(|l| l.starts_with("phone: save to gallery")), "{logs:?}");
+    assert!(logs.iter().any(|l| l.starts_with("phone: share \"Meu Jogo\"")), "{logs:?}");
     assert!(out.join("galeria/foto.png").is_file(), "a foto nao foi para a galeria simulada");
     let _ = std::fs::remove_dir_all(&root);
 }

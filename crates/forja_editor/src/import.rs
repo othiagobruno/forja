@@ -3,7 +3,7 @@
 //! cima da cena ja vira objeto. FBX, OBJ, STL e os do Blender viram .glb em models/ pela importacao do
 //! Heitor (forja_import); varios FBX de um personagem do Mixamo perguntam se viram animacoes dele. Tudo
 //! roda numa thread, com progresso.
-use crate::{doc::*, ds::{textos::{importar as t, preencher}, tokens::{color as c, radius, space, text}}};
+use crate::{doc::*, ds::{texts::{importar as t, preencher}, tokens::{color as c, radius, space, text}}};
 use bevy_egui::egui;
 use forja_import::{Group, Kind};
 use std::{path::{Path, PathBuf}, sync::{Mutex, mpsc}};
@@ -140,10 +140,10 @@ fn ask(ctx: &egui::Context, ed: &mut Ed) {
     let names: Vec<String> = g.clips.iter().map(stem).collect();
     let mut pick = None;
     let dica = preencher(t::JUNTAR_DICA, &[("personagem", &stem(&g.skin)), ("n", &names.len()), ("nomes", &names.join(", "))]);
-    let shown = crate::ds::dialogo::Dialog::new(egui::Id::new("juntar-mixamo"), t::JUNTAR.get()).glyph(egui_phosphor::regular::PERSON_SIMPLE_RUN).show(ctx, |ui| {
+    let shown = crate::ds::dialog::Dialog::new(egui::Id::new("juntar-mixamo"), t::JUNTAR.get()).glyph(egui_phosphor::regular::PERSON_SIMPLE_RUN).show(ctx, |ui| {
         ui.add(egui::Label::new(egui::RichText::new(&dica).color(c::TEXT_SECONDARY)).wrap());
         ui.add_space(space::S16);
-        crate::ds::dialogo::footer(ui, |ui| {
+        crate::ds::dialog::footer(ui, |ui| {
             if ui.add(crate::ds::widgets::Button::primary(t::JUNTAR_SIM.get())).clicked() { pick = Some(true); }
             if ui.add(crate::ds::widgets::Button::new(t::JUNTAR_NAO.get())).clicked() { pick = Some(false); }
         });
@@ -223,11 +223,11 @@ mod tests {
     /// Foto sem janela da pergunta do Mixamo. `FORJA_FOTOS=pasta cargo test -p forja_editor foto_juntar`
     #[test]
     fn foto_juntar_mixamo() {
-        let Some(dir) = crate::ds::foto::pasta() else { return };
+        let Some(dir) = crate::ds::photo::pasta() else { return };
         let mut ed = Ed::default();
         ed.import.ask = Some(Group { skin: "Heroi.fbx".into(), clips: ["correr.fbx", "pular.fbx", "parado.fbx", "dancar.fbx"].map(PathBuf::from).to_vec() });
-        let img = crate::ds::foto::foto(720.0, 420.0, 6, |ui| ask(&ui.ctx().clone(), &mut ed));
-        crate::ds::foto::gravar(&img, &dir.join("importar-juntar.png"));
+        let img = crate::ds::photo::foto(720.0, 420.0, 6, |ui| ask(&ui.ctx().clone(), &mut ed));
+        crate::ds::photo::gravar(&img, &dir.join("importar-juntar.png"));
     }
     /// OBJ solto vira models/<nome>.glb pelo forja_import, sem apagar outro de mesmo nome.
     #[test]

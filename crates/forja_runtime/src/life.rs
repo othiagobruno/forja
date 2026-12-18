@@ -120,7 +120,7 @@ fn run(mut cmd: Commands, mut q: Query<Body>, others: Query<&GlobalTransform>, s
                         let d = Quat::from_rotation_y(g.to_radians()) * off;
                         let room = free(&space, &sensors, &[me], pos, d, 9.0);
                         (d, room, room / 9.0 * 1.5 + d.dot(off) + d.dot(keep) * 0.4)
-                    }).into_iter().max_by(|a, b| a.2.total_cmp(&b.2)).expect("lista fixa");
+                    }).into_iter().max_by(|a, b| a.2.total_cmp(&b.2)).expect("fixed list");
                     m.vel = best.0;
                     a.go(Some(nav::Goal::Point(pos + best.0 * (best.1 - 0.6).max(0.5))), v);
                     a.stop_at(None);

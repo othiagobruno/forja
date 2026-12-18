@@ -24,9 +24,9 @@ fn lin(c: Color) -> Vec3 { let l = c.to_linear(); Vec3::new(l.red, l.green, l.bl
 /// Le do mundo as malhas dos objetos `static` e as luzes `baked` da cena atual.
 pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
     let cur = world.resource::<Current>();
-    let (name, scene) = (cur.name.clone(), cur.scene.clone().ok_or("nenhuma cena carregada")?);
+    let (name, scene) = (cur.name.clone(), cur.scene.clone().ok_or("no scene is loaded")?);
     let settings = core::ops::load_project(root).map(|p| p.lightmap).unwrap_or_default();
-    if !core::lightmap::wanted(&scene) { return Err("a cena nao tem o que assar: marque objetos como static e uma luz com baked".into()); }
+    if !core::lightmap::wanted(&scene) { return Err("the scene has nothing to bake: mark objects as static and a light as baked".into()); }
     let cells = region::cells(&scene);
     let mut skipped = BTreeMap::new();
     let mut parts = vec![];
@@ -58,8 +58,8 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
         let mut part = Part { id: o.id.clone(), cell, pos: vec![], nor: vec![], uv: vec![], idx: vec![], albedo: albedo(e) };
         if let Some(def) = &o.components.mesh {
             if let Some(why) = lightmap::shape_skip(def.shape) { skipped.insert(o.id, why.into()); continue; }
-            let Some(mesh) = world.get::<Mesh3d>(e).and_then(|m| meshes.get(&m.0)) else { skipped.insert(o.id, "malha nao carregou".into()); continue };
-            let Some(uv) = lightmap::uv1(def.shape, mesh) else { skipped.insert(o.id, "malha sem UV".into()); continue };
+            let Some(mesh) = world.get::<Mesh3d>(e).and_then(|m| meshes.get(&m.0)) else { skipped.insert(o.id, "mesh didn't load".into()); continue };
+            let Some(uv) = lightmap::uv1(def.shape, mesh) else { skipped.insert(o.id, "mesh has no UV".into()); continue };
             add(&mut part, e, mesh, uv);
         } else if o.components.model.is_some() {
             for &k in kids.get(&e).into_iter().flatten() {
@@ -68,8 +68,8 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
                 if part.idx.is_empty() { part.albedo = albedo(k); }
                 add(&mut part, k, mesh, uv.clone());
             }
-            if part.idx.is_empty() { skipped.insert(o.id, "modelo sem segundo UV (TEXCOORD_1): fica com luz em tempo real".into()); continue; }
-        } else { skipped.insert(o.id, "so forma ou modelo recebem luz assada".into()); continue; }
+            if part.idx.is_empty() { skipped.insert(o.id, "model has no second UV (TEXCOORD_1): it keeps real-time light".into()); continue; }
+        } else { skipped.insert(o.id, "only a shape or a model gets baked light".into()); continue; }
         parts.push(part);
     }
     let mut lamps = vec![];
@@ -351,6 +351,6 @@ pub fn headless(root: &Path, scene: &str, cancel: &AtomicBool, progress: &Atomic
         app.insert_resource(auto::Hook(Box::new(move |w| { *g.lock().unwrap() = Some(collect(w, &r)); })));
     });
     let _ = std::fs::remove_dir_all(&out);
-    let inp = got.lock().unwrap().take().ok_or("a cena nao abriu (veja os erros com forja run)")??;
+    let inp = got.lock().unwrap().take().ok_or("the scene didn't open (see the errors with forja run)")??;
     bake(inp, root, cancel, progress)
 }

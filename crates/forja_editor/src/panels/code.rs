@@ -1,6 +1,6 @@
 //! Aba de codigo: abre, edita e salva os scripts .rhai, com realce, erro na linha, buscar e substituir
 //! (⌘F, ⌥⌘F), ir para a linha (⌘G) e autocompletar das funcoes da Forja (`script_api`).
-use crate::{doc::*, ds::{fields::{TextField, mono}, textos::codigo as tx, tokens::{color, color::syntax, radius, space}, widgets::{Button, Size, Variant, editor_tab, icon_button}}};
+use crate::{doc::*, ds::{fields::{TextField, mono}, texts::codigo as tx, tokens::{color, color::syntax, radius, space}, widgets::{Button, Size, Variant, editor_tab, icon_button}}};
 use bevy_egui::egui::{self, Color32, Key, Modifiers, RichText, Stroke, TextFormat, text::{CCursor, CCursorRange, LayoutJob}};
 use egui_phosphor::regular as ph;
 use forja_core::{ops, rhai_lex::{self, Kind}, script_api};

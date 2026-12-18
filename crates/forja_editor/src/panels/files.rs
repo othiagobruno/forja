@@ -1,7 +1,7 @@
 //! Navegador de arquivos: arvore do projeto, abrir, criar script e cena, renomear, lixeira com
 //! desfazer e "Mostrar no Finder". As operacoes ficam em `forja_core::files`.
 use super::{code::open_code, hierarchy::tree};
-use crate::{doc::*, ds::{fields::{TextField, section}, fonts::icons_family, textos::{arquivos as tx, atividade, codigo, comum, hier}, tokens::{color, radius, size, space, text}, widgets::{Button, Size, Variant, activity_item, icon_button}}};
+use crate::{doc::*, ds::{fields::{TextField, section}, fonts::icons_family, texts::{arquivos as tx, atividade, codigo, comum, hier}, tokens::{color, radius, size, space, text}, widgets::{Button, Size, Variant, activity_item, icon_button}}};
 use bevy_egui::egui::{self, FontId, RichText};
 use egui_phosphor::regular as ph;
 use forja_core::files::{self, Node};
@@ -194,7 +194,7 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
 fn open(ed: &mut Ed, n: &Node) {
     // Scripts e dados do jogo (data/*.json) abrem na aba de codigo.
     if n.name.ends_with(".rhai") || (n.path.starts_with("data/") && n.name.ends_with(".json")) { open_code(ed, &n.path); }
-    else if super::imagem::is_image(&n.path) { super::imagem::open(ed, &n.path); }
+    else if super::image_view::is_image(&n.path) { super::image_view::open(ed, &n.path); }
     else if let Some(s) = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json")) { ed.acts.push(Act::Scene(s.into())); ed.tab = Tab::Scene; }
 }
 
@@ -206,7 +206,7 @@ mod tests {
     /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_codigo` grava Arquivos, Codigo e IA no estilo 2.0.
     #[test]
     fn fotos_codigo_ia_arquivos() {
-        use crate::ds::foto::{foto, gravar, pasta};
+        use crate::ds::photo::{foto, gravar, pasta};
         let Some(dir) = pasta() else { return };
         let root = std::env::temp_dir().join(format!("forja-fotos-caio-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);

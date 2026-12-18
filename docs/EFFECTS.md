@@ -369,7 +369,7 @@ Generic engine rule (AGENTS.md): no named effect lives in code.
 - **Cost**: same as before (same simulation; only where the values come from changed). Loading 22 effects: < 1 ms.
 
 ## Particle gallery (Sabrina, F26), 17/12
-Design by Yasmin (`docs/DESIGN_PHASE2.md`, section 26); code in `crates/forja_editor/src/panels/efeitos.rs`.
+Design by Yasmin (`docs/DESIGN_PHASE2.md`, section 26); code in `crates/forja_editor/src/panels/effects.rs`.
 - **Data in the effect file** (the game uses none of these): `names {pt, en}`, `description {pt, en}` (one
   line), `category` (`fire_smoke`, `sparks_impact`, `weather`, `magic_glow`, `ground_light`; another value or no
   value falls into "Other") and `thumbnail` (a project image shown in the gallery). All 22 in the library have a name,
@@ -382,7 +382,7 @@ Design by Yasmin (`docs/DESIGN_PHASE2.md`, section 26); code in `crates/forja_ed
   focus (PT/EN name, file name, aliases and description, ignoring accents), "From project" and the 5 categories, 112 px
   cards in 5 columns with name and description, a check on the effect in use. Arrow keys move, Enter applies, ⌘F goes back to search, Esc
   closes. Clicking applies and closes (one undo step).
-- **Thumbnails**: 22 from Codex at 224 px (`assets/particulas/ORIGEM.md`). An effect without an image shows the dimmed
+- **Thumbnails**: 22 from Codex at 224 px (`assets/particles/ORIGIN.md`). An effect without an image shows the dimmed
   sparkle icon; nothing drawn by code.
 - **LEVE**: nothing animates. An image is only read when its card shows up and is scaled down to screen size before going to
   the GPU (112 px in the inspector, 224 in the window); it leaves memory the frame after the gallery disappears.

@@ -3,7 +3,7 @@
 //! move no chao (Shift sobe e desce) e vira um passo de desfazer; clicar numa linha poe um ponto nela;
 //! clicar num ponto escolhe e Delete apaga (com as ligacoes dele). Desenho parado: so existe com o objeto
 //! selecionado e nada pede quadro (LEVE). As contas ficam separadas do desenho para os testes.
-use crate::ds::{textos, tokens::{color as tk, text as tt}};
+use crate::ds::{texts, tokens::{color as tk, text as tt}};
 use bevy::{math::{Affine3A, Vec3}, prelude::Ray3d};
 use bevy_egui::egui::{self, Align2, FontId, Pos2, Stroke};
 use forja_core::{PathGraph, PathLink};
@@ -112,7 +112,7 @@ pub fn rede(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, id: &str, net:
         p.text(q, Align2::CENTER_CENTER, i.to_string(), FontId::proportional(tt::CAPTION), tk::TEXT_PRIMARY);
     }
     if let Some(q) = screen.iter().flatten().next() {
-        let t = textos::cena::DICA_CAMINHOS.get();
+        let t = texts::cena::DICA_CAMINHOS.get();
         let g = p.layout(t.into(), FontId::proportional(tt::SMALL), tk::TEXT_PRIMARY, 260.0);
         let at = *q + egui::vec2(14.0, -14.0 - g.size().y);
         p.rect_filled(egui::Rect::from_min_size(at - egui::vec2(6.0, 3.0), g.size() + egui::vec2(12.0, 6.0)), 6.0, tk::BG_ELEVATED.gamma_multiply(0.92));
@@ -253,14 +253,14 @@ mod tests {
     /// Foto da rede (FORJA_FOTOS): pontos numerados, setas de mao unica e a dica.
     #[test]
     fn foto_da_rede() {
-        let Some(dir) = crate::ds::foto::pasta() else { return };
+        let Some(dir) = crate::ds::photo::pasta() else { return };
         let g: PathGraph = serde_json::from_value(serde_json::json!({"points": [[0, 0, 0], [12, 0, 0], [12, 0, 8], [0, 0, 8], [6, 0, 14]], "links": [
             {"a": 0, "b": 1, "one_way": true}, {"a": 1, "b": 2, "one_way": true}, {"a": 2, "b": 3, "one_way": true}, {"a": 3, "b": 0, "one_way": true}, {"a": 2, "b": 4}, {"a": 3, "b": 4}]})).unwrap();
-        let img = crate::ds::foto::foto(600.0, 420.0, 3, |ui| {
+        let img = crate::ds::photo::foto(600.0, 420.0, 3, |ui| {
             let r = ui.allocate_rect(ui.max_rect(), egui::Sense::click_and_drag());
             ui.ctx().data_mut(|d| d.insert_temp(eid(), Estado { id: "rede".into(), sel: Some(2), drag: None }));
             rede(&ui.painter().clone(), ui, &r, "rede", &g, Affine3A::from_translation(Vec3::new(1.5, 0.0, 1.5)), &|v| show(v), &ray, None, false, true);
         });
-        crate::ds::foto::gravar(&img, &dir.join("cena-rede-de-caminhos.png"));
+        crate::ds::photo::gravar(&img, &dir.join("cena-rede-de-caminhos.png"));
     }
 }

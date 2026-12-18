@@ -1,4 +1,4 @@
-//! "Ver no celular" = modo de teste (docs/REAL_TIME.md, UX_FLUXOS §16).
+//! "Ver no celular" = modo de teste (docs/REAL_TIME.md, UX_FLOWS §16).
 //! Android: um app de teste do motor, igual para todos os jogos ("Forja Teste"), gerado so quando o
 //! motor muda e instalado so quando o emulador ainda nao tem essa versao. Ao abrir, ele baixa o
 //! projeto do editor pela porta do tempo real; dai em diante cena, script, imagem, modelo e som

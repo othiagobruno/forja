@@ -141,9 +141,9 @@ mod tests {
         gravar(&foto(340.0, 420.0, 6, |ui| {
             egui::Frame::new().inner_margin(12).show(ui, |ui| {
                 ui.set_width(300.0);
-                super::super::controles::Picker::new(egui::Id::new("foto-arquivo"), &mut f, || vec!["models/robo.glb".into(), "models/arvore.glb".into()]).file(true).placeholder("Escolher…").show(ui);
+                super::super::controls::Picker::new(egui::Id::new("foto-arquivo"), &mut f, || vec!["models/robo.glb".into(), "models/arvore.glb".into()]).file(true).placeholder("Escolher…").show(ui);
                 ui.add_space(8.0);
-                super::super::controles::Picker::new(egui::Id::new("foto-picker"), &mut v, || ids.clone()).placeholder("Escolher…").hint("Buscar objeto").none("Nenhum").empty("Nenhum objeto").show(ui);
+                super::super::controls::Picker::new(egui::Id::new("foto-picker"), &mut v, || ids.clone()).placeholder("Escolher…").hint("Buscar objeto").none("Nenhum").empty("Nenhum objeto").show(ui);
             });
         }), &dir.join("picker.png"));
     }
@@ -151,7 +151,7 @@ mod tests {
     /// Proposta do painel Gerar app com o Modo de teste separado (pedido do usuario, 17/12): `fotos_do_modo_de_teste`.
     #[test]
     fn fotos_do_modo_de_teste() {
-        use super::super::{icons, textos::{build as tb, celular as cel}, widgets::*};
+        use super::super::{icons, texts::{build as tb, celular as cel}, widgets::*};
         let Some(dir) = pasta() else { return };
         for (nome, ligado) in [("modo-teste-parado", false), ("modo-teste-ligado", true)] {
             gravar(&foto(1100.0, 230.0, 4, |ui| {
@@ -205,10 +205,10 @@ mod tests {
         gravar(&foto(w, h, 4, |ui| panels::welcome::welcome(ui, &mut vazio)), &dir.join("janela-00-primeira-vez.png"));
         gravar(&foto(1024.0, 640.0, 4, |ui| panels::welcome::welcome(ui, &mut ed)), &dir.join("janela-00-inicio-pequena.png"));
         // Ingles (Preferencias > Geral): tela inicial e a janela das Preferencias.
-        crate::ds::textos::trocar_idioma(1);
+        crate::ds::texts::trocar_idioma(1);
         gravar(&foto(w, h, 4, |ui| panels::welcome::welcome(ui, &mut ed)), &dir.join("janela-00-inicio-en.png"));
         gravar(&foto(w, h, 6, |ui| { panels::prefs::open(ui.ctx()); panels::welcome::welcome(ui, &mut ed); panels::prefs::frame(&ui.ctx().clone()) }), &dir.join("janela-00-preferencias-en.png"));
-        crate::ds::textos::trocar_idioma(0);
+        crate::ds::texts::trocar_idioma(0);
         let _ = std::fs::remove_dir_all(&tmp);
         let mut ed = Ed { recent: vec![], doc: Some(Doc::open(&basico, None).unwrap()), selected: Some("player".into()), ..Default::default() };
         ed.say(Level::Info, "Projeto aberto: Meu Jogo");

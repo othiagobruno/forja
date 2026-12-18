@@ -53,7 +53,7 @@ pub fn collider(world: &mut World, path: &str, fit: Fit) -> Option<Collider> {
     let c = shape(world, todo, fit);
     match &c {
         Some(c) => { world.resource_mut::<Shapes>().0.insert(key, c.clone()); }
-        None => script::error(world, format!("nao deu para criar o collider de '{path}'; use collider.shape e collider.size")),
+        None => script::error(world, format!("couldn't build the collider of '{path}'; use collider.shape and collider.size")),
     }
     c
 }
@@ -65,7 +65,7 @@ pub fn part(world: &mut World, path: &str, name: &str, node: Handle<GltfNode>, f
     let c = shape(world, vec![(node, Transform::from_matrix(undo))], fit);
     match &c {
         Some(c) => { world.resource_mut::<Shapes>().0.insert(key, c.clone()); }
-        None => script::error(world, format!("a parte '{name}' de '{path}' nao tem malha para virar collider; use collider.shape e collider.size")),
+        None => script::error(world, format!("part '{name}' of '{path}' has no mesh to become a collider; use collider.shape and collider.size")),
     }
     c
 }
