@@ -10,6 +10,7 @@ pub mod efeitos;
 pub mod files;
 pub mod hierarchy;
 pub mod imagem;
+pub mod luz;
 pub mod inspector;
 pub mod prefs;
 pub mod project;

@@ -42,6 +42,7 @@ pub fn work(world: &mut World) {
         }
     }
     crate::panels::build::poll(&mut ed);
+    crate::panels::luz::poll(&mut ed);
     ed.commit(false);
     ed.poll();
     let mut show = false;
