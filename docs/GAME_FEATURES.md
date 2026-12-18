@@ -1010,5 +1010,6 @@ guide: `guides/store-keywords.md`.
 - [x] How the answers live as project data (`STORE_RULES.md` §4, proposal for Caio).
 - [x] Keyword guide in English, `guides/store-keywords.md`, for the `forja-store` skill.
 - [x] Criteria S1 to S7 (version 1, 2026-12-18).
-- [ ] Publish screen texts in PT and EN, when Fernanda and Yasmin settle the screen.
+- [x] Publish screen texts in PT and EN from Yasmin's design (`DESIGN_PUBLISH.md` §10), with store fields and forms:
+      `TEXTS.md` §26 (e13f7b6). New keys come on the day Fernanda builds the screen.
 - [ ] Check `STORE_RULES.md` again before the first real release, and when a store announces a change.
