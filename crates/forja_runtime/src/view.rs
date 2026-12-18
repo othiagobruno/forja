@@ -130,7 +130,7 @@ mod tests {
         ]).unwrap();
         ops::save_scene(&root, "main", &s).unwrap();
         ops::write(&root.join("scripts/dono.rhai"), "fn on_update(dt) { translate(this.id, 0, 0, -5.0 * dt); }\n").unwrap();
-        let out = root.join("saida");
+        let out = root.join("out");
         std::fs::create_dir_all(&out).unwrap();
         // Foto a cada 5 quadros: a camera do jogo desenha sempre, e a camera_view so 10 vezes por segundo.
         let shots: Vec<u32> = (1..=12).map(|i| i * 5).collect();

@@ -33,9 +33,9 @@ forja_core = { workspace = true, features = ["shader_check"] }
 ndk = { version = "0.9", default-features = false }
 
 [[test]]
-name = "luz_fixa"
+name = "baked_light"
 required-features = ["bake"]
 
 [[bin]]
-name = "forja_assar"
+name = "forja_bake"
 required-features = ["bake"]

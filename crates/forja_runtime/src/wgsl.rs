@@ -472,7 +472,7 @@ mod tests {
             set_shader_param(\"caixa\", \"cor\", \"#00ff88\"); set_shader_param(\"caixa\", \"velocidade\", this.n * 0.1);\n\
             if this.n == 5 { set_shader_param(\"caixa\", \"sumiu\", 1.0); } }\n").unwrap();
         let plan: RunPlan = serde_json::from_value(json!({"frames": 12})).unwrap();
-        let out = root.join("saida");
+        let out = root.join("out");
         crate::auto::run(&root, plan, &out);
         let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&root);
