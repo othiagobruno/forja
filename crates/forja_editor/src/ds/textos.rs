@@ -973,6 +973,224 @@ pub mod cena {
     pub const DICA_CAMINHOS: Txt = Txt(["Arraste os pontos (Shift sobe e desce). Clique numa linha para pôr um ponto. Delete apaga o ponto escolhido.", "Drag the points (Shift moves up and down). Click a line to add a point. Delete removes the chosen point."]);
 }
 
+pub mod cli {
+    use super::Txt;
+    /// `cli.dados.tipo_texto`
+    pub const DADOS_TIPO_TEXTO: Txt = Txt(["texto", "text"]);
+    /// `cli.dados.tipo_numero`
+    pub const DADOS_TIPO_NUMERO: Txt = Txt(["número", "number"]);
+    /// `cli.dados.tipo_inteiro`
+    pub const DADOS_TIPO_INTEIRO: Txt = Txt(["número inteiro", "whole number"]);
+    /// `cli.dados.tipo_sim_nao`
+    pub const DADOS_TIPO_SIM_NAO: Txt = Txt(["true ou false", "true or false"]);
+    /// `cli.dados.tipo_lista`
+    pub const DADOS_TIPO_LISTA: Txt = Txt(["lista", "list"]);
+    /// `cli.dados.tipo_objeto`
+    pub const DADOS_TIPO_OBJETO: Txt = Txt(["objeto", "object"]);
+    /// `cli.dados.json`
+    pub const DADOS_JSON: Txt = Txt(["JSON inválido: {erro}", "invalid JSON: {erro}"]);
+    /// `cli.dados.json_conserto`
+    pub const DADOS_JSON_CONSERTO: Txt = Txt(["Confira vírgulas, aspas e chaves perto desta linha", "Check commas, quotes and braces near this line"]);
+    /// `cli.dados.regra`
+    pub const DADOS_REGRA: Txt = Txt(["regra inválida: {erro}", "invalid rule: {erro}"]);
+    /// `cli.dados.nome`
+    pub const DADOS_NOME: Txt = Txt(["nome '{n}' inválido", "invalid name '{n}'"]);
+    /// `cli.dados.nome_conserto`
+    pub const DADOS_NOME_CONSERTO: Txt = Txt(["Use letras, números, _ ou - no nome do arquivo", "Use letters, numbers, _ or - in the file name"]);
+    /// `cli.dados.regra_sem_arquivo`
+    pub const DADOS_REGRA_SEM_ARQUIVO: Txt = Txt(["regra para '{nome}', mas data/{nome}.json não existe", "rule for '{nome}', but data/{nome}.json does not exist"]);
+    /// `cli.dados.regra_sem_arquivo_conserto`
+    pub const DADOS_REGRA_SEM_ARQUIVO_CONSERTO: Txt = Txt(["Crie o arquivo ou apague a regra", "Create the file or delete the rule"]);
+    /// `cli.dados.quis_dizer`
+    pub const DADOS_QUIS_DIZER: Txt = Txt(["Você quis dizer '{c}'?", "Did you mean '{c}'?"]);
+    /// `cli.dados.quis_dizer_aspas`
+    pub const DADOS_QUIS_DIZER_ASPAS: Txt = Txt(["Você quis dizer \"{c}\"?", "Did you mean \"{c}\"?"]);
+    /// `cli.dados.ref_sem_arquivo`
+    pub const DADOS_REF_SEM_ARQUIVO: Txt = Txt(["'{nome}.{campo}' aponta para '{r}', mas data/{r}.json não existe", "'{nome}.{campo}' points to '{r}', but data/{r}.json does not exist"]);
+    /// `cli.dados.ref_sem_arquivo_conserto`
+    pub const DADOS_REF_SEM_ARQUIVO_CONSERTO: Txt = Txt(["Crie o arquivo ou corrija o ref", "Create the file or fix the ref"]);
+    /// `cli.dados.min_max`
+    pub const DADOS_MIN_MAX: Txt = Txt(["'{nome}.{campo}': min ({a}) maior que max ({b})", "'{nome}.{campo}': min ({a}) is greater than max ({b})"]);
+    /// `cli.dados.min_max_conserto`
+    pub const DADOS_MIN_MAX_CONSERTO: Txt = Txt(["Troque os dois de lugar", "Swap the two values"]);
+    /// `cli.dados.nao_tabela`
+    pub const DADOS_NAO_TABELA: Txt = Txt(["não é uma tabela", "is not a table"]);
+    /// `cli.dados.nao_tabela_conserto`
+    pub const DADOS_NAO_TABELA_CONSERTO: Txt = Txt(["Use uma lista de objetos, cada um com o campo '{campo}', ou um objeto em que cada chave é o id de um item", "Use a list of objects, each with the field '{campo}', or an object where each key is the id of an item"]);
+    /// `cli.dados.id_repetido`
+    pub const DADOS_ID_REPETIDO: Txt = Txt(["id '{id}' repetido (a primeira vez na linha {linha})", "id '{id}' is repeated (first time on line {linha})"]);
+    /// `cli.dados.id_repetido_conserto`
+    pub const DADOS_ID_REPETIDO_CONSERTO: Txt = Txt(["Cada item precisa de um id diferente", "Each item needs a different id"]);
+    /// `cli.dados.item_nao_objeto`
+    pub const DADOS_ITEM_NAO_OBJETO: Txt = Txt(["item {i} não é um objeto", "item {i} is not an object"]);
+    /// `cli.dados.item_nao_objeto_conserto`
+    pub const DADOS_ITEM_NAO_OBJETO_CONSERTO: Txt = Txt(["Cada item da lista é um objeto entre { }", "Each item in the list is an object between { }"]);
+    /// `cli.dados.item_sem_id`
+    pub const DADOS_ITEM_SEM_ID: Txt = Txt(["item {i} sem '{campo}'", "item {i} has no '{campo}'"]);
+    /// `cli.dados.item_sem_id_conserto`
+    pub const DADOS_ITEM_SEM_ID_CONSERTO: Txt = Txt(["Dê um id em texto a cada item, no campo '{campo}'", "Give each item a text id in the field '{campo}'"]);
+    /// `cli.dados.falta`
+    pub const DADOS_FALTA: Txt = Txt(["{item}: falta '{campo}'", "{item}: '{campo}' is missing"]);
+    /// `cli.dados.falta_conserto`
+    pub const DADOS_FALTA_CONSERTO: Txt = Txt(["Todo item precisa de '{campo}'", "Every item needs '{campo}'"]);
+    /// `cli.dados.tipo_errado`
+    pub const DADOS_TIPO_ERRADO: Txt = Txt(["{item}: '{campo}' precisa ser {tipo}, está {v}", "{item}: '{campo}' must be {tipo}, but is {v}"]);
+    /// `cli.dados.tipo_errado_conserto`
+    pub const DADOS_TIPO_ERRADO_CONSERTO: Txt = Txt(["Troque por um valor do tipo {tipo}", "Change it to a value of type {tipo}"]);
+    /// `cli.dados.abaixo`
+    pub const DADOS_ABAIXO: Txt = Txt(["{item}: '{campo}' = {n}, abaixo do mínimo {m}", "{item}: '{campo}' = {n}, below the minimum {m}"]);
+    /// `cli.dados.abaixo_conserto`
+    pub const DADOS_ABAIXO_CONSERTO: Txt = Txt(["Use {m} ou mais", "Use {m} or more"]);
+    /// `cli.dados.acima`
+    pub const DADOS_ACIMA: Txt = Txt(["{item}: '{campo}' = {n}, acima do máximo {m}", "{item}: '{campo}' = {n}, above the maximum {m}"]);
+    /// `cli.dados.acima_conserto`
+    pub const DADOS_ACIMA_CONSERTO: Txt = Txt(["Use {m} ou menos", "Use {m} or less"]);
+    /// `cli.dados.nao_aceito`
+    pub const DADOS_NAO_ACEITO: Txt = Txt(["{item}: '{campo}' = {v} não é um dos valores aceitos", "{item}: '{campo}' = {v} is not one of the allowed values"]);
+    /// `cli.dados.nao_aceito_conserto`
+    pub const DADOS_NAO_ACEITO_CONSERTO: Txt = Txt(["Use um de: {lista}", "Use one of: {lista}"]);
+    /// `cli.dados.ref_nao_texto`
+    pub const DADOS_REF_NAO_TEXTO: Txt = Txt(["{item}: '{campo}' precisa ser um id de {r} (texto), está {x}", "{item}: '{campo}' must be an id from {r} (text), but is {x}"]);
+    /// `cli.dados.ref_nao_texto_conserto`
+    pub const DADOS_REF_NAO_TEXTO_CONSERTO: Txt = Txt(["Use o id em texto", "Use the id as text"]);
+    /// `cli.dados.ref_ruim`
+    pub const DADOS_REF_RUIM: Txt = Txt(["{item}: '{campo}' aponta para '{t}', que não existe em data/{r}.json", "{item}: '{campo}' points to '{t}', which does not exist in data/{r}.json"]);
+    /// `cli.dados.ref_ruim_conserto`
+    pub const DADOS_REF_RUIM_CONSERTO: Txt = Txt(["Use um id de data/{r}.json", "Use an id from data/{r}.json"]);
+    /// `cli.dados.mais`
+    pub const DADOS_MAIS: Txt = Txt(["mais {n} problemas neste arquivo", "{n} more problems in this file"]);
+    /// `cli.dados.mais_conserto`
+    pub const DADOS_MAIS_CONSERTO: Txt = Txt(["Corrija os de cima e confira de novo", "Fix the ones above and check again"]);
+    /// `cli.projeto.id_dois_trechos`
+    pub const PROJETO_ID_DOIS_TRECHOS: Txt = Txt(["precisa de pelo menos dois trechos separados por ponto", "needs at least two parts separated by a dot"]);
+    /// `cli.projeto.id_longo`
+    pub const PROJETO_ID_LONGO: Txt = Txt(["longo demais (no máximo 150 letras)", "too long (150 characters at most)"]);
+    /// `cli.projeto.id_trecho_vazio`
+    pub const PROJETO_ID_TRECHO_VAZIO: Txt = Txt(["tem um trecho vazio (dois pontos seguidos ou ponto na ponta)", "has an empty part (two dots in a row or a dot at the start or end)"]);
+    /// `cli.projeto.id_comeco`
+    pub const PROJETO_ID_COMECO: Txt = Txt(["o trecho '{p}' precisa começar com letra minúscula", "the part '{p}' must start with a lowercase letter"]);
+    /// `cli.projeto.id_letra`
+    pub const PROJETO_ID_LETRA: Txt = Txt(["o trecho '{p}' tem '{c}'; use só letras minúsculas e números", "the part '{p}' has '{c}'; use only lowercase letters and numbers"]);
+    /// `cli.projeto.id_reservada`
+    pub const PROJETO_ID_RESERVADA: Txt = Txt(["'{p}' é palavra reservada e o Android não aceita", "'{p}' is a reserved word and Android does not accept it"]);
+    /// `cli.projeto.nome_vazio`
+    pub const PROJETO_NOME_VAZIO: Txt = Txt(["o nome está vazio", "the name is empty"]);
+    /// `cli.projeto.nome_vazio_conserto`
+    pub const PROJETO_NOME_VAZIO_CONSERTO: Txt = Txt(["Dê um nome ao jogo, como 'Meu Jogo'", "Give the game a name, like 'My Game'"]);
+    /// `cli.projeto.nome_longo`
+    pub const PROJETO_NOME_LONGO: Txt = Txt(["nome longo demais (mais de 50 letras)", "the name is too long (more than 50 characters)"]);
+    /// `cli.projeto.nome_longo_conserto`
+    pub const PROJETO_NOME_LONGO_CONSERTO: Txt = Txt(["Use um nome curto: embaixo do ícone cabem cerca de 12 letras", "Use a short name: about 12 characters fit under the icon"]);
+    /// `cli.projeto.id_invalido`
+    pub const PROJETO_ID_INVALIDO: Txt = Txt(["id do pacote '{id}' inválido: {motivo}", "invalid package id '{id}': {motivo}"]);
+    /// `cli.projeto.id_invalido_conserto`
+    pub const PROJETO_ID_INVALIDO_CONSERTO: Txt = Txt(["Use o formato com.estudio.jogo: letras minúsculas, números e pontos, sem palavras reservadas como new ou class", "Use the format com.studio.game: lowercase letters, numbers and dots, with no reserved words like new or class"]);
+    /// `cli.projeto.versao`
+    pub const PROJETO_VERSAO: Txt = Txt(["versão '{v}' inválida", "invalid version '{v}'"]);
+    /// `cli.projeto.versao_conserto`
+    pub const PROJETO_VERSAO_CONSERTO: Txt = Txt(["Use números separados por ponto, como 1.0 ou 1.2.3 (até 2099.999.999)", "Use numbers separated by dots, like 1.0 or 1.2.3 (up to 2099.999.999)"]);
+    /// `cli.projeto.cena_inicial`
+    pub const PROJETO_CENA_INICIAL: Txt = Txt(["a cena inicial '{cena}' não existe", "the start scene '{cena}' does not exist"]);
+    /// `cli.projeto.cena_inicial_conserto`
+    pub const PROJETO_CENA_INICIAL_CONSERTO: Txt = Txt(["Escolha uma das cenas da pasta scenes", "Choose one of the scenes in the scenes folder"]);
+    /// `cli.projeto.idioma`
+    pub const PROJETO_IDIOMA: Txt = Txt(["idioma base '{codigo}' inválido", "invalid main language '{codigo}'"]);
+    /// `cli.projeto.idioma_conserto`
+    pub const PROJETO_IDIOMA_CONSERTO: Txt = Txt(["Use o código do idioma, como pt, en ou es", "Use the language code, like pt, en or es"]);
+    /// `cli.projeto.idioma_sem_arquivo`
+    pub const PROJETO_IDIOMA_SEM_ARQUIVO: Txt = Txt(["o idioma base '{codigo}' não tem idiomas/{arquivo}.json", "the main language '{codigo}' has no idiomas/{arquivo}.json"]);
+    /// `cli.projeto.idioma_sem_arquivo_conserto`
+    pub const PROJETO_IDIOMA_SEM_ARQUIVO_CONSERTO: Txt = Txt(["Crie esse arquivo ou escolha um idioma que exista na pasta idiomas", "Create this file or choose a language that exists in the idiomas folder"]);
+    /// `cli.projeto.icone_sumiu`
+    pub const PROJETO_ICONE_SUMIU: Txt = Txt(["ícone '{icone}' não encontrado dentro do projeto", "icon '{icone}' was not found inside the project"]);
+    /// `cli.projeto.icone_sumiu_conserto`
+    pub const PROJETO_ICONE_SUMIU_CONSERTO: Txt = Txt(["Coloque um PNG na pasta images e escolha ele de novo", "Put a PNG in the images folder and choose it again"]);
+    /// `cli.projeto.icone_png`
+    pub const PROJETO_ICONE_PNG: Txt = Txt(["'{icone}' não é um PNG", "'{icone}' is not a PNG"]);
+    /// `cli.projeto.icone_png_conserto`
+    pub const PROJETO_ICONE_PNG_CONSERTO: Txt = Txt(["Exporte o ícone como PNG", "Export the icon as PNG"]);
+    /// `cli.projeto.icone_quadrado`
+    pub const PROJETO_ICONE_QUADRADO: Txt = Txt(["ícone {w}x{h} não é quadrado", "the {w}x{h} icon is not square"]);
+    /// `cli.projeto.icone_quadrado_conserto`
+    pub const PROJETO_ICONE_QUADRADO_CONSERTO: Txt = Txt(["Use uma imagem quadrada, de preferência 1024x1024", "Use a square image, 1024x1024 if possible"]);
+    /// `cli.projeto.icone_pequeno`
+    pub const PROJETO_ICONE_PEQUENO: Txt = Txt(["ícone pequeno demais ({w}x{h})", "the icon is too small ({w}x{h})"]);
+    /// `cli.projeto.icone_pequeno_conserto`
+    pub const PROJETO_ICONE_PEQUENO_CONSERTO: Txt = Txt(["Use pelo menos 512x512; o ideal é 1024x1024", "Use at least 512x512; 1024x1024 is best"]);
+    /// `cli.renomear.vazio`
+    pub const RENOMEAR_VAZIO: Txt = Txt(["O nome não pode ficar vazio.", "The name cannot be empty."]);
+    /// `cli.renomear.caractere`
+    pub const RENOMEAR_CARACTERE: Txt = Txt(["O nome não pode ter o caractere {c}.", "The name cannot have the character {c}."]);
+    /// `cli.renomear.sumiu`
+    pub const RENOMEAR_SUMIU: Txt = Txt(["O objeto \"{nome}\" não existe.", "The object \"{nome}\" does not exist."]);
+    /// `cli.renomear.repetido`
+    pub const RENOMEAR_REPETIDO: Txt = Txt(["Já existe um objeto chamado \"{nome}\". Escolha outro nome.", "There is already an object named \"{nome}\". Choose another name."]);
+    /// `cli.historico.abrir`
+    pub const HISTORICO_ABRIR: Txt = Txt(["não consegui abrir {arquivo}: {erro}", "could not open {arquivo}: {erro}"]);
+    /// `cli.historico.mudanca_sumiu`
+    pub const HISTORICO_MUDANCA_SUMIU: Txt = Txt(["a mudança {n} não está no histórico", "change {n} is not in the history"]);
+    /// `cli.historico.mudou_depois`
+    pub const HISTORICO_MUDOU_DEPOIS: Txt = Txt(["mudou depois desta mudança; desfaça primeiro as mais novas", "changed after this change; undo the newer ones first"]);
+    /// `cli.historico.cena`
+    pub const HISTORICO_CENA: Txt = Txt(["a cena '{cena}' {depois}", "the scene '{cena}' {depois}"]);
+    /// `cli.historico.script`
+    pub const HISTORICO_SCRIPT: Txt = Txt(["o script '{arquivo}' {depois}", "the script '{arquivo}' {depois}"]);
+    /// `cli.historico.nao_gravou`
+    pub const HISTORICO_NAO_GRAVOU: Txt = Txt(["o histórico não gravou a volta", "the history did not save the undo"]);
+    /// `cli.historico.ja_desfeita`
+    pub const HISTORICO_JA_DESFEITA: Txt = Txt(["a mudança {n} não está no histórico ou já foi desfeita", "change {n} is not in the history or was already undone"]);
+    /// `cli.arquivos.nome`
+    pub const ARQUIVOS_NOME: Txt = Txt(["nome inválido '{nome}': use letras, números, _ ou -", "invalid name '{nome}': use letters, numbers, _ or -"]);
+    /// `cli.arquivos.ja_existe`
+    pub const ARQUIVOS_JA_EXISTE: Txt = Txt(["já existe {arquivo}", "{arquivo} already exists"]);
+    /// `cli.arquivos.cena_existe`
+    pub const ARQUIVOS_CENA_EXISTE: Txt = Txt(["a cena '{nome}' já existe", "the scene '{nome}' already exists"]);
+    /// `cli.arquivos.nao_arquivo`
+    pub const ARQUIVOS_NAO_ARQUIVO: Txt = Txt(["'{arquivo}' não é um arquivo", "'{arquivo}' is not a file"]);
+    /// `cli.arquivos.so_pastas`
+    pub const ARQUIVOS_SO_PASTAS: Txt = Txt(["só arquivos dentro das pastas do projeto", "only files inside the project folders"]);
+    /// `cli.arquivos.nao_existe`
+    pub const ARQUIVOS_NAO_EXISTE: Txt = Txt(["'{arquivo}' não existe", "'{arquivo}' does not exist"]);
+    /// `cli.arquivos.pasta_do_projeto`
+    pub const ARQUIVOS_PASTA_DO_PROJETO: Txt = Txt(["a pasta {arquivo} faz parte do projeto", "the folder {arquivo} is part of the project"]);
+    /// `cli.arquivos.cena_inicial`
+    pub const ARQUIVOS_CENA_INICIAL: Txt = Txt(["'{cena}' é a cena inicial; escolha outra cena inicial antes", "'{cena}' is the start scene; choose another start scene first"]);
+    /// `cli.arquivos.mover`
+    pub const ARQUIVOS_MOVER: Txt = Txt(["não consegui mover {arquivo}: {erro}", "could not move {arquivo}: {erro}"]);
+    /// `cli.arquivos.fora_lixeira`
+    pub const ARQUIVOS_FORA_LIXEIRA: Txt = Txt(["não está na lixeira", "not in the trash"]);
+    /// `cli.arquivos.lixeira_invalida`
+    pub const ARQUIVOS_LIXEIRA_INVALIDA: Txt = Txt(["caminho da lixeira inválido", "invalid trash path"]);
+    /// `cli.arquivos.outro_existe`
+    pub const ARQUIVOS_OUTRO_EXISTE: Txt = Txt(["já existe outro {arquivo}", "another {arquivo} already exists"]);
+    /// `cli.ops.caminho`
+    pub const OPS_CAMINHO: Txt = Txt(["caminho inválido: '{arquivo}'. Use um caminho relativo dentro do projeto", "invalid path: '{arquivo}'. Use a relative path inside the project"]);
+    /// `cli.ops.ler`
+    pub const OPS_LER: Txt = Txt(["não consegui ler {arquivo}: {erro}", "could not read {arquivo}: {erro}"]);
+    /// `cli.ops.gravar`
+    pub const OPS_GRAVAR: Txt = Txt(["não consegui gravar {arquivo}: {erro}", "could not save {arquivo}: {erro}"]);
+    /// `cli.ops.sem_id`
+    pub const OPS_SEM_ID: Txt = Txt(["item {i}: falta o campo \"id\"", "item {i}: the \"id\" field is missing"]);
+    /// `cli.ops.objeto`
+    pub const OPS_OBJETO: Txt = Txt(["objeto '{id}': {erro}", "object '{id}': {erro}"]);
+    /// `cli.ops.objeto_sumiu`
+    pub const OPS_OBJETO_SUMIU: Txt = Txt(["objeto '{id}' não existe", "object '{id}' does not exist"]);
+    /// `cli.ops.projeto_existe`
+    pub const OPS_PROJETO_EXISTE: Txt = Txt(["já existe um projeto em {pasta}", "there is already a project in {pasta}"]);
+    /// `cli.idiomas.texto`
+    pub const IDIOMAS_TEXTO: Txt = Txt(["\"{chave}\" precisa ser texto, veio {v}", "\"{chave}\" must be text, got {v}"]);
+    /// `cli.idiomas.codigo`
+    pub const IDIOMAS_CODIGO: Txt = Txt(["código de idioma inválido: '{codigo}'. Use como pt, en, es ou pt-br", "invalid language code: '{codigo}'. Use one like pt, en, es or pt-br"]);
+    /// `cli.idiomas.chave_vazia`
+    pub const IDIOMAS_CHAVE_VAZIA: Txt = Txt(["chave vazia", "empty key"]);
+    /// `cli.tempo_real.porta`
+    pub const TEMPO_REAL_PORTA: Txt = Txt(["tempo real: não consegui abrir a porta local: {erro}", "live editing: could not open the local port: {erro}"]);
+    /// `cli.tempo_real.endereco`
+    pub const TEMPO_REAL_ENDERECO: Txt = Txt(["endereço vazio", "empty address"]);
+    /// `cli.tempo_real.outro`
+    pub const TEMPO_REAL_OUTRO: Txt = Txt(["não é o editor da Forja: {erro}", "this is not the Forja editor: {erro}"]);
+}
+
 pub mod cmd {
     use super::Txt;
     /// `cmd.paleta`
@@ -1289,6 +1507,58 @@ pub mod conserto {
     pub const WHEEL_COLLIDER: Txt = Txt(["Remova o componente Colisão da roda.", "Remova o componente Colisão da roda."]);
     /// `conserto.desconhecido`
     pub const DESCONHECIDO: Txt = Txt(["{conserto original}", "{conserto original}"]);
+    /// `conserto.audio_distance`
+    pub const AUDIO_DISTANCE: Txt = Txt(["Deixe a distância em que o som toca cheio menor que a distância em que ele some.", "Make the full-volume distance smaller than the distance where the sound fades out."]);
+    /// `conserto.audio_format`
+    pub const AUDIO_FORMAT: Txt = Txt(["Converta o som para .ogg (música) ou .wav.", "Convert the sound to .ogg (music) or .wav."]);
+    /// `conserto.audio_value`
+    pub const AUDIO_VALUE: Txt = Txt(["Use tom, queda e batidas por minuto maiores que zero, abafado de 0 a 1 e nada negativo.", "Use pitch, falloff and beats per minute above zero, muffle from 0 to 1, and no negative numbers."]);
+    /// `conserto.camera_view_value`
+    pub const CAMERA_VIEW_VALUE: Txt = Txt(["Use tamanho maior que zero, quadros por segundo sem número negativo e resolução de 16 a 2048.", "Use a size above zero, frames per second that are not negative, and a resolution from 16 to 2048."]);
+    /// `conserto.crowd_templates`
+    pub const CROWD_TEMPLATES: Txt = Txt(["Escolha em Moldes os objetos a copiar, desligados na cena.", "In Templates, pick the objects to copy, turned off in the scene."]);
+    /// `conserto.crowd_value`
+    pub const CROWD_VALUE: Txt = Txt(["Use Some depois de maior que Surge a partir, velocidade acima de zero (a mínima antes da máxima) e Quantidade até 2000.", "Make the fade-out distance larger than the appear distance, speed above zero (minimum before maximum), and count up to 2000."]);
+    /// `conserto.light_sun_only`
+    pub const LIGHT_SUN_ONLY: Txt = Txt(["Troque o tipo da luz para Sol ou limpe esses campos.", "Change the light type to Sun or clear those fields."]);
+    /// `conserto.part_and_model`
+    pub const PART_AND_MODEL: Txt = Txt(["Remova o Modelo 3D ou a Forma 3D.", "Remove the 3D model or the 3D shape."]);
+    /// `conserto.part_no_model`
+    pub const PART_NO_MODEL: Txt = Txt(["Escolha o objeto que tem o Modelo 3D.", "Pick the object that has the 3D model."]);
+    /// `conserto.path_graph_empty`
+    pub const PATH_GRAPH_EMPTY: Txt = Txt(["Adicione pontos e ligue dois deles em Ligações.", "Add points and link two of them in Links."]);
+    /// `conserto.path_graph_link`
+    pub const PATH_GRAPH_LINK: Txt = Txt(["Ligue dois pontos diferentes da lista Pontos.", "Link two different points from the Points list."]);
+    /// `conserto.path_graph_loose`
+    pub const PATH_GRAPH_LOOSE: Txt = Txt(["Ligue o ponto em Ligações ou tire-o da lista.", "Link the point in Links or remove it from the list."]);
+    /// `conserto.path_graph_value`
+    pub const PATH_GRAPH_VALUE: Txt = Txt(["Use curva e espaço sem número negativo e velocidade maior que zero.", "Use corner and room values that are not negative, and a speed above zero."]);
+    /// `conserto.sprite_frames`
+    pub const SPRITE_FRAMES: Txt = Txt(["Corrija o primeiro e o último quadro da animação.", "Fix the first and last frame of the animation."]);
+    /// `conserto.sprite_value`
+    pub const SPRITE_VALUE: Txt = Txt(["Use colunas, linhas, largura e altura maiores que zero, e quadros por segundo sem número negativo.", "Use columns, rows, width and height above zero, and frames per second that are not negative."]);
+    /// `conserto.style_color`
+    pub const STYLE_COLOR: Txt = Txt(["Adicione a cor no tema ou corrija o nome.", "Add the color to the theme or fix the name."]);
+    /// `conserto.style_file`
+    pub const STYLE_FILE: Txt = Txt(["Corrija o arquivo na pasta styles.", "Fix the file in the styles folder."]);
+    /// `conserto.unknown_material`
+    pub const UNKNOWN_MATERIAL: Txt = Txt(["Escolha um material na galeria.", "Pick a material from the gallery."]);
+    /// `conserto.unknown_style`
+    pub const UNKNOWN_STYLE: Txt = Txt(["Escolha um estilo da pasta styles ou da biblioteca.", "Pick a style from the styles folder or the library."]);
+    /// `conserto.wheel_value`
+    pub const WHEEL_VALUE: Txt = Txt(["Use raio, largura e mola maiores que zero, e aderência e amortecimento sem número negativo.", "Use radius, width and spring above zero, and grip and damping that are not negative."]);
+    /// `conserto.lightmap_no_uv`
+    pub const LIGHTMAP_NO_UV: Txt = Txt(["Use caixa, plano ou esfera, ou exporte o modelo com o segundo UV.", "Use a box, plane or sphere, or export the model with a second UV."]);
+    /// `conserto.wrong_arity`
+    pub const WRONG_ARITY: Txt = Txt(["Corrija a linha indicada.", "Fix the line shown."]);
+    /// `conserto.unknown_function`
+    pub const UNKNOWN_FUNCTION: Txt = Txt(["Corrija o nome da função.", "Fix the function name."]);
+    /// `conserto.shader_error`
+    pub const SHADER_ERROR: Txt = Txt(["Abra o shader e corrija a linha indicada.", "Open the shader and fix the line shown."]);
+    /// `conserto.shader_param`
+    pub const SHADER_PARAM: Txt = Txt(["Use um parâmetro que o shader tem, com o tipo certo.", "Use a parameter the shader has, with the right type."]);
+    /// `conserto.shader_no_mesh`
+    pub const SHADER_NO_MESH: Txt = Txt(["Adicione um Modelo 3D ou uma Forma 3D, ou tire o Shader do projeto.", "Add a 3D model or a 3D shape, or remove the project shader."]);
     /// `conserto.heightmap_missing`
     pub const HEIGHTMAP_MISSING: Txt = Txt(["Escolha uma imagem em tons de cinza no campo Relevo.", "Pick a grayscale image in the Height map field."]);
     /// `conserto.terrain_value`
@@ -2299,6 +2569,52 @@ pub mod problema {
     pub const WHEEL_COLLIDER: Txt = Txt(["A roda \"{objeto}\" tem colisão e atrapalha a suspensão.", "A roda \"{objeto}\" tem colisão e atrapalha a suspensão."]);
     /// `problema.desconhecido`
     pub const DESCONHECIDO: Txt = Txt(["{mensagem original}", "{mensagem original}"]);
+    /// `problema.audio_distance`
+    pub const AUDIO_DISTANCE: Txt = Txt(["Em \"{objeto}\", o som some antes de começar a diminuir.", "In \"{objeto}\", the sound fades out before it starts to get quieter."]);
+    /// `problema.audio_format`
+    pub const AUDIO_FORMAT: Txt = Txt(["O som de \"{objeto}\" não é .ogg nem .wav.", "The sound in \"{objeto}\" is not .ogg or .wav."]);
+    /// `problema.audio_value`
+    pub const AUDIO_VALUE: Txt = Txt(["Há um valor inválido no som de \"{objeto}\".", "There is an invalid value in the sound of \"{objeto}\"."]);
+    /// `problema.camera_view_value`
+    pub const CAMERA_VIEW_VALUE: Txt = Txt(["Há um valor inválido na Câmera na tela de \"{objeto}\".", "There is an invalid value in the Screen camera of \"{objeto}\"."]);
+    /// `problema.crowd_templates`
+    pub const CROWD_TEMPLATES: Txt = Txt(["A Multidão de \"{objeto}\" não tem moldes.", "The Crowd in \"{objeto}\" has no templates."]);
+    /// `problema.crowd_value`
+    pub const CROWD_VALUE: Txt = Txt(["Há um valor inválido na Multidão de \"{objeto}\".", "There is an invalid value in the Crowd of \"{objeto}\"."]);
+    /// `problema.light_sun_only`
+    pub const LIGHT_SUN_ONLY: Txt = Txt(["Hora do dia e Aponta para só valem na luz Sol (\"{objeto}\").", "Time of day and Points at only work on a Sun light (\"{objeto}\")."]);
+    /// `problema.part_and_model`
+    pub const PART_AND_MODEL: Txt = Txt(["\"{objeto}\" é parte de um modelo e também tem Modelo 3D ou Forma 3D, que aparecem por cima.", "\"{objeto}\" is part of a model and also has a 3D model or 3D shape, which shows on top."]);
+    /// `problema.part_no_model`
+    pub const PART_NO_MODEL: Txt = Txt(["A Parte do modelo de \"{objeto}\" aponta para um objeto sem Modelo 3D.", "The Model part in \"{objeto}\" points to an object with no 3D model."]);
+    /// `problema.path_graph_empty`
+    pub const PATH_GRAPH_EMPTY: Txt = Txt(["A Rede caminhos de \"{objeto}\" precisa de pelo menos 2 pontos e 1 ligação.", "The Path network in \"{objeto}\" needs at least 2 points and 1 link."]);
+    /// `problema.path_graph_link`
+    pub const PATH_GRAPH_LINK: Txt = Txt(["Uma ligação da Rede caminhos de \"{objeto}\" usa um ponto que não existe.", "A link in the Path network of \"{objeto}\" uses a point that does not exist."]);
+    /// `problema.path_graph_loose`
+    pub const PATH_GRAPH_LOOSE: Txt = Txt(["Um ponto da Rede caminhos de \"{objeto}\" não está ligado a nenhum outro.", "A point in the Path network of \"{objeto}\" is not linked to any other."]);
+    /// `problema.path_graph_value`
+    pub const PATH_GRAPH_VALUE: Txt = Txt(["Há um valor inválido na Rede caminhos de \"{objeto}\".", "There is an invalid value in the Path network of \"{objeto}\"."]);
+    /// `problema.sprite_frames`
+    pub const SPRITE_FRAMES: Txt = Txt(["Uma animação da Imagem 2D de \"{objeto}\" usa quadros que a imagem não tem.", "An animation in the 2D image of \"{objeto}\" uses frames the image does not have."]);
+    /// `problema.sprite_value`
+    pub const SPRITE_VALUE: Txt = Txt(["Há um valor inválido na Imagem 2D de \"{objeto}\".", "There is an invalid value in the 2D image of \"{objeto}\"."]);
+    /// `problema.style_color`
+    pub const STYLE_COLOR: Txt = Txt(["O estilo de \"{objeto}\" usa uma cor que o tema não tem.", "The style of \"{objeto}\" uses a color the theme does not have."]);
+    /// `problema.style_file`
+    pub const STYLE_FILE: Txt = Txt(["Um arquivo da pasta styles tem um erro.", "A file in the styles folder has an error."]);
+    /// `problema.unknown_material`
+    pub const UNKNOWN_MATERIAL: Txt = Txt(["\"{objeto}\" usa um material que não existe.", "\"{objeto}\" uses a material that does not exist."]);
+    /// `problema.unknown_style`
+    pub const UNKNOWN_STYLE: Txt = Txt(["\"{objeto}\" usa um estilo que não existe.", "\"{objeto}\" uses a style that does not exist."]);
+    /// `problema.wheel_value`
+    pub const WHEEL_VALUE: Txt = Txt(["Há um valor inválido na roda \"{objeto}\".", "There is an invalid value in the wheel \"{objeto}\"."]);
+    /// `problema.lightmap_no_uv`
+    pub const LIGHTMAP_NO_UV: Txt = Txt(["\"{objeto}\" não pode receber luz calculada e fica com luz em tempo real.", "\"{objeto}\" cannot get calculated lighting, so it keeps real-time lighting."]);
+    /// `problema.wrong_arity`
+    pub const WRONG_ARITY: Txt = Txt(["O script de \"{objeto}\" chama uma função com o número errado de valores.", "The script of \"{objeto}\" calls a function with the wrong number of values."]);
+    /// `problema.unknown_function`
+    pub const UNKNOWN_FUNCTION: Txt = Txt(["O script de \"{objeto}\" chama uma função que não existe.", "The script of \"{objeto}\" calls a function that does not exist."]);
     /// `problema.heightmap_missing`
     pub const HEIGHTMAP_MISSING: Txt = Txt(["{objeto} é um terreno sem a imagem de relevo.", "{objeto} is a terrain without a height map."]);
     /// `problema.terrain_value`
@@ -3277,6 +3593,55 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.trail_value", conserto::TRAIL_VALUE),
     ("conserto.wheel_collider", conserto::WHEEL_COLLIDER),
     ("conserto.desconhecido", conserto::DESCONHECIDO),
+    ("problema.audio_distance", problema::AUDIO_DISTANCE),
+    ("conserto.audio_distance", conserto::AUDIO_DISTANCE),
+    ("problema.audio_format", problema::AUDIO_FORMAT),
+    ("conserto.audio_format", conserto::AUDIO_FORMAT),
+    ("problema.audio_value", problema::AUDIO_VALUE),
+    ("conserto.audio_value", conserto::AUDIO_VALUE),
+    ("problema.camera_view_value", problema::CAMERA_VIEW_VALUE),
+    ("conserto.camera_view_value", conserto::CAMERA_VIEW_VALUE),
+    ("problema.crowd_templates", problema::CROWD_TEMPLATES),
+    ("conserto.crowd_templates", conserto::CROWD_TEMPLATES),
+    ("problema.crowd_value", problema::CROWD_VALUE),
+    ("conserto.crowd_value", conserto::CROWD_VALUE),
+    ("problema.light_sun_only", problema::LIGHT_SUN_ONLY),
+    ("conserto.light_sun_only", conserto::LIGHT_SUN_ONLY),
+    ("problema.part_and_model", problema::PART_AND_MODEL),
+    ("conserto.part_and_model", conserto::PART_AND_MODEL),
+    ("problema.part_no_model", problema::PART_NO_MODEL),
+    ("conserto.part_no_model", conserto::PART_NO_MODEL),
+    ("problema.path_graph_empty", problema::PATH_GRAPH_EMPTY),
+    ("conserto.path_graph_empty", conserto::PATH_GRAPH_EMPTY),
+    ("problema.path_graph_link", problema::PATH_GRAPH_LINK),
+    ("conserto.path_graph_link", conserto::PATH_GRAPH_LINK),
+    ("problema.path_graph_loose", problema::PATH_GRAPH_LOOSE),
+    ("conserto.path_graph_loose", conserto::PATH_GRAPH_LOOSE),
+    ("problema.path_graph_value", problema::PATH_GRAPH_VALUE),
+    ("conserto.path_graph_value", conserto::PATH_GRAPH_VALUE),
+    ("problema.sprite_frames", problema::SPRITE_FRAMES),
+    ("conserto.sprite_frames", conserto::SPRITE_FRAMES),
+    ("problema.sprite_value", problema::SPRITE_VALUE),
+    ("conserto.sprite_value", conserto::SPRITE_VALUE),
+    ("problema.style_color", problema::STYLE_COLOR),
+    ("conserto.style_color", conserto::STYLE_COLOR),
+    ("problema.style_file", problema::STYLE_FILE),
+    ("conserto.style_file", conserto::STYLE_FILE),
+    ("problema.unknown_material", problema::UNKNOWN_MATERIAL),
+    ("conserto.unknown_material", conserto::UNKNOWN_MATERIAL),
+    ("problema.unknown_style", problema::UNKNOWN_STYLE),
+    ("conserto.unknown_style", conserto::UNKNOWN_STYLE),
+    ("problema.wheel_value", problema::WHEEL_VALUE),
+    ("conserto.wheel_value", conserto::WHEEL_VALUE),
+    ("problema.lightmap_no_uv", problema::LIGHTMAP_NO_UV),
+    ("conserto.lightmap_no_uv", conserto::LIGHTMAP_NO_UV),
+    ("problema.wrong_arity", problema::WRONG_ARITY),
+    ("conserto.wrong_arity", conserto::WRONG_ARITY),
+    ("problema.unknown_function", problema::UNKNOWN_FUNCTION),
+    ("conserto.unknown_function", conserto::UNKNOWN_FUNCTION),
+    ("conserto.shader_error", conserto::SHADER_ERROR),
+    ("conserto.shader_param", conserto::SHADER_PARAM),
+    ("conserto.shader_no_mesh", conserto::SHADER_NO_MESH),
     ("console.titulo", console::TITULO),
     ("console.limpar", console::LIMPAR),
     ("console.filtro.tudo", console::FILTRO_TUDO),
@@ -3933,6 +4298,113 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("luz_fixa.celular", luz_fixa::CELULAR),
     ("problema.lightmap_old", problema::LIGHTMAP_OLD),
     ("conserto.lightmap_old", conserto::LIGHTMAP_OLD),
+    ("cli.dados.tipo_texto", cli::DADOS_TIPO_TEXTO),
+    ("cli.dados.tipo_numero", cli::DADOS_TIPO_NUMERO),
+    ("cli.dados.tipo_inteiro", cli::DADOS_TIPO_INTEIRO),
+    ("cli.dados.tipo_sim_nao", cli::DADOS_TIPO_SIM_NAO),
+    ("cli.dados.tipo_lista", cli::DADOS_TIPO_LISTA),
+    ("cli.dados.tipo_objeto", cli::DADOS_TIPO_OBJETO),
+    ("cli.dados.json", cli::DADOS_JSON),
+    ("cli.dados.json_conserto", cli::DADOS_JSON_CONSERTO),
+    ("cli.dados.regra", cli::DADOS_REGRA),
+    ("cli.dados.nome", cli::DADOS_NOME),
+    ("cli.dados.nome_conserto", cli::DADOS_NOME_CONSERTO),
+    ("cli.dados.regra_sem_arquivo", cli::DADOS_REGRA_SEM_ARQUIVO),
+    ("cli.dados.regra_sem_arquivo_conserto", cli::DADOS_REGRA_SEM_ARQUIVO_CONSERTO),
+    ("cli.dados.quis_dizer", cli::DADOS_QUIS_DIZER),
+    ("cli.dados.quis_dizer_aspas", cli::DADOS_QUIS_DIZER_ASPAS),
+    ("cli.dados.ref_sem_arquivo", cli::DADOS_REF_SEM_ARQUIVO),
+    ("cli.dados.ref_sem_arquivo_conserto", cli::DADOS_REF_SEM_ARQUIVO_CONSERTO),
+    ("cli.dados.min_max", cli::DADOS_MIN_MAX),
+    ("cli.dados.min_max_conserto", cli::DADOS_MIN_MAX_CONSERTO),
+    ("cli.dados.nao_tabela", cli::DADOS_NAO_TABELA),
+    ("cli.dados.nao_tabela_conserto", cli::DADOS_NAO_TABELA_CONSERTO),
+    ("cli.dados.id_repetido", cli::DADOS_ID_REPETIDO),
+    ("cli.dados.id_repetido_conserto", cli::DADOS_ID_REPETIDO_CONSERTO),
+    ("cli.dados.item_nao_objeto", cli::DADOS_ITEM_NAO_OBJETO),
+    ("cli.dados.item_nao_objeto_conserto", cli::DADOS_ITEM_NAO_OBJETO_CONSERTO),
+    ("cli.dados.item_sem_id", cli::DADOS_ITEM_SEM_ID),
+    ("cli.dados.item_sem_id_conserto", cli::DADOS_ITEM_SEM_ID_CONSERTO),
+    ("cli.dados.falta", cli::DADOS_FALTA),
+    ("cli.dados.falta_conserto", cli::DADOS_FALTA_CONSERTO),
+    ("cli.dados.tipo_errado", cli::DADOS_TIPO_ERRADO),
+    ("cli.dados.tipo_errado_conserto", cli::DADOS_TIPO_ERRADO_CONSERTO),
+    ("cli.dados.abaixo", cli::DADOS_ABAIXO),
+    ("cli.dados.abaixo_conserto", cli::DADOS_ABAIXO_CONSERTO),
+    ("cli.dados.acima", cli::DADOS_ACIMA),
+    ("cli.dados.acima_conserto", cli::DADOS_ACIMA_CONSERTO),
+    ("cli.dados.nao_aceito", cli::DADOS_NAO_ACEITO),
+    ("cli.dados.nao_aceito_conserto", cli::DADOS_NAO_ACEITO_CONSERTO),
+    ("cli.dados.ref_nao_texto", cli::DADOS_REF_NAO_TEXTO),
+    ("cli.dados.ref_nao_texto_conserto", cli::DADOS_REF_NAO_TEXTO_CONSERTO),
+    ("cli.dados.ref_ruim", cli::DADOS_REF_RUIM),
+    ("cli.dados.ref_ruim_conserto", cli::DADOS_REF_RUIM_CONSERTO),
+    ("cli.dados.mais", cli::DADOS_MAIS),
+    ("cli.dados.mais_conserto", cli::DADOS_MAIS_CONSERTO),
+    ("cli.projeto.id_dois_trechos", cli::PROJETO_ID_DOIS_TRECHOS),
+    ("cli.projeto.id_longo", cli::PROJETO_ID_LONGO),
+    ("cli.projeto.id_trecho_vazio", cli::PROJETO_ID_TRECHO_VAZIO),
+    ("cli.projeto.id_comeco", cli::PROJETO_ID_COMECO),
+    ("cli.projeto.id_letra", cli::PROJETO_ID_LETRA),
+    ("cli.projeto.id_reservada", cli::PROJETO_ID_RESERVADA),
+    ("cli.projeto.nome_vazio", cli::PROJETO_NOME_VAZIO),
+    ("cli.projeto.nome_vazio_conserto", cli::PROJETO_NOME_VAZIO_CONSERTO),
+    ("cli.projeto.nome_longo", cli::PROJETO_NOME_LONGO),
+    ("cli.projeto.nome_longo_conserto", cli::PROJETO_NOME_LONGO_CONSERTO),
+    ("cli.projeto.id_invalido", cli::PROJETO_ID_INVALIDO),
+    ("cli.projeto.id_invalido_conserto", cli::PROJETO_ID_INVALIDO_CONSERTO),
+    ("cli.projeto.versao", cli::PROJETO_VERSAO),
+    ("cli.projeto.versao_conserto", cli::PROJETO_VERSAO_CONSERTO),
+    ("cli.projeto.cena_inicial", cli::PROJETO_CENA_INICIAL),
+    ("cli.projeto.cena_inicial_conserto", cli::PROJETO_CENA_INICIAL_CONSERTO),
+    ("cli.projeto.idioma", cli::PROJETO_IDIOMA),
+    ("cli.projeto.idioma_conserto", cli::PROJETO_IDIOMA_CONSERTO),
+    ("cli.projeto.idioma_sem_arquivo", cli::PROJETO_IDIOMA_SEM_ARQUIVO),
+    ("cli.projeto.idioma_sem_arquivo_conserto", cli::PROJETO_IDIOMA_SEM_ARQUIVO_CONSERTO),
+    ("cli.projeto.icone_sumiu", cli::PROJETO_ICONE_SUMIU),
+    ("cli.projeto.icone_sumiu_conserto", cli::PROJETO_ICONE_SUMIU_CONSERTO),
+    ("cli.projeto.icone_png", cli::PROJETO_ICONE_PNG),
+    ("cli.projeto.icone_png_conserto", cli::PROJETO_ICONE_PNG_CONSERTO),
+    ("cli.projeto.icone_quadrado", cli::PROJETO_ICONE_QUADRADO),
+    ("cli.projeto.icone_quadrado_conserto", cli::PROJETO_ICONE_QUADRADO_CONSERTO),
+    ("cli.projeto.icone_pequeno", cli::PROJETO_ICONE_PEQUENO),
+    ("cli.projeto.icone_pequeno_conserto", cli::PROJETO_ICONE_PEQUENO_CONSERTO),
+    ("cli.renomear.vazio", cli::RENOMEAR_VAZIO),
+    ("cli.renomear.caractere", cli::RENOMEAR_CARACTERE),
+    ("cli.renomear.sumiu", cli::RENOMEAR_SUMIU),
+    ("cli.renomear.repetido", cli::RENOMEAR_REPETIDO),
+    ("cli.historico.abrir", cli::HISTORICO_ABRIR),
+    ("cli.historico.mudanca_sumiu", cli::HISTORICO_MUDANCA_SUMIU),
+    ("cli.historico.mudou_depois", cli::HISTORICO_MUDOU_DEPOIS),
+    ("cli.historico.cena", cli::HISTORICO_CENA),
+    ("cli.historico.script", cli::HISTORICO_SCRIPT),
+    ("cli.historico.nao_gravou", cli::HISTORICO_NAO_GRAVOU),
+    ("cli.historico.ja_desfeita", cli::HISTORICO_JA_DESFEITA),
+    ("cli.arquivos.nome", cli::ARQUIVOS_NOME),
+    ("cli.arquivos.ja_existe", cli::ARQUIVOS_JA_EXISTE),
+    ("cli.arquivos.cena_existe", cli::ARQUIVOS_CENA_EXISTE),
+    ("cli.arquivos.nao_arquivo", cli::ARQUIVOS_NAO_ARQUIVO),
+    ("cli.arquivos.so_pastas", cli::ARQUIVOS_SO_PASTAS),
+    ("cli.arquivos.nao_existe", cli::ARQUIVOS_NAO_EXISTE),
+    ("cli.arquivos.pasta_do_projeto", cli::ARQUIVOS_PASTA_DO_PROJETO),
+    ("cli.arquivos.cena_inicial", cli::ARQUIVOS_CENA_INICIAL),
+    ("cli.arquivos.mover", cli::ARQUIVOS_MOVER),
+    ("cli.arquivos.fora_lixeira", cli::ARQUIVOS_FORA_LIXEIRA),
+    ("cli.arquivos.lixeira_invalida", cli::ARQUIVOS_LIXEIRA_INVALIDA),
+    ("cli.arquivos.outro_existe", cli::ARQUIVOS_OUTRO_EXISTE),
+    ("cli.ops.caminho", cli::OPS_CAMINHO),
+    ("cli.ops.ler", cli::OPS_LER),
+    ("cli.ops.gravar", cli::OPS_GRAVAR),
+    ("cli.ops.sem_id", cli::OPS_SEM_ID),
+    ("cli.ops.objeto", cli::OPS_OBJETO),
+    ("cli.ops.objeto_sumiu", cli::OPS_OBJETO_SUMIU),
+    ("cli.ops.projeto_existe", cli::OPS_PROJETO_EXISTE),
+    ("cli.idiomas.texto", cli::IDIOMAS_TEXTO),
+    ("cli.idiomas.codigo", cli::IDIOMAS_CODIGO),
+    ("cli.idiomas.chave_vazia", cli::IDIOMAS_CHAVE_VAZIA),
+    ("cli.tempo_real.porta", cli::TEMPO_REAL_PORTA),
+    ("cli.tempo_real.endereco", cli::TEMPO_REAL_ENDERECO),
+    ("cli.tempo_real.outro", cli::TEMPO_REAL_OUTRO),
 ];
 
 

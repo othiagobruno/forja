@@ -735,6 +735,60 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `conserto.wheel_collider` | Remova o componente Colisão da roda. |
 | `conserto.desconhecido` | {conserto original} |
 
+### 14.3 More codes (Fernanda, 2026-12-18, when the engine switched to English)
+
+| Key | Text |
+|---|---|
+| `problema.audio_distance` | Em "{objeto}", o som some antes de começar a diminuir. |
+| `conserto.audio_distance` | Deixe a distância em que o som toca cheio menor que a distância em que ele some. |
+| `problema.audio_format` | O som de "{objeto}" não é .ogg nem .wav. |
+| `conserto.audio_format` | Converta o som para .ogg (música) ou .wav. |
+| `problema.audio_value` | Há um valor inválido no som de "{objeto}". |
+| `conserto.audio_value` | Use tom, queda e batidas por minuto maiores que zero, abafado de 0 a 1 e nada negativo. |
+| `problema.camera_view_value` | Há um valor inválido na Câmera na tela de "{objeto}". |
+| `conserto.camera_view_value` | Use tamanho maior que zero, quadros por segundo sem número negativo e resolução de 16 a 2048. |
+| `problema.crowd_templates` | A Multidão de "{objeto}" não tem moldes. |
+| `conserto.crowd_templates` | Escolha em Moldes os objetos a copiar, desligados na cena. |
+| `problema.crowd_value` | Há um valor inválido na Multidão de "{objeto}". |
+| `conserto.crowd_value` | Use Some depois de maior que Surge a partir, velocidade acima de zero (a mínima antes da máxima) e Quantidade até 2000. |
+| `problema.light_sun_only` | Hora do dia e Aponta para só valem na luz Sol ("{objeto}"). |
+| `conserto.light_sun_only` | Troque o tipo da luz para Sol ou limpe esses campos. |
+| `problema.part_and_model` | "{objeto}" é parte de um modelo e também tem Modelo 3D ou Forma 3D, que aparecem por cima. |
+| `conserto.part_and_model` | Remova o Modelo 3D ou a Forma 3D. |
+| `problema.part_no_model` | A Parte do modelo de "{objeto}" aponta para um objeto sem Modelo 3D. |
+| `conserto.part_no_model` | Escolha o objeto que tem o Modelo 3D. |
+| `problema.path_graph_empty` | A Rede caminhos de "{objeto}" precisa de pelo menos 2 pontos e 1 ligação. |
+| `conserto.path_graph_empty` | Adicione pontos e ligue dois deles em Ligações. |
+| `problema.path_graph_link` | Uma ligação da Rede caminhos de "{objeto}" usa um ponto que não existe. |
+| `conserto.path_graph_link` | Ligue dois pontos diferentes da lista Pontos. |
+| `problema.path_graph_loose` | Um ponto da Rede caminhos de "{objeto}" não está ligado a nenhum outro. |
+| `conserto.path_graph_loose` | Ligue o ponto em Ligações ou tire-o da lista. |
+| `problema.path_graph_value` | Há um valor inválido na Rede caminhos de "{objeto}". |
+| `conserto.path_graph_value` | Use curva e espaço sem número negativo e velocidade maior que zero. |
+| `problema.sprite_frames` | Uma animação da Imagem 2D de "{objeto}" usa quadros que a imagem não tem. |
+| `conserto.sprite_frames` | Corrija o primeiro e o último quadro da animação. |
+| `problema.sprite_value` | Há um valor inválido na Imagem 2D de "{objeto}". |
+| `conserto.sprite_value` | Use colunas, linhas, largura e altura maiores que zero, e quadros por segundo sem número negativo. |
+| `problema.style_color` | O estilo de "{objeto}" usa uma cor que o tema não tem. |
+| `conserto.style_color` | Adicione a cor no tema ou corrija o nome. |
+| `problema.style_file` | Um arquivo da pasta styles tem um erro. |
+| `conserto.style_file` | Corrija o arquivo na pasta styles. |
+| `problema.unknown_material` | "{objeto}" usa um material que não existe. |
+| `conserto.unknown_material` | Escolha um material na galeria. |
+| `problema.unknown_style` | "{objeto}" usa um estilo que não existe. |
+| `conserto.unknown_style` | Escolha um estilo da pasta styles ou da biblioteca. |
+| `problema.wheel_value` | Há um valor inválido na roda "{objeto}". |
+| `conserto.wheel_value` | Use raio, largura e mola maiores que zero, e aderência e amortecimento sem número negativo. |
+| `problema.lightmap_no_uv` | "{objeto}" não pode receber luz calculada e fica com luz em tempo real. |
+| `conserto.lightmap_no_uv` | Use caixa, plano ou esfera, ou exporte o modelo com o segundo UV. |
+| `problema.wrong_arity` | O script de "{objeto}" chama uma função com o número errado de valores. |
+| `conserto.wrong_arity` | Corrija a linha indicada. |
+| `problema.unknown_function` | O script de "{objeto}" chama uma função que não existe. |
+| `conserto.unknown_function` | Corrija o nome da função. |
+| `conserto.shader_error` | Abra o shader e corrija a linha indicada. |
+| `conserto.shader_param` | Use um parâmetro que o shader tem, com o tipo certo. |
+| `conserto.shader_no_mesh` | Adicione um Modelo 3D ou uma Forma 3D, ou tire o Shader do projeto. |
+
 ## 15. Console, Problems, toasts, errors and dialogs
 
 | Key | Text | Notes |
@@ -1539,3 +1593,121 @@ Already existed and still apply: brush (`pincel.*`), screen building (`jogo.mont
 - Context menu with the shortcut aligned by the `Menu` component, no manual spaces ("Duplicar   ⌘D").
 - Engine messages without accents only show through the translation in §14.
 - Brasa 2: section headers stay in normal case in the catalog ("Hierarquia", "Transformação"); the section component puts them in uppercase (with accents: "TRANSFORMAÇÃO"). No repeated title: the tab already says the name.
+
+## 24. Engine and CLI sentences (`cli.*`, Fernanda, 2026-12-18)
+
+The engine and the CLI write in English (data files, project settings, rename, files, history, build steps and
+signing). The editor shows them in Portuguese through these keys: **the English of each key is the exact sentence
+the engine writes**, with `{name}` where a value goes (file, number, name). Values named `erro`, `motivo`, `depois`
+or `tipo` are sentences too and get translated as well. A sentence that is not here shows as the engine wrote it.
+When the engine changes a sentence, change the English here too (test `motor::tests` in `forja_editor`).
+
+| Key | Text |
+|---|---|
+| `cli.dados.tipo_texto` | texto |
+| `cli.dados.tipo_numero` | número |
+| `cli.dados.tipo_inteiro` | número inteiro |
+| `cli.dados.tipo_sim_nao` | true ou false |
+| `cli.dados.tipo_lista` | lista |
+| `cli.dados.tipo_objeto` | objeto |
+| `cli.dados.json` | JSON inválido: {erro} |
+| `cli.dados.json_conserto` | Confira vírgulas, aspas e chaves perto desta linha |
+| `cli.dados.regra` | regra inválida: {erro} |
+| `cli.dados.nome` | nome '{n}' inválido |
+| `cli.dados.nome_conserto` | Use letras, números, _ ou - no nome do arquivo |
+| `cli.dados.regra_sem_arquivo` | regra para '{nome}', mas data/{nome}.json não existe |
+| `cli.dados.regra_sem_arquivo_conserto` | Crie o arquivo ou apague a regra |
+| `cli.dados.quis_dizer` | Você quis dizer '{c}'? |
+| `cli.dados.quis_dizer_aspas` | Você quis dizer "{c}"? |
+| `cli.dados.ref_sem_arquivo` | '{nome}.{campo}' aponta para '{r}', mas data/{r}.json não existe |
+| `cli.dados.ref_sem_arquivo_conserto` | Crie o arquivo ou corrija o ref |
+| `cli.dados.min_max` | '{nome}.{campo}': min ({a}) maior que max ({b}) |
+| `cli.dados.min_max_conserto` | Troque os dois de lugar |
+| `cli.dados.nao_tabela` | não é uma tabela |
+| `cli.dados.nao_tabela_conserto` | Use uma lista de objetos, cada um com o campo '{campo}', ou um objeto em que cada chave é o id de um item |
+| `cli.dados.id_repetido` | id '{id}' repetido (a primeira vez na linha {linha}) |
+| `cli.dados.id_repetido_conserto` | Cada item precisa de um id diferente |
+| `cli.dados.item_nao_objeto` | item {i} não é um objeto |
+| `cli.dados.item_nao_objeto_conserto` | Cada item da lista é um objeto entre { } |
+| `cli.dados.item_sem_id` | item {i} sem '{campo}' |
+| `cli.dados.item_sem_id_conserto` | Dê um id em texto a cada item, no campo '{campo}' |
+| `cli.dados.falta` | {item}: falta '{campo}' |
+| `cli.dados.falta_conserto` | Todo item precisa de '{campo}' |
+| `cli.dados.tipo_errado` | {item}: '{campo}' precisa ser {tipo}, está {v} |
+| `cli.dados.tipo_errado_conserto` | Troque por um valor do tipo {tipo} |
+| `cli.dados.abaixo` | {item}: '{campo}' = {n}, abaixo do mínimo {m} |
+| `cli.dados.abaixo_conserto` | Use {m} ou mais |
+| `cli.dados.acima` | {item}: '{campo}' = {n}, acima do máximo {m} |
+| `cli.dados.acima_conserto` | Use {m} ou menos |
+| `cli.dados.nao_aceito` | {item}: '{campo}' = {v} não é um dos valores aceitos |
+| `cli.dados.nao_aceito_conserto` | Use um de: {lista} |
+| `cli.dados.ref_nao_texto` | {item}: '{campo}' precisa ser um id de {r} (texto), está {x} |
+| `cli.dados.ref_nao_texto_conserto` | Use o id em texto |
+| `cli.dados.ref_ruim` | {item}: '{campo}' aponta para '{t}', que não existe em data/{r}.json |
+| `cli.dados.ref_ruim_conserto` | Use um id de data/{r}.json |
+| `cli.dados.mais` | mais {n} problemas neste arquivo |
+| `cli.dados.mais_conserto` | Corrija os de cima e confira de novo |
+| `cli.projeto.id_dois_trechos` | precisa de pelo menos dois trechos separados por ponto |
+| `cli.projeto.id_longo` | longo demais (no máximo 150 letras) |
+| `cli.projeto.id_trecho_vazio` | tem um trecho vazio (dois pontos seguidos ou ponto na ponta) |
+| `cli.projeto.id_comeco` | o trecho '{p}' precisa começar com letra minúscula |
+| `cli.projeto.id_letra` | o trecho '{p}' tem '{c}'; use só letras minúsculas e números |
+| `cli.projeto.id_reservada` | '{p}' é palavra reservada e o Android não aceita |
+| `cli.projeto.nome_vazio` | o nome está vazio |
+| `cli.projeto.nome_vazio_conserto` | Dê um nome ao jogo, como 'Meu Jogo' |
+| `cli.projeto.nome_longo` | nome longo demais (mais de 50 letras) |
+| `cli.projeto.nome_longo_conserto` | Use um nome curto: embaixo do ícone cabem cerca de 12 letras |
+| `cli.projeto.id_invalido` | id do pacote '{id}' inválido: {motivo} |
+| `cli.projeto.id_invalido_conserto` | Use o formato com.estudio.jogo: letras minúsculas, números e pontos, sem palavras reservadas como new ou class |
+| `cli.projeto.versao` | versão '{v}' inválida |
+| `cli.projeto.versao_conserto` | Use números separados por ponto, como 1.0 ou 1.2.3 (até 2099.999.999) |
+| `cli.projeto.cena_inicial` | a cena inicial '{cena}' não existe |
+| `cli.projeto.cena_inicial_conserto` | Escolha uma das cenas da pasta scenes |
+| `cli.projeto.idioma` | idioma base '{codigo}' inválido |
+| `cli.projeto.idioma_conserto` | Use o código do idioma, como pt, en ou es |
+| `cli.projeto.idioma_sem_arquivo` | o idioma base '{codigo}' não tem idiomas/{arquivo}.json |
+| `cli.projeto.idioma_sem_arquivo_conserto` | Crie esse arquivo ou escolha um idioma que exista na pasta idiomas |
+| `cli.projeto.icone_sumiu` | ícone '{icone}' não encontrado dentro do projeto |
+| `cli.projeto.icone_sumiu_conserto` | Coloque um PNG na pasta images e escolha ele de novo |
+| `cli.projeto.icone_png` | '{icone}' não é um PNG |
+| `cli.projeto.icone_png_conserto` | Exporte o ícone como PNG |
+| `cli.projeto.icone_quadrado` | ícone {w}x{h} não é quadrado |
+| `cli.projeto.icone_quadrado_conserto` | Use uma imagem quadrada, de preferência 1024x1024 |
+| `cli.projeto.icone_pequeno` | ícone pequeno demais ({w}x{h}) |
+| `cli.projeto.icone_pequeno_conserto` | Use pelo menos 512x512; o ideal é 1024x1024 |
+| `cli.renomear.vazio` | O nome não pode ficar vazio. |
+| `cli.renomear.caractere` | O nome não pode ter o caractere {c}. |
+| `cli.renomear.sumiu` | O objeto "{nome}" não existe. |
+| `cli.renomear.repetido` | Já existe um objeto chamado "{nome}". Escolha outro nome. |
+| `cli.historico.abrir` | não consegui abrir {arquivo}: {erro} |
+| `cli.historico.mudanca_sumiu` | a mudança {n} não está no histórico |
+| `cli.historico.mudou_depois` | mudou depois desta mudança; desfaça primeiro as mais novas |
+| `cli.historico.cena` | a cena '{cena}' {depois} |
+| `cli.historico.script` | o script '{arquivo}' {depois} |
+| `cli.historico.nao_gravou` | o histórico não gravou a volta |
+| `cli.historico.ja_desfeita` | a mudança {n} não está no histórico ou já foi desfeita |
+| `cli.arquivos.nome` | nome inválido '{nome}': use letras, números, _ ou - |
+| `cli.arquivos.ja_existe` | já existe {arquivo} |
+| `cli.arquivos.cena_existe` | a cena '{nome}' já existe |
+| `cli.arquivos.nao_arquivo` | '{arquivo}' não é um arquivo |
+| `cli.arquivos.so_pastas` | só arquivos dentro das pastas do projeto |
+| `cli.arquivos.nao_existe` | '{arquivo}' não existe |
+| `cli.arquivos.pasta_do_projeto` | a pasta {arquivo} faz parte do projeto |
+| `cli.arquivos.cena_inicial` | '{cena}' é a cena inicial; escolha outra cena inicial antes |
+| `cli.arquivos.mover` | não consegui mover {arquivo}: {erro} |
+| `cli.arquivos.fora_lixeira` | não está na lixeira |
+| `cli.arquivos.lixeira_invalida` | caminho da lixeira inválido |
+| `cli.arquivos.outro_existe` | já existe outro {arquivo} |
+| `cli.ops.caminho` | caminho inválido: '{arquivo}'. Use um caminho relativo dentro do projeto |
+| `cli.ops.ler` | não consegui ler {arquivo}: {erro} |
+| `cli.ops.gravar` | não consegui gravar {arquivo}: {erro} |
+| `cli.ops.sem_id` | item {i}: falta o campo "id" |
+| `cli.ops.objeto` | objeto '{id}': {erro} |
+| `cli.ops.objeto_sumiu` | objeto '{id}' não existe |
+| `cli.ops.projeto_existe` | já existe um projeto em {pasta} |
+| `cli.idiomas.texto` | "{chave}" precisa ser texto, veio {v} |
+| `cli.idiomas.codigo` | código de idioma inválido: '{codigo}'. Use como pt, en, es ou pt-br |
+| `cli.idiomas.chave_vazia` | chave vazia |
+| `cli.tempo_real.porta` | tempo real: não consegui abrir a porta local: {erro} |
+| `cli.tempo_real.endereco` | endereço vazio |
+| `cli.tempo_real.outro` | não é o editor da Forja: {erro} |

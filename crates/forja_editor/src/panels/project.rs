@@ -377,9 +377,10 @@ fn signing_run(mut args: Vec<String>, password: Option<String>) -> Receiver<Valu
 fn problem(issues: &[Issue], field_: &str) -> Option<String> { issues.iter().find(|i| i.field == field_).map(sentence) }
 /// "o que esta errado. Como resolver" numa frase so, com ponto entre as partes.
 fn sentence(i: &Issue) -> String {
-    let m = i.message.trim();
+    // Fixed CLI and engine sentences come in English; the catalog (`cli.*`) gives the Portuguese.
+    let (m, fix) = (crate::motor::cli(i.message.trim()), crate::motor::cli(i.fix.trim()));
     let dot = if m.ends_with(['.', '!', '?', ':']) { "" } else { "." };
-    format!("{m}{dot} {}", i.fix.trim())
+    format!("{m}{dot} {fix}")
 }
 
 fn page(ui: &mut egui::Ui, f: &mut Form, root: &Path, scenes: &[String]) {

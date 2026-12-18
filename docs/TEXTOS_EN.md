@@ -579,3 +579,159 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `luz_fixa.celular` | Calculated lighting on phones: {mb} MB of {limite} MB | |
 | `problema.lightmap_old` | The calculated lighting is out of date: the scene changed after it was calculated. | |
 | `conserto.lightmap_old` | Click Calculate lighting again. | |
+| `problema.audio_distance` | In "{objeto}", the sound fades out before it starts to get quieter. | |
+| `conserto.audio_distance` | Make the full-volume distance smaller than the distance where the sound fades out. | |
+| `problema.audio_format` | The sound in "{objeto}" is not .ogg or .wav. | |
+| `conserto.audio_format` | Convert the sound to .ogg (music) or .wav. | |
+| `problema.audio_value` | There is an invalid value in the sound of "{objeto}". | |
+| `conserto.audio_value` | Use pitch, falloff and beats per minute above zero, muffle from 0 to 1, and no negative numbers. | |
+| `problema.camera_view_value` | There is an invalid value in the Screen camera of "{objeto}". | |
+| `conserto.camera_view_value` | Use a size above zero, frames per second that are not negative, and a resolution from 16 to 2048. | |
+| `problema.crowd_templates` | The Crowd in "{objeto}" has no templates. | |
+| `conserto.crowd_templates` | In Templates, pick the objects to copy, turned off in the scene. | |
+| `problema.crowd_value` | There is an invalid value in the Crowd of "{objeto}". | |
+| `conserto.crowd_value` | Make the fade-out distance larger than the appear distance, speed above zero (minimum before maximum), and count up to 2000. | |
+| `problema.light_sun_only` | Time of day and Points at only work on a Sun light ("{objeto}"). | |
+| `conserto.light_sun_only` | Change the light type to Sun or clear those fields. | |
+| `problema.part_and_model` | "{objeto}" is part of a model and also has a 3D model or 3D shape, which shows on top. | |
+| `conserto.part_and_model` | Remove the 3D model or the 3D shape. | |
+| `problema.part_no_model` | The Model part in "{objeto}" points to an object with no 3D model. | |
+| `conserto.part_no_model` | Pick the object that has the 3D model. | |
+| `problema.path_graph_empty` | The Path network in "{objeto}" needs at least 2 points and 1 link. | |
+| `conserto.path_graph_empty` | Add points and link two of them in Links. | |
+| `problema.path_graph_link` | A link in the Path network of "{objeto}" uses a point that does not exist. | |
+| `conserto.path_graph_link` | Link two different points from the Points list. | |
+| `problema.path_graph_loose` | A point in the Path network of "{objeto}" is not linked to any other. | |
+| `conserto.path_graph_loose` | Link the point in Links or remove it from the list. | |
+| `problema.path_graph_value` | There is an invalid value in the Path network of "{objeto}". | |
+| `conserto.path_graph_value` | Use corner and room values that are not negative, and a speed above zero. | |
+| `problema.sprite_frames` | An animation in the 2D image of "{objeto}" uses frames the image does not have. | |
+| `conserto.sprite_frames` | Fix the first and last frame of the animation. | |
+| `problema.sprite_value` | There is an invalid value in the 2D image of "{objeto}". | |
+| `conserto.sprite_value` | Use columns, rows, width and height above zero, and frames per second that are not negative. | |
+| `problema.style_color` | The style of "{objeto}" uses a color the theme does not have. | |
+| `conserto.style_color` | Add the color to the theme or fix the name. | |
+| `problema.style_file` | A file in the styles folder has an error. | |
+| `conserto.style_file` | Fix the file in the styles folder. | |
+| `problema.unknown_material` | "{objeto}" uses a material that does not exist. | |
+| `conserto.unknown_material` | Pick a material from the gallery. | |
+| `problema.unknown_style` | "{objeto}" uses a style that does not exist. | |
+| `conserto.unknown_style` | Pick a style from the styles folder or the library. | |
+| `problema.wheel_value` | There is an invalid value in the wheel "{objeto}". | |
+| `conserto.wheel_value` | Use radius, width and spring above zero, and grip and damping that are not negative. | |
+| `problema.lightmap_no_uv` | "{objeto}" cannot get calculated lighting, so it keeps real-time lighting. | |
+| `conserto.lightmap_no_uv` | Use a box, plane or sphere, or export the model with a second UV. | |
+| `problema.wrong_arity` | The script of "{objeto}" calls a function with the wrong number of values. | |
+| `conserto.wrong_arity` | Fix the line shown. | |
+| `problema.unknown_function` | The script of "{objeto}" calls a function that does not exist. | |
+| `conserto.unknown_function` | Fix the function name. | |
+| `conserto.shader_error` | Open the shader and fix the line shown. | |
+| `conserto.shader_param` | Use a parameter the shader has, with the right type. | |
+| `conserto.shader_no_mesh` | Add a 3D model or a 3D shape, or remove the project shader. | |
+| `cli.dados.tipo_texto` | text | |
+| `cli.dados.tipo_numero` | number | |
+| `cli.dados.tipo_inteiro` | whole number | |
+| `cli.dados.tipo_sim_nao` | true or false | |
+| `cli.dados.tipo_lista` | list | |
+| `cli.dados.tipo_objeto` | object | |
+| `cli.dados.json` | invalid JSON: {erro} | |
+| `cli.dados.json_conserto` | Check commas, quotes and braces near this line | |
+| `cli.dados.regra` | invalid rule: {erro} | |
+| `cli.dados.nome` | invalid name '{n}' | |
+| `cli.dados.nome_conserto` | Use letters, numbers, _ or - in the file name | |
+| `cli.dados.regra_sem_arquivo` | rule for '{nome}', but data/{nome}.json does not exist | |
+| `cli.dados.regra_sem_arquivo_conserto` | Create the file or delete the rule | |
+| `cli.dados.quis_dizer` | Did you mean '{c}'? | |
+| `cli.dados.quis_dizer_aspas` | Did you mean "{c}"? | |
+| `cli.dados.ref_sem_arquivo` | '{nome}.{campo}' points to '{r}', but data/{r}.json does not exist | |
+| `cli.dados.ref_sem_arquivo_conserto` | Create the file or fix the ref | |
+| `cli.dados.min_max` | '{nome}.{campo}': min ({a}) is greater than max ({b}) | |
+| `cli.dados.min_max_conserto` | Swap the two values | |
+| `cli.dados.nao_tabela` | is not a table | |
+| `cli.dados.nao_tabela_conserto` | Use a list of objects, each with the field '{campo}', or an object where each key is the id of an item | |
+| `cli.dados.id_repetido` | id '{id}' is repeated (first time on line {linha}) | |
+| `cli.dados.id_repetido_conserto` | Each item needs a different id | |
+| `cli.dados.item_nao_objeto` | item {i} is not an object | |
+| `cli.dados.item_nao_objeto_conserto` | Each item in the list is an object between { } | |
+| `cli.dados.item_sem_id` | item {i} has no '{campo}' | |
+| `cli.dados.item_sem_id_conserto` | Give each item a text id in the field '{campo}' | |
+| `cli.dados.falta` | {item}: '{campo}' is missing | |
+| `cli.dados.falta_conserto` | Every item needs '{campo}' | |
+| `cli.dados.tipo_errado` | {item}: '{campo}' must be {tipo}, but is {v} | |
+| `cli.dados.tipo_errado_conserto` | Change it to a value of type {tipo} | |
+| `cli.dados.abaixo` | {item}: '{campo}' = {n}, below the minimum {m} | |
+| `cli.dados.abaixo_conserto` | Use {m} or more | |
+| `cli.dados.acima` | {item}: '{campo}' = {n}, above the maximum {m} | |
+| `cli.dados.acima_conserto` | Use {m} or less | |
+| `cli.dados.nao_aceito` | {item}: '{campo}' = {v} is not one of the allowed values | |
+| `cli.dados.nao_aceito_conserto` | Use one of: {lista} | |
+| `cli.dados.ref_nao_texto` | {item}: '{campo}' must be an id from {r} (text), but is {x} | |
+| `cli.dados.ref_nao_texto_conserto` | Use the id as text | |
+| `cli.dados.ref_ruim` | {item}: '{campo}' points to '{t}', which does not exist in data/{r}.json | |
+| `cli.dados.ref_ruim_conserto` | Use an id from data/{r}.json | |
+| `cli.dados.mais` | {n} more problems in this file | |
+| `cli.dados.mais_conserto` | Fix the ones above and check again | |
+| `cli.projeto.id_dois_trechos` | needs at least two parts separated by a dot | |
+| `cli.projeto.id_longo` | too long (150 characters at most) | |
+| `cli.projeto.id_trecho_vazio` | has an empty part (two dots in a row or a dot at the start or end) | |
+| `cli.projeto.id_comeco` | the part '{p}' must start with a lowercase letter | |
+| `cli.projeto.id_letra` | the part '{p}' has '{c}'; use only lowercase letters and numbers | |
+| `cli.projeto.id_reservada` | '{p}' is a reserved word and Android does not accept it | |
+| `cli.projeto.nome_vazio` | the name is empty | |
+| `cli.projeto.nome_vazio_conserto` | Give the game a name, like 'My Game' | |
+| `cli.projeto.nome_longo` | the name is too long (more than 50 characters) | |
+| `cli.projeto.nome_longo_conserto` | Use a short name: about 12 characters fit under the icon | |
+| `cli.projeto.id_invalido` | invalid package id '{id}': {motivo} | |
+| `cli.projeto.id_invalido_conserto` | Use the format com.studio.game: lowercase letters, numbers and dots, with no reserved words like new or class | |
+| `cli.projeto.versao` | invalid version '{v}' | |
+| `cli.projeto.versao_conserto` | Use numbers separated by dots, like 1.0 or 1.2.3 (up to 2099.999.999) | |
+| `cli.projeto.cena_inicial` | the start scene '{cena}' does not exist | |
+| `cli.projeto.cena_inicial_conserto` | Choose one of the scenes in the scenes folder | |
+| `cli.projeto.idioma` | invalid main language '{codigo}' | |
+| `cli.projeto.idioma_conserto` | Use the language code, like pt, en or es | |
+| `cli.projeto.idioma_sem_arquivo` | the main language '{codigo}' has no idiomas/{arquivo}.json | |
+| `cli.projeto.idioma_sem_arquivo_conserto` | Create this file or choose a language that exists in the idiomas folder | |
+| `cli.projeto.icone_sumiu` | icon '{icone}' was not found inside the project | |
+| `cli.projeto.icone_sumiu_conserto` | Put a PNG in the images folder and choose it again | |
+| `cli.projeto.icone_png` | '{icone}' is not a PNG | |
+| `cli.projeto.icone_png_conserto` | Export the icon as PNG | |
+| `cli.projeto.icone_quadrado` | the {w}x{h} icon is not square | |
+| `cli.projeto.icone_quadrado_conserto` | Use a square image, 1024x1024 if possible | |
+| `cli.projeto.icone_pequeno` | the icon is too small ({w}x{h}) | |
+| `cli.projeto.icone_pequeno_conserto` | Use at least 512x512; 1024x1024 is best | |
+| `cli.renomear.vazio` | The name cannot be empty. | |
+| `cli.renomear.caractere` | The name cannot have the character {c}. | |
+| `cli.renomear.sumiu` | The object "{nome}" does not exist. | |
+| `cli.renomear.repetido` | There is already an object named "{nome}". Choose another name. | |
+| `cli.historico.abrir` | could not open {arquivo}: {erro} | |
+| `cli.historico.mudanca_sumiu` | change {n} is not in the history | |
+| `cli.historico.mudou_depois` | changed after this change; undo the newer ones first | |
+| `cli.historico.cena` | the scene '{cena}' {depois} | |
+| `cli.historico.script` | the script '{arquivo}' {depois} | |
+| `cli.historico.nao_gravou` | the history did not save the undo | |
+| `cli.historico.ja_desfeita` | change {n} is not in the history or was already undone | |
+| `cli.arquivos.nome` | invalid name '{nome}': use letters, numbers, _ or - | |
+| `cli.arquivos.ja_existe` | {arquivo} already exists | |
+| `cli.arquivos.cena_existe` | the scene '{nome}' already exists | |
+| `cli.arquivos.nao_arquivo` | '{arquivo}' is not a file | |
+| `cli.arquivos.so_pastas` | only files inside the project folders | |
+| `cli.arquivos.nao_existe` | '{arquivo}' does not exist | |
+| `cli.arquivos.pasta_do_projeto` | the folder {arquivo} is part of the project | |
+| `cli.arquivos.cena_inicial` | '{cena}' is the start scene; choose another start scene first | |
+| `cli.arquivos.mover` | could not move {arquivo}: {erro} | |
+| `cli.arquivos.fora_lixeira` | not in the trash | |
+| `cli.arquivos.lixeira_invalida` | invalid trash path | |
+| `cli.arquivos.outro_existe` | another {arquivo} already exists | |
+| `cli.ops.caminho` | invalid path: '{arquivo}'. Use a relative path inside the project | |
+| `cli.ops.ler` | could not read {arquivo}: {erro} | |
+| `cli.ops.gravar` | could not save {arquivo}: {erro} | |
+| `cli.ops.sem_id` | item {i}: the "id" field is missing | |
+| `cli.ops.objeto` | object '{id}': {erro} | |
+| `cli.ops.objeto_sumiu` | object '{id}' does not exist | |
+| `cli.ops.projeto_existe` | there is already a project in {pasta} | |
+| `cli.idiomas.texto` | "{chave}" must be text, got {v} | |
+| `cli.idiomas.codigo` | invalid language code: '{codigo}'. Use one like pt, en, es or pt-br | |
+| `cli.idiomas.chave_vazia` | empty key | |
+| `cli.tempo_real.porta` | live editing: could not open the local port: {erro} | |
+| `cli.tempo_real.endereco` | empty address | |
+| `cli.tempo_real.outro` | this is not the Forja editor: {erro} | |
