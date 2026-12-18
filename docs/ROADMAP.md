@@ -29,7 +29,7 @@ shader, particles from data, configurable vehicle, sound, network, phone service
 | 7 | Large scenery | terrain, LOD (lighter model far away); pre-calculated light later | André | `runtime/terrain.rs` |
 | 8 | Fade out | `fade_to(alvo, segundos)` like `move_to`/`scale_to`; transparency component | Caio | `script_api`, `runtime/script.rs` |
 | 9 | Drag with the finger | `on_drag_start`/`on_drag`/`on_drop(alvo)` on the touched object, same ray as `on_tap`; mouse in the editor | Caio (script), André (touch) | `runtime/input.rs` |
-| 10 | Several languages | `idiomas/pt.json` (and en, es) in the project, `t("chave")` in the script and on screen; device language with manual switch | Caio (core), Lara (texts) | `core/idioma.rs` |
+| 10 | Several languages | `languages/pt.json` (and en, es) in the project, `t("chave")` in the script and on screen; device language with manual switch | Caio (core), Lara (texts) | `core/idioma.rs` |
 | 11 | Music | looping soundtrack, smooth switch between songs, volume separate from effects (`play_music`, `music_volume`) | André, after the idle CPU work | `runtime/audio.rs` |
 Items 8 to 11 come from RECURSOS_JOGO §8 (Lara): the most common mobile games use them. Rodrigo's decision
 (16/12): they go into v1, after items 1 to 7 of each owner. Criteria in RECURSOS_JOGO.

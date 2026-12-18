@@ -224,8 +224,10 @@ fn flow(world: &mut World) {
                 } else {
                     // Dados do jogo (data/*.json) do pacote: poucos arquivos pequenos, lidos uma vez.
                     script::set_data(world, data::from_assets(&server));
-                    // Idiomas (idiomas/*.json) do pacote; o atual sai do idioma do aparelho (device.rs).
-                    let files = data::json_files(&server, core::lang::DIR).into_iter().filter_map(|(n, t)| Some((n.strip_suffix(".json")?.to_string(), t)));
+                    // Idiomas (languages/*.json, ou idiomas/*.json num projeto antigo) do pacote; o atual sai do idioma do aparelho (device.rs).
+                    let mut files = data::json_files(&server, core::lang::DIR);
+                    if files.is_empty() { files = data::json_files(&server, core::lang::OLD_DIR); }
+                    let files = files.into_iter().filter_map(|(n, t)| Some((n.strip_suffix(".json")?.to_string(), t)));
                     script::set_langs(world, core::lang::Langs::from_files(&main_lang, files), None);
                     // Sem a pasta, nada a ler: pedir a pasta mesmo assim so gera erro no log (celular).
                     if folder_exists(&server, "particles") { Flow::Presets(name, server.load_folder("particles")) }

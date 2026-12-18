@@ -65,7 +65,7 @@ pub struct Project {
     /// App icon: square PNG inside the project (ideally 1024x1024), such as images/icon.png
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
-    /// Base language of the game (code of `idiomas/<code>.json`): used when a translation is missing
+    /// Base language of the game (code of `languages/<code>.json`): used when a translation is missing
     /// or when the device uses a language the game doesn't have.
     #[serde(default = "pt", skip_serializing_if = "is_pt")]
     pub main_language: String,
@@ -1532,7 +1532,7 @@ pub struct RunPlan {
     pub audio: bool,
     /// Script expressions that must be true at the end, for example get_var("score") >= 3
     pub expect: Vec<String>,
-    /// Game language for this run, such as "en" (file idiomas/en.json). Without this, uses the base language
+    /// Game language for this run, such as "en" (file languages/en.json). Without this, uses the base language
     #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
     /// Effects quality for this run: low, medium or high. Without this, the device's

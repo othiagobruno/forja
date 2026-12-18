@@ -1,4 +1,4 @@
-//! cargo run -p forja_import --example importar -- [--in-place] [--scale K] saida.glb arquivo.fbx [animacoes.fbx...]
+//! cargo run -p forja_import --example import -- [--in-place] [--scale K] out.glb file.fbx [animations.fbx...]
 fn main() {
     let mut a: Vec<String> = std::env::args().skip(1).collect();
     let in_place = a.iter().any(|x| x == "--in-place");

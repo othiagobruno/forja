@@ -7,7 +7,7 @@
     "color": "#ffffff",
     "metallic": 0,
     "roughness": 0.75,
-    "texture": "images/materiais/planks.png",
+    "texture": "images/materials/planks.png",
     "texture_tile": 2
   }
 }

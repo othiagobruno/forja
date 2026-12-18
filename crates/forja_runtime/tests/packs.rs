@@ -23,7 +23,7 @@ fn load_opens_the_level_and_unload_frees_it() {
     assert!(failed(&r).is_empty() && r["errors"].as_array().is_none_or(|e| e.is_empty()), "{r:#}");
     let logs = r["logs"].to_string();
     // O tamanho simulado e o da pasta do pacote no projeto.
-    assert!(logs.contains("Pacote fase2: baixando 0% (") && logs.contains("Pacote fase2 pronto") && logs.contains("Pacote fase2 solto da memória"), "{logs}");
+    assert!(logs.contains("Pack fase2: downloading 0% (") && logs.contains("Pack fase2 ready") && logs.contains("Pack fase2 released from memory"), "{logs}");
 }
 
 /// bot_pack: descida de 1 s com o progresso subindo, e falha com o motivo para a tela de erro.
@@ -37,7 +37,7 @@ fn bot_chooses_time_and_failure() {
     assert!(failed(&r).is_empty(), "{r:#}");
     // Console como no catalogo de textos: um aviso a cada quarto da descida.
     let logs = r["logs"].to_string();
-    assert!(["baixando 25%", "baixando 50%", "baixando 75%"].iter().all(|l| logs.contains(&format!("Pacote fase2: {l}"))), "{logs}");
+    assert!(["downloading 25%", "downloading 50%", "downloading 75%"].iter().all(|l| logs.contains(&format!("Pack fase2: {l}"))), "{logs}");
     // Com 0,5 s de jogo o pacote ainda esta descendo: a fase nao abriu.
     let plan = RunPlan { frames: 40, bot: Some("fn on_start() { bot_pack(\"fase2\", 1.0); }".into()), expect: [
         "pack_state(\"fase2\").state == \"downloading\"", "get_var(\"fim_fase2\", \"\") == \"\"", "!get_var(\"na_fase2\", false)",
@@ -50,7 +50,7 @@ fn bot_chooses_time_and_failure() {
     ].map(String::from).to_vec(), ..Default::default() };
     let r = run(plan, "falha");
     assert!(failed(&r).is_empty(), "{r:#}");
-    assert!(r["logs"].to_string().contains("Pacote fase2 não chegou: sem internet"), "{r:#}");
+    assert!(r["logs"].to_string().contains("Pack fase2 didn't arrive: sem internet"), "{r:#}");
 }
 
 /// Nome fora do forja.json e soltar o pacote de instalacao avisam com o que fazer.

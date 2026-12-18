@@ -298,13 +298,14 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     let shadows = scene.objects.iter().filter(|o| o.active && o.components.light.as_ref().is_some_and(|l| l.shadows)).count();
     if shadows > 1 { add("warning", "mobile_shadows", "", format!("{shadows} lights with shadows are heavy on phones"), "keep shadows only on the main light"); }
     let langs = crate::lang::Langs::load(root, &ops::load_project(root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
+    let dir = crate::lang::dir(root);
     for (id, key, at) in keys.into_iter().filter(|(_, k, _)| !langs.has(k)) {
-        let fix = if langs.tables.is_empty() { format!("create idiomas/pt.json with \"{key}\": \"text\"") } else { format!("add \"{key}\" to idiomas/{}.json", langs.main) };
+        let fix = if langs.tables.is_empty() { format!("create {dir}/pt.json with \"{key}\": \"text\"") } else { format!("add \"{key}\" to {dir}/{}.json", langs.main) };
         add("warning", "translation_unknown_key", &id, format!("{at}the key '{key}' does not exist in any language; the screen shows [{key}]"), &fix);
     }
     for (code, miss) in langs.missing() {
         let list = if miss.len() > 8 { format!("{} and {} more", miss[..8].join(", "), miss.len() - 8) } else { miss.join(", ") };
-        add("warning", "translation_missing", "", format!("{} keys are missing in idiomas/{code}.json: {list}; the {} text shows instead", miss.len(), langs.main), &format!("translate the keys in idiomas/{code}.json"));
+        add("warning", "translation_missing", "", format!("{} keys are missing in {dir}/{code}.json: {list}; the {} text shows instead", miss.len(), langs.main), &format!("translate the keys in {dir}/{code}.json"));
     }
     out.extend(styles(root, scene));
     out.extend(lightmap_issues(root, scene));
