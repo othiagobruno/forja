@@ -214,7 +214,7 @@ fn sheets(mut q: Query<(&Obj, &mut Anim, &mut Mesh3d)>, time: Res<Time>, mut cac
         let a = a.bypass_change_detection();
         let (Src::Sheet { flip, at, shown }, Some(def)) = (&mut a.src, &obj.def.components.sprite) else { continue };
         let (first, last) = if a.name.is_empty() { (0, def.frames() - 1) } else {
-            match def.animations.iter().find(|c| c.name == a.name) {
+            match def.animation(&a.name) {
                 Some(c) => (c.from, c.to.max(c.from)),
                 None => {
                     if a.pending { unknown(&sc, &obj.def.id, &a.name, &def.image, def.animations.iter().map(|c| c.name.clone()).collect()); a.pending = false; }
