@@ -7,7 +7,7 @@ use std::path::Path;
 pub type Res<T> = Result<T, String>;
 
 /// Pastas do projeto que o navegador mostra, nesta ordem.
-pub const DIRS: [&str; 6] = ["scenes", "scripts", "models", "images", "sounds", crate::data::DIR];
+pub const DIRS: [&str; 7] = ["scenes", "scripts", "models", "images", "sounds", crate::data::DIR, crate::prefab::DIR];
 /// Pastas que o jogo le: vao para o app do celular e para o Modo de teste. As que nao existem ficam de fora.
 pub const GAME_DIRS: [&str; 12] = ["scenes", "scripts", "models", "images", "sounds", crate::lang::DIR, "particles", crate::material_lib::DIR, "styles", crate::data::DIR, crate::lang::OLD_DIR, crate::prefab::DIR];
 pub const TRASH: &str = ".forja/trash";
@@ -171,8 +171,12 @@ mod tests {
         let root = project("tree");
         new_script(&root, "player").unwrap();
         std::fs::write(root.join("scripts/.escondido"), "").unwrap();
+        std::fs::create_dir_all(root.join(crate::prefab::DIR)).unwrap();
+        std::fs::write(root.join("prefabs/coin.prefab.json"), r#"{"objects":[{"id":"coin"}]}"#).unwrap();
         let t = tree(&root);
-        assert_eq!(t.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(), ["scenes", "scripts", "models", "images", "sounds"]);
+        assert_eq!(t.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(), ["scenes", "scripts", "models", "images", "sounds", "prefabs"]);
+        assert_eq!(t[5].children[0].path, "prefabs/coin.prefab.json");
+        assert!(trash(&root, "prefabs").is_err(), "a pasta do projeto fica");
         assert_eq!(t[1].children.iter().map(|n| n.path.as_str()).collect::<Vec<_>>(), ["scripts/player.rhai"]);
         assert_eq!(t[0].children[0].path, "scenes/main.scene.json");
     }
