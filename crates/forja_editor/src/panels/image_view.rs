@@ -222,7 +222,7 @@ mod tests {
     use super::*;
     #[test]
     fn so_png_e_jpg() {
-        assert!(is_image("images/boneco.png") && is_image("images/foto.JPG") && is_image("a/b.jpeg"));
+        assert!(is_image("images/character.png") && is_image("images/foto.JPG") && is_image("a/b.jpeg"));
         assert!(!is_image("scripts/a.rhai") && !is_image("models/carro.glb"));
     }
     #[test]
@@ -236,28 +236,28 @@ mod tests {
         let root = std::env::temp_dir().join(format!("forja-imagem-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         forja_core::ops::create_project(&root, "Img", "com.teste.img").unwrap();
-        std::fs::write(root.join("images/boneco.png"), include_bytes!("../../assets/2d/character.png")).unwrap();
+        std::fs::write(root.join("images/character.png"), include_bytes!("../../assets/2d/character.png")).unwrap();
         let mut s = forja_core::ops::load_scene(&root, "main").unwrap();
-        forja_core::ops::upsert(&mut s, &[serde_json::json!({"id": "heroi", "components": {"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2}}})]).unwrap();
+        forja_core::ops::upsert(&mut s, &[serde_json::json!({"id": "heroi", "components": {"sprite": {"image": "images/character.png", "columns": 4, "rows": 2}}})]).unwrap();
         forja_core::ops::save_scene(&root, "main", &s).unwrap();
         let mut ed = Ed { doc: Some(Doc::open(&root, None).unwrap()), ..Default::default() };
-        open(&mut ed, "images/boneco.png");
-        open(&mut ed, "images/boneco.png");
+        open(&mut ed, "images/character.png");
+        open(&mut ed, "images/character.png");
         assert!(ed.images.len() == 1 && ed.tab == Tab::Image, "abrir de novo so foca");
-        assert_eq!(frames(&ed, "images/boneco.png"), Some((4, 2)));
+        assert_eq!(frames(&ed, "images/character.png"), Some((4, 2)));
         let ctx = crate::ds::photo::contexto();
-        let mut v = vista(&ctx, "images/boneco.png");
+        let mut v = vista(&ctx, "images/character.png");
         v.grid = true;
-        guardar(&ctx, "images/boneco.png", v);
-        let img = crate::ds::photo::foto(900.0, 600.0, 4, |ui| { ui.ctx().data_mut(|d| d.insert_temp(vid("images/boneco.png"), Vista { grid: true, ..Default::default() })); image(ui, &mut ed) });
+        guardar(&ctx, "images/character.png", v);
+        let img = crate::ds::photo::foto(900.0, 600.0, 4, |ui| { ui.ctx().data_mut(|d| d.insert_temp(vid("images/character.png"), Vista { grid: true, ..Default::default() })); image(ui, &mut ed) });
         if let Some(dir) = crate::ds::photo::pasta() { crate::ds::photo::gravar(&img, &dir.join("aba-imagem.png")); }
         ctx.run_ui(Default::default(), |ui| image(ui, &mut ed)).textures_delta.clear();
-        let v = vista(&ctx, "images/boneco.png");
+        let v = vista(&ctx, "images/character.png");
         assert_eq!(v.size, [128, 64].map(|x: u32| x), "tamanho de verdade lido do arquivo");
         assert!(v.alpha && v.tex.is_some());
         close(&ctx, &mut ed, 0);
         assert!(ed.images.is_empty() && ed.tab == Tab::Scene);
-        assert!(ctx.data(|d| d.get_temp::<Vista>(vid("images/boneco.png"))).is_none(), "fechar solta a textura");
+        assert!(ctx.data(|d| d.get_temp::<Vista>(vid("images/character.png"))).is_none(), "fechar solta a textura");
         let _ = std::fs::remove_dir_all(&root);
     }
 }
