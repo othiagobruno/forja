@@ -2,6 +2,7 @@
 //!
 //! A camera de cinema (rig.rs) lista quem esta no caminho a cada quadro; aqui cada um ganha uma copia do proprio
 //! material, que desbota ate o alfa pedido pela camera (`see_through_alpha`) e volta. Quando volta ao normal, o material original e devolvido e a copia sai.
+//! Malhas com shader do projeto (`shader`) desbotam pelo `wgsl::set_fade` (o material delas e dividido pelas partes).
 //! Sem ninguem no caminho e sem nada desbotando, este sistema nem roda.
 use crate::*;
 
@@ -22,13 +23,16 @@ impl SeeThrough {
 }
 
 /// Um objeto desbotado: alfa atual e, por malha, o material original, a copia e o alfa original.
-struct Faded { obj: Entity, alpha: f32, goal: f32, on: bool, parts: Vec<(Entity, Handle<StandardMaterial>, Handle<StandardMaterial>, f32)> }
+struct Faded { obj: Entity, alpha: f32, goal: f32, on: bool, parts: Vec<(Entity, Handle<StandardMaterial>, Handle<StandardMaterial>, f32)>,
+    /// Malhas com shader do projeto.
+    shaded: Vec<Entity> }
 
-/// Malhas do objeto e dos filhos dele com material padrao (os de shader proprio ficam como estao).
-fn meshes(world: &World, root: Entity, out: &mut Vec<(Entity, Handle<StandardMaterial>)>) {
+/// Malhas do objeto e dos filhos dele: com material padrao (`out`) e com shader do projeto (`shaded`).
+fn meshes(world: &World, root: Entity, out: &mut Vec<(Entity, Handle<StandardMaterial>)>, shaded: &mut Vec<Entity>) {
     let mut stack = vec![root];
     while let Some(e) = stack.pop() {
         if let Some(m) = world.get::<MeshMaterial3d<StandardMaterial>>(e) { out.push((e, m.0.clone())); }
+        if world.get::<MeshMaterial3d<crate::wgsl::ProjectMaterial>>(e).is_some() { shaded.push(e); }
         if let Some(c) = world.get::<Children>(e) { stack.extend(c.iter()); }
     }
 }
@@ -41,8 +45,8 @@ pub fn fade(world: &mut World) {
     for f in &mut st.fading { if let Some((_, a)) = want.iter().find(|w| w.0 == f.obj) { (f.on, f.goal) = (true, *a); } else { f.on = false; } }
     for (e, goal) in want {
         if st.fading.iter().any(|f| f.obj == e) || world.get_entity(e).is_err() { continue; }
-        let mut list = vec![];
-        meshes(world, e, &mut list);
+        let (mut list, mut shaded) = (vec![], vec![]);
+        meshes(world, e, &mut list, &mut shaded);
         let mut parts = vec![];
         for (m, orig) in list {
             let mut mats = world.resource_mut::<Assets<StandardMaterial>>();
@@ -52,7 +56,7 @@ pub fn fade(world: &mut World) {
             world.entity_mut(m).insert(MeshMaterial3d(copy.clone()));
             parts.push((m, orig, copy, a));
         }
-        st.fading.push(Faded { obj: e, alpha: 1.0, goal, on: true, parts });
+        st.fading.push(Faded { obj: e, alpha: 1.0, goal, on: true, parts, shaded });
     }
     st.fading.retain_mut(|f| {
         // Desbota e volta em SECS segundos, qualquer que seja o alfa pedido.
@@ -60,6 +64,8 @@ pub fn fade(world: &mut World) {
         let goal = if f.on { f.goal } else { 1.0 };
         f.alpha = if f.alpha < goal { (f.alpha + step).min(goal) } else { (f.alpha - step).max(goal) };
         let done = !f.on && f.alpha >= 1.0;
+        // Shader do projeto: so escreve quando muda; remontado (arquivo salvo), volta a 1 e o proximo quadro repoe.
+        for m in &f.shaded { crate::wgsl::set_fade(world, *m, if done { 1.0 } else { f.alpha }); }
         for (m, orig, copy, a) in &f.parts {
             if done {
                 // Devolve o original so se ninguem trocou o material no meio (set_material, tween).

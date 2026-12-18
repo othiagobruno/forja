@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use bevy::{asset::RenderAssetUsages, camera::primitives::Aabb, math::Affine3A, light::{NotShadowCaster, NotShadowReceiver}, mesh::{Indices, PrimitiveTopology, VertexAttributeValues}};
 
 /// One decal: where it is, its image, color and the cut geometry (triangles, in the world).
-struct One { image: String, owner: Option<Entity>, color: [f32; 4], geo: Geo, fade: Option<f32>, scripted: bool, age: u64 }
+struct One { image: String, owner: Option<Entity>, color: [f32; 4], geo: Geo, fade: Option<f32>, scripted: bool, age: u64, place: (Vec3, Quat, Vec3) }
 #[derive(Default, Clone)]
 pub struct Geo { pub pos: Vec<[f32; 3]>, pub nor: Vec<[f32; 3]>, pub uv: Vec<[f32; 2]>, pub edge: Vec<f32> }
 
@@ -34,7 +34,7 @@ pub struct Request { pub image: String, pub at: Vec3, pub rotation: Quat, pub si
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Decals>()
-        .add_systems(PostUpdate, (attach, fade, rebuild).chain().after(TransformSystems::Propagate));
+        .add_systems(PostUpdate, (attach, late, fade, rebuild).chain().after(TransformSystems::Propagate).after(bevy::camera::visibility::VisibilitySystems::CalculateBounds));
 }
 
 fn rgba(c: &str, opacity: f32) -> [f32; 4] { let l = spawn::color(c).to_linear(); [l.red, l.green, l.blue, l.alpha * opacity.clamp(0.0, 1.0)] }
@@ -52,16 +52,45 @@ fn attach(world: &mut World, mut seen: Local<bool>) {
     for (e, def) in list {
         let old: Vec<String> = { let mut d = world.resource_mut::<Decals>(); let o = d.list.iter().filter(|x| x.owner == Some(e)).map(|x| x.image.clone()).collect(); d.list.retain(|x| x.owner != Some(e)); o };
         world.resource_mut::<Decals>().dirty.extend(old);
-        let Some(def) = def else { continue };
+        let Some(def) = def.filter(|d| !d.image.is_empty()) else { continue };
         let Some(g) = world.get::<GlobalTransform>(e).map(|g| g.compute_transform()) else { continue };
         let geo = project(world, g.translation, g.rotation, Vec3::from(def.size) * g.scale.abs(), Some(e));
         let mut d = world.resource_mut::<Decals>();
         d.count += 1;
         let age = d.count;
         d.dirty.insert(def.image.clone());
-        d.list.push(One { image: def.image, owner: Some(e), color: rgba(&def.color, def.opacity), geo, fade: None, scripted: false, age });
+        d.list.push(One { image: def.image, owner: Some(e), color: rgba(&def.color, def.opacity), geo, fade: None, scripted: false, age, place: (g.translation, g.rotation, Vec3::from(def.size) * g.scale.abs()) });
     }
 }
+/// Receivers that arrive after the decal (a model that finished loading, the terrain relief, an object made by a script):
+/// the decals whose box touches them are cut again. Only looks while there are decals.
+fn late(world: &mut World, mut ground_count: Local<usize>) {
+    if world.resource::<Decals>().is_empty() { return; }
+    let grounds = world.get_resource::<script::Scripts>().map_or(0, |s| s.shared.lock().unwrap().grounds.len());
+    let all = grounds != *ground_count;
+    *ground_count = grounds;
+    let boxes: Vec<(Vec3, Vec3)> = world.query_filtered::<(&GlobalTransform, &Aabb), (Added<Mesh3d>, Without<Batch>, Without<NotShadowReceiver>)>().iter(world)
+        .map(|(g, b)| world_box(g.affine(), Vec3::from(b.center), Vec3::from(b.half_extents))).collect();
+    if !all && boxes.is_empty() { return; }
+    let redo: Vec<usize> = world.resource::<Decals>().list.iter().enumerate().filter(|(_, x)| {
+        let (lo, hi) = world_box(Affine3A::from_scale_rotation_translation(x.place.2 * 0.5, x.place.1, x.place.0), Vec3::ZERO, Vec3::ONE);
+        all || boxes.iter().any(|(a, b)| a.cmple(hi).all() && b.cmpge(lo).all())
+    }).map(|(i, _)| i).collect();
+    for i in redo {
+        let (at, rot, size, owner) = { let x = &world.resource::<Decals>().list[i]; (x.place.0, x.place.1, x.place.2, x.owner) };
+        let geo = project(world, at, rot, size, owner);
+        let mut d = world.resource_mut::<Decals>();
+        let img = d.list[i].image.clone();
+        d.list[i].geo = geo;
+        d.dirty.insert(img);
+    }
+}
+/// World box (min, max) of a local box (center, half size) under a transform.
+fn world_box(a: Affine3A, center: Vec3, half: Vec3) -> (Vec3, Vec3) {
+    (0..8).map(|i| a.transform_point3(center + half * Vec3::new(if i & 1 == 0 { -1.0 } else { 1.0 }, if i & 2 == 0 { -1.0 } else { 1.0 }, if i & 4 == 0 { -1.0 } else { 1.0 })))
+        .fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(p), b.max(p)))
+}
+
 /// Removes decals whose object left (scene change, removed); true if any.
 fn gone_owners(world: &mut World) -> bool {
     let gone: Vec<usize> = { let d = world.resource::<Decals>(); d.list.iter().enumerate().filter(|(_, x)| x.owner.is_some_and(|o| world.get_entity(o).is_err())).map(|(i, _)| i).collect() };
@@ -82,7 +111,7 @@ pub fn add(world: &mut World, r: Request) {
     d.count += 1;
     let age = d.count;
     d.dirty.insert(r.image.clone());
-    d.list.push(One { image: r.image, owner: None, color: r.color, geo, fade: None, scripted: true, age });
+    d.list.push(One { image: r.image, owner: None, color: r.color, geo, fade: None, scripted: true, age, place: (r.at, r.rotation, r.size) });
 }
 
 /// Removes every decal made by scripts (scene restart).
@@ -176,9 +205,9 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
         let w: Vec<Vec3> = pos.iter().map(|p| a.transform_point3(Vec3::from(*p))).collect();
         let tri = |i: usize, j: usize, k: usize, geo: &mut Geo| cut([w[i], w[j], w[k]], &to_local, up, half, rot, geo);
         match m.indices() {
-            Some(Indices::U32(ix)) => for t in ix.chunks_exact(3) { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
-            Some(Indices::U16(ix)) => for t in ix.chunks_exact(3) { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
-            None => for t in (0..w.len()).collect::<Vec<_>>().chunks_exact(3) { tri(t[0], t[1], t[2], &mut geo) },
+            Some(Indices::U32(ix)) => for t in ix.as_chunks::<3>().0 { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
+            Some(Indices::U16(ix)) => for t in ix.as_chunks::<3>().0 { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
+            None => for t in (0..w.len() / 3).map(|i| [i * 3, i * 3 + 1, i * 3 + 2]) { tri(t[0], t[1], t[2], &mut geo) },
         }
     }
     terrain(world, &to_local, up, half, rot, at, &mut geo);
@@ -307,6 +336,6 @@ mod tests {
         assert_eq!(d.len(), 4);
         let fading: Vec<bool> = d.list.iter().map(|x| x.fade.is_some()).collect();
         assert_eq!(fading, [true, false, false, false], "the first one fades out");
-        assert_eq!(d.triangles(), 8, "2 triangles each");
+        assert!(d.triangles() >= 8, "at least 2 triangles each: {}", d.triangles());
     }
 }

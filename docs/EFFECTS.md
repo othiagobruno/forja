@@ -493,7 +493,7 @@ shadow textures are the ones Bevy already had (1024 per cube face on high, 512 o
   to `see_through_alpha` in 0.2 s and back; tag `never_fade` keeps an object solid; `collide` moves closer instead.
   Looks 10 times per second (one ray, up to 8 objects). Each faded mesh gets a copy of its material while faded; the
   original comes back at the end (unless something else changed the material meanwhile). Project shader (`shader`)
-  objects do not fade yet: waiting for an entry in `wgsl.rs` (Júlio).
+  meshes fade through `wgsl::set_fade` (Júlio): all parts of an object share that material and fade together.
 - **Shake from a point:** `shake_at(id, name | strength, [seconds,] radius)`: full strength with the camera on the
   object, nothing beyond the radius.
 - Scene view: each virtual camera shows its frame; while playing the one in charge stands out; selected, the line to
@@ -505,9 +505,9 @@ Cost (`forja run`, debug, no window, 600 frames, M5 Max with other builds runnin
 |---|---|---|
 | Without the feature (copy of `test_scenes/camera` with no virtual camera and no see_through), before | 0.004 | 1.20 ms (5 runs) |
 | Same scene, after | 0.004 | 1.14 ms (5 runs, noise) |
-| `test_scenes/camera` (`proof.json`: 3 cameras, timeline, zone, see-through, shake_at) | 0.007 | 2.72 ms (drawing 8 photos) |
-| `test_scenes/camera` `many` (200 boxes with collider, see_through on) | MANY_ON | MANY_ON_FRAME |
-| Same, see_through off (collide moves closer) | MANY_OFF | MANY_OFF_FRAME |
+| `test_scenes/camera` (`proof.json`: 3 cameras, timeline, zone, see-through, shake_at; 13/13 expect) | 0.007 | 2.22 ms (drawing 8 photos) |
+| `test_scenes/camera` `many` (200 boxes with collider, see_through on) | 0.006 (check + fade) | 1.31 ms (3 runs) |
+| Same, see_through off (collide moves closer) | 0.005 | 1.20 ms (3 runs) |
 
 Without virtual cameras and without see_through nothing new runs: the system that turns on the cinema camera and the
 fade system have run conditions; the camera only checks an empty query.

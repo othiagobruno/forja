@@ -266,12 +266,14 @@ pub fn starter() -> Graph {
     g
 }
 
-/// Number for the shader text: always with a decimal point.
-fn lit(x: f32) -> String {
+/// Number for the header (`// @param`): always with a decimal point.
+fn num(x: f32) -> String {
     if !x.is_finite() { return "0.0".into(); }
     let s = format!("{x}");
     if s.contains('.') || s.contains('e') { s } else { format!("{s}.0") }
 }
+/// Number in the code: typed (`0.5f`), so a function of constants only (mix(0.0, 1.0, 0.5)) still compiles.
+fn lit(x: f32) -> String { format!("{}f", num(x)) }
 fn srgb_to_linear(c: f32) -> f32 { if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) } }
 
 /// Converts an expression from one type to another (see the module text).
@@ -327,7 +329,7 @@ fn param_line(n: &Node, k: &Kind) -> Result<String, Error> {
     if !ident(name) { return Err(Error::at(n.id, format!("parameter name '{name}' is not valid: use letters, numbers and _"))); }
     let v = n.values.get("default");
     let default = match k.id {
-        "param_float" => lit(v.and_then(Value::as_f64).unwrap_or(0.0) as f32),
+        "param_float" => num(v.and_then(Value::as_f64).unwrap_or(0.0) as f32),
         "param_color" => {
             let c = v.and_then(Value::as_str).unwrap_or("#ffffff");
             if crate::parse_color(c).is_none() { return Err(Error::at(n.id, format!("color '{c}' is not valid; use #rrggbb"))); }
@@ -341,13 +343,13 @@ fn param_line(n: &Node, k: &Kind) -> Result<String, Error> {
             let count = match k.id { "param_vec2" => 2, "param_vec3" => 3, _ => 4 };
             let mut xs = v.and_then(numbers).unwrap_or_default();
             xs.resize(count, 0.0);
-            xs.iter().map(|x| lit(*x)).collect::<Vec<_>>().join(" ")
+            xs.iter().map(|x| num(*x)).collect::<Vec<_>>().join(" ")
         }
     };
     let ty = match k.id { "param_float" => "float", "param_color" => "color", "param_vec2" => "vec2", "param_vec3" => "vec3", "param_vec4" => "vec4", _ => "texture" };
     let linear = if k.id == "texture" && n.values.get("linear").and_then(Value::as_bool).unwrap_or(false) { " linear" } else { "" };
     let range = match (n.values.get("min").and_then(Value::as_f64), n.values.get("max").and_then(Value::as_f64)) {
-        (Some(a), Some(b)) if k.id == "param_float" && a < b => format!(" {}..{}", lit(a as f32), lit(b as f32)),
+        (Some(a), Some(b)) if k.id == "param_float" && a < b => format!(" {}..{}", num(a as f32), num(b as f32)),
         _ => String::new(),
     };
     let help: String = n.values.get("help").and_then(Value::as_str).unwrap_or("").chars().filter(|c| *c != '\n' && *c != '\r').collect();
@@ -407,7 +409,7 @@ fn emit(n: &Node, k: &Kind, ins: &HashMap<&'static str, (String, Ty)>, d: Ty) ->
         "max" => let_one(format!("max({}, {})", v("a"), v("b")), d),
         "mix" => let_one(format!("mix({}, {}, {})", v("a"), v("b"), v("t")), d),
         "clamp" => let_one(format!("clamp({}, {}, {})", v("x"), v("lo"), v("hi")), d),
-        "saturate" => let_one(format!("clamp({}, {}, {})", v("x"), conv("0.0", Ty::Float, d), conv("1.0", Ty::Float, d)), d),
+        "saturate" => let_one(format!("clamp({}, {}, {})", v("x"), conv(&lit(0.0), Ty::Float, d), conv(&lit(1.0), Ty::Float, d)), d),
         "one_minus" => let_one(format!("1.0 - {}", v("x")), d),
         "negate" => let_one(format!("-({})", v("x")), d),
         "abs" | "fract" | "floor" | "sin" | "cos" | "sqrt" => call1(k.id),
@@ -717,7 +719,7 @@ mod tests {
         let h = sh::header(&src).unwrap();
         assert_eq!(h.params.len(), 1);
         assert_eq!((h.params[0].name.as_str(), h.params[0].kind, &h.params[0].help), ("color", sh::Kind::Color, &"Surface color".to_string()));
-        assert!(src.contains("return vec4<f32>(forja_lit(s, p.color.rgb, 0.0, 0.4) + vec3<f32>(0.0, 0.0, 0.0), 1.0);"), "{src}");
+        assert!(src.contains("return vec4<f32>(forja_lit(s, p.color.rgb, 0.0f, 0.4f) + vec3<f32>(0.0f, 0.0f, 0.0f), 1.0f);"), "{src}");
         assert_eq!(wgsl_path("shaders/a.shadergraph.json"), "shaders/a.wgsl");
         // Same graph, same text: the file is only written again when something changed.
         assert_eq!(src, generate(&parse(&to_text(&s)).unwrap(), "shaders/a.shadergraph.json").unwrap());
@@ -738,10 +740,10 @@ mod tests {
             {"from": 5, "out": "out", "to": 1, "in": "base"},
         ]}));
         let src = generate(&x, "g").unwrap();
-        assert!(src.contains("let n3 = s.uv * vec2<f32>(3.0);"), "float fills the vec2: {src}");
-        assert!(src.contains("let n4 = forja_noise(n3 * 8.0);"), "{src}");
-        assert!(src.contains("let n5 = mix(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(n4));"), "{src}");
-        assert!(src.contains(", 0.5);"), "alpha from the saved value: {src}");
+        assert!(src.contains("let n3 = s.uv * vec2<f32>(3.0f);"), "float fills the vec2: {src}");
+        assert!(src.contains("let n4 = forja_noise(n3 * 8.0f);"), "{src}");
+        assert!(src.contains("let n5 = mix(vec3<f32>(1.0f, 0.0f, 0.0f), vec3<f32>(0.0f, 0.0f, 1.0f), vec3<f32>(n4));"), "{src}");
+        assert!(src.contains(", 0.5f);"), "alpha from the saved value: {src}");
         let t = pin_types(&x);
         assert_eq!(t[&(3, "out")], Ty::Vec2);
         assert_eq!(t[&(5, "out")], Ty::Vec3);
@@ -877,7 +879,7 @@ mod tests {
         x.nodes.push(new_node(&x, "vec3", [0.0; 2]));
         connect(&mut x, Link { from: 3, output: "out".into(), to: 1, input: "normal".into() }).unwrap();
         let src = generate(&x, "g").unwrap();
-        assert!(src.contains("sl.normal = normalize(vec3<f32>(0.0, 0.0, 0.0));") && src.contains("forja_lit(sl,"), "{src}");
+        assert!(src.contains("sl.normal = normalize(vec3<f32>(0.0f, 0.0f, 0.0f));") && src.contains("forja_lit(sl,"), "{src}");
         assert!(!generate(&starter(), "g").unwrap().contains("var sl"), "without a wire nothing changes");
     }
 

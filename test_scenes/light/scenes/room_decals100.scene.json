@@ -1,0 +1,2699 @@
+{
+ "objects": [
+  {
+   "id": "piso_shader",
+   "position": [
+    -2.5,
+    0,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      5,
+      1,
+      10
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/textured.wgsl",
+     "params": {
+      "imagem": "textures/planks.png",
+      "repetir": [
+       2.5,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "piso_comum",
+   "position": [
+    2.5,
+    0,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      5,
+      1,
+      10
+     ],
+     "color": "#ffffff",
+     "texture": "textures/planks.png",
+     "texture_tile": 2
+    }
+   }
+  },
+  {
+   "id": "parede_fundo",
+   "position": [
+    0,
+    2,
+    -5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      10,
+      4,
+      0.2
+     ],
+     "color": "#c8b8a8"
+    }
+   }
+  },
+  {
+   "id": "parede_esq",
+   "position": [
+    -5,
+    2,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.2,
+      4,
+      10
+     ],
+     "color": "#8a3030"
+    }
+   }
+  },
+  {
+   "id": "parede_dir",
+   "position": [
+    5,
+    2,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.2,
+      4,
+      10
+     ],
+     "color": "#305a8a"
+    }
+   }
+  },
+  {
+   "id": "teto",
+   "position": [
+    0,
+    4.05,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      10,
+      0.1,
+      10
+     ],
+     "color": "#d0d0d0"
+    }
+   }
+  },
+  {
+   "id": "caixa",
+   "position": [
+    -2.6,
+    0.6,
+    -2.4
+   ],
+   "rotation": [
+    0,
+    25,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.2,
+      1.2,
+      1.2
+     ],
+     "color": "#e0a040"
+    }
+   }
+  },
+  {
+   "id": "coluna",
+   "position": [
+    2.6,
+    1.0,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.6,
+      2.0,
+      0.6
+     ],
+     "color": "#40c070"
+    }
+   }
+  },
+  {
+   "id": "esfera_metal",
+   "position": [
+    0,
+    0.9,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.6,
+      1.6,
+      1.6
+     ],
+     "color": "#f0f0f0",
+     "metallic": 1.0,
+     "roughness": 0.05
+    }
+   }
+  },
+  {
+   "id": "lampada_e",
+   "position": [
+    -3,
+    3.2,
+    1.5
+   ],
+   "components": {
+    "light": {
+     "kind": "point",
+     "color": "#ffb066",
+     "intensity": 90000,
+     "range": 12,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "lampada_d",
+   "position": [
+    3,
+    3.2,
+    1.5
+   ],
+   "components": {
+    "light": {
+     "kind": "point",
+     "color": "#ffd8a0",
+     "intensity": 90000,
+     "range": 12,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "spot",
+   "position": [
+    0,
+    3.9,
+    2.5
+   ],
+   "rotation": [
+    -60,
+    0,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "spot",
+     "color": "#cfe3ff",
+     "intensity": 140000,
+     "range": 10,
+     "angle": 50,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    2.0,
+    7.5
+   ],
+   "rotation": [
+    -9,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 60
+    }
+   }
+  },
+  {
+   "id": "marca00",
+   "position": [
+    -4.0,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca01",
+   "position": [
+    -3.1,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    37,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca02",
+   "position": [
+    -2.2,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    74,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca03",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    111,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca04",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    148,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca05",
+   "position": [
+    0.5,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    185,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca06",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    222,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca07",
+   "position": [
+    2.3,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    259,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca08",
+   "position": [
+    3.2,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    296,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca09",
+   "position": [
+    4.1,
+    0.0,
+    -3.0
+   ],
+   "rotation": [
+    0,
+    333,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca10",
+   "position": [
+    -4.0,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    10,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca11",
+   "position": [
+    -3.1,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    47,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca12",
+   "position": [
+    -2.2,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    84,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca13",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    121,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca14",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    158,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca15",
+   "position": [
+    0.5,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    195,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca16",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    232,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca17",
+   "position": [
+    2.3,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    269,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca18",
+   "position": [
+    3.2,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    306,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca19",
+   "position": [
+    4.1,
+    0.0,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    343,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca20",
+   "position": [
+    -4.0,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    20,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca21",
+   "position": [
+    -3.1,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    57,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca22",
+   "position": [
+    -2.2,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    94,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca23",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    131,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca24",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    168,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca25",
+   "position": [
+    0.5,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    205,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca26",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    242,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca27",
+   "position": [
+    2.3,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    279,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca28",
+   "position": [
+    3.2,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    316,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca29",
+   "position": [
+    4.1,
+    0.0,
+    -1.4
+   ],
+   "rotation": [
+    0,
+    353,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca30",
+   "position": [
+    -4.0,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    30,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca31",
+   "position": [
+    -3.1,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    67,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca32",
+   "position": [
+    -2.2,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    104,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca33",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    141,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca34",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    178,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca35",
+   "position": [
+    0.5,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    215,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca36",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    252,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca37",
+   "position": [
+    2.3,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    289,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca38",
+   "position": [
+    3.2,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    326,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca39",
+   "position": [
+    4.1,
+    0.0,
+    -0.5999999999999996
+   ],
+   "rotation": [
+    0,
+    3,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca40",
+   "position": [
+    -4.0,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    40,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca41",
+   "position": [
+    -3.1,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    77,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca42",
+   "position": [
+    -2.2,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    114,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca43",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    151,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca44",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    188,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca45",
+   "position": [
+    0.5,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    225,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca46",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    262,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca47",
+   "position": [
+    2.3,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    299,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca48",
+   "position": [
+    3.2,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    336,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca49",
+   "position": [
+    4.1,
+    0.0,
+    0.20000000000000018
+   ],
+   "rotation": [
+    0,
+    13,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca50",
+   "position": [
+    -4.0,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    50,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca51",
+   "position": [
+    -3.1,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    87,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca52",
+   "position": [
+    -2.2,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    124,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca53",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    161,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca54",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    198,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca55",
+   "position": [
+    0.5,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    235,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca56",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    272,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca57",
+   "position": [
+    2.3,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    309,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca58",
+   "position": [
+    3.2,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    346,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca59",
+   "position": [
+    4.1,
+    0.0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    23,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca60",
+   "position": [
+    -4.0,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    60,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca61",
+   "position": [
+    -3.1,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    97,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca62",
+   "position": [
+    -2.2,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    134,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca63",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    171,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca64",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    208,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca65",
+   "position": [
+    0.5,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    245,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca66",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    282,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca67",
+   "position": [
+    2.3,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    319,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca68",
+   "position": [
+    3.2,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    356,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca69",
+   "position": [
+    4.1,
+    0.0,
+    1.8000000000000007
+   ],
+   "rotation": [
+    0,
+    33,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca70",
+   "position": [
+    -4.0,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    70,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca71",
+   "position": [
+    -3.1,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    107,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca72",
+   "position": [
+    -2.2,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    144,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca73",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    181,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca74",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    218,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca75",
+   "position": [
+    0.5,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    255,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca76",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    292,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca77",
+   "position": [
+    2.3,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    329,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca78",
+   "position": [
+    3.2,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    6,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca79",
+   "position": [
+    4.1,
+    0.0,
+    2.6000000000000005
+   ],
+   "rotation": [
+    0,
+    43,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca80",
+   "position": [
+    -4.0,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    80,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca81",
+   "position": [
+    -3.1,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    117,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca82",
+   "position": [
+    -2.2,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    154,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca83",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    191,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca84",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    228,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca85",
+   "position": [
+    0.5,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    265,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca86",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    302,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca87",
+   "position": [
+    2.3,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    339,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca88",
+   "position": [
+    3.2,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    16,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca89",
+   "position": [
+    4.1,
+    0.0,
+    3.4000000000000004
+   ],
+   "rotation": [
+    0,
+    53,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca90",
+   "position": [
+    -4.0,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca91",
+   "position": [
+    -3.1,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    127,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca92",
+   "position": [
+    -2.2,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    164,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca93",
+   "position": [
+    -1.2999999999999998,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    201,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca94",
+   "position": [
+    -0.3999999999999999,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    238,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca95",
+   "position": [
+    0.5,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    275,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca96",
+   "position": [
+    1.4000000000000004,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    312,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca97",
+   "position": [
+    2.3,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    349,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/scorch.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca98",
+   "position": [
+    3.2,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    26,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/footprint.png",
+     "size": [
+      0.6,
+      1.0,
+      0.8
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "marca99",
+   "position": [
+    4.1,
+    0.0,
+    4.2
+   ],
+   "rotation": [
+    0,
+    63,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/stain.png",
+     "size": [
+      0.9,
+      1.0,
+      0.9
+     ],
+     "opacity": 0.9
+    }
+   }
+  },
+  {
+   "id": "pneu",
+   "position": [
+    1.2,
+    0.0,
+    2.6
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ],
+   "components": {
+    "decal": {
+     "image": "textures/decals/tire_mark.png",
+     "size": [
+      0.5,
+      1.0,
+      6.0
+     ]
+    }
+   }
+  }
+ ],
+ "settings": {
+  "sky": "gradient",
+  "sky_color": "#0a1020",
+  "horizon_color": "#1a2440",
+  "ambient_color": "#8090b0",
+  "ambient_brightness": 20
+ }
+}
