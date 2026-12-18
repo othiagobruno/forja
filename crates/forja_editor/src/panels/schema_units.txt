@@ -120,7 +120,6 @@ Wheel.steer_angle °
 Wheel.suspension_travel m
 Wheel.wheel_offset m
 settings.camera_blend s
-settings.fog_density m
 settings.fog_height m
 settings.fog_thickness m
 settings.wind m/s

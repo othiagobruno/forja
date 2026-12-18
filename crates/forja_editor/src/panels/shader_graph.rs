@@ -110,7 +110,7 @@ impl State {
     }
     fn write(&mut self) {
         self.status = sg::save(&self.root, &self.path, &self.graph).map(|_| ());
-        if let Err(e) = &self.status && e.node.is_none() && e.message.contains("not valid") { return; }
+        if let Err(e) = &self.status && e.code == "file" { return; }
         self.saved = self.graph.clone();
         let st = std::mem::replace(&mut self.status, Ok(()));
         self.recompute();
@@ -196,6 +196,19 @@ pub fn tab_button(ui: &mut Ui) -> bool {
     if tab(ui, Some(ph::GRAPH), &tg::ABA.get().replace("{nome}", &name), None, active).clicked() { sh.lock().unwrap().active = true; }
     if ui.add(icon_button(ph::X, tg::FECHAR.get()).size(Size::Sm)).clicked() { close(ui.ctx()); return false; }
     active && shared(ui.ctx()).is_some()
+}
+
+/// Erro do grafo no idioma do editor: o texto do catalogo (`grafo.erro.<codigo>`) com os valores.
+pub fn error_text(e: &sg::Error) -> String {
+    let t = match e.code {
+        "bad_name" => tg::ERRO_BAD_NAME, "bad_color" => tg::ERRO_BAD_COLOR, "image_spaces" => tg::ERRO_IMAGE_SPACES, "repeated_id" => tg::ERRO_REPEATED_ID,
+        "unknown_kind" => tg::ERRO_UNKNOWN_KIND, "no_output" => tg::ERRO_NO_OUTPUT, "two_outputs" => tg::ERRO_TWO_OUTPUTS, "missing_block" => tg::ERRO_MISSING_BLOCK,
+        "no_output_pin" => tg::ERRO_NO_OUTPUT_PIN, "no_input_pin" => tg::ERRO_NO_INPUT_PIN, "texture_only" => tg::ERRO_TEXTURE_ONLY, "two_wires" => tg::ERRO_TWO_WIRES,
+        "repeated_name" => tg::ERRO_REPEATED_NAME, "too_many_params" => tg::ERRO_TOO_MANY_PARAMS, "too_many_textures" => tg::ERRO_TOO_MANY_TEXTURES, "loop" => tg::ERRO_LOOP,
+        "no_value" => tg::ERRO_NO_VALUE, "compile" => tg::ERRO_COMPILE, "file" => tg::ERRO_FILE,
+        _ => return e.message.clone(),
+    };
+    e.args.iter().fold(t.get().to_string(), |acc, (k, v)| acc.replace(&format!("{{{k}}}"), v))
 }
 
 fn ty_color(t: Ty) -> Color32 { match t { Ty::Float => port::NUMBER, Ty::Vec2 => port::VEC2, Ty::Vec3 => port::VEC3, Ty::Vec4 => port::COLOR, Ty::Texture => port::TEXTURE } }
@@ -389,10 +402,11 @@ fn toolbar(ui: &mut Ui, s: &mut State, ed: &mut Ed) {
         match &s.status {
             Ok(()) => { ui.label(RichText::new(tg::PRONTO.get()).size(text::SMALL).color(c::TEXT_SECONDARY)); ui.label(icon(ph::CHECK_CIRCLE).size(size::ICON).color(c::SUCCESS)); }
             Err(e) => {
-                let first: String = e.message.lines().next().unwrap_or("").chars().take(80).collect();
-                let r = ui.add(egui::Label::new(RichText::new(first).size(text::SMALL).color(c::TEXT_PRIMARY)).truncate().sense(Sense::click())).on_hover_text(&e.message);
+                let full = error_text(e);
+                let first: String = full.lines().next().unwrap_or("").chars().take(80).collect();
+                let r = ui.add(egui::Label::new(RichText::new(first).size(text::SMALL).color(c::TEXT_PRIMARY)).truncate().sense(Sense::click())).on_hover_text(&full);
                 ui.label(icon(ph::X_CIRCLE).size(size::ICON).color(c::DANGER));
-                if r.clicked() { if let Some(n) = e.node { s.selected = BTreeSet::from([n]); if let Some(rc) = s.rects.get(&n).copied() { s.view = frame_on(s, rc); } } else { ui.ctx().copy_text(e.message.clone()); } }
+                if r.clicked() { if let Some(n) = e.node { s.selected = BTreeSet::from([n]); if let Some(rc) = s.rects.get(&n).copied() { s.view = frame_on(s, rc); } } else { ui.ctx().copy_text(full.clone()); ed.say(Level::Ok, crate::ds::texts::toast::COPIADO.get()); } }
             }
         }
     });
@@ -436,7 +450,7 @@ fn board(ui: &mut Ui, s: &mut State) {
     s.view = view;
     s.rects.insert(u32::MAX, cv.rect);
     s.hovered = cv.background.contains_pointer() || ui.rect_contains_pointer(cv.rect);
-    if !s.framed && s.rects.len() > 1 { s.framed = true; frame_all(s); s.selected.clear(); ctx.request_repaint(); }
+    if !s.framed && s.rects.len() > 1 { s.framed = true; frame_all(s); ctx.request_repaint(); }
 
     // Bloco arrastado da coluna da esquerda e solto no canvas.
     if let Some(p) = cv.background.dnd_release_payload::<String>() && let Some(at) = cv.pointer {
@@ -456,7 +470,7 @@ fn board(ui: &mut Ui, s: &mut State) {
                     Some(i) if input_accepts(&i, out_ty) => {
                         match sg::connect(&mut s.graph, Link { from: from.0, output: from.1.into(), to: to.0, input: to.1.into() }) {
                             Ok(()) => s.changed(),
-                            Err(e) => s.tip = Some((e.message, ui.input(|i| i.pointer.latest_pos()).unwrap_or_default(), ui.input(|i| i.time))),
+                            Err(e) => s.tip = Some((error_text(&e), ui.input(|i| i.pointer.latest_pos()).unwrap_or_default(), ui.input(|i| i.time))),
                         }
                     }
                     Some(i) => {
@@ -519,7 +533,7 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
         let Some(ni) = s.graph.nodes.iter().position(|n| n.id == nid) else { continue };
         let Some(k) = sg::kind(&s.graph.nodes[ni].kind) else { continue };
         let is_out = k.group == Group::Output;
-        let err = error.as_ref().filter(|e| e.node == Some(nid)).map(|e| e.message.clone());
+        let err = error.as_ref().filter(|e| e.node == Some(nid)).map(error_text);
         let look = NodeLook {
             title: kind_name(k.id), icon: group_icon(k.group), width: width(k.group), selected: s.selected.contains(&nid), focused: false,
             error: err.as_deref(), dim: !is_out && !s.reach.contains(&nid),
@@ -578,7 +592,7 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
                 b.ui.painter().hline(r.x_range(), r.top(), Stroke::new(1.0, c::BORDER_SUBTLE));
                 b.ui.add_space(space::S4);
                 for (v, t) in [(&mut unlit, tg::OPCAO_UNLIT.get()), (&mut blend, tg::OPCAO_BLEND.get()), (&mut two, tg::OPCAO_DOUBLE_SIDED.get()), (&mut noshadow, tg::OPCAO_NO_SHADOW.get())] {
-                    b.ui.horizontal(|ui| { ui.add_space(space::S12); ch |= ui.checkbox(v, RichText::new(t).size(text::SMALL).color(c::TEXT_SECONDARY)).changed(); });
+                    b.ui.horizontal(|ui| { ui.add_space(space::S12); ch |= graph::checkbox(ui, v, t).changed(); });
                 }
             }
             ch
@@ -604,7 +618,7 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
         shapes.push(if w.out { graph::wire(*a, p, ty_color(w.ty), 2.0) } else { graph::wire(p, *a, ty_color(w.ty), 2.0) });
     }
     graph::set_wires(ui, slot, shapes);
-    if s.graph.nodes.len() == 1 { graph::hint(ui, cv, tg::VAZIO.get()); }
+    if s.graph.nodes.len() == 1 { graph::hint(ui, cv, tg::VAZIO.get(), &s.rects.iter().filter(|(id, _)| **id != u32::MAX).map(|(_, r)| *r).collect::<Vec<_>>()); }
 
     // Depois de desenhar: aplica o que o mouse fez.
     if let Some(l) = pick_up && let Some(i) = s.graph.links.iter().position(|x| x.to == l.to && x.input == l.input) {
@@ -838,6 +852,18 @@ pub mod tests {
         assert!(matches("mix", "lerp") && matches("mix", "MISTUR") && matches("mix", "Mix"));
         assert!(!matches("mix", "ruido"));
         assert!(matches("noise", "ruído"));
+        // Erro no idioma da tela, com o valor no lugar.
+        let mut g = sg::starter();
+        g.nodes[1].values.insert("name".into(), "9x".into());
+        let e = sg::validate(&g).and_then(|_| sg::generate(&g, "g").map(|_| ())).unwrap_err();
+        assert_eq!(error_text(&e), "O nome de parâmetro '9x' não vale: use letras, números e _");
+        crate::ds::texts::trocar_idioma(1);
+        assert!(error_text(&e).starts_with("Parameter name '9x' is not valid"));
+        crate::ds::texts::trocar_idioma(0);
+        for code in ["bad_name", "bad_color", "image_spaces", "repeated_id", "unknown_kind", "no_output", "two_outputs", "missing_block", "no_output_pin", "no_input_pin", "texture_only", "two_wires", "repeated_name", "too_many_params", "too_many_textures", "loop", "no_value", "compile", "file"] {
+            let e = sg::Error { node: None, code, args: vec![], message: "english".into() };
+            assert_ne!(error_text(&e), "english", "{code} sem texto no catalogo");
+        }
     }
 
     /// LEVE: aberta e parada nao pede quadro; uma mudanca so salva 250 ms depois de terminar (um passo de desfazer);
@@ -912,6 +938,8 @@ pub mod tests {
             s.graph.nodes.push(n);
             s.selected = BTreeSet::from([8]);
             s.recompute();
+            // Enquadra de novo (F) com o bloco novo dentro.
+            s.framed = false;
         });
         // Fio puxado de uma saida de cor: os pinos que aceitam crescem, os outros caem para 30%.
         cena("fio", "shaders/edge_light.shadergraph.json", &|s| { s.wire = Some(Wire { node: 3, pin: "rgb", out: true, ty: Ty::Vec3 }); });

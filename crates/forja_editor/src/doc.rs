@@ -14,7 +14,8 @@ pub enum Tool { Move, Rotate, Scale }
 pub enum Level { Info, Ai, Ok, Warn, Error }
 /// Pedido que precisa do mundo inteiro do motor.
 /// `Nudge` poe um numero da transformacao direto no objeto vivo: (objeto, campo, eixo, valor).
-pub enum Act { Open(PathBuf), Scene(String), Show, Play, Pause, Stop, Files(Vec<String>), Nudge(String, &'static str, usize, f32), Restart(String) }
+/// `Probe` calcula o reflexo do lugar do objeto (botao Calcular do inspetor).
+pub enum Act { Open(PathBuf), Scene(String), Show, Play, Pause, Stop, Files(Vec<String>), Nudge(String, &'static str, usize, f32), Restart(String), Probe(String) }
 
 /// O que o jogo rodando mostra agora. Vazio quando parado.
 #[derive(Default)]

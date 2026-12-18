@@ -1,0 +1,329 @@
+{
+ "settings": {
+  "sky_color": "#9cc4e8",
+  "ambient_brightness": 500
+ },
+ "objects": [
+  {
+   "id": "chao",
+   "tags": [
+    "never_fade"
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      12,
+      1,
+      400
+     ],
+     "color": "#5b6470"
+    },
+    "collider": {}
+   },
+   "position": [
+    0,
+    0,
+    -150
+   ]
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -50,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    4,
+    8
+   ],
+   "components": {
+    "camera": {
+     "fov": 60
+    },
+    "camera_rig": {
+     "follow": "heroi",
+     "behind": true,
+     "offset": [
+      0,
+      3,
+      7
+     ],
+     "smooth": 0.2,
+     "look_at": "heroi"
+    }
+   }
+  },
+  {
+   "id": "heroi",
+   "position": [
+    0,
+    0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "color": "#f0a020"
+    },
+    "script": {
+     "path": "scripts/runner.rhai"
+    }
+   }
+  },
+  {
+   "id": "titulo",
+   "components": {
+    "text": {
+     "text": "@titulo",
+     "size": 34,
+     "anchor": "top",
+     "offset": [
+      0,
+      60
+     ]
+    }
+   }
+  },
+  {
+   "id": "bloco0",
+   "position": [
+    1.5,
+    0.75,
+    -12.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#d53a5a"
+    }
+   }
+  },
+  {
+   "id": "bloco1",
+   "position": [
+    -2.7,
+    0.75,
+    -24.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#3a7bd5"
+    }
+   }
+  },
+  {
+   "id": "bloco2",
+   "position": [
+    3.9000000000000004,
+    0.75,
+    -36.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#d53a5a"
+    }
+   }
+  },
+  {
+   "id": "bloco3",
+   "position": [
+    -1.5,
+    0.75,
+    -48.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#3a7bd5"
+    }
+   }
+  },
+  {
+   "id": "bloco4",
+   "position": [
+    2.7,
+    0.75,
+    -60.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#d53a5a"
+    }
+   }
+  },
+  {
+   "id": "bloco5",
+   "position": [
+    -3.9000000000000004,
+    0.75,
+    -72.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#3a7bd5"
+    }
+   }
+  },
+  {
+   "id": "bloco6",
+   "position": [
+    1.5,
+    0.75,
+    -84.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#d53a5a"
+    }
+   }
+  },
+  {
+   "id": "bloco7",
+   "position": [
+    -2.7,
+    0.75,
+    -96.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#3a7bd5"
+    }
+   }
+  },
+  {
+   "id": "bloco8",
+   "position": [
+    3.9000000000000004,
+    0.75,
+    -108.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#d53a5a"
+    }
+   }
+  },
+  {
+   "id": "bloco9",
+   "position": [
+    -1.5,
+    0.75,
+    -120.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#3a7bd5"
+    }
+   }
+  },
+  {
+   "id": "bloco10",
+   "position": [
+    2.7,
+    0.75,
+    -132.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#d53a5a"
+    }
+   }
+  },
+  {
+   "id": "bloco11",
+   "position": [
+    -3.9000000000000004,
+    0.75,
+    -144.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#3a7bd5"
+    }
+   }
+  }
+ ]
+}

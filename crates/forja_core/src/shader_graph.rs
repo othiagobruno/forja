@@ -231,11 +231,24 @@ pub fn kind(id: &str) -> Option<&'static Kind> { KINDS.iter().find(|k| k.id == i
 pub struct Error {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub node: Option<u32>,
+    /// What happened, for the editor to show in its own language (`grafo.erro.<code>`): bad_name, bad_color,
+    /// image_spaces, repeated_id, unknown_kind, no_output, two_outputs, missing_block, no_output_pin, no_input_pin,
+    /// texture_only, two_wires, repeated_name, too_many_params, too_many_textures, loop, no_value, compile, file.
+    pub code: &'static str,
+    /// Values for the text: name, color, id, kind, pin, n, msg.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<(&'static str, String)>,
+    /// The same in English (MCP, CLI).
     pub message: String,
 }
 impl Error {
-    fn at(node: u32, message: impl Into<String>) -> Error { Error { node: Some(node), message: message.into() } }
-    fn whole(message: impl Into<String>) -> Error { Error { node: None, message: message.into() } }
+    fn at(node: u32, code: &'static str, args: &[(&'static str, &dyn std::fmt::Display)], message: impl Into<String>) -> Error {
+        Error { node: Some(node), code, args: args.iter().map(|(k, v)| (*k, v.to_string())).collect(), message: message.into() }
+    }
+    fn whole(code: &'static str, args: &[(&'static str, &dyn std::fmt::Display)], message: impl Into<String>) -> Error {
+        Error { node: None, ..Error::at(0, code, args, message) }
+    }
+    fn file(message: String) -> Error { Error::whole("file", &[("msg", &message)], message.clone()) }
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -326,18 +339,18 @@ fn ident(s: &str) -> bool {
 /// The parameter's `// @param` line.
 fn param_line(n: &Node, k: &Kind) -> Result<String, Error> {
     let name = n.values.get("name").and_then(Value::as_str).unwrap_or("");
-    if !ident(name) { return Err(Error::at(n.id, format!("parameter name '{name}' is not valid: use letters, numbers and _"))); }
+    if !ident(name) { return Err(Error::at(n.id, "bad_name", &[("name", &name)], format!("parameter name '{name}' is not valid: use letters, numbers and _"))); }
     let v = n.values.get("default");
     let default = match k.id {
         "param_float" => num(v.and_then(Value::as_f64).unwrap_or(0.0) as f32),
         "param_color" => {
             let c = v.and_then(Value::as_str).unwrap_or("#ffffff");
-            if crate::parse_color(c).is_none() { return Err(Error::at(n.id, format!("color '{c}' is not valid; use #rrggbb"))); }
+            if crate::parse_color(c).is_none() { return Err(Error::at(n.id, "bad_color", &[("color", &c)], format!("color '{c}' is not valid; use #rrggbb"))); }
             c.to_string()
         }
         "texture" => {
             let t = v.and_then(Value::as_str).unwrap_or("").trim();
-            if t.is_empty() { "white".into() } else if t.contains(char::is_whitespace) { return Err(Error::at(n.id, "the image path cannot have spaces")); } else { t.replace('\\', "/") }
+            if t.is_empty() { "white".into() } else if t.contains(char::is_whitespace) { return Err(Error::at(n.id, "image_spaces", &[], "the image path cannot have spaces")); } else { t.replace('\\', "/") }
         }
         _ => {
             let count = match k.id { "param_vec2" => 2, "param_vec3" => 3, _ => 4 };
@@ -445,31 +458,31 @@ const ROTATE: &str = "fn graph_rotate(uv: vec2<f32>, center: vec2<f32>, a: f32) 
 pub fn validate(g: &Graph) -> Result<(), Error> {
     let mut ids = std::collections::HashSet::new();
     for n in &g.nodes {
-        if !ids.insert(n.id) { return Err(Error::at(n.id, format!("repeated block number {}", n.id))); }
-        if kind(&n.kind).is_none() { return Err(Error::at(n.id, format!("block type '{}' doesn't exist", n.kind))); }
+        if !ids.insert(n.id) { return Err(Error::at(n.id, "repeated_id", &[("id", &n.id)], format!("repeated block number {}", n.id))); }
+        if kind(&n.kind).is_none() { return Err(Error::at(n.id, "unknown_kind", &[("kind", &n.kind)], format!("block type '{}' doesn't exist", n.kind))); }
     }
     let outs: Vec<&Node> = g.nodes.iter().filter(|n| n.kind == "output").collect();
-    if outs.is_empty() { return Err(Error::whole("the graph has no output block; add one")); }
-    if outs.len() > 1 { return Err(Error::at(outs[1].id, "the graph has more than one output block; keep one")); }
+    if outs.is_empty() { return Err(Error::whole("no_output", &[], "the graph has no output block; add one")); }
+    if outs.len() > 1 { return Err(Error::at(outs[1].id, "two_outputs", &[], "the graph has more than one output block; keep one")); }
     let by: HashMap<u32, &Node> = g.nodes.iter().map(|n| (n.id, n)).collect();
     let mut taken = std::collections::HashSet::new();
     for l in &g.links {
-        let (Some(a), Some(b)) = (by.get(&l.from), by.get(&l.to)) else { return Err(Error::whole(format!("wire {}.{} -> {}.{} points to a block that doesn't exist", l.from, l.output, l.to, l.input))) };
-        if kind(&a.kind).unwrap().output(&l.output).is_none() { return Err(Error::at(a.id, format!("block '{}' has no output '{}'", a.kind, l.output))); }
-        if kind(&b.kind).unwrap().input(&l.input).is_none() { return Err(Error::at(b.id, format!("block '{}' has no input '{}'", b.kind, l.input))); }
+        let (Some(a), Some(b)) = (by.get(&l.from), by.get(&l.to)) else { return Err(Error::whole("missing_block", &[], format!("wire {}.{} -> {}.{} points to a block that doesn't exist", l.from, l.output, l.to, l.input))) };
+        if kind(&a.kind).unwrap().output(&l.output).is_none() { return Err(Error::at(a.id, "no_output_pin", &[("kind", &a.kind), ("pin", &l.output)], format!("block '{}' has no output '{}'", a.kind, l.output))); }
+        if kind(&b.kind).unwrap().input(&l.input).is_none() { return Err(Error::at(b.id, "no_input_pin", &[("kind", &b.kind), ("pin", &l.input)], format!("block '{}' has no input '{}'", b.kind, l.input))); }
         let tex_out = kind(&a.kind).unwrap().output(&l.output).unwrap().ty == TX;
         let tex_in = kind(&b.kind).unwrap().input(&l.input).unwrap().ty == TX;
-        if tex_out != tex_in { return Err(Error::at(b.id, format!("input '{}': a texture only connects to a texture input (Sample texture)", l.input))); }
-        if !taken.insert((l.to, l.input.as_str())) { return Err(Error::at(b.id, format!("input '{}' has more than one wire", l.input))); }
+        if tex_out != tex_in { return Err(Error::at(b.id, "texture_only", &[("pin", &l.input)], format!("input '{}': a texture only connects to a texture input (Sample texture)", l.input))); }
+        if !taken.insert((l.to, l.input.as_str())) { return Err(Error::at(b.id, "two_wires", &[("pin", &l.input)], format!("input '{}' has more than one wire", l.input))); }
     }
     let mut names = std::collections::HashSet::new();
     let (mut uniforms, mut textures) = (0, 0);
     for n in g.nodes.iter().filter(|n| kind(&n.kind).unwrap().is_param()) {
         let name = n.values.get("name").and_then(Value::as_str).unwrap_or("");
-        if !names.insert(name) { return Err(Error::at(n.id, format!("parameter name '{name}' is repeated"))); }
+        if !names.insert(name) { return Err(Error::at(n.id, "repeated_name", &[("name", &name)], format!("parameter name '{name}' is repeated"))); }
         if n.kind == "texture" { textures += 1 } else { uniforms += 1 }
-        if uniforms > sh::MAX_PARAMS { return Err(Error::at(n.id, format!("more than {} parameters", sh::MAX_PARAMS))); }
-        if textures > sh::MAX_TEXTURES { return Err(Error::at(n.id, format!("more than {} textures", sh::MAX_TEXTURES))); }
+        if uniforms > sh::MAX_PARAMS { return Err(Error::at(n.id, "too_many_params", &[("n", &sh::MAX_PARAMS)], format!("more than {} parameters", sh::MAX_PARAMS))); }
+        if textures > sh::MAX_TEXTURES { return Err(Error::at(n.id, "too_many_textures", &[("n", &sh::MAX_TEXTURES)], format!("more than {} textures", sh::MAX_TEXTURES))); }
     }
     Ok(())
 }
@@ -484,7 +497,7 @@ pub fn generate(g: &Graph, graph_path: &str) -> Result<String, Error> {
     let mut order: Vec<u32> = vec![];
     let mut state: HashMap<u32, u8> = HashMap::new(); // 1 = visiting, 2 = done
     fn visit(id: u32, by: &HashMap<u32, &Node>, wire: &HashMap<(u32, &str), &Link>, state: &mut HashMap<u32, u8>, order: &mut Vec<u32>) -> Result<(), Error> {
-        match state.get(&id) { Some(2) => return Ok(()), Some(_) => return Err(Error::at(id, "the wires make a loop: a block cannot read its own result")), None => {} }
+        match state.get(&id) { Some(2) => return Ok(()), Some(_) => return Err(Error::at(id, "loop", &[], "the wires make a loop: a block cannot read its own result")), None => {} }
         state.insert(id, 1);
         for inp in kind(&by[&id].kind).unwrap().inputs {
             if let Some(l) = wire.get(&(id, inp.name)) { visit(l.from, by, wire, state, order)?; }
@@ -506,7 +519,7 @@ pub fn generate(g: &Graph, graph_path: &str) -> Result<String, Error> {
         let mut raw: Vec<(&In, String, Ty)> = vec![];
         for inp in k.inputs {
             let (e, ty) = if let Some(l) = wire.get(&(n.id, inp.name)) {
-                done[&l.from].get(l.output.as_str()).cloned().ok_or_else(|| Error::at(l.from, format!("output '{}' has no value", l.output)))?
+                done[&l.from].get(l.output.as_str()).cloned().ok_or_else(|| Error::at(l.from, "no_value", &[("pin", &l.output)], format!("output '{}' has no value", l.output)))?
             } else if let Some(xs) = n.values.get(inp.name).and_then(numbers) {
                 literal(&xs)
             } else {
@@ -559,7 +572,7 @@ pub fn build(g: &Graph, graph_path: &str) -> Result<(String, sh::Header), Error>
         Err(e) => {
             let line = src.lines().nth(e.line.saturating_sub(1) as usize).unwrap_or("");
             let node = line.trim().strip_prefix("let n").and_then(|r| r.split(|c: char| !c.is_ascii_digit()).next()).and_then(|x| x.parse().ok());
-            Err(Error { node, message: e.message })
+            Err(Error { node, code: "compile", args: vec![("msg", e.message.clone())], message: e.message })
         }
     }
 }
@@ -598,13 +611,13 @@ pub fn to_text(g: &Graph) -> String { serde_json::to_string_pretty(g).unwrap_or_
 /// reloads only on a real change). Returns the `.wgsl` path in the project; with an error the graph is saved and the
 /// old `.wgsl` stays.
 pub fn save(root: &std::path::Path, graph_path: &str, g: &Graph) -> Result<String, Error> {
-    let file = crate::ops::inside(root, graph_path).map_err(Error::whole)?;
+    let file = crate::ops::inside(root, graph_path).map_err(Error::file)?;
     let text = to_text(g);
-    if std::fs::read_to_string(&file).ok().as_deref() != Some(text.as_str()) { crate::ops::write(&file, &text).map_err(Error::whole)?; }
+    if std::fs::read_to_string(&file).ok().as_deref() != Some(text.as_str()) { crate::ops::write(&file, &text).map_err(Error::file)?; }
     let (src, _) = build(g, graph_path)?;
     let rel = wgsl_path(graph_path);
-    let out = crate::ops::inside(root, &rel).map_err(Error::whole)?;
-    if std::fs::read_to_string(&out).ok().as_deref() != Some(src.as_str()) { crate::ops::write(&out, &src).map_err(Error::whole)?; }
+    let out = crate::ops::inside(root, &rel).map_err(Error::file)?;
+    if std::fs::read_to_string(&out).ok().as_deref() != Some(src.as_str()) { crate::ops::write(&out, &src).map_err(Error::file)?; }
     Ok(rel)
 }
 
@@ -658,7 +671,7 @@ pub fn connect(g: &mut Graph, l: Link) -> Result<(), Error> {
     let last = g.links.last().unwrap().clone();
     if reaches(last.from, last.to, &by, &mut Default::default()) {
         g.links = before;
-        return Err(Error::at(last.to, "the wires would make a loop"));
+        return Err(Error::at(last.to, "loop", &[], "the wires would make a loop"));
     }
     Ok(())
 }
