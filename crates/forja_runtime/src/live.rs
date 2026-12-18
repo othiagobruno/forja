@@ -168,7 +168,7 @@ fn rebuild(world: &mut World, e: Entity, prev: &GameObject, o: &GameObject) {
     let speed = (world.get::<LinearVelocity>(e).copied(), world.get::<AngularVelocity>(e).copied());
     let goal = world.get::<nav::Agent>(e).and_then(|a| a.goal());
     // Pedacos do terreno e versoes leves sao refeitos junto com o objeto.
-    let kids: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().filter(|k| world.get::<crate::terrain::Made>(*k).is_none()).collect()).unwrap_or_default();
+    let kids: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().filter(|k| world.get::<crate::terrain::Made>(*k).is_none() && world.get::<crate::cloth::Drawn>(*k).is_none()).collect()).unwrap_or_default();
     for k in &kids { world.entity_mut(*k).remove::<ChildOf>(); }
     joint::cut(world, e);
     world.entity_mut(e).despawn();

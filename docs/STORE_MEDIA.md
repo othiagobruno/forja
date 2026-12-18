@@ -43,6 +43,7 @@ Optional, data of the project (`frame` in `store/capture.json`): background and 
 bottom, band height and margin. The caption is a key of `languages/<code>.json` (or plain text), drawn with the
 engine's own font (Nunito, OFL, `crates/forja_runtime/assets/`). No game art in the engine. Google Play asks for no
 call-to-action text in screenshots used for recommendations: captions describe, they do not say "download now".
+A shot with no caption gets no frame: the game fills the screen (an empty band looked like a bug, Thaís, 18/12).
 
 ## Cost (LEVE)
 Nothing runs in the game or the editor: it is a CLI/MCP step that runs the game once per device and language (one
@@ -52,8 +53,9 @@ game at a time, inside `scripts/queue.sh` for the team). The result has `seconds
 
 | What | Time | Disk |
 |---|---|---|
-| Default set (phone, iPhone 6.3", iPhone 6.9") + 2 feature graphics + 2 previews of 20 s | 87.5 s | 50 MB |
+| Default set (phone, iPhone 6.3", iPhone 6.9") + 2 feature graphics + 2 previews of 20 s | 87.5 s | 86 MB (previews 52 MB, PNGs 34 MB; Thaís measured it again) |
 | Only phone + iPhone preview, EN-US | 26.3 s | 31 MB (preview 27 MB at 11 Mbps) |
 
 Preview check (ffprobe): 886 x 1920, h264 High level 4.0, 30 fps, 20.0 s, 10.9 Mbps; AAC LC stereo 48 kHz. PNGs: exact
-sizes, no alpha (`sips -g hasAlpha`).
+sizes, no alpha (`sips -g hasAlpha`). QA run (Thaís, debug, load ~20): 52 s, peak RSS 975 MB, footprint 102 MB
+(`docs/BENCH.md`). With the game music on, the preview has sound: -22.1 dB mean, -9.0 dB peak.

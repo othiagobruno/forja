@@ -1,0 +1,7 @@
+{
+  "name": "Physics",
+  "bundle_id": "com.forja.physics",
+  "version": "0.1.0",
+  "start_scene": "relief",
+  "orientation": "landscape"
+}

@@ -228,6 +228,8 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     }
     if let Some(m) = &c.tilemap { tilemap::attach(world, e, &id, m); }
     if let Some(t) = &c.terrain { crate::terrain::attach(world, e, &id, t); }
+    if let Some(k) = &c.cloth { crate::cloth::attach(world, e, k); }
+    if let Some(r) = &c.ragdoll { crate::ragdoll::attach(world, e, r); }
     if let Some(m) = &c.model { model(world, e, m); }
     if let Some(l) = &c.lod { crate::lod::attach(world, e, l); }
     if let Some(m) = &c.materials { crate::material::attach(world, e, m); }

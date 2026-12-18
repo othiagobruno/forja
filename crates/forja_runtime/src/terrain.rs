@@ -190,10 +190,13 @@ fn build(world: &mut World, e: Entity, id: &str, t: &core::Terrain, relief: Reli
 }
 
 /// Colisao: o mesmo relevo, ponto a ponto. O parry guarda a grade coluna por coluna (Z dentro de X) e conta as
-/// linhas como Z: a lista vai em pedacos de `nx` so para ele montar a grade com nz linhas e nx colunas.
+/// linhas como Z: a grade vai com nz linhas e nx colunas.
+/// Com FIX_INTERNAL_EDGES: sem isso o corpo que escorrega ou rola bate na aresta entre dois triangulos (como num
+/// degrau), pula um pouco, perde o atrito e nunca para numa rampa.
 fn solid(r: &Relief, size: core::V3) -> Collider {
+    use avian3d::parry::{shape::{HeightFieldFlags, SharedShape}, utils::Array2};
     let flat: Vec<f32> = (0..r.nx).flat_map(|x| (0..r.nz).map(move |z| (x, z))).map(|(x, z)| r.get(x, z)).collect();
-    Collider::heightfield(flat.chunks(r.nx).map(<[f32]>::to_vec).collect(), Vec3::new(size[0], size[1], size[2]))
+    SharedShape::heightfield_with_flags(Array2::new(r.nz, r.nx, flat), Vec3::new(size[0], size[1], size[2]), HeightFieldFlags::FIX_INTERNAL_EDGES).into()
 }
 
 /// Faixa de distancia de cada versao: a 1a ate `d`, cada uma depois ate o dobro. A troca dura 10% da distancia.

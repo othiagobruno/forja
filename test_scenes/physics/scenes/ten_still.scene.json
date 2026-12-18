@@ -1,0 +1,395 @@
+{
+ "settings": {
+  "sky_color": "#a9c8e8",
+  "ambient_brightness": 200.0
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    4,
+    11
+   ],
+   "rotation": [
+    -18,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55.0
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -50,
+    30,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 8000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "floor",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#6f7a66"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "judge",
+   "components": {
+    "script": {
+     "path": "scripts/ten.rhai"
+    }
+   }
+  },
+  {
+   "id": "p0",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    -3.2,
+    0,
+    -1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  },
+  {
+   "id": "p0_back",
+   "parent": "p0",
+   "position": [
+    0,
+    1.25,
+    -0.04
+   ],
+   "components": {
+    "collider": {
+     "shape": "capsule",
+     "size": [
+      0.36,
+      0.5,
+      0.36
+     ],
+     "sensor": true
+    }
+   }
+  },
+  {
+   "id": "p0_cape",
+   "parent": "p0",
+   "position": [
+    0,
+    1.48,
+    -0.2
+   ],
+   "components": {
+    "cloth": {
+     "size": [
+      0.5,
+      0.75
+     ],
+     "points": [
+      12,
+      16
+     ],
+     "color": "#2f6fb0",
+     "wind": [
+      0,
+      0,
+      -1.5
+     ],
+     "gust": 0.5,
+     "colliders": [
+      "p0_back"
+     ]
+    }
+   }
+  },
+  {
+   "id": "p1",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    -1.6,
+    0,
+    -1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  },
+  {
+   "id": "p2",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    0.0,
+    0,
+    -1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  },
+  {
+   "id": "p3",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    1.6,
+    0,
+    -1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  },
+  {
+   "id": "p4",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    3.2,
+    0,
+    -1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  },
+  {
+   "id": "p5",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    -3.2,
+    0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  },
+  {
+   "id": "p6",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    -1.6,
+    0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  },
+  {
+   "id": "p7",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    0.0,
+    0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  },
+  {
+   "id": "p8",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    1.6,
+    0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  },
+  {
+   "id": "p9",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    3.2,
+    0,
+    1.0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {
+     "active": false
+    }
+   }
+  }
+ ]
+}

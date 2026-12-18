@@ -69,6 +69,10 @@ pub struct Emitter {
     /// Semente do raio, igual para todas as camadas (o halo cai no mesmo zigue-zague).
     seed: u32,
 }
+impl Emitter {
+    /// Still has something to show: emitting, a burst asked for, or particles alive (idle.rs).
+    pub fn active(&self) -> bool { self.on || self.burst > 0 || self.layers.iter().any(|l| l.burst > 0 || !l.ps.is_empty()) }
+}
 struct Layer { def: core::Particles, clock: f32, heat: f32, burst: u32, debt: f32, rng: u32, ps: Vec<P>, inst: Vec<Vec4>, order: Vec<(u32, u32)>, colors: [Vec4; 3], mid: bool, image: Handle<Image>, tex: Option<(u32, u32)>, shade: f32,
     /// Onde particulas de outra camada bateram no chao: nascem aqui no proximo passo (respingo).
     pending: Vec<(Vec3, u32)>, hits: Vec<Vec3>,
