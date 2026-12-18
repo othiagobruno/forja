@@ -561,3 +561,81 @@ not ask for frames, a change saves 250 ms after it ends as one undo step, closin
 
 Measurement: `python3 test_scenes/shader/measure_graph.py` (FORJA and FORJA_PLAYER choose the binaries). The release
 line stays with Thaís (U11).
+
+## U5 Light, parts 2 to 4: reflection probe, physical fog, decals (Júlio), 18/12
+Proof project: `test_scenes/light` (`python3 generate_u5.py` makes the scenes). Photos in `docs/img/effects/u5_*.jpg`,
+release player, high, 1280x720.
+
+### Reflection probe (`reflection_probe`)
+- **What it does:** metal and glass inside the box reflect the place (walls, floor, lamps), not only the sky. Boxes
+  with a soft edge (`blend`) mix with their neighbors; outside every box, the camera's sky cube (as before).
+- **Where the picture comes from:** the file `probes/<scene>/<id>.probe` (RGB9E5, 4 bytes per pixel; 128 px = 0.4 MB on
+  disk). Without the file, the game photographs the box once when the scene starts, 30 frames after it opens (models and
+  images arrive first). **Calculate:** in the editor, `probe::calculate(world, entity)` (button: Fernanda); without the
+  editor, `forja run` with `FORJA_BAKE_PROBES=<project folder>` saves every probe of the scene and writes in the report
+  `probe sala: saved probes/room/sala.probe (0.4 MB)`. MCP and `forja probes`: Caio.
+- **How:** 6 cameras (one per face) children of the box, so the cube matches a box that is not a cube (Bevy reads the
+  cube in the box's own space, with parallax). The photos come back to the CPU (`ReadbackOnce`), become one RGB9E5 cube,
+  and Bevy filters it on the GPU (`GeneratedEnvironmentMapLight`). Then the cameras leave and the filter is turned off:
+  nothing runs per frame.
+- **Live update (`update_every: N`):** captures again every N frames; the Console says the cost of each capture.
+- **Quality:** medium and high; low has none (as before). Phones whose GPU has no binding arrays (Bevy turns off
+  per-pixel probes there): the camera takes the cube of the box it is in (`camera_fallback`). Not proven on a device.
+- **Project shader:** `forja_reflect` reads the same probes, so `forja_lit` and the shader graph reflect the room too.
+- **Memory per probe (GPU):** 128 px: source cube 0.4 MB + filtered cube with levels ~1.0 MB + diffuse 0.05 MB = ~1.5 MB;
+  64 px ~0.4 MB; 256 px ~6 MB. While capturing (a few frames), 6 images of 128x128 RGBA16F (0.8 MB).
+- Proof: `room` against `room_without_probe` (`u5_room.jpg`, `u5_room_without_probe.jpg`): the chrome sphere shows the
+  red wall on its left, the blue wall on its right and the floor below. Sphere, left side (585-605, 320-340): (69, 20, 7)
+  with the probe, (6, 12, 35) with only the night sky; right side: (36, 38, 35) against (8, 15, 36).
+  Test: `probe::tests::caixa_no_lugar_e_sem_probe_na_baixa`; file format: `core::probe` tests.
+
+### Physical fog (`fog_density`, `fog_height`, `fog_thickness`)
+- `fog_density`: fog per meter, from `fog_start` on, growing like real air (exponential) and lit towards the sun.
+  `fog_height`: up to this height the fog is full, above it it thins (`fog_thickness` meters to fall to about a third):
+  valley mist, fog on the ground. The linear fog (`fog_end`) stays as it was when these are not used.
+- **Medium and high:** one pass over the finished image before tonemapping (`fog.rs`, `fog.wesl`). It reads the depth,
+  finds each pixel in the world and integrates the fog along the ray in closed form (no ray marching). It covers what is
+  already drawn: plain material, project shader, terrain, decals, and the sky (Atmosphere too: the ray to infinity).
+- **Low:** Bevy's exponential fog in each material, same density, no height (no extra pass).
+- Nothing exists when the scene does not use them.
+- Proof: `valley_fog` against `valley` (`u5_valley_fog.jpg`, `u5_valley.jpg`): the valleys fill with mist and the
+  peaks stay clear. Valley floor (200-260, 420-450): (122, 135, 126) with fog, (32, 74, 9) without; hill top
+  (300-360, 250-270): (59, 83, 55) against (29, 66, 14).
+
+### Decals (`decal` and `add_decal`)
+- A project image projected down (the object's -Y) onto what is inside the box: floor, models and the terrain relief.
+  `size` (width, reach, length), `color`, `opacity`. Images made with Codex: `test_scenes/light/textures/decals/`
+  (stain, tire_mark, footprint, scorch), prompt in `scripts/assets/codex/decals/`.
+- **How:** when the decal appears, the triangles inside the box are cut to it once on the CPU (terrain: a 12x12 grid over
+  its relief, because the terrain pieces have no triangles on the CPU). All decals of one image are one mesh: 100 decals
+  = one draw, lit like the floor, with fog. When a model or the terrain arrives later, the decals that touch it are cut
+  again. Nothing runs per frame, except while a decal fades.
+- **Scripts (Caio):** `add_decal` at a point, up to a maximum per image (50 by default): past it, the oldest fades out in
+  1 s.
+- Every quality. Limits: a decal does not follow a receiver that moves later; skinned models do not receive.
+- Proof: `room` (25 decals on both halves of the floor, project shader and plain material, plus a tire track) and
+  `valley_fog` (25 decals on the terrain). Tests: `decal::tests::*` (cut to the box, the wall does not receive, the oldest
+  fades).
+
+### Costs (release, 1280x720, 300 frames drawing, 5 interleaved rounds, Mac with load ~19 from the team's builds)
+`python3 test_scenes/light/measure_u5.py 5 <quality> <player>`; each scene is the room or the valley with only the piece in
+question changed.
+
+| p50 median (range) | high | medium |
+|---|---|---|
+| room, 2 lamps and 1 spot **without** shadow (`room_no_shadows`) | 3.62 ms (2.57 to 4.41) | 3.31 ms (2.51 to 4.02) |
+| room, 2 lamps and 1 spot **with** shadow (`room_bare`) | 6.62 ms (6.27 to 8.10) | 5.26 ms (4.58 to 5.86) |
+| + reflection probe (`room_probe`) | 7.24 ms (6.54 to 7.99) | 5.01 ms (4.66 to 5.38) |
+| + 100 decals (`room_decals100`) | 7.12 ms (6.16 to 8.42) | 5.35 ms (4.64 to 5.75) |
+| valley (`valley`) | 3.43 ms (3.09 to 3.54) | 3.26 ms (2.60 to 3.51) |
+| valley with height fog (`valley_fog`) | 3.21 ms (2.83 to 3.91) | 2.87 ms (2.61 to 4.30) |
+
+- **Lamp shadows:** +3.0 ms on high (two cube shadows of 1024 per face plus the spot), +1.95 ms on medium (the budget
+  keeps 1 lamp and the spot; cubes of 512). The criterion (< 2 ms) holds on medium, the phone level; on high it does not on
+  this loaded Mac. To decide: smaller cubes on high (512) or 1 lamp with shadow on high too.
+- **Probe, 100 decals and fog:** within the noise (each range covers the base one), on both levels. Criterion "100 decals
+  < 1 ms": +0.5 ms on high, +0.09 ms on medium.
+- **Live probe (`update_every: 30`, `room_probe_live`):** p50 5.77 -> 6.25 ms; p95 6.93 -> 16.52 ms (the capture frames:
+  the scene drawn 6 more times, plus 1.0 ms of CPU to build the cube, as the Console says).
+- Memory: probe above; fog: no texture (the pass reads the depth that already exists, plus a 144-byte uniform per
+  camera); decals: the image (once) and one mesh per image with the cut triangles.
