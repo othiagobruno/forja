@@ -2719,6 +2719,20 @@ pub mod console {
     pub const IDIOMA: Txt = Txt(["Idioma: {idioma}", "Language: {idioma}"]);
 }
 
+pub mod desempenho {
+    use super::Txt;
+    /// `desempenho.limite.draw_calls`
+    pub const LIMITE_DRAW_CALLS: Txt = Txt(["Muitas chamadas de desenho para um celular: {n} (o limite é {max}). Junte objetos com o mesmo material.", "Too many draw calls for a phone: {n} (the limit is {max}). Group objects that share a material."]);
+    /// `desempenho.limite.triangles`
+    pub const LIMITE_TRIANGLES: Txt = Txt(["Triângulos demais para um celular: {n} (o limite é {max}). Use versões mais leves dos modelos de longe (LOD).", "Too many triangles for a phone: {n} (the limit is {max}). Use lighter versions of far-away models (LOD)."]);
+    /// `desempenho.limite.objects`
+    pub const LIMITE_OBJECTS: Txt = Txt(["Objetos demais desenhados ao mesmo tempo: {n} (o limite é {max}). Esconda o que está longe ou junte cenário parado.", "Too many objects drawn at once: {n} (the limit is {max}). Hide what is far away or merge still scenery."]);
+    /// `desempenho.limite.shadow_lights`
+    pub const LIMITE_SHADOW_LIGHTS: Txt = Txt(["Mais de uma luz com sombra: {n} (o limite é {max}). Deixe a sombra só na luz principal.", "More than one light with shadows: {n} (the limit is {max}). Keep shadows only on the main light."]);
+    /// `desempenho.limite.memory_mb`
+    pub const LIMITE_MEMORY_MB: Txt = Txt(["Memória alta para um celular: {n} MB (o limite é {max} MB). Diminua imagens grandes e sons longos.", "High memory for a phone: {n} MB (the limit is {max} MB). Shrink big images and long sounds."]);
+}
+
 pub mod dialogo {
     use super::Txt;
     /// `dialogo.salvar_antes.titulo`
@@ -6855,6 +6869,11 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("publicar.revisao.senha", publicar::REVISAO_SENHA),
     ("publicar.revisao.senha_dica", publicar::REVISAO_SENHA_DICA),
     ("publicar.revisao.notas", publicar::REVISAO_NOTAS),
+    ("desempenho.limite.draw_calls", desempenho::LIMITE_DRAW_CALLS),
+    ("desempenho.limite.triangles", desempenho::LIMITE_TRIANGLES),
+    ("desempenho.limite.objects", desempenho::LIMITE_OBJECTS),
+    ("desempenho.limite.shadow_lights", desempenho::LIMITE_SHADOW_LIGHTS),
+    ("desempenho.limite.memory_mb", desempenho::LIMITE_MEMORY_MB),
 ];
 
 
