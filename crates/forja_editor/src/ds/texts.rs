@@ -350,7 +350,7 @@ pub mod campo {
     /// `campo.height`
     pub const HEIGHT: Txt = Txt(["Altura", "Altura"]);
     /// `campo.kind`
-    pub const KIND: Txt = Txt(["Tipo", "Tipo"]);
+    pub const KIND: Txt = Txt(["Tipo", "Type"]);
     /// `campo.intensity`
     pub const INTENSITY: Txt = Txt(["Intensidade", "Intensidade"]);
     /// `campo.range`
@@ -656,7 +656,7 @@ pub mod campo {
     /// `campo.flicker_offset`
     pub const FLICKER_OFFSET: Txt = Txt(["Atraso", "Atraso"]);
     /// `campo.target`
-    pub const TARGET: Txt = Txt(["Aponta para", "Aponta para"]);
+    pub const TARGET: Txt = Txt(["Aponta para", "Points at"]);
     /// `campo.day_seconds`
     pub const DAY_SECONDS: Txt = Txt(["Duração do dia", "Duração do dia"]);
     /// `campo.horizon_color`
@@ -721,6 +721,12 @@ pub mod campo {
     pub const LOOK_AT: Txt = Txt(["Olhar para", "Olhar para"]);
     /// `campo.blend_time`
     pub const BLEND_TIME: Txt = Txt(["Troca suave", "Troca suave"]);
+    /// `campo.see_through`
+    pub const SEE_THROUGH: Txt = Txt(["Ver através", "See through"]);
+    /// `campo.blend_camera`
+    pub const BLEND_CAMERA: Txt = Txt(["Troca suave", "Blend time"]);
+    /// `campo.cameras`
+    pub const CAMERAS: Txt = Txt(["Câmeras", "Cameras"]);
     /// `campo.points`
     pub const POINTS: Txt = Txt(["Pontos", "Pontos"]);
     /// `campo.links`
@@ -2311,6 +2317,8 @@ pub mod comp {
     pub const VISUAL: Txt = Txt(["Visual", "Visual"]);
     /// `comp.camera_rig`
     pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
+    /// `comp.virtual_camera`
+    pub const VIRTUAL_CAMERA: Txt = Txt(["Câmera virtual", "Virtual camera"]);
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.path_graph`
@@ -2547,6 +2555,8 @@ pub mod conserto {
     pub const RIG_WITHOUT_CAMERA: Txt = Txt(["Adicione uma Câmera ao mesmo objeto.", "Adicione uma Câmera ao mesmo objeto."]);
     /// `conserto.rig_bounds`
     pub const RIG_BOUNDS: Txt = Txt(["Troque os valores de Limite mínimo e Limite máximo.", "Troque os valores de Limite mínimo e Limite máximo."]);
+    /// `conserto.virtual_camera_kind`
+    pub const VIRTUAL_CAMERA_KIND: Txt = Txt(["Em Tipo, use chase, side, top, low, orbit, fixed, dolly, crane, mount ou free, e escolha em Aponta para o objeto que a câmera segue.", "In Type, use chase, side, top, low, orbit, fixed, dolly, crane, mount or free, and in Points at pick the object the camera follows."]);
     /// `conserto.timeline_value`
     pub const TIMELINE_VALUE: Txt = Txt(["Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.", "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida."]);
     /// `conserto.visual_no_camera`
@@ -3609,6 +3619,8 @@ pub mod problema {
     pub const RIG_WITHOUT_CAMERA: Txt = Txt(["{objeto} tem Câmera cinema, mas não tem Câmera.", "{objeto} tem Câmera cinema, mas não tem Câmera."]);
     /// `problema.rig_bounds`
     pub const RIG_BOUNDS: Txt = Txt(["Os limites da Câmera cinema de {objeto} estão trocados.", "Os limites da Câmera cinema de {objeto} estão trocados."]);
+    /// `problema.virtual_camera_kind`
+    pub const VIRTUAL_CAMERA_KIND: Txt = Txt(["A Câmera virtual de {objeto} tem um tipo que não existe ou está sem alvo.", "The Virtual camera of {objeto} has a type that does not exist, or no target."]);
     /// `problema.timeline_value`
     pub const TIMELINE_VALUE: Txt = Txt(["{objeto} tem um erro na Linha do tempo.", "{objeto} tem um erro na Linha do tempo."]);
     /// `problema.visual_no_camera`
@@ -4966,6 +4978,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.look_ahead", campo::LOOK_AHEAD),
     ("campo.look_at", campo::LOOK_AT),
     ("campo.blend_time", campo::BLEND_TIME),
+    ("comp.virtual_camera", comp::VIRTUAL_CAMERA),
+    ("campo.see_through", campo::SEE_THROUGH),
+    ("campo.blend_camera", campo::BLEND_CAMERA),
+    ("campo.cameras", campo::CAMERAS),
     ("comp.camera_rail", comp::CAMERA_RAIL),
     ("campo.points", campo::POINTS),
     ("comp.path_graph", comp::PATH_GRAPH),
@@ -5135,6 +5151,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.rig_without_camera", conserto::RIG_WITHOUT_CAMERA),
     ("problema.rig_bounds", problema::RIG_BOUNDS),
     ("conserto.rig_bounds", conserto::RIG_BOUNDS),
+    ("problema.virtual_camera_kind", problema::VIRTUAL_CAMERA_KIND),
+    ("conserto.virtual_camera_kind", conserto::VIRTUAL_CAMERA_KIND),
     ("problema.timeline_value", problema::TIMELINE_VALUE),
     ("conserto.timeline_value", conserto::TIMELINE_VALUE),
     ("problema.visual_no_camera", problema::VISUAL_NO_CAMERA),
