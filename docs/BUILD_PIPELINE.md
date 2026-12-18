@@ -351,11 +351,11 @@ The resulting APK passes `aapt dump badging`, `apksigner verify` (v2 and v3) and
   with them hasn't opened on an emulator or simulator yet.
 
 ## 11d. Baked lighting (item 30)
-Baked lighting isn't made during the build: the build takes the files that are already in `luz/<cena>/`. To bake without the editor
+Baked lighting isn't made during the build: the build takes the files that are already in `lightmaps/<scene>/` (an old project's `luz/<scene>/` is still read until the next bake). To bake without the editor
 (CI, script), compile the runtime binary with the baker feature and call it with the project folder and the scene:
 
     scripts/queue.sh cargo build --release -p forja_runtime --features bake --bin forja_bake
     target/release/forja_bake path/to/project scene_name
 
-It shows the progress, writes `luz/<cena>/*.luz` and `mapa.lightmap.json` and prints the report (objects, those left out with the
+It shows the progress, writes `lightmaps/<scene>/*.lightmap` and `map.lightmap.json` (and removes the scene's old `luz/<scene>/`) and prints the report (objects, those left out with the
 reason, bytes, density). `validate` warns `lightmap_old` when the scene changed after the last bake.
