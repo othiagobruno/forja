@@ -164,9 +164,6 @@ pub fn close(ctx: &egui::Context) {
     ctx.data_mut(|d| d.remove::<Shared>(Id::new(KEY)));
 }
 
-/// O grafo aberto e o .wgsl que ele gera (para o Inspetor e a aba Codigo).
-pub fn open_path(ctx: &egui::Context) -> Option<String> { shared(ctx).and_then(|s| s.lock().ok().map(|s| s.path.clone())) }
-
 /// Mouse em cima do canvas da aba ativa: as teclas (⌘Z, ⌫, F...) sao do grafo, nao da cena.
 pub fn wants_keys(ctx: &egui::Context) -> bool { shared(ctx).is_some_and(|s| s.lock().is_ok_and(|s| s.active && s.hovered)) }
 
@@ -857,7 +854,8 @@ pub mod tests {
         open(&ctx, &root, "shaders/water_foam.shadergraph.json").unwrap();
         let mut esperas = vec![];
         for _ in 0..6 {
-            let out = ctx.run_ui(input(1.0), |ui| show(ui, &mut ed));
+            let mut out = ctx.run_ui(input(1.0), |ui| show(ui, &mut ed));
+            out.textures_delta.clear();
             esperas.push(out.viewport_output.get(&egui::ViewportId::ROOT).map(|v| v.repaint_delay));
         }
         let ms = t.elapsed().as_secs_f64() * 1000.0 / 6.0;
@@ -872,10 +870,11 @@ pub mod tests {
             s.graph.nodes.iter_mut().find(|n| n.id == 2).unwrap().values.insert("default".into(), "#102030".into());
             s.changed();
         }
-        let out = ctx.run_ui(input(0.05), |ui| show(ui, &mut ed));
+        let mut out = ctx.run_ui(input(0.05), |ui| show(ui, &mut ed));
+        out.textures_delta.clear();
         assert_eq!(std::fs::read_to_string(&wgsl).unwrap(), antes, "logo depois da mudanca, nada gravado");
         assert!(out.viewport_output[&egui::ViewportId::ROOT].repaint_delay <= std::time::Duration::from_millis(250), "pede o quadro da hora de salvar");
-        ctx.run_ui(input(0.3), |ui| show(ui, &mut ed));
+        ctx.run_ui(input(0.3), |ui| show(ui, &mut ed)).textures_delta.clear();
         assert!(std::fs::read_to_string(&wgsl).unwrap().contains("// @param deep color = #102030"), "salvou depois de 250 ms");
         { let sh = shared(&ctx).unwrap(); let mut s = sh.lock().unwrap(); assert_eq!(s.undo.len(), 1); s.step(true); }
         assert!(std::fs::read_to_string(&wgsl).unwrap().contains("// @param deep color = #0b3a5c"), "desfazer volta o arquivo");

@@ -21,6 +21,7 @@ pub mod rename;
 pub mod rhai_lex;
 pub mod shader;
 pub mod probe;
+pub mod decal;
 pub mod shader_graph;
 pub mod script_api;
 pub mod style;
@@ -271,6 +272,9 @@ components! {
     /// Reflection probe: metal and glass inside the box reflect this place (not only the sky). Calculate saves it
     /// to probes/<scene>/<id>.probe; without the file the game captures it when the scene starts
     reflection_probe: probe::ReflectionProbe,
+    /// Decal: a project image projected down (the object's -Y) onto what is inside the box: stain, mark, footprint,
+    /// painted sign. In scripts: add_decal
+    decal: decal::Decal,
     camera: Camera,
     /// Camera look profile (on the same object): tonemapping, glow, color, vignette, blur and ready-made styles
     visual: Visual,

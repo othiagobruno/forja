@@ -225,7 +225,6 @@ pub struct NodeOut<R> {
     pub rect: Rect,
     /// Titulo: arrastar move o no, clique seleciona.
     pub header: Response,
-    pub pins: Vec<Pin>,
     pub inner: R,
 }
 
@@ -250,7 +249,6 @@ pub fn node<R>(ui: &mut Ui, cv: &Canvas, id: Id, pos: Pos2, look: NodeLook, body
     if !compact { b.ui.add_space(space::S4); }
     let inner = body(&mut b);
     if !compact { b.ui.add_space(space::S4); }
-    let pins = std::mem::take(&mut b.pins);
     let rect = Rect::from_min_max(pos, pos2(pos.x + look.width, child.min_rect().bottom().max(head.bottom())));
     // Fundo: titulo BG_CONTROL, corpo BG_ELEVATED, borda pelo estado.
     let p = child.painter();
@@ -277,7 +275,7 @@ pub fn node<R>(ui: &mut Ui, cv: &Canvas, id: Id, pos: Pos2, look: NodeLook, body
         ui.painter().with_clip_rect(chip).galley(chip.min + vec2(space::S6, space::S4 - 1.0), g, c::TEXT_PRIMARY);
         ui.interact(chip, id.with("erro"), Sense::hover()).on_hover_text(e);
     }
-    NodeOut { rect, header, pins, inner }
+    NodeOut { rect, header, inner }
 }
 
 fn fade(s: &mut Shape, k: f32) {
