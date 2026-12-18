@@ -41,8 +41,8 @@ whoever builds the screen adds the keys to `TEXTS.md` and `TEXTS_EN.md` in the s
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Bottom panel tabs.** Flat `ds::tab` with icon 14 + name. Animator and Shader have a file and a close button (×);
-  **one tab per kind**: opening another file swaps the file in the same tab. Performance and Pause open from the
+- **Bottom panel tabs.** Flat `ds::tab` with icon 14 + name. Animator (an object) and Shader (a file) have a close
+  button (×); **one tab per kind**: opening another object or file swaps it in the same tab. Performance and Pause open from the
   palette (⌘K) and close with ×. When a graph tab opens and the panel is shorter than 280, it grows to 45% of the
   center height (remembered, like today).
 - **Expand.** Animator and Shader have an icon button `ARROWS_OUT` "Expand (⇧Space)" at the right end of their
@@ -239,9 +239,11 @@ An object created by the game from a template keeps today's notice (`ao_vivo.cri
 
 ## 2. U2 Animator
 
-Opens from the Animator component in the Inspector ("Edit states", `animador.editar`, next to the controller
-file field), with a double click on the controller file in Files, or from the palette. Bottom panel tab
-`PERSON_SIMPLE_RUN` "Animator · player".
+Data format: Heitor, `crates/forja_core/src/animator.rs` (18/12). The animator is a **component of the object**
+(`animator` in the scene), not a separate file. It opens from the Animator component in the Inspector
+("Edit states", `animador.editar`) or from the palette with the object selected. Bottom panel tab
+`PERSON_SIMPLE_RUN` "Animator · player" (the object's name). Selecting another object with an animator swaps the
+tab to it.
 
 ```
  Animator · player ×
@@ -265,7 +267,7 @@ file field), with a double click on the controller file in Files, or from the pa
 | Part | Size and token |
 |---|---|
 | Section headers | "LAYERS" and "PARAMETERS", 11 semibold all caps `TEXT_MUTED`, `SECTION_TRACKING`; icon button `PLUS` 14 on the right |
-| Layer row | 28: name 13 `TEXT_PRIMARY` + weight `NumberField` 48 wide, mono, on the right (base layer: always 1.0, disabled). Selected: `BG_SELECTED`. The graph shows the selected layer. Drag (`DOTS_SIX_VERTICAL` on hover) changes the order |
+| Layer row | 28: name 13 `TEXT_PRIMARY` + weight `NumberField` 48 wide, mono, on the right (the first layer moves the whole body: always 1.0, disabled, no body parts). Selected: `BG_SELECTED`. The graph shows the selected layer. Drag (`DOTS_SIX_VERTICAL` on hover) changes the order |
 | Parameter row | 28: name 13 + the value control on the right: **Number** and **Whole number** `NumberField` 56 mono; **Yes/no** `Checkbox`; **Trigger** round button 16 (`CIRCLE` in `ICON`; filled `ACCENT` for the frame it fires). Double click or F2 renames, ⌫ deletes |
 | Parameter type | shown as a tooltip on the name ("Number", "Whole number", "Yes/no", "Trigger") and chosen in the "+" menu |
 | Many parameters | from 9 on, a `SearchInput` sm appears below the header |
@@ -277,13 +279,15 @@ file field), with a double click on the controller file in Files, or from the pa
 |---|---|
 | State | 168 × 36, fill `BG_CONTROL`, frame as in §0. Icon 14 `ICON` + name 13 `TEXT_PRIMARY` (ends with "…"). Icon: `PERSON_SIMPLE_RUN` for an animation, `SLIDERS_HORIZONTAL` for a blend tree |
 | Starting state | `FLAG` icon instead of the type icon + the Entry wire points to it. Tooltip "Starting state". Right click → "Use as starting state" |
-| State with a problem | no animation, or blend tree with no motion: border 1 `WARNING` + `WARNING` 14 at the right end; tooltip "No animation. Pick one in the Inspector." |
-| Entry / Any state / Exit | pill 120 × 28, radius full, `BG_PANEL`, border 1 `BORDER_DEFAULT`, text 12 `TEXT_SECONDARY`, icons `SIGN_IN`, `SHUFFLE`, `SIGN_OUT`. Cannot be deleted |
+| Empty state | no clip and no blend tree is **valid**: it plays nothing (on an upper layer it lets the layer below show). Border 1 dashed `BORDER_STRONG`, icon `CIRCLE_DASHED`, name `TEXT_SECONDARY`; tooltip "Empty: plays nothing." No warning |
+| State with a problem | blend tree with no motion: border 1 `WARNING` + `WARNING` 14 at the right end; tooltip "No motion. Add one in the Inspector." |
+| Plays once | `looped: false`: small `ARROW_LINE_RIGHT` 12 `ICON` after the name; tooltip "Plays once and stops on the last pose" |
+| Entry / Any state | pill 120 × 28, radius full, `BG_PANEL`, border 1 `BORDER_DEFAULT`, text 12 `TEXT_SECONDARY`, icons `SIGN_IN`, `SHUFFLE`. Cannot be deleted. Entry draws the layer's `start`; Any state is `from: "*"` (its transitions are checked first). No Exit node: the format has no nested state machines |
 | Transition | straight line between the node edges, 1.5 px `ICON`, triangle arrow 8 at the middle. A↔B pair: two parallel lines 6 apart. Hit area 8 |
 | Transition hover / selected | 2 px `BORDER_STRONG` / 2 px `ACCENT` |
 | Transition that fires at once | no condition and no "wait for the end": dashed 1.5 px `WARNING`; tooltip "No condition: this happens right away." |
 | **Live** (playing, the object of this animator selected) | active state: border 2 `SUCCESS` + 3 px bar at the bottom inside the node, in `SUCCESS`, filling with the animation time. During a transition, the wire turns `SUCCESS` and fills from source to target. Nothing moves when stopped |
-| Live, many objects with the same controller | the toolbar shows a `Select` "Watching: player" with the objects in the scene that use this file |
+| Live data | from `animator::live(world, entity)` (Heitor): per layer, state, normalized time, transition in progress with its progress, parameter values. Asked only while the tab is on screen |
 
 Creating:
 - **State:** right click on the background → "New state" / "New blend tree"; or drag an animation from Files
@@ -292,7 +296,7 @@ Creating:
   moves the node), or right click on a state → "Create transition" and click the target. Esc cancels. While
   dragging, the line follows the mouse and the node under it gets the hover border.
 - **Blend tree:** double click or Enter goes inside (breadcrumb grows; Esc or the breadcrumb goes back).
-- **Empty file:** only Entry, Any state and Exit + `EmptyState` in the middle: icon `PERSON_SIMPLE_RUN`,
+- **New animator:** only Entry and Any state + `EmptyState` in the middle: icon `PERSON_SIMPLE_RUN`,
   "Drag an animation from Files here, or right click to create a state." and ghost button "New state".
 
 Toolbar (32, `BG_PANEL`): breadcrumb ("Base layer › Locomotion") on the left; on the right ghost `sm` `PLUS`
@@ -303,22 +307,27 @@ Clicking a state, transition or layer shows it in the Inspector (as in Unity); c
 Hierarchy goes back to the object. Header: icon + name, like an object.
 
 - **State:** Name · Animation (`AssetPicker` of clips) · Speed (`NumberField`, "×") · Speed from parameter
-  (`Select`, optional) · Loop (`Switch`) · **Events**: rows "time (s) `NumberField` 64" + "function `TextInput`" +
-  × on hover; ghost "+ Event". Events call that function in the object's script. · **Transitions out**: list
-  of "→ run" rows in priority order (drag to reorder; click selects the transition).
+  (`Select` of Number parameters, optional) · Loop (`Switch`; off = stops on the last pose and calls
+  `on_animation_end`) · **Events**: rows "time (s) `NumberField` 64" + "name `TextInput`" + × on hover; ghost
+  "+ Event". Hint 11 `TEXT_MUTED` below: "Calls the function with this name in the object's script, or
+  on_animation_event(name)." Time counts on the strongest animation of the state. · **Transitions out**: list of
+  "→ run" rows in priority order (drag to reorder; click selects the transition). Any state transitions show
+  first, in their own group, because they are checked first.
 - **Transition:** title "idle → run" · **Conditions**: rows `[parameter Select] [comparison Select] [value]`
-  (comparison: "greater than", "less than", "equals", "is yes", "is no"; a trigger has no comparison), × on hover,
-  ghost "+ Condition"; all must be true · Wait for the end of the animation (`Switch`) + "at" `NumberField` % ·
-  Blend time (s) · v2: "Can be interrupted".
-- **Layer:** Name · Weight (`Slider` 0–1) · Mixing (`Segmented`: "Replace" / "Add") · Body parts:
-  summary "14 of 52 bones" + secondary `sm` "Choose…" → `Dialog` 420 wide with the bone tree (`TreeRow` +
-  `Checkbox`, a parent checks its children), "Check all" / "Uncheck all", `SearchInput`.
+  (Number and Whole number: "greater than", "less than", "equals", "is not"; Yes/no: "is yes", "is no"; a trigger
+  has no comparison and turns itself off when used), × on hover, ghost "+ Condition"; all must be true · Wait for
+  the end of the animation (`Switch`) + "at" `NumberField` % (`exit_time` 0–1 shown as 0–100 %) · Blend time (s,
+  `fade`) · v2: "Can be interrupted" (today any transition can cut in).
+- **Layer:** Name · Weight (`Slider` 0–1) · Body parts: summary "14 of 52 bones" + secondary `sm` "Choose…" →
+  `Dialog` 420 wide with the bone tree (`TreeRow` + `Checkbox`; checking a bone takes everything below it, as in
+  the format), "Check all" / "Uncheck all", `SearchInput`. The first layer has no Weight and no Body parts.
+  v2: Mixing "Replace" / "Add" (only Replace exists today, so no control is shown).
 
 ### 2.4 Blend tree (inside)
 The canvas gives way to the blend editor (same tab, breadcrumb "Base layer › locomotion").
 
 ```
- Parameter [speed ▾]      Type [1D ▾]
+ X [speed ▾]      Y [none ▾]          (Y set = 2D)
  MOTIONS
  [walk ▾]   at [1.0]   speed [1.0×]   ×
  [run  ▾]   at [4.0]   speed [1.0×]   ×
@@ -331,17 +340,18 @@ The canvas gives way to the blend editor (same tab, breadcrumb "Base layer › l
 
 | Part | Size and token |
 |---|---|
-| Motion row | 28: clip `AssetPicker` 160, "at" `NumberField` 56 (1D) or "X" and "Y" (2D), speed `NumberField` 56, × on hover |
+| Motion row | 28: clip `AssetPicker` 160, "at" `NumberField` 56 (1D) or "X" and "Y" (2D), speed `NumberField` 56, × on hover. All motions play in step (feet land together) |
 | 1D track | full width × 48, line 1 px `BORDER_DEFAULT`; each motion a 10 diamond `BG_CONTROL` border 1 `TEXT_SECONDARY` with the name 11 `TEXT_MUTED` above; values 11 mono below |
 | 2D plot | square, side = min(panel height − 80, 320), background `BG_INPUT`, axes 1 px `BORDER_DEFAULT` with the two parameter names 11 `TEXT_MUTED`; each motion an 8 dot + name |
-| Needle (stopped) | 2 px `TEXT_PRIMARY` (1D) or 10 ring (2D), draggable: sets the parameter for the preview pose in the Scene, if Heitor supports it (else hidden when stopped) |
+| Needle (stopped) | hidden for now (pose preview with the game stopped is v2) |
 | Needle (playing) | `SUCCESS`, follows the live parameter, not draggable |
 | Drag a diamond or dot | changes its "at" / X, Y (snaps to 0.1; ⌘ free) |
 
 ### 2.5 Blend shapes ("Shapes" in the Inspector)
 In the model component, when the `.glb` has morph targets: section "SHAPES" with one `Slider` 0–100 % per shape
 (name from the file), `SearchInput` from 9 on, ghost "Reset all". While an animation drives a shape, its slider is
-disabled with the tooltip "Controlled by the animation".
+disabled with the tooltip "Controlled by the animation" (list from `glb::animated_blend_shapes`; names from
+`glb::blend_shapes`). Stored 0–1 in `model.blend_shapes`, shown 0–100 %.
 
 ### 2.6 New texts (proposal for Lara)
 | Key | PT | EN |
@@ -362,21 +372,24 @@ disabled with the tooltip "Controlled by the animation".
 | `animador.usar_inicial` | Usar como estado inicial | Use as starting state |
 | `animador.entrada` | Entrada | Entry |
 | `animador.qualquer` | Qualquer estado | Any state |
-| `animador.saida` | Saída | Exit |
 | `animador.criar_transicao` | Criar transição | Create transition |
-| `animador.sem_animacao` | Sem animação. Escolha uma no Inspector. | No animation. Pick one in the Inspector. |
+| `animador.estado_vazio` | Vazio: não toca nada. | Empty: plays nothing. |
+| `animador.sem_movimento` | Sem movimento. Adicione um no Inspector. | No motion. Add one in the Inspector. |
+| `animador.uma_vez` | Toca uma vez e para na última pose | Plays once and stops on the last pose |
+| `animador.evento.dica` | Chama a função com esse nome no script do objeto, ou on_animation_event(nome). | Calls the function with this name in the object's script, or on_animation_event(name). |
+| `animador.qualquer.grupo` | De qualquer estado | From any state |
+| `animador.cmp.diferente` | diferente de | is not |
 | `animador.sem_condicao` | Sem condição: isto acontece na hora. | No condition: this happens right away. |
 | `animador.vazio` | Arraste uma animação dos Arquivos para cá, ou clique com o botão direito para criar um estado. | Drag an animation from Files here, or right click to create a state. |
 | `animador.enquadrar` | Enquadrar tudo (F) | Frame all (F) |
 | `animador.expandir` | Expandir (⇧Espaço) | Expand (⇧Space) |
-| `animador.observando` | Observando: {objeto} | Watching: {objeto} |
 | `campo.animacao` | Animação | Animation |
 | `campo.velocidade` | Velocidade | Speed |
 | `campo.velocidade_param` | Velocidade por parâmetro | Speed from parameter |
 | `campo.repetir` | Repetir | Loop |
 | `animador.eventos` | Eventos | Events |
 | `animador.evento.add` | Evento | Event |
-| `animador.evento.funcao` | função | function |
+| `animador.evento.nome` | nome | name |
 | `animador.saidas` | Transições de saída | Transitions out |
 | `animador.condicoes` | Condições | Conditions |
 | `animador.condicao.add` | Condição | Condition |
@@ -389,9 +402,6 @@ disabled with the tooltip "Controlled by the animation".
 | `animador.em` | em | at |
 | `animador.tempo_mistura` | Tempo de mistura | Blend time |
 | `campo.peso` | Peso | Weight |
-| `animador.modo` | Mistura | Mixing |
-| `animador.modo.substituir` | Substituir | Replace |
-| `animador.modo.somar` | Somar | Add |
 | `animador.partes` | Partes do corpo | Body parts |
 | `animador.partes.resumo` | {n} de {total} ossos | {n} of {total} bones |
 | `animador.marcar_tudo` | Marcar tudo | Check all |
@@ -758,7 +768,8 @@ Bottom panel tab `PAUSE` "Pause". Opens by itself when the game pauses at a poin
 For each screen, window-free photos (`FORJA_FOTOS`) before the final commit, and I review them:
 - U1: Hierarchy with a copy, a nested copy, an added object and a missing file; Inspector of a copy with changes;
   template mode.
-- U2: graph with 4 states, a selected transition, the warning wire and the empty file; a 1D and a 2D blend tree;
+- U2: graph with 4 states, a selected transition, the warning wire, an empty state and a new
+  animator; a 1D and a 2D blend tree;
   a live state (photo during `run`).
 - U6: graph with 6 blocks, an unused node, an error, a wire being dragged (compatible pins), the empty graph and the
   "Add block" popover.
