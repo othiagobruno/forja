@@ -264,8 +264,12 @@ fn flow(world: &mut World) {
                 files.extend(models.into_iter().map(|p| (p.to_string(), server.load::<bevy::gltf::Gltf>(p.to_string()).untyped())));
                 files.extend(images.into_iter().map(|p| (p.to_string(), server.load::<Image>(p.to_string()).untyped())));
                 // Luz assada (peca 30): no pacote, o mapa vem junto com os arquivos; do disco, e lido na hora.
-                let lm = core::lightmap::map_path(&name);
-                if !world.contains_resource::<DiskRoot>() && folder_exists(&server, &format!("{}/{name}", core::lightmap::DIR)) { files.push((lm, server.load::<lightmap::MapAsset>(core::lightmap::map_path(&name)).untyped())); }
+                // Projeto antigo: `luz/<cena>/mapa.lightmap.json`, procurado so quando a pasta nova nao existe.
+                if !world.contains_resource::<DiskRoot>() {
+                    let lm = if folder_exists(&server, &format!("{}/{name}", core::lightmap::DIR)) { Some(core::lightmap::map_path(&name)) }
+                        else if folder_exists(&server, &format!("{}/{name}", core::lightmap::OLD_DIR)) { Some(core::lightmap::old_map_path(&name)) } else { None };
+                    if let Some(lm) = lm { files.push((lm.clone(), server.load::<lightmap::MapAsset>(lm).untyped())); }
+                }
                 let grounds: Vec<core::Terrain> = s.0.objects.iter().filter_map(|o| o.components.terrain.clone()).collect();
                 files.extend(terrain::preload(world, &grounds));
                 world.resource_mut::<Current>().name = name;
@@ -288,9 +292,12 @@ fn flow(world: &mut World) {
                     let (a, b) = (thrift::files(&first), thrift::files(&held));
                     a.0.iter().chain(&a.1).filter(|p| !b.0.contains(*p) && !b.1.contains(*p)).map(|p| p.to_string()).collect()
                 };
-                let packed = files.iter().find(|(p, _)| p.ends_with(".lightmap.json")).and_then(|(_, h)| world.resource::<Assets<lightmap::MapAsset>>().get(h.id().typed::<lightmap::MapAsset>()).map(|m| m.0.clone()));
+                let packed = files.iter().find(|(p, _)| p.ends_with(".lightmap.json")).and_then(|(p, h)| {
+                    let m = world.resource::<Assets<lightmap::MapAsset>>().get(h.id().typed::<lightmap::MapAsset>())?;
+                    Some((m.0.clone(), p.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_string())))
+                });
                 let name = world.resource::<Current>().name.clone();
-                lightmap::prepare(world, &name, packed.as_ref());
+                lightmap::prepare(world, &name, packed);
                 // Segura os arquivos na memoria: os moldes podem precisar deles mais tarde.
                 world.resource_mut::<Current>().files = files;
                 spawn::scene(world, def);

@@ -1,5 +1,5 @@
 """Gera a cena de teste da luz assada (peca 30): um bairro de blocos fixos num chao fixo, sol assado com sombra.
-A mesma cena roda com luz em tempo real (sem a pasta luz/) e com a luz assada (depois de assar).
+A mesma cena roda com luz em tempo real (sem a pasta lightmaps/) e com a luz assada (depois de assar).
 Uso, nesta pasta: python3 generate.py"""
 import json, random
 random.seed(11)
