@@ -565,7 +565,7 @@ Fallbacks:
     that changes is replaced whole: the old images are deleted, then each new one is reserved
     (`POST /v1/appScreenshots`), sent to its `uploadOperations` and closed with `uploaded: true` and the MD5;
   - the forms come from `store/forms/*.json` (a form marked `done_on_site` is left alone). The demo account
-    password is read from the credential named in `review.json` (`forja store login password <name>`, stdin
+    password is read from the credential named in `review.json` (`forja store login password --name <name>`, stdin
     only); it reaches Apple and never shows in the plan or the result;
   - the review goes through `reviewSubmissions`: choose the build, create the submission, add the version,
     then `submitted: true`.
@@ -577,6 +577,18 @@ Fallbacks:
   - the build is still processing: run push again in a few minutes.
 - To confirm on the first real call (it waits for the user): `assetType` `ASSET` and `uti` `com.apple.ipa`.
   Apple's page lists them as plain strings, without the values.
-- Not yet:
-  - the `.ipa` itself: it needs the iOS device Rust target (an install waiting for the user) and a distribution
-    certificate, to be created through the API (`certificates`, `profiles`) as a plan action the user approves.
+- Signing (`store/signing.rs`): when App Store Connect has no build and no `.ipa` was given, the plan also reads
+  the saved certificate (`GET /v1/certificates?filter[serialNumber]=`, still valid), the bundle id and the saved
+  profile (`ACTIVE`, same certificate). Missing ones become `signing:certificate` and `signing:profile` (area
+  `build`), done first in push:
+  - the certificate: `/usr/bin/openssl` makes an RSA 2048 key and a CSR in a 700 temporary folder; `POST
+    /v1/certificates` (`DISTRIBUTION`); key and certificate go to the macOS Keychain with `security import`
+    (`-T /usr/bin/codesign`), saved as `<credential>-distribution` (serial, expiry and id are kept; with
+    `FORJA_CREDENTIALS=file`, the key is a mode 600 secret file);
+  - the profile: `POST /v1/profiles` (`IOS_APP_STORE`, the bundle id and the certificate), saved to
+    `~/.forja/credentials/profiles/<bundle id>.mobileprovision`;
+  - a certificate the user already has: `forja store login apple-cert --p12 <file>`, its password on stdin and
+    to `openssl -passin stdin`;
+  - if the key cannot read certificates (403), the plan goes on without the `signing:` actions.
+- Not yet: the `.ipa` itself. It needs the iOS device Rust target (an install waiting for the user); then the
+  build signs with the Keychain identity and the profile above.

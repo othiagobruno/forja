@@ -11,7 +11,7 @@
 //!   primeira chamada de verdade (que espera o usuario).
 //!
 //! O endereco da API vem do Vault (FORJA_ASC_API; servidor falso nos testes). Nenhum segredo aparece no resultado.
-use super::{cred::{self, Vault}, http};
+use super::{cred::{self, Vault}, http, signing};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, io::{Read, Seek, SeekFrom}, path::{Path, PathBuf}, time::Duration};
 
@@ -120,10 +120,10 @@ pub fn want_from_project(root: &Path, testflight: Vec<String>, submit: bool) -> 
     Ok(Want { bundle_id: p.bundle_id, version: p.version, build: code.to_string(), ipa: ipa.is_file().then_some(ipa), testflight, submit, ..Default::default() })
 }
 
-struct Api { base: String, token: String }
+pub(super) struct Api { base: String, token: String }
 impl Api {
-    fn new(v: &Vault, credential: &str) -> Result<Api, String> { Ok(Api { base: v.apple_api.trim_end_matches('/').into(), token: cred::apple_token(v, credential)? }) }
-    fn call(&self, method: &str, path: &str, body: Option<&Value>, what: &str) -> Result<Value, String> {
+    pub(super) fn new(v: &Vault, credential: &str) -> Result<Api, String> { Ok(Api { base: v.apple_api.trim_end_matches('/').into(), token: cred::apple_token(v, credential)? }) }
+    pub(super) fn call(&self, method: &str, path: &str, body: Option<&Value>, what: &str) -> Result<Value, String> {
         let url = format!("{}{path}", self.base);
         let auth = format!("Bearer {}", self.token);
         let a = http::agent();
@@ -143,10 +143,10 @@ impl Api {
             _ => format!("could not {what}: App Store Connect answered {status}: {d}"),
         })
     }
-    fn get(&self, path: &str, what: &str) -> Result<Value, String> { self.call("GET", path, None, what) }
+    pub(super) fn get(&self, path: &str, what: &str) -> Result<Value, String> { self.call("GET", path, None, what) }
 }
-fn enc(s: &str) -> String { s.chars().map(|c| if c.is_ascii_alphanumeric() || "-._~".contains(c) { c.to_string() } else { format!("%{:02X}", c as u32) }).collect() }
-fn rel(kind: &str, id: &str) -> Value { json!({"data": {"type": kind, "id": id}}) }
+pub(super) fn enc(s: &str) -> String { s.chars().map(|c| if c.is_ascii_alphanumeric() || "-._~".contains(c) { c.to_string() } else { format!("%{:02X}", c as u32) }).collect() }
+pub(super) fn rel(kind: &str, id: &str) -> Value { json!({"data": {"type": kind, "id": id}}) }
 
 /// Conjunto de capturas na Apple: id e [(id da captura, MD5)].
 type ShotSet = (String, Vec<(String, String)>);
@@ -170,6 +170,8 @@ struct Now {
     review: Option<(String, Value)>,
     /// usesNonExemptEncryption do build
     build_encryption: Value,
+    /// Certificado e perfil para assinar o .ipa (lido so quando ainda falta o build)
+    signing: Option<signing::State>,
 }
 
 fn read_now(a: &Api, w: &Want) -> Result<Now, String> {
@@ -248,7 +250,7 @@ fn demo_password(v: &Vault, w: &Want) -> Result<Option<String>, String> {
     match &w.review {
         Some(r) if r.demo_required => {
             if r.demo_password_credential.is_empty() {
-                return Err("review.json says the reviewer needs an account, but demo_account_password_credential is empty. Save the password with forja store login password <name> and put that name there".into());
+                return Err("review.json says the reviewer needs an account, but demo_account_password_credential is empty. Save the password with forja store login password --name <name> and put that name there".into());
             }
             cred::password(v, &r.demo_password_credential).map(Some)
         }
@@ -257,7 +259,7 @@ fn demo_password(v: &Vault, w: &Want) -> Result<Option<String>, String> {
 }
 
 fn diff(w: &Want, n: &Now, demo_pw: Option<&str>) -> Result<Vec<Value>, String> {
-    let mut out = Vec::new();
+    let mut out = n.signing.as_ref().map(|s| signing::actions(s, &w.bundle_id)).unwrap_or_default();
     if n.build.is_none() {
         match &w.ipa {
             Some(ipa) => {
@@ -326,11 +328,19 @@ fn diff(w: &Want, n: &Now, demo_pw: Option<&str>) -> Result<Vec<Value>, String> 
     Ok(out)
 }
 
+/// Sem build na Apple e sem .ipa, le tambem o que falta para assinar o .ipa. Se a chave nao pode ler certificados
+/// (403), o resto do plano segue sem as acoes de assinatura.
+fn read_signing(a: &Api, v: &Vault, credential: &str, w: &Want, n: &mut Now) {
+    if n.build.is_none() && w.ipa.is_none() { n.signing = signing::read(a, v, credential, &w.bundle_id).ok(); }
+}
+
 /// Diferenca exata entre o projeto e o App Store Connect, so lendo.
 pub fn plan(v: &Vault, credential: &str, w: &Want) -> Result<Value, String> {
     let a = Api::new(v, credential)?;
     let pw = demo_password(v, w)?;
-    let actions = diff(w, &read_now(&a, w)?, pw.as_deref())?;
+    let mut n = read_now(&a, w)?;
+    read_signing(&a, v, credential, w, &mut n);
+    let actions = diff(w, &n, pw.as_deref())?;
     Ok(json!({"ok": true, "store": "apple", "bundle_id": w.bundle_id, "actions": actions,
         "next": if actions.is_empty() { "App Store Connect already matches the project." } else { "Nothing was sent. Ask the person to approve each action, then push only the approved ids." }}))
 }
@@ -372,6 +382,7 @@ pub fn push(v: &Vault, credential: &str, w: &Want, approved: &[String]) -> Resul
     if approved.is_empty() { return Ok(json!({"ok": true, "store": "apple", "results": [], "next": "Nothing approved, nothing sent."})); }
     let a = Api::new(v, credential)?;
     let mut n = read_now(&a, w)?;
+    read_signing(&a, v, credential, w, &mut n);
     let demo_pw = demo_password(v, w)?;
     let actions = diff(w, &n, demo_pw.as_deref())?;
     let by_id: BTreeMap<String, Value> = actions.iter().map(|x| (x["id"].as_str().unwrap_or("").to_string(), x.clone())).collect();
@@ -380,7 +391,7 @@ pub fn push(v: &Vault, credential: &str, w: &Want, approved: &[String]) -> Resul
         return Ok(json!({"ok": false, "store": "apple", "code": "store_changed", "stale": stale,
             "error": "App Store Connect changed after the plan (or the action was already done). Nothing was sent.", "fix": "Run plan again and ask for approval again."}));
     }
-    let order = |id: &str| ["build:", "version:", "texts:", "screenshots:", "forms:", "testflight:", "review:"].iter().position(|p| id.starts_with(p)).unwrap_or(9);
+    let order = |id: &str| ["signing:certificate", "signing:profile", "build:", "version:", "texts:", "screenshots:", "forms:", "testflight:", "review:"].iter().position(|p| id.starts_with(p)).unwrap_or(9);
     let mut todo: Vec<&String> = approved.iter().collect();
     todo.sort_by_key(|id| order(id));
     let mut results = Vec::new();
@@ -388,7 +399,11 @@ pub fn push(v: &Vault, credential: &str, w: &Want, approved: &[String]) -> Resul
     for id in todo {
         if failed { results.push(json!({"id": id, "ok": false, "error": "not sent: an earlier step failed"})); continue; }
         let r = (|| -> Result<(), String> {
-            if id == "build:upload_ipa" {
+            if id == "signing:certificate" {
+                signing::create_certificate(&a, v, credential, n.signing.get_or_insert_default())
+            } else if id == "signing:profile" {
+                signing::create_profile(&a, v, &w.bundle_id, n.signing.get_or_insert_default())
+            } else if id == "build:upload_ipa" {
                 upload_ipa(&a, &n.app, w, w.ipa.as_deref().ok_or("no .ipa")?)
             } else if id.starts_with("version:create:") {
                 let r = a.call("POST", "/v1/appStoreVersions", Some(&json!({"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": w.version},
@@ -496,7 +511,8 @@ mod tests {
     #[derive(Default)]
     struct Asc { builds: Vec<(String, String)>, versions: Vec<(String, String, String)>, vlocs: BTreeMap<String, Value>, ilocs: BTreeMap<String, Value>, group_builds: Vec<String>, uploaded: Vec<u8>, committed: Option<Value>, submitted: bool, n: u32,
         /// conjunto -> (idioma da versao, tela); capturas: (id, conjunto, MD5)
-        sets: BTreeMap<String, (String, String)>, shots: Vec<(String, String, String)>, age: Value, review: Option<Value>, encryption: Value, deleted: u32 }
+        sets: BTreeMap<String, (String, String)>, shots: Vec<(String, String, String)>, age: Value, review: Option<Value>, encryption: Value, deleted: u32,
+        certs: Vec<Value>, csr: String, profile_body: Option<Value> }
     fn fake_asc(s: Arc<Mutex<Asc>>) -> String {
         let me: Arc<Mutex<String>> = Default::default();
         let base = fake::serve({ let me = me.clone(); move |r| {
@@ -540,6 +556,22 @@ mod tests {
                     (200, "{}".into())
                 }
                 ("DELETE", p) if p.starts_with("/v1/appScreenshots/") => { let sid = p.rsplit('/').next().unwrap().to_string(); st.shots.retain(|s| s.0 != sid); st.deleted += 1; (204, String::new()) }
+                ("GET", "/v1/certificates") => list(st.certs.iter().filter(|c| q.contains(&format!("filter[serialNumber]={}", c["attributes"]["serialNumber"].as_str().unwrap()))).cloned().collect()),
+                ("POST", "/v1/certificates") => {
+                    use base64::Engine;
+                    st.csr = body["data"]["attributes"]["csrContent"].as_str().unwrap_or("").to_string();
+                    let c = json!({"id": "cert1", "attributes": {"serialNumber": "5A1B", "expirationDate": "2099-01-01T00:00:00.000+00:00",
+                        "certificateContent": base64::engine::general_purpose::STANDARD.encode(b"fake-der")}});
+                    st.certs.push(c.clone());
+                    (201, json!({"data": c}).to_string())
+                }
+                ("GET", "/v1/bundleIds") => list(vec![json!({"id": "bid0", "attributes": {"identifier": "com.test.game.extra"}}), json!({"id": "bid1", "attributes": {"identifier": "com.test.game"}})]),
+                ("POST", "/v1/profiles") => {
+                    use base64::Engine;
+                    st.profile_body = Some(body.clone());
+                    (201, json!({"data": {"id": "prof1", "attributes": {"profileState": "ACTIVE", "profileContent": base64::engine::general_purpose::STANDARD.encode(b"profile-bytes")}}}).to_string())
+                }
+                ("GET", "/v1/profiles/prof1") => (200, json!({"data": {"id": "prof1", "attributes": {"profileState": "ACTIVE"}}}).to_string()),
                 ("GET", "/v1/appInfos/info1/ageRatingDeclaration") => (200, json!({"data": {"id": "age1", "attributes": st.age}}).to_string()),
                 ("PATCH", "/v1/ageRatingDeclarations/age1") => { for (k, v) in body["data"]["attributes"].as_object().unwrap() { st.age[k] = v.clone(); } (200, "{}".into()) }
                 ("GET", p) if p.ends_with("/appStoreReviewDetail") => (200, json!({"data": st.review}).to_string()),
@@ -710,6 +742,55 @@ mod tests {
         // Sem o nome da credencial, o plano explica o que falta.
         let w2 = Want { review: Some(Review { demo_required: true, ..Default::default() }), ..w };
         assert!(plan(&v, "apple", &w2).unwrap_err().contains("forja store login password"));
+        let _ = (fs::remove_dir_all(&v.dir), fs::remove_dir_all(&d));
+    }
+
+    /// Sem build: o plano pede certificado e perfil. O push cria a chave aqui, manda so o CSR, guarda a chave (arquivo
+    /// 600 no teste; Keychain no uso normal) e o perfil. Depois, nada mais falta.
+    #[test]
+    fn signing_certificate_and_profile() {
+        if cred::run(cred::openssl().arg("version"), None, "run openssl").is_err() { eprintln!("sem openssl: assinatura nao conferida"); return; }
+        let (v, s, d) = setup("ascsign");
+        let w = Want { bundle_id: "com.test.game".into(), version: "1.0.3".into(), build: "1002003".into(), submit: true, optional: true, ..Default::default() };
+        let p = plan(&v, "apple", &w).unwrap();
+        let ids: Vec<&str> = p["actions"].as_array().unwrap().iter().map(|a| a["id"].as_str().unwrap()).collect();
+        assert_eq!(ids, ["signing:certificate", "signing:profile"], "{p}");
+        let r = push(&v, "apple", &w, &["signing:profile", "signing:certificate"].map(String::from)).unwrap();
+        assert_eq!(r["ok"], true, "{r}");
+        {
+            let st = s.lock().unwrap();
+            assert!(st.csr.contains("BEGIN CERTIFICATE REQUEST") && !st.csr.contains("PRIVATE KEY"), "a Apple recebe so o pedido");
+            let pb = &st.profile_body.as_ref().unwrap()["data"];
+            assert_eq!((pb["attributes"]["profileType"].as_str(), pb["relationships"]["bundleId"]["data"]["id"].as_str(), pb["relationships"]["certificates"]["data"][0]["id"].as_str()),
+                (Some("IOS_APP_STORE"), Some("bid1"), Some("cert1")));
+        }
+        let key = v.dir.join("apple-distribution.secret");
+        assert!(fs::read_to_string(&key).unwrap().contains("PRIVATE KEY"));
+        #[cfg(unix)]
+        { use std::os::unix::fs::PermissionsExt; assert_eq!(fs::metadata(&key).unwrap().permissions().mode() & 0o777, 0o600); }
+        let m = cred::identity(&v, "apple-distribution").unwrap();
+        assert_eq!((m["serial"].as_str(), m["certificate_id"].as_str()), (Some("5A1B"), Some("cert1")));
+        assert_eq!(fs::read(signing::profile_file(&v, "com.test.game").unwrap()).unwrap(), b"profile-bytes");
+        assert_eq!(plan(&v, "apple", &w).unwrap()["actions"], json!([]), "nada mais falta");
+        let out = format!("{p}{r}{}", cred::list(&v));
+        assert!(!out.contains("PRIVATE KEY") && !out.contains("ZmFrZS1kZXI"), "nem chave nem certificado no resultado: {out}");
+        let _ = (fs::remove_dir_all(&v.dir), fs::remove_dir_all(&d));
+    }
+
+    /// Certificado que a pessoa ja tem: o .p12 abre com a senha pelo stdin e vira a identidade "<nome>-distribution".
+    #[test]
+    fn p12_import_keeps_the_password_out() {
+        if cred::run(cred::openssl().arg("version"), None, "run openssl").is_err() { eprintln!("sem openssl: .p12 nao conferido"); return; }
+        let (v, _, d) = setup("ascp12");
+        let (k, c, p12) = (d.join("k.pem"), d.join("c.pem"), d.join("dist.p12"));
+        cred::run(cred::openssl().args(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=Test Dist", "-days", "2", "-keyout"]).arg(&k).arg("-out").arg(&c), None, "make a test certificate").unwrap();
+        cred::run(cred::openssl().args(["pkcs12", "-export", "-passout", "pass:p12-Pass", "-inkey"]).arg(&k).arg("-in").arg(&c).arg("-out").arg(&p12), None, "make a test .p12").unwrap();
+        let serial = String::from_utf8(cred::run(cred::openssl().args(["x509", "-noout", "-serial", "-in"]).arg(&c), None, "read serial").unwrap()).unwrap();
+        assert!(cred::login_apple_cert(&v, "apple", &p12, "wrong").unwrap_err().contains("check the password"));
+        let r = cred::login_apple_cert(&v, "apple", &p12, "p12-Pass").unwrap();
+        assert_eq!(r["name"], "apple-distribution");
+        assert_eq!(cred::identity(&v, "apple-distribution").unwrap()["serial"].as_str().unwrap(), serial.trim().trim_start_matches("serial="));
+        assert!(!r.to_string().contains("p12-Pass") && !r.to_string().contains("PRIVATE KEY"));
         let _ = (fs::remove_dir_all(&v.dir), fs::remove_dir_all(&d));
     }
 
