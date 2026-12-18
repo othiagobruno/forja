@@ -81,15 +81,15 @@ fn tweens_e_linha_do_tempo_no_run() {
 
 /// Erros explicados: campo, curva, opcao, valor e luz que nao existe.
 #[test]
-fn erros_em_portugues() {
+fn erros_claros() {
     for (nome, code, text) in [
-        ("campo", r#"tween(this.id, "brilho", 1, 1)"#, "campo 'brilho' nao existe; use position, rotation"),
-        ("curva", r#"tween(this.id, "alpha", 0, 1, #{curve: "lenta"})"#, "curva 'lenta' nao existe; use linear, smooth"),
-        ("opcao", r#"tween(this.id, "alpha", 0, 1, #{vezes: 2})"#, "opcao 'vezes' nao existe"),
-        ("valor", r#"tween(this.id, "position", 3, 1)"#, "'position' espera [x, y, z]"),
-        ("passo", r#"sequence(this.id, [#{field: "alpha", secs: 1}])"#, "falta 'to' no passo"),
-        ("luz", r#"intensity(this.id)"#, "nao tem light"),
-        ("linha", r#"play_timeline(this.id)"#, "nao tem timeline"),
+        ("campo", r#"tween(this.id, "brilho", 1, 1)"#, "field 'brilho' doesn't exist; use position, rotation"),
+        ("curva", r#"tween(this.id, "alpha", 0, 1, #{curve: "lenta"})"#, "curve 'lenta' doesn't exist; use linear, smooth"),
+        ("opcao", r#"tween(this.id, "alpha", 0, 1, #{vezes: 2})"#, "option 'vezes' doesn't exist"),
+        ("valor", r#"tween(this.id, "position", 3, 1)"#, "'position' expects [x, y, z]"),
+        ("passo", r#"sequence(this.id, [#{field: "alpha", secs: 1}])"#, "the step is missing 'to'"),
+        ("luz", r#"intensity(this.id)"#, "has no light"),
+        ("linha", r#"play_timeline(this.id)"#, "has no timeline"),
     ] {
         let r = run(nome, 3, json!([script("a", "scripts/a.rhai", json!({}))]), &[("scripts/a.rhai", &format!("fn on_start() {{ {code}; }}"))], &[]);
         let e = r["errors"].to_string();

@@ -41,10 +41,10 @@ impl Anim {
     pub fn flip(&mut self, x: bool, y: bool) { if let Src::Sheet { flip, .. } = &mut self.src { *flip = (x, y); } }
     /// Troca o conjunto ativo. A animacao que esta tocando passa para a versao do conjunto novo, com mistura.
     pub fn set_set(&mut self, name: &str) -> Result<(), String> {
-        let Src::Model { sets, set, .. } = &mut self.src else { return Err("conjuntos de animacao so valem em model".into()) };
+        let Src::Model { sets, set, .. } = &mut self.src else { return Err("animation sets only work on a model".into()) };
         if !name.is_empty() && !sets.iter().any(|s| s.0 == name) {
             let all: Vec<&str> = sets.iter().map(|s| s.0.as_str()).collect();
-            return Err(format!("o conjunto de animacao \"{name}\" nao existe. {}", if all.is_empty() { "Ponha os arquivos em animation_sets.".into() } else { format!("Use: {}.", all.join(", ")) }));
+            return Err(format!("animation set \"{name}\" doesn\'t exist. {}", if all.is_empty() { "Put the files in animation_sets.".into() } else { format!("Use: {}.", all.join(", ")) }));
         }
         if set == name { return Ok(()); }
         *set = name.into();
@@ -89,8 +89,8 @@ pub fn keep(world: &mut World, models: &std::collections::HashSet<&str>) {
 }
 
 fn unknown(sc: &script::Scripts, id: &str, name: &str, file: &str, all: Vec<String>) {
-    let has = if all.is_empty() { "O arquivo não tem animações.".into() } else { format!("Use: {}.", all.join(", ")) };
-    sc.shared.lock().unwrap().error(format!("{id}: a animação \"{name}\" não existe em {file}. {has}"));
+    let has = if all.is_empty() { "The file has no animations.".into() } else { format!("Use: {}.", all.join(", ")) };
+    sc.shared.lock().unwrap().error(format!("{id}: animation \"{name}\" doesn\'t exist in {file}. {has}"));
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)] // sistema do Bevy
@@ -190,7 +190,7 @@ fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim)>, tree: Quer
 }
 /// Troca o conjunto de animacoes do objeto. Fica tambem no objeto: set_model mantem o conjunto.
 pub fn set_animation_set(world: &mut World, e: Entity, name: &str) -> Result<(), String> {
-    let Some(mut a) = world.get_mut::<Anim>(e) else { return Err("o objeto nao tem model".into()) };
+    let Some(mut a) = world.get_mut::<Anim>(e) else { return Err("the object has no model".into()) };
     a.set_set(name)?;
     if let Some(mut o) = world.get_mut::<Obj>(e) && let Some(m) = &mut o.bypass_change_detection().def.components.model {
         m.animation_set = (!name.is_empty()).then(|| name.to_string());

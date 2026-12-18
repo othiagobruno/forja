@@ -132,7 +132,7 @@ impl Shared {
         ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
     }
     fn obj(&mut self, id: &str) -> R<&mut State> {
-        let o = self.objs.get_mut(id).ok_or_else(|| format!("objeto '{id}' nao existe"))?;
+        let o = self.objs.get_mut(id).ok_or_else(|| format!("object '{id}' doesn't exist"))?;
         if !std::mem::replace(&mut o.used, true) && let Some(e) = o.entity { self.used.push(e); }
         Ok(o)
     }
@@ -141,18 +141,18 @@ impl Shared {
         for t in &o.tags { if let Some(v) = self.tagged.get_mut(t) { v.remove(id); } }
         true
     }
-    fn net(&self, id: &str) -> R<Arc<paths::Net>> { self.nets.get(id).cloned().ok_or_else(|| format!("'{id}' nao e um objeto com path_graph").into()) }
+    fn net(&self, id: &str) -> R<Arc<paths::Net>> { self.nets.get(id).cloned().ok_or_else(|| format!("'{id}' is not an object with path_graph").into()) }
     /// Nome para uma copia nova deste molde, e o da proxima copia guardada.
     pub fn name(&mut self, t: &str) -> String { self.next += 1; format!("{t}#{}", self.next) }
     pub fn pooled(&mut self, t: &str) -> Option<String> { self.pool.get_mut(t)?.pop() }
     fn travel(&mut self, id: &str, net: &str, to: paths::To, speed: Option<f32>) -> R<()> {
         self.net(net)?;
         self.obj(id)?.going = Some(true);
-        if speed.is_some_and(|v| v.is_nan() || v <= 0.0) { return Err("a velocidade precisa ser maior que zero; para parar, use stop(id)".into()); }
+        if speed.is_some_and(|v| v.is_nan() || v <= 0.0) { return Err("speed must be above zero; to stop, use stop(id)".into()); }
         self.cmds.push(Cmd::Travel(id.into(), net.into(), to, speed));
         Ok(())
     }
-    fn map(&mut self, id: &str) -> R<&mut tilemap::Live> { self.obj(id)?; self.maps.get_mut(id).ok_or_else(|| format!("'{id}' nao tem tilemap").into()) }
+    fn map(&mut self, id: &str) -> R<&mut tilemap::Live> { self.obj(id)?; self.maps.get_mut(id).ok_or_else(|| format!("'{id}' has no tilemap").into()) }
     fn go(&mut self, id: &str, g: nav::Goal, speed: Option<f32>) -> R<()> {
         let o = self.obj(id)?;
         if !o.walks {
@@ -166,26 +166,26 @@ impl Shared {
     /// Pedido de movimento para qualquer objeto: o motor escolhe dirigir, andar ou voar.
     fn ride(&mut self, id: &str, g: life::Goal, speed: Option<f32>) -> R<()> {
         self.obj(id)?.going = Some(true);
-        if speed.is_some_and(|v| v.is_nan() || v <= 0.0) { return Err("a velocidade precisa ser maior que zero; para parar, use stop(id)".into()); }
+        if speed.is_some_and(|v| v.is_nan() || v <= 0.0) { return Err("speed must be above zero; to stop, use stop(id)".into()); }
         self.cmds.push(Cmd::Live(id.into(), g, speed));
         Ok(())
     }
     fn tween(&mut self, id: &str, p: Play) -> R<()> { self.obj(id)?; self.cmds.push(Cmd::Tween(id.into(), Box::new(p))); Ok(()) }
     fn animate(&mut self, id: &str, name: &str, fade: f32, once: bool) -> R<()> {
         let o = self.obj(id)?;
-        if o.anim.is_none() { return Err(format!("'{id}' nao tem model nem sprite para animar").into()); }
+        if o.anim.is_none() { return Err(format!("'{id}' has no model or sprite to animate").into()); }
         o.anim = Some(name.into());
         self.cmds.push(Cmd::Anim(id.into(), name.into(), fade, once));
         Ok(())
     }
     /// Lista de chamadas do script atual, depois de conferir que a funcao existe nele.
     /// Objeto cujo script esta rodando: ele recebe on_http e on_ws.
-    fn owner(&self) -> R<String> { self.current.as_ref().map(|c| c.0.clone()).ok_or_else(|| "a rede so funciona dentro de um script".into()) }
+    fn owner(&self) -> R<String> { self.current.as_ref().map(|c| c.0.clone()).ok_or_else(|| "the network only works inside a script".into()) }
     fn timers(&mut self, f: &str) -> R<&mut Vec<Timer>> {
-        let Some((id, ast)) = &self.current else { return Err("after e every so funcionam dentro de um script".into()) };
-        if !ast.has(f, 0) { return Err(format!("este script nao tem a funcao '{f}' sem parametros").into()); }
+        let Some((id, ast)) = &self.current else { return Err("after and every only work inside a script".into()) };
+        if !ast.has(f, 0) { return Err(format!("this script has no function '{f}' without parameters").into()); }
         let v = self.timers.entry(id.clone()).or_default();
-        if v.len() >= 100 { return Err("mais de 100 chamadas marcadas no mesmo objeto; after dentro de on_update marca uma nova a cada passo".into()); }
+        if v.len() >= 100 { return Err("more than 100 calls scheduled on the same object; after inside on_update schedules a new one every step".into()); }
         Ok(v)
     }
     /// Texto de tela: `@chave` vira o texto no idioma atual; o resto fica como esta.
@@ -194,7 +194,7 @@ impl Shared {
     }
     fn set_language(&mut self, code: &str) -> R<()> {
         if !self.langs.tables.contains_key(code) {
-            return Err(format!("o jogo nao tem o idioma '{code}'; tem: {}. Crie idiomas/{code}.json", self.langs.codes().join(", ")).into());
+            return Err(format!("the game has no language '{code}'; it has: {}. Create idiomas/{code}.json", self.langs.codes().join(", ")).into());
         }
         if self.lang != code { self.lang = code.into(); self.lang_gen += 1; }
         self.saves.insert(SAVED_LANG.into(), code.into());
@@ -208,11 +208,11 @@ impl Shared {
         self.obj(id)?;
         let at = match ray::with_world(|w| ent_of(w, id).map(|e| parts::rest(w, e, part).map(|p| joint::pose(w, e) * p))).flatten() {
             Some(Err(m)) => return Err(m.into()),
-            None => return Err(format!("'{id}' acabou de ser criado: use split_part no proximo passo").into()),
+            None => return Err(format!("'{id}' was just created: use split_part in the next step").into()),
             Some(Ok(t)) => t,
         };
         let name = format!("{id}/{part}");
-        if self.objs.contains_key(&name) { return Err(format!("a parte '{part}' de '{id}' ja e o objeto '{name}'").into()); }
+        if self.objs.contains_key(&name) { return Err(format!("part '{part}' of '{id}' is already the object '{name}'").into()); }
         let mut v: serde_json::Value = rhai::serde::from_dynamic(&comps.into()).map_err(|e| e.to_string())?;
         v["model_part"] = serde_json::json!({"of": id, "part": part});
         let components: core::Components = serde_json::from_value(v).map_err(|e| format!("split_part: {e}"))?;
@@ -236,7 +236,7 @@ impl Shared {
     }
     fn sound_of(&mut self, v: &Dynamic) -> R<Voice> {
         if let Ok(i) = v.as_int() { return Ok(Voice::Id(i)); }
-        let Ok(id) = v.clone().into_string() else { return Err(format!("esperava o numero que play_sound devolve ou o id de um objeto com audio, recebi {v}").into()) };
+        let Ok(id) = v.clone().into_string() else { return Err(format!("expected the number play_sound returns or the id of an object with audio, got {v}").into()) };
         self.obj(&id)?;
         Ok(Voice::Object(id))
     }
@@ -297,13 +297,13 @@ pub fn plugin(app: &mut App) {
 fn post_body(v: &Dynamic) -> R<(String, &'static str)> {
     if let Ok(t) = v.clone().into_string() { return Ok((t, "text/plain; charset=utf-8")); }
     if v.is_map() || v.is_array() { let j: serde_json::Value = rhai::serde::from_dynamic(v)?; return Ok((j.to_string(), "application/json")); }
-    Err(format!("o corpo do http_post precisa ser texto, mapa ou lista, recebi {}", v.type_name()).into())
+    Err(format!("the http_post body must be text, a map or a list, got {}", v.type_name()).into())
 }
 fn headers_of(m: Map) -> Vec<(String, String)> { m.into_iter().map(|(k, v)| (k.to_string(), v.to_string())).collect() }
 /// ws_send: texto, mapa ou lista (vira JSON) ou blob (dados binarios).
 fn ws_data(v: &Dynamic) -> R<net::Data> {
     if v.is_blob() { return Ok(net::Data::Bytes(v.clone().into_blob()?)); }
-    Ok(net::Data::Text(post_body(v).map_err(|_| format!("ws_send precisa de texto, mapa, lista ou blob, recebi {}", v.type_name()))?.0))
+    Ok(net::Data::Text(post_body(v).map_err(|_| format!("ws_send needs text, a map, a list or a blob, got {}", v.type_name()))?.0))
 }
 /// Resposta que e JSON (comeca com { ou [) chega como mapa ou lista; o resto, como texto.
 fn json_or_text(t: &str) -> Dynamic {
@@ -316,26 +316,26 @@ fn ws_dynamic(d: &net::Data) -> Dynamic {
 }
 
 fn num(v: &Dynamic) -> R<f32> {
-    v.as_float().or_else(|_| v.as_int().map(|i| i as f32)).map_err(|t| format!("esperava um numero, recebi {t}").into())
+    v.as_float().or_else(|_| v.as_int().map(|i| i as f32)).map_err(|t| format!("expected a number, got {t}").into())
 }
 fn v3(x: &Dynamic, y: &Dynamic, z: &Dynamic) -> R<Vec3> {
     let v = Vec3::new(num(x)?, num(y)?, num(z)?);
-    if v.is_finite() { Ok(v) } else { Err("numero invalido (infinito ou NaN)".into()) }
+    if v.is_finite() { Ok(v) } else { Err("invalid number (infinite or NaN)".into()) }
 }
 /// Ponto do mundo: [x, y, z] ou #{x, y, z}, como position() devolve.
 fn point(v: &Dynamic) -> R<Vec3> {
     if let Some(m) = v.read_lock::<Map>() && let (Some(x), Some(z)) = (m.get("x"), m.get("z")) { return v3(x, m.get("y").unwrap_or(&Dynamic::from(0.0f32)), z); }
     if let Some(a) = v.read_lock::<Array>() && a.len() == 3 { return v3(&a[0], &a[1], &a[2]); }
-    Err(format!("esperava um ponto [x, y, z] ou position(id), recebi {v}").into())
+    Err(format!("expected a point [x, y, z] or position(id), got {v}").into())
 }
 /// Ponto de uma rede de caminhos: o numero dele ou um lugar do mundo.
 fn node(n: &paths::Net, v: &Dynamic) -> R<usize> {
-    if let Ok(i) = v.as_int() { return usize::try_from(i).ok().filter(|i| *i < n.points.len()).ok_or_else(|| format!("a rede tem os pontos 0 a {}, recebi {i}", n.points.len().saturating_sub(1)).into()); }
+    if let Ok(i) = v.as_int() { return usize::try_from(i).ok().filter(|i| *i < n.points.len()).ok_or_else(|| format!("the network has points 0 to {}, got {i}", n.points.len().saturating_sub(1)).into()); }
     Ok(n.nearest(point(v)?))
 }
 fn points(a: &Array) -> R<Vec<Vec3>> {
-    if a.len() < 2 { return Err("o caminho precisa de pelo menos 2 pontos: [[0, 0, 0], [0, 0, -40]]".into()); }
-    if a.len() > 500 { return Err("caminho com mais de 500 pontos".into()); }
+    if a.len() < 2 { return Err("the path needs at least 2 points: [[0, 0, 0], [0, 0, -40]]".into()); }
+    if a.len() > 500 { return Err("path with more than 500 points".into()); }
     a.iter().map(point).collect()
 }
 /// Efeito de particulas pelo nome ou apelido: o arquivo particles/<nome>.particles.json do projeto ou a biblioteca.
@@ -344,7 +344,7 @@ fn preset(n: &str) -> R<String> {
         let mut all = core::particles::project_names();
         let lib: Vec<String> = core::particles::library_names().into_iter().map(String::from).filter(|l| !all.contains(l)).collect();
         all.extend(lib);
-        format!("efeito de particulas '{n}' nao existe em particles/ nem na biblioteca; use {}", all.join(", ")).into()
+        format!("particle effect '{n}' isn't in particles/ or in the library; use {}", all.join(", ")).into()
     })
 }
 fn map3(v: Vec3) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into()), ("z".into(), v.z.into())]) }
@@ -360,8 +360,8 @@ fn hit(h: Option<ray::Hit>) -> Map {
 }
 
 use tween::{Curve, Field, Play, Step, Val};
-fn curve(name: &str) -> R<Curve> { Curve::parse(name).ok_or_else(|| format!("curva '{name}' nao existe; use {}", Curve::names()).into()) }
-fn field_named(name: &str) -> R<Field> { Field::parse(name).ok_or_else(|| format!("campo '{name}' nao existe; use {}", Field::names()).into()) }
+fn curve(name: &str) -> R<Curve> { Curve::parse(name).ok_or_else(|| format!("curve '{name}' doesn't exist; use {}", Curve::names()).into()) }
+fn field_named(name: &str) -> R<Field> { Field::parse(name).ok_or_else(|| format!("field '{name}' doesn't exist; use {}", Field::names()).into()) }
 fn ent_of(w: &World, id: &str) -> Option<Entity> { w.resource::<Index>().0.get(id).copied() }
 /// Valor no tipo do campo: [x, y, z] ou #{x, y, z} (graus no giro; um numero so na escala), "#rrggbb" ou numero.
 fn value(f: Field, v: &Dynamic) -> R<Val> {
@@ -373,13 +373,13 @@ fn value(f: Field, v: &Dynamic) -> R<Val> {
         }
         if let Some(a) = v.read_lock::<Array>() && a.len() == 3 { return v3(&a[0], &a[1], &a[2]); }
         if f == Field::Scale && let Ok(n) = num(v) { return Ok(Vec3::splat(n)); }
-        Err(format!("'{}' espera [x, y, z], recebi {v}", f.name()).into())
+        Err(format!("'{}' expects [x, y, z], got {v}", f.name()).into())
     };
     Ok(match (f, f.kind()) {
         (Field::Rotation, _) => Val::Q(spawn::rotation(vec()?.into())),
         (Field::Scale, _) => Val::V(vec()?.max(Vec3::splat(0.001))),
         (_, Kind::Vector) => Val::V(vec()?),
-        (_, Kind::Color) => Val::C(v.clone().into_string().ok().and_then(|c| core::parse_color(&c)).ok_or_else(|| format!("cor invalida {v}, use \"#rrggbb\""))?.into()),
+        (_, Kind::Color) => Val::C(v.clone().into_string().ok().and_then(|c| core::parse_color(&c)).ok_or_else(|| format!("invalid color {v}, use \"#rrggbb\""))?.into()),
         (Field::Alpha, _) => Val::F(num(v)?.clamp(0.0, 1.0)),
         _ => Val::F(num(v)?.max(0.0)),
     })
@@ -394,9 +394,9 @@ impl Opts {
                 "curve" => o.curve = curve(&v.to_string())?,
                 "delay" => o.delay = num(v)?,
                 "repeat" => o.times = num(v)? as i32,
-                "yoyo" => o.yoyo = v.as_bool().map_err(|_| "yoyo e true ou false")?,
+                "yoyo" => o.yoyo = v.as_bool().map_err(|_| "yoyo is true or false")?,
                 "name" => o.name = Some(v.to_string()),
-                _ => return Err(format!("opcao '{k}' nao existe; use curve, delay, repeat, yoyo e name").into()),
+                _ => return Err(format!("option '{k}' doesn't exist; use curve, delay, repeat, yoyo and name").into()),
             }
         }
         Ok(o)
@@ -409,12 +409,12 @@ impl Opts {
 }
 /// Passos de sequence: #{field, to, secs, curve}, #{wait: segundos}, ou uma lista deles andando juntos.
 fn steps_of(steps: &Array, c: Curve) -> R<Vec<Vec<Step>>> {
-    if steps.len() > 200 { return Err("sequence aceita ate 200 passos".into()); }
+    if steps.len() > 200 { return Err("sequence takes up to 200 steps".into()); }
     let step = |x: &Dynamic| -> R<Step> {
-        let Some(m) = x.read_lock::<Map>() else { return Err(format!("cada passo e #{{field, to, secs}} ou #{{wait: segundos}}, recebi {x}").into()) };
+        let Some(m) = x.read_lock::<Map>() else { return Err(format!("each step is #{{field, to, secs}} or #{{wait: seconds}}, got {x}").into()) };
         if let Some(w) = m.get("wait") { return Ok(Step::Wait(num(w)?)); }
-        for k in m.keys() { if !["field", "to", "secs", "curve"].contains(&k.as_str()) { return Err(format!("'{k}' nao vale num passo; use field, to, secs e curve, ou wait").into()); } }
-        let need = |k: &str| m.get(k).ok_or_else(|| -> Box<EvalAltResult> { format!("falta '{k}' no passo; use #{{field, to, secs}}").into() });
+        for k in m.keys() { if !["field", "to", "secs", "curve"].contains(&k.as_str()) { return Err(format!("'{k}' doesn't work in a step; use field, to, secs and curve, or wait").into()); } }
+        let need = |k: &str| m.get(k).ok_or_else(|| -> Box<EvalAltResult> { format!("the step is missing '{k}'; use #{{field, to, secs}}").into() });
         let f = field_named(&need("field")?.to_string())?;
         let ease = match m.get("curve") { Some(n) => curve(&n.to_string())?, None => c };
         Ok(Step::Go(f, value(f, need("to")?)?, num(need("secs")?)?, ease))
@@ -431,14 +431,14 @@ fn sound_spec(path: &str, opts: &Map, music: bool) -> R<(sound::Spec, Place)> {
     let mut at = Place::Everywhere;
     if music { (s.channel, s.looped, s.fade) = ("music".into(), true, 1.0); }
     for (k, v) in opts {
-        let yes = |v: &Dynamic| v.as_bool().map_err(|_| format!("{k} e true ou false"));
+        let yes = |v: &Dynamic| v.as_bool().map_err(|_| format!("{k} is true or false"));
         match k.as_str() {
             "volume" => s.volume = num(v)?.clamp(0.0, 4.0), "pitch" => s.pitch = num(v)?.clamp(0.05, 8.0), "looped" => s.looped = yes(v)?, "bpm" => s.bpm = Some(num(v)?.max(0.0)),
             "secs" => s.fade = num(v)?.max(0.0), "start" => s.start = num(v)?.max(0.0), "channel" => s.channel = sound::channel_name(&v.to_string()), "muffle" => s.muffle = num(v)?.clamp(0.0, 1.0),
             "at" if !music => { at = match v.clone().into_string() { Ok(id) => Place::Object(id), Err(_) => Place::Point(point(v)?) }; if s.far == 0.0 { s.far = 40.0; } }
             "near" if !music => s.near = num(v)?.max(0.0), "far" if !music => s.far = num(v)?.max(0.0), "falloff" if !music => s.falloff = num(v)?.max(0.05), "far_muffle" if !music => s.far_muffle = num(v)?.clamp(0.0, 1.0),
-            _ if music => return Err(format!("opcao '{k}' nao existe; use secs, volume, pitch, looped, start, bpm, channel e muffle").into()),
-            _ => return Err(format!("opcao '{k}' nao existe; use volume, pitch, looped, channel, secs, start, bpm, muffle, at, near, far, falloff e far_muffle").into()),
+            _ if music => return Err(format!("option '{k}' doesn't exist; use secs, volume, pitch, looped, start, bpm, channel and muffle").into()),
+            _ => return Err(format!("option '{k}' doesn't exist; use volume, pitch, looped, channel, secs, start, bpm, muffle, at, near, far, falloff and far_muffle").into()),
         }
     }
     Ok((s, at))
@@ -476,19 +476,19 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("drive", |s, id: &str, throttle: Dynamic, steer: Dynamic, brake: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Drive(id.into(), v3(&throttle, &steer, &brake)?)); Ok(()) });
     // Acerto do carro com o jogo rodando. Confere na hora, para o erro sair na linha certa do script.
-    macro_rules! car { ($s:ident, $id:expr, $read:expr) => {{ $s.obj($id)?; ray::with_world(|w| ent_of(w, $id).and_then(|e| w.get::<vehicle::Vehicle>(e)).map($read)).flatten().ok_or_else(|| format!("'{}' nao e um carro: falta o vehicle com rodas", $id))? }}; }
+    macro_rules! car { ($s:ident, $id:expr, $read:expr) => {{ $s.obj($id)?; ray::with_world(|w| ent_of(w, $id).and_then(|e| w.get::<vehicle::Vehicle>(e)).map($read)).flatten().ok_or_else(|| format!("'{}' is not a car: it needs a vehicle with wheels", $id))? }}; }
     f!("set_wheel", |s, id: &str, which: &str, opts: Map| -> () {
         let ids = car!(s, id, |c| c.pick(which).into_iter().map(|i| (i, c.wheel_id(i).to_string())).collect::<Vec<_>>());
-        if ids.is_empty() { return Err(format!("'{id}' nao tem a roda '{which}'; use todas, frente, tras, esquerda, direita ou o id dela").into()); }
+        if ids.is_empty() { return Err(format!("'{id}' has no wheel '{which}'; use all, front, rear, left, right or the wheel id").into()); }
         let mut f = vehicle::Fit::default();
         for (k, v) in &opts {
             match k.as_str() {
                 "radius" => f.radius = Some(num(v)?), "width" => f.width = Some(num(v)?), "camber" => f.camber = Some(num(v)?),
                 "offset" => f.offset = Some(num(v)?), "pressure" => f.pressure = Some(num(v)?), "grip" => f.grip = Some(num(v)?), "brake" => f.brake = Some(num(v)?),
                 "suspension_hz" => f.hz = Some(num(v)?), "suspension_damping" => f.damping = Some(num(v)?), "suspension_travel" => f.travel = Some(num(v)?), "steer_angle" => f.turn = Some(num(v)?),
-                "drive" => f.drive = Some(v.as_bool().map_err(|_| "drive e true ou false")?), "steer" => f.steer = Some(v.as_bool().map_err(|_| "steer e true ou false")?),
+                "drive" => f.drive = Some(v.as_bool().map_err(|_| "drive is true or false")?), "steer" => f.steer = Some(v.as_bool().map_err(|_| "steer is true or false")?),
                 "model" => for (_, w) in &ids { s.cmds.push(Cmd::Model(w.clone(), v.to_string())); },
-                _ => return Err(format!("opcao '{k}' nao existe; use radius, width, camber, offset, pressure, grip, brake, suspension_hz, suspension_damping, suspension_travel, steer_angle, drive, steer e model").into()),
+                _ => return Err(format!("option '{k}' doesn't exist; use radius, width, camber, offset, pressure, grip, brake, suspension_hz, suspension_damping, suspension_travel, steer_angle, drive, steer and model").into()),
             }
         }
         s.cmds.push(Cmd::Car(id.into(), Box::new(move |c| for (i, _) in ids { c.fit(i, &f); })));
@@ -497,7 +497,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_vehicle", |s, id: &str, opts: Map| -> () {
         // Sobre o que ja foi pedido neste passo e nos anteriores: cada chamada muda so os campos que traz.
         let mut v = car!(s, id, |c| serde_json::to_value(&c.def).unwrap_or_default());
-        if opts.contains_key("wheels") { return Err("as rodas mudam com set_wheel(id, roda, opcoes)".into()); }
+        if opts.contains_key("wheels") { return Err("wheels change with set_wheel(id, wheel, options)".into()); }
         let patch: serde_json::Value = rhai::serde::from_dynamic(&opts.clone().into()).map_err(|e| e.to_string())?;
         core::ops::merge(&mut v, &patch);
         serde_json::from_value::<core::Vehicle>(v).map_err(|e| format!("set_vehicle: {e}"))?;
@@ -514,7 +514,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("wheel_info", |s, id: &str, which: &str| -> Map {
         let found = car!(s, id, |c| c.pick(which).first().map(|i| c.contact(*i)));
-        let Some((c, radius, grip)) = found else { return Err(format!("'{id}' nao tem a roda '{which}'; use todas, frente, tras, esquerda, direita ou o id dela").into()) };
+        let Some((c, radius, grip)) = found else { return Err(format!("'{id}' has no wheel '{which}'; use all, front, rear, left, right or the wheel id").into()) };
         let ground = c.ground.and_then(|e| ray::with_world(|w| w.get::<Obj>(e).map(|o| o.def.id.clone())).flatten()).unwrap_or_default();
         let mut m = map3(c.at);
         for (k, v) in [("on_ground", c.ground.is_some().into()), ("ground", ground.into()), ("load", c.load.into()), ("skid", c.skid.into()), ("spin", c.spin.into()), ("radius", radius.into()), ("grip", Dynamic::from(grip))] { m.insert(k.into(), v); }
@@ -529,7 +529,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         if !to.is_empty() { s.obj(to)?; }
         let up = |s: &mut Shared, id: &str| ray::with_world(|w| ent_of(w, id).and_then(|e| w.get::<ChildOf>(e)).and_then(|p| w.get::<Obj>(p.parent())).map(|o| o.def.id.clone())).flatten().filter(|i| s.objs.contains_key(i));
         let mut at = Some(to.to_string());
-        while let Some(x) = at { if x == id { return Err(format!("'{to}' esta dentro de '{id}'").into()); } at = up(s, &x); }
+        while let Some(x) = at { if x == id { return Err(format!("'{to}' is inside '{id}'").into()); } at = up(s, &x); }
         s.cmds.push(Cmd::Parent(id.into(), to.into())); Ok(())
     });
     f!("set_physics", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Physics(id.into(), on)); Ok(()) });
@@ -540,15 +540,15 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
             match k.as_str() {
                 "rotation" => p.rotation = Some(spawn::rotation(point(v)?.into())), "position" => p.position = Some(point(v)?),
                 "scale" => p.scale = Some(num(v).map(Vec3::splat).or_else(|_| point(v))?), "secs" => p.secs = num(v)?.max(0.0),
-                "visible" => p.visible = Some(v.as_bool().map_err(|_| "visible e true ou false")?),
-                _ => return Err(format!("opcao '{k}' nao existe; use rotation, position, scale, visible e secs").into()),
+                "visible" => p.visible = Some(v.as_bool().map_err(|_| "visible is true or false")?),
+                _ => return Err(format!("option '{k}' doesn't exist; use rotation, position, scale, visible and secs").into()),
             }
         }
         s.cmds.push(Cmd::Part(id.into(), part.into(), p)); Ok(())
     });
     f!("set_model", |s, id: &str, path: &str| -> () {
         s.obj(id)?;
-        if !path.ends_with(".glb") && !path.ends_with(".gltf") { return Err(format!("set_model espera um .glb do projeto, recebi '{path}'").into()); }
+        if !path.ends_with(".glb") && !path.ends_with(".gltf") { return Err(format!("set_model expects a .glb from the project, got '{path}'").into()); }
         s.cmds.push(Cmd::Model(id.into(), path.into())); Ok(())
     });
     f!("drive_to", |s, id: &str, to: Dynamic| -> () { s.ride(id, life::Goal::Point(point(&to)?), None) });
@@ -571,7 +571,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("hold_path", |s, net: &str, a: i64, b: i64, on: bool| -> () {
         let n = s.net(net)?;
         let (a, b) = (node(&n, &a.into())?, node(&n, &b.into())?);
-        if !n.out[a].iter().any(|e| n.edges[*e].b == b) { return Err(format!("'{net}' nao tem ligacao de {a} para {b}").into()); }
+        if !n.out[a].iter().any(|e| n.edges[*e].b == b) { return Err(format!("'{net}' has no link from {a} to {b}").into()); }
         s.cmds.push(Cmd::Hold(net.into(), a, b, on));
         Ok(())
     });
@@ -584,10 +584,10 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("attach", |s, id: &str, to: &str, opts: Map| -> () {
         s.obj(id)?;
         if !to.is_empty() { s.obj(to)?; }
-        if id == to { return Err("a junta precisa de dois objetos diferentes; \"\" prende no mundo".into()); }
-        for x in [id, to] { if !x.is_empty() && !ray::with_world(|w| ent_of(w, x).is_none_or(|e| w.get::<RigidBody>(e).is_some())).unwrap_or(true) { return Err(format!("'{x}' nao tem rigidbody: a junta precisa dele nos dois lados").into()); } }
+        if id == to { return Err("the joint needs two different objects; \"\" holds it to the world".into()); }
+        for x in [id, to] { if !x.is_empty() && !ray::with_world(|w| ent_of(w, x).is_none_or(|e| w.get::<RigidBody>(e).is_some())).unwrap_or(true) { return Err(format!("'{x}' has no rigidbody: the joint needs one on both sides").into()); } }
         let mut v: serde_json::Value = rhai::serde::from_dynamic(&opts.into()).map_err(|e| e.to_string())?;
-        v.as_object_mut().expect("veio de um mapa").entry("kind").or_insert("fixed".into());
+        v.as_object_mut().expect("came from a map").entry("kind").or_insert("fixed".into());
         let mut j: core::Joint = serde_json::from_value(v).map_err(|e| format!("attach: {e}"))?;
         j.to = (!to.is_empty()).then(|| to.to_string());
         s.cmds.push(Cmd::Joint(id.into(), Box::new(j))); Ok(())
@@ -624,7 +624,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("after", |s, secs: Dynamic, f: &str| -> () { let left = num(&secs)?; s.timers(f)?.push(Timer { f: f.into(), left, every: None }); Ok(()) });
     f!("every", |s, secs: Dynamic, f: &str| -> () {
         let secs = num(&secs)?;
-        if secs <= 0.0 || secs.is_nan() { return Err("every precisa de um tempo maior que zero".into()); }
+        if secs <= 0.0 || secs.is_nan() { return Err("every needs a time above zero".into()); }
         let v = s.timers(f)?;
         // Repetir o mesmo pedido nao reinicia a contagem, para poder ficar em on_update.
         if v.iter().any(|t| t.f == f && t.every == Some(secs)) { return Ok(()); }
@@ -661,19 +661,19 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.obj(id)?;
         match ray::with_world(|w| ent_of(w, id).and_then(|e| tween::read(w, e, Field::Color))).flatten() {
             Some(Val::C(c)) => Ok(tween::hex(c)),
-            _ => Err(format!("'{id}' nao tem cor (precisa de mesh, sprite, text ou light)").into()),
+            _ => Err(format!("'{id}' has no color (needs mesh, sprite, text or light)").into()),
         }
     });
     f!("intensity", |s, id: &str| -> f32 {
         s.obj(id)?;
         match ray::with_world(|w| ent_of(w, id).and_then(|e| tween::read(w, e, Field::Intensity))).flatten() {
             Some(Val::F(i)) => Ok(i),
-            _ => Err(format!("'{id}' nao tem light").into()),
+            _ => Err(format!("'{id}' has no light").into()),
         }
     });
     f!("play_timeline", |s, id: &str| -> () {
         s.obj(id)?;
-        if ray::with_world(|w| ent_of(w, id).is_some_and(|e| w.get::<timeline::Player>(e).is_some())) == Some(false) { return Err(format!("'{id}' nao tem timeline").into()); }
+        if ray::with_world(|w| ent_of(w, id).is_some_and(|e| w.get::<timeline::Player>(e).is_some())) == Some(false) { return Err(format!("'{id}' has no timeline").into()); }
         s.cmds.push(Cmd::Timeline(id.into(), true));
         Ok(())
     });
@@ -690,19 +690,19 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("shake", |s, force: Dynamic, secs: Dynamic| -> () { let (f, t) = (num(&force)?, num(&secs)?); s.cmds.push(Cmd::Camera(rig::Order::Shake(f.clamp(0.0, 1.0), t.max(0.0)))); Ok(()) });
     f!("camera_zoom", |s, k: Dynamic, secs: Dynamic| -> () {
         let k = num(&k)?;
-        if k.is_nan() || k <= 0.0 { return Err("camera_zoom precisa de um valor maior que zero: 1 = normal, 2 = aproxima o dobro".into()); }
+        if k.is_nan() || k <= 0.0 { return Err("camera_zoom needs a value above zero: 1 = normal, 2 = twice as close".into()); }
         s.cmds.push(Cmd::Camera(rig::Order::Zoom(k, num(&secs)?)));
         Ok(())
     });
     f!("camera_to", |s, id: &str, secs: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::To(id.into(), num(&secs)?, core::curve::Curve::Smooth))); Ok(()) });
     f!("camera_to", |s, id: &str, secs: Dynamic, ease: &str| -> () {
         s.obj(id)?;
-        let e = core::curve::Curve::parse(ease).ok_or_else(|| format!("curva '{ease}' nao existe; use {}", core::curve::Curve::names()))?;
+        let e = core::curve::Curve::parse(ease).ok_or_else(|| format!("curve '{ease}' doesn't exist; use {}", core::curve::Curve::names()))?;
         s.cmds.push(Cmd::Camera(rig::Order::To(id.into(), num(&secs)?, e)));
         Ok(())
     });
     f!("fade_screen", |s, c: &str, a: Dynamic, secs: Dynamic| -> () {
-        let Some([r, g, b, _]) = core::parse_color(c) else { return Err(format!("cor invalida '{c}', use #rrggbb").into()) };
+        let Some([r, g, b, _]) = core::parse_color(c) else { return Err(format!("invalid color '{c}', use #rrggbb").into()) };
         s.cmds.push(Cmd::Camera(rig::Order::Fade([r, g, b], num(&a)?, num(&secs)?)));
         Ok(())
     });
@@ -721,7 +721,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         m.insert("secs".into(), secs.into());
         m.insert("transition".into(), (if secs > 0.0 { "blend" } else { "cut" }).into());
         let p: core::CameraShot = rhai::serde::from_dynamic(&m.into()).map_err(|e| format!("camera_shot: {e}"))?;
-        if !core::SHOT_KINDS.contains(&p.camera.as_str()) { return Err(format!("tipo de plano '{}' nao existe; use {}", p.camera, core::SHOT_KINDS.join(", ")).into()); }
+        if !core::SHOT_KINDS.contains(&p.camera.as_str()) { return Err(format!("shot type '{}' doesn't exist; use {}", p.camera, core::SHOT_KINDS.join(", ")).into()); }
         $s.cmds.push(Cmd::Camera(rig::Order::Plan(p)));
         Ok(())
     }}; }
@@ -730,7 +730,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("camera_shot", |s, id: &str, kind: &str, secs: Dynamic, opts: Map| -> () { shot!(s, id, kind, num(&secs)?, opts) });
     f!("shake", |s, name: &str| -> () {
         if !rig::SHAKES.split(", ").any(|k| k == name) && !["explosão", "explosion", "step", "earthquake", "hit", "crash", "light"].contains(&name) {
-            return Err(format!("tremida '{name}' nao existe; use {}", rig::SHAKES).into());
+            return Err(format!("shake '{name}' doesn't exist; use explosion, step, earthquake, hit or light").into());
         }
         s.cmds.push(Cmd::Camera(rig::Order::ShakeKind(name.into())));
         Ok(())
@@ -748,7 +748,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let list = |k: &str| -> Vec<String> { opts.get(k).and_then(|v| v.clone().into_array().ok()).map(|a| a.into_iter().map(|x| x.to_string()).collect()).unwrap_or_default() };
         let spec = rig::DirectorSpec { target: id.into(), kinds: list("shots"), min: num_of("min", 2.5)?, max: num_of("max", 4.5)?,
             slow_motion: opts.get("slow_motion").is_none_or(|v| v.as_bool().unwrap_or(true)), rivals: list("rivals") };
-        for k in &spec.kinds { if !core::SHOT_KINDS.contains(&k.as_str()) { return Err(format!("tipo de plano '{k}' nao existe; use {}", core::SHOT_KINDS.join(", ")).into()); } }
+        for k in &spec.kinds { if !core::SHOT_KINDS.contains(&k.as_str()) { return Err(format!("shot type '{k}' doesn't exist; use {}", core::SHOT_KINDS.join(", ")).into()); } }
         for r in &spec.rivals { s.obj(r)?; }
         s.cmds.push(Cmd::Camera(rig::Order::Director(Some(spec))));
         Ok(())
@@ -756,7 +756,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("camera_focus", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Focus(id.into()))); Ok(()) });
     f!("set_time_scale", |s, v: Dynamic| -> () {
         let v = num(&v)?;
-        if v.is_nan() || v < 0.0 { return Err("set_time_scale precisa de 0 ou mais: 1 = normal, 0,3 = camera lenta, 0 = pausa do mundo".into()); }
+        if v.is_nan() || v < 0.0 { return Err("set_time_scale needs 0 or more: 1 = normal, 0.3 = slow motion, 0 = the world pauses".into()); }
         s.cmds.push(Cmd::Camera(rig::Order::TimeScale(v)));
         Ok(())
     });
@@ -772,7 +772,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
             ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into())]))
     });
     f!("set_visual", |s, name: &str| -> () {
-        let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("estilo '{name}' nao existe; use dia, por_do_sol, noite, retro ou neutro"))?;
+        let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("style '{name}' doesn't exist; use day, sunset, night, retro or neutro"))?;
         s.cmds.push(Cmd::Visual(p));
         Ok(())
     });
@@ -782,7 +782,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("light_flicker", |s, id: &str, force: Dynamic, speed: Dynamic, kind: &str| -> () {
         s.obj(id)?;
         let k = match kind { "tocha" | "torch" => core::Flicker::Torch, "pulsar" | "pulse" => core::Flicker::Pulse, "falhando" | "broken" => core::Flicker::Broken, "giroflex" | "siren" => core::Flicker::Siren,
-            _ => return Err(format!("jeito '{kind}' nao existe; use tocha, pulsar, falhando ou giroflex").into()) };
+            _ => return Err(format!("kind '{kind}' doesn't exist; use torch, pulse, broken or siren").into()) };
         let (f, v) = (num(&force)?, num(&speed)?);
         s.cmds.push(Cmd::Flicker(id.into(), k, f, v));
         Ok(())
@@ -802,7 +802,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(())
     });
     f!("set_quality", |s, name: &str| -> () {
-        let q = core::Quality::from_name(name).ok_or_else(|| format!("qualidade '{name}' nao existe; use baixa, media ou alta"))?;
+        let q = core::Quality::from_name(name).ok_or_else(|| format!("quality '{name}' doesn't exist; use low, medium or high"))?;
         s.cmds.push(Cmd::Quality(q));
         Ok(())
     });
@@ -813,11 +813,11 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("destroy", |s, id: &str| -> () { 
         if s.drop_obj(id) { s.cmds.push(Cmd::Destroy(id.into())); }
         // Apagar duas vezes o que ja saiu e normal (duas batidas no mesmo passo); nome que nunca existiu e engano.
-        else if !id.contains('#') && !s.templates.contains(id) { return Err(format!("objeto '{id}' nao existe na cena").into()); }
+        else if !id.contains('#') && !s.templates.contains(id) { return Err(format!("object '{id}' isn't in the scene").into()); }
         Ok(())
     });
     f!("create", |s, t: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> String {
-        if !s.templates.contains(t) { return Err(format!("molde '{t}' nao existe na cena").into()); }
+        if !s.templates.contains(t) { return Err(format!("template '{t}' isn't in the scene").into()); }
         let p = v3(&x, &y, &z)?;
         s.next += 1;
         let id = format!("{t}#{}", s.next);
@@ -826,7 +826,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(id)
     });
     f!("take", |s, t: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> String {
-        if !s.templates.contains(t) { return Err(format!("molde '{t}' nao existe na cena").into()); }
+        if !s.templates.contains(t) { return Err(format!("template '{t}' isn't in the scene").into()); }
         let p = v3(&x, &y, &z)?;
         let old = s.pooled(t);
         let id = old.clone().unwrap_or_else(|| s.name(t));
@@ -835,17 +835,17 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(id)
     });
     f!("give_back", |s, id: &str| -> () {
-        if !id.contains('#') || id.contains('/') { return Err(format!("'{id}' nao veio de take nem de create").into()); }
+        if !id.contains('#') || id.contains('/') { return Err(format!("'{id}' didn't come from take or create").into()); }
         if s.drop_obj(id) { s.cmds.push(Cmd::Give(id.into())); }
         Ok(())
     });
     f!("set_text", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Text(id.into(), v.to_string())); Ok(()) });
     f!("set_text", |s, id: &str, key: &str, v: Map| -> () {
         s.obj(id)?;
-        if core::lang::key_of(key).is_none() { return Err(format!("set_text com valores pede uma chave com @: set_text(\"{id}\", \"@pontos\", #{{n: 5}}); veio '{key}'").into()); }
+        if core::lang::key_of(key).is_none() { return Err(format!("set_text with values needs a key with @: set_text(\"{id}\", \"@score\", #{{n: 5}}); got '{key}'").into()); }
         s.cmds.push(Cmd::TextKey(id.into(), key.into(), rhai::serde::from_dynamic(&v.into())?)); Ok(())
     });
-    f!("set_color", |s, id: &str, c: &str| -> () { s.obj(id)?; if core::parse_color(c).is_none() { return Err(format!("cor invalida '{c}', use #rrggbb").into()); } s.cmds.push(Cmd::Color(id.into(), c.into())); Ok(()) });
+    f!("set_color", |s, id: &str, c: &str| -> () { s.obj(id)?; if core::parse_color(c).is_none() { return Err(format!("invalid color '{c}', use #rrggbb").into()); } s.cmds.push(Cmd::Color(id.into(), c.into())); Ok(()) });
     f!("set_bar", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Bar(id.into(), num(&v)?)); Ok(()) });
     f!("set_visible", |s, id: &str, v: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Visible(id.into(), v)); Ok(()) });
     f!("set_style", |s, id: &str, estilo: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Style(id.into(), estilo.into())); Ok(()) });
@@ -867,7 +867,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_animation_speed", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::AnimSpeed(id.into(), num(&v)?)); Ok(()) });
     f!("animation", |s, id: &str| -> String { Ok(s.obj(id)?.anim.clone().unwrap_or_default()) });
     f!("set_animation_set", |s, id: &str, nome: &str| -> () {
-        if s.obj(id)?.anim.is_none() { return Err(format!("'{id}' nao tem model para trocar o conjunto de animacoes").into()); }
+        if s.obj(id)?.anim.is_none() { return Err(format!("'{id}' has no model to change the animation set").into()); }
         s.cmds.push(Cmd::AnimSet(id.into(), nome.into())); Ok(())
     });
     f!("set_ik", |s, id: &str, osso: &str, opts: Map| -> () {
@@ -875,10 +875,10 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let mut c = ik::Change::default();
         for (k, v) in &opts {
             match k.as_str() {
-                "target" => { let t = v.clone().into_string().map_err(|_| "target e o id de um objeto, ou \"\" para pisar no chao")?; if !t.is_empty() { s.obj(&t)?; } c.target = Some((!t.is_empty()).then_some(t)); }
+                "target" => { let t = v.clone().into_string().map_err(|_| "target is the id of an object, or \"\" to step on the ground")?; if !t.is_empty() { s.obj(&t)?; } c.target = Some((!t.is_empty()).then_some(t)); }
                 "weight" => c.weight = Some(num(v)?.clamp(0.0, 1.0)),
                 "offset" => c.offset = Some(point(v)?),
-                _ => return Err(format!("opcao '{k}' nao existe; use target, weight e offset").into()),
+                _ => return Err(format!("option '{k}' doesn't exist; use target, weight and offset").into()),
             }
         }
         s.cmds.push(Cmd::Ik(id.into(), osso.into(), c)); Ok(())
@@ -886,7 +886,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_flip", |s, id: &str, x: bool, y: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Flip(id.into(), x, y)); Ok(()) });
     f!("terrain_height", |s, id: &str, x: Dynamic, z: Dynamic| -> f32 {
         let t = s.obj(id)?.world();
-        let g = s.grounds.get(id).cloned().ok_or_else(|| format!("'{id}' nao tem terrain (ou a imagem de relevo nao carregou)"))?;
+        let g = s.grounds.get(id).cloned().ok_or_else(|| format!("'{id}' has no terrain (or the heightmap image didn't load)"))?;
         let p = t.to_matrix().inverse().transform_point3(Vec3::new(num(&x)?, t.translation.y, num(&z)?));
         Ok(t.transform_point(Vec3::new(p.x, g.height(p.x, p.z), p.z)).y)
     });
@@ -903,8 +903,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_tile", |s, id: &str, x: i64, y: i64, n: i64| -> () {
         let m = s.map(id)?;
         let max = m.def.tiles() as i64;
-        if n >= max { return Err(format!("o bloco {n} nao existe: a imagem tem de 0 a {}, e -1 apaga", max - 1).into()); }
-        if !m.grid.set(x, y, u32::try_from(n).ok()) { return Err(format!("a coluna {x}, linha {y} fica fora do mapa").into()); }
+        if n >= max { return Err(format!("tile {n} doesn't exist: the image has 0 to {}, and -1 erases", max - 1).into()); }
+        if !m.grid.set(x, y, u32::try_from(n).ok()) { return Err(format!("column {x}, row {y} is outside the map").into()); }
         if !std::mem::replace(&mut m.dirty, true) { s.cmds.push(Cmd::Tiles(id.into())); }
         Ok(())
     });
@@ -916,8 +916,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         for (k, x) in &opts {
             match k.as_str() {
                 "volume" => c.volume = Some(num(x)?.clamp(0.0, 4.0)), "pitch" => c.pitch = Some(num(x)?.clamp(0.05, 8.0)), "muffle" => c.muffle = Some(num(x)?.clamp(0.0, 1.0)),
-                "secs" => c.secs = num(x)?.max(0.0), "paused" => c.paused = Some(x.as_bool().map_err(|_| "paused e true ou false")?),
-                _ => return Err(format!("opcao '{k}' nao existe; use volume, pitch, muffle, paused e secs").into()),
+                "secs" => c.secs = num(x)?.max(0.0), "paused" => c.paused = Some(x.as_bool().map_err(|_| "paused is true or false")?),
+                _ => return Err(format!("option '{k}' doesn't exist; use volume, pitch, muffle, paused and secs").into()),
             }
         }
         s.cmds.push(Cmd::SoundChange(v, c)); Ok(())
@@ -956,7 +956,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("bot_axis", |s, a: &str, x: Dynamic, y: Dynamic| -> () { let v = v3(&x, &y, &Dynamic::ZERO)?; s.bot_axes.insert(a.into(), v.truncate()); Ok(()) });
     f!("bot_press", |s, a: &str| -> () { s.bot_held.insert(a.into()); Ok(()) });
     // Telas (screen.rs). Confere o componente na hora, para o erro sair na linha certa do script.
-    macro_rules! ui { ($s:ident, $id:expr, $comp:literal) => {{ $s.obj($id)?; if !ray::with_world(|w| screen::has(w, $id, $comp)).unwrap_or(false) { return Err(format!("'{}' nao tem {}", $id, $comp).into()); } }}; }
+    macro_rules! ui { ($s:ident, $id:expr, $comp:literal) => {{ $s.obj($id)?; if !ray::with_world(|w| screen::has(w, $id, $comp)).unwrap_or(false) { return Err(format!("'{}' has no {}", $id, $comp).into()); } }}; }
     f!("set_list", |s, id: &str, items: rhai::Array| -> () {
         ui!(s, id, "list");
         let v = items.iter().map(rhai::serde::from_dynamic::<serde_json::Value>).collect::<Result<Vec<_>, _>>().map_err(|e| format!("set_list: {e}"))?;
@@ -975,10 +975,10 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let mut l = screen::Look::default();
         for (k, v) in o {
             match k.as_str() {
-                "offset" => { let a = v.clone().into_typed_array::<Dynamic>().map_err(|_| "offset e [x, y]")?; if a.len() != 2 { return Err("offset e [x, y]".into()); } l.offset = Some(Vec2::new(num(&a[0])?, num(&a[1])?)); }
+                "offset" => { let a = v.clone().into_typed_array::<Dynamic>().map_err(|_| "offset is [x, y]")?; if a.len() != 2 { return Err("offset is [x, y]".into()); } l.offset = Some(Vec2::new(num(&a[0])?, num(&a[1])?)); }
                 "alpha" => l.alpha = Some(num(v)?.clamp(0.0, 1.0)),
                 "scale" => l.scale = Some(num(v)?.max(0.0)),
-                _ => return Err(format!("opcao '{k}' nao existe; use offset, alpha e scale").into()),
+                _ => return Err(format!("option '{k}' doesn't exist; use offset, alpha and scale").into()),
             }
         }
         Ok(l)
@@ -1007,7 +1007,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     // Celular (device.rs): no computador e no run, cada pedido vira uma linha no Console e a resposta e simulada.
     f!("vibrate", |s, force: Dynamic| -> () {
         let (f, ms) = match force.clone().into_string() {
-            Ok(n) => crate::device::strength(&n).ok_or_else(|| format!("forca de vibracao '{n}' nao existe; use \"leve\", \"media\" ou \"forte\", ou vibrate(0.5, 0.04)"))?,
+            Ok(n) => crate::device::strength(&n).ok_or_else(|| format!("vibration strength '{n}' doesn\'t exist; use \"light\", \"medium\" or \"strong\", or vibrate(0.5, 0.04)"))?,
             Err(_) => (num(&force)?, 35),
         };
         vibrate(s, f, ms)
@@ -1040,9 +1040,9 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let d: serde_json::Value = rhai::serde::from_dynamic(&default)?;
         rhai::serde::to_dynamic(s.svc.remote(key, d))
     });
-    f!("ad_ready", |s, t: &str| -> bool { sv::check_one("tipo de anuncio", t, &sv::AD_TYPES)?; load_ad(s, t)?; Ok(s.svc.ad_ready(t)) });
+    f!("ad_ready", |s, t: &str| -> bool { sv::check_one("ad type", t, &sv::AD_TYPES)?; load_ad(s, t)?; Ok(s.svc.ad_ready(t)) });
     f!("show_ad", |s, t: &str| -> () {
-        sv::check_one("tipo de anuncio", t, &sv::AD_TYPES)?;
+        sv::check_one("ad type", t, &sv::AD_TYPES)?;
         consent(s)?;
         svc(s, "ad.show", serde_json::json!({"type": t}), Ask::Ad(t.into())).map(|_| ())
     });
@@ -1052,7 +1052,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(s.svc.products().iter().filter_map(|p| rhai::serde::to_dynamic(p).ok()).collect())
     });
     f!("buy", |s, id: &str| -> () {
-        let Some(kind) = s.svc.kind(id) else { return Err(format!("o produto '{id}' nao esta em services.store.products do forja.json; tem: {}", s.svc.product_ids().join(", ")).into()) };
+        let Some(kind) = s.svc.kind(id) else { return Err(format!("product '{id}' isn't in services.store.products of forja.json; it has: {}", s.svc.product_ids().join(", ")).into()) };
         svc(s, "iap.buy", serde_json::json!({"id": id, "kind": kind}), Ask::Buy(id.into())).map(|_| ())
     });
     f!("restore_purchases", |s| -> () { svc(s, "iap.restore", serde_json::json!({}), Ask::Restore).map(|_| ()) });
@@ -1065,19 +1065,19 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("player", |s| -> Dynamic { Ok(match s.svc.player() { Some(p) => rhai::serde::to_dynamic(p)?, None => Dynamic::UNIT }) });
     f!("notify", |s, title: &str, text: &str, secs: Dynamic| -> () {
         let secs = num(&secs)?;
-        if !(1.0..=2_592_000.0).contains(&secs) { return Err("notify: segundos de 1 a 30 dias (2592000)".into()); }
+        if !(1.0..=2_592_000.0).contains(&secs) { return Err("notify: seconds from 1 to 30 days (2592000)".into()); }
         svc(s, "notify.schedule", serde_json::json!({"title": title, "text": text, "seconds": secs.round() as i64}), Ask::Silent).map(|_| ())
     });
     f!("cancel_notifications", |s| -> () { svc(s, "notify.cancel", serde_json::json!({}), Ask::Silent).map(|_| ()) });
     f!("ask_push", |s| -> () { svc(s, "push.ask", serde_json::json!({}), Ask::Silent).map(|_| ()) });
     f!("ask_review", |s| -> () { svc(s, "review.ask", serde_json::json!({}), Ask::Silent).map(|_| ()) });
     f!("bot_ad", |s, res: &str| -> () {
-        sv::check_one("resultado de anuncio", res, &sv::AD_RESULTS)?;
+        sv::check_one("ad result", res, &sv::AD_RESULTS)?;
         s.device.answers.insert("ad.show".into(), serde_json::json!({"ok": res != "failed", "result": res}));
         Ok(())
     });
     f!("bot_purchase", |s, res: &str| -> () {
-        sv::check_one("resultado de compra", res, &sv::PURCHASE_RESULTS)?;
+        sv::check_one("purchase result", res, &sv::PURCHASE_RESULTS)?;
         s.device.answers.insert("iap.buy".into(), serde_json::json!({"ok": res == "ok", "result": res}));
         Ok(())
     });
@@ -1100,7 +1100,7 @@ pub fn attach(world: &mut World, id: &str, s: &core::Script) {
             Some(r) => core::ops::inside(&r.0, &s.path).ok().and_then(|p| std::fs::read_to_string(p).ok()),
             None => { let h = world.resource::<AssetServer>().load::<ScriptAsset>(s.path.clone()); world.resource::<Assets<ScriptAsset>>().get(&h).map(|a| a.0.clone()) }
         };
-        let Some(src) = src else { error(world, format!("script '{}' nao carregou", s.path)); return };
+        let Some(src) = src else { error(world, format!("script '{}' didn't load", s.path)); return };
         match world.resource::<Scripts>().engine.compile(src) {
             Ok(a) => { let a = Code::new(a); world.resource_mut::<Scripts>().asts.insert(s.path.clone(), a.clone()); a }
             Err(e) => { error(world, format!("{}: {}", s.path, core::validate::parse_error(&e))); return }
@@ -1140,7 +1140,7 @@ pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String>
     let engine = world.resource::<Scripts>().engine.clone();
     let ast = match engine.compile(src) {
         Ok(a) => Code::new(a),
-        Err(e) => { let m = format!("{path}: {} (o jogo segue com a versao anterior)", core::validate::parse_error(&e)); error(world, m.clone()); return Err(m) }
+        Err(e) => { let m = format!("{path}: {} (the game keeps the previous version)", core::validate::parse_error(&e)); error(world, m.clone()); return Err(m) }
     };
     let sh = world.resource::<Scripts>().shared.clone();
     let mut sc = world.resource_mut::<Scripts>();
@@ -1155,7 +1155,7 @@ pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String>
         sh.lock().unwrap().current = Some((inst.id.clone(), ast.clone()));
         let opt = CallFnOptions::new().eval_ast(false).bind_this_ptr(&mut inst.this);
         if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast.ast, "on_reload", ()) {
-            sh.lock().unwrap().error(format!("{} ({}) em on_reload: {}", inst.path, inst.id, core::validate::runtime_error(&e)));
+            sh.lock().unwrap().error(format!("{} ({}) in on_reload: {}", inst.path, inst.id, core::validate::runtime_error(&e)));
         }
     }
     sh.lock().unwrap().current = None;
@@ -1195,7 +1195,7 @@ fn live_scripts(world: &mut World) {
     let mut last: Vec<(String, String)> = vec![];
     for (p, s) in got { last.retain(|(q, _)| *q != p); last.push((p, s)); }
     for (p, s) in last {
-        if let Ok(n) = reload(world, &p, &s) && n > 0 { bevy::log::info!("[script] {p} recarregado em {n} objeto(s)"); }
+        if let Ok(n) = reload(world, &p, &s) && n > 0 { bevy::log::info!("[script] {p} reloaded on {n} object(s)"); }
     }
 }
 
@@ -1205,7 +1205,7 @@ pub fn attach_bot(world: &mut World, src: &str) {
     let ast = world.resource::<Scripts>().engine.compile(src);
     match ast {
         // So funcoes rodam: sem elas o bot nao faria nada, calado.
-        Ok(a) if !a.iter_functions().any(|f| matches!(f.name, "on_start" | "on_update")) => error(world, "bot: escreva fn on_start() { ... } ou fn on_update(dt) { ... }; comandos fora de uma funcao nao rodam".into()),
+        Ok(a) if !a.iter_functions().any(|f| matches!(f.name, "on_start" | "on_update")) => error(world, "bot: write fn on_start() { ... } or fn on_update(dt) { ... }; commands outside a function don't run".into()),
         Ok(a) => world.resource_mut::<Scripts>().list.push(Inst { id: BOT.into(), path: "bot".into(), ast: Code::new(a), this: Map::new().into(), started: false }),
         Err(e) => error(world, format!("bot: {e}")),
     }
@@ -1273,7 +1273,7 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, virt: Res<Time<Virtual
     for e in todo {
         let Ok((e, o, t, v, up, an, op, go, car, moves, rides)) = all.get(e) else { continue };
         if !s.objs.contains_key(&o.def.id) { s.objs.insert(o.def.id.clone(), State::default()); }
-        let n = s.objs.get_mut(&o.def.id).expect("acabou de entrar");
+        let n = s.objs.get_mut(&o.def.id).expect("was just added");
         let (y, x, z) = t.rotation.to_euler(EulerRot::YXZ);
         (n.entity, n.used) = (Some(e), false);
         (n.pos, n.rot, n.scale) = (t.translation, Vec3::new(x, y, z) * 180.0 / std::f32::consts::PI, t.scale);
@@ -1402,7 +1402,7 @@ pub fn run(world: &mut World) {
             let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
             if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast.ast, f, args) {
                 let e = core::validate::runtime_error(&e);
-                sh.lock().unwrap().error(format!("{} ({}) em {f}: {e}", inst.path, inst.id));
+                sh.lock().unwrap().error(format!("{} ({}) in {f}: {e}", inst.path, inst.id));
             }
         };
         for (r, on) in &regions { if alive(&inst.id) { call(inst, "on_region", vec![r.clone().into(), (if *on { "entrou" } else { "saiu" }).into()]); } }
@@ -1642,7 +1642,7 @@ fn ui_parts(world: &World, e: Entity) -> Vec<Entity> {
 const SAVED_VIBRATION: &str = "@vibracao";
 fn vibration_on(s: &Shared) -> bool { s.saves.get(SAVED_VIBRATION).and_then(|v| v.as_bool()).unwrap_or(true) }
 fn vibrate(s: &mut Shared, force: f32, ms: u32) -> R<()> {
-    if !force.is_finite() { return Err("forca de vibracao invalida".into()); }
+    if !force.is_finite() { return Err("invalid vibration strength".into()); }
     if !vibration_on(s) || force <= 0.0 { return Ok(()); }
     let now = s.time;
     if let Some(l) = s.device.vibrate(now, force, ms) { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
@@ -1661,7 +1661,7 @@ fn svc(s: &mut Shared, name: &'static str, data: serde_json::Value, ask: crate::
     Ok(id)
 }
 fn track(s: &mut Shared, name: &str, params: serde_json::Value) -> R<()> {
-    if !crate::services::event_name_ok(name) { return Err(format!("track: '{name}' precisa ser em snake_case (letras minusculas, numeros e _), ate 40 letras, como fase_concluida").into()); }
+    if !crate::services::event_name_ok(name) { return Err(format!("track: '{name}' must be snake_case (lowercase letters, numbers and _), up to 40 letters, like level_complete").into()); }
     svc(s, "analytics.event", serde_json::json!({"name": name, "params": params}), crate::services::Ask::Silent).map(|_| ())
 }
 /// Consentimento (UMP e ATT) antes do primeiro anuncio do jogo.
@@ -1706,7 +1706,7 @@ pub fn set_packs(s: &mut Shared, packs: &[core::native::AssetPack]) {
     if ask.is_empty() { return; }
     match s.device.call("", "pack.states", serde_json::json!({"names": ask}), None, None) {
         Ok((id, _)) => { s.packs.asks.insert(id, String::new()); }
-        Err(e) => s.error(format!("celular: pack.states: {e}")),
+        Err(e) => s.error(format!("phone: pack.states: {e}")),
     }
 }
 /// Depois de pack_load e pack_unload: pedido ao aparelho (sem dono, sobrevive a troca de cena) ou linha do Console.
@@ -1721,7 +1721,7 @@ fn pack_todo(s: &mut Shared, name: &str, t: crate::packs::Todo) -> R<()> {
 
 /// Pedido ao lado nativo; a resposta chega em on_native do script que pediu.
 fn native(s: &mut Shared, name: &str, data: serde_json::Value, image: Option<&str>) -> R<i64> {
-    let Some((owner, _)) = &s.current else { return Err("o celular so responde dentro de um script".into()) };
+    let Some((owner, _)) = &s.current else { return Err("the phone only answers inside a script".into()) };
     let owner = owner.clone();
     let gallery = (!s.cam.shot_dir.is_empty()).then(|| std::path::Path::new(&s.cam.shot_dir).join("galeria"));
     let (id, line) = s.device.call(&owner, name, data, image, gallery)?;
@@ -1732,8 +1732,8 @@ fn native(s: &mut Shared, name: &str, data: serde_json::Value, image: Option<&st
 /// Caminho da foto na pasta de capturas (rig::Info.shot_dir), so com letras, numeros, - e _ no nome.
 fn screenshot(s: &mut Shared, name: &str) -> R<String> {
     let clean: String = name.trim_end_matches(".png").chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
-    if clean.is_empty() { return Err("screenshot: o nome esta vazio".into()); }
-    if s.cam.shot_dir.is_empty() { return Err("screenshot: este jogo nao tem pasta para gravar fotos".into()); }
+    if clean.is_empty() { return Err("screenshot: the name is empty".into()); }
+    if s.cam.shot_dir.is_empty() { return Err("screenshot: this game has no folder to save pictures".into()); }
     let path = std::path::Path::new(&s.cam.shot_dir).join(format!("{clean}.png"));
     s.cmds.push(Cmd::Camera(rig::Order::Screenshot(path.clone())));
     Ok(path.to_string_lossy().into())
@@ -1798,7 +1798,7 @@ pub fn set_langs(world: &World, langs: core::lang::Langs, prefer: Option<&str>) 
 /// Troca o idioma por fora (seletor da aba Jogo no editor). Nao grava a escolha; o aparelho para de mandar.
 pub fn set_language(world: &World, code: &str) -> Result<(), String> {
     with(world, |s| {
-        if !s.langs.tables.contains_key(code) { return Err(format!("o jogo nao tem o idioma '{code}'")); }
+        if !s.langs.tables.contains_key(code) { return Err(format!("the game has no language '{code}'")); }
         s.device.lang_pinned = true;
         if s.lang != code { s.lang = code.into(); s.lang_gen += 1; }
         Ok(())
@@ -1820,7 +1820,7 @@ pub fn text(world: &World, s: &str) -> String { with(world, |x| x.text(s)) }
 fn save(world: &mut World) {
     let Some(data) = with(world, |s| std::mem::take(&mut s.saves_dirty).then(|| serde_json::to_string(&s.saves).unwrap())) else { return };
     if world.contains_resource::<Sandbox>() { return; }
-    if let Some(p) = save_path(world) && let Err(e) = core::ops::write(&p, &data) { error(world, format!("progresso nao foi salvo: {e}")); }
+    if let Some(p) = save_path(world) && let Err(e) = core::ops::write(&p, &data) { error(world, format!("progress wasn't saved: {e}")); }
 }
 
 #[cfg(test)]
@@ -1936,7 +1936,7 @@ mod tests {
         assert!(sc.asts.contains_key("scripts/a.rhai"));
         // Erro de sintaxe: a versao anterior continua.
         let e = reload(&mut world, "scripts/a.rhai", "fn on_update(dt) {").unwrap_err();
-        assert!(e.contains("versao anterior") && e.contains("line 1"), "{e}");
+        assert!(e.contains("previous version") && e.contains("line 1"), "{e}");
         assert!(world.resource::<Scripts>().list[0].ast.has("on_reload", 0));
     }
 

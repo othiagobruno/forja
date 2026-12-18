@@ -48,10 +48,10 @@ pub fn merge(cur: &core::Materials, part: &str, patch: Option<&serde_json::Value
     let part = if part.is_empty() { "*" } else { part };
     let Some(patch) = patch else { next.0.remove(part); return Ok(next) };
     let mut v = serde_json::to_value(next.0.get(part).cloned().unwrap_or_default()).map_err(|e| e.to_string())?;
-    let (serde_json::Value::Object(base), Some(p)) = (&mut v, patch.as_object()) else { return Err("o material precisa de um mapa, como #{color: \"#ff0000\"}".into()) };
+    let (serde_json::Value::Object(base), Some(p)) = (&mut v, patch.as_object()) else { return Err("the material needs a map, like #{color: \"#ff0000\"}".into()) };
     for (k, x) in p { if x.is_null() { base.remove(k); } else { base.insert(k.clone(), x.clone()); } }
-    let m: MaterialSpec = serde_json::from_value(v).map_err(|e| format!("material invalido: {e}"))?;
-    if let Some(c) = m.colors().find(|c| core::parse_color(c).is_none()) { return Err(format!("cor invalida '{c}'; use #rrggbb")); }
+    let m: MaterialSpec = serde_json::from_value(v).map_err(|e| format!("invalid material: {e}"))?;
+    if let Some(c) = m.colors().find(|c| core::parse_color(c).is_none()) { return Err(format!("invalid color '{c}'; use #rrggbb")); }
     next.0.insert(part.to_string(), m);
     Ok(next)
 }

@@ -43,7 +43,7 @@ fn inspect_lists_what_is_on_screen() {
     assert_eq!((b["kind"].as_str(), b["text"].as_str()), (Some("button"), Some("Pular")));
     assert!(xy(&b["center"]).1 > 0.8, "botao embaixo");
     assert_eq!(find(&l["ui"], "vida")["value"], json!(0.25));
-    assert!(r["closeups"][0]["error"].as_str().unwrap().contains("nao aparece"), "{:#}", r["closeups"]);
+    assert!(r["closeups"][0]["error"].as_str().unwrap().contains("isn't on the screen"), "{:#}", r["closeups"]);
 }
 
 /// Tocar no centro que o inspect deu aperta o botao.

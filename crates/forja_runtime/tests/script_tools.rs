@@ -63,7 +63,7 @@ fn timers_fire_on_time() {
 }
 #[test]
 fn wrong_names_are_explained() {
-    for (name, code, text) in [("funcao", "after(1, \"nada\")", "nao tem a funcao 'nada'"), ("this", "conta(); } fn conta() { this.n = 1", "this.my_function()"), ("curva", "move_to(this.id, 0, 0, 0, 1, \"lenta\")", "use linear, smooth")] {
+    for (name, code, text) in [("funcao", "after(1, \"nada\")", "has no function 'nada'"), ("this", "conta(); } fn conta() { this.n = 1", "this.my_function()"), ("curva", "move_to(this.id, 0, 0, 0, 1, \"lenta\")", "use linear, smooth")] {
         let r = run(name, 5, json!([]), &format!("fn on_start() {{ {code}; }}"), &[]);
         assert!(r["ok"] == false && r.to_string().contains(text), "{r:#}");
     }
@@ -106,5 +106,5 @@ fn destroy_takes_a_plain_object_away() {
 #[test]
 fn destroy_of_an_unknown_name_is_an_error() {
     let r = run("apaga-errado", 10, json!([]), "fn on_start() { destroy(\"pisoo\"); }", &[]);
-    assert!(r["errors"][0].as_str().is_some_and(|e| e.contains("'pisoo' nao existe")), "{:#}", r["errors"]);
+    assert!(r["errors"][0].as_str().is_some_and(|e| e.contains("'pisoo' isn't in the scene")), "{:#}", r["errors"]);
 }

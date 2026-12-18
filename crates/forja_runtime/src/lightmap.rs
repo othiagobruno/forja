@@ -49,10 +49,10 @@ impl AssetLoader for LuzLoader {
     fn extensions(&self) -> &[&str] { &[core::lightmap::EXT] }
 }
 pub fn decode(mut b: Vec<u8>) -> Result<Image, String> {
-    if b.len() < 16 || &b[..4] != b"FLUZ" { return Err("imagem de luz assada invalida".into()); }
+    if b.len() < 16 || &b[..4] != b"FLUZ" { return Err("invalid baked light image".into()); }
     let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap());
     let (w, h) = (u(4), u(8));
-    if b.len() != 16 + (w * h * 4) as usize { return Err(format!("imagem de luz assada cortada ({w}x{h})")); }
+    if b.len() != 16 + (w * h * 4) as usize { return Err(format!("baked light image is cut short ({w}x{h})")); }
     b.drain(..16);
     let mut img = Image::new(Extent3d { width: w, height: h, depth_or_array_layers: 1 }, TextureDimension::D2, b, TextureFormat::Rgb9e5Ufloat, RenderAssetUsages::RENDER_WORLD);
     img.sampler = bevy::image::ImageSampler::linear();
@@ -97,7 +97,7 @@ pub fn uv1(shape: core::Shape, mesh: &bevy::prelude::Mesh) -> Option<Vec<[f32; 2
 }
 /// Por que a forma fica de fora do assado (None = entra).
 pub fn shape_skip(shape: core::Shape) -> Option<&'static str> {
-    (!matches!(shape, core::Shape::Box | core::Shape::Plane | core::Shape::Sphere)).then_some("forma sem segundo UV (use caixa, plano, esfera ou modelo com TEXCOORD_1)")
+    (!matches!(shape, core::Shape::Box | core::Shape::Plane | core::Shape::Sphere)).then_some("shape has no second UV (use box, plane, sphere or a model with TEXCOORD_1)")
 }
 
 /// Malha com o segundo UV, uma por malha de forma (as formas iguais dividem a mesma).
