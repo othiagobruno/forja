@@ -1,0 +1,9 @@
+{
+  "settings": {"sky_color": "#202020"},
+  "objects": [
+    {"id": "camera", "position": [0.0, 0.0, 6.0], "components": {"camera": {"fov": 60.0}}},
+    {"id": "photo_a", "position": [-1.1, 0.0, 0.0], "components": {"sprite": {"image": "images/big/photo_a.png", "width": 2.0, "height": 2.0}}},
+    {"id": "photo_b", "position": [1.1, 0.0, 0.0], "components": {"sprite": {"image": "images/big/photo_b.png", "width": 2.0, "height": 2.0}}},
+    {"id": "fotos", "components": {"script": {"path": "scripts/big.rhai"}}}
+  ]
+}
