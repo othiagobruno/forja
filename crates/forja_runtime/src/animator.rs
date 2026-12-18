@@ -302,10 +302,15 @@ fn inside(mut e: Entity, top: Entity, keys: &[String], targets: &Query<(&Animati
 /// nao conta.
 #[allow(clippy::type_complexity)]
 fn root_motion(mut q: Query<(&mut Machine, &mut Transform, Option<&ChildOf>), With<Obj>>, mut bones: Query<&mut Transform, Without<Obj>>, names: Query<(Entity, &Name)>,
-    kids: Query<&Children>, globals: Query<&GlobalTransform>, up: Query<&ChildOf>) {
+    kids: Query<&Children>, globals: Query<&GlobalTransform>, up: Query<&ChildOf>, players: Query<&AnimationPlayer>) {
     for (mut m, mut tf, parent) in &mut q {
         if !m.def.root_motion { continue; }
         let Some(player) = m.built.as_ref().and_then(|b| b.players.first().copied()) else { continue };
+        // Animacao pausada (ragdoll, regiao dormindo): o quadril e de outro dono. Ao voltar, o primeiro quadro nao conta.
+        if players.get(player).is_ok_and(|p| p.all_paused()) {
+            if let Some(r) = m.root.as_mut() { r.last = None; }
+            continue;
+        }
         if m.root.is_none() {
             // Quadril: o osso "hips" ou "pelvis"; sem ele, o primeiro osso com nome embaixo do tocador.
             let mut todo = vec![player];

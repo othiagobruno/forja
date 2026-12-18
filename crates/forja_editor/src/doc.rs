@@ -263,9 +263,11 @@ impl Ed {
         };
         let delta = s.delta.map(|x| x.apply(&mut d.scene));
         to.push(Step { delta, files: vec![] });
-        let r = d.save();
+        // Arquivos antes da cena: a cena no disco guarda as copias de moldes comparadas com o arquivo do molde,
+        // entao o molde precisa ja estar como volta (desfazer "Aplicar no molde").
         let files = self.write_files(s.files);
         let d = self.doc.as_mut().unwrap();
+        let r = d.save();
         if back { d.redo[at].files = files } else { d.undo[at].files = files }
         if let Some((old, new)) = name && self.selected.as_ref() == Some(&old) { self.selected = Some(new); }
         if self.object().is_none() && self.born().is_none() { self.selected = None; }
@@ -288,6 +290,32 @@ impl Ed {
         self.acts.push(Act::Show);
         n
     }
+    /// Mudanca que o forja_core faz gravando arquivos de molde (criar, aplicar): a cena e os arquivos viram um passo so
+    /// de desfazer. `f` recebe a pasta do projeto e uma copia da cena; num erro, nada muda na tela.
+    pub fn edit_prefabs(&mut self, f: impl FnOnce(&Path, &mut Scene) -> Result<Vec<PathBuf>, String>) -> Result<Vec<PathBuf>, String> {
+        if self.doc.is_none() { return Ok(vec![]); }
+        self.commit(true);
+        self.catch_up();
+        let d = self.doc.as_mut().unwrap();
+        let dir = d.root.join(forja_core::prefab::DIR);
+        let before: HashMap<PathBuf, String> = std::fs::read_dir(&dir).into_iter().flatten().flatten().filter_map(|e| Some((e.path(), std::fs::read_to_string(e.path()).ok()?))).collect();
+        let mut s = d.scene.clone();
+        let written = f(&d.root, &mut s)?;
+        let mut back = vec![];
+        for p in &written {
+            let rel = p.strip_prefix(&d.root).unwrap_or(p).to_string_lossy().into_owned();
+            let now = std::fs::read_to_string(p).unwrap_or_default();
+            if let Ok(t) = std::fs::metadata(p).and_then(|m| m.modified()) { d.stamps.insert(rel.clone(), t); }
+            back.push(Edit { path: rel, text: before.get(p).cloned().unwrap_or_default(), now });
+        }
+        d.files = list_files(&d.root);
+        let delta = Delta::new(&d.scene, &s);
+        d.scene = s;
+        d.push(delta, back);
+        if let Err(e) = d.save() { self.say(Level::Error, e); }
+        self.acts.push(Act::Show);
+        Ok(written)
+    }
     /// Grava os textos e devolve como voltar atras. Pula, com aviso, o arquivo que mudou nesse meio tempo.
     fn write_files(&mut self, files: Vec<Edit>) -> Vec<Edit> {
         let mut back = vec![];
@@ -295,10 +323,13 @@ impl Ed {
             let Some(d) = &mut self.doc else { break };
             let path = d.root.join(&e.path);
             let typing = self.code.iter().any(|c| c.path == e.path && c.text != c.saved);
-            let err = if typing || std::fs::read_to_string(&path).ok().as_ref() != Some(&e.now) { Some(format!("{} tem mudanças mais novas e ficou como estava.", e.path)) } else { ops::write(&path, &e.text).err() };
+            // Texto vazio num molde = o arquivo nao existia antes (desfazer "Criar molde"): apaga.
+            let gone = e.text.is_empty() && e.path.ends_with(forja_core::prefab::EXT);
+            let err = if typing || std::fs::read_to_string(&path).ok().as_ref() != Some(&e.now) { Some(format!("{} tem mudanças mais novas e ficou como estava.", e.path)) }
+                else if gone { std::fs::remove_file(&path).err().map(|x| x.to_string()) } else { ops::write(&path, &e.text).err() };
             if let Some(m) = err { self.say(Level::Warn, m); continue; }
             // Sem isto o proximo poll() diria que a IA mudou o arquivo.
-            if let Ok(t) = std::fs::metadata(&path).and_then(|m| m.modified()) { d.stamps.insert(e.path.clone(), t); }
+            match std::fs::metadata(&path).and_then(|m| m.modified()) { Ok(t) => { d.stamps.insert(e.path.clone(), t); } Err(_) => { d.stamps.remove(&e.path); } }
             d.recheck();
             for c in self.code.iter_mut().filter(|c| c.path == e.path) { c.text = e.text.clone(); c.saved = e.text.clone(); c.error = None; }
             back.push(Edit { path: e.path, text: e.now, now: e.text });
@@ -327,19 +358,22 @@ impl Ed {
         if news == 0 && notes.is_empty() && d.polled.elapsed().as_millis() < every { return; }
         d.polled = Instant::now();
         d.flash.retain(|_, t| t.elapsed().as_secs_f32() < 2.5);
-        let (mut reload, mut check) = (vec![], false);
+        let (mut reload, mut check, mut molds) = (vec![], false, false);
         d.scenes = ops::list_scenes(&d.root);
         d.files = list_files(&d.root);
         for f in d.files.clone() {
             let Ok(t) = std::fs::metadata(d.root.join(&f)).and_then(|m| m.modified()) else { continue };
             match d.stamps.insert(f.clone(), t) {
-                Some(old) if old != t => { check |= f.ends_with(".rhai") || f.ends_with(".wgsl") || f.starts_with(forja_core::data::DIR); reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
+                Some(old) if old != t => { check |= f.ends_with(".rhai") || f.ends_with(".wgsl") || f.starts_with(forja_core::data::DIR); molds |= f.starts_with(forja_core::prefab::DIR); reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
                 None => { check = true; notes.push((Level::Ai, format!("{f} foi criado"))); }
                 _ => {}
             }
         }
         if check { d.recheck(); }
-        let show = d.base.is_none() && d.absorb(&mut notes);
+        let mut show = d.base.is_none() && d.absorb(&mut notes);
+        // Um molde mudou por fora (IA, outro editor): as copias da cena seguem o arquivo. Sem edicao em andamento a
+        // tela e o disco sao a mesma cena, entao basta ler de novo.
+        if molds && d.base.is_none() && let Ok(s) = ops::parse_scene(&d.root, &d.disk) && s != d.scene { d.scene = s; d.recheck(); show = true; }
         // Script aberto que mudou no disco: recarrega se nao ha mudanca local; se ha, pergunta (codigo.conflito).
         for c in self.code.iter_mut().filter(|c| reload.contains(&c.path)) {
             let Ok(t) = std::fs::read_to_string(d.root.join(&c.path)) else { continue };
@@ -365,12 +399,12 @@ fn list_files(root: &Path) -> Vec<String> {
         }
     }
     let mut v = vec![];
-    for d in ["scripts", "models", "images", "sounds", forja_core::data::DIR] { walk(root, &root.join(d), &mut v); }
+    for d in ["scripts", "models", "images", "sounds", forja_core::data::DIR, forja_core::prefab::DIR] { walk(root, &root.join(d), &mut v); }
     v.sort();
     v
 }
-/// A cena como ela fica no disco.
-fn text_of(s: &Scene) -> String { serde_json::to_string_pretty(s).unwrap() + "\n" }
+/// A cena como ela fica no disco: as copias de moldes guardam so a raiz e o que mudou (forja_core).
+fn text_of(root: &Path, s: &Scene) -> Result<String, String> { ops::scene_text(root, s) }
 impl Doc {
     /// Le a cena do disco se alguem de fora mudou. Com uma edicao em andamento, junta as duas e a de fora vira
     /// um passo de desfazer anterior. Devolve se a tela precisa remontar.
@@ -378,7 +412,7 @@ impl Doc {
         let Ok(text) = std::fs::read_to_string(ops::scene_path(&self.root, &self.name).unwrap()) else { return false };
         if text == self.disk { return false; }
         // Sem ler a cena, o texto continua "nao visto": o save() se recusa a gravar por cima dele.
-        let s = match serde_json::from_str::<Scene>(&text) {
+        let s = match ops::parse_scene(&self.root, &text) {
             Ok(s) => s,
             Err(e) => { notes.push((Level::Error, format!("A cena no disco tem um erro e nao foi carregada: {e}{}", if e.to_string().contains("unknown field") { ". O editor pode estar mais velho que a cena: feche e abra de novo." } else { "" }))); return false; }
         };
@@ -446,7 +480,7 @@ impl Doc {
     }
     fn save(&mut self) -> Result<(), String> {
         // Guarda o que gravou, sem reler: uma mudanca da IA logo depois continua visivel para o absorb().
-        let text = text_of(&self.scene);
+        let text = text_of(&self.root, &self.scene)?;
         let path = ops::scene_path(&self.root, &self.name)?;
         // O disco mudou e o editor nao conseguiu ler nem juntar (cena com erro ou de um editor mais novo):
         // nao grava por cima. A versao da tela vai para uma copia.
@@ -462,7 +496,9 @@ impl Doc {
     /// Copia da cena da tela, para nao perder a mudanca da pessoa num conflito com o disco.
     fn keep_copy(&self) -> Result<String, String> {
         let p = self.root.join(".forja/conflitos").join(format!("{}.editor.scene.json", self.name));
-        ops::write(&p, &text_of(&self.scene))?;
+        // Sem conseguir compactar (molde quebrado), a copia vai expandida: o importante e nao perder nada.
+        let text = text_of(&self.root, &self.scene).unwrap_or_else(|_| serde_json::to_string_pretty(&self.scene).unwrap_or_default() + "\n");
+        ops::write(&p, &text)?;
         Ok(p.strip_prefix(&self.root).unwrap_or(&p).display().to_string())
     }
     /// Quando o vigia de arquivos viu o arquivo mudar pela ultima vez (sem ir ao disco).
@@ -561,7 +597,7 @@ mod tests {
         let _ = validate(&d.root, &d.scene);
         eprintln!("grande:   validate {:.1} ms", ms(t));
         let t = Instant::now();
-        let txt = text_of(&d.scene);
+        let txt = text_of(&d.root, &d.scene).unwrap();
         eprintln!("grande:   texto da cena {:.1} ms ({:.1} MB)", ms(t), txt.len() as f64 / 1e6);
         let t = Instant::now();
         let c = d.scene.clone();

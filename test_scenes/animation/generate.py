@@ -20,6 +20,7 @@ Animator (peca U2):
   pulo por gatilho, eventos de passo e camada do braco com mascara), uma que anda com root motion (walk_forward
   leva o quadril 1,4 m para a frente por volta) e tres cabecas (peso de partida + script, timeline e animator);
 - faces: tres cabecas de perto com o sorriso em 0, 50% e 100% (foto do blend shape);
+- ragdoll_animator: figura com animator e root motion que cai como ragdoll e levanta andando;
 - thirty_animator: as 30 figuras da medida, cada uma com animator (blend 1D e camada do braco);
 - animators/hero.animator.json e animators/crowd.animator.json: os animators em arquivo do projeto (controller),
   o segundo dividido pelas 30 figuras; o andarilho e as cabecas tem o animator dentro da cena.
@@ -400,6 +401,13 @@ def main():
         obj("heroi", {"model": LOCO, "animator": animator_file("hero", hero), "script": {"path": "scripts/hero.rhai"}}, (0, 0, 0)),
         obj("andarilho", {"model": LOCO, "animator": {"root_motion": True, "layers": [{"name": "base", "states": [{"name": "walk", "clip": "walk_forward"}]}]}}, (1.6, 0, 1.5), (0, 90, 0)),
         obj("camera", {"camera": {"fov": 45}}, (0.0, 1.3, -4.2), (-6, 180, 0)),
+    ])
+    # Ragdoll + animator com root motion: anda, cai com um empurrao, levanta e volta a andar.
+    walker = {"root_motion": True, "layers": [{"name": "base", "states": [{"name": "walk", "clip": "walk_forward",
+              "events": [{"time": 0.25, "name": "footstep"}, {"time": 0.75, "name": "footstep"}]}]}]}
+    scene("ragdoll_animator", LIGHTS + [
+        obj("caminhante", {"model": LOCO, "animator": walker, "ragdoll": {}, "script": {"path": "scripts/ragdoll_walker.rhai"}}, (3.0, 0, 0), (0, 90, 0)),
+        obj("camera", {"camera": {"fov": 50}}, (0.0, 1.6, -6.5), (-8, 180, 0)),
     ])
     # Foto de perto do blend shape smile em 0, 50% e 100%.
     scene("faces", LIGHTS + [obj(f"smile_{int(w * 100)}", {"model": {"path": "models/face.glb", "blend_shapes": {"smile": w}}}, (x, 1.0, 0.0), (0, 180, 0))

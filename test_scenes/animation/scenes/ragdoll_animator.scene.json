@@ -1,0 +1,107 @@
+{
+ "settings": {
+  "sky_color": "#c9d3de",
+  "ambient_color": "#d8dde6",
+  "ambient_brightness": 400
+ },
+ "objects": [
+  {
+   "id": "sol",
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 4000,
+     "shadows": true
+    }
+   },
+   "rotation": [
+    -45,
+    140,
+    0
+   ]
+  },
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#4a4d52",
+     "roughness": 0.6
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caminhante",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "root_motion": true,
+     "layers": [
+      {
+       "name": "base",
+       "states": [
+        {
+         "name": "walk",
+         "clip": "walk_forward",
+         "events": [
+          {
+           "time": 0.25,
+           "name": "footstep"
+          },
+          {
+           "time": 0.75,
+           "name": "footstep"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "ragdoll": {},
+    "script": {
+     "path": "scripts/ragdoll_walker.rhai"
+    }
+   },
+   "position": [
+    3.0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "camera",
+   "components": {
+    "camera": {
+     "fov": 50
+    }
+   },
+   "position": [
+    0.0,
+    1.6,
+    -6.5
+   ],
+   "rotation": [
+    -8,
+    180,
+    0
+   ]
+  }
+ ]
+}
