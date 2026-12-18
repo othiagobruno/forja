@@ -17,6 +17,8 @@ pub mod material;
 pub mod particles;
 pub mod project;
 pub mod rename;
+#[cfg(feature = "room")]
+pub mod room;
 pub mod rhai_lex;
 pub mod shader;
 pub mod script_api;
@@ -264,6 +266,12 @@ components! {
     joint: Joint,
     /// Walks on its own to a point or after another object, going around what is standing still
     nav_agent: NavAgent,
+    /// Shared with the other players in a multiplayer room: whoever owns it moves it, the others see it move smoothly.
+    /// Scene objects belong to the room host; net_spawn copies to who made them. In scripts: net_join, net_mine, net_take
+    net_sync: NetSync,
+    /// Something agents walk around (door, crate, parked car): they step aside while it moves, and once it stops it
+    /// cuts a hole in the walkable area, so paths go around it; the hole closes when it leaves. Needs a collider
+    nav_obstacle: NavObstacle,
     /// Path network: linked points that any object walks along (person, vehicle, animal, enemy).
     /// Goes on any object. In scripts: roam, travel, find_path and hold_path
     path_graph: PathGraph,
@@ -518,10 +526,53 @@ pub struct NavAgent {
     pub max_slope: f32,
     /// Turns to face where it walks. In a 2D game it doesn't turn
     pub turn: bool,
+    /// Steps aside from other agents and from bodies that move (player, car, crate) instead of walking into them
+    pub avoid: bool,
+    /// When two agents meet, the bigger one keeps its way and the other steps aside more (0 to 100)
+    pub priority: f32,
 }
 impl Default for NavAgent {
-    fn default() -> Self { Self { follow: None, speed: 3.0, agent_radius: 0.4, agent_height: 1.8, stop_distance: 0.5, max_climb: 0.3, max_slope: 45.0, turn: true } }
+    fn default() -> Self { Self { follow: None, speed: 3.0, agent_radius: 0.4, agent_height: 1.8, stop_distance: 0.5, max_climb: 0.3, max_slope: 45.0, turn: true, avoid: true, priority: 50.0 } }
 }
+
+/// See the component list: agents step aside from it while it moves and go around it once it stops.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct NavObstacle {
+    /// Seconds standing still before it cuts the walkable area
+    pub still_time: f32,
+    /// Cuts the walkable area when it stops. Off: agents only step aside from it
+    pub carve: bool,
+}
+impl Default for NavObstacle {
+    fn default() -> Self { Self { still_time: 0.5, carve: true } }
+}
+
+/// Shares the object's position and rotation in a multiplayer room (net_join). Its owner sends them; the others draw
+/// it a little in the past, between two updates, so it moves smoothly even with a bad connection.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct NetSync {
+    /// Updates sent per second while it moves (1 to 60). Still objects send nothing
+    pub rate: f32,
+    /// Seconds the others see it in the past, to draw it between two updates (0 to 1). More = smoother, later
+    pub delay: f32,
+    /// Another player can take it with net_take (a ball, a door). Off: only the owner moves it
+    pub transfer: bool,
+    /// Fields of the object's script that go along (this.hp, this.state): the others get the owner's values
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub fields: Vec<String>,
+    /// The others see the animation the owner plays
+    pub animation: bool,
+    /// A net_spawn copy whose maker leaves the room: removed for everyone, or kept by the room host
+    pub on_leave: NetLeave,
+}
+impl Default for NetSync {
+    fn default() -> Self { Self { rate: 15.0, delay: 0.1, transfer: true, fields: vec![], animation: true, on_leave: NetLeave::Remove } }
+}
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum NetLeave { #[default] Remove, Host }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "snake_case")]

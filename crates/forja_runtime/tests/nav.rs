@@ -143,6 +143,103 @@ fn twenty_at_once_stay_light() {
     let near = (0..20).filter(|i| r["moved_or_created"].to_string().contains(&format!("\"g{i}\""))).count();
     assert!(near >= 18, "so {near} andaram");
 }
+/// 50 agents cross a corridor 20 m long and 6 m wide, 25 each way, from one square to the other: they step aside,
+/// nobody overlaps, nobody stays stuck for 2 s, and the whole crowd costs less than 1 ms per step.
+fn corridor_goal(x: f64, z: f64) -> (f64, f64) {
+    // The first ones to arrive go to the far end, as in a real queue; on the other square they spread out.
+    let (row, lane) = (((x.abs() - 14.0) / 1.5).round(), ((z + 2.2) / 1.1).round());
+    (-x.signum() * (14.0 + (4.0 - row) * 1.5), -6.0 + lane * 3.0)
+}
+#[test]
+fn fifty_cross_a_corridor() {
+    let mut v = vec![floor(60.0), json!({"id": "camera", "position": [0, 40, 8], "rotation": [-80, 0, 0]}),
+        block("north", [0.0, 0.75, -3.5], [20.0, 1.5, 1.0]), block("south", [0.0, 0.75, 3.5], [20.0, 1.5, 1.0])];
+    let mut ids = vec![];
+    for side in [-1.0f32, 1.0] { for row in 0..5 { for lane in 0..5 {
+        let id = format!("{}{}", if side < 0.0 { "a" } else { "b" }, row * 5 + lane);
+        v.push(guard(&id, [side * (14.0 + row as f32 * 1.5), 0.8, -2.2 + lane as f32 * 1.1], None, json!({"speed": 3, "agent_radius": 0.35, "stop_distance": 0.2})));
+        ids.push(id);
+    } } }
+    let s = r#"fn on_start() {
+    let p = position(this.id);
+    let row = ((p.x.abs() - 14.0) / 1.5).round(); let lane = ((p.z + 2.2) / 1.1).round();
+    go_to(this.id, -p.x / p.x.abs() * (14.0 + (4.0 - row) * 1.5), 0, -6.0 + lane * 3.0);
+}
+fn on_arrive() { set_var("arrived", get_var("arrived", 0) + 1); }"#;
+    let (r, _) = run("corredor", v, s, RunPlan { frames: 1500, track: ids.clone(), screenshots: vec![200, 420], screen: [1200, 700], until: Some("get_var(\"arrived\", 0) == 50".into()), ..Default::default() });
+    ok(&r);
+    println!("50 agentes: {}", r["timing"]);
+    let tracks: Vec<Vec<(f64, f64, f64)>> = ids.iter().map(|id| r["track"][id].as_array().unwrap().iter().filter(|p| !p[1].is_null()).map(|p| (p[0].as_f64().unwrap(), p[1].as_f64().unwrap(), p[3].as_f64().unwrap())).collect()).collect();
+    let goal = |t: &[(f64, f64, f64)]| corridor_goal(t[0].1, t[0].2);
+    let late: Vec<String> = ids.iter().zip(&tracks).filter(|(_, t)| { let (g, b) = (goal(t), t[t.len() - 1]); ((b.1 - g.0).powi(2) + (b.2 - g.1).powi(2)).sqrt() > 0.6 }).map(|(id, t)| format!("{id} {:?}", t[t.len() - 1])).collect();
+    assert_eq!((&r["vars"]["arrived"], late.len()), (&json!(50), 0), "{} late: {late:?}", r["vars"]);
+    // Nobody on top of anybody, in any sample (every 10 frames).
+    let mut closest = f64::MAX;
+    for k in 0..tracks[0].len() { for i in 0..50 { for j in i + 1..50 {
+        let (Some(a), Some(b)) = (tracks[i].get(k), tracks[j].get(k)) else { continue };
+        closest = closest.min(((a.1 - b.1).powi(2) + (a.2 - b.2).powi(2)).sqrt());
+    } } }
+    assert!(closest > 0.7 * 0.85, "two overlapped: {closest} m apart");
+    // Nobody stuck: until it arrives, every 2 s each one moved at least 10 cm (slow in the jam is fine, standing still
+    // is not). Inside the corridor nobody walked into a wall.
+    for (id, t) in ids.iter().zip(&tracks) {
+        let g = goal(t);
+        for w in t.windows(13) {
+            if ((w[0].1 - g.0).powi(2) + (w[0].2 - g.1).powi(2)).sqrt() < 0.6 { break; }
+            let d = ((w[12].1 - w[0].1).powi(2) + (w[12].2 - w[0].2).powi(2)).sqrt();
+            assert!(d > 0.1, "{id} stuck from frame {}: {d} m in 2 s", w[0].0);
+        }
+        // Beside a wall its center stays one radius away from it (3 cm of slack for the 10-frame samples).
+        let bad: Vec<_> = t.iter().filter(|p| p.1.abs() < 10.0 + 0.35 && p.2.abs() > 3.0 - 0.35 + 0.03).collect();
+        assert!(bad.is_empty(), "{id} went into a wall: {bad:?}");
+    }
+    let nav = r["timing"]["nav_ms"]["avg"].as_f64().unwrap();
+    assert!(nav < 1.0, "50 agents cost {nav} ms per step");
+}
+/// A crate that slides into the gap and stops cuts the walkable area: the agent goes around it. When it leaves, the
+/// hole closes and the agent goes straight again.
+#[test]
+fn an_obstacle_cuts_the_way_when_it_stops() {
+    let crate_ = json!({"id": "crate", "position": [0, 1, 14], "components": {"mesh": {"shape": "box", "size": [1, 2, 4.6], "color": "#b07d4f"}, "collider": {},
+        "rigidbody": {"kind": "kinematic"}, "nav_obstacle": {"still_time": 0.3}, "script": {"path": "scripts/caixa.rhai"}}});
+    let v = vec![floor(16.0), camera(17.0), block("wall", [0.0, 1.0, -4.5], [1.0, 2.0, 7.0]), crate_, guard("g", [-6.0, 0.8, 0.0], Some("kinematic"), json!({"speed": 3}))];
+    let (root_s, crate_s) = (r#"
+fn on_start() { this.phase = 0; this.wide = 0.0; after(1.2, "walk"); }
+fn walk() { this.phase = 1; go_to(this.id, 6, 0, 0); }
+fn on_arrive() { if this.phase == 1 { this.phase = 2; set_var("first", true); after(1.5, "back"); } else if this.phase == 3 { set_var("second", true); set_var("wide", this.wide); } }
+fn back() { this.phase = 3; go_to(this.id, -6, 0, 0); }
+fn on_update(dt) { let z = position(this.id).z; if this.phase == 1 && z > get_var("detour", 0.0) { set_var("detour", z); } if this.phase == 3 && z.abs() > this.wide { this.wide = z.abs(); } }
+"#, r#"
+fn on_start() { this.t = 0.0; }
+fn on_update(dt) {
+    this.t += dt;
+    // Slides into the gap and stops; when the agent arrived, it leaves.
+    if this.t < 0.6 { set_position(this.id, 0, 1, 14.0 - this.t / 0.6 * 12.7); }
+    if get_var("first", false) && position(this.id).z < 14.0 { translate(this.id, 0, 0, 20.0 * dt); }
+}"#);
+    let root = std::env::temp_dir().join(format!("forja-nav-caixa-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    ops::create_project(&root, "Nav", "com.teste.nav").unwrap();
+    let mut sc = ops::load_scene(&root, "main").unwrap();
+    ops::remove(&mut sc, &["ground".into()]).unwrap();
+    ops::upsert(&mut sc, &v).unwrap();
+    ops::write(&root.join("scripts/j.rhai"), root_s).unwrap();
+    ops::write(&root.join("scripts/caixa.rhai"), crate_s).unwrap();
+    ops::save_scene(&root, "main", &sc).unwrap();
+    assert!(validate(&root, &sc).iter().all(|i| i.level != "error"), "{:?}", validate(&root, &sc));
+    let out = root.join("out");
+    forja_runtime::auto::run(&root, RunPlan { frames: 900, ..Default::default() }, &out);
+    let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    ok(&r);
+    let vars = &r["vars"];
+    println!("caixa: {vars}");
+    assert_eq!((&vars["first"], &vars["second"]), (&json!(true), &json!(true)), "{vars}");
+    // The gap left by the crate is above z = 3.3: it went around.
+    assert!(vars["detour"].as_f64().unwrap() > 3.3, "{vars}");
+    // Crate gone: straight back.
+    assert!(vars["wide"].as_f64().unwrap() < 1.0, "{vars}");
+    let _ = std::fs::remove_dir_all(&root);
+}
 #[test]
 fn problems_explain_the_fix() {
     let (_, i) = run("erros", vec![guard("a", [0.0; 3], None, json!({"follow": "ninguem"})), guard("b", [0.0; 3], Some("static"), json!({"speed": 0}))], "", RunPlan { frames: 2, ..Default::default() });

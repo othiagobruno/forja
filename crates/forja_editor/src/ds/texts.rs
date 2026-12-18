@@ -571,6 +571,18 @@ pub mod campo {
     pub const MAX_SLOPE: Txt = Txt(["Rampa máxima", "Max slope"]);
     /// `campo.turn`
     pub const TURN: Txt = Txt(["Vira sozinho", "Auto turn"]);
+    /// `campo.avoid`
+    pub const AVOID: Txt = Txt(["Desviar", "Avoid others"]);
+    /// `campo.transfer`
+    pub const TRANSFER: Txt = Txt(["Pode ser pego", "Can be taken"]);
+    /// `campo.fields`
+    pub const FIELDS: Txt = Txt(["Campos", "Fields"]);
+    /// `campo.on_leave`
+    pub const ON_LEAVE: Txt = Txt(["Se o dono sair", "Owner leaves"]);
+    /// `campo.still_time`
+    pub const STILL_TIME: Txt = Txt(["Parado por", "Still for"]);
+    /// `campo.carve`
+    pub const CARVE: Txt = Txt(["Bloqueia", "Blocks path"]);
     /// `campo.heightmap`
     pub const HEIGHTMAP: Txt = Txt(["Relevo", "Height map"]);
     /// `campo.layers`
@@ -2291,6 +2303,10 @@ pub mod comp {
     pub const TILEMAP: Txt = Txt(["Mapa de blocos", "Tile map"]);
     /// `comp.nav_agent`
     pub const NAV_AGENT: Txt = Txt(["Acha caminho", "Pathfinder"]);
+    /// `comp.net_sync`
+    pub const NET_SYNC: Txt = Txt(["Multijogador", "Multiplayer"]);
+    /// `comp.nav_obstacle`
+    pub const NAV_OBSTACLE: Txt = Txt(["Obstáculo", "Obstacle"]);
     /// `comp.terrain`
     pub const TERRAIN: Txt = Txt(["Terreno", "Terrain"]);
     /// `comp.lod`
@@ -3121,6 +3137,10 @@ pub mod opcao {
     pub const IPHONE: Txt = Txt(["iPhone", "iPhone"]);
     /// `opcao.ipad`
     pub const IPAD: Txt = Txt(["iPad", "iPad"]);
+    /// `opcao.remove`
+    pub const REMOVE: Txt = Txt(["Some", "Removed"]);
+    /// `opcao.host`
+    pub const HOST: Txt = Txt(["Fica com o anfitrião", "Host keeps it"]);
     /// `opcao.text`
     pub const TEXT: Txt = Txt(["Letras", "Letters"]);
     /// `opcao.number`
@@ -4779,6 +4799,16 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.max_climb", campo::MAX_CLIMB),
     ("campo.max_slope", campo::MAX_SLOPE),
     ("campo.turn", campo::TURN),
+    ("campo.avoid", campo::AVOID),
+    ("comp.net_sync", comp::NET_SYNC),
+    ("campo.transfer", campo::TRANSFER),
+    ("campo.fields", campo::FIELDS),
+    ("campo.on_leave", campo::ON_LEAVE),
+    ("opcao.remove", opcao::REMOVE),
+    ("opcao.host", opcao::HOST),
+    ("comp.nav_obstacle", comp::NAV_OBSTACLE),
+    ("campo.still_time", campo::STILL_TIME),
+    ("campo.carve", campo::CARVE),
     ("comp.terrain", comp::TERRAIN),
     ("campo.heightmap", campo::HEIGHTMAP),
     ("campo.layers", campo::LAYERS),

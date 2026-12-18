@@ -1,0 +1,1459 @@
+{
+ "settings": {
+  "sky_color": "#9fc4e8",
+  "ambient_brightness": 400.0
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    40,
+    8
+   ],
+   "rotation": [
+    -80,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55.0
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -50,
+    30,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "floor",
+   "position": [
+    0,
+    -0.5,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      60,
+      1,
+      60
+     ],
+     "color": "#6aa85c"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "north",
+   "position": [
+    0,
+    0.75,
+    -3.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      20,
+      1.5,
+      1
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "south",
+   "position": [
+    0,
+    0.75,
+    3.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      20,
+      1.5,
+      1
+     ],
+     "color": "#c9ced8"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "judge",
+   "components": {
+    "script": {
+     "path": "scripts/judge.rhai"
+    }
+   }
+  },
+  {
+   "id": "a0",
+   "position": [
+    -14.0,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a1",
+   "position": [
+    -14.0,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a2",
+   "position": [
+    -14.0,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a3",
+   "position": [
+    -14.0,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a4",
+   "position": [
+    -14.0,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a5",
+   "position": [
+    -15.5,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a6",
+   "position": [
+    -15.5,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a7",
+   "position": [
+    -15.5,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a8",
+   "position": [
+    -15.5,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a9",
+   "position": [
+    -15.5,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a10",
+   "position": [
+    -17.0,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a11",
+   "position": [
+    -17.0,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a12",
+   "position": [
+    -17.0,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a13",
+   "position": [
+    -17.0,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a14",
+   "position": [
+    -17.0,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a15",
+   "position": [
+    -18.5,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a16",
+   "position": [
+    -18.5,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a17",
+   "position": [
+    -18.5,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a18",
+   "position": [
+    -18.5,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a19",
+   "position": [
+    -18.5,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a20",
+   "position": [
+    -20.0,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a21",
+   "position": [
+    -20.0,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a22",
+   "position": [
+    -20.0,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a23",
+   "position": [
+    -20.0,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "a24",
+   "position": [
+    -20.0,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#e5484d"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b0",
+   "position": [
+    14.0,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b1",
+   "position": [
+    14.0,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b2",
+   "position": [
+    14.0,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b3",
+   "position": [
+    14.0,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b4",
+   "position": [
+    14.0,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b5",
+   "position": [
+    15.5,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b6",
+   "position": [
+    15.5,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b7",
+   "position": [
+    15.5,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b8",
+   "position": [
+    15.5,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b9",
+   "position": [
+    15.5,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b10",
+   "position": [
+    17.0,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b11",
+   "position": [
+    17.0,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b12",
+   "position": [
+    17.0,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b13",
+   "position": [
+    17.0,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b14",
+   "position": [
+    17.0,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b15",
+   "position": [
+    18.5,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b16",
+   "position": [
+    18.5,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b17",
+   "position": [
+    18.5,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b18",
+   "position": [
+    18.5,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b19",
+   "position": [
+    18.5,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b20",
+   "position": [
+    20.0,
+    0.8,
+    -2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b21",
+   "position": [
+    20.0,
+    0.8,
+    -1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b22",
+   "position": [
+    20.0,
+    0.8,
+    0.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b23",
+   "position": [
+    20.0,
+    0.8,
+    1.1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  },
+  {
+   "id": "b24",
+   "position": [
+    20.0,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "size": [
+      0.7,
+      1.6,
+      0.7
+     ],
+     "color": "#2f6feb"
+    },
+    "nav_agent": {
+     "speed": 3,
+     "agent_radius": 0.35,
+     "stop_distance": 0.2
+    },
+    "script": {
+     "path": "scripts/walker.rhai"
+    }
+   }
+  }
+ ]
+}

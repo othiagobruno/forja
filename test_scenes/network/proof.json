@@ -1,0 +1,15 @@
+{
+ "scene": "network",
+ "frames": 660,
+ "track": [
+  "ball"
+ ],
+ "expect": [
+  "get_var(\"count\") == 10",
+  "get_var(\"peers_seen\") == 2",
+  "get_var(\"remote_jumps\") == 0",
+  "get_var(\"remote_stops\") == 0",
+  "get_var(\"own_lag_steps\") == 0",
+  "get_var(\"ping\") > 250"
+ ]
+}

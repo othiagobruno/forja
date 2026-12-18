@@ -457,6 +457,16 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.max_climb` | Max step | |
 | `campo.max_slope` | Max slope | |
 | `campo.turn` | Auto turn | |
+| `campo.avoid` | Avoid others | |
+| `comp.net_sync` | Multiplayer | |
+| `campo.transfer` | Can be taken | |
+| `campo.fields` | Fields | |
+| `campo.on_leave` | Owner leaves | |
+| `opcao.remove` | Removed | |
+| `opcao.host` | Host keeps it | |
+| `comp.nav_obstacle` | Obstacle | |
+| `campo.still_time` | Still for | |
+| `campo.carve` | Blocks path | |
 | `campo.slice` | Fixed border | |
 | `campo.corner_radius` | Corners | |
 | `campo.padding` | Inner margin | |

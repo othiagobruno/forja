@@ -1,0 +1,18 @@
+{
+ "scene": "corridor",
+ "frames": 1500,
+ "until": "get_var(\"arrived\", 0) == 50",
+ "screenshots": [
+  200,
+  420
+ ],
+ "screen": [
+  1200,
+  700
+ ],
+ "expect": [
+  "get_var(\"arrived\", 0) == 50",
+  "get_var(\"closest\") > 0.6",
+  "get_var(\"stuck\", 0) == 0"
+ ]
+}

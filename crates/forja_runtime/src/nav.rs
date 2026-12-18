@@ -363,13 +363,15 @@ pub struct Agent {
     planned: Option<Vec3>, version: u32, wait: f32, stop: Option<f32>, arrived: bool, failed: bool, mark: (f32, Vec3), tries: u32,
     /// Por onde ele andou desde que a busca comecou: o caminho novo sai do comeco dela, nao de onde ele esta agora.
     trail: Vec<Vec3>,
+    /// Velocity it walked with in the last step (others read it to step aside).
+    vel: Vec3,
 }
 impl Agent {
     /// Distancia em que para, diferente da do componente.
     pub fn stop_at(&mut self, m: Option<f32>) { self.stop = m; }
     pub fn pace(&self, v: Option<f32>) -> f32 { v.unwrap_or(self.def.speed) }
     pub fn new(n: &NavAgent, flat: bool) -> Self {
-        Self { def: n.clone(), spec: Spec::new(n, flat), goal: n.follow.clone().map(Goal::Object), speed: n.speed, path: vec![], at: 0, search: None, planned: None, version: 0, wait: 0.0, stop: None, arrived: false, failed: false, mark: (0.0, Vec3::ZERO), tries: 0, trail: vec![] }
+        Self { def: n.clone(), spec: Spec::new(n, flat), goal: n.follow.clone().map(Goal::Object), speed: n.speed, path: vec![], at: 0, search: None, planned: None, version: 0, wait: 0.0, stop: None, arrived: false, failed: false, mark: (0.0, Vec3::ZERO), tries: 0, trail: vec![], vel: Vec3::ZERO }
     }
     pub fn go(&mut self, goal: Option<Goal>, speed: Option<f32>) {
         self.speed = speed.unwrap_or(self.def.speed);
@@ -391,7 +393,7 @@ impl Agent {
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Ground>().init_resource::<Fields>().init_resource::<ShowArea>()
-        .add_systems(PostUpdate, notice.after(TransformSystems::Propagate))
+        .add_systems(PostUpdate, (notice, carve.run_if(|q: Query<(), With<Obstacle>>| !q.is_empty())).after(TransformSystems::Propagate))
         .add_systems(FixedUpdate, run.after(script::run).after(tween::run).run_if(running))
         .add_systems(Update, area.run_if(|s: Res<ShowArea>| s.on || s.made.is_some()));
 }
@@ -401,20 +403,45 @@ pub fn attach(world: &mut World, e: Entity, n: &NavAgent, c: &core::Components) 
 }
 
 type Still<'a> = (Entity, &'a Collider, &'a GlobalTransform, &'a RigidBody, Has<Sensor>);
+/// nav_obstacle: counts as a wall only after standing still for a while.
+#[derive(Component)]
+pub struct Obstacle { def: core::NavObstacle, still: f32, at: Option<(Vec3, Quat)>, cut: bool }
+fn wall(c: &Collider, t: &GlobalTransform) -> Wall {
+    let t = t.compute_transform();
+    let size = t.scale.abs();
+    let mut shape = c.clone();
+    shape.set_scale(size, 8);
+    let b = shape.aabb(t.translation, t.rotation, 0.0);
+    let land = shape.shape_scaled().as_heightfield().is_some() && (t.rotation * Vec3::Y).y > 0.9999;
+    Wall { at: t.translation, rot: t.rotation, size, min: b.min, max: b.max, land, shape: if c.scale() == size { c.clone() } else { shape } }
+}
+/// Obstacles: a hole in the walkable area while still, none while moving.
+fn carve(mut g: ResMut<Ground>, mut q: Query<(Entity, &mut Obstacle, &Collider, &GlobalTransform)>, time: Res<Time>) {
+    let dt = time.delta_secs();
+    for (e, mut o, c, t) in &mut q {
+        let (_, rot, pos) = t.to_scale_rotation_translation();
+        let moved = o.at.is_none_or(|(p, r)| p.distance(pos) > 0.02 || r.angle_between(rot) > 0.01);
+        if moved {
+            o.at = Some((pos, rot));
+            o.still = 0.0;
+            if std::mem::take(&mut o.cut) { g.take(e); }
+            continue;
+        }
+        o.still += dt;
+        if !o.cut && o.def.carve && o.still >= o.def.still_time { o.cut = true; g.put(e, wall(c, t)); }
+    }
+}
+pub fn obstacle(world: &mut World, e: Entity, n: &core::NavObstacle) { world.entity_mut(e).insert(Obstacle { def: n.clone(), still: 0.0, at: None, cut: false }); }
 type Fresh = Or<(Changed<Collider>, Changed<GlobalTransform>, Changed<RigidBody>, Added<Sensor>)>;
 /// Mantem a lista do que esta parado na cena. Vale tambem com a cena montada e parada no editor.
-fn notice(mut g: ResMut<Ground>, new: Query<Still, Fresh>, all: Query<(), (With<Collider>, With<RigidBody>)>, mut gone: RemovedComponents<Collider>) {
+fn notice(mut g: ResMut<Ground>, new: Query<Still, (Fresh, Without<Obstacle>)>, all: Query<(), (With<Collider>, With<RigidBody>)>, mut gone: RemovedComponents<Collider>) {
     for e in gone.read() { if !all.contains(e) { g.take(e); } }
-    for (e, c, t, b, sensor) in &new {
+    for (e, c, gt, b, sensor) in &new {
         if *b != RigidBody::Static || sensor { g.take(e); continue; }
-        let t = t.compute_transform();
+        let t = gt.compute_transform();
         let size = t.scale.abs();
         if g.walls.get(&e).is_some_and(|w| w.at == t.translation && w.rot == t.rotation && w.size == size && std::ptr::addr_eq(&**w.shape.shape(), &**c.shape())) { continue; }
-        let mut shape = c.clone();
-        shape.set_scale(size, 8);
-        let b = shape.aabb(t.translation, t.rotation, 0.0);
-        let raw = c.clone();
-        g.put(e, Wall { at: t.translation, rot: t.rotation, size, min: b.min, max: b.max, land: shape.shape_scaled().as_heightfield().is_some() && (t.rotation * Vec3::Y).y > 0.9999, shape: if raw.scale() == size { raw } else { shape } });
+        g.put(e, wall(c, gt));
     }
 }
 
@@ -424,10 +451,18 @@ fn still(v: &mut Option<Mut<LinearVelocity>>, body: Option<RigidBody>, flat: boo
     v.0 = if flat { now * Vec3::Z } else if body == Some(RigidBody::Dynamic) { now * Vec3::Y } else { Vec3::ZERO };
 }
 type Body<'a> = (Entity, &'a Obj, &'a mut Agent, &'a mut Transform, Option<&'a RigidBody>, Option<&'a mut LinearVelocity>, Option<&'a mut AngularVelocity>, Option<&'a ColliderAabb>);
-pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, (mut g, mut fields): (ResMut<Ground>, ResMut<Fields>), sc: Res<script::Scripts>, time: Res<Time<Fixed>>, mut tick: Local<usize>) {
+/// Bodies that move and are not agents: the agents step aside from them.
+type Mover<'a> = (Entity, &'a GlobalTransform, Option<&'a RigidBody>, Option<&'a LinearVelocity>, &'a ColliderAabb, Option<&'a Obstacle>);
+/// Seconds ahead an agent looks to step aside, and side of the cells used to find who is near, in meters.
+const HORIZON: f32 = 1.5;
+const NEAR_CELL: f32 = 4.0;
+/// Someone an agent may have to step aside from, as it was at the start of the step.
+struct Other { e: Entity, pos: Vec3, vel: Vec3, radius: f32, height: f32, avoids: bool, priority: f32, agent: bool, settled: bool }
+#[allow(clippy::too_many_arguments)]
+pub fn run(mut q: Query<Body, Without<crate::sync::Remote>>, others: Query<&GlobalTransform>, movers: Query<Mover, (Without<Agent>, Without<Sensor>)>, ix: Res<Index>, (mut g, mut fields): (ResMut<Ground>, ResMut<Fields>), sc: Res<script::Scripts>, time: Res<Time<Fixed>>, (mut tick, mut prev): (Local<usize>, Local<HashMap<Entity, Vec3>>)) {
     let mut order: Vec<(&String, Entity)> = q.iter().filter(|b| b.2.goal.is_some()).map(|b| (&b.1.def.id, b.0)).collect();
     let changed = std::mem::take(&mut g.changed);
-    if order.is_empty() { fields.0.clear(); return; }
+    if order.is_empty() { fields.0.clear(); prev.clear(); return; }
     for (a, b) in changed { for f in fields.0.values_mut() { f.forget(a, b); } }
     let ground = &*g;
     // Ordem fixa, e cada passo comeca por um agente diferente: mesmo resultado sempre, e ninguem fica para tras.
@@ -437,6 +472,34 @@ pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, 
     order.rotate_left(*tick % n);
     let order: Vec<Entity> = order.into_iter().map(|o| o.1).collect();
     let dt = time.timestep().as_secs_f32();
+    // Everyone near enough to matter, as they were before anyone moves in this step: the result does not depend on
+    // the order. Only when some agent steps aside.
+    let flat = q.iter().all(|b| b.2.spec.flat);
+    let plane = move |v: Vec3| if flat { Vec2::new(v.x, v.y) } else { Vec2::new(v.x, v.z) };
+    let mut crowd: Vec<Other> = vec![];
+    let mut cells: HashMap<IVec2, Vec<u32>> = HashMap::default();
+    if q.iter().any(|b| b.2.def.avoid && b.2.goal.is_some()) {
+        for (e, _, a, t, body, v, _, _) in &q {
+            let vel = match (body, v) { (Some(RigidBody::Dynamic), Some(v)) => v.0, _ => a.vel };
+            let going = a.going() && a.def.avoid;
+            crowd.push(Other { e, pos: t.translation, vel, radius: a.spec.radius, height: a.spec.height, avoids: going, priority: a.def.priority.clamp(0.0, 100.0), agent: true, settled: !a.going() });
+        }
+        let mut seen = HashMap::default();
+        for (e, t, b, v, bx, obstacle) in &movers {
+            // Still walls are in the walkable area already; an obstacle counts until it cuts its hole.
+            if obstacle.map_or(b.is_none_or(|b| *b == RigidBody::Static), |o| o.cut) { continue; }
+            let (p, half) = (t.translation(), (bx.max - bx.min) * 0.5);
+            if !half.is_finite() { continue; }
+            let moved = prev.get(&e).map_or(Vec3::ZERO, |o| (p - *o) / dt.max(1e-3));
+            seen.insert(e, p);
+            let vel = v.map(|v| v.0).filter(|v| v.length_squared() > 1e-4).unwrap_or(moved);
+            let r = if flat { half.x.max(half.y) } else { half.x.max(half.z) };
+            if r > 8.0 { continue; }
+            crowd.push(Other { e, pos: (bx.min + bx.max) * 0.5, vel, radius: r, height: if flat { 1.0 } else { half.y * 2.0 }, avoids: false, priority: 0.0, agent: false, settled: false });
+        }
+        *prev = seen;
+        for (i, o) in crowd.iter().enumerate() { cells.entry((plane(o.pos) / NEAR_CELL).floor().as_ivec2()).or_default().push(i as u32); }
+    }
     let (mut budget, mut starts) = (BUDGET, STARTS);
     let mut events = vec![];
     for (i, e) in order.into_iter().enumerate() {
@@ -458,8 +521,36 @@ pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, 
         let chase = matches!(a.goal, Some(Goal::Object(_)));
         let target = if s.flat { target.with_z(pos.z) } else { target };
         let away = s.flatten(target - pos).length();
+        let was = std::mem::replace(&mut a.vel, Vec3::ZERO);
+        // Who is near, nearest first. The chased object is not someone to step aside from.
+        let near: Vec<&Other> = if a.def.avoid && !crowd.is_empty() {
+            let skip = match &a.goal { Some(Goal::Object(id)) => ix.0.get(id).copied(), _ => None };
+            let (me, reach) = (plane(pos), (a.speed * HORIZON + s.radius + 2.0).min(12.0));
+            let (lo, hi) = (((me - reach) / NEAR_CELL).floor().as_ivec2(), ((me + reach) / NEAR_CELL).floor().as_ivec2());
+            let mut v: Vec<(f32, &Other)> = vec![];
+            for x in lo.x..=hi.x { for y in lo.y..=hi.y {
+                for i in cells.get(&IVec2::new(x, y)).into_iter().flatten() {
+                    let o = &crowd[*i as usize];
+                    if o.e == e || Some(o.e) == skip { continue; }
+                    let d = plane(o.pos).distance(me) - o.radius;
+                    let up = if s.flat { 0.0 } else { (o.pos.y - pos.y).abs() };
+                    if d < reach && up < (s.height + o.height) * 0.5 + 0.3 { v.push((d, o)); }
+                }
+            } }
+            v.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.e.cmp(&b.1.e)));
+            v.truncate(avoid::MAX_NEAR);
+            v.into_iter().map(|x| x.1).collect()
+        } else { vec![] };
+        // A crowd around the same goal: whoever touches an agent already stopped closer to it stops too. Only near the
+        // goal (a few bodies away): someone stopped in the middle of the way is walked around, not a reason to stop.
+        let stop_at = a.stop.unwrap_or(a.def.stop_distance);
+        let held = |to: Vec3| {
+            let mine = plane(pos).distance(plane(to));
+            near.iter().any(|o| o.agent && o.settled && plane(o.pos).distance(plane(pos)) < s.radius + o.radius + 0.25
+                && plane(o.pos).distance(plane(to)) < mine && mine < stop_at + (s.radius + o.radius) * 4.0)
+        };
         if a.arrived {
-            if away <= a.stop.unwrap_or(a.def.stop_distance) * 1.25 + 0.2 { still(&mut vel, kind, s.flat); continue; }
+            if away <= a.stop.unwrap_or(a.def.stop_distance) * 1.25 + 0.2 || held(target) { still(&mut vel, kind, s.flat); continue; }
             (a.arrived, a.planned) = (false, None);
         }
 
@@ -525,8 +616,9 @@ pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, 
         let d = s.flatten(next - pos);
         let left = d.length() + a.path[a.at..].windows(2).map(|w| w[0].distance(w[1])).sum::<f32>();
         let stop = a.stop.unwrap_or(a.def.stop_distance).max(0.03);
-        if left <= stop || (chase && last && away <= stop) {
-            if chase && away > stop * 1.25 + 0.2 && a.search.is_none() { a.planned = None; still(&mut vel, kind, s.flat); continue; }
+        let crowded = last && a.search.is_none() && held(if chase { target } else { next });
+        if left <= stop || (chase && last && away <= stop) || crowded {
+            if chase && !crowded && away > stop * 1.25 + 0.2 && a.search.is_none() { a.planned = None; still(&mut vel, kind, s.flat); continue; }
             (a.path, a.at, a.arrived) = (vec![], 0, chase);
             if !chase { a.goal = None; }
             events.push((o.def.id.clone(), true));
@@ -538,7 +630,22 @@ pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, 
         if a.mark.0 > 1.0 { if a.mark.1.distance(pos) < a.speed * 0.15 { (a.planned, a.version) = (None, u32::MAX); } a.mark = (0.0, pos); }
 
         let dir = d.normalize_or_zero();
-        let go = dir * a.speed.min(if last { (left - stop).max(0.0) / dt + 0.02 } else { f32::MAX });
+        let mut go = dir * a.speed.min(if last { (left - stop).max(0.0) / dt + 0.02 } else { f32::MAX });
+        if !near.is_empty() {
+            let back = |v: Vec2| if s.flat { Vec3::new(v.x, v.y, 0.0) } else { Vec3::new(v.x, 0.0, v.y) };
+            // Both step aside, the bigger priority less; someone who does not step aside leaves all the work to us.
+            let mine = a.def.priority.clamp(0.0, 100.0);
+            let list: Vec<avoid::Near> = near.iter().map(|o| avoid::Near { pos: plane(o.pos), vel: plane(o.vel), radius: o.radius,
+                share: if o.avoids { (o.priority + 1.0) / (mine + o.priority + 2.0) } else { 1.0 } }).collect();
+            let now = match (body, vel.as_ref()) { (Some(RigidBody::Dynamic), Some(v)) => v.0, _ => was };
+            let side = back(avoid::velocity(plane(pos), plane(now), s.radius, plane(go), a.speed, HORIZON, dt, &list));
+            // Stepping aside must not walk into a wall: a body with physics is held by it; the others check.
+            let p = pos + side * dt - Vec3::Y * foot;
+            let fits = matches!(body, Some(RigidBody::Dynamic)) || side.distance(go) < 1e-3
+                || ground.stand(&s, p.x, p.y, p.z).is_some();
+            if fits { go = side; }
+        }
+        let dir = go.normalize_or(dir);
         let here = pos + go * dt;
         // Encosta forte demais debaixo do pe (empurrado para la): segue o chao mesmo assim. Sem apoio nenhum (uma
         // fresta), segue a altura do caminho.
@@ -553,6 +660,7 @@ pub fn run(mut q: Query<Body>, others: Query<&GlobalTransform>, ix: Res<Index>, 
             (Some(_), Some(mut v)) => v.0 = go.with_y(if s.flat { go.y } else { (up / dt).clamp(-12.0, 12.0) }),
             _ => t.translation = here + Vec3::Y * up.clamp(-12.0 * dt, 12.0 * dt),
         }
+        a.vel = go;
         if a.def.turn && !s.flat && dir != Vec3::ZERO {
             let (now, want) = (t.rotation.to_euler(EulerRot::YXZ).0, (-dir.x).atan2(-dir.z));
             let diff = (want - now + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;

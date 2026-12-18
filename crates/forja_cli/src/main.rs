@@ -117,6 +117,17 @@ enum Cmd {
     /// Project settings (name, bundle_id, version, orientation, start_scene, icon), checked.
     /// With --set, changes only the fields in the JSON ("-" reads from standard input); icon: null removes the icon
     Project { #[arg(long)] set: Option<String> },
+    /// Minimal multiplayer room server for local tests (protocol in docs/MULTIPLAYER.md). Runs until stopped
+    RoomServer {
+        /// Address to listen on. 0.0.0.0:7777 lets phones on the same Wi-Fi join
+        #[arg(long, default_value = "127.0.0.1:7777")] addr: String,
+    },
+    /// Rooms of a multiplayer room server and who is in each one
+    Rooms {
+        #[arg(long, default_value = "ws://127.0.0.1:7777")] url: String,
+        /// Opens a room with this name that stays while empty
+        #[arg(long)] open: Option<String>,
+    },
     /// MCP server
     Mcp,
 }
@@ -152,6 +163,15 @@ async fn main() {
         Cmd::Bench { kind: Some(_), keep, .. } => api::bench_big(keep.as_deref()),
         Cmd::Bench { objects, bodies, scripts, frames, .. } => api::bench(forja_core::bench::Stress { objects, bodies, scripts }, frames),
         Cmd::Play => api::play(&p),
+        Cmd::Rooms { url, open } => forja_core::room::rooms(&url, open.as_deref(), false),
+        Cmd::RoomServer { addr } => match forja_core::room::serve(&addr) {
+            Ok(s) => {
+                let host = addr.rsplit_once(':').map_or(addr.as_str(), |h| h.0);
+                eprintln!("room server on ws://{host}:{} (Ctrl+C stops it)", s.port);
+                loop { std::thread::sleep(std::time::Duration::from_secs(3600)); }
+            }
+            Err(e) => Err(format!("couldn't listen on {addr}: {e}")),
+        },
         Cmd::Build { target, stream: false } => mobile::build(&p, target),
         Cmd::Build { target, stream: true } => mobile::build_with(&p, target, &mut |e| println!("{e}")),
         Cmd::Doctor { target } => Ok(doctor::report(target)),

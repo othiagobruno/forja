@@ -147,6 +147,18 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if c.mesh.is_some() || c.sprite.is_some() || c.model.is_some() { add("error", "tilemap_alone", id, "tilemap cannot share the object with mesh, sprite or model".into(), "move the other one to a separate object"); }
             if c.collider.is_some() { add("warning", "tilemap_collider", id, "the tilemap already has its own collision".into(), "remove collider; solid_tiles says what blocks"); }
         }
+        if let Some(n) = &c.nav_obstacle {
+            if c.collider.is_none() { add("error", "obstacle_collider", id, "nav_obstacle needs a collider: it is the shape agents go around".into(), "add \"collider\": {}"); }
+            if n.still_time < 0.0 { add("error", "obstacle_value", id, "nav_obstacle.still_time cannot be negative".into(), "use 0 or more seconds"); }
+        }
+        if let Some(n) = &c.nav_agent && !(0.0..=100.0).contains(&n.priority) { add("error", "nav_value", id, "nav_agent.priority goes from 0 to 100".into(), "50 is the default; bigger keeps its way"); }
+        if let Some(n) = &c.net_sync {
+            if !(1.0..=60.0).contains(&n.rate) || !(0.0..=1.0).contains(&n.delay) { add("error", "net_value", id, "invalid value in net_sync".into(), "rate from 1 to 60 updates per second; delay from 0 to 1 second"); }
+            if n.fields.len() > 16 || n.fields.iter().any(|f| f.is_empty() || !f.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')) {
+                add("error", "net_value", id, "net_sync.fields: up to 16 names of script fields".into(), "letters, digits and _, like \"hp\" for this.hp");
+            }
+            if o.parent.is_some() { add("error", "net_child", id, "net_sync inside another object is not shared".into(), "put net_sync on the object at the scene root; its children go with it"); }
+        }
         if let Some(n) = &c.nav_agent {
             if [n.speed, n.agent_radius, n.agent_height].iter().any(|v| *v <= 0.0) || n.stop_distance < 0.0 || n.max_climb < 0.0 || !(0.0..90.0).contains(&n.max_slope) {
                 add("error", "nav_value", id, "invalid value in nav_agent".into(), "speed, agent_radius and agent_height greater than 0; max_slope from 0 to 89 degrees; the others cannot be negative");
