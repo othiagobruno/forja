@@ -52,6 +52,9 @@ save("room_bare", room(False, decals=0), NIGHT)
 save("room_no_shadows", room(False, decals=0, shadows=False), NIGHT)
 save("room_probe", room(True, decals=0), NIGHT)
 save("room_decals100", room(False, decals=100), NIGHT)
+live = room(True, decals=0)
+live[-1]["components"]["reflection_probe"]["update_every"] = 30
+save("room_probe_live", live, NIGHT)
 
 # Fog in a valley: exponential fog with density, full up to 9 m and thinning above, sun low behind the hills (glow).
 # 25 decals on the terrain relief (burn marks and stains) near the camera.
