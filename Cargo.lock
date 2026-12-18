@@ -3290,11 +3290,14 @@ dependencies = [
  "forja_core",
  "forja_import",
  "image",
+ "ring",
  "rmcp",
+ "rustls",
  "schemars",
  "serde",
  "serde_json",
  "tokio",
+ "ureq",
 ]
 
 [[package]]
