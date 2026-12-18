@@ -158,3 +158,51 @@ answer**: a missing answer is a `validate` error ("Answer X in Publish"), never 
 
 `plan` lists the site-only forms as "do on the site", with the link and the answers to copy. `push` never sends a form
 the user did not answer, and asks for approval like any other store change.
+
+## 5. For `validate` (Caio, S5): exact rules per field
+Same sources as above, read again on 2026-12-18 for Caio's questions. "chars" = Unicode characters; "bytes" = UTF-8.
+
+| Field | Play: min, max, unit, required | App Store: min, max, unit, required |
+|---|---|---|
+| App name | max 30 chars; required | min 2, max 30 chars; required (A-info) |
+| Subtitle | — | max 30 chars; optional |
+| Short description | max 80 chars; required (listing) | — |
+| Full description | max 4,000 chars; required (listing) | max 4,000 chars, plain text; **required** (A-version) |
+| Keywords | — | max 100 **bytes for the whole field, commas included**; each keyword more than 2 chars; **required** (A-version: "This property is required") |
+| Promotional text | — | max 170 chars; optional |
+| What's new | max 500 chars per language; optional | max 4,000 chars; **required from the second version**, not allowed on the first (A-version) |
+| Support URL | — | **required**, full URL with protocol (A-version) |
+| Marketing URL | — | optional, full URL with protocol |
+| Privacy policy URL | asked in App content | **required** for iOS apps (A-info) |
+| Contact email | **required** (P-listing: "A contact email address is required"); API `edits.details.contactEmail` | review contact: name, email, phone with `+` country code (A-version, App Review Information) |
+| Copyright | — | **required**, like "2026 Name" (A-version) |
+| Age rating | IARC questionnaire, on the site | **required** (A-info) |
+| Category | **not in the API** (`edits.details` only has language, website, email and phone): a site step | API: `appInfos` relationships `primaryCategory`, `secondaryCategory` and subcategories; the list comes from `GET /v1/appCategories` |
+
+`store_bad_url`: a URL without `https://` or `http://` (Apple asks for "the entire URL, including the protocol").
+
+Screenshots and video for `store_shot_size` and `store_shot_count`: the tables in §2 are the rule. Summary:
+- Play phone: 2 to 8; PNG or JPEG, no alpha required (24-bit PNG accepted); each side 320 to 3,840 px; long side at
+  most 2.3 × the short side; up to 8 MB. At least 2 screenshots across device types to publish. Icon 512 × 512 PNG
+  (alpha allowed), up to 1,024 KB. Feature graphic 1024 × 500, JPEG or 24-bit PNG, no alpha.
+- App Store: 1 to 10 per device size; JPEG or PNG, **no alpha**; accepted sizes per device in §2; iPhone "Dynamic Island
+  (medium)" required; iPad 13-inch required only when the app runs on iPad. Preview: 0 to 3 per device size and
+  language, 15 to 30 s, up to 500 MB, sizes in §2.
+
+**Categories: do not hard-code the list.** Apple: read `GET /v1/appCategories` (with subcategories) in `plan` and cache
+it with a date; the project keeps the id. Play: category is set on the site; the project keeps the chosen name only to
+show the step. Neither list was copied here because both change.
+
+### Form questions and answer types (for `store/forms/`)
+| Form | Questions | Answer type | Source |
+|---|---|---|---|
+| Apple age rating, frequency questions | `alcoholTobaccoOrDrugUseOrReferences`, `contests`, `gamblingSimulated`, `gunsOrOtherWeapons`, `medicalOrTreatmentInformation`, `profanityOrCrudeHumor`, `sexualContentOrNudity`, `sexualContentGraphicAndNudity`, `horrorOrFearThemes`, `matureOrSuggestiveThemes`, `violenceCartoonOrFantasy`, `violenceRealistic`, `violenceRealisticProlongedGraphicOrSadistic` | one of `NONE`, `INFREQUENT_OR_MILD`, `FREQUENT_OR_INTENSE` (the API also lists `INFREQUENT` and `FREQUENT`) | A-api `AgeRatingDeclaration` |
+| Apple age rating, yes/no questions | `advertising`, `gambling`, `healthOrWellnessTopics`, `lootBox`, `messagingAndChat`, `parentalControls`, `ageAssurance`, `socialMedia`, `socialMediaAgeRestricted`, `sharedLocation`, `datingAndRelationships`, `unrestrictedWebAccess`, `userGeneratedContent` | boolean | same |
+| Apple age rating, other | `kidsAgeBand` (Made for Kids band), `ageRatingOverrideV2` (`NONE`, `NINE_PLUS`, `THIRTEEN_PLUS`, `SIXTEEN_PLUS`, `EIGHTEEN_PLUS`, `UNRATED`), `developerAgeRatingInfoUrl` (URL) | enum, URL | same |
+| Apple encryption | build `usesNonExemptEncryption`; when documents are needed: `appDescription` (text), `containsProprietaryCryptography`, `containsThirdPartyCryptography`, `availableOnFrenchStore` (booleans) | boolean, text | A-api |
+| Apple review | `contactFirstName`, `contactLastName`, `contactEmail`, `contactPhone`, `notes` (text, up to 4,000 bytes), `demoAccountRequired` (boolean), `demoAccountName` (text), `demoAccountPassword` (**credential name in the project**, read from the Keychain at push) | text, boolean | A-api, A-version |
+| Play Data safety | the CSV Play Console gives: one row per possible answer, with question id (like `PSL_DATA_TYPES_PERSONAL`), response id (like `PSL_NAME`), response value `TRUE`, `FALSE` or blank, and the requirement (`REQUIRED`, `OPTIONAL`, `MULTIPLE_CHOICE`, `SINGLE_CHOICE`, `MAYBE_REQUIRED`). Keep the rows as data and send them as the CSV. Start from the sample CSV of the help page. | CSV rows | https://support.google.com/googleplay/android-developer/answer/10787469, P-api |
+| Play contains ads | contains ads | boolean, site step | P-content |
+| Play target audience | age groups and appeal to children | site step; the exact options were not read today | P-content |
+| Play content rating | IARC questionnaire | site step | P-rating |
+| Apple App Privacy | data types, linked, tracking, purposes | site step; checklist made from `privacy.json` | A-privacy |
