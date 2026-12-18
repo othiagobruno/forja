@@ -7,7 +7,9 @@ use serde_json::Value;
 
 fn run(scene_dir: &str, plan_file: &str) -> Value {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes").join(scene_dir);
-    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join(plan_file)).unwrap()).unwrap();
+    let mut plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join(plan_file)).unwrap()).unwrap();
+    // Photos are for people (Lara, Thaís); the test only reads the numbers.
+    plan.screenshots.clear();
     let scene = plan.scene.clone().unwrap();
     let bad: Vec<_> = forja_core::validate::validate(&root, &ops::load_scene(&root, &scene).unwrap()).into_iter().filter(|i| i.level != "info").collect();
     assert!(bad.is_empty(), "{scene}: {bad:?}");
@@ -21,5 +23,20 @@ fn run(scene_dir: &str, plan_file: &str) -> Value {
 #[test]
 fn bodies_rest_and_roll_on_the_relief() {
     let r = run("physics", "proof.json");
-    assert_eq!(r["ok"], true, "{:#} {}", r["expect"], r["vars"]);
+    assert_eq!(r["ok"], true, "{:#} {} {:#}", r["expect"], r["vars"], r["errors"]);
+}
+
+/// A character hit in the chest falls as a ragdoll (its position follows the pelvis to the floor), gets up where it
+/// fell and goes back to its pose; the other one, with a cape in the wind, stays animated.
+#[test]
+fn ragdoll_falls_from_a_hit_and_gets_up() {
+    let r = run("physics", "proof_people.json");
+    assert_eq!(r["ok"], true, "{:#} {} {:#}", r["expect"], r["vars"], r["errors"]);
+}
+
+/// Ten ragdolls at once: all fall and none goes through the floor.
+#[test]
+fn ten_ragdolls_rest_on_the_floor() {
+    let r = run("physics", "proof_ten.json");
+    assert_eq!(r["ok"], true, "{:#} {} {:#}", r["expect"], r["vars"], r["errors"]);
 }

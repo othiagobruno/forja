@@ -13,7 +13,7 @@ fn slow_script_comes_first_and_spikes_are_marked() {
     let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
     let file: Value = serde_json::from_str(&std::fs::read_to_string(out.join("profile.json")).unwrap()).unwrap();
     let _ = std::fs::remove_dir_all(&out);
-    assert_eq!(r["ok"], true, "{:#}", r["expect"]);
+    assert_eq!(r["ok"], true, "{:#} {:#}", r["expect"], r["errors"]);
     let p = &r["profile"];
     assert_eq!(p["script_files"][0]["file"], "scripts/slow.rhai", "{p:#}");
     assert_eq!(p["script_functions"][0]["function"], "on_update", "{p:#}");

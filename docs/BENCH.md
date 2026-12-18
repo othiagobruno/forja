@@ -669,6 +669,25 @@ both; a script field (`hp`) reaches the other one even when position updates are
 
 Not measured: phone, and the editor window (with Thaís). Captures of `run` were not saved: the Mac screen was asleep.
 
+## Profiler, physics on the relief, ragdoll, cloth and the idle game (U3, U7, idle; 18/12/2026, André)
+Mac M-series, dev profile (optimized + debug info), 4 build jobs, other builds in the queue (noise ~0.3 ms). Thaís
+checks and fills the U3 and U7 lines of the table below.
+
+| Measure | Before | After | Goal |
+|---|---|---|---|
+| Box 1 m on the 22° ramp of `test_scenes/physics` (relief 257 × 257 over 80 m) | slid 9.8 m down, up to 2.96 m/s | still: 0.003 m/s, 0 m moved | rests |
+| Menu standing still (`test_scenes/screens`, dev player, 2 rounds, `FORJA_IDLE=0` vs on) | 140% and 78% CPU | 9.1% and 8.4% | < 5% (exported, release) |
+| 10 ragdolls falling at once (`ten` vs `ten_still`), physics per frame | 0.30 ms | 0.81 ms (+0.5) | < 2 ms added |
+| Cape 20 × 20 (400 points, 2 spheres, wind), per 60 Hz frame | — | 0.27 ms | < 0.5 ms |
+| Profiler collecting, `relief` frame (2 rounds) | 2.06 / 1.50 ms | 2.09 / 2.01 ms | < 0.3 ms; off = 0 |
+| Profiler physics vs `run` physics | 0.31 / 0.29 ms | 0.30 / 0.29 ms | within 10% |
+
+The idle game still draws 4 frames per second (it wakes every 0.25 s so the game clock never loses time) and runs
+the fixed steps, so scripts and timers keep their pace. In the dev player that is the 8%; the exported release game
+should be lower (Mateus measures the `.app`). The second profiler round is noise: the "off" run fell to 1.50 ms.
+In `forja run` without captures nothing is drawn, so drawing, draw calls and objects are 0 there; with a capture
+frame or in the editor and the player they are measured.
+
 ## `forja run` memory: 16/12 vs 17/12 (Thaís)
 Rodrigo's request: Yasmin's `make lightweight` gave 112 MB for `forja run` (16/12: 101 MB). Comparison of 581d500 (the 16/12 measurement) with 2ea4c14
 (main on 17/12), on clean copies (`git archive`), with the same project (the 16/12 `projects/ilha`), interleaved rounds and the Mac at load
