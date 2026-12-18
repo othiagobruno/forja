@@ -215,6 +215,11 @@ enum Login {
         #[arg(long)] issuer: String,
         #[arg(long, default_value = "apple")] name: String,
     },
+    /// App Store: a distribution certificate you already have (.p12). Type its password on standard input. Saved as <name>-distribution
+    AppleCert {
+        #[arg(long)] p12: PathBuf,
+        #[arg(long, default_value = "apple")] name: String,
+    },
 }
 fn input(s: String) -> Result<String, String> {
     if s != "-" { return Ok(s); }
@@ -285,6 +290,7 @@ async fn main() {
                 StoreCmd::Login { which: Login::Google { json, name } } => store::cred::login_google(&v, &name, &json),
                 StoreCmd::Login { which: Login::Apple { key, key_id, issuer, name } } => store::cred::login_apple(&v, &name, &key, &key_id, &issuer),
                 StoreCmd::Login { which: Login::Password { name } } => input("-".into()).and_then(|s| store::cred::login_password(&v, &name, s.trim_end_matches(['\n', '\r']))),
+                StoreCmd::Login { which: Login::AppleCert { p12, name } } => input("-".into()).and_then(|s| store::cred::login_apple_cert(&v, &name, &p12, s.trim_end_matches(['\n', '\r']))),
                 StoreCmd::Check { name } => store::cred::check(&v, &name),
                 StoreCmd::List => Ok(store::cred::list(&v)),
                 StoreCmd::Remove { name } => store::cred::remove(&v, &name),

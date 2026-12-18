@@ -57,14 +57,35 @@ The Google Play Developer API uses a *service account*: a robot user with its ow
 
    Forja checks the key and makes one read-only call (the list of apps). The default name is `apple`.
 
-Sending the `.ipa` and signing it also need a distribution certificate. That comes with the Apple build step
-(S3); this guide will say how when it is ready.
+### Distribution certificate and profile (to sign the iPhone build)
+Signing the `.ipa` needs a distribution certificate and an App Store provisioning profile. Forja makes both
+through the API. You approve it like any other change to your account:
+
+1. Run `forja store plan apple` (or the MCP `store` plan) before the first iPhone build. While App Store Connect
+   has no build yet, the plan shows `signing:certificate` and `signing:profile`.
+2. Approve them. Forja makes the private key on this Mac and sends Apple only the certificate request (CSR). The
+   key goes to the macOS Keychain, usable only by `codesign`. The profile goes to
+   `~/.forja/credentials/profiles/<bundle id>.mobileprovision`.
+3. The key needs access to certificates. Apple's API pages do not say which role that takes; **Admin** has it. If
+   the plan shows no `signing:` actions, or Apple answers 403, use an Admin key for this step, or import a
+   certificate you already have (below).
+
+Apple allows only a few distribution certificates per account. If creation fails because of that limit, revoke an
+old one in **Certificates, Identifiers & Profiles**, or import yours.
+
+**Import a certificate you already have.** In Keychain Access on the Mac that has it, export the certificate with
+its key as a `.p12`, then:
+
+    forja store login apple-cert --p12 ~/Downloads/dist.p12
+
+Type the `.p12` password and press Enter. Like the other passwords, it is read only from the keyboard (stdin). The
+certificate is saved as `apple-distribution`. Then delete the `.p12` or keep it outside the game folder.
 
 ## Demo account password for App Review
 
 When the game needs a sign-in, Apple's reviewers need a demo account. Save its password as a credential:
 
-    forja store login password demo
+    forja store login password --name demo
 
 Type the password and press Enter. Forja reads it only from the keyboard (stdin), never from an argument, so
 it does not show in the process list or in the shell history. Then put only the name in

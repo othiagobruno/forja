@@ -147,6 +147,88 @@ pub(crate) fn password(v: &Vault, name: &str) -> Result<String, String> {
     read_secret(v, name, m["storage"].as_str().unwrap_or("file"))
 }
 
+/// openssl do proprio macOS (LibreSSL): a chave sai em PKCS#1, o formato que o `security import -f openssl` aceita.
+pub(crate) fn openssl() -> Command { Command::new(if cfg!(target_os = "macos") { "/usr/bin/openssl" } else { "openssl" }) }
+
+/// Roda um comando e devolve a saida; o erro diz o que se tentava fazer, sem repetir argumentos.
+pub(crate) fn run(c: &mut Command, input: Option<&str>, what: &str) -> Result<Vec<u8>, String> {
+    let mut ch = c.stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()
+        .map_err(|e| format!("could not {what}: {e}"))?;
+    if let Some(i) = input { ch.stdin.take().ok_or("no stdin")?.write_all(format!("{i}\n").as_bytes()).map_err(|e| e.to_string())?; }
+    let o = ch.wait_with_output().map_err(|e| e.to_string())?;
+    if o.status.success() { Ok(o.stdout) } else { Err(format!("could not {what} ({})", String::from_utf8_lossy(&o.stderr).lines().next().unwrap_or("no reason given").trim())) }
+}
+
+/// Pasta temporaria so da pessoa (700), para a chave existir em arquivo o minimo de tempo. Quem chama apaga.
+pub(crate) fn private_dir() -> Result<PathBuf, String> {
+    let d = std::env::temp_dir().join(format!("forja-sign-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|x| x.as_nanos()).unwrap_or(0)));
+    fs::create_dir_all(&d).map_err(|e| format!("{}: {e}", d.display()))?;
+    #[cfg(unix)]
+    { use std::os::unix::fs::PermissionsExt; fs::set_permissions(&d, fs::Permissions::from_mode(0o700)).map_err(|e| e.to_string())?; }
+    Ok(d)
+}
+
+/// Guarda o certificado de distribuicao da Apple com a chave privada. No Mac, chave e certificado vao para o Keychain
+/// como identidade de assinatura, liberada so para o codesign; fora dele (ou FORJA_CREDENTIALS=file), a chave fica
+/// em <nome>.secret com modo 600. `m` leva o que nao e segredo (numero de serie, validade, id na Apple).
+pub(crate) fn save_identity(v: &Vault, name: &str, key_pem: &str, cert_der: &[u8], mut m: Value) -> Result<Value, String> {
+    valid(name)?;
+    let storage = if v.keychain {
+        let d = private_dir()?;
+        let r = (|| -> Result<(), String> {
+            let (k, c) = (d.join("key.pem"), d.join("cert.cer"));
+            let w = Vault { dir: d.clone(), ..v.clone() };
+            write_private(&w, &k, key_pem)?;
+            fs::write(&c, cert_der).map_err(|e| e.to_string())?;
+            run(Command::new("security").arg("import").arg(&k).args(["-t", "priv", "-f", "openssl", "-T", "/usr/bin/codesign"]), None, "put the signing key in the macOS Keychain")?;
+            run(Command::new("security").arg("import").arg(&c).args(["-t", "cert", "-f", "x509"]), None, "put the certificate in the macOS Keychain").map(|_| ())
+        })();
+        let _ = fs::remove_dir_all(&d);
+        r?;
+        "keychain-identity"
+    } else {
+        write_private(v, &v.secret_path(name), key_pem)?;
+        "file"
+    };
+    m["kind"] = json!("certificate");
+    m["name"] = json!(name);
+    m["storage"] = json!(storage);
+    m["saved"] = json!(jwt::now());
+    m["certificate"] = json!(base64::engine::general_purpose::STANDARD.encode(cert_der));
+    write_private(v, &v.meta_path(name), &serde_json::to_string_pretty(&m).map_err(|e| e.to_string())?)?;
+    Ok(m)
+}
+
+/// Os dados sem segredo do certificado de distribuicao salvo.
+pub(crate) fn identity(v: &Vault, name: &str) -> Result<Value, String> {
+    let m = meta(v, name)?;
+    if m["kind"] != "certificate" { return Err(format!("credential '{name}' is not a signing certificate")); }
+    Ok(m)
+}
+
+/// Importa um certificado de distribuicao que a pessoa ja tem (.p12 exportado do Keychain de outro Mac). A senha do
+/// .p12 chega pelo stdin e vai para o openssl tambem pelo stdin. Fica com o nome "<credencial>-distribution".
+pub fn login_apple_cert(v: &Vault, credential: &str, p12: &Path, password: &str) -> Result<Value, String> {
+    let name = format!("{credential}-distribution");
+    valid(&name)?;
+    if !p12.is_file() { return Err(format!("could not read {}", p12.display())); }
+    let d = private_dir()?;
+    let r = (|| -> Result<Value, String> {
+        let open = "open the .p12 (check the password)";
+        run(openssl().args(["pkcs12", "-nocerts", "-nodes", "-passin", "stdin", "-in"]).arg(p12).arg("-out").arg(d.join("k.pem")), Some(password), open)?;
+        run(openssl().args(["rsa", "-in"]).arg(d.join("k.pem")).arg("-out").arg(d.join("key.pem")), None, "read the key in the .p12")?;
+        run(openssl().args(["pkcs12", "-nokeys", "-clcerts", "-passin", "stdin", "-in"]).arg(p12).arg("-out").arg(d.join("cert.pem")), Some(password), open)?;
+        let der = run(openssl().args(["x509", "-outform", "DER", "-in"]).arg(d.join("cert.pem")), None, "read the certificate in the .p12")?;
+        let serial = String::from_utf8_lossy(&run(openssl().args(["x509", "-noout", "-serial", "-in"]).arg(d.join("cert.pem")), None, "read the certificate serial number")?)
+            .trim().trim_start_matches("serial=").to_string();
+        let key = fs::read_to_string(d.join("key.pem")).map_err(|e| e.to_string())?;
+        let m = save_identity(v, &name, &key, &der, json!({"serial": serial, "source": "p12"}))?;
+        Ok(json!({"ok": true, "name": name, "kind": "certificate", "storage": m["storage"], "next": "The next forja store plan apple checks it with Apple and makes the App Store profile."}))
+    })();
+    let _ = fs::remove_dir_all(&d);
+    r
+}
+
 /// Token de acesso do Google Play (OAuth com o JWT da conta de servico). Vale 1 hora.
 pub fn google_token(v: &Vault, name: &str) -> Result<String, String> {
     let m = meta(v, name)?;
@@ -179,6 +261,7 @@ pub fn check(v: &Vault, name: &str) -> Result<Value, String> {
     let m = meta(v, name)?;
     let mut out = public(&m);
     if m["kind"] == "password" { out["ok"] = json!(true); out["check"] = json!("saved; it is checked when a store uses it"); return Ok(out); }
+    if m["kind"] == "certificate" { out["ok"] = json!(true); out["check"] = json!("saved; forja store plan apple checks it with Apple"); return Ok(out); }
     let r = if m["kind"] == "google" {
         google_token(v, name).map(|_| "Google gave an access token for the Play Developer API".to_string())
     } else {
@@ -214,6 +297,9 @@ pub fn remove(v: &Vault, name: &str) -> Result<Value, String> {
     if m["storage"] == "keychain" { let _ = Command::new("security").args(["delete-generic-password", "-a", name, "-s", SERVICE]).stdout(Stdio::null()).stderr(Stdio::null()).status(); }
     let _ = fs::remove_file(v.secret_path(name));
     fs::remove_file(v.meta_path(name)).map_err(|e| e.to_string())?;
+    if m["storage"] == "keychain-identity" {
+        return Ok(json!({"ok": true, "removed": name, "note": "The signing certificate and its key stay in the macOS Keychain (Keychain Access > My Certificates). Delete them there if you want."}));
+    }
     Ok(json!({"ok": true, "removed": name}))
 }
 

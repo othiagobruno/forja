@@ -13,3 +13,4 @@ pub(crate) mod fake;
 pub(crate) mod http;
 pub mod jwt;
 pub mod play;
+pub mod signing;
