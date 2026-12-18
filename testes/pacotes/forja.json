@@ -1,0 +1,14 @@
+{
+  "name": "Pacotes de arquivos",
+  "bundle_id": "com.forja.testes.pacotes",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "portrait",
+  "android": {
+    "asset_packs": [
+      {"name": "inicio", "folders": ["images/inicio"]},
+      {"name": "fase2", "folders": ["images/fase2"], "mode": "on_demand"},
+      {"name": "cena2", "folders": ["images/cena2"], "mode": "fast_follow"}
+    ]
+  }
+}

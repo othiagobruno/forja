@@ -50,23 +50,23 @@ pub mod add {
     /// `add.grupo.interface`
     pub const GRUPO_INTERFACE: Txt = Txt(["Interface", "Interface"]);
     /// `add.imagem`
-    pub const IMAGEM: Txt = Txt(["Imagem na tela", "Imagem na tela"]);
+    pub const IMAGEM: Txt = Txt(["Imagem na tela", "Screen image"]);
     /// `add.painel`
-    pub const PAINEL: Txt = Txt(["Painel", "Painel"]);
+    pub const PAINEL: Txt = Txt(["Painel", "Panel"]);
     /// `add.lista`
-    pub const LISTA: Txt = Txt(["Lista com rolagem", "Lista com rolagem"]);
+    pub const LISTA: Txt = Txt(["Lista com rolagem", "Scrolling list"]);
     /// `add.campo_texto`
-    pub const CAMPO_TEXTO: Txt = Txt(["Campo de texto", "Campo de texto"]);
+    pub const CAMPO_TEXTO: Txt = Txt(["Campo de texto", "Text field"]);
     /// `add.sprite_animado`
-    pub const SPRITE_ANIMADO: Txt = Txt(["Personagem 2D", "Personagem 2D"]);
+    pub const SPRITE_ANIMADO: Txt = Txt(["Personagem 2D", "2D character"]);
     /// `add.mapa_blocos`
-    pub const MAPA_BLOCOS: Txt = Txt(["Mapa de blocos", "Mapa de blocos"]);
+    pub const MAPA_BLOCOS: Txt = Txt(["Mapa de blocos", "Tile map"]);
     /// `add.terreno`
     pub const TERRENO: Txt = Txt(["Terreno", "Terrain"]);
     /// `add.grupo.dois_d`
     pub const GRUPO_DOIS_D: Txt = Txt(["2D", "2D"]);
     /// `add.grupo.mundo`
-    pub const GRUPO_MUNDO: Txt = Txt(["Mundo", "Mundo"]);
+    pub const GRUPO_MUNDO: Txt = Txt(["Mundo", "World"]);
     /// `add.grupo.efeitos`
     pub const GRUPO_EFEITOS: Txt = Txt(["Efeitos", "Efeitos"]);
     /// `add.fogo`
@@ -317,6 +317,8 @@ pub mod build {
     pub const AMBIENTE_JAVA: Txt = Txt(["Java", "Java"]);
     /// `build.ambiente.xcode`
     pub const AMBIENTE_XCODE: Txt = Txt(["Xcode", "Xcode"]);
+    /// `build.pacotes`
+    pub const PACOTES: Txt = Txt(["Pacotes extras: {n}, {tamanho} no total", "Extra packs: {n}, {tamanho} in total"]);
 }
 
 pub mod campo {
@@ -410,7 +412,7 @@ pub mod campo {
     /// `campo.lifetime`
     pub const LIFETIME: Txt = Txt(["Duração", "Duração"]);
     /// `campo.speed`
-    pub const SPEED: Txt = Txt(["Velocidade", "Velocidade"]);
+    pub const SPEED: Txt = Txt(["Velocidade", "Speed"]);
     /// `campo.spread`
     pub const SPREAD: Txt = Txt(["Abertura", "Abertura"]);
     /// `campo.direction`
@@ -528,47 +530,47 @@ pub mod campo {
     /// `campo.fit`
     pub const FIT: Txt = Txt(["Usar o modelo", "Usar o modelo"]);
     /// `campo.animation_speed`
-    pub const ANIMATION_SPEED: Txt = Txt(["Vel. animação", "Vel. animação"]);
+    pub const ANIMATION_SPEED: Txt = Txt(["Vel. animação", "Anim. speed"]);
     /// `campo.columns`
-    pub const COLUMNS: Txt = Txt(["Colunas", "Colunas"]);
+    pub const COLUMNS: Txt = Txt(["Colunas", "Columns"]);
     /// `campo.rows`
-    pub const ROWS: Txt = Txt(["Linhas", "Linhas"]);
+    pub const ROWS: Txt = Txt(["Linhas", "Rows"]);
     /// `campo.fps`
-    pub const FPS: Txt = Txt(["Quadros/s", "Quadros/s"]);
+    pub const FPS: Txt = Txt(["Quadros/s", "Frames/s"]);
     /// `campo.animations`
-    pub const ANIMATIONS: Txt = Txt(["Animações", "Animações"]);
+    pub const ANIMATIONS: Txt = Txt(["Animações", "Animations"]);
     /// `campo.name`
-    pub const NAME: Txt = Txt(["Nome", "Nome"]);
+    pub const NAME: Txt = Txt(["Nome", "Name"]);
     /// `campo.from`
-    pub const FROM: Txt = Txt(["Primeiro", "Primeiro"]);
+    pub const FROM: Txt = Txt(["Primeiro", "First"]);
     /// `campo.to_frame`
-    pub const TO_FRAME: Txt = Txt(["Último", "Último"]);
+    pub const TO_FRAME: Txt = Txt(["Último", "Last"]);
     /// `campo.pixel_art`
-    pub const PIXEL_ART: Txt = Txt(["Pixels nítidos", "Pixels nítidos"]);
+    pub const PIXEL_ART: Txt = Txt(["Pixels nítidos", "Sharp pixels"]);
     /// `campo.sem_animacao`
-    pub const SEM_ANIMACAO: Txt = Txt(["Nenhuma", "Nenhuma"]);
+    pub const SEM_ANIMACAO: Txt = Txt(["Nenhuma", "None"]);
     /// `campo.flip_x`
-    pub const FLIP_X: Txt = Txt(["Virar de lado", "Virar de lado"]);
+    pub const FLIP_X: Txt = Txt(["Virar de lado", "Flip sideways"]);
     /// `campo.flip_y`
-    pub const FLIP_Y: Txt = Txt(["Ponta-cabeça", "Ponta-cabeça"]);
+    pub const FLIP_Y: Txt = Txt(["Ponta-cabeça", "Upside down"]);
     /// `campo.tile_size`
-    pub const TILE_SIZE: Txt = Txt(["Tamanho bloco", "Tamanho bloco"]);
+    pub const TILE_SIZE: Txt = Txt(["Tamanho bloco", "Tile size"]);
     /// `campo.map`
-    pub const MAP: Txt = Txt(["Mapa", "Mapa"]);
+    pub const MAP: Txt = Txt(["Mapa", "Map"]);
     /// `campo.solid_tiles`
-    pub const SOLID_TILES: Txt = Txt(["Blocos sólidos", "Blocos sólidos"]);
+    pub const SOLID_TILES: Txt = Txt(["Blocos sólidos", "Solid tiles"]);
     /// `campo.agent_radius`
-    pub const AGENT_RADIUS: Txt = Txt(["Raio do corpo", "Raio do corpo"]);
+    pub const AGENT_RADIUS: Txt = Txt(["Raio do corpo", "Body radius"]);
     /// `campo.agent_height`
-    pub const AGENT_HEIGHT: Txt = Txt(["Altura", "Altura"]);
+    pub const AGENT_HEIGHT: Txt = Txt(["Altura", "Height"]);
     /// `campo.stop_distance`
-    pub const STOP_DISTANCE: Txt = Txt(["Parar antes", "Parar antes"]);
+    pub const STOP_DISTANCE: Txt = Txt(["Parar antes", "Stop before"]);
     /// `campo.max_climb`
-    pub const MAX_CLIMB: Txt = Txt(["Degrau máximo", "Degrau máximo"]);
+    pub const MAX_CLIMB: Txt = Txt(["Degrau máximo", "Max step"]);
     /// `campo.max_slope`
-    pub const MAX_SLOPE: Txt = Txt(["Rampa máxima", "Rampa máxima"]);
+    pub const MAX_SLOPE: Txt = Txt(["Rampa máxima", "Max slope"]);
     /// `campo.turn`
-    pub const TURN: Txt = Txt(["Vira sozinho", "Vira sozinho"]);
+    pub const TURN: Txt = Txt(["Vira sozinho", "Auto turn"]);
     /// `campo.heightmap`
     pub const HEIGHTMAP: Txt = Txt(["Relevo", "Height map"]);
     /// `campo.layers`
@@ -586,21 +588,21 @@ pub mod campo {
     /// `campo.lod_distance`
     pub const LOD_DISTANCE: Txt = Txt(["Detalhe até", "Detail up to"]);
     /// `campo.slice`
-    pub const SLICE: Txt = Txt(["Borda fixa", "Borda fixa"]);
+    pub const SLICE: Txt = Txt(["Borda fixa", "Fixed border"]);
     /// `campo.corner_radius`
-    pub const CORNER_RADIUS: Txt = Txt(["Cantos", "Cantos"]);
+    pub const CORNER_RADIUS: Txt = Txt(["Cantos", "Corners"]);
     /// `campo.padding`
-    pub const PADDING: Txt = Txt(["Margem interna", "Margem interna"]);
+    pub const PADDING: Txt = Txt(["Margem interna", "Inner margin"]);
     /// `campo.block_touch`
-    pub const BLOCK_TOUCH: Txt = Txt(["Bloqueia toque", "Bloqueia toque"]);
+    pub const BLOCK_TOUCH: Txt = Txt(["Bloqueia toque", "Blocks touch"]);
     /// `campo.items`
-    pub const ITEMS: Txt = Txt(["Itens", "Itens"]);
+    pub const ITEMS: Txt = Txt(["Itens", "Items"]);
     /// `campo.item_height`
-    pub const ITEM_HEIGHT: Txt = Txt(["Altura do item", "Altura do item"]);
+    pub const ITEM_HEIGHT: Txt = Txt(["Altura do item", "Item height"]);
     /// `campo.spacing`
-    pub const SPACING: Txt = Txt(["Espaço entre", "Espaço entre"]);
+    pub const SPACING: Txt = Txt(["Espaço entre", "Spacing"]);
     /// `campo.placeholder`
-    pub const PLACEHOLDER: Txt = Txt(["Texto de dica", "Texto de dica"]);
+    pub const PLACEHOLDER: Txt = Txt(["Texto de dica", "Hint text"]);
     /// `campo.block`
     pub const BLOCK: Txt = Txt(["Segura o toque", "Blocks touch"]);
     /// `campo.layer`
@@ -628,13 +630,13 @@ pub mod campo {
     /// `campo.text_color`
     pub const TEXT_COLOR: Txt = Txt(["Cor do texto", "Text color"]);
     /// `campo.max_chars`
-    pub const MAX_CHARS: Txt = Txt(["Máx. de letras", "Máx. de letras"]);
+    pub const MAX_CHARS: Txt = Txt(["Máx. de letras", "Max letters"]);
     /// `campo.keyboard`
-    pub const KEYBOARD: Txt = Txt(["Teclado", "Teclado"]);
+    pub const KEYBOARD: Txt = Txt(["Teclado", "Keyboard"]);
     /// `campo.opacity`
-    pub const OPACITY: Txt = Txt(["Transparência", "Transparência"]);
+    pub const OPACITY: Txt = Txt(["Transparência", "Opacity"]);
     /// `campo.main_language`
-    pub const MAIN_LANGUAGE: Txt = Txt(["Idioma base", "Idioma base"]);
+    pub const MAIN_LANGUAGE: Txt = Txt(["Idioma base", "Base language"]);
     /// `campo.time_of_day`
     pub const TIME_OF_DAY: Txt = Txt(["Hora do dia", "Hora do dia"]);
     /// `campo.sky`
@@ -660,11 +662,11 @@ pub mod campo {
     /// `campo.horizon_color`
     pub const HORIZON_COLOR: Txt = Txt(["Cor horizonte", "Cor horizonte"]);
     /// `campo.preset`
-    pub const PRESET: Txt = Txt(["Estilo", "Estilo"]);
+    pub const PRESET: Txt = Txt(["Estilo", "Style"]);
     /// `campo.tonemapping`
     pub const TONEMAPPING: Txt = Txt(["Tons", "Tons"]);
     /// `campo.exposure`
-    pub const EXPOSURE: Txt = Txt(["Exposição", "Exposição"]);
+    pub const EXPOSURE: Txt = Txt(["Exposição", "Exposure"]);
     /// `campo.bloom_intensity`
     pub const BLOOM_INTENSITY: Txt = Txt(["Força brilho", "Força brilho"]);
     /// `campo.bloom_threshold`
@@ -954,9 +956,9 @@ pub mod cena {
     /// `cena.ui_editar_no_jogo`
     pub const UI_EDITAR_NO_JOGO: Txt = Txt(["Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor.", "Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor."]);
     /// `cena.ver_caminhos`
-    pub const VER_CAMINHOS: Txt = Txt(["Mostrar onde dá para andar", "Mostrar onde dá para andar"]);
+    pub const VER_CAMINHOS: Txt = Txt(["Mostrar onde dá para andar", "Show where things can walk"]);
     /// `cena.calculando_caminhos`
-    pub const CALCULANDO_CAMINHOS: Txt = Txt(["Calculando onde dá para andar…", "Calculando onde dá para andar…"]);
+    pub const CALCULANDO_CAMINHOS: Txt = Txt(["Calculando onde dá para andar…", "Working out where things can walk…"]);
     /// `cena.previa`
     pub const PREVIA: Txt = Txt(["Prévia dos efeitos", "Prévia dos efeitos"]);
     /// `cena.previa.dica`
@@ -1048,7 +1050,7 @@ pub mod cmd {
     /// `cmd.reiniciar_cena`
     pub const REINICIAR_CENA: Txt = Txt(["Reiniciar a cena", "Reiniciar a cena"]);
     /// `cmd.ver_caminhos`
-    pub const VER_CAMINHOS: Txt = Txt(["Mostrar ou esconder onde dá para andar", "Mostrar ou esconder onde dá para andar"]);
+    pub const VER_CAMINHOS: Txt = Txt(["Mostrar ou esconder onde dá para andar", "Show or hide where things can walk"]);
     /// `cmd.previa`
     pub const PREVIA: Txt = Txt(["Ligar ou desligar a prévia dos efeitos", "Ligar ou desligar a prévia dos efeitos"]);
 }
@@ -1096,9 +1098,9 @@ pub mod comp {
     /// `comp.camera`
     pub const CAMERA: Txt = Txt(["Câmera", "Câmera"]);
     /// `comp.rigidbody`
-    pub const RIGIDBODY: Txt = Txt(["Corpo físico", "Corpo físico"]);
+    pub const RIGIDBODY: Txt = Txt(["Corpo físico", "Physics body"]);
     /// `comp.collider`
-    pub const COLLIDER: Txt = Txt(["Colisão", "Colisão"]);
+    pub const COLLIDER: Txt = Txt(["Colisão", "Collision"]);
     /// `comp.script`
     pub const SCRIPT: Txt = Txt(["Script", "Script"]);
     /// `comp.audio`
@@ -1122,9 +1124,9 @@ pub mod comp {
     /// `comp.model_part`
     pub const MODEL_PART: Txt = Txt(["Parte do modelo", "Model part"]);
     /// `comp.tilemap`
-    pub const TILEMAP: Txt = Txt(["Mapa de blocos", "Mapa de blocos"]);
+    pub const TILEMAP: Txt = Txt(["Mapa de blocos", "Tile map"]);
     /// `comp.nav_agent`
-    pub const NAV_AGENT: Txt = Txt(["Acha caminho", "Acha caminho"]);
+    pub const NAV_AGENT: Txt = Txt(["Acha caminho", "Pathfinder"]);
     /// `comp.terrain`
     pub const TERRAIN: Txt = Txt(["Terreno", "Terrain"]);
     /// `comp.lod`
@@ -1136,7 +1138,7 @@ pub mod comp {
     /// `comp.list`
     pub const LIST: Txt = Txt(["Lista na tela", "Screen list"]);
     /// `comp.input`
-    pub const INPUT: Txt = Txt(["Campo de texto", "Campo de texto"]);
+    pub const INPUT: Txt = Txt(["Campo de texto", "Text field"]);
     /// `comp.text_field`
     pub const TEXT_FIELD: Txt = Txt(["Campo de texto", "Text field"]);
     /// `comp.tabs`
@@ -1294,31 +1296,31 @@ pub mod conserto {
     /// `conserto.terrain_alone`
     pub const TERRAIN_ALONE: Txt = Txt(["Ponha o outro componente em um objeto separado.", "Move the other component to a separate object."]);
     /// `conserto.nav_no_ground`
-    pub const NAV_NO_GROUND: Txt = Txt(["Ponha Colisão no chão, sem Corpo físico ou com ele Parado.", "Ponha Colisão no chão, sem Corpo físico ou com ele Parado."]);
+    pub const NAV_NO_GROUND: Txt = Txt(["Ponha Colisão no chão, sem Corpo físico ou com ele Parado.", "Add Collision to the ground, with no Physics body or with it set to Static."]);
     /// `conserto.lod_without_model`
     pub const LOD_WITHOUT_MODEL: Txt = Txt(["Adicione um Modelo 3D ou remova as Versões leves.", "Add a 3D Model or remove Lighter versions."]);
     /// `conserto.unknown_animation`
-    pub const UNKNOWN_ANIMATION: Txt = Txt(["Escolha uma animação da lista no Inspetor.", "Escolha uma animação da lista no Inspetor."]);
+    pub const UNKNOWN_ANIMATION: Txt = Txt(["Escolha uma animação da lista no Inspetor.", "Pick an animation from the list in the Inspector."]);
     /// `conserto.tilemap_value`
-    pub const TILEMAP_VALUE: Txt = Txt(["Use Colunas, Linhas e Tamanho bloco maiores que zero.", "Use Colunas, Linhas e Tamanho bloco maiores que zero."]);
+    pub const TILEMAP_VALUE: Txt = Txt(["Use Colunas, Linhas e Tamanho bloco maiores que zero.", "Use Columns, Rows and Tile size greater than zero."]);
     /// `conserto.tilemap_letter`
-    pub const TILEMAP_LETTER: Txt = Txt(["Pinte só com os blocos da imagem, ou corrija Colunas e Linhas.", "Pinte só com os blocos da imagem, ou corrija Colunas e Linhas."]);
+    pub const TILEMAP_LETTER: Txt = Txt(["Pinte só com os blocos da imagem, ou corrija Colunas e Linhas.", "Paint only with tiles from the image, or fix Columns and Rows."]);
     /// `conserto.tilemap_size`
-    pub const TILEMAP_SIZE: Txt = Txt(["Divida o mapa em mais de um objeto.", "Divida o mapa em mais de um objeto."]);
+    pub const TILEMAP_SIZE: Txt = Txt(["Divida o mapa em mais de um objeto.", "Split the map into more than one object."]);
     /// `conserto.tilemap_alone`
-    pub const TILEMAP_ALONE: Txt = Txt(["Ponha o outro componente em um objeto separado.", "Ponha o outro componente em um objeto separado."]);
+    pub const TILEMAP_ALONE: Txt = Txt(["Ponha o outro componente em um objeto separado.", "Put the other component on a separate object."]);
     /// `conserto.tilemap_collider`
-    pub const TILEMAP_COLLIDER: Txt = Txt(["Remova a Colisão; Blocos sólidos diz o que bloqueia.", "Remova a Colisão; Blocos sólidos diz o que bloqueia."]);
+    pub const TILEMAP_COLLIDER: Txt = Txt(["Remova a Colisão; Blocos sólidos diz o que bloqueia.", "Remove Collision; Solid tiles says what blocks."]);
     /// `conserto.nav_value`
-    pub const NAV_VALUE: Txt = Txt(["Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89.", "Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89."]);
+    pub const NAV_VALUE: Txt = Txt(["Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89.", "Use Speed, Body radius and Height greater than zero, and Max slope from 0 to 89."]);
     /// `conserto.nav_child`
-    pub const NAV_CHILD: Txt = Txt(["Tire o objeto de dentro do outro na Hierarquia.", "Tire o objeto de dentro do outro na Hierarquia."]);
+    pub const NAV_CHILD: Txt = Txt(["Tire o objeto de dentro do outro na Hierarquia.", "Take the object out of the other one in the Hierarchy."]);
     /// `conserto.nav_static`
-    pub const NAV_STATIC: Txt = Txt(["Troque o Corpo físico para \"Movido por script\" ou \"Cai e colide\".", "Troque o Corpo físico para \"Movido por script\" ou \"Cai e colide\"."]);
+    pub const NAV_STATIC: Txt = Txt(["Troque o Corpo físico para \"Movido por script\" ou \"Cai e colide\".", "Change the Physics body to \"Moved by script\" or \"Falls and collides\"."]);
     /// `conserto.translation_missing`
-    pub const TRANSLATION_MISSING: Txt = Txt(["Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir.", "Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir."]);
+    pub const TRANSLATION_MISSING: Txt = Txt(["Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir.", "Open Project settings › Languages, or ask the AI to translate."]);
     /// `conserto.translation_unknown_key`
-    pub const TRANSLATION_UNKNOWN_KEY: Txt = Txt(["Confira o nome da chave ou crie o texto em `idiomas/`.", "Confira o nome da chave ou crie o texto em `idiomas/`."]);
+    pub const TRANSLATION_UNKNOWN_KEY: Txt = Txt(["Confira o nome da chave ou crie o texto em `idiomas/`.", "Check the key name or create the text in `idiomas/`."]);
     /// `conserto.particles_heavy`
     pub const PARTICLES_HEAVY: Txt = Txt(["Diminua Por segundo ou Limite, ou use Qualidade baixa.", "Diminua Por segundo ou Limite, ou use Qualidade baixa."]);
     /// `conserto.rail_points`
@@ -1343,6 +1345,10 @@ pub mod conserto {
     pub const UNKNOWN_BONE: Txt = Txt(["Escreva o nome da mão ou do pé como está no .glb.", "Type the hand or foot name as it is in the .glb."]);
     /// `conserto.ik_weight`
     pub const IK_WEIGHT: Txt = Txt(["Use um peso de 0 a 1.", "Use a weight from 0 to 1."]);
+    /// `conserto.shader_texture`
+    pub const SHADER_TEXTURE: Txt = Txt(["Escolha uma imagem do projeto no parâmetro, ou ponha o arquivo em images/.", "Pick a project image in the parameter, or put the file in images/."]);
+    /// `conserto.lightmap_old`
+    pub const LIGHTMAP_OLD: Txt = Txt(["Clique em Calcular luz de novo.", "Click Calculate lighting again."]);
 }
 
 pub mod console {
@@ -1367,6 +1373,16 @@ pub mod console {
     pub const VIBROU: Txt = Txt(["Vibração {forca}", "Vibration {forca}"]);
     /// `console.musica`
     pub const MUSICA: Txt = Txt(["Música: {arquivo}", "Music: {arquivo}"]);
+    /// `console.pacote_baixando`
+    pub const PACOTE_BAIXANDO: Txt = Txt(["Pacote {nome}: baixando {p}%", "Pack {nome}: downloading {p}%"]);
+    /// `console.pacote_pronto`
+    pub const PACOTE_PRONTO: Txt = Txt(["Pacote {nome} pronto", "Pack {nome} ready"]);
+    /// `console.pacote_falhou`
+    pub const PACOTE_FALHOU: Txt = Txt(["Pacote {nome} não chegou: {motivo}", "Pack {nome} didn't arrive: {motivo}"]);
+    /// `console.pacote_solto`
+    pub const PACOTE_SOLTO: Txt = Txt(["Pacote {nome} solto da memória", "Pack {nome} released from memory"]);
+    /// `console.idioma`
+    pub const IDIOMA: Txt = Txt(["Idioma: {idioma}", "Language: {idioma}"]);
 }
 
 pub mod dialogo {
@@ -1530,17 +1546,17 @@ pub mod ia {
 pub mod idiomas {
     use super::Txt;
     /// `idiomas.titulo`
-    pub const TITULO: Txt = Txt(["Idiomas", "Idiomas"]);
+    pub const TITULO: Txt = Txt(["Idiomas", "Languages"]);
     /// `idiomas.adicionar`
-    pub const ADICIONAR: Txt = Txt(["Adicionar idioma", "Adicionar idioma"]);
+    pub const ADICIONAR: Txt = Txt(["Adicionar idioma", "Add language"]);
     /// `idiomas.faltam_um`
-    pub const FALTAM_UM: Txt = Txt(["Falta 1 texto em {idioma}", "Falta 1 texto em {idioma}"]);
+    pub const FALTAM_UM: Txt = Txt(["Falta 1 texto em {idioma}", "1 text missing in {idioma}"]);
     /// `idiomas.faltam_varios`
-    pub const FALTAM_VARIOS: Txt = Txt(["Faltam {n} textos em {idioma}", "Faltam {n} textos em {idioma}"]);
+    pub const FALTAM_VARIOS: Txt = Txt(["Faltam {n} textos em {idioma}", "{n} texts missing in {idioma}"]);
     /// `idiomas.completo`
-    pub const COMPLETO: Txt = Txt(["{idioma} completo", "{idioma} completo"]);
+    pub const COMPLETO: Txt = Txt(["{idioma} completo", "{idioma} complete"]);
     /// `idiomas.pedir_ia`
-    pub const PEDIR_IA: Txt = Txt(["Pedir para a IA traduzir", "Pedir para a IA traduzir"]);
+    pub const PEDIR_IA: Txt = Txt(["Pedir para a IA traduzir", "Ask the AI to translate"]);
 }
 
 pub mod imagem {
@@ -1722,9 +1738,9 @@ pub mod insp {
     /// `insp.renomear_nos_scripts`
     pub const RENOMEAR_NOS_SCRIPTS: Txt = Txt(["Atualizar nos scripts", "Atualizar nos scripts"]);
     /// `insp.texto_chave.dica`
-    pub const TEXTO_CHAVE_DICA: Txt = Txt(["Comece com @ para usar uma chave de tradução, como @loja.comprar.", "Comece com @ para usar uma chave de tradução, como @loja.comprar."]);
+    pub const TEXTO_CHAVE_DICA: Txt = Txt(["Comece com @ para usar uma chave de tradução, como @loja.comprar.", "Start with @ to use a translation key, like @shop.buy."]);
     /// `insp.texto_chave.mostrando`
-    pub const TEXTO_CHAVE_MOSTRANDO: Txt = Txt(["Mostrando em {idioma}: {texto}", "Mostrando em {idioma}: {texto}"]);
+    pub const TEXTO_CHAVE_MOSTRANDO: Txt = Txt(["Mostrando em {idioma}: {texto}", "Showing in {idioma}: {texto}"]);
     /// `insp.dica_sol`
     pub const DICA_SOL: Txt = Txt(["Arraste o sol na cena para mudar de onde vem a luz.", "Arraste o sol na cena para mudar de onde vem a luz."]);
     /// `insp.dica_sol_hora`
@@ -1759,6 +1775,10 @@ pub mod insp {
     pub const SHADER_EXEMPLOS_DICA: Txt = Txt(["Copia um shader de exemplo para a pasta shaders/ do projeto e usa neste objeto. Depois é seu: dá para editar.", "Copies an example shader into the project's shaders/ folder and uses it on this object. Then it is yours to edit."]);
     /// `insp.shader_sem_parametros`
     pub const SHADER_SEM_PARAMETROS: Txt = Txt(["Este shader não tem parâmetros. Escreva linhas // @param no arquivo para eles aparecerem aqui.", "This shader has no parameters. Write // @param lines in the file to show them here."]);
+    /// `insp.miniatura`
+    pub const MINIATURA: Txt = Txt(["Miniatura", "Thumbnail"]);
+    /// `insp.shader_imagem.nenhuma`
+    pub const SHADER_IMAGEM_NENHUMA: Txt = Txt(["Sem imagem", "No image"]);
 }
 
 pub mod jogo {
@@ -1788,9 +1808,29 @@ pub mod jogo {
     /// `jogo.montar.desligar.dica`
     pub const MONTAR_DESLIGAR_DICA: Txt = Txt(["Voltar a jogar (⌘⇧M): o mouse volta a ser o dedo do jogador.", "Back to playing (⌘⇧M): the mouse is the player's finger again."]);
     /// `jogo.idioma`
-    pub const IDIOMA: Txt = Txt(["Idioma", "Idioma"]);
+    pub const IDIOMA: Txt = Txt(["Idioma", "Language"]);
     /// `jogo.idioma.dica`
-    pub const IDIOMA_DICA: Txt = Txt(["Mostra o jogo neste idioma, sem mudar o projeto.", "Mostra o jogo neste idioma, sem mudar o projeto."]);
+    pub const IDIOMA_DICA: Txt = Txt(["Mostra o jogo neste idioma, sem mudar o projeto.", "Shows the game in this language without changing the project."]);
+    /// `jogo.montar.fora_area`
+    pub const MONTAR_FORA_AREA: Txt = Txt(["Fora da área segura de {aparelho}", "Outside the safe area of {aparelho}"]);
+    /// `jogo.idioma.aparelho`
+    pub const IDIOMA_APARELHO: Txt = Txt(["Do aparelho", "Device language"]);
+}
+
+pub mod luz_fixa {
+    use super::Txt;
+    /// `luz_fixa.calcular`
+    pub const CALCULAR: Txt = Txt(["Calcular luz", "Calculate lighting"]);
+    /// `luz_fixa.calcular.dica`
+    pub const CALCULAR_DICA: Txt = Txt(["Calcula uma vez a luz e a sombra dos objetos parados. O jogo fica mais leve.", "Works out the light and shadows of still objects once. The game gets lighter."]);
+    /// `luz_fixa.calculando`
+    pub const CALCULANDO: Txt = Txt(["Calculando a luz… {p}%", "Calculating lighting… {p}%"]);
+    /// `luz_fixa.pronta`
+    pub const PRONTA: Txt = Txt(["Luz calculada: {mb} MB", "Lighting calculated: {mb} MB"]);
+    /// `luz_fixa.apagar`
+    pub const APAGAR: Txt = Txt(["Apagar luz calculada", "Delete calculated lighting"]);
+    /// `luz_fixa.celular`
+    pub const CELULAR: Txt = Txt(["Luz calculada no celular: {mb} MB de {limite} MB", "Calculated lighting on phones: {mb} MB of {limite} MB"]);
 }
 
 pub mod opcao {
@@ -1832,11 +1872,11 @@ pub mod opcao {
     /// `opcao.spot`
     pub const SPOT: Txt = Txt(["Holofote", "Holofote"]);
     /// `opcao.dynamic`
-    pub const DYNAMIC: Txt = Txt(["Cai e colide", "Cai e colide"]);
+    pub const DYNAMIC: Txt = Txt(["Cai e colide", "Falls and collides"]);
     /// `opcao.static`
-    pub const STATIC: Txt = Txt(["Parado", "Parado"]);
+    pub const STATIC: Txt = Txt(["Parado", "Static"]);
     /// `opcao.kinematic`
-    pub const KINEMATIC: Txt = Txt(["Movido por script", "Movido por script"]);
+    pub const KINEMATIC: Txt = Txt(["Movido por script", "Moved by script"]);
     /// `opcao.top_left`
     pub const TOP_LEFT: Txt = Txt(["Cima, esquerda", "Top left"]);
     /// `opcao.top`
@@ -1865,22 +1905,22 @@ pub mod opcao {
     pub const IPHONE: Txt = Txt(["iPhone", "iPhone"]);
     /// `opcao.ipad`
     pub const IPAD: Txt = Txt(["iPad", "iPad"]);
-    /// `opcao.teclado_texto`
-    pub const TECLADO_TEXTO: Txt = Txt(["Letras", "Letras"]);
-    /// `opcao.teclado_numero`
-    pub const TECLADO_NUMERO: Txt = Txt(["Números", "Números"]);
+    /// `opcao.text`
+    pub const TEXT: Txt = Txt(["Letras", "Letters"]);
+    /// `opcao.number`
+    pub const NUMBER: Txt = Txt(["Números", "Numbers"]);
     /// `opcao.vibra_leve`
-    pub const VIBRA_LEVE: Txt = Txt(["Leve", "Leve"]);
+    pub const VIBRA_LEVE: Txt = Txt(["Leve", "Light"]);
     /// `opcao.vibra_media`
-    pub const VIBRA_MEDIA: Txt = Txt(["Média", "Média"]);
+    pub const VIBRA_MEDIA: Txt = Txt(["Média", "Medium"]);
     /// `opcao.vibra_forte`
-    pub const VIBRA_FORTE: Txt = Txt(["Forte", "Forte"]);
+    pub const VIBRA_FORTE: Txt = Txt(["Forte", "Strong"]);
     /// `opcao.idioma_pt`
-    pub const IDIOMA_PT: Txt = Txt(["Português", "Português"]);
+    pub const IDIOMA_PT: Txt = Txt(["Português", "Portuguese"]);
     /// `opcao.idioma_en`
-    pub const IDIOMA_EN: Txt = Txt(["Inglês", "Inglês"]);
+    pub const IDIOMA_EN: Txt = Txt(["Inglês", "English"]);
     /// `opcao.idioma_es`
-    pub const IDIOMA_ES: Txt = Txt(["Espanhol", "Espanhol"]);
+    pub const IDIOMA_ES: Txt = Txt(["Espanhol", "Spanish"]);
     /// `opcao.gradient`
     pub const GRADIENT: Txt = Txt(["Degradê", "Degradê"]);
     /// `opcao.atmosphere`
@@ -2031,6 +2071,12 @@ pub mod opcao {
     pub const POINT_FORMA: Txt = Txt(["Ponto", "Ponto"]);
     /// `opcao.sem_conjunto`
     pub const SEM_CONJUNTO: Txt = Txt(["Nenhum", "None"]);
+    /// `opcao.install_time`
+    pub const INSTALL_TIME: Txt = Txt(["Na instalação", "At install"]);
+    /// `opcao.fast_follow`
+    pub const FAST_FOLLOW: Txt = Txt(["Logo depois", "Right after"]);
+    /// `opcao.on_demand`
+    pub const ON_DEMAND: Txt = Txt(["Quando pedir", "When asked"]);
 }
 
 pub mod paleta {
@@ -2057,20 +2103,76 @@ pub mod paleta {
     pub const INDISPONIVEL_JOGANDO: Txt = Txt(["Pare o jogo primeiro", "Stop the game first"]);
 }
 
+pub mod particulas {
+    use super::Txt;
+    /// `particulas.do_projeto`
+    pub const DO_PROJETO: Txt = Txt(["Do projeto", "In this project"]);
+    /// `particulas.biblioteca`
+    pub const BIBLIOTECA: Txt = Txt(["Biblioteca", "Library"]);
+    /// `particulas.ver_todos`
+    pub const VER_TODOS: Txt = Txt(["Ver todos", "See all"]);
+    /// `particulas.mais.dica`
+    pub const MAIS_DICA: Txt = Txt(["Ver os {n} efeitos", "See all {n} effects"]);
+    /// `particulas.janela.titulo`
+    pub const JANELA_TITULO: Txt = Txt(["Efeitos de partículas", "Particle effects"]);
+    /// `particulas.janela.apoio`
+    pub const JANELA_APOIO: Txt = Txt(["Clique para usar no objeto. Os da biblioteca viram arquivo do projeto.", "Click to use it on the object. Library effects become project files."]);
+    /// `particulas.buscar`
+    pub const BUSCAR: Txt = Txt(["Buscar efeito", "Search effects"]);
+    /// `particulas.nenhum`
+    pub const NENHUM: Txt = Txt(["Nenhum efeito com “{busca}”.", "No effects match “{busca}”."]);
+    /// `particulas.limpar_busca`
+    pub const LIMPAR_BUSCA: Txt = Txt(["Limpar busca", "Clear search"]);
+    /// `particulas.cat.fire_smoke`
+    pub const CAT_FIRE_SMOKE: Txt = Txt(["Fogo e fumaça", "Fire and smoke"]);
+    /// `particulas.cat.sparks_impact`
+    pub const CAT_SPARKS_IMPACT: Txt = Txt(["Faíscas e impacto", "Sparks and impact"]);
+    /// `particulas.cat.weather`
+    pub const CAT_WEATHER: Txt = Txt(["Clima", "Weather"]);
+    /// `particulas.cat.magic_glow`
+    pub const CAT_MAGIC_GLOW: Txt = Txt(["Magia e brilho", "Magic and glow"]);
+    /// `particulas.cat.ground_light`
+    pub const CAT_GROUND_LIGHT: Txt = Txt(["Luz no chão", "Ground light"]);
+    /// `particulas.cat.outros`
+    pub const CAT_OUTROS: Txt = Txt(["Outros", "Other"]);
+    /// `particulas.da_biblioteca.dica`
+    pub const DA_BIBLIOTECA_DICA: Txt = Txt(["Da biblioteca: ao escolher, vira um arquivo do projeto em particles/.", "From the library: picking it creates a project file in particles/."]);
+    /// `particulas.copiado`
+    pub const COPIADO: Txt = Txt(["{nome} copiado para particles/", "{nome} copied to particles/"]);
+}
+
 pub mod pincel {
     use super::Txt;
     /// `pincel.titulo`
-    pub const TITULO: Txt = Txt(["Blocos", "Blocos"]);
+    pub const TITULO: Txt = Txt(["Blocos", "Tiles"]);
     /// `pincel.pintar`
-    pub const PINTAR: Txt = Txt(["Pintar", "Pintar"]);
+    pub const PINTAR: Txt = Txt(["Pintar", "Paint"]);
     /// `pincel.apagar`
-    pub const APAGAR: Txt = Txt(["Apagar", "Apagar"]);
+    pub const APAGAR: Txt = Txt(["Apagar", "Erase"]);
     /// `pincel.preencher`
-    pub const PREENCHER: Txt = Txt(["Preencher", "Preencher"]);
+    pub const PREENCHER: Txt = Txt(["Preencher", "Fill"]);
     /// `pincel.dica`
-    pub const DICA: Txt = Txt(["Escolha um bloco e arraste na cena para pintar. Botão direito apaga.", "Escolha um bloco e arraste na cena para pintar. Botão direito apaga."]);
+    pub const DICA: Txt = Txt(["Escolha um bloco e arraste na cena para pintar. Botão direito apaga.", "Pick a tile and drag in the scene to paint. Right-click erases."]);
     /// `pincel.sem_tileset`
-    pub const SEM_TILESET: Txt = Txt(["Escolha a imagem dos blocos no Inspetor para começar a pintar.", "Escolha a imagem dos blocos no Inspetor para começar a pintar."]);
+    pub const SEM_TILESET: Txt = Txt(["Escolha a imagem dos blocos no Inspetor para começar a pintar.", "Choose the tile image in the Inspector to start painting."]);
+    /// `pincel.ferramentas.pintar.dica`
+    pub const FERRAMENTAS_PINTAR_DICA: Txt = Txt(["Pintar (B)", "Paint (B)"]);
+    /// `pincel.ferramentas.apagar.dica`
+    pub const FERRAMENTAS_APAGAR_DICA: Txt = Txt(["Apagar (D)", "Erase (D)"]);
+    /// `pincel.ferramentas.preencher.dica`
+    pub const FERRAMENTAS_PREENCHER_DICA: Txt = Txt(["Preencher (G)", "Fill (G)"]);
+    /// `pincel.bloco`
+    pub const BLOCO: Txt = Txt(["Bloco {n}", "Tile {n}"]);
+    /// `pincel.bloco.dica`
+    pub const BLOCO_DICA: Txt = Txt(["Bloco {n} · letra {letra}", "Tile {n} · letter {letra}"]);
+    /// `pincel.bloqueia`
+    pub const BLOQUEIA: Txt = Txt(["Bloqueia passagem", "Blocks movement"]);
+    /// `pincel.posicao`
+    pub const POSICAO: Txt = Txt(["coluna {c}, linha {l}", "column {c}, row {l}"]);
+    /// `pincel.recolher`
+    pub const RECOLHER: Txt = Txt(["Recolher", "Collapse"]);
+    /// `pincel.conta_gotas`
+    pub const CONTA_GOTAS: Txt = Txt(["⌥ clique pega o bloco da cena.", "⌥ click picks the tile from the scene."]);
 }
 
 pub mod prefs {
@@ -2204,31 +2306,31 @@ pub mod problema {
     /// `problema.terrain_alone`
     pub const TERRAIN_ALONE: Txt = Txt(["{objeto} tem Terreno junto com Forma 3D, Modelo 3D ou Mapa de blocos.", "{objeto} has Terrain together with a 3D Shape, 3D Model or Tile map."]);
     /// `problema.nav_no_ground`
-    pub const NAV_NO_GROUND: Txt = Txt(["{objeto} acha caminho, mas não há chão parado com Colisão para andar.", "{objeto} acha caminho, mas não há chão parado com Colisão para andar."]);
+    pub const NAV_NO_GROUND: Txt = Txt(["{objeto} acha caminho, mas não há chão parado com Colisão para andar.", "{objeto} uses Pathfinder, but there is no still ground with Collision to walk on."]);
     /// `problema.lod_without_model`
     pub const LOD_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Versões leves sem Modelo 3D.", "{objeto} has Lighter versions but no 3D Model."]);
     /// `problema.unknown_animation`
-    pub const UNKNOWN_ANIMATION: Txt = Txt(["{objeto} pede uma animação que não existe.", "{objeto} pede uma animação que não existe."]);
+    pub const UNKNOWN_ANIMATION: Txt = Txt(["{objeto} pede uma animação que não existe.", "{objeto} asks for an animation that doesn't exist."]);
     /// `problema.tilemap_value`
-    pub const TILEMAP_VALUE: Txt = Txt(["{objeto} tem um valor inválido no Mapa de blocos.", "{objeto} tem um valor inválido no Mapa de blocos."]);
+    pub const TILEMAP_VALUE: Txt = Txt(["{objeto} tem um valor inválido no Mapa de blocos.", "{objeto} has an invalid value in Tile map."]);
     /// `problema.tilemap_letter`
-    pub const TILEMAP_LETTER: Txt = Txt(["O mapa de {objeto} usa blocos que a imagem não tem.", "O mapa de {objeto} usa blocos que a imagem não tem."]);
+    pub const TILEMAP_LETTER: Txt = Txt(["O mapa de {objeto} usa blocos que a imagem não tem.", "The map of {objeto} uses tiles the image doesn't have."]);
     /// `problema.tilemap_size`
-    pub const TILEMAP_SIZE: Txt = Txt(["O mapa de {objeto} é grande demais.", "O mapa de {objeto} é grande demais."]);
+    pub const TILEMAP_SIZE: Txt = Txt(["O mapa de {objeto} é grande demais.", "The map of {objeto} is too big."]);
     /// `problema.tilemap_alone`
-    pub const TILEMAP_ALONE: Txt = Txt(["{objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D.", "{objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D."]);
+    pub const TILEMAP_ALONE: Txt = Txt(["{objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D.", "{objeto} has a Tile map together with a 3D Shape, 2D Image or 3D Model."]);
     /// `problema.tilemap_collider`
-    pub const TILEMAP_COLLIDER: Txt = Txt(["{objeto} já tem colisão no Mapa de blocos.", "{objeto} já tem colisão no Mapa de blocos."]);
+    pub const TILEMAP_COLLIDER: Txt = Txt(["{objeto} já tem colisão no Mapa de blocos.", "{objeto} already gets collision from the Tile map."]);
     /// `problema.nav_value`
-    pub const NAV_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Acha caminho.", "{objeto} tem um valor inválido em Acha caminho."]);
+    pub const NAV_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Acha caminho.", "{objeto} has an invalid value in Pathfinder."]);
     /// `problema.nav_child`
-    pub const NAV_CHILD: Txt = Txt(["{objeto} acha caminho, mas está dentro de outro objeto e não anda.", "{objeto} acha caminho, mas está dentro de outro objeto e não anda."]);
+    pub const NAV_CHILD: Txt = Txt(["{objeto} acha caminho, mas está dentro de outro objeto e não anda.", "{objeto} uses Pathfinder, but it is inside another object and won't move."]);
     /// `problema.nav_static`
-    pub const NAV_STATIC: Txt = Txt(["{objeto} acha caminho, mas o Corpo físico está Parado.", "{objeto} acha caminho, mas o Corpo físico está Parado."]);
+    pub const NAV_STATIC: Txt = Txt(["{objeto} acha caminho, mas o Corpo físico está Parado.", "{objeto} uses Pathfinder, but its Physics body is Static."]);
     /// `problema.translation_missing`
-    pub const TRANSLATION_MISSING: Txt = Txt(["Falta o texto de {objeto} em algum idioma.", "Falta o texto de {objeto} em algum idioma."]);
+    pub const TRANSLATION_MISSING: Txt = Txt(["Falta o texto de {objeto} em algum idioma.", "The text for {objeto} is missing in some language."]);
     /// `problema.translation_unknown_key`
-    pub const TRANSLATION_UNKNOWN_KEY: Txt = Txt(["{objeto} usa uma chave de tradução que não existe em nenhum idioma.", "{objeto} usa uma chave de tradução que não existe em nenhum idioma."]);
+    pub const TRANSLATION_UNKNOWN_KEY: Txt = Txt(["{objeto} usa uma chave de tradução que não existe em nenhum idioma.", "{objeto} uses a translation key that doesn't exist in any language."]);
     /// `problema.shader_error`
     pub const SHADER_ERROR: Txt = Txt(["O shader de \"{objeto}\" tem um erro.", "The shader of \"{objeto}\" has an error."]);
     /// `problema.shader_param`
@@ -2259,6 +2361,10 @@ pub mod problema {
     pub const UNKNOWN_BONE: Txt = Txt(["{objeto} pede no IK um osso que o modelo não tem.", "{objeto} asks the IK for a bone the model does not have."]);
     /// `problema.ik_weight`
     pub const IK_WEIGHT: Txt = Txt(["{objeto} tem peso de IK fora de 0 a 1.", "{objeto} has an IK weight outside 0 to 1."]);
+    /// `problema.shader_texture`
+    pub const SHADER_TEXTURE: Txt = Txt(["O shader de \"{objeto}\" usa uma imagem que não existe.", "The shader of \"{objeto}\" uses an image that doesn't exist."]);
+    /// `problema.lightmap_old`
+    pub const LIGHTMAP_OLD: Txt = Txt(["A luz calculada ficou velha: o cenário mudou depois do cálculo.", "The calculated lighting is out of date: the scene changed after it was calculated."]);
 }
 
 pub mod problemas {
@@ -3401,8 +3507,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.text_color", campo::TEXT_COLOR),
     ("campo.max_chars", campo::MAX_CHARS),
     ("campo.keyboard", campo::KEYBOARD),
-    ("opcao.teclado_texto", opcao::TECLADO_TEXTO),
-    ("opcao.teclado_numero", opcao::TECLADO_NUMERO),
+    ("opcao.text", opcao::TEXT),
+    ("opcao.number", opcao::NUMBER),
     ("opcao.vibra_leve", opcao::VIBRA_LEVE),
     ("opcao.vibra_media", opcao::VIBRA_MEDIA),
     ("opcao.vibra_forte", opcao::VIBRA_FORTE),
@@ -3775,6 +3881,55 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("estilo.do_projeto", estilo::DO_PROJETO),
     ("estilo.da_biblioteca", estilo::DA_BIBLIOTECA),
     ("estilo.copiado", estilo::COPIADO),
+    ("opcao.install_time", opcao::INSTALL_TIME),
+    ("opcao.fast_follow", opcao::FAST_FOLLOW),
+    ("opcao.on_demand", opcao::ON_DEMAND),
+    ("build.pacotes", build::PACOTES),
+    ("console.pacote_baixando", console::PACOTE_BAIXANDO),
+    ("console.pacote_pronto", console::PACOTE_PRONTO),
+    ("console.pacote_falhou", console::PACOTE_FALHOU),
+    ("console.pacote_solto", console::PACOTE_SOLTO),
+    ("jogo.montar.fora_area", jogo::MONTAR_FORA_AREA),
+    ("pincel.ferramentas.pintar.dica", pincel::FERRAMENTAS_PINTAR_DICA),
+    ("pincel.ferramentas.apagar.dica", pincel::FERRAMENTAS_APAGAR_DICA),
+    ("pincel.ferramentas.preencher.dica", pincel::FERRAMENTAS_PREENCHER_DICA),
+    ("pincel.bloco", pincel::BLOCO),
+    ("pincel.bloco.dica", pincel::BLOCO_DICA),
+    ("pincel.bloqueia", pincel::BLOQUEIA),
+    ("pincel.posicao", pincel::POSICAO),
+    ("pincel.recolher", pincel::RECOLHER),
+    ("pincel.conta_gotas", pincel::CONTA_GOTAS),
+    ("particulas.do_projeto", particulas::DO_PROJETO),
+    ("particulas.biblioteca", particulas::BIBLIOTECA),
+    ("particulas.ver_todos", particulas::VER_TODOS),
+    ("particulas.mais.dica", particulas::MAIS_DICA),
+    ("particulas.janela.titulo", particulas::JANELA_TITULO),
+    ("particulas.janela.apoio", particulas::JANELA_APOIO),
+    ("particulas.buscar", particulas::BUSCAR),
+    ("particulas.nenhum", particulas::NENHUM),
+    ("particulas.limpar_busca", particulas::LIMPAR_BUSCA),
+    ("particulas.cat.fire_smoke", particulas::CAT_FIRE_SMOKE),
+    ("particulas.cat.sparks_impact", particulas::CAT_SPARKS_IMPACT),
+    ("particulas.cat.weather", particulas::CAT_WEATHER),
+    ("particulas.cat.magic_glow", particulas::CAT_MAGIC_GLOW),
+    ("particulas.cat.ground_light", particulas::CAT_GROUND_LIGHT),
+    ("particulas.cat.outros", particulas::CAT_OUTROS),
+    ("particulas.da_biblioteca.dica", particulas::DA_BIBLIOTECA_DICA),
+    ("particulas.copiado", particulas::COPIADO),
+    ("insp.miniatura", insp::MINIATURA),
+    ("jogo.idioma.aparelho", jogo::IDIOMA_APARELHO),
+    ("console.idioma", console::IDIOMA),
+    ("insp.shader_imagem.nenhuma", insp::SHADER_IMAGEM_NENHUMA),
+    ("problema.shader_texture", problema::SHADER_TEXTURE),
+    ("conserto.shader_texture", conserto::SHADER_TEXTURE),
+    ("luz_fixa.calcular", luz_fixa::CALCULAR),
+    ("luz_fixa.calcular.dica", luz_fixa::CALCULAR_DICA),
+    ("luz_fixa.calculando", luz_fixa::CALCULANDO),
+    ("luz_fixa.pronta", luz_fixa::PRONTA),
+    ("luz_fixa.apagar", luz_fixa::APAGAR),
+    ("luz_fixa.celular", luz_fixa::CELULAR),
+    ("problema.lightmap_old", problema::LIGHTMAP_OLD),
+    ("conserto.lightmap_old", conserto::LIGHTMAP_OLD),
 ];
 
 

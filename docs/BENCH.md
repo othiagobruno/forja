@@ -487,6 +487,68 @@ mesma rodada. Mac ocupado (carga ~16, com 2 compilações na fila o tempo todo),
   ou `resolution` menor. Quando a imagem está escondida ou a câmera do jogo está desligada, ela não desenha.
 - Não medido: celular, a janela do editor e o Mac livre.
 
+## 30 personagens animados no `forja run` (peça 31, 17/12/2026, Heitor)
+Main em `fd1b282`, versão release, `scripts/bench-animacao.sh` (`testes/animacao`, desenha todo quadro a 1920x1080,
+sem janela nem vsync, 600 quadros, com sombra). São 30 figuras com esqueleto de 16 ossos e pele (2 corpos
+diferentes, animações de outro arquivo adaptadas ao corpo). 18 andam em roda movidas pelo script, 12 ficam paradas,
+e todas trocam de conjunto de animações a cada 2,5 s (mistura de 0,2 s). 5 rodadas intercaladas, mediana. Mac
+ocupado (carga ~11, com 2 compilações na fila).
+
+| Cena | modelos animados | quadro médio (faixa) | p50 | p95 | esqueleto | IK | scripts | memória |
+|---|---|---|---|---|---|---|---|---|
+| `trinta_vazio` (só chão, luz e câmera) | 0 | 1,45 ms (1,42–1,56) | 1,37 | 1,81 | - | - | 0,04 | 191 MB |
+| `trinta` | 30 | **1,85 ms** (1,73–2,40) | 1,79 | 2,24 | 0,15 | - | 0,12 | 205 MB |
+| `trinta_ik` (IK nos dois pés de todas) | 30 | 1,91 ms (1,87–2,87) | 1,85 | 2,23 | 0,15 | 0,04 | 0,13 | 205 MB |
+
+- **Meta de 60 fps (16,7 ms) cumprida com folga:** 30 personagens custam +0,40 ms por quadro e +14 MB. O pior p95
+  (2,24 ms) fica em ~13% do orçamento.
+- **Onde vão os 0,4 ms:** a animação de esqueleto do Bevy custa 0,15 ms (`skeleton_ms_avg`, novo no relatório do
+  `run`). O resto se divide entre levar os ossos para o mundo, o script que move as 18 figuras e preparar as peles
+  para a placa. Uma rodada com `FORJA_PERF=1` mostra o post +0,24 ms, o passo fixo +0,37 ms e o preparo do render
+  +0,1 ms. Esse modo pesa mais que o normal, então os números servem só como proporção.
+- **IK nos 60 pés:** +0,04 ms (raio até o chão em cada pé).
+- **Como repetir:** `scripts/bench-animacao.sh` compila pela fila. `--sem-build` só mede. `BIN=` mede uma cópia do
+  binário, para outra compilação não trocar o arquivo no meio da medida.
+- **Não medido:** celular, a janela do editor e o Mac livre. A meta "no editor" (RECURSOS_JOGO.md) fica para a
+  prova da Thaís (34).
+
+## Shader do projeto com sombra e imagem, céu físico (itens 28 e 29 da fase 2, 17/12/2026, Júlio)
+`forja run` desenhando todo quadro (foto no último), **release** (`FORJA_PLAYER=target/release/forja_player`), alta,
+1280x720, 300 quadros, 5 rodadas intercaladas (cada rodada passa pelas 5 cenas), Mac com carga ~11 (outros builds).
+Como repetir: `python3 testes/shader/medir_release.py 5` (compile antes o `forja_player` em release pela fila).
+
+| Cena | p50 (faixa) | p50 mediana | p95 mediana |
+|---|---|---|---|
+| `testes/shader` `muitos_sem`: 200 objetos, material comum | 1,84 a 2,99 ms | 2,16 ms | 3,03 ms |
+| `muitos`: os mesmos com 4 shaders do projeto, com sombra do sol | 1,30 a 3,14 ms | 2,24 ms | 3,13 ms |
+| `muitos_tex`: os mesmos com `textured` (imagem 512x512 e sombra) | 1,19 a 3,17 ms | 2,22 ms | 2,84 ms |
+| `testes/luz` `main`: céu degradê | 7,32 a 9,48 ms | 7,95 ms | 9,90 ms |
+| `testes/luz` `atmosfera`: céu físico | 7,82 a 8,85 ms | 8,23 ms | 9,58 ms |
+
+Dentro do ruído nos dois casos. Detalhe em docs/EFEITOS.md (itens 28 e 29).
+
+## Pintar blocos 2D pela IA no MCP (F25, fase 2 item 25, 17/12/2026, Caio)
+Teste `api::tests::mcp_paints_tiles_and_editor_follows` (`cargo test -p forja_cli --bin forja mcp_paints -- --nocapture`),
+na cena neutra `testes/blocos`, perfil de teste (otimizado com depuração). Cada pedido é um `scene_edit` com `paint`:
+grava a cena e o histórico, manda a mudança pela rede local ao hub do editor aberto, e o editor aplica na cópia dele.
+O relógio pega tudo isso. 5 rodadas, mediana (faixa). Mac ocupado, com outras compilações na fila.
+
+| Pedido (mapa de 200 × 50) | tempo do pedido |
+|---|---|
+| Lote de 220 casas (`cells`; o mapa de 16 × 6 cresce para 200 × 50) | 1,48 ms (1,36–1,67) |
+| Área de 100 × 15 (`rect`) | 1,15 ms (0,95–1,21) |
+| Balde no vazio, ~8 mil casas (`fill`) | 1,25 ms (1,16–1,39) |
+| Apagar: balde de volta e 20 casas (`tile: -1`) | 1,05 ms (1,02–1,37) |
+| Desfazer cada um dos 4 (`undo`, um passo por pedido) | 0,85 a 1,16 ms |
+
+- **Meta < 100 ms cumprida com folga:** o pior pedido fica em ~1,7% da meta. O teste não tem limite de relógio. Ele
+  confere que o editor vê o mesmo mapa que o disco depois de cada pedido e de cada desfazer.
+- **LEVE, tamanho do pedido:** antes, a IA reescrevia o `map` inteiro no `upsert` (10.200 bytes para a área). Com
+  `paint` são 46 bytes.
+- **Memória do desfazer:** o histórico guarda o mapa antes e depois em cada pedido, 70 KB em 4 pedidos (~17 KB cada
+  num mapa de 200 × 50). O histórico já tem teto de 100 passos e 4 MB.
+- **Não medido:** o desenho na janela do editor (o quadro seguinte à chegada da mudança) e o celular.
+
 ## Inimigos sobre terreno (peça 32, 17/12/2026, Dev Senior)
 `testes/terreno`, cenas `andar` (relevo de 400 x 400 m com paredões; 20 agentes `nav_agent` kinematic seguindo um alvo
 que anda, cada um a 108–235 m dele, com voltas de 200 a 460 m) e `andar_grande` (1 x 1 km, 40 agentes a 120–300 m).

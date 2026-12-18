@@ -70,3 +70,20 @@ fn ik_cost_in_the_crowd() {
     eprintln!("40 figuras, 10 com IK nos pes: quadro p50 {} ms (IK {} ms); sem IK: {} ms", p50(&with), with["timing"]["ik_ms_avg"], p50(&without));
     assert!(without["timing"]["ik_ms_avg"].is_null(), "sem o componente o IK nao pode rodar");
 }
+
+/// Cena da medida de 30 personagens (scripts/bench-animacao.sh): as 30 figuras animam, 18 andam pelo script e o
+/// relatorio traz o tempo da animacao de esqueleto. Aqui so confere a cena; o numero sai em release no script.
+#[test]
+fn thirty_characters_report_skeleton_time() {
+    for s in ["trinta", "trinta_ik", "trinta_vazio"] { clean(s); }
+    let r = run("trinta", RunPlan { scene: Some("trinta".into()), frames: 200, expect: vec!["get_var(\"trocas\") == 1".into()], screenshots: vec![200], ..Default::default() });
+    assert_eq!(r["ok"], true, "{r:#}");
+    assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{}", r["errors"]);
+    let t = &r["timing"];
+    assert_eq!(t["animated_models"], 30, "{t:#}");
+    assert!(t["skeleton_ms_avg"].as_f64().is_some(), "{t:#}");
+    assert_eq!(r["moved_or_created"].as_array().map(Vec::len), Some(18), "as 18 que andam saem do lugar");
+    eprintln!("30 personagens (debug, sem desenho): quadro p50 {} ms, esqueleto {} ms", t["frame_ms"]["p50"], t["skeleton_ms_avg"]);
+    let empty = run("trinta-vazio", RunPlan { scene: Some("trinta_vazio".into()), frames: 30, ..Default::default() });
+    assert!(empty["timing"]["skeleton_ms_avg"].is_null(), "sem modelo animado o relatorio nao mostra o esqueleto");
+}

@@ -1,4 +1,4 @@
-"""Gera as cenas de prova do shader do projeto (peca 5). Rode na pasta testes/shader: python3 gerar.py"""
+"""Gera as cenas de prova do shader do projeto (peca 5; textura e sombra: fase 2, item 28). Rode na pasta testes/shader: python3 gerar.py"""
 import json, math
 
 def obj(id, pos=None, rot=None, **comps):
@@ -56,3 +56,37 @@ def muitos(com):
     return objs + [sol, cam([0, 14, 22], [-35, 0, 0])]
 save("muitos", muitos(True))
 save("muitos_sem", muitos(False))
+
+# Fase 2, item 28: textura nos parametros e sombra do sol no shader do projeto. Piso de tabuas e parede de tijolos
+# com o exemplo textured; o pilar e a bola (material comum) fazem sombra nos dois. O cubo azul comeca sem imagem e o
+# script troca para tijolos; o plano prova_textura.json poe com o jogo rodando um cubo com imagem que nao existe
+# (fica xadrez, o Console diz o parametro).
+save("textura", [
+    obj("piso", mesh=mesh("plane", [12, 1, 12]), shader=sh("textured", imagem="textures/tabuas.png", repetir=[6, 6])),
+    obj("parede", pos=[0, 1.5, -3], mesh=mesh("box", [8, 3, 0.3]), shader=sh("textured", imagem="textures/tijolo.png", repetir=[4, 2], cor="#ffe8d8")),
+    obj("pilar", pos=[-1.5, 1.2, -0.5], mesh=mesh("box", [0.6, 2.4, 0.6], "#c0c4c8")),
+    obj("bola", pos=[1.6, 0.7, 0.6], mesh=mesh("sphere", [1.4, 1.4, 1.4], "#e0a040")),
+    obj("sem_imagem", pos=[3.4, 0.5, -1.2], mesh=mesh("box", [1, 1, 1]), shader=sh("textured", cor="#5aa0e0"), script={"path": "scripts/troca_imagem.rhai"}),
+    obj("sol", rot=[-35, 30, 0], light={"kind": "directional", "intensity": 9000, "shadows": True}),
+    cam([0, 3.2, 8], [-16, 0, 0]),
+])
+
+# Custo da textura e da sombra: os mesmos 200 objetos do "muitos", todos com o textured (le imagem e sombra).
+def muitos_tex():
+    objs = muitos(False)
+    for o in objs[1:201]:
+        o["components"]["shader"] = sh("textured", imagem=["textures/tabuas.png", "textures/tijolo.png"][int(o["id"][1:]) % 2])
+    return objs
+save("muitos_tex", muitos_tex())
+
+# Imagem de dados (texture linear): a mesma imagem lida como dado (esquerda) e como cor (direita), sem luz e sem
+# tonemapping, de cima. O valor que chegou ao shader e a foto desfeita da conversao da tela (sRGB): a esquerda deve
+# bater com os numeros do arquivo. "dados" usa o relevo (cinza de 16 bits, que a placa ja le sem conversao);
+# "dados8" usa as tabuas (PNG de 8 bits, que a placa le como cor: sem linear o numero sai errado).
+def dados(img): return [
+    obj("dado", pos=[-1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("mostra_dado", dado=img, cor=img)),
+    obj("cor", pos=[1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("mostra_dado", dado=img, cor=img, usar_cor=1)),
+    obj("camera", pos=[0, 6, 0], rot=[-90, 0, 0], camera={"fov": 22}, visual={"preset": "proprio", "tonemapping": "none"}),
+]
+save("dados", dados("textures/relevo.png"))
+save("dados8", dados("textures/tabuas.png"))

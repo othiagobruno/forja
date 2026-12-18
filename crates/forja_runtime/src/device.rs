@@ -78,6 +78,57 @@ pub fn shape(g: [f32; 3], zero_pitch: f32, sensitivity: f32, dead_zone: f32) -> 
     [x * k, y * k]
 }
 
+/// Teclado do celular (item 23): o lado nativo manda o texto inteiro do campo a cada letra e como fechou.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Typed { Typing, Done, Closed }
+static TYPED: Mutex<Option<(String, Typed)>> = Mutex::new(None);
+static HAS_TYPED: AtomicBool = AtomicBool::new(false);
+/// Chamado pelo lado nativo: 0 = digitando, 1 = confirmou (Enter/Concluir), 2 = fechou o teclado (Voltar).
+pub fn set_typed(text: &str, state: i32) {
+    let st = match state { 1 => Typed::Done, 2 => Typed::Closed, _ => Typed::Typing };
+    *TYPED.lock().unwrap() = Some((text.into(), st));
+    HAS_TYPED.store(true, Ordering::Release);
+}
+/// O que o teclado do celular escreveu desde o ultimo quadro. Sem nada: so um atomico, sem trava.
+pub fn take_typed() -> Option<(String, Typed)> {
+    if !HAS_TYPED.swap(false, Ordering::Acquire) { return None; }
+    TYPED.lock().unwrap().take()
+}
+/// Abre o teclado do celular para um campo (texto atual e maximo de letras) ou fecha (None). No computador nao faz
+/// nada: o teclado fisico ja escreve no campo.
+pub fn keyboard(open: Option<(&str, u32, bool)>) {
+    if bridge().is_none() { return; }
+    let (name, data) = match open { Some((t, max, number)) => ("keyboard.show", json!({"text": t, "max": max, "number": number})), None => ("keyboard.hide", json!({})) };
+    sensor().send(Job { id: 0, epoch: 0, name: name.into(), data, wait: None, fake: None }).ok();
+}
+/// Altura do teclado do celular aberto, em fracao da altura da tela (0 = fechado). O lado nativo avisa quando muda.
+static KEYBOARD_H: AtomicU32 = AtomicU32::new(0);
+pub fn set_keyboard_height(frac: f32) { KEYBOARD_H.store(frac.clamp(0.0, 0.9).to_bits(), Ordering::Relaxed); }
+pub fn keyboard_height() -> f32 { f32::from_bits(KEYBOARD_H.load(Ordering::Relaxed)) }
+
+/// Idioma do aparelho (item 27), como "pt-BR". O lado nativo avisa ao abrir e quando a pessoa troca o idioma
+/// do celular com o jogo aberto; `language_gen` muda a cada troca.
+static LANG: Mutex<Option<String>> = Mutex::new(None);
+static LANG_GEN: AtomicU32 = AtomicU32::new(0);
+pub fn set_language(tag: &str) {
+    let tag = tag.trim().replace('_', "-");
+    let mut l = LANG.lock().unwrap();
+    if tag.is_empty() || l.as_deref() == Some(tag.as_str()) { return; }
+    *l = Some(tag);
+    LANG_GEN.fetch_add(1, Ordering::Release);
+}
+pub fn language_gen() -> u32 { LANG_GEN.load(Ordering::Acquire) }
+/// Testes que trocam o idioma do aparelho (global do processo) rodam um de cada vez.
+#[cfg(test)]
+pub static LANG_TEST: Mutex<()> = Mutex::new(());
+/// O idioma avisado pelo celular; senao o do sistema (Mac, Windows, Linux, iPhone); senao as variaveis LANG.
+pub fn language() -> Option<String> {
+    if let Some(l) = LANG.lock().unwrap().clone() { return Some(l); }
+    if let Some(l) = sys_locale::get_locale().filter(|l| !l.is_empty() && l != "C" && l != "POSIX") { return Some(l.replace('_', "-")); }
+    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|k| std::env::var(k).ok()).find(|v| !v.is_empty() && v != "C" && v != "POSIX")
+        .map(|v| v.split(['.', '@']).next().unwrap_or("").replace('_', "-"))
+}
+
 /// Forca da vibracao pelo nome: (forca de 0 a 1, milissegundos).
 pub fn strength(name: &str) -> Option<(f32, u32)> {
     match name { "leve" | "light" => Some((0.35, 15)), "media" | "média" | "medium" => Some((0.65, 35)), "forte" | "strong" | "heavy" => Some((1.0, 70)), _ => None }
@@ -147,10 +198,12 @@ pub struct Device {
     pub root: Option<PathBuf>,
     /// Ate quando a ultima vibracao dura (segundos do jogo): vibrar a cada quadro nao enfileira pedidos.
     busy_until: f32,
-    /// Pacotes extras do forja.json (android.asset_packs): nome e entrega.
-    pub packs: Vec<(String, crate::core::native::PackMode)>,
     /// A linha de fundo deste jogo, criada no primeiro pedido.
     link: Option<(Sender<Job>, Receiver<Done>)>,
+    /// Ultima troca de idioma do aparelho que este jogo ja viu.
+    lang_seen: u32,
+    /// Idioma escolhido por fora (plano do run, seletor do editor): trocar o idioma do aparelho nao muda o jogo.
+    pub lang_pinned: bool,
 }
 
 /// Caminho de uma imagem: absoluto (de screenshot) ou do projeto, sem sair dele.
@@ -214,6 +267,9 @@ impl Device {
     /// Troca de cena: o que os scripts pediram antes e descartado; o que o motor pediu (dono vazio) continua.
     pub fn reset(&mut self) { self.epoch += 1; self.pending.retain(|_, (owner, _)| owner.is_empty()); }
 
+    /// O idioma do aparelho mudou desde a ultima vez que este jogo olhou.
+    pub fn language_moved(&mut self) -> bool { let g = language_gen(); std::mem::replace(&mut self.lang_seen, g) != g }
+
     /// Respostas que chegaram desde o ultimo passo.
     pub fn drain(&mut self) -> Vec<Event> {
         if self.pending.is_empty() { return vec![]; }
@@ -269,8 +325,28 @@ mod tests {
         let t = Instant::now();
         for _ in 0..n { assert!(d.drain().is_empty()); }
         let drain_ns = t.elapsed().as_nanos() as f64 / n as f64;
-        eprintln!("custo por quadro: tilt {tilt_ns:.0} ns, fila vazia {drain_ns:.0} ns ({acc})");
-        assert!(tilt_ns < 2_000.0 && drain_ns < 500.0, "tilt {tilt_ns} ns, fila {drain_ns} ns");
+        // Teclado fechado e idioma parado: o que o quadro le sem nenhum campo aberto (itens 23 e 27).
+        let t = Instant::now();
+        let mut idle = 0usize;
+        for _ in 0..n { idle += usize::from(keyboard_height() > 0.0) + usize::from(d.language_moved()); }
+        let idle_ns = t.elapsed().as_nanos() as f64 / n as f64;
+        eprintln!("custo por quadro: tilt {tilt_ns:.0} ns, fila vazia {drain_ns:.0} ns, teclado e idioma parados {idle_ns:.1} ns ({acc}, {idle})");
+        assert!(tilt_ns < 2_000.0 && drain_ns < 500.0 && idle_ns < 100.0, "tilt {tilt_ns} ns, fila {drain_ns} ns, parado {idle_ns} ns");
+    }
+
+    /// Item 27: o idioma do celular manda; a troca com o jogo aberto aparece uma vez para cada jogo.
+    #[test]
+    fn device_language() {
+        let _one = LANG_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let mut d = Device::default();
+        d.language_moved();
+        assert!(!d.language_moved());
+        set_language("es_MX");
+        assert_eq!(language().as_deref(), Some("es-MX"));
+        assert!(d.language_moved());
+        assert!(!d.language_moved());
+        set_language("es-MX");
+        assert!(!d.language_moved(), "mesmo idioma de novo nao e troca");
     }
 
     #[test]

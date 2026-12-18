@@ -17,6 +17,8 @@ struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, scrip
     /// Achar caminho (nav_agent): tempo somado e o passo mais caro.
     nav: Duration, nav_max: Duration, nav_t: Option<Instant>,
     read: Duration,
+    /// Animacao de esqueleto (o passo de animacao do Bevy, por quadro, sem o IK): tempo somado e quadros.
+    skel: Duration, skel_t: Option<Instant>, skel_n: u32,
     /// FORJA_SERIE=1 (prova da cena pela camera, `forja bench midia`): um ponto por segundo no relatorio.
     series: bool }
 fn mark(t: &mut Option<Instant>) { *t = Some(Instant::now()); }
@@ -25,6 +27,8 @@ fn script_end(mut t: ResMut<Timing>) { if let Some(s) = t.script_t.take() { t.sc
 fn physics_start(mut t: ResMut<Timing>) { mark(&mut t.physics_t); }
 fn anim_start(mut t: ResMut<Timing>) { mark(&mut t.anim_t); }
 fn anim_end(mut t: ResMut<Timing>) { if let Some(s) = t.anim_t.take() { t.anim += s.elapsed(); } }
+fn skel_start(mut t: ResMut<Timing>) { mark(&mut t.skel_t); }
+fn skel_end(mut t: ResMut<Timing>) { if let Some(s) = t.skel_t.take() { t.skel += s.elapsed(); t.skel_n += 1; } }
 fn nav_start(mut t: ResMut<Timing>) { mark(&mut t.nav_t); }
 fn nav_end(mut t: ResMut<Timing>) { if let Some(s) = t.nav_t.take() { let d = s.elapsed(); t.nav += d; t.nav_max = t.nav_max.max(d); } }
 fn snapshot_end(mut t: ResMut<Timing>) { if let Some(s) = t.script_t { t.read += s.elapsed(); } }
@@ -97,6 +101,7 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
         .insert_resource(Timing { series: std::env::var("FORJA_SERIE").is_ok_and(|v| v == "1"), ..default() })
         .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run),
             nav_start.after(script::run).after(tween::run).before(nav::run), nav_end.after(nav::run)))
+        .add_systems(PostUpdate, (skel_start.before(bevy::app::AnimationSystems), skel_end.after(bevy::app::AnimationSystems).before(crate::ik::solve)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
         .add_systems(Last, step.after(sound::tend));
     app.run().is_success()
@@ -281,6 +286,10 @@ fn finish(world: &mut World) {
     let (mut bodies, mut awake) = (0, 0);
     for (b, sleeping) in world.query::<(&RigidBody, Has<avian3d::prelude::Sleeping>)>().iter(world) { if b.is_dynamic() { bodies += 1; awake += !sleeping as u32; } }
     if bodies > 0 { timing["bodies_awake"] = json!(awake); }
+    // Animacao de esqueleto por quadro: so quando a cena tem modelo animado.
+    let players = world.query::<&AnimationPlayer>().iter(world).count();
+    let tm = world.resource::<Timing>();
+    if players > 0 && tm.skel_n > 0 { timing["skeleton_ms_avg"] = json!((tm.skel.as_secs_f64() * 1e5 / tm.skel_n as f64).round() / 100.0); timing["animated_models"] = json!(players); }
     // Camera de cinema: so aparece quando a cena usa.
     let cam = world.resource::<rig::Cost>();
     if let Some(p) = world.get_resource::<crate::perf::Perf>() { timing["fases"] = crate::perf::report(p); }
@@ -289,6 +298,7 @@ fn finish(world: &mut World) {
     // Malhas que a camera principal desenha por quadro (peca 20).
     if let Some(d) = world.get_resource::<crate::cull::Drawn>().and_then(crate::cull::report) { timing["drawn"] = d; }
     if let Some(mut d) = world.get_resource::<crate::region::Streaming>().and_then(crate::region::report) { d["anim_models"] = json!(crate::anim::cached(world)); timing["regions"] = d; }
+    let keys = crate::fx::keys(world);
     let view = world.resource::<crate::view::Cost>();
     if view.frames > 0 { timing["camera_view_ms_avg"] = json!((view.total.as_secs_f64() * 1000.0 / view.frames as f64 * 1000.0).round() / 1000.0); timing["camera_view_draws"] = json!(view.draws); }
     let rep = script::with(world, |s| {
@@ -301,6 +311,8 @@ fn finish(world: &mut World) {
     });
     let mut rep = rep;
     if let Some(x) = audio { rep["audio"] = x; }
+    // Textos de tela com @chave e o que mostram no idioma do fim do run.
+    if !keys.is_empty() { rep["keys"] = json!(keys); }
     let ok = rep["ok"] == true;
     if let Err(e) = core::ops::write(&a.out.join("report.json"), &serde_json::to_string_pretty(&rep).unwrap()) { eprintln!("{e}"); }
     a.drain = u32::MAX;

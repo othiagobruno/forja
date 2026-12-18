@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Folhas", "en": "Leaves"},
+  "description": {"pt": "Folhas secas caindo", "en": "Dry leaves falling"},
+  "category": "weather",
   "aliases": ["folhas", "folha"],
   "layers": [
     {

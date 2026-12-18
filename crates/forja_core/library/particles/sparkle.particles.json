@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Brilho", "en": "Sparkle"},
+  "description": {"pt": "Estrelinhas douradas que piscam", "en": "Golden glints that twinkle"},
+  "category": "magic_glow",
   "aliases": ["brilho", "brilhos", "estrelinhas"],
   "layers": [
     {

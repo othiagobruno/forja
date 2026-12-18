@@ -128,7 +128,7 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` e `CFBundleLocalizations`.
 | `keep_screen_on` | true | tela não apaga durante o jogo | |
 | `allow_backup` | false | backup dos dados no Google Drive | |
 | `large_heap` | false | mais memória para jogos grandes | |
-| `asset_packs` | nenhum | pacotes extras de arquivos no AAB da Play: `[{"name": "fase2", "folders": ["models/fase2", "sounds/fase2"]}]` | pacotes de recursos da Play, entrega `install_time`: as pastas saem do app base (limite de 200 MB) e vão num módulo próprio, que a Play instala junto. O jogo lê pelos mesmos caminhos, e `pack_state(nome)` diz se está pronto. No APK de teste e no computador tudo fica junto. `fast_follow` e `on_demand` ainda não existem: o `check` avisa. Cenas e scripts ficam no app base |
+| `asset_packs` | nenhum | pacotes extras de arquivos no AAB da Play: `[{"name": "fase2", "folders": ["models/fase2", "sounds/fase2"], "mode": "on_demand"}]` | pacotes de recursos da Play, com 3 entregas (`mode`): `install_time` (padrão, junto com o app), `fast_follow` (logo depois da instalação, sozinho) e `on_demand` (só quando o script pede, `pack_load`). As pastas saem do app base e vão num módulo próprio. O jogo lê pelos mesmos caminhos; `pack_load(nome)`, `pack_unload(nome)`, `pack_state(nome)` e `on_pack(nome, estado)` baixam, soltam e mostram o progresso (peça 22). No APK de teste e no computador tudo fica junto. Cenas e scripts ficam no app base. Limites, biblioteca e licença: §7.6 |
 | `compress_textures` | true | texturas de material (campo `texture` nas cenas e em `materials/`) vão para o app em ASTC 4x4 (KTX2): 4 vezes menos memória de vídeo | o astcenc oficial é baixado na primeira vez para `tools/astcenc/` (versão fixa, SHA-256 conferido, `scripts/ferramentas/astcenc.sh`); cada textura é comprimida uma vez e guardada em `.forja/texturas/`. Lado que não é múltiplo de 4, sprites, mapas de blocos, telas e terreno ficam PNG. O registro do build mostra a memória antes e depois |
 
 ### 7.3 Bloco `ios`
@@ -170,6 +170,32 @@ assinatura e entram com o projeto Xcode da fase 2.
   `.forja/` à mão não adianta: some no próximo build.
 - **Provado só em teste:** os arquivos gerados passam no `xmllint` e no `plutil`. O app com esses ajustes
   ainda não rodou em emulador nem simulador (decisão do usuário: nada de celular por enquanto).
+
+### 7.6 Pacotes extras (`android.asset_packs`)
+- **Entregas.** `install_time` vai junto na instalação. `fast_follow` a Play baixa sozinha logo depois; o jogo pode
+  abrir antes, e `pack_state` diz quando chegou. `on_demand` só desce quando o script chama `pack_load(nome)`.
+  `on_pack(nome, estado)` avisa quando fica pronto ou falha (lado do script: Caio, peça 22).
+- **Limites da Play** (download comprimido; página oficial "Google Play maximum size limits",
+  <https://support.google.com/googleplay/android-developer/answer/9859372>, lida em 17/12/2026): app base 500 MB;
+  cada pacote 1,5 GB; app base mais pacotes `install_time` 4 GB; `fast_follow` e `on_demand` somados 30 GB; até
+  100 pacotes. O `check`, o `forja project` e o registro do build avisam (sem barrar) qual pacote passou e quanto, contando os
+  arquivos como estão; o download comprimido costuma ser um pouco menor. Mais de 100 pacotes é erro.
+- **Registro do build:** tamanho de cada pacote, o total ("Pacotes extras: n, X MB no total") e os avisos.
+- **Biblioteca do Google.** `fast_follow` e `on_demand` precisam da `com.google.android.play:asset-delivery:2.3.0`
+  para pedir o pacote e achar a pasta dele no aparelho. Ela entra **só** no `build.gradle` gerado de um jogo que
+  tem um desses pacotes, junto com `ForjaPacks.java` (`templates/android-pacotes`). Nada dela fica no
+  repositório nem no binário da engine; o Gradle baixa do maven do Google na hora do build.
+  - Licença: "Play Core Software Development Kit Terms of Service"
+    (<https://developer.android.com/guide/playcore/license>). São termos próprios do Google, não uma licença
+    livre.
+  - Vêm junto: `androidx.work:work-runtime` 2.9.1 (Apache-2.0), `com.google.android.gms:play-services-basement`
+    18.4.0 e `play-services-tasks` 18.2.0 (termos do Google) e `com.google.android.play:core-common` 2.0.4 (Play
+    Core ToS).
+  - Publicar um jogo com ela vale pela **exceção da GPL-3 para SDKs das plataformas** (`LICENSE-EXCEPTION`, GPL-3
+    §7), escolhida pelo usuário em 17/12/2026. A regra continua: o SDK só entra no projeto Android gerado do jogo
+    que usa o recurso, nunca no repositório nem no binário da engine, e cada SDK novo passa pelo CTO antes.
+- **Sem a biblioteca** (APK de teste, Modo de teste): os arquivos vão dentro do app, e o lado Java responde na hora:
+  "pronto" para `pack.states` e `pack.fetch`, e "não instalado" para `pack.remove`.
 
 ## 8. Assinatura
 
@@ -306,6 +332,10 @@ No caminho rápido, quase todo o tempo é o `apksigner` (o Java sobe e lê os 80
 O APK resultante passa no `aapt dump badging`, no `apksigner verify` (v2 e v3) e no `zipalign -c -P 16 4`, e traz o arquivo novo (mesmo SHA-1 do projeto).
 
 ## 12. O que ainda não foi provado
+
+- Música lida de dentro do APK (pelo `ndk`, sem a cópia do Modo de teste): sem prova no aparelho. O usuário
+  respondeu "ainda não" para instalar o APK do jogo de teste no emulador. O Modo de teste baixa os arquivos do
+  editor e não passa por esse caminho.
 
 - Nenhum pipeline rodou num serviço de verdade: isso exige um repositório do jogo no GitHub ou no Codemagic
   e os segredos do dono. Os arquivos foram conferidos como YAML válido, e o `forja ci` tem teste.

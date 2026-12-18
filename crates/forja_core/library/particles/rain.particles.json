@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Chuva", "en": "Rain"},
+  "description": {"pt": "Gotas caindo que respingam", "en": "Falling drops that splash"},
+  "category": "weather",
   "aliases": ["chuva"],
   "layers": [
     {

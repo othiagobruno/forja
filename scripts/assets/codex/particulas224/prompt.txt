@@ -1,0 +1,25 @@
+Remake the 22 thumbnails of the particle effect gallery of a game editor (dark UI) at double resolution.
+The current versions are in ./ref/ (112x112 px, one per effect, same file names). They are approved: keep each one's
+subject, composition, colors and framing, but make it sharp and detailed at 224x224 px (they are shown at 112 points on
+a retina screen, so 112 px looks blurry). Do NOT just upscale the old files: generate each image again at high
+resolution with the image tool, using the old one as the reference for content and look.
+
+Final files: 22 images in out/, each exactly 224x224 px, opaque RGB PNG, with exactly the same names as in ./ref/:
+contact_sparks, dust, explosion, fire, fireflies, flame_jet, flash, ground_glow, heal, impact, leaves, lightning,
+low_smoke, magic, mist, rain, smoke, smoke_jet, snow, sparkle, sparks, water (each .png).
+
+Style: realistic, high quality game VFX look, like a frame from a modern game, the effect alone and centered, filling
+about 70% of the square, on a flat very dark background exactly #121316 (no gradient, no vignette, no scenery, no
+ground plane except a faint hint where the effect needs it, no objects, no characters, no text). Same lighting, camera
+distance and level of detail for all 22, so they look like one family in a 5-column grid. Each must stay readable when
+shown at 56x56 points: strong silhouette and colors, not too dark. Keep the colors close to the reference: these are
+previews of what the effect looks like in the game, so do not exaggerate it.
+Suggested method: generate each one at high resolution with the image tool, put it on #121316 (screen-blend or mask so
+the background is exactly #121316), resize to 224x224 with a high-quality filter, verify. Also save ./out/preview.png:
+all 22 final files in a 6-column grid at their real size on a dark gray background.
+
+General rules (apply to everything):
+- Create the artwork with your built-in image generation tool. Do not draw the art procedurally with code. You MAY use Python only to post-process the generated images (crop, resize, palette-reduce, make seamless, assemble a sheet, verify). Python with Pillow and numpy is at: PYTHON_AQUI (use that interpreter; do not install anything).
+- All art must be 100% original: no existing game characters, logos, brands, text, letters, numbers, watermarks or signatures.
+- Work only inside the current directory. Save the final files in ./out/ with the exact names and pixel sizes requested.
+- Before finishing, verify each final file with Python (size 224x224, mode RGB, background color #121316 at the corners) and print a short report. If something is wrong, fix it and verify again.

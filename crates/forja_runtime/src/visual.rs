@@ -232,7 +232,7 @@ fn refresh(world: &mut World) {
     st.dirty = false;
     st.hour = hour;
     let (sky, fog, (amb_c, amb_b), from_sky, dome, sky_color) = (st.sky, st.fog, st.ambient, st.from_sky, st.dome.as_ref().map(|d| d.1.clone()), st.sky_color);
-    let clear = if sky == Sky::Color && sun.is_some() { lin(look::mix(zen, hor, 0.5)) } else if sky == Sky::Color { sky_color } else { lin(hor) };
+    let clear = if sky == Sky::Atmosphere { atmosphere_backdrop(zen, hor, sun) } else if sky == Sky::Color && sun.is_some() { lin(look::mix(zen, hor, 0.5)) } else if sky == Sky::Color { sky_color } else { lin(hor) };
     world.insert_resource(ClearColor(clear));
     if from_sky || sun.is_some() {
         let k = sun.map_or(1.0, |s| s.ambient);
@@ -247,6 +247,16 @@ fn refresh(world: &mut World) {
     let fog_c = match fog { Some(c) if !(sun.is_some() && sky == Sky::Color && c == sky_color) => c, _ => lin(hor) };
     let glow = sun.filter(|s| !s.moon).map_or(Color::NONE, |s| Color::linear_rgba(s.tint[0], s.tint[1], s.tint[2], 0.5 * s.strength));
     for mut f in world.query::<&mut DistanceFog>().iter_mut(world) { f.color = fog_c; f.directional_light_color = glow; }
+}
+
+/// Fundo do ceu com Atmosfera. O ceu fisico e somado por cima do fundo (render_sky da Bevy): fundo claro somava o
+/// horizonte inteiro ao ceu e deixava tudo branco acinzentado, entao de dia o fundo e preto e fica so o ceu de
+/// verdade. Com o sol no horizonte (o sol da Forja apaga perto dele) o ceu fisico some; ai o fundo vira a cor do
+/// crepusculo do degrade, entrando aos poucos conforme o sol desce (sem pular com a hora andando).
+fn atmosphere_backdrop(zen: look::Rgb, hor: look::Rgb, sun: Option<look::SunAt>) -> Color {
+    let w = sun.map_or(0.0, |s| if s.moon { 1.0 } else { 1.0 - look::smooth(0.05, 0.35, s.height) });
+    let c = look::mix(zen, hor, 0.5);
+    Color::linear_rgb(c[0] * w, c[1] * w, c[2] * w)
 }
 
 /// Cor de cada vertice da cupula: horizonte embaixo, alto em cima e um brilho em volta do sol.
@@ -412,6 +422,23 @@ mod tests {
         w.insert_resource(QualityLevel(Quality::Medium));
         camera(&mut w, e, None, &core::SceneSettings::default());
         assert!(w.get::<DepthPrepass>(e).is_none(), "media sem prepass (celular, LEVE)");
+    }
+
+    /// Fase 2, item 29: ao meio-dia o fundo da atmosfera e preto (nao clareia o ceu fisico); no crepusculo entra a cor
+    /// do degrade, sem pulo de uma hora para a outra.
+    #[test]
+    fn fundo_da_atmosfera_so_no_crepusculo() {
+        let day = ([0.2, 0.4, 0.8], [0.7, 0.8, 0.9]);
+        let at = |h: f32| { let s = look::sun_at(h, 0.0); let (z, o) = look::sky_colors(s.height, day); atmosphere_backdrop(z, o, Some(s)).to_linear() };
+        assert_eq!(at(12.0), LinearRgba::BLACK);
+        assert_eq!(atmosphere_backdrop(day.0, day.1, None).to_linear(), LinearRgba::BLACK, "sol sem hora: so o ceu fisico");
+        assert!(at(6.0).red > 0.1, "amanhecer com cor: {:?}", at(6.0));
+        let mut last = at(9.0).red;
+        for i in 1..=60 {
+            let c = at(9.0 - i as f32 * 0.05).red;
+            assert!((c - last).abs() < 0.05, "sem pulo perto de {} h", 9.0 - i as f32 * 0.05);
+            last = c;
+        }
     }
 
     #[test]

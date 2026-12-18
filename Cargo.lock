@@ -3274,6 +3274,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sys-locale",
  "tungstenite",
  "ureq",
 ]

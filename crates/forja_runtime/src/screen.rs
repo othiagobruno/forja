@@ -90,7 +90,7 @@ pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: O
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Hits>().init_resource::<Focus>()
-        .add_systems(Update, (nest, hide, (touch, typing, lists.run_if(lists_moved), fields, tabs, animate.run_if(any_with_component::<Anim>), fade.run_if(alpha_changed)).chain()))
+        .add_systems(Update, (nest, hide, (touch, typing, soft_keyboard.run_if(resource_changed::<Focus>), lift_for_keyboard, lists.run_if(lists_moved), fields, tabs, animate.run_if(any_with_component::<Anim>), fade.run_if(alpha_changed)).chain()))
         .add_systems(FixedUpdate, forget.after(script::run))
         // Pausa do mundo (set_time_scale(0)): fisica, animacoes e passos fixos param, mas as telas e os scripts
         // seguem, uma vez por quadro e com dt 0, para a tela de pausa responder.
@@ -289,6 +289,10 @@ fn touch(mut inp: ResMut<Input>, time: Res<Time<Real>>, screen: Res<Screen>, hit
 
 /// Letras do teclado (e do roteiro do run) no campo aberto. "\n" confirma; "\u{8}" apaga.
 fn typing(mut inp: ResMut<Input>, mut keys: MessageReader<KeyboardInput>, mut focus: ResMut<Focus>, mut fields: Query<&mut Field>) {
+    // Teclado do celular (device.rs): chega o texto inteiro do campo, nao letra por letra.
+    if let Some((text, how)) = crate::device::take_typed() && let Some(f) = focus.0 && let Ok(mut fl) = fields.get_mut(f) {
+        phone_text(&mut inp, &mut focus, &mut fl, &text, how);
+    }
     if inp.typed.is_empty() && keys.is_empty() { return; }
     let mut typed = std::mem::take(&mut inp.typed);
     for k in keys.read().filter(|k| k.state == ButtonState::Pressed) {
@@ -306,10 +310,55 @@ fn typing(mut inp: ResMut<Input>, mut keys: MessageReader<KeyboardInput>, mut fo
         match ch {
             '\u{8}' => { fl.text.pop(); }
             '\n' | '\r' => { fl.done = true; focus.0 = None; inp.typing = false; break; }
-            c if c.is_control() => {}
+            c if !accepts(&fl.def, c) => {}
             c => if fl.text.chars().count() < fl.def.max_length as usize { fl.text.push(c); },
         }
     }
+}
+
+/// Texto inteiro vindo do teclado do celular no campo aberto: cortado no maximo e filtrado como ao digitar;
+/// Concluir confirma (field_done) e fecha; Voltar fecha sem confirmar.
+fn phone_text(inp: &mut Input, focus: &mut Focus, fl: &mut Field, text: &str, how: crate::device::Typed) {
+    let t: String = text.chars().filter(|c| accepts(&fl.def, *c)).take(fl.def.max_length as usize).collect();
+    if fl.text != t { fl.text = t; }
+    if how != crate::device::Typed::Typing { fl.done = how == crate::device::Typed::Done; focus.0 = None; inp.typing = false; }
+}
+
+/// Letra que o campo aceita: nada de controle; no teclado de numeros, so algarismos (tambem ao colar).
+fn accepts(def: &core::TextField, c: char) -> bool { !c.is_control() && (def.keyboard != core::Keyboard::Number || c.is_ascii_digit()) }
+
+/// Celular: abrir um campo abre o teclado do aparelho com o texto dele; fechar (Enter, tocar fora) esconde.
+/// So roda quando o campo aberto muda; no computador `keyboard` nao faz nada.
+fn soft_keyboard(focus: Res<Focus>, fields: Query<&Field>, mut open: Local<Option<Entity>>) {
+    if *open == focus.0 { return; }
+    *open = focus.0;
+    match focus.0.and_then(|e| fields.get(e).ok()) {
+        Some(f) => crate::device::keyboard(Some((&f.text, f.def.max_length, f.def.keyboard == core::Keyboard::Number))),
+        None => crate::device::keyboard(None),
+    }
+}
+
+/// Itens de tela de cima (sem pai): o que sobe junto quando o teclado cobre o campo.
+type ScreenRoot = (Or<(With<UiBox>, With<fx::TextBox>)>, Without<ChildOf>);
+/// Celular: o teclado cobriu o campo aberto -> a tela toda sobe ate o campo aparecer com uma folga, e desce quando
+/// o teclado fecha. Teclado fechado e tela no lugar: so le um atomico.
+fn lift_for_keyboard(focus: Res<Focus>, screen: Res<Screen>, fields: Query<(&ComputedNode, &UiGlobalTransform), With<Field>>,
+    mut roots: Query<&mut UiTransform, ScreenRoot>, mut lift: Local<f32>) {
+    let kb = crate::device::keyboard_height();
+    if kb <= 0.0 && *lift == 0.0 { return; }
+    let want = match focus.0.and_then(|e| fields.get(e).ok()) {
+        Some((n, t)) if kb > 0.0 => keyboard_lift(screen.0.y, kb, (t.translation.y + n.size.y * 0.5) * n.inverse_scale_factor + *lift),
+        _ => 0.0,
+    };
+    *lift = want;
+    let y = Val::Px(-want);
+    // O estilo (style.rs) troca o UiTransform inteiro ao mudar: confere todo quadro enquanto a tela esta subida.
+    for mut u in &mut roots { if u.translation.y != y { u.translation.y = y; } }
+}
+/// Quanto a tela sobe (pontos) para a base do campo ficar 16 pontos acima do teclado; nunca mais que o teclado.
+fn keyboard_lift(screen_h: f32, kb: f32, field_bottom: f32) -> f32 {
+    let top_of_keys = screen_h * (1.0 - kb);
+    (field_bottom + 16.0 - top_of_keys).clamp(0.0, screen_h * kb)
 }
 
 /// Texto do campo, com o apagado quando vazio e o cursor piscando quando aberto.
@@ -587,6 +636,37 @@ mod tests {
         assert_eq!(r, [188.0, 148.0, 100.0, 40.0]);
         let c = core::ui_rect_in(Anchor::Center, [0.0, 10.0], [100.0, 40.0], [300.0, 200.0], 12.0);
         assert_eq!(c, [100.0, 90.0, 100.0, 40.0]);
+    }
+
+    /// Item 23: o teclado do celular manda o texto inteiro; cortado no maximo; Concluir confirma e fecha.
+    #[test]
+    fn teclado_do_celular_escreve_no_campo() {
+        use crate::device::Typed;
+        let def: core::TextField = serde_json::from_value(serde_json::json!({"max_length": 5})).unwrap();
+        let mut fl = Field { def, text: String::new(), label: Entity::PLACEHOLDER, done: false };
+        let (mut inp, mut focus) = (Input { typing: true, ..Default::default() }, Focus(Some(Entity::PLACEHOLDER)));
+        phone_text(&mut inp, &mut focus, &mut fl, "Joã", Typed::Typing);
+        assert_eq!(fl.text, "Joã");
+        assert!(focus.0.is_some(), "digitando: o campo continua aberto");
+        phone_text(&mut inp, &mut focus, &mut fl, "Joãozinho\n", Typed::Done);
+        assert_eq!((fl.text.as_str(), fl.done, focus.0, inp.typing), ("Joãoz", true, None, false));
+        // Voltar fecha sem confirmar e guarda o texto; campo de numeros filtra o que foi colado.
+        fl.done = false;
+        focus.0 = Some(Entity::PLACEHOLDER);
+        phone_text(&mut inp, &mut focus, &mut fl, "Ana", Typed::Closed);
+        assert_eq!((fl.text.as_str(), fl.done, focus.0), ("Ana", false, None));
+        fl.def.keyboard = core::Keyboard::Number;
+        phone_text(&mut inp, &mut focus, &mut fl, "1a2-3", Typed::Typing);
+        assert_eq!(fl.text, "123");
+    }
+
+    #[test]
+    fn teclado_sobe_a_tela_so_o_preciso() {
+        // Tela de 800, teclado de 40%: as teclas comecam em 480.
+        assert_eq!(keyboard_lift(800.0, 0.4, 300.0), 0.0, "campo acima do teclado: nao sobe");
+        assert!((keyboard_lift(800.0, 0.4, 700.0) - 236.0).abs() < 0.01, "campo embaixo: sobe ate 16 acima das teclas");
+        assert!((keyboard_lift(800.0, 0.4, 2000.0) - 320.0).abs() < 0.01, "nunca mais que o teclado");
+        assert_eq!(keyboard_lift(800.0, 0.0, 700.0), 0.0);
     }
 
     #[test]

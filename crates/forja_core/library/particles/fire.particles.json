@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Fogo", "en": "Fire"},
+  "description": {"pt": "Chama que sobe e ilumina", "en": "Rising flame that lights up"},
+  "category": "fire_smoke",
   "aliases": ["fogo"],
   "layers": [
     {

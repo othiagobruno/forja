@@ -1399,7 +1399,15 @@ pub struct TextField {
     pub font_size: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
+    /// Teclado do celular: letras ou numeros
+    #[serde(default, skip_serializing_if = "Keyboard::is_text")]
+    pub keyboard: Keyboard,
 }
+/// Teclado que o celular abre no campo de texto.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Keyboard { #[default] Text, Number }
+impl Keyboard { fn is_text(&self) -> bool { *self == Keyboard::Text } }
 fn field_size() -> [f32; 2] { [260.0, 48.0] }
 fn field_max() -> u32 { 24 }
 fn field_color() -> String { "#ffffffee".into() }

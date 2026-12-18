@@ -411,3 +411,179 @@ Itens marcados **(lacuna)** são necessidades que achei e que o primeiro plano n
 - [ ] Nomes de presets (materiais, partículas, estilos) moram no próprio arquivo do preset, em PT e EN, e não no
       catálogo do editor. Quando cada dono converter, tiro do catálogo as chaves antigas que ficaram sem uso.
 - [ ] Revisar a foto do `run` de cada cena de prova antes de marcar o item como pronto.
+
+---
+
+# Fase 2: critérios de aceite (itens 21 a 35 do `PECAS_GENERICAS.md`)
+
+Versão 1, 17/12/2026. Pedido do usuário: "bora seguir com todos". Donos e estado: `docs/PECAS_GENERICAS.md`, seção
+Fase 2 (Rodrigo). **Valem todos os gerais de T1 a T19** (teste dos 3 gêneros, nomes genéricos, prova em `testes/<nome>`
+com `run`, `expect` e fotos, `make leve` antes e depois, IA pelo MCP, erro vira Problema e linha no Console, o que é do
+celular responde com resposta falsa no `run` e no editor). Textos de tela: `TEXTOS.md` §23.3 (PT) e `TEXTOS_EN.md` (EN);
+as chaves marcadas "proposta" trocam pelo nome real quando o dono fechar o esquema.
+
+O item só vira "pronto" com: commit na main, teste automático no `check.sh`, prova na janela do editor (Thaís, item 34)
+e fotos do `run` aprovadas por mim.
+
+## F21. Pacotes que chegam depois (Mateus) — completa o T17
+- [ ] `android.asset_packs` aceita as 3 entregas: `install_time` (junto com o app), `fast_follow` (logo depois da
+      instalação, sozinho) e `on_demand` (só quando o script pedir). O Problema "entrega ainda não existe" sai.
+- [ ] O `check` confere os limites de tamanho da Play antes do build (por pacote e no total), com os números da
+      documentação oficial citados no commit, e avisa em palavras simples qual pacote passou e quanto.
+- [ ] Prova local com AAB de 1,5 GB: `bundletool` valida o AAB e lista um módulo por pacote com a entrega certa; o
+      teste local do `bundletool` (`--local-testing`) mostra o jogo achando cada pacote. **Nada enviado à Play** e o APK
+      do jogo de teste não é instalado no emulador (o usuário disse "ainda não").
+- [ ] Os arquivos de enchimento do projeto de 1,5 GB são neutros (imagens do Codex que já existem, repetidas); nada
+      com nome de jogo.
+- [ ] Tempo do build e tamanho de cada pacote entram no registro do build.
+- [ ] Biblioteca Play Asset Delivery ou outra dependência do Gradle só depois do OK do Rodrigo (nome, versão e licença).
+- [ ] Prova (`testes/pacotes`): um pacote de cada entrega.
+
+## F22. Carregar e soltar pacotes pelo script (Caio no script, Mateus no nativo)
+- [ ] `pack_load(nome)` pede o pacote; `pack_state(nome)` devolve o estado (esperando, baixando, esperando Wi-Fi,
+      pronto, falhou) e o progresso de 0 a 1; um evento avisa o script quando o pacote fica pronto ou falha. Os nomes
+      finais ficam na tabela única `script_api` (Caio).
+- [ ] `pack_unload(nome)` solta da memória os arquivos de um pacote `on_demand`; o relatório do `run` mostra a
+      memória antes e depois.
+- [ ] Pedir um pacote que já está pronto chama o evento logo, sem baixar de novo. Pedir de novo enquanto baixa não
+      começa outro download.
+- [ ] Sem internet ou sem espaço: estado "falhou" com o motivo em palavras simples; o jogo não para.
+- [ ] Download grande no 4G: o jogo só pede; a confirmação que aparece é a da Play.
+- [ ] Usar um arquivo de pacote que ainda não chegou: Problema e Console com o nome do pacote e do arquivo; o objeto
+      fica com aviso e o jogo não para.
+- [ ] No computador e no `run`: resposta falsa com progresso andando num tempo que o plano do bot escolhe (ex.: 3 s),
+      linha no Console; o `expect` confere os estados e o evento.
+- [ ] Prova (`testes/pacotes`): tela com barra de progresso feita só com estilos da biblioteca; fotos em 0%, no meio e
+      pronto.
+
+## F23. Teclado do celular no campo de texto (Mateus)
+- [ ] Tocar num `text_field` abre o teclado do aparelho. Se o teclado cobrir o campo, a tela sobe até o campo ficar
+      visível, e desce quando o teclado fecha.
+- [ ] O campo Teclado escolhe o tipo (Letras ou Números). O limite de letras (`max_length`) vale ao digitar e ao colar.
+- [ ] Confirmar no teclado fecha o teclado e entrega o texto ao script (o mesmo evento do computador). Tocar fora
+      fecha sem perder o que foi digitado. O botão Voltar do Android fecha primeiro o teclado.
+- [ ] Acentos e ç aparecem certos; letra que a fonte não tem não quebra o jogo.
+- [ ] No computador e no `run` nada muda: teclado do computador e o bot digitando.
+- [ ] Prova: emulador só pelo **Modo de teste** do painel Gerar app, um emulador por vez, fechado ao terminar; fotos com
+      o teclado aberto em pé e deitado, e o campo visível nas duas.
+
+## F24. Montar telas arrastando com o jogo rodando (Fernanda) — completa o T2
+- [ ] Botão **Montar tela** (⌘⇧M) na barra da aba Jogo, só jogando. Ligado, o mouse arrasta os itens de tela em vez de
+      tocar no jogo, e o jogo continua rodando. Desligado, o mouse volta a ser o dedo do jogador.
+- [ ] Clicar num item seleciona também na Hierarquia e no Inspetor; arrastar muda `offset`; puxar o canto muda `size`.
+- [ ] Perto de um canto ou do centro, o item encaixa com uma linha guia, o `anchor` muda sozinho e aparece
+      "Preso em: {canto}".
+- [ ] O que se monta assim fica salvo na cena ao parar (regra 1 do editar jogando, `UX_FLUXOS.md` §15). Um passo de
+      desfazer por arrasto.
+- [ ] Vale para lista com molde, abas e grupo com filhos (move o grupo inteiro). Item escondido pelo script continua
+      selecionável na Hierarquia.
+- [ ] Item fora da área segura do aparelho escolhido fica com contorno de aviso.
+- [ ] LEVE: o modo Montar não pede quadro sozinho com o jogo pausado; editor parado continua < 2% de CPU.
+- [ ] Prova (`testes/telas`): na janela do editor, mover o botão de pausa para o outro canto e mudar o tamanho de um
+      card com o jogo rodando; fotos nos 4 aparelhos da aba Jogo.
+
+## F25. Pincel do mapa de blocos 2D (Fernanda; desenho da Yasmin) — completa a §4
+- [ ] Com um Mapa de blocos selecionado, o painel **Blocos** mostra as miniaturas dos blocos da imagem de blocos, e os
+      modos Pintar, Apagar e Preencher. Botão direito apaga. Sem imagem de blocos, o painel diz como começar.
+- [ ] O bloco escolhido aparece por cima da grade embaixo do mouse antes do clique. Arrastar rápido pinta uma linha
+      sem buracos.
+- [ ] Uma pincelada (do clique até soltar) é um passo de desfazer. Preencher num mapa de 200 × 50 termina em < 100 ms.
+- [ ] Pelo painel dá para marcar um bloco como sólido ("Bloqueia passagem", o campo Blocos sólidos). ⌥ clique na cena
+      pega o bloco (conta-gotas). Desenho e atalhos em `DESENHO_FASE2.md` (Yasmin).
+- [ ] Jogando, pintar um bloco sólido faz o personagem colidir com ele no próximo quadro.
+- [x] A IA pinta pelo MCP no mesmo formato e a mudança aparece no editor em < 100 ms. (Caio: `paint` no `scene_edit`,
+      ~1,5 ms por pedido e um passo de desfazer cada; `docs/BENCH.md`, teste `mcp_paints_tiles_and_editor_follows`.)
+- [ ] LEVE: painel aberto e parado não pede quadro; o commit traz a memória do desfazer depois de 100 pinceladas.
+- [ ] Prova: cena 2D neutra em `testes/` com um mapa de blocos; pintar uma plataforma, preencher uma área, apagar e
+      desfazer, com fotos na janela do editor.
+
+## F26. Galeria de partículas com miniaturas (Sabrina; desenho da Yasmin) — completa o T6
+- [ ] No inspetor das Partículas, uma galeria em grade mostra cada efeito com miniatura e nome (o nome PT e EN vem do
+      próprio arquivo do efeito), em dois grupos: **Do projeto** e **Biblioteca**, com "Ver todos" abrindo a janela com
+      busca pelo nome e as categorias do desenho (`DESENHO_FASE2.md`, Yasmin); efeito sem categoria cai em Outros.
+- [ ] Escolher da biblioteca copia o efeito para `particles/` e avisa; escolher do projeto só troca. Dá para desfazer.
+- [ ] Miniatura da biblioteca é a imagem do Codex. Efeito do projeto sem miniatura mostra um ícone neutro (ou uma foto
+      do próprio efeito tirada uma vez e guardada); nada desenhado por código.
+- [x] Miniatura **parada**: passar o mouse só destaca a borda (1 px `BORDER_STRONG`) e a dica mostra nome e
+      descrição inteiros; nada anima no hover nem na janela (`DESENHO_FASE2.md` §26). **Galeria aberta e parada não
+      pede quadro** (editor parado < 2% de CPU). Decisão do Rodrigo (17/12): prévia animada faria o editor pedir quadro
+      sem parar, contra a LEVE. Atendido na entrega da Sabrina (1b99cc2), teste
+      `janela_parada_nao_pede_quadro_e_abre_rapido`.
+- [ ] Com 30 efeitos, a galeria abre em < 200 ms e só carrega as miniaturas visíveis; o commit traz a memória a mais.
+- [ ] Prova (`testes/particulas`): foto da galeria com o editor em português e em inglês.
+
+## F27. Idiomas completos (André na tela, Mateus no aparelho, Fernanda no seletor) — completa a §10
+- [ ] Texto e botão com `@chave` mostram o texto do idioma atual no `run`, no editor e no celular. `set_language`
+      troca na hora, sem reiniciar a cena, também dentro de lista com molde e abas. Texto com valores (`{n}`) também
+      troca.
+- [ ] Na primeira abertura o jogo usa o idioma do aparelho; se o jogo não tem esse idioma, usa `main_language`. A
+      escolha do jogador, depois de gravada, vale mais que o aparelho.
+- [ ] No computador e no `run`, o idioma vem do plano do bot ou do seletor da aba Jogo (aparelho simulado).
+- [ ] Seletor **Idioma** na barra da aba Jogo, com os idiomas do projeto e "Do aparelho". Muda só a vista: não mexe no
+      projeto nem na escolha gravada do jogador.
+- [ ] No Inspetor, campo Texto que começa com @ mostra embaixo "Mostrando em {idioma}: {texto}".
+- [ ] LEVE: só o idioma atual e o base ficam na memória; trocar de idioma não sobe a memória.
+- [ ] Prova (`testes/telas`): a mesma tela em português e em inglês, fotos do `run` dos dois; trocar pelo seletor com o
+      jogo rodando.
+
+## F28. Shader do projeto recebe sombra e aceita imagem (Júlio) — completa o T5
+- [ ] Objeto com Shader do projeto recebe a sombra do Sol, igual ao material normal. `@no_shadow` continua tirando.
+      **Falta anotada (Júlio, 17/12):** lâmpada e spot ainda não iluminam o shader do projeto, então não fazem sombra nele.
+- [ ] Parâmetro do tipo imagem aparece no Inspetor com o seletor de imagens do projeto; o script troca pelo nome do
+      arquivo.
+- [ ] Imagem que não existe: **aviso** em Problemas (`shader_texture`, não erro) e linha no Console com o parâmetro e o
+      arquivo; o objeto fica xadrez rosa e preto e o jogo não para.
+- [ ] Trocar a imagem jogando atualiza na hora. A mesma imagem em vários objetos fica uma vez só na memória.
+- [ ] Pelo menos um shader de exemplo usa imagem e mostra sombra; a IA cria um shader com imagem pelo MCP.
+- [ ] Prova (`testes/shader`): foto com a sombra de um cubo caindo sobre um objeto com shader do projeto e um parâmetro
+      de imagem trocado pelo script; custo da sombra no commit.
+
+## F29. Céu físico sem clarear demais (Júlio)
+- [ ] Com Tipo de céu **Atmosfera**, a cena ao meio-dia fica com brilho parecido com o do céu Degradê; o commit traz o
+      brilho médio das duas fotos.
+- [ ] Objeto branco ao meio-dia não vira branco chapado; pôr do sol e noite ficam escuros sem perder o céu.
+- [ ] O conserto é no fundo do céu, sem correção automática de exposição e sem campo novo (Júlio, 17/12). O campo
+      Exposição continua valendo como antes. Cena antiga com Atmosfera muda pouco (fotos antes e depois no commit).
+- [ ] Com a hora do dia andando (Duração do dia), o brilho muda suave, sem piscar.
+- [ ] Prova (`testes/luz`): fotos às 6 h, 12 h, 18 h e 22 h, com Atmosfera e com Degradê lado a lado.
+
+## F30. Luz pré-calculada para cenário grande (André; proposta ao Rodrigo antes de começar)
+- [ ] Um botão calcula a luz dos objetos parados da cena, com porcentagem e Cancelar; o editor continua usável
+      enquanto calcula.
+- [ ] O resultado fica em arquivos do projeto (formato da proposta aprovada) e volta ao abrir; objeto que se mexe
+      continua com a luz normal.
+- [ ] Mudou o cenário depois de calcular: aviso em Problemas de que a luz ficou velha (não bloqueia Jogar nem Gerar
+      app).
+- [ ] Antes de Gerar app, o painel mostra quanto a luz calculada ocupa (MB) e o limite para celular da proposta.
+- [ ] O jogo fica mais leve com a luz calculada: `forja bench grande` antes e depois no `BENCH.md`.
+- [ ] Prova (`testes/terreno` ou `testes/regioes`): fotos com e sem a luz calculada, e o tempo para calcular.
+
+## F31. 30 personagens animados no `forja run` (Heitor) — mede a §1
+- [ ] Cena de prova em `testes/animacao` com 30 personagens animados ao mesmo tempo.
+- [ ] Número no `BENCH.md`: FPS, p95 do quadro e memória, com o Mac livre (sem outra compilação na fila).
+- [ ] Meta da §1: 60 fps. Se não bater, o commit diz onde gasta e o que propõe.
+
+## F32. Inimigos andando sobre terreno (Dev Senior) — completa a §5 e o T10
+- [ ] `nav_agent` calcula onde dá para andar sobre o Terreno, respeitando Rampa máxima e Degrau máximo, e desvia dos
+      objetos parados em cima dele.
+- [ ] O botão "Mostrar onde dá para andar" desenha a área por cima do relevo.
+- [ ] Calcular a área não trava o quadro (fica em segundo plano); tempo e memória no commit, com terreno de 1 km².
+- [ ] 20 agentes perseguindo o jogador sobre o terreno a 60 fps no `run` e no editor.
+- [ ] Prova (`testes/terreno` ou `testes/caminhos`): com `track` e `expect`, um agente sai do pé de um morro, sobe
+      pela rampa que dá e chega ao jogador sem cortar pela parte íngreme.
+
+## F33. `make leve` do editor parado (Yasmin)
+- [ ] `make leve` mede o editor parado com um projeto aberto: CPU < 2% e memória < 250 MB; número no `LEVE.md`.
+- [ ] Mede também parado com cada painel novo da fase 2 aberto (pincel, galeria de partículas, montar tela).
+- [ ] Passa pela fila (`scripts/fila.sh`) e termina com erro quando passa da meta.
+
+## F34. Prova na janela do editor (Thaís)
+- [ ] Peças 1 a 20 e cada item F21 a F33 conferidos na janela do editor no Mac, com foto e data.
+- [ ] Um teste automático por entrega, rodando no `check.sh`.
+- [ ] Falha vira aviso para o dono e para o Rodrigo.
+
+## F35. Critérios e textos da fase 2 (Lara)
+- [x] Critérios F21 a F35 genéricos, com prova em cena neutra (versão 1, 17/12/2026).
+- [x] Textos PT e EN da fase 2 no catálogo (`TEXTOS.md` §23.3) e o inglês da §20 (2D, caminhos, telas e idiomas).
+- [ ] Trocar as chaves "proposta" pelo nome real quando cada dono fechar o esquema, no mesmo dia.
+- [ ] Revisar as fotos do `run` de cada prova antes de o item virar "pronto".

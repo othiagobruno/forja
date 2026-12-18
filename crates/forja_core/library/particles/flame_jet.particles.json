@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Jato de chama", "en": "Flame jet"},
+  "description": {"pt": "Chama reta, azul na saída", "en": "Straight flame, blue at the start"},
+  "category": "fire_smoke",
   "aliases": ["jato de chama"],
   "layers": [
     {

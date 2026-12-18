@@ -53,6 +53,10 @@ struct Edit {
     /// Campos de settings a alterar
     #[serde(default)]
     settings: Option<serde_json::Map<String, Value>>,
+    /// Blocos de tilemap, depois do upsert, em ordem: {"id", "tile" (-1 apaga), e "cells" [[coluna, linha], ...],
+    /// "rect" [coluna, linha, largura, altura] ou "fill" [coluna, linha] (balde)}. Coluna 0 e a da esquerda; linha 0, a de cima
+    #[serde(default)]
+    paint: Vec<forja_core::tiles::Paint>,
 }
 #[derive(Deserialize, JsonSchema)]
 struct Write {
@@ -303,10 +307,10 @@ impl Forja {
     #[tool(description = "Le uma cena: resumo, ou objetos completos quando recebe ids.", annotations(read_only_hint = true))]
     async fn scene_get(&self, Parameters(a): Parameters<At<Get>>) -> CallToolResult { self.on("scene_get", a.project, |r| api::scene_get(r, &a.args.scene, &a.args.ids)) }
 
-    #[tool(description = "Cria, altera e remove objetos de uma cena numa so chamada, tudo ou nada. Devolve os problemas achados e como corrigir.")]
+    #[tool(description = "Cria, altera e remove objetos de uma cena e pinta blocos de tilemap (paint: casas, retangulo, balde, -1 apaga) numa so chamada, tudo ou nada; cada chamada e um passo do undo e o editor aberto ve na hora. Devolve os problemas achados e como corrigir.")]
     async fn scene_edit(&self, Parameters(a): Parameters<At<Edit>>) -> CallToolResult {
         let e = a.args;
-        self.on("scene_edit", a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings }))
+        self.on("scene_edit", a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings, paint: e.paint }))
     }
 
     #[tool(description = "Grava um script Rhai (.rhai) ou um shader do projeto (.wgsl) e confere, com linha e coluna do erro. O shader volta com os parametros que declara (linhas // @param); o jogo aberto troca na hora. Leia guide() na parte Shader do projeto.")]

@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Brilho no chão", "en": "Ground glow"},
+  "description": {"pt": "Mancha de luz deitada no chão", "en": "Pool of light on the ground"},
+  "category": "ground_light",
   "aliases": ["brilho no chao", "brilho no chão"],
   "layers": [
     {

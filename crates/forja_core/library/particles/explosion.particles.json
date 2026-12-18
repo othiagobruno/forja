@@ -1,4 +1,7 @@
 {
+  "names": {"pt": "Explosão", "en": "Explosion"},
+  "description": {"pt": "Bola de fogo, depois faíscas", "en": "Fireball, then sparks"},
+  "category": "fire_smoke",
   "aliases": ["explosao", "explosão"],
   "layers": [
     {

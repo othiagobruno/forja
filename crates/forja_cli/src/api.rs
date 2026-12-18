@@ -18,6 +18,8 @@ pub struct SceneEdit {
     pub remove: Vec<String>,
     /// Campos de settings a alterar
     pub settings: Option<serde_json::Map<String, Value>>,
+    /// Blocos a pintar, apagar ou encher em objetos com tilemap, depois do upsert
+    pub paint: Vec<forja_core::tiles::Paint>,
 }
 
 pub fn guide(topic: &str) -> Res {
@@ -113,6 +115,9 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
         ops::merge(&mut v, &Value::Object(p));
         s.settings = serde_json::from_value(v).map_err(|e| format!("settings: {e}"))?;
     }
+    // Blocos pintados entram como objetos alterados: a diferenca e o desfazer saem no mesmo passo.
+    let mut changed = changed;
+    for id in forja_core::tiles::paint(&mut s, &e.paint)? { if !created.contains(&id) && !changed.contains(&id) { changed.push(id); } }
     ops::save_scene(root, &e.scene, &s)?;
     // A diferenca e calculada uma vez, so nos objetos tocados: vai para o historico e para o tempo
     // real (o editor aberto recebe so o que mudou, sem esperar o disco).
@@ -271,6 +276,9 @@ pub fn check(root: &Path) -> Res {
     errors += data.iter().filter(|i| i.level == "error").count();
     let mut out = json!({"ok": errors == 0, "errors": errors, "scenes": all});
     if !data.is_empty() { out["data"] = json!(data); }
+    // Pacotes extras do Android: avisos (tamanho perto dos limites da Play, biblioteca do Google); nao contam como erro.
+    let packs = forja_core::native::pack_warnings(root, &p.android.asset_packs);
+    if !packs.is_empty() { out["packs"] = json!(packs.iter().map(|m| json!({"level": "warning", "code": "asset_pack", "message": m})).collect::<Vec<_>>()); }
     Ok(out)
 }
 
@@ -646,12 +654,12 @@ mod tests {
         let root = std::env::temp_dir().join(format!("forja-api-{}-idiomas", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         create(&root, "Jogo", "com.teste.idiomas").unwrap();
-        scene_edit(&root, "t", SceneEdit { scene: "main".into(), upsert: vec![json!({"id": "titulo", "components": {"text": {"text": "@menu.titulo"}}}).as_object().unwrap().clone()], remove: vec![], settings: None }).unwrap();
+        scene_edit(&root, "t", SceneEdit { scene: "main".into(), upsert: vec![json!({"id": "titulo", "components": {"text": {"text": "@menu.titulo"}}}).as_object().unwrap().clone()], remove: vec![], settings: None, paint: vec![] }).unwrap();
         language_set(&root, "t", "pt", json!({"menu.titulo": "Meu Jogo", "menu.jogar": "Jogar"}).as_object().unwrap()).unwrap();
         let r = language_set(&root, "t", "en", json!({"menu.jogar": "Play"}).as_object().unwrap()).unwrap();
         assert_eq!(r["missing"], json!(["menu.titulo"]));
         script_write(&root, "t", "scripts/a.rhai", "fn on_start() { log(t(\"fim\")); }").unwrap();
-        scene_edit(&root, "t", SceneEdit { scene: "main".into(), upsert: vec![json!({"id": "titulo", "components": {"script": {"path": "scripts/a.rhai"}}}).as_object().unwrap().clone()], remove: vec![], settings: None }).unwrap();
+        scene_edit(&root, "t", SceneEdit { scene: "main".into(), upsert: vec![json!({"id": "titulo", "components": {"script": {"path": "scripts/a.rhai"}}}).as_object().unwrap().clone()], remove: vec![], settings: None, paint: vec![] }).unwrap();
         let l = languages(&root).unwrap();
         assert_eq!(l["main_language"], "pt");
         assert_eq!(l["missing"], json!({"en": ["menu.titulo"]}));
@@ -677,6 +685,72 @@ mod tests {
         script_write(&root, "mcp", "scripts/a.rhai", "fn on_start() {}\n").unwrap();
         let p = rx.recv_timeout(std::time::Duration::from_secs(1)).expect("patch do script");
         assert!(matches!(p.change, live::Change::Script { ref path, .. } if path == "scripts/a.rhai"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Prova F25 (IA pelo MCP): na cena neutra testes/blocos, cada pedido de pintura (lote de casas, area, balde e
+    /// apagar) chega ao editor aberto, que aplica a mudanca; cada pedido e um passo de desfazer. Mede e mostra o tempo
+    /// de cada pedido (gravar + chegar + aplicar no editor) num mapa de 200 x 50; sem limite por relogio no teste.
+    #[test]
+    fn mcp_paints_tiles_and_editor_follows() {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/blocos");
+        let root = std::env::temp_dir().join(format!("forja-api-{}-blocos", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for d in ["scenes", "images"] { std::fs::create_dir_all(root.join(d)).unwrap(); }
+        for f in ["forja.json", "scenes/main.scene.json", "images/blocos.png", "images/boneco.png"] { std::fs::copy(src.join(f), root.join(f)).unwrap(); }
+        let hub: &'static live::Hub = Box::leak(Box::default());
+        let rx = hub.subscribe("editor");
+        let _srv = live::net::serve(&root, hub).unwrap();
+        let mut editor = ops::load_scene(&root, "main").unwrap();
+        let map = |s: &Scene| s.objects.iter().find(|o| o.id == "mapa").unwrap().components.tilemap.as_ref().unwrap().map.clone();
+        let follow = |editor: &mut Scene| {
+            let p = rx.recv_timeout(Duration::from_secs(2)).expect("o editor recebe o pedido");
+            assert_eq!(p.by, "mcp");
+            p.change.apply(editor).unwrap();
+        };
+        let ground: Vec<[i64; 2]> = (0..200).map(|c| [c, 49]).chain((20..40).map(|c| [c, 40])).collect();
+        let asks = [
+            ("lote de 220 casas (o mapa cresce para 200 x 50)", json!([{"id": "mapa", "tile": 1, "cells": ground}])),
+            ("area de 100 x 15", json!([{"id": "mapa", "tile": 2, "rect": [50, 20, 100, 15]}])),
+            ("balde no vazio (~8 mil casas)", json!([{"id": "mapa", "tile": 3, "fill": [0, 0]}])),
+            ("apagar: balde de volta e 20 casas", json!([{"id": "mapa", "tile": -1, "fill": [0, 0]}, {"id": "mapa", "tile": -1, "cells": (20..40).map(|c| [c, 40]).collect::<Vec<_>>()}])),
+        ];
+        let mut maps = vec![map(&editor)];
+        let mut seqs = vec![];
+        for (what, paint) in asks {
+            let t = Instant::now();
+            let e = SceneEdit { scene: "main".into(), paint: serde_json::from_value(paint).unwrap(), ..Default::default() };
+            let r = scene_edit(&root, "mcp", e).unwrap();
+            follow(&mut editor);
+            let ms = t.elapsed().as_secs_f64() * 1000.0;
+            assert_eq!(r["changed"], json!(["mapa"]), "{r:#}");
+            let disk = ops::load_scene(&root, "main").unwrap();
+            assert_eq!(map(&editor), map(&disk), "{what}: o editor ve o mesmo que o disco");
+            eprintln!("pintar pelo MCP, {what}: {ms:.2} ms (gravar + chegar + aplicar no editor)");
+            seqs.push(r["history"].as_u64().unwrap());
+            maps.push(map(&disk));
+        }
+        let m = &maps[1];
+        assert_eq!((m.len(), m[0].len()), (50, 200), "o mapa cresceu para 200 x 50");
+        assert!(m[49].chars().all(|c| c == '1') && m[40][20..40].chars().all(|c| c == '1'));
+        assert!(maps[2][20][50..150].chars().all(|c| c == '2') && maps[3][0].chars().all(|c| c == '3'));
+        let mut left = maps[2].clone();
+        left[40].replace_range(20..40, &".".repeat(20));
+        assert_eq!(maps[4], left, "o balde e as casas apagaram o que foi pintado, so sobrou o resto");
+        let whole = json!([{"id": "mapa", "components": {"tilemap": {"map": maps[2]}}}]).to_string().len();
+        let area = json!([{"id": "mapa", "tile": 2, "rect": [50, 20, 100, 15]}]).to_string().len();
+        eprintln!("pedido da area: {whole} bytes reescrevendo map no upsert, {area} bytes com paint");
+        let bytes = std::fs::metadata(root.join(history::FILE)).unwrap().len();
+        eprintln!("historico depois de {} pedidos num mapa de 200 x 50: {} KB", seqs.len(), bytes / 1024);
+        // Um passo de desfazer por pedido, do mais novo ao mais velho; o editor acompanha cada um.
+        for (i, seq) in seqs.iter().enumerate().rev() {
+            let t = Instant::now();
+            undo(&root, "mcp", *seq).unwrap();
+            follow(&mut editor);
+            eprintln!("desfazer o pedido {}: {:.2} ms", i + 1, t.elapsed().as_secs_f64() * 1000.0);
+            assert_eq!(map(&ops::load_scene(&root, "main").unwrap()), maps[i], "desfazer {} volta um passo", i + 1);
+            assert_eq!(map(&editor), maps[i]);
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 }

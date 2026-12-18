@@ -24,7 +24,7 @@ impl State {
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
-    Text(String, String), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
+    Text(String, String), TextKey(String, String, serde_json::Map<String, serde_json::Value>), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
@@ -111,6 +111,8 @@ pub struct Shared {
     pub device: crate::device::Device,
     /// Anuncios, compras, login e o resto dos servicos do celular (services.rs).
     pub svc: crate::services::State,
+    /// Pacotes extras de arquivos (packs.rs): pack_load, pack_unload e on_pack.
+    pub packs: crate::packs::Packs,
     /// Arquivos de data/ (data.rs).
     pub data: data::Store,
     /// Relogio de mentira do `forja run` (segundos desde 1970); None = o do aparelho.
@@ -838,6 +840,11 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(())
     });
     f!("set_text", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Text(id.into(), v.to_string())); Ok(()) });
+    f!("set_text", |s, id: &str, key: &str, v: Map| -> () {
+        s.obj(id)?;
+        if core::lang::key_of(key).is_none() { return Err(format!("set_text com valores pede uma chave com @: set_text(\"{id}\", \"@pontos\", #{{n: 5}}); veio '{key}'").into()); }
+        s.cmds.push(Cmd::TextKey(id.into(), key.into(), rhai::serde::from_dynamic(&v.into())?)); Ok(())
+    });
     f!("set_color", |s, id: &str, c: &str| -> () { s.obj(id)?; if core::parse_color(c).is_none() { return Err(format!("cor invalida '{c}', use #rrggbb").into()); } s.cmds.push(Cmd::Color(id.into(), c.into())); Ok(()) });
     f!("set_bar", |s, id: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Bar(id.into(), num(&v)?)); Ok(()) });
     f!("set_visible", |s, id: &str, v: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Visible(id.into(), v)); Ok(()) });
@@ -1015,14 +1022,12 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let d: serde_json::Value = if data.is_unit() { serde_json::json!({}) } else { rhai::serde::from_dynamic(&data)? };
         native(s, name, d, None)
     });
-    // Pacote extra de arquivos (android.asset_packs): o de instalacao ja chega pronto com o app; no computador, tudo esta no projeto.
-    f!("pack_state", |s, name: &str| -> Map {
-        if !s.device.packs.iter().any(|(n, _)| n == name) {
-            let all: Vec<&str> = s.device.packs.iter().map(|(n, _)| n.as_str()).collect();
-            return Err(format!("pacote '{name}' nao esta em android.asset_packs do forja.json; tem: {}", if all.is_empty() { "nenhum".into() } else { all.join(", ") }).into());
-        }
-        Ok(Map::from([("state".into(), "ready".into()), ("progress".into(), Dynamic::from(1.0f32)), ("ready".into(), true.into())]))
-    });
+    // Pacotes extras de arquivos (packs.rs): no celular quem baixa e o aparelho; no computador, tudo esta no projeto.
+    f!("pack_state", |s, name: &str| -> Map { Ok(pack_map(&s.packs.info(name)?)) });
+    f!("pack_load", |s, name: &str| -> () { let root = s.device.root.clone(); let t = s.packs.load(name, root.as_deref())?; pack_todo(s, name, t) });
+    f!("pack_unload", |s, name: &str| -> () { let t = s.packs.unload(name)?; pack_todo(s, name, t) });
+    f!("bot_pack", |s, name: &str, secs: Dynamic| -> () { Ok(s.packs.bot(name, num(&secs)? as f64, None)?) });
+    f!("bot_pack", |s, name: &str, secs: Dynamic, error: &str| -> () { Ok(s.packs.bot(name, num(&secs)? as f64, Some(error.into()))?) });
     f!("bot_native", |s, name: &str, answer: Dynamic| -> () { let v: serde_json::Value = rhai::serde::from_dynamic(&answer)?; s.device.answers.insert(name.into(), v); Ok(()) });
     // Servicos do celular (services.rs), por cima do native: no computador e no run respondem como o modo teste.
     use crate::services::{self as sv, Ask};
@@ -1368,8 +1373,18 @@ pub fn run(world: &mut World) {
             s.svc.asked.insert("push");
             if let Err(e) = svc(&mut s, "push.opened", serde_json::json!({}), crate::services::Ask::Push) { s.error(e.to_string()); }
         }
-        let all = s.device.drain();
+        let mut all = s.device.drain();
+        all.retain(|ev| s.packs.answer(ev.id, &ev.value).is_none());
+        follow_device_language(&mut s);
         services_split(&mut s, all)
+    };
+    // Pacotes que terminaram de baixar (ou falharam): o relogio anda mesmo com o jogo em pausa.
+    let packs = {
+        let step = world.resource::<Time<Fixed>>().timestep().as_secs_f64();
+        let mut s = sh.lock().unwrap();
+        let ended = s.packs.step(step);
+        for l in std::mem::take(&mut s.packs.lines) { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
+        ended
     };
     let tweens = std::mem::take(&mut sh.lock().unwrap().tween_ended);
     let regions = std::mem::take(&mut sh.lock().unwrap().regions);
@@ -1418,6 +1433,7 @@ pub fn run(world: &mut World) {
                 _ => {}
             }
         }
+        for (name, st) in &packs { if alive(&inst.id) { call(inst, "on_pack", vec![name.clone().into(), st.name().into()]); } }
         for o in &svc_out {
             if alive(&inst.id) { call(inst, o.event, o.args.iter().map(|a| if a.is_null() { Dynamic::UNIT } else { rhai::serde::to_dynamic(a).unwrap_or(Dynamic::UNIT) }).collect()); }
         }
@@ -1496,6 +1512,11 @@ fn apply(world: &mut World) {
                 if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j / m; }
             },
             Cmd::Text(id, t) => if let Some(e) = ent(world, &id) { for x in ui_parts(world, e) { if let Some(mut l) = world.get_mut::<bevy::prelude::Text>(x) && l.0 != t { l.0 = t.clone(); } } },
+            // Chave com valores: mostra ja no idioma atual e guarda os valores para a troca de idioma (fx::words).
+            Cmd::TextKey(id, key, vars) => if let Some(e) = ent(world, &id) {
+                let shown = with(world, |s| fx::keyed_text(s, &key, &vars));
+                for x in ui_parts(world, e) { if let Some(mut l) = world.get_mut::<bevy::prelude::Text>(x) { if l.0 != shown { l.0 = shown.clone(); } world.entity_mut(x).insert(fx::Keyed { key: key.clone(), vars: vars.clone(), shown: shown.clone() }); } }
+            },
             Cmd::Bar(id, v) => if let Some(e) = ent(world, &id) { for x in ui_parts(world, e) { if let Some(mut b) = world.get_mut::<fx::BarFill>(x) { b.0 = v; } } },
             Cmd::Style(id, n) => match crate::style::check_style(world, &n) {
                 Ok(n) => if let Some(e) = ent(world, &id) { crate::style::set_style(world, e, &n); },
@@ -1673,6 +1694,31 @@ fn services_split(s: &mut Shared, all: Vec<crate::device::Event>) -> (Vec<crate:
     (rest, outs)
 }
 
+/// Mapa de pack_state.
+fn pack_map(i: &crate::packs::Info) -> Map {
+    Map::from([("state".into(), i.state.name().into()), ("progress".into(), Dynamic::from(i.progress as rhai::FLOAT)), ("ready".into(), (i.state == crate::packs::St::Ready).into()),
+        ("bytes".into(), (i.bytes as i64).into()), ("total".into(), (i.total as i64).into()), ("error".into(), i.error.clone().into())])
+}
+/// Pacotes do forja.json. No celular, pede ao aparelho o estado dos que nao sao de instalacao ("pack.states"):
+/// o app do Modo de teste serve a qualquer projeto e so sabe os nomes por aqui.
+pub fn set_packs(s: &mut Shared, packs: &[core::native::AssetPack]) {
+    let ask = s.packs.set(packs);
+    if ask.is_empty() { return; }
+    match s.device.call("", "pack.states", serde_json::json!({"names": ask}), None, None) {
+        Ok((id, _)) => { s.packs.asks.insert(id, String::new()); }
+        Err(e) => s.error(format!("celular: pack.states: {e}")),
+    }
+}
+/// Depois de pack_load e pack_unload: pedido ao aparelho (sem dono, sobrevive a troca de cena) ou linha do Console.
+fn pack_todo(s: &mut Shared, name: &str, t: crate::packs::Todo) -> R<()> {
+    match t {
+        crate::packs::Todo::Nothing => {}
+        crate::packs::Todo::Line(l) => { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
+        crate::packs::Todo::Native(n) => { let (id, _) = s.device.call("", n, serde_json::json!({"name": name}), None, None)?; s.packs.asks.insert(id, name.into()); }
+    }
+    Ok(())
+}
+
 /// Pedido ao lado nativo; a resposta chega em on_native do script que pediu.
 fn native(s: &mut Shared, name: &str, data: serde_json::Value, image: Option<&str>) -> R<i64> {
     let Some((owner, _)) = &s.current else { return Err("o celular so responde dentro de um script".into()) };
@@ -1710,7 +1756,7 @@ pub fn load_saves(world: &mut World) {
         let main = core::ops::load_project(&root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into());
         set_langs(world, core::lang::Langs::load(&root, &main), None);
         set_data(world, data::from_disk(&root));
-        if let Ok(p) = core::ops::load_project(&root) { with(world, |s| { s.device.packs = p.android.asset_packs.iter().map(|x| (x.name.clone(), x.mode)).collect(); s.svc.config = p.services; }); }
+        if let Ok(p) = core::ops::load_project(&root) { with(world, |s| { set_packs(s, &p.android.asset_packs); s.svc.config = p.services; }); }
     }
 }
 
@@ -1720,10 +1766,15 @@ pub fn set_data(world: &World, files: Vec<(String, String)>) { with(world, |s| f
 /// Chave do progresso gravado com o idioma escolhido pelo jogador.
 const SAVED_LANG: &str = "@idioma";
 
-/// Idioma do sistema, como "pt-BR". No celular quem chama `set_langs` passa o do aparelho.
-fn device_language() -> Option<String> {
-    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().filter_map(|k| std::env::var(k).ok()).find(|v| !v.is_empty() && v != "C" && v != "POSIX")
-        .map(|v| v.split(['.', '@']).next().unwrap_or("").to_string())
+/// Idioma do aparelho, como "pt-BR" (device.rs: o do celular, senao o do sistema).
+fn device_language() -> Option<String> { crate::device::language() }
+
+/// A pessoa trocou o idioma do celular com o jogo aberto: segue o aparelho, a nao ser que o jogador tenha
+/// escolhido um idioma no jogo (`@idioma` gravado). Sem troca: so le um atomico.
+fn follow_device_language(s: &mut Shared) {
+    if !s.device.language_moved() || s.device.lang_pinned || s.saves.contains_key(SAVED_LANG) || s.langs.tables.is_empty() { return; }
+    let l = s.langs.pick(&device_language().unwrap_or_default());
+    if l != s.lang { s.lang = l; s.lang_gen += 1; }
 }
 
 /// Carrega os idiomas do jogo e escolhe o atual: `prefer` (plano do run, seletor do editor, idioma do
@@ -1732,18 +1783,35 @@ pub fn set_langs(world: &World, langs: core::lang::Langs, prefer: Option<&str>) 
     with(world, |s| {
         let saved = s.saves.get(SAVED_LANG).and_then(|v| v.as_str()).filter(|c| langs.tables.contains_key(*c)).map(String::from);
         let forced = prefer.filter(|c| langs.tables.contains_key(*c)).map(String::from);
-        s.lang = forced.or(saved).unwrap_or_else(|| langs.pick(&prefer.map(String::from).or_else(device_language).unwrap_or_default()));
+        // Escolhido por fora (plano do run, seletor do editor): o aparelho nao troca depois, e recarregar os
+        // idiomas mantem a escolha. Recarregar passando o idioma de agora nao conta como escolha.
+        if forced.is_some() && forced.as_deref() != Some(s.lang.as_str()) { s.device.lang_pinned = true; }
+        let keep = (s.device.lang_pinned && langs.tables.contains_key(&s.lang)).then(|| s.lang.clone());
+        s.lang = forced.or(keep).or(saved).unwrap_or_else(|| langs.pick(&prefer.map(String::from).or_else(device_language).unwrap_or_default()));
         s.langs = langs;
         s.lang_gen += 1;
+        // O idioma do aparelho de agora ja foi usado na escolha: so uma troca depois disto muda o jogo.
+        s.device.language_moved();
     });
 }
 
-/// Troca o idioma por fora (seletor da aba Jogo no editor). Nao grava a escolha.
+/// Troca o idioma por fora (seletor da aba Jogo no editor). Nao grava a escolha; o aparelho para de mandar.
 pub fn set_language(world: &World, code: &str) -> Result<(), String> {
     with(world, |s| {
         if !s.langs.tables.contains_key(code) { return Err(format!("o jogo nao tem o idioma '{code}'")); }
+        s.device.lang_pinned = true;
         if s.lang != code { s.lang = code.into(); s.lang_gen += 1; }
         Ok(())
+    })
+}
+
+/// "Do aparelho" no seletor: volta a seguir o idioma do aparelho (a escolha gravada do jogador ainda vale mais).
+pub fn follow_device(world: &World) {
+    with(world, |s| {
+        s.device.lang_pinned = false;
+        let saved = s.saves.get(SAVED_LANG).and_then(|v| v.as_str()).filter(|c| s.langs.tables.contains_key(*c)).map(String::from);
+        let l = saved.unwrap_or_else(|| s.langs.pick(&device_language().unwrap_or_default()));
+        if s.lang != l { s.lang = l; s.lang_gen += 1; }
     })
 }
 
@@ -1770,6 +1838,33 @@ mod tests {
         let missing: Vec<_> = reg.iter().filter(|r| !table.contains(r)).collect();
         let extra: Vec<_> = table.iter().filter(|t| !reg.contains(t)).collect();
         assert!(missing.is_empty() && extra.is_empty(), "registradas sem entrada em script_api: {missing:?}; na tabela sem registro: {extra:?}");
+    }
+
+    /// Item 27: trocar o idioma do aparelho com o jogo aberto muda o jogo, menos com escolha gravada do jogador
+    /// ou idioma escolhido por fora (plano do run, seletor do editor).
+    #[test]
+    fn idioma_do_aparelho_com_o_jogo_aberto() {
+        use serde_json::json;
+        let _one = crate::device::LANG_TEST.lock().unwrap_or_else(|e| e.into_inner());
+        let langs = core::lang::Langs::from_files("pt", [("pt".to_string(), "{\"a\": \"oi\"}".to_string()), ("es".to_string(), "{\"a\": \"hola\"}".to_string())]);
+        let mut s = Shared { langs, lang: "pt".into(), ..Default::default() };
+        s.device.language_moved();
+        follow_device_language(&mut s);
+        assert_eq!(s.lang, "pt", "sem troca, nada muda");
+        crate::device::set_language("es-AR");
+        follow_device_language(&mut s);
+        assert_eq!((s.lang.as_str(), s.lang_gen), ("es", 1), "segue o aparelho e redesenha");
+        s.lang = "pt".into();
+        s.device.lang_pinned = true;
+        crate::device::set_language("pt-PT");
+        crate::device::set_language("es-CL");
+        follow_device_language(&mut s);
+        assert_eq!(s.lang, "pt", "escolhido por fora: o aparelho nao manda");
+        s.device.lang_pinned = false;
+        s.saves.insert(SAVED_LANG.into(), json!("pt"));
+        crate::device::set_language("es-UY");
+        follow_device_language(&mut s);
+        assert_eq!(s.lang, "pt", "escolha gravada do jogador vale mais");
     }
 
     /// t(), language() e set_language() no jogo rodando, com o idioma escolhido pelo plano do run.
