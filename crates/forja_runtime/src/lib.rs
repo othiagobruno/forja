@@ -250,7 +250,7 @@ fn flow(world: &mut World) {
             }
         }
         Flow::Scene(name, h) => {
-            if let Some(e) = failed(h.clone().untyped()) { script::error(world, format!("cena '{name}': {e}")); Flow::Failed }
+            if let Some(e) = failed(h.clone().untyped()) { script::error(world, format!("scene '{name}': {e}")); Flow::Failed }
             else if let Some(s) = world.resource::<Assets<SceneAsset>>().get(&h) {
                 let mut files = vec![];
                 for o in &s.0.objects {
@@ -279,7 +279,7 @@ fn flow(world: &mut World) {
             });
             if waiting { Flow::Files { scene, files } } else {
                 for (p, f) in &files {
-                    if server.load_state(f.id()).is_failed() { script::error(world, format!("arquivo '{p}' nao carregou")); }
+                    if server.load_state(f.id()).is_failed() { script::error(world, format!("file '{p}' didn't load")); }
                 }
                 let def = world.resource::<Assets<SceneAsset>>().get(&scene).unwrap().0.clone();
                 // Com regioes, os modelos e texturas das regioes ficam com os objetos vivos e saem com eles.

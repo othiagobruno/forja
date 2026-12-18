@@ -335,7 +335,7 @@ fn hold(world: &mut World) {
         }
         (true, Some(n)) if n < MAX => world.resource_mut::<Streaming>().held = Some(n + 1),
         (true, Some(_)) => {
-            script::error(world, format!("regioes: os arquivos nao chegaram em {MAX} quadros; o jogo seguiu sem esperar"));
+            script::error(world, format!("regions: the files didn't arrive in {MAX} frames; the game went on without waiting"));
             world.resource_mut::<Time<Virtual>>().unpause();
             let mut st = world.resource_mut::<Streaming>();
             (st.held, st.gave_up) = (None, true);

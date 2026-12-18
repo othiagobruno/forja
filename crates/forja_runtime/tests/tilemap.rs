@@ -86,7 +86,7 @@ fn script_reads_breaks_and_builds_blocks() {
     assert_eq!((&r["vars"]["lido"], &r["vars"]["novo"], &r["vars"]["buraco"]), (&json!([3, 2, 3, -1, 2, -1]), &json!(2), &json!(-1)));
     assert_eq!(r["vars"]["centro"], json!([3.5, -2.5]));
     let (r, _) = run("fora", scene(json!(["0000"]), "box", [1.5, 1.0, 0.0]), "fn on_start() { set_tile(\"map\", 0, 0, 8); }", RunPlan { frames: 5, ..Default::default() });
-    assert!(r["errors"].to_string().contains("a imagem tem de 0 a 7"), "{r:#}");
+    assert!(r["errors"].to_string().contains("the image has 0 to 7"), "{r:#}");
 }
 #[test]
 fn painting_while_the_game_runs() {

@@ -22,7 +22,7 @@ fn fix_prepass(mut done: Local<bool>, server: Res<AssetServer>, mut shaders: Res
     if !shaders.contains(&h) { return; }
     *done = true;
     let Some(text) = shaders.get(&h).and_then(|s| if let Source::Wesl(t) = &s.source { Some(t.to_string()) } else { None }) else { return };
-    let Some(fixed) = with_dither(&text) else { bevy::log::warn!("versoes leves: o shader de profundidade da Bevy mudou; a troca pode abrir buracos na qualidade alta"); return };
+    let Some(fixed) = with_dither(&text) else { bevy::log::warn!("lod: the Bevy depth shader changed; switching may open holes at high quality"); return };
     if let Some(mut s) = shaders.get_mut(&h) { s.source = Source::Wesl(fixed.into()); }
 }
 /// O texto do shader com a mistura na passada so de profundidade, ou None se o trecho nao estiver la.

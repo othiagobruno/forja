@@ -159,13 +159,13 @@ pub fn detach(world: &mut World, e: Entity) {
 fn source(world: &World, path: &str) -> Result<String, String> {
     if let Some(root) = world.get_resource::<DiskRoot>() {
         let p = core::ops::inside(&root.0, path)?;
-        return std::fs::read_to_string(&p).map_err(|_| format!("arquivo '{path}' nao existe"));
+        return std::fs::read_to_string(&p).map_err(|_| format!("file '{path}' doesn't exist"));
     }
     // O fluxo de abrir a cena carregou e segura o arquivo (Current.files).
     let id = world.get_resource::<Current>().and_then(|c| c.files.iter().find(|(p, _)| p == path).map(|(_, h)| h.id()));
     let state = id.map(|i| world.resource::<AssetServer>().load_state(i));
     id.and_then(|i| world.resource::<Assets<WgslText>>().get(i.typed::<WgslText>())).map(|t| t.0.clone())
-        .ok_or_else(|| format!("arquivo '{path}' nao carregou{}", state.map(|s| format!(" ({s:?})")).unwrap_or_default()))
+        .ok_or_else(|| format!("file '{path}' didn't load{}", state.map(|s| format!(" ({s:?})")).unwrap_or_default()))
 }
 
 /// Monta o arquivo no lugar dele. Com erro, o lugar recebe o desenho de aviso e o Console mostra a linha.
@@ -290,7 +290,7 @@ fn images(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShade
         // saber se existe depois de tentar carregar.
         let load = img.as_ref().and_then(|h| world.get_resource::<AssetServer>().map(|a| a.load_state(h.id())));
         if missing || (!disk && load.as_ref().is_some_and(|l| l.is_failed())) {
-            say(world, format!("{id}: shader {}: parametro '{}': imagem '{f}' nao existe", s.path, names[i]));
+            say(world, format!("{id}: shader {}: parameter '{}': image '{f}' doesn't exist", s.path, names[i]));
             state = Images::Missing;
             continue;
         }
@@ -364,12 +364,12 @@ fn shadow(world: &mut World, x: Entity, off: bool) {
 
 /// `set_shader_param(id, nome, valor)`: confere contra o arquivo e escreve so o uniform.
 pub fn set_param(world: &mut World, e: Entity, name: &str, v: serde_json::Value) -> Result<(), String> {
-    let Some(mut s) = world.get::<Active>(e).map(|a| a.0.clone()) else { return Err("o objeto nao tem shader".into()) };
+    let Some(mut s) = world.get::<Active>(e).map(|a| a.0.clone()) else { return Err("the object has no shader".into()) };
     let (_, h) = file(world, &s.path);
-    let Some(h) = h else { return Err(format!("o shader {} esta com erro; veja o Console", s.path)) };
+    let Some(h) = h else { return Err(format!("shader {} has an error; see the Console", s.path)) };
     let Some((kind, i)) = h.slot(name) else {
         let names: Vec<&str> = h.params.iter().map(|p| p.name.as_str()).collect();
-        return Err(format!("o shader {} nao tem o parametro '{name}' (tem: {})", s.path, names.join(", ")));
+        return Err(format!("shader {} has no parameter '{name}' (it has: {})", s.path, names.join(", ")));
     };
     let v = vec_from_map(v, kind.count());
     if kind == sh::Kind::Texture {
@@ -378,7 +378,7 @@ pub fn set_param(world: &mut World, e: Entity, name: &str, v: serde_json::Value)
         let list = sh::textures(&h, &one)?;
         let path = list.get(i).cloned().flatten();
         if let (Some(f), Some(root)) = (&path, world.get_resource::<DiskRoot>()) && !core::ops::inside(&root.0, f).is_ok_and(|x| x.is_file()) {
-            return Err(format!("parametro '{name}': imagem '{f}' nao existe"));
+            return Err(format!("parameter '{name}': image '{f}' doesn't exist"));
         }
         // Trocar imagem e raro (nao e todo quadro): remonta o material, que espera a imagem nova carregar com a
         // antiga na tela e vira xadrez se ela nao existir.
@@ -386,7 +386,7 @@ pub fn set_param(world: &mut World, e: Entity, name: &str, v: serde_json::Value)
         if let Some(mut a) = world.get_mut::<Active>(e) { a.0 = s; }
         return Ok(());
     }
-    let packed = sh::pack(kind, &v).map_err(|e| format!("parametro '{name}': {e}"))?;
+    let packed = sh::pack(kind, &v).map_err(|e| format!("parameter '{name}': {e}"))?;
     s.params.insert(name.into(), v);
     // Sem marcar mudanca: remontar o material a cada quadro seria desperdicio; o uniform basta.
     if let Some(mut a) = world.get_mut::<Active>(e) { a.bypass_change_detection().0 = s; }
@@ -477,7 +477,7 @@ mod tests {
         let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&root);
         let errs: Vec<String> = rep["errors"].as_array().unwrap().iter().map(|e| e.as_str().unwrap_or("").to_string()).collect();
-        assert!(errs.iter().any(|e| e.contains("nao tem o parametro 'sumiu'")), "{errs:?}");
+        assert!(errs.iter().any(|e| e.contains("has no parameter 'sumiu'")), "{errs:?}");
         assert!(errs.iter().any(|e| e.contains("shaders/ruim.wgsl:3:")), "erro com a linha do arquivo: {errs:?}");
         assert_eq!(errs.len(), 2, "{errs:?}");
     }
