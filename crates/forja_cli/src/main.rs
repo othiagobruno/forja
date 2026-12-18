@@ -42,9 +42,6 @@ enum Cmd {
     Edit { json: String },
     /// Calculate the reflection probes of a scene (probes/<scene>/<id>.probe)
     Probes { scene: String },
-    /// Store page and publishing: JSON with action (init, validate, status, categories, checklist, data_safety_import,
-    /// plan, push, upload, release, submit); "-" reads from standard input. Nothing reaches a store without a plan's confirm code
-    Store { json: String },
     /// Prefabs: JSON with action (list, open, create, place, changes, apply, revert, edit) and its fields; "-" reads from standard input
     Prefab { json: String },
     /// Bring 3D models into models/ as .glb: fbx, obj, stl, glb (and blend, dae, 3ds, ply with Blender).
@@ -153,6 +150,9 @@ enum StoreCmd {
     List,
     /// Delete a saved credential
     Remove { name: String },
+    /// Store page and publishing: JSON with action (init, validate, status, categories, checklist, data_safety_import,
+    /// plan, push, upload, release, submit); "-" reads from standard input. Nothing reaches a store without a plan's confirm code
+    Run { json: String },
 }
 #[derive(Subcommand)]
 enum Login {
@@ -188,7 +188,6 @@ async fn main() {
         Cmd::Scene { name, ids } => api::scene_get(&p, &name, &ids),
         Cmd::Edit { json } => parse(json).and_then(|e| api::scene_edit(&p, "cli", e)),
         Cmd::Probes { scene } => api::probes(&p, &scene),
-        Cmd::Store { json } => parse(json).and_then(|e| publish::store(&p, "cli", e)),
         Cmd::Prefab { json } => parse(json).and_then(|e| api::prefab(&p, "cli", e)),
         Cmd::Import { files: list, to, in_place, scale, turn_around } => {
             let list: Vec<PathBuf> = list.into_iter().map(|f| if f.is_absolute() { f } else { std::env::current_dir().map(|d| d.join(&f)).unwrap_or(f) }).collect();
@@ -239,6 +238,7 @@ async fn main() {
                 StoreCmd::Check { name } => store::cred::check(&v, &name),
                 StoreCmd::List => Ok(store::cred::list(&v)),
                 StoreCmd::Remove { name } => store::cred::remove(&v, &name),
+                StoreCmd::Run { json } => parse(json).and_then(|e| publish::store(&p, "cli", e)),
             }
         }
         Cmd::Mcp => { if let Err(e) = mcp::serve(p).await { eprintln!("{e}"); std::process::exit(1); } return }

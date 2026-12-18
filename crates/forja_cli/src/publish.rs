@@ -66,9 +66,37 @@ pub fn backend(shop: Shop, credential: &str) -> Result<Box<dyn Backend>, String>
     real(shop, credential)
 }
 
-/// Google Play and App Store connections arrive with S1 to S3 (Mateus): they replace this function.
-fn real(shop: Shop, _credential: &str) -> Result<Box<dyn Backend>, String> {
-    Err(format!("the {} connection is not ready yet (S1 to S3); validate and the fake store (FORJA_STORE_FAKE) work today", shop.name()))
+/// The real stores. App Store: categories work today (credential from S1); plan and push for both stores arrive
+/// with S2 and S3 (Mateus), which replace the rest of this function.
+fn real(shop: Shop, credential: &str) -> Result<Box<dyn Backend>, String> {
+    match shop {
+        Shop::Apple => Ok(Box::new(AppleApi { vault: crate::store::cred::Vault::from_env(), cred: credential.into() })),
+        Shop::Google => Err(format!("the {} connection is not ready yet (S2); validate and the fake store (FORJA_STORE_FAKE) work today", shop.name())),
+    }
+}
+
+/// App Store Connect with a saved credential (by name).
+struct AppleApi { vault: crate::store::cred::Vault, cred: String }
+const NOT_YET: &str = "comparing and sending to the App Store arrives with S3; validate and categories work today";
+impl Backend for AppleApi {
+    fn status(&self, _: &Path, _: &Store) -> Res { Ok(json!({"connected": true, "credential": self.cred, "note": NOT_YET})) }
+    fn known(&self) -> Result<Known, String> {
+        Ok(Known { apple_has_version: None, apple_categories: Some(self.categories()?.iter().filter_map(|c| c["id"].as_str().map(String::from)).collect()) })
+    }
+    /// `GET /v1/appCategories` with the subcategories: id, platforms and parent.
+    fn categories(&self) -> Result<Vec<Value>, String> {
+        use crate::store::http;
+        let token = crate::store::cred::apple_token(&self.vault, &self.cred)?;
+        let url = format!("{}/v1/appCategories?limit=200&include=subcategories", self.vault.apple_api.trim_end_matches('/'));
+        let (status, r) = http::read(http::agent().get(url).header("authorization", format!("Bearer {token}")).call())?;
+        if status != 200 { return Err(format!("App Store Connect answered {status} for the categories: {}", r["errors"][0]["detail"].as_str().unwrap_or("no reason given"))); }
+        let mut seen = std::collections::BTreeSet::new();
+        Ok(r["data"].as_array().into_iter().flatten().chain(r["included"].as_array().into_iter().flatten())
+            .filter(|c| c["type"] == "appCategories" && c["id"].as_str().is_some_and(|id| seen.insert(id.to_string())))
+            .map(|c| json!({"id": c["id"], "platforms": c["attributes"]["platforms"], "parent": c["relationships"]["parent"]["data"]["id"]})).collect())
+    }
+    fn plan(&self, _: &Path, _: &Store, _: Option<&Path>) -> Result<Vec<Action>, String> { Err(NOT_YET.into()) }
+    fn push(&self, _: &Path, _: &Store, _: Option<&Path>, _: &[String]) -> Result<Vec<Outcome>, String> { Err(NOT_YET.into()) }
 }
 
 #[derive(Deserialize, JsonSchema, Default)]
@@ -324,6 +352,47 @@ mod tests {
         let all = serde_json::to_string(&[v, p]).unwrap();
         assert!(!all.contains("secret"), "no secret in any answer");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// App Store categories from a local fake App Store Connect (GET /v1/appCategories), with a credential saved by
+    /// name in a test folder; the key never shows in the answer.
+    #[test]
+    fn apple_categories_from_a_local_fake_server() {
+        use std::io::{BufRead, BufReader, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let api = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || for s in l.incoming().flatten() {
+            let mut r = BufReader::new(s.try_clone().unwrap());
+            let mut first = String::new();
+            let _ = r.read_line(&mut first);
+            let mut bearer = false;
+            loop { let mut h = String::new(); if r.read_line(&mut h).unwrap_or(0) == 0 || h == "\r\n" { break; } bearer |= h.to_lowercase().starts_with("authorization: bearer ") && h.matches('.').count() == 2; }
+            let out = if !bearer { (401, r#"{"errors":[{"detail":"no token"}]}"#.to_string()) }
+                else if first.starts_with("GET /v1/appCategories?limit=200&include=subcategories") {
+                    (200, r#"{"data":[{"type":"appCategories","id":"GAMES","attributes":{"platforms":["IOS"]}}],"included":[{"type":"appCategories","id":"GAMES_PUZZLE","attributes":{"platforms":["IOS"]},"relationships":{"parent":{"data":{"type":"appCategories","id":"GAMES"}}}}]}"#.to_string())
+                } else if first.starts_with("GET /v1/apps") { (200, r#"{"data":[],"meta":{"paging":{"total":0}}}"#.to_string()) }
+                else { (404, "{}".to_string()) };
+            let mut s = s;
+            let _ = write!(s, "HTTP/1.1 {} X\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}", out.0, out.1.len(), out.1);
+        });
+        let dir = std::env::temp_dir().join(format!("forja-publish-cred-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let vault = crate::store::cred::Vault { dir: dir.clone(), keychain: false, apple_api: api };
+        let rng = ring::rand::SystemRandom::new();
+        let der = ring::signature::EcdsaKeyPair::generate_pkcs8(&ring::signature::ECDSA_P256_SHA256_FIXED_SIGNING, &rng).unwrap();
+        use base64::Engine;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(der.as_ref());
+        let key = dir.with_extension("p8");
+        std::fs::write(&key, format!("-----BEGIN PRIVATE KEY-----\n{b64}\n-----END PRIVATE KEY-----\n")).unwrap();
+        crate::store::cred::login_apple(&vault, "asc", &key, "2X9R4HXF34", "57246542-96fe-1a63-e053-0824d011072a").unwrap();
+        let a = AppleApi { vault, cred: "asc".into() };
+        let cats = a.categories().unwrap();
+        assert_eq!(cats.iter().map(|c| c["id"].as_str().unwrap()).collect::<Vec<_>>(), ["GAMES", "GAMES_PUZZLE"]);
+        assert_eq!(cats[1]["parent"], "GAMES");
+        assert_eq!(a.known().unwrap().apple_categories.unwrap(), ["GAMES", "GAMES_PUZZLE"]);
+        assert!(a.plan(&dir, &Store::default(), None).unwrap_err().contains("S3"));
+        assert!(!serde_json::to_string(&cats).unwrap().contains(&b64[10..40]), "the key never comes back");
+        let _ = (std::fs::remove_dir_all(&dir), std::fs::remove_file(&key));
     }
 
     #[test]
