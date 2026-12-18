@@ -1485,6 +1485,21 @@ Fields reused with the same meaning: kind, value, weight, blend (Mistura, the bl
 | `opcao.trigger` | Gatilho | Animator parameter kind: turns on with set_trigger and off when a transition uses it |
 | `opcao.if` | é sim | Animator condition `op` "if": true, or the trigger is on |
 | `opcao.not` | é não | Animator condition `op` "not" |
+| `campo.controller` | Arquivo | Animator: the project's animator file (animators/<nome>.animator.json), shared by several characters; Unity's Animator Controller |
+| `problema.animator_without_model` | {objeto} tem Animador, mas não tem Modelo 3D. |  |
+| `conserto.animator_without_model` | Ponha o Animador no objeto do personagem, junto do Modelo 3D. |  |
+| `problema.animator_value` | {objeto} tem um erro no Animador. | the engine message says what: a state or parameter that does not exist, a layer with no states... |
+| `conserto.animator_value` | Corrija a parte do Animador que a mensagem aponta. |  |
+| `problema.animator_controller` | O arquivo do Animador de {objeto} não existe ou tem um erro de escrita. | the engine message has line:column |
+| `conserto.animator_controller` | Confira o caminho em Arquivo, ou corrija o arquivo na linha indicada. |  |
+| `problema.animation_with_animator` | {objeto} tem Animação no Modelo 3D e também Animador; quem escolhe a animação é o Animador. | warning |
+| `conserto.animation_with_animator` | Tire a Animação do Modelo 3D. O Animador começa pelo Estado inicial da primeira camada. |  |
+| `problema.unknown_blend_shape` | {objeto} pede uma forma que o modelo não tem. | blend shape |
+| `conserto.unknown_blend_shape` | Use um nome da lista de Formas do Modelo 3D. |  |
+| `problema.blend_shape_without_model` | {objeto} tem Formas na Linha do tempo, mas não tem Modelo 3D. |  |
+| `conserto.blend_shape_without_model` | Ponha a Linha do tempo no objeto do modelo. |  |
+| `problema.blend_shape_weight` | {objeto} tem uma forma com peso fora de 0 a 1. |  |
+| `conserto.blend_shape_weight` | Use um peso de 0 a 1. |  |
 
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 
@@ -1553,8 +1568,8 @@ Other model fields:
 | `conserto.unknown_animation_set` | Escolha um conjunto da lista em Conjunto ativo. | |
 | `problema.ik_without_model` | {objeto} tem IK de 2 ossos, mas não tem Modelo 3D. | |
 | `conserto.ik_without_model` | Mova o IK para o objeto do personagem. | |
-| `problema.unknown_bone` | {objeto} pede no IK um osso que o modelo não tem. | |
-| `conserto.unknown_bone` | Escreva o nome da mão ou do pé como está no .glb. | |
+| `problema.unknown_bone` | {objeto} pede um osso que o modelo não tem. | IK and the Animator layer mask |
+| `conserto.unknown_bone` | Escreva o nome do osso como está no .glb. | |
 | `problema.ik_weight` | {objeto} tem peso de IK fora de 0 a 1. | |
 | `conserto.ik_weight` | Use um peso de 0 a 1. | |
 
