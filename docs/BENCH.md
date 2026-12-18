@@ -751,11 +751,11 @@ comparable, they are measured again with the Mac calm.
 |---|---|---|---|---|---|
 | U1 | Templates | `test_scenes/templates` | 200 copies share models and materials; opening a scene with 200 copies, no spike above 2 ms | — | waiting for delivery |
 | U2 | Animator, shapes | `test_scenes/animator` | 30 characters with Animator at 60 fps in `run`; extra cost over F31 | — | waiting |
-| U3 | Performance | `test_scenes/profiler` | closed tab costs nothing; recording < 0.3 ms per frame; numbers within 10% of `forja bench` | — | waiting |
+| U3 | Performance | `test_scenes/profiler` | closed tab costs nothing; recording < 0.3 ms per frame; numbers within 10% of `forja bench` | recording **+0.04 to +0.05 ms** per frame (`relief` 1.07 → 1.12 ms, `profiler` 4.19 → 4.23 ms, median of 3, release); profile physics = `run` physics (0.17 / 0.17, 0.19 / 0.19 ms); 2 spikes found in 300 frames; proof 1/1 | `tests/profiler.rs` ✓ (André); editor window ✓ scene; Performance tab not in the suite yet (Fernanda) |
 | U4 | Pause points | `test_scenes/pause_points` | no pause point: scripts at most 3% slower (bench, 300 scripts) | — | waiting |
 | U5 | Light | `test_scenes/light` | 2 lamps and 1 spot with shadows < 2 ms per frame; 100 decals < 1 ms | — | waiting |
 | U6 | Shader graph | `test_scenes/shader` | graph water at most 5% over the hand-written one | — | waiting |
-| U7 | Physics | `test_scenes/physics` | 10 ragdolls < 2 ms of physics; 400-point cape < 0.5 ms | — | waiting |
+| U7 | Physics | `test_scenes/physics` | 10 ragdolls < 2 ms of physics; 400-point cape < 0.5 ms | 10 ragdolls **+0.46 ms** of physics (`ten` 0.65 vs `ten_still` 0.19 ms, release, 3 rounds); cape 20 × 20 **0.24 ms** per frame (dev, 3 rounds); proofs 7/7 (`relief`), 5/5 (`people`), 2/2 (`ten`) in release | `tests/physics.rs` ✓ (André); editor window ✓ (4 scenes, 0 errors) |
 | U8 | Navigation, network | `test_scenes/network` | 8 players at 20 updates/s < 10 KB/s each; 50 agents avoiding < 1 ms | — | delivered (ebcb7e9), next to check |
 | U9 | Cameras | `test_scenes/camera` | hidden-target check < 0.2 ms with 200 objects | **0.004 ms** per frame with 200 boxes and see_through on (0.004 off); frame 1.22 vs 1.17 ms (release, 3 interleaved rounds, noise); `proof.json` 13/13 in release | `tests/camera.rs` ✓; editor window ✓ (see below) |
 | U10 | Mac, Windows, Linux, Web | `test_scenes/basic`, `test_scenes/screens` | Mac player in a menu < 5% CPU; empty game < 30 MB on Mac, < 15 MB compressed on Web | — | waiting |
@@ -764,6 +764,11 @@ U9 in the editor window (`scripts/proof-editor.sh camera`, release, `d27768a`): 
 stop with 0 errors and 0 warnings in the log, Play in 5.5 and 7.2 ms, 135 to 137 frames/s; in the Game tab of `main` the
 wall between the camera and the character is faded. The separate game photo of the suite came out black (variation 0.0)
 for both scenes and also for `test_scenes/basic`, so it is the suite's photo, not U9: the `run` photos stand in for it.
+
+U3 and U7 in the editor window (`scripts/proof-editor.sh physics profiler`, release, `13c63e3`): `people`, `relief`, `ten`,
+`ten_still` and the profiler `main` open, play and stop with 0 errors and 0 warnings, Play in 7.2 to 7.6 ms, 136 to 144
+frames/s. Same black suite photo as above. In `forja run` the profile shows "screens" at 0.33 to 0.43 ms and "other" at
+0.45 ms in scenes with no screen at all (`relief`, `profiler`): asked André whether that is real cost or how it is split.
 
 ## Store screenshots and preview made by playing (S4, 18/12/2026, Thaís)
 `forja capture` on a copy of `test_scenes/store_media` (`9b580fc`, debug, through `scripts/queue.sh`, load ~20):
