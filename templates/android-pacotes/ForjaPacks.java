@@ -67,7 +67,7 @@ final class ForjaPacks {
                 m.removePack(n).addOnCompleteListener(t -> ForjaNative.onPack(n, "not_installed", 0, 0, "", ""));
                 return ok();
             }
-            default: return "{\"ok\":false,\"error\":\"pacotes: pedido desconhecido " + name + "\"}";
+            default: return "{\"ok\":false,\"error\":\"packs: unknown request " + name + "\"}";
         }
     }
 
@@ -89,25 +89,25 @@ final class ForjaPacks {
             case AssetPackStatus.FAILED: case AssetPackStatus.CANCELED: st = "failed"; break;
             default: st = "not_installed"; break;
         }
-        String err = st.equals("failed") ? (s.status() == AssetPackStatus.CANCELED ? "cancelado" : words(s.errorCode())) : "";
+        String err = st.equals("failed") ? (s.status() == AssetPackStatus.CANCELED ? "canceled: The download was canceled." : words(s.errorCode())) : "";
         ForjaNative.onPack(s.name(), st, s.bytesDownloaded(), s.totalBytesToDownload(), path, err);
     }
 
-    /** Motivo em palavras simples (o Console e o script mostram). */
+    /** Stable code, then the reason in plain words (the Console and the script show it): "no_internet: ...". */
     private static String words(int code) {
         switch (code) {
-            case AssetPackErrorCode.NETWORK_ERROR: return "sem internet";
-            case AssetPackErrorCode.INSUFFICIENT_STORAGE: return "sem espaco no aparelho";
-            case AssetPackErrorCode.ACCESS_DENIED: return "a Play nao deixou baixar agora (app em segundo plano?)";
-            case AssetPackErrorCode.APP_NOT_OWNED: case AssetPackErrorCode.UNRECOGNIZED_INSTALLATION: return "o app nao veio da Play";
-            case AssetPackErrorCode.API_NOT_AVAILABLE: return "a Play deste aparelho nao entrega pacotes";
-            case AssetPackErrorCode.PACK_UNAVAILABLE: case AssetPackErrorCode.APP_UNAVAILABLE: return "pacote nao encontrado na Play";
-            default: return "erro " + code + " da Play";
+            case AssetPackErrorCode.NETWORK_ERROR: return "no_internet: No internet connection. Try again when the device is online.";
+            case AssetPackErrorCode.INSUFFICIENT_STORAGE: return "no_space: Not enough space on the device. Free up some space and try again.";
+            case AssetPackErrorCode.ACCESS_DENIED: return "not_allowed: Google Play did not allow the download now. Try again with the game open.";
+            case AssetPackErrorCode.APP_NOT_OWNED: case AssetPackErrorCode.UNRECOGNIZED_INSTALLATION: return "not_from_play: The app was not installed from Google Play, so it cannot download packs.";
+            case AssetPackErrorCode.API_NOT_AVAILABLE: return "play_unavailable: Google Play on this device cannot deliver packs. Update Google Play and try again.";
+            case AssetPackErrorCode.PACK_UNAVAILABLE: case AssetPackErrorCode.APP_UNAVAILABLE: return "pack_not_found: Google Play does not have this pack. Check that this app version was published with it.";
+            default: return "play_error: Google Play error " + code + ". Try again later.";
         }
     }
     private static String words(Exception e) {
         if (e instanceof com.google.android.play.core.assetpacks.AssetPackException) return words(((com.google.android.play.core.assetpacks.AssetPackException) e).getErrorCode());
-        return String.valueOf(e.getMessage());
+        return "play_error: " + e.getMessage();
     }
 
     private static List<String> list(JSONArray a) {

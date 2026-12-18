@@ -27,7 +27,7 @@ description: Sets up the pipeline that builds a Forja game's app on GitHub Actio
 ## Run
 - Bump the version in `forja.json` (skill forja-app), commit and create the matching tag: `v1.2.3`.
   The pipeline stops if the tag doesn't match `version`.
-- Or run it by hand: GitHub > Actions > Forja - gerar app > Run workflow; on Codemagic, Start new build.
+- Or run it by hand: GitHub > Actions > Forja - build app > Run workflow; on Codemagic, Start new build.
 - Output: the `.aab` and `build.log` as build artifacts. The first build compiles the engine (20 to 40 min);
   with the cache, it takes about 10 min.
 - **Not proven yet in this Forja version:** the pipeline hasn't run on a real service yet. If it fails,

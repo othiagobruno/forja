@@ -9,7 +9,7 @@ pub fn register() {
     let Some(mut c) = ClassBuilder::new(c"ForjaSceneDelegate", class!(UIResponder)) else { return };
     match AnyProtocol::get(c"UIWindowSceneDelegate").or_else(|| AnyProtocol::get(c"UISceneDelegate")) {
         Some(p) => { c.add_protocol(p); }
-        None => error!("protocolo UISceneDelegate nao encontrado"),
+        None => error!("UISceneDelegate protocol not found"),
     }
     c.register();
 }
