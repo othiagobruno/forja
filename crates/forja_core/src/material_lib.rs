@@ -3,7 +3,7 @@
 //! Um material pronto e um arquivo `materials/<nome>.material.json` do projeto, com o nome na tela por idioma e
 //! um `MaterialSpec` (o mesmo formato do componente `materials` e do set_material). A biblioteca
 //! (`library/materials/`, nomes genericos) e o que o editor e o MCP copiam para o projeto, junto com a textura
-//! (`images/materiais/<nome>.png`), so se ainda nao existirem. O runtime nao conhece materiais: aplicar num
+//! (`images/materials/<nome>.png`), so se ainda nao existirem. O runtime nao conhece materiais: aplicar num
 //! `mesh` copia os valores para os campos dele e grava `material` como etiqueta; num modelo, vira
 //! `materials[parte]`.
 use crate::{Mesh, material::MaterialSpec};
@@ -18,7 +18,9 @@ pub const EXT: &str = "material.json";
 /// Pasta dos materiais no projeto.
 pub const DIR: &str = "materials";
 /// Pasta das texturas copiadas da biblioteca.
-pub const TEXTURES: &str = "images/materiais";
+pub const TEXTURES: &str = "images/materials";
+/// Folder of the library textures in projects made before the rename. A material that still points here can still bring its texture.
+pub const OLD_TEXTURES: &str = "images/materiais";
 
 /// Ready-made material file.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
@@ -121,7 +123,7 @@ pub struct Installed {
 }
 
 /// Garante que o material esta no projeto: copia o preset da biblioteca para materials/ e a textura para
-/// images/materiais/, so o que ainda nao existe. `texture` da os bytes de uma textura da biblioteca pelo nome.
+/// images/materials/, so o que ainda nao existe. `texture` da os bytes de uma textura da biblioteca pelo nome.
 pub fn install(root: &Path, name: &str, texture: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<(Installed, MaterialPreset), String> {
     let Some((key, preset)) = find(root, name) else {
         return Err(match closest(root, name) { Some(n) => format!("material '{name}' doesn't exist; did you mean '{n}'?"), None => format!("material '{name}' doesn't exist (see material_list)") });
@@ -134,8 +136,9 @@ pub fn install(root: &Path, name: &str, texture: &dyn Fn(&str) -> Option<Vec<u8>
         out.created.push(format!("{DIR}/{key}.{EXT}"));
     }
     if let Some(t) = &preset.material.texture && !root.join(t).exists() {
-        // So a textura da biblioteca (images/materiais/<nome>.png) da para trazer; outra imagem e do projeto.
-        let lib = t.strip_prefix(&format!("{TEXTURES}/")).and_then(|f| f.strip_suffix(".png")).and_then(texture);
+        // So a textura da biblioteca (images/materials/<nome>.png, ou images/materiais/ num material antigo) da para trazer; outra imagem e do projeto.
+        let file = [TEXTURES, OLD_TEXTURES].into_iter().find_map(|d| t.strip_prefix(d)?.strip_prefix('/'));
+        let lib = file.and_then(|f| f.strip_suffix(".png")).and_then(texture);
         let Some(bytes) = lib else { return Err(format!("the material '{key}' uses the image '{t}', which is not in the project")) };
         let dest = crate::ops::inside(root, t)?;
         if let Some(d) = dest.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
@@ -234,7 +237,7 @@ mod tests {
 
     #[test]
     fn find_install_expand_and_suggest() {
-        let root = std::env::temp_dir().join(format!("forja-materiais-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forja-materials-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let tex = |n: &str| if n == "brick" { Some(vec![1, 2, 3]) } else { None };
@@ -250,12 +253,12 @@ mod tests {
 
         let mut p = json!({"id": "parede", "components": {"mesh": {"shape": "box", "material": "Tijolo", "roughness": 0.5}, "materials": {"porta": "gold"}}});
         let created = expand(&root, &mut p, &tex).unwrap();
-        assert_eq!(created, vec!["materials/brick.material.json", "images/materiais/brick.png", "materials/gold.material.json"]);
+        assert_eq!(created, vec!["materials/brick.material.json", "images/materials/brick.png", "materials/gold.material.json"]);
         let m = &p["components"]["mesh"];
         assert_eq!((m["material"].as_str(), m["texture"].as_str(), m["texture_tile"].as_f64(), m["roughness"].as_f64()),
-            (Some("brick"), Some("images/materiais/brick.png"), Some(2.0), Some(0.5)), "o que veio no pedido vale: {m}");
+            (Some("brick"), Some("images/materials/brick.png"), Some(2.0), Some(0.5)), "o que veio no pedido vale: {m}");
         assert_eq!(p["components"]["materials"]["porta"], json!({"color": "#ffcf6b", "metallic": 1.0, "roughness": 0.25}));
-        assert_eq!(std::fs::read(root.join("images/materiais/brick.png")).unwrap(), vec![1, 2, 3]);
+        assert_eq!(std::fs::read(root.join("images/materials/brick.png")).unwrap(), vec![1, 2, 3]);
 
         // A copia do projeto vale e nao e sobrescrita: o jogo edita a dele.
         std::fs::write(project_file(&root, "brick"), r##"{"names": {"pt": "Tijolo velho"}, "material": {"color": "#aa5533"}}"##).unwrap();
@@ -263,6 +266,11 @@ mod tests {
         assert!(inst.created.is_empty());
         assert_eq!(pr.material.color.as_deref(), Some("#aa5533"));
         assert_eq!(find(&root, "tijolo velho").unwrap().0, "brick");
+        // Material antigo, que aponta para images/materiais/: ainda traz a textura da biblioteca que falta.
+        std::fs::write(project_file(&root, "brick"), r##"{"material": {"texture": "images/materiais/brick.png"}}"##).unwrap();
+        let (inst, _) = install(&root, "brick", &tex).unwrap();
+        assert_eq!(inst.created, vec!["images/materiais/brick.png"]);
+        assert_eq!(std::fs::read(root.join("images/materiais/brick.png")).unwrap(), vec![1, 2, 3]);
         let e = list(&root);
         assert!(e[0].in_project && e[0].in_library && e.len() == 21);
 

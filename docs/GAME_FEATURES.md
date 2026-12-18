@@ -181,7 +181,7 @@ Approved by Rodrigo on 2026-12-16 (proposal of this section, now items 8 to 11 o
 **Story:** "The game opens in English on the phone of someone who speaks English, and the player can switch to Portuguese in the menu."
 
 ### How it works (for game makers)
-- The project gets the `idiomas/` folder with one file per language: `pt.json`, `en.json`, `es.json`. Each is a list of key and text, for example `"shop.buy": "Buy"`.
+- The project gets the `languages/` folder (old projects: `idiomas/`, still read) with one file per language: `pt.json`, `en.json`, `es.json`. Each is a list of key and text, for example `"shop.buy": "Buy"`.
 - Screen text and buttons can use a key instead of the text (e.g. `@shop.buy`), and the script uses `t("shop.buy")`. Texts with values use `{name}`: `t("level.n", #{n: 3})`.
 - The language comes from the device. The script can switch with `set_language("en")`, read the current one with `language()` and the list with `languages()`; the player's choice is saved.
 - The main language is `main_language` in `forja.json` (default `pt`). Lookup order: chosen language, then the main one, last `[key]`.

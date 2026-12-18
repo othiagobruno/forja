@@ -153,7 +153,7 @@ impl Packs {
         p.total = root.map_or(0, |r| p.folders.iter().map(|f| size(&r.join(f))).sum());
         let (secs, fail) = plan.unwrap_or((0.0, None));
         p.sim = Some(Sim { left: secs, secs, fail, told: 0 });
-        Ok(Todo::Line(format!("Pacote {}: baixando 0% ({}, simulado em {secs} s)", p.name, mb(p.total))))
+        Ok(Todo::Line(format!("Pack {}: downloading 0% ({}, simulated in {secs} s)", p.name, mb(p.total))))
     }
 
     /// Solta o pacote: os arquivos saem do aparelho (e a descida para, se estava a caminho). O de instalacao fica.
@@ -168,7 +168,7 @@ impl Packs {
         (p.done, p.total, p.sim) = (0, 0, None);
         p.error.clear();
         place(&p.folders, None);
-        Ok(if phone { Todo::Native("pack.remove") } else { Todo::Line(format!("Pacote {} solto da memória", p.name)) })
+        Ok(if phone { Todo::Native("pack.remove") } else { Todo::Line(format!("Pack {} released from memory", p.name)) })
     }
 
     /// Bot: a proxima descida do pacote leva tantos segundos e, com erro, termina em "failed".
@@ -206,13 +206,13 @@ impl Packs {
                 p.done = (p.total as f64 * k) as u64;
                 // Uma linha a cada quarto, para o Console nao encher.
                 let q = (k * 4.0) as u8;
-                if q > s.told { s.told = q; self.lines.push(format!("Pacote {}: baixando {}%", p.name, q as u32 * 25)); }
+                if q > s.told { s.told = q; self.lines.push(format!("Pack {}: downloading {}%", p.name, q as u32 * 25)); }
                 continue;
             }
             let fail = p.sim.take().and_then(|s| s.fail);
             p.st = if fail.is_some() { St::Failed } else { St::Ready };
             p.done = if fail.is_some() { p.done } else { p.total };
-            self.lines.push(match &fail { Some(e) => format!("Pacote {} não chegou: {e}", p.name), None => format!("Pacote {} pronto", p.name) });
+            self.lines.push(match &fail { Some(e) => format!("Pack {} didn't arrive: {e}", p.name), None => format!("Pack {} ready", p.name) });
             p.error = fail.unwrap_or_default();
             self.ended.push((p.name.clone(), p.st));
         }
