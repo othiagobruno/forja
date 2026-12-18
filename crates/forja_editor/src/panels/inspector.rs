@@ -1248,10 +1248,10 @@ mod tests {
         let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../forja_runtime/tests/data");
         let tmp = std::env::temp_dir().join(format!("forja-fotos-{}", std::process::id()));
         ops::create_project(&tmp, "Fotos", "com.teste.fotos").unwrap();
-        for (f, d, n) in [("robot.glb", "models", "robo.glb"), ("character.png", "images", "boneco.png")] { std::fs::create_dir_all(tmp.join(d)).unwrap(); std::fs::copy(data.join(f), tmp.join(d).join(n)).unwrap(); }
+        for (f, d, to) in [("robot.glb", "models", "robo.glb"), ("character.png", "images", "character.png")] { std::fs::create_dir_all(tmp.join(d)).unwrap(); std::fs::copy(data.join(f), tmp.join(d).join(to)).unwrap(); }
         let mut s = ops::load_scene(&tmp, "main").unwrap();
         ops::upsert(&mut s, &[json!({"id": "robo", "components": {"model": {"path": "models/robo.glb", "animation": "andar"}}}),
-            json!({"id": "boneco", "components": {"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}]}}})]).unwrap();
+            json!({"id": "boneco", "components": {"sprite": {"image": "images/character.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}]}}})]).unwrap();
         ops::save_scene(&tmp, "main", &s).unwrap();
         let mut other = Ed { recent: vec![], doc: Some(Doc::open(&tmp, None).unwrap()), ..Default::default() };
         for id in ["robo", "boneco"] {

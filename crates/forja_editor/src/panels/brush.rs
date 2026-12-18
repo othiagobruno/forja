@@ -376,7 +376,7 @@ mod tests {
     use bevy_egui::egui::{Event, PointerButton, RawInput};
 
     fn mapa(linhas: &[&str]) -> Tilemap {
-        serde_json::from_value(serde_json::json!({"image": "images/blocos.png", "columns": 4, "rows": 2, "tile_size": 1.0, "map": linhas})).unwrap()
+        serde_json::from_value(serde_json::json!({"image": "images/tilemap.png", "columns": 4, "rows": 2, "tile_size": 1.0, "map": linhas})).unwrap()
     }
     #[test]
     fn linha_nao_deixa_buraco() {
@@ -425,7 +425,7 @@ mod tests {
     fn raiz() -> std::path::PathBuf {
         let root = std::env::temp_dir().join(format!("forja-pincel-{}", std::process::id()));
         std::fs::create_dir_all(root.join("images")).unwrap();
-        std::fs::write(root.join("images/blocos.png"), include_bytes!("../../assets/2d/tilemap.png")).unwrap();
+        std::fs::write(root.join("images/tilemap.png"), include_bytes!("../../assets/2d/tilemap.png")).unwrap();
         root
     }
 
@@ -572,7 +572,7 @@ mod tests {
     #[test]
     fn memoria_do_desfazer_em_100_pinceladas() {
         let mut s: forja_core::Scene = serde_json::from_value(serde_json::json!({"objects": [
-            {"id": "mapa", "components": {"tilemap": {"image": "images/blocos.png", "columns": 4, "rows": 2, "map": vec![".".repeat(200); 50]}}},
+            {"id": "mapa", "components": {"tilemap": {"image": "images/tilemap.png", "columns": 4, "rows": 2, "map": vec![".".repeat(200); 50]}}},
             {"id": "outro", "components": {"mesh": {"shape": "box"}}}]})).unwrap();
         let mut bytes = 0;
         for k in 0..100 {
