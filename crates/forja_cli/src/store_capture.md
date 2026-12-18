@@ -1,14 +1,19 @@
 # Store screenshots and preview video, made by playing
 
 `store_capture` (MCP) or `forja capture` (CLI) plays the game with the bot plan of `store/capture.json` on each device
-size and language, on the Mac renderer (no phone, no simulator), and saves:
+size and language, on the Mac renderer (no phone, no simulator), and saves the raw game screens:
 
-- `store/screenshots/apple/<device>/<language>/01.png ...` (up to 10) and `store/screenshots/google/<device>/<language>/01.png ...` (up to 8);
-- `store/screenshots/google/feature_graphic/<language>.png` (1024 x 500), when `feature_graphic` has a frame;
+- `store/captures/apple/<device>/<language>/01.png ...` (up to 10) and `store/captures/google/<device>/<language>/01.png ...` (up to 8);
+- `store/captures/google/feature_graphic/<language>.png` (1024 x 500), when `feature_graphic` has a frame;
 - `store/preview/apple/<iphone|ipad>/<language>.mp4`, when `preview` is set: 15 to 30 s, 30 fps, H.264 High 4.0,
   ~11 Mbps, AAC 256 kbps stereo (silent track when the game has no sound), at 886 x 1920 (iPhone) or 1200 x 1600 (iPad).
 
 PNG without transparency (both stores refuse alpha). Landscape games (`orientation` in forja.json) get the sizes turned.
+
+Forja draws no frame, caption or art on them: **you make the final store images** from these screens (background,
+caption, device art, as you like), at the same size, PNG or JPEG with no alpha, and save them in
+`store/screenshots/<apple|google>/<device>/<language|all>/01.png ...`. That folder is what the `store` tool uploads.
+To send a raw screen as it is, copy it there. Capturing again only rewrites `store/captures/`, never your images.
 
 ## Steps
 1. Make the bot play the best moments: `run` with `bot` (and `shots` for camera cuts, timeline cameras, slow motion).
@@ -16,14 +21,14 @@ PNG without transparency (both stores refuse alpha). Landscape games (`orientati
 2. Write `store/capture.json` (or pass `capture` to the tool):
    ```json
    {"plan": {"scene": "main", "frames": 900, "bot": "fn on_update(dt) { bot_axis(\"move\", 1.0, 0.0); }"},
-    "shots": [{"frame": 120, "caption": "store.caption.run"}, {"frame": 400, "caption": "store.caption.boss"}, {"frame": 700}],
-    "frame": {"background": "#101418", "text_color": "#ffffff", "position": "top"},
+    "shots": [{"frame": 120}, {"frame": 400}, {"frame": 700}],
     "feature_graphic": 400,
     "preview": {"from": 60, "seconds": 20}}
    ```
-   Captions are keys of `languages/<code>.json` (one text per language) or plain text. Without `frame`, the screenshot
-   is the game screen as it is and captions are not drawn. A shot with no caption gets no frame either. Without `devices`, the required ones are made.
+   Without `devices`, the required ones are made.
 3. Call `store_capture`; check the pictures it returns. Re-run one device or language with `devices`/`languages`.
+4. Make the final images in `store/screenshots/` (captions in each listing language, no call-to-action text for
+   Google Play: describe, do not say "download now").
 
 ## Devices (official docs, checked 18/12/2026; set of docs/STORE_RULES.md §2)
 Default set: `phone`, `iphone_6_3`, `iphone_6_9` and, with `"ipad": true` (the game runs on iPad), `ipad_13`.

@@ -1,8 +1,8 @@
 //! Capturas e video de previa para as lojas, feitos jogando (`store/capture.json`, peca S4).
 //!
-//! O `forja run` joga com o plano do bot e tira as fotos nos tamanhos que cada loja pede, por aparelho e por idioma;
-//! a moldura com legenda e opcional (texto do catalogo de idiomas, fundo e posicao como dado do projeto). O video de
-//! previa da App Store sai do mesmo jogo, com a camera e os cortes que o plano pedir.
+//! O `forja run` joga com o plano do bot e tira as fotos nos tamanhos que cada loja pede, por aparelho e por idioma.
+//! As fotos sao a tela do jogo como ela e: a imagem final da loja (fundo, legenda, arte) quem monta e a IA de quem faz
+//! o jogo, no mesmo tamanho. O video de previa da App Store sai do mesmo jogo, com a camera e os cortes do plano.
 //!
 //! Tamanhos conferidos nas docs oficiais em 18/12/2026 (tabela `DEVICES`, fontes em docs/STORE_MEDIA.md).
 use crate::{Orientation, RunPlan};
@@ -11,8 +11,11 @@ use serde::{Deserialize, Serialize};
 
 /// Arquivo do plano, dentro do projeto.
 pub const FILE: &str = "store/capture.json";
-/// Pasta das capturas, dentro do projeto.
-pub const SHOTS_DIR: &str = "store/screenshots";
+/// Pasta dos prints crus do jogo, dentro do projeto. A imagem final de cada loja (com fundo, legenda, arte) a IA de
+/// quem faz o jogo monta em `store/screenshots/`, que e o que a loja envia; a captura nunca escreve la.
+pub const CAPTURES_DIR: &str = "store/captures";
+/// Pasta das imagens finais que vao para a loja (montadas pela IA a partir de `CAPTURES_DIR`).
+pub const SCREENSHOTS_DIR: &str = "store/screenshots";
 /// Pasta dos videos de previa, dentro do projeto.
 pub const PREVIEW_DIR: &str = "store/preview";
 
@@ -24,7 +27,7 @@ pub struct StoreCapture {
     /// language and video are set by the capture for each device and language
     #[serde(default)]
     pub plan: RunPlan,
-    /// One screenshot per item, in this order: the frame and an optional caption. 1 to 10 (Apple takes up to 10,
+    /// One screenshot per item, in this order: the game screen at that frame. 1 to 10 (Apple takes up to 10,
     /// Google Play up to 8: the extra ones only go to Apple)
     pub shots: Vec<Shot>,
     /// Devices to capture (ids of `forja_core::capture::DEVICES`). Without this, the set of docs/STORE_RULES.md §2:
@@ -39,10 +42,6 @@ pub struct StoreCapture {
     /// Without this, every language of the project, or the base one
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub languages: Vec<String>,
-    /// Caption frame: the game picture smaller over a background, with the shot's caption above or below.
-    /// Without this, the screenshot is the game screen as it is
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub frame: Option<Frame>,
     /// Frame of the run for the Google Play feature graphic (1024 x 500, landscape crop of the game). Without this, none
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feature_graphic: Option<u32>,
@@ -57,33 +56,7 @@ pub struct StoreCapture {
 pub struct Shot {
     /// Frame of the run (60 per second)
     pub frame: u32,
-    /// Caption on the frame: a key of languages/<code>.json (translated per language) or the text itself.
-    /// Only shows with `frame`
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub caption: Option<String>,
 }
-
-/// Caption frame around the game picture.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields, default)]
-pub struct Frame {
-    /// Background color (#rrggbb)
-    pub background: String,
-    /// Caption color (#rrggbb)
-    pub text_color: String,
-    /// Where the caption goes: top or bottom
-    pub position: CaptionPosition,
-    /// Caption band height, from 0.1 to 0.4 of the picture height
-    pub band: f32,
-    /// Margin around the game picture, from 0 to 0.15 of the picture width
-    pub margin: f32,
-}
-impl Default for Frame {
-    fn default() -> Self { Self { background: "#101418".into(), text_color: "#ffffff".into(), position: CaptionPosition::Top, band: 0.18, margin: 0.06 } }
-}
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq)]
-#[serde(rename_all = "snake_case")]
-pub enum CaptionPosition { #[default] Top, Bottom }
 
 /// App Store preview video, filmed from the game playing.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
@@ -147,11 +120,6 @@ impl StoreCapture {
         for s in &self.shots { if s.frame == 0 || s.frame > frames { out.push(format!("shots: frame {} is outside the run (1 to {frames}); raise plan.frames", s.frame)); } }
         for d in &self.devices { if device(d).is_none() { out.push(format!("devices: '{d}' does not exist; use {}", DEVICES.iter().map(|d| d.id).collect::<Vec<_>>().join(", "))); } }
         if let Some(f) = self.feature_graphic && (f == 0 || f > frames) { out.push(format!("feature_graphic: frame {f} is outside the run (1 to {frames})")); }
-        if let Some(fr) = &self.frame {
-            if !(0.1..=0.4).contains(&fr.band) { out.push("frame.band: use 0.1 to 0.4".into()); }
-            if !(0.0..=0.15).contains(&fr.margin) { out.push("frame.margin: use 0 to 0.15".into()); }
-            for (k, c) in [("background", &fr.background), ("text_color", &fr.text_color)] { if crate::parse_color(c).is_none() { out.push(format!("frame.{k}: '{c}' is not a color; use #rrggbb")); } }
-        }
         if let Some(p) = &self.preview {
             if !(15.0..=30.0).contains(&p.seconds) { out.push(format!("preview.seconds: the App Store takes 15 to 30 seconds (there are {})", p.seconds)); }
             if p.devices.is_empty() { out.push("preview.devices: use iphone and/or ipad".into()); }
@@ -188,9 +156,12 @@ mod tests {
     #[test]
     fn problems_name_the_field() {
         let c = plan(json!({"plan": {"frames": 100}, "shots": [{"frame": 200}], "devices": ["watch"], "feature_graphic": 0,
-            "frame": {"band": 0.9, "background": "azul"}, "preview": {"seconds": 40, "devices": ["tv"]}}));
+            "preview": {"seconds": 40, "devices": ["tv"]}}));
         let p = c.problems().join(" | ");
-        for k in ["frame 200", "'watch'", "feature_graphic", "frame.band", "frame.background", "15 to 30", "'tv'"] { assert!(p.contains(k), "{k}: {p}"); }
+        for k in ["frame 200", "'watch'", "feature_graphic", "15 to 30", "'tv'"] { assert!(p.contains(k), "{k}: {p}"); }
         assert!(plan(json!({"shots": []})).problems()[0].contains("1 to 10"));
+        // A imagem final da loja (legenda, fundo) e da IA de quem faz o jogo: o plano nao aceita moldura.
+        assert!(serde_json::from_value::<StoreCapture>(json!({"shots": [{"frame": 1}], "frame": {}})).is_err());
+        assert!(serde_json::from_value::<StoreCapture>(json!({"shots": [{"frame": 1, "caption": "x"}]})).is_err());
     }
 }

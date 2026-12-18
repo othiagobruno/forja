@@ -61,7 +61,7 @@ API (key `.p8`, key id, issuer id, plus distribution certificate and profiles).
 | S1 | **Credentials**: `forja store login google/apple`, saved in the Keychain; check with a read-only call; no secret ever printed | Mateus | Caio (MCP) |
 | S2 | **Google Play**: upload AAB, tracks (internal, closed, open, production), staged rollout, release notes per language, listing, graphics and screenshots | Mateus | |
 | S3 | **Apple**: `.ipa` (archive and export, signing through the API), upload, TestFlight groups, App Store version, localizations, screenshots per device size, age rating, review info, submit for review | Mateus | Caio |
-| S4 | **Screenshots and preview video by playing**: `forja run` with a bot plan captures at the exact sizes each store asks, per language and device, optional caption frame; App Store preview video | Renan | Thaís, Sabrina |
+| S4 | **Screenshots and preview video by playing**: `forja run` with a bot plan captures at the exact sizes each store asks, per language and device (raw prints; the final store image is made by the user's AI); App Store preview video | Renan | Thaís, Sabrina |
 | S5 | **Listing as project data**: `store/` folder (texts per language, screenshots, notes), `validate` with the store limits, MCP tool `store` (status, validate, plan, push with approval), guide topic and skill `forja-store` | Caio | Lara |
 | S6 | **Publish screen** in the editor | Fernanda | Yasmin |
 | S7 | **Store forms and texts**: limits per field, privacy and data safety, age rating, export compliance, ads declaration, ASO keywords | Lara | Thaís |

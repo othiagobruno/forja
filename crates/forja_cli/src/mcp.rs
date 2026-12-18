@@ -206,8 +206,8 @@ struct PlayStart {
 fn thirty() -> u32 { 30 }
 #[derive(Deserialize, JsonSchema)]
 struct StoreCaptureArgs {
-    /// Writes store/capture.json first (the bot plan, the screenshot frames and captions, devices, languages, caption
-    /// frame, feature graphic and preview video). Without it, uses the file already in the project
+    /// Writes store/capture.json first (the bot plan, the screenshot frames, devices, languages, feature graphic and
+    /// preview video). Without it, uses the file already in the project
     #[serde(default)]
     capture: Option<forja_core::capture::StoreCapture>,
     /// Only these devices (iphone_6_9, iphone_6_5, iphone_6_3, ipad_13, phone, tablet_7, tablet_10, feature_graphic; for the
@@ -477,7 +477,7 @@ impl Forja {
         res
     }
 
-    #[tool(description = "Store screenshots and App Store preview video made by playing the game (no phone or simulator): runs the bot plan of store/capture.json on each device size and language and saves store/screenshots/<apple|google>/<device>/<language>/01.png..., the Google Play feature graphic (1024x500) and store/preview/apple/<iphone|ipad>/<language>.mp4 (15 to 30 s, H.264, as the App Store asks). Sizes come from the official store docs (guide('store_capture')). Returns every file with its size and a few pictures to check.")]
+    #[tool(description = "Store screenshots and App Store preview video made by playing the game (no phone or simulator): runs the bot plan of store/capture.json on each device size and language and saves the raw game screens in store/captures/<apple|google>/<device>/<language>/01.png..., a raw Google Play feature graphic (1024x500) and store/preview/apple/<iphone|ipad>/<language>.mp4 (15 to 30 s, H.264, as the App Store asks). It draws no frame or caption: you make the final store images from these, at the same size, in store/screenshots/ (what the store tool uploads). Sizes come from the official store docs (guide('store_capture')). Returns every file with its size and a few pictures to check.")]
     async fn store_capture(&self, Parameters(a): Parameters<At<StoreCaptureArgs>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "store_capture");

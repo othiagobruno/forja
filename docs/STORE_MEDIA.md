@@ -1,9 +1,10 @@
 # Store screenshots and preview video (S4, Renan)
 
 `store_capture` (MCP) / `forja capture` (CLI) plays the game with the bot plan of `store/capture.json` on each device
-size and language, on the Mac renderer (no phone, no simulator), and writes `store/screenshots/` and `store/preview/`.
+size and language, on the Mac renderer (no phone, no simulator), and writes the raw game screens to `store/captures/`
+and the App Store preview to `store/preview/`.
 Guide: `guide('store_capture')` (crates/forja_cli/src/store_capture.md). Code: `forja_core/src/capture.rs` (data,
-device table, checks), `forja_cli/src/capture.rs` (runs, caption frame, App Store encoding).
+device table, checks), `forja_cli/src/capture.rs` (runs, App Store encoding).
 
 ## Sizes and rules (official docs, read on 18/12/2026)
 The pages have no "last updated" date (only "© 2026"). Re-check them before a release: stores change these tables.
@@ -38,12 +39,14 @@ https://support.google.com/googleplay/android-developer/answer/9866151?hl=en
 Note: the reading of the Apple pages came through a page summary, not word for word; the numbers above are as the
 pages state them, and the size table lives in one place (`forja_core::capture::DEVICES`) to fix fast.
 
-## Caption frame
-Optional, data of the project (`frame` in `store/capture.json`): background and text color, caption on top or
-bottom, band height and margin. The caption is a key of `languages/<code>.json` (or plain text), drawn with the
-engine's own font (Nunito, OFL, `crates/forja_runtime/assets/`). No game art in the engine. Google Play asks for no
-call-to-action text in screenshots used for recommendations: captions describe, they do not say "download now".
-A shot with no caption gets no frame: the game fills the screen (an empty band looked like a bug, Thaís, 18/12).
+## Final store images: made by the user's AI
+Forja only takes the prints: the game screen as it is, at the exact size of each store. The image that goes to the
+store (background, caption, device art) is made by the AI of whoever makes the game, from those prints, at the same
+size, PNG or JPEG with no alpha, in `store/screenshots/<apple|google>/<device>/<language|all>/` (what the `store`
+tool uploads). Capturing again only rewrites `store/captures/`, so it never erases those images. The tool result says
+so in `next`. Google Play asks for no call-to-action text in screenshots used for recommendations: captions
+describe, they do not say "download now". (Decided by the user, 18/12: before this, Forja drew a caption frame with
+`ab_glyph`; the frame, the captions and that crate are gone.)
 
 ## Cost (LEVE)
 Nothing runs in the game or the editor: it is a CLI/MCP step that runs the game once per device and language (one

@@ -264,10 +264,24 @@ Landscape games swap width and height. The iPad row only shows when the game run
 - **New since the last send:** chip "New" (`Tone::Accent`) on the thumbnail corner.
 - **Add:** dashed tile (`BORDER_STRONG`, `PLUS` 16) = "Add images…" picker; dropping image files from Finder on the
   strip also works (they are copied into `store/`).
-- **Capture by playing…** (S4, Renan): dialog (width 480, glyph `CAMERA`) with languages (checkboxes, default all),
-  devices (checkboxes, default the rows with missing images), the bot plan (`Select` of the project's plans) and
-  "Add a caption frame" switch. "Capture" runs `forja run` in the background: no window opens; progress in the status
-  bar ("Capturing screenshots · 6 of 12"); new images arrive with the "New" chip. Cancel in the status bar item.
+- **Two folders, two jobs** (user's decision, 18/12; STORE_MEDIA.md "Final store images"):
+  - `store/screenshots/` holds the **final** images, the ones that go to the store. The strips above show only this
+    folder.
+  - `store/captures/` holds the **raw prints** that Forja takes while playing. The game maker's AI turns them into
+    the final images (background, caption, device art), at the same size and with no alpha. Forja never draws
+    frames or captions, and never sends a raw print.
+- **Capture by playing…** (S4, Renan): dialog, width 480, glyph `CAMERA`.
+  - Fields: languages (checkboxes, default all), devices (checkboxes, default the rows with missing images) and the
+    bot plan (`Select` of the project's plans). There is no frame or caption option.
+  - A muted line under the fields explains: "Forja saves the raw game screens. Your AI makes the store images from
+    them."
+  - "Capture" runs `forja run` in the background. No window opens. Progress shows in the status bar ("Capturing
+    screenshots · 6 of 12"). Cancel is in the status bar item.
+  - When it ends, a toast says "12 raw screenshots saved. Ask your AI to make the store images from them." and has a
+    "Show folder" button. Nothing changes in the strips, and nothing changes in `store/screenshots/`.
+- **Raw prints line:** under each device row that has raw prints, a 20 high line shows `CAMERA` 12 `ICON` +
+  "4 raw prints for your AI" 11 `TEXT_MUTED` + a "Show folder" link. It is not a slot and never counts toward
+  "3 of 8". When the AI writes final images, they show in the strip with the "New" chip like any other.
 - **Preview video** (App Store): same strip, thumbnail = first frame with `PLAY` 16 in a dark circle and the length
   "0:24" mono 11; outside 15 to 30 s → `DANGER` like a wrong size. **Google Play's video** is only a YouTube link
   (URL field in its row): Forja never uploads to YouTube.
@@ -502,8 +516,11 @@ lines a builder needs go there in the same commit. The words in the mockups abov
 - **Caio:** names in `store/` (folders per language, screenshot slots, forms, history), the event stream of
   `store push` for §7.3, and the MCP wait for approval in §7.4.
 - **Lara:** done in e13f7b6 (STORE_RULES.md, TEXTS §26). Still open: the privacy data types, after Caio closes
-  `privacy.json`.
-- **Renan:** the bot plan list for "Capture by playing" and the progress events.
+  `privacy.json`. New: three texts for §4: the dialog note ("Forja saves the raw game screens. Your AI makes the
+  store images from them."), the end toast ("{n} raw screenshots saved. Ask your AI to make the store images from
+  them.") and the row line ("{n} raw prints for your AI" + "Show folder").
+- **Renan:** the bot plan list for "Capture by playing" and the progress events. Since 6417023 the capture writes
+  only raw prints to `store/captures/`. The "Add a caption frame" switch is gone from §4.
 - **Thaís:** every photo and test against the fake server (rule 4).
 
 ## 12. How to check (photos for my review)

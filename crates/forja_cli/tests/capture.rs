@@ -1,6 +1,7 @@
 //! S4 store screenshots made by playing, end to end: `forja capture` on a copy of `test_scenes/store_media`, with a
 //! shorter bot plan (2 shots, 2 languages, one Apple and one Play size, the feature graphic, no preview video).
-//! Checks the sizes the stores ask for, no alpha, the caption in each language and that only `store/` gets files.
+//! Checks the sizes the stores ask for, no alpha, that each language is played and that only `store/captures/` (and the
+//! preview folder) get files: the final store images in `store/screenshots/` are made by the user's AI, never by capture.
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -21,7 +22,7 @@ fn files(root: &Path, dir: &Path, out: &mut Vec<String>) {
 }
 
 #[test]
-fn capture_makes_store_sizes_with_no_alpha_and_a_caption_per_language() {
+fn capture_makes_raw_store_sizes_with_no_alpha_per_language() {
     // `forja capture` runs the game with forja_player, next to the forja binary. scripts/check.sh builds it first;
     // a bare `cargo test` may not have it, so say so and skip instead of failing.
     let player = Path::new(env!("CARGO_BIN_EXE_forja")).with_file_name(format!("forja_player{}", std::env::consts::EXE_SUFFIX));
@@ -33,14 +34,19 @@ fn capture_makes_store_sizes_with_no_alpha_and_a_caption_per_language() {
     let dir: PathBuf = std::env::temp_dir().join(format!("forja-prova-capture-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     copy(&src, &dir);
-    for d in ["store/screenshots", "store/preview", ".forja"] { let _ = std::fs::remove_dir_all(dir.join(d)); }
+    for d in ["store/captures", "store/screenshots", "store/preview", ".forja"] { let _ = std::fs::remove_dir_all(dir.join(d)); }
+    // An image the AI already made: capturing again must not touch it.
+    let mine = dir.join("store/screenshots/google/phone/pt-BR/01.png");
+    std::fs::create_dir_all(mine.parent().unwrap()).unwrap();
+    image::RgbImage::from_pixel(1080, 1920, image::Rgb([1, 2, 3])).save(&mine).unwrap();
+    let mine_bytes = std::fs::read(&mine).unwrap();
     let mut before = vec![];
     files(&dir, &dir, &mut before);
-    // Shorter plan: the bot plays 300 frames; shot 1 has a caption, shot 2 has none.
+    // Shorter plan: the bot plays 300 frames, 2 shots.
     let cf = dir.join("store/capture.json");
     let mut cap: Value = serde_json::from_str(&std::fs::read_to_string(&cf).unwrap()).unwrap();
     cap["plan"]["frames"] = 300.into();
-    cap["shots"] = serde_json::json!([{"frame": 90, "caption": "loja.correr"}, {"frame": 240}]);
+    cap["shots"] = serde_json::json!([{"frame": 90}, {"frame": 240}]);
     cap["feature_graphic"] = 200.into();
     std::fs::write(&cf, serde_json::to_string_pretty(&cap).unwrap()).unwrap();
 
@@ -66,22 +72,17 @@ fn capture_makes_store_sizes_with_no_alpha_and_a_caption_per_language() {
     // 2 shots x 2 languages x 2 sizes, plus the feature graphic in each language.
     assert_eq!(made, 2 * 2 * 2 + 2, "{r:#}");
 
-    // The caption comes from the language catalog: the top band differs between pt-BR and en-US on shot 1,
-    // and shot 2 (no caption) has no frame: the game fills the screen, with no empty band.
-    let band = |lang: &str, n: &str| {
-        let i = image::open(dir.join(format!("store/screenshots/google/phone/{lang}/{n}.png"))).unwrap().to_rgb8();
-        let h = i.height() / 6;
-        image::imageops::crop_imm(&i, 0, 0, i.width(), h).to_image().into_raw()
+    // Raw screens, made in each language: the in-game title (languages/<code>.json) differs between pt-BR and en-US,
+    // and there is no frame (no flat background band on top).
+    let top = |lang: &str| {
+        let i = image::open(dir.join(format!("store/captures/google/phone/{lang}/01.png"))).unwrap().to_rgb8();
+        image::imageops::crop_imm(&i, 0, 0, i.width(), i.height() / 6).to_image()
     };
-    assert_ne!(band("pt-BR", "01"), band("en-US", "01"), "the caption did not change with the language");
-    let bg = { let c = cap["frame"]["background"].as_str().unwrap_or("#101418").trim_start_matches('#').to_owned();
-        [0, 2, 4].map(|i| u8::from_str_radix(&c[i..i + 2], 16).unwrap()) };
-    for lang in ["pt-BR", "en-US"] {
-        let i = image::open(dir.join(format!("store/screenshots/google/phone/{lang}/02.png"))).unwrap().to_rgb8();
-        for (x, y) in [(2, 2), (i.width() / 2, 2), (2, i.height() - 3)] {
-            assert_ne!(i.get_pixel(x, y).0, bg, "{lang} 02 at {x},{y}: a shot with no caption should have no frame");
-        }
-    }
+    let (pt, en) = (top("pt-BR"), top("en-US"));
+    assert_ne!(pt.as_raw(), en.as_raw(), "the game did not play in each language");
+    for img in [&pt, &en] { assert!(img.pixels().any(|p| p != img.get_pixel(0, 0)), "a flat band on top: capture should draw no frame"); }
+    assert_eq!(std::fs::read(&mine).unwrap(), mine_bytes, "capture changed an image of store/screenshots/");
+    assert!(r["files"].as_array().unwrap().iter().all(|f| f["file"].as_str().unwrap().starts_with("store/captures/")), "{r:#}");
 
     // Only store/ (and the .forja cache) get new files.
     let mut after = vec![];

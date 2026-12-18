@@ -6,16 +6,13 @@
  },
  "shots": [
   {
-   "frame": 165,
-   "caption": "loja.correr"
+   "frame": 165
   },
   {
-   "frame": 255,
-   "caption": "loja.pular"
+   "frame": 255
   },
   {
-   "frame": 435,
-   "caption": "loja.chegar"
+   "frame": 435
   },
   {
    "frame": 615
@@ -24,13 +21,6 @@
    "frame": 795
   }
  ],
- "frame": {
-  "background": "#14202c",
-  "text_color": "#ffffff",
-  "position": "top",
-  "band": 0.18,
-  "margin": 0.06
- },
  "feature_graphic": 300,
  "preview": {
   "from": 60,

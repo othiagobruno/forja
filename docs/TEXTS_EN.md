@@ -1572,6 +1572,10 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `publicar.captura.tamanho_errado` | {atual}. This slot needs {certo}. | |
 | `publicar.captura.jogando` | Capture by playing… | |
 | `publicar.captura.nova` | New | |
+| `publicar.captura.cru_nota` | Forja saves the raw game screens. Your AI makes the store images from them. | |
+| `publicar.captura.cru_salvas` | {n} raw screenshots saved. Ask your AI to make the store images from them. | |
+| `publicar.captura.cru_linha` | {n} raw screenshots for your AI | |
+| `publicar.mostrar_pasta` | Show folder | |
 | `publicar.trilha.producao_alcance` | Release to | |
 | `publicar.trilha.alcance_dica` | You can raise it later or stop it. Players who already got it keep this version. | |
 | `publicar.build.ja_usado` | Build {n} was already sent to {loja}. Every send needs a new number. | |
