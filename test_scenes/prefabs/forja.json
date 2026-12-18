@@ -1,0 +1,7 @@
+{
+  "name": "Prefabs",
+  "bundle_id": "com.forja.tests.prefabs",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "landscape"
+}

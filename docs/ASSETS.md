@@ -11,6 +11,7 @@ User's decision (17/12/2026): sounds come from **ElevenLabs** and default images
   with a peak of at most -1 dB; music in stereo OGG Vorbis, with a smooth join so it repeats without a cut.
 - `test_scenes/sound/sounds`: three loops of the same engine at different RPM (`engine_slow`, `engine_mid`, `engine_fast`, 4 s each, mono) and
   two 24 s songs (`calm` at 100 and `upbeat` at 120 beats per minute), in OGG.
+- `test_scenes/store_media/sounds/upbeat.ogg`: copy of `test_scenes/sound/sounds/upbeat.ogg` (same origin), music of the store media proof.
 - The sounds of the example games and the converter used for them live in `../forja-exemplos`.
 
 ## Images (Codex)

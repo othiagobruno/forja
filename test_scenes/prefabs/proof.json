@@ -1,0 +1,15 @@
+{
+ "scene": "main",
+ "frames": 30,
+ "seed": 1,
+ "expect": [
+  "exists(\"coin_a/shine\")",
+  "!exists(\"coin_bare/shine\")",
+  "exists(\"chest_1/lid\") && exists(\"chest_1/prize\") && exists(\"chest_1/prize/shine\")",
+  "(world_position(\"chest_1/prize\").y - 1.7).abs() < 0.01",
+  "exists(get_var(\"made\") + \"/shine\")",
+  "get_var(\"same\")",
+  "exists(get_var(\"old\"))"
+ ],
+ "screenshots": [20]
+}

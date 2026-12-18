@@ -180,7 +180,9 @@ fn color(c: &str) -> Rgb<u8> {
 }
 
 /// Moldura: fundo, a foto do jogo menor (mesma proporcao) e a legenda na faixa de cima ou de baixo.
+/// Sem legenda nao ha moldura: o jogo ocupa a tela inteira (uma faixa vazia parece erro).
 pub fn framed(game: &RgbImage, fr: &capture::Frame, text: &str) -> RgbImage {
+    if text.trim().is_empty() { return game.clone(); }
     let (w, h) = (game.width(), game.height());
     let mut out = RgbImage::from_pixel(w, h, color(&fr.background));
     let band = (h as f32 * fr.band) as u32;
@@ -191,7 +193,7 @@ pub fn framed(game: &RgbImage, fr: &capture::Frame, text: &str) -> RgbImage {
     let gx = (w - gw) / 2;
     let (gy, ty) = match fr.position { capture::CaptionPosition::Top => (band + m, 0), capture::CaptionPosition::Bottom => (m, h - band) };
     image::imageops::replace(&mut out, &small, gx as i64, gy as i64);
-    if !text.trim().is_empty() { write(&mut out, text, color(&fr.text_color), (m.max(w / 20), ty, w - 2 * m.max(w / 20), band)); }
+    write(&mut out, text, color(&fr.text_color), (m.max(w / 20), ty, w - 2 * m.max(w / 20), band));
     out
 }
 
@@ -269,9 +271,8 @@ mod tests {
         assert!(white > 2000, "texto desenhado: {white}");
         assert_eq!(img.get_pixel(540, band + 400).0, [200, 40, 40]);
         assert_eq!(img.get_pixel(2, 1917).0, color(&fr.background).0);
-        // Sem texto, so fundo e jogo.
-        let none = framed(&game, &fr, "");
-        assert!((0..1080).all(|x| none.get_pixel(x, band / 2).0 == color(&fr.background).0));
+        // Sem texto, sem moldura: o jogo inteiro, sem faixa vazia.
+        assert_eq!(framed(&game, &fr, " "), game);
     }
 
     #[test]

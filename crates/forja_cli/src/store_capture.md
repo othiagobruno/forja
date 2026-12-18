@@ -22,7 +22,7 @@ PNG without transparency (both stores refuse alpha). Landscape games (`orientati
     "preview": {"from": 60, "seconds": 20}}
    ```
    Captions are keys of `languages/<code>.json` (one text per language) or plain text. Without `frame`, the screenshot
-   is the game screen as it is and captions are not drawn. Without `devices`, the required ones are made.
+   is the game screen as it is and captions are not drawn. A shot with no caption gets no frame either. Without `devices`, the required ones are made.
 3. Call `store_capture`; check the pictures it returns. Re-run one device or language with `devices`/`languages`.
 
 ## Devices (official docs, checked 18/12/2026; set of docs/STORE_RULES.md §2)

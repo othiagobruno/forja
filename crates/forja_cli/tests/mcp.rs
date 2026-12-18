@@ -122,6 +122,20 @@ fn projeto_fica_dentro_da_raiz() {
 }
 
 #[test]
+fn prefab_tool() {
+    let t = Tmp::new("prefab");
+    let mut m = Mcp::open(&t.0);
+    m.ok("project_create", json!({"name": "Test", "bundle_id": "com.test.game"}));
+    m.ok("scene_edit", json!({"scene": "main", "upsert": [{"id": "caixa", "components": {"mesh": {"shape": "box"}}}]}));
+    // The box becomes a file and gets a second instance.
+    let r = m.ok("prefab", json!({"action": "create", "scene": "main", "id": "caixa", "name": "box"}));
+    assert_eq!(r["files_written"], json!(["prefabs/box.prefab.json"]), "{r}");
+    m.ok("prefab", json!({"action": "place", "scene": "main", "id": "caixa2", "name": "box", "position": [3, 0, 0]}));
+    assert_eq!(m.ok("prefab", json!({"action": "list"}))["prefabs"][0]["used_in"], json!([{"in": "scenes/main", "copies": 2}]));
+    m.fails("prefab", json!({"action": "open", "name": "nothing"}), "not found");
+}
+
+#[test]
 fn editar_desfazer_e_validar() {
     let t = Tmp::new("edicao");
     let mut m = Mcp::open(&t.0);
