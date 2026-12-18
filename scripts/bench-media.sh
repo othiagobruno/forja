@@ -53,20 +53,20 @@ amostra() {
 
 # Cada cena direto no forja_player, uma rodada de tudo por vez, para a carga do Mac pesar igual em todas.
 # "until": "false" faz o jogo desenhar todo quadro (sem ele, o run so desenha perto das fotos).
-# percurso (peca 20): a camera anda de ponta a ponta de uma faixa de 1200 m em 30 s; FORJA_SERIE conta as malhas desenhadas.
+# route (peca 20): a camera anda de ponta a ponta de uma faixa de 1200 m em 30 s; FORJA_SERIE conta as malhas desenhadas.
 PERCURSO_Q=1800
 for r in $(seq 1 "$RODADAS"); do
-  for cena in basica pequena media cheia percurso percurso_sem_oclusao percurso_regioes percurso_dormir; do
+  for cena in basica small medium full route route_no_occlusion route_regions route_sleep; do
     # Variacao que este binario nao gerou (medida de antes): pula.
-    arq=${cena%_sem_oclusao}
+    arq=${cena%_no_occlusion}
     if [ "$cena" != basica ] && [ ! -f "$PROJ/scenes/$arq.scene.json" ]; then continue; fi
     dir="$SAIDA/rodadas/$cena-$r"
     mkdir -p "$dir"
     q=$QUADROS
-    case "$cena" in percurso*) q=$PERCURSO_Q ;; esac
+    case "$cena" in route*) q=$PERCURSO_Q ;; esac
     # A variavel vazia ja desligaria a oclusao (o jogo so olha se ela existe): so entra nesta cena.
     extra=FORJA_SERIE=1
-    if [ "$cena" = percurso_sem_oclusao ]; then extra="FORJA_SERIE=1 FORJA_X_SEM_OCLUSAO=1"; fi
+    if [ "$cena" = route_no_occlusion ]; then extra="FORJA_SERIE=1 FORJA_X_SEM_OCLUSAO=1"; fi
     if [ "$cena" = basica ]; then proj="$SAIDA/basico"; plano="{\"frames\":$q,\"seed\":1,\"screenshots\":[$q],\"until\":\"false\"}"
     else proj="$PROJ"; plano="{\"scene\":\"$arq\",\"frames\":$q,\"seed\":1,\"screenshots\":[$q],\"until\":\"false\"}"; fi
     echo "$plano" > "$dir/plan.json"
@@ -76,7 +76,7 @@ for r in $(seq 1 "$RODADAS"); do
     sleep 0.2
     # /usr/bin/time e o pai: a memoria e do forja_player, filho dele.
     jogo=$(pgrep -P "$pid" forja_player || echo "$pid")
-    case "$cena" in basica|percurso*) amostra "$jogo" "$dir/mem.txt" ;; esac
+    case "$cena" in basica|route*) amostra "$jogo" "$dir/mem.txt" ;; esac
     wait "$pid" || true
   done
 done
@@ -97,8 +97,8 @@ def pico(f):
     return int(m.group(1)) / 1e6 if m else None
 med = lambda v: round(st.median(v), 2) if v else None
 fmt = lambda v, d=1: "—" if v is None else f"{v:.{d}f}".replace(".", ",")
-cenas = ["basica", "pequena", "media", "cheia"]
-variacoes = ["percurso", "percurso_sem_oclusao", "percurso_regioes", "percurso_dormir"]
+cenas = ["basica", "small", "medium", "full"]
+variacoes = ["route", "route_no_occlusion", "route_regions", "route_sleep"]
 dados = {c: {"load": [], "p50": [], "p95": [], "mem": [], "ok": []} for c in cenas + variacoes}
 amostras = {c: [] for c in ["basica"] + variacoes}
 pasta = os.path.join(out, "rodadas")
@@ -117,7 +117,7 @@ for nome in sorted(os.listdir(pasta)):
         amostras[cena].append({"mem": [tuple(map(float, l.split())) for l in open(mf) if len(l.split()) == 2], "rep": r})
 L = ["# Prova de escala", "",
      f"Pasta: `{out}`. Projeto: {b['models']} modelos, {b['textures']} texturas, {b['sounds']} sons, {fmt(b['media_mb'])} MB de midia. "
-     f"Release, sem janela, desenhando todo quadro. Mediana de {len(dados['cheia']['load'])} rodadas de {b['frames']} quadros.", "",
+     f"Release, sem janela, desenhando todo quadro. Mediana de {len(dados['full']['load'])} rodadas de {b['frames']} quadros.", "",
      f"- Checar o projeto inteiro: {fmt(b['check_ms'])} ms ({b['check_errors']} erros). Ler as 3 cenas: {fmt(b['read_scenes_ms'])} ms. Gerar: {fmt(b['make_ms'] / 1000)} s.",
      f"- Primeira carga (compila os shaders): {b['first_load_ms']} ms.", "",
      "| Cena | Objetos | Modelos | Com textura | Sons | Carga (ms) | Quadro p50 (ms) | Quadro p95 (ms) | Memoria (MB) | ok |",
@@ -133,8 +133,8 @@ def depois_da_carga(a):
     load = a["rep"]["timing"].get("load_ms") or 0
     # A ultima amostra pode cair no fechamento do jogo (memoria ja solta): fica de fora.
     return [(ms, v - base) for ms, v in a["mem"] if ms >= load][:-1]
-nomes = {"percurso": "sem regioes", "percurso_sem_oclusao": "sem regioes, sem oclusao", "percurso_regioes": "regioes (64 m, carga 160 m)",
-         "percurso_dormir": "regioes + dormir a 60 m"}
+nomes = {"route": "sem regioes", "route_no_occlusion": "sem regioes, sem oclusao", "route_regions": "regioes (64 m, carga 160 m)",
+         "route_sleep": "regioes + dormir a 60 m"}
 feitas = [v for v in variacoes if amostras[v]]
 if feitas and base:
     p = b.get("path", {})

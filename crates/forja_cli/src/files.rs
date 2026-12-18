@@ -240,7 +240,7 @@ pub fn rename_file(root: &Path, by: &str, from: &str, to: &str) -> Res {
     Ok(out)
 }
 
-/// Manda para a lixeira (.forja/lixeira). Avisa quem ainda usa o arquivo.
+/// Manda para a lixeira (.forja/trash). Avisa quem ainda usa o arquivo.
 pub fn delete(root: &Path, by: &str, path: &str) -> Res {
     let _w = writing();
     ops::load_project(root)?;
@@ -323,7 +323,7 @@ mod tests {
         let src = root.join("fora.png");
         std::fs::write(&src, PNG).unwrap();
         let r = add(&root, "mcp", "images/moeda.png", Some(src.to_str().unwrap()), None).unwrap();
-        assert!(r["old_in_trash"].as_str().unwrap().starts_with(".forja/lixeira/"));
+        assert!(r["old_in_trash"].as_str().unwrap().starts_with(".forja/trash/"));
         assert!(add(&root, "mcp", "images/b.png", Some("fora.png"), None).is_err(), "caminho relativo nao");
         assert_eq!(read(&root, "images/moeda.png").unwrap()["image"], json!(true));
         assert!(read(&root, "scripts").unwrap()["dir"] == json!(true));

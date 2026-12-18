@@ -79,7 +79,7 @@ impl Default for Media { fn default() -> Self { Self { models: 80, textures: 900
 
 /// Cenas da prova: nome, peso na divisao das texturas e dos sons (cada cena usa a sua fatia, entao o projeto
 /// inteiro e usado), fracao dos modelos que aparece e quantos objetos.
-pub const MEDIA_SCENES: [(&str, u32, f32, u32); 3] = [("pequena", 1, 0.125, 200), ("media", 3, 0.5, 1000), ("cheia", 5, 1.0, 3000)];
+pub const MEDIA_SCENES: [(&str, u32, f32, u32); 3] = [("small", 1, 0.125, 200), ("medium", 3, 0.5, 1000), ("full", 5, 1.0, 3000)];
 pub fn media_model(i: u32) -> String { format!("models/m{i:03}.glb") }
 pub fn media_texture(i: u32) -> String { format!("textures/t{i:03}.png") }
 pub fn media_sound(i: u32) -> String { format!("sounds/s{i:03}.wav") }
@@ -125,12 +125,12 @@ pub fn media_scene(m: Media, k: usize) -> Value {
 
 /// Percurso da prova da cena pela camera (peca 20): uma faixa muito maior que a tela, com as texturas, os modelos e
 /// os sons em ordem ao longo dela (cada trecho usa os seus), e a camera anda de ponta a ponta em `PATH_SECONDS`.
-pub const PATH_SCENE: &str = "percurso";
+pub const PATH_SCENE: &str = "route";
 pub const PATH_LENGTH: f32 = 1200.0;
 pub const PATH_SECONDS: f32 = 30.0;
 /// Variacoes do percurso para medir cada parte da peca 20: sem regioes (recorte pela visao e oclusao), com regioes
 /// (size, load, sleep de `settings.regions`) e com regioes mais objetos longe dormindo.
-pub const PATH_VARIANTS: [(&str, Option<[f32; 3]>); 3] = [(PATH_SCENE, None), ("percurso_regioes", Some([64.0, 160.0, 0.0])), ("percurso_dormir", Some([64.0, 160.0, 60.0]))];
+pub const PATH_VARIANTS: [(&str, Option<[f32; 3]>); 3] = [(PATH_SCENE, None), ("route_regions", Some([64.0, 160.0, 0.0])), ("route_sleep", Some([64.0, 160.0, 60.0]))];
 const PATH_COLS: u32 = 12;
 const PATH_STEP: f32 = 4.0;
 pub fn media_path_scene(m: Media) -> Value {

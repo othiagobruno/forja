@@ -1,5 +1,5 @@
 //! Arquivos do projeto para o navegador do editor: listar, criar script e cena, renomear (corrigindo
-//! as cenas que apontam para o arquivo) e lixeira em `.forja/lixeira`, com volta.
+//! as cenas que apontam para o arquivo) e lixeira em `.forja/trash`, com volta.
 use crate::{Components, Scene, ops};
 use serde_json::json;
 use std::path::Path;
@@ -10,7 +10,9 @@ pub type Res<T> = Result<T, String>;
 pub const DIRS: [&str; 6] = ["scenes", "scripts", "models", "images", "sounds", crate::data::DIR];
 /// Pastas que o jogo le: vao para o app do celular e para o Modo de teste. As que nao existem ficam de fora.
 pub const GAME_DIRS: [&str; 11] = ["scenes", "scripts", "models", "images", "sounds", crate::lang::DIR, "particles", crate::material_lib::DIR, "styles", crate::data::DIR, crate::lang::OLD_DIR];
-pub const TRASH: &str = ".forja/lixeira";
+pub const TRASH: &str = ".forja/trash";
+/// Trash folder of projects made before the rename. `restore` still brings files back from it.
+pub const OLD_TRASH: &str = ".forja/lixeira";
 /// Conteudo de um script novo (TEXTS `codigo.novo_script.modelo`).
 pub const SCRIPT_TEMPLATE: &str = "// Runs once when the object appears.\nfn on_start() {\n}\n\n// Runs every frame. dt = seconds since the last frame.\nfn on_update(dt) {\n}\n";
 
@@ -125,7 +127,7 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Res<Renamed> {
 }
 fn flatten(v: &[Node]) -> Vec<String> { v.iter().flat_map(|n| if n.dir { flatten(&n.children) } else { vec![n.path.clone()] }).collect() }
 
-/// Move para `.forja/lixeira/<hora>/<caminho>`. Devolve o caminho na lixeira, para `restore`.
+/// Move para `.forja/trash/<hora>/<caminho>`. Devolve o caminho na lixeira, para `restore`.
 pub fn trash(root: &Path, rel: &str) -> Res<String> {
     let src = ops::inside(root, rel)?;
     if !src.exists() { return Err(format!("'{rel}' does not exist")); }
@@ -143,7 +145,7 @@ pub fn trash(root: &Path, rel: &str) -> Res<String> {
 
 /// Devolve da lixeira para o lugar de origem. Devolve o caminho original.
 pub fn restore(root: &Path, trashed: &str) -> Res<String> {
-    let rest = trashed.strip_prefix(TRASH).and_then(|s| s.strip_prefix('/')).ok_or("not in the trash")?;
+    let rest = [TRASH, OLD_TRASH].into_iter().find_map(|t| trashed.strip_prefix(t)?.strip_prefix('/')).ok_or("not in the trash")?;
     let rel = rest.split_once('/').map(|(_, r)| r).ok_or("invalid trash path")?;
     let dst = ops::inside(root, rel)?;
     if dst.exists() { return Err(format!("another {rel} already exists")); }
@@ -219,5 +221,13 @@ mod tests {
         assert!(trash(&root, "scenes/main.scene.json").is_err(), "cena inicial fica");
         assert!(trash(&root, "scripts").is_err(), "pasta do projeto fica");
         assert!(trash(&root, "../fora").is_err());
+        assert!(t.starts_with(".forja/trash/"), "{t}");
+        // Old project: what was trashed in .forja/lixeira still comes back.
+        let old = format!("{OLD_TRASH}/1765900000000/{rel}");
+        std::fs::create_dir_all(root.join(&old).parent().unwrap()).unwrap();
+        std::fs::rename(root.join(&rel), root.join(&old)).unwrap();
+        assert_eq!(restore(&root, &old).unwrap(), rel);
+        assert!(root.join(&rel).exists());
+        assert!(restore(&root, "scripts/velho.rhai").is_err(), "outside the trash");
     }
 }

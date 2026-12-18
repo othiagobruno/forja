@@ -428,4 +428,4 @@ status bar, `status.celular_conectado` with the hint `status.celular_conectado.d
 - **R1. Terminal:** approved. The v1 acceptance allows a single step in the terminal to connect the AI (and to install the build SDKs). The button that registers the MCP by itself is left for phase 2.
 - **R2. Engine texts:** approved. The editor translates through the problem's `code` key in `ds/texts.rs` (Fernanda), with no new crate; the AI keeps getting the current text. Caio owns the schema descriptions and the problem codes.
 - **R3. Save and undo:** Play saves open scripts, and AI undo covers scripts through `.forja/history.jsonl` (Caio). Rename warns and offers to update the scripts (Dev Senior).
-- With the trash in `.forja/lixeira` (Caio), deleting a file in Files asks no confirmation; it shows the toast "Moved to the trash" with Undo.
+- With the trash in `.forja/trash` (Caio), deleting a file in Files asks no confirmation; it shows the toast "Moved to the trash" with Undo.

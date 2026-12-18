@@ -609,7 +609,7 @@ mod tests {
     fn data_write_and_check() {
         let root = std::env::temp_dir().join(format!("forja-api-{}-dados", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        create(&root, "Meu Jogo", "com.teste.dados").unwrap();
+        create(&root, "Meu Jogo", "com.teste.data").unwrap();
         data_write(&root, "t", "data/grupos.json", r#"{"a": {}, "b": {}}"#).unwrap();
         data_write(&root, "t", "data/_rules.json", r#"{"itens": {"fields": {"grupo": {"ref": "grupos", "required": true}}}}"#).unwrap();
         let r = data_write(&root, "t", "data/itens.json", "[\n {\"id\": \"x\", \"grupo\": \"a\"},\n {\"id\": \"y\", \"grupo\": \"c\"}\n]").unwrap();
