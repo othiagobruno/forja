@@ -107,6 +107,22 @@ Per language, in the game's orientation (portrait below; landscape swaps width a
 The icon is a project image (made by Codex, origin in `ASSETS.md`), not a capture. The feature graphic is a project
 image when the game has one; without it, Forja makes it from a capture at 1024 × 500 (Renan, S4).
 
+### Raw prints and the final store images (user decision, 2026-12-18)
+Forja's capture only takes **raw prints** of the game at each store size, in `store/captures/<apple|google>/<device>/<language>/`
+(and the raw feature graphic in `store/captures/google/feature_graphic/`). The **final images** that go to the stores
+(background, caption, art) are made by **the game maker's AI** in `store/screenshots/`, and the store tool sends that
+folder. Capture never writes to or deletes from `store/screenshots/`.
+
+Rules the AI follows for each final image (checked by `validate` where it can):
+- The exact size of its slot (§2), PNG or JPEG, **no alpha**, one set per language.
+- It shows the game being played, not only title art, a logo, a menu or a splash screen (A-shots links Apple guideline
+  2.3.3, "Show your app in use with screenshots"). Each image starts from a raw print of the game.
+- A caption, when there is one, describes what the player does, in the listing language, readable on a phone (Forja
+  suggests at least 1/20 of the image height). No ranking or store-performance words ("#1", "Best", "Top", "App of
+  the year"), no price or promotion, no call to action ("download now") (P-meta, P-assets, A-guide 2.3.7).
+- No other game's or brand's name or art, and nothing the game does not have.
+- Art in the image comes from the project (Codex images, origin in `ASSETS.md`); no drawing made by code.
+
 ## 3. Forms the stores require
 
 | Form | Store | What it asks | Through the API? | Source |
