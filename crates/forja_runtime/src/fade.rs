@@ -65,7 +65,7 @@ mod tests {
         ops::write(&root.join("scripts/caixa.rhai"), "fn on_start() { fade_to(\"caixa\", 0.0, 0.5); fade_to(\"placa\", 0.0, 1.0, \"linear\"); }\n\
             fn on_update(dt) { if this.parou == () && alpha(\"placa\") < 0.6 { stop(\"placa\"); this.parou = true; } }\n").unwrap();
         let plan: RunPlan = serde_json::from_value(json!({"frames": 90, "expect": ["alpha(\"caixa\") == 0.0", "alpha(\"placa\") > 0.45 && alpha(\"placa\") < 0.6"]})).unwrap();
-        let out = root.join("saida");
+        let out = root.join("out");
         crate::auto::run(&root, plan, &out);
         let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&root);

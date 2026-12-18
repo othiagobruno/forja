@@ -13,7 +13,7 @@ fn play(name: &str, objects: Value, script: &str, edits: Vec<(u32, Value, &[&str
     // Arquivos que a cena do comeco nao usa: so chegam com a mudanca.
     ops::write(&root.join("scripts/novo.rhai"), "fn on_start() { set_var(\"novo\", get_var(\"novo\", 0) + 1); }").unwrap();
     std::fs::create_dir_all(root.join("models")).unwrap();
-    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados/robo.glb"), root.join("models/robo.glb")).unwrap();
+    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/robot.glb"), root.join("models/robo.glb")).unwrap();
     let edits = edits.into_iter().map(|(frame, v, r)| LiveEdit { frame, upsert: v.as_array().unwrap().clone(), remove: r.iter().map(|s| s.to_string()).collect() }).collect();
     let out = root.join("out");
     forja_runtime::auto::run(&root, RunPlan { frames: 120, edits, expect: expect.iter().map(|s| s.to_string()).collect(), ..Default::default() }, &out);

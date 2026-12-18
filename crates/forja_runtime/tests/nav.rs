@@ -8,7 +8,7 @@ fn run(name: &str, objects: Vec<Value>, script: &str, mut plan: RunPlan) -> (Val
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Nav", "com.teste.nav").unwrap();
     std::fs::create_dir_all(root.join("images")).unwrap();
-    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados/blocos.png"), root.join("images/blocos.png")).unwrap();
+    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/tilemap.png"), root.join("images/blocos.png")).unwrap();
     let mut s = ops::load_scene(&root, "main").unwrap();
     ops::remove(&mut s, &["ground".into()]).unwrap();
     ops::upsert(&mut s, &objects).unwrap();

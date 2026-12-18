@@ -1245,10 +1245,10 @@ mod tests {
             ed.selected = Some(id.into());
             gravar(&foto(300.0, 860.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join(format!("inspetor-{id}.png")));
         }
-        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../forja_runtime/tests/dados");
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../forja_runtime/tests/data");
         let tmp = std::env::temp_dir().join(format!("forja-fotos-{}", std::process::id()));
         ops::create_project(&tmp, "Fotos", "com.teste.fotos").unwrap();
-        for (f, d) in [("robo.glb", "models"), ("boneco.png", "images")] { std::fs::create_dir_all(tmp.join(d)).unwrap(); std::fs::copy(data.join(f), tmp.join(d).join(f)).unwrap(); }
+        for (f, d, n) in [("robot.glb", "models", "robo.glb"), ("character.png", "images", "boneco.png")] { std::fs::create_dir_all(tmp.join(d)).unwrap(); std::fs::copy(data.join(f), tmp.join(d).join(n)).unwrap(); }
         let mut s = ops::load_scene(&tmp, "main").unwrap();
         ops::upsert(&mut s, &[json!({"id": "robo", "components": {"model": {"path": "models/robo.glb", "animation": "andar"}}}),
             json!({"id": "boneco", "components": {"sprite": {"image": "images/boneco.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}]}}})]).unwrap();

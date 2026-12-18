@@ -8,7 +8,7 @@ fn run(name: &str, objects: Value, script: &str, mut plan: RunPlan) -> (Value, V
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Blocos", "com.teste.blocos").unwrap();
     std::fs::create_dir_all(root.join("images")).unwrap();
-    for f in ["blocos.png", "boneco.png"] { std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados").join(f), root.join("images").join(f)).unwrap(); }
+    for (f, n) in [("tilemap.png", "blocos.png"), ("character.png", "boneco.png")] { std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(f), root.join("images").join(n)).unwrap(); }
     let mut s = ops::load_scene(&root, "main").unwrap();
     ops::remove(&mut s, &["ground".into()]).unwrap();
     ops::upsert(&mut s, objects.as_array().unwrap()).unwrap();
