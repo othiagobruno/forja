@@ -338,6 +338,8 @@ struct Contacts(Vec<(Entity, Entity)>);
 
 pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut world.resource::<Scripts>().shared.lock().unwrap()) }
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
+/// A script has an on_start still to run (idle.rs: the first frame of a script is never skipped).
+pub fn starting(world: &World) -> bool { world.resource::<Scripts>().list.iter().any(|i| !i.started) }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
     // Changing scene leaves the multiplayer room, like it closes the WebSockets.
@@ -606,6 +608,21 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Parent(id.into(), to.into())); Ok(())
     });
     f!("set_physics", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Physics(id.into(), on)); Ok(()) });
+    // Ragdoll and cloth (U7, ragdoll.rs and cloth.rs).
+    f!("ragdoll", |s, id: &str, on: bool| -> () {
+        s.obj(id)?; let id = id.to_string();
+        s.cmds.push(Cmd::Ui(Box::new(move |w| if let Err(e) = crate::ragdoll::set(w, &id, on) { error(w, e); }))); Ok(())
+    });
+    f!("ragdoll_hit", |s, id: &str, part: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () {
+        s.obj(id)?; let (id, part, j) = (id.to_string(), part.to_string(), v3(&x, &y, &z)?);
+        s.cmds.push(Cmd::Ui(Box::new(move |w| if let Err(e) = crate::ragdoll::hit(w, &id, &part, j) { error(w, e); }))); Ok(())
+    });
+    f!("is_ragdoll", |s, id: &str| -> bool { s.obj(id)?; Ok(ray::with_world(|w| crate::ragdoll::is_on(w, id)).unwrap_or(false)) });
+    f!("set_cloth_wind", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () {
+        s.obj(id)?; let (id, v) = (id.to_string(), v3(&x, &y, &z)?);
+        s.cmds.push(Cmd::Ui(Box::new(move |w| crate::cloth::set_wind(w, &id, v)))); Ok(())
+    });
+    f!("cloth_pin", |s, id: &str, on: bool| -> () { s.obj(id)?; let id = id.to_string(); s.cmds.push(Cmd::Ui(Box::new(move |w| crate::cloth::pin(w, &id, on)))); Ok(()) });
     f!("set_part", |s, id: &str, part: &str, opts: Map| -> () {
         s.obj(id)?;
         let mut p = parts::Pose::default();
@@ -1405,6 +1422,8 @@ impl CollisionHooks for Quiet<'_, '_> {
     fn filter_pairs(&self, a: Entity, b: Entity, _: &mut Commands) -> bool {
         self.bodies.get_many([a, b]).map_or(true, |p| p.iter().any(|(b, hears)| b.is_dynamic() || *hears))
     }
+    /// Relief and exact models: many triangle manifolds become at most 4 (contacts.rs).
+    fn modify_contacts(&self, contacts: &mut avian3d::prelude::ContactPair, _: &mut Commands) -> bool { crate::contacts::merge(&mut contacts.manifolds); true }
 }
 fn hear(world: &mut World, id: &str, on: bool) {
     let Some(e) = world.get_resource::<Index>().and_then(|i| i.0.get(id).copied()) else { return };
@@ -1609,6 +1628,8 @@ pub fn run(world: &mut World) {
     let engine = world.resource::<Scripts>().engine.clone();
     let dt = if world.resource::<Time<Virtual>>().relative_speed() > 0.0 { world.resource::<Time<Fixed>>().timestep().as_secs_f32() } else { 0.0 };
     let mut list = std::mem::take(&mut world.resource_mut::<Scripts>().list);
+    // Profiler (U3) on: each call is timed into its clock. Off: one None here and nothing per call.
+    let clock = crate::profiler::clock(world);
     ray::scope(world, || for inst in &mut list {
         let alive = |id: &str| id == BOT || sh.lock().unwrap().objs.contains_key(id);
         if !alive(&inst.id) { continue; }
@@ -1617,10 +1638,12 @@ pub fn run(world: &mut World) {
         let call = |inst: &mut Inst, f: &str, args: Vec<Dynamic>| {
             if !ast.has(f, args.len()) { return; }
             let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
+            let t = clock.as_ref().map(|_| bevy::platform::time::Instant::now());
             if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast.ast, f, args) {
                 let e = core::validate::runtime_error(&e);
                 sh.lock().unwrap().error(format!("{} ({}) in {f}: {e}", inst.path, inst.id));
             }
+            if let (Some(c), Some(t)) = (&clock, t) { c.lock().unwrap().add(&inst.path, f, t.elapsed().as_secs_f32() * 1000.0); }
         };
         for (r, on) in &regions { if alive(&inst.id) { call(inst, "on_region", vec![r.clone().into(), (if *on { "entrou" } else { "saiu" }).into()]); } }
         // Dormindo (longe da camera, region.rs): nada roda e as chamadas marcadas esperam ate acordar.

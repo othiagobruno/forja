@@ -1,0 +1,7 @@
+{
+  "name": "Profiler",
+  "bundle_id": "com.forja.profiler",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "landscape"
+}

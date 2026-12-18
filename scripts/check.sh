@@ -11,6 +11,8 @@ echo "== jobs: $CARGO_BUILD_JOBS"
 # Engine generica (AGENTS.md): palavra de jogo barra (GUARDA_ESTRITO=0 so avisa).
 sh scripts/guard-generic.sh
 cargo check --workspace --all-targets
+# O teste de captura da loja (forja_cli/tests/capture.rs) roda o jogo: forja_player precisa existir ao lado do forja.
+cargo build -p forja_player
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 echo "CHECK OK"

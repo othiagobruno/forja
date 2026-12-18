@@ -1647,3 +1647,16 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `desempenho.limite.objects` | Too many objects drawn at once: {n} (the limit is {max}). Hide what is far away or merge still scenery. | |
 | `desempenho.limite.shadow_lights` | More than one light with shadows: {n} (the limit is {max}). Keep shadows only on the main light. | |
 | `desempenho.limite.memory_mb` | High memory for a phone: {n} MB (the limit is {max} MB). Shrink big images and long sounds. | |
+## U7 Physics: ragdoll and cloth (André; Lara reviews)
+| Key | Text | Notes |
+|---|---|---|
+| `comp.ragdoll` | Ragdoll | |
+| `comp.cloth` | Cloth | |
+| `campo.active` | Starts on | |
+| `campo.looseness` | Joint looseness | |
+| `campo.thickness` | Thickness | |
+| `campo.pin` | Fixed at | |
+| `campo.stiffness` | Stiffness | |
+| `campo.gust` | Gusts | |
+| `campo.colliders` | Goes around | |
+| `opcao.top_corners` | Top corners | |

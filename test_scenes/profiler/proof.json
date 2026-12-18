@@ -1,0 +1,9 @@
+{
+ "scene": "main",
+ "frames": 300,
+ "seed": 1,
+ "profile": true,
+ "expect": [
+  "get_var(\"spikes\") >= 2"
+ ]
+}
