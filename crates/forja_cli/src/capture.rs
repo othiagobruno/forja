@@ -57,7 +57,7 @@ pub fn run(root: &Path, only: Only) -> Res {
     Ok(json!({"ok": warnings.is_empty(), "files": files, "previews": previews, "warnings": warnings, "languages": languages,
         "seconds": (t0.elapsed().as_secs_f64() * 10.0).round() / 10.0, "bytes": bytes,
         "required_not_made": missing, "orientation": if o == Orientation::Landscape { "landscape" } else { "portrait" },
-        "next": format!("These are the raw game screens at each store size. Make the final store images yourself (background, caption, art) at the same size, PNG or JPEG with no alpha, and save them in {}/<apple|google>/<device>/<language|all>/01.png...: that folder is what the store tool uploads (copy a raw screen there to send it as it is). Capturing again only rewrites {}.", capture::SCREENSHOTS_DIR, capture::CAPTURES_DIR)}))
+        "next": format!("These are the raw game screens at each store size. Make the final store images yourself (background, caption, art) at the same size, PNG or JPEG with no alpha, and save them in {}/<apple|google>/<device>/<language|all>/01.png...: that folder is what the store tool uploads (copy a raw screen there to send it as it is). Capturing again only rewrites {}. Rules for each final image (game in use, captions that describe, no price or call to action, no other game or brand, project art only): docs/STORE_RULES.md §2 \"Raw prints and the final store images\" (guide('store')).", capture::SCREENSHOTS_DIR, capture::CAPTURES_DIR)}))
 }
 
 /// Uma rodada do jogo num aparelho e idioma: as fotos pedidas, a tela do jogo como ela e.
