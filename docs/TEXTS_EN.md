@@ -1561,3 +1561,17 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `publicar.revisao.senha` | Test password | |
 | `publicar.revisao.senha_dica` | Kept in the Mac Keychain, never in the project. | |
 | `publicar.revisao.notas` | Notes for App Review | |
+
+## U7 Physics: ragdoll and cloth (André; Lara reviews)
+| Key | Text | Notes |
+|---|---|---|
+| `comp.ragdoll` | Ragdoll | |
+| `comp.cloth` | Cloth | |
+| `campo.active` | Starts on | |
+| `campo.looseness` | Joint looseness | |
+| `campo.thickness` | Thickness | |
+| `campo.pin` | Fixed at | |
+| `campo.stiffness` | Stiffness | |
+| `campo.gust` | Gusts | |
+| `campo.colliders` | Goes around | |
+| `opcao.top_corners` | Top corners | |

@@ -951,6 +951,20 @@ pub mod campo {
     pub const STYLE: Txt = Txt(["Estilo", "Style"]);
     /// `campo.disabled`
     pub const DISABLED: Txt = Txt(["Desligado", "Disabled"]);
+    /// `campo.active`
+    pub const ACTIVE: Txt = Txt(["Começa ligado", "Starts on"]);
+    /// `campo.looseness`
+    pub const LOOSENESS: Txt = Txt(["Folga das juntas", "Joint looseness"]);
+    /// `campo.thickness`
+    pub const THICKNESS: Txt = Txt(["Grossura", "Thickness"]);
+    /// `campo.pin`
+    pub const PIN: Txt = Txt(["Preso em", "Fixed at"]);
+    /// `campo.stiffness`
+    pub const STIFFNESS: Txt = Txt(["Firmeza", "Stiffness"]);
+    /// `campo.gust`
+    pub const GUST: Txt = Txt(["Rajadas", "Gusts"]);
+    /// `campo.colliders`
+    pub const COLLIDERS: Txt = Txt(["Encosta em", "Goes around"]);
 }
 
 pub mod celular {
@@ -2423,6 +2437,10 @@ pub mod comp {
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
     /// `comp.ik`
     pub const IK: Txt = Txt(["IK de 2 ossos", "2-bone IK"]);
+    /// `comp.ragdoll`
+    pub const RAGDOLL: Txt = Txt(["Boneco de pano", "Ragdoll"]);
+    /// `comp.cloth`
+    pub const CLOTH: Txt = Txt(["Tecido", "Cloth"]);
 }
 
 pub mod comum {
@@ -3697,6 +3715,8 @@ pub mod opcao {
     pub const FAST_FOLLOW: Txt = Txt(["Logo depois", "Right after"]);
     /// `opcao.on_demand`
     pub const ON_DEMAND: Txt = Txt(["Quando pedir", "When asked"]);
+    /// `opcao.top_corners`
+    pub const TOP_CORNERS: Txt = Txt(["Cantos de cima", "Top corners"]);
 }
 
 pub mod paleta {
@@ -6855,6 +6875,16 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("publicar.revisao.senha", publicar::REVISAO_SENHA),
     ("publicar.revisao.senha_dica", publicar::REVISAO_SENHA_DICA),
     ("publicar.revisao.notas", publicar::REVISAO_NOTAS),
+    ("comp.ragdoll", comp::RAGDOLL),
+    ("comp.cloth", comp::CLOTH),
+    ("campo.active", campo::ACTIVE),
+    ("campo.looseness", campo::LOOSENESS),
+    ("campo.thickness", campo::THICKNESS),
+    ("campo.pin", campo::PIN),
+    ("campo.stiffness", campo::STIFFNESS),
+    ("campo.gust", campo::GUST),
+    ("campo.colliders", campo::COLLIDERS),
+    ("opcao.top_corners", opcao::TOP_CORNERS),
 ];
 
 

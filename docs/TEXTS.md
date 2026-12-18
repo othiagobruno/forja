@@ -2555,3 +2555,17 @@ Screen texts from Yasmin's proposal (§10), in the final voice. Store fields and
 | `publicar.revisao.senha` | Senha de teste |  |
 | `publicar.revisao.senha_dica` | Fica nas Chaves do Mac, nunca no projeto. |  |
 | `publicar.revisao.notas` | Notas para a revisão | up to 4,000 bytes |
+
+## U7 Física: ragdoll e tecido (André; Lara revisa)
+| Chave | Texto | Obs. |
+|---|---|---|
+| `comp.ragdoll` | Boneco de pano | Unity "Ragdoll": the skeleton becomes bodies and joints; the script turns it on and off |
+| `comp.cloth` | Tecido | flag, cape, curtain; draws itself |
+| `campo.active` | Começa ligado | Ragdoll: starts fallen instead of animated |
+| `campo.looseness` | Folga das juntas | 1 = like a person, less = stiffer |
+| `campo.thickness` | Grossura | Ragdoll limbs, fraction of their length |
+| `campo.pin` | Preso em | Cloth: top, left, top corners, none |
+| `campo.stiffness` | Firmeza | Cloth: 0 stretches, 1 stiff like canvas |
+| `campo.gust` | Rajadas | Cloth: how much the wind varies, 0 to 1 |
+| `campo.colliders` | Encosta em | Cloth: objects with a sphere or capsule it goes around |
+| `opcao.top_corners` | Cantos de cima | Cloth pin |

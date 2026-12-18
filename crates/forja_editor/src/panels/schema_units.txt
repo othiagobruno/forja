@@ -27,6 +27,7 @@ CameraView.fov °
 CameraView.orthographic m
 ClipMark.fade s
 ClipMark.time s
+Cloth.size m
 Collider.bounce 0-1
 Crowd.far m
 Crowd.near m
@@ -81,6 +82,7 @@ PathGraph.points m
 PathGraph.room m
 PathGraph.side m
 PathLink.speed m/s
+Ragdoll.blend s
 ReflectionProbe.blend 0-1
 ReflectionProbe.size m
 Regions.load m
