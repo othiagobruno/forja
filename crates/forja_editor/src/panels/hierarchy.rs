@@ -251,7 +251,7 @@ fn found(name: &str, q: &str) -> Option<std::ops::Range<usize>> {
         .map(|i| c[i].0..c.get(i + q.len()).map_or(name.len(), |x| x.0))
 }
 
-enum Do { Rename(String), Duplicate, Delete, Template(bool), NewTemplate(String), Unlink(String), Copy(String), Inside(String, &'static str, Value), Move(String, Drop), Toggle(String), Keep, Restart(String) }
+enum Do { Rename(String), Duplicate, Delete, Template(bool), NewTemplate(String), Unlink(String), OpenMold(String), Copy(String), Inside(String, &'static str, Value), Move(String, Drop), Toggle(String), Keep, Restart(String) }
 
 /// Teclas da arvore: F2 ou Enter renomeia, setas andam, Command+F busca.
 fn keys(ui: &egui::Ui, ed: &mut Ed, rows: &[Row], find: egui::Id) {
@@ -291,7 +291,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     let mut new = None;
     ui.horizontal(|ui| {
         ui.set_height(size::PANEL_HEADER);
-        section(ui, texts::hier::SECAO_OBJETOS.get());
+        section(ui, if ed.doc.as_ref().is_some_and(|d| d.mold().is_some()) { texts::hier::SECAO_MOLDE.get() } else { texts::hier::SECAO_OBJETOS.get() });
         if let Some(d) = &ed.doc { ui.label(RichText::new(d.scene.objects.len().to_string()).size(text::CAPTION).color(color::TEXT_DISABLED)); }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| { inspector::quiet(ui); ui.menu_button(RichText::new(ph::PLUS).family(icons_family()).size(size::ICON + 1.0).color(color::ICON), |ui| new = choose(ui)).response.on_hover_text(texts::hier::ADD_DICA) });
     });
@@ -397,8 +397,10 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 let mut job = LayoutJob::default();
                 let font = |c| egui::TextFormat { italics: born, ..egui::TextFormat::simple(FontId::proportional(text::BODY), c) };
                 let mark = if born { texts::ao_vivo::CRIADO_PELO_JOGO.get() } else if o.active { "" } else { "molde" };
-                let f = found(&o.id, &q).filter(|_| !q.is_empty()).unwrap_or(0..0);
-                for (t, c) in [(&o.id[..f.start], base), (&o.id[f.clone()], if sel { color::ON_SELECTED } else { color::ACCENT_TEXT }), (&o.id[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, font(c)); } }
+                // Parte de copia ("bau/tampa"): a arvore ja mostra o pai, entao aparece so "tampa". O id continua inteiro.
+                let shown = if molds && !born && o.id.contains('/') { o.id.rsplit('/').next().unwrap_or(&o.id) } else { o.id.as_str() };
+                let f = found(shown, &q).filter(|_| !q.is_empty()).unwrap_or(0..0);
+                for (t, c) in [(&shown[..f.start], base), (&shown[f.clone()], if sel { color::ON_SELECTED } else { color::ACCENT_TEXT }), (&shown[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, font(c)); } }
                 let tag = if born { 100.0 } else if o.active { 0.0 } else { 46.0 };
                 job.wrap = egui::text::TextWrapping::truncate_at_width((rect.right() - at.x - 6.0 - tag).max(20.0));
                 let g = ui.ctx().fonts_mut(|f| f.layout_job(job));
@@ -429,7 +431,10 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                     if item(ui, "Duplicar", "⌘D") { act = Some(Do::Duplicate); }
                     ui.add_enabled_ui(edit, |ui| ui.menu_button("Adicionar dentro", |ui| if let Some((b, c)) = choose(ui) { act = Some(Do::Inside(o.id.clone(), b, c)); }));
                     // Molde em arquivo (U1): objeto comum vira copia; a raiz de uma copia pode se desligar.
-                    if o.prefab.is_some() { if item(ui, texts::hier::MENU_DESLIGAR_MOLDE.get(), "") { act = Some(Do::Unlink(o.id.clone())); } }
+                    if let Some(n) = &o.prefab {
+                        if item(ui, texts::hier::MENU_ABRIR_MOLDE.get(), "") { act = Some(Do::OpenMold(n.clone())); }
+                        if item(ui, texts::hier::MENU_DESLIGAR_MOLDE.get(), "") { act = Some(Do::Unlink(o.id.clone())); }
+                    }
                     else if forja_core::prefab::instance_of(&d.scene, &o.id).is_none() && o.active && item(ui, texts::hier::MENU_CRIAR_MOLDE.get(), "") { act = Some(Do::NewTemplate(o.id.clone())); }
                     if item(ui, if o.active { "Transformar em molde" } else { "Usar como objeto normal" }, "") { act = Some(Do::Template(!o.active)); }
                     if born { if ui.button(texts::ao_vivo::VER_MOLDE).clicked() { pick = o.id.split('#').next().map(Into::into); } }
@@ -459,6 +464,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
         Some(Do::Restart(id)) => ed.acts.push(Act::Restart(id)),
         Some(Do::NewTemplate(id)) => super::prefab::create(ed, &id),
         Some(Do::Unlink(id)) => super::prefab::unlink(ed, &id),
+        Some(Do::OpenMold(n)) => ed.open_mold(&n),
         Some(Do::Keep) => if let Some((id, [p, r, s])) = ed.live.pose.clone() {
             ed.edit(|x| if let Some(o) = x.objects.iter_mut().find(|o| o.id == id) { (o.position, o.rotation, o.scale) = (p, r, s); });
             ed.commit(true);

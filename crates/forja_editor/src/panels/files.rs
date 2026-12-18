@@ -130,7 +130,9 @@ fn row(ui: &mut egui::Ui, id: &str, depth: usize, caret: Option<bool>, glyph: &s
     if let Some(open) = caret {
         p.text(egui::pos2(x + 5.0, y), egui::Align2::CENTER_CENTER, if open { ph::CARET_DOWN } else { ph::CARET_RIGHT }, FontId::new(10.0, icons_family()), if selected { color::ON_SELECTED } else { color::TEXT_MUTED });
     }
-    p.text(egui::pos2(x + 20.0, y), egui::Align2::CENTER_CENTER, glyph, FontId::new(size::ICON, icons_family()), if selected { color::ON_SELECTED } else { color::ICON });
+    // Molde: o icone do molde em ACCENT_TEXT, como as copias na Hierarquia (§1.7).
+    let tint = if name.ends_with(forja_core::prefab::EXT) { color::ACCENT_TEXT } else { color::ICON };
+    p.text(egui::pos2(x + 20.0, y), egui::Align2::CENTER_CENTER, glyph, FontId::new(size::ICON, icons_family()), if selected { color::ON_SELECTED } else { tint });
     let mut job = egui::text::LayoutJob::simple_singleline(name.into(), FontId::proportional(text::BODY), ink);
     job.wrap = egui::text::TextWrapping::truncate_at_width((rect.right() - x - 34.0).max(20.0));
     let g = ui.ctx().fonts_mut(|f| f.layout_job(job));
@@ -166,7 +168,7 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
         }
         return;
     }
-    let glyph = if n.name.ends_with(".rhai") { ph::FILE_CODE } else if n.name.ends_with(".shadergraph.json") { ph::GRAPH } else if n.name.ends_with(".scene.json") { ph::FILM_SLATE } else if n.path.starts_with("sounds/") { ph::SPEAKER_HIGH } else if n.path.starts_with("images/") { ph::IMAGE } else if n.path.starts_with("models/") { ph::CUBE } else { ph::FILE };
+    let glyph = if n.name.ends_with(".rhai") { ph::FILE_CODE } else if n.name.ends_with(".shadergraph.json") { ph::GRAPH } else if n.name.ends_with(".scene.json") { ph::FILM_SLATE } else if n.name.ends_with(forja_core::prefab::EXT) { ph::CUBE } else if n.path.starts_with("sounds/") { ph::SPEAKER_HIGH } else if n.path.starts_with("images/") { ph::IMAGE } else if n.path.starts_with("models/") { ph::CUBE } else { ph::FILE };
     let scene = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json"));
     let selected = match ed.tab {
         Tab::Code => ed.code.get(ed.code_at).is_some_and(|c| c.path == n.path),
@@ -198,7 +200,9 @@ fn open(ctx: &egui::Context, ed: &mut Ed, n: &Node) {
         if let Err(e) = super::shader_graph::open(ctx, &root, &n.path) { ed.say(Level::Error, crate::ds::texts::grafo::NAO_ABRIU.get().replace("{arquivo}", &n.path).replace("{erro}", &e)); }
         return;
     }
-    // Scripts e dados do jogo (data/*.json) abrem na aba de codigo.
+    // Molde (U1): abre o modo molde na aba Cena.
+    if let Some(m) = n.path.strip_prefix("prefabs/").and_then(|p| p.strip_suffix(forja_core::prefab::EXT)) { ed.open_mold(m); return; }
+        // Scripts e dados do jogo (data/*.json) abrem na aba de codigo.
     if n.name.ends_with(".rhai") || (n.path.starts_with("data/") && n.name.ends_with(".json")) { open_code(ed, &n.path); }
     else if super::image_view::is_image(&n.path) { super::image_view::open(ed, &n.path); }
     else if let Some(s) = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json")) { ed.acts.push(Act::Scene(s.into())); ed.tab = Tab::Scene; }

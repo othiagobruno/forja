@@ -73,7 +73,7 @@ pub fn quiet(ui: &mut Ui) {
 fn name_strong(ui: &mut Ui, t: &str) -> egui::Response {
     ui.allocate_ui_with_layout(egui::vec2(size::LABEL_W, size::CONTROL_SM), egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.set_min_width(size::LABEL_W);
-        ui.add(egui::Label::new(RichText::new(t).size(text::SMALL).strong().color(color::TEXT_PRIMARY)).truncate().sense(egui::Sense::click()))
+        ui.add(egui::Label::new(RichText::new(t).font(crate::ds::fonts::semibold(text::SMALL)).color(color::TEXT_PRIMARY)).truncate().sense(egui::Sense::click()))
     }).inner
 }
 /// Copia de molde do objeto que o inspetor mostra neste quadro (None fora de copia).
@@ -160,7 +160,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
                 ui.separator();
                 if ui.button("Remover componente").clicked() { gone = Some(name.clone()); }
             });
-            if only_here { crate::ds::widgets::chip(ui, crate::ds::texts::molde::SO_NESTA_COPIA.get(), crate::ds::widgets::Tone::Accent); }
+            if only_here { super::prefab::only_here_chip(ui); }
         });
         if let Some(x) = ask { *v = x; changed = true; }
         unfold(ui, name, |ui| {

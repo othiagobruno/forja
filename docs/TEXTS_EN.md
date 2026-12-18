@@ -195,6 +195,11 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `molde.so_nesta_copia` | only in this copy |  |
 | `molde.componente_tirado` | {componente}: removed in this copy |  |
 | `molde.sumiu_barra` | The template file {nome} is gone. This copy stays as it is. |  |
+| `hier.secao_molde` | Template |  |
+| `molde.abrir` | Open |  |
+| `molde.editando` | Editing template {nome} |  |
+| `molde.editando_dica` |  · changes go to every copy |  |
+| `molde.voltar` | Back to scene |  |
 | `paleta.placeholder` | Search command, object, file or scene | |
 | `paleta.dica` | > commands   @ objects   # files | |
 | `paleta.vazio` | Nothing found for "{busca}" | |

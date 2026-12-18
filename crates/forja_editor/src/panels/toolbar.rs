@@ -44,9 +44,21 @@ pub fn toolbar(ui: &mut egui::Ui, ed: &mut Ed) {
             }).response.on_hover_text(tx::TRILHA_PROJETO_DICA);
             if ed.doc.is_none() { return; }
             ui.label(RichText::new("/").color(c::TEXT_DISABLED));
-            ui.menu_button(RichText::new(scene.as_str()).color(c::TEXT_SECONDARY), |ui| {
-                for s in scenes { if ui.selectable_label(s == scene, &s).clicked() && s != scene { ed.acts.push(Act::Scene(s)); } }
-            }).response.on_hover_text(tx::TRILHA_CENA_DICA);
+            let molds: Vec<String> = ed.doc.as_ref().map(|d| d.mold_path().into_iter().map(String::from).collect()).unwrap_or_default();
+            if molds.is_empty() {
+                ui.menu_button(RichText::new(scene.as_str()).color(c::TEXT_SECONDARY), |ui| {
+                    for s in scenes { if ui.selectable_label(s == scene, &s).clicked() && s != scene { ed.acts.push(Act::Scene(s)); } }
+                }).response.on_hover_text(tx::TRILHA_CENA_DICA);
+            } else {
+                // Modo molde (§1.6): a trilha ganha um nivel por molde aberto; clicar na cena ou num molde de fora volta ate ele.
+                if ui.button(RichText::new(scene.as_str()).color(c::TEXT_SECONDARY)).clicked() { ed.close_mold(true); }
+                let n = molds.len();
+                for (k, m) in molds.iter().enumerate() {
+                    ui.label(RichText::new("/").color(c::TEXT_DISABLED));
+                    let t = RichText::new(format!("{} {m}", crate::ds::icons::CUBE)).color(if k + 1 == n { c::TEXT_PRIMARY } else { c::TEXT_SECONDARY });
+                    if ui.button(t).clicked() && k + 1 < n { for _ in k + 1..n { ed.close_mold(false); } }
+                }
+            }
         });
         if ed.doc.is_none() { return; }
         ui.add_space(space::S8);

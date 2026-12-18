@@ -125,7 +125,7 @@ pub fn info(ctx: &egui::Context, d: &Doc, o: &GameObject) -> Option<Info> {
 
 /// Pedido feito na tela do inspetor, resolvido depois de desenhar (precisa do Ed inteiro).
 #[derive(Clone, Debug, PartialEq)]
-pub enum Ask { Apply(Option<String>, Option<String>), Revert(Option<String>), Unlink, Reveal }
+pub enum Ask { Apply(Option<String>, Option<String>), Revert(Option<String>), Unlink, Reveal, Open }
 fn ask_id() -> egui::Id { egui::Id::new("molde-pedido") }
 pub fn ask(ctx: &egui::Context, a: Ask) { ctx.data_mut(|m| m.insert_temp(ask_id(), Some(a))); }
 pub fn take_ask(ctx: &egui::Context) -> Option<Ask> { ctx.data_mut(|m| m.remove_temp::<Option<Ask>>(ask_id())).flatten() }
@@ -136,7 +136,38 @@ pub fn run(ed: &mut Ed, id: &str, a: Ask, i: &Info) {
         Ask::Revert(f) => revert(ed, id, f.as_deref()),
         Ask::Unlink => unlink(ed, &i.root),
         Ask::Reveal => ed.say(Level::Info, rel(&i.name)),
+        Ask::Open => ed.open_mold(&i.name),
     }
+}
+
+/// Modo molde na aba Cena (§1.6): linha ACCENT de 2 px no topo e a barra "Editando o molde X" com Voltar e Esc.
+/// Desenha so com um molde aberto.
+pub fn mode_bar(ui: &mut Ui, ed: &mut Ed) {
+    let Some(name) = ed.doc.as_ref().and_then(|d| d.mold()).map(String::from) else { return };
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 32.0), egui::Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(rect, 0.0, color::BG_PANEL);
+    p.rect_filled(egui::Rect::from_min_size(rect.min, egui::vec2(rect.width(), 2.0)), 0.0, color::ACCENT);
+    p.hline(rect.x_range(), rect.bottom() - 0.5, egui::Stroke::new(1.0, color::BORDER_SUBTLE));
+    let mut back = false;
+    ui.scope_builder(egui::UiBuilder::new().max_rect(rect.shrink2(egui::vec2(space::S8, 0.0))).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+        ui.spacing_mut().item_spacing.x = space::S6;
+        ui.label(RichText::new(ph::CUBE).family(icons_family()).size(size::ICON).color(color::ACCENT_TEXT));
+        let mut job = egui::text::LayoutJob::default();
+        let fmt = |f: egui::FontId, c| egui::TextFormat::simple(f, c);
+        let t = preencher(tx::EDITANDO, &[("nome", &name)]);
+        job.append(&t, 0.0, fmt(crate::ds::fonts::semibold(text::BODY), color::TEXT_PRIMARY));
+        job.append(&format!(" {}", tx::EDITANDO_DICA.get()), 0.0, fmt(egui::FontId::proportional(text::SMALL), color::TEXT_MUTED));
+        job.wrap = egui::text::TextWrapping::truncate_at_width((ui.available_width() - 200.0).max(60.0));
+        ui.label(job);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            crate::ds::widgets::kbd(ui, "Esc");
+            back |= ui.add(Button::new(tx::VOLTAR.get()).icon(ph::ARROW_U_UP_LEFT).variant(Variant::Ghost).size(Size::Sm)).clicked();
+        });
+    });
+    // Esc volta, se nenhum campo de texto estiver com o cursor.
+    back |= ui.memory(|m| m.focused().is_none()) && ui.input(|i| i.key_pressed(egui::Key::Escape));
+    if back { ed.close_mold(false); }
 }
 
 /// Barra do molde no topo do inspetor (§1.5): nome do molde, mudancas, Reverter tudo e Aplicar no molde.
@@ -146,11 +177,7 @@ pub fn bar(ui: &mut Ui, i: &Info) {
         ui.horizontal(|ui| {
             let (glyph, ink) = if i.broken { (ph::LINK_BREAK, color::WARNING) } else { (ph::CUBE, color::ACCENT_TEXT) };
             ui.label(RichText::new(glyph).family(icons_family()).size(size::ICON).color(ink));
-            if i.broken {
-                ui.add(egui::Label::new(RichText::new(preencher(tx::SUMIU_BARRA, &[("nome", &i.name)])).size(text::SMALL).color(color::TEXT_SECONDARY)).wrap());
-                if ui.add(Button::new(tx::DESLIGAR.get()).variant(Variant::Ghost).size(Size::Sm)).clicked() { ask(ui.ctx(), Ask::Unlink); }
-                return;
-            }
+            if i.broken { ui.add(egui::Label::new(RichText::new(preencher(tx::SUMIU_BARRA, &[("nome", &i.name)])).size(text::SMALL).color(color::TEXT_SECONDARY)).wrap()); return; }
             ui.label(RichText::new(tx::TITULO.get()).size(text::SMALL).color(color::TEXT_SECONDARY));
             ui.label(RichText::new(&i.name).size(text::BODY).color(color::TEXT_PRIMARY));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -160,8 +187,16 @@ pub fn bar(ui: &mut Ui, i: &Info) {
                     if ui.button(tx::DESLIGAR.get()).clicked() { ask(ui.ctx(), Ask::Unlink); }
                     if ui.add_enabled(!i.changed.is_empty(), egui::Button::new(tx::REVERTER_TUDO.get())).clicked() { ask(ui.ctx(), Ask::Revert(None)); }
                 });
+                if ui.add(Button::new(tx::ABRIR.get()).variant(Variant::Ghost).size(Size::Sm)).clicked() { ask(ui.ctx(), Ask::Open); }
             });
         });
+        // Arquivo sumido: Desligar numa linha propria, a direita (o texto quebra e nao empurra o botao para fora).
+        if i.broken {
+            ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), size::CONTROL_SM), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.add(Button::new(tx::DESLIGAR.get()).variant(Variant::Ghost).size(Size::Sm)).clicked() { ask(ui.ctx(), Ask::Unlink); }
+            });
+            return;
+        }
         if let Some(e) = &i.error { ui.add(egui::Label::new(RichText::new(crate::engine::cli(e)).size(text::SMALL).color(color::WARNING)).wrap()); }
         if i.changed.is_empty() { return; }
         // Inspetor estreito: a contagem numa linha e os botoes na de baixo, a direita (nada se sobrepoe).
@@ -187,8 +222,10 @@ fn apply_button(ui: &mut Ui, i: &Info, field: Option<&str>) {
 
 /// Marca do campo mudado (§1.5): barra ACCENT de 2 px na esquerda da linha, dica "era" e o menu de clique direito.
 pub fn field(ui: &Ui, label: &egui::Response, i: &Info, ptr: &str) {
-    let r = label.rect;
-    ui.painter().rect_filled(egui::Rect::from_min_size(egui::pos2(ui.max_rect().left() - space::S4, r.top()), egui::vec2(2.0, r.height())), 0.0, color::ACCENT);
+    // A barra vai de cima a baixo da linha do inspetor (FIELD_ROW), nao so da altura do texto.
+    let y = label.rect.center().y;
+    let bar = egui::Rect::from_center_size(egui::pos2(ui.max_rect().left() - space::S4 + 1.0, y), egui::vec2(2.0, size::FIELD_ROW));
+    ui.ctx().layer_painter(ui.layer_id()).rect_filled(bar, 0.0, color::ACCENT);
     let was = i.was(ptr);
     let label = label.clone().on_hover_text(preencher(tx::CAMPO_DIFERENTE, &[("valor", &was)]));
     label.context_menu(|ui| {
@@ -197,6 +234,14 @@ pub fn field(ui: &Ui, label: &egui::Response, i: &Info, ptr: &str) {
     });
 }
 
+/// Selo "so nesta copia" no cabecalho do componente (§1.5): discreto, texto 11 em ACCENT_TEXT sobre BG_CONTROL.
+pub fn only_here_chip(ui: &mut Ui) {
+    // Desenhado na mao: num cabecalho alto, um Frame cresceria na altura toda.
+    let g = ui.painter().layout_no_wrap(tx::SO_NESTA_COPIA.get().into(), egui::FontId::proportional(11.0), color::ACCENT_TEXT);
+    let (rect, _) = ui.allocate_exact_size(g.size() + egui::vec2(2.0 * space::S6, 2.0 * space::S2), egui::Sense::hover());
+    ui.painter().rect_filled(rect, radius::XS, color::BG_CONTROL);
+    ui.painter().galley(rect.center() - g.size() / 2.0, g, color::ACCENT_TEXT);
+}
 /// Componentes que o molde tem e esta copia tirou: uma linha com Reverter para cada (§1.5).
 pub fn removed(ui: &mut Ui, i: &Info, comps: &serde_json::Map<String, Value>) {
     let Some(src) = i.source.as_ref().and_then(|s| s["components"].as_object()) else { return };
@@ -307,6 +352,52 @@ mod tests {
         let insp = |ed: &mut Ed| foto(300.0, 1700.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| crate::panels::inspector::inspect(ui, ed)); });
         let _ = insp(&mut ed);
         gravar(&insp(&mut ed), &dir.join("molde-inspetor.png"));
+        // Arquivo sumido: a barra com Desligar.
+        ed.selected = Some("barril".into());
+        let small = |ed: &mut Ed| foto(300.0, 420.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| crate::panels::inspector::inspect(ui, ed)); });
+        let _ = small(&mut ed);
+        gravar(&small(&mut ed), &dir.join("molde-inspetor-sumiu.png"));
+        // Componente tirado nesta copia: a linha com Reverter no fim.
+        ed.edit(|s| s.objects.iter_mut().find(|o| o.id == "bau/tampa").unwrap().components.mesh = None);
+        ed.commit(true);
+        ed.selected = Some("bau/tampa".into());
+        let _ = small(&mut ed);
+        gravar(&foto(300.0, 900.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| crate::panels::inspector::inspect(ui, &mut ed)); }), &dir.join("molde-inspetor-tirado.png"));
+        // Modo molde: a barra da aba Cena e a arvore so com o molde.
+        ed.open_mold("bau");
+        gravar(&foto(760.0, 40.0, 4, |ui| mode_bar(ui, &mut ed)), &dir.join("molde-modo-barra.png"));
+        let _ = tree(&mut ed);
+        gravar(&tree(&mut ed), &dir.join("molde-modo-hierarquia.png"));
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// Modo molde: abre so o molde, cada mudanca grava o arquivo, o desfazer e do nivel, e ao voltar a copia
+    /// da cena segue o molde e a selecao volta.
+    #[test]
+    fn editar_o_molde() {
+        let (tmp, mut ed) = project();
+        create(&mut ed, "bau");
+        ed.selected = Some("bau".into());
+        let steps = ed.steps();
+        ed.open_mold("bau");
+        let d = ed.doc.as_ref().unwrap();
+        assert_eq!(d.mold(), Some("bau"));
+        assert_eq!(d.scene.objects.iter().map(|o| o.id.as_str()).collect::<Vec<_>>(), ["bau", "tampa"], "so o molde, com os ids dele");
+        assert!(ed.selected.is_none() && ed.steps() == 0);
+        ed.edit(|s| s.objects[1].components.mesh.as_mut().unwrap().color = "#0000ff".into());
+        ed.commit(true);
+        let file = std::fs::read_to_string(tmp.join("prefabs/bau.prefab.json")).unwrap();
+        assert!(file.contains("#0000ff"), "{file}");
+        let scene = std::fs::read_to_string(tmp.join("scenes/main.scene.json")).unwrap();
+        assert!(!scene.contains("#0000ff"), "a cena nao muda");
+        ed.close_mold(false);
+        let d = ed.doc.as_ref().unwrap();
+        assert!(d.mold().is_none());
+        assert_eq!(obj(&ed, "bau/tampa").components.mesh.as_ref().unwrap().color, "#0000ff", "a copia segue o molde");
+        assert_eq!((ed.selected.as_deref(), ed.steps()), (Some("bau"), steps));
+        // Molde que nao existe: avisa e fica na cena.
+        ed.open_mold("nada");
+        assert!(ed.doc.as_ref().unwrap().mold().is_none() && ed.selected.as_deref() == Some("bau"));
         let _ = std::fs::remove_dir_all(&tmp);
     }
 

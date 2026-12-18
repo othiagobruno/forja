@@ -243,6 +243,11 @@ Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device 
 | `molde.so_nesta_copia` | só nesta cópia | chip on a component added only in this copy |
 | `molde.componente_tirado` | {componente}: removido nesta cópia | row at the end of the Inspector, with Revert |
 | `molde.sumiu_barra` | O arquivo do molde {nome} sumiu. Esta cópia continua como está. |  |
+| `hier.secao_molde` | Molde | Hierarchy header in template mode |
+| `molde.abrir` | Abrir | template bar: opens template mode |
+| `molde.editando` | Editando o molde {nome} | template mode bar on the Scene tab |
+| `molde.editando_dica` |  · as mudanças vão para todas as cópias | after the name, muted |
+| `molde.voltar` | Voltar para a cena | also Esc |
 
 ## 8. Inspector
 
