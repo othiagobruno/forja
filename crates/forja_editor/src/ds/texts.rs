@@ -4499,6 +4499,14 @@ pub mod publicar {
     pub const CAPTURA_JOGANDO: Txt = Txt(["Capturar jogando…", "Capture by playing…"]);
     /// `publicar.captura.nova`
     pub const CAPTURA_NOVA: Txt = Txt(["Nova", "New"]);
+    /// `publicar.captura.cru_nota`
+    pub const CAPTURA_CRU_NOTA: Txt = Txt(["O Forja salva as telas cruas do jogo. A sua IA monta as imagens da loja a partir delas.", "Forja saves the raw game screens. Your AI makes the store images from them."]);
+    /// `publicar.captura.cru_salvas`
+    pub const CAPTURA_CRU_SALVAS: Txt = Txt(["{n} capturas cruas salvas. Peça à sua IA para montar as imagens da loja a partir delas.", "{n} raw screenshots saved. Ask your AI to make the store images from them."]);
+    /// `publicar.captura.cru_linha`
+    pub const CAPTURA_CRU_LINHA: Txt = Txt(["{n} capturas cruas para a sua IA", "{n} raw screenshots for your AI"]);
+    /// `publicar.mostrar_pasta`
+    pub const MOSTRAR_PASTA: Txt = Txt(["Mostrar pasta", "Show folder"]);
     /// `publicar.trilha.producao_alcance`
     pub const TRILHA_PRODUCAO_ALCANCE: Txt = Txt(["Liberar para", "Release to"]);
     /// `publicar.trilha.alcance_dica`
@@ -7124,6 +7132,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("publicar.captura.tamanho_errado", publicar::CAPTURA_TAMANHO_ERRADO),
     ("publicar.captura.jogando", publicar::CAPTURA_JOGANDO),
     ("publicar.captura.nova", publicar::CAPTURA_NOVA),
+    ("publicar.captura.cru_nota", publicar::CAPTURA_CRU_NOTA),
+    ("publicar.captura.cru_salvas", publicar::CAPTURA_CRU_SALVAS),
+    ("publicar.captura.cru_linha", publicar::CAPTURA_CRU_LINHA),
+    ("publicar.mostrar_pasta", publicar::MOSTRAR_PASTA),
     ("publicar.trilha.producao_alcance", publicar::TRILHA_PRODUCAO_ALCANCE),
     ("publicar.trilha.alcance_dica", publicar::TRILHA_ALCANCE_DICA),
     ("publicar.build.ja_usado", publicar::BUILD_JA_USADO),
