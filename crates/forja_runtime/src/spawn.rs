@@ -48,6 +48,10 @@ pub fn mesh(world: &mut World, shape: Shape, s: V3) -> Handle<bevy::prelude::Mes
 /// Esquece os materiais com textura do cache: quem ainda usa fica com o seu, e a textura que ninguem mais usa sai
 /// da memoria (regiao que saiu da cena).
 pub fn forget_textures(world: &mut World) { world.resource_mut::<Cache>().materials.retain(|k, _| k.contains("|None|")); }
+/// Esquece os materiais cuja textura e um destes arquivos (pacote solto). Quem ja usa continua com o seu.
+pub fn forget_files(world: &mut World, gone: impl Fn(&str) -> bool) {
+    world.resource_mut::<Cache>().materials.retain(|k, _| !k.split('|').nth(4).and_then(|t| t.strip_prefix("Some(\"")).and_then(|t| t.strip_suffix("\")")).is_some_and(&gone));
+}
 
 pub fn material(world: &mut World, c: &str, metallic: f32, roughness: f32, emissive: f32, texture: Option<&str>, unlit: bool) -> Handle<StandardMaterial> {
     material_uv(world, c, metallic, roughness, emissive, texture, unlit, Vec2::ONE)

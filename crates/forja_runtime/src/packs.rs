@@ -156,6 +156,9 @@ impl Packs {
         Ok(Todo::Line(format!("Pack {}: downloading 0% ({}, simulated in {secs} s)", p.name, mb(p.total))))
     }
 
+    /// Pastas do pacote (vazio para nome que nao existe).
+    pub fn folders(&self, name: &str) -> Vec<String> { self.list.iter().find(|p| p.name == name).map(|p| p.folders.clone()).unwrap_or_default() }
+
     /// Solta o pacote: os arquivos saem do aparelho (e a descida para, se estava a caminho). O de instalacao fica.
     pub fn unload(&mut self, name: &str) -> Result<Todo, String> {
         let phone = self.phone;
@@ -242,6 +245,22 @@ fn size(p: &Path) -> u64 {
     rd.flatten().map(|e| match e.file_type() { Ok(t) if t.is_dir() => size(&e.path()), Ok(_) => e.metadata().map_or(0, |m| m.len()), Err(_) => 0 }).sum()
 }
 fn mb(b: u64) -> String { format!("{:.1} MB", b as f64 / 1_048_576.0) }
+
+/// O arquivo (models/cidade/casa.glb) mora numa destas pastas de pacote.
+pub fn inside(path: &str, folders: &[String]) -> bool {
+    folders.iter().any(|f| path.strip_prefix(f.as_str()).is_some_and(|r| r.starts_with('/')))
+}
+
+/// Depois de soltar um pacote: o que veio dele e ninguem usa sai da memoria. A cena para de segurar os arquivos do
+/// pacote, os caches de material, som, animacao e colisao esquecem os dele (a mesma regra da peca 20: os caches
+/// seguem os objetos vivos). Objeto ainda na cena segura o seu arquivo ate sair.
+pub fn forget(world: &mut bevy::prelude::World, folders: &[String]) {
+    if folders.is_empty() { return; }
+    world.resource_mut::<crate::Current>().files.retain(|(p, _)| !inside(p, folders));
+    crate::spawn::forget_files(world, |p| inside(p, folders));
+    if let Some(mut s) = world.get_resource_mut::<crate::sound::Sounds>() { s.forget(|p| inside(p, folders)); }
+    crate::region::release(world);
+}
 
 #[cfg(test)]
 mod tests {

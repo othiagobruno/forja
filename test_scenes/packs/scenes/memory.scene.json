@@ -1,0 +1,7 @@
+{
+  "settings": {"sky_color": "#1d2330"},
+  "objects": [
+    {"id": "camera", "position": [0.0, 0.0, 6.0], "components": {"camera": {"fov": 60.0}}},
+    {"id": "memoria", "components": {"script": {"path": "scripts/memory.rhai"}}}
+  ]
+}

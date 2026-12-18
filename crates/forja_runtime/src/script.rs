@@ -1221,7 +1221,13 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     // Pacotes extras de arquivos (packs.rs): no celular quem baixa e o aparelho; no computador, tudo esta no projeto.
     f!("pack_state", |s, name: &str| -> Map { Ok(pack_map(&s.packs.info(name)?)) });
     f!("pack_load", |s, name: &str| -> () { let root = s.device.root.clone(); let t = s.packs.load(name, root.as_deref())?; pack_todo(s, name, t) });
-    f!("pack_unload", |s, name: &str| -> () { let t = s.packs.unload(name)?; pack_todo(s, name, t) });
+    f!("pack_unload", |s, name: &str| -> () {
+        let folders = s.packs.folders(name);
+        let t = s.packs.unload(name)?;
+        // O que veio do pacote e ninguem usa sai da memoria (packs::forget).
+        if !matches!(t, crate::packs::Todo::Nothing) { s.cmds.push(Cmd::Ui(Box::new(move |w| crate::packs::forget(w, &folders)))); }
+        pack_todo(s, name, t)
+    });
     f!("bot_pack", |s, name: &str, secs: Dynamic| -> () { Ok(s.packs.bot(name, num(&secs)? as f64, None)?) });
     f!("bot_pack", |s, name: &str, secs: Dynamic, error: &str| -> () { Ok(s.packs.bot(name, num(&secs)? as f64, Some(error.into()))?) });
     f!("bot_native", |s, name: &str, answer: Dynamic| -> () { let v: serde_json::Value = rhai::serde::from_dynamic(&answer)?; s.device.answers.insert(name.into(), v); Ok(()) });

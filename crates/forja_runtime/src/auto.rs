@@ -194,7 +194,12 @@ fn step(world: &mut World) {
     }
     a.ready.get_or_insert_with(Instant::now);
     if a.plan.show_nav { world.resource_mut::<nav::ShowArea>().on = true; }
-    if a.plan.profile && !world.resource::<crate::profiler::Profiler>().on { world.resource_mut::<crate::profiler::Profiler>().on = true; }
+    if a.plan.profile && !world.resource::<crate::profiler::Profiler>().on {
+        let mut p = world.resource_mut::<crate::profiler::Profiler>();
+        p.on = true;
+        // Memoria a cada meio segundo de jogo: a mesma amostra em qualquer maquina.
+        p.sample_every = Some(30);
+    }
     if a.tick < a.plan.frames {
         // O primeiro quadro apos o aquecimento ainda tem o tempo parado.
         // Na pausa do mundo (set_time_scale(0)) o tempo do jogo para, mas os quadros do roteiro continuam.

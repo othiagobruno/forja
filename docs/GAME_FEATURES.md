@@ -457,8 +457,10 @@ item 34) and `run` photos approved by me.
 - [ ] `pack_load(nome)` requests the pack; `pack_state(nome)` returns the state (waiting, downloading, waiting for
       Wi-Fi, ready, failed) and the progress from 0 to 1; an event tells the script when the pack is ready or fails. The
       final names live in the single `script_api` table (Caio).
-- [ ] `pack_unload(nome)` frees the files of an `on_demand` pack from memory; the `run` report shows memory before and
-      after.
+- [x] `pack_unload(nome)` frees the files of an `on_demand` pack from memory; the `run` report shows memory before and
+      after. Done (André): `packs::forget` drops what came from the pack and no object uses; one still in the scene
+      leaves with the object. `test_scenes/packs/proof_memory.json`, images in memory: 5.95 MB before, 13.95 MB loaded,
+      9.95 MB released with one photo still on screen, 5.95 MB when it leaves (before the fix it stayed at 13.95 MB).
 - [ ] Requesting a pack that is already ready fires the event right away, without downloading again. Requesting it again
       while it downloads does not start another download.
 - [ ] No internet or no space: state "failed" with the reason in plain words; the game does not stop.

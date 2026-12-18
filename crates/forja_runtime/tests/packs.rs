@@ -63,3 +63,33 @@ fn wrong_names_explain() {
     let e = run(plan, "instalacao")["errors"].to_string();
     assert!(e.contains("install_time"), "{e}");
 }
+
+/// Soltar o pacote baixa a memoria: o pacote grande traz duas fotos de 1024 x 1024 (4 MB cada na memoria). Com a
+/// foto A fora e o pacote solto, a imagem dela sai; a foto B ainda esta na cena e segura a sua ate sair tambem.
+/// As amostras de memoria do `run` sao por quadro (a cada 30), entao o teste nao depende do relogio da maquina.
+#[test]
+fn unload_frees_the_pack_files_from_memory() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/packs");
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("proof_memory.json")).unwrap()).unwrap();
+    let out = std::env::temp_dir().join(format!("forja-prova-pacotes-memoria-{}", std::process::id()));
+    forja_runtime::auto::run(&root, plan, &out);
+    let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    let p: Value = serde_json::from_str(&std::fs::read_to_string(out.join("profile.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&out);
+    assert!(failed(&r).is_empty() && r["errors"].as_array().is_none_or(|e| e.is_empty()), "{r:#}");
+    let images: Vec<f64> = p["memory"].as_array().unwrap().iter().map(|m| m["images_mb"].as_f64().unwrap()).collect();
+    let total: Vec<f64> = p["memory"].as_array().unwrap().iter().map(|m| m["total_mb"].as_f64().unwrap()).collect();
+    let has = |m: &Value, name: &str| m["biggest"].to_string().contains(name);
+    let samples = p["memory"].as_array().unwrap();
+    eprintln!("imagens (MB) a cada 30 quadros: {images:.2?}\nprocesso (MB): {total:.0?}");
+    // Antes: nada do pacote. Carregado: as duas fotos. Solto: so a B. No fim: nenhuma.
+    let before = samples.iter().position(|m| !has(m, "photo_")).expect("amostra antes do pacote");
+    let loaded = samples.iter().position(|m| has(m, "photo_a") && has(m, "photo_b")).expect("amostra com as duas fotos");
+    let released = samples.iter().position(|m| !has(m, "photo_a") && has(m, "photo_b")).expect("amostra com o pacote solto e a foto B na cena");
+    assert!(before < loaded && loaded < released, "{images:?}");
+    let (a, b, c, end) = (images[before], images[loaded], images[released], *images.last().unwrap());
+    const MB4: f64 = 4.0;
+    assert!((b - a - 2.0 * MB4).abs() < 0.5, "carregar devia somar 8 MB: {a} -> {b}");
+    assert!((b - c - MB4).abs() < 0.5, "soltar devia tirar os 4 MB da foto A: {b} -> {c}");
+    assert!((end - a).abs() < 0.5 && !has(samples.last().unwrap(), "photo_"), "sem as fotos a memoria volta ao comeco: {a} -> {end}");
+}
