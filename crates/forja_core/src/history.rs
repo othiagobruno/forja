@@ -205,8 +205,8 @@ pub fn record(root: &Path, by: &str, undoes: Option<u64>, change: Change) -> Res
         ops::write(&file, &text)?;
     } else {
         if let Some(d) = file.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&file).map_err(|e| format!("nao consegui abrir {}: {e}", file.display()))?;
-        f.write_all(format!("{line}\n").as_bytes()).map_err(|e| format!("nao consegui gravar {}: {e}", file.display()))?;
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&file).map_err(|e| format!("could not open {}: {e}", file.display()))?;
+        f.write_all(format!("{line}\n").as_bytes()).map_err(|e| format!("could not save {}: {e}", file.display()))?;
     }
     Ok(seq)
 }
@@ -216,13 +216,13 @@ pub fn list(root: &Path) -> Vec<Entry> { lines(root).filter_map(|l| serde_json::
 
 /// Volta uma mudanca, se o arquivo ainda esta como ela deixou. A volta entra no historico.
 pub fn undo(root: &Path, seq: u64, by: &str) -> Res<Entry> {
-    let e = get(root, seq).ok_or_else(|| format!("a mudanca {seq} nao esta no historico"))?;
-    let later = "mudou depois desta mudanca; desfaca primeiro as mais novas";
+    let e = get(root, seq).ok_or_else(|| format!("change {seq} is not in the history"))?;
+    let later = "changed after this change; undo the newer ones first";
     let change = match e.change {
         Change::Scene { scene, before, after, created, changed, removed } => {
             let path = ops::scene_path(root, &scene)?;
             let now = if path.exists() { Some(Box::new(ops::load_scene(root, &scene)?)) } else { None };
-            if now.as_ref().map(|s| json!(s)) != after.as_ref().map(|s| json!(s)) { return Err(format!("a cena '{scene}' {later}")); }
+            if now.as_ref().map(|s| json!(s)) != after.as_ref().map(|s| json!(s)) { return Err(format!("the scene '{scene}' {later}")); }
             match &before {
                 Some(b) => ops::save_scene(root, &scene, b)?,
                 None => std::fs::remove_file(&path).map_err(|e| e.to_string())?,
@@ -232,16 +232,16 @@ pub fn undo(root: &Path, seq: u64, by: &str) -> Res<Entry> {
         }
         Change::SceneEdit { scene, redo, undo, after_hash, created, changed, removed } => {
             let path = ops::scene_path(root, &scene)?;
-            if !path.exists() { return Err(format!("a cena '{scene}' {later}")); }
+            if !path.exists() { return Err(format!("the scene '{scene}' {later}")); }
             let mut s = ops::load_scene(root, &scene)?;
-            if scene_hash(&s) != after_hash { return Err(format!("a cena '{scene}' {later}")); }
+            if scene_hash(&s) != after_hash { return Err(format!("the scene '{scene}' {later}")); }
             undo.apply(&mut s)?;
             ops::save_scene(root, &scene, &s)?;
             Change::SceneEdit { scene, redo: undo, undo: redo, after_hash: scene_hash(&s), created: removed, changed, removed: created }
         }
         Change::Script { path, before, after } => {
             let p = ops::inside(root, &path)?;
-            if std::fs::read_to_string(&p).ok() != after { return Err(format!("o script '{path}' {later}")); }
+            if std::fs::read_to_string(&p).ok() != after { return Err(format!("the script '{path}' {later}")); }
             match &before {
                 Some(b) => ops::write(&p, b)?,
                 None => std::fs::remove_file(&p).map_err(|e| e.to_string())?,
@@ -250,7 +250,7 @@ pub fn undo(root: &Path, seq: u64, by: &str) -> Res<Entry> {
         }
     };
     let seq = record(root, by, Some(seq), change)?;
-    get(root, seq).ok_or_else(|| "o historico nao gravou a volta".into())
+    get(root, seq).ok_or_else(|| "the history did not save the undo".into())
 }
 
 /// Ultimo contato da IA pelo MCP, para o editor mostrar "conectada".
@@ -295,7 +295,7 @@ pub fn newer(root: &Path, seq: u64) -> Vec<u64> {
 /// Para no primeiro arquivo que mudou por fora e devolve quantas voltou junto com o erro.
 pub fn undo_to(root: &Path, seq: u64, by: &str) -> Result<usize, (usize, String)> {
     let mut todo: Vec<u64> = timeline(root).into_iter().filter(|(e, u)| !u && e.seq >= seq).map(|(e, _)| e.seq).collect();
-    if !todo.contains(&seq) { return Err((0, format!("a mudanca {seq} nao esta no historico ou ja foi desfeita"))); }
+    if !todo.contains(&seq) { return Err((0, format!("change {seq} is not in the history or was already undone"))); }
     todo.sort_unstable_by(|a, b| b.cmp(a));
     for (n, s) in todo.iter().enumerate() {
         if let Err(e) = undo(root, *s, by) { return Err((n, e)); }
@@ -358,7 +358,7 @@ mod tests {
         let first = edit(&root, "a");
         edit(&root, "b");
         let e = undo(&root, first, "editor").unwrap_err();
-        assert!(e.contains("mais novas"), "{e}");
+        assert!(e.contains("newer ones"), "{e}");
         assert!(has(&root, "a") && has(&root, "b"));
     }
     #[test]
@@ -411,7 +411,7 @@ mod tests {
         ops::save_scene(&root, "main", &s).unwrap();
         let (n, e) = undo_to(&root, a, "editor").unwrap_err();
         assert_eq!(n, 0);
-        assert!(e.contains("mais novas"), "{e}");
+        assert!(e.contains("newer ones"), "{e}");
         assert!(has(&root, "b"), "nada foi desfeito");
         let _ = b;
     }

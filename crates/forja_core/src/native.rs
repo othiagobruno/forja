@@ -7,26 +7,26 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
 
-/// Tela de abertura: aparece entre tocar no icone e o primeiro quadro do jogo.
+/// Splash screen: shows between tapping the icon and the first frame of the game.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Splash {
-    /// Cor de fundo, #rrggbb
+    /// Background color, #rrggbb
     pub color: String,
-    /// Logo no centro: PNG dentro do projeto (ideal 512x512, com transparencia). Sem isto, usa o icone
+    /// Logo in the center: a PNG inside the project (ideally 512x512, with transparency). Without it, the icon is used
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
 }
 
-/// Arquitetura de processador do Android. Cada uma a mais aumenta o app e o tempo de build.
+/// Android processor architecture. Each extra one makes the app bigger and the build slower.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Abi {
-    /// Celulares de 2017 para ca (padrao)
+    /// Phones from 2017 on (default)
     Arm64V8a,
-    /// Celulares antigos de 32 bits
+    /// Old 32-bit phones
     ArmeabiV7a,
-    /// Emuladores em PC Intel/AMD e Chromebooks
+    /// Emulators on Intel/AMD PCs and Chromebooks
     X86_64,
 }
 impl Abi {
@@ -35,28 +35,28 @@ impl Abi {
     pub fn rust_target(self) -> &'static str { match self { Abi::Arm64V8a => "aarch64-linux-android", Abi::ArmeabiV7a => "armv7-linux-androideabi", Abi::X86_64 => "x86_64-linux-android" } }
 }
 
-/// Recurso de hardware declarado (`uses-feature`). `required: false` deixa instalar em aparelho sem ele.
+/// Declared hardware feature (`uses-feature`). `required: false` lets the app install on devices without it.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Feature {
-    /// Como android.hardware.camera ou android.hardware.touchscreen.multitouch
+    /// Like android.hardware.camera or android.hardware.touchscreen.multitouch
     pub name: String,
     #[serde(default)]
     pub required: bool,
 }
 
-/// Link que abre o jogo (https://meujogo.com/convite ou meujogo://loja).
+/// Link that opens the game (https://mygame.com/invite or mygame://shop).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DeepLink {
-    /// https, http ou um esquema proprio em minusculas, como meujogo
+    /// https, http or your own lowercase scheme, like mygame
     pub scheme: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host: Option<String>,
-    /// Comeco do caminho, como /convite
+    /// Start of the path, like /invite
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path_prefix: Option<String>,
-    /// So https: o Android confere o dominio (App Links). O site precisa do assetlinks.json
+    /// https only: Android checks the domain (App Links). The site needs assetlinks.json
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub auto_verify: bool,
 }
@@ -67,45 +67,45 @@ fn arm64() -> Vec<Abi> { vec![Abi::Arm64V8a] }
 fn yes() -> bool { true }
 fn is_true(b: &bool) -> bool { *b }
 
-/// Bloco `android` do forja.json.
+/// The `android` block of forja.json.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Android {
-    /// Android mais antigo aceito (API). 26 = Android 8. Minimo do Forja: 26
+    /// Oldest Android supported (API level). 26 = Android 8. Forja minimum: 26
     #[serde(default = "sdk_min")]
     pub min_sdk: u32,
-    /// API alvo; a Play pede uma recente. De 34 a 36
+    /// Target API level; Google Play asks for a recent one. From 34 to 36
     #[serde(default = "sdk_target")]
     pub target_sdk: u32,
     #[serde(default = "arm64")]
     pub abis: Vec<Abi>,
-    /// Permissoes: nome curto (VIBRATE, CAMERA, POST_NOTIFICATIONS) ou completo (com.google.android.gms.permission.AD_ID)
+    /// Permissions: short name (VIBRATE, CAMERA, POST_NOTIFICATIONS) or full name (com.google.android.gms.permission.AD_ID)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub permissions: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub features: Vec<Feature>,
-    /// `meta-data` dentro de `application` (chaves de SDKs, como com.google.android.gms.ads.APPLICATION_ID)
+    /// `meta-data` inside `application` (SDK keys, like com.google.android.gms.ads.APPLICATION_ID)
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub meta_data: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub deep_links: Vec<DeepLink>,
-    /// Bibliotecas do Gradle, como com.google.android.play:review:2.0.2
+    /// Gradle libraries, like com.google.android.play:review:2.0.2
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dependencies: Vec<String>,
-    /// Tela nao apaga enquanto o jogo esta aberto
+    /// The screen stays on while the game is open
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub keep_screen_on: bool,
-    /// Backup automatico dos dados do jogo no Google Drive da pessoa
+    /// Automatic backup of the game data to the player's Google Drive
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub allow_backup: bool,
-    /// Pede mais memoria ao Android (jogos grandes)
+    /// Asks Android for more memory (large games)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub large_heap: bool,
-    /// Pacotes extras de arquivos no AAB da Play (pacotes de recursos da Play): pastas do jogo que saem do app base, para
-    /// passar do limite de 200 MB do app base. No APK de teste e no computador tudo continua junto
+    /// Extra file packs in the Google Play AAB (Play asset packs): game folders that leave the base app, to
+    /// go past the base app size limit. In the test APK and on the computer everything stays together
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub asset_packs: Vec<AssetPack>,
-    /// Texturas dos materiais comprimidas em ASTC no build (cerca de 9 vezes menos memoria de video). false = PNG como esta
+    /// Material textures compressed to ASTC in the build (about 9 times less video memory). false = PNG as it is
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub compress_textures: bool,
 }
@@ -117,27 +117,27 @@ impl Default for Android {
 }
 impl Android { pub fn is_default(&self) -> bool { *self == Android::default() } }
 
-/// Um pacote extra de arquivos (pacotes de recursos da Play).
+/// One extra file pack (Play asset pack).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct AssetPack {
-    /// Nome do pacote, em minusculas: cenario_2. O script pergunta por ele em pack_state(nome)
+    /// Pack name, in lowercase: level_2. Scripts ask for it with pack_state(name)
     pub name: String,
-    /// Pastas do jogo que vao no pacote, como models/cidade ou sounds/musicas
+    /// Game folders that go in the pack, like models/city or sounds/music
     pub folders: Vec<String>,
     #[serde(default)]
     pub mode: PackMode,
 }
-/// Quando a Play entrega o pacote.
+/// When Google Play delivers the pack.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum PackMode {
-    /// Junto com o app, na instalacao (o jogo nao espera nada)
+    /// With the app, at install time (the game waits for nothing)
     #[default]
     InstallTime,
-    /// Logo depois da instalacao, sozinho (o jogo pode abrir antes)
+    /// Right after install, on its own (the game can open before it arrives)
     FastFollow,
-    /// So quando o jogo pedir (pack_load)
+    /// Only when the game asks for it (pack_load)
     OnDemand,
 }
 impl PackMode { pub fn gradle(self) -> &'static str { match self { PackMode::InstallTime => "install-time", PackMode::FastFollow => "fast-follow", PackMode::OnDemand => "on-demand" } } }
@@ -178,7 +178,7 @@ pub fn pack_warnings(root: &Path, packs: &[AssetPack]) -> Vec<String> {
     for p in packs {
         let b: u64 = p.folders.iter().map(|f| folder_bytes(&root.join(f.trim_end_matches('/')))).sum();
         in_packs.extend(p.folders.iter().map(|f| f.trim_end_matches('/').to_string()));
-        if b > PLAY_PACK { v.push(format!("pacote '{}' tem {}; a Play aceita ate {} por pacote: divida as pastas em dois pacotes", p.name, mb(b), mb(PLAY_PACK))); }
+        if b > PLAY_PACK { v.push(format!("pack '{}' has {}; Google Play accepts up to {} per pack. Split its folders into two packs", p.name, mb(b), mb(PLAY_PACK))); }
         if p.mode == PackMode::InstallTime { install += b } else { later += b }
     }
     // App base: as pastas do jogo que nao foram para pacote.
@@ -186,39 +186,39 @@ pub fn pack_warnings(root: &Path, packs: &[AssetPack]) -> Vec<String> {
         let all = folder_bytes(&root.join(d));
         all - in_packs.iter().filter(|f| f.split('/').next() == Some(*d)).map(|f| folder_bytes(&root.join(f))).sum::<u64>().min(all)
     }).sum();
-    if base > PLAY_BASE { v.push(format!("o app base fica com {}; a Play aceita ate {}: mande mais pastas para pacotes", mb(base), mb(PLAY_BASE))); }
-    if base + install > PLAY_INSTALL_TOTAL { v.push(format!("app base e pacotes de instalacao somam {}; a Play aceita ate {}: passe pacotes para fast_follow ou on_demand", mb(base + install), mb(PLAY_INSTALL_TOTAL))); }
-    if later > PLAY_LATER_TOTAL { v.push(format!("pacotes fast_follow e on_demand somam {}; a Play aceita ate {}", mb(later), mb(PLAY_LATER_TOTAL))); }
+    if base > PLAY_BASE { v.push(format!("the base app has {}; Google Play accepts up to {}. Move more folders into packs", mb(base), mb(PLAY_BASE))); }
+    if base + install > PLAY_INSTALL_TOTAL { v.push(format!("the base app and install-time packs add up to {}; Google Play accepts up to {}. Switch some packs to fast_follow or on_demand", mb(base + install), mb(PLAY_INSTALL_TOTAL))); }
+    if later > PLAY_LATER_TOTAL { v.push(format!("fast_follow and on_demand packs add up to {}; Google Play accepts up to {}. Remove folders from the packs", mb(later), mb(PLAY_LATER_TOTAL))); }
     v
 }
 
 /// Problemas dos pacotes extras: nome, pastas que existem e nao se repetem.
 pub fn check_packs(root: &Path, packs: &[AssetPack]) -> Vec<Issue> {
     let mut v = Vec::new();
-    if packs.len() > PLAY_PACKS { v.push(issue("android", format!("{} pacotes extras; a Play aceita ate {PLAY_PACKS}", packs.len()), "Junte pastas em menos pacotes")); }
+    if packs.len() > PLAY_PACKS { v.push(issue("android", format!("{} extra packs; Google Play accepts up to {PLAY_PACKS}", packs.len()), "Merge folders into fewer packs")); }
     let mut names = std::collections::BTreeSet::new();
     let mut seen: Vec<String> = vec![];
     for p in packs {
         let ok = p.name.len() <= 50 && p.name.chars().next().is_some_and(|c| c.is_ascii_lowercase()) && p.name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
-        if !ok || ["app", "base"].contains(&p.name.as_str()) { v.push(issue("android", format!("pacote '{}' com nome invalido", p.name), "Use letras minusculas, numeros e _, comecando por letra, como cenario_2 (nao app nem base)")); }
-        if !names.insert(p.name.clone()) { v.push(issue("android", format!("pacote '{}' repetido", p.name), "De um nome diferente a cada pacote")); }
-        if p.folders.is_empty() { v.push(issue("android", format!("pacote '{}' sem pastas", p.name), "Liste as pastas do jogo que vao nele, como models/cidade")); }
+        if !ok || ["app", "base"].contains(&p.name.as_str()) { v.push(issue("android", format!("pack '{}' has an invalid name", p.name), "Use lowercase letters, digits and _, starting with a letter, like level_2 (not app or base)")); }
+        if !names.insert(p.name.clone()) { v.push(issue("android", format!("pack '{}' is repeated", p.name), "Give each pack a different name")); }
+        if p.folders.is_empty() { v.push(issue("android", format!("pack '{}' has no folders", p.name), "List the game folders that go in it, like models/city")); }
         for f in &p.folders {
             let f = f.trim_end_matches('/');
             let top = f.split('/').next().unwrap_or("");
             if crate::ops::inside(root, f).is_err() || !crate::files::GAME_DIRS.contains(&top) || ["scenes", "scripts"].contains(&top) {
-                v.push(issue("android", format!("pacote '{}': pasta '{f}' nao pode ir num pacote", p.name), "Use uma pasta de arquivos do jogo, como models/cidade, images/fase2 ou sounds/musicas (cenas e scripts ficam no app base)"));
+                v.push(issue("android", format!("pack '{}': folder '{f}' cannot go in a pack", p.name), "Use a game file folder, like models/city, images/level2 or sounds/music (scenes and scripts stay in the base app)"));
                 continue;
             }
-            if !root.join(f).is_dir() { v.push(issue("android", format!("pacote '{}': a pasta '{f}' nao existe", p.name), "Crie a pasta ou tire ela da lista")); }
-            if seen.iter().any(|s| s == f || f.starts_with(&format!("{s}/")) || s.starts_with(&format!("{f}/"))) { v.push(issue("android", format!("pasta '{f}' em dois pacotes"), "Cada pasta vai num pacote so")); }
+            if !root.join(f).is_dir() { v.push(issue("android", format!("pack '{}': folder '{f}' does not exist", p.name), "Create the folder or remove it from the list")); }
+            if seen.iter().any(|s| s == f || f.starts_with(&format!("{s}/")) || s.starts_with(&format!("{f}/"))) { v.push(issue("android", format!("folder '{f}' is in two packs"), "Put each folder in only one pack")); }
             seen.push(f.to_string());
         }
     }
     v
 }
 
-/// Aparelhos Apple onde o jogo roda.
+/// Apple devices the game runs on.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Device { Iphone, Ipad }
@@ -244,27 +244,27 @@ fn both() -> Vec<Device> { vec![Device::Iphone, Device::Ipad] }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Ios {
-    /// iOS mais antigo aceito, como 15.0. Minimo do Forja: 15.0
+    /// Oldest iOS supported, like 15.0. Forja minimum: 15.0
     #[serde(default = "ios_min")]
     pub min_ios: String,
     #[serde(default = "both")]
     pub devices: Vec<Device>,
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub status_bar_hidden: bool,
-    /// Motivo de cada permissao, mostrado pelo iPhone: camera, microphone, photos, photos_add, location,
+    /// Reason for each permission, shown by the iPhone: camera, microphone, photos, photos_add, location,
     /// tracking, contacts, bluetooth, motion, face_id, calendars, speech
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub usage: BTreeMap<String, String>,
-    /// Esquemas que abrem o jogo, como meujogo (meujogo://...)
+    /// Schemes that open the game, like mygame (mygame://...)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub url_schemes: Vec<String>,
-    /// audio, fetch, remote-notification, processing ou location
+    /// audio, fetch, remote-notification, processing or location
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub background_modes: Vec<String>,
-    /// O jogo usa so a criptografia do sistema (HTTPS). true evita a pergunta de exportacao na App Store
+    /// The game only uses the system encryption (HTTPS). true skips the export question in the App Store
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub encryption_exempt: bool,
-    /// Outras chaves do Info.plist (as do Forja ficam de fora)
+    /// Other Info.plist keys (the ones Forja sets are not allowed)
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub info_plist: BTreeMap<String, Value>,
 }
@@ -285,8 +285,8 @@ fn scheme_ok(s: &str) -> bool { s.starts_with(|c: char| c.is_ascii_lowercase()) 
 pub fn png_in_project(root: &Path, rel: &str) -> Option<String> {
     let inside = !Path::new(rel).is_absolute() && !rel.split(['/', '\\']).any(|s| s == "..");
     match std::fs::read(root.join(rel)).ok().filter(|_| inside) {
-        None => Some(format!("'{rel}' nao encontrado dentro do projeto")),
-        Some(b) if png_size(&b).is_none() => Some(format!("'{rel}' nao e um PNG")),
+        None => Some(format!("'{rel}' not found inside the project")),
+        Some(b) if png_size(&b).is_none() => Some(format!("'{rel}' is not a PNG")),
         _ => None,
     }
 }
@@ -302,53 +302,53 @@ pub fn ios_version(v: &str) -> Option<(u32, u32)> {
 pub fn check(root: &Path, splash: Option<&Splash>, names: &BTreeMap<String, String>, a: &Android, i: &Ios) -> Vec<Issue> {
     let mut v = Vec::new();
     if let Some(s) = splash {
-        if !hex(&s.color) { v.push(issue("splash", format!("cor '{}' invalida", s.color), "Use #rrggbb, como #101113")); }
-        if let Some(m) = s.image.as_deref().and_then(|img| png_in_project(root, img)) { v.push(issue("splash", format!("imagem da abertura: {m}"), "Coloque um PNG na pasta images e use o caminho dele, como images/logo.png")); }
+        if !hex(&s.color) { v.push(issue("splash", format!("invalid color '{}'", s.color), "Use #rrggbb, like #101113")); }
+        if let Some(m) = s.image.as_deref().and_then(|img| png_in_project(root, img)) { v.push(issue("splash", format!("splash image: {m}"), "Put a PNG in the images folder and use its path, like images/logo.png")); }
     }
     for (lang, n) in names {
-        if !crate::lang::code_ok(lang) { v.push(issue("names", format!("idioma '{lang}' invalido"), "Use o codigo do idioma, como en, es ou pt-BR")); }
-        if n.trim().is_empty() || n.chars().count() > 50 { v.push(issue("names", format!("nome em '{lang}' vazio ou com mais de 50 letras"), "Use um nome curto; a Play aceita ate 30 letras no titulo")); }
+        if !crate::lang::code_ok(lang) { v.push(issue("names", format!("invalid language '{lang}'"), "Use the language code, like en, es or pt-BR")); }
+        if n.trim().is_empty() || n.chars().count() > 50 { v.push(issue("names", format!("name in '{lang}' is empty or longer than 50 characters"), "Use a short name; Google Play accepts up to 30 characters in the title")); }
     }
     // Android
     v.extend(check_packs(root, &a.asset_packs));
-    if !(26..=a.target_sdk).contains(&a.min_sdk) { v.push(issue("android", format!("min_sdk {} fora de 26 a {}", a.min_sdk, a.target_sdk), "Use 26 (Android 8) ou mais, ate o target_sdk")); }
-    if !(34..=36).contains(&a.target_sdk) { v.push(issue("android", format!("target_sdk {} fora de 34 a 36", a.target_sdk), "Use 36: a Play pede uma API recente")); }
-    if a.abis.is_empty() { v.push(issue("android", "nenhuma arquitetura em abis", "Use pelo menos arm64_v8a")); }
+    if !(26..=a.target_sdk).contains(&a.min_sdk) { v.push(issue("android", format!("min_sdk {} is outside 26 to {}", a.min_sdk, a.target_sdk), "Use 26 (Android 8) or higher, up to target_sdk")); }
+    if !(34..=36).contains(&a.target_sdk) { v.push(issue("android", format!("target_sdk {} is outside 34 to 36", a.target_sdk), "Use 36: Google Play asks for a recent API level")); }
+    if a.abis.is_empty() { v.push(issue("android", "no architecture in abis", "Use at least arm64_v8a")); }
     let mut abis = a.abis.clone();
     abis.sort();
     abis.dedup();
-    if abis.len() != a.abis.len() { v.push(issue("android", "arquitetura repetida em abis", "Liste cada uma uma vez so")); }
-    for p in &a.permissions { if !dotted(p) { v.push(issue("android", format!("permissao '{p}' invalida"), "Use o nome curto, como VIBRATE, ou o completo, como com.google.android.gms.permission.AD_ID")); } }
-    for f in &a.features { if !dotted(&f.name) { v.push(issue("android", format!("recurso '{}' invalido", f.name), "Use o nome do Android, como android.hardware.camera")); } }
-    for k in a.meta_data.keys() { if !dotted(k) { v.push(issue("android", format!("meta_data '{k}' invalido"), "Use letras, numeros, _ e pontos, como com.google.android.gms.ads.APPLICATION_ID")); } }
+    if abis.len() != a.abis.len() { v.push(issue("android", "repeated architecture in abis", "List each one only once")); }
+    for p in &a.permissions { if !dotted(p) { v.push(issue("android", format!("invalid permission '{p}'"), "Use the short name, like VIBRATE, or the full one, like com.google.android.gms.permission.AD_ID")); } }
+    for f in &a.features { if !dotted(&f.name) { v.push(issue("android", format!("invalid feature '{}'", f.name), "Use the Android name, like android.hardware.camera")); } }
+    for k in a.meta_data.keys() { if !dotted(k) { v.push(issue("android", format!("invalid meta_data '{k}'"), "Use letters, digits, _ and dots, like com.google.android.gms.ads.APPLICATION_ID")); } }
     for l in &a.deep_links {
-        if !scheme_ok(&l.scheme) { v.push(issue("android", format!("deep link com esquema '{}' invalido", l.scheme), "Use https ou um esquema proprio em minusculas, como meujogo")); }
-        if l.auto_verify && (l.scheme != "https" || l.host.is_none()) { v.push(issue("android", "auto_verify so vale para https com host", "Use scheme https e host, como meujogo.com")); }
-        if l.host.as_deref().is_some_and(|h| h.is_empty() || h.contains(['/', ' ', '"', '<', '>'])) { v.push(issue("android", "host do deep link invalido", "Use so o dominio, como meujogo.com")); }
-        if l.path_prefix.as_deref().is_some_and(|p| !p.starts_with('/') || p.contains(['"', '<', '>', ' '])) { v.push(issue("android", "path_prefix precisa comecar com /", "Como /convite")); }
+        if !scheme_ok(&l.scheme) { v.push(issue("android", format!("deep link with invalid scheme '{}'", l.scheme), "Use https or your own lowercase scheme, like mygame")); }
+        if l.auto_verify && (l.scheme != "https" || l.host.is_none()) { v.push(issue("android", "auto_verify only works for https with a host", "Use scheme https and a host, like mygame.com")); }
+        if l.host.as_deref().is_some_and(|h| h.is_empty() || h.contains(['/', ' ', '"', '<', '>'])) { v.push(issue("android", "invalid deep link host", "Use only the domain, like mygame.com")); }
+        if l.path_prefix.as_deref().is_some_and(|p| !p.starts_with('/') || p.contains(['"', '<', '>', ' '])) { v.push(issue("android", "path_prefix must start with /", "Like /invite")); }
     }
     for d in &a.dependencies {
         let parts: Vec<&str> = d.split(':').collect();
         let ok = parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || "._-+".contains(c)));
-        if !ok { v.push(issue("android", format!("biblioteca '{d}' invalida"), "Use grupo:nome:versao, como com.google.android.play:review:2.0.2")); }
+        if !ok { v.push(issue("android", format!("invalid library '{d}'"), "Use group:name:version, like com.google.android.play:review:2.0.2")); }
     }
     // iOS
     match ios_version(&i.min_ios) {
         Some(ver) if ver >= (15, 0) && ver.0 <= 30 => {}
-        _ => v.push(issue("ios", format!("min_ios '{}' invalido", i.min_ios), "Use 15.0 ou mais, como 16.0")),
+        _ => v.push(issue("ios", format!("invalid min_ios '{}'", i.min_ios), "Use 15.0 or higher, like 16.0")),
     }
-    if i.devices.is_empty() { v.push(issue("ios", "nenhum aparelho em devices", "Use iphone, ipad ou os dois")); }
+    if i.devices.is_empty() { v.push(issue("ios", "no device in devices", "Use iphone, ipad or both")); }
     for (k, t) in &i.usage {
-        if !USAGE.iter().any(|(u, _)| u == k) { v.push(issue("ios", format!("permissao '{k}' desconhecida em usage"), format!("Use uma destas: {}", USAGE.map(|u| u.0).join(", ")))); }
-        if t.trim().len() < 10 { v.push(issue("ios", format!("motivo de '{k}' curto demais"), "Explique para a pessoa por que o jogo precisa disso; a Apple recusa motivo vago")); }
+        if !USAGE.iter().any(|(u, _)| u == k) { v.push(issue("ios", format!("unknown permission '{k}' in usage"), format!("Use one of these: {}", USAGE.map(|u| u.0).join(", ")))); }
+        if t.trim().len() < 10 { v.push(issue("ios", format!("reason for '{k}' is too short"), "Tell the player why the game needs this; Apple rejects vague reasons")); }
     }
-    for s in &i.url_schemes { if !scheme_ok(s) { v.push(issue("ios", format!("esquema '{s}' invalido"), "Use letras minusculas, numeros, +, . ou -, como meujogo")); } }
-    for m in &i.background_modes { if !BACKGROUND.contains(&m.as_str()) { v.push(issue("ios", format!("modo em segundo plano '{m}' desconhecido"), format!("Use: {}", BACKGROUND.join(", ")))); } }
+    for s in &i.url_schemes { if !scheme_ok(s) { v.push(issue("ios", format!("invalid scheme '{s}'"), "Use lowercase letters, digits, +, . or -, like mygame")); } }
+    for m in &i.background_modes { if !BACKGROUND.contains(&m.as_str()) { v.push(issue("ios", format!("unknown background mode '{m}'"), format!("Use: {}", BACKGROUND.join(", ")))); } }
     for (k, x) in &i.info_plist {
         let managed = USAGE.iter().any(|(_, n)| n == k) || k == "ITSAppUsesNonExemptEncryption" || k == "UIStatusBarHidden";
-        if IOS_RESERVED.contains(&k.as_str()) || managed { v.push(issue("ios", format!("info_plist nao pode trocar '{k}'"), "Essa chave sai de outro campo do forja.json (nome, versao, icone, usage, url_schemes...)")); }
-        if !k.chars().all(|c| c.is_ascii_alphanumeric() || "_-.~".contains(c)) || k.is_empty() { v.push(issue("ios", format!("chave '{k}' invalida em info_plist"), "Use o nome da chave do Info.plist, como GADApplicationIdentifier")); }
-        if has_null(x) { v.push(issue("ios", format!("'{k}' tem null"), "O Info.plist nao tem null; tire o campo ou use texto, numero, true/false, lista ou objeto")); }
+        if IOS_RESERVED.contains(&k.as_str()) || managed { v.push(issue("ios", format!("info_plist cannot change '{k}'"), "This key comes from another forja.json field (name, version, icon, usage, url_schemes...)")); }
+        if !k.chars().all(|c| c.is_ascii_alphanumeric() || "_-.~".contains(c)) || k.is_empty() { v.push(issue("ios", format!("invalid key '{k}' in info_plist"), "Use the Info.plist key name, like GADApplicationIdentifier")); }
+        if has_null(x) { v.push(issue("ios", format!("'{k}' is null"), "Info.plist has no null; remove the field or use text, a number, true/false, a list or an object")); }
     }
     v
 }
@@ -372,7 +372,7 @@ mod tests {
         i.background_modes.push("sempre".into());
         let s = Splash { color: "vermelho".into(), image: Some("../fora.png".into()) };
         let e = check(&d, Some(&s), &BTreeMap::from([("xx-!".into(), "".into())]), &a, &i);
-        for m in ["min_sdk 21", "nenhuma arquitetura", "'bad perm'", "'so-um-nome'", "auto_verify", "path_prefix", "min_ios", "curto demais", "'telepatia'", "'CFBundleIdentifier'", "'sempre'", "cor 'vermelho'", "imagem da abertura", "idioma 'xx-!'"] {
+        for m in ["min_sdk 21", "no architecture", "'bad perm'", "'so-um-nome'", "auto_verify", "path_prefix", "min_ios", "too short", "'telepatia'", "'CFBundleIdentifier'", "'sempre'", "color 'vermelho'", "splash image", "language 'xx-!'"] {
             assert!(e.iter().any(|x| x.message.contains(m)), "faltou: {m}\n{e:#?}");
         }
         assert!(e.iter().all(|x| !x.fix.is_empty()));
@@ -400,7 +400,7 @@ mod pack_tests {
         assert!(check_packs(&d, &[pk("cidade", &["models/cidade"], PackMode::InstallTime), pk("musica_1", &["sounds/musicas/"], PackMode::InstallTime)]).is_empty());
         let bad = check_packs(&d, &[pk("Cidade", &["models/cidade"], PackMode::InstallTime), pk("b", &["models/cidade", "scripts", "models/nada", "../fora"], PackMode::OnDemand), pk("base", &[], PackMode::InstallTime)]);
         let all: Vec<&str> = bad.iter().map(|i| i.message.as_str()).collect();
-        for want in ["'Cidade' com nome invalido", "dois pacotes", "'scripts' nao pode", "'models/nada' nao existe", "'../fora' nao pode", "'base' com nome invalido", "'base' sem pastas"] {
+        for want in ["'Cidade' has an invalid name", "two packs", "'scripts' cannot", "'models/nada' does not exist", "'../fora' cannot", "'base' has an invalid name", "'base' has no folders"] {
             assert!(all.iter().any(|m| m.contains(want)), "faltou {want}: {all:?}");
         }
         assert!(!all.iter().any(|m| m.contains("on-demand")), "as 3 entregas valem: {all:?}");

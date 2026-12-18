@@ -1,25 +1,25 @@
-# Ligar a depuração USB no Android
+# Turn on USB debugging on Android
 
-Serve para o Forja instalar o jogo e mostrar as mudanças ao vivo no seu celular ("Ver no celular").
-Leva 2 minutos e só precisa ser feito uma vez por aparelho.
+This lets Forja install the game and show changes live on your phone ("See on phone").
+It takes 2 minutes and only needs to be done once per device.
 
-## 1. Liberar as opções do desenvolvedor
-1. Abra **Configurações › Sobre o telefone**.
-2. Toque **7 vezes** em **Número da versão** (em alguns aparelhos fica em *Informações do software*).
-3. Digite o PIN do celular se ele pedir. Aparece "Você agora é um desenvolvedor".
+## 1. Unlock developer options
+1. Open **Settings › About phone**.
+2. Tap **Build number** **7 times** (on some devices it's under *Software information*).
+3. Enter the phone's PIN if it asks. "You are now a developer" shows up.
 
-## 2. Ligar a depuração USB
-1. Abra **Configurações › Sistema › Opções do desenvolvedor** (o caminho muda um pouco por marca;
-   use a busca das Configurações e procure "Depuração USB").
-2. Ligue **Depuração USB**.
+## 2. Turn on USB debugging
+1. Open **Settings › System › Developer options** (the path changes a little by brand;
+   use the Settings search and look for "USB debugging").
+2. Turn on **USB debugging**.
 
-## 3. Conectar ao Mac
-1. Ligue o celular ao Mac com um cabo que transmite dados (alguns cabos só carregam).
-2. No celular, aparece "Permitir depuração USB?". Marque **Sempre permitir deste computador** e toque em **Permitir**.
-3. No Forja, abra **Ver no celular**: o aparelho aparece na lista.
+## 3. Connect to the Mac
+1. Connect the phone to the Mac with a cable that carries data (some cables only charge).
+2. On the phone, "Allow USB debugging?" shows up. Check **Always allow from this computer** and tap **Allow**.
+3. In Forja, open **See on phone**: the device shows up in the list.
 
-## Não apareceu?
-- Troque o cabo ou a porta USB.
-- Desconecte, desligue e ligue de novo a Depuração USB, e conecte outra vez.
-- Confira em **Preparar o computador** se o item "adb" está pronto.
-- Sem cabo: use **Conectar pela rede Wi-Fi** no Forja (celular e Mac na mesma rede).
+## It didn't show up?
+- Try another cable or USB port.
+- Unplug, turn USB debugging off and on again, and plug in again.
+- Check in **Prepare your computer** that the "adb" item is ready.
+- No cable: use **Connect over Wi-Fi** in Forja (phone and Mac on the same network).

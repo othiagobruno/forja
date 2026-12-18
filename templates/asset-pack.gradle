@@ -1,5 +1,5 @@
-// Gerado pelo Forja a partir de android.asset_packs do forja.json: modulo de um pacote extra de arquivos.
-// O plugin vem do mesmo AGP do app. Os nomes do bloco sao os da Play (Play Asset Delivery).
+// Made by Forja from android.asset_packs in forja.json: the module of one extra file pack.
+// The plugin comes from the same AGP as the app. The block names are the Google Play ones (Play Asset Delivery).
 plugins { id 'com.android.asset-pack' }
 
 assetPack {

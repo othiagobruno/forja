@@ -40,7 +40,7 @@ impl Drop for Server {
 
 /// Abre o servidor numa porta livre de 127.0.0.1 e grava `.forja/live.json` no projeto.
 pub fn serve(root: &Path, hub: &'static Hub) -> Result<Server, String> {
-    let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|e| format!("tempo real: nao consegui abrir a porta local: {e}"))?;
+    let l = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|e| format!("live editing: could not open the local port: {e}"))?;
     let port = l.local_addr().map_err(|e| e.to_string())?.port();
     let file = root.join(FILE);
     crate::ops::write(&file, &json!({"port": port, "pid": std::process::id()}).to_string())?;
@@ -67,7 +67,7 @@ fn conn(c: TcpStream, hub: &'static Hub, root: &Path) {
     let Some(Ok(first)) = lines.next() else { return };
     let hello: Value = serde_json::from_str(&first).unwrap_or_default();
     let Some(name) = hello["hello"].as_str().map(String::from).filter(|n| !n.is_empty()) else {
-        let _ = say(&w, json!({"error": "comece com {\"hello\":\"seu nome\"}"}).to_string());
+        let _ = say(&w, json!({"error": "start with {\"hello\":\"your name\"}"}).to_string());
         return;
     };
     let device = hello["device"].as_str().unwrap_or(&name).to_string();
@@ -279,7 +279,7 @@ impl Client {
     pub fn connect_with(addr: impl ToSocketAddrs, hello: Value) -> std::io::Result<Client> {
         use std::io::{Error, ErrorKind};
         let name = hello["hello"].as_str().unwrap_or("").to_string();
-        let a = addr.to_socket_addrs()?.next().ok_or_else(|| Error::new(ErrorKind::InvalidInput, "endereco vazio"))?;
+        let a = addr.to_socket_addrs()?.next().ok_or_else(|| Error::new(ErrorKind::InvalidInput, "empty address"))?;
         let w = TcpStream::connect_timeout(&a, Duration::from_millis(500))?;
         let _ = w.set_nodelay(true);
         w.set_read_timeout(Some(Duration::from_millis(1000)))?;
@@ -288,7 +288,7 @@ impl Client {
         let mut l = String::new();
         c.r.read_line(&mut l)?;
         let v: Value = serde_json::from_str(&l).map_err(|e| Error::new(ErrorKind::InvalidData, e))?;
-        if v["hello"] != "forja" { return Err(Error::new(ErrorKind::InvalidData, format!("nao e o editor da Forja: {}", l.trim()))); }
+        if v["hello"] != "forja" { return Err(Error::new(ErrorKind::InvalidData, format!("this is not the Forja editor: {}", l.trim()))); }
         Ok(c)
     }
 

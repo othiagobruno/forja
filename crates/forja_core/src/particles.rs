@@ -15,38 +15,38 @@ use std::{collections::{BTreeMap, HashMap}, sync::{Arc, OnceLock, RwLock}};
 /// Final do nome dos arquivos de efeito: `particles/fogo.particles.json`.
 pub const EXT: &str = "particles.json";
 
-/// Efeito pronto: um arquivo `.particles.json`.
+/// Ready-made effect: a `.particles.json` file.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ParticlePreset {
-    /// Outros nomes aceitos na cena e em emit(id, nome)
+    /// Other names accepted in the scene and in emit(id, name)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub aliases: Vec<String>,
-    /// Nome na galeria do editor por idioma: {"pt": "Fogo", "en": "Fire"}. O jogo nao usa
+    /// Name in the editor gallery per language: {"pt": "Fogo", "en": "Fire"}. The game doesn't use it
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub names: BTreeMap<String, String>,
-    /// Uma linha sobre o efeito na galeria, por idioma. O jogo nao usa
+    /// One line about the effect in the gallery, per language. The game doesn't use it
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub description: BTreeMap<String, String>,
-    /// Grupo na galeria do editor (fire_smoke, sparks_impact, weather, magic_glow, ground_light; outro nome cai
-    /// em "Outros"). O jogo nao usa
+    /// Group in the editor gallery (fire_smoke, sparks_impact, weather, magic_glow, ground_light; any other name goes
+    /// to "Others"). The game doesn't use it
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
-    /// Imagem do projeto que a galeria do editor mostra para este efeito (sem ela, a da biblioteca com o
-    /// mesmo nome, ou as cores do efeito). O jogo nao carrega.
+    /// Project image the editor gallery shows for this effect (without it, the library one with the
+    /// same name, or the effect's colors). The game doesn't load it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumbnail: Option<String>,
-    /// Camadas, da principal (a que os campos da cena mudam) as extras, que vem junto sem mudar
+    /// Layers, from the main one (the one the scene fields change) to the extras, which come along unchanged
     pub layers: Vec<Particles>,
 }
 impl ParticlePreset {
     /// Le um arquivo de efeito. Precisa de ao menos uma camada; respingo (on_hit) aponta para camada depois.
     pub fn parse(text: &str) -> Result<Self, String> {
         let p: Self = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        if p.layers.is_empty() { return Err("efeito sem camadas (layers)".into()); }
+        if p.layers.is_empty() { return Err("the effect has no layers: add at least one to layers".into()); }
         for (i, l) in p.layers.iter().enumerate() {
-            if l.preset.is_some() { return Err(format!("camada {i}: preset nao vale dentro de um efeito")); }
-            if let Some((t, n)) = l.on_hit && (t <= i || t >= p.layers.len() || n == 0) { return Err(format!("camada {i}: on_hit aponta para a camada {t}, que nao existe depois dela")); }
+            if l.preset.is_some() { return Err(format!("layer {i}: preset doesn't work inside an effect; remove it")); }
+            if let Some((t, n)) = l.on_hit && (t <= i || t >= p.layers.len() || n == 0) { return Err(format!("layer {i}: on_hit points to layer {t}, which doesn't exist after it; point to a later layer")); }
         }
         Ok(p)
     }
@@ -143,151 +143,151 @@ pub fn find(name: &str) -> Option<(String, Arc<ParticlePreset>)> {
 /// Camadas do efeito pelo nome (projeto, depois biblioteca).
 pub fn preset(name: &str) -> Option<Arc<ParticlePreset>> { find(name).map(|x| x.1) }
 
-/// Desenho de cada particula, quando nao ha imagem propria (image).
+/// Shape of each particle, when there is no own image (image).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ParticleTexture {
-    /// Ponto redondo e macio
+    /// Round, soft dot
     #[default]
     Soft,
-    /// Nuvem com textura (fumaca, poeira, neblina)
+    /// Textured cloud (smoke, dust, mist)
     Smoke,
-    /// Lingua de fogo
+    /// Tongue of flame
     Fire,
-    /// Brilho com centro quente (faisca, brasa)
+    /// Glow with a hot center (spark, ember)
     Sparks,
-    /// Gota com reflexo
+    /// Drop with a highlight
     Water,
-    /// Nuvem de fogo com borda firme e dobras (explosao)
+    /// Fire cloud with a firm edge and folds (explosion)
     Explosion,
-    /// Folha com nervura
+    /// Leaf with a vein
     Leaves,
-    /// Estrela de quatro pontas (brilho, magia)
+    /// Four-pointed star (glow, magic)
     Sparkle,
-    /// Anel que abre (onda de impacto, cura)
+    /// Opening ring (shockwave, healing)
     Ring,
 }
 
-/// Onde as particulas nascem.
+/// Where particles are born.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum EmitShape {
-    /// No centro do objeto
+    /// At the object's center
     #[default]
     Point,
-    /// Dentro de uma bola de raio radius, saindo para fora
+    /// Inside a ball of radius radius, going outward
     Sphere,
-    /// Num disco de raio radius, saindo na direcao direction com abertura spread
+    /// On a disc of radius radius, going in direction direction with opening spread
     Cone,
-    /// Numa caixa do tamanho de area
+    /// In a box the size of area
     Box,
 }
 
-/// Como a particula se mistura com o que esta atras.
+/// How the particle blends with what is behind it.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Blend {
-    /// Soma luz: fogo, faisca, magia. Nao precisa ordenar, e o mais leve
+    /// Adds light: fire, sparks, magic. Needs no sorting, and is the lightest
     Add,
-    /// Transparente comum: fumaca, poeira
+    /// Normal transparency: smoke, dust
     #[default]
     Alpha,
 }
 
-/// Emissor de particulas. Desenhado de uma vez so, sem um objeto por particula.
+/// Particle emitter. Drawn all at once, without one object per particle.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(remote = "Self", deny_unknown_fields, default)]
 pub struct Particles {
-    /// Efeito pronto: nome do arquivo particles/<nome>.particles.json (ou da biblioteca). Os outros campos
-    /// escritos mudam so a camada principal dele
+    /// Ready-made effect: name of the file particles/<name>.particles.json (or from the library). The other fields
+    /// written only change its main layer
     #[serde(skip_serializing_if = "Option::is_none")]
     pub preset: Option<String>,
-    /// Particulas por segundo. 0 = so a rajada e o que o script pedir com emit(id, n)
+    /// Particles per second. 0 = only the burst and what the script asks for with emit(id, n)
     pub rate: f32,
-    /// Quantas saem de uma vez quando o objeto aparece
+    /// How many come out at once when the object appears
     pub burst: u32,
-    /// Segundos de vida de cada particula
+    /// Seconds each particle lives
     pub lifetime: f32,
-    /// Metros por segundo ao nascer
+    /// Meters per second at birth
     pub speed: f32,
-    /// Abertura do jato em graus. 360 = todas as direcoes
+    /// Spray opening in degrees. 360 = all directions
     pub spread: f32,
     pub direction: V3,
-    /// Metros por segundo ao quadrado. Negativo cai, positivo sobe (fogo, fumaca)
+    /// Meters per second squared. Negative falls, positive rises (fire, smoke)
     pub gravity: f32,
-    /// Freio do ar: quanto da velocidade some por segundo. 0 = nenhum
+    /// Air drag: how much of the speed is lost per second. 0 = none
     pub drag: f32,
     pub shape: EmitShape,
-    /// Raio da esfera ou do cone, em metros
+    /// Radius of the sphere or cone, in meters
     pub radius: f32,
-    /// Tamanho da caixa (shape box), em metros
+    /// Box size (shape box), in meters
     pub area: V3,
-    /// Tamanho ao nascer, em metros
+    /// Size at birth, in meters
     pub size: f32,
-    /// Tamanho ao sumir
+    /// Size when fading out
     pub size_end: f32,
-    /// #rrggbb ou #rrggbbaa ao nascer
+    /// #rrggbb or #rrggbbaa at birth
     pub color: String,
-    /// Cor no meio da vida. Sem isto, vai direto da cor inicial para a final
+    /// Color at mid-life. Without this, goes straight from the start color to the end color
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color_mid: Option<String>,
-    /// Cor ao sumir. Com alfa 00 some aos poucos. Sem isto, a cor nao muda
+    /// Color when fading out. With alpha 00 it fades gradually. Without this, the color doesn't change
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color_end: Option<String>,
-    /// Brilho proprio. Acima de 0 aparece com bloom
+    /// Own glow. Above 0 it shows with bloom
     pub emissive: f32,
-    /// Desenho pronto de cada particula. Uma imagem (image) vale mais que isto
+    /// Ready-made shape for each particle. An image (image) wins over this
     pub texture: ParticleTexture,
-    /// Imagem de cada particula (.png). Sem isto, vale texture
+    /// Image for each particle (.png). Without this, texture is used
     #[serde(skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
     pub blend: Blend,
-    /// Alonga a particula na direcao em que anda, em segundos de movimento. 0 = redonda (faisca e chuva usam)
+    /// Stretches the particle in the direction it moves, in seconds of movement. 0 = round (sparks and rain use it)
     pub stretch: f32,
-    /// Balanco irregular no caminho, em metros por segundo (chama, fumaca ao vento)
+    /// Irregular sway along the way, in meters per second (flame, smoke in the wind)
     pub turbulence: f32,
-    /// Bate no chao embaixo do emissor e quica, em vez de atravessar
+    /// Hits the ground under the emitter and bounces, instead of going through
     pub hit_ground: bool,
-    /// Maximo de particulas vivas deste emissor. Protege o celular
+    /// Maximum live particles of this emitter. Protects the phone
     pub max_particles: u32,
-    /// Luz que o efeito solta ao redor, em lumens (fogo 40 mil, explosao 1 milhao). Acompanha o brilho das particulas. 0 = nenhuma
+    /// Light the effect gives off around it, in lumens (fire 40 thousand, explosion 1 million). Follows the particles' glow. 0 = none
     pub light: f32,
-    /// Nasce no chao embaixo do emissor (respingo de chuva, anel no chao)
+    /// Born on the ground under the emitter (rain splash, ring on the ground)
     pub on_floor: bool,
-    /// Segundos de espera antes de soltar (numa camada extra: as faiscas saem depois da chama crescer)
+    /// Seconds to wait before releasing (on an extra layer: the sparks come out after the flame grows)
     pub delay: f32,
-    /// Ao bater no chao, solta n particulas da camada i: [i, n] (a faisca se parte, a gota respinga)
+    /// On hitting the ground, releases n particles of layer i: [i, n] (the spark breaks, the drop splashes)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub on_hit: Option<(usize, u32)>,
-    /// Pisca tantas vezes por segundo. 0 = nao pisca
+    /// Blinks this many times per second. 0 = doesn't blink
     pub blink: f32,
-    /// Deitada no chao em vez de virada para a camera
+    /// Lying on the ground instead of facing the camera
     pub flat: bool,
-    /// As particulas vivas andam e giram junto com o objeto (jato preso, brilho embaixo de algo que anda)
+    /// Live particles move and turn with the object (attached jet, glow under something that moves)
     pub follow: bool,
-    /// Cada rajada vira um zigue-zague do objeto ate o chao: burst = segmentos, rate = vezes por segundo
+    /// Each burst becomes a zigzag from the object to the ground: burst = segments, rate = times per second
     pub bolt: bool,
-    /// De onde saem: do objeto, das rodas de um vehicle pela velocidade, das rodas que derrapam, ou dos pontos
-    /// onde o objeto encosta em algo deslizando
+    /// Where they come from: the object, the wheels of a vehicle by speed, the wheels that skid, or the points
+    /// where the object touches something while sliding
     pub emit_from: EmitFrom,
-    /// Velocidade do objeto (m/s) em que a taxa fica cheia; parado sai pouco. 0 = taxa fixa
+    /// Object speed (m/s) at which the rate is full; standing still, few come out. 0 = fixed rate
     pub rate_by_speed: f32,
-    /// Quanto da velocidade do objeto a particula leva ao nascer (0 a 1)
+    /// How much of the object's speed the particle takes at birth (0 to 1)
     pub inherit: f32,
 }
 
-/// De onde as particulas saem.
+/// Where particles come from.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum EmitFrom {
-    /// Do proprio objeto (com shape)
+    /// From the object itself (with shape)
     #[default]
     Object,
-    /// Das rodas de um vehicle no chao, mais quanto mais rapido. Sem vehicle, do objeto
+    /// From the wheels of a vehicle on the ground, more the faster it goes. Without a vehicle, from the object
     Wheels,
-    /// Das rodas de um vehicle que derrapam (curva de lado, freada forte, arrancada). Sem vehicle, do objeto
+    /// From the wheels of a vehicle that skid (sideways turn, hard braking, hard start). Without a vehicle, from the object
     WheelSlip,
-    /// Dos pontos onde o objeto encosta em outro deslizando, mais quanto mais rapido desliza. Sem contato, nada
+    /// From the points where the object touches another while sliding, more the faster it slides. Without contact, nothing
     Contacts,
 }
 impl Default for Particles {
@@ -320,7 +320,7 @@ impl<'de> Deserialize<'de> for Particles {
         let base = match given.get("preset") {
             Some(Value::String(n)) => preset(n).map(|p| full(&p.layers[0])),
             None | Some(Value::Null) => None,
-            Some(v) => return Err(D::Error::custom(format!("preset precisa ser um nome, veio {v}"))),
+            Some(v) => return Err(D::Error::custom(format!("preset must be a name, got {v}"))),
         };
         let mut all = base.unwrap_or_default();
         for (k, v) in given { if v.is_null() { all.remove(&k); } else { all.insert(k, v); } }
@@ -401,7 +401,7 @@ mod tests {
     }
     #[test]
     fn arquivo_de_efeito_errado_explica() {
-        assert!(ParticlePreset::parse(r#"{"layers": []}"#).unwrap_err().contains("sem camadas"));
+        assert!(ParticlePreset::parse(r#"{"layers": []}"#).unwrap_err().contains("has no layers"));
         assert!(ParticlePreset::parse(r#"{"layers": [{"on_hit": [0, 2]}]}"#).unwrap_err().contains("on_hit"));
         assert!(ParticlePreset::parse(r#"{"layers": [{"rat": 2}]}"#).is_err());
     }

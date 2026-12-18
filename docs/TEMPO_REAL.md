@@ -1,65 +1,65 @@
-# Tempo real e desempenho
+# Real time and performance
 
-16/12/2026. Dono: Rodrigo. Pedido do usuário: "tudo deve ser feito em tempo real: desenvolver o
-jogo em tempo real e atualizar o player em tempo real, de forma performática; ser pelo menos
-5 vezes mais rápido que o Unity".
+12/16/2026. Owner: Rodrigo. User request: "everything must happen in real time: develop the
+game in real time and update the player in real time, with good performance; be at least
+5 times faster than Unity".
 
-## 1. Princípio
-**Nunca esperar.** Toda mudança (editor, IA pelo MCP, script, arquivo de imagem/som, configuração)
-aparece em menos de um quadro no editor, no jogo rodando dentro do editor e no celular ou emulador
-conectado, sem reiniciar, sem recompilar e sem perder o estado do jogo.
+## 1. Principle
+**Never wait.** Every change (editor, AI over MCP, script, image/sound file, settings)
+shows up in less than a frame in the editor, in the game running inside the editor and on the connected
+phone or emulator, without restarting, without recompiling and without losing the game state.
 
-## 2. Metas (medidas pela Thaís no Mac do time, com a cena básica (`testes/basico`) e com a cena de estresse de 1500 objetos)
-| Ação | Meta Forja | Hoje |
+## 2. Targets (measured by Thaís on the team Mac, with the basic scene (`testes/basico`) and the 1500-object stress scene)
+| Action | Forja target | Today |
 |---|---|---|
-| Abrir projeto | < 1 s | medir |
-| Entrar no modo Jogar | < 150 ms | medir |
-| Parar e voltar a editar | < 100 ms | medir |
-| Mudar valor no inspetor com o jogo rodando → visível | próximo quadro (< 16 ms) | hoje bloqueado ("Pare o jogo para editar") |
-| Salvar script → efeito no jogo rodando, mantendo o estado | < 100 ms | medir |
-| Mudança da IA (MCP) → visível no editor e no jogo | < 100 ms | ~330 ms (leitura do disco 3x/s) |
-| Mudança salva → aparece no celular/emulador conectado | < 300 ms, sem build | não existe (só por build) |
-| Trocar imagem/som/modelo → atualizado | < 200 ms | medir |
-| Editor parado | < 2% de CPU | medir |
-| Editor com 1500 objetos | 60 fps, quadro < 8 ms | medir |
-| Build APK incremental / app iOS | < 45 s / < 70 s (só para publicar) | ~40 s / ~67 s |
-Referência de comparação com o Unity (entrar no Play, recompilar script, ver no celular): a Thaís
-registra os tempos de um projeto equivalente no Unity, se o usuário disponibilizar um, para provar o
-"5 vezes mais rápido". Sem isso, valem as metas absolutas acima.
+| Open project | < 1 s | to measure |
+| Enter Play mode | < 150 ms | to measure |
+| Stop and go back to editing | < 100 ms | to measure |
+| Change a value in the inspector with the game running → visible | next frame (< 16 ms) | blocked today ("Stop the game to edit") |
+| Save a script → effect in the running game, keeping state | < 100 ms | to measure |
+| AI change (MCP) → visible in the editor and the game | < 100 ms | ~330 ms (disk read 3x/s) |
+| Saved change → shows on the connected phone/emulator | < 300 ms, no build | does not exist (build only) |
+| Swap an image/sound/model → updated | < 200 ms | to measure |
+| Idle editor | < 2% CPU | to measure |
+| Editor with 1500 objects | 60 fps, frame < 8 ms | to measure |
+| Incremental APK build / iOS app | < 45 s / < 70 s (only to publish) | ~40 s / ~67 s |
+Comparison with Unity (enter Play, recompile a script, see it on the phone): Thaís
+records the times of an equivalent Unity project, if the user provides one, to prove
+"5 times faster". Without that, the absolute targets above apply.
 
-## 3. Arquitetura
+## 3. Architecture
 ```mermaid
 flowchart LR
   ED[Editor] -- patch --> HUB[Live hub<br/>forja_core::live]
-  MCP[IA via MCP] -- patch --> HUB
-  FS[Arquivos no disco<br/>watcher] -- patch --> HUB
-  HUB --> RT[Jogo no editor<br/>forja_runtime aplica sem reiniciar]
-  HUB -- TCP na rede local / adb reverse --> PL[Player no celular<br/>modo dev]
+  MCP[AI over MCP] -- patch --> HUB
+  FS[Files on disk<br/>watcher] -- patch --> HUB
+  HUB --> RT[Game in the editor<br/>forja_runtime applies without restarting]
+  HUB -- TCP on the local network / adb reverse --> PL[Player on the phone<br/>dev mode]
 ```
-- **Patch único**: toda mudança vira o mesmo JSON Merge Patch que o MCP já usa (cena, objeto,
-  componente, script, arquivo). Um só caminho para editor, IA e celular.
-- **Watcher de arquivos** no lugar da leitura 3x/s (crate `notify`, aprovada pelo CTO), com debounce de 30 ms.
-- **Runtime aplica patch ao vivo**: cria/remove/altera entidades e componentes no lugar; física
-  (avian3d) recebe o novo colisor/corpo sem recriar o mundo; luz, material e câmera mudam no quadro.
-- **Script quente (Rhai)**: recompila só o script alterado, troca as funções e mantém as variáveis
-  de estado do objeto; erro de compilação mantém a versão anterior rodando e aparece no Console.
-- **Editar jogando**: o inspetor e a hierarquia funcionam no modo Jogar. A mudança vai para a cena
-  (fica salva) e, ao mesmo tempo, para o objeto vivo. O que o jogo moveu sozinho não é salvo.
-- **Player dev no celular**: build de desenvolvimento do `forja_player` que abre conexão com o
-  editor (Android: `adb reverse`; simulador iOS: localhost; aparelho físico: IP da rede local com
-  código de pareamento), baixa o projeto e depois recebe só patches. Botão "Ver no celular" no editor.
-- **Desempenho**: nada de varrer pastas por quadro; índice por id; o editor só redesenha quando
-  algo muda (já é desktop_app); medir com `forja bench` antes e depois de cada mudança de runtime.
+- **One patch**: every change becomes the same JSON Merge Patch the MCP already uses (scene, object,
+  component, script, file). One path for the editor, the AI and the phone.
+- **File watcher** instead of reading 3x/s (the `notify` crate, approved by the CTO), with a 30 ms debounce.
+- **Runtime applies the patch live**: creates/removes/changes entities and components in place; physics
+  (avian3d) gets the new collider/body without rebuilding the world; light, material and camera change within the frame.
+- **Hot script (Rhai)**: recompiles only the changed script, swaps the functions and keeps the object's state
+  variables; a compile error keeps the previous version running and shows up in the Console.
+- **Edit while playing**: the inspector and the hierarchy work in Play mode. The change goes to the scene
+  (it is saved) and, at the same time, to the live object. What the game moved by itself is not saved.
+- **Dev player on the phone**: a development build of `forja_player` that opens a connection to the
+  editor (Android: `adb reverse`; iOS simulator: localhost; physical device: local network IP with a
+  pairing code), downloads the project and then receives only patches. A "View on phone" button in the editor.
+- **Performance**: no folder scans per frame; index by id; the editor only redraws when
+  something changes (it is already desktop_app); measure with `forja bench` before and after each runtime change.
 
-## 4. Divisão
-| Quem | Parte |
+## 4. Split
+| Who | Part |
 |---|---|
-| Caio | `forja_core::live` (formato do patch, hub), watcher com `notify`, MCP publica no hub, script quente com estado no Rhai |
-| André | runtime aplica patch ao vivo (entidades, componentes, física, luz, material); `forja bench` com a cena de estresse |
-| Dev Senior | editar jogando: inspetor e hierarquia ativos no modo Jogar, com o patch indo para o objeto vivo |
-| Mateus | player dev (conexão, pareamento, download do projeto, patches), "Ver no celular" para Android e iOS simulador |
-| Fernanda | indicadores ao vivo na barra de status (conectado ao celular, latência, fps) |
-| Thaís | medir todas as metas da §2, tabela antes/depois em `docs/BENCH.md`, teste automático de latência |
-| Lara | fluxo "editar jogando" e "ver no celular" com critérios de aceite |
-Ordem: Caio entrega o formato do patch e o hub primeiro (um commit pequeno). André, Dev Senior e
-Mateus constroem em cima dele.
+| Caio | `forja_core::live` (patch format, hub), watcher with `notify`, MCP publishes to the hub, hot Rhai script with state |
+| André | runtime applies the patch live (entities, components, physics, light, material); `forja bench` with the stress scene |
+| Dev Senior | edit while playing: inspector and hierarchy active in Play mode, with the patch going to the live object |
+| Mateus | dev player (connection, pairing, project download, patches), "View on phone" for Android and the iOS simulator |
+| Fernanda | live indicators in the status bar (connected to the phone, latency, fps) |
+| Thaís | measure every target in §2, before/after table in `docs/BENCH.md`, automatic latency test |
+| Lara | "edit while playing" and "view on phone" flows with acceptance criteria |
+Order: Caio delivers the patch format and the hub first (one small commit). André, Dev Senior and
+Mateus build on top of it.

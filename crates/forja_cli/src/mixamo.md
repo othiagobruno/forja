@@ -1,45 +1,45 @@
-# Trazer personagem do Mixamo (e outros modelos 3D)
+# Bring in a Mixamo character (and other 3D models)
 
-O jogo le so glTF (.glb), leve e bom para o celular. Os outros formatos viram .glb na hora de entrar no projeto,
-no computador: `model_import` (MCP) ou `forja import` (linha de comando). Nada disso vai para o celular.
+The game only reads glTF (.glb), which is light and good for the phone. Other formats become .glb when they enter the project,
+on the computer: `model_import` (MCP) or `forja import` (command line). None of this goes to the phone.
 
-## Formatos
-- FBX (Mixamo, Unity Asset Store, a maioria dos pacotes): malha, textura, esqueleto e animacoes.
-- OBJ (com o .mtl do lado) e STL: so a forma, sem animacao.
-- glTF (.glb, .gltf): entra como esta.
-- .blend, .dae, .3ds e .ply: so com o Blender instalado no computador (o Forja chama ele em segundo plano). Sem o
-  Blender, o erro explica como exportar em FBX ou glTF.
-- A unidade do arquivo vira metro sozinha (o Mixamo vem em centimetros). Quem tem esqueleto ganha meia volta para
-  olhar para -Z, a frente do Forja (`turn_around: false` desliga).
+## Formats
+- FBX (Mixamo, Unity Asset Store, most packs): mesh, texture, skeleton and animations.
+- OBJ (with the .mtl next to it) and STL: shape only, no animation.
+- glTF (.glb, .gltf): goes in as it is.
+- .blend, .dae, .3ds and .ply: only with Blender installed on the computer (Forja runs it in the background). Without
+  Blender, the error explains how to export to FBX or glTF.
+- The file's unit becomes meters by itself (Mixamo comes in centimeters). Anything with a skeleton gets a half turn to
+  face -Z, Forja's forward (`turn_around: false` turns that off).
 
-## Personagem do Mixamo com varias animacoes
-1. No mixamo.com, baixe o personagem em FBX "With Skin" e cada animacao em FBX "Without Skin" (correr, pular,
-   parado, dancar). Marque "In Place" nas que andam, ou use `in_place: true` aqui.
-2. `model_import` com todos os arquivos juntos (caminhos completos no computador ou enderecos https://):
+## Mixamo character with several animations
+1. On mixamo.com, download the character as FBX "With Skin" and each animation as FBX "Without Skin" (run, jump,
+   idle, dance). Tick "In Place" on the ones that walk, or use `in_place: true` here.
+2. `model_import` with all the files together (full paths on the computer or https:// addresses):
 ```json
-{"files": ["/Users/voce/Downloads/heroi.fbx", "/Users/voce/Downloads/parado.fbx", "/Users/voce/Downloads/correr.fbx", "/Users/voce/Downloads/pular.fbx"], "to": "models/heroi.glb", "in_place": true}
+{"files": ["/Users/you/Downloads/hero.fbx", "/Users/you/Downloads/idle.fbx", "/Users/you/Downloads/run.fbx", "/Users/you/Downloads/jump.fbx"], "to": "models/hero.glb", "in_place": true}
 ```
-   Vira UM .glb com uma animacao por arquivo, com o nome do arquivo (correr.fbx -> "correr"). A resposta traz
-   `clips` (nome e segundos), `size` (largura, altura e profundidade em metros), `bones`, `root_motion` (animacoes
-   que andam sozinhas, se nao prendeu) e `ms` (tempo da conversao). A pose parada de 1 quadro que o Mixamo poe
-   no personagem sai, com aviso.
-3. Na cena, o modelo num objeto e as animacoes no script:
+   It becomes ONE .glb with one animation per file, named after the file (run.fbx -> "run"). The answer has
+   `clips` (name and seconds), `size` (width, height and depth in meters), `bones`, `root_motion` (animations
+   that move by themselves, if not pinned) and `ms` (conversion time). The 1-frame still pose that Mixamo adds
+   to the character is dropped, with a warning.
+3. In the scene, the model on an object and the animations in the script:
 ```json
-{"id": "heroi", "components": {"model": {"path": "models/heroi.glb"}, "script": {"path": "scripts/heroi.rhai"}}}
+{"id": "hero", "components": {"model": {"path": "models/hero.glb"}, "script": {"path": "scripts/hero.rhai"}}}
 ```
 ```rust
-fn on_start() { play_animation(this.id, "parado"); }
+fn on_start() { play_animation(this.id, "idle"); }
 fn on_update(dt) {
-    let a = axis("mover");
-    if a.y > 0.1 { play_animation(this.id, "correr"); } else { play_animation(this.id, "parado"); }
-    if just_pressed("pular") { play_once(this.id, "pular"); }
+    let a = axis("move");
+    if a.y > 0.1 { play_animation(this.id, "run"); } else { play_animation(this.id, "idle"); }
+    if just_pressed("jump") { play_once(this.id, "jump"); }
 }
 ```
-   `play_animation` repete com 0,2 s de mistura entre as poses; `play_once` toca uma vez e chama
-   `on_animation_end(nome)`. Repetir o pedido nao recomeca, entao pode ficar no `on_update`.
-4. Confira com `run`: `screenshots` e `expect` com `animation("heroi") == "correr"`.
+   `play_animation` loops with 0.2 s of blending between poses; `play_once` plays once and calls
+   `on_animation_end(name)`. Asking again does not restart it, so it can stay in `on_update`.
+4. Check with `run`: `screenshots` and `expect` with `animation("hero") == "run"`.
 
-## Um arquivo so
-- `file_add` com `path: "models/barril.fbx"` (ou .obj, .stl) e `from` (caminho ou https) ja grava
-  `models/barril.glb`.
-- Linha de comando: `forja import barril.obj`, `forja import heroi.fbx parado.fbx correr.fbx --to models/heroi.glb --in-place`.
+## A single file
+- `file_add` with `path: "models/barrel.fbx"` (or .obj, .stl) and `from` (path or https) already saves
+  `models/barrel.glb`.
+- Command line: `forja import barrel.obj`, `forja import hero.fbx idle.fbx run.fbx --to models/hero.glb --in-place`.

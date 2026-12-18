@@ -86,18 +86,18 @@ pub fn code_ok(c: &str) -> bool {
 /// Le um arquivo de idioma: objeto de texto em texto.
 pub fn parse(text: &str) -> Result<Table, String> {
     let v: Map<String, Value> = serde_json::from_str(text).map_err(|e| e.to_string())?;
-    v.into_iter().map(|(k, v)| match v { Value::String(s) => Ok((k, s)), other => Err(format!("\"{k}\" precisa ser texto, veio {other}")) }).collect()
+    v.into_iter().map(|(k, v)| match v { Value::String(s) => Ok((k, s)), other => Err(format!("\"{k}\" must be text, got {other}")) }).collect()
 }
 
 /// Junta `entries` no arquivo do idioma (null apaga a chave) e grava em ordem alfabetica.
 /// Devolve quantas chaves o idioma tem depois.
 pub fn set(root: &Path, code: &str, entries: &Map<String, Value>) -> Result<usize, String> {
-    if !code_ok(code) { return Err(format!("codigo de idioma invalido: '{code}'. Use como pt, en, es ou pt-br")); }
+    if !code_ok(code) { return Err(format!("invalid language code: '{code}'. Use one like pt, en, es or pt-br")); }
     let p = root.join(DIR).join(format!("{code}.json"));
     let mut t = match std::fs::read_to_string(&p) { Ok(s) => parse(&s).map_err(|e| format!("{DIR}/{code}.json: {e}"))?, Err(_) => Table::new() };
     for (k, v) in entries {
-        if k.trim().is_empty() { return Err("chave vazia".into()); }
-        match v { Value::Null => { t.remove(k); } Value::String(s) => { t.insert(k.clone(), s.clone()); } other => return Err(format!("\"{k}\" precisa ser texto, veio {other}")) }
+        if k.trim().is_empty() { return Err("empty key".into()); }
+        match v { Value::Null => { t.remove(k); } Value::String(s) => { t.insert(k.clone(), s.clone()); } other => return Err(format!("\"{k}\" must be text, got {other}")) }
     }
     crate::ops::write(&p, &(serde_json::to_string_pretty(&t).unwrap() + "\n"))?;
     Ok(t.len())

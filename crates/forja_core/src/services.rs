@@ -12,7 +12,7 @@ use std::{collections::{BTreeMap, BTreeSet}, path::Path};
 pub struct Services {
     #[serde(skip_serializing_if = "Firebase::is_default")]
     pub firebase: Firebase,
-    /// Valores padrao do Remote Config (numero, texto ou sim/nao), usados ate o Firebase responder
+    /// Remote Config default values (number, text or yes/no), used until Firebase answers
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub remote_defaults: BTreeMap<String, Value>,
     #[serde(skip_serializing_if = "AdMob::is_default")]
@@ -29,10 +29,10 @@ impl Services { pub fn is_default(&self) -> bool { *self == Self::default() } }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Firebase {
-    /// google-services.json do console do Firebase, dentro do projeto (como config/google-services.json)
+    /// google-services.json from the Firebase console, inside the project (such as config/google-services.json)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub android: Option<String>,
-    /// GoogleService-Info.plist, dentro do projeto (como config/GoogleService-Info.plist)
+    /// GoogleService-Info.plist, inside the project (such as config/GoogleService-Info.plist)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ios: Option<String>,
     #[serde(skip_serializing_if = "no")]
@@ -41,7 +41,7 @@ pub struct Firebase {
     pub crashlytics: bool,
     #[serde(skip_serializing_if = "no")]
     pub remote_config: bool,
-    /// Notificacoes pelo Firebase Cloud Messaging
+    /// Notifications through Firebase Cloud Messaging
     #[serde(skip_serializing_if = "no")]
     pub messaging: bool,
 }
@@ -55,10 +55,10 @@ fn no(b: &bool) -> bool { !b }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct AdMob {
-    /// Id do app no AdMob para Android: ca-app-pub-0000000000000000~0000000000
+    /// AdMob app id for Android: ca-app-pub-0000000000000000~0000000000
     #[serde(skip_serializing_if = "Option::is_none")]
     pub android_app_id: Option<String>,
-    /// Id do app no AdMob para iPhone
+    /// AdMob app id for iPhone
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ios_app_id: Option<String>,
     #[serde(skip_serializing_if = "Units::is_default")]
@@ -66,7 +66,7 @@ pub struct AdMob {
 }
 impl AdMob { pub fn is_default(&self) -> bool { *self == Self::default() } }
 
-/// Blocos de anuncio: ca-app-pub-0000000000000000/0000000000
+/// Ad units: ca-app-pub-0000000000000000/0000000000
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Units {
@@ -92,7 +92,7 @@ impl Unit { pub fn is_default(&self) -> bool { *self == Self::default() } }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Store {
-    /// Produtos a venda, com o mesmo id cadastrado na Google Play e na App Store
+    /// Products for sale, with the same id registered on Google Play and the App Store
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub products: Vec<Product>,
 }
@@ -101,31 +101,31 @@ impl Store { pub fn is_default(&self) -> bool { *self == Self::default() } }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Product {
-    /// Id do produto nas lojas, como coins_100 ou no_ads
+    /// Product id in the stores, such as coins_100 or no_ads
     pub id: String,
     pub kind: ProductKind,
 }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum ProductKind {
-    /// Gasta e compra de novo (moedas, vidas)
+    /// Used up and bought again (coins, lives)
     Consumable,
-    /// Compra uma vez e fica (sem anuncios, fase extra)
+    /// Bought once and kept (no ads, extra level)
     Permanent,
-    /// Paga por periodo e vale enquanto estiver ativa (passe do mes). No script, owns(id) diz se esta ativa
+    /// Paid per period and valid while active (monthly pass). In scripts, owns(id) says if it is active
     Subscription,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Login {
-    /// Client ID "Web" do Google (termina em .apps.googleusercontent.com)
+    /// Google "Web" Client ID (ends in .apps.googleusercontent.com)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub google_web_client_id: Option<String>,
-    /// Client ID do Google para iOS
+    /// Google Client ID for iOS
     #[serde(skip_serializing_if = "Option::is_none")]
     pub google_ios_client_id: Option<String>,
-    /// Entrar com a Apple (obrigatorio no iPhone quando ha login com o Google)
+    /// Sign in with Apple (required on iPhone when there is Google sign-in)
     #[serde(skip_serializing_if = "no")]
     pub apple: bool,
 }
@@ -134,10 +134,10 @@ impl Login { pub fn is_default(&self) -> bool { *self == Self::default() } }
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Push {
-    /// Notificacoes marcadas pelo proprio jogo (lembrete de vidas cheias)
+    /// Notifications scheduled by the game itself (full lives reminder)
     #[serde(skip_serializing_if = "no")]
     pub local: bool,
-    /// Notificacoes enviadas pelo servidor (Firebase Cloud Messaging)
+    /// Notifications sent by the server (Firebase Cloud Messaging)
     #[serde(skip_serializing_if = "no")]
     pub remote: bool,
 }
@@ -157,9 +157,9 @@ fn admob_id(s: &str, sep: char) -> bool {
 fn config_file(root: &Path, field: &'static str, path: &Option<String>, want: &str, v: &mut Vec<Issue>) {
     let Some(p) = path.as_deref().map(str::trim).filter(|p| !p.is_empty()) else { return };
     let inside = !Path::new(p).is_absolute() && !p.split(['/', '\\']).any(|s| s == "..");
-    if !inside { v.push(issue(field, format!("'{p}' fica fora do projeto"), "Copie o arquivo para a pasta config do projeto e escolha ele de novo")); return }
-    if !root.join(p).is_file() { v.push(issue(field, format!("o arquivo '{p}' nao existe"), format!("Baixe o {want} no console do Firebase e coloque em config/"))); return }
-    if !p.ends_with(want) { v.push(issue(field, format!("'{p}' nao e o {want}"), format!("Use o {want} que o console do Firebase baixa para este app"))); }
+    if !inside { v.push(issue(field, format!("'{p}' is outside the project"), "Copy the file to the project's config folder and choose it again")); return }
+    if !root.join(p).is_file() { v.push(issue(field, format!("the file '{p}' doesn't exist"), format!("Download {want} from the Firebase console and put it in config/"))); return }
+    if !p.ends_with(want) { v.push(issue(field, format!("'{p}' is not {want}"), format!("Use the {want} the Firebase console downloads for this app"))); }
 }
 
 /// Confere o bloco `services`. Campos no formato services.admob.android_app_id.
@@ -170,17 +170,17 @@ pub fn check(root: &Path, s: &Services) -> Vec<Issue> {
     config_file(root, "services.firebase.ios", &f.ios, "GoogleService-Info.plist", &mut v);
     let has = |o: &Option<String>| o.as_deref().is_some_and(|x| !x.trim().is_empty());
     if f.on() && !has(&f.android) && !has(&f.ios) {
-        v.push(issue("services.firebase", "o Firebase esta ligado, mas falta o arquivo de configuracao", "Baixe o google-services.json (Android) ou o GoogleService-Info.plist (iPhone) no console do Firebase e coloque em config/"));
+        v.push(issue("services.firebase", "Firebase is on, but the config file is missing", "Download google-services.json (Android) or GoogleService-Info.plist (iPhone) from the Firebase console and put it in config/"));
     }
     for (k, x) in &s.remote_defaults {
-        if k.trim().is_empty() { v.push(issue("services.remote_defaults", "um valor do Remote Config esta sem nome", "De um nome a cada valor, como lives_max")); }
-        else if !(x.is_number() || x.is_string() || x.is_boolean()) { v.push(issue("services.remote_defaults", format!("'{k}' precisa ser numero, texto ou sim/nao"), "Troque por um numero (5), um texto (\"azul\") ou true/false")); }
+        if k.trim().is_empty() { v.push(issue("services.remote_defaults", "a Remote Config value has no name", "Give each value a name, such as lives_max")); }
+        else if !(x.is_number() || x.is_string() || x.is_boolean()) { v.push(issue("services.remote_defaults", format!("'{k}' must be a number, text or yes/no"), "Change it to a number (5), a text (\"blue\") or true/false")); }
     }
 
     let a = &s.admob;
     let app = |field: &'static str, id: &Option<String>, v: &mut Vec<Issue>| {
         if let Some(x) = id.as_deref().filter(|x| !x.trim().is_empty()) && !admob_id(x, '~') {
-            v.push(issue(field, format!("'{x}' nao e um id de app do AdMob"), "Copie do AdMob o id do app, no formato ca-app-pub-0000000000000000~0000000000 (com ~)"));
+            v.push(issue(field, format!("'{x}' is not an AdMob app id"), "Copy the app id from AdMob, in the format ca-app-pub-0000000000000000~0000000000 (with ~)"));
         }
     };
     app("services.admob.android_app_id", &a.android_app_id, &mut v);
@@ -189,29 +189,29 @@ pub fn check(root: &Path, s: &Services) -> Vec<Issue> {
     for (field, u) in units {
         for (x, app_id, os) in [(&u.android, &a.android_app_id, "Android"), (&u.ios, &a.ios_app_id, "iPhone")] {
             let Some(x) = x.as_deref().filter(|x| !x.trim().is_empty()) else { continue };
-            if !admob_id(x, '/') { v.push(issue(field, format!("'{x}' nao e um id de bloco de anuncio do AdMob"), "Copie do AdMob o id do bloco, no formato ca-app-pub-0000000000000000/0000000000 (com /)")); }
-            else if !has(app_id) { v.push(issue(field, format!("ha bloco de anuncio para {os}, mas falta o id do app do AdMob para {os}"), format!("Preencha o id do app ({}) em AdMob", if os == "Android" { "android_app_id" } else { "ios_app_id" }))); }
+            if !admob_id(x, '/') { v.push(issue(field, format!("'{x}' is not an AdMob ad unit id"), "Copy the ad unit id from AdMob, in the format ca-app-pub-0000000000000000/0000000000 (with /)")); }
+            else if !has(app_id) { v.push(issue(field, format!("there is an ad unit for {os}, but the AdMob app id for {os} is missing"), format!("Fill in the app id ({}) under AdMob", if os == "Android" { "android_app_id" } else { "ios_app_id" }))); }
         }
     }
 
     let mut seen = BTreeSet::new();
     for p in &s.store.products {
         let id = p.id.trim();
-        if id.is_empty() { v.push(issue("services.store.products", "ha um produto sem id", "De a cada produto o mesmo id cadastrado nas lojas, como coins_100")); continue; }
-        if !seen.insert(id.to_string()) { v.push(issue("services.store.products", format!("o produto '{id}' aparece duas vezes"), "Cada produto aparece uma vez so; apague o repetido")); }
+        if id.is_empty() { v.push(issue("services.store.products", "a product has no id", "Give each product the same id registered in the stores, such as coins_100")); continue; }
+        if !seen.insert(id.to_string()) { v.push(issue("services.store.products", format!("the product '{id}' appears twice"), "Each product appears only once; delete the repeated one")); }
         let ok = id.len() <= 100 && id.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit()) && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '.');
-        if !ok { v.push(issue("services.store.products", format!("id de produto '{id}' invalido"), "Use letras minusculas, numeros, _ e ponto, comecando com letra ou numero (a Google Play so aceita assim)")); }
+        if !ok { v.push(issue("services.store.products", format!("product id '{id}' is not valid"), "Use lowercase letters, numbers, _ and dots, starting with a letter or number (Google Play only accepts this)")); }
     }
 
     let l = &s.login;
     if let Some(x) = l.google_web_client_id.as_deref().filter(|x| !x.trim().is_empty()) && !x.trim().ends_with(".apps.googleusercontent.com") {
-        v.push(issue("services.login.google_web_client_id", format!("'{x}' nao parece um Client ID do Google"), "Copie o Client ID do tipo Web no Google Cloud; ele termina em .apps.googleusercontent.com"));
+        v.push(issue("services.login.google_web_client_id", format!("'{x}' doesn't look like a Google Client ID"), "Copy the Web type Client ID from Google Cloud; it ends in .apps.googleusercontent.com"));
     }
     if (has(&l.google_web_client_id) || has(&l.google_ios_client_id)) && !l.apple {
-        v.push(issue("services.login.apple", "ha login com o Google, mas nao com a Apple", "Ligue Entrar com a Apple: a App Store recusa app de iPhone com login do Google sem ele"));
+        v.push(issue("services.login.apple", "there is Google sign-in, but not Apple sign-in", "Turn on Sign in with Apple: the App Store rejects iPhone apps with Google sign-in without it"));
     }
     if s.push.remote && !f.messaging {
-        v.push(issue("services.push.remote", "notificacoes do servidor precisam do Firebase Cloud Messaging", "Ligue as mensagens (messaging) no Firebase"));
+        v.push(issue("services.push.remote", "server notifications need Firebase Cloud Messaging", "Turn on messaging in Firebase"));
     }
     v
 }

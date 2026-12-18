@@ -10,15 +10,15 @@ pub const DIR: &str = "luz";
 /// Extensao das imagens assadas: cabecalho de 16 bytes e os texels em RGB9E5 (HDR em 4 bytes).
 pub const EXT: &str = "luz";
 
-/// Luz assada do projeto.
+/// Project baked light.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Settings {
-    /// Pontos de luz por metro. 2 = um cenario de 500 x 500 m cabe em 4 MB por quadrado de 1000 pontos
+    /// Light points per meter. 2 = a 500 x 500 m scene fits in 4 MB per square of 1000 points
     pub density: f32,
-    /// Teto da luz assada de uma cena, em MB (4 bytes por ponto). Acima disto o assado avisa e baixa a densidade
+    /// Cap for a scene's baked light, in MB (4 bytes per point). Above this, baking warns and lowers the density
     pub max_mb: u32,
-    /// Raios de ceu e rebote por ponto: mais = menos granulado, assado mais lento
+    /// Sky and bounce rays per point: more = less grain, slower bake
     pub samples: u32,
 }
 impl Default for Settings { fn default() -> Self { Self { density: 2.0, max_mb: 32, samples: 64 } } }

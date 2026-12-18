@@ -5,8 +5,8 @@ use std::ops::Range;
 
 /// Letras que quebrariam um script ou que o motor usa nas copias de moldes ("copia#2/roda").
 pub fn check_name(name: &str) -> Result<(), String> {
-    if name.is_empty() { return Err("O nome não pode ficar vazio.".into()); }
-    match name.chars().find(|c| c.is_control() || "\"`\\/#$".contains(*c)) { Some(c) => Err(format!("O nome não pode ter o caractere {c:?}.")), None => Ok(()) }
+    if name.is_empty() { return Err("The name cannot be empty.".into()); }
+    match name.chars().find(|c| c.is_control() || "\"`\\/#$".contains(*c)) { Some(c) => Err(format!("The name cannot have the character {c:?}.")), None => Ok(()) }
 }
 
 /// Passa por todos os campos de um objeto que guardam o nome de outro objeto, menos o parent.
@@ -26,8 +26,8 @@ pub fn refs(o: &mut GameObject, f: &mut impl FnMut(&mut String)) {
 /// Muda o nome e corrige parent, camera e rodas. Nao mexe em scripts nem nos parametros deles.
 pub fn object(scene: &mut Scene, old: &str, new: &str) -> Result<(), String> {
     check_name(new)?;
-    if !scene.objects.iter().any(|o| o.id == old) { return Err(format!("O objeto \"{old}\" não existe.")); }
-    if scene.objects.iter().any(|o| o.id == new) { return Err(format!("Já existe um objeto chamado \"{new}\". Escolha outro nome.")); }
+    if !scene.objects.iter().any(|o| o.id == old) { return Err(format!("The object \"{old}\" does not exist.")); }
+    if scene.objects.iter().any(|o| o.id == new) { return Err(format!("There is already an object named \"{new}\". Choose another name.")); }
     for o in &mut scene.objects {
         if o.id == old { o.id = new.into(); }
         if o.parent.as_deref() == Some(old) { o.parent = Some(new.into()); }

@@ -174,5 +174,5 @@ fn reserved_keyword_gets_a_hint() {
     assert!(syntax_error("fn on_start() { this.vidas = 3; }").is_none());
     // Palavra reservada do Rhai que nao e usada pela linguagem.
     let e = syntax_error("let var = 1;").expect("var e reservada");
-    assert!(e.contains("Palavra reservada"), "{e}");
+    assert!(e.contains("Reserved word"), "{e}");
 }

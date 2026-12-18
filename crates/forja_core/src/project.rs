@@ -22,13 +22,13 @@ const JAVA: &[&str] = &["abstract", "assert", "boolean", "break", "byte", "case"
 /// Problema do id do pacote (com.estudio.jogo), valendo para Android e iOS ao mesmo tempo.
 pub fn bundle_id_problem(id: &str) -> Option<String> {
     let parts: Vec<&str> = id.split('.').collect();
-    if parts.len() < 2 { return Some("precisa de pelo menos dois trechos separados por ponto".into()); }
-    if id.len() > 150 { return Some("longo demais (maximo de 150 letras)".into()); }
+    if parts.len() < 2 { return Some("needs at least two parts separated by a dot".into()); }
+    if id.len() > 150 { return Some("too long (150 characters at most)".into()); }
     for p in parts {
-        if p.is_empty() { return Some("tem um trecho vazio (dois pontos seguidos ou ponto na ponta)".into()); }
-        if !p.starts_with(|c: char| c.is_ascii_lowercase()) { return Some(format!("o trecho '{p}' precisa comecar com letra minuscula")); }
-        if let Some(c) = p.chars().find(|c| !(c.is_ascii_lowercase() || c.is_ascii_digit())) { return Some(format!("o trecho '{p}' tem '{c}'; use so letras minusculas e numeros")); }
-        if JAVA.contains(&p) { return Some(format!("'{p}' e palavra reservada e o Android nao aceita")); }
+        if p.is_empty() { return Some("has an empty part (two dots in a row or a dot at the start or end)".into()); }
+        if !p.starts_with(|c: char| c.is_ascii_lowercase()) { return Some(format!("the part '{p}' must start with a lowercase letter")); }
+        if let Some(c) = p.chars().find(|c| !(c.is_ascii_lowercase() || c.is_ascii_digit())) { return Some(format!("the part '{p}' has '{c}'; use only lowercase letters and numbers")); }
+        if JAVA.contains(&p) { return Some(format!("'{p}' is a reserved word and Android does not accept it")); }
     }
     None
 }
@@ -52,31 +52,31 @@ pub fn png_size(b: &[u8]) -> Option<(u32, u32)> {
 pub fn check(root: &Path, p: &Project) -> Vec<Issue> {
     let mut v = Vec::new();
     let name = p.name.trim();
-    if name.is_empty() { v.push(issue("name", "o nome esta vazio", "De um nome ao jogo, como 'Meu Jogo'")); }
-    else if name.chars().count() > 50 { v.push(issue("name", "nome longo demais (mais de 50 letras)", "Use um nome curto: embaixo do icone cabem cerca de 12 letras")); }
+    if name.is_empty() { v.push(issue("name", "the name is empty", "Give the game a name, like 'My Game'")); }
+    else if name.chars().count() > 50 { v.push(issue("name", "the name is too long (more than 50 characters)", "Use a short name: about 12 characters fit under the icon")); }
     if let Some(m) = bundle_id_problem(&p.bundle_id) {
-        v.push(issue("bundle_id", format!("id do pacote '{}' invalido: {m}", p.bundle_id), "Use o formato com.estudio.jogo: letras minusculas, numeros e pontos, sem palavras reservadas como new ou class"));
+        v.push(issue("bundle_id", format!("invalid package id '{}': {m}", p.bundle_id), "Use the format com.studio.game: lowercase letters, numbers and dots, with no reserved words like new or class"));
     }
     if version_code(&p.version).is_none() {
-        v.push(issue("version", format!("versao '{}' invalida", p.version), "Use numeros separados por ponto, como 1.0 ou 1.2.3 (ate 2099.999.999)"));
+        v.push(issue("version", format!("invalid version '{}'", p.version), "Use numbers separated by dots, like 1.0 or 1.2.3 (up to 2099.999.999)"));
     }
     if !root.join("scenes").join(format!("{}.scene.json", p.start_scene)).is_file() {
-        v.push(issue("start_scene", format!("a cena inicial '{}' nao existe", p.start_scene), "Escolha uma das cenas da pasta scenes"));
+        v.push(issue("start_scene", format!("the start scene '{}' does not exist", p.start_scene), "Choose one of the scenes in the scenes folder"));
     }
     if !crate::lang::code_ok(&p.main_language) {
-        v.push(issue("main_language", format!("idioma base '{}' invalido", p.main_language), "Use o codigo do idioma, como pt, en ou es"));
+        v.push(issue("main_language", format!("invalid main language '{}'", p.main_language), "Use the language code, like pt, en or es"));
     } else if root.join(crate::lang::DIR).is_dir() && !root.join(crate::lang::DIR).join(format!("{}.json", p.main_language)).is_file() {
-        v.push(issue("main_language", format!("o idioma base '{}' nao tem idiomas/{}.json", p.main_language, p.main_language), "Crie esse arquivo ou escolha um idioma que exista na pasta idiomas"));
+        v.push(issue("main_language", format!("the main language '{}' has no idiomas/{}.json", p.main_language, p.main_language), "Create this file or choose a language that exists in the idiomas folder"));
     }
     if let Some(icon) = &p.icon {
         let path = root.join(icon);
         let inside = !Path::new(icon).is_absolute() && !icon.split(['/', '\\']).any(|s| s == "..");
         match std::fs::read(&path).ok().filter(|_| inside) {
-            None => v.push(issue("icon", format!("icone '{icon}' nao encontrado dentro do projeto"), "Coloque um PNG na pasta images e escolha ele de novo")),
+            None => v.push(issue("icon", format!("icon '{icon}' was not found inside the project"), "Put a PNG in the images folder and choose it again")),
             Some(b) => match png_size(&b) {
-                None => v.push(issue("icon", format!("'{icon}' nao e um PNG"), "Exporte o icone como PNG")),
-                Some((w, h)) if w != h => v.push(issue("icon", format!("icone {w}x{h} nao e quadrado"), "Use uma imagem quadrada, de preferencia 1024x1024")),
-                Some((w, _)) if w < 512 => v.push(issue("icon", format!("icone pequeno demais ({w}x{w})"), "Use pelo menos 512x512; o ideal e 1024x1024")),
+                None => v.push(issue("icon", format!("'{icon}' is not a PNG"), "Export the icon as PNG")),
+                Some((w, h)) if w != h => v.push(issue("icon", format!("the {w}x{h} icon is not square"), "Use a square image, 1024x1024 if possible")),
+                Some((w, _)) if w < 512 => v.push(issue("icon", format!("the icon is too small ({w}x{w})"), "Use at least 512x512; 1024x1024 is best")),
                 _ => {}
             },
         }
@@ -89,7 +89,7 @@ pub fn check(root: &Path, p: &Project) -> Vec<Issue> {
 /// Muda campos do `forja.json` (merge: so os campos enviados; `icon: null` tira o icone).
 /// Nada e gravado se algum campo ficar invalido.
 pub fn update(root: &Path, patch: &Map<String, Value>) -> Result<Project, Vec<Issue>> {
-    let fail = |m: String| vec![issue("forja.json", m, "Confira o nome dos campos: name, bundle_id, version, orientation, start_scene, icon, main_language, splash, names, android, ios, services (firebase, remote_defaults, admob, store, login, push)")];
+    let fail = |m: String| vec![issue("forja.json", m, "Check the field names: name, bundle_id, version, orientation, start_scene, icon, main_language, splash, names, android, ios, services (firebase, remote_defaults, admob, store, login, push)")];
     let p = ops::load_project(root).map_err(fail)?;
     let mut v = serde_json::to_value(&p).map_err(|e| fail(e.to_string()))?;
     for (k, x) in patch { if x.is_null() { v.as_object_mut().unwrap().remove(k); } else { v[k] = x.clone(); } }
@@ -107,12 +107,12 @@ mod tests {
     #[test]
     fn bundle_ids() {
         assert_eq!(bundle_id_problem("com.forja.teste"), None);
-        assert_eq!(bundle_id_problem("com.estudio2.jogo_"), Some("o trecho 'jogo_' tem '_'; use so letras minusculas e numeros".into()));
+        assert_eq!(bundle_id_problem("com.estudio2.jogo_"), Some("the part 'jogo_' has '_'; use only lowercase letters and numbers".into()));
         assert!(bundle_id_problem("jogo").is_some());
         assert!(bundle_id_problem("com..jogo").is_some());
         assert!(bundle_id_problem("com.Estudio.jogo").is_some());
         assert!(bundle_id_problem("com.estudio.2jogo").is_some());
-        assert!(bundle_id_problem("com.new.jogo").unwrap().contains("reservada"));
+        assert!(bundle_id_problem("com.new.jogo").unwrap().contains("reserved"));
     }
 
     #[test]

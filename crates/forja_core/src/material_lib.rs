@@ -20,11 +20,11 @@ pub const DIR: &str = "materials";
 /// Pasta das texturas copiadas da biblioteca.
 pub const TEXTURES: &str = "images/materiais";
 
-/// Arquivo de material pronto.
+/// Ready-made material file.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct MaterialPreset {
-    /// Nome na tela por idioma: {"pt": "Ouro", "en": "Gold"}
+    /// Name on the screen per language: {"pt": "Ouro", "en": "Gold"}
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub names: BTreeMap<String, String>,
     pub material: MaterialSpec,
@@ -124,7 +124,7 @@ pub struct Installed {
 /// images/materiais/, so o que ainda nao existe. `texture` da os bytes de uma textura da biblioteca pelo nome.
 pub fn install(root: &Path, name: &str, texture: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<(Installed, MaterialPreset), String> {
     let Some((key, preset)) = find(root, name) else {
-        return Err(match closest(root, name) { Some(n) => format!("material '{name}' nao existe; quis dizer '{n}'?"), None => format!("material '{name}' nao existe (veja material_list)") });
+        return Err(match closest(root, name) { Some(n) => format!("material '{name}' doesn't exist; did you mean '{n}'?"), None => format!("material '{name}' doesn't exist (see material_list)") });
     };
     let mut out = Installed { name: key.clone(), created: vec![] };
     let file = project_file(root, &key);
@@ -136,7 +136,7 @@ pub fn install(root: &Path, name: &str, texture: &dyn Fn(&str) -> Option<Vec<u8>
     if let Some(t) = &preset.material.texture && !root.join(t).exists() {
         // So a textura da biblioteca (images/materiais/<nome>.png) da para trazer; outra imagem e do projeto.
         let lib = t.strip_prefix(&format!("{TEXTURES}/")).and_then(|f| f.strip_suffix(".png")).and_then(texture);
-        let Some(bytes) = lib else { return Err(format!("o material '{key}' usa a imagem '{t}', que nao esta no projeto")) };
+        let Some(bytes) = lib else { return Err(format!("the material '{key}' uses the image '{t}', which is not in the project")) };
         let dest = crate::ops::inside(root, t)?;
         if let Some(d) = dest.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
         std::fs::write(&dest, bytes).map_err(|e| e.to_string())?;
@@ -181,7 +181,7 @@ pub fn check_names(root: &Path, patches: &[Value]) -> Result<(), String> {
         for n in names_in(p) {
             if find(root, &n).is_some() { continue; }
             let id = p["id"].as_str().unwrap_or("");
-            return Err(match closest(root, &n) { Some(c) => format!("objeto '{id}': material '{n}' nao existe; quis dizer '{c}'?"), None => format!("objeto '{id}': material '{n}' nao existe (veja material_list)") });
+            return Err(match closest(root, &n) { Some(c) => format!("object '{id}': material '{n}' doesn't exist; did you mean '{c}'?"), None => format!("object '{id}': material '{n}' doesn't exist (see material_list)") });
         }
     }
     Ok(())
@@ -199,7 +199,7 @@ pub fn expand(root: &Path, patch: &mut Value, texture: &dyn Fn(&str) -> Option<V
     let mut created = vec![];
     if let Some(mesh) = c.get_mut("mesh").and_then(Value::as_object_mut)
         && let Some(name) = mesh.get("material").and_then(Value::as_str).map(str::to_string) {
-        let (inst, p) = install(root, &name, texture).map_err(|e| format!("objeto '{id}': {e}"))?;
+        let (inst, p) = install(root, &name, texture).map_err(|e| format!("object '{id}': {e}"))?;
         created.extend(inst.created);
         let Value::Object(fields) = mesh_patch(&inst.name, &p.material) else { unreachable!() };
         for (k, v) in fields { if k == "material" || !mesh.contains_key(&k) { mesh.insert(k, v); } }
@@ -207,7 +207,7 @@ pub fn expand(root: &Path, patch: &mut Value, texture: &dyn Fn(&str) -> Option<V
     if let Some(parts) = c.get_mut("materials").and_then(Value::as_object_mut) {
         for (part, v) in parts.iter_mut() {
             let Some(name) = v.as_str().map(str::to_string) else { continue };
-            let (inst, p) = install(root, &name, texture).map_err(|e| format!("objeto '{id}', parte '{part}': {e}"))?;
+            let (inst, p) = install(root, &name, texture).map_err(|e| format!("object '{id}', part '{part}': {e}"))?;
             created.extend(inst.created);
             *v = serde_json::to_value(&p.material).map_err(|e| e.to_string())?;
         }
@@ -241,10 +241,10 @@ mod tests {
         assert_eq!(find(&root, "Tijolo").unwrap().0, "brick");
         assert_eq!(find(&root, "OURO").unwrap().0, "gold");
         assert_eq!(closest(&root, "tijlo").as_deref(), Some("brick"));
-        assert!(install(&root, "tijlo", &tex).unwrap_err().contains("quis dizer 'brick'"));
+        assert!(install(&root, "tijlo", &tex).unwrap_err().contains("did you mean 'brick'"));
         // Um nome errado recusa tudo antes de copiar qualquer arquivo.
         let bad = [json!({"id": "a", "components": {"mesh": {"material": "gold"}}}), json!({"id": "b", "components": {"materials": {"*": "cromadoo"}}})];
-        assert!(check_names(&root, &bad).unwrap_err().contains("objeto 'b': material 'cromadoo' nao existe; quis dizer 'chrome'?"));
+        assert!(check_names(&root, &bad).unwrap_err().contains("object 'b': material 'cromadoo' doesn't exist; did you mean 'chrome'?"));
         // Projeto sem material nao tem nenhum arquivo a mais.
         assert!(!root.join(DIR).exists());
 

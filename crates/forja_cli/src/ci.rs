@@ -21,15 +21,15 @@ fn target(s: Service) -> (&'static str, &'static str) {
 fn secrets(s: Service) -> Value {
     match s {
         Service::Github => json!([
-            {"name": "FORJA_ANDROID_KEYSTORE_BASE64", "what": "chave de envio em base64 (base64 -i upload.jks | pbcopy)"},
-            {"name": "FORJA_ANDROID_KEY_ALIAS", "what": "nome (alias) da chave, por exemplo upload"},
-            {"name": "FORJA_ANDROID_STORE_PASSWORD", "what": "senha da chave"},
-            {"name": "FORJA_ANDROID_KEY_PASSWORD", "what": "senha do alias (pode ser a mesma)"},
-            {"name": "FORJA_ENGINE_TOKEN", "what": "so enquanto o repositorio do Forja for privado: token com leitura dele"},
+            {"name": "FORJA_ANDROID_KEYSTORE_BASE64", "what": "upload key in base64 (base64 -i upload.jks | pbcopy)"},
+            {"name": "FORJA_ANDROID_KEY_ALIAS", "what": "key name (alias), for example upload"},
+            {"name": "FORJA_ANDROID_STORE_PASSWORD", "what": "key password"},
+            {"name": "FORJA_ANDROID_KEY_PASSWORD", "what": "alias password (can be the same)"},
+            {"name": "FORJA_ENGINE_TOKEN", "what": "only while the Forja repository is private: a token that can read it"},
         ]),
         Service::Codemagic => json!([
-            {"name": "forja_upload", "what": "Code signing identities > Android keystores: a chave de envio com essa referencia"},
-            {"name": "FORJA_ENGINE_TOKEN", "what": "grupo de variaveis forja; so enquanto o repositorio do Forja for privado"},
+            {"name": "forja_upload", "what": "Code signing identities > Android keystores: the upload key with this reference"},
+            {"name": "FORJA_ENGINE_TOKEN", "what": "forja variable group; only while the Forja repository is private"},
         ]),
     }
 }
@@ -40,10 +40,10 @@ pub fn setup(root: &Path, s: Service, forja_ref: Option<String>, force: bool) ->
     let (rel, model) = target(s);
     let file = root.join(rel);
     if file.exists() && !force {
-        return Ok(json!({"ok": false, "file": file, "error": "o arquivo ja existe; use --force para trocar pelo modelo do Forja"}));
+        return Ok(json!({"ok": false, "file": file, "error": "The file already exists. Use --force to replace it with the Forja template"}));
     }
     let r = forja_ref.filter(|r| !r.trim().is_empty()).unwrap_or_else(|| "main".into());
-    if !r.chars().all(|c| c.is_ascii_alphanumeric() || "._-/".contains(c)) { return Err(format!("versao do Forja invalida: {r}")); }
+    if !r.chars().all(|c| c.is_ascii_alphanumeric() || "._-/".contains(c)) { return Err(format!("Invalid Forja version: {r}. Use a tag, branch or commit, like v1.0.0")); }
     forja_core::ops::write(&file, &model.replace("__FORJA_REF__", &r))?;
     // O que o Forja gera (build, registro, app) nao vai para o repositorio do jogo.
     let ignore = root.join(".gitignore");
@@ -54,8 +54,8 @@ pub fn setup(root: &Path, s: Service, forja_ref: Option<String>, force: bool) ->
     }
     let git = root.join(".git").exists();
     Ok(json!({"ok": true, "file": file, "forja_ref": r, "secrets": secrets(s), "git_root": git,
-        "next": if git { "Cadastre os segredos no servico, faca commit do arquivo e crie uma tag v1.0.0 (ou rode a mao). O app sai como artefato; ninguem publica sozinho." }
-                else { "Este projeto ainda nao e um repositorio git: o pipeline so roda com o projeto do jogo na raiz do repositorio." }}))
+        "next": if git { "Add the secrets in the service, commit the file and create a v1.0.0 tag (or run it by hand). The app comes out as an artifact; nothing is published on its own." }
+                else { "This project is not a git repository yet. The pipeline only runs with the game project at the root of the repository." }}))
 }
 
 #[cfg(test)]

@@ -36,14 +36,14 @@ pub const EXTRA: usize = MAX_PARAMS;
 /// Quantas texturas cabem num arquivo (fora do uniform: cada uma e uma imagem e um jeito de ler).
 pub const MAX_TEXTURES: usize = 4;
 
-/// Componente: o objeto desenha com um shader do projeto no lugar do material.
+/// Component: the object draws with a project shader instead of the material.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CustomShader {
-    /// Arquivo .wgsl do projeto (shaders/agua.wgsl). Ele escreve fn surface(s: Surface, p: Params) -> vec4<f32>
+    /// Project .wgsl file (shaders/water.wgsl). It writes fn surface(s: Surface, p: Params) -> vec4<f32>
     pub path: String,
-    /// Valores dos parametros do arquivo (linhas // @param), pelo nome. Faltando = o padrao do arquivo.
-    /// Numero, cor #rrggbb, lista [x, y, z] ou caminho de imagem (texture). No script: set_shader_param(id, nome, valor)
+    /// Values of the file's parameters (// @param lines), by name. Missing = the file's default.
+    /// Number, #rrggbb color, [x, y, z] list or image path (texture). In scripts: set_shader_param(id, name, value)
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     #[schemars(with = "std::collections::BTreeMap<String, Value>")]
     pub params: Map<String, Value>,
@@ -80,7 +80,7 @@ pub fn about(text: &str) -> &str { text.lines().next().and_then(|l| l.strip_pref
 /// Devolve o caminho no projeto.
 #[cfg(feature = "library")]
 pub fn install(root: &std::path::Path, name: &str) -> Result<String, String> {
-    let (_, text) = LIBRARY.iter().find(|(n, _)| *n == name).ok_or_else(|| format!("exemplo '{name}' nao existe"))?;
+    let (_, text) = LIBRARY.iter().find(|(n, _)| *n == name).ok_or_else(|| format!("example '{name}' doesn't exist"))?;
     let rel = format!("{DIR}/{name}.{EXT}");
     let file = root.join(&rel);
     if !file.exists() { crate::ops::write(&file, text)?; }
@@ -152,45 +152,45 @@ pub fn header(src: &str) -> Result<Header, Error> {
         match rest { "@blend" => { h.blend = true; continue; } "@double_sided" => { h.double_sided = true; continue; } "@no_shadow" => { h.no_shadow = true; continue; } _ => {} }
         let Some(rest) = rest.strip_prefix("@param") else { continue };
         let n = i + 1;
-        let bad = |m: &str| Error::at(n, format!("{m}. Escreva: // @param nome float = 1 0..4 Texto de ajuda"));
+        let bad = |m: &str| Error::at(n, format!("{m}. Write: // @param name float = 1 0..4 Help text"));
         let mut words = rest.split_whitespace();
-        let name = words.next().ok_or_else(|| bad("falta o nome do parametro"))?.trim_end_matches(':').to_string();
-        if !ident(&name) { return Err(bad(&format!("nome '{name}' invalido: use letras, numeros e _"))); }
+        let name = words.next().ok_or_else(|| bad("the parameter name is missing"))?.trim_end_matches(':').to_string();
+        if !ident(&name) { return Err(bad(&format!("name '{name}' is not valid: use letters, numbers and _"))); }
         if h.params.iter().any(|p| p.name == name) { return Err(Error::at(n, format!("parametro '{name}' repetido"))); }
-        let kind_word = words.next().ok_or_else(|| bad("falta o tipo (float, color, vec2, vec3 ou vec4)"))?;
-        let kind = Kind::parse(kind_word).ok_or_else(|| bad(&format!("tipo '{kind_word}' nao existe; use float, color, vec2, vec3, vec4 ou texture")))?;
+        let kind_word = words.next().ok_or_else(|| bad("the type is missing (float, color, vec2, vec3 or vec4)"))?;
+        let kind = Kind::parse(kind_word).ok_or_else(|| bad(&format!("type '{kind_word}' doesn't exist; use float, color, vec2, vec3, vec4 or texture")))?;
         let mut next = words.next();
         let linear = next == Some("linear");
         if linear {
-            if kind != Kind::Texture { return Err(bad("'linear' so vale para texture (imagem de dados)")); }
+            if kind != Kind::Texture { return Err(bad("'linear' only works with texture (data image)")); }
             next = words.next();
         }
-        if next != Some("=") { return Err(bad("falta o '=' com o valor padrao")); }
+        if next != Some("=") { return Err(bad("the '=' with the default value is missing")); }
         let default = if kind == Kind::Texture {
-            Value::from(words.next().ok_or_else(|| bad("falta a textura padrao (white ou textures/arquivo.png)"))?)
+            Value::from(words.next().ok_or_else(|| bad("the default texture is missing (white or textures/file.png)"))?)
         } else if kind == Kind::Color {
-            let c = words.next().ok_or_else(|| bad("falta a cor padrao (#rrggbb)"))?;
-            if crate::parse_color(c).is_none() { return Err(bad(&format!("cor '{c}' invalida; use #rrggbb"))); }
+            let c = words.next().ok_or_else(|| bad("the default color is missing (#rrggbb)"))?;
+            if crate::parse_color(c).is_none() { return Err(bad(&format!("color '{c}' is not valid; use #rrggbb"))); }
             Value::from(c)
         } else {
             let mut v = vec![];
             for _ in 0..kind.count() {
-                let w = words.next().ok_or_else(|| bad(&format!("{kind_word} precisa de {} numero(s) no padrao", kind.count())))?;
-                v.push(w.trim_end_matches(',').parse::<f32>().map_err(|_| bad(&format!("'{w}' nao e numero")))?);
+                let w = words.next().ok_or_else(|| bad(&format!("{kind_word} needs {} number(s) in the default", kind.count())))?;
+                v.push(w.trim_end_matches(',').parse::<f32>().map_err(|_| bad(&format!("'{w}' is not a number")))?);
             }
             if kind == Kind::Float { Value::from(v[0]) } else { Value::from(v) }
         };
         let mut words: Vec<&str> = words.collect();
         let (mut min, mut max) = (None, None);
         if let Some((a, b)) = words.first().and_then(|w| w.split_once("..")) {
-            let (a, b) = (a.parse::<f32>().map_err(|_| bad("faixa invalida; use 0..4"))?, b.parse::<f32>().map_err(|_| bad("faixa invalida; use 0..4"))?);
-            if a >= b { return Err(bad("faixa com o minimo maior que o maximo")); }
+            let (a, b) = (a.parse::<f32>().map_err(|_| bad("range is not valid; use 0..4"))?, b.parse::<f32>().map_err(|_| bad("range is not valid; use 0..4"))?);
+            if a >= b { return Err(bad("range has the minimum above the maximum; use min..max")); }
             (min, max) = (Some(a), Some(b));
             words.remove(0);
         }
         h.params.push(Param { name, kind, default, min, max, help: words.join(" "), linear });
-        if h.uniforms().count() > MAX_PARAMS { return Err(Error::at(n, format!("mais de {MAX_PARAMS} parametros; junte alguns num vec4"))); }
-        if h.textures().count() > MAX_TEXTURES { return Err(Error::at(n, format!("mais de {MAX_TEXTURES} texturas no mesmo shader"))); }
+        if h.uniforms().count() > MAX_PARAMS { return Err(Error::at(n, format!("more than {MAX_PARAMS} parameters; combine some into a vec4"))); }
+        if h.textures().count() > MAX_TEXTURES { return Err(Error::at(n, format!("more than {MAX_TEXTURES} textures in the same shader; use fewer"))); }
     }
     Ok(h)
 }
@@ -202,20 +202,20 @@ fn linear(c: f32) -> f32 { if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1
 pub fn pack(kind: Kind, v: &Value) -> Result<[f32; 4], String> {
     match (kind, v) {
         (Kind::Color, Value::String(s)) => {
-            let c = crate::parse_color(s).ok_or_else(|| format!("cor '{s}' invalida; use #rrggbb"))?;
+            let c = crate::parse_color(s).ok_or_else(|| format!("color '{s}' is not valid; use #rrggbb"))?;
             Ok([linear(c[0]), linear(c[1]), linear(c[2]), c[3]])
         }
         (Kind::Float, Value::Number(n)) => Ok([n.as_f64().unwrap_or(0.0) as f32, 0.0, 0.0, 0.0]),
         (Kind::Float, Value::Bool(b)) => Ok([if *b { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0]),
         (k, Value::Array(a)) if k != Kind::Float && (a.len() == k.count() || (k == Kind::Color && a.len() == 3)) => {
             let mut out = [0.0, 0.0, 0.0, 1.0];
-            for (i, x) in a.iter().enumerate() { out[i] = x.as_f64().ok_or_else(|| format!("'{x}' nao e numero"))? as f32; }
+            for (i, x) in a.iter().enumerate() { out[i] = x.as_f64().ok_or_else(|| format!("'{x}' is not a number"))? as f32; }
             Ok(out)
         }
-        (Kind::Texture, _) => Err("textura nao vai no uniform".into()),
-        (Kind::Float, _) => Err(format!("esperava um numero, veio {v}")),
-        (Kind::Color, _) => Err(format!("esperava uma cor #rrggbb, veio {v}")),
-        (k, _) => Err(format!("esperava uma lista com {} numeros, veio {v}", k.count())),
+        (Kind::Texture, _) => Err("a texture doesn't go in the uniform".into()),
+        (Kind::Float, _) => Err(format!("expected a number, got {v}")),
+        (Kind::Color, _) => Err(format!("expected a #rrggbb color, got {v}")),
+        (k, _) => Err(format!("expected a list of {} numbers, got {v}", k.count())),
     }
 }
 
@@ -224,12 +224,12 @@ pub fn values(h: &Header, params: &Map<String, Value>) -> Result<[[f32; 4]; MAX_
     let mut out = [[0.0; 4]; MAX_PARAMS];
     for (i, p) in h.uniforms().enumerate() {
         let v = params.get(&p.name).unwrap_or(&p.default);
-        out[i] = pack(p.kind, v).map_err(|e| format!("parametro '{}': {e}", p.name))?;
+        out[i] = pack(p.kind, v).map_err(|e| format!("parameter '{}': {e}", p.name))?;
     }
     textures(h, params)?;
     if let Some(k) = params.keys().find(|k| !h.params.iter().any(|p| &p.name == *k)) {
         let names: Vec<&str> = h.params.iter().map(|p| p.name.as_str()).collect();
-        return Err(format!("o shader nao tem o parametro '{k}' (tem: {})", if names.is_empty() { "nenhum".into() } else { names.join(", ") }));
+        return Err(format!("the shader has no parameter '{k}' (it has: {})", if names.is_empty() { "none".into() } else { names.join(", ") }));
     }
     Ok(out)
 }
@@ -239,7 +239,7 @@ pub fn textures(h: &Header, params: &Map<String, Value>) -> Result<Vec<Option<St
     h.textures().map(|p| match params.get(&p.name).unwrap_or(&p.default) {
         Value::String(s) if s.is_empty() || s == "white" => Ok(None),
         Value::String(s) => Ok(Some(s.replace('\\', "/"))),
-        v => Err(format!("parametro '{}': esperava o caminho de uma imagem (textures/x.png) ou \"white\", veio {v}", p.name)),
+        v => Err(format!("parameter '{}': expected an image path (textures/x.png) or \"white\", got {v}", p.name)),
     }).collect()
 }
 
@@ -386,7 +386,7 @@ fn uses_shadow(src: &str) -> bool { src.contains("forja_light") || src.contains(
 pub fn check(src: &str) -> Result<Header, Error> {
     let h = header(src)?;
     if !src.contains("fn surface") {
-        return Err(Error::at(1, "falta a funcao surface. Escreva: fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0, 0.0, 1.0, 1.0); }"));
+        return Err(Error::at(1, "the surface function is missing. Write: fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0, 0.0, 1.0, 1.0); }"));
     }
     #[cfg(feature = "shader_check")]
     compile(src, &h)?;
@@ -502,7 +502,7 @@ mod tests {
         m.insert("mancha".into(), json!("textures/m.png"));
         assert_eq!(textures(&h, &m).unwrap()[1].as_deref(), Some("textures/m.png"));
         m.insert("pedra".into(), json!(3));
-        assert!(values(&h, &m).unwrap_err().contains("caminho de uma imagem"));
+        assert!(values(&h, &m).unwrap_err().contains("an image path"));
         let (full, _) = compose(TEX, &h, Target::Gpu);
         assert!(full.contains("@binding(1) var forja_t0") && full.contains("@binding(4) var forja_s1") && full.contains("fn tex_pedra("));
         assert!(!full.contains("pedra: vec4"), "textura fora do Params");
@@ -517,9 +517,9 @@ mod tests {
         let full = compose(dados, &hd, Target::Gpu).0;
         assert!(full.contains("fn tex_relevo(uv: vec2<f32>) -> vec4<f32> { return forja_as_data(textureSample(forja_t0, forja_s0, uv), 0u)"), "{full}");
         assert!(full.contains("fn tex_cor(uv: vec2<f32>) -> vec4<f32> { return textureSample(forja_t1"));
-        assert!(header("// @param x float linear = 1").unwrap_err().message.contains("so vale para texture"));
+        assert!(header("// @param x float linear = 1").unwrap_err().message.contains("only works with texture"));
         let cinco: String = (0..5).map(|i| format!("// @param t{i} texture = white\n")).collect();
-        assert!(header(&cinco).unwrap_err().message.contains("texturas"));
+        assert!(header(&cinco).unwrap_err().message.contains("textures"));
         let sem_sombra = format!("// @no_shadow\n{TEX}");
         assert!(!compose(&sem_sombra, &header(&sem_sombra).unwrap(), Target::Gpu).0.contains("fetch_directional_shadow(0u"), "@no_shadow nao recebe");
     }

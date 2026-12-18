@@ -4,21 +4,21 @@ use crate::{V3, curve::Curve, parse_color};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// O que uma animacao muda no objeto. Vale para `tween` e para a linha do tempo.
+/// What an animation changes on the object. Used by `tween` and by the timeline.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Field {
-    /// Posicao em metros [x, y, z]
+    /// Position in meters [x, y, z]
     Position,
-    /// Giro em graus [x, y, z]. Na linha do tempo da para dar mais de uma volta (360, 720)
+    /// Rotation in degrees [x, y, z]. On the timeline it can turn more than once (360, 720)
     Rotation,
-    /// Tamanho [x, y, z]; 1 = original
+    /// Size [x, y, z]; 1 = original
     Scale,
-    /// Cor "#rrggbb" do mesh, do sprite, do texto ou da luz
+    /// "#rrggbb" color of the mesh, sprite, text or light
     Color,
-    /// Forca da luz: lux no sol, lumens na pontual e no spot
+    /// Light strength: lux for the sun, lumens for point and spot
     Intensity,
-    /// Transparencia: 1 = inteiro, 0 = invisivel
+    /// Transparency: 1 = solid, 0 = invisible
     Alpha,
 }
 /// Tipo do valor de cada campo.
@@ -36,35 +36,35 @@ impl Field {
     }
 }
 
-/// Animacao feita de marcas no tempo, tocada no proprio objeto. No script: play_timeline(id) e stop(id);
-/// no fim (sem loop), o script do objeto recebe on_timeline_end().
+/// Animation made of keyframes, played on the object itself. In scripts: play_timeline(id) and stop(id);
+/// at the end (without loop), the object's script gets on_timeline_end().
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Timeline {
-    /// Comeca sozinha quando a cena abre. false = espera play_timeline(id)
+    /// Starts on its own when the scene opens. false = waits for play_timeline(id)
     pub autoplay: bool,
-    /// Volta ao comeco quando chega ao fim
+    /// Goes back to the start when it reaches the end
     pub looped: bool,
-    /// Uma trilha por campo que muda
+    /// One track per field that changes
     pub tracks: Vec<TimelineTrack>,
-    /// Animacoes do model ou do sprite que comecam em certos instantes ("aos 1,2 s toca pular")
+    /// Animations of the model or sprite that start at given moments ("at 1.2 s play jump")
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub clips: Vec<ClipMark>,
 }
 impl Default for Timeline { fn default() -> Self { Self { autoplay: true, looped: false, tracks: vec![], clips: vec![] } } }
 
-/// Marca que toca uma animacao do model ou do sprite do objeto, pelo nome.
+/// Key that plays an animation of the object's model or sprite, by name.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ClipMark {
-    /// Segundos desde o comeco
+    /// Seconds from the start
     pub time: f32,
-    /// Nome da animacao, como em play_animation
+    /// Animation name, as in play_animation
     pub animation: String,
-    /// Toca uma vez e para na ultima pose. false = repete ate a proxima marca
+    /// Plays once and stops on the last pose. false = repeats until the next key
     #[serde(default, skip_serializing_if = "is_false")]
     pub once: bool,
-    /// Segundos de mistura com a pose anterior (so model)
+    /// Seconds of blending with the previous pose (model only)
     #[serde(default = "clip_fade", skip_serializing_if = "is_clip_fade")]
     pub fade: f32,
 }
@@ -72,7 +72,7 @@ fn is_false(b: &bool) -> bool { !*b }
 fn clip_fade() -> f32 { 0.2 }
 fn is_clip_fade(f: &f32) -> bool { *f == clip_fade() }
 
-/// As marcas de um campo, em ordem de tempo.
+/// A field's keys, in time order.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TimelineTrack {
@@ -80,15 +80,15 @@ pub struct TimelineTrack {
     #[serde(default)]
     pub keys: Vec<Keyframe>,
 }
-/// Valor do campo num instante.
+/// Field value at a moment.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Keyframe {
-    /// Segundos desde o comeco
+    /// Seconds from the start
     pub time: f32,
-    /// [x, y, z] em position, rotation e scale; "#rrggbb" em color; numero em intensity e alpha
+    /// [x, y, z] for position, rotation and scale; "#rrggbb" for color; a number for intensity and alpha
     pub value: KeyValue,
-    /// Como chega nesta marca vindo da anterior
+    /// How it reaches this key from the previous one
     #[serde(default, skip_serializing_if = "is_smooth")]
     pub curve: Curve,
 }
@@ -98,7 +98,7 @@ fn is_smooth(c: &Curve) -> bool { *c == Curve::Smooth }
 #[serde(untagged)]
 pub enum KeyValue { Number(f32), Vector(V3), Color(String) }
 
-/// Valor calculado num instante.
+/// Value computed at a moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Sample { Number(f32), Vector(V3), Color([f32; 4]) }
 
@@ -158,22 +158,22 @@ impl Timeline {
         let mut seen = vec![];
         for tr in &self.tracks {
             let f = tr.field.name();
-            if seen.contains(&tr.field) { out.push(format!("a trilha '{f}' aparece duas vezes")); }
+            if seen.contains(&tr.field) { out.push(format!("the '{f}' track appears twice; merge the keys into one track")); }
             seen.push(tr.field);
-            if tr.keys.is_empty() { out.push(format!("a trilha '{f}' nao tem marcas")); }
+            if tr.keys.is_empty() { out.push(format!("the '{f}' track has no keys; add at least one")); }
             for (i, k) in tr.keys.iter().enumerate() {
-                if !k.time.is_finite() || k.time < 0.0 { out.push(format!("'{f}': tempo {} invalido; use segundos a partir de 0", k.time)); }
-                if i > 0 && k.time < tr.keys[i - 1].time { out.push(format!("'{f}': as marcas precisam estar em ordem de tempo ({} vem depois de {})", k.time, tr.keys[i - 1].time)); }
+                if !k.time.is_finite() || k.time < 0.0 { out.push(format!("'{f}': time {} is not valid; use seconds from 0", k.time)); }
+                if i > 0 && k.time < tr.keys[i - 1].time { out.push(format!("'{f}': keys must be in time order ({} comes after {})", k.time, tr.keys[i - 1].time)); }
                 if k.value.sample(tr.field).is_none() {
-                    let want = match tr.field.kind() { Kind::Vector => "[x, y, z]", Kind::Color => "\"#rrggbb\"", Kind::Number => "um numero" };
-                    out.push(format!("'{f}' em {} s: valor {} nao serve; use {want}", k.time, serde_json::to_string(&k.value).unwrap_or_default()));
+                    let want = match tr.field.kind() { Kind::Vector => "[x, y, z]", Kind::Color => "\"#rrggbb\"", Kind::Number => "a number" };
+                    out.push(format!("'{f}' at {} s: value {} doesn't fit; use {want}", k.time, serde_json::to_string(&k.value).unwrap_or_default()));
                 }
             }
         }
         for c in &self.clips {
-            if !c.time.is_finite() || c.time < 0.0 { out.push(format!("clips: tempo {} invalido; use segundos a partir de 0", c.time)); }
-            if c.animation.trim().is_empty() { out.push(format!("clips em {} s: falta o nome da animacao", c.time)); }
-            if !c.fade.is_finite() || c.fade < 0.0 { out.push(format!("clips em {} s: fade {} invalido; use segundos, 0 ou mais", c.time, c.fade)); }
+            if !c.time.is_finite() || c.time < 0.0 { out.push(format!("clips: time {} is not valid; use seconds from 0", c.time)); }
+            if c.animation.trim().is_empty() { out.push(format!("clips at {} s: the animation name is missing", c.time)); }
+            if !c.fade.is_finite() || c.fade < 0.0 { out.push(format!("clips at {} s: fade {} is not valid; use seconds, 0 or more", c.time, c.fade)); }
         }
         out
     }
@@ -216,7 +216,7 @@ mod tests {
         assert!(serde_json::to_value(Timeline::default()).unwrap().get("clips").is_none(), "sem marcas, nada no arquivo");
         let bad = tl(json!({"clips": [{"time": -1, "animation": " "}]}));
         let p = bad.problems().join(" | ");
-        assert!(p.contains("tempo -1 invalido") && p.contains("falta o nome"), "{p}");
+        assert!(p.contains("time -1 is not valid") && p.contains("name is missing"), "{p}");
     }
     #[test]
     fn rotation_goes_past_one_turn() {
@@ -240,7 +240,7 @@ mod tests {
             {"field": "color", "keys": []},
         ]}));
         let p = t.problems().join(" | ");
-        for want in ["valor 5.0 nao serve; use [x, y, z]", "em ordem de tempo", "\"azul\" nao serve", "aparece duas vezes", "nao tem marcas"] { assert!(p.contains(want), "{want}: {p}"); }
+        for want in ["value 5.0 doesn't fit; use [x, y, z]", "in time order", "\"azul\" doesn't fit", "appears twice", "has no keys"] { assert!(p.contains(want), "{want}: {p}"); }
         assert!(Timeline::default().problems().is_empty());
     }
     #[test]

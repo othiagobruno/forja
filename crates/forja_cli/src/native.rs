@@ -27,7 +27,7 @@ pub fn android_values_dir(lang: &str) -> String {
 /// `share`: FileProvider para share() com imagem; `alarm`: receptor das notificacoes locais (notify).
 pub fn android_manifest(p: &Project, has_icons: bool, share: bool, alarm: bool) -> String {
     let a = &p.android;
-    let mut out = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Gerado pelo Forja a partir do forja.json. Mudancas aqui somem no proximo build: use o forja.json ou a pasta native/android. -->\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <uses-feature android:glEsVersion=\"0x00030000\" android:required=\"true\" />\n");
+    let mut out = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Made by Forja from forja.json. Changes here are lost on the next build: use forja.json or the native/android folder. -->\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <uses-feature android:glEsVersion=\"0x00030000\" android:required=\"true\" />\n");
     for f in &a.features { out += &format!("    <uses-feature android:name=\"{}\" android:required=\"{}\" />\n", attr(&f.name), f.required); }
     let mut perms: Vec<String> = a.permissions.iter().map(|x| permission(x)).collect();
     perms.sort();

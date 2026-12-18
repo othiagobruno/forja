@@ -29,7 +29,7 @@ fn run(cmd: &str, args: &[&str]) -> Result<String, String> {
         .output().map_err(|e| format!("{cmd}: {e}"))?;
     let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
     let line = text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("").to_string();
-    if o.status.success() { Ok(line) } else { Err(if line.is_empty() { format!("{cmd} falhou") } else { line }) }
+    if o.status.success() { Ok(line) } else { Err(if line.is_empty() { format!("{cmd} failed") } else { line }) }
 }
 
 /// Versao principal do Java a partir de `java -version`: "25.0.4" da 25, "1.8.0_x" da 8.
@@ -46,13 +46,13 @@ pub fn compile_sdk(gradle: &str) -> Option<u32> {
 
 fn rust_target(t: &str) -> Check {
     let (ok, detail) = match run("rustc", &["--print", "target-libdir", "--target", t]) {
-        Ok(dir) if Path::new(&dir).is_dir() => (true, format!("{t} instalado")),
-        Ok(_) => (false, format!("{t} nao instalado")),
+        Ok(dir) if Path::new(&dir).is_dir() => (true, format!("{t} installed")),
+        Ok(_) => (false, format!("{t} not installed")),
         Err(e) => (false, e),
     };
     let target = if t.contains("android") { ANDROID } else { IOS };
-    Check { id: if target == ANDROID { "rust_android" } else { "rust_ios_sim" }, label: "Alvo do Rust", target, required: true, ok, detail,
-        fix: format!("Na pasta da engine: rustup target add {t}") }
+    Check { id: if target == ANDROID { "rust_android" } else { "rust_ios_sim" }, label: "Rust target", target, required: true, ok, detail,
+        fix: format!("In the engine folder: rustup target add {t}") }
 }
 
 fn android() -> Vec<Check> {
@@ -63,55 +63,55 @@ fn android() -> Vec<Check> {
         fix: "cargo install cargo-ndk".into() });
     let has_sdk = sdk.join("platforms").is_dir() || sdk.join("platform-tools").is_dir();
     v.push(Check { id: "android_sdk", label: "Android SDK", target: ANDROID, required: true, ok: has_sdk,
-        detail: if has_sdk { sdk.display().to_string() } else { format!("nada em {}", sdk.display()) },
-        fix: "Instale o Android Studio e o Android SDK pelo SDK Manager, ou defina ANDROID_HOME".into() });
+        detail: if has_sdk { sdk.display().to_string() } else { format!("nothing in {}", sdk.display()) },
+        fix: "Install Android Studio and the Android SDK from the SDK Manager, or set ANDROID_HOME".into() });
     let gradle = std::fs::read_to_string(mobile::engine_dir().join("templates/android/app/build.gradle")).unwrap_or_default();
     if let Some(n) = compile_sdk(&gradle) {
         let ok = sdk.join(format!("platforms/android-{n}")).is_dir();
-        v.push(Check { id: "android_platform", label: "Plataforma Android", target: ANDROID, required: false, ok,
-            detail: format!("android-{n} {}", if ok { "instalada" } else { "nao instalada; o Gradle tenta baixar sozinho" }),
+        v.push(Check { id: "android_platform", label: "Android platform", target: ANDROID, required: false, ok,
+            detail: format!("android-{n} {}", if ok { "installed" } else { "not installed; Gradle tries to download it on its own" }),
             fix: format!("Android Studio > SDK Manager > SDK Platforms > Android API {n}") });
     }
     let ndk = mobile::android_ndk(&sdk);
     v.push(Check { id: "android_ndk", label: "Android NDK", target: ANDROID, required: true, ok: ndk.is_some(),
-        detail: ndk.map(|p| p.display().to_string()).unwrap_or_else(|| "nenhum NDK encontrado".into()),
+        detail: ndk.map(|p| p.display().to_string()).unwrap_or_else(|| "no NDK found".into()),
         fix: "Android Studio > SDK Manager > SDK Tools > NDK (Side by side)".into() });
     let java = mobile::java_home().join("bin/java");
     let (ok, detail) = match run(&java.to_string_lossy(), &["-version"]) {
-        Ok(l) => match java_major(&l) { Some(m) if m >= 17 => (true, l), Some(m) => (false, format!("Java {m}; precisa do 17 ou mais novo")), None => (false, l) },
-        Err(_) => (false, format!("Java nao encontrado em {}", java.display())),
+        Ok(l) => match java_major(&l) { Some(m) if m >= 17 => (true, l), Some(m) => (false, format!("Java {m}; needs 17 or newer")), None => (false, l) },
+        Err(_) => (false, format!("Java not found in {}", java.display())),
     };
     v.push(Check { id: "java", label: "Java (JDK 17+)", target: ANDROID, required: true, ok, detail,
-        fix: "Instale o Android Studio (ja traz o Java) ou defina JAVA_HOME com um JDK 17+".into() });
+        fix: "Install Android Studio (it comes with Java) or set JAVA_HOME to a JDK 17+".into() });
     let adb = sdk.join("platform-tools/adb");
-    v.push(Check { id: "adb", label: "adb (instalar no aparelho)", target: ANDROID, required: false, ok: adb.is_file(), detail: adb.display().to_string(),
+    v.push(Check { id: "adb", label: "adb (install on a device)", target: ANDROID, required: false, ok: adb.is_file(), detail: adb.display().to_string(),
         fix: "Android Studio > SDK Manager > SDK Tools > Android SDK Platform-Tools".into() });
     let avds = run(&sdk.join("emulator/emulator").to_string_lossy(), &["-list-avds"]);
     let n = avds.as_ref().map(|l| !l.is_empty()).unwrap_or(false);
-    v.push(Check { id: "android_emulator", label: "Emulador Android", target: ANDROID, required: false, ok: n,
-        detail: avds.ok().filter(|l| !l.is_empty()).map(|l| format!("aparelho virtual: {l}")).unwrap_or_else(|| "nenhum aparelho virtual".into()),
-        fix: "Android Studio > Device Manager > criar um aparelho virtual".into() });
+    v.push(Check { id: "android_emulator", label: "Android emulator", target: ANDROID, required: false, ok: n,
+        detail: avds.ok().filter(|l| !l.is_empty()).map(|l| format!("virtual device: {l}")).unwrap_or_else(|| "no virtual device".into()),
+        fix: "Android Studio > Device Manager > create a virtual device".into() });
     v
 }
 
 fn ios() -> Vec<Check> {
     if !cfg!(target_os = "macos") {
-        return vec![Check { id: "macos", label: "macOS", target: IOS, required: true, ok: false, detail: "o app de iOS so pode ser gerado num Mac".into(), fix: "Use um Mac com Xcode".into() }];
+        return vec![Check { id: "macos", label: "macOS", target: IOS, required: true, ok: false, detail: "the iOS app can only be built on a Mac".into(), fix: "Use a Mac with Xcode".into() }];
     }
     let mut v = Vec::new();
     let x = run("xcode-select", &["-p"]);
     let ok = x.as_ref().is_ok_and(|p| p.contains(".app/"));
     v.push(Check { id: "xcode", label: "Xcode", target: IOS, required: true, ok,
-        detail: match x { Ok(p) if ok => p, Ok(p) => format!("so as Command Line Tools ({p})"), Err(e) => e },
-        fix: "Instale o Xcode pela App Store e rode: sudo xcode-select -s /Applications/Xcode.app".into() });
+        detail: match x { Ok(p) if ok => p, Ok(p) => format!("only the Command Line Tools ({p})"), Err(e) => e },
+        fix: "Install Xcode from the App Store and run: sudo xcode-select -s /Applications/Xcode.app".into() });
     let s = run("xcrun", &["--sdk", "iphonesimulator", "--show-sdk-version"]);
-    v.push(Check { id: "ios_sim_sdk", label: "SDK do simulador iOS", target: IOS, required: true, ok: s.is_ok(),
-        detail: s.map(|n| format!("iOS {n}")).unwrap_or_else(|e| e), fix: "Abra o Xcode > Settings > Components e instale a plataforma iOS".into() });
+    v.push(Check { id: "ios_sim_sdk", label: "iOS simulator SDK", target: IOS, required: true, ok: s.is_ok(),
+        detail: s.map(|n| format!("iOS {n}")).unwrap_or_else(|e| e), fix: "Open Xcode > Settings > Components and install the iOS platform".into() });
     v.push(rust_target("aarch64-apple-ios-sim"));
     let booted = Command::new("xcrun").args(["simctl", "list", "devices", "booted"]).output()
         .map(|o| String::from_utf8_lossy(&o.stdout).matches("(Booted)").count()).unwrap_or(0);
-    v.push(Check { id: "ios_simulator", label: "Simulador aberto", target: IOS, required: false, ok: booted > 0,
-        detail: format!("{booted} simulador(es) ligado(s)"), fix: "Abra o app Simulator (Xcode > Open Developer Tool > Simulator)".into() });
+    v.push(Check { id: "ios_simulator", label: "Simulator open", target: IOS, required: false, ok: booted > 0,
+        detail: format!("{booted} simulator(s) running"), fix: "Open the Simulator app (Xcode > Open Developer Tool > Simulator)".into() });
     v
 }
 
@@ -123,7 +123,7 @@ pub fn report(only: Option<Target>) -> Value {
     if want(IOS) { all.extend(ios()); }
     let rust = run("cargo", &["--version"]);
     all.insert(0, Check { id: "rust", label: "Rust (cargo)", target: "all", required: true, ok: rust.is_ok(), detail: rust.unwrap_or_else(|e| e),
-        fix: "Instale o Rust (https://rustup.rs) e, na pasta da engine, rode: rustup show".into() });
+        fix: "Install Rust (https://rustup.rs) and, in the engine folder, run: rustup show".into() });
     let ready = |t: &str| all.iter().filter(|c| c.required && (c.target == t || c.target == "all")).all(|c| c.ok);
     let mut targets = serde_json::Map::new();
     for t in [ANDROID, IOS].into_iter().filter(|t| want(t)) { targets.insert(t.into(), ready(t).into()); }

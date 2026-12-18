@@ -6,41 +6,41 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// Valores de um material. Campo vazio = fica como o modelo (ou a malha) ja tem.
+/// Material values. Empty field = stays as the model (or mesh) already has it.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct MaterialSpec {
-    /// #rrggbb ou #rrggbbaa
+    /// #rrggbb or #rrggbbaa
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
-    /// 0 = nao metalico, 1 = metal
+    /// 0 = not metallic, 1 = metal
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub metallic: Option<f32>,
-    /// 0 = espelho, 1 = fosco
+    /// 0 = mirror, 1 = matte
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roughness: Option<f32>,
-    /// Camada de verniz por cima: 0 = sem, 1 = cheia
+    /// Clearcoat layer on top: 0 = none, 1 = full
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clearcoat: Option<f32>,
-    /// Aspereza do verniz: 0 = espelho, 1 = fosco
+    /// Clearcoat roughness: 0 = mirror, 1 = matte
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clearcoat_roughness: Option<f32>,
-    /// Brilho proprio. 0 = apagado; acima de 1 aparece com bloom
+    /// Own glow. 0 = off; above 1 it shows with bloom
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub emissive: Option<f32>,
-    /// Cor do brilho proprio (#rrggbb). Vazio = a cor do material
+    /// Glow color (#rrggbb). Empty = the material color
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub emissive_color: Option<String>,
-    /// 1 = opaco, 0 = invisivel. Abaixo de 1 o material fica transparente (vidro, pelicula, fantasma)
+    /// 1 = opaque, 0 = invisible. Below 1 the material becomes transparent (glass, film, ghost)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opacity: Option<f32>,
-    /// Imagem do projeto (images/...) no lugar da textura de cor
+    /// Project image (images/...) instead of the color texture
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub texture: Option<String>,
-    /// Metros por repeticao da textura (chao de 20 m com 2 repete 10 x 10 vezes). 0 = estica
+    /// Meters per texture repeat (a 20 m floor with 2 repeats 10 x 10 times). 0 = stretches
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub texture_tile: Option<f32>,
-    /// true = sem luz nem sombra (so a cor)
+    /// true = no light or shadow (color only)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlit: Option<bool>,
 }
@@ -54,8 +54,8 @@ impl MaterialSpec {
     }
 }
 
-/// Componente `materials`: material por parte do modelo. Chave = nome do no ou do material no .glb
-/// (sem ligar para maiusculas e acento); "*" = todas as partes. Numa malha simples, vale a chave "*".
+/// `materials` component: material per model part. Key = name of the node or material in the .glb
+/// (ignoring case and accents); "*" = all parts. On a simple mesh, use the key "*".
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
 #[serde(transparent)]
 pub struct Materials(pub BTreeMap<String, MaterialSpec>);

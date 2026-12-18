@@ -92,19 +92,19 @@ pub fn android(bundle: &str) -> Result<Android, Vec<Value>> {
     let c = effective(bundle);
     let mut issues = Vec::new();
     let issue = |id: &str, label: &str, detail: String, fix: String| json!({"id": id, "label": label, "detail": detail, "fix": fix});
-    let set = format!("forja signing --keystore /caminho/fora/do/projeto/upload.jks --alias upload (para {bundle})");
+    let set = format!("forja signing --keystore /path/outside/the/project/upload.jks --alias upload (for {bundle})");
     let keystore = c.android_keystore.clone().filter(|k| k.is_file());
     if keystore.is_none() {
-        let detail = match &c.android_keystore { Some(k) => format!("{} nao existe", k.display()), None => "nenhuma chave de envio registrada".into() };
-        issues.push(issue("android_keystore", "Chave de envio do Android", detail, format!("Registre a chave (fica fora do projeto): {set}. No CI: FORJA_ANDROID_KEYSTORE com o caminho da chave decodificada")));
+        let detail = match &c.android_keystore { Some(k) => format!("{} does not exist", k.display()), None => "no upload key saved".into() };
+        issues.push(issue("android_keystore", "Android upload key", detail, format!("Save the key (it stays outside the project): {set}. On CI: FORJA_ANDROID_KEYSTORE with the path of the decoded key")));
     }
     if c.android_alias.as_deref().unwrap_or("").is_empty() {
-        issues.push(issue("android_alias", "Nome (alias) da chave", "nao informado".into(), format!("Informe o alias: {set}. No CI: FORJA_ANDROID_KEY_ALIAS")));
+        issues.push(issue("android_alias", "Key name (alias)", "not set".into(), format!("Set the alias: {set}. On CI: FORJA_ANDROID_KEY_ALIAS")));
     }
     let store = password(bundle, "FORJA_ANDROID_STORE_PASSWORD");
     if store.is_none() {
-        issues.push(issue("android_password", "Senha da chave", "nao achada no Chaves do macOS nem em FORJA_ANDROID_STORE_PASSWORD".into(),
-            format!("Guarde a senha em Configuracoes do projeto > Assinatura, ou no Terminal (ele pergunta, nada fica no historico): security add-generic-password -s {KEYCHAIN_ANDROID} -a {bundle} -w")));
+        issues.push(issue("android_password", "Key password", "not found in the macOS Keychain or in FORJA_ANDROID_STORE_PASSWORD".into(),
+            format!("Save the password in Project settings > Signing, or in Terminal (it asks for it, nothing stays in the history): security add-generic-password -s {KEYCHAIN_ANDROID} -a {bundle} -w")));
     }
     if !issues.is_empty() { return Err(issues); }
     let store = store.unwrap();
@@ -115,20 +115,20 @@ pub fn android(bundle: &str) -> Result<Android, Vec<Value>> {
 /// Guarda a senha no Chaves do macOS. Pelo modo interativo do `security`: a senha vai pelo stdin
 /// dele, nao pelos argumentos (que qualquer processo do usuario veria no `ps`).
 fn store_password(bundle: &str, pw: &str) -> Result<(), String> {
-    if !cfg!(target_os = "macos") { return Err("guardar a senha so funciona no macOS. No Linux e no CI, use a variavel FORJA_ANDROID_STORE_PASSWORD".into()); }
-    if pw.is_empty() { return Err("senha vazia".into()); }
-    if pw.contains(['\n', '\r']) { return Err("a senha tem quebra de linha".into()); }
+    if !cfg!(target_os = "macos") { return Err("Saving the password only works on macOS. On Linux and on CI, use the FORJA_ANDROID_STORE_PASSWORD variable".into()); }
+    if pw.is_empty() { return Err("The password is empty. Type the key password".into()); }
+    if pw.contains(['\n', '\r']) { return Err("The password has a line break. Type it on a single line".into()); }
     let q = |t: &str| format!("\"{}\"", t.replace('\\', "\\\\").replace('"', "\\\""));
     let mut c = Command::new("security").arg("-i").stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::piped()).spawn().map_err(|e| e.to_string())?;
     {
         use std::io::Write;
-        let mut i = c.stdin.take().ok_or("security sem entrada")?;
+        let mut i = c.stdin.take().ok_or("security has no input")?;
         writeln!(i, "add-generic-password -U -s {} -a {} -w {}", q(KEYCHAIN_ANDROID), q(bundle), q(pw)).map_err(|e| e.to_string())?;
     }
     let o = c.wait_with_output().map_err(|e| e.to_string())?;
     let err = String::from_utf8_lossy(&o.stderr).trim().to_string();
-    if !o.status.success() || !err.is_empty() { return Err(format!("o Chaves do macOS nao guardou a senha ({})", if err.is_empty() { "sem detalhe".into() } else { err })); }
-    password(bundle, "").is_some().then_some(()).ok_or_else(|| "o Chaves do macOS nao guardou a senha".into())
+    if !o.status.success() || !err.is_empty() { return Err(format!("the macOS Keychain did not save the password ({})", if err.is_empty() { "no details".into() } else { err })); }
+    password(bundle, "").is_some().then_some(()).ok_or_else(|| "the macOS Keychain did not save the password".into())
 }
 
 /// Conferencia dos campos da Apple. Sem nada preenchido, nao ha problema (o app pode ser so Android).
@@ -139,25 +139,25 @@ fn apple_issues(c: &Config, root: &Path) -> Vec<Value> {
     let issue = |id: &str, label: &str, detail: String, fix: &str| json!({"id": id, "label": label, "detail": detail, "fix": fix});
     let id10 = |s: &str| s.len() == 10 && s.chars().all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit());
     match c.apple_team_id.as_deref() {
-        None | Some("") => v.push(issue("apple_team_id", "Team ID da Apple", "nao informado".into(), "Copie em developer.apple.com > Membership (10 letras e numeros)")),
-        Some(t) if !id10(t) => v.push(issue("apple_team_id", "Team ID da Apple", format!("{t} nao parece um Team ID"), "Sao 10 letras maiusculas e numeros, como A1B2C3D4E5")),
+        None | Some("") => v.push(issue("apple_team_id", "Apple Team ID", "not set".into(), "Copy it from developer.apple.com > Membership (10 letters and digits)")),
+        Some(t) if !id10(t) => v.push(issue("apple_team_id", "Apple Team ID", format!("{t} does not look like a Team ID"), "It has 10 capital letters and digits, like A1B2C3D4E5")),
         _ => {}
     }
     match &c.apple_key_p8 {
-        None => v.push(issue("apple_key_p8", "Chave da API (.p8)", "nao informada".into(), "Baixe a chave em App Store Connect > Usuarios e acesso > Integracoes e guarde fora do projeto")),
-        Some(k) if !k.is_file() => v.push(issue("apple_key_p8", "Chave da API (.p8)", format!("{} nao existe", k.display()), "Confira o caminho do arquivo AuthKey_XXXX.p8")),
-        Some(k) if root.canonicalize().is_ok_and(|r| k.starts_with(r)) => v.push(issue("apple_key_p8", "Chave da API (.p8)", "esta dentro do projeto".into(), "Mova o .p8 para fora do projeto (iria para o repositorio)")),
+        None => v.push(issue("apple_key_p8", "API key (.p8)", "not set".into(), "Download the key in App Store Connect > Users and Access > Integrations and keep it outside the project")),
+        Some(k) if !k.is_file() => v.push(issue("apple_key_p8", "API key (.p8)", format!("{} does not exist", k.display()), "Check the path of the AuthKey_XXXX.p8 file")),
+        Some(k) if root.canonicalize().is_ok_and(|r| k.starts_with(r)) => v.push(issue("apple_key_p8", "API key (.p8)", "is inside the project".into(), "Move the .p8 outside the project (it would go into the repository)")),
         _ => {}
     }
     let uuid = |s: &str| s.len() == 36 && s.split('-').map(str::len).collect::<Vec<_>>() == [8, 4, 4, 4, 12] && s.chars().all(|ch| ch == '-' || ch.is_ascii_hexdigit());
     match c.apple_issuer_id.as_deref() {
-        None | Some("") => v.push(issue("apple_issuer_id", "Issuer ID", "nao informado".into(), "Copie em App Store Connect > Usuarios e acesso > Integracoes (um UUID)")),
-        Some(t) if !uuid(t) => v.push(issue("apple_issuer_id", "Issuer ID", format!("{t} nao parece um Issuer ID"), "E um UUID, como 57246542-96fe-1a63-e053-0824d011072a")),
+        None | Some("") => v.push(issue("apple_issuer_id", "Issuer ID", "not set".into(), "Copy it from App Store Connect > Users and Access > Integrations (a UUID)")),
+        Some(t) if !uuid(t) => v.push(issue("apple_issuer_id", "Issuer ID", format!("{t} does not look like an Issuer ID"), "It is a UUID, like 57246542-96fe-1a63-e053-0824d011072a")),
         _ => {}
     }
     match c.apple_key_id.as_deref() {
-        None | Some("") => v.push(issue("apple_key_id", "Key ID", "nao informado".into(), "Aparece ao lado da chave em Integracoes (10 letras e numeros)")),
-        Some(t) if !id10(t) => v.push(issue("apple_key_id", "Key ID", format!("{t} nao parece um Key ID"), "Sao 10 letras maiusculas e numeros")),
+        None | Some("") => v.push(issue("apple_key_id", "Key ID", "not set".into(), "It shows next to the key in Integrations (10 letters and digits)")),
+        Some(t) if !id10(t) => v.push(issue("apple_key_id", "Key ID", format!("{t} does not look like a Key ID"), "It has 10 capital letters and digits")),
         _ => {}
     }
     v
@@ -171,16 +171,16 @@ pub fn command(root: &Path, set: Set) -> Result<Value, String> {
     let root_abs = root.canonicalize().map_err(|e| e.to_string())?;
     let outside = |k: PathBuf, what: &str| -> Result<PathBuf, String> {
         let k = k.canonicalize().map_err(|e| format!("{}: {e}", k.display()))?;
-        if k.starts_with(&root_abs) { return Err(format!("{what} nao pode ficar dentro do projeto (iria para o repositorio). Guarde fora, como em ~/chaves/")); }
+        if k.starts_with(&root_abs) { return Err(format!("{what} cannot be inside the project (it would go into the repository). Keep it outside, like in ~/keys/")); }
         Ok(k)
     };
     let text = |t: String| Some(t.trim().to_string()).filter(|t| !t.is_empty());
     let mut c = load(&bundle);
     let mut changed = false;
-    if let Some(k) = set.keystore { c.android_keystore = Some(outside(k, "a chave de envio")?); changed = true; }
+    if let Some(k) = set.keystore { c.android_keystore = Some(outside(k, "The upload key")?); changed = true; }
     if let Some(a) = set.alias { c.android_alias = text(a); changed = true; }
     if let Some(t) = set.apple_team { c.apple_team_id = text(t).map(|t| t.to_uppercase()); changed = true; }
-    if let Some(k) = set.apple_key { c.apple_key_p8 = if k.as_os_str().is_empty() { None } else { Some(outside(k, "a chave da API da Apple")?) }; changed = true; }
+    if let Some(k) = set.apple_key { c.apple_key_p8 = if k.as_os_str().is_empty() { None } else { Some(outside(k, "The Apple API key")?) }; changed = true; }
     if let Some(t) = set.apple_issuer { c.apple_issuer_id = text(t).map(|t| t.to_lowercase()); changed = true; }
     if let Some(t) = set.apple_key_id { c.apple_key_id = text(t).map(|t| t.to_uppercase()); changed = true; }
     if changed { save(&bundle, &c)?; }

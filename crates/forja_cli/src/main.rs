@@ -17,9 +17,9 @@ use serde_json::{Value, json};
 use std::{io::Read, path::PathBuf};
 
 #[derive(Parser)]
-#[command(name = "forja", version, about = "Motor de jogos mobile feito para IAs")]
+#[command(name = "forja", version, about = "Mobile game engine made for AI")]
 struct Cli {
-    /// Pasta do projeto
+    /// Project folder
     #[arg(short, long, global = true, default_value = ".")]
     project: PathBuf,
     #[command(subcommand)]
@@ -27,47 +27,47 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Cmd {
-    /// Cria um projeto
+    /// Create a project
     New { name: String, bundle_id: String },
-    /// Configuracao, cenas e arquivos
+    /// Settings, scenes and files
     Info,
-    /// Manual: overview, script, components, object, settings, run ou um componente
+    /// Manual: overview, script, components, object, settings, run or a component
     Guide { #[arg(default_value = "overview")] topic: String },
-    /// Le uma cena ou objetos dela
+    /// Read a scene or some of its objects
     Scene { name: String, ids: Vec<String> },
-    /// Edita uma cena. JSON com scene, upsert, remove e settings; "-" le da entrada padrao
+    /// Edit a scene. JSON with scene, upsert, remove and settings; "-" reads from standard input
     Edit { json: String },
-    /// Traz modelos 3D para models/ como .glb: fbx, obj, stl, glb (e blend, dae, 3ds, ply com o Blender).
-    /// Varios FBX do Mixamo (personagem e animacoes) viram um modelo so, uma animacao por arquivo
+    /// Bring 3D models into models/ as .glb: fbx, obj, stl, glb (and blend, dae, 3ds, ply with Blender).
+    /// Several Mixamo FBX files (character and animations) become one model, one animation per file
     Import {
         files: Vec<PathBuf>,
-        /// Caminho no projeto, como models/heroi.glb. Sem isto, models/<nome do personagem>.glb
+        /// Path in the project, like models/hero.glb. Without it, models/<character name>.glb
         #[arg(long)] to: Option<String>,
-        /// Prende no lugar as animacoes que andam sozinhas (root motion)
+        /// Keep animations that move on their own (root motion) in place
         #[arg(long)] in_place: bool,
-        /// Escala extra (a unidade do arquivo ja vira metro sozinha)
+        /// Extra scale (the file unit already turns into meters)
         #[arg(long)] scale: Option<f32>,
-        /// Meia volta para olhar para -Z (padrao: so quem tem esqueleto); --turn-around false desliga
+        /// Half turn to face -Z (default: only models with a skeleton); --turn-around false turns it off
         #[arg(long)] turn_around: Option<bool>,
     },
-    /// Grava um script; o codigo vem da entrada padrao
+    /// Save a script; the code comes from standard input
     Script { path: String },
-    /// Confere todas as cenas e scripts
+    /// Check all scenes and scripts
     Check,
-    /// Ultimas mudancas feitas pela IA ou pela linha de comando
+    /// Latest changes made by the AI or the command line
     History { #[arg(default_value_t = 20)] limit: usize },
-    /// Desfaz uma mudanca do historico pelo numero
+    /// Undo a change from the history by its number
     Undo { seq: u64 },
-    /// Executa sem janela com um roteiro em JSON; "-" le da entrada padrao
+    /// Play without a window, following a JSON plan; "-" reads from standard input
     Run { #[arg(default_value = "{}")] plan: String },
-    /// Mede o motor com a cena de estresse (sem janela): carga e tempo por quadro, fisica e scripts
+    /// Measure the engine with the stress scene (no window): load and frame time, physics and scripts
     Bench {
-        /// "grande": mede checar, editar e rodar um projeto de 10 mil objetos, 61 cenas e 200 scripts.
-        /// "midia": prova de escala com muitos modelos, texturas e sons, rodada com a placa de video
+        /// "grande" (large): measure check, edit and play on a project with 10,000 objects, 61 scenes and 200 scripts.
+        /// "midia" (media): scale test with many models, textures and sounds, played on the graphics card
         #[arg(value_parser = ["grande", "midia"])] kind: Option<String>,
-        /// Com "grande" ou "midia": deixa o projeto nesta pasta nova, em vez de apagar no fim
+        /// With "grande" or "midia": keep the project in this new folder instead of deleting it at the end
         #[arg(long, requires = "kind")] keep: Option<PathBuf>,
-        /// Com "midia": quantos modelos .glb, texturas e sons o projeto tem
+        /// With "midia": how many .glb models, textures and sounds the project has
         #[arg(long, default_value_t = 80)] models: u32,
         #[arg(long, default_value_t = 900)] textures: u32,
         #[arg(long, default_value_t = 250)] sounds: u32,
@@ -76,20 +76,20 @@ enum Cmd {
         #[arg(long, default_value_t = 300)] scripts: u32,
         #[arg(long, default_value_t = 600)] frames: u32,
     },
-    /// Abre o jogo numa janela
+    /// Open the game in a window
     Play,
-    /// Compila o app
+    /// Build the app
     Build {
         target: mobile::Target,
-        /// Uma linha JSON por evento (etapa, progresso, log) enquanto compila; o resultado vem na ultima linha
+        /// One JSON line per event (stage, progress, log) while building; the result comes on the last line
         #[arg(long)]
         stream: bool,
     },
-    /// Confere se o computador tem o que precisa para gerar o app (SDK Android, Xcode, Rust) e diz como resolver
+    /// Check that this computer has what it needs to build the app (Android SDK, Xcode, Rust) and say how to fix what is missing
     Doctor { target: Option<mobile::Target> },
-    /// Ver no celular (modo de teste): liga o emulador Android, instala o app de teste so quando o motor
-    /// muda e liga ao editor aberto (ou ao `forja live`): cena, scripts, imagens e sons mudam la na hora.
-    /// --restart volta o jogo ao comeco; --stop desliga (com --close-emulator fecha o emulador)
+    /// See on phone (Test mode): start the Android emulator, install the test app only when the engine
+    /// changes and connect it to the open editor (or to `forja live`): scenes, scripts, images and sounds update there right away.
+    /// --restart sends the game back to the start; --stop turns it off (with --close-emulator it also closes the emulator)
     Device {
         target: mobile::Target,
         #[arg(long)] stream: bool,
@@ -97,14 +97,14 @@ enum Cmd {
         #[arg(long)] stop: bool,
         #[arg(long, requires = "stop")] close_emulator: bool,
     },
-    /// Tempo real sem o editor: abre a porta do projeto e repassa o que muda no disco, ate Ctrl-C
+    /// Live updates without the editor: open the project port and send what changes on disk, until Ctrl-C
     Live,
-    /// Poe no projeto do jogo o pipeline que gera o app no GitHub Actions ou no Codemagic (so escreve o
-    /// arquivo; nao publica nada). --forja-ref fixa a versao do Forja usada no build
+    /// Add to the game project the pipeline that builds the app on GitHub Actions or Codemagic (it only writes the
+    /// file; it publishes nothing). --forja-ref pins the Forja version used for the build
     Ci { service: ci::Service, #[arg(long)] forja_ref: Option<String>, #[arg(long)] force: bool },
-    /// Chave de envio do Android (fica fora do projeto; a senha vai no Chaves do macOS). Sem argumentos, mostra o que falta
-    /// --password-stdin le a senha da entrada padrao e guarda no Chaves (nunca na linha de comando).
-    /// Apple: --apple-team, --apple-key (.p8 fora do projeto), --apple-issuer e --apple-key-id; texto vazio apaga
+    /// Android upload key (kept outside the project; the password goes in the macOS Keychain). With no arguments, shows what is missing.
+    /// --password-stdin reads the password from standard input and saves it in the Keychain (never on the command line).
+    /// Apple: --apple-team, --apple-key (.p8 outside the project), --apple-issuer and --apple-key-id; empty text deletes
     Signing {
         #[arg(long)] keystore: Option<PathBuf>,
         #[arg(long)] alias: Option<String>,
@@ -114,10 +114,10 @@ enum Cmd {
         #[arg(long)] apple_issuer: Option<String>,
         #[arg(long)] apple_key_id: Option<String>,
     },
-    /// Configuracoes do projeto (nome, bundle_id, version, orientation, start_scene, icon) com validacao.
-    /// Com --set, muda so os campos do JSON ("-" le da entrada padrao); icon: null tira o icone
+    /// Project settings (name, bundle_id, version, orientation, start_scene, icon), checked.
+    /// With --set, changes only the fields in the JSON ("-" reads from standard input); icon: null removes the icon
     Project { #[arg(long)] set: Option<String> },
-    /// Servidor MCP
+    /// MCP server
     Mcp,
 }
 fn input(s: String) -> Result<String, String> {
@@ -126,7 +126,7 @@ fn input(s: String) -> Result<String, String> {
     std::io::stdin().read_to_string(&mut b).map_err(|e| e.to_string())?;
     Ok(b)
 }
-fn parse<T: serde::de::DeserializeOwned>(s: String) -> Result<T, String> { serde_json::from_str(&input(s)?).map_err(|e| format!("JSON invalido: {e}")) }
+fn parse<T: serde::de::DeserializeOwned>(s: String) -> Result<T, String> { serde_json::from_str(&input(s)?).map_err(|e| format!("Invalid JSON: {e}")) }
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {

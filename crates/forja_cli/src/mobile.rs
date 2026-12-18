@@ -10,9 +10,9 @@ use std::{collections::VecDeque, fs, io::{BufRead, BufReader, Write}, path::{Pat
 #[value(rename_all = "snake_case")]
 pub enum Target {
     IosSimulator,
-    /// APK de teste (chave de debug)
+    /// Test APK (debug key)
     Android,
-    /// AAB para a Play, assinado com a chave de envio registrada em `forja signing`
+    /// AAB for Google Play, signed with the upload key saved by `forja signing`
     AndroidRelease,
 }
 
@@ -79,7 +79,7 @@ fn exec(c: &mut Command, what: &str, f: &mut Feed, span: (f64, f64), step: &str,
     readers.into_iter().for_each(|r| { let _ = r.join(); });
     let st = child.wait().map_err(|e| format!("{what}: {e}"))?;
     if st.success() { return Ok(()); }
-    Err(format!("{what} falhou:\n{}", Vec::from(tail).join("\n")))
+    Err(format!("{what} failed:\n{}", Vec::from(tail).join("\n")))
 }
 /// Pacotes do Cargo.lock: teto para o progresso da compilacao.
 fn crates() -> usize { fs::read_to_string(engine().join("Cargo.lock")).map(|s| s.matches("[[package]]").count()).unwrap_or(500) }
@@ -191,10 +191,10 @@ fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::S
         settings += &format!("include ':{}'\n", pk.name);
         let b = forja_core::native::folder_bytes(&m.join("src/main/assets"));
         total += b;
-        f.line(&format!("pacote extra '{}' ({}): {:.1} MB, {} arquivos copiados, {} iguais", pk.name, pk.mode.gradle(), b as f64 / 1048576.0, n.copied, n.kept));
+        f.line(&format!("extra pack '{}' ({}): {:.1} MB, {} files copied, {} unchanged", pk.name, pk.mode.gradle(), b as f64 / 1048576.0, n.copied, n.kept));
     }
-    if !packs.is_empty() { f.line(&format!("Pacotes extras: {}, {:.1} MB no total", packs.len(), total as f64 / 1048576.0)); }
-    for w in forja_core::native::pack_warnings(root, packs) { f.line(&format!("aviso: {w}")); }
+    if !packs.is_empty() { f.line(&format!("Extra packs: {}, {:.1} MB in total", packs.len(), total as f64 / 1048576.0)); }
+    for w in forja_core::native::pack_warnings(root, packs) { f.line(&format!("warning: {w}")); }
     for pk in packs { for d in &pk.folders { swap.insert(root.join(d.trim_end_matches('/')), PathBuf::new()); } }
     fs::write(g.join("settings.gradle"), settings).map_err(|e| e.to_string())
 }
@@ -216,11 +216,11 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     let log = root.join(".forja/build.log");
     let _ = fs::create_dir_all(root.join(".forja"));
     let mut f = Feed { on, log: fs::File::create(&log).ok(), stage: "validate", last: 0.0, marks: vec![] };
-    f.stage("validate", "Conferindo cenas e scripts", 0.0);
+    f.stage("validate", "Checking scenes and scripts", 0.0);
     let release = t == Target::AndroidRelease;
     // Nada mudou desde o ultimo build (projeto, motor, icone, forja.json, chave): o mesmo arquivo, na hora.
     if t != Target::IosSimulator && let Ok(p) = ops::load_project(&root).map(|p| auto_permissions(&root, p)) && let Some(out) = crate::quick::unchanged(&root, &p, release) {
-        f.line("nada mudou desde o ultimo build: o mesmo arquivo, sem compilar nem montar de novo");
+        f.line("nothing changed since the last build: same file, no new compile or packaging");
         f.stage("done", "Pronto", 1.0);
         let mut v = android_result(&p, &out, release);
         v["unchanged"] = json!(true);
@@ -239,13 +239,13 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
         match crate::quick::plan(&root, &p) {
             Ok(plan) => match quick_apk(&root, &p, &plan, &mut f) {
                 Ok(mut v) => { f.stage("done", "Pronto", 1.0); v["log"] = json!(log); v["ms"] = f.times(); return Ok(v); }
-                Err(e) => f.line(&format!("caminho rapido nao deu ({e}); montando com o Gradle")),
+                Err(e) => f.line(&format!("fast path did not work ({e}); building with Gradle")),
             },
-            Err(why) => f.line(&format!("montando com o Gradle: {why}")),
+            Err(why) => f.line(&format!("building with Gradle: {why}")),
         }
     }
     // Falta de ferramenta vira lista com o conserto, e nao um erro do cargo ou do Gradle no meio do build.
-    f.stage("environment", "Conferindo as ferramentas do computador", 0.05);
+    f.stage("environment", "Checking the tools on this computer", 0.05);
     let env = crate::doctor::report(Some(t));
     if env["ok"] != true { return Ok(json!({"ok": false, "stage": "environment", "issues": env["missing"], "log": log})); }
     let r = match t { Target::IosSimulator => ios(&root, &p, &mut f), Target::Android => android(&root, &p, &mut f, false), Target::AndroidRelease => android(&root, &p, &mut f, true) };
@@ -257,17 +257,17 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
 
 fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     const T: &str = "aarch64-apple-ios-sim";
-    f.stage("compile", "Compilando o jogo para iOS (a primeira vez leva alguns minutos)", 0.10);
+    f.stage("compile", "Compiling the game for iOS (the first time takes a few minutes)", 0.10);
     // O simulador e so para teste: leva o modo de desenvolvimento ("Ver no celular").
     exec(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player", "--features", "dev"]).current_dir(engine()),
-        "compilar para iOS", f, (0.10, 0.85), "Compiling ", crates())?;
-    f.stage("package", "Montando o app com os arquivos do jogo", 0.85);
+        "compile for iOS", f, (0.10, 0.85), "Compiling ", crates())?;
+    f.stage("package", "Packaging the app with the game files", 0.85);
     // Sem apagar o app inteiro: os arquivos do jogo so sao copiados se mudaram (projeto grande).
     let app = root.join(".forja/ios/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
     let a = assets(root, &app.join("assets"), &Default::default())?;
-    f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
+    f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     // Icones soltos + CFBundleIconFiles: o simulador aceita sem catalogo de assets (actool).
     let icons = [("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.png", 180), ("AppIcon76x76@2x~ipad.png", 152)]
         .iter().all(|(n, s)| icon(root, p, *s, &app.join(n), f));
@@ -278,8 +278,8 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     if let Some(img) = splash { fs::copy(root.join(img), app.join("forja_splash.png")).map_err(|e| e.to_string())?; } else { let _ = fs::remove_file(app.join("forja_splash.png")); }
     fs::write(app.join("Info.plist"), crate::native::ios_plist(p, code(p), icons, "iPhoneSimulator", splash.map(|_| "forja_splash.png"))).map_err(|e| e.to_string())?;
     crate::native::ios_localized(&app, p)?;
-    f.stage("sign", "Assinando para o simulador", 0.95);
-    exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app), "assinar para o simulador", f, (0.95, 0.99), "", 1)?;
+    f.stage("sign", "Signing for the simulator", 0.95);
+    exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app), "sign for the simulator", f, (0.95, 0.99), "", 1)?;
     Ok(json!({"ok": true, "app": app, "bundle_id": p.bundle_id, "bytes": size(&app),
         "next": format!("xcrun simctl install booted '{}' && xcrun simctl launch booted {}", app.display(), p.bundle_id)}))
 }
@@ -292,7 +292,7 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     let key = if release && !unsigned {
         match crate::signing::android(&p.bundle_id) { Ok(k) => Some(k), Err(issues) => return Ok(json!({"ok": false, "stage": "environment", "issues": issues})) }
     } else { None };
-    f.stage("package", "Preparando o projeto Android com os arquivos do jogo", 0.08);
+    f.stage("package", "Preparing the Android project with the game files", 0.08);
     let sdk = android_sdk();
     let java = java_home();
     let g = root.join(".forja/android");
@@ -326,12 +326,12 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     // Saida de emergencia: native/android do projeto vai por cima do que o Forja gerou.
     if root.join("native/android").is_dir() {
         let n = sync(&root.join("native/android"), &g, false)?;
-        f.line(&format!("native/android: {} arquivos por cima do que o Forja gerou", n.copied + n.kept));
+        f.line(&format!("native/android: {} files placed over what Forja generated", n.copied + n.kept));
     }
     let mut swap = textures(root, p, f)?;
     if release { asset_packs(root, p, &g, &mut swap, f)?; }
     let a = assets(root, &main.join("assets"), &swap)?;
-    f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
+    f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     // O APK de teste leva o modo de desenvolvimento ("Ver no celular"), que precisa de rede local.
     // O AAB da loja nao leva nenhum dos dois.
     if !release {
@@ -342,7 +342,7 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     // Cada arquitetura pede o alvo do Rust instalado; falta vira problema com o conserto, antes de compilar.
     let installed = Command::new("rustup").args(["target", "list", "--installed"]).current_dir(engine()).output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
     let missing: Vec<Value> = p.android.abis.iter().filter(|a| !installed.lines().any(|l| l.trim() == a.rust_target()))
-        .map(|a| json!({"id": "rust_target", "label": format!("Alvo do Rust para {}", a.android()), "detail": "nao instalado", "fix": format!("rustup target add {}", a.rust_target())})).collect();
+        .map(|a| json!({"id": "rust_target", "label": format!("Rust target for {}", a.android()), "detail": "not installed", "fix": format!("rustup target add {}", a.rust_target())})).collect();
     if !missing.is_empty() && !installed.is_empty() { return Ok(json!({"ok": false, "stage": "environment", "issues": missing})); }
     cargo_ndk(p, &main, release, f)?;
     // O Gradle reaproveita o APK anterior e deixa buracos no arquivo (165 MB no disco com 88 MB de
@@ -356,18 +356,18 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     if let Some(k) = &key {
         gradle.env("FORJA_KEYSTORE", &k.keystore).env("FORJA_KEY_ALIAS", &k.alias).env("FORJA_STORE_PASSWORD", &k.store_password).env("FORJA_KEY_PASSWORD", &k.key_password);
     }
-    f.stage("gradle", if unsigned { "Montando o AAB sem assinatura, so para prova local (Gradle)" } else if release { "Montando o AAB assinado para a Play (Gradle)" } else { "Montando o APK (Gradle)" }, 0.80);
-    exec(&mut gradle, if release { "montar o AAB" } else { "montar o APK" }, f, (0.80, 0.98), "> Task ", 40)?;
+    f.stage("gradle", if unsigned { "Building an unsigned AAB, for local testing only (Gradle)" } else if release { "Building the signed AAB for Google Play (Gradle)" } else { "Building the APK (Gradle)" }, 0.80);
+    exec(&mut gradle, if release { "build the AAB" } else { "build the APK" }, f, (0.80, 0.98), "> Task ", 40)?;
     if release {
         let aab = g.join("app/build/outputs/bundle/release/app-release.aab");
-        if !aab.is_file() { return Err("o Gradle terminou sem gerar o AAB".into()); }
+        if !aab.is_file() { return Err("Gradle finished without making the AAB. Open the build log to see why".into()); }
         crate::quick::save(root, p, true, &main, &aab);
         let mut v = android_result(p, &aab, true);
-        if unsigned { v["unsigned"] = json!(true); v["next"] = json!("AAB sem assinatura: so para prova local com o bundletool; a Play nao aceita."); }
+        if unsigned { v["unsigned"] = json!(true); v["next"] = json!("Unsigned AAB: only for local testing with bundletool. Google Play does not accept it."); }
         return Ok(v);
     }
     let apk = g.join("app/build/outputs/apk/debug/app-debug.apk");
-    if !apk.is_file() { return Err("o Gradle terminou sem gerar o APK".into()); }
+    if !apk.is_file() { return Err("Gradle finished without making the APK. Open the build log to see why".into()); }
     crate::quick::save(root, p, false, &main, &apk);
     Ok(android_result(p, &apk, false))
 }
@@ -376,7 +376,7 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
 fn android_result(p: &Project, out: &Path, release: bool) -> Value {
     if release {
         return json!({"ok": true, "aab": out, "bundle_id": p.bundle_id, "version_code": code(p), "bytes": size(out), "permissions": permissions(p), "abis": abis(p),
-            "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."});
+            "next": "Upload the .aab in the Play Console (internal testing). Forja does not publish on its own."});
     }
     json!({"ok": true, "apk": out, "bundle_id": p.bundle_id, "bytes": size(out), "permissions": permissions(p), "abis": abis(p),
         "next": format!("adb install -r '{}' && adb shell monkey -p {} 1", out.display(), p.bundle_id)})
@@ -385,28 +385,28 @@ fn android_result(p: &Project, out: &Path, release: bool) -> Value {
 /// Compila o motor para cada arquitetura e deixa os .so em jniLibs (incremental: so o que mudou).
 fn cargo_ndk(p: &Project, main: &Path, release: bool, f: &mut Feed) -> Result<(), String> {
     let sdk = android_sdk();
-    let ndk = android_ndk(&sdk).ok_or("NDK do Android nao encontrado. Rode: forja doctor android")?;
-    f.stage("compile", "Compilando o jogo para Android (a primeira vez leva alguns minutos)", 0.10);
+    let ndk = android_ndk(&sdk).ok_or("Android NDK not found. Run: forja doctor android")?;
+    f.stage("compile", "Compiling the game for Android (the first time takes a few minutes)", 0.10);
     let mut ndk_cmd = Command::new("cargo");
     ndk_cmd.arg("ndk");
     for a in &p.android.abis { ndk_cmd.args(["-t", a.android()]); }
     exec(ndk_cmd.args(["-P", &p.android.min_sdk.to_string(), "-o"]).arg(main.join("jniLibs"))
         .args(["build", "--release", "-p", "forja_player", "--lib"]).args(if release { &[][..] } else { &["--features", "dev"][..] }).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
-        "compilar para Android", f, (0.10, 0.80), "Compiling ", crates())
+        "compile for Android", f, (0.10, 0.80), "Compiling ", crates())
 }
 
 /// APK de teste sem Gradle: arquivos do jogo sincronizados, motor recompilado so se mudou, e so o que
 /// mudou trocado dentro do APK (crate::quick).
 fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) -> Result<Value, String> {
     let main = root.join(".forja/android/app/src/main");
-    f.stage("package", "Atualizando os arquivos do jogo", 0.08);
+    f.stage("package", "Updating the game files", 0.08);
     let swap = textures(root, p, f)?;
     let a = assets(root, &main.join("assets"), &swap)?;
-    f.line(&format!("arquivos do jogo: {} copiados, {} iguais, {} apagados", a.copied, a.kept, a.removed));
+    f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     if plan.engine_changed { cargo_ndk(p, &main, false, f)?; }
-    f.stage("sign", "Trocando o que mudou dentro do APK e assinando", 0.90);
+    f.stage("sign", "Replacing what changed inside the APK and signing", 0.90);
     let d = crate::quick::patch(root, p, plan, &main)?;
-    f.line(&format!("sem Gradle: {} arquivos do jogo trocados{}", d["assets"], if d["engine"] == true { " e o motor" } else { "" }));
+    f.line(&format!("no Gradle: {} game files replaced{}", d["assets"], if d["engine"] == true { " and the engine" } else { "" }));
     let mut v = android_result(p, &plan.stamp.out, false);
     v["quick"] = d;
     Ok(v)
@@ -470,7 +470,7 @@ fn icon(root: &Path, p: &Project, px: u32, out: &Path, f: &mut Feed) -> bool {
     if let (Some(o), Some(s), Some(j)) = (at(out), at(&src), at(&root.join("forja.json"))) && o >= s && o >= j { return true; }
     match resize_png(&src, px, out) {
         Ok(()) => true,
-        Err(e) => { f.line(&format!("aviso: nao deu para gerar o icone {px}x{px} de {} ({e}); o app fica com o icone padrao", src.display())); false }
+        Err(e) => { f.line(&format!("warning: could not make the {px}x{px} icon from {} ({e}); the app keeps the default icon", src.display())); false }
     }
 }
 /// PNG quadrado em `px` x `px`. Mantem o tipo de cor do original: icone sem transparencia continua
@@ -620,8 +620,8 @@ mod tests {
         let mut f = Feed { on: &mut on, log: None, stage: "compile", last: 0.0, marks: vec![] };
         let ok = exec(Command::new("sh").args(["-c", "echo '   Compiling a'; echo '   Compiling b'"]), "t", &mut f, (0.0, 1.0), "Compiling ", 4);
         assert!(ok.is_ok());
-        let err = exec(Command::new("sh").args(["-c", "echo fim >&2; exit 3"]), "montar", &mut f, (0.0, 1.0), "x", 1).unwrap_err();
-        assert!(err.starts_with("montar falhou") && err.contains("fim"), "{err}");
+        let err = exec(Command::new("sh").args(["-c", "echo fim >&2; exit 3"]), "build", &mut f, (0.0, 1.0), "x", 1).unwrap_err();
+        assert!(err.starts_with("build failed") && err.contains("fim"), "{err}");
         let lines: Vec<_> = ev.iter().filter(|e| e["event"] == "log").map(|e| e["line"].as_str().unwrap().trim().to_string()).collect();
         assert_eq!(lines, ["Compiling a", "Compiling b", "fim"]);
         let prog: Vec<f64> = ev.iter().filter(|e| e["event"] == "progress").map(|e| e["progress"].as_f64().unwrap()).collect();
