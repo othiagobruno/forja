@@ -643,7 +643,7 @@ pub fn validate(root: &Path, st: &Store, known: &Known) -> Vec<Issue> {
             for lang in &langs {
                 let n = st.shots_for(shop, dev.name, lang).map_or(0, |s| s.files.len());
                 let what = if dev.name == "feature_graphic" { "feature graphic".to_string() } else { format!("{} screenshots", dev.label) };
-                if n == 0 && needed { add("error", "store_shot_count", Some(shop), lang, dev.name, format!("{} needs the {what} in {lang}", shop.name()), "make them with the store tool, action capture, or add images to the folder"); }
+                if n == 0 && needed { add("error", "store_shot_count", Some(shop), lang, dev.name, format!("{} needs the {what} in {lang}", shop.name()), "make the final images in store/screenshots/ from the raw prints in store/captures/ (the store_capture tool takes them)"); }
                 else if n > 0 && (n < dev.min || n > dev.max) { add("error", "store_shot_count", Some(shop), lang, dev.name, format!("{} takes {} to {} {what}; {lang} has {n}", shop.name(), dev.min, dev.max), "add or remove images"); }
             }
         }
@@ -790,7 +790,7 @@ fn image_rules(root: &Path, shop: Shop, dev: &Device, f: &str, lang: &str, add: 
     let Some(img) = image_info(&p) else { add("error", "store_shot_format", Some(shop), lang, f, format!("{f} could not be read as an image"), "save it again as PNG"); return };
     let (w, h) = (img.width, img.height);
     let (short, long) = (w.min(h), w.max(h));
-    let bad = |add: &mut Add, why: String| add("error", "store_shot_size", Some(shop), lang, f, format!("{f}: {w} x {h}. {why}"), "make it again at the right size (store tool, action capture)");
+    let bad = |add: &mut Add, why: String| add("error", "store_shot_size", Some(shop), lang, f, format!("{f}: {w} x {h}. {why}"), "make it again at the right size, starting from a raw print in store/captures/");
     if !dev.sizes.is_empty() {
         if !dev.sizes.iter().any(|(a, b)| (w, h) == (*a, *b) || (w, h) == (*b, *a)) {
             let list: Vec<String> = dev.sizes.iter().map(|(a, b)| format!("{a} x {b}")).collect();
@@ -802,7 +802,8 @@ fn image_rules(root: &Path, shop: Shop, dev: &Device, f: &str, lang: &str, add: 
         if dev.name == "phone" && long as f32 > short as f32 * 2.3 { bad(add, "The long side can be at most 2.3 times the short side".into()); }
         if dev.name != "phone" && ((long as f32 / short.max(1) as f32) - 16.0 / 9.0).abs() > 0.02 { bad(add, "Tablet screenshots are 16:9 or 9:16".into()); }
     }
-    if img.alpha && (shop == Shop::Apple || dev.name == "feature_graphic") { add("error", "store_shot_alpha", Some(shop), lang, f, format!("{f} has transparency (alpha), which {} does not take here", shop.name()), "save it without alpha"); }
+    // Every final store image goes without alpha (STORE_RULES §2); Google Play only says it for the feature graphic.
+    if img.alpha { add("error", "store_shot_alpha", Some(shop), lang, f, format!("{f} has transparency (alpha); store images go without it"), "save it without alpha (a solid background)"); }
     if shop == Shop::Google && bytes > 8 * 1024 * 1024 { add("error", "store_shot_size", Some(shop), lang, f, format!("{f} has {:.1} MB; Google Play takes up to 8 MB", bytes as f64 / 1048576.0), "save it smaller (PNG with fewer colors or JPEG)"); }
 }
 
@@ -824,7 +825,7 @@ fn preview_rules(root: &Path, p: &Preview, add: &mut Add) {
     if mb > 500.0 { add("error", "store_preview", Some(Shop::Apple), &p.lang, f, format!("{f} has {mb:.0} MB; the App Store takes up to 500 MB"), "export it smaller"); }
     let Some(v) = video_info(&path) else { add("error", "store_preview", Some(Shop::Apple), &p.lang, f, format!("{f} could not be read as a video"), "export it again as H.264 .mp4"); return };
     if !(15.0..=30.0).contains(&v.seconds) { add("error", "store_preview", Some(Shop::Apple), &p.lang, f, format!("{f} lasts {:.1} s; the App Store takes 15 to 30 s", v.seconds), "cut or lengthen it"); }
-    if (v.width, v.height) != want && (v.height, v.width) != want { add("error", "store_preview", Some(Shop::Apple), &p.lang, f, format!("{f} is {} x {}; the {} preview is {} x {}", v.width, v.height, p.device, want.0, want.1), "make it again at that size (store tool, action capture)"); }
+    if (v.width, v.height) != want && (v.height, v.width) != want { add("error", "store_preview", Some(Shop::Apple), &p.lang, f, format!("{f} is {} x {}; the {} preview is {} x {}", v.width, v.height, p.device, want.0, want.1), "make it again at that size (store_capture tool)"); }
 }
 
 /// Size and transparency of a PNG or JPEG, from its header only.
@@ -1053,11 +1054,14 @@ mod tests {
         png(&t.0, "store/screenshots/google/phone/all/01.png", 1080, 1920, 2);
         png(&t.0, "store/screenshots/google/phone/all/02.png", 1080, 2700, 2);
         png(&t.0, "store/screenshots/google/feature_graphic/all.png", 1024, 500, 2);
+        png(&t.0, "store/screenshots/google/phone/all/03.png", 1080, 1920, 6);
         let st = load(&t.0);
         assert_eq!(st.shots_for(Shop::Apple, "iphone_6_3", "en-US").unwrap().lang, "all");
         assert_eq!(st.shots_for(Shop::Apple, "iphone_6_3", "pt-BR").unwrap().lang, "pt-BR");
         let v = validate(&t.0, &st, &Known::default());
         assert!(find(&v, "store_shot_alpha", "pt-BR/01.png").is_some(), "Apple takes no alpha");
+        assert!(find(&v, "store_shot_alpha", "phone/all/03.png").is_some(), "no final store image has alpha");
+        assert!(find(&v, "store_shot_alpha", "phone/all/01.png").is_none());
         assert!(find(&v, "store_shot_size", "iphone_6_9/all/01.png").is_some_and(|i| i.message.contains("1320 x 2868")));
         assert!(find(&v, "store_shot_size", "phone/all/02.png").is_some_and(|i| i.message.contains("2.3")), "1080 x 2700 is more than 2.3:1");
         assert!(find(&v, "store_shot_size", "phone/all/01.png").is_none());
