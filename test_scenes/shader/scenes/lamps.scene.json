@@ -1,0 +1,261 @@
+{
+ "objects": [
+  {
+   "id": "piso_shader",
+   "position": [
+    -3,
+    0,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      6,
+      1,
+      10
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/textured.wgsl",
+     "params": {
+      "imagem": "textures/planks.png",
+      "repetir": [
+       3,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "piso_comum",
+   "position": [
+    3,
+    0,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      6,
+      1,
+      10
+     ],
+     "color": "#ffffff",
+     "texture": "textures/planks.png",
+     "texture_tile": 2
+    }
+   }
+  },
+  {
+   "id": "parede_shader",
+   "position": [
+    -3,
+    2,
+    -4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      4,
+      0.3
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/textured.wgsl",
+     "params": {
+      "cor": "#d8d0c8"
+     }
+    }
+   }
+  },
+  {
+   "id": "parede_comum",
+   "position": [
+    3,
+    2,
+    -4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      6,
+      4,
+      0.3
+     ],
+     "color": "#d8d0c8"
+    }
+   }
+  },
+  {
+   "id": "pilar_e",
+   "position": [
+    -1.5,
+    1.1,
+    -1.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.5,
+      2.2,
+      0.5
+     ],
+     "color": "#c0c4c8"
+    }
+   }
+  },
+  {
+   "id": "pilar_d",
+   "position": [
+    1.5,
+    1.1,
+    -1.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.5,
+      2.2,
+      0.5
+     ],
+     "color": "#c0c4c8"
+    }
+   }
+  },
+  {
+   "id": "bola_e",
+   "position": [
+    -3.5,
+    0.6,
+    2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.2,
+      1.2,
+      1.2
+     ],
+     "color": "#e0a040"
+    }
+   }
+  },
+  {
+   "id": "bola_d",
+   "position": [
+    3.5,
+    0.6,
+    2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.2,
+      1.2,
+      1.2
+     ],
+     "color": "#e0a040"
+    }
+   }
+  },
+  {
+   "id": "lampada",
+   "position": [
+    0,
+    1.4,
+    0.4
+   ],
+   "components": {
+    "light": {
+     "kind": "point",
+     "color": "#ffb066",
+     "intensity": 120000,
+     "range": 14,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "spot_e",
+   "position": [
+    -3.5,
+    4.5,
+    3.2
+   ],
+   "rotation": [
+    -75,
+    0,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "spot",
+     "color": "#cfe3ff",
+     "intensity": 160000,
+     "range": 12,
+     "angle": 50,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "spot_d",
+   "position": [
+    3.5,
+    4.5,
+    3.2
+   ],
+   "rotation": [
+    -75,
+    0,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "spot",
+     "color": "#cfe3ff",
+     "intensity": 160000,
+     "range": 12,
+     "angle": 50,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    4.2,
+    9.5
+   ],
+   "rotation": [
+    -20,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 50
+    }
+   }
+  }
+ ],
+ "settings": {
+  "sky": "color",
+  "sky_color": "#05070c",
+  "ambient_color": "#8090b0",
+  "ambient_brightness": 15
+ }
+}

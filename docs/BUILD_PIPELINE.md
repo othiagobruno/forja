@@ -18,6 +18,8 @@ screen set in one single way, and with all of it in ready-made skills for the AI
 | Skills for the AI | `skills/` in the repository and the `app`, `build` and `ci` topics in the MCP manual | ready |
 | iPhone (.ipa and TestFlight) | Xcode project and Apple signing | phase 2 (user decision: no real device for now) |
 | Upload to the stores | always a person; automatic only in phase 2, with approval | rule |
+| Mac app (`.app`) | `forja build mac`: the game, icon and name, signed only for this Mac (§13) | ready |
+| Windows, Linux, Web | `forja build windows|linux|web`: code ready, waits for the tools (§13.4) | waits for approval |
 
 ## 2. Who does what
 
@@ -359,3 +361,101 @@ Baked lighting isn't made during the build: the build takes the files that are a
 
 It shows the progress, writes `lightmaps/<scene>/*.lightmap` and `map.lightmap.json` (and removes the scene's old `luz/<scene>/`) and prints the report (objects, those left out with the
 reason, bytes, density). `validate` warns `lightmap_old` when the scene changed after the last bake.
+
+## 13. Computers and Web (U10)
+
+18/12/2026. Owner: Mateus. Same command, panel and MCP tool as the phone builds: `forja build <target>`,
+`build` in the MCP, and `doctor` with the target. Code: `crates/forja_cli/src/desktop.rs`, the player side in
+`crates/forja_player/src/lib.rs` (`bundled`, `desktop_window`).
+
+### 13.1 Mac (`mac`)
+- Compiles `forja_player` in release (without Test mode). It uses the same folder as `cargo build --release`, so
+  what was already compiled is reused.
+- With the Rust target of the other Mac processor installed (optional), it compiles both and joins them with
+  `lipo`: one app for Apple Silicon and Intel.
+- Makes `.forja/mac/<Name>.app`:
+  - `Contents/MacOS/<Name>`: the program;
+  - `Contents/Resources/assets`: the game files, synced, so only what changed is copied;
+  - `Contents/Resources/AppIcon.icns`: made in Rust. A full square phone icon gets the Mac shape (824 of 1024,
+    round corners); an icon that already has transparent corners stays as it is;
+  - `Contents/Info.plist`: name, id, version, build number, and the names per language.
+- Signs with `codesign --sign -`: signed only for this Mac, with no certificate or account.
+- To give it to other people, it needs a Developer ID signature and Apple notarization (Apple account). Forja
+  does not do that.
+- The player finds the game in `Contents/Resources/assets` by itself. On a computer, the window takes the game's
+  name and lies down when `orientation` is `landscape` (844x390 instead of 390x844). The window can be resized and
+  made full screen (green button), and Cmd+Q quits.
+- Progress (`save`) goes to the user folder, never inside the app: `~/Library/Application Support/<bundle_id>`
+  (Windows `%APPDATA%\<bundle_id>`, Linux `~/.local/share/<bundle_id>`).
+- An exported game (Mac, Windows, Linux) is capped at 60 frames per second, like on the phone.
+- Every build that works ends the log with `built in <s> s, <MB> MB`.
+
+Measured on 18/12/2026 (Mac M-series with a 120 Hz screen, release, own `target/`):
+
+| Measure | Value |
+|---|---|
+| 1st build (cold release compile) | 401 s |
+| Build after changing only the player | 86 s |
+| Build with nothing changed | 0.7 s (cargo 0.5 s, packaging 22 ms, signing 0.09 s) |
+| `.app` size (`test_scenes/vehicle`) | 81.6 MB (program 80.1 MB, game 0.1 MB, icon 1.3 MB) |
+| CPU, `vehicle` (3D, physics) | ~150% before the 60 fps cap, ~55% after |
+| CPU, `screens` (menu, `list_and_tabs`) | ~50% |
+| Memory | ~250 MB |
+
+U10 goals not reached yet (GAME_FEATURES): the menu under 5% CPU and an empty game under 30 MB. Both depend
+on the whole engine: the runtime draws every frame even when nothing moves, and the program carries Bevy,
+physics, scripts and network. Proposal in the commit.
+
+### 13.2 Windows and Linux (`windows`, `linux`)
+- Windows makes `.forja/windows/<Name>/` with `<Name>.exe` and `assets/`, plus `<Name>-windows.zip`. The
+  release `.exe` opens without the black terminal window.
+- Linux makes `.forja/linux/<name>/` with the program, `assets/`, `<name>.png` and `<name>.desktop`, plus
+  `<name>-linux.tar.gz`.
+- On their own system, they use plain `cargo build`. From a Mac, they use `cargo zigbuild`, with zig as the
+  linker.
+- For Linux from a Mac, the sound library (libasound) comes from a folder with the Debian files:
+  `~/.forja/sysroot/linux-x86_64`, or `FORJA_LINUX_SYSROOT`.
+- Not yet: the icon inside the `.exe`. It needs a resource compiler and a new dependency, so it needs Rodrigo's ok.
+
+### 13.3 Web (`web`)
+- Compiles for `wasm32-unknown-unknown`, then runs `wasm-bindgen --target web`. It makes `.forja/web/` with
+  `index.html`, `game.js`, `game_bg.wasm`, `icon.png` and `assets/`.
+- `wasm-opt -Oz` runs when it is installed. Without it, the page works with a bigger download.
+- The player draws on `<canvas id="forja">`, and the canvas fills the window.
+- Opening `index.html` straight from the disk does not work. Use a web server, for example
+  `python3 -m http.server 8000 -d .forja/web`.
+- Still needed in the runtime, to be confirmed once the target is installed:
+  - bevy's `webgl2` (or `webgpu`) feature and getrandom's `wasm_js` feature, for wasm only. These are new
+    features in `Cargo.toml`, so they need Rodrigo's ok;
+  - the script network (`net.rs`: `ureq` and `tungstenite` use `std::net`, which the browser does not have)
+    goes through the browser's fetch and WebSocket;
+  - `std::time::Instant` changes to `bevy::platform::time::Instant`, because the first one stops the game in the
+    browser;
+  - sounds read from disk (`sound.rs`) go through the asset server.
+
+### 13.4 What to install (waits for the user's approval)
+Nothing below is installed. Each item says where it would go. Download sizes come from the official servers,
+checked on 18/12/2026.
+
+| For | Item | Download | Where it goes |
+|---|---|---|---|
+| Windows | `rustup target add x86_64-pc-windows-gnu` | 28 MB (about 150 MB on disk) | `~/.rustup/toolchains/1.100.1-aarch64-apple-darwin/lib/rustlib/` |
+| Windows, Linux | `cargo install cargo-zigbuild` | 0.1 MB of source, compiled here (a few MB) | `~/.cargo/bin/` |
+| Windows, Linux | zig (linker) | already installed (0.17.1, Homebrew) | `/opt/homebrew/` |
+| Linux | `rustup target add x86_64-unknown-linux-gnu` | 31 MB (about 150 MB on disk) | `~/.rustup/...` |
+| Linux | `brew install pkgconf` | under 1 MB | `/opt/homebrew/` |
+| Linux | Debian `libasound2-dev` and `libasound2` (amd64), unpacked | about 1 MB | `~/.forja/sysroot/linux-x86_64` |
+| Web | `rustup target add wasm32-unknown-unknown` | 23 MB (about 100 MB on disk) | `~/.rustup/...` |
+| Web | `cargo install wasm-bindgen-cli --version 0.2.130` | 0.06 MB of source, compiled here (about 10 MB) | `~/.cargo/bin/` |
+| Web (optional) | `brew install binaryen` (wasm-opt) | 10 MB | `/opt/homebrew/` |
+| Mac (optional) | `rustup target add x86_64-apple-darwin` (app also runs on Intel Macs) | 30 MB (about 150 MB on disk) | `~/.rustup/...` |
+
+Do not put these targets in `rust-toolchain.toml`: rustup would install them on every computer of the team.
+
+Fallbacks:
+- **Windows:** if zig fails, use `brew install mingw-w64` (356 MB download). Forja then uses the
+  `x86_64-w64-mingw32-gcc` linker.
+- **Linux:** if zig fails, use Docker. The official `rust:1.100.1-bookworm` amd64 image is 573 MB to download,
+  and the Docker daemon is off today. Building also works on a Linux computer or in CI, with
+  `sudo apt install pkg-config libasound2-dev`.
+

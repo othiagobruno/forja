@@ -11,6 +11,18 @@ e as cenas:
 - thirty / thirty_ik / thirty_empty: medida de 30 personagens animados (docs/BENCH.md). 18 andam em dois circulos e
   12 ficam paradas no meio, com sombra e troca de conjunto a cada 2,5 s; _ik poe IK nos pes de todas; _vazio e o
   mesmo cenario sem ninguem (a base da conta).
+Animator (peca U2):
+- animations/locomotion.glb: idle, walk, run, walk_left, walk_right, walk_back, wave (so o braco direito) e jump
+  (uma vez, sem repetir);
+- models/face.glb: cabeca de caixa sem esqueleto com dois blend shapes (smile, blink) e a animacao "blink", que
+  move os pesos;
+- animator: uma figura com maquina de estados (blend 1D parado/andar/correr pela velocidade, 2D de lado e de costas,
+  pulo por gatilho, eventos de passo e camada do braco com mascara), uma que anda com root motion (walk_forward
+  leva o quadril 1,4 m para a frente por volta) e tres cabecas (peso de partida + script, timeline e animator);
+- faces: tres cabecas de perto com o sorriso em 0, 50% e 100% (foto do blend shape);
+- thirty_animator: as 30 figuras da medida, cada uma com animator (blend 1D e camada do braco);
+- animators/hero.animator.json e animators/crowd.animator.json: os animators em arquivo do projeto (controller),
+  o segundo dividido pelas 30 figuras; o andarilho e as cabecas tem o animator dentro da cena.
 Rodar: python3 test_scenes/animation/generate.py"""
 import json, math, os, struct
 
@@ -183,7 +195,66 @@ def seated(t):
         "_hips": (0, 0.56, 0.02),
     }
 
-def clips_file(path, clips):
+def side(t, d):
+    """Passo de lado: as pernas abrem e fecham, o quadril balanca para o lado `d` (1 = direita)."""
+    a = math.sin(2 * math.pi * t)
+    k = lambda ph: max(0.0, math.sin(2 * math.pi * t + ph))
+    return {
+        "Hips": euler(z=-3 * a * d), "Spine": euler(z=2 * a * d), "Head": euler(y=-10 * d),
+        "LeftUpLeg": euler(z=-20 * k(0)), "RightUpLeg": euler(z=20 * k(math.pi)),
+        "LeftLeg": euler(x=-8 - 20 * k(0)), "RightLeg": euler(x=-8 - 20 * k(math.pi)),
+        "LeftArm": euler(z=-10, x=3), "RightArm": euler(z=10, x=3), "LeftForeArm": euler(x=12), "RightForeArm": euler(x=12),
+        "_hips": (0.04 * a * d, 0.95 - 0.02 * abs(a), 0),
+    }
+def wave(t):
+    """So o braco direito: sobe de lado e acena com o antebraco."""
+    return {"RightArm": euler(z=150), "RightForeArm": euler(z=25 * math.sin(2 * math.pi * 2 * t)), "RightHand": euler(z=10 * math.sin(2 * math.pi * 2 * t + 1))}
+def jump(t):
+    """0,8 s: agacha, sobe com as pernas dobradas e cai agachando."""
+    up = max(0.0, math.sin(math.pi * (t - 0.2) / 0.45)) if 0.2 <= t <= 0.65 else 0.0
+    crouch = max(0.0, 1 - abs(t - 0.12) / 0.12) + max(0.0, 1 - abs(t - 0.72) / 0.08)
+    bend = 50 * crouch + 60 * up
+    return {
+        "Spine": euler(x=10 * crouch), "Head": euler(x=-5 * crouch),
+        "LeftUpLeg": euler(x=bend), "RightUpLeg": euler(x=bend), "LeftLeg": euler(x=-1.6 * bend), "RightLeg": euler(x=-1.6 * bend),
+        "LeftFoot": euler(x=0.6 * bend), "RightFoot": euler(x=0.6 * bend),
+        "LeftArm": euler(z=-20 - 120 * up), "RightArm": euler(z=20 + 120 * up), "LeftForeArm": euler(x=20), "RightForeArm": euler(x=20),
+        "_hips": (0, 0.95 - 0.18 * crouch + 0.45 * up, 0),
+    }
+
+def face(path):
+    """Cabeca de caixa (sem esqueleto) com os blend shapes smile (a metade de baixo abre) e blink (o topo desce), e a
+    animacao "blink" que fecha e abre o topo uma vez por segundo."""
+    g = Glb()
+    P, N, I = [], [], []
+    h = 0.15
+    for ax in range(3):
+        for sgn in (-1, 1):
+            nrm = [0, 0, 0]; nrm[ax] = sgn
+            u, v = [a for a in range(3) if a != ax]
+            base = len(P)
+            for du, dv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                p = [0, 0, 0]; p[ax] = sgn * h; p[u] = du * h; p[v] = dv * h
+                P.append(tuple(p)); N.append(tuple(nrm))
+            flip = (sgn > 0) != ((u, v) in ((1, 2), (2, 0), (0, 1)))
+            for a, b, d in [(0, 1, 2), (0, 2, 3)]: I += [base + a, base + d, base + b] if flip else [base + a, base + b, base + d]
+    smile = [((0.06 if p[0] > 0 else -0.06), 0.02, 0.0) if p[1] < 0 else (0.0, 0.0, 0.0) for p in P]
+    blink = [(0.0, -0.12, 0.0) if p[1] > 0 else (0.0, 0.0, 0.0) for p in P]
+    mm = lambda L: ([min(p[i] for p in L) for i in range(3)], [max(p[i] for p in L) for i in range(3)])
+    prim = {"attributes": {"POSITION": g.acc(P, "<3f", "VEC3", 5126, 34962, mm(P)), "NORMAL": g.acc(N, "<3f", "VEC3", 5126, 34962)},
+            "indices": g.acc(I, "<H", "SCALAR", 5123, 34963), "material": 0,
+            "targets": [{"POSITION": g.acc(smile, "<3f", "VEC3", 5126, 34962, mm(smile))}, {"POSITION": g.acc(blink, "<3f", "VEC3", 5126, 34962, mm(blink))}]}
+    times = [i / 30 for i in range(31)]
+    shut = lambda t: max(0.0, 1 - abs(t - 0.5) / 0.15)
+    inp = g.acc(times, "<f", "SCALAR", 5126, None, ([0.0], [1.0]))
+    out = g.acc([w for t in times for w in (0.0, shut(t))], "<f", "SCALAR", 5126)
+    anim = {"name": "blink", "channels": [{"sampler": 0, "target": {"node": 0, "path": "weights"}}], "samplers": [{"input": inp, "output": out, "interpolation": "LINEAR"}]}
+    mats = [{"name": "pele", "pbrMetallicRoughness": {"baseColorFactor": [0.93, 0.78, 0.65, 1], "metallicFactor": 0.0, "roughnessFactor": 0.6}}]
+    g.write(path, {"scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": "Face", "mesh": 0}],
+                   "meshes": [{"name": "Face", "primitives": [prim], "weights": [0.0, 0.0], "extras": {"targetNames": ["smile", "blink"]}}], "materials": mats, "animations": [anim]})
+
+def clips_file(path, clips, once=()):
+    """`once`: animacoes que tocam uma vez (a ultima pose nao volta para a primeira)."""
     sk = skeleton()
     nodes, idx = nodes_of(sk, "Armature")
     g = Glb()
@@ -191,16 +262,17 @@ def clips_file(path, clips):
     for name, (fn, secs) in clips.items():
         n = int(secs * 30)
         times = [i / 30 for i in range(n + 1)]
-        frames = [fn(t % secs) for t in times]
-        frames[-1] = frames[0]
+        frames = [fn(min(t, secs) if name in once else t % secs) for t in times]
+        if name not in once: frames[-1] = frames[0]
         inp = g.acc(times, "<f", "SCALAR", 5126, None, ([0.0], [times[-1]]))
         ch, sm = [], []
         for bone in NAMES:
             if bone not in frames[0]: continue
             sm.append({"input": inp, "output": g.acc([f[bone] for f in frames], "<4f", "VEC4", 5126), "interpolation": "LINEAR"})
             ch.append({"sampler": len(sm) - 1, "target": {"node": idx[bone], "path": "rotation"}})
-        sm.append({"input": inp, "output": g.acc([f["_hips"] for f in frames], "<3f", "VEC3", 5126), "interpolation": "LINEAR"})
-        ch.append({"sampler": len(sm) - 1, "target": {"node": idx["Hips"], "path": "translation"}})
+        if "_hips" in frames[0]:
+            sm.append({"input": inp, "output": g.acc([f["_hips"] for f in frames], "<3f", "VEC3", 5126), "interpolation": "LINEAR"})
+            ch.append({"sampler": len(sm) - 1, "target": {"node": idx["Hips"], "path": "translation"}})
         anims.append({"name": name, "channels": ch, "samplers": sm})
     g.write(path, {"scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "animations": anims})
 
@@ -284,6 +356,69 @@ def main():
         for i in range(12):
             o.append(figure(f"b{i}", "parado", ((i % 4) - 1.5, 0, (i // 4) - 1.0), alta=i % 3 == 1, sets=True, ik=feet if ik else None))
         scene(name, o)
+
+    # Animator (U2).
+    clips_file(os.path.join(HERE, "animations/locomotion.glb"), {
+        "idle": (idle, 2.0), "walk": (walk, 1.0), "run": (lambda t: walk(t, f=1.6, swing=42, arms=40, elbow=70, lean=12, bob=0.06), 1 / 1.6),
+        "walk_left": (lambda t: side(t, -1), 1.0), "walk_right": (lambda t: side(t, 1), 1.0), "walk_back": (lambda t: walk(1.0 - t, lean=-3), 1.0),
+        "wave": (wave, 1.0), "jump": (jump, 0.8),
+        # Root motion: o quadril anda 1,4 m para a frente (-Z) por volta, como uma animacao do Mixamo sem "In Place".
+        "walk_forward": (lambda t: dict(walk(t), _hips=(0, walk(t)["_hips"][1], -1.4 * t)), 1.0)}, once=("jump",))
+    face(os.path.join(HERE, "models/face.glb"))
+    LOCO = {"path": "models/figure.glb", "animations_from": ["animations/locomotion.glb"]}
+    arms = {"name": "arms", "mask": ["RightArm"], "states": [{"name": "none"}, {"name": "wave", "clip": "wave"}],
+            "transitions": [{"from": "none", "to": "wave", "conditions": [{"param": "wave"}], "fade": 0.3},
+                            {"from": "wave", "to": "none", "conditions": [{"param": "wave", "op": "not"}], "fade": 0.3}]}
+    hero = {
+        "parameters": [{"name": "speed"}, {"name": "side"}, {"name": "forward"}, {"name": "strafe", "kind": "bool"},
+                       {"name": "jump", "kind": "trigger"}, {"name": "wave", "kind": "bool"}],
+        "layers": [
+            {"name": "base", "states": [
+                {"name": "move", "position": [0, 0], "events": [{"time": 0.25, "name": "footstep"}, {"time": 0.75, "name": "footstep"}],
+                 "blend": {"x": "speed", "clips": [{"clip": "idle", "x": 0}, {"clip": "walk", "x": 1.5}, {"clip": "run", "x": 4}]}},
+                {"name": "strafe", "position": [240, 0], "blend": {"x": "side", "y": "forward", "clips": [
+                    {"clip": "idle"}, {"clip": "walk", "y": 1}, {"clip": "walk_back", "y": -1}, {"clip": "walk_left", "x": -1}, {"clip": "walk_right", "x": 1}]}},
+                {"name": "jump", "clip": "jump", "looped": False, "position": [120, 140], "events": [{"time": 0.2, "name": "takeoff"}]}],
+             "transitions": [
+                {"from": "*", "to": "jump", "conditions": [{"param": "jump"}], "fade": 0.1},
+                {"from": "jump", "to": "move", "exit_time": 1.0, "fade": 0.2},
+                {"from": "move", "to": "strafe", "conditions": [{"param": "strafe"}], "fade": 0.3},
+                {"from": "strafe", "to": "move", "conditions": [{"param": "strafe", "op": "not"}], "fade": 0.3}]},
+            arms]}
+    faces = [
+        obj("rosto_script", {"model": {"path": "models/face.glb", "blend_shapes": {"smile": 0.6}}}, (-0.8, 1.6, 0.6)),
+        obj("rosto_timeline", {"model": {"path": "models/face.glb"}, "timeline": {"looped": True, "shapes": [
+            {"name": "smile", "keys": [{"time": 0, "value": 0}, {"time": 1, "value": 1}, {"time": 2, "value": 0}]}]}}, (0.0, 1.6, 0.6)),
+        obj("rosto_animator", {"model": {"path": "models/face.glb"}, "animator": {"layers": [{"name": "base", "states": [{"name": "blink", "clip": "blink"}]}]}}, (0.8, 1.6, 0.6)),
+    ]
+    def animator_file(name, a):
+        os.makedirs(os.path.join(HERE, "animators"), exist_ok=True)
+        json.dump(a, open(os.path.join(HERE, "animators", name + ".animator.json"), "w"), indent=1, ensure_ascii=False)
+        print("animators/" + name)
+        return {"controller": f"animators/{name}.animator.json"}
+    scene("animator", LIGHTS + faces + [
+        obj("heroi", {"model": LOCO, "animator": animator_file("hero", hero), "script": {"path": "scripts/hero.rhai"}}, (0, 0, 0)),
+        obj("andarilho", {"model": LOCO, "animator": {"root_motion": True, "layers": [{"name": "base", "states": [{"name": "walk", "clip": "walk_forward"}]}]}}, (1.6, 0, 1.5), (0, 90, 0)),
+        obj("camera", {"camera": {"fov": 45}}, (0.0, 1.3, -4.2), (-6, 180, 0)),
+    ])
+    # Foto de perto do blend shape smile em 0, 50% e 100%.
+    scene("faces", LIGHTS + [obj(f"smile_{int(w * 100)}", {"model": {"path": "models/face.glb", "blend_shapes": {"smile": w}}}, (x, 1.0, 0.0), (0, 180, 0))
+                             for x, w in ((0.45, 0.0), (0.0, 0.5), (-0.45, 1.0))] + [obj("camera", {"camera": {"fov": 30}}, (0.0, 1.05, -1.6), (-2, 180, 0))])
+    # Medida: as mesmas 30 figuras de thirty, cada uma com animator (blend 1D pela velocidade e camada do braco).
+    crowd = {"parameters": [{"name": "speed"}, {"name": "wave", "kind": "bool"}], "layers": [
+        {"name": "base", "states": [{"name": "move", "blend": {"x": "speed", "clips": [{"clip": "idle", "x": 0}, {"clip": "walk", "x": 1.5}, {"clip": "run", "x": 4}]}}]},
+        arms]}
+    crowd = animator_file("crowd", crowd)
+    o = LIGHTS + [obj("camera", {"camera": {"fov": 50}, "script": {"path": "scripts/thirty_animator.rhai"}}, (0, 6.5, -11.0), (-28, 180, 0))]
+    for i in range(18):
+        r, n, k = (2.5, 8, i) if i < 8 else (4.0, 10, i - 8)
+        a = 2 * math.pi * k / n
+        m = dict(LOCO, path="models/figure_tall.glb" if i % 3 == 0 else LOCO["path"])
+        o.append(obj(f"a{i}", {"model": m, "animator": crowd}, (r * math.cos(a), 0, r * math.sin(a))))
+    for i in range(12):
+        m = dict(LOCO, path="models/figure_tall.glb" if i % 3 == 1 else LOCO["path"])
+        o.append(obj(f"b{i}", {"model": m, "animator": crowd}, ((i % 4) - 1.5, 0, (i // 4) - 1.0)))
+    scene("thirty_animator", o)
 
 if __name__ == "__main__":
     main()

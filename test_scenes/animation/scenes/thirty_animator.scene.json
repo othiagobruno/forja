@@ -1,0 +1,631 @@
+{
+ "settings": {
+  "sky_color": "#c9d3de",
+  "ambient_color": "#d8dde6",
+  "ambient_brightness": 400
+ },
+ "objects": [
+  {
+   "id": "sol",
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 4000,
+     "shadows": true
+    }
+   },
+   "rotation": [
+    -45,
+    140,
+    0
+   ]
+  },
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#4a4d52",
+     "roughness": 0.6
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "camera",
+   "components": {
+    "camera": {
+     "fov": 50
+    },
+    "script": {
+     "path": "scripts/thirty_animator.rhai"
+    }
+   },
+   "position": [
+    0,
+    6.5,
+    -11.0
+   ],
+   "rotation": [
+    -28,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "a0",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    2.5,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "a1",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    1.7677669529663689,
+    0,
+    1.7677669529663687
+   ]
+  },
+  {
+   "id": "a2",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    1.5308084989341916e-16,
+    0,
+    2.5
+   ]
+  },
+  {
+   "id": "a3",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -1.7677669529663687,
+    0,
+    1.7677669529663689
+   ]
+  },
+  {
+   "id": "a4",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -2.5,
+    0,
+    3.061616997868383e-16
+   ]
+  },
+  {
+   "id": "a5",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -1.7677669529663693,
+    0,
+    -1.7677669529663687
+   ]
+  },
+  {
+   "id": "a6",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -4.592425496802574e-16,
+    0,
+    -2.5
+   ]
+  },
+  {
+   "id": "a7",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    1.7677669529663684,
+    0,
+    -1.7677669529663693
+   ]
+  },
+  {
+   "id": "a8",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    4.0,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "a9",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    3.23606797749979,
+    0,
+    2.3511410091698925
+   ]
+  },
+  {
+   "id": "a10",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    1.2360679774997898,
+    0,
+    3.804226065180614
+   ]
+  },
+  {
+   "id": "a11",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -1.2360679774997894,
+    0,
+    3.8042260651806146
+   ]
+  },
+  {
+   "id": "a12",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -3.2360679774997894,
+    0,
+    2.351141009169893
+   ]
+  },
+  {
+   "id": "a13",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -4.0,
+    0,
+    4.898587196589413e-16
+   ]
+  },
+  {
+   "id": "a14",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -3.23606797749979,
+    0,
+    -2.351141009169892
+   ]
+  },
+  {
+   "id": "a15",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -1.2360679774997902,
+    0,
+    -3.804226065180614
+   ]
+  },
+  {
+   "id": "a16",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    1.236067977499789,
+    0,
+    -3.8042260651806146
+   ]
+  },
+  {
+   "id": "a17",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    3.2360679774997894,
+    0,
+    -2.3511410091698934
+   ]
+  },
+  {
+   "id": "b0",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -1.5,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "id": "b1",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -0.5,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "id": "b2",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    0.5,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "id": "b3",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    1.5,
+    0,
+    -1.0
+   ]
+  },
+  {
+   "id": "b4",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -1.5,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "b5",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -0.5,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "b6",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    0.5,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "b7",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    1.5,
+    0,
+    0.0
+   ]
+  },
+  {
+   "id": "b8",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -1.5,
+    0,
+    1.0
+   ]
+  },
+  {
+   "id": "b9",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    -0.5,
+    0,
+    1.0
+   ]
+  },
+  {
+   "id": "b10",
+   "components": {
+    "model": {
+     "path": "models/figure_tall.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    0.5,
+    0,
+    1.0
+   ]
+  },
+  {
+   "id": "b11",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/crowd.animator.json"
+    }
+   },
+   "position": [
+    1.5,
+    0,
+    1.0
+   ]
+  }
+ ]
+}

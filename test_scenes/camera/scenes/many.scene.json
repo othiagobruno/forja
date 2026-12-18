@@ -1,0 +1,4104 @@
+{
+ "settings": {
+  "sky_color": "#9cc4e8",
+  "ambient_brightness": 500
+ },
+ "objects": [
+  {
+   "id": "chao",
+   "tags": [
+    "never_fade"
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      80,
+      1,
+      80
+     ],
+     "color": "#6b7380"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -50,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    5,
+    12
+   ],
+   "components": {
+    "camera": {
+     "fov": 55
+    },
+    "camera_rig": {
+     "follow": "heroi",
+     "look_at": "heroi",
+     "smooth": 0.2,
+     "see_through": true
+    }
+   }
+  },
+  {
+   "id": "heroi",
+   "position": [
+    0,
+    1,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "capsule",
+     "color": "#e0a030"
+    },
+    "script": {
+     "path": "scripts/hero.rhai"
+    }
+   }
+  },
+  {
+   "id": "area",
+   "position": [
+    0,
+    1,
+    -10
+   ],
+   "scale": [
+    8,
+    4,
+    8
+   ]
+  },
+  {
+   "id": "portao",
+   "position": [
+    0,
+    8,
+    -20
+   ],
+   "components": {
+    "virtual_camera": {
+     "target": "heroi",
+     "zone": "area",
+     "see_through": true
+    }
+   }
+  },
+  {
+   "id": "caixa0",
+   "position": [
+    -19.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa1",
+   "position": [
+    -17.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa2",
+   "position": [
+    -15.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa3",
+   "position": [
+    -13.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa4",
+   "position": [
+    -11.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa5",
+   "position": [
+    -9.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa6",
+   "position": [
+    -7.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa7",
+   "position": [
+    -5.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa8",
+   "position": [
+    -3.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa9",
+   "position": [
+    -1.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa10",
+   "position": [
+    1.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa11",
+   "position": [
+    3.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa12",
+   "position": [
+    5.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa13",
+   "position": [
+    7.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa14",
+   "position": [
+    9.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa15",
+   "position": [
+    11.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa16",
+   "position": [
+    13.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa17",
+   "position": [
+    15.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa18",
+   "position": [
+    17.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa19",
+   "position": [
+    19.0,
+    1.5,
+    -8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa20",
+   "position": [
+    -18.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa21",
+   "position": [
+    -16.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa22",
+   "position": [
+    -14.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa23",
+   "position": [
+    -12.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa24",
+   "position": [
+    -10.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa25",
+   "position": [
+    -8.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa26",
+   "position": [
+    -6.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa27",
+   "position": [
+    -4.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa28",
+   "position": [
+    -2.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa29",
+   "position": [
+    0.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa30",
+   "position": [
+    2.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa31",
+   "position": [
+    4.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa32",
+   "position": [
+    6.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa33",
+   "position": [
+    8.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa34",
+   "position": [
+    10.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa35",
+   "position": [
+    12.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa36",
+   "position": [
+    14.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa37",
+   "position": [
+    16.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa38",
+   "position": [
+    18.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa39",
+   "position": [
+    20.0,
+    1.5,
+    -6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa40",
+   "position": [
+    -19.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa41",
+   "position": [
+    -17.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa42",
+   "position": [
+    -15.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa43",
+   "position": [
+    -13.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa44",
+   "position": [
+    -11.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa45",
+   "position": [
+    -9.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa46",
+   "position": [
+    -7.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa47",
+   "position": [
+    -5.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa48",
+   "position": [
+    -3.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa49",
+   "position": [
+    -1.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa50",
+   "position": [
+    1.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa51",
+   "position": [
+    3.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa52",
+   "position": [
+    5.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa53",
+   "position": [
+    7.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa54",
+   "position": [
+    9.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa55",
+   "position": [
+    11.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa56",
+   "position": [
+    13.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa57",
+   "position": [
+    15.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa58",
+   "position": [
+    17.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa59",
+   "position": [
+    19.0,
+    1.5,
+    -4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa60",
+   "position": [
+    -18.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa61",
+   "position": [
+    -16.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa62",
+   "position": [
+    -14.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa63",
+   "position": [
+    -12.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa64",
+   "position": [
+    -10.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa65",
+   "position": [
+    -8.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa66",
+   "position": [
+    -6.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa67",
+   "position": [
+    -4.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa68",
+   "position": [
+    -2.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa69",
+   "position": [
+    0.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa70",
+   "position": [
+    2.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa71",
+   "position": [
+    4.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa72",
+   "position": [
+    6.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa73",
+   "position": [
+    8.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa74",
+   "position": [
+    10.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa75",
+   "position": [
+    12.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa76",
+   "position": [
+    14.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa77",
+   "position": [
+    16.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa78",
+   "position": [
+    18.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa79",
+   "position": [
+    20.0,
+    1.5,
+    -2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa80",
+   "position": [
+    -19.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa81",
+   "position": [
+    -17.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa82",
+   "position": [
+    -15.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa83",
+   "position": [
+    -13.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa84",
+   "position": [
+    -11.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa85",
+   "position": [
+    -9.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa86",
+   "position": [
+    -7.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa87",
+   "position": [
+    -5.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa88",
+   "position": [
+    -3.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa89",
+   "position": [
+    -1.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa90",
+   "position": [
+    1.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa91",
+   "position": [
+    3.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa92",
+   "position": [
+    5.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa93",
+   "position": [
+    7.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa94",
+   "position": [
+    9.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa95",
+   "position": [
+    11.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa96",
+   "position": [
+    13.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa97",
+   "position": [
+    15.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa98",
+   "position": [
+    17.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa99",
+   "position": [
+    19.0,
+    1.5,
+    3.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa100",
+   "position": [
+    -18.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa101",
+   "position": [
+    -16.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa102",
+   "position": [
+    -14.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa103",
+   "position": [
+    -12.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa104",
+   "position": [
+    -10.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa105",
+   "position": [
+    -8.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa106",
+   "position": [
+    -6.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa107",
+   "position": [
+    -4.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa108",
+   "position": [
+    -2.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa109",
+   "position": [
+    0.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa110",
+   "position": [
+    2.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa111",
+   "position": [
+    4.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa112",
+   "position": [
+    6.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa113",
+   "position": [
+    8.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa114",
+   "position": [
+    10.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa115",
+   "position": [
+    12.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa116",
+   "position": [
+    14.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa117",
+   "position": [
+    16.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa118",
+   "position": [
+    18.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa119",
+   "position": [
+    20.0,
+    1.5,
+    2.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa120",
+   "position": [
+    -19.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa121",
+   "position": [
+    -17.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa122",
+   "position": [
+    -15.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa123",
+   "position": [
+    -13.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa124",
+   "position": [
+    -11.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa125",
+   "position": [
+    -9.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa126",
+   "position": [
+    -7.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa127",
+   "position": [
+    -5.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa128",
+   "position": [
+    -3.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa129",
+   "position": [
+    -1.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa130",
+   "position": [
+    1.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa131",
+   "position": [
+    3.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa132",
+   "position": [
+    5.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa133",
+   "position": [
+    7.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa134",
+   "position": [
+    9.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa135",
+   "position": [
+    11.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa136",
+   "position": [
+    13.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa137",
+   "position": [
+    15.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa138",
+   "position": [
+    17.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa139",
+   "position": [
+    19.0,
+    1.5,
+    4.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa140",
+   "position": [
+    -18.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa141",
+   "position": [
+    -16.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa142",
+   "position": [
+    -14.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa143",
+   "position": [
+    -12.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa144",
+   "position": [
+    -10.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa145",
+   "position": [
+    -8.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa146",
+   "position": [
+    -6.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa147",
+   "position": [
+    -4.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa148",
+   "position": [
+    -2.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa149",
+   "position": [
+    0.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa150",
+   "position": [
+    2.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa151",
+   "position": [
+    4.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa152",
+   "position": [
+    6.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa153",
+   "position": [
+    8.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa154",
+   "position": [
+    10.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa155",
+   "position": [
+    12.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa156",
+   "position": [
+    14.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa157",
+   "position": [
+    16.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa158",
+   "position": [
+    18.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa159",
+   "position": [
+    20.0,
+    1.5,
+    6.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa160",
+   "position": [
+    -19.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa161",
+   "position": [
+    -17.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa162",
+   "position": [
+    -15.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa163",
+   "position": [
+    -13.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa164",
+   "position": [
+    -11.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa165",
+   "position": [
+    -9.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa166",
+   "position": [
+    -7.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa167",
+   "position": [
+    -5.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa168",
+   "position": [
+    -3.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa169",
+   "position": [
+    -1.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa170",
+   "position": [
+    1.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa171",
+   "position": [
+    3.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa172",
+   "position": [
+    5.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa173",
+   "position": [
+    7.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa174",
+   "position": [
+    9.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa175",
+   "position": [
+    11.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa176",
+   "position": [
+    13.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa177",
+   "position": [
+    15.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa178",
+   "position": [
+    17.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa179",
+   "position": [
+    19.0,
+    1.5,
+    8.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa180",
+   "position": [
+    -18.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa181",
+   "position": [
+    -16.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa182",
+   "position": [
+    -14.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa183",
+   "position": [
+    -12.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa184",
+   "position": [
+    -10.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa185",
+   "position": [
+    -8.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa186",
+   "position": [
+    -6.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa187",
+   "position": [
+    -4.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa188",
+   "position": [
+    -2.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa189",
+   "position": [
+    0.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa190",
+   "position": [
+    2.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa191",
+   "position": [
+    4.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa192",
+   "position": [
+    6.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa193",
+   "position": [
+    8.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa194",
+   "position": [
+    10.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa195",
+   "position": [
+    12.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa196",
+   "position": [
+    14.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa197",
+   "position": [
+    16.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa198",
+   "position": [
+    18.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "caixa199",
+   "position": [
+    20.0,
+    1.5,
+    10.0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.8,
+      3.0,
+      0.8
+     ],
+     "color": "#4a78c0"
+    },
+    "collider": {}
+   }
+  }
+ ]
+}

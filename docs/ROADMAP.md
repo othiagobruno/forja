@@ -17,6 +17,55 @@ shader, particles from data, configurable vehicle, sound, network, phone service
 3. **Game features** (user's request, below).
 4. **Mobile services** ([MOBILE_SERVICES.md](MOBILE_SERVICES.md)): code and tests in `forja run`; nothing on an emulator or simulator for now.
 
+## Unity parity (user, 18/12: "let's implement everything")
+Goal: Unity level **for mobile games**. Same rules as always: LEVE first (commit cites before/after), generic engine,
+English outside the editor UI, builds through `scripts/queue.sh`, a new crate only with Rodrigo's ok and a GPL-3
+compatible license. Each piece comes with schema, `script_api`, inspector, texts (Lara), test scene and `run` test (Thaís).
+
+| # | Piece | Owner | Help |
+|---|---|---|---|
+| U1 | **Prefabs**: reusable asset file used in any scene, instances with overrides (apply / revert), nested prefabs, `create`/`take` accept a prefab | Caio (core, runtime, MCP) | Fernanda (editor), Yasmin (design) |
+| U2 | **Animator**: state machine with parameters and transitions, blend trees (1D/2D), layers with masks, events; **blend shapes** (morph weights from `.glb`) | Heitor | Fernanda (graph window), Yasmin |
+| U3 | **Profiler** in the editor: time per part (scripts per file, physics, render, UI, audio), memory, draw calls, history with spikes | André (data), Fernanda (panel) | Thaís |
+| U4 | **Script debugger**: breakpoints, step, variables, call stack, also while playing | Caio (Rhai side, MCP) | Fernanda (script editor) |
+| U5 | **Light**: lamp and spot shadows in the project shader, reflection probes, physical fog and metal reflections, decals | Júlio | Sabrina (shader format) |
+| U6 | **Shader graph**: build a project shader with blocks, generates the same WGSL file | Sabrina | Júlio, Yasmin |
+| U7 | **Physics**: ragdoll, cloth, dynamic body on terrain relief (bug) | André | Heitor (ragdoll pose) |
+| U8 | **Navigation and multiplayer**: agents avoid each other; real-time sync (rooms, authority, interpolation, prediction) over WebSocket | Dev Senior | Caio (script API) |
+| U9 | **Cameras**: smooth switch between cameras, objects between camera and target turn transparent | Renan | |
+| U10 | **More platforms**: desktop player export (Mac first; Windows and Linux) and Web | Mateus | |
+| U11 | **Product and quality**: criteria per piece in GAME_FEATURES, texts, test scenes and LEVE numbers for each | Lara, Thaís | |
+
+Waits for the user: real devices, iPhone simulator, stores, accounts (AdMob, Play, Firebase, Apple), any install
+outside the project. Out for now: consoles (need devkits and accounts), VR (needs a headset), asset store (needs a server).
+
+## Store publishing (user, 18/12: "publish the app 100% complete through MCP")
+Goal: everything a store needs, done from MCP (and the CLI and the editor): build upload, signing, store listing
+(titles, descriptions, keywords, what's new), screenshots and preview video made by playing the game, tracks and
+TestFlight, rollout and submit for review. Google Play Developer API (service account JSON) and App Store Connect
+API (key `.p8`, key id, issuer id, plus distribution certificate and profiles).
+
+**Safety rules (they do not change):**
+- Credentials stay outside the project: macOS Keychain, or `~/.forja/credentials/` with mode 600, referenced by name.
+  Never in MCP arguments or results, chat, `forja.json`, logs, the repository or the Console.
+- Everything is dry-run by default: `validate` (offline limits) and `plan` (exact difference between the project and
+  the store). **Anything that reaches a store (upload, listing change, rollout, submit for review) runs only after
+  the user approves that action**, every time. Tests run against a local fake server; the first real call waits for
+  the user.
+- The app record itself (first creation in Play Console and App Store Connect) is made by the user on the site,
+  if the APIs do not allow it (owner checks the official docs).
+- New crates only in `forja_cli` (never in the player), with Rodrigo's ok and a GPL-3 compatible license.
+
+| # | Piece | Owner | Help |
+|---|---|---|---|
+| S1 | **Credentials**: `forja store login google/apple`, saved in the Keychain; check with a read-only call; no secret ever printed | Mateus | Caio (MCP) |
+| S2 | **Google Play**: upload AAB, tracks (internal, closed, open, production), staged rollout, release notes per language, listing, graphics and screenshots | Mateus | |
+| S3 | **Apple**: `.ipa` (archive and export, signing through the API), upload, TestFlight groups, App Store version, localizations, screenshots per device size, age rating, review info, submit for review | Mateus | Caio |
+| S4 | **Screenshots and preview video by playing**: `forja run` with a bot plan captures at the exact sizes each store asks, per language and device, optional caption frame; App Store preview video | Renan | Thaís, Sabrina |
+| S5 | **Listing as project data**: `store/` folder (texts per language, screenshots, notes), `validate` with the store limits, MCP tool `store` (status, validate, plan, push with approval), guide topic and skill `forja-store` | Caio | Lara |
+| S6 | **Publish screen** in the editor | Fernanda | Yasmin |
+| S7 | **Store forms and texts**: limits per field, privacy and data safety, age rating, export compliance, ads declaration, ASO keywords | Lara | Thaís |
+
 ## Game features
 | # | Feature | What is missing | Owner | Files |
 |---|---|---|---|---|

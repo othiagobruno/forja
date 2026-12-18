@@ -444,7 +444,7 @@ impl Forja {
         out(slow(move || session::stop(&p.session, v)).await)
     }
 
-    #[tool(description = "Builds the app: android (test APK), android_release (signed AAB for Google Play, needs the upload key) or ios_simulator. The first time takes a few minutes. Never publishes. Read guide('build') first.")]
+    #[tool(description = "Builds the app: android (test APK), android_release (signed AAB for Google Play, needs the upload key), ios_simulator, mac (Mac .app, signed only for this Mac), windows, linux or web (these three need tools installed first: doctor lists them). The first time takes a few minutes. Never publishes. Read guide('build') first.")]
     async fn build(&self, Parameters(a): Parameters<At<Build>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "build");
@@ -454,7 +454,7 @@ impl Forja {
     #[tool(description = "Adds to the game project the pipeline that builds the app in the cloud: github (GitHub Actions, .github/workflows/forja.yml) or codemagic (codemagic.yaml). Only writes the file and lists the secrets to register; publishes nothing. Read guide('ci') first.")]
     async fn ci_setup(&self, Parameters(a): Parameters<At<CiSetup>>) -> CallToolResult { self.on("ci_setup", a.project, |r| crate::ci::setup(r, a.args.service, a.args.forja_ref, a.args.force)) }
 
-    #[tool(description = "Checks whether the computer has what it needs to build the app (Android SDK, NDK, Java, Xcode, Rust targets). Returns what is missing and how to fix it.", annotations(read_only_hint = true))]
+    #[tool(description = "Checks whether the computer has what it needs to build the app (Android SDK, NDK, Java, Xcode, Rust targets; with a target, also mac, windows, linux or web). Returns what is missing and how to fix it.", annotations(read_only_hint = true))]
     async fn doctor(&self, Parameters(d): Parameters<Doctor>) -> CallToolResult { out(slow(move || Ok(doctor::report(d.target))).await) }
 }
 

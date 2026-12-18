@@ -261,10 +261,12 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     if let Some(p) = &c.particles { crate::particles::attach(world, e, &id, p); }
     if let Some(t) = &c.trail { trail::attach(world, e, t); }
     if c.camera_rail.as_ref().is_some_and(|r| r.autoplay) { world.entity_mut(e).insert(rig::PendingRail); }
+    if let Some(v) = &c.virtual_camera { world.entity_mut(e).insert(rig::VCam::new(v.clone())); }
     if c.path_graph.is_some() { world.entity_mut(e).insert(crate::paths::Graph); }
     if let Some(w) = &c.crowd && !world.contains_resource::<EditMode>() { crate::pool::attach(world, e, w); }
     if let Some(t) = &c.timeline { crate::timeline::attach(world, e, t); }
     if let Some(k) = &c.ik { crate::ik::attach(world, e, k); }
+    if let Some(a) = &c.animator && c.model.is_some() { crate::animator::attach(world, e, a); }
     if let Some(a) = &c.audio { sound::start(world, e, a); }
     fx::ui(world, e, &c);
     if let Some(s) = &c.script && script { script::attach(world, &id, s); }
@@ -283,6 +285,7 @@ pub fn solid(world: &mut World, e: Entity, c: &Components, shape: avian3d::prelu
 pub fn model(world: &mut World, e: Entity, m: &core::Model) {
     let scene = world.resource::<AssetServer>().load(GltfAssetLabel::Scene(0).from_asset(m.path.clone()));
     world.entity_mut(e).insert((WorldAssetRoot(scene), anim::Anim::model(m)));
+    crate::animator::start_shapes(world, e, m);
 }
 /// Retangulo que mostra um quadro da imagem. Objetos no mesmo quadro dividem a malha, e o motor desenha todos de uma vez.
 pub fn quad(cache: &mut Cache, meshes: &mut Assets<bevy::prelude::Mesh>, s: &core::Sprite, (frame, flip_x, flip_y): (u32, bool, bool)) -> Handle<bevy::prelude::Mesh> {

@@ -1,0 +1,30 @@
+{
+ "scene": "main",
+ "frames": 780,
+ "seed": 1,
+ "screenshots": [
+  90,
+  170,
+  230,
+  320,
+  440,
+  425,
+  580,
+  720
+ ],
+ "expect": [
+  "get_var(\"casa_transparente\") == 1",
+  "get_var(\"casa_live\") == \"\"",
+  "get_var(\"lado_live\") == \"lado\"",
+  "get_var(\"lado_x\") > 11.9",
+  "get_var(\"lado_transparente\") == 1",
+  "get_var(\"alto_live\") == \"alto\"",
+  "get_var(\"alto_y\") > 16.0",
+  "get_var(\"volta_live\") == \"\"",
+  "get_var(\"tremeu\") > 0.3",
+  "get_var(\"prioridade_live\") == \"lado\"",
+  "get_var(\"prioridade_transparente\") == 1",
+  "get_var(\"zona_live\") == \"portao\"",
+  "camera_info().live == \"portao\""
+ ]
+}

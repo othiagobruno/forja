@@ -70,6 +70,9 @@ pub fn show(ui: &mut Ui) {
                 line(ui, "Chip", |ui| { for (t, n) in Tone::ALL.into_iter().zip(["molde", "selecionado", "ok", "aviso", "erro", "info", "IA mudou"]) { chip(ui, n, t); } });
                 line(ui, "Ícones", |ui| { for g in [icons::PLAY, icons::PAUSE, icons::STOP, icons::UNDO, icons::REDO, icons::AI, icons::ROTATE_SCREEN, icons::CLOSE] { ui.label(icon(g).size(16.0)); } });
             });
+            group(ui, "Grafo", |ui, _| {
+                line(ui, "Canvas de grafo", super::graph::demo);
+            });
         });
     });
 }
@@ -82,7 +85,7 @@ fn group(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui, &[State])) {
     ui.label(RichText::new(title).font(fonts::semibold(text::TITLE)));
     ui.add_space(space::S8);
     // So os grupos de controles com estados ganham o cabecalho de estados.
-    if !matches!(title, "Feedback" | "Estrutura" | "Escolhas") && !title.ends_with("largas") { ui.horizontal(|ui| {
+    if !matches!(title, "Feedback" | "Estrutura" | "Escolhas" | "Grafo") && !title.ends_with("largas") { ui.horizontal(|ui| {
         ui.add_space(NAME_W);
         for s in State::ALL { ui.allocate_ui(egui::vec2(CELL_W, 18.0), |ui| { ui.set_width(CELL_W); ui.label(RichText::new(s.label()).size(text::CAPTION).color(c::TEXT_MUTED)); }); }
     }); }

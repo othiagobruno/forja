@@ -132,6 +132,21 @@ pub fn code(ui: &mut egui::Ui, ed: &mut Ed) {
             });
         });
     }
+    // Arquivo feito pelo grafo de shader (U6): mudanca a mao se perde na proxima vez; "Abrir grafo".
+    if let Some(g) = forja_core::shader_graph::source_graph(&c.saved).map(str::to_string) {
+        let mut open = false;
+        egui::Frame::new().fill(color::WARNING.gamma_multiply(0.14)).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(crate::ds::icons::icon(ph::WARNING).color(color::WARNING));
+                let name = g.rsplit('/').next().unwrap_or(&g).trim_end_matches(&format!(".{}", forja_core::shader_graph::EXT)).to_string();
+                ui.label(RichText::new(crate::ds::texts::grafo::ARQUIVO_GERADO.get().replace("{nome}", &name)).color(color::TEXT_PRIMARY));
+                if ui.add(Button::new(crate::ds::texts::grafo::ABRIR_GRAFO.get()).icon(ph::GRAPH).variant(Variant::Ghost).size(Size::Sm)).clicked() { open = true; }
+            });
+        });
+        if open && let Some(d) = &ed.doc { let root = d.root.clone(); let _ = super::shader_graph::open(ui.ctx(), &root, &g); }
+    }
+    let Some(c) = ed.code.get_mut(ed.code_at) else { return };
     let edit_id = egui::Id::new("forja_code").with(&c.path);
     let view_id = edit_id.with("view");
     let mut v: View = ui.ctx().data(|d| d.get_temp(view_id)).unwrap_or_default();

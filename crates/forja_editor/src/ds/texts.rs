@@ -211,6 +211,8 @@ pub mod barra {
     pub const GERAR_APP_IPHONE_APARELHO: Txt = Txt(["iPhone de verdade", "Real iPhone"]);
     /// `barra.gerar_app.iphone_loja`
     pub const GERAR_APP_IPHONE_LOJA: Txt = Txt(["iPhone para a loja (TestFlight)", "iPhone for the store (TestFlight)"]);
+    /// `barra.gerar_app.publicar`
+    pub const GERAR_APP_PUBLICAR: Txt = Txt(["Publicar nas lojas…", "Publish to the stores…"]);
 }
 
 pub mod build {
@@ -350,7 +352,7 @@ pub mod campo {
     /// `campo.height`
     pub const HEIGHT: Txt = Txt(["Altura", "Altura"]);
     /// `campo.kind`
-    pub const KIND: Txt = Txt(["Tipo", "Tipo"]);
+    pub const KIND: Txt = Txt(["Tipo", "Type"]);
     /// `campo.intensity`
     pub const INTENSITY: Txt = Txt(["Intensidade", "Intensidade"]);
     /// `campo.range`
@@ -656,7 +658,7 @@ pub mod campo {
     /// `campo.flicker_offset`
     pub const FLICKER_OFFSET: Txt = Txt(["Atraso", "Atraso"]);
     /// `campo.target`
-    pub const TARGET: Txt = Txt(["Aponta para", "Aponta para"]);
+    pub const TARGET: Txt = Txt(["Aponta para", "Points at"]);
     /// `campo.day_seconds`
     pub const DAY_SECONDS: Txt = Txt(["Duração do dia", "Duração do dia"]);
     /// `campo.horizon_color`
@@ -721,6 +723,22 @@ pub mod campo {
     pub const LOOK_AT: Txt = Txt(["Olhar para", "Olhar para"]);
     /// `campo.blend_time`
     pub const BLEND_TIME: Txt = Txt(["Troca suave", "Troca suave"]);
+    /// `campo.see_through`
+    pub const SEE_THROUGH: Txt = Txt(["Ver através", "See through"]);
+    /// `campo.blend_camera`
+    pub const BLEND_CAMERA: Txt = Txt(["Troca suave", "Blend time"]);
+    /// `campo.cameras`
+    pub const CAMERAS: Txt = Txt(["Câmeras", "Cameras"]);
+    /// `campo.zone`
+    pub const ZONE: Txt = Txt(["Zona", "Zone"]);
+    /// `campo.see_through_alpha`
+    pub const SEE_THROUGH_ALPHA: Txt = Txt(["Transparência", "Fade to"]);
+    /// `campo.camera_blend`
+    pub const CAMERA_BLEND: Txt = Txt(["Troca câmeras", "Camera blend"]);
+    /// `campo.camera_curve`
+    pub const CAMERA_CURVE: Txt = Txt(["Curva câmeras", "Camera curve"]);
+    /// `campo.camera`
+    pub const CAMERA: Txt = Txt(["Câmera", "Camera"]);
     /// `campo.points`
     pub const POINTS: Txt = Txt(["Pontos", "Pontos"]);
     /// `campo.links`
@@ -843,6 +861,58 @@ pub mod campo {
     pub const STRETCH: Txt = Txt(["Esticar", "Esticar"]);
     /// `campo.radius`
     pub const RADIUS: Txt = Txt(["Raio", "Raio"]);
+    /// `campo.parameters`
+    pub const PARAMETERS: Txt = Txt(["Parâmetros", "Parameters"]);
+    /// `campo.animator.layers`
+    pub const ANIMATOR_LAYERS: Txt = Txt(["Camadas", "Layers"]);
+    /// `campo.animator.from`
+    pub const ANIMATOR_FROM: Txt = Txt(["De", "From"]);
+    /// `campo.animator.to`
+    pub const ANIMATOR_TO: Txt = Txt(["Para", "To"]);
+    /// `campo.mask`
+    pub const MASK: Txt = Txt(["Ossos", "Bones"]);
+    /// `campo.start`
+    pub const START: Txt = Txt(["Estado inicial", "Starting state"]);
+    /// `campo.states`
+    pub const STATES: Txt = Txt(["Estados", "States"]);
+    /// `campo.clip`
+    pub const CLIP: Txt = Txt(["Animação", "Animation"]);
+    /// `campo.speed_param`
+    pub const SPEED_PARAM: Txt = Txt(["Vel. parâmetro", "Speed param"]);
+    /// `campo.events`
+    pub const EVENTS: Txt = Txt(["Eventos", "Events"]);
+    /// `campo.x`
+    pub const X: Txt = Txt(["X", "X"]);
+    /// `campo.y`
+    pub const Y: Txt = Txt(["Y", "Y"]);
+    /// `campo.transitions`
+    pub const TRANSITIONS: Txt = Txt(["Transições", "Transitions"]);
+    /// `campo.conditions`
+    pub const CONDITIONS: Txt = Txt(["Condições", "Conditions"]);
+    /// `campo.exit_time`
+    pub const EXIT_TIME: Txt = Txt(["Esperar até", "Wait until"]);
+    /// `campo.param`
+    pub const PARAM: Txt = Txt(["Parâmetro", "Parameter"]);
+    /// `campo.op`
+    pub const OP: Txt = Txt(["Comparação", "Comparison"]);
+    /// `campo.blend_shapes`
+    pub const BLEND_SHAPES: Txt = Txt(["Formas", "Shapes"]);
+    /// `campo.shapes`
+    pub const SHAPES: Txt = Txt(["Formas", "Shapes"]);
+    /// `campo.root_motion`
+    pub const ROOT_MOTION: Txt = Txt(["Move o objeto", "Moves object"]);
+    /// `campo.position`
+    pub const POSITION: Txt = Txt(["Lugar no grafo", "Graph position"]);
+    /// `campo.controller`
+    pub const CONTROLLER: Txt = Txt(["Arquivo", "File"]);
+    /// `campo.update_every`
+    pub const UPDATE_EVERY: Txt = Txt(["Captura a cada", "Update every"]);
+    /// `campo.fog_density`
+    pub const FOG_DENSITY: Txt = Txt(["Densidade", "Fog density"]);
+    /// `campo.fog_height`
+    pub const FOG_HEIGHT: Txt = Txt(["Altura névoa", "Fog height"]);
+    /// `campo.fog_thickness`
+    pub const FOG_THICKNESS: Txt = Txt(["Camada névoa", "Fog layer"]);
     /// `campo.clearcoat`
     pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
     /// `campo.clearcoat_roughness`
@@ -2311,6 +2381,8 @@ pub mod comp {
     pub const VISUAL: Txt = Txt(["Visual", "Visual"]);
     /// `comp.camera_rig`
     pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
+    /// `comp.virtual_camera`
+    pub const VIRTUAL_CAMERA: Txt = Txt(["Câmera virtual", "Virtual camera"]);
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.path_graph`
@@ -2325,6 +2397,12 @@ pub mod comp {
     pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
     /// `comp.shader`
     pub const SHADER: Txt = Txt(["Shader do projeto", "Project shader"]);
+    /// `comp.animator`
+    pub const ANIMATOR: Txt = Txt(["Animador", "Animator"]);
+    /// `comp.reflection_probe`
+    pub const REFLECTION_PROBE: Txt = Txt(["Reflexo do lugar", "Reflection probe"]);
+    /// `comp.decal`
+    pub const DECAL: Txt = Txt(["Decalque", "Decal"]);
     /// `comp.materials`
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
     /// `comp.ik`
@@ -2547,10 +2625,26 @@ pub mod conserto {
     pub const RIG_WITHOUT_CAMERA: Txt = Txt(["Adicione uma Câmera ao mesmo objeto.", "Adicione uma Câmera ao mesmo objeto."]);
     /// `conserto.rig_bounds`
     pub const RIG_BOUNDS: Txt = Txt(["Troque os valores de Limite mínimo e Limite máximo.", "Troque os valores de Limite mínimo e Limite máximo."]);
+    /// `conserto.virtual_camera_kind`
+    pub const VIRTUAL_CAMERA_KIND: Txt = Txt(["Em Tipo, use chase, side, top, low, orbit, fixed, dolly, crane, mount ou free, e escolha em Aponta para o objeto que a câmera segue.", "In Type, use chase, side, top, low, orbit, fixed, dolly, crane, mount or free, and in Points at pick the object the camera follows."]);
     /// `conserto.timeline_value`
     pub const TIMELINE_VALUE: Txt = Txt(["Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.", "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida."]);
     /// `conserto.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
+    /// `conserto.animator_without_model`
+    pub const ANIMATOR_WITHOUT_MODEL: Txt = Txt(["Ponha o Animador no objeto do personagem, junto do Modelo 3D.", "Put the Animator on the character's object, next to the 3D model."]);
+    /// `conserto.animator_value`
+    pub const ANIMATOR_VALUE: Txt = Txt(["Corrija a parte do Animador que a mensagem aponta.", "Fix the part of the Animator that the message points to."]);
+    /// `conserto.animator_controller`
+    pub const ANIMATOR_CONTROLLER: Txt = Txt(["Confira o caminho em Arquivo, ou corrija o arquivo na linha indicada.", "Check the path in File, or fix the file at the line shown."]);
+    /// `conserto.animation_with_animator`
+    pub const ANIMATION_WITH_ANIMATOR: Txt = Txt(["Tire a Animação do Modelo 3D. O Animador começa pelo Estado inicial da primeira camada.", "Remove the Animation from the 3D model. The Animator starts with the Starting state of the first layer."]);
+    /// `conserto.unknown_blend_shape`
+    pub const UNKNOWN_BLEND_SHAPE: Txt = Txt(["Use um nome da lista de Formas do Modelo 3D.", "Use a name from the Shapes list of the 3D model."]);
+    /// `conserto.blend_shape_without_model`
+    pub const BLEND_SHAPE_WITHOUT_MODEL: Txt = Txt(["Ponha a Linha do tempo no objeto do modelo.", "Put the Timeline on the model's object."]);
+    /// `conserto.blend_shape_weight`
+    pub const BLEND_SHAPE_WEIGHT: Txt = Txt(["Use um peso de 0 a 1.", "Use a weight from 0 to 1."]);
     /// `conserto.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["Mova os Materiais por parte para o objeto do modelo.", "Move the Materials by part to the model object."]);
     /// `conserto.unknown_animation_set`
@@ -2558,7 +2652,7 @@ pub mod conserto {
     /// `conserto.ik_without_model`
     pub const IK_WITHOUT_MODEL: Txt = Txt(["Mova o IK para o objeto do personagem.", "Move the IK to the character object."]);
     /// `conserto.unknown_bone`
-    pub const UNKNOWN_BONE: Txt = Txt(["Escreva o nome da mão ou do pé como está no .glb.", "Type the hand or foot name as it is in the .glb."]);
+    pub const UNKNOWN_BONE: Txt = Txt(["Escreva o nome do osso como está no .glb.", "Type the bone name as it is in the .glb."]);
     /// `conserto.ik_weight`
     pub const IK_WEIGHT: Txt = Txt(["Use um peso de 0 a 1.", "Use a weight from 0 to 1."]);
     /// `conserto.shader_texture`
@@ -2643,6 +2737,278 @@ pub mod estilo {
     pub const DA_BIBLIOTECA: Txt = Txt(["Da biblioteca", "From the library"]);
     /// `estilo.copiado`
     pub const COPIADO: Txt = Txt(["{nome} copiado para styles/", "{nome} copied to styles/"]);
+}
+
+pub mod grafo {
+    use super::Txt;
+    /// `grafo.aba`
+    pub const ABA: Txt = Txt(["Shader · {nome}", "Shader · {nome}"]);
+    /// `grafo.novo`
+    pub const NOVO: Txt = Txt(["Novo grafo de shader", "New shader graph"]);
+    /// `grafo.novo_dica`
+    pub const NOVO_DICA: Txt = Txt(["Cria um shader de blocos em shaders/ e usa neste objeto.", "Creates a block shader in shaders/ and uses it on this object."]);
+    /// `grafo.editar`
+    pub const EDITAR: Txt = Txt(["Editar grafo", "Edit graph"]);
+    /// `grafo.fechar`
+    pub const FECHAR: Txt = Txt(["Fechar grafo", "Close graph"]);
+    /// `grafo.parametros`
+    pub const PARAMETROS: Txt = Txt(["Parâmetros", "Parameters"]);
+    /// `grafo.blocos`
+    pub const BLOCOS: Txt = Txt(["Blocos", "Blocks"]);
+    /// `grafo.buscar`
+    pub const BUSCAR: Txt = Txt(["Buscar bloco", "Search blocks"]);
+    /// `grafo.adicionar`
+    pub const ADICIONAR: Txt = Txt(["Adicionar bloco", "Add block"]);
+    /// `grafo.adicionar_parametro`
+    pub const ADICIONAR_PARAMETRO: Txt = Txt(["Adicionar parâmetro", "Add parameter"]);
+    /// `grafo.sem_parametros`
+    pub const SEM_PARAMETROS: Txt = Txt(["Nenhum parâmetro. Parâmetros viram campos no Inspetor do objeto.", "No parameters. Parameters become fields in the object's Inspector."]);
+    /// `grafo.nada_encontrado`
+    pub const NADA_ENCONTRADO: Txt = Txt(["Nenhum bloco com esse nome", "No block with that name"]);
+    /// `grafo.vazio`
+    pub const VAZIO: Txt = Txt(["Clique com o botão direito ou aperte Espaço para adicionar um bloco.", "Right click or press Space to add a block."]);
+    /// `grafo.pronto`
+    pub const PRONTO: Txt = Txt(["Pronto", "Ready"]);
+    /// `grafo.ver_codigo`
+    pub const VER_CODIGO: Txt = Txt(["Ver código", "View code"]);
+    /// `grafo.enquadrar`
+    pub const ENQUADRAR: Txt = Txt(["Enquadrar tudo (F)", "Frame all (F)"]);
+    /// `grafo.expandir`
+    pub const EXPANDIR: Txt = Txt(["Expandir (⇧Espaço)", "Expand (⇧Space)"]);
+    /// `grafo.recolher`
+    pub const RECOLHER: Txt = Txt(["Recolher (⇧Espaço)", "Collapse (⇧Space)"]);
+    /// `grafo.arquivo_gerado`
+    pub const ARQUIVO_GERADO: Txt = Txt(["Este arquivo é feito pelo grafo {nome}. Mudanças à mão se perdem na próxima vez.", "This file is made by the graph {nome}. Hand changes are lost the next time."]);
+    /// `grafo.abrir_grafo`
+    pub const ABRIR_GRAFO: Txt = Txt(["Abrir grafo", "Open graph"]);
+    /// `grafo.tipo_nao_encaixa`
+    pub const TIPO_NAO_ENCAIXA: Txt = Txt(["{de} não entra em {para}. Use Separar.", "{de} doesn't fit into {para}. Use Split."]);
+    /// `grafo.uma_saida`
+    pub const UMA_SAIDA: Txt = Txt(["O grafo sempre tem uma saída", "The graph always has one output"]);
+    /// `grafo.ligue_transparente`
+    pub const LIGUE_TRANSPARENTE: Txt = Txt(["Ligue Transparente", "Turn on Transparent"]);
+    /// `grafo.nao_abriu`
+    pub const NAO_ABRIU: Txt = Txt(["Não deu para abrir o grafo {arquivo}: {erro}", "Couldn't open the graph {arquivo}: {erro}"]);
+    /// `grafo.nome`
+    pub const NOME: Txt = Txt(["Nome", "Name"]);
+    /// `grafo.padrao`
+    pub const PADRAO: Txt = Txt(["Padrão", "Default"]);
+    /// `grafo.minimo`
+    pub const MINIMO: Txt = Txt(["Mín", "Min"]);
+    /// `grafo.maximo`
+    pub const MAXIMO: Txt = Txt(["Máx", "Max"]);
+    /// `grafo.textura.leitura`
+    pub const TEXTURA_LEITURA: Txt = Txt(["Leitura", "Read as"]);
+    /// `grafo.textura.cor`
+    pub const TEXTURA_COR: Txt = Txt(["Cor", "Color"]);
+    /// `grafo.textura.dado`
+    pub const TEXTURA_DADO: Txt = Txt(["Dado", "Data"]);
+    /// `grafo.textura.dado.dica`
+    pub const TEXTURA_DADO_DICA: Txt = Txt(["Dado: mapas de normal e máscaras, não aparece como cor", "Data: normal maps and masks, not shown as color"]);
+    /// `grafo.tipo.numero`
+    pub const TIPO_NUMERO: Txt = Txt(["Número", "Number"]);
+    /// `grafo.tipo.vec2`
+    pub const TIPO_VEC2: Txt = Txt(["Vetor 2", "Vector 2"]);
+    /// `grafo.tipo.vec3`
+    pub const TIPO_VEC3: Txt = Txt(["Vetor 3", "Vector 3"]);
+    /// `grafo.tipo.cor`
+    pub const TIPO_COR: Txt = Txt(["Cor", "Color"]);
+    /// `grafo.tipo.textura`
+    pub const TIPO_TEXTURA: Txt = Txt(["Textura", "Texture"]);
+    /// `grafo.grupo.input`
+    pub const GRUPO_INPUT: Txt = Txt(["Entrada", "Input"]);
+    /// `grafo.grupo.parameter`
+    pub const GRUPO_PARAMETER: Txt = Txt(["Parâmetro", "Parameter"]);
+    /// `grafo.grupo.constant`
+    pub const GRUPO_CONSTANT: Txt = Txt(["Constante", "Constant"]);
+    /// `grafo.grupo.math`
+    pub const GRUPO_MATH: Txt = Txt(["Matemática", "Math"]);
+    /// `grafo.grupo.noise`
+    pub const GRUPO_NOISE: Txt = Txt(["Ruído", "Noise"]);
+    /// `grafo.grupo.surface`
+    pub const GRUPO_SURFACE: Txt = Txt(["Superfície", "Surface"]);
+    /// `grafo.grupo.uv`
+    pub const GRUPO_UV: Txt = Txt(["UV", "UV"]);
+    /// `grafo.grupo.output`
+    pub const GRUPO_OUTPUT: Txt = Txt(["Saída", "Output"]);
+    /// `grafo.bloco.uv`
+    pub const BLOCO_UV: Txt = Txt(["UV", "UV"]);
+    /// `grafo.bloco.position`
+    pub const BLOCO_POSITION: Txt = Txt(["Posição", "Position"]);
+    /// `grafo.bloco.normal`
+    pub const BLOCO_NORMAL: Txt = Txt(["Normal", "Normal"]);
+    /// `grafo.bloco.view`
+    pub const BLOCO_VIEW: Txt = Txt(["Direção da câmera", "Camera direction"]);
+    /// `grafo.bloco.camera`
+    pub const BLOCO_CAMERA: Txt = Txt(["Posição da câmera", "Camera position"]);
+    /// `grafo.bloco.time`
+    pub const BLOCO_TIME: Txt = Txt(["Tempo", "Time"]);
+    /// `grafo.bloco.screen`
+    pub const BLOCO_SCREEN: Txt = Txt(["Posição na tela", "Screen position"]);
+    /// `grafo.bloco.sun`
+    pub const BLOCO_SUN: Txt = Txt(["Sol", "Sun"]);
+    /// `grafo.bloco.ambient`
+    pub const BLOCO_AMBIENT: Txt = Txt(["Ambiente", "Ambient"]);
+    /// `grafo.bloco.param_float`
+    pub const BLOCO_PARAM_FLOAT: Txt = Txt(["Número", "Number"]);
+    /// `grafo.bloco.param_color`
+    pub const BLOCO_PARAM_COLOR: Txt = Txt(["Cor", "Color"]);
+    /// `grafo.bloco.param_vec2`
+    pub const BLOCO_PARAM_VEC2: Txt = Txt(["Vetor 2", "Vector 2"]);
+    /// `grafo.bloco.param_vec3`
+    pub const BLOCO_PARAM_VEC3: Txt = Txt(["Vetor 3", "Vector 3"]);
+    /// `grafo.bloco.param_vec4`
+    pub const BLOCO_PARAM_VEC4: Txt = Txt(["Vetor 4", "Vector 4"]);
+    /// `grafo.bloco.texture`
+    pub const BLOCO_TEXTURE: Txt = Txt(["Textura", "Texture"]);
+    /// `grafo.bloco.float`
+    pub const BLOCO_FLOAT: Txt = Txt(["Número fixo", "Constant number"]);
+    /// `grafo.bloco.vec2`
+    pub const BLOCO_VEC2: Txt = Txt(["Vetor 2 fixo", "Constant vector 2"]);
+    /// `grafo.bloco.vec3`
+    pub const BLOCO_VEC3: Txt = Txt(["Vetor 3 fixo", "Constant vector 3"]);
+    /// `grafo.bloco.color`
+    pub const BLOCO_COLOR: Txt = Txt(["Cor fixa", "Constant color"]);
+    /// `grafo.bloco.add`
+    pub const BLOCO_ADD: Txt = Txt(["Somar", "Add"]);
+    /// `grafo.bloco.subtract`
+    pub const BLOCO_SUBTRACT: Txt = Txt(["Subtrair", "Subtract"]);
+    /// `grafo.bloco.multiply`
+    pub const BLOCO_MULTIPLY: Txt = Txt(["Multiplicar", "Multiply"]);
+    /// `grafo.bloco.divide`
+    pub const BLOCO_DIVIDE: Txt = Txt(["Dividir", "Divide"]);
+    /// `grafo.bloco.power`
+    pub const BLOCO_POWER: Txt = Txt(["Potência", "Power"]);
+    /// `grafo.bloco.min`
+    pub const BLOCO_MIN: Txt = Txt(["Mínimo", "Minimum"]);
+    /// `grafo.bloco.max`
+    pub const BLOCO_MAX: Txt = Txt(["Máximo", "Maximum"]);
+    /// `grafo.bloco.mix`
+    pub const BLOCO_MIX: Txt = Txt(["Misturar", "Mix"]);
+    /// `grafo.bloco.clamp`
+    pub const BLOCO_CLAMP: Txt = Txt(["Limitar", "Clamp"]);
+    /// `grafo.bloco.saturate`
+    pub const BLOCO_SATURATE: Txt = Txt(["Limitar 0 a 1", "Clamp 0 to 1"]);
+    /// `grafo.bloco.one_minus`
+    pub const BLOCO_ONE_MINUS: Txt = Txt(["1 − x", "1 − x"]);
+    /// `grafo.bloco.negate`
+    pub const BLOCO_NEGATE: Txt = Txt(["Inverter sinal", "Negate"]);
+    /// `grafo.bloco.abs`
+    pub const BLOCO_ABS: Txt = Txt(["Valor absoluto", "Absolute"]);
+    /// `grafo.bloco.fract`
+    pub const BLOCO_FRACT: Txt = Txt(["Fração", "Fraction"]);
+    /// `grafo.bloco.floor`
+    pub const BLOCO_FLOOR: Txt = Txt(["Piso", "Floor"]);
+    /// `grafo.bloco.sqrt`
+    pub const BLOCO_SQRT: Txt = Txt(["Raiz quadrada", "Square root"]);
+    /// `grafo.bloco.sin`
+    pub const BLOCO_SIN: Txt = Txt(["Seno", "Sine"]);
+    /// `grafo.bloco.cos`
+    pub const BLOCO_COS: Txt = Txt(["Cosseno", "Cosine"]);
+    /// `grafo.bloco.smoothstep`
+    pub const BLOCO_SMOOTHSTEP: Txt = Txt(["Suavizar", "Smooth step"]);
+    /// `grafo.bloco.step`
+    pub const BLOCO_STEP: Txt = Txt(["Degrau", "Step"]);
+    /// `grafo.bloco.remap`
+    pub const BLOCO_REMAP: Txt = Txt(["Remapear", "Remap"]);
+    /// `grafo.bloco.dot`
+    pub const BLOCO_DOT: Txt = Txt(["Produto escalar", "Dot product"]);
+    /// `grafo.bloco.length`
+    pub const BLOCO_LENGTH: Txt = Txt(["Comprimento", "Length"]);
+    /// `grafo.bloco.distance`
+    pub const BLOCO_DISTANCE: Txt = Txt(["Distância", "Distance"]);
+    /// `grafo.bloco.normalize`
+    pub const BLOCO_NORMALIZE: Txt = Txt(["Normalizar", "Normalize"]);
+    /// `grafo.bloco.split`
+    pub const BLOCO_SPLIT: Txt = Txt(["Separar", "Split"]);
+    /// `grafo.bloco.combine`
+    pub const BLOCO_COMBINE: Txt = Txt(["Juntar", "Combine"]);
+    /// `grafo.bloco.noise`
+    pub const BLOCO_NOISE: Txt = Txt(["Ruído", "Noise"]);
+    /// `grafo.bloco.random`
+    pub const BLOCO_RANDOM: Txt = Txt(["Aleatório", "Random"]);
+    /// `grafo.bloco.sample_texture`
+    pub const BLOCO_SAMPLE_TEXTURE: Txt = Txt(["Ler textura", "Sample texture"]);
+    /// `grafo.bloco.fresnel`
+    pub const BLOCO_FRESNEL: Txt = Txt(["Fresnel (borda)", "Fresnel (edge)"]);
+    /// `grafo.bloco.tiling_offset`
+    pub const BLOCO_TILING_OFFSET: Txt = Txt(["Repetir e deslocar", "Tile and offset"]);
+    /// `grafo.bloco.panner`
+    pub const BLOCO_PANNER: Txt = Txt(["Rolar com o tempo", "Scroll over time"]);
+    /// `grafo.bloco.rotate_uv`
+    pub const BLOCO_ROTATE_UV: Txt = Txt(["Girar UV", "Rotate UV"]);
+    /// `grafo.bloco.output`
+    pub const BLOCO_OUTPUT: Txt = Txt(["Saída", "Output"]);
+    /// `grafo.saida.base`
+    pub const SAIDA_BASE: Txt = Txt(["Cor base", "Base color"]);
+    /// `grafo.saida.emission`
+    pub const SAIDA_EMISSION: Txt = Txt(["Brilho emitido", "Emission"]);
+    /// `grafo.saida.metal`
+    pub const SAIDA_METAL: Txt = Txt(["Metal", "Metal"]);
+    /// `grafo.saida.smooth`
+    pub const SAIDA_SMOOTH: Txt = Txt(["Lisura", "Smoothness"]);
+    /// `grafo.saida.alpha`
+    pub const SAIDA_ALPHA: Txt = Txt(["Transparência", "Transparency"]);
+    /// `grafo.saida.normal`
+    pub const SAIDA_NORMAL: Txt = Txt(["Normal", "Normal"]);
+    /// `grafo.novo_vazio`
+    pub const NOVO_VAZIO: Txt = Txt(["Vazio", "Empty"]);
+    /// `grafo.exemplo.water_foam`
+    pub const EXEMPLO_WATER_FOAM: Txt = Txt(["Água com espuma", "Water with foam"]);
+    /// `grafo.exemplo.dissolve`
+    pub const EXEMPLO_DISSOLVE: Txt = Txt(["Dissolver", "Dissolve"]);
+    /// `grafo.exemplo.edge_light`
+    pub const EXEMPLO_EDGE_LIGHT: Txt = Txt(["Luz de borda", "Edge light"]);
+    /// `grafo.exemplo.scrolling_image`
+    pub const EXEMPLO_SCROLLING_IMAGE: Txt = Txt(["Imagem rolando", "Scrolling image"]);
+    /// `grafo.opcao.unlit`
+    pub const OPCAO_UNLIT: Txt = Txt(["Sem luz", "Unlit"]);
+    /// `grafo.opcao.blend`
+    pub const OPCAO_BLEND: Txt = Txt(["Transparente", "Transparent"]);
+    /// `grafo.opcao.double_sided`
+    pub const OPCAO_DOUBLE_SIDED: Txt = Txt(["Dois lados", "Two sides"]);
+    /// `grafo.opcao.no_shadow`
+    pub const OPCAO_NO_SHADOW: Txt = Txt(["Sem sombra", "No shadow"]);
+    /// `grafo.pino.seconds`
+    pub const PINO_SECONDS: Txt = Txt(["segundos", "seconds"]);
+    /// `grafo.pino.direction`
+    pub const PINO_DIRECTION: Txt = Txt(["direção", "direction"]);
+    /// `grafo.pino.color`
+    pub const PINO_COLOR: Txt = Txt(["cor", "color"]);
+    /// `grafo.pino.texture`
+    pub const PINO_TEXTURE: Txt = Txt(["textura", "texture"]);
+    /// `grafo.pino.scale`
+    pub const PINO_SCALE: Txt = Txt(["escala", "scale"]);
+    /// `grafo.pino.power`
+    pub const PINO_POWER: Txt = Txt(["potência", "power"]);
+    /// `grafo.pino.tiling`
+    pub const PINO_TILING: Txt = Txt(["repetir", "tiling"]);
+    /// `grafo.pino.offset`
+    pub const PINO_OFFSET: Txt = Txt(["deslocar", "offset"]);
+    /// `grafo.pino.speed`
+    pub const PINO_SPEED: Txt = Txt(["velocidade", "speed"]);
+    /// `grafo.pino.center`
+    pub const PINO_CENTER: Txt = Txt(["centro", "center"]);
+    /// `grafo.pino.degrees`
+    pub const PINO_DEGREES: Txt = Txt(["graus", "degrees"]);
+    /// `grafo.pino.edge`
+    pub const PINO_EDGE: Txt = Txt(["limite", "edge"]);
+    /// `grafo.pino.lo`
+    pub const PINO_LO: Txt = Txt(["mín", "min"]);
+    /// `grafo.pino.hi`
+    pub const PINO_HI: Txt = Txt(["máx", "max"]);
+    /// `grafo.pino.in_min`
+    pub const PINO_IN_MIN: Txt = Txt(["de mín", "from min"]);
+    /// `grafo.pino.in_max`
+    pub const PINO_IN_MAX: Txt = Txt(["de máx", "from max"]);
+    /// `grafo.pino.out_min`
+    pub const PINO_OUT_MIN: Txt = Txt(["para mín", "to min"]);
+    /// `grafo.pino.out_max`
+    pub const PINO_OUT_MAX: Txt = Txt(["para máx", "to max"]);
+    /// `grafo.pino.out`
+    pub const PINO_OUT: Txt = Txt(["saída", "out"]);
+    /// `grafo.pino.normal`
+    pub const PINO_NORMAL: Txt = Txt(["normal", "normal"]);
 }
 
 pub mod hier {
@@ -3285,6 +3651,16 @@ pub mod opcao {
     pub const ALPHA: Txt = Txt(["Transparente", "Transparente"]);
     /// `opcao.point_forma`
     pub const POINT_FORMA: Txt = Txt(["Ponto", "Ponto"]);
+    /// `opcao.int`
+    pub const INT: Txt = Txt(["Número inteiro", "Whole number"]);
+    /// `opcao.bool`
+    pub const BOOL: Txt = Txt(["Sim/não", "Yes/no"]);
+    /// `opcao.trigger`
+    pub const TRIGGER: Txt = Txt(["Gatilho", "Trigger"]);
+    /// `opcao.if`
+    pub const IF: Txt = Txt(["é sim", "is yes"]);
+    /// `opcao.not`
+    pub const NOT: Txt = Txt(["é não", "is no"]);
     /// `opcao.sem_conjunto`
     pub const SEM_CONJUNTO: Txt = Txt(["Nenhum", "None"]);
     /// `opcao.install_time`
@@ -3609,10 +3985,26 @@ pub mod problema {
     pub const RIG_WITHOUT_CAMERA: Txt = Txt(["{objeto} tem Câmera cinema, mas não tem Câmera.", "{objeto} tem Câmera cinema, mas não tem Câmera."]);
     /// `problema.rig_bounds`
     pub const RIG_BOUNDS: Txt = Txt(["Os limites da Câmera cinema de {objeto} estão trocados.", "Os limites da Câmera cinema de {objeto} estão trocados."]);
+    /// `problema.virtual_camera_kind`
+    pub const VIRTUAL_CAMERA_KIND: Txt = Txt(["A Câmera virtual de {objeto} tem um tipo que não existe ou está sem alvo.", "The Virtual camera of {objeto} has a type that does not exist, or no target."]);
     /// `problema.timeline_value`
     pub const TIMELINE_VALUE: Txt = Txt(["{objeto} tem um erro na Linha do tempo.", "{objeto} tem um erro na Linha do tempo."]);
     /// `problema.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
+    /// `problema.animator_without_model`
+    pub const ANIMATOR_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Animador, mas não tem Modelo 3D.", "{objeto} has an Animator but no 3D model."]);
+    /// `problema.animator_value`
+    pub const ANIMATOR_VALUE: Txt = Txt(["{objeto} tem um erro no Animador.", "{objeto} has an error in the Animator."]);
+    /// `problema.animator_controller`
+    pub const ANIMATOR_CONTROLLER: Txt = Txt(["O arquivo do Animador de {objeto} não existe ou tem um erro de escrita.", "The Animator file of {objeto} does not exist or has a typing error."]);
+    /// `problema.animation_with_animator`
+    pub const ANIMATION_WITH_ANIMATOR: Txt = Txt(["{objeto} tem Animação no Modelo 3D e também Animador; quem escolhe a animação é o Animador.", "{objeto} has an Animation on the 3D model and also an Animator; the Animator picks the animation."]);
+    /// `problema.unknown_blend_shape`
+    pub const UNKNOWN_BLEND_SHAPE: Txt = Txt(["{objeto} pede uma forma que o modelo não tem.", "{objeto} asks for a shape the model does not have."]);
+    /// `problema.blend_shape_without_model`
+    pub const BLEND_SHAPE_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Formas na Linha do tempo, mas não tem Modelo 3D.", "{objeto} has Shapes in the Timeline but no 3D model."]);
+    /// `problema.blend_shape_weight`
+    pub const BLEND_SHAPE_WEIGHT: Txt = Txt(["{objeto} tem uma forma com peso fora de 0 a 1.", "{objeto} has a shape with a weight outside 0 to 1."]);
     /// `problema.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["{objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Materials by part but no 3D Model or 3D Shape."]);
     /// `problema.unknown_animation_set`
@@ -3620,7 +4012,7 @@ pub mod problema {
     /// `problema.ik_without_model`
     pub const IK_WITHOUT_MODEL: Txt = Txt(["{objeto} tem IK de 2 ossos, mas não tem Modelo 3D.", "{objeto} has 2-bone IK but no 3D Model."]);
     /// `problema.unknown_bone`
-    pub const UNKNOWN_BONE: Txt = Txt(["{objeto} pede no IK um osso que o modelo não tem.", "{objeto} asks the IK for a bone the model does not have."]);
+    pub const UNKNOWN_BONE: Txt = Txt(["{objeto} pede um osso que o modelo não tem.", "{objeto} asks for a bone the model does not have."]);
     /// `problema.ik_weight`
     pub const IK_WEIGHT: Txt = Txt(["{objeto} tem peso de IK fora de 0 a 1.", "{objeto} has an IK weight outside 0 to 1."]);
     /// `problema.shader_texture`
@@ -3739,6 +4131,270 @@ pub mod proj {
     pub const ASSINATURA_APPLE_KEY_ID: Txt = Txt(["Key ID", "Key ID"]);
     /// `proj.assinatura.fora_do_projeto`
     pub const ASSINATURA_FORA_DO_PROJETO: Txt = Txt(["Guarde este arquivo fora da pasta do jogo.", "Guarde este arquivo fora da pasta do jogo."]);
+}
+
+pub mod publicar {
+    use super::Txt;
+    /// `publicar.titulo`
+    pub const TITULO: Txt = Txt(["Publicar", "Publish"]);
+    /// `publicar.servidor_teste`
+    pub const SERVIDOR_TESTE: Txt = Txt(["Servidor de teste", "Test server"]);
+    /// `publicar.conferir`
+    pub const CONFERIR: Txt = Txt(["Conferir lojas", "Check stores"]);
+    /// `publicar.conferido_ha`
+    pub const CONFERIDO_HA: Txt = Txt(["Conferido há {tempo}", "Checked {tempo} ago"]);
+    /// `publicar.revisar_enviar`
+    pub const REVISAR_ENVIAR: Txt = Txt(["Revisar e enviar…", "Review and send…"]);
+    /// `publicar.motivo.conectar`
+    pub const MOTIVO_CONECTAR: Txt = Txt(["Conecte uma loja primeiro", "Connect a store first"]);
+    /// `publicar.motivo.problemas`
+    pub const MOTIVO_PROBLEMAS: Txt = Txt(["Corrija {n} problemas primeiro", "Fix {n} problems first"]);
+    /// `publicar.motivo.nada`
+    pub const MOTIVO_NADA: Txt = Txt(["Nada para enviar", "Nothing to send"]);
+    /// `publicar.nav.visao`
+    pub const NAV_VISAO: Txt = Txt(["Visão geral", "Overview"]);
+    /// `publicar.nav.textos`
+    pub const NAV_TEXTOS: Txt = Txt(["Textos", "Texts"]);
+    /// `publicar.nav.capturas`
+    pub const NAV_CAPTURAS: Txt = Txt(["Capturas de tela", "Screenshots"]);
+    /// `publicar.nav.formularios`
+    pub const NAV_FORMULARIOS: Txt = Txt(["Formulários", "Forms"]);
+    /// `publicar.nav.versao`
+    pub const NAV_VERSAO: Txt = Txt(["Versão e faixa", "Version & track"]);
+    /// `publicar.nav.mudancas`
+    pub const NAV_MUDANCAS: Txt = Txt(["Mudanças", "Changes"]);
+    /// `publicar.nav.envios`
+    pub const NAV_ENVIOS: Txt = Txt(["Últimos envios", "Recent sends"]);
+    /// `publicar.loja.nao_conectada`
+    pub const LOJA_NAO_CONECTADA: Txt = Txt(["Não conectada", "Not connected"]);
+    /// `publicar.loja.conectada`
+    pub const LOJA_CONECTADA: Txt = Txt(["Conectada", "Connected"]);
+    /// `publicar.loja.conectar`
+    pub const LOJA_CONECTAR: Txt = Txt(["Conectar…", "Connect…"]);
+    /// `publicar.loja.app_nao_existe`
+    pub const LOJA_APP_NAO_EXISTE: Txt = Txt(["O app {pacote} ainda não existe na {loja}.", "The app {pacote} does not exist in {loja} yet."]);
+    /// `publicar.loja.criar_no_site`
+    pub const LOJA_CRIAR_NO_SITE: Txt = Txt(["Só você pode criá-lo, no site da loja. Depois confira de novo.", "Only you can create it, on the store site. Then check again."]);
+    /// `publicar.loja.chave_recusada`
+    pub const LOJA_CHAVE_RECUSADA: Txt = Txt(["A {loja} recusou a chave salva. Ela pode ter sido apagada. Conecte de novo.", "{loja} refused the saved key. It may have been removed. Connect again."]);
+    /// `publicar.loja.sem_internet`
+    pub const LOJA_SEM_INTERNET: Txt = Txt(["Sem internet. Mostrando o que o Forja viu às {hora}.", "No internet. Showing what Forja saw at {hora}."]);
+    /// `publicar.conectar.escolher_chave`
+    pub const CONECTAR_ESCOLHER_CHAVE: Txt = Txt(["Escolher o arquivo da chave…", "Choose the key file…"]);
+    /// `publicar.conectar.ok`
+    pub const CONECTAR_OK: Txt = Txt(["Conectado. O Forja guardou a chave nas Chaves do Mac. Pode apagar o arquivo baixado.", "Connected. Forja saved the key in the Mac Keychain. You can delete the downloaded file."]);
+    /// `publicar.salvo_chaves`
+    pub const SALVO_CHAVES: Txt = Txt(["Guardado nas Chaves do Mac", "Saved in the Keychain"]);
+    /// `publicar.trocar`
+    pub const TROCAR: Txt = Txt(["Trocar…", "Replace…"]);
+    /// `publicar.pronto.titulo`
+    pub const PRONTO_TITULO: Txt = Txt(["Pronto para enviar?", "Ready to send?"]);
+    /// `publicar.campo.longo`
+    pub const CAMPO_LONGO: Txt = Txt(["Longo demais para a {loja}: {n} de {max} caracteres. Corte {resto}.", "Too long for {loja}: {n} of {max} characters. Cut {resto}."]);
+    /// `publicar.campo.longo_bytes`
+    pub const CAMPO_LONGO_BYTES: Txt = Txt(["Longo demais para a App Store: {n} de {max} bytes (letras com acento contam 2). Corte {resto}.", "Too long for the App Store: {n} of {max} bytes (accented letters count 2). Cut {resto}."]);
+    /// `publicar.campo.falta`
+    pub const CAMPO_FALTA: Txt = Txt(["Falta. A loja vai mostrar o texto em {idioma}.", "Missing. The store will show the {idioma} text."]);
+    /// `publicar.copiar_de`
+    pub const COPIAR_DE: Txt = Txt(["Copiar de {idioma}", "Copy from {idioma}"]);
+    /// `publicar.mesmas_capturas`
+    pub const MESMAS_CAPTURAS: Txt = Txt(["Mesmas capturas em todos os idiomas", "Same screenshots for every language"]);
+    /// `publicar.captura.tamanho_errado`
+    pub const CAPTURA_TAMANHO_ERRADO: Txt = Txt(["{atual}. Este espaço precisa de {certo}.", "{atual}. This slot needs {certo}."]);
+    /// `publicar.captura.jogando`
+    pub const CAPTURA_JOGANDO: Txt = Txt(["Capturar jogando…", "Capture by playing…"]);
+    /// `publicar.captura.nova`
+    pub const CAPTURA_NOVA: Txt = Txt(["Nova", "New"]);
+    /// `publicar.trilha.producao_alcance`
+    pub const TRILHA_PRODUCAO_ALCANCE: Txt = Txt(["Liberar para", "Release to"]);
+    /// `publicar.trilha.alcance_dica`
+    pub const TRILHA_ALCANCE_DICA: Txt = Txt(["Você pode aumentar depois ou parar. Quem já recebeu fica com esta versão.", "You can raise it later or stop it. Players who already got it keep this version."]);
+    /// `publicar.build.ja_usado`
+    pub const BUILD_JA_USADO: Txt = Txt(["O build {n} já foi enviado à {loja}. Cada envio precisa de um número novo.", "Build {n} was already sent to {loja}. Every send needs a new number."]);
+    /// `publicar.build.subir_para`
+    pub const BUILD_SUBIR_PARA: Txt = Txt(["Subir para {n}", "Raise to {n}"]);
+    /// `publicar.mudancas.comparado_ha`
+    pub const MUDANCAS_COMPARADO_HA: Txt = Txt(["Comparado há {tempo}", "Compared {tempo} ago"]);
+    /// `publicar.mudancas.comparar`
+    pub const MUDANCAS_COMPARAR: Txt = Txt(["Comparar de novo", "Compare again"]);
+    /// `publicar.mudancas.vazio`
+    pub const MUDANCAS_VAZIO: Txt = Txt(["As lojas já estão iguais ao seu projeto.", "The stores already match your project."]);
+    /// `publicar.publico`
+    pub const PUBLICO: Txt = Txt(["público", "public"]);
+    /// `publicar.confirmar.titulo`
+    pub const CONFIRMAR_TITULO: Txt = Txt(["Enviar para as lojas?", "Send to the stores?"]);
+    /// `publicar.confirmar.sem_volta`
+    pub const CONFIRMAR_SEM_VOLTA: Txt = Txt(["Isto não tem volta", "This cannot be taken back"]);
+    /// `publicar.confirmar.marcar`
+    pub const CONFIRMAR_MARCAR: Txt = Txt(["Conferi as mudanças. Pessoas reais vão ver os passos públicos.", "I checked the changes. Real people will see the public steps."]);
+    /// `publicar.confirmar.enviar`
+    pub const CONFIRMAR_ENVIAR: Txt = Txt(["Enviar {n} mudanças", "Send {n} changes"]);
+    /// `publicar.confirmar.enviar_teste`
+    pub const CONFIRMAR_ENVIAR_TESTE: Txt = Txt(["Enviar ao servidor de teste", "Send to the test server"]);
+    /// `publicar.confirmar.mudou`
+    pub const CONFIRMAR_MUDOU: Txt = Txt(["Seus arquivos mudaram depois desta comparação. Compare de novo para enviar.", "Your files changed after this comparison. Compare again to send."]);
+    /// `publicar.enviando`
+    pub const ENVIANDO: Txt = Txt(["Enviando para as lojas · {i} de {n}", "Sending to the stores · {i} of {n}"]);
+    /// `publicar.parar_depois`
+    pub const PARAR_DEPOIS: Txt = Txt(["Parar depois deste passo", "Stop after this step"]);
+    /// `publicar.fim.ok`
+    pub const FIM_OK: Txt = Txt(["Enviado", "Sent"]);
+    /// `publicar.fim.parcial`
+    pub const FIM_PARCIAL: Txt = Txt(["Enviadas {i} de {n}", "Sent {i} of {n}"]);
+    /// `publicar.fim.nada`
+    pub const FIM_NADA: Txt = Txt(["Nada foi enviado", "Nothing was sent"]);
+    /// `publicar.fim.resto_ok`
+    pub const FIM_RESTO_OK: Txt = Txt(["As outras mudanças foram enviadas. Nada mais mudou na loja.", "The other changes were sent. Nothing else changed in the store."]);
+    /// `publicar.reenviar`
+    pub const REENVIAR: Txt = Txt(["Enviar de novo as que falharam…", "Send the failed ones again…"]);
+    /// `publicar.ia.pede`
+    pub const IA_PEDE: Txt = Txt(["A IA quer enviar {n} mudanças para as lojas", "The AI wants to send {n} changes to the stores"]);
+    /// `publicar.ia.pedido`
+    pub const IA_PEDIDO: Txt = Txt(["Pedido pela IA", "Asked by the AI"]);
+    /// `publicar.ia.nao_enviar`
+    pub const IA_NAO_ENVIAR: Txt = Txt(["Não enviar", "Don't send"]);
+    /// `publicar.envios.vazio`
+    pub const ENVIOS_VAZIO: Txt = Txt(["Nenhum envio ainda", "No sends yet"]);
+    /// `publicar.campo.nome`
+    pub const CAMPO_NOME: Txt = Txt(["Nome do app", "App name"]);
+    /// `publicar.campo.subtitulo`
+    pub const CAMPO_SUBTITULO: Txt = Txt(["Subtítulo", "Subtitle"]);
+    /// `publicar.campo.palavras`
+    pub const CAMPO_PALAVRAS: Txt = Txt(["Palavras-chave", "Keywords"]);
+    /// `publicar.campo.desc_curta`
+    pub const CAMPO_DESC_CURTA: Txt = Txt(["Descrição curta", "Short description"]);
+    /// `publicar.campo.desc_completa`
+    pub const CAMPO_DESC_COMPLETA: Txt = Txt(["Descrição completa", "Full description"]);
+    /// `publicar.campo.promo`
+    pub const CAMPO_PROMO: Txt = Txt(["Texto promocional", "Promotional text"]);
+    /// `publicar.campo.novidades`
+    pub const CAMPO_NOVIDADES: Txt = Txt(["Novidades desta versão", "What's new"]);
+    /// `publicar.campo.url_suporte`
+    pub const CAMPO_URL_SUPORTE: Txt = Txt(["Link de suporte", "Support URL"]);
+    /// `publicar.campo.url_marketing`
+    pub const CAMPO_URL_MARKETING: Txt = Txt(["Link do site", "Marketing URL"]);
+    /// `publicar.campo.url_privacidade`
+    pub const CAMPO_URL_PRIVACIDADE: Txt = Txt(["Link da política de privacidade", "Privacy policy URL"]);
+    /// `publicar.form.idade`
+    pub const FORM_IDADE: Txt = Txt(["Classificação etária", "Age rating"]);
+    /// `publicar.form.privacidade`
+    pub const FORM_PRIVACIDADE: Txt = Txt(["Dados e privacidade", "Data safety and privacy"]);
+    /// `publicar.form.anuncios`
+    pub const FORM_ANUNCIOS: Txt = Txt(["Anúncios no jogo", "Ads in the game"]);
+    /// `publicar.form.publico_alvo`
+    pub const FORM_PUBLICO_ALVO: Txt = Txt(["Público-alvo", "Target audience"]);
+    /// `publicar.form.cripto`
+    pub const FORM_CRIPTO: Txt = Txt(["Criptografia (exportação)", "Encryption (export compliance)"]);
+    /// `publicar.form.revisao`
+    pub const FORM_REVISAO: Txt = Txt(["Informações para a revisão da Apple", "Review information for Apple"]);
+    /// `publicar.form.do_projeto`
+    pub const FORM_DO_PROJETO: Txt = Txt(["Do seu projeto", "From your project"]);
+    /// `publicar.form.respondido`
+    pub const FORM_RESPONDIDO: Txt = Txt(["Respondido {n} de {total}", "Answered {n} of {total}"]);
+    /// `publicar.form.nao_respondido`
+    pub const FORM_NAO_RESPONDIDO: Txt = Txt(["Não respondido", "Not answered"]);
+    /// `publicar.form.mudou`
+    pub const FORM_MUDOU: Txt = Txt(["Mudou desde o último envio", "Changed since the last send"]);
+    /// `publicar.form.responder`
+    pub const FORM_RESPONDER: Txt = Txt(["Responder…", "Answer…"]);
+    /// `publicar.form.revisar`
+    pub const FORM_REVISAR: Txt = Txt(["Revisar…", "Review…"]);
+    /// `publicar.form.por_que`
+    pub const FORM_POR_QUE: Txt = Txt(["Por que a loja pergunta", "Why the store asks"]);
+    /// `publicar.form.so_voce`
+    pub const FORM_SO_VOCE: Txt = Txt(["Só você pode responder. O Forja não escolhe por você.", "Only you can answer. Forja does not choose for you."]);
+    /// `publicar.form.so_no_site`
+    pub const FORM_SO_NO_SITE: Txt = Txt(["Só no site da loja", "Only on the store site"]);
+    /// `publicar.form.so_no_site_dica`
+    pub const FORM_SO_NO_SITE_DICA: Txt = Txt(["Abra o site, responda com as respostas abaixo e volte para marcar como feito.", "Open the site, answer with the answers below and come back to mark it done."]);
+    /// `publicar.form.feito_no_site`
+    pub const FORM_FEITO_NO_SITE: Txt = Txt(["Já fiz no site", "I did it on the site"]);
+    /// `publicar.resposta.nao`
+    pub const RESPOSTA_NAO: Txt = Txt(["Não tem", "None"]);
+    /// `publicar.resposta.as_vezes`
+    pub const RESPOSTA_AS_VEZES: Txt = Txt(["Às vezes", "Infrequent"]);
+    /// `publicar.resposta.frequente`
+    pub const RESPOSTA_FREQUENTE: Txt = Txt(["Com frequência", "Frequent"]);
+    /// `publicar.idade.advertising`
+    pub const IDADE_ADVERTISING: Txt = Txt(["Anúncios", "Advertising"]);
+    /// `publicar.idade.alcohol`
+    pub const IDADE_ALCOHOL: Txt = Txt(["Álcool, tabaco ou drogas", "Alcohol, tobacco or drugs"]);
+    /// `publicar.idade.contests`
+    pub const IDADE_CONTESTS: Txt = Txt(["Concursos", "Contests"]);
+    /// `publicar.idade.gambling`
+    pub const IDADE_GAMBLING: Txt = Txt(["Apostas com dinheiro", "Gambling"]);
+    /// `publicar.idade.gambling_simulated`
+    pub const IDADE_GAMBLING_SIMULATED: Txt = Txt(["Apostas de mentira", "Simulated gambling"]);
+    /// `publicar.idade.weapons`
+    pub const IDADE_WEAPONS: Txt = Txt(["Armas", "Guns or other weapons"]);
+    /// `publicar.idade.health`
+    pub const IDADE_HEALTH: Txt = Txt(["Saúde e bem-estar", "Health or wellness topics"]);
+    /// `publicar.idade.loot_box`
+    pub const IDADE_LOOT_BOX: Txt = Txt(["Caixas de prêmio pagas (loot box)", "Loot boxes"]);
+    /// `publicar.idade.medical`
+    pub const IDADE_MEDICAL: Txt = Txt(["Informação médica", "Medical or treatment information"]);
+    /// `publicar.idade.messaging`
+    pub const IDADE_MESSAGING: Txt = Txt(["Mensagens e chat", "Messaging and chat"]);
+    /// `publicar.idade.parental`
+    pub const IDADE_PARENTAL: Txt = Txt(["Controle dos pais", "Parental controls"]);
+    /// `publicar.idade.age_assurance`
+    pub const IDADE_AGE_ASSURANCE: Txt = Txt(["Confirmação de idade", "Age assurance"]);
+    /// `publicar.idade.profanity`
+    pub const IDADE_PROFANITY: Txt = Txt(["Palavrões ou humor grosseiro", "Profanity or crude humor"]);
+    /// `publicar.idade.sexual`
+    pub const IDADE_SEXUAL: Txt = Txt(["Conteúdo sexual ou nudez", "Sexual content or nudity"]);
+    /// `publicar.idade.sexual_graphic`
+    pub const IDADE_SEXUAL_GRAPHIC: Txt = Txt(["Conteúdo sexual explícito", "Graphic sexual content and nudity"]);
+    /// `publicar.idade.social`
+    pub const IDADE_SOCIAL: Txt = Txt(["Rede social", "Social media"]);
+    /// `publicar.idade.location`
+    pub const IDADE_LOCATION: Txt = Txt(["Compartilha a localização", "Shared location"]);
+    /// `publicar.idade.dating`
+    pub const IDADE_DATING: Txt = Txt(["Namoro e relacionamentos", "Dating and relationships"]);
+    /// `publicar.idade.horror`
+    pub const IDADE_HORROR: Txt = Txt(["Terror ou medo", "Horror or fear themes"]);
+    /// `publicar.idade.mature`
+    pub const IDADE_MATURE: Txt = Txt(["Temas adultos ou sugestivos", "Mature or suggestive themes"]);
+    /// `publicar.idade.web`
+    pub const IDADE_WEB: Txt = Txt(["Acesso livre à internet", "Unrestricted web access"]);
+    /// `publicar.idade.ugc`
+    pub const IDADE_UGC: Txt = Txt(["Conteúdo criado por jogadores", "User-generated content"]);
+    /// `publicar.idade.violence_cartoon`
+    pub const IDADE_VIOLENCE_CARTOON: Txt = Txt(["Violência de desenho ou fantasia", "Cartoon or fantasy violence"]);
+    /// `publicar.idade.violence_realistic`
+    pub const IDADE_VIOLENCE_REALISTIC: Txt = Txt(["Violência realista", "Realistic violence"]);
+    /// `publicar.idade.violence_graphic`
+    pub const IDADE_VIOLENCE_GRAPHIC: Txt = Txt(["Violência realista intensa ou prolongada", "Prolonged graphic or sadistic realistic violence"]);
+    /// `publicar.cripto.usa`
+    pub const CRIPTO_USA: Txt = Txt(["O jogo usa criptografia?", "Does the game use encryption?"]);
+    /// `publicar.cripto.usa_dica`
+    pub const CRIPTO_USA_DICA: Txt = Txt(["Conexões HTTPS também contam. Na dúvida, abra Por que a loja pergunta.", "HTTPS connections count too. If unsure, open Why the store asks."]);
+    /// `publicar.cripto.isenta`
+    pub const CRIPTO_ISENTA: Txt = Txt(["Ela é isenta (só HTTPS e a criptografia padrão do sistema)?", "Is it exempt (only HTTPS and the system's standard encryption)?"]);
+    /// `publicar.anuncios.tem`
+    pub const ANUNCIOS_TEM: Txt = Txt(["O jogo mostra anúncios?", "Does the game show ads?"]);
+    /// `publicar.anuncios.tem_dica`
+    pub const ANUNCIOS_TEM_DICA: Txt = Txt(["Conta também anúncio de SDK, banner e vídeo com recompensa.", "Ads from SDKs, banners and rewarded videos count too."]);
+    /// `publicar.anuncios.rastreio`
+    pub const ANUNCIOS_RASTREIO: Txt = Txt(["Usa dados do jogador para anúncios de outras empresas (rastreamento)?", "Does it use player data for other companies' ads (tracking)?"]);
+    /// `publicar.publico_alvo.idades`
+    pub const PUBLICO_ALVO_IDADES: Txt = Txt(["Para quais idades é o jogo?", "Which ages is the game for?"]);
+    /// `publicar.publico_alvo.criancas`
+    pub const PUBLICO_ALVO_CRIANCAS: Txt = Txt(["O jogo pode atrair crianças?", "Could the game appeal to children?"]);
+    /// `publicar.revisao.contato`
+    pub const REVISAO_CONTATO: Txt = Txt(["Contato para a revisão", "Contact for the review"]);
+    /// `publicar.revisao.telefone_dica`
+    pub const REVISAO_TELEFONE_DICA: Txt = Txt(["Com + e o código do país, como +55 11 90000-0000.", "With + and the country code, like +1 555 010 0000."]);
+    /// `publicar.revisao.conta_demo`
+    pub const REVISAO_CONTA_DEMO: Txt = Txt(["A revisão precisa de uma conta para entrar no jogo?", "Does the review need an account to get into the game?"]);
+    /// `publicar.revisao.usuario`
+    pub const REVISAO_USUARIO: Txt = Txt(["Usuário de teste", "Test user"]);
+    /// `publicar.revisao.senha`
+    pub const REVISAO_SENHA: Txt = Txt(["Senha de teste", "Test password"]);
+    /// `publicar.revisao.senha_dica`
+    pub const REVISAO_SENHA_DICA: Txt = Txt(["Fica nas Chaves do Mac, nunca no projeto.", "Kept in the Mac Keychain, never in the project."]);
+    /// `publicar.revisao.notas`
+    pub const REVISAO_NOTAS: Txt = Txt(["Notas para a revisão", "Notes for App Review"]);
 }
 
 pub mod servicos {
@@ -4966,6 +5622,15 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.look_ahead", campo::LOOK_AHEAD),
     ("campo.look_at", campo::LOOK_AT),
     ("campo.blend_time", campo::BLEND_TIME),
+    ("comp.virtual_camera", comp::VIRTUAL_CAMERA),
+    ("campo.see_through", campo::SEE_THROUGH),
+    ("campo.blend_camera", campo::BLEND_CAMERA),
+    ("campo.cameras", campo::CAMERAS),
+    ("campo.zone", campo::ZONE),
+    ("campo.see_through_alpha", campo::SEE_THROUGH_ALPHA),
+    ("campo.camera_blend", campo::CAMERA_BLEND),
+    ("campo.camera_curve", campo::CAMERA_CURVE),
+    ("campo.camera", campo::CAMERA),
     ("comp.camera_rail", comp::CAMERA_RAIL),
     ("campo.points", campo::POINTS),
     ("comp.path_graph", comp::PATH_GRAPH),
@@ -5135,10 +5800,60 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.rig_without_camera", conserto::RIG_WITHOUT_CAMERA),
     ("problema.rig_bounds", problema::RIG_BOUNDS),
     ("conserto.rig_bounds", conserto::RIG_BOUNDS),
+    ("problema.virtual_camera_kind", problema::VIRTUAL_CAMERA_KIND),
+    ("conserto.virtual_camera_kind", conserto::VIRTUAL_CAMERA_KIND),
     ("problema.timeline_value", problema::TIMELINE_VALUE),
     ("conserto.timeline_value", conserto::TIMELINE_VALUE),
     ("problema.visual_no_camera", problema::VISUAL_NO_CAMERA),
     ("conserto.visual_no_camera", conserto::VISUAL_NO_CAMERA),
+    ("comp.animator", comp::ANIMATOR),
+    ("campo.parameters", campo::PARAMETERS),
+    ("campo.animator.layers", campo::ANIMATOR_LAYERS),
+    ("campo.animator.from", campo::ANIMATOR_FROM),
+    ("campo.animator.to", campo::ANIMATOR_TO),
+    ("campo.mask", campo::MASK),
+    ("campo.start", campo::START),
+    ("campo.states", campo::STATES),
+    ("campo.clip", campo::CLIP),
+    ("campo.speed_param", campo::SPEED_PARAM),
+    ("campo.events", campo::EVENTS),
+    ("campo.x", campo::X),
+    ("campo.y", campo::Y),
+    ("campo.transitions", campo::TRANSITIONS),
+    ("campo.conditions", campo::CONDITIONS),
+    ("campo.exit_time", campo::EXIT_TIME),
+    ("campo.param", campo::PARAM),
+    ("campo.op", campo::OP),
+    ("campo.blend_shapes", campo::BLEND_SHAPES),
+    ("campo.shapes", campo::SHAPES),
+    ("campo.root_motion", campo::ROOT_MOTION),
+    ("campo.position", campo::POSITION),
+    ("opcao.int", opcao::INT),
+    ("opcao.bool", opcao::BOOL),
+    ("opcao.trigger", opcao::TRIGGER),
+    ("opcao.if", opcao::IF),
+    ("opcao.not", opcao::NOT),
+    ("campo.controller", campo::CONTROLLER),
+    ("problema.animator_without_model", problema::ANIMATOR_WITHOUT_MODEL),
+    ("conserto.animator_without_model", conserto::ANIMATOR_WITHOUT_MODEL),
+    ("problema.animator_value", problema::ANIMATOR_VALUE),
+    ("conserto.animator_value", conserto::ANIMATOR_VALUE),
+    ("problema.animator_controller", problema::ANIMATOR_CONTROLLER),
+    ("conserto.animator_controller", conserto::ANIMATOR_CONTROLLER),
+    ("problema.animation_with_animator", problema::ANIMATION_WITH_ANIMATOR),
+    ("conserto.animation_with_animator", conserto::ANIMATION_WITH_ANIMATOR),
+    ("problema.unknown_blend_shape", problema::UNKNOWN_BLEND_SHAPE),
+    ("conserto.unknown_blend_shape", conserto::UNKNOWN_BLEND_SHAPE),
+    ("problema.blend_shape_without_model", problema::BLEND_SHAPE_WITHOUT_MODEL),
+    ("conserto.blend_shape_without_model", conserto::BLEND_SHAPE_WITHOUT_MODEL),
+    ("problema.blend_shape_weight", problema::BLEND_SHAPE_WEIGHT),
+    ("conserto.blend_shape_weight", conserto::BLEND_SHAPE_WEIGHT),
+    ("comp.reflection_probe", comp::REFLECTION_PROBE),
+    ("comp.decal", comp::DECAL),
+    ("campo.update_every", campo::UPDATE_EVERY),
+    ("campo.fog_density", campo::FOG_DENSITY),
+    ("campo.fog_height", campo::FOG_HEIGHT),
+    ("campo.fog_thickness", campo::FOG_THICKNESS),
     ("importar.solte", importar::SOLTE),
     ("importar.trazendo", importar::TRAZENDO),
     ("importar.convertendo", importar::CONVERTENDO),
@@ -5242,6 +5957,140 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("luz_fixa.celular", luz_fixa::CELULAR),
     ("problema.lightmap_old", problema::LIGHTMAP_OLD),
     ("conserto.lightmap_old", conserto::LIGHTMAP_OLD),
+    ("grafo.aba", grafo::ABA),
+    ("grafo.novo", grafo::NOVO),
+    ("grafo.novo_dica", grafo::NOVO_DICA),
+    ("grafo.editar", grafo::EDITAR),
+    ("grafo.fechar", grafo::FECHAR),
+    ("grafo.parametros", grafo::PARAMETROS),
+    ("grafo.blocos", grafo::BLOCOS),
+    ("grafo.buscar", grafo::BUSCAR),
+    ("grafo.adicionar", grafo::ADICIONAR),
+    ("grafo.adicionar_parametro", grafo::ADICIONAR_PARAMETRO),
+    ("grafo.sem_parametros", grafo::SEM_PARAMETROS),
+    ("grafo.nada_encontrado", grafo::NADA_ENCONTRADO),
+    ("grafo.vazio", grafo::VAZIO),
+    ("grafo.pronto", grafo::PRONTO),
+    ("grafo.ver_codigo", grafo::VER_CODIGO),
+    ("grafo.enquadrar", grafo::ENQUADRAR),
+    ("grafo.expandir", grafo::EXPANDIR),
+    ("grafo.recolher", grafo::RECOLHER),
+    ("grafo.arquivo_gerado", grafo::ARQUIVO_GERADO),
+    ("grafo.abrir_grafo", grafo::ABRIR_GRAFO),
+    ("grafo.tipo_nao_encaixa", grafo::TIPO_NAO_ENCAIXA),
+    ("grafo.uma_saida", grafo::UMA_SAIDA),
+    ("grafo.ligue_transparente", grafo::LIGUE_TRANSPARENTE),
+    ("grafo.nao_abriu", grafo::NAO_ABRIU),
+    ("grafo.nome", grafo::NOME),
+    ("grafo.padrao", grafo::PADRAO),
+    ("grafo.minimo", grafo::MINIMO),
+    ("grafo.maximo", grafo::MAXIMO),
+    ("grafo.textura.leitura", grafo::TEXTURA_LEITURA),
+    ("grafo.textura.cor", grafo::TEXTURA_COR),
+    ("grafo.textura.dado", grafo::TEXTURA_DADO),
+    ("grafo.textura.dado.dica", grafo::TEXTURA_DADO_DICA),
+    ("grafo.tipo.numero", grafo::TIPO_NUMERO),
+    ("grafo.tipo.vec2", grafo::TIPO_VEC2),
+    ("grafo.tipo.vec3", grafo::TIPO_VEC3),
+    ("grafo.tipo.cor", grafo::TIPO_COR),
+    ("grafo.tipo.textura", grafo::TIPO_TEXTURA),
+    ("grafo.grupo.input", grafo::GRUPO_INPUT),
+    ("grafo.grupo.parameter", grafo::GRUPO_PARAMETER),
+    ("grafo.grupo.constant", grafo::GRUPO_CONSTANT),
+    ("grafo.grupo.math", grafo::GRUPO_MATH),
+    ("grafo.grupo.noise", grafo::GRUPO_NOISE),
+    ("grafo.grupo.surface", grafo::GRUPO_SURFACE),
+    ("grafo.grupo.uv", grafo::GRUPO_UV),
+    ("grafo.grupo.output", grafo::GRUPO_OUTPUT),
+    ("grafo.bloco.uv", grafo::BLOCO_UV),
+    ("grafo.bloco.position", grafo::BLOCO_POSITION),
+    ("grafo.bloco.normal", grafo::BLOCO_NORMAL),
+    ("grafo.bloco.view", grafo::BLOCO_VIEW),
+    ("grafo.bloco.camera", grafo::BLOCO_CAMERA),
+    ("grafo.bloco.time", grafo::BLOCO_TIME),
+    ("grafo.bloco.screen", grafo::BLOCO_SCREEN),
+    ("grafo.bloco.sun", grafo::BLOCO_SUN),
+    ("grafo.bloco.ambient", grafo::BLOCO_AMBIENT),
+    ("grafo.bloco.param_float", grafo::BLOCO_PARAM_FLOAT),
+    ("grafo.bloco.param_color", grafo::BLOCO_PARAM_COLOR),
+    ("grafo.bloco.param_vec2", grafo::BLOCO_PARAM_VEC2),
+    ("grafo.bloco.param_vec3", grafo::BLOCO_PARAM_VEC3),
+    ("grafo.bloco.param_vec4", grafo::BLOCO_PARAM_VEC4),
+    ("grafo.bloco.texture", grafo::BLOCO_TEXTURE),
+    ("grafo.bloco.float", grafo::BLOCO_FLOAT),
+    ("grafo.bloco.vec2", grafo::BLOCO_VEC2),
+    ("grafo.bloco.vec3", grafo::BLOCO_VEC3),
+    ("grafo.bloco.color", grafo::BLOCO_COLOR),
+    ("grafo.bloco.add", grafo::BLOCO_ADD),
+    ("grafo.bloco.subtract", grafo::BLOCO_SUBTRACT),
+    ("grafo.bloco.multiply", grafo::BLOCO_MULTIPLY),
+    ("grafo.bloco.divide", grafo::BLOCO_DIVIDE),
+    ("grafo.bloco.power", grafo::BLOCO_POWER),
+    ("grafo.bloco.min", grafo::BLOCO_MIN),
+    ("grafo.bloco.max", grafo::BLOCO_MAX),
+    ("grafo.bloco.mix", grafo::BLOCO_MIX),
+    ("grafo.bloco.clamp", grafo::BLOCO_CLAMP),
+    ("grafo.bloco.saturate", grafo::BLOCO_SATURATE),
+    ("grafo.bloco.one_minus", grafo::BLOCO_ONE_MINUS),
+    ("grafo.bloco.negate", grafo::BLOCO_NEGATE),
+    ("grafo.bloco.abs", grafo::BLOCO_ABS),
+    ("grafo.bloco.fract", grafo::BLOCO_FRACT),
+    ("grafo.bloco.floor", grafo::BLOCO_FLOOR),
+    ("grafo.bloco.sqrt", grafo::BLOCO_SQRT),
+    ("grafo.bloco.sin", grafo::BLOCO_SIN),
+    ("grafo.bloco.cos", grafo::BLOCO_COS),
+    ("grafo.bloco.smoothstep", grafo::BLOCO_SMOOTHSTEP),
+    ("grafo.bloco.step", grafo::BLOCO_STEP),
+    ("grafo.bloco.remap", grafo::BLOCO_REMAP),
+    ("grafo.bloco.dot", grafo::BLOCO_DOT),
+    ("grafo.bloco.length", grafo::BLOCO_LENGTH),
+    ("grafo.bloco.distance", grafo::BLOCO_DISTANCE),
+    ("grafo.bloco.normalize", grafo::BLOCO_NORMALIZE),
+    ("grafo.bloco.split", grafo::BLOCO_SPLIT),
+    ("grafo.bloco.combine", grafo::BLOCO_COMBINE),
+    ("grafo.bloco.noise", grafo::BLOCO_NOISE),
+    ("grafo.bloco.random", grafo::BLOCO_RANDOM),
+    ("grafo.bloco.sample_texture", grafo::BLOCO_SAMPLE_TEXTURE),
+    ("grafo.bloco.fresnel", grafo::BLOCO_FRESNEL),
+    ("grafo.bloco.tiling_offset", grafo::BLOCO_TILING_OFFSET),
+    ("grafo.bloco.panner", grafo::BLOCO_PANNER),
+    ("grafo.bloco.rotate_uv", grafo::BLOCO_ROTATE_UV),
+    ("grafo.bloco.output", grafo::BLOCO_OUTPUT),
+    ("grafo.saida.base", grafo::SAIDA_BASE),
+    ("grafo.saida.emission", grafo::SAIDA_EMISSION),
+    ("grafo.saida.metal", grafo::SAIDA_METAL),
+    ("grafo.saida.smooth", grafo::SAIDA_SMOOTH),
+    ("grafo.saida.alpha", grafo::SAIDA_ALPHA),
+    ("grafo.saida.normal", grafo::SAIDA_NORMAL),
+    ("grafo.novo_vazio", grafo::NOVO_VAZIO),
+    ("grafo.exemplo.water_foam", grafo::EXEMPLO_WATER_FOAM),
+    ("grafo.exemplo.dissolve", grafo::EXEMPLO_DISSOLVE),
+    ("grafo.exemplo.edge_light", grafo::EXEMPLO_EDGE_LIGHT),
+    ("grafo.exemplo.scrolling_image", grafo::EXEMPLO_SCROLLING_IMAGE),
+    ("grafo.opcao.unlit", grafo::OPCAO_UNLIT),
+    ("grafo.opcao.blend", grafo::OPCAO_BLEND),
+    ("grafo.opcao.double_sided", grafo::OPCAO_DOUBLE_SIDED),
+    ("grafo.opcao.no_shadow", grafo::OPCAO_NO_SHADOW),
+    ("grafo.pino.seconds", grafo::PINO_SECONDS),
+    ("grafo.pino.direction", grafo::PINO_DIRECTION),
+    ("grafo.pino.color", grafo::PINO_COLOR),
+    ("grafo.pino.texture", grafo::PINO_TEXTURE),
+    ("grafo.pino.scale", grafo::PINO_SCALE),
+    ("grafo.pino.power", grafo::PINO_POWER),
+    ("grafo.pino.tiling", grafo::PINO_TILING),
+    ("grafo.pino.offset", grafo::PINO_OFFSET),
+    ("grafo.pino.speed", grafo::PINO_SPEED),
+    ("grafo.pino.center", grafo::PINO_CENTER),
+    ("grafo.pino.degrees", grafo::PINO_DEGREES),
+    ("grafo.pino.edge", grafo::PINO_EDGE),
+    ("grafo.pino.lo", grafo::PINO_LO),
+    ("grafo.pino.hi", grafo::PINO_HI),
+    ("grafo.pino.in_min", grafo::PINO_IN_MIN),
+    ("grafo.pino.in_max", grafo::PINO_IN_MAX),
+    ("grafo.pino.out_min", grafo::PINO_OUT_MIN),
+    ("grafo.pino.out_max", grafo::PINO_OUT_MAX),
+    ("grafo.pino.out", grafo::PINO_OUT),
+    ("grafo.pino.normal", grafo::PINO_NORMAL),
     ("cli.dados.tipo_texto", cli::DADOS_TIPO_TEXTO),
     ("cli.dados.tipo_numero", cli::DADOS_TIPO_NUMERO),
     ("cli.dados.tipo_inteiro", cli::DADOS_TIPO_INTEIRO),
@@ -5821,6 +6670,137 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.phone_save_to_gallery", cli::JOGO_PHONE_SAVE_TO_GALLERY),
     ("cli.jogo.phone_share", cli::JOGO_PHONE_SHARE),
     ("cli.jogo.phone_native", cli::JOGO_PHONE_NATIVE),
+    ("barra.gerar_app.publicar", barra::GERAR_APP_PUBLICAR),
+    ("publicar.titulo", publicar::TITULO),
+    ("publicar.servidor_teste", publicar::SERVIDOR_TESTE),
+    ("publicar.conferir", publicar::CONFERIR),
+    ("publicar.conferido_ha", publicar::CONFERIDO_HA),
+    ("publicar.revisar_enviar", publicar::REVISAR_ENVIAR),
+    ("publicar.motivo.conectar", publicar::MOTIVO_CONECTAR),
+    ("publicar.motivo.problemas", publicar::MOTIVO_PROBLEMAS),
+    ("publicar.motivo.nada", publicar::MOTIVO_NADA),
+    ("publicar.nav.visao", publicar::NAV_VISAO),
+    ("publicar.nav.textos", publicar::NAV_TEXTOS),
+    ("publicar.nav.capturas", publicar::NAV_CAPTURAS),
+    ("publicar.nav.formularios", publicar::NAV_FORMULARIOS),
+    ("publicar.nav.versao", publicar::NAV_VERSAO),
+    ("publicar.nav.mudancas", publicar::NAV_MUDANCAS),
+    ("publicar.nav.envios", publicar::NAV_ENVIOS),
+    ("publicar.loja.nao_conectada", publicar::LOJA_NAO_CONECTADA),
+    ("publicar.loja.conectada", publicar::LOJA_CONECTADA),
+    ("publicar.loja.conectar", publicar::LOJA_CONECTAR),
+    ("publicar.loja.app_nao_existe", publicar::LOJA_APP_NAO_EXISTE),
+    ("publicar.loja.criar_no_site", publicar::LOJA_CRIAR_NO_SITE),
+    ("publicar.loja.chave_recusada", publicar::LOJA_CHAVE_RECUSADA),
+    ("publicar.loja.sem_internet", publicar::LOJA_SEM_INTERNET),
+    ("publicar.conectar.escolher_chave", publicar::CONECTAR_ESCOLHER_CHAVE),
+    ("publicar.conectar.ok", publicar::CONECTAR_OK),
+    ("publicar.salvo_chaves", publicar::SALVO_CHAVES),
+    ("publicar.trocar", publicar::TROCAR),
+    ("publicar.pronto.titulo", publicar::PRONTO_TITULO),
+    ("publicar.campo.longo", publicar::CAMPO_LONGO),
+    ("publicar.campo.longo_bytes", publicar::CAMPO_LONGO_BYTES),
+    ("publicar.campo.falta", publicar::CAMPO_FALTA),
+    ("publicar.copiar_de", publicar::COPIAR_DE),
+    ("publicar.mesmas_capturas", publicar::MESMAS_CAPTURAS),
+    ("publicar.captura.tamanho_errado", publicar::CAPTURA_TAMANHO_ERRADO),
+    ("publicar.captura.jogando", publicar::CAPTURA_JOGANDO),
+    ("publicar.captura.nova", publicar::CAPTURA_NOVA),
+    ("publicar.trilha.producao_alcance", publicar::TRILHA_PRODUCAO_ALCANCE),
+    ("publicar.trilha.alcance_dica", publicar::TRILHA_ALCANCE_DICA),
+    ("publicar.build.ja_usado", publicar::BUILD_JA_USADO),
+    ("publicar.build.subir_para", publicar::BUILD_SUBIR_PARA),
+    ("publicar.mudancas.comparado_ha", publicar::MUDANCAS_COMPARADO_HA),
+    ("publicar.mudancas.comparar", publicar::MUDANCAS_COMPARAR),
+    ("publicar.mudancas.vazio", publicar::MUDANCAS_VAZIO),
+    ("publicar.publico", publicar::PUBLICO),
+    ("publicar.confirmar.titulo", publicar::CONFIRMAR_TITULO),
+    ("publicar.confirmar.sem_volta", publicar::CONFIRMAR_SEM_VOLTA),
+    ("publicar.confirmar.marcar", publicar::CONFIRMAR_MARCAR),
+    ("publicar.confirmar.enviar", publicar::CONFIRMAR_ENVIAR),
+    ("publicar.confirmar.enviar_teste", publicar::CONFIRMAR_ENVIAR_TESTE),
+    ("publicar.confirmar.mudou", publicar::CONFIRMAR_MUDOU),
+    ("publicar.enviando", publicar::ENVIANDO),
+    ("publicar.parar_depois", publicar::PARAR_DEPOIS),
+    ("publicar.fim.ok", publicar::FIM_OK),
+    ("publicar.fim.parcial", publicar::FIM_PARCIAL),
+    ("publicar.fim.nada", publicar::FIM_NADA),
+    ("publicar.fim.resto_ok", publicar::FIM_RESTO_OK),
+    ("publicar.reenviar", publicar::REENVIAR),
+    ("publicar.ia.pede", publicar::IA_PEDE),
+    ("publicar.ia.pedido", publicar::IA_PEDIDO),
+    ("publicar.ia.nao_enviar", publicar::IA_NAO_ENVIAR),
+    ("publicar.envios.vazio", publicar::ENVIOS_VAZIO),
+    ("publicar.campo.nome", publicar::CAMPO_NOME),
+    ("publicar.campo.subtitulo", publicar::CAMPO_SUBTITULO),
+    ("publicar.campo.palavras", publicar::CAMPO_PALAVRAS),
+    ("publicar.campo.desc_curta", publicar::CAMPO_DESC_CURTA),
+    ("publicar.campo.desc_completa", publicar::CAMPO_DESC_COMPLETA),
+    ("publicar.campo.promo", publicar::CAMPO_PROMO),
+    ("publicar.campo.novidades", publicar::CAMPO_NOVIDADES),
+    ("publicar.campo.url_suporte", publicar::CAMPO_URL_SUPORTE),
+    ("publicar.campo.url_marketing", publicar::CAMPO_URL_MARKETING),
+    ("publicar.campo.url_privacidade", publicar::CAMPO_URL_PRIVACIDADE),
+    ("publicar.form.idade", publicar::FORM_IDADE),
+    ("publicar.form.privacidade", publicar::FORM_PRIVACIDADE),
+    ("publicar.form.anuncios", publicar::FORM_ANUNCIOS),
+    ("publicar.form.publico_alvo", publicar::FORM_PUBLICO_ALVO),
+    ("publicar.form.cripto", publicar::FORM_CRIPTO),
+    ("publicar.form.revisao", publicar::FORM_REVISAO),
+    ("publicar.form.do_projeto", publicar::FORM_DO_PROJETO),
+    ("publicar.form.respondido", publicar::FORM_RESPONDIDO),
+    ("publicar.form.nao_respondido", publicar::FORM_NAO_RESPONDIDO),
+    ("publicar.form.mudou", publicar::FORM_MUDOU),
+    ("publicar.form.responder", publicar::FORM_RESPONDER),
+    ("publicar.form.revisar", publicar::FORM_REVISAR),
+    ("publicar.form.por_que", publicar::FORM_POR_QUE),
+    ("publicar.form.so_voce", publicar::FORM_SO_VOCE),
+    ("publicar.form.so_no_site", publicar::FORM_SO_NO_SITE),
+    ("publicar.form.so_no_site_dica", publicar::FORM_SO_NO_SITE_DICA),
+    ("publicar.form.feito_no_site", publicar::FORM_FEITO_NO_SITE),
+    ("publicar.resposta.nao", publicar::RESPOSTA_NAO),
+    ("publicar.resposta.as_vezes", publicar::RESPOSTA_AS_VEZES),
+    ("publicar.resposta.frequente", publicar::RESPOSTA_FREQUENTE),
+    ("publicar.idade.advertising", publicar::IDADE_ADVERTISING),
+    ("publicar.idade.alcohol", publicar::IDADE_ALCOHOL),
+    ("publicar.idade.contests", publicar::IDADE_CONTESTS),
+    ("publicar.idade.gambling", publicar::IDADE_GAMBLING),
+    ("publicar.idade.gambling_simulated", publicar::IDADE_GAMBLING_SIMULATED),
+    ("publicar.idade.weapons", publicar::IDADE_WEAPONS),
+    ("publicar.idade.health", publicar::IDADE_HEALTH),
+    ("publicar.idade.loot_box", publicar::IDADE_LOOT_BOX),
+    ("publicar.idade.medical", publicar::IDADE_MEDICAL),
+    ("publicar.idade.messaging", publicar::IDADE_MESSAGING),
+    ("publicar.idade.parental", publicar::IDADE_PARENTAL),
+    ("publicar.idade.age_assurance", publicar::IDADE_AGE_ASSURANCE),
+    ("publicar.idade.profanity", publicar::IDADE_PROFANITY),
+    ("publicar.idade.sexual", publicar::IDADE_SEXUAL),
+    ("publicar.idade.sexual_graphic", publicar::IDADE_SEXUAL_GRAPHIC),
+    ("publicar.idade.social", publicar::IDADE_SOCIAL),
+    ("publicar.idade.location", publicar::IDADE_LOCATION),
+    ("publicar.idade.dating", publicar::IDADE_DATING),
+    ("publicar.idade.horror", publicar::IDADE_HORROR),
+    ("publicar.idade.mature", publicar::IDADE_MATURE),
+    ("publicar.idade.web", publicar::IDADE_WEB),
+    ("publicar.idade.ugc", publicar::IDADE_UGC),
+    ("publicar.idade.violence_cartoon", publicar::IDADE_VIOLENCE_CARTOON),
+    ("publicar.idade.violence_realistic", publicar::IDADE_VIOLENCE_REALISTIC),
+    ("publicar.idade.violence_graphic", publicar::IDADE_VIOLENCE_GRAPHIC),
+    ("publicar.cripto.usa", publicar::CRIPTO_USA),
+    ("publicar.cripto.usa_dica", publicar::CRIPTO_USA_DICA),
+    ("publicar.cripto.isenta", publicar::CRIPTO_ISENTA),
+    ("publicar.anuncios.tem", publicar::ANUNCIOS_TEM),
+    ("publicar.anuncios.tem_dica", publicar::ANUNCIOS_TEM_DICA),
+    ("publicar.anuncios.rastreio", publicar::ANUNCIOS_RASTREIO),
+    ("publicar.publico_alvo.idades", publicar::PUBLICO_ALVO_IDADES),
+    ("publicar.publico_alvo.criancas", publicar::PUBLICO_ALVO_CRIANCAS),
+    ("publicar.revisao.contato", publicar::REVISAO_CONTATO),
+    ("publicar.revisao.telefone_dica", publicar::REVISAO_TELEFONE_DICA),
+    ("publicar.revisao.conta_demo", publicar::REVISAO_CONTA_DEMO),
+    ("publicar.revisao.usuario", publicar::REVISAO_USUARIO),
+    ("publicar.revisao.senha", publicar::REVISAO_SENHA),
+    ("publicar.revisao.senha_dica", publicar::REVISAO_SENHA_DICA),
+    ("publicar.revisao.notas", publicar::REVISAO_NOTAS),
 ];
 
 

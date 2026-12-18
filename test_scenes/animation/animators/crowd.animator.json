@@ -1,0 +1,76 @@
+{
+ "parameters": [
+  {
+   "name": "speed"
+  },
+  {
+   "name": "wave",
+   "kind": "bool"
+  }
+ ],
+ "layers": [
+  {
+   "name": "base",
+   "states": [
+    {
+     "name": "move",
+     "blend": {
+      "x": "speed",
+      "clips": [
+       {
+        "clip": "idle",
+        "x": 0
+       },
+       {
+        "clip": "walk",
+        "x": 1.5
+       },
+       {
+        "clip": "run",
+        "x": 4
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "arms",
+   "mask": [
+    "RightArm"
+   ],
+   "states": [
+    {
+     "name": "none"
+    },
+    {
+     "name": "wave",
+     "clip": "wave"
+    }
+   ],
+   "transitions": [
+    {
+     "from": "none",
+     "to": "wave",
+     "conditions": [
+      {
+       "param": "wave"
+      }
+     ],
+     "fade": 0.3
+    },
+    {
+     "from": "wave",
+     "to": "none",
+     "conditions": [
+      {
+       "param": "wave",
+       "op": "not"
+      }
+     ],
+     "fade": 0.3
+    }
+   ]
+  }
+ ]
+}

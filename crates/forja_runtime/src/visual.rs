@@ -22,6 +22,9 @@ impl QualityLevel {
         Self(std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s)).unwrap_or(Quality::Medium))
     }
 }
+
+/// A lamp or a spot light that just appeared.
+type NewLamp = Or<(Added<PointLight>, Added<SpotLight>)>;
 impl Default for QualityLevel {
     fn default() -> Self {
         let env = std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s));
@@ -65,7 +68,8 @@ pub fn plugin(app: &mut App) {
         .add_systems(Update, ((clock, flicker).run_if(|t: Res<Time<Virtual>>| !t.is_paused()), refresh.run_if(|s: Res<SkyState>| s.dirty), dome_follow).chain())
         // Roda tambem com o editor parado, mas so quando o sol foi movido.
         .add_systems(PostUpdate, aim.before(TransformSystems::Propagate))
-        .add_systems(PostUpdate, requality.run_if(resource_changed::<QualityLevel>));
+        .add_systems(PostUpdate, requality.run_if(resource_changed::<QualityLevel>))
+        .add_systems(PostUpdate, budget.after(TransformSystems::Propagate).run_if(|q: Query<(), NewLamp>| !q.is_empty()));
 }
 
 fn rgb(s: &str) -> look::Rgb { let c = spawn::color(s).to_linear(); [c.red, c.green, c.blue] }
@@ -115,11 +119,50 @@ pub fn settings(world: &mut World, s: &core::SceneSettings) {
     }
 }
 
-/// Sombra liberada para esta luz na qualidade do aparelho. Lampada (point) desenha a cena 6 vezes por luz e
-/// reserva ~100 MB: so na alta. Spot divide a textura do sol: media e alta. Sol: sempre.
+/// Sombra liberada para esta luz na qualidade do aparelho. Sol: sempre. Lampada e spot: media e alta, com um
+/// limite de quantas (`shadow_budget`); as mais perto da camera ficam com a sombra (`budget`).
 pub fn shadows_allowed(world: &World, l: &core::Light) -> bool {
     let q = device_quality(world);
-    l.shadows && match l.kind { core::LightKind::Directional => true, core::LightKind::Spot => q >= Quality::Medium, core::LightKind::Point => q == Quality::High }
+    l.shadows && (l.kind == core::LightKind::Directional || q >= Quality::Medium)
+}
+/// U5: how many lamps (point) and spotlights keep their shadow on each quality. A lamp draws the scene 6 times
+/// (cube) and a spot once (it shares the sun's texture). Low: none; medium (phone): 1 lamp and 2 spots; high: 4 and 4.
+pub fn shadow_budget(q: Quality) -> (usize, usize) { match q { Quality::Low => (0, 0), Quality::Medium => (1, 2), Quality::High => (4, 4) } }
+
+/// Applies `shadow_budget` when a lamp or spot is created (scene, live edit, quality change): the ones nearest to the
+/// camera keep the shadow, the rest light without one, and the Console says which (once per change).
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn budget(mut points: Query<(&Obj, &GlobalTransform, &mut PointLight), Without<SpotLight>>,
+    mut spots: Query<(&Obj, &GlobalTransform, &mut SpotLight), Without<PointLight>>, cams: Query<&GlobalTransform, crate::view::GameCam>, q: Option<Res<QualityLevel>>,
+    scripts: Option<Res<script::Scripts>>, mut said: Local<Vec<String>>) {
+    let q = q.map_or_else(|| QualityLevel::default().0, |q| q.0);
+    let (max_point, max_spot) = shadow_budget(q);
+    let eye = cams.iter().next().map_or(Vec3::ZERO, |g| g.translation());
+    let wants = |o: &Obj| o.def.components.light.as_ref().is_some_and(|l| l.shadows);
+    let mut left = vec![];
+    // Order: nearest first (same distance: by id), so the choice is the same on every run.
+    let order = |d: Vec<(f32, String)>| { let mut i: Vec<usize> = (0..d.len()).collect(); i.sort_by(|&a, &b| d[a].0.total_cmp(&d[b].0).then_with(|| d[a].1.cmp(&d[b].1))); i };
+    let mut p: Vec<_> = points.iter_mut().filter(|(o, ..)| wants(o)).collect();
+    for (rank, i) in order(p.iter().map(|(o, g, _)| (g.translation().distance_squared(eye), o.def.id.clone())).collect()).into_iter().enumerate() {
+        let keep = rank < max_point;
+        if p[i].2.shadow_maps_enabled != keep { p[i].2.shadow_maps_enabled = keep; }
+        if !keep { left.push(p[i].0.def.id.clone()); }
+    }
+    let mut s: Vec<_> = spots.iter_mut().filter(|(o, ..)| wants(o)).collect();
+    for (rank, i) in order(s.iter().map(|(o, g, _)| (g.translation().distance_squared(eye), o.def.id.clone())).collect()).into_iter().enumerate() {
+        let keep = rank < max_spot;
+        if s[i].2.shadow_maps_enabled != keep { s[i].2.shadow_maps_enabled = keep; }
+        if !keep { left.push(s[i].0.def.id.clone()); }
+    }
+    left.sort();
+    if left == *said { return; }
+    if !left.is_empty() {
+        let m = format!("warning: {} without shadow on {} quality (limit: {max_point} lamps and {max_spot} spots with shadow; the nearest to the camera keep it): {}",
+            if left.len() == 1 { "1 light" } else { "these lights" }, format!("{q:?}").to_lowercase(), left.join(", "));
+        bevy::log::warn!("{m}");
+        if let Some(sc) = scripts { let mut s = sc.shared.lock().unwrap(); if s.logs.len() < 500 { s.logs.push(m); } }
+    }
+    *said = left;
 }
 /// Cascatas da sombra do sol: na baixa, uma so e mais curta.
 pub fn cascades(world: &World) -> bevy::light::CascadeShadowConfig {
@@ -247,6 +290,7 @@ fn refresh(world: &mut World) {
     let fog_c = match fog { Some(c) if !(sun.is_some() && sky == Sky::Color && c == sky_color) => c, _ => lin(hor) };
     let glow = sun.filter(|s| !s.moon).map_or(Color::NONE, |s| Color::linear_rgba(s.tint[0], s.tint[1], s.tint[2], 0.5 * s.strength));
     for mut f in world.query::<&mut DistanceFog>().iter_mut(world) { f.color = fog_c; f.directional_light_color = glow; }
+    crate::fog::colors(world, fog_c, glow);
 }
 
 /// Fundo do ceu com Atmosfera. O ceu fisico e somado por cima do fundo (render_sky da Bevy): fundo claro somava o
@@ -307,10 +351,14 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
         // alta e so com settings.occlusion (custou ~2,4 ms sem ganho no percurso). FORJA_X_SEM_OCLUSAO=1 tira, para medir.
         if s.occlusion && std::env::var_os("FORJA_X_SEM_OCLUSAO").is_none() { w.insert(OcclusionCulling); }
     }
-    if let Some(end) = s.fog_end {
+    // U5: fog with density or height (fog.rs) takes the place of the linear one.
+    let physical = s.fog_density > 0.0 || s.fog_height.is_some();
+    if let Some(end) = s.fog_end && !physical {
         let start = s.fog_start.unwrap_or(end * 0.4).min(end - 0.01);
         w.insert(DistanceFog { color: fog_c, falloff: FogFalloff::Linear { start, end }, ..default() });
     }
+    crate::fog::camera(world, e, s, q, fog_c);
+    let mut w = world.entity_mut(e);
     if sky == Sky::Atmosphere { w.insert(AtmosphereSettings::default()); }
     let Some(v) = visual else {
         w.insert(Tonemapping::KhronosPbrNeutral);
@@ -439,6 +487,28 @@ mod tests {
             assert!((c - last).abs() < 0.05, "sem pulo perto de {} h", 9.0 - i as f32 * 0.05);
             last = c;
         }
+    }
+
+    /// U5: medium keeps the shadow of 1 lamp and 2 spots, the nearest to the camera; the rest light without one.
+    #[test]
+    fn sombra_das_lampadas_pelo_limite_da_qualidade() {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut w = World::new();
+        w.insert_resource(QualityLevel(Quality::Medium));
+        w.spawn((Camera3d::default(), GlobalTransform::default()));
+        let obj = |id: &str, kind: &str, shadows: bool| Obj { def: serde_json::from_value(serde_json::json!({"id": id, "components": {"light": {"kind": kind, "intensity": 1000, "shadows": shadows}}})).unwrap() };
+        let at = |x: f32| GlobalTransform::from_translation(Vec3::new(x, 0.0, 0.0));
+        let p_far = w.spawn((obj("lamp_far", "point", true), at(9.0), PointLight { shadow_maps_enabled: true, ..default() })).id();
+        let p_near = w.spawn((obj("lamp_near", "point", true), at(2.0), PointLight { shadow_maps_enabled: true, ..default() })).id();
+        let p_off = w.spawn((obj("lamp_off", "point", false), at(1.0), PointLight::default())).id();
+        let s: Vec<Entity> = (0..3).map(|i| w.spawn((obj(&format!("spot{i}"), "spot", true), at(i as f32 + 1.0), SpotLight { shadow_maps_enabled: true, ..default() })).id()).collect();
+        w.run_system_once(budget).unwrap();
+        assert!(w.get::<PointLight>(p_near).unwrap().shadow_maps_enabled);
+        assert!(!w.get::<PointLight>(p_far).unwrap().shadow_maps_enabled, "only 1 lamp on medium");
+        assert!(!w.get::<PointLight>(p_off).unwrap().shadow_maps_enabled, "the scene did not ask");
+        let on: Vec<bool> = s.iter().map(|e| w.get::<SpotLight>(*e).unwrap().shadow_maps_enabled).collect();
+        assert_eq!(on, [true, true, false], "the 2 nearest spots");
+        assert_eq!(shadow_budget(Quality::Low), (0, 0));
     }
 
     #[test]
