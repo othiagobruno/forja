@@ -4,11 +4,19 @@
 //! LEVE: sem pedido e sem conexao, nada roda (nenhuma linha de execucao, nenhuma leitura por quadro alem de
 //! olhar uma fila vazia). Cada WebSocket aberto e uma linha de execucao que acorda a cada 15 ms.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::sync::{Arc, OnceLock};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
+
+// Quem fala com a rede: linhas de execucao com ureq e tungstenite, ou, na Web, o fetch e o WebSocket do navegador
+// (net_web.rs). As duas tem o mesmo jeito: spawn_http, open_ws, send e close.
+#[cfg(not(target_arch = "wasm32"))]
+use native as io;
+#[cfg(target_arch = "wasm32")]
+#[path = "net_web.rs"]
+mod io;
 
 /// Pedidos HTTP ao mesmo tempo; o proximo da erro na hora (o script decide se tenta de novo).
 pub const MAX_HTTP: usize = 8;
@@ -35,9 +43,7 @@ pub enum Event {
     Ws { epoch: u64, owner: String, id: i64, kind: &'static str, data: Data },
 }
 
-enum Out { Send(tungstenite::Message), Close }
-
-struct Conn { owner: String, tx: Sender<Out>, open: bool }
+struct Conn { owner: String, link: io::Link, open: bool }
 
 pub struct Net {
     tx: Sender<Event>,
@@ -57,27 +63,6 @@ impl Default for Net {
 }
 fn default_busy() -> Arc<AtomicUsize> { Arc::new(AtomicUsize::new(0)) }
 
-fn crypto() -> Arc<rustls::crypto::CryptoProvider> {
-    static P: OnceLock<Arc<rustls::crypto::CryptoProvider>> = OnceLock::new();
-    P.get_or_init(|| {
-        // O tungstenite usa o provedor padrao do processo; os dois ficam com o mesmo (ring).
-        // ring e nao aws-lc: o aws-lc pede cmake e nasm no Android/iOS. Fica sem as trocas pos-quanticas.
-        #[allow(deprecated)]
-        let p = rustls::crypto::ring::default_provider();
-        let _ = p.clone().install_default();
-        Arc::new(p)
-    }).clone()
-}
-
-fn agent() -> &'static ureq::Agent {
-    static A: OnceLock<ureq::Agent> = OnceLock::new();
-    A.get_or_init(|| {
-        let tls = ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::Rustls).unversioned_rustls_crypto_provider(crypto()).build();
-        ureq::Agent::config_builder().tls_config(tls).timeout_global(Some(TIMEOUT)).http_status_as_error(false)
-            .user_agent("forja").build().new_agent()
-    })
-}
-
 fn check_url(url: &str, schemes: &[&str]) -> Result<(), String> {
     if schemes.iter().any(|s| url.strip_prefix(s).and_then(|r| r.strip_prefix("://")).is_some_and(|r| !r.is_empty())) { return Ok(()); }
     Err(format!("address '{url}' must start with {}", schemes.iter().map(|s| format!("{s}://")).collect::<Vec<_>>().join(" or ")))
@@ -94,13 +79,9 @@ impl Net {
             return Err(format!("there are already {MAX_HTTP} requests waiting for an answer; wait for an on_http"));
         }
         let id = self.id();
-        let (tx, epoch, owner, url, busy) = (self.tx.clone(), self.epoch, owner.to_string(), url.to_string(), self.http_busy.clone());
-        busy.fetch_add(1, Ordering::Relaxed);
-        std::thread::Builder::new().name("forja-http".into()).spawn(move || {
-            let (status, body) = match request(&url, body, &headers) { Ok(r) => r, Err(e) => (0, e) };
-            busy.fetch_sub(1, Ordering::Relaxed);
-            let _ = tx.send(Event::Http { epoch, owner, id, status, body });
-        }).map_err(|e| { self.http_busy.fetch_sub(1, Ordering::Relaxed); format!("couldn't start the request: {e}") })?;
+        self.http_busy.fetch_add(1, Ordering::Relaxed);
+        io::spawn_http(self.tx.clone(), self.epoch, owner.to_string(), id, url.to_string(), body, headers, self.http_busy.clone())
+            .inspect_err(|_| { self.http_busy.fetch_sub(1, Ordering::Relaxed); })?;
         Ok(id)
     }
 
@@ -108,27 +89,20 @@ impl Net {
         check_url(url, &["wss", "ws"])?;
         if self.ws.len() >= MAX_WS { return Err(format!("there are already {MAX_WS} open connections; close one with ws_close")); }
         let id = self.id();
-        let (out, rx) = channel();
-        let (tx, epoch, o, url) = (self.tx.clone(), self.epoch, owner.to_string(), url.to_string());
-        std::thread::Builder::new().name("forja-ws".into()).spawn(move || socket(&url, rx, &|kind, data| { let _ = tx.send(Event::Ws { epoch, owner: o.clone(), id, kind, data }); }))
-            .map_err(|e| format!("couldn't open the connection: {e}"))?;
-        self.ws.insert(id, Conn { owner: owner.into(), tx: out, open: false });
+        let link = io::open_ws(self.tx.clone(), self.epoch, owner.to_string(), id, url.to_string())?;
+        self.ws.insert(id, Conn { owner: owner.into(), link, open: false });
         Ok(id)
     }
 
     pub fn ws_send(&mut self, id: i64, data: Data) -> Result<(), String> {
         let c = self.ws.get(&id).ok_or_else(|| format!("connection {id} doesn't exist (it closed or never opened)"))?;
-        let m = match data {
-            Data::Text(t) => tungstenite::Message::text(t),
-            Data::Bytes(b) => tungstenite::Message::binary(b),
-            Data::None => return Err("ws_send needs text, a map, a list or a blob".into()),
-        };
-        c.tx.send(Out::Send(m)).map_err(|_| format!("connection {id} is already closed"))
+        if data == Data::None { return Err("ws_send needs text, a map, a list or a blob".into()); }
+        io::send(id, &c.link, data)
     }
 
     pub fn ws_close(&mut self, id: i64) -> bool {
         let Some(c) = self.ws.remove(&id) else { return false };
-        let _ = c.tx.send(Out::Close);
+        io::close(id, &c.link);
         true
     }
 
@@ -137,13 +111,13 @@ impl Net {
     /// Troca de cena ou reinicio: fecha tudo e ignora o que ainda chegar.
     pub fn reset(&mut self) {
         self.epoch += 1;
-        for (_, c) in self.ws.drain() { let _ = c.tx.send(Out::Close); }
+        for (id, c) in self.ws.drain() { io::close(id, &c.link); }
     }
 
     /// Fecha as conexoes de quem saiu do jogo.
     pub fn retain(&mut self, alive: impl Fn(&str) -> bool) {
         if self.ws.is_empty() { return; }
-        self.ws.retain(|_, c| { let keep = alive(&c.owner); if !keep { let _ = c.tx.send(Out::Close); } keep });
+        self.ws.retain(|id, c| { let keep = alive(&c.owner); if !keep { io::close(*id, &c.link); } keep });
     }
 
     /// O que chegou desde o ultimo passo, so da cena atual. Atualiza o estado aberto/fechado das conexoes.
@@ -168,101 +142,160 @@ impl Net {
     }
 }
 
-fn request(url: &str, body: Option<(String, &'static str)>, headers: &[(String, String)]) -> Result<(i64, String), String> {
-    let res = match body {
-        None => { let mut r = agent().get(url); for (k, v) in headers { r = r.header(k, v); } r.call() }
-        Some((b, kind)) => {
-            let mut r = agent().post(url).header("content-type", kind);
-            for (k, v) in headers { r = r.header(k, v); }
-            r.send(b.as_str())
-        }
-    };
-    let mut res = res.map_err(|e| why(&e.to_string()))?;
-    let status = res.status().as_u16() as i64;
-    let body = res.body_mut().with_config().limit(MAX_BODY).read_to_string().map_err(|e| why(&e.to_string()))?;
-    Ok((status, body))
-}
-
 /// Motivo em palavras simples, com o original no fim.
 fn why(e: &str) -> String {
     let l = e.to_lowercase();
     let what = if l.contains("timeout") || l.contains("timed out") { "the server took too long to answer" }
         else if l.contains("dns") || l.contains("lookup") || l.contains("resolve") { "address not found (no internet or wrong name)" }
         else if l.contains("refused") { "the server refused the connection (is it off?)" }
-        else if l.contains("certificate") || l.contains("tls") { "a conexao segura falhou (certificado)" }
+        else if l.contains("certificate") || l.contains("tls") { "the secure connection failed (certificate)" }
         else if l.contains("limit") { "answer too big (limit is 4 MB)" }
         else { "couldn't talk to the server" };
     format!("{what}: {e}")
 }
 
-fn set_timeout(ws: &tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<std::net::TcpStream>>) {
-    use tungstenite::stream::MaybeTlsStream;
-    let s = match ws.get_ref() {
-        MaybeTlsStream::Plain(s) => s,
-        MaybeTlsStream::Rustls(t) => &t.sock,
-        _ => return,
-    };
-    let _ = s.set_read_timeout(Some(TICK));
-    let _ = s.set_nodelay(true);
-}
+/// Fora da Web: uma linha de execucao por pedido HTTP e por WebSocket aberto, com ureq e tungstenite (rustls + ring).
+#[cfg(not(target_arch = "wasm32"))]
+mod native {
+    use super::*;
+    use std::collections::VecDeque;
+    use std::sync::OnceLock;
+    use std::sync::mpsc::RecvTimeoutError;
 
-/// Uma conexao, do comeco ao fim: conecta, troca mensagens e reconecta sozinha ate o script fechar.
-fn socket(url: &str, rx: Receiver<Out>, emit: &dyn Fn(&'static str, Data)) {
-    use tungstenite::{Error, Message};
-    crypto();
-    let mut queue: VecDeque<Message> = VecDeque::new();
-    let mut tries = 0usize;
-    let push = |q: &mut VecDeque<Message>, m| { if q.len() >= QUEUE { q.pop_front(); } q.push_back(m); };
-    loop {
-        let err = match tungstenite::connect(url) {
-            Err(e) => why(&e.to_string()),
-            Ok((mut ws, _)) => {
-                tries = 0;
-                set_timeout(&ws);
-                emit("open", Data::None);
-                'conn: loop {
-                    while let Some(m) = queue.pop_front() {
-                        if let Err(e) = ws.send(m) { break 'conn why(&e.to_string()); }
-                    }
-                    loop {
-                        match rx.try_recv() {
-                            Ok(Out::Send(m)) => push(&mut queue, m),
-                            Ok(Out::Close) | Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                                let _ = ws.close(None);
-                                let _ = ws.flush();
-                                emit("closed", Data::None);
-                                return;
-                            }
-                            Err(_) => break,
-                        }
-                    }
-                    if !queue.is_empty() { continue; }
-                    match ws.read() {
-                        Ok(Message::Text(t)) => emit("message", Data::Text(t.to_string())),
-                        Ok(Message::Binary(b)) => emit("message", Data::Bytes(b.to_vec())),
-                        Ok(Message::Close(f)) => break f.map_or("o servidor fechou a conexao".into(), |f| format!("o servidor fechou a conexao: {}", f.reason)),
-                        Ok(_) => {}
-                        Err(Error::Io(e)) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {}
-                        Err(e) => break why(&e.to_string()),
-                    }
-                }
+    pub(super) enum Out { Send(tungstenite::Message), Close }
+    /// Fora da Web, a conexao e a fila da linha de execucao dela.
+    pub(super) type Link = Sender<Out>;
+
+    #[allow(clippy::too_many_arguments)] // o mesmo jeito do net_web.rs: tudo que o pedido leva para a outra linha
+    pub(super) fn spawn_http(tx: Sender<Event>, epoch: u64, owner: String, id: i64, url: String, body: Option<(String, &'static str)>,
+        headers: Vec<(String, String)>, busy: Arc<AtomicUsize>) -> Result<(), String> {
+        std::thread::Builder::new().name("forja-http".into()).spawn(move || {
+            let (status, body) = match request(&url, body, &headers) { Ok(r) => r, Err(e) => (0, e) };
+            busy.fetch_sub(1, Ordering::Relaxed);
+            let _ = tx.send(Event::Http { epoch, owner, id, status, body });
+        }).map(|_| ()).map_err(|e| format!("couldn't start the request: {e}"))
+    }
+
+    pub(super) fn open_ws(tx: Sender<Event>, epoch: u64, owner: String, id: i64, url: String) -> Result<Link, String> {
+        let (out, rx) = channel();
+        std::thread::Builder::new().name("forja-ws".into()).spawn(move || socket(&url, rx, &|kind, data| { let _ = tx.send(Event::Ws { epoch, owner: owner.clone(), id, kind, data }); }))
+            .map_err(|e| format!("couldn't open the connection: {e}"))?;
+        Ok(out)
+    }
+
+    pub(super) fn send(id: i64, link: &Link, data: Data) -> Result<(), String> {
+        let m = match data { Data::Text(t) => tungstenite::Message::text(t), Data::Bytes(b) => tungstenite::Message::binary(b), Data::None => return Ok(()) };
+        link.send(Out::Send(m)).map_err(|_| format!("connection {id} is already closed"))
+    }
+
+    pub(super) fn close(_: i64, link: &Link) { let _ = link.send(Out::Close); }
+
+    fn crypto() -> Arc<rustls::crypto::CryptoProvider> {
+        static P: OnceLock<Arc<rustls::crypto::CryptoProvider>> = OnceLock::new();
+        P.get_or_init(|| {
+            // O tungstenite usa o provedor padrao do processo; os dois ficam com o mesmo (ring).
+            // ring e nao aws-lc: o aws-lc pede cmake e nasm no Android/iOS. Fica sem as trocas pos-quanticas.
+            #[allow(deprecated)]
+            let p = rustls::crypto::ring::default_provider();
+            let _ = p.clone().install_default();
+            Arc::new(p)
+        }).clone()
+    }
+
+    fn agent() -> &'static ureq::Agent {
+        static A: OnceLock<ureq::Agent> = OnceLock::new();
+        A.get_or_init(|| {
+            let tls = ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::Rustls).unversioned_rustls_crypto_provider(crypto()).build();
+            ureq::Agent::config_builder().tls_config(tls).timeout_global(Some(TIMEOUT)).http_status_as_error(false)
+                .user_agent("forja").build().new_agent()
+        })
+    }
+
+    fn request(url: &str, body: Option<(String, &'static str)>, headers: &[(String, String)]) -> Result<(i64, String), String> {
+        let res = match body {
+            None => { let mut r = agent().get(url); for (k, v) in headers { r = r.header(k, v); } r.call() }
+            Some((b, kind)) => {
+                let mut r = agent().post(url).header("content-type", kind);
+                for (k, v) in headers { r = r.header(k, v); }
+                r.send(b.as_str())
             }
         };
-        emit("error", Data::Text(err));
-        // Espera para tentar de novo, guardando o que o script mandar nesse meio tempo.
-        let wait = Duration::from_secs(BACKOFF[tries.min(BACKOFF.len() - 1)]);
-        tries += 1;
-        let until = std::time::Instant::now() + wait;
+        let mut res = res.map_err(|e| why(&e.to_string()))?;
+        let status = res.status().as_u16() as i64;
+        let body = res.body_mut().with_config().limit(MAX_BODY).read_to_string().map_err(|e| why(&e.to_string()))?;
+        Ok((status, body))
+    }
+
+    fn set_timeout(ws: &tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<std::net::TcpStream>>) {
+        use tungstenite::stream::MaybeTlsStream;
+        let s = match ws.get_ref() {
+            MaybeTlsStream::Plain(s) => s,
+            MaybeTlsStream::Rustls(t) => &t.sock,
+            _ => return,
+        };
+        let _ = s.set_read_timeout(Some(TICK));
+        let _ = s.set_nodelay(true);
+    }
+
+    /// Uma conexao, do comeco ao fim: conecta, troca mensagens e reconecta sozinha ate o script fechar.
+    fn socket(url: &str, rx: Receiver<Out>, emit: &dyn Fn(&'static str, Data)) {
+        use tungstenite::{Error, Message};
+        crypto();
+        let mut queue: VecDeque<Message> = VecDeque::new();
+        let mut tries = 0usize;
+        let push = |q: &mut VecDeque<Message>, m| { if q.len() >= QUEUE { q.pop_front(); } q.push_back(m); };
         loop {
-            let left = until.saturating_duration_since(std::time::Instant::now());
-            if left.is_zero() { break; }
-            match rx.recv_timeout(left) {
-                Ok(Out::Send(m)) => push(&mut queue, m),
-                Ok(Out::Close) | Err(RecvTimeoutError::Disconnected) => { emit("closed", Data::None); return; }
-                Err(RecvTimeoutError::Timeout) => break,
+            let err = match tungstenite::connect(url) {
+                Err(e) => why(&e.to_string()),
+                Ok((mut ws, _)) => {
+                    tries = 0;
+                    set_timeout(&ws);
+                    emit("open", Data::None);
+                    'conn: loop {
+                        while let Some(m) = queue.pop_front() {
+                            if let Err(e) = ws.send(m) { break 'conn why(&e.to_string()); }
+                        }
+                        loop {
+                            match rx.try_recv() {
+                                Ok(Out::Send(m)) => push(&mut queue, m),
+                                Ok(Out::Close) | Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                                    let _ = ws.close(None);
+                                    let _ = ws.flush();
+                                    emit("closed", Data::None);
+                                    return;
+                                }
+                                Err(_) => break,
+                            }
+                        }
+                        if !queue.is_empty() { continue; }
+                        match ws.read() {
+                            Ok(Message::Text(t)) => emit("message", Data::Text(t.to_string())),
+                            Ok(Message::Binary(b)) => emit("message", Data::Bytes(b.to_vec())),
+                            Ok(Message::Close(f)) => break f.map_or("the server closed the connection".into(), |f| format!("the server closed the connection: {}", f.reason)),
+                            Ok(_) => {}
+                            Err(Error::Io(e)) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {}
+                            Err(e) => break why(&e.to_string()),
+                        }
+                    }
+                }
+            };
+            emit("error", Data::Text(err));
+            // Espera para tentar de novo, guardando o que o script mandar nesse meio tempo.
+            let wait = Duration::from_secs(BACKOFF[tries.min(BACKOFF.len() - 1)]);
+            tries += 1;
+            let until = std::time::Instant::now() + wait;
+            loop {
+                let left = until.saturating_duration_since(std::time::Instant::now());
+                if left.is_zero() { break; }
+                match rx.recv_timeout(left) {
+                    Ok(Out::Send(m)) => push(&mut queue, m),
+                    Ok(Out::Close) | Err(RecvTimeoutError::Disconnected) => { emit("closed", Data::None); return; }
+                    Err(RecvTimeoutError::Timeout) => break,
+                }
             }
         }
     }
+
 }
 
 #[cfg(test)]

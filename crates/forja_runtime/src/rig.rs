@@ -11,7 +11,8 @@
 //! `screenshot()` grava um PNG do proximo quadro (no `forja run`, na pasta de saida; no jogo, em `captures`).
 use crate::*;
 use forja_core::curve::Curve as Curva;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use bevy::platform::time::Instant;
 
 /// Pedido de script para a camera.
 pub enum Order {

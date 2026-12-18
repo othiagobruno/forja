@@ -240,6 +240,36 @@ init().catch((e) => {{ if (!String(e && e.message).startsWith("Using exceptions 
 "#, lang = attr(&p.main_language), name = attr(&p.name))
 }
 
+/// Recurso do .exe do Windows (crate::desktop::windows_icon): o icone e o nome e a versao que aparecem em
+/// Propriedades > Detalhes. Aspas viram aspas duplas, como o formato .rc pede.
+pub fn windows_rc(p: &Project) -> String {
+    let q = |s: &str| s.replace('"', "\"\"").replace(['\n', '\r'], " ");
+    let mut n = p.version.split('.').map(|x| x.parse::<u16>().unwrap_or(0)).chain(std::iter::repeat(0));
+    let (a, b, c) = (n.next().unwrap_or(0), n.next().unwrap_or(0), n.next().unwrap_or(0));
+    format!(r#"1 ICON "icon.ico"
+1 VERSIONINFO
+FILEVERSION {a},{b},{c},0
+PRODUCTVERSION {a},{b},{c},0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "{name}"
+      VALUE "ProductName", "{name}"
+      VALUE "InternalName", "{name}"
+      VALUE "FileVersion", "{v}"
+      VALUE "ProductVersion", "{v}"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
+"#, name = q(&p.name), v = q(&p.version))
+}
+
 /// Atalho do jogo no Linux (<nome>.desktop): abre o programa da mesma pasta.
 pub fn linux_desktop(p: &Project, exe: &str, icon: bool) -> String {
     let one = |s: &str| s.replace(['\n', '\r'], " ");
