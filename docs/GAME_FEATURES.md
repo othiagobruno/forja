@@ -978,7 +978,10 @@ guide: `guides/store-keywords.md`.
       `bytes` in the result; test_scenes/store_media: 87.5 s and 50 MB for PT + EN.)
 - [ ] Proof (`test_scenes/screens`): 5 captures in PT and EN at each size, and a 20 s preview; photos approved by me.
       Done in `test_scenes/store_media` (a scene that plays, PT and EN, captions): 5 captures per size and language,
-      feature graphic and a 20 s preview; waiting for photo approval (Lara) and Thaís's check.
+      feature graphic and a 20 s preview. `test_scenes/store_media` accepted as the proof scene (Lara, 2026-12-18). Photos
+      approved except two fixes: the first iPhone PT capture hides the player behind a block (pick a frame where the
+      player shows), and the preview is silent because the scene has no sound (add a sound already in the project so
+      the proof shows game audio). Thaís's check still to do.
 
 ## S5. Listing as project data (Caio; Lara helps)
 - [ ] `store/` folder: texts per language, screenshots, notes, and `store/forms/` with the answers of
