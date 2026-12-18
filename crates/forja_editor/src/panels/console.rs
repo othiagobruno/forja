@@ -44,15 +44,19 @@ pub fn console(ui: &mut egui::Ui, ed: &mut Ed) {
     ui.spacing_mut().item_spacing = egui::vec2(0.0, 0.0);
     ui.horizontal(|ui| {
         ui.set_height(size::TAB_BAR);
-        let (log, probs, build) = (!ed.problems && !ed.build.open, ed.problems && !ed.build.open, ed.build.open);
-        if tab(ui, Some(ph::TERMINAL_WINDOW), tx::TITULO.get(), None, log).clicked() { ed.problems = false; ed.build.open = false; }
-        if tab(ui, Some(ph::WARNING_CIRCLE), tp::TITULO.get(), Some((issues.len() + dados.len(), if errors > 0 { Tone::Danger } else { Tone::Warning })), probs).clicked() { ed.problems = true; ed.build.open = false; }
-        if tab(ui, Some(ph::HAMMER), tb::TITULO.get(), None, build).clicked() { ed.build.open = true; }
+        // Aba Shader (grafo aberto) na frente: as outras ficam apagadas ate um clique nelas.
+        let g = super::shader_graph::active(ui.ctx());
+        let (log, probs, build) = (!g && !ed.problems && !ed.build.open, !g && ed.problems && !ed.build.open, !g && ed.build.open);
+        if tab(ui, Some(ph::TERMINAL_WINDOW), tx::TITULO.get(), None, log).clicked() { ed.problems = false; ed.build.open = false; super::shader_graph::hide(ui.ctx()); }
+        if tab(ui, Some(ph::WARNING_CIRCLE), tp::TITULO.get(), Some((issues.len() + dados.len(), if errors > 0 { Tone::Danger } else { Tone::Warning })), probs).clicked() { ed.problems = true; ed.build.open = false; super::shader_graph::hide(ui.ctx()); }
+        if tab(ui, Some(ph::HAMMER), tb::TITULO.get(), None, build).clicked() { ed.build.open = true; super::shader_graph::hide(ui.ctx()); }
+        super::shader_graph::tab_button(ui);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| if log && !ed.log.is_empty() && ui.add(icon_button(ph::TRASH, tx::LIMPAR.get())).clicked() { ed.log.clear(); });
     });
     // Divisoria de 1 px entre as abas e o conteudo.
     let y = ui.cursor().top();
     ui.painter().hline(ui.max_rect().x_range(), y, egui::Stroke::new(1.0, c::BORDER_SUBTLE));
+    if super::shader_graph::active(ui.ctx()) { return super::shader_graph::show(ui, ed); }
     ui.add_space(space::S4);
     if ed.build.open { ui.spacing_mut().item_spacing = egui::vec2(space::S8, space::S6); return super::build::show(ui, ed); }
     // Erro que cita um script vira link para a linha.

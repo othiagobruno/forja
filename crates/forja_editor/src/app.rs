@@ -375,6 +375,8 @@ fn keys(ctx: &egui::Context, ed: &mut Ed) {
     if hit(Modifiers::COMMAND, Key::P) { ed.acts.push(if ed.mode == Mode::Edit { Act::Play } else { Act::Stop }); }
     if hit(Modifiers::COMMAND, Key::S) { if ed.tab == Tab::Code { save_code(ed); } else { ed.commit(true); } }
     if ctx.egui_wants_keyboard_input() || ed.tab == Tab::Code { return; }
+    // Mouse em cima do grafo de shader: ⌘Z, ⌫, ⌘D e as letras sao dele.
+    if crate::panels::shader_graph::wants_keys(ctx) { return; }
     if hit(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z) { ed.step(false); }
     if hit(Modifiers::COMMAND, Key::Z) { ed.step(true); }
     if hit(Modifiers::COMMAND, Key::D) { duplicate(ed); }

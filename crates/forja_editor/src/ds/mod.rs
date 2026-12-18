@@ -7,6 +7,7 @@ pub mod fonts;
 #[cfg(test)]
 pub mod photo;
 pub mod gallery;
+pub mod graph;
 pub mod icons;
 pub mod thumbnails;
 pub mod paint;

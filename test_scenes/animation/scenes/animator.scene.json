@@ -1,0 +1,192 @@
+{
+ "settings": {
+  "sky_color": "#c9d3de",
+  "ambient_color": "#d8dde6",
+  "ambient_brightness": 400
+ },
+ "objects": [
+  {
+   "id": "sol",
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 4000,
+     "shadows": true
+    }
+   },
+   "rotation": [
+    -45,
+    140,
+    0
+   ]
+  },
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#4a4d52",
+     "roughness": 0.6
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "rosto_script",
+   "components": {
+    "model": {
+     "path": "models/face.glb",
+     "blend_shapes": {
+      "smile": 0.6
+     }
+    }
+   },
+   "position": [
+    -0.8,
+    1.6,
+    0.6
+   ]
+  },
+  {
+   "id": "rosto_timeline",
+   "components": {
+    "model": {
+     "path": "models/face.glb"
+    },
+    "timeline": {
+     "looped": true,
+     "shapes": [
+      {
+       "name": "smile",
+       "keys": [
+        {
+         "time": 0,
+         "value": 0
+        },
+        {
+         "time": 1,
+         "value": 1
+        },
+        {
+         "time": 2,
+         "value": 0
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "position": [
+    0.0,
+    1.6,
+    0.6
+   ]
+  },
+  {
+   "id": "rosto_animator",
+   "components": {
+    "model": {
+     "path": "models/face.glb"
+    },
+    "animator": {
+     "layers": [
+      {
+       "name": "base",
+       "states": [
+        {
+         "name": "blink",
+         "clip": "blink"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "position": [
+    0.8,
+    1.6,
+    0.6
+   ]
+  },
+  {
+   "id": "heroi",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "controller": "animators/hero.animator.json"
+    },
+    "script": {
+     "path": "scripts/hero.rhai"
+    }
+   },
+   "position": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "andarilho",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ]
+    },
+    "animator": {
+     "root_motion": true,
+     "layers": [
+      {
+       "name": "base",
+       "states": [
+        {
+         "name": "walk",
+         "clip": "walk_forward"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "position": [
+    1.6,
+    0,
+    1.5
+   ],
+   "rotation": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "camera",
+   "components": {
+    "camera": {
+     "fov": 45
+    }
+   },
+   "position": [
+    0.0,
+    1.3,
+    -4.2
+   ],
+   "rotation": [
+    -6,
+    180,
+    0
+   ]
+  }
+ ]
+}

@@ -462,6 +462,145 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.baked` | Baked light | |
 | `campo.editor_limit` | Editor loads everything up to | |
 
+### Shader graph (U6, §25)
+
+| Key | Text | Notes |
+|---|---|---|
+| `grafo.aba` | Shader · {nome} | |
+| `grafo.novo` | New shader graph | |
+| `grafo.novo_dica` | Creates a block shader in shaders/ and uses it on this object. | |
+| `grafo.editar` | Edit graph | |
+| `grafo.fechar` | Close graph | |
+| `grafo.parametros` | Parameters | |
+| `grafo.blocos` | Blocks | |
+| `grafo.buscar` | Search blocks | |
+| `grafo.adicionar` | Add block | |
+| `grafo.adicionar_parametro` | Add parameter | |
+| `grafo.sem_parametros` | No parameters. Parameters become fields in the object's Inspector. | |
+| `grafo.nada_encontrado` | No block with that name | |
+| `grafo.vazio` | Right click or press Space to add a block. | |
+| `grafo.pronto` | Ready | |
+| `grafo.ver_codigo` | View code | |
+| `grafo.enquadrar` | Frame all (F) | |
+| `grafo.expandir` | Expand (⇧Space) | |
+| `grafo.recolher` | Collapse (⇧Space) | |
+| `grafo.arquivo_gerado` | This file is made by the graph {nome}. Hand changes are lost the next time. | |
+| `grafo.abrir_grafo` | Open graph | |
+| `grafo.tipo_nao_encaixa` | {de} doesn't fit into {para}. Use Split. | |
+| `grafo.uma_saida` | The graph always has one output | |
+| `grafo.ligue_transparente` | Turn on Transparent | |
+| `grafo.nao_abriu` | Couldn't open the graph {arquivo}: {erro} | |
+| `grafo.nome` | Name | |
+| `grafo.padrao` | Default | |
+| `grafo.minimo` | Min | |
+| `grafo.maximo` | Max | |
+| `grafo.textura.leitura` | Read as | |
+| `grafo.textura.cor` | Color | |
+| `grafo.textura.dado` | Data | |
+| `grafo.textura.dado.dica` | Data: normal maps and masks, not shown as color | |
+| `grafo.tipo.numero` | Number | |
+| `grafo.tipo.vec2` | Vector 2 | |
+| `grafo.tipo.vec3` | Vector 3 | |
+| `grafo.tipo.cor` | Color | |
+| `grafo.tipo.textura` | Texture | |
+| `grafo.grupo.input` | Input | |
+| `grafo.grupo.parameter` | Parameter | |
+| `grafo.grupo.constant` | Constant | |
+| `grafo.grupo.math` | Math | |
+| `grafo.grupo.noise` | Noise | |
+| `grafo.grupo.surface` | Surface | |
+| `grafo.grupo.uv` | UV | |
+| `grafo.grupo.output` | Output | |
+| `grafo.bloco.uv` | UV | |
+| `grafo.bloco.position` | Position | |
+| `grafo.bloco.normal` | Normal | |
+| `grafo.bloco.view` | Camera direction | |
+| `grafo.bloco.camera` | Camera position | |
+| `grafo.bloco.time` | Time | |
+| `grafo.bloco.screen` | Screen position | |
+| `grafo.bloco.sun` | Sun | |
+| `grafo.bloco.ambient` | Ambient | |
+| `grafo.bloco.param_float` | Number | |
+| `grafo.bloco.param_color` | Color | |
+| `grafo.bloco.param_vec2` | Vector 2 | |
+| `grafo.bloco.param_vec3` | Vector 3 | |
+| `grafo.bloco.param_vec4` | Vector 4 | |
+| `grafo.bloco.texture` | Texture | |
+| `grafo.bloco.float` | Constant number | |
+| `grafo.bloco.vec2` | Constant vector 2 | |
+| `grafo.bloco.vec3` | Constant vector 3 | |
+| `grafo.bloco.color` | Constant color | |
+| `grafo.bloco.add` | Add | |
+| `grafo.bloco.subtract` | Subtract | |
+| `grafo.bloco.multiply` | Multiply | |
+| `grafo.bloco.divide` | Divide | |
+| `grafo.bloco.power` | Power | |
+| `grafo.bloco.min` | Minimum | |
+| `grafo.bloco.max` | Maximum | |
+| `grafo.bloco.mix` | Mix | |
+| `grafo.bloco.clamp` | Clamp | |
+| `grafo.bloco.saturate` | Clamp 0 to 1 | |
+| `grafo.bloco.one_minus` | 1 − x | |
+| `grafo.bloco.negate` | Negate | |
+| `grafo.bloco.abs` | Absolute | |
+| `grafo.bloco.fract` | Fraction | |
+| `grafo.bloco.floor` | Floor | |
+| `grafo.bloco.sqrt` | Square root | |
+| `grafo.bloco.sin` | Sine | |
+| `grafo.bloco.cos` | Cosine | |
+| `grafo.bloco.smoothstep` | Smooth step | |
+| `grafo.bloco.step` | Step | |
+| `grafo.bloco.remap` | Remap | |
+| `grafo.bloco.dot` | Dot product | |
+| `grafo.bloco.length` | Length | |
+| `grafo.bloco.distance` | Distance | |
+| `grafo.bloco.normalize` | Normalize | |
+| `grafo.bloco.split` | Split | |
+| `grafo.bloco.combine` | Combine | |
+| `grafo.bloco.noise` | Noise | |
+| `grafo.bloco.random` | Random | |
+| `grafo.bloco.sample_texture` | Sample texture | |
+| `grafo.bloco.fresnel` | Fresnel (edge) | |
+| `grafo.bloco.tiling_offset` | Tile and offset | |
+| `grafo.bloco.panner` | Scroll over time | |
+| `grafo.bloco.rotate_uv` | Rotate UV | |
+| `grafo.bloco.output` | Output | |
+| `grafo.saida.base` | Base color | |
+| `grafo.saida.emission` | Emission | |
+| `grafo.saida.metal` | Metal | |
+| `grafo.saida.smooth` | Smoothness | |
+| `grafo.saida.alpha` | Transparency | |
+| `grafo.saida.normal` | Normal |  |
+| `grafo.novo_vazio` | Empty |  |
+| `grafo.exemplo.water_foam` | Water with foam |  |
+| `grafo.exemplo.dissolve` | Dissolve |  |
+| `grafo.exemplo.edge_light` | Edge light |  |
+| `grafo.exemplo.scrolling_image` | Scrolling image |  |
+| `grafo.opcao.unlit` | Unlit | |
+| `grafo.opcao.blend` | Transparent | |
+| `grafo.opcao.double_sided` | Two sides | |
+| `grafo.opcao.no_shadow` | No shadow | |
+| `grafo.pino.seconds` | seconds | |
+| `grafo.pino.direction` | direction | |
+| `grafo.pino.color` | color | |
+| `grafo.pino.texture` | texture | |
+| `grafo.pino.scale` | scale | |
+| `grafo.pino.power` | power | |
+| `grafo.pino.tiling` | tiling | |
+| `grafo.pino.offset` | offset | |
+| `grafo.pino.speed` | speed | |
+| `grafo.pino.center` | center | |
+| `grafo.pino.degrees` | degrees | |
+| `grafo.pino.edge` | edge | |
+| `grafo.pino.lo` | min | |
+| `grafo.pino.hi` | max | |
+| `grafo.pino.in_min` | from min | |
+| `grafo.pino.in_max` | from max | |
+| `grafo.pino.out_min` | to min | |
+| `grafo.pino.out_max` | to max | |
+| `grafo.pino.out` | out | |
+| `grafo.pino.normal` | normal | |
+
 ### Game features (§20: 2D, paths, screens, languages) and phase 2 (§23.3)
 
 | Key | Text | Notes |

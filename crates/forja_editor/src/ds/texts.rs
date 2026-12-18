@@ -2709,6 +2709,278 @@ pub mod estilo {
     pub const COPIADO: Txt = Txt(["{nome} copiado para styles/", "{nome} copied to styles/"]);
 }
 
+pub mod grafo {
+    use super::Txt;
+    /// `grafo.aba`
+    pub const ABA: Txt = Txt(["Shader · {nome}", "Shader · {nome}"]);
+    /// `grafo.novo`
+    pub const NOVO: Txt = Txt(["Novo grafo de shader", "New shader graph"]);
+    /// `grafo.novo_dica`
+    pub const NOVO_DICA: Txt = Txt(["Cria um shader de blocos em shaders/ e usa neste objeto.", "Creates a block shader in shaders/ and uses it on this object."]);
+    /// `grafo.editar`
+    pub const EDITAR: Txt = Txt(["Editar grafo", "Edit graph"]);
+    /// `grafo.fechar`
+    pub const FECHAR: Txt = Txt(["Fechar grafo", "Close graph"]);
+    /// `grafo.parametros`
+    pub const PARAMETROS: Txt = Txt(["Parâmetros", "Parameters"]);
+    /// `grafo.blocos`
+    pub const BLOCOS: Txt = Txt(["Blocos", "Blocks"]);
+    /// `grafo.buscar`
+    pub const BUSCAR: Txt = Txt(["Buscar bloco", "Search blocks"]);
+    /// `grafo.adicionar`
+    pub const ADICIONAR: Txt = Txt(["Adicionar bloco", "Add block"]);
+    /// `grafo.adicionar_parametro`
+    pub const ADICIONAR_PARAMETRO: Txt = Txt(["Adicionar parâmetro", "Add parameter"]);
+    /// `grafo.sem_parametros`
+    pub const SEM_PARAMETROS: Txt = Txt(["Nenhum parâmetro. Parâmetros viram campos no Inspetor do objeto.", "No parameters. Parameters become fields in the object's Inspector."]);
+    /// `grafo.nada_encontrado`
+    pub const NADA_ENCONTRADO: Txt = Txt(["Nenhum bloco com esse nome", "No block with that name"]);
+    /// `grafo.vazio`
+    pub const VAZIO: Txt = Txt(["Clique com o botão direito ou aperte Espaço para adicionar um bloco.", "Right click or press Space to add a block."]);
+    /// `grafo.pronto`
+    pub const PRONTO: Txt = Txt(["Pronto", "Ready"]);
+    /// `grafo.ver_codigo`
+    pub const VER_CODIGO: Txt = Txt(["Ver código", "View code"]);
+    /// `grafo.enquadrar`
+    pub const ENQUADRAR: Txt = Txt(["Enquadrar tudo (F)", "Frame all (F)"]);
+    /// `grafo.expandir`
+    pub const EXPANDIR: Txt = Txt(["Expandir (⇧Espaço)", "Expand (⇧Space)"]);
+    /// `grafo.recolher`
+    pub const RECOLHER: Txt = Txt(["Recolher (⇧Espaço)", "Collapse (⇧Space)"]);
+    /// `grafo.arquivo_gerado`
+    pub const ARQUIVO_GERADO: Txt = Txt(["Este arquivo é feito pelo grafo {nome}. Mudanças à mão se perdem na próxima vez.", "This file is made by the graph {nome}. Hand changes are lost the next time."]);
+    /// `grafo.abrir_grafo`
+    pub const ABRIR_GRAFO: Txt = Txt(["Abrir grafo", "Open graph"]);
+    /// `grafo.tipo_nao_encaixa`
+    pub const TIPO_NAO_ENCAIXA: Txt = Txt(["{de} não entra em {para}. Use Separar.", "{de} doesn't fit into {para}. Use Split."]);
+    /// `grafo.uma_saida`
+    pub const UMA_SAIDA: Txt = Txt(["O grafo sempre tem uma saída", "The graph always has one output"]);
+    /// `grafo.ligue_transparente`
+    pub const LIGUE_TRANSPARENTE: Txt = Txt(["Ligue Transparente", "Turn on Transparent"]);
+    /// `grafo.nao_abriu`
+    pub const NAO_ABRIU: Txt = Txt(["Não deu para abrir o grafo {arquivo}: {erro}", "Couldn't open the graph {arquivo}: {erro}"]);
+    /// `grafo.nome`
+    pub const NOME: Txt = Txt(["Nome", "Name"]);
+    /// `grafo.padrao`
+    pub const PADRAO: Txt = Txt(["Padrão", "Default"]);
+    /// `grafo.minimo`
+    pub const MINIMO: Txt = Txt(["Mín", "Min"]);
+    /// `grafo.maximo`
+    pub const MAXIMO: Txt = Txt(["Máx", "Max"]);
+    /// `grafo.textura.leitura`
+    pub const TEXTURA_LEITURA: Txt = Txt(["Leitura", "Read as"]);
+    /// `grafo.textura.cor`
+    pub const TEXTURA_COR: Txt = Txt(["Cor", "Color"]);
+    /// `grafo.textura.dado`
+    pub const TEXTURA_DADO: Txt = Txt(["Dado", "Data"]);
+    /// `grafo.textura.dado.dica`
+    pub const TEXTURA_DADO_DICA: Txt = Txt(["Dado: mapas de normal e máscaras, não aparece como cor", "Data: normal maps and masks, not shown as color"]);
+    /// `grafo.tipo.numero`
+    pub const TIPO_NUMERO: Txt = Txt(["Número", "Number"]);
+    /// `grafo.tipo.vec2`
+    pub const TIPO_VEC2: Txt = Txt(["Vetor 2", "Vector 2"]);
+    /// `grafo.tipo.vec3`
+    pub const TIPO_VEC3: Txt = Txt(["Vetor 3", "Vector 3"]);
+    /// `grafo.tipo.cor`
+    pub const TIPO_COR: Txt = Txt(["Cor", "Color"]);
+    /// `grafo.tipo.textura`
+    pub const TIPO_TEXTURA: Txt = Txt(["Textura", "Texture"]);
+    /// `grafo.grupo.input`
+    pub const GRUPO_INPUT: Txt = Txt(["Entrada", "Input"]);
+    /// `grafo.grupo.parameter`
+    pub const GRUPO_PARAMETER: Txt = Txt(["Parâmetro", "Parameter"]);
+    /// `grafo.grupo.constant`
+    pub const GRUPO_CONSTANT: Txt = Txt(["Constante", "Constant"]);
+    /// `grafo.grupo.math`
+    pub const GRUPO_MATH: Txt = Txt(["Matemática", "Math"]);
+    /// `grafo.grupo.noise`
+    pub const GRUPO_NOISE: Txt = Txt(["Ruído", "Noise"]);
+    /// `grafo.grupo.surface`
+    pub const GRUPO_SURFACE: Txt = Txt(["Superfície", "Surface"]);
+    /// `grafo.grupo.uv`
+    pub const GRUPO_UV: Txt = Txt(["UV", "UV"]);
+    /// `grafo.grupo.output`
+    pub const GRUPO_OUTPUT: Txt = Txt(["Saída", "Output"]);
+    /// `grafo.bloco.uv`
+    pub const BLOCO_UV: Txt = Txt(["UV", "UV"]);
+    /// `grafo.bloco.position`
+    pub const BLOCO_POSITION: Txt = Txt(["Posição", "Position"]);
+    /// `grafo.bloco.normal`
+    pub const BLOCO_NORMAL: Txt = Txt(["Normal", "Normal"]);
+    /// `grafo.bloco.view`
+    pub const BLOCO_VIEW: Txt = Txt(["Direção da câmera", "Camera direction"]);
+    /// `grafo.bloco.camera`
+    pub const BLOCO_CAMERA: Txt = Txt(["Posição da câmera", "Camera position"]);
+    /// `grafo.bloco.time`
+    pub const BLOCO_TIME: Txt = Txt(["Tempo", "Time"]);
+    /// `grafo.bloco.screen`
+    pub const BLOCO_SCREEN: Txt = Txt(["Posição na tela", "Screen position"]);
+    /// `grafo.bloco.sun`
+    pub const BLOCO_SUN: Txt = Txt(["Sol", "Sun"]);
+    /// `grafo.bloco.ambient`
+    pub const BLOCO_AMBIENT: Txt = Txt(["Ambiente", "Ambient"]);
+    /// `grafo.bloco.param_float`
+    pub const BLOCO_PARAM_FLOAT: Txt = Txt(["Número", "Number"]);
+    /// `grafo.bloco.param_color`
+    pub const BLOCO_PARAM_COLOR: Txt = Txt(["Cor", "Color"]);
+    /// `grafo.bloco.param_vec2`
+    pub const BLOCO_PARAM_VEC2: Txt = Txt(["Vetor 2", "Vector 2"]);
+    /// `grafo.bloco.param_vec3`
+    pub const BLOCO_PARAM_VEC3: Txt = Txt(["Vetor 3", "Vector 3"]);
+    /// `grafo.bloco.param_vec4`
+    pub const BLOCO_PARAM_VEC4: Txt = Txt(["Vetor 4", "Vector 4"]);
+    /// `grafo.bloco.texture`
+    pub const BLOCO_TEXTURE: Txt = Txt(["Textura", "Texture"]);
+    /// `grafo.bloco.float`
+    pub const BLOCO_FLOAT: Txt = Txt(["Número fixo", "Constant number"]);
+    /// `grafo.bloco.vec2`
+    pub const BLOCO_VEC2: Txt = Txt(["Vetor 2 fixo", "Constant vector 2"]);
+    /// `grafo.bloco.vec3`
+    pub const BLOCO_VEC3: Txt = Txt(["Vetor 3 fixo", "Constant vector 3"]);
+    /// `grafo.bloco.color`
+    pub const BLOCO_COLOR: Txt = Txt(["Cor fixa", "Constant color"]);
+    /// `grafo.bloco.add`
+    pub const BLOCO_ADD: Txt = Txt(["Somar", "Add"]);
+    /// `grafo.bloco.subtract`
+    pub const BLOCO_SUBTRACT: Txt = Txt(["Subtrair", "Subtract"]);
+    /// `grafo.bloco.multiply`
+    pub const BLOCO_MULTIPLY: Txt = Txt(["Multiplicar", "Multiply"]);
+    /// `grafo.bloco.divide`
+    pub const BLOCO_DIVIDE: Txt = Txt(["Dividir", "Divide"]);
+    /// `grafo.bloco.power`
+    pub const BLOCO_POWER: Txt = Txt(["Potência", "Power"]);
+    /// `grafo.bloco.min`
+    pub const BLOCO_MIN: Txt = Txt(["Mínimo", "Minimum"]);
+    /// `grafo.bloco.max`
+    pub const BLOCO_MAX: Txt = Txt(["Máximo", "Maximum"]);
+    /// `grafo.bloco.mix`
+    pub const BLOCO_MIX: Txt = Txt(["Misturar", "Mix"]);
+    /// `grafo.bloco.clamp`
+    pub const BLOCO_CLAMP: Txt = Txt(["Limitar", "Clamp"]);
+    /// `grafo.bloco.saturate`
+    pub const BLOCO_SATURATE: Txt = Txt(["Limitar 0 a 1", "Clamp 0 to 1"]);
+    /// `grafo.bloco.one_minus`
+    pub const BLOCO_ONE_MINUS: Txt = Txt(["1 − x", "1 − x"]);
+    /// `grafo.bloco.negate`
+    pub const BLOCO_NEGATE: Txt = Txt(["Inverter sinal", "Negate"]);
+    /// `grafo.bloco.abs`
+    pub const BLOCO_ABS: Txt = Txt(["Valor absoluto", "Absolute"]);
+    /// `grafo.bloco.fract`
+    pub const BLOCO_FRACT: Txt = Txt(["Fração", "Fraction"]);
+    /// `grafo.bloco.floor`
+    pub const BLOCO_FLOOR: Txt = Txt(["Piso", "Floor"]);
+    /// `grafo.bloco.sqrt`
+    pub const BLOCO_SQRT: Txt = Txt(["Raiz quadrada", "Square root"]);
+    /// `grafo.bloco.sin`
+    pub const BLOCO_SIN: Txt = Txt(["Seno", "Sine"]);
+    /// `grafo.bloco.cos`
+    pub const BLOCO_COS: Txt = Txt(["Cosseno", "Cosine"]);
+    /// `grafo.bloco.smoothstep`
+    pub const BLOCO_SMOOTHSTEP: Txt = Txt(["Suavizar", "Smooth step"]);
+    /// `grafo.bloco.step`
+    pub const BLOCO_STEP: Txt = Txt(["Degrau", "Step"]);
+    /// `grafo.bloco.remap`
+    pub const BLOCO_REMAP: Txt = Txt(["Remapear", "Remap"]);
+    /// `grafo.bloco.dot`
+    pub const BLOCO_DOT: Txt = Txt(["Produto escalar", "Dot product"]);
+    /// `grafo.bloco.length`
+    pub const BLOCO_LENGTH: Txt = Txt(["Comprimento", "Length"]);
+    /// `grafo.bloco.distance`
+    pub const BLOCO_DISTANCE: Txt = Txt(["Distância", "Distance"]);
+    /// `grafo.bloco.normalize`
+    pub const BLOCO_NORMALIZE: Txt = Txt(["Normalizar", "Normalize"]);
+    /// `grafo.bloco.split`
+    pub const BLOCO_SPLIT: Txt = Txt(["Separar", "Split"]);
+    /// `grafo.bloco.combine`
+    pub const BLOCO_COMBINE: Txt = Txt(["Juntar", "Combine"]);
+    /// `grafo.bloco.noise`
+    pub const BLOCO_NOISE: Txt = Txt(["Ruído", "Noise"]);
+    /// `grafo.bloco.random`
+    pub const BLOCO_RANDOM: Txt = Txt(["Aleatório", "Random"]);
+    /// `grafo.bloco.sample_texture`
+    pub const BLOCO_SAMPLE_TEXTURE: Txt = Txt(["Ler textura", "Sample texture"]);
+    /// `grafo.bloco.fresnel`
+    pub const BLOCO_FRESNEL: Txt = Txt(["Fresnel (borda)", "Fresnel (edge)"]);
+    /// `grafo.bloco.tiling_offset`
+    pub const BLOCO_TILING_OFFSET: Txt = Txt(["Repetir e deslocar", "Tile and offset"]);
+    /// `grafo.bloco.panner`
+    pub const BLOCO_PANNER: Txt = Txt(["Rolar com o tempo", "Scroll over time"]);
+    /// `grafo.bloco.rotate_uv`
+    pub const BLOCO_ROTATE_UV: Txt = Txt(["Girar UV", "Rotate UV"]);
+    /// `grafo.bloco.output`
+    pub const BLOCO_OUTPUT: Txt = Txt(["Saída", "Output"]);
+    /// `grafo.saida.base`
+    pub const SAIDA_BASE: Txt = Txt(["Cor base", "Base color"]);
+    /// `grafo.saida.emission`
+    pub const SAIDA_EMISSION: Txt = Txt(["Brilho emitido", "Emission"]);
+    /// `grafo.saida.metal`
+    pub const SAIDA_METAL: Txt = Txt(["Metal", "Metal"]);
+    /// `grafo.saida.smooth`
+    pub const SAIDA_SMOOTH: Txt = Txt(["Lisura", "Smoothness"]);
+    /// `grafo.saida.alpha`
+    pub const SAIDA_ALPHA: Txt = Txt(["Transparência", "Transparency"]);
+    /// `grafo.saida.normal`
+    pub const SAIDA_NORMAL: Txt = Txt(["Normal", "Normal"]);
+    /// `grafo.novo_vazio`
+    pub const NOVO_VAZIO: Txt = Txt(["Vazio", "Empty"]);
+    /// `grafo.exemplo.water_foam`
+    pub const EXEMPLO_WATER_FOAM: Txt = Txt(["Água com espuma", "Water with foam"]);
+    /// `grafo.exemplo.dissolve`
+    pub const EXEMPLO_DISSOLVE: Txt = Txt(["Dissolver", "Dissolve"]);
+    /// `grafo.exemplo.edge_light`
+    pub const EXEMPLO_EDGE_LIGHT: Txt = Txt(["Luz de borda", "Edge light"]);
+    /// `grafo.exemplo.scrolling_image`
+    pub const EXEMPLO_SCROLLING_IMAGE: Txt = Txt(["Imagem rolando", "Scrolling image"]);
+    /// `grafo.opcao.unlit`
+    pub const OPCAO_UNLIT: Txt = Txt(["Sem luz", "Unlit"]);
+    /// `grafo.opcao.blend`
+    pub const OPCAO_BLEND: Txt = Txt(["Transparente", "Transparent"]);
+    /// `grafo.opcao.double_sided`
+    pub const OPCAO_DOUBLE_SIDED: Txt = Txt(["Dois lados", "Two sides"]);
+    /// `grafo.opcao.no_shadow`
+    pub const OPCAO_NO_SHADOW: Txt = Txt(["Sem sombra", "No shadow"]);
+    /// `grafo.pino.seconds`
+    pub const PINO_SECONDS: Txt = Txt(["segundos", "seconds"]);
+    /// `grafo.pino.direction`
+    pub const PINO_DIRECTION: Txt = Txt(["direção", "direction"]);
+    /// `grafo.pino.color`
+    pub const PINO_COLOR: Txt = Txt(["cor", "color"]);
+    /// `grafo.pino.texture`
+    pub const PINO_TEXTURE: Txt = Txt(["textura", "texture"]);
+    /// `grafo.pino.scale`
+    pub const PINO_SCALE: Txt = Txt(["escala", "scale"]);
+    /// `grafo.pino.power`
+    pub const PINO_POWER: Txt = Txt(["potência", "power"]);
+    /// `grafo.pino.tiling`
+    pub const PINO_TILING: Txt = Txt(["repetir", "tiling"]);
+    /// `grafo.pino.offset`
+    pub const PINO_OFFSET: Txt = Txt(["deslocar", "offset"]);
+    /// `grafo.pino.speed`
+    pub const PINO_SPEED: Txt = Txt(["velocidade", "speed"]);
+    /// `grafo.pino.center`
+    pub const PINO_CENTER: Txt = Txt(["centro", "center"]);
+    /// `grafo.pino.degrees`
+    pub const PINO_DEGREES: Txt = Txt(["graus", "degrees"]);
+    /// `grafo.pino.edge`
+    pub const PINO_EDGE: Txt = Txt(["limite", "edge"]);
+    /// `grafo.pino.lo`
+    pub const PINO_LO: Txt = Txt(["mín", "min"]);
+    /// `grafo.pino.hi`
+    pub const PINO_HI: Txt = Txt(["máx", "max"]);
+    /// `grafo.pino.in_min`
+    pub const PINO_IN_MIN: Txt = Txt(["de mín", "from min"]);
+    /// `grafo.pino.in_max`
+    pub const PINO_IN_MAX: Txt = Txt(["de máx", "from max"]);
+    /// `grafo.pino.out_min`
+    pub const PINO_OUT_MIN: Txt = Txt(["para mín", "to min"]);
+    /// `grafo.pino.out_max`
+    pub const PINO_OUT_MAX: Txt = Txt(["para máx", "to max"]);
+    /// `grafo.pino.out`
+    pub const PINO_OUT: Txt = Txt(["saída", "out"]);
+    /// `grafo.pino.normal`
+    pub const PINO_NORMAL: Txt = Txt(["normal", "normal"]);
+}
+
 pub mod hier {
     use super::Txt;
     /// `hier.titulo`
@@ -5356,6 +5628,140 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("luz_fixa.celular", luz_fixa::CELULAR),
     ("problema.lightmap_old", problema::LIGHTMAP_OLD),
     ("conserto.lightmap_old", conserto::LIGHTMAP_OLD),
+    ("grafo.aba", grafo::ABA),
+    ("grafo.novo", grafo::NOVO),
+    ("grafo.novo_dica", grafo::NOVO_DICA),
+    ("grafo.editar", grafo::EDITAR),
+    ("grafo.fechar", grafo::FECHAR),
+    ("grafo.parametros", grafo::PARAMETROS),
+    ("grafo.blocos", grafo::BLOCOS),
+    ("grafo.buscar", grafo::BUSCAR),
+    ("grafo.adicionar", grafo::ADICIONAR),
+    ("grafo.adicionar_parametro", grafo::ADICIONAR_PARAMETRO),
+    ("grafo.sem_parametros", grafo::SEM_PARAMETROS),
+    ("grafo.nada_encontrado", grafo::NADA_ENCONTRADO),
+    ("grafo.vazio", grafo::VAZIO),
+    ("grafo.pronto", grafo::PRONTO),
+    ("grafo.ver_codigo", grafo::VER_CODIGO),
+    ("grafo.enquadrar", grafo::ENQUADRAR),
+    ("grafo.expandir", grafo::EXPANDIR),
+    ("grafo.recolher", grafo::RECOLHER),
+    ("grafo.arquivo_gerado", grafo::ARQUIVO_GERADO),
+    ("grafo.abrir_grafo", grafo::ABRIR_GRAFO),
+    ("grafo.tipo_nao_encaixa", grafo::TIPO_NAO_ENCAIXA),
+    ("grafo.uma_saida", grafo::UMA_SAIDA),
+    ("grafo.ligue_transparente", grafo::LIGUE_TRANSPARENTE),
+    ("grafo.nao_abriu", grafo::NAO_ABRIU),
+    ("grafo.nome", grafo::NOME),
+    ("grafo.padrao", grafo::PADRAO),
+    ("grafo.minimo", grafo::MINIMO),
+    ("grafo.maximo", grafo::MAXIMO),
+    ("grafo.textura.leitura", grafo::TEXTURA_LEITURA),
+    ("grafo.textura.cor", grafo::TEXTURA_COR),
+    ("grafo.textura.dado", grafo::TEXTURA_DADO),
+    ("grafo.textura.dado.dica", grafo::TEXTURA_DADO_DICA),
+    ("grafo.tipo.numero", grafo::TIPO_NUMERO),
+    ("grafo.tipo.vec2", grafo::TIPO_VEC2),
+    ("grafo.tipo.vec3", grafo::TIPO_VEC3),
+    ("grafo.tipo.cor", grafo::TIPO_COR),
+    ("grafo.tipo.textura", grafo::TIPO_TEXTURA),
+    ("grafo.grupo.input", grafo::GRUPO_INPUT),
+    ("grafo.grupo.parameter", grafo::GRUPO_PARAMETER),
+    ("grafo.grupo.constant", grafo::GRUPO_CONSTANT),
+    ("grafo.grupo.math", grafo::GRUPO_MATH),
+    ("grafo.grupo.noise", grafo::GRUPO_NOISE),
+    ("grafo.grupo.surface", grafo::GRUPO_SURFACE),
+    ("grafo.grupo.uv", grafo::GRUPO_UV),
+    ("grafo.grupo.output", grafo::GRUPO_OUTPUT),
+    ("grafo.bloco.uv", grafo::BLOCO_UV),
+    ("grafo.bloco.position", grafo::BLOCO_POSITION),
+    ("grafo.bloco.normal", grafo::BLOCO_NORMAL),
+    ("grafo.bloco.view", grafo::BLOCO_VIEW),
+    ("grafo.bloco.camera", grafo::BLOCO_CAMERA),
+    ("grafo.bloco.time", grafo::BLOCO_TIME),
+    ("grafo.bloco.screen", grafo::BLOCO_SCREEN),
+    ("grafo.bloco.sun", grafo::BLOCO_SUN),
+    ("grafo.bloco.ambient", grafo::BLOCO_AMBIENT),
+    ("grafo.bloco.param_float", grafo::BLOCO_PARAM_FLOAT),
+    ("grafo.bloco.param_color", grafo::BLOCO_PARAM_COLOR),
+    ("grafo.bloco.param_vec2", grafo::BLOCO_PARAM_VEC2),
+    ("grafo.bloco.param_vec3", grafo::BLOCO_PARAM_VEC3),
+    ("grafo.bloco.param_vec4", grafo::BLOCO_PARAM_VEC4),
+    ("grafo.bloco.texture", grafo::BLOCO_TEXTURE),
+    ("grafo.bloco.float", grafo::BLOCO_FLOAT),
+    ("grafo.bloco.vec2", grafo::BLOCO_VEC2),
+    ("grafo.bloco.vec3", grafo::BLOCO_VEC3),
+    ("grafo.bloco.color", grafo::BLOCO_COLOR),
+    ("grafo.bloco.add", grafo::BLOCO_ADD),
+    ("grafo.bloco.subtract", grafo::BLOCO_SUBTRACT),
+    ("grafo.bloco.multiply", grafo::BLOCO_MULTIPLY),
+    ("grafo.bloco.divide", grafo::BLOCO_DIVIDE),
+    ("grafo.bloco.power", grafo::BLOCO_POWER),
+    ("grafo.bloco.min", grafo::BLOCO_MIN),
+    ("grafo.bloco.max", grafo::BLOCO_MAX),
+    ("grafo.bloco.mix", grafo::BLOCO_MIX),
+    ("grafo.bloco.clamp", grafo::BLOCO_CLAMP),
+    ("grafo.bloco.saturate", grafo::BLOCO_SATURATE),
+    ("grafo.bloco.one_minus", grafo::BLOCO_ONE_MINUS),
+    ("grafo.bloco.negate", grafo::BLOCO_NEGATE),
+    ("grafo.bloco.abs", grafo::BLOCO_ABS),
+    ("grafo.bloco.fract", grafo::BLOCO_FRACT),
+    ("grafo.bloco.floor", grafo::BLOCO_FLOOR),
+    ("grafo.bloco.sqrt", grafo::BLOCO_SQRT),
+    ("grafo.bloco.sin", grafo::BLOCO_SIN),
+    ("grafo.bloco.cos", grafo::BLOCO_COS),
+    ("grafo.bloco.smoothstep", grafo::BLOCO_SMOOTHSTEP),
+    ("grafo.bloco.step", grafo::BLOCO_STEP),
+    ("grafo.bloco.remap", grafo::BLOCO_REMAP),
+    ("grafo.bloco.dot", grafo::BLOCO_DOT),
+    ("grafo.bloco.length", grafo::BLOCO_LENGTH),
+    ("grafo.bloco.distance", grafo::BLOCO_DISTANCE),
+    ("grafo.bloco.normalize", grafo::BLOCO_NORMALIZE),
+    ("grafo.bloco.split", grafo::BLOCO_SPLIT),
+    ("grafo.bloco.combine", grafo::BLOCO_COMBINE),
+    ("grafo.bloco.noise", grafo::BLOCO_NOISE),
+    ("grafo.bloco.random", grafo::BLOCO_RANDOM),
+    ("grafo.bloco.sample_texture", grafo::BLOCO_SAMPLE_TEXTURE),
+    ("grafo.bloco.fresnel", grafo::BLOCO_FRESNEL),
+    ("grafo.bloco.tiling_offset", grafo::BLOCO_TILING_OFFSET),
+    ("grafo.bloco.panner", grafo::BLOCO_PANNER),
+    ("grafo.bloco.rotate_uv", grafo::BLOCO_ROTATE_UV),
+    ("grafo.bloco.output", grafo::BLOCO_OUTPUT),
+    ("grafo.saida.base", grafo::SAIDA_BASE),
+    ("grafo.saida.emission", grafo::SAIDA_EMISSION),
+    ("grafo.saida.metal", grafo::SAIDA_METAL),
+    ("grafo.saida.smooth", grafo::SAIDA_SMOOTH),
+    ("grafo.saida.alpha", grafo::SAIDA_ALPHA),
+    ("grafo.saida.normal", grafo::SAIDA_NORMAL),
+    ("grafo.novo_vazio", grafo::NOVO_VAZIO),
+    ("grafo.exemplo.water_foam", grafo::EXEMPLO_WATER_FOAM),
+    ("grafo.exemplo.dissolve", grafo::EXEMPLO_DISSOLVE),
+    ("grafo.exemplo.edge_light", grafo::EXEMPLO_EDGE_LIGHT),
+    ("grafo.exemplo.scrolling_image", grafo::EXEMPLO_SCROLLING_IMAGE),
+    ("grafo.opcao.unlit", grafo::OPCAO_UNLIT),
+    ("grafo.opcao.blend", grafo::OPCAO_BLEND),
+    ("grafo.opcao.double_sided", grafo::OPCAO_DOUBLE_SIDED),
+    ("grafo.opcao.no_shadow", grafo::OPCAO_NO_SHADOW),
+    ("grafo.pino.seconds", grafo::PINO_SECONDS),
+    ("grafo.pino.direction", grafo::PINO_DIRECTION),
+    ("grafo.pino.color", grafo::PINO_COLOR),
+    ("grafo.pino.texture", grafo::PINO_TEXTURE),
+    ("grafo.pino.scale", grafo::PINO_SCALE),
+    ("grafo.pino.power", grafo::PINO_POWER),
+    ("grafo.pino.tiling", grafo::PINO_TILING),
+    ("grafo.pino.offset", grafo::PINO_OFFSET),
+    ("grafo.pino.speed", grafo::PINO_SPEED),
+    ("grafo.pino.center", grafo::PINO_CENTER),
+    ("grafo.pino.degrees", grafo::PINO_DEGREES),
+    ("grafo.pino.edge", grafo::PINO_EDGE),
+    ("grafo.pino.lo", grafo::PINO_LO),
+    ("grafo.pino.hi", grafo::PINO_HI),
+    ("grafo.pino.in_min", grafo::PINO_IN_MIN),
+    ("grafo.pino.in_max", grafo::PINO_IN_MAX),
+    ("grafo.pino.out_min", grafo::PINO_OUT_MIN),
+    ("grafo.pino.out_max", grafo::PINO_OUT_MAX),
+    ("grafo.pino.out", grafo::PINO_OUT),
+    ("grafo.pino.normal", grafo::PINO_NORMAL),
     ("cli.dados.tipo_texto", cli::DADOS_TIPO_TEXTO),
     ("cli.dados.tipo_numero", cli::DADOS_TIPO_NUMERO),
     ("cli.dados.tipo_inteiro", cli::DADOS_TIPO_INTEIRO),

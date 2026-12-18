@@ -40,6 +40,8 @@ pub struct ProjectMaterial {
     slot: u32,
     blend: bool,
     double_sided: bool,
+    /// `@blend` in the file: what `set_fade(.., 1.0)` goes back to.
+    file_blend: bool,
 }
 /// Qual shader montado o pipeline usa e se desenha os dois lados.
 #[derive(Clone, Copy, Hash, PartialEq, Eq, Debug)]
@@ -338,7 +340,8 @@ fn apply(world: &mut World, e: Entity) {
     let slot = if found { slot } else { warning(world) };
     let mut v = values(world, &id, h.as_ref(), &s);
     v[sh::EXTRA].y = srgb_bits(world, [&t0, &t1, &t2, &t3]) as f32;
-    let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend: found && flag(|h| h.blend), double_sided: flag(|h| h.double_sided) };
+    let blend = found && flag(|h| h.blend);
+    let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend, double_sided: flag(|h| h.double_sided), file_blend: blend };
     let no_shadow = flag(|h| h.no_shadow);
     let had = world.get::<Mat>(e).map(|m| m.0.clone());
     let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return };
@@ -360,6 +363,22 @@ fn shadow(world: &mut World, x: Entity, off: bool) {
     let mut w = world.entity_mut(x);
     if off && !w.contains::<NotShadowCaster>() { w.insert((NotShadowCaster, NoShadow)); }
     if !off && w.take::<NoShadow>().is_some() { w.remove::<NotShadowCaster>(); }
+}
+
+/// Fade of a mesh drawn with a project shader (camera see-through, U9): `alpha` 1 = as the file draws it, less = more
+/// transparent. Multiplies the alpha that `surface` returns (`forja_values[16].z` holds 1 - alpha) and turns blending on
+/// while alpha < 1; with 1, it goes back to the file's own mode. `e` is the mesh entity (the object or a model part);
+/// all parts of the same object share the material, so they fade together. Returns false if `e` has no project shader.
+/// Only writes when the value changes (a write sends the material to the GPU again).
+pub fn set_fade(world: &mut World, e: Entity, alpha: f32) -> bool {
+    let Some(h) = world.get::<MeshMaterial3d<ProjectMaterial>>(e).map(|m| m.0.clone()) else { return false };
+    let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return false };
+    let a = alpha.clamp(0.0, 1.0);
+    let Some(m) = mats.get(&h) else { return false };
+    let (fade, blend) = (1.0 - a, m.file_blend || a < 1.0);
+    if m.values[sh::EXTRA].z == fade && m.blend == blend { return true; }
+    if let Some(mut m) = mats.get_mut(&h) { m.values[sh::EXTRA].z = fade; m.blend = blend; }
+    true
 }
 
 /// `set_shader_param(id, nome, valor)`: confere contra o arquivo e escreve so o uniform.
@@ -451,6 +470,28 @@ mod tests {
         reload(&mut w, "shaders/a.wgsl");
         let _ = std::fs::remove_dir_all(&root);
         assert!(w.resource::<Files>().by_path["shaders/a.wgsl"].header.is_none());
+    }
+
+    /// set_fade (camera see-through, U9): less than 1 turns blending on and stores 1 - alpha; 1 goes back to the
+    /// file's mode (opaque here, blend in a `@blend` file). A mesh without a project shader says false.
+    #[test]
+    fn fade_liga_mistura_e_volta() {
+        let mut w = World::new();
+        w.init_resource::<Assets<ProjectMaterial>>();
+        let mk = |file_blend| ProjectMaterial { values: [Vec4::ZERO; sh::MAX_PARAMS + 1], t0: None, t1: None, t2: None, t3: None, slot: 1, blend: file_blend, double_sided: false, file_blend };
+        let opaque = w.resource_mut::<Assets<ProjectMaterial>>().add(mk(false));
+        let glass = w.resource_mut::<Assets<ProjectMaterial>>().add(mk(true));
+        let a = w.spawn(MeshMaterial3d(opaque.clone())).id();
+        let b = w.spawn(MeshMaterial3d(glass.clone())).id();
+        let none = w.spawn_empty().id();
+        let get = |w: &World, h: &Handle<ProjectMaterial>| { let m = w.resource::<Assets<ProjectMaterial>>().get(h).unwrap(); (m.blend, m.values[sh::EXTRA].z) };
+        assert!(set_fade(&mut w, a, 0.25) && set_fade(&mut w, b, 0.25));
+        assert_eq!(get(&w, &opaque), (true, 0.75));
+        assert_eq!(get(&w, &glass), (true, 0.75));
+        assert!(set_fade(&mut w, a, 1.0) && set_fade(&mut w, b, 1.0));
+        assert_eq!(get(&w, &opaque), (false, 0.0));
+        assert_eq!(get(&w, &glass), (true, 0.0), "@blend stays blend");
+        assert!(!set_fade(&mut w, none, 0.5));
     }
 
     /// Pelo forja run (jogo empacotado, sem pasta no disco): o shader carrega, o script muda os parametros
