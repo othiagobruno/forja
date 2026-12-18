@@ -24,7 +24,7 @@ The first build compiles the engine and takes a few minutes; the next ones are m
 
 ## Upload key (android_release)
 - It stays **outside** the project (Forja refuses it inside). Register only the path:
-  `forja signing --keystore ~/ChavesAndroid/jogo-upload.jks --alias upload`.
+  `forja signing --keystore ~/AndroidKeys/game-upload.jks --alias upload`.
 - The person puts the password in the macOS Keychain themselves, in Terminal:
   `security add-generic-password -s forja-android -a <bundle_id> -w` (the Mac asks for the password).
 - **Never ask for, repeat or save a password in the chat, in a file or in forja.json.**

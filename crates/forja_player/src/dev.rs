@@ -1,4 +1,4 @@
-//! Modo de teste do celular ("Ver no celular", docs/REAL_TIME.md e UX_FLUXOS §16): o player
+//! Modo de teste do celular ("Ver no celular", docs/REAL_TIME.md e UX_FLOWS §16): o player
 //! conecta no editor aberto, baixa o projeto (so o que mudou desde a ultima vez) para uma pasta do
 //! app e roda dali. Depois, cena, script, imagem, modelo, som e textos mudam ao vivo, sem gerar o
 //! app de novo; as mensagens do jogo voltam para o Console do editor.
