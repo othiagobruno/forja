@@ -1249,9 +1249,6 @@ The tag `never_fade` (typed in Tags, like any tag) keeps an object solid in fron
 | `campo.look_at` | Olhar para | object the camera keeps in the center |
 | `campo.blend_time` | Troca suave | Camera rail: seconds to return to the normal camera at the end of the ride |
 | `comp.virtual_camera` | Câmera virtual | U9: a spot the game camera goes to; the active one with the highest priority takes the camera, with a smooth switch of Blend time seconds; priority 0 or less is a backup that only camera_use and the timeline call |
-| `comp.reflection_probe` | Sonda de reflexo | U5: metal and glass inside the box reflect this place (name pending Lara's review) |
-| `comp.decal` | Decalque | U5: image projected down onto what is inside the box (name pending Lara's review) |
-| `campo.update_every` | Atualizar cada | reflection probe: recapture every N frames while playing; 0 = never |
 | `campo.see_through` | Ver através | Cinema camera and Virtual camera: objects between the camera and the target turn transparent, and the camera does not move |
 | `campo.blend_camera` | Troca suave | Virtual camera, field `blend`: seconds of the smooth switch when this camera takes over. The Inspector uses this key instead of `campo.blend` (Particles), like `collide_camera` |
 | `campo.cameras` | Câmeras | Timeline: marks that pass the game camera to a Virtual camera at a moment; empty goes back to the priorities |
@@ -1521,6 +1518,19 @@ Fields reused with the same meaning: kind, value, weight, blend (Mistura, the bl
 | `conserto.blend_shape_without_model` | Ponha a Linha do tempo no objeto do modelo. |  |
 | `problema.blend_shape_weight` | {objeto} tem uma forma com peso fora de 0 a 1. |  |
 | `conserto.blend_shape_weight` | Use um peso de 0 a 1. |  |
+
+### 21.9 Light: reflection probe, decal and fog (Júlio, U5)
+
+Fields reused: size (Tamanho), intensity (Intensidade), resolution (Resolução), blend (Mistura), image (Imagem), color (Cor), opacity (Transparência).
+
+| Key | Text | Notes |
+|---|---|---|
+| `comp.reflection_probe` | Reflexo do lugar | U5: metal and glass inside the box reflect this place; outside every box, the sky |
+| `comp.decal` | Decalque | U5: project image projected down onto what is inside the box (stain, mark, footprint) |
+| `campo.update_every` | Captura a cada | Reflection probe: captures again every N frames while playing; 0 = never |
+| `campo.fog_density` | Densidade | Scene settings: fog thickness per meter (0.02 = light haze, 0.1 = thick) |
+| `campo.fog_height` | Altura névoa | Scene settings: up to this height the fog is full; above, it thins out |
+| `campo.fog_thickness` | Camada névoa | Scene settings, with Fog height: meters above it for the fog to thin to about a third |
 
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 

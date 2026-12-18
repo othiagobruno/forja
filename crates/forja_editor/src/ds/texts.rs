@@ -731,8 +731,6 @@ pub mod campo {
     pub const LOOK_AT: Txt = Txt(["Olhar para", "Olhar para"]);
     /// `campo.blend_time`
     pub const BLEND_TIME: Txt = Txt(["Troca suave", "Troca suave"]);
-    /// `campo.update_every`
-    pub const UPDATE_EVERY: Txt = Txt(["Atualizar cada", "Update every"]);
     /// `campo.see_through`
     pub const SEE_THROUGH: Txt = Txt(["Ver através", "See through"]);
     /// `campo.blend_camera`
@@ -915,6 +913,14 @@ pub mod campo {
     pub const POSITION: Txt = Txt(["Lugar no grafo", "Graph position"]);
     /// `campo.controller`
     pub const CONTROLLER: Txt = Txt(["Arquivo", "File"]);
+    /// `campo.update_every`
+    pub const UPDATE_EVERY: Txt = Txt(["Captura a cada", "Update every"]);
+    /// `campo.fog_density`
+    pub const FOG_DENSITY: Txt = Txt(["Densidade", "Fog density"]);
+    /// `campo.fog_height`
+    pub const FOG_HEIGHT: Txt = Txt(["Altura névoa", "Fog height"]);
+    /// `campo.fog_thickness`
+    pub const FOG_THICKNESS: Txt = Txt(["Camada névoa", "Fog layer"]);
     /// `campo.clearcoat`
     pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
     /// `campo.clearcoat_roughness`
@@ -2447,10 +2453,6 @@ pub mod comp {
     pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
     /// `comp.virtual_camera`
     pub const VIRTUAL_CAMERA: Txt = Txt(["Câmera virtual", "Virtual camera"]);
-    /// `comp.reflection_probe`
-    pub const REFLECTION_PROBE: Txt = Txt(["Sonda de reflexo", "Reflection probe"]);
-    /// `comp.decal`
-    pub const DECAL: Txt = Txt(["Decalque", "Decal"]);
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.path_graph`
@@ -2467,6 +2469,10 @@ pub mod comp {
     pub const SHADER: Txt = Txt(["Shader do projeto", "Project shader"]);
     /// `comp.animator`
     pub const ANIMATOR: Txt = Txt(["Animador", "Animator"]);
+    /// `comp.reflection_probe`
+    pub const REFLECTION_PROBE: Txt = Txt(["Reflexo do lugar", "Reflection probe"]);
+    /// `comp.decal`
+    pub const DECAL: Txt = Txt(["Decalque", "Decal"]);
     /// `comp.materials`
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
     /// `comp.ik`
@@ -5458,9 +5464,6 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.look_at", campo::LOOK_AT),
     ("campo.blend_time", campo::BLEND_TIME),
     ("comp.virtual_camera", comp::VIRTUAL_CAMERA),
-    ("comp.reflection_probe", comp::REFLECTION_PROBE),
-    ("comp.decal", comp::DECAL),
-    ("campo.update_every", campo::UPDATE_EVERY),
     ("campo.see_through", campo::SEE_THROUGH),
     ("campo.blend_camera", campo::BLEND_CAMERA),
     ("campo.cameras", campo::CAMERAS),
@@ -5699,6 +5702,12 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.blend_shape_without_model", conserto::BLEND_SHAPE_WITHOUT_MODEL),
     ("problema.blend_shape_weight", problema::BLEND_SHAPE_WEIGHT),
     ("conserto.blend_shape_weight", conserto::BLEND_SHAPE_WEIGHT),
+    ("comp.reflection_probe", comp::REFLECTION_PROBE),
+    ("comp.decal", comp::DECAL),
+    ("campo.update_every", campo::UPDATE_EVERY),
+    ("campo.fog_density", campo::FOG_DENSITY),
+    ("campo.fog_height", campo::FOG_HEIGHT),
+    ("campo.fog_thickness", campo::FOG_THICKNESS),
     ("importar.solte", importar::SOLTE),
     ("importar.trazendo", importar::TRAZENDO),
     ("importar.convertendo", importar::CONVERTENDO),

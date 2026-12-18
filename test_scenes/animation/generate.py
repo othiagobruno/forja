@@ -19,6 +19,7 @@ Animator (peca U2):
 - animator: uma figura com maquina de estados (blend 1D parado/andar/correr pela velocidade, 2D de lado e de costas,
   pulo por gatilho, eventos de passo e camada do braco com mascara), uma que anda com root motion (walk_forward
   leva o quadril 1,4 m para a frente por volta) e tres cabecas (peso de partida + script, timeline e animator);
+- faces: tres cabecas de perto com o sorriso em 0, 50% e 100% (foto do blend shape);
 - thirty_animator: as 30 figuras da medida, cada uma com animator (blend 1D e camada do braco);
 - animators/hero.animator.json e animators/crowd.animator.json: os animators em arquivo do projeto (controller),
   o segundo dividido pelas 30 figuras; o andarilho e as cabecas tem o animator dentro da cena.
@@ -400,6 +401,9 @@ def main():
         obj("andarilho", {"model": LOCO, "animator": {"root_motion": True, "layers": [{"name": "base", "states": [{"name": "walk", "clip": "walk_forward"}]}]}}, (1.6, 0, 1.5), (0, 90, 0)),
         obj("camera", {"camera": {"fov": 45}}, (0.0, 1.3, -4.2), (-6, 180, 0)),
     ])
+    # Foto de perto do blend shape smile em 0, 50% e 100%.
+    scene("faces", LIGHTS + [obj(f"smile_{int(w * 100)}", {"model": {"path": "models/face.glb", "blend_shapes": {"smile": w}}}, (x, 1.0, 0.0), (0, 180, 0))
+                             for x, w in ((0.45, 0.0), (0.0, 0.5), (-0.45, 1.0))] + [obj("camera", {"camera": {"fov": 30}}, (0.0, 1.05, -1.6), (-2, 180, 0))])
     # Medida: as mesmas 30 figuras de thirty, cada uma com animator (blend 1D pela velocidade e camada do braco).
     crowd = {"parameters": [{"name": "speed"}, {"name": "wave", "kind": "bool"}], "layers": [
         {"name": "base", "states": [{"name": "move", "blend": {"x": "speed", "clips": [{"clip": "idle", "x": 0}, {"clip": "walk", "x": 1.5}, {"clip": "run", "x": 4}]}}]},
