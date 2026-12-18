@@ -1,129 +1,129 @@
-# Brasa 2.0: refinamento visual do editor
+# Brasa 2.0: visual polish of the editor
 
-16/12/2026. Dono: Rodrigo. Pedido do usuário: "o design system ainda está estranho; melhorar
-tipografia, painéis, cores, a janela e organizar os botões; mais atual".
-Base: fotos da Thaís em `/Users/thiago/OpenBot/Shared/forja/fotos-base/2026-12-16/`.
-Este documento **substitui** o que conflitar em `DESIGN_SYSTEM.md` 1.1.
+16/12/2026. Owner: Rodrigo. User request: "the design system still looks odd; improve
+typography, panels, colors, the window and organize the buttons; more modern".
+Based on: Thaís's screenshots in `/Users/thiago/OpenBot/Shared/forja/fotos-base/2026-12-16/`.
+This document **replaces** whatever conflicts with it in `DESIGN_SYSTEM.md` 1.1.
 
-## 1. O que está estranho hoje (diagnóstico)
+## 1. What looks odd today (diagnosis)
 
-| # | Problema visto nas fotos | Por que parece velho |
+| # | Problem seen in the screenshots | Why it looks old |
 |---|---|---|
-| 1 | Barra de título nativa do macOS separada, com a toolbar embaixo | apps atuais integram a toolbar na barra de título |
-| 2 | Todo botão e campo com contorno claro (`border.input #666970`) | "caixinhas" por toda parte: ruído visual |
-| 3 | Botão Jogar verde grande e texto do build passando por cima dele | o centro da barra virou bagunça |
-| 4 | Abas (Cena, Jogo, script) e "Hierarquia/Arquivos" como pílulas com contorno | parece formulário, não editor |
-| 5 | Títulos repetidos ("Hierarquia" na aba e no cabeçalho), todos com o mesmo peso | sem hierarquia tipográfica |
-| 6 | Painéis laterais, centro e rodapé com o mesmo fundo, sem divisória clara | tudo "gruda" |
-| 7 | Ícones da árvore coloridos em arco-íris | compete com a cena |
-| 8 | Laranja em muitos lugares (Conectar IA, Criar, abas ativas) | o acento perde força |
-| 9 | Tela inicial: um cartão com campo + lista de recentes repetida | vazia e sem ação clara |
-| 10 | Sem barra de status; status do build vai para a toolbar | informação no lugar errado |
+| 1 | Separate native macOS title bar, with the toolbar below it | modern apps put the toolbar in the title bar |
+| 2 | Every button and field with a light outline (`border.input #666970`) | "little boxes" everywhere: visual noise |
+| 3 | Big green Play button and the build text running over it | the middle of the bar became a mess |
+| 4 | Tabs (Scene, Game, script) and "Hierarchy/Files" as outlined pills | looks like a form, not an editor |
+| 5 | Repeated titles ("Hierarchy" in the tab and in the header), all with the same weight | no typographic hierarchy |
+| 6 | Side panels, center and footer with the same background, no clear divider | everything "sticks" together |
+| 7 | Tree icons in rainbow colors | competes with the scene |
+| 8 | Orange in many places (Connect AI, Create, active tabs) | the accent loses strength |
+| 9 | Start screen: one card with a field + a repeated list of recent projects | empty and no clear action |
+| 10 | No status bar; build status goes to the toolbar | information in the wrong place |
 
-## 2. Decisões
+## 2. Decisions
 
-### 2.1 Janela
-- Barra de título transparente com conteúdo em tela cheia (macOS): `titlebar_transparent`,
-  `fullsize_content_view`, sem título. Os 3 botões do macOS ficam dentro da toolbar, que reserva
-  78 px à esquerda. (Fernanda confirma os nomes dos campos do `Window` no Bevy 0.20.)
-- Toolbar de 44 px, fundo `bg.sidebar`, arrastável para mover a janela (área vazia).
-- Barra de status de 24 px no rodapé, fundo `bg.sidebar`.
+### 2.1 Window
+- Transparent title bar with full-screen content (macOS): `titlebar_transparent`,
+  `fullsize_content_view`, no title. The 3 macOS buttons sit inside the toolbar, which keeps
+  78 px free on the left. (Fernanda confirms the names of the `Window` fields in Bevy 0.20.)
+- 44 px toolbar, `bg.sidebar` background, drag it (empty area) to move the window.
+- 24 px status bar at the bottom, `bg.sidebar` background.
 
-### 2.2a Cor de destaque: AZUL (decisão do usuário, 16/12/2026)
-O acento deixa de ser laranja. Vale para tudo que dizia "acento"/"Brasa" neste documento.
-| Token | Antes | Agora | Uso |
+### 2.2a Accent color: BLUE (user decision, 16/12/2026)
+The accent is no longer orange. This applies to everything that said "accent"/"Brasa" in this document.
+| Token | Before | Now | Use |
 |---|---|---|---|
-| `accent` | `#FF7A3D` | `#2F6FEB` | botão primário, foco, barra de seleção, progresso (texto branco em cima: 4,7:1) |
+| `accent` | `#FF7A3D` | `#2F6FEB` | primary button, focus, selection bar, progress (white text on top: 4.7:1) |
 | `accent.hover` | `#FF8F5C` | `#3F7DF0` | |
-| `accent.text` | - | `#6CA0FF` | texto e ícone no acento sobre fundo escuro (links, aba ativa) |
-| `accent.muted` | laranja 16% | azul 18% | fundo de seleção e chips |
-| `on.accent` | `#140A04` | `#FFFFFF` | texto sobre o botão primário |
-| `focus.ring` | laranja | `#6CA0FF`, 2 px, afastado 2 px | |
-| `info` | `#5B9BFF` | `#38BDF8` | para não confundir com o acento |
+| `accent.text` | - | `#6CA0FF` | accent text and icon on a dark background (links, active tab) |
+| `accent.muted` | orange 16% | blue 18% | selection and chip background |
+| `on.accent` | `#140A04` | `#FFFFFF` | text on the primary button |
+| `focus.ring` | orange | `#6CA0FF`, 2 px, 2 px away | |
+| `info` | `#5B9BFF` | `#38BDF8` | so it isn't confused with the accent |
 
-**Azul da marca cheio (pedido do usuário, 16/12 noite):** "tirar esse azul fraquinho e colocar o azul da marca".
-| Token | Antes | Agora |
+**Full brand blue (user request, 16/12 night):** "get rid of this weak blue and use the brand blue".
+| Token | Before | Now |
 |---|---|---|
-| `bg.selected` (linha da árvore, pílula escolhida, opção do segmented, chip de acento) | azul 18% | `#2F6FEB` cheio, texto e ícone `on.selected` branco (4,6:1) |
-| `focus.ring` | `#6CA0FF` | `#2F6FEB` (3,9:1 sobre as laterais) |
-| `accent.text` | texto, ícone e foco | **só** texto azul sobre fundo escuro (link), onde o azul da marca não passa AA |
-| `accent.muted` | seleção e chips | **só** marca de busca dentro do código (30%) |
-| `bg.control` (novo) | - | `#2A2B30`, hover `#33353B`: fundo dos botões secundários e do egui, um degrau acima do campo |
-| `border.subtle` | `#26272B` | `#2A2B30`: divisória entre painéis mais visível |
+| `bg.selected` (tree row, chosen pill, segmented option, accent chip) | blue 18% | full `#2F6FEB`, white `on.selected` text and icon (4.6:1) |
+| `focus.ring` | `#6CA0FF` | `#2F6FEB` (3.9:1 on the side panels) |
+| `accent.text` | text, icon and focus | **only** blue text on a dark background (link), where the brand blue doesn't pass AA |
+| `accent.muted` | selection and chips | **only** search match inside the code (30%) |
+| `bg.control` (new) | - | `#2A2B30`, hover `#33353B`: background of secondary buttons and of egui, one step above the field |
+| `border.subtle` | `#26272B` | `#2A2B30`: more visible divider between panels |
 | `bg.hover` / `bg.active` | 5% / 7% | 6% / 9% |
-Botão primário e perigoso com o texto em SemiBold. Abas de painel (Console, Problemas, Build): `ds::tab`, planas, linha de 2 px do azul embaixo.
+Primary and danger buttons with SemiBold text. Panel tabs (Console, Problems, Build): `ds::tab`, flat, 2 px blue line below.
 
-`warning` (`#E5A84B`) continua laranja-amarelo para avisos; `ai` continua lilás; eixos X/Y/Z não mudam.
+`warning` (`#E5A84B`) stays orange-yellow for warnings; `ai` stays lilac; X/Y/Z axes don't change.
 
-### 2.2 Cores (troca em relação à 1.1)
-| Token | 1.1 | 2.0 | Motivo |
+### 2.2 Colors (changes from 1.1)
+| Token | 1.1 | 2.0 | Reason |
 |---|---|---|---|
-| `bg.app` (centro, cena) | `#0E0F11` | `#101113` | |
-| `bg.sidebar` (toolbar, laterais, status) | `#131417` | `#16171A` | laterais um pouco mais claras que o centro |
-| `bg.panel` (cabeçalhos, abas inativas) | `#17181B` | `#1A1B1F` | |
-| `bg.input` | `#1A1B1F` | `#222327` | campo **preenchido**, sem contorno |
-| `bg.hover` | branco 4% | branco 5% | |
-| `border.subtle` (divisórias) | `#232529` | `#26272B` | 1 px entre painéis, sempre |
-| `border.input` | `#666970` | **só no hover** `#3A3C42`; no foco vira o acento | fim das caixinhas |
+| `bg.app` (center, scene) | `#0E0F11` | `#101113` | |
+| `bg.sidebar` (toolbar, side panels, status) | `#131417` | `#16171A` | side panels a bit lighter than the center |
+| `bg.panel` (headers, inactive tabs) | `#17181B` | `#1A1B1F` | |
+| `bg.input` | `#1A1B1F` | `#222327` | **filled** field, no outline |
+| `bg.hover` | white 4% | white 5% | |
+| `border.subtle` (dividers) | `#232529` | `#26272B` | 1 px between panels, always |
+| `border.input` | `#666970` | **only on hover** `#3A3C42`; on focus it becomes the accent | no more little boxes |
 | `text.primary` | `#E6E7EA` | `#E4E5E9` | |
-| `icon.default` | - | `#8B8F98` | ícones neutros; cor só em estado |
+| `icon.default` | - | `#8B8F98` | neutral icons; color only for state |
 
-Contraste (Thaís, §1.4 do plano de testes): o campo deixa de ter contorno 3:1 e passa a ser
-identificado pelo preenchimento + rótulo sempre visível + anel de foco 2 px. Aceito pelo CTO como
-no Cursor e no VS Code.
+Contrast (Thaís, §1.4 of the test plan): the field no longer has a 3:1 outline and is instead
+recognized by its fill + an always visible label + a 2 px focus ring. Accepted by the CTO, as
+in Cursor and VS Code.
 
-Acento laranja só em: ação primária da tela (1 por tela), foco, item selecionado (barra de 2 px à
-esquerda + fundo `accent.muted`), progresso. "Conectar IA" usa a cor `ai` (lilás), sem contorno.
+Orange accent only on: the screen's primary action (1 per screen), focus, selected item (2 px bar on the
+left + `accent.muted` background), progress. "Connect AI" uses the `ai` color (lilac), no outline.
 
-### 2.3 Tipografia
-| Uso | Fonte | Tamanho/peso | Cor |
+### 2.3 Typography
+| Use | Font | Size/weight | Color |
 |---|---|---|---|
-| Cabeçalho de seção ("HIERARQUIA", "TRANSFORMAÇÃO") | Inter | 11 / SemiBold, CAIXA ALTA, espaçamento +0.6 | `text.muted` |
-| Texto de interface | Inter | 13 / Regular | `text.primary` |
-| Rótulo de campo | Inter | 12 / Regular | `text.secondary` |
-| Título de diálogo e da tela inicial | Inter | 15 e 22 / SemiBold | `text.primary` |
-| Números (posição, cor hex, %) e código | JetBrains Mono | 12 / Regular, algarismos de largura fixa | `text.primary` |
-| Barra de status, dicas | Inter | 11 / Regular | `text.muted` |
-Nada de título repetido: a aba já diz o nome; o cabeçalho do painel só tem ações.
+| Section header ("HIERARCHY", "TRANSFORM") | Inter | 11 / SemiBold, ALL CAPS, spacing +0.6 | `text.muted` |
+| Interface text | Inter | 13 / Regular | `text.primary` |
+| Field label | Inter | 12 / Regular | `text.secondary` |
+| Dialog and start screen title | Inter | 15 and 22 / SemiBold | `text.primary` |
+| Numbers (position, hex color, %) and code | JetBrains Mono | 12 / Regular, fixed-width digits | `text.primary` |
+| Status bar, hints | Inter | 11 / Regular | `text.muted` |
+No repeated titles: the tab already says the name; the panel header only has actions.
 
-### 2.4 Botões e organização da toolbar
+### 2.4 Buttons and toolbar layout
 ```
-[● ● ●]  Meu Jogo ▾ / main ▾   ↶ ↷          [ ▶ ❚❚ ■ ]          ⬆ Gerar app   ✦ IA   ⚙
- 78 px   projeto / cena (breadcrumb)  desfazer   grupo central fixo      ações à direita (ghost)
+[● ● ●]  My Game ▾ / main ▾   ↶ ↷          [ ▶ ❚❚ ■ ]          ⬆ Build app   ✦ AI   ⚙
+ 78 px   project / scene (breadcrumb)  undo      fixed center group      actions on the right (ghost)
 ```
-- Variantes: `primary` (acento, 1 por tela), `secondary` (preenchido `bg.input`), `ghost` (sem
-  fundo, hover `bg.hover`), `icon` (28×28, ghost), `danger`. **Nenhuma** variante com contorno.
-- Grupo Jogar/Pausar/Parar: 3 ícones num bloco único `bg.input`, raio 6; jogando, o Jogar vira
-  verde `success` preenchido e o Parar fica ativo. Sem texto, com dica + atalho.
-- Progresso do build sai da toolbar e vai para a barra de status (texto + barra fina).
-- Ferramentas Mover/Girar/Escala: segmented de ícones flutuando no canto superior esquerdo da cena.
+- Variants: `primary` (accent, 1 per screen), `secondary` (filled `bg.input`), `ghost` (no
+  background, hover `bg.hover`), `icon` (28×28, ghost), `danger`. **No** variant has an outline.
+- Play/Pause/Stop group: 3 icons in a single `bg.input` block, radius 6; while playing, Play turns
+  filled green `success` and Stop becomes active. No text, with a hint + shortcut.
+- Build progress leaves the toolbar and goes to the status bar (text + thin bar).
+- Move/Rotate/Scale tools: segmented icons floating in the top left corner of the scene.
 
-### 2.5 Painéis
-- Laterais e rodapé em `bg.sidebar`, centro em `bg.app`, divisória `border.subtle` de 1 px.
-- Abas (editor e painel inferior): planas, 32 px, texto `text.secondary`; ativa com `text.primary`,
-  fundo `bg.app` e linha de 2 px do acento no topo. Fechar (×) aparece no hover ou se não salvo (•).
-- Activity bar vertical de 44 px à esquerda (Hierarquia, Arquivos, Buscar), ícones 18 px, ativo com
-  barra de 2 px do acento. Substitui as pílulas "Hierarquia | Arquivos".
-- Cabeçalho de painel: 32 px, título em seção (11 caixa alta) + ícones de ação à direita.
-- Árvore: linha 24 px, ícone 14 px `icon.default`, selecionado com fundo `accent.muted` e barra.
-- Inspetor: seções planas com cabeçalho recolhível (sem cartão), separadas por `border.subtle`.
-  Linhas de 28 px, rótulo à esquerda (96 px), valor à direita. Vec3 com X/Y/Z dentro do campo,
-  letra na cor do eixo. Caixas de seleção viram `Switch`.
-- Sobreposições da cena (dicas, rótulos de objeto): pílula `bg.elevated` 90%, texto 11.
+### 2.5 Panels
+- Side panels and footer in `bg.sidebar`, center in `bg.app`, 1 px `border.subtle` divider.
+- Tabs (editor and bottom panel): flat, 32 px, `text.secondary` text; the active one with `text.primary`,
+  `bg.app` background and a 2 px accent line on top. Close (×) shows on hover or when unsaved (•).
+- 44 px vertical activity bar on the left (Hierarchy, Files, Search), 18 px icons, the active one with a
+  2 px accent bar. Replaces the "Hierarchy | Files" pills.
+- Panel header: 32 px, title as a section (11 all caps) + action icons on the right.
+- Tree: 24 px row, 14 px `icon.default` icon, selected with `accent.muted` background and the bar.
+- Inspector: flat sections with a collapsible header (no card), split by `border.subtle`.
+  28 px rows, label on the left (96 px), value on the right. Vec3 with X/Y/Z inside the field,
+  letter in the axis color. Checkboxes become `Switch`.
+- Scene overlays (hints, object labels): `bg.elevated` pill at 90%, text 11.
 
-### 2.6 Tela inicial
-Logo + frase; 3 cartões de ação lado a lado (Novo jogo, Abrir projeto, Conectar IA) com ícone,
-título e uma linha; abaixo, Recentes sem repetição: nome, pasta em `text.muted`, "há 2 horas".
+### 2.6 Start screen
+Logo + one sentence; 3 action cards side by side (New game, Open project, Connect AI) with icon,
+title and one line; below, Recent with no repeats: name, folder in `text.muted`, "2 hours ago".
 
-## 3. Divisão
-| Quem | Parte |
+## 3. Who does what
+| Who | Part |
 |---|---|
-| Fernanda | tokens 2.0, janela (titlebar), toolbar, activity bar, abas, barra de status, variantes de botão/campo/switch/segmented no `ds`, tela inicial, galeria atualizada |
-| Dev Senior | hierarquia e inspetor no estilo 2.0 (seções planas, Vec3, switch) |
-| André | sobreposições da cena e segmented de ferramentas flutuante |
-| Caio | Código (abas planas), IA e Arquivos no estilo 2.0 |
-| Mateus | Build: progresso na barra de status, painel no estilo 2.0 |
-| Thaís | fotos antes/depois de cada tela, contraste do novo conjunto |
-| Lara | textos novos (activity bar, status, tela inicial) |
-Ordem: Fernanda sobe primeiro tokens 2.0 + variantes do `ds` (os outros esperam esse commit para
-trocar), depois cada um troca o seu painel.
+| Fernanda | 2.0 tokens, window (titlebar), toolbar, activity bar, tabs, status bar, button/field/switch/segmented variants in `ds`, start screen, updated gallery |
+| Dev Senior | hierarchy and inspector in the 2.0 style (flat sections, Vec3, switch) |
+| André | scene overlays and floating segmented tools |
+| Caio | Code (flat tabs), AI and Files in the 2.0 style |
+| Mateus | Build: progress in the status bar, panel in the 2.0 style |
+| Thaís | before/after screenshots of each screen, contrast of the new set |
+| Lara | new texts (activity bar, status, start screen) |
+Order: Fernanda pushes 2.0 tokens + `ds` variants first (the others wait for that commit to
+switch), then each person switches their own panel.
