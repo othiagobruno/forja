@@ -113,7 +113,8 @@ fn on_update(dt) {
 }
 fn on_pack(name, state) {
     if state == "ready" { load_scene("level2"); }
-    else { set_text("loading", "No internet? Tap to try again"); }
+    else if pack_state("level2").error.starts_with("no_internet") { set_text("loading", "@pack.no_internet"); }   // compare by the code
+    else { set_text("loading", "@pack.failed"); }
 }
 fn on_tap() { pack_load("level2"); }
 // When leaving the level for good: pack_unload("level2") frees the space on the device.
