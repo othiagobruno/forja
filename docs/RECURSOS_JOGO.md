@@ -109,7 +109,7 @@ anda num mapa feito de blocos que eu pinto no editor."
 
 ## 5. Inimigos que acham caminho (Dev Senior, `nav.rs`)
 
-**Situação:** pronto na main (Dev Senior, e43a50c): componente `nav_agent`, funções `go_to`, `follow`, `going`, `stop`, eventos `on_arrive` e `on_no_path`, `show_nav` no `run` e o botão na Cena que mostra onde dá para andar (só pede quadro enquanto calcula). Falta conferir na janela do editor e com terreno.
+**Situação:** pronto na main (Dev Senior, e43a50c): componente `nav_agent`, funções `go_to`, `follow`, `going`, `stop`, eventos `on_arrive` e `on_no_path`, `show_nav` no `run` e o botão na Cena que mostra onde dá para andar (só pede quadro enquanto calcula). Com terreno (peça 32): anda sobre o relevo e dá a volta nos paredões, 20 agentes no `run` e na janela do editor (BENCH.md, "Inimigos sobre terreno").
 
 **História:** "O guarda me persegue pelo labirinto desviando das paredes, e os pedestres andam pela calçada."
 

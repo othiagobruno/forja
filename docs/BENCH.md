@@ -549,6 +549,50 @@ O relógio pega tudo isso. 5 rodadas, mediana (faixa). Mac ocupado, com outras c
   num mapa de 200 × 50). O histórico já tem teto de 100 passos e 4 MB.
 - **Não medido:** o desenho na janela do editor (o quadro seguinte à chegada da mudança) e o celular.
 
+## Inimigos sobre terreno (peça 32, 17/12/2026, Dev Senior)
+`testes/terreno`, cenas `andar` (relevo de 400 x 400 m com paredões; 20 agentes `nav_agent` kinematic seguindo um alvo
+que anda, cada um a 108–235 m dele, com voltas de 200 a 460 m) e `andar_grande` (1 x 1 km, 40 agentes a 120–300 m).
+Release, sem janela, 5 rodadas intercaladas, mediana, carga do Mac de 10 a 13. `nav_ms` é novo no relatório do `run`:
+tempo de achar caminho e andar por passo (média e o pior).
+
+| Cena | | chegaram | sem caminho | quadro p50 | p95 | `nav_ms` médio | pior passo | instruções | memória |
+|---|---|---|---|---|---|---|---|---|---|
+| `andar` (90 s) | antes | 4 de 20 | 16 | 4,13 ms | 5,30 ms | 3,16 ms | 7,1 ms | 164 bi | 108 MB |
+| | depois | **20 de 20** | 0 | **0,77 ms** | 3,21 ms | **0,37 ms** | 4,9 ms | 62 bi | 39 MB |
+| `andar_grande` (90 s) | antes | 40 de 40 | 1 | 0,74 ms | 1,62 ms | 0,04 ms | 12,4 ms | 44,4 bi | 40 MB |
+| | depois | 40 de 40 | 0 | 0,71 ms | 1,57 ms | 0,02 ms | 1,0 ms | 42,5 bi | 40 MB |
+| 20 agentes a 60–110 m (40 s) | antes | 19 de 20 | 1 | 0,93 ms | 2,04 ms | 0,30 ms | 4,4 ms | 22,8 bi | 54 MB |
+| | depois | 20 de 20 | 0 | 0,66 ms | 1,53 ms | 0,04 ms | 4,2 ms | 18,3 bi | 39 MB |
+
+Nos 5 primeiros segundos de `andar`, quando os 20 procuram ao mesmo tempo: `nav_ms` 2,46 → 1,23 ms, pior passo
+4,96 → 2,04 ms (4 rodadas).
+
+**Na janela do editor** (suíte `andar`, `FORJA_EDITOR_SUITE=andar forja_editor testes/terreno`, release, carga ~7,
+2 rodadas antes e 3 depois, sem contar a 1ª de aquecimento):
+
+| | editor parado na cena | área de andar pronta (botão) | jogo, 5 s procurando | jogo, 20 s andando |
+|---|---|---|---|---|
+| antes | 1,8–1,9 ms | 65–67 ms | 2,0 ms (p95 3,8) | 2,0–2,1 ms (p95 4,4–4,5) |
+| depois | 1,8 ms | 62–64 ms | **1,8 ms** (p95 3,0) | **1,8 ms** (p95 3,0) |
+
+O que mudou:
+- **Relevo lido direto da grade.** Altura e inclinação saem da imagem do terreno, sem raio. Onde a encosta é suave
+  em volta do corpo, ele cabe sem teste de corpo. O teste de corpo contra o relevo também não funcionava antes:
+  a física devolvia "não sei" e o corpo passava por dentro dos paredões.
+- **Casas grandes para caminhos longos.** Uma busca com casas de 0,2 m parava em 60 mil casas (uns 50 x 50 m) e
+  dizia "sem caminho". Agora tenta primeiro com casas de até 8 m, conferindo cada trecho reto, e as casas pequenas
+  ficam para as passagens estreitas.
+- **Alvo fora de alcance.** Antes, cada agente procurava de novo a cada 1 s para sempre, gastando o passo inteiro. Agora o
+  agente olha em volta do alvo e tenta cada vez mais devagar, até 8 s. Se o alvo ou o cenário muda, tenta logo.
+- **No máximo 4 começam a procurar por passo**, e o custo conta os testes de verdade. Por isso caiu o pior passo.
+- Na área do botão, as placas acompanham a encosta.
+- **Corpo dynamic:** os 20 também chegam, mas pode sair do chão ao passar correndo por cima de um morro (até 3,6 m
+  de queda na prova), porque é física de verdade. O kinematic fica colado no chão: no máximo 0,21 m acima e 0,03 m
+  abaixo do desenho.
+
+Não medido: celular. As fotos da suíte e do `run` saíram pretas ou não foram gravadas: a tela do Mac estava dormindo.
+Agentes ainda não desviam uns dos outros.
+
 ## Memória do `forja run`: 16/12 contra 17/12 (Thaís)
 Pedido do Rodrigo: o `make leve` da Yasmin deu 112 MB no `forja run` (16/12: 101 MB). Comparação de 581d500 (medida de 16/12) com 2ea4c14
 (main de 17/12), em cópias limpas (`git archive`), com o mesmo projeto (o `projects/ilha` de 16/12), rodadas intercaladas e o Mac com carga
