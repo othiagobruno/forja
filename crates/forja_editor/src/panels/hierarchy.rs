@@ -52,30 +52,41 @@ fn choose(ui: &mut egui::Ui) -> Option<(&'static str, Value)> {
 }
 /// Relevo do terreno pronto (imagem do Codex, 16 bits, assets/terrain/ORIGIN.md).
 const HEIGHTMAP: &str = "images/terrain/heightmap.png";
-/// Imagens que acompanham os modelos 2D e o terreno. So entram no projeto se ainda nao houver uma com o mesmo nome.
-fn starter(root: &std::path::Path, comps: &Value) {
-    if let Some(t) = comps.get("terrain") {
-        let mut files: Vec<(String, &[u8])> = vec![];
-        if t["heightmap"] == json!(HEIGHTMAP) { files.push((HEIGHTMAP.into(), include_bytes!("../../assets/terrain/heightmap.png"))); }
+/// Texturas de material de projetos de antes de 18/12/2026 (nome antigo da pasta).
+const OLD_TEXTURES: &str = "images/materiais";
+/// Poe no projeto um arquivo que acompanha um modelo pronto. Reaproveita o que ja existe: o nome novo ou, em
+/// projeto antigo, o nome em portugues de antes de 18/12/2026 (uma checagem a mais, so quando o novo nao existe;
+/// o campo passa a apontar para ele). Senao grava o novo.
+fn put_starter(root: &std::path::Path, slot: Option<&mut Value>, new: &str, old: &str, bytes: &[u8]) {
+    let Some(slot) = slot.filter(|s| **s == json!(new)) else { return };
+    if root.join(new).exists() { return; }
+    if old != new && root.join(old).is_file() { *slot = json!(old); return; }
+    let to = root.join(new);
+    if let Some(d) = to.parent() && std::fs::create_dir_all(d).is_ok() { let _ = std::fs::write(to, bytes); }
+}
+/// Imagens que acompanham os modelos 2D e o terreno. So entram no projeto se ainda nao houver uma igual.
+fn starter(root: &std::path::Path, comps: &mut Value) {
+    use forja_core::material_lib::{TEXTURES, library_texture};
+    if let Some(t) = comps.get_mut("terrain") {
+        put_starter(root, t.get_mut("heightmap"), HEIGHTMAP, "images/terreno/relevo.png", include_bytes!("../../assets/terrain/heightmap.png"));
         // As texturas sao as da biblioteca de materiais, no mesmo lugar em que um material as copiaria.
-        for l in t["layers"].as_array().into_iter().flatten().filter_map(|l| l["texture"].as_str()) {
-            let name = l.strip_prefix(&format!("{}/", forja_core::material_lib::TEXTURES)).and_then(|n| n.strip_suffix(".png"));
-            if let Some(b) = name.and_then(forja_core::material_lib::library_texture) { files.push((l.into(), b)); }
-        }
-        for (f, b) in files {
-            let to = root.join(&f);
-            if !to.exists() && let Some(d) = to.parent() && std::fs::create_dir_all(d).is_ok() { let _ = std::fs::write(to, b); }
+        for l in t.get_mut("layers").and_then(Value::as_array_mut).into_iter().flatten() {
+            let Some(name) = l["texture"].as_str().and_then(|p| p.strip_prefix(&format!("{TEXTURES}/"))).and_then(|n| n.strip_suffix(".png")).map(String::from) else { continue };
+            let Some(b) = library_texture(&name) else { continue };
+            put_starter(root, l.get_mut("texture"), &format!("{TEXTURES}/{name}.png"), &format!("{OLD_TEXTURES}/{name}.png"), b);
         }
     }
-    const ART: [(&str, &[u8]); 2] = [("images/tilemap.png", include_bytes!("../../assets/2d/tilemap.png")), ("images/character.png", include_bytes!("../../assets/2d/character.png"))];
-    for (f, b) in ART {
-        let to = root.join(f);
-        if ["sprite", "tilemap"].iter().any(|c| comps[c]["image"] == json!(f)) && !to.exists() && let Some(d) = to.parent() && std::fs::create_dir_all(d).is_ok() { let _ = std::fs::write(to, b); }
+    let art: [(&str, &str, &str, &[u8]); 2] = [
+        ("tilemap", "images/tilemap.png", "images/blocos.png", include_bytes!("../../assets/2d/tilemap.png")),
+        ("sprite", "images/character.png", "images/boneco.png", include_bytes!("../../assets/2d/character.png")),
+    ];
+    for (c, new, old, b) in art {
+        if let Some(x) = comps.get_mut(c) { put_starter(root, x.get_mut("image"), new, old, b); }
     }
 }
-fn add(ed: &mut Ed, base: &str, comps: Value, parent: Option<String>) {
+fn add(ed: &mut Ed, base: &str, mut comps: Value, parent: Option<String>) {
     let Some(d) = &ed.doc else { return };
-    starter(&d.root, &comps);
+    starter(&d.root, &mut comps);
     let id = d.free_id(base);
     let mut v = json!({"id": id, "components": comps});
     if base == "sun" { v["rotation"] = json!([-50, 35, 0]); v["position"] = json!([0, 6, 0]); } else if base == "tilemap" { v["position"] = json!([-6, 3, 0]); } else if base == "terrain" { v["position"] = json!([0, -1, 0]); } else if parent.is_none() { v["position"] = json!([0, 0.5, 0]); }
@@ -656,5 +667,34 @@ mod tests {
         r.click_text("Atualizar nos scripts");
         assert_eq!(std::fs::read_to_string(&script).unwrap(), "fn on_start() { emit(\"piso\", 1); }");
         let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(test)]
+mod starter_tests {
+    use super::*;
+
+    /// Novo projeto recebe os nomes em ingles; projeto de antes de 18/12/2026 reaproveita o arquivo com o nome antigo.
+    #[test]
+    fn modelos_prontos_reaproveitam_o_nome_antigo() {
+        let dir = std::env::temp_dir().join(format!("forja-starter-{}", std::process::id()));
+        let (novo, velho) = (dir.join("novo"), dir.join("velho"));
+        let _ = std::fs::remove_dir_all(&dir);
+        for d in [&novo, &velho] { std::fs::create_dir_all(d.join("images")).unwrap(); }
+        std::fs::write(velho.join("images/blocos.png"), b"antigo").unwrap();
+        let comps = |id: &str| presets().into_iter().find(|(_, i, _)| *i == id).unwrap().2;
+        let mut a = comps("tilemap");
+        starter(&novo, &mut a);
+        assert_eq!(a["tilemap"]["image"], "images/tilemap.png");
+        assert!(novo.join("images/tilemap.png").is_file());
+        let mut b = comps("tilemap");
+        starter(&velho, &mut b);
+        assert_eq!(b["tilemap"]["image"], "images/blocos.png", "usa o arquivo que o projeto ja tem");
+        assert!(!velho.join("images/tilemap.png").exists(), "nao copia de novo");
+        let mut c = comps("sprite2d");
+        starter(&velho, &mut c);
+        assert_eq!(c["sprite"]["image"], "images/character.png");
+        assert!(velho.join("images/character.png").is_file());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
