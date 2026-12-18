@@ -36,8 +36,8 @@ save("corridor", [
     {"id": "camera", "position": [0, 40, 8], "rotation": [-80, 0, 0], "components": {"camera": {"fov": 55.0}}},
     sun,
     box("floor", [0, -0.5, 0], [60, 1, 60], "#6aa85c"),
-    box("north", [0, 0.75, -3.5], [20, 1.5, 1]),
-    box("south", [0, 0.75, 3.5], [20, 1.5, 1]),
+    box("north", [0, 0.75, -16.5], [20, 1.5, 27]),
+    box("south", [0, 0.75, 16.5], [20, 1.5, 27]),
     {"id": "judge", "components": {"script": {"path": "scripts/judge.rhai"}}},
 ] + agents)
 

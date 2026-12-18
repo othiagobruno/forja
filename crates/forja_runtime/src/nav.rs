@@ -365,20 +365,24 @@ pub struct Agent {
     trail: Vec<Vec3>,
     /// Velocity it walked with in the last step (others read it to step aside).
     vel: Vec3,
+    /// Where it was going last (kept after it arrives): who stops next to it knows if they wanted the same place.
+    aim: Option<Vec3>,
+    /// Seconds since it last stepped aside: off its path, so each step checks that it does not walk into a wall.
+    pushed: f32,
 }
 impl Agent {
     /// Distancia em que para, diferente da do componente.
     pub fn stop_at(&mut self, m: Option<f32>) { self.stop = m; }
     pub fn pace(&self, v: Option<f32>) -> f32 { v.unwrap_or(self.def.speed) }
     pub fn new(n: &NavAgent, flat: bool) -> Self {
-        Self { def: n.clone(), spec: Spec::new(n, flat), goal: n.follow.clone().map(Goal::Object), speed: n.speed, path: vec![], at: 0, search: None, planned: None, version: 0, wait: 0.0, stop: None, arrived: false, failed: false, mark: (0.0, Vec3::ZERO), tries: 0, trail: vec![], vel: Vec3::ZERO }
+        Self { def: n.clone(), spec: Spec::new(n, flat), goal: n.follow.clone().map(Goal::Object), speed: n.speed, path: vec![], at: 0, search: None, planned: None, version: 0, wait: 0.0, stop: None, arrived: false, failed: false, mark: (0.0, Vec3::ZERO), tries: 0, trail: vec![], vel: Vec3::ZERO, aim: None, pushed: 9.0 }
     }
     pub fn go(&mut self, goal: Option<Goal>, speed: Option<f32>) {
         self.speed = speed.unwrap_or(self.def.speed);
         // Repetir o pedido nao recomeca a busca: pode ficar em on_update.
         let same = match (&self.goal, &goal) { (Some(Goal::Point(a)), Some(Goal::Point(b))) => a.distance(*b) < 0.05, (a, b) => a == b };
         if same { return; }
-        *self = Self { def: self.def.clone(), spec: self.spec, goal, speed: self.speed, ..Self::new(&self.def, self.spec.flat) };
+        *self = Self { def: self.def.clone(), spec: self.spec, goal, speed: self.speed, aim: self.aim, ..Self::new(&self.def, self.spec.flat) };
     }
     /// Valores novos do editor, sem esquecer para onde ia.
     pub fn refit(&mut self, n: &NavAgent) {
@@ -457,7 +461,7 @@ type Mover<'a> = (Entity, &'a GlobalTransform, Option<&'a RigidBody>, Option<&'a
 const HORIZON: f32 = 1.5;
 const NEAR_CELL: f32 = 4.0;
 /// Someone an agent may have to step aside from, as it was at the start of the step.
-struct Other { e: Entity, pos: Vec3, vel: Vec3, radius: f32, height: f32, avoids: bool, priority: f32, agent: bool, settled: bool }
+struct Other { e: Entity, pos: Vec3, vel: Vec3, radius: f32, height: f32, avoids: bool, priority: f32, agent: bool, settled: bool, aim: Option<Vec3> }
 #[allow(clippy::too_many_arguments)]
 pub fn run(mut q: Query<Body, Without<crate::sync::Remote>>, others: Query<&GlobalTransform>, movers: Query<Mover, (Without<Agent>, Without<Sensor>)>, ix: Res<Index>, (mut g, mut fields): (ResMut<Ground>, ResMut<Fields>), sc: Res<script::Scripts>, time: Res<Time<Fixed>>, (mut tick, mut prev): (Local<usize>, Local<HashMap<Entity, Vec3>>)) {
     let mut order: Vec<(&String, Entity)> = q.iter().filter(|b| b.2.goal.is_some()).map(|b| (&b.1.def.id, b.0)).collect();
@@ -482,7 +486,7 @@ pub fn run(mut q: Query<Body, Without<crate::sync::Remote>>, others: Query<&Glob
         for (e, _, a, t, body, v, _, _) in &q {
             let vel = match (body, v) { (Some(RigidBody::Dynamic), Some(v)) => v.0, _ => a.vel };
             let going = a.going() && a.def.avoid;
-            crowd.push(Other { e, pos: t.translation, vel, radius: a.spec.radius, height: a.spec.height, avoids: going, priority: a.def.priority.clamp(0.0, 100.0), agent: true, settled: !a.going() });
+            crowd.push(Other { e, pos: t.translation, vel, radius: a.spec.radius, height: a.spec.height, avoids: going, priority: a.def.priority.clamp(0.0, 100.0), agent: true, settled: !a.going(), aim: a.aim });
         }
         let mut seen = HashMap::default();
         for (e, t, b, v, bx, obstacle) in &movers {
@@ -495,7 +499,7 @@ pub fn run(mut q: Query<Body, Without<crate::sync::Remote>>, others: Query<&Glob
             let vel = v.map(|v| v.0).filter(|v| v.length_squared() > 1e-4).unwrap_or(moved);
             let r = if flat { half.x.max(half.y) } else { half.x.max(half.z) };
             if r > 8.0 { continue; }
-            crowd.push(Other { e, pos: (bx.min + bx.max) * 0.5, vel, radius: r, height: if flat { 1.0 } else { half.y * 2.0 }, avoids: false, priority: 0.0, agent: false, settled: false });
+            crowd.push(Other { e, pos: (bx.min + bx.max) * 0.5, vel, radius: r, height: if flat { 1.0 } else { half.y * 2.0 }, avoids: false, priority: 0.0, agent: false, settled: false, aim: None });
         }
         *prev = seen;
         for (i, o) in crowd.iter().enumerate() { cells.entry((plane(o.pos) / NEAR_CELL).floor().as_ivec2()).or_default().push(i as u32); }
@@ -522,6 +526,7 @@ pub fn run(mut q: Query<Body, Without<crate::sync::Remote>>, others: Query<&Glob
         let target = if s.flat { target.with_z(pos.z) } else { target };
         let away = s.flatten(target - pos).length();
         let was = std::mem::replace(&mut a.vel, Vec3::ZERO);
+        a.aim = Some(target);
         // Who is near, nearest first. The chased object is not someone to step aside from.
         let near: Vec<&Other> = if a.def.avoid && !crowd.is_empty() {
             let skip = match &a.goal { Some(Goal::Object(id)) => ix.0.get(id).copied(), _ => None };
@@ -541,13 +546,13 @@ pub fn run(mut q: Query<Body, Without<crate::sync::Remote>>, others: Query<&Glob
             v.truncate(avoid::MAX_NEAR);
             v.into_iter().map(|x| x.1).collect()
         } else { vec![] };
-        // A crowd around the same goal: whoever touches an agent already stopped closer to it stops too. Only near the
-        // goal (a few bodies away): someone stopped in the middle of the way is walked around, not a reason to stop.
-        let stop_at = a.stop.unwrap_or(a.def.stop_distance);
+        // A crowd around the same goal: whoever touches an agent already stopped there (it stands on the goal, or it
+        // wanted the same place and stopped closer) stops too. Someone stopped on the way to another place is walked
+        // around, not a reason to stop.
         let held = |to: Vec3| {
-            let mine = plane(pos).distance(plane(to));
-            near.iter().any(|o| o.agent && o.settled && plane(o.pos).distance(plane(pos)) < s.radius + o.radius + 0.25
-                && plane(o.pos).distance(plane(to)) < mine && mine < stop_at + (s.radius + o.radius) * 4.0)
+            let (mine, goal) = (plane(pos).distance(plane(to)), plane(to));
+            near.iter().any(|o| o.agent && o.settled && plane(o.pos).distance(plane(pos)) < s.radius + o.radius + 0.25 && plane(o.pos).distance(goal) < mine
+                && (plane(o.pos).distance(goal) < s.radius + o.radius + 0.1 || o.aim.is_some_and(|g| plane(g).distance(goal) < 0.75)))
         };
         if a.arrived {
             if away <= a.stop.unwrap_or(a.def.stop_distance) * 1.25 + 0.2 || held(target) { still(&mut vel, kind, s.flat); continue; }
@@ -644,6 +649,18 @@ pub fn run(mut q: Query<Body, Without<crate::sync::Remote>>, others: Query<&Glob
             let fits = matches!(body, Some(RigidBody::Dynamic)) || side.distance(go) < 1e-3
                 || ground.stand(&s, p.x, p.y, p.z).is_some();
             if fits { go = side; }
+            a.pushed = 0.0;
+        }
+        // Pushed off its path, the straight line to the next point can cut a corner: a body with physics is held by
+        // the wall, the others slide along it and look for a new path from where they are.
+        a.pushed += dt;
+        if a.pushed < 2.0 && !matches!(body, Some(RigidBody::Dynamic)) && go != Vec3::ZERO {
+            let ok = |g: Vec3| { let p = pos + g * dt - Vec3::Y * foot; ground.stand(&s, p.x, p.y, p.z).is_some() };
+            if !ok(go) {
+                let turn = |k: f32| if s.flat { Quat::from_rotation_z(k) * go } else { Quat::from_rotation_y(k) * go };
+                go = [0.5f32, -0.5, 1.0, -1.0, 1.5, -1.5].into_iter().map(turn).find(|g| ok(*g)).unwrap_or(Vec3::ZERO);
+                a.planned = None;
+            }
         }
         let dir = go.normalize_or(dir);
         let here = pos + go * dt;

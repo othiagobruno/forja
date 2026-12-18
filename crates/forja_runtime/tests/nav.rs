@@ -153,7 +153,8 @@ fn corridor_goal(x: f64, z: f64) -> (f64, f64) {
 #[test]
 fn fifty_cross_a_corridor() {
     let mut v = vec![floor(60.0), json!({"id": "camera", "position": [0, 40, 8], "rotation": [-80, 0, 0]}),
-        block("north", [0.0, 0.75, -3.5], [20.0, 1.5, 1.0]), block("south", [0.0, 0.75, 3.5], [20.0, 1.5, 1.0])];
+        // Two big blocks between the squares: the corridor is the only way.
+        block("north", [0.0, 0.75, -16.5], [20.0, 1.5, 27.0]), block("south", [0.0, 0.75, 16.5], [20.0, 1.5, 27.0])];
     let mut ids = vec![];
     for side in [-1.0f32, 1.0] { for row in 0..5 { for lane in 0..5 {
         let id = format!("{}{}", if side < 0.0 { "a" } else { "b" }, row * 5 + lane);
@@ -190,7 +191,8 @@ fn on_arrive() { set_var("arrived", get_var("arrived", 0) + 1); }"#;
             assert!(d > 0.1, "{id} stuck from frame {}: {d} m in 2 s", w[0].0);
         }
         // Beside a wall its center stays one radius away from it (3 cm of slack for the 10-frame samples).
-        let bad: Vec<_> = t.iter().filter(|p| p.1.abs() < 10.0 + 0.35 && p.2.abs() > 3.0 - 0.35 + 0.03).collect();
+        let gap = |x: f64, z: f64| { let (dx, dz) = ((x.abs() - 10.0).max(0.0), (3.0 - z.abs()).max(0.0)); if x.abs() <= 10.0 && z.abs() >= 3.0 { -1.0 } else { (dx * dx + dz * dz).sqrt() } };
+        let bad: Vec<_> = t.iter().filter(|p| gap(p.1, p.2) < 0.35 - 0.03).collect();
         assert!(bad.is_empty(), "{id} went into a wall: {bad:?}");
     }
     let nav = r["timing"]["nav_ms"]["avg"].as_f64().unwrap();
