@@ -1251,6 +1251,7 @@ The tag `never_fade` (typed in Tags, like any tag) keeps an object solid in fron
 | `campo.see_through_alpha` | Transparência | Cinema camera and Virtual camera: how much whoever stands between the camera and the target fades, from 0 (gone) to 1 (solid); default 0.25. Same word as `campo.opacity` (0 = invisible, 1 = normal) |
 | `campo.camera_blend` | Troca câmeras | Scene settings: seconds of the smooth switch for Virtual cameras with no Blend time of their own; default 1 |
 | `campo.camera_curve` | Curva câmeras | Scene settings: the pace of that switch |
+| `campo.camera` | Câmera | Timeline, Cameras mark: the Virtual camera that takes the game camera; empty goes back to the priorities |
 | `comp.camera_rail` | Trilho câmera | opening ride |
 | `campo.points` | Pontos | where the camera passes |
 | `comp.path_graph` | Rede caminhos | linked points where people, vehicles, animals and enemies walk |
