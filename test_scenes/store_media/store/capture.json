@@ -6,22 +6,22 @@
  },
  "shots": [
   {
-   "frame": 90,
+   "frame": 165,
    "caption": "loja.correr"
   },
   {
-   "frame": 240,
+   "frame": 255,
    "caption": "loja.pular"
   },
   {
-   "frame": 420,
+   "frame": 435,
    "caption": "loja.chegar"
   },
   {
-   "frame": 600
+   "frame": 615
   },
   {
-   "frame": 780
+   "frame": 795
   }
  ],
  "frame": {

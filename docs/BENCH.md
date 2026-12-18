@@ -764,3 +764,21 @@ U9 in the editor window (`scripts/proof-editor.sh camera`, release, `d27768a`): 
 stop with 0 errors and 0 warnings in the log, Play in 5.5 and 7.2 ms, 135 to 137 frames/s; in the Game tab of `main` the
 wall between the camera and the character is faded. The separate game photo of the suite came out black (variation 0.0)
 for both scenes and also for `test_scenes/basic`, so it is the suite's photo, not U9: the `run` photos stand in for it.
+
+## Store screenshots and preview made by playing (S4, 18/12/2026, Thaís)
+`forja capture` on a copy of `test_scenes/store_media` (`9b580fc`, debug, through `scripts/queue.sh`, load ~20):
+PT-BR and EN-US, 30 screenshots (5 per size: phone 1080 x 1920, iphone_6_3 1206 x 2622, iphone_6_9 1320 x 2868), 2 feature
+graphics 1024 x 500 and 2 preview videos of 20 s at 886 x 1920.
+
+| Measurement | Value |
+|---|---|
+| Time, whole set | 52 s |
+| Peak memory (`/usr/bin/time -l`, the run included) | 975 MB RSS, 102 MB footprint |
+| Files | 86 MB: screenshots 34 MB, videos 52 MB (10.9 Mbit/s each) |
+| PNG | all 34 at the right size, no alpha (`sips`) |
+| Video (`ffprobe`) | H.264 High 4.0, yuv420p, 30 fps, 20.0 s, AAC stereo 48 kHz (silent: the scene has no sound) |
+
+- Outside `store/` only the `.forja/` cache changes. Captions come from the language catalog (PT and EN differ).
+- `crates/forja_cli/tests/capture.rs` (in `check.sh`, 8 s): short bot plan, 2 sizes, 2 languages and the feature graphic;
+  checks size, no alpha, caption per language and that nothing is written outside `store/`. The video is only checked by
+  hand (it needs ffmpeg on the Mac).
