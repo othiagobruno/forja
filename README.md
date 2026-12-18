@@ -157,6 +157,15 @@ make dev P=test_scenes/basic        # opens a project directly (here, the basic 
 make dev-arquivos              # reopens on every saved file
 cargo run -p forja_editor -- test_scenes/basic
 make app                       # builds dist/Forja.app
+INSTALL=1 make app             # builds it and installs it in /Applications
+```
+
+**Releases:** every tag `v*` pushed to GitHub runs the "Forja - release" workflow
+(`.github/workflows/release.yml`). It builds Forja.app for Mac (Apple chip) and publishes a release with the zip and
+its SHA-256:
+
+```sh
+git tag v0.2.0 && git push origin v0.2.0
 ```
 
 ### Connect your AI

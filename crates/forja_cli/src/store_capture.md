@@ -14,6 +14,8 @@ Forja draws no frame, caption or art on them: **you make the final store images*
 caption, device art, as you like), at the same size, PNG or JPEG with no alpha, and save them in
 `store/screenshots/<apple|google>/<device>/<language|all>/01.png ...`. That folder is what the `store` tool uploads.
 To send a raw screen as it is, copy it there. Capturing again only rewrites `store/captures/`, never your images.
+Rules for each final image (game in use, captions that describe, no price or call to action, no other game or brand,
+project art only): `docs/STORE_RULES.md` §2, "Raw prints and the final store images".
 
 ## Steps
 1. Make the bot play the best moments: `run` with `bot` (and `shots` for camera cuts, timeline cameras, slow motion).
