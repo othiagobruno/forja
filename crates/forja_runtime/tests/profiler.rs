@@ -23,4 +23,9 @@ fn slow_script_comes_first_and_spikes_are_marked() {
     assert!(file["frames"].as_array().unwrap().len() >= 250, "the whole run is in profile.json");
     assert_eq!(file["parts"].as_array().unwrap().len(), 7);
     assert!(p["memory"]["total_mb"].as_f64().unwrap() > 1.0);
+    // No screen in the scene: screens cost nothing (what ran beside them belongs to "other"), and a scene without
+    // sound shows 0 MB, not -0 MB.
+    let screens = p["parts"].as_array().unwrap().iter().find(|x| x["part"] == "screens").unwrap();
+    assert_eq!(screens["ms"].as_f64(), Some(0.0), "{p:#}");
+    assert!(p["memory"]["sounds_mb"].as_f64().unwrap().is_sign_positive(), "{p:#}");
 }

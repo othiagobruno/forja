@@ -68,7 +68,12 @@ pub struct Doc {
     /// Tempo real: watcher, servidor local e assinatura do hub. Liga no primeiro poll() (so o app
     /// chama), para os testes que abrem o projeto de teste nao abrirem porta nem vigiarem a pasta.
     live: Option<Live>,
+    /// Modo molde (U1, DESIGN_UNITY_PARITY §1.6): moldes abertos, de fora para dentro. A tela mostra o ultimo;
+    /// cada um guarda o que havia antes dele (a cena ou o molde de fora) com o desfazer daquele nivel.
+    molds: Vec<(String, Outer)>,
 }
+/// O nivel que ficou esperando enquanto um molde esta aberto.
+struct Outer { scene: Scene, disk: String, undo: Vec<Step>, redo: Vec<Step>, selected: Option<String> }
 
 /// Acorda o editor parado quando um trabalho em segundo plano termina. O app liga em `wake_on_hub`.
 pub static WAKE: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
@@ -290,6 +295,31 @@ impl Ed {
         self.acts.push(Act::Show);
         n
     }
+    /// Abre o molde para editar (§1.6): a aba Cena mostra so ele e cada mudanca grava o arquivo. Jogando, para antes.
+    pub fn open_mold(&mut self, name: &str) {
+        if self.doc.is_none() { return; }
+        if self.mode != Mode::Edit { self.acts.push(Act::Stop); }
+        self.commit(true);
+        self.catch_up();
+        let sel = self.selected.take();
+        let d = self.doc.as_mut().unwrap();
+        match d.enter_mold(name, sel.clone()) {
+            Ok(()) => { self.tab = Tab::Scene; self.acts.push(Act::Show); }
+            Err(e) => { self.selected = sel; self.say(Level::Error, crate::engine::cli(&e).into_owned()); }
+        }
+    }
+    /// Volta da edicao do molde (um nivel, ou todos com `all`): a selecao de antes volta junto.
+    pub fn close_mold(&mut self, all: bool) {
+        self.commit(true);
+        loop {
+            let Some(d) = &mut self.doc else { return };
+            let Some(sel) = d.leave_mold() else { break };
+            self.selected = sel;
+            if !all { break; }
+        }
+        if self.object().is_none() { self.selected = None; }
+        self.acts.push(Act::Show);
+    }
     /// Mudanca que o forja_core faz gravando arquivos de molde (criar, aplicar): a cena e os arquivos viram um passo so
     /// de desfazer. `f` recebe a pasta do projeto e uma copia da cena; num erro, nada muda na tela.
     pub fn edit_prefabs(&mut self, f: impl FnOnce(&Path, &mut Scene) -> Result<Vec<PathBuf>, String>) -> Result<Vec<PathBuf>, String> {
@@ -373,7 +403,7 @@ impl Ed {
         let mut show = d.base.is_none() && d.absorb(&mut notes);
         // Um molde mudou por fora (IA, outro editor): as copias da cena seguem o arquivo. Sem edicao em andamento a
         // tela e o disco sao a mesma cena, entao basta ler de novo.
-        if molds && d.base.is_none() && let Ok(s) = ops::parse_scene(&d.root, &d.disk) && s != d.scene { d.scene = s; d.recheck(); show = true; }
+        if molds && d.base.is_none() && d.molds.is_empty() && let Ok(s) = ops::parse_scene(&d.root, &d.disk) && s != d.scene { d.scene = s; d.recheck(); show = true; }
         // Script aberto que mudou no disco: recarrega se nao ha mudanca local; se ha, pergunta (codigo.conflito).
         for c in self.code.iter_mut().filter(|c| reload.contains(&c.path)) {
             let Ok(t) = std::fs::read_to_string(d.root.join(&c.path)) else { continue };
@@ -409,6 +439,8 @@ impl Doc {
     /// Le a cena do disco se alguem de fora mudou. Com uma edicao em andamento, junta as duas e a de fora vira
     /// um passo de desfazer anterior. Devolve se a tela precisa remontar.
     fn absorb(&mut self, notes: &mut Vec<(Level, String)>) -> bool {
+        // Com um molde aberto a tela e o molde: a cena do disco e conferida ao voltar.
+        if !self.molds.is_empty() { return false; }
         let Ok(text) = std::fs::read_to_string(ops::scene_path(&self.root, &self.name).unwrap()) else { return false };
         if text == self.disk { return false; }
         // Sem ler a cena, o texto continua "nao visto": o save() se recusa a gravar por cima dele.
@@ -451,7 +483,7 @@ impl Doc {
         let disk = std::fs::read_to_string(ops::scene_path(&root, &name)?).map_err(|e| e.to_string())?;
         let files = list_files(&root);
         let stamps = files.iter().filter_map(|f| Some((f.clone(), std::fs::metadata(root.join(f)).ok()?.modified().ok()?))).collect();
-        let mut d = Doc { issues: vec![], data_issues: vec![], checking: None, check_again: false, scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), live: None, root };
+        let mut d = Doc { issues: vec![], data_issues: vec![], checking: None, check_again: false, scenes: ops::list_scenes(&root), files, project, name, scene, disk, undo: vec![], redo: vec![], base: None, stamps, polled: Instant::now(), flash: default(), live: None, molds: vec![], root };
         d.recheck();
         Ok(d)
     }
@@ -479,6 +511,14 @@ impl Doc {
         if std::mem::take(&mut self.check_again) { self.recheck(); }
     }
     fn save(&mut self) -> Result<(), String> {
+        // Modo molde: cada mudanca grava o arquivo do molde (as copias da cena seguem ao voltar).
+        if let Some((name, _)) = self.molds.last() {
+            let f = forja_core::prefab::save(&self.root, name, &self.scene.objects, &mut [])?;
+            let rel = f.strip_prefix(&self.root).unwrap_or(&f).to_string_lossy().into_owned();
+            if let Ok(t) = std::fs::metadata(&f).and_then(|m| m.modified()) { self.stamps.insert(rel, t); }
+            self.recheck();
+            return Ok(());
+        }
         // Guarda o que gravou, sem reler: uma mudanca da IA logo depois continua visivel para o absorb().
         let text = text_of(&self.root, &self.scene)?;
         let path = ops::scene_path(&self.root, &self.name)?;
@@ -492,6 +532,26 @@ impl Doc {
         self.disk = text;
         self.recheck();
         Ok(())
+    }
+    /// Molde aberto na tela agora (o de dentro, num aninhado), e todos de fora para dentro.
+    pub fn mold(&self) -> Option<&str> { self.molds.last().map(|m| m.0.as_str()) }
+    pub fn mold_path(&self) -> Vec<&str> { self.molds.iter().map(|m| m.0.as_str()).collect() }
+    /// Abre o molde na tela. Quem chama ja gravou a mudanca em andamento.
+    fn enter_mold(&mut self, name: &str, selected: Option<String>) -> Result<(), String> {
+        let s = forja_core::prefab::open(&self.root, name)?;
+        let outer = Outer { scene: std::mem::replace(&mut self.scene, s), disk: self.disk.clone(), undo: std::mem::take(&mut self.undo), redo: std::mem::take(&mut self.redo), selected };
+        self.molds.push((name.to_string(), outer));
+        self.recheck();
+        Ok(())
+    }
+    /// Volta um nivel. O nivel de fora e lido de novo: as copias dele seguem o molde que acabou de mudar.
+    fn leave_mold(&mut self) -> Option<Option<String>> {
+        let (_, o) = self.molds.pop()?;
+        (self.disk, self.undo, self.redo) = (o.disk, o.undo, o.redo);
+        let fresh = match self.molds.last() { Some((n, _)) => forja_core::prefab::open(&self.root, n), None => ops::parse_scene(&self.root, &self.disk) };
+        self.scene = fresh.unwrap_or(o.scene);
+        self.recheck();
+        Some(o.selected)
     }
     /// Copia da cena da tela, para nao perder a mudanca da pessoa num conflito com o disco.
     fn keep_copy(&self) -> Result<String, String> {
