@@ -174,6 +174,39 @@ mod tests {
         assert_eq!(cli("Some CLI line /tmp/x"), "Some CLI line /tmp/x");
     }
 
+    /// Every description in the schema, by its place in the schema ("/$defs/Mesh/properties/size/description" without
+    /// the last part), as `forja guide components` and `forja guide settings` give it.
+    fn descricoes() -> Vec<(String, String)> {
+        fn andar(v: &serde_json::Value, onde: String, out: &mut Vec<(String, String)>) {
+            match v {
+                serde_json::Value::Object(m) => {
+                    if let Some(d) = m.get("description").and_then(|d| d.as_str()) { out.push((onde.clone(), d.to_string())); }
+                    for (k, x) in m { andar(x, format!("{onde}/{k}"), out); }
+                }
+                serde_json::Value::Array(a) => for (i, x) in a.iter().enumerate() { andar(x, format!("{onde}/{i}"), out); },
+                _ => {}
+            }
+        }
+        let mut out = vec![];
+        for (nome, s) in [("components", schemars::schema_for!(forja_core::Components)), ("settings", schemars::schema_for!(forja_core::SceneSettings))] {
+            andar(&serde_json::to_value(s).unwrap(), nome.to_string(), &mut out);
+        }
+        out
+    }
+
+    /// Almost every inspector tip has Portuguese. A new description without Portuguese shows in English; many at once
+    /// means the table lost its link to the schema. FORJA_DICAS=<file> writes the descriptions to build the table.
+    #[test]
+    fn dicas_do_inspetor_em_portugues() {
+        let todas = descricoes();
+        if let Some(f) = std::env::var_os("FORJA_DICAS") {
+            std::fs::write(f, serde_json::to_string_pretty(&todas.iter().cloned().collect::<std::collections::BTreeMap<_, _>>()).unwrap()).unwrap();
+        }
+        trocar_idioma(0);
+        let sem: Vec<_> = todas.iter().filter(|(_, d)| dica(d) == d).map(|(o, d)| format!("{o}: {d}")).collect();
+        assert!(todas.len() > 300 && sem.len() * 10 < todas.len(), "{} de {} dicas sem portugues: {sem:#?}", sem.len(), todas.len());
+    }
+
     /// Real engine sentences, from the engine functions themselves: if the English changes, the test shows it.
     #[test]
     fn frases_do_motor_em_portugues() {
