@@ -1507,7 +1507,7 @@ Fields reused: size (Tamanho), intensity (Intensidade), resolution (Resolução)
 
 | Key | Text | Notes |
 |---|---|---|
-| `comp.reflection_probe` | Sonda de reflexo | U5: metal and glass inside the box reflect this place; outside every box, the sky |
+| `comp.reflection_probe` | Reflexo do lugar | U5: metal and glass inside the box reflect this place; outside every box, the sky |
 | `comp.decal` | Decalque | U5: project image projected down onto what is inside the box (stain, mark, footprint) |
 | `campo.update_every` | Captura a cada | Reflection probe: captures again every N frames while playing; 0 = never |
 | `campo.fog_density` | Densidade | Scene settings: fog thickness per meter (0.02 = light haze, 0.1 = thick) |

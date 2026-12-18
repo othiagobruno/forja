@@ -2398,7 +2398,7 @@ pub mod comp {
     /// `comp.animator`
     pub const ANIMATOR: Txt = Txt(["Animador", "Animator"]);
     /// `comp.reflection_probe`
-    pub const REFLECTION_PROBE: Txt = Txt(["Sonda de reflexo", "Reflection probe"]);
+    pub const REFLECTION_PROBE: Txt = Txt(["Reflexo do lugar", "Reflection probe"]);
     /// `comp.decal`
     pub const DECAL: Txt = Txt(["Decalque", "Decal"]);
     /// `comp.materials`
