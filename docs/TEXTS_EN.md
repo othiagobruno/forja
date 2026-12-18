@@ -290,6 +290,9 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.border_color` | Border color |  |
 | `campo.resolution` | Resolution |  |
 | `comp.virtual_camera` | Virtual camera |  |
+| `comp.reflection_probe` | Reflection probe |  |
+| `comp.decal` | Decal |  |
+| `campo.update_every` | Update every |  |
 | `campo.see_through` | See through |  |
 | `campo.blend_camera` | Blend time |  |
 | `campo.cameras` | Cameras | Timeline |
@@ -305,6 +308,19 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.animator.layers` | Layers | |
 | `campo.animator.from` | From | |
 | `campo.animator.to` | To | |
+| `item.item` | Item |  |
+| `item.wheels` | Wheel |  |
+| `item.animations` | Animation |  |
+| `item.chains` | Chain |  |
+| `item.layers` | Texture |  |
+| `item.levels` | Version |  |
+| `item.animator.parameters` | Parameter |  |
+| `item.animator.layers` | Layer |  |
+| `item.animator.states` | State |  |
+| `item.animator.transitions` | Transition |  |
+| `item.animator.conditions` | Condition |  |
+| `item.animator.clips` | Animation |  |
+| `item.animator.events` | Event |  |
 | `campo.mask` | Bones | |
 | `campo.start` | Starting state | |
 | `campo.states` | States | |

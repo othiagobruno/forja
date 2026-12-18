@@ -20,11 +20,20 @@ pub fn title(c: &str) -> &str {
 static NAMES: LazyLock<std::collections::HashMap<&str, crate::ds::texts::Txt>> = LazyLock::new(|| crate::ds::texts::TODOS.iter().copied().collect());
 pub(crate) fn label(f: &str) -> &str { NAMES.get(format!("campo.{f}").as_str()).map_or(f, |t| t.get()) }
 fn option(o: &str) -> &str { NAMES.get(format!("opcao.{o}").as_str()).map_or(o, |t| t.get()) }
+/// Dentro do animator (o componente e as listas dele: dono `animator` ou `animator.<lista>`).
+fn anim(owner: &str) -> bool { owner == "animator" || owner.starts_with("animator.") }
+/// No animator, campos e opcoes com sentido proprio (`campo.animator.layers` sao Camadas, nao Texturas)
+/// vem antes dos gerais.
+fn anim_label<'a>(f: &'a str, kind: &str) -> &'a str { NAMES.get(format!("campo.animator.{f}").as_str()).map_or_else(|| named(f, kind), |t| t.get()) }
+fn anim_option(o: &str) -> &str { NAMES.get(format!("opcao.animator.{o}").as_str()).map_or_else(|| option(o), |t| t.get()) }
+/// Dono dos campos de um item de lista: no animator leva o prefixo, para "layers", "to" e "from" nao
+/// cairem no sentido do terreno, da junta ou da animacao.
+fn child_owner(owner: &str, list: &str) -> String { if anim(owner) { format!("animator.{list}") } else { list.to_string() } }
 /// `anchor` e um canto da tela nos componentes de interface e um ponto do objeto na junta.
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
     match c {
-        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "terrain" => ph::MOUNTAINS, "lod" => ph::STACK_SIMPLE, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" | "virtual_camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
+        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "terrain" => ph::MOUNTAINS, "lod" => ph::STACK_SIMPLE, "nav_agent" => ph::PERSON_SIMPLE_RUN, "light" => ph::LIGHTBULB, "camera" | "virtual_camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "animator" => ph::FLOW_ARROW, "decal" => ph::STAMP, "reflection_probe" => ph::SPHERE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
         "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "shader" => ph::PAINT_BRUSH, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }
@@ -39,7 +48,10 @@ pub fn initial(c: &str) -> Value {
         "bar" => json!({"anchor": "top_left", "offset": [16, 16]}), "vehicle" => json!({"wheels": []}), "joint" => json!({"kind": "hinge"}), "particles" => json!({"preset": "fire"}), "shader" => json!({"path": ""}), "model_part" => json!({"of": "", "part": ""}),
         // Itens de tela novos nascem no meio da tela, onde se ve e se arrasta na aba Jogo.
         "image" => json!({"path": "", "anchor": "center"}), "panel" => json!({"anchor": "center"}), "list" => json!({"item": "", "anchor": "center"}),
-        "text_field" => json!({"anchor": "center"}), "tabs" => json!({"labels": ["1", "2"], "anchor": "top"}), _ => json!({}),
+        "text_field" => json!({"anchor": "center"}), "tabs" => json!({"labels": ["1", "2"], "anchor": "top"}),
+        // Vazio, a validacao reclama que falta camada: nasce com uma camada e um estado parado.
+        "decal" => json!({"image": ""}),
+        "animator" => json!({"layers": [{"name": "base", "states": [{"name": "idle"}]}]}), _ => json!({}),
     }
 }
 pub fn all() -> Vec<String> { SCHEMA["properties"].as_object().unwrap().keys().cloned().collect() }
@@ -527,25 +539,39 @@ fn put(comps: &mut Map<String, Value>, name: &str, value: Option<Value>, kids: &
     }
     comps.insert(name.into(), v);
 }
-fn item_name(list: &str) -> &str { match list { "wheels" => "Roda", "animations" => "Animação", "chains" => "Corrente", "layers" => "Textura", "levels" => "Versão", _ => "Item" } }
+/// Nome de cada item de uma lista ("Roda 1"): `item.<lista>` no catalogo, `item.animator.<lista>` dentro do animator.
+fn item_name(owner: &str, list: &str) -> &'static str {
+    let k = if anim(owner) { format!("item.animator.{list}") } else { format!("item.{list}") };
+    NAMES.get(k.as_str()).or_else(|| NAMES.get("item.item")).map_or("Item", |t| t.get())
+}
+/// Item novo de uma lista do animator, ja valido (nome livre numerado, sem o "object" das rodas).
+fn anim_item(list: &str, n: usize) -> Value {
+    match list {
+        "parameters" => json!({"name": format!("param_{n}")}), "layers" => json!({"name": format!("layer_{n}"), "states": [{"name": "idle"}]}),
+        "states" => json!({"name": format!("state_{n}")}), "transitions" => json!({"from": "*", "to": ""}), "conditions" => json!({"param": ""}),
+        "clips" => json!({"clip": ""}), "events" => json!({"time": 0.0, "name": format!("event_{n}")}), _ => json!({}),
+    }
+}
 /// Lista de itens com campos proprios, como as rodas do carro.
-fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, name: &str, f: &Files) -> bool {
+#[allow(clippy::too_many_arguments)]
+fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, name: &str, owner: &str, t: &str, f: &Files) -> bool {
+    let inner = child_owner(owner, name);
     let mut a = v.get(name).and_then(Value::as_array).cloned().unwrap_or_default();
     let (mut ch, mut gone) = (false, None);
-    row(ui, |ui| ui.label(RichText::new(format!("{} ({})", label(name), a.len())).size(text::SMALL).color(color::TEXT_SECONDARY)));
+    row(ui, |ui| ui.label(RichText::new(format!("{t} ({})", a.len())).size(text::SMALL).color(color::TEXT_SECONDARY)));
     for (i, x) in a.iter_mut().enumerate() {
         ui.push_id((name, i), |ui| egui::Frame::new().inner_margin(egui::Margin { left: space::S12 as i8, ..Default::default() }).show(ui, |ui| {
             row(ui, |ui| {
-                ui.label(RichText::new(format!("{} {}", item_name(name), i + 1)).size(text::SMALL).color(color::TEXT_MUTED));
+                ui.label(RichText::new(format!("{} {}", item_name(owner, name), i + 1)).size(text::SMALL).color(color::TEXT_MUTED));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| if ui.add(icon_button(icons::CLOSE, "Remover da lista")).clicked() { gone = Some(i); });
             });
-            if let Some(m) = x.as_object_mut() { ch |= fields(ui, root, item, m, name, f); }
+            if let Some(m) = x.as_object_mut() { ch |= fields(ui, root, item, m, &inner, f); }
         }));
     }
     if let Some(i) = gone { a.remove(i); ch = true; }
     if ui.button((icon(ph::PLUS), "Adicionar")).clicked() {
         let free = f.kids.iter().find(|k| !a.iter().any(|x| x["object"] == json!(k))).cloned().unwrap_or_default();
-        a.push(match name { "animations" => json!({"name": format!("animacao_{}", a.len() + 1), "from": 0, "to": 0}), "chains" => json!({"bone": "RightHand"}), "layers" => json!({"texture": ""}),
+        a.push(match name { _ if anim(owner) => anim_item(name, a.len() + 1), "animations" => json!({"name": format!("animacao_{}", a.len() + 1), "from": 0, "to": 0}), "chains" => json!({"bone": "RightHand"}), "layers" => json!({"texture": ""}),
             // Cada versao nova comeca ao dobro da anterior.
             "levels" => json!({"model": "", "distance": a.last().and_then(|l| l["distance"].as_f64()).map_or(30.0, |d| d * 2.0)}), _ => json!({"object": free}) });
         ch = true;
@@ -563,6 +589,13 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
         let (s, optional) = resolve(root, prop);
         let help = prop["description"].as_str().unwrap_or("");
         let default = prop["default"].clone();
+        // Lugar da caixa na janela do grafo: so a janela mexe nele.
+        if owner == "animator.states" && name == "position" { continue; }
+        // Objeto com campos proprios (o blend tree do estado): os campos dele, um nivel para dentro.
+        if kind(s) == "object" && s["properties"].is_object() {
+            changed |= group(ui, root, s, v, name, owner, optional, f);
+            continue;
+        }
         if kind(s) == "object" {
             // Mapa so de textos (conjuntos de animacao): nada de numero nem sim/nao.
             let texts = (s["additionalProperties"]["type"] == "string").then(|| if name == "animation_sets" { &["glb", "gltf"][..] } else { &[][..] });
@@ -570,7 +603,8 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
             continue;
         }
         if kind(s) == "array" && let (item, _) = resolve(root, &s["items"]) && kind(item) == "object" {
-            changed |= list(ui, root, item, v, name, f);
+            let t = if anim(owner) { anim_label(name, "array") } else { label(name) };
+            changed |= list(ui, root, item, v, name, owner, t, f);
             continue;
         }
         if kind(s) == "array" && let (item, _) = resolve(root, &s["items"]) && kind(item) == "string" {
@@ -579,7 +613,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
         }
         row(ui, |ui| {
             // Mesmo campo, sentido diferente: "collide" da junta (batem entre si) e da camera (nao atravessa).
-            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig" | "virtual_camera", "collide") => label("collide_camera"), ("virtual_camera", "blend") => label("blend_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), _ => named(name, kind(s)) };
+            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig" | "virtual_camera", "collide") => label("collide_camera"), ("virtual_camera", "blend") => label("blend_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), (o, _) if anim(o) => anim_label(name, kind(s)), _ => named(name, kind(s)) };
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
             self::name(ui, t).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{}", crate::engine::dica(help)) });
             let on = v.get(name).is_some_and(|x| !x.is_null());
@@ -730,6 +764,32 @@ fn clip_names(p: &std::path::Path) -> Vec<String> {
     if when.is_none() || e.0 != when { *e = (when, forja_core::glb::animations(p).unwrap_or_default()); }
     e.1.clone()
 }
+/// Objeto com campos proprios dentro de um componente (o blend tree de um estado do animator). Opcional:
+/// uma chave liga e desliga; ligado, nasce com os campos obrigatorios vazios e mostra os campos um nivel para dentro.
+#[allow(clippy::too_many_arguments)]
+fn group(ui: &mut Ui, root: &Value, s: &Value, v: &mut Map<String, Value>, name: &str, owner: &str, optional: bool, f: &Files) -> bool {
+    let t = if anim(owner) { anim_label(name, "object") } else { label(name) };
+    let mut ch = false;
+    let mut on = v.get(name).is_some_and(Value::is_object);
+    row(ui, |ui| {
+        self::name(ui, t);
+        if optional && ui.add(Switch::new(&mut on, t)).changed() {
+            ch = true;
+            if on {
+                let req: Map<String, Value> = s["required"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|k| {
+                    let (p, _) = resolve(root, &s["properties"][k]);
+                    (k.to_string(), match kind(p) { "array" => json!([]), "object" => json!({}), _ => blank(p) })
+                }).collect();
+                v.insert(name.into(), Value::Object(req));
+            } else { v.shift_remove(name); }
+        }
+    });
+    if let Some(m) = v.get_mut(name).and_then(Value::as_object_mut) {
+        let inner = child_owner(owner, name);
+        egui::Frame::new().inner_margin(egui::Margin { left: space::S12 as i8, ..Default::default() }).show(ui, |ui| ch |= fields(ui, root, s, m, &inner, f));
+    }
+    ch
+}
 fn blank(s: &Value) -> Value {
     match kind(s) { "number" => json!(10.0), "integer" => json!(0), "boolean" => json!(true), "array" => json!(vec![1.0; s["minItems"].as_u64().unwrap_or(3) as usize]),
         _ => s["enum"][0].as_str().map(|e| json!(e)).unwrap_or(json!("")) }
@@ -755,9 +815,14 @@ fn measure(name: &str, help: &str) -> (Option<&'static str>, bool) {
     let h = help.to_lowercase();
     // Portuguese and English: the descriptions moved to English on 2026-12-18 (`unidades_do_esquema` checks both).
     let has = |a: &[&str]| a.iter().any(|w| h.contains(w));
+    // Metros como palavra: "parameters" nao e medida (animator).
+    // "per meter" e densidade (neblina), nao distancia.
+    let meters = !has(&["per meter", "por metro"]) && h.split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w, "metro" | "metros" | "meter" | "meters"));
+    // "second axis" e o segundo eixo do blend tree, nao segundos.
+    let seconds = has(&["segundo", "second"]) && !has(&["por segundo", "per second", "second axis", "segundo eixo"]);
     let unit = if has(&["metros por segundo", "meters per second"]) { Some("m/s") }
-        else if has(&["segundo", "second"]) && !has(&["por segundo", "per second"]) { Some("s") }
-        else if has(&["graus", "degree"]) { Some("°") } else if has(&["metros", "meters"]) { Some("m") } else { None };
+        else if seconds { Some("s") }
+        else if has(&["graus", "degree"]) { Some("°") } else if meters { Some("m") } else { None };
     let unit_range = (has(&["0 a 1", "0 to 1"]) || (h.contains("0 =") && h.contains("1 ="))) && !h.contains("2 =") && !h.contains("10 =");
     (unit, unit.is_none() && (unit_range || matches!(name, "metallic" | "roughness" | "volume")))
 }
@@ -781,7 +846,7 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
     let w = ui.available_width();
     if let Some(opts) = s["enum"].as_array().cloned().or_else(|| s["oneOf"].as_array().map(|o| o.iter().map(|c| c["const"].clone()).collect())) {
         // "point" e Lampada na luz e Ponto na forma das particulas.
-        let named: Vec<(&str, &str)> = opts.iter().filter_map(Value::as_str).map(|o| (o, if owner == "particles" && o == "point" { option("point_forma") } else { option(o) })).collect();
+        let named: Vec<(&str, &str)> = opts.iter().filter_map(Value::as_str).map(|o| (o, if owner == "particles" && o == "point" { option("point_forma") } else if anim(owner) { anim_option(o) } else { option(o) })).collect();
         let mut cur = x.as_str().unwrap_or("").to_string();
         let ch = Select::new(egui::Id::new((owner, name)), &mut cur, &named).width(w).show(ui).changed();
         if ch { *x = json!(cur); }
@@ -808,7 +873,8 @@ fn field(ui: &mut Ui, s: &Value, x: &mut Value, name: &str, owner: &str, help: &
             let exts: &[&str] = match (owner, name) {
                 ("script", "path") => &["rhai"], ("shader", "path") => &["wgsl"], ("model", "path") => &["glb", "gltf"], ("audio", "path") => &["ogg", "wav"], (_, "image" | "texture") | ("terrain", "heightmap" | "splatmap") => &["png", "jpg", "jpeg"], ("levels", "model") => &["glb", "gltf"], _ => &[],
             };
-            let objects = matches!(name, "follow" | "object" | "to" | "of" | "look_at" | "focus" | "target");
+            // No animator, "to" e "from" sao estados, nao objetos da cena.
+            let objects = !anim(owner) && matches!(name, "follow" | "object" | "to" | "of" | "look_at" | "focus" | "target");
             if objects || !exts.is_empty() {
                 use crate::ds::texts::{comum, hier, insp};
                 let mut cur = x.as_str().unwrap_or("").to_string();
@@ -1255,6 +1321,21 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(&root);
     }
+    /// U2: dentro do animator, "layers", "to" e "from" tem nome proprio, e os itens das listas tambem.
+    #[test]
+    fn animator_tem_nomes_proprios() {
+        crate::ds::texts::trocar_idioma(0);
+        assert_eq!((anim_label("layers", "array"), label("layers")), ("Camadas", "Texturas"));
+        assert_eq!((anim_label("to", "string"), anim_label("speed", "number")), ("Para", label("speed")));
+        assert_eq!((item_name("animator", "layers"), item_name("terrain", "layers"), item_name("vehicle", "wheels"), item_name("x", "nada")), ("Camada", "Textura", "Roda", "Item"));
+        assert_eq!((child_owner("animator", "layers"), child_owner("animator.layers", "states"), child_owner("terrain", "layers")), ("animator.layers".into(), "animator.states".into(), "layers".to_string()));
+        assert!(serde_json::from_value::<forja_core::Components>(json!({"animator": initial("animator")})).is_ok());
+        for l in ["parameters", "layers", "states", "transitions", "conditions", "clips", "events"] {
+            let v = anim_item(l, 1);
+            assert!(v.as_object().is_some_and(|m| !m.contains_key("object")), "{l}: {v}");
+        }
+    }
+
     /// Para conferir o visual: FORJA_FOTOS=pasta cargo test -p forja_editor fotos
     #[test]
     fn fotos_do_inspetor_e_da_hierarquia() {
@@ -1272,12 +1353,16 @@ mod tests {
         for (f, d, to) in [("robot.glb", "models", "robo.glb"), ("character.png", "images", "character.png")] { std::fs::create_dir_all(tmp.join(d)).unwrap(); std::fs::copy(data.join(f), tmp.join(d).join(to)).unwrap(); }
         let mut s = ops::load_scene(&tmp, "main").unwrap();
         ops::upsert(&mut s, &[json!({"id": "robo", "components": {"model": {"path": "models/robo.glb", "animation": "andar"}}}),
-            json!({"id": "boneco", "components": {"sprite": {"image": "images/character.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}]}}})]).unwrap();
+            json!({"id": "boneco", "components": {"sprite": {"image": "images/character.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}]}}}),
+            // U2: camadas, estado com blend tree e transicao (De/Para sao estados, nao objetos).
+            json!({"id": "animado", "components": {"model": {"path": "models/robo.glb"}, "animator": {"parameters": [{"name": "speed"}, {"name": "jump", "kind": "trigger"}],
+                "layers": [{"name": "base", "start": "move", "states": [{"name": "move", "position": [120, 80], "blend": {"x": "speed", "clips": [{"clip": "idle", "x": 0}, {"clip": "walk", "x": 1.5}]}}, {"name": "jump", "clip": "jump", "looped": false}],
+                "transitions": [{"from": "*", "to": "jump", "conditions": [{"param": "jump"}], "fade": 0.1}]}]}}})]).unwrap();
         ops::save_scene(&tmp, "main", &s).unwrap();
         let mut other = Ed { recent: vec![], doc: Some(Doc::open(&tmp, None).unwrap()), ..Default::default() };
-        for id in ["robo", "boneco"] {
+        for id in ["robo", "boneco", "animado"] {
             other.selected = Some(id.into());
-            gravar(&foto(300.0, 700.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut other)); }), &dir.join(format!("inspetor-{id}.png")));
+            gravar(&foto(300.0, if id == "animado" { 1500.0 } else { 700.0 }, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut other)); }), &dir.join(format!("inspetor-{id}.png")));
         }
         let _ = std::fs::remove_dir_all(&tmp);
         ed.mode = Mode::Play;

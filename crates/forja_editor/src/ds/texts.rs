@@ -731,6 +731,8 @@ pub mod campo {
     pub const LOOK_AT: Txt = Txt(["Olhar para", "Olhar para"]);
     /// `campo.blend_time`
     pub const BLEND_TIME: Txt = Txt(["Troca suave", "Troca suave"]);
+    /// `campo.update_every`
+    pub const UPDATE_EVERY: Txt = Txt(["Atualizar cada", "Update every"]);
     /// `campo.see_through`
     pub const SEE_THROUGH: Txt = Txt(["Ver através", "See through"]);
     /// `campo.blend_camera`
@@ -2445,6 +2447,10 @@ pub mod comp {
     pub const CAMERA_RIG: Txt = Txt(["Câmera cinema", "Câmera cinema"]);
     /// `comp.virtual_camera`
     pub const VIRTUAL_CAMERA: Txt = Txt(["Câmera virtual", "Virtual camera"]);
+    /// `comp.reflection_probe`
+    pub const REFLECTION_PROBE: Txt = Txt(["Sonda de reflexo", "Reflection probe"]);
+    /// `comp.decal`
+    pub const DECAL: Txt = Txt(["Decalque", "Decal"]);
     /// `comp.camera_rail`
     pub const CAMERA_RAIL: Txt = Txt(["Trilho câmera", "Trilho câmera"]);
     /// `comp.path_graph`
@@ -3419,6 +3425,36 @@ pub mod insp {
     pub const MINIATURA: Txt = Txt(["Miniatura", "Thumbnail"]);
     /// `insp.shader_imagem.nenhuma`
     pub const SHADER_IMAGEM_NENHUMA: Txt = Txt(["Sem imagem", "No image"]);
+}
+
+pub mod item {
+    use super::Txt;
+    /// `item.item`
+    pub const ITEM: Txt = Txt(["Item", "Item"]);
+    /// `item.wheels`
+    pub const WHEELS: Txt = Txt(["Roda", "Wheel"]);
+    /// `item.animations`
+    pub const ANIMATIONS: Txt = Txt(["Animação", "Animation"]);
+    /// `item.chains`
+    pub const CHAINS: Txt = Txt(["Corrente", "Chain"]);
+    /// `item.layers`
+    pub const LAYERS: Txt = Txt(["Textura", "Texture"]);
+    /// `item.levels`
+    pub const LEVELS: Txt = Txt(["Versão", "Version"]);
+    /// `item.animator.parameters`
+    pub const ANIMATOR_PARAMETERS: Txt = Txt(["Parâmetro", "Parameter"]);
+    /// `item.animator.layers`
+    pub const ANIMATOR_LAYERS: Txt = Txt(["Camada", "Layer"]);
+    /// `item.animator.states`
+    pub const ANIMATOR_STATES: Txt = Txt(["Estado", "State"]);
+    /// `item.animator.transitions`
+    pub const ANIMATOR_TRANSITIONS: Txt = Txt(["Transição", "Transition"]);
+    /// `item.animator.conditions`
+    pub const ANIMATOR_CONDITIONS: Txt = Txt(["Condição", "Condition"]);
+    /// `item.animator.clips`
+    pub const ANIMATOR_CLIPS: Txt = Txt(["Animação", "Animation"]);
+    /// `item.animator.events`
+    pub const ANIMATOR_EVENTS: Txt = Txt(["Evento", "Event"]);
 }
 
 pub mod jogo {
@@ -5422,6 +5458,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.look_at", campo::LOOK_AT),
     ("campo.blend_time", campo::BLEND_TIME),
     ("comp.virtual_camera", comp::VIRTUAL_CAMERA),
+    ("comp.reflection_probe", comp::REFLECTION_PROBE),
+    ("comp.decal", comp::DECAL),
+    ("campo.update_every", campo::UPDATE_EVERY),
     ("campo.see_through", campo::SEE_THROUGH),
     ("campo.blend_camera", campo::BLEND_CAMERA),
     ("campo.cameras", campo::CAMERAS),
@@ -5610,6 +5649,19 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.animator.layers", campo::ANIMATOR_LAYERS),
     ("campo.animator.from", campo::ANIMATOR_FROM),
     ("campo.animator.to", campo::ANIMATOR_TO),
+    ("item.item", item::ITEM),
+    ("item.wheels", item::WHEELS),
+    ("item.animations", item::ANIMATIONS),
+    ("item.chains", item::CHAINS),
+    ("item.layers", item::LAYERS),
+    ("item.levels", item::LEVELS),
+    ("item.animator.parameters", item::ANIMATOR_PARAMETERS),
+    ("item.animator.layers", item::ANIMATOR_LAYERS),
+    ("item.animator.states", item::ANIMATOR_STATES),
+    ("item.animator.transitions", item::ANIMATOR_TRANSITIONS),
+    ("item.animator.conditions", item::ANIMATOR_CONDITIONS),
+    ("item.animator.clips", item::ANIMATOR_CLIPS),
+    ("item.animator.events", item::ANIMATOR_EVENTS),
     ("campo.mask", campo::MASK),
     ("campo.start", campo::START),
     ("campo.states", campo::STATES),

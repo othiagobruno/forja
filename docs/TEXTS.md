@@ -1249,6 +1249,9 @@ The tag `never_fade` (typed in Tags, like any tag) keeps an object solid in fron
 | `campo.look_at` | Olhar para | object the camera keeps in the center |
 | `campo.blend_time` | Troca suave | Camera rail: seconds to return to the normal camera at the end of the ride |
 | `comp.virtual_camera` | Câmera virtual | U9: a spot the game camera goes to; the active one with the highest priority takes the camera, with a smooth switch of Blend time seconds; priority 0 or less is a backup that only camera_use and the timeline call |
+| `comp.reflection_probe` | Sonda de reflexo | U5: metal and glass inside the box reflect this place (name pending Lara's review) |
+| `comp.decal` | Decalque | U5: image projected down onto what is inside the box (name pending Lara's review) |
+| `campo.update_every` | Atualizar cada | reflection probe: recapture every N frames while playing; 0 = never |
 | `campo.see_through` | Ver através | Cinema camera and Virtual camera: objects between the camera and the target turn transparent, and the camera does not move |
 | `campo.blend_camera` | Troca suave | Virtual camera, field `blend`: seconds of the smooth switch when this camera takes over. The Inspector uses this key instead of `campo.blend` (Particles), like `collide_camera` |
 | `campo.cameras` | Câmeras | Timeline: marks that pass the game camera to a Virtual camera at a moment; empty goes back to the priorities |
@@ -1468,6 +1471,19 @@ Fields reused with the same meaning: kind, value, weight, blend (Mistura, the bl
 | `campo.animator.layers` | Camadas | Animator, field `layers`. The Inspector looks for `campo.animator.<campo>` before `campo.<campo>` (`campo.layers` is Texturas, terrain) |
 | `campo.animator.from` | De | Animator transition: state it leaves; "*" = any state (`campo.from` is Primeiro) |
 | `campo.animator.to` | Para | Animator transition: state it goes to (`campo.to` is Preso em) |
+| `item.item` | Item | list item with no name of its own: "Item 1" |
+| `item.wheels` | Roda | vehicle: "Roda 1" |
+| `item.animations` | Animação | model animations list |
+| `item.chains` | Corrente | IK chains |
+| `item.layers` | Textura | terrain texture layers |
+| `item.levels` | Versão | LOD levels |
+| `item.animator.parameters` | Parâmetro | U2 animator lists: the Inspector looks for item.animator.<list> first |
+| `item.animator.layers` | Camada |  |
+| `item.animator.states` | Estado |  |
+| `item.animator.transitions` | Transição |  |
+| `item.animator.conditions` | Condição |  |
+| `item.animator.clips` | Animação | blend tree clip |
+| `item.animator.events` | Evento |  |
 | `campo.mask` | Ossos | Animator layer: bones this layer moves, each with everything under it; empty = whole body. Design: Body parts, "{n} de {total} ossos" |
 | `campo.start` | Estado inicial | Animator layer: state at the start; empty = the first one |
 | `campo.states` | Estados | Animator layer |
