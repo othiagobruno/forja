@@ -118,7 +118,7 @@ fn rounds(world_colliders: &Query<(&avian3d::prelude::Collider, &GlobalTransform
         let (scale, rot, at) = g.to_scale_rotation_translation();
         if let Some(b) = s.as_ball() { return Some(Round { a: at, b: at, r: b.radius * scale.max_element() }); }
         let cap = s.as_capsule()?;
-        let (a, b) = (Vec3::from(cap.segment.a), Vec3::from(cap.segment.b));
+        let (a, b) = (cap.segment.a, cap.segment.b);
         Some(Round { a: at + rot * a, b: at + rot * b, r: cap.radius })
     }).collect()
 }

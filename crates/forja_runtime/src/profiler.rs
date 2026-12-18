@@ -204,7 +204,7 @@ impl Profiler {
     /// Starts the next frame from zero (also when collecting starts in the middle of a frame).
     fn drop_partial(&mut self) {
         self.physics = (None, 0.0, 0);
-        for s in &mut self.spans { *s = (None, 0.0); }
+        self.spans.fill((None, 0.0));
         self.scripts.lock().unwrap().0.clear();
     }
 }
@@ -291,7 +291,7 @@ fn memory(world: &mut World) {
     let mut p = world.resource_mut::<Profiler>();
     let at = p.n;
     if p.memory.len() == SAMPLES { p.memory.pop_front(); }
-    p.memory.push_back(Memory { at, total, images, models, sounds, scripts, other: (total - images - models - sounds - scripts).max(0.0), objects, entities: entities as u32, biggest });
+    p.memory.push_back(Memory { at, total, images, models, sounds, scripts, other: (total - images - models - sounds - scripts).max(0.0), objects, entities, biggest });
 }
 
 /// Bytes of an image: its data, or (only on the video card) what its size and format take, with mip levels.

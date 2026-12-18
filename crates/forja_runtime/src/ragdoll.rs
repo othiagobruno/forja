@@ -152,7 +152,8 @@ fn switch(world: &mut World) {
     }
     // Pushes asked by the script.
     let mut q = world.query::<(Entity, &Ragdoll)>();
-    let hits: Vec<(Entity, Vec<Entity>, Vec<(String, Vec3)>)> = q.iter(world).filter(|(_, r)| r.on && !r.hits.is_empty()).map(|(e, r)| (e, r.bodies.clone(), r.hits.clone())).collect();
+    type Asked = (Entity, Vec<Entity>, Vec<(String, Vec3)>);
+    let hits: Vec<Asked> = q.iter(world).filter(|(_, r)| r.on && !r.hits.is_empty()).map(|(e, r)| (e, r.bodies.clone(), r.hits.clone())).collect();
     for (e, bodies, list) in hits {
         let parts = world.get::<Ragdoll>(e).unwrap().parts.clone().unwrap_or_default();
         for (key, j) in list {
