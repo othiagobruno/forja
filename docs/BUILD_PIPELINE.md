@@ -496,3 +496,56 @@ Fallbacks:
   and the Docker daemon is off today. Building also works on a Linux computer or in CI, with
   `sudo apt install pkg-config libasound2-dev`.
 
+
+## 14. Publishing to the stores (S1 to S3)
+
+18/12/2026. Owner: Mateus, with Caio (the `store` MCP tool and the `store/` folder). Plan in `docs/ROADMAP.md`,
+"Store publishing". Code: `crates/forja_cli/src/store/`.
+
+### 14.1 Credentials (S1, ready)
+- Commands: `forja store login google --json <file>`, `forja store login apple --key <.p8> --key-id <id> --issuer <id>`,
+  `forja store check|list|remove <name>`.
+- Secret storage:
+  - on a Mac, the secret goes to the Keychain (service `forja-store`), given to `security -i` through stdin;
+  - elsewhere, or with `FORJA_CREDENTIALS=file`, to `~/.forja/credentials/<name>.secret` (mode 600, folder 700).
+- Every result shows only the name, the kind and the service account e-mail (`docs/DESIGN_PUBLISH.md` rule 1).
+- Requests are signed with a JWT built by hand and signed with `ring`:
+  - Google: RS256, exchanged for an access token;
+  - Apple: ES256, 20 minutes, `aud` `appstoreconnect-v1`.
+- User steps: `docs/guides/store-credentials.md`.
+
+### 14.2 Google Play (S2, ready against the fake store)
+- Android Publisher API v3, through an edit (the Play's draft).
+- `forja store plan google`:
+  - opens an edit;
+  - reads the listing, the uploaded bundles, the track and the images;
+  - compares them with the project;
+  - throws the edit away. Nothing changes in the store.
+- Each difference is an action with a stable `id`: `build:upload_aab`, `release:<track>`,
+  `texts:<lang>:title|short|full`, `screenshots:<lang>:<kind>`. Each action also has `store`, `area`, `public`,
+  `summary`, `before` and `after`; images show as path, size and SHA-256.
+- `forja store push google --approve <ids>`:
+  - opens a new edit and plans again;
+  - refuses with `store_changed` if an approved action is no longer the same;
+  - does only the approved ones (the AAB before the track; the texts of a language in one request);
+  - validates and commits.
+  - If any step fails, the edit is thrown away and the store stays as it was.
+- Release on a track: `internal`, `closed`, `open` or `production`. With `--rollout` under 1, it is a staged
+  rollout (`inProgress`, `userFraction`). Notes come per language.
+- A version code that is already on the Play with another AAB stops the plan ("raise the version").
+- An app that the account cannot see (404) says to create the app in Play Console and to invite the service account.
+- For now the CLI plans only the build and the track, from `forja.json` and `forja build android_release`. The
+  listing, the images and the notes come from `store/` when S5 (Caio) lands.
+- Tests: a fake Play with edits (`store/play.rs`). check.sh never calls a real store. The first real call waits for
+  the user.
+
+### 14.3 App Store Connect (S3, next part)
+Build upload through the `buildUploads` API (App Store Connect API 4.1):
+- `POST /v1/buildUploads`;
+- `POST /v1/buildUploadFiles`, which returns `uploadOperations`;
+- `PATCH /v1/buildUploadFiles/{id}` with `uploaded` and `sourceFileChecksums`.
+
+The rest of S3 comes in this part too: TestFlight groups, version, localizations, screenshots, age rating, review
+info and submit for review.
+
+The `.ipa` needs the iOS device Rust target (an install, waiting for approval) and a distribution certificate.
