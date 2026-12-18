@@ -62,10 +62,71 @@ impl Grid {
             todo.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]);
         }
     }
+    /// Enche um retangulo. Cresce o mapa como o `set`; fora dele ou acima do teto, devolve false sem mexer.
+    pub fn rect(&mut self, column: i64, row: i64, width: i64, height: i64, tile: Option<u32>) -> bool {
+        let (Ok(x), Ok(y), Ok(w), Ok(h)) = (usize::try_from(column), usize::try_from(row), usize::try_from(width), usize::try_from(height)) else { return false };
+        let (Some(x2), Some(y2)) = (x.checked_add(w), y.checked_add(h)) else { return false };
+        if w == 0 || h == 0 || x2.max(self.width()).saturating_mul(y2.max(self.height())) > MAX { return false; }
+        for r in y..y2 { for c in x..x2 { self.set(c as i64, r as i64, tile); } }
+        true
+    }
     /// Blocos cheios: coluna, linha e numero do bloco.
     pub fn filled(&self) -> impl Iterator<Item = (usize, usize, u32)> + '_ {
         self.rows.iter().enumerate().flat_map(|(y, r)| r.iter().enumerate().filter_map(move |(x, t)| Some((x, y, (*t)?))))
     }
+}
+
+/// Um passo de pintura num `tilemap`, pela IA (lista `paint` do scene_edit). Cada passo usa `cells`, `rect` ou `fill`.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Paint {
+    /// id do objeto com tilemap
+    pub id: String,
+    /// Bloco da imagem, 0 em diante; -1 apaga
+    pub tile: i64,
+    /// Casas [coluna, linha] que recebem o bloco. Coluna 0 e a da esquerda; linha 0, a de cima. O mapa cresce para a direita e para baixo
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cells: Vec<[i64; 2]>,
+    /// Retangulo [coluna, linha, largura, altura] cheio com o bloco
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rect: Option<[i64; 4]>,
+    /// Balde a partir da casa [coluna, linha]: troca toda a area ligada do mesmo bloco, dentro do mapa
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill: Option<[i64; 2]>,
+}
+
+/// Aplica a pintura na cena, tudo ou nada: cada mapa e aberto uma vez e volta ao texto no fim. Devolve os ids que mudaram.
+pub fn paint(scene: &mut crate::Scene, steps: &[Paint]) -> Result<Vec<String>, String> {
+    let mut open: Vec<(usize, Grid)> = vec![];
+    for (i, p) in steps.iter().enumerate() {
+        let n = scene.objects.iter().position(|o| o.id == p.id).ok_or_else(|| format!("paint {i}: objeto '{}' nao existe", p.id))?;
+        let m = scene.objects[n].components.tilemap.as_ref().ok_or_else(|| format!("paint {i}: '{}' nao tem tilemap", p.id))?;
+        let tile = match p.tile {
+            -1 => None,
+            t if (0..m.tiles() as i64).contains(&t) => Some(t as u32),
+            t => return Err(format!("paint {i}: bloco {t} nao existe; a imagem tem {} blocos: use 0 a {}, ou -1 para apagar", m.tiles(), m.tiles() - 1)),
+        };
+        if p.cells.is_empty() && p.rect.is_none() && p.fill.is_none() { return Err(format!("paint {i}: diga cells, rect ou fill")); }
+        let k = match open.iter().position(|(o, _)| *o == n) { Some(k) => k, None => { open.push((n, m.grid())); open.len() - 1 } };
+        let g = &mut open[k].1;
+        for &[c, r] in &p.cells {
+            if !g.set(c, r, tile) { return Err(format!("paint {i}: casa [{c}, {r}] fora do mapa; coluna e linha comecam em 0 e o mapa vai ate {MAX} casas")); }
+        }
+        if let Some([c, r, w, h]) = p.rect && !g.rect(c, r, w, h, tile) {
+            return Err(format!("paint {i}: rect [{c}, {r}, {w}, {h}] fora do mapa; coluna e linha comecam em 0, largura e altura de 1 em diante, ate {MAX} casas"));
+        }
+        if let Some([c, r]) = p.fill {
+            if c < 0 || r < 0 || c >= g.width() as i64 || r >= g.height() as i64 { return Err(format!("paint {i}: fill [{c}, {r}] fora do mapa de {} x {}", g.width(), g.height())); }
+            g.fill(c, r, tile);
+        }
+    }
+    let mut changed = vec![];
+    for (n, g) in open {
+        let text = g.text();
+        let m = scene.objects[n].components.tilemap.as_mut().expect("aberto acima");
+        if m.map != text { m.map = text; changed.push(scene.objects[n].id.clone()); }
+    }
+    Ok(changed)
 }
 
 impl Tilemap {
@@ -98,5 +159,34 @@ mod tests {
         assert_eq!(g.text(), ["1122", "1222", "2225"]);
         g.fill(0, 0, None);
         assert_eq!(g.text(), ["..22", ".222", "2225"]);
+        assert!(g.rect(1, 1, 2, 3, Some(7)) && !g.rect(-1, 0, 2, 2, Some(1)) && !g.rect(0, 0, 0, 2, Some(1)) && !g.rect(0, 0, i64::MAX, 1, Some(1)));
+        assert_eq!(g.text(), ["..22", ".772", "2775", ".77."]);
+    }
+    #[test]
+    fn pintura_da_ia_e_tudo_ou_nada() {
+        let mut s: crate::Scene = serde_json::from_value(serde_json::json!({"objects": [
+            {"id": "mapa", "components": {"tilemap": {"image": "b.png", "columns": 4, "rows": 2, "map": ["....", "1111"]}}},
+            {"id": "caixa"}]})).unwrap();
+        let p = |v: serde_json::Value| -> Vec<Paint> { serde_json::from_value(v).unwrap() };
+        let ok = p(serde_json::json!([
+            {"id": "mapa", "tile": 2, "cells": [[0, 0], [5, 0]]},
+            {"id": "mapa", "tile": 3, "rect": [1, 2, 2, 1]},
+            {"id": "mapa", "tile": -1, "fill": [0, 1]}]));
+        assert_eq!(paint(&mut s, &ok).unwrap(), ["mapa"]);
+        assert_eq!(s.objects[0].components.tilemap.as_ref().unwrap().map, ["2....2", "......", ".33..."]);
+        let before = s.clone();
+        for (bad, why) in [
+            (serde_json::json!([{"id": "mapa", "tile": 0, "cells": [[1, 0]]}, {"id": "mapa", "tile": 8, "cells": [[0, 0]]}]), "bloco 8 nao existe"),
+            (serde_json::json!([{"id": "caixa", "tile": 0, "cells": [[0, 0]]}]), "nao tem tilemap"),
+            (serde_json::json!([{"id": "nada", "tile": 0, "cells": [[0, 0]]}]), "nao existe"),
+            (serde_json::json!([{"id": "mapa", "tile": 0}]), "cells, rect ou fill"),
+            (serde_json::json!([{"id": "mapa", "tile": 0, "cells": [[-1, 0]]}]), "fora do mapa"),
+            (serde_json::json!([{"id": "mapa", "tile": 0, "fill": [9, 0]}]), "fora do mapa"),
+        ] {
+            let e = paint(&mut s, &p(bad)).unwrap_err();
+            assert!(e.contains(why), "{e}");
+            assert_eq!(s, before, "erro nao muda nada");
+        }
+        assert_eq!(paint(&mut s, &p(serde_json::json!([{"id": "mapa", "tile": 2, "cells": [[0, 0]]}]))).unwrap(), Vec::<String>::new(), "igual nao conta");
     }
 }
