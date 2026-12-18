@@ -412,7 +412,7 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
             ui.spacing_mut().item_spacing.y = space::S2;
             let line = |ui: &mut egui::Ui, l: &str, ink| { ui.add(egui::Label::new(RichText::new(l).font(mono()).color(ink)).extend()); };
             if phone_log {
-                let lines: Vec<&(Level, String)> = ed.log.iter().filter(|(_, m)| m.starts_with("[celular]")).collect();
+                let lines: Vec<&(Level, String)> = ed.log.iter().filter(|(_, m)| m.starts_with("[phone]")).collect();
                 if lines.is_empty() { ui.label(muted(cel::VER_DICA)); }
                 for (l, m) in lines {
                     line(ui, m, match l { Level::Error => c::DANGER, Level::Warn => c::WARNING, _ => c::TEXT_SECONDARY });
@@ -479,8 +479,8 @@ mod tests {
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-celular-procurando.png"));
         ed.build.run = None;
         ed.build.phone.on = true;
-        ed.say(Level::Info, "[celular] [script] moeda pegou: 3");
-        ed.say(Level::Warn, "[celular] textura nao achada: sprites/fundo.png");
+        ed.say(Level::Info, "[phone] [script] moeda pegou: 3");
+        ed.say(Level::Warn, "[phone] textura nao achada: sprites/fundo.png");
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-celular-ligado.png"));
         ed.build.phone.on = false;
         ed.build.phone.offer_close = true;

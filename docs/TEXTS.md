@@ -1745,7 +1745,6 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.build.to_see_the_iphone_on` | Para ver o iPhone na tela, instale o Simulator no Xcode (Settings > Components). O jogo já está rodando no simulador, sem janela. |
 | `cli.build.an_editor_or_forja_live` | Já tem um editor (ou forja live) aberto neste projeto, na porta {port}. Feche-o ou use esse. |
 | `cli.build.leave_this_open_in_another` | Deixe aberto. Em outra janela: forja device android (ou ios_simulator). |
-| `cli.build.phone` | [celular] {text} |
 | `cli.build.failed_2` | {cmd} falhou |
 | `cli.build.installed` | {t} instalado |
 | `cli.build.not_installed` | {t} não instalado |

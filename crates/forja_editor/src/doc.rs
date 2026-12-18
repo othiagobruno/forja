@@ -314,12 +314,12 @@ impl Ed {
         d.checked();
         let l = d.live.get_or_insert_with(|| Live::start(&d.root, &mut notes));
         let mut news = 0;
-        // Mensagens do jogo no celular (modo de teste) vao para o Console marcadas [celular].
+        // Mensagens do jogo no celular (modo de teste) vao para o Console marcadas [phone] (o mesmo nome do app de teste no hub).
         for p in l.rx.lock().unwrap().try_iter() {
             news += 1;
             if let live::Change::Log { level, text } = &p.change {
                 let lv = match level.as_str() { "error" => Level::Error, "warn" => Level::Warn, _ => Level::Info };
-                notes.push((lv, format!("[celular] {text}")));
+                notes.push((lv, format!("[phone] {text}")));
             }
         }
         let every = if l.watching { 2000 } else { 330 };

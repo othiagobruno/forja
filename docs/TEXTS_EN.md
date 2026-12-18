@@ -769,7 +769,6 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.build.to_see_the_iphone_on` | To see the iPhone on screen, install Simulator in Xcode (Settings > Components). The game is already running on the simulator, without a window. | |
 | `cli.build.an_editor_or_forja_live` | An editor (or forja live) is already open for this project, on port {port}. Close it or use that one. | |
 | `cli.build.leave_this_open_in_another` | Leave this open. In another window: forja device android (or ios_simulator). | |
-| `cli.build.phone` | [phone] {text} | |
 | `cli.build.failed_2` | {cmd} failed | |
 | `cli.build.installed` | {t} installed | |
 | `cli.build.not_installed` | {t} not installed | |

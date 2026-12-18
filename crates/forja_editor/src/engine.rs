@@ -252,6 +252,8 @@ mod tests {
         assert_eq!(cli("Building the APK (Gradle)"), "Montando o APK (Gradle)");
         assert_eq!(cli("Starting the Pixel_7 emulator (it can take a minute)"), "Ligando o emulador Pixel_7 (pode levar um minuto)");
         assert_eq!(cli("Key password"), "Senha da chave");
+        // The phone tag stays as is: the Build panel filters the game messages by it.
+        assert_eq!(cli("[phone] texture not found: a.png"), "[phone] texture not found: a.png");
         // Game and script errors (forja_runtime, runtime_error), with the place in the code kept.
         assert_eq!(cli("mesh has no UV"), "malha sem UV");
         assert_eq!(cli("scripts/a.rhai (bola) in on_update: expected decimal number, got text (line 3, position 7)"),

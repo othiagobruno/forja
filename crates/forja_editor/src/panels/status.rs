@@ -37,7 +37,7 @@ pub struct Phone { pub tone: Tone, pub text: String, pub tip: String }
 /// ou a latencia muda, o hub publica Change::Peer e acorda o editor parado (app::wake_on_hub).
 pub fn phone_state() -> Option<Phone> {
     use forja_core::live::net::{PeerState, peers};
-    let p = peers().into_iter().find(|p| p.name == "celular")?;
+    let p = peers().into_iter().find(|p| p.name == "phone")?;
     let ms = p.ping_ms.map_or("–".to_string(), |m| m.to_string());
     let tip = preencher(st::CELULAR_CONECTADO_DICA, &[("aparelho", &p.device), ("ms", &ms)]);
     Some(match p.state {

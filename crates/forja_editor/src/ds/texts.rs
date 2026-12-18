@@ -1257,8 +1257,6 @@ pub mod cli {
     pub const BUILD_AN_EDITOR_OR_FORJA_LIVE: Txt = Txt(["Já tem um editor (ou forja live) aberto neste projeto, na porta {port}. Feche-o ou use esse.", "An editor (or forja live) is already open for this project, on port {port}. Close it or use that one."]);
     /// `cli.build.leave_this_open_in_another`
     pub const BUILD_LEAVE_THIS_OPEN_IN_ANOTHER: Txt = Txt(["Deixe aberto. Em outra janela: forja device android (ou ios_simulator).", "Leave this open. In another window: forja device android (or ios_simulator)."]);
-    /// `cli.build.phone`
-    pub const BUILD_PHONE: Txt = Txt(["[celular] {text}", "[phone] {text}"]);
     /// `cli.build.failed_2`
     pub const BUILD_FAILED_2: Txt = Txt(["{cmd} falhou", "{cmd} failed"]);
     /// `cli.build.installed`
@@ -5385,7 +5383,6 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.build.to_see_the_iphone_on", cli::BUILD_TO_SEE_THE_IPHONE_ON),
     ("cli.build.an_editor_or_forja_live", cli::BUILD_AN_EDITOR_OR_FORJA_LIVE),
     ("cli.build.leave_this_open_in_another", cli::BUILD_LEAVE_THIS_OPEN_IN_ANOTHER),
-    ("cli.build.phone", cli::BUILD_PHONE),
     ("cli.build.failed_2", cli::BUILD_FAILED_2),
     ("cli.build.installed", cli::BUILD_INSTALLED),
     ("cli.build.not_installed", cli::BUILD_NOT_INSTALLED),
