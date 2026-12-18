@@ -327,6 +327,21 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `opcao.trigger` | Trigger | |
 | `opcao.if` | is yes | |
 | `opcao.not` | is no | |
+| `campo.controller` | File | |
+| `problema.animator_without_model` | {objeto} has an Animator but no 3D model. | |
+| `conserto.animator_without_model` | Put the Animator on the character's object, next to the 3D model. | |
+| `problema.animator_value` | {objeto} has an error in the Animator. | |
+| `conserto.animator_value` | Fix the part of the Animator that the message points to. | |
+| `problema.animator_controller` | The Animator file of {objeto} does not exist or has a typing error. | |
+| `conserto.animator_controller` | Check the path in File, or fix the file at the line shown. | |
+| `problema.animation_with_animator` | {objeto} has an Animation on the 3D model and also an Animator; the Animator picks the animation. | |
+| `conserto.animation_with_animator` | Remove the Animation from the 3D model. The Animator starts with the Starting state of the first layer. | |
+| `problema.unknown_blend_shape` | {objeto} asks for a shape the model does not have. | |
+| `conserto.unknown_blend_shape` | Use a name from the Shapes list of the 3D model. | |
+| `problema.blend_shape_without_model` | {objeto} has Shapes in the Timeline but no 3D model. | |
+| `conserto.blend_shape_without_model` | Put the Timeline on the model's object. | |
+| `problema.blend_shape_weight` | {objeto} has a shape with a weight outside 0 to 1. | |
+| `conserto.blend_shape_weight` | Use a weight from 0 to 1. | |
 | `campo.material` | Material | |
 | `comp.model_part` | Model part | |
 | `campo.block` | Blocks touch | |
@@ -356,8 +371,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.unknown_animation_set` | Pick a set from the Active set list. | |
 | `problema.ik_without_model` | {objeto} has 2-bone IK but no 3D Model. | |
 | `conserto.ik_without_model` | Move the IK to the character object. | |
-| `problema.unknown_bone` | {objeto} asks the IK for a bone the model does not have. | |
-| `conserto.unknown_bone` | Type the hand or foot name as it is in the .glb. | |
+| `problema.unknown_bone` | {objeto} asks for a bone the model does not have. | |
+| `conserto.unknown_bone` | Type the bone name as it is in the .glb. | |
 | `problema.ik_weight` | {objeto} has an IK weight outside 0 to 1. | |
 | `conserto.ik_weight` | Use a weight from 0 to 1. | |
 | `opcao.object` | Object | |

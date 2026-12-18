@@ -911,6 +911,8 @@ pub mod campo {
     pub const ROOT_MOTION: Txt = Txt(["Move o objeto", "Moves object"]);
     /// `campo.position`
     pub const POSITION: Txt = Txt(["Lugar no grafo", "Graph position"]);
+    /// `campo.controller`
+    pub const CONTROLLER: Txt = Txt(["Arquivo", "File"]);
     /// `campo.clearcoat`
     pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
     /// `campo.clearcoat_roughness`
@@ -2687,6 +2689,20 @@ pub mod conserto {
     pub const TIMELINE_VALUE: Txt = Txt(["Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.", "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida."]);
     /// `conserto.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
+    /// `conserto.animator_without_model`
+    pub const ANIMATOR_WITHOUT_MODEL: Txt = Txt(["Ponha o Animador no objeto do personagem, junto do Modelo 3D.", "Put the Animator on the character's object, next to the 3D model."]);
+    /// `conserto.animator_value`
+    pub const ANIMATOR_VALUE: Txt = Txt(["Corrija a parte do Animador que a mensagem aponta.", "Fix the part of the Animator that the message points to."]);
+    /// `conserto.animator_controller`
+    pub const ANIMATOR_CONTROLLER: Txt = Txt(["Confira o caminho em Arquivo, ou corrija o arquivo na linha indicada.", "Check the path in File, or fix the file at the line shown."]);
+    /// `conserto.animation_with_animator`
+    pub const ANIMATION_WITH_ANIMATOR: Txt = Txt(["Tire a Animação do Modelo 3D. O Animador começa pelo Estado inicial da primeira camada.", "Remove the Animation from the 3D model. The Animator starts with the Starting state of the first layer."]);
+    /// `conserto.unknown_blend_shape`
+    pub const UNKNOWN_BLEND_SHAPE: Txt = Txt(["Use um nome da lista de Formas do Modelo 3D.", "Use a name from the Shapes list of the 3D model."]);
+    /// `conserto.blend_shape_without_model`
+    pub const BLEND_SHAPE_WITHOUT_MODEL: Txt = Txt(["Ponha a Linha do tempo no objeto do modelo.", "Put the Timeline on the model's object."]);
+    /// `conserto.blend_shape_weight`
+    pub const BLEND_SHAPE_WEIGHT: Txt = Txt(["Use um peso de 0 a 1.", "Use a weight from 0 to 1."]);
     /// `conserto.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["Mova os Materiais por parte para o objeto do modelo.", "Move the Materials by part to the model object."]);
     /// `conserto.unknown_animation_set`
@@ -2694,7 +2710,7 @@ pub mod conserto {
     /// `conserto.ik_without_model`
     pub const IK_WITHOUT_MODEL: Txt = Txt(["Mova o IK para o objeto do personagem.", "Move the IK to the character object."]);
     /// `conserto.unknown_bone`
-    pub const UNKNOWN_BONE: Txt = Txt(["Escreva o nome da mão ou do pé como está no .glb.", "Type the hand or foot name as it is in the .glb."]);
+    pub const UNKNOWN_BONE: Txt = Txt(["Escreva o nome do osso como está no .glb.", "Type the bone name as it is in the .glb."]);
     /// `conserto.ik_weight`
     pub const IK_WEIGHT: Txt = Txt(["Use um peso de 0 a 1.", "Use a weight from 0 to 1."]);
     /// `conserto.shader_texture`
@@ -4033,6 +4049,20 @@ pub mod problema {
     pub const TIMELINE_VALUE: Txt = Txt(["{objeto} tem um erro na Linha do tempo.", "{objeto} tem um erro na Linha do tempo."]);
     /// `problema.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
+    /// `problema.animator_without_model`
+    pub const ANIMATOR_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Animador, mas não tem Modelo 3D.", "{objeto} has an Animator but no 3D model."]);
+    /// `problema.animator_value`
+    pub const ANIMATOR_VALUE: Txt = Txt(["{objeto} tem um erro no Animador.", "{objeto} has an error in the Animator."]);
+    /// `problema.animator_controller`
+    pub const ANIMATOR_CONTROLLER: Txt = Txt(["O arquivo do Animador de {objeto} não existe ou tem um erro de escrita.", "The Animator file of {objeto} does not exist or has a typing error."]);
+    /// `problema.animation_with_animator`
+    pub const ANIMATION_WITH_ANIMATOR: Txt = Txt(["{objeto} tem Animação no Modelo 3D e também Animador; quem escolhe a animação é o Animador.", "{objeto} has an Animation on the 3D model and also an Animator; the Animator picks the animation."]);
+    /// `problema.unknown_blend_shape`
+    pub const UNKNOWN_BLEND_SHAPE: Txt = Txt(["{objeto} pede uma forma que o modelo não tem.", "{objeto} asks for a shape the model does not have."]);
+    /// `problema.blend_shape_without_model`
+    pub const BLEND_SHAPE_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Formas na Linha do tempo, mas não tem Modelo 3D.", "{objeto} has Shapes in the Timeline but no 3D model."]);
+    /// `problema.blend_shape_weight`
+    pub const BLEND_SHAPE_WEIGHT: Txt = Txt(["{objeto} tem uma forma com peso fora de 0 a 1.", "{objeto} has a shape with a weight outside 0 to 1."]);
     /// `problema.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["{objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Materials by part but no 3D Model or 3D Shape."]);
     /// `problema.unknown_animation_set`
@@ -4040,7 +4070,7 @@ pub mod problema {
     /// `problema.ik_without_model`
     pub const IK_WITHOUT_MODEL: Txt = Txt(["{objeto} tem IK de 2 ossos, mas não tem Modelo 3D.", "{objeto} has 2-bone IK but no 3D Model."]);
     /// `problema.unknown_bone`
-    pub const UNKNOWN_BONE: Txt = Txt(["{objeto} pede no IK um osso que o modelo não tem.", "{objeto} asks the IK for a bone the model does not have."]);
+    pub const UNKNOWN_BONE: Txt = Txt(["{objeto} pede um osso que o modelo não tem.", "{objeto} asks for a bone the model does not have."]);
     /// `problema.ik_weight`
     pub const IK_WEIGHT: Txt = Txt(["{objeto} tem peso de IK fora de 0 a 1.", "{objeto} has an IK weight outside 0 to 1."]);
     /// `problema.shader_texture`
@@ -5602,6 +5632,21 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.trigger", opcao::TRIGGER),
     ("opcao.if", opcao::IF),
     ("opcao.not", opcao::NOT),
+    ("campo.controller", campo::CONTROLLER),
+    ("problema.animator_without_model", problema::ANIMATOR_WITHOUT_MODEL),
+    ("conserto.animator_without_model", conserto::ANIMATOR_WITHOUT_MODEL),
+    ("problema.animator_value", problema::ANIMATOR_VALUE),
+    ("conserto.animator_value", conserto::ANIMATOR_VALUE),
+    ("problema.animator_controller", problema::ANIMATOR_CONTROLLER),
+    ("conserto.animator_controller", conserto::ANIMATOR_CONTROLLER),
+    ("problema.animation_with_animator", problema::ANIMATION_WITH_ANIMATOR),
+    ("conserto.animation_with_animator", conserto::ANIMATION_WITH_ANIMATOR),
+    ("problema.unknown_blend_shape", problema::UNKNOWN_BLEND_SHAPE),
+    ("conserto.unknown_blend_shape", conserto::UNKNOWN_BLEND_SHAPE),
+    ("problema.blend_shape_without_model", problema::BLEND_SHAPE_WITHOUT_MODEL),
+    ("conserto.blend_shape_without_model", conserto::BLEND_SHAPE_WITHOUT_MODEL),
+    ("problema.blend_shape_weight", problema::BLEND_SHAPE_WEIGHT),
+    ("conserto.blend_shape_weight", conserto::BLEND_SHAPE_WEIGHT),
     ("importar.solte", importar::SOLTE),
     ("importar.trazendo", importar::TRAZENDO),
     ("importar.convertendo", importar::CONVERTENDO),
