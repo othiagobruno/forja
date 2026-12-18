@@ -1,17 +1,17 @@
-# Biblioteca de materiais do editor
-Decisão do usuário de 17/12/2026 (docs/MATERIAIS.md, Parte C). Valores de cada material: tabela da seção C2.
+# Editor material library
+User decision of 17/12/2026 (docs/MATERIAIS.md, Part C). Values for each material: the table in section C2.
 
-- `texturas/<nome>.png`: 12 texturas de 512×512, RGB, que se repetem nos 4 lados (asphalt, brick, concrete, dirt,
-  grass, lava, planks, sand, snow, stone, tiles, wood). O tamanho no mundo vem de `texture_tile`, não dos pixels.
-- `miniaturas/<nome>.png`: 21 esferas de 112×112 (56 pt em 2x), RGB, fundo exatamente #121316, para a galeria.
+- `texturas/<name>.png`: 12 textures, 512×512, RGB, that tile on all 4 sides (asphalt, brick, concrete, dirt,
+  grass, lava, planks, sand, snow, stone, tiles, wood). The size in the world comes from `texture_tile`, not from the pixels.
+- `miniaturas/<name>.png`: 21 spheres, 112×112 (56 pt at 2x), RGB, background exactly #121316, for the gallery.
 
-Origem: geradas pelo **Codex** (geração de imagem embutida), não desenhadas por código. O Python só reduziu,
-emendou as bordas e conferiu. `grass.png` é a mesma imagem de grama de um projeto de exemplo (hoje em `forja-exemplos`), também do Codex.
-Comprimidas sem perda com `oxipng -o 4 --strip safe` (pixels iguais aos originais).
-Pedido: `scripts/assets/codex/materiais/prompt.txt`. Para refazer: `CODEX=<binário do codex> PY=<python com Pillow>
-scripts/assets/codex/run.sh materiais`, revisar `out/preview.png` e `out/preview_tiles.png` e copiar para cá.
-A pasta `work/` do Codex é rascunho (77 MB) e fica fora do git.
+Source: made by **Codex** (built-in image generation), not drawn by code. Python only scaled them down,
+matched the edges and checked them. `grass.png` is the same grass image as a sample project (now in `forja-exemplos`), also from Codex.
+Compressed without loss with `oxipng -o 4 --strip safe` (same pixels as the originals).
+Prompt: `scripts/assets/codex/materiais/prompt.txt`. To make them again: `CODEX=<codex binary> PY=<python with Pillow>
+scripts/assets/codex/run.sh materiais`, review `out/preview.png` and `out/preview_tiles.png`, and copy them here.
+Codex's `work/` folder is a draft (77 MB) and stays out of git.
 
-LEVE: o editor só lê uma imagem quando ela aparece na tela e a solta quando a galeria fecha. Ao aplicar um material,
-a textura é copiada para `images/materiais/<nome>.png` do projeto (só se ainda não existir); o jogo leva só o que
-foi copiado.
+LEVE (light): the editor reads an image only when it shows on screen and drops it when the gallery closes. When you apply a material,
+its texture is copied to the project's `images/materiais/<name>.png` (only if it is not there yet); the game ships only what
+was copied.
