@@ -52,8 +52,6 @@ fn choose(ui: &mut egui::Ui) -> Option<(&'static str, Value)> {
 }
 /// Relevo do terreno pronto (imagem do Codex, 16 bits, assets/terrain/ORIGIN.md).
 const HEIGHTMAP: &str = "images/terrain/heightmap.png";
-/// Texturas de material de projetos de antes de 18/12/2026 (nome antigo da pasta).
-const OLD_TEXTURES: &str = "images/materiais";
 /// Poe no projeto um arquivo que acompanha um modelo pronto. Reaproveita o que ja existe: o nome novo ou, em
 /// projeto antigo, o nome em portugues de antes de 18/12/2026 (uma checagem a mais, so quando o novo nao existe;
 /// o campo passa a apontar para ele). Senao grava o novo.
@@ -66,7 +64,7 @@ fn put_starter(root: &std::path::Path, slot: Option<&mut Value>, new: &str, old:
 }
 /// Imagens que acompanham os modelos 2D e o terreno. So entram no projeto se ainda nao houver uma igual.
 fn starter(root: &std::path::Path, comps: &mut Value) {
-    use forja_core::material_lib::{TEXTURES, library_texture};
+    use forja_core::material_lib::{OLD_TEXTURES, TEXTURES, library_texture};
     if let Some(t) = comps.get_mut("terrain") {
         put_starter(root, t.get_mut("heightmap"), HEIGHTMAP, "images/terreno/relevo.png", include_bytes!("../../assets/terrain/heightmap.png"));
         // As texturas sao as da biblioteca de materiais, no mesmo lugar em que um material as copiaria.
