@@ -65,7 +65,7 @@ BEFORE                                  AFTER
                                          Meu Jogo   ~/…/jogos/meujogo    2 hours ago
                                          Carro             ~/Jogos/carro         yesterday
 ```
-**Proposal:** 3 cards (UX_FLUXOS §2), recent items in a 32 px list with name, folder shortened in the middle
+**Proposal:** 3 cards (UX_FLOWS §2), recent items in a 32 px list with name, folder shortened in the middle
 (`~/…/jogos/meujogo`) in `text.muted` and relative time on the right, mono. The name field leaves the card:
 "New game" opens a small dialog with name + folder preview (`inicio.novo.previa`).
 **Who:** Yasmin (`welcome.rs`, visual only; same flow as today, agreed with Lara).
@@ -215,7 +215,7 @@ way. The tooltips are the egui ones, without the shortcut key drawn.
 **Why it weighs:** principle 5 of the design system ("never a click without a response") is not met: the
 person saves and nothing visible happens.
 **Proposal:** in `ds`: `Toast` (bottom right corner, 4 s, errors stay, with "Undo"), `EmptyState`,
-`Spinner` (only animates while visible, LEVE rule) and `Tooltip` with `Kbd`. Then each panel swaps its own.
+`Spinner` (only animates while visible, LIGHTWEIGHT rule) and `Tooltip` with `Kbd`. Then each panel swaps its own.
 **Who:** Yasmin (`ds`); Fernanda hooks the Toast to the events (save, build, AI).
 
 ---
@@ -231,7 +231,7 @@ person saves and nothing visible happens.
 | **Spacing** | multiples of 4 ✓ in `ds`; 18 loose sizes in the panels (`welcome` 7, `inspector` 6, `build` 4) | 4/8 grid everywhere | only `tokens::space`; the screenshot review catches it |
 | **Components** | in `ds`: Button, IconButton, Segmented, TextField, Switch, Kbd, Badge, Chip, section, transport | — | missing: **Tab/Tabs, ActivityBar, PanelHeader, EmptyState, Toast, Tooltip+Kbd, Spinner, ProgressBar, Slider, Select, ColorField, NumberField with unit, TreeRow, Menu with shortcut**. Today `files.rs`, `hierarchy.rs` and `code.rs` each have their own row and their own tab |
 | **Code** | highlighting ✓, tabs ✓; error underlined in orange (warning color); no current line highlight; no error mark in the margin | current line with a light background, red dot in the margin | `danger` underline for errors and `warning` for warnings; `bg.hover` background on the cursor line; dot in the margin (Caio) |
-| **Motion** | hover with no transition; AI window opens with a fade | 120 ms on hover, 160 ms on open | only where something changes, and it stops at the end (LEVE) |
+| **Motion** | hover with no transition; AI window opens with a fade | 120 ms on hover, 160 ms on open | only where something changes, and it stops at the end (LIGHTWEIGHT) |
 | **Legacy** | `theme.rs` still exports `ACCENT`, `PANEL`, `DIM`… used in `welcome`, `console` and `hierarchy` | — | swap for the `tokens` and delete the old names |
 
 ---
@@ -257,7 +257,7 @@ Rules:
 1. **Style first.** People who don't code pick "Fire", "Sunset", "Light shake" and adjust 2 or 3
    fields. Applying a style is a single step in undo.
 2. **At most 6 fields in view**; the rest in "Advanced".
-3. **Nothing moves in the idle editor** (LEVE): curve and color thumbnails are still drawings; the live
+3. **Nothing moves in the idle editor** (LIGHTWEIGHT): curve and color thumbnails are still drawings; the live
    preview only with "Effects preview" turned on in the scene bar (starts off, `cena.previa`).
 4. **No new color.** Icons in `icon.default`; blue only for selection and focus; lilac only for what the AI did.
 5. **Timeline** (Heitor): "Timeline" tab in the bottom panel, 24 px rows, ruler with a
