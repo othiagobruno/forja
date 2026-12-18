@@ -51,7 +51,8 @@ fn on_update(dt) {
 
 `net_sync` fields: `rate` (updates per second while it moves, 15), `delay` (seconds drawn in the past, 0.1),
 `transfer` (net_take allowed), `fields` (script fields that go along, like `["hp"]` for `this.hp`), `animation`
-(the others see the animation the owner plays) and `on_leave` (`remove` or `host`: what happens to a net_spawn copy
+(the others see the animation the owner plays; with an `animator`, its parameters, triggers and the state of each
+layer go along, and the copy goes through the same states) and `on_leave` (`remove` or `host`: what happens to a net_spawn copy
 when its maker leaves).
 
 For the AI: the `rooms` MCP tool (and `forja rooms`) lists the rooms of a server and who is in each; `start: true`

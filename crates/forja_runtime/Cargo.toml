@@ -11,9 +11,6 @@ rhai.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 forja_core.workspace = true
-ureq.workspace = true
-tungstenite.workspace = true
-rustls.workspace = true
 lewton.workspace = true
 hound.workspace = true
 # Idioma do sistema no Mac, Windows, Linux e iPhone (item 27); a mesma do bevy_text. Aprovada pelo CTO. Licença MIT/Apache.
@@ -28,6 +25,18 @@ bake = ["dep:parry3d", "dep:rayon"]
 [dev-dependencies]
 # Os testes do shader do projeto conferem a linha do erro como o editor confere.
 forja_core = { workspace = true, features = ["shader_check", "room"] }
+# Rede dos scripts (net.rs) fora da Web. Na Web o navegador nao tem std::net: net_web.rs usa o fetch e o
+# WebSocket dele pelas crates abaixo, que ja estao no Cargo.lock (winit). Aprovado pelo CTO (U10).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ureq.workspace = true
+tungstenite.workspace = true
+rustls.workspace = true
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4.80"
+js-sys = "0.3.107"
+web-sys = { version = "0.3.107", features = ["Window", "Headers", "Request", "RequestInit", "Response", "AbortController", "AbortSignal", "WebSocket", "BinaryType", "MessageEvent", "CloseEvent"] }
+
 # So para abrir o som dentro do pacote do app.
 [target.'cfg(target_os = "android")'.dependencies]
 ndk = { version = "0.9", default-features = false }

@@ -6,7 +6,8 @@
 use crate::*;
 use bevy::audio::{AddAudioSource, AudioPlayer, AudioPlugin, AudioSink, AudioSinkPlayback, ChannelCount, Decodable, PlaybackSettings, Sample, SampleRate, Source};
 use std::{collections::{BTreeMap, VecDeque}, io::{BufReader, Read, Seek}, path::PathBuf,
-    sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU32, Ordering::Relaxed}, mpsc::{Receiver, Sender, SyncSender, TryRecvError, channel, sync_channel}}, time::{Duration, Instant, SystemTime}};
+    sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU32, Ordering::Relaxed}, mpsc::{Receiver, Sender, SyncSender, TryRecvError, channel, sync_channel}}, time::{Duration, SystemTime}};
+use bevy::platform::time::Instant;
 
 /// Amostras por segundo da mistura: a mesma do iPhone e de quase todo Android e Mac.
 const RATE: u32 = 48_000;
@@ -64,7 +65,11 @@ impl Disk {
     fn of(world: &World) -> Disk {
         if let Some(r) = world.get_resource::<DiskRoot>() { return Disk(Some(r.0.clone())); }
         if let Some(r) = world.get_resource::<SoundRoot>() { return Disk(Some(r.0.clone())); }
-        if cfg!(target_os = "android") { Disk(None) } else { Disk(Some(bevy::asset::io::file::FileAssetReader::get_base_path().join("assets"))) }
+        // Android: o pacote do app. Web: os sons baixados no comeco (sound_web.rs).
+        #[cfg(any(target_os = "android", target_arch = "wasm32"))]
+        { Disk(None) }
+        #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
+        { Disk(Some(bevy::asset::io::file::FileAssetReader::get_base_path().join("assets"))) }
     }
     fn open(&self, path: &str) -> Result<Box<dyn File>, String> {
         match &self.0 {
@@ -87,7 +92,9 @@ impl Disk {
                 a.read_to_end(&mut all).map_err(|e| e.to_string())?;
                 Ok(Box::new(std::io::Cursor::new(all)))
             }
-            #[cfg(not(target_os = "android"))]
+            #[cfg(target_arch = "wasm32")]
+            None => web::get(path).map(|b| Box::new(std::io::Cursor::new(b)) as Box<dyn File>).ok_or_else(|| format!("sound '{path}' doesn't exist or hasn't downloaded yet")),
+            #[cfg(not(any(target_os = "android", target_arch = "wasm32")))]
             None => Err(format!("sound '{path}' doesn't exist")),
         }
     }
@@ -176,7 +183,9 @@ fn load(disk: &Disk, path: &str) -> Result<Loaded, String> {
     while let Some(p) = d.next() {
         all.channels = p.channels;
         all.data.extend(p.data);
-        if all.data.len() / all.channels > (SHORT * rate as f32) as usize { return Ok(Loaded::Long); }
+        // Na Web nao ha thread para ler aos poucos: o arquivo ja esta na memoria e o som longo vira inteiro (~10 MB por
+        // minuto de musica em estereo).
+        if cfg!(not(target_arch = "wasm32")) && all.data.len() / all.channels > (SHORT * rate as f32) as usize { return Ok(Loaded::Long); }
     }
     if all.data.is_empty() { return Err(format!("sound '{path}' is empty")); }
     all.data.shrink_to_fit();
@@ -453,7 +462,13 @@ impl Default for Sounds {
     }
 }
 
+#[cfg(target_arch = "wasm32")]
+#[path = "sound_web.rs"]
+mod web;
+
 pub fn plugin(app: &mut App) {
+    #[cfg(target_arch = "wasm32")]
+    web::preload();
     app.init_resource::<Sounds>().init_resource::<Mute>().add_systems(Last, tend);
     if app.is_plugin_added::<AudioPlugin>() { app.add_audio_source::<Speaker>(); }
 }

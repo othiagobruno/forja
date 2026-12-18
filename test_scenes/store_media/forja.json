@@ -1,0 +1,8 @@
+{
+  "name": "Store media",
+  "bundle_id": "com.forja.testes.store",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "portrait",
+  "main_language": "pt"
+}

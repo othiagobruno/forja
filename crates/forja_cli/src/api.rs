@@ -32,6 +32,9 @@ pub fn guide(topic: &str) -> Res {
         "settings" => schema(schemars::schema_for!(SceneSettings)),
         "run" => schema(schemars::schema_for!(RunPlan)),
         "video" => json!(include_str!("video.md")),
+        // Capturas e video de previa das lojas feitos jogando (S4): como montar store/capture.json, e o formato dele.
+        "store_capture" | "capture" => json!({"doc": include_str!("store_capture.md"), "file": schema(schemars::schema_for!(forja_core::capture::StoreCapture)),
+            "devices": forja_core::capture::DEVICES.iter().map(|d| json!({"id": d.id, "store": d.store, "portrait": d.size, "label": d.label, "required": d.required, "default": d.default})).collect::<Vec<_>>()}),
         "mixamo" | "models" => json!(include_str!("mixamo.md")),
         // Formato dos arquivos de estilo e tema de tela (styles/), com a descricao de cada campo.
         "styles" | "style" => json!({"style_file": schema(schemars::schema_for!(forja_core::style::Style)), "theme_file": schema(schemars::schema_for!(forja_core::style::Theme)), "doc": "styles/<name>.style.json and styles/<name>.theme.json; see style_list"}),
@@ -43,7 +46,7 @@ pub fn guide(topic: &str) -> Res {
         "jogo" | "game" => json!(include_str!("../../../skills/forja-game/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, video, mixamo, styles, app, build, ci, game or a component: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, video, store_capture, mixamo, styles, app, build, ci, game or a component: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();

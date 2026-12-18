@@ -92,7 +92,7 @@ pub fn two_bone(a: Vec3, b: Vec3, c: Vec3, t: Vec3, a_gr: Quat, b_gr: Quat, hint
 pub(crate) fn solve(mut q: Query<(Entity, &mut Ik)>, mut tf: Query<&mut Transform>, up: Query<&ChildOf>, kids: Query<&Children>, names: Query<(&Name, Has<Obj>)>,
     index: Res<Index>, space: SpatialQuery, sensors: Query<(), With<Sensor>>, mut cost: ResMut<Cost>) {
     if q.is_empty() { return; }
-    let start = std::time::Instant::now();
+    let start = bevy::platform::time::Instant::now();
     for (e, mut ik) in &mut q {
         let ik = &mut *ik;
         // Desfaz o que o IK escreveu e a animacao nao trocou (osso parado, peso que caiu para 0).

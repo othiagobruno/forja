@@ -15,7 +15,8 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use bevy::platform::time::Instant;
 
 /// Ponte do celular: (pedido, nome, dados em JSON) -> resposta em JSON, ou None quando a resposta vem depois
 /// por `answer`. Pedido 0 = ninguem espera resposta (vibrar, ligar o sensor).

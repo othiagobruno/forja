@@ -126,8 +126,9 @@ pub fn shadows_allowed(world: &World, l: &core::Light) -> bool {
     l.shadows && (l.kind == core::LightKind::Directional || q >= Quality::Medium)
 }
 /// U5: how many lamps (point) and spotlights keep their shadow on each quality. A lamp draws the scene 6 times
-/// (cube) and a spot once (it shares the sun's texture). Low: none; medium (phone): 1 lamp and 2 spots; high: 4 and 4.
-pub fn shadow_budget(q: Quality) -> (usize, usize) { match q { Quality::Low => (0, 0), Quality::Medium => (1, 2), Quality::High => (4, 4) } }
+/// (cube) and a spot once (it shares the sun's texture). Low: none; medium (phone): 1 lamp and 2 spots; high: 2 lamps
+/// and 4 spots (Rodrigo, 18/12: 2 lamps and 1 spot with shadow cost +3.1 ms on high, docs/EFFECTS.md).
+pub fn shadow_budget(q: Quality) -> (usize, usize) { match q { Quality::Low => (0, 0), Quality::Medium => (1, 2), Quality::High => (2, 4) } }
 
 /// Applies `shadow_budget` when a lamp or spot is created (scene, live edit, quality change): the ones nearest to the
 /// camera keep the shadow, the rest light without one, and the Console says which (once per change).
@@ -509,6 +510,7 @@ mod tests {
         let on: Vec<bool> = s.iter().map(|e| w.get::<SpotLight>(*e).unwrap().shadow_maps_enabled).collect();
         assert_eq!(on, [true, true, false], "the 2 nearest spots");
         assert_eq!(shadow_budget(Quality::Low), (0, 0));
+        assert_eq!(shadow_budget(Quality::High), (2, 4));
     }
 
     #[test]

@@ -442,7 +442,7 @@ Opens with a double click on the graph file in Files, "Edit graph" on the shader
 ### 3.1 Left column (220, `BG_SIDEBAR`)
 `Segmented` at the top: **Parameters | Blocks**.
 - **Parameters:** the graph's parameters (they become fields in the object's Inspector). Row 28: type pin 10 +
-  name 13 + default value on the right (`NumberField` 56 or color swatch 20 × 14). "+" menu: Number, Color,
+  name 13 (the default value is edited in the parameter block itself, not in the row). "+" menu: Number, Color,
   Vector 2, Vector 3, Texture. Drag a row onto the canvas → a parameter block. Texture has a `Select`
   "Color / Data" (for `dado/linear`), with the tooltip "Data: normal maps and masks, not shown as color".
 - **Blocks:** `SearchInput` + the groups (header 11 all caps `TEXT_MUTED`): Input, Parameter, Constant, Math,
@@ -453,16 +453,16 @@ Opens with a double click on the graph file in Files, "Edit graph" on the shader
 
 ```
  ┌─ ✕ Multiply ──────────────┐   header 26, BG_CONTROL
- │ ● a                 out ● │   rows 22, BG_ELEVATED
+ │ ● a                 out ● │   rows 24, BG_ELEVATED
  │ ○ b   [ 2.0 ]             │   unconnected input: inline value
  └───────────────────────────┘
 ```
 
 | Part | Size and token |
 |---|---|
-| Width | 168 (parameter, constant and input blocks: 140; Output: 208) |
+| Width | 168 (constant and input blocks: 140; parameter blocks: 176, so Name, Default and Min/Max fit; Output: 208) |
 | Header | 26, `BG_CONTROL`, top radius 8; group icon 12 `ICON` + title 12 semibold `TEXT_PRIMARY` (one line, "…") |
-| Body | `BG_ELEVATED`, padding 4 top/bottom; rows of 22 |
+| Body | `BG_ELEVATED`, padding 4 top/bottom; rows of 24 (the height of the ds `NumberField`) |
 | Input | pin centered on the left edge; label 12 `TEXT_SECONDARY` 10 from the edge. **Without a wire**: the value right after the label: `NumberField` 56 × 20 mono 11, or color swatch 20 × 14 (opens the `ColorField` picker), or for vectors three compact fields 40 each |
 | Output | pin centered on the right edge; label 12 `TEXT_SECONDARY` aligned right |
 | Doesn't reach Output | the whole node at 55% opacity (it doesn't change the result). Computed only when the graph changes |
@@ -494,15 +494,18 @@ New tokens in `ds/tokens.rs` (`color::port`), reusing the syntax colors (no new 
 ### 3.4 Output node
 Fixed, starts at the right center of the view. Header `SIGN_OUT` "Output". ⌫ does nothing (tooltip "The graph
 always has one output"). Inputs: Base color, Emission (color), Metal, Smoothness, Transparency (number),
-Displacement (vector 3). Below a 1 px `BORDER_SUBTLE` divider, the options as `Checkbox` rows: Unlit,
+Displacement (vector 3, **later**: it needs a vertex step in the project shader, with Júlio). Below a 1 px
+`BORDER_SUBTLE` divider, the options as checkbox rows (box 14, `BG_INPUT`, 1 px `BORDER_STRONG`, 4.5:1 on
+`BG_ELEVATED`; checked: `ACCENT` fill + white check): Unlit,
 Transparent, Two sides, No shadow. **Transparency is disabled** (`TEXT_DISABLED`, tooltip "Turn on Transparent")
 while Transparent is off. The options live in the node, not in the toolbar: they belong to the output.
 
 ### 3.5 Toolbar (32, `BG_PANEL`)
 File name 12 `TEXT_SECONDARY` on the left. On the right:
-- **State:** `CHECK_CIRCLE` 14 `SUCCESS` + "Ready"; while generating, `Spinner` + "Generating…" (only while it
-  happens); with an error, `X_CIRCLE` 14 `DANGER` + the first line of the message (ends with "…"). Click on the
-  error: selects the node with the problem when known; else opens a popover with the full message and "Copy".
+- **State:** `CHECK_CIRCLE` 14 `SUCCESS` + "Ready"; with an error, `X_CIRCLE` 14 `DANGER` + the first line of the
+  message (ends with "…"), in the screen language (a text key, never the core's English string). No "Generating…":
+  generation takes under 1 ms. Click on the error: selects the node with the problem when known; else copies the
+  full message, with the toast `toast.copiado`.
 - Ghost `sm` `FILE_CODE` "View code": opens the `.wgsl` in a Code tab, read-only.
 - Icon `FRAME_CORNERS` "Frame all (F)" and `ARROWS_OUT` "Expand (⇧Space)".
 
@@ -515,7 +518,8 @@ popover opened.
 
 ### 3.7 Empty graph and generated file
 - **New graph:** only the Output node + a pill in the middle (`BG_ELEVATED` 90%, 12 `TEXT_SECONDARY`): "Right click
-  or press Space to add a block." Goes away with the first block.
+  or press Space to add a block." It never covers a node: 24 below the Output node (or 32 above the canvas bottom
+  when there is no room). Goes away with the first block.
 - **The `.wgsl` opened in the Code tab:** a 28 bar on top, `WARNING` 14% background, `WARNING` icon + "This file is
   made by the graph glow. Hand changes are lost the next time." + ghost "Open graph".
 - **Inspector of the object:** in the shader component, ghost `sm` `GRAPH` "Edit graph" when the shader has a graph.
@@ -537,7 +541,6 @@ popover opened.
 | `grafo.adicionar` | Adicionar bloco | Add block |
 | `grafo.vazio` | Clique com o botão direito ou aperte Espaço para adicionar um bloco. | Right click or press Space to add a block. |
 | `grafo.pronto` | Pronto | Ready |
-| `grafo.gerando` | Gerando… | Generating… |
 | `grafo.ver_codigo` | Ver código | View code |
 | `grafo.arquivo_gerado` | Este arquivo é feito pelo grafo {nome}. Mudanças à mão se perdem na próxima vez. | This file is made by the graph {nome}. Hand changes are lost the next time. |
 | `grafo.abrir_grafo` | Abrir grafo | Open graph |

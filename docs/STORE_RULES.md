@@ -104,7 +104,8 @@ Per language, in the game's orientation (portrait below; landscape swaps width a
 | App Store, iPad 13-inch | 2064 × 2752 | same shots | only when the game supports iPad |
 | App Store, preview | 886 × 1920, 30 fps, 15 to 30 s | 0 or 1 | optional |
 
-The icon and the feature graphic are project images (made by Codex, origin in `ASSETS.md`), not captures.
+The icon is a project image (made by Codex, origin in `ASSETS.md`), not a capture. The feature graphic is a project
+image when the game has one; without it, Forja makes it from a capture at 1024 × 500 (Renan, S4).
 
 ## 3. Forms the stores require
 

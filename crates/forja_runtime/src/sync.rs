@@ -83,14 +83,16 @@ struct Snap { t: f64, pos: Vec3, rot: Quat }
 
 /// A shared object.
 #[derive(Component)]
-pub struct Synced { def: NetSync, back: f64, next: f64, sent: Option<(Vec3, Quat, f64)>, buf: VecDeque<Snap>, anim: Option<(String, bool)>, fix: Option<(Vec3, f32)> }
+pub struct Synced { def: NetSync, back: f64, next: f64, sent: Option<(Vec3, Quat, f64)>, buf: VecDeque<Snap>, anim: Option<(String, bool)>, fix: Option<(Vec3, f32)>,
+    /// Animator parameters and the state of each layer, as last sent.
+    machine: (Vec<(String, f32)>, Vec<String>) }
 /// Someone else owns it: it follows the network. Keeps the body kind to give back when it is ours again.
 #[derive(Component)]
 pub struct Remote { body: Option<RigidBody>, smooth: bool }
 
 pub fn attach(world: &mut World, e: Entity, id: &str, n: &NetSync) {
     if world.contains_resource::<EditMode>() { return; }
-    world.entity_mut(e).insert(Synced { def: n.clone(), back: 0.0, next: 0.0, sent: None, buf: VecDeque::new(), anim: None, fix: None });
+    world.entity_mut(e).insert(Synced { def: n.clone(), back: 0.0, next: 0.0, sent: None, buf: VecDeque::new(), anim: None, fix: None, machine: default() });
     if !n.fields.is_empty() { script::with(world, |s| { s.room.fields.insert(id.into(), n.fields.clone()); }); }
 }
 
@@ -473,6 +475,14 @@ fn step(world: &mut World) {
                 }
                 if let Some(m) = extra["f"].as_object() { fields_in.push((nid.into(), m.clone())); }
                 if let Some(a) = extra["a"].as_str() && let Some(mut x) = world.get_mut::<anim::Anim>(e) { x.play(a, 0.2, extra["o"] == true); }
+                // Animator: the owner's parameters (a trigger arrives as 1), and its state when ours went elsewhere.
+                for (k, v) in extra["p"].as_object().into_iter().flatten() { if let Some(v) = v.as_f64() { let _ = animator::set_param(world, e, k, v as f32); } }
+                if let Some(want) = extra["s"].as_array() {
+                    let now: Vec<String> = animator::live(world, e).map(|l| l.layers.into_iter().map(|x| x.state).collect()).unwrap_or_default();
+                    for (i, w) in want.iter().enumerate() {
+                        if let Some(w) = w.as_str() && now.get(i).is_some_and(|n| n != w) { let _ = animator::play_state(world, e, i, w, 0.15); }
+                    }
+                }
             }
             if !fields_in.is_empty() {
                 script::with(world, |s| for (id, m) in fields_in { s.room.fields_in.entry(id).or_default().extend(m); });
@@ -483,7 +493,10 @@ fn step(world: &mut World) {
         if r.open && !r.me.is_empty() {
             let secs = now / 1000.0;
             let mut out = vec![];
-            for (o, mut t, mut s, a) in world.query_filtered::<(&Obj, &mut Transform, &mut Synced, Option<&anim::Anim>), Without<Remote>>().iter_mut(world) {
+            // Animator of our objects (parameters and states): read before the loop, it needs the world.
+            let ours: Vec<Entity> = world.query_filtered::<(Entity, &Synced), Without<Remote>>().iter(world).filter(|x| x.1.def.animation).map(|x| x.0).collect();
+            let lives: HashMap<Entity, animator::Live> = ours.into_iter().filter_map(|e| Some((e, animator::live(world, e)?))).collect();
+            for (ent, o, mut t, mut s, a) in world.query_filtered::<(Entity, &Obj, &mut Transform, &mut Synced, Option<&anim::Anim>), Without<Remote>>().iter_mut(world) {
                 if let Some((to, left)) = s.fix {
                     let k = (dt / left.max(dt)).min(1.0);
                     t.translation = t.translation.lerp(to, k);
@@ -495,7 +508,12 @@ fn step(world: &mut World) {
                 let fields = fields.as_ref();
                 let clip = a.filter(|_| s.def.animation).map(|a| (a.name.clone(), a.once()));
                 let keep = s.sent.is_none_or(|(_, _, at)| secs - at > KEEP);
-                let moved = keep || s.sent.is_some_and(|(a, b, _)| a.distance(p) > 0.005 || b.angle_between(q) > 0.002) || fields.is_some() || clip != s.anim;
+                let live = lives.get(&ent);
+                let states: Vec<String> = live.map(|l| l.layers.iter().map(|x| x.state.clone()).collect()).unwrap_or_default();
+                let params: Vec<(String, f32)> = live.map(|l| l.params.clone()).unwrap_or_default();
+                let changed: Vec<&(String, f32)> = params.iter().filter(|(k, v)| keep || s.machine.0.iter().find(|x| &x.0 == k).is_none_or(|x| x.1 != *v)).collect();
+                let machine = !changed.is_empty() || states != s.machine.1;
+                let moved = keep || s.sent.is_some_and(|(a, b, _)| a.distance(p) > 0.005 || b.angle_between(q) > 0.002) || fields.is_some() || clip != s.anim || machine;
                 if !moved { continue; }
                 s.next = secs + 1.0 / s.def.rate.clamp(1.0, 60.0) as f64;
                 s.sent = Some((p, q, secs));
@@ -510,6 +528,9 @@ fn step(world: &mut World) {
                     if *once { extra.insert("o".into(), true.into()); }
                 }
                 s.anim = clip;
+                if !changed.is_empty() { extra.insert("p".into(), changed.iter().map(|(k, v)| (k.clone(), rnd(*v, 1000.0))).collect::<serde_json::Map<_, _>>().into()); }
+                if (keep || states != s.machine.1) && !states.is_empty() { extra.insert("s".into(), json!(states)); }
+                s.machine = (params, states);
                 if !extra.is_empty() { e.push(extra.into()); }
                 out.push(Value::Array(e));
             }
