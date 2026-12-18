@@ -1,13 +1,13 @@
-# Gerado por `forja ci codemagic` (docs/PIPELINE_BUILD.md). Gera o pacote da Play (AAB) assinado.
-# Nao publica em loja nenhuma: o .aab sai como artefato do build, e o envio a Play e feito por uma pessoa.
+# Made by `forja ci codemagic` (docs/PIPELINE_BUILD.md). Builds the signed Google Play package (AAB).
+# It publishes to no store: the .aab comes out as a build artifact, and a person uploads it to Google Play.
 #
-# No Codemagic (Team settings):
-#   Code signing identities > Android keystores: envie a chave de envio com a referencia forja_upload.
-#   Environment variables, grupo forja: FORJA_ENGINE_TOKEN (so enquanto o repositorio do Forja for privado).
+# In Codemagic (Team settings):
+#   Code signing identities > Android keystores: upload the upload key with the reference forja_upload.
+#   Environment variables, forja group: FORJA_ENGINE_TOKEN (only while the Forja repository is private).
 workflows:
   forja-android:
-    name: Forja - Android (AAB para a Play)
-    # Linux: a maquina ja tem o SDK e o NDK do Android.
+    name: Forja - Android (AAB for Google Play)
+    # Linux: the machine already has the Android SDK and NDK.
     instance_type: linux_x2
     max_build_duration: 90
     environment:
@@ -17,7 +17,7 @@ workflows:
         - forja_upload
       java: 21
       vars:
-        # Versao do Forja usada no build: troque por uma tag (ex.: v0.3.0) para o build nao mudar sozinho.
+        # Forja version used for the build: change it to a tag (e.g. v0.3.0) so the build does not change on its own.
         FORJA_REF: __FORJA_REF__
     triggering:
       events:
@@ -30,11 +30,11 @@ workflows:
         - $HOME/.cargo/git
         - $HOME/forja/target
     scripts:
-      - name: Tag igual a versao do forja.json
+      - name: Tag matches the forja.json version
         script: |
           if [ -n "$CM_TAG" ]; then
             V=$(python3 -c 'import json; print(json.load(open("forja.json"))["version"])')
-            test "${CM_TAG#v}" = "$V" || { echo "A tag $CM_TAG nao bate com a versao $V do forja.json. Suba a versao e crie a tag v$V."; exit 1; }
+            test "${CM_TAG#v}" = "$V" || { echo "Tag $CM_TAG does not match version $V in forja.json. Raise the version and create tag v$V."; exit 1; }
           fi
       - name: Forja
         script: |
@@ -42,25 +42,25 @@ workflows:
           if [ -n "$FORJA_ENGINE_TOKEN" ]; then URL=https://x-access-token:$FORJA_ENGINE_TOKEN@github.com/othiagobruno/forja.git; fi
           rm -rf "$HOME/forja-src" && git clone --depth 1 --branch "$FORJA_REF" "$URL" "$HOME/forja-src"
           mkdir -p "$HOME/forja" && rsync -a --delete --exclude target "$HOME/forja-src/" "$HOME/forja/"
-      - name: Rust, alvo do Android e cargo-ndk
+      - name: Rust, Android target and cargo-ndk
         script: |
           command -v rustup || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
           . "$HOME/.cargo/env"
           cd "$HOME/forja" && rustup toolchain install && rustup target add aarch64-linux-android
           command -v cargo-ndk || cargo install cargo-ndk --locked --version 4.1.2
-      - name: Chave de envio
+      - name: Upload key
         script: |
-          # O Codemagic entrega a chave forja_upload em CM_KEYSTORE_PATH, CM_KEY_ALIAS e senhas.
+          # Codemagic gives the forja_upload key in CM_KEYSTORE_PATH, CM_KEY_ALIAS and the passwords.
           echo "FORJA_ANDROID_KEYSTORE=$CM_KEYSTORE_PATH" >> "$CM_ENV"
           echo "FORJA_ANDROID_KEY_ALIAS=$CM_KEY_ALIAS" >> "$CM_ENV"
           echo "FORJA_ANDROID_STORE_PASSWORD=$CM_KEYSTORE_PASSWORD" >> "$CM_ENV"
           echo "FORJA_ANDROID_KEY_PASSWORD=$CM_KEY_PASSWORD" >> "$CM_ENV"
-      - name: Conferir o projeto e as ferramentas
+      - name: Check the project and the tools
         script: |
           . "$HOME/.cargo/env" && cd "$HOME/forja"
           cargo run --release -q -p forja_cli -- -p "$CM_BUILD_DIR" check
           cargo run --release -q -p forja_cli -- doctor android
-      - name: Gerar o AAB
+      - name: Build the AAB
         script: |
           . "$HOME/.cargo/env" && cd "$HOME/forja"
           cargo run --release -q -p forja_cli -- -p "$CM_BUILD_DIR" build android_release --stream | tee "$CM_BUILD_OUTPUT_DIR/build.jsonl"
@@ -68,7 +68,7 @@ workflows:
     artifacts:
       - .forja/android/app/build/outputs/bundle/release/*.aab
       - .forja/build.log
-    # Envio automatico a Play (fase 2, so com aprovacao do dono do jogo):
+    # Automatic upload to Google Play (phase 2, only with the game owner's approval):
     # publishing:
     #   google_play:
     #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS

@@ -21,7 +21,7 @@ pub fn read(root: &Path, path: &str) -> Res {
     ops::load_project(root)?;
     let p = ops::inside(root, path)?;
     if p.is_dir() { return Ok(json!({"path": path, "dir": true, "files": list(root, path)})); }
-    let bytes = std::fs::read(&p).map_err(|e| format!("nao consegui ler '{path}': {e}"))?;
+    let bytes = std::fs::read(&p).map_err(|e| format!("could not read '{path}': {e}"))?;
     if is_image(path) { return Ok(json!({"path": path, "bytes": bytes.len(), "image": true})); }
     match String::from_utf8(bytes) {
         Ok(t) if t.len() <= TEXT_MAX => Ok(json!({"path": path, "text": t})),
@@ -51,10 +51,10 @@ fn list(root: &Path, dir: &str) -> Vec<String> {
 fn check_target(path: &str) -> Result<(), String> {
     if path.starts_with("models/") && convertible(path) { return Ok(()); }
     let (dir, exts) = ASSETS.iter().find(|(d, _)| path.starts_with(&format!("{d}/"))).copied()
-        .ok_or_else(|| format!("'{path}': so images/, sounds/ ou models/ (scripts: script_write; cenas: scene_edit; textos: language_set)"))?;
+        .ok_or_else(|| format!("'{path}': only images/, sounds/ or models/ (scripts: script_write; scenes: scene_edit; texts: language_set)"))?;
     if !exts.contains(&ext(path).as_str()) { return Err(format!("'{path}': em {dir}/ use {}", exts.join(", "))); }
     let ok = path.split('/').all(|s| !s.is_empty() && !s.starts_with('.') && s.len() <= 64 && s.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | ' ' | '.')));
-    if ok { Ok(()) } else { Err(format!("nome invalido '{path}': use letras, numeros, _ ou -")) }
+    if ok { Ok(()) } else { Err(format!("invalid name '{path}': use letters, digits, _ or -")) }
 }
 
 /// O conteudo combina com a extensao? Pega pagina de erro salva como .png e afins.
@@ -68,33 +68,33 @@ fn check_content(path: &str, b: &[u8]) -> Result<(), String> {
         "gltf" => serde_json::from_slice::<Value>(b).is_ok(),
         _ => true,
     };
-    if ok { Ok(()) } else { Err(format!("o conteudo nao e um {} de verdade (comeca com {:?})", ext(path), String::from_utf8_lossy(&b[..b.len().min(16)]))) }
+    if ok { Ok(()) } else { Err(format!("the content is not a real {} (it starts with {:?})", ext(path), String::from_utf8_lossy(&b[..b.len().min(16)]))) }
 }
 
 /// Bytes de uma fonte: endereco http(s), arquivo no computador ou base64.
 fn fetch(from: Option<&str>, base64: Option<&str>) -> Result<Vec<u8>, String> {
     use base64::Engine;
     match (from.map(str::trim).filter(|s| !s.is_empty()), base64.map(str::trim).filter(|s| !s.is_empty())) {
-        (Some(_), Some(_)) => Err("use from ou base64, nao os dois".into()),
-        (None, None) => Err("falta de onde vem o arquivo: from (endereco ou caminho no computador) ou base64".into()),
+        (Some(_), Some(_)) => Err("use from or base64, not both".into()),
+        (None, None) => Err("say where the file comes from: from (a web address or a path on this computer) or base64".into()),
         (None, Some(b)) => {
             let b = b.split_once("base64,").map(|(_, r)| r).unwrap_or(b);
-            base64::engine::general_purpose::STANDARD.decode(b.split_whitespace().collect::<String>()).map_err(|e| format!("base64 invalido: {e}"))
+            base64::engine::general_purpose::STANDARD.decode(b.split_whitespace().collect::<String>()).map_err(|e| format!("invalid base64: {e}"))
         }
         (Some(u), None) if u.starts_with("https://") || u.starts_with("http://") => {
             let tmp = std::env::temp_dir().join(format!("forja-baixar-{}-{}", std::process::id(), history::now_ms()));
             let st = std::process::Command::new("curl").args(["-fsSL", "--max-time", "120", "--max-filesize", &MAX.to_string(), "-o"]).arg(&tmp).arg(u)
-                .status().map_err(|e| format!("nao consegui chamar o curl: {e}"))?;
+                .status().map_err(|e| format!("could not run curl: {e}"))?;
             let b = std::fs::read(&tmp);
             let _ = std::fs::remove_file(&tmp);
-            if !st.success() { return Err(format!("nao consegui baixar {u} (curl saiu com {st})")); }
+            if !st.success() { return Err(format!("could not download {u} (curl exited with {st}). Check the address and the internet connection")); }
             b.map_err(|e| e.to_string())
         }
         (Some(p), None) => {
             let p = Path::new(p);
-            if !p.is_absolute() { return Err("from precisa ser um endereco https:// ou um caminho completo no computador".into()); }
-            if std::fs::metadata(p).map(|m| m.len()).unwrap_or(0) > MAX { return Err(format!("arquivo maior que {} MB", MAX >> 20)); }
-            std::fs::read(p).map_err(|e| format!("nao consegui ler {}: {e}", p.display()))
+            if !p.is_absolute() { return Err("from must be an https:// address or a full path on this computer".into()); }
+            if std::fs::metadata(p).map(|m| m.len()).unwrap_or(0) > MAX { return Err(format!("file is larger than {} MB", MAX >> 20)); }
+            std::fs::read(p).map_err(|e| format!("could not read {}: {e}", p.display()))
         }
     }
 }
@@ -110,16 +110,16 @@ fn firebase(root: &Path, path: &str, os: &str, b: &[u8]) -> Res {
         "android" => serde_json::from_slice::<Value>(b).is_ok_and(|v| v.get("project_info").is_some() && v.get("client").is_some()),
         _ => (b.starts_with(b"<?xml") || b.starts_with(b"bplist")) && String::from_utf8_lossy(b).contains("GOOGLE_APP_ID"),
     };
-    if !ok { return Err(format!("isto nao e o {} do Firebase; baixe-o no console do Firebase, em Configuracoes do projeto > Seus apps", path.trim_start_matches("config/"))); }
+    if !ok { return Err(format!("this is not the Firebase {}; download it from the Firebase console, in Project settings > Your apps", path.trim_start_matches("config/"))); }
     let f = ops::inside(root, path)?;
     let mut out = json!({"written": path});
     if f.exists() { out["old_in_trash"] = json!(files::trash(root, path)?); }
     if let Some(d) = f.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
-    std::fs::write(&f, b).map_err(|e| format!("nao consegui gravar {path}: {e}"))?;
+    std::fs::write(&f, b).map_err(|e| format!("could not save {path}: {e}"))?;
     if os == "android" { p.services.firebase.android = Some(path.into()) } else { p.services.firebase.ios = Some(path.into()) }
     ops::write(&root.join("forja.json"), &(serde_json::to_string_pretty(&p).unwrap() + "\n"))?;
     out["linked"] = json!(format!("services.firebase.{os}"));
-    out["hint"] = json!("ligue os servicos com project_update: {\"services\": {\"firebase\": {\"analytics\": true, \"crashlytics\": true}}}");
+    out["hint"] = json!("turn the services on with project_update: {\"services\": {\"firebase\": {\"analytics\": true, \"crashlytics\": true}}}");
     Ok(out)
 }
 
@@ -145,14 +145,14 @@ pub fn add(root: &Path, by: &str, path: &str, from: Option<&str>, base64: Option
     ops::load_project(root)?;
     check_target(path)?;
     let bytes = fetch(from, base64)?;
-    if bytes.is_empty() { return Err("o arquivo veio vazio".into()); }
-    if bytes.len() as u64 > MAX { return Err(format!("arquivo maior que {} MB", MAX >> 20)); }
+    if bytes.is_empty() { return Err("the file is empty".into()); }
+    if bytes.len() as u64 > MAX { return Err(format!("file is larger than {} MB", MAX >> 20)); }
     check_content(path, &bytes)?;
     let p = ops::inside(root, path)?;
     let mut out = json!({"written": path, "bytes": bytes.len()});
     if p.exists() { out["old_in_trash"] = json!(files::trash(root, path)?); }
     if let Some(d) = p.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
-    std::fs::write(&p, &bytes).map_err(|e| format!("nao consegui gravar {path}: {e}"))?;
+    std::fs::write(&p, &bytes).map_err(|e| format!("could not save {path}: {e}"))?;
     live::net::send(root, by, live::Change::Asset { path: path.into() });
     Ok(out)
 }
@@ -163,20 +163,20 @@ pub fn add(root: &Path, by: &str, path: &str, from: Option<&str>, base64: Option
 pub fn import(root: &Path, by: &str, inputs: &[std::path::PathBuf], to: Option<&str>, mut opt: forja_import::Options) -> Res {
     let _w = writing();
     ops::load_project(root)?;
-    if inputs.is_empty() { return Err("falta o arquivo do modelo".into()); }
+    if inputs.is_empty() { return Err("the model file is missing".into()); }
     for i in inputs {
-        if !i.is_file() { return Err(format!("{} nao existe", i.display())); }
-        if forja_import::kind(i).is_none() { return Err(format!("{}: formato nao aceito; use glb, gltf, fbx, obj, stl (ou blend, dae, 3ds, ply com o Blender)", i.display())); }
+        if !i.is_file() { return Err(format!("{} does not exist", i.display())); }
+        if forja_import::kind(i).is_none() { return Err(format!("{}: format not supported; use glb, gltf, fbx, obj, stl (or blend, dae, 3ds, ply with Blender)", i.display())); }
     }
     let group = forja_import::mixamo_group(inputs);
     if inputs.len() > 1 {
-        if group.is_none() { return Err("varios arquivos so se juntam quando sao FBX do mesmo esqueleto, com um so personagem com malha (Mixamo: 1 'With Skin' e as animacoes 'Without Skin'). Importe um de cada vez".into()); }
+        if group.is_none() { return Err("several files only merge when they are FBX files of the same skeleton, with one character with a mesh (Mixamo: 1 'With Skin' and the 'Without Skin' animations). Import one at a time".into()); }
         opt.merge_animations = true;
     }
     let skin = group.as_ref().map_or(&inputs[0], |g| &g.skin);
     let stem: String = skin.file_stem().and_then(|s| s.to_str()).unwrap_or("modelo").chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { '_' }).collect();
     let rel = to.map(str::to_string).unwrap_or_else(|| format!("models/{stem}.glb"));
-    if !rel.starts_with("models/") || !rel.ends_with(".glb") { return Err(format!("'{rel}': o modelo vai para models/ e termina em .glb")); }
+    if !rel.starts_with("models/") || !rel.ends_with(".glb") { return Err(format!("'{rel}': the model goes in models/ and ends in .glb")); }
     check_target(&rel)?;
     let dst = ops::inside(root, &rel)?;
     let tmp = std::env::temp_dir().join(format!("forja-import-{}-{}.glb", std::process::id(), history::now_ms()));
@@ -185,13 +185,13 @@ pub fn import(root: &Path, by: &str, inputs: &[std::path::PathBuf], to: Option<&
     if dst.exists() { out["old_in_trash"] = json!(files::trash(root, &rel)?); }
     if let Some(d) = dst.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
     if std::fs::rename(&tmp, &dst).is_err() {
-        std::fs::copy(&tmp, &dst).map_err(|e| format!("nao consegui gravar {rel}: {e}"))?;
+        std::fs::copy(&tmp, &dst).map_err(|e| format!("could not save {rel}: {e}"))?;
         let _ = std::fs::remove_file(&tmp);
     }
     live::net::send(root, by, live::Change::Asset { path: rel.clone() });
     out["glb"] = json!(rel);
     out["clips"] = json!(rep.clips.iter().map(|(n, s)| json!({"name": n, "seconds": (*s as f64 * 100.0).round() / 100.0})).collect::<Vec<_>>());
-    out["hint"] = json!(format!("use {{\"model\": {{\"path\": \"{rel}\"}}}} no objeto e play_animation(id, nome) com os nomes de clips"));
+    out["hint"] = json!(format!("use {{\"model\": {{\"path\": \"{rel}\"}}}} on the object and play_animation(id, name) with the clip names"));
     Ok(out)
 }
 
@@ -208,7 +208,7 @@ pub fn import_from(root: &Path, by: &str, files: &[String], to: Option<&str>, op
             paths.push(p);
         } else {
             let p = std::path::PathBuf::from(f);
-            if !p.is_absolute() { return Err(format!("'{f}': use o caminho completo no computador ou um endereco https://")); }
+            if !p.is_absolute() { return Err(format!("'{f}': use the full path on this computer or an https:// address")); }
             paths.push(p);
         }
     }
@@ -236,7 +236,7 @@ pub fn rename_file(root: &Path, by: &str, from: &str, to: &str) -> Res {
         live::net::send(root, by, live::Change::Asset { path: r.path.clone() });
     }
     let mut out = json!({"path": r.path, "scenes_fixed": r.scenes});
-    if !r.scripts.is_empty() { out["scripts_citing_old_path"] = json!(r.scripts); out["hint"] = json!("estes scripts citam o caminho antigo em texto; corrija com script_write"); }
+    if !r.scripts.is_empty() { out["scripts_citing_old_path"] = json!(r.scripts); out["hint"] = json!("these scripts mention the old path as text; fix them with script_write"); }
     Ok(out)
 }
 
@@ -247,7 +247,7 @@ pub fn delete(root: &Path, by: &str, path: &str) -> Res {
     let used = users(root, path);
     let t = files::trash(root, path)?;
     live::net::send(root, by, live::Change::Removed { path: path.into() });
-    let mut out = json!({"trashed": t, "hint": "file_restore com este caminho traz de volta"});
+    let mut out = json!({"trashed": t, "hint": "file_restore with this path brings it back"});
     if !used.is_empty() { out["still_used_by"] = json!(used); }
     Ok(out)
 }
@@ -292,7 +292,7 @@ pub fn rename_object(root: &Path, by: &str, scene: &str, from: &str, to: &str, s
     } else if !citing.is_empty() {
         out["scripts_citing_old_name"] = json!(citing);
     }
-    if !others.is_empty() { out["other_scenes_with_old_name"] = json!(others); out["hint"] = json!("outras cenas tem um objeto com o nome antigo; os scripts corrigidos tambem valem para elas"); }
+    if !others.is_empty() { out["other_scenes_with_old_name"] = json!(others); out["hint"] = json!("other scenes have an object with the old name; the fixed scripts also apply to them"); }
     Ok(out)
 }
 
@@ -314,7 +314,7 @@ mod tests {
         let root = project("ciclo");
         let b64 = base64::engine::general_purpose::STANDARD.encode(PNG);
         assert!(add(&root, "mcp", "images/moeda.png", None, Some("isto nao e base64!")).is_err());
-        assert!(add(&root, "mcp", "images/moeda.png", None, Some(&base64::engine::general_purpose::STANDARD.encode(b"<html>"))).unwrap_err().contains("nao e um png"));
+        assert!(add(&root, "mcp", "images/moeda.png", None, Some(&base64::engine::general_purpose::STANDARD.encode(b"<html>"))).unwrap_err().contains("not a real png"));
         assert!(add(&root, "mcp", "scripts/a.png", None, Some(&b64)).is_err(), "so nas pastas de arquivos");
         assert!(add(&root, "mcp", "images/a.gif", None, Some(&b64)).is_err(), "extensao que o motor nao abre");
         assert!(add(&root, "mcp", "images/../forja.json", None, Some(&b64)).is_err());
@@ -374,7 +374,7 @@ mod tests {
         assert_eq!(r["glb"], json!("models/forma.glb"));
         assert!(import_from(&root, "mcp", &[src.to_string_lossy().into()], Some("models/forma.glb"), Default::default()).unwrap()["old_in_trash"].is_string());
         assert!(import_from(&root, "mcp", &["fora.obj".into()], None, Default::default()).is_err(), "caminho relativo nao");
-        assert!(import_from(&root, "mcp", &[src.to_string_lossy().into(), src.to_string_lossy().into()], None, Default::default()).unwrap_err().contains("mesmo esqueleto"));
+        assert!(import_from(&root, "mcp", &[src.to_string_lossy().into(), src.to_string_lossy().into()], None, Default::default()).unwrap_err().contains("same skeleton"));
         assert!(import(&root, "mcp", std::slice::from_ref(&src), Some("images/x.glb"), Default::default()).is_err(), "modelo so em models/");
         let _ = std::fs::remove_dir_all(&root);
     }
