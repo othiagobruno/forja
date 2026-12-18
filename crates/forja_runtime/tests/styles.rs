@@ -1,4 +1,4 @@
-//! Prova dos estilos e temas de tela (testes/telas, cena estilos), sem janela, igual a `forja run`: menu e pausa so
+//! Prova dos estilos e temas de tela (test_scenes/screens, cena styles), sem janela, igual a `forja run`: menu e pausa so
 //! com estilos de styles/ do projeto, nos 4 aparelhos da aba Jogo. O dedo troca o tema (light -> dark -> light),
 //! abre e fecha a pausa (o veu segura o toque no menu atras), abre a lista de opcoes e rola, e toca no botao
 //! desligado, que nao responde. `FORJA_FOTOS=pasta` grava as fotos de cada
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 /// Os 4 aparelhos da aba Jogo (editor, viewport::DEVICES), em pontos.
 const DEVICES: [(&str, f32, f32); 4] = [("iphone", 393.0, 852.0), ("iphone_pro_max", 440.0, 956.0), ("android", 412.0, 915.0), ("ipad", 820.0, 1180.0)];
 
-fn root() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/telas") }
+fn root() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/screens") }
 
 fn copy_dir(from: &Path, to: &Path) {
     std::fs::create_dir_all(to).unwrap();
@@ -43,8 +43,8 @@ fn spot(scene: &Value, id: &str, screen: [f32; 2]) -> (f32, f32) {
 
 #[test]
 fn menu_e_pausa_com_estilos_nos_4_aparelhos_e_2_temas() {
-    let scene: Value = serde_json::from_str(&std::fs::read_to_string(root().join("scenes/estilos.scene.json")).unwrap()).unwrap();
-    let issues: Vec<String> = validate(&root(), &forja_core::ops::load_scene(&root(), "estilos").unwrap()).into_iter()
+    let scene: Value = serde_json::from_str(&std::fs::read_to_string(root().join("scenes/styles.scene.json")).unwrap()).unwrap();
+    let issues: Vec<String> = validate(&root(), &forja_core::ops::load_scene(&root(), "styles").unwrap()).into_iter()
         .filter(|i| i.level == "error").map(|i| format!("{} {} {}", i.object, i.code, i.message)).collect();
     assert!(issues.is_empty(), "a cena tem problemas: {issues:?}");
     let pictures = std::env::var_os("FORJA_FOTOS").map(PathBuf::from);
@@ -56,7 +56,7 @@ fn menu_e_pausa_com_estilos_nos_4_aparelhos_e_2_temas() {
         // Fotos: menu claro (25), menu escuro (55), pausa escura (90), opcoes escura rolada (175), pausa clara (205),
         // opcoes clara (240, a lista guarda a rolagem). Em 75 o dedo toca onde esta o Jogar, atras do veu: o veu segura.
         let plan: RunPlan = serde_json::from_value(json!({
-            "scene": "estilos", "frames": 250, "screen": [(w * 2.0) as u32, (h * 2.0) as u32],
+            "scene": "styles", "frames": 250, "screen": [(w * 2.0) as u32, (h * 2.0) as u32],
             "inputs": [tap(10, "jogar"), tap(30, "tema"), tap(40, "bloqueado"), tap(60, "pausa"), tap(75, "jogar"), tap(100, "continuar"),
                 tap(108, "opcoes"), drag, tap(180, "fechar"), tap(185, "tema"), tap(192, "pausa"), tap(212, "continuar"), tap(220, "opcoes")],
             "screenshots": if pictures.is_some() { json!([25, 55, 90, 175, 205, 240]) } else { json!([]) },
@@ -68,7 +68,7 @@ fn menu_e_pausa_com_estilos_nos_4_aparelhos_e_2_temas() {
         let project = tmp.join("telas");
         copy_dir(&root(), &project);
         let pf = project.join("forja.json");
-        if !pf.exists() { std::fs::write(&pf, r#"{"name": "Telas", "bundle_id": "com.forja.teste.telas", "start_scene": "estilos", "orientation": "portrait"}"#).unwrap(); }
+        if !pf.exists() { std::fs::write(&pf, r#"{"name": "Telas", "bundle_id": "com.forja.teste.telas", "start_scene": "styles", "orientation": "portrait"}"#).unwrap(); }
         let out = pictures.as_ref().map_or_else(|| tmp.join("out"), |p| p.join(name));
         std::fs::create_dir_all(&out).unwrap();
         let ok = forja_runtime::auto::run(&project, plan, &out);

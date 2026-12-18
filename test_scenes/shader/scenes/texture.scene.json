@@ -1,0 +1,157 @@
+{
+ "objects": [
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      12,
+      1,
+      12
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/textured.wgsl",
+     "params": {
+      "imagem": "textures/planks.png",
+      "repetir": [
+       6,
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "parede",
+   "position": [
+    0,
+    1.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      8,
+      3,
+      0.3
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/textured.wgsl",
+     "params": {
+      "imagem": "textures/brick.png",
+      "repetir": [
+       4,
+       2
+      ],
+      "cor": "#ffe8d8"
+     }
+    }
+   }
+  },
+  {
+   "id": "pilar",
+   "position": [
+    -1.5,
+    1.2,
+    -0.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.6,
+      2.4,
+      0.6
+     ],
+     "color": "#c0c4c8"
+    }
+   }
+  },
+  {
+   "id": "bola",
+   "position": [
+    1.6,
+    0.7,
+    0.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "color": "#e0a040"
+    }
+   }
+  },
+  {
+   "id": "sem_imagem",
+   "position": [
+    3.4,
+    0.5,
+    -1.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1,
+      1,
+      1
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/textured.wgsl",
+     "params": {
+      "cor": "#5aa0e0"
+     }
+    },
+    "script": {
+     "path": "scripts/swap_image.rhai"
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -35,
+    30,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    3.2,
+    8
+   ],
+   "rotation": [
+    -16,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 50
+    }
+   }
+  }
+ ]
+}

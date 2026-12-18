@@ -1,7 +1,0 @@
-{
-  "name": "Cena de teste de regioes",
-  "bundle_id": "com.forja.teste.regioes",
-  "version": "0.1.0",
-  "start_scene": "cidade",
-  "orientation": "portrait"
-}

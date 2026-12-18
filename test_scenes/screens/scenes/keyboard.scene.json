@@ -1,0 +1,10 @@
+{
+  "objects": [
+    {"id": "camera", "position": [0, 2, 8], "components": {"camera": {"fov": 60.0}}},
+    {"id": "jogo", "components": {"script": {"path": "scripts/keyboard.rhai"}}},
+    {"id": "titulo", "components": {"text": {"text": "Teclado do aparelho", "size": 26, "anchor": "top", "offset": [0, 60]}}},
+    {"id": "nome", "components": {"text_field": {"anchor": "top", "offset": [0, 120], "placeholder": "Nome (letras)", "max_length": 12}}},
+    {"id": "resposta", "components": {"text": {"text": "", "size": 20, "anchor": "center"}}},
+    {"id": "codigo", "components": {"text_field": {"anchor": "bottom", "offset": [0, -40], "placeholder": "Código (números)", "max_length": 6, "keyboard": "number"}}}
+  ]
+}

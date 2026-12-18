@@ -1,7 +1,0 @@
-{
-  "name": "Particulas",
-  "bundle_id": "com.forja.particulas",
-  "version": "0.1.0",
-  "start_scene": "contato",
-  "orientation": "landscape"
-}

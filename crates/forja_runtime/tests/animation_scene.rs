@@ -1,11 +1,11 @@
-//! Cena de teste neutra `testes/animacao` no `forja run`, sem janela: conjuntos de animacao trocaveis em 40 figuras
+//! Cena de teste neutra `test_scenes/animation` no `forja run`, sem janela: conjuntos de animacao trocaveis em 40 figuras
 //! de 2 esqueletos, mao presa a uma manivela que gira e pes na rampa (IK de 2 ossos). `FORJA_FOTOS=pasta` grava
-//! fotos. Tambem roda no terminal: `forja -p testes/animacao run "$(cat testes/animacao/prova.json)"`.
+//! fotos. Tambem roda no terminal: `forja -p test_scenes/animation run "$(cat test_scenes/animation/proof.json)"`.
 use forja_core::{RunPlan, validate::validate};
 use serde_json::Value;
 use std::path::Path;
 
-fn root() -> std::path::PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/animacao") }
+fn root() -> std::path::PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/animation") }
 
 fn run(name: &str, plan: RunPlan) -> Value {
     let pictures = std::env::var_os("FORJA_FOTOS").map(std::path::PathBuf::from);
@@ -28,18 +28,18 @@ fn clean(scene: &str) {
 /// 40 figuras (2 esqueletos) com as mesmas animacoes, trocando de conjunto 3 vezes pelo script.
 #[test]
 fn forty_figures_swap_animation_sets() {
-    clean("multidao");
-    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root().join("prova.json")).unwrap()).unwrap();
-    let r = run("multidao", RunPlan { screenshots: vec![90, 210, 330, 450], ..plan });
+    clean("crowd");
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root().join("proof.json")).unwrap()).unwrap();
+    let r = run("crowd", RunPlan { screenshots: vec![90, 210, 330, 450], ..plan });
     assert_eq!(r["ok"], true, "{r:#}");
     assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{}", r["errors"]);
     let t = &r["timing"];
     eprintln!("multidao: quadro p50 {} ms, animacao {} ms, IK {} ms, carga {} ms", t["frame_ms"]["p50"], t["animation_ms_avg"], t["ik_ms_avg"], t["load_ms"]);
     // Cada conjunto e adaptado uma vez por corpo, em segundo plano, e dividido pelas 40 figuras.
-    for body in ["figura.glb", "figura_alta.glb"] {
+    for body in ["figure.glb", "figure_tall.glb"] {
         let dst = forja_runtime::retarget::Skel::new(&forja_runtime::retarget::parse(&std::fs::read(root().join("models").join(body)).unwrap()).unwrap().json);
-        for set in ["base", "alegre", "cansado"] {
-            let src = forja_runtime::retarget::parse(&std::fs::read(root().join(format!("animacoes/{set}.glb"))).unwrap()).unwrap();
+        for set in ["base", "happy", "tired"] {
+            let src = forja_runtime::retarget::parse(&std::fs::read(root().join(format!("animations/{set}.glb"))).unwrap()).unwrap();
             let at = std::time::Instant::now();
             let a = forja_runtime::retarget::adapt(&src, &dst).unwrap();
             assert_eq!(a.matched, a.bones, "{body} {set}: nem todo osso casou");
@@ -64,8 +64,8 @@ fn hand_follows_the_crank_and_feet_stand_on_the_ramp() {
 #[test]
 fn ik_cost_in_the_crowd() {
     let plan = |scene: &str| RunPlan { scene: Some(scene.into()), frames: 300, ..Default::default() };
-    let with = run("multidao-ik", plan("multidao"));
-    let without = run("multidao-sem-ik", plan("multidao_sem_ik"));
+    let with = run("multidao-ik", plan("crowd"));
+    let without = run("multidao-sem-ik", plan("crowd_no_ik"));
     let p50 = |r: &Value| r["timing"]["frame_ms"]["p50"].clone();
     eprintln!("40 figuras, 10 com IK nos pes: quadro p50 {} ms (IK {} ms); sem IK: {} ms", p50(&with), with["timing"]["ik_ms_avg"], p50(&without));
     assert!(without["timing"]["ik_ms_avg"].is_null(), "sem o componente o IK nao pode rodar");
@@ -75,8 +75,8 @@ fn ik_cost_in_the_crowd() {
 /// relatorio traz o tempo da animacao de esqueleto. Aqui so confere a cena; o numero sai em release no script.
 #[test]
 fn thirty_characters_report_skeleton_time() {
-    for s in ["trinta", "trinta_ik", "trinta_vazio"] { clean(s); }
-    let r = run("trinta", RunPlan { scene: Some("trinta".into()), frames: 200, expect: vec!["get_var(\"trocas\") == 1".into()], screenshots: vec![200], ..Default::default() });
+    for s in ["thirty", "thirty_ik", "thirty_empty"] { clean(s); }
+    let r = run("thirty", RunPlan { scene: Some("thirty".into()), frames: 200, expect: vec!["get_var(\"trocas\") == 1".into()], screenshots: vec![200], ..Default::default() });
     assert_eq!(r["ok"], true, "{r:#}");
     assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{}", r["errors"]);
     let t = &r["timing"];
@@ -84,6 +84,6 @@ fn thirty_characters_report_skeleton_time() {
     assert!(t["skeleton_ms_avg"].as_f64().is_some(), "{t:#}");
     assert_eq!(r["moved_or_created"].as_array().map(Vec::len), Some(18), "as 18 que andam saem do lugar");
     eprintln!("30 personagens (debug, sem desenho): quadro p50 {} ms, esqueleto {} ms", t["frame_ms"]["p50"], t["skeleton_ms_avg"]);
-    let empty = run("trinta-vazio", RunPlan { scene: Some("trinta_vazio".into()), frames: 30, ..Default::default() });
+    let empty = run("trinta-vazio", RunPlan { scene: Some("thirty_empty".into()), frames: 30, ..Default::default() });
     assert!(empty["timing"]["skeleton_ms_avg"].is_null(), "sem modelo animado o relatorio nao mostra o esqueleto");
 }

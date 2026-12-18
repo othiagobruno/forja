@@ -153,9 +153,9 @@ make dev                       # builds, opens the editor on the start screen an
 Other ways:
 
 ```sh
-make dev P=testes/basico        # opens a project directly (here, the basic test scene)
+make dev P=test_scenes/basic        # opens a project directly (here, the basic test scene)
 make dev-arquivos              # reopens on every saved file
-cargo run -p forja_editor -- testes/basico
+cargo run -p forja_editor -- test_scenes/basic
 make app                       # builds dist/Forja.app
 ```
 
@@ -233,7 +233,7 @@ texts, test plan, real time and mobile services. The guides for people who use F
    `player:`, `docs:`, `test:`.
 3. Interface in Brazilian Portuguese, with the texts from the catalog [`docs/TEXTS.md`](docs/TEXTS.md)
    and the colors and sizes from `ds::tokens`.
-4. Visual changes come with screenshots from the test plan (`FORJA_EDITOR_TEST=pasta forja_editor testes/basico`).
+4. Visual changes come with screenshots from the test plan (`FORJA_EDITOR_TEST=pasta forja_editor test_scenes/basic`).
 
 By contributing, you agree that your contribution is licensed under the same license as the project, with the
 platform SDK exception ([`LICENSE-EXCEPTION`](LICENSE-EXCEPTION)).

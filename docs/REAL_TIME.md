@@ -9,7 +9,7 @@ game in real time and update the player in real time, with good performance; be 
 shows up in less than a frame in the editor, in the game running inside the editor and on the connected
 phone or emulator, without restarting, without recompiling and without losing the game state.
 
-## 2. Targets (measured by Thaís on the team Mac, with the basic scene (`testes/basico`) and the 1500-object stress scene)
+## 2. Targets (measured by Thaís on the team Mac, with the basic scene (`test_scenes/basic`) and the 1500-object stress scene)
 | Action | Forja target | Today |
 |---|---|---|
 | Open project | < 1 s | to measure |

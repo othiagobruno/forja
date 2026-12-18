@@ -1,5 +1,5 @@
-# Atalhos do dia a dia. Ex.: make dev (tela inicial) | make dev P=testes/basico | make dev-arquivos | make check | make lightweight
-# Sem P abre na tela inicial (escolher projeto). Ex.: make dev P=testes/basico
+# Atalhos do dia a dia. Ex.: make dev (tela inicial) | make dev P=test_scenes/basic | make dev-arquivos | make check | make lightweight
+# Sem P abre na tela inicial (escolher projeto). Ex.: make dev P=test_scenes/basic
 P ?=
 
 .PHONY: dev dev-commits dev-arquivos check app lightweight

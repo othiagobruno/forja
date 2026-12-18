@@ -1,7 +1,0 @@
-{
-  "name": "Terreno",
-  "bundle_id": "com.forja.terreno",
-  "version": "0.1.0",
-  "start_scene": "vale",
-  "orientation": "landscape"
-}
