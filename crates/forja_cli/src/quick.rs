@@ -118,11 +118,11 @@ pub(crate) fn unchanged(root: &Path, p: &Project, release: bool) -> Option<PathB
 pub(crate) struct Plan { pub stamp: Stamp, pub engine_changed: bool }
 /// `Err` diz por que precisa do Gradle (vai para o registro do build).
 pub(crate) fn plan(root: &Path, p: &Project) -> Result<Plan, String> {
-    let s = load(root, false).ok_or("primeiro build deste projeto")?;
-    if !s.out.is_file() { return Err("o APK anterior nao existe mais".into()); }
-    if s.native != native(root, p, false) { return Err("mudou o forja.json, o icone, a tela de abertura, o modelo do Android ou o proprio Forja".into()); }
-    if build_tools().is_none() { return Err("sem build-tools do Android (aapt, zipalign, apksigner)".into()); }
-    if debug_key().is_none() { return Err("sem a chave de debug do Android".into()); }
+    let s = load(root, false).ok_or("first build of this project")?;
+    if !s.out.is_file() { return Err("the previous APK no longer exists".into()); }
+    if s.native != native(root, p, false) { return Err("forja.json, the icon, the splash screen, the Android template or Forja itself changed".into()); }
+    if build_tools().is_none() { return Err("no Android build-tools (aapt, zipalign, apksigner)".into()); }
+    if debug_key().is_none() { return Err("no Android debug key".into()); }
     let engine_changed = s.engine != engine();
     Ok(Plan { stamp: s, engine_changed })
 }
@@ -144,7 +144,7 @@ fn debug_key() -> Option<PathBuf> {
 /// Troca dentro do APK so o que mudou, alinha e assina. `main` e o app/src/main do projeto Android
 /// (os arquivos do jogo ja sincronizados em assets/ e os .so em jniLibs/). Devolve o que trocou.
 pub(crate) fn patch(root: &Path, p: &Project, plan: &Plan, main: &Path) -> Result<Value, String> {
-    let bt = build_tools().ok_or("build-tools do Android nao encontrado")?;
+    let bt = build_tools().ok_or("Android build-tools not found. Run: forja doctor android")?;
     let now_assets = assets(root);
     let now_libs = libs(main);
     let changed = |old: &Files, new: &Files| -> (Vec<String>, Vec<String>) {
@@ -172,7 +172,7 @@ pub(crate) fn patch(root: &Path, p: &Project, plan: &Plan, main: &Path) -> Resul
     fs::copy(&apk, &tmp).map_err(|e| e.to_string())?;
     let run = |c: &mut Command, what: &str| -> Result<(), String> {
         let o = c.output().map_err(|e| format!("{what}: {e}"))?;
-        if o.status.success() { Ok(()) } else { Err(format!("{what} falhou: {}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))) }
+        if o.status.success() { Ok(()) } else { Err(format!("{what} failed: {}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))) }
     };
     let aapt = bt.join("aapt");
     let remove: Vec<&String> = put_a.iter().chain(&gone_a).chain(&put_l).chain(&gone_l).collect();
@@ -180,20 +180,20 @@ pub(crate) fn patch(root: &Path, p: &Project, plan: &Plan, main: &Path) -> Resul
         // "remove" de um caminho que nao esta no APK (arquivo novo) nao e erro: o aapt so avisa.
         let _ = Command::new(&aapt).arg("remove").arg(&tmp).args(chunk.iter().map(|s| s.as_str())).output();
     }
-    for chunk in put_a.chunks(200) { run(Command::new(&aapt).arg("add").arg(&tmp).args(chunk).current_dir(main), "pôr os arquivos do jogo no APK")?; }
+    for chunk in put_a.chunks(200) { run(Command::new(&aapt).arg("add").arg(&tmp).args(chunk).current_dir(main), "put the game files in the APK")?; }
     // .so sem compressao, como o Gradle faz (o Android le direto do APK). `-0 ""` = guardar sem
     // comprimir (o `-0 so` do aapt so vale no modo de empacotar, nao no `add`).
-    for chunk in put_l.chunks(50) { run(Command::new(&aapt).args(["add", "-0", ""]).arg(&tmp).args(chunk).current_dir(&work), "pôr o motor no APK")?; }
+    for chunk in put_l.chunks(50) { run(Command::new(&aapt).args(["add", "-0", ""]).arg(&tmp).args(chunk).current_dir(&work), "put the engine in the APK")?; }
     let aligned = work.join("alinhado.apk");
-    run(Command::new(bt.join("zipalign")).args(["-P", "16", "-f", "4"]).arg(&tmp).arg(&aligned), "alinhar o APK")?;
-    let key = debug_key().ok_or("chave de debug nao encontrada")?;
+    run(Command::new(bt.join("zipalign")).args(["-P", "16", "-f", "4"]).arg(&tmp).arg(&aligned), "align the APK")?;
+    let key = debug_key().ok_or("debug key not found. Build the APK once with Gradle to create it")?;
     let signed = work.join("assinado.apk");
     // v2 + v3, como o Gradle no debug. Sem v4 (.idsig ao lado, 40 ms a mais): o adb instala sem ele.
     // Quase todo o tempo da etapa e o Java do apksigner subir e ler o APK (~0,45 s com 80 MB).
     let mut sign = Command::new(bt.join("apksigner"));
     sign.args(["sign", "--ks"]).arg(&key).args(["--ks-pass", "pass:android", "--key-pass", "pass:android", "--ks-key-alias", "androiddebugkey", "--v4-signing-enabled", "false", "--out"]).arg(&signed).arg(&aligned);
     if let Ok(j) = std::env::var("JAVA_HOME").or_else(|_| Ok::<_, ()>(crate::mobile::java_home().display().to_string())) { sign.env("JAVA_HOME", j); }
-    run(&mut sign, "assinar o APK")?;
+    run(&mut sign, "sign the APK")?;
     fs::rename(&signed, &apk).map_err(|e| e.to_string())?;
     let _ = fs::remove_dir_all(&work);
     save(root, p, false, main, &apk);

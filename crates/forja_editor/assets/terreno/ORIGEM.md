@@ -1,11 +1,11 @@
-# Relevo do terreno pronto
+# Ready-made terrain height map
 
-`relevo.png`: 513x513, tons de cinza de 16 bits (claro = alto), vale atravessando, morros dos lados, uma serra no
-alto e uma área plana embaixo à direita. Usado pelo item Terreno do menu Adicionar, que copia para
-`images/terreno/relevo.png` do projeto (só se ainda não existir). As texturas do terreno pronto são as da
-biblioteca de materiais (`../materiais/texturas/`), copiadas para `images/materiais/` como faria um material.
+`relevo.png`: 513x513, 16-bit grayscale (light = high), a valley across the middle, hills on the sides, a ridge at the
+top and a flat area at the bottom right. Used by the Terrain item in the Add menu, which copies it to the project's
+`images/terreno/relevo.png` (only if it is not there yet). The ready-made terrain uses the textures from the
+material library (`../materiais/texturas/`), copied to `images/materiais/` the same way a material would be.
 
-Origem: gerado pelo **Codex** (geração de imagem embutida), não desenhado por código. O Python só converteu para
-16 bits, reduziu e suavizou. Pedido: `scripts/assets/codex/terreno/prompt.txt` (o mesmo pedido fez a pintura da
-cena de teste `testes/terreno`). Para refazer: `CODEX=<binário do codex> PY=<python com Pillow>
-scripts/assets/codex/run.sh terreno`, revisar `out/preview.png` e copiar `out/relevo.png` para cá.
+Source: made by **Codex** (built-in image generation), not drawn by code. Python only converted it to
+16 bits, scaled it down and smoothed it. Prompt: `scripts/assets/codex/terreno/prompt.txt` (the same prompt made the painting
+of the test scene `testes/terreno`). To make it again: `CODEX=<codex binary> PY=<python with Pillow>
+scripts/assets/codex/run.sh terreno`, review `out/preview.png`, and copy `out/relevo.png` here.

@@ -18,8 +18,8 @@ pub struct Report { pub textures: usize, pub encoded: usize, pub skipped: usize,
 impl Report {
     pub fn line(&self) -> String {
         let mb = |b: u64| b as f64 / 1_048_576.0;
-        let skip = if self.skipped > 0 { format!("; {} ficam PNG (lado nao multiplo de 4)", self.skipped) } else { String::new() };
-        format!("texturas ASTC: {} ({} comprimidas agora), memoria de video {:.1} MB -> {:.1} MB, {} ms{skip}", self.textures, self.encoded, mb(self.gpu_before), mb(self.gpu_after), self.ms)
+        let skip = if self.skipped > 0 { format!("; {} stay PNG (side not a multiple of 4)", self.skipped) } else { String::new() };
+        format!("ASTC textures: {} ({} compressed now), video memory {:.1} MB -> {:.1} MB, {} ms{skip}", self.textures, self.encoded, mb(self.gpu_before), mb(self.gpu_after), self.ms)
     }
     pub fn json(&self) -> Value { json!({"textures": self.textures, "encoded": self.encoded, "skipped": self.skipped, "gpu_bytes_before": self.gpu_before, "gpu_bytes_after": self.gpu_after, "ms": self.ms}) }
 }
@@ -55,7 +55,7 @@ fn astcenc() -> Result<PathBuf, String> {
     let o = Command::new("sh").arg(engine.join("scripts/ferramentas/astcenc.sh")).current_dir(&engine).output().map_err(|e| format!("astcenc: {e}"))?;
     if !o.status.success() { return Err(format!("astcenc: {}", String::from_utf8_lossy(&o.stderr).trim())); }
     let p = PathBuf::from(String::from_utf8_lossy(&o.stdout).trim());
-    if p.is_file() { Ok(p) } else { Err(format!("astcenc: executavel nao encontrado em {}", p.display())) }
+    if p.is_file() { Ok(p) } else { Err(format!("astcenc: program not found in {}", p.display())) }
 }
 
 /// Comprime (ou reaproveita) cada textura usada e devolve onde esta cada uma.
@@ -85,7 +85,7 @@ pub fn prepare(root: &Path) -> Result<(Swap, Report), String> {
                 // -j 4: o build nao toma a maquina inteira (AGENTS.md).
                 let o = Command::new(exe).arg("-cs").arg(&src).arg(&tmp).args([&format!("{}x{}", texture::BLOCK.0, texture::BLOCK.1), "-medium", "-j", "4", "-silent"])
                     .output().map_err(|e| format!("astcenc: {e}"))?;
-                if !o.status.success() { return Err(format!("astcenc nao comprimiu {rel}: {}", String::from_utf8_lossy(&o.stdout).trim())); }
+                if !o.status.success() { return Err(format!("astcenc could not compress {rel}: {}", String::from_utf8_lossy(&o.stdout).trim())); }
                 let astc = fs::read(&tmp).map_err(|e| e.to_string())?;
                 let (_, w, h, _) = texture::parse_astc(&astc)?;
                 let _ = fs::remove_file(&tmp);

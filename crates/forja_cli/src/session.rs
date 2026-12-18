@@ -38,8 +38,8 @@ pub struct Step {
 /// Comeca uma partida no quadro 1 e devolve a primeira olhada.
 pub fn start(root: &Path, scene: Option<String>, seed: Option<u64>, screen: Option<[u32; 2]>, language: Option<String>) -> Res {
     let mut s = sessions();
-    if s.len() >= MAX_SESSIONS { return Err(format!("ja ha {MAX_SESSIONS} partidas abertas; feche uma com play_stop ({})", s.keys().cloned().collect::<Vec<_>>().join(", "))); }
-    let id = (1..).map(|n| format!("partida{n}")).find(|k| !s.contains_key(k)).unwrap();
+    if s.len() >= MAX_SESSIONS { return Err(format!("there are already {MAX_SESSIONS} sessions open; close one with play_stop ({})", s.keys().cloned().collect::<Vec<_>>().join(", "))); }
+    let id = (1..).map(|n| format!("session{n}")).find(|k| !s.contains_key(k)).unwrap();
     let base = RunPlan::default();
     let plan = RunPlan { scene, seed: seed.unwrap_or(base.seed), screen: screen.unwrap_or(base.screen), language, frames: 0, ..base };
     s.insert(id.clone(), Session { root: root.to_path_buf(), plan, look: Value::Null });
@@ -52,7 +52,7 @@ pub fn start(root: &Path, scene: Option<String>, seed: Option<u64>, screen: Opti
 /// Soma `now` ao campo `frame` de uma entrada ou mudanca.
 fn shift(mut v: Value, now: u32, what: &str) -> Result<Value, String> {
     let f = v.get("frame").and_then(Value::as_u64).unwrap_or(1).max(1);
-    v.as_object_mut().ok_or_else(|| format!("{what}: cada item precisa ser um objeto"))?.insert("frame".into(), json!(now as u64 + f));
+    v.as_object_mut().ok_or_else(|| format!("{what}: each item must be an object"))?.insert("frame".into(), json!(now as u64 + f));
     Ok(v)
 }
 
@@ -66,23 +66,23 @@ fn center_of(look: &Value, id: &str) -> Option<[f64; 2]> {
 pub fn step(id: &str, st: Step) -> Res {
     let (root, mut plan, look) = {
         let s = sessions();
-        let x = s.get(id).ok_or_else(|| format!("partida '{id}' nao existe; comece com play_start"))?;
+        let x = s.get(id).ok_or_else(|| format!("session '{id}' does not exist; start one with play_start"))?;
         (x.root.clone(), x.plan.clone(), x.look.clone())
     };
     let now = plan.frames;
     let frames = st.frames.clamp(1, 3600);
     let end = now + frames;
-    if end > MAX_FRAMES { return Err(format!("a partida passaria de {MAX_FRAMES} quadros; comece outra com play_start")); }
+    if end > MAX_FRAMES { return Err(format!("the session would go past {MAX_FRAMES} frames; start another one with play_start")); }
     for v in st.inputs { plan.inputs.push(serde_json::from_value::<InputEvent>(shift(v, now, "inputs")?).map_err(|e| format!("inputs: {e}"))?); }
     if let Some(t) = &st.tap {
-        let [x, y] = center_of(&look, t).ok_or_else(|| format!("'{t}' nao estava na tela na ultima olhada; veja ui e objects"))?;
-        if frames < 8 { return Err("tap precisa de frames >= 8 (o toque dura 6 quadros)".into()); }
+        let [x, y] = center_of(&look, t).ok_or_else(|| format!("'{t}' was not on screen in the last look; see ui and objects"))?;
+        if frames < 8 { return Err("tap needs frames >= 8 (the touch lasts 6 frames)".into()); }
         plan.inputs.push(InputEvent::Touch { frame: now + 1, x: x as f32, y: y as f32, frames: 6, to: None });
     }
     for v in st.edits { plan.edits.push(serde_json::from_value::<LiveEdit>(shift(v, now, "edits")?).map_err(|e| format!("edits: {e}"))?); }
     for mut v in st.shots {
         let at = v.get("at").and_then(Value::as_f64).unwrap_or(0.0).max(0.0) + now as f64 / 60.0;
-        v.as_object_mut().ok_or("shots: cada plano precisa ser um objeto")?.insert("at".into(), json!(at));
+        v.as_object_mut().ok_or("shots: each shot must be an object")?.insert("at".into(), json!(at));
         plan.shots.push(serde_json::from_value::<CameraShot>(v).map_err(|e| format!("shots: {e}"))?);
     }
     let mut run = plan.clone();
@@ -102,14 +102,14 @@ pub fn step(id: &str, st: Step) -> Res {
         "vars": rep["vars"], "errors": rep["errors"], "logs": tail("logs", 20), "sounds": tail("sounds", 10),
         "screenshots": rep["screenshots"], "closeups": rep["closeups"]});
     if !rep["expect"].as_array().is_none_or(Vec::is_empty) { out["expect"] = rep["expect"].clone(); }
-    if got < end { out["stopped"] = json!(format!("o jogo parou no quadro {got} de {end}; veja errors")); }
+    if got < end { out["stopped"] = json!(format!("the game stopped at frame {got} of {end}; see errors")); }
     Ok(out)
 }
 
 /// Fecha a partida e devolve o roteiro inteiro: serve de `run` para repetir ou de teste. Com `video`,
 /// joga a partida inteira de novo filmando a tela (o mesmo roteiro da o mesmo jogo).
 pub fn stop(id: &str, video: Option<Video>) -> Res {
-    let s = sessions().remove(id).ok_or_else(|| format!("partida '{id}' nao existe"))?;
+    let s = sessions().remove(id).ok_or_else(|| format!("session '{id}' does not exist"))?;
     let mut out = json!({"closed": id, "frames": s.plan.frames, "plan": s.plan});
     if let Some(v) = video && s.plan.frames > 0 {
         let rep = api::run(&s.root, RunPlan { video: Some(v), ..s.plan.clone() })?;
@@ -155,7 +155,7 @@ mod tests {
         ops::create_project(&root, "T", "com.t.t").unwrap();
         // Sem rodar o jogo: so a conta de quadros.
         sessions().insert("teste_limite".into(), Session { root: root.clone(), plan: RunPlan { frames: MAX_FRAMES - 10, ..Default::default() }, look: Value::Null });
-        assert!(step("teste_limite", Step { frames: 60, ..Default::default() }).unwrap_err().contains("passaria"));
+        assert!(step("teste_limite", Step { frames: 60, ..Default::default() }).unwrap_err().contains("would go past"));
         assert_eq!(stop("teste_limite", None).unwrap()["frames"], MAX_FRAMES - 10);
         let _ = std::fs::remove_dir_all(&root);
     }
