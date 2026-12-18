@@ -783,7 +783,10 @@ graphics 1024 x 500 and 2 preview videos of 20 s at 886 x 1920.
 | PNG | all 34 at the right size, no alpha (`sips`) |
 | Video (`ffprobe`) | H.264 High 4.0, yuv420p, 30 fps, 20.0 s, AAC stereo 48 kHz (silent: the scene has no sound) |
 
-- Outside `store/` only the `.forja/` cache changes. Captions come from the language catalog (PT and EN differ).
+- Outside `store/` only the `.forja/` cache changes.
+- Since `6417023` the capture writes only raw game prints, to `store/captures/`. The final store image (background,
+  caption, art) is made by the game maker's AI in `store/screenshots/`, which the capture never writes or deletes. The
+  numbers above were measured before that change, with the old frame and caption.
 - `crates/forja_cli/tests/capture.rs` (in `check.sh`, 8 s): short bot plan, 2 sizes, 2 languages and the feature graphic;
-  checks size, no alpha, caption per language and that nothing is written outside `store/`. The video is only checked by
-  hand (it needs ffmpeg on the Mac).
+  checks size, no alpha, that the game runs in each language (the title changes), no flat band at the top, and that an
+  image in `store/screenshots/` survives a new capture. The video is only checked by hand (it needs ffmpeg on the Mac).
