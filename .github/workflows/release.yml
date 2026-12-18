@@ -1,0 +1,76 @@
+# Forja - release: every new tag v* builds Forja.app for Mac (Apple chip) and publishes a GitHub release with the
+# zip and its SHA-256. "Run workflow" (workflow_dispatch) builds the same zip as an artifact, without a release.
+# The app is signed ad hoc (no Apple certificate): on another Mac, the first open is right click > Open.
+#
+#   git tag v0.2.0 && git push origin v0.2.0
+#
+# Private repository: macOS minutes count 10x against the free Actions minutes. A build takes about 20-30 min.
+name: Forja - release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Rust toolchain (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: release-macos-arm64-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: release-macos-arm64-
+
+      - name: Version
+        id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then V="${GITHUB_REF_NAME#v}"; else V="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)-dev.${GITHUB_RUN_NUMBER}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build Forja.app
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          BUILD: ${{ github.run_number }}
+          ZIP: "1"
+        run: |
+          # The runner is a machine of its own: use all its cores (the Mac limit in .cargo/config.toml is for the team).
+          export CARGO_BUILD_JOBS="$(sysctl -n hw.ncpu)"
+          sh scripts/make-app.sh
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/Forja-*.zip dist/Forja-*.zip.sha256 \
+            --title "Forja ${{ steps.v.outputs.version }}" --generate-notes --verify-tag
+
+      - name: Keep the zip (manual run)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Forja-${{ steps.v.outputs.version }}-macos-arm64
+          path: |
+            dist/Forja-*.zip
+            dist/Forja-*.zip.sha256
+          retention-days: 14
