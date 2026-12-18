@@ -1,61 +1,61 @@
-# Peças genéricas da plataforma
+# Generic platform pieces
 
-17/12/2026. Dono: Rodrigo. Objetivo: o Forja ter as peças que um jogo mobile completo precisa (telas, materiais,
-shaders, partículas, veículos, som, câmera, animação, rede, dados, serviços do celular, jogos grandes), todas
-**genéricas e configuráveis para qualquer jogo** (`AGENTS.md`). Nada de jogo específico entra no repositório: cada
-jogo monta o que é dele (efeitos, telas, câmeras, regras) com scripts, dados e presets em cima destas peças.
+17/12/2026. Owner: Rodrigo. Goal: Forja has the pieces a complete mobile game needs (screens, materials,
+shaders, particles, vehicles, sound, camera, animation, network, data, phone services, large games), all
+**generic and configurable for any game** (`AGENTS.md`). Nothing for a specific game goes into the repository: each
+game builds its own parts (effects, screens, cameras, rules) with scripts, data and presets on top of these pieces.
 
-Regras de sempre: LEVE vem antes de tudo (commit cita antes/depois). Cada peça entra com componente no esquema,
-funções na tabela única (`script_api`), campos no inspetor, textos no catálogo (PT e EN), cena de teste neutra e
-teste no `forja run`. Crate nova só com ok do Rodrigo e licença compatível com GPL-3. Nada em aparelho, simulador
-ou loja; emulador só no Modo de teste. Critérios de aceite: `RECURSOS_JOGO.md`, parte "Peças genéricas".
+Standing rules: LEVE comes before everything (the commit states before/after). Each piece comes with a component in the schema,
+functions in the single table (`script_api`), fields in the inspector, texts in the catalog (PT and EN), a neutral test scene and
+a test in `forja run`. A new crate only with Rodrigo's ok and a license compatible with GPL-3. Nothing on a device, simulator
+or store; emulator only in Test mode. Acceptance criteria: `RECURSOS_JOGO.md`, section "Generic pieces".
 
-| # | Peça genérica | Dono | Estado |
+| # | Generic piece | Owner | Status |
 |---|---|---|---|
-| 1 | Telas: `image` (9 fatias), `panel`, `list` com rolagem, `text_field`, `tabs`, mostrar/esconder grupos, tween de itens | André | pronto (prova `testes/telas` cena lista_e_abas, com pausa do mundo, roda do mouse e barra de rolagem); falta o teclado do celular (ponte nativa do Mateus) |
-| 2 | Montar telas arrastando no editor | Fernanda | pronto: parado, em pausa (fb2be06) e com o jogo rodando (item 24) |
-| 3 | Estilos e temas de tela como arquivos do projeto (`styles/*.json`); biblioteca neutra que o editor copia para o projeto | Yasmin | pronto (prova `testes/telas` cena estilos, fotos aprovadas pela Lara; `docs/KIT_TELAS.md`); falta `make leve` do editor parado (abre janela) |
-| 4 | Material completo e por parte do modelo (cor, metálico, aspereza, verniz, emissivo, tingido, textura, máscara), trocado pelo script por nó ou material do `.glb`; luzes como componentes normais presas a nós | Júlio | pronto |
-| 5 | Shader do projeto (`.wgsl`) com parâmetros no inspetor; exemplos (água, céu, poça) como arquivos de exemplo | Júlio | pronto: componente `shader`, `set_shader_param`, 6 exemplos em `library/shaders`, prova em `testes/shader` (EFEITOS.md) |
-| 6 | Partículas definidas por dados do projeto (`particles/*.json`, todos os parâmetros abertos); biblioteca neutra copiada para o projeto | Sabrina | pronto |
-| 7 | Veículo configurável: rodas (raio, largura, cambagem, suspensão, aderência, tração, direção), motor e marchas por curva, forças e aderência pelo script, juntas para engatar objetos, equilíbrio de 2 rodas | Dev Senior | pronto |
-| 8 | Grafo de caminhos com seguir caminho, desvio e prioridade; reaproveitar objetos (pool); calcular só perto da câmera | Dev Senior | pronto |
-| 9 | Som: tom e volume por som tocando, misturar laços, música lida do arquivo aos poucos com troca suave, canais de volume | Dev Senior | pronto |
-| 10 | Terreno por imagem de relevo com texturas misturadas; LOD por distância | Sabrina | pronto (LOD: 20 mil triângulos contra 524 mil sem LOD) |
-| 11 | Câmera presa a um objeto com deslocamento, órbita por toque, câmera livre, câmera desenhando numa imagem da tela, foto da tela (`screenshot`) | Renan | pronto |
-| 12 | Animação: retarget entre modelos, conjuntos de animação trocáveis, IK de 2 ossos | Heitor | pronto (prova em `testes/animacao`) |
-| 13 | Rede: HTTP e WebSocket pelo script, sem travar o quadro | Caio | pronto |
-| 14 | Dados do projeto em JSON com referências validadas pelo `check`; data e hora reais | Caio | pronto |
-| 15 | Serviços do celular: anúncios, compras, analytics, crash, config remota, login, notificações, consentimento, avaliação | Mateus (nativo), Caio (script) | script pronto; nativo sem SDK pronto (notificações, pedir push, pausa quando outra tela cobre o jogo, d918b45); falta o que precisa de SDK e conta (anúncios, compras, analytics, crash, config remota, login, consentimento, avaliação): responde `sem_sdk` |
-| 16 | Sensores e saída nativa: inclinação, vibração, salvar na galeria, compartilhar | Mateus | pronto (visto no emulador: inclinação, vibração, galeria, compartilhar) |
-| 17 | Jogo grande: texturas comprimidas, pacotes extras de arquivos, carregar sob demanda | Mateus | texturas ASTC (dcce64e) e pacotes extras `install_time` (f5d0775) prontos; falta `fast_follow`/`on_demand`, carregar e soltar pacotes pelo script e a prova com AAB de 1,5 GB |
-| 18 | Prova de escala com um projeto gerado grande (muitos modelos, texturas e sons) | Thaís | pronto: `forja bench midia`, `scripts/bench-midia.sh` (suíte `escala` no editor), medidas em docs/BENCH.md |
-| 19 | Critérios de aceite em termos genéricos e textos PT/EN | Lara | pronto |
-| 20 | Cena montada pela câmera: desenhar só o que a câmera vê (recorte pela visão em todo tipo de objeto, recorte do que está escondido atrás de outro onde a placa aguenta), cena em regiões carregadas e soltas pela distância em segundo plano, objetos longe dormem (física, script, animação) | André (motor), Thaís (prova) | pronto (83f3ad3: 181 → 265 FPS, memória sobe e desce com a câmera) |
+| 1 | Screens: `image` (9-slice), `panel`, `list` with scrolling, `text_field`, `tabs`, show/hide groups, item tweens | André | done (proof `testes/telas` scene lista_e_abas, with world pause, mouse wheel and scroll bar); missing: the phone keyboard (Mateus's native bridge) |
+| 2 | Build screens by dragging in the editor | Fernanda | done: stopped, paused (fb2be06) and with the game running (item 24) |
+| 3 | Screen styles and themes as project files (`styles/*.json`); neutral library that the editor copies into the project | Yasmin | done (proof `testes/telas` scene estilos, pictures approved by Lara; `docs/KIT_TELAS.md`); missing: `make leve` of the idle editor (opens a window) |
+| 4 | Full material, also per model part (color, metallic, roughness, clear coat, emissive, tint, texture, mask), changed by script per node or per `.glb` material; lights as normal components attached to nodes | Júlio | done |
+| 5 | Project shader (`.wgsl`) with parameters in the inspector; examples (water, sky, puddle) as example files | Júlio | done: `shader` component, `set_shader_param`, 6 examples in `library/shaders`, proof in `testes/shader` (EFEITOS.md) |
+| 6 | Particles defined by project data (`particles/*.json`, all parameters open); neutral library copied into the project | Sabrina | done |
+| 7 | Configurable vehicle: wheels (radius, width, camber, suspension, grip, drive, steering), engine and gears by curve, forces and grip from script, joints to hitch objects, 2-wheel balance | Dev Senior | done |
+| 8 | Path graph with path following, avoidance and priority; reuse objects (pool); compute only near the camera | Dev Senior | done |
+| 9 | Sound: pitch and volume per playing sound, mix loops, music read from the file a little at a time with smooth switching, volume channels | Dev Senior | done |
+| 10 | Terrain from a height image with blended textures; LOD by distance | Sabrina | done (LOD: 20 thousand triangles versus 524 thousand without LOD) |
+| 11 | Camera attached to an object with an offset, orbit by touch, free camera, camera drawing into a screen image, screen picture (`screenshot`) | Renan | done |
+| 12 | Animation: retarget between models, swappable animation sets, 2-bone IK | Heitor | done (proof in `testes/animacao`) |
+| 13 | Network: HTTP and WebSocket from script, without blocking the frame | Caio | done |
+| 14 | Project data in JSON with references validated by `check`; real date and time | Caio | done |
+| 15 | Phone services: ads, purchases, analytics, crash, remote config, login, notifications, consent, rating | Mateus (native), Caio (script) | script done; native parts without an SDK done (notifications, asking for push, pause when another screen covers the game, d918b45); missing what needs an SDK and an account (ads, purchases, analytics, crash, remote config, login, consent, rating): answers `sem_sdk` |
+| 16 | Sensors and native output: tilt, vibration, save to gallery, share | Mateus | done (seen in the emulator: tilt, vibration, gallery, share) |
+| 17 | Large game: compressed textures, extra file packs, load on demand | Mateus | ASTC textures (dcce64e) and extra `install_time` packs (f5d0775) done; missing `fast_follow`/`on_demand`, loading and releasing packs from script, and the proof with a 1.5 GB AAB |
+| 18 | Scale proof with a large generated project (many models, textures and sounds) | Thaís | done: `forja bench midia`, `scripts/bench-midia.sh` (`escala` suite in the editor), measurements in docs/BENCH.md |
+| 19 | Acceptance criteria in generic terms and PT/EN texts | Lara | done |
+| 20 | Scene built around the camera: draw only what the camera sees (cut by the view on every kind of object, cut what is hidden behind something else where the graphics card can handle it), scene split into regions loaded and released by distance in the background, far objects sleep (physics, script, animation) | André (engine), Thaís (proof) | done (83f3ad3: 181 → 265 FPS, memory goes up and down with the camera) |
 
-## Fase 2: completar a plataforma (usuário, 17/12: "bora seguir com todos")
-Mesmas regras de cima (LEVE com antes/depois, genérico, fila de 2 compilações, cena de teste neutra, textos PT/EN).
+## Phase 2: complete the platform (user, 17/12: "let's go ahead with all of them")
+Same rules as above (LEVE with before/after, generic, queue of 2 builds, neutral test scene, PT/EN texts).
 
-| # | O que falta | Dono | Estado |
+| # | What is missing | Owner | Status |
 |---|---|---|---|
-| 21 | Jogo grande, resto da 17: pacotes `fast_follow` e `on_demand`, prova local com AAB de 1,5 GB (bundletool, nada enviado) | Mateus | pronto: as 3 entregas no `android.asset_packs`, biblioteca `asset-delivery` 2.3.0 só no Gradle do jogo que usa (exceção de SDKs), limites da Play no `check`, `forja project` e registro do build (PIPELINE_BUILD §7.6); prova: AAB de 1,5 GB sem assinatura validado pelo `bundletool` |
-| 22 | Carregar e soltar pacotes pelo script (`pack_load`, `pack_unload`, progresso, evento quando termina) | Caio (script), Mateus (nativo) | pronto: script do Caio; nativo do Mateus (`ForjaPacks.java` com a Play: `pack.states`, `pack.fetch`, `pack.remove`, `onPack` -> `packs::report`; leitor de arquivos e som do celular passam por `packs::find`). Download de verdade da Play sem prova: precisa do app na Play |
-| 23 | Teclado do celular no `text_field` (ponte nativa), prova no emulador do Modo de teste | Mateus | pronto no Android: teclado do aparelho (letras ou números, campo `keyboard`), limite ao digitar e colar, Concluir confirma, Voltar fecha sem perder o texto, a tela sobe quando o teclado cobre o campo; prova no emulador do Modo de teste em pé e deitado (cena `testes/telas/teclado`). iPhone fica para a ponte do iOS |
-| 24 | Montar telas arrastando com o jogo rodando | Fernanda | pronto (cb4d28d): Montar tela (⌘⇧M) jogando; item fora da área segura ganha contorno de aviso e etiqueta. LEVE: desligado 0, ligado jogando 0,08 ms |
-| 25 | Pincel do mapa de blocos 2D no editor | Fernanda (Yasmin no desenho) | pronto (c80c3aa, aprovado pela Yasmin): Pintar, Apagar, Preencher, paleta, Bloqueia passagem, desfazer por pincelada, parado e jogando; cena `testes/blocos`. Balde 200×50 em 0,55 ms. Falta: a IA pintando pelo MCP em < 100 ms (Caio) |
-| 26 | Galeria de partículas com miniaturas no editor | Sabrina (Yasmin no desenho) | pronta: grade no inspetor (Do projeto / Biblioteca, 2 linhas e "+N") e janela "Ver todos" com busca e categorias; nome, descrição, grupo e miniatura no arquivo do efeito; 22 miniaturas do Codex em 224 px; aberta e parada não pede quadro; inspetor 0,86 → 0,43 MB (`panels/efeitos.rs`, EFEITOS.md). Falta: animar ao passar o mouse (fora do desenho, LEVE) |
-| 27 | Idiomas: `@chave` na tela trocando na hora, idioma do aparelho, seletor na aba Jogo | André (tela), Mateus (aparelho), Fernanda (seletor) | tela pronta (André): `@chave` em texto, botão, campo, abas, lista e `set_text` (também com valores) troca no mesmo quadro do `set_language`; prova `testes/telas` cena `idiomas` e `tests/idiomas.rs`. Aparelho pronto (Mateus): idioma do celular ao abrir e trocando com o jogo aberto, sem reiniciar (Android), `sys-locale` no Mac, Windows, Linux e iPhone, idiomas lidos do pacote no celular; prova no emulador do Modo de teste. Seletor pronto (Fernanda, f37a029): barra da aba Jogo com "Do aparelho" e os idiomas do projeto, parado e jogando. Falta: iPhone (ponte do iOS) |
-| 28 | Shader do projeto recebe sombra e aceita textura nos parâmetros | Júlio | pronto (EFEITOS.md, `testes/shader` cena `textura`) |
-| 29 | Céu físico sem clarear demais (exposição com a atmosfera ligada) | Júlio | pronto (EFEITOS.md, `testes/luz` cena `atmosfera`) |
-| 30 | Luz pré-calculada (lightmap) para cenário grande, assada no editor ou no build | André | pronto, opcional; falta prova no aparelho (`forja_runtime::bake`, `forja_assar`, `tests/luz_fixa.rs`, cena `testes/luz_fixa`; medida em BENCH.md). Botão no editor: Fernanda |
-| 31 | Medir 30 personagens animados no `forja run` | Heitor | pronto: 30 personagens a 1920x1080 em 1,85 ms por quadro (vazio 1,45 ms, p95 2,24 ms); BENCH.md, `scripts/bench-animacao.sh`, `testes/animacao` cena `trinta`. Falta o editor (Thaís, 34) e o celular |
-| 32 | Inimigos andando sobre terreno (`nav_agent` com terreno) e medida no `run` e no editor | Dev Senior | pronto: relevo lido direto da grade (sem raio nem teste de corpo onde a encosta é suave), busca com casas grandes para caminhos longos e casas pequenas para passagens estreitas, alvo fora de alcance sem gastar, `nav_ms` no relatório do `run` e suíte `andar` do editor; 20 agentes com voltas de 200 a 460 m: 4 → 20 chegam, quadro p50 4,1 → 0,8 ms (BENCH.md). Falta: agentes desviando uns dos outros |
-| 33 | `make leve` do editor parado | Yasmin | pronto (main 6e76c9b, debug, 17/12 19:51, usuário fora e Mac com carga ~10-13 de 18 núcleos): editor parado **CPU 0,1%** (máx 0,1), footprint **197 MB** (gráficos 64, malloc 72, imagens 32; RSS 352 MB) — metas < 2% e < 250 MB ✓; `forja run` 600 quadros pico 112 MB (meta < 150 ✓, mas era 101 MB em 16/12) e 1,27 s de CPU |
-| 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | em andamento: `scripts/prova-editor.sh` (suíte `pecas` do autoteste) abre cada cena dos 15 projetos de `testes/` no editor, joga, para e confere o log, com fotos da janela, da cena e do jogo e `folha.png`; 37 de 37 cenas sem erro (testes/celular passa desde o 497f510 do Renan, `screenshot()` no editor), mais `montar`, `montar-telas` e `regioes`; itens 28 e 29 provados (shader e luz, 10 cenas). Falta: fotos da janela e da imagem do jogo saem pretas com a tela do Mac bloqueada (refazer com a tela livre); 13, 17, 18 e 19 não são de janela (testes automáticos, build, `bench-midia.sh --editor`, docs); itens 21 a 33 conforme chegam |
-| 35 | Critérios de aceite e textos PT/EN da fase 2 | Lara | pronto (045e415): F21 a F35 em `RECURSOS_JOGO.md`, textos em `TEXTOS.md` §23.3 e EN; segue trocando as chaves "proposta" e revisando as fotos de cada item |
+| 21 | Large game, rest of 17: `fast_follow` and `on_demand` packs, local proof with a 1.5 GB AAB (bundletool, nothing uploaded) | Mateus | done: the 3 delivery types in `android.asset_packs`, the `asset-delivery` 2.3.0 library only in the Gradle of the game that uses it (SDK exception), Play limits in `check`, `forja project` and the build record (PIPELINE_BUILD §7.6); proof: unsigned 1.5 GB AAB validated by `bundletool` |
+| 22 | Load and release packs from script (`pack_load`, `pack_unload`, progress, event when it finishes) | Caio (script), Mateus (native) | done: script by Caio; native side by Mateus (`ForjaPacks.java` with Play: `pack.states`, `pack.fetch`, `pack.remove`, `onPack` -> `packs::report`; the phone's file reader and sound go through `packs::find`). A real download from Play is not proven: it needs the app on Play |
+| 23 | Phone keyboard in `text_field` (native bridge), proof in the Test mode emulator | Mateus | done on Android: the device keyboard (letters or numbers, `keyboard` field), limit when typing and pasting, Done confirms, Back closes without losing the text, the screen moves up when the keyboard covers the field; proof in the Test mode emulator in portrait and landscape (scene `testes/telas/teclado`). iPhone waits for the iOS bridge |
+| 24 | Build screens by dragging with the game running | Fernanda | done (cb4d28d): Build screen (⌘⇧M) while playing; an item outside the safe area gets a warning outline and a tag. LEVE: off 0, on while playing 0.08 ms |
+| 25 | 2D tile map brush in the editor | Fernanda (Yasmin on design) | done (c80c3aa, approved by Yasmin): Paint, Erase, Fill, palette, Blocks movement, undo per stroke, stopped and playing; scene `testes/blocos`. Bucket 200×50 in 0.55 ms. Missing: the AI painting through MCP in < 100 ms (Caio) |
+| 26 | Particle gallery with thumbnails in the editor | Sabrina (Yasmin on design) | done: grid in the inspector (In this project / Library, 2 rows and "+N") and a "See all" window with search and categories; name, description, group and thumbnail in the effect file; 22 Codex thumbnails at 224 px; open and idle, it asks for no frame; inspector 0.86 → 0.43 MB (`panels/efeitos.rs`, EFEITOS.md). Missing: animate on mouse hover (not in the design, LEVE) |
+| 27 | Languages: `@chave` on screen switching right away, device language, picker in the Game tab | André (screen), Mateus (device), Fernanda (picker) | screen done (André): `@chave` in text, button, field, tabs, list and `set_text` (also with values) switches in the same frame as `set_language`; proof `testes/telas` scene `idiomas` and `tests/idiomas.rs`. Device done (Mateus): phone language on open and when it changes with the game open, without a restart (Android), `sys-locale` on Mac, Windows, Linux and iPhone, languages read from the package on the phone; proof in the Test mode emulator. Picker done (Fernanda, f37a029): Game tab bar with "Device language" and the project languages, stopped and playing. Missing: iPhone (iOS bridge) |
+| 28 | Project shader receives shadows and accepts textures in parameters | Júlio | done (EFEITOS.md, `testes/shader` scene `textura`) |
+| 29 | Physical sky that does not get too bright (exposure with the atmosphere on) | Júlio | done (EFEITOS.md, `testes/luz` scene `atmosfera`) |
+| 30 | Pre-calculated light (lightmap) for large scenery, baked in the editor or in the build | André | done, optional; missing a proof on the device (`forja_runtime::bake`, `forja_assar`, `tests/luz_fixa.rs`, scene `testes/luz_fixa`; measurement in BENCH.md). Button in the editor: Fernanda |
+| 31 | Measure 30 animated characters in `forja run` | Heitor | done: 30 characters at 1920x1080 in 1.85 ms per frame (empty 1.45 ms, p95 2.24 ms); BENCH.md, `scripts/bench-animacao.sh`, `testes/animacao` scene `trinta`. Missing: the editor (Thaís, 34) and the phone |
+| 32 | Enemies walking on terrain (`nav_agent` with terrain) and measurement in `run` and in the editor | Dev Senior | done: height read straight from the grid (no ray and no body test where the slope is gentle), search with large cells for long paths and small cells for narrow passages, a target out of reach costs nothing, `nav_ms` in the `run` report and the editor's `andar` suite; 20 agents on routes of 200 to 460 m: 4 → 20 arrive, frame p50 4.1 → 0.8 ms (BENCH.md). Missing: agents moving around each other |
+| 33 | `make leve` of the idle editor | Yasmin | done (main 6e76c9b, debug, 17/12 19:51, user away and the Mac under a load of ~10-13 of 18 cores): idle editor **CPU 0.1%** (max 0.1), footprint **197 MB** (graphics 64, malloc 72, images 32; RSS 352 MB) — targets < 2% and < 250 MB ✓; `forja run` 600 frames peak 112 MB (target < 150 ✓, but it was 101 MB on 16/12) and 1.27 s of CPU |
+| 34 | Proof in the editor window of pieces 1 to 20 and of phase 2 | Thaís | in progress: `scripts/prova-editor.sh` (`pecas` suite of the self-test) opens each scene of the 15 projects in `testes/` in the editor, plays, stops and checks the log, with pictures of the window, the scene and the game and `folha.png`; 37 of 37 scenes with no errors (testes/celular passes since Renan's 497f510, `screenshot()` in the editor), plus `montar`, `montar-telas` and `regioes`; items 28 and 29 proven (shader and light, 10 scenes). Missing: pictures of the window and of the game image come out black while the Mac screen is locked (redo with the screen unlocked); 13, 17, 18 and 19 are not window items (automatic tests, build, `bench-midia.sh --editor`, docs); items 21 to 33 as they arrive |
+| 35 | Acceptance criteria and PT/EN texts for phase 2 | Lara | done (045e415): F21 to F35 in `RECURSOS_JOGO.md`, texts in `TEXTOS.md` §23.3 and EN; still replacing the "proposal" keys and reviewing the pictures of each item |
 
-Fica esperando o usuário: SDKs com conta (anúncios, compras, Firebase, login, avaliação), iPhone, aparelho real e lojas.
+Waits for the user: SDKs with an account (ads, purchases, Firebase, login, rating), iPhone, real device and stores.
 
-## Onde fica a prova
-Só cenas de teste neutras, com nomes genéricos ("veiculo", "materiais", "telas", "som", "camera"). Os jogos de
-exemplo moram fora do repositório, em `../forja-exemplos`.
+## Where the proof lives
+Only neutral test scenes, with generic names ("veiculo", "materiais", "telas", "som", "camera"). The example
+games live outside the repository, in `../forja-exemplos`.

@@ -1,205 +1,205 @@
 <p align="center">
-  <img src="docs/img/icone.png" width="128" alt="Ícone do Forja">
+  <img src="docs/img/icone.png" width="128" alt="Forja icon">
 </p>
 
 <h1 align="center">Forja</h1>
 
 <p align="center">
-  <b>Motor de jogos mobile em Rust, feito para criar junto com a sua IA.</b><br>
-  Editor de computador, cenas em JSON, scripts em Rhai, física e geração do app para Android e iPhone.
+  <b>Mobile game engine in Rust, made for building games together with your AI.</b><br>
+  Desktop editor, JSON scenes, Rhai scripts, physics and app builds for Android and iPhone.
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="Licença GPL-3.0-or-later" src="https://img.shields.io/badge/licen%C3%A7a-GPL--3.0--or--later-blue"></a>
+  <a href="LICENSE"><img alt="License GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
   <img alt="Rust 1.100" src="https://img.shields.io/badge/rust-1.100-orange">
   <img alt="Bevy 0.20" src="https://img.shields.io/badge/bevy-0.20-232326">
-  <img alt="Estado: em desenvolvimento" src="https://img.shields.io/badge/estado-em%20desenvolvimento-yellow">
+  <img alt="Status: in development" src="https://img.shields.io/badge/status-in%20development-yellow">
 </p>
 
-> **English summary:** Forja is a free and open source (GPL-3.0-or-later) mobile game engine written
-> in Rust. It has a desktop editor inspired by the Unity workflow (scenes, components, scripts,
-> play mode, mobile builds), plain-text projects (JSON scenes, Rhai scripts) and a built-in MCP
-> server, so AI agents such as Claude Code or Codex can build, test and fix games alongside you.
+> Forja is a free and open source (GPL-3.0-or-later) mobile game engine written in Rust. It has a
+> desktop editor inspired by the Unity workflow (scenes, components, scripts, play mode, mobile builds),
+> plain-text projects (JSON scenes, Rhai scripts) and a built-in MCP server, so an AI such as Claude Code
+> or Codex can build, test and fix games alongside you.
 
 ---
 
-![Editor do Forja: cena de teste, hierarquia e inspetor](docs/img/cena.png)
+![Forja editor: test scene, hierarchy and inspector](docs/img/cena.png)
 
-## Por que o Forja
+## Why Forja
 
-- **Feito para trabalhar com IA.** Todo o projeto é texto: cenas em JSON e lógica em Rhai. A IA
-  conecta pelo MCP, cria e muda objetos, escreve scripts, joga o jogo sem janela e confere o
-  resultado. O que ela muda aparece no editor na hora, e **⌘Z desfaz**.
-- **Fluxo conhecido.** Quem já usou Unity se sente em casa: hierarquia, inspetor, componentes, cena e jogo,
-  Jogar/Pausar/Parar, mover/girar/escala (W/E/R).
-- **Feito para celular.** O mesmo projeto gera o app de Android (APK para testar e AAB para a
-  Google Play) e o app para o simulador do iPhone, com joystick, botões, texto e barras prontos
-  para tela de toque. iPhone de verdade e envio às lojas estão em andamento.
-- **Rápido no dia a dia.** Rust + Bevy, física avian3d, scripts com limite de tempo e memória.
-  Jogar, parar e mudar script com o jogo rodando levam milissegundos (veja abaixo).
-- **Livre.** Código aberto sob GPL-3.0-or-later.
+- **Made to work with AI.** The whole project is text: scenes in JSON and logic in Rhai. The AI
+  connects through MCP, creates and changes objects, writes scripts, plays the game without a window and checks the
+  result. What it changes shows up in the editor right away, and **⌘Z undoes it**.
+- **A familiar workflow.** If you have used Unity, you will feel at home: hierarchy, inspector, components, scene and game,
+  Play/Pause/Stop, move/rotate/scale (W/E/R).
+- **Made for phones.** The same project builds the Android app (APK for testing and AAB for
+  Google Play) and the app for the iPhone simulator, with joystick, buttons, text and bars ready
+  for touch screens. Real iPhones and sending to the stores are in progress.
+- **Fast every day.** Rust + Bevy, avian3d physics, scripts with time and memory limits.
+  Playing, stopping and changing a script while the game is playing take milliseconds (see below).
+- **Free.** Open source under GPL-3.0-or-later.
 
 ## Forja × Unity
 
-Mesma cena de estresse (1500 objetos, 600 corpos com física, 300 girando por script), mesma máquina
-(Apple M5 Max). Forja medido de novo em 17/12/2026 (perfil de desenvolvimento, mediana de 5 rodadas);
-Unity 6000.6.3f1 medido em 16/12/2026, opções padrão, projeto novo.
+Same stress scene (1500 objects, 600 bodies with physics, 300 spinning by script), same machine
+(Apple M5 Max). Forja measured again on 17/12/2026 (development profile, median of 5 rounds);
+Unity 6000.6.3f1 measured on 16/12/2026, default options, new project.
 
-| O que você faz | Forja | Unity | Quem ganha |
+| What you do | Forja | Unity | Who wins |
 |---|---|---|---|
-| Abrir o editor já com o projeto | 0,38 s | 3,7 s | **Forja, ~10x** |
-| Apertar Jogar | 19 ms | 990 ms | **Forja, ~52x** |
-| Parar e voltar a editar | 8 ms | 95 ms | **Forja, ~12x** |
-| Salvar script com o jogo rodando → efeito na tela | 62 ms, sem reiniciar o jogo | 1,9 s, recompila e recarrega | **Forja, ~31x** |
-| Mudança feita pela IA → aparece no editor | 3 ms | sem equivalente nativo | **Forja** |
-| Gerar o APK depois de mudar um script | 0,6 s² | 21 s | **Forja, ~35x** |
-| Gerar o APK de novo, sem mudança | 0,03 s² | 1,7 s | **Forja, ~57x** |
-| Gerar o APK pela primeira vez | 68 s | 57 s | Unity, um pouco |
-| Editor parado, uso de CPU | 0,1% | 1,9% | **Forja, ~19x** |
-| Jogo com 1500 objetos, tempo por quadro | 3,8 ms¹ | 3,3 ms | Unity, ~15% |
+| Open the editor with the project | 0.38 s | 3.7 s | **Forja, ~10x** |
+| Press Play | 19 ms | 990 ms | **Forja, ~52x** |
+| Stop and go back to editing | 8 ms | 95 ms | **Forja, ~12x** |
+| Save a script while the game is playing → effect on screen | 62 ms, without restarting the game | 1.9 s, recompiles and reloads | **Forja, ~31x** |
+| Change made by the AI → shows up in the editor | 3 ms | no built-in equivalent | **Forja** |
+| Build the APK after changing a script | 0.6 s² | 21 s | **Forja, ~35x** |
+| Build the APK again, with no changes | 0.03 s² | 1.7 s | **Forja, ~57x** |
+| Build the APK for the first time | 68 s | 57 s | Unity, slightly |
+| Idle editor, CPU use | 0.1% | 1.9% | **Forja, ~19x** |
+| Game with 1500 objects, time per frame | 3.8 ms¹ | 3.3 ms | Unity, ~15% |
 
-1. Medido em 17/12/2026 com o código da main em modo final (release), sem o teto do monitor, desenhando todo
-   quadro a 900x1600 na qualidade média, que é a do editor (`forja run`, 600 quadros, mediana de 5 rodadas;
-   p95 5,2 ms; na qualidade alta, 3,8 ms). Antes: 6,9 ms com o teto de 144 Hz e 4,8 ms em modo final
-   sem teto. O que mudou: física e scripts mais leves (só calcula contato quem precisa) e qualidade média
-   no editor. Scripts custam 0,5 ms e física 0,6 ms por quadro. O Mac estava ocupado com outros builds;
-   o Unity foi medido com ele livre. Falta a medida dentro da janela do editor.
-2. Medido em 17/12/2026 num projeto de teste pequeno, 3 vezes cada (antes: 5 s nos dois casos). Sem mudança, o Forja
-   devolve o APK que já existe. Com cena, script, imagem ou som mudados, troca só esses arquivos dentro do
-   APK e assina de novo, sem o Gradle. Trocar uma imagem também leva 0,6 s. Ícone, versão e permissões
-   ainda passam pelo Gradle, com o daemon já aberto (1,1 a 1,8 s). O AAB da loja só aproveita o caso
-   "sem mudança". Detalhes em [docs/PIPELINE_BUILD.md](docs/PIPELINE_BUILD.md) §11c.
+1. Measured on 17/12/2026 with the code from main in release mode, without the monitor's frame cap, drawing every
+   frame at 900x1600 at medium quality, which is the editor's quality (`forja run`, 600 frames, median of 5 rounds;
+   p95 5.2 ms; at high quality, 3.8 ms). Before: 6.9 ms with the 144 Hz cap and 4.8 ms in release mode
+   without the cap. What changed: lighter physics and scripts (only objects that need it work out contacts) and medium quality
+   in the editor. Scripts cost 0.5 ms and physics 0.6 ms per frame. The Mac was busy with other builds;
+   Unity was measured with it free. The measurement inside the editor window is still missing.
+2. Measured on 17/12/2026 on a small test project, 3 times each (before: 5 s in both cases). With no changes, Forja
+   returns the APK that already exists. When a scene, script, image or sound changed, it swaps only those files inside the
+   APK and signs it again, without Gradle. Swapping an image also takes 0.6 s. Icon, version and permissions
+   still go through Gradle, with the daemon already open (1.1 to 1.8 s). The store AAB only benefits from the
+   "no changes" case. Details in [docs/PIPELINE_BUILD.md](docs/PIPELINE_BUILD.md) §11c.
 
-**Projeto grande** (cena de 10 mil objetos, 61 cenas, 200 scripts): scripts custam 0,44 ms por quadro
-com 20 mil objetos, conferir o projeto inteiro leva 0,14 s e mudar 1 objeto pela IA ~30 ms. O custo
-depende do que mudou, não do tamanho do projeto ([docs/LEVE.md](docs/LEVE.md)).
-Condições, notas e números completos em [docs/BENCH.md](docs/BENCH.md).
+**Large project** (scene with 10,000 objects, 61 scenes, 200 scripts): scripts cost 0.44 ms per frame
+with 20,000 objects, checking the whole project takes 0.14 s and changing 1 object through the AI ~30 ms. The cost
+depends on what changed, not on the size of the project ([docs/LEVE.md](docs/LEVE.md)).
+Conditions, notes and full numbers in [docs/BENCH.md](docs/BENCH.md).
 
-## Telas
+## Screens
 
-| Tela inicial: novo jogo, abrir, conectar a IA e recentes | Jogo rodando dentro da tela de um celular |
+| Start screen: new game, open, connect AI and recent | Game playing inside a phone screen |
 |---|---|
-| ![Tela inicial do Forja](docs/img/inicio.png) | ![Aba Jogo com a cena de teste rodando](docs/img/jogando.png) |
+| ![Forja start screen](docs/img/inicio.png) | ![Game tab with the test scene playing](docs/img/jogando.png) |
 
-| Código com realce, autocompletar e erro na linha | Painel da IA: o que ela mudou, com Ver e Desfazer |
+| Code with highlighting, autocomplete and errors on the line | AI panel: what it changed, with View and Undo |
 |---|---|
-| ![Editor de código](docs/img/codigo.png) | ![Painel da IA](docs/img/ia.png) |
+| ![Code editor](docs/img/codigo.png) | ![AI panel](docs/img/ia.png) |
 
-| Gerar app: APK de teste, AAB da loja, app de iPhone e Ver no celular |
+| Build app: test APK, store AAB, iPhone app and See on phone |
 |---|
-| ![Painel Gerar app](docs/img/build.png) |
+| ![Build app panel](docs/img/build.png) |
 
-## Vídeos feitos pelo próprio motor
+## Videos made by the engine itself
 
-A IA monta a cena, dá vida a ela (dirigir, andar, voar, perseguir, fugir), escolhe os ângulos de câmera e grava o
-vídeo vertical com som em um comando, sem abrir janela. Clique na prévia para abrir o vídeo com som.
+The AI sets up the scene, brings it to life (driving, walking, flying, chasing, running away), picks the camera angles and records the
+vertical video with sound in one command, without opening a window. Click the preview to open the video with sound.
 
-Os jogos de exemplo ficam fora deste repositório, em `forja-exemplos` (o Forja não leva jogo dentro).
+The example games are kept outside this repository, in `forja-exemplos` (Forja does not come with a game inside).
 
-## Efeitos de cena
+## Scene effects
 
-Luz com hora do dia, céu e névoa, estilos visuais prontos, partículas e câmera de cinema. Cada efeito tem
-custo medido e qualidade baixa, média (celular) e alta (computador). Detalhes em [docs/EFEITOS.md](docs/EFEITOS.md).
+Light with time of day, sky and fog, ready-made visual styles, particles and a cinema camera. Each effect has
+a measured cost and low, medium (phone) and high (computer) quality. Details in [docs/EFEITOS.md](docs/EFEITOS.md).
 
-| Dia | Pôr do sol | Noite | Retrô |
+| Day | Sunset | Night | Retro |
 |---|---|---|---|
-| ![Estilo Dia](docs/img/efeitos/dia_alta.jpg) | ![Estilo Pôr do sol](docs/img/efeitos/por_do_sol_alta.jpg) | ![Estilo Noite](docs/img/efeitos/noite_alta.jpg) | ![Estilo Retrô](docs/img/efeitos/retro_alta.jpg) |
+| ![Day style](docs/img/efeitos/dia_alta.jpg) | ![Sunset style](docs/img/efeitos/por_do_sol_alta.jpg) | ![Night style](docs/img/efeitos/noite_alta.jpg) | ![Retro style](docs/img/efeitos/retro_alta.jpg) |
 
-| Partículas: fogo, faísca, fumaça, explosão e chuva | Câmera: abrir do preto, seguir, tremida, zoom e troca de câmera |
+| Particles: fire, sparks, smoke, explosion and rain | Camera: fade in from black, follow, shake, zoom and camera switch |
 |---|---|
-| ![Partículas](docs/img/efeitos/particulas.jpg) | ![Câmera em 9 quadros](docs/img/efeitos/camera.jpg) |
+| ![Particles](docs/img/efeitos/particulas.jpg) | ![Camera in 9 frames](docs/img/efeitos/camera.jpg) |
 
-## O que já tem
+## What it has so far
 
-| Área | Recursos |
+| Area | Features |
 |---|---|
-| Editor | tela inicial com recentes, hierarquia com arrastar e soltar, renomear (F2) corrigindo os scripts, busca, inspetor gerado pelo esquema dos componentes, desfazer/refazer, painel Arquivos com lixeira, console e Problemas com link para a linha |
-| Cena | câmera livre, alças de mover/girar/escala, grade, eixos de orientação clicáveis, foco na seleção (F) |
-| Jogo | aba Jogo dentro de uma tela de celular (iPhone, Android, iPad), retrato ou paisagem |
-| Código | várias abas, realce de Rhai, buscar e substituir, ir para linha, autocompletar com a assinatura de cada função, aviso de função inexistente |
-| Componentes | `mesh`, `model` (glTF), `sprite`, `tilemap`, `light`, `camera`, `camera_rig`, `camera_rail`, `visual`, `rigidbody`, `collider`, `vehicle`, `joint`, `nav_agent`, `script`, `audio`, `particles`, `trail`, `timeline`, `text`, `button`, `joystick`, `bar` |
-| Efeitos | luz com hora do dia e alvo (arrastar o sol muda a luz), tochas que piscam, céu em degradê ou atmosfera, névoa, estilos Dia/Pôr do sol/Noite/Retrô, partículas em camadas (fogo, fumaça, faísca, poeira, chuva, explosão, água) |
-| Câmera e animação | seguir com suavidade, tremida, zoom, troca de câmera, fade, trilho de câmera; 15 curvas de movimento, tween de posição/giro/escala/cor/luz/transparência, linha do tempo com keyframes |
-| Recursos de jogo | 2D com quadro a quadro e mapa de blocos, inimigos que acham caminho, vários idiomas, sumir aos poucos |
-| IA | servidor MCP (`forja mcp`) com 25 ferramentas: criar projeto, ler e editar cena, arquivos com lixeira, scripts, conferir, jogar passo a passo, ver a tela e os elementos, fotos e vídeo com som, histórico e desfazer, build e pipeline |
-| Gerar app | APK de Android para testar, AAB assinado para a Google Play, app para o simulador do iPhone, ícone e versão do projeto, pipeline no GitHub Actions ou Codemagic (`forja ci`), diagnóstico do computador (`forja doctor`) |
-| Testes | `forja run` joga sem janela com um roteiro (ou um bot) e confere expressões; mesma semente, mesmo resultado; `forja bench grande` mede um projeto de 10 mil objetos |
+| Editor | start screen with recent projects, hierarchy with drag and drop, rename (F2) that also fixes the scripts, search, inspector built from the component schema, undo/redo, Files panel with trash, console and Problems with a link to the line |
+| Scene | free camera, move/rotate/scale handles, grid, clickable orientation axes, focus on selection (F) |
+| Game | Game tab inside a phone screen (iPhone, Android, iPad), portrait or landscape |
+| Code | multiple tabs, Rhai highlighting, find and replace, go to line, autocomplete with the signature of each function, warning for functions that don't exist |
+| Components | `mesh`, `model` (glTF), `sprite`, `tilemap`, `light`, `camera`, `camera_rig`, `camera_rail`, `visual`, `rigidbody`, `collider`, `vehicle`, `joint`, `nav_agent`, `script`, `audio`, `particles`, `trail`, `timeline`, `text`, `button`, `joystick`, `bar` |
+| Effects | light with time of day and target (dragging the sun changes the light), flickering torches, gradient or atmosphere sky, fog, Day/Sunset/Night/Retro styles, layered particles (fire, smoke, sparks, dust, rain, explosion, water) |
+| Camera and animation | smooth follow, shake, zoom, camera switch, fade, camera rail; 15 motion curves, tweens for position/rotation/scale/color/light/transparency, timeline with keyframes |
+| Game features | 2D with frame-by-frame animation and tile maps, enemies that find their way, multiple languages, fade out |
+| AI | MCP server (`forja mcp`) with 25 tools: create a project, read and edit scenes, files with trash, scripts, check, play step by step, see the screen and its elements, screenshots and video with sound, history and undo, build and pipeline |
+| Build app | Android APK for testing, signed AAB for Google Play, app for the iPhone simulator, project icon and version, pipeline on GitHub Actions or Codemagic (`forja ci`), computer check-up (`forja doctor`) |
+| Tests | `forja run` plays without a window following a test plan (or a bot) and checks expressions; same seed, same result; `forja bench grande` measures a project with 10,000 objects |
 
-Em andamento: modo de teste no emulador com mudanças ao vivo (Ver no celular), vídeos cinematográficos
-feitos pela IA (planos de câmera, carros dirigidos por roteiro), inspetores dos efeitos no editor e
-serviços mobile: Firebase, AdMob, compras e login ([`docs/SERVICOS_MOBILE.md`](docs/SERVICOS_MOBILE.md)).
+In progress: test mode on the emulator with live changes (See on phone), cinematic videos
+made by the AI (camera shots, cars that follow a planned route), effect inspectors in the editor and
+mobile services: Firebase, AdMob, purchases and login ([`docs/SERVICOS_MOBILE.md`](docs/SERVICOS_MOBILE.md)).
 
-## Começando
+## Getting started
 
-### Requisitos
+### Requirements
 
-- macOS (testado em Apple Silicon). Linux e Windows ainda não são testados.
-- [Rust](https://rustup.rs) instalado pelo `rustup`. A versão certa (1.100.1) é escolhida sozinha
-  pelo `rust-toolchain.toml`.
-- Para Android: Android Studio com SDK e NDK, Java 17+ e `cargo-ndk`.
-- Para iPhone: Xcode.
-- `forja doctor` diz o que falta no seu computador e como resolver.
-- Contas, chaves e lojas (Apple, Google Play, celular no cabo): passo a passo em
+- macOS (tested on Apple Silicon). Linux and Windows are not tested yet.
+- [Rust](https://rustup.rs) installed with `rustup`. The right version (1.100.1) is picked automatically
+  by `rust-toolchain.toml`.
+- For Android: Android Studio with SDK and NDK, Java 17+ and `cargo-ndk`.
+- For iPhone: Xcode.
+- `forja doctor` tells you what is missing on your computer and how to fix it.
+- Accounts, keys and stores (Apple, Google Play, phone on a cable): step by step in
   [`docs/guias/`](docs/guias/README.md).
 
-### Rodar o editor
+### Start the editor
 
 ```sh
 git clone https://github.com/othiagobruno/forja.git
 cd forja
-make dev                       # compila, abre o editor na tela inicial e reabre quando os commits param de chegar
+make dev                       # builds, opens the editor on the start screen and reopens it when commits stop coming in
 ```
 
-Outras formas:
+Other ways:
 
 ```sh
-make dev P=testes/basico        # abre direto um projeto (aqui, a cena de teste básica)
-make dev-arquivos              # reabre a cada arquivo salvo
+make dev P=testes/basico        # opens a project directly (here, the basic test scene)
+make dev-arquivos              # reopens on every saved file
 cargo run -p forja_editor -- testes/basico
-make app                       # gera dist/Forja.app
+make app                       # builds dist/Forja.app
 ```
 
-### Conectar a sua IA
+### Connect your AI
 
-No editor, clique em **Conectar IA** e copie o comando. Ele é assim:
+In the editor, click **Connect AI** and copy the command. It looks like this:
 
 ```sh
 claude mcp add forja -- /caminho/para/forja -p /caminho/do/jogo mcp   # Claude Code
 codex mcp add forja -- /caminho/para/forja -p /caminho/do/jogo mcp    # Codex
 ```
 
-Depois é só pedir, por exemplo: *"crie uma fase com 10 moedas e um inimigo que patrulha"*.
+Then just ask, for example: *"create a level with 10 coins and an enemy that patrols"*.
 
-### Linha de comando
+### Command line
 
-A saída é sempre JSON (código de saída 0 = certo, 1 = problema).
+The output is always JSON (exit code 0 = OK, 1 = problem).
 
 ```sh
-forja -p meujogo new "Meu Jogo" com.estudio.meujogo  # cria o projeto na pasta meujogo
-forja -p meujogo info                      # cenas e arquivos
-forja -p meujogo guide script              # manual dos scripts
-forja -p meujogo check                     # confere cenas e scripts
-forja -p meujogo run '{"frames": 300}'     # joga 5 s sem janela e devolve erros e fotos
-forja -p meujogo play                      # abre o jogo numa janela
-forja -p meujogo build android             # gera o APK para testar (ou ios_simulator)
-forja -p meujogo signing --keystore ~/ChavesAndroid/meujogo.jks --alias upload  # chave da Play
-forja -p meujogo build android_release     # gera o AAB assinado para a Google Play (não envia)
-forja doctor                               # o que falta no computador para gerar o app
-forja -p meujogo mcp                       # servidor MCP para a IA
+forja -p meujogo new "Meu Jogo" com.estudio.meujogo  # creates the project in the meujogo folder
+forja -p meujogo info                      # scenes and files
+forja -p meujogo guide script              # script manual
+forja -p meujogo check                     # checks scenes and scripts
+forja -p meujogo run '{"frames": 300}'     # plays 5 s without a window and returns errors and screenshots
+forja -p meujogo play                      # opens the game in a window
+forja -p meujogo build android             # builds the APK for testing (or ios_simulator)
+forja -p meujogo signing --keystore ~/ChavesAndroid/meujogo.jks --alias upload  # Google Play key
+forja -p meujogo build android_release     # builds the signed AAB for Google Play (does not send it)
+forja doctor                               # what the computer is missing to build the app
+forja -p meujogo mcp                       # MCP server for the AI
 ```
 
-## Como é um projeto
+## What a project looks like
 
 ```
 meujogo/
-├── forja.json              nome, id do pacote, versão, orientação, cena inicial, ícone
-├── scenes/main.scene.json  objetos com posição, rotação, escala e componentes
-├── scripts/*.rhai          lógica do jogo
-├── images/ models/ sounds/ arquivos usados pelo jogo
-└── .forja/                 gerado (builds, histórico da IA); fora do git
+├── forja.json              name, package ID, version, orientation, start scene, icon
+├── scenes/main.scene.json  objects with position, rotation, scale and components
+├── scripts/*.rhai          game logic
+├── images/ models/ sounds/ files used by the game
+└── .forja/                 generated (builds, AI history); kept out of git
 ```
 
-Um script Rhai (uma moeda girando e flutuando):
+A Rhai script (a coin that spins and floats):
 
 ```rust
 fn on_start() { this.y = position(this.id).y; this.t = position(this.id).x; }
@@ -211,59 +211,59 @@ fn on_update(dt) {
 }
 ```
 
-## Arquitetura
+## Architecture
 
-| Crate | Papel |
+| Crate | Role |
 |---|---|
-| `forja_core` | modelo de projeto e cena, edição por JSON Merge Patch, validação, histórico, tabela da API de scripts, hub de tempo real; sem Bevy |
-| `forja_runtime` | o jogo rodando: Bevy 0.20, física avian3d, scripts Rhai, entrada de toque, interface, efeitos |
-| `forja_editor` | o app de computador (bevy_egui) com o design system Brasa |
-| `forja_player` | o executor do jogo para computador, Android e iPhone |
-| `forja_cli` | o binário `forja`: linha de comando, servidor MCP e build mobile |
+| `forja_core` | project and scene model, editing with JSON Merge Patch, validation, history, script API table, real-time hub; no Bevy |
+| `forja_runtime` | the game while it plays: Bevy 0.20, avian3d physics, Rhai scripts, touch input, interface, effects |
+| `forja_editor` | the desktop app (bevy_egui) with the Brasa design system |
+| `forja_player` | the game player for desktop, Android and iPhone |
+| `forja_cli` | the `forja` binary: command line, MCP server and mobile build |
 
-Documentos de projeto ficam em [`docs/`](docs/): design system, plano da interface, fluxos de UX,
-textos, plano de testes, tempo real e serviços mobile. Os guias para quem usa o Forja ficam em
+Design documents are in [`docs/`](docs/): design system, interface plan, UX flows,
+texts, test plan, real time and mobile services. The guides for people who use Forja are in
 [`docs/guias/`](docs/guias/README.md).
 
-## Contribuindo
+## Contributing
 
-1. Antes de cada envio, rode `make check` (`cargo check`, `cargo test` e
-   `cargo clippy -- -D warnings`). Nada entra com aviso do clippy.
-2. Commits pequenos, mensagem começando pela área: `editor:`, `core:`, `runtime:`, `cli:`,
+1. Before each push, run `make check` (`cargo check`, `cargo test` and
+   `cargo clippy -- -D warnings`). Nothing goes in with a clippy warning.
+2. Small commits, with the message starting with the area: `editor:`, `core:`, `runtime:`, `cli:`,
    `player:`, `docs:`, `test:`.
-3. Interface em português do Brasil, com os textos do catálogo [`docs/TEXTOS.md`](docs/TEXTOS.md)
-   e as cores e tamanhos de `ds::tokens`.
-4. Mudança visual vem com fotos do roteiro de teste (`FORJA_EDITOR_TEST=pasta forja_editor testes/basico`).
+3. Interface in Brazilian Portuguese, with the texts from the catalog [`docs/TEXTOS.md`](docs/TEXTOS.md)
+   and the colors and sizes from `ds::tokens`.
+4. Visual changes come with screenshots from the test plan (`FORJA_EDITOR_TEST=pasta forja_editor testes/basico`).
 
-Ao contribuir, você concorda que a sua contribuição é licenciada sob a mesma licença do projeto, com a
-exceção para SDKs das plataformas ([`LICENSE-EXCEPTION`](LICENSE-EXCEPTION)).
+By contributing, you agree that your contribution is licensed under the same license as the project, with the
+platform SDK exception ([`LICENSE-EXCEPTION`](LICENSE-EXCEPTION)).
 
-## Licença
+## License
 
-Copyright (C) 2026 Thiago Bruno Miranda e colaboradores do Forja.
+Copyright (C) 2026 Thiago Bruno Miranda and Forja contributors.
 
-O Forja é software livre: você pode redistribuí-lo e/ou modificá-lo sob os termos da
-**GNU General Public License**, como publicada pela Free Software Foundation, na **versão 3** da
-licença ou (a seu critério) qualquer versão posterior.
+Forja is free software: you can redistribute it and/or modify it under the terms of the
+**GNU General Public License** as published by the Free Software Foundation, either **version 3** of the
+License, or (at your option) any later version.
 
-O Forja é distribuído na esperança de ser útil, mas **sem nenhuma garantia**, nem mesmo a garantia
-implícita de comercialização ou de adequação a um propósito específico. Veja a GNU General Public
-License para mais detalhes. Você deve ter recebido uma cópia dela junto com este programa, no
-arquivo [`LICENSE`](LICENSE); se não, veja <https://www.gnu.org/licenses/>.
+Forja is distributed in the hope that it will be useful, but **without any warranty**; without even the
+implied warranty of merchantability or fitness for a particular purpose. See the GNU General Public
+License for more details. You should have received a copy of it along with this program, in the
+file [`LICENSE`](LICENSE); if not, see <https://www.gnu.org/licenses/>.
 
-Identificador SPDX: `GPL-3.0-or-later`.
+SPDX identifier: `GPL-3.0-or-later`.
 
-**Exceção para SDKs das plataformas** ([`LICENSE-EXCEPTION`](LICENSE-EXCEPTION), GPL-3 §7): um jogo feito com o
-Forja pode ser publicado junto com as bibliotecas oficiais das plataformas e lojas (Android, iPhone, Google Play,
-anúncios, compras, Firebase, login, notificações), mesmo que elas não sejam livres. O código do Forja continua GPL-3.
+**Platform SDK exception** ([`LICENSE-EXCEPTION`](LICENSE-EXCEPTION), GPL-3 §7): a game made with
+Forja can be published together with the official libraries of platforms and stores (Android, iPhone, Google Play,
+ads, purchases, Firebase, login, notifications), even if they are not free. Forja's code stays GPL-3.
 
-### Componentes de terceiros
+### Third-party components
 
-| Componente | Licença |
+| Component | License |
 |---|---|
-| [Bevy](https://bevyengine.org), [egui](https://github.com/emilk/egui) / bevy_egui, [avian3d](https://github.com/Jondolf/avian), [Rhai](https://rhai.rs) e demais crates do `Cargo.lock` | MIT e/ou Apache-2.0 (cada crate traz a sua) |
-| Ícones [Phosphor](https://phosphoricons.com) (via `egui-phosphor`) | MIT |
-| Fontes Inter e JetBrains Mono (`crates/forja_editor/assets/fonts`) | SIL Open Font License 1.1 |
-| Fonte Nunito (`crates/forja_runtime/assets`) | SIL Open Font License 1.1 |
+| [Bevy](https://bevyengine.org), [egui](https://github.com/emilk/egui) / bevy_egui, [avian3d](https://github.com/Jondolf/avian), [Rhai](https://rhai.rs) and the other crates in `Cargo.lock` | MIT and/or Apache-2.0 (each crate includes its own) |
+| [Phosphor](https://phosphoricons.com) icons (via `egui-phosphor`) | MIT |
+| Inter and JetBrains Mono fonts (`crates/forja_editor/assets/fonts`) | SIL Open Font License 1.1 |
+| Nunito font (`crates/forja_runtime/assets`) | SIL Open Font License 1.1 |
 
-As licenças das fontes estão ao lado de cada arquivo de fonte.
+The font licenses are next to each font file.

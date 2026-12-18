@@ -1,72 +1,75 @@
 ---
 name: forja-app
-description: Configura o app de um jogo Forja pelo forja.json - nome (e por idioma), id do pacote, versão, ícone, orientação, cena inicial, tela de abertura e ajustes nativos do Android e do iPhone (permissões, versões mínimas, bibliotecas, links, Info.plist). Use quando a pessoa quiser mudar como o app aparece no celular ou nas lojas, ou antes de gerar o app.
+description: Configures a Forja game's app through forja.json - name (and per language), package id, version, icon, orientation, start scene, splash screen and native Android and iPhone settings (permissions, minimum versions, libraries, links, Info.plist). Use when the person wants to change how the app shows up on the phone or in the stores, or before building the app.
 ---
 
-# Configurar o app (forja.json)
+# Configure the app (forja.json)
 
-Tudo que define o app fica no `forja.json` do projeto. Mude pela ferramenta `project_update` do MCP
-(ou `forja project --set '<json>'`): ela confere tudo e não grava nada se algum campo ficar inválido,
-devolvendo o problema e o conserto de cada campo. Leia o estado atual com `project_info` antes.
+Everything that defines the app lives in the project's `forja.json`. Change it with the MCP tool
+`project_update` (or `forja project --set '<json>'`): it checks everything and saves nothing if any field
+becomes invalid, returning the problem and the fix for each field. Read the current state with
+`project_info` first.
 
-## Campos
-- `name`: nome embaixo do ícone. Curto: o celular corta depois de ~12 letras. O Forja aceita até 50, mas
-  **o título na Google Play aceita no máximo 30 letras**: avise antes de a pessoa chegar na hora de enviar.
-- `bundle_id`: id nas lojas, formato `com.estudio.jogo` (minúsculas, números e pontos, 2 partes ou mais,
-  sem palavras reservadas do Java como `new` ou `class`). **Avise a pessoa: depois do 1º envio a uma loja,
-  ele não pode mais mudar.**
-- `version`: X.Y.Z. Z para correção, Y para novidade, X para mudança grande. O número de build sai dela
-  (1.2.3 vira 1002003). Cada envio a uma loja precisa de versão nova: suba pelo menos o Z antes.
-- `icon`: PNG quadrado dentro do projeto (ex.: `images/icone.png`), ideal 1024x1024, sem transparência,
-  com a arte no centro (o Android corta em círculo). `null` volta para o ícone padrão do Forja.
-- `orientation`: `portrait` (em pé) ou `landscape` (deitado).
-- `start_scene`: nome de uma cena de `scenes/`, sem pasta nem extensão.
+## Fields
+- `name`: name under the icon. Keep it short: the phone cuts it after ~12 letters. Forja accepts up to 50,
+  but **the Google Play title accepts at most 30 letters**: warn the person before it's time to upload.
+- `bundle_id`: store id, format `com.studio.game` (lowercase letters, numbers and dots, 2 parts or more,
+  no Java reserved words such as `new` or `class`). **Warn the person: after the 1st upload to a store, it
+  can't change anymore.**
+- `version`: X.Y.Z. Z for fixes, Y for new features, X for big changes. The build number comes from it
+  (1.2.3 becomes 1002003). Each store upload needs a new version: bump at least Z first.
+- `icon`: square PNG inside the project (e.g. `images/icone.png`), ideally 1024x1024, no transparency,
+  with the art in the center (Android crops it into a circle). `null` goes back to Forja's default icon.
+- `orientation`: `portrait` (upright) or `landscape` (sideways).
+- `start_scene`: name of a scene in `scenes/`, without folder or extension.
 
-## Tela de abertura
-`"splash": {"color": "#101113", "image": "images/logo.png"}`: cor de fundo e logo no centro (PNG com
-transparência, ideal 512x512; sem `image`, usa o ícone). Aparece até o primeiro quadro do jogo. No iPhone,
-por enquanto só o logo (a cor entra com o projeto Xcode). Abertura animada ou com logo do estúdio é uma
-cena do jogo como `start_scene`, com um script que chama `load_scene("<cena do jogo>")`.
+## Splash screen
+`"splash": {"color": "#101113", "image": "images/logo.png"}`: background color and logo in the center (PNG
+with transparency, ideally 512x512; without `image`, the icon is used). It shows until the game's first
+frame. On iPhone, only the logo for now (the color comes with the Xcode project). An animated opening or a
+studio logo is a game scene set as `start_scene`, with a script that calls `load_scene("<game scene>")`.
 
-## Nome por idioma
-`"names": {"en": "My Game", "es": "Mi Juego"}`: o celular mostra o nome no idioma dele; sem o
-idioma, vale `name`.
+## Name per language
+`"names": {"en": "My Game", "es": "Mi Juego"}`: the phone shows the name in its language; without that
+language, `name` is used.
 
-## Ajustes do Android (`android`) e do iPhone (`ios`)
-Para apps grandes. Mude só o que a pessoa pediu ou o que um recurso exige, e explique cada mudança.
+## Android (`android`) and iPhone (`ios`) settings
+For big apps. Change only what the person asked for or what a feature requires, and explain each change.
 - `android`: `min_sdk` (26), `target_sdk` (36), `abis` (`arm64_v8a`, `armeabi_v7a`, `x86_64`),
-  `permissions` (`VIBRATE`, `POST_NOTIFICATIONS`...), `features`, `meta_data` (chaves de SDKs),
-  `deep_links`, `dependencies` (`grupo:nome:versao`), `keep_screen_on`, `allow_backup`, `large_heap`.
-- `ios`: `min_ios` (15.0), `devices` (`iphone`, `ipad`), `status_bar_hidden`, `usage` (motivo de cada
-  permissão: camera, microphone, photos, location, tracking...), `url_schemes`, `background_modes`,
-  `encryption_exempt`, `info_plist` (outras chaves do Info.plist, em JSON).
-- Cada permissão nova precisa de motivo: no iPhone, em `usage`, em frase clara para a pessoa; na Play, o
-  dono responde no Play Console. Avise isso ao adicionar.
-- Mais arquiteturas (`abis`) deixam o app maior e o build mais lento: só com motivo.
-- O que esses campos não cobrem vai na pasta `native/android/` do projeto, que entra por cima do projeto
-  Android gerado. Use só como último recurso e avise a pessoa.
-- Referência completa: docs/PIPELINE_BUILD.md §6 e §7. Nada disso foi provado ainda em celular.
+  `permissions` (`VIBRATE`, `POST_NOTIFICATIONS`...), `features`, `meta_data` (SDK keys),
+  `deep_links`, `dependencies` (`group:name:version`), `keep_screen_on`, `allow_backup`, `large_heap`.
+- `ios`: `min_ios` (15.0), `devices` (`iphone`, `ipad`), `status_bar_hidden`, `usage` (reason for each
+  permission: camera, microphone, photos, location, tracking...), `url_schemes`, `background_modes`,
+  `encryption_exempt`, `info_plist` (other Info.plist keys, in JSON).
+- Each new permission needs a reason: on iPhone, in `usage`, as a clear sentence for the person; on Play,
+  the owner answers in the Play Console. Say so when adding one.
+- More architectures (`abis`) make the app bigger and the build slower: only with a reason.
+- What these fields don't cover goes in the project's `native/android/` folder, which is laid over the
+  generated Android project. Use it only as a last resort and tell the person.
+- Full reference: docs/PIPELINE_BUILD.md §6 and §7. None of this has been proven on a phone yet.
 
-## Servicos do celular (`services`)
-Firebase, anuncios, compras, login e notificacoes, por `project_update` com `{"services": {...}}` (so o que
-mudar). Cada problema volta com o campo (`services.admob.android_app_id`) e o conserto.
-- Firebase: traga o arquivo com `file_add` em `config/google-services.json` (Android) ou
-  `config/GoogleService-Info.plist` (iPhone); isso ja liga `services.firebase.android`/`ios`. Depois ligue
-  `analytics`, `crashlytics`, `remote_config` e `messaging`. `remote_defaults` = valores padrao do Remote
-  Config (numero, texto ou true/false).
-- `admob`: `android_app_id` e `ios_app_id` (`ca-app-pub-...~...`) e `units` `banner`, `interstitial`,
-  `rewarded`, cada um com `android` e `ios` (`ca-app-pub-.../...`). Sem id real, use os ids de teste do Google.
-- `store.products`: `[{"id": "coins_100", "kind": "consumable"}, {"id": "no_ads", "kind": "permanent"}]`, com
-  o mesmo id cadastrado na Google Play e na App Store.
-- `login`: `google_web_client_id`, `google_ios_client_id` e `apple` (a App Store exige Apple quando ha Google).
-- `push`: `local` (o jogo marca) e `remote` (pelo servidor; precisa de `firebase.messaging`).
-- Formato completo: docs/SERVICOS_MOBILE.md §5. Ligar cada servico no app e etapa do build, ainda em andamento.
+## Phone services (`services`)
+Firebase, ads, purchases, sign-in and notifications, through `project_update` with `{"services": {...}}`
+(only what changes). Each problem comes back with the field (`services.admob.android_app_id`) and the fix.
+- Firebase: bring the file with `file_add` to `config/google-services.json` (Android) or
+  `config/GoogleService-Info.plist` (iPhone); that already turns on `services.firebase.android`/`ios`. Then
+  turn on `analytics`, `crashlytics`, `remote_config` and `messaging`. `remote_defaults` = Remote Config
+  default values (number, text or true/false).
+- `admob`: `android_app_id` and `ios_app_id` (`ca-app-pub-...~...`) and `units` `banner`, `interstitial`,
+  `rewarded`, each with `android` and `ios` (`ca-app-pub-.../...`). Without a real id, use Google's test ids.
+- `store.products`: `[{"id": "coins_100", "kind": "consumable"}, {"id": "no_ads", "kind": "permanent"}]`,
+  with the same id registered on Google Play and the App Store.
+- `login`: `google_web_client_id`, `google_ios_client_id` and `apple` (the App Store requires Apple when
+  there is Google).
+- `push`: `local` (set by the game) and `remote` (from the server; needs `firebase.messaging`).
+- Full format: docs/SERVICOS_MOBILE.md §5. Turning on each service in the app is a build step, still in
+  progress.
 
-## Assinatura (`signing`)
-`signing` sem campos mostra o que falta para assinar; com `keystore` (caminho completo, FORA do projeto) e
-`alias` registra a chave de envio do Android. A senha nunca passa pelo MCP: peca a pessoa para guardar no
-editor (Configuracoes do projeto > Assinatura) ou no Terminal, com o comando que o conserto mostra.
+## Signing (`signing`)
+`signing` with no fields shows what is missing to sign; with `keystore` (full path, OUTSIDE the project) and
+`alias` it registers the Android upload key. The password never goes through the MCP: ask the person to
+store it in the editor (Project settings › Signing) or in Terminal, with the command the fix shows.
 
-## Regras
-- Nunca invente um `bundle_id` de outra empresa: use o estúdio da pessoa ou pergunte.
-- Depois de mudar, rode `validate` e mostre como ficou.
+## Rules
+- Never make up a `bundle_id` from another company: use the person's studio or ask.
+- After changing, run `validate` and show the result.
