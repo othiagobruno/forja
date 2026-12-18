@@ -245,6 +245,14 @@ pub mod build {
     pub const ALVO_ANDROID: Txt = Txt(["APK de Android", "APK de Android"]);
     /// `build.alvo.ios`
     pub const ALVO_IOS: Txt = Txt(["app de iPhone", "app de iPhone"]);
+    /// `build.alvo.mac`
+    pub const ALVO_MAC: Txt = Txt(["app de Mac", "Mac app"]);
+    /// `build.alvo.windows`
+    pub const ALVO_WINDOWS: Txt = Txt(["jogo para Windows", "Windows game"]);
+    /// `build.alvo.linux`
+    pub const ALVO_LINUX: Txt = Txt(["jogo para Linux", "Linux game"]);
+    /// `build.alvo.web`
+    pub const ALVO_WEB: Txt = Txt(["jogo para a Web", "Web game"]);
     /// `build.gerar`
     pub const GERAR: Txt = Txt(["Gerar", "Gerar"]);
     /// `build.resultado`
@@ -291,6 +299,8 @@ pub mod build {
     pub const ABRIR_PASTA: Txt = Txt(["Mostrar no Finder", "Mostrar no Finder"]);
     /// `build.copiar_instalar`
     pub const COPIAR_INSTALAR: Txt = Txt(["Copiar comando de instalação", "Copiar comando de instalação"]);
+    /// `build.abrir_jogo`
+    pub const ABRIR_JOGO: Txt = Txt(["Abrir o jogo", "Open the game"]);
     /// `build.ambiente.titulo`
     pub const AMBIENTE_TITULO: Txt = Txt(["Preparar o computador", "Preparar o computador"]);
     /// `build.ambiente.ok`
@@ -1481,6 +1491,68 @@ pub mod cli {
     pub const BUILD_PACK_HAS_AN_INVALID_NAME: Txt = Txt(["pacote '{a}' com nome inválido", "pack '{a}' has an invalid name"]);
     /// `cli.build.use_lowercase_letters_digits_and`
     pub const BUILD_USE_LOWERCASE_LETTERS_DIGITS_AND: Txt = Txt(["Use letras minúsculas, números e _, começando por letra, como cenario_2 (não app nem base)", "Use lowercase letters, digits and _, starting with a letter, like level_2 (not app or base)"]);
+    /// `cli.build.compiling_the_game_for_mac`
+    pub const BUILD_COMPILING_THE_GAME_FOR_MAC: Txt = Txt(["Compilando o jogo para Mac (a primeira vez leva alguns minutos)", "Compiling the game for Mac (the first time takes a few minutes)"]);
+    /// `cli.build.compiling_the_game_for_windows`
+    pub const BUILD_COMPILING_THE_GAME_FOR_WINDOWS: Txt = Txt(["Compilando o jogo para Windows (a primeira vez leva alguns minutos)", "Compiling the game for Windows (the first time takes a few minutes)"]);
+    /// `cli.build.compiling_the_game_for_linux`
+    pub const BUILD_COMPILING_THE_GAME_FOR_LINUX: Txt = Txt(["Compilando o jogo para Linux (a primeira vez leva alguns minutos)", "Compiling the game for Linux (the first time takes a few minutes)"]);
+    /// `cli.build.compiling_the_game_for_the_web`
+    pub const BUILD_COMPILING_THE_GAME_FOR_THE_WEB: Txt = Txt(["Compilando o jogo para a Web (a primeira vez leva alguns minutos)", "Compiling the game for the Web (the first time takes a few minutes)"]);
+    /// `cli.build.packaging_the_mac_app_with`
+    pub const BUILD_PACKAGING_THE_MAC_APP_WITH: Txt = Txt(["Montando o app de Mac com os arquivos do jogo", "Packaging the Mac app with the game files"]);
+    /// `cli.build.packaging_the_windows_game_with`
+    pub const BUILD_PACKAGING_THE_WINDOWS_GAME_WITH: Txt = Txt(["Montando o jogo para Windows com os arquivos do jogo", "Packaging the Windows game with the game files"]);
+    /// `cli.build.packaging_the_linux_game_with`
+    pub const BUILD_PACKAGING_THE_LINUX_GAME_WITH: Txt = Txt(["Montando o jogo para Linux com os arquivos do jogo", "Packaging the Linux game with the game files"]);
+    /// `cli.build.packaging_the_web_page_with`
+    pub const BUILD_PACKAGING_THE_WEB_PAGE_WITH: Txt = Txt(["Montando a página Web com os arquivos do jogo", "Packaging the web page with the game files"]);
+    /// `cli.build.signing_for_this_mac_no`
+    pub const BUILD_SIGNING_FOR_THIS_MAC_NO: Txt = Txt(["Assinando para este Mac (sem certificado)", "Signing for this Mac (no certificate)"]);
+    /// `cli.build.failed_colon`
+    pub const BUILD_FAILED_COLON: Txt = Txt(["{what} falhou:", "{what} failed:"]);
+    /// `cli.build.compile_for_mac`
+    pub const BUILD_COMPILE_FOR_MAC: Txt = Txt(["compilar para Mac", "compile for Mac"]);
+    /// `cli.build.compile_for_windows`
+    pub const BUILD_COMPILE_FOR_WINDOWS: Txt = Txt(["compilar para Windows", "compile for Windows"]);
+    /// `cli.build.compile_for_linux`
+    pub const BUILD_COMPILE_FOR_LINUX: Txt = Txt(["compilar para Linux", "compile for Linux"]);
+    /// `cli.build.compile_for_the_web`
+    pub const BUILD_COMPILE_FOR_THE_WEB: Txt = Txt(["compilar para a Web", "compile for the Web"]);
+    /// `cli.build.join_apple_silicon_and_intel`
+    pub const BUILD_JOIN_APPLE_SILICON_AND_INTEL: Txt = Txt(["juntar Apple Silicon e Intel", "join Apple Silicon and Intel"]);
+    /// `cli.build.sign_the_mac_app`
+    pub const BUILD_SIGN_THE_MAC_APP: Txt = Txt(["assinar o app de Mac", "sign the Mac app"]);
+    /// `cli.build.compress_the_game_folder`
+    pub const BUILD_COMPRESS_THE_GAME_FOLDER: Txt = Txt(["compactar a pasta do jogo", "compress the game folder"]);
+    /// `cli.build.prepare_the_webassembly`
+    pub const BUILD_PREPARE_THE_WEBASSEMBLY: Txt = Txt(["preparar o WebAssembly", "prepare the WebAssembly"]);
+    /// `cli.build.warning_could_not_make_the_mac`
+    pub const BUILD_WARNING_COULD_NOT_MAKE_THE_MAC: Txt = Txt(["aviso: não deu para gerar o ícone do Mac de {a} ({erro}); o app fica com o ícone padrão", "warning: could not make the Mac icon from {a} ({erro}); the app keeps the default icon"]);
+    /// `cli.build.wasm_opt_mb_to_mb`
+    pub const BUILD_WASM_OPT_MB_TO_MB: Txt = Txt(["wasm-opt: de {a} MB para {b} MB", "wasm-opt: {a} MB to {b} MB"]);
+    /// `cli.build.warning_wasm_opt_failed_the`
+    pub const BUILD_WARNING_WASM_OPT_FAILED_THE: Txt = Txt(["aviso: o wasm-opt falhou; a página fica com o arquivo maior", "warning: wasm-opt failed; the page keeps the bigger file"]);
+    /// `cli.build.wasm_opt_not_found_the`
+    pub const BUILD_WASM_OPT_NOT_FOUND_THE: Txt = Txt(["wasm-opt não encontrado: a página funciona, só com um download maior", "wasm-opt not found: the page works, only with a bigger download"]);
+    /// `cli.build.built_in_s_mb`
+    pub const BUILD_BUILT_IN_S_MB: Txt = Txt(["gerado em {s} s, {mb} MB", "built in {s} s, {mb} MB"]);
+    /// `cli.build.done`
+    pub const BUILD_DONE: Txt = Txt(["Pronto", "Done"]);
+    /// `cli.build.rust_target_for_the_other_mac`
+    pub const BUILD_RUST_TARGET_FOR_THE_OTHER_MAC: Txt = Txt(["Alvo do Rust para o outro processador do Mac (opcional: um app só para Apple Silicon e Intel)", "Rust target for the other Mac processor (optional: one app for Apple Silicon and Intel)"]);
+    /// `cli.build.zig_linker`
+    pub const BUILD_ZIG_LINKER: Txt = Txt(["zig (ligador)", "zig (linker)"]);
+    /// `cli.build.mingw_w64_linker`
+    pub const BUILD_MINGW_W64_LINKER: Txt = Txt(["mingw-w64 (ligador)", "mingw-w64 (linker)"]);
+    /// `cli.build.linux_sound_library_libasound2_dev`
+    pub const BUILD_LINUX_SOUND_LIBRARY_LIBASOUND2_DEV: Txt = Txt(["Biblioteca de som do Linux (libasound2-dev)", "Linux sound library (libasound2-dev)"]);
+    /// `cli.build.sound_library_libasound2_dev`
+    pub const BUILD_SOUND_LIBRARY_LIBASOUND2_DEV: Txt = Txt(["Biblioteca de som (libasound2-dev)", "Sound library (libasound2-dev)"]);
+    /// `cli.build.wasm_opt_optional_smaller_download`
+    pub const BUILD_WASM_OPT_OPTIONAL_SMALLER_DOWNLOAD: Txt = Txt(["wasm-opt (opcional: download menor)", "wasm-opt (optional: smaller download)"]);
+    /// `cli.build.test_mode_is_for_phones`
+    pub const BUILD_TEST_MODE_IS_FOR_PHONES: Txt = Txt(["O modo de teste é para celular: use o alvo android. Para testar o jogo neste computador, use o Jogar do editor ou `forja play`.", "Test mode is for phones: use the android target. To try the game on this computer, use Play in the editor or `forja play`."]);
     /// `cli.build.pack_is_repeated`
     pub const BUILD_PACK_IS_REPEATED: Txt = Txt(["pacote '{a}' repetido", "pack '{a}' is repeated"]);
     /// `cli.build.give_each_pack_a_different`
@@ -4416,6 +4488,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("build.instalar", build::INSTALAR),
     ("build.alvo.android", build::ALVO_ANDROID),
     ("build.alvo.ios", build::ALVO_IOS),
+    ("build.alvo.mac", build::ALVO_MAC),
+    ("build.alvo.windows", build::ALVO_WINDOWS),
+    ("build.alvo.linux", build::ALVO_LINUX),
+    ("build.alvo.web", build::ALVO_WEB),
     ("build.gerar", build::GERAR),
     ("build.resultado", build::RESULTADO),
     ("build.tamanho", build::TAMANHO),
@@ -4439,6 +4515,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("build.abrir_registro", build::ABRIR_REGISTRO),
     ("build.abrir_pasta", build::ABRIR_PASTA),
     ("build.copiar_instalar", build::COPIAR_INSTALAR),
+    ("build.abrir_jogo", build::ABRIR_JOGO),
     ("build.ambiente.titulo", build::AMBIENTE_TITULO),
     ("build.ambiente.ok", build::AMBIENTE_OK),
     ("build.ambiente.falta", build::AMBIENTE_FALTA),
@@ -5518,6 +5595,37 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.build.merge_folders_into_fewer_packs", cli::BUILD_MERGE_FOLDERS_INTO_FEWER_PACKS),
     ("cli.build.pack_has_an_invalid_name", cli::BUILD_PACK_HAS_AN_INVALID_NAME),
     ("cli.build.use_lowercase_letters_digits_and", cli::BUILD_USE_LOWERCASE_LETTERS_DIGITS_AND),
+    ("cli.build.compiling_the_game_for_mac", cli::BUILD_COMPILING_THE_GAME_FOR_MAC),
+    ("cli.build.compiling_the_game_for_windows", cli::BUILD_COMPILING_THE_GAME_FOR_WINDOWS),
+    ("cli.build.compiling_the_game_for_linux", cli::BUILD_COMPILING_THE_GAME_FOR_LINUX),
+    ("cli.build.compiling_the_game_for_the_web", cli::BUILD_COMPILING_THE_GAME_FOR_THE_WEB),
+    ("cli.build.packaging_the_mac_app_with", cli::BUILD_PACKAGING_THE_MAC_APP_WITH),
+    ("cli.build.packaging_the_windows_game_with", cli::BUILD_PACKAGING_THE_WINDOWS_GAME_WITH),
+    ("cli.build.packaging_the_linux_game_with", cli::BUILD_PACKAGING_THE_LINUX_GAME_WITH),
+    ("cli.build.packaging_the_web_page_with", cli::BUILD_PACKAGING_THE_WEB_PAGE_WITH),
+    ("cli.build.signing_for_this_mac_no", cli::BUILD_SIGNING_FOR_THIS_MAC_NO),
+    ("cli.build.failed_colon", cli::BUILD_FAILED_COLON),
+    ("cli.build.compile_for_mac", cli::BUILD_COMPILE_FOR_MAC),
+    ("cli.build.compile_for_windows", cli::BUILD_COMPILE_FOR_WINDOWS),
+    ("cli.build.compile_for_linux", cli::BUILD_COMPILE_FOR_LINUX),
+    ("cli.build.compile_for_the_web", cli::BUILD_COMPILE_FOR_THE_WEB),
+    ("cli.build.join_apple_silicon_and_intel", cli::BUILD_JOIN_APPLE_SILICON_AND_INTEL),
+    ("cli.build.sign_the_mac_app", cli::BUILD_SIGN_THE_MAC_APP),
+    ("cli.build.compress_the_game_folder", cli::BUILD_COMPRESS_THE_GAME_FOLDER),
+    ("cli.build.prepare_the_webassembly", cli::BUILD_PREPARE_THE_WEBASSEMBLY),
+    ("cli.build.warning_could_not_make_the_mac", cli::BUILD_WARNING_COULD_NOT_MAKE_THE_MAC),
+    ("cli.build.wasm_opt_mb_to_mb", cli::BUILD_WASM_OPT_MB_TO_MB),
+    ("cli.build.warning_wasm_opt_failed_the", cli::BUILD_WARNING_WASM_OPT_FAILED_THE),
+    ("cli.build.wasm_opt_not_found_the", cli::BUILD_WASM_OPT_NOT_FOUND_THE),
+    ("cli.build.built_in_s_mb", cli::BUILD_BUILT_IN_S_MB),
+    ("cli.build.done", cli::BUILD_DONE),
+    ("cli.build.rust_target_for_the_other_mac", cli::BUILD_RUST_TARGET_FOR_THE_OTHER_MAC),
+    ("cli.build.zig_linker", cli::BUILD_ZIG_LINKER),
+    ("cli.build.mingw_w64_linker", cli::BUILD_MINGW_W64_LINKER),
+    ("cli.build.linux_sound_library_libasound2_dev", cli::BUILD_LINUX_SOUND_LIBRARY_LIBASOUND2_DEV),
+    ("cli.build.sound_library_libasound2_dev", cli::BUILD_SOUND_LIBRARY_LIBASOUND2_DEV),
+    ("cli.build.wasm_opt_optional_smaller_download", cli::BUILD_WASM_OPT_OPTIONAL_SMALLER_DOWNLOAD),
+    ("cli.build.test_mode_is_for_phones", cli::BUILD_TEST_MODE_IS_FOR_PHONES),
     ("cli.build.pack_is_repeated", cli::BUILD_PACK_IS_REPEATED),
     ("cli.build.give_each_pack_a_different", cli::BUILD_GIVE_EACH_PACK_A_DIFFERENT),
     ("cli.build.pack_has_no_folders", cli::BUILD_PACK_HAS_NO_FOLDERS),

@@ -544,6 +544,11 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `opcao.fast_follow` | Right after | |
 | `opcao.on_demand` | When asked | |
 | `build.pacotes` | Extra packs: {n}, {tamanho} in total | |
+| `build.alvo.mac` | Mac app | |
+| `build.alvo.windows` | Windows game | |
+| `build.alvo.linux` | Linux game | |
+| `build.alvo.web` | Web game | |
+| `build.abrir_jogo` | Open the game | |
 | `console.pacote_baixando` | Pack {nome}: downloading {p}% | |
 | `console.pacote_pronto` | Pack {nome} ready | |
 | `console.pacote_falhou` | Pack {nome} didn't arrive: {motivo} | |
@@ -886,6 +891,37 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.build.merge_folders_into_fewer_packs` | Merge folders into fewer packs | |
 | `cli.build.pack_has_an_invalid_name` | pack '{a}' has an invalid name | |
 | `cli.build.use_lowercase_letters_digits_and` | Use lowercase letters, digits and _, starting with a letter, like level_2 (not app or base) | |
+| `cli.build.compiling_the_game_for_mac` | Compiling the game for Mac (the first time takes a few minutes) | |
+| `cli.build.compiling_the_game_for_windows` | Compiling the game for Windows (the first time takes a few minutes) | |
+| `cli.build.compiling_the_game_for_linux` | Compiling the game for Linux (the first time takes a few minutes) | |
+| `cli.build.compiling_the_game_for_the_web` | Compiling the game for the Web (the first time takes a few minutes) | |
+| `cli.build.packaging_the_mac_app_with` | Packaging the Mac app with the game files | |
+| `cli.build.packaging_the_windows_game_with` | Packaging the Windows game with the game files | |
+| `cli.build.packaging_the_linux_game_with` | Packaging the Linux game with the game files | |
+| `cli.build.packaging_the_web_page_with` | Packaging the web page with the game files | |
+| `cli.build.signing_for_this_mac_no` | Signing for this Mac (no certificate) | |
+| `cli.build.failed_colon` | {what} failed: | |
+| `cli.build.compile_for_mac` | compile for Mac | |
+| `cli.build.compile_for_windows` | compile for Windows | |
+| `cli.build.compile_for_linux` | compile for Linux | |
+| `cli.build.compile_for_the_web` | compile for the Web | |
+| `cli.build.join_apple_silicon_and_intel` | join Apple Silicon and Intel | |
+| `cli.build.sign_the_mac_app` | sign the Mac app | |
+| `cli.build.compress_the_game_folder` | compress the game folder | |
+| `cli.build.prepare_the_webassembly` | prepare the WebAssembly | |
+| `cli.build.warning_could_not_make_the_mac` | warning: could not make the Mac icon from {a} ({erro}); the app keeps the default icon | |
+| `cli.build.wasm_opt_mb_to_mb` | wasm-opt: {a} MB to {b} MB | |
+| `cli.build.warning_wasm_opt_failed_the` | warning: wasm-opt failed; the page keeps the bigger file | |
+| `cli.build.wasm_opt_not_found_the` | wasm-opt not found: the page works, only with a bigger download | |
+| `cli.build.built_in_s_mb` | built in {s} s, {mb} MB | |
+| `cli.build.done` | Done | |
+| `cli.build.rust_target_for_the_other_mac` | Rust target for the other Mac processor (optional: one app for Apple Silicon and Intel) | |
+| `cli.build.zig_linker` | zig (linker) | |
+| `cli.build.mingw_w64_linker` | mingw-w64 (linker) | |
+| `cli.build.linux_sound_library_libasound2_dev` | Linux sound library (libasound2-dev) | |
+| `cli.build.sound_library_libasound2_dev` | Sound library (libasound2-dev) | |
+| `cli.build.wasm_opt_optional_smaller_download` | wasm-opt (optional: smaller download) | |
+| `cli.build.test_mode_is_for_phones` | Test mode is for phones: use the android target. To try the game on this computer, use Play in the editor or `forja play`. | |
 | `cli.build.pack_is_repeated` | pack '{a}' is repeated | |
 | `cli.build.give_each_pack_a_different` | Give each pack a different name | |
 | `cli.build.pack_has_no_folders` | pack '{a}' has no folders | |

@@ -1,6 +1,6 @@
 //! Painel Build (aba do painel de baixo), sem cartoes: barra de acoes em cima, checagem e registro embaixo:
-//! - Gerar app: escolher o alvo, gerar com progresso e log ao vivo, conferir as ferramentas do
-//!   computador (`forja doctor`) e abrir o resultado;
+//! - Gerar app: escolher o alvo (celular ou computador), gerar com progresso e log ao vivo, conferir as
+//!   ferramentas do computador (`forja doctor`, ou `forja doctor <alvo>` para Windows, Linux e Web) e abrir o resultado;
 //! - Modo de teste: "Ver no celular" abre o jogo no emulador Android ligado ao editor; dali em diante
 //!   cada mudanca chega ao vivo. Reiniciar jogo e Parar (com a oferta de fechar o emulador).
 //!
@@ -11,10 +11,18 @@ use serde_json::{Value, json};
 use std::{collections::VecDeque, io::{BufRead, BufReader}, process::{Command, Stdio}, sync::{Mutex, mpsc::{Receiver, channel}}, time::Instant};
 
 /// Alvos: (nome na CLI, nome na tela). O AAB e o pacote da Play, assinado com a chave de envio
-/// registrada em `forja signing`; o Forja nao envia nada a loja.
-pub const TARGETS: [(&str, crate::ds::texts::Txt); 3] = [("android", tx::ALVO_ANDROID), ("android_release", barra::GERAR_APP_ANDROID_LOJA), ("ios_simulator", tx::ALVO_IOS)];
+/// registrada em `forja signing`; o Forja nao envia nada a loja. Os de computador (U10) vem depois dos
+/// de celular: o indice 0 continua sendo o Android do modo de teste.
+pub const TARGETS: [(&str, crate::ds::texts::Txt); 7] = [("android", tx::ALVO_ANDROID), ("android_release", barra::GERAR_APP_ANDROID_LOJA), ("ios_simulator", tx::ALVO_IOS),
+    ("mac", tx::ALVO_MAC), ("windows", tx::ALVO_WINDOWS), ("linux", tx::ALVO_LINUX), ("web", tx::ALVO_WEB)];
+const GLYPHS: [&str; 7] = [icons::ANDROID_LOGO, icons::ANDROID_LOGO, icons::APPLE_LOGO, icons::APPLE_LOGO, icons::WINDOWS_LOGO, icons::LINUX_LOGO, icons::GLOBE];
 /// Alvo do `forja doctor` para cada alvo de build (o AAB usa as ferramentas do Android).
 fn env_target(t: &str) -> &str { if t == "android_release" { "android" } else { t } }
+/// Relatorio do `forja doctor` que traz o alvo: "" e o sem alvo (Android, iOS e Mac); Windows, Linux e
+/// Web so aparecem pedindo o alvo.
+fn doctor_of(t: &str) -> &str { if matches!(t, "windows" | "linux" | "web") { t } else { "" } }
+/// Alvo de computador: o resultado e uma pasta (ou o .app) e o "next" e uma orientacao, sem comando de instalar.
+fn desktop(t: &str) -> bool { matches!(t, "mac" | "windows" | "linux" | "web") }
 const MAX_LINES: usize = 3000;
 
 #[derive(Default)]
@@ -26,9 +34,9 @@ pub struct Builds {
     pub run: Option<Run>,
     pub last: Option<Done>,
     pub lines: VecDeque<String>,
-    /// Ultimo relatorio do `forja doctor`, e o pedido em andamento
-    pub env: Option<Value>,
-    env_rx: Option<Mutex<Receiver<Value>>>,
+    /// Ultimo relatorio do `forja doctor` por alvo pedido ("" = sem alvo), e o pedido em andamento
+    pub env: std::collections::HashMap<String, Value>,
+    env_rx: Option<(String, Mutex<Receiver<Value>>)>,
     /// Modo de teste: ligado, comando curto em andamento (reiniciar, parar) e a oferta de fechar o emulador
     pub phone: Phone,
 }
@@ -134,16 +142,20 @@ fn launch(ed: &mut Ed, target: usize, phone: bool) {
     if !phone { ed.say(Level::Info, format!("{} {}", preencher(tx::GERANDO, &[("alvo", &name)]), tx::PRIMEIRA_VEZ)); }
 }
 
-/// Confere as ferramentas do computador de novo (Android e iOS).
+/// Confere as ferramentas do computador de novo para o alvo escolhido.
 pub fn check_env(ed: &mut Ed) {
     if ed.build.env_rx.is_some() { return; }
-    ed.build.env_rx = Some(spawn(vec!["doctor".into()]).into());
+    let d = doctor_of(TARGETS[ed.build.target].0);
+    let args = if d.is_empty() { vec!["doctor".into()] } else { vec!["doctor".into(), d.into()] };
+    ed.build.env_rx = Some((d.into(), spawn(args).into()));
 }
+/// Relatorio do `forja doctor` que vale para o alvo escolhido, se ja chegou.
+fn env_of(ed: &Ed) -> Option<&Value> { ed.build.env.get(doctor_of(TARGETS[ed.build.target].0)) }
 
 /// Recebe os eventos dos trabalhos em segundo plano. Chamado a cada quadro.
 pub fn poll(ed: &mut Ed) {
-    let env = ed.build.env_rx.as_ref().and_then(|rx| rx.lock().unwrap().try_recv().ok());
-    if let Some(v) = env { ed.build.env = Some(v); ed.build.env_rx = None; }
+    let env = ed.build.env_rx.as_ref().and_then(|(d, rx)| Some((d.clone(), rx.lock().unwrap().try_recv().ok()?)));
+    if let Some((d, v)) = env { ed.build.env.insert(d, v); ed.build.env_rx = None; }
     let ctl = ed.build.phone.ctl.as_ref().and_then(|rx| rx.lock().unwrap().try_iter().find(|v| v.get("event").is_none()));
     if let Some(v) = ctl {
         let ph = &mut ed.build.phone;
@@ -214,7 +226,7 @@ fn open(p: &str) {
 fn muted(t: impl Into<String>) -> RichText { RichText::new(t).size(text::SMALL).color(c::TEXT_MUTED) }
 
 pub fn show(ui: &mut egui::Ui, ed: &mut Ed) {
-    if ed.build.env.is_none() { check_env(ed); }
+    if env_of(ed).is_none() { check_env(ed); }
     // Sem cartoes: uma barra de acoes em cima (gerar a esquerda, Modo de teste a direita) e,
     // embaixo, a checagem do computador e o registro lado a lado.
     ui.spacing_mut().item_spacing = egui::vec2(space::S8, 0.0);
@@ -248,7 +260,7 @@ fn actions(ui: &mut egui::Ui, ed: &mut Ed) {
         // Alvo e Gerar
         let mut v = TARGETS[ed.build.target].0.to_string();
         let names: Vec<(&str, &str)> = TARGETS.iter().map(|(k, n)| (*k, n.get())).collect();
-        ui.add_enabled_ui(!running, |ui| Select::new("build-alvo", &mut v, &names).glyphs(&[icons::ANDROID_LOGO, icons::ANDROID_LOGO, icons::APPLE_LOGO]).width(220.0).height(size::CONTROL_MD).show(ui));
+        ui.add_enabled_ui(!running, |ui| Select::new("build-alvo", &mut v, &names).glyphs(&GLYPHS).width(220.0).height(size::CONTROL_MD).show(ui));
         ed.build.target = TARGETS.iter().position(|t| t.0 == v).unwrap_or(0);
         if ui.add(Button::primary(tx::GERAR.get()).icon(icons::HAMMER).enabled(!running && ed.doc.is_some())).clicked() { click = Some(Click::Build(ed.build.target)); }
         if let Some(r) = ed.build.run.as_ref().filter(|r| !r.phone) {
@@ -317,7 +329,7 @@ fn environment(ui: &mut egui::Ui, ed: &Ed) -> bool {
     ui.horizontal(|ui| {
         ui.set_min_height(size::CONTROL_SM);
         section(ui, tx::AMBIENTE_TITULO.get());
-        if let Some(env) = &ed.build.env {
+        if let Some(env) = env_of(ed) {
             if env["ready"][t] == true { chip(ui, tx::AMBIENTE_OK.get(), Tone::Success); } else { chip(ui, tx::AMBIENTE_FALTA.get(), Tone::Danger); }
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -325,7 +337,7 @@ fn environment(ui: &mut egui::Ui, ed: &Ed) -> bool {
         });
     });
     ui.add_space(space::S4);
-    let Some(env) = &ed.build.env else { ui.horizontal(|ui| { ui.spinner(); ui.label(muted(tx::AMBIENTE_CHECANDO)); }); return again };
+    let Some(env) = env_of(ed) else { ui.horizontal(|ui| { ui.spinner(); ui.label(muted(tx::AMBIENTE_CHECANDO)); }); return again };
     egui::ScrollArea::vertical().id_salt("build-env").auto_shrink([false, false]).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = space::S2;
         for ch in env["checks"].as_array().into_iter().flatten().filter(|ch| ch["target"] == t || ch["target"] == "all") {
@@ -368,9 +380,10 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
         let v = &d.v;
         let name = TARGETS[d.target].1;
         if v["ok"] == true {
-            let file = v["apk"].as_str().or(v["aab"].as_str()).or(v["app"].as_str()).unwrap_or("");
-            // O AAB nao se instala com um comando: o "next" e uma orientacao, mostrada como dica.
-            let store = v["aab"].is_string();
+            let file = v["apk"].as_str().or(v["aab"].as_str()).or(v["app"].as_str()).or(v["archive"].as_str()).or(v["folder"].as_str()).unwrap_or("");
+            // O AAB e os alvos de computador nao se instalam com um comando: o "next" e uma orientacao, mostrada como dica.
+            let pc = desktop(TARGETS[d.target].0);
+            let store = v["aab"].is_string() || pc;
             chip(ui, tx::CHIP_PRONTO.get(), Tone::Success);
             let r = ui.label(RichText::new(preencher(tx::RESULTADO, &[("alvo", &name), ("tamanho", &mb(v)), ("tempo", &time(d.secs))])).size(text::SMALL).color(c::TEXT_PRIMARY));
             if store && let Some(next) = v["next"].as_str() { r.on_hover_text(crate::engine::cli(next)); }
@@ -379,6 +392,8 @@ fn result_and_log(ui: &mut egui::Ui, ed: &Ed) {
                 if let Some(next) = v["next"].as_str().filter(|_| !store) && ui.add(icon_button(icons::COPY, tx::COPIAR_INSTALAR.get()).size(Size::Sm)).on_hover_text(next).clicked() { ui.ctx().copy_text(next.into()); }
                 if let Some(log) = v["log"].as_str() && ui.add(icon_button(icons::FILE_TEXT, tx::ABRIR_REGISTRO.get()).size(Size::Sm)).clicked() { open(log); }
                 if ui.add(Button::new(tx::ABRIR_PASTA.get()).icon(icons::FOLDER_OPEN).variant(Variant::Ghost).size(Size::Sm)).clicked() { reveal(file); }
+                // O app de Mac roda neste computador: abre direto.
+                if cfg!(target_os = "macos") && let Some(app) = v["app"].as_str().filter(|_| pc) && ui.add(Button::new(tx::ABRIR_JOGO.get()).icon(icons::PLAY).size(Size::Sm)).clicked() { open(app); }
             });
         } else {
             chip(ui, tx::CHIP_FALHOU.get(), Tone::Danger);
@@ -445,7 +460,9 @@ mod tests {
         let mut ed = Ed::default();
         see_on_phone(&mut ed);
         assert!(ed.build.run.is_none(), "sem projeto aberto nao roda nada");
-        assert_eq!(TARGETS.iter().map(|t| t.0).collect::<Vec<_>>(), ["android", "android_release", "ios_simulator"]);
+        assert_eq!(TARGETS.iter().map(|t| t.0).collect::<Vec<_>>(), ["android", "android_release", "ios_simulator", "mac", "windows", "linux", "web"]);
+        assert_eq!((doctor_of("mac"), doctor_of("android_release"), doctor_of("web")), ("", "", "web"));
+        assert!(desktop("linux") && !desktop("ios_simulator"));
     }
 
     /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_do_build` grava o painel gerando, o AAB
@@ -455,7 +472,7 @@ mod tests {
         use crate::ds::photo::{foto, gravar, pasta};
         let Some(dir) = pasta() else { return };
         let mut ed = Ed::default();
-        ed.build.env = Some(json!({"ready": {"android": true}, "checks": [
+        ed.build.env.insert(String::new(), json!({"ready": {"android": true}, "checks": [
             {"id": "rust", "target": "all", "label": "Rust", "required": true, "ok": true, "detail": "rustc 1.100.1"},
             {"id": "android_ndk", "target": "android", "label": "Android NDK", "required": true, "ok": true, "detail": "28.2"},
             {"id": "adb", "target": "android", "label": "adb", "required": false, "ok": false, "detail": "nenhum aparelho", "fix": "ligue a depuracao USB"}]}));
@@ -471,6 +488,17 @@ mod tests {
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-aab-sem-chave.png"));
         ed.build.last = Some(Done { target: 1, secs: 110, v: json!({"ok": true, "aab": "/tmp/app-release.aab", "bytes": 29_642_463, "next": "Envie o .aab na Play Console (teste interno). O Forja nao publica sozinho."}) });
         gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-aab-pronto.png"));
+        // Computador (U10): o app de Mac pronto e o Windows esperando as ferramentas.
+        ed.build.target = 3;
+        ed.build.env.get_mut("").unwrap()["ready"]["mac"] = json!(true);
+        ed.build.last = Some(Done { target: 3, secs: 95, v: json!({"ok": true, "app": "/tmp/.forja/mac/Meu Jogo.app", "bytes": 48_100_000, "archs": ["arm64"], "next": "Open it with a double click."}) });
+        gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-mac-pronto.png"));
+        ed.build.target = 4;
+        ed.build.env.insert("windows".into(), json!({"ready": {"windows": false}, "checks": [
+            {"id": "rust", "target": "all", "label": "Rust", "required": true, "ok": true, "detail": "rustc 1.100.1"},
+            {"id": "zig", "target": "windows", "label": "zig (linker)", "required": true, "ok": false, "detail": "not installed", "fix": "brew install zig"}]}));
+        ed.build.last = None;
+        gravar(&foto(900.0, 260.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| show(ui, &mut ed)); }), &dir.join("build-windows-falta.png"));
         // Modo de teste: procurando (primeira vez, gerando o app de teste), ligado e parado com a oferta de fechar.
         ed.build.target = 0;
         ed.build.last = None;

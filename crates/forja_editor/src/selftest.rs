@@ -264,7 +264,7 @@ fn telas() -> Vec<Step> {
     v.push(settle(40));
     v.extend(shot("16-ia"));
     v.push(act("painel build", |ed, _| { ed.show_ai = false; ed.build.open = true; build::check_env(ed); Ok(()) }));
-    v.push(until("checagem do ambiente", 60.0, |ed, _| ed.build.env.is_some()));
+    v.push(until("checagem do ambiente", 60.0, |ed, _| !ed.build.env.is_empty()));
     v.extend(shot("17-build-ambiente"));
     v.push(act("fechar build", |ed, _| { ed.build.open = false; Ok(()) }));
     v
