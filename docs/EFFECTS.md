@@ -415,14 +415,14 @@ With the prepass, the fog and smoke in the `macio` scene stop cutting straight t
 
 
 ## Baked light (piece 30, 17/12/2026, André)
-Optional feature: only those who mark objects `static` and a light `baked` pay for it; a scene without `luz/` stays the same (the systems do not run).
+Optional feature: only those who mark objects `static` and a light `baked` pay for it; a scene without `lightmaps/` stays the same (the systems do not run).
 Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s.
 `forja run` in release, 600 frames, 3 alternating rounds:
 
 | Scene `testes/luz_fixa` (257 static blocks, baked sun) | p50 | p95 | Meshes | Shadows drawn | Memory |
 |---|---|---|---|---|---|
-| Real-time light (no `luz/`) | 1.5 to 2.9 ms | 2.4 to 3.4 ms | 102 | 24 | 173 MB |
-| Baked light (3 MB in `luz/bairro/`) | 2.6 to 3.2 ms | 3.3 to 3.9 ms | 102 | 0 | 185 MB |
+| Real-time light (no `lightmaps/`) | 1.5 to 2.9 ms | 2.4 to 3.4 ms | 102 | 24 | 173 MB |
+| Baked light (3 MB in `lightmaps/bairro/`) | 2.6 to 3.2 ms | 3.3 to 3.9 ms | 102 | 0 | 185 MB |
 
 On the Mac it costs ~0.5 ms of CPU in preparation; the expected gain is on the phone GPU, still without proof on a device. According to `FORJA_PERF`, the difference is render preparation (`r_preparar` 0.92 -> 1.41 ms). Status: done, optional;
 missing proof on a device.

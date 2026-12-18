@@ -1,4 +1,5 @@
-//! Luz assada no jogo (peca 30). O jogo so le: `luz/<cena>/mapa.lightmap.json` diz, para cada objeto `static`, a imagem
+//! Luz assada no jogo (peca 30). O jogo so le: `lightmaps/<cena>/map.lightmap.json` (num projeto antigo,
+//! `luz/<cena>/mapa.lightmap.json`) diz, para cada objeto `static`, a imagem
 //! e o retangulo dele; o objeto ganha o `Lightmap` do Bevy (segundo UV da malha) e as luzes `baked` deixam de somar a
 //! parte difusa nele. A imagem e de quem usa: a regiao que sai solta a luz dela junto. O assador mora em bake.rs.
 use crate::*;
@@ -6,7 +7,7 @@ use bevy::{asset::RenderAssetUsages, pbr::Lightmap, render::render_resource::{Ex
 
 /// Mapa da luz assada da cena atual (vazio = cena sem luz assada: tudo em tempo real, como antes).
 #[derive(Resource, Default)]
-pub struct Baked { pub scene: String, pub map: Option<core::lightmap::Map> }
+pub struct Baked { pub dir: String, pub map: Option<core::lightmap::Map> }
 
 #[derive(Asset, TypePath)]
 pub struct MapAsset(pub core::lightmap::Map);
@@ -16,7 +17,7 @@ pub struct MapAsset(pub core::lightmap::Map);
 struct Wants(Handle<Image>, Rect);
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Baked>().init_resource::<Uv1>().init_asset::<MapAsset>().init_asset_loader::<MapLoader>().init_asset_loader::<LuzLoader>()
+    app.init_resource::<Baked>().init_resource::<Uv1>().init_asset::<MapAsset>().init_asset_loader::<MapLoader>().init_asset_loader::<LightmapLoader>()
         .add_systems(Update, (attach, models, lights, ambient.run_if(resource_changed::<GlobalAmbientLight>)).run_if(|b: Res<Baked>| b.map.is_some()));
 }
 
@@ -36,8 +37,8 @@ impl AssetLoader for MapLoader {
 
 /// Imagem assada: "FLUZ", largura, altura e versao (u32 cada), depois os texels em RGB9E5. Fica so na placa de video.
 #[derive(Default, TypePath)]
-struct LuzLoader;
-impl AssetLoader for LuzLoader {
+struct LightmapLoader;
+impl AssetLoader for LightmapLoader {
     type Asset = Image;
     type Settings = ();
     type Error = std::io::Error;
@@ -46,7 +47,7 @@ impl AssetLoader for LuzLoader {
         r.read_to_end(&mut b).await?;
         decode(b).map_err(std::io::Error::other)
     }
-    fn extensions(&self) -> &[&str] { &[core::lightmap::EXT] }
+    fn extensions(&self) -> &[&str] { &[core::lightmap::EXT, core::lightmap::OLD_EXT] }
 }
 pub fn decode(mut b: Vec<u8>) -> Result<Image, String> {
     if b.len() < 16 || &b[..4] != b"FLUZ" { return Err("invalid baked light image".into()); }
@@ -105,12 +106,14 @@ pub fn shape_skip(shape: core::Shape) -> Option<&'static str> {
 struct Uv1(HashMap<AssetId<bevy::prelude::Mesh>, Handle<bevy::prelude::Mesh>>);
 
 /// Le o mapa da cena que vai nascer: do disco (editor e `forja run`) ou do pacote (ja carregado com os arquivos).
-pub fn prepare(world: &mut World, scene: &str, packed: Option<&core::lightmap::Map>) {
-    let map = match world.get_resource::<DiskRoot>() {
-        Some(root) => core::lightmap::load(&root.0, scene),
-        None => packed.cloned(),
+/// `packed` traz o mapa e a pasta dele (a nova `lightmaps/<cena>` ou, num projeto antigo, `luz/<cena>`).
+pub fn prepare(world: &mut World, scene: &str, packed: Option<(core::lightmap::Map, String)>) {
+    let found = match world.get_resource::<DiskRoot>() {
+        Some(root) => core::lightmap::find(&root.0, scene),
+        None => packed,
     };
-    world.insert_resource(Baked { scene: scene.into(), map });
+    let (map, dir) = found.map_or((None, String::new()), |(m, d)| (Some(m), d));
+    world.insert_resource(Baked { dir, map });
 }
 
 fn rect(r: [f32; 4]) -> Rect { Rect::new(r[0], r[1], r[2], r[3]) }
@@ -122,7 +125,7 @@ fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Ob
     for (e, o, mesh) in &q {
         if !o.def.fixed { continue; }
         let Some(entry) = map.objects.get(&o.def.id) else { continue };
-        let image: Handle<Image> = server.load(format!("{}/{}/{}", core::lightmap::DIR, baked.scene, entry.file));
+        let image: Handle<Image> = server.load(format!("{}/{}", baked.dir, entry.file));
         if let (Some(m), Some(def)) = (mesh, &o.def.components.mesh) {
             let h = match cache.0.get(&m.0.id()) {
                 Some(h) => h.clone(),

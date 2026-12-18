@@ -329,8 +329,10 @@ fn lightmap_issues(root: &Path, scene: &Scene) -> Vec<Issue> {
     if crate::lightmap::wanted(scene) {
         let s = ops::load_project(root).map(|p| p.lightmap).unwrap_or_default();
         let h = crate::lightmap::hash(scene, &s);
-        let fresh = std::fs::read_dir(root.join(crate::lightmap::DIR)).into_iter().flatten().flatten()
-            .any(|d| std::fs::read(d.path().join("mapa.lightmap.json")).ok().and_then(|b| serde_json::from_slice::<crate::lightmap::Map>(&b).ok()).is_some_and(|m| m.hash == h));
+        // Pasta nova e, num projeto antigo, a velha (luz/<cena>/mapa.lightmap.json).
+        let fresh = [(crate::lightmap::DIR, crate::lightmap::MAP), (crate::lightmap::OLD_DIR, crate::lightmap::OLD_MAP)].iter()
+            .flat_map(|(dir, map)| std::fs::read_dir(root.join(dir)).into_iter().flatten().flatten().map(move |d| d.path().join(map)))
+            .any(|p| std::fs::read(p).ok().and_then(|b| serde_json::from_slice::<crate::lightmap::Map>(&b).ok()).is_some_and(|m| m.hash == h));
         if !fresh { out.push(Issue { level: "warning", code: "lightmap_old", object: String::new(), message: "the baked light is old or was never baked: static objects or baked lights changed".into(), fix: "bake again (editor: Light, Bake light)".into() }); }
     }
     out

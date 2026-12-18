@@ -1,4 +1,4 @@
-//! Luz assada (lightmap, peca 30): o que o assador grava em `luz/<cena>/` e como saber se ficou velho.
+//! Luz assada (lightmap, peca 30): o que o assador grava em `lightmaps/<cena>/` e como saber se ficou velho.
 //! Assar: editor (Luz, Assar luz). O jogo so le: cada objeto `static` com entrada no mapa ganha a imagem dele.
 use crate::{GameObject, Scene};
 use schemars::JsonSchema;
@@ -6,9 +6,16 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// Pasta da luz assada, dentro do projeto.
-pub const DIR: &str = "luz";
+pub const DIR: &str = "lightmaps";
 /// Extensao das imagens assadas: cabecalho de 16 bytes e os texels em RGB9E5 (HDR em 4 bytes).
-pub const EXT: &str = "luz";
+pub const EXT: &str = "lightmap";
+/// Mapa da cena, dentro de `DIR/<cena>/`.
+pub const MAP: &str = "map.lightmap.json";
+/// Nomes de antes de 18/12 (`luz/<cena>/mapa.lightmap.json` e imagens `.luz`): so leitura, e so quando o novo
+/// nao existe. O assador grava sempre o novo e apaga o velho da cena.
+pub const OLD_DIR: &str = "luz";
+pub const OLD_EXT: &str = "luz";
+pub const OLD_MAP: &str = "mapa.lightmap.json";
 
 /// Project baked light.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
@@ -27,7 +34,7 @@ impl Default for Settings { fn default() -> Self { Self { density: 2.0, max_mb: 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Entry { pub file: String, pub rect: [f32; 4] }
 
-/// `luz/<cena>/mapa.lightmap.json`.
+/// `lightmaps/<cena>/map.lightmap.json`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct Map {
     /// Assinatura da cena quando foi assada (objetos `static`, luzes `baked`, ceu e ajustes): diferente = velho.
@@ -40,10 +47,15 @@ pub struct Map {
     pub bytes: u64,
 }
 
-pub fn map_path(scene: &str) -> String { format!("{DIR}/{scene}/mapa.lightmap.json") }
-pub fn load(root: &std::path::Path, scene: &str) -> Option<Map> {
-    serde_json::from_slice(&std::fs::read(root.join(map_path(scene))).ok()?).ok()
+pub fn map_path(scene: &str) -> String { format!("{DIR}/{scene}/{MAP}") }
+pub fn old_map_path(scene: &str) -> String { format!("{OLD_DIR}/{scene}/{OLD_MAP}") }
+/// Mapa da cena e a pasta das imagens dele (relativa ao projeto): o novo; sem ele, o de um projeto antigo.
+pub fn find(root: &std::path::Path, scene: &str) -> Option<(Map, String)> {
+    let read = |p: String| serde_json::from_slice::<Map>(&std::fs::read(root.join(p)).ok()?).ok();
+    if let Some(m) = read(map_path(scene)) { return Some((m, format!("{DIR}/{scene}"))); }
+    read(old_map_path(scene)).map(|m| (m, format!("{OLD_DIR}/{scene}")))
 }
+pub fn load(root: &std::path::Path, scene: &str) -> Option<Map> { find(root, scene).map(|(m, _)| m) }
 
 fn fnv(s: &str) -> u64 { s.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)) }
 

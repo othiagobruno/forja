@@ -1,7 +1,8 @@
 //! Peca 30: luz assada. Cena minuscula (chao, caixa e bola fixos, sol assado): o assado grava um arquivo por regiao e o
 //! mapa, a caixa faz sombra no chao, a mesma cena sai identica em dois assados ao mesmo tempo, forma sem segundo UV vai
 //! para a lista de fora sem travar o assado, e no jogo os objetos fixos ganham a luz e o sol para de somar a parte difusa
-//! neles. Com regioes, a luz da regiao que sai e solta da memoria. Sem limite por tempo.
+//! neles. Com regioes, a luz da regiao que sai e solta da memoria. Projeto antigo (luz/<cena>/, imagens .luz) ainda
+//! acende, e assar de novo grava so os nomes novos. Sem limite por tempo.
 use forja_core::{RunPlan, ops};
 use serde_json::json;
 use std::{path::{Path, PathBuf}, sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering}}};
@@ -38,7 +39,7 @@ fn bake(root: &Path) -> forja_runtime::bake::Report {
 fn texels(root: &Path, id: &str) -> Vec<[f32; 3]> {
     let map = forja_core::lightmap::load(root, "main").expect("sem mapa");
     let e = &map.objects[id];
-    let b = std::fs::read(root.join("luz/main").join(&e.file)).unwrap();
+    let b = std::fs::read(root.join("lightmaps/main").join(&e.file)).unwrap();
     let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap());
     let (w, h) = (u(4) as f32, u(8) as f32);
     let (x0, y0, x1, y1) = ((e.rect[0] * w) as usize, (e.rect[1] * h) as usize, (e.rect[2] * w) as usize, (e.rect[3] * h) as usize);
@@ -56,10 +57,10 @@ fn assa_sombra_e_igual_nas_duas_vezes() {
     let (a, b) = (project(small(), None), project(small(), None));
     // Os dois assados ao mesmo tempo, disputando os nucleos: a saida tem de ser a mesma.
     let (ra, _rb) = std::thread::scope(|s| { let x = s.spawn(|| bake(&a)); let y = s.spawn(|| bake(&b)); (x.join().unwrap(), y.join().unwrap()) });
-    assert_eq!(ra.files, vec!["tudo.luz".to_string()], "{ra:?}");
+    assert_eq!(ra.files, vec!["all.lightmap".to_string()], "{ra:?}");
     assert_eq!(ra.objects, 3, "chao, caixa e bola: {ra:?}");
     assert!(ra.skipped.contains_key("cano"), "cilindro sem segundo UV fica de fora: {ra:?}");
-    assert_eq!(std::fs::read(a.join("luz/main/tudo.luz")).unwrap(), std::fs::read(b.join("luz/main/tudo.luz")).unwrap(), "dois assados da mesma cena diferem");
+    assert_eq!(std::fs::read(a.join("lightmaps/main/all.lightmap")).unwrap(), std::fs::read(b.join("lightmaps/main/all.lightmap")).unwrap(), "dois assados da mesma cena diferem");
     let map = forja_core::lightmap::load(&a, "main").unwrap();
     assert_eq!(map.hash, forja_core::lightmap::hash(&ops::load_scene(&a, "main").unwrap(), &Default::default()));
     // Sol de 10000 lux a 60 graus: chao aberto ~ 10000 * sin(60) / pi = 2757, mais o ceu e o rebote. Na sombra da
@@ -73,14 +74,12 @@ fn assa_sombra_e_igual_nas_duas_vezes() {
     for r in [&a, &b] { let _ = std::fs::remove_dir_all(r); }
 }
 
-#[test]
-fn no_jogo_os_fixos_ganham_a_luz() {
-    let root = project(small(), None);
-    bake(&root);
+/// Quantos objetos ganharam o Lightmap, e se o sol e o ceu pararam de somar a parte difusa neles.
+fn lit(root: &Path) -> (usize, bool, bool) {
     let got: Arc<Mutex<(usize, bool, bool)>> = Default::default();
     let g = got.clone();
     let plan: RunPlan = serde_json::from_value(json!({"frames": 10})).unwrap();
-    forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
+    forja_runtime::auto::run_with(root, plan, &root.join("out"), move |app| {
         app.insert_resource(forja_runtime::auto::Hook(Box::new(move |w| {
             let n = w.query::<&bevy::pbr::Lightmap>().iter(w).count();
             let sun = w.query::<&bevy::prelude::DirectionalLight>().iter(w).all(|d| !d.affects_lightmapped_mesh_diffuse);
@@ -88,7 +87,15 @@ fn no_jogo_os_fixos_ganham_a_luz() {
             *g.lock().unwrap() = (n, sun, amb);
         })));
     });
-    let (n, sun, amb) = *got.lock().unwrap();
+    let r = *got.lock().unwrap();
+    r
+}
+
+#[test]
+fn no_jogo_os_fixos_ganham_a_luz() {
+    let root = project(small(), None);
+    bake(&root);
+    let (n, sun, amb) = lit(&root);
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(n, 3, "chao, caixa e bola com Lightmap");
     assert!(sun && amb, "sol e ceu ainda somam a parte difusa nos fixos (sol {sun}, ceu {amb})");
@@ -113,7 +120,7 @@ fn regiao_que_sai_solta_a_luz() {
     let g = got.clone();
     // Quadro 20: so a regiao de perto; quadro 120: a camera mudou e so a de longe.
     let plan: RunPlan = serde_json::from_value(json!({"frames": 120})).unwrap();
-    let (a, b) = (format!("luz/main/{fp}"), format!("luz/main/{fl}"));
+    let (a, b) = (format!("lightmaps/main/{fp}"), format!("lightmaps/main/{fl}"));
     forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
         let g2 = g.clone();
         let (a2, b2) = (a.clone(), b.clone());
@@ -129,4 +136,32 @@ fn regiao_que_sai_solta_a_luz() {
     let seen = got.lock().unwrap().clone();
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(seen, vec![(true, false), (false, true)], "luz da regiao (perto, longe) no comeco e no fim");
+}
+
+#[test]
+fn projeto_antigo_ainda_acende_e_o_novo_assado_troca_os_nomes() {
+    let root = project(small(), None);
+    bake(&root);
+    // Como um projeto de antes de 18/12: luz/main/mapa.lightmap.json e imagens .luz.
+    let (new, old) = (root.join("lightmaps/main"), root.join("luz/main"));
+    std::fs::create_dir_all(&old).unwrap();
+    let mut map = forja_core::lightmap::load(&root, "main").unwrap();
+    for e in map.objects.values_mut() {
+        let to = e.file.replace(".lightmap", ".luz");
+        std::fs::rename(new.join(&e.file), old.join(&to)).unwrap_or(());
+        e.file = to;
+    }
+    ops::write(&old.join("mapa.lightmap.json"), &serde_json::to_string(&map).unwrap()).unwrap();
+    std::fs::remove_dir_all(root.join("lightmaps")).unwrap();
+    assert!(forja_core::lightmap::find(&root, "main").is_some_and(|(_, d)| d == "luz/main"), "mapa antigo nao achado");
+    let scene = ops::load_scene(&root, "main").unwrap();
+    assert!(!forja_core::validate::validate(&root, &scene).iter().any(|i| i.code == "lightmap_old"), "luz antiga em dia virou lightmap_old");
+    let (n, sun, amb) = lit(&root);
+    assert_eq!((n, sun, amb), (3, true, true), "projeto antigo: os fixos sem a luz assada");
+    // Assar de novo grava so os nomes novos e tira a luz antiga da cena.
+    bake(&root);
+    assert!(root.join("lightmaps/main/map.lightmap.json").is_file() && root.join("lightmaps/main/all.lightmap").is_file());
+    assert!(!root.join("luz").exists(), "a pasta luz/ ficou depois do assado novo");
+    assert_eq!(lit(&root).0, 3);
+    let _ = std::fs::remove_dir_all(&root);
 }

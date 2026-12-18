@@ -1,6 +1,6 @@
 //! Assador da luz (peca 30, feature "bake": so o editor liga; o jogo no celular so le). Le as malhas dos objetos
 //! `static` ja carregados, lanca raios contra elas na CPU (luz direta com sombra das luzes `baked`, ceu e um rebote)
-//! e grava `luz/<cena>/<regiao>.luz` (RGB9E5) e `luz/<cena>/mapa.lightmap.json`. Um arquivo por regiao da peca 20:
+//! e grava `lightmaps/<cena>/<regiao>.lightmap` (RGB9E5) e `lightmaps/<cena>/map.lightmap.json`. Um arquivo por regiao da peca 20:
 //! a regiao que sai solta a luz dela. Deterministico: cada ponto tem a sua semente, a ordem das linhas nao muda nada.
 //! Roda num pool proprio de 4 nucleos, com cancelamento.
 use crate::*;
@@ -99,7 +99,7 @@ fn area(p: &Part) -> f32 { p.idx.iter().map(|t| (p.pos[t[1] as usize] - p.pos[t[
 /// Lado de cada objeto pela area dele, e prateleiras num arquivo por regiao (ate 2048 de lado; passou, outro arquivo).
 fn layout(parts: &[Part], density: f32) -> (Vec<Page>, Vec<Slot>) {
     let mut by_cell: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-    for (i, p) in parts.iter().enumerate() { by_cell.entry(p.cell.map_or("tudo".into(), |(x, z)| format!("r{x}_{z}"))).or_default().push(i); }
+    for (i, p) in parts.iter().enumerate() { by_cell.entry(p.cell.map_or("all".into(), |(x, z)| format!("r{x}_{z}"))).or_default().push(i); }
     let (mut pages, mut slots) = (vec![], vec![]);
     for (cell, mut ids) in by_cell {
         let side = |i: usize| ((area(&parts[i]).sqrt() * density).ceil() as u32).clamp(8, 1024);
@@ -313,6 +313,16 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
     // So os arquivos do assador saem: o resto da pasta fica.
     for e in std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
         if e.path().extension().is_some_and(|x| x == core::lightmap::EXT) { let _ = std::fs::remove_file(e.path()); }
+    }
+    // A luz da cena com os nomes de antes (luz/<cena>/) sai: o jogo le a nova, e o pacote nao leva as duas.
+    let old = root.join(core::lightmap::OLD_DIR).join(&inp.scene);
+    if let Ok(rd) = std::fs::read_dir(&old) {
+        for e in rd.flatten() {
+            let p = e.path();
+            if p.extension().is_some_and(|x| x == core::lightmap::OLD_EXT) || p.file_name().is_some_and(|n| n == core::lightmap::OLD_MAP) { let _ = std::fs::remove_file(p); }
+        }
+        let _ = std::fs::remove_dir(&old);
+        let _ = std::fs::remove_dir(root.join(core::lightmap::OLD_DIR));
     }
     let mut names = vec![];
     let mut seen: BTreeMap<String, u32> = BTreeMap::new();
