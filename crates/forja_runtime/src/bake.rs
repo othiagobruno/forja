@@ -261,7 +261,7 @@ fn smooth(v: &mut [Option<Vec3>], w: u32, h: u32) {
 
 /// Assa e grava. `progress` vai de 0 a 1000; `cancel` para no meio sem gravar nada.
 pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) -> Result<Report, String> {
-    let start = std::time::Instant::now();
+    let start = bevy::platform::time::Instant::now();
     let pool = rayon::ThreadPoolBuilder::new().num_threads(4).build().map_err(|e| e.to_string())?;
     // Densidade baixa sozinha ate caber no teto de memoria do projeto.
     let mut density = inp.settings.density.max(0.05);
