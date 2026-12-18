@@ -145,6 +145,23 @@ enum StoreCmd {
     List,
     /// Delete a saved credential
     Remove { name: String },
+    /// Compare the project with the store and list the exact changes, each with an id. Nothing is sent. Google Play for now
+    Plan {
+        #[arg(default_value = "google")] store: String,
+        #[arg(long, default_value = "google")] credential: String,
+        /// internal, closed, open or production
+        #[arg(long, default_value = "internal")] track: String,
+        /// Share of people who get the release, from 0 to 1
+        #[arg(long, default_value_t = 1.0)] rollout: f64,
+    },
+    /// Send only the actions approved from the plan (their ids, comma separated). If the store changed since the plan, nothing is sent
+    Push {
+        #[arg(default_value = "google")] store: String,
+        #[arg(long, default_value = "google")] credential: String,
+        #[arg(long, default_value = "internal")] track: String,
+        #[arg(long, default_value_t = 1.0)] rollout: f64,
+        #[arg(long, value_delimiter = ',', required = true)] approve: Vec<String>,
+    },
 }
 #[derive(Subcommand)]
 enum Login {
@@ -160,6 +177,10 @@ enum Login {
         #[arg(long)] issuer: String,
         #[arg(long, default_value = "apple")] name: String,
     },
+}
+/// App Store Connect (S3) vem na proxima parte.
+fn store_only_google(s: &str) -> Result<(), String> {
+    match s { "google" => Ok(()), "apple" => Err("App Store Connect publishing is not ready yet (S3). Use google".into()), _ => Err(format!("unknown store '{s}': use google or apple")) }
 }
 fn input(s: String) -> Result<String, String> {
     if s != "-" { return Ok(s); }
@@ -228,6 +249,10 @@ async fn main() {
                 StoreCmd::Check { name } => store::cred::check(&v, &name),
                 StoreCmd::List => Ok(store::cred::list(&v)),
                 StoreCmd::Remove { name } => store::cred::remove(&v, &name),
+                StoreCmd::Plan { store: s, credential, track, rollout } => store_only_google(&s)
+                    .and_then(|_| store::play::want_from_project(&p, &track, rollout)).and_then(|w| store::play::plan(&v, &credential, &w)),
+                StoreCmd::Push { store: s, credential, track, rollout, approve } => store_only_google(&s)
+                    .and_then(|_| store::play::want_from_project(&p, &track, rollout)).and_then(|w| store::play::push(&v, &credential, &w, &approve)),
             }
         }
         Cmd::Mcp => { if let Err(e) = mcp::serve(p).await { eprintln!("{e}"); std::process::exit(1); } return }

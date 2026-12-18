@@ -9,6 +9,8 @@ keeps them safe and refers to them only by name.
   - on a Mac, in the **macOS Keychain** (item "Forja store: <name>");
   - elsewhere, in `~/.forja/credentials/<name>.secret`, readable only by you (mode 600, folder 700).
 - What is not secret (kind, service account e-mail, key id, issuer id) goes to `~/.forja/credentials/<name>.json`.
+  Forja uses it to sign the requests. After saving, it never shows the key id, the issuer id or the key file path
+  again; only the service account e-mail can show.
 - The game project, `forja.json`, `store/store.json`, the MCP, the editor Console and the logs only ever see the
   **name**, for example `google` or `apple`.
 - After the login works, you may delete the downloaded key file, or keep it in a safe place outside the game
@@ -60,7 +62,7 @@ Sending the `.ipa` and signing it also need a distribution certificate. That com
 
 ## Other commands
 
-    forja store list           # names, kind and account; never the secret
+    forja store list           # names, kind and service account e-mail; never the key, key id or issuer id
     forja store check google   # read-only check again
     forja store remove google  # delete it from the Keychain and from ~/.forja/credentials
 
