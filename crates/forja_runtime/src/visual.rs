@@ -22,6 +22,9 @@ impl QualityLevel {
         Self(std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s)).unwrap_or(Quality::Medium))
     }
 }
+
+/// A lamp or a spot light that just appeared.
+type NewLamp = Or<(Added<PointLight>, Added<SpotLight>)>;
 impl Default for QualityLevel {
     fn default() -> Self {
         let env = std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s));
@@ -66,7 +69,7 @@ pub fn plugin(app: &mut App) {
         // Roda tambem com o editor parado, mas so quando o sol foi movido.
         .add_systems(PostUpdate, aim.before(TransformSystems::Propagate))
         .add_systems(PostUpdate, requality.run_if(resource_changed::<QualityLevel>))
-        .add_systems(PostUpdate, budget.after(TransformSystems::Propagate).run_if(|q: Query<(), Or<(Added<PointLight>, Added<SpotLight>)>>| !q.is_empty()));
+        .add_systems(PostUpdate, budget.after(TransformSystems::Propagate).run_if(|q: Query<(), NewLamp>| !q.is_empty()));
 }
 
 fn rgb(s: &str) -> look::Rgb { let c = spawn::color(s).to_linear(); [c.red, c.green, c.blue] }

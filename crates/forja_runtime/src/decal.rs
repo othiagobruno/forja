@@ -176,9 +176,9 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
         let w: Vec<Vec3> = pos.iter().map(|p| a.transform_point3(Vec3::from(*p))).collect();
         let tri = |i: usize, j: usize, k: usize, geo: &mut Geo| cut([w[i], w[j], w[k]], &to_local, up, half, rot, geo);
         match m.indices() {
-            Some(Indices::U32(ix)) => for t in ix.chunks_exact(3) { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
-            Some(Indices::U16(ix)) => for t in ix.chunks_exact(3) { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
-            None => for t in (0..w.len()).collect::<Vec<_>>().chunks_exact(3) { tri(t[0], t[1], t[2], &mut geo) },
+            Some(Indices::U32(ix)) => for t in ix.as_chunks::<3>().0 { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
+            Some(Indices::U16(ix)) => for t in ix.as_chunks::<3>().0 { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
+            None => for t in (0..w.len() / 3).map(|i| [i * 3, i * 3 + 1, i * 3 + 2]) { tri(t[0], t[1], t[2], &mut geo) },
         }
     }
     terrain(world, &to_local, up, half, rot, at, &mut geo);
