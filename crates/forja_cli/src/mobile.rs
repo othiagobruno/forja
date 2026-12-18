@@ -312,7 +312,7 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     fs::write(&gradle_file, crate::native::android_gradle(&t, &pg, code(p))).map_err(|e| e.to_string())?;
     // Pacotes que chegam depois: o lado Java da biblioteca da Play so entra junto com ela.
     let packs_java = main.join("java/com/forja/player/ForjaPacks.java");
-    if crate::native::later_packs(&pg) { fs::copy(engine().join("templates/android-pacotes/ForjaPacks.java"), &packs_java).map_err(|e| format!("ForjaPacks.java: {e}"))?; } else { let _ = fs::remove_file(&packs_java); }
+    if crate::native::later_packs(&pg) { fs::copy(engine().join("templates/android-packs/ForjaPacks.java"), &packs_java).map_err(|e| format!("ForjaPacks.java: {e}"))?; } else { let _ = fs::remove_file(&packs_java); }
     let uses = script_uses(root);
     let share = uses.share;
     fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons, share, uses.notify)).map_err(|e| e.to_string())?;

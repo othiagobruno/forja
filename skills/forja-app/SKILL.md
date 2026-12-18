@@ -18,7 +18,7 @@ becomes invalid, returning the problem and the fix for each field. Read the curr
   can't change anymore.**
 - `version`: X.Y.Z. Z for fixes, Y for new features, X for big changes. The build number comes from it
   (1.2.3 becomes 1002003). Each store upload needs a new version: bump at least Z first.
-- `icon`: square PNG inside the project (e.g. `images/icone.png`), ideally 1024x1024, no transparency,
+- `icon`: square PNG inside the project (e.g. `images/icon.png`), ideally 1024x1024, no transparency,
   with the art in the center (Android crops it into a circle). `null` goes back to Forja's default icon.
 - `orientation`: `portrait` (upright) or `landscape` (sideways).
 - `start_scene`: name of a scene in `scenes/`, without folder or extension.

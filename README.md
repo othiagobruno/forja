@@ -175,23 +175,23 @@ Then just ask, for example: *"create a level with 10 coins and an enemy that pat
 The output is always JSON (exit code 0 = OK, 1 = problem).
 
 ```sh
-forja -p meujogo new "Meu Jogo" com.estudio.meujogo  # creates the project in the meujogo folder
-forja -p meujogo info                      # scenes and files
-forja -p meujogo guide script              # script manual
-forja -p meujogo check                     # checks scenes and scripts
-forja -p meujogo run '{"frames": 300}'     # plays 5 s without a window and returns errors and screenshots
-forja -p meujogo play                      # opens the game in a window
-forja -p meujogo build android             # builds the APK for testing (or ios_simulator)
-forja -p meujogo signing --keystore ~/ChavesAndroid/meujogo.jks --alias upload  # Google Play key
-forja -p meujogo build android_release     # builds the signed AAB for Google Play (does not send it)
+forja -p mygame new "My Game" com.studio.mygame  # creates the project in the mygame folder
+forja -p mygame info                      # scenes and files
+forja -p mygame guide script              # script manual
+forja -p mygame check                     # checks scenes and scripts
+forja -p mygame run '{"frames": 300}'     # plays 5 s without a window and returns errors and screenshots
+forja -p mygame play                      # opens the game in a window
+forja -p mygame build android             # builds the APK for testing (or ios_simulator)
+forja -p mygame signing --keystore ~/AndroidKeys/mygame.jks --alias upload  # Google Play key
+forja -p mygame build android_release     # builds the signed AAB for Google Play (does not send it)
 forja doctor                               # what the computer is missing to build the app
-forja -p meujogo mcp                       # MCP server for the AI
+forja -p mygame mcp                       # MCP server for the AI
 ```
 
 ## What a project looks like
 
 ```
-meujogo/
+mygame/
 ├── forja.json              name, package ID, version, orientation, start scene, icon
 ├── scenes/main.scene.json  objects with position, rotation, scale and components
 ├── scripts/*.rhai          game logic
