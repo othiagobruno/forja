@@ -15,7 +15,8 @@
 use crate::*;
 use crate::see_through::{self, SeeThrough};
 use forja_core::curve::Curve as Curva;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use bevy::platform::time::Instant;
 
 /// Pedido de script para a camera.
 pub enum Order {

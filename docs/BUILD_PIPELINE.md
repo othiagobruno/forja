@@ -19,7 +19,7 @@ screen set in one single way, and with all of it in ready-made skills for the AI
 | iPhone (.ipa and TestFlight) | Xcode project and Apple signing | phase 2 (user decision: no real device for now) |
 | Upload to the stores | always a person; automatic only in phase 2, with approval | rule |
 | Mac app (`.app`) | `forja build mac`: the game, icon and name, signed only for this Mac (§13) | ready |
-| Windows, Linux, Web | `forja build windows|linux|web`: code ready, waits for the tools (§13.4) | waits for approval |
+| Windows, Linux, Web | `forja build windows|linux|web`: code ready behind cfg; the user said "not now" to the tools (§13.4) | on hold |
 
 ## 2. Who does what
 
@@ -369,8 +369,8 @@ reason, bytes, density). `validate` warns `lightmap_old` when the scene changed 
 `crates/forja_player/src/lib.rs` (`bundled`, `desktop_window`).
 
 ### 13.1 Mac (`mac`)
-- Compiles `forja_player` in release (without Test mode). It uses the same folder as `cargo build --release`, so
-  what was already compiled is reused.
+- Compiles `forja_player` with the `desktop` profile of `Cargo.toml` (release with fat LTO, `opt-level = "s"`
+  and `panic = "abort"`, in `target/desktop`) and the `gamepad` feature, without Test mode.
 - With the Rust target of the other Mac processor installed (optional), it compiles both and joins them with
   `lipo`: one app for Apple Silicon and Intel.
 - Makes `.forja/mac/<Name>.app`:
@@ -388,23 +388,47 @@ reason, bytes, density). `validate` warns `lightmap_old` when the scene changed 
 - Progress (`save`) goes to the user folder, never inside the app: `~/Library/Application Support/<bundle_id>`
   (Windows `%APPDATA%\<bundle_id>`, Linux `~/.local/share/<bundle_id>`).
 - An exported game (Mac, Windows, Linux) is capped at 60 frames per second, like on the phone.
+- Gamepad (only in the exported computer game; not in the editor or on the phone): the left stick and the d-pad
+  move every `joystick` like WASD. South (A/Cross) presses the `button`s whose `key` is `Space` or `Enter`, East
+  (B/Circle) those with `Escape` or `Backspace`, and Start those with `Enter` or `Escape`.
 - Every build that works ends the log with `built in <s> s, <MB> MB`.
 
-Measured on 18/12/2026 (Mac M-series with a 120 Hz screen, release, own `target/`):
+Measured on 18/12/2026 (Mac M-series with a 120 Hz screen, own `target/`, with other builds of the team running,
+so CPU numbers move by about 5 points):
 
 | Measure | Value |
 |---|---|
-| 1st build (cold release compile) | 401 s |
-| Build after changing only the player | 86 s |
+| 1st build, release profile (cold) | 401 s |
+| 1st build, desktop profile (cold, fat LTO) | 464 s |
+| Build after changing only the player (release) | 86 s |
 | Build with nothing changed | 0.7 s (cargo 0.5 s, packaging 22 ms, signing 0.09 s) |
-| `.app` size (`test_scenes/vehicle`) | 81.6 MB (program 80.1 MB, game 0.1 MB, icon 1.3 MB) |
-| CPU, `vehicle` (3D, physics) | ~150% before the 60 fps cap, ~55% after |
+| CPU, `vehicle` (3D, physics) | ~150% before the 60 fps cap, ~55-65% after |
 | CPU, `screens` (menu, `list_and_tabs`) | ~50% |
-| Memory | ~250 MB |
+| Memory | ~230 MB (desktop profile), ~250 MB (release) |
 
-U10 goals not reached yet (GAME_FEATURES): the menu under 5% CPU and an empty game under 30 MB. Both depend
-on the whole engine: the runtime draws every frame even when nothing moves, and the program carries Bevy,
-physics, scripts and network. Proposal in the commit.
+Program size per profile (`forja_player`, same code), and frame cost in `run` (600 frames, p50, two rounds):
+
+| Profile | Program | `vehicle` | `terrain` | `particles` |
+|---|---|---|---|---|
+| release (thin LTO, opt 3) | 80.6 MB | 1.66 / 1.76 ms | 1.46 / 1.74 ms | 1.70 / 1.68 ms |
+| fat LTO + panic abort | 58.7 MB | 1.61 / 1.77 ms | 1.31 / 1.39 ms | 1.46 / 1.67 ms |
+| **+ opt-level "s" (desktop)** | **43.0 MB** | 1.81 / 1.68 ms | 1.40 / 1.62 ms | 1.65 / 1.60 ms |
+| + opt-level "z" | 26.0 MB | 2.17 / 2.08 ms | 2.24 / 2.03 ms | 2.06 / 1.17 ms |
+
+"s" costs the same per frame as release, within the noise. "z" reaches the 30 MB goal, but scripts and physics
+got up to ~40% slower, so it was left out (Rodrigo decides). The exported `vehicle` app is 44.5 MB (program
+43.3 MB with the gamepad, icon 1.3 MB).
+
+Gamepad, before and after (desktop profile, no controller connected):
+- program +0.27 MB;
+- frame in `run`: 2.15/2.96/1.46 ms without it and 1.82/2.10/1.23 ms with it (`vehicle`), so no measurable cost;
+- CPU of the window, 6 alternating rounds: 61% without it and 63% with it, inside the noise.
+
+U10 goals (GAME_FEATURES) and provisional goals (Rodrigo, 18/12/2026):
+- Menu under 5% CPU: not reached (~50%). It needs the runtime to stop drawing when nothing moves (André,
+  `idle.rs`). **Provisional: < 50%.**
+- Empty game under 30 MB: 44.5 MB with the desktop profile (it was 81.6 MB). **Provisional: < 45 MB**; under 30 MB
+  only with "z" or by taking parts out of the player.
 
 ### 13.2 Windows and Linux (`windows`, `linux`)
 - Windows makes `.forja/windows/<Name>/` with `<Name>.exe` and `assets/`, plus `<Name>-windows.zip`. The
@@ -415,7 +439,12 @@ physics, scripts and network. Proposal in the commit.
   linker.
 - For Linux from a Mac, the sound library (libasound) comes from a folder with the Debian files:
   `~/.forja/sysroot/linux-x86_64`, or `FORJA_LINUX_SYSROOT`.
-- Not yet: the icon inside the `.exe`. It needs a resource compiler and a new dependency, so it needs Rodrigo's ok.
+- Icon, name and version inside the `.exe`, with no new crate: Forja makes `icon.ico` in Rust and `game.rc`, and
+  `zig rc` compiles them into a COFF object (`.forja/windows-icon/game.o`). That object works with both zig and
+  mingw. The `build.rs` of `forja_player` links it when `FORJA_WINDOWS_ICON` is set. Without zig, the `.exe`
+  keeps the default icon. Checked on this Mac: `zig rc` plus `zig cc -target x86_64-windows-gnu` make an `.exe`
+  with a `.rsrc` section. The real `forja_player.exe` was not built (it needs the Windows target).
+- Gamepad: same mapping as the Mac (§13.1).
 
 ### 13.3 Web (`web`)
 - Compiles for `wasm32-unknown-unknown`, then runs `wasm-bindgen --target web`. It makes `.forja/web/` with
@@ -424,16 +453,24 @@ physics, scripts and network. Proposal in the commit.
 - The player draws on `<canvas id="forja">`, and the canvas fills the window.
 - Opening `index.html` straight from the disk does not work. Use a web server, for example
   `python3 -m http.server 8000 -d .forja/web`.
-- Still needed in the runtime, to be confirmed once the target is installed:
-  - bevy's `webgl2` (or `webgpu`) feature and getrandom's `wasm_js` feature, for wasm only. These are new
-    features in `Cargo.toml`, so they need Rodrigo's ok;
-  - the script network (`net.rs`: `ureq` and `tungstenite` use `std::net`, which the browser does not have)
-    goes through the browser's fetch and WebSocket;
-  - `std::time::Instant` changes to `bevy::platform::time::Instant`, because the first one stops the game in the
-    browser;
-  - sounds read from disk (`sound.rs`) go through the asset server.
+- Ready in code (Rodrigo's ok on 18/12/2026), but **not compiled for wasm**, because the target is not installed
+  (the user said "not now"):
+  - `forja_player` turns on bevy's `webgl2` and getrandom's `wasm_js`, only for wasm;
+  - script network (`net_web.rs`): the browser's fetch and WebSocket, with the same contract, ids and events as
+    `net.rs`. That covers reconnecting, bytes as `ArrayBuffer`, status 0 and the 15 s timeout. Nothing runs
+    with no request or connection. `ureq`, `tungstenite` and `rustls` are left out of wasm;
+  - the runtime uses `bevy::platform::time::Instant` (`std::time::Instant` stops the game in the browser);
+  - sounds (`sound_web.rs`): the page downloads the files listed in `assets/_sounds.json` (written by
+    `forja build web`) once at the start. Long sounds are decoded whole, about 10 MB per minute of stereo music,
+    because the browser has no thread to read them bit by bit.
+- `net_web.rs` and `sound_web.rs` were type-checked on the Mac against the same `web-sys`, `js-sys`,
+  `wasm-bindgen` and `wasm-bindgen-futures` versions, in a scratch crate outside the repository.
+- Still missing:
+  - sound starts only after the first click (a browser rule), and the notice for it;
+  - saving in browser storage;
+  - the real test in a browser.
 
-### 13.4 What to install (waits for the user's approval)
+### 13.4 What to install (the user said "not now" on 18/12/2026)
 Nothing below is installed. Each item says where it would go. Download sizes come from the official servers,
 checked on 18/12/2026.
 

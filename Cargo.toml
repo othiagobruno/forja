@@ -56,3 +56,11 @@ debug = "line-tables-only"
 lto = "thin"
 codegen-units = 1
 strip = true
+# Jogo exportado para computador e Web (`forja build mac|windows|linux|web`, U10). Medido no Mac com o jogador:
+# release 80.6 MB; com LTO fat e panic abort 58.7 MB; com opt-level "s" 43.0 MB (quadro igual ao release, dentro do
+# ruido); com "z" 26.0 MB, mas scripts e fisica ate ~40% mais lentos. Fica o "s". docs/BUILD_PIPELINE.md §13.
+[profile.desktop]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+panic = "abort"

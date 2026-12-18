@@ -3,7 +3,8 @@ use crate::{core::{InputEvent, RunPlan}, input::Input, *};
 use bevy::{app::{AppExit, ScheduleRunnerPlugin}, audio::AudioPlugin, input::touch::{TouchInput, TouchPhase}, log::LogPlugin,
     render::{Render, RenderApp, RenderPlugin, RenderSystems, renderer::RenderDevice, render_resource::{PollType, TextureFormat}, settings::WgpuSettings, view::screenshot::{Screenshot, save_to_disk}}, time::TimeUpdateStrategy, window::ExitCondition, winit::WinitPlugin};
 use serde_json::{Value, json};
-use std::{path::{Path, PathBuf}, time::{Duration, Instant}};
+use std::{path::{Path, PathBuf}, time::Duration};
+use bevy::platform::time::Instant;
 
 #[derive(Resource)]
 struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map,
