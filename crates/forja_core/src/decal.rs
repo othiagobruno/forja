@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Decal {
-    /// Project image (textures/stain.png). Its transparency says where it shows. Empty = nothing yet
+    /// Project image (textures/stain.png). Its transparency says where it shows
     #[serde(default)]
     pub image: String,
     /// Width (X), how far it reaches up and down (Y) and length (Z), in meters. Turn the object to turn the decal
