@@ -81,6 +81,11 @@ struct Run { plan: RunPlan }
 #[derive(Deserialize, JsonSchema)]
 struct Build { target: mobile::Target }
 #[derive(Deserialize, JsonSchema)]
+struct Probes {
+    /// Scene whose reflection probes are calculated
+    scene: String,
+}
+#[derive(Deserialize, JsonSchema)]
 struct CiSetup {
     /// github (GitHub Actions) or codemagic
     service: crate::ci::Service,
@@ -396,6 +401,13 @@ impl Forja {
 
     #[tool(description = "Checks all the project's scenes, scripts and data (data/*.json with the rules in data/_rules.json).", annotations(read_only_hint = true))]
     async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("validate", a.project, api::check) }
+
+    #[tool(description = "Calculates the reflection probes (reflection_probe) of a scene: runs it for a moment and saves each one in probes/<scene>/<id>.probe, so shiny surfaces reflect the place. Do it again after moving walls, lights or the probe. Returns the files saved and a picture.")]
+    async fn probes_calculate(&self, Parameters(a): Parameters<At<Probes>>) -> CallToolResult {
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "probes_calculate");
+        out(slow(move || api::probes(&root, &a.args.scene)).await)
+    }
 
     #[tool(description = "Runs the game without a window with a plan of inputs. Returns errors, checks, positions and screen pictures. With inspect, says what is on screen at each frame (objects and UI with box and center from 0 to 1, the same system as touch); with closeups, sends close-up pictures of an object or button. Use it after each change.")]
     async fn run(&self, Parameters(a): Parameters<At<Run>>) -> CallToolResult {

@@ -26,6 +26,8 @@ enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     /// Copy of a prefab: its objects already with the copy's ids.
     Place(Vec<core::GameObject>, Vec3),
+    /// Decal made by add_decal, and clear_decals.
+    Decal(Box<crate::decal::Request>), ClearDecals,
     Text(String, String), TextKey(String, String, serde_json::Map<String, serde_json::Value>), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Param(String, String, f32), Trigger(String, String), LayerWeight(String, String, f32), Shape(String, String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
@@ -63,6 +65,8 @@ pub struct Shared {
     prefabs: HashMap<String, Arc<Vec<core::GameObject>>>,
     /// Names already looked up with no prefab file: only the scene template is left.
     no_prefab: HashSet<String>,
+    /// Decal images already found in the game files.
+    decal_images: HashSet<String>,
     prefab_read: Option<PrefabRead>,
     held: BTreeSet<String>, just: BTreeSet<String>, axes: BTreeMap<String, Vec2>, touch: Option<Vec2>,
     pub(crate) time: f32,
@@ -276,6 +280,34 @@ impl Shared {
         self.cmds.push(Cmd::Sound(id, Box::new(spec), place));
         Ok(id)
     }
+    /// add_decal: checks everything here, so the error points at the script line.
+    fn decal(&mut self, image: &str, at: Vec3, opts: &Map) -> R<()> {
+        let (mut size, mut angle, mut color, mut opacity, mut max) = (Vec3::ONE, 0.0, "#ffffff".to_string(), 1.0, core::decal::MAX_DEFAULT);
+        for (k, v) in opts {
+            match k.as_str() {
+                "size" => size = match v.read_lock::<Array>() {
+                    Some(a) if a.len() == 3 => Vec3::new(num(&a[0])?, num(&a[1])?, num(&a[2])?),
+                    Some(_) => return Err("size is a number or [width, reach, length]".into()),
+                    None => Vec3::splat(num(v)?),
+                },
+                "angle" => angle = num(v)?,
+                "color" => { color = v.to_string(); if core::parse_color(&color).is_none() { return Err(format!("invalid color '{color}', use #rrggbb").into()); } }
+                "opacity" => opacity = num(v)?.clamp(0.0, 1.0),
+                "max" => max = num(v)?.max(1.0) as u32,
+                _ => return Err(format!("option '{k}' doesn't exist; use size, angle, color, opacity and max").into()),
+            }
+        }
+        if size.min_element() <= 0.0 { return Err("size must be greater than 0".into()); }
+        // The file is looked up once per image (project folder or the phone's game files).
+        if !self.decal_images.contains(image) {
+            let found = core::ops::inside(std::path::Path::new("/"), image).is_ok() && ray::with_world(|w| game_file_exists(w, image)).unwrap_or(true);
+            if !found { return Err(format!("image '{image}' isn't in the project").into()); }
+            self.decal_images.insert(image.into());
+        }
+        let l = spawn::color(&color).to_linear();
+        self.cmds.push(Cmd::Decal(Box::new(crate::decal::Request { image: image.into(), at, rotation: Quat::from_rotation_y(angle.to_radians()), size, color: [l.red, l.green, l.blue, l.alpha * opacity], max })));
+        Ok(())
+    }
     pub fn error(&mut self, m: String) { if !self.errors.contains(&m) && self.errors.len() < 100 { bevy::log::error!("{m}"); self.errors.push(m); } }
 }
 
@@ -305,6 +337,8 @@ pub fn reset(world: &mut World) {
     sc.list.clear();
     sc.asts.clear();
     world.resource_mut::<Contacts>().0.clear();
+    // Decals made by scripts do not carry over to the next round.
+    if world.contains_resource::<crate::decal::Decals>() { crate::decal::clear_scripted(world); }
 }
 
 /// Zera o jogo inteiro, como se o app abrisse de novo. O progresso gravado fica.
@@ -790,6 +824,9 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(())
     });
     f!("play_rail", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Rail(id.into()))); Ok(()) });
+    f!("add_decal", |s, image: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { let p = v3(&x, &y, &z)?; s.decal(image, p, &Map::new()) });
+    f!("add_decal", |s, image: &str, x: Dynamic, y: Dynamic, z: Dynamic, opts: Map| -> () { let p = v3(&x, &y, &z)?; s.decal(image, p, &opts) });
+    f!("clear_decals", |s| -> () { s.cmds.push(Cmd::ClearDecals); Ok(()) });
     f!("stop_rail", |s| -> () { s.cmds.push(Cmd::Camera(rig::Order::RailStop)); Ok(()) });
     f!("camera_priority", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Priority(id.into(), n.clamp(i32::MIN as i64, i32::MAX as i64) as i32))); Ok(()) });
     f!("camera_use", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Use(id.into(), None))); Ok(()) });
@@ -1361,6 +1398,14 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, virt: Res<Time<Virtual
     if s.prefab_read.is_none() { s.prefab_read = Some(files.reader()); }
 }
 
+/// Whether a file is among the game files: the project folder, or the asset source (`forja run`, phone).
+fn game_file_exists(world: &World, path: &str) -> bool {
+    if let Some(r) = world.get_resource::<DiskRoot>() { return core::ops::inside(&r.0, path).is_ok_and(|p| p.is_file()); }
+    let Some(server) = world.get_resource::<AssetServer>() else { return true };
+    let Ok(src) = server.get_source(bevy::asset::io::AssetSourceId::Default) else { return true };
+    bevy::tasks::block_on(src.reader().read(std::path::Path::new(path))).is_ok()
+}
+
 /// Where create and take read prefab files: the project folder, or the game files on the phone.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct PrefabFiles<'w> { disk: Option<Res<'w, crate::DiskRoot>>, server: Option<Res<'w, AssetServer>> }
@@ -1722,6 +1767,8 @@ fn apply(world: &mut World) {
             Cmd::Hour(h) => crate::visual::set_time_of_day(world, h),
             Cmd::Flicker(id, k, f, v) => if let Some(e) = ent(world, &id) { crate::visual::set_flicker(world, e, k, v, f.clamp(0.0, 1.0)); },
             Cmd::Quality(q) => crate::visual::set_quality(world, q),
+            Cmd::Decal(r) => crate::decal::add(world, *r),
+            Cmd::ClearDecals => crate::decal::clear_scripted(world),
             Cmd::Material(id, part, patch) => if let Some(e) = ent(world, &id) && let Err(m) = crate::material::change(world, e, &part, patch.as_ref()) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
             Cmd::ShaderParam(id, name, v) => if let Some(e) = ent(world, &id) && let Err(m) = crate::wgsl::set_param(world, e, &name, v) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
         }

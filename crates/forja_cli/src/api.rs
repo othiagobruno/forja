@@ -431,7 +431,22 @@ fn player() -> Result<PathBuf, String> {
     if p.is_file() { Ok(p) } else { Err(format!("{} is missing. Run: cargo build -p forja_player", p.display())) }
 }
 
-pub fn run(root: &Path, mut plan: RunPlan) -> Res {
+pub fn run(root: &Path, plan: RunPlan) -> Res { run_with(root, plan, false) }
+
+/// Calculates the reflection probes of a scene: runs it with drawing on and the player saves each probe in
+/// probes/<scene>/<id>.probe. Returns what it saved.
+pub fn probes(root: &Path, scene: &str) -> Res {
+    let s = ops::load_scene(root, scene)?;
+    let ids: Vec<&str> = s.objects.iter().filter(|o| o.components.reflection_probe.is_some()).map(|o| o.id.as_str()).collect();
+    if ids.is_empty() { return Err(format!("scene '{scene}' has no object with reflection_probe; add one with scene_edit first")); }
+    let plan = RunPlan { scene: Some(scene.into()), frames: 60, screenshots: vec![50], ..Default::default() };
+    let rep = run_with(root, plan, true)?;
+    let saved: Vec<Value> = rep["logs"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|l| l.starts_with("probe ")).map(|l| json!(l)).collect();
+    let ok = saved.len() >= ids.len() && rep["errors"].as_array().is_none_or(|e| e.is_empty());
+    Ok(json!({"ok": ok, "scene": scene, "probes": ids, "saved": saved, "errors": rep["errors"], "screenshots": rep["screenshots"]}))
+}
+
+fn run_with(root: &Path, mut plan: RunPlan, bake_probes: bool) -> Res {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     Video::fit(&mut plan);
     let project = ops::load_project(&root)?;
@@ -457,7 +472,9 @@ pub fn run(root: &Path, mut plan: RunPlan) -> Res {
     let file = out.join("plan.json");
     ops::write(&file, &serde_json::to_string(&plan).unwrap())?;
     let log = std::fs::File::create(out.join("log.txt")).map_err(|e| e.to_string())?;
-    let mut child = Command::new(player()?).arg(&root).arg("--plan").arg(&file).arg("--out").arg(&out)
+    let mut cmd = Command::new(player()?);
+    if bake_probes { cmd.env("FORJA_BAKE_PROBES", &root); }
+    let mut child = cmd.arg(&root).arg("--plan").arg(&file).arg("--out").arg(&out)
         .stdin(std::process::Stdio::null()).stdout(log.try_clone().map_err(|e| e.to_string())?).stderr(log).spawn().map_err(|e| e.to_string())?;
     let start = Instant::now();
     loop {
