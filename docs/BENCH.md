@@ -1,629 +1,628 @@
-# Medidas de desempenho (docs/TEMPO_REAL.md §2)
+# Performance measurements (docs/TEMPO_REAL.md §2)
 
-Dono: Thaís (QA). Tabela "antes" de 16/12/2026, na main `c247dc5` mais a suíte `bench`. Tabela "depois" e
-comparação com o Unity também de 16/12/2026, mais abaixo.
+Owner: Thaís (QA). "Before" table from 16/12/2026, on main `c247dc5` plus the `bench` suite. "After" table and
+the Unity comparison are also from 16/12/2026, further down.
 
-## Como medir
+## How to measure
 ```sh
-# Editor (abre uma cópia de `testes/basico`; a janela não pode estar em uso por outro teste)
+# Editor (opens a copy of `testes/basico`; the window must not be in use by another test)
 FORJA_EDITOR_SUITE=bench FORJA_EDITOR_TEST=/tmp/saida target/debug/forja_editor testes/basico
-# cada medida sai como "MEDIDA {...}" e em /tmp/saida/manifest.json (campo bench)
-# Runtime sem janela, cena de estresse
-target/debug/forja bench            # 1500 objetos, 600 corpos, 300 scripts, 600 quadros
-# Prova de escala (80 modelos, 900 texturas, 250 sons), release; --editor mede tambem na janela
+# each measurement comes out as "MEDIDA {...}" and in /tmp/saida/manifest.json (bench field)
+# Runtime with no window, stress scene
+target/debug/forja bench            # 1500 objects, 600 bodies, 300 scripts, 600 frames
+# Scale test (80 models, 900 textures, 250 sounds), release; --editor also measures in the window
 scripts/bench-midia.sh
-# APK: duas vezes seguidas na mesma cópia (a 2ª é a incremental)
-target/debug/forja -p <cópia> build android
+# APK: twice in a row on the same copy (the 2nd is the incremental one)
+target/debug/forja -p <copy> build android
 ```
-- **Relógio:** a suíte roda dentro do editor, depois do `work` de cada quadro.
-- **Ação da pessoa** (abrir, Jogar, Parar): acorda a janela como um clique faria.
-- **Mudança de fora** (IA, disco): não acorda nada; vale o ritmo real do editor parado, que redesenha a cada 300 ms e lê o disco a cada 330 ms.
-- **Rodadas:** 5 rodadas, e a tabela usa a mediana. Abrir, Jogar e Parar têm 5 medidas por rodada.
-- **Máquina:** Apple M5 Max, 18 núcleos, 48 GB, macOS 27.2.1. A janela fica no monitor de 144 Hz.
-- **Build:** perfil dev (`opt-level` 1 no Forja, 3 nas dependências). A versão release seria mais rápida.
+- **Clock:** the suite runs inside the editor, after each frame's `work`.
+- **User action** (open, Play, Stop): wakes the window the way a click would.
+- **Outside change** (AI, disk): wakes nothing; what counts is the real pace of the idle editor, which repaints every 300 ms and reads the disk every 330 ms.
+- **Rounds:** 5 rounds, and the table uses the median. Open, Play and Stop take 5 measurements per round.
+- **Machine:** Apple M5 Max, 18 cores, 48 GB, macOS 27.2.1. The window sits on the 144 Hz monitor.
+- **Build:** dev profile (`opt-level` 1 for Forja, 3 for dependencies). The release build would be faster.
 
-## Antes (16/12/2026)
-| Ação | Meta | Hoje (mediana; faixa) | Situação |
+## Before (16/12/2026)
+| Action | Target | Today (median; range) | Status |
 |---|---|---|---|
-| Abrir o app já com o projeto | < 1 s | 494 ms (265–655) | dentro |
-| Reabrir projeto | < 1 s | 10 ms (9–40) | dentro |
-| Entrar no modo Jogar (`testes/basico`) | < 150 ms | 20 ms (5–121) | dentro |
-| Parar e voltar a editar (`testes/basico`) | < 100 ms | 8 ms (3–26) | dentro |
-| Mudar valor no inspetor com o jogo rodando | próximo quadro | bloqueado ("Pare o jogo para editar") | não existe |
-| Salvar script → efeito no jogo rodando | < 100 ms | não acontece (5 de 5: nada em 3 s) | não existe |
-| Mudança da IA (MCP) → visível no editor | < 100 ms | 316 ms (12–327) | fora (3x) |
-| Mudança da IA (MCP) → visível no jogo rodando | < 100 ms | não acontece (5 de 5) | não existe |
-| Mudança salva → celular/emulador | < 300 ms | não existe (só por build) | não existe |
-| Trocar imagem → atualizada | < 200 ms | 264 ms (181–303) | fora |
-| **Editor parado, CPU** | **< 2%** | **164% (97–201%)** | **muito fora** |
-| Abrir a cena de 1500 objetos | - | 63 ms (47–69) | - |
-| Editor com 1500 objetos (janela acordada) | 60 fps, quadro < 8 ms | 126 fps, média 7,9 ms, p95 11,9 ms | fps ok; p95 fora |
-| Entrar no Jogar com 1500 objetos | < 150 ms | 29 ms (25–49) | dentro |
-| Jogo com 1500 objetos (no editor) | 60 fps, quadro < 8 ms | 131 fps, média 7,6 ms, p95 10,3 ms | fps ok; p95 fora |
-| Parar com 1500 objetos | < 100 ms | 22 ms (14–52) | dentro |
-| `forja bench` sem janela (1500/600/300) | quadro < 8 ms | média 7,55 ms, p50 6,65, p95 11,44, máx 71; scripts 1,67 ms, física 2,61 ms | média ok; p95 fora |
-| Build APK, cópia nova / incremental | < 45 s | 91 s / 12 s | incremental dentro |
-| App iOS | < 70 s | ~67 s (medida do Mateus, não refiz) | dentro |
+| Open the app with the project | < 1 s | 494 ms (265–655) | within |
+| Reopen project | < 1 s | 10 ms (9–40) | within |
+| Enter Play mode (`testes/basico`) | < 150 ms | 20 ms (5–121) | within |
+| Stop and go back to editing (`testes/basico`) | < 100 ms | 8 ms (3–26) | within |
+| Change a value in the inspector while the game runs | next frame | blocked ("Stop the game to edit") | missing |
+| Save script → effect in the running game | < 100 ms | does not happen (5 of 5: nothing in 3 s) | missing |
+| AI change (MCP) → visible in the editor | < 100 ms | 316 ms (12–327) | over (3x) |
+| AI change (MCP) → visible in the running game | < 100 ms | does not happen (5 of 5) | missing |
+| Saved change → phone/emulator | < 300 ms | missing (only through a build) | missing |
+| Swap image → updated | < 200 ms | 264 ms (181–303) | over |
+| **Idle editor, CPU** | **< 2%** | **164% (97–201%)** | **far over** |
+| Open the 1500-object scene | - | 63 ms (47–69) | - |
+| Editor with 1500 objects (window awake) | 60 fps, frame < 8 ms | 126 fps, mean 7.9 ms, p95 11.9 ms | fps ok; p95 over |
+| Enter Play with 1500 objects | < 150 ms | 29 ms (25–49) | within |
+| Game with 1500 objects (in the editor) | 60 fps, frame < 8 ms | 131 fps, mean 7.6 ms, p95 10.3 ms | fps ok; p95 over |
+| Stop with 1500 objects | < 100 ms | 22 ms (14–52) | within |
+| `forja bench` with no window (1500/600/300) | frame < 8 ms | mean 7.55 ms, p50 6.65, p95 11.44, max 71; scripts 1.67 ms, physics 2.61 ms | mean ok; p95 over |
+| APK build, fresh copy / incremental | < 45 s | 91 s / 12 s | incremental within |
+| iOS app | < 70 s | ~67 s (Mateus's measurement, not redone) | within |
 
-## O que chama atenção
-1. **CPU parado em 164%.** O editor aberto em `testes/basico`, sem ninguém mexer, gasta mais de um núcleo e meio. Conferi por fora com `ps` num editor normal, sem teste: 15,6 s de CPU em 10 s. A meta é < 2%, e isso gasta bateria do notebook o tempo todo. É o primeiro ponto a investigar: algo redesenha ou trabalha sem parar, mesmo com `desktop_app`.
-2. **A IA leva cerca de 316 ms para aparecer.** O editor parado acorda a cada 300 ms (`request_repaint_after`) e só lê o disco quando já se passaram 330 ms. O valor fica preso nesse ritmo; o watcher com `notify` e o hub resolvem.
-3. **Com o jogo rodando nada entra.** Nem o script salvo nem a mudança da IA chegam ao jogo: o `poll()` para fora do modo Editar. É exatamente o que o hub e o runtime ao vivo vão mudar.
-4. **Quadro p95 de 10 a 12 ms com 1500 objetos,** acima dos 8 ms. A média passa, mas os picos aparecem (máx 71 ms sem janela).
-5. **Comparação com o Unity:** feita depois, num projeto novo em `/tmp` (seção abaixo).
+## What stands out
+1. **Idle CPU at 164%.** The editor open on `testes/basico`, with nobody touching it, uses more than one and a half cores. I checked from the outside with `ps` on a normal editor, no test: 15.6 s of CPU in 10 s. The target is < 2%, and this drains the laptop battery all the time. It is the first thing to look into: something repaints or works nonstop, even with `desktop_app`.
+2. **The AI takes about 316 ms to show up.** The idle editor wakes every 300 ms (`request_repaint_after`) and only reads the disk once 330 ms have passed. The value is stuck to that pace; the watcher with `notify` and the hub fix it.
+3. **Nothing gets in while the game runs.** Neither the saved script nor the AI change reaches the game: `poll()` stops outside Edit mode. This is exactly what the hub and the live runtime will change.
+4. **p95 frame of 10 to 12 ms with 1500 objects,** above the 8 ms. The mean passes, but spikes show up (max 71 ms with no window).
+5. **Unity comparison:** done later, on a new project in `/tmp` (section below).
 
-Arquivos das rodadas: `manifest.json` de cada uma e os logs em
-`/Users/thiago/OpenBot/Agents/agent-6cd56f8d-42c9-4a2d-82d4-8a291c24cca6/bench/` (antes) e `bench2/` (depois e Unity).
+Round files: each round's `manifest.json` and the logs in
+`/Users/thiago/OpenBot/Agents/agent-6cd56f8d-42c9-4a2d-82d4-8a291c24cca6/bench/` (before) and `bench2/` (after and Unity).
 
-## Depois (16/12/2026, noite) e Forja × Unity
+## After (16/12/2026, evening) and Forja × Unity
 
-**Forja:** main entre `4af20c8` e `8db7ea0`, com trabalho em andamento dos colegas (hub, editar jogando), perfil dev.
-3 rodadas da suíte `bench`, mediana. "Abrir desde o lançamento" usa `FORJA_BENCH_LAUNCH_MS` (hora em que o processo
-foi lançado), igual ao que foi medido no Unity.
+**Forja:** main between `4af20c8` and `8db7ea0`, with teammates' work in progress (hub, edit while playing), dev profile.
+3 rounds of the `bench` suite, median. "Open from launch" uses `FORJA_BENCH_LAUNCH_MS` (the time the process
+was launched), the same as what was measured in Unity.
 
-**Unity:** 6000.6.3f1, projeto NOVO `/tmp/unity-bench/Estresse` criado com `-batchmode -createProject` (nenhum
-projeto do usuário foi aberto). Pipeline Built-in, opções padrão: Play com domain reload, Android com IL2CPP e ARM64.
-A licença já estava ativa; não pediu login. A cena é gerada por script de editor (`BenchRunner.Generate`) com as
-mesmas contas do `forja_core::bench`: 1500 objetos, 600 corpos (caixa/esfera com Rigidbody), 300 cilindros girando
-por script (`Spin.cs`, igual ao `spin.rhai`) e 600 enfeites. O Unity não tem cone; os enfeites são cápsulas sem
-colisor. Luz direcional com sombra suave. As medidas rodam dentro do editor (`BenchRunner.cs`, máquina de estados
-por arquivos), 5 vezes cada, mediana.
+**Unity:** 6000.6.3f1, a NEW project `/tmp/unity-bench/Estresse` created with `-batchmode -createProject` (no
+user project was opened). Built-in pipeline, default options: Play with domain reload, Android with IL2CPP and ARM64.
+The license was already active; it did not ask for a login. The scene is generated by an editor script (`BenchRunner.Generate`) with the
+same math as `forja_core::bench`: 1500 objects, 600 bodies (box/sphere with Rigidbody), 300 cylinders spinning
+by script (`Spin.cs`, same as `spin.rhai`) and 600 decorations. Unity has no cone; the decorations are capsules without
+a collider. Directional light with soft shadow. The measurements run inside the editor (`BenchRunner.cs`, a state machine
+driven by files), 5 times each, median.
 
-| Ação (cena de estresse, salvo dito) | Forja antes | Forja depois | Unity 6000.6.3f1 | Quem ganha |
+| Action (stress scene, unless noted) | Forja before | Forja after | Unity 6000.6.3f1 | Winner |
 |---|---|---|---|---|
-| Abrir o app já com o projeto (desde o lançamento) | 494 ms¹ | 321 ms (290 sem o lançamento) | 3,7 s (1ª vez, fria: 7,4 s) | Forja, ~11x |
-| Criar projeto novo | - | - | 19,7 s (batch) | - |
-| Entrar no Jogar | 29 ms | 25 ms | 990 ms (967–1050) | Forja, ~39x |
-| Parar e voltar a editar | 22 ms | 12 ms | 95 ms (88–105) | Forja, ~8x |
-| Salvar script → efeito, editando | - | (o script só roda no Jogar) | 1,8 s de recompilação (1,7–2,1) | Forja |
-| Salvar script → efeito, com o jogo rodando | não acontece | 51 ms, sem reiniciar o jogo | 1,9 s, recompila e recarrega | Forja, ~37x |
-| Mudança da IA (MCP) → editor / jogo rodando | 316 ms / não acontece | 5 ms / 5 ms | sem equivalente nativo | Forja |
-| Trocar imagem → atualizada (`testes/basico`) | 264 ms | 62 ms | não medido | - |
-| Editor parado, CPU | 164% | 204% (179–252); depois do `6bc4b0c`: **~1% (0,0–2,2)** | 1,9% | empate (ver abaixo) |
-| Jogo com 1500 objetos, quadro médio / p95 | 7,6 / 10,3 ms (131 fps) | 7,1 / 9,8 ms (141 fps)² | 3,3 / 3,6 ms (304 fps) | Unity, ~2x |
-| Editor com 1500 objetos, quadro médio / p95 | 7,9 / 11,9 ms | 6,9 / 8,3 ms (144 fps)² | não medido (Scene view) | - |
-| `forja bench` sem janela, média / p95 | 7,55 / 11,44 ms | 5,5 / 6,3 ms (scripts 1,4, física 2,0) | - | - |
-| APK, primeira vez | 91 s (`testes/basico`) | 68 s (`testes/basico`) | 57 s (estresse, 118 MB) | Unity, um pouco |
-| APK de novo, sem mudança | 12 s | 12 s | 1,7 s | Unity, ~7x |
-| APK depois de mudar um script | - | 7–8 s³ | 20,7 s (28 s o processo todo) | Forja, ~3x |
+| Open the app with the project (from launch) | 494 ms¹ | 321 ms (290 without the launch) | 3.7 s (1st time, cold: 7.4 s) | Forja, ~11x |
+| Create a new project | - | - | 19.7 s (batch) | - |
+| Enter Play | 29 ms | 25 ms | 990 ms (967–1050) | Forja, ~39x |
+| Stop and go back to editing | 22 ms | 12 ms | 95 ms (88–105) | Forja, ~8x |
+| Save script → effect, while editing | - | (the script only runs in Play) | 1.8 s of recompiling (1.7–2.1) | Forja |
+| Save script → effect, with the game running | does not happen | 51 ms, without restarting the game | 1.9 s, recompiles and reloads | Forja, ~37x |
+| AI change (MCP) → editor / running game | 316 ms / does not happen | 5 ms / 5 ms | no native equivalent | Forja |
+| Swap image → updated (`testes/basico`) | 264 ms | 62 ms | not measured | - |
+| Idle editor, CPU | 164% | 204% (179–252); after `6bc4b0c`: **~1% (0.0–2.2)** | 1.9% | tie (see below) |
+| Game with 1500 objects, mean / p95 frame | 7.6 / 10.3 ms (131 fps) | 7.1 / 9.8 ms (141 fps)² | 3.3 / 3.6 ms (304 fps) | Unity, ~2x |
+| Editor with 1500 objects, mean / p95 frame | 7.9 / 11.9 ms | 6.9 / 8.3 ms (144 fps)² | not measured (Scene view) | - |
+| `forja bench` with no window, mean / p95 | 7.55 / 11.44 ms | 5.5 / 6.3 ms (scripts 1.4, physics 2.0) | - | - |
+| APK, first time | 91 s (`testes/basico`) | 68 s (`testes/basico`) | 57 s (stress, 118 MB) | Unity, slightly |
+| APK again, no change | 12 s | 12 s | 1.7 s | Unity, ~7x |
+| APK after changing a script | - | 7–8 s³ | 20.7 s (28 s for the whole process) | Forja, ~3x |
 
-1. "Antes" sem a hora do lançamento (só até a primeira tela pronta); a coluna "depois" tem as duas.
-2. Rodadas com 94–144 fps: a janela está presa ao monitor de 144 Hz (6,9 ms), então o Forja não mostra mais que isso.
-   O Unity mediu o jogo com o `unscaledDeltaTime` do próprio jogo, sem esse teto. Uma rodada do Forja teve p95 de 29 ms
-   (outro cargo compilava em paralelo); as outras duas ficaram em 8–10 ms.
-3. Com o build do Mateus (cargo-ndk) rodando em paralelo; sem ele deve cair, não subir.
+1. "Before" without the launch time (only up to the first ready screen); the "after" column has both.
+2. Rounds at 94–144 fps: the window is locked to the 144 Hz monitor (6.9 ms), so Forja shows no more than that.
+   Unity measured the game with the game's own `unscaledDeltaTime`, without that cap. One Forja round had a p95 of 29 ms
+   (another cargo was compiling in parallel); the other two stayed at 8–10 ms.
+3. With Mateus's build (cargo-ndk) running in parallel; without it the number should drop, not rise.
 
-**Condições que pesam a favor de um ou de outro**
-- O Forja estava em perfil dev (`opt-level` 1). O Unity é um motor compilado em release. No quadro com 1500 objetos,
-  parte da diferença é isso; o release do Forja precisa ser medido antes de concluir.
-- O APK do Forja é de `testes/basico` (cena pequena); o do Unity é da cena de estresse. O tempo de APK quase não depende da cena
-  nos dois (é compilar e empacotar), mas não é a mesma cena.
-- O Unity tem domain reload ligado (padrão). Desligado, o Jogar do Unity cai bastante, mas aí o estado estático não
-  zera; medimos o padrão, que é o que a pessoa usa.
-- Mesma máquina (Apple M5 Max), mesmo dia, uma ferramenta por vez, exceto onde a nota 3 diz.
+**Conditions that favor one side or the other**
+- Forja was on the dev profile (`opt-level` 1). Unity is an engine compiled in release. For the 1500-object frame,
+  part of the gap is that; Forja's release build needs to be measured before drawing conclusions.
+- Forja's APK is from `testes/basico` (a small scene); Unity's is from the stress scene. APK time barely depends on the scene
+  in either (it is compiling and packaging), but it is not the same scene.
+- Unity has domain reload on (the default). With it off, Unity's Play drops a lot, but then static state is not
+  reset; we measured the default, which is what people use.
+- Same machine (Apple M5 Max), same day, one tool at a time, except where note 3 says otherwise.
 
-**Resumo**
-- O Forja já ganha com folga em tudo que é ciclo de trabalho: abrir (~11x), Jogar (~39x), Parar (~8x), mudar script
-  com o jogo rodando (51 ms contra 1,9 s) e APK depois de mudar script (7–8 s contra 21 s).
-- **CPU parado:** era ~200% contra 1,9% do Unity. Resolvido no `6bc4b0c` (André): agora ~1%, no nível do Unity.
-- O Forja perde em **quadro com 1500 objetos** (~2x) e no **APK sem mudança** (12 s contra 1,7 s: o Unity percebe que
-  nada mudou e pula quase tudo).
+**Summary**
+- Forja already wins by a wide margin on everything in the work loop: open (~11x), Play (~39x), Stop (~8x), changing a script
+  with the game running (51 ms vs 1.9 s) and APK after changing a script (7–8 s vs 21 s).
+- **Idle CPU:** it was ~200% vs Unity's 1.9%. Fixed in `6bc4b0c` (André): now ~1%, on par with Unity.
+- Forja loses on the **frame with 1500 objects** (~2x) and on the **APK with no change** (12 s vs 1.7 s: Unity notices that
+  nothing changed and skips almost everything).
 
-## Editor parado depois do `6bc4b0c` (16/12/2026, noite)
-`scripts/leve.sh` (perfil dev), 6 rodadas, uma janela por vez (sem o `make dev` aberto):
+## Idle editor after `6bc4b0c` (16/12/2026, evening)
+`scripts/leve.sh` (dev profile), 6 rounds, one window at a time (without `make dev` open):
 
-| Rodada | CPU média (pior amostra de 2 s) | Memória |
+| Round | Mean CPU (worst 2 s sample) | Memory |
 |---|---|---|
-| 1 | 8,8% (81%)¹ | 438 MB |
-| 2 | 0,0% (0,1%) | 299 MB |
-| 3 | 1,1% (10%) | 444 MB |
-| 4 | 1,1% (10%) | 302 MB |
-| 5 | 2,2% (21%) | 306 MB |
-| 6 | 0,1% (0,1%) | 304 MB |
+| 1 | 8.8% (81%)¹ | 438 MB |
+| 2 | 0.0% (0.1%) | 299 MB |
+| 3 | 1.1% (10%) | 444 MB |
+| 4 | 1.1% (10%) | 302 MB |
+| 5 | 2.2% (21%) | 306 MB |
+| 6 | 0.1% (0.1%) | 304 MB |
 
-1. Outro agente abria e fechava janelas do editor ao mesmo tempo.
+1. Another agent was opening and closing editor windows at the same time.
 
-- **CPU:** mediana ~1%, dentro da meta de 2%. Sobram picos isolados de 10–21% numa amostra de 2 s, em 3 de 6
-  rodadas: algo ainda acorda de vez em quando (talvez a conferência de disco a cada 2 s, ou o fim de uma animação).
-- **Memória em dois patamares:** ~300 MB em 4 rodadas e ~440 MB em 2, sem mudar nada entre elas. Explica a diferença
-  297 × 432 MB que está no LEVE.md. A meta é < 250 MB; o dono é o André.
-- `forja run` 600 quadros: pico de 107–111 MB (meta < 150 MB).
+- **CPU:** median ~1%, within the 2% target. Isolated spikes of 10–21% in a 2 s sample remain, in 3 of 6
+  rounds: something still wakes up now and then (maybe the disk check every 2 s, or the end of an animation).
+- **Memory on two levels:** ~300 MB in 4 rounds and ~440 MB in 2, with nothing changed between them. This explains the
+  297 × 432 MB gap in LEVE.md. The target is < 250 MB; the owner is André.
+- `forja run` 600 frames: peak of 107–111 MB (target < 150 MB).
 
-Arquivos do Unity: `bench2/unity/` (results.jsonl, logs de criação, abertura, rodada e build; scripts C# usados).
+Unity files: `bench2/unity/` (results.jsonl, logs for creation, opening, round and build; the C# scripts used).
 
-## Custo de reabrir o app no Mac (`thrift::lean`, 16/12/2026)
-No Mac, o editor e o player se reabrem uma vez com `MallocSpaceEfficient=1`, para o sistema devolver a memória
-liberada. Medido **sem abrir janela**, perfil release, rodadas alternadas, mediana:
+## Cost of relaunching the app on the Mac (`thrift::lean`, 16/12/2026)
+On the Mac, the editor and the player relaunch themselves once with `MallocSpaceEfficient=1`, so the system gives back
+freed memory. Measured **without opening a window**, release profile, alternating rounds, median:
 
-| O quê | Com a reabertura | Sem a reabertura | Diferença |
+| What | With the relaunch | Without the relaunch | Difference |
 |---|---|---|---|
-| Editor, do lançamento até começar o `main` (40 rodadas) | 11,8 ms (10,5–14,1) | 7,0 ms (6,2–8,1) | **+4,8 ms** |
-| `forja_player`, `testes/basico` carregado e 1 quadro, sem placa de vídeo (20 rodadas) | 48,3 ms | 40,5 ms (opção em 0) | **+7,8 ms** |
+| Editor, from launch to the start of `main` (40 rounds) | 11.8 ms (10.5–14.1) | 7.0 ms (6.2–8.1) | **+4.8 ms** |
+| `forja_player`, `testes/basico` loaded and 1 frame, no graphics card (20 rounds) | 48.3 ms | 40.5 ms (option set to 0) | **+7.8 ms** |
 
-Limite combinado: 50 ms. **Falta:** "Abrir o app já com o projeto" com `FORJA_BENCH_LAUNCH_MS`, com e sem a opção.
-Essa medida abre janela e espera o Mac ficar livre.
+Agreed limit: 50 ms. **Missing:** "Open the app with the project" with `FORJA_BENCH_LAUNCH_MS`, with and without the option.
+That measurement opens a window and needs the Mac to be free.
 
-## Rodada de 17/12/2026 (Rodrigo)
+## Round of 17/12/2026 (Rodrigo)
 
-**Forja:** main em `d6ac2aa`, perfil dev, mesma máquina. Outros builds do time rodando em paralelo (load ~10),
-com prioridade normal. Unity: números de 16/12 (seção acima), não remedido.
+**Forja:** main at `d6ac2aa`, dev profile, same machine. Other team builds running in parallel (load ~10),
+at normal priority. Unity: numbers from 16/12 (section above), not measured again.
 
-| Medida | 16/12 noite | 17/12 | Unity 6000.6.3f1 |
+| Measurement | 16/12 evening | 17/12 | Unity 6000.6.3f1 |
 |---|---|---|---|
-| Abrir o app já com o projeto | 321 ms | 381 ms (1 medida; abrir de novo: 7 ms) | 3,7 s |
-| Entrar no Jogar (mediana de 5) | 25 ms | 19 ms | 990 ms |
-| Parar e voltar a editar (mediana de 5) | 12 ms | 7,8 ms | 95 ms |
-| Salvar script → efeito, jogo rodando | 51 ms | 62 ms | 1,9 s |
-| Mudança da IA → editor / jogo rodando | 5 / 5 ms | 3,4 / 2,9 ms | — |
-| Trocar imagem → atualizada | 62 ms | 56 ms | — |
-| Editor parado, CPU (`make leve`, 20 s) | 204% | **0,1%** (footprint 296 MB) | 1,9% |
-| Editor com 1500 objetos, quadro médio / p95 | 6,9 / 8,3 ms | 7,1 / 9,2 ms (144 Hz) | — |
-| Jogo com 1500 objetos no editor, médio / p95 | 7,1 / 9,8 ms | 6,9 / 7,4 ms (144 Hz) | 3,3 / 3,6 ms |
-| `forja bench` sem janela, média / p95 (3 rodadas) | 5,5 / 6,3 ms | **2,3 / 3,3 ms** (scripts 0,5, física 0,75) | — |
-| APK, primeira vez (cópia nova de `testes/basico`) | 68 s | 68,5 s | 57 s |
-| APK de novo, sem mudança | 12 s | **5,1 s** | 1,7 s |
-| APK depois de mudar um script | 7–8 s | **5,0 s** | 20,7 s |
+| Open the app with the project | 321 ms | 381 ms (1 measurement; opening again: 7 ms) | 3.7 s |
+| Enter Play (median of 5) | 25 ms | 19 ms | 990 ms |
+| Stop and go back to editing (median of 5) | 12 ms | 7.8 ms | 95 ms |
+| Save script → effect, game running | 51 ms | 62 ms | 1.9 s |
+| AI change → editor / running game | 5 / 5 ms | 3.4 / 2.9 ms | — |
+| Swap image → updated | 62 ms | 56 ms | — |
+| Idle editor, CPU (`make leve`, 20 s) | 204% | **0.1%** (footprint 296 MB) | 1.9% |
+| Editor with 1500 objects, mean / p95 frame | 6.9 / 8.3 ms | 7.1 / 9.2 ms (144 Hz) | — |
+| Game with 1500 objects in the editor, mean / p95 | 7.1 / 9.8 ms | 6.9 / 7.4 ms (144 Hz) | 3.3 / 3.6 ms |
+| `forja bench` with no window, mean / p95 (3 rounds) | 5.5 / 6.3 ms | **2.3 / 3.3 ms** (scripts 0.5, physics 0.75) | — |
+| APK, first time (fresh copy of `testes/basico`) | 68 s | 68.5 s | 57 s |
+| APK again, no change | 12 s | **5.1 s** | 1.7 s |
+| APK after changing a script | 7–8 s | **5.0 s** | 20.7 s |
 
-Notas:
-- A CPU do editor parado medida pela suíte `bench` do selftest (135%) não vale: a suíte roda um passo por
-  quadro e mantém o editor acordado. A medida certa é o `make leve` (editor sozinho, 20 s parado).
-- O APK foi só gerado, numa cópia em /tmp; nada foi instalado nem aberto em celular ou emulador.
-- Depois desta tabela (17/12, Mateus): APK de novo sem mudança **0,03 s**, depois de mudar um script **0,6 s**
-  e depois de trocar uma imagem **0,6 s**, sem o Gradle. Medido 3 vezes cada; veja PIPELINE_BUILD.md §11c.
-- Arquivos: `/tmp/forja-bench-0046/manifest.json` e `log.txt`; logs do APK em `/tmp/apk-*.log`.
+Notes:
+- The idle editor CPU measured by the selftest `bench` suite (135%) does not count: the suite runs one step per
+  frame and keeps the editor awake. The right measurement is `make leve` (editor alone, 20 s idle).
+- The APK was only built, in a copy in /tmp; nothing was installed or opened on a phone or emulator.
+- After this table (17/12, Mateus): APK again with no change **0.03 s**, after changing a script **0.6 s**
+  and after swapping an image **0.6 s**, without Gradle. Measured 3 times each; see PIPELINE_BUILD.md §11c.
+- Files: `/tmp/forja-bench-0046/manifest.json` and `log.txt`; APK logs in `/tmp/apk-*.log`.
 
-## Scripts e física com 1500 objetos (17/12/2026, Dev Senior)
-`forja bench --frames 800`, sem janela e sem teto, 7 rodadas intercaladas (antes e depois na mesma hora, com outros
-builds rodando). Mediana, em ms:
+## Scripts and physics with 1500 objects (17/12/2026, Dev Senior)
+`forja bench --frames 800`, no window and no cap, 7 interleaved rounds (before and after at the same time, with other
+builds running). Median, in ms:
 
-| | quadro p50 | p95 | scripts | física |
+| | frame p50 | p95 | scripts | physics |
 |---|---|---|---|---|
-| release, antes | 2,18 | 3,16 | 0,48 | 0,67 |
-| release, depois | **1,65** | 2,93 | 0,42 | **0,41** |
-| debug, antes | 2,42 | 3,42 | 0,53 | 0,78 |
-| debug, depois | **1,61** | 2,87 | 0,39 | **0,43** |
-| release, 10 mil objetos: antes → depois | 3,72 → **2,99** | 4,96 → 4,20 | 1,41 → 1,25 | 1,44 → **0,78** |
+| release, before | 2.18 | 3.16 | 0.48 | 0.67 |
+| release, after | **1.65** | 2.93 | 0.42 | **0.41** |
+| debug, before | 2.42 | 3.42 | 0.53 | 0.78 |
+| debug, after | **1.61** | 2.87 | 0.39 | **0.43** |
+| release, 10 thousand objects: before → after | 3.72 → **2.99** | 4.96 → 4.20 | 1.41 → 1.25 | 1.44 → **0.78** |
 
-- **Contatos que ninguém ouve:** objeto com script girando encostado no chão recalculava o contato a cada passo (0,3 ms),
-  mesmo sem `on_collision`. Agora o par só entra na conta se um dos dois é dinâmico ou tem `on_collision`.
-- **Leitura dos scripts:** objeto usado e movido era lido duas vezes, e a busca por nome usa uma conta mais rápida.
-- Os 600 corpos dormem de verdade (`bodies_awake` no relatório, 0 depois de ~2,5 s). `physics_parts_ms` separa a
-  física em árvore, pares, contatos e solver.
-- **Linhas de execução:** 1 a 3 em vez de 18 deram p50 5 a 25% menor nesta cena; com 3000 corpos acordados, 3 ou mais
-  empata com 18. Ainda não mudamos o padrão: falta medir desenhando.
+- **Contacts nobody listens to:** a scripted spinning object touching the ground recomputed the contact every step (0.3 ms),
+  even without `on_collision`. Now the pair only counts if one of the two is dynamic or has `on_collision`.
+- **Script reads:** an object that was both used and moved was read twice, and the lookup by name now uses faster math.
+- The 600 bodies really sleep (`bodies_awake` in the report, 0 after ~2.5 s). `physics_parts_ms` splits
+  physics into tree, pairs, contacts and solver.
+- **Threads:** 1 to 3 instead of 18 gave a 5 to 25% lower p50 in this scene; with 3000 awake bodies, 3 or more
+  ties with 18. We have not changed the default yet: it still needs to be measured while drawing.
 
-## Jogo com 1500 objetos em modo final, desenhando (17/12/2026, Rodrigo)
-Main em `7cf4fce`, `cargo build --release -p forja_cli`, roteiro do Júlio (`forja run` na cena de estresse, 600 quadros,
-desenha todo quadro a 900x1600, sem janela nem vsync), 5 rodadas intercaladas por qualidade. Mac ocupado (load ~10).
+## Game with 1500 objects in final mode, drawing (17/12/2026, Rodrigo)
+Main at `7cf4fce`, `cargo build --release -p forja_cli`, Júlio's procedure (`forja run` on the stress scene, 600 frames,
+drawing every frame at 900x1600, no window and no vsync), 5 rounds interleaved by quality. Busy Mac (load ~10).
 
-| Qualidade | quadro médio (mediana) | p95 | scripts | física | memória |
+| Quality | mean frame (median) | p95 | scripts | physics | memory |
 |---|---|---|---|---|---|
-| média (a do editor) | **3,79 ms** (3,15–3,97) | 5,24 | 0,46 | 0,64 | 206 MB |
-| alta | 3,78 ms (3,56–4,15) | 5,50 | 0,47 | 0,62 | 207 MB |
-| Unity 6000.6.3f1 (16/12) | 3,3 ms | 3,6 | - | - | - |
+| medium (the editor's) | **3.79 ms** (3.15–3.97) | 5.24 | 0.46 | 0.64 | 206 MB |
+| high | 3.78 ms (3.56–4.15) | 5.50 | 0.47 | 0.62 | 207 MB |
+| Unity 6000.6.3f1 (16/12) | 3.3 ms | 3.6 | - | - | - |
 
-Antes (Júlio, mesma medida, antes das melhorias de física e scripts do Dev Senior): média 4,77 ms, alta 5,14 ms.
-A diferença para o Unity caiu de ~2x (com o teto de 144 Hz) para ~15%. O p95 ainda é maior que o do Unity.
-Falta: medir na janela do editor com o Mac livre, com as chaves do André (abaixo).
+Before (Júlio, same measurement, before Dev Senior's physics and script improvements): medium 4.77 ms, high 5.14 ms.
+The gap to Unity dropped from ~2x (with the 144 Hz cap) to ~15%. The p95 is still higher than Unity's.
+Missing: measure in the editor window with the Mac free, with André's switches (below).
 
-## Chaves de teste do jogo com 1500 objetos (17/12/2026, André)
-Ajustes atrás de chave, desligados por padrão até a medida provar o ganho (`crates/forja_runtime/src/perf.rs`, `switches`):
+## Test switches for the game with 1500 objects (17/12/2026, André)
+Tweaks behind a switch, off by default until a measurement proves the gain (`crates/forja_runtime/src/perf.rs`, `switches`):
 
-| Chave | O que muda |
+| Switch | What it changes |
 |---|---|
-| `FORJA_X_RETIDO=1` | Todo objeto com malha ganha `NoCpuCulling`: a visibilidade só é revista quando ela muda (o Bevy 0.20 guarda numa tabela, no mundo principal e na fila do render), e o corte pela câmera fica com a placa. |
-| `FORJA_X_SEM_INDIRETO=1` | Câmeras com `NoIndirectDrawing`: lotes montados na CPU, sem o passo de computação na placa. Compara o custo de `r_preparar`. |
+| `FORJA_X_RETIDO=1` | Every object with a mesh gets `NoCpuCulling`: visibility is only rechecked when it changes (Bevy 0.20 keeps it in a table, in the main world and in the render queue), and camera culling is left to the GPU. |
+| `FORJA_X_SEM_INDIRETO=1` | Cameras with `NoIndirectDrawing`: batches built on the CPU, without the compute pass on the GPU. Compares the cost of `r_preparar`. |
 
-`scripts/bench-chaves.sh` roda a suíte `bench` só na cena de estresse (`FORJA_BENCH_SO_QUADROS=1`), em debug e em
-release, com cada chave (base, retido, sem_indireto, ambos), 3 rodadas intercaladas, e grava `tabela.md` e
-`tabela.json` na pasta de saída. `--so-build` compila antes da janela; `--sem-build` só mede (~6 min); `--tabela DIR`
-remonta a tabela. Precisa da janela do editor livre na frente e de ninguém compilando.
+`scripts/bench-chaves.sh` runs the `bench` suite only on the stress scene (`FORJA_BENCH_SO_QUADROS=1`), in debug and in
+release, with each switch (base, retido, sem_indireto, both), 3 interleaved rounds, and writes `tabela.md` and
+`tabela.json` to the output folder. `--so-build` compiles before the window; `--sem-build` only measures (~6 min); `--tabela DIR`
+rebuilds the table. It needs the editor window free in front and nobody compiling.
 
-## Rede de caminhos e multidão (17/12/2026)
+## Path network and crowd (17/12/2026)
 
-`testes/caminhos`, versão release num Mac, sem janela, 1800 quadros (a multidão: mediana de 5
-rodadas no antes e depois, de 3 na tabela; o cenário: de 3; o mapa grande: 1 rodada, com 79 ms no quadro em que a cena abre).
+`testes/caminhos`, release build on a Mac, no window, 1800 frames (the crowd: median of 5
+rounds for before and after, of 3 in the table; the scenery: of 3; the big map: 1 round, with 79 ms on the frame where the scene opens).
 
-| Cena | Quadro p50 | p95 |
+| Scene | Frame p50 | p95 |
 |---|---|---|
-| Só o cenário (12 x 12 quarteirões) | 0,59 ms | |
-| + 60 veículos com física e 100 pessoas | 0,96 ms | 1,1 ms |
-| A mesma multidão em 40 x 40 quarteirões (11 vezes mais cenário) | 1,01 ms | 1,1 ms |
+| Scenery only (12 x 12 blocks) | 0.59 ms | |
+| + 60 vehicles with physics and 100 people | 0.96 ms | 1.1 ms |
+| The same crowd on 40 x 40 blocks (11 times more scenery) | 1.01 ms | 1.1 ms |
 
-A vez onde a rua cruza a calçada não mudou o custo (0,91 ms antes e depois) e levou os contatos entre veículo e
-pessoa de 29 (semente 1) para 0 (10 sementes), em 60 s. Para conferir os contatos:
-`forja -p testes/caminhos run "$(cat testes/caminhos/prova.json)"`. Não medido em celular.
+Right of way where the street crosses the sidewalk did not change the cost (0.91 ms before and after) and took contacts between vehicle and
+person from 29 (seed 1) to 0 (10 seeds), over 60 s. To check the contacts:
+`forja -p testes/caminhos run "$(cat testes/caminhos/prova.json)"`. Not measured on a phone.
 
-Curva sem cortar a calçada e resultado igual em toda compilação (60 veículos e 100 pessoas, mediana de 12 rodadas
-intercaladas, carga de 14 a 18): p50 2,10 → 2,10 ms, p95 3,79 → 3,81 ms, 35,8 → 35,3 bilhões de instruções. Em 100
-sementes, 0 contatos; a menor distância foi de 0,37 m. Antes, 5 de 60 sementes tinham contato.
+Turns that do not cut the sidewalk and the same result on every build (60 vehicles and 100 people, median of 12 interleaved
+rounds, load 14 to 18): p50 2.10 → 2.10 ms, p95 3.79 → 3.81 ms, 35.8 → 35.3 billion instructions. Over 100
+seeds, 0 contacts; the smallest distance was 0.37 m. Before, 5 of 60 seeds had a contact.
 
-## Veículo configurável e juntas (T7)
+## Configurable vehicle and joints (T7)
 
-Mac, release, sem janela, 1800 quadros, `testes/veiculo` cena `muitos` (40 veículos com 4 rodas girando), mediana de 15
-rodadas intercaladas. "Só o veículo" é a versão de antes mais esta peça; "depois" é a main do dia:
+Mac, release, no window, 1800 frames, `testes/veiculo` scene `muitos` (40 vehicles with 4 spinning wheels), median of 15
+interleaved rounds. "Vehicle only" is the previous version plus this piece; "after" is that day's main:
 
-| | p50 | p95 | física por quadro | instruções da rodada inteira |
+| | p50 | p95 | physics per frame | instructions for the whole round |
 |---|---|---|---|---|
-| antes | 1,21 ms | 1,85 ms | 0,23 ms | 16,0 bilhões |
-| só o veículo | 0,99 ms | 1,81 ms | 0,23 ms | 15,8 bilhões |
-| depois | 1,06 ms | 1,87 ms | 0,20 ms | 16,2 bilhões |
+| before | 1.21 ms | 1.85 ms | 0.23 ms | 16.0 billion |
+| vehicle only | 0.99 ms | 1.81 ms | 0.23 ms | 15.8 billion |
+| after | 1.06 ms | 1.87 ms | 0.20 ms | 16.2 billion |
 
-A primeira medição tinha dado p95 de 2,3 a 2,6 ms antes e de 3,1 a 3,9 ms depois, em três rodadas; com 15 a subida não se
-repete. O Mac seguia ocupado (carga de 13 a 16, nunca abaixo de 5), por isso a coluna de instruções, que quase não muda
-com a carga: as três versões ficam dentro da variação de uma rodada para outra.
-Parte do modelo como objeto (`model_part`) só trabalha quando o modelo chega; depois não custa nada por quadro.
+The first measurement had given a p95 of 2.3 to 2.6 ms before and 3.1 to 3.9 ms after, over three rounds; with 15 the rise does not
+repeat. The Mac was still busy (load 13 to 16, never below 5), hence the instructions column, which barely changes
+with load: the three versions stay within the round-to-round variation.
+A model part as an object (`model_part`) only does work when the model arrives; after that it costs nothing per frame.
 
-## Som (T9)
+## Sound (T9)
 
-Mac, release, sem janela, `testes/som`, 30 s de jogo, 3 rodadas alternadas. No jogo a mistura roda na thread do som, não no
-quadro; aqui o `run` a mede em `audio.mix_ms_total`.
+Mac, release, no window, `testes/som`, 30 s of game, 3 alternating rounds. In the game, mixing runs on the sound thread, not in the
+frame; here `run` measures it in `audio.mix_ms_total`.
 
-| | mistura em 30 s | por quadro de 60 fps | memória do processo |
+| | mixing in 30 s | per 60 fps frame | process memory |
 |---|---|---|---|
-| nenhum som | 0 | 0 | 70 MB |
-| 1 música de 3 min 12 s (OGG de 2,7 MB), lida aos poucos | 19 a 24 ms | 0,01 ms | 71 a 72 MB |
-| 10 músicas dessas, trocando a cada 3 s | 23 a 27 ms | 0,02 ms | 72 a 73 MB |
-| 200 laços com distância e abafado (32 somados, o resto só anda) | 437 a 457 ms (1,5% de um núcleo) | 0,25 ms | 71 a 72 MB |
+| no sound | 0 | 0 | 70 MB |
+| 1 track of 3 min 12 s (2.7 MB OGG), streamed | 19 to 24 ms | 0.01 ms | 71 to 72 MB |
+| 10 of those tracks, switching every 3 s | 23 to 27 ms | 0.02 ms | 72 to 73 MB |
+| 200 loops with distance and muffling (32 mixed, the rest only advance) | 437 to 457 ms (1.5% of one core) | 0.25 ms | 71 to 72 MB |
 
-Memória de uma música tocando: até 0,26 MB de som na fila. Antes, o arquivo inteiro ficava na memória (2,7 MB por música
-dessas, todas as já tocadas); decodificada inteira seriam 32 MB. Na saída de som do Mac, muda, laço e música andaram
-0,98 s em 1 s medido, sem falta de dados. Não medido em celular nem conferido de ouvido.
+Memory for one playing track: at most 0.26 MB of sound in the queue. Before, the whole file stayed in memory (2.7 MB for each of those
+tracks, every one already played); fully decoded it would be 32 MB. On the Mac's sound output, mute, loop and track advanced
+0.98 s in 1 s measured, with no data shortfall. Not measured on a phone and not checked by ear.
 
-## Prova de escala: projeto grande com mídia (peça 18, 17/12/2026, Thaís)
+## Scale test: large project with media (piece 18, 17/12/2026, Thaís)
 
-`forja bench midia` gera um projeto com **80 modelos .glb, 900 texturas e 250 sons**, copiados dos arquivos reais
-do repositório: texturas do Codex da biblioteca de materiais redimensionadas para 256 px (metade), 512 (30%), 1024 (15%) e
-2048 (5%), sons do ElevenLabs de `testes/basico` e os modelos de `testes/materiais` e dos testes do runtime. São
-609 MB de mídia em três cenas neutras, e cada cena usa a sua parte das texturas e dos sons, então o projeto inteiro
-entra na conta:
+`forja bench midia` generates a project with **80 .glb models, 900 textures and 250 sounds**, copied from the real files
+in the repository: Codex textures from the material library resized to 256 px (half), 512 (30%), 1024 (15%) and
+2048 (5%), ElevenLabs sounds from `testes/basico`, and the models from `testes/materiais` and the runtime tests. That is
+609 MB of media in three neutral scenes, and each scene uses its own share of the textures and sounds, so the whole project
+is counted:
 
-- `pequena`: 200 peças, 10 modelos, 100 texturas, 27 sons
-- `media`: 1000 peças, 40 modelos, 300 texturas, 84 sons
-- `cheia`: 3000 peças, 80 modelos, 500 texturas, 139 sons
+- `pequena`: 200 pieces, 10 models, 100 textures, 27 sounds
+- `media`: 1000 pieces, 40 models, 300 textures, 84 sounds
+- `cheia`: 3000 pieces, 80 models, 500 textures, 139 sounds
 
-Para refazer depois de cada frente fechada, em release: `scripts/bench-midia.sh` (sem janela) ou
-`scripts/bench-midia.sh --editor` (também abre a janela do editor, suíte `escala`). A tabela sai em `<pasta>/tabela.md`.
-Memória = "peak memory footprint" do `/usr/bin/time -l` do macOS, que inclui o que a placa de vídeo usa.
+To redo it after each finished front, in release: `scripts/bench-midia.sh` (no window) or
+`scripts/bench-midia.sh --editor` (also opens the editor window, `escala` suite). The table goes to `<folder>/tabela.md`.
+Memory = "peak memory footprint" from macOS `/usr/bin/time -l`, which includes what the graphics card uses.
 
-Mac (M5 Max, 48 GB), release, main `ca84fc9` mais esta mudança, mediana de 3 rodadas de 300 quadros. Na hora, o Mac
-tinha carga de 47 a 60 com builds dos outros agentes; o p95 do editor tem esse ruído.
+Mac (M5 Max, 48 GB), release, main `ca84fc9` plus this change, median of 3 rounds of 300 frames. At the time, the Mac
+had a load of 47 to 60 with other agents' builds; the editor p95 carries that noise.
 
-Sem janela, com a placa de vídeo ligada (foto no último quadro). Correção de 17/12: o `run` só desenha perto das
-fotos, então a carga e a memória abaixo valem, mas o quadro p50/p95 desta tabela é quase todo sem desenho. Desenhando
-todo quadro (`"until": "false"`, como o `scripts/bench-midia.sh` faz agora), com o Mac em carga 12: base 3,1 / 4,5 ms,
-pequena 3,5 / 4,9 ms, media 4,2 / 5,4 ms, cheia 5,2 / 7,5 ms (p50 / p95):
+No window, with the graphics card on (photo on the last frame). Correction from 17/12: `run` only draws near the
+photos, so the load and memory below are valid, but the p50/p95 frame in this table is almost entirely without drawing. Drawing
+every frame (`"until": "false"`, as `scripts/bench-midia.sh` does now), with the Mac at load 12: base 3.1 / 4.5 ms,
+pequena 3.5 / 4.9 ms, media 4.2 / 5.4 ms, cheia 5.2 / 7.5 ms (p50 / p95):
 
-| Cena | Carga | Quadro p50 | Quadro p95 | Memória |
+| Scene | Load | Frame p50 | Frame p95 | Memory |
 |---|---|---|---|---|
-| `testes/basico` (base) | 310 ms | 2,43 ms | 7,25 ms | 585 MB |
-| pequena | 472 ms | 1,56 ms | 5,77 ms | 782 MB |
-| media | 751 ms | 1,80 ms | 5,03 ms | 1182 MB |
-| cheia | 1090 ms | 2,37 ms | 5,99 ms | 1635 MB |
+| `testes/basico` (base) | 310 ms | 2.43 ms | 7.25 ms | 585 MB |
+| pequena | 472 ms | 1.56 ms | 5.77 ms | 782 MB |
+| media | 751 ms | 1.80 ms | 5.03 ms | 1182 MB |
+| cheia | 1090 ms | 2.37 ms | 5.99 ms | 1635 MB |
 
-Checar o projeto inteiro: 8 ms. Ler as 3 cenas: 5 ms. Primeira carga com os shaders ainda não compilados: 7,7 a 11 s
-(só na primeira vez no Mac; depois o macOS guarda os shaders e cai para 0,5 s).
+Checking the whole project: 8 ms. Reading the 3 scenes: 5 ms. First load with shaders not yet compiled: 7.7 to 11 s
+(only the first time on the Mac; after that macOS caches the shaders and it drops to 0.5 s).
 
-No editor (janela 1440 × 900, vsync ligado; pico de memória da sessão: 1684 MB):
+In the editor (1440 × 900 window, vsync on; session memory peak: 1684 MB):
 
-| Cena | Abrir a cena | Até a última textura | Entrar no Jogar | Parar | Editor média / p95 | Jogo média / p95 |
+| Scene | Open the scene | Until the last texture | Enter Play | Stop | Editor mean / p95 | Game mean / p95 |
 |---|---|---|---|---|---|---|
-| pequena | 43 ms | 199 ms | 15 ms | 15 ms | 7,7 / 15,3 ms | 8,2 / 19,5 ms |
-| media | 16 ms | 475 ms | 40 ms | 31 ms | 7,0 / 12,5 ms | 8,9 / 22,9 ms |
-| cheia | 28 ms | 1059 ms | 65 ms | 29 ms | 8,4 / 17,3 ms | 8,8 / 20,8 ms |
+| pequena | 43 ms | 199 ms | 15 ms | 15 ms | 7.7 / 15.3 ms | 8.2 / 19.5 ms |
+| media | 16 ms | 475 ms | 40 ms | 31 ms | 7.0 / 12.5 ms | 8.9 / 22.9 ms |
+| cheia | 28 ms | 1059 ms | 65 ms | 29 ms | 8.4 / 17.3 ms | 8.8 / 20.8 ms |
 
-Abrir o app com o projeto: 492 ms. "Abrir a cena" é a troca na tela; as texturas chegam depois, sem travar a janela.
+Open the app with the project: 492 ms. "Open the scene" is the switch on screen; the textures arrive later, without freezing the window.
 
-Metas (confirmadas pelo Rodrigo, 17/12):
+Targets (confirmed by Rodrigo, 17/12):
 
-| Meta | Valor | Hoje |
+| Target | Value | Today |
 |---|---|---|
-| Abrir a cena com tudo carregado | < 2 s | ✓ 1,06 s na cheia |
-| Entrar no Jogar | < 300 ms | ✓ até 65 ms |
-| Quadro p95 sem janela (release) | < 16,7 ms | ✓ até 6 ms |
-| Quadro p95 no editor | < 16,7 ms | ✓ 2,2 a 3,4 ms com o Mac livre (carga 4, 17/12 14:25; jogo na cheia: média 2,5, p95 3,4 ms); com carga 50 tinha dado 19,5 a 22,9 ms |
-| Memória | acima da base; o número fixo sai depois da peça 17 (texturas comprimidas) | pequena +197 MB, media +597 MB, cheia +1050 MB |
+| Open the scene with everything loaded | < 2 s | ✓ 1.06 s on cheia |
+| Enter Play | < 300 ms | ✓ up to 65 ms |
+| Frame p95 with no window (release) | < 16.7 ms | ✓ up to 6 ms |
+| Frame p95 in the editor | < 16.7 ms | ✓ 2.2 to 3.4 ms with the Mac free (load 4, 17/12 14:25; game on cheia: mean 2.5, p95 3.4 ms); at load 50 it had given 19.5 to 22.9 ms |
+| Memory | above the base; the fixed number comes after piece 17 (compressed textures) | pequena +197 MB, media +597 MB, cheia +1050 MB |
 
-**Por que a base dá 585 MB aqui e uns 110 MB no `make leve`:** são medidas diferentes, não é regressão. O
-`make leve` roda `forja run` sem foto, então o jogo não liga a placa de vídeo, e lê o "maximum resident set size".
-Esta prova tira uma foto no último quadro, o que liga a placa de vídeo, e lê o "peak memory footprint", que soma a
-memória da placa. O mesmo `forja_player`, na mesma cena básica, em release (17/12, 3 rodadas iguais):
+**Why the base gives 585 MB here and about 110 MB in `make leve`:** they are different measurements, not a regression.
+`make leve` runs `forja run` without a photo, so the game does not turn on the graphics card, and it reads the "maximum resident set size".
+This test takes a photo on the last frame, which turns on the graphics card, and reads the "peak memory footprint", which adds
+graphics card memory. The same `forja_player`, on the same basic scene, in release (17/12, 3 identical rounds):
 
-| | Memória residente (o que o leve lê) | Pico de footprint (o que esta prova lê) |
+| | Resident memory (what leve reads) | Peak footprint (what this test reads) |
 |---|---|---|
-| sem desenhar (como no leve) | 80 MB | 22 MB |
-| desenhando (como nesta prova) | 181 MB | 559 MB |
+| without drawing (as in leve) | 80 MB | 22 MB |
+| drawing (as in this test) | 181 MB | 559 MB |
 
-No meio da execução desenhando, o `footprint` do macOS mostra 306 MB, e 225 MB disso são memória da placa de vídeo
-(alvos de desenho, sombras, pipelines), mais 144 MB que o sistema pode tomar de volta. O pico de 559 MB inclui a
-subida (compilar e preparar os pipelines). Por isso a meta de memória daqui conta o que fica acima da base,
-sempre com a mesma medida.
+Midway through a drawing run, macOS `footprint` shows 306 MB, and 225 MB of that is graphics card memory
+(render targets, shadows, pipelines), plus 144 MB the system can take back. The 559 MB peak includes
+startup (compiling and preparing the pipelines). That is why the memory target here counts what sits above the base,
+always with the same measurement.
 
-O que pesa é a textura sem compressão: a memória acima da base bate com largura × altura × 4 bytes de cada textura
-da cena (cheia: cerca de 915 MB previstos, 1050 medidos). As 25 texturas de 2048 px são 5% da cheia e quase metade
-da memória dela. Texturas comprimidas (peça 17) devem cortar de 4 a 8 vezes esse peso; a meta de memória faz mais
-sentido depois delas, contada acima da base. Sons e modelos quase não aparecem: sem janela o som fica desligado, e
-os modelos do repositório são pequenos (10 a 44 KB).
+What weighs is uncompressed textures: memory above the base matches width × height × 4 bytes for each texture
+in the scene (cheia: about 915 MB predicted, 1050 measured). The 25 textures of 2048 px are 5% of cheia and almost half
+of its memory. Compressed textures (piece 17) should cut that weight 4 to 8 times; the memory target makes more
+sense after them, counted above the base. Sounds and models barely show up: with no window sound is off, and
+the repository models are small (10 to 44 KB).
 
-Não testado: celular (regra do usuário), som tocando na prova sem janela, modelos grandes (o repositório só tem
-.glb pequenos para copiar), troca de cena pelo script com tudo isso carregado.
+Not tested: phone (user rule), sound playing in the no-window test, large models (the repository only has
+small .glb files to copy), switching scenes from a script with all of this loaded.
 
-## Texturas comprimidas ASTC (peça 17, 17/12/2026, Mateus)
+## ASTC compressed textures (piece 17, 17/12/2026, Mateus)
 
-O build do Android grava as texturas de material em ASTC 4x4 (KTX2, `android.compress_textures`, padrão ligado). Para
-medir no Mac, `FORJA_TEXTURAS=astc scripts/bench-midia.sh` deixa o projeto da prova de escala igual ao do app. É o
-mesmo `forja_player` em release, com 3 rodadas de 300 quadros, e a memória é o "peak memory footprint":
+The Android build writes material textures as ASTC 4x4 (KTX2, `android.compress_textures`, on by default). To
+measure on the Mac, `FORJA_TEXTURAS=astc scripts/bench-midia.sh` makes the scale test project match the app's. It is the
+same `forja_player` in release, with 3 rounds of 300 frames, and memory is the "peak memory footprint":
 
-| Cena | Memória PNG (MB) | Memória ASTC (MB) | Acima da base, PNG → ASTC | Carga PNG → ASTC (ms) |
+| Scene | PNG memory (MB) | ASTC memory (MB) | Above the base, PNG → ASTC | Load PNG → ASTC (ms) |
 |---|---|---|---|---|
-| básica (sem textura) | 586 | 586 | 0 → 0 | 244 → 242 |
-| pequena (100 texturas) | 783 | 661 | +197 → +75 | 343 → 326 |
+| basic (no texture) | 586 | 586 | 0 → 0 | 244 → 242 |
+| pequena (100 textures) | 783 | 661 | +197 → +75 | 343 → 326 |
 | media (500) | 1184 | 752 | +598 → +166 | 596 → 390 |
-| cheia (1500 com textura) | 1654 | 917 | +1068 → +331 (−69%) | 859 → 944 |
+| cheia (1500 with a texture) | 1654 | 917 | +1068 → +331 (−69%) | 859 → 944 |
 
-A conta das 900 texturas fecha com a medida: 1642 MB sem compressão e 411 MB em ASTC 4x4. A mídia no disco caiu de
-609 para 445 MB. Comprimir as 900 levou 67 s na primeira vez (astcenc com 4 núcleos). Depois disso, só a textura que
-muda é comprimida de novo. O quadro p50 subiu nas duas colunas, inclusive na cena básica sem textura (1,60 → 2,45 ms):
-o Mac estava mais carregado na segunda rodada, e não é custo do ASTC. Em ASTC, a placa lê 4 vezes menos bytes por
-textura.
+The math for the 900 textures matches the measurement: 1642 MB uncompressed and 411 MB in ASTC 4x4. Media on disk dropped from
+609 to 445 MB. Compressing the 900 took 67 s the first time (astcenc with 4 cores). After that, only a texture that
+changes is compressed again. The p50 frame rose in both columns, even in the basic scene with no texture (1.60 → 2.45 ms):
+the Mac was busier in the second round, and it is not an ASTC cost. In ASTC, the GPU reads 4 times fewer bytes per
+texture.
 
-## Telas parada e rolando (peça 1, 17/12/2026, André)
-Cena `testes/telas` (janela com abas, lista de 80 itens com molde, campo, pausa), 600 quadros sem desenhar,
-release, 5 rodadas intercaladas antes (2a51e2b) e depois (f6269fd), mediana. "Update" é a fase onde rodam os
-sistemas das telas; "post" é o layout do Bevy.
+## Screens idle and scrolling (piece 1, 17/12/2026, André)
+Scene `testes/telas` (window with tabs, a list of 80 items with a template, a field, pause), 600 frames without drawing,
+release, 5 interleaved rounds before (2a51e2b) and after (f6269fd), median. "Update" is the phase where the screen
+systems run; "post" is Bevy's layout.
 
-| Caso | Quadro antes | Quadro depois | Update antes | Update depois |
+| Case | Frame before | Frame after | Update before | Update after |
 |---|---|---|---|---|
-| Tela parada | 1,50 ms | 1,21 ms | 0,12 ms | 0,09 ms |
-| Lista rolando (8 arrastos) | 1,33 ms | 1,40 ms | 0,14 ms | 0,14 ms |
+| Idle screen | 1.50 ms | 1.21 ms | 0.12 ms | 0.09 ms |
+| Scrolling list (8 drags) | 1.33 ms | 1.40 ms | 0.14 ms | 0.14 ms |
 
-- Parada, as telas não fazem mais nada: layout, alvos de toque, lista, campo, abas, `ui_to` e transparência só
-  rodam quando algo muda. O `Screen` só muda quando a janela muda de tamanho. Mesma cena com e sem as telas
-  (depois): Update 0,08 contra 0,10 ms.
-- O que sobra é do próprio Bevy, que refaz a pilha e a geometria dos nós de tela todo quadro: post 0,36 ms
-  sem telas e 0,75 ms com elas (cerca de 100 nós). Para baixar isso, só com menos nós ou com o Bevy pulando o
-  layout parado (não mexi no Bevy).
-- Rolando, as linhas que continuam na vista só mudam de posição. A que sai guarda os nós e volta como a próxima
-  que entra, trocando só os textos `{campo}`.
-- Ruído alto nesta máquina (builds de outros rodando): rodadas isoladas foram de 1,1 a 2,9 ms.
+- When idle, screens no longer do anything: layout, touch targets, list, field, tabs, `ui_to` and transparency only
+  run when something changes. `Screen` only changes when the window changes size. Same scene with and without the screens
+  (after): Update 0.08 vs 0.10 ms.
+- What remains is Bevy's own work, which rebuilds the stack and geometry of the screen nodes every frame: post 0.36 ms
+  without screens and 0.75 ms with them (about 100 nodes). Lowering that needs fewer nodes or Bevy skipping
+  idle layout (I did not touch Bevy).
+- When scrolling, rows that stay in view only change position. A row that leaves keeps its nodes and comes back as the next
+  one that enters, swapping only the `{campo}` texts.
+- High noise on this machine (others' builds running): single rounds ranged from 1.1 to 2.9 ms.
 
-## Cena montada pela câmera: prova do percurso (peça 20, Thaís)
+## Scene built around the camera: the route test (piece 20, Thaís)
 
-A mesma prova de escala ganhou a cena `percurso`: uma faixa de 1200 × 56 m com 3600 peças (metade modelos, metade
-caixas com textura). Texturas, modelos e sons ficam em ordem ao longo dela, e cada trecho usa os seus. A câmera anda
-de ponta a ponta em 30 s de jogo (1800 quadros), sempre desenhando. `scripts/bench-midia.sh` mede, por rodada:
+The same scale test gained the `percurso` scene: a 1200 × 56 m strip with 3600 pieces (half models, half
+textured boxes). Textures, models and sounds are laid out in order along it, and each stretch uses its own. The camera travels
+end to end in 30 s of game (1800 frames), always drawing. `scripts/bench-midia.sh` measures, per round:
 
-- FPS médio e quadro p95;
-- maior quadro e em que segundo ele cai (`timing.per_second`, ligado por `FORJA_SERIE=1`);
-- malhas que a câmera desenha por quadro (`timing.drawn` do André);
-- memória acima da base ao longo do caminho, com amostras do `footprint` a cada 0,5 s. Com regiões, ela tem de subir
-  e descer; sem elas, fica parada no máximo.
+- mean FPS and p95 frame;
+- largest frame and the second it falls on (`timing.per_second`, enabled by `FORJA_SERIE=1`);
+- meshes the camera draws per frame (André's `timing.drawn`);
+- memory above the base along the route, with `footprint` samples every 0.5 s. With regions, it has to rise
+  and fall; without them, it stays flat at the maximum.
 
-Rodada lado a lado (17/12, 12:52, release, Mac em carga 9 a 12, 1 rodada cada; números ainda com ruído):
-"antes" é a main `3125dc4` mais só a contagem do `cull.rs`; "depois" é a main `15fe86a` (com o `db80f7c` do André).
+Side-by-side round (17/12, 12:52, release, Mac at load 9 to 12, 1 round each; numbers still noisy):
+"before" is main `3125dc4` plus only the `cull.rs` count; "after" is main `15fe86a` (with André's `db80f7c`).
 
-| Binário, variação | FPS médio | Quadro p95 | Maior quadro | Malhas da câmera (média, máx) | Regiões (entraram / saíram, pior trabalho) | Memória acima da base, do 0% ao 100% |
+| Binary, variant | Mean FPS | Frame p95 | Largest frame | Camera meshes (mean, max) | Regions (entered / left, worst work) | Memory above the base, from 0% to 100% |
 |---|---|---|---|---|---|---|
-| antes, sem regiões | 130 | 9,1 ms | 11,6 ms | 5385, 11295 | — | 1811 → 1806 MB, não solta |
-| depois, sem regiões (com oclusão) | 125 | 9,4 ms | 14,8 ms | 5385, 11295 | — | 1823 → 1813 MB, não solta |
-| depois, sem regiões, sem oclusão | 176 | 6,7 ms | 10,4 ms | 5385, 11295 | — | 1786 → 1782 MB |
-| depois, regiões 64 m, carga 160 m | 217 | 5,7 ms | 8,3 ms | 1268, 1754 | 34 / 32, 2,15 ms | 1718 → 1715 MB, não solta |
-| depois, regiões + dormir a 60 m | 225 | 5,5 ms | 8,2 ms | 1268, 1754 | 34 / 32, 2,13 ms (3464 dormindo) | 1717 → 1714 MB |
+| before, no regions | 130 | 9.1 ms | 11.6 ms | 5385, 11295 | — | 1811 → 1806 MB, not released |
+| after, no regions (with occlusion) | 125 | 9.4 ms | 14.8 ms | 5385, 11295 | — | 1823 → 1813 MB, not released |
+| after, no regions, no occlusion | 176 | 6.7 ms | 10.4 ms | 5385, 11295 | — | 1786 → 1782 MB |
+| after, 64 m regions, 160 m load | 217 | 5.7 ms | 8.3 ms | 1268, 1754 | 34 / 32, 2.15 ms | 1718 → 1715 MB, not released |
+| after, regions + sleep at 60 m | 225 | 5.5 ms | 8.2 ms | 1268, 1754 | 34 / 32, 2.13 ms (3464 sleeping) | 1717 → 1714 MB |
 
-Depois do conserto da memória e da oclusão desligada por padrão (main `2a4d1ba`, 13:24, carga 13 a 16, 1 rodada):
+After the memory fix and occlusion turned off by default (main `2a4d1ba`, 13:24, load 13 to 16, 1 round):
 
-| Variação | FPS médio | Quadro p95 | Malhas da câmera (média, máx) | Regiões (entraram / saíram, pior trabalho) | Imagens na memória (início / pico / fim) | Memória acima da base (início / pico / fim) |
+| Variant | Mean FPS | Frame p95 | Camera meshes (mean, max) | Regions (entered / left, worst work) | Images in memory (start / peak / end) | Memory above the base (start / peak / end) |
 |---|---|---|---|---|---|---|
-| sem regiões | 124 | 9,6 ms | 5385, 11295 | — | — | 1813 / 1813 / 1808 MB |
-| regiões 64 m, carga 160 m | 160 | 9,0 ms | 1221, 1705 | 34 / 32, 2,27 ms | 131 / 467 / 290 | 321 / 926 / 632 MB |
-| regiões + dormir a 60 m | 184 | 8,0 ms | 1223, 1704 | 34 / 32, 2,18 ms | 131 / 467 / 290 | 325 / 858 / 708 MB |
+| no regions | 124 | 9.6 ms | 5385, 11295 | — | — | 1813 / 1813 / 1808 MB |
+| 64 m regions, 160 m load | 160 | 9.0 ms | 1221, 1705 | 34 / 32, 2.27 ms | 131 / 467 / 290 | 321 / 926 / 632 MB |
+| regions + sleep at 60 m | 184 | 8.0 ms | 1223, 1704 | 34 / 32, 2.18 ms | 131 / 467 / 290 | 325 / 858 / 708 MB |
 
-Memória acima da base ao longo do caminho, com regiões (MB): 321, 514, 629, 773, 858, 856, 889, 926, 749, 774, 632
-(de 0% a 100%, a cada 10%). Agora ela sobe e desce. Ela desce menos do que sobe porque o macOS demora a pegar de volta a
-memória da placa, e porque os modelos animados ficam no cache de animação (`anim::Rigs`) enquanto a cena estiver
-aberta (ressalva do André; metade das peças é modelo, e um dos dois .glb tem animação).
+Memory above the base along the route, with regions (MB): 321, 514, 629, 773, 858, 856, 889, 926, 749, 774, 632
+(from 0% to 100%, every 10%). Now it rises and falls. It falls less than it rises because macOS is slow to take back
+graphics card memory, and because animated models stay in the animation cache (`anim::Rigs`) while the scene is
+open (André's caveat; half the pieces are models, and one of the two .glb files has animation).
 
-Com o `8fd422e` (a região do começo também sai, modelo animado sai do cache quando ninguém usa, quem sai antes de quem
-entra; 14:10, carga 14, 1 rodada):
+With `8fd422e` (the starting region also leaves, an animated model leaves the cache when nobody uses it, leaving happens before
+entering; 14:10, load 14, 1 round):
 
-| Variação | FPS médio | Quadro p95 | Malhas da câmera (média, máx) | Regiões (pior trabalho) | Imagens na memória (início / pico / fim) | Memória acima da base (início / pico / fim) |
+| Variant | Mean FPS | Frame p95 | Camera meshes (mean, max) | Regions (worst work) | Images in memory (start / peak / end) | Memory above the base (start / peak / end) |
 |---|---|---|---|---|---|---|
-| regiões 64 m, carga 160 m | 168 | 8,4 ms | 1223, 1703 | 34 / 32 (2,31 ms) | 131 / 350 / 173 | 324 / 660 / 511 MB |
-| regiões + dormir a 60 m | 190 | 7,8 ms | 1225, 1705 | 34 / 32 (2,24 ms) | 131 / 350 / 173 | 325 / 660 / 575 MB |
+| 64 m regions, 160 m load | 168 | 8.4 ms | 1223, 1703 | 34 / 32 (2.31 ms) | 131 / 350 / 173 | 324 / 660 / 511 MB |
+| regions + sleep at 60 m | 190 | 7.8 ms | 1225, 1705 | 34 / 32 (2.24 ms) | 131 / 350 / 173 | 325 / 660 / 575 MB |
 
-Ao longo do caminho, com regiões (MB, a cada 10%): 324, 515, 552, 576, 660, 636, 651, 574, 570, 647, 511. No meio do
-caminho a memória fica num patamar (regiões entram e saem na mesma medida) em vez de crescer. Sem regiões: 1812 MB parados.
+Along the route, with regions (MB, every 10%): 324, 515, 552, 576, 660, 636, 651, 574, 570, 647, 511. In the middle of the
+route memory sits on a plateau (regions enter and leave at the same rate) instead of growing. Without regions: 1812 MB, flat.
 
-O maior quadro com carga de 16 a 19 variou entre 15 e 70 ms, em segundos diferentes a cada rodada: é ruído do Mac
-carregado, não uma troca de região fixa. O trabalho de região por quadro ficou estável em 2,2 ms (prazo de 2 ms).
+The largest frame at load 16 to 19 varied between 15 and 70 ms, on different seconds each round: it is noise from the busy
+Mac, not a fixed region switch. Region work per frame stayed steady at 2.2 ms (2 ms budget).
 
-O que a prova mostra:
-- As regiões cortam o que a câmera desenha em 4 vezes e a memória acompanha o caminho (de +1,8 GB parados para +0,3 a +0,9 GB).
-- A oclusão custava cerca de 2,4 ms por quadro aqui; agora só liga com `settings.occlusion: true`.
+What the test shows:
+- Regions cut what the camera draws by 4 times, and memory follows the route (from +1.8 GB flat to +0.3 to +0.9 GB).
+- Occlusion cost about 2.4 ms per frame here; now it only turns on with `settings.occlusion: true`.
 
-Rodada oficial, Mac livre (17/12, release, 3 rodadas, mediana; "antes" às 14:18 com carga 7, "depois" às 14:22 com
-carga 4; depois = main com o `8fd422e`):
+Official round, Mac free (17/12, release, 3 rounds, median; "before" at 14:18 with load 7, "after" at 14:22 with
+load 4; after = main with `8fd422e`):
 
-| Binário, variação | FPS médio | Quadro p95 | Maior quadro | Malhas da câmera (média, máx) | Regiões (pior trabalho) | Imagens (início / pico / fim) | Memória acima da base (início / pico / fim) |
+| Binary, variant | Mean FPS | Frame p95 | Largest frame | Camera meshes (mean, max) | Regions (worst work) | Images (start / peak / end) | Memory above the base (start / peak / end) |
 |---|---|---|---|---|---|---|---|
-| antes, sem regiões | 181 | 7,6 ms | 11,7 ms | 5385, 11295 | — | — | 1805 / 1811 / 1805 MB |
-| depois, sem regiões | 197 | 5,8 ms | 9,9 ms | 5385, 11295 | — | — | 1810 / 1814 / 1810 MB |
-| depois, regiões 64 m, carga 160 m | 265 | 5,9 ms | 12,2 ms | 1219, 1703 | 34 / 32 (2,14 ms) | 131 / 350 / 173 | 358 / 660 / 510 MB |
-| depois, regiões + dormir a 60 m | 267 | 6,1 ms | 11,1 ms | 1219, 1697 | 34 / 32 (2,13 ms), 3464 dormindo | 131 / 350 / 173 | 326 / 658 / 610 MB |
+| before, no regions | 181 | 7.6 ms | 11.7 ms | 5385, 11295 | — | — | 1805 / 1811 / 1805 MB |
+| after, no regions | 197 | 5.8 ms | 9.9 ms | 5385, 11295 | — | — | 1810 / 1814 / 1810 MB |
+| after, 64 m regions, 160 m load | 265 | 5.9 ms | 12.2 ms | 1219, 1703 | 34 / 32 (2.14 ms) | 131 / 350 / 173 | 358 / 660 / 510 MB |
+| after, regions + sleep at 60 m | 267 | 6.1 ms | 11.1 ms | 1219, 1697 | 34 / 32 (2.13 ms), 3464 sleeping | 131 / 350 / 173 | 326 / 658 / 610 MB |
 
-Com regiões: +47% de FPS sobre o "antes", 4,4 vezes menos malhas desenhadas, o maior quadro até 12 ms (sem pico
-na troca de região) e um terço da memória, que sobe e desce no caminho. Dormir não muda o FPS aqui: as peças só
-giram (script leve) e não têm física. Tabelas completas: `/tmp/thais-p20-antes/tabela.md` e
+With regions: +47% FPS over "before", 4.4 times fewer meshes drawn, the largest frame at most 12 ms (no spike
+on a region switch) and a third of the memory, which rises and falls along the route. Sleeping does not change FPS here: the pieces only
+spin (a light script) and have no physics. Full tables: `/tmp/thais-p20-antes/tabela.md` and
 `/tmp/thais-p20-depois/tabela.md`.
 
-Correções do André depois desta prova (17/12):
-- Oclusão desligada por padrão, também na alta. Só liga com `settings.occlusion: true` numa cena que prove ganho.
-- A carga pede só os arquivos de quem nasce com a cena (os que ficam sempre e as regiões perto, `region::first`).
-  Cada região pede os dela ao entrar, e eles saem da memória quando ela sai. Na cidade de `testes/regioes` (uma
-  textura por fileira), as imagens na memória ficavam em 39 → 39 → 39 (início, pico, fim). Agora ficam em
-  20 → 39 → 31, e o teste `regioes_nascem_e_saem_pelo_caminho` confere isso.
-- No primeiro quadro, a câmera recém-criada ainda estava em zero. Isso carregava o meio do mapa e soltava o começo
-  à toa. Agora o motor espera a posição dela. Na cidade, as regiões que entraram caíram de 38 para 32, que é o
-  caminho de verdade.
-- Editor numa cena enorme (autoteste `regioes`, 8100 caixas, acima de `editor_limit` 5000): a abertura caiu de
-  70 ms para 39 a 46 ms, e o motor fica com 2048 objetos em vez de 8100. Um objeto escolhido fora da vista carrega
-  em 11 a 14 ms. Salvar com 75% da cena fora do motor grava as 8100 caixas, conferido no disco.
+André's fixes after this test (17/12):
+- Occlusion off by default, on high quality too. It only turns on with `settings.occlusion: true` in a scene that proves a gain.
+- Loading only asks for the files of what is born with the scene (what is always there and the nearby regions, `region::first`).
+  Each region asks for its own on entering, and they leave memory when it leaves. In the city in `testes/regioes` (one
+  texture per row), images in memory were 39 → 39 → 39 (start, peak, end). Now they are
+  20 → 39 → 31, and the test `regioes_nascem_e_saem_pelo_caminho` checks this.
+- On the first frame, the newly created camera was still at zero. That loaded the middle of the map and released the start
+  for nothing. Now the engine waits for its position. In the city, regions entered dropped from 38 to 32, which is the
+  real route.
+- Editor on a huge scene (`regioes` selftest, 8100 boxes, above `editor_limit` 5000): opening dropped from
+  70 ms to 39–46 ms, and the engine holds 2048 objects instead of 8100. An object picked outside the view loads
+  in 11 to 14 ms. Saving with 75% of the scene outside the engine writes all 8100 boxes, checked on disk.
 
-## Câmera na tela (`camera_view`, 17/12/2026, Renan)
-Main em `2ecb74e`, versão release, `scripts/camera-view-bench.sh` (`testes/luz`, com sombras e 8 tochas, desenha
-todo quadro a 1280x720, sem janela, 600 quadros). A camera_view fica num objeto a 40 m de altura, olhando para baixo,
-redonda e ortográfica, com a imagem de 256 px. São 9 rodadas intercaladas. Cada rodada é comparada com a base da
-mesma rodada. Mac ocupado (carga ~16, com 2 compilações na fila o tempo todo), então a faixa é larga.
+## Camera on screen (`camera_view`, 17/12/2026, Renan)
+Main at `2ecb74e`, release build, `scripts/camera-view-bench.sh` (`testes/luz`, with shadows and 8 torches, drawing
+every frame at 1280x720, no window, 600 frames). The camera_view sits on an object 40 m up, looking down,
+round and orthographic, with a 256 px image. 9 interleaved rounds. Each round is compared with the base of the
+same round. Busy Mac (load ~16, with 2 compilations in the queue the whole time), so the range is wide.
 
-| Variante | quadro p50 | média | p95 | a mais por quadro (mediana; faixa sem os 2 extremos) | redesenhos em 600 quadros |
+| Variant | frame p50 | mean | p95 | extra per frame (median; range without the 2 extremes) | redraws in 600 frames |
 |---|---|---|---|---|---|
-| sem camera_view | 12,42 ms | 12,66 | 13,56 | - | 0 |
-| camera_view padrão (10 por segundo) | 12,65 ms | 13,00 | 14,54 | **+0,32 ms** (−0,04 a 0,62) | 86 |
-| camera_view com `fps: 0` (todo quadro) | 13,65 ms | 13,81 | 16,23 | +0,94 ms (0,77 a 2,79) | 602 |
+| no camera_view | 12.42 ms | 12.66 | 13.56 | - | 0 |
+| default camera_view (10 per second) | 12.65 ms | 13.00 | 14.54 | **+0.32 ms** (−0.04 to 0.62) | 86 |
+| camera_view with `fps: 0` (every frame) | 13.65 ms | 13.81 | 16.23 | +0.94 ms (0.77 to 2.79) | 602 |
 
-- Cada redesenho custa ~0,9 ms, e quase tudo é desenho (a cena inteira de novo, com sombras). A parte de CPU da
-  camera_view, fora do desenho, fica em 0,001 ms por quadro.
-- No padrão de 10 por segundo, o custo fica perto da meta de 0,3 ms por quadro. Para gastar menos, use `fps` menor
-  ou `resolution` menor. Quando a imagem está escondida ou a câmera do jogo está desligada, ela não desenha.
-- Não medido: celular, a janela do editor e o Mac livre.
+- Each redraw costs ~0.9 ms, and nearly all of it is drawing (the whole scene again, with shadows). The CPU part of
+  camera_view, outside drawing, stays at 0.001 ms per frame.
+- At the default 10 per second, the cost is close to the 0.3 ms per frame target. To spend less, use a lower `fps`
+  or a lower `resolution`. When the image is hidden or the game camera is off, it does not draw.
+- Not measured: phone, the editor window and a free Mac.
 
-## 30 personagens animados no `forja run` (peça 31, 17/12/2026, Heitor)
-Main em `fd1b282`, versão release, `scripts/bench-animacao.sh` (`testes/animacao`, desenha todo quadro a 1920x1080,
-sem janela nem vsync, 600 quadros, com sombra). São 30 figuras com esqueleto de 16 ossos e pele (2 corpos
-diferentes, animações de outro arquivo adaptadas ao corpo). 18 andam em roda movidas pelo script, 12 ficam paradas,
-e todas trocam de conjunto de animações a cada 2,5 s (mistura de 0,2 s). 5 rodadas intercaladas, mediana. Mac
-ocupado (carga ~11, com 2 compilações na fila).
+## 30 animated characters in `forja run` (piece 31, 17/12/2026, Heitor)
+Main at `fd1b282`, release build, `scripts/bench-animacao.sh` (`testes/animacao`, drawing every frame at 1920x1080,
+no window and no vsync, 600 frames, with shadow). 30 figures with a 16-bone skeleton and skin (2 different
+bodies, animations from another file retargeted to the body). 18 walk in circles moved by the script, 12 stand still,
+and all switch animation sets every 2.5 s (0.2 s blend). 5 interleaved rounds, median. Busy Mac
+(load ~11, with 2 compilations in the queue).
 
-| Cena | modelos animados | quadro médio (faixa) | p50 | p95 | esqueleto | IK | scripts | memória |
+| Scene | animated models | mean frame (range) | p50 | p95 | skeleton | IK | scripts | memory |
 |---|---|---|---|---|---|---|---|---|
-| `trinta_vazio` (só chão, luz e câmera) | 0 | 1,45 ms (1,42–1,56) | 1,37 | 1,81 | - | - | 0,04 | 191 MB |
-| `trinta` | 30 | **1,85 ms** (1,73–2,40) | 1,79 | 2,24 | 0,15 | - | 0,12 | 205 MB |
-| `trinta_ik` (IK nos dois pés de todas) | 30 | 1,91 ms (1,87–2,87) | 1,85 | 2,23 | 0,15 | 0,04 | 0,13 | 205 MB |
+| `trinta_vazio` (only ground, light and camera) | 0 | 1.45 ms (1.42–1.56) | 1.37 | 1.81 | - | - | 0.04 | 191 MB |
+| `trinta` | 30 | **1.85 ms** (1.73–2.40) | 1.79 | 2.24 | 0.15 | - | 0.12 | 205 MB |
+| `trinta_ik` (IK on both feet of every figure) | 30 | 1.91 ms (1.87–2.87) | 1.85 | 2.23 | 0.15 | 0.04 | 0.13 | 205 MB |
 
-- **Meta de 60 fps (16,7 ms) cumprida com folga:** 30 personagens custam +0,40 ms por quadro e +14 MB. O pior p95
-  (2,24 ms) fica em ~13% do orçamento.
-- **Onde vão os 0,4 ms:** a animação de esqueleto do Bevy custa 0,15 ms (`skeleton_ms_avg`, novo no relatório do
-  `run`). O resto se divide entre levar os ossos para o mundo, o script que move as 18 figuras e preparar as peles
-  para a placa. Uma rodada com `FORJA_PERF=1` mostra o post +0,24 ms, o passo fixo +0,37 ms e o preparo do render
-  +0,1 ms. Esse modo pesa mais que o normal, então os números servem só como proporção.
-- **IK nos 60 pés:** +0,04 ms (raio até o chão em cada pé).
-- **Como repetir:** `scripts/bench-animacao.sh` compila pela fila. `--sem-build` só mede. `BIN=` mede uma cópia do
-  binário, para outra compilação não trocar o arquivo no meio da medida.
-- **Não medido:** celular, a janela do editor e o Mac livre. A meta "no editor" (RECURSOS_JOGO.md) fica para a
-  prova da Thaís (34).
+- **60 fps target (16.7 ms) met with plenty of room:** 30 characters cost +0.40 ms per frame and +14 MB. The worst p95
+  (2.24 ms) is ~13% of the budget.
+- **Where the 0.4 ms goes:** Bevy's skeletal animation costs 0.15 ms (`skeleton_ms_avg`, new in the
+  `run` report). The rest splits between moving the bones to the world, the script that moves the 18 figures, and preparing the skins
+  for the GPU. A round with `FORJA_PERF=1` shows post +0.24 ms, the fixed step +0.37 ms and render prep
+  +0.1 ms. That mode is heavier than normal, so the numbers only work as proportions.
+- **IK on the 60 feet:** +0.04 ms (a ray down to the ground at each foot).
+- **How to repeat:** `scripts/bench-animacao.sh` compiles through the queue. `--sem-build` only measures. `BIN=` measures a copy of the
+  binary, so another compilation does not swap the file mid-measurement.
+- **Not measured:** phone, the editor window and a free Mac. The "in the editor" target (RECURSOS_JOGO.md) is left for
+  Thaís's test (34).
 
-## Shader do projeto com sombra e imagem, céu físico (itens 28 e 29 da fase 2, 17/12/2026, Júlio)
-`forja run` desenhando todo quadro (foto no último), **release** (`FORJA_PLAYER=target/release/forja_player`), alta,
-1280x720, 300 quadros, 5 rodadas intercaladas (cada rodada passa pelas 5 cenas), Mac com carga ~11 (outros builds).
-Como repetir: `python3 testes/shader/medir_release.py 5` (compile antes o `forja_player` em release pela fila).
+## Project shader with shadow and image, physical sky (phase 2 items 28 and 29, 17/12/2026, Júlio)
+`forja run` drawing every frame (photo on the last one), **release** (`FORJA_PLAYER=target/release/forja_player`), high,
+1280x720, 300 frames, 5 interleaved rounds (each round goes through the 5 scenes), Mac at load ~11 (other builds).
+How to repeat: `python3 testes/shader/medir_release.py 5` (build `forja_player` in release through the queue first).
 
-| Cena | p50 (faixa) | p50 mediana | p95 mediana |
+| Scene | p50 (range) | p50 median | p95 median |
 |---|---|---|---|
-| `testes/shader` `muitos_sem`: 200 objetos, material comum | 1,84 a 2,99 ms | 2,16 ms | 3,03 ms |
-| `muitos`: os mesmos com 4 shaders do projeto, com sombra do sol | 1,30 a 3,14 ms | 2,24 ms | 3,13 ms |
-| `muitos_tex`: os mesmos com `textured` (imagem 512x512 e sombra) | 1,19 a 3,17 ms | 2,22 ms | 2,84 ms |
-| `testes/luz` `main`: céu degradê | 7,32 a 9,48 ms | 7,95 ms | 9,90 ms |
-| `testes/luz` `atmosfera`: céu físico | 7,82 a 8,85 ms | 8,23 ms | 9,58 ms |
+| `testes/shader` `muitos_sem`: 200 objects, regular material | 1.84 to 2.99 ms | 2.16 ms | 3.03 ms |
+| `muitos`: the same with 4 project shaders, with sun shadow | 1.30 to 3.14 ms | 2.24 ms | 3.13 ms |
+| `muitos_tex`: the same with `textured` (512x512 image and shadow) | 1.19 to 3.17 ms | 2.22 ms | 2.84 ms |
+| `testes/luz` `main`: gradient sky | 7.32 to 9.48 ms | 7.95 ms | 9.90 ms |
+| `testes/luz` `atmosfera`: physical sky | 7.82 to 8.85 ms | 8.23 ms | 9.58 ms |
 
-Dentro do ruído nos dois casos. Detalhe em docs/EFEITOS.md (itens 28 e 29).
+Within the noise in both cases. Details in docs/EFEITOS.md (items 28 and 29).
 
 
-## Luz assada (peça 30, 17/12/2026, André)
-Recurso opcional: só paga quem marca objetos `static` e uma luz `baked`; cena sem `luz/` fica igual (os sistemas não rodam).
-Assar: `forja_assar <projeto> <cena>` (ou o botão do editor), 4 núcleos, determinístico; o bairro levou 1,4 s.
-`forja run` em release, 600 quadros, 3 rodadas alternadas:
+## Baked lighting (piece 30, 17/12/2026, André)
+Optional feature: only those who mark objects `static` and a `baked` light pay for it; a scene without `luz/` stays the same (the systems do not run).
+Bake: `forja_assar <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s.
+`forja run` in release, 600 frames, 3 alternating rounds:
 
-| Cena `testes/luz_fixa` (257 blocos fixos, sol assado) | p50 | p95 | Malhas | Sombras desenhadas | Memória |
+| Scene `testes/luz_fixa` (257 static blocks, baked sun) | p50 | p95 | Meshes | Shadows drawn | Memory |
 |---|---|---|---|---|---|
-| Luz em tempo real (sem `luz/`) | 1,5 a 2,9 ms | 2,4 a 3,4 ms | 102 | 24 | 173 MB |
-| Luz assada (3 MB em `luz/bairro/`) | 2,6 a 3,2 ms | 3,3 a 3,9 ms | 102 | 0 | 185 MB |
+| Real-time light (no `luz/`) | 1.5 to 2.9 ms | 2.4 to 3.4 ms | 102 | 24 | 173 MB |
+| Baked light (3 MB in `luz/bairro/`) | 2.6 to 3.2 ms | 3.3 to 3.9 ms | 102 | 0 | 185 MB |
 
-No Mac custa ~0,5 ms de CPU no preparo; o ganho esperado é na GPU do celular, ainda sem prova no aparelho. Pelo `FORJA_PERF`, a diferença é o preparo do render (`r_preparar` 0,92 -> 1,41 ms). Estado: pronto, opcional;
-falta prova no aparelho.
+On the Mac it costs ~0.5 ms of CPU in preparation; the expected gain is on the phone GPU, still unproven on a device. Per `FORJA_PERF`, the difference is render prep (`r_preparar` 0.92 -> 1.41 ms). Status: done, optional;
+device test missing.
 
-## Pintar blocos 2D pela IA no MCP (F25, fase 2 item 25, 17/12/2026, Caio)
-Teste `api::tests::mcp_paints_tiles_and_editor_follows` (`cargo test -p forja_cli --bin forja mcp_paints -- --nocapture`),
-na cena neutra `testes/blocos`, perfil de teste (otimizado com depuração). Cada pedido é um `scene_edit` com `paint`:
-grava a cena e o histórico, manda a mudança pela rede local ao hub do editor aberto, e o editor aplica na cópia dele.
-O relógio pega tudo isso. 5 rodadas, mediana (faixa). Mac ocupado, com outras compilações na fila.
+## AI painting 2D tiles through MCP (F25, phase 2 item 25, 17/12/2026, Caio)
+Test `api::tests::mcp_paints_tiles_and_editor_follows` (`cargo test -p forja_cli --bin forja mcp_paints -- --nocapture`),
+on the neutral scene `testes/blocos`, test profile (optimized with debug info). Each request is a `scene_edit` with `paint`:
+it writes the scene and the history, sends the change over the local network to the open editor's hub, and the editor applies it to its copy.
+The clock covers all of that. 5 rounds, median (range). Busy Mac, with other compilations in the queue.
 
-| Pedido (mapa de 200 × 50) | tempo do pedido |
+| Request (200 × 50 map) | request time |
 |---|---|
-| Lote de 220 casas (`cells`; o mapa de 16 × 6 cresce para 200 × 50) | 1,48 ms (1,36–1,67) |
-| Área de 100 × 15 (`rect`) | 1,15 ms (0,95–1,21) |
-| Balde no vazio, ~8 mil casas (`fill`) | 1,25 ms (1,16–1,39) |
-| Apagar: balde de volta e 20 casas (`tile: -1`) | 1,05 ms (1,02–1,37) |
-| Desfazer cada um dos 4 (`undo`, um passo por pedido) | 0,85 a 1,16 ms |
+| Batch of 220 cells (`cells`; the 16 × 6 map grows to 200 × 50) | 1.48 ms (1.36–1.67) |
+| 100 × 15 area (`rect`) | 1.15 ms (0.95–1.21) |
+| Bucket fill on empty space, ~8 thousand cells (`fill`) | 1.25 ms (1.16–1.39) |
+| Erase: bucket back and 20 cells (`tile: -1`) | 1.05 ms (1.02–1.37) |
+| Undo each of the 4 (`undo`, one step per request) | 0.85 to 1.16 ms |
 
-- **Meta < 100 ms cumprida com folga:** o pior pedido fica em ~1,7% da meta. O teste não tem limite de relógio. Ele
-  confere que o editor vê o mesmo mapa que o disco depois de cada pedido e de cada desfazer.
-- **LEVE, tamanho do pedido:** antes, a IA reescrevia o `map` inteiro no `upsert` (10.200 bytes para a área). Com
-  `paint` são 46 bytes.
-- **Memória do desfazer:** o histórico guarda o mapa antes e depois em cada pedido, 70 KB em 4 pedidos (~17 KB cada
-  num mapa de 200 × 50). O histórico já tem teto de 100 passos e 4 MB.
-- **Não medido:** o desenho na janela do editor (o quadro seguinte à chegada da mudança) e o celular.
+- **< 100 ms target met with plenty of room:** the worst request is ~1.7% of the target. The test has no clock limit. It
+  checks that the editor sees the same map as the disk after each request and each undo.
+- **LEVE, request size:** before, the AI rewrote the whole `map` in `upsert` (10,200 bytes for the area). With
+  `paint` it is 46 bytes.
+- **Undo memory:** the history keeps the map before and after each request, 70 KB for 4 requests (~17 KB each
+  on a 200 × 50 map). The history already has a cap of 100 steps and 4 MB.
+- **Not measured:** drawing in the editor window (the frame after the change arrives) and the phone.
 
-## Inimigos sobre terreno (peça 32, 17/12/2026, Dev Senior)
-`testes/terreno`, cenas `andar` (relevo de 400 x 400 m com paredões; 20 agentes `nav_agent` kinematic seguindo um alvo
-que anda, cada um a 108–235 m dele, com voltas de 200 a 460 m) e `andar_grande` (1 x 1 km, 40 agentes a 120–300 m).
-Release, sem janela, 5 rodadas intercaladas, mediana, carga do Mac de 10 a 13. `nav_ms` é novo no relatório do `run`:
-tempo de achar caminho e andar por passo (média e o pior).
+## Enemies on terrain (piece 32, 17/12/2026, Dev Senior)
+`testes/terreno`, scenes `andar` (400 x 400 m relief with cliffs; 20 kinematic `nav_agent` agents following a target
+that moves, each 108–235 m from it, with detours of 200 to 460 m) and `andar_grande` (1 x 1 km, 40 agents at 120–300 m).
+Release, no window, 5 interleaved rounds, median, Mac load 10 to 13. `nav_ms` is new in the `run` report:
+time spent finding paths and walking per step (mean and worst).
 
-| Cena | | chegaram | sem caminho | quadro p50 | p95 | `nav_ms` médio | pior passo | instruções | memória |
+| Scene | | arrived | no path | frame p50 | p95 | mean `nav_ms` | worst step | instructions | memory |
 |---|---|---|---|---|---|---|---|---|---|
-| `andar` (90 s) | antes | 4 de 20 | 16 | 4,13 ms | 5,30 ms | 3,16 ms | 7,1 ms | 164 bi | 108 MB |
-| | depois | **20 de 20** | 0 | **0,77 ms** | 3,21 ms | **0,37 ms** | 4,9 ms | 62 bi | 39 MB |
-| `andar_grande` (90 s) | antes | 40 de 40 | 1 | 0,74 ms | 1,62 ms | 0,04 ms | 12,4 ms | 44,4 bi | 40 MB |
-| | depois | 40 de 40 | 0 | 0,71 ms | 1,57 ms | 0,02 ms | 1,0 ms | 42,5 bi | 40 MB |
-| 20 agentes a 60–110 m (40 s) | antes | 19 de 20 | 1 | 0,93 ms | 2,04 ms | 0,30 ms | 4,4 ms | 22,8 bi | 54 MB |
-| | depois | 20 de 20 | 0 | 0,66 ms | 1,53 ms | 0,04 ms | 4,2 ms | 18,3 bi | 39 MB |
+| `andar` (90 s) | before | 4 of 20 | 16 | 4.13 ms | 5.30 ms | 3.16 ms | 7.1 ms | 164 bn | 108 MB |
+| | after | **20 of 20** | 0 | **0.77 ms** | 3.21 ms | **0.37 ms** | 4.9 ms | 62 bn | 39 MB |
+| `andar_grande` (90 s) | before | 40 of 40 | 1 | 0.74 ms | 1.62 ms | 0.04 ms | 12.4 ms | 44.4 bn | 40 MB |
+| | after | 40 of 40 | 0 | 0.71 ms | 1.57 ms | 0.02 ms | 1.0 ms | 42.5 bn | 40 MB |
+| 20 agents at 60–110 m (40 s) | before | 19 of 20 | 1 | 0.93 ms | 2.04 ms | 0.30 ms | 4.4 ms | 22.8 bn | 54 MB |
+| | after | 20 of 20 | 0 | 0.66 ms | 1.53 ms | 0.04 ms | 4.2 ms | 18.3 bn | 39 MB |
 
-Nos 5 primeiros segundos de `andar`, quando os 20 procuram ao mesmo tempo: `nav_ms` 2,46 → 1,23 ms, pior passo
-4,96 → 2,04 ms (4 rodadas).
+In the first 5 seconds of `andar`, when all 20 search at once: `nav_ms` 2.46 → 1.23 ms, worst step
+4.96 → 2.04 ms (4 rounds).
 
-**Na janela do editor** (suíte `andar`, `FORJA_EDITOR_SUITE=andar forja_editor testes/terreno`, release, carga ~7,
-2 rodadas antes e 3 depois, sem contar a 1ª de aquecimento):
+**In the editor window** (`andar` suite, `FORJA_EDITOR_SUITE=andar forja_editor testes/terreno`, release, load ~7,
+2 rounds before and 3 after, not counting the 1st warm-up one):
 
-| | editor parado na cena | área de andar pronta (botão) | jogo, 5 s procurando | jogo, 20 s andando |
+| | editor idle on the scene | walkable area ready (button) | game, 5 s searching | game, 20 s walking |
 |---|---|---|---|---|
-| antes | 1,8–1,9 ms | 65–67 ms | 2,0 ms (p95 3,8) | 2,0–2,1 ms (p95 4,4–4,5) |
-| depois | 1,8 ms | 62–64 ms | **1,8 ms** (p95 3,0) | **1,8 ms** (p95 3,0) |
+| before | 1.8–1.9 ms | 65–67 ms | 2.0 ms (p95 3.8) | 2.0–2.1 ms (p95 4.4–4.5) |
+| after | 1.8 ms | 62–64 ms | **1.8 ms** (p95 3.0) | **1.8 ms** (p95 3.0) |
 
-O que mudou:
-- **Relevo lido direto da grade.** Altura e inclinação saem da imagem do terreno, sem raio. Onde a encosta é suave
-  em volta do corpo, ele cabe sem teste de corpo. O teste de corpo contra o relevo também não funcionava antes:
-  a física devolvia "não sei" e o corpo passava por dentro dos paredões.
-- **Casas grandes para caminhos longos.** Uma busca com casas de 0,2 m parava em 60 mil casas (uns 50 x 50 m) e
-  dizia "sem caminho". Agora tenta primeiro com casas de até 8 m, conferindo cada trecho reto, e as casas pequenas
-  ficam para as passagens estreitas.
-- **Alvo fora de alcance.** Antes, cada agente procurava de novo a cada 1 s para sempre, gastando o passo inteiro. Agora o
-  agente olha em volta do alvo e tenta cada vez mais devagar, até 8 s. Se o alvo ou o cenário muda, tenta logo.
-- **No máximo 4 começam a procurar por passo**, e o custo conta os testes de verdade. Por isso caiu o pior passo.
-- Na área do botão, as placas acompanham a encosta.
-- **Corpo dynamic:** os 20 também chegam, mas pode sair do chão ao passar correndo por cima de um morro (até 3,6 m
-  de queda na prova), porque é física de verdade. O kinematic fica colado no chão: no máximo 0,21 m acima e 0,03 m
-  abaixo do desenho.
+What changed:
+- **Relief read straight from the grid.** Height and slope come from the terrain image, with no ray. Where the slope is gentle
+  around the body, it fits with no body test. The body test against the relief did not work before either:
+  physics answered "don't know" and the body went through the cliffs.
+- **Big cells for long paths.** A search with 0.2 m cells stopped at 60 thousand cells (about 50 x 50 m) and
+  said "no path". Now it first tries cells of up to 8 m, checking each straight stretch, and the small cells
+  are kept for narrow passages.
+- **Target out of reach.** Before, each agent searched again every 1 s forever, spending the whole step. Now the
+  agent looks around the target and retries more and more slowly, up to 8 s. If the target or the scenery changes, it retries right away.
+- **At most 4 start searching per step**, and the cost counts the real tests. That is why the worst step dropped.
+- In the button's area, the tiles follow the slope.
+- **Dynamic body:** all 20 also arrive, but a body can leave the ground when running over a hill (up to a 3.6 m
+  drop in the test), because it is real physics. The kinematic one stays glued to the ground: at most 0.21 m above and 0.03 m
+  below the drawn surface.
 
-Não medido: celular. As fotos da suíte e do `run` saíram pretas ou não foram gravadas: a tela do Mac estava dormindo.
-Agentes ainda não desviam uns dos outros.
+Not measured: phone. The photos from the suite and from `run` came out black or were not saved: the Mac screen was asleep.
+Agents do not yet avoid each other.
 
-## Memória do `forja run`: 16/12 contra 17/12 (Thaís)
-Pedido do Rodrigo: o `make leve` da Yasmin deu 112 MB no `forja run` (16/12: 101 MB). Comparação de 581d500 (medida de 16/12) com 2ea4c14
-(main de 17/12), em cópias limpas (`git archive`), com o mesmo projeto (o `projects/ilha` de 16/12), rodadas intercaladas e o Mac com carga
-10 a 14. RSS = pico de RSS do `/usr/bin/time -l`, o número do `make leve`. Footprint = peak memory footprint do próprio `forja_player`, que
-roda embrulhado no `/usr/bin/time -l`.
+## `forja run` memory: 16/12 vs 17/12 (Thaís)
+Rodrigo's request: Yasmin's `make leve` gave 112 MB for `forja run` (16/12: 101 MB). Comparison of 581d500 (the 16/12 measurement) with 2ea4c14
+(main on 17/12), on clean copies (`git archive`), with the same project (the 16/12 `projects/ilha`), interleaved rounds and the Mac at load
+10 to 14. RSS = peak RSS from `/usr/bin/time -l`, the `make leve` number. Footprint = peak memory footprint of `forja_player` itself, which
+runs wrapped in `/usr/bin/time -l`.
 
-| Perfil | RSS 581d500 | RSS 2ea4c14 | Footprint do player 581d500 | Footprint do player 2ea4c14 | Código (`__TEXT` do player) |
+| Profile | RSS 581d500 | RSS 2ea4c14 | Player footprint 581d500 | Player footprint 2ea4c14 | Code (player `__TEXT`) |
 |---|---|---|---|---|---|
-| release (5 rodadas) | 79,2 MB (78,2 a 80,8) | 81,8 MB (81,3 a 82,4) | 41,5 MB | **22,8 MB** | 65,7 → 74,0 MB |
-| debug (4 rodadas) | 103,8 MB (102,5 a 105,2) | 106,6 MB (106,4 a 106,9) | 47,8 MB | **27,3 MB** | 93 → 104 MB |
+| release (5 rounds) | 79.2 MB (78.2 to 80.8) | 81.8 MB (81.3 to 82.4) | 41.5 MB | **22.8 MB** | 65.7 → 74.0 MB |
+| debug (4 rounds) | 103.8 MB (102.5 to 105.2) | 106.6 MB (106.4 to 106.9) | 47.8 MB | **27.3 MB** | 93 → 104 MB |
 
-- Os +11 MB não se repetem: o RSS sobe 2,6 a 2,8 MB, e só por causa do código. O código que fica de fato na memória foi de 33 para 37 MB.
-  Isso é memória limpa, que o sistema descarta e relê do disco. O código cresceu com as funções novas somadas (rede com rustls, ring e
-  webpki-roots, misturador de som, pacotes, idiomas, regiões); nenhum commit sozinho explica.
-- A memória suja do player caiu à metade (Malloc Small 31 → 16 MB, Malloc Large 6 → 0). Gráficos não entram: o run sem fotos não usa
-  memória de placa.
-- O projeto `testes/basico` de hoje dá o mesmo que a ilha de 16/12 (106,9 MB em debug).
-- Desde então o `scripts/leve.sh` mostra as duas linhas: o RSS (meta < 150 MB) e o footprint de pico do jogo (não subir da base acima).
-  Primeira rodada em release com a linha nova: RSS 87 MB, footprint 23,3 MB.
-
+- The +11 MB does not repeat: RSS rises 2.6 to 2.8 MB, and only because of code. The code actually resident in memory went from 33 to 37 MB.
+  That is clean memory, which the system drops and rereads from disk. The code grew with the new features added up (networking with rustls, ring and
+  webpki-roots, sound mixer, packs, languages, regions); no single commit explains it.
+- The player's dirty memory halved (Malloc Small 31 → 16 MB, Malloc Large 6 → 0). Graphics are not included: run without photos uses no
+  graphics card memory.
+- Today's `testes/basico` project gives the same as the 16/12 ilha (106.9 MB in debug).
+- Since then `scripts/leve.sh` shows both lines: RSS (target < 150 MB) and the game's peak footprint (must not rise above the base above).
+  First release round with the new line: RSS 87 MB, footprint 23.3 MB.

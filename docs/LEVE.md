@@ -1,73 +1,73 @@
-# Forja leve: pouca CPU e pouca memória
+# Forja LEVE (lightweight): little CPU and little memory
 
-16/12/2026. Dono: Rodrigo. Pedido do usuário: **"vamos focar em gastar pouca CPU e memória"**.
-Isto vira a **frente 0** do ROADMAP: vem antes de tempo real, visual e recursos novos. Recurso novo
-que piora estes números não entra.
+16/12/2026. Owner: Rodrigo. User's request: **"let's focus on using little CPU and memory"**.
+This becomes **front 0** of the ROADMAP: it comes before real time, visuals and new features. A new feature
+that makes these numbers worse does not go in.
 
-## Como medir
-`scripts/leve.sh` (ou `BIN=release scripts/leve.sh`): abre o editor numa cópia da cena básica (`testes/basico`) em /tmp, espera
-15 s, mede 20 s parado e roda `forja run` de 600 quadros. Abre uma janela por ~35 s.
+## How to measure
+`scripts/leve.sh` (or `BIN=release scripts/leve.sh`): opens the editor on a copy of the basic scene (`testes/basico`) in /tmp, waits
+15 s, measures 20 s idle and runs `forja run` for 600 frames. Opens a window for ~35 s.
 
-## Metas
-| O quê | Hoje (16/12, perfil dev) | Meta |
+## Targets
+| What | Today (16/12, dev profile) | Target |
 |---|---|---|
-| Editor parado, CPU | 171% → **0,1–0,7%** (6bc4b0c) ✓ | **< 2%** (0 quadros/s sem nada mudar) |
-| Editor parado, memória | 308 MB; ~300 ou ~440 MB conforme a janela (Thaís, BENCH.md); FXAA (af79e08) e sombra 1024 parado (cef5eac): **footprint 294 MB** em debug, gráficos 122, malloc ~132; release ~288 MB (antes da sombra) | **< 250 MB** |
-| Editor em segundo plano ou minimizado | redesenha | 0 quadros/s; jogo rodando cai para 10 quadros/s |
-| Editor com o jogo rodando (cena básica) | preso a 144 Hz | 60 quadros/s por padrão (opção 30/60/120) |
-| `forja run` 600 quadros, memória (RSS) | 107 → **101 MB** (Bevy só com o que o jogo usa, 6a522dd) ✓; 17/12: 106,6 MB debug, 81,8 MB release (+2,6 MB vindos só do código, que é memória limpa; BENCH.md "Memória do `forja run`") | **< 150 MB** |
-| `forja run` 600 quadros, footprint de pico do `forja_player` (memória suja, a que o celular cobra) | 17/12 (2ea4c14): **27,3 MB** debug, **22,8 MB** release; em 16/12 eram 47,8 e 41,5 | **não pode subir da base de 17/12** |
-| `forja mcp` / `forja live` parados | não medido | ~0% de CPU, < 40 MB |
-| Jogo no celular | depois: o usuário pediu para não testar em emulador nem simulador agora | código pronto para teto de 60 quadros/s e parar em segundo plano; medir quando ele pedir |
-| Histórico (`history.jsonl`) | cresce sem limite | limite por tamanho, painel da IA sem reler cenas inteiras |
+| Idle editor, CPU | 171% → **0.1–0.7%** (6bc4b0c) ✓ | **< 2%** (0 frames/s when nothing changes) |
+| Idle editor, memory | 308 MB; ~300 or ~440 MB depending on the window (Thaís, BENCH.md); FXAA (af79e08) and 1024 shadow when idle (cef5eac): **footprint 294 MB** in debug, graphics 122, malloc ~132; release ~288 MB (before the shadow) | **< 250 MB** |
+| Editor in the background or minimized | redraws | 0 frames/s; with the game running it drops to 10 frames/s |
+| Editor with the game running (basic scene) | locked at 144 Hz | 60 frames/s by default (option 30/60/120) |
+| `forja run` 600 frames, memory (RSS) | 107 → **101 MB** (Bevy with only what the game uses, 6a522dd) ✓; 17/12: 106.6 MB debug, 81.8 MB release (+2.6 MB coming only from the code, which is clean memory; BENCH.md "`forja run` memory") | **< 150 MB** |
+| `forja run` 600 frames, peak footprint of `forja_player` (dirty memory, the kind the phone counts) | 17/12 (2ea4c14): **27.3 MB** debug, **22.8 MB** release; on 16/12 it was 47.8 and 41.5 | **must not go above the 17/12 baseline** |
+| `forja mcp` / `forja live` idle | not measured | ~0% CPU, < 40 MB |
+| Game on the phone | later: the user asked not to test on an emulator or simulator now | code ready for a 60 frames/s cap and to stop in the background; measure when he asks |
+| History (`history.jsonl`) | grows without limit | size limit, AI panel without rereading whole scenes |
 
-Ordem do usuário (16/12, noite): **ninguém roda nada no celular** (simulador, emulador, aparelho,
-`forja build ios|android`, `forja device`, adb, simctl) até ele pedir. Só `forja run` e o editor no Mac.
+User's order (16/12, night): **nobody runs anything on the phone** (simulator, emulator, device,
+`forja build ios|android`, `forja device`, adb, simctl) until he asks. Only `forja run` and the editor on the Mac.
 
-## Divisão
-1. **André (runtime e editor parado):** fechar o editor parado (TextInputPlugin desligado e despertador
-   do `repaint.rs`), tirar o `DIAG-TEMP` antes de commitar, viewport só renderiza quando algo muda,
-   jogo no editor com teto de 60 quadros/s, segundo plano a 0/10 quadros/s, medir em release.
-2. **Fernanda (painéis):** nenhum `request_repaint_after` sem condição. O painel da IA (500 ms sempre) só
-   acorda com aviso do hub; o item de status do Gerar app (250 ms) só com build rodando; o aviso de
-   arquivo excluído (1 s) só enquanto aparece. Animações de UI param quando terminam.
-3. **Caio (núcleo, hub, MCP):** `history.jsonl` com limite e compactação; o painel da IA lê só o resumo
-   (sem `timeline` com centenas de cenas inteiras na memória); hub, watcher e MCP sem thread em espera
-   ocupada; medir `forja mcp` e `forja live` parados.
-4. **Mateus (player e builds):** recursos do Bevy só os que cada binário usa (`default-features = false`
-   no player, medir memória no `forja run` antes e depois; tamanho do APK só quando o usuário pedir o celular); no Android e no iPhone, parar de desenhar
-   em segundo plano e teto de 60 quadros/s (só código e `forja run`; nada de emulador ou simulador até o usuário pedir).
-5. **Dev Senior (assets e animação):** imagem e modelo carregados uma vez e compartilhados, descarregar
-   o que saiu da cena, folhas de sprite e animações sem cópia por objeto.
-6. **Rodrigo:** `scripts/leve.sh`, revisão de cada commit desta frente e a tabela "hoje" atualizada.
+## Who does what
+1. **André (runtime and idle editor):** finish the idle editor (TextInputPlugin off and the wake-up timer
+   in `repaint.rs`), remove `DIAG-TEMP` before committing, the viewport only renders when something changes,
+   game in the editor capped at 60 frames/s, background at 0/10 frames/s, measure in release.
+2. **Fernanda (panels):** no `request_repaint_after` without a condition. The AI panel (500 ms, always) only
+   wakes up on a notice from the hub; the Build app status item (250 ms) only while a build is running; the
+   deleted file notice (1 s) only while it shows. UI animations stop when they end.
+3. **Caio (core, hub, MCP):** `history.jsonl` with a limit and compaction; the AI panel reads only the summary
+   (no `timeline` with hundreds of whole scenes in memory); hub, watcher and MCP with no busy-waiting
+   threads; measure idle `forja mcp` and `forja live`.
+4. **Mateus (player and builds):** only the Bevy features each binary uses (`default-features = false`
+   in the player, measure memory in `forja run` before and after; APK size only when the user asks for the phone); on Android and iPhone, stop drawing
+   in the background and a 60 frames/s cap (code and `forja run` only; no emulator or simulator until the user asks).
+5. **Dev Senior (assets and animation):** images and models loaded once and shared, unload
+   what left the scene, sprite sheets and animations with no copy per object.
+6. **Rodrigo:** `scripts/leve.sh`, review of each commit in this front and the "today" table kept up to date.
 
-Cada commit desta frente diz no texto o número antes e depois (saída do `scripts/leve.sh`).
+Each commit in this front states the number before and after in its message (output of `scripts/leve.sh`).
 
-## Projetos grandes (pedido do usuário, 16/12 noite)
-"Vamos focar mais no desempenho, principalmente em projetos grandes." Regra: **o custo de uma ação
-depende do que mudou, não do tamanho do projeto.** Objeto parado não custa nada por quadro; editar um
-objeto não relê, revalida, regrava nem remonta a cena inteira.
+## Large projects (user's request, 16/12 night)
+"Let's focus more on performance, especially in large projects." Rule: **the cost of an action
+depends on what changed, not on the size of the project.** A still object costs nothing per frame; editing one
+object does not reread, revalidate, rewrite or rebuild the whole scene.
 
-Projeto de medida (release, sem janela): cena de 10 mil objetos, 60 cenas de mil, 200 scripts. O gerador
-é o `forja bench grande` (com `--keep pasta`, o projeto fica para outras medidas).
+Measurement project (release, no window): a scene with 10 thousand objects, 60 scenes with a thousand each, 200 scripts. The generator
+is `forja bench grande` (with `--keep pasta`, the project is kept for other measurements).
 
-| O quê | Hoje | Meta |
+| What | Today | Target |
 |---|---|---|
-| Scripts por quadro, 300 scripts, 20 mil objetos | 4,39 → **0,44 ms** (1.500 objetos: 0,34); quadro 6,49 → 2,27 ms ✓ | **< 1 ms**, quase igual com 1.500 ou 20 mil |
-| `forja edit` de 1 objeto na cena de 10 mil | 690 → 140 ms na CLI (processo novo compila os 200 scripts); **~30 ms** no MCP, que fica aberto | **< 30 ms** |
-| `forja check` do projeto todo | 2,5 s → **134 ms** ✓; depois de mudar 1 arquivo, 41 ms no MCP | **< 300 ms**; depois de mudar 1 arquivo, só ele (< 20 ms) |
-| Histórico por edição | 3,6 MB e 21,5 ms → **~0,3 KB e 7,4 ms** (91ad0fe, 602fa57) ✓; desfazer 76 → 28 ms | **só o que mudou** (< 10 KB numa edição pequena) |
-| Editor: mudar 1 objeto (inspetor, IA ou disco) → tela | não remonta mais: parte do motor 38 → **11 ms**; falta medir na janela | **< 16 ms**, sem remontar |
-| Editor: desfazer | cópia da cena inteira | só a diferença |
-| Editor: lista de objetos e painéis com 10 mil linhas | desenha tudo | só as linhas visíveis, < 2 ms |
-| Abrir projeto com a cena de 10 mil | não medido | **< 1 s**, memória < 500 MB |
-| Jogo com 20 mil objetos | não medido | 60 quadros/s (instâncias, corte fora da câmera, LOD) |
+| Scripts per frame, 300 scripts, 20 thousand objects | 4.39 → **0.44 ms** (1,500 objects: 0.34); frame 6.49 → 2.27 ms ✓ | **< 1 ms**, almost the same with 1,500 or 20 thousand |
+| `forja edit` of 1 object in the 10 thousand scene | 690 → 140 ms in the CLI (a new process compiles the 200 scripts); **~30 ms** in MCP, which stays open | **< 30 ms** |
+| `forja check` of the whole project | 2.5 s → **134 ms** ✓; after changing 1 file, 41 ms in MCP | **< 300 ms**; after changing 1 file, only that file (< 20 ms) |
+| History per edit | 3.6 MB and 21.5 ms → **~0.3 KB and 7.4 ms** (91ad0fe, 602fa57) ✓; undo 76 → 28 ms | **only what changed** (< 10 KB for a small edit) |
+| Editor: change 1 object (inspector, AI or disk) → screen | no longer rebuilds: engine part 38 → **11 ms**; still to measure in the window | **< 16 ms**, without rebuilding |
+| Editor: undo | copy of the whole scene | only the difference |
+| Editor: object list and panels with 10 thousand rows | draws everything | only the visible rows, < 2 ms |
+| Open a project with the 10 thousand scene | not measured | **< 1 s**, memory < 500 MB |
+| Game with 20 thousand objects | not measured | 60 frames/s (instances, culling outside the camera, LOD) |
 
-| Dono | Parte |
+| Owner | Part |
 |---|---|
-| Dev Senior | `forja bench grande`; scripts só olham objetos com script ou que mudaram (`script.rs`, `live.rs`, `spawn.rs`); `ops` e `validate` incrementais (edit e check); `Act::Show` do editor usa `live::apply` em vez de remontar |
-| Caio | `history.jsonl` guardando só a diferença (JSON Merge Patch do `live`); painel da IA e desfazer da IA em cima disso |
-| Fernanda | desfazer do editor sem copiar a cena; lista de objetos, arquivos e console desenhando só as linhas visíveis; `Doc::poll` sem revalidar tudo |
-| André | desenho de 20 mil objetos (instâncias, corte, LOD) e física com muitos corpos parados dormindo |
-| Mateus | build e `forja run` do projeto grande sem reler o que não mudou |
-| Rodrigo | tabela "hoje" atualizada, revisão de cada commit |
+| Dev Senior | `forja bench grande`; scripts only look at objects that have a script or that changed (`script.rs`, `live.rs`, `spawn.rs`); incremental `ops` and `validate` (edit and check); the editor's `Act::Show` uses `live::apply` instead of rebuilding |
+| Caio | `history.jsonl` storing only the difference (JSON Merge Patch from `live`); AI panel and AI undo built on top of that |
+| Fernanda | editor undo without copying the scene; object, file and console lists drawing only the visible rows; `Doc::poll` without revalidating everything |
+| André | drawing 20 thousand objects (instances, culling, LOD) and physics with many still bodies sleeping |
+| Mateus | build and `forja run` of the large project without rereading what did not change |
+| Rodrigo | "today" table kept up to date, review of each commit |

@@ -1,105 +1,105 @@
-# Efeitos de cena: luz, câmera e animação
+# Scene effects: light, camera and animation
 
-16/12/2026. Dono: Rodrigo. Pedido do usuário: **"focar agora em efeitos de cena, efeitos de luz, de câmera
-e animações, vamos tentar criar alguma coisa legal."**
+16/12/2026. Owner: Rodrigo. User request: **"focus now on scene effects, light effects, camera effects
+and animations, let's try to make something cool."**
 
-Esta é a frente principal agora. A frente 0 (LEVE.md) continua como **regra**: efeito novo não pode
-deixar o editor parado gastando CPU, e cada efeito tem custo medido e um jeito de desligar no celular
-(qualidade baixa/média/alta). Nada de celular nem simulador até o usuário pedir: provas no `forja run`
-(fotos) e no editor.
+This is the main track now. Track 0 (LEVE.md) still stands as a **rule**: a new effect must not
+make the idle editor use CPU, and each effect has a measured cost and a way to turn it off on phones
+(low/medium/high quality). No phone or simulator until the user asks: proofs come from `forja run`
+(photos) and the editor.
 
-## O que é "legal" (a vitrine)
-Uma cena nova `projects/vitrine` que mostra tudo junto e serve de prova:
-pôr do sol com céu e neblina, brilho (bloom) nas moedas e lanternas, luzes de tocha piscando com sombra,
-água e poeira em partículas, câmera que segue o jogador com suavidade, tremida ao pular, corte de cena com
-fade e uma câmera de abertura que passeia pela cena. Antes e depois em foto, lado a lado no README.
+## What "cool" means (the showcase)
+A new scene, `projects/vitrine`, that shows everything together and serves as proof:
+sunset with sky and fog, bloom on coins and lanterns, flickering torch lights with shadows,
+water and dust particles, a camera that follows the player smoothly, shake on jump, a scene cut with
+a fade, and an opening camera that tours the scene. Before and after photos, side by side in the README.
 
-## Peças
-| Área | O que entra | Dono |
+## Pieces
+| Area | What goes in | Owner |
 |---|---|---|
-| Luz | luz do sol com hora do dia, céu (atmosfera), neblina por distância, luz pontual e spot com sombra, luz que pisca/pulsa, ambiente que acompanha o céu | **Júlio** (novo) com André |
-| Pós-processamento | perfil "Visual" da câmera: tonemapping, bloom, exposição, cor (saturação, contraste, temperatura), vinheta, aberração, profundidade de campo; presets prontos (Dia, Pôr do sol, Noite, Retrô) | **Júlio** |
-| Câmera | seguir com suavidade e limites, olhar para, tremida (shake) com força e duração, zoom suave, transição entre câmeras, trilho de câmera (passeio) e fade/corte de tela | **Renan** (novo) |
-| Animação | tweens com curvas (ease in/out, elástico, quique) para posição, giro, escala, cor, luz e transparência; sequência e paralelo; linha do tempo simples (keyframes) salva na cena | **Heitor** (novo) com Dev Senior |
-| Partículas e VFX | emissores (fogo, fumaça, faísca, poeira, chuva, explosão, rastro), presets, colisão simples com o chão, custo por partícula medido | **Sabrina** (nova) |
-| Script | funções na tabela única (`script_api`): `shake`, `camera_follow`, `fade_screen`, `tween`, `light_flicker`, `emit`, `set_visual("pôr do sol")` | Caio, com cada dono |
-| Editor | inspetor para cada componente novo, botão de preset, prévia ao vivo na aba Cena sem Jogar, linha do tempo simples | Fernanda |
-| Vitrine e textos | cena `projects/vitrine`, textos no catálogo | Lara (textos), Rodrigo (vitrine) |
+| Light | sun with time of day, sky (atmosphere), distance fog, point and spot lights with shadows, flickering/pulsing lights, ambient light that follows the sky | **Júlio** (new) with André |
+| Post-processing | the camera's "Visual" profile: tonemapping, bloom, exposure, color (saturation, contrast, temperature), vignette, aberration, depth of field; ready presets (Day, Sunset, Night, Retro) | **Júlio** |
+| Camera | smooth follow with limits, look at, shake with strength and duration, smooth zoom, transition between cameras, camera rail (tour) and screen fade/cut | **Renan** (new) |
+| Animation | tweens with curves (ease in/out, elastic, bounce) for position, rotation, scale, color, light and opacity; sequence and parallel; simple timeline (keyframes) saved in the scene | **Heitor** (new) with Dev Senior |
+| Particles and VFX | emitters (fire, smoke, sparks, dust, rain, explosion, trail), presets, simple floor collision, measured cost per particle | **Sabrina** (new) |
+| Script | functions in the single table (`script_api`): `shake`, `camera_follow`, `fade_screen`, `tween`, `light_flicker`, `emit`, `set_visual("pôr do sol")` | Caio, with each owner |
+| Editor | inspector for each new component, preset button, live preview in the Scene tab without Play, simple timeline | Fernanda |
+| Showcase and texts | `projects/vitrine` scene, texts in the catalog | Lara (texts), Rodrigo (showcase) |
 
-## Como cada peça entra
-Componente no esquema (`forja_core`), funções na `script_api`, campos no inspetor, textos (Lara),
-teste no `forja run` com foto e `expect`, custo em `forja bench` (ms por quadro e memória) e nível de
-qualidade para celular. Crate nova só com ok do Rodrigo e licença compatível com GPL-3 (prefira o que o
-Bevy 0.20 já traz).
+## How each piece goes in
+Component in the schema (`forja_core`), functions in `script_api`, fields in the inspector, texts (Lara),
+a `forja run` test with a photo and `expect`, cost in `forja bench` (ms per frame and memory) and a quality
+level for phones. A new crate only with Rodrigo's OK and a GPL-3 compatible license (prefer what
+Bevy 0.20 already ships).
 
-## Luz e visual (Júlio), entrega 1, 17/12
-Código: `forja_core/src/visual.rs` (esquema, hora do dia, cores do céu, piscar, estilos) e
-`forja_runtime/src/visual.rs` (motor). Prova: `scripts/efeitos.sh` (cena `projects/luz`, sem janela).
+## Light and visual (Júlio), delivery 1, 17/12
+Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styles) and
+`forja_runtime/src/visual.rs` (engine). Proof: `scripts/efeitos.sh` (scene `projects/luz`, no window).
 
-- **Luz** (`light`): `time_of_day` (0 a 24) gira o sol, deixa a luz laranja no fim da tarde e vira lua azul
-  fraca à noite; `day_seconds` faz o dia passar. Sem hora, o sol aponta da posição dele para `target`, e mover
-  o objeto muda a luz e a sombra (sem rotação salva, mira o [0,0,0]; cena antiga com rotação continua igual).
-  `flicker`: `torch`, `pulse`, `broken`, com `flicker_speed` e `flicker_amount`.
-- **Céu e névoa** (configurações da cena): `sky` = `color` (como antes), `gradient` (cúpula em degradê que
-  acompanha a hora) ou `atmosphere` (céu físico do Bevy, só na alta; na média e na baixa vira degradê);
-  `horizon_color`, `fog_start`, `fog_color` (sem cor, a névoa segue o horizonte) e `ambient_from_sky`.
-- **Visual da câmera** (componente `visual`): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
-  neutro) e campos por cima (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
-  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality). Sem o componente,
-  a câmera fica como era.
-- **Script**: `set_visual(nome)` (o sol vai junto para a hora do estilo), `set_time_of_day(h)`,
-  `time_of_day()`, `light_flicker(id, forca, velocidade[, jeito])`, `set_quality(nome)`.
-- **Editor parado**: nada roda por quadro. Céu e névoa só são recalculados quando algo muda; o sol só
-  recalcula a mira quando é movido.
+- **Light** (`light`): `time_of_day` (0 to 24) turns the sun, makes the light orange late in the afternoon and turns it into a dim
+  blue moon at night; `day_seconds` makes the day go by. Without a time, the sun points from its position to `target`, and moving
+  the object changes the light and the shadow (with no saved rotation it aims at [0,0,0]; an old scene with rotation stays the same).
+  `flicker`: `torch`, `pulse`, `broken`, with `flicker_speed` and `flicker_amount`.
+- **Sky and fog** (scene settings): `sky` = `color` (as before), `gradient` (a gradient dome that
+  follows the time of day) or `atmosphere` (Bevy's physical sky, high quality only; on medium and low it becomes the gradient);
+  `horizon_color`, `fog_start`, `fog_color` (with no color, the fog follows the horizon) and `ambient_from_sky`.
+- **Camera visual** (`visual` component): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
+  neutral) and fields on top (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
+  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality). Without the component,
+  the camera stays as it was.
+- **Script**: `set_visual(name)` (the sun moves to the style's time too), `set_time_of_day(h)`,
+  `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`.
+- **Idle editor**: nothing runs per frame. Sky and fog are only recomputed when something changes; the sun only
+  recomputes its aim when it is moved.
 
-### Qualidade
-| | baixa | média (celular) | alta (Mac) |
+### Quality
+| | low | medium (phone) | high (Mac) |
 |---|---|---|---|
-| Brilho (bloom), vinheta, borda colorida | — | ✓ (bloom em 256) | ✓ |
-| Desfoque (profundidade de campo) | — | rápido (gaussiano) | de lente (bokeh) |
-| Sombra do sol | 1024, 1 cascata | 1024 | 2048 |
-| Sombra de spot | — | ✓ | ✓ |
-| Sombra de lâmpada (point) | — | — | ✓ |
-| Atmosfera | degradê | degradê | ✓ |
-| MSAA 4x | — | — | ✓ (não no Android) |
-| Cor, tonemapping, névoa, piscar, hora do dia | ✓ | ✓ | ✓ |
-As partículas da Sabrina seguem a mesma qualidade (`particles::Quality`).
+| Bloom, vignette, colored edge | — | ✓ (bloom at 256) | ✓ |
+| Blur (depth of field) | — | fast (gaussian) | lens (bokeh) |
+| Sun shadow | 1024, 1 cascade | 1024 | 2048 |
+| Spot shadow | — | ✓ | ✓ |
+| Lamp (point) shadow | — | — | ✓ |
+| Atmosphere | gradient | gradient | ✓ |
+| MSAA 4x | — | — | ✓ (not on Android) |
+| Color, tonemapping, fog, flicker, time of day | ✓ | ✓ | ✓ |
+Sabrina's particles follow the same quality (`particles::Quality`).
 
-### Custo (17/12, debug, sem janela, 1280x720, 300 quadros, M5 Max com outros builds rodando)
-Cena `projects/luz`: sol com sombra, 4 tochas e 1 spot com sombra e piscando, 37 objetos. Quadro p50 em ms
-e pico de memória do processo. "base" = mesma cena sem o componente visual.
+### Cost (17/12, debug, no window, 1280x720, 300 frames, M5 Max with other builds running)
+Scene `projects/luz`: sun with shadow, 4 torches and 1 spot with shadow and flicker, 37 objects. Frame p50 in ms
+and the process's peak memory. "base" = the same scene without the visual component.
 
-| | baixa | média | alta |
+| | low | medium | high |
 |---|---|---|---|
-| base | 4,5 ms · 199 MB | 4,4 ms · 216 MB | 13,6 ms · 307 MB |
-| Dia | 4,5 · 194 | 6,0 · 210 | 15,8 · 304 |
-| Pôr do sol | 3,6 · 196 | 6,0 · 213 | 15,7 · 306 |
-| Noite | 4,6 · 200 | 4,9 · 213 | 14,9 · 305 |
-| Retrô | 3,9 · 199 | 6,1 · 214 | 15,6 · 307 |
+| base | 4.5 ms · 199 MB | 4.4 ms · 216 MB | 13.6 ms · 307 MB |
+| Day | 4.5 · 194 | 6.0 · 210 | 15.8 · 304 |
+| Sunset | 3.6 · 196 | 6.0 · 213 | 15.7 · 306 |
+| Night | 4.6 · 200 | 4.9 · 213 | 14.9 · 305 |
+| Retro | 3.9 · 199 | 6.1 · 214 | 15.6 · 307 |
 
-O visual custa ~1,5 a 2 ms. O mais caro são as **sombras de lâmpada**: 4 tochas com sombra custam ~9 ms e
-~90 MB, porque cada uma desenha a cena 6 vezes. Por isso elas só existem na alta.
+The visual costs ~1.5 to 2 ms. The most expensive part is **lamp shadows**: 4 torches with shadows cost ~9 ms and
+~90 MB, because each one draws the scene 6 times. That is why they only exist on high.
 
-Fotos (alta): `docs/img/efeitos/{dia,por_do_sol,noite,retro}_alta.jpg`; baixa: `por_do_sol_baixa.jpg`;
-sol movido de lado: `sol_alvo_direita.jpg` e `sol_alvo_esquerda.jpg` (a sombra troca de lado).
+Photos (high): `docs/img/efeitos/{dia,por_do_sol,noite,retro}_alta.jpg`; low: `por_do_sol_baixa.jpg`;
+sun moved to the side: `sol_alvo_direita.jpg` and `sol_alvo_esquerda.jpg` (the shadow switches sides).
 
-### Falta / limites
-- ~~A atmosfera fica clara demais~~: resolvido na fase 2, item 29 (seção "Céu físico sem clarear demais").
-- A cúpula do degradê tem 800 m de raio: o que estiver mais longe que isso some atrás do céu.
-- Prévia do visual na aba Cena e os campos do inspetor: Fernanda (`visual::camera` é pública para a câmera do editor).
+### Missing / limits
+- ~~The atmosphere is too bright~~: fixed in phase 2, item 29 (section "Physical sky without over-brightening").
+- The gradient dome has an 800 m radius: anything farther than that disappears behind the sky.
+- Visual preview in the Scene tab and the inspector fields: Fernanda (`visual::camera` is public for the editor camera).
 
-## Luzes que se revezam (siren) e estilo fim de tarde (Júlio), 17/12
-- **Revezamento**: `flicker: "siren"` faz duas piscadas rápidas por ciclo. Duas luzes no mesmo objeto, uma com
-  `flicker_offset: 0` e outra com `0.5`, se revezam e nunca acendem juntas (sinalizador, alarme, aviso de perigo).
-  A malha com brilho (`emissive`) no mesmo objeto da luz pisca junto, com um material só dela. No script:
-  `light_flicker(id, 1, 1.6, "giroflex")` (aceita também `"siren"`).
-- **Fim de tarde**: estilo `fim_de_tarde` do visual (sol às 16,9, dourado, brilho 0,15). `set_visual("fim_de_tarde")`
-  leva o sol junto. Para um caminho longo ficar no sol, gire o sol (rotação Y) para ele se pôr no sentido do caminho.
-- **Custo** (debug, sem janela, 1080x1920, cena `testes/luz` `giroflex`, p50): sem as luzes 6,3/5,8 ms (média/alta),
-  com as duas luzes 4,5/6,4 ms. A diferença fica dentro do ruído, e a memória não muda (~223 MB). São 2 luzes sem sombra.
-- Fotos: `docs/img/efeitos/giroflex_vermelho.jpg` e `giroflex_azul.jpg`.
+## Alternating lights (siren) and late afternoon style (Júlio), 17/12
+- **Alternating**: `flicker: "siren"` makes two quick blinks per cycle. Two lights on the same object, one with
+  `flicker_offset: 0` and the other with `0.5`, take turns and never light up together (beacon, alarm, hazard warning).
+  The glowing mesh (`emissive`) on the same object as the light blinks along, with a material of its own. In script:
+  `light_flicker(id, 1, 1.6, "giroflex")` (also accepts `"siren"`).
+- **Late afternoon**: the visual's `fim_de_tarde` style (sun at 16.9, golden, bloom 0.15). `set_visual("fim_de_tarde")`
+  moves the sun along. To keep a long road in the sun, turn the sun (Y rotation) so it sets in the direction of the road.
+- **Cost** (debug, no window, 1080x1920, scene `testes/luz` `giroflex`, p50): without the lights 6.3/5.8 ms (medium/high),
+  with both lights 4.5/6.4 ms. The difference is within noise, and memory does not change (~223 MB). They are 2 lights without shadows.
+- Photos: `docs/img/efeitos/giroflex_vermelho.jpg` and `giroflex_azul.jpg`.
 
-Receita (dois filhos de um objeto qualquer, aqui `sinalizador`):
+Recipe (two children of any object, here `sinalizador`):
 ```json
 {"id": "luz_vermelha", "parent": "sinalizador", "position": [-0.35, 1.12, -0.2],
  "components": {"mesh": {"shape": "box", "size": [0.45, 0.14, 0.25], "color": "#ff2a2a", "roughness": 0.3, "emissive": 30},
@@ -110,319 +110,319 @@ Receita (dois filhos de um objeto qualquer, aqui `sinalizador`):
    "light": {"kind": "point", "color": "#2a5bff", "intensity": 150000, "range": 14,
      "flicker": "siren", "flicker_speed": 1.6, "flicker_amount": 1.0, "flicker_offset": 0.5}}}
 ```
-Cena: `"sky": "gradient"`, `"horizon_color": "#f3d2a6"`, `"fog_start": 30`, `"fog_end": 140`, `"ambient_from_sky": true`;
-sol `time_of_day: 16.9`; câmera com `"visual": {"preset": "fim_de_tarde"}`.
+Scene: `"sky": "gradient"`, `"horizon_color": "#f3d2a6"`, `"fog_start": 30`, `"fog_end": 140`, `"ambient_from_sky": true`;
+sun `time_of_day: 16.9`; camera with `"visual": {"preset": "fim_de_tarde"}`.
 
-## Qualidade no editor (Júlio), 17/12
-O jogo rodando na aba Jogo usa a qualidade **média** (`QualityLevel::editor()`); `FORJA_QUALITY=high` pede a alta.
-O jogo exportado no Mac continua na alta e o celular na média.
-Medida: cena de estresse do `forja bench` (1500 objetos, 600 corpos, 300 scripts), `forja run` desenhando todo
-quadro a 900x1600, sem janela nem vsync, 600 quadros, mediana de 5 rodadas intercaladas, com outros builds rodando
-no Mac (ruído de ±0,4 ms). "Resto" = quadro menos scripts e física, ou seja, quase só o desenho.
+## Quality in the editor (Júlio), 17/12
+The game running in the Game tab uses **medium** quality (`QualityLevel::editor()`); `FORJA_QUALITY=high` asks for high.
+The exported game on the Mac stays on high and phones on medium.
+Measurement: the `forja bench` stress scene (1500 objects, 600 bodies, 300 scripts), `forja run` drawing every
+frame at 900x1600, no window or vsync, 600 frames, median of 5 interleaved rounds, with other builds running
+on the Mac (±0.4 ms noise). "Rest" = frame minus scripts and physics, which is almost only drawing.
 
-| Release | quadro médio | p95 | resto | memória |
+| Release | average frame | p95 | rest | memory |
 |---|---|---|---|---|
-| alta (MSAA 4x, sol 2048, 2 cascatas) | 5,14 ms | 6,72 | 3,35 | 207 MB |
-| média (sem MSAA, sol 1024, 2 cascatas) | 4,77 | 6,32 | 3,09 | 206 MB |
-| baixa (sem MSAA, sol 1024, 1 cascata) | 4,57 | 6,00 | 2,89 | 205 MB |
-| baixa sem sombra nenhuma | 4,56 | 6,10 | 2,84 | 206 MB |
+| high (MSAA 4x, sun 2048, 2 cascades) | 5.14 ms | 6.72 | 3.35 | 207 MB |
+| medium (no MSAA, sun 1024, 2 cascades) | 4.77 | 6.32 | 3.09 | 206 MB |
+| low (no MSAA, sun 1024, 1 cascade) | 4.57 | 6.00 | 2.89 | 205 MB |
+| low with no shadows at all | 4.56 | 6.10 | 2.84 | 206 MB |
 
-Debug (3 rodadas): alta 5,39 / p95 7,29 → média 5,30 / p95 6,89.
-Conclusão: no M5 Max, sombra, MSAA e bloom pesam pouco: alta → média tira ~0,4 ms, e a sombra do sol com 1
-cascata quase não custa. FXAA no lugar do MSAA custa o mesmo que o MSAA (testado), então a média fica sem
-suavizar bordas. O grosso do quadro é CPU: scripts, física, extração e egui (André e Dev Senior).
+Debug (3 rounds): high 5.39 / p95 7.29 → medium 5.30 / p95 6.89.
+Conclusion: on the M5 Max, shadows, MSAA and bloom weigh little: high → medium saves ~0.4 ms, and the sun shadow with 1
+cascade costs almost nothing. FXAA instead of MSAA costs the same as MSAA (tested), so medium does without
+edge smoothing. Most of the frame is CPU: scripts, physics, extraction and egui (André and Dev Senior).
 
-## Reflexo do céu nos metais (Júlio), 17/12
+## Sky reflection on metals (Júlio), 17/12
 
-Pedido da Lara: Cromado, Ouro e Prata da biblioteca saíam cinza e foscos no `forja run`, porque não havia nada para
-refletir. Agora a câmera ganha um reflexo do céu (`envmap.rs`): um cubo de 32 px por lado, pintado com as cores do
-céu da cena (alto, horizonte e um chão escuro), usado só no especular. A parte difusa é preta, então paredes, chão
-e plástico ficam com a mesma luz de antes. O cubo só é repintado quando a cor do céu muda (hora do dia, `set_visual`),
-e nada roda por quadro. Funciona na qualidade média e na alta; a baixa fica como antes. `FORJA_X_SEM_REFLEXO=1` tira,
-só para medir.
+Lara's request: Chrome, Gold and Silver from the library came out gray and dull in `forja run`, because there was nothing to
+reflect. Now the camera gets a sky reflection (`envmap.rs`): a cube of 32 px per side, painted with the scene's sky
+colors (top, horizon and a dark ground), used only for specular. The diffuse part is black, so walls, floor
+and plastic keep the same light as before. The cube is only repainted when the sky color changes (time of day, `set_visual`),
+and nothing runs per frame. It works on medium and high quality; low stays as before. `FORJA_X_SEM_REFLEXO=1` turns it off,
+for measuring only.
 
-Prova: `testes/materiais`, cena `metais` (céu padrão, esferas com Cromado, Ouro, Prata, Cobre e Plástico da
-biblioteca). Foto `docs/img/efeitos/reflexo_ceu.jpg`: em cima sem reflexo, embaixo com reflexo.
+Proof: `testes/materiais`, scene `metais` (default sky, spheres with Chrome, Gold, Silver, Copper and Plastic from the
+library). Photo `docs/img/efeitos/reflexo_ceu.jpg`: top without reflection, bottom with reflection.
 
-| debug, alta, 300 quadros desenhando todos, mediana de 5 rodadas (Mac com carga 13 a 14) | sem reflexo | com reflexo |
+| debug, high, 300 frames drawing every one, median of 5 rounds (Mac load 13 to 14) | without reflection | with reflection |
 |---|---|---|
-| `metais` (5 esferas) | 0,56 ms | 0,57 ms |
-| `muitos` (30 luminárias) | 0,62 ms | 0,64 ms |
+| `metais` (5 spheres) | 0.56 ms | 0.57 ms |
+| `muitos` (30 lamps) | 0.62 ms | 0.64 ms |
 
-A diferença é de 0,01 a 0,02 ms, dentro do ruído. A memória sobe 24 KB (o cubo).
+The difference is 0.01 to 0.02 ms, within noise. Memory goes up 24 KB (the cube).
 
-## Material por parte do modelo, item 4 (Júlio), 17/12
+## Material per model part, item 4 (Júlio), 17/12
 
-Peça genérica (AGENTS.md). Substitui o `paint` de carro, que saiu da engine. Componente `materials` no objeto
-de um modelo ou de uma forma: a chave é o nome do nó ou do material no .glb (sem ligar para maiúscula e acento),
-e `"*"` vale para todas as partes (numa forma simples, só existe `"*"`). Não há nenhuma lista de nomes fixos na
-engine. Cada parte recebe um `MaterialSpec` (`forja_core::material`), com campos opcionais: `color`,
+Generic piece (AGENTS.md). Replaces the car `paint`, which left the engine. A `materials` component on the object
+of a model or a shape: the key is the node or material name in the .glb (ignoring case and accents),
+and `"*"` applies to every part (on a simple shape, only `"*"` exists). There is no list of fixed names in the
+engine. Each part gets a `MaterialSpec` (`forja_core::material`), with optional fields: `color`,
 `metallic`, `roughness`, `clearcoat`, `clearcoat_roughness`, `emissive`, `emissive_color`, `opacity`, `texture`
-e `unlit`. O campo vazio fica como veio do modelo, e a parte pelo nome vale por cima do `"*"`. A biblioteca de
-materiais da MATERIAIS.md (Caio) usa o mesmo formato.
+and `unlit`. An empty field stays as it came from the model, and a part named explicitly wins over `"*"`. The materials
+library in MATERIAIS.md (Caio) uses the same format.
 
-- **Script:** `set_material(id, parte, #{...})` junta os campos e `reset_material(id, parte)` volta ao original.
-  Troca na hora, sem recarregar o modelo.
-- **Luzes:** são componentes normais (objeto filho com `light`); o script liga com `tween(id, "intensity", ...)`.
-- **LEVE:** só trabalha quando o componente muda ou o modelo termina de carregar. Partes com a mesma origem e
-  os mesmos campos dividem o material.
-- **Depois (item 5, shader do projeto):** máscara de cor e camadas de imagem por cima do material.
+- **Script:** `set_material(id, part, #{...})` merges the fields and `reset_material(id, part)` goes back to the original.
+  Changes right away, without reloading the model.
+- **Lights:** they are normal components (child object with `light`); the script turns them on with `tween(id, "intensity", ...)`.
+- **LEVE:** only works when the component changes or the model finishes loading. Parts with the same source and
+  the same fields share the material.
+- **Later (item 5, project shader):** color mask and image layers on top of the material.
 
-Prova neutra: `testes/materiais`, uma luminária gerada por `gerar.py` (base, haste, cúpula, lâmpada, vidro).
-A cena `main` troca 6 aparências em 4,5 s (foto `docs/img/efeitos/materiais_partes.jpg`). As cenas `muitos`
-(30 luminárias com materiais, 10 com luz acesa) e `muitos_sem` (as mesmas, sem materiais nem luzes) medem o custo.
-O teste `material::tests` roda `set_material` e `reset_material` no `forja run`, sem erros.
+Neutral proof: `testes/materiais`, a lamp generated by `gerar.py` (base, stem, shade, bulb, glass).
+The `main` scene switches 6 looks in 4.5 s (photo `docs/img/efeitos/materiais_partes.jpg`). The `muitos` scenes
+(30 lamps with materials, 10 with the light on) and `muitos_sem` (the same ones, without materials or lights) measure the cost.
+The `material::tests` test runs `set_material` and `reset_material` in `forja run`, with no errors.
 
-| 30 luminárias, debug, qualidade alta, 300 quadros, mediana de 5 rodadas (Mac com carga 18) | Média | Mediana |
+| 30 lamps, debug, high quality, 300 frames, median of 5 rounds (Mac load 18) | Average | Median |
 |---|---|---|
-| Sem materiais | 1,38 ms | 1,38 ms |
-| Com materiais e 10 luzes | 1,55 ms | 1,30 ms |
+| Without materials | 1.38 ms | 1.38 ms |
+| With materials and 10 lights | 1.55 ms | 1.30 ms |
 
-A diferença fica abaixo de 0,2 ms e dentro do ruído, longe da meta de +1 ms. A medida em release fica para
-quando o Mac estiver com menos builds rodando.
+The difference is below 0.2 ms and within noise, far from the +1 ms target. The release measurement waits for
+the Mac to have fewer builds running.
 
-## Shader do projeto, peça 5 (Júlio), 17/12
+## Project shader, piece 5 (Júlio), 17/12
 
-Peça genérica (`PECAS_GENERICAS.md`, item 5). Um arquivo `.wgsl` da pasta do projeto vira o material do objeto
-(a forma ou todas as partes do modelo): componente `shader` com `path` e `params`. O arquivo escreve só
-`fn surface(s: Surface, p: Params) -> vec4<f32>`; a Forja monta o resto em volta (`forja_core::shader::compose`):
-a entrada, os parâmetros, a névoa e o tonemapping da câmera.
+Generic piece (`PECAS_GENERICAS.md`, item 5). A `.wgsl` file from the project folder becomes the object's material
+(the shape or every part of the model): a `shader` component with `path` and `params`. The file only writes
+`fn surface(s: Surface, p: Params) -> vec4<f32>`; Forja builds the rest around it (`forja_core::shader::compose`):
+the input, the parameters, the fog and the camera tonemapping.
 
-- **Entrada (`s`):** `position`, `normal`, `uv`, `view` (direção para a câmera), `camera`, `time`, `sun_dir`,
-  `sun_color` (já com a exposição), `ambient`, `screen` e `quality` (0 baixa, 1 média, 2 alta). Ajudas:
-  `forja_light(s, cor, brilho)`, `forja_noise(v2)` e `forja_hash(v2)`.
-- **Parâmetros:** uma linha de comentário por parâmetro, `// @param velocidade float = 1 0..4 Texto de ajuda`
-  (tipos `float`, `color`, `vec2`, `vec3` e `vec4`; até 16). No inspetor, cada um aparece com o nome, a ajuda e o
-  controle do tipo: com faixa vira barra, cor vira cor, vetor vira X Y Z. A cena grava só o que difere do padrão.
-  No script, `set_shader_param(id, nome, valor)` aceita número, `"#rrggbb"`, lista ou `position(id)`, e escreve só
-  o valor (pode ser todo quadro).
-- **Opções do arquivo:** `// @blend` deixa transparente pelo alfa, `// @double_sided` desenha os dois lados e
-  `// @no_shadow` tira a sombra.
-- **Erro:** o `check` (CLI, MCP, aba Problemas) compila o arquivo com o naga (feature `shader_check`, só no
-  editor e no CLI) e mostra `arquivo:linha:coluna` do arquivo do usuário. Com o jogo rodando, o objeto fica xadrez
-  rosa e preto e o Console mostra a linha; os outros objetos seguem normais. O Jogar recusa cena com erro, como
-  nos scripts.
-- **Tempo real:** salvar o `.wgsl` (editor, IA pelo `script_write` ou outro programa) troca o shader na hora,
-  parado ou rodando. Cada arquivo tem um lugar fixo de shader, e todos os objetos com ele dividem o pipeline.
-- **Exemplos neutros (nenhum embutido no jogo):** `pulse` (cor que pulsa), `water` (ondas, reflexo do céu e
-  espuma na borda), `sky` (degradê, nuvens e estrelas, numa esfera em volta da câmera), `reflection` (poça ou chão
-  molhado), `sparkle_paint` (pintura com brilho em pontinhos) e `see_through` (abre em volta de um ponto que o
-  script manda, para folhagem ou parede entre a câmera e o personagem). Ficam em
-  `crates/forja_core/library/shaders`; o menu Exemplos do componente copia para `shaders/` do projeto.
-- **IA:** `script_write` também grava `.wgsl` e devolve os parâmetros ou o erro com linha e coluna. O guia do MCP
-  explica o formato.
+- **Input (`s`):** `position`, `normal`, `uv`, `view` (direction to the camera), `camera`, `time`, `sun_dir`,
+  `sun_color` (exposure already applied), `ambient`, `screen` and `quality` (0 low, 1 medium, 2 high). Helpers:
+  `forja_light(s, color, brightness)`, `forja_noise(v2)` and `forja_hash(v2)`.
+- **Parameters:** one comment line per parameter, `// @param speed float = 1 0..4 Help text`
+  (types `float`, `color`, `vec2`, `vec3` and `vec4`; up to 16). In the inspector, each one shows with its name, help and
+  a control for its type: a range becomes a slider, a color becomes a color picker, a vector becomes X Y Z. The scene saves only what differs from the default.
+  In script, `set_shader_param(id, name, value)` accepts a number, `"#rrggbb"`, a list or `position(id)`, and only writes
+  the value (it can run every frame).
+- **File options:** `// @blend` makes it transparent by alpha, `// @double_sided` draws both sides and
+  `// @no_shadow` removes the shadow.
+- **Errors:** `check` (CLI, MCP, Problems tab) compiles the file with naga (`shader_check` feature, only in the
+  editor and the CLI) and shows `file:line:column` in the user's file. With the game running, the object turns into a pink and black
+  checkerboard and the Console shows the line; the other objects stay normal. Play refuses a scene with an error, as
+  with scripts.
+- **Live:** saving the `.wgsl` (editor, the AI through `script_write`, or another program) swaps the shader right away,
+  idle or running. Each file has a fixed shader slot, and all objects using it share the pipeline.
+- **Neutral examples (none built into the game):** `pulse` (pulsing color), `water` (waves, sky reflection and
+  foam at the edge), `sky` (gradient, clouds and stars, on a sphere around the camera), `reflection` (puddle or wet
+  floor), `sparkle_paint` (paint with sparkling dots) and `see_through` (opens up around a point the
+  script sends, for foliage or a wall between the camera and the character). They live in
+  `crates/forja_core/library/shaders`; the component's Examples menu copies them to the project's `shaders/`.
+- **AI:** `script_write` also writes `.wgsl` and returns the parameters or the error with line and column. The MCP guide
+  explains the format.
 
-Prova neutra: `testes/shader`. A cena `main` mostra os seis exemplos e uma esfera comum (`prova.json`); a cena
-`erro` troca um objeto para `shaders/quebrado.wgsl` com o jogo rodando (`prova_erro.json`) e o relatório mostra
-`quebrado.wgsl:6:23`. Foto `docs/img/efeitos/shader_projeto.jpg`: em cima a vitrine, embaixo o xadrez de aviso. O inspetor com a água
-(`docs/img/efeitos/shader_inspetor.jpg`) mostra os oito parâmetros do arquivo, cada um no controle do tipo.
-Testes: `shader::tests` (cabeçalho, valores, montagem, erro na linha certa, os seis exemplos compilam),
-`inspector::tests::shader_mostra_os_parametros_do_arquivo` (olhar não muda a cena; exemplo copiado vira arquivo) e
-`wgsl::tests` (salvar o arquivo monta de novo; no `forja run`, parâmetro pelo script, nome errado e arquivo com
-erro aparecem com a linha).
+Neutral proof: `testes/shader`. The `main` scene shows the six examples and a plain sphere (`prova.json`); the `erro`
+scene switches an object to `shaders/quebrado.wgsl` with the game running (`prova_erro.json`) and the report shows
+`quebrado.wgsl:6:23`. Photo `docs/img/efeitos/shader_projeto.jpg`: top the showcase, bottom the warning checkerboard. The inspector with water
+(`docs/img/efeitos/shader_inspetor.jpg`) shows the file's eight parameters, each in its type's control.
+Tests: `shader::tests` (header, values, assembly, error on the right line, the six examples compile),
+`inspector::tests::shader_mostra_os_parametros_do_arquivo` (looking does not change the scene; a copied example becomes a file) and
+`wgsl::tests` (saving the file rebuilds it; in `forja run`, a parameter from script, a wrong name and a file with an
+error show up with the line).
 
-| 200 objetos, debug, alta, 1280x720, 300 quadros desenhando todos, 3 rodadas (Mac com carga 39) | p50 | média |
+| 200 objects, debug, high, 1280x720, 300 frames drawing every one, 3 rounds (Mac load 39) | p50 | average |
 |---|---|---|
-| Material comum (`muitos_sem`) | 0,92 a 0,98 ms | 2,0 a 3,3 ms |
-| Shader do projeto, 4 exemplos misturados (`muitos`) | 0,94 a 0,98 ms | 1,6 a 1,9 ms |
-| Mesma cena, qualidade baixa | 0,96 ms | 2,0 ms |
+| Plain material (`muitos_sem`) | 0.92 to 0.98 ms | 2.0 to 3.3 ms |
+| Project shader, 4 examples mixed (`muitos`) | 0.94 to 0.98 ms | 1.6 to 1.9 ms |
+| Same scene, low quality | 0.96 ms | 2.0 ms |
 
-A diferença fica dentro do ruído. Carregar a cena também não muda (23 a 66 ms nas duas). Memória: 272 bytes de
-uniform por objeto. Conferir um `.wgsl` custa 0,5 ms por arquivo (`forja check`, debug) e só acontece quando ele
-muda. Compilação: o naga já vinha no Bevy (mesma versão, o `Cargo.lock` ganhou só a ligação com o `forja_core`),
-então nenhuma crate nova é compilada.
+The difference is within noise. Loading the scene does not change either (23 to 66 ms in both). Memory: 272 bytes of
+uniform per object. Checking a `.wgsl` costs 0.5 ms per file (`forja check`, debug) and only happens when it
+changes. Compilation: naga already came with Bevy (same version, `Cargo.lock` only gained the link to `forja_core`),
+so no new crate is compiled.
 
-### Falta / limites
-- ~~O shader não recebe sombra~~ e ~~sem textura nos parâmetros~~: feitos na fase 2, item 28 (seção abaixo).
-- No jogo empacotado (player sem o naga), um arquivo com erro some em vez de ficar xadrez; o `check` do build
-  barra antes.
-- Medida em release fica para quando o Mac estiver com menos builds rodando.
+### Missing / limits
+- ~~The shader does not receive shadows~~ and ~~no textures in the parameters~~: done in phase 2, item 28 (section below).
+- In the packaged game (player without naga), a file with an error disappears instead of showing the checkerboard; the build's `check`
+  blocks it first.
+- The release measurement waits for the Mac to have fewer builds running.
 
-## Shader do projeto com sombra e textura, fase 2 item 28 (Júlio), 17/12
-- **Sombra do sol:** `s.shadow` (1 no sol, 0 na sombra) vem do mesmo mapa de sombra do material comum, com as
-  cascatas e o filtro da qualidade. A `forja_light` já usa, então `water`, `reflection` e os arquivos que chamam
-  ela escurecem sozinhos. Só lê a sombra o arquivo que usa (`forja_light` ou `.shadow` no texto): os outros não
-  pagam nada.
-- **Textura nos parâmetros:** `// @param pedra texture = textures/pedra.png Ajuda` (ou `= white`), até 4 por
-  arquivo, fora dos 16 números. O arquivo lê com `tex_pedra(uv)` ou `tex_pedra_level(uv, nivel)` (este vale dentro
-  de `if` que depende do pixel). A imagem repete nas bordas e é a mesma na memória para todos que usam. Na cena o
-  valor é o caminho; no inspetor, escolha de arquivo (vazio = "Sem imagem", branca); no script,
-  `set_shader_param(id, "pedra", "textures/outra.png")` troca a imagem (a antiga fica na tela até a nova carregar).
-  Imagem que não existe: aviso `shader_texture` em Problemas, Console com o parâmetro, e o objeto fica xadrez rosa e
-  preto (o jogo segue). Vale também no jogo empacotado, quando a imagem falha ao carregar.
-- **`@no_shadow`** agora tira também a sombra recebida (céu, vidro).
-- **Exemplo novo:** `textured` (imagem repetida, tinta, sol, sombra e ambiente, e uma máscara de dados
-  `brilho_mapa` que diz onde o sol brilha), ponto de partida para chão e parede.
-- **Imagem de dados (`linear`):** `// @param relevo texture linear = textures/relevo.png`. Relevo, máscara, normal
-  map e ruído são números, não cores: o shader recebe o valor gravado no arquivo. A Bevy não carrega o mesmo
-  arquivo de dois jeitos (a segunda pedida ignora o jeito, bevy#11111), então a imagem é uma só, e o runtime anota,
-  quando ela chega, se a placa lê como cor (PNG de 8 bits) ou não (cinza de 16 bits); só nas de cor o shader desfaz a
-  conversão (bits em `forja_values[16].y`). Custo: uma conta por leitura, só nas imagens `linear`.
-  Prova: `prova_dados.json` (relevo, cinza 16 bits) e `prova_dados8.json` (tábuas, 8 bits), cenas `dados` e
-  `dados8`: mesma imagem lida como dado (esquerda) e como cor (direita), sem luz nem tonemapping. Valor que chegou ao
-  shader, tirado da foto, contra o arquivo:
+## Project shader with shadows and textures, phase 2 item 28 (Júlio), 17/12
+- **Sun shadow:** `s.shadow` (1 in the sun, 0 in shadow) comes from the same shadow map as the plain material, with the
+  cascades and the filter of the quality level. `forja_light` already uses it, so `water`, `reflection` and the files that call
+  it darken by themselves. Only a file that uses it (`forja_light` or `.shadow` in the text) reads the shadow: the others
+  pay nothing.
+- **Textures in the parameters:** `// @param stone texture = textures/stone.png Help` (or `= white`), up to 4 per
+  file, outside the 16 numbers. The file reads it with `tex_stone(uv)` or `tex_stone_level(uv, level)` (the latter works inside
+  an `if` that depends on the pixel). The image repeats at the edges and is the same one in memory for everyone who uses it. In the scene the
+  value is the path; in the inspector, a file picker (empty = "No image", white); in script,
+  `set_shader_param(id, "stone", "textures/other.png")` swaps the image (the old one stays on screen until the new one loads).
+  A missing image: a `shader_texture` warning in Problems, the Console names the parameter, and the object turns into a pink and black
+  checkerboard (the game goes on). This also applies to the packaged game, when the image fails to load.
+- **`@no_shadow`** now also removes received shadows (sky, glass).
+- **New example:** `textured` (repeated image, tint, sun, shadow and ambient, plus a data mask
+  `brilho_mapa` that says where the sun shines), a starting point for floors and walls.
+- **Data image (`linear`):** `// @param relevo texture linear = textures/relevo.png`. Height maps, masks, normal
+  maps and noise are numbers, not colors: the shader receives the value stored in the file. Bevy does not load the same
+  file in two ways (the second request ignores the settings, bevy#11111), so there is a single image, and the runtime records,
+  when it arrives, whether the GPU reads it as color (8-bit PNG) or not (16-bit gray); only for color images does the shader undo the
+  conversion (bits in `forja_values[16].y`). Cost: one calculation per read, only on `linear` images.
+  Proof: `prova_dados.json` (height map, 16-bit gray) and `prova_dados8.json` (planks, 8-bit), scenes `dados` and
+  `dados8`: the same image read as data (left) and as color (right), with no light or tonemapping. Value that reached the
+  shader, taken from the photo, against the file:
 
-  | imagem, ponto | arquivo | `linear` | sem `linear` |
+  | image, point | file | `linear` | without `linear` |
   |---|---|---|---|
-  | tábuas 8 bits, (0,75; 0,75) | 0,584 | 0,591 | 0,305 |
-  | tábuas 8 bits, (0,3; 0,6) | 0,627 | 0,631 | 0,352 |
-  | relevo 16 bits, (0,75; 0,75) | 0,318 | 0,319 | 0,319 |
-  | relevo 16 bits, (0,3; 0,6) | 0,055 | 0,058 | 0,056 |
+  | planks 8-bit, (0.75, 0.75) | 0.584 | 0.591 | 0.305 |
+  | planks 8-bit, (0.3, 0.6) | 0.627 | 0.631 | 0.352 |
+  | height map 16-bit, (0.75, 0.75) | 0.318 | 0.319 | 0.319 |
+  | height map 16-bit, (0.3, 0.6) | 0.055 | 0.058 | 0.056 |
 
-  Foto `docs/img/efeitos/shader_dados.jpg` (em cima o relevo, embaixo as tábuas).
+  Photo `docs/img/efeitos/shader_dados.jpg` (top the height map, bottom the planks).
 
-Prova: `testes/shader`, plano `prova_textura.json` na cena `textura` (piso de tábuas e parede de tijolos com o
-`textured`; o pilar e a bola, de material comum, fazem sombra nos dois; o cubo azul começa sem imagem e o script
-troca para tijolos; com o jogo rodando entra um cubo com imagem que não existe). Foto
-`docs/img/efeitos/shader_textura_sombra.jpg`: em cima o quadro 10, embaixo o 55 (imagem trocada pelo script); à
-esquerda o xadrez, e o relatório traz `parametro 'imagem': imagem 'textures/nao_existe.png' nao existe`. Na foto, a parede na
-sombra do pilar fica em (79, 32, 6) contra (205, 107, 59) no sol; o piso na sombra da bola, (84, 47, 3).
-Testes: `shader::tests::textura_no_parametro` e `textura_e_sombra_compilam`, mais o inspetor
-(`shader_mostra_os_parametros_do_arquivo` agora abre o `textured` e confere a escolha de imagem).
+Proof: `testes/shader`, plan `prova_textura.json` on the `textura` scene (plank floor and brick wall with
+`textured`; the pillar and the ball, with plain material, cast shadows on both; the blue cube starts without an image and the script
+switches it to bricks; with the game running, a cube with a missing image comes in). Photo
+`docs/img/efeitos/shader_textura_sombra.jpg`: top is frame 10, bottom is frame 55 (image swapped by the script); on the
+left the checkerboard, and the report has `parametro 'imagem': imagem 'textures/nao_existe.png' nao existe`. In the photo, the wall in the
+pillar's shadow is (79, 32, 6) against (205, 107, 59) in the sun; the floor in the ball's shadow, (84, 47, 3).
+Tests: `shader::tests::textura_no_parametro` and `textura_e_sombra_compilam`, plus the inspector
+(`shader_mostra_os_parametros_do_arquivo` now opens `textured` and checks the image picker).
 
-| 200 objetos, **release**, alta, 1280x720, 300 quadros desenhando, 5 rodadas intercaladas (Mac com carga ~11) | p50 (faixa) | p50 mediana | p95 mediana |
+| 200 objects, **release**, high, 1280x720, 300 frames drawing, 5 interleaved rounds (Mac load ~11) | p50 (range) | p50 median | p95 median |
 |---|---|---|---|
-| Material comum (`muitos_sem`) | 1,84 a 2,99 ms | 2,16 ms | 3,03 ms |
-| 4 exemplos misturados, com sombra onde usa `forja_light` (`muitos`) | 1,30 a 3,14 ms | 2,24 ms | 3,13 ms |
-| Todos com `textured`: imagem 512x512 e sombra (`muitos_tex`) | 1,19 a 3,17 ms | 2,22 ms | 2,84 ms |
+| Plain material (`muitos_sem`) | 1.84 to 2.99 ms | 2.16 ms | 3.03 ms |
+| 4 examples mixed, with shadows where `forja_light` is used (`muitos`) | 1.30 to 3.14 ms | 2.24 ms | 3.13 ms |
+| All with `textured`: 512x512 image and shadow (`muitos_tex`) | 1.19 to 3.17 ms | 2.22 ms | 2.84 ms |
 
-A diferença fica dentro do ruído (+0,06 a +0,08 ms na mediana; a faixa de cada um cobre a dos outros). Em debug,
-3 rodadas, tinha dado 1,92-2,41 / 2,38-2,63 / 2,33-2,56 ms. Medida: `python3 testes/shader/medir_release.py` (forja run com
-`FORJA_PLAYER=target/release/forja_player`, uma rodada passa pelas 5 cenas antes da próxima). Memória: as duas imagens da cena
-(512x512) uma vez só, ~2 MB na placa; nada por objeto além dos 272 bytes do uniform. Celular: igual em todas as
-qualidades (a sombra segue a do sol: na baixa, uma cascata de 1024), como o material comum.
+The difference is within noise (+0.06 to +0.08 ms on the median; each one's range covers the others'). In debug,
+3 rounds, it had been 1.92-2.41 / 2.38-2.63 / 2.33-2.56 ms. Measurement: `python3 testes/shader/medir_release.py` (forja run with
+`FORJA_PLAYER=target/release/forja_player`, one round goes through all 5 scenes before the next). Memory: the scene's two images
+(512x512) only once, ~2 MB on the GPU; nothing per object besides the 272 bytes of uniform. Phones: the same on every
+quality level (the shadow follows the sun's: on low, one 1024 cascade), like the plain material.
 
-Falta: sombra de lâmpada e holofote no shader (só o sol); imagem de parâmetro do shader não entra na compressão ASTC
-do build (fica PNG); a névoa e o reflexo nos metais ainda usam as cores do degradê, não as do céu físico (item 29).
+Missing: lamp and spotlight shadows in the shader (sun only); shader parameter images are not included in the build's ASTC
+compression (they stay PNG); fog and metal reflections still use the gradient colors, not the physical sky's (item 29).
 
-## Céu físico sem clarear demais, fase 2 item 29 (Júlio), 17/12
-A atmosfera (céu físico da Bevy, só na qualidade alta) saía branca acinzentada. A causa não era a exposição: o
-céu físico é somado por cima da cor de fundo, e o fundo era a cor do horizonte, clara. Somado, tudo ficava perto
-do branco, e baixar a exposição só deixava o cinza mais escuro (medido: -1, -2 e -3 de exposição continuavam
-cinza). Agora, com a atmosfera ligada, o fundo é preto de dia e o céu é só o físico: azul em cima, claro no
-horizonte, com o mesmo sol de ~9000 lux e sem mexer na exposição dos objetos (o chão e as casas ficam iguais ao
-degradê). Com o sol no horizonte (o sol da Forja apaga perto dele), o céu físico some; aí o fundo ganha a cor do
-crepúsculo do degradê, entrando aos poucos conforme o sol desce, sem pulo com a hora andando. Não há correção
-automática de exposição: o campo Exposição vale como antes, por cima.
+## Physical sky without over-brightening, phase 2 item 29 (Júlio), 17/12
+The atmosphere (Bevy's physical sky, high quality only) came out grayish white. The cause was not exposure: the
+physical sky is added on top of the background color, and the background was the horizon color, which is bright. Added up, everything ended up close
+to white, and lowering exposure only made the gray darker (measured: -1, -2 and -3 exposure were still
+gray). Now, with the atmosphere on, the background is black during the day and the sky is only the physical one: blue at the top, bright at the
+horizon, with the same ~9000 lux sun and without touching the objects' exposure (the ground and houses look the same as with the
+gradient). With the sun at the horizon (Forja's sun fades out near it), the physical sky disappears; then the background gets the gradient's
+twilight color, fading in as the sun goes down, with no jump as time moves. There is no automatic
+exposure correction: the Exposure field works as before, on top.
 
-| céu no alto da foto (RGB) | antes | depois |
+| sky at the top of the photo (RGB) | before | after |
 |---|---|---|
-| Dia, câmera olhando o caminho | (179, 185, 192) cinza | (120, 155, 187) azul |
-| Dia, câmera olhando 35° para cima | (175, 184, 192) | (72, 111, 153) |
+| Day, camera looking at the road | (179, 185, 192) gray | (120, 155, 187) blue |
+| Day, camera looking 35° up | (175, 184, 192) | (72, 111, 153) |
 
-Brilho médio da foto inteira (0 a 255), `python3 prova_horas.py` em `testes/luz` (alta, 640x360):
+Average brightness of the whole photo (0 to 255), `python3 prova_horas.py` in `testes/luz` (high, 640x360):
 
-| hora | Degradê | Atmosfera antes | Atmosfera agora |
+| hour | Gradient | Atmosphere before | Atmosphere now |
 |---|---|---|---|
-| 6 h | 51,7 | — | 29,2 |
-| 12 h | 146,9 | céu cinza (foto antes) | 140,8 |
-| 18 h | 49,6 | — | 29,2 |
-| 22 h | 40,5 | — | 43,6 |
+| 6 h | 51.7 | — | 29.2 |
+| 12 h | 146.9 | gray sky (photo before) | 140.8 |
+| 18 h | 49.6 | — | 29.2 |
+| 22 h | 40.5 | — | 43.6 |
 
-Sem o fundo do crepúsculo, 6 h e 18 h davam 10 (céu preto). Foto `docs/img/efeitos/atmosfera_horas.jpg`: em cima o
-degradê, embaixo a atmosfera, às 6, 12, 18 e 22 h. Mais `atmosfera_antes.jpg`, `atmosfera_depois.jpg` (cena
-`atmosfera`, dia) e `atmosfera_tarde.jpg` (cena `atmosfera_tarde`). Teste: `visual::tests::fundo_da_atmosfera_so_no_crepusculo`.
-Custo: só a cor de fundo mudou (calculada junto com o céu, quando a hora anda), nada novo por quadro. Medido em
-release (alta, 1280x720, 300 quadros desenhando, 5 rodadas intercaladas com as do item 28, cena `testes/luz`):
-degradê p50 7,32 a 9,48 ms (mediana 7,95, p95 9,90), atmosfera 7,82 a 8,85 ms (mediana 8,23, p95 9,58). A
-atmosfera em si (tabelas de luz e o passe do céu) custa ~0,3 ms na mediana; a mudança do item 29 não muda nada. Celular: continua degradê na média e na baixa.
-Falta: a névoa por distância e o reflexo nos metais ainda usam as cores do degradê (horizonte), não as do céu
-físico; num cenário com névoa forte, o horizonte do céu e a névoa podem não casar.
+Without the twilight background, 6 h and 18 h gave 10 (black sky). Photo `docs/img/efeitos/atmosfera_horas.jpg`: top the
+gradient, bottom the atmosphere, at 6, 12, 18 and 22 h. Also `atmosfera_antes.jpg`, `atmosfera_depois.jpg` (scene
+`atmosfera`, day) and `atmosfera_tarde.jpg` (scene `atmosfera_tarde`). Test: `visual::tests::fundo_da_atmosfera_so_no_crepusculo`.
+Cost: only the background color changed (computed together with the sky, when time moves), nothing new per frame. Measured in
+release (high, 1280x720, 300 frames drawing, 5 rounds interleaved with item 28's, scene `testes/luz`):
+gradient p50 7.32 to 9.48 ms (median 7.95, p95 9.90), atmosphere 7.82 to 8.85 ms (median 8.23, p95 9.58). The
+atmosphere itself (light tables and the sky pass) costs ~0.3 ms on the median; the item 29 change costs nothing. Phones: still the gradient on medium and low.
+Missing: distance fog and metal reflections still use the gradient colors (horizon), not the physical
+sky's; in a scene with heavy fog, the sky's horizon and the fog may not match.
 
-## Partículas, rodada 2 (Sabrina), 17/12
-Pedido do usuário: "vamos implementar tudo" (as 8 melhorias propostas).
-- **Fogo e fumaça animados**: a imagem dos desenhos prontos passou a 8x4 (1024x512, gerada pelo motor). Fumaça,
-  fogo e bola de fogo têm 8 quadros cada, tocados ao longo da vida da partícula, com mistura entre dois quadros
-  (sem salto). A chama é uma língua que ondula e afina; a fumaça se enrola e se desfaz.
-- **Leve**: longe da câmera sai menos (cheio até 25 m, um quarto a 60 m, nada depois de 120 m). Fora da tela
-  sai um quarto e não monta o desenho nem ordena. Sem câmera ativa (teste) vale tudo.
-- **Vento**: `settings.wind` e `set_wind(x, y, z)`. O ar puxa a velocidade no plano; a queda não muda.
-- **Respingo**: faísca que bate no chão se parte em duas menores; gota respinga.
-- **Fumaça com luz de verdade**: conta a luz do próprio efeito (fumaça do fogo e da explosão fica laranja) e
-  a sombra do sol (um raio por emissor; atrás de um prédio, sol a 25%).
-- **10 estilos novos** (hoje na biblioteca de dados, ver abaixo): impact, flash, sparkle, magic, heal, snow,
-  leaves, fireflies, mist, smoke_jet. Desenhos novos: folha, estrela de quatro pontas e anel. O anel fica deitado
-  no chão. Vaga-lume e estrelinha piscam.
-- **Macio em qualquer objeto**: com `DepthPrepass` na camera (so qualidade alta, quem liga e o André no
-  visual), o desenho le a profundidade da cena e some macio em parede, veículo e prédio. Sem ela, fica o macio so
-  no chao. O anel deitado no chao fica de fora. Prova: cena `macio` da vitrine, com e sem.
-- **Galeria com miniaturas no editor**: pronta (Sabrina, F26), veja "Galeria de partículas" abaixo.
+## Particles, round 2 (Sabrina), 17/12
+User request: "let's implement everything" (the 8 proposed improvements).
+- **Animated fire and smoke**: the image of the ready-made drawings became 8x4 (1024x512, generated by the engine). Smoke,
+  fire and fireball have 8 frames each, played over the particle's life, blending between two frames
+  (no jump). The flame is a tongue that ripples and thins out; the smoke curls and breaks up.
+- **Light**: far from the camera, fewer come out (full up to 25 m, a quarter at 60 m, none beyond 120 m). Off screen,
+  a quarter comes out and the drawing is neither built nor sorted. With no active camera (tests), everything counts.
+- **Wind**: `settings.wind` and `set_wind(x, y, z)`. The air pulls the velocity on the plane; falling does not change.
+- **Splash**: a spark that hits the floor splits into two smaller ones; a drop splashes.
+- **Smoke with real light**: it counts the effect's own light (smoke from fire and explosions turns orange) and
+  the sun's shadow (one ray per emitter; behind a building, the sun is at 25%).
+- **10 new styles** (now in the data library, see below): impact, flash, sparkle, magic, heal, snow,
+  leaves, fireflies, mist, smoke_jet. New drawings: leaf, four-pointed star and ring. The ring lies flat
+  on the floor. Fireflies and sparkles blink.
+- **Soft on any object**: with `DepthPrepass` on the camera (high quality only; André turns it on in
+  visual), the drawing reads the scene depth and fades softly into walls, vehicles and buildings. Without it, only
+  the floor stays soft. The ring lying on the floor is left out. Proof: the showcase's `macio` scene, with and without.
+- **Gallery with thumbnails in the editor**: done (Sabrina, F26), see "Particle gallery" below.
 
-## Efeitos viram dados (Sabrina), 17/12
-Regra da engine genérica (AGENTS.md): nenhum efeito com nome mora no código.
-- **Formato**: `particles/<nome>.particles.json` no projeto, `{"aliases": [...], "layers": [{...}, ...]}`. Cada
-  camada tem todos os campos do `particles`, inclusive os que antes eram escondidos: `on_floor`, `delay`,
-  `on_hit` ([camada, n]), `blink`, `flat`, `follow`, `bolt`, e os genéricos novos `emit_from` (object, wheels,
-  wheel_slip, contacts), `rate_by_speed` (m/s da taxa cheia) e `inherit` (0 a 1 da velocidade do objeto).
-- **Na cena**: `{"preset": "<nome>"}` usa o arquivo; os campos escritos junto mudam só a camada principal. O nome
-  vale sem acento e sem maiúscula, e pelos `aliases` do arquivo (`emit(id, "explosao")`).
-- **Onde procura**: primeiro em `particles/` do projeto, depois na biblioteca (`crates/forja_core/library/particles/`,
-  22 efeitos com nomes genéricos). O editor copia da biblioteca para o projeto ao escolher; até lá, vale a da
-  biblioteca, e as cenas antigas continuam abrindo (`tire_smoke` é apelido de `low_smoke`).
-- **Carregamento**: editor lê a pasta do disco ao abrir; `forja run` e celular carregam a pasta inteira
-  (`load_folder`) antes da cena, porque a cena usa os nomes.
-- **Biblioteca**: fire, smoke, sparks, dust, rain, explosion, water, impact, flash, sparkle, magic, heal, snow,
-  leaves, fireflies, mist, lightning, low_smoke (rodas que derrapam), smoke_jet, flame_jet (jato preso que segue o
-  objeto), contact_sparks (pontos de contato deslizando), ground_glow (manchas deitadas que seguem o objeto).
-- **Prova**: `testes/particulas`, cena `contato` (veículo raspando em duas paredes: faíscas de contato, brilho no
-  chão, jato e um efeito do próprio projeto, `fumaca_rapida`, que sai pela velocidade) e cena `raio`.
-- **Custo**: igual ao de antes (mesma simulação; só mudou de onde vêm os valores). Carregar 22 efeitos: < 1 ms.
+## Effects become data (Sabrina), 17/12
+Generic engine rule (AGENTS.md): no named effect lives in code.
+- **Format**: `particles/<name>.particles.json` in the project, `{"aliases": [...], "layers": [{...}, ...]}`. Each
+  layer has every field of `particles`, including the ones that used to be hidden: `on_floor`, `delay`,
+  `on_hit` ([layer, n]), `blink`, `flat`, `follow`, `bolt`, and the new generic ones `emit_from` (object, wheels,
+  wheel_slip, contacts), `rate_by_speed` (m/s for the full rate) and `inherit` (0 to 1 of the object's velocity).
+- **In the scene**: `{"preset": "<name>"}` uses the file; fields written alongside change only the main layer. The name
+  works without accents or capitals, and through the file's `aliases` (`emit(id, "explosao")`).
+- **Where it looks**: first in the project's `particles/`, then in the library (`crates/forja_core/library/particles/`,
+  22 effects with generic names). The editor copies from the library to the project when one is picked; until then, the
+  library's applies, and old scenes still open (`tire_smoke` is an alias of `low_smoke`).
+- **Loading**: the editor reads the folder from disk when it opens; `forja run` and phones load the whole folder
+  (`load_folder`) before the scene, because the scene uses the names.
+- **Library**: fire, smoke, sparks, dust, rain, explosion, water, impact, flash, sparkle, magic, heal, snow,
+  leaves, fireflies, mist, lightning, low_smoke (skidding wheels), smoke_jet, flame_jet (attached jet that follows the
+  object), contact_sparks (sliding contact points), ground_glow (flat patches that follow the object).
+- **Proof**: `testes/particulas`, scene `contato` (a vehicle scraping two walls: contact sparks, glow on the
+  floor, a jet and an effect from the project itself, `fumaca_rapida`, driven by speed) and scene `raio`.
+- **Cost**: same as before (same simulation; only where the values come from changed). Loading 22 effects: < 1 ms.
 
-## Galeria de partículas (Sabrina, F26), 17/12
-Desenho da Yasmin (`docs/DESENHO_FASE2.md`, seção 26); código em `crates/forja_editor/src/panels/efeitos.rs`.
-- **Dados no arquivo do efeito** (o jogo não usa nenhum destes): `names {pt, en}`, `description {pt, en}` (uma
-  linha), `category` (`fire_smoke`, `sparks_impact`, `weather`, `magic_glow`, `ground_light`; outro valor ou sem
-  valor cai em "Outros") e `thumbnail` (imagem do projeto mostrada na galeria). Os 22 da biblioteca têm nome,
-  descrição e grupo.
-- **Inspetor**: "Estilo" com "Ver todos" à direita; grupos "Do projeto" e "Biblioteca" com no máximo 2 linhas de
-  quadradinhos de 56; passou disso, o último lugar vira "+N" e abre a janela. O efeito em uso sempre aparece.
-  Efeito do projeto ganha o campo **Miniatura** (escolhe uma imagem do projeto e grava `thumbnail` no arquivo).
-  Escolher da biblioteca copia para `particles/` e avisa no Console ("fire copiado para particles/").
-- **Janela "Efeitos de partículas"**: 680 de largura, altura fixa na abertura (80% da tela, até 600), busca com
-  foco (nome PT/EN, nome do arquivo, apelidos e descrição, sem acento), "Do projeto" e as 5 categorias, cartões de
-  112 em 5 colunas com nome e descrição, check no efeito em uso. Setas andam, Enter aplica, ⌘F volta à busca, Esc
-  fecha. Clicar aplica e fecha (um passo de desfazer).
-- **Miniaturas**: 22 do Codex em 224 px (`assets/particulas/ORIGEM.md`). Efeito sem imagem mostra o ícone de
-  brilho apagado; nada desenhado por código.
-- **LEVE**: nada anima. A imagem só é lida quando o cartão aparece e é reduzida ao tamanho da tela antes de ir para
-  a placa (112 px no inspetor, 224 na janela); sai da memória no quadro seguinte ao que a galeria some.
-  Medida (teste `janela_parada_nao_pede_quadro_e_abre_rapido`, 30 efeitos): inspetor **0,86 → 0,43 MB** (antes as
-  18 imagens de 112 sempre carregadas; agora só as 9 que aparecem); janela aberta 0,96 MB com 5 cartões à vista
-  (no máximo 4,2 MB com tudo rolado), abre em ~5 ms, e **aberta e parada não pede quadro** (cursor da busca sem
-  piscar, barra de rolagem parada invisível). Fechou: 0 MB.
-- **Prova**: `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_da_galeria_de_particulas` (inspetor e janela vazia,
-  com "fog" e sem resultado, em PT e EN); testes `secoes_e_busca`, `duas_linhas_e_o_mais`,
-  `miniatura_propria_no_arquivo`, `toda_a_biblioteca_tem_miniatura` e o do core
+## Particle gallery (Sabrina, F26), 17/12
+Design by Yasmin (`docs/DESENHO_FASE2.md`, section 26); code in `crates/forja_editor/src/panels/efeitos.rs`.
+- **Data in the effect file** (the game uses none of these): `names {pt, en}`, `description {pt, en}` (one
+  line), `category` (`fire_smoke`, `sparks_impact`, `weather`, `magic_glow`, `ground_light`; another value or no
+  value falls into "Other") and `thumbnail` (a project image shown in the gallery). All 22 in the library have a name,
+  description and group.
+- **Inspector**: "Style" with "See all" on the right; "From project" and "Library" groups with at most 2 rows of
+  56 px squares; beyond that, the last spot becomes "+N" and opens the window. The effect in use always shows.
+  A project effect gets a **Thumbnail** field (picks a project image and saves `thumbnail` in the file).
+  Picking from the library copies it to `particles/` and says so in the Console ("fire copiado para particles/").
+- **"Particle effects" window**: 680 wide, height fixed when it opens (80% of the screen, up to 600), search with
+  focus (PT/EN name, file name, aliases and description, ignoring accents), "From project" and the 5 categories, 112 px
+  cards in 5 columns with name and description, a check on the effect in use. Arrow keys move, Enter applies, ⌘F goes back to search, Esc
+  closes. Clicking applies and closes (one undo step).
+- **Thumbnails**: 22 from Codex at 224 px (`assets/particulas/ORIGEM.md`). An effect without an image shows the dimmed
+  sparkle icon; nothing drawn by code.
+- **LEVE**: nothing animates. An image is only read when its card shows up and is scaled down to screen size before going to
+  the GPU (112 px in the inspector, 224 in the window); it leaves memory the frame after the gallery disappears.
+  Measurement (test `janela_parada_nao_pede_quadro_e_abre_rapido`, 30 effects): inspector **0.86 → 0.43 MB** (before, the
+  18 images of 112 were always loaded; now only the 9 that show up); window open 0.96 MB with 5 cards in view
+  (at most 4.2 MB with everything scrolled), opens in ~5 ms, and **open and idle it requests no frame** (search cursor not
+  blinking, idle scrollbar invisible). Closed: 0 MB.
+- **Proof**: `FORJA_FOTOS=folder cargo test -p forja_editor fotos_da_galeria_de_particulas` (inspector and empty window,
+  with "fog" and with no result, in PT and EN); tests `secoes_e_busca`, `duas_linhas_e_o_mais`,
+  `miniatura_propria_no_arquivo`, `toda_a_biblioteca_tem_miniatura` and the core's
   `biblioteca_tem_grupo_e_projeto_pode_ter_imagem`.
-- **Não entrou**: animar o quadrado ao passar o mouse (critério F26 da Lara). O desenho aprovado pela Yasmin é parado
-  (LEVE) e não há folha de quadros do Codex para cada efeito; fica para quando houver.
+- **Left out**: animating the square on hover (Lara's F26 criterion). The design Yasmin approved is static
+  (LEVE) and there is no Codex frame sheet for each effect; it waits until there is one.
 
-## Profundidade da cena para partículas macias (André), 17/12
-Na qualidade **alta**, as câmeras do jogo ganham `DepthPrepass` (`visual::camera`); a câmera da aba Cena só com
-`FORJA_QUALITY=high`. Média e baixa ficam sem (celular, LEVE). A profundidade chega ao shader das partículas pelo
-bind group da view (`SetMeshViewBindGroup<0>`, chave `DEPTH_PREPASS`/`MULTISAMPLED`), sem bind group próprio.
-`FORJA_X_SEM_PREPASS=1` tira, só para medir.
+## Scene depth for soft particles (André), 17/12
+On **high** quality, game cameras get `DepthPrepass` (`visual::camera`); the Scene tab camera only with
+`FORJA_QUALITY=high`. Medium and low go without (phones, LEVE). Depth reaches the particle shader through the
+view bind group (`SetMeshViewBindGroup<0>`, key `DEPTH_PREPASS`/`MULTISAMPLED`), with no bind group of its own.
+`FORJA_X_SEM_PREPASS=1` turns it off, for measuring only.
 
-Custo: `forja run` desenhando todo quadro a 900x1600, sem janela, 600 quadros, alta, debug, 5 rodadas intercaladas,
-mediana, com outros builds rodando (ruído de ±0,3 ms):
+Cost: `forja run` drawing every frame at 900x1600, no window, 600 frames, high, debug, 5 interleaved rounds,
+median, with other builds running (±0.3 ms noise):
 
-| Cena | sem prepass (média / p95) | com prepass (média / p95) | diferença pareada | memória |
+| Scene | without prepass (average / p95) | with prepass (average / p95) | paired difference | memory |
 |---|---|---|---|---|
-| vitrine `macio` (Sabrina) | 1,56 / 1,99 ms | 1,73 / 2,17 ms | +0,14 ms | 217 MB nos dois |
-| exemplo com veículos (fora do repositório) | 2,15 / 2,54 ms | 2,11 / 2,51 ms | +0,02 ms (ruído) | 261 MB nos dois |
+| showcase `macio` (Sabrina) | 1.56 / 1.99 ms | 1.73 / 2.17 ms | +0.14 ms | 217 MB in both |
+| example with vehicles (outside the repository) | 2.15 / 2.54 ms | 2.11 / 2.51 ms | +0.02 ms (noise) | 261 MB in both |
 
-Com o prepass, a névoa e a fumaça da cena `macio` param de cortar reto na caixa e na parede.
+With the prepass, the fog and smoke in the `macio` scene stop cutting straight through the box and the wall.
 
 
-## Luz assada (peça 30, 17/12/2026, André)
-Recurso opcional: só paga quem marca objetos `static` e uma luz `baked`; cena sem `luz/` fica igual (os sistemas não rodam).
-Assar: `forja_assar <projeto> <cena>` (ou o botão do editor), 4 núcleos, determinístico; o bairro levou 1,4 s.
-`forja run` em release, 600 quadros, 3 rodadas alternadas:
+## Baked light (piece 30, 17/12/2026, André)
+Optional feature: only those who mark objects `static` and a light `baked` pay for it; a scene without `luz/` stays the same (the systems do not run).
+Bake: `forja_assar <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s.
+`forja run` in release, 600 frames, 3 alternating rounds:
 
-| Cena `testes/luz_fixa` (257 blocos fixos, sol assado) | p50 | p95 | Malhas | Sombras desenhadas | Memória |
+| Scene `testes/luz_fixa` (257 static blocks, baked sun) | p50 | p95 | Meshes | Shadows drawn | Memory |
 |---|---|---|---|---|---|
-| Luz em tempo real (sem `luz/`) | 1,5 a 2,9 ms | 2,4 a 3,4 ms | 102 | 24 | 173 MB |
-| Luz assada (3 MB em `luz/bairro/`) | 2,6 a 3,2 ms | 3,3 a 3,9 ms | 102 | 0 | 185 MB |
+| Real-time light (no `luz/`) | 1.5 to 2.9 ms | 2.4 to 3.4 ms | 102 | 24 | 173 MB |
+| Baked light (3 MB in `luz/bairro/`) | 2.6 to 3.2 ms | 3.3 to 3.9 ms | 102 | 0 | 185 MB |
 
-No Mac custa ~0,5 ms de CPU no preparo; o ganho esperado é na GPU do celular, ainda sem prova no aparelho. Pelo `FORJA_PERF`, a diferença é o preparo do render (`r_preparar` 0,92 -> 1,41 ms). Estado: pronto, opcional;
-falta prova no aparelho.
+On the Mac it costs ~0.5 ms of CPU in preparation; the expected gain is on the phone GPU, still without proof on a device. According to `FORJA_PERF`, the difference is render preparation (`r_preparar` 0.92 -> 1.41 ms). Status: done, optional;
+missing proof on a device.

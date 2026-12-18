@@ -1,40 +1,40 @@
-# Roadmap da plataforma
+# Platform roadmap
 
-16/12/2026. Dono: Rodrigo. Decisão do usuário: **primeiro terminar toda a plataforma**; nada em
-iPhone ou Android físico, TestFlight ou Play por enquanto. Decisão do usuário (16/12, noite): **nada de simulador de iPhone nem emulador Android até ele pedir**.
-As provas são só o `forja run` e a janela do editor no Mac.
+16/12/2026. Owner: Rodrigo. User's decision: **first finish the whole platform**; nothing on a physical
+iPhone or Android, TestFlight or Play for now. User's decision (16/12, night): **no iPhone simulator and no Android emulator until he asks**.
+The only proofs are `forja run` and the editor window on the Mac.
 
-## Frentes em andamento (prioridade nesta ordem)
-**Foco agora (usuário, 16/12 noite): efeitos de cena, luz, câmera e animação** ([EFEITOS.md](EFEITOS.md)), com 4 devs novos
-(Júlio, Renan, Heitor, Sabrina). Quem já está em projetos grandes termina essa parte e depois ajuda nos efeitos.
-**Regra (usuário, 17/12): engine genérica, configurável para qualquer jogo** ([AGENTS.md](../AGENTS.md)). O que é de um
-jogo específico fica no repositório desse jogo, em scripts, dados e presets.
-**Frente nova (usuário, 17/12): peças genéricas** ([PECAS_GENERICAS.md](PECAS_GENERICAS.md)): telas, materiais, shader do
-projeto, partículas por dados, veículo configurável, som, rede, serviços do celular, com dono por item. A migração em si não é agora.
-0. (regra para tudo) **Forja leve** ([LEVE.md](LEVE.md)): pouca CPU e pouca memória, e **desempenho em projetos grandes** (custo pelo que mudou, não pelo tamanho). Pedido do usuário. Vem antes de tudo.
-1. **Tempo real** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, aplicar ao vivo, editar jogando, script quente. **Modo de teste** (pedido do usuário, 17/12): "Ver no celular" abre o jogo no emulador Android com mudanças ao vivo (cena, script, imagem, modelo, som), sem gerar app de novo. Dono: Mateus. Simulador de iPhone e aparelho real continuam parados.
+## Fronts in progress (priority in this order)
+**Focus now (user, 16/12 night): scene effects, light, camera and animation** ([EFEITOS.md](EFEITOS.md)), with 4 new devs
+(Júlio, Renan, Heitor, Sabrina). People already on large projects finish that part and then help with the effects.
+**Rule (user, 17/12): generic engine, configurable for any game** ([AGENTS.md](../AGENTS.md)). Whatever belongs to a
+specific game stays in that game's repository, in scripts, data and presets.
+**New front (user, 17/12): generic pieces** ([PECAS_GENERICAS.md](PECAS_GENERICAS.md)): screens, materials, project
+shader, particles from data, configurable vehicle, sound, network, phone services, with an owner per item. The migration itself is not for now.
+0. (rule for everything) **Forja LEVE** (lightweight, [LEVE.md](LEVE.md)): little CPU and little memory, and **performance in large projects** (cost by what changed, not by size). User's request. Comes before everything.
+1. **Real time** ([TEMPO_REAL.md](TEMPO_REAL.md)): hub, watcher, live apply, edit while playing, hot script. **Test mode** (user's request, 17/12): "See on phone" opens the game in the Android emulator with live changes (scene, script, image, model, sound), without building the app again. Owner: Mateus. iPhone simulator and real device stay on hold.
 2. **Visual 2.0** ([BRASA_2.md](BRASA_2.md)).
-3. **Recursos de jogo** (pedido do usuário, abaixo).
-4. **Serviços mobile** ([SERVICOS_MOBILE.md](SERVICOS_MOBILE.md)): código e testes no `forja run`; nada em emulador ou simulador por enquanto.
+3. **Game features** (user's request, below).
+4. **Mobile services** ([SERVICOS_MOBILE.md](SERVICOS_MOBILE.md)): code and tests in `forja run`; nothing on an emulator or simulator for now.
 
-## Recursos de jogo
-| # | Recurso | O que falta | Dono | Arquivos |
+## Game features
+| # | Feature | What is missing | Owner | Files |
 |---|---|---|---|---|
-| 1 | Animação | **pronto** (30 personagens no `forja run`: 1,85 ms por quadro, BENCH.md): animação pelo nome, com mistura de 0,2 s | Dev Senior | `runtime/anim.rs` |
-| 2 | Telas do jogo | imagem, painel, lista com rolagem, campo de texto (runtime); montar a tela arrastando no editor | André (runtime), Fernanda (editor) | `runtime/fx`/`ui`, aba Jogo |
-| 3 | Ganhar dinheiro | anúncios, compras, Firebase, push, login | Mateus (nativo), Caio (API de script) | ver SERVICOS_MOBILE |
-| 4 | 2D | **runtime pronto**: quadro a quadro, espelhar, mapa de blocos; falta pintar no editor | Dev Senior (runtime), Fernanda (pincel) | `core/tiles.rs`, `runtime/tilemap.rs`, `flat.rs` |
-| 5 | Inimigos espertos | **pronto**, também sobre terreno e medido no `forja run` e no editor (BENCH.md): `nav_agent`, `go_to`, `follow` e botão que mostra onde dá para andar | Dev Senior | `runtime/nav.rs` |
-| 6 | Celular | vibração (só código; prova em emulador ou aparelho fica para quando o usuário pedir) | Mateus | ponte nativa |
-| 7 | Cenário grande | terreno, LOD (modelo mais leve longe); luz pré-calculada depois | André | `runtime/terrain.rs` |
-| 8 | Sumir aos poucos | `fade_to(alvo, segundos)` igual a `move_to`/`scale_to`; componente de transparência | Caio | `script_api`, `runtime/script.rs` |
-| 9 | Arrastar com o dedo | `on_drag_start`/`on_drag`/`on_drop(alvo)` no objeto tocado, mesmo raio do `on_tap`; mouse no editor | Caio (script), André (toque) | `runtime/input.rs` |
-| 10 | Vários idiomas | `idiomas/pt.json` (e en, es) no projeto, `t("chave")` no script e na tela; idioma do aparelho com troca manual | Caio (core), Lara (textos) | `core/idioma.rs` |
-| 11 | Música | trilha em loop, troca suave entre músicas, volume separado de efeitos (`play_music`, `music_volume`) | André, depois da CPU parada | `runtime/audio.rs` |
-Itens 8 a 11 vêm de RECURSOS_JOGO §8 (Lara): os jogos mobile mais comuns usam. Decisão do Rodrigo
-(16/12): entram na v1, depois dos itens 1 a 7 de cada dono. Critérios em RECURSOS_JOGO.
-Fora por agora: efeitos próprios (água, contorno) e jogo online.
+| 1 | Animation | **done** (30 characters in `forja run`: 1.85 ms per frame, BENCH.md): animation by name, with 0.2 s blending | Dev Senior | `runtime/anim.rs` |
+| 2 | Game screens | image, panel, scrolling list, text field (runtime); build the screen by dragging in the editor | André (runtime), Fernanda (editor) | `runtime/fx`/`ui`, Game tab |
+| 3 | Making money | ads, purchases, Firebase, push, login | Mateus (native), Caio (script API) | see SERVICOS_MOBILE |
+| 4 | 2D | **runtime done**: frame by frame, mirror, tile map; missing: painting in the editor | Dev Senior (runtime), Fernanda (brush) | `core/tiles.rs`, `runtime/tilemap.rs`, `flat.rs` |
+| 5 | Smart enemies | **done**, also on terrain and measured in `forja run` and in the editor (BENCH.md): `nav_agent`, `go_to`, `follow` and a button that shows where things can walk | Dev Senior | `runtime/nav.rs` |
+| 6 | Phone | vibration (code only; proof on an emulator or device waits until the user asks) | Mateus | native bridge |
+| 7 | Large scenery | terrain, LOD (lighter model far away); pre-calculated light later | André | `runtime/terrain.rs` |
+| 8 | Fade out | `fade_to(alvo, segundos)` like `move_to`/`scale_to`; transparency component | Caio | `script_api`, `runtime/script.rs` |
+| 9 | Drag with the finger | `on_drag_start`/`on_drag`/`on_drop(alvo)` on the touched object, same ray as `on_tap`; mouse in the editor | Caio (script), André (touch) | `runtime/input.rs` |
+| 10 | Several languages | `idiomas/pt.json` (and en, es) in the project, `t("chave")` in the script and on screen; device language with manual switch | Caio (core), Lara (texts) | `core/idioma.rs` |
+| 11 | Music | looping soundtrack, smooth switch between songs, volume separate from effects (`play_music`, `music_volume`) | André, after the idle CPU work | `runtime/audio.rs` |
+Items 8 to 11 come from RECURSOS_JOGO §8 (Lara): the most common mobile games use them. Rodrigo's decision
+(16/12): they go into v1, after items 1 to 7 of each owner. Criteria in RECURSOS_JOGO.
+Out for now: custom effects (water, outline) and online play.
 
-Cada recurso entra com: componente no esquema, funções de script na tabela única (`script_api`),
-campos no inspetor, textos no catálogo (Lara), cena de teste e teste no `run` (Thaís).
-Crate nova só com ok do Rodrigo e licença compatível com GPL-3.
+Each feature comes with: a component in the schema, script functions in the single table (`script_api`),
+fields in the inspector, texts in the catalog (Lara), a test scene and a test in `run` (Thaís).
+A new crate only with Rodrigo's ok and a license compatible with GPL-3.
