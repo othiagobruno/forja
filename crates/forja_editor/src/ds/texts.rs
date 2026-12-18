@@ -2107,8 +2107,8 @@ pub mod cli {
     pub const JOGO_DOESN_T_WORK_IN_A: Txt = Txt(["'{k}' não vale num passo; use field, to, secs e curve, ou wait", "'{k}' doesn't work in a step; use field, to, secs and curve, or wait"]);
     /// `cli.jogo.is_inside`
     pub const JOGO_IS_INSIDE: Txt = Txt(["'{to}' está dentro de '{id}'", "'{to}' is inside '{id}'"]);
-    /// `cli.jogo.usage_forja_assar_project_folder`
-    pub const JOGO_USAGE_FORJA_ASSAR_PROJECT_FOLDER: Txt = Txt(["uso: forja_assar <pasta do projeto> <cena>", "usage: forja_assar <project folder> <scene>"]);
+    /// `cli.jogo.usage_forja_bake_project_folder`
+    pub const JOGO_USAGE_FORJA_BAKE_PROJECT_FOLDER: Txt = Txt(["uso: forja_bake <pasta do projeto> <cena>", "usage: forja_bake <project folder> <scene>"]);
     /// `cli.jogo.this_device_doesn_t_have`
     pub const JOGO_THIS_DEVICE_DOESN_T_HAVE: Txt = Txt(["este aparelho ainda não tem este serviço", "this device doesn't have this service yet"]);
     /// `cli.jogo.phone_failed`
@@ -5808,7 +5808,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.expects_x_y_z_got", cli::JOGO_EXPECTS_X_Y_Z_GOT),
     ("cli.jogo.doesn_t_work_in_a", cli::JOGO_DOESN_T_WORK_IN_A),
     ("cli.jogo.is_inside", cli::JOGO_IS_INSIDE),
-    ("cli.jogo.usage_forja_assar_project_folder", cli::JOGO_USAGE_FORJA_ASSAR_PROJECT_FOLDER),
+    ("cli.jogo.usage_forja_bake_project_folder", cli::JOGO_USAGE_FORJA_BAKE_PROJECT_FOLDER),
     ("cli.jogo.this_device_doesn_t_have", cli::JOGO_THIS_DEVICE_DOESN_T_HAVE),
     ("cli.jogo.phone_failed", cli::JOGO_PHONE_FAILED),
     ("cli.jogo.phone_background_thread", cli::JOGO_PHONE_BACKGROUND_THREAD),
