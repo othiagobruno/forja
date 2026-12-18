@@ -264,6 +264,8 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     }
     if world.get::<RigidBody>(e).is_some_and(|b| b.is_kinematic()) && world.get::<avian3d::prelude::Collider>(e).is_some() { world.entity_mut(e).insert(avian3d::prelude::ActiveCollisionHooks::FILTER_PAIRS); }
     if let Some(n) = &c.nav_agent { nav::attach(world, e, n, &c); }
+    if let Some(n) = &c.net_sync { crate::sync::attach(world, e, &id, n); }
+    if let Some(n) = &c.nav_obstacle && !world.contains_resource::<EditMode>() { nav::obstacle(world, e, n); }
     if let Some(v) = &c.vehicle { vehicle::attach(world, e, &id, v); }
     if let Some(p) = &c.particles { crate::particles::attach(world, e, &id, p); }
     if let Some(t) = &c.trail { trail::attach(world, e, t); }

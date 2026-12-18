@@ -211,6 +211,8 @@ pub mod barra {
     pub const GERAR_APP_IPHONE_APARELHO: Txt = Txt(["iPhone de verdade", "Real iPhone"]);
     /// `barra.gerar_app.iphone_loja`
     pub const GERAR_APP_IPHONE_LOJA: Txt = Txt(["iPhone para a loja (TestFlight)", "iPhone for the store (TestFlight)"]);
+    /// `barra.gerar_app.publicar`
+    pub const GERAR_APP_PUBLICAR: Txt = Txt(["Publicar nas lojas…", "Publish to the stores…"]);
 }
 
 pub mod build {
@@ -571,6 +573,18 @@ pub mod campo {
     pub const MAX_SLOPE: Txt = Txt(["Rampa máxima", "Max slope"]);
     /// `campo.turn`
     pub const TURN: Txt = Txt(["Vira sozinho", "Auto turn"]);
+    /// `campo.avoid`
+    pub const AVOID: Txt = Txt(["Desviar", "Avoid others"]);
+    /// `campo.transfer`
+    pub const TRANSFER: Txt = Txt(["Pode ser pego", "Can be taken"]);
+    /// `campo.fields`
+    pub const FIELDS: Txt = Txt(["Campos", "Fields"]);
+    /// `campo.on_leave`
+    pub const ON_LEAVE: Txt = Txt(["Se o dono sair", "Owner leaves"]);
+    /// `campo.still_time`
+    pub const STILL_TIME: Txt = Txt(["Parado por", "Still for"]);
+    /// `campo.carve`
+    pub const CARVE: Txt = Txt(["Bloqueia", "Blocks path"]);
     /// `campo.heightmap`
     pub const HEIGHTMAP: Txt = Txt(["Relevo", "Height map"]);
     /// `campo.layers`
@@ -2359,6 +2373,10 @@ pub mod comp {
     pub const TILEMAP: Txt = Txt(["Mapa de blocos", "Tile map"]);
     /// `comp.nav_agent`
     pub const NAV_AGENT: Txt = Txt(["Acha caminho", "Pathfinder"]);
+    /// `comp.net_sync`
+    pub const NET_SYNC: Txt = Txt(["Multijogador", "Multiplayer"]);
+    /// `comp.nav_obstacle`
+    pub const NAV_OBSTACLE: Txt = Txt(["Obstáculo", "Obstacle"]);
     /// `comp.terrain`
     pub const TERRAIN: Txt = Txt(["Terreno", "Terrain"]);
     /// `comp.lod`
@@ -2605,6 +2623,14 @@ pub mod conserto {
     pub const TILEMAP_ALONE: Txt = Txt(["Ponha o outro componente em um objeto separado.", "Put the other component on a separate object."]);
     /// `conserto.tilemap_collider`
     pub const TILEMAP_COLLIDER: Txt = Txt(["Remova a Colisão; Blocos sólidos diz o que bloqueia.", "Remove Collision; Solid tiles says what blocks."]);
+    /// `conserto.net_value`
+    pub const NET_VALUE: Txt = Txt(["Use Por segundo de 1 a 60, Espera de 0 a 1 e até 16 Campos com letras, números e _.", "Use Per second from 1 to 60, Delay from 0 to 1 and up to 16 Fields with letters, digits and _."]);
+    /// `conserto.net_child`
+    pub const NET_CHILD: Txt = Txt(["Coloque Multijogador no objeto da raiz da cena; os filhos vão junto.", "Put Multiplayer on the object at the scene root; its children go with it."]);
+    /// `conserto.obstacle_collider`
+    pub const OBSTACLE_COLLIDER: Txt = Txt(["Adicione um colisor: é a forma que os agentes contornam.", "Add a collider: it is the shape agents go around."]);
+    /// `conserto.obstacle_value`
+    pub const OBSTACLE_VALUE: Txt = Txt(["Use 0 segundo ou mais.", "Use 0 seconds or more."]);
     /// `conserto.nav_value`
     pub const NAV_VALUE: Txt = Txt(["Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89.", "Use Speed, Body radius and Height greater than zero, and Max slope from 0 to 89."]);
     /// `conserto.nav_child`
@@ -3487,6 +3513,10 @@ pub mod opcao {
     pub const IPHONE: Txt = Txt(["iPhone", "iPhone"]);
     /// `opcao.ipad`
     pub const IPAD: Txt = Txt(["iPad", "iPad"]);
+    /// `opcao.remove`
+    pub const REMOVE: Txt = Txt(["Some", "Removed"]);
+    /// `opcao.host`
+    pub const HOST: Txt = Txt(["Fica com o anfitrião", "Host keeps it"]);
     /// `opcao.text`
     pub const TEXT: Txt = Txt(["Letras", "Letters"]);
     /// `opcao.number`
@@ -3961,6 +3991,14 @@ pub mod problema {
     pub const TILEMAP_ALONE: Txt = Txt(["{objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D.", "{objeto} has a Tile map together with a 3D Shape, 2D Image or 3D Model."]);
     /// `problema.tilemap_collider`
     pub const TILEMAP_COLLIDER: Txt = Txt(["{objeto} já tem colisão no Mapa de blocos.", "{objeto} already gets collision from the Tile map."]);
+    /// `problema.net_value`
+    pub const NET_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Multijogador.", "{objeto} has an invalid value in Multiplayer."]);
+    /// `problema.net_child`
+    pub const NET_CHILD: Txt = Txt(["{objeto} é multijogador, mas está dentro de outro objeto e não é compartilhado.", "{objeto} is multiplayer, but it is inside another object and is not shared."]);
+    /// `problema.obstacle_collider`
+    pub const OBSTACLE_COLLIDER: Txt = Txt(["{objeto} é um obstáculo sem colisor.", "{objeto} is an obstacle with no collider."]);
+    /// `problema.obstacle_value`
+    pub const OBSTACLE_VALUE: Txt = Txt(["{objeto} tem Parado por negativo.", "{objeto} has a negative Still for."]);
     /// `problema.nav_value`
     pub const NAV_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Acha caminho.", "{objeto} has an invalid value in Pathfinder."]);
     /// `problema.nav_child`
@@ -4133,6 +4171,270 @@ pub mod proj {
     pub const ASSINATURA_APPLE_KEY_ID: Txt = Txt(["Key ID", "Key ID"]);
     /// `proj.assinatura.fora_do_projeto`
     pub const ASSINATURA_FORA_DO_PROJETO: Txt = Txt(["Guarde este arquivo fora da pasta do jogo.", "Guarde este arquivo fora da pasta do jogo."]);
+}
+
+pub mod publicar {
+    use super::Txt;
+    /// `publicar.titulo`
+    pub const TITULO: Txt = Txt(["Publicar", "Publish"]);
+    /// `publicar.servidor_teste`
+    pub const SERVIDOR_TESTE: Txt = Txt(["Servidor de teste", "Test server"]);
+    /// `publicar.conferir`
+    pub const CONFERIR: Txt = Txt(["Conferir lojas", "Check stores"]);
+    /// `publicar.conferido_ha`
+    pub const CONFERIDO_HA: Txt = Txt(["Conferido há {tempo}", "Checked {tempo} ago"]);
+    /// `publicar.revisar_enviar`
+    pub const REVISAR_ENVIAR: Txt = Txt(["Revisar e enviar…", "Review and send…"]);
+    /// `publicar.motivo.conectar`
+    pub const MOTIVO_CONECTAR: Txt = Txt(["Conecte uma loja primeiro", "Connect a store first"]);
+    /// `publicar.motivo.problemas`
+    pub const MOTIVO_PROBLEMAS: Txt = Txt(["Corrija {n} problemas primeiro", "Fix {n} problems first"]);
+    /// `publicar.motivo.nada`
+    pub const MOTIVO_NADA: Txt = Txt(["Nada para enviar", "Nothing to send"]);
+    /// `publicar.nav.visao`
+    pub const NAV_VISAO: Txt = Txt(["Visão geral", "Overview"]);
+    /// `publicar.nav.textos`
+    pub const NAV_TEXTOS: Txt = Txt(["Textos", "Texts"]);
+    /// `publicar.nav.capturas`
+    pub const NAV_CAPTURAS: Txt = Txt(["Capturas de tela", "Screenshots"]);
+    /// `publicar.nav.formularios`
+    pub const NAV_FORMULARIOS: Txt = Txt(["Formulários", "Forms"]);
+    /// `publicar.nav.versao`
+    pub const NAV_VERSAO: Txt = Txt(["Versão e faixa", "Version & track"]);
+    /// `publicar.nav.mudancas`
+    pub const NAV_MUDANCAS: Txt = Txt(["Mudanças", "Changes"]);
+    /// `publicar.nav.envios`
+    pub const NAV_ENVIOS: Txt = Txt(["Últimos envios", "Recent sends"]);
+    /// `publicar.loja.nao_conectada`
+    pub const LOJA_NAO_CONECTADA: Txt = Txt(["Não conectada", "Not connected"]);
+    /// `publicar.loja.conectada`
+    pub const LOJA_CONECTADA: Txt = Txt(["Conectada", "Connected"]);
+    /// `publicar.loja.conectar`
+    pub const LOJA_CONECTAR: Txt = Txt(["Conectar…", "Connect…"]);
+    /// `publicar.loja.app_nao_existe`
+    pub const LOJA_APP_NAO_EXISTE: Txt = Txt(["O app {pacote} ainda não existe na {loja}.", "The app {pacote} does not exist in {loja} yet."]);
+    /// `publicar.loja.criar_no_site`
+    pub const LOJA_CRIAR_NO_SITE: Txt = Txt(["Só você pode criá-lo, no site da loja. Depois confira de novo.", "Only you can create it, on the store site. Then check again."]);
+    /// `publicar.loja.chave_recusada`
+    pub const LOJA_CHAVE_RECUSADA: Txt = Txt(["A {loja} recusou a chave salva. Ela pode ter sido apagada. Conecte de novo.", "{loja} refused the saved key. It may have been removed. Connect again."]);
+    /// `publicar.loja.sem_internet`
+    pub const LOJA_SEM_INTERNET: Txt = Txt(["Sem internet. Mostrando o que o Forja viu às {hora}.", "No internet. Showing what Forja saw at {hora}."]);
+    /// `publicar.conectar.escolher_chave`
+    pub const CONECTAR_ESCOLHER_CHAVE: Txt = Txt(["Escolher o arquivo da chave…", "Choose the key file…"]);
+    /// `publicar.conectar.ok`
+    pub const CONECTAR_OK: Txt = Txt(["Conectado. O Forja guardou a chave nas Chaves do Mac. Pode apagar o arquivo baixado.", "Connected. Forja saved the key in the Mac Keychain. You can delete the downloaded file."]);
+    /// `publicar.salvo_chaves`
+    pub const SALVO_CHAVES: Txt = Txt(["Guardado nas Chaves do Mac", "Saved in the Keychain"]);
+    /// `publicar.trocar`
+    pub const TROCAR: Txt = Txt(["Trocar…", "Replace…"]);
+    /// `publicar.pronto.titulo`
+    pub const PRONTO_TITULO: Txt = Txt(["Pronto para enviar?", "Ready to send?"]);
+    /// `publicar.campo.longo`
+    pub const CAMPO_LONGO: Txt = Txt(["Longo demais para a {loja}: {n} de {max} caracteres. Corte {resto}.", "Too long for {loja}: {n} of {max} characters. Cut {resto}."]);
+    /// `publicar.campo.longo_bytes`
+    pub const CAMPO_LONGO_BYTES: Txt = Txt(["Longo demais para a App Store: {n} de {max} bytes (letras com acento contam 2). Corte {resto}.", "Too long for the App Store: {n} of {max} bytes (accented letters count 2). Cut {resto}."]);
+    /// `publicar.campo.falta`
+    pub const CAMPO_FALTA: Txt = Txt(["Falta. A loja vai mostrar o texto em {idioma}.", "Missing. The store will show the {idioma} text."]);
+    /// `publicar.copiar_de`
+    pub const COPIAR_DE: Txt = Txt(["Copiar de {idioma}", "Copy from {idioma}"]);
+    /// `publicar.mesmas_capturas`
+    pub const MESMAS_CAPTURAS: Txt = Txt(["Mesmas capturas em todos os idiomas", "Same screenshots for every language"]);
+    /// `publicar.captura.tamanho_errado`
+    pub const CAPTURA_TAMANHO_ERRADO: Txt = Txt(["{atual}. Este espaço precisa de {certo}.", "{atual}. This slot needs {certo}."]);
+    /// `publicar.captura.jogando`
+    pub const CAPTURA_JOGANDO: Txt = Txt(["Capturar jogando…", "Capture by playing…"]);
+    /// `publicar.captura.nova`
+    pub const CAPTURA_NOVA: Txt = Txt(["Nova", "New"]);
+    /// `publicar.trilha.producao_alcance`
+    pub const TRILHA_PRODUCAO_ALCANCE: Txt = Txt(["Liberar para", "Release to"]);
+    /// `publicar.trilha.alcance_dica`
+    pub const TRILHA_ALCANCE_DICA: Txt = Txt(["Você pode aumentar depois ou parar. Quem já recebeu fica com esta versão.", "You can raise it later or stop it. Players who already got it keep this version."]);
+    /// `publicar.build.ja_usado`
+    pub const BUILD_JA_USADO: Txt = Txt(["O build {n} já foi enviado à {loja}. Cada envio precisa de um número novo.", "Build {n} was already sent to {loja}. Every send needs a new number."]);
+    /// `publicar.build.subir_para`
+    pub const BUILD_SUBIR_PARA: Txt = Txt(["Subir para {n}", "Raise to {n}"]);
+    /// `publicar.mudancas.comparado_ha`
+    pub const MUDANCAS_COMPARADO_HA: Txt = Txt(["Comparado há {tempo}", "Compared {tempo} ago"]);
+    /// `publicar.mudancas.comparar`
+    pub const MUDANCAS_COMPARAR: Txt = Txt(["Comparar de novo", "Compare again"]);
+    /// `publicar.mudancas.vazio`
+    pub const MUDANCAS_VAZIO: Txt = Txt(["As lojas já estão iguais ao seu projeto.", "The stores already match your project."]);
+    /// `publicar.publico`
+    pub const PUBLICO: Txt = Txt(["público", "public"]);
+    /// `publicar.confirmar.titulo`
+    pub const CONFIRMAR_TITULO: Txt = Txt(["Enviar para as lojas?", "Send to the stores?"]);
+    /// `publicar.confirmar.sem_volta`
+    pub const CONFIRMAR_SEM_VOLTA: Txt = Txt(["Isto não tem volta", "This cannot be taken back"]);
+    /// `publicar.confirmar.marcar`
+    pub const CONFIRMAR_MARCAR: Txt = Txt(["Conferi as mudanças. Pessoas reais vão ver os passos públicos.", "I checked the changes. Real people will see the public steps."]);
+    /// `publicar.confirmar.enviar`
+    pub const CONFIRMAR_ENVIAR: Txt = Txt(["Enviar {n} mudanças", "Send {n} changes"]);
+    /// `publicar.confirmar.enviar_teste`
+    pub const CONFIRMAR_ENVIAR_TESTE: Txt = Txt(["Enviar ao servidor de teste", "Send to the test server"]);
+    /// `publicar.confirmar.mudou`
+    pub const CONFIRMAR_MUDOU: Txt = Txt(["Seus arquivos mudaram depois desta comparação. Compare de novo para enviar.", "Your files changed after this comparison. Compare again to send."]);
+    /// `publicar.enviando`
+    pub const ENVIANDO: Txt = Txt(["Enviando para as lojas · {i} de {n}", "Sending to the stores · {i} of {n}"]);
+    /// `publicar.parar_depois`
+    pub const PARAR_DEPOIS: Txt = Txt(["Parar depois deste passo", "Stop after this step"]);
+    /// `publicar.fim.ok`
+    pub const FIM_OK: Txt = Txt(["Enviado", "Sent"]);
+    /// `publicar.fim.parcial`
+    pub const FIM_PARCIAL: Txt = Txt(["Enviadas {i} de {n}", "Sent {i} of {n}"]);
+    /// `publicar.fim.nada`
+    pub const FIM_NADA: Txt = Txt(["Nada foi enviado", "Nothing was sent"]);
+    /// `publicar.fim.resto_ok`
+    pub const FIM_RESTO_OK: Txt = Txt(["As outras mudanças foram enviadas. Nada mais mudou na loja.", "The other changes were sent. Nothing else changed in the store."]);
+    /// `publicar.reenviar`
+    pub const REENVIAR: Txt = Txt(["Enviar de novo as que falharam…", "Send the failed ones again…"]);
+    /// `publicar.ia.pede`
+    pub const IA_PEDE: Txt = Txt(["A IA quer enviar {n} mudanças para as lojas", "The AI wants to send {n} changes to the stores"]);
+    /// `publicar.ia.pedido`
+    pub const IA_PEDIDO: Txt = Txt(["Pedido pela IA", "Asked by the AI"]);
+    /// `publicar.ia.nao_enviar`
+    pub const IA_NAO_ENVIAR: Txt = Txt(["Não enviar", "Don't send"]);
+    /// `publicar.envios.vazio`
+    pub const ENVIOS_VAZIO: Txt = Txt(["Nenhum envio ainda", "No sends yet"]);
+    /// `publicar.campo.nome`
+    pub const CAMPO_NOME: Txt = Txt(["Nome do app", "App name"]);
+    /// `publicar.campo.subtitulo`
+    pub const CAMPO_SUBTITULO: Txt = Txt(["Subtítulo", "Subtitle"]);
+    /// `publicar.campo.palavras`
+    pub const CAMPO_PALAVRAS: Txt = Txt(["Palavras-chave", "Keywords"]);
+    /// `publicar.campo.desc_curta`
+    pub const CAMPO_DESC_CURTA: Txt = Txt(["Descrição curta", "Short description"]);
+    /// `publicar.campo.desc_completa`
+    pub const CAMPO_DESC_COMPLETA: Txt = Txt(["Descrição completa", "Full description"]);
+    /// `publicar.campo.promo`
+    pub const CAMPO_PROMO: Txt = Txt(["Texto promocional", "Promotional text"]);
+    /// `publicar.campo.novidades`
+    pub const CAMPO_NOVIDADES: Txt = Txt(["Novidades desta versão", "What's new"]);
+    /// `publicar.campo.url_suporte`
+    pub const CAMPO_URL_SUPORTE: Txt = Txt(["Link de suporte", "Support URL"]);
+    /// `publicar.campo.url_marketing`
+    pub const CAMPO_URL_MARKETING: Txt = Txt(["Link do site", "Marketing URL"]);
+    /// `publicar.campo.url_privacidade`
+    pub const CAMPO_URL_PRIVACIDADE: Txt = Txt(["Link da política de privacidade", "Privacy policy URL"]);
+    /// `publicar.form.idade`
+    pub const FORM_IDADE: Txt = Txt(["Classificação etária", "Age rating"]);
+    /// `publicar.form.privacidade`
+    pub const FORM_PRIVACIDADE: Txt = Txt(["Dados e privacidade", "Data safety and privacy"]);
+    /// `publicar.form.anuncios`
+    pub const FORM_ANUNCIOS: Txt = Txt(["Anúncios no jogo", "Ads in the game"]);
+    /// `publicar.form.publico_alvo`
+    pub const FORM_PUBLICO_ALVO: Txt = Txt(["Público-alvo", "Target audience"]);
+    /// `publicar.form.cripto`
+    pub const FORM_CRIPTO: Txt = Txt(["Criptografia (exportação)", "Encryption (export compliance)"]);
+    /// `publicar.form.revisao`
+    pub const FORM_REVISAO: Txt = Txt(["Informações para a revisão da Apple", "Review information for Apple"]);
+    /// `publicar.form.do_projeto`
+    pub const FORM_DO_PROJETO: Txt = Txt(["Do seu projeto", "From your project"]);
+    /// `publicar.form.respondido`
+    pub const FORM_RESPONDIDO: Txt = Txt(["Respondido {n} de {total}", "Answered {n} of {total}"]);
+    /// `publicar.form.nao_respondido`
+    pub const FORM_NAO_RESPONDIDO: Txt = Txt(["Não respondido", "Not answered"]);
+    /// `publicar.form.mudou`
+    pub const FORM_MUDOU: Txt = Txt(["Mudou desde o último envio", "Changed since the last send"]);
+    /// `publicar.form.responder`
+    pub const FORM_RESPONDER: Txt = Txt(["Responder…", "Answer…"]);
+    /// `publicar.form.revisar`
+    pub const FORM_REVISAR: Txt = Txt(["Revisar…", "Review…"]);
+    /// `publicar.form.por_que`
+    pub const FORM_POR_QUE: Txt = Txt(["Por que a loja pergunta", "Why the store asks"]);
+    /// `publicar.form.so_voce`
+    pub const FORM_SO_VOCE: Txt = Txt(["Só você pode responder. O Forja não escolhe por você.", "Only you can answer. Forja does not choose for you."]);
+    /// `publicar.form.so_no_site`
+    pub const FORM_SO_NO_SITE: Txt = Txt(["Só no site da loja", "Only on the store site"]);
+    /// `publicar.form.so_no_site_dica`
+    pub const FORM_SO_NO_SITE_DICA: Txt = Txt(["Abra o site, responda com as respostas abaixo e volte para marcar como feito.", "Open the site, answer with the answers below and come back to mark it done."]);
+    /// `publicar.form.feito_no_site`
+    pub const FORM_FEITO_NO_SITE: Txt = Txt(["Já fiz no site", "I did it on the site"]);
+    /// `publicar.resposta.nao`
+    pub const RESPOSTA_NAO: Txt = Txt(["Não tem", "None"]);
+    /// `publicar.resposta.as_vezes`
+    pub const RESPOSTA_AS_VEZES: Txt = Txt(["Às vezes", "Infrequent"]);
+    /// `publicar.resposta.frequente`
+    pub const RESPOSTA_FREQUENTE: Txt = Txt(["Com frequência", "Frequent"]);
+    /// `publicar.idade.advertising`
+    pub const IDADE_ADVERTISING: Txt = Txt(["Anúncios", "Advertising"]);
+    /// `publicar.idade.alcohol`
+    pub const IDADE_ALCOHOL: Txt = Txt(["Álcool, tabaco ou drogas", "Alcohol, tobacco or drugs"]);
+    /// `publicar.idade.contests`
+    pub const IDADE_CONTESTS: Txt = Txt(["Concursos", "Contests"]);
+    /// `publicar.idade.gambling`
+    pub const IDADE_GAMBLING: Txt = Txt(["Apostas com dinheiro", "Gambling"]);
+    /// `publicar.idade.gambling_simulated`
+    pub const IDADE_GAMBLING_SIMULATED: Txt = Txt(["Apostas de mentira", "Simulated gambling"]);
+    /// `publicar.idade.weapons`
+    pub const IDADE_WEAPONS: Txt = Txt(["Armas", "Guns or other weapons"]);
+    /// `publicar.idade.health`
+    pub const IDADE_HEALTH: Txt = Txt(["Saúde e bem-estar", "Health or wellness topics"]);
+    /// `publicar.idade.loot_box`
+    pub const IDADE_LOOT_BOX: Txt = Txt(["Caixas de prêmio pagas (loot box)", "Loot boxes"]);
+    /// `publicar.idade.medical`
+    pub const IDADE_MEDICAL: Txt = Txt(["Informação médica", "Medical or treatment information"]);
+    /// `publicar.idade.messaging`
+    pub const IDADE_MESSAGING: Txt = Txt(["Mensagens e chat", "Messaging and chat"]);
+    /// `publicar.idade.parental`
+    pub const IDADE_PARENTAL: Txt = Txt(["Controle dos pais", "Parental controls"]);
+    /// `publicar.idade.age_assurance`
+    pub const IDADE_AGE_ASSURANCE: Txt = Txt(["Confirmação de idade", "Age assurance"]);
+    /// `publicar.idade.profanity`
+    pub const IDADE_PROFANITY: Txt = Txt(["Palavrões ou humor grosseiro", "Profanity or crude humor"]);
+    /// `publicar.idade.sexual`
+    pub const IDADE_SEXUAL: Txt = Txt(["Conteúdo sexual ou nudez", "Sexual content or nudity"]);
+    /// `publicar.idade.sexual_graphic`
+    pub const IDADE_SEXUAL_GRAPHIC: Txt = Txt(["Conteúdo sexual explícito", "Graphic sexual content and nudity"]);
+    /// `publicar.idade.social`
+    pub const IDADE_SOCIAL: Txt = Txt(["Rede social", "Social media"]);
+    /// `publicar.idade.location`
+    pub const IDADE_LOCATION: Txt = Txt(["Compartilha a localização", "Shared location"]);
+    /// `publicar.idade.dating`
+    pub const IDADE_DATING: Txt = Txt(["Namoro e relacionamentos", "Dating and relationships"]);
+    /// `publicar.idade.horror`
+    pub const IDADE_HORROR: Txt = Txt(["Terror ou medo", "Horror or fear themes"]);
+    /// `publicar.idade.mature`
+    pub const IDADE_MATURE: Txt = Txt(["Temas adultos ou sugestivos", "Mature or suggestive themes"]);
+    /// `publicar.idade.web`
+    pub const IDADE_WEB: Txt = Txt(["Acesso livre à internet", "Unrestricted web access"]);
+    /// `publicar.idade.ugc`
+    pub const IDADE_UGC: Txt = Txt(["Conteúdo criado por jogadores", "User-generated content"]);
+    /// `publicar.idade.violence_cartoon`
+    pub const IDADE_VIOLENCE_CARTOON: Txt = Txt(["Violência de desenho ou fantasia", "Cartoon or fantasy violence"]);
+    /// `publicar.idade.violence_realistic`
+    pub const IDADE_VIOLENCE_REALISTIC: Txt = Txt(["Violência realista", "Realistic violence"]);
+    /// `publicar.idade.violence_graphic`
+    pub const IDADE_VIOLENCE_GRAPHIC: Txt = Txt(["Violência realista intensa ou prolongada", "Prolonged graphic or sadistic realistic violence"]);
+    /// `publicar.cripto.usa`
+    pub const CRIPTO_USA: Txt = Txt(["O jogo usa criptografia?", "Does the game use encryption?"]);
+    /// `publicar.cripto.usa_dica`
+    pub const CRIPTO_USA_DICA: Txt = Txt(["Conexões HTTPS também contam. Na dúvida, abra Por que a loja pergunta.", "HTTPS connections count too. If unsure, open Why the store asks."]);
+    /// `publicar.cripto.isenta`
+    pub const CRIPTO_ISENTA: Txt = Txt(["Ela é isenta (só HTTPS e a criptografia padrão do sistema)?", "Is it exempt (only HTTPS and the system's standard encryption)?"]);
+    /// `publicar.anuncios.tem`
+    pub const ANUNCIOS_TEM: Txt = Txt(["O jogo mostra anúncios?", "Does the game show ads?"]);
+    /// `publicar.anuncios.tem_dica`
+    pub const ANUNCIOS_TEM_DICA: Txt = Txt(["Conta também anúncio de SDK, banner e vídeo com recompensa.", "Ads from SDKs, banners and rewarded videos count too."]);
+    /// `publicar.anuncios.rastreio`
+    pub const ANUNCIOS_RASTREIO: Txt = Txt(["Usa dados do jogador para anúncios de outras empresas (rastreamento)?", "Does it use player data for other companies' ads (tracking)?"]);
+    /// `publicar.publico_alvo.idades`
+    pub const PUBLICO_ALVO_IDADES: Txt = Txt(["Para quais idades é o jogo?", "Which ages is the game for?"]);
+    /// `publicar.publico_alvo.criancas`
+    pub const PUBLICO_ALVO_CRIANCAS: Txt = Txt(["O jogo pode atrair crianças?", "Could the game appeal to children?"]);
+    /// `publicar.revisao.contato`
+    pub const REVISAO_CONTATO: Txt = Txt(["Contato para a revisão", "Contact for the review"]);
+    /// `publicar.revisao.telefone_dica`
+    pub const REVISAO_TELEFONE_DICA: Txt = Txt(["Com + e o código do país, como +55 11 90000-0000.", "With + and the country code, like +1 555 010 0000."]);
+    /// `publicar.revisao.conta_demo`
+    pub const REVISAO_CONTA_DEMO: Txt = Txt(["A revisão precisa de uma conta para entrar no jogo?", "Does the review need an account to get into the game?"]);
+    /// `publicar.revisao.usuario`
+    pub const REVISAO_USUARIO: Txt = Txt(["Usuário de teste", "Test user"]);
+    /// `publicar.revisao.senha`
+    pub const REVISAO_SENHA: Txt = Txt(["Senha de teste", "Test password"]);
+    /// `publicar.revisao.senha_dica`
+    pub const REVISAO_SENHA_DICA: Txt = Txt(["Fica nas Chaves do Mac, nunca no projeto.", "Kept in the Mac Keychain, never in the project."]);
+    /// `publicar.revisao.notas`
+    pub const REVISAO_NOTAS: Txt = Txt(["Notas para a revisão", "Notes for App Review"]);
 }
 
 pub mod servicos {
@@ -5175,6 +5477,16 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.max_climb", campo::MAX_CLIMB),
     ("campo.max_slope", campo::MAX_SLOPE),
     ("campo.turn", campo::TURN),
+    ("campo.avoid", campo::AVOID),
+    ("comp.net_sync", comp::NET_SYNC),
+    ("campo.transfer", campo::TRANSFER),
+    ("campo.fields", campo::FIELDS),
+    ("campo.on_leave", campo::ON_LEAVE),
+    ("opcao.remove", opcao::REMOVE),
+    ("opcao.host", opcao::HOST),
+    ("comp.nav_obstacle", comp::NAV_OBSTACLE),
+    ("campo.still_time", campo::STILL_TIME),
+    ("campo.carve", campo::CARVE),
     ("comp.terrain", comp::TERRAIN),
     ("campo.heightmap", campo::HEIGHTMAP),
     ("campo.layers", campo::LAYERS),
@@ -5283,6 +5595,14 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.tilemap_alone", conserto::TILEMAP_ALONE),
     ("problema.tilemap_collider", problema::TILEMAP_COLLIDER),
     ("conserto.tilemap_collider", conserto::TILEMAP_COLLIDER),
+    ("problema.net_value", problema::NET_VALUE),
+    ("conserto.net_value", conserto::NET_VALUE),
+    ("problema.net_child", problema::NET_CHILD),
+    ("conserto.net_child", conserto::NET_CHILD),
+    ("problema.obstacle_collider", problema::OBSTACLE_COLLIDER),
+    ("conserto.obstacle_collider", conserto::OBSTACLE_COLLIDER),
+    ("problema.obstacle_value", problema::OBSTACLE_VALUE),
+    ("conserto.obstacle_value", conserto::OBSTACLE_VALUE),
     ("problema.nav_value", problema::NAV_VALUE),
     ("conserto.nav_value", conserto::NAV_VALUE),
     ("problema.nav_child", problema::NAV_CHILD),
@@ -6410,6 +6730,137 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.phone_save_to_gallery", cli::JOGO_PHONE_SAVE_TO_GALLERY),
     ("cli.jogo.phone_share", cli::JOGO_PHONE_SHARE),
     ("cli.jogo.phone_native", cli::JOGO_PHONE_NATIVE),
+    ("barra.gerar_app.publicar", barra::GERAR_APP_PUBLICAR),
+    ("publicar.titulo", publicar::TITULO),
+    ("publicar.servidor_teste", publicar::SERVIDOR_TESTE),
+    ("publicar.conferir", publicar::CONFERIR),
+    ("publicar.conferido_ha", publicar::CONFERIDO_HA),
+    ("publicar.revisar_enviar", publicar::REVISAR_ENVIAR),
+    ("publicar.motivo.conectar", publicar::MOTIVO_CONECTAR),
+    ("publicar.motivo.problemas", publicar::MOTIVO_PROBLEMAS),
+    ("publicar.motivo.nada", publicar::MOTIVO_NADA),
+    ("publicar.nav.visao", publicar::NAV_VISAO),
+    ("publicar.nav.textos", publicar::NAV_TEXTOS),
+    ("publicar.nav.capturas", publicar::NAV_CAPTURAS),
+    ("publicar.nav.formularios", publicar::NAV_FORMULARIOS),
+    ("publicar.nav.versao", publicar::NAV_VERSAO),
+    ("publicar.nav.mudancas", publicar::NAV_MUDANCAS),
+    ("publicar.nav.envios", publicar::NAV_ENVIOS),
+    ("publicar.loja.nao_conectada", publicar::LOJA_NAO_CONECTADA),
+    ("publicar.loja.conectada", publicar::LOJA_CONECTADA),
+    ("publicar.loja.conectar", publicar::LOJA_CONECTAR),
+    ("publicar.loja.app_nao_existe", publicar::LOJA_APP_NAO_EXISTE),
+    ("publicar.loja.criar_no_site", publicar::LOJA_CRIAR_NO_SITE),
+    ("publicar.loja.chave_recusada", publicar::LOJA_CHAVE_RECUSADA),
+    ("publicar.loja.sem_internet", publicar::LOJA_SEM_INTERNET),
+    ("publicar.conectar.escolher_chave", publicar::CONECTAR_ESCOLHER_CHAVE),
+    ("publicar.conectar.ok", publicar::CONECTAR_OK),
+    ("publicar.salvo_chaves", publicar::SALVO_CHAVES),
+    ("publicar.trocar", publicar::TROCAR),
+    ("publicar.pronto.titulo", publicar::PRONTO_TITULO),
+    ("publicar.campo.longo", publicar::CAMPO_LONGO),
+    ("publicar.campo.longo_bytes", publicar::CAMPO_LONGO_BYTES),
+    ("publicar.campo.falta", publicar::CAMPO_FALTA),
+    ("publicar.copiar_de", publicar::COPIAR_DE),
+    ("publicar.mesmas_capturas", publicar::MESMAS_CAPTURAS),
+    ("publicar.captura.tamanho_errado", publicar::CAPTURA_TAMANHO_ERRADO),
+    ("publicar.captura.jogando", publicar::CAPTURA_JOGANDO),
+    ("publicar.captura.nova", publicar::CAPTURA_NOVA),
+    ("publicar.trilha.producao_alcance", publicar::TRILHA_PRODUCAO_ALCANCE),
+    ("publicar.trilha.alcance_dica", publicar::TRILHA_ALCANCE_DICA),
+    ("publicar.build.ja_usado", publicar::BUILD_JA_USADO),
+    ("publicar.build.subir_para", publicar::BUILD_SUBIR_PARA),
+    ("publicar.mudancas.comparado_ha", publicar::MUDANCAS_COMPARADO_HA),
+    ("publicar.mudancas.comparar", publicar::MUDANCAS_COMPARAR),
+    ("publicar.mudancas.vazio", publicar::MUDANCAS_VAZIO),
+    ("publicar.publico", publicar::PUBLICO),
+    ("publicar.confirmar.titulo", publicar::CONFIRMAR_TITULO),
+    ("publicar.confirmar.sem_volta", publicar::CONFIRMAR_SEM_VOLTA),
+    ("publicar.confirmar.marcar", publicar::CONFIRMAR_MARCAR),
+    ("publicar.confirmar.enviar", publicar::CONFIRMAR_ENVIAR),
+    ("publicar.confirmar.enviar_teste", publicar::CONFIRMAR_ENVIAR_TESTE),
+    ("publicar.confirmar.mudou", publicar::CONFIRMAR_MUDOU),
+    ("publicar.enviando", publicar::ENVIANDO),
+    ("publicar.parar_depois", publicar::PARAR_DEPOIS),
+    ("publicar.fim.ok", publicar::FIM_OK),
+    ("publicar.fim.parcial", publicar::FIM_PARCIAL),
+    ("publicar.fim.nada", publicar::FIM_NADA),
+    ("publicar.fim.resto_ok", publicar::FIM_RESTO_OK),
+    ("publicar.reenviar", publicar::REENVIAR),
+    ("publicar.ia.pede", publicar::IA_PEDE),
+    ("publicar.ia.pedido", publicar::IA_PEDIDO),
+    ("publicar.ia.nao_enviar", publicar::IA_NAO_ENVIAR),
+    ("publicar.envios.vazio", publicar::ENVIOS_VAZIO),
+    ("publicar.campo.nome", publicar::CAMPO_NOME),
+    ("publicar.campo.subtitulo", publicar::CAMPO_SUBTITULO),
+    ("publicar.campo.palavras", publicar::CAMPO_PALAVRAS),
+    ("publicar.campo.desc_curta", publicar::CAMPO_DESC_CURTA),
+    ("publicar.campo.desc_completa", publicar::CAMPO_DESC_COMPLETA),
+    ("publicar.campo.promo", publicar::CAMPO_PROMO),
+    ("publicar.campo.novidades", publicar::CAMPO_NOVIDADES),
+    ("publicar.campo.url_suporte", publicar::CAMPO_URL_SUPORTE),
+    ("publicar.campo.url_marketing", publicar::CAMPO_URL_MARKETING),
+    ("publicar.campo.url_privacidade", publicar::CAMPO_URL_PRIVACIDADE),
+    ("publicar.form.idade", publicar::FORM_IDADE),
+    ("publicar.form.privacidade", publicar::FORM_PRIVACIDADE),
+    ("publicar.form.anuncios", publicar::FORM_ANUNCIOS),
+    ("publicar.form.publico_alvo", publicar::FORM_PUBLICO_ALVO),
+    ("publicar.form.cripto", publicar::FORM_CRIPTO),
+    ("publicar.form.revisao", publicar::FORM_REVISAO),
+    ("publicar.form.do_projeto", publicar::FORM_DO_PROJETO),
+    ("publicar.form.respondido", publicar::FORM_RESPONDIDO),
+    ("publicar.form.nao_respondido", publicar::FORM_NAO_RESPONDIDO),
+    ("publicar.form.mudou", publicar::FORM_MUDOU),
+    ("publicar.form.responder", publicar::FORM_RESPONDER),
+    ("publicar.form.revisar", publicar::FORM_REVISAR),
+    ("publicar.form.por_que", publicar::FORM_POR_QUE),
+    ("publicar.form.so_voce", publicar::FORM_SO_VOCE),
+    ("publicar.form.so_no_site", publicar::FORM_SO_NO_SITE),
+    ("publicar.form.so_no_site_dica", publicar::FORM_SO_NO_SITE_DICA),
+    ("publicar.form.feito_no_site", publicar::FORM_FEITO_NO_SITE),
+    ("publicar.resposta.nao", publicar::RESPOSTA_NAO),
+    ("publicar.resposta.as_vezes", publicar::RESPOSTA_AS_VEZES),
+    ("publicar.resposta.frequente", publicar::RESPOSTA_FREQUENTE),
+    ("publicar.idade.advertising", publicar::IDADE_ADVERTISING),
+    ("publicar.idade.alcohol", publicar::IDADE_ALCOHOL),
+    ("publicar.idade.contests", publicar::IDADE_CONTESTS),
+    ("publicar.idade.gambling", publicar::IDADE_GAMBLING),
+    ("publicar.idade.gambling_simulated", publicar::IDADE_GAMBLING_SIMULATED),
+    ("publicar.idade.weapons", publicar::IDADE_WEAPONS),
+    ("publicar.idade.health", publicar::IDADE_HEALTH),
+    ("publicar.idade.loot_box", publicar::IDADE_LOOT_BOX),
+    ("publicar.idade.medical", publicar::IDADE_MEDICAL),
+    ("publicar.idade.messaging", publicar::IDADE_MESSAGING),
+    ("publicar.idade.parental", publicar::IDADE_PARENTAL),
+    ("publicar.idade.age_assurance", publicar::IDADE_AGE_ASSURANCE),
+    ("publicar.idade.profanity", publicar::IDADE_PROFANITY),
+    ("publicar.idade.sexual", publicar::IDADE_SEXUAL),
+    ("publicar.idade.sexual_graphic", publicar::IDADE_SEXUAL_GRAPHIC),
+    ("publicar.idade.social", publicar::IDADE_SOCIAL),
+    ("publicar.idade.location", publicar::IDADE_LOCATION),
+    ("publicar.idade.dating", publicar::IDADE_DATING),
+    ("publicar.idade.horror", publicar::IDADE_HORROR),
+    ("publicar.idade.mature", publicar::IDADE_MATURE),
+    ("publicar.idade.web", publicar::IDADE_WEB),
+    ("publicar.idade.ugc", publicar::IDADE_UGC),
+    ("publicar.idade.violence_cartoon", publicar::IDADE_VIOLENCE_CARTOON),
+    ("publicar.idade.violence_realistic", publicar::IDADE_VIOLENCE_REALISTIC),
+    ("publicar.idade.violence_graphic", publicar::IDADE_VIOLENCE_GRAPHIC),
+    ("publicar.cripto.usa", publicar::CRIPTO_USA),
+    ("publicar.cripto.usa_dica", publicar::CRIPTO_USA_DICA),
+    ("publicar.cripto.isenta", publicar::CRIPTO_ISENTA),
+    ("publicar.anuncios.tem", publicar::ANUNCIOS_TEM),
+    ("publicar.anuncios.tem_dica", publicar::ANUNCIOS_TEM_DICA),
+    ("publicar.anuncios.rastreio", publicar::ANUNCIOS_RASTREIO),
+    ("publicar.publico_alvo.idades", publicar::PUBLICO_ALVO_IDADES),
+    ("publicar.publico_alvo.criancas", publicar::PUBLICO_ALVO_CRIANCAS),
+    ("publicar.revisao.contato", publicar::REVISAO_CONTATO),
+    ("publicar.revisao.telefone_dica", publicar::REVISAO_TELEFONE_DICA),
+    ("publicar.revisao.conta_demo", publicar::REVISAO_CONTA_DEMO),
+    ("publicar.revisao.usuario", publicar::REVISAO_USUARIO),
+    ("publicar.revisao.senha", publicar::REVISAO_SENHA),
+    ("publicar.revisao.senha_dica", publicar::REVISAO_SENHA_DICA),
+    ("publicar.revisao.notas", publicar::REVISAO_NOTAS),
 ];
 
 

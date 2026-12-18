@@ -38,6 +38,8 @@ enum Cmd {
     ShaderParam(String, String, serde_json::Value),
     /// Pedido de tela (screen.rs): lista, campo, aba e animacao de item.
     Ui(Box<dyn FnOnce(&mut World) + Send + Sync>),
+    /// Multiplayer room (sync.rs).
+    Net(crate::sync::Ask),
 }
 /// Onde um som toca, ainda pelo nome.
 enum Place { Everywhere, Object(String), Point(Vec3) }
@@ -122,6 +124,8 @@ pub struct Shared {
     pub cam: rig::Info,
     /// HTTP e WebSocket (net.rs).
     pub net: net::Net,
+    /// Multiplayer room as scripts see it (sync.rs).
+    pub room: crate::sync::Mirror,
     /// Vibrar, galeria, compartilhar e servicos nativos (device.rs).
     pub device: crate::device::Device,
     /// Anuncios, compras, login e o resto dos servicos do celular (services.rs).
@@ -156,6 +160,10 @@ impl Shared {
         for t in &o.tags { if let Some(v) = self.tagged.get_mut(t) { v.remove(id); } }
         true
     }
+    /// Removes an object the way destroy does (sync.rs, when its owner removed it in another device).
+    pub(crate) fn remove(&mut self, id: &str) { if self.drop_obj(id) { self.cmds.push(Cmd::Destroy(id.into())); } }
+    /// A copy made by another player (net_spawn there): scripts see it like one made with create.
+    pub(crate) fn adopt(&mut self, id: &str, at: Vec3) { self.objs.entry(id.into()).or_insert(State { pos: at, scale: Vec3::ONE, ..default() }); }
     fn net(&self, id: &str) -> R<Arc<paths::Net>> { self.nets.get(id).cloned().ok_or_else(|| format!("'{id}' is not an object with path_graph").into()) }
     /// Nome para uma copia nova deste molde, e o da proxima copia guardada.
     pub fn name(&mut self, t: &str) -> String { self.next += 1; format!("{t}#{}", self.next) }
@@ -332,6 +340,8 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
+    // Changing scene leaves the multiplayer room, like it closes the WebSockets.
+    crate::sync::leave(world);
     with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.prefabs.clear(); s.no_prefab.clear(); s.timers.clear(); s.ended.clear(); s.anim_events.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
@@ -1105,6 +1115,74 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("ws_send", |s, conexao: i64, value: Dynamic| -> () { Ok(s.net.ws_send(conexao, ws_data(&value)?)?) });
     f!("ws_close", |s, conexao: i64| -> bool { Ok(s.net.ws_close(conexao)) });
     f!("ws_connected", |s, conexao: i64| -> bool { Ok(s.net.ws_open(conexao)) });
+    // Multiplayer (sync.rs).
+    fn ws_url(url: &str) -> R<()> {
+        if !(url.starts_with("ws://") || url.starts_with("wss://")) || url.len() < 7 { return Err(format!("address '{url}' must start with ws:// or wss://").into()); }
+        Ok(())
+    }
+    fn join(s: &mut Shared, url: &str, room: &str, name: &str, create: bool) -> R<()> {
+        ws_url(url)?;
+        if room.is_empty() || room.len() > 64 { return Err("the room name has 1 to 64 characters".into()); }
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Join { url: url.into(), room: room.into(), name: name.into(), create }));
+        Ok(())
+    }
+    fn in_room(s: &Shared) -> R<String> {
+        if s.room.me.is_empty() { return Err("not in a room yet: call net_join and wait for on_net(\"joined\", ...)".into()); }
+        Ok(s.room.me.clone())
+    }
+    f!("net_join", |s, url: &str, room: &str| -> () { join(s, url, room, "", false) });
+    f!("net_join", |s, url: &str, room: &str, name: &str| -> () { join(s, url, room, name, false) });
+    f!("net_create", |s, url: &str, room: &str| -> () { join(s, url, room, "", true) });
+    f!("net_create", |s, url: &str, room: &str, name: &str| -> () { join(s, url, room, name, true) });
+    f!("net_rooms", |s, url: &str| -> () { ws_url(url)?; s.cmds.push(Cmd::Net(crate::sync::Ask::Rooms(url.into()))); Ok(()) });
+    f!("net_set", |s, key: &str, value: Dynamic| -> () { in_room(s)?; s.cmds.push(Cmd::Net(crate::sync::Ask::Set(key.into(), rhai::serde::from_dynamic(&value)?))); Ok(()) });
+    f!("net_add", |s, key: &str, n: Dynamic| -> () { in_room(s)?; s.cmds.push(Cmd::Net(crate::sync::Ask::Add(key.into(), num(&n)? as f64))); Ok(()) });
+    f!("net_get", |s, key: &str| -> Dynamic { Ok(s.room.vars.get(key).and_then(|v| rhai::serde::to_dynamic(v).ok()).unwrap_or(Dynamic::UNIT)) });
+    f!("net_correct", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () {
+        let me = in_room(s)?;
+        if s.room.host != me { return Err("only the room host corrects objects (net_is_host)".into()); }
+        s.obj(id)?;
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Correct(id.into(), v3(&x, &y, &z)?)));
+        Ok(())
+    });
+    f!("net_simulate", |s, delay_ms: Dynamic, loss: Dynamic| -> () { s.cmds.push(Cmd::Net(crate::sync::Ask::Simulate(num(&delay_ms)?, num(&loss)?))); Ok(()) });
+    f!("net_leave", |s| -> () { s.cmds.push(Cmd::Net(crate::sync::Ask::Leave)); Ok(()) });
+    f!("net_joined", |s| -> bool { Ok(s.room.on && !s.room.me.is_empty()) });
+    f!("net_me", |s| -> String { Ok(s.room.me.clone()) });
+    f!("net_is_host", |s| -> bool { Ok(!s.room.me.is_empty() && s.room.me == s.room.host) });
+    f!("net_peers", |s| -> Array { Ok(s.room.peers.iter().map(|(id, n)| { let mut m = Map::new(); m.insert("id".into(), id.clone().into()); m.insert("name".into(), n.clone().into()); m.into() }).collect()) });
+    f!("net_send", |s, value: Dynamic| -> () {
+        in_room(s)?;
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Send { to: None, data: rhai::serde::from_dynamic(&value)? }));
+        Ok(())
+    });
+    f!("net_send_to", |s, peer: &str, value: Dynamic| -> () {
+        in_room(s)?;
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Send { to: Some(peer.into()), data: rhai::serde::from_dynamic(&value)? }));
+        Ok(())
+    });
+    f!("net_spawn", |s, t: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> String {
+        let me = in_room(s)?;
+        if !s.templates.contains(t) { return Err(format!("template '{t}' isn't in the scene").into()); }
+        let p = v3(&x, &y, &z)?;
+        s.room.made += 1;
+        let id = format!("{t}@{me}#{}", s.room.made);
+        s.objs.insert(id.clone(), State { pos: p, scale: Vec3::ONE, ..default() });
+        s.room.owners.insert(id.clone(), me);
+        s.cmds.push(Cmd::Spawn(t.into(), id.clone(), p));
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Spawn { tpl: t.into(), nid: id.clone(), at: p }));
+        Ok(id)
+    });
+    f!("net_take", |s, id: &str| -> () {
+        let me = in_room(s)?;
+        s.obj(id)?;
+        s.room.owners.insert(id.into(), me);
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Take(id.into())));
+        Ok(())
+    });
+    f!("net_owner", |s, id: &str| -> String { Ok(s.room.owner(id).to_string()) });
+    f!("net_mine", |s, id: &str| -> bool { Ok(s.room.mine(id)) });
+    f!("net_ping", |s| -> f32 { Ok(s.room.rtt as f32) });
     // Celular (device.rs): no computador e no run, cada pedido vira uma linha no Console e a resposta e simulada.
     f!("vibrate", |s, force: Dynamic| -> () {
         let (f, ms) = match force.clone().into_string() {
@@ -1494,6 +1572,9 @@ pub fn run(world: &mut World) {
     let reached = std::mem::take(&mut sh.lock().unwrap().reached);
     let blocked = std::mem::take(&mut sh.lock().unwrap().blocked);
     let net = sh.lock().unwrap().net.drain();
+    // Multiplayer (sync.rs): with no room, one look per step and nothing per script.
+    let (room_on, room) = { let mut s = sh.lock().unwrap(); (s.room.on, std::mem::take(&mut s.room.events)) };
+    let room: Vec<(&'static str, Dynamic)> = room.into_iter().map(|(k, v)| (k, rhai::serde::to_dynamic(&v).unwrap_or(Dynamic::UNIT))).collect();
     // Jogo aberto por uma notificacao: pergunta uma vez, so se algum script tem on_push.
     // LEVE: procura so quando a lista de scripts muda de tamanho, e para de procurar depois de perguntar.
     let push = {
@@ -1544,6 +1625,11 @@ pub fn run(world: &mut World) {
         for (r, on) in &regions { if alive(&inst.id) { call(inst, "on_region", vec![r.clone().into(), (if *on { "entrou" } else { "saiu" }).into()]); } }
         // Dormindo (longe da camera, region.rs): nada roda e as chamadas marcadas esperam ate acordar.
         if sh.lock().unwrap().asleep.contains(&inst.id) { continue; }
+        // Multiplayer: script fields that came from the object's owner.
+        let fields = if room_on { sh.lock().unwrap().room.fields_in.remove(&inst.id) } else { None };
+        if let Some(f) = fields && let Some(mut m) = inst.this.write_lock::<Map>() {
+            for (k, v) in f { m.insert(k.into(), rhai::serde::to_dynamic(&v).unwrap_or(Dynamic::UNIT)); }
+        }
         let due = due(&mut sh.lock().unwrap(), &inst.id, dt);
         if !inst.started { inst.started = true; call(inst, "on_start", vec![]); }
         for f in due { if alive(&inst.id) { call(inst, &f, vec![]); } }
@@ -1575,7 +1661,19 @@ pub fn run(world: &mut World) {
                 _ => {}
             }
         }
+        for (k, v) in &room { if alive(&inst.id) { call(inst, "on_net", vec![(*k).into(), v.clone()]); } }
         for (name, st) in &packs { if alive(&inst.id) { call(inst, "on_pack", vec![name.clone().into(), st.name().into()]); } }
+        // Multiplayer: our object's shared script fields that changed go with its next update.
+        if room_on {
+            let mut s = sh.lock().unwrap();
+            let s = &mut *s;
+            if s.room.on && let Some(names) = s.room.fields.get(&inst.id) && s.room.mine(&inst.id) && let Some(this) = inst.this.read_lock::<Map>() {
+                let now: serde_json::Map<String, serde_json::Value> = names.iter().filter_map(|k| Some((k.clone(), rhai::serde::from_dynamic(this.get(k.as_str())?).ok()?))).collect();
+                let old = s.room.fields_sent.get(&inst.id);
+                let diff: serde_json::Map<String, serde_json::Value> = now.iter().filter(|(k, v)| old.and_then(|o| o.get(*k)) != Some(*v)).map(|(k, v)| (k.clone(), v.clone())).collect();
+                if !diff.is_empty() { s.room.fields_out.entry(inst.id.clone()).or_default().extend(diff); s.room.fields_sent.insert(inst.id.clone(), now); }
+            }
+        }
         for o in &svc_out {
             if alive(&inst.id) { call(inst, o.event, o.args.iter().map(|a| if a.is_null() { Dynamic::UNIT } else { rhai::serde::to_dynamic(a).unwrap_or(Dynamic::UNIT) }).collect()); }
         }
@@ -1630,6 +1728,7 @@ fn apply(world: &mut World) {
         match c {
             Cmd::Spawn(t, id, p) => spawn::template(world, &t, &id, p),
             Cmd::Place(made, p) => spawn::copy(world, made, p),
+            Cmd::Net(a) => crate::sync::ask(world, a),
             Cmd::Take(id, p) => pool::take(world, &id, p),
             Cmd::Give(id) => if let Some(e) = ent(world, &id) { pool::give(world, e); },
             Cmd::Crowd(id, n) => if let Some(e) = ent(world, &id) { pool::set_count(world, e, n); },

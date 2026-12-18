@@ -1015,6 +1015,16 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `campo.max_climb` | Degrau máximo | meters |
 | `campo.max_slope` | Rampa máxima | degrees |
 | `campo.turn` | Vira sozinho | the front follows the movement |
+| `campo.avoid` | Desviar | steps aside from other agents and from bodies that move |
+| `comp.net_sync` | Multijogador | shared with the other players in the room |
+| `campo.transfer` | Pode ser pego | another player can take it with net_take |
+| `campo.fields` | Campos | script fields that go to the other players |
+| `campo.on_leave` | Se o dono sair | removed, or stays with the room host |
+| `opcao.remove` | Some | |
+| `opcao.host` | Fica com o anfitrião | |
+| `comp.nav_obstacle` | Obstáculo | enemies go around it |
+| `campo.still_time` | Parado por | seconds still before it blocks the way |
+| `campo.carve` | Bloqueia | cuts the walkable area when it stops |
 | `comp.terrain` | Terreno | |
 | `campo.heightmap` | Relevo | grayscale image: light = high |
 | `campo.layers` | Texturas | 2 to 4 |
@@ -1140,6 +1150,14 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `conserto.tilemap_alone` | Ponha o outro componente em um objeto separado. | |
 | `problema.tilemap_collider` | {objeto} já tem colisão no Mapa de blocos. | warning |
 | `conserto.tilemap_collider` | Remova a Colisão; Blocos sólidos diz o que bloqueia. | |
+| `problema.net_value` | {objeto} tem um valor inválido em Multijogador. | |
+| `conserto.net_value` | Use Por segundo de 1 a 60, Espera de 0 a 1 e até 16 Campos com letras, números e _. | |
+| `problema.net_child` | {objeto} é multijogador, mas está dentro de outro objeto e não é compartilhado. | |
+| `conserto.net_child` | Coloque Multijogador no objeto da raiz da cena; os filhos vão junto. | |
+| `problema.obstacle_collider` | {objeto} é um obstáculo sem colisor. | |
+| `conserto.obstacle_collider` | Adicione um colisor: é a forma que os agentes contornam. | |
+| `problema.obstacle_value` | {objeto} tem Parado por negativo. | |
+| `conserto.obstacle_value` | Use 0 segundo ou mais. | |
 | `problema.nav_value` | {objeto} tem um valor inválido em Acha caminho. | |
 | `conserto.nav_value` | Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89. | |
 | `problema.nav_child` | {objeto} acha caminho, mas está dentro de outro objeto e não anda. | |
@@ -2401,3 +2419,141 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.phone_save_to_gallery` | celular: salvar na galeria {path} |
 | `cli.jogo.phone_share` | celular: compartilhar "{text}" {path} |
 | `cli.jogo.phone_native` | celular: native {name} {data} |
+
+## 26. Publish to the stores (S6 screen by Fernanda, design `DESIGN_PUBLISH.md` by Yasmin; S7 forms by Lara)
+
+Screen texts from Yasmin's proposal (§10), in the final voice. Store fields and forms follow `STORE_RULES.md`. Track is "faixa" and screenshots are "capturas de tela", the words Play Console uses in Portuguese. Privacy data types come when Caio settles `store/forms/privacy.json`.
+
+| Key | Text | Notes |
+|---|---|---|
+| `barra.gerar_app.publicar` | Publicar nas lojas… |  |
+| `publicar.titulo` | Publicar | screen title |
+| `publicar.servidor_teste` | Servidor de teste | the local fake store server |
+| `publicar.conferir` | Conferir lojas |  |
+| `publicar.conferido_ha` | Conferido há {tempo} |  |
+| `publicar.revisar_enviar` | Revisar e enviar… |  |
+| `publicar.motivo.conectar` | Conecte uma loja primeiro | why Send is disabled |
+| `publicar.motivo.problemas` | Corrija {n} problemas primeiro |  |
+| `publicar.motivo.nada` | Nada para enviar |  |
+| `publicar.nav.visao` | Visão geral |  |
+| `publicar.nav.textos` | Textos |  |
+| `publicar.nav.capturas` | Capturas de tela | Play Console in Portuguese says Capturas de tela |
+| `publicar.nav.formularios` | Formulários |  |
+| `publicar.nav.versao` | Versão e faixa | Play Console in Portuguese calls a track faixa |
+| `publicar.nav.mudancas` | Mudanças |  |
+| `publicar.nav.envios` | Últimos envios |  |
+| `publicar.loja.nao_conectada` | Não conectada |  |
+| `publicar.loja.conectada` | Conectada |  |
+| `publicar.loja.conectar` | Conectar… |  |
+| `publicar.loja.app_nao_existe` | O app {pacote} ainda não existe na {loja}. |  |
+| `publicar.loja.criar_no_site` | Só você pode criá-lo, no site da loja. Depois confira de novo. | no API creates the app record (STORE_RULES.md §3) |
+| `publicar.loja.chave_recusada` | A {loja} recusou a chave salva. Ela pode ter sido apagada. Conecte de novo. |  |
+| `publicar.loja.sem_internet` | Sem internet. Mostrando o que o Forja viu às {hora}. |  |
+| `publicar.conectar.escolher_chave` | Escolher o arquivo da chave… |  |
+| `publicar.conectar.ok` | Conectado. O Forja guardou a chave nas Chaves do Mac. Pode apagar o arquivo baixado. |  |
+| `publicar.salvo_chaves` | Guardado nas Chaves do Mac |  |
+| `publicar.trocar` | Trocar… |  |
+| `publicar.pronto.titulo` | Pronto para enviar? |  |
+| `publicar.campo.longo` | Longo demais para a {loja}: {n} de {max} caracteres. Corte {resto}. |  |
+| `publicar.campo.longo_bytes` | Longo demais para a App Store: {n} de {max} bytes (letras com acento contam 2). Corte {resto}. | Apple keywords count UTF-8 bytes (STORE_RULES.md §1) |
+| `publicar.campo.falta` | Falta. A loja vai mostrar o texto em {idioma}. |  |
+| `publicar.copiar_de` | Copiar de {idioma} |  |
+| `publicar.mesmas_capturas` | Mesmas capturas em todos os idiomas |  |
+| `publicar.captura.tamanho_errado` | {atual}. Este espaço precisa de {certo}. |  |
+| `publicar.captura.jogando` | Capturar jogando… |  |
+| `publicar.captura.nova` | Nova |  |
+| `publicar.trilha.producao_alcance` | Liberar para | staged rollout percentage |
+| `publicar.trilha.alcance_dica` | Você pode aumentar depois ou parar. Quem já recebeu fica com esta versão. |  |
+| `publicar.build.ja_usado` | O build {n} já foi enviado à {loja}. Cada envio precisa de um número novo. |  |
+| `publicar.build.subir_para` | Subir para {n} |  |
+| `publicar.mudancas.comparado_ha` | Comparado há {tempo} |  |
+| `publicar.mudancas.comparar` | Comparar de novo |  |
+| `publicar.mudancas.vazio` | As lojas já estão iguais ao seu projeto. |  |
+| `publicar.publico` | público | chip on a step real people will see |
+| `publicar.confirmar.titulo` | Enviar para as lojas? |  |
+| `publicar.confirmar.sem_volta` | Isto não tem volta |  |
+| `publicar.confirmar.marcar` | Conferi as mudanças. Pessoas reais vão ver os passos públicos. |  |
+| `publicar.confirmar.enviar` | Enviar {n} mudanças |  |
+| `publicar.confirmar.enviar_teste` | Enviar ao servidor de teste |  |
+| `publicar.confirmar.mudou` | Seus arquivos mudaram depois desta comparação. Compare de novo para enviar. |  |
+| `publicar.enviando` | Enviando para as lojas · {i} de {n} |  |
+| `publicar.parar_depois` | Parar depois deste passo |  |
+| `publicar.fim.ok` | Enviado |  |
+| `publicar.fim.parcial` | Enviadas {i} de {n} |  |
+| `publicar.fim.nada` | Nada foi enviado |  |
+| `publicar.fim.resto_ok` | As outras mudanças foram enviadas. Nada mais mudou na loja. |  |
+| `publicar.reenviar` | Enviar de novo as que falharam… |  |
+| `publicar.ia.pede` | A IA quer enviar {n} mudanças para as lojas |  |
+| `publicar.ia.pedido` | Pedido pela IA |  |
+| `publicar.ia.nao_enviar` | Não enviar |  |
+| `publicar.envios.vazio` | Nenhum envio ainda |  |
+| `publicar.campo.nome` | Nome do app |  |
+| `publicar.campo.subtitulo` | Subtítulo | App Store |
+| `publicar.campo.palavras` | Palavras-chave | App Store; comma-separated, no spaces |
+| `publicar.campo.desc_curta` | Descrição curta | Google Play |
+| `publicar.campo.desc_completa` | Descrição completa |  |
+| `publicar.campo.promo` | Texto promocional | App Store; changes any time, does not count for search |
+| `publicar.campo.novidades` | Novidades desta versão |  |
+| `publicar.campo.url_suporte` | Link de suporte |  |
+| `publicar.campo.url_marketing` | Link do site |  |
+| `publicar.campo.url_privacidade` | Link da política de privacidade |  |
+| `publicar.form.idade` | Classificação etária |  |
+| `publicar.form.privacidade` | Dados e privacidade | Play Data safety and Apple App Privacy |
+| `publicar.form.anuncios` | Anúncios no jogo |  |
+| `publicar.form.publico_alvo` | Público-alvo | Google Play |
+| `publicar.form.cripto` | Criptografia (exportação) | App Store |
+| `publicar.form.revisao` | Informações para a revisão da Apple |  |
+| `publicar.form.do_projeto` | Do seu projeto | answer suggested from forja.json; the person still saves it |
+| `publicar.form.respondido` | Respondido {n} de {total} |  |
+| `publicar.form.nao_respondido` | Não respondido |  |
+| `publicar.form.mudou` | Mudou desde o último envio |  |
+| `publicar.form.responder` | Responder… |  |
+| `publicar.form.revisar` | Revisar… |  |
+| `publicar.form.por_que` | Por que a loja pergunta |  |
+| `publicar.form.so_voce` | Só você pode responder. O Forja não escolhe por você. |  |
+| `publicar.form.so_no_site` | Só no site da loja | form with no API (STORE_RULES.md §3) |
+| `publicar.form.so_no_site_dica` | Abra o site, responda com as respostas abaixo e volte para marcar como feito. |  |
+| `publicar.form.feito_no_site` | Já fiz no site |  |
+| `publicar.resposta.nao` | Não tem | age rating answer |
+| `publicar.resposta.as_vezes` | Às vezes |  |
+| `publicar.resposta.frequente` | Com frequência |  |
+| `publicar.idade.advertising` | Anúncios |  |
+| `publicar.idade.alcohol` | Álcool, tabaco ou drogas |  |
+| `publicar.idade.contests` | Concursos |  |
+| `publicar.idade.gambling` | Apostas com dinheiro |  |
+| `publicar.idade.gambling_simulated` | Apostas de mentira |  |
+| `publicar.idade.weapons` | Armas |  |
+| `publicar.idade.health` | Saúde e bem-estar |  |
+| `publicar.idade.loot_box` | Caixas de prêmio pagas (loot box) |  |
+| `publicar.idade.medical` | Informação médica |  |
+| `publicar.idade.messaging` | Mensagens e chat |  |
+| `publicar.idade.parental` | Controle dos pais |  |
+| `publicar.idade.age_assurance` | Confirmação de idade |  |
+| `publicar.idade.profanity` | Palavrões ou humor grosseiro |  |
+| `publicar.idade.sexual` | Conteúdo sexual ou nudez |  |
+| `publicar.idade.sexual_graphic` | Conteúdo sexual explícito |  |
+| `publicar.idade.social` | Rede social |  |
+| `publicar.idade.location` | Compartilha a localização |  |
+| `publicar.idade.dating` | Namoro e relacionamentos |  |
+| `publicar.idade.horror` | Terror ou medo |  |
+| `publicar.idade.mature` | Temas adultos ou sugestivos |  |
+| `publicar.idade.web` | Acesso livre à internet |  |
+| `publicar.idade.ugc` | Conteúdo criado por jogadores |  |
+| `publicar.idade.violence_cartoon` | Violência de desenho ou fantasia |  |
+| `publicar.idade.violence_realistic` | Violência realista |  |
+| `publicar.idade.violence_graphic` | Violência realista intensa ou prolongada |  |
+| `publicar.cripto.usa` | O jogo usa criptografia? |  |
+| `publicar.cripto.usa_dica` | Conexões HTTPS também contam. Na dúvida, abra Por que a loja pergunta. |  |
+| `publicar.cripto.isenta` | Ela é isenta (só HTTPS e a criptografia padrão do sistema)? |  |
+| `publicar.anuncios.tem` | O jogo mostra anúncios? |  |
+| `publicar.anuncios.tem_dica` | Conta também anúncio de SDK, banner e vídeo com recompensa. |  |
+| `publicar.anuncios.rastreio` | Usa dados do jogador para anúncios de outras empresas (rastreamento)? |  |
+| `publicar.publico_alvo.idades` | Para quais idades é o jogo? |  |
+| `publicar.publico_alvo.criancas` | O jogo pode atrair crianças? |  |
+| `publicar.revisao.contato` | Contato para a revisão |  |
+| `publicar.revisao.telefone_dica` | Com + e o código do país, como +55 11 90000-0000. |  |
+| `publicar.revisao.conta_demo` | A revisão precisa de uma conta para entrar no jogo? |  |
+| `publicar.revisao.usuario` | Usuário de teste |  |
+| `publicar.revisao.senha` | Senha de teste |  |
+| `publicar.revisao.senha_dica` | Fica nas Chaves do Mac, nunca no projeto. |  |
+| `publicar.revisao.notas` | Notas para a revisão | up to 4,000 bytes |

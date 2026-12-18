@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "about": "Dissolve: the surface disappears in a noise pattern as amount goes from 0 to 1, with a glowing edge (no shadow: the shadow pass does not see the holes)",
+  "blend": true,
+  "no_shadow": true,
+  "nodes": [
+    {
+      "id": 1,
+      "kind": "output",
+      "pos": [
+        1680.0,
+        -160.0
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "param_color",
+      "pos": [
+        1440.0,
+        -160.0
+      ],
+      "values": {
+        "name": "color",
+        "default": "#d0d4dc",
+        "help": "Surface color"
+      }
+    },
+    {
+      "id": 3,
+      "kind": "param_float",
+      "pos": [
+        0.0,
+        -240.0
+      ],
+      "values": {
+        "name": "amount",
+        "default": 0.4,
+        "min": 0,
+        "max": 1,
+        "help": "How much has disappeared (0 = whole, 1 = gone)"
+      }
+    },
+    {
+      "id": 4,
+      "kind": "param_float",
+      "pos": [
+        0.0,
+        -80.0
+      ],
+      "values": {
+        "name": "scale",
+        "default": 6,
+        "min": 1,
+        "max": 30,
+        "help": "Size of the noise pattern"
+      }
+    },
+    {
+      "id": 5,
+      "kind": "param_float",
+      "pos": [
+        0.0,
+        80.0
+      ],
+      "values": {
+        "name": "edge_width",
+        "default": 0.06,
+        "min": 0,
+        "max": 0.3,
+        "help": "Width of the glowing edge"
+      }
+    },
+    {
+      "id": 6,
+      "kind": "param_color",
+      "pos": [
+        960.0,
+        -24.0
+      ],
+      "values": {
+        "name": "edge_color",
+        "default": "#ff7a1a",
+        "help": "Color of the glowing edge"
+      }
+    },
+    {
+      "id": 7,
+      "kind": "noise",
+      "pos": [
+        240.0,
+        -144.0
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "step",
+      "pos": [
+        720.0,
+        -128.0
+      ]
+    },
+    {
+      "id": 9,
+      "kind": "add",
+      "pos": [
+        240.0,
+        0.0
+      ]
+    },
+    {
+      "id": 10,
+      "kind": "smoothstep",
+      "pos": [
+        480.0,
+        -80.0
+      ]
+    },
+    {
+      "id": 11,
+      "kind": "one_minus",
+      "pos": [
+        720.0,
+        8.0
+      ]
+    },
+    {
+      "id": 12,
+      "kind": "multiply",
+      "pos": [
+        960.0,
+        -160.0
+      ]
+    },
+    {
+      "id": 13,
+      "kind": "multiply",
+      "pos": [
+        1200.0,
+        -72.0
+      ]
+    },
+    {
+      "id": 14,
+      "kind": "multiply",
+      "pos": [
+        1440.0,
+        24.0
+      ],
+      "values": {
+        "b": 2.5
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": 4,
+      "out": "out",
+      "to": 7,
+      "in": "scale"
+    },
+    {
+      "from": 3,
+      "out": "out",
+      "to": 8,
+      "in": "edge"
+    },
+    {
+      "from": 7,
+      "out": "out",
+      "to": 8,
+      "in": "x"
+    },
+    {
+      "from": 3,
+      "out": "out",
+      "to": 9,
+      "in": "a"
+    },
+    {
+      "from": 5,
+      "out": "out",
+      "to": 9,
+      "in": "b"
+    },
+    {
+      "from": 3,
+      "out": "out",
+      "to": 10,
+      "in": "lo"
+    },
+    {
+      "from": 9,
+      "out": "out",
+      "to": 10,
+      "in": "hi"
+    },
+    {
+      "from": 7,
+      "out": "out",
+      "to": 10,
+      "in": "x"
+    },
+    {
+      "from": 10,
+      "out": "out",
+      "to": 11,
+      "in": "x"
+    },
+    {
+      "from": 11,
+      "out": "out",
+      "to": 12,
+      "in": "a"
+    },
+    {
+      "from": 8,
+      "out": "out",
+      "to": 12,
+      "in": "b"
+    },
+    {
+      "from": 6,
+      "out": "rgb",
+      "to": 13,
+      "in": "a"
+    },
+    {
+      "from": 12,
+      "out": "out",
+      "to": 13,
+      "in": "b"
+    },
+    {
+      "from": 13,
+      "out": "out",
+      "to": 14,
+      "in": "a"
+    },
+    {
+      "from": 2,
+      "out": "rgb",
+      "to": 1,
+      "in": "base"
+    },
+    {
+      "from": 8,
+      "out": "out",
+      "to": 1,
+      "in": "alpha"
+    },
+    {
+      "from": 14,
+      "out": "out",
+      "to": 1,
+      "in": "emission"
+    }
+  ]
+}
