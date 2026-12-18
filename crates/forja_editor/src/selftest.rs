@@ -1315,7 +1315,7 @@ fn luz() -> Vec<Step> {
         check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))?;
         let pronta = crate::ds::texts::luz_fixa::PRONTA.get().split('{').next().unwrap_or_default();
         check(ed.log.iter().any(|l| l.1.starts_with(pronta)), || logs(ed))?;
-        check(mapa(&c.root).is_file(), || "sem luz/neighborhood/mapa.lightmap.json".into())?;
+        check(mapa(&c.root).is_file(), || "sem lightmaps/neighborhood/map.lightmap.json".into())?;
         let mut g = t.lock().unwrap();
         let (i, _) = g.take().unwrap();
         c.bench.push(json!({"medida": "calcular luz da cena neighborhood pelo editor (s)", "valor": ms(i.elapsed().as_secs_f64()), "build": if cfg!(debug_assertions) { "debug" } else { "release" }}));
