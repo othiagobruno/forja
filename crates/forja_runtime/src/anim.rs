@@ -102,6 +102,7 @@ pub(crate) struct Load<'w> {
 impl Load<'_> {
     /// Grafo com todas as animacoes do modelo, dos arquivos de animations_from e dos conjuntos, montado uma vez por
     /// modelo e arquivos (`key`) e dividido por todos. false = algum arquivo ainda le (ou falhou: ja avisado).
+    #[allow(clippy::type_complexity)]
     pub(crate) fn rig(&mut self, key: &str, id: &str, path: &str, from: &[String], sets: &[(String, String)]) -> bool {
         if self.rigs.ready.contains_key(key) { return true; }
         let h = self.rigs.files.entry(path.to_string()).or_insert_with(|| self.server.load(path.to_string())).clone();
