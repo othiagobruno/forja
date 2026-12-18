@@ -5,7 +5,7 @@ This becomes **front 0** of the ROADMAP: it comes before real time, visuals and 
 that makes these numbers worse does not go in.
 
 ## How to measure
-`scripts/lightweight.sh` (or `BIN=release scripts/lightweight.sh`): opens the editor on a copy of the basic scene (`testes/basico`) in /tmp, waits
+`scripts/lightweight.sh` (or `BIN=release scripts/lightweight.sh`): opens the editor on a copy of the basic scene (`test_scenes/basic`) in /tmp, waits
 15 s, measures 20 s idle and runs `forja run` for 600 frames. Opens a window for ~35 s.
 
 ## Targets

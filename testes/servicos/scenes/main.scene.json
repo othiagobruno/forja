@@ -1,9 +1,0 @@
-{
-  "settings": {"sky_color": "#1d2330"},
-  "objects": [
-    {"id": "camera", "position": [0.0, 2.0, 6.0], "components": {"camera": {"fov": 60.0}}},
-    {"id": "servicos", "components": {"script": {"path": "scripts/servicos.rhai"}}},
-    {"id": "placar", "components": {"script": {"path": "scripts/placar.rhai"}}},
-    {"id": "texto", "components": {"text": {"text": "", "size": 22, "color": "#ffffff", "anchor": "top_left", "offset": [24.0, 40.0]}}}
-  ]
-}

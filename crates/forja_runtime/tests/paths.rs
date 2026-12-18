@@ -159,11 +159,11 @@ fn the_same_match_does_not_depend_on_internal_numbers() {
 }
 
 /// A cena de prova: 60 veiculos com fisica e 100 pessoas, 60 segundos, nenhum contato. Tambem roda no terminal:
-/// `forja -p testes/caminhos run "$(cat testes/caminhos/prova.json)"`.
+/// `forja -p test_scenes/paths run "$(cat test_scenes/paths/proof.json)"`.
 #[test]
 fn sixty_vehicles_and_a_hundred_people_never_touch() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/caminhos");
-    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("prova.json")).unwrap()).unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/paths");
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("proof.json")).unwrap()).unwrap();
     let out = std::env::temp_dir().join(format!("forja-prova-caminhos-{}", std::process::id()));
     forja_runtime::auto::run(&root, plan, &out);
     let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();

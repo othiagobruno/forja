@@ -1,17 +1,17 @@
 //! Terreno de imagem de relevo com um veiculo de 4 rodas: sobe e desce um morro e para na encosta.
 //! E 20 agentes (`nav_agent`) que dao a volta nos paredoes para alcancar um alvo que anda.
-//! Tambem roda no terminal: `forja -p testes/terreno run "$(cat testes/terreno/prova.json)"` (ou prova_andar.json).
+//! Tambem roda no terminal: `forja -p test_scenes/terrain run "$(cat test_scenes/terrain/proof.json)"` (ou proof_walk.json).
 use forja_core::{RunPlan, ops};
 use serde_json::Value;
 
 #[test]
 fn veiculo_anda_no_relevo_com_as_rodas_no_chao() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/terreno");
-    for scene in ["vale", "relevo", "grande", "grande_sem_lod", "versoes", "veiculo", "andar", "andar_grande"] {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/terrain");
+    for scene in ["valley", "heightmap", "large", "large_no_lod", "versions", "vehicle", "walk", "walk_large"] {
         let bad: Vec<_> = forja_core::validate::validate(&root, &ops::load_scene(&root, scene).unwrap()).into_iter().filter(|i| i.level != "info").collect();
         assert!(bad.is_empty(), "{scene}: {bad:?}");
     }
-    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("prova.json")).unwrap()).unwrap();
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("proof.json")).unwrap()).unwrap();
     let out = std::env::temp_dir().join(format!("forja-prova-terreno-{}", std::process::id()));
     forja_runtime::auto::run(&root, plan, &out);
     let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
@@ -24,15 +24,15 @@ fn veiculo_anda_no_relevo_com_as_rodas_no_chao() {
 /// pode sair do chao ao passar correndo por cima de um morro, entao nele so vale chegar.
 #[test]
 fn agentes_dao_a_volta_no_relevo() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testes/terreno").canonicalize().unwrap();
-    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("prova_andar.json")).unwrap()).unwrap();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/terrain").canonicalize().unwrap();
+    let plan: RunPlan = serde_json::from_str(&std::fs::read_to_string(root.join("proof_walk.json")).unwrap()).unwrap();
     for kind in ["kinematic", "dynamic"] {
         let dir = std::env::temp_dir().join(format!("forja-prova-andar-{kind}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("scenes")).unwrap();
         for d in ["images", "scripts", "models"] { std::os::unix::fs::symlink(root.join(d), dir.join(d)).unwrap(); }
         std::fs::copy(root.join("forja.json"), dir.join("forja.json")).unwrap();
-        for s in ["vale", "andar"] { std::fs::write(dir.join(format!("scenes/{s}.scene.json")), std::fs::read_to_string(root.join(format!("scenes/{s}.scene.json"))).unwrap().replace("\"kinematic\"", &format!("\"{kind}\""))).unwrap(); }
+        for s in ["valley", "walk"] { std::fs::write(dir.join(format!("scenes/{s}.scene.json")), std::fs::read_to_string(root.join(format!("scenes/{s}.scene.json"))).unwrap().replace("\"kinematic\"", &format!("\"{kind}\""))).unwrap(); }
         forja_runtime::auto::run(&dir, plan.clone(), &dir.join("out"));
         let r: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("out/report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&dir);

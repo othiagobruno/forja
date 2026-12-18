@@ -1,7 +1,7 @@
 #!/bin/sh
 # Custo da camera_view (camera desenhando numa imagem da tela), sem abrir janela.
 #   scripts/camera-view-bench.sh [pasta_de_saida]     (padrao /tmp/forja-camera-view)
-# Usa testes/luz (sombras e 8 tochas). Cada rodada desenha todos os quadros (until "false" + foto no fim).
+# Usa test_scenes/light (sombras e 8 tochas). Cada rodada desenha todos os quadros (until "false" + foto no fim).
 # Variantes: base (sem camera_view), cv10 (padrao, 10 redesenhos/s) e cv0 (fps 0, redesenha todo quadro).
 # RODADAS=5 rodadas intercaladas; a tabela usa a mediana. BIN=release (padrao) ou debug; NOBUILD=1 nao compila.
 set -e
@@ -21,8 +21,8 @@ run() { # nome rodada componente
   edits=""
   [ "$3" = null ] || edits=",\"edits\":[{\"frame\":1,\"upsert\":[{\"id\":\"vista\",\"position\":[0,40,0],\"rotation\":[-90,0,0],\"components\":{\"camera_view\":$3}}]}]"
   plan="{\"frames\":$FRAMES,\"until\":\"false\",\"screenshots\":[$FRAMES],\"screen\":[1280,720]$edits}"
-  "$F" -p testes/luz run "$plan" > "$OUT/$1_$2.json" 2>/dev/null || true
-  cp testes/luz/.forja/run/frame_$(printf %05d "$FRAMES").png "$OUT/$1.png" 2>/dev/null || true
+  "$F" -p test_scenes/light run "$plan" > "$OUT/$1_$2.json" 2>/dev/null || true
+  cp test_scenes/light/.forja/run/frame_$(printf %05d "$FRAMES").png "$OUT/$1.png" 2>/dev/null || true
 }
 
 i=1
