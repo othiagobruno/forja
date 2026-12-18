@@ -35,7 +35,7 @@ pub enum Event {
     Ws { epoch: u64, owner: String, id: i64, kind: &'static str, data: Data },
 }
 
-enum Out { Send(tungstenite::Message), Close }
+pub(crate) enum Out { Send(tungstenite::Message), Close }
 
 struct Conn { owner: String, tx: Sender<Out>, open: bool }
 
@@ -207,7 +207,7 @@ fn set_timeout(ws: &tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<s
 }
 
 /// Uma conexao, do comeco ao fim: conecta, troca mensagens e reconecta sozinha ate o script fechar.
-fn socket(url: &str, rx: Receiver<Out>, emit: &dyn Fn(&'static str, Data)) {
+pub(crate) fn socket(url: &str, rx: Receiver<Out>, emit: &dyn Fn(&'static str, Data)) {
     use tungstenite::{Error, Message};
     crypto();
     let mut queue: VecDeque<Message> = VecDeque::new();

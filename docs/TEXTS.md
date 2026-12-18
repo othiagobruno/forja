@@ -1013,6 +1013,16 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `campo.max_climb` | Degrau máximo | meters |
 | `campo.max_slope` | Rampa máxima | degrees |
 | `campo.turn` | Vira sozinho | the front follows the movement |
+| `campo.avoid` | Desviar | steps aside from other agents and from bodies that move |
+| `comp.net_sync` | Multijogador | shared with the other players in the room |
+| `campo.transfer` | Pode ser pego | another player can take it with net_take |
+| `campo.fields` | Campos | script fields that go to the other players |
+| `campo.on_leave` | Se o dono sair | removed, or stays with the room host |
+| `opcao.remove` | Some | |
+| `opcao.host` | Fica com o anfitrião | |
+| `comp.nav_obstacle` | Obstáculo | enemies go around it |
+| `campo.still_time` | Parado por | seconds still before it blocks the way |
+| `campo.carve` | Bloqueia | cuts the walkable area when it stops |
 | `comp.terrain` | Terreno | |
 | `campo.heightmap` | Relevo | grayscale image: light = high |
 | `campo.layers` | Texturas | 2 to 4 |
@@ -1138,6 +1148,14 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `conserto.tilemap_alone` | Ponha o outro componente em um objeto separado. | |
 | `problema.tilemap_collider` | {objeto} já tem colisão no Mapa de blocos. | warning |
 | `conserto.tilemap_collider` | Remova a Colisão; Blocos sólidos diz o que bloqueia. | |
+| `problema.net_value` | {objeto} tem um valor inválido em Multijogador. | |
+| `conserto.net_value` | Use Por segundo de 1 a 60, Espera de 0 a 1 e até 16 Campos com letras, números e _. | |
+| `problema.net_child` | {objeto} é multijogador, mas está dentro de outro objeto e não é compartilhado. | |
+| `conserto.net_child` | Coloque Multijogador no objeto da raiz da cena; os filhos vão junto. | |
+| `problema.obstacle_collider` | {objeto} é um obstáculo sem Colisão. | |
+| `conserto.obstacle_collider` | Adicione uma Colisão: é a forma que os agentes contornam. | |
+| `problema.obstacle_value` | {objeto} tem Parado por negativo. | |
+| `conserto.obstacle_value` | Use 0 segundo ou mais. | |
 | `problema.nav_value` | {objeto} tem um valor inválido em Acha caminho. | |
 | `conserto.nav_value` | Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89. | |
 | `problema.nav_child` | {objeto} acha caminho, mas está dentro de outro objeto e não anda. | |

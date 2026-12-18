@@ -3215,6 +3215,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "tungstenite",
 ]
 
 [[package]]

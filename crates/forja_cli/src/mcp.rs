@@ -22,6 +22,18 @@ struct At<T> {
 #[derive(Deserialize, JsonSchema)]
 struct None_ {}
 #[derive(Deserialize, JsonSchema)]
+struct Rooms {
+    /// Room server address. Default ws://127.0.0.1:7777 (the one `forja room-server` opens)
+    #[serde(default)]
+    url: Option<String>,
+    /// Runs the local room server inside this MCP server when nothing answers on that address (127.0.0.1 only)
+    #[serde(default)]
+    start: bool,
+    /// Opens a room with this name that stays while empty
+    #[serde(default)]
+    open: Option<String>,
+}
+#[derive(Deserialize, JsonSchema)]
 struct Topic {
     /// overview, script, components, object, settings, run, styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
     #[serde(default)]
@@ -409,6 +421,12 @@ impl Forja {
     #[tool(description = "Renames a scene object without breaking what refers to it: children, camera, joints, wheels, script parameters and, by default, the script text (position(\"old\") becomes position(\"new\")). Goes into the history.")]
     async fn object_rename(&self, Parameters(a): Parameters<At<ObjectRename>>) -> CallToolResult {
         self.on("object_rename", a.project, |r| files::rename_object(r, "mcp", &a.args.scene, &a.args.from, &a.args.to, a.args.scripts))
+    }
+
+    #[tool(description = "Multiplayer rooms: lists the rooms of a room server and who is in each one (id and name). start: true runs the local server here when none answers; open creates a room that stays while empty. Games join with net_join(url, room) in a script; mark what all players see with \"net_sync\": {} in scene_edit. Read guide('net_sync').")]
+    async fn rooms(&self, Parameters(a): Parameters<Rooms>) -> CallToolResult {
+        let url = a.url.unwrap_or_else(|| "ws://127.0.0.1:7777".into());
+        out(tokio::task::spawn_blocking(move || forja_core::room::rooms(&url, a.open.as_deref(), a.start)).await.unwrap_or_else(|e| Err(e.to_string())))
     }
 
     #[tool(description = "Checks all the project's scenes, scripts and data (data/*.json with the rules in data/_rules.json).", annotations(read_only_hint = true))]

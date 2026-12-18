@@ -27,7 +27,7 @@ bake = ["dep:parry3d", "dep:rayon"]
 
 [dev-dependencies]
 # Os testes do shader do projeto conferem a linha do erro como o editor confere.
-forja_core = { workspace = true, features = ["shader_check"] }
+forja_core = { workspace = true, features = ["shader_check", "room"] }
 # So para abrir o som dentro do pacote do app.
 [target.'cfg(target_os = "android")'.dependencies]
 ndk = { version = "0.9", default-features = false }
