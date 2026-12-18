@@ -33,7 +33,7 @@ for i in range(N):
             objs.append({"id": f"fogo_{i}_{j}", "position": [x + 5, 0.5, z - 5], "components": {"particles": {"preset": "fire"}}})
 # Uma figura animada em cada ponta, com modelos diferentes: a do comeco sai do cache de animacao quando a regiao dela sai.
 for nome, arquivo, z in [("figura_inicio", "models/figure.glb", 160), ("figura_fim", "models/figure_tall.glb", -160)]:
-    objs.append({"id": nome, "position": [3, 0, z], "components": {"model": {"path": arquivo, "animations_from": ["animacoes/base.glb"], "animation": "andar"}}})
+    objs.append({"id": nome, "position": [3, 0, z], "components": {"model": {"path": arquivo, "animations_from": ["animations/base.glb"], "animation": "andar"}}})
 # A camera atravessa a cidade de ponta a ponta; o gerente (etiqueta always) conta as regioes.
 objs[0]["components"]["script"] = {"path": "scripts/camera.rhai"}
 objs.append({"id": "gerente", "tags": ["always"], "components": {"script": {"path": "scripts/manager.rhai"}}})

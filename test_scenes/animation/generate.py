@@ -2,7 +2,7 @@
 Gera (feitos de caixas, sem desenho):
 - models/figure.glb: boneco com esqueleto de 16 ossos (nomes simples: Hips, LeftArm...), sem animacao propria;
 - models/figure_tall.glb: outro esqueleto (prefixo "mixamorig:", 20% mais alto, ossos com outros eixos);
-- animacoes/base.glb: so ossos e animacoes (parado, andar, sentado), do esqueleto da figura;
+- animations/base.glb: so ossos e animacoes (parado, andar, sentado), do esqueleto da figura;
 - animations/happy.glb e animations/tired.glb: conjuntos com outro "parado" e outro "andar";
 e as cenas:
 - main: figura sentada com a mao presa a uma manivela que gira, duas na rampa (com e sem IK nos pes) e uma
@@ -217,7 +217,7 @@ def box(color, size, collide=False, shape="box"):
     c = {"mesh": {"shape": shape, "size": list(size), "color": color, "roughness": 0.6}}
     if collide: c["collider"] = {}
     return c
-FIG = {"path": "models/figure.glb", "animations_from": ["animacoes/base.glb"]}
+FIG = {"path": "models/figure.glb", "animations_from": ["animations/base.glb"]}
 SETS = {"alegre": "animations/happy.glb", "cansado": "animations/tired.glb"}
 def figure(id, anim, pos, rot=None, alta=False, ik=None, sets=False):
     m = dict(FIG, animation=anim)
@@ -242,7 +242,7 @@ def scene(name, objects, settings=SETTINGS):
 def main():
     body(os.path.join(HERE, "models/figure.glb"), "", (1.0, 1.0), False, [[0.20, 0.45, 0.80, 1], [0.93, 0.78, 0.65, 1], [0.25, 0.25, 0.30, 1], [0.15, 0.12, 0.10, 1]])
     body(os.path.join(HERE, "models/figure_tall.glb"), "mixamorig:", (1.08, 1.22), True, [[0.85, 0.35, 0.25, 1], [0.70, 0.52, 0.40, 1], [0.30, 0.35, 0.25, 1], [0.12, 0.12, 0.12, 1]])
-    clips_file(os.path.join(HERE, "animacoes/base.glb"), {"parado": (idle, 2.0), "andar": (walk, 1.0), "sentado": (seated, 2.5)})
+    clips_file(os.path.join(HERE, "animations/base.glb"), {"parado": (idle, 2.0), "andar": (walk, 1.0), "sentado": (seated, 2.5)})
     clips_file(os.path.join(HERE, "animations/happy.glb"), {
         "parado": (lambda t: idle(t, f=1.0, arm_out=40, elbow=60, sway=6, bob=0.05), 1.0),
         "andar": (lambda t: walk(t, f=1.3, swing=32, arms=50, elbow=55, lean=-4, bob=0.06), 1 / 1.3)})

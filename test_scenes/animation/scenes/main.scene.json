@@ -68,7 +68,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado"
     },
@@ -95,7 +95,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado"
     }
@@ -112,7 +112,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar"
     },
@@ -165,7 +165,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "sentado"
     },

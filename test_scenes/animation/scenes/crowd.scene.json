@@ -63,7 +63,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -94,7 +94,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -115,7 +115,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -136,7 +136,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -157,7 +157,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -188,7 +188,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -209,7 +209,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -230,7 +230,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -251,7 +251,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -282,7 +282,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -303,7 +303,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -324,7 +324,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -345,7 +345,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -376,7 +376,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -397,7 +397,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -418,7 +418,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -439,7 +439,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -470,7 +470,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -491,7 +491,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -512,7 +512,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -533,7 +533,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -564,7 +564,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -585,7 +585,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -606,7 +606,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -627,7 +627,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -658,7 +658,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -679,7 +679,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -700,7 +700,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -721,7 +721,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -752,7 +752,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -773,7 +773,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -794,7 +794,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -815,7 +815,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -846,7 +846,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -867,7 +867,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -888,7 +888,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -909,7 +909,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -940,7 +940,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
@@ -961,7 +961,7 @@
     "model": {
      "path": "models/figure.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "parado",
      "animation_sets": {
@@ -982,7 +982,7 @@
     "model": {
      "path": "models/figure_tall.glb",
      "animations_from": [
-      "animacoes/base.glb"
+      "animations/base.glb"
      ],
      "animation": "andar",
      "animation_sets": {
