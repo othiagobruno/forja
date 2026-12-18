@@ -22,6 +22,13 @@ fn files(root: &Path, dir: &Path, out: &mut Vec<String>) {
 
 #[test]
 fn capture_makes_store_sizes_with_no_alpha_and_a_caption_per_language() {
+    // `forja capture` runs the game with forja_player, next to the forja binary. scripts/check.sh builds it first;
+    // a bare `cargo test` may not have it, so say so and skip instead of failing.
+    let player = Path::new(env!("CARGO_BIN_EXE_forja")).with_file_name(format!("forja_player{}", std::env::consts::EXE_SUFFIX));
+    if std::env::var_os("FORJA_PLAYER").is_none() && !player.is_file() {
+        eprintln!("skipped: {} is missing. Run: cargo build -p forja_player (scripts/check.sh does it)", player.display());
+        return;
+    }
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/store_media");
     let dir: PathBuf = std::env::temp_dir().join(format!("forja-prova-capture-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
