@@ -100,7 +100,7 @@ fn painting_while_the_game_runs() {
 fn wrong_map_explains_the_fix() {
     let (_, i) = run("errado", scene(json!(["00#9", "0"]), "box", [0.0; 3]), "", RunPlan { frames: 2, ..Default::default() });
     let e = i.iter().find(|i| i.code == "tilemap_letter").unwrap();
-    assert!(e.message.contains("'#', '9'") && e.fix.contains("de '0' a '7'"), "{e:?}");
+    assert!(e.message.contains("'#', '9'") && e.fix.contains("'0' to '7'"), "{e:?}");
 }
 /// 200 x 50 blocos, quase todos cheios, com o jogador andando. Mede a simulacao, sem placa de video.
 #[test]

@@ -288,6 +288,6 @@ mod tests {
         app.world_mut().get_mut::<Styled>(b).unwrap().name = "buton_primary".into();
         app.update();
         let e = &app.world().resource::<Errors>().new;
-        assert!(e.len() == 1 && e[0].contains("quis dizer 'button_primary'"), "{e:?}");
+        assert!(e.len() == 1 && e[0].contains("did you mean 'button_primary'"), "{e:?}");
     }
 }
