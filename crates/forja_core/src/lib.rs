@@ -351,7 +351,7 @@ pub struct Model {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub animations_from: Vec<String>,
     /// Animation sets swappable by name: each one is a .glb with animations only, as in animations_from.
-    /// The animations of the active set override those with the same name ("andar" done another way). All are read
+    /// The animations of the active set override those with the same name ("walk" done another way). All are read
     /// at the start, so the swap is instant, with blending. In scripts: set_animation_set(id, name)
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub animation_sets: BTreeMap<String, String>,
@@ -447,7 +447,15 @@ pub struct Sprite {
 }
 fn one_u() -> u32 { 1 }
 fn fps() -> f32 { 10.0 }
-impl Sprite { pub fn frames(&self) -> u32 { self.columns.max(1) * self.rows.max(1) } }
+/// Old default name of an unnamed sprite animation (now "walk"). Asking for it still finds "walk", so old projects keep playing.
+pub const OLD_WALK: &str = "andar";
+impl Sprite {
+    pub fn frames(&self) -> u32 { self.columns.max(1) * self.rows.max(1) }
+    /// Animation by name. "andar" also finds "walk": unnamed animations were called "andar" before.
+    pub fn animation(&self, name: &str) -> Option<&Frames> {
+        self.animations.iter().find(|f| f.name == name).or_else(|| if name == OLD_WALK { self.animations.iter().find(|f| f.name == "walk") } else { None })
+    }
+}
 
 /// Sequence of frames from an image. Frames count left to right and top to bottom, from 0.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
@@ -457,7 +465,7 @@ pub struct Frames {
     pub from: u32,
     pub to: u32,
 }
-impl Default for Frames { fn default() -> Self { Self { name: "andar".into(), from: 0, to: 0 } } }
+impl Default for Frames { fn default() -> Self { Self { name: "walk".into(), from: 0, to: 0 } } }
 
 /// Tile map on the XY plane. The object's position is the top-left corner; the map goes right and down.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
