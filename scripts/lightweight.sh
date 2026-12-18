@@ -8,7 +8,11 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 PERFIL="${BIN:-debug}"
 T="${CARGO_TARGET_DIR:-target}/$PERFIL"
-if [ "$PERFIL" = release ]; then sh scripts/queue.sh cargo build -q --release -p forja_editor -p forja_cli -p forja_player; else sh scripts/queue.sh cargo build -q -p forja_editor -p forja_cli -p forja_player; fi
+# Two builds: built together with the editor, Cargo merges features and the player gets editor-only code
+# (bake, ...), +7.7 MB RSS and +1.6 MB footprint in `forja run` (BENCH.md, "Unity parity"). The game is measured as it ships.
+if [ "$PERFIL" = release ]; then REL=--release; else REL=; fi
+sh scripts/queue.sh cargo build -q $REL -p forja_editor
+sh scripts/queue.sh cargo build -q $REL -p forja_cli -p forja_player
 
 TMP="$(mktemp -d /tmp/forja-leve.XXXX)"
 cp -R test_scenes/basic "$TMP/basico"
