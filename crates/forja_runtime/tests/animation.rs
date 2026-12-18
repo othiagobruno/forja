@@ -8,10 +8,10 @@ fn run(name: &str, frames: u32, objects: Value, script: &str, expect: &[&str], e
     let root = std::env::temp_dir().join(format!("forja-anima-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Anima", "com.teste.anima").unwrap();
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados");
-    for (from, to) in [("robo.glb", "models"), ("boneco.png", "images")] {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    for (from, to, name) in [("robot.glb", "models", "robo.glb"), ("character.png", "images", "boneco.png")] {
         std::fs::create_dir_all(root.join(to)).unwrap();
-        std::fs::copy(data.join(from), root.join(to).join(from)).unwrap();
+        std::fs::copy(data.join(from), root.join(to).join(name)).unwrap();
     }
     let mut s = ops::load_scene(&root, "main").unwrap();
     ops::upsert(&mut s, objects.as_array().unwrap()).unwrap();
@@ -117,7 +117,7 @@ fn characters_animate_while_walking_and_riding() {
 /// Parte do modelo pelo nome: gira, desloca, some e volta; nome errado lista as certas.
 #[test]
 fn a_part_of_the_model_moves_by_name() {
-    let names: Vec<String> = { let b = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dados/robo.glb")).unwrap(); let n = u32::from_le_bytes(b[12..16].try_into().unwrap()) as usize;
+    let names: Vec<String> = { let b = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/robot.glb")).unwrap(); let n = u32::from_le_bytes(b[12..16].try_into().unwrap()) as usize;
         let j: Value = serde_json::from_slice(&b[20..20 + n]).unwrap(); j["nodes"].as_array().unwrap().iter().filter_map(|x| x["name"].as_str().map(String::from)).collect() };
     let part = names.last().unwrap();
     let o = run("parte", 60, robot(json!({})), &format!("fn on_start() {{ set_part(\"a\", \"{part}\", #{{rotation: [0, 0, 90], position: [0, 0.3, 0], secs: 0.3}}); }}"), &[], vec![], vec![50]);

@@ -1723,7 +1723,7 @@ fn pack_todo(s: &mut Shared, name: &str, t: crate::packs::Todo) -> R<()> {
 fn native(s: &mut Shared, name: &str, data: serde_json::Value, image: Option<&str>) -> R<i64> {
     let Some((owner, _)) = &s.current else { return Err("the phone only answers inside a script".into()) };
     let owner = owner.clone();
-    let gallery = (!s.cam.shot_dir.is_empty()).then(|| std::path::Path::new(&s.cam.shot_dir).join("galeria"));
+    let gallery = (!s.cam.shot_dir.is_empty()).then(|| std::path::Path::new(&s.cam.shot_dir).join("gallery"));
     let (id, line) = s.device.call(&owner, name, data, image, gallery)?;
     if let Some(l) = line { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
     Ok(id)
@@ -1885,7 +1885,7 @@ mod tests {
         let expect = [r#"get_var("a") == "Hi Ana, level 3""#, r#"get_var("b") == "Só pt""#, r#"get_var("c") == "[nada]""#,
             r#"get_var("antes") == "en""#, r#"language() == "pt""#, r#"get_var("d") == "Ola Ana, fase 3""#, r#"get_var("n") == 2"#];
         let plan: RunPlan = serde_json::from_value(json!({"frames": 5, "language": "en", "expect": expect})).unwrap();
-        let out = root.join("saida");
+        let out = root.join("out");
         crate::auto::run(&root, plan, &out);
         let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&root);
@@ -1909,7 +1909,7 @@ mod tests {
         ops::write(&root.join("scripts/chefe.rhai"), "fn on_start() {\n  set_var(\"viu\", exists(\"chao\"));\n  destroy(\"chao\");\n  set_position(\"pedra\", 5, 0, 0);\n}\n").unwrap();
         let expect = [r#"get_var("viu") == true"#, r#"!exists("chao")"#, r#"position("pedra").x == 5.0"#];
         let plan: RunPlan = serde_json::from_value(json!({"frames": 5, "expect": expect})).unwrap();
-        let out = root.join("saida");
+        let out = root.join("out");
         crate::auto::run(&root, plan, &out);
         let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&root);
@@ -1982,7 +1982,7 @@ fn on_ws(c, tipo, dados) {{
         let expect = [r#"get_var("status") == 200"#, r#"get_var("get") == "/oi""#, r#"get_var("post") == "{\"nome\":\"ana\",\"pontos\":7}""#,
             r#"get_var("ruim") == 0"#, r#"get_var("aberto") == true"#, r#"get_var("eco") == 20"#, r#"get_var("ultimo") == 19"#, r#"get_var("blob") == 3.5"#, r#"get_var("nn") == 5"#];
         let plan: RunPlan = serde_json::from_value(json!({"frames": 200000, "until": until, "expect": expect})).unwrap();
-        let out = root.join("saida");
+        let out = root.join("out");
         crate::auto::run(&root, plan, &out);
         let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&root);

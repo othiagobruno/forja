@@ -1,11 +1,11 @@
 //! Regressao: a cena de teste basica, jogada do inicio ao fim por um bot.
 //! Roda sem janela e sem placa de video (sem fotos), igual a `forja run`.
 //!
-//! Usa uma copia fixa em `tests/dados/basico`, nao `testes/basico`: quem abre a cena no
+//! Usa uma copia fixa em `tests/data/basic`, nao `testes/basico`: quem abre a cena no
 //! `make dev` pode mexer nela a vontade sem quebrar este teste. Se ela mudar de proposito,
 //! atualize a copia junto.
 //! Se quebrar, rode o mesmo roteiro pela CLI e leia o relatorio:
-//!   forja -p crates/forja_runtime/tests/dados/basico run "$(cat crates/forja_runtime/tests/basico_plan.json)"
+//!   forja -p crates/forja_runtime/tests/data/basic run "$(cat crates/forja_runtime/tests/basic_plan.json)"
 use forja_core::RunPlan;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -21,14 +21,14 @@ fn copy_dir(from: &Path, to: &Path) {
 #[test]
 fn cena_basica_e_vencida_pelo_bot() {
     let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let plan: RunPlan = serde_json::from_str(include_str!("basico_plan.json")).expect("basico_plan.json invalido");
+    let plan: RunPlan = serde_json::from_str(include_str!("basic_plan.json")).expect("basic_plan.json invalido");
     let frames = plan.frames;
     let tmp = std::env::temp_dir().join(format!("forja-basico-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp);
     // Copia para o temporario: o jogo pode gravar save e historico na pasta do projeto.
     let project = tmp.join("basico");
-    copy_dir(&manifest.join("tests/dados/basico"), &project);
-    let out = tmp.join("saida");
+    copy_dir(&manifest.join("tests/data/basic"), &project);
+    let out = tmp.join("out");
     std::fs::create_dir_all(&out).unwrap();
 
     let ok = forja_runtime::auto::run(&project, plan, &out);
