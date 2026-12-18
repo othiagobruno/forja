@@ -115,6 +115,18 @@ fn animator_state_machine_layers_events_and_blend_shapes() {
     eprintln!("animator (debug): {} ms por quadro, esqueleto {} ms", r["timing"]["animator_ms_avg"], r["timing"]["skeleton_ms_avg"]);
 }
 
+/// Ragdoll (U7) com animator e root motion: o boneco anda, cai com um empurrao, fica caido sem passos (o animator
+/// para junto com a animacao) e, ao levantar, volta ao estado walk e anda de novo pelo root motion.
+#[test]
+fn animator_with_root_motion_falls_as_ragdoll_and_walks_again() {
+    clean("ragdoll_animator");
+    let expect = ["get_var(\"foi_ragdoll\") == true", "get_var(\"passos_caido\") == 0", "get_var(\"passos\") >= 4", "get_var(\"estado\") == \"walk\"",
+        "get_var(\"andou_depois\") > 1.5"];
+    let r = run("ragdoll_animator", RunPlan { scene: Some("ragdoll_animator".into()), frames: 400, expect: expect.map(String::from).to_vec(),
+        screenshots: vec![60, 150, 260, 400], ..Default::default() });
+    assert_eq!(r["ok"], true, "{:#}", serde_json::json!({"errors": r["errors"], "expect": r["expect"], "vars": r["vars"], "animators": r["animators"]}));
+}
+
 /// Blend shape smile em 0, 50% e 100% (foto de perto com FORJA_FOTOS).
 #[test]
 fn smile_blend_shape_at_three_weights() {

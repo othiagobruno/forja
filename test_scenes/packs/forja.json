@@ -8,7 +8,8 @@
     "asset_packs": [
       {"name": "inicio", "folders": ["images/start"]},
       {"name": "fase2", "folders": ["images/level2"], "mode": "on_demand"},
-      {"name": "cena2", "folders": ["images/scene2"], "mode": "fast_follow"}
+      {"name": "cena2", "folders": ["images/scene2"], "mode": "fast_follow"},
+      {"name": "grande", "folders": ["images/big"], "mode": "on_demand"}
     ]
   }
 }

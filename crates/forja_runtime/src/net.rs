@@ -411,13 +411,45 @@ pub(crate) mod tests {
             frames += 1;
             std::thread::sleep(Duration::from_millis(16));
         }
+        // O custo vai so para o log: um limite em tempo real derruba o check de quem esta com o Mac carregado. Que o
+        // quadro nunca espera a rede, quem prova e `quadro_nunca_espera_a_rede`.
         eprintln!("ws: {sent} enviadas, {got} voltaram, {frames} quadros, custo medio {:?}, pior {:?}", total / frames, worst);
         assert_eq!((sent, got), (60, 60));
-        assert!(worst < Duration::from_millis(2), "pico no quadro: {worst:?}");
         assert!(net.ws_close(id));
         let ev = wait(&mut net, 3.0, |e| e.iter().any(|e| matches!(e, Event::Ws { kind: "closed", .. })));
         assert!(ev.iter().any(|e| matches!(e, Event::Ws { kind: "closed", .. })));
         assert!(net.ws_send(id, Data::Text("x".into())).is_err());
+    }
+
+    /// O quadro so poe na fila e le a fila: com um servidor que aceita e para de ler, 16 MB enviados (bem mais que o
+    /// buffer do sistema) e a leitura da fila voltam sem esperar a rede. Se algo no caminho do quadro escrevesse no
+    /// socket, o laco travaria para sempre; o limite de 60 s so existe para o teste falhar em vez de ficar parado.
+    #[test]
+    fn quadro_nunca_espera_a_rede() {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let (hold, held) = std::sync::mpsc::channel();
+        std::thread::spawn(move || for s in l.incoming().flatten() {
+            // Aperto de mao e mais nada: o socket fica aberto e ninguem le.
+            if let Ok(ws) = tungstenite::accept(s) { let _ = hold.send(ws); }
+        });
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let mut net = Net::default();
+            let id = net.ws_connect("o", &format!("ws://127.0.0.1:{port}/")).unwrap();
+            let ev = wait(&mut net, 10.0, |e| e.iter().any(|e| matches!(e, Event::Ws { kind: "open", .. })));
+            assert!(ev.iter().any(|e| matches!(e, Event::Ws { kind: "open", .. })), "nao abriu: {ev:?}");
+            let big = vec![7u8; 64 * 1024];
+            let mut ok = 0;
+            for _ in 0..256 {
+                if net.ws_send(id, Data::Bytes(big.clone())).is_ok() { ok += 1; }
+                net.drain();
+            }
+            let _ = done.send(ok);
+        });
+        let ok = finished.recv_timeout(Duration::from_secs(60)).expect("o quadro esperou a rede");
+        assert_eq!(ok, 256);
+        drop(held);
     }
 
     /// Servidor que cai: a conexao avisa "error", tenta de novo sozinha e volta quando ele sobe.

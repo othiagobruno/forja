@@ -32,6 +32,9 @@ pub struct Release {
     pub rollout: f64,
     /// Novidades por idioma
     pub notes: BTreeMap<String, String>,
+    /// Sem AAB e sem essa versao na Play: pula a faixa em vez de parar o plano (ferramenta `store`, que planeja a
+    /// ficha mesmo sem build)
+    pub optional: bool,
 }
 #[derive(Debug, Clone)]
 pub struct Images { pub lang: String, pub kind: Kind, pub files: Vec<PathBuf> }
@@ -54,7 +57,7 @@ pub fn want_from_project(root: &Path, track: &str, rollout: f64) -> Result<Want,
     let p = forja_core::ops::load_project(root)?;
     let code = forja_core::project::version_code(&p.version).ok_or_else(|| format!("invalid version '{}' in forja.json", p.version))?;
     let aab = root.join(".forja/android/app/build/outputs/bundle/release/app-release.aab");
-    Ok(Want { package: p.bundle_id, release: Some(Release { aab: aab.is_file().then_some(aab), version_code: code as u64, track: track.into(), rollout, notes: Default::default() }), ..Default::default() })
+    Ok(Want { package: p.bundle_id, release: Some(Release { aab: aab.is_file().then_some(aab), version_code: code as u64, track: track.into(), rollout, notes: Default::default(), optional: false }), ..Default::default() })
 }
 
 /// Faixa da Play pelo nome que a pessoa usa.
@@ -113,7 +116,7 @@ fn answer(r: Result<(u16, Value), String>, pkg: &str, what: &str) -> Result<Valu
     })
 }
 
-fn sha256(file: &Path) -> Result<String, String> {
+pub(crate) fn sha256(file: &Path) -> Result<String, String> {
     use std::io::Read;
     let mut f = fs::File::open(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let mut c = ring::digest::Context::new(&ring::digest::SHA256);
@@ -175,6 +178,7 @@ fn diff(w: &Want, n: &Now) -> Result<Vec<Value>, String> {
                     Value::Null, info));
             }
         } else if !n.bundles.iter().any(|(vc, _)| *vc == r.version_code) {
+            if r.optional { return diff(&Want { release: None, ..w.clone() }, n); }
             return Err(format!("version code {} is not on Google Play yet: build the AAB (forja build android_release) and plan again", r.version_code));
         }
         let rollout = r.rollout.clamp(0.0, 1.0);
@@ -372,7 +376,7 @@ mod tests {
         let w = Want {
             package: "com.test.game".into(),
             listings: [("pt-BR".to_string(), Texts { title: Some("Meu Jogo".into()), short: Some("Corra!".into()), full: None })].into(),
-            release: Some(Release { aab: Some(aab.clone()), version_code: 1002003, track: "internal".into(), rollout: 1.0, notes: [("pt-BR".to_string(), "Primeira versao".to_string())].into() }),
+            release: Some(Release { aab: Some(aab.clone()), version_code: 1002003, track: "internal".into(), rollout: 1.0, notes: [("pt-BR".to_string(), "Primeira versao".to_string())].into(), optional: false }),
             images: vec![Images { lang: "pt-BR".into(), kind: Kind::Phone, files: vec![shot.clone()] }],
         };
         let p = plan(&v, "play", &w).unwrap();
@@ -418,7 +422,7 @@ mod tests {
         live.lock().unwrap().bundles.push((1002003, "outro".into()));
         let aab = d.join("a.aab");
         fs::write(&aab, b"novo").unwrap();
-        let w = Want { package: "com.test.game".into(), release: Some(Release { aab: Some(aab), version_code: 1002003, track: "production".into(), rollout: 0.1, notes: Default::default() }), ..Default::default() };
+        let w = Want { package: "com.test.game".into(), release: Some(Release { aab: Some(aab), version_code: 1002003, track: "production".into(), rollout: 0.1, notes: Default::default(), optional: false }), ..Default::default() };
         assert!(plan(&v, "play", &w).unwrap_err().contains("Raise the version"));
         let w2 = Want { release: Some(Release { aab: None, track: "beta2".into(), ..w.release.clone().unwrap() }), ..w };
         assert!(plan(&v, "play", &w2).unwrap_err().contains("unknown track"));

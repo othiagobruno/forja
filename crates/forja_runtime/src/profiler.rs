@@ -92,6 +92,8 @@ pub struct Profiler {
     /// `on` for the render world, which can't read this resource.
     render_on: Arc<AtomicBool>,
     sampled: Option<Instant>,
+    /// Memory every this many frames instead of twice per second (the `run`: same frames, same samples, any machine).
+    pub sample_every: Option<u64>,
     drawing: Drawing,
     triangles: HashMap<AssetId<Mesh>, u64>,
 }
@@ -99,7 +101,7 @@ pub struct Profiler {
 impl Default for Profiler {
     fn default() -> Self {
         Self { on: false, goal_ms: 1000.0 / 60.0, frames: VecDeque::with_capacity(FRAMES), memory: VecDeque::with_capacity(SAMPLES), n: 0, open: None,
-            physics: (None, 0.0, 0), spans: [(None, 0.0); 4], scripts: default(), render: default(), render_on: default(), sampled: None, drawing: default(), triangles: default() }
+            physics: (None, 0.0, 0), spans: [(None, 0.0); 4], scripts: default(), render: default(), render_on: default(), sampled: None, sample_every: None, drawing: default(), triangles: default() }
     }
 }
 
@@ -268,7 +270,8 @@ fn triangles(m: &Mesh) -> u64 {
 /// Twice per second: memory of the process and of each kind of file.
 fn memory(world: &mut World) {
     let now = Instant::now();
-    let due = world.resource::<Profiler>().sampled.is_none_or(|t| (now - t).as_secs_f32() >= 0.5);
+    let p = world.resource::<Profiler>();
+    let due = match p.sample_every { Some(k) => p.n.is_multiple_of(k.max(1)), None => p.sampled.is_none_or(|t| (now - t).as_secs_f32() >= 0.5) };
     if !due { return; }
     world.resource_mut::<Profiler>().sampled = Some(now);
     const MB: f32 = 1024.0 * 1024.0;

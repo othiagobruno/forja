@@ -1,0 +1,10 @@
+{
+  "scene": "memory",
+  "frames": 330,
+  "profile": true,
+  "expect": [
+    "get_var(\"solto\")",
+    "get_var(\"estado_solto\") == \"not_installed\"",
+    "get_var(\"sem_fotos\")"
+  ]
+}

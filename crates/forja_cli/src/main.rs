@@ -165,23 +165,39 @@ enum StoreCmd {
     /// Store page and publishing: JSON with action (init, validate, status, categories, checklist, data_safety_import,
     /// plan, push, upload, release, submit); "-" reads from standard input. Nothing reaches a store without a plan's confirm code
     Run { json: String },
-    /// Compare the project with the store and list the exact changes, each with an id. Nothing is sent. Google Play for now
+    /// Compare the project with a store (google or apple) and list the exact changes, each with an id. Nothing is sent
     Plan {
         #[arg(default_value = "google")] store: String,
-        #[arg(long, default_value = "google")] credential: String,
-        /// internal, closed, open or production
-        #[arg(long, default_value = "internal")] track: String,
-        /// Share of people who get the release, from 0 to 1
-        #[arg(long, default_value_t = 1.0)] rollout: f64,
+        #[command(flatten)] what: StoreWhat,
     },
     /// Send only the actions approved from the plan (their ids, comma separated). If the store changed since the plan, nothing is sent
     Push {
         #[arg(default_value = "google")] store: String,
-        #[arg(long, default_value = "google")] credential: String,
-        #[arg(long, default_value = "internal")] track: String,
-        #[arg(long, default_value_t = 1.0)] rollout: f64,
+        #[command(flatten)] what: StoreWhat,
         #[arg(long, value_delimiter = ',', required = true)] approve: Vec<String>,
     },
+}
+#[derive(clap::Args)]
+struct StoreWhat {
+    /// Saved credential name (default: the store name)
+    #[arg(long)] credential: Option<String>,
+    /// Google Play track: internal, closed, open or production
+    #[arg(long, default_value = "internal")] track: String,
+    /// Google Play: share of people who get the release, from 0 to 1
+    #[arg(long, default_value_t = 1.0)] rollout: f64,
+    /// App Store: TestFlight groups that get the build (comma separated)
+    #[arg(long, value_delimiter = ',')] testflight: Vec<String>,
+    /// App Store: send the version to App Review
+    #[arg(long)] submit: bool,
+}
+/// Plano ou envio numa loja, com o que o projeto quer.
+fn store_run(root: &std::path::Path, v: &store::cred::Vault, s: &str, w: StoreWhat, approve: Option<&[String]>) -> api::Res {
+    let cred = w.credential.clone().unwrap_or_else(|| s.to_string());
+    match s {
+        "google" => { let want = store::play::want_from_project(root, &w.track, w.rollout)?; match approve { Some(a) => store::play::push(v, &cred, &want, a), None => store::play::plan(v, &cred, &want) } }
+        "apple" => { let want = store::apple::want_from_project(root, w.testflight, w.submit)?; match approve { Some(a) => store::apple::push(v, &cred, &want, a), None => store::apple::plan(v, &cred, &want) } }
+        _ => Err(format!("unknown store '{s}': use google or apple")),
+    }
 }
 #[derive(Subcommand)]
 enum Login {
@@ -190,6 +206,8 @@ enum Login {
         #[arg(long)] json: PathBuf,
         #[arg(long, default_value = "google")] name: String,
     },
+    /// A plain secret, like the password of the demo account for Apple's review. Type it on standard input (never as an argument)
+    Password { #[arg(long)] name: String },
     /// App Store Connect: the API key (.p8) with its key id and issuer id (docs/guides/store-credentials.md)
     Apple {
         #[arg(long)] key: PathBuf,
@@ -197,10 +215,6 @@ enum Login {
         #[arg(long)] issuer: String,
         #[arg(long, default_value = "apple")] name: String,
     },
-}
-/// App Store Connect (S3) vem na proxima parte.
-fn store_only_google(s: &str) -> Result<(), String> {
-    match s { "google" => Ok(()), "apple" => Err("App Store Connect publishing is not ready yet (S3). Use google".into()), _ => Err(format!("unknown store '{s}': use google or apple")) }
 }
 fn input(s: String) -> Result<String, String> {
     if s != "-" { return Ok(s); }
@@ -270,14 +284,13 @@ async fn main() {
             match cmd {
                 StoreCmd::Login { which: Login::Google { json, name } } => store::cred::login_google(&v, &name, &json),
                 StoreCmd::Login { which: Login::Apple { key, key_id, issuer, name } } => store::cred::login_apple(&v, &name, &key, &key_id, &issuer),
+                StoreCmd::Login { which: Login::Password { name } } => input("-".into()).and_then(|s| store::cred::login_password(&v, &name, s.trim_end_matches(['\n', '\r']))),
                 StoreCmd::Check { name } => store::cred::check(&v, &name),
                 StoreCmd::List => Ok(store::cred::list(&v)),
                 StoreCmd::Remove { name } => store::cred::remove(&v, &name),
                 StoreCmd::Run { json } => parse(json).and_then(|e| publish::store(&p, "cli", e)),
-                StoreCmd::Plan { store: s, credential, track, rollout } => store_only_google(&s)
-                    .and_then(|_| store::play::want_from_project(&p, &track, rollout)).and_then(|w| store::play::plan(&v, &credential, &w)),
-                StoreCmd::Push { store: s, credential, track, rollout, approve } => store_only_google(&s)
-                    .and_then(|_| store::play::want_from_project(&p, &track, rollout)).and_then(|w| store::play::push(&v, &credential, &w, &approve)),
+                StoreCmd::Plan { store: s, what } => store_run(&p, &v, &s, what, None),
+                StoreCmd::Push { store: s, what, approve } => store_run(&p, &v, &s, what, Some(&approve)),
             }
         }
         Cmd::Mcp => { if let Err(e) = mcp::serve(p).await { eprintln!("{e}"); std::process::exit(1); } return }

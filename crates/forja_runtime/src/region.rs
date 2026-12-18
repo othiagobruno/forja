@@ -351,7 +351,7 @@ fn hold(world: &mut World) {
 
 /// Caches por arquivo ficam so com o que algum objeto vivo usa: texturas dos materiais, animacoes e formas dos
 /// modelos. Quem voltar a precisar le de novo (a regiao que entra pede os arquivos dela).
-fn release(world: &mut World) {
+pub(crate) fn release(world: &mut World) {
     spawn::forget_textures(world);
     let models: HashSet<String> = world.query::<&Obj>().iter(world).filter_map(|o| o.def.components.model.as_ref().map(|m| m.path.clone())).collect();
     let models: HashSet<&str> = models.iter().map(String::as_str).collect();
