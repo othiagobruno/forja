@@ -188,7 +188,7 @@ come with the phase 2 Xcode project.
 - **Build log:** size of each pack, the total ("Extra packs: n, X MB in total") and the warnings.
 - **Google library.** `fast_follow` and `on_demand` need `com.google.android.play:asset-delivery:2.3.0`
   to request the pack and find its folder on the device. It goes **only** into the generated `build.gradle` of a game that
-  has one of these packs, together with `ForjaPacks.java` (`templates/android-pacotes`). None of it stays in the
+  has one of these packs, together with `ForjaPacks.java` (`templates/android-packs`). None of it stays in the
   repository or in the engine binary; Gradle downloads it from Google's maven at build time.
   - License: "Play Core Software Development Kit Terms of Service"
     (<https://developer.android.com/guide/playcore/license>). These are Google's own terms, not a free
