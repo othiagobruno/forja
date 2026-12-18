@@ -1501,6 +1501,19 @@ Fields reused with the same meaning: kind, value, weight, blend (Mistura, the bl
 | `problema.blend_shape_weight` | {objeto} tem uma forma com peso fora de 0 a 1. |  |
 | `conserto.blend_shape_weight` | Use um peso de 0 a 1. |  |
 
+### 21.9 Light: reflection probe, decal and fog (Júlio, U5)
+
+Fields reused: size (Tamanho), intensity (Intensidade), resolution (Resolução), blend (Mistura), image (Imagem), color (Cor), opacity (Transparência).
+
+| Key | Text | Notes |
+|---|---|---|
+| `comp.reflection_probe` | Sonda de reflexo | U5: metal and glass inside the box reflect this place; outside every box, the sky |
+| `comp.decal` | Decalque | U5: project image projected down onto what is inside the box (stain, mark, footprint) |
+| `campo.update_every` | Captura a cada | Reflection probe: captures again every N frames while playing; 0 = never |
+| `campo.fog_density` | Densidade | Scene settings: fog thickness per meter (0.02 = light haze, 0.1 = thick) |
+| `campo.fog_height` | Altura névoa | Scene settings: up to this height the fog is full; above, it thins out |
+| `campo.fog_thickness` | Camada névoa | Scene settings, with Fog height: meters above it for the fog to thin to about a third |
+
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 
 User request: dragging files into the editor brings them in and converts them for the project (Heitor leads, Fernanda builds the screen).
