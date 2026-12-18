@@ -511,3 +511,53 @@ Cost (`forja run`, debug, no window, 600 frames, M5 Max with other builds runnin
 
 Without virtual cameras and without see_through nothing new runs: the system that turns on the cinema camera and the
 fade system have run conditions; the camera only checks an empty query.
+
+## Shader graph, U6 (Sabrina), 18/12
+A project shader built from connected blocks, like Unity's Shader Graph, with no change to the runtime or the build: the
+graph (`shaders/<name>.shadergraph.json`, `forja_core::shader_graph`) generates the same `.wgsl` of piece 5, with the
+`// @param` lines and `fn surface`, and the object changes live in the Scene. Design: Yasmin
+(`DESIGN_UNITY_PARITY.md` §3); lighting: `forja_lit(s, base, metal, gloss)`, agreed with Júlio (sun, lamps and
+spotlights with their shadows, reflection probe or sky; U5).
+- **Blocks** (`KINDS`, 54): input (UV, position, normal, camera direction and position, time, screen, sun, ambient),
+  parameter (number, color, vector 2/3/4, texture with "Data" for `linear`), constant, math (add to remap, dot,
+  length, distance, normalize, split, combine), noise and random, fresnel, sample texture, tile and offset, scroll
+  over time, rotate UV, and one output (base color, emission, metal, smoothness, transparency, normal; options unlit,
+  transparent, two sides, no shadow). Types float, vec2, vec3, vec4 and texture: a number fits any vector, math
+  follows the widest input, a vector does not go into a number in the editor (tooltip "Use Split") and a texture only
+  goes into "Sample texture". Blocks that do not reach the output generate no code (55% in the editor); parameters
+  always go into the header, so the Inspector shows all of them and `set_shader_param` changes them by name.
+- **Errors:** the graph is checked (unknown block, missing output, loop, repeated name, more than 16 parameters or 4
+  textures) and then the `.wgsl` is compiled with naga as in piece 5; a compiler error on a `let nN` line points to
+  block N. With an error, the graph is saved and the old `.wgsl` stays.
+- **Editor:** "Shader · name" tab in the bottom panel, on the generic graph canvas `ds::graph` (grid, pan, zoom
+  25-200%, node frame, pins, wires, box selection; also in `--galeria` and reusable for the Animator). Left column
+  Parameters | Blocks (search in PT and EN, drag onto the canvas or double click); "Add block" with right click,
+  Space or a wire dropped on the background (filtered by the type); copy, paste (also between graphs), duplicate,
+  delete, undo per action, F frames, ⇧Space expands. The `.wgsl` is written 250 ms after a change ends, never during
+  a drag. The Inspector's shader component has "New shader graph" (empty or one of the examples) and "Edit graph";
+  the generated `.wgsl` opened in Code shows a bar with "Open graph".
+- **AI:** `script_write` with a `.shadergraph.json` saves the graph and its `.wgsl` and returns the parameters, or the
+  error with the `node` and the block list (`kind(inputs) -> outputs`); the MCP guide explains the format.
+- **Neutral examples** (`crates/forja_core/library/shader_graphs`): water with foam, dissolve, edge light, scrolling
+  image.
+- **Not in this round:** shaders for screens and particles, shared sub-graphs, vertex displacement (needs a vertex
+  stage in the project shader; it waits for Júlio's review).
+
+Proof: `test_scenes/shader`, plan `proof_graph.json` on the `graph` scene (`graph.py`): the graph water (left) next to
+the hand-written water (right), edge light, dissolve (the script moves `amount` and the rim color by name) and the
+scrolling image. Photo `docs/img/effects/shader_graph.jpg`: top frame 40, bottom frame 140.
+Tests: `shader_graph::tests` (types and conversions, blocks off the output, errors on the right block, loops refused,
+header read back by piece 5, save writes only on change, a wired normal, every block compiles lit and unlit, the four
+examples compile and install) and `panels::shader_graph::tests` (names in both languages; the open tab at rest does
+not ask for frames, a change saves 250 ms after it ends as one undo step, closing frees the state; photos with
+`FORJA_FOTOS`).
+
+| LEVE | before | after |
+|---|---|---|
+| 200 planes with water, debug `forja run`, high, 1280x720, 300 frames, 5 alternating rounds (Mac load ~12): p50 median / p95 median | hand-written 2.35 / 3.12 ms | graph 2.35 / 2.97 ms (ratio 1.00; goal ≤ 1.05) |
+| Shader tab closed | (no tab) | no state in memory |
+| Shader tab open, editor idle | (no tab) | no frame requested (`repaint_delay` = MAX) |
+| Shader tab open, water example (33 blocks) | (no tab) | 1.9 ms per frame drawn (debug, only on mouse or keyboard) |
+
+Measurement: `python3 test_scenes/shader/measure_graph.py` (FORJA and FORJA_PLAYER choose the binaries). The release
+line stays with Thaís (U11).
