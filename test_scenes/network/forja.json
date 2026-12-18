@@ -1,0 +1,7 @@
+{
+  "name": "Network",
+  "bundle_id": "com.forja.network",
+  "version": "0.1.0",
+  "start_scene": "network",
+  "orientation": "landscape"
+}

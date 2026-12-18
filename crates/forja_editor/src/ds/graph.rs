@@ -4,7 +4,7 @@
 //!
 //! LEVE: nada aqui pede quadro novo; o canvas parado so redesenha com mouse, teclado ou arquivo.
 use super::{fonts, icons::icon, tokens::{color as c, radius, size, space, text}};
-use bevy_egui::egui::{self, emath::TSTransform, pos2, vec2, Color32, CornerRadius, Id, PointerButton, Pos2, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui, UiBuilder, Vec2};
+use bevy_egui::egui::{self, emath::{GuiRounding, TSTransform}, pos2, vec2, Color32, CornerRadius, Id, PointerButton, Pos2, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui, UiBuilder, Vec2};
 
 /// Zoom permitido: 25% a 200%.
 pub const ZOOM: std::ops::RangeInclusive<f32> = 0.25..=2.0;
@@ -133,7 +133,7 @@ pub fn canvas<R>(ui: &mut Ui, id: Id, view: &mut View, body: impl FnOnce(&mut Ui
     if let Some(r) = cv.selecting {
         inner.painter().rect(r, 0, c::ACCENT.gamma_multiply(0.1), Stroke::new(1.0 / zoom, c::ACCENT), StrokeKind::Inside);
     }
-    inner.expand_to_include_rect(to_screen.inverse() * rect);
+    inner.expand_to_include_rect((to_screen.inverse() * rect).round_ui());
 
     // Chip de zoom: canto de baixo a direita, clique volta a 100%.
     let label = format!("{}%", (zoom * 100.0).round());

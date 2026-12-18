@@ -38,6 +38,8 @@ impl Anim {
         if self.name == name && self.once == once && !self.done { return; }
         (self.name, self.fade, self.once, self.pending, self.done) = (name.into(), fade.max(0.0), once, true, false);
     }
+    /// The animation plays once and stops (play_once), instead of repeating.
+    pub fn once(&self) -> bool { self.once }
     pub fn flip(&mut self, x: bool, y: bool) { if let Src::Sheet { flip, .. } = &mut self.src { *flip = (x, y); } }
     /// Troca o conjunto ativo. A animacao que esta tocando passa para a versao do conjunto novo, com mistura.
     pub fn set_set(&mut self, name: &str) -> Result<(), String> {

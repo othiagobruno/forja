@@ -11,6 +11,7 @@ schemars.workspace = true
 rhai.workspace = true
 notify = { workspace = true, optional = true }
 naga = { workspace = true, optional = true }
+tungstenite = { workspace = true, optional = true }
 
 [features]
 # Watcher de arquivos: so no desktop (editor e CLI), o player do celular nao precisa.
@@ -19,3 +20,5 @@ watch = ["dep:notify"]
 library = []
 # Compila o .wgsl do projeto para achar o erro com a linha certa: editor e CLI. O player nao liga.
 shader_check = ["dep:naga"]
+# Minimal multiplayer room server (`forja room-server` and the tests). The player does not turn it on.
+room = ["dep:tungstenite"]

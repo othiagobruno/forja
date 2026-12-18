@@ -901,3 +901,103 @@ Like in Unity: Build Settings with desktop and WebGL targets from the same proje
 - [ ] A neutral test scene in `test_scenes/` and a `run` test for each piece as it is delivered (Thaís).
 - [ ] The LEVE numbers of each piece (`make lightweight`, `forja bench`) in `LIGHTWEIGHT.md` or `BENCH.md`; any regression
       becomes a notice to the owner and to Rodrigo (Thaís).
+
+---
+
+# Store publishing: acceptance criteria (S1 to S7 of `ROADMAP.md`)
+
+Version 1, 2026-12-18. User request: "publish the app 100% complete through MCP". Plan and owners: `ROADMAP.md`,
+"Store publishing" section (Rodrigo, 365830e). Limits, image sizes and forms, with sources: `STORE_RULES.md`. Keyword
+guide: `guides/store-keywords.md`.
+
+**These apply to every item S1 to S7:**
+- [ ] **Nothing reaches a store without the user's approval of that action, every time**: upload, listing change,
+      screenshots, rollout, submit for review, form answers. The approval shows exactly what changes (the `plan`).
+- [ ] **Dry-run by default:** `validate` (offline) and `plan` (the exact difference between the project and the store)
+      run with no credentials and change nothing.
+- [ ] **Secrets never show:** credentials live in the macOS Keychain or `~/.forja/credentials/` (mode 600), referenced
+      by name; never in MCP arguments or results, chat, `forja.json`, logs, the Console or the repository. A test
+      looks for the secret in every output and fails if it finds it.
+- [ ] **Tests against a local fake server** for Play and App Store Connect; `check.sh` never calls a real store. The
+      first real call waits for the user.
+- [ ] **What only the site can do** (create the app record, Apple App Privacy, Play content rating, "Contains ads",
+      sign-in details, target audience) shows as a step for the user with the link and the answers to copy, and
+      Forja marks it done only when the user says so.
+- [ ] A store error becomes a plain-words line in the Console and in Problems, with the fix; the raw answer goes to
+      the log without secrets.
+- [ ] The AI does all of it through MCP, and the same through the CLI and the Publish screen.
+- [ ] Generic: the example listing in tests and docs is "Meu Jogo" / "My Game", with no real game or studio name.
+- [ ] Screen texts: the owner asks me for the keys; I deliver PT and EN on the same day.
+
+## S1. Credentials (Mateus; MCP with Caio)
+- [ ] `forja store login google` takes the service account JSON path and `forja store login apple` takes the `.p8`
+      path, key id and issuer id; both save to the Keychain and delete nothing of the user's.
+- [ ] Each login checks itself with one read-only call and says in plain words what is wrong (file not found, key
+      revoked, no access to the app, clock out of sync).
+- [ ] `forja store status` shows which stores are connected and since when, never the secret.
+- [ ] `forja store logout` removes the saved credential.
+- [ ] Proof: with the fake server, a good key, a bad key and a key with no access to the app.
+
+## S2. Google Play (Mateus)
+- [ ] Upload the AAB to a track (internal, closed, open, production), with release notes per language (500 characters
+      each, `STORE_RULES.md` §1).
+- [ ] Staged rollout: start at a percentage, raise, pause and resume.
+- [ ] Listing per language: name, short and full description, icon, feature graphic, phone screenshots (and tablet,
+      when present), video URL. Image types from the API list (`STORE_RULES.md` §2).
+- [ ] Data safety from `store/forms/privacy.json`, sent as the CSV the API expects.
+- [ ] Each change is one edit: `plan` shows it, the user approves it, then Forja commits it; on any error Forja deletes
+      the edit and changes nothing.
+- [ ] Proof with the fake server: a first internal release, a listing change in 2 languages, a 10% rollout raised to
+      50%.
+
+## S3. Apple (Mateus; MCP with Caio)
+- [ ] Archive and export the `.ipa` with signing through the API (certificate and profiles), on the Mac, through
+      `scripts/queue.sh`.
+- [ ] Upload the build and wait for processing, showing progress; set export compliance (`usesNonExemptEncryption`)
+      from `store/forms/export_compliance.json`.
+- [ ] TestFlight: groups, testers by email, notes per language.
+- [ ] App Store version: localizations (name, subtitle, keywords, description, promotional text, what's new, URLs),
+      screenshots per device size, preview video, age rating from `store/forms/age_rating.json`, review information
+      from `store/forms/review.json` (demo password read from the Keychain), submit for review.
+- [ ] Proof with the fake server: a TestFlight build to one group, then a version with 2 languages submitted for review.
+      Nothing real until the user asks (no Apple account in use today).
+
+## S4. Screenshots and preview video by playing (Renan; Thaís and Sabrina help)
+- [ ] `forja run` with a bot plan captures, per language, the sizes of `STORE_RULES.md` §2 ("The capture set Forja
+      makes"), in the game's orientation, with no alpha.
+- [ ] The screens switch language through `set_language` (F27); each language gets its own set.
+- [ ] Optional caption frame: a text above or below the capture, made with project styles (T3), from the listing texts.
+- [ ] App Store preview video: 15 to 30 s, 30 fps, at the preview size, H.264 (`STORE_RULES.md` §2); with sound from
+      the game.
+- [ ] `validate` checks each file (size, format, count) before any upload.
+- [ ] LEVE: captures go through `scripts/queue.sh`, one game at a time; time and disk size in the log.
+- [ ] Proof (`test_scenes/screens`): 5 captures in PT and EN at each size, and a 20 s preview; photos approved by me.
+
+## S5. Listing as project data (Caio; Lara helps)
+- [ ] `store/` folder: texts per language, screenshots, notes, and `store/forms/` with the answers of
+      `STORE_RULES.md` §4. Readable JSON the AI edits through MCP.
+- [ ] `validate` uses every limit and warning of `STORE_RULES.md` §1 and §2 (Apple keywords counted in UTF-8 bytes)
+      and points to the file and field.
+- [ ] A missing form answer is an error ("Answer X in Publish"), never a guess.
+- [ ] MCP tool `store`: status, validate, plan, push; push asks for approval with the plan.
+- [ ] Guide topic and the `forja-store` skill (in English), with `guides/store-keywords.md`.
+- [ ] Proof (`test_scenes/store`): a neutral listing in PT and EN; one text over the limit and one banned word are
+      pointed out; `plan` against the fake server shows the exact difference.
+
+## S6. Publish screen (Fernanda; design by Yasmin)
+- [ ] One place with: connected stores, listing per language with a live character counter per field, screenshots,
+      forms with what is answered and what is missing, and the steps that only the site can do.
+- [ ] **Send** shows the plan and asks for approval; nothing goes out by itself.
+- [ ] Problems from `validate` show next to the field.
+- [ ] LEVE: the closed screen costs nothing; open and idle, it does not request frames.
+- [ ] Texts in PT and EN (keys from me).
+- [ ] Proof: photos of the screen in PT and EN with one listing over the limit.
+
+## S7. Store forms and texts (Lara; Thaís checks)
+- [x] Limits per field, image sizes and the forms of both stores, with sources and date, in `STORE_RULES.md`
+      (2026-12-18).
+- [x] How the answers live as project data (`STORE_RULES.md` §4, proposal for Caio).
+- [x] Keyword guide in English, `guides/store-keywords.md`, for the `forja-store` skill.
+- [x] Criteria S1 to S7 (version 1, 2026-12-18).
+- [ ] Publish screen texts in PT and EN, when Fernanda and Yasmin settle the screen.
+- [ ] Check `STORE_RULES.md` again before the first real release, and when a store announces a change.
