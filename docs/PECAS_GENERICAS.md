@@ -49,7 +49,7 @@ Mesmas regras de cima (LEVE com antes/depois, genérico, fila de 2 compilações
 | 29 | Céu físico sem clarear demais (exposição com a atmosfera ligada) | Júlio | a fazer |
 | 30 | Luz pré-calculada (lightmap) para cenário grande, assada no editor ou no build | André | a fazer |
 | 31 | Medir 30 personagens animados no `forja run` | Heitor | a fazer |
-| 32 | Inimigos andando sobre terreno (`nav_agent` com terreno) e medida no `run` e no editor | Dev Senior | a fazer |
+| 32 | Inimigos andando sobre terreno (`nav_agent` com terreno) e medida no `run` e no editor | Dev Senior | pronto: relevo lido direto da grade (sem raio nem teste de corpo onde a encosta é suave), busca com casas grandes para caminhos longos e casas pequenas para passagens estreitas, alvo fora de alcance sem gastar, `nav_ms` no relatório do `run` e suíte `andar` do editor; 20 agentes com voltas de 200 a 460 m: 4 → 20 chegam, quadro p50 4,1 → 0,8 ms (BENCH.md). Falta: agentes desviando uns dos outros |
 | 33 | `make leve` do editor parado | Yasmin | a fazer |
 | 34 | Prova na janela do editor das peças 1 a 20 e da fase 2 | Thaís | a fazer |
 | 35 | Critérios de aceite e textos PT/EN da fase 2 | Lara | a fazer |

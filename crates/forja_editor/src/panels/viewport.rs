@@ -10,7 +10,7 @@ pub const DEVICES: [(&str, f32, f32); 4] = [("iPhone", 393.0, 852.0), ("iPhone P
 #[derive(Component)]
 pub struct EditorCam;
 #[derive(Resource)]
-pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, aim: Option<Aim>, rail: Option<RailPick>, ways: bool, touching: bool, fps: f32, stats: bool }
+pub struct View { pub yaw: f32, pub pitch: f32, pub dist: f32, pub target: Vec3, tex: Option<egui::TextureId>, size: UVec2, drag: Option<Drag>, aim: Option<Aim>, rail: Option<RailPick>, pub ways: bool, touching: bool, fps: f32, stats: bool }
 impl Default for View { fn default() -> Self { Self { yaw: 0.6, pitch: 0.55, dist: 22.0, target: Vec3::ZERO, tex: None, size: UVec2::ZERO, drag: None, aim: None, rail: None, ways: false, touching: false, fps: 0.0, stats: true } } }
 /// `aim`: ponto para onde o sol mira; mover o sol mantem esse ponto e muda de onde vem a luz.
 struct Drag { axis: usize, id: String, from: Transform, parent: GlobalTransform, t0: f32, world: Vec3, aim: Option<Vec3> }

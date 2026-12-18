@@ -14,6 +14,8 @@ type Map = serde_json::Map<String, Value>;
 struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32, anim: Duration, anim_t: Option<Instant>,
     /// Fisica por etapa: arvore de formas, pares, contatos e solver.
     parts: [Duration; 4],
+    /// Achar caminho (nav_agent): tempo somado e o passo mais caro.
+    nav: Duration, nav_max: Duration, nav_t: Option<Instant>,
     read: Duration,
     /// FORJA_SERIE=1 (prova da cena pela camera, `forja bench midia`): um ponto por segundo no relatorio.
     series: bool }
@@ -23,6 +25,8 @@ fn script_end(mut t: ResMut<Timing>) { if let Some(s) = t.script_t.take() { t.sc
 fn physics_start(mut t: ResMut<Timing>) { mark(&mut t.physics_t); }
 fn anim_start(mut t: ResMut<Timing>) { mark(&mut t.anim_t); }
 fn anim_end(mut t: ResMut<Timing>) { if let Some(s) = t.anim_t.take() { t.anim += s.elapsed(); } }
+fn nav_start(mut t: ResMut<Timing>) { mark(&mut t.nav_t); }
+fn nav_end(mut t: ResMut<Timing>) { if let Some(s) = t.nav_t.take() { let d = s.elapsed(); t.nav += d; t.nav_max = t.nav_max.max(d); } }
 fn snapshot_end(mut t: ResMut<Timing>) { if let Some(s) = t.script_t { t.read += s.elapsed(); } }
 fn physics_end(mut t: ResMut<Timing>, tree: Res<avian3d::collider_tree::ColliderTreeDiagnostics>, c: Res<avian3d::collision::CollisionDiagnostics>, s: Res<avian3d::dynamics::solver::SolverDiagnostics>) {
     let solver = s.prepare_constraints + s.update_velocity_increments + s.integrate_velocities + s.warm_start + s.solve_constraints + s.integrate_positions + s.relax_velocities + s.apply_restitution + s.finalize + s.store_impulses + s.swept_ccd;
@@ -37,7 +41,8 @@ impl Timing {
         let parts: serde_json::Map<String, Value> = ["tree", "pairs", "contacts", "solver"].iter().zip(self.parts).map(|(n, d)| ((*n).into(), json!(avg(d)))).collect();
         json!({"physics_parts_ms": parts, "snapshot_ms_avg": avg(self.read), "load_ms": load, "frame_ms": {"p50": at(0.5), "p95": at(0.95), "max": f.last().copied().map(r2),
             "avg": (!f.is_empty()).then(|| r2(f.iter().sum::<f32>() / f.len() as f32))},
-            "scripts_ms_avg": avg(self.script), "physics_ms_avg": avg(self.physics), "animation_ms_avg": avg(self.anim)})
+            "scripts_ms_avg": avg(self.script), "physics_ms_avg": avg(self.physics), "animation_ms_avg": avg(self.anim),
+            "nav_ms": {"avg": avg(self.nav), "max": r2(self.nav_max.as_secs_f32() * 1000.0)}})
     }
     /// Um ponto por segundo de jogo (60 quadros): quadro medio e maior, para achar o pico de uma troca no caminho.
     fn series(&self) -> Option<Value> {
@@ -90,7 +95,8 @@ pub fn run(project: &Path, mut plan: RunPlan, out: &Path) -> bool {
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0 })
         .add_systems(First, inject)
         .insert_resource(Timing { series: std::env::var("FORJA_SERIE").is_ok_and(|v| v == "1"), ..default() })
-        .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run)))
+        .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run),
+            nav_start.after(script::run).after(tween::run).before(nav::run), nav_end.after(nav::run)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
         .add_systems(Last, step.after(sound::tend));
     app.run().is_success()

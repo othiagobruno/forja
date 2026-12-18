@@ -24,7 +24,7 @@ projeto, partículas por dados, veículo configurável, som, rede, serviços do 
 | 2 | Telas do jogo | imagem, painel, lista com rolagem, campo de texto (runtime); montar a tela arrastando no editor | André (runtime), Fernanda (editor) | `runtime/fx`/`ui`, aba Jogo |
 | 3 | Ganhar dinheiro | anúncios, compras, Firebase, push, login | Mateus (nativo), Caio (API de script) | ver SERVICOS_MOBILE |
 | 4 | 2D | **runtime pronto**: quadro a quadro, espelhar, mapa de blocos; falta pintar no editor | Dev Senior (runtime), Fernanda (pincel) | `core/tiles.rs`, `runtime/tilemap.rs`, `flat.rs` |
-| 5 | Inimigos espertos | **pronto** (falta medir no `forja run` e no editor): `nav_agent`, `go_to`, `follow` e botão que mostra onde dá para andar | Dev Senior | `runtime/nav.rs` |
+| 5 | Inimigos espertos | **pronto**, também sobre terreno e medido no `forja run` e no editor (BENCH.md): `nav_agent`, `go_to`, `follow` e botão que mostra onde dá para andar | Dev Senior | `runtime/nav.rs` |
 | 6 | Celular | vibração (só código; prova em emulador ou aparelho fica para quando o usuário pedir) | Mateus | ponte nativa |
 | 7 | Cenário grande | terreno, LOD (modelo mais leve longe); luz pré-calculada depois | André | `runtime/terrain.rs` |
 | 8 | Sumir aos poucos | `fade_to(alvo, segundos)` igual a `move_to`/`scale_to`; componente de transparência | Caio | `script_api`, `runtime/script.rs` |
