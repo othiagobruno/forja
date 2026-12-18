@@ -31,6 +31,13 @@ pub fn guide(topic: &str) -> Res {
         "object" => schema(schemars::schema_for!(GameObject)),
         "settings" => schema(schemars::schema_for!(SceneSettings)),
         "run" => schema(schemars::schema_for!(RunPlan)),
+        "store" | "publish" => json!({"doc": include_str!("../../../skills/forja-store/SKILL.md"), "rules": "docs/STORE_RULES.md (limits per field and image, checked by validate)",
+            "store_json": schema(schemars::schema_for!(forja_core::store::Settings)), "listing_file": schema(schemars::schema_for!(forja_core::store::Texts)),
+            "screenshots": forja_core::store::DEVICES.iter().map(|d| json!({"folder": format!("store/screenshots/{}/{}/<lang|all>/", d.shop.key(), d.name), "label": d.label, "sizes": d.sizes, "min": d.min, "max": d.max, "required": d.required})).collect::<Vec<_>>(),
+            "forms": {"age_rating": schema(schemars::schema_for!(forja_core::store::AgeRating)), "export_compliance": schema(schemars::schema_for!(forja_core::store::ExportCompliance)),
+                "ads": schema(schemars::schema_for!(forja_core::store::Ads)), "review": schema(schemars::schema_for!(forja_core::store::Review)),
+                "privacy": schema(schemars::schema_for!(forja_core::store::Privacy)), "data_safety": schema(schemars::schema_for!(forja_core::store::DataSafety)),
+                "age_rating_questions": {"frequency": forja_core::store::AGE_FREQUENCY, "yes_no": forja_core::store::AGE_YES_NO}}}),
         "prefab" | "prefabs" => json!({"prefab_file": schema(schemars::schema_for!(forja_core::prefab::Prefab)), "doc": "prefabs/<name>.prefab.json: objects[0] is the root, every other object is inside it. In a scene, an instance is its root with \"prefab\": \"<name>\"; its parts are \"<instance>/<part>\". Use the prefab tool to create, place, apply and revert"}),
         "video" => json!(include_str!("video.md")),
         "mixamo" | "models" => json!(include_str!("mixamo.md")),
@@ -44,7 +51,7 @@ pub fn guide(topic: &str) -> Res {
         "jogo" | "game" => json!(include_str!("../../../skills/forja-game/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, prefab, video, mixamo, styles, app, build, ci, game or a component: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, prefab, store, video, mixamo, styles, app, build, ci, game or a component: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();

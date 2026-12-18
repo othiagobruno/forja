@@ -35,7 +35,7 @@ struct Rooms {
 }
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, prefab (prefab file format), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
+    /// overview, script, components, object, settings, run, prefab (prefab file format), store (store page files), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
     #[serde(default)]
     topic: String,
 }
@@ -419,6 +419,9 @@ impl Forja {
 
     #[tool(description = "Checks all the project's scenes, scripts and data (data/*.json with the rules in data/_rules.json).", annotations(read_only_hint = true))]
     async fn validate(&self, Parameters(a): Parameters<At<None_>>) -> CallToolResult { self.on("validate", a.project, api::check) }
+
+    #[tool(description = "Store page and publishing (Google Play and App Store) from the project's store/ folder: texts per language, screenshots, forms, build, release and review. Actions: init, validate, status, categories, checklist, data_safety_import, plan, push, upload, release, submit. Reaching a store needs the person's yes EVERY time: call plan, show the person each action (say which are public), ask them, and only with their yes call push (or upload, release, submit) with the plan's confirm code. Never answer a store form for the person and never put a password or key anywhere: credentials are names. Read guide('store') and the forja-store skill first.")]
+    async fn store(&self, Parameters(a): Parameters<At<crate::publish::StoreCall>>) -> CallToolResult { self.on("store", a.project, |r| crate::publish::store(r, "mcp", a.args)) }
 
     #[tool(description = "Calculates the reflection probes (reflection_probe) of a scene: runs it for a moment and saves each one in probes/<scene>/<id>.probe, so shiny surfaces reflect the place. Do it again after moving walls, lights or the probe. Returns the files saved and a picture.")]
     async fn probes_calculate(&self, Parameters(a): Parameters<At<Probes>>) -> CallToolResult {

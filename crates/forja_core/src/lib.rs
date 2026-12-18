@@ -23,6 +23,7 @@ pub mod rename;
 pub mod room;
 pub mod rhai_lex;
 pub mod shader;
+pub mod store;
 pub mod probe;
 pub mod decal;
 pub mod shader_graph;
