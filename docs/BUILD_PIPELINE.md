@@ -550,13 +550,23 @@ Fallbacks:
   - `build:upload_ipa`;
   - `version:create:<version>`;
   - `texts:<locale>:name|subtitle|keywords|description|promo|whats_new`;
+  - `screenshots:<locale>:<display type>` (`APP_IPHONE_67`, `APP_IPHONE_65`, `APP_IPHONE_61`,
+    `APP_IPAD_PRO_3GEN_129`, from the store/ folders `iphone_6_9`, `iphone_6_5`, `iphone_6_3`, `ipad_13`);
+  - `forms:age_rating` (only the answers that change), `forms:review` (contact and demo account),
+    `forms:export_compliance` (`usesNonExemptEncryption` on the build);
   - `testflight:<group>` (`public` when the group is external);
-  - `review:submit`.
+  - `review:submit` (area `review`, so the `store` tool's `submit` finds it).
 - `push` plans again, refuses with `store_changed`, and does the approved actions in that order:
   - the build upload uses `buildUploads` (API 4.1): `POST /v1/buildUploads`, then `POST /v1/buildUploadFiles`
     with `fileName`, `fileSize` and `uti`, which returns `uploadOperations`; each part goes to its URL with
     its headers; then `PATCH /v1/buildUploadFiles/{id}` with `uploaded: true` and the SHA-256 in
     `sourceFileChecksums.file`;
+  - screenshots compare by MD5 (Apple's `sourceFileChecksum`, written by hand since ring has no MD5). A set
+    that changes is replaced whole: the old images are deleted, then each new one is reserved
+    (`POST /v1/appScreenshots`), sent to its `uploadOperations` and closed with `uploaded: true` and the MD5;
+  - the forms come from `store/forms/*.json` (a form marked `done_on_site` is left alone). The demo account
+    password is read from the credential named in `review.json` (`forja store login password <name>`, stdin
+    only); it reaches Apple and never shows in the plan or the result;
   - the review goes through `reviewSubmissions`: choose the build, create the submission, add the version,
     then `submitted: true`.
 - Errors in plain words:
@@ -568,8 +578,5 @@ Fallbacks:
 - To confirm on the first real call (it waits for the user): `assetType` `ASSET` and `uti` `com.apple.ipa`.
   Apple's page lists them as plain strings, without the values.
 - Not yet:
-  - the `.ipa` itself: it needs the iOS device Rust target, an install waiting for approval, and a distribution
-    certificate;
-  - screenshots per device size;
-  - age rating;
-  - review info.
+  - the `.ipa` itself: it needs the iOS device Rust target (an install waiting for the user) and a distribution
+    certificate, to be created through the API (`certificates`, `profiles`) as a plan action the user approves.

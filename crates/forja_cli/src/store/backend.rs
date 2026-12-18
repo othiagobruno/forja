@@ -39,13 +39,37 @@ pub fn play_want(root: &Path, st: &Store, build: Option<&Path>) -> Result<play::
 /// (a pessoa aprova ou nao); sem build, TestFlight e revisao ficam de fora.
 pub fn apple_want(root: &Path, st: &Store, build: Option<&Path>) -> Result<apple::Want, String> {
     let (p, code) = project(root)?;
+    let mut shots = Vec::new();
+    for lang in st.listings.keys() {
+        for (device, display) in APPLE_SCREENS {
+            if let Some(s) = st.shots_for(Shop::Apple, device, lang) { shots.push(apple::Shots { locale: lang.clone(), display: display.into(), files: files(root, &s.files) }); }
+        }
+    }
+    // Formulario feito no site da loja (done_on_site) nao vai pela API.
+    let f = &st.forms;
+    let age_rating = f.age_rating.as_ref().filter(|a| a.answered.done_on_site.is_empty()).map(|a| {
+        let mut m = serde_json::Map::new();
+        for (k, v) in &a.frequency { m.insert(k.clone(), Value::from(v.as_str())); }
+        for (k, v) in &a.yes_no { m.insert(k.clone(), Value::from(*v)); }
+        if let Some(band) = &a.kids_age_band { m.insert("kidsAgeBand".into(), band.clone().map(Value::from).unwrap_or(Value::Null)); }
+        if !a.age_rating_override.is_empty() { m.insert("ageRatingOverrideV2".into(), Value::from(a.age_rating_override.as_str())); }
+        if !a.developer_age_rating_info_url.is_empty() { m.insert("developerAgeRatingInfoUrl".into(), Value::from(a.developer_age_rating_info_url.as_str())); }
+        m
+    });
+    let review = f.review.as_ref().filter(|r| r.answered.done_on_site.is_empty()).map(|r| apple::Review {
+        first_name: r.contact_first_name.clone(), last_name: r.contact_last_name.clone(), email: r.contact_email.clone(), phone: r.contact_phone.clone(), notes: r.notes.clone(),
+        demo_required: r.demo_account_required.unwrap_or(false), demo_name: r.demo_account_name.clone(), demo_password_credential: r.demo_account_password_credential.clone(),
+    });
+    let non_exempt_encryption = f.export_compliance.as_ref().filter(|e| e.answered.done_on_site.is_empty()).and_then(|e| e.uses_non_exempt());
     Ok(apple::Want {
         bundle_id: p.bundle_id, version: p.version, build: code.to_string(), ipa: build.map(Path::to_path_buf),
         locales: st.listings.iter().map(|(l, t)| (l.clone(), apple::Texts { name: t.title.clone(), subtitle: t.subtitle.clone(), keywords: t.keywords.clone(),
             description: t.full.clone(), promo: t.promo.clone(), whats_new: t.whats_new.clone() })).collect(),
-        testflight: st.settings.apple.testflight_groups.clone(), submit: true, optional: true,
+        testflight: st.settings.apple.testflight_groups.clone(), submit: true, optional: true, shots, age_rating, review, non_exempt_encryption,
     })
 }
+/// Pasta de capturas do store/ -> tipo de tela da Apple (ScreenshotDisplayType).
+const APPLE_SCREENS: [(&str, &str); 4] = [("iphone_6_9", "APP_IPHONE_67"), ("iphone_6_5", "APP_IPHONE_65"), ("iphone_6_3", "APP_IPHONE_61"), ("ipad_13", "APP_IPAD_PRO_3GEN_129")];
 
 /// Acoes (Value de play.rs/apple.rs) no formato da ferramenta.
 fn actions(v: Value) -> Result<Vec<Action>, String> {
@@ -113,6 +137,21 @@ mod tests {
         assert_eq!(a.locales["pt-BR"].description.as_deref(), Some("Longa"));
         assert_eq!(a.locales["pt-BR"].name.as_deref(), Some("Corrida"));
         assert_eq!(a.testflight, ["Friends"]);
+        assert!(a.shots.is_empty() && a.age_rating.is_none() && a.review.is_none() && a.non_exempt_encryption.is_none());
+        // Capturas da Apple por tela, e os formularios respondidos (o feito no site fica de fora).
+        st.shots.push(Shots { shop: Shop::Apple, device: "iphone_6_9".into(), lang: "pt-BR".into(), files: vec!["store/screenshots/apple/iphone_6_9/pt-BR/01.png".into()] });
+        st.forms.age_rating = Some(forja_core::store::AgeRating { frequency: [("contests".to_string(), "NONE".to_string())].into(), yes_no: [("gambling".to_string(), false)].into(),
+            kids_age_band: Some(None), age_rating_override: "NONE".into(), ..Default::default() });
+        st.forms.review = Some(forja_core::store::Review { contact_first_name: "Ana".into(), demo_account_required: Some(true), demo_account_password_credential: "demo".into(), ..Default::default() });
+        let mut ec = forja_core::store::ExportCompliance { uses_encryption: Some(true), exempt: Some(true), ..Default::default() };
+        ec.answered.done_on_site = "2026-12-18".into();
+        st.forms.export_compliance = Some(ec);
+        let a = apple_want(&root, &st, None).unwrap();
+        assert_eq!((a.shots.len(), a.shots[0].display.as_str(), a.shots[0].locale.as_str()), (1, "APP_IPHONE_67", "pt-BR"));
+        assert_eq!(serde_json::Value::Object(a.age_rating.unwrap()), json!({"contests": "NONE", "gambling": false, "kidsAgeBand": null, "ageRatingOverrideV2": "NONE"}));
+        let r = a.review.unwrap();
+        assert!(r.demo_required && r.first_name == "Ana" && r.demo_password_credential == "demo");
+        assert_eq!(a.non_exempt_encryption, None, "feito no site");
         let _ = std::fs::remove_dir_all(&root);
     }
 }
