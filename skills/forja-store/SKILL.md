@@ -1,0 +1,46 @@
+---
+name: forja-store
+description: Prepares and sends a Forja game's store page (Google Play and App Store) from the project's store/ folder - texts per language, screenshots, forms, build upload, release and submit for review - always with the person's approval before anything reaches a store. Use when the person asks to publish, update the store page, send a version, change the rollout or submit for review.
+---
+
+# Publish to the stores
+
+The store page is project data in `store/` (guide `store` shows every field). Rules and limits: docs/STORE_RULES.md.
+Nothing reaches a store without the person's yes, every time.
+
+## Never
+- Never answer a store form for the person (age rating, encryption, ads, privacy, Data safety, review contact). Ask
+  each question, write their answer, and set `answered_by: "user"` and `checked_on` only after they confirm.
+- Never write a password, key or token in the project, the chat or a tool call. Credentials are saved by the person
+  with `forja store login google|apple` (Keychain) and the project keeps only the **name** (`credential` in
+  `store/store.json`; the review demo password is `demo_account_password_credential`).
+- Never call `push`, `upload`, `release` or `submit` without showing the person the `plan` and getting a yes. Public
+  steps (production, rollout, submit for review) need an explicit yes for those steps.
+
+## Steps
+1. `store` with `action: "init"`: creates `store/store.json` and empty forms (never answered).
+2. Fill `store/store.json`: `stores`, `default_language`, `privacy_url` and `support_url` (with https://),
+   `copyright` (App Store), `contact_email` (Google Play), the Play `google.icon` (512 x 512 PNG), `apple.ipad`.
+3. Texts per store language in `store/listings/<lang>.json` (pt-BR, en-US): `title`, `subtitle` (App Store),
+   `short` (Google Play), `full`, `keywords` (App Store, 100 UTF-8 bytes, commas, no spaces), `promo`, `whats_new`
+   (not on the first App Store version; required from the second). Choose words with docs/guides/store-keywords.md.
+4. Screenshots: `store/screenshots/<apple|google>/<device>/<lang|all>/01.png...` (made by playing with the capture
+   action, or added by the person). `all` serves every language without its own folder.
+5. Forms in `store/forms/`, answered by the person: `age_rating.json` (Apple names, 13 frequency + 13 yes/no answers,
+   `kids_age_band`, `age_rating_override`), `export_compliance.json`, `ads.json`, `review.json`, `privacy.json` and
+   `data_safety.json` (export the CSV in Play Console, App content, Data safety, then `action: "data_safety_import"`
+   with `csv`, and go through the rows with the person).
+6. `action: "validate"` until there are no errors. Warnings are advice; the store decides.
+7. `action: "categories"`: App Store category ids; write the chosen one in `category.apple`. Google Play's category is
+   set on its site (`category.google` only keeps the name).
+8. `action: "checklist"`: steps only the person can do on the sites (Play category, Contains ads, content rating,
+   target audience; Apple App Privacy with the checklist made from privacy.json). Tell the person, with the links.
+9. `action: "plan"` (with `build` for an AAB or IPA): the exact actions per store and a `confirm` code. Show the
+   person each action in plain words, mark the public ones, and ask.
+10. With their yes: `action: "push"` with that `confirm` (and `approved` ids if they said yes to only some). `upload`,
+    `release` and `submit` send only that part of the same plan. If the answer says `store_changed`, plan again and
+    ask again.
+
+## After
+- Report what was sent and what failed, with the fix the tool gives. A failed action can be sent again only after a
+  new plan and a new yes.

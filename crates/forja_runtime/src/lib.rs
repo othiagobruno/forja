@@ -115,7 +115,34 @@ macro_rules! loader {
     };
 }
 loader!(ProjectLoader, ProjectAsset, "json", |b| serde_json::from_slice(b).map(ProjectAsset).map_err(|e| e.to_string()));
-loader!(SceneLoader, SceneAsset, "scene.json", |b| serde_json::from_slice(b).map(SceneAsset).map_err(|e| e.to_string()));
+/// Scene from the game files (phone). Prefab instances are expanded with the prefab files read first; a scene
+/// without prefabs is read as before.
+#[derive(Default, TypePath)]
+struct SceneLoader;
+impl AssetLoader for SceneLoader {
+    type Asset = SceneAsset;
+    type Settings = ();
+    type Error = std::io::Error;
+    async fn load(&self, r: &mut dyn Reader, _: &(), ctx: &mut LoadContext<'_>) -> Result<SceneAsset, std::io::Error> {
+        let mut b = vec![];
+        r.read_to_end(&mut b).await?;
+        let text = std::str::from_utf8(&b).map_err(std::io::Error::other)?;
+        if !text.contains("\"prefab\"") { return serde_json::from_str(text).map(SceneAsset).map_err(std::io::Error::other); }
+        let v: serde_json::Value = serde_json::from_str(text).map_err(std::io::Error::other)?;
+        let mut files: HashMap<String, serde_json::Value> = HashMap::new();
+        let mut todo = core::prefab::names(&v);
+        while let Some(n) = todo.pop() {
+            if files.contains_key(&n) { continue; }
+            let Ok(b) = ctx.read_asset_bytes(format!("{}/{n}{}", core::prefab::DIR, core::prefab::EXT)).await else { continue };
+            let Ok(pv) = serde_json::from_slice::<serde_json::Value>(&b) else { continue };
+            todo.extend(core::prefab::names(&pv));
+            files.insert(n, pv);
+        }
+        let mut p = core::prefab::Prefabs::from_fn(|n| files.get(n).cloned().ok_or_else(|| format!("prefab '{n}' not found")));
+        core::prefab::expand(v, &mut p).map(SceneAsset).map_err(std::io::Error::other)
+    }
+    fn extensions(&self) -> &[&str] { &["scene.json"] }
+}
 loader!(ScriptLoader, ScriptAsset, "rhai", |b| String::from_utf8(b.to_vec()).map(ScriptAsset).map_err(|e| e.to_string()));
 /// Efeito de particulas do projeto (particles/<nome>.particles.json).
 #[derive(Asset, TypePath)]
@@ -369,6 +396,35 @@ mod tests {
         let server = app.world().resource::<AssetServer>().clone();
         assert!(!super::folder_exists(&server, "particles"));
         assert!(super::folder_exists(&server, "scenes"));
+    }
+
+    /// Phone path (no project folder): the scene loader expands prefab instances, nested ones too, and create reads
+    /// the prefab file from the game files.
+    #[test]
+    fn phone_reads_prefabs_from_the_game_files() {
+        use bevy::ecs::system::RunSystemOnce;
+        let root = std::env::temp_dir().join(format!("forja-prefab-phone-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let w = |p: &str, v: serde_json::Value| forja_core::ops::write(&root.join(p), &v.to_string()).unwrap();
+        w("prefabs/wheel.prefab.json", serde_json::json!({"objects": [{"id": "wheel"}, {"id": "rim", "parent": "wheel"}]}));
+        w("prefabs/cart.prefab.json", serde_json::json!({"objects": [{"id": "cart"}, {"id": "front", "parent": "cart", "prefab": "wheel"}]}));
+        w("scenes/main.scene.json", serde_json::json!({"objects": [{"id": "c1", "prefab": "cart", "overrides": {"front/rim": {"position": [0, 1, 0]}}}]}));
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin { file_path: root.to_string_lossy().into(), ..default() }))
+            .init_asset::<super::SceneAsset>().init_asset_loader::<super::SceneLoader>();
+        let h: Handle<super::SceneAsset> = app.world().resource::<AssetServer>().load("scenes/main.scene.json");
+        let mut ids = vec![];
+        for _ in 0..500 {
+            app.update();
+            if let Some(s) = app.world().resource::<Assets<super::SceneAsset>>().get(&h) { ids = s.0.objects.iter().map(|o| (o.id.clone(), o.position[1])).collect(); break; }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        let read = app.world_mut().run_system_once(|f: crate::script::PrefabFiles| f.reader()).unwrap();
+        let (wheel, nothing) = (read("wheel"), read("nothing"));
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(ids, [("c1".into(), 0.0), ("c1/front".into(), 0.0), ("c1/front/rim".into(), 1.0)]);
+        assert!(String::from_utf8(wheel.unwrap()).unwrap().contains("rim"));
+        assert!(nothing.unwrap_err().contains("not found"));
     }
 
     /// Editor parado: o pedido de redesenho antigo precisa sair da fila, senao a janela nunca dorme.

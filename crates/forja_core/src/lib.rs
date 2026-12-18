@@ -18,12 +18,14 @@ pub mod ops;
 pub mod material;
 pub mod particles;
 pub mod physics;
+pub mod prefab;
 pub mod project;
 pub mod rename;
 #[cfg(feature = "room")]
 pub mod room;
 pub mod rhai_lex;
 pub mod shader;
+pub mod store;
 pub mod probe;
 pub mod decal;
 pub mod shader_graph;
@@ -227,6 +229,14 @@ pub struct GameObject {
     pub fixed: bool,
     #[serde(default)]
     pub components: Components,
+    /// Instance of `prefabs/<name>.prefab.json`, on the instance root. The other parts come from the file, with ids
+    /// `<this id>/<part id>`. In scripts, create and take also take a prefab name
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefab: Option<String>,
+    /// Scene file only: what this instance changed in the prefab parts, by part id (JSON Merge Patch; null = part removed).
+    /// The root's own changes are its fields above
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub overrides: BTreeMap<String, serde_json::Value>,
 }
 
 macro_rules! components {
