@@ -29,6 +29,10 @@ pub fn refs(o: &mut GameObject, f: &mut impl FnMut(&mut String)) {
 pub fn object(scene: &mut Scene, old: &str, new: &str) -> Result<(), String> {
     check_name(new)?;
     if !scene.objects.iter().any(|o| o.id == old) { return Err(format!("The object \"{old}\" does not exist.")); }
+    // A part's name comes from its prefab file: renaming it here would drop the part and add a loose copy.
+    if let Some((root, part)) = crate::prefab::instance_of(scene, old).filter(|(_, p)| !p.is_empty()) {
+        return Err(format!("\"{old}\" is part \"{part}\" of the prefab instance \"{root}\": its name comes from the prefab. Rename it in the prefab file, or rename \"{root}\"."));
+    }
     if scene.objects.iter().any(|o| o.id == new) { return Err(format!("There is already an object named \"{new}\". Choose another name.")); }
     // The parts of a prefab instance (and of create copies) are named "<root>/<part>": they follow the root.
     let deep = format!("{old}/");
