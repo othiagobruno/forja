@@ -300,6 +300,33 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.camera_blend` | Camera blend | Scene settings |
 | `campo.camera_curve` | Camera curve | Scene settings |
 | `campo.camera` | Camera | Timeline |
+| `comp.animator` | Animator | |
+| `campo.parameters` | Parameters | |
+| `campo.animator.layers` | Layers | |
+| `campo.animator.from` | From | |
+| `campo.animator.to` | To | |
+| `campo.mask` | Bones | |
+| `campo.start` | Starting state | |
+| `campo.states` | States | |
+| `campo.clip` | Animation | |
+| `campo.speed_param` | Speed param | |
+| `campo.events` | Events | |
+| `campo.x` | X | |
+| `campo.y` | Y | |
+| `campo.transitions` | Transitions | |
+| `campo.conditions` | Conditions | |
+| `campo.exit_time` | Wait until | |
+| `campo.param` | Parameter | |
+| `campo.op` | Comparison | |
+| `campo.blend_shapes` | Shapes | |
+| `campo.shapes` | Shapes | |
+| `campo.root_motion` | Moves object | |
+| `campo.position` | Graph position | |
+| `opcao.int` | Whole number | |
+| `opcao.bool` | Yes/no | |
+| `opcao.trigger` | Trigger | |
+| `opcao.if` | is yes | |
+| `opcao.not` | is no | |
 | `campo.material` | Material | |
 | `comp.model_part` | Model part | |
 | `campo.block` | Blocks touch | |

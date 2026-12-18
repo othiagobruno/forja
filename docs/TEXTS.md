@@ -1452,6 +1452,40 @@ and `campo.value` (Valor), which are already in the catalog.
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
 | `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
 
+### 21.8 Animator and shapes (Heitor, U2; `animator` schema and `Model.blend_shapes`)
+
+Fields reused with the same meaning: kind, value, weight, blend (Mistura, the blend tree), speed, looped, fade, time, name, keys, clips.
+
+| Key | Text | Notes |
+|---|---|---|
+| `comp.animator` | Animador | U2: state machine for the model's animations (states, transitions, parameters, layers). Tab "Animador · {objeto}" (`DESIGN_UNITY_PARITY.md` §2) |
+| `campo.parameters` | Parâmetros | Animator: values the transitions and blend trees read; scripts change them with set_param and set_trigger |
+| `campo.animator.layers` | Camadas | Animator, field `layers`. The Inspector looks for `campo.animator.<campo>` before `campo.<campo>` (`campo.layers` is Texturas, terrain) |
+| `campo.animator.from` | De | Animator transition: state it leaves; "*" = any state (`campo.from` is Primeiro) |
+| `campo.animator.to` | Para | Animator transition: state it goes to (`campo.to` is Preso em) |
+| `campo.mask` | Ossos | Animator layer: bones this layer moves, each with everything under it; empty = whole body. Design: Body parts, "{n} de {total} ossos" |
+| `campo.start` | Estado inicial | Animator layer: state at the start; empty = the first one |
+| `campo.states` | Estados | Animator layer |
+| `campo.clip` | Animação | Animator state and blend tree: animation it plays, by name |
+| `campo.speed_param` | Vel. parâmetro | Animator state: number parameter that multiplies the speed |
+| `campo.events` | Eventos | Animator state: script calls at moments of the animation |
+| `campo.x` | X | Blend tree: number parameter of the first axis; in each animation, the value of x where it plays alone |
+| `campo.y` | Y | Blend tree: parameter of the second axis (2D; empty = 1D); in each animation, the value of y where it plays alone |
+| `campo.transitions` | Transições | Animator layer |
+| `campo.conditions` | Condições | Animator transition: all must hold; none = leaves as soon as it can |
+| `campo.exit_time` | Esperar até | Animator transition: point of the animation it waits for before leaving, 0 to 1 (1 = the end). Design: "Esperar o fim da animação" |
+| `campo.param` | Parâmetro | Animator condition |
+| `campo.op` | Comparação | Animator condition: é sim, é não, or the symbols >, <, == and != (kept as symbols) |
+| `campo.blend_shapes` | Formas | Model: blend shapes of the .glb (smile, blink), 0 to 100%; same word as `insp.formas` |
+| `campo.shapes` | Formas | Timeline: keys for the model's blend shapes |
+| `campo.root_motion` | Move o objeto | Animator, field `root_motion`: the animation walking forward moves the object (for animations made to move, like Mixamo without In Place) |
+| `campo.position` | Lugar no grafo | Animator state: place of the box in the graph; Heitor suggests hiding it in the Inspector |
+| `opcao.int` | Número inteiro | Animator parameter kind (`opcao.number` is Números today; the design says Número) |
+| `opcao.bool` | Sim/não | Animator parameter kind |
+| `opcao.trigger` | Gatilho | Animator parameter kind: turns on with set_trigger and off when a transition uses it |
+| `opcao.if` | é sim | Animator condition `op` "if": true, or the trigger is on |
+| `opcao.not` | é não | Animator condition `op` "not" |
+
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 
 User request: dragging files into the editor brings them in and converts them for the project (Heitor leads, Fernanda builds the screen).

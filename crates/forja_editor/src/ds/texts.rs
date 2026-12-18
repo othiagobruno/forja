@@ -859,6 +859,48 @@ pub mod campo {
     pub const STRETCH: Txt = Txt(["Esticar", "Esticar"]);
     /// `campo.radius`
     pub const RADIUS: Txt = Txt(["Raio", "Raio"]);
+    /// `campo.parameters`
+    pub const PARAMETERS: Txt = Txt(["Parâmetros", "Parameters"]);
+    /// `campo.animator.layers`
+    pub const ANIMATOR_LAYERS: Txt = Txt(["Camadas", "Layers"]);
+    /// `campo.animator.from`
+    pub const ANIMATOR_FROM: Txt = Txt(["De", "From"]);
+    /// `campo.animator.to`
+    pub const ANIMATOR_TO: Txt = Txt(["Para", "To"]);
+    /// `campo.mask`
+    pub const MASK: Txt = Txt(["Ossos", "Bones"]);
+    /// `campo.start`
+    pub const START: Txt = Txt(["Estado inicial", "Starting state"]);
+    /// `campo.states`
+    pub const STATES: Txt = Txt(["Estados", "States"]);
+    /// `campo.clip`
+    pub const CLIP: Txt = Txt(["Animação", "Animation"]);
+    /// `campo.speed_param`
+    pub const SPEED_PARAM: Txt = Txt(["Vel. parâmetro", "Speed param"]);
+    /// `campo.events`
+    pub const EVENTS: Txt = Txt(["Eventos", "Events"]);
+    /// `campo.x`
+    pub const X: Txt = Txt(["X", "X"]);
+    /// `campo.y`
+    pub const Y: Txt = Txt(["Y", "Y"]);
+    /// `campo.transitions`
+    pub const TRANSITIONS: Txt = Txt(["Transições", "Transitions"]);
+    /// `campo.conditions`
+    pub const CONDITIONS: Txt = Txt(["Condições", "Conditions"]);
+    /// `campo.exit_time`
+    pub const EXIT_TIME: Txt = Txt(["Esperar até", "Wait until"]);
+    /// `campo.param`
+    pub const PARAM: Txt = Txt(["Parâmetro", "Parameter"]);
+    /// `campo.op`
+    pub const OP: Txt = Txt(["Comparação", "Comparison"]);
+    /// `campo.blend_shapes`
+    pub const BLEND_SHAPES: Txt = Txt(["Formas", "Shapes"]);
+    /// `campo.shapes`
+    pub const SHAPES: Txt = Txt(["Formas", "Shapes"]);
+    /// `campo.root_motion`
+    pub const ROOT_MOTION: Txt = Txt(["Move o objeto", "Moves object"]);
+    /// `campo.position`
+    pub const POSITION: Txt = Txt(["Lugar no grafo", "Graph position"]);
     /// `campo.clearcoat`
     pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
     /// `campo.clearcoat_roughness`
@@ -2343,6 +2385,8 @@ pub mod comp {
     pub const TIMELINE: Txt = Txt(["Linha do tempo", "Linha do tempo"]);
     /// `comp.shader`
     pub const SHADER: Txt = Txt(["Shader do projeto", "Project shader"]);
+    /// `comp.animator`
+    pub const ANIMATOR: Txt = Txt(["Animador", "Animator"]);
     /// `comp.materials`
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
     /// `comp.ik`
@@ -3305,6 +3349,16 @@ pub mod opcao {
     pub const ALPHA: Txt = Txt(["Transparente", "Transparente"]);
     /// `opcao.point_forma`
     pub const POINT_FORMA: Txt = Txt(["Ponto", "Ponto"]);
+    /// `opcao.int`
+    pub const INT: Txt = Txt(["Número inteiro", "Whole number"]);
+    /// `opcao.bool`
+    pub const BOOL: Txt = Txt(["Sim/não", "Yes/no"]);
+    /// `opcao.trigger`
+    pub const TRIGGER: Txt = Txt(["Gatilho", "Trigger"]);
+    /// `opcao.if`
+    pub const IF: Txt = Txt(["é sim", "is yes"]);
+    /// `opcao.not`
+    pub const NOT: Txt = Txt(["é não", "is no"]);
     /// `opcao.sem_conjunto`
     pub const SEM_CONJUNTO: Txt = Txt(["Nenhum", "None"]);
     /// `opcao.install_time`
@@ -5172,6 +5226,33 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.timeline_value", conserto::TIMELINE_VALUE),
     ("problema.visual_no_camera", problema::VISUAL_NO_CAMERA),
     ("conserto.visual_no_camera", conserto::VISUAL_NO_CAMERA),
+    ("comp.animator", comp::ANIMATOR),
+    ("campo.parameters", campo::PARAMETERS),
+    ("campo.animator.layers", campo::ANIMATOR_LAYERS),
+    ("campo.animator.from", campo::ANIMATOR_FROM),
+    ("campo.animator.to", campo::ANIMATOR_TO),
+    ("campo.mask", campo::MASK),
+    ("campo.start", campo::START),
+    ("campo.states", campo::STATES),
+    ("campo.clip", campo::CLIP),
+    ("campo.speed_param", campo::SPEED_PARAM),
+    ("campo.events", campo::EVENTS),
+    ("campo.x", campo::X),
+    ("campo.y", campo::Y),
+    ("campo.transitions", campo::TRANSITIONS),
+    ("campo.conditions", campo::CONDITIONS),
+    ("campo.exit_time", campo::EXIT_TIME),
+    ("campo.param", campo::PARAM),
+    ("campo.op", campo::OP),
+    ("campo.blend_shapes", campo::BLEND_SHAPES),
+    ("campo.shapes", campo::SHAPES),
+    ("campo.root_motion", campo::ROOT_MOTION),
+    ("campo.position", campo::POSITION),
+    ("opcao.int", opcao::INT),
+    ("opcao.bool", opcao::BOOL),
+    ("opcao.trigger", opcao::TRIGGER),
+    ("opcao.if", opcao::IF),
+    ("opcao.not", opcao::NOT),
     ("importar.solte", importar::SOLTE),
     ("importar.trazendo", importar::TRAZENDO),
     ("importar.convertendo", importar::CONVERTENDO),
