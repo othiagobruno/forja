@@ -17,6 +17,28 @@ shader, particles from data, configurable vehicle, sound, network, phone service
 3. **Game features** (user's request, below).
 4. **Mobile services** ([MOBILE_SERVICES.md](MOBILE_SERVICES.md)): code and tests in `forja run`; nothing on an emulator or simulator for now.
 
+## Unity parity (user, 18/12: "let's implement everything")
+Goal: Unity level **for mobile games**. Same rules as always: LEVE first (commit cites before/after), generic engine,
+English outside the editor UI, builds through `scripts/queue.sh`, a new crate only with Rodrigo's ok and a GPL-3
+compatible license. Each piece comes with schema, `script_api`, inspector, texts (Lara), test scene and `run` test (Thaís).
+
+| # | Piece | Owner | Help |
+|---|---|---|---|
+| U1 | **Prefabs**: reusable asset file used in any scene, instances with overrides (apply / revert), nested prefabs, `create`/`take` accept a prefab | Caio (core, runtime, MCP) | Fernanda (editor), Yasmin (design) |
+| U2 | **Animator**: state machine with parameters and transitions, blend trees (1D/2D), layers with masks, events; **blend shapes** (morph weights from `.glb`) | Heitor | Fernanda (graph window), Yasmin |
+| U3 | **Profiler** in the editor: time per part (scripts per file, physics, render, UI, audio), memory, draw calls, history with spikes | André (data), Fernanda (panel) | Thaís |
+| U4 | **Script debugger**: breakpoints, step, variables, call stack, also while playing | Caio (Rhai side, MCP) | Fernanda (script editor) |
+| U5 | **Light**: lamp and spot shadows in the project shader, reflection probes, physical fog and metal reflections, decals | Júlio | Sabrina (shader format) |
+| U6 | **Shader graph**: build a project shader with blocks, generates the same WGSL file | Sabrina | Júlio, Yasmin |
+| U7 | **Physics**: ragdoll, cloth, dynamic body on terrain relief (bug) | André | Heitor (ragdoll pose) |
+| U8 | **Navigation and multiplayer**: agents avoid each other; real-time sync (rooms, authority, interpolation, prediction) over WebSocket | Dev Senior | Caio (script API) |
+| U9 | **Cameras**: smooth switch between cameras, objects between camera and target turn transparent | Renan | |
+| U10 | **More platforms**: desktop player export (Mac first; Windows and Linux) and Web | Mateus | |
+| U11 | **Product and quality**: criteria per piece in GAME_FEATURES, texts, test scenes and LEVE numbers for each | Lara, Thaís | |
+
+Waits for the user: real devices, iPhone simulator, stores, accounts (AdMob, Play, Firebase, Apple), any install
+outside the project. Out for now: consoles (need devkits and accounts), VR (needs a headset), asset store (needs a server).
+
 ## Game features
 | # | Feature | What is missing | Owner | Files |
 |---|---|---|---|---|
