@@ -62,6 +62,9 @@ pub fn app(project: Option<String>) -> App {
     // Celular e jogo exportado: no maximo 60 quadros/s, mesmo em tela de 120 Hz (bateria e calor; docs/LIGHTWEIGHT.md).
     // Mac de 120 Hz, test_scenes/vehicle exportado: de ~150% para ~55% de CPU.
     if mobile || exported { app.insert_resource(Pace(Instant::now())).add_systems(Last, cap_fps); }
+    // Nada se mexendo (menu parado): espera o proximo toque, tecla ou evento da janela em vez de desenhar sem parar
+    // (forja_runtime idle.rs). No celular fica para quando houver prova no aparelho. FORJA_IDLE=0 desliga, para medir.
+    if !mobile { app.world_mut().resource_mut::<forja_runtime::idle::Idle>().enabled = std::env::var("FORJA_IDLE").map_or(true, |v| v != "0"); }
     #[cfg(target_os = "ios")]
     { ios::register(); app.add_plugins(ios::plugin); }
     #[cfg(target_os = "android")]

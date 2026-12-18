@@ -17,12 +17,15 @@ pub mod services;
 pub mod ops;
 pub mod material;
 pub mod particles;
+pub mod physics;
+pub mod prefab;
 pub mod project;
 pub mod rename;
 #[cfg(feature = "room")]
 pub mod room;
 pub mod rhai_lex;
 pub mod shader;
+pub mod store;
 pub mod probe;
 pub mod decal;
 pub mod shader_graph;
@@ -226,6 +229,14 @@ pub struct GameObject {
     pub fixed: bool,
     #[serde(default)]
     pub components: Components,
+    /// Instance of `prefabs/<name>.prefab.json`, on the instance root. The other parts come from the file, with ids
+    /// `<this id>/<part id>`. In scripts, create and take also take a prefab name
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefab: Option<String>,
+    /// Scene file only: what this instance changed in the prefab parts, by part id (JSON Merge Patch; null = part removed).
+    /// The root's own changes are its fields above
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub overrides: BTreeMap<String, serde_json::Value>,
 }
 
 macro_rules! components {
@@ -298,6 +309,12 @@ components! {
     vehicle: Vehicle,
     /// Holds this body to another object or to a point in the world
     joint: Joint,
+    /// Ragdoll from the model's skeleton: bodies and joints with a person's limits. The script switches between the
+    /// animation and physics with ragdoll(id, on); ragdoll_hit pushes one bone. Needs model
+    ragdoll: physics::Ragdoll,
+    /// Cloth (flag, cape, curtain): falls, swings in the wind and goes around spheres and capsules of the character.
+    /// Draws itself. In scripts: set_cloth_wind(id, x, y, z) and cloth_pin(id, on)
+    cloth: physics::Cloth,
     /// Walks on its own to a point or after another object, going around what is standing still
     nav_agent: NavAgent,
     /// Shared with the other players in a multiplayer room: whoever owns it moves it, the others see it move smoothly.
@@ -1688,10 +1705,15 @@ pub struct RunPlan {
     /// Effects quality for this run: low, medium or high. Without this, the device's
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<Quality>,
+    /// Measures the game like the editor's Performance tab: time per part (scripts per file and function, physics,
+    /// drawing, screens, sound, animation), memory and draw calls. The report gets a "profile" summary (the most
+    /// expensive parts and the spikes) and the output folder a profile.json the editor opens
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub profile: bool,
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None }
+        Self { edits: vec![], scene: None, frames: 120, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None, profile: false }
     }
 }
 

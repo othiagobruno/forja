@@ -24,6 +24,10 @@ impl State {
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
+    /// Copy of a prefab: its objects already with the copy's ids.
+    Place(Vec<core::GameObject>, Vec3),
+    /// Decal made by add_decal, and clear_decals.
+    Decal(Box<crate::decal::Request>), ClearDecals,
     Text(String, String), TextKey(String, String, serde_json::Map<String, serde_json::Value>), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Param(String, String, f32), Trigger(String, String), LayerWeight(String, String, f32), Shape(String, String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
@@ -43,6 +47,8 @@ enum Place { Everywhere, Object(String), Point(Vec3) }
 enum Voice { Id(i64), Object(String) }
 /// Mapa por nome com conta rapida: e consultado varias vezes por objeto a cada passo.
 type Fast<T> = std::collections::HashMap<String, T, bevy::platform::hash::FixedHasher>;
+/// Reads `prefabs/<name>.prefab.json` from the project folder or from the phone's game files.
+pub type PrefabRead = Arc<dyn Fn(&str) -> Result<Vec<u8>, String> + Send + Sync>;
 /// Estado partilhado entre o motor e as funcoes de script.
 #[derive(Default)]
 pub struct Shared {
@@ -57,6 +63,13 @@ pub struct Shared {
     pub saves: BTreeMap<String, serde_json::Value>,
     saves_dirty: bool,
     templates: HashSet<String>,
+    /// Prefab files read by create and take, only for names that are not templates in the scene.
+    prefabs: HashMap<String, Arc<Vec<core::GameObject>>>,
+    /// Names already looked up with no prefab file: only the scene template is left.
+    no_prefab: HashSet<String>,
+    /// Decal images already found in the game files.
+    decal_images: HashSet<String>,
+    prefab_read: Option<PrefabRead>,
     held: BTreeSet<String>, just: BTreeSet<String>, axes: BTreeMap<String, Vec2>, touch: Option<Vec2>,
     pub(crate) time: f32,
     /// Script que esta rodando agora, e as chamadas marcadas de cada objeto.
@@ -155,6 +168,24 @@ impl Shared {
     /// Nome para uma copia nova deste molde, e o da proxima copia guardada.
     pub fn name(&mut self, t: &str) -> String { self.next += 1; format!("{t}#{}", self.next) }
     pub fn pooled(&mut self, t: &str) -> Option<String> { self.pool.get_mut(t)?.pop() }
+    /// What create and take copy: the prefab file `t` (read once), else the scene template `t` (None).
+    fn source(&mut self, t: &str) -> Result<Option<Arc<Vec<core::GameObject>>>, String> {
+        if let Some(p) = self.prefabs.get(t) { return Ok(Some(p.clone())); }
+        let not_here = || format!("there is no prefab '{t}' and no template '{t}' in the scene");
+        if !self.no_prefab.contains(t) && let Some(read) = self.prefab_read.clone().filter(|_| core::data::name_ok(t)) {
+            let mut p = core::prefab::Prefabs::from_fn(|n| {
+                let b = read(n)?;
+                serde_json::from_slice(&b).map_err(|e| format!("{}/{n}{}: {e}", core::prefab::DIR, core::prefab::EXT))
+            });
+            match p.get(t) {
+                Ok(objs) => { let a = Arc::new((*objs).clone()); self.prefabs.insert(t.into(), a.clone()); return Ok(Some(a)); }
+                // Only "this file does not exist" falls back to the template; a broken file is an error to fix.
+                Err(e) if e.starts_with(&format!("prefab '{t}' not found")) => { self.no_prefab.insert(t.into()); }
+                Err(e) => return Err(e),
+            }
+        }
+        if self.templates.contains(t) { Ok(None) } else { Err(not_here()) }
+    }
     fn travel(&mut self, id: &str, net: &str, to: paths::To, speed: Option<f32>) -> R<()> {
         self.net(net)?;
         self.obj(id)?.going = Some(true);
@@ -226,7 +257,7 @@ impl Shared {
         let mut v: serde_json::Value = rhai::serde::from_dynamic(&comps.into()).map_err(|e| e.to_string())?;
         v["model_part"] = serde_json::json!({"of": id, "part": part});
         let components: core::Components = serde_json::from_value(v).map_err(|e| format!("split_part: {e}"))?;
-        let o = core::GameObject { id: name.clone(), parent: None, active: true, tags: vec![], position: at.translation.into(), rotation: live::degrees(at.rotation).into(), scale: at.scale.into(), fixed: false, components };
+        let o = core::GameObject { id: name.clone(), parent: None, active: true, tags: vec![], position: at.translation.into(), rotation: live::degrees(at.rotation).into(), scale: at.scale.into(), fixed: false, components, prefab: None, overrides: Default::default() };
         self.objs.insert(name.clone(), State { pos: at.translation, rot: live::degrees(at.rotation), scale: at.scale, ..default() });
         self.cmds.push(Cmd::Split(Box::new(o)));
         Ok(name)
@@ -257,6 +288,34 @@ impl Shared {
         self.cmds.push(Cmd::Sound(id, Box::new(spec), place));
         Ok(id)
     }
+    /// add_decal: checks everything here, so the error points at the script line.
+    fn decal(&mut self, image: &str, at: Vec3, opts: &Map) -> R<()> {
+        let (mut size, mut angle, mut color, mut opacity, mut max) = (Vec3::ONE, 0.0, "#ffffff".to_string(), 1.0, core::decal::MAX_DEFAULT);
+        for (k, v) in opts {
+            match k.as_str() {
+                "size" => size = match v.read_lock::<Array>() {
+                    Some(a) if a.len() == 3 => Vec3::new(num(&a[0])?, num(&a[1])?, num(&a[2])?),
+                    Some(_) => return Err("size is a number or [width, reach, length]".into()),
+                    None => Vec3::splat(num(v)?),
+                },
+                "angle" => angle = num(v)?,
+                "color" => { color = v.to_string(); if core::parse_color(&color).is_none() { return Err(format!("invalid color '{color}', use #rrggbb").into()); } }
+                "opacity" => opacity = num(v)?.clamp(0.0, 1.0),
+                "max" => max = num(v)?.max(1.0) as u32,
+                _ => return Err(format!("option '{k}' doesn't exist; use size, angle, color, opacity and max").into()),
+            }
+        }
+        if size.min_element() <= 0.0 { return Err("size must be greater than 0".into()); }
+        // The file is looked up once per image (project folder or the phone's game files).
+        if !self.decal_images.contains(image) {
+            let found = core::ops::inside(std::path::Path::new("/"), image).is_ok() && ray::with_world(|w| game_file_exists(w, image)).unwrap_or(true);
+            if !found { return Err(format!("image '{image}' isn't in the project").into()); }
+            self.decal_images.insert(image.into());
+        }
+        let l = spawn::color(&color).to_linear();
+        self.cmds.push(Cmd::Decal(Box::new(crate::decal::Request { image: image.into(), at, rotation: Quat::from_rotation_y(angle.to_radians()), size, color: [l.red, l.green, l.blue, l.alpha * opacity], max })));
+        Ok(())
+    }
     pub fn error(&mut self, m: String) { if !self.errors.contains(&m) && self.errors.len() < 100 { bevy::log::error!("{m}"); self.errors.push(m); } }
 }
 
@@ -279,15 +338,19 @@ struct Contacts(Vec<(Entity, Entity)>);
 
 pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut world.resource::<Scripts>().shared.lock().unwrap()) }
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
+/// A script has an on_start still to run (idle.rs: the first frame of a script is never skipped).
+pub fn starting(world: &World) -> bool { world.resource::<Scripts>().list.iter().any(|i| !i.started) }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
     // Changing scene leaves the multiplayer room, like it closes the WebSockets.
     crate::sync::leave(world);
-    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.anim_events.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.prefabs.clear(); s.no_prefab.clear(); s.timers.clear(); s.ended.clear(); s.anim_events.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
     world.resource_mut::<Contacts>().0.clear();
+    // Decals made by scripts do not carry over to the next round.
+    if world.contains_resource::<crate::decal::Decals>() { crate::decal::clear_scripted(world); }
 }
 
 /// Zera o jogo inteiro, como se o app abrisse de novo. O progresso gravado fica.
@@ -545,6 +608,21 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Parent(id.into(), to.into())); Ok(())
     });
     f!("set_physics", |s, id: &str, on: bool| -> () { s.obj(id)?; s.cmds.push(Cmd::Physics(id.into(), on)); Ok(()) });
+    // Ragdoll and cloth (U7, ragdoll.rs and cloth.rs).
+    f!("ragdoll", |s, id: &str, on: bool| -> () {
+        s.obj(id)?; let id = id.to_string();
+        s.cmds.push(Cmd::Ui(Box::new(move |w| if let Err(e) = crate::ragdoll::set(w, &id, on) { error(w, e); }))); Ok(())
+    });
+    f!("ragdoll_hit", |s, id: &str, part: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () {
+        s.obj(id)?; let (id, part, j) = (id.to_string(), part.to_string(), v3(&x, &y, &z)?);
+        s.cmds.push(Cmd::Ui(Box::new(move |w| if let Err(e) = crate::ragdoll::hit(w, &id, &part, j) { error(w, e); }))); Ok(())
+    });
+    f!("is_ragdoll", |s, id: &str| -> bool { s.obj(id)?; Ok(ray::with_world(|w| crate::ragdoll::is_on(w, id)).unwrap_or(false)) });
+    f!("set_cloth_wind", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () {
+        s.obj(id)?; let (id, v) = (id.to_string(), v3(&x, &y, &z)?);
+        s.cmds.push(Cmd::Ui(Box::new(move |w| crate::cloth::set_wind(w, &id, v)))); Ok(())
+    });
+    f!("cloth_pin", |s, id: &str, on: bool| -> () { s.obj(id)?; let id = id.to_string(); s.cmds.push(Cmd::Ui(Box::new(move |w| crate::cloth::pin(w, &id, on)))); Ok(()) });
     f!("set_part", |s, id: &str, part: &str, opts: Map| -> () {
         s.obj(id)?;
         let mut p = parts::Pose::default();
@@ -773,6 +851,9 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(())
     });
     f!("play_rail", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Rail(id.into()))); Ok(()) });
+    f!("add_decal", |s, image: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { let p = v3(&x, &y, &z)?; s.decal(image, p, &Map::new()) });
+    f!("add_decal", |s, image: &str, x: Dynamic, y: Dynamic, z: Dynamic, opts: Map| -> () { let p = v3(&x, &y, &z)?; s.decal(image, p, &opts) });
+    f!("clear_decals", |s| -> () { s.cmds.push(Cmd::ClearDecals); Ok(()) });
     f!("stop_rail", |s| -> () { s.cmds.push(Cmd::Camera(rig::Order::RailStop)); Ok(()) });
     f!("camera_priority", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Priority(id.into(), n.clamp(i32::MIN as i64, i32::MAX as i64) as i32))); Ok(()) });
     f!("camera_use", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Use(id.into(), None))); Ok(()) });
@@ -846,22 +927,27 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         else if !id.contains('#') && !s.templates.contains(id) { return Err(format!("object '{id}' isn't in the scene").into()); }
         Ok(())
     });
+    // The prefab file with that name comes first; otherwise the template in the scene (old projects).
     f!("create", |s, t: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> String {
-        if !s.templates.contains(t) { return Err(format!("template '{t}' isn't in the scene").into()); }
+        let pf = s.source(t)?;
         let p = v3(&x, &y, &z)?;
         s.next += 1;
         let id = format!("{t}#{}", s.next);
         s.objs.insert(id.clone(), State { pos: p, scale: Vec3::ONE, ..default() });
-        s.cmds.push(Cmd::Spawn(t.into(), id.clone(), p));
+        s.cmds.push(match pf { Some(o) => Cmd::Place(core::prefab::place(t, &id, &o), p), None => Cmd::Spawn(t.into(), id.clone(), p) });
         Ok(id)
     });
     f!("take", |s, t: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> String {
-        if !s.templates.contains(t) { return Err(format!("template '{t}' isn't in the scene").into()); }
+        let pf = s.source(t)?;
         let p = v3(&x, &y, &z)?;
         let old = s.pooled(t);
         let id = old.clone().unwrap_or_else(|| s.name(t));
         s.objs.insert(id.clone(), State { pos: p, scale: Vec3::ONE, ..default() });
-        s.cmds.push(if old.is_some() { Cmd::Take(id.clone(), p) } else { Cmd::Spawn(t.into(), id.clone(), p) });
+        s.cmds.push(match (old, pf) {
+            (Some(_), _) => Cmd::Take(id.clone(), p),
+            (None, Some(o)) => Cmd::Place(core::prefab::place(t, &id, &o), p),
+            (None, None) => Cmd::Spawn(t.into(), id.clone(), p),
+        });
         Ok(id)
     });
     f!("give_back", |s, id: &str| -> () {
@@ -1336,6 +1422,8 @@ impl CollisionHooks for Quiet<'_, '_> {
     fn filter_pairs(&self, a: Entity, b: Entity, _: &mut Commands) -> bool {
         self.bodies.get_many([a, b]).map_or(true, |p| p.iter().any(|(b, hears)| b.is_dynamic() || *hears))
     }
+    /// Relief and exact models: many triangle manifolds become at most 4 (contacts.rs).
+    fn modify_contacts(&self, contacts: &mut avian3d::prelude::ContactPair, _: &mut Commands) -> bool { crate::contacts::merge(&mut contacts.manifolds); true }
 }
 fn hear(world: &mut World, id: &str, on: bool) {
     let Some(e) = world.get_resource::<Index>().and_then(|i| i.0.get(id).copied()) else { return };
@@ -1360,7 +1448,7 @@ pub struct Lost<'w, 's> { a: RemovedComponents<'w, 's, LinearVelocity>, b: Remov
 /// Atualiza o que os scripts enxergam. So le quem mudou desde o ultimo passo: objeto parado nao custa nada,
 /// e uma cena com milhares deles roda como uma pequena.
 #[allow(clippy::too_many_arguments)] // sistema do Bevy
-pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, virt: Res<Time<Virtual>>, cur: Res<Current>, mut gone: ResMut<Gone>, all: Query<Seen, Without<pool::Pooled>>, moved: Query<Entity, Moved>, kids: Query<&Children>, ups: Query<(&Transform, Option<&ChildOf>)>, mut lost: Lost) {
+pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, virt: Res<Time<Virtual>>, cur: Res<Current>, mut gone: ResMut<Gone>, all: Query<Seen, Without<pool::Pooled>>, moved: Query<Entity, Moved>, kids: Query<&Children>, ups: Query<(&Transform, Option<&ChildOf>)>, mut lost: Lost, files: PrefabFiles) {
     let mut s = sc.shared.lock().unwrap();
     let s = &mut *s;
     s.step += 1;
@@ -1404,6 +1492,40 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, virt: Res<Time<Virtual
     // O relogio de now() no run anda sempre, como o de verdade.
     s.uptime += time.timestep().as_secs_f64();
     if s.templates.is_empty() && let Some(c) = &cur.scene { s.templates = c.objects.iter().map(|o| o.id.clone()).collect(); }
+    if s.prefab_read.is_none() { s.prefab_read = Some(files.reader()); }
+}
+
+/// Whether a file is among the game files: the project folder, or the asset source (`forja run`, phone).
+fn game_file_exists(world: &World, path: &str) -> bool {
+    if let Some(r) = world.get_resource::<DiskRoot>() { return core::ops::inside(&r.0, path).is_ok_and(|p| p.is_file()); }
+    let Some(server) = world.get_resource::<AssetServer>() else { return true };
+    let Ok(src) = server.get_source(bevy::asset::io::AssetSourceId::Default) else { return true };
+    bevy::tasks::block_on(src.reader().read(std::path::Path::new(path))).is_ok()
+}
+
+/// Where create and take read prefab files: the project folder, or the game files on the phone.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct PrefabFiles<'w> { disk: Option<Res<'w, crate::DiskRoot>>, server: Option<Res<'w, AssetServer>> }
+impl PrefabFiles<'_> {
+    pub(crate) fn reader(&self) -> PrefabRead {
+        let missing = |n: &str| format!("prefab '{n}' not found ({}/{n}{})", core::prefab::DIR, core::prefab::EXT);
+        if let Some(d) = &self.disk {
+            let root = d.0.clone();
+            return Arc::new(move |n| core::prefab::path(&root, n).and_then(|p| std::fs::read(p).map_err(|_| missing(n))));
+        }
+        let Some(server) = self.server.as_deref().cloned() else { return Arc::new(move |n| Err(missing(n))) };
+        Arc::new(move |n| {
+            if !core::data::name_ok(n) { return Err(missing(n)); }
+            let src = server.get_source(bevy::asset::io::AssetSourceId::Default).map_err(|e| e.to_string())?;
+            let path = format!("{}/{n}{}", core::prefab::DIR, core::prefab::EXT);
+            bevy::tasks::block_on(async {
+                let mut r = src.reader().read(std::path::Path::new(&path)).await.map_err(|_| missing(n))?;
+                let mut b = vec![];
+                r.read_to_end(&mut b).await.map_err(|e| e.to_string())?;
+                Ok(b)
+            })
+        })
+    }
 }
 
 /// O que foi tocado na cena: lanca um raio da camera para cada toque.
@@ -1506,6 +1628,8 @@ pub fn run(world: &mut World) {
     let engine = world.resource::<Scripts>().engine.clone();
     let dt = if world.resource::<Time<Virtual>>().relative_speed() > 0.0 { world.resource::<Time<Fixed>>().timestep().as_secs_f32() } else { 0.0 };
     let mut list = std::mem::take(&mut world.resource_mut::<Scripts>().list);
+    // Profiler (U3) on: each call is timed into its clock. Off: one None here and nothing per call.
+    let clock = crate::profiler::clock(world);
     ray::scope(world, || for inst in &mut list {
         let alive = |id: &str| id == BOT || sh.lock().unwrap().objs.contains_key(id);
         if !alive(&inst.id) { continue; }
@@ -1514,10 +1638,12 @@ pub fn run(world: &mut World) {
         let call = |inst: &mut Inst, f: &str, args: Vec<Dynamic>| {
             if !ast.has(f, args.len()) { return; }
             let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
+            let t = clock.as_ref().map(|_| bevy::platform::time::Instant::now());
             if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast.ast, f, args) {
                 let e = core::validate::runtime_error(&e);
                 sh.lock().unwrap().error(format!("{} ({}) in {f}: {e}", inst.path, inst.id));
             }
+            if let (Some(c), Some(t)) = (&clock, t) { c.lock().unwrap().add(&inst.path, f, t.elapsed().as_secs_f32() * 1000.0); }
         };
         for (r, on) in &regions { if alive(&inst.id) { call(inst, "on_region", vec![r.clone().into(), (if *on { "entrou" } else { "saiu" }).into()]); } }
         // Dormindo (longe da camera, region.rs): nada roda e as chamadas marcadas esperam ate acordar.
@@ -1624,6 +1750,7 @@ fn apply(world: &mut World) {
         let ent = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();
         match c {
             Cmd::Spawn(t, id, p) => spawn::template(world, &t, &id, p),
+            Cmd::Place(made, p) => spawn::copy(world, made, p),
             Cmd::Net(a) => crate::sync::ask(world, a),
             Cmd::Take(id, p) => pool::take(world, &id, p),
             Cmd::Give(id) => if let Some(e) = ent(world, &id) { pool::give(world, e); },
@@ -1762,6 +1889,8 @@ fn apply(world: &mut World) {
             Cmd::Hour(h) => crate::visual::set_time_of_day(world, h),
             Cmd::Flicker(id, k, f, v) => if let Some(e) = ent(world, &id) { crate::visual::set_flicker(world, e, k, v, f.clamp(0.0, 1.0)); },
             Cmd::Quality(q) => crate::visual::set_quality(world, q),
+            Cmd::Decal(r) => crate::decal::add(world, *r),
+            Cmd::ClearDecals => crate::decal::clear_scripted(world),
             Cmd::Material(id, part, patch) => if let Some(e) = ent(world, &id) && let Err(m) = crate::material::change(world, e, &part, patch.as_ref()) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
             Cmd::ShaderParam(id, name, v) => if let Some(e) = ent(world, &id) && let Err(m) = crate::wgsl::set_param(world, e, &name, v) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
         }

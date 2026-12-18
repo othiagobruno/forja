@@ -1,0 +1,15 @@
+{
+ "scene": "relief",
+ "frames": 720,
+ "seed": 1,
+ "track": ["ball_big", "ball_fast", "box_steep", "car"],
+ "expect": [
+  "get_var(\"sink\") < 0.1",
+  "get_var(\"fast_y\") > 0.0",
+  "get_var(\"shake\") < 0.05",
+  "get_var(\"drift\") < 0.05",
+  "get_var(\"big_down\") > 3.0",
+  "get_var(\"car_moved\") > 15.0",
+  "get_var(\"car_off\") == 0 && get_var(\"car_vy\") < 0.1"
+ ]
+}

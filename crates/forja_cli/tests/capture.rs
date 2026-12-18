@@ -60,14 +60,21 @@ fn capture_makes_store_sizes_with_no_alpha_and_a_caption_per_language() {
     assert_eq!(made, 2 * 2 * 2 + 2, "{r:#}");
 
     // The caption comes from the language catalog: the top band differs between pt-BR and en-US on shot 1,
-    // and shot 2 (no caption) shows the same game in both.
+    // and shot 2 (no caption) has no frame: the game fills the screen, with no empty band.
     let band = |lang: &str, n: &str| {
         let i = image::open(dir.join(format!("store/screenshots/google/phone/{lang}/{n}.png"))).unwrap().to_rgb8();
         let h = i.height() / 6;
         image::imageops::crop_imm(&i, 0, 0, i.width(), h).to_image().into_raw()
     };
     assert_ne!(band("pt-BR", "01"), band("en-US", "01"), "the caption did not change with the language");
-    assert_eq!(band("pt-BR", "02"), band("en-US", "02"), "a shot with no caption should not have text");
+    let bg = { let c = cap["frame"]["background"].as_str().unwrap_or("#101418").trim_start_matches('#').to_owned();
+        [0, 2, 4].map(|i| u8::from_str_radix(&c[i..i + 2], 16).unwrap()) };
+    for lang in ["pt-BR", "en-US"] {
+        let i = image::open(dir.join(format!("store/screenshots/google/phone/{lang}/02.png"))).unwrap().to_rgb8();
+        for (x, y) in [(2, 2), (i.width() / 2, 2), (2, i.height() - 3)] {
+            assert_ne!(i.get_pixel(x, y).0, bg, "{lang} 02 at {x},{y}: a shot with no caption should have no frame");
+        }
+    }
 
     // Only store/ (and the .forja cache) get new files.
     let mut after = vec![];

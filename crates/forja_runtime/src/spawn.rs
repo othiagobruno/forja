@@ -201,6 +201,15 @@ pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
     for o in &made { join(world, o); }
 }
 
+/// A copy of a prefab (create and take): objects already named for the copy; the root goes to `pos`.
+pub fn copy(world: &mut World, mut made: Vec<GameObject>, pos: Vec3) {
+    if let Some(r) = made.first_mut() { (r.parent, r.position, r.active) = (None, pos.into(), true); }
+    for o in &made { object(world, o.clone()); }
+    for o in &made { link(world, o); }
+    for o in &made { parts::place(world, o); }
+    for o in &made { join(world, o); }
+}
+
 pub fn object(world: &mut World, o: GameObject) { object_with(world, o, true); }
 /// `script: false` monta o objeto sem ligar o script: quem chama mantem o script que ja roda (mudanca ao vivo).
 pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
@@ -219,6 +228,8 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     }
     if let Some(m) = &c.tilemap { tilemap::attach(world, e, &id, m); }
     if let Some(t) = &c.terrain { crate::terrain::attach(world, e, &id, t); }
+    if let Some(k) = &c.cloth { crate::cloth::attach(world, e, k); }
+    if let Some(r) = &c.ragdoll { crate::ragdoll::attach(world, e, r); }
     if let Some(m) = &c.model { model(world, e, m); }
     if let Some(l) = &c.lod { crate::lod::attach(world, e, l); }
     if let Some(m) = &c.materials { crate::material::attach(world, e, m); }

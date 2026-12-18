@@ -38,9 +38,21 @@ pub fn write(p: &Path, text: &str) -> Res<()> {
 }
 
 pub fn load_project(root: &Path) -> Res<Project> { read(&root.join("forja.json")) }
-pub fn load_scene(root: &Path, name: &str) -> Res<Scene> { read(&scene_path(root, name)?) }
-pub fn save_scene(root: &Path, name: &str, s: &Scene) -> Res<()> {
-    write(&scene_path(root, name)?, &(serde_json::to_string_pretty(s).unwrap() + "\n"))
+pub fn load_scene(root: &Path, name: &str) -> Res<Scene> {
+    let p = scene_path(root, name)?;
+    let s = std::fs::read_to_string(&p).map_err(|e| format!("could not read {}: {e}", p.display()))?;
+    parse_scene(root, &s).map_err(|e| format!("{}: {e}", p.display()))
+}
+pub fn save_scene(root: &Path, name: &str, s: &Scene) -> Res<()> { write(&scene_path(root, name)?, &scene_text(root, s)?) }
+/// Scene from the file text, with the prefab instances expanded. A scene without prefabs is read as before, at no extra cost.
+pub fn parse_scene(root: &Path, text: &str) -> Res<Scene> {
+    if !text.contains("\"prefab\"") { return serde_json::from_str(text).map_err(|e| e.to_string()); }
+    prefab::expand(serde_json::from_str(text).map_err(|e| e.to_string())?, &mut prefab::Prefabs::new(root))
+}
+/// The exact text that save_scene writes: instances keep only their root and what changed.
+pub fn scene_text(root: &Path, s: &Scene) -> Res<String> {
+    if !s.objects.iter().any(|o| o.prefab.is_some()) { return Ok(serde_json::to_string_pretty(s).unwrap() + "\n"); }
+    Ok(serde_json::to_string_pretty(&prefab::collapse(s, &mut prefab::Prefabs::new(root))?).unwrap() + "\n")
 }
 pub fn list_scenes(root: &Path) -> Vec<String> {
     let mut v: Vec<String> = std::fs::read_dir(root.join("scenes")).into_iter().flatten().flatten()

@@ -1,0 +1,6 @@
+{
+  "objects": [
+    {"id": "coin", "rotation": [90.0, 0.0, 0.0], "components": {"mesh": {"shape": "cylinder", "size": [0.8, 0.12, 0.8], "color": "#ffcc33", "metallic": 0.9, "roughness": 0.3}}},
+    {"id": "shine", "parent": "coin", "position": [0.0, 0.6, 0.0], "components": {"mesh": {"shape": "sphere", "size": [0.18, 0.18, 0.18], "color": "#fff6c0", "emissive": 2.0}}}
+  ]
+}

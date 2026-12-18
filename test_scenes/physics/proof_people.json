@@ -1,0 +1,14 @@
+{
+ "scene": "people",
+ "frames": 420,
+ "seed": 1,
+ "screenshots": [50, 150, 400],
+ "screen": [960, 600],
+ "expect": [
+  "get_var(\"was_ragdoll\") == true",
+  "get_var(\"fell\") < -0.4",
+  "get_var(\"still_ragdoll\") == false",
+  "get_var(\"up\").abs() < 0.05",
+  "get_var(\"other_ragdoll\") == false"
+ ]
+}

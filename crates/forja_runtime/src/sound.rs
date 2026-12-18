@@ -523,6 +523,9 @@ fn loaded(world: &mut World, disk: &Disk, path: String, r: Result<Loaded, String
 }
 
 impl Sounds {
+    /// Bytes of the sounds kept in memory (decoded), with their file paths. Long sounds are read in pieces and
+    /// don't count.
+    pub fn kept(&self) -> impl Iterator<Item = (&str, usize)> { self.cache.iter().filter_map(|(p, k)| Some((p.as_str(), k.1.as_ref()?.bytes()))) }
     fn bus(&mut self, name: &str) -> usize {
         if let Some(i) = self.buses.iter().position(|b| b == name) { return i; }
         // 16 canais bastam; os de mais dividem o ultimo.

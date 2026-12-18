@@ -1,0 +1,215 @@
+{
+ "settings": {
+  "sky_color": "#a9c8e8",
+  "ambient_brightness": 200.0
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    2.2,
+    6.5
+   ],
+   "rotation": [
+    -12,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55.0
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -50,
+    30,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 8000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "floor",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#6f7a66"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "judge",
+   "components": {
+    "script": {
+     "path": "scripts/people.rhai"
+    }
+   }
+  },
+  {
+   "id": "pole",
+   "position": [
+    2.2,
+    1.5,
+    -1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.08,
+      3,
+      0.08
+     ],
+     "color": "#9aa0a6"
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "flag",
+   "position": [
+    2.8000000000000003,
+    2.85,
+    -1
+   ],
+   "components": {
+    "cloth": {
+     "size": [
+      1.2,
+      0.8
+     ],
+     "points": [
+      20,
+      14
+     ],
+     "pin": "left",
+     "color": "#e5484d",
+     "wind": [
+      6,
+      0,
+      1
+     ],
+     "gust": 0.6
+    }
+   }
+  },
+  {
+   "id": "hero",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    -0.6,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {}
+   }
+  },
+  {
+   "id": "other",
+   "tags": [
+    "person"
+   ],
+   "position": [
+    0.9,
+    0,
+    0.4
+   ],
+   "rotation": [
+    0,
+    150,
+    0
+   ],
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/base.glb"
+     ],
+     "animation": "parado"
+    },
+    "ragdoll": {}
+   }
+  },
+  {
+   "id": "other_back",
+   "parent": "other",
+   "position": [
+    0,
+    1.25,
+    -0.04
+   ],
+   "components": {
+    "collider": {
+     "shape": "capsule",
+     "size": [
+      0.36,
+      0.5,
+      0.36
+     ],
+     "sensor": true
+    }
+   }
+  },
+  {
+   "id": "other_cape",
+   "parent": "other",
+   "position": [
+    0,
+    1.48,
+    -0.2
+   ],
+   "components": {
+    "cloth": {
+     "size": [
+      0.5,
+      0.75
+     ],
+     "points": [
+      12,
+      16
+     ],
+     "color": "#2f6fb0",
+     "wind": [
+      0,
+      0,
+      -1.5
+     ],
+     "gust": 0.5,
+     "colliders": [
+      "other_back"
+     ]
+    }
+   }
+  }
+ ]
+}

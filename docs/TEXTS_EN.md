@@ -880,6 +880,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.wheel_value` | Use radius, width and spring above zero, and grip and damping that are not negative. | |
 | `problema.lightmap_no_uv` | "{objeto}" cannot get calculated lighting, so it keeps real-time lighting. | |
 | `conserto.lightmap_no_uv` | Use a box, plane or sphere, or export the model with a second UV. | |
+| `problema.prefab_broken` | The copy "{objeto}" cannot open: its template file is missing or has an error. | |
+| `conserto.prefab_broken` | Fix or bring back the file in the prefabs folder, or delete the copy. | |
 | `problema.wrong_arity` | The script of "{objeto}" calls a function with the wrong number of values. | |
 | `conserto.wrong_arity` | Fix the line shown. | |
 | `problema.unknown_function` | The script of "{objeto}" calls a function that does not exist. | |
@@ -1645,3 +1647,16 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `desempenho.limite.objects` | Too many objects drawn at once: {n} (the limit is {max}). Hide what is far away or merge still scenery. | |
 | `desempenho.limite.shadow_lights` | More than one light with shadows: {n} (the limit is {max}). Keep shadows only on the main light. | |
 | `desempenho.limite.memory_mb` | High memory for a phone: {n} MB (the limit is {max} MB). Shrink big images and long sounds. | |
+## U7 Physics: ragdoll and cloth (André; Lara reviews)
+| Key | Text | Notes |
+|---|---|---|
+| `comp.ragdoll` | Ragdoll | |
+| `comp.cloth` | Cloth | |
+| `campo.active` | Starts on | |
+| `campo.looseness` | Joint looseness | |
+| `campo.thickness` | Thickness | |
+| `campo.pin` | Fixed at | |
+| `campo.stiffness` | Stiffness | |
+| `campo.gust` | Gusts | |
+| `campo.colliders` | Goes around | |
+| `opcao.top_corners` | Top corners | |

@@ -786,6 +786,8 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `conserto.wheel_value` | Use raio, largura e mola maiores que zero, e aderência e amortecimento sem número negativo. |
 | `problema.lightmap_no_uv` | "{objeto}" não pode receber luz calculada e fica com luz em tempo real. |
 | `conserto.lightmap_no_uv` | Use caixa, plano ou esfera, ou exporte o modelo com o segundo UV. |
+| `problema.prefab_broken` | A cópia "{objeto}" não abre: o arquivo de molde sumiu ou está com erro. |
+| `conserto.prefab_broken` | Conserte ou traga de volta o arquivo na pasta prefabs, ou apague a cópia. |
 | `problema.wrong_arity` | O script de "{objeto}" chama uma função com o número errado de valores. |
 | `conserto.wrong_arity` | Corrija a linha indicada. |
 | `problema.unknown_function` | O script de "{objeto}" chama uma função que não existe. |
@@ -2641,3 +2643,16 @@ Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `r
 | `desempenho.limite.objects` | Objetos demais desenhados ao mesmo tempo: {n} (o limite é {max}). Esconda o que está longe ou junte cenário parado. | |
 | `desempenho.limite.shadow_lights` | Mais de uma luz com sombra: {n} (o limite é {max}). Deixe a sombra só na luz principal. | |
 | `desempenho.limite.memory_mb` | Memória alta para um celular: {n} MB (o limite é {max} MB). Diminua imagens grandes e sons longos. | |
+## U7 Física: ragdoll e tecido (André; Lara revisa)
+| Chave | Texto | Obs. |
+|---|---|---|
+| `comp.ragdoll` | Boneco de pano | Unity "Ragdoll": the skeleton becomes bodies and joints; the script turns it on and off |
+| `comp.cloth` | Tecido | flag, cape, curtain; draws itself |
+| `campo.active` | Começa ligado | Ragdoll: starts fallen instead of animated |
+| `campo.looseness` | Juntas soltas | 1 = like a person, less = stiffer |
+| `campo.thickness` | Grossura | Ragdoll limbs, fraction of their length |
+| `campo.pin` | Preso em | Cloth: top, left, top corners, none |
+| `campo.stiffness` | Firmeza | Cloth: 0 stretches, 1 stiff like canvas |
+| `campo.gust` | Rajadas | Cloth: how much the wind varies, 0 to 1 |
+| `campo.colliders` | Encosta em | Cloth: objects with a sphere or capsule it goes around |
+| `opcao.top_corners` | Cantos de cima | Cloth pin |

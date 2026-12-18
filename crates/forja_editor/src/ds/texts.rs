@@ -961,6 +961,20 @@ pub mod campo {
     pub const STYLE: Txt = Txt(["Estilo", "Style"]);
     /// `campo.disabled`
     pub const DISABLED: Txt = Txt(["Desligado", "Disabled"]);
+    /// `campo.active`
+    pub const ACTIVE: Txt = Txt(["Começa ligado", "Starts on"]);
+    /// `campo.looseness`
+    pub const LOOSENESS: Txt = Txt(["Juntas soltas", "Joint looseness"]);
+    /// `campo.thickness`
+    pub const THICKNESS: Txt = Txt(["Grossura", "Thickness"]);
+    /// `campo.pin`
+    pub const PIN: Txt = Txt(["Preso em", "Fixed at"]);
+    /// `campo.stiffness`
+    pub const STIFFNESS: Txt = Txt(["Firmeza", "Stiffness"]);
+    /// `campo.gust`
+    pub const GUST: Txt = Txt(["Rajadas", "Gusts"]);
+    /// `campo.colliders`
+    pub const COLLIDERS: Txt = Txt(["Encosta em", "Goes around"]);
 }
 
 pub mod celular {
@@ -2499,6 +2513,10 @@ pub mod comp {
     pub const MATERIALS: Txt = Txt(["Materiais por parte", "Materials by part"]);
     /// `comp.ik`
     pub const IK: Txt = Txt(["IK de 2 ossos", "2-bone IK"]);
+    /// `comp.ragdoll`
+    pub const RAGDOLL: Txt = Txt(["Boneco de pano", "Ragdoll"]);
+    /// `comp.cloth`
+    pub const CLOTH: Txt = Txt(["Tecido", "Cloth"]);
 }
 
 pub mod comum {
@@ -2663,6 +2681,8 @@ pub mod conserto {
     pub const WHEEL_VALUE: Txt = Txt(["Use raio, largura e mola maiores que zero, e aderência e amortecimento sem número negativo.", "Use radius, width and spring above zero, and grip and damping that are not negative."]);
     /// `conserto.lightmap_no_uv`
     pub const LIGHTMAP_NO_UV: Txt = Txt(["Use caixa, plano ou esfera, ou exporte o modelo com o segundo UV.", "Use a box, plane or sphere, or export the model with a second UV."]);
+    /// `conserto.prefab_broken`
+    pub const PREFAB_BROKEN: Txt = Txt(["Conserte ou traga de volta o arquivo na pasta prefabs, ou apague a cópia.", "Fix or bring back the file in the prefabs folder, or delete the copy."]);
     /// `conserto.wrong_arity`
     pub const WRONG_ARITY: Txt = Txt(["Corrija a linha indicada.", "Fix the line shown."]);
     /// `conserto.unknown_function`
@@ -3855,6 +3875,8 @@ pub mod opcao {
     pub const FAST_FOLLOW: Txt = Txt(["Logo depois", "Right after"]);
     /// `opcao.on_demand`
     pub const ON_DEMAND: Txt = Txt(["Quando pedir", "When asked"]);
+    /// `opcao.top_corners`
+    pub const TOP_CORNERS: Txt = Txt(["Cantos de cima", "Top corners"]);
 }
 
 pub mod paleta {
@@ -4129,6 +4151,8 @@ pub mod problema {
     pub const WHEEL_VALUE: Txt = Txt(["Há um valor inválido na roda \"{objeto}\".", "There is an invalid value in the wheel \"{objeto}\"."]);
     /// `problema.lightmap_no_uv`
     pub const LIGHTMAP_NO_UV: Txt = Txt(["\"{objeto}\" não pode receber luz calculada e fica com luz em tempo real.", "\"{objeto}\" cannot get calculated lighting, so it keeps real-time lighting."]);
+    /// `problema.prefab_broken`
+    pub const PREFAB_BROKEN: Txt = Txt(["A cópia \"{objeto}\" não abre: o arquivo de molde sumiu ou está com erro.", "The copy \"{objeto}\" cannot open: its template file is missing or has an error."]);
     /// `problema.wrong_arity`
     pub const WRONG_ARITY: Txt = Txt(["O script de \"{objeto}\" chama uma função com o número errado de valores.", "The script of \"{objeto}\" calls a function with the wrong number of values."]);
     /// `problema.unknown_function`
@@ -5446,6 +5470,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.wheel_value", conserto::WHEEL_VALUE),
     ("problema.lightmap_no_uv", problema::LIGHTMAP_NO_UV),
     ("conserto.lightmap_no_uv", conserto::LIGHTMAP_NO_UV),
+    ("problema.prefab_broken", problema::PREFAB_BROKEN),
+    ("conserto.prefab_broken", conserto::PREFAB_BROKEN),
     ("problema.wrong_arity", problema::WRONG_ARITY),
     ("conserto.wrong_arity", conserto::WRONG_ARITY),
     ("problema.unknown_function", problema::UNKNOWN_FUNCTION),
@@ -7104,6 +7130,16 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("desempenho.limite.objects", desempenho::LIMITE_OBJECTS),
     ("desempenho.limite.shadow_lights", desempenho::LIMITE_SHADOW_LIGHTS),
     ("desempenho.limite.memory_mb", desempenho::LIMITE_MEMORY_MB),
+    ("comp.ragdoll", comp::RAGDOLL),
+    ("comp.cloth", comp::CLOTH),
+    ("campo.active", campo::ACTIVE),
+    ("campo.looseness", campo::LOOSENESS),
+    ("campo.thickness", campo::THICKNESS),
+    ("campo.pin", campo::PIN),
+    ("campo.stiffness", campo::STIFFNESS),
+    ("campo.gust", campo::GUST),
+    ("campo.colliders", campo::COLLIDERS),
+    ("opcao.top_corners", opcao::TOP_CORNERS),
 ];
 
 
