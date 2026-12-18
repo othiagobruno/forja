@@ -29,6 +29,7 @@ use forja_core::Quality;
 
 /// What the pass needs, per camera (a uniform). Rebuilt every frame for the cameras that have fog by height.
 #[derive(Component, Clone, Copy, Default, ShaderType, ExtractComponent, Debug)]
+#[extract_app(RenderApp)]
 pub struct HeightFog {
     pub world_from_clip: Mat4,
     /// xyz: camera position; w: distance used for the sky (no depth)
