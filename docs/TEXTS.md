@@ -2562,7 +2562,7 @@ Screen texts from Yasmin's proposal (§10), in the final voice. Store fields and
 | `comp.ragdoll` | Boneco de pano | Unity "Ragdoll": the skeleton becomes bodies and joints; the script turns it on and off |
 | `comp.cloth` | Tecido | flag, cape, curtain; draws itself |
 | `campo.active` | Começa ligado | Ragdoll: starts fallen instead of animated |
-| `campo.looseness` | Folga das juntas | 1 = like a person, less = stiffer |
+| `campo.looseness` | Juntas soltas | 1 = like a person, less = stiffer |
 | `campo.thickness` | Grossura | Ragdoll limbs, fraction of their length |
 | `campo.pin` | Preso em | Cloth: top, left, top corners, none |
 | `campo.stiffness` | Firmeza | Cloth: 0 stretches, 1 stiff like canvas |

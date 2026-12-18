@@ -954,7 +954,7 @@ pub mod campo {
     /// `campo.active`
     pub const ACTIVE: Txt = Txt(["Começa ligado", "Starts on"]);
     /// `campo.looseness`
-    pub const LOOSENESS: Txt = Txt(["Folga das juntas", "Joint looseness"]);
+    pub const LOOSENESS: Txt = Txt(["Juntas soltas", "Joint looseness"]);
     /// `campo.thickness`
     pub const THICKNESS: Txt = Txt(["Grossura", "Thickness"]);
     /// `campo.pin`
