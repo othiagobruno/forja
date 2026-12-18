@@ -356,6 +356,10 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `problema.blend_shape_weight` | {objeto} has a shape with a weight outside 0 to 1. | |
 | `conserto.blend_shape_weight` | Use a weight from 0 to 1. | |
 | `comp.reflection_probe` | Reflection probe | |
+| `probe.calcular` | Calculate |  |
+| `probe.calcular_dica` | Captures the place now and saves it to {caminho}. Takes a few frames. |  |
+| `probe.calculado` | Calculated: {mb} MB |  |
+| `probe.nao_calculado` | Not calculated yet: the game captures it when the scene starts |  |
 | `comp.decal` | Decal | |
 | `campo.update_every` | Update every | |
 | `campo.fog_density` | Fog density | |
@@ -1110,6 +1114,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.build.merge_folders_into_fewer_packs` | Merge folders into fewer packs | |
 | `cli.build.pack_has_an_invalid_name` | pack '{a}' has an invalid name | |
 | `cli.build.use_lowercase_letters_digits_and` | Use lowercase letters, digits and _, starting with a letter, like level_2 (not app or base) | |
+| `cli.build.no_project_folder_to_save_the_probe` | no project folder to save the probe in | |
+| `cli.build.the_object_has_no_reflection_probe` | the object has no reflection probe (or the quality is low) | |
 | `cli.build.compiling_the_game_for_mac` | Compiling the game for Mac (the first time takes a few minutes) | |
 | `cli.build.compiling_the_game_for_windows` | Compiling the game for Windows (the first time takes a few minutes) | |
 | `cli.build.compiling_the_game_for_linux` | Compiling the game for Linux (the first time takes a few minutes) | |

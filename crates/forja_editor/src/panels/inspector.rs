@@ -100,7 +100,8 @@ fn unfold(ui: &mut Ui, key: &str, body: impl FnOnce(&mut Ui)) {
 
 /// O que os seletores oferecem: arquivos do projeto, objetos da cena e filhos do objeto atual.
 /// O que os campos de escolha oferecem. Emprestado da cena: montar os nomes a cada quadro pesa num projeto grande.
-pub struct Files<'a> { pub files: &'a [String], pub objects: &'a [GameObject], pub kids: &'a [String], pub root: &'a std::path::Path }
+/// `scene` e `id`: cena aberta e objeto do inspetor (o botao Calcular do reflexo grava `probes/<cena>/<id>.probe`).
+pub struct Files<'a> { pub files: &'a [String], pub objects: &'a [GameObject], pub kids: &'a [String], pub root: &'a std::path::Path, pub scene: &'a str, pub id: &'a str }
 /// Componente guardado por Copiar valores.
 #[derive(Clone)]
 struct Clip { name: String, value: Value }
@@ -143,7 +144,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
         if let Some(x) = ask { *v = x; changed = true; }
         unfold(ui, name, |ui| {
             hint(ui, name, v);
-            changed |= match name.as_str() { "particles" => particles(ui, s, v, f), "mesh" => mesh(ui, s, v, f), "visual" => visual(ui, s, v, f), "shader" => shader(ui, s, v, f), _ => fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) };
+            changed |= match name.as_str() { "particles" => particles(ui, s, v, f), "mesh" => mesh(ui, s, v, f), "visual" => visual(ui, s, v, f), "shader" => shader(ui, s, v, f), "reflection_probe" => probe(ui, s, v, f), _ => fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), name, f) };
         });
     }
     if let Some(n) = gone { comps.shift_remove(&n); changed = true; }
@@ -155,6 +156,29 @@ pub const PREVIEW_ONE: &str = "forja_previa_objeto";
 /// Campos das particulas a vista (UI_AUDIT §3, ate 6); o resto fica em Avancado.
 const PARTICLES_SHOWN: [&str; 6] = ["preset", "rate", "burst", "color", "color_end", "size"];
 
+fn probe_click() -> egui::Id { egui::Id::new("reflexo-calcular") }
+/// Reflexo do lugar: os campos e, embaixo, Calcular (o app chama `forja_runtime::probe::calculate`) com o
+/// tamanho do arquivo ja calculado. O tamanho e conferido no disco no maximo uma vez por segundo.
+fn probe(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
+    use crate::ds::texts::{preencher, probe as tx};
+    let ch = fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), "reflection_probe", f);
+    let rel = forja_core::probe::path(f.scene, f.id);
+    let key = egui::Id::new(("reflexo-arquivo", rel.as_str()));
+    let now = ui.input(|i| i.time);
+    let size = match ui.ctx().data(|d| d.get_temp::<(f64, Option<u64>)>(key)) {
+        Some((t, n)) if now - t < 1.0 => n,
+        _ => { let n = std::fs::metadata(f.root.join(&rel)).ok().map(|m| m.len()); ui.ctx().data_mut(|d| d.insert_temp(key, (now, n))); n }
+    };
+    row(ui, |ui| {
+        name(ui, "");
+        if ui.add(egui::Button::new((icon(ph::CAMERA), tx::CALCULAR.get()))).on_hover_text(preencher(tx::CALCULAR_DICA, &[("caminho", &rel)])).clicked() {
+            ui.ctx().data_mut(|d| { d.insert_temp(probe_click(), true); d.remove_temp::<(f64, Option<u64>)>(key); });
+        }
+    });
+    let note = match size { Some(b) => preencher(tx::CALCULADO, &[("mb", &format!("{:.1}", b as f64 / 1_000_000.0).replace('.', if crate::ds::texts::idioma() == 0 { "," } else { "." }))]), None => tx::NAO_CALCULADO.to_string() };
+    ui.label(RichText::new(note).size(text::SMALL).color(color::TEXT_MUTED));
+    ch
+}
 /// Particulas: o estilo vem primeiro e ja e o efeito inteiro. Campo fora do arquivo mostra o valor do
 /// estilo, nao o padrao do esquema; mudar um campo grava so o que difere do estilo, e trocar o estilo
 /// troca o componente inteiro por `{"preset": X}` (um passo so de desfazer).
@@ -948,7 +972,7 @@ fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str, texts: Option<&[&
 }
 
 static SETTINGS: LazyLock<Value> = LazyLock::new(|| serde_json::to_value(schemars::schema_for!(forja_core::SceneSettings)).unwrap());
-pub fn settings(ui: &mut Ui, v: &mut Map<String, Value>) -> bool { fields(ui, &SETTINGS, &SETTINGS, v, "settings", &Files { files: &[], objects: &[], kids: &[], root: std::path::Path::new("") }) }
+pub fn settings(ui: &mut Ui, v: &mut Map<String, Value>) -> bool { fields(ui, &SETTINGS, &SETTINGS, v, "settings", &Files { files: &[], objects: &[], kids: &[], root: std::path::Path::new(""), scene: "", id: "" }) }
 
 pub fn dot(c: &forja_core::Components) -> Color32 {
     if c.camera.is_some() { color::INFO } else if c.light.is_some() { color::WARNING } else if c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { color::AI }
@@ -1033,7 +1057,8 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
             });
         });
         let comps = v["components"].as_object_mut().unwrap();
-        ch |= components(ui, comps, &Files { files: &d.files, objects: &d.scene.objects, kids: &kids, root: &root });
+        ch |= components(ui, comps, &Files { files: &d.files, objects: &d.scene.objects, kids: &kids, root: &root, scene: &d.name, id: &o.id });
+        if ui.ctx().data_mut(|m| m.remove_temp::<bool>(probe_click())).is_some() { nudges.push(Act::Probe(o.id.clone())); }
         ui.painter().hline(ui.clip_rect().x_range(), ui.cursor().top(), egui::Stroke::new(1.0, color::BORDER_SUBTLE));
         ui.add_space(space::S12);
         if let Some((c, value)) = add_component(ui, comps) {
@@ -1118,7 +1143,7 @@ mod materials_gallery {
         m.insert("roughness".into(), json!(0.9));
         let mut v = Value::Object(m);
         let schema = resolve(&SCHEMA, &SCHEMA["properties"]["mesh"]).0.clone();
-        let img = crate::ds::photo::foto(320.0, 900.0, 6, |ui| { mesh(ui, &schema, &mut v, &Files { files: &[], objects: &[], kids: &[], root: &root }); });
+        let img = crate::ds::photo::foto(320.0, 900.0, 6, |ui| { mesh(ui, &schema, &mut v, &Files { files: &[], objects: &[], kids: &[], root: &root, scene: "", id: "" }); });
         crate::ds::photo::gravar(&img, &dir.join("inspetor-material.png"));
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -1175,7 +1200,7 @@ mod tests {
     #[test]
     fn fotos_dos_efeitos() {
         let Some(dir) = crate::ds::photo::pasta() else { return };
-        let f = Files { files: &[], objects: &[], kids: &[], root: std::path::Path::new("") };
+        let f = Files { files: &[], objects: &[], kids: &[], root: std::path::Path::new(""), scene: "", id: "" };
         for (nome, v) in [("visual", json!({"visual": {"preset": "por_do_sol", "saturation": 1.4}})), ("particulas", json!({"particles": {"preset": "fire", "size": 0.5}}))] {
             let mut comps = v.as_object().unwrap().clone();
             let img = crate::ds::photo::foto(320.0, 640.0, 6, |ui| {
@@ -1357,10 +1382,14 @@ mod tests {
             // U2: camadas, estado com blend tree e transicao (De/Para sao estados, nao objetos).
             json!({"id": "animado", "components": {"model": {"path": "models/robo.glb"}, "animator": {"parameters": [{"name": "speed"}, {"name": "jump", "kind": "trigger"}],
                 "layers": [{"name": "base", "start": "move", "states": [{"name": "move", "position": [120, 80], "blend": {"x": "speed", "clips": [{"clip": "idle", "x": 0}, {"clip": "walk", "x": 1.5}]}}, {"name": "jump", "clip": "jump", "looped": false}],
-                "transitions": [{"from": "*", "to": "jump", "conditions": [{"param": "jump"}], "fade": 0.1}]}]}}})]).unwrap();
+                "transitions": [{"from": "*", "to": "jump", "conditions": [{"param": "jump"}], "fade": 0.1}]}]}}}),
+            json!({"id": "reflexo", "components": {"reflection_probe": {"size": [8, 4, 8]}}})]).unwrap();
+        // Reflexo ja calculado: o cartao mostra o tamanho do arquivo.
+        std::fs::create_dir_all(tmp.join("probes/main")).unwrap();
+        std::fs::write(tmp.join(forja_core::probe::path("main", "reflexo")), vec![0u8; 786_444]).unwrap();
         ops::save_scene(&tmp, "main", &s).unwrap();
         let mut other = Ed { recent: vec![], doc: Some(Doc::open(&tmp, None).unwrap()), ..Default::default() };
-        for id in ["robo", "boneco", "animado"] {
+        for id in ["robo", "boneco", "animado", "reflexo"] {
             other.selected = Some(id.into());
             gravar(&foto(300.0, if id == "animado" { 1500.0 } else { 700.0 }, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut other)); }), &dir.join(format!("inspetor-{id}.png")));
         }

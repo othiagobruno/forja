@@ -1559,6 +1559,10 @@ pub mod cli {
     pub const BUILD_PACK_HAS_AN_INVALID_NAME: Txt = Txt(["pacote '{a}' com nome inválido", "pack '{a}' has an invalid name"]);
     /// `cli.build.use_lowercase_letters_digits_and`
     pub const BUILD_USE_LOWERCASE_LETTERS_DIGITS_AND: Txt = Txt(["Use letras minúsculas, números e _, começando por letra, como cenario_2 (não app nem base)", "Use lowercase letters, digits and _, starting with a letter, like level_2 (not app or base)"]);
+    /// `cli.build.no_project_folder_to_save_the_probe`
+    pub const BUILD_NO_PROJECT_FOLDER_TO_SAVE_THE_PROBE: Txt = Txt(["sem pasta de projeto para gravar o reflexo", "no project folder to save the probe in"]);
+    /// `cli.build.the_object_has_no_reflection_probe`
+    pub const BUILD_THE_OBJECT_HAS_NO_REFLECTION_PROBE: Txt = Txt(["o objeto não tem reflexo do lugar (ou a qualidade está baixa)", "the object has no reflection probe (or the quality is low)"]);
     /// `cli.build.compiling_the_game_for_mac`
     pub const BUILD_COMPILING_THE_GAME_FOR_MAC: Txt = Txt(["Compilando o jogo para Mac (a primeira vez leva alguns minutos)", "Compiling the game for Mac (the first time takes a few minutes)"]);
     /// `cli.build.compiling_the_game_for_windows`
@@ -3943,6 +3947,18 @@ pub mod prefs {
     pub const RESTAURAR: Txt = Txt(["Restaurar padrões", "Reset to defaults"]);
 }
 
+pub mod probe {
+    use super::Txt;
+    /// `probe.calcular`
+    pub const CALCULAR: Txt = Txt(["Calcular", "Calculate"]);
+    /// `probe.calcular_dica`
+    pub const CALCULAR_DICA: Txt = Txt(["Fotografa o lugar agora e grava em {caminho}. Leva alguns quadros.", "Captures the place now and saves it to {caminho}. Takes a few frames."]);
+    /// `probe.calculado`
+    pub const CALCULADO: Txt = Txt(["Calculado: {mb} MB", "Calculated: {mb} MB"]);
+    /// `probe.nao_calculado`
+    pub const NAO_CALCULADO: Txt = Txt(["Ainda não calculado: o jogo fotografa ao começar a cena", "Not calculated yet: the game captures it when the scene starts"]);
+}
+
 pub mod problema {
     use super::Txt;
     /// `problema.duplicate_id`
@@ -6028,6 +6044,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.fog_density", campo::FOG_DENSITY),
     ("campo.fog_height", campo::FOG_HEIGHT),
     ("campo.fog_thickness", campo::FOG_THICKNESS),
+    ("probe.calcular", probe::CALCULAR),
+    ("probe.calcular_dica", probe::CALCULAR_DICA),
+    ("probe.calculado", probe::CALCULADO),
+    ("probe.nao_calculado", probe::NAO_CALCULADO),
     ("importar.solte", importar::SOLTE),
     ("importar.trazendo", importar::TRAZENDO),
     ("importar.convertendo", importar::CONVERTENDO),
@@ -6511,6 +6531,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.build.merge_folders_into_fewer_packs", cli::BUILD_MERGE_FOLDERS_INTO_FEWER_PACKS),
     ("cli.build.pack_has_an_invalid_name", cli::BUILD_PACK_HAS_AN_INVALID_NAME),
     ("cli.build.use_lowercase_letters_digits_and", cli::BUILD_USE_LOWERCASE_LETTERS_DIGITS_AND),
+    ("cli.build.no_project_folder_to_save_the_probe", cli::BUILD_NO_PROJECT_FOLDER_TO_SAVE_THE_PROBE),
+    ("cli.build.the_object_has_no_reflection_probe", cli::BUILD_THE_OBJECT_HAS_NO_REFLECTION_PROBE),
     ("cli.build.compiling_the_game_for_mac", cli::BUILD_COMPILING_THE_GAME_FOR_MAC),
     ("cli.build.compiling_the_game_for_windows", cli::BUILD_COMPILING_THE_GAME_FOR_WINDOWS),
     ("cli.build.compiling_the_game_for_linux", cli::BUILD_COMPILING_THE_GAME_FOR_LINUX),

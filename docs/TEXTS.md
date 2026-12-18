@@ -1549,6 +1549,10 @@ Fields reused: size (Tamanho), intensity (Intensidade), resolution (Resolução)
 | `campo.fog_density` | Densidade | Scene settings: fog thickness per meter (0.02 = light haze, 0.1 = thick) |
 | `campo.fog_height` | Altura névoa | Scene settings: up to this height the fog is full; above, it thins out |
 | `campo.fog_thickness` | Camada névoa | Scene settings, with Fog height: meters above it for the fog to thin to about a third |
+| `probe.calcular` | Calcular | reflection probe card: captures the place now and saves the file |
+| `probe.calcular_dica` | Fotografa o lugar agora e grava em {caminho}. Leva alguns quadros. |  |
+| `probe.calculado` | Calculado: {mb} MB | the file exists; one decimal digit |
+| `probe.nao_calculado` | Ainda não calculado: o jogo fotografa ao começar a cena |  |
 
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 
@@ -2102,6 +2106,8 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.build.merge_folders_into_fewer_packs` | Junte pastas em menos pacotes |
 | `cli.build.pack_has_an_invalid_name` | pacote '{a}' com nome inválido |
 | `cli.build.use_lowercase_letters_digits_and` | Use letras minúsculas, números e _, começando por letra, como cenario_2 (não app nem base) |
+| `cli.build.no_project_folder_to_save_the_probe` | sem pasta de projeto para gravar o reflexo |
+| `cli.build.the_object_has_no_reflection_probe` | o objeto não tem reflexo do lugar (ou a qualidade está baixa) |
 | `cli.build.compiling_the_game_for_mac` | Compilando o jogo para Mac (a primeira vez leva alguns minutos) |
 | `cli.build.compiling_the_game_for_windows` | Compilando o jogo para Windows (a primeira vez leva alguns minutos) |
 | `cli.build.compiling_the_game_for_linux` | Compilando o jogo para Linux (a primeira vez leva alguns minutos) |
