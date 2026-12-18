@@ -154,7 +154,7 @@ pub const FUNCS: &[Func] = &[
     f("Search", "raycast", &["id", "x", "y", "z", "meters"], "#{hit, id, distance, x, y, z, normal}", "Ray from the object's center in direction x, y, z: tells the first collider on the way. Does not count itself, its children or sensors. Nothing hit: hit = false."),
     f("Search", "raycast_from", &["x", "y", "z", "dx", "dy", "dz", "meters"], "#{hit, id, distance, x, y, z, normal}", "The same, from a point in the world."),
     f("Search", "sees", &["id", "id2"], "true or false", "There is no collider between the centers of the two."),
-    f("Create", "create", &["template", "x", "y", "z"], "new id", "Creates a copy of a template (object with active: false), with its children."),
+    f("Create", "create", &["template", "x", "y", "z"], "new id", "Creates a copy of a prefab (prefabs/<name>.prefab.json) or, when there is no prefab with that name, of a template in the scene (object with active: false), with its children. Children of the copy are \"<id>/<child>\"."),
     f("Create", "destroy", &["id"], "", "Removes the object and its children."),
     f("Object", "take", &["template", "x", "y", "z"], "id", "Like create, but reuses an object handed back with give_back, with no cost to build another. For what appears and disappears all the time: projectile, enemy, coin. Its script starts over (on_start); color, scale and transparency changed by the script stay."),
     f("Object", "give_back", &["id"], "", "Keeps the object made with take or create for the next take: it leaves the scene and stops costing, without being destroyed."),

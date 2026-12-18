@@ -23,7 +23,7 @@ struct At<T> {
 struct None_ {}
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
+    /// overview, script, components, object, settings, run, prefab (prefab file format), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
     #[serde(default)]
     topic: String,
 }
@@ -312,6 +312,9 @@ impl Forja {
         let e = a.args;
         self.on("scene_edit", a.project, |r| api::scene_edit(r, "mcp", api::SceneEdit { scene: e.scene, upsert: e.upsert, remove: e.remove, settings: e.settings, paint: e.paint }))
     }
+
+    #[tool(description = "Prefabs: an object with its children saved in prefabs/<name>.prefab.json and placed in any scene. An instance keeps only what it changed; parts are named \"<instance>/<part>\" (\"enemy_1/gun\"). Actions: list, open, create, place, changes, apply, revert, edit. Scripts: create(name, x, y, z) and take also take a prefab name. Read guide(), part Prefabs.")]
+    async fn prefab(&self, Parameters(a): Parameters<At<api::PrefabCall>>) -> CallToolResult { self.on("prefab", a.project, |r| api::prefab(r, "mcp", a.args)) }
 
     #[tool(description = "Saves a Rhai script (.rhai) or a project shader (.wgsl) and checks it, with the line and column of any error. A shader comes back with the parameters it declares (// @param lines); the open game swaps it at once. Read guide(), part Project shader.")]
     async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("script_write", a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }

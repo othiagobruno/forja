@@ -28,10 +28,13 @@ pub fn object(scene: &mut Scene, old: &str, new: &str) -> Result<(), String> {
     check_name(new)?;
     if !scene.objects.iter().any(|o| o.id == old) { return Err(format!("The object \"{old}\" does not exist.")); }
     if scene.objects.iter().any(|o| o.id == new) { return Err(format!("There is already an object named \"{new}\". Choose another name.")); }
+    // The parts of a prefab instance (and of create copies) are named "<root>/<part>": they follow the root.
+    let deep = format!("{old}/");
+    let to = |s: &str| if s == old { Some(new.to_string()) } else { s.strip_prefix(&deep).map(|r| format!("{new}/{r}")) };
     for o in &mut scene.objects {
-        if o.id == old { o.id = new.into(); }
-        if o.parent.as_deref() == Some(old) { o.parent = Some(new.into()); }
-        refs(o, &mut |s| if s == old { *s = new.into(); });
+        if let Some(n) = to(&o.id) { o.id = n; }
+        if let Some(n) = o.parent.as_deref().and_then(to) { o.parent = Some(n); }
+        refs(o, &mut |s| if let Some(n) = to(s) { *s = n; });
     }
     Ok(())
 }

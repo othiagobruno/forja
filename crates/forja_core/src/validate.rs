@@ -309,6 +309,9 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     }
     out.extend(styles(root, scene));
     out.extend(lightmap_issues(root, scene));
+    for (id, e) in crate::prefab::problems(root, scene) {
+        out.push(Issue { level: "error", code: "prefab_broken", object: id, message: e, fix: "fix or restore the prefab file in prefabs/, or remove the instance".into() });
+    }
     out
 }
 

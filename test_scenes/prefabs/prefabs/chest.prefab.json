@@ -1,0 +1,7 @@
+{
+  "objects": [
+    {"id": "chest", "components": {"mesh": {"shape": "box", "size": [1.6, 1.0, 1.0], "color": "#8a5a2b"}}},
+    {"id": "lid", "parent": "chest", "position": [0.0, 0.6, 0.0], "components": {"mesh": {"shape": "box", "size": [1.7, 0.2, 1.1], "color": "#6b4220"}}},
+    {"id": "prize", "parent": "chest", "prefab": "coin", "position": [0.0, 1.2, 0.0]}
+  ]
+}

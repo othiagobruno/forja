@@ -31,12 +31,14 @@ enum Cmd {
     New { name: String, bundle_id: String },
     /// Settings, scenes and files
     Info,
-    /// Manual: overview, script, components, object, settings, run or a component
+    /// Manual: overview, script, components, object, settings, run, prefab or a component
     Guide { #[arg(default_value = "overview")] topic: String },
     /// Read a scene or some of its objects
     Scene { name: String, ids: Vec<String> },
     /// Edit a scene. JSON with scene, upsert, remove and settings; "-" reads from standard input
     Edit { json: String },
+    /// Prefabs: JSON with action (list, open, create, place, changes, apply, revert, edit) and its fields; "-" reads from standard input
+    Prefab { json: String },
     /// Bring 3D models into models/ as .glb: fbx, obj, stl, glb (and blend, dae, 3ds, ply with Blender).
     /// Several Mixamo FBX files (character and animations) become one model, one animation per file
     Import {
@@ -138,6 +140,7 @@ async fn main() {
         Cmd::Guide { topic } => api::guide(&topic),
         Cmd::Scene { name, ids } => api::scene_get(&p, &name, &ids),
         Cmd::Edit { json } => parse(json).and_then(|e| api::scene_edit(&p, "cli", e)),
+        Cmd::Prefab { json } => parse(json).and_then(|e| api::prefab(&p, "cli", e)),
         Cmd::Import { files: list, to, in_place, scale, turn_around } => {
             let list: Vec<PathBuf> = list.into_iter().map(|f| if f.is_absolute() { f } else { std::env::current_dir().map(|d| d.join(&f)).unwrap_or(f) }).collect();
             files::import(&p, "cli", &list, to.as_deref(), forja_import::Options { in_place, scale, turn_around, ..Default::default() })
