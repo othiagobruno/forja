@@ -1,47 +1,49 @@
-# Forja: catálogo de textos do editor (PT-BR)
+# Forja: editor text catalog (PT-BR)
 
-Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparelho real por enquanto; Brasa 2, editar jogando, ver no celular, serviços e assinatura) (painel Gerar app, carro, junta, problemas novos; DESIGN_SYSTEM 1.1). Dona: Lara (Produto). Voz: `DESIGN_SYSTEM.md` §6. Fluxos: `UX_FLUXOS.md`.
+Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device for now; Brasa 2, edit while playing, view on the phone, services and signing) (Build app panel, car, joint, new problems; DESIGN_SYSTEM 1.1). Owner: Lara (Product). Voice: `DESIGN_SYSTEM.md` §6. Flows: `UX_FLUXOS.md`.
 
-## 0. Como usar
+## 0. How to use
 
-- **Chave:** `area.elemento[.variante]`, minúsculas, sem acento, separada por ponto. Ex.: `inicio.criar`.
-- **Variáveis:** entre chaves, `{nome}`, `{n}`. Plural com duas chaves: `_um` e `_varios`.
-- **Onde mora:** sugestão para a Fernanda: `crates/forja_editor/src/ds/textos.rs`, com uma constante
-  ou função por chave (sem dependência nova). Inglês em `TEXTOS_EN.md` (mesmas chaves; decisão do usuário, 17/12/2026).
-- **Regras de voz:**
-  1. Verbo no começo nos botões e comandos: "Criar jogo", "Abrir projeto".
-  2. Frases curtas. Ponto final só em frases completas (dicas, erros), nunca em botões.
-  3. Erro = o que houve + como resolver. Sem "Ops!", sem "você errou", sem "falha fatal".
-  4. Reticências (…) só quando o botão abre outra janela ou pede mais dados.
-  5. Atalhos no formato do Mac: ⌘ ⇧ ⌥ ⌃ ⌫; nunca "Ctrl" na v1.
-  6. Termos do glossário (§1) sempre iguais em todas as telas.
-  7. Rótulo de campo do inspetor (`campo.*`): até 14 caracteres, porque a coluna tem 96 px. A explicação
-     completa vai na dica, que vem da descrição do esquema em `forja_core` (dono: Caio).
-- **Fora do catálogo:** nomes de arquivo, nomes de objeto, código e o texto que a IA recebe pelo MCP.
+- **Key:** `area.element[.variant]`, lowercase, no accents, separated by dots. E.g. `inicio.criar`.
+- **Variables:** in braces, `{nome}`, `{n}`. Plural with two keys: `_um` and `_varios`.
+- **Where it lives:** `python3 crates/forja_editor/gerar_textos.py` turns this file and `TEXTOS_EN.md` into
+  `crates/forja_editor/src/ds/textos.rs` (one constant per key); commit the three together. English in
+  `TEXTOS_EN.md` (same keys; user decision, 2026-12-17).
+- **Voice rules (for the Portuguese text):**
+  1. Verb first on buttons and commands: "Criar jogo", "Abrir projeto".
+  2. Short sentences. A period only on full sentences (tooltips, errors), never on buttons.
+  3. Error = what happened + how to fix it. No "Ops!", no "você errou", no "falha fatal".
+  4. Ellipsis (…) only when the button opens another window or asks for more data.
+  5. Shortcuts in Mac format: ⌘ ⇧ ⌥ ⌃ ⌫; never "Ctrl" in v1.
+  6. Glossary terms (§1) always the same on every screen.
+  7. Inspector field label (`campo.*`): up to 14 characters, because the column is 96 px wide. The full
+     explanation goes in the tooltip, which comes from the schema description in `forja_core` (owner: Caio).
+- **Outside the catalog:** file names, object names and code. MCP, skills, CLI, README and docs are always in
+  English, with no catalog (user rule, 2026-12-18; `AGENTS.md`).
 
-## 1. Glossário
+## 1. Glossary
 
-| Termo na interface | Significa | Não usar |
+| Term in the UI | Meaning | Do not use |
 |---|---|---|
-| jogo / projeto | a pasta do jogo (`forja.json`) | game, workspace |
-| cena | uma tela ou fase do jogo | scene, level |
-| objeto | item da cena | GameObject, entidade, nó |
-| nome (do objeto) | o `id`, usado nos scripts | id, identificador |
-| componente | parte de um objeto (forma, luz, som…) | component |
-| molde | objeto escondido que os scripts copiam | prefab, template, inativo |
-| etiqueta | marcador para os scripts acharem grupos | tag |
-| script | arquivo de lógica `.rhai` | código-fonte, behaviour |
-| jogar / parar | rodar o jogo no editor | play mode, executar |
-| gerar app | compilar para celular | build, buildar |
-| problema | erro ou aviso de cena ou script | issue, warning |
-| IA | Claude Code, Codex ou outra ligada pelo MCP | agente, bot, LLM |
+| jogo / projeto | the game folder (`forja.json`) | game, workspace |
+| cena | one screen or level of the game | scene, level |
+| objeto | an item in the scene | GameObject, entidade, nó |
+| nome (do objeto) | the `id`, used in scripts | id, identificador |
+| componente | part of an object (shape, light, sound…) | component |
+| molde | hidden object that scripts copy | prefab, template, inativo |
+| etiqueta | marker that lets scripts find groups | tag |
+| script | `.rhai` logic file | código-fonte, behaviour |
+| jogar / parar | run the game in the editor | play mode, executar |
+| gerar app | build for phones | build, buildar |
+| problema | scene or script error or warning | issue, warning |
+| IA | Claude Code, Codex or another AI connected through MCP | agente, bot, LLM |
 
-## 2. Comuns
+## 2. Common
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `app.nome` | Forja | título da janela |
-| `app.slogan` | Crie jogos de celular junto com a sua IA | tela inicial |
+| `app.nome` | Forja | window title |
+| `app.slogan` | Crie jogos de celular junto com a sua IA | start screen |
 | `comum.cancelar` | Cancelar | |
 | `comum.salvar` | Salvar | |
 | `comum.nao_salvar` | Não salvar | |
@@ -53,122 +55,122 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 | `comum.desfazer` | Desfazer | |
 | `comum.refazer` | Refazer | |
 | `comum.buscar` | Buscar | placeholder |
-| `comum.escolher` | Escolher… | seletor vazio |
-| `comum.escolher_arquivo` | Escolher arquivo… | botão que abre o seletor de arquivo (Firebase, chaves, ícone) |
-| `comum.trocar` | Trocar… | ao lado de um arquivo já escolhido |
+| `comum.escolher` | Escolher… | empty picker |
+| `comum.escolher_arquivo` | Escolher arquivo… | button that opens the file picker (Firebase, keys, icon) |
+| `comum.trocar` | Trocar… | next to a file already chosen |
 | `comum.carregando` | Carregando… | |
 | `comum.ok` | Pronto | |
 | `comum.tentar_de_novo` | Tentar de novo | |
 | `comum.abrir_pasta` | Abrir pasta | |
-| `comum.mostrar_detalhes` | Mostrar detalhes | log recolhido |
+| `comum.mostrar_detalhes` | Mostrar detalhes | collapsed log |
 | `comum.ocultar_detalhes` | Ocultar detalhes | |
 
-## 3. Tela inicial
+## 3. Start screen
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `inicio.novo.titulo` | Novo jogo | título do diálogo pequeno aberto pelo cartão Novo jogo (UI_AUDITORIA 1) |
-| `inicio.novo.nome_placeholder` | Nome do jogo | padrão atual "Meu Jogo" continua |
-| `inicio.novo.nome_invalido` | Use pelo menos uma letra no nome. | botão desativado |
+| `inicio.novo.titulo` | Novo jogo | title of the small dialog opened by the New game card (UI_AUDITORIA 1) |
+| `inicio.novo.nome_placeholder` | Nome do jogo | current default "Meu Jogo" stays |
+| `inicio.novo.nome_invalido` | Use pelo menos uma letra no nome. | disabled button |
 | `inicio.novo.previa` | Pasta: {pasta} · Pacote: {id} | |
-| `inicio.novo.modelo` | Modelo | fase 2 |
+| `inicio.novo.modelo` | Modelo | phase 2 |
 | `inicio.novo.modelo.branco3d` | Em branco 3D | |
-| `inicio.criar` | Criar jogo… | hoje "Criar…" |
-| `inicio.criar.dialogo` | Onde salvar o jogo | título do seletor de pasta |
-| `inicio.abrir` | Abrir projeto… | hoje "Abrir um projeto…" |
+| `inicio.criar` | Criar jogo… | today "Criar…" |
+| `inicio.criar.dialogo` | Onde salvar o jogo | title of the folder picker |
+| `inicio.abrir` | Abrir projeto… | today "Abrir um projeto…" |
 | `inicio.abrir.dialogo` | Abrir projeto Forja | |
 | `inicio.abrir_existente` | Abrir este projeto | |
 | `inicio.recentes` | Recentes | |
 | `inicio.recente.aberto_em` | Aberto {quando} | "hoje", "ontem", "12/12" |
-| `inicio.recente.sumiu` | Pasta não encontrada | cartão apagado |
+| `inicio.recente.sumiu` | Pasta não encontrada | faded card |
 | `inicio.recente.remover` | Remover da lista | |
-| `inicio.vazio.titulo` | Comece seu primeiro jogo | sem recentes |
-| `inicio.cartao.novo.titulo` | Novo jogo | Brasa 2: cartão 1 (acento) |
+| `inicio.vazio.titulo` | Comece seu primeiro jogo | no recent projects |
+| `inicio.cartao.novo.titulo` | Novo jogo | Brasa 2: card 1 (accent) |
 | `inicio.cartao.novo.texto` | Comece um jogo do zero. | |
-| `inicio.cartao.abrir.titulo` | Abrir projeto | cartão 2 |
+| `inicio.cartao.abrir.titulo` | Abrir projeto | card 2 |
 | `inicio.cartao.abrir.texto` | Continue um jogo que está no computador. | |
-| `inicio.cartao.ia.titulo` | Conectar IA | cartão 3 (cor `ai`) |
+| `inicio.cartao.ia.titulo` | Conectar IA | card 3 (`ai` color) |
 | `inicio.cartao.ia.texto` | Ligue o Claude Code ou o Codex ao Forja. | |
-| `tempo.agora` | agora há pouco | tempo relativo (Recentes) |
+| `tempo.agora` | agora há pouco | relative time (Recent) |
 | `tempo.minutos_um` | há 1 minuto | |
 | `tempo.minutos_varios` | há {n} minutos | |
 | `tempo.horas_um` | há 1 hora | |
 | `tempo.horas_varios` | há {n} horas | |
 | `tempo.ontem` | ontem | |
-| `tempo.dias_varios` | há {n} dias | até 6 dias; depois, a data "12/12" |
+| `tempo.dias_varios` | há {n} dias | up to 6 days; after that, the date "12/12" |
 | `inicio.vazio.texto` | Crie um jogo em branco e peça para a sua IA montar a primeira fase. | |
 
-## 4. Toolbar, activity bar, abas e status bar
+## 4. Toolbar, activity bar, tabs and status bar
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `barra.projeto.abrir_outro` | Abrir outro projeto… | menu do projeto |
+| `barra.projeto.abrir_outro` | Abrir outro projeto… | project menu |
 | `barra.projeto.configuracoes` | Configurações do projeto… | |
-| `barra.projeto.tela_inicial` | Voltar à tela inicial | hoje "Tela inicial" |
+| `barra.projeto.tela_inicial` | Voltar à tela inicial | today "Tela inicial" |
 | `barra.cena` | Cena: {nome} | |
 | `barra.cena.nova` | Nova cena… | |
-| `barra.cena.nova.titulo` | Nome da nova cena | diálogo |
+| `barra.cena.nova.titulo` | Nome da nova cena | dialog |
 | `barra.desfazer.dica` | Desfazer (⌘Z). Também desfaz o que a IA mudou | |
 | `barra.refazer.dica` | Refazer (⇧⌘Z) | |
-| `barra.jogar` | Jogar | dica: "Jogar (⌘P)" |
-| `barra.pausar` | Pausar | dica "(⌘⇧P)" |
+| `barra.jogar` | Jogar | tooltip: "Jogar (⌘P)" |
+| `barra.pausar` | Pausar | tooltip "(⌘⇧P)" |
 | `barra.continuar` | Continuar | |
-| `barra.parar` | Parar | dica "(⌘P)" |
+| `barra.parar` | Parar | tooltip "(⌘P)" |
 | `barra.gerar_app` | Gerar app | |
 | `barra.gerar_app.android` | Android (APK de teste) | |
 | `barra.gerar_app.ios` | iPhone (simulador) | |
-| `barra.ia` | IA | dica "Painel da IA (⌘L)"; hoje "✨ Conectar IA" |
-| `barra.jogar.dica` | Jogar (⌘P) | Brasa 2: grupo de ícones sem texto |
+| `barra.ia` | IA | tooltip "Painel da IA (⌘L)"; today "✨ Conectar IA" |
+| `barra.jogar.dica` | Jogar (⌘P) | Brasa 2: icon group without text |
 | `barra.pausar.dica` | Pausar (⌘⇧P) | |
 | `barra.continuar.dica` | Continuar (⌘⇧P) | |
 | `barra.parar.dica` | Parar (⌘P) | |
-| `barra.trilha.projeto.dica` | Projeto: abrir outro, configurações, tela inicial | trilha "projeto / cena" |
+| `barra.trilha.projeto.dica` | Projeto: abrir outro, configurações, tela inicial | breadcrumb "projeto / cena" |
 | `barra.trilha.cena.dica` | Trocar de cena | |
 | `barra.prefs.dica` | Preferências (⌘,) | |
-| `barra.som.silenciar.dica` | Silenciar o jogo (só no editor) | alto-falante ao lado do Jogar; como o Mute Audio do Unity |
-| `barra.som.ligar.dica` | Ligar o som do jogo (só no editor) | o mesmo botão, com o som desligado |
+| `barra.som.silenciar.dica` | Silenciar o jogo (só no editor) | speaker next to Play; like Unity's Mute Audio |
+| `barra.som.ligar.dica` | Ligar o som do jogo (só no editor) | the same button, with sound off |
 | `atividade.hierarquia` | Hierarquia | |
 | `atividade.arquivos` | Arquivos | |
 | `atividade.buscar` | Buscar | |
 | `aba.cena` | Cena | |
 | `aba.jogo` | Jogo | |
-| `aba.nao_salvo.dica` | Mudanças não salvas | ponto na aba |
+| `aba.nao_salvo.dica` | Mudanças não salvas | dot on the tab |
 | `status.editando` | Editando | |
 | `status.jogando` | Jogando | |
 | `status.pausado` | Pausado | |
 | `status.objetos_um` | {cena} · 1 objeto | |
 | `status.objetos_varios` | {cena} · {n} objetos | |
 | `status.problemas.dica` | {e} erros, {a} avisos. Clique para ver | |
-| `status.ia_desconectada` | IA não conectada | clicável |
+| `status.ia_desconectada` | IA não conectada | clickable |
 | `status.ia_aguardando` | Aguardando a IA | |
 | `status.ia_conectada` | IA conectada | |
 | `status.fps` | {n} fps | |
 | `status.gerando` | Gerando {alvo}… | |
-| `status.gerando_progresso` | {alvo} · {pct}% | Brasa 2: progresso sai da toolbar |
-| `status.ao_vivo` | Jogando · edições ficam salvas | editar jogando |
-| `status.celular_conectado` | Celular conectado · {ms} ms | barra de status; dica com o nome do aparelho |
+| `status.gerando_progresso` | {alvo} · {pct}% | Brasa 2: progress leaves the toolbar |
+| `status.ao_vivo` | Jogando · edições ficam salvas | edit while playing |
+| `status.celular_conectado` | Celular conectado · {ms} ms | status bar; tooltip with the device name |
 | `status.celular_reconectando` | Reconectando ao celular… | |
 | `status.celular_desconectado` | Celular desconectado | |
 
-## 5. Aba Cena
+## 5. Scene tab
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `cena.adicionar` | Adicionar | hoje "+ Adicionar" (o + vira ícone) |
-| `cena.ferramenta.mover` | Mover | dica "(W)" |
+| `cena.adicionar` | Adicionar | today "+ Adicionar" (the + becomes an icon) |
+| `cena.ferramenta.mover` | Mover | tooltip "(W)" |
 | `cena.ferramenta.girar` | Girar | "(E)" |
 | `cena.ferramenta.escala` | Escala | "(R)" |
-| `cena.encaixar` | Encaixar | snap; dica "Segure ⇧ para encaixar" |
+| `cena.encaixar` | Encaixar | snap; tooltip "Segure ⇧ para encaixar" |
 | `cena.focar` | Focar na seleção | "(F)" |
-| `cena.dica_navegacao` | Arraste para girar · Botão direito ou ⌥ para mover · Role para aproximar · F para focar · ⇧ para encaixar | hoje com " \| " |
+| `cena.dica_navegacao` | Arraste para girar · Botão direito ou ⌥ para mover · Role para aproximar · F para focar · ⇧ para encaixar | today with " \| " |
 | `cena.vazia.titulo` | Cena vazia | |
 | `cena.vazia.texto` | Adicione um objeto ou peça para a sua IA montar a cena. | |
-| `cena.travada_jogando` | Pare o jogo para editar a cena | obsoleto com editar jogando; não usar |
+| `cena.travada_jogando` | Pare o jogo para editar a cena | obsolete with edit while playing; do not use |
 | `cena.ui_editar_no_jogo` | Itens de interface ficam na tela do aparelho. Ajuste a posição no Inspetor. | |
 
-### 5.1 Menu Adicionar (modelos prontos)
+### 5.1 Add menu (ready-made models)
 
-| Chave | Texto | Nome do objeto criado |
+| Key | Text | Name of the created object |
 |---|---|---|
 | `add.caixa` | Caixa | box |
 | `add.esfera` | Esfera | sphere |
@@ -184,50 +186,50 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 | `add.joystick` | Joystick | joystick |
 | `add.barra` | Barra de vida | bar |
 | `add.vazio` | Objeto vazio | object |
-| `add.grupo.formas` | Formas | separadores viram títulos |
+| `add.grupo.formas` | Formas | separators become titles |
 | `add.grupo.luz_camera` | Luz e câmera | |
 | `add.grupo.interface` | Interface | |
 
-## 6. Aba Jogo
+## 6. Game tab
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `jogo.aparelho` | Aparelho | iPhone, iPhone Pro Max, Android, iPad (nomes ficam) |
-| `jogo.girar` | Girar a tela | hoje só "⟲" |
+| `jogo.aparelho` | Aparelho | iPhone, iPhone Pro Max, Android, iPad (names stay) |
+| `jogo.girar` | Girar a tela | today only "⟲" |
 | `jogo.jogar_aqui` | Jogar aqui | |
 | `jogo.mostrar_fps` | Mostrar FPS e objetos | |
-| `jogo.fps_completo_um` | {fps} fps · {ms} ms · 1 objeto | pílula no canto da aba Jogo; ms com vírgula e 1 casa (16,7) |
-| `jogo.fps_completo_varios` | {fps} fps · {ms} ms · {n} objetos | usar `plural()` com o anterior |
-| `jogo.fps_curto` | {fps} fps | depois do clique na pílula |
+| `jogo.fps_completo_um` | {fps} fps · {ms} ms · 1 objeto | pill in the corner of the Game tab; ms with a decimal comma and 1 digit (16,7) |
+| `jogo.fps_completo_varios` | {fps} fps · {ms} ms · {n} objetos | use `plural()` with the previous one |
+| `jogo.fps_curto` | {fps} fps | after clicking the pill |
 
-## 7. Hierarquia
+## 7. Hierarchy
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `hier.titulo` | Hierarquia | dica do ícone na activity bar |
-| `hier.secao.objetos` | Objetos | Brasa 2: cabeçalho de seção da lista (não repete "Hierarquia") |
-| `hier.add.dica` | Adicionar objeto | botão + do cabeçalho |
+| `hier.titulo` | Hierarquia | tooltip of the icon in the activity bar |
+| `hier.secao.objetos` | Objetos | Brasa 2: list section header (does not repeat "Hierarquia") |
+| `hier.add.dica` | Adicionar objeto | + button in the header |
 | `hier.buscar` | Buscar objeto | |
 | `hier.sem_resultado` | Nenhum objeto com "{busca}" | |
-| `hier.molde` | molde | etiqueta na linha |
-| `hier.menu.duplicar` | Duplicar | atalho ⌘D à direita (sem espaços manuais) |
+| `hier.molde` | molde | tag on the row |
+| `hier.menu.duplicar` | Duplicar | shortcut ⌘D on the right (no manual spaces) |
 | `hier.menu.renomear` | Renomear | F2 |
 | `hier.menu.excluir` | Excluir | ⌫ |
 | `hier.menu.virar_molde` | Transformar em molde | |
 | `hier.menu.desfazer_molde` | Usar como objeto normal | |
-| `hier.menu.ocultar` | Ocultar no editor | fase 2 |
-| `hier.menu.copiar_nome` | Copiar nome | para usar em script |
+| `hier.menu.ocultar` | Ocultar no editor | phase 2 |
+| `hier.menu.copiar_nome` | Copiar nome | to use in scripts |
 | `hier.menu.adicionar_filho` | Adicionar dentro | |
-| `hier.soltar_raiz` | Solte aqui para tirar do grupo | arrastando |
-| `hier.scripts` | Scripts | lista atual; some quando Arquivos existir |
+| `hier.soltar_raiz` | Solte aqui para tirar do grupo | while dragging |
+| `hier.scripts` | Scripts | current list; goes away when Files exists |
 
-## 8. Inspetor
+## 8. Inspector
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
 | `insp.titulo` | Inspetor | |
-| `insp.pare_para_editar` | Pare o jogo para editar | obsoleto com editar jogando; não usar |
-| `insp.secao.transformacao` | Transformação | Brasa 2: cabeçalho de seção (o componente põe em caixa alta) |
+| `insp.pare_para_editar` | Pare o jogo para editar | obsolete with edit while playing; do not use |
+| `insp.secao.transformacao` | Transformação | Brasa 2: section header (the component puts it in uppercase) |
 | `insp.cena.titulo` | Cena | |
 | `insp.cena.dica` | Selecione um objeto para ver os detalhes dele. | |
 | `insp.nome` | Nome | |
@@ -238,35 +240,35 @@ Versão 2.4, 16/12/2026 (efeitos de cena §21; recursos de jogo §20, sem aparel
 | `insp.rotacao` | Rotação | |
 | `insp.escala` | Escala | |
 | `insp.etiquetas` | Etiquetas | |
-| `insp.etiquetas.placeholder` | moeda, inimigo | hoje "coin, enemy" |
+| `insp.etiquetas.placeholder` | moeda, inimigo | today "coin, enemy" |
 | `insp.etiquetas.dica` | Separe por vírgula. Os scripts acham grupos com find_tag. | |
-| `insp.add_componente` | Adicionar componente | hoje "+ Componente" |
+| `insp.add_componente` | Adicionar componente | today "+ Componente" |
 | `insp.add_componente.buscar` | Buscar componente | |
 | `insp.componente.remover` | Remover componente | |
 | `insp.componente.restaurar` | Restaurar padrão | |
 | `insp.componente.copiar` | Copiar valores | |
 | `insp.componente.colar` | Colar valores | |
 | `insp.nenhum_arquivo` | Nenhum arquivo deste tipo no projeto | |
-| `insp.nenhum_objeto` | Nenhum objeto | lista vazia ao escolher objeto |
-| `insp.buscar_arquivo` | Buscar arquivo | dentro da lista de arquivos |
-| `insp.sem_resultado` | Nada com esse nome | busca da lista sem resultado |
-| `insp.rodas_dica` | Coloque as rodas dentro do carro na Hierarquia | lista de rodas vazia |
-| `insp.importar` | Importar arquivo… | fase 2 se depender de Arquivos |
+| `insp.nenhum_objeto` | Nenhum objeto | empty list when choosing an object |
+| `insp.buscar_arquivo` | Buscar arquivo | inside the file list |
+| `insp.sem_resultado` | Nada com esse nome | list search with no result |
+| `insp.rodas_dica` | Coloque as rodas dentro do carro na Hierarquia | empty wheel list |
+| `insp.importar` | Importar arquivo… | phase 2 if it depends on Files |
 | `insp.param.titulo` | Parâmetros | |
-| `insp.param.novo` | Nome do parâmetro | placeholder; hoje "novo parâmetro" |
-| `insp.param.add_numero` | Adicionar número | hoje "+ número" |
+| `insp.param.novo` | Nome do parâmetro | placeholder; today "novo parâmetro" |
+| `insp.param.add_numero` | Adicionar número | today "+ número" |
 | `insp.param.add_texto` | Adicionar texto | |
 | `insp.param.add_sim_nao` | Adicionar sim/não | |
 | `insp.param.remover` | Remover parâmetro | |
 | `insp.param.lista_so_ia` | Listas só podem ser editadas pela IA ou no arquivo. | |
 
-## 9. Componentes, campos e opções
+## 9. Components, fields and options
 
-Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
+Review of the names in `inspector.rs`. The "Old label" column only when it changes.
 
-### 9.1 Componentes (`comp.<chave>`)
+### 9.1 Components (`comp.<chave>`)
 
-| Chave | Texto | Hoje |
+| Key | Text | Old label / where |
 |---|---|---|
 | `comp.mesh` | Forma 3D | |
 | `comp.model` | Modelo 3D | |
@@ -274,21 +276,21 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `comp.light` | Luz | |
 | `comp.camera` | Câmera | |
 | `comp.rigidbody` | Corpo físico | |
-| `comp.collider` | Colisão | Colisor |
+| `comp.collider` | Colisão | "Colisor" |
 | `comp.script` | Script | |
 | `comp.audio` | Som | |
 | `comp.particles` | Partículas | |
 | `comp.trail` | Rastro | |
 | `comp.text` | Texto na tela | |
-| `comp.button` | Botão na tela | Botão de toque |
+| `comp.button` | Botão na tela | "Botão de toque" |
 | `comp.joystick` | Joystick | |
 | `comp.bar` | Barra | |
 | `comp.vehicle` | Carro | |
 | `comp.joint` | Junta | |
 
-### 9.2 Campos (`campo.<chave>`)
+### 9.2 Fields (`campo.<chave>`)
 
-| Chave | Texto | Hoje |
+| Key | Text | Old label / where |
 |---|---|---|
 | `campo.shape` | Forma | |
 | `campo.size` | Tamanho | |
@@ -297,7 +299,7 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.roughness` | Aspereza | |
 | `campo.emissive` | Brilho próprio | |
 | `campo.texture` | Textura | |
-| `campo.texture_tile` | Repetir a cada | Forma 3D; metros por repetição da textura (piso de azulejo); 0 = esticar a imagem inteira no objeto |
+| `campo.texture_tile` | Repetir a cada | Shape 3D; meters per texture repeat (tiled floor); 0 = stretch the whole image over the object |
 | `campo.path` | Arquivo | |
 | `campo.animation` | Animação | |
 | `campo.image` | Imagem | |
@@ -309,30 +311,30 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.angle` | Abertura | |
 | `campo.shadows` | Sombras | |
 | `campo.fov` | Campo de visão | |
-| `campo.orthographic` | Visão 2D | Altura 2D; antes "Visão 2D (altura)" (não cabia em 96 px) |
+| `campo.orthographic` | Visão 2D | 2D height; was "Visão 2D (altura)" (did not fit in 96 px) |
 | `campo.follow` | Seguir | |
-| `campo.follow_speed` | Rapidez | Rapidez; antes "Rapidez ao seguir" (não cabia em 96 px) |
+| `campo.follow_speed` | Rapidez | Speed; was "Rapidez ao seguir" (did not fit in 96 px) |
 | `campo.mass` | Massa | |
 | `campo.gravity_scale` | Gravidade | |
-| `campo.linear_damping` | Freio ao andar | Freio linear |
-| `campo.angular_damping` | Freio ao girar | Freio de giro |
-| `campo.lock_rotation` | Não girar | Travar giro |
-| `campo.lock_2d` | Só em 2D | Travar em 2D |
+| `campo.linear_damping` | Freio ao andar | "Freio linear" |
+| `campo.angular_damping` | Freio ao girar | "Freio de giro" |
+| `campo.lock_rotation` | Não girar | "Travar giro" |
+| `campo.lock_2d` | Só em 2D | "Travar em 2D" |
 | `campo.sensor` | Só detectar | |
 | `campo.friction` | Atrito | |
 | `campo.bounce` | Quique | |
 | `campo.params` | Parâmetros | |
 | `campo.volume` | Volume | |
 | `campo.looped` | Repetir | |
-| `campo.pitch` | Tom | Som: 1 = o do arquivo, 2 = uma oitava acima |
-| `campo.channel` | Canal | Som: effects, music, voice ou um nome do jogo |
-| `campo.near_som` | Cheio até | Som, campo `near`, em metros |
-| `campo.far_som` | Alcance | Som, campo `far`, em metros; 0 = igual em todo lugar |
-| `campo.falloff` | Queda | Som: curva da distância |
-| `campo.far_muffle` | Abafa longe | Som: 0 = nada, 1 = bem abafado |
-| `campo.fade_in_som` | Sobe em | Som, campo `fade_in`, em segundos |
-| `campo.bpm` | Batidas/min | Som |
-| `campo.rate` | Por segundo | Por segundo; antes "Partículas por segundo" (não cabia em 96 px) |
+| `campo.pitch` | Tom | Sound: 1 = the file's own pitch, 2 = one octave up |
+| `campo.channel` | Canal | Sound: effects, music, voice or a name from the game |
+| `campo.near_som` | Cheio até | Sound, field `near`, in meters |
+| `campo.far_som` | Alcance | Sound, field `far`, in meters; 0 = same everywhere |
+| `campo.falloff` | Queda | Sound: distance curve |
+| `campo.far_muffle` | Abafa longe | Sound: 0 = none, 1 = very muffled |
+| `campo.fade_in_som` | Sobe em | Sound, field `fade_in`, in seconds |
+| `campo.bpm` | Batidas/min | Sound |
+| `campo.rate` | Por segundo | Per second; was "Partículas por segundo" (did not fit in 96 px) |
 | `campo.lifetime` | Duração | |
 | `campo.speed` | Velocidade | |
 | `campo.spread` | Abertura | |
@@ -340,66 +342,66 @@ Revisão dos nomes de `inspector.rs`. Coluna "Hoje" só quando muda.
 | `campo.gravity` | Gravidade | |
 | `campo.size_end` | Tamanho final | |
 | `campo.text` | Texto | |
-| `campo.anchor` | Canto da tela | Posição |
+| `campo.anchor` | Canto da tela | "Posição" |
 | `campo.offset` | Deslocamento | |
-| `campo.action` | Nome da ação | Ação |
-| `campo.label` | Texto do botão | Rótulo |
-| `campo.key` | Tecla | Tecla; antes "Tecla no computador" (não cabia em 96 px) |
+| `campo.action` | Nome da ação | "Ação" |
+| `campo.label` | Texto do botão | "Rótulo" |
+| `campo.key` | Tecla | "Céu" |
 | `campo.value` | Valor | |
-| `campo.sky_color` | Cor do céu | Céu |
-| `campo.ambient_color` | Luz ambiente | Luz ambiente; antes "Cor da luz ambiente" (não cabia em 96 px) |
-| `campo.ambient_brightness` | Força ambiente | Força ambiente; antes "Força da luz ambiente" (não cabia em 96 px) |
+| `campo.sky_color` | Cor do céu | Key; was "Tecla no computador" (did not fit in 96 px) |
+| `campo.ambient_color` | Luz ambiente | Ambient light; was "Cor da luz ambiente" (did not fit in 96 px) |
+| `campo.ambient_brightness` | Força ambiente | Ambient strength; was "Força da luz ambiente" (did not fit in 96 px) |
 | `campo.fog_end` | Névoa até | |
-| `campo.bloom` | Brilho (bloom) | Brilho (bloom); antes "Brilho extra (bloom)" (não cabia em 96 px) |
-| `campo.gravity_cena` | Gravidade | settings.gravity; antes "Gravidade da cena" (não cabia em 96 px) |
-| `campo.wheels` | Rodas | Carro |
-| `campo.object` | Objeto da roda | Carro; hoje "Objeto" |
-| `campo.steer` | Volante | Carro, por roda; antes "Vira com o volante" (não cabia em 96 px) |
-| `campo.drive` | Recebe o motor | Carro, por roda |
-| `campo.wheel_radius` | Raio da roda | Carro |
-| `campo.engine_force` | Força do motor | Carro |
-| `campo.brake_force` | Força do freio | Carro |
-| `campo.max_speed` | Vel. máxima | Carro; antes "Velocidade máxima" (não cabia em 96 px) |
-| `campo.max_steer` | Giro máximo | Carro; hoje "Giro do volante"; antes "Ângulo do volante" (não cabia em 96 px) |
-| `campo.grip` | Aderência | Carro |
-| `campo.suspension_travel` | Curso da mola | Carro; antes "Curso da suspensão" (não cabia em 96 px) |
-| `campo.suspension_hz` | Dureza da mola | Carro; antes "Dureza da suspensão" (não cabia em 96 px) |
-| `campo.suspension_damping` | Amortecimento | Carro |
-| `campo.slide_grip` | Ader. ao deslizar | Veículo: parte da aderência que sobra escorregando; 1 = a mesma |
-| `campo.stability` | Estabilidade | Veículo: graus de lado antes de se endireitar; 0 = desligado |
-| `campo.balance` | Equilíbrio | Veículo de 2 rodas: inclinação máxima na curva; 0 = desligado |
-| `campo.gears` | Marchas | Veículo: até que parte da velocidade vai cada uma |
-| `campo.rpm` | Giro do motor | Veículo: parado e no limite, por minuto |
-| `campo.engine_curve` | Curva do motor | Veículo: pontos de giro e força, de 0 a 1 |
-| `campo.camber` | Cambagem | Carro, por roda, em graus; negativo = topo para dentro |
-| `campo.steer_angle` | Giro da roda | Carro, por roda, em graus; vazio = o do veículo, negativo = lado contrário |
-| `campo.wheel_offset` | Afastamento | Carro, por roda, em metros |
-| `comp.model_part` | Parte do modelo | uma peça do modelo 3D de outro objeto (porta, tampa) que vira objeto |
-| `campo.of` | Do objeto | Parte do modelo: quem tem o modelo 3D |
-| `campo.part` | Peça | Parte do modelo: nome da peça no arquivo 3D |
-| `campo.to` | Preso em | Junta |
-| `campo.anchor_junta` | Ponto preso | Junta, campo `anchor`. Hoje aparece "Canto da tela" (bug: mesmo nome do campo de interface); antes "Ponto de encaixe" (não cabia em 96 px) |
-| `campo.to_anchor` | Ponto no outro | Junta; hoje "Ponto no outro"; antes "Encaixe no outro objeto" (não cabia em 96 px) |
-| `campo.axis` | Eixo | Junta |
-| `campo.min` | Limite mínimo | Junta; na Câmera cinema, um canto da caixa de onde a câmera não sai |
-| `campo.max` | Limite máximo | Junta; na Câmera cinema, o outro canto |
-| `campo.length` | Comprimento | Junta |
-| `campo.motor_speed` | Vel. do motor | Junta; antes "Velocidade do motor" (não cabia em 96 px) |
-| `campo.motor_force` | Força do motor | Junta |
-| `campo.spring_hz` | Dureza da mola | Junta |
-| `campo.spring_damping` | Amortecimento | Junta |
-| `campo.break_force` | Resistência | Junta; hoje "Quebra com força"; antes "Força para quebrar" (não cabia em 96 px) |
-| `campo.collide` | Batem entre si | Junta |
-| `campo.width_end` | Largura final | Rastro |
-| `campo.flat` | No chão | Rastro; marca de pneu; antes "Deitado no chão" |
-| `campo.on` | Começa ligado | Rastro |
-| `campo.fit` | Usar o modelo | Colisão, só com Modelo 3D; antes "Seguir o modelo" |
+| `campo.bloom` | Brilho (bloom) | Glow (bloom); was "Brilho extra (bloom)" (did not fit in 96 px) |
+| `campo.gravity_cena` | Gravidade | settings.gravity; was "Gravidade da cena" (did not fit in 96 px) |
+| `campo.wheels` | Rodas | Car |
+| `campo.object` | Objeto da roda | Car; today "Objeto" |
+| `campo.steer` | Volante | Car, per wheel; was "Vira com o volante" (did not fit in 96 px) |
+| `campo.drive` | Recebe o motor | Car, per wheel |
+| `campo.wheel_radius` | Raio da roda | Car |
+| `campo.engine_force` | Força do motor | Car |
+| `campo.brake_force` | Força do freio | Car |
+| `campo.max_speed` | Vel. máxima | Car; was "Velocidade máxima" (did not fit in 96 px) |
+| `campo.max_steer` | Giro máximo | Car; today "Giro do volante"; was "Ângulo do volante" (did not fit in 96 px) |
+| `campo.grip` | Aderência | Car |
+| `campo.suspension_travel` | Curso da mola | Car; was "Curso da suspensão" (did not fit in 96 px) |
+| `campo.suspension_hz` | Dureza da mola | Car; was "Dureza da suspensão" (did not fit in 96 px) |
+| `campo.suspension_damping` | Amortecimento | Car |
+| `campo.slide_grip` | Ader. ao deslizar | Vehicle: share of grip left while sliding; 1 = the same |
+| `campo.stability` | Estabilidade | Vehicle: degrees of tilt before it rights itself; 0 = off |
+| `campo.balance` | Equilíbrio | 2-wheel vehicle: maximum lean in curves; 0 = off |
+| `campo.gears` | Marchas | Vehicle: up to what share of the speed each one applies |
+| `campo.rpm` | Giro do motor | Vehicle: at rest and at the limit, per minute |
+| `campo.engine_curve` | Curva do motor | Vehicle: points of turning and force, from 0 to 1 |
+| `campo.camber` | Cambagem | Car, per wheel, in degrees; negative = top leans in |
+| `campo.steer_angle` | Giro da roda | Car, per wheel, in degrees; empty = the vehicle's value, negative = opposite side |
+| `campo.wheel_offset` | Afastamento | Car, per wheel, in meters |
+| `comp.model_part` | Parte do modelo | a part of another object's 3D model (door, lid) that becomes an object |
+| `campo.of` | Do objeto | Model part: the object that has the 3D model |
+| `campo.part` | Peça | Model part: name of the part in the 3D file |
+| `campo.to` | Preso em | Joint |
+| `campo.anchor_junta` | Ponto preso | Joint, field `anchor`. Today it shows "Canto da tela" (bug: same name as the UI field); was "Ponto de encaixe" (did not fit in 96 px) |
+| `campo.to_anchor` | Ponto no outro | Joint; today "Ponto no outro"; was "Encaixe no outro objeto" (did not fit in 96 px) |
+| `campo.axis` | Eixo | Joint |
+| `campo.min` | Limite mínimo | Joint; on the Cinema camera, one corner of the box the camera stays inside |
+| `campo.max` | Limite máximo | Joint; on the Cinema camera, the other corner |
+| `campo.length` | Comprimento | Joint |
+| `campo.motor_speed` | Vel. do motor | Joint; was "Velocidade do motor" (did not fit in 96 px) |
+| `campo.motor_force` | Força do motor | Joint |
+| `campo.spring_hz` | Dureza da mola | Joint |
+| `campo.spring_damping` | Amortecimento | Joint |
+| `campo.break_force` | Resistência | Joint; today "Quebra com força"; was "Força para quebrar" (did not fit in 96 px) |
+| `campo.collide` | Batem entre si | Joint |
+| `campo.width_end` | Largura final | Trail |
+| `campo.flat` | No chão | Trail; tire mark; was "Deitado no chão" |
+| `campo.on` | Começa ligado | Trail |
+| `campo.fit` | Usar o modelo | Collision, only with a 3D model; was "Seguir o modelo" |
 
-As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem acento). Ver risco R2.
+Field tooltips come from the schema descriptions in `forja_core` (today without accents). See risk R2.
 
-### 9.3 Opções (`opcao.<valor>`)
+### 9.3 Options (`opcao.<valor>`)
 
-| Chave | Texto | Hoje |
+| Key | Text | Old label / where |
 |---|---|---|
 | `opcao.box` | Caixa | |
 | `opcao.sphere` | Esfera | |
@@ -408,48 +410,48 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `opcao.cone` | Cone | |
 | `opcao.plane` | Plano | |
 | `opcao.torus` | Anel | |
-| `opcao.fixed` | Colado | Junta |
-| `opcao.hinge` | Dobradiça | Junta |
-| `opcao.ball` | Engate de bola | Junta |
-| `opcao.slider` | Trilho | Junta |
-| `opcao.rope` | Corda | Junta |
-| `opcao.spring` | Mola | Junta |
-| `opcao.hull` | Contorno simples | Colisão > Usar o modelo |
-| `opcao.exact` | Cada detalhe | Colisão > Usar o modelo; só para objeto parado |
+| `opcao.fixed` | Colado | Joint |
+| `opcao.hinge` | Dobradiça | Joint |
+| `opcao.ball` | Engate de bola | Joint |
+| `opcao.slider` | Trilho | Joint |
+| `opcao.rope` | Corda | Joint |
+| `opcao.spring` | Mola | Joint |
+| `opcao.hull` | Contorno simples | Collision > "Usar o modelo" |
+| `opcao.exact` | Cada detalhe | Collision > "Usar o modelo"; only for objects that do not move |
 | `opcao.directional` | Sol | |
 | `opcao.point` | Lâmpada | |
 | `opcao.spot` | Holofote | |
-| `opcao.dynamic` | Cai e colide | Dinâmico |
+| `opcao.dynamic` | Cai e colide | "Dinâmico" |
 | `opcao.static` | Parado | |
-| `opcao.kinematic` | Movido por script | Guiado por script |
-| `opcao.top_left` | Cima, esquerda | Cima esq. |
+| `opcao.kinematic` | Movido por script | "Guiado por script" |
+| `opcao.top_left` | Cima, esquerda | "Cima esq." |
 | `opcao.top` | Cima | |
-| `opcao.top_right` | Cima, direita | Cima dir. |
+| `opcao.top_right` | Cima, direita | "Cima dir." |
 | `opcao.left` | Esquerda | |
 | `opcao.center` | Centro | |
 | `opcao.right` | Direita | |
-| `opcao.bottom_left` | Baixo, esquerda | Baixo esq. |
+| `opcao.bottom_left` | Baixo, esquerda | "Baixo esq." |
 | `opcao.bottom` | Baixo | |
-| `opcao.bottom_right` | Baixo, direita | Baixo dir. |
-| `opcao.portrait` | Em pé | projeto |
-| `opcao.do_objeto` | Do objeto | Colisão > Forma e Tamanho: usa a forma e o tamanho do próprio objeto; no lugar da chave "usar próprio" (UI_AUDITORIA 8) |
-| `opcao.landscape` | Deitado | projeto |
+| `opcao.bottom_right` | Baixo, direita | "Baixo dir." |
+| `opcao.portrait` | Em pé | project |
+| `opcao.do_objeto` | Do objeto | Collision > Shape and Size: uses the object's own shape and size; replaces the "usar próprio" switch (UI_AUDITORIA 8) |
+| `opcao.landscape` | Deitado | project |
 
-## 10. Código e Arquivos
+## 10. Code and Files
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `codigo.salvar` | Salvar | dica "(⌘S)" |
-| `codigo.erro_linha` | Linha {l}, coluna {c}: {mensagem} | faixa no topo |
+| `codigo.salvar` | Salvar | tooltip "(⌘S)" |
+| `codigo.erro_linha` | Linha {l}, coluna {c}: {mensagem} | banner at the top |
 | `codigo.novo_script` | Novo script… | |
-| `codigo.novo_script.titulo` | Nome do script | diálogo; sugere `{objeto}.rhai` |
-| `codigo.novo_script.modelo` | // Roda uma vez quando o objeto aparece.\nfn on_start() {\n}\n\n// Roda a cada quadro. dt = segundos desde o último quadro.\nfn on_update(dt) {\n}\n | conteúdo do arquivo novo |
+| `codigo.novo_script.titulo` | Nome do script | dialog; suggests `{objeto}.rhai` |
+| `codigo.novo_script.modelo` | // Roda uma vez quando o objeto aparece.\nfn on_start() {\n}\n\n// Roda a cada quadro. dt = segundos desde o último quadro.\nfn on_update(dt) {\n}\n | content of the new file |
 | `codigo.buscar` | Buscar | |
 | `codigo.substituir` | Substituir | |
 | `codigo.substituir_tudo` | Substituir tudo | |
 | `codigo.ir_para_linha` | Ir para a linha… | |
 | `codigo.resultados` | {i} de {n} | |
-| `codigo.conflito` | A IA mudou este script enquanto você editava. | barra |
+| `codigo.conflito` | A IA mudou este script enquanto você editava. | bar |
 | `codigo.conflito.usar_ia` | Usar a versão da IA | |
 | `codigo.conflito.manter` | Manter a minha | |
 | `arquivos.titulo` | Arquivos | |
@@ -457,22 +459,22 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `arquivos.nova_cena` | Nova cena… | |
 | `arquivos.mostrar_finder` | Mostrar no Finder | |
 | `arquivos.excluir` | Mover para a lixeira | |
-| `arquivos.excluido` | {arquivo} movido para a lixeira | toast com ação Desfazer |
+| `arquivos.excluido` | {arquivo} movido para a lixeira | toast with an Undo action |
 | `arquivos.vazio` | Nenhum arquivo ainda. Crie um script ou peça para a IA. | |
 
-## 11. Painel IA
+## 11. AI panel
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
 | `ia.titulo` | IA | |
-| `ia.conectar.titulo` | Conecte sua IA | hoje janela "Conectar IA" |
+| `ia.conectar.titulo` | Conecte sua IA | today the "Conectar IA" window |
 | `ia.conectar.texto` | Copie o comando, cole no terminal e depois peça o que quiser. O que a IA mudar aparece aqui na hora, e ⌘Z desfaz. | |
 | `ia.conectar.passo1` | 1. Escolha a sua IA | |
 | `ia.conectar.passo2` | 2. Copie o comando | |
 | `ia.conectar.passo3` | 3. Cole no terminal e aperte Enter | |
 | `ia.conectar.passo4` | 4. Peça algo para a IA. Este painel muda sozinho quando ela se conectar. | |
-| `ia.claude_code` | Claude Code | nome do produto |
-| `ia.codex` | Codex | nome do produto |
+| `ia.claude_code` | Claude Code | product name |
+| `ia.codex` | Codex | product name |
 | `ia.copiar_comando` | Copiar comando | |
 | `ia.aguardando` | Esperando a primeira mensagem da IA… | |
 | `ia.conectada` | Conectada. Última atividade {quando}. | |
@@ -484,27 +486,27 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `ia.mudanca.removeu_varios` | removeu {n} objetos | |
 | `ia.mudanca.e_mais` | {lista} e mais {n} | |
 | `ia.mudanca.configuracoes` | mudou as configurações da cena | |
-| `ia.mudanca.arquivo_criado` | criou {arquivo} | hoje "{f} foi criado" |
-| `ia.mudanca.arquivo_mudou` | mudou {arquivo} | hoje "{f} mudou" |
+| `ia.mudanca.arquivo_criado` | criou {arquivo} | today "{f} foi criado" |
+| `ia.mudanca.arquivo_mudou` | mudou {arquivo} | today "{f} mudou" |
 | `ia.ver` | Ver | |
 | `ia.desfazer` | Desfazer | |
-| `ia.desfazer.pergunta_um` | Desfazer esta mudança e a que veio depois? | diálogo de confirmação (`ds::dialogo`), quando há 1 mudança depois |
+| `ia.desfazer.pergunta_um` | Desfazer esta mudança e a que veio depois? | confirmation dialog (`ds::dialogo`), when there is 1 later change |
 | `ia.desfazer.pergunta_varios` | Desfazer esta mudança e as {n} que vieram depois? | |
 | `ia.desfazer.feito_um` | Mudança da IA desfeita | Console |
 | `ia.desfazer.feito_varios` | {n} mudanças da IA desfeitas | |
-| `ia.desfazer.parcial_um` | 1 mudança desfeita. O resto parou porque {erro} | aviso no Console |
+| `ia.desfazer.parcial_um` | 1 mudança desfeita. O resto parou porque {erro} | warning in the Console |
 | `ia.desfazer.parcial_varios` | {n} mudanças desfeitas. O resto parou porque {erro} | |
-| `ia.desfazer.falhou` | Não deu para desfazer: {erro} | quando nada foi desfeito |
+| `ia.desfazer.falhou` | Não deu para desfazer: {erro} | when nothing was undone |
 | `ia.sugestoes.titulo` | Ideias para pedir | |
 | `ia.sugestoes.1` | Crie uma fase com 10 moedas e um personagem que pula. | |
 | `ia.sugestoes.2` | Adicione um placar no topo e uma tela de vitória. | |
 | `ia.sugestoes.3` | Deixe o jogo mais bonito: cores, luz e partículas ao pegar moeda. | |
 | `ia.sugestoes.4` | Jogue a fase com um bot e me diga se dá para vencer. | |
-| `ia.pedir_para_ia` | Pedir para a IA | atalho para o painel |
+| `ia.pedir_para_ia` | Pedir para a IA | shortcut to the panel |
 
-## 12. Paleta de comandos e atalhos
+## 12. Command palette and shortcuts
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
 | `paleta.placeholder` | Buscar comando, objeto, arquivo ou cena | |
 | `paleta.dica` | > comandos   @ objetos   # arquivos | |
@@ -514,13 +516,13 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `paleta.grupo.objetos` | Objetos | |
 | `paleta.grupo.arquivos` | Arquivos | |
 | `paleta.grupo.cenas` | Cenas | |
-| `paleta.indisponivel.sem_selecao` | Selecione um objeto primeiro | motivo de comando desativado |
+| `paleta.indisponivel.sem_selecao` | Selecione um objeto primeiro | reason a command is disabled |
 | `paleta.indisponivel.jogando` | Pare o jogo primeiro | |
 | `atalhos.titulo` | Atalhos | ⌘⇧/ |
 
-### 12.1 Comandos (`cmd.*`), um para cada ação
+### 12.1 Commands (`cmd.*`), one for each action
 
-| Chave | Texto | Atalho |
+| Key | Text | Shortcut |
 |---|---|---|
 | `cmd.paleta` | Abrir paleta de comandos | ⌘K |
 | `cmd.jogar` | Jogar ou parar | ⌘P |
@@ -540,7 +542,7 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `cmd.ia` | Mostrar ou ocultar painel da IA | ⌘L |
 | `cmd.fechar_aba` | Fechar aba | ⌘W |
 | `cmd.proxima_aba` | Próxima aba | ⌃Tab |
-| `cmd.buscar` | Buscar | ⌘F (no código: no arquivo; fora: busca do painel ativo) |
+| `cmd.buscar` | Buscar | ⌘F (in code: in the file; elsewhere: search in the active panel) |
 | `cmd.substituir` | Substituir no arquivo | ⌥⌘F |
 | `cmd.prefs` | Abrir preferências | ⌘, |
 | `cmd.atalhos` | Ver atalhos | ⌘⇧/ (ABNT2: ⌘?) |
@@ -558,55 +560,55 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `cmd.limpar_console` | Limpar console | |
 | `cmd.conectar_ia` | Conectar IA | |
 
-## 13. Build e Configurações do projeto
+## 13. Build and Project settings
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `build.titulo` | Gerar app | aba do painel inferior; glossário: não usar "build" na tela. Mesmo nome do botão da barra de cima de propósito: o botão abre esta aba |
+| `build.titulo` | Gerar app | bottom panel tab; glossary: do not use "build" on screen. Same name as the top bar button on purpose: the button opens this tab |
 | `build.gerando` | Gerando {alvo}… | |
 | `build.primeira_vez` | A primeira vez leva alguns minutos. | |
 | `build.etapa.conferir` | Conferindo o projeto | |
 | `build.etapa.compilar` | Compilando o motor | |
 | `build.etapa.montar` | Montando o app | |
-| `build.pronto` | {alvo} pronto | toast e painel |
+| `build.pronto` | {alvo} pronto | toast and panel |
 | `build.cancelar` | Cancelar | |
 | `build.cancelado` | Geração cancelada | |
-| `build.falhou` | Não deu para gerar o {alvo}. | seguido da causa |
+| `build.falhou` | Não deu para gerar o {alvo}. | followed by the cause |
 | `build.conserto` | Como resolver: {conserto} | |
 | `build.bloqueado_problemas` | Corrija {n} problemas na cena antes de gerar o app. | |
-| `build.instalar` | Instalar no {aparelho} | fase 2 |
+| `build.instalar` | Instalar no {aparelho} | phase 2 |
 | `build.alvo.android` | APK de Android | |
 | `build.alvo.ios` | app de iPhone | |
-| `build.gerar` | Gerar | botão principal do painel |
-| `build.resultado` | {alvo}, {tamanho} em {tempo} | linha do resultado |
-| `build.tamanho` | {n} MB | uma casa decimal com vírgula: "84,0 MB" |
+| `build.gerar` | Gerar | main button of the panel |
+| `build.resultado` | {alvo}, {tamanho} em {tempo} | result row |
+| `build.tamanho` | {n} MB | one decimal digit with a comma: "84,0 MB" |
 | `build.tempo_seg` | {s} s | |
-| `build.tempo_min` | {m} min {s} s | segundos com 2 dígitos |
-| `build.chip.pronto` | Pronto | etiqueta do resultado |
-| `build.chip.falhou` | Falhou | etiqueta do resultado |
+| `build.tempo_min` | {m} min {s} s | seconds with 2 digits |
+| `build.chip.pronto` | Pronto | result tag |
+| `build.chip.falhou` | Falhou | result tag |
 | `build.parou_na_etapa` | {alvo}: parou em "{etapa}" | |
-| `build.etapa_nome.validate` | Conferir o projeto | nome da etapa que falhou |
+| `build.etapa_nome.validate` | Conferir o projeto | name of the step that failed |
 | `build.etapa_nome.environment` | Ferramentas do computador | |
 | `build.etapa_nome.package` | Montar o pacote | |
 | `build.etapa_nome.compile` | Compilar | |
 | `build.etapa_nome.gradle` | Preparar o Android (Gradle) | |
 | `build.etapa_nome.sign` | Assinar | |
-| `build.problemas_antes_um` | 1 problema para resolver antes | hoje "problema(s)" |
+| `build.problemas_antes_um` | 1 problema para resolver antes | today "problema(s)" |
 | `build.problemas_antes_varios` | {n} problemas para resolver antes | |
-| `build.erro_desconhecido` | A geração parou sem explicar o motivo. Abra o registro para ver os detalhes. | hoje "erro desconhecido" |
-| `build.erro_cli_nao_abriu` | Não deu para abrir a ferramenta de geração ({caminho}). Reinstale o Forja. | hoje "nao deu para abrir a CLI" |
-| `build.erro_cli_sem_resposta` | A geração terminou sem resposta. Abra o registro para ver os detalhes. | hoje "a CLI terminou sem resposta" |
-| `build.registro_vazio` | O registro da geração aparece aqui. | hoje "O log do build aparece aqui." |
-| `build.abrir_registro` | Abrir registro | hoje "Abrir log" |
-| `build.abrir_pasta` | Mostrar no Finder | hoje "Abrir pasta"; revela o arquivo gerado |
-| `build.copiar_instalar` | Copiar comando de instalação | dica mostra o comando |
+| `build.erro_desconhecido` | A geração parou sem explicar o motivo. Abra o registro para ver os detalhes. | today "erro desconhecido" |
+| `build.erro_cli_nao_abriu` | Não deu para abrir a ferramenta de geração ({caminho}). Reinstale o Forja. | today "nao deu para abrir a CLI" |
+| `build.erro_cli_sem_resposta` | A geração terminou sem resposta. Abra o registro para ver os detalhes. | today "a CLI terminou sem resposta" |
+| `build.registro_vazio` | O registro da geração aparece aqui. | today "O log do build aparece aqui." |
+| `build.abrir_registro` | Abrir registro | today "Abrir log" |
+| `build.abrir_pasta` | Mostrar no Finder | today "Abrir pasta"; reveals the generated file |
+| `build.copiar_instalar` | Copiar comando de instalação | tooltip shows the command |
 | `build.ambiente.titulo` | Preparar o computador | |
 | `build.ambiente.ok` | Pronto | |
 | `build.ambiente.falta` | Falta instalar | |
 | `build.ambiente.checando` | Conferindo… | |
 | `build.ambiente.conferir_de_novo` | Conferir de novo | |
 | `build.ambiente.conferir.dica` | Confere o Android SDK, o NDK, o Java, o Xcode e o Rust. | |
-| `build.ambiente.opcional` | opcional | etiqueta ao lado do item |
+| `build.ambiente.opcional` | opcional | tag next to the item |
 | `build.ambiente.rust` | Rust | |
 | `build.ambiente.alvo_android` | Suporte a Android no Rust | |
 | `build.ambiente.sdk` | Android SDK | |
@@ -620,16 +622,16 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `proj.versao` | Versão | |
 | `proj.orientacao` | Orientação da tela | |
 | `proj.cena_inicial` | Cena inicial | |
-| `proj.icone` | Ícone do app | Configurações do projeto |
-| `proj.icone.dica` | PNG quadrado, 1024 × 1024, sem transparência | ao lado do ícone vazio; a App Store recusa ícone transparente (PIPELINE_BUILD §5) |
-| `proj.nav.grupo_projeto` | Projeto | grupo da navegação à esquerda (janela grande de Configurações) |
+| `proj.icone` | Ícone do app | Project settings |
+| `proj.icone.dica` | PNG quadrado, 1024 × 1024, sem transparência | next to the empty icon; the App Store rejects a transparent icon (PIPELINE_BUILD §5) |
+| `proj.nav.grupo_projeto` | Projeto | group in the left navigation (large Settings window) |
 | `proj.nav.grupo_lojas` | Lojas | |
 | `proj.nav.grupo_servicos` | Serviços | |
-| `proj.nav.geral` | Geral | nome, id, versão, ícone, orientação, cena inicial |
+| `proj.nav.geral` | Geral | name, id, version, icon, orientation, start scene |
 | `proj.nav.android` | Android | |
 | `proj.nav.iphone` | iPhone | |
 | `proj.nav.assinatura` | Assinatura | |
-| `proj.nav.firebase` | Firebase | Analytics, travamentos e valores remotos |
+| `proj.nav.firebase` | Firebase | Analytics, crashes and remote values |
 | `proj.nav.anuncios` | Anúncios | |
 | `proj.nav.compras` | Compras | |
 | `proj.nav.notificacoes` | Notificações | |
@@ -641,17 +643,17 @@ As dicas dos campos vêm das descrições do esquema em `forja_core` (hoje sem a
 | `proj.ios.versao_minima` | Versão mínima do iOS | `ios.min_ios` |
 | `proj.ios.versao_minima.dica` | iPhones com iOS mais antigo não conseguem instalar o jogo. | |
 | `proj.ios.aparelhos` | Aparelhos | `ios.devices` |
-| `proj.ios.esconder_barra` | Esconder a barra de status | `ios.status_bar_hidden`; hora e bateria somem durante o jogo |
+| `proj.ios.esconder_barra` | Esconder a barra de status | `ios.status_bar_hidden`; clock and battery hide during the game |
 | `opcao.iphone` | iPhone | |
 | `opcao.ipad` | iPad | |
 
-## 14. Problemas (texto humano por código de `forja_core::validate`)
+## 14. Problems (human text per `forja_core::validate` code)
 
-O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code` do problema. A IA continua recebendo a mensagem original. Variável: `{objeto}` = objeto do problema (o motor não guarda à parte o nome do alvo ou da roda; quando precisar dele, mostre também a mensagem original).
+The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the problem's `code` key. The AI still receives the original message. Variable: `{objeto}` = the object with the problem (the engine does not store the target's or wheel's name separately; when you need it, also show the original message).
 
-### 14.1 O que houve
+### 14.1 What happened
 
-| Chave | Texto |
+| Key | Text |
 |---|---|
 | `problema.duplicate_id` | Há dois objetos com o nome "{objeto}". |
 | `problema.missing_parent` | "{objeto}" está dentro de um objeto que não existe mais. |
@@ -666,7 +668,7 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `problema.bad_mass` | A massa de "{objeto}" precisa ser maior que zero. |
 | `problema.body_without_collider` | "{objeto}" tem corpo físico sem colisão e vai atravessar tudo. |
 | `problema.nested_body` | "{objeto}" cai e colide, mas está dentro de outro objeto. |
-| `problema.missing_target` | {objeto} segue ou olha para um objeto que não existe. | câmera, Câmera cinema (Seguir, Olhar para), Trilho câmera e Acha caminho |
+| `problema.missing_target` | {objeto} segue ou olha para um objeto que não existe. | camera, Cinema camera (Follow, Look at), Camera rail and Pathfinder |
 | `problema.no_camera` | A cena não tem câmera. |
 | `problema.many_cameras` | Há mais de uma câmera; só a primeira aparece. |
 | `problema.no_light` | A cena não tem luz e vai ficar escura. |
@@ -691,9 +693,9 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `problema.wheel_collider` | A roda "{objeto}" tem colisão e atrapalha a suspensão. |
 | `problema.desconhecido` | {mensagem original} |
 
-### 14.2 Como resolver
+### 14.2 How to fix it
 
-| Chave | Texto |
+| Key | Text |
 |---|---|
 | `conserto.duplicate_id` | Renomeie um deles. |
 | `conserto.missing_parent` | Arraste-o para outro lugar na Hierarquia. |
@@ -733,62 +735,62 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `conserto.wheel_collider` | Remova o componente Colisão da roda. |
 | `conserto.desconhecido` | {conserto original} |
 
-## 15. Console, Problemas, toasts, erros e diálogos
+## 15. Console, Problems, toasts, errors and dialogs
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `console.titulo` | Console | hoje "Atividade" |
+| `console.titulo` | Console | today "Atividade" |
 | `console.limpar` | Limpar | |
 | `console.filtro.tudo` | Tudo | |
 | `console.filtro.avisos` | Avisos | |
 | `console.filtro.erros` | Erros | |
-| `problemas.titulo` | Problemas | contagem em Badge, não entre parênteses |
-| `problemas.nenhum` | Nenhum problema nesta cena | título do vazio (`ds::EmptyState`) |
-| `problemas.vazio.texto` | Tudo certo para jogar e gerar o app. | linha de baixo do vazio |
-| `console.vazio.titulo` | Nada por aqui ainda | vazio do Console |
+| `problemas.titulo` | Problemas | count in a Badge, not in parentheses |
+| `problemas.nenhum` | Nenhum problema nesta cena | empty state title (`ds::EmptyState`) |
+| `problemas.vazio.texto` | Tudo certo para jogar e gerar o app. | second line of the empty state |
+| `console.vazio.titulo` | Nada por aqui ainda | empty Console |
 | `console.vazio.texto` | Mensagens do jogo, dos scripts e da IA aparecem aqui. | |
-| `problemas.mostrar` | Mostrar | seleciona e foca |
-| `problemas.arquivo_linha` | {arquivo}, linha {linha} | problema nos dados do jogo (`data/*.json`) |
-| `problemas.conserto` | Conserto: | antes da sugestão |
-| `problemas.abrir_dados` | Abrir o arquivo nesta linha | dica da linha de um problema de dados |
-| `toast.projeto_aberto` | {nome} aberto | hoje "Projeto aberto: {nome}" |
-| `toast.projeto_criado` | {nome} criado. Conecte sua IA para começar. | com ação `ia.pedir_para_ia` |
+| `problemas.mostrar` | Mostrar | selects and focuses |
+| `problemas.arquivo_linha` | {arquivo}, linha {linha} | problem in the game data (`data/*.json`) |
+| `problemas.conserto` | Conserto: | before the suggestion |
+| `problemas.abrir_dados` | Abrir o arquivo nesta linha | tooltip of a data problem row |
+| `toast.projeto_aberto` | {nome} aberto | today "Projeto aberto: {nome}" |
+| `toast.projeto_criado` | {nome} criado. Conecte sua IA para começar. | with the `ia.pedir_para_ia` action |
 | `toast.salvo` | Salvo | |
 | `toast.copiado` | Copiado | |
 | `toast.corrija_antes_de_jogar` | Corrija {n} problemas antes de jogar. | |
-| `toast.erro_no_script` | Erro em {arquivo}, linha {l} | ação "Abrir" |
-| `toast.ia_mudou_cena` | A IA {resumo} | ex.: "A IA criou moeda e mudou player" |
+| `toast.erro_no_script` | Erro em {arquivo}, linha {l} | "Abrir" action |
+| `toast.ia_mudou_cena` | A IA {resumo} | e.g. "A IA criou moeda e mudou player" |
 | `toast.ia_mudou_script` | A IA mudou {arquivo} | |
-| `toast.excluido` | Excluído · Desfazer | DS 1.1 §5; com filhos: "{nome} e mais {n} excluídos · Desfazer" |
+| `toast.excluido` | Excluído · Desfazer | DS 1.1 §5; with children: "{nome} e mais {n} excluídos · Desfazer" |
 | `toast.excluido_varios` | {nome} e mais {n} excluídos · Desfazer | |
 | `toast.renomeou` | "{antigo}" agora se chama "{novo}". | |
-| `insp.renomear_nos_scripts` | Atualizar nos scripts | troca o nome antigo pelo novo nos scripts listados |
-| `toast.renomeou_scripts` | "{antigo}" agora se chama "{novo}". Usado em: {scripts}. | com ação `insp.renomear_nos_scripts` |
+| `insp.renomear_nos_scripts` | Atualizar nos scripts | replaces the old name with the new one in the listed scripts |
+| `toast.renomeou_scripts` | "{antigo}" agora se chama "{novo}". Usado em: {scripts}. | with the `insp.renomear_nos_scripts` action |
 | `erro.pasta_sem_projeto` | Esta pasta não tem um jogo do Forja. Escolha a pasta que tem o arquivo forja.json. | |
 | `erro.projeto_ja_existe` | Já existe um jogo nesta pasta. | |
-| `erro.nome_repetido` | Já existe um objeto chamado "{nome}". Escolha outro nome. | hoje junta vazio e repetido |
+| `erro.nome_repetido` | Já existe um objeto chamado "{nome}". Escolha outro nome. | today empty and repeated together |
 | `erro.nome_vazio` | O nome não pode ficar vazio. | |
 | `erro.nao_gravou` | Não deu para salvar {arquivo}. Confira se a pasta existe e se há espaço no disco. | |
 | `erro.nao_leu` | Não deu para abrir {arquivo}. | |
-| `erro.cena_com_erro_no_disco` | A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança. | hoje sem acento |
+| `erro.cena_com_erro_no_disco` | A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança. | today without accents |
 | `erro.id_pacote_invalido` | Use letras minúsculas, números e pontos, como com.estudio.jogo. | |
 | `dialogo.salvar_antes.titulo` | Salvar as mudanças em {arquivo}? | |
 | `dialogo.salvar_antes.texto` | Se não salvar, as mudanças serão perdidas. | |
 | `dialogo.desfazer_ate` | Desfazer esta mudança e as {n} que vieram depois? | |
 | `dialogo.restaurar_prefs` | Voltar todas as preferências ao padrão? | |
 
-## 16. Preferências
+## 16. Preferences
 
-| Chave | Texto |
+| Key | Text |
 |---|---|
 | `prefs.titulo` | Preferências |
 | `prefs.buscar` | Buscar preferência |
 | `prefs.geral` | Geral |
 | `prefs.abrir_ultimo` | Abrir o último projeto ao iniciar |
-| `prefs.idioma` | Idioma do editor | Geral; lista `prefs.idioma.*`; inglês em `TEXTOS_EN.md` |
+| `prefs.idioma` | Idioma do editor | General; list `prefs.idioma.*`; English in `TEXTOS_EN.md` |
 | `prefs.idioma.dica` | Muda na hora. Texto que ainda não tem tradução aparece em português. | |
-| `prefs.idioma.pt` | Português | sempre no próprio idioma |
-| `prefs.idioma.en` | English | sempre no próprio idioma |
+| `prefs.idioma.pt` | Português | always in its own language |
+| `prefs.idioma.en` | English | always in its own language |
 | `prefs.aparencia` | Aparência |
 | `prefs.tamanho_interface` | Tamanho da interface |
 | `prefs.reduzir_movimento` | Reduzir movimento |
@@ -803,71 +805,71 @@ O editor mostra `problema.<code>` e, abaixo, `conserto.<code>`, pela chave `code
 | `prefs.atalhos` | Atalhos |
 | `prefs.restaurar` | Restaurar padrões |
 
-## 18. Editar jogando e ver no celular (TEMPO_REAL)
+## 18. Edit while playing and view on the phone (TEMPO_REAL)
 
-Modo de teste no emulador Android liberado pelo usuário em 17/12/2026 (dono: Mateus). Simulador de iPhone e aparelho real continuam parados.
+Test mode on the Android emulator allowed by the user on 2026-12-17 (owner: Mateus). iPhone simulator and real device stay paused.
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `ao_vivo.primeira_vez` | Você pode editar com o jogo rodando. O que você e a IA mudarem fica salvo; o que o jogo mexer sozinho, não. | dica única |
-| `ao_vivo.valor_vivo.dica` | Valor ao vivo no jogo | campo do inspetor jogando |
-| `ao_vivo.criado_pelo_jogo` | criado pelo jogo | etiqueta na hierarquia |
-| `ao_vivo.criado_aviso` | Este objeto foi criado pelo jogo e some ao parar. Para mudar todos, edite o molde. | inspetor e toast da hierarquia; o objeto fica só leitura |
-| `ao_vivo.ver_molde` | Ver o molde | botão no inspetor do objeto criado pelo jogo |
-| `ao_vivo.outra_cena` | O jogo está em outra cena. O que você mudar aqui vale na próxima vez que ela abrir. | inspetor |
-| `ao_vivo.aplicar_no_molde` | Aplicar no molde | fase 2 (hoje o objeto criado pelo jogo é só leitura) |
-| `ao_vivo.guardar_estado` | Guardar posição atual na cena | menu do objeto jogando |
-| `ao_vivo.reiniciar_objeto` | Reiniciar este objeto | roda on_start de novo |
+| `ao_vivo.primeira_vez` | Você pode editar com o jogo rodando. O que você e a IA mudarem fica salvo; o que o jogo mexer sozinho, não. | single tooltip |
+| `ao_vivo.valor_vivo.dica` | Valor ao vivo no jogo | Inspector field while playing |
+| `ao_vivo.criado_pelo_jogo` | criado pelo jogo | tag in the hierarchy |
+| `ao_vivo.criado_aviso` | Este objeto foi criado pelo jogo e some ao parar. Para mudar todos, edite o molde. | Inspector and hierarchy toast; the object becomes read-only |
+| `ao_vivo.ver_molde` | Ver o molde | button in the Inspector of an object created by the game |
+| `ao_vivo.outra_cena` | O jogo está em outra cena. O que você mudar aqui vale na próxima vez que ela abrir. | Inspector |
+| `ao_vivo.aplicar_no_molde` | Aplicar no molde | phase 2 (today an object created by the game is read-only) |
+| `ao_vivo.guardar_estado` | Guardar posição atual na cena | object menu while playing |
+| `ao_vivo.reiniciar_objeto` | Reiniciar este objeto | runs on_start again |
 | `ao_vivo.reiniciar_cena` | Reiniciar a cena | |
 | `ao_vivo.script_atualizado` | {arquivo} atualizado no jogo | toast |
-| `ao_vivo.script_erro` | {arquivo} tem um erro. O jogo continua com a versão anterior. | toast e barra no Código |
-| `celular.ver` | Ver no celular | Modo de teste, no painel Gerar app; também na paleta |
+| `ao_vivo.script_erro` | {arquivo} tem um erro. O jogo continua com a versão anterior. | toast and bar in Code |
+| `celular.ver` | Ver no celular | Test mode, in the Build app panel; also in the palette |
 | `celular.ver.dica` | Abre o jogo no emulador Android e mostra cada mudança na hora, sem gerar o app de novo. |  |
-| `celular.titulo` | Modo de teste | bloco separado das opções de gerar, no painel Gerar app (decisão do usuário, 17/12) |
-| `celular.instalar_player` | Instalar o Player Forja | primeira vez no aparelho |
+| `celular.titulo` | Modo de teste | block separate from the build options, in the Build app panel (user decision, 2026-12-17) |
+| `celular.instalar_player` | Instalar o Player Forja | first time on the device |
 | `celular.instalar.texto` | Na primeira vez, o celular precisa do Player Forja. Leva cerca de 1 minuto. | |
 | `celular.procurando` | Procurando aparelhos… | |
-| `celular.nenhum` | Nenhum emulador Android aberto. Abra um para testar o jogo nele. | só emulador Android por enquanto |
+| `celular.nenhum` | Nenhum emulador Android aberto. Abra um para testar o jogo nele. | Android emulator only for now |
 | `celular.abrir_emulador` | Abrir emulador Android | |
-| `celular.abrir_simulador` | Abrir simulador de iPhone | fase 2 (simulador parado por decisão do usuário) |
-| `celular.ajuda_usb` | Como ativar a depuração USB | fase 2 (aparelho real) |
-| `celular.wifi` | Conectar pela rede Wi-Fi | fase 2 (aparelho real) |
-| `celular.codigo` | Digite este código no Player Forja: {codigo} | fase 2 |
-| `celular.codigo_expira` | O código vale por 2 minutos. | fase 2 |
-| `celular.codigo_bloqueado` | Muitas tentativas erradas. Tente de novo em 1 minuto. | fase 2 |
+| `celular.abrir_simulador` | Abrir simulador de iPhone | phase 2 (simulator paused by user decision) |
+| `celular.ajuda_usb` | Como ativar a depuração USB | phase 2 (real device) |
+| `celular.wifi` | Conectar pela rede Wi-Fi | phase 2 (real device) |
+| `celular.codigo` | Digite este código no Player Forja: {codigo} | phase 2 |
+| `celular.codigo_expira` | O código vale por 2 minutos. | phase 2 |
+| `celular.codigo_bloqueado` | Muitas tentativas erradas. Tente de novo em 1 minuto. | phase 2 |
 | `celular.enviando` | Enviando o jogo para o celular… {pct}% | |
 | `celular.conectado` | Conectado a {aparelho} | |
 | `celular.desconectar` | Desconectar | |
-| `celular.reiniciar` | Reiniciar jogo | botão do Modo de teste; não reinstala nada |
-| `celular.parar` | Parar | encerra o Modo de teste; o emulador continua aberto |
+| `celular.reiniciar` | Reiniciar jogo | Test mode button; reinstalls nothing |
+| `celular.parar` | Parar | ends Test mode; the emulator stays open |
 | `celular.parado` | Modo de teste parado | toast |
-| `celular.fechar_emulador` | Fechar o emulador | depois de Parar |
+| `celular.fechar_emulador` | Fechar o emulador | after Stop |
 | `celular.fechar_emulador.dica` | O emulador gasta CPU do Mac. Feche quando terminar de testar. | |
-| `celular.deixar_aberto` | Deixar aberto | depois de Parar |
+| `celular.deixar_aberto` | Deixar aberto | after Stop |
 | `celular.abrindo_emulador` | Abrindo o emulador… Pode levar 1 minuto. | |
-| `celular.sem_emulador` | O emulador Android não está instalado. Veja em Preparar o computador. | com botão para `build.ambiente.titulo` |
-| `celular.reiniciar_para_ver` | Esta mudança só aparece no celular depois de reiniciar o jogo. | com o botão `celular.reiniciar`; ex.: Configurações do projeto |
-| `celular.nao_e_o_app` | O Modo de teste não é o app final. Para publicar, use Gerar app. | linha discreta embaixo do bloco |
+| `celular.sem_emulador` | O emulador Android não está instalado. Veja em Preparar o computador. | with a button to `build.ambiente.titulo` |
+| `celular.reiniciar_para_ver` | Esta mudança só aparece no celular depois de reiniciar o jogo. | with the `celular.reiniciar` button; e.g. Project settings |
+| `celular.nao_e_o_app` | O Modo de teste não é o app final. Para publicar, use Gerar app. | discreet line below the block |
 | `status.celular_conectado.dica` | {aparelho}. Cada mudança chega em {ms} ms. | |
 | `celular.desconectou` | {aparelho} desconectou. Tentando de novo… | toast |
 | `celular.iphone_em_breve` | iPhone fica para depois. Por enquanto, o Modo de teste usa o emulador Android. |  |
-| `console.origem_celular` | celular | etiqueta das linhas vindas do aparelho |
-| `cmd.ver_no_celular` | Ver no celular | comando da paleta |
-| `cmd.parar_celular` | Parar o modo de teste | comando da paleta |
-| `cmd.reiniciar_celular` | Reiniciar o jogo no celular | comando da paleta |
-| `cmd.reiniciar_cena` | Reiniciar a cena | comando da paleta |
+| `console.origem_celular` | celular | tag on lines that come from the device |
+| `cmd.ver_no_celular` | Ver no celular | palette command |
+| `cmd.parar_celular` | Parar o modo de teste | palette command |
+| `cmd.reiniciar_celular` | Reiniciar o jogo no celular | palette command |
+| `cmd.reiniciar_cena` | Reiniciar a cena | palette command |
 
-## 19. Serviços e assinatura (`SERVICOS_MOBILE.md`)
+## 19. Services and signing (`SERVICOS_MOBILE.md`)
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `servicos.titulo` | Serviços | painel |
-| `servicos.dica` | Firebase, anúncios, compras, notificações e login. Sem configurar, tudo funciona em modo teste. | topo do painel |
-| `servicos.estado.desligado` | Desligado | etiqueta |
-| `servicos.estado.teste` | Modo teste | etiqueta; serviço ligado sem configuração completa |
-| `servicos.estado.pronto` | Pronto | etiqueta |
-| `servicos.estado.falta` | Falta configurar | etiqueta; com a lista do que falta |
-| `servicos.ver_guia` | Ver o passo a passo | link para `docs/guias` |
+| `servicos.titulo` | Serviços | panel |
+| `servicos.dica` | Firebase, anúncios, compras, notificações e login. Sem configurar, tudo funciona em modo teste. | top of the panel |
+| `servicos.estado.desligado` | Desligado | tag |
+| `servicos.estado.teste` | Modo teste | tag; service on without a complete setup |
+| `servicos.estado.pronto` | Pronto | tag |
+| `servicos.estado.falta` | Falta configurar | tag; with the list of what is missing |
+| `servicos.ver_guia` | Ver o passo a passo | link to `docs/guias` |
 | `servicos.firebase` | Firebase | |
 | `servicos.firebase.arquivo_android` | Arquivo do Android (google-services.json) | |
 | `servicos.firebase.arquivo_ios` | Arquivo do iPhone (GoogleService-Info.plist) | |
@@ -877,7 +879,7 @@ Modo de teste no emulador Android liberado pelo usuário em 17/12/2026 (dono: Ma
 | `servicos.crashlytics.dica` | Avisa quando e onde o jogo trava no celular. | |
 | `servicos.remote` | Valores remotos | Remote Config |
 | `servicos.remote.dica` | Mude valores do jogo pelo Firebase, sem publicar versão nova. | |
-| `servicos.remote.padroes` | Valores padrão | usados sem internet |
+| `servicos.remote.padroes` | Valores padrão | used without internet |
 | `servicos.remote.add` | Adicionar valor | |
 | `servicos.push` | Notificações | |
 | `servicos.push.local` | Notificações agendadas pelo jogo | |
@@ -888,128 +890,128 @@ Modo de teste no emulador Android liberado pelo usuário em 17/12/2026 (dono: Ma
 | `servicos.anuncios.intersticial` | Tela cheia | interstitial |
 | `servicos.anuncios.premiado` | Premiado | rewarded |
 | `servicos.anuncios.teste_aviso` | Sem ids, os anúncios usam os anúncios de teste do Google. | |
-| `servicos.consentimento` | Consentimento de privacidade | UMP e ATT; sempre ligado |
+| `servicos.consentimento` | Consentimento de privacidade | UMP and ATT; always on |
 | `servicos.consentimento.dica` | O jogo pede o consentimento antes do primeiro anúncio, como exigem a Europa e a Apple. | |
 | `servicos.compras` | Compras no app | |
 | `servicos.compras.produto` | Produto | |
 | `servicos.compras.id` | Id do produto na loja | |
 | `servicos.compras.tipo.consumivel` | Some ao usar (moedas, vidas) | consumable |
 | `servicos.compras.tipo.permanente` | Fica para sempre (remover anúncios) | permanent |
-| `servicos.compras.tipo.assinatura` | Assinatura (renova sozinha, como um passe do mês) | subscription; só aparece quando o core aceita |
+| `servicos.compras.tipo.assinatura` | Assinatura (renova sozinha, como um passe do mês) | subscription; only shows when the core supports it |
 | `servicos.compras.add` | Adicionar produto | |
 | `servicos.compras.loja_teste` | Sem as lojas configuradas, as compras usam uma loja de teste. | |
 | `servicos.login` | Login | |
-| `servicos.login.google` | Continuar com o Google | também o texto do botão no jogo |
-| `servicos.login.apple` | Continuar com a Apple | também o texto do botão no jogo |
-| `servicos.login.google_web` | Client ID web do Google | nome que o Google usa; vem do console do Firebase |
-| `servicos.login.google_ios` | Client ID do iPhone | vem do GoogleService-Info.plist |
+| `servicos.login.google` | Continuar com o Google | also the button text in the game |
+| `servicos.login.apple` | Continuar com a Apple | also the button text in the game |
+| `servicos.login.google_web` | Client ID web do Google | name Google uses; comes from the Firebase console |
+| `servicos.login.google_ios` | Client ID do iPhone | comes from GoogleService-Info.plist |
 | `servicos.login.apple_obrigatorio` | No iPhone, a Apple exige o login com Apple quando há login com Google. | |
-| `servicos.login.apagar_conta` | Apagar conta | exigência da Apple |
-| `proj.assinatura` | Assinatura | seção das Configurações do projeto |
+| `servicos.login.apagar_conta` | Apagar conta | Apple requirement |
+| `proj.assinatura` | Assinatura | section of Project settings |
 | `proj.assinatura.dica` | Necessária para gerar o app para as lojas e para aparelhos de verdade. | |
-| `proj.assinatura.android_chave` | Chave de envio do Android | arquivo .jks |
+| `proj.assinatura.android_chave` | Chave de envio do Android | .jks file |
 | `proj.assinatura.android_alias` | Alias da chave | |
-| `proj.assinatura.android_senha` | Senha da chave | campo de senha; o valor vai direto para as Chaves do macOS |
-| `proj.assinatura.senha_guardada` | Senha guardada nas Chaves do macOS | estado, com `comum.trocar` |
-| `proj.assinatura.senha_falta` | Nenhuma senha guardada | estado |
-| `proj.assinatura.android_senha_dica` | A senha fica guardada nas Chaves do macOS, não no projeto. | Keychain, serviço forja-android |
+| `proj.assinatura.android_senha` | Senha da chave | password field; the value goes straight to the macOS Keychain |
+| `proj.assinatura.senha_guardada` | Senha guardada nas Chaves do macOS | state, with `comum.trocar` |
+| `proj.assinatura.senha_falta` | Nenhuma senha guardada | state |
+| `proj.assinatura.android_senha_dica` | A senha fica guardada nas Chaves do macOS, não no projeto. | Keychain, service forja-android |
 | `proj.assinatura.so_neste_mac` | Os caminhos das chaves ficam só neste Mac. Em outro computador, informe de novo. | ~/.forja/signing |
-| `proj.assinatura.jks_dentro_do_projeto` | A chave não pode ficar dentro da pasta do jogo, que vai para o GitHub. Mova o arquivo para fora e escolha de novo. | erro |
+| `proj.assinatura.jks_dentro_do_projeto` | A chave não pode ficar dentro da pasta do jogo, que vai para o GitHub. Mova o arquivo para fora e escolha de novo. | error |
 | `proj.assinatura.apple_time` | Time da Apple (Team ID) | |
-| `proj.assinatura.apple_envio` | Envio ao TestFlight | chave da API |
+| `proj.assinatura.apple_envio` | Envio ao TestFlight | API key |
 | `proj.assinatura.apple_chave` | Chave da API (.p8) | |
-| `proj.assinatura.apple_issuer` | Issuer ID | nome usado pela Apple |
-| `proj.assinatura.apple_key_id` | Key ID | nome usado pela Apple |
-| `proj.assinatura.fora_do_projeto` | Guarde este arquivo fora da pasta do jogo. | aviso se o arquivo estiver dentro do projeto |
-| `barra.gerar_app.android_loja` | Android para a loja (AAB) | Etapa 0 |
-| `barra.gerar_app.iphone_aparelho` | iPhone de verdade | Etapa 0 |
-| `barra.gerar_app.iphone_loja` | iPhone para a loja (TestFlight) | Etapa 0 |
+| `proj.assinatura.apple_issuer` | Issuer ID | name Apple uses |
+| `proj.assinatura.apple_key_id` | Key ID | name Apple uses |
+| `proj.assinatura.fora_do_projeto` | Guarde este arquivo fora da pasta do jogo. | warning if the file is inside the project |
+| `barra.gerar_app.android_loja` | Android para a loja (AAB) | Stage 0 |
+| `barra.gerar_app.iphone_aparelho` | iPhone de verdade | Stage 0 |
+| `barra.gerar_app.iphone_loja` | iPhone para a loja (TestFlight) | Stage 0 |
 
-## 20. Recursos de jogo (`RECURSOS_JOGO.md`)
+## 20. Game features (`RECURSOS_JOGO.md`)
 
-Chaves alinhadas ao esquema entregue (2D, mapa de blocos e caminhos, commit e43a50c); o resto
-ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. Rótulos com até 14 letras (regra 7).
+Keys match the delivered schema (2D, tile map and paths, commit e43a50c); the rest
+is still a proposal. If the name in the schema changes, tell me and I change the key. Labels up to 14 letters (rule 7).
 
-### 20.1 Componentes, campos e opções
+### 20.1 Components, fields and options
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `campo.animation_speed` | Vel. animação | Modelo 3D; 1 = normal |
+| `campo.animation_speed` | Vel. animação | 3D model; 1 = normal |
 | `campo.columns` | Colunas | |
 | `campo.rows` | Linhas | |
-| `campo.fps` | Quadros/s | quadro a quadro |
-| `campo.animations` | Animações | 2D: nome + primeiro e último quadro (andar, pular) |
+| `campo.fps` | Quadros/s | frame by frame |
+| `campo.animations` | Animações | 2D: name + first and last frame (walk, jump) |
 | `campo.name` | Nome | |
-| `campo.from` | Primeiro | quadro, a partir de 0 |
-| `campo.to_frame` | Último | quadro |
+| `campo.from` | Primeiro | frame, starting at 0 |
+| `campo.to_frame` | Último | frame |
 | `campo.pixel_art` | Pixels nítidos | 2D |
-| `campo.sem_animacao` | Nenhuma | Modelo 3D parado |
-| `campo.flip_x` | Virar de lado | Imagem 2D e quadro a quadro |
+| `campo.sem_animacao` | Nenhuma | 3D model at rest |
+| `campo.flip_x` | Virar de lado | 2D image and frame by frame |
 | `campo.flip_y` | Ponta-cabeça | |
 | `comp.tilemap` | Mapa de blocos | 2D |
-| `campo.tile_size` | Tamanho bloco | lado de cada bloco no jogo, em metros |
-| `campo.map` | Mapa | só mostra o tamanho; pinta-se na cena |
-| `campo.solid_tiles` | Blocos sólidos | quais blocos têm colisão |
-| `comp.nav_agent` | Acha caminho | inimigos |
-| `campo.agent_radius` | Raio do corpo | metros do centro até o lado; só passa onde cabe |
+| `campo.tile_size` | Tamanho bloco | side of each block in the game, in meters |
+| `campo.map` | Mapa | only shows the size; you paint in the scene |
+| `campo.solid_tiles` | Blocos sólidos | which blocks have collision |
+| `comp.nav_agent` | Acha caminho | enemies |
+| `campo.agent_radius` | Raio do corpo | meters from the center to the side; only goes where it fits |
 | `campo.agent_height` | Altura | |
-| `campo.stop_distance` | Parar antes | metros antes do alvo |
-| `campo.max_climb` | Degrau máximo | metros |
-| `campo.max_slope` | Rampa máxima | graus |
-| `campo.turn` | Vira sozinho | a frente acompanha o movimento |
+| `campo.stop_distance` | Parar antes | meters before the target |
+| `campo.max_climb` | Degrau máximo | meters |
+| `campo.max_slope` | Rampa máxima | degrees |
+| `campo.turn` | Vira sozinho | the front follows the movement |
 | `comp.terrain` | Terreno | |
-| `campo.heightmap` | Relevo | imagem em tons de cinza: claro = alto |
-| `campo.layers` | Texturas | 2 a 4 |
-| `campo.splatmap` | Pintura | imagem que diz onde vai cada textura |
-| `campo.texture_scale` | Repetição | metros por repetição da textura |
-| `comp.lod` | Versões leves | modelo mais simples de longe |
-| `campo.levels` | Versões | lista: modelo + distância |
-| `campo.model` | Modelo | arquivo .glb de uma versão leve |
-| `campo.distance` | Distância | metros da câmera (versão leve e corte de câmera) |
-| `campo.lod_distance` | Detalhe até | terreno: metros da câmera; cada degrau mais simples fica ao dobro |
-| `comp.image` | Imagem na tela | tela do jogo |
-| `campo.slice` | Borda fixa | pixels da borda que não esticam (9 fatias) |
+| `campo.heightmap` | Relevo | grayscale image: light = high |
+| `campo.layers` | Texturas | 2 to 4 |
+| `campo.splatmap` | Pintura | image that says where each texture goes |
+| `campo.texture_scale` | Repetição | meters per texture repeat |
+| `comp.lod` | Versões leves | simpler model when far away |
+| `campo.levels` | Versões | list: model + distance |
+| `campo.model` | Modelo | .glb file of a light version |
+| `campo.distance` | Distância | meters from the camera (light version and camera cut) |
+| `campo.lod_distance` | Detalhe até | terrain: meters from the camera; each simpler step is at double the distance |
+| `comp.image` | Imagem na tela | game screen |
+| `campo.slice` | Borda fixa | border pixels that do not stretch (9-slice) |
 | `comp.panel` | Painel na tela | |
-| `campo.corner_radius` | Cantos | Painel na tela; arredondamento (proposta) |
+| `campo.corner_radius` | Cantos | Screen panel; rounding (proposal) |
 | `campo.padding` | Margem interna | |
-| `campo.block_touch` | Bloqueia toque | não deixa o toque passar para o jogo |
-| `comp.list` | Lista na tela | com rolagem |
+| `campo.block_touch` | Bloqueia toque | does not let the touch pass through to the game |
+| `comp.list` | Lista na tela | with scrolling |
 | `campo.items` | Itens | |
 | `campo.item_height` | Altura do item | |
 | `campo.spacing` | Espaço entre | |
-| `comp.input` | Campo de texto | tela do jogo |
-| `comp.text_field` | Campo de texto | nome do componente no runtime (`text_field`) |
-| `comp.tabs` | Abas na tela | tela do jogo |
-| `campo.placeholder` | Texto de dica | aparece com o campo vazio |
-| `campo.block` | Segura o toque | o toque no painel não passa para o que está atrás |
-| `campo.layer` | Camada | maior fica por cima |
+| `comp.input` | Campo de texto | game screen |
+| `comp.text_field` | Campo de texto | component name in the runtime (`text_field`) |
+| `comp.tabs` | Abas na tela | game screen |
+| `campo.placeholder` | Texto de dica | shows while the field is empty |
+| `campo.block` | Segura o toque | a touch on the panel does not reach what is behind it |
+| `campo.layer` | Camada | higher stays on top |
 | `campo.font_size` | Tamanho da letra |  |
-| `campo.item` | Molde do item | objeto copiado para cada item da lista |
-| `campo.item_size` | Tamanho do item | pontos |
+| `campo.item` | Molde do item | object copied for each item in the list |
+| `campo.item_size` | Tamanho do item | points |
 | `campo.labels` | Textos das abas |  |
 | `campo.max_length` | Máx. de letras |  |
-| `campo.open` | Aba aberta | de 0 em diante |
-| `campo.pages` | Páginas | objeto mostrado por cada aba |
+| `campo.open` | Aba aberta | from 0 up |
+| `campo.pages` | Páginas | object shown by each tab |
 | `campo.selected_color` | Cor da escolhida |  |
-| `campo.slice_scale` | Tamanho dos cantos | pontos por pixel da imagem |
-| `campo.scrollbar` | Barra de rolagem | barra fina na direita da lista |
+| `campo.slice_scale` | Tamanho dos cantos | points per image pixel |
+| `campo.scrollbar` | Barra de rolagem | thin bar on the right of the list |
 | `campo.text_color` | Cor do texto |  |
 | `campo.max_chars` | Máx. de letras | |
 | `campo.keyboard` | Teclado | |
 | `opcao.text` | Letras | |
 | `opcao.number` | Números | |
-| `opcao.vibra_leve` | Leve | vibração |
+| `opcao.vibra_leve` | Leve | vibration |
 | `opcao.vibra_media` | Média | |
 | `opcao.vibra_forte` | Forte | |
-| `campo.opacity` | Transparência | item 8; atalho para o alfa da cor (#rrggbbaa); 0 = invisível, 1 = normal |
-| `campo.main_language` | Idioma base | item 10, `forja.json`; usado quando falta tradução |
+| `campo.opacity` | Transparência | item 8; shortcut to the color alpha (#rrggbbaa); 0 = invisible, 1 = normal |
+| `campo.main_language` | Idioma base | item 10, `forja.json`; used when a translation is missing |
 | `opcao.idioma_pt` | Português | |
 | `opcao.idioma_en` | Inglês | |
 | `opcao.idioma_es` | Espanhol | |
 
-### 20.2 Menu Adicionar
+### 20.2 Add menu
 
-| Chave | Texto | Nome do objeto criado |
+| Key | Text | Name of the created object |
 |---|---|---|
 | `add.imagem` | Imagem na tela | image |
 | `add.painel` | Painel | panel |
@@ -1021,42 +1023,42 @@ ainda é proposta. Se o nome no esquema mudar, me avise que eu troco a chave. R�
 | `add.grupo.dois_d` | 2D | |
 | `add.grupo.mundo` | Mundo | |
 
-### 20.3 Editor: pincel, caminhos e montar a tela
+### 20.3 Editor: brush, paths and screen building
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `pincel.titulo` | Blocos | painel do pincel, com o mapa selecionado |
+| `pincel.titulo` | Blocos | brush panel, with the map selected |
 | `pincel.pintar` | Pintar | |
 | `pincel.apagar` | Apagar | |
-| `pincel.preencher` | Preencher | balde |
+| `pincel.preencher` | Preencher | bucket |
 | `pincel.dica` | Escolha um bloco e arraste na cena para pintar. Botão direito apaga. | |
 | `pincel.sem_tileset` | Escolha a imagem dos blocos no Inspetor para começar a pintar. | |
-| `cena.ver_caminhos` | Mostrar onde dá para andar | botão de ver da cena |
+| `cena.ver_caminhos` | Mostrar onde dá para andar | scene view button |
 | `cena.calculando_caminhos` | Calculando onde dá para andar… | status |
-| `cmd.ver_caminhos` | Mostrar ou esconder onde dá para andar | paleta |
-| `jogo.montar.dica` | Arraste para mover. Puxe o canto para mudar o tamanho. | dica única na aba Jogo |
-| `jogo.montar.encaixe` | Preso em: {canto} | durante o arrasto, {canto} = texto de `opcao.*` |
-| `jogo.montar` | Montar tela | botão da barra da aba Jogo, só jogando |
+| `cmd.ver_caminhos` | Mostrar ou esconder onde dá para andar | palette |
+| `jogo.montar.dica` | Arraste para mover. Puxe o canto para mudar o tamanho. | single tooltip on the Game tab |
+| `jogo.montar.encaixe` | Preso em: {canto} | while dragging, {canto} = text from `opcao.*` |
+| `jogo.montar` | Montar tela | Game tab bar button, only while playing |
 | `jogo.montar.ligar.dica` | Montar tela (⌘⇧M): o mouse arrasta os itens da tela em vez de tocar no jogo. O jogo continua rodando. | |
 | `jogo.montar.desligar.dica` | Voltar a jogar (⌘⇧M): o mouse volta a ser o dedo do jogador. | |
-| `console.vibrou` | Vibração {forca} | no computador e no run, {forca} = Leve, Média ou Forte |
-| `jogo.idioma` | Idioma | seletor na barra da aba Jogo (item 10) |
+| `console.vibrou` | Vibração {forca} | on the computer and in run, {forca} = Leve, Média or Forte |
+| `jogo.idioma` | Idioma | picker on the Game tab bar (item 10) |
 | `jogo.idioma.dica` | Mostra o jogo neste idioma, sem mudar o projeto. | |
-| `insp.texto_chave.dica` | Comece com @ para usar uma chave de tradução, como @loja.comprar. | campo Texto de texto e botão |
-| `insp.texto_chave.mostrando` | Mostrando em {idioma}: {texto} | abaixo do campo quando o texto é uma chave |
-| `idiomas.titulo` | Idiomas | seção nas Configurações do projeto |
+| `insp.texto_chave.dica` | Comece com @ para usar uma chave de tradução, como @loja.comprar. | Text field of text and button |
+| `insp.texto_chave.mostrando` | Mostrando em {idioma}: {texto} | below the field when the text is a key |
+| `idiomas.titulo` | Idiomas | section in Project settings |
 | `idiomas.adicionar` | Adicionar idioma | |
 | `idiomas.faltam_um` | Falta 1 texto em {idioma} | |
 | `idiomas.faltam_varios` | Faltam {n} textos em {idioma} | |
 | `idiomas.completo` | {idioma} completo | |
-| `idiomas.pedir_ia` | Pedir para a IA traduzir | só monta o pedido; a pessoa envia |
-| `console.musica` | Música: {arquivo} | no computador e no run (item 11) |
+| `idiomas.pedir_ia` | Pedir para a IA traduzir | only prepares the request; the person sends it |
+| `console.musica` | Música: {arquivo} | on the computer and in run (item 11) |
 
-### 20.4 Problemas e como resolver
+### 20.4 Problems and how to fix them
 
-Códigos de `validate` já existentes para animação, mapa de blocos e caminhos; terreno e versões leves (Sabrina, peça 10) também.
+`validate` codes that already exist for animation, tile map and paths; terrain and light versions (Sabrina, item 10) too.
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
 | `problema.heightmap_missing` | {objeto} é um terreno sem a imagem de relevo. | |
 | `conserto.heightmap_missing` | Escolha uma imagem em tons de cinza no campo Relevo. | |
@@ -1070,8 +1072,8 @@ Códigos de `validate` já existentes para animação, mapa de blocos e caminhos
 | `conserto.nav_no_ground` | Ponha Colisão no chão, sem Corpo físico ou com ele Parado. | |
 | `problema.lod_without_model` | {objeto} tem Versões leves sem Modelo 3D. | |
 | `conserto.lod_without_model` | Adicione um Modelo 3D ou remova as Versões leves. | |
-| `problema.unknown_animation` | {objeto} pede uma animação que não existe. | Modelo 3D e Imagem 2D |
-| `conserto.unknown_animation` | Escolha uma animação da lista no Inspetor. | a mensagem do motor lista os nomes |
+| `problema.unknown_animation` | {objeto} pede uma animação que não existe. | 3D model and 2D image |
+| `conserto.unknown_animation` | Escolha uma animação da lista no Inspetor. | the engine message lists the names |
 | `problema.tilemap_value` | {objeto} tem um valor inválido no Mapa de blocos. | |
 | `conserto.tilemap_value` | Use Colunas, Linhas e Tamanho bloco maiores que zero. | |
 | `problema.tilemap_letter` | O mapa de {objeto} usa blocos que a imagem não tem. | |
@@ -1080,7 +1082,7 @@ Códigos de `validate` já existentes para animação, mapa de blocos e caminhos
 | `conserto.tilemap_size` | Divida o mapa em mais de um objeto. | |
 | `problema.tilemap_alone` | {objeto} tem Mapa de blocos junto com Forma 3D, Imagem 2D ou Modelo 3D. | |
 | `conserto.tilemap_alone` | Ponha o outro componente em um objeto separado. | |
-| `problema.tilemap_collider` | {objeto} já tem colisão no Mapa de blocos. | aviso |
+| `problema.tilemap_collider` | {objeto} já tem colisão no Mapa de blocos. | warning |
 | `conserto.tilemap_collider` | Remova a Colisão; Blocos sólidos diz o que bloqueia. | |
 | `problema.nav_value` | {objeto} tem um valor inválido em Acha caminho. | |
 | `conserto.nav_value` | Use Velocidade, Raio do corpo e Altura maiores que zero, e Rampa máxima de 0 a 89. | |
@@ -1088,287 +1090,287 @@ Códigos de `validate` já existentes para animação, mapa de blocos e caminhos
 | `conserto.nav_child` | Tire o objeto de dentro do outro na Hierarquia. | |
 | `problema.nav_static` | {objeto} acha caminho, mas o Corpo físico está Parado. | |
 | `conserto.nav_static` | Troque o Corpo físico para "Movido por script" ou "Cai e colide". | |
-| `problema.translation_missing` | Falta o texto de {objeto} em algum idioma. | {objeto} = a chave; a mensagem do motor diz quais idiomas |
+| `problema.translation_missing` | Falta o texto de {objeto} em algum idioma. | {objeto} = the key; the engine message says which languages |
 | `conserto.translation_missing` | Abra Configurações do projeto › Idiomas, ou peça para a IA traduzir. | |
 | `problema.translation_unknown_key` | {objeto} usa uma chave de tradução que não existe em nenhum idioma. | |
 | `conserto.translation_unknown_key` | Confira o nome da chave ou crie o texto em `idiomas/`. | |
 
-## 21. Efeitos de cena: luz, câmera, animação e partículas (`EFEITOS.md`)
+## 21. Scene effects: light, camera, animation and particles (`EFEITOS.md`)
 
-Tudo aqui é **proposta**: o esquema ainda não existe. A chave usa o nome provável do campo no esquema;
-quem implementar me avisa o nome real que eu troco (Júlio luz e visual, Renan câmera, Heitor animação,
-Sabrina partículas, Fernanda telas, Caio script). Rótulos com até 14 letras (regra 7). As 15 curvas usam os
-nomes do motor (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `elastic*`, `bounce*`), §21.4.
+Everything here is a **proposal**: the schema does not exist yet. The key uses the likely field name in the schema;
+whoever implements it tells me the real name and I change it (Júlio light and visual, Renan camera, Heitor animation,
+Sabrina particles, Fernanda screens, Caio scripts). Labels up to 14 letters (rule 7). The 15 curves use the
+engine names (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `elastic*`, `bounce*`), §21.4.
 
-### 21.1 Luz e céu (Júlio; nomes reais do esquema `light` e das configurações da cena)
+### 21.1 Light and sky (Júlio; real names from the `light` schema and the scene settings)
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `campo.time_of_day` | Hora do dia | Sol e céu; 0 a 24; 18 = pôr do sol |
-| `campo.sky` | Tipo de céu | Configurações da cena |
-| `opcao.gradient` | Degradê | céu que clareia até o horizonte |
-| `opcao.atmosphere` | Atmosfera | céu de verdade que muda com a Hora do dia; qualidade alta |
-| `campo.fog_start` | Névoa desde | metros; junto de Névoa até |
+| `campo.time_of_day` | Hora do dia | Sun and sky; 0 to 24; 18 = sunset |
+| `campo.sky` | Tipo de céu | Scene settings |
+| `opcao.gradient` | Degradê | sky that gets lighter toward the horizon |
+| `opcao.atmosphere` | Atmosfera | real sky that changes with the Time of day; high quality |
+| `campo.fog_start` | Névoa desde | meters; together with Fog up to |
 | `campo.fog_color` | Cor da névoa | |
-| `campo.ambient_from_sky` | Luz do céu | a luz ambiente acompanha a cor do céu |
-| `campo.flicker` | Piscar | Luz |
-| `opcao.none` | Desligado | Piscar e Tons |
-| `opcao.torch` | Tocha | tremido irregular, como fogo |
-| `opcao.pulse` | Pulsar | sobe e desce devagar |
-| `opcao.broken` | Falhando | lâmpada com defeito |
-| `opcao.siren` | Giroflex | duas piscadas rápidas por ciclo, como a luz da polícia |
-| `campo.flicker_speed` | Ritmo | vezes por segundo |
-| `campo.flicker_amount` | Variação | 0 = parado, 1 = apaga de vez |
-| `campo.flicker_offset` | Atraso | 0 a 1; luzes com atrasos diferentes se revezam (giroflex: vermelho 0, azul 0,5) |
-| `campo.target` | Aponta para | Luz tipo Sol: ponto para onde o sol aponta; vazio = vale a rotação |
-| `campo.day_seconds` | Duração do dia | segundos para passar um dia inteiro; 0 = a hora fica parada |
-| `campo.horizon_color` | Cor horizonte | Tipo de céu Degradê |
-| `insp.dica_sol` | Arraste o sol na cena para mudar de onde vem a luz. | Luz tipo Sol, abaixo do cabeçalho; mover o sol gira a luz (decisão do Rodrigo) |
-| `insp.dica_sol_hora` | A Hora do dia decide de onde vem a luz. Para arrastar o sol, desligue a Hora do dia. | no lugar de `insp.dica_sol` quando `time_of_day` está ligado |
+| `campo.ambient_from_sky` | Luz do céu | the ambient light follows the sky color |
+| `campo.flicker` | Piscar | Light |
+| `opcao.none` | Desligado | Flicker and Tones |
+| `opcao.torch` | Tocha | irregular flicker, like fire |
+| `opcao.pulse` | Pulsar | rises and falls slowly |
+| `opcao.broken` | Falhando | faulty lamp |
+| `opcao.siren` | Giroflex | two quick blinks per cycle, like a police light |
+| `campo.flicker_speed` | Ritmo | times per second |
+| `campo.flicker_amount` | Variação | 0 = still, 1 = goes fully dark |
+| `campo.flicker_offset` | Atraso | 0 to 1; lights with different delays take turns (police light: red 0, blue 0,5) |
+| `campo.target` | Aponta para | Sun light: point the sun aims at; empty = rotation applies |
+| `campo.day_seconds` | Duração do dia | seconds for a full day to pass; 0 = time stands still |
+| `campo.horizon_color` | Cor horizonte | Gradient sky type |
+| `insp.dica_sol` | Arraste o sol na cena para mudar de onde vem a luz. | Sun light, below the header; moving the sun turns the light (Rodrigo's decision) |
+| `insp.dica_sol_hora` | A Hora do dia decide de onde vem a luz. Para arrastar o sol, desligue a Hora do dia. | replaces `insp.dica_sol` when `time_of_day` is on |
 
-### 21.2 Visual da câmera, o pós-processamento (Júlio; nomes reais do esquema `visual`)
+### 21.2 Camera visual, the post-processing (Júlio; real names from the `visual` schema)
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `comp.visual` | Visual | perfil da câmera: cor, brilho e acabamento da imagem |
-| `campo.preset` | Estilo | Visual, Partículas e Animar; botão de preset |
+| `comp.visual` | Visual | camera profile: color, brightness and image finish |
+| `campo.preset` | Estilo | Visual, Particles and Animate; preset button |
 | `opcao.dia` | Dia |  |
-| `opcao.fim_de_tarde` | Fim de tarde | sol baixo e dourado, antes do pôr do sol |
+| `opcao.fim_de_tarde` | Fim de tarde | low golden sun, before sunset |
 | `opcao.por_do_sol` | Pôr do sol |  |
 | `opcao.noite` | Noite |  |
 | `opcao.retro` | Retrô |  |
-| `opcao.proprio` | Neutro | padrão; base sem efeito de estilo |
-| `insp.estilo.mudado` | Do meu jeito | no lugar do nome do Estilo quando a pessoa preenche algum campo (`Visual::customized()`) |
-| `campo.tonemapping` | Tons | como as cores fortes são suavizadas |
-| `opcao.neutral` | Fiel | padrão; cores fiéis |
-| `opcao.aces` | Cinema | contraste alto |
-| `opcao.agx` | Realista | suave, cores um pouco lavadas |
-| `opcao.film` | Moderno | jogo moderno, neutro |
+| `opcao.proprio` | Neutro | default; base with no style effect |
+| `insp.estilo.mudado` | Do meu jeito | replaces the Style name when the person fills in any field (`Visual::customized()`) |
+| `campo.tonemapping` | Tons | how strong colors are softened |
+| `opcao.neutral` | Fiel | default; faithful colors |
+| `opcao.aces` | Cinema | high contrast |
+| `opcao.agx` | Realista | soft, slightly washed colors |
+| `opcao.film` | Moderno | modern, neutral game |
 | `opcao.blender` | Filme | filmic |
-| `opcao.reinhard` | Antigo | cores fortes estouram |
-| `campo.exposure` | Exposição | mais claro ou mais escuro |
-| `campo.bloom_intensity` | Força brilho | bloom; 0 = desligado |
-| `campo.bloom_threshold` | Limite brilho | o quanto algo precisa brilhar para espalhar luz |
-| `campo.saturation` | Saturação | 0 = preto e branco |
+| `opcao.reinhard` | Antigo | strong colors blow out |
+| `campo.exposure` | Exposição | lighter or darker |
+| `campo.bloom_intensity` | Força brilho | bloom; 0 = off |
+| `campo.bloom_threshold` | Limite brilho | how bright something must be to spread light |
+| `campo.saturation` | Saturação | 0 = black and white |
 | `campo.contrast` | Contraste | |
-| `campo.temperature` | Temperatura | negativo = frio (azul), positivo = quente (laranja) |
-| `campo.vignette` | Vinheta | bordas escuras |
-| `campo.chromatic_aberration` | Borda colorida | aberração cromática; efeito de lente velha |
-| `campo.depth_of_field` | Desfoque | o que está longe do foco fica borrado |
-| `campo.focus_distance` | Distância foco | metros da câmera |
-| `campo.quality` | Qualidade | todo efeito tem; no celular, o jogo pode baixar sozinho |
-| `opcao.low` | Baixa | leve, para celular simples |
+| `campo.temperature` | Temperatura | negative = cool (blue), positive = warm (orange) |
+| `campo.vignette` | Vinheta | dark edges |
+| `campo.chromatic_aberration` | Borda colorida | chromatic aberration; old lens effect |
+| `campo.depth_of_field` | Desfoque | what is far from the focus gets blurred |
+| `campo.focus_distance` | Distância foco | meters from the camera |
+| `campo.quality` | Qualidade | every effect has it; on phones, the game can lower it by itself |
+| `opcao.low` | Baixa | light, for simple phones |
 | `opcao.medium` | Média |  |
-| `opcao.high` | Alta | padrão; mais bonito, gasta mais |
+| `opcao.high` | Alta | default; prettier, costs more |
 
-### 21.3 Câmera (Renan; nomes reais do esquema `camera_rig` e `camera_rail`, 1bc272a)
+### 21.3 Camera (Renan; real names from the `camera_rig` and `camera_rail` schemas, 1bc272a)
 
-Zoom e troca de câmera são só por script (`camera_zoom`, `camera_to`). A Câmera cinema também usa `follow` (Seguir), `offset` (Deslocamento), `min` e `max` (os cantos da caixa) e `look_at`; o Trilho câmera usa `looped` (Repetir) e `curve` (Curva), já no catálogo.
+Zoom and camera switching are script-only (`camera_zoom`, `camera_to`). The Cinema camera also uses `follow` (Seguir), `offset` (Deslocamento), `min` and `max` (the box corners) and `look_at`; the Camera rail uses `looped` (Repetir) and `curve` (Curva), already in the catalog.
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `campo.dead_zone` | Folga | Câmera; o jogador anda um pouco antes de a câmera mexer |
-| `comp.camera_rig` | Câmera cinema | componente da câmera que segue, olha, treme e faz fade |
-| `campo.smooth` | Suavidade | segundos para a câmera alcançar o alvo; 0 = colada |
-| `campo.behind` | Atrás do alvo | câmera que segue o alvo: fica atrás e gira junto quando o alvo vira |
-| `campo.turn_smooth` | Curva suave | com Atrás do alvo: segundos para acompanhar a virada; maior = mais atraso na curva |
-| `campo.lean` | Inclinação | graus que a câmera tomba na curva, como num carro; 0 = sem balanço |
-| `campo.player_orbit` | Girar no dedo | o jogador gira a câmera em volta do alvo arrastando fora dos controles; pinça aproxima |
-| `campo.look_action` | Joystick giro | ação do joystick que gira a câmera em volta do alvo |
-| `campo.recenter` | Voltar atrás | segundos sem mexer até a câmera voltar para trás do alvo; 0 = nunca |
-| `campo.auto_focus` | Foco no alvo | com Desfoque no Visual, o foco acompanha o alvo e troca nos cortes |
-| `campo.focus` | Objeto em foco | vazio = o alvo de Olhar para ou Seguir |
-| `campo.collide_camera` | Não atravessa | Câmera cinema, campo `collide`: chega mais perto do alvo quando uma parede fica no meio. O inspetor usa esta chave no lugar de `campo.collide` (Junta), como `anchor_junta` |
-| `campo.look_height` | Altura olhar | metros acima do alvo para onde a câmera olha |
-| `campo.look_smooth` | Giro suave | segundos para a câmera virar até o alvo |
-| `campo.fade_in` | Abre do preto | segundos de fade do preto ao abrir a cena |
-| `campo.look_ahead` | Olhar à frente | a câmera adianta para onde o jogador vai |
-| `campo.look_at` | Olhar para | objeto que a câmera mantém no centro |
-| `campo.blend_time` | Troca suave | Trilho câmera: segundos para voltar à câmera normal no fim do passeio |
-| `comp.camera_rail` | Trilho câmera | passeio de abertura |
-| `campo.points` | Pontos | por onde a câmera passa |
-| `comp.path_graph` | Rede caminhos | pontos ligados por onde pessoas, veículos, animais e inimigos andam |
-| `campo.links` | Ligações | Rede caminhos: que ponto liga com qual |
-| `campo.a` | Ponto A | Rede caminhos, ligação: número do ponto |
-| `campo.b` | Ponto B | Rede caminhos, ligação: número do outro ponto |
-| `campo.one_way` | Mão única | Rede caminhos: só de A para B |
-| `campo.priority` | Prioridade | Rede caminhos: no cruzamento, o maior passa primeiro |
-| `campo.side` | Faixa direita | Rede caminhos: metros à direita da linha, em mão dupla |
-| `campo.corner` | Curva | Rede caminhos: metros antes do ponto onde a curva começa |
-| `campo.room` | Desvio | Rede caminhos: até quantos metros sai da linha para desviar; 0 = só espera |
-| `comp.tilt` | Inclinação | inclinar o aparelho vira um eixo, como o joystick; no computador, I J K L |
-| `campo.sensitivity` | Sensibilidade | Inclinação: 1 = 30 graus vai até o fim; 2 = bastam 15 |
-| `comp.crowd` | Multidão | povoa uma rede de caminhos em volta da câmera, reaproveitando os mesmos objetos |
-| `campo.graph` | Rede | Multidão: objeto com a Rede caminhos |
-| `campo.templates` | Moldes | Multidão: objetos copiados, sorteados |
-| `campo.count` | Quantidade | Multidão: quantos ao mesmo tempo |
-| `campo.near` | Surge a partir | Multidão: metros; ninguém aparece mais perto |
-| `campo.far` | Some depois de | Multidão: metros; mais longe que isto, reaparece perto |
-| `campo.around` | Em volta de | Multidão: vazio = a câmera |
-| `campo.move_animation` | Anim. andando | Multidão |
-| `campo.idle_animation` | Anim. parado | Multidão |
-| `campo.duration` | Duração | segundos do começo ao fim |
-| `campo.autoplay` | Começa sozinho | ao abrir a cena |
-| `comp.camera_view` | Câmera na tela | câmera extra que desenha num quadro da tela: mapa visto de cima, retrovisor, foto de um objeto |
-| `campo.follow_offset` | Afastamento | onde a câmera fica em relação ao objeto que segue, em metros |
-| `campo.follow_turn` | Gira junto | a câmera vira quando o objeto que ela segue vira |
-| `campo.round` | Redonda | quadro em círculo em vez de retângulo |
-| `campo.mirror` | Espelhada | inverte a imagem na horizontal, como um retrovisor |
+| `campo.dead_zone` | Folga | Camera; the player moves a little before the camera moves |
+| `comp.camera_rig` | Câmera cinema | camera component that follows, looks, shakes and fades |
+| `campo.smooth` | Suavidade | seconds for the camera to reach the target; 0 = stuck to it |
+| `campo.behind` | Atrás do alvo | camera that follows the target: stays behind and turns with it when the target turns |
+| `campo.turn_smooth` | Curva suave | with Behind the target: seconds to follow the turn; higher = more delay in curves |
+| `campo.lean` | Inclinação | degrees the camera tilts in curves, like in a car; 0 = no sway |
+| `campo.player_orbit` | Girar no dedo | the player orbits the camera around the target by dragging outside the controls; pinch zooms in |
+| `campo.look_action` | Joystick giro | joystick action that orbits the camera around the target |
+| `campo.recenter` | Voltar atrás | seconds without input until the camera returns behind the target; 0 = never |
+| `campo.auto_focus` | Foco no alvo | with Blur in Visual, the focus follows the target and switches on cuts |
+| `campo.focus` | Objeto em foco | empty = the Look at or Follow target |
+| `campo.collide_camera` | Não atravessa | Cinema camera, field `collide`: moves closer to the target when a wall gets in between. The Inspector uses this key instead of `campo.collide` (Joint), like `anchor_junta` |
+| `campo.look_height` | Altura olhar | meters above the target where the camera looks |
+| `campo.look_smooth` | Giro suave | seconds for the camera to turn to the target |
+| `campo.fade_in` | Abre do preto | seconds of fade from black when the scene opens |
+| `campo.look_ahead` | Olhar à frente | the camera leads toward where the player is going |
+| `campo.look_at` | Olhar para | object the camera keeps in the center |
+| `campo.blend_time` | Troca suave | Camera rail: seconds to return to the normal camera at the end of the ride |
+| `comp.camera_rail` | Trilho câmera | opening ride |
+| `campo.points` | Pontos | where the camera passes |
+| `comp.path_graph` | Rede caminhos | linked points where people, vehicles, animals and enemies walk |
+| `campo.links` | Ligações | Path network: which point links to which |
+| `campo.a` | Ponto A | Path network, link: point number |
+| `campo.b` | Ponto B | Path network, link: number of the other point |
+| `campo.one_way` | Mão única | Path network: only from A to B |
+| `campo.priority` | Prioridade | Path network: at crossings, the bigger one goes first |
+| `campo.side` | Faixa direita | Path network: meters to the right of the line, on two-way paths |
+| `campo.corner` | Curva | Path network: meters before the point where the curve starts |
+| `campo.room` | Desvio | Path network: up to how many meters it leaves the line to dodge; 0 = only waits |
+| `comp.tilt` | Inclinação | tilting the device becomes an axis, like the joystick; on the computer, I J K L |
+| `campo.sensitivity` | Sensibilidade | Tilt: 1 = 30 degrees goes all the way; 2 = 15 is enough |
+| `comp.crowd` | Multidão | fills a path network around the camera, reusing the same objects |
+| `campo.graph` | Rede | Crowd: object with the Path network |
+| `campo.templates` | Moldes | Crowd: copied objects, picked at random |
+| `campo.count` | Quantidade | Crowd: how many at the same time |
+| `campo.near` | Surge a partir | Crowd: meters; nobody appears closer |
+| `campo.far` | Some depois de | Crowd: meters; farther than this, it reappears close |
+| `campo.around` | Em volta de | Crowd: empty = the camera |
+| `campo.move_animation` | Anim. andando | Crowd |
+| `campo.idle_animation` | Anim. parado | Crowd |
+| `campo.duration` | Duração | seconds from start to end |
+| `campo.autoplay` | Começa sozinho | when the scene opens |
+| `comp.camera_view` | Câmera na tela | extra camera that draws into a frame on the screen: map seen from above, rearview mirror, photo of an object |
+| `campo.follow_offset` | Afastamento | where the camera sits relative to the object it follows, in meters |
+| `campo.follow_turn` | Gira junto | the camera turns when the object it follows turns |
+| `campo.round` | Redonda | circle frame instead of a rectangle |
+| `campo.mirror` | Espelhada | flips the image horizontally, like a rearview mirror |
 | `campo.border_color` | Cor da borda | |
-| `campo.resolution` | Resolução | tamanho da imagem em pixels; menor = mais leve |
+| `campo.resolution` | Resolução | image size in pixels; smaller = lighter |
 
-### 21.4 Animação (Heitor; nomes reais do esquema `timeline`, commit 48947f3)
+### 21.4 Animation (Heitor; real names from the `timeline` schema, commit 48947f3)
 
-Não existe componente "Animar": o movimento simples (tween) é só por script (`tween`, `sequence`,
-`color_to`, `light_to`). A linha do tempo usa `campo.autoplay` (Começa sozinho), `campo.looped` (Repetir)
-e `campo.value` (Valor), que já estão no catálogo.
+There is no "Animar" component: simple movement (tween) is script-only (`tween`, `sequence`,
+`color_to`, `light_to`). The timeline uses `campo.autoplay` (Começa sozinho), `campo.looped` (Repetir)
+and `campo.value` (Valor), which are already in the catalog.
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `comp.timeline` | Linha do tempo | animação com marcas, salva na cena |
-| `campo.tracks` | Trilhas | uma por coisa que muda |
+| `comp.timeline` | Linha do tempo | animation with marks, saved in the scene |
+| `campo.tracks` | Trilhas | one per thing that changes |
 | `campo.field` | O que muda | |
 | `campo.keys` | Marcas | keyframes |
-| `campo.time` | Segundo | em que segundo a marca fica |
-| `campo.curve` | Curva | até a próxima marca; padrão Suave |
-| `campo.clips` | Animações | Linha do tempo: animações do Modelo 3D ou da Imagem 2D que começam em certo segundo |
-| `campo.once` | Só uma vez | toca uma vez e para na última pose; desligado = repete até a próxima marca |
-| `campo.fade` | Mistura | segundos misturando com a pose anterior; só Modelo 3D |
-| `opcao.position` | Posição | O que muda |
-| `opcao.rotation` | Giro | em graus: 0 → 720 dá duas voltas |
+| `campo.time` | Segundo | the second where the mark sits |
+| `campo.curve` | Curva | until the next mark; default Smooth |
+| `campo.clips` | Animações | Timeline: 3D model or 2D image animations that start at a given second |
+| `campo.once` | Só uma vez | plays once and stops on the last pose; off = repeats until the next mark |
+| `campo.fade` | Mistura | seconds blending with the previous pose; 3D model only |
+| `opcao.position` | Posição | What changes |
+| `opcao.rotation` | Giro | in degrees: 0 → 720 makes two turns |
 | `opcao.scale` | Tamanho | |
-| `opcao.color` | Cor | O que muda da linha do tempo e Tipo de céu (uma cor só) |
+| `opcao.color` | Cor | What changes in the timeline and Sky type (a single color) |
 | `opcao.intensity` | Força da luz | |
-| `opcao.alpha_trilha` | Transparência | O que muda = `alpha`; `opcao.alpha` é "Transparente" na Mistura das partículas, então o editor da linha do tempo usa esta chave |
-| `opcao.linear` | Constante | mesma velocidade do começo ao fim |
-| `opcao.smooth` | Suave | começa e termina devagar; padrão |
+| `opcao.alpha_trilha` | Transparência | What changes = `alpha`; `opcao.alpha` is "Transparente" in the particles' Blend, so the timeline editor uses this key |
+| `opcao.linear` | Constante | same speed from start to end |
+| `opcao.smooth` | Suave | starts and ends slowly; default |
 | `opcao.in` | Sai devagar | |
 | `opcao.out` | Freia no fim | |
 | `opcao.in_out` | Devagar nas pontas | |
 | `opcao.cubic_in` | Sai bem devagar | |
 | `opcao.cubic_out` | Freia bem no fim | |
 | `opcao.cubic_in_out` | Bem suave | |
-| `opcao.back_in` | Recua e vai | recua um pouco antes de sair |
-| `opcao.back` | Passa e volta | passa um pouco do ponto |
+| `opcao.back_in` | Recua e vai | pulls back a little before leaving |
+| `opcao.back` | Passa e volta | goes a little past the point |
 | `opcao.back_in_out` | Recua e passa | |
 | `opcao.elastic_in` | Estica e vai | |
 | `opcao.elastic` | Elástico | |
 | `opcao.bounce_in` | Quica e vai | |
 | `opcao.bounce` | Quicando | |
-| `timeline.titulo` | Linha do tempo | painel embaixo da aba Cena |
+| `timeline.titulo` | Linha do tempo | panel below the Scene tab |
 | `timeline.nova` | Nova animação | |
 | `timeline.tocar` | Tocar | |
 | `timeline.pausar` | Pausar | |
-| `timeline.marcar` | Marcar | guarda como o objeto está neste segundo (keyframe) |
+| `timeline.marcar` | Marcar | saves how the object is at this second (keyframe) |
 | `timeline.apagar_marca` | Apagar marca | |
 | `timeline.vazia` | Nenhuma animação nesta cena. Selecione um objeto e clique em Nova animação. | |
 | `timeline.dica` | Mexa no objeto e clique em Marcar para guardar como ele está neste segundo. | |
-| `timeline.tempo` | {s} s | régua; decimal com vírgula (1,5 s) |
+| `timeline.tempo` | {s} s | ruler; decimal with a comma (1,5 s) |
 
-### 21.5 Partículas e efeitos (Sabrina; nomes reais do esquema `particles`)
+### 21.5 Particles and effects (Sabrina; real names from the `particles` schema)
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `opcao.fire` | Fogo | Estilo das Partículas; `emit` aceita "fogo" e "fire" |
+| `opcao.fire` | Fogo | Particles style; `emit` accepts "fogo" and "fire" |
 | `opcao.smoke` | Fumaça | |
 | `opcao.sparks` | Faíscas | |
 | `opcao.dust` | Poeira | |
 | `opcao.rain` | Chuva | |
 | `opcao.explosion` | Explosão | |
-| `opcao.water` | Água | respingo |
-| `opcao.low_smoke` | Fumaça baixa | fumaça grossa rente ao chão; com "Sai de: Das rodas que derrapam" vira fumaça de derrapagem (antes `tire_smoke`) |
-| `opcao.impact` | Impacto | faísca e poeira quando algo bate |
-| `opcao.flash` | Clarão | clarão curto para a frente (antes `muzzle_flash`) |
-| `opcao.sparkle` | Brilho | moeda, item; também a textura estrela |
+| `opcao.water` | Água | splash |
+| `opcao.low_smoke` | Fumaça baixa | thick smoke close to the ground; with "Sai de: Das rodas que derrapam" it becomes skid smoke (was `tire_smoke`) |
+| `opcao.impact` | Impacto | spark and dust when something hits |
+| `opcao.flash` | Clarão | short flash forward (was `muzzle_flash`) |
+| `opcao.sparkle` | Brilho | coin, item; also the star texture |
 | `opcao.magic` | Magia | |
 | `opcao.heal` | Cura | |
 | `opcao.snow` | Neve | |
-| `opcao.leaves` | Folhas | também a textura folha |
+| `opcao.leaves` | Folhas | also the leaf texture |
 | `opcao.fireflies` | Vaga-lumes | |
-| `opcao.mist` | Névoa | cachoeira, pântano |
-| `opcao.smoke_jet` | Jato de fumaça | baforadas para trás; num objeto filho no ponto de saída (antes `exhaust`) |
-| `opcao.flame_jet` | Jato de chama | chama curta e forte para trás, num objeto filho no ponto de saída |
-| `opcao.contact_sparks` | Faíscas de contato | faíscas onde o objeto encosta e raspa |
-| `opcao.lightning` | Raio | cada rajada vira um raio até o chão, com clarão |
-| `opcao.ground_glow` | Brilho no chão | mancha de luz colorida no chão embaixo do objeto |
-| `opcao.ring` | Anel | textura de onda que abre |
-| `campo.wind` | Vento | Configurações da cena; x, y, z em metros por segundo; move fumaça, chuva, neve e folhas juntos |
-| `campo.regions` | Regiões | Configurações da cena; cena montada pela câmera: regiões criadas e soltas pela distância |
-| `campo.load` | Carregar até | metros da câmera; as regiões saem a 1,25 vez isso |
-| `campo.sleep` | Dormir além de | metros da câmera; física, script e animação param; 0 = ninguém dorme |
-| `campo.occlusion` | Recortar o que está escondido | só na qualidade alta; ligue só se a cena provar ganho (custa tempo de placa) |
-| `campo.baked` | Luz assada | peça 30: nos objetos fixos a luz difusa e a sombra vêm do arquivo assado |
-| `campo.editor_limit` | Editor carrega tudo até | objetos; acima disso o editor carrega em volta da câmera dele, e salvar guarda a cena inteira |
-| `campo.max_particles` | Limite | partículas vivas ao mesmo tempo; protege o celular |
-| `campo.burst` | Rajada | quantas saem de uma vez ao ligar |
-| `campo.color_end` | Cor final | a partícula muda de cor até sumir |
-| `campo.hit_ground` | Bate no chão | para no chão em vez de atravessar |
-| `campo.on_floor` | Nasce no chão | nasce no chão embaixo do objeto: respingo, anel |
-| `campo.delay` | Espera | segundos antes de começar a soltar |
-| `campo.on_hit` | Ao bater | ao bater no chão, solta partículas de outra camada: a faísca se parte, a gota respinga |
-| `campo.blink` | Piscar | vezes por segundo; 0 = não pisca |
-| `campo.bolt` | Vira raio | cada rajada vira um raio em zigue-zague do objeto até o chão |
-| `campo.emit_from` | Sai de | de onde as partículas nascem |
-| `campo.rate_by_speed` | Pela velocidade | velocidade (m/s) em que a taxa fica cheia; parado sai pouco; 0 = taxa fixa |
-| `campo.inherit` | Leva movimento | quanto da velocidade do objeto a partícula leva, de 0 a 1 |
-| `opcao.object` | Do objeto | Sai de |
-| `opcao.wheels` | Das rodas | Sai de; objeto com rodas |
-| `opcao.wheel_slip` | Das rodas que derrapam | Sai de; só das rodas que estão escorregando |
-| `opcao.contacts` | De onde encosta | Sai de; pontos onde o objeto toca outro |
-| `campo.color_mid` | Cor do meio | cor no meio da vida; o fogo vai de branco para laranja e depois vermelho |
-| `campo.turbulence` | Agitação | balanço irregular, como chama e fumaça ao vento |
-| `campo.light` | Luz ao redor | força da luz que o efeito solta, 0 = nenhuma; ilumina o chão e as paredes perto, acompanha o brilho e pisca com o fogo |
-| `opcao.soft` | Ponto macio | campo Textura das partículas; os outros valores (smoke, fire, sparks, water) usam os textos dos estilos |
-| `campo.drag` | Freio do ar | a partícula perde velocidade com o tempo |
-| `campo.area` | Área | caixa onde as partículas nascem (x, y, z em metros) |
-| `campo.blend` | Mistura | Somar luz para fogo e faísca; Transparente para fumaça e poeira |
-| `campo.stretch` | Esticar | alonga na direção em que anda; faísca e chuva |
-| `campo.radius` | Raio | Partículas: tamanho da esfera ou do cone onde nascem |
-| `opcao.add` | Somar luz | Mistura; brilha onde se sobrepõe |
-| `opcao.alpha` | Transparente | Mistura |
-| `opcao.point_forma` | Ponto | Forma das Partículas; `opcao.point` continua "Lâmpada" para a luz |
-| `add.grupo.efeitos` | Efeitos | Menu Adicionar |
+| `opcao.mist` | Névoa | waterfall, swamp |
+| `opcao.smoke_jet` | Jato de fumaça | puffs backward; on a child object at the exit point (was `exhaust`) |
+| `opcao.flame_jet` | Jato de chama | short, strong flame backward, on a child object at the exit point |
+| `opcao.contact_sparks` | Faíscas de contato | sparks where the object touches and scrapes |
+| `opcao.lightning` | Raio | each burst becomes a bolt down to the ground, with a flash |
+| `opcao.ground_glow` | Brilho no chão | spot of colored light on the ground below the object |
+| `opcao.ring` | Anel | expanding wave texture |
+| `campo.wind` | Vento | Scene settings; x, y, z in meters per second; moves smoke, rain, snow and leaves together |
+| `campo.regions` | Regiões | Scene settings; scene built around the camera: regions created and released by distance |
+| `campo.load` | Carregar até | meters from the camera; regions leave at 1.25 times this |
+| `campo.sleep` | Dormir além de | meters from the camera; physics, scripts and animation stop; 0 = nobody sleeps |
+| `campo.occlusion` | Recortar o que está escondido | high quality only; turn on only if the scene proves a gain (costs GPU time) |
+| `campo.baked` | Luz assada | item 30: on fixed objects, diffuse light and shadow come from the baked file |
+| `campo.editor_limit` | Editor carrega tudo até | objects; above this the editor loads around its camera, and saving keeps the whole scene |
+| `campo.max_particles` | Limite | particles alive at the same time; protects the phone |
+| `campo.burst` | Rajada | how many come out at once when turned on |
+| `campo.color_end` | Cor final | the particle changes color until it fades |
+| `campo.hit_ground` | Bate no chão | stops on the ground instead of passing through |
+| `campo.on_floor` | Nasce no chão | born on the ground below the object: splash, ring |
+| `campo.delay` | Espera | seconds before it starts emitting |
+| `campo.on_hit` | Ao bater | when it hits the ground, emits particles from another layer: the spark breaks, the drop splashes |
+| `campo.blink` | Piscar | times per second; 0 = does not blink |
+| `campo.bolt` | Vira raio | each burst becomes a zigzag bolt from the object to the ground |
+| `campo.emit_from` | Sai de | where the particles are born |
+| `campo.rate_by_speed` | Pela velocidade | speed (m/s) at which the rate is full; at rest little comes out; 0 = fixed rate |
+| `campo.inherit` | Leva movimento | how much of the object's speed the particle takes, from 0 to 1 |
+| `opcao.object` | Do objeto | Comes from |
+| `opcao.wheels` | Das rodas | Comes from; object with wheels |
+| `opcao.wheel_slip` | Das rodas que derrapam | Comes from; only from the wheels that are sliding |
+| `opcao.contacts` | De onde encosta | Comes from; points where the object touches another |
+| `campo.color_mid` | Cor do meio | color in the middle of its life; fire goes from white to orange and then red |
+| `campo.turbulence` | Agitação | irregular sway, like flame and smoke in the wind |
+| `campo.light` | Luz ao redor | strength of the light the effect gives off, 0 = none; lights the nearby floor and walls, follows the glow and flickers with the fire |
+| `opcao.soft` | Ponto macio | particles Texture field; the other values (smoke, fire, sparks, water) use the style texts |
+| `campo.drag` | Freio do ar | the particle loses speed over time |
+| `campo.area` | Área | box where the particles are born (x, y, z in meters) |
+| `campo.blend` | Mistura | Add light for fire and sparks; Transparent for smoke and dust |
+| `campo.stretch` | Esticar | stretches in the direction it moves; sparks and rain |
+| `campo.radius` | Raio | Particles: size of the sphere or cone where they are born |
+| `opcao.add` | Somar luz | Blend; glows where it overlaps |
+| `opcao.alpha` | Transparente | Blend |
+| `opcao.point_forma` | Ponto | Particles shape; `opcao.point` stays "Lâmpada" for the light |
+| `add.grupo.efeitos` | Efeitos | Add menu |
 | `add.fogo` | Fogo | fire |
 | `add.fumaca` | Fumaça | smoke |
 | `add.chuva` | Chuva | rain |
 | `add.explosao` | Explosão | explosion |
-| `add.tocha` | Tocha | torch: fogo + luz piscando |
+| `add.tocha` | Tocha | torch: fire + flickering light |
 | `add.trilho_camera` | Trilho de câmera | camera_rail |
 
-### 21.6 Editor: estilos, prévia e custo (Fernanda)
+### 21.6 Editor: styles, preview and cost (Fernanda)
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `insp.estilo.aplicar` | Aplicar estilo | botão de preset |
+| `insp.estilo.aplicar` | Aplicar estilo | preset button |
 | `insp.estilo.dica` | Troca vários campos de uma vez. Dá para desfazer. | |
-| `insp.avancado` | Avançado | grupo recolhido com os campos além dos 6 primeiros, em todo efeito (partículas, visual, luz); UI_AUDITORIA §3 |
-| `insp.previa_objeto` | Prévia | chave no inspetor das partículas; só este emissor se mexe na aba Cena; começa desligada (LEVE) |
+| `insp.avancado` | Avançado | collapsed group with the fields beyond the first 6, in every effect (particles, visual, light); UI_AUDITORIA §3 |
+| `insp.previa_objeto` | Prévia | switch in the particles Inspector; only this emitter moves in the Scene tab; starts off (LEVE) |
 | `insp.previa_objeto.dica` | Mostra só estas partículas se mexendo na cena, sem apertar Jogar. Desligue para o editor ficar leve. | |
-| `cena.previa` | Prévia dos efeitos | botão na barra da aba Cena |
-| `cena.previa.dica` | Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve. | regra LEVE: começa desligada |
-| `cena.ver_pela_camera` | Ver pela câmera | botão da aba Cena com uma câmera selecionada: põe a vista no lugar dela |
-| `cena.dica_trilho` | Arraste os pontos do trilho. Shift sobe e desce. | aparece com um Trilho câmera selecionado |
-| `cena.dica_caminhos` | Arraste os pontos (Shift sobe e desce). Clique numa linha para pôr um ponto. Delete apaga o ponto escolhido. | aparece com uma Rede de caminhos selecionada |
-| `cmd.previa` | Ligar ou desligar a prévia dos efeitos | paleta |
-| `insp.custo` | Custo: {ms} ms por quadro | rodapé do componente; decimal com vírgula |
-| `insp.custo.alto` | Pesado para o celular. Use Qualidade baixa ou diminua a quantidade. | quando passa do limite do BENCH |
-| `insp.material` | Material | galeria no inspetor da Forma 3D, acima de Cor |
+| `cena.previa` | Prévia dos efeitos | button on the Scene tab bar |
+| `cena.previa.dica` | Mostra partículas, luz piscando e animações sem apertar Jogar. Desligue para o editor ficar leve. | LEVE rule: starts off |
+| `cena.ver_pela_camera` | Ver pela câmera | Scene tab button with a camera selected: puts the view in its place |
+| `cena.dica_trilho` | Arraste os pontos do trilho. Shift sobe e desce. | shows with a Camera rail selected |
+| `cena.dica_caminhos` | Arraste os pontos (Shift sobe e desce). Clique numa linha para pôr um ponto. Delete apaga o ponto escolhido. | shows with a Path network selected |
+| `cmd.previa` | Ligar ou desligar a prévia dos efeitos | palette |
+| `insp.custo` | Custo: {ms} ms por quadro | component footer; decimal with a comma |
+| `insp.custo.alto` | Pesado para o celular. Use Qualidade baixa ou diminua a quantidade. | when it goes over the BENCH limit |
+| `insp.material` | Material | gallery in the Shape 3D Inspector, above Color |
 | `insp.material.dica` | Troca cor, brilho e textura de uma vez. Dá para desfazer. |  |
-| `insp.material.nenhum` | Nenhum | primeiro quadrado da galeria |
-| `insp.material.personalizado` | Personalizado | ao lado de Material quando alguém mexeu nos campos depois |
-| `comp.shader` | Shader do projeto | arquivo .wgsl do projeto que desenha o objeto no lugar do material |
-| `insp.shader_exemplos` | Exemplos | menu no componente Shader do projeto |
+| `insp.material.nenhum` | Nenhum | first square in the gallery |
+| `insp.material.personalizado` | Personalizado | next to Material when someone changed the fields afterward |
+| `comp.shader` | Shader do projeto | project .wgsl file that draws the object instead of the material |
+| `insp.shader_exemplos` | Exemplos | menu in the Project shader component |
 | `insp.shader_exemplos.dica` | Copia um shader de exemplo para a pasta shaders/ do projeto e usa neste objeto. Depois é seu: dá para editar. |  |
 | `insp.shader_sem_parametros` | Este shader não tem parâmetros. Escreva linhas // @param no arquivo para eles aparecerem aqui. |  |
-| `problema.shader_error` | O shader de "{objeto}" tem um erro. | a mensagem traz arquivo, linha e coluna |
+| `problema.shader_error` | O shader de "{objeto}" tem um erro. | the message includes file, line and column |
 | `problema.shader_param` | "{objeto}" usa um parâmetro que o shader não tem, ou com o tipo errado. |  |
 | `problema.shader_no_mesh` | {objeto} tem Shader do projeto, mas não tem Modelo 3D nem Forma 3D. |  |
 
-### 21.7 Problemas e como resolver
+### 21.7 Problems and how to fix them
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `problema.particles_heavy` | {objeto} solta partículas demais para o celular. | aviso |
+| `problema.particles_heavy` | {objeto} solta partículas demais para o celular. | warning |
 | `conserto.particles_heavy` | Diminua Por segundo ou Limite, ou use Qualidade baixa. | |
 | `problema.rail_points` | {objeto} tem um Trilho câmera com menos de 2 pontos. | |
 | `conserto.rail_points` | Adicione pelo menos 2 pontos ao trilho. | |
@@ -1376,76 +1378,76 @@ e `campo.value` (Valor), que já estão no catálogo.
 | `conserto.rail_duration` | Use os segundos do passeio na Duração, como 6. | |
 | `problema.rig_without_camera` | {objeto} tem Câmera cinema, mas não tem Câmera. | |
 | `conserto.rig_without_camera` | Adicione uma Câmera ao mesmo objeto. | |
-| `problema.rig_bounds` | Os limites da Câmera cinema de {objeto} estão trocados. | Limite mínimo passa do máximo |
+| `problema.rig_bounds` | Os limites da Câmera cinema de {objeto} estão trocados. | Minimum limit is above the maximum |
 | `conserto.rig_bounds` | Troque os valores de Limite mínimo e Limite máximo. | |
-| `problema.timeline_value` | {objeto} tem um erro na Linha do tempo. | a mensagem do motor diz qual marca |
+| `problema.timeline_value` | {objeto} tem um erro na Linha do tempo. | the engine message says which mark |
 | `conserto.timeline_value` | Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida. | |
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
 | `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
 
-## 22. Trazer arquivos arrastando (modelos 3D, Mixamo, imagens e sons)
+## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 
-Pedido do usuário: arrastar arquivos para o editor traz e converte para o projeto (Heitor lidera, Fernanda faz a tela).
+User request: dragging files into the editor brings them in and converts them for the project (Heitor leads, Fernanda builds the screen).
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `importar.solte` | Solte para trazer para o projeto | por cima da janela enquanto arrasta |
+| `importar.solte` | Solte para trazer para o projeto | over the window while dragging |
 | `importar.trazendo` | Trazendo {n} de {total}… | |
 | `importar.convertendo` | Convertendo {arquivo} para .glb… | |
-| `importar.pronto` | {arquivo} entrou em {pasta}. | toast, 1 arquivo |
-| `importar.pronto_varios` | {n} arquivos entraram no projeto. | toast, vários |
-| `importar.na_cena` | {arquivo} entrou na cena. | modelo solto em cima da cena já vira objeto |
+| `importar.pronto` | {arquivo} entrou em {pasta}. | toast, 1 file |
+| `importar.pronto_varios` | {n} arquivos entraram no projeto. | toast, several |
+| `importar.na_cena` | {arquivo} entrou na cena. | a model dropped onto the scene becomes an object right away |
 | `importar.nao_suportado` | O Forja ainda não lê .{ext} ({arquivo}). Modelos: .glb, .gltf, .fbx, .obj, .stl. Imagens: .png, .jpg. Sons: .ogg, .wav. | |
 | `importar.em_breve` | A conversão de .{ext} chega em breve ({arquivo}). Por enquanto, exporte como .glb. | |
-| `importar.erro` | Não deu para trazer {arquivo}: {erro} | mesma voz de `build.falhou` |
-| `importar.juntar` | Juntar como animações deste personagem? | Mixamo: vários arquivos do mesmo boneco |
+| `importar.erro` | Não deu para trazer {arquivo}: {erro} | same voice as `build.falhou` |
+| `importar.juntar` | Juntar como animações deste personagem? | Mixamo: several files of the same character |
 | `importar.juntar_dica` | {personagem} recebe {n} animações ({nomes}). Cada uma fica com o nome do arquivo. | |
 | `importar.juntar_sim` | Juntar | |
 | `importar.juntar_nao` | Trazer separados | |
-| `imagem.ajustar` | Ajustar | aba Imagem; mostra a imagem inteira |
+| `imagem.ajustar` | Ajustar | Image tab; shows the whole image |
 | `imagem.ajustar.dica` | Mostrar a imagem inteira |  |
-| `imagem.tamanho_real.dica` | Tamanho real (100%) | botão "100%" |
-| `imagem.grade` | Mostrar grade | folha de sprite |
+| `imagem.tamanho_real.dica` | Tamanho real (100%) | "100%" button |
+| `imagem.grade` | Mostrar grade | sprite sheet |
 | `imagem.grade.dica` | Quadros de {largura} × {altura} px |  |
-| `imagem.abrir_app` | Abrir no app padrão | Pré-visualização no Mac |
-| `imagem.info` | {largura} × {altura} px · {tamanho} · {alfa} | rodapé da aba |
+| `imagem.abrir_app` | Abrir no app padrão | Preview on the Mac |
+| `imagem.info` | {largura} × {altura} px · {tamanho} · {alfa} | tab footer |
 | `imagem.com_transparencia` | com transparência |  |
 | `imagem.sem_transparencia` | sem transparência |  |
-| `imagem.reduzida` | mostrando reduzida para {lado} px | imagem maior que 4096 px |
+| `imagem.reduzida` | mostrando reduzida para {lado} px | image larger than 4096 px |
 | `imagem.erro` | Não deu para abrir {arquivo}: {erro} |  |
 
-## 23. Peças genéricas (`PECAS_GENERICAS.md`, critérios em `RECURSOS_JOGO.md`, parte Peças genéricas)
+## 23. Generic pieces (`PECAS_GENERICAS.md`, criteria in `RECURSOS_JOGO.md`, Generic pieces part)
 
-Textos em PT e EN desde o começo (pedido do Rodrigo). Só nomes genéricos (`AGENTS.md`).
+Texts in PT and EN from the start (Rodrigo's request). Generic names only (`AGENTS.md`).
 
-### 23.1 Materiais por parte (Júlio; esquema `materials`, `MaterialSpec`, item 4)
+### 23.1 Materials per part (Júlio; `materials` schema, `MaterialSpec`, item 4)
 
-Regra do `AGENTS.md`: peça genérica. `color`, `metallic`, `roughness`, `emissive`, `texture` e
-`opacity` (Transparência) já existem e valem aqui.
+`AGENTS.md` rule: generic piece. `color`, `metallic`, `roughness`, `emissive`, `texture` and
+`opacity` (Transparência) already exist and apply here.
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `comp.materials` | Materiais por parte | material de cada parte do modelo, pelo nome do nó ou do material; "*" = todas as partes |
-| `campo.clearcoat` | Verniz | camada de brilho por cima: 0 = sem verniz, 1 = brilho de fábrica |
-| `campo.clearcoat_roughness` | Verniz fosco | aspereza do verniz: 0 = espelho, 1 = fosco |
-| `campo.emissive_color` | Cor do brilho | cor do brilho próprio; vazio = a cor do material |
-| `campo.unlit` | Sem luz | mostra a cor pura, sem luz nem sombra |
+| `comp.materials` | Materiais por parte | material of each model part, by node or material name; "*" = all parts |
+| `campo.clearcoat` | Verniz | glossy layer on top: 0 = no clear coat, 1 = factory shine |
+| `campo.clearcoat_roughness` | Verniz fosco | roughness of the clear coat: 0 = mirror, 1 = matte |
+| `campo.emissive_color` | Cor do brilho | color of its own glow; empty = the material color |
+| `campo.unlit` | Sem luz | shows the pure color, without light or shadow |
 | `problema.materials_no_model` | {objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D. | |
 | `conserto.materials_no_model` | Mova os Materiais por parte para o objeto do modelo. | |
 
-Outros campos de modelo:
+Other model fields:
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `campo.material` | Material | etiqueta do material pronto no mesh (fica escondida; a galeria mostra) |
-| `campo.animations_from` | Animações de | outros .glb só com animações que tocam neste modelo |
-| `campo.animation_sets` | Conjuntos de animação | nome e arquivo .glb só com animações; o ativo vale por cima das de mesmo nome |
-| `campo.animation_set` | Conjunto ativo | qual conjunto toca no começo; vazio = nenhum |
-| `opcao.sem_conjunto` | Nenhum | conjunto ativo vazio |
-| `comp.ik` | IK de 2 ossos | mão ou pé preso a um objeto, ou pisando no chão |
-| `campo.chains` | Correntes | uma por mão ou pé |
-| `campo.bone` | Osso da ponta | nome da mão ou do pé no .glb |
-| `campo.weight` | Peso | 0 = só a animação, 1 = ponta no alvo |
+| `campo.material` | Material | tag of the ready material on the mesh (stays hidden; the gallery shows it) |
+| `campo.animations_from` | Animações de | other .glb files with only animations that play on this model |
+| `campo.animation_sets` | Conjuntos de animação | name and .glb file with only animations; the active one overrides those with the same name |
+| `campo.animation_set` | Conjunto ativo | which set plays at the start; empty = none |
+| `opcao.sem_conjunto` | Nenhum | empty active set |
+| `comp.ik` | IK de 2 ossos | hand or foot attached to an object, or stepping on the ground |
+| `campo.chains` | Correntes | one per hand or foot |
+| `campo.bone` | Osso da ponta | name of the hand or foot in the .glb |
+| `campo.weight` | Peso | 0 = animation only, 1 = tip on the target |
 | `problema.unknown_animation_set` | {objeto} usa um conjunto de animação que não existe. | |
 | `conserto.unknown_animation_set` | Escolha um conjunto da lista em Conjunto ativo. | |
 | `problema.ik_without_model` | {objeto} tem IK de 2 ossos, mas não tem Modelo 3D. | |
@@ -1455,85 +1457,85 @@ Outros campos de modelo:
 | `problema.ik_weight` | {objeto} tem peso de IK fora de 0 a 1. | |
 | `conserto.ik_weight` | Use um peso de 0 a 1. | |
 
-### 23.2 Estilos e temas de tela (Yasmin; peça 3, `styles/<nome>.style.json` e `<nome>.theme.json`)
+### 23.2 Screen styles and themes (Yasmin; item 3, `styles/<nome>.style.json` and `<nome>.theme.json`)
 
-Os nomes dos 16 estilos e 2 temas da biblioteca moram no próprio arquivo, em PT e EN (biblioteca é
-dado). Escolher um estilo da biblioteca copia o arquivo para `styles/` do projeto. `campo.preset`
-também diz "Estilo", mas é das partículas e nunca aparece junto.
+The names of the 16 styles and 2 themes in the library live in the file itself, in PT and EN (the library is
+data). Choosing a style from the library copies the file to the project's `styles/`. `campo.preset`
+also says "Estilo", but it belongs to particles and never shows up together.
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `campo.style` | Estilo | text, button e bar: estilo de tela pelo nome do arquivo em `styles/` |
-| `campo.disabled` | Desligado | botão que aparece, mas não responde ao toque |
-| `estilo.nenhum` | Sem estilo | primeira opção do seletor de estilo |
-| `estilo.do_projeto` | Do projeto | grupo do seletor: estilos que já estão em `styles/` |
-| `estilo.da_biblioteca` | Da biblioteca | grupo do seletor: escolher copia para `styles/` |
-| `estilo.copiado` | {nome} copiado para styles/ | aviso embaixo do seletor depois da cópia |
+| `campo.style` | Estilo | text, button and bar: screen style by file name in `styles/` |
+| `campo.disabled` | Desligado | button that shows but does not respond to touch |
+| `estilo.nenhum` | Sem estilo | first option of the style picker |
+| `estilo.do_projeto` | Do projeto | picker group: styles already in `styles/` |
+| `estilo.da_biblioteca` | Da biblioteca | picker group: choosing copies to `styles/` |
+| `estilo.copiado` | {nome} copiado para styles/ | warning below the picker after the copy |
 
-### 23.3 Fase 2 (itens 21 a 35; critérios em `RECURSOS_JOGO.md`, parte Fase 2)
+### 23.3 Phase 2 (items 21 to 35; criteria in `RECURSOS_JOGO.md`, Phase 2 part)
 
-Já existiam e continuam valendo: pincel (`pincel.*`), montar tela (`jogo.montar.*`), seletor de idioma
-(`jogo.idioma*`, `insp.texto_chave.*`, `idiomas.*`) e teclado (`campo.keyboard`, `opcao.text`, `opcao.number`), na §20.3 e
-na §20.1. As marcadas **proposta** trocam de nome quando o dono fechar o esquema ou o código do problema.
+Already existed and still apply: brush (`pincel.*`), screen building (`jogo.montar.*`), language picker
+(`jogo.idioma*`, `insp.texto_chave.*`, `idiomas.*`) and keyboard (`campo.keyboard`, `opcao.text`, `opcao.number`), in §20.3 and
+§20.1. The ones marked **proposal** change name when the owner settles the schema or the problem code.
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `opcao.install_time` | Na instalação | F21, entrega do pacote extra (`android.asset_packs`): vai junto com o app |
-| `opcao.fast_follow` | Logo depois | baixa sozinho depois de instalar; o jogo pode abrir antes |
-| `opcao.on_demand` | Quando pedir | só baixa quando o script pede o pacote |
-| `build.pacotes` | Pacotes extras: {n}, {tamanho} no total | F21, linha no registro do build |
-| `console.pacote_baixando` | Pacote {nome}: baixando {p}% | F22, no computador e no run (progresso falso) |
+| `opcao.install_time` | Na instalação | F21, delivery of the extra pack (`android.asset_packs`): ships with the app |
+| `opcao.fast_follow` | Logo depois | downloads by itself after install; the game can open before |
+| `opcao.on_demand` | Quando pedir | only downloads when the script asks for the pack |
+| `build.pacotes` | Pacotes extras: {n}, {tamanho} no total | F21, line in the build log |
+| `console.pacote_baixando` | Pacote {nome}: baixando {p}% | F22, on the computer and in run (fake progress) |
 | `console.pacote_pronto` | Pacote {nome} pronto | |
-| `console.pacote_falhou` | Pacote {nome} não chegou: {motivo} | {motivo} em palavras simples (sem internet, sem espaço) |
+| `console.pacote_falhou` | Pacote {nome} não chegou: {motivo} | {motivo} in simple words (no internet, no space) |
 | `console.pacote_solto` | Pacote {nome} solto da memória | |
-| `jogo.montar.fora_area` | Fora da área segura de {aparelho} | F24, dica no contorno de aviso do item |
-| `pincel.ferramentas.pintar.dica` | Pintar (B) | F25, desenho em `DESENHO_FASE2.md` (Yasmin); dica do botão |
+| `jogo.montar.fora_area` | Fora da área segura de {aparelho} | F24, tooltip on the item's warning outline |
+| `pincel.ferramentas.pintar.dica` | Pintar (B) | F25, design in `DESENHO_FASE2.md` (Yasmin); button tooltip |
 | `pincel.ferramentas.apagar.dica` | Apagar (D) | |
 | `pincel.ferramentas.preencher.dica` | Preencher (G) | |
-| `pincel.bloco` | Bloco {n} | miniatura do bloco |
-| `pincel.bloco.dica` | Bloco {n} · letra {letra} | dica da miniatura; {letra} = a letra do bloco no mapa |
-| `pincel.bloqueia` | Bloqueia passagem | liga o bloco escolhido em Blocos sólidos |
-| `pincel.posicao` | coluna {c}, linha {l} | embaixo do mouse, na cena |
-| `pincel.recolher` | Recolher | fecha o painel Blocos |
+| `pincel.bloco` | Bloco {n} | block thumbnail |
+| `pincel.bloco.dica` | Bloco {n} · letra {letra} | thumbnail tooltip; {letra} = the block's letter in the map |
+| `pincel.bloqueia` | Bloqueia passagem | turns on the chosen block in Solid blocks |
+| `pincel.posicao` | coluna {c}, linha {l} | under the mouse, in the scene |
+| `pincel.recolher` | Recolher | closes the Blocks panel |
 | `pincel.conta_gotas` | ⌥ clique pega o bloco da cena. | |
-| `particulas.do_projeto` | Do projeto | F26, desenho em `DESENHO_FASE2.md` (Yasmin); grupo: efeitos em `particles/` |
-| `particulas.biblioteca` | Biblioteca | grupo: escolher copia para `particles/` |
-| `particulas.ver_todos` | Ver todos | abre a janela da galeria |
+| `particulas.do_projeto` | Do projeto | F26, design in `DESENHO_FASE2.md` (Yasmin); group: effects in `particles/` |
+| `particulas.biblioteca` | Biblioteca | group: choosing copies to `particles/` |
+| `particulas.ver_todos` | Ver todos | opens the gallery window |
 | `particulas.mais.dica` | Ver os {n} efeitos | |
 | `particulas.janela.titulo` | Efeitos de partículas | |
 | `particulas.janela.apoio` | Clique para usar no objeto. Os da biblioteca viram arquivo do projeto. | |
 | `particulas.buscar` | Buscar efeito | |
-| `particulas.nenhum` | Nenhum efeito com “{busca}”. | busca sem resultado |
+| `particulas.nenhum` | Nenhum efeito com “{busca}”. | search with no result |
 | `particulas.limpar_busca` | Limpar busca | |
-| `particulas.cat.fire_smoke` | Fogo e fumaça | categoria da galeria |
+| `particulas.cat.fire_smoke` | Fogo e fumaça | gallery category |
 | `particulas.cat.sparks_impact` | Faíscas e impacto | |
 | `particulas.cat.weather` | Clima | |
 | `particulas.cat.magic_glow` | Magia e brilho | |
 | `particulas.cat.ground_light` | Luz no chão | |
-| `particulas.cat.outros` | Outros | efeito sem categoria ou de categoria desconhecida |
+| `particulas.cat.outros` | Outros | effect with no category or an unknown category |
 | `particulas.da_biblioteca.dica` | Da biblioteca: ao escolher, vira um arquivo do projeto em particles/. | |
-| `particulas.copiado` | {nome} copiado para particles/ | aviso depois da cópia (critério F26) |
+| `particulas.copiado` | {nome} copiado para particles/ | warning after the copy (F26 criterion) |
 | `insp.miniatura` | Miniatura | |
-| `jogo.idioma.aparelho` | Do aparelho | F27, primeira opção do seletor de idioma da aba Jogo; no computador, o idioma do Mac |
-| `console.idioma` | Idioma: {idioma} | linha no Console quando o jogo troca de idioma |
-| `insp.shader_imagem.nenhuma` | Sem imagem | F28, em uso (Júlio): texto da escolha de imagem vazia no parâmetro do Shader do projeto |
-| `problema.shader_texture` | O shader de "{objeto}" usa uma imagem que não existe. | código real (Júlio), nível aviso: o jogo roda e o objeto fica xadrez rosa e preto; o Console diz o parâmetro e o arquivo |
+| `jogo.idioma.aparelho` | Do aparelho | F27, first option of the Game tab language picker; on the computer, the Mac's language |
+| `console.idioma` | Idioma: {idioma} | Console line when the game changes language |
+| `insp.shader_imagem.nenhuma` | Sem imagem | F28, in use (Júlio): text for the empty image choice in the Project shader parameter |
+| `problema.shader_texture` | O shader de "{objeto}" usa uma imagem que não existe. | real code (Júlio), warning level: the game runs and the object turns pink and black checkered; the Console names the parameter and the file |
 | `conserto.shader_texture` | Escolha uma imagem do projeto no parâmetro, ou ponha o arquivo em images/. | |
-| `luz_fixa.calcular` | Calcular luz | F30, proposta (André): botão nas configurações da cena |
+| `luz_fixa.calcular` | Calcular luz | F30, proposal (André): button in the scene settings |
 | `luz_fixa.calcular.dica` | Calcula uma vez a luz e a sombra dos objetos parados. O jogo fica mais leve. | |
-| `luz_fixa.calculando` | Calculando a luz… {p}% | status, com Cancelar (`comum.cancelar`) |
+| `luz_fixa.calculando` | Calculando a luz… {p}% | status, with Cancel (`comum.cancelar`) |
 | `luz_fixa.pronta` | Luz calculada: {mb} MB | |
 | `luz_fixa.apagar` | Apagar luz calculada | |
-| `luz_fixa.celular` | Luz calculada no celular: {mb} MB de {limite} MB | painel Gerar app |
-| `problema.lightmap_old` | A luz calculada ficou velha: o cenário mudou depois do cálculo. | proposta (André); não bloqueia Jogar nem Gerar app |
+| `luz_fixa.celular` | Luz calculada no celular: {mb} MB de {limite} MB | Build app panel |
+| `problema.lightmap_old` | A luz calculada ficou velha: o cenário mudou depois do cálculo. | proposal (André); does not block Play or Build app |
 | `conserto.lightmap_old` | Clique em Calcular luz de novo. | |
 
-## 17. O que muda em relação a hoje (resumo para a revisão)
+## 17. What changes compared to today (summary for the review)
 
-- Saem os símbolos como ícone: `⮪ ⮫ ⟲ ✨ ▶ ■ ⏸ ✖` e o "+" dentro dos textos dos botões.
-- "Objetos" → "Hierarquia"; "Atividade" → "Console"; "Conectar IA" → "IA" (painel).
-- "Problemas (n)" → "Problemas" com Badge.
-- Placeholders em inglês ("coin, enemy") → português.
-- Menu de contexto com atalho alinhado pelo componente `Menu`, sem espaços manuais ("Duplicar   ⌘D").
-- Mensagens do motor sem acento passam a aparecer só pela tradução da §14.
-- Brasa 2: cabeçalhos de seção ficam no catálogo em caixa normal ("Hierarquia", "Transformação"); o componente de seção põe em caixa alta (com acento: "TRANSFORMAÇÃO"). Nada de título repetido: a aba já diz o nome.
+- Symbols used as icons go away: `⮪ ⮫ ⟲ ✨ ▶ ■ ⏸ ✖` and the "+" inside button texts.
+- "Objetos" → "Hierarquia"; "Atividade" → "Console"; "Conectar IA" → "IA" (panel).
+- "Problemas (n)" → "Problemas" with a Badge.
+- English placeholders ("coin, enemy") → Portuguese.
+- Context menu with the shortcut aligned by the `Menu` component, no manual spaces ("Duplicar   ⌘D").
+- Engine messages without accents only show through the translation in §14.
+- Brasa 2: section headers stay in normal case in the catalog ("Hierarquia", "Transformação"); the section component puts them in uppercase (with accents: "TRANSFORMAÇÃO"). No repeated title: the tab already says the name.

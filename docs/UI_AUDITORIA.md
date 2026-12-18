@@ -1,285 +1,289 @@
-# Auditoria visual e de uso do editor (Brasa 2.0)
+# Visual and usability audit of the editor (Brasa 2.0)
 
-16/12/2026. Dona: Yasmin (UI/UX do editor). Pedido do Rodrigo. Base: código da main em 528fdc7.
+16/12/2026. Owner: Yasmin (editor UI/UX). Requested by Rodrigo. Base: code on main at 528fdc7.
 
-**Resumo:** a toolbar, a árvore, o inspetor, as abas de código e a galeria já estão no 2.0 e ficaram
-bons. O que ainda deixa o editor com cara de antigo são as telas que **ninguém passou para o 2.0**
-(tela inicial, painel de baixo, abas Cena/Jogo, janela da IA) e a **falta de componentes no `ds`**:
-cada painel desenha a sua aba, a sua linha e o seu vazio, então nada combina.
+**Summary:** the toolbar, the tree, the inspector, the code tabs and the gallery are already on 2.0 and look
+good. What still makes the editor look old are the screens that **nobody moved to 2.0** (start screen,
+bottom panel, Scene/Game tabs, AI window) and the **missing components in `ds`**: each panel draws its own
+tab, its own row and its own empty state, so nothing matches.
 
-## Fotos
+## Screenshots
 
-Todas sem abrir janela, pelos testes de foto (`ds::foto`). A cena 3D precisa da placa de vídeo, então
-nas fotos da janela inteira o centro mostra só um aviso; o resto é o editor de verdade.
+All taken without opening a window, through the screenshot tests (`ds::foto`). The 3D scene needs the
+graphics card, so in the full-window screenshots the center only shows a notice; the rest is the real editor.
 
 ```
-FORJA_FOTOS=<pasta> cargo test -p forja_editor fotos   # todas
-FORJA_FOTOS=<pasta> cargo test -p forja_editor fotos_da_janela   # só a janela inteira (novo)
+FORJA_FOTOS=<pasta> cargo test -p forja_editor fotos   # all
+FORJA_FOTOS=<pasta> cargo test -p forja_editor fotos_da_janela   # only the full window (new)
 ```
 
-Pasta: `/Users/thiago/OpenBot/Shared/forja/fotos-yasmin/auditoria/`
+Folder: `/Users/thiago/OpenBot/Shared/forja/fotos-yasmin/auditoria/`
 
-| Foto | O que mostra |
+| Screenshot | What it shows |
 |---|---|
-| `janela-00-inicio.png` | tela inicial |
-| `janela-01-cena.png` | janela inteira, aba Cena, `player` selecionado, Atividade com 4 linhas |
-| `janela-02-problemas.png` | aba Problemas vazia |
-| `janela-03-ia.png` | janela da IA aberta (sem conexão) |
-| `janela-04-codigo.png` | aba de código com dois scripts |
-| `janela-05-jogando.png` | jogando |
-| `janela-06-build.png` | aba Gerar app no painel de baixo |
-| `toolbar-*.png`, `status-*.png` | barra de cima e barra de status nos 3 modos |
-| `hierarquia.png`, `inspetor-*.png` | árvore e inspetor em 6 objetos |
-| `caio-codigo.png`, `caio-ia.png`, `caio-arquivos.png` | Código, IA e Arquivos (Caio, 2.0) |
-| `build-*.png`, `galeria.png` | painel Build e galeria do `ds` |
+| `janela-00-inicio.png` | start screen |
+| `janela-01-cena.png` | full window, Scene tab, `player` selected, Activity with 4 rows |
+| `janela-02-problemas.png` | empty Problems tab |
+| `janela-03-ia.png` | AI window open (no connection) |
+| `janela-04-codigo.png` | code tab with two scripts |
+| `janela-05-jogando.png` | playing |
+| `janela-06-build.png` | Build app tab in the bottom panel |
+| `toolbar-*.png`, `status-*.png` | top bar and status bar in the 3 modes |
+| `hierarquia.png`, `inspetor-*.png` | tree and inspector on 6 objects |
+| `caio-codigo.png`, `caio-ia.png`, `caio-arquivos.png` | Code, AI and Files (Caio, 2.0) |
+| `build-*.png`, `galeria.png` | Build panel and `ds` gallery |
 
-Antes do 2.0, para comparar: `/Users/thiago/OpenBot/Shared/forja/fotos-base/2026-12-16/auto/` (Thaís).
+Before 2.0, to compare: `/Users/thiago/OpenBot/Shared/forja/fotos-base/2026-12-16/auto/` (Thaís).
 
 ---
 
-## 1. As 10 coisas que mais deixam o editor antigo ou confuso
+## 1. The 10 things that most make the editor look old or confusing
 
-Ordem: do que mais pesa para quem abre o editor pela primeira vez.
+Order: from what weighs most for someone opening the editor for the first time.
 
-### 1. A tela inicial ainda é a 1.0
-**Foto:** `janela-00-inicio.png`
-**O que se vê:** "Forja" em azul de 44 px como se fosse logo, um cartão só com campo + "Criar…",
-"Abrir um projeto…" solto embaixo, recentes com o caminho inteiro
-(`~/Desktop/projetos/forja/crates/forja_editor/../../jogos/meujogo`). Metade de cima da tela vazia.
-**Por que pesa:** é a primeira impressão. O resto do editor já está no 2.0 e a porta de entrada não.
-Os textos novos (`inicio.cartao.*`, `inicio.recente.aberto_em`) já existem no catálogo e não são usados.
+### 1. The start screen is still 1.0
+**Screenshot:** `janela-00-inicio.png`
+**What you see:** "Forja" in blue at 44 px as if it were a logo, a card with only a field + "Create…",
+"Open a project…" loose below, recent items with the full path
+(`~/Desktop/projetos/forja/crates/forja_editor/../../jogos/meujogo`). Top half of the screen empty.
+**Why it weighs:** it is the first impression. The rest of the editor is already on 2.0 and the front door
+is not. The new texts (`inicio.cartao.*`, `inicio.recente.aberto_em`) already exist in the catalog and are
+not used.
 
 ```
-ANTES                                   DEPOIS
-        Forja (azul, 44)                 ◆ Forja                       (logo 22, branco)
-  Crie jogos de celular...               Crie jogos de celular junto com a sua IA
+BEFORE                                  AFTER
+        Forja (blue, 44)                 ◆ Forja                       (logo 22, white)
+  Make mobile games...                   Make mobile games together with your AI
  ┌────────────────────────┐
- │ Novo jogo              │             ┌──────────┐ ┌──────────┐ ┌──────────┐
- │ [Meu Jogo     ][Criar…]│             │ ＋        │ │ 📂        │ │ ✦ (lilás) │
- │ [Abrir um projeto…]    │             │ Novo jogo│ │ Abrir    │ │ Conectar │
- │ Recentes               │             │ do zero  │ │ projeto  │ │ IA       │
- │ Meu Jogo        │             └──────────┘ └──────────┘ └──────────┘
- │ ~/Desktop/.../meujogo  │              (só o 1º com o acento azul)
- └────────────────────────┘             RECENTES
-                                         Meu Jogo   ~/…/jogos/meujogo    há 2 horas
-                                         Carro             ~/Jogos/carro         ontem
+ │ New game               │             ┌─────────────┐ ┌─────────────┐ ┌─────────────┐
+ │ [Meu Jogo    ][Create…]│             │ ＋           │ │ 📂           │ │ ✦ (lilac)    │
+ │ [Open a project…]      │             │ New game    │ │ Open        │ │ Connect     │
+ │ Recent                 │             │ from scratch│ │ project     │ │ AI          │
+ │ Meu Jogo        │             └─────────────┘ └─────────────┘ └─────────────┘
+ │ ~/Desktop/.../meujogo  │              (only the 1st with the blue accent)
+ └────────────────────────┘             RECENT
+                                         Meu Jogo   ~/…/jogos/meujogo    2 hours ago
+                                         Carro             ~/Jogos/carro         yesterday
 ```
-**Proposta:** 3 cartões (UX_FLUXOS §2), recentes em lista de 32 px com nome, pasta encurtada no meio
-(`~/…/jogos/meujogo`) em `text.muted` e tempo relativo à direita, mono. O campo do nome sai do cartão:
-"Novo jogo" abre um diálogo pequeno com nome + prévia da pasta (`inicio.novo.previa`).
-**Quem:** Yasmin (`welcome.rs`, é só visual; fluxo igual ao de hoje, combinado com a Lara).
+**Proposal:** 3 cards (UX_FLUXOS §2), recent items in a 32 px list with name, folder shortened in the middle
+(`~/…/jogos/meujogo`) in `text.muted` and relative time on the right, mono. The name field leaves the card:
+"New game" opens a small dialog with name + folder preview (`inicio.novo.previa`).
+**Who:** Yasmin (`welcome.rs`, visual only; same flow as today, agreed with Lara).
 
-### 2. Duas abas diferentes na mesma faixa
-**Fotos:** `janela-04-codigo.png`, `janela-06-build.png`
-**O que se vê:** "Cena" e "Jogo" são pílulas com fundo azul claro (`selectable_label` do egui); os
-scripts ao lado são abas planas com linha azul no topo. Alturas diferentes: o texto de "Cena" fica
-7 px acima do de "coin.rhai". À direita, um botão de texto "Salvar" que o ⌘S e o ponto na aba já cobrem.
-**Por que pesa:** a faixa de abas é o que o olho mais lê na janela. Dois estilos lado a lado parecem
-dois apps colados.
+### 2. Two different tabs in the same strip
+**Screenshots:** `janela-04-codigo.png`, `janela-06-build.png`
+**What you see:** "Scene" and "Game" are pills with a light blue background (egui `selectable_label`); the
+scripts next to them are flat tabs with a blue line on top. Different heights: the "Scene" text sits
+7 px above the "coin.rhai" text. On the right, a "Save" text button that ⌘S and the tab dot already cover.
+**Why it weighs:** the tab strip is what the eye reads most in the window. Two styles side by side look
+like two apps glued together.
 ```
-ANTES  ( Cena ) Jogo  player.rhai │ coin.rhai │                       [Salvar]
-DEPOIS ▔▔▔▔▔▔
-       ⬚ Cena │ ▷ Jogo │ </> player.rhai • │ </> coin.rhai ×  │
-       (abas planas de 32 px, ícone 14, ativa com fundo bg.app e linha azul de 2 px)
+BEFORE ( Scene ) Game  player.rhai │ coin.rhai │                      [Save]
+AFTER  ▔▔▔▔▔▔▔
+       ⬚ Scene │ ▷ Game │ </> player.rhai • │ </> coin.rhai ×  │
+       (flat tabs of 32 px, icon 14, active one with bg.app background and 2 px blue line)
 ```
-**Proposta:** um `ds::Tab` só (o desenho do `code::tab_strip` sobe para o `ds`), usado por Cena, Jogo,
-scripts e pelo painel de baixo. Faixa de 32 px exatos, sem a margem de 5 px. "Salvar" sai.
-**Quem:** Yasmin faz o `ds::Tab`; Fernanda troca em `toolbar::tabs` e o Caio em `code::tab_strip`.
+**Proposal:** a single `ds::Tab` (the `code::tab_strip` drawing moves up into `ds`), used by Scene, Game,
+scripts and the bottom panel. Strip of exactly 32 px, without the 5 px margin. "Save" goes away.
+**Who:** Yasmin makes `ds::Tab`; Fernanda swaps it in `toolbar::tabs` and Caio in `code::tab_strip`.
 
-### 3. Mover, Girar e Escala parecem abas
-**Foto:** `janela-01-cena.png` (canto direito da faixa de abas)
-**O que se vê:** três palavras na faixa de abas, a ativa como pílula azul igual à aba "Cena".
-**Por que pesa:** ferramenta de cena longe da cena, com cara de aba. No Unity 6 e em qualquer editor
-atual elas flutuam dentro da cena. O `ds::Segmented` com ícone e atalho já existe na galeria e não é usado.
+### 3. Move, Rotate and Scale look like tabs
+**Screenshot:** `janela-01-cena.png` (right corner of the tab strip)
+**What you see:** three words in the tab strip, the active one as a blue pill just like the "Scene" tab.
+**Why it weighs:** a scene tool far from the scene, looking like a tab. In Unity 6 and in any current editor
+they float inside the scene. The `ds::Segmented` with icon and shortcut already exists in the gallery and is
+not used.
 ```
-DEPOIS   ┌ cena ──────────────────────────────────────────┐
-         │ [✥ ⟳ ⤢]  [Local ▾] [⌗ encaixe]       eixos XYZ │
+AFTER    ┌ scene ─────────────────────────────────────────┐
+         │ [✥ ⟳ ⤢]  [Local ▾] [⌗ snap]           XYZ axes │
          │                                                │
 ```
-**Proposta:** `Segmented` só de ícones (dica com nome e atalho W/E/R) flutuando no canto superior
-esquerdo da cena, em pílula `bg.elevated` 90%; ao lado, local/global e encaixe. Some quando joga.
-**Quem:** André (sobreposição da cena), com o `Segmented` do `ds`.
+**Proposal:** icon-only `Segmented` (tooltip with name and shortcut W/E/R) floating in the top left corner
+of the scene, in a `bg.elevated` 90% pill; next to it, local/global and snap. Hidden while playing.
+**Who:** André (scene overlay), with the `ds` `Segmented`.
 
-### 4. Painel da esquerda: pílulas, scripts em dois lugares e largura que pula
-**Fotos:** `janela-01-cena.png`, `hierarquia.png`, `caio-arquivos.png`
-**O que se vê:** "Hierarquia | Arquivos" como pílulas no topo (provisório até a activity bar). Embaixo
-da árvore, outra lista **SCRIPTS** que repete o que já está em Arquivos. O painel muda de largura ao
-trocar de pílula (Thaís M7).
-**Por que pesa:** duas portas para os scripts confundem ("qual eu uso?"), e a árvore perde 1/4 da altura.
+### 4. Left panel: pills, scripts in two places and a width that jumps
+**Screenshots:** `janela-01-cena.png`, `hierarquia.png`, `caio-arquivos.png`
+**What you see:** "Hierarchy | Files" as pills at the top (temporary until the activity bar). Below the
+tree, another **SCRIPTS** list that repeats what is already in Files. The panel changes width when switching
+pills (Thaís M7).
+**Why it weighs:** two doors to the scripts are confusing ("which one do I use?"), and the tree loses 1/4 of
+its height.
 ```
-DEPOIS
+AFTER
 ┌──┬──────────────┐
-│⋮⋮│ OBJETOS    ＋ │   activity bar de 44 px: Objetos, Arquivos, Buscar
-│▢ │ [⌕ Buscar  ] │   ícone 18, ativo com barra azul de 2 px à esquerda
-│⌕ │ ▸ camera     │   árvore com a altura toda
+│⋮⋮│ OBJECTS    ＋ │   44 px activity bar: Objects, Files, Search
+│▢ │ [⌕ Search  ] │   icon 18, active one with a 2 px blue bar on the left
+│⌕ │ ▸ camera     │   tree with the full height
 │  │ ▾ player     │
 └──┴──────────────┘
 ```
-**Proposta:** activity bar (BRASA_2 §2.5), largura do painel fixa ao trocar, e a lista SCRIPTS sai da
-hierarquia (fica só em Arquivos; o script do objeto abre pelo inspetor).
-**Quem:** Fernanda (casca). Yasmin faz o `ds::ActivityBar`. Lara revisa a saída da lista SCRIPTS.
+**Proposal:** activity bar (BRASA_2 §2.5), fixed panel width when switching, and the SCRIPTS list leaves the
+hierarchy (it stays only in Files; the object's script opens from the inspector).
+**Who:** Fernanda (shell). Yasmin makes `ds::ActivityBar`. Lara reviews the removal of the SCRIPTS list.
 
-### 5. A IA é uma janela solta que cobre o inspetor
-**Foto:** `janela-03-ia.png`
-**O que se vê:** janela flutuante por cima da cena **e** do inspetor, título "IA" centralizado com ×
-(cara de diálogo antigo). Os comandos de conexão mostram o caminho do binário de compilação
-(`/Users/.../target/debug/build/forja_editor/910d806.../out/forja`) em 6 linhas. Passos 1, 2, 3 em cima
-e o "4." lá embaixo. Ícones de copiar à esquerda das ideias, longe do texto que copiam.
-**Por que pesa:** é a função que mais vende o Forja e parece um aviso técnico. Caminho de build assusta
-quem não programa.
+### 5. The AI is a loose window that covers the inspector
+**Screenshot:** `janela-03-ia.png`
+**What you see:** a floating window over the scene **and** the inspector, title "AI" centered with ×
+(looks like an old dialog). The connection commands show the path of the build binary
+(`/Users/.../target/debug/build/forja_editor/910d806.../out/forja`) over 6 lines. Steps 1, 2, 3 at the top
+and "4." way down at the bottom. Copy icons to the left of the ideas, far from the text they copy.
+**Why it weighs:** it is the feature that sells Forja the most and it looks like a technical notice. A build
+path scares people who don't code.
 ```
-DEPOIS (coluna da direita, ⌘L)
- Inspetor │ ✦ IA  ▔▔▔▔                     abas planas no topo da coluna
- ● Aguardando a IA
- 1 Escolha   [Claude Code ▾]
- 2 Copie     [ forja mcp …/meujogo   ⧉ Copiar ]  1 linha, cortada no meio
- 3 Cole no terminal e peça algo
- O QUE A IA MUDOU …
+AFTER (right column, ⌘L)
+ Inspector │ ✦ AI  ▔▔▔▔                    flat tabs at the top of the column
+ ● Waiting for the AI
+ 1 Choose    [Claude Code ▾]
+ 2 Copy      [ forja mcp …/meujogo   ⧉ Copy ]  1 line, cut in the middle
+ 3 Paste into the terminal and ask for something
+ WHAT THE AI CHANGED …
 ```
-**Proposta:** a IA vira aba da coluna da direita, ao lado do Inspetor (mesma largura, nada coberto).
-Passos numerados num bloco só; um seletor Claude Code/Codex em vez de dois blocos; comando em 1 linha
-com o meio cortado e "Copiar" à direita. Na linha do tempo, "Ver" e "Desfazer" como botões ghost `sm`
-na mesma linha do texto (hoje ficam numa segunda linha, longe: `caio-ia.png`).
-**Quem:** Fernanda (coluna com abas, ⌘L), Caio (conteúdo), Yasmin (desenho e `ds::Tab`).
+**Proposal:** the AI becomes a tab of the right column, next to the Inspector (same width, nothing covered).
+Numbered steps in a single block; one Claude Code/Codex picker instead of two blocks; command on 1 line
+with the middle cut and "Copy" on the right. In the timeline, "View" and "Undo" as ghost `sm` buttons
+on the same line as the text (today they sit on a second line, far away: `caio-ia.png`).
+**Who:** Fernanda (column with tabs, ⌘L), Caio (content), Yasmin (drawing and `ds::Tab`).
 
-### 6. O painel de baixo ainda é o da 1.0
-**Fotos:** `janela-01-cena.png`, `janela-02-problemas.png`
-**O que se vê:** abas pílula ("Atividade", "Problemas (0)", "Gerar app"); a aba se chama "Gerar app",
-igual ao menu da barra de cima; cada linha do log pintada inteira de uma cor e o erro sublinhado de
-ponta a ponta; sem ícone, sem hora, sem filtro; "Nenhum problema nesta cena" em verde solto; "Limpar"
-como botão preenchido. Textos fixos no código, fora do catálogo (`console.titulo` diz "Console").
-**Por que pesa:** quatro cores fortes empilhadas viram arco-íris; não dá para bater o olho e achar o erro.
+### 6. The bottom panel is still the 1.0 one
+**Screenshots:** `janela-01-cena.png`, `janela-02-problemas.png`
+**What you see:** pill tabs ("Activity", "Problems (0)", "Build app"); the tab is called "Build app",
+same as the menu in the top bar; each log line painted entirely in one color and the error underlined from
+end to end; no icon, no time, no filter; "No problems in this scene" loose in green; "Clear"
+as a filled button. Texts hard-coded, outside the catalog (`console.titulo` says "Console").
+**Why it weighs:** four strong colors stacked turn into a rainbow; you can't glance at it and find the error.
 ```
-ANTES                                        DEPOIS
-(Atividade) Problemas (0) Gerar app  [Limpar] Console  Problemas ②  Build        Tudo·Avisos·Erros  ⌫
-Projeto aberto: Meu Jogo (branco)      ⓘ  Projeto aberto: Meu Jogo            12:04
-IA: criou moeda              (azul)           ✦  criou moeda                      IA        12:05
-A câmera não segue ninguém   (amarelo)        ⚠  A câmera não segue ninguém                 12:05
-scripts/player.rhai:10: ...  (vermelho sub.)  ⊗  função set_postion não existe  player.rhai:10 ↗
+BEFORE                                       AFTER
+(Activity) Problems (0) Build app  [Clear]      Console  Problems ②  Build        All·Warnings·Errors  ⌫
+Project opened: Meu Jogo (white)       ⓘ  Project opened: Meu Jogo            12:04
+AI: created coin             (blue)           ✦  created coin                     AI        12:05
+The camera follows nobody    (yellow)         ⚠  The camera follows nobody                  12:05
+scripts/player.rhai:10: ...  (red underlined) ⊗  function set_postion does not exist  player.rhai:10 ↗
 ```
-**Proposta:** abas planas (`ds::Tab`) com `Badge` de contagem; linha de 22 px com ícone de 14 na cor
-do nível, texto em `text.primary`, origem e hora em `text.muted` mono, link do script só no trecho
-`player.rhai:10`. Filtros Tudo/Avisos/Erros (`console.filtro.*`). Vazio com `ds::EmptyState`
-(ícone, "Nenhum problema nesta cena", texto secundário). "Limpar" vira ícone. Aba "Gerar app" passa a
-"Build" (texto com a Lara).
-**Quem:** Yasmin (`console.rs`, visual) com `ds::EmptyState`; Lara para os textos.
+**Proposal:** flat tabs (`ds::Tab`) with a count `Badge`; 22 px row with a 14 icon in the level's color,
+text in `text.primary`, source and time in `text.muted` mono, script link only on the
+`player.rhai:10` part. All/Warnings/Errors filters (`console.filtro.*`). Empty state with `ds::EmptyState`
+(icon, "No problems in this scene", secondary text). "Clear" becomes an icon. The "Build app" tab becomes
+"Build" (text with Lara).
+**Who:** Yasmin (`console.rs`, visual) with `ds::EmptyState`; Lara for the texts.
 
-### 7. "Gerar app" não parece botão e faltam as Preferências
-**Foto:** `toolbar-editando.png`
-**O que se vê:** "Gerar app" é texto branco puro, sem ícone e sem seta de menu: parece rótulo. Não há ⚙.
-O resto da barra está bom (trilha, desfazer, grupo central).
-**Proposta:** `⬆ Gerar app ▾` ghost com ícone e seta; `⚙` (Preferências, ⌘,) no fim; 8 px entre IA e ⚙.
+### 7. "Build app" doesn't look like a button and Preferences is missing
+**Screenshot:** `toolbar-editando.png`
+**What you see:** "Build app" is plain white text, with no icon and no menu arrow: it looks like a label.
+There is no ⚙. The rest of the bar is good (breadcrumb, undo, center group).
+**Proposal:** `⬆ Build app ▾` ghost with icon and arrow; `⚙` (Preferences, ⌘,) at the end; 8 px between AI
+and ⚙.
 ```
-[● ● ●] Meu Jogo / main  ↶ ↷        [▷ ❚❚ ▢]        ⬆ Gerar app ▾   ✦ IA   ⚙
+[● ● ●] Meu Jogo / main  ↶ ↷        [▷ ❚❚ ▢]        ⬆ Build app ▾   ✦ AI   ⚙
 ```
-**Quem:** Yasmin (`toolbar.rs`, só visual, combinado com a Fernanda). O ⚙ abre a tela de preferências
-quando ela existir (F2, Fernanda); até lá não entra.
+**Who:** Yasmin (`toolbar.rs`, visual only, agreed with Fernanda). The ⚙ opens the preferences screen
+once it exists (F2, Fernanda); until then it stays out.
 
-### 8. Inspetor: o objeto não tem "cabeçalho" e os números não seguem o padrão
-**Fotos:** `inspetor-player.png`, `inspetor-camera.png`
-**O que se vê:** o nome do objeto é um campo cinza igual aos outros (nada diz "você está editando o
-player"); "Etiquetas" é texto livre; números com ponto e casas diferentes (`0.0` na posição, `1.00` na
-escala) quando o catálogo pede vírgula; valores de 0 a 1 (Metálico, Aspereza) como número puro, sem
-barra; em Colisão, chaves "Forma" e "Tamanho" que parecem liga/desliga mas querem dizer "usar valor
-próprio".
-**Proposta:**
+### 8. Inspector: the object has no "header" and the numbers don't follow the standard
+**Screenshots:** `inspetor-player.png`, `inspetor-camera.png`
+**What you see:** the object name is a gray field like all the others (nothing says "you are editing the
+player"); "Tags" is free text; numbers with a dot and different decimals (`0.0` in position, `1.00` in
+scale) when the catalog asks for a comma; values from 0 to 1 (Metallic, Roughness) as a plain number, with no
+bar; in Collision, "Shape" and "Size" switches that look like on/off but mean "use own
+value".
+**Proposal:**
 ```
- ▢ player                       ● ativo     ícone do tipo + nome 15 semibold (clique edita)
- [player] [herói] ＋                         etiquetas como chips
- ── TRANSFORMAÇÃO ────────────────────
- Posição   X 0,00   Y 1,20   Z 2,00          sempre 2 casas, vírgula, mono
- Metálico  ━━━━○─────────  0,00              Slider para 0 a 1, valor à direita
- Forma     Automática ▾                      no lugar da chave "usar próprio"
+ ▢ player                       ● active    type icon + name 15 semibold (click to edit)
+ [player] [hero] ＋                          tags as chips
+ ── TRANSFORM ────────────────────────
+ Position  X 0,00   Y 1,20   Z 2,00          always 2 decimals, comma, mono
+ Metallic  ━━━━○─────────  0,00              Slider for 0 to 1, value on the right
+ Shape     Automatic ▾                       instead of the "use own" switch
 ```
-**Quem:** Yasmin faz `ds::Slider`, `ds::Chip` editável e o formato de número (`ds::fields::num`);
-Dev Senior/Fernanda trocam no `inspector.rs`. Lara decide o texto de "Automática".
+**Who:** Yasmin makes `ds::Slider`, editable `ds::Chip` and the number format (`ds::fields::num`);
+Dev Senior/Fernanda swap them in `inspector.rs`. Lara decides the text for "Automatic".
 
-### 9. Barra de status pela metade
-**Fotos:** `status-editando.png`, `status-jogando.png`
-**O que se vê:** à esquerda, modo e cena; à direita, nada (só FPS jogando). Falta o estado da IA
-(`status.ia_*` já está no catálogo) e um "tudo certo" quando não há problema.
-**Proposta:** à direita: `⊗ 2  ⚠ 1` clicável (ou `✓` muted quando zero), `✦ IA conectada` (lilás com
-ponto verde, clicável abre a IA), FPS jogando. Altura e fonte como estão.
-**Quem:** Fernanda (`status.rs`) com o estado da IA do Caio; Yasmin revisa a foto.
+### 9. Status bar only half done
+**Screenshots:** `status-editando.png`, `status-jogando.png`
+**What you see:** on the left, mode and scene; on the right, nothing (only FPS while playing). The AI state is
+missing (`status.ia_*` is already in the catalog), and so is an "all good" when there are no problems.
+**Proposal:** on the right: clickable `⊗ 2  ⚠ 1` (or muted `✓` when zero), `✦ AI connected` (lilac with
+a green dot, clicking opens the AI), FPS while playing. Height and font as they are.
+**Who:** Fernanda (`status.rs`) with the AI state from Caio; Yasmin reviews the screenshot.
 
-### 10. Faltam os componentes de resposta: aviso, vazio, carregando, dica
-**Fotos:** `janela-02-problemas.png`, `janela-06-build.png` ("Conferindo…" com um traço girando),
+### 10. The feedback components are missing: notice, empty state, loading, tooltip
+**Screenshots:** `janela-02-problemas.png`, `janela-06-build.png` ("Checking…" with a spinning dash),
 `caio-arquivos.png`
-**O que se vê:** não existe aviso flutuante (toast) em lugar nenhum: salvar, APK pronto e "a IA mudou
-algo" só aparecem no console. Cada painel faz o seu vazio e o seu "carregando" de um jeito. As dicas
-(tooltip) são as do egui, sem a tecla do atalho desenhada.
-**Por que pesa:** o princípio 5 do design system ("nunca um clique sem resposta") não se cumpre: a
-pessoa salva e nada visível acontece.
-**Proposta:** no `ds`: `Toast` (canto inferior direito, 4 s, erro fica, com "Desfazer"), `EmptyState`,
-`Spinner` (só anima enquanto aparece, regra LEVE) e `Tooltip` com `Kbd`. Depois cada painel troca o seu.
-**Quem:** Yasmin (`ds`); Fernanda liga o Toast nos eventos (salvar, build, IA).
+**What you see:** there is no floating notice (toast) anywhere: saving, APK ready and "the AI changed
+something" only show up in the console. Each panel does its own empty state and its own "loading" in its own
+way. The tooltips are the egui ones, without the shortcut key drawn.
+**Why it weighs:** principle 5 of the design system ("never a click without a response") is not met: the
+person saves and nothing visible happens.
+**Proposal:** in `ds`: `Toast` (bottom right corner, 4 s, errors stay, with "Undo"), `EmptyState`,
+`Spinner` (only animates while visible, LEVE rule) and `Tooltip` with `Kbd`. Then each panel swaps its own.
+**Who:** Yasmin (`ds`); Fernanda hooks the Toast to the events (save, build, AI).
 
 ---
 
-## 2. O que falta no Brasa 2.0 para ficar no nível do Cursor e do Unity 6
+## 2. What Brasa 2.0 is missing to reach the level of Cursor and Unity 6
 
-| Tema | Hoje | Cursor / Unity 6 | O que fazer |
+| Topic | Today | Cursor / Unity 6 | What to do |
 |---|---|---|---|
-| **Densidade** | árvore 24 px ✓, inspetor 28 px ✓; painel de baixo com linha de 31 px e margem de 8 | linhas de 22 a 24, margens de 6 a 8 | console e listas em 22 px; margem lateral dos painéis 8 → 6 nas listas |
-| **Hierarquia de texto** | quase tudo em 13 regular; o título 15 semibold não aparece em painel nenhum | 3 níveis claros: título do que está aberto, seção, conteúdo | nome do objeto no inspetor e título da aba IA em 15 semibold; seções em 11 caixa alta (✓ já); conteúdo 13; meta (hora, caminho) 11 muted |
-| **Ícones** | Phosphor regular 14 ✓; tamanhos soltos (10, 11, 16) em vários painéis; árvore com o mesmo cubo em 30 objetos | um tamanho por lugar; ícone diz o tipo | tokens `ICON_SM 12` / `ICON 14` / `ICON_BAR 18`; ícone por componente principal (forma, luz, partícula, câmera, texto, botão, som) |
-| **Estados** | `ds` tem os 6 estados nos botões e campos ✓; mas 12 lugares ainda usam `selectable_label` do egui (abas, pílulas, filtros) e não seguem os estados | todo controle com hover, foco e ativo iguais | tudo que é "escolher um" vira `ds::Tab` ou `ds::Segmented` |
-| **Espaços** | múltiplos de 4 ✓ no `ds`; 18 tamanhos soltos nos painéis (`welcome` 7, `inspector` 6, `build` 4) | grade de 4/8 em tudo | só `tokens::space`; a revisão de foto pega |
-| **Componentes** | no `ds`: Button, IconButton, Segmented, TextField, Switch, Kbd, Badge, Chip, section, transport | — | faltam: **Tab/Tabs, ActivityBar, PanelHeader, EmptyState, Toast, Tooltip+Kbd, Spinner, ProgressBar, Slider, Select, ColorField, NumberField com unidade, TreeRow, Menu com atalho**. Hoje `files.rs`, `hierarchy.rs` e `code.rs` têm cada um a sua linha e a sua aba |
-| **Código** | realce ✓, abas ✓; erro sublinhado em laranja (cor de aviso); sem linha atual destacada; sem marca de erro na margem | linha atual com fundo leve, ponto vermelho na margem | sublinhado `danger` para erro e `warning` para aviso; fundo `bg.hover` na linha do cursor; ponto na margem (Caio) |
-| **Movimento** | hover sem transição; janela da IA abre com fade | 120 ms no hover, 160 ms ao abrir | só onde há mudança, e para no fim (LEVE) |
-| **Legado** | `theme.rs` ainda exporta `ACCENT`, `PANEL`, `DIM`… usados em `welcome`, `console` e `hierarchy` | — | trocar pelos `tokens` e apagar os nomes antigos |
+| **Density** | tree 24 px ✓, inspector 28 px ✓; bottom panel with 31 px rows and a margin of 8 | rows of 22 to 24, margins of 6 to 8 | console and lists at 22 px; side margin of panels 8 → 6 in lists |
+| **Text hierarchy** | almost everything in 13 regular; the 15 semibold title shows up in no panel | 3 clear levels: title of what is open, section, content | object name in the inspector and AI tab title in 15 semibold; sections in 11 uppercase (✓ already); content 13; meta (time, path) 11 muted |
+| **Icons** | Phosphor regular 14 ✓; loose sizes (10, 11, 16) in several panels; tree with the same cube on 30 objects | one size per place; the icon says the type | tokens `ICON_SM 12` / `ICON 14` / `ICON_BAR 18`; icon per main component (shape, light, particle, camera, text, button, sound) |
+| **States** | `ds` has the 6 states on buttons and fields ✓; but 12 places still use egui `selectable_label` (tabs, pills, filters) and don't follow the states | every control with the same hover, focus and active | everything that is "pick one" becomes `ds::Tab` or `ds::Segmented` |
+| **Spacing** | multiples of 4 ✓ in `ds`; 18 loose sizes in the panels (`welcome` 7, `inspector` 6, `build` 4) | 4/8 grid everywhere | only `tokens::space`; the screenshot review catches it |
+| **Components** | in `ds`: Button, IconButton, Segmented, TextField, Switch, Kbd, Badge, Chip, section, transport | — | missing: **Tab/Tabs, ActivityBar, PanelHeader, EmptyState, Toast, Tooltip+Kbd, Spinner, ProgressBar, Slider, Select, ColorField, NumberField with unit, TreeRow, Menu with shortcut**. Today `files.rs`, `hierarchy.rs` and `code.rs` each have their own row and their own tab |
+| **Code** | highlighting ✓, tabs ✓; error underlined in orange (warning color); no current line highlight; no error mark in the margin | current line with a light background, red dot in the margin | `danger` underline for errors and `warning` for warnings; `bg.hover` background on the cursor line; dot in the margin (Caio) |
+| **Motion** | hover with no transition; AI window opens with a fade | 120 ms on hover, 160 ms on open | only where something changes, and it stops at the end (LEVE) |
+| **Legacy** | `theme.rs` still exports `ACCENT`, `PANEL`, `DIM`… used in `welcome`, `console` and `hierarchy` | — | swap for the `tokens` and delete the old names |
 
 ---
 
-## 3. Inspetores e estilos dos efeitos (luz, câmera, animação, partículas)
+## 3. Inspectors and styles for effects (light, camera, animation, particles)
 
-Padrão proposto para Júlio, Renan, Heitor e Sabrina, **a combinar com a Fernanda** (dona do inspetor).
-Vale para todo componente novo de `EFEITOS.md`.
+Proposed standard for Júlio, Renan, Heitor and Sabrina, **to be agreed with Fernanda** (owner of the
+inspector). It applies to every new component in `EFEITOS.md`.
 
 ```
- ⌄ ✸ PARTÍCULAS                     [Estilo ▾]  ⋯     cabeçalho: ícone + nome + estilos + menu
- Estilo      Fogo ▾                                   1ª linha: o estilo (preset), insp.estilo.*
- Quantidade  ━━━━━━○──────  120                       Slider com valor mono à direita
- Duração     [ 1,5      s ]                           número com unidade muted dentro do campo
- Cor         [■] #ff7a3d  →  [■] #3a1a0a              ColorField; gradiente = 2 cores
- Curva       [╭─ Suave ▾]                             Select com miniatura parada da curva
- › Avançado                                           o resto recolhido
- Custo: 0,4 ms por quadro                             rodapé caption muted (insp.custo)
- ⚠ Pesado para o celular. Use Qualidade baixa.        só quando passa do limite
+ ⌄ ✸ PARTICLES                      [Style ▾]   ⋯     header: icon + name + styles + menu
+ Style       Fire ▾                                   1st line: the style (preset), insp.estilo.*
+ Amount      ━━━━━━○──────  120                       Slider with mono value on the right
+ Duration    [ 1,5      s ]                           number with muted unit inside the field
+ Color       [■] #ff7a3d  →  [■] #3a1a0a              ColorField; gradient = 2 colors
+ Curve       [╭─ Smooth ▾]                            Select with a still thumbnail of the curve
+ › Advanced                                           the rest collapsed
+ Cost: 0,4 ms per frame                               muted caption footer (insp.custo)
+ ⚠ Heavy for the phone. Use Low quality.              only when it goes over the limit
 ```
 
-Regras:
-1. **Estilo primeiro.** Quem não programa escolhe "Fogo", "Pôr do sol", "Tremida leve" e ajusta 2 ou 3
-   campos. Aplicar estilo é uma ação só no desfazer.
-2. **No máximo 6 campos à vista**; o resto em "Avançado".
-3. **Nada se mexe no editor parado** (LEVE): miniaturas de curva e cor são desenhos parados; a prévia ao
-   vivo só com "Prévia dos efeitos" ligada na barra da cena (começa desligada, `cena.previa`).
-4. **Sem cor nova.** Ícones em `icon.default`; azul só em seleção e foco; lilás só para o que a IA fez.
-5. **Linha do tempo** (Heitor): aba "Linha do tempo" no painel de baixo, linhas de 24 px, régua com
-   vírgula (`timeline.tempo`), chave como losango 8 px, azul quando selecionada.
-6. Componentes do `ds` que isso pede: `Slider`, `NumberField` com unidade, `Select`, `ColorField`,
-   `CurveField` (miniatura parada), `PresetMenu`. Faço no `ds` antes, para ninguém desenhar o seu.
+Rules:
+1. **Style first.** People who don't code pick "Fire", "Sunset", "Light shake" and adjust 2 or 3
+   fields. Applying a style is a single step in undo.
+2. **At most 6 fields in view**; the rest in "Advanced".
+3. **Nothing moves in the idle editor** (LEVE): curve and color thumbnails are still drawings; the live
+   preview only with "Effects preview" turned on in the scene bar (starts off, `cena.previa`).
+4. **No new color.** Icons in `icon.default`; blue only for selection and focus; lilac only for what the AI did.
+5. **Timeline** (Heitor): "Timeline" tab in the bottom panel, 24 px rows, ruler with a
+   comma (`timeline.tempo`), key as an 8 px diamond, blue when selected.
+6. `ds` components this needs: `Slider`, `NumberField` with unit, `Select`, `ColorField`,
+   `CurveField` (still thumbnail), `PresetMenu`. I make them in `ds` first, so nobody draws their own.
 
 ---
 
-## 4. Ordem de ataque
+## 4. Order of attack
 
-| # | O quê | Quem | Tipo |
+| # | What | Who | Type |
 |---|---|---|---|
-| 1 | `ds::Tab`, `ds::EmptyState`, `ds::PanelHeader`, tokens de ícone, galeria e fotos | **Yasmin** | só visual |
-| 2 | Painel de baixo no 2.0 (item 6) | **Yasmin** | só visual (textos: Lara) |
-| 3 | Tela inicial no 2.0 (item 1) | **Yasmin** | visual; fluxo de criar com a Lara |
-| 4 | `ds::Slider`, `NumberField` com unidade, `Select`, `ColorField`, formato de número com vírgula | **Yasmin** | só visual; pede antes de tudo dos efeitos |
-| 5 | Toolbar: Gerar app com ícone e seta (item 7) | **Yasmin** | só visual |
-| 6 | Abas Cena/Jogo com `ds::Tab`, sem "Salvar" (item 2) | **Fernanda** (Caio no `tab_strip`) | casca |
-| 7 | Activity bar e fim da lista SCRIPTS (item 4) | **Fernanda** | casca e fluxo |
-| 8 | IA como aba da coluna da direita (item 5) | **Fernanda** + Caio | casca e fluxo |
-| 9 | `ds::Toast`, `Tooltip`, `Spinner` (item 10) e ligar nos eventos | **Yasmin** (ds) + **Fernanda** (eventos) | misto |
-| 10 | Cabeçalho do objeto, chips, sliders no inspetor (item 8) | **Fernanda**/Dev Senior | inspetor |
-| 11 | Status com IA e problemas (item 9) | **Fernanda** + Caio | casca |
-| 12 | Ferramentas flutuando na cena (item 3) | **André** | sobreposição |
-| 13 | Código: linha atual, erro em vermelho, ponto na margem | **Caio** | código |
+| 1 | `ds::Tab`, `ds::EmptyState`, `ds::PanelHeader`, icon tokens, gallery and screenshots | **Yasmin** | visual only |
+| 2 | Bottom panel on 2.0 (item 6) | **Yasmin** | visual only (texts: Lara) |
+| 3 | Start screen on 2.0 (item 1) | **Yasmin** | visual; create flow with Lara |
+| 4 | `ds::Slider`, `NumberField` with unit, `Select`, `ColorField`, number format with comma | **Yasmin** | visual only; needed before any of the effects work |
+| 5 | Toolbar: Build app with icon and arrow (item 7) | **Yasmin** | visual only |
+| 6 | Scene/Game tabs with `ds::Tab`, without "Save" (item 2) | **Fernanda** (Caio on `tab_strip`) | shell |
+| 7 | Activity bar and end of the SCRIPTS list (item 4) | **Fernanda** | shell and flow |
+| 8 | AI as a tab of the right column (item 5) | **Fernanda** + Caio | shell and flow |
+| 9 | `ds::Toast`, `Tooltip`, `Spinner` (item 10) and hooking them to the events | **Yasmin** (ds) + **Fernanda** (events) | mixed |
+| 10 | Object header, chips, sliders in the inspector (item 8) | **Fernanda**/Dev Senior | inspector |
+| 11 | Status with AI and problems (item 9) | **Fernanda** + Caio | shell |
+| 12 | Tools floating in the scene (item 3) | **André** | overlay |
+| 13 | Code: current line, error in red, dot in the margin | **Caio** | code |
 
-Regra para todos: cada troca vem com a foto de antes e depois pelos testes de foto, e nada que anime
-fica redesenhando com o editor parado.
+Rule for everyone: each change comes with the before and after screenshot from the screenshot tests, and
+nothing that animates keeps redrawing while the editor is idle.

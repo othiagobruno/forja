@@ -1,40 +1,47 @@
-# Forja: catálogo de textos em inglês (EN)
+# Forja: English text catalog (EN)
 
-Versão 0.1, 17/12/2026. Dona: Lara (Produto). Decisão do usuário (17/12/2026): fazer a versão em inglês
-em etapas.
+Version 0.2, 2026-12-18. Owner: Lara (Product). User decision (2026-12-17): make the English version in
+stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in English (`AGENTS.md`).
 
-## 0. Como funciona
+## 0. How it works
 
-- **Mesmas chaves do `TEXTOS.md`.** Aqui fica só a tradução. O português continua sendo a base: chave nova
-  entra primeiro no `TEXTOS.md`.
-- **Falta tradução = aparece em português.** O editor nunca mostra a chave nem um texto vazio.
-- **Chave que só existe aqui é erro:** o teste do editor deve recusar (sugestão para a Fernanda).
-- **Variáveis iguais:** `{nome}`, `{n}` etc. com os mesmos nomes do português. Plural com `_um` e `_varios`,
-  como no português.
-- **Etapas:**
-  1. **Agora:** o editor lê este arquivo, com o seletor de idioma nas Preferências (`prefs.idioma`).
-  2. **Quando a frente de efeitos acalmar:** tradução do resto do editor (componentes, campos, opções,
-     problemas), com revisão de uma pessoa nativa antes de qualquer lançamento.
-  3. **Antes de lançar fora do Brasil:** mensagens do motor (`validate`), manual da IA (MCP), skills,
-     documentos e jogos de exemplo.
-- **Já traduzido:** comuns, tela inicial, barra de cima, abas, barra de status, hierarquia, paleta, console,
-  problemas, toasts, erros, diálogos, tempo e preferências. O resto vem na etapa 2, porque ainda muda todo dia.
+- **Same keys as `TEXTOS.md`.** This file holds only the translation. Portuguese stays the base: a new key
+  goes into `TEXTOS.md` first.
+- **Missing translation = shows in Portuguese.** The editor never shows the key or an empty text.
+- **A key that exists only here is an error:** `gerar_textos.py` stops and the editor test fails.
+- **Same variables:** `{nome}`, `{n}` etc. with the same names as in Portuguese. Plural with `_um` and `_varios`,
+  as in Portuguese.
+- **Scope:** these two catalogs are only for the editor interface, which speaks Portuguese and English
+  (Preferences). Everything else the engine says goes in English only, with no catalog.
+- **Stages:**
+  1. **Done (2026-12-17):** the editor reads this file, with the language selector in Preferences (`prefs.idioma`).
+  2. **When the effects front calms down:** translation of the rest of the editor (components, fields, options,
+     problems), with review by a native speaker before any launch.
+  3. **Now a rule (user, 2026-12-18), no longer "before launch":** MCP (tool descriptions and the AI guide),
+     skills, CLI (`forja --help`, outputs and errors), README and docs are always in English. Engine messages
+     (`validate`) go out in English; where the editor shows them, it uses the Portuguese from `TEXTOS.md`.
+     Owners: Caio (MCP and engine messages), Mateus (CLI), Fernanda (editor in Portuguese), Rodrigo (README,
+     `AGENTS.md`, skills), each owner for their docs. File names and paths stay as they are.
+     Example games follow later, when they ship.
+- **Already translated:** common texts, start screen, top bar, tabs, status bar, hierarchy, palette, console,
+  problems, toasts, errors, dialogs, time, preferences, game features (§20) and phase 2 (§23.3). The rest comes
+  in stage 2, because it still changes every day.
 
-## 1. Voz em inglês
+## 1. Voice in English
 
-1. **Sentence case** em tudo: "Open project", e não "Open Project".
-2. Verbo no começo de botões e comandos: "Create game", "Open project".
-3. Frases curtas, sem jargão de programador. Quem usa não programa.
-4. Erro = o que houve + como resolver. Sem "Oops!" e sem "fatal error".
-5. Reticências (…) só quando abre outra janela ou pede mais dados, como no português.
-6. Rótulo de campo do inspetor (`campo.*`): até 14 caracteres, como no português.
+1. **Sentence case** everywhere: "Open project", not "Open Project".
+2. Verb first on buttons and commands: "Create game", "Open project".
+3. Short sentences, no programmer jargon. People who use Forja do not code.
+4. Error = what happened + how to fix it. No "Oops!" and no "fatal error".
+5. Ellipsis (…) only when it opens another window or asks for more data, as in Portuguese.
+6. Inspector field label (`campo.*`): up to 14 characters, as in Portuguese.
 
-## 2. Glossário
+## 2. Glossary
 
-| Português | Inglês | Não usar |
+| Portuguese | English | Do not use |
 |---|---|---|
 | jogo / projeto | game / project | workspace |
-| cena | scene | level (só quando for fase de fato) |
+| cena | scene | level (only for an actual level) |
 | objeto | object | GameObject, entity, node |
 | nome (do objeto) | name | id |
 | componente | component | |
@@ -43,15 +50,15 @@ em etapas.
 | script | script | source code, behaviour |
 | jogar / parar | play / stop | run, execute |
 | gerar app | build app | compile |
-| problema | problem | issue, warning (no rótulo) |
+| problema | problem | issue, warning (in the label) |
 | IA | AI | agent, bot, LLM |
 | Modo de teste | Test mode | debug mode |
 
-## 3. Textos
+## 3. Texts
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
-| `app.nome` | Forja | marca, não traduz |
+| `app.nome` | Forja | brand, not translated |
 | `app.slogan` | Make mobile games together with your AI | |
 | `comum.cancelar` | Cancel | |
 | `comum.salvar` | Save | |
@@ -201,7 +208,7 @@ em etapas.
 | `toast.copiado` | Copied | |
 | `toast.corrija_antes_de_jogar` | Fix {n} problems before playing. | |
 | `toast.erro_no_script` | Error in {arquivo}, line {l} | |
-| `toast.ia_mudou_cena` | The AI {resumo} | {resumo} ainda vem em português do motor (etapa 3) |
+| `toast.ia_mudou_cena` | The AI {resumo} | {resumo} comes from the engine; Caio moves it to English (stage 3) |
 | `toast.ia_mudou_script` | The AI changed {arquivo} | |
 | `toast.excluido` | Deleted · Undo | |
 | `toast.excluido_varios` | {nome} and {n} more deleted · Undo | |
@@ -225,8 +232,8 @@ em etapas.
 | `prefs.abrir_ultimo` | Open the last project on start | |
 | `prefs.idioma` | Editor language | |
 | `prefs.idioma.dica` | Changes right away. Text without a translation yet shows in Portuguese. | |
-| `prefs.idioma.pt` | Português | sempre no próprio idioma |
-| `prefs.idioma.en` | English | sempre no próprio idioma |
+| `prefs.idioma.pt` | Português | always in its own language |
+| `prefs.idioma.en` | English | always in its own language |
 | `prefs.aparencia` | Appearance | |
 | `prefs.tamanho_interface` | Interface size | |
 | `prefs.reduzir_movimento` | Reduce motion | |
@@ -417,9 +424,9 @@ em etapas.
 | `campo.baked` | Baked light | |
 | `campo.editor_limit` | Editor loads everything up to | |
 
-### Recursos de jogo (§20: 2D, caminhos, telas, idiomas) e fase 2 (§23.3)
+### Game features (§20: 2D, paths, screens, languages) and phase 2 (§23.3)
 
-| Chave | Texto | Obs. |
+| Key | Text | Notes |
 |---|---|---|
 | `comp.rigidbody` | Physics body | |
 | `comp.collider` | Collision | |
