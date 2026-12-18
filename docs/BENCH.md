@@ -527,6 +527,28 @@ Como repetir: `python3 testes/shader/medir_release.py 5` (compile antes o `forja
 
 Dentro do ruído nos dois casos. Detalhe em docs/EFEITOS.md (itens 28 e 29).
 
+## Pintar blocos 2D pela IA no MCP (F25, fase 2 item 25, 17/12/2026, Caio)
+Teste `api::tests::mcp_paints_tiles_and_editor_follows` (`cargo test -p forja_cli --bin forja mcp_paints -- --nocapture`),
+na cena neutra `testes/blocos`, perfil de teste (otimizado com depuração). Cada pedido é um `scene_edit` com `paint`:
+grava a cena e o histórico, manda a mudança pela rede local ao hub do editor aberto, e o editor aplica na cópia dele.
+O relógio pega tudo isso. 5 rodadas, mediana (faixa). Mac ocupado, com outras compilações na fila.
+
+| Pedido (mapa de 200 × 50) | tempo do pedido |
+|---|---|
+| Lote de 220 casas (`cells`; o mapa de 16 × 6 cresce para 200 × 50) | 1,48 ms (1,36–1,67) |
+| Área de 100 × 15 (`rect`) | 1,15 ms (0,95–1,21) |
+| Balde no vazio, ~8 mil casas (`fill`) | 1,25 ms (1,16–1,39) |
+| Apagar: balde de volta e 20 casas (`tile: -1`) | 1,05 ms (1,02–1,37) |
+| Desfazer cada um dos 4 (`undo`, um passo por pedido) | 0,85 a 1,16 ms |
+
+- **Meta < 100 ms cumprida com folga:** o pior pedido fica em ~1,7% da meta. O teste não tem limite de relógio. Ele
+  confere que o editor vê o mesmo mapa que o disco depois de cada pedido e de cada desfazer.
+- **LEVE, tamanho do pedido:** antes, a IA reescrevia o `map` inteiro no `upsert` (10.200 bytes para a área). Com
+  `paint` são 46 bytes.
+- **Memória do desfazer:** o histórico guarda o mapa antes e depois em cada pedido, 70 KB em 4 pedidos (~17 KB cada
+  num mapa de 200 × 50). O histórico já tem teto de 100 passos e 4 MB.
+- **Não medido:** o desenho na janela do editor (o quadro seguinte à chegada da mudança) e o celular.
+
 ## Memória do `forja run`: 16/12 contra 17/12 (Thaís)
 Pedido do Rodrigo: o `make leve` da Yasmin deu 112 MB no `forja run` (16/12: 101 MB). Comparação de 581d500 (medida de 16/12) com 2ea4c14
 (main de 17/12), em cópias limpas (`git archive`), com o mesmo projeto (o `projects/ilha` de 16/12), rodadas intercaladas e o Mac com carga
