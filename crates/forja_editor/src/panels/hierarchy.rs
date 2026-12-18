@@ -320,7 +320,7 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
     let d = ed.doc.as_ref().unwrap();
     let objs = seen(ed);
     let card = if ed.tree.renamed.is_some() { 150.0 } else { 0.0 };
-    // A lista usa a altura toda: os scripts ficam so em Arquivos (UI_AUDITORIA item 4, ok da Lara).
+    // A lista usa a altura toda: os scripts ficam so em Arquivos (UI_AUDIT item 4, ok da Lara).
     ui.add_space(4.0);
     let h = (ui.available_height() - card).max(80.0);
     if list.is_empty() && !q.is_empty() { ui.add_space(8.0); ui.label(RichText::new(texts::preencher(texts::hier::SEM_RESULTADO, &[("busca", &q)])).size(text::SMALL).color(color::TEXT_MUTED)); }

@@ -1,4 +1,4 @@
-//! Painel de baixo (Brasa 2.0, UI_AUDITORIA item 6): Console, Problemas e Build em abas planas.
+//! Painel de baixo (Brasa 2.0, UI_AUDIT item 6): Console, Problemas e Build em abas planas.
 //! Cada linha: icone na cor do tipo, texto claro; so o icone carrega a cor, para o painel nao virar
 //! arco-iris e o erro saltar aos olhos.
 use crate::{doc::*, ds::{fonts::icons_family, texts::{build as tb, console as tx, problemas as tp}, tokens::{color as c, size, space, text}, widgets::{Tone, empty_state, icon_button, tab}}};

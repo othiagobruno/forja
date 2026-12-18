@@ -1,4 +1,4 @@
-//! Tela inicial (Brasa 2.0, UX_FLUXOS §2). O editor sempre abre aqui (pedido do usuario).
+//! Tela inicial (Brasa 2.0, UX_FLOWS §2). O editor sempre abre aqui (pedido do usuario).
 //! Marca com luz azul e bancada pontilhada, tres cartoes de acao (Novo jogo, Abrir projeto, Conectar IA),
 //! recentes com o icone de cada jogo, e o dialogo "Novo jogo" com nome e id do pacote.
 //! Tudo parado: nada anima nem pede redesenho (docs/LIGHTWEIGHT.md).

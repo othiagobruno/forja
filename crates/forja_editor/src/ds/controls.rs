@@ -1,4 +1,4 @@
-//! Controles de valor do Brasa 2.0 para os inspetores (UI_AUDITORIA §3): numero com vírgula e unidade,
+//! Controles de valor do Brasa 2.0 para os inspetores (UI_AUDIT §3): numero com vírgula e unidade,
 //! barra deslizante, lista de escolha e cor. Todos preenchidos, sem contorno; contorno sutil com o mouse
 //! em cima e azul da marca no foco. Nada anima e nada pede redesenho: o editor parado fica parado (LEVE).
 //!

@@ -140,7 +140,7 @@ pub fn components(ui: &mut Ui, comps: &mut Map<String, Value>, f: &Files) -> boo
 /// Chave da previa so do objeto selecionado, na memoria do egui (o app copia para `Ed::preview_one`).
 pub const PREVIEW_ONE: &str = "forja_previa_objeto";
 
-/// Campos das particulas a vista (UI_AUDITORIA §3, ate 6); o resto fica em Avancado.
+/// Campos das particulas a vista (UI_AUDIT §3, ate 6); o resto fica em Avancado.
 const PARTICLES_SHOWN: [&str; 6] = ["preset", "rate", "burst", "color", "color_end", "size"];
 
 /// Particulas: o estilo vem primeiro e ja e o efeito inteiro. Campo fora do arquivo mostra o valor do
@@ -1083,7 +1083,7 @@ mod tests {
         m.insert("preset".into(), json!("rain"));
         assert_eq!(particles_saved(Some(json!("fire")), m), Some(json!({"preset": "rain"})), "aplicar estilo troca tudo");
     }
-    /// Fotos sem janela dos inspetores de efeito (UI_AUDITORIA §3): estilo primeiro, Avancado aberto.
+    /// Fotos sem janela dos inspetores de efeito (UI_AUDIT §3): estilo primeiro, Avancado aberto.
     /// `FORJA_FOTOS=pasta cargo test -p forja_editor fotos_dos_efeitos`
     #[test]
     fn fotos_dos_efeitos() {

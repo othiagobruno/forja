@@ -1,6 +1,6 @@
 # Forja: editor flows and acceptance criteria
 
-Version 2, 16/12/2026 (Brasa 2.0 and TEMPO_REAL: edit while playing, see it on the phone). Owner: Lara (Product). Based on: `DESIGN_SYSTEM.md` (Brasa) and `UI_PLAN.md`.
+Version 2, 16/12/2026 (Brasa 2.0 and REAL_TIME: edit while playing, see it on the phone). Owner: Lara (Product). Based on: `DESIGN_SYSTEM.md` (Brasa) and `UI_PLAN.md`.
 Texts quoted in backticks (`inicio.criar`) are keys from `TEXTS.md`.
 
 ## 0. Who it is for and why
@@ -21,7 +21,7 @@ what am I looking at, what can I do here, and how do I go back.
 | Save | The scene saves by itself on every change (as today). A script saves with ⌘S **and** by itself when switching tabs, when playing and when closing. Never lose work without asking. |
 | Undo | ⌘Z undoes changes made by the person **and** by the AI in the scene. AI changes to scripts are undone through the timeline (`.forja/history.jsonl`, Caio). |
 | Object name | The name is what scripts use. Renaming warns when a script mentions the old name. |
-| Game running | **Everything stays editable** (TEMPO_REAL). What the person and the AI change is saved in the scene and shows up in the live game; what the game moves by itself (physics, scripts) is not saved. See §15. |
+| Game running | **Everything stays editable** (REAL_TIME). What the person and the AI change is saved in the scene and shows up in the live game; what the game moves by itself (physics, scripts) is not saved. See §15. |
 | Language | No jargon in the interface. Technical terms show up only where the person needs them (file name, code). Glossary in `TEXTS.md` §1. |
 | Accents | The whole interface uses correct accents. Engine messages (no accents, written for the AI) get a human version in the editor through the problem key (`TEXTS.md` §14). |
 
@@ -169,7 +169,7 @@ connection command (see risk R1 at the end).
 4. **Quick actions:** context menu: Duplicate (⌘D), Rename (F2), Delete (⌫), Turn into template, Hide, Copy name.
 5. **Edit properties:** select → Inspector shows name, template, position/rotation/scale, tags and a collapsible card per component.
 6. **Add component:** `insp.add_componente` → list with search → the new card opens already expanded.
-7. **Open the object's script:** from the Script card in the Inspector. The SCRIPTS list below the tree goes away (UI_AUDITORIA 4); all scripts are in Files.
+7. **Open the object's script:** from the Script card in the Inspector. The SCRIPTS list below the tree goes away (UI_AUDIT 4); all scripts are in Files.
 
 ### States
 - Nothing selected: Inspector shows the scene settings (`insp.cena.titulo`) with the hint `insp.cena.dica`.
@@ -218,7 +218,7 @@ connection command (see risk R1 at the end).
 
 ## 8. AI panel (⌘L)
 
-**Owner:** Caio. No built-in chat and no API key in v1 (plan decision). **Place:** tab in the right column, next to the Inspector, same width, covering nothing (⌘L toggles; UI_AUDITORIA 5).
+**Owner:** Caio. No built-in chat and no API key in v1 (plan decision). **Place:** tab in the right column, next to the Inspector, same width, covering nothing (⌘L toggles; UI_AUDIT 5).
 
 ### Flows
 1. **Connect:** panel closed and AI never connected → status bar shows `status.ia_desconectada` → clicking opens the panel with the step by step: choose Claude Code or Codex → `ia.copiar_comando` → paste in the terminal → the panel switches to connected by itself when the first tool is called.
@@ -319,7 +319,7 @@ connection command (see risk R1 at the end).
 
 ---
 
-## 15. Edit while playing (TEMPO_REAL)
+## 15. Edit while playing (REAL_TIME)
 
 **Owners:** Dev Senior (inspector and hierarchy in Play mode), André (runtime applies the patch), Caio
 (hub and hot script). **Goal:** the change shows in the game on the next frame (< 16 ms) and the saved
@@ -360,7 +360,7 @@ script takes effect in < 100 ms, without losing the state.
 
 **v1:** everything above, in the game inside the editor. **Phase 2:** step one frame with the game paused, record and go back in time, edit while playing on the phone through the phone inspector.
 
-## 16. See on phone (TEMPO_REAL)
+## 16. See on phone (REAL_TIME)
 
 **Owners:** Mateus (dev player, connection, pairing), Fernanda (indicator in the status bar), Caio (hub).
 **Goal:** a saved change shows on the phone in < 300 ms, without building the app and without losing the state.
