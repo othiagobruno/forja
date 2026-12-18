@@ -74,7 +74,6 @@ PathGraph.side m
 PathLink.speed m/s
 Regions.load m
 Regions.size m
-Terrain.heightmap °
 Terrain.lod_distance m
 Terrain.size m
 Terrain.texture_scale m

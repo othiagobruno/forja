@@ -229,8 +229,7 @@ mod tests {
             let (m, f) = (cli(&i.message), cli(&i.fix));
             assert!(m != i.message && f != i.fix, "sem portugues: {} / {}", i.message, i.fix);
         }
-        let mut p: forja_core::Project = serde_json::from_str(r#"{"name": "", "bundle_id": "com.x", "version": "x"}"#).unwrap();
-        p.start_scene = "nenhuma".into();
+        let mut p: forja_core::Project = serde_json::from_str(r#"{"name": "", "bundle_id": "com.x", "version": "x", "start_scene": "nenhuma"}"#).unwrap();
         for i in forja_core::project::check(&dir, &p) {
             assert!(cli(&i.message) != i.message && cli(&i.fix) != i.fix, "sem portugues: {} / {}", i.message, i.fix);
         }
