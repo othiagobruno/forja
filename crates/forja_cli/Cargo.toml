@@ -20,3 +20,5 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 base64 = "0.22"
 # Icones do app sem o sips do macOS (pipeline em Linux). So PNG, sem os formatos padrao. Aprovada pelo CTO.
 image = { version = "0.25", default-features = false, features = ["png"] }
+# Legenda da moldura das capturas das lojas (S4), com a fonte do motor. Apache-2.0, ja no Cargo.lock pelo Bevy/egui. Aprovada pelo CTO.
+ab_glyph = "0.2"

@@ -1,0 +1,46 @@
+{
+ "plan": {
+  "scene": "main",
+  "frames": 1500,
+  "seed": 1
+ },
+ "shots": [
+  {
+   "frame": 90,
+   "caption": "loja.correr"
+  },
+  {
+   "frame": 240,
+   "caption": "loja.pular"
+  },
+  {
+   "frame": 420,
+   "caption": "loja.chegar"
+  },
+  {
+   "frame": 600
+  },
+  {
+   "frame": 780
+  }
+ ],
+ "frame": {
+  "background": "#14202c",
+  "text_color": "#ffffff",
+  "position": "top",
+  "band": 0.18,
+  "margin": 0.06
+ },
+ "feature_graphic": 300,
+ "preview": {
+  "from": 60,
+  "seconds": 20,
+  "devices": [
+   "iphone"
+  ]
+ },
+ "languages": [
+  "pt-BR",
+  "en-US"
+ ]
+}
