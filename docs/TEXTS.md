@@ -69,7 +69,7 @@ Version 2.4, 2026-12-16 (scene effects §21; game features §20, no real device 
 
 | Key | Text | Notes |
 |---|---|---|
-| `inicio.novo.titulo` | Novo jogo | title of the small dialog opened by the New game card (UI_AUDITORIA 1) |
+| `inicio.novo.titulo` | Novo jogo | title of the small dialog opened by the New game card (UI_AUDIT 1) |
 | `inicio.novo.nome_placeholder` | Nome do jogo | current default "Meu Jogo" stays |
 | `inicio.novo.nome_invalido` | Use pelo menos uma letra no nome. | disabled button |
 | `inicio.novo.previa` | Pasta: {pasta} · Pacote: {id} | |
@@ -434,7 +434,7 @@ Field tooltips come from the schema descriptions in `forja_core` (today without 
 | `opcao.bottom` | Baixo | |
 | `opcao.bottom_right` | Baixo, direita | "Baixo dir." |
 | `opcao.portrait` | Em pé | project |
-| `opcao.do_objeto` | Do objeto | Collision > Shape and Size: uses the object's own shape and size; replaces the "usar próprio" switch (UI_AUDITORIA 8) |
+| `opcao.do_objeto` | Do objeto | Collision > Shape and Size: uses the object's own shape and size; replaces the "usar próprio" switch (UI_AUDIT 8) |
 | `opcao.landscape` | Deitado | project |
 
 ## 10. Code and Files
@@ -623,7 +623,7 @@ Field tooltips come from the schema descriptions in `forja_core` (today without 
 | `proj.orientacao` | Orientação da tela | |
 | `proj.cena_inicial` | Cena inicial | |
 | `proj.icone` | Ícone do app | Project settings |
-| `proj.icone.dica` | PNG quadrado, 1024 × 1024, sem transparência | next to the empty icon; the App Store rejects a transparent icon (PIPELINE_BUILD §5) |
+| `proj.icone.dica` | PNG quadrado, 1024 × 1024, sem transparência | next to the empty icon; the App Store rejects a transparent icon (BUILD_PIPELINE §5) |
 | `proj.nav.grupo_projeto` | Projeto | group in the left navigation (large Settings window) |
 | `proj.nav.grupo_lojas` | Lojas | |
 | `proj.nav.grupo_servicos` | Serviços | |
@@ -859,7 +859,7 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `prefs.atalhos` | Atalhos |
 | `prefs.restaurar` | Restaurar padrões |
 
-## 18. Edit while playing and view on the phone (TEMPO_REAL)
+## 18. Edit while playing and view on the phone (REAL_TIME)
 
 Test mode on the Android emulator allowed by the user on 2026-12-17 (owner: Mateus). iPhone simulator and real device stay paused.
 
@@ -1397,7 +1397,7 @@ and `campo.value` (Valor), which are already in the catalog.
 |---|---|---|
 | `insp.estilo.aplicar` | Aplicar estilo | preset button |
 | `insp.estilo.dica` | Troca vários campos de uma vez. Dá para desfazer. | |
-| `insp.avancado` | Avançado | collapsed group with the fields beyond the first 6, in every effect (particles, visual, light); UI_AUDITORIA §3 |
+| `insp.avancado` | Avançado | collapsed group with the fields beyond the first 6, in every effect (particles, visual, light); UI_AUDIT §3 |
 | `insp.previa_objeto` | Prévia | switch in the particles Inspector; only this emitter moves in the Scene tab; starts off (LEVE) |
 | `insp.previa_objeto.dica` | Mostra só estas partículas se mexendo na cena, sem apertar Jogar. Desligue para o editor ficar leve. | |
 | `cena.previa` | Prévia dos efeitos | button on the Scene tab bar |
