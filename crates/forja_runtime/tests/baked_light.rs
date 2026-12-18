@@ -87,8 +87,7 @@ fn lit(root: &Path) -> (usize, bool, bool) {
             *g.lock().unwrap() = (n, sun, amb);
         })));
     });
-    let r = *got.lock().unwrap();
-    r
+    *got.lock().unwrap()
 }
 
 #[test]
