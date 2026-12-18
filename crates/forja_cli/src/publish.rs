@@ -377,7 +377,7 @@ mod tests {
         });
         let dir = std::env::temp_dir().join(format!("forja-publish-cred-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let vault = crate::store::cred::Vault { dir: dir.clone(), keychain: false, apple_api: api };
+        let vault = crate::store::cred::Vault { dir: dir.clone(), keychain: false, play_api: api.clone(), apple_api: api };
         let rng = ring::rand::SystemRandom::new();
         let der = ring::signature::EcdsaKeyPair::generate_pkcs8(&ring::signature::ECDSA_P256_SHA256_FIXED_SIGNING, &rng).unwrap();
         use base64::Engine;
