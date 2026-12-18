@@ -94,8 +94,8 @@ fn casar<'a>(modelo: &[Parte], s: &'a str) -> Option<Vec<(&'static str, &'a str)
     (pos == s.len()).then_some(vals)
 }
 
-/// Values that are sentences themselves ("could not read x: {erro}") and get translated too.
-const FRASE_DENTRO: [&str; 5] = ["erro", "motivo", "depois", "tipo", "tipo_b"];
+/// Values that are sentences themselves ("could not read x: {erro}", "{what} failed:") and get translated too.
+const FRASE_DENTRO: [&str; 6] = ["erro", "motivo", "depois", "tipo", "tipo_b", "what"];
 
 fn traduzir(s: &str, fundo: u8) -> Option<String> {
     let s = s.trim_end();
@@ -252,6 +252,11 @@ mod tests {
         assert_eq!(cli("Building the APK (Gradle)"), "Montando o APK (Gradle)");
         assert_eq!(cli("Starting the Pixel_7 emulator (it can take a minute)"), "Ligando o emulador Pixel_7 (pode levar um minuto)");
         assert_eq!(cli("Key password"), "Senha da chave");
+        // Desktop targets (U10): the failed step is translated inside "{what} failed:".
+        assert_eq!(cli("compile for Mac failed:"), "compilar para Mac falhou:");
+        assert_eq!(cli("compress the game folder failed: no space left"), "compactar a pasta do jogo falhou: no space left");
+        assert_eq!(cli("built in 95 s, 48.1 MB"), "gerado em 95 s, 48.1 MB");
+        assert_eq!(cli("Done"), "Pronto");
         // The phone tag stays as is: the Build panel filters the game messages by it.
         assert_eq!(cli("[phone] texture not found: a.png"), "[phone] texture not found: a.png");
         // Game and script errors (forja_runtime, runtime_error), with the place in the code kept.

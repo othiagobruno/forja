@@ -107,6 +107,10 @@ pub fn work(world: &mut World) {
                 live::apply(world, s);
                 show = true;
             },
+            Act::Probe(id) => match world.resource::<Index>().0.get(&id).copied() {
+                Some(e) => if let Err(err) = forja_runtime::probe::calculate(world, e) { ed.say(Level::Error, format!("{id}: {}", crate::engine::cli(&err))); },
+                None => ed.say(Level::Error, format!("{id}: {}", crate::engine::cli("the object has no reflection probe (or the quality is low)"))),
+            },
             Act::Files(f) => { let s = world.resource::<AssetServer>().clone(); for p in f.iter().filter(|p| !p.ends_with(".rhai")) { s.reload(p.clone()); } }
         }
     }

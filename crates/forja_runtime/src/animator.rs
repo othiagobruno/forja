@@ -106,6 +106,13 @@ pub fn set_trigger(world: &mut World, e: Entity, name: &str) -> Result<(), Strin
     let m = &mut *m;
     m.run.trigger(&m.def, name)
 }
+/// Goes to the state now, with blending (multiplayer: the owner's state wins over the local machine).
+pub fn play_state(world: &mut World, e: Entity, layer: usize, name: &str, fade: f32) -> Result<(), String> {
+    let mut m = world.get_mut::<Machine>(e).ok_or("the object has no animator")?;
+    let m = &mut *m;
+    if layer >= m.def.layers.len() { return Err(format!("layer {layer} does not exist")); }
+    m.run.play(&m.def, layer, name, fade)
+}
 pub fn set_layer_weight(world: &mut World, e: Entity, layer: &str, w: f32) -> Result<(), String> {
     let mut m = world.get_mut::<Machine>(e).ok_or("the object has no animator")?;
     let i = Run::layer(&m.def, layer)?;

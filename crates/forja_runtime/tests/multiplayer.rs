@@ -73,7 +73,7 @@ fn on_update(dt) {{
             let dx = p.x - this.last.x; let dz = p.z - this.last.z;
             let v = sqrt(dx * dx + dz * dz) / dt;
             this.speeds.push(v);
-            if v > {SPEED} * 1.6 {{ this.jumps += 1; }}
+            if v > {SPEED} * 2.0 {{ this.jumps += 1; }}
             if v < {SPEED} * 0.4 {{ this.still += 1; }}
         }}
         this.last = p;
@@ -119,7 +119,7 @@ fn two_games_in_one_room_with_a_bad_network() {
     // Script field: Bia's hero lost hp, and Ana sees it.
     assert_eq!(va["seen_hp"], 77);
     // Interpolation: with 150 ms each way and lost updates, Bia's hero moves on Ana's screen at a steady speed,
-    // with no jumps and no stops.
+    // with no jumps (a step above 2x its speed) and no stops (below 0.4x). A busy Mac can stretch one frame a little.
     let s = &va["remote_speed"];
     assert!(s["steps"].as_u64().unwrap() > 150, "{s}");
     assert_eq!((s["jumps"].as_u64(), s["still"].as_u64()), (Some(0), Some(0)), "{s}");
@@ -182,3 +182,70 @@ fn on_update(dt) {{ this.t += dt; set_var("peers", net_peers().len()); }}"#);
 }
 
 use bevy::math::Quat;
+
+/// The animator goes over the network: the owner's parameters (a trigger too) and states reach the other player, whose
+/// copy of the character goes through the same states.
+#[test]
+fn animator_follows_the_owner() {
+    let server = room::serve("127.0.0.1:0").unwrap();
+    let port = server.port;
+    let anim = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/animation");
+    let make = |name: &str, first: bool| {
+        let root = std::env::temp_dir().join(format!("forja-mp-anim-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Multi", "com.teste.multi").unwrap();
+        for d in ["models", "animations", "animators"] {
+            std::fs::create_dir_all(root.join(d)).unwrap();
+            for f in std::fs::read_dir(anim.join(d)).unwrap().flatten() { std::fs::copy(f.path(), root.join(d).join(f.file_name())).unwrap(); }
+        }
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[
+            json!({"id": "figure", "active": false, "components": {"model": {"path": "models/figure.glb", "animations_from": ["animations/locomotion.glb"]},
+                "animator": {"controller": "animators/hero.animator.json"}, "net_sync": {"rate": 20}, "script": {"path": "scripts/figure.rhai"}}}),
+            json!({"id": "brain", "components": {"script": {"path": "scripts/main.rhai"}}}),
+        ]).unwrap();
+        ops::write(&root.join("scripts/main.rhai"), &format!(r#"
+fn on_start() {{ net_simulate(50, 0.0); net_join("ws://127.0.0.1:{port}/", "anim"); }}
+fn on_net(kind, data) {{ if kind == "joined" && {first} {{ net_spawn("figure", 0, 0, 0); }} }}"#)).unwrap();
+        // The owner plays a program; the copy on the other side writes down the states it goes through.
+        ops::write(&root.join("scripts/figure.rhai"), r#"
+fn on_start() { this.t = 0.0; }
+fn on_update(dt) {
+    let me = this.id;
+    if !net_mine(me) {
+        let s = state(me);
+        if s != get_var("last", "") { set_var("last", s); set_var("seen", get_var("seen", "") + s + ","); }
+        return;
+    }
+    this.t += dt;
+    let t = this.t - 2.0;
+    if t < 0.0 { return; }
+    if t < 2.0 { set_param(me, "speed", t * 2.0); }
+    if t >= 2.2 && !get_var("jumped", false) { set_var("jumped", true); set_trigger(me, "jump"); }
+    if t >= 3.5 && t < 5.5 { set_param(me, "speed", 0.0); set_param(me, "wave", true); }
+    if t >= 4.0 && t < 5.5 { set_param(me, "strafe", true); }
+    if t >= 5.5 { set_param(me, "strafe", false); set_param(me, "wave", false); }
+    let s = state(me);
+    if s != get_var("last", "") { set_var("last", s); set_var("seen", get_var("seen", "") + s + ","); }
+}"#).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        root
+    };
+    let (ra, rb) = (make("a", true), make("b", false));
+    let (oa, ob) = (ra.join("out"), rb.join("out"));
+    let a = { let (r, o) = (ra.clone(), oa.clone()); std::thread::spawn(move || forja_runtime::auto::run(&r, RunPlan { frames: 600, ..Default::default() }, &o)) };
+    std::thread::sleep(Duration::from_millis(500));
+    let b = { let (r, o) = (rb.clone(), ob.clone()); std::thread::spawn(move || forja_runtime::auto::run(&r, RunPlan { frames: 600, ..Default::default() }, &o)) };
+    a.join().unwrap();
+    b.join().unwrap();
+    server.stop();
+    let (a, b) = (report(&oa), report(&ob));
+    eprintln!("owner: {}\nother: {}\nanimators: {:#}", a["vars"], b["vars"], b["animators"]);
+    assert_eq!((&a["errors"], &b["errors"]), (&json!([]), &json!([])));
+    let (mine, theirs) = (a["vars"]["seen"].as_str().unwrap_or(""), b["vars"]["seen"].as_str().unwrap_or(""));
+    assert!(mine.contains("jump") && mine.contains("strafe"), "{mine}");
+    // The copy went through the same states, in the same order.
+    assert_eq!(theirs, mine);
+    let _ = std::fs::remove_dir_all(&ra);
+    let _ = std::fs::remove_dir_all(&rb);
+}

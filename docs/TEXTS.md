@@ -579,6 +579,10 @@ Field tooltips come from the schema descriptions in `forja_core` (today without 
 | `build.instalar` | Instalar no {aparelho} | phase 2 |
 | `build.alvo.android` | APK de Android | |
 | `build.alvo.ios` | app de iPhone | |
+| `build.alvo.mac` | app de Mac | U10; name pending Lara's review |
+| `build.alvo.windows` | jogo para Windows | U10; folder and .zip |
+| `build.alvo.linux` | jogo para Linux | U10; folder and .tar.gz |
+| `build.alvo.web` | jogo para a Web | U10; a folder with the page |
 | `build.gerar` | Gerar | main button of the panel |
 | `build.resultado` | {alvo}, {tamanho} em {tempo} | result row |
 | `build.tamanho` | {n} MB | one decimal digit with a comma: "84,0 MB" |
@@ -602,6 +606,7 @@ Field tooltips come from the schema descriptions in `forja_core` (today without 
 | `build.abrir_registro` | Abrir registro | today "Abrir log" |
 | `build.abrir_pasta` | Mostrar no Finder | today "Abrir pasta"; reveals the generated file |
 | `build.copiar_instalar` | Copiar comando de instalação | tooltip shows the command |
+| `build.abrir_jogo` | Abrir o jogo | Mac result: runs the generated app |
 | `build.ambiente.titulo` | Preparar o computador | |
 | `build.ambiente.ok` | Pronto | |
 | `build.ambiente.falta` | Falta instalar | |
@@ -1481,6 +1486,19 @@ Fields reused with the same meaning: kind, value, weight, blend (Mistura, the bl
 | `campo.animator.layers` | Camadas | Animator, field `layers`. The Inspector looks for `campo.animator.<campo>` before `campo.<campo>` (`campo.layers` is Texturas, terrain) |
 | `campo.animator.from` | De | Animator transition: state it leaves; "*" = any state (`campo.from` is Primeiro) |
 | `campo.animator.to` | Para | Animator transition: state it goes to (`campo.to` is Preso em) |
+| `item.item` | Item | list item with no name of its own: "Item 1" |
+| `item.wheels` | Roda | vehicle: "Roda 1" |
+| `item.animations` | Animação | model animations list |
+| `item.chains` | Corrente | IK chains |
+| `item.layers` | Textura | terrain texture layers |
+| `item.levels` | Versão | LOD levels |
+| `item.animator.parameters` | Parâmetro | U2 animator lists: the Inspector looks for item.animator.<list> first |
+| `item.animator.layers` | Camada |  |
+| `item.animator.states` | Estado |  |
+| `item.animator.transitions` | Transição |  |
+| `item.animator.conditions` | Condição |  |
+| `item.animator.clips` | Animação | blend tree clip |
+| `item.animator.events` | Evento |  |
 | `campo.mask` | Ossos | Animator layer: bones this layer moves, each with everything under it; empty = whole body. Design: Body parts, "{n} de {total} ossos" |
 | `campo.start` | Estado inicial | Animator layer: state at the start; empty = the first one |
 | `campo.states` | Estados | Animator layer |
@@ -1531,6 +1549,10 @@ Fields reused: size (Tamanho), intensity (Intensidade), resolution (Resolução)
 | `campo.fog_density` | Densidade | Scene settings: fog thickness per meter (0.02 = light haze, 0.1 = thick) |
 | `campo.fog_height` | Altura névoa | Scene settings: up to this height the fog is full; above, it thins out |
 | `campo.fog_thickness` | Camada névoa | Scene settings, with Fog height: meters above it for the fog to thin to about a third |
+| `probe.calcular` | Calcular | reflection probe card: captures the place now and saves the file |
+| `probe.calcular_dica` | Fotografa o lugar agora e grava em {caminho}. Leva alguns quadros. |  |
+| `probe.calculado` | Calculado: {mb} MB | the file exists; one decimal digit |
+| `probe.nao_calculado` | Ainda não calculado: o jogo fotografa ao começar a cena |  |
 
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 
@@ -2103,6 +2125,39 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.build.merge_folders_into_fewer_packs` | Junte pastas em menos pacotes |
 | `cli.build.pack_has_an_invalid_name` | pacote '{a}' com nome inválido |
 | `cli.build.use_lowercase_letters_digits_and` | Use letras minúsculas, números e _, começando por letra, como cenario_2 (não app nem base) |
+| `cli.build.no_project_folder_to_save_the_probe` | sem pasta de projeto para gravar o reflexo |
+| `cli.build.the_object_has_no_reflection_probe` | o objeto não tem reflexo do lugar (ou a qualidade está baixa) |
+| `cli.build.compiling_the_game_for_mac` | Compilando o jogo para Mac (a primeira vez leva alguns minutos) |
+| `cli.build.compiling_the_game_for_windows` | Compilando o jogo para Windows (a primeira vez leva alguns minutos) |
+| `cli.build.compiling_the_game_for_linux` | Compilando o jogo para Linux (a primeira vez leva alguns minutos) |
+| `cli.build.compiling_the_game_for_the_web` | Compilando o jogo para a Web (a primeira vez leva alguns minutos) |
+| `cli.build.packaging_the_mac_app_with` | Montando o app de Mac com os arquivos do jogo |
+| `cli.build.packaging_the_windows_game_with` | Montando o jogo para Windows com os arquivos do jogo |
+| `cli.build.packaging_the_linux_game_with` | Montando o jogo para Linux com os arquivos do jogo |
+| `cli.build.packaging_the_web_page_with` | Montando a página Web com os arquivos do jogo |
+| `cli.build.signing_for_this_mac_no` | Assinando para este Mac (sem certificado) |
+| `cli.build.failed_colon` | {what} falhou: |
+| `cli.build.compile_for_mac` | compilar para Mac |
+| `cli.build.compile_for_windows` | compilar para Windows |
+| `cli.build.compile_for_linux` | compilar para Linux |
+| `cli.build.compile_for_the_web` | compilar para a Web |
+| `cli.build.join_apple_silicon_and_intel` | juntar Apple Silicon e Intel |
+| `cli.build.sign_the_mac_app` | assinar o app de Mac |
+| `cli.build.compress_the_game_folder` | compactar a pasta do jogo |
+| `cli.build.prepare_the_webassembly` | preparar o WebAssembly |
+| `cli.build.warning_could_not_make_the_mac` | aviso: não deu para gerar o ícone do Mac de {a} ({erro}); o app fica com o ícone padrão |
+| `cli.build.wasm_opt_mb_to_mb` | wasm-opt: de {a} MB para {b} MB |
+| `cli.build.warning_wasm_opt_failed_the` | aviso: o wasm-opt falhou; a página fica com o arquivo maior |
+| `cli.build.wasm_opt_not_found_the` | wasm-opt não encontrado: a página funciona, só com um download maior |
+| `cli.build.built_in_s_mb` | gerado em {s} s, {mb} MB |
+| `cli.build.done` | Pronto |
+| `cli.build.rust_target_for_the_other_mac` | Alvo do Rust para o outro processador do Mac (opcional: um app só para Apple Silicon e Intel) |
+| `cli.build.zig_linker` | zig (ligador) |
+| `cli.build.mingw_w64_linker` | mingw-w64 (ligador) |
+| `cli.build.linux_sound_library_libasound2_dev` | Biblioteca de som do Linux (libasound2-dev) |
+| `cli.build.sound_library_libasound2_dev` | Biblioteca de som (libasound2-dev) |
+| `cli.build.wasm_opt_optional_smaller_download` | wasm-opt (opcional: download menor) |
+| `cli.build.test_mode_is_for_phones` | O modo de teste é para celular: use o alvo android. Para testar o jogo neste computador, use o Jogar do editor ou `forja play`. |
 | `cli.build.pack_is_repeated` | pacote '{a}' repetido |
 | `cli.build.give_each_pack_a_different` | Dê um nome diferente a cada pacote |
 | `cli.build.pack_has_no_folders` | pacote '{a}' sem pastas |
@@ -2574,3 +2629,15 @@ Screen texts from Yasmin's proposal (§10), in the final voice. Store fields and
 | `publicar.revisao.senha` | Senha de teste |  |
 | `publicar.revisao.senha_dica` | Fica nas Chaves do Mac, nunca no projeto. |  |
 | `publicar.revisao.notas` | Notas para a revisão | up to 4,000 bytes |
+
+## 27. Performance tab: phone limits (U3, André; limits in `forja_runtime::profiler::PHONE`)
+
+Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `run` summary). `{n}` is the measured value and `{max}` the limit (150 draw calls, 200,000 triangles, 1,000 objects, 1 light with shadows, 500 MB). The other `desempenho.*` keys come with the panel (Yasmin's proposal, `DESIGN_UNITY_PARITY.md` §4.6).
+
+| Key | Text | Notes |
+|---|---|---|
+| `desempenho.limite.draw_calls` | Muitas chamadas de desenho para um celular: {n} (o limite é {max}). Junte objetos com o mesmo material. | |
+| `desempenho.limite.triangles` | Triângulos demais para um celular: {n} (o limite é {max}). Use versões mais leves dos modelos de longe (LOD). | |
+| `desempenho.limite.objects` | Objetos demais desenhados ao mesmo tempo: {n} (o limite é {max}). Esconda o que está longe ou junte cenário parado. | |
+| `desempenho.limite.shadow_lights` | Mais de uma luz com sombra: {n} (o limite é {max}). Deixe a sombra só na luz principal. | |
+| `desempenho.limite.memory_mb` | Memória alta para um celular: {n} MB (o limite é {max} MB). Diminua imagens grandes e sons longos. | |
