@@ -149,7 +149,9 @@ pub fn plugin(app: &mut App) {
             (|mut p: ResMut<Profiler>| if let Some(t) = p.physics.0.take() { p.physics.1 += ms(t); p.physics.2 += 1; }).after(PhysicsSystems::Last).run_if(on),
         ))
         .add_systems(PostUpdate, (
-            start(0).before(UiSystems::Prepare), stop(0).after(UiSystems::PostLayout),
+            // Screens only count with a screen in the scene: without one, the span only caught other systems running
+            // in parallel (0.3 ms in a scene with no screen), and that time is the engine's ("other").
+            start(0).before(UiSystems::Prepare).run_if(any_with_component::<Node>), stop(0).after(UiSystems::PostLayout),
             start(2).before(AnimationSystems), stop(2).after(AnimationSystems),
             (drawing, memory).run_if(on),
         ))
@@ -348,7 +350,8 @@ pub fn process_bytes() -> Option<u64> {
     { None }
 }
 
-fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
+/// Two decimals; `+ 0.0` turns -0.0 (the sum of nothing) into 0.0, so the panel never shows "-0,0 MB".
+fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 + 0.0 }
 
 /// Short summary for the AI (MCP) and the `run` report: average per part, the 5 most expensive script functions and
 /// files, the spikes, memory and drawing against the phone limits.
