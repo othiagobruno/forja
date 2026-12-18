@@ -253,7 +253,7 @@ so no new crate is compiled.
 - **`@no_shadow`** now also removes received shadows (sky, glass).
 - **New example:** `textured` (repeated image, tint, sun, shadow and ambient, plus a data mask
   `brilho_mapa` that says where the sun shines), a starting point for floors and walls.
-- **Data image (`linear`):** `// @param relevo texture linear = textures/relevo.png`. Height maps, masks, normal
+- **Data image (`linear`):** `// @param height texture linear = textures/height.png`. Height maps, masks, normal
   maps and noise are numbers, not colors: the shader receives the value stored in the file. Bevy does not load the same
   file in two ways (the second request ignores the settings, bevy#11111), so there is a single image, and the runtime records,
   when it arrives, whether the GPU reads it as color (8-bit PNG) or not (16-bit gray); only for color images does the shader undo the

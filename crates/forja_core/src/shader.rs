@@ -13,7 +13,7 @@
 //! Textura e um parametro do tipo `texture` (ate 4 por arquivo, padrao `white` ou um caminho):
 //! `// @param pedra texture = textures/pedra.png` gera `tex_pedra(uv)` e `tex_pedra_level(uv, nivel)` para ler
 //! a imagem (repete nas bordas). Imagem de dados (relevo, mascara, normal map, ruido) leva `linear` antes do `=`:
-//! `// @param relevo texture linear = textures/relevo.png` entrega o numero gravado no arquivo, sem a conversao de cor.
+//! `// @param height texture linear = textures/height.png` entrega o numero gravado no arquivo, sem a conversao de cor.
 //! `s.shadow` e a sombra do sol (1 = no sol, 0 = na sombra), e `forja_light` ja usa.
 //!
 //! `@blend` deixa o objeto transparente (o alfa da cor mistura com o que esta atras), `@double_sided` desenha os
@@ -510,12 +510,12 @@ mod tests {
         let sem = "fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0); }\n";
         assert!(!compose(sem, &header(sem).unwrap(), Target::Gpu).0.contains("fetch_directional_shadow(0u"), "quem nao usa nao paga");
         // Imagem de dados: o valor do arquivo, sem a conversao de cor.
-        let dados = "// @param relevo texture linear = textures/relevo.png Altura\n// @param cor texture = white\nfn surface(s: Surface, p: Params) -> vec4<f32> { return tex_relevo(s.uv) * tex_cor(s.uv); }\n";
+        let dados = "// @param height texture linear = textures/height.png Altura\n// @param cor texture = white\nfn surface(s: Surface, p: Params) -> vec4<f32> { return tex_height(s.uv) * tex_cor(s.uv); }\n";
         let hd = header(dados).unwrap();
         assert!(hd.params[0].linear && !hd.params[1].linear);
-        assert_eq!(hd.params[0].default, json!("textures/relevo.png"));
+        assert_eq!(hd.params[0].default, json!("textures/height.png"));
         let full = compose(dados, &hd, Target::Gpu).0;
-        assert!(full.contains("fn tex_relevo(uv: vec2<f32>) -> vec4<f32> { return forja_as_data(textureSample(forja_t0, forja_s0, uv), 0u)"), "{full}");
+        assert!(full.contains("fn tex_height(uv: vec2<f32>) -> vec4<f32> { return forja_as_data(textureSample(forja_t0, forja_s0, uv), 0u)"), "{full}");
         assert!(full.contains("fn tex_cor(uv: vec2<f32>) -> vec4<f32> { return textureSample(forja_t1"));
         assert!(header("// @param x float linear = 1").unwrap_err().message.contains("only works with texture"));
         let cinco: String = (0..5).map(|i| format!("// @param t{i} texture = white\n")).collect();
@@ -531,7 +531,7 @@ mod tests {
         let e = check(&TEX.replace("tex_pedra(", "tex_pedro(")).unwrap_err();
         assert_eq!(e.line, 5, "{e:?}");
         assert!(check("fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(s.shadow); }\n").is_ok());
-        let dados = "// @param relevo texture linear = white Altura\nfn surface(s: Surface, p: Params) -> vec4<f32> { return tex_relevo_level(s.uv, 0.0); }\n";
+        let dados = "// @param height texture linear = white Altura\nfn surface(s: Surface, p: Params) -> vec4<f32> { return tex_height_level(s.uv, 0.0); }\n";
         assert!(check(dados).is_ok(), "{:?}", check(dados));
     }
 

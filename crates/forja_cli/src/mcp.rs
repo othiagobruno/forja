@@ -167,7 +167,7 @@ struct FileRename {
 }
 #[derive(Deserialize, JsonSchema)]
 struct FileRestore {
-    /// Path returned by file_delete, like .forja/lixeira/1765900000000/images/coin.png
+    /// Path returned by file_delete, like .forja/trash/1765900000000/images/coin.png
     trashed: String,
 }
 fn yes() -> bool { true }
@@ -380,7 +380,7 @@ impl Forja {
     #[tool(description = "Renames a file (image, sound, model, script or scene) in the same folder and fixes the scenes that point to it. Reports which scripts mention the old path in their text.")]
     async fn file_rename(&self, Parameters(a): Parameters<At<FileRename>>) -> CallToolResult { self.on("file_rename", a.project, |r| files::rename_file(r, "mcp", &a.args.path, &a.args.to)) }
 
-    #[tool(description = "Moves a file or folder to the project trash (.forja/lixeira). Reports which objects still use the file. Undo with file_restore.")]
+    #[tool(description = "Moves a file or folder to the project trash (.forja/trash). Reports which objects still use the file. Undo with file_restore.")]
     async fn file_delete(&self, Parameters(a): Parameters<At<FilePath>>) -> CallToolResult { self.on("file_delete", a.project, |r| files::delete(r, "mcp", &a.args.path)) }
 
     #[tool(description = "Brings a file back from the trash, by the path file_delete returned.")]
