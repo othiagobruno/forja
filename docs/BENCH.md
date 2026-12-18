@@ -527,3 +527,23 @@ Como repetir: `python3 testes/shader/medir_release.py 5` (compile antes o `forja
 
 Dentro do ruído nos dois casos. Detalhe em docs/EFEITOS.md (itens 28 e 29).
 
+## Memória do `forja run`: 16/12 contra 17/12 (Thaís)
+Pedido do Rodrigo: o `make leve` da Yasmin deu 112 MB no `forja run` (16/12: 101 MB). Comparação de 581d500 (medida de 16/12) com 2ea4c14
+(main de 17/12), em cópias limpas (`git archive`), com o mesmo projeto (o `projects/ilha` de 16/12), rodadas intercaladas e o Mac com carga
+10 a 14. RSS = pico de RSS do `/usr/bin/time -l`, o número do `make leve`. Footprint = peak memory footprint do próprio `forja_player`, que
+roda embrulhado no `/usr/bin/time -l`.
+
+| Perfil | RSS 581d500 | RSS 2ea4c14 | Footprint do player 581d500 | Footprint do player 2ea4c14 | Código (`__TEXT` do player) |
+|---|---|---|---|---|---|
+| release (5 rodadas) | 79,2 MB (78,2 a 80,8) | 81,8 MB (81,3 a 82,4) | 41,5 MB | **22,8 MB** | 65,7 → 74,0 MB |
+| debug (4 rodadas) | 103,8 MB (102,5 a 105,2) | 106,6 MB (106,4 a 106,9) | 47,8 MB | **27,3 MB** | 93 → 104 MB |
+
+- Os +11 MB não se repetem: o RSS sobe 2,6 a 2,8 MB, e só por causa do código. O código que fica de fato na memória foi de 33 para 37 MB.
+  Isso é memória limpa, que o sistema descarta e relê do disco. O código cresceu com as funções novas somadas (rede com rustls, ring e
+  webpki-roots, misturador de som, pacotes, idiomas, regiões); nenhum commit sozinho explica.
+- A memória suja do player caiu à metade (Malloc Small 31 → 16 MB, Malloc Large 6 → 0). Gráficos não entram: o run sem fotos não usa
+  memória de placa.
+- O projeto `testes/basico` de hoje dá o mesmo que a ilha de 16/12 (106,9 MB em debug).
+- Desde então o `scripts/leve.sh` mostra as duas linhas: o RSS (meta < 150 MB) e o footprint de pico do jogo (não subir da base acima).
+  Primeira rodada em release com a linha nova: RSS 87 MB, footprint 23,3 MB.
+

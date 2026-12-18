@@ -15,7 +15,8 @@ que piora estes números não entra.
 | Editor parado, memória | 308 MB; ~300 ou ~440 MB conforme a janela (Thaís, BENCH.md); FXAA (af79e08) e sombra 1024 parado (cef5eac): **footprint 294 MB** em debug, gráficos 122, malloc ~132; release ~288 MB (antes da sombra) | **< 250 MB** |
 | Editor em segundo plano ou minimizado | redesenha | 0 quadros/s; jogo rodando cai para 10 quadros/s |
 | Editor com o jogo rodando (cena básica) | preso a 144 Hz | 60 quadros/s por padrão (opção 30/60/120) |
-| `forja run` 600 quadros, memória | 107 → **101 MB** (Bevy só com o que o jogo usa, 6a522dd) ✓ | **< 150 MB** e não pode subir |
+| `forja run` 600 quadros, memória (RSS) | 107 → **101 MB** (Bevy só com o que o jogo usa, 6a522dd) ✓; 17/12: 106,6 MB debug, 81,8 MB release (+2,6 MB vindos só do código, que é memória limpa; BENCH.md "Memória do `forja run`") | **< 150 MB** |
+| `forja run` 600 quadros, footprint de pico do `forja_player` (memória suja, a que o celular cobra) | 17/12 (2ea4c14): **27,3 MB** debug, **22,8 MB** release; em 16/12 eram 47,8 e 41,5 | **não pode subir da base de 17/12** |
 | `forja mcp` / `forja live` parados | não medido | ~0% de CPU, < 40 MB |
 | Jogo no celular | depois: o usuário pediu para não testar em emulador nem simulador agora | código pronto para teto de 60 quadros/s e parar em segundo plano; medir quando ele pedir |
 | Histórico (`history.jsonl`) | cresce sem limite | limite por tamanho, painel da IA sem reler cenas inteiras |
