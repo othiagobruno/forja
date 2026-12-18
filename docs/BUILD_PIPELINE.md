@@ -37,7 +37,7 @@ screen set in one single way, and with all of it in ready-made skills for the AI
   "version": "1.2.3",
   "start_scene": "main",
   "orientation": "portrait",
-  "icon": "images/icone.png"
+  "icon": "images/icon.png"
 }
 ```
 
@@ -205,7 +205,7 @@ come with the phase 2 Xcode project.
 ## 8. Signing
 
 ### Android
-- **On the computer:** `forja signing --keystore ~/AndroidKeys/jogo-upload.jks --alias upload` saves only the
+- **On the computer:** `forja signing --keystore ~/AndroidKeys/game-upload.jks --alias upload` saves only the
   path, outside the project (Forja refuses a key inside the game folder). The password is kept in the macOS Keychain
   (guide `docs/guides/android-upload-key.md`).
 - **On CI:** no Keychain and no file. The key comes from a secret, and the variables
