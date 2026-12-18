@@ -412,8 +412,10 @@ fn toolbar(ui: &mut Ui, s: &mut State, ed: &mut Ed) {
     });
 }
 
-fn frame_all(s: &mut State) {
-    let ids: Vec<u32> = if s.selected.is_empty() { s.graph.nodes.iter().map(|n| n.id).collect() } else { s.selected.iter().copied().collect() };
+fn frame_all(s: &mut State) { frame(s, false) }
+/// Enquadra a selecao (ou tudo sem selecao); `everything` ignora a selecao (ao abrir).
+fn frame(s: &mut State, everything: bool) {
+    let ids: Vec<u32> = if s.selected.is_empty() || everything { s.graph.nodes.iter().map(|n| n.id).collect() } else { s.selected.iter().copied().collect() };
     let r = ids.iter().filter_map(|id| s.rects.get(id)).fold(Rect::NOTHING, |a, b| a.union(*b));
     if r.is_positive() { s.view = frame_on(s, r); }
 }
@@ -450,7 +452,7 @@ fn board(ui: &mut Ui, s: &mut State) {
     s.view = view;
     s.rects.insert(u32::MAX, cv.rect);
     s.hovered = cv.background.contains_pointer() || ui.rect_contains_pointer(cv.rect);
-    if !s.framed && s.rects.len() > 1 { s.framed = true; frame_all(s); ctx.request_repaint(); }
+    if !s.framed && s.rects.len() > 1 { s.framed = true; frame(s, true); ctx.request_repaint(); }
 
     // Bloco arrastado da coluna da esquerda e solto no canvas.
     if let Some(p) = cv.background.dnd_release_payload::<String>() && let Some(at) = cv.pointer {
