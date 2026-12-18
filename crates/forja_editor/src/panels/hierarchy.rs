@@ -397,8 +397,10 @@ pub fn tree(ui: &mut egui::Ui, ed: &mut Ed) {
                 let mut job = LayoutJob::default();
                 let font = |c| egui::TextFormat { italics: born, ..egui::TextFormat::simple(FontId::proportional(text::BODY), c) };
                 let mark = if born { texts::ao_vivo::CRIADO_PELO_JOGO.get() } else if o.active { "" } else { "molde" };
-                let f = found(&o.id, &q).filter(|_| !q.is_empty()).unwrap_or(0..0);
-                for (t, c) in [(&o.id[..f.start], base), (&o.id[f.clone()], if sel { color::ON_SELECTED } else { color::ACCENT_TEXT }), (&o.id[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, font(c)); } }
+                // Parte de copia ("bau/tampa"): a arvore ja mostra o pai, entao aparece so "tampa". O id continua inteiro.
+                let shown = if molds && !born && o.id.contains('/') { o.id.rsplit('/').next().unwrap_or(&o.id) } else { o.id.as_str() };
+                let f = found(shown, &q).filter(|_| !q.is_empty()).unwrap_or(0..0);
+                for (t, c) in [(&shown[..f.start], base), (&shown[f.clone()], if sel { color::ON_SELECTED } else { color::ACCENT_TEXT }), (&shown[f.end..], base)] { if !t.is_empty() { job.append(t, 0.0, font(c)); } }
                 let tag = if born { 100.0 } else if o.active { 0.0 } else { 46.0 };
                 job.wrap = egui::text::TextWrapping::truncate_at_width((rect.right() - at.x - 6.0 - tag).max(20.0));
                 let g = ui.ctx().fonts_mut(|f| f.layout_job(job));
