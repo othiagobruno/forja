@@ -134,6 +134,8 @@ pub struct Ed {
     pub montar: bool,
     /// Seletor de idioma da aba Jogo
     pub idiomas: Idiomas,
+    /// Luz calculada em andamento (botao das configuracoes da cena)
+    pub assar: Option<crate::panels::luz::Assando>,
     pub problems: bool,
     pub seen: (usize, usize),
     pub tx: std::sync::Mutex<std::sync::mpsc::Sender<Back>>,
@@ -166,7 +168,7 @@ impl Default for Ed {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Self { doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, images: vec![], image_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
-            new_name: "Meu Jogo".into(), new_bundle: None, recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, preview: false, previewing: false, preview_one: false, muted: false, montar: false, idiomas: Idiomas { geracao: u64::MAX, ..default() }, import: default(), problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
+            new_name: "Meu Jogo".into(), new_bundle: None, recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, preview: false, previewing: false, preview_one: false, muted: false, montar: false, idiomas: Idiomas { geracao: u64::MAX, ..default() }, assar: None, import: default(), problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
 }
 /// Recentes sem repetir o mesmo projeto aberto por caminhos diferentes.

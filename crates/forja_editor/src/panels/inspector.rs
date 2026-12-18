@@ -887,6 +887,7 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
         let mut ch = false;
         ch |= settings(ui, v.as_object_mut().unwrap());
         if ch { match serde_json::from_value(v) { Ok(s) => ed.edit(|x| x.settings = s), Err(e) => ed.say(Level::Error, e.to_string()) } }
+        super::luz::painel(ui, ed, forja_runtime::bake::headless);
         return;
     };
     let root = d.root.clone();
