@@ -596,8 +596,8 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
     // Fios por baixo dos nos, na cor da saida.
     let mut shapes = vec![];
     for l in &s.graph.links {
-        let (Some(a), Some(b)) = (pins.get(&(l.from, sg::kind(&s.graph.nodes.iter().find(|n| n.id == l.from).map_or("", |n| n.kind.as_str())).and_then(|k| k.output(&l.output)).map_or("", |o| o.name), true)), pins.get(&(l.to, sg::kind(&s.graph.nodes.iter().find(|n| n.id == l.to).map_or("", |n| n.kind.as_str())).and_then(|k| k.input(&l.input)).map_or("", |i| i.name), false))) else { continue };
-        let ty = s.types.get(&(l.from, sg::kind(&s.graph.nodes.iter().find(|n| n.id == l.from).map_or("", |n| n.kind.as_str())).and_then(|k| k.output(&l.output)).map_or("", |o| o.name))).copied().unwrap_or(Ty::Float);
+        let (Some(a), Some(b)) = (pins.get(&(l.from, sg::kind(s.graph.nodes.iter().find(|n| n.id == l.from).map_or("", |n| n.kind.as_str())).and_then(|k| k.output(&l.output)).map_or("", |o| o.name), true)), pins.get(&(l.to, sg::kind(s.graph.nodes.iter().find(|n| n.id == l.to).map_or("", |n| n.kind.as_str())).and_then(|k| k.input(&l.input)).map_or("", |i| i.name), false))) else { continue };
+        let ty = s.types.get(&(l.from, sg::kind(s.graph.nodes.iter().find(|n| n.id == l.from).map_or("", |n| n.kind.as_str())).and_then(|k| k.output(&l.output)).map_or("", |o| o.name))).copied().unwrap_or(Ty::Float);
         shapes.push(graph::wire(*a, *b, ty_color(ty), 2.0));
     }
     if let (Some(w), Some(p)) = (&s.wire, cv.pointer) && let Some(a) = pins.get(&(w.node, w.pin, w.out)) {
@@ -609,8 +609,8 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
     // Depois de desenhar: aplica o que o mouse fez.
     if let Some(l) = pick_up && let Some(i) = s.graph.links.iter().position(|x| x.to == l.to && x.input == l.input) {
         let old = s.graph.links.remove(i);
-        let ty = s.types.get(&(old.from, sg::kind(&s.graph.nodes.iter().find(|n| n.id == old.from).map_or("", |n| n.kind.as_str())).and_then(|k| k.output(&old.output)).map_or("", |o| o.name))).copied().unwrap_or(Ty::Float);
-        let pin = sg::kind(&s.graph.nodes.iter().find(|n| n.id == old.from).map_or("", |n| n.kind.as_str())).and_then(|k| k.output(&old.output)).map_or("", |o| o.name);
+        let ty = s.types.get(&(old.from, sg::kind(s.graph.nodes.iter().find(|n| n.id == old.from).map_or("", |n| n.kind.as_str())).and_then(|k| k.output(&old.output)).map_or("", |o| o.name))).copied().unwrap_or(Ty::Float);
+        let pin = sg::kind(s.graph.nodes.iter().find(|n| n.id == old.from).map_or("", |n| n.kind.as_str())).and_then(|k| k.output(&old.output)).map_or("", |o| o.name);
         s.wire = Some(Wire { node: old.from, pin, out: true, ty });
         changed = true;
     }
@@ -745,13 +745,12 @@ fn paste(ctx: &egui::Context, s: &mut State, shift: Option<Vec2>, at: Option<Pos
     let min = nodes.iter().fold(Pos2::new(f32::MAX, f32::MAX), |a, n| a.min(n.pos.into()));
     let off = shift.unwrap_or_else(|| at.map_or(vec2(24.0, 24.0), |p| p - min));
     let mut map = HashMap::new();
-    let mut next = sg::next_id(&s.graph);
+    let first = sg::next_id(&s.graph);
     s.selected.clear();
-    for n in nodes {
+    for (next, n) in (first..).zip(nodes.iter()) {
         let mut m = n.clone();
         m.id = next;
         map.insert(n.id, next);
-        next += 1;
         m.pos = graph::snap(Pos2::from(n.pos) + off, false).into();
         if let Some(name) = m.values.get("name").and_then(Value::as_str) { let free = sg::free_name(&s.graph, name); m.values.insert("name".into(), free.into()); }
         s.selected.insert(m.id);
