@@ -45,5 +45,15 @@ engine's own font (Nunito, OFL, `crates/forja_runtime/assets/`). No game art in 
 call-to-action text in screenshots used for recommendations: captions describe, they do not say "download now".
 
 ## Cost (LEVE)
-Nothing runs in the game or the editor: it is a CLI/MCP step that runs the game once per device and language.
-Numbers in the section below.
+Nothing runs in the game or the editor: it is a CLI/MCP step that runs the game once per device and language (one
+game at a time, inside `scripts/queue.sh` for the team). The result has `seconds` and `bytes`.
+
+`test_scenes/store_media` (18/12, debug, M5 Max with other builds running), PT-BR + EN-US, 5 shots each:
+
+| What | Time | Disk |
+|---|---|---|
+| Default set (phone, iPhone 6.3", iPhone 6.9") + 2 feature graphics + 2 previews of 20 s | 87.5 s | 50 MB |
+| Only phone + iPhone preview, EN-US | 26.3 s | 31 MB (preview 27 MB at 11 Mbps) |
+
+Preview check (ffprobe): 886 x 1920, h264 High level 4.0, 30 fps, 20.0 s, 10.9 Mbps; AAC LC stereo 48 kHz. PNGs: exact
+sizes, no alpha (`sips -g hasAlpha`).

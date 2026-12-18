@@ -963,15 +963,22 @@ guide: `guides/store-keywords.md`.
       Nothing real until the user asks (no Apple account in use today).
 
 ## S4. Screenshots and preview video by playing (Renan; Thaís and Sabrina help)
-- [ ] `forja run` with a bot plan captures, per language, the sizes of `STORE_RULES.md` §2 ("The capture set Forja
-      makes"), in the game's orientation, with no alpha.
-- [ ] The screens switch language through `set_language` (F27); each language gets its own set.
+- [x] `forja run` with a bot plan captures, per language, the sizes of `STORE_RULES.md` §2 ("The capture set Forja
+      makes"), in the game's orientation, with no alpha. (`store/capture.json`, `forja capture`, MCP `store_capture`;
+      docs/STORE_MEDIA.md.)
+- [x] The screens switch language through `set_language` (F27); each language gets its own set. (The run starts in
+      the language: store code pt-BR, then pt; `all` = one set for every language.)
 - [ ] Optional caption frame: a text above or below the capture, made with project styles (T3), from the listing texts.
-- [ ] App Store preview video: 15 to 30 s, 30 fps, at the preview size, H.264 (`STORE_RULES.md` §2); with sound from
-      the game.
+      Done: caption on top or bottom, background and text color, band and margin as project data, text from
+      `languages/` keys, engine font. Missing: project styles (T3) and the listing texts of `store/` (when S5 lands).
+- [x] App Store preview video: 15 to 30 s, 30 fps, at the preview size, H.264 (`STORE_RULES.md` §2); with sound from
+      the game. (H.264 High 4.0, 11 Mbps, AAC 256k stereo; silent track when the game has no sound.)
 - [ ] `validate` checks each file (size, format, count) before any upload.
-- [ ] LEVE: captures go through `scripts/queue.sh`, one game at a time; time and disk size in the log.
+- [x] LEVE: captures go through `scripts/queue.sh`, one game at a time; time and disk size in the log. (`seconds` and
+      `bytes` in the result; test_scenes/store_media: 87.5 s and 50 MB for PT + EN.)
 - [ ] Proof (`test_scenes/screens`): 5 captures in PT and EN at each size, and a 20 s preview; photos approved by me.
+      Done in `test_scenes/store_media` (a scene that plays, PT and EN, captions): 5 captures per size and language,
+      feature graphic and a 20 s preview; waiting for photo approval (Lara) and Thaís's check.
 
 ## S5. Listing as project data (Caio; Lara helps)
 - [ ] `store/` folder: texts per language, screenshots, notes, and `store/forms/` with the answers of
