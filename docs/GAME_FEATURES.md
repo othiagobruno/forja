@@ -847,17 +847,22 @@ objects, interpolation and prediction.
 
 ## U9. Cameras (Renan)
 Like in Unity (Cinemachine): several cameras with priority, smooth blend between them, and the target never hidden.
-- [ ] **Several cameras in the scene:** the active one is the one with the highest priority; changing the priority or
+- [x] **Several cameras in the scene:** the active one is the one with the highest priority; changing the priority or
       calling it from the script switches with a blend of position, rotation and lens (0 = hard cut). The default blend
-      time and curve live in the scene settings.
-- [ ] A switch in the middle of another blend starts from where the camera is, with no jump; the blend works with both
-      cameras moving.
-- [ ] **Camera zone:** entering an area switches to another camera, and leaving goes back (with no script).
+      time and curve live in the scene settings. (`virtual_camera`, `camera_priority`, `camera_use`, `timeline.cameras`;
+      settings `camera_blend` and `camera_curve`; priority 0 or less = standby, called only by script or timeline.)
+- [x] A switch in the middle of another blend starts from where the camera is, with no jump; the blend works with both
+      cameras moving. (Test `blend_leaves_a_moving_camera`.)
+- [x] **Camera zone:** entering an area switches to another camera, and leaving goes back (with no script).
+      (`virtual_camera.zone`: the box of an object; test `zone_switches_the_camera`.)
 - [ ] **Target never hidden:** objects between the camera and the target fade to a transparency you choose in 0.2 s and
       come back when clear; marked objects (the ground) never fade. Option for the camera to move closer instead.
-      Works with the project shader (T5).
+      Works with the project shader (T5). Done for normal materials (`see_through`, `see_through_alpha`, tag
+      `never_fade`, `collide` moves closer); missing: objects with a project shader (asked Júlio for a fade entry in
+      `wgsl.rs`).
 - [ ] In the Scene view, each camera shows its view frame and the active one stands out while playing; the selected
-      camera shows a small preview.
+      camera shows a small preview. Done: frames, live camera stands out, line to the target and zone box; "look through
+      the camera" also on virtual cameras. Missing: the small preview.
 - [ ] The AI creates 2 cameras, a zone and turns on "target never hidden" through MCP.
 - [ ] LEVE: the hidden-target check runs a few times per second and costs < 0.2 ms with 200 objects.
 - [ ] Not in this round: split screen, cameras following a spline path beyond `camera_rail`.

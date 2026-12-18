@@ -322,6 +322,10 @@ fn finish(world: &mut World) {
     if let Some(x) = audio { rep["audio"] = x; }
     // Textos de tela com @chave e o que mostram no idioma do fim do run.
     if !keys.is_empty() { rep["keys"] = json!(keys); }
+    // Animator (estado de cada camada) e blend shapes no fim: so quando a cena usa.
+    if let Some(v) = crate::animator::report(world) { rep["animators"] = v; }
+    if let Some(v) = crate::animator::shapes_report(world) { rep["blend_shapes"] = v; }
+    { let c = world.resource::<crate::animator::Cost>(); if c.frames > 0 { rep["timing"]["animator_ms_avg"] = json!((c.total.as_secs_f64() * 1e5 / c.frames as f64).round() / 100.0); } }
     let ok = rep["ok"] == true;
     if let Err(e) = core::ops::write(&a.out.join("report.json"), &serde_json::to_string_pretty(&rep).unwrap()) { eprintln!("{e}"); }
     a.drain = u32::MAX;

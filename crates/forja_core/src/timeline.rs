@@ -50,8 +50,43 @@ pub struct Timeline {
     /// Animations of the model or sprite that start at given moments ("at 1.2 s play jump")
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub clips: Vec<ClipMark>,
+    /// Virtual cameras the game camera goes to at given moments ("at 3 s go to the side camera")
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cameras: Vec<CameraMark>,
+    /// Blend shapes of the model (morph targets of the .glb, like smile or blink), with keys from 0 to 1
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub shapes: Vec<ShapeTrack>,
 }
-impl Default for Timeline { fn default() -> Self { Self { autoplay: true, looped: false, tracks: vec![], clips: vec![] } } }
+impl Default for Timeline { fn default() -> Self { Self { autoplay: true, looped: false, tracks: vec![], clips: vec![], cameras: vec![], shapes: vec![] } } }
+
+/// Keys of one blend shape of the model, by its name in the .glb.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ShapeTrack {
+    pub name: String,
+    /// value from 0 to 1
+    #[serde(default)]
+    pub keys: Vec<Keyframe>,
+}
+impl ShapeTrack {
+    /// Peso em `t` segundos, com as mesmas curvas das outras trilhas.
+    pub fn sample(&self, t: f32) -> Option<f32> {
+        match sample_keys(&self.keys, Field::Alpha, t)? { Sample::Number(n) => Some(n), _ => None }
+    }
+}
+
+/// Key that hands the game camera to a virtual camera, ahead of the priorities.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CameraMark {
+    /// Seconds from the start
+    pub time: f32,
+    /// id of the object with virtual_camera. "" = back to the priorities
+    pub camera: String,
+    /// Seconds of the smooth change. Without this, the blend of the virtual camera
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blend: Option<f32>,
+}
 
 /// Key that plays an animation of the object's model or sprite, by name.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
@@ -129,24 +164,25 @@ impl Sample {
 
 impl TimelineTrack {
     /// Valor em `t` segundos. Antes da primeira marca vale a primeira; depois da ultima, a ultima.
-    pub fn sample(&self, t: f32) -> Option<Sample> {
-        let keys = &self.keys;
-        let first = keys.first()?;
-        if t <= first.time || keys.len() == 1 { return first.value.sample(self.field); }
-        // Primeira marca depois de t; marcas fora de ordem ficam como se estivessem na posicao delas.
-        let i = keys.iter().position(|k| k.time > t).unwrap_or(keys.len());
-        if i == keys.len() { return keys[i - 1].value.sample(self.field); }
-        let (a, b) = (&keys[i - 1], &keys[i]);
-        let span = b.time - a.time;
-        let k = if span <= 0.0 { 1.0 } else { b.curve.at((t - a.time) / span) };
-        Some(a.value.sample(self.field)?.mix(b.value.sample(self.field)?, k))
-    }
+    pub fn sample(&self, t: f32) -> Option<Sample> { sample_keys(&self.keys, self.field, t) }
+}
+fn sample_keys(keys: &[Keyframe], field: Field, t: f32) -> Option<Sample> {
+    let first = keys.first()?;
+    if t <= first.time || keys.len() == 1 { return first.value.sample(field); }
+    // Primeira marca depois de t; marcas fora de ordem ficam como se estivessem na posicao delas.
+    let i = keys.iter().position(|k| k.time > t).unwrap_or(keys.len());
+    if i == keys.len() { return keys[i - 1].value.sample(field); }
+    let (a, b) = (&keys[i - 1], &keys[i]);
+    let span = b.time - a.time;
+    let k = if span <= 0.0 { 1.0 } else { b.curve.at((t - a.time) / span) };
+    Some(a.value.sample(field)?.mix(b.value.sample(field)?, k))
 }
 impl Timeline {
     /// Segundos ate a ultima marca.
     pub fn length(&self) -> f32 {
         let keys = self.tracks.iter().filter_map(|t| t.keys.iter().map(|k| k.time).reduce(f32::max));
-        keys.chain(self.clips.iter().map(|c| c.time)).fold(0.0, f32::max)
+        let shapes = self.shapes.iter().filter_map(|t| t.keys.iter().map(|k| k.time).reduce(f32::max));
+        keys.chain(shapes).chain(self.clips.iter().map(|c| c.time)).chain(self.cameras.iter().map(|c| c.time)).fold(0.0, f32::max)
     }
     /// Todos os campos em `t` segundos (o loop fica com quem chama).
     pub fn sample(&self, t: f32) -> impl Iterator<Item = (Field, Sample)> + '_ {
@@ -168,6 +204,19 @@ impl Timeline {
                     let want = match tr.field.kind() { Kind::Vector => "[x, y, z]", Kind::Color => "\"#rrggbb\"", Kind::Number => "a number" };
                     out.push(format!("'{f}' at {} s: value {} doesn't fit; use {want}", k.time, serde_json::to_string(&k.value).unwrap_or_default()));
                 }
+            }
+        }
+        let mut names: Vec<&str> = vec![];
+        for tr in &self.shapes {
+            let n = tr.name.as_str();
+            if n.trim().is_empty() { out.push("a shapes track has no name; use the blend shape name in the .glb".into()); }
+            if names.contains(&n) { out.push(format!("the blend shape '{n}' appears twice in shapes; merge the keys into one track")); }
+            names.push(n);
+            if tr.keys.is_empty() { out.push(format!("the blend shape '{n}' has no keys; add at least one")); }
+            for (i, k) in tr.keys.iter().enumerate() {
+                if !k.time.is_finite() || k.time < 0.0 { out.push(format!("blend shape '{n}': time {} is not valid; use seconds from 0", k.time)); }
+                if i > 0 && k.time < tr.keys[i - 1].time { out.push(format!("blend shape '{n}': keys must be in time order")); }
+                if !matches!(k.value, KeyValue::Number(_)) { out.push(format!("blend shape '{n}' at {} s: use a number from 0 to 1", k.time)); }
             }
         }
         for c in &self.clips {
@@ -217,6 +266,17 @@ mod tests {
         let bad = tl(json!({"clips": [{"time": -1, "animation": " "}]}));
         let p = bad.problems().join(" | ");
         assert!(p.contains("time -1 is not valid") && p.contains("name is missing"), "{p}");
+    }
+    #[test]
+    fn blend_shape_tracks_sample_and_check() {
+        let t = tl(json!({"shapes": [{"name": "smile", "keys": [{"time": 0, "value": 0}, {"time": 2, "value": 1, "curve": "linear"}]}]}));
+        assert_eq!(t.length(), 2.0);
+        assert_eq!(t.shapes[0].sample(0.5), Some(0.25));
+        assert!(t.problems().is_empty());
+        assert!(serde_json::to_value(Timeline::default()).unwrap().get("shapes").is_none());
+        let bad = tl(json!({"shapes": [{"name": "a", "keys": [{"time": 0, "value": [1, 2, 3]}]}, {"name": "a"}]}));
+        let p = bad.problems().join(" | ");
+        assert!(p.contains("use a number") && p.contains("appears twice") && p.contains("no keys"), "{p}");
     }
     #[test]
     fn rotation_goes_past_one_turn() {

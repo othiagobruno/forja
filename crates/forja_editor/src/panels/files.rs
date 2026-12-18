@@ -166,7 +166,7 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
         }
         return;
     }
-    let glyph = if n.name.ends_with(".rhai") { ph::FILE_CODE } else if n.name.ends_with(".scene.json") { ph::FILM_SLATE } else if n.path.starts_with("sounds/") { ph::SPEAKER_HIGH } else if n.path.starts_with("images/") { ph::IMAGE } else if n.path.starts_with("models/") { ph::CUBE } else { ph::FILE };
+    let glyph = if n.name.ends_with(".rhai") { ph::FILE_CODE } else if n.name.ends_with(".shadergraph.json") { ph::GRAPH } else if n.name.ends_with(".scene.json") { ph::FILM_SLATE } else if n.path.starts_with("sounds/") { ph::SPEAKER_HIGH } else if n.path.starts_with("images/") { ph::IMAGE } else if n.path.starts_with("models/") { ph::CUBE } else { ph::FILE };
     let scene = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json"));
     let selected = match ed.tab {
         Tab::Code => ed.code.get(ed.code_at).is_some_and(|c| c.path == n.path),
@@ -174,9 +174,9 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
         _ => scene.is_some() && ed.doc.as_ref().map(|d| d.name.as_str()) == scene,
     };
     let r = row(ui, &n.path, depth, None, glyph, &n.name, selected);
-    if r.clicked() { open(ed, n); }
+    if r.clicked() { open(ui.ctx(), ed, n); }
     r.context_menu(|ui| {
-        if ui.button("Abrir").clicked() { open(ed, n); ui.close(); }
+        if ui.button("Abrir").clicked() { open(ui.ctx(), ed, n); ui.close(); }
         if ui.button(comum::RENOMEAR).clicked() { v.rename = Some((n.path.clone(), n.name.clone())); v.new = None; v.focus = true; ui.close(); }
         if ui.button(tx::MOSTRAR_FINDER).clicked() { let _ = std::process::Command::new("open").arg("-R").arg(root.join(&n.path)).spawn(); ui.close(); }
         if ui.button(tx::EXCLUIR).clicked() {
@@ -191,7 +191,13 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
     });
 }
 
-fn open(ed: &mut Ed, n: &Node) {
+fn open(ctx: &egui::Context, ed: &mut Ed, n: &Node) {
+    // Grafo de shader (U6): abre na aba Shader do painel de baixo.
+    if n.name.ends_with(&format!(".{}", forja_core::shader_graph::EXT)) {
+        let root = ed.doc.as_ref().map(|d| d.root.clone()).unwrap_or_default();
+        if let Err(e) = super::shader_graph::open(ctx, &root, &n.path) { ed.say(Level::Error, crate::ds::texts::grafo::NAO_ABRIU.get().replace("{arquivo}", &n.path).replace("{erro}", &e)); }
+        return;
+    }
     // Scripts e dados do jogo (data/*.json) abrem na aba de codigo.
     if n.name.ends_with(".rhai") || (n.path.starts_with("data/") && n.name.ends_with(".json")) { open_code(ed, &n.path); }
     else if super::image_view::is_image(&n.path) { super::image_view::open(ed, &n.path); }
