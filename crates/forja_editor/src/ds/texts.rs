@@ -2626,7 +2626,7 @@ pub mod conserto {
     /// `conserto.net_child`
     pub const NET_CHILD: Txt = Txt(["Coloque Multijogador no objeto da raiz da cena; os filhos vão junto.", "Put Multiplayer on the object at the scene root; its children go with it."]);
     /// `conserto.obstacle_collider`
-    pub const OBSTACLE_COLLIDER: Txt = Txt(["Adicione um colisor: é a forma que os agentes contornam.", "Add a collider: it is the shape agents go around."]);
+    pub const OBSTACLE_COLLIDER: Txt = Txt(["Adicione uma Colisão: é a forma que os agentes contornam.", "Add a collider: it is the shape agents go around."]);
     /// `conserto.obstacle_value`
     pub const OBSTACLE_VALUE: Txt = Txt(["Use 0 segundo ou mais.", "Use 0 seconds or more."]);
     /// `conserto.nav_value`
@@ -3992,7 +3992,7 @@ pub mod problema {
     /// `problema.net_child`
     pub const NET_CHILD: Txt = Txt(["{objeto} é multijogador, mas está dentro de outro objeto e não é compartilhado.", "{objeto} is multiplayer, but it is inside another object and is not shared."]);
     /// `problema.obstacle_collider`
-    pub const OBSTACLE_COLLIDER: Txt = Txt(["{objeto} é um obstáculo sem colisor.", "{objeto} is an obstacle with no collider."]);
+    pub const OBSTACLE_COLLIDER: Txt = Txt(["{objeto} é um obstáculo sem Colisão.", "{objeto} is an obstacle with no collider."]);
     /// `problema.obstacle_value`
     pub const OBSTACLE_VALUE: Txt = Txt(["{objeto} tem Parado por negativo.", "{objeto} has a negative Still for."]);
     /// `problema.nav_value`
