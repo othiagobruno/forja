@@ -4,7 +4,7 @@
 //! (forja_core::texture): cenas, materiais e scripts nao mudam. Sprites, mapas de blocos, telas e terreno ficam PNG
 //! (pixel art e o relevo, que o processador le, nao aguentam a perda do ASTC).
 //!
-//! Cada textura e comprimida uma vez: o resultado fica em .forja/texturas/ e so volta a ser feito quando o arquivo muda.
+//! Cada textura e comprimida uma vez: o resultado fica em .forja/textures/ e so volta a ser feito quando o arquivo muda.
 use forja_core::{live::net::file_hash, ops, texture};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, path::{Path, PathBuf}, process::Command, time::{Instant, UNIX_EPOCH}};
@@ -65,7 +65,7 @@ pub fn prepare(root: &Path) -> Result<(Swap, Report), String> {
     let mut r = Report::default();
     let mut swap = Swap::new();
     if list.is_empty() { return Ok((swap, r)); }
-    let cache = root.join(".forja/texturas");
+    let cache = root.join(".forja/textures");
     fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
     let index_file = cache.join("indice.json");
     let old: BTreeMap<String, Value> = fs::read_to_string(&index_file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
@@ -126,17 +126,17 @@ mod tests {
     use super::*;
     #[test]
     fn acha_texturas_de_material_e_deixa_sprites() {
-        let d = std::env::temp_dir().join(format!("forja-texturas-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("forja-textures-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
-        ops::create_project(&d, "Texturas", "com.teste.texturas").unwrap();
+        ops::create_project(&d, "Textures", "com.test.textures").unwrap();
         let mut s = ops::load_scene(&d, "main").unwrap();
-        ops::upsert(&mut s, &[json!({"id": "caixa", "components": {"mesh": {"shape": "box", "texture": "images/madeira.png"}}}),
-            json!({"id": "boneco", "components": {"sprite": {"image": "images/boneco.png"}}})]).unwrap();
+        ops::upsert(&mut s, &[json!({"id": "crate", "components": {"mesh": {"shape": "box", "texture": "images/wood.png"}}}),
+            json!({"id": "character", "components": {"sprite": {"image": "images/character.png"}}})]).unwrap();
         ops::save_scene(&d, "main", &s).unwrap();
         fs::create_dir_all(d.join("materials")).unwrap();
-        fs::write(d.join("materials/pedra.material.json"), r##"{"color": "#ffffff", "texture": "images/pedra.jpg"}"##).unwrap();
+        fs::write(d.join("materials/stone.material.json"), r##"{"color": "#ffffff", "texture": "images/stone.jpg"}"##).unwrap();
         let r = referenced(&d);
-        assert_eq!(r.into_iter().collect::<Vec<_>>(), ["images/madeira.png", "images/pedra.jpg"]);
+        assert_eq!(r.into_iter().collect::<Vec<_>>(), ["images/stone.jpg", "images/wood.png"]);
         let _ = fs::remove_dir_all(&d);
     }
 }

@@ -561,13 +561,13 @@ mod tests {
     #[test]
     fn sync_troca_textura_pela_comprimida_com_meta() {
         let root = std::env::temp_dir().join(format!("forja-swap-{}", std::process::id()));
-        let out = root.join("saida");
+        let out = root.join("out");
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("images")).unwrap();
         fs::write(root.join("images/a.png"), vec![1u8; 4000]).unwrap();
         fs::write(root.join("images/b.png"), vec![2u8; 100]).unwrap();
-        fs::write(root.join("pronta.ktx2"), vec![3u8; 500]).unwrap();
-        let swap: crate::textures::Swap = [(root.join("images/a.png"), root.join("pronta.ktx2"))].into();
+        fs::write(root.join("ready.ktx2"), vec![3u8; 500]).unwrap();
+        let swap: crate::textures::Swap = [(root.join("images/a.png"), root.join("ready.ktx2"))].into();
         let n = sync_with(&root.join("images"), &out, true, &swap).unwrap();
         assert_eq!(n.copied, 2);
         assert_eq!(fs::read(out.join("a.png")).unwrap(), vec![3u8; 500], "a comprimida no lugar do PNG");

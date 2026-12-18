@@ -222,7 +222,7 @@ mod tests {
         assert_ne!(n, native(&d, &p, false), "script com rede pede INTERNET: Gradle");
         assert!(auto_has_internet(&d, &p));
         let n2 = native(&d, &p, false);
-        fs::write(d.join("scripts/celular.rhai"), "fn on_start() { vibrate(\"forte\"); share(\"oi\", \"images/a.png\"); }").unwrap();
+        fs::write(d.join("scripts/phone.rhai"), "fn on_start() { vibrate(\"forte\"); share(\"oi\", \"images/a.png\"); }").unwrap();
         let u = crate::mobile::script_uses(&d);
         assert!(u.vibrate && u.share && !u.gallery, "{u:?}");
         assert_ne!(n2, native(&d, &p, false), "vibrar e compartilhar mudam o manifesto: Gradle");
