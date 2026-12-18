@@ -670,6 +670,9 @@ mod tests {
         rename::object(&mut s, "tank", "tank9").unwrap();
         assert_eq!(ids(&s)[..4], ["tank9", "tank9/driver", "tank9/driver/gun", "tank9/driver/muzzle"]);
         assert_eq!(s.objects[4].components.joint.as_ref().unwrap().to.as_deref(), Some("tank9/driver"));
+        // A part keeps the name its prefab gives it.
+        assert!(rename::object(&mut s, "tank9/driver/gun", "gun2").unwrap_err().contains("part \"driver/gun\""));
+        assert!(rename::object(&mut s, "tank9/driver", "d").is_err());
         rename::object(&mut s, "tank9", "tank").unwrap();
         let made = instantiate(r, &mut s, "tank", "tank2", [0.0, 0.0, 9.0], None).unwrap();
         assert_eq!(made, ["tank2", "tank2/driver", "tank2/driver/gun", "tank2/driver/muzzle"]);
