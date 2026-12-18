@@ -5,7 +5,7 @@ the new keys below are a proposal. Brasa 2.0 tokens (`ds/tokens.rs`). The accent
 #2F6FEB); orange was dropped.
 
 Rules for both pieces:
-- **LEVE (light):** nothing animates. The outline, the square under the mouse and the thumbnails only change when
+- **LIGHTWEIGHT:** nothing animates. The outline, the square under the mouse and the thumbnails only change when
   the mouse moves or the person clicks. A thumbnail or tile image is loaded when it appears and leaves memory the
   frame after it disappears (`ds::miniaturas`; each new gallery goes into `GRUPOS`).
 - States for every control: normal, hover, selected, keyboard focus (`FOCUS_RING` 2 px) and disabled.
@@ -173,7 +173,7 @@ Uses the ds `Dialog` (same modal standard), with icon `SPARKLE`.
 - **Description and category** live in the effect file, like the screen styles: `names {pt, en}`,
   `description {pt, en}` and `category` with one of these neutral values: `fire_smoke`, `sparks_impact`, `weather`,
   `magic_glow`, `ground_light`.
-- Nothing animates on hover or in the window (LEVE). No running preview.
+- Nothing animates on hover or in the window (LIGHTWEIGHT). No running preview.
 
 ### New texts (proposal for Lara)
 | Key | PT | EN |
