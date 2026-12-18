@@ -732,9 +732,12 @@ fn number(ui: &mut Ui, x: &mut Value, speed: f64, int: bool, w: f32, unit: Optio
 /// "0 = parada, 1 = apaga"). Assim um campo novo na engine ja chega com a unidade certa.
 fn measure(name: &str, help: &str) -> (Option<&'static str>, bool) {
     let h = help.to_lowercase();
-    let unit = if h.contains("metros por segundo") { Some("m/s") } else if h.contains("segundo") && !h.contains("por segundo") { Some("s") }
-        else if h.contains("graus") { Some("°") } else if h.contains("metros") { Some("m") } else { None };
-    let unit_range = (h.contains("0 a 1") || (h.contains("0 =") && h.contains("1 ="))) && !h.contains("2 =") && !h.contains("10 =");
+    // Portuguese and English: the descriptions moved to English on 2026-12-18.
+    let has = |a: &[&str]| a.iter().any(|w| h.contains(w));
+    let unit = if has(&["metros por segundo", "meters per second"]) { Some("m/s") }
+        else if has(&["segundo", "second"]) && !has(&["por segundo", "per second"]) { Some("s") }
+        else if has(&["graus", "degree"]) { Some("°") } else if has(&["metros", "meters"]) { Some("m") } else { None };
+    let unit_range = (has(&["0 a 1", "0 to 1"]) || (h.contains("0 =") && h.contains("1 ="))) && !h.contains("2 =") && !h.contains("10 =");
     (unit, unit.is_none() && (unit_range || matches!(name, "metallic" | "roughness" | "volume")))
 }
 /// X, Y e Z em campos iguais, com a letra dentro, na cor do eixo.
