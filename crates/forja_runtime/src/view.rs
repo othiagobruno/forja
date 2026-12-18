@@ -7,7 +7,8 @@
 use crate::*;
 use bevy::camera::{ClearColorConfig, RenderTarget, ScalingMode};
 use bevy::render::render_resource::TextureFormat;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use bevy::platform::time::Instant;
 
 /// Camera de uma camera_view: as partes do motor que procuram "a camera do jogo" pulam esta.
 #[derive(Component)]

@@ -19,7 +19,8 @@ use crate::{core::{ALWAYS_TAG, GameObject, Regions, Scene}, *};
 use bevy::{asset::UntypedHandle, gltf::GltfAssetLabel};
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use bevy::platform::time::Instant;
 
 pub type Cell = (i32, i32);
 /// Uma familia: o id do objeto do topo e os dos filhos dele, na ordem da cena.

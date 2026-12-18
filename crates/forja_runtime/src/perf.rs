@@ -14,7 +14,8 @@
 //! r_ordenar e r_preparar (lotes e buffers). "paineis" e o tempo dos sistemas marcados com `ui_start`/`ui_end`.
 use bevy::{app::MainScheduleOrder, ecs::schedule::ScheduleLabel, prelude::*, render::{Render, RenderApp, RenderSystems, renderer::RenderDevice, render_resource::PollType}};
 use serde_json::{Value, json};
-use std::{sync::{Arc, Mutex}, time::Instant};
+use std::sync::{Arc, Mutex};
+use bevy::platform::time::Instant;
 
 #[derive(ScheduleLabel, Clone, Debug, PartialEq, Eq, Hash)]
 struct Marca(u8);

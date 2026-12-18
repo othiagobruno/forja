@@ -71,13 +71,18 @@ pub(crate) fn build(root: &Path, p: &Project, t: Target, f: &mut Feed) -> Result
     }
 }
 
-/// Compila o jogador (sem o modo de teste) e devolve o executavel. Mac neste processador: sem --target, na
-/// mesma pasta do `cargo build --release`, que reaproveita o que ja foi compilado.
-fn compile(t: Target, triple: &str, f: &mut Feed, span: (f64, f64)) -> Result<PathBuf, String> {
+/// Compila o jogador (sem o modo de teste) e devolve o executavel. Mac neste processador: sem --target, em
+/// target/desktop.
+fn compile(t: Target, triple: &str, f: &mut Feed, span: (f64, f64), icon: Option<&Path>) -> Result<PathBuf, String> {
     let here = t == Target::Mac && triple == MAC_HERE;
     let mut c = Command::new("cargo");
+    // Recurso do .exe (windows_icon): o build.rs do forja_player liga no programa.
+    if let Some(i) = icon { c.env("FORJA_WINDOWS_ICON", i); }
     let mingw = use_mingw(t);
-    c.arg(if cross(t) && !mingw { "zigbuild" } else { "build" }).args(["--release", "-p", "forja_player", "--bin", "forja_player"]).current_dir(engine());
+    // Perfil desktop do Cargo.toml: menor (LTO fat, opt-level "s", panic abort) com o mesmo custo por quadro.
+    c.arg(if cross(t) && !mingw { "zigbuild" } else { "build" }).args(["--profile", "desktop", "-p", "forja_player", "--bin", "forja_player"]).current_dir(engine());
+    // Controle de videogame so no computador (na Web fica de fora).
+    if t != Target::Web { c.args(["--features", "gamepad"]); }
     if mingw { c.env("CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER", MINGW); }
     if !here { c.args(["--target", triple]); }
     if t == Target::Linux && cross(t) {
@@ -87,11 +92,9 @@ fn compile(t: Target, triple: &str, f: &mut Feed, span: (f64, f64)) -> Result<Pa
             .env("PKG_CONFIG_LIBDIR", format!("{}:{}", lib.join("pkgconfig").display(), s.join("usr/share/pkgconfig").display()))
             .env("CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS", format!("-L native={}", lib.display()));
     }
-    // getrandom (usado pelo rhai e pelo bevy) pede a fonte de numeros do navegador.
-    if t == Target::Web { c.env("CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS", "--cfg getrandom_backend=\"wasm_js\""); }
     let what = match t { Target::Windows => "compile for Windows", Target::Linux => "compile for Linux", Target::Web => "compile for the Web", _ => "compile for Mac" };
     exec(&mut c, what, f, span, "Compiling ", crates())?;
-    let dir = if here { target_dir().join("release") } else { target_dir().join(triple).join("release") };
+    let dir = if here { target_dir().join("desktop") } else { target_dir().join(triple).join("desktop") };
     let bin = dir.join(match t { Target::Windows => "forja_player.exe", Target::Web => "forja_player.wasm", _ => "forja_player" });
     if bin.is_file() { Ok(bin) } else { Err(format!("the compiler finished without making {}", bin.display())) }
 }
@@ -123,8 +126,8 @@ fn mac(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     if !cfg!(target_os = "macos") { return Err("the Mac app can only be built on a Mac".into()); }
     f.stage("compile", "Compiling the game for Mac (the first time takes a few minutes)", 0.10);
     let both = installed(MAC_OTHER);
-    let mut bins = vec![compile(Target::Mac, MAC_HERE, f, (0.10, if both { 0.48 } else { 0.85 }))?];
-    if both { bins.push(compile(Target::Mac, MAC_OTHER, f, (0.48, 0.85))?); }
+    let mut bins = vec![compile(Target::Mac, MAC_HERE, f, (0.10, if both { 0.48 } else { 0.85 }), None)?];
+    if both { bins.push(compile(Target::Mac, MAC_OTHER, f, (0.48, 0.85), None)?); }
     f.stage("package", "Packaging the Mac app with the game files", 0.85);
     let name = file_name(&p.name);
     let dir = root.join(".forja/mac");
@@ -166,7 +169,8 @@ fn folder(root: &Path, p: &Project, t: Target, f: &mut Feed) -> Result<Value, St
     let win = t == Target::Windows;
     let (os, label) = if win { ("windows", "Windows") } else { ("linux", "Linux") };
     f.stage("compile", &format!("Compiling the game for {label} (the first time takes a few minutes)"), 0.10);
-    let bin = compile(t, rust_target(t), f, (0.10, 0.85))?;
+    let icon = if win { windows_icon(root, p, f) } else { None };
+    let bin = compile(t, rust_target(t), f, (0.10, 0.85), icon.as_deref())?;
     f.stage("package", &format!("Packaging the {label} game with the game files"), 0.85);
     let name = if win { file_name(&p.name) } else { slug(&p.name) };
     let base = root.join(".forja").join(os);
@@ -204,7 +208,7 @@ fn folder(root: &Path, p: &Project, t: Target, f: &mut Feed) -> Result<Value, St
 /// cada um pelo endereco). O wasm-opt, se existir, deixa o download menor; sem ele, segue sem otimizar.
 fn web(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     f.stage("compile", "Compiling the game for the Web (the first time takes a few minutes)", 0.10);
-    let wasm = compile(Target::Web, rust_target(Target::Web), f, (0.10, 0.75))?;
+    let wasm = compile(Target::Web, rust_target(Target::Web), f, (0.10, 0.75), None)?;
     f.stage("package", "Packaging the web page with the game files", 0.75);
     let dir = root.join(".forja/web");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -220,11 +224,79 @@ fn web(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
         Err(_) => f.line("wasm-opt not found: the page works, only with a bigger download"),
     }
     game_files(root, &dir.join("assets"), f)?;
+    // O navegador nao lista pastas: o runtime baixa os sons desta lista no comeco (forja_runtime/src/sound_web.rs).
+    let sounds = sound_list(&dir.join("assets"));
+    fs::write(dir.join("assets/_sounds.json"), serde_json::to_string(&sounds).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let src = icon_source(root, p);
     let icon = mobile::resize_png(&src, 192, &dir.join("icon.png")).is_ok();
     fs::write(dir.join("index.html"), crate::native::web_index(p, icon)).map_err(|e| e.to_string())?;
     Ok(json!({"ok": true, "folder": dir, "bytes": size(&dir),
         "next": format!("Put the folder on any web server. To try it here: python3 -m http.server 8000 -d '{}' and open http://localhost:8000 (opening index.html straight from the disk does not work).", dir.display())}))
+}
+
+/// Sons do jogo (.ogg, .oga, .wav) com o caminho dentro de assets/, em ordem.
+pub(crate) fn sound_list(assets: &Path) -> Vec<String> {
+    fn walk(d: &Path, base: &Path, out: &mut Vec<String>) {
+        for e in fs::read_dir(d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() { walk(&p, base, out); continue; }
+            let ext = p.extension().map(|x| x.to_string_lossy().to_lowercase()).unwrap_or_default();
+            if matches!(ext.as_str(), "ogg" | "oga" | "wav") && let Ok(r) = p.strip_prefix(base) {
+                out.push(r.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/"));
+            }
+        }
+    }
+    let mut v = vec![];
+    walk(assets, assets, &mut v);
+    v.sort();
+    v
+}
+
+/// Icone, nome e versao do .exe: icon.ico feito em Rust e o recurso compilado pelo `zig rc` num objeto COFF, que
+/// serve para o zig e para o mingw (sem crate nova). So refaz o que mudou: o .exe so e ligado de novo quando o
+/// icone ou o forja.json mudam. Sem o zig, o .exe sai com o icone padrao do Windows.
+fn windows_icon(root: &Path, p: &Project, f: &mut Feed) -> Option<PathBuf> {
+    let dir = root.join(".forja/windows-icon");
+    let r = (|| -> Result<PathBuf, String> {
+        fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let (ico, rc, out) = (dir.join("icon.ico"), dir.join("game.rc"), dir.join("game.o"));
+        let src = icon_source(root, p);
+        if !fresh(&ico, &src, root) { fs::write(&ico, ico_file(&open_png(&src)?.to_rgba8())?).map_err(|e| e.to_string())?; }
+        let text = crate::native::windows_rc(p);
+        if fs::read_to_string(&rc).ok().as_deref() != Some(text.as_str()) { fs::write(&rc, text).map_err(|e| e.to_string())?; }
+        let at = |p: &Path| fs::metadata(p).and_then(|m| m.modified()).ok();
+        if matches!((at(&out), at(&rc), at(&ico)), (Some(o), Some(r), Some(i)) if o >= r && o >= i) { return Ok(out); }
+        let o = Command::new("zig").args(["rc", "/:output-format", "coff", "/:target", "x86_64", "/fo"]).arg(&out).arg(&rc)
+            .current_dir(&dir).env("PATH", path()).output().map_err(|e| format!("zig: {e}"))?;
+        if !o.status.success() { let _ = fs::remove_file(&out); return Err(String::from_utf8_lossy(&o.stderr).trim().to_string()); }
+        Ok(out)
+    })();
+    r.map_err(|e| f.line(&format!("warning: could not put the icon in the .exe ({e}); it keeps the default Windows icon"))).ok()
+}
+
+/// Arquivo .ico com as imagens em PNG (o Windows Vista+ le PNG em todos os tamanhos).
+pub(crate) fn ico_file(img: &RgbaImage) -> Result<Vec<u8>, String> {
+    const SIZES: [u32; 6] = [16, 24, 32, 48, 64, 256];
+    let mut pngs = Vec::new();
+    for px in SIZES {
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgba8(image::imageops::resize(img, px, px, FilterType::Lanczos3))
+            .write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png).map_err(|e| e.to_string())?;
+        pngs.push((px, png));
+    }
+    let mut out = vec![0, 0, 1, 0];
+    out.extend_from_slice(&(SIZES.len() as u16).to_le_bytes());
+    let mut at = 6 + 16 * SIZES.len() as u32;
+    for (px, png) in &pngs {
+        // 256 vira 0 no cabecalho (so cabe um byte).
+        let b = (*px % 256) as u8;
+        out.extend_from_slice(&[b, b, 0, 0, 1, 0, 32, 0]);
+        out.extend_from_slice(&(png.len() as u32).to_le_bytes());
+        out.extend_from_slice(&at.to_le_bytes());
+        at += png.len() as u32;
+    }
+    for (_, png) in pngs { out.extend_from_slice(&png); }
+    Ok(out)
 }
 
 /// Icone quadrado e cheio (o do celular) ganha a forma dos apps do Mac: 824 de 1024 pontos, cantos arredondados e
@@ -305,6 +377,41 @@ mod tests {
         let mut shaped = RgbaImage::from_pixel(32, 32, image::Rgba([1, 2, 3, 255]));
         shaped.put_pixel(0, 0, image::Rgba([0, 0, 0, 0]));
         assert_eq!(mac_tile(image::DynamicImage::ImageRgba8(shaped)).get_pixel(512, 512)[3], 255);
+    }
+
+    /// O .ico e o recurso do .exe; com o zig instalado, o `zig rc` compila o recurso num objeto COFF.
+    #[test]
+    fn windows_icon_resource() {
+        let ico = ico_file(&RgbaImage::from_pixel(64, 64, image::Rgba([10, 20, 30, 255]))).unwrap();
+        assert_eq!(&ico[..6], &[0, 0, 1, 0, 6, 0]);
+        assert_eq!(ico[6 + 16 * 5], 0, "256 vira 0 no cabecalho");
+        let first = u32::from_le_bytes(ico[18..22].try_into().unwrap()) as usize;
+        assert_eq!(&ico[first..first + 4], b"\x89PNG");
+        let d = std::env::temp_dir().join(format!("forja-winicon-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        fs::write(d.join("icon.ico"), &ico).unwrap();
+        let p: Project = serde_json::from_value(json!({"name": "My \"Game\"", "bundle_id": "com.test.game", "version": "1.2.3", "start_scene": "main"})).unwrap();
+        let rc = crate::native::windows_rc(&p);
+        assert!(rc.contains("FILEVERSION 1,2,3,0") && rc.contains("\"My \"\"Game\"\"\""), "{rc}");
+        fs::write(d.join("game.rc"), rc).unwrap();
+        let o = Command::new("zig").args(["rc", "/:output-format", "coff", "/:target", "x86_64", "/fo", "game.o", "game.rc"]).current_dir(&d).env("PATH", path()).output();
+        match o {
+            Ok(o) if o.status.success() => assert_eq!(&fs::read(d.join("game.o")).unwrap()[..2], &[0x64, 0x86], "objeto COFF x86_64"),
+            Ok(o) => panic!("zig rc: {}", String::from_utf8_lossy(&o.stderr)),
+            Err(_) => eprintln!("sem zig: so o .ico e o .rc foram conferidos"),
+        }
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn web_sound_list() {
+        let d = std::env::temp_dir().join(format!("forja-sounds-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("sounds/music")).unwrap();
+        for f in ["sounds/hit.WAV", "sounds/music/theme.ogg", "sounds/readme.txt", "forja.json"] { fs::write(d.join(f), "x").unwrap(); }
+        assert_eq!(sound_list(&d), ["sounds/hit.WAV", "sounds/music/theme.ogg"]);
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]

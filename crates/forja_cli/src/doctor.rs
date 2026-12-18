@@ -89,6 +89,7 @@ fn desktop(t: Target) -> Vec<Check> {
     let mut v = vec![rust_target(crate::desktop::rust_target(t))];
     if crate::desktop::use_mingw(t) {
         v.push(tool("mingw", "mingw-w64 (linker)", g, true, run(crate::desktop::MINGW, &["--version"]), "brew install mingw-w64".into()));
+        v.push(tool("zig", "zig (optional: icon in the .exe)", g, false, run("zig", &["version"]), "brew install zig".into()));
     } else if crate::desktop::cross(t) {
         v.push(tool("cargo_zigbuild", "cargo-zigbuild", g, true, run("cargo", &["zigbuild", "--version"]), "cargo install cargo-zigbuild".into()));
         v.push(tool("zig", "zig (linker)", g, true, run("zig", &["version"]), "brew install zig".into()));
