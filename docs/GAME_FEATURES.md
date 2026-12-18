@@ -867,8 +867,8 @@ Like in Unity (Cinemachine): several cameras with priority, smooth blend between
       camera 0.006 ms per frame with the fade, `test_scenes/camera` `many`, EFFECTS.md.)
 - [ ] Not in this round: split screen, cameras following a spline path beyond `camera_rail`.
 - [x] Proof (`test_scenes/camera`): 3 cameras switching with a blend, a zone that changes the camera, walls between the
-      camera and the character fading (photos and `expect`). (`proof.json`: 13/13 expect, 8 photos; photo approval with
-      Lara and the editor window proof with Thaís still to do.)
+      camera and the character fading (photos and `expect`). (`proof.json`: 13/13 expect, 8 photos; `run` photos approved by
+      Lara on 2026-12-18; the editor window proof with Thaís still to do.)
 
 ## U10. More platforms: Mac, Windows, Linux and Web (Mateus)
 Like in Unity: Build Settings with desktop and WebGL targets from the same project.

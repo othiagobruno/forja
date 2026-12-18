@@ -39,6 +39,33 @@ compatible license. Each piece comes with schema, `script_api`, inspector, texts
 Waits for the user: real devices, iPhone simulator, stores, accounts (AdMob, Play, Firebase, Apple), any install
 outside the project. Out for now: consoles (need devkits and accounts), VR (needs a headset), asset store (needs a server).
 
+## Store publishing (user, 18/12: "publish the app 100% complete through MCP")
+Goal: everything a store needs, done from MCP (and the CLI and the editor): build upload, signing, store listing
+(titles, descriptions, keywords, what's new), screenshots and preview video made by playing the game, tracks and
+TestFlight, rollout and submit for review. Google Play Developer API (service account JSON) and App Store Connect
+API (key `.p8`, key id, issuer id, plus distribution certificate and profiles).
+
+**Safety rules (they do not change):**
+- Credentials stay outside the project: macOS Keychain, or `~/.forja/credentials/` with mode 600, referenced by name.
+  Never in MCP arguments or results, chat, `forja.json`, logs, the repository or the Console.
+- Everything is dry-run by default: `validate` (offline limits) and `plan` (exact difference between the project and
+  the store). **Anything that reaches a store (upload, listing change, rollout, submit for review) runs only after
+  the user approves that action**, every time. Tests run against a local fake server; the first real call waits for
+  the user.
+- The app record itself (first creation in Play Console and App Store Connect) is made by the user on the site,
+  if the APIs do not allow it (owner checks the official docs).
+- New crates only in `forja_cli` (never in the player), with Rodrigo's ok and a GPL-3 compatible license.
+
+| # | Piece | Owner | Help |
+|---|---|---|---|
+| S1 | **Credentials**: `forja store login google/apple`, saved in the Keychain; check with a read-only call; no secret ever printed | Mateus | Caio (MCP) |
+| S2 | **Google Play**: upload AAB, tracks (internal, closed, open, production), staged rollout, release notes per language, listing, graphics and screenshots | Mateus | |
+| S3 | **Apple**: `.ipa` (archive and export, signing through the API), upload, TestFlight groups, App Store version, localizations, screenshots per device size, age rating, review info, submit for review | Mateus | Caio |
+| S4 | **Screenshots and preview video by playing**: `forja run` with a bot plan captures at the exact sizes each store asks, per language and device, optional caption frame; App Store preview video | Renan | Thaís, Sabrina |
+| S5 | **Listing as project data**: `store/` folder (texts per language, screenshots, notes), `validate` with the store limits, MCP tool `store` (status, validate, plan, push with approval), guide topic and skill `forja-store` | Caio | Lara |
+| S6 | **Publish screen** in the editor | Fernanda | Yasmin |
+| S7 | **Store forms and texts**: limits per field, privacy and data safety, age rating, export compliance, ads declaration, ASO keywords | Lara | Thaís |
+
 ## Game features
 | # | Feature | What is missing | Owner | Files |
 |---|---|---|---|---|

@@ -1,7 +1,7 @@
 //! Reflection probe (U5, `reflection_probe`, core/probe.rs): metal and glass inside the box reflect the place.
 //!
 //! - **Where it comes from:** the calculated file `probes/<scene>/<id>.probe` (Calculate, in the editor, or a `forja run`
-//!   with `FORJA_BAKE_PROBES=1`); without a file, one capture when the scene starts. The capture is 6 cameras (one per
+//!   with `FORJA_BAKE_PROBES=<project folder>`); without a file, one capture when the scene starts. The capture is 6 cameras (one per
 //!   face) children of the box, so the cube matches the box even when it is not a cube (Bevy samples the cube in the
 //!   box's own space). The photos come back to the CPU (`ReadbackOnce`), turn into one RGB9E5 cube (4 bytes per pixel),
 //!   and Bevy filters it on the GPU (`GeneratedEnvironmentMapLight`) into the reflection's blur levels.
@@ -43,11 +43,13 @@ pub struct Probe {
     started: Option<Instant>,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Step { Loading, Draw(u8), Reading, Filter(u8), Idle }
+enum Step { Loading, Wait(u16), Draw(u8), Reading, Filter(u8), Idle }
 
 /// The box of a probe: whose object (and itself, to tell an old box from the current one).
 #[derive(Component)]
 struct Region(Entity, Entity);
+/// Frames a capture at the start waits for the scene to finish loading (models, images, terrain).
+pub const WAIT: u16 = 30;
 /// A face camera: whose probe and which face.
 #[derive(Component)]
 struct Face(Entity, usize);
@@ -83,6 +85,12 @@ fn cube(side: u32, data: Vec<u8>) -> Image {
         TextureFormat::Rgb9e5Ufloat, RenderAssetUsages::RENDER_WORLD);
     img.texture_view_descriptor = Some(TextureViewDescriptor { dimension: Some(TextureViewDimension::Cube), ..default() });
     img
+}
+
+/// A line in the Console and in the `forja run` report (logs).
+fn say(world: &World, m: String) {
+    bevy::log::info!("{m}");
+    if let Some(sc) = world.get_resource::<script::Scripts>() { let mut s = sc.shared.lock().unwrap(); if s.logs.len() < 500 { s.logs.push(m); } }
 }
 
 fn on(world: &World) -> bool { crate::visual::device_quality(world) >= Quality::Medium && std::env::var_os("FORJA_X_SEM_PROBE").is_none() }
@@ -130,17 +138,25 @@ fn spawn(world: &mut World, owner: Entity, def: pr::ReflectionProbe) {
     let exists = world.get_resource::<DiskRoot>().map(|r| r.0.join(&path).is_file());
     let file = (def.update_every == 0 && !rebake && exists != Some(false))
         .then(|| world.get_resource::<AssetServer>().map(|a| a.load::<Image>(path.clone()))).flatten();
-    let step = if file.is_some() { Step::Loading } else { Step::Draw(0) };
+    // Without a file: waits for the scene's models and images to arrive before the photos (WAIT frames).
+    let wait = if world.contains_resource::<EditMode>() { 3 } else { WAIT };
+    let step = if file.is_some() { Step::Loading } else { Step::Wait(wait) };
     world.entity_mut(owner).insert(Probe { def, region, cube: None, file, cams: vec![], got: vec![], step, since: 0, save: rebake, started: None });
-    if step == Step::Draw(0) { start(world, owner); }
+}
+
+/// Where the calculated file goes: the editor's project folder, or the folder in `FORJA_BAKE_PROBES` (a `forja run`
+/// with `FORJA_BAKE_PROBES=<project folder>` calculates every probe of the scene and saves them).
+fn save_root(world: &World) -> Option<std::path::PathBuf> {
+    world.get_resource::<DiskRoot>().map(|r| r.0.clone())
+        .or_else(|| std::env::var_os("FORJA_BAKE_PROBES").map(std::path::PathBuf::from).filter(|p| p.is_dir()))
 }
 
 /// Calculate (editor button, MCP): captures again now and writes `probes/<scene>/<id>.probe`.
 pub fn calculate(world: &mut World, owner: Entity) -> Result<(), String> {
-    if world.get_resource::<DiskRoot>().is_none() { return Err("no project folder to save the probe in".into()); }
+    if save_root(world).is_none() { return Err("no project folder to save the probe in".into()); }
     let Some(mut p) = world.get_mut::<Probe>(owner) else { return Err("the object has no reflection probe (or the quality is low)".into()) };
     p.save = true;
-    if matches!(p.step, Step::Idle | Step::Loading) { start(world, owner); }
+    if matches!(p.step, Step::Idle | Step::Loading | Step::Wait(_)) { start(world, owner); }
     Ok(())
 }
 
@@ -188,6 +204,10 @@ fn got_face(ev: On<ReadbackComplete>, faces: Query<&Face>, mut probes: Query<&mu
 /// Moves each probe forward: draw, read back, build the cube, filter, rest.
 fn step(world: &mut World) {
     let list: Vec<Entity> = world.query_filtered::<Entity, With<Probe>>().iter(world).collect();
+    // The editor only draws when something asks: while a capture is going, ask (stopped, nothing runs).
+    if list.iter().any(|e| world.get::<Probe>(*e).is_some_and(|p| !matches!(p.step, Step::Idle))) && world.contains_resource::<Messages<bevy::window::RequestRedraw>>() {
+        world.write_message(bevy::window::RequestRedraw);
+    }
     for e in list {
         let Some(p) = world.get::<Probe>(e) else { continue };
         let (st, every, since) = (p.step, p.def.update_every, p.since);
@@ -200,10 +220,12 @@ fn step(world: &mut World) {
                 let h = world.get::<Probe>(e).unwrap().file.clone().unwrap();
                 match world.resource::<AssetServer>().load_state(&h) {
                     bevy::asset::LoadState::Loaded => { world.get_mut::<Probe>(e).unwrap().cube = Some(h); filter(world, e); }
-                    bevy::asset::LoadState::Failed(_) => { world.get_mut::<Probe>(e).unwrap().file = None; start(world, e); }
+                    bevy::asset::LoadState::Failed(_) => { let mut p = world.get_mut::<Probe>(e).unwrap(); p.file = None; p.step = Step::Wait(WAIT); }
                     _ => {}
                 }
             }
+            Step::Wait(0) => start(world, e),
+            Step::Wait(n) => world.get_mut::<Probe>(e).unwrap().step = Step::Wait(n - 1),
             // The cameras drew one frame: ask for the photos (they still draw this frame, the copy comes after).
             Step::Draw(n) if n >= 1 => {
                 let cams = world.get::<Probe>(e).unwrap().cams.clone();
@@ -259,6 +281,11 @@ fn built(world: &mut World, e: Entity) {
     };
     if save { write(world, e, side, &px); }
     let ms = t0.elapsed().as_secs_f32() * 1000.0;
+    let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
+    let first = world.resource::<Report>().captures == 0;
+    if every > 0 && first {
+        say(world, format!("probe {id}: captures every {every} frames; each capture draws the scene 6 times ({side} px) and takes {ms:.1} ms of CPU to turn into the cube"));
+    }
     {
         let mut r = world.resource_mut::<Report>();
         r.captures += 1;
@@ -273,14 +300,19 @@ fn built(world: &mut World, e: Entity) {
 fn write(world: &mut World, e: Entity, side: u32, px: &[u32]) {
     let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
     let scene = world.get_resource::<Current>().map(|c| c.name.clone()).unwrap_or_default();
-    let Some(root) = world.get_resource::<DiskRoot>().map(|r| r.0.clone()) else { return };
+    let Some(root) = save_root(world) else { return };
     let path = pr::path(&scene, &id);
     let bytes = pr::encode(side, px);
     let full = root.join(&path);
     let tmp = full.with_extension(format!("tmp{}", std::process::id()));
     let done = full.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&tmp, &bytes)).and_then(|_| std::fs::rename(&tmp, &full));
     match done {
-        Ok(()) => { let mut r = world.resource_mut::<Report>(); r.saved.push(path); r.bytes += bytes.len() as u64; }
+        Ok(()) => {
+            say(world, format!("probe {id}: saved {path} ({:.1} MB)", bytes.len() as f64 / 1_048_576.0));
+            let mut r = world.resource_mut::<Report>();
+            r.saved.push(path);
+            r.bytes += bytes.len() as u64;
+        }
         Err(err) => bevy::log::error!("probe {id}: could not save {path}: {err}"),
     }
 }
@@ -322,4 +354,36 @@ fn arrays_usable(world: &World) -> bool {
     let need = 16 + 8;
     d.limits().max_binding_array_elements_per_shader_stage >= need && d.limits().max_binding_array_sampler_elements_per_shader_stage >= need
         && d.features().contains(WgpuFeatures::TEXTURE_BINDING_ARRAY | WgpuFeatures::SAMPLED_TEXTURE_AND_STORAGE_BUFFER_ARRAY_NON_UNIFORM_INDEXING)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bevy::ecs::system::RunSystemOnce;
+
+    /// The box follows the object and has the probe's size; on low there is no probe; without the component it leaves.
+    #[test]
+    fn caixa_no_lugar_e_sem_probe_na_baixa() {
+        let mut w = World::new();
+        w.insert_resource(crate::visual::QualityLevel(Quality::Medium));
+        let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": "sala", "components": {"reflection_probe": {"size": [8, 3, 6], "blend": 0.5}}})).unwrap();
+        let e = w.spawn((Obj { def: def.clone() }, GlobalTransform::from_translation(Vec3::new(1.0, 2.0, 3.0)))).id();
+        w.run_system_once(attach).unwrap();
+        let region = w.get::<Probe>(e).expect("probe on medium").region;
+        let t = w.get::<Transform>(region).unwrap();
+        assert_eq!((t.translation, t.scale), (Vec3::new(1.0, 2.0, 3.0), Vec3::new(8.0, 3.0, 6.0)));
+        assert_eq!(w.get::<LightProbe>(region).unwrap().falloff, Vec3::splat(0.5));
+        assert!(matches!(w.get::<Probe>(e).unwrap().step, Step::Wait(WAIT)), "no file: waits for the scene, then captures");
+        // Component removed: the probe and its box leave.
+        let mut none = def.clone();
+        none.components.reflection_probe = None;
+        w.get_mut::<Obj>(e).unwrap().def = none;
+        w.run_system_once(attach).unwrap();
+        assert!(w.get::<Probe>(e).is_none() && w.get_entity(region).is_err());
+        // Low: no probe at all.
+        w.insert_resource(crate::visual::QualityLevel(Quality::Low));
+        let e2 = w.spawn((Obj { def }, GlobalTransform::default())).id();
+        w.run_system_once(attach).unwrap();
+        assert!(w.get::<Probe>(e2).is_none());
+    }
 }
