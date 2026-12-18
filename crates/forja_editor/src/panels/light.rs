@@ -32,10 +32,12 @@ pub fn comecar(root: &Path, cena: &str, assador: Assador) -> Assando {
     Assando { cena: cena.into(), cancel, progress, rx: rx.into() }
 }
 
-/// Pasta da luz calculada da cena e quanto ela ocupa (bytes), se existe.
+/// Pasta da luz calculada da cena e quanto ela ocupa (bytes), se existe: lightmaps/<cena>/ ou, em projeto de
+/// antes de 18/12/2026, luz/<cena>/ (a mesma ordem do `lightmap::find` do jogo). So confere se o arquivo existe:
+/// o painel pergunta a cada quadro, e ler o mapa toda vez pesaria.
 fn calculada(root: &Path, cena: &str) -> Option<(PathBuf, u64)> {
-    let dir = root.join(lightmap::DIR).join(cena);
-    root.join(lightmap::map_path(cena)).is_file().then_some(())?;
+    let dir = if root.join(lightmap::map_path(cena)).is_file() { root.join(lightmap::DIR).join(cena) }
+        else if root.join(lightmap::old_map_path(cena)).is_file() { root.join(lightmap::OLD_DIR).join(cena) } else { return None };
     let bytes = std::fs::read_dir(&dir).ok()?.flatten().filter_map(|e| e.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum();
     Some((dir, bytes))
 }
@@ -51,7 +53,7 @@ pub fn poll(ed: &mut Ed) {
         Ok(rep) => {
             ed.say(Level::Info, preencher(tx::PRONTA, &[("mb", &mb(rep.bytes))]));
             for (id, motivo) in &rep.skipped { ed.say(Level::Warn, format!("{id}: {motivo}")); }
-            // A luz entra ao abrir a cena de novo (o jogo le luz/<cena>/mapa.lightmap.json sozinho).
+            // A luz entra ao abrir a cena de novo (o jogo le lightmaps/<cena>/map.lightmap.json sozinho).
             if ed.doc.as_ref().is_some_and(|d| d.name == cena) { ed.acts.push(Act::Scene(cena)); }
         }
         Err(_) if cancelou => {}
@@ -140,5 +142,21 @@ mod tests {
         assert!(!ed.log.iter().any(|l| l.0 == Level::Error), "cancelar nao e erro: {}", ed.log.iter().map(|l| l.1.as_str()).collect::<Vec<_>>().join(" | "));
         assert!(ed.acts.is_empty());
         let _ = std::fs::remove_dir_all(root);
+    }
+}
+
+#[cfg(test)]
+mod pasta_antiga {
+    /// Projeto de antes de 18/12/2026: a luz calculada em luz/<cena>/ ainda aparece com o tamanho e pode ser apagada.
+    #[test]
+    fn luz_calculada_na_pasta_antiga_aparece() {
+        let root = std::env::temp_dir().join(format!("forja-luz-antiga-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join(forja_core::lightmap::OLD_DIR).join("main");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(forja_core::lightmap::OLD_MAP), serde_json::to_vec(&forja_core::lightmap::Map::default()).unwrap()).unwrap();
+        let (d, bytes) = super::calculada(&root, "main").expect("acha a pasta antiga");
+        assert!(d.ends_with("luz/main") && bytes > 0, "{d:?} {bytes}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
