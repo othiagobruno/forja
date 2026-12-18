@@ -295,6 +295,10 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.cameras` | Cameras | Timeline |
 | `campo.kind` | Type |  |
 | `campo.target` | Points at |  |
+| `campo.zone` | Zone |  |
+| `campo.see_through_alpha` | Fade to | 0 = gone, 1 = solid |
+| `campo.camera_blend` | Camera blend | Scene settings |
+| `campo.camera_curve` | Camera curve | Scene settings |
 | `campo.material` | Material | |
 | `comp.model_part` | Model part | |
 | `campo.block` | Blocks touch | |

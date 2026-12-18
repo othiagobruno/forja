@@ -727,6 +727,14 @@ pub mod campo {
     pub const BLEND_CAMERA: Txt = Txt(["Troca suave", "Blend time"]);
     /// `campo.cameras`
     pub const CAMERAS: Txt = Txt(["Câmeras", "Cameras"]);
+    /// `campo.zone`
+    pub const ZONE: Txt = Txt(["Zona", "Zone"]);
+    /// `campo.see_through_alpha`
+    pub const SEE_THROUGH_ALPHA: Txt = Txt(["Transparência", "Fade to"]);
+    /// `campo.camera_blend`
+    pub const CAMERA_BLEND: Txt = Txt(["Troca câmeras", "Camera blend"]);
+    /// `campo.camera_curve`
+    pub const CAMERA_CURVE: Txt = Txt(["Curva câmeras", "Camera curve"]);
     /// `campo.points`
     pub const POINTS: Txt = Txt(["Pontos", "Pontos"]);
     /// `campo.links`
@@ -4982,6 +4990,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.see_through", campo::SEE_THROUGH),
     ("campo.blend_camera", campo::BLEND_CAMERA),
     ("campo.cameras", campo::CAMERAS),
+    ("campo.zone", campo::ZONE),
+    ("campo.see_through_alpha", campo::SEE_THROUGH_ALPHA),
+    ("campo.camera_blend", campo::CAMERA_BLEND),
+    ("campo.camera_curve", campo::CAMERA_CURVE),
     ("comp.camera_rail", comp::CAMERA_RAIL),
     ("campo.points", campo::POINTS),
     ("comp.path_graph", comp::PATH_GRAPH),
