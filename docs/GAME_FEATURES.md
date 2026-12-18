@@ -648,7 +648,7 @@ Like in Unity: prefab asset, instances with overrides, apply and revert, nested 
 Screen names (glossary, `DESIGN_UNITY_PARITY.md` §1, Yasmin): **Molde / Template** for the file and **cópia / copy** for
 a placed object linked to it; "prefab" never shows on screen. **Decision (Lara, 2026-12-18; Caio confirms the data
 side):** the template file replaces today's hidden template in the scene; "Transformar em molde" becomes "Criar molde",
-which creates the file. Folder and extension: Caio's call.
+which creates the file. The file is `prefabs/<nome>.prefab.json` (Caio, 2026-12-18).
 - [ ] **A template is a project file** with an object, its children, components and scripts. "Create template" in the
       Hierarchy right-click menu and in the palette, dragging a Hierarchy row onto the Files panel, or MCP creates it
       with no dialog, and that object becomes its first copy. Several selected objects: one template each, one undo
@@ -663,8 +663,8 @@ which creates the file. Folder and extension: Caio's call.
       change saves the file; going back (Esc or "Back to scene") updates the copies in the open scene, and the other
       scenes when they open, with no extra step.
 - [ ] **Changes in a copy:** a changed field gets the mark and its label in semibold, with "Apply to template" and
-      "Revert to template" on right-click; added or removed children and components count too. Name, position and
-      rotation of the root never count as changes. Apply and Revert ask no confirmation and show a toast with Undo
+      "Revert to template" on right-click; added or removed children and components count too. Name, parent,
+      position, rotation and scale of the root never count as changes (Caio, as in Unity). Apply and Revert ask no confirmation and show a toast with Undo
       ("Template coin updated: 12 copies in 3 scenes."); each one is one undo step.
 - [ ] **Nested templates:** a template inside another one. Changing the inner one updates the outer one; a change on
       the outer copy stays; Apply asks which template gets it (innermost first).

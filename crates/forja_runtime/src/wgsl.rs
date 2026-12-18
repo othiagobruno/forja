@@ -41,6 +41,7 @@ pub struct ProjectMaterial {
     blend: bool,
     double_sided: bool,
     /// `@blend` in the file: what `set_fade(.., 1.0)` goes back to.
+    #[allow(dead_code)] // read by set_fade, which the camera see-through (U9) calls
     file_blend: bool,
 }
 /// Qual shader montado o pipeline usa e se desenha os dois lados.
@@ -370,6 +371,7 @@ fn shadow(world: &mut World, x: Entity, off: bool) {
 /// while alpha < 1; with 1, it goes back to the file's own mode. `e` is the mesh entity (the object or a model part);
 /// all parts of the same object share the material, so they fade together. Returns false if `e` has no project shader.
 /// Only writes when the value changes (a write sends the material to the GPU again).
+#[allow(dead_code)] // called by the camera see-through (U9, see_through.rs)
 pub fn set_fade(world: &mut World, e: Entity, alpha: f32) -> bool {
     let Some(h) = world.get::<MeshMaterial3d<ProjectMaterial>>(e).map(|m| m.0.clone()) else { return false };
     let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return false };
