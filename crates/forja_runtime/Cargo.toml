@@ -24,7 +24,7 @@ bake = ["dep:parry3d", "dep:rayon"]
 
 [dev-dependencies]
 # Os testes do shader do projeto conferem a linha do erro como o editor confere.
-forja_core = { workspace = true, features = ["shader_check"] }
+forja_core = { workspace = true, features = ["shader_check", "room"] }
 # Rede dos scripts (net.rs) fora da Web. Na Web o navegador nao tem std::net: net_web.rs usa o fetch e o
 # WebSocket dele pelas crates abaixo, que ja estao no Cargo.lock (winit). Aprovado pelo CTO (U10).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

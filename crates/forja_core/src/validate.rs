@@ -106,6 +106,39 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 if !(0.0..=1.0).contains(&k.weight) { add("error", "ik_weight", id, format!("ik.weight {} is outside 0 to 1", k.weight), "use a value from 0 to 1"); }
             }
         }
+        // Arquivo de animator do projeto: le, confere o formato e segue com o que ele traz.
+        let resolved = c.animator.as_ref().map(|a| a.resolve(|p| std::fs::read_to_string(ops::inside(root, p).ok()?).ok()));
+        if let Some(Err(e)) = &resolved { add("error", "animator_controller", id, format!("animator: {e}"), "fix the controller file or the path"); }
+        if let Some(Ok(an)) = &resolved {
+            if c.model.as_ref().is_some_and(|m| m.animation.is_some()) { add("warning", "animation_with_animator", id, "model.animation does not play: the animator chooses the animation".into(), "remove model.animation; the start state is the first one of the first layer (or start)"); }
+            if c.model.is_none() { add("error", "animator_without_model", id, "the animator plays the animations of a model, and this object has none".into(), "put the animator on the character object, next to model"); }
+            for m in an.problems() { add("error", "animator_value", id, format!("animator: {m}"), "fix the part shown"); }
+            if let Some(m) = &c.model && let Some(all) = model_animations(root, m) {
+                for n in an.clip_names().into_iter().filter(|n| !all.iter().any(|a| a == n)) {
+                    add("error", "unknown_animation", id, format!("animator: the animation '{n}' does not exist in {}", m.path), &if all.is_empty() { "the model has no animations; add files in animations_from".into() } else { format!("use: {}", all.join(", ")) });
+                }
+            }
+            let bones = c.model.as_ref().and_then(|m| crate::glb::nodes(&ops::inside(root, &m.path).ok()?)).map(|n| n.iter().map(|b| crate::glb::bone_key(b)).collect::<Vec<_>>());
+            for l in &an.layers {
+                for b in l.mask.iter().filter(|b| bones.as_ref().is_some_and(|all| !all.contains(&crate::glb::bone_key(b)))) {
+                    add("error", "unknown_bone", id, format!("animator: layer '{}' masks the bone '{b}', which does not exist in the model", l.name), "use a bone name from the .glb, like Spine or LeftArm");
+                }
+            }
+        }
+        // Blend shapes do modelo e da linha do tempo: o nome tem de existir numa malha do arquivo.
+        let shapes = c.model.iter().flat_map(|m| m.blend_shapes.keys()).chain(c.timeline.iter().flat_map(|t| t.shapes.iter().map(|s| &s.name)));
+        let shapes: Vec<&String> = shapes.collect();
+        if !shapes.is_empty() {
+            match &c.model {
+                None => add("error", "blend_shape_without_model", id, "timeline.shapes moves the blend shapes of a model, and this object has none".into(), "put the shapes on the object with the model"),
+                Some(m) => if let Some(all) = ops::inside(root, &m.path).ok().and_then(|p| crate::glb::blend_shapes(&p)) {
+                    for n in shapes.into_iter().filter(|n| !all.contains(n)) {
+                        add("error", "unknown_blend_shape", id, format!("the blend shape '{n}' does not exist in {}", m.path), &if all.is_empty() { "the model has no blend shapes (morph targets)".into() } else { format!("use: {}", all.join(", ")) });
+                    }
+                },
+            }
+            for (n, w) in c.model.iter().flat_map(|m| &m.blend_shapes) { if !(0.0..=1.0).contains(w) { add("error", "blend_shape_weight", id, format!("blend shape '{n}': {w} is outside 0 to 1"), "use a value from 0 to 1"); } }
+        }
         if let Some(s) = &c.sprite {
             if s.columns == 0 || s.rows == 0 || s.fps < 0.0 || s.width <= 0.0 || s.height <= 0.0 { add("error", "sprite_value", id, "invalid value in sprite".into(), "columns, rows, width and height greater than 0; fps cannot be negative"); }
             for f in &s.animations { if f.from > f.to || f.to >= s.frames() { add("error", "sprite_frames", id, format!("the animation '{}' goes from frame {} to {}, but the image has frames 0 to {}", f.name, f.from, f.to, s.frames() - 1), "fix from and to"); } }
@@ -146,6 +179,18 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if w * h > crate::tiles::MAX { add("error", "tilemap_size", id, format!("a map of {w} x {h} tiles is too big"), "split it into more than one object with tilemap"); }
             if c.mesh.is_some() || c.sprite.is_some() || c.model.is_some() { add("error", "tilemap_alone", id, "tilemap cannot share the object with mesh, sprite or model".into(), "move the other one to a separate object"); }
             if c.collider.is_some() { add("warning", "tilemap_collider", id, "the tilemap already has its own collision".into(), "remove collider; solid_tiles says what blocks"); }
+        }
+        if let Some(n) = &c.nav_obstacle {
+            if c.collider.is_none() { add("error", "obstacle_collider", id, "nav_obstacle needs a collider: it is the shape agents go around".into(), "add \"collider\": {}"); }
+            if n.still_time < 0.0 { add("error", "obstacle_value", id, "nav_obstacle.still_time cannot be negative".into(), "use 0 or more seconds"); }
+        }
+        if let Some(n) = &c.nav_agent && !(0.0..=100.0).contains(&n.priority) { add("error", "nav_value", id, "nav_agent.priority goes from 0 to 100".into(), "50 is the default; bigger keeps its way"); }
+        if let Some(n) = &c.net_sync {
+            if !(1.0..=60.0).contains(&n.rate) || !(0.0..=1.0).contains(&n.delay) { add("error", "net_value", id, "invalid value in net_sync".into(), "rate from 1 to 60 updates per second; delay from 0 to 1 second"); }
+            if n.fields.len() > 16 || n.fields.iter().any(|f| f.is_empty() || !f.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')) {
+                add("error", "net_value", id, "net_sync.fields: up to 16 names of script fields".into(), "letters, digits and _, like \"hp\" for this.hp");
+            }
+            if o.parent.is_some() { add("error", "net_child", id, "net_sync inside another object is not shared".into(), "put net_sync on the object at the scene root; its children go with it"); }
         }
         if let Some(n) = &c.nav_agent {
             if [n.speed, n.agent_radius, n.agent_height].iter().any(|v| *v <= 0.0) || n.stop_distance < 0.0 || n.max_climb < 0.0 || !(0.0..90.0).contains(&n.max_slope) {
@@ -261,6 +306,18 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 add("error", "missing_target", id, format!("camera_rail.look_at points to '{t}', which does not exist"), "fix the id");
             }
             if r.duration <= 0.0 { add("error", "rail_duration", id, "camera_rail.duration must be greater than zero".into(), "use the length of the ride in seconds, like 6"); }
+        }
+        if let Some(v) = &c.virtual_camera {
+            for (k, t) in [("target", &v.target), ("zone", &v.zone)] {
+                if let Some(t) = t && !parents.contains_key(t.as_str()) { add("error", "missing_target", id, format!("virtual_camera.{k} points to '{t}', which does not exist"), "fix the id"); }
+            }
+            if let Some(k) = &v.kind && !SHOT_KINDS.contains(&k.as_str()) { add("error", "virtual_camera_kind", id, format!("virtual_camera.kind '{k}' does not exist"), &format!("use: {}", SHOT_KINDS.join(", "))); }
+            if v.kind.is_some() && v.target.is_none() { add("error", "virtual_camera_kind", id, "virtual_camera.kind needs a target".into(), "put the id of the object to watch in target"); }
+        }
+        for m in c.timeline.iter().flat_map(|t| &t.cameras).filter(|m| !m.camera.is_empty()) {
+            if !scene.objects.iter().any(|o| o.id == m.camera && o.components.virtual_camera.is_some()) {
+                add("error", "missing_target", id, format!("timeline.cameras at {} second(s): '{}' is not an object with virtual_camera", m.time, m.camera), "use the id of a virtual camera, or \"\" to go back to the priorities");
+            }
         }
         if let Some(g) = &c.path_graph {
             if g.points.len() < 2 || g.links.is_empty() { add("error", "path_graph_empty", id, "path_graph needs at least 2 points and 1 link".into(), "fill in points and links: {\"points\": [[0,0,0],[0,0,-20]], \"links\": [{\"a\": 0, \"b\": 1}]}"); }

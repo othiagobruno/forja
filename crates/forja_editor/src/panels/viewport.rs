@@ -56,6 +56,8 @@ pub struct Stage<'w, 's> {
     /// Cena grande no editor: o ponto que a camera olha e o objeto escolhido dizem que regioes ficam carregadas
     region_eye: ResMut<'w, forja_runtime::region::Eye>,
     region_wanted: ResMut<'w, forja_runtime::region::Wanted>,
+    /// Jogando: qual camera virtual esta no comando (camera_info().live)
+    scripts: Option<Res<'w, forja_runtime::script::Scripts>>,
 }
 
 impl Stage<'_, '_> {
@@ -297,6 +299,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let path_hot = paths(&p, ui, &r, ed, st, &show, &ray_at, mouse, shift);
     let brush_hot = tiles(&p, ui, &r, ed, st, &show, &ray_at, mouse, rect);
     camera_marks(&p, ed, st, &show);
+    virtual_cameras(&p, ed, st, &show);
 
     // Alcas do objeto selecionado.
     let sel = ed.selected.clone().and_then(|s| { let e = *st.index.0.get(&s)?; let g = *st.things.get(e).ok()?.1; Some((s, e, g)) })
@@ -486,9 +489,40 @@ fn camera_marks(p: &egui::Painter, ed: &Ed, st: &Stage, show: &impl Fn(Vec3) -> 
     }
 }
 
+/// Cameras virtuais: a moldura do que cada uma ve (a do comando, jogando, em destaque) e, na selecionada, a linha ate
+/// o alvo e a caixa da zona. Desenho parado: so redesenha quando a tela ja redesenha.
+fn virtual_cameras(p: &egui::Painter, ed: &Ed, st: &Stage, show: &impl Fn(Vec3) -> Option<Pos2>) {
+    let mut any = st.things.iter().filter(|(o, ..)| o.def.components.virtual_camera.is_some()).peekable();
+    if any.peek().is_none() { return; }
+    let live = if ed.mode == Mode::Play { st.scripts.as_ref().map(|s| s.shared.lock().unwrap().cam.live.clone()).unwrap_or_default() } else { String::new() };
+    let line = |a: Vec3, b: Vec3, k: Stroke| if let (Some(x), Some(y)) = (show(a), show(b)) { p.line_segment([x, y], k); };
+    for (o, g, _) in any {
+        let Some(v) = &o.def.components.virtual_camera else { continue };
+        let on = o.def.id == live;
+        let sel = ed.selected.as_deref() == Some(o.def.id.as_str());
+        let k = if on { Stroke::new(2.5, tk::ACCENT) } else { Stroke::new(1.25, tk::INFO.gamma_multiply(if sel { 1.0 } else { 0.6 })) };
+        // Piramide de 1,2 m na lente da camera (60 graus sem fov), tela deitada 16:9.
+        let (at, rot) = (g.translation(), g.rotation());
+        let h = (v.fov.unwrap_or(60.0).to_radians() / 2.0).tan() * 1.2;
+        let c: Vec<Vec3> = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(x, y)| at + rot * Vec3::new(x * h * 16.0 / 9.0, y * h, -1.2)).collect();
+        for i in 0..4 { line(at, c[i], k); line(c[i], c[(i + 1) % 4], k); }
+        line(c[2] + rot * Vec3::Y * h * 0.15, c[3] + rot * Vec3::Y * h * 0.15, k);
+        if !sel { continue; }
+        let dash = Stroke::new(1.5, tk::INFO.gamma_multiply(0.8));
+        let pos = |id: &str| st.index.0.get(id).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1);
+        if let Some(t) = v.target.as_deref().and_then(pos) && let (Some(a), Some(b)) = (show(at), show(t.translation())) { p.extend(egui::Shape::dashed_line(&[a, b], dash, 6.0, 4.0)); }
+        if let Some(z) = v.zone.as_deref().and_then(pos) {
+            let q = |i: usize| z.transform_point(Vec3::new(if i & 1 == 0 { -0.5 } else { 0.5 }, if i & 2 == 0 { -0.5 } else { 0.5 }, if i & 4 == 0 { -0.5 } else { 0.5 }));
+            for (i, j) in [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)] {
+                if let (Some(x), Some(y)) = (show(q(i)), show(q(j))) { p.extend(egui::Shape::dashed_line(&[x, y], dash, 6.0, 4.0)); }
+            }
+        }
+    }
+}
+
 /// Com uma camera selecionada, poe a vista da aba Cena no lugar e na direcao dela.
 fn look_through(ui: &mut egui::Ui, rect: egui::Rect, ed: &Ed, st: &mut Stage) {
-    if ed.mode == Mode::Play || !ed.object().is_some_and(|o| o.components.camera.is_some()) { return; }
+    if ed.mode == Mode::Play || !ed.object().is_some_and(|o| o.components.camera.is_some() || o.components.virtual_camera.is_some()) { return; }
     let Some(g) = ed.selected.as_ref().and_then(|s| st.index.0.get(s)).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return };
     let at = rect.right_bottom() + egui::vec2(-space::S12, -space::S12 - size::CONTROL_MD - space::S12);
     egui::Area::new(ui.id().with("ver_pela_camera")).pivot(Align2::RIGHT_BOTTOM).fixed_pos(at).show(ui.ctx(), |ui| {

@@ -47,9 +47,16 @@ pub fn guide(topic: &str) -> Res {
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();
-            // Junta os tipos citados (formas, ancoras) para o esquema ficar completo sozinho.
-            let text = d.to_string();
-            let used: serde_json::Map<String, Value> = all["$defs"].as_object().unwrap().iter().filter(|(k, _)| text.contains(&format!("$defs/{k}\""))).map(|(k, v)| (k.clone(), v.clone())).collect();
+            // Junta os tipos citados (formas, ancoras), e os citados por eles (animator: camada > estado > blend tree),
+            // para o esquema ficar completo sozinho.
+            let defs = all["$defs"].as_object().unwrap();
+            let mut used = serde_json::Map::new();
+            let mut text = d.to_string();
+            loop {
+                let new: Vec<(String, Value)> = defs.iter().filter(|(k, _)| !used.contains_key(*k) && text.contains(&format!("$defs/{k}\""))).map(|(k, v)| (k.clone(), v.clone())).collect();
+                if new.is_empty() { break; }
+                for (k, v) in new { text.push_str(&v.to_string()); used.insert(k, v); }
+            }
             if !used.is_empty() { d["$defs"] = Value::Object(used); }
             d
         }
@@ -149,11 +156,44 @@ fn shader_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
             "fix": "fix the line shown; the file writes fn surface(s: Surface, p: Params) -> vec4<f32>"}),
     })
 }
+/// Shader graph (U6): grava o grafo e o .wgsl que ele gera (o editor e o jogo aberto trocam na hora). Devolve o
+/// .wgsl e os parametros, ou o erro com o bloco que causou e a lista de blocos.
+fn graph_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
+    use forja_core::shader_graph as sg;
+    let g = match sg::parse(source) {
+        Ok(g) => g,
+        Err(e) => return Ok(json!({"path": path, "ok": false, "error": e, "fix": "write the graph as JSON: {\"nodes\": [{\"id\": 1, \"kind\": \"output\"}], \"links\": []}", "blocks": sg::catalog()})),
+    };
+    let wgsl = sg::wgsl_path(path);
+    let before = std::fs::read_to_string(ops::inside(root, &wgsl)?).ok();
+    match sg::save(root, path, &g) {
+        Ok(w) => {
+            let src = std::fs::read_to_string(ops::inside(root, &w)?).unwrap_or_default();
+            if before.as_deref() != Some(src.as_str()) { live::net::send(root, by, live::Change::Asset { path: w.clone() }); }
+            let h = forja_core::shader::header(&src).unwrap_or_default();
+            Ok(json!({"path": path, "ok": true, "wgsl": w, "params": h.params, "blend": h.blend}))
+        }
+        Err(e) => Ok(json!({"path": path, "ok": false, "error": e.message, "node": e.node, "fix": "fix that block or wire; the graph was saved and the old .wgsl stays", "blocks": sg::catalog()})),
+    }
+}
+/// Arquivo de animator do projeto (U2): confere o JSON antes de gravar e devolve os problemas do formato. Os nomes de
+/// animacao e de osso dependem do modelo e saem no `check` da cena.
+fn animator_write(root: &Path, path: &str, source: &str) -> Res {
+    let a: forja_core::animator::Animator = match serde_json::from_str(source) {
+        Ok(a) => a,
+        Err(e) => return Ok(json!({"path": path, "ok": false, "error": format!("{path}:{}:{}: {e}", e.line(), e.column()), "fix": "write the animator as JSON; see guide('animator')"})),
+    };
+    ops::write(&ops::inside(root, path)?, source)?;
+    let problems = a.problems();
+    Ok(json!({"written": path, "ok": problems.is_empty(), "problems": problems, "use": format!("\"animator\": {{\"controller\": \"{path}\"}} on the object with the model")}))
+}
 pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
     let _w = writing();
     ops::load_project(root)?;
     if path.ends_with(".wgsl") { return shader_write(root, by, path, source); }
-    if !path.ends_with(".rhai") { return Err("the path must end in .rhai (script) or .wgsl (shader)".into()); }
+    if path.ends_with(&format!(".{}", forja_core::shader_graph::EXT)) { return graph_write(root, by, path, source); }
+    if path.ends_with(forja_core::animator::EXT) { return animator_write(root, path, source); }
+    if !path.ends_with(".rhai") { return Err("the path must end in .rhai (script), .wgsl (shader) or .shadergraph.json (shader graph)".into()); }
     let p = ops::inside(root, path)?;
     let before = std::fs::read_to_string(&p).ok();
     ops::write(&p, source)?;

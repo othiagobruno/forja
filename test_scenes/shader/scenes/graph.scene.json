@@ -1,0 +1,171 @@
+{
+ "objects": [
+  {
+   "id": "floor",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      16,
+      1,
+      16
+     ],
+     "color": "#6d6a66"
+    }
+   }
+  },
+  {
+   "id": "water_graph",
+   "position": [
+    -2.7,
+    0.02,
+    -1.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      5,
+      1,
+      4
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/water_foam.wgsl"
+    }
+   }
+  },
+  {
+   "id": "water_hand",
+   "position": [
+    2.7,
+    0.02,
+    -1.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      5,
+      1,
+      4
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "rim",
+   "position": [
+    -3.0,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/edge_light.wgsl"
+    }
+   }
+  },
+  {
+   "id": "dissolve",
+   "position": [
+    0,
+    0.8,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.5,
+      1.5,
+      1.5
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/dissolve.wgsl"
+    },
+    "script": {
+     "path": "scripts/graph_params.rhai"
+    }
+   }
+  },
+  {
+   "id": "belt",
+   "position": [
+    3.0,
+    0.5,
+    2.2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2.2,
+      0.4,
+      1.4
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/scrolling_image.wgsl",
+     "params": {
+      "image": "textures/planks.png",
+      "tiles": [
+       2,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -40,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    5.2,
+    9.5
+   ],
+   "rotation": [
+    -26,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 50
+    }
+   }
+  }
+ ]
+}

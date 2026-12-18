@@ -648,7 +648,7 @@ Like in Unity: prefab asset, instances with overrides, apply and revert, nested 
 Screen names (glossary, `DESIGN_UNITY_PARITY.md` §1, Yasmin): **Molde / Template** for the file and **cópia / copy** for
 a placed object linked to it; "prefab" never shows on screen. **Decision (Lara, 2026-12-18; Caio confirms the data
 side):** the template file replaces today's hidden template in the scene; "Transformar em molde" becomes "Criar molde",
-which creates the file. Folder and extension: Caio's call.
+which creates the file. The file is `prefabs/<nome>.prefab.json` (Caio, 2026-12-18).
 - [ ] **A template is a project file** with an object, its children, components and scripts. "Create template" in the
       Hierarchy right-click menu and in the palette, dragging a Hierarchy row onto the Files panel, or MCP creates it
       with no dialog, and that object becomes its first copy. Several selected objects: one template each, one undo
@@ -663,8 +663,8 @@ which creates the file. Folder and extension: Caio's call.
       change saves the file; going back (Esc or "Back to scene") updates the copies in the open scene, and the other
       scenes when they open, with no extra step.
 - [ ] **Changes in a copy:** a changed field gets the mark and its label in semibold, with "Apply to template" and
-      "Revert to template" on right-click; added or removed children and components count too. Name, position and
-      rotation of the root never count as changes. Apply and Revert ask no confirmation and show a toast with Undo
+      "Revert to template" on right-click; added or removed children and components count too. Name, parent,
+      position, rotation and scale of the root never count as changes (Caio, as in Unity). Apply and Revert ask no confirmation and show a toast with Undo
       ("Template coin updated: 12 copies in 3 scenes."); each one is one undo step.
 - [ ] **Nested templates:** a template inside another one. Changing the inner one updates the outer one; a change on
       the outer copy stays; Apply asks which template gets it (innermost first).
@@ -847,22 +847,28 @@ objects, interpolation and prediction.
 
 ## U9. Cameras (Renan)
 Like in Unity (Cinemachine): several cameras with priority, smooth blend between them, and the target never hidden.
-- [ ] **Several cameras in the scene:** the active one is the one with the highest priority; changing the priority or
+- [x] **Several cameras in the scene:** the active one is the one with the highest priority; changing the priority or
       calling it from the script switches with a blend of position, rotation and lens (0 = hard cut). The default blend
-      time and curve live in the scene settings.
-- [ ] A switch in the middle of another blend starts from where the camera is, with no jump; the blend works with both
-      cameras moving.
-- [ ] **Camera zone:** entering an area switches to another camera, and leaving goes back (with no script).
-- [ ] **Target never hidden:** objects between the camera and the target fade to a transparency you choose in 0.2 s and
+      time and curve live in the scene settings. (`virtual_camera`, `camera_priority`, `camera_use`, `timeline.cameras`;
+      settings `camera_blend` and `camera_curve`; priority 0 or less = standby, called only by script or timeline.)
+- [x] A switch in the middle of another blend starts from where the camera is, with no jump; the blend works with both
+      cameras moving. (Test `blend_leaves_a_moving_camera`.)
+- [x] **Camera zone:** entering an area switches to another camera, and leaving goes back (with no script).
+      (`virtual_camera.zone`: the box of an object; test `zone_switches_the_camera`.)
+- [x] **Target never hidden:** objects between the camera and the target fade to a transparency you choose in 0.2 s and
       come back when clear; marked objects (the ground) never fade. Option for the camera to move closer instead.
-      Works with the project shader (T5).
+      Works with the project shader (T5). (`see_through`, `see_through_alpha`, tag `never_fade`, `collide` moves closer;
+      project shader through `wgsl::set_fade`, Júlio.)
 - [ ] In the Scene view, each camera shows its view frame and the active one stands out while playing; the selected
-      camera shows a small preview.
+      camera shows a small preview. Done: frames, live camera stands out, line to the target and zone box; "look through
+      the camera" also on virtual cameras. Missing: the small preview.
 - [ ] The AI creates 2 cameras, a zone and turns on "target never hidden" through MCP.
-- [ ] LEVE: the hidden-target check runs a few times per second and costs < 0.2 ms with 200 objects.
+- [x] LEVE: the hidden-target check runs a few times per second and costs < 0.2 ms with 200 objects. (10 per second;
+      camera 0.006 ms per frame with the fade, `test_scenes/camera` `many`, EFFECTS.md.)
 - [ ] Not in this round: split screen, cameras following a spline path beyond `camera_rail`.
-- [ ] Proof (`test_scenes/camera`): 3 cameras switching with a blend, a zone that changes the camera, walls between the
-      camera and the character fading (photos and `expect`).
+- [x] Proof (`test_scenes/camera`): 3 cameras switching with a blend, a zone that changes the camera, walls between the
+      camera and the character fading (photos and `expect`). (`proof.json`: 13/13 expect, 8 photos; `run` photos approved by
+      Lara on 2026-12-18; the editor window proof with Thaís still to do.)
 
 ## U10. More platforms: Mac, Windows, Linux and Web (Mateus)
 Like in Unity: Build Settings with desktop and WebGL targets from the same project.
@@ -895,3 +901,103 @@ Like in Unity: Build Settings with desktop and WebGL targets from the same proje
 - [ ] A neutral test scene in `test_scenes/` and a `run` test for each piece as it is delivered (Thaís).
 - [ ] The LEVE numbers of each piece (`make lightweight`, `forja bench`) in `LIGHTWEIGHT.md` or `BENCH.md`; any regression
       becomes a notice to the owner and to Rodrigo (Thaís).
+
+---
+
+# Store publishing: acceptance criteria (S1 to S7 of `ROADMAP.md`)
+
+Version 1, 2026-12-18. User request: "publish the app 100% complete through MCP". Plan and owners: `ROADMAP.md`,
+"Store publishing" section (Rodrigo, 365830e). Limits, image sizes and forms, with sources: `STORE_RULES.md`. Keyword
+guide: `guides/store-keywords.md`.
+
+**These apply to every item S1 to S7:**
+- [ ] **Nothing reaches a store without the user's approval of that action, every time**: upload, listing change,
+      screenshots, rollout, submit for review, form answers. The approval shows exactly what changes (the `plan`).
+- [ ] **Dry-run by default:** `validate` (offline) and `plan` (the exact difference between the project and the store)
+      run with no credentials and change nothing.
+- [ ] **Secrets never show:** credentials live in the macOS Keychain or `~/.forja/credentials/` (mode 600), referenced
+      by name; never in MCP arguments or results, chat, `forja.json`, logs, the Console or the repository. A test
+      looks for the secret in every output and fails if it finds it.
+- [ ] **Tests against a local fake server** for Play and App Store Connect; `check.sh` never calls a real store. The
+      first real call waits for the user.
+- [ ] **What only the site can do** (create the app record, Apple App Privacy, Play content rating, "Contains ads",
+      sign-in details, target audience) shows as a step for the user with the link and the answers to copy, and
+      Forja marks it done only when the user says so.
+- [ ] A store error becomes a plain-words line in the Console and in Problems, with the fix; the raw answer goes to
+      the log without secrets.
+- [ ] The AI does all of it through MCP, and the same through the CLI and the Publish screen.
+- [ ] Generic: the example listing in tests and docs is "Meu Jogo" / "My Game", with no real game or studio name.
+- [ ] Screen texts: the owner asks me for the keys; I deliver PT and EN on the same day.
+
+## S1. Credentials (Mateus; MCP with Caio)
+- [ ] `forja store login google` takes the service account JSON path and `forja store login apple` takes the `.p8`
+      path, key id and issuer id; both save to the Keychain and delete nothing of the user's.
+- [ ] Each login checks itself with one read-only call and says in plain words what is wrong (file not found, key
+      revoked, no access to the app, clock out of sync).
+- [ ] `forja store status` shows which stores are connected and since when, never the secret.
+- [ ] `forja store logout` removes the saved credential.
+- [ ] Proof: with the fake server, a good key, a bad key and a key with no access to the app.
+
+## S2. Google Play (Mateus)
+- [ ] Upload the AAB to a track (internal, closed, open, production), with release notes per language (500 characters
+      each, `STORE_RULES.md` §1).
+- [ ] Staged rollout: start at a percentage, raise, pause and resume.
+- [ ] Listing per language: name, short and full description, icon, feature graphic, phone screenshots (and tablet,
+      when present), video URL. Image types from the API list (`STORE_RULES.md` §2).
+- [ ] Data safety from `store/forms/privacy.json`, sent as the CSV the API expects.
+- [ ] Each change is one edit: `plan` shows it, the user approves it, then Forja commits it; on any error Forja deletes
+      the edit and changes nothing.
+- [ ] Proof with the fake server: a first internal release, a listing change in 2 languages, a 10% rollout raised to
+      50%.
+
+## S3. Apple (Mateus; MCP with Caio)
+- [ ] Archive and export the `.ipa` with signing through the API (certificate and profiles), on the Mac, through
+      `scripts/queue.sh`.
+- [ ] Upload the build and wait for processing, showing progress; set export compliance (`usesNonExemptEncryption`)
+      from `store/forms/export_compliance.json`.
+- [ ] TestFlight: groups, testers by email, notes per language.
+- [ ] App Store version: localizations (name, subtitle, keywords, description, promotional text, what's new, URLs),
+      screenshots per device size, preview video, age rating from `store/forms/age_rating.json`, review information
+      from `store/forms/review.json` (demo password read from the Keychain), submit for review.
+- [ ] Proof with the fake server: a TestFlight build to one group, then a version with 2 languages submitted for review.
+      Nothing real until the user asks (no Apple account in use today).
+
+## S4. Screenshots and preview video by playing (Renan; Thaís and Sabrina help)
+- [ ] `forja run` with a bot plan captures, per language, the sizes of `STORE_RULES.md` §2 ("The capture set Forja
+      makes"), in the game's orientation, with no alpha.
+- [ ] The screens switch language through `set_language` (F27); each language gets its own set.
+- [ ] Optional caption frame: a text above or below the capture, made with project styles (T3), from the listing texts.
+- [ ] App Store preview video: 15 to 30 s, 30 fps, at the preview size, H.264 (`STORE_RULES.md` §2); with sound from
+      the game.
+- [ ] `validate` checks each file (size, format, count) before any upload.
+- [ ] LEVE: captures go through `scripts/queue.sh`, one game at a time; time and disk size in the log.
+- [ ] Proof (`test_scenes/screens`): 5 captures in PT and EN at each size, and a 20 s preview; photos approved by me.
+
+## S5. Listing as project data (Caio; Lara helps)
+- [ ] `store/` folder: texts per language, screenshots, notes, and `store/forms/` with the answers of
+      `STORE_RULES.md` §4. Readable JSON the AI edits through MCP.
+- [ ] `validate` uses every limit and warning of `STORE_RULES.md` §1 and §2 (Apple keywords counted in UTF-8 bytes)
+      and points to the file and field.
+- [ ] A missing form answer is an error ("Answer X in Publish"), never a guess.
+- [ ] MCP tool `store`: status, validate, plan, push; push asks for approval with the plan.
+- [ ] Guide topic and the `forja-store` skill (in English), with `guides/store-keywords.md`.
+- [ ] Proof (`test_scenes/store`): a neutral listing in PT and EN; one text over the limit and one banned word are
+      pointed out; `plan` against the fake server shows the exact difference.
+
+## S6. Publish screen (Fernanda; design by Yasmin)
+- [ ] One place with: connected stores, listing per language with a live character counter per field, screenshots,
+      forms with what is answered and what is missing, and the steps that only the site can do.
+- [ ] **Send** shows the plan and asks for approval; nothing goes out by itself.
+- [ ] Problems from `validate` show next to the field.
+- [ ] LEVE: the closed screen costs nothing; open and idle, it does not request frames.
+- [ ] Texts in PT and EN (keys from me).
+- [ ] Proof: photos of the screen in PT and EN with one listing over the limit.
+
+## S7. Store forms and texts (Lara; Thaís checks)
+- [x] Limits per field, image sizes and the forms of both stores, with sources and date, in `STORE_RULES.md`
+      (2026-12-18).
+- [x] How the answers live as project data (`STORE_RULES.md` §4, proposal for Caio).
+- [x] Keyword guide in English, `guides/store-keywords.md`, for the `forja-store` skill.
+- [x] Criteria S1 to S7 (version 1, 2026-12-18).
+- [ ] Publish screen texts in PT and EN, when Fernanda and Yasmin settle the screen.
+- [ ] Check `STORE_RULES.md` again before the first real release, and when a store announces a change.

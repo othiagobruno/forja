@@ -512,6 +512,33 @@ and all switch animation sets every 2.5 s (0.2 s blend). 5 interleaved rounds, m
 - **Not measured:** phone, the editor window and a free Mac. The "in the editor" target (GAME_FEATURES.md) is left for
   Thaís's test (34).
 
+## Animator: 30 characters with a state machine (U2, 18/12/2026, Heitor)
+Before = main at `b2bf37b` (no animator), after = the same main plus only the animator changes (what reached main in `63cfe6a`),
+both release builds, run one after the other on the same scene files (`test_scenes/animation`, 1920x1080, 600 frames,
+drawing every frame, no window). `thirty_animator` has the 30 figures of `thirty`, each with an animator from one shared
+file (`animators/crowd.animator.json`): 2 layers (a 1D blend tree idle/walk/run by speed, and an arm layer with a bone
+mask that waves on and off every 2.5 s) and `speed` set by the script every frame. 10 interleaved rounds, median.
+**Very busy Mac** (load 14 to 18, 2 compilations of other agents in the queue), so the ranges are wide.
+
+| Build | Scene | mean frame (range) | p50 | p95 | skeleton | animator | scripts | memory |
+|---|---|---|---|---|---|---|---|---|
+| before | `thirty_empty` | 1.96 ms (1.61–4.08) | 1.91 | 2.71 | - | - | 0.07 | 192 MB |
+| after | `thirty_empty` | 1.83 ms (1.59–3.87) | 1.83 | 2.64 | - | - | 0.06 | 192 MB |
+| before | `thirty` (no animator) | 2.75 ms (2.35–4.05) | 2.46 | 3.31 | 0.20 | - | 0.19 | 206 MB |
+| after | `thirty` (no animator) | 2.53 ms (2.36–4.58) | **2.45** | 3.23 | 0.18 | - | 0.18 | 206 MB |
+| after | `thirty_animator` | 2.67 ms (2.30–3.62) | **2.54** | 3.33 | 0.18 | **0.04** | 0.20 | 206 MB |
+
+- **A character without an animator costs the same as before** (p50 2.46 → 2.45 ms, the difference is noise): the
+  animator systems only run when some object has one (`run_if`), and `anim.rs` only gained a `Without<Machine>` filter.
+- **30 characters with an animator cost +0.09 ms per frame (p50) over `thirty`**: 0.04 ms is the state machine itself
+  (`animator_ms_avg`, new in the `run` report: parameters, transitions, blend weights, events and the weights of every
+  clip), the rest is the extra clips Bevy blends (blend tree and arm layer). No extra memory. The worst p95 (3.33 ms) is
+  20% of the 60 fps budget (16.7 ms).
+- **Shared:** one Bevy animation graph per model + animator file, built once and used by every figure.
+- **How to repeat:** `scripts/bench-animation.sh` now also measures `thirty_animator` and has an `animator` column
+  (`--no-build`, `ROUNDS=`, `SCREEN=`, `SCENES=` and `BIN=`). The before/after above used two copied binaries.
+- **Not measured:** phone, the editor window, and a free Mac.
+
 ## Project shader with shadow and image, physical sky (phase 2 items 28 and 29, 17/12/2026, Júlio)
 `forja run` drawing every frame (photo on the last one), **release** (`FORJA_PLAYER=target/release/forja_player`), high,
 1280x720, 300 frames, 5 interleaved rounds (each round goes through the 5 scenes), Mac at load ~11 (other builds).
@@ -606,6 +633,41 @@ What changed:
 
 Not measured: phone. The photos from the suite and from `run` came out black or were not saved: the Mac screen was asleep.
 Agents do not yet avoid each other.
+
+## Navigation and multiplayer (U8, 18/12/2026, Dev Senior)
+Release, no window, base `fe991d4` (main) vs the U8 commit on top of it. Instructions retired are the steady measure;
+the Mac had a load of 24 to 27 (other builds), so times are noisy. Medians of interleaved rounds.
+
+**Nothing new costs anything when it is not used** (`test_scenes/basic`, no agents and no room, 600 frames, 6 rounds):
+5.559 → 5.591 billion instructions (+0.6%, inside the noise: 4.80–5.85 vs 5.44–5.83). With no room there is no thread
+and no system; with no agent walking, the avoidance does not even list who is near.
+
+| Scene | | arrived | closest two agents | mean `nav_ms` | worst step | instructions |
+|---|---|---|---|---|---|---|
+| `test_scenes/network` corridor: 50 agents, 25 each way, 20 m x 6 m | before (no avoidance) | 50 in 12 s | **0.00 m (on top of each other)** | 0.09 ms | 1.88 ms | 29.0 bn |
+| | after | 50 in 18.5 s | **0.62 m** (bodies 0.70 m) | 0.19 ms | 1.88 ms | 29.7 bn (+2.7%) |
+| `test_scenes/terrain` walk: 20 agents on relief, 90 s | before | 20 of 20 | | 0.60 ms | | 41.9 bn |
+| | after | 20 of 20 | | 0.66 ms | | 42.9 bn (+2.5%) |
+
+The 50 agents take longer because they now walk around each other instead of through; none stands still for 2 s
+(test `fifty_cross_a_corridor`, 10 cm in any 2 s until it arrives) and none goes into a wall. Goal of the criteria:
+50 agents under 1 ms per frame; measured 0.19 ms (0.11 ms in the test without load).
+
+**Multiplayer** (`crates/forja_runtime/tests/multiplayer.rs`, example room server on this Mac):
+
+| | round trip | drawn behind | lost | data per player | network step |
+|---|---|---|---|---|---|
+| 2 games, 150 ms added each way, 2% of position updates lost | 317 ms | ~200 ms (+ one update) | 5 | 2.5 KB/s | |
+| 8 players (1 game + 7 bots), each sending its character 20 times per second | 17 ms | | 0 | **7.6–7.8 KB/s** (goal < 10) | 0.02 ms |
+
+Before the rounding fix the 8 players used 14.3 KB/s: numbers went out as `0.47900000214576721`. Now positions go in
+centimeters and rotations with 3 digits, and the server sends the others' updates together every 50 ms.
+
+On the other player's screen, its character moves at the speed it walks (2.0 m/s on average) with no jump above
+1.6x and no stop below 0.4x in 180 steps, with the bad network on. Room values (a counter both add to) end equal on
+both; a script field (`hp`) reaches the other one even when position updates are lost.
+
+Not measured: phone, and the editor window (with Thaís). Captures of `run` were not saved: the Mac screen was asleep.
 
 ## `forja run` memory: 16/12 vs 17/12 (Thaís)
 Rodrigo's request: Yasmin's `make lightweight` gave 112 MB for `forja run` (16/12: 101 MB). Comparison of 581d500 (the 16/12 measurement) with 2ea4c14

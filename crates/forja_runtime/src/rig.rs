@@ -9,7 +9,11 @@
 //! todo o caminho; no fim volta para casa em `blend_time` segundos.
 //!
 //! `screenshot()` grava um PNG do proximo quadro (no `forja run`, na pasta de saida; no jogo, em `captures`).
+//!
+//! Cameras virtuais (`virtual_camera`, estilo Cinemachine): a ativa de maior prioridade leva a camera do jogo, com
+//! troca suave de `blend` segundos; `camera_use` e a timeline passam na frente das prioridades. Sem nenhuma, nada roda.
 use crate::*;
+use crate::see_through::{self, SeeThrough};
 use forja_core::curve::Curve as Curva;
 use std::time::Duration;
 use bevy::platform::time::Instant;
@@ -44,7 +48,19 @@ pub enum Order {
     Focus(String),
     /// Grava o proximo quadro neste arquivo PNG.
     Screenshot(std::path::PathBuf),
+    /// Muda a prioridade desta camera virtual.
+    Priority(String, i32),
+    /// Leva a camera para esta camera virtual, na frente das prioridades ("" volta para elas), com outro blend.
+    Use(String, Option<f32>),
+    /// Tremida que nasce num objeto: forte perto da camera, nada alem do raio.
+    ShakeAt { at: String, shake: Shake, radius: f32 },
 }
+/// Tremida de `shake_at`: forca e segundos, ou uma pronta pelo nome.
+pub enum Shake { Force(f32, f32), Kind(String) }
+/// Camera virtual na cena e a prioridade dela agora (o script muda).
+#[derive(Component)]
+pub struct VCam { def: core::VirtualCamera, priority: i32 }
+impl VCam { pub fn new(def: core::VirtualCamera) -> Self { Self { priority: def.priority, def } } }
 /// Fotos da tela (screenshot) esperando o quadro.
 #[derive(Resource, Default)]
 pub struct Captures { queue: Vec<(std::path::PathBuf, u8)> }
@@ -199,7 +215,7 @@ fn make_shot(kind: Kind, target: Entity, id: String, secs: f32, d: Option<f32>, 
     // O orbit gira sozinho desde o comeco (idle alto); os outros contam do zero.
     let pl = Plan { kind, target, d: d.unwrap_or(dd), h: h.unwrap_or(hh), to, speed, point, yaw: None, clock: 0.0, theta: None, anchor: None, roll: 0.0,
         drag: Vec2::ZERO, pinch: 1.0, spin: 0.0, idle: if kind == Kind::Orbit { 99.0 } else { 0.0 }, pitch: None, zoom: 1.0, walk: Vec2::ZERO, action: None, tilt: 0.0 };
-    Shot { id, to: None, plan: Some(pl), from: None, lens: Some((false, fov.unwrap_or(ff).to_radians())), lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth }
+    Shot { id, to: None, plan: Some(pl), from: None, lens: Some((false, fov.unwrap_or(ff).to_radians())), lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth, aim: None, walls: None, prev: None }
 }
 
 /// Congelar no impacto: velocidade do tempo antes e segundos (do video) que faltam.
@@ -214,6 +230,8 @@ pub struct PendingRail;
 #[derive(Clone, Default)]
 pub struct Info { pub zoom: f32, pub shake: f32, pub fade: f32, pub view: String, pub follow: String, pub look: String, pub rail: String, pub time_scale: f32,
     pub director: bool, pub focus: f32, pub orbit: f32, pub pulled: bool,
+    /// Camera virtual no comando ("" = nenhuma) e quantos objetos estao transparentes na frente do alvo.
+    pub live: String, pub see_through: u32,
     /// Pasta onde screenshot() grava.
     pub shot_dir: String }
 
@@ -221,7 +239,13 @@ pub struct Info { pub zoom: f32, pub shake: f32, pub fade: f32, pub view: String
 enum Lens { Fov, Ortho, Other }
 
 /// Troca de camera. Comeco e lente se acertam no primeiro quadro, com a camera ja medida.
-struct Shot { id: String, to: Option<Entity>, plan: Option<Plan>, from: Option<Transform>, lens: Option<(bool, f32)>, lens_from: f32, lens_to: f32, at: f32, secs: f32, ease: Curva }
+struct Shot { id: String, to: Option<Entity>, plan: Option<Plan>, from: Option<Transform>, lens: Option<(bool, f32)>, lens_from: f32, lens_to: f32, at: f32, secs: f32, ease: Curva,
+    /// Ponto de vista que gira para olhar este objeto (camera virtual sem tipo).
+    aim: Option<Entity>,
+    /// Parede da camera virtual: (chega perto, fica transparente, quanto). None = a do camera_rig.
+    walls: Option<(bool, bool, f32)>,
+    /// Camera que estava na tela, ainda andando: a troca sai de onde ela esta a cada quadro.
+    prev: Option<Box<Shot>> }
 
 /// Passeio pelo trilho: o caminho vira uma lista de pontos com a distancia acumulada, medida uma vez.
 struct Ride { id: String, samples: Vec<Vec3>, dist: Vec<f32>, look: Option<String>, curve: Curva, secs: f32, looped: bool, blend: f32, at: f32, turn: Option<Quat> }
@@ -287,18 +311,34 @@ pub struct Rig {
     shot: Option<Shot>,
     ride: Option<Ride>,
     started: bool,
+    /// Camera virtual no comando, a que `camera_use` forcou, o blend da proxima troca e o da que esta no comando.
+    live: Option<Entity>,
+    forced: Option<Entity>,
+    next_blend: Option<f32>,
+    live_blend: f32,
+    /// see_through: quem estava no caminho na ultima olhada e quanto falta para a proxima.
+    blockers: Vec<Entity>,
+    see_clock: f32,
 }
 impl Rig {
     pub fn new(def: core::CameraRig) -> Self {
         Self { offset: def.offset.map(Vec3::from), def, home: None, written: None, view: None, last_target: None, lead: Vec3::ZERO, yaw: None, turn_rate: 0.0, roll: 0.0, lens: None, now_lens: 0.0,
             zoom: (1.0, 1.0, 0.0, 0.0), shake: (0.0, 0.0, 0.0), shake_freq: 1.0, shake_hold: false, clock: 0.0,
-            orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_zoom: 1.0, idle: 0.0, fingers: vec![], speed: 0.0, pull: None, director: None, focus_d: None, shot: None, ride: None, started: false }
+            orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_zoom: 1.0, idle: 0.0, fingers: vec![], speed: 0.0, pull: None, director: None, focus_d: None, shot: None, ride: None, started: false,
+            live: None, forced: None, next_blend: None, live_blend: 0.0, blockers: vec![], see_clock: 0.0 }
     }
     fn zoom_now(&self) -> f32 { let (from, to, at, secs) = self.zoom; if secs <= 0.0 || at >= secs { to } else { from + (to - from) * tween::smooth(at / secs) } }
     /// Forca da tremida agora: cai ate zero no tempo pedido.
     fn shake_now(&self) -> f32 {
         let (force, left, secs) = self.shake;
         if left <= 0.0 || secs <= 0.0 { 0.0 } else if self.shake_hold { force * (left / 0.4).min(1.0) } else { force * (left / secs).powi(2) }
+    }
+    /// Uma tremida por cima de outra fica com a mais forte; `extend` guarda o tempo que faltava, se for maior.
+    fn add_shake(&mut self, force: f32, secs: f32, freq: f32, hold: bool, extend: bool) {
+        let force = force.max(self.shake_now());
+        let secs = if extend { secs.max(self.shake.1) } else { secs };
+        self.shake = (force, secs, secs);
+        (self.shake_freq, self.shake_hold) = (freq, hold);
     }
 }
 
@@ -311,11 +351,12 @@ pub struct Curtain { rgb: [f32; 3], from: f32, to: f32, at: f32, secs: f32, pub 
 pub struct Cost { pub total: Duration, pub frames: u32 }
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Curtain>().init_resource::<Cost>().init_resource::<HitStop>().init_resource::<Captures>()
+    app.init_resource::<Curtain>().init_resource::<Cost>().init_resource::<HitStop>().init_resource::<Captures>().init_resource::<SeeThrough>()
         .add_systems(Startup, shot_dir)
         // No editor o projeto abre depois do Startup (e pode trocar): refaz a pasta quando a raiz muda.
         .add_systems(PreUpdate, shot_dir.run_if(resource_exists_and_changed::<DiskRoot>))
-        .add_systems(PostUpdate, (autoplay.run_if(any_with_component::<PendingRail>), run, curtain).chain().before(TransformSystems::Propagate))
+        .add_systems(PostUpdate, (autoplay.run_if(any_with_component::<PendingRail>), vcam_rig.run_if(any_with_component::<VCam>).run_if(not(any_with_component::<Rig>)).run_if(not(resource_exists::<EditMode>)), run, curtain).chain().before(TransformSystems::Propagate))
+        .add_systems(PostUpdate, see_through::fade.after(run).before(TransformSystems::Propagate).run_if(|s: Res<SeeThrough>| s.busy()))
         .add_systems(PostUpdate, capture.run_if(|p: Res<Captures>| p.pending()).after(TransformSystems::Propagate));
 }
 
@@ -325,6 +366,9 @@ fn autoplay(world: &mut World) {
     let list: Vec<(Entity, String)> = world.query_filtered::<(Entity, &Obj), With<PendingRail>>().iter(world).map(|(e, o)| (e, o.def.id.clone())).collect();
     for (e, id) in list { world.entity_mut(e).remove::<PendingRail>(); order(world, Order::Rail(id)); }
 }
+
+/// Com camera virtual na cena, a camera do jogo precisa da camera de cinema mesmo sem pedido de script.
+fn vcam_rig(world: &mut World) { ensure(world); }
 
 /// Liga a camera de cinema no objeto da camera, se ainda nao tiver. Herda o `camera.follow` antigo.
 fn ensure(world: &mut World) -> Option<Entity> {
@@ -358,6 +402,13 @@ pub fn order(world: &mut World, o: Order) {
         world.resource_mut::<Captures>().queue.push((path, 2));
         return;
     }
+    if let Order::Priority(id, n) = &o {
+        match world.resource::<Index>().0.get(id).copied().and_then(|e| world.get_mut::<VCam>(e)) {
+            Some(mut v) => v.priority = *n,
+            None => script::error(world, format!("camera_priority: '{id}' has no virtual_camera")),
+        }
+        return;
+    }
     if let Order::HitStop(secs) = o {
         let speed = world.resource::<Time<Virtual>>().relative_speed();
         let mut h = world.resource_mut::<HitStop>();
@@ -384,6 +435,23 @@ pub fn order(world: &mut World, o: Order) {
     };
     let Some(cam) = ensure(world) else { script::error(world, "the scene has no camera".into()); return };
     let found = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();
+    // Camera virtual forcada: tem de existir e ter virtual_camera.
+    let forced = match &o {
+        Order::Use(id, _) if !id.is_empty() => match found(world, id).filter(|e| world.get::<VCam>(*e).is_some()) {
+            Some(e) => Some(e),
+            None => { script::error(world, format!("camera_use: '{id}' has no virtual_camera")); return }
+        },
+        _ => None,
+    };
+    // Tremida com origem: 1 colada na camera, 0 no raio (suave entre os dois).
+    let near = match &o {
+        Order::ShakeAt { at, radius, .. } => {
+            let Some(p) = found(world, at).and_then(|e| world.get::<GlobalTransform>(e)).map(|g| g.translation()) else { return };
+            let c = world.get::<GlobalTransform>(cam).map_or(Vec3::ZERO, |g| g.translation());
+            tween::smooth((1.0 - c.distance(p) / radius.max(0.01)).clamp(0.0, 1.0))
+        }
+        _ => 0.0,
+    };
     let lens_of = |w: &World, id: &str| -> Option<(bool, f32)> {
         let c = w.resource::<Current>().scene.as_ref()?.objects.iter().find(|o| o.id == id)?.components.camera.clone()?;
         Some(match c.orthographic { Some(h) => (true, h), None => (false, c.fov.to_radians()) })
@@ -409,17 +477,13 @@ pub fn order(world: &mut World, o: Order) {
             (r.last_target, r.yaw) = (None, None);
         }
         Order::Look(id) => r.def.look_at = (!id.is_empty()).then_some(id),
-        Order::Shake(force, secs) => {
-            // Uma tremida por cima de outra fica com a mais forte.
-            let force = force.max(r.shake_now());
-            r.shake = (force, secs.max(r.shake.1), secs.max(r.shake.1));
-            (r.shake_freq, r.shake_hold) = (1.0, false);
+        Order::Shake(force, secs) => r.add_shake(force, secs, 1.0, false, true),
+        Order::ShakeKind(name) => { let Some((force, secs, freq, hold)) = shake_kind(&name) else { return }; r.add_shake(force, secs, freq, hold, false); }
+        Order::ShakeAt { shake, .. } => {
+            let (force, secs, freq, hold, extend) = match shake { Shake::Force(f, s) => (f, s, 1.0, false, true), Shake::Kind(n) => { let Some((f, s, q, h)) = shake_kind(&n) else { return }; (f, s, q, h, false) } };
+            if near > 0.0 { r.add_shake(force * near, secs, freq, hold, extend); }
         }
-        Order::ShakeKind(name) => {
-            let Some((force, secs, freq, hold)) = shake_kind(&name) else { return };
-            r.shake = (force.max(r.shake_now()), secs, secs);
-            (r.shake_freq, r.shake_hold) = (freq, hold);
-        }
+        Order::Use(_, blend) => { r.forced = forced; r.next_blend = blend; }
         Order::Director(_) => { r.director = dir_spec; if r.director.is_some() { r.ride = None; } }
         Order::Focus(id) => r.def.focus = (!id.is_empty()).then_some(id),
         Order::Zoom(to, secs) => { let from = r.zoom_now(); r.zoom = (from, to.max(0.01), 0.0, secs.max(0.0)); }
@@ -427,11 +491,11 @@ pub fn order(world: &mut World, o: Order) {
             let Some(e) = target else { return };
             let to = (e != cam).then_some(e);
             (r.ride, r.director) = (None, None);
-            r.shot = Some(Shot { id: if to.is_some() { id } else { String::new() }, to, plan: None, from: None, lens: view, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs: secs.max(0.0), ease });
+            r.shot = Some(Shot { id: if to.is_some() { id } else { String::new() }, to, plan: None, from: None, lens: view, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs: secs.max(0.0), ease, aim: None, walls: None, prev: None });
         }
         Order::Rail(_) => { (r.shot, r.director) = (None, None); r.ride = ride; }
         Order::RailStop => if let Some(ride) = r.ride.take() { r.shot = Some(back_home(ride.blend)); },
-        Order::Fade(..) | Order::Plan(_) | Order::TimeScale(_) | Order::HitStop(_) | Order::Screenshot(_) => unreachable!(),
+        Order::Fade(..) | Order::Plan(_) | Order::TimeScale(_) | Order::HitStop(_) | Order::Screenshot(_) | Order::Priority(..) => unreachable!(),
     }
 }
 
@@ -495,15 +559,16 @@ fn capture(world: &mut World) {
 }
 
 /// Volta para a pose de casa a partir do que aparece agora.
-fn back_home(secs: f32) -> Shot { Shot { id: String::new(), to: None, plan: None, from: None, lens: None, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth } }
+fn back_home(secs: f32) -> Shot { Shot { id: String::new(), to: None, plan: None, from: None, lens: None, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth, aim: None, walls: None, prev: None } }
 
 type Cams<'a> = (&'a mut Rig, &'a mut Transform, &'a mut Projection, Option<&'a mut bevy::post_process::dof::DepthOfField>);
 type Poses<'a> = (&'a Transform, Option<&'a ChildOf>);
+type VCams<'a> = (Entity, &'a VCam, Option<&'a Visibility>, &'a Obj);
 
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
 fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>, mut time: ResMut<Time<Virtual>>, edit: Option<Res<EditMode>>,
     mut curtain: ResMut<Curtain>, mut cost: ResMut<Cost>, sc: Option<Res<script::Scripts>>, (inp, screen): (Res<crate::input::Input>, Res<Screen>),
-    (space, sensors): (SpatialQuery, Query<(), With<Sensor>>)) {
+    (space, sensors, objs): (SpatialQuery, Query<(), With<Sensor>>, Query<&Obj>), (vcams, mut see, cur): (Query<VCams>, ResMut<SeeThrough>, Res<Current>)) {
     if edit.is_some() || cams.is_empty() { return; }
     let t0 = Instant::now();
     let dt = time.delta_secs();
@@ -704,27 +769,78 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             }
         }
 
+        // Cameras virtuais: a forcada, ou a ativa de maior prioridade (empate fica com a que ja manda). So mexe na
+        // camera quando quem manda muda; um pedido do script (camera_to, camera_shot) vale ate a proxima troca.
+        if r.forced.is_some_and(|e| vcams.get(e).is_err()) { r.forced = None; }
+        if r.live.is_some() || r.forced.is_some() || !vcams.is_empty() {
+            let live = r.live;
+            let follow = r.def.follow.as_deref().and_then(|t| ix.0.get(t).copied());
+            // Zona: so vale com o alvo (ou quem a camera segue) dentro da caixa do objeto da zona.
+            let inside = |c: &VCam| c.def.zone.as_deref().is_none_or(|z| {
+                let who = c.def.target.as_deref().and_then(|t| ix.0.get(t).copied()).or(follow);
+                match (ix.0.get(z).copied().and_then(pose_of), who.and_then(pose_of)) {
+                    (Some(zt), Some(p)) => zt.compute_affine().inverse().transform_point3(p.translation).abs().max_element() <= 0.5,
+                    _ => false,
+                }
+            });
+            // Prioridade 0 ou menos fica de reserva: so camera_use e a timeline chamam.
+            let best = r.forced.or_else(|| vcams.iter().filter(|(_, c, v, _)| c.priority > 0 && *v != Some(&Visibility::Hidden) && inside(c))
+                .max_by_key(|(e, c, ..)| (c.priority, Some(*e) == live, std::cmp::Reverse(*e))).map(|(e, ..)| e));
+            if best != live {
+                let blend = r.next_blend.take();
+                let set = cur.scene.as_ref().map(|s| (s.settings.camera_blend, s.settings.camera_curve)).unwrap_or((1.0, Curva::Smooth));
+                // Quem estava na tela segue andando durante a troca: a nova parte de onde ele esta a cada quadro.
+                let prev = if r.ride.is_some() { None } else {
+                    let mut o = r.shot.take().unwrap_or_else(|| back_home(0.0));
+                    (o.secs, o.at, o.from, o.prev) = ((o.secs - o.at).max(0.0), 0.0, Some(shown), None);
+                    Some(Box::new(o))
+                };
+                match best.and_then(|e| vcams.get(e).ok()) {
+                    Some((e, c, _, o)) => {
+                        let d = &c.def;
+                        let (secs, ease) = (blend.or(d.blend).unwrap_or(set.0).max(0.0), d.curve.unwrap_or(set.1));
+                        let target = d.target.as_deref().and_then(|t| ix.0.get(t).copied());
+                        let mut s = match (d.kind.as_deref().and_then(Kind::parse), target) {
+                            (Some(k), Some(t)) => make_shot(k, t, o.def.id.clone(), secs, d.distance, d.height, d.fov, None, None, None),
+                            _ => Shot { lens: d.fov.map(|f| (false, f.to_radians())), aim: target, ..back_home(secs) },
+                        };
+                        (s.id, s.to, s.ease, s.prev) = (o.def.id.clone(), s.to.or(s.plan.is_none().then_some(e)), ease, prev);
+                        s.walls = Some((d.collide, d.see_through, d.see_through_alpha));
+                        (r.ride, r.director, r.shot, r.live_blend) = (None, None, Some(s), secs);
+                    }
+                    // Nenhuma ativa: volta para casa, se quem estava na tela era a camera virtual.
+                    None => match prev {
+                        Some(p) if p.walls.is_some() => r.shot = Some(Shot { prev: Some(p), ..back_home(blend.unwrap_or(r.live_blend)) }),
+                        p => r.shot = p.map(|b| *b).filter(|s| s.to.is_some() || s.plan.is_some() || s.secs > 0.0),
+                    },
+                }
+                r.live = best;
+            }
+        }
+
         let mut back = false;
         if let Some(s) = &mut r.shot {
-            let from = *s.from.get_or_insert(shown);
+            // Com a camera anterior ainda andando, o comeco da troca e onde ela esta agora.
+            let from = match s.prev.as_deref_mut() {
+                Some(p) => {
+                    let f = *p.from.get_or_insert(shown);
+                    p.at += dt;
+                    let g = shot_goal(p, f.translation, dt, &pose_of, home_view);
+                    mix(f, g, shot_k(p))
+                }
+                None => *s.from.get_or_insert(shown),
+            };
             if s.lens_from.is_nan() {
                 s.lens_from = r.now_lens;
                 s.lens_to = match (kind, s.lens) { (Lens::Fov, Some((false, f))) | (Lens::Ortho, Some((true, f))) => f, _ => base };
             }
             s.at += dt;
-            let goal = match (&mut s.plan, s.to) {
-                (Some(pl), _) => match pose_of(pl.target) {
-                    Some(p) => { let mut g = pl.pose(p, from.translation, dt); if pl.tilt != 0.0 { g.rotation *= Quat::from_rotation_z(pl.tilt); } g }
-                    None => home_view,
-                },
-                (None, Some(e)) => pose_of(e).unwrap_or(home_view),
-                (None, None) => home_view,
-            };
-            let k = if s.secs <= 0.0 { 1.0 } else { s.ease.at((s.at / s.secs).clamp(0.0, 1.0)) };
-            view.translation = from.translation + (goal.translation - from.translation) * k;
-            let to = if from.rotation.dot(goal.rotation) < 0.0 { -goal.rotation } else { goal.rotation };
-            view.rotation = (Quat::from_scaled_axis((to * from.rotation.inverse()).to_scaled_axis() * k) * from.rotation).normalize();
+            let goal = shot_goal(s, from.translation, dt, &pose_of, home_view);
+            let k = shot_k(s);
+            let m = mix(from, goal, k);
+            (view.translation, view.rotation) = (m.translation, m.rotation);
             lens = s.lens_from + (s.lens_to - s.lens_from) * k;
+            if s.at >= s.secs { s.prev = None; }
             // De volta em casa, a troca acabou; num ponto de vista, fica nele.
             back = s.to.is_none() && s.plan.is_none() && s.at >= s.secs;
         }
@@ -735,19 +851,46 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
         let plan_target = r.shot.as_ref().and_then(|s| s.plan.as_ref()).map(|p| (p.target, p.kind));
         let subject = match (&r.shot, plan_target) {
             (_, Some((e, _))) => Some(e),
-            (Some(s), None) if s.to.is_some() => None,
+            (Some(s), None) if s.to.is_some() => s.aim,
             _ if r.ride.is_some() => None,
             _ => r.def.follow.as_deref().or(r.def.look_at.as_deref()).and_then(|id| ix.0.get(id).copied()),
         };
         // Nao atravessa parede: um raio do alvo ate a camera; se bater, chega mais perto na hora e volta devagar.
-        let walls = r.def.collide && match plan_target { Some((_, k)) => !matches!(k, Kind::Top | Kind::Fixed | Kind::Mount), None => subject.is_some() && r.def.follow.is_some() };
+        // Com see_through, quem esta no caminho fica transparente e a camera nao se mexe.
+        let (collide, see_thru, alpha) = r.shot.as_ref().and_then(|s| s.walls).unwrap_or((r.def.collide, r.def.see_through, r.def.see_through_alpha));
+        let aimed = r.shot.as_ref().is_some_and(|s| s.aim.is_some());
+        let walls = (collide || see_thru) && match plan_target {
+            Some((_, k)) => if see_thru { k != Kind::Mount } else { !matches!(k, Kind::Top | Kind::Fixed | Kind::Mount) },
+            None => subject.is_some() && (r.def.follow.is_some() || aimed || see_thru),
+        };
         let mut pulled = false;
+        if !see.want.is_empty() { see.want.clear(); }
         if walls && let Some(e) = subject && let Some(p) = pose_of(e) {
-            let eye = p.translation + Vec3::Y * if plan_target.is_some() { 1.0 } else { r.def.look_height.max(0.5) };
+            let eye = p.translation + Vec3::Y * if plan_target.is_some() || aimed { 1.0 } else { r.def.look_height.max(0.5) };
             let to = view.translation - eye;
             let full = to.length();
-            if let Ok(dir) = Dir3::new(to) && full > 0.6 {
-                let skip = |x: Entity| x == e || others.get(x).is_ok_and(|(_, up)| up.is_some_and(|c| c.parent() == e)) || sensors.contains(x);
+            let skip = |x: Entity| x == e || others.get(x).is_ok_and(|(_, up)| up.is_some_and(|c| c.parent() == e)) || sensors.contains(x);
+            if see_thru && let Ok(dir) = Dir3::new(to) {
+                // Todos no caminho (ate 8), subindo do colisor ate o objeto da cena que o tem; 10 vezes por segundo.
+                r.see_clock -= real_dt;
+                if r.see_clock <= 0.0 {
+                    r.see_clock = SEE_EVERY;
+                    let mut found = std::mem::take(&mut r.blockers);
+                    found.clear();
+                    space.ray_hits_callback(eye, dir, full, true, &SpatialQueryFilter::default(), |h| {
+                        if !skip(h.entity) {
+                            let mut x = h.entity;
+                            for _ in 0..8 { if objs.contains(x) { break; } match others.get(x) { Ok((_, Some(up))) => x = up.parent(), _ => break } }
+                            let solid = objs.get(x).is_ok_and(|o| o.def.tags.iter().any(|t| t == core::NEVER_FADE_TAG));
+                            if objs.contains(x) && x != e && !solid && !found.contains(&x) { found.push(x); }
+                        }
+                        found.len() < 8
+                    });
+                    r.blockers = found;
+                }
+                see.want.extend(r.blockers.iter().map(|x| (*x, alpha.clamp(0.0, 1.0))));
+                r.pull = None;
+            } else if let Ok(dir) = Dir3::new(to) && full > 0.6 {
                 let hit = space.cast_ray_predicate(eye, dir, full, true, &SpatialQueryFilter::default(), &|x| !skip(x)).map(|h| (h.distance - 0.35).max(0.4));
                 let allowed = match (hit, r.pull) {
                     (Some(h), _) => h,
@@ -758,6 +901,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
                 if let Some(d) = r.pull { view.translation = eye + dir * d; pulled = true; }
             }
         } else { r.pull = None; }
+        if !see_thru && !r.blockers.is_empty() { (r.blockers, r.see_clock) = (vec![], 0.0); }
 
         // Tremida: ruido suave de ~15 Hz, igual em toda execucao.
         let mut out = view;
@@ -811,10 +955,39 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             info.focus = r.focus_d.unwrap_or(0.0);
             info.orbit = r.orbit_yaw.to_degrees();
             info.pulled = pulled;
+            info.live = r.live.and_then(|e| vcams.get(e).ok()).map(|(.., o)| o.def.id.clone()).unwrap_or_default();
+            info.see_through = see.shown() as u32;
         }
     }
     cost.total += t0.elapsed();
     cost.frames += 1;
+}
+
+/// Segundos entre duas olhadas de quem esta entre a camera e o alvo (see_through).
+const SEE_EVERY: f32 = 0.1;
+
+/// Pose que a troca de camera busca neste quadro: o plano pronto, o ponto de vista (olhando o alvo) ou a casa.
+fn shot_goal(s: &mut Shot, from: Vec3, dt: f32, pose_of: &dyn Fn(Entity) -> Option<Transform>, home: Transform) -> Transform {
+    match (&mut s.plan, s.to) {
+        (Some(pl), _) => match pose_of(pl.target) {
+            Some(p) => { let mut g = pl.pose(p, from, dt); if pl.tilt != 0.0 { g.rotation *= Quat::from_rotation_z(pl.tilt); } g }
+            None => home,
+        },
+        (None, Some(e)) => match (pose_of(e), s.aim.and_then(pose_of)) {
+            // Ponto de vista que olha para o alvo da camera virtual.
+            (Some(p), Some(a)) => { let dir = a.translation + Vec3::Y * 0.8 - p.translation; if dir.length() > 1e-4 && dir.normalize().y.abs() < 0.999 { p.looking_to(dir, Vec3::Y) } else { p } }
+            (p, _) => p.unwrap_or(home),
+        },
+        (None, None) => home,
+    }
+}
+/// Quanto da troca ja andou (0 a 1), pela curva.
+fn shot_k(s: &Shot) -> f32 { if s.secs <= 0.0 { 1.0 } else { s.ease.at((s.at / s.secs).clamp(0.0, 1.0)) } }
+/// Pose entre duas, sem escala: posicao em linha reta e giro pelo caminho mais curto.
+fn mix(from: Transform, goal: Transform, k: f32) -> Transform {
+    let to = if from.rotation.dot(goal.rotation) < 0.0 { -goal.rotation } else { goal.rotation };
+    Transform { translation: from.translation + (goal.translation - from.translation) * k,
+        rotation: (Quat::from_scaled_axis((to * from.rotation.inverse()).to_scaled_axis() * k) * from.rotation).normalize(), scale: Vec3::ONE }
 }
 
 /// Quanto andar neste quadro para chegar a ~95% em `secs` segundos, igual em qualquer taxa de quadros.
@@ -861,11 +1034,16 @@ mod tests {
     use forja_core::{RunPlan, ops};
     use serde_json::{Value, json};
 
-    fn run(name: &str, objs: &[Value], script: &str, plan: Value) -> Value {
+    fn run(name: &str, objs: &[Value], script: &str, plan: Value) -> Value { run_with(name, objs, script, plan, json!({})) }
+    /// O mesmo, com configuracoes da cena (settings).
+    fn run_with(name: &str, objs: &[Value], script: &str, plan: Value, settings: Value) -> Value {
         let root = std::env::temp_dir().join(format!("forja-rig-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         ops::create_project(&root, "Teste", "com.teste.rig").unwrap();
         let mut s = ops::load_scene(&root, "main").unwrap();
+        let mut set = serde_json::to_value(&s.settings).unwrap();
+        for (k, v) in settings.as_object().unwrap() { set[k] = v.clone(); }
+        s.settings = serde_json::from_value(set).unwrap();
         ops::upsert(&mut s, objs).unwrap();
         ops::save_scene(&root, "main", &s).unwrap();
         ops::write(&root.join("scripts/dono.rhai"), script).unwrap();
@@ -1108,6 +1286,106 @@ mod tests {
             tick.run(w);
             assert_eq!(dir(w), std::path::Path::new(p).join(".forja/captures").to_string_lossy());
         }
+    }
+
+    /// Cameras virtuais: a de maior prioridade leva a camera; camera_use passa na frente e "" devolve as prioridades;
+    /// todas desligadas, a camera volta para casa.
+    #[test]
+    fn virtual_cameras_by_priority_and_use() {
+        let at = |t: f64, name: &str| format!("  if time() > {t} && this.{name} == () {{ this.{name} = 1; set_var(\"{name}\", position(\"camera\")); set_var(\"{name}_live\", camera_info().live); }}\n");
+        let script = format!("fn on_update(dt) {{\n{}{}{}{}  if time() > 0.6 && this.p == () {{ this.p = 1; camera_priority(\"alto\", 20); }}\n\
+              if time() > 1.0 && this.u == () {{ this.u = 1; camera_use(\"lado\", 0); }}\n  if time() > 1.4 && this.v == () {{ this.v = 1; camera_use(\"\"); }}\n\
+              if time() > 1.8 && this.w == () {{ this.w = 1; set_visible(\"alto\", false); set_visible(\"lado\", false); }}\n}}\n",
+            at(0.5, "a"), at(0.9, "b"), at(1.3, "c"), at(1.7, "d"));
+        run("virtuais", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "heroi", "components": {"mesh": {"shape": "capsule"}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "lado", "position": [10, 2, 0], "components": {"virtual_camera": {"priority": 10, "blend": 0.3, "target": "heroi"}}}),
+            json!({"id": "alto", "position": [0, 20, 0.1], "components": {"virtual_camera": {"priority": 5, "blend": 0, "target": "heroi", "fov": 30}}}),
+        ], &script, json!({"frames": 150, "expect": [
+            "get_var(\"a\").x > 9.99 && get_var(\"a_live\") == \"lado\"",
+            "get_var(\"b\").y > 19.99 && get_var(\"b_live\") == \"alto\"",
+            "get_var(\"c\").x > 9.99 && get_var(\"c_live\") == \"lado\"",
+            "get_var(\"d\").y > 19.99 && get_var(\"d_live\") == \"alto\"",
+            // Olhando para o heroi, e no fim de volta em casa, sem camera virtual no comando.
+            "camera_info().live == \"\"", "position(\"camera\").y > 3.99 && position(\"camera\").y < 4.01 && position(\"camera\").z > 8.99",
+        ]}));
+    }
+
+    /// A timeline escolhe a camera virtual na hora marcada e depois devolve para as prioridades.
+    #[test]
+    fn timeline_picks_the_camera() {
+        run("timeline_camera", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "heroi", "components": {"mesh": {"shape": "capsule"}, "script": {"path": "scripts/dono.rhai"},
+                "timeline": {"cameras": [{"time": 0.3, "camera": "lado", "blend": 0}, {"time": 0.8, "camera": ""}]}}}),
+            json!({"id": "lado", "position": [10, 2, 0], "components": {"virtual_camera": {"priority": 0, "target": "heroi"}}}),
+        ], "fn on_update(dt) { if time() > 0.5 && this.a == () { this.a = 1; set_var(\"x\", position(\"camera\").x); set_var(\"f\", forward(\"camera\")); set_var(\"live\", camera_info().live); } }\n",
+            json!({"frames": 150, "expect": [
+                // Na marca: no lado, olhando para o heroi (-x). Prioridade 0 e reserva: solta pela timeline, a camera volta para casa.
+                "get_var(\"x\") > 9.99", "get_var(\"f\").x < -0.95", "get_var(\"live\") == \"lado\"",
+                "camera_info().live == \"\"", "position(\"camera\").z > 8.99 && position(\"camera\").y > 3.99 && position(\"camera\").y < 4.01",
+            ]}));
+    }
+
+    /// see_through: o muro entre a camera virtual e o alvo fica transparente, a camera nao se mexe, e volta quando sai.
+    #[test]
+    fn see_through_fades_what_is_in_between() {
+        run("transparente", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "bola", "components": {"mesh": {"shape": "sphere"}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "fixa", "position": [0, 2, 10], "components": {"virtual_camera": {"target": "bola", "blend": 0, "see_through": true, "see_through_alpha": 0.1}}}),
+            json!({"id": "muro", "position": [0, 2, 5], "components": {"mesh": {"shape": "box", "size": [12, 6, 0.5]}, "collider": {}}}),
+            // Marcado para nunca sumir (como o chao): continua solido no caminho.
+            json!({"id": "grade", "position": [0, 2, 7], "tags": ["never_fade"], "components": {"mesh": {"shape": "box", "size": [12, 6, 0.1]}, "collider": {}}}),
+        ], "fn on_update(dt) {\n  if time() > 0.5 && this.a == () { this.a = 1; set_var(\"n\", camera_info().see_through); set_var(\"z\", position(\"camera\").z); set_position(\"muro\", 40, 2, 5); }\n}\n",
+            json!({"frames": 90, "expect": [
+                "get_var(\"n\") == 1", "get_var(\"z\") > 9.99", "!camera_info().pulled", "camera_info().see_through == 0",
+            ]}));
+    }
+
+    /// Zona: a camera virtual so vale com o alvo dentro da caixa do objeto da zona; entra, troca; sai, volta.
+    #[test]
+    fn zone_switches_the_camera() {
+        let at = |t: f64, n: &str| format!("  if time() > {t} && this.{n} == () {{ this.{n} = 1; set_var(\"{n}\", camera_info().live); }}\n");
+        let script = format!("fn on_update(dt) {{\n  translate(this.id, 6.0 * dt, 0, 0);\n{}{}{}}}\n", at(1.0, "antes"), at(1.7, "dentro"), at(2.6, "depois"));
+        run("zona", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "heroi", "components": {"mesh": {"shape": "capsule"}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "area", "position": [10, 0, 0], "scale": [4, 4, 4]}),
+            json!({"id": "porta", "position": [10, 6, 6], "components": {"virtual_camera": {"target": "heroi", "zone": "area", "blend": 0.2}}}),
+        ], &script, json!({"frames": 180, "expect": [
+            "get_var(\"antes\") == \"\"", "get_var(\"dentro\") == \"porta\"", "get_var(\"depois\") == \"\"",
+        ]}));
+    }
+
+    /// A troca sai da camera anterior andando: no meio da troca, a camera ja levou o movimento da anterior junto.
+    /// O blend padrao vem da cena (camera_blend).
+    #[test]
+    fn blend_leaves_a_moving_camera() {
+        run_with("troca_andando", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "heroi", "components": {"mesh": {"shape": "capsule"}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "a", "parent": "heroi", "position": [0, 2, 6], "components": {"virtual_camera": {"target": "heroi", "blend": 0}}}),
+            json!({"id": "b", "position": [0, 10, 0.1], "components": {"virtual_camera": {"priority": 0, "target": "heroi", "curve": "linear"}}}),
+        ], "fn on_update(dt) {\n  translate(this.id, 4.0 * dt, 0, 0);\n  if time() > 1.0 && this.u == () { this.u = 1; camera_use(\"b\"); }\n\
+              if time() > 1.5 && this.m == () { this.m = 1; set_var(\"meio\", position(\"camera\").x); }\n}\n",
+            // Parada no comeco (x = 4), a meia troca daria x = 2; andando junto (a em x = 6), da x = 3.
+            json!({"frames": 150, "expect": ["get_var(\"meio\") > 2.6 && get_var(\"meio\") < 3.4", "position(\"camera\").y > 9.99"]}),
+            json!({"camera_blend": 1.0, "camera_curve": "smooth"}));
+    }
+
+    /// shake_at: a tremida nasce no objeto; longe alem do raio, nada; perto da camera, quase toda a forca.
+    #[test]
+    fn shake_at_fades_with_distance() {
+        run("tremida_longe", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "perto", "position": [0, 4, 8], "components": {"mesh": {"shape": "sphere"}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "longe", "position": [100, 0, 0], "components": {"mesh": {"shape": "sphere"}}}),
+        ], "fn on_start() { shake_at(\"longe\", \"explosion\", 30); }\n\
+            fn on_update(dt) {\n  if time() > 0.1 && this.a == () { this.a = 1; set_var(\"longe\", camera_info().shake); shake_at(this.id, 0.8, 0.5, 30); }\n\
+              else if this.a == 1 && this.b == () { this.b = 1; set_var(\"perto\", camera_info().shake); }\n}\n",
+            json!({"frames": 30, "expect": ["get_var(\"longe\") == 0.0", "get_var(\"perto\") > 0.6"]}));
     }
 
     /// fade_in abre a cena do preto.

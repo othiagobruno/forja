@@ -1,0 +1,16 @@
+Make decal images for a game engine: images that get projected onto floors, roads and terrain (seen from above).
+
+Final files: 4 images in out/, each exactly 256x256 px, RGBA PNG with a real alpha channel (transparent where there is no mark), named exactly:
+stain.png (a dark irregular oil or water stain on the ground, soft edges, a little sheen in the middle),
+tire_mark.png (one straight dark rubber skid track from a car tire, running from the top edge to the bottom edge, with tread texture, the same width all along, about 35% of the image width, centered, so many of them can line up end to end),
+footprint.png (a pair of muddy shoe prints, left and right, side by side, pointing up, simple generic sole pattern),
+scorch.png (a round burn mark on the ground, black in the center fading to brown and to transparent at the edges, like after a small explosion).
+
+Style: realistic, top-down orthographic view, as if photographed straight down, neutral lighting with no shadows, only the mark itself: no ground texture around it, no objects, no text, no letters, no numbers, no logos. The color channels hold the mark's color; the alpha channel says how strong the mark is (0 outside, soft falloff at the edges). Fully transparent pixels should have black color.
+Suggested method: generate each one at high resolution with the image tool on a plain white background, then make the alpha from how much each pixel differs from the background, keep the mark's color, crop and resize to 256x256 with a high-quality filter, verify.
+
+General rules (apply to everything):
+- Create the artwork with your built-in image generation tool. Do not draw the art procedurally with code. You MAY use Python only to post-process the generated images (crop, resize, make the alpha, verify). Python with Pillow and numpy is at: PYTHON_AQUI (use that interpreter; do not install anything).
+- All art must be 100% original: no existing game characters, logos, brands, text, letters, numbers, watermarks or signatures.
+- Work only inside the current directory. Save the final files in ./out/ with the exact names and pixel sizes requested. Also save ./out/preview.png: the 4 final files in a row over a mid-gray checkerboard, scaled up 2x, so a human can review them.
+- Before finishing, verify each final file with Python (size, mode RGBA, alpha present and not all opaque) and print a short report. If something is wrong, fix it and verify again.

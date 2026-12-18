@@ -300,6 +300,54 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.camera_blend` | Camera blend | Scene settings |
 | `campo.camera_curve` | Camera curve | Scene settings |
 | `campo.camera` | Camera | Timeline |
+| `comp.animator` | Animator | |
+| `campo.parameters` | Parameters | |
+| `campo.animator.layers` | Layers | |
+| `campo.animator.from` | From | |
+| `campo.animator.to` | To | |
+| `campo.mask` | Bones | |
+| `campo.start` | Starting state | |
+| `campo.states` | States | |
+| `campo.clip` | Animation | |
+| `campo.speed_param` | Speed param | |
+| `campo.events` | Events | |
+| `campo.x` | X | |
+| `campo.y` | Y | |
+| `campo.transitions` | Transitions | |
+| `campo.conditions` | Conditions | |
+| `campo.exit_time` | Wait until | |
+| `campo.param` | Parameter | |
+| `campo.op` | Comparison | |
+| `campo.blend_shapes` | Shapes | |
+| `campo.shapes` | Shapes | |
+| `campo.root_motion` | Moves object | |
+| `campo.position` | Graph position | |
+| `opcao.int` | Whole number | |
+| `opcao.bool` | Yes/no | |
+| `opcao.trigger` | Trigger | |
+| `opcao.if` | is yes | |
+| `opcao.not` | is no | |
+| `campo.controller` | File | |
+| `problema.animator_without_model` | {objeto} has an Animator but no 3D model. | |
+| `conserto.animator_without_model` | Put the Animator on the character's object, next to the 3D model. | |
+| `problema.animator_value` | {objeto} has an error in the Animator. | |
+| `conserto.animator_value` | Fix the part of the Animator that the message points to. | |
+| `problema.animator_controller` | The Animator file of {objeto} does not exist or has a typing error. | |
+| `conserto.animator_controller` | Check the path in File, or fix the file at the line shown. | |
+| `problema.animation_with_animator` | {objeto} has an Animation on the 3D model and also an Animator; the Animator picks the animation. | |
+| `conserto.animation_with_animator` | Remove the Animation from the 3D model. The Animator starts with the Starting state of the first layer. | |
+| `problema.unknown_blend_shape` | {objeto} asks for a shape the model does not have. | |
+| `conserto.unknown_blend_shape` | Use a name from the Shapes list of the 3D model. | |
+| `problema.blend_shape_without_model` | {objeto} has Shapes in the Timeline but no 3D model. | |
+| `conserto.blend_shape_without_model` | Put the Timeline on the model's object. | |
+| `problema.blend_shape_weight` | {objeto} has a shape with a weight outside 0 to 1. | |
+| `conserto.blend_shape_weight` | Use a weight from 0 to 1. | |
+| `comp.reflection_probe` | Reflection probe | |
+| `comp.decal` | Decal | |
+| `campo.update_every` | Update every | |
+| `campo.fog_density` | Fog density | |
+| `campo.fog_height` | Fog height | |
+| `campo.fog_thickness` | Fog layer | |
 | `campo.material` | Material | |
 | `comp.model_part` | Model part | |
 | `campo.block` | Blocks touch | |
@@ -329,8 +377,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.unknown_animation_set` | Pick a set from the Active set list. | |
 | `problema.ik_without_model` | {objeto} has 2-bone IK but no 3D Model. | |
 | `conserto.ik_without_model` | Move the IK to the character object. | |
-| `problema.unknown_bone` | {objeto} asks the IK for a bone the model does not have. | |
-| `conserto.unknown_bone` | Type the hand or foot name as it is in the .glb. | |
+| `problema.unknown_bone` | {objeto} asks for a bone the model does not have. | |
+| `conserto.unknown_bone` | Type the bone name as it is in the .glb. | |
 | `problema.ik_weight` | {objeto} has an IK weight outside 0 to 1. | |
 | `conserto.ik_weight` | Use a weight from 0 to 1. | |
 | `opcao.object` | Object | |
@@ -435,6 +483,145 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.baked` | Baked light | |
 | `campo.editor_limit` | Editor loads everything up to | |
 
+### Shader graph (U6, §25)
+
+| Key | Text | Notes |
+|---|---|---|
+| `grafo.aba` | Shader · {nome} | |
+| `grafo.novo` | New shader graph | |
+| `grafo.novo_dica` | Creates a block shader in shaders/ and uses it on this object. | |
+| `grafo.editar` | Edit graph | |
+| `grafo.fechar` | Close graph | |
+| `grafo.parametros` | Parameters | |
+| `grafo.blocos` | Blocks | |
+| `grafo.buscar` | Search blocks | |
+| `grafo.adicionar` | Add block | |
+| `grafo.adicionar_parametro` | Add parameter | |
+| `grafo.sem_parametros` | No parameters. Parameters become fields in the object's Inspector. | |
+| `grafo.nada_encontrado` | No block with that name | |
+| `grafo.vazio` | Right click or press Space to add a block. | |
+| `grafo.pronto` | Ready | |
+| `grafo.ver_codigo` | View code | |
+| `grafo.enquadrar` | Frame all (F) | |
+| `grafo.expandir` | Expand (⇧Space) | |
+| `grafo.recolher` | Collapse (⇧Space) | |
+| `grafo.arquivo_gerado` | This file is made by the graph {nome}. Hand changes are lost the next time. | |
+| `grafo.abrir_grafo` | Open graph | |
+| `grafo.tipo_nao_encaixa` | {de} doesn't fit into {para}. Use Split. | |
+| `grafo.uma_saida` | The graph always has one output | |
+| `grafo.ligue_transparente` | Turn on Transparent | |
+| `grafo.nao_abriu` | Couldn't open the graph {arquivo}: {erro} | |
+| `grafo.nome` | Name | |
+| `grafo.padrao` | Default | |
+| `grafo.minimo` | Min | |
+| `grafo.maximo` | Max | |
+| `grafo.textura.leitura` | Read as | |
+| `grafo.textura.cor` | Color | |
+| `grafo.textura.dado` | Data | |
+| `grafo.textura.dado.dica` | Data: normal maps and masks, not shown as color | |
+| `grafo.tipo.numero` | Number | |
+| `grafo.tipo.vec2` | Vector 2 | |
+| `grafo.tipo.vec3` | Vector 3 | |
+| `grafo.tipo.cor` | Color | |
+| `grafo.tipo.textura` | Texture | |
+| `grafo.grupo.input` | Input | |
+| `grafo.grupo.parameter` | Parameter | |
+| `grafo.grupo.constant` | Constant | |
+| `grafo.grupo.math` | Math | |
+| `grafo.grupo.noise` | Noise | |
+| `grafo.grupo.surface` | Surface | |
+| `grafo.grupo.uv` | UV | |
+| `grafo.grupo.output` | Output | |
+| `grafo.bloco.uv` | UV | |
+| `grafo.bloco.position` | Position | |
+| `grafo.bloco.normal` | Normal | |
+| `grafo.bloco.view` | Camera direction | |
+| `grafo.bloco.camera` | Camera position | |
+| `grafo.bloco.time` | Time | |
+| `grafo.bloco.screen` | Screen position | |
+| `grafo.bloco.sun` | Sun | |
+| `grafo.bloco.ambient` | Ambient | |
+| `grafo.bloco.param_float` | Number | |
+| `grafo.bloco.param_color` | Color | |
+| `grafo.bloco.param_vec2` | Vector 2 | |
+| `grafo.bloco.param_vec3` | Vector 3 | |
+| `grafo.bloco.param_vec4` | Vector 4 | |
+| `grafo.bloco.texture` | Texture | |
+| `grafo.bloco.float` | Constant number | |
+| `grafo.bloco.vec2` | Constant vector 2 | |
+| `grafo.bloco.vec3` | Constant vector 3 | |
+| `grafo.bloco.color` | Constant color | |
+| `grafo.bloco.add` | Add | |
+| `grafo.bloco.subtract` | Subtract | |
+| `grafo.bloco.multiply` | Multiply | |
+| `grafo.bloco.divide` | Divide | |
+| `grafo.bloco.power` | Power | |
+| `grafo.bloco.min` | Minimum | |
+| `grafo.bloco.max` | Maximum | |
+| `grafo.bloco.mix` | Mix | |
+| `grafo.bloco.clamp` | Clamp | |
+| `grafo.bloco.saturate` | Clamp 0 to 1 | |
+| `grafo.bloco.one_minus` | 1 − x | |
+| `grafo.bloco.negate` | Negate | |
+| `grafo.bloco.abs` | Absolute | |
+| `grafo.bloco.fract` | Fraction | |
+| `grafo.bloco.floor` | Floor | |
+| `grafo.bloco.sqrt` | Square root | |
+| `grafo.bloco.sin` | Sine | |
+| `grafo.bloco.cos` | Cosine | |
+| `grafo.bloco.smoothstep` | Smooth step | |
+| `grafo.bloco.step` | Step | |
+| `grafo.bloco.remap` | Remap | |
+| `grafo.bloco.dot` | Dot product | |
+| `grafo.bloco.length` | Length | |
+| `grafo.bloco.distance` | Distance | |
+| `grafo.bloco.normalize` | Normalize | |
+| `grafo.bloco.split` | Split | |
+| `grafo.bloco.combine` | Combine | |
+| `grafo.bloco.noise` | Noise | |
+| `grafo.bloco.random` | Random | |
+| `grafo.bloco.sample_texture` | Sample texture | |
+| `grafo.bloco.fresnel` | Fresnel (edge) | |
+| `grafo.bloco.tiling_offset` | Tile and offset | |
+| `grafo.bloco.panner` | Scroll over time | |
+| `grafo.bloco.rotate_uv` | Rotate UV | |
+| `grafo.bloco.output` | Output | |
+| `grafo.saida.base` | Base color | |
+| `grafo.saida.emission` | Emission | |
+| `grafo.saida.metal` | Metal | |
+| `grafo.saida.smooth` | Smoothness | |
+| `grafo.saida.alpha` | Transparency | |
+| `grafo.saida.normal` | Normal |  |
+| `grafo.novo_vazio` | Empty |  |
+| `grafo.exemplo.water_foam` | Water with foam |  |
+| `grafo.exemplo.dissolve` | Dissolve |  |
+| `grafo.exemplo.edge_light` | Edge light |  |
+| `grafo.exemplo.scrolling_image` | Scrolling image |  |
+| `grafo.opcao.unlit` | Unlit | |
+| `grafo.opcao.blend` | Transparent | |
+| `grafo.opcao.double_sided` | Two sides | |
+| `grafo.opcao.no_shadow` | No shadow | |
+| `grafo.pino.seconds` | seconds | |
+| `grafo.pino.direction` | direction | |
+| `grafo.pino.color` | color | |
+| `grafo.pino.texture` | texture | |
+| `grafo.pino.scale` | scale | |
+| `grafo.pino.power` | power | |
+| `grafo.pino.tiling` | tiling | |
+| `grafo.pino.offset` | offset | |
+| `grafo.pino.speed` | speed | |
+| `grafo.pino.center` | center | |
+| `grafo.pino.degrees` | degrees | |
+| `grafo.pino.edge` | edge | |
+| `grafo.pino.lo` | min | |
+| `grafo.pino.hi` | max | |
+| `grafo.pino.in_min` | from min | |
+| `grafo.pino.in_max` | from max | |
+| `grafo.pino.out_min` | to min | |
+| `grafo.pino.out_max` | to max | |
+| `grafo.pino.out` | out | |
+| `grafo.pino.normal` | normal | |
+
 ### Game features (§20: 2D, paths, screens, languages) and phase 2 (§23.3)
 
 | Key | Text | Notes |
@@ -468,6 +655,16 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.max_climb` | Max step | |
 | `campo.max_slope` | Max slope | |
 | `campo.turn` | Auto turn | |
+| `campo.avoid` | Avoid others | |
+| `comp.net_sync` | Multiplayer | |
+| `campo.transfer` | Can be taken | |
+| `campo.fields` | Fields | |
+| `campo.on_leave` | Owner leaves | |
+| `opcao.remove` | Removed | |
+| `opcao.host` | Host keeps it | |
+| `comp.nav_obstacle` | Obstacle | |
+| `campo.still_time` | Still for | |
+| `campo.carve` | Blocks path | |
 | `campo.slice` | Fixed border | |
 | `campo.corner_radius` | Corners | |
 | `campo.padding` | Inner margin | |
@@ -530,6 +727,14 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.tilemap_alone` | Put the other component on a separate object. | |
 | `problema.tilemap_collider` | {objeto} already gets collision from the Tile map. | |
 | `conserto.tilemap_collider` | Remove Collision; Solid tiles says what blocks. | |
+| `problema.net_value` | {objeto} has an invalid value in Multiplayer. | |
+| `conserto.net_value` | Use Per second from 1 to 60, Delay from 0 to 1 and up to 16 Fields with letters, digits and _. | |
+| `problema.net_child` | {objeto} is multiplayer, but it is inside another object and is not shared. | |
+| `conserto.net_child` | Put Multiplayer on the object at the scene root; its children go with it. | |
+| `problema.obstacle_collider` | {objeto} is an obstacle with no collider. | |
+| `conserto.obstacle_collider` | Add a collider: it is the shape agents go around. | |
+| `problema.obstacle_value` | {objeto} has a negative Still for. | |
+| `conserto.obstacle_value` | Use 0 seconds or more. | |
 | `problema.nav_value` | {objeto} has an invalid value in Pathfinder. | |
 | `conserto.nav_value` | Use Speed, Body radius and Height greater than zero, and Max slope from 0 to 89. | |
 | `problema.nav_child` | {objeto} uses Pathfinder, but it is inside another object and won't move. | |
@@ -1220,3 +1425,139 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.phone_save_to_gallery` | phone: save to gallery {path} | |
 | `cli.jogo.phone_share` | phone: share "{text}" {path} | |
 | `cli.jogo.phone_native` | phone: native {name} {data} | |
+
+### Publish to the stores (§26)
+
+| Key | Text | Notes |
+|---|---|---|
+| `barra.gerar_app.publicar` | Publish to the stores… | |
+| `publicar.titulo` | Publish | |
+| `publicar.servidor_teste` | Test server | |
+| `publicar.conferir` | Check stores | |
+| `publicar.conferido_ha` | Checked {tempo} ago | |
+| `publicar.revisar_enviar` | Review and send… | |
+| `publicar.motivo.conectar` | Connect a store first | |
+| `publicar.motivo.problemas` | Fix {n} problems first | |
+| `publicar.motivo.nada` | Nothing to send | |
+| `publicar.nav.visao` | Overview | |
+| `publicar.nav.textos` | Texts | |
+| `publicar.nav.capturas` | Screenshots | |
+| `publicar.nav.formularios` | Forms | |
+| `publicar.nav.versao` | Version & track | |
+| `publicar.nav.mudancas` | Changes | |
+| `publicar.nav.envios` | Recent sends | |
+| `publicar.loja.nao_conectada` | Not connected | |
+| `publicar.loja.conectada` | Connected | |
+| `publicar.loja.conectar` | Connect… | |
+| `publicar.loja.app_nao_existe` | The app {pacote} does not exist in {loja} yet. | |
+| `publicar.loja.criar_no_site` | Only you can create it, on the store site. Then check again. | |
+| `publicar.loja.chave_recusada` | {loja} refused the saved key. It may have been removed. Connect again. | |
+| `publicar.loja.sem_internet` | No internet. Showing what Forja saw at {hora}. | |
+| `publicar.conectar.escolher_chave` | Choose the key file… | |
+| `publicar.conectar.ok` | Connected. Forja saved the key in the Mac Keychain. You can delete the downloaded file. | |
+| `publicar.salvo_chaves` | Saved in the Keychain | |
+| `publicar.trocar` | Replace… | |
+| `publicar.pronto.titulo` | Ready to send? | |
+| `publicar.campo.longo` | Too long for {loja}: {n} of {max} characters. Cut {resto}. | |
+| `publicar.campo.longo_bytes` | Too long for the App Store: {n} of {max} bytes (accented letters count 2). Cut {resto}. | |
+| `publicar.campo.falta` | Missing. The store will show the {idioma} text. | |
+| `publicar.copiar_de` | Copy from {idioma} | |
+| `publicar.mesmas_capturas` | Same screenshots for every language | |
+| `publicar.captura.tamanho_errado` | {atual}. This slot needs {certo}. | |
+| `publicar.captura.jogando` | Capture by playing… | |
+| `publicar.captura.nova` | New | |
+| `publicar.trilha.producao_alcance` | Release to | |
+| `publicar.trilha.alcance_dica` | You can raise it later or stop it. Players who already got it keep this version. | |
+| `publicar.build.ja_usado` | Build {n} was already sent to {loja}. Every send needs a new number. | |
+| `publicar.build.subir_para` | Raise to {n} | |
+| `publicar.mudancas.comparado_ha` | Compared {tempo} ago | |
+| `publicar.mudancas.comparar` | Compare again | |
+| `publicar.mudancas.vazio` | The stores already match your project. | |
+| `publicar.publico` | public | |
+| `publicar.confirmar.titulo` | Send to the stores? | |
+| `publicar.confirmar.sem_volta` | This cannot be taken back | |
+| `publicar.confirmar.marcar` | I checked the changes. Real people will see the public steps. | |
+| `publicar.confirmar.enviar` | Send {n} changes | |
+| `publicar.confirmar.enviar_teste` | Send to the test server | |
+| `publicar.confirmar.mudou` | Your files changed after this comparison. Compare again to send. | |
+| `publicar.enviando` | Sending to the stores · {i} of {n} | |
+| `publicar.parar_depois` | Stop after this step | |
+| `publicar.fim.ok` | Sent | |
+| `publicar.fim.parcial` | Sent {i} of {n} | |
+| `publicar.fim.nada` | Nothing was sent | |
+| `publicar.fim.resto_ok` | The other changes were sent. Nothing else changed in the store. | |
+| `publicar.reenviar` | Send the failed ones again… | |
+| `publicar.ia.pede` | The AI wants to send {n} changes to the stores | |
+| `publicar.ia.pedido` | Asked by the AI | |
+| `publicar.ia.nao_enviar` | Don't send | |
+| `publicar.envios.vazio` | No sends yet | |
+| `publicar.campo.nome` | App name | |
+| `publicar.campo.subtitulo` | Subtitle | |
+| `publicar.campo.palavras` | Keywords | |
+| `publicar.campo.desc_curta` | Short description | |
+| `publicar.campo.desc_completa` | Full description | |
+| `publicar.campo.promo` | Promotional text | |
+| `publicar.campo.novidades` | What's new | |
+| `publicar.campo.url_suporte` | Support URL | |
+| `publicar.campo.url_marketing` | Marketing URL | |
+| `publicar.campo.url_privacidade` | Privacy policy URL | |
+| `publicar.form.idade` | Age rating | |
+| `publicar.form.privacidade` | Data safety and privacy | |
+| `publicar.form.anuncios` | Ads in the game | |
+| `publicar.form.publico_alvo` | Target audience | |
+| `publicar.form.cripto` | Encryption (export compliance) | |
+| `publicar.form.revisao` | Review information for Apple | |
+| `publicar.form.do_projeto` | From your project | |
+| `publicar.form.respondido` | Answered {n} of {total} | |
+| `publicar.form.nao_respondido` | Not answered | |
+| `publicar.form.mudou` | Changed since the last send | |
+| `publicar.form.responder` | Answer… | |
+| `publicar.form.revisar` | Review… | |
+| `publicar.form.por_que` | Why the store asks | |
+| `publicar.form.so_voce` | Only you can answer. Forja does not choose for you. | |
+| `publicar.form.so_no_site` | Only on the store site | |
+| `publicar.form.so_no_site_dica` | Open the site, answer with the answers below and come back to mark it done. | |
+| `publicar.form.feito_no_site` | I did it on the site | |
+| `publicar.resposta.nao` | None | |
+| `publicar.resposta.as_vezes` | Infrequent | |
+| `publicar.resposta.frequente` | Frequent | |
+| `publicar.idade.advertising` | Advertising | |
+| `publicar.idade.alcohol` | Alcohol, tobacco or drugs | |
+| `publicar.idade.contests` | Contests | |
+| `publicar.idade.gambling` | Gambling | |
+| `publicar.idade.gambling_simulated` | Simulated gambling | |
+| `publicar.idade.weapons` | Guns or other weapons | |
+| `publicar.idade.health` | Health or wellness topics | |
+| `publicar.idade.loot_box` | Loot boxes | |
+| `publicar.idade.medical` | Medical or treatment information | |
+| `publicar.idade.messaging` | Messaging and chat | |
+| `publicar.idade.parental` | Parental controls | |
+| `publicar.idade.age_assurance` | Age assurance | |
+| `publicar.idade.profanity` | Profanity or crude humor | |
+| `publicar.idade.sexual` | Sexual content or nudity | |
+| `publicar.idade.sexual_graphic` | Graphic sexual content and nudity | |
+| `publicar.idade.social` | Social media | |
+| `publicar.idade.location` | Shared location | |
+| `publicar.idade.dating` | Dating and relationships | |
+| `publicar.idade.horror` | Horror or fear themes | |
+| `publicar.idade.mature` | Mature or suggestive themes | |
+| `publicar.idade.web` | Unrestricted web access | |
+| `publicar.idade.ugc` | User-generated content | |
+| `publicar.idade.violence_cartoon` | Cartoon or fantasy violence | |
+| `publicar.idade.violence_realistic` | Realistic violence | |
+| `publicar.idade.violence_graphic` | Prolonged graphic or sadistic realistic violence | |
+| `publicar.cripto.usa` | Does the game use encryption? | |
+| `publicar.cripto.usa_dica` | HTTPS connections count too. If unsure, open Why the store asks. | |
+| `publicar.cripto.isenta` | Is it exempt (only HTTPS and the system's standard encryption)? | |
+| `publicar.anuncios.tem` | Does the game show ads? | |
+| `publicar.anuncios.tem_dica` | Ads from SDKs, banners and rewarded videos count too. | |
+| `publicar.anuncios.rastreio` | Does it use player data for other companies' ads (tracking)? | |
+| `publicar.publico_alvo.idades` | Which ages is the game for? | |
+| `publicar.publico_alvo.criancas` | Could the game appeal to children? | |
+| `publicar.revisao.contato` | Contact for the review | |
+| `publicar.revisao.telefone_dica` | With + and the country code, like +1 555 010 0000. | |
+| `publicar.revisao.conta_demo` | Does the review need an account to get into the game? | |
+| `publicar.revisao.usuario` | Test user | |
+| `publicar.revisao.senha` | Test password | |
+| `publicar.revisao.senha_dica` | Kept in the Mac Keychain, never in the project. | |
+| `publicar.revisao.notas` | Notes for App Review | |

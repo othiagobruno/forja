@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "about": "Scrolling image: an image that repeats and moves over time (conveyor belt, river, screen), tinted by a color",
+  "nodes": [
+    {
+      "id": 1,
+      "kind": "output",
+      "pos": [
+        1200,
+        -160
+      ],
+      "values": {
+        "smooth": 0.3
+      }
+    },
+    {
+      "id": 2,
+      "kind": "texture",
+      "pos": [
+        480,
+        -152
+      ],
+      "values": {
+        "name": "image",
+        "default": "white",
+        "help": "Image that scrolls (textures/file.png); repeats at the edges"
+      }
+    },
+    {
+      "id": 3,
+      "kind": "param_vec2",
+      "pos": [
+        0,
+        -72
+      ],
+      "values": {
+        "name": "tiles",
+        "default": [
+          2,
+          2
+        ],
+        "help": "How many times the image repeats in each direction"
+      }
+    },
+    {
+      "id": 4,
+      "kind": "param_vec2",
+      "pos": [
+        240,
+        8
+      ],
+      "values": {
+        "name": "speed",
+        "default": [
+          0.2,
+          0
+        ],
+        "help": "Speed in each direction (images per second)"
+      }
+    },
+    {
+      "id": 5,
+      "kind": "tiling_offset",
+      "pos": [
+        240,
+        -152
+      ]
+    },
+    {
+      "id": 6,
+      "kind": "panner",
+      "pos": [
+        480,
+        8
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "sample_texture",
+      "pos": [
+        720,
+        -216
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "param_color",
+      "pos": [
+        720,
+        32
+      ],
+      "values": {
+        "name": "tint",
+        "default": "#ffffff",
+        "help": "Color that tints the image"
+      }
+    },
+    {
+      "id": 9,
+      "kind": "multiply",
+      "pos": [
+        960,
+        -72
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": 3,
+      "out": "out",
+      "to": 5,
+      "in": "tiling"
+    },
+    {
+      "from": 5,
+      "out": "uv",
+      "to": 6,
+      "in": "uv"
+    },
+    {
+      "from": 4,
+      "out": "out",
+      "to": 6,
+      "in": "speed"
+    },
+    {
+      "from": 2,
+      "out": "texture",
+      "to": 7,
+      "in": "texture"
+    },
+    {
+      "from": 6,
+      "out": "uv",
+      "to": 7,
+      "in": "uv"
+    },
+    {
+      "from": 7,
+      "out": "rgb",
+      "to": 9,
+      "in": "a"
+    },
+    {
+      "from": 8,
+      "out": "rgb",
+      "to": 9,
+      "in": "b"
+    },
+    {
+      "from": 9,
+      "out": "out",
+      "to": 1,
+      "in": "base"
+    }
+  ]
+}

@@ -14,6 +14,9 @@ use std::time::Duration;
 // (net_web.rs). As duas tem o mesmo jeito: spawn_http, open_ws, send e close.
 #[cfg(not(target_arch = "wasm32"))]
 use native as io;
+/// A sala do multiplayer (sync.rs) fala direto com a conexao de fora da Web.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use native::{Out, socket};
 #[cfg(target_arch = "wasm32")]
 #[path = "net_web.rs"]
 mod io;
@@ -162,7 +165,7 @@ mod native {
     use std::sync::OnceLock;
     use std::sync::mpsc::RecvTimeoutError;
 
-    pub(super) enum Out { Send(tungstenite::Message), Close }
+    pub(crate) enum Out { Send(tungstenite::Message), Close }
     /// Fora da Web, a conexao e a fila da linha de execucao dela.
     pub(super) type Link = Sender<Out>;
 
@@ -237,8 +240,9 @@ mod native {
         let _ = s.set_nodelay(true);
     }
 
-    /// Uma conexao, do comeco ao fim: conecta, troca mensagens e reconecta sozinha ate o script fechar.
-    fn socket(url: &str, rx: Receiver<Out>, emit: &dyn Fn(&'static str, Data)) {
+    /// Uma conexao, do comeco ao fim: conecta, troca mensagens e reconecta sozinha ate o script fechar. A sala do
+    /// multiplayer (sync.rs) usa a mesma.
+    pub(crate) fn socket(url: &str, rx: Receiver<Out>, emit: &dyn Fn(&'static str, Data)) {
         use tungstenite::{Error, Message};
         crypto();
         let mut queue: VecDeque<Message> = VecDeque::new();

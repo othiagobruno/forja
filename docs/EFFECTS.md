@@ -426,3 +426,216 @@ Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, determinis
 
 On the Mac it costs ~0.5 ms of CPU in preparation; the expected gain is on the phone GPU, still without proof on a device. According to `FORJA_PERF`, the difference is render preparation (`r_preparar` 0.92 -> 1.41 ms). Status: done, optional;
 missing proof on a device.
+
+## U5 Light, part 1: lamps and spotlights with shadows in the project shader (Júlio), 18/12
+- **What changed:** `forja_light` (used by `textured`, `water`, `reflection` and any project file) now also adds the
+  lamps (point) and spotlights that touch the pixel, each with its own shadow, from the same shadow maps as the plain
+  material. Files that already exist get it without any edit. This closes the gap noted in item 28.
+- **Two engine functions for any file** (and for the shader graph, U6, agreed with Sabrina):
+  - `forja_lamps(s, diffuse, spec, gloss) -> vec3<f32>`: the sum of the lamps and spotlights, with shadows and exposure.
+    `diffuse` is the matte color, `spec` the shine color (0.04 for plastic, the base color for metal), `gloss` 0 = rough,
+    1 = mirror. (`smooth` is a reserved word in WGSL, so the name is `gloss`.)
+  - `forja_reflect(s, dir, gloss) -> vec3<f32>`: what the surroundings reflect in a direction: the reflection probe
+    that covers the pixel (part 2), else the camera's sky cube (medium and high), else the ambient color (low).
+  - No new field in `Surface`. `@no_shadow` also turns off the lamp shadows (the light still comes).
+  - `forja_lit(s, base, metal, gloss)` (Sabrina's, for the shader graph): sun with shadow, ambient, lamps and the
+    reflection with Fresnel, like a plain material with metallic and roughness. It also reads the sun shadow.
+- **How:** Bevy's light clusters: the shader reads which lights touch the pixel's cluster and walks only those. A pixel
+  with no lamp near it reads one number and skips the loop.
+- **Shadow budget per quality** (`visual::shadow_budget`): low none (as before); medium (phone) 1 lamp and 2
+  spotlights; high 4 and 4. Before, lamps had a shadow only on high and spots had no limit. The ones nearest to the
+  camera keep the shadow; the others still light, without a shadow, and the Console says which, once:
+  `warning: these lights without shadow on medium quality (limit: 1 lamps and 2 spots with shadow; the nearest to the camera keep it): ...`.
+  Test: `visual::tests::sombra_das_lampadas_pelo_limite_da_qualidade`.
+- **Fade for the camera (Renan, U9):** `wgsl::set_fade(world, mesh_entity, alpha)` multiplies the alpha the file returns
+  (`forja_values[16].z` = 1 - alpha) and turns blending on while alpha < 1; 1 goes back to the file's mode. Test
+  `wgsl::tests::fade_liga_mistura_e_volta`.
+
+Proof: `test_scenes/shader`, scene `lamps` (night; left half with `textured`, right half with the plain material and
+the same colors; a lamp between two pillars, a spotlight over each ball). Photos
+`docs/img/effects/u5_lamps_before.jpg` (before: the left half is dark, only ambient) and `docs/img/effects/u5_lamps.jpg`
+(after). Mirrored points in the photo (left = project shader, right = plain material):
+
+| point | left | right |
+|---|---|---|
+| floor lit by the lamp | (137, 56, 0) | (143, 60, 1) |
+| wall in the pillar's shadow | (0, 2, 5) | (0, 1, 2) |
+| floor in the ball's shadow | (8, 3, 0) | (9, 3, 0) |
+| floor under the spotlight | (54, 29, 2) | (55, 29, 3) |
+| wall lit by the lamp | (89, 51, 6) | (90, 52, 5) |
+
+Cost, **release**, high, 1280x720, 300 frames drawing, 5 interleaved rounds (before and after players in clean clones;
+`python3 test_scenes/shader/measure_ab.py 5 <before> <after> many_without many_tex many_tex_lamps many_without_lamps`):
+
+| 200 objects | before p50 median (range) | after p50 median (range) |
+|---|---|---|
+| plain material, sun (`many_without`) | 2.10 ms (1.59 to 2.81) | 1.96 ms (1.65 to 2.42) |
+| all `textured`, sun (`many_tex`) | 1.97 ms (1.63 to 2.83) | 2.17 ms (1.23 to 2.33) |
+| all `textured`, 4 lamps with shadows (`many_tex_lamps`) | 6.95 ms (5.45 to 7.98), lamps did not light the shader | 6.74 ms (6.00 to 8.44) |
+| plain material, 4 lamps with shadows (`many_without_lamps`) | 6.93 ms (6.67 to 7.54) | 6.67 ms (6.05 to 7.25) |
+
+Scenes without lamps: within noise (the ranges overlap). With lamps, the project shader now costs the same as the plain
+material (6.74 against 6.67 ms). The ~4.7 ms of the 4 lamps is the cube shadows (each lamp draws the 200 objects 6
+times), the same before and after: that is why medium keeps only 1 lamp. Memory: nothing new per object; the lamp
+shadow textures are the ones Bevy already had (1024 per cube face on high, 512 on medium).
+
+## Cameras like Cinemachine, U9 (Renan), 18/12
+- **Virtual cameras** (`virtual_camera` on any object): the active one with the highest priority takes the game camera,
+  blending position, rotation and lens over `blend` seconds with `curve` (without them, the scene's `camera_blend` and
+  `camera_curve`). Priority 0 or less = standby. `camera_priority(id, n)`, `camera_use(id[, s])` (ahead of the
+  priorities; "" gives back), `timeline.cameras` (marks), `set_visible(id, false)` turns one off. Without `kind` the camera
+  stands where the object is (child of a car moves with it) and looks at `target`; with `kind` it is a ready-made shot.
+- **Blend from a moving camera:** the camera that was on screen keeps moving during the switch; a switch in the middle
+  of another starts from where the camera is.
+- **Zone:** `zone` = an object whose box (position, rotation, scale) is the area; the camera only counts while the target
+  (or whoever the game camera follows) is inside.
+- **Target never hidden:** `see_through` (camera_rig and virtual_camera) fades what is between the camera and the target
+  to `see_through_alpha` in 0.2 s and back; tag `never_fade` keeps an object solid; `collide` moves closer instead.
+  Looks 10 times per second (one ray, up to 8 objects). Each faded mesh gets a copy of its material while faded; the
+  original comes back at the end (unless something else changed the material meanwhile). Project shader (`shader`)
+  meshes fade through `wgsl::set_fade` (Júlio): all parts of an object share that material and fade together.
+- **Shake from a point:** `shake_at(id, name | strength, [seconds,] radius)`: full strength with the camera on the
+  object, nothing beyond the radius.
+- Scene view: each virtual camera shows its frame; while playing the one in charge stands out; selected, the line to
+  the target and the zone box.
+
+Cost (`forja run`, debug, no window, 600 frames, M5 Max with other builds running):
+
+| Scene | camera ms/frame | frame avg (median of runs) |
+|---|---|---|
+| Without the feature (copy of `test_scenes/camera` with no virtual camera and no see_through), before | 0.004 | 1.20 ms (5 runs) |
+| Same scene, after | 0.004 | 1.14 ms (5 runs, noise) |
+| `test_scenes/camera` (`proof.json`: 3 cameras, timeline, zone, see-through, shake_at; 13/13 expect) | 0.007 | 2.22 ms (drawing 8 photos) |
+| `test_scenes/camera` `many` (200 boxes with collider, see_through on) | 0.006 (check + fade) | 1.31 ms (3 runs) |
+| Same, see_through off (collide moves closer) | 0.005 | 1.20 ms (3 runs) |
+
+Without virtual cameras and without see_through nothing new runs: the system that turns on the cinema camera and the
+fade system have run conditions; the camera only checks an empty query.
+
+## Shader graph, U6 (Sabrina), 18/12
+A project shader built from connected blocks, like Unity's Shader Graph, with no change to the runtime or the build: the
+graph (`shaders/<name>.shadergraph.json`, `forja_core::shader_graph`) generates the same `.wgsl` of piece 5, with the
+`// @param` lines and `fn surface`, and the object changes live in the Scene. Design: Yasmin
+(`DESIGN_UNITY_PARITY.md` §3); lighting: `forja_lit(s, base, metal, gloss)`, agreed with Júlio (sun, lamps and
+spotlights with their shadows, reflection probe or sky; U5).
+- **Blocks** (`KINDS`, 54): input (UV, position, normal, camera direction and position, time, screen, sun, ambient),
+  parameter (number, color, vector 2/3/4, texture with "Data" for `linear`), constant, math (add to remap, dot,
+  length, distance, normalize, split, combine), noise and random, fresnel, sample texture, tile and offset, scroll
+  over time, rotate UV, and one output (base color, emission, metal, smoothness, transparency, normal; options unlit,
+  transparent, two sides, no shadow). Types float, vec2, vec3, vec4 and texture: a number fits any vector, math
+  follows the widest input, a vector does not go into a number in the editor (tooltip "Use Split") and a texture only
+  goes into "Sample texture". Blocks that do not reach the output generate no code (55% in the editor); parameters
+  always go into the header, so the Inspector shows all of them and `set_shader_param` changes them by name.
+- **Errors:** the graph is checked (unknown block, missing output, loop, repeated name, more than 16 parameters or 4
+  textures) and then the `.wgsl` is compiled with naga as in piece 5; a compiler error on a `let nN` line points to
+  block N. With an error, the graph is saved and the old `.wgsl` stays.
+- **Editor:** "Shader · name" tab in the bottom panel, on the generic graph canvas `ds::graph` (grid, pan, zoom
+  25-200%, node frame, pins, wires, box selection; also in `--galeria` and reusable for the Animator). Left column
+  Parameters | Blocks (search in PT and EN, drag onto the canvas or double click); "Add block" with right click,
+  Space or a wire dropped on the background (filtered by the type); copy, paste (also between graphs), duplicate,
+  delete, undo per action, F frames, ⇧Space expands. The `.wgsl` is written 250 ms after a change ends, never during
+  a drag. The Inspector's shader component has "New shader graph" (empty or one of the examples) and "Edit graph";
+  the generated `.wgsl` opened in Code shows a bar with "Open graph".
+- **AI:** `script_write` with a `.shadergraph.json` saves the graph and its `.wgsl` and returns the parameters, or the
+  error with the `node` and the block list (`kind(inputs) -> outputs`); the MCP guide explains the format.
+- **Neutral examples** (`crates/forja_core/library/shader_graphs`): water with foam, dissolve, edge light, scrolling
+  image.
+- **Not in this round:** shaders for screens and particles, shared sub-graphs, vertex displacement (needs a vertex
+  stage in the project shader; it waits for Júlio's review).
+
+Proof: `test_scenes/shader`, plan `proof_graph.json` on the `graph` scene (`graph.py`): the graph water (left) next to
+the hand-written water (right), edge light, dissolve (the script moves `amount` and the rim color by name) and the
+scrolling image. Photo `docs/img/effects/shader_graph.jpg`: top frame 40, bottom frame 140.
+Tests: `shader_graph::tests` (types and conversions, blocks off the output, errors on the right block, loops refused,
+header read back by piece 5, save writes only on change, a wired normal, every block compiles lit and unlit, the four
+examples compile and install) and `panels::shader_graph::tests` (names in both languages; the open tab at rest does
+not ask for frames, a change saves 250 ms after it ends as one undo step, closing frees the state; photos with
+`FORJA_FOTOS`).
+
+| LEVE | before | after |
+|---|---|---|
+| 200 planes with water, debug `forja run`, high, 1280x720, 300 frames, 5 alternating rounds (Mac load ~12): p50 median / p95 median | hand-written 2.35 / 3.12 ms | graph 2.35 / 2.97 ms (ratio 1.00; goal ≤ 1.05) |
+| Shader tab closed | (no tab) | no state in memory |
+| Shader tab open, editor idle | (no tab) | no frame requested (`repaint_delay` = MAX) |
+| Shader tab open, water example (33 blocks) | (no tab) | 1.9 ms per frame drawn (debug, only on mouse or keyboard) |
+
+Measurement: `python3 test_scenes/shader/measure_graph.py` (FORJA and FORJA_PLAYER choose the binaries). The release
+line stays with Thaís (U11).
+
+## U5 Light, parts 2 to 4: reflection probe, physical fog, decals (Júlio), 18/12
+Proof project: `test_scenes/light` (`python3 generate_u5.py` makes the scenes). Photos in `docs/img/effects/u5_*.jpg`,
+release player, high, 1280x720.
+
+### Reflection probe (`reflection_probe`)
+- **What it does:** metal and glass inside the box reflect the place (walls, floor, lamps), not only the sky. Boxes
+  with a soft edge (`blend`) mix with their neighbors; outside every box, the camera's sky cube (as before).
+- **Where the picture comes from:** the file `probes/<scene>/<id>.probe` (RGB9E5, 4 bytes per pixel; 128 px = 0.4 MB on
+  disk). Without the file, the game photographs the box once when the scene starts, 30 frames after it opens (models and
+  images arrive first). **Calculate:** in the editor, `probe::calculate(world, entity)` (button: Fernanda); without the
+  editor, `forja run` with `FORJA_BAKE_PROBES=<project folder>` saves every probe of the scene and writes in the report
+  `probe sala: saved probes/room/sala.probe (0.4 MB)`. MCP and `forja probes`: Caio.
+- **How:** 6 cameras (one per face) children of the box, so the cube matches a box that is not a cube (Bevy reads the
+  cube in the box's own space, with parallax). The photos come back to the CPU (`ReadbackOnce`), become one RGB9E5 cube,
+  and Bevy filters it on the GPU (`GeneratedEnvironmentMapLight`). Then the cameras leave and the filter is turned off:
+  nothing runs per frame.
+- **Live update (`update_every: N`):** captures again every N frames; the Console says the cost of each capture.
+- **Quality:** medium and high; low has none (as before). Phones whose GPU has no binding arrays (Bevy turns off
+  per-pixel probes there): the camera takes the cube of the box it is in (`camera_fallback`). Not proven on a device.
+- **Project shader:** `forja_reflect` reads the same probes, so `forja_lit` and the shader graph reflect the room too.
+- **Memory per probe (GPU):** 128 px: source cube 0.4 MB + filtered cube with levels ~1.0 MB + diffuse 0.05 MB = ~1.5 MB;
+  64 px ~0.4 MB; 256 px ~6 MB. While capturing (a few frames), 6 images of 128x128 RGBA16F (0.8 MB).
+- Proof: `room` against `room_without_probe` (`u5_room.jpg`, `u5_room_without_probe.jpg`): the chrome sphere shows the
+  red wall on its left, the blue wall on its right and the floor below. Sphere, left side (585-605, 320-340): (69, 20, 7)
+  with the probe, (6, 12, 35) with only the night sky; right side: (36, 38, 35) against (8, 15, 36).
+  Test: `probe::tests::caixa_no_lugar_e_sem_probe_na_baixa`; file format: `core::probe` tests.
+
+### Physical fog (`fog_density`, `fog_height`, `fog_thickness`)
+- `fog_density`: fog per meter, from `fog_start` on, growing like real air (exponential) and lit towards the sun.
+  `fog_height`: up to this height the fog is full, above it it thins (`fog_thickness` meters to fall to about a third):
+  valley mist, fog on the ground. The linear fog (`fog_end`) stays as it was when these are not used.
+- **Medium and high:** one pass over the finished image before tonemapping (`fog.rs`, `fog.wesl`). It reads the depth,
+  finds each pixel in the world and integrates the fog along the ray in closed form (no ray marching). It covers what is
+  already drawn: plain material, project shader, terrain, decals, and the sky (Atmosphere too: the ray to infinity).
+- **Low:** Bevy's exponential fog in each material, same density, no height (no extra pass).
+- Nothing exists when the scene does not use them.
+- Proof: `valley_fog` against `valley` (`u5_valley_fog.jpg`, `u5_valley.jpg`): the valleys fill with mist and the
+  peaks stay clear. Valley floor (200-260, 420-450): (122, 135, 126) with fog, (32, 74, 9) without; hill top
+  (300-360, 250-270): (59, 83, 55) against (29, 66, 14).
+
+### Decals (`decal` and `add_decal`)
+- A project image projected down (the object's -Y) onto what is inside the box: floor, models and the terrain relief.
+  `size` (width, reach, length), `color`, `opacity`. Images made with Codex: `test_scenes/light/textures/decals/`
+  (stain, tire_mark, footprint, scorch), prompt in `scripts/assets/codex/decals/`.
+- **How:** when the decal appears, the triangles inside the box are cut to it once on the CPU (terrain: a 12x12 grid over
+  its relief, because the terrain pieces have no triangles on the CPU). All decals of one image are one mesh: 100 decals
+  = one draw, lit like the floor, with fog. When a model or the terrain arrives later, the decals that touch it are cut
+  again. Nothing runs per frame, except while a decal fades.
+- **Scripts (Caio):** `add_decal` at a point, up to a maximum per image (50 by default): past it, the oldest fades out in
+  1 s.
+- Every quality. Limits: a decal does not follow a receiver that moves later; skinned models do not receive.
+- Proof: `room` (25 decals on both halves of the floor, project shader and plain material, plus a tire track) and
+  `valley_fog` (25 decals on the terrain). Tests: `decal::tests::*` (cut to the box, the wall does not receive, the oldest
+  fades).
+
+### Costs (release, 1280x720, 300 frames drawing, 5 interleaved rounds, Mac with load ~19 from the team's builds)
+`python3 test_scenes/light/measure_u5.py 5 <quality> <player>`; each scene is the room or the valley with only the piece in
+question changed.
+
+| p50 median (range) | high | medium |
+|---|---|---|
+| room, 2 lamps and 1 spot **without** shadow (`room_no_shadows`) | 3.62 ms (2.57 to 4.41) | 3.31 ms (2.51 to 4.02) |
+| room, 2 lamps and 1 spot **with** shadow (`room_bare`) | 6.62 ms (6.27 to 8.10) | 5.26 ms (4.58 to 5.86) |
+| + reflection probe (`room_probe`) | 7.24 ms (6.54 to 7.99) | 5.01 ms (4.66 to 5.38) |
+| + 100 decals (`room_decals100`) | 7.12 ms (6.16 to 8.42) | 5.35 ms (4.64 to 5.75) |
+| valley (`valley`) | 3.43 ms (3.09 to 3.54) | 3.26 ms (2.60 to 3.51) |
+| valley with height fog (`valley_fog`) | 3.21 ms (2.83 to 3.91) | 2.87 ms (2.61 to 4.30) |
+
+- **Lamp shadows:** +3.0 ms on high (two cube shadows of 1024 per face plus the spot), +1.95 ms on medium (the budget
+  keeps 1 lamp and the spot; cubes of 512). The criterion (< 2 ms) holds on medium, the phone level; on high it does not on
+  this loaded Mac. To decide: smaller cubes on high (512) or 1 lamp with shadow on high too.
+- **Probe, 100 decals and fog:** within the noise (each range covers the base one), on both levels. Criterion "100 decals
+  < 1 ms": +0.5 ms on high, +0.09 ms on medium.
+- **Live probe (`update_every: 30`, `room_probe_live`):** p50 5.77 -> 6.25 ms; p95 6.93 -> 16.52 ms (the capture frames:
+  the scene drawn 6 more times, plus 1.0 ms of CPU to build the cube, as the Console says).
+- Memory: probe above; fog: no texture (the pass reads the depth that already exists, plus a 144-byte uniform per
+  camera); decals: the image (once) and one mesh per image with the cut triangles.

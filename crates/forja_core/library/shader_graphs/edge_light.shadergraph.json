@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "about": "Edge light: a color that shines on the borders seen from the camera (rim light), on top of the surface color",
+  "nodes": [
+    {
+      "id": 1,
+      "kind": "output",
+      "pos": [
+        960,
+        -160
+      ],
+      "values": {
+        "smooth": 0.5
+      }
+    },
+    {
+      "id": 2,
+      "kind": "param_color",
+      "pos": [
+        720,
+        -160
+      ],
+      "values": {
+        "name": "color",
+        "default": "#20242c",
+        "help": "Surface color"
+      }
+    },
+    {
+      "id": 3,
+      "kind": "param_color",
+      "pos": [
+        480,
+        -160
+      ],
+      "values": {
+        "name": "rim",
+        "default": "#4db8ff",
+        "help": "Edge light color"
+      }
+    },
+    {
+      "id": 4,
+      "kind": "param_float",
+      "pos": [
+        0,
+        -80
+      ],
+      "values": {
+        "name": "power",
+        "default": 3,
+        "min": 0.5,
+        "max": 8,
+        "help": "Thin (high) or wide (low) edge"
+      }
+    },
+    {
+      "id": 5,
+      "kind": "param_float",
+      "pos": [
+        240,
+        -8
+      ],
+      "values": {
+        "name": "strength",
+        "default": 2,
+        "min": 0,
+        "max": 8,
+        "help": "Edge brightness"
+      }
+    },
+    {
+      "id": 6,
+      "kind": "fresnel",
+      "pos": [
+        240,
+        -152
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "multiply",
+      "pos": [
+        480,
+        24
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "multiply",
+      "pos": [
+        720,
+        24
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": 4,
+      "out": "out",
+      "to": 6,
+      "in": "power"
+    },
+    {
+      "from": 6,
+      "out": "out",
+      "to": 7,
+      "in": "a"
+    },
+    {
+      "from": 5,
+      "out": "out",
+      "to": 7,
+      "in": "b"
+    },
+    {
+      "from": 3,
+      "out": "rgb",
+      "to": 8,
+      "in": "a"
+    },
+    {
+      "from": 7,
+      "out": "out",
+      "to": 8,
+      "in": "b"
+    },
+    {
+      "from": 2,
+      "out": "rgb",
+      "to": 1,
+      "in": "base"
+    },
+    {
+      "from": 8,
+      "out": "out",
+      "to": 1,
+      "in": "emission"
+    }
+  ]
+}

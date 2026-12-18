@@ -9,6 +9,7 @@ checks each item in the "Prepare your computer" list and in the Services panel, 
 | [Android upload key](android-upload-key.md) | build the package (AAB) for Google Play | works now; uploading to Play is for later |
 | [Apple account and iPhone signing](apple-account-and-signing.md) | run on a real iPhone and send to TestFlight | later |
 | [Store credentials](store-credentials.md) | Google Play service account and App Store Connect API key, for publishing through MCP | now (`forja store login`) |
+| [Choosing store keywords](store-keywords.md) | name, subtitle, keywords and descriptions that people find | before publishing |
 
 > **For now (decision of 16/12/2026), no real phone.** The platform comes first: everything runs on the
 > Android emulator, on the iPhone simulator and in `forja run`. You don't

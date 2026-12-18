@@ -7,17 +7,21 @@ use std::{path::{Path, PathBuf}, time::Duration};
 use bevy::platform::time::Instant;
 
 #[derive(Resource)]
-struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32 }
+struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map,
+    /// In a multiplayer room the run keeps real time (60 steps per second), as the other players do: (start, step).
+    pace: Option<(Instant, u32)>, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32 }
 type Map = serde_json::Map<String, Value>;
 
 /// Medidas de desempenho do relatorio (`forja bench` e `forja run`). Sem placa de video: so motor, sem desenho.
 #[derive(Resource, Default)]
-struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32, anim: Duration, anim_t: Option<Instant>,
+pub(crate) struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Duration, script_t: Option<Instant>, physics: Duration, physics_t: Option<Instant>, steps: u32, anim: Duration, anim_t: Option<Instant>,
     /// Fisica por etapa: arvore de formas, pares, contatos e solver.
     parts: [Duration; 4],
     /// Achar caminho (nav_agent): tempo somado e o passo mais caro.
     nav: Duration, nav_max: Duration, nav_t: Option<Instant>,
     read: Duration,
+    /// Multiplayer step (sync.rs): what arrived, ownership and the updates sent.
+    pub(crate) net: Duration,
     /// Animacao de esqueleto (o passo de animacao do Bevy, por quadro, sem o IK): tempo somado e quadros.
     skel: Duration, skel_t: Option<Instant>, skel_n: u32,
     /// FORJA_SERIE=1 (prova da cena pela camera, `forja bench midia`): um ponto por segundo no relatorio.
@@ -104,7 +108,7 @@ pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnc
         if let Err(e) = app.world_mut().resource_mut::<sound::Sounds>().record(&out.join("audio.wav")) { script::error(app.world(), format!("audio.wav: {e}")); }
     }
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
-        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0 })
+        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, pace: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0 })
         .add_systems(First, inject)
         .insert_resource(Timing { series: std::env::var("FORJA_SERIE").is_ok_and(|v| v == "1"), ..default() })
         .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run),
@@ -196,6 +200,11 @@ fn step(world: &mut World) {
         let v = world.resource::<Time<Virtual>>();
         if v.delta().is_zero() && v.relative_speed() > 0.0 { world.insert_resource(a); return; }
         a.tick += 1;
+        if world.contains_resource::<crate::sync::Room>() {
+            let (t0, k) = *a.pace.get_or_insert((Instant::now(), a.tick));
+            let due = t0 + Duration::from_secs_f64((a.tick - k) as f64 / 60.0);
+            if let Some(w) = due.checked_duration_since(Instant::now()) { std::thread::sleep(w); }
+        }
         let now = Instant::now();
         let mut tm = world.resource_mut::<Timing>();
         if let Some(l) = tm.last.replace(now) { tm.frames.push(l.elapsed().as_secs_f32() * 1000.0); }
@@ -304,6 +313,9 @@ fn finish(world: &mut World) {
     let cam = world.resource::<rig::Cost>();
     if let Some(p) = world.get_resource::<crate::perf::Perf>() { timing["fases"] = crate::perf::report(p); }
     if let Some(c) = world.get_resource::<crate::ik::Cost>() && c.frames > 0 { timing["ik_ms_avg"] = json!((c.total.as_secs_f64() * 1e5 / c.frames as f64).round() / 100.0); timing["ik_error_cm"] = json!((c.worst as f64 * 1000.0).round() / 10.0); }
+    if !tm.net.is_zero() && tm.steps > 0 { timing["net_ms_avg"] = json!((tm.net.as_secs_f64() * 1e5 / tm.steps as f64).round() / 100.0); }
+    let net = world.get_resource::<crate::sync::Room>().map(|r| { let s = r.stats; json!({"me": r.me(), "rtt_ms": (s.rtt_ms * 10.0).round() / 10.0, "late_ms": r.lag().round(), "simulated_delay_ms": r.delay(), "lost": s.dropped, "sent": s.sent, "received": s.got, "states_in": s.states_in, "bytes_out": s.bytes_out, "bytes_in": s.bytes_in,
+        "kb_per_s": ((s.bytes_in + s.bytes_out) as f64 / r.secs().max(0.001) / 10.24).round() / 100.0}) });
     if cam.frames > 0 { timing["camera_ms_avg"] = json!((cam.total.as_secs_f64() * 1000.0 / cam.frames as f64 * 1000.0).round() / 1000.0); }
     // Malhas que a camera principal desenha por quadro (peca 20).
     if let Some(d) = world.get_resource::<crate::cull::Drawn>().and_then(crate::cull::report) { timing["drawn"] = d; }
@@ -320,9 +332,14 @@ fn finish(world: &mut World) {
             "sound_log": s.sound_log.iter().map(|(t, p, v, l)| json!([r(*t), p, r(*v), l])).collect::<Vec<_>>(), "moved_or_created": objs, "destroyed": gone, "animations": anims, "timing": timing})
     });
     let mut rep = rep;
+    if let Some(n) = net { rep["net"] = n; }
     if let Some(x) = audio { rep["audio"] = x; }
     // Textos de tela com @chave e o que mostram no idioma do fim do run.
     if !keys.is_empty() { rep["keys"] = json!(keys); }
+    // Animator (estado de cada camada) e blend shapes no fim: so quando a cena usa.
+    if let Some(v) = crate::animator::report(world) { rep["animators"] = v; }
+    if let Some(v) = crate::animator::shapes_report(world) { rep["blend_shapes"] = v; }
+    { let c = world.resource::<crate::animator::Cost>(); if c.frames > 0 { rep["timing"]["animator_ms_avg"] = json!((c.total.as_secs_f64() * 1e5 / c.frames as f64).round() / 100.0); } }
     let ok = rep["ok"] == true;
     if let Err(e) = core::ops::write(&a.out.join("report.json"), &serde_json::to_string_pretty(&rep).unwrap()) { eprintln!("{e}"); }
     a.drain = u32::MAX;

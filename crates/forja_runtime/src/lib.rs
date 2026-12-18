@@ -1,5 +1,6 @@
 //! Motor da Forja: carrega um projeto, monta a cena e executa fisica, scripts, entrada e interface.
 mod anim;
+pub mod animator;
 pub mod device;
 pub mod services;
 pub mod packs;
@@ -16,13 +17,16 @@ mod joint;
 pub mod look;
 pub mod live;
 pub mod nav;
+pub mod avoid;
 pub mod net;
+pub mod sync;
 pub mod data;
 pub mod particles;
 pub mod perf;
 mod ray;
 pub mod retarget;
 pub mod rig;
+mod see_through;
 pub mod view;
 pub mod script;
 mod screen;
@@ -43,6 +47,9 @@ mod tween;
 mod timeline;
 mod fade;
 mod envmap;
+pub mod probe;
+pub mod fog;
+pub mod decal;
 mod material;
 mod wgsl;
 mod vehicle;
@@ -152,8 +159,8 @@ impl Plugin for ForjaPlugin {
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
-            .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, nav::plugin, (rig::plugin, view::plugin), visual::plugin))
-            .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, style::plugin));
+            .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
+            .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, style::plugin, probe::plugin, fog::plugin, decal::plugin));
     }
 }
 

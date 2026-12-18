@@ -26,7 +26,7 @@ enum Cmd {
     Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
     Text(String, String), TextKey(String, String, serde_json::Map<String, serde_json::Value>), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
-    Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
+    Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Param(String, String, f32), Trigger(String, String), LayerWeight(String, String, f32), Shape(String, String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
     Travel(String, String, paths::To, Option<f32>), Hold(String, usize, usize, bool), Take(String, Vec3), Give(String), Crowd(String, usize),
     Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
@@ -34,6 +34,8 @@ enum Cmd {
     ShaderParam(String, String, serde_json::Value),
     /// Pedido de tela (screen.rs): lista, campo, aba e animacao de item.
     Ui(Box<dyn FnOnce(&mut World) + Send + Sync>),
+    /// Multiplayer room (sync.rs).
+    Net(crate::sync::Ask),
 }
 /// Onde um som toca, ainda pelo nome.
 enum Place { Everywhere, Object(String), Point(Vec3) }
@@ -88,6 +90,8 @@ pub struct Shared {
     pub grounds: HashMap<String, Arc<crate::terrain::Surface>>,
     /// Animacoes que terminaram: objeto e nome.
     pub ended: Vec<(String, String)>,
+    /// Eventos do animator que tocaram: objeto e nome (a funcao do script com esse nome, ou on_animation_event).
+    pub anim_events: Vec<(String, String)>,
     /// Animacoes (tween) que terminaram: objeto e nome; None = a linha do tempo dele.
     pub tween_ended: Vec<(String, Option<String>)>,
     pub contacts: usize,
@@ -107,6 +111,8 @@ pub struct Shared {
     pub cam: rig::Info,
     /// HTTP e WebSocket (net.rs).
     pub net: net::Net,
+    /// Multiplayer room as scripts see it (sync.rs).
+    pub room: crate::sync::Mirror,
     /// Vibrar, galeria, compartilhar e servicos nativos (device.rs).
     pub device: crate::device::Device,
     /// Anuncios, compras, login e o resto dos servicos do celular (services.rs).
@@ -141,6 +147,10 @@ impl Shared {
         for t in &o.tags { if let Some(v) = self.tagged.get_mut(t) { v.remove(id); } }
         true
     }
+    /// Removes an object the way destroy does (sync.rs, when its owner removed it in another device).
+    pub(crate) fn remove(&mut self, id: &str) { if self.drop_obj(id) { self.cmds.push(Cmd::Destroy(id.into())); } }
+    /// A copy made by another player (net_spawn there): scripts see it like one made with create.
+    pub(crate) fn adopt(&mut self, id: &str, at: Vec3) { self.objs.entry(id.into()).or_insert(State { pos: at, scale: Vec3::ONE, ..default() }); }
     fn net(&self, id: &str) -> R<Arc<paths::Net>> { self.nets.get(id).cloned().ok_or_else(|| format!("'{id}' is not an object with path_graph").into()) }
     /// Nome para uma copia nova deste molde, e o da proxima copia guardada.
     pub fn name(&mut self, t: &str) -> String { self.next += 1; format!("{t}#{}", self.next) }
@@ -271,7 +281,9 @@ pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut wo
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
 pub fn take_scene_request(world: &World) -> Option<String> { with(world, |s| s.next_scene.take()) }
 pub fn reset(world: &mut World) {
-    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
+    // Changing scene leaves the multiplayer room, like it closes the WebSockets.
+    crate::sync::leave(world);
+    with(world, |s| { s.objs.clear(); s.tagged.clear(); s.used.clear(); s.all = true; s.cmds.clear(); s.templates.clear(); s.timers.clear(); s.ended.clear(); s.anim_events.clear(); s.tween_ended.clear(); s.maps.clear(); s.grounds.clear(); s.reached.clear(); s.blocked.clear(); s.nets.clear(); s.pool.clear(); s.net.reset(); s.device.reset(); });
     let mut sc = world.resource_mut::<Scripts>();
     sc.list.clear();
     sc.asts.clear();
@@ -762,6 +774,23 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("play_rail", |s, id: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Rail(id.into()))); Ok(()) });
     f!("stop_rail", |s| -> () { s.cmds.push(Cmd::Camera(rig::Order::RailStop)); Ok(()) });
+    f!("camera_priority", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Priority(id.into(), n.clamp(i32::MIN as i64, i32::MAX as i64) as i32))); Ok(()) });
+    f!("camera_use", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Use(id.into(), None))); Ok(()) });
+    f!("camera_use", |s, id: &str, secs: Dynamic| -> () { if !id.is_empty() { s.obj(id)?; } let t = num(&secs)?; s.cmds.push(Cmd::Camera(rig::Order::Use(id.into(), Some(t.max(0.0))))); Ok(()) });
+    f!("shake_at", |s, id: &str, name: &str, radius: Dynamic| -> () {
+        s.obj(id)?;
+        if !rig::SHAKES.split(", ").any(|k| k == name) && !["explosão", "explosion", "step", "earthquake", "hit", "crash", "light"].contains(&name) {
+            return Err(format!("shake '{name}' doesn't exist; use explosion, step, earthquake, hit or light").into());
+        }
+        s.cmds.push(Cmd::Camera(rig::Order::ShakeAt { at: id.into(), shake: rig::Shake::Kind(name.into()), radius: num(&radius)?.max(0.01) }));
+        Ok(())
+    });
+    f!("shake_at", |s, id: &str, force: Dynamic, secs: Dynamic, radius: Dynamic| -> () {
+        s.obj(id)?;
+        let shake = rig::Shake::Force(num(&force)?.clamp(0.0, 1.0), num(&secs)?.max(0.0));
+        s.cmds.push(Cmd::Camera(rig::Order::ShakeAt { at: id.into(), shake, radius: num(&radius)?.max(0.01) }));
+        Ok(())
+    });
     f!("screenshot", |s| -> String { s.shots += 1; let n = format!("captura_{}", s.shots); screenshot(s, &n) });
     f!("screenshot", |s, name: &str| -> String { screenshot(s, name) });
     f!("camera_info", |s| -> Map {
@@ -769,7 +798,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(Map::from([("zoom".into(), (if c.zoom > 0.0 { c.zoom } else { 1.0 }).into()), ("shake".into(), c.shake.into()), ("fade".into(), c.fade.into()),
             ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into()),
             ("time_scale".into(), (if c.time_scale > 0.0 { c.time_scale } else { 1.0 }).into()), ("director".into(), c.director.into()),
-            ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into())]))
+            ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into()),
+            ("live".into(), c.live.clone().into()), ("see_through".into(), (c.see_through as i64).into())]))
     });
     f!("set_visual", |s, name: &str| -> () {
         let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("style '{name}' doesn't exist; use day, sunset, night, retro or neutro"))?;
@@ -870,6 +900,18 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         if s.obj(id)?.anim.is_none() { return Err(format!("'{id}' has no model to change the animation set").into()); }
         s.cmds.push(Cmd::AnimSet(id.into(), nome.into())); Ok(())
     });
+    f!("set_param", |s, id: &str, nome: &str, v: Dynamic| -> () {
+        s.obj(id)?;
+        let v = if let Ok(b) = v.as_bool() { b as u8 as f32 } else { num(&v).map_err(|_| format!("set_param: the value of '{nome}' is a number or true/false"))? };
+        s.cmds.push(Cmd::Param(id.into(), nome.into(), v)); Ok(())
+    });
+    f!("set_trigger", |s, id: &str, nome: &str| -> () { s.obj(id)?; s.cmds.push(Cmd::Trigger(id.into(), nome.into())); Ok(()) });
+    f!("state", |s, id: &str| -> String { Ok(s.obj(id)?.anim.clone().unwrap_or_default()) });
+    f!("set_layer_weight", |s, id: &str, camada: Dynamic, v: Dynamic| -> () {
+        s.obj(id)?;
+        s.cmds.push(Cmd::LayerWeight(id.into(), camada.to_string(), num(&v)?)); Ok(())
+    });
+    f!("set_blend_shape", |s, id: &str, nome: &str, v: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Shape(id.into(), nome.into(), num(&v)?)); Ok(()) });
     f!("set_ik", |s, id: &str, osso: &str, opts: Map| -> () {
         s.obj(id)?;
         let mut c = ik::Change::default();
@@ -1004,6 +1046,74 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("ws_send", |s, conexao: i64, value: Dynamic| -> () { Ok(s.net.ws_send(conexao, ws_data(&value)?)?) });
     f!("ws_close", |s, conexao: i64| -> bool { Ok(s.net.ws_close(conexao)) });
     f!("ws_connected", |s, conexao: i64| -> bool { Ok(s.net.ws_open(conexao)) });
+    // Multiplayer (sync.rs).
+    fn ws_url(url: &str) -> R<()> {
+        if !(url.starts_with("ws://") || url.starts_with("wss://")) || url.len() < 7 { return Err(format!("address '{url}' must start with ws:// or wss://").into()); }
+        Ok(())
+    }
+    fn join(s: &mut Shared, url: &str, room: &str, name: &str, create: bool) -> R<()> {
+        ws_url(url)?;
+        if room.is_empty() || room.len() > 64 { return Err("the room name has 1 to 64 characters".into()); }
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Join { url: url.into(), room: room.into(), name: name.into(), create }));
+        Ok(())
+    }
+    fn in_room(s: &Shared) -> R<String> {
+        if s.room.me.is_empty() { return Err("not in a room yet: call net_join and wait for on_net(\"joined\", ...)".into()); }
+        Ok(s.room.me.clone())
+    }
+    f!("net_join", |s, url: &str, room: &str| -> () { join(s, url, room, "", false) });
+    f!("net_join", |s, url: &str, room: &str, name: &str| -> () { join(s, url, room, name, false) });
+    f!("net_create", |s, url: &str, room: &str| -> () { join(s, url, room, "", true) });
+    f!("net_create", |s, url: &str, room: &str, name: &str| -> () { join(s, url, room, name, true) });
+    f!("net_rooms", |s, url: &str| -> () { ws_url(url)?; s.cmds.push(Cmd::Net(crate::sync::Ask::Rooms(url.into()))); Ok(()) });
+    f!("net_set", |s, key: &str, value: Dynamic| -> () { in_room(s)?; s.cmds.push(Cmd::Net(crate::sync::Ask::Set(key.into(), rhai::serde::from_dynamic(&value)?))); Ok(()) });
+    f!("net_add", |s, key: &str, n: Dynamic| -> () { in_room(s)?; s.cmds.push(Cmd::Net(crate::sync::Ask::Add(key.into(), num(&n)? as f64))); Ok(()) });
+    f!("net_get", |s, key: &str| -> Dynamic { Ok(s.room.vars.get(key).and_then(|v| rhai::serde::to_dynamic(v).ok()).unwrap_or(Dynamic::UNIT)) });
+    f!("net_correct", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () {
+        let me = in_room(s)?;
+        if s.room.host != me { return Err("only the room host corrects objects (net_is_host)".into()); }
+        s.obj(id)?;
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Correct(id.into(), v3(&x, &y, &z)?)));
+        Ok(())
+    });
+    f!("net_simulate", |s, delay_ms: Dynamic, loss: Dynamic| -> () { s.cmds.push(Cmd::Net(crate::sync::Ask::Simulate(num(&delay_ms)?, num(&loss)?))); Ok(()) });
+    f!("net_leave", |s| -> () { s.cmds.push(Cmd::Net(crate::sync::Ask::Leave)); Ok(()) });
+    f!("net_joined", |s| -> bool { Ok(s.room.on && !s.room.me.is_empty()) });
+    f!("net_me", |s| -> String { Ok(s.room.me.clone()) });
+    f!("net_is_host", |s| -> bool { Ok(!s.room.me.is_empty() && s.room.me == s.room.host) });
+    f!("net_peers", |s| -> Array { Ok(s.room.peers.iter().map(|(id, n)| { let mut m = Map::new(); m.insert("id".into(), id.clone().into()); m.insert("name".into(), n.clone().into()); m.into() }).collect()) });
+    f!("net_send", |s, value: Dynamic| -> () {
+        in_room(s)?;
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Send { to: None, data: rhai::serde::from_dynamic(&value)? }));
+        Ok(())
+    });
+    f!("net_send_to", |s, peer: &str, value: Dynamic| -> () {
+        in_room(s)?;
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Send { to: Some(peer.into()), data: rhai::serde::from_dynamic(&value)? }));
+        Ok(())
+    });
+    f!("net_spawn", |s, t: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> String {
+        let me = in_room(s)?;
+        if !s.templates.contains(t) { return Err(format!("template '{t}' isn't in the scene").into()); }
+        let p = v3(&x, &y, &z)?;
+        s.room.made += 1;
+        let id = format!("{t}@{me}#{}", s.room.made);
+        s.objs.insert(id.clone(), State { pos: p, scale: Vec3::ONE, ..default() });
+        s.room.owners.insert(id.clone(), me);
+        s.cmds.push(Cmd::Spawn(t.into(), id.clone(), p));
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Spawn { tpl: t.into(), nid: id.clone(), at: p }));
+        Ok(id)
+    });
+    f!("net_take", |s, id: &str| -> () {
+        let me = in_room(s)?;
+        s.obj(id)?;
+        s.room.owners.insert(id.into(), me);
+        s.cmds.push(Cmd::Net(crate::sync::Ask::Take(id.into())));
+        Ok(())
+    });
+    f!("net_owner", |s, id: &str| -> String { Ok(s.room.owner(id).to_string()) });
+    f!("net_mine", |s, id: &str| -> bool { Ok(s.room.mine(id)) });
+    f!("net_ping", |s| -> f32 { Ok(s.room.rtt as f32) });
     // Celular (device.rs): no computador e no run, cada pedido vira uma linha no Console e a resposta e simulada.
     f!("vibrate", |s, force: Dynamic| -> () {
         let (f, ms) = match force.clone().into_string() {
@@ -1354,10 +1464,14 @@ pub fn run(world: &mut World) {
 
     // Quem recebe o fim da animacao e o objeto e tambem os grupos onde ele esta.
     let ended: Vec<(Vec<String>, String)> = { let v = std::mem::take(&mut sh.lock().unwrap().ended); v.into_iter().map(|(id, n)| (groups(world, id), n)).collect() };
+    let anim_events: Vec<(Vec<String>, String)> = { let v = std::mem::take(&mut sh.lock().unwrap().anim_events); v.into_iter().map(|(id, n)| (groups(world, id), n)).collect() };
 
     let reached = std::mem::take(&mut sh.lock().unwrap().reached);
     let blocked = std::mem::take(&mut sh.lock().unwrap().blocked);
     let net = sh.lock().unwrap().net.drain();
+    // Multiplayer (sync.rs): with no room, one look per step and nothing per script.
+    let (room_on, room) = { let mut s = sh.lock().unwrap(); (s.room.on, std::mem::take(&mut s.room.events)) };
+    let room: Vec<(&'static str, Dynamic)> = room.into_iter().map(|(k, v)| (k, rhai::serde::to_dynamic(&v).unwrap_or(Dynamic::UNIT))).collect();
     // Jogo aberto por uma notificacao: pergunta uma vez, so se algum script tem on_push.
     // LEVE: procura so quando a lista de scripts muda de tamanho, e para de procurar depois de perguntar.
     let push = {
@@ -1408,6 +1522,11 @@ pub fn run(world: &mut World) {
         for (r, on) in &regions { if alive(&inst.id) { call(inst, "on_region", vec![r.clone().into(), (if *on { "entrou" } else { "saiu" }).into()]); } }
         // Dormindo (longe da camera, region.rs): nada roda e as chamadas marcadas esperam ate acordar.
         if sh.lock().unwrap().asleep.contains(&inst.id) { continue; }
+        // Multiplayer: script fields that came from the object's owner.
+        let fields = if room_on { sh.lock().unwrap().room.fields_in.remove(&inst.id) } else { None };
+        if let Some(f) = fields && let Some(mut m) = inst.this.write_lock::<Map>() {
+            for (k, v) in f { m.insert(k.into(), rhai::serde::to_dynamic(&v).unwrap_or(Dynamic::UNIT)); }
+        }
         let due = due(&mut sh.lock().unwrap(), &inst.id, dt);
         if !inst.started { inst.started = true; call(inst, "on_start", vec![]); }
         for f in due { if alive(&inst.id) { call(inst, &f, vec![]); } }
@@ -1417,6 +1536,12 @@ pub fn run(world: &mut World) {
             if alive(&inst.id) { call(inst, "on_collision", vec![other.to_string().into()]); }
         }
         for (ids, n) in &ended { if ids.contains(&inst.id) && alive(&inst.id) { call(inst, "on_animation_end", vec![n.clone().into()]); } }
+        // Evento do animator: a funcao do script com o nome do evento; sem ela, on_animation_event(nome).
+        for (ids, n) in &anim_events {
+            if !ids.contains(&inst.id) || !alive(&inst.id) { continue; }
+            if let Some(st) = n.strip_prefix(crate::animator::ENTERED) { call(inst, "on_state_enter", vec![st.into()]); }
+            else if ast.has(n, 0) { call(inst, n, vec![]); } else { call(inst, "on_animation_event", vec![n.clone().into()]); }
+        }
         for (id, n) in &tweens {
             if *id != inst.id || !alive(&inst.id) { continue; }
             match n { Some(n) => call(inst, "on_tween_end", vec![n.clone().into()]), None => call(inst, "on_timeline_end", vec![]) }
@@ -1433,7 +1558,19 @@ pub fn run(world: &mut World) {
                 _ => {}
             }
         }
+        for (k, v) in &room { if alive(&inst.id) { call(inst, "on_net", vec![(*k).into(), v.clone()]); } }
         for (name, st) in &packs { if alive(&inst.id) { call(inst, "on_pack", vec![name.clone().into(), st.name().into()]); } }
+        // Multiplayer: our object's shared script fields that changed go with its next update.
+        if room_on {
+            let mut s = sh.lock().unwrap();
+            let s = &mut *s;
+            if s.room.on && let Some(names) = s.room.fields.get(&inst.id) && s.room.mine(&inst.id) && let Some(this) = inst.this.read_lock::<Map>() {
+                let now: serde_json::Map<String, serde_json::Value> = names.iter().filter_map(|k| Some((k.clone(), rhai::serde::from_dynamic(this.get(k.as_str())?).ok()?))).collect();
+                let old = s.room.fields_sent.get(&inst.id);
+                let diff: serde_json::Map<String, serde_json::Value> = now.iter().filter(|(k, v)| old.and_then(|o| o.get(*k)) != Some(*v)).map(|(k, v)| (k.clone(), v.clone())).collect();
+                if !diff.is_empty() { s.room.fields_out.entry(inst.id.clone()).or_default().extend(diff); s.room.fields_sent.insert(inst.id.clone(), now); }
+            }
+        }
         for o in &svc_out {
             if alive(&inst.id) { call(inst, o.event, o.args.iter().map(|a| if a.is_null() { Dynamic::UNIT } else { rhai::serde::to_dynamic(a).unwrap_or(Dynamic::UNIT) }).collect()); }
         }
@@ -1487,6 +1624,7 @@ fn apply(world: &mut World) {
         let ent = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();
         match c {
             Cmd::Spawn(t, id, p) => spawn::template(world, &t, &id, p),
+            Cmd::Net(a) => crate::sync::ask(world, a),
             Cmd::Take(id, p) => pool::take(world, &id, p),
             Cmd::Give(id) => if let Some(e) = ent(world, &id) { pool::give(world, e); },
             Cmd::Crowd(id, n) => if let Some(e) = ent(world, &id) { pool::set_count(world, e, n); },
@@ -1596,6 +1734,10 @@ fn apply(world: &mut World) {
             Cmd::AnimSpeed(id, v) => if let Some(e) = ent(world, &id) { anim::speed(world, e, v); },
             Cmd::AnimSet(id, n) => if let Some(e) = ent(world, &id) && let Err(m) = anim::set_animation_set(world, e, &n) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
             Cmd::Ik(id, bone, c) => if let Some(e) = ent(world, &id) && let Err(m) = ik::change(world, e, &bone, c) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
+            Cmd::Param(id, n, v) => if let Some(e) = ent(world, &id) && let Err(m) = crate::animator::set_param(world, e, &n, v) { with(world, |s| s.errors.push(format!("{id}: set_param: {m}"))); },
+            Cmd::Trigger(id, n) => if let Some(e) = ent(world, &id) && let Err(m) = crate::animator::set_trigger(world, e, &n) { with(world, |s| s.errors.push(format!("{id}: set_trigger: {m}"))); },
+            Cmd::LayerWeight(id, l, v) => if let Some(e) = ent(world, &id) && let Err(m) = crate::animator::set_layer_weight(world, e, &l, v) { with(world, |s| s.errors.push(format!("{id}: set_layer_weight: {m}"))); },
+            Cmd::Shape(id, n, v) => if let Some(e) = ent(world, &id) { crate::animator::set_shape(world, e, &n, v); },
             Cmd::Flip(id, x, y) => if let Some(e) = ent(world, &id) && let Some(mut a) = world.get_mut::<anim::Anim>(e) { a.flip(x, y); },
             Cmd::Go(id, g, speed) => if let Some(e) = ent(world, &id) {
                 world.entity_mut(e).remove::<life::Mover>();

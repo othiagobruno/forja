@@ -1,0 +1,121 @@
+{
+ "settings": {
+  "sky_color": "#c9d3de",
+  "ambient_color": "#d8dde6",
+  "ambient_brightness": 400
+ },
+ "objects": [
+  {
+   "id": "sol",
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 4000,
+     "shadows": true
+    }
+   },
+   "rotation": [
+    -45,
+    140,
+    0
+   ]
+  },
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#4a4d52",
+     "roughness": 0.6
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "smile_0",
+   "components": {
+    "model": {
+     "path": "models/face.glb",
+     "blend_shapes": {
+      "smile": 0.0
+     }
+    }
+   },
+   "position": [
+    0.45,
+    1.0,
+    0.0
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "smile_50",
+   "components": {
+    "model": {
+     "path": "models/face.glb",
+     "blend_shapes": {
+      "smile": 0.5
+     }
+    }
+   },
+   "position": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "smile_100",
+   "components": {
+    "model": {
+     "path": "models/face.glb",
+     "blend_shapes": {
+      "smile": 1.0
+     }
+    }
+   },
+   "position": [
+    -0.45,
+    1.0,
+    0.0
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "camera",
+   "components": {
+    "camera": {
+     "fov": 30
+    }
+   },
+   "position": [
+    0.0,
+    1.05,
+    -1.6
+   ],
+   "rotation": [
+    -2,
+    180,
+    0
+   ]
+  }
+ ]
+}
