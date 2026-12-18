@@ -16,7 +16,7 @@ screen set in one single way, and with all of it in ready-made skills for the AI
 | Android signing | upload key outside the project; on CI, through secrets | ready |
 | Pipeline | `forja ci github` or `forja ci codemagic` writes the file into the project | ready, not yet run on a service |
 | Skills for the AI | `skills/` in the repository and the `app`, `build` and `ci` topics in the MCP manual | ready |
-| iPhone (.ipa and TestFlight) | Xcode project and Apple signing | phase 2 (user decision: no real device for now) |
+| iPhone (.ipa and TestFlight) | `forja build ios_release`: signed `.ipa` for the App Store, sent by the `store` plan after approval (§14.3) | ready, not yet sent to Apple (no real device) |
 | Upload to the stores | always a person; automatic only in phase 2, with approval | rule |
 | Mac app (`.app`) | `forja build mac`: the game, icon and name, signed only for this Mac (§13) | ready |
 | Windows, Linux, Web | `forja build windows|linux|web`: code ready behind cfg; the user said "not now" to the tools (§13.4) | on hold |
@@ -590,5 +590,26 @@ Fallbacks:
   - a certificate the user already has: `forja store login apple-cert --p12 <file>`, its password on stdin and
     to `openssl -passin stdin`;
   - if the key cannot read certificates (403), the plan goes on without the `signing:` actions.
-- Not yet: the `.ipa` itself. It needs the iOS device Rust target (an install waiting for the user); then the
-  build signs with the Keychain identity and the profile above.
+- The `.ipa`: `forja build ios_release` (`mobile.rs`, `ios_store`), saved where the plan looks for it
+  (`.forja/ios/Game.ipa`):
+  - first it checks the signing (`signing::ready`): the `credential.apple` name, the saved certificate and the
+    profile. Anything missing comes back as `issues` with the fix, before compiling;
+  - compiles `forja_player` for `aarch64-apple-ios` (release, without `dev`), with `IPHONEOS_DEPLOYMENT_TARGET` =
+    `ios.min_ios`, so the binary has the same minimum as the Info.plist;
+  - packages `.forja/ios-store/Payload/Game.app`: the binary, the game files, the icon in an asset catalog (`actool`,
+    a 1024 PNG without alpha, which the App Store asks for), the splash, the Info.plist for `iPhoneOS` plus the keys
+    Apple checks on upload (`DTSDKName`, `DTXcode`, `DTPlatformBuild`, `BuildMachineOSBuild`,
+    `UIRequiredDeviceCapabilities` arm64);
+  - signs (`Ready::sign`): the profile goes in as `embedded.mobileprovision`; the entitlements come from the
+    profile (checked: same bundle id, not expired, made with this certificate, no `get-task-allow`) and the
+    wildcard keychain group becomes the app's, as Xcode does; `codesign` with the certificate's SHA-1, then
+    `codesign --verify --strict --deep`. A key in the Keychain is found by `codesign` (macOS may ask once to
+    allow it). A key in a file (`FORJA_CREDENTIALS=file`) goes into a temporary keychain made through
+    `security -i` (random password on stdin, not in the search list) and deleted at the end;
+  - zips `Payload` into the `.ipa`. It never installs on a device.
+- Measured on this Mac (4 cores, empty test project, throwaway certificate and profile): first compile for the
+  new target 8 min 15 s; with only the deployment target changed, 6 min 20 s; nothing changed, 3 s (compile
+  0.6 s, package 0.4 s, sign 1.9 s). `.ipa` 31.7 MB (app 84 MB, binary 82 MB: `release` profile; the `desktop`
+  profile, `opt-level "s"`, would make it about half). The test `sign_app_with_saved_certificate_and_profile`
+  signs a fake app with a throwaway certificate on every `check.sh`.
+- To confirm on the first real upload (it waits for the user): Apple's checks of the `.ipa` (icon, keys above).

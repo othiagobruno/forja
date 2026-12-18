@@ -524,7 +524,7 @@ impl Forja {
         out(slow(move || session::stop(&p.session, v)).await)
     }
 
-    #[tool(description = "Builds the app: android (test APK), android_release (signed AAB for Google Play, needs the upload key), ios_simulator, mac (Mac .app, signed only for this Mac), windows, linux or web (these three need tools installed first: doctor lists them). The first time takes a few minutes. Never publishes. Read guide('build') first.")]
+    #[tool(description = "Builds the app: android (test APK), android_release (signed AAB for Google Play, needs the upload key), ios_simulator, ios_release (signed .ipa for the App Store, needs the distribution certificate and profile: the store plan makes them after approval), mac (Mac .app, signed only for this Mac), windows, linux or web (these three need tools installed first: doctor lists them). The first time takes a few minutes. Never publishes. Read guide('build') first.")]
     async fn build(&self, Parameters(a): Parameters<At<Build>>) -> CallToolResult {
         let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
         history::touch_mcp(&root, "build");

@@ -53,7 +53,7 @@ pub enum Action {
 /// Abre, reinicia ou para. Resultado: {"ok", "device", "port", ...} ou {"ok": false, "stage", "error"|"issues"}.
 pub fn act(root: &Path, t: Target, a: Action, on: &mut dyn FnMut(Value)) -> Result<Value, String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
-    if t == Target::AndroidRelease {
+    if matches!(t, Target::AndroidRelease | Target::IosRelease) {
         return Ok(json!({"ok": false, "stage": "validate", "error": "The store package does not open in Test mode. Use the android target."}));
     }
     if t.desktop() {

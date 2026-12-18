@@ -14,7 +14,11 @@ description: Builds a Forja game's app (test APK, signed AAB for Google Play, Ma
 ## Targets (`build` in the MCP, or `forja build <target>`)
 - `android`: test APK, signed with the debug key, to install on an emulator or a device.
 - `android_release`: AAB for Google Play, signed with the game owner's **upload key**.
-- `ios_simulator`: app for the iPhone simulator. Real iPhone and TestFlight don't exist yet.
+- `ios_simulator`: app for the iPhone simulator.
+- `ios_release`: `.ipa` for the App Store (`.forja/ios/Game.ipa`), signed with the owner's distribution
+  certificate and App Store profile. If they are missing, the result lists them with the fix: the `store` plan for
+  `apple` makes them, only after the person approves. Sending the `.ipa` is the plan's `build:upload_ipa` action,
+  also only with approval. It never goes to a device.
 - `mac`: Mac app (`.forja/mac/<Name>.app`) with the game inside, the icon and the name. Needs only what comes
   with the Mac. It is signed only for this Mac: giving it to other people needs a Developer ID signature and
   Apple notarization (Apple account), which Forja does not do.

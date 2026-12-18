@@ -81,6 +81,12 @@ its key as a `.p12`, then:
 Type the `.p12` password and press Enter. Like the other passwords, it is read only from the keyboard (stdin). The
 certificate is saved as `apple-distribution`. Then delete the `.p12` or keep it outside the game folder.
 
+**Build the `.ipa`.** With both saved, run `forja build ios_release` (or the MCP `build` with `ios_release`). It
+signs the app with them and saves `.forja/ios/Game.ipa`. The first time, macOS may ask whether `codesign` can use
+the key: choose **Always Allow**. If the certificate or the profile is missing, the build says so before compiling
+and tells you which plan action makes it. The `.ipa` goes to Apple only through the plan's `build:upload_ipa`
+action, after you approve it.
+
 ## Demo account password for App Review
 
 When the game needs a sign-in, Apple's reviewers need a demo account. Save its password as a credential:

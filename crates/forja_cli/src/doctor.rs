@@ -6,6 +6,7 @@ use std::{path::Path, process::Command};
 
 const ANDROID: &str = "android";
 const IOS: &str = "ios_simulator";
+const IOS_STORE: &str = "ios_release";
 const MAC: &str = "mac";
 const WINDOWS: &str = "windows";
 const LINUX: &str = "linux";
@@ -23,7 +24,7 @@ struct Check {
 }
 
 fn name(t: Target) -> &'static str {
-    match t { Target::Android | Target::AndroidRelease => ANDROID, Target::IosSimulator => IOS, Target::Mac => MAC, Target::Windows => WINDOWS, Target::Linux => LINUX, Target::Web => WEB }
+    match t { Target::Android | Target::AndroidRelease => ANDROID, Target::IosSimulator => IOS, Target::IosRelease => IOS_STORE, Target::Mac => MAC, Target::Windows => WINDOWS, Target::Linux => LINUX, Target::Web => WEB }
 }
 
 /// Roda uma ferramenta na pasta da engine (vale o rust-toolchain.toml dela) sem deixar o rustup instalar nada.
@@ -62,6 +63,7 @@ fn rust_target(t: &str) -> Check {
         _ if t.contains("linux") => ("rust_linux", LINUX),
         _ if t.starts_with("wasm32") => ("rust_web", WEB),
         _ if t.ends_with("apple-darwin") => ("rust_mac_other", MAC),
+        "aarch64-apple-ios" => ("rust_ios", IOS_STORE),
         _ => ("rust_ios_sim", IOS),
     };
     Check { id, label: "Rust target", target, required: true, ok, detail, fix: format!("In the engine folder: rustup target add {t}") }
@@ -180,6 +182,25 @@ fn ios() -> Vec<Check> {
     v
 }
 
+/// .ipa da App Store: Xcode (actool e codesign), o SDK do iPhone e o alvo do Rust do aparelho. O certificado e o
+/// perfil vem da loja (crate::store::signing) e o build confere antes de compilar.
+fn ios_store() -> Vec<Check> {
+    if !cfg!(target_os = "macos") {
+        return vec![Check { id: "macos", label: "macOS", target: IOS_STORE, required: true, ok: false, detail: "the iOS app can only be built on a Mac".into(), fix: "Use a Mac with Xcode".into() }];
+    }
+    let x = run("xcode-select", &["-p"]);
+    let ok = x.as_ref().is_ok_and(|p| p.contains(".app/"));
+    let s = run("xcrun", &["--sdk", "iphoneos", "--show-sdk-version"]);
+    vec![
+        Check { id: "xcode", label: "Xcode", target: IOS_STORE, required: true, ok,
+            detail: match x { Ok(p) if ok => p, Ok(p) => format!("only the Command Line Tools ({p})"), Err(e) => e },
+            fix: "Install Xcode from the App Store and run: sudo xcode-select -s /Applications/Xcode.app".into() },
+        Check { id: "ios_sdk", label: "iOS SDK", target: IOS_STORE, required: true, ok: s.is_ok(),
+            detail: s.map(|n| format!("iOS {n}")).unwrap_or_else(|e| e), fix: "Open Xcode > Settings > Components and install the iOS platform".into() },
+        rust_target("aarch64-apple-ios"),
+    ]
+}
+
 /// Lista de checagem. Com um alvo, so os itens dele; `ok` diz se esse alvo ja pode ser gerado. Sem alvo: Android,
 /// iPhone e Mac (os do painel Build). Windows, Linux e Web so quando pedidos.
 pub fn report(only: Option<Target>) -> Value {
@@ -188,6 +209,7 @@ pub fn report(only: Option<Target>) -> Value {
     let mut all = Vec::new();
     if want(ANDROID) { all.extend(android()); }
     if want(IOS) { all.extend(ios()); }
+    if want(IOS_STORE) { all.extend(ios_store()); }
     if want(MAC) { all.extend(mac()); }
     if let Some(t) = only.filter(|t| matches!(t, Target::Windows | Target::Linux)) { all.extend(desktop(t)); }
     if want(WEB) { all.extend(web()); }

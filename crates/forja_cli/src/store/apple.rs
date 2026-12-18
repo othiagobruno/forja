@@ -112,7 +112,7 @@ fn field<'a>(t: &'a Texts, k: &str) -> Option<&'a String> {
     match k { "name" => t.name.as_ref(), "subtitle" => t.subtitle.as_ref(), "keywords" => t.keywords.as_ref(), "description" => t.description.as_ref(), "promo" => t.promo.as_ref(), _ => t.whats_new.as_ref() }
 }
 
-/// Versao, build e .ipa do forja.json (o .ipa sai do build do iPhone, que ainda espera o alvo do Rust).
+/// Versao, build e .ipa do forja.json (o .ipa sai do `forja build ios_release`).
 pub fn want_from_project(root: &Path, testflight: Vec<String>, submit: bool) -> Result<Want, String> {
     let p = forja_core::ops::load_project(root)?;
     let code = forja_core::project::version_code(&p.version).ok_or_else(|| format!("invalid version '{}' in forja.json", p.version))?;
@@ -269,7 +269,7 @@ fn diff(w: &Want, n: &Now, demo_pw: Option<&str>) -> Result<Vec<Value>, String> 
                     Value::Null, json!({"path": ipa, "bytes": bytes, "sha256": super::play::sha256(ipa)?})));
             }
             None if w.optional => return diff(&Want { testflight: vec![], submit: false, optional: false, ..w.clone() }, n, demo_pw),
-            None if !w.testflight.is_empty() || w.submit => return Err(format!("build {} of version {} is not in App Store Connect yet: build the .ipa first", w.build, w.version)),
+            None if !w.testflight.is_empty() || w.submit => return Err(format!("build {} of version {} is not in App Store Connect yet: build the .ipa first (forja build ios_release)", w.build, w.version)),
             None => {}
         }
     }

@@ -10,6 +10,8 @@ use std::{collections::VecDeque, fs, io::{BufRead, BufReader, Write}, path::{Pat
 #[value(rename_all = "snake_case")]
 pub enum Target {
     IosSimulator,
+    /// Signed .ipa for the App Store, with the distribution certificate and profile from `forja store plan apple`
+    IosRelease,
     /// Test APK (debug key)
     Android,
     /// AAB for Google Play, signed with the upload key saved by `forja signing`
@@ -263,6 +265,7 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     if env["ok"] != true { return Ok(json!({"ok": false, "stage": "environment", "issues": env["missing"], "log": log})); }
     let r = match t {
         Target::IosSimulator => ios(&root, &p, &mut f),
+        Target::IosRelease => ios_store(&root, &p, &mut f),
         Target::Android => android(&root, &p, &mut f, false),
         Target::AndroidRelease => android(&root, &p, &mut f, true),
         Target::Mac | Target::Windows | Target::Linux | Target::Web => crate::desktop::build(&root, &p, t, &mut f),
@@ -304,6 +307,89 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app), "sign for the simulator", f, (0.95, 0.99), "", 1)?;
     Ok(json!({"ok": true, "app": app, "bundle_id": p.bundle_id, "bytes": size(&app),
         "next": format!("xcrun simctl install booted '{}' && xcrun simctl launch booted {}", app.display(), p.bundle_id)}))
+}
+
+/// .ipa da App Store (S3): o jogo compilado para o aparelho, sem o modo de desenvolvimento, icone no catalogo de
+/// assets (actool, com o de 1024 sem transparencia), o perfil App Store dentro e assinado com o certificado de
+/// distribuicao (crate::store::signing). Fica em .forja/ios/Game.ipa, onde o `forja store plan apple` procura.
+/// Nao instala em aparelho nem envia: o envio e a acao build:upload_ipa do plano, com a aprovacao da pessoa.
+fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
+    const T: &str = "aarch64-apple-ios";
+    // Assinatura conferida antes de compilar: sem certificado ou perfil, minutos de build iam para o lixo.
+    let st = forja_core::store::load(root);
+    let signer = match crate::store::signing::ready(&crate::store::cred::Vault::from_env(), &st.settings.credential.apple, &p.bundle_id) {
+        Ok(s) => s,
+        Err(issues) => return Ok(json!({"ok": false, "stage": "environment", "issues": issues})),
+    };
+    f.stage("compile", "Compiling the game for iPhone (the first time takes a few minutes)", 0.10);
+    // O binario leva o mesmo iOS minimo do Info.plist (senao o rustc usa o 10.0).
+    exec(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player"]).env("IPHONEOS_DEPLOYMENT_TARGET", &p.ios.min_ios).current_dir(engine()),
+        "compile for iPhone", f, (0.10, 0.80), "Compiling ", crates())?;
+    f.stage("package", "Packaging the app with the game files", 0.80);
+    let stage = root.join(".forja/ios-store");
+    let app = stage.join("Payload/Game.app");
+    fs::create_dir_all(&app).map_err(|e| e.to_string())?;
+    fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
+    let a = assets(root, &app.join("assets"), &Default::default())?;
+    f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
+    let icons = app_icon(root, p, &stage, &app, f)?;
+    let splash = p.splash.as_ref().and_then(|s| s.image.as_ref());
+    if let Some(img) = splash { fs::copy(root.join(img), app.join("forja_splash.png")).map_err(|e| e.to_string())?; } else { let _ = fs::remove_file(app.join("forja_splash.png")); }
+    let plist = crate::native::ios_plist(p, code(p), &icons, "iPhoneOS", splash.map(|_| "forja_splash.png"));
+    let at = plist.rfind("</dict></plist>").ok_or("Info.plist without an end")?;
+    fs::write(app.join("Info.plist"), format!("{}{}{}", &plist[..at], toolchain_keys(), &plist[at..])).map_err(|e| e.to_string())?;
+    crate::native::ios_localized(&app, p)?;
+    f.stage("sign", "Signing with your App Store certificate", 0.92);
+    signer.sign(&app, &p.bundle_id)?;
+    f.line("signature checked (codesign --verify --strict)");
+    // O .ipa e o Payload em zip. Apaga o anterior: o zip acrescentaria por cima.
+    let ipa = root.join(".forja/ios/Game.ipa");
+    fs::create_dir_all(ipa.parent().unwrap_or(root)).map_err(|e| e.to_string())?;
+    let _ = fs::remove_file(&ipa);
+    exec(Command::new("zip").args(["-qry", "-X"]).arg(&ipa).arg("Payload").current_dir(&stage), "make the .ipa", f, (0.96, 0.99), "", 1)?;
+    Ok(json!({"ok": true, "ipa": ipa, "bundle_id": p.bundle_id, "version": p.version, "build": code(p).to_string(), "bytes": size(&ipa), "app_bytes": size(&app),
+        "next": "Run forja store plan apple: it lists build:upload_ipa, which sends this file only after you approve it. Forja does not publish on its own."}))
+}
+
+/// Icone do app no catalogo de assets (a App Store exige): um PNG de 1024 sem canal de transparencia, compilado pelo
+/// actool. Devolve as chaves de icone que o actool pede para o Info.plist.
+fn app_icon(root: &Path, p: &Project, stage: &Path, app: &Path, f: &mut Feed) -> Result<String, String> {
+    let set = stage.join("icon/Assets.xcassets/AppIcon.appiconset");
+    fs::create_dir_all(&set).map_err(|e| e.to_string())?;
+    let big = stage.join("icon/icon-1024.png");
+    if !icon(root, p, 1024, &big, f) { return Err("could not make the 1024 px app icon, which the App Store needs".into()); }
+    let img = image::open(&big).map_err(|e| e.to_string())?;
+    img.to_rgb8().save_with_format(set.join("icon-1024.png"), image::ImageFormat::Png).map_err(|e| e.to_string())?;
+    fs::write(set.parent().unwrap_or(&set).join("Contents.json"), r#"{"info":{"author":"forja","version":1}}"#).map_err(|e| e.to_string())?;
+    fs::write(set.join("Contents.json"), r#"{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"forja","version":1}}"#).map_err(|e| e.to_string())?;
+    let partial = stage.join("icon/partial.plist");
+    let mut c = Command::new("xcrun");
+    c.arg("actool").arg(set.parent().unwrap_or(&set)).arg("--compile").arg(app).args(["--platform", "iphoneos", "--minimum-deployment-target", &p.ios.min_ios, "--app-icon", "AppIcon", "--output-format", "human-readable-text"])
+        .arg("--output-partial-info-plist").arg(&partial);
+    for d in &p.ios.devices { c.args(["--target-device", match d { forja_core::native::Device::Iphone => "iphone", forja_core::native::Device::Ipad => "ipad" }]); }
+    exec(&mut c, "compile the app icon (actool)", f, (0.88, 0.90), "", 1)?;
+    let t = fs::read_to_string(&partial).map_err(|e| format!("actool: {e}"))?;
+    let (Some(a), Some(b)) = (t.find("<dict>"), t.rfind("</dict>")) else { return Err("actool did not say which icon keys to use".into()) };
+    Ok(t[a + 6..b].trim().to_string())
+}
+
+/// Chaves que a Apple confere no envio: SDK, Xcode e Mac do build, e o processador de 64 bits.
+fn toolchain_keys() -> String {
+    let out = |c: &mut Command| c.output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    let sdk = out(Command::new("xcrun").args(["--sdk", "iphoneos", "--show-sdk-version"]));
+    let sdk_build = out(Command::new("xcrun").args(["--sdk", "iphoneos", "--show-sdk-build-version"]));
+    let x = out(Command::new("xcodebuild").arg("-version"));
+    let mut l = x.lines();
+    // "Xcode 16.2" vira "1620"; "Build version 16C5032a" vira "16C5032a".
+    let n: Vec<u32> = l.next().unwrap_or("").trim_start_matches("Xcode ").split('.').map(|v| v.parse().unwrap_or(0)).collect();
+    let xcode = format!("{}{}{}", n.first().copied().unwrap_or(0), n.get(1).copied().unwrap_or(0), n.get(2).copied().unwrap_or(0));
+    let xcode = format!("{xcode:0<4}");
+    let xbuild = l.next().unwrap_or("").trim_start_matches("Build version ").to_string();
+    let mac = out(Command::new("sw_vers").arg("-buildVersion"));
+    format!("<key>DTPlatformName</key><string>iphoneos</string>\n<key>DTPlatformVersion</key><string>{sdk}</string>\n<key>DTSDKName</key><string>iphoneos{sdk}</string>\n\
+<key>DTSDKBuild</key><string>{sdk_build}</string>\n<key>DTPlatformBuild</key><string>{sdk_build}</string>\n<key>DTXcode</key><string>{xcode}</string>\n\
+<key>DTXcodeBuild</key><string>{xbuild}</string>\n<key>DTCompiler</key><string>com.apple.compilers.llvm.clang.1_0</string>\n\
+<key>BuildMachineOSBuild</key><string>{mac}</string>\n<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>\n")
 }
 
 fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Value, String> {

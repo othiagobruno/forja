@@ -206,6 +206,14 @@ pub(crate) fn identity(v: &Vault, name: &str) -> Result<Value, String> {
     Ok(m)
 }
 
+/// A chave do certificado guardada em arquivo (sem Keychain), so para o build do iPhone assinar num keychain
+/// temporario (crate::store::signing). Nunca vai para o resultado.
+pub(crate) fn identity_key(v: &Vault, name: &str) -> Result<String, String> {
+    let m = identity(v, name)?;
+    if m["storage"] != "file" { return Err(format!("the key of '{name}' is in the macOS Keychain")); }
+    read_secret(v, name, "file")
+}
+
 /// Importa um certificado de distribuicao que a pessoa ja tem (.p12 exportado do Keychain de outro Mac). A senha do
 /// .p12 chega pelo stdin e vai para o openssl tambem pelo stdin. Fica com o nome "<credencial>-distribution".
 pub fn login_apple_cert(v: &Vault, credential: &str, p12: &Path, password: &str) -> Result<Value, String> {
