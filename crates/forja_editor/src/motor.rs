@@ -2,6 +2,7 @@
 //! - Problems from `validate`: catalog by `code` (`problema.<code>` and `conserto.<code>`, TEXTOS.md section 14).
 //! - Inspector tips (the `///` of the components): table English -> Portuguese in `assets/dicas_pt.json`.
 //! - Fixed CLI sentences (build steps, signing): catalog keys `cli.*`, whose English is the CLI sentence itself.
+//!
 //! Anything not found shows as the engine wrote it, so nothing ever shows empty.
 use std::{borrow::Cow, collections::HashMap, sync::LazyLock};
 
