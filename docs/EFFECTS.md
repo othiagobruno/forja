@@ -633,6 +633,22 @@ question changed.
 - **Lamp shadows:** +3.0 ms on high (two cube shadows of 1024 per face plus the spot), +1.95 ms on medium (the budget
   keeps 1 lamp and the spot; cubes of 512). The criterion (< 2 ms) holds on medium, the phone level; on high it does not on
   this loaded Mac. To decide: smaller cubes on high (512) or 1 lamp with shadow on high too.
+- **Decision (Rodrigo, 18/12): cube of 512 on high too, and at most 2 lamps with shadow on high (spots stay 4).**
+  Measured again, release, high, 7 interleaved rounds, the same player with `FORJA_X_LAMP_1024=1` for "before" (load 16
+  to 21: the team's builds did not stop):
+
+  | room, 2 lamps and 1 spot | p50 median (range) | p95 median |
+  |---|---|---|
+  | without shadow (`room_no_shadows`) | 2.01 ms (1.84 to 2.11) | 2.61 ms |
+  | with shadow, cube 1024 (before) | 5.13 ms (4.71 to 5.68) | 6.08 ms |
+  | with shadow, cube 512 (now) | 5.12 ms (4.80 to 5.52) | 5.89 ms |
+
+  The size of the cube does not change the time: the cost is the 13 shadow views (6 faces per lamp plus the spot), each
+  one a pass over the objects, about 0.24 ms each here. 512 saves GPU memory (6 faces of depth, 4 bytes per pixel: 24 MB per
+  lamp at 1024, 6 MB at 512, so 18 MB less per lamp), not time. So 2 lamps and 1 spot with shadow still add ~3.1 ms on high: over the 2 ms target.
+  The limit of 2 lamps on high keeps a scene with more lamps from going further; the scene of the criterion already has
+  only 2. What would reach < 2 ms on high is 1 lamp with shadow (as on medium: +1.95 ms) or lamps casting shadow only
+  from the objects near them.
 - **Probe, 100 decals and fog:** within the noise (each range covers the base one), on both levels. Criterion "100 decals
   < 1 ms": +0.5 ms on high, +0.09 ms on medium.
 - **Live probe (`update_every: 30`, `room_probe_live`):** p50 5.77 -> 6.25 ms; p95 6.93 -> 16.52 ms (the capture frames:

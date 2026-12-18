@@ -3,8 +3,9 @@
 18/12/2026. Design owner: Yasmin. Code: Fernanda, **after** Caio's `store` API (S5) exists and after U1 to U4.
 Plan: [ROADMAP.md](ROADMAP.md), "Store publishing". Theme: [EDITOR_THEME.md](EDITOR_THEME.md) and
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md); token names as in `ds/tokens.rs`. Accent **blue** (`ACCENT` #2F6FEB), warnings
-orange-yellow (`WARNING` #E5A84B). Final PT/EN texts: Lara. The key table (§10) is a proposal: whoever builds the
-screen adds the keys to `TEXTS.md` and `TEXTS_EN.md` in the same commit.
+orange-yellow (`WARNING` #E5A84B). Store limits, sizes and forms: [STORE_RULES.md](STORE_RULES.md) (Lara, S7, with
+official sources). Final PT/EN texts: `TEXTS.md` / `TEXTS_EN.md` §26 (Lara, e13f7b6); the keys there are the ones
+this doc names. PT words: track = "faixa", screenshots = "Capturas de tela" (as in Play Console).
 
 Who feeds the screen:
 
@@ -24,7 +25,7 @@ Who feeds the screen:
 1. **No credential ever appears.** No key, password, key file path, key id, issuer id or token on screen, in the
    Console, in a tooltip, in a log line or in a photo. The screen only says *connected / not connected* and the app
    it found. Fields where the person types a secret are write-only: after saving they show "Saved in the Keychain"
-   and a "Replace…" button, never the value. This includes the reviewer demo account password (§6.2).
+   and a "Replace…" button, never the value. This includes the reviewer demo account password (§5.2).
 2. **Nothing reaches a store without the confirmation in §7**, every time. Editing texts, adding screenshots,
    choosing a track or a rollout percent only changes files in `store/`; they become store actions only inside a
    confirmed send. There is no "send this field now" button anywhere.
@@ -66,7 +67,7 @@ Unity parity tools, **Publish is a center tab**, next to Scene, Game and code fi
 │  ⚑ Version & track  │                                                                        │
 │  ± Changes        7 │                                                                        │
 │ HISTORY             │                                                                        │
-│  ◷ Last sends       │                                                                        │
+│  ◷ Recent sends     │                                                                        │
 └─────────────────────┴────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -183,6 +184,11 @@ Each field:
   different limits for the same field, the counter shows the **smaller** limit and the tooltip lists both.
 - **Limits are never written in the screen code**: they come from `store validate` (table owned by Lara, S7), which
   also says whether the store counts characters or bytes. The numbers in these mockups are examples.
+- **Bytes:** App Store keywords and the notes for App Review count UTF-8 **bytes** (STORE_RULES §1). Their counter
+  reads "84 / 100 bytes" and the tooltip says "Accented letters count 2"; over the limit uses
+  `publicar.campo.longo_bytes`.
+- **Store advice** (STORE_RULES §1 warnings: "#1", "Best", price words, repeated keywords…) shows as a `WARNING`
+  line under the field, never as an error and never blocking a send: the store decides.
 - Multiline fields (Description, What's new): `TextEdit` 8 rows, grows to 16, then scrolls. Keywords: one line,
   comma separated, with a hint "Separate with commas. No spaces needed after them."
 - Empty required field in a non-default language: placeholder in `TEXT_DISABLED` shows the default language text,
@@ -193,19 +199,26 @@ Each field:
 - **Saving:** the text goes to its file in `store/` 500 ms after typing stops (like other editor files, ⌘Z works in
   the field). The tab never has an unsaved state, so "what is on disk" is always "what will be compared and sent".
 
-Fields (example list; Lara's S7 table is the source):
+Fields (STORE_RULES §1 is the source; this list follows it):
 
 | Field | Google Play | App Store |
 |---|---|---|
 | App name | ✓ | ✓ |
 | Subtitle | — | ✓ |
 | Short description | ✓ | — |
-| Description | ✓ | ✓ |
+| Full description | ✓ | ✓ |
 | Keywords | — | ✓ |
 | Promotional text | — | ✓ |
 | What's new | ✓ | ✓ |
-| Privacy policy link | ✓ | ✓ |
-| Support / website link | ✓ | ✓ |
+| Support URL | — | ✓ |
+| Marketing URL (optional) | — | ✓ |
+| Privacy policy URL | ✓ | ✓ |
+
+- Promotional text gets the note "Changes at any time, no new version needed". What's new is hidden on the first
+  version of the app (Apple does not take it then).
+- The Play privacy policy URL is set on the Play site (no API): the field keeps it, and the Play chip on it reads
+  "On the site" (`publicar.form.so_no_site`), like the forms in §5.
+- Notes for App Review live in the "Review information for Apple" form (§5), not here.
 
 ---
 
@@ -216,20 +229,24 @@ language tabs hide and one set is used).
 
 ```
  GOOGLE PLAY
- ▯ Phone                       1080 × 1920 or larger       3 of 8          [ ◎ Capture by playing… ]
+ ▯ Phone                       1080 × 1920                  3 of 8          [ ◎ Capture by playing… ]
    ┌────┐ ┌────┐ ┌────┐ ┌ ─ ─┐
    │    │ │    │ │ NEW│ │ +  │
    └────┘ └────┘ └────┘ └ ─ ─┘
- ▭ Tablet 10"                  …                            0 of 8   Optional
- ▭ Store graphic               1024 × 500                   ✓
+ ▭ Tablet 7" and 10"           1080 px or more              0 · at least 4 when given   Optional
+ ▭ Feature graphic             1024 × 500, no alpha         ✓
+ ◻ Icon                        512 × 512 (project image)    ✓
+ ▶ Preview video               YouTube link                 —                Optional
 
  APP STORE
- ▯ iPhone 6.9"                 1320 × 2868                  4 of 10
+ ▯ iPhone                      1206 × 2622                  4 of 10
+ ▯ iPhone large                1320 × 2868                  4 of 10  Optional
  ▭ iPad 13"                    2064 × 2752                  2 of 10  ✕ 2 have the wrong size
- ▶ Preview video               up to 30 s                   0 of 3   Optional
+ ▶ Preview video               886 × 1920, 15 to 30 s       0 of 3   Optional
 ```
 
-(sizes and counts are examples: they come from `store validate`.)
+(STORE_RULES §2 "The capture set Forja makes"; `store validate` gives the numbers, the screen does not keep them.
+Landscape games swap width and height. The iPad row only shows when the game runs on iPad.)
 
 - **Row header** (28): device icon (`DEVICE_MOBILE` / `DEVICE_TABLET` / `IMAGE_SQUARE` / `FILM_STRIP`), name 13,
   required size mono 11 `TEXT_MUTED`, count "3 of 8" (`DANGER` when below the minimum, with "Needs at least 2"),
@@ -238,8 +255,12 @@ language tabs hide and one set is used).
   horizontal scroll. Order = store order: drag to reorder (drop line 2 px `ACCENT`). Hover: border
   `BORDER_STRONG` + × button (`icon_button`, top-right) "Remove from the store page" (only removes from `store/`;
   it is a plan change like any other). Double-click opens the image in the Image tab.
-- **Wrong size:** thumbnail border `DANGER` + `WARNING_CIRCLE` 14 on the corner; tooltip and row line: "1170 × 2532.
-  The iPad 13" slot needs 2064 × 2752." No automatic resizing in v1.
+- **Wrong size or alpha:** thumbnail border `DANGER` + `WARNING_CIRCLE` 14 on the corner; tooltip and row line:
+  "1170 × 2532. The iPad 13" slot needs 2064 × 2752." An image with transparency where the store forbids it (App
+  Store screenshots, Play feature graphic): "This image has transparency. The store needs it without." No
+  automatic fixing in v1.
+- **Icon** comes from the project (`forja.json` icon, made by Codex), not a capture: the row shows it with "Change
+  in Project settings".
 - **New since the last send:** chip "New" (`Tone::Accent`) on the thumbnail corner.
 - **Add:** dashed tile (`BORDER_STRONG`, `PLUS` 16) = "Add images…" picker; dropping image files from Finder on the
   strip also works (they are copied into `store/`).
@@ -248,8 +269,8 @@ language tabs hide and one set is used).
   "Add a caption frame" switch. "Capture" runs `forja run` in the background: no window opens; progress in the status
   bar ("Capturing screenshots · 6 of 12"); new images arrive with the "New" chip. Cancel in the status bar item.
 - **Preview video** (App Store): same strip, thumbnail = first frame with `PLAY` 16 in a dark circle and the length
-  "0:24" mono 11; over the limit → `DANGER` like a wrong size. Google Play's promo video is a link field on the
-  Texts page.
+  "0:24" mono 11; outside 15 to 30 s → `DANGER` like a wrong size. **Google Play's video** is only a YouTube link
+  (URL field in its row): Forja never uploads to YouTube.
 - **LIGHTWEIGHT:** thumbnails are decoded once to 240 px tall (2× for Retina), cached with the file's change time,
   and only rows on screen load them (same path as `ds::thumbnails`).
 
@@ -257,25 +278,55 @@ language tabs hide and one set is used).
 
 ## 5. Forms (S7, questions by Lara)
 
-The store questionnaires, saved as answers in `store/`:
+The store questionnaires, saved as answers in `store/forms/` (STORE_RULES §3 and §4). **Some go through the API
+and some only exist on the store site** (no API found): the screen must make that difference obvious, because the
+second kind is never sent by Forja.
 
-| Form | Google Play | App Store |
+| Form | Store | How it gets there |
 |---|---|---|
-| Age rating | ✓ | ✓ |
-| Data safety / App privacy | ✓ | ✓ |
-| Ads in the app | ✓ | — |
-| Target audience | ✓ | — |
-| Export compliance (encryption) | — | ✓ |
-| Review notes for Apple | — | ✓ |
+| Age rating | App Store | Forja sends it |
+| Encryption (export compliance) | App Store | Forja sends it |
+| Review information for Apple | App Store | Forja sends it |
+| Data safety | Google Play | Forja sends it |
+| Content rating (IARC) | Google Play | on the site |
+| App Privacy | App Store | on the site |
+| Contains ads | Google Play | on the site |
+| Target audience | Google Play | on the site |
+| Sign-in details for review | Google Play | on the site |
+| Create the app (first time) | both | on the site |
 
-- One card per form (`ds::card`, 56 header): icon `CLIPBOARD_TEXT`, name, store chips, status on the right:
-  "Answered 12/12" (`SUCCESS` dot), "Not answered" (`DANGER`), "Changed since the last send" (`WARNING`).
-  Button "Answer…" / "Review…".
-- The form opens in a dialog (width 640): one question per block, title 13 semibold, help 12 `TEXT_SECONDARY`,
-  answers as radio rows or checkboxes, a "Why the store asks" link. Footer: Cancel / Save.
-- **Suggested from the project:** when `forja.json` already tells the answer (ads service on → "Contains ads: Yes";
-  analytics on → data collected), the answer comes pre-selected with the chip "From your project"
-  (`Tone::Info`) and the reason in the tooltip. The person still saves it; nothing is answered silently.
+### 5.1 Cards
+Two groups on the page: **"Forja sends these"** and **"Only on the store site"** (`publicar.form.so_no_site`).
+One card per form (`ds::card`, header 44): icon `CLIPBOARD_TEXT`, name, store chip, status on the right.
+
+| State | Look | Button |
+|---|---|---|
+| Not answered | `DANGER` dot + `publicar.form.nao_respondido` | "Answer…" |
+| Partly answered | `WARNING` dot + "Answered 18 of 25" | "Answer…" |
+| Answered | `SUCCESS` dot + "Answered 25 of 25" | "Review…" |
+| Changed since the last send | `WARNING` dot + `publicar.form.mudou` | "Review…" |
+| On the site, not marked | `WARNING` dot + "To do on the site" | "Open the site" (`ARROW_SQUARE_OUT`) + "Answers…" |
+| On the site, marked done | `SUCCESS` dot + "Done on the site · 12/12" | "Answers…" |
+| On the site, answers changed after marking | `WARNING` dot + "Your answers changed after 12/12. Update them on the site." | "Open the site" |
+
+- **Site-only cards** have a 2 px `BORDER_STRONG` left bar and the `ARROW_SQUARE_OUT` icon next to the title, so
+  they never look like something Forja sends. They never appear in Changes (§7.1) nor in the confirmation (§7.2).
+  In "Ready to send?" (§2.3) an unmarked one is a `WARNING`, not an error: Forja cannot know what is on the site.
+- "Answers…" for a site-only form opens the same form dialog, with the hint `publicar.form.so_no_site_dica` on
+  top and a "Copy answers" button (plain text, one answer per line, in the store's order), so the person can fill
+  the site quickly. Footer: Close and `publicar.form.feito_no_site` ("I did it on the site"), which saves the date
+  (`checked_on`) and `answered_by`.
+
+### 5.2 Form dialog
+- Width 640; one question per block: title 13 semibold, help 12 `TEXT_SECONDARY`, answers as single-choice rows or
+  checkboxes, `publicar.form.por_que` link. Long forms (25 age rating questions) are split into the store's groups
+  with a small group header and "18 of 25" at the top.
+- **No answer is chosen for the person.** A new form starts empty; a missing answer is an error in `validate`
+  (`publicar.form.so_voce`: "Only you can answer. Forja does not choose for you.").
+- **From your project:** when `forja.json` points at an answer (ads service on → advertising; analytics on → data
+  collected), the question shows a hint chip `publicar.form.do_projeto` (`Tone::Info`) with the reason in the
+  tooltip and a "Use this" link. It is a hint only: the choice stays empty until the person picks.
+- The reviewer demo password is a write-only field (rule 1), saved as a credential name in the Keychain.
 
 ---
 
@@ -299,9 +350,9 @@ The store questionnaires, saved as answers in `store/`:
 - **Where:** `Segmented` TestFlight only | Submit for App Store review.
 - **TestFlight groups:** checkboxes with the group names read from the store (store data, not secrets). No group →
   "No TestFlight group yet. Create one on App Store Connect."
-- **After Apple approves:** radio "I release it by hand" (default) / "Release it right away".
-- **Reviewer access:** "Does the game need a login?" switch. When on: "Demo user" field and "Demo password" field,
-  **write-only** (rule 1): saved in the Keychain, never shown again ("Saved in the Keychain · Replace…").
+- **After Apple approves:** single choice "I release it by hand" (default) / "Release it right away".
+- **Reviewer access** (contact, demo account, notes): lives in the form "Review information for Apple" (§5); this
+  page shows its status line and a link.
 
 ### 6.3 Build number check
 Under each store: "Last build number sent: 13." When the project build number was already used in that store,
@@ -416,7 +467,7 @@ The MCP never sends on its own (ROADMAP safety rules). When the editor is open a
 
 ---
 
-## 8. Last sends
+## 8. Recent sends
 
 Rows (32) newest first: date and time, store logo, summary ("6 changes · Internal testing"), result icon and word,
 who ("You" / `ROBOT` "AI"). Click expands the action list as it was sent, with each result. Source: the send
@@ -436,73 +487,10 @@ history Caio keeps (suggestion: `store/history.jsonl`). No secrets in it, by rul
 
 ---
 
-## 10. New texts (proposal for Lara)
+## 10. Texts
 
-Key prefix `publicar.*`. Store and field names follow Lara's S7 table when it lands.
-
-| Key | PT | EN |
-|---|---|---|
-| `barra.gerar_app.publicar` | Publicar nas lojas… | Publish to the stores… |
-| `publicar.titulo` | Publicar | Publish |
-| `publicar.servidor_teste` | Servidor de teste | Test server |
-| `publicar.conferir` | Conferir lojas | Check stores |
-| `publicar.conferido_ha` | Conferido há {tempo} | Checked {tempo} ago |
-| `publicar.revisar_enviar` | Revisar e enviar… | Review and send… |
-| `publicar.motivo.conectar` | Conecte uma loja primeiro | Connect a store first |
-| `publicar.motivo.problemas` | Corrija {n} problemas primeiro | Fix {n} problems first |
-| `publicar.motivo.nada` | Nada para enviar | Nothing to send |
-| `publicar.nav.visao` | Visão geral | Overview |
-| `publicar.nav.textos` | Textos | Texts |
-| `publicar.nav.capturas` | Capturas | Screenshots |
-| `publicar.nav.formularios` | Formulários | Forms |
-| `publicar.nav.versao` | Versão e trilha | Version & track |
-| `publicar.nav.mudancas` | Mudanças | Changes |
-| `publicar.nav.envios` | Últimos envios | Last sends |
-| `publicar.loja.nao_conectada` | Não conectada | Not connected |
-| `publicar.loja.conectada` | Conectada | Connected |
-| `publicar.loja.conectar` | Conectar… | Connect… |
-| `publicar.loja.app_nao_existe` | O app {pacote} ainda não existe na {loja}. | The app {pacote} does not exist in {loja} yet. |
-| `publicar.loja.criar_no_site` | Só você pode criá-lo, no site da loja. Depois confira de novo. | Only you can create it, on the store site. Then check again. |
-| `publicar.loja.chave_recusada` | A {loja} recusou a chave salva. Ela pode ter sido apagada. Conecte de novo. | {loja} refused the saved key. It may have been removed. Connect again. |
-| `publicar.loja.sem_internet` | Sem internet. Mostrando o que o Forja viu às {hora}. | No internet. Showing what Forja saw at {hora}. |
-| `publicar.conectar.escolher_chave` | Escolher arquivo da chave… | Choose the key file… |
-| `publicar.conectar.ok` | Conectado. O Forja guardou a chave nas Chaves do Mac. Pode apagar o arquivo baixado. | Connected. Forja saved the key in the Mac Keychain. You can delete the downloaded file. |
-| `publicar.salvo_chaves` | Guardado nas Chaves do Mac | Saved in the Keychain |
-| `publicar.trocar` | Trocar… | Replace… |
-| `publicar.pronto.titulo` | Pronto para enviar? | Ready to send? |
-| `publicar.campo.longo` | Longo demais para a {loja}: {n} de {max} caracteres. Corte {resto}. | Too long for {loja}: {n} of {max} characters. Cut {resto}. |
-| `publicar.campo.falta` | Falta. A loja vai mostrar o texto em {idioma}. | Missing. The store will show the {idioma} text. |
-| `publicar.copiar_de` | Copiar de {idioma} | Copy from {idioma} |
-| `publicar.mesmas_capturas` | Mesmas capturas em todos os idiomas | Same screenshots for every language |
-| `publicar.captura.tamanho_errado` | {atual}. Este espaço precisa de {certo}. | {atual}. This slot needs {certo}. |
-| `publicar.captura.jogando` | Capturar jogando… | Capture by playing… |
-| `publicar.captura.nova` | Nova | New |
-| `publicar.form.do_projeto` | Do seu projeto | From your project |
-| `publicar.trilha.producao_alcance` | Liberar para | Release to |
-| `publicar.trilha.alcance_dica` | Você pode aumentar depois ou parar. Quem já recebeu fica com esta versão. | You can raise it later or stop it. Players who already got it keep this version. |
-| `publicar.build.ja_usado` | O build {n} já foi enviado à {loja}. Cada envio precisa de um número novo. | Build {n} was already sent to {loja}. Every send needs a new number. |
-| `publicar.build.subir_para` | Subir para {n} | Raise to {n} |
-| `publicar.mudancas.comparado_ha` | Comparado há {tempo} | Compared {tempo} ago |
-| `publicar.mudancas.comparar` | Comparar de novo | Compare again |
-| `publicar.mudancas.vazio` | As lojas já estão iguais ao seu projeto. | The stores already match your project. |
-| `publicar.publico` | público | public |
-| `publicar.confirmar.titulo` | Enviar para as lojas? | Send to the stores? |
-| `publicar.confirmar.sem_volta` | Isto não tem volta | This cannot be taken back |
-| `publicar.confirmar.marcar` | Conferi as mudanças. Pessoas reais vão ver os passos públicos. | I checked the changes. Real people will see the public steps. |
-| `publicar.confirmar.enviar` | Enviar {n} mudanças | Send {n} changes |
-| `publicar.confirmar.enviar_teste` | Enviar ao servidor de teste | Send to test server |
-| `publicar.confirmar.mudou` | Seus arquivos mudaram depois desta comparação. Compare de novo para enviar. | Your files changed after this comparison. Compare again to send. |
-| `publicar.enviando` | Enviando para as lojas · {i} de {n} | Sending to the stores · {i} of {n} |
-| `publicar.parar_depois` | Parar depois deste passo | Stop after this step |
-| `publicar.fim.ok` | Enviado | Sent |
-| `publicar.fim.parcial` | Enviadas {i} de {n} | Sent {i} of {n} |
-| `publicar.fim.nada` | Nada foi enviado | Nothing was sent |
-| `publicar.fim.resto_ok` | As outras mudanças foram enviadas. Nada mais mudou na loja. | The other changes were sent. Nothing else changed in the store. |
-| `publicar.reenviar` | Enviar as que falharam de novo… | Send the failed ones again… |
-| `publicar.ia.pede` | A IA quer enviar {n} mudanças para as lojas | The AI wants to send {n} changes to the stores |
-| `publicar.ia.pedido` | Pedido pela IA | Asked by the AI |
-| `publicar.ia.nao_enviar` | Não enviar | Don't send |
-| `publicar.envios.vazio` | Nenhum envio ainda | No sends yet |
+All texts are in `TEXTS.md` / `TEXTS_EN.md` §26 (Lara, e13f7b6), with the keys this doc names (`publicar.*`). New
+lines a builder needs go there in the same commit. The words in the mockups above are the English ones from §26.
 
 ---
 
@@ -513,7 +501,8 @@ Key prefix `publicar.*`. Store and field names follow Lara's S7 table when it la
   follow rule 1 (no key id or issuer id shown after saving).
 - **Caio:** names in `store/` (folders per language, screenshot slots, forms, history), the event stream of
   `store push` for §7.3, and the MCP wait for approval in §7.4.
-- **Lara:** field list, limits and whether a store counts characters or bytes (S7); form questions; final texts.
+- **Lara:** done in e13f7b6 (STORE_RULES.md, TEXTS §26). Still open: the privacy data types, after Caio closes
+  `privacy.json`.
 - **Renan:** the bot plan list for "Capture by playing" and the progress events.
 - **Thaís:** every photo and test against the fake server (rule 4).
 
@@ -522,10 +511,12 @@ Key prefix `publicar.*`. Store and field names follow Lara's S7 table when it la
 - [ ] Overview: both cards in each state of §2.1 (not connected, checking, app not found, connected with rollout,
       rejected, key refused, no internet).
 - [ ] Connect dialog: before, checking, success and error. No path, key id or issuer id anywhere.
-- [ ] Texts: counter at normal, 90%, over the limit; missing translation with placeholder; "Show fields for" each value.
+- [ ] Texts: counter at normal, 90%, over the limit; keywords in bytes with an accented word; a store-advice
+      warning; missing translation with placeholder; "Show fields for" each value.
 - [ ] Screenshots: full row, wrong size, below minimum, "New" chip, drag drop line, empty optional row.
-- [ ] Forms: card states and one open form with a "From your project" answer.
-- [ ] Version & track: no store build, Production with rollout, App Store review with write-only demo password.
+- [ ] Forms: both groups; every card state of §5.1, including site-only marked and changed; the age rating form
+      with a "From your project" hint and nothing pre-selected; "Copy answers".
+- [ ] Version & track: no store build, Production with rollout, App Store review with the review form status.
 - [ ] Changes: text diff, screenshots added and removed, public chip, empty, blocked by problems.
 - [ ] Confirmation: test track only (no checkbox), with public step (checkbox off and on), test server label,
       files changed while open, sending, sent, partial, nothing sent.

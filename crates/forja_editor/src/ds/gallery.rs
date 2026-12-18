@@ -72,6 +72,12 @@ pub fn show(ui: &mut Ui) {
             });
             group(ui, "Grafo", |ui, _| {
                 line(ui, "Canvas de grafo", super::graph::demo);
+                line(ui, "Caixa de marcar", |ui| {
+                    let (mut a, mut b) = (true, false);
+                    super::graph::checkbox(ui, &mut a, "Marcada");
+                    super::graph::checkbox(ui, &mut b, "Desmarcada");
+                    ui.add_enabled_ui(false, |ui| { let (mut x, mut y) = (true, false); super::graph::checkbox(ui, &mut x, "Desligada"); super::graph::checkbox(ui, &mut y, "Desligada"); });
+                });
             });
         });
     });

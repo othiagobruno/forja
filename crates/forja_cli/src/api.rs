@@ -40,6 +40,9 @@ pub fn guide(topic: &str) -> Res {
                 "age_rating_questions": {"frequency": forja_core::store::AGE_FREQUENCY, "yes_no": forja_core::store::AGE_YES_NO}}}),
         "prefab" | "prefabs" => json!({"prefab_file": schema(schemars::schema_for!(forja_core::prefab::Prefab)), "doc": "prefabs/<name>.prefab.json: objects[0] is the root, every other object is inside it. In a scene, an instance is its root with \"prefab\": \"<name>\"; its parts are \"<instance>/<part>\". Use the prefab tool to create, place, apply and revert"}),
         "video" => json!(include_str!("video.md")),
+        // Capturas e video de previa das lojas feitos jogando (S4): como montar store/capture.json, e o formato dele.
+        "store_capture" | "capture" => json!({"doc": include_str!("store_capture.md"), "file": schema(schemars::schema_for!(forja_core::capture::StoreCapture)),
+            "devices": forja_core::capture::DEVICES.iter().map(|d| json!({"id": d.id, "store": d.store, "portrait": d.size, "label": d.label, "required": d.required, "default": d.default})).collect::<Vec<_>>()}),
         "mixamo" | "models" => json!(include_str!("mixamo.md")),
         // Formato dos arquivos de estilo e tema de tela (styles/), com a descricao de cada campo.
         "styles" | "style" => json!({"style_file": schema(schemars::schema_for!(forja_core::style::Style)), "theme_file": schema(schemars::schema_for!(forja_core::style::Theme)), "doc": "styles/<name>.style.json and styles/<name>.theme.json; see style_list"}),
@@ -51,7 +54,7 @@ pub fn guide(topic: &str) -> Res {
         "jogo" | "game" => json!(include_str!("../../../skills/forja-game/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, prefab, store, video, mixamo, styles, app, build, ci, game or a component: {}",
+            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, prefab, store, video, store_capture, mixamo, styles, app, build, ci, game or a component: {}",
                 all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
             let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
             let mut d = all["$defs"][&name].clone();

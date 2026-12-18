@@ -2,6 +2,7 @@
 pub mod glb;
 pub mod animator;
 pub mod bench;
+pub mod capture;
 pub mod curve;
 pub mod data;
 pub mod files;
