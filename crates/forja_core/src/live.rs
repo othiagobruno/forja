@@ -67,7 +67,7 @@ pub struct Patch {
     pub seq: u64,
     /// Milliseconds since 1970, to measure latency.
     pub at: u64,
-    /// Who changed it: "editor", "mcp", "disco", "celular"... Subscribers ignore their own echo.
+    /// Who changed it: "editor", "mcp", "disco", "phone"... Subscribers ignore their own echo.
     pub by: String,
     #[serde(flatten)]
     pub change: Change,
@@ -315,7 +315,7 @@ mod tests {
         let got: Vec<String> = editor.try_iter().map(|p| p.by.clone()).collect();
         assert_eq!(got, ["mcp"]);
         assert_eq!(h.inner.lock().unwrap().subs.len(), 2);
-        let f = h.forward(Patch { seq: 99, at: 5, by: "celular".into(), change: Change::Asset { path: "a".into() } });
+        let f = h.forward(Patch { seq: 99, at: 5, by: "phone".into(), change: Change::Asset { path: "a".into() } });
         assert_eq!((f.seq, f.at), (3, 5));
     }
 

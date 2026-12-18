@@ -164,7 +164,7 @@ fn on_start() {
 fn on_tween_end(name) { if name == "sequence" { play_timeline("camera"); } }   // camera with the timeline component
 ```
 ```rust
-// Languages: texts in idiomas/<code>.json.
+// Languages: texts in languages/<code>.json.
 fn on_start() { set_text("title", t("level.n", #{n: 3})); }
 ```
 ```rust

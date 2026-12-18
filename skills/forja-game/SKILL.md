@@ -1,5 +1,5 @@
 ---
-name: forja-jogo
+name: forja-game
 description: Guide for the AI to create or improve the person's game in Forja. Start with the smallest playable version of the idea, prove with two runs that the person's input changes the result, find the first thing that feels wrong, fix it the cheapest way and leave the game ready to open again. Use when the person starts a game from scratch, sends an idea or a picture, or says something in the game "doesn't feel right".
 ---
 

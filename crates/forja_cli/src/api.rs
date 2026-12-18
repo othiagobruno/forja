@@ -40,7 +40,7 @@ pub fn guide(topic: &str) -> Res {
         "build" => json!(include_str!("../../../skills/forja-build/SKILL.md")),
         "ci" => json!(include_str!("../../../skills/forja-ci/SKILL.md")),
         // Como criar o jogo da pessoa: menor versao jogavel, duas jogadas de prova, conserto mais barato.
-        "jogo" | "game" => json!(include_str!("../../../skills/forja-jogo/SKILL.md")),
+        "jogo" | "game" => json!(include_str!("../../../skills/forja-game/SKILL.md")),
         one => {
             let all = schema(schemars::schema_for!(Components));
             let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, video, mixamo, styles, app, build, ci, game or a component: {}",
@@ -232,7 +232,7 @@ pub fn language_set(root: &Path, by: &str, code: &str, entries: &serde_json::Map
     let _w = writing();
     ops::load_project(root)?;
     let n = lang::set(root, code, entries)?;
-    let path = format!("{}/{code}.json", lang::DIR);
+    let path = format!("{}/{code}.json", lang::dir(root));
     live::net::send(root, by, live::Change::Asset { path: path.clone() });
     let missing = lang::Langs::load(root, &ops::load_project(root)?.main_language).missing().remove(code).unwrap_or_default();
     Ok(json!({"written": path, "keys": n, "missing": missing}))
@@ -653,9 +653,9 @@ mod tests {
     /// A IA ve o que falta traduzir e preenche; chave usada sem texto aparece em unknown_keys.
     #[test]
     fn languages_list_and_fill() {
-        let root = std::env::temp_dir().join(format!("forja-api-{}-idiomas", std::process::id()));
+        let root = std::env::temp_dir().join(format!("forja-api-{}-languages", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        create(&root, "Jogo", "com.teste.idiomas").unwrap();
+        create(&root, "Jogo", "com.teste.languages").unwrap();
         scene_edit(&root, "t", SceneEdit { scene: "main".into(), upsert: vec![json!({"id": "titulo", "components": {"text": {"text": "@menu.titulo"}}}).as_object().unwrap().clone()], remove: vec![], settings: None, paint: vec![] }).unwrap();
         language_set(&root, "t", "pt", json!({"menu.titulo": "Meu Jogo", "menu.jogar": "Jogar"}).as_object().unwrap()).unwrap();
         let r = language_set(&root, "t", "en", json!({"menu.jogar": "Play"}).as_object().unwrap()).unwrap();

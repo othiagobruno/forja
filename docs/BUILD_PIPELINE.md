@@ -265,7 +265,7 @@ What the pipeline does, on both services:
 - `skills/forja-app/SKILL.md`: set up the app (name, id, version, icon, orientation, launch screen).
 - `skills/forja-build/SKILL.md`: build the test app and the store app, signing, and what to do when it fails.
 - `skills/forja-ci/SKILL.md`: set up the pipeline on GitHub Actions or Codemagic, secrets and tags.
-- `skills/forja-jogo/SKILL.md`: create or improve the person's game (smallest playable version, two test plays, cheapest fix). In MCP: `guide` with topic `jogo`.
+- `skills/forja-game/SKILL.md`: create or improve the person's game (smallest playable version, two test plays, cheapest fix). In MCP: `guide` with topic `jogo`.
 - In MCP, the manual (`guide`) gets the `app`, `build` and `ci` topics with the same text as the skills, and the
   `ci_setup` tool writes the pipeline into the project.
 
