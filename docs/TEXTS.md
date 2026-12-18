@@ -1221,6 +1221,8 @@ engine names (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `el
 
 Zoom and camera switching are script-only (`camera_zoom`, `camera_to`). The Cinema camera also uses `follow` (Seguir), `offset` (Deslocamento), `min` and `max` (the box corners) and `look_at`; the Camera rail uses `looped` (Repetir) and `curve` (Curva), already in the catalog.
 
+The tag `never_fade` (typed in Tags, like any tag) keeps an object solid in front of the camera, like the ground. Tags are names the game types, so they are not translated and have no key.
+
 | Key | Text | Notes |
 |---|---|---|
 | `campo.dead_zone` | Folga | Camera; the player moves a little before the camera moves |
@@ -1241,6 +1243,14 @@ Zoom and camera switching are script-only (`camera_zoom`, `camera_to`). The Cine
 | `campo.look_ahead` | Olhar à frente | the camera leads toward where the player is going |
 | `campo.look_at` | Olhar para | object the camera keeps in the center |
 | `campo.blend_time` | Troca suave | Camera rail: seconds to return to the normal camera at the end of the ride |
+| `comp.virtual_camera` | Câmera virtual | U9: a spot the game camera goes to; the active one with the highest priority takes the camera, with a smooth switch of Blend time seconds; priority 0 or less is a backup that only camera_use and the timeline call |
+| `campo.see_through` | Ver através | Cinema camera and Virtual camera: objects between the camera and the target turn transparent, and the camera does not move |
+| `campo.blend_camera` | Troca suave | Virtual camera, field `blend`: seconds of the smooth switch when this camera takes over. The Inspector uses this key instead of `campo.blend` (Particles), like `collide_camera` |
+| `campo.cameras` | Câmeras | Timeline: marks that pass the game camera to a Virtual camera at a moment; empty goes back to the priorities |
+| `campo.zone` | Zona | Virtual camera: object whose box (position, rotation and scale; scale 1 = 1 m) is the zone; the camera only counts with the target inside: it enters, the camera switches; it leaves, it goes back |
+| `campo.see_through_alpha` | Transparência | Cinema camera and Virtual camera: how much whoever stands between the camera and the target fades, from 0 (gone) to 1 (solid); default 0.25. Same word as `campo.opacity` (0 = invisible, 1 = normal) |
+| `campo.camera_blend` | Troca câmeras | Scene settings: seconds of the smooth switch for Virtual cameras with no Blend time of their own; default 1 |
+| `campo.camera_curve` | Curva câmeras | Scene settings: the pace of that switch |
 | `comp.camera_rail` | Trilho câmera | opening ride |
 | `campo.points` | Pontos | where the camera passes |
 | `comp.path_graph` | Rede caminhos | linked points where people, vehicles, animals and enemies walk |
@@ -1434,6 +1444,8 @@ and `campo.value` (Valor), which are already in the catalog.
 | `conserto.rig_without_camera` | Adicione uma Câmera ao mesmo objeto. | |
 | `problema.rig_bounds` | Os limites da Câmera cinema de {objeto} estão trocados. | Minimum limit is above the maximum |
 | `conserto.rig_bounds` | Troque os valores de Limite mínimo e Limite máximo. | |
+| `problema.virtual_camera_kind` | A Câmera virtual de {objeto} tem um tipo que não existe ou está sem alvo. | |
+| `conserto.virtual_camera_kind` | Em Tipo, use chase, side, top, low, orbit, fixed, dolly, crane, mount ou free, e escolha em Aponta para o objeto que a câmera segue. | |
 | `problema.timeline_value` | {objeto} tem um erro na Linha do tempo. | the engine message says which mark |
 | `conserto.timeline_value` | Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida. | |
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
