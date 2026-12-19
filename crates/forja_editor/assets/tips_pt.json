@@ -192,6 +192,8 @@
 "Keys of one blend shape of the model, by its name in the .glb.": "Marcas de uma forma do modelo, pelo nome dela no .glb.",
 "Layer: higher is on top. Same layer: what comes later in the scene is on top": "Camada: maior fica por cima. Mesma camada: o que vem depois na cena fica por cima",
 "Leaf with a vein": "Folha com nervura",
+"Lens shift [x, y] while this camera is on screen, blended in the change like the lens (see camera.lens_shift).\nWithout this, the one of the game camera": "Mover imagem enquanto esta camera estiver na tela, misturado na troca como a lente. Sem isso, vale o da camera do jogo",
+"Lens shift [x, y]: moves the picture on the screen without turning the camera, in screen units (-1 to 1 is the\nwhole screen; 0.3 = 15% of the screen). Positive y = the picture goes up, positive x = right. Keeps lines\nstraight (no tilt), like a panel at the bottom that should not cover the subject. Unity: projection\nmatrix m02/m12 = -x/-y (Camera.lensShift s = -2 s)": "Mover imagem [x, y]: move a imagem na tela sem girar a camera. 0,3 = sobe 15% da tela; -1 a 1 e a tela inteira. As linhas ficam retas",
 "Lens: vertical degrees. Without this, the lens of the game camera": "Lente: graus na vertical. Sem isto, a lente da camera do jogo",
 "Light baked onto `static` objects (lightmap): on them the diffuse light and shadow come from the baked file, and in the game\nonly the shine remains. On other objects it stays real-time": "Luz assada nos objetos `static` (lightmap): neles a luz e a sombra difusas vem do arquivo assado e no jogo\nfica so o brilho. Nos outros objetos ela continua em tempo real",
 "Light strength: lux for the sun, lumens for point and spot": "Forca da luz: lux no sol, lumens na pontual e no spot",
