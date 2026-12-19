@@ -759,6 +759,8 @@ pub mod campo {
     pub const CAMERA_BLEND: Txt = Txt(["Troca câmeras", "Camera blend"]);
     /// `campo.camera_curve`
     pub const CAMERA_CURVE: Txt = Txt(["Curva câmeras", "Camera curve"]);
+    /// `campo.lens_shift`
+    pub const LENS_SHIFT: Txt = Txt(["Mover imagem", "Lens shift"]);
     /// `campo.camera`
     pub const CAMERA: Txt = Txt(["Câmera", "Camera"]);
     /// `campo.points`
@@ -2747,6 +2749,8 @@ pub mod conserto {
     pub const RIG_BOUNDS: Txt = Txt(["Troque os valores de Limite mínimo e Limite máximo.", "Troque os valores de Limite mínimo e Limite máximo."]);
     /// `conserto.virtual_camera_kind`
     pub const VIRTUAL_CAMERA_KIND: Txt = Txt(["Em Tipo, use chase, side, top, low, orbit, fixed, dolly, crane, mount ou free, e escolha em Aponta para o objeto que a câmera segue.", "In Type, use chase, side, top, low, orbit, fixed, dolly, crane, mount or free, and in Points at pick the object the camera follows."]);
+    /// `conserto.lens_shift`
+    pub const LENS_SHIFT: Txt = Txt(["Em Mover imagem, use valores entre -2 e 2: 0,3 sobe a imagem 15% da tela.", "In Lens shift, use values from -2 to 2: 0.3 moves the picture up 15% of the screen."]);
     /// `conserto.timeline_value`
     pub const TIMELINE_VALUE: Txt = Txt(["Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.", "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida."]);
     /// `conserto.visual_no_camera`
@@ -4281,6 +4285,8 @@ pub mod problema {
     pub const RIG_BOUNDS: Txt = Txt(["Os limites da Câmera cinema de {objeto} estão trocados.", "Os limites da Câmera cinema de {objeto} estão trocados."]);
     /// `problema.virtual_camera_kind`
     pub const VIRTUAL_CAMERA_KIND: Txt = Txt(["A Câmera virtual de {objeto} tem um tipo que não existe ou está sem alvo.", "The Virtual camera of {objeto} has a type that does not exist, or no target."]);
+    /// `problema.lens_shift`
+    pub const LENS_SHIFT: Txt = Txt(["A câmera de {objeto} move a imagem para fora da tela.", "The camera of {objeto} moves the picture off the screen."]);
     /// `problema.timeline_value`
     pub const TIMELINE_VALUE: Txt = Txt(["{objeto} tem um erro na Linha do tempo.", "{objeto} tem um erro na Linha do tempo."]);
     /// `problema.visual_no_camera`
@@ -5987,6 +5993,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.see_through_alpha", campo::SEE_THROUGH_ALPHA),
     ("campo.camera_blend", campo::CAMERA_BLEND),
     ("campo.camera_curve", campo::CAMERA_CURVE),
+    ("campo.lens_shift", campo::LENS_SHIFT),
     ("campo.camera", campo::CAMERA),
     ("comp.camera_rail", comp::CAMERA_RAIL),
     ("campo.points", campo::POINTS),
@@ -6159,6 +6166,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.rig_bounds", conserto::RIG_BOUNDS),
     ("problema.virtual_camera_kind", problema::VIRTUAL_CAMERA_KIND),
     ("conserto.virtual_camera_kind", conserto::VIRTUAL_CAMERA_KIND),
+    ("problema.lens_shift", problema::LENS_SHIFT),
+    ("conserto.lens_shift", conserto::LENS_SHIFT),
     ("problema.timeline_value", problema::TIMELINE_VALUE),
     ("conserto.timeline_value", conserto::TIMELINE_VALUE),
     ("problema.visual_no_camera", problema::VISUAL_NO_CAMERA),

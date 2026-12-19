@@ -1306,6 +1306,7 @@ The tag `never_fade` (typed in Tags, like any tag) keeps an object solid in fron
 | `campo.see_through_alpha` | Transparência | Cinema camera and Virtual camera: how much whoever stands between the camera and the target fades, from 0 (gone) to 1 (solid); default 0.25. Same word as `campo.opacity` (0 = invisible, 1 = normal) |
 | `campo.camera_blend` | Troca câmeras | Scene settings: seconds of the smooth switch for Virtual cameras with no Blend time of their own; default 1 |
 | `campo.camera_curve` | Curva câmeras | Scene settings: the pace of that switch |
+| `campo.lens_shift` | Mover imagem | Camera and Virtual camera: moves the picture on the screen without turning the camera, in screen units (0,3 = 15% up); lines stay straight. Unity "lens shift". Proposed by Renan, Lara to review |
 | `campo.camera` | Câmera | Timeline, Cameras mark: the Virtual camera that takes the game camera; empty goes back to the priorities |
 | `comp.camera_rail` | Trilho câmera | opening ride |
 | `campo.points` | Pontos | where the camera passes |
@@ -1502,6 +1503,8 @@ and `campo.value` (Valor), which are already in the catalog.
 | `conserto.rig_bounds` | Troque os valores de Limite mínimo e Limite máximo. | |
 | `problema.virtual_camera_kind` | A Câmera virtual de {objeto} tem um tipo que não existe ou está sem alvo. | |
 | `conserto.virtual_camera_kind` | Em Tipo, use chase, side, top, low, orbit, fixed, dolly, crane, mount ou free, e escolha em Aponta para o objeto que a câmera segue. | |
+| `problema.lens_shift` | A câmera de {objeto} move a imagem para fora da tela. | Mover imagem beyond -2 to 2 |
+| `conserto.lens_shift` | Em Mover imagem, use valores entre -2 e 2: 0,3 sobe a imagem 15% da tela. | |
 | `problema.timeline_value` | {objeto} tem um erro na Linha do tempo. | the engine message says which mark |
 | `conserto.timeline_value` | Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida. | |
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |

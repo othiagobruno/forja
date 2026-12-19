@@ -673,7 +673,8 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
                 let mut b = on;
                 if ui.add(Switch::new(&mut b, t)).changed() {
                     changed = true;
-                    if b { v.insert(name.clone(), blank(s)); } else { v.shift_remove(name); }
+                    // Deslocamento de lente liga parado (0, 0); o padrao de vetor (1, 1) jogaria a imagem para fora.
+                    if b { v.insert(name.clone(), if name == "lens_shift" { json!([0.0, 0.0]) } else { blank(s) }); } else { v.shift_remove(name); }
                 }
                 if !b { return; }
             }

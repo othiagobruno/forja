@@ -329,6 +329,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.see_through_alpha` | Fade to | 0 = gone, 1 = solid |
 | `campo.camera_blend` | Camera blend | Scene settings |
 | `campo.camera_curve` | Camera curve | Scene settings |
+| `campo.lens_shift` | Lens shift | Camera and Virtual camera: screen units |
 | `campo.camera` | Camera | Timeline |
 | `comp.animator` | Animator | |
 | `campo.parameters` | Parameters | |
@@ -876,6 +877,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.camera_view_value` | Use a size above zero, frames per second that are not negative, and a resolution from 16 to 2048. | |
 | `problema.virtual_camera_kind` | The Virtual camera of {objeto} has a type that does not exist, or no target. | |
 | `conserto.virtual_camera_kind` | In Type, use chase, side, top, low, orbit, fixed, dolly, crane, mount or free, and in Points at pick the object the camera follows. | |
+| `problema.lens_shift` | The camera of {objeto} moves the picture off the screen. | |
+| `conserto.lens_shift` | In Lens shift, use values from -2 to 2: 0.3 moves the picture up 15% of the screen. | |
 | `problema.crowd_templates` | The Crowd in "{objeto}" has no templates. | |
 | `conserto.crowd_templates` | In Templates, pick the objects to copy, turned off in the scene. | |
 | `problema.crowd_value` | There is an invalid value in the Crowd of "{objeto}". | |
