@@ -115,6 +115,7 @@ pub fn plugin(app: &mut App) {
 }
 
 /// Algum item de tela girado ou com escala do ui_to.
+#[allow(clippy::type_complexity)] // sistema do Bevy
 fn posed(q: Query<(), Or<(With<Turn>, With<Zoom>)>>) -> bool { !q.is_empty() }
 fn world_paused(t: Res<Time<Virtual>>) -> bool { t.relative_speed() == 0.0 }
 fn alpha_changed(q: Query<(), Changed<Alpha>>) -> bool { !q.is_empty() }
