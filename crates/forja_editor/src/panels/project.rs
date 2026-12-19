@@ -718,7 +718,7 @@ mod tests {
     }
     #[test]
     fn sem_icone_manda_null_para_tirar() {
-        let p = Project { name: "J".into(), bundle_id: "com.a.b".into(), version: "1.0".into(), start_scene: "main".into(), orientation: Orientation::Portrait, icon: None, main_language: "pt".into(), splash: None, names: Default::default(), android: Default::default(), ios: Default::default(), services: Default::default(), lightmap: Default::default(), ui_blend: Default::default() };
+        let p = Project { name: "J".into(), bundle_id: "com.a.b".into(), version: "1.0".into(), start_scene: "main".into(), orientation: Orientation::Portrait, icon: None, main_language: "pt".into(), splash: None, names: Default::default(), android: Default::default(), ios: Default::default(), services: Default::default(), lightmap: Default::default(), ui_blend: Default::default(), build: Default::default() };
         assert_eq!(patch(&p)["icon"], Value::Null);
     }
 }

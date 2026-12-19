@@ -111,10 +111,11 @@ pub(crate) fn sync(from: &Path, to: &Path, prune: bool) -> Result<Synced, String
 /// `.meta` do Bevy ao lado. A copia leva a data do original: o proximo build reconhece igual sem comprimir de novo.
 pub(crate) fn sync_with(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap) -> Result<Synced, String> {
     let mut n = Synced::default();
-    sync_in(from, to, prune, swap, &mut n)?;
+    sync_in(from, to, prune, swap, &mut n, None)?;
     Ok(n)
 }
-fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n: &mut Synced) -> Result<(), String> {
+/// `pick`: o filtro do app e o caminho de `from` no projeto (arquivo que o app nao leva nao e copiado e o `prune` tira).
+fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n: &mut Synced, pick: Option<(&Pick, &str)>) -> Result<(), String> {
     fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;
     let mut seen = std::collections::HashSet::new();
     for e in fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))?.flatten() {
@@ -123,11 +124,13 @@ fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n:
         let (src, dst) = (e.path(), to.join(&name));
         // Caminho vazio na troca = fica de fora (pasta de um pacote extra): nao copia e o `prune` tira o que sobrou.
         if swap.get(&src).is_some_and(|c| c.as_os_str().is_empty()) { continue; }
-        seen.insert(name.clone());
         let Ok(meta) = fs::metadata(&src) else { continue };
+        let rel = pick.map(|(_, r)| format!("{r}/{}", name.to_string_lossy()));
+        if let (Some((p, _)), Some(r)) = (pick, &rel) && !p.keep(r, meta.is_dir()) { continue; }
+        seen.insert(name.clone());
         if meta.is_dir() {
             if dst.is_file() { let _ = fs::remove_file(&dst); }
-            sync_in(&src, &dst, prune, swap, n)?;
+            sync_in(&src, &dst, prune, swap, n, pick.zip(rel.as_deref()).map(|((p, _), r)| (p, r)))?;
             continue;
         }
         // Textura comprimida: o arquivo pronto vai no lugar do original, com o .meta que manda ler como KTX2.
@@ -160,34 +163,60 @@ fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n:
     }
     Ok(())
 }
-/// So o que o jogo usa vai para o app: nada de pasta de build nem arquivos ocultos. Sincroniza em vez
-/// de apagar e copiar tudo: no projeto grande, so o que mudou e copiado.
-/// Pastas do jogo que vao para o app: as do projeto (GAME_DIRS) e as que o motor le sozinho (shaders das cenas,
-/// sondas de reflexo e luz pronta). Sem estas, shader proprio, reflexo e luz pronta somem no celular.
-pub(crate) const ASSET_DIRS: [&str; 15] = {
-    let g = forja_core::files::GAME_DIRS;
-    [g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], g[9], g[10], g[11], forja_core::shader::DIR, forja_core::probe::DIR, forja_core::lightmap::DIR]
-};
+/// Pastas do projeto que nunca vao para o app, alem das ocultas (.forja, .git): saidas de build e as do Forja que o
+/// jogo nao le (pagina da loja; codigo nativo, que entra pelo Gradle).
+const NOT_GAME: [&str; 6] = ["target", "dist", "build", "node_modules", forja_core::store::DIR, "native"];
+/// Arquivos de origem que o jogo nao le: desenho, pintura de textura e modelagem.
+const SOURCE_FILES: [&str; 22] = ["psd", "psb", "kra", "xcf", "ai", "sketch", "fig", "aseprite", "ase", "spp", "sbs", "sbsar",
+    "blend", "blend1", "max", "ma", "mb", "fbx", "ztl", "zpr", "c4d", "3ds"];
+
+/// O que vai para o app (celular e computador), como no Unity: toda pasta do projeto, menos as ocultas, as de
+/// NOT_GAME e o `build.exclude` do forja.json, e nenhum arquivo de origem. Scripts pedem caminhos em texto
+/// (`set_image("textures/...")`) que o build nao enxerga: por isso vai a pasta inteira, e nao so o que as cenas citam.
+pub(crate) struct Pick { build: forja_core::BuildSettings }
+impl Pick {
+    pub(crate) fn of(root: &Path) -> Pick { Pick { build: ops::load_project(root).map(|p| p.build).unwrap_or_default() } }
+    /// As pastas de primeiro nivel que o app leva, em ordem.
+    pub(crate) fn dirs(&self, root: &Path) -> Vec<String> {
+        let mut v: Vec<String> = fs::read_dir(root).into_iter().flatten().flatten().filter(|e| e.path().is_dir())
+            .map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| self.keep(n, true)).collect();
+        v.sort();
+        v
+    }
+    /// O arquivo ou pasta (caminho no projeto, com /) vai para o app.
+    pub(crate) fn keep(&self, rel: &str, dir: bool) -> bool {
+        let name = rel.rsplit('/').next().unwrap_or(rel);
+        if name.starts_with('.') || (!rel.contains('/') && dir && NOT_GAME.contains(&name)) { return false; }
+        if !dir && name.rsplit_once('.').is_some_and(|(_, x)| SOURCE_FILES.iter().any(|s| s.eq_ignore_ascii_case(x))) { return false; }
+        !self.build.excludes(rel)
+    }
+}
+
+/// Sincroniza em vez de apagar e copiar tudo: no projeto grande, so o que mudou e copiado.
 pub(crate) fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Result<Synced, String> {
-    const DIRS: [&str; 15] = ASSET_DIRS;
+    let pick = Pick::of(root);
+    let dirs = pick.dirs(root);
     fs::create_dir_all(to).map_err(|e| e.to_string())?;
-    // O que nao e mais pasta do jogo (ou pasta apagada no projeto) sai do app.
+    // O que nao e mais pasta do app (pasta apagada no projeto ou tirada pelo build.exclude) sai do app.
     for e in fs::read_dir(to).map_err(|e| e.to_string())?.flatten() {
         let n = e.file_name().to_string_lossy().to_string();
-        if n != "forja.json" && !(DIRS.contains(&n.as_str()) && root.join(&n).is_dir()) {
+        if n != "forja.json" && !(e.path().is_dir() && dirs.contains(&n)) {
             let _ = if e.path().is_dir() { fs::remove_dir_all(e.path()) } else { fs::remove_file(e.path()) };
         }
     }
     let mut total = Synced::default();
-    for d in DIRS {
-        if !root.join(d).is_dir() { continue; }
-        let s = sync_with(&root.join(d), &to.join(d), true, swap)?;
-        total.copied += s.copied;
-        total.kept += s.kept;
-        total.removed += s.removed;
-    }
+    for d in &dirs { sync_in(&root.join(d), &to.join(d), true, swap, &mut total, Some((&pick, d)))?; }
     fs::copy(root.join("forja.json"), to.join("forja.json")).map_err(|e| e.to_string())?;
     Ok(total)
+}
+
+/// Quanto cada pasta do app soma, da maior para a menor, para o log do build: ninguem leva lixo sem perceber.
+pub(crate) fn folders_line(app_assets: &Path) -> String {
+    let mut v: Vec<(String, u64)> = fs::read_dir(app_assets).into_iter().flatten().flatten().filter(|e| e.path().is_dir())
+        .map(|e| (e.file_name().to_string_lossy().to_string(), size(&e.path()))).collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let parts: Vec<String> = v.iter().map(|(n, b)| format!("{n} {:.1} MB", *b as f64 / 1_048_576.0)).collect();
+    format!("folders in the app: {}", parts.join(", "))
 }
 
 /// Pacotes extras do AAB (android.asset_packs): um modulo do Gradle por pacote, com as pastas dele em
@@ -299,6 +328,7 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
     let swap = textures_if(root, p.ios.compress_textures, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
+    f.line(&folders_line(&app.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     // Icones soltos + CFBundleIconFiles: o simulador aceita sem catalogo de assets (actool).
     let icons = [("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.png", 180), ("AppIcon76x76@2x~ipad.png", 152)]
@@ -339,6 +369,7 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
     let swap = textures_if(root, p.ios.compress_textures, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
+    f.line(&folders_line(&app.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     let icons = app_icon(root, p, &stage, &app, f)?;
     let splash = p.splash.as_ref().and_then(|s| s.image.as_ref());
@@ -447,6 +478,7 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     let mut swap = textures(root, p, f)?;
     if release { asset_packs(root, p, &g, &mut swap, f)?; }
     let a = assets(root, &main.join("assets"), &swap)?;
+    f.line(&folders_line(&main.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     // O APK de teste leva o modo de desenvolvimento ("Ver no celular"), que precisa de rede local.
     // O AAB da loja nao leva nenhum dos dois.
@@ -518,6 +550,7 @@ fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) 
     f.stage("package", "Updating the game files", 0.08);
     let swap = textures(root, p, f)?;
     let a = assets(root, &main.join("assets"), &swap)?;
+    f.line(&folders_line(&main.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     if plan.engine_changed { cargo_ndk(p, &main, false, f)?; }
     f.stage("sign", "Replacing what changed inside the APK and signing", 0.90);
@@ -621,20 +654,33 @@ fn newest(dirs: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    /// O app leva as pastas do projeto e as que o motor le sozinho (shaders, sondas, luz pronta).
+    /// O app leva toda pasta do projeto (as proprias tambem, como textures/ e fonts/), menos as ocultas, as de build, a
+    /// da loja, os arquivos de origem e o build.exclude; a textura comprimida vale em qualquer pasta.
     #[test]
-    fn app_takes_engine_folders_too() {
-        for d in forja_core::files::GAME_DIRS.iter().chain(&["shaders", "probes", "lightmaps"]) { assert!(super::ASSET_DIRS.contains(d), "{d}"); }
+    fn app_takes_project_folders_but_not_excluded_ones() {
         let root = std::env::temp_dir().join(format!("forja-mobile-{}-pastas", std::process::id()));
         let _ = fs::remove_dir_all(&root);
-        for d in ["shaders", "probes/main", "docs"] { fs::create_dir_all(root.join(d)).unwrap(); }
-        fs::write(root.join("forja.json"), "{}").unwrap();
-        fs::write(root.join("shaders/agua.wgsl"), "x").unwrap();
-        fs::write(root.join("probes/main/sala.probe"), "x").unwrap();
-        fs::write(root.join("docs/notas.md"), "x").unwrap();
+        let files = ["shaders/agua.wgsl", "probes/main/sala.probe", "textures/cidade/rua.png", "textures/cidade/rua.psd", "fonts/titulo.ttf",
+            "docs/notas.md", "art/raw/x.png", "art/ok.png", "store/screenshots/a.png", "target/lixo", "build/lixo", ".git/HEAD", "scripts/.tmp", "scripts/a.rhai", "scripts/b.bak"];
+        for f in files { fs::create_dir_all(root.join(f).parent().unwrap()).unwrap(); fs::write(root.join(f), "x").unwrap(); }
+        fs::write(root.join("forja.json"), r#"{"name": "T", "bundle_id": "com.t.t", "start_scene": "main", "build": {"exclude": ["docs", "art/raw", "*.bak"]}}"#).unwrap();
         let to = root.join(".forja/app");
-        super::assets(&root, &to, &Default::default()).unwrap();
-        assert!(to.join("shaders/agua.wgsl").is_file() && to.join("probes/main/sala.probe").is_file() && !to.join("docs").exists());
+        let ready = root.join("ready.ktx2");
+        fs::write(&ready, "ktx").unwrap();
+        let swap: crate::textures::Swap = [(root.join("textures/cidade/rua.png"), ready)].into();
+        super::assets(&root, &to, &swap).unwrap();
+        let has = |f: &str| to.join(f).exists();
+        for f in ["shaders/agua.wgsl", "probes/main/sala.probe", "textures/cidade/rua.png", "textures/cidade/rua.png.meta", "fonts/titulo.ttf", "art/ok.png", "scripts/a.rhai", "forja.json"] { assert!(has(f), "{f} should be in the app"); }
+        for f in ["textures/cidade/rua.psd", "docs", "art/raw", "store", "target", "build", ".git", "scripts/.tmp", "scripts/b.bak"] { assert!(!has(f), "{f} should stay out"); }
+        assert_eq!(fs::read_to_string(to.join("textures/cidade/rua.png")).unwrap(), "ktx", "ASTC in any folder");
+        let line = super::folders_line(&to);
+        assert!(line.starts_with("folders in the app: ") && line.contains("textures 0.0 MB") && line.contains("fonts 0.0 MB") && !line.contains("docs"), "{line}");
+        // Tirar mais uma pasta depois: o proximo build apaga do app; e o build rapido ve o mesmo conjunto.
+        fs::write(root.join("forja.json"), r#"{"name": "T", "bundle_id": "com.t.t", "start_scene": "main", "build": {"exclude": ["docs", "art", "*.bak", "fonts"]}}"#).unwrap();
+        super::assets(&root, &to, &swap).unwrap();
+        assert!(!has("fonts") && !has("art") && has("textures/cidade/rua.png"));
+        let quick: Vec<String> = crate::quick::assets(&root).into_keys().collect();
+        assert!(quick.contains(&"assets/textures/cidade/rua.png".to_string()) && !quick.iter().any(|k| k.contains("fonts/") || k.ends_with(".psd") || k.contains("store/")), "{quick:?}");
         let _ = fs::remove_dir_all(&root);
     }
 

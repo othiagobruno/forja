@@ -57,6 +57,12 @@ pub fn check(root: &Path, p: &Project) -> Vec<Issue> {
     if let Some(m) = bundle_id_problem(&p.bundle_id) {
         v.push(issue("bundle_id", format!("invalid package id '{}': {m}", p.bundle_id), "Use the format com.studio.game: lowercase letters, numbers and dots, with no reserved words like new or class"));
     }
+    for e in &p.build.exclude {
+        let t = e.trim();
+        if t.is_empty() || t.starts_with('/') || t.contains('\\') || t.split('/').any(|x| x == "..") {
+            v.push(issue("build.exclude", format!("invalid entry '{e}' in build.exclude"), "Use a folder or file of the project, like \"docs\" or \"art/raw\", or \"*.psd\" for a kind of file"));
+        }
+    }
     if version_code(&p.version).is_none() {
         v.push(issue("version", format!("invalid version '{}'", p.version), "Use numbers separated by dots, like 1.0 or 1.2.3 (up to 2099.999.999)"));
     }
@@ -104,6 +110,20 @@ pub fn update(root: &Path, patch: &Map<String, Value>) -> Result<Project, Vec<Is
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// build.exclude: pasta, arquivo ou "*.ext" do projeto; nada fora da pasta do projeto.
+    #[test]
+    fn build_exclude_matches_and_is_checked() {
+        let b = crate::BuildSettings { exclude: vec!["docs".into(), "art/raw/".into(), "*.PSD".into()] };
+        assert!(b.excludes("docs") && b.excludes("docs/a.md") && b.excludes("art/raw/x.png") && b.excludes("images/capa.psd"));
+        assert!(!b.excludes("docsx/a.md") && !b.excludes("art/ok.png") && !b.excludes("images/a.png"));
+        let mut p: crate::Project = serde_json::from_str(r#"{"name": "T", "bundle_id": "com.t.t", "start_scene": "main", "build": {"exclude": ["docs", "../x", "/abs", ""]}}"#).unwrap();
+        let bad: Vec<_> = check(std::path::Path::new("/"), &p).into_iter().filter(|i| i.field == "build.exclude").collect();
+        assert_eq!(bad.len(), 3, "{bad:?}");
+        p.build.exclude = vec!["docs".into()];
+        assert!(check(std::path::Path::new("/"), &p).iter().all(|i| i.field != "build.exclude"));
+        assert!(serde_json::to_string(&crate::Project { build: Default::default(), ..p }).unwrap().find("\"build\"").is_none(), "empty build is not written");
+    }
 
     #[test]
     fn bundle_ids() {

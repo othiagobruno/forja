@@ -58,8 +58,18 @@ fn digest(parts: &[String], files: &Files) -> String {
 /// Os arquivos do jogo que vao para o app, como o `mobile::assets` copia.
 pub(crate) fn assets(root: &Path) -> Files {
     let mut f = Files::new();
-    for d in crate::mobile::ASSET_DIRS { walk(&root.join(d), &format!("assets/{d}"), &[], &mut f); }
+    let pick = crate::mobile::Pick::of(root);
+    for d in pick.dirs(root) { walk_app(&root.join(&d), &d, &pick, &mut f); }
     f
+}
+/// Como `walk`, com o filtro do app (`mobile::Pick`): so o que o build copia.
+fn walk_app(dir: &Path, rel: &str, pick: &crate::mobile::Pick, out: &mut Files) {
+    let Ok(rd) = fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let (p, r) = (e.path(), format!("{rel}/{}", e.file_name().to_string_lossy()));
+        if !pick.keep(&r, p.is_dir()) { continue; }
+        if p.is_dir() { walk_app(&p, &r, pick, out) } else if let Some(m) = meta(&p) { out.insert(format!("assets/{r}"), m); }
+    }
 }
 
 /// Tudo o que, se mudar, pede o Gradle.

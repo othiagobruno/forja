@@ -646,9 +646,27 @@ Proof: `crates/forja_cli/tests/app_files.rs` runs a game with `forja run` that m
 BOM) into `save()`. Not tested on a device yet (no device, simulator or store for now).
 
 ## 16. What goes into the app
-Phone apps and computer exports take `forja.json` and these project folders (`mobile::ASSET_DIRS`): `scenes`,
-`scripts`, `models`, `images`, `sounds`, `languages`, `particles`, `materials`, `styles`, `data`, the old language
-folder, `prefabs`, and the folders the engine reads by itself: `shaders`, `probes` and `lightmaps`. Any other folder
-(for example `textures/`, `fonts/`, `docs/`, `tools/`) stays out, even when a scene points to a file in it: on the
-computer the game reads the whole project, so it works in `forja run` and breaks only on the phone. Keep game files
-in the folders above.
+Like Unity, phone apps and computer exports take `forja.json` and **every project folder** (`mobile::Pick`), including
+the project's own folders such as `textures/` or `fonts/`. Following only what scenes point to is not enough: scripts
+ask for paths in text (`set_image("textures/...")`) that the build cannot see.
+
+Always left out:
+- hidden folders and files (`.forja`, with the `forja run` output, `.git`...);
+- build outputs and Forja folders the game does not read: `target`, `dist`, `build`, `node_modules`, `store` (store
+  page), `native` (goes in through Gradle);
+- source files the game does not read: `.psd`, `.psb`, `.kra`, `.xcf`, `.ai`, `.sketch`, `.fig`, `.aseprite`, `.ase`,
+  `.spp`, `.sbs`, `.sbsar`, `.blend`, `.blend1`, `.max`, `.ma`, `.mb`, `.fbx`, `.ztl`, `.zpr`, `.c4d`, `.3ds`.
+
+The project can leave out more in `forja.json`:
+
+```json
+"build": { "exclude": ["docs", "tools", "art/raw", "*.wav"] }
+```
+
+Each entry is a project folder or file (path with `/`, no `..`) or `*.ext` for a kind of file. A folder taken out later
+is deleted from the app on the next build. The build log shows how many MB each folder adds, biggest first
+(`folders in the app: models 640.2 MB, textures 20.1 MB...`), so nothing big goes in unnoticed. Measured on a large
+game project: `models 793.5 MB, sounds 103.3 MB, docs 43.3 MB, images 40.5 MB, textures 21.6 MB...`, where `docs`
+and `tools` are the ones to put in `build.exclude`. ASTC textures (`compress_textures`) work in any folder: in the same
+project, 8 of the 12 compressed textures are in its own `textures/` folder. Tests: `app_takes_project_folders_but_not_excluded_ones` (forja_cli) and
+`build_exclude_matches_and_is_checked` (forja_core).

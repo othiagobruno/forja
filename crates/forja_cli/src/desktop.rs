@@ -109,6 +109,7 @@ fn clean_except(dir: &Path, keep: &[&str]) {
 fn game_files(root: &Path, to: &Path, f: &mut Feed) -> Result<(), String> {
     let a = mobile::assets(root, to, &Default::default())?;
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
+    f.line(&mobile::folders_line(to));
     Ok(())
 }
 /// Icone do projeto, ou o da Forja (assets/icon.png, ja no formato dos apps de computador).
