@@ -606,8 +606,8 @@ release player, high, 1280x720.
 - A project image projected down (the object's -Y) onto what is inside the box: floor, models and the terrain relief.
   `size` (width, reach, length), `color`, `opacity`. Images made with Codex: `test_scenes/light/textures/decals/`
   (stain, tire_mark, footprint, scorch), prompt in `scripts/assets/codex/decals/`.
-- **How:** when the decal appears, the triangles inside the box are cut to it once on the CPU (terrain: a 12x12 grid over
-  its relief, because the terrain pieces have no triangles on the CPU). All decals of one image are one mesh: 100 decals
+- **How:** when the decal appears, the triangles inside the box are cut to it once on the CPU (terrain: the grid
+  triangles of its relief under the box, because the terrain pieces have no triangles on the CPU). All decals of one image are one mesh: 100 decals
   = one draw, lit like the floor, with fog. When a model or the terrain arrives later, the decals that touch it are cut
   again. Nothing runs per frame, except while a decal fades.
 - **Scripts (Caio):** `add_decal` at a point, up to a maximum per image (50 by default): past it, the oldest fades out in
@@ -732,3 +732,24 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 | none, exposure 1 | 92 | 127 (linear 0.107 x 2 = 0.214: exactly +1 EV) |
 | neutral, exposure 0 | 73 | 73 |
 | neutral, exposure 1 | 116 | 116 |
+
+## Decals on the terrain while the game draws (Júlio), 19/12
+- **Crash:** `add_decal` on a scene with terrain, after the first draw, closed the game in bevy_mesh ("Mesh has been
+  extracted to RenderWorld"): the cut read the triangles of the terrain pieces, which live only on the GPU
+  (`RENDER_WORLD`). Unit tests never draw, so they never saw it (found by `scripts/proof-scene-swap.sh`).
+- **Fix:** the cut never reads a mesh whose data already went to the GPU (`try_attribute_option`, skipped on error) and
+  never cuts terrain pieces as meshes; the terrain is cut from its relief. No CPU copy of any mesh is kept.
+- **Holes in the marks:** the old 12x12 grid of heights over the box sank under the drawn terrain triangles in places
+  (left of the photo). Now the terrain decal uses the relief's own grid triangles, with the same split as the drawn
+  piece, so every vertex of the mark is on the drawn ground (right). At most 1024 cells per decal (2048 triangles; the
+  old grid was always 288); bigger boxes skip grid points. The light far versions of a piece are coarser, so far away a
+  mark may still sink a little.
+- **Cost:** nothing per frame (the cut happens once when the decal is made); a small mark has fewer triangles than
+  before.
+- **Proof with real frames:** `sh scripts/queue.sh python3 test_scenes/light/proof_decal_terrain.py target/release/forja`
+  runs `valley` twice with the same bot laying 16 tire marks from frame 30 to 105, with and without `add_decal`, photos at
+  60, 90 and 110. It fails on a crash, a script error, or if the marks do not darken the photo: 0.93%, 1.29% and 1.38%
+  of the photo. `scripts/proof-scene-swap.sh --no-build light/valley light/valley_fog`: ok. Tests:
+  `decal::tests::malha_so_na_placa_nao_derruba`, `decal::tests::terreno_usa_os_triangulos_do_relevo`.
+
+![Tire marks on the terrain: before (grid of heights) and after (relief triangles)](img/effects/decal_terrain.jpg)

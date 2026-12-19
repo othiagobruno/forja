@@ -103,6 +103,30 @@ pub struct Project {
     /// gamma = like Unity in a Gamma color space project: a dark glass at the same alpha looks darker
     #[serde(default, skip_serializing_if = "is_default")]
     pub ui_blend: UiBlend,
+    /// What the app build (phone and computer) leaves out
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub build: BuildSettings,
+}
+/// `build` in forja.json. The app takes every project folder except hidden ones, build outputs and source files
+/// (.psd, .blend...); `exclude` leaves out more.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BuildSettings {
+    /// Project folders or files that do not go into the app, like "docs" or "art/raw", or "*.ext" for a kind of file
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclude: Vec<String>,
+}
+impl BuildSettings {
+    /// The project file (path from the project folder, with /) is left out by `exclude`.
+    pub fn excludes(&self, rel: &str) -> bool {
+        self.exclude.iter().any(|e| {
+            let e = e.trim().trim_end_matches('/');
+            match e.strip_prefix("*.") {
+                Some(ext) => rel.rsplit('/').next().and_then(|n| n.rsplit_once('.')).is_some_and(|(_, x)| x.eq_ignore_ascii_case(ext)),
+                None => !e.is_empty() && (rel == e || rel.starts_with(&format!("{e}/"))),
+            }
+        })
+    }
 }
 /// Mixing of see-through screen items (`ui_blend` in forja.json).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
