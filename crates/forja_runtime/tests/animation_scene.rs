@@ -127,6 +127,20 @@ fn animator_with_root_motion_falls_as_ragdoll_and_walks_again() {
     assert_eq!(r["ok"], true, "{:#}", serde_json::json!({"errors": r["errors"], "expect": r["expect"], "vars": r["vars"], "animators": r["animators"]}));
 }
 
+/// Trocar de cena com modelos animados ainda carregando (e trocando de animacao no mesmo passo) nao pode fechar o
+/// motor: o grafo de animacao chegava depois de o objeto sumir ("Entity despawned" no insert<AnimationGraphHandle>).
+#[test]
+fn reloading_the_scene_while_models_load_does_not_crash() {
+    // Troca de animacao a cada passo e recarrega a cena varias vezes enquanto os modelos aparecem.
+    for (scene, id, a, b) in [("thirty", "a0", "andar", "parado"), ("animator", "heroi", "move", "strafe")] {
+        let bot = format!("fn on_update(dt) {{ let n = (get_var(\"t_n\") ?? 0) + 1; set_var(\"t_n\", n); \
+            play_animation(\"{id}\", if n % 2 == 0 {{ \"{a}\" }} else {{ \"{b}\" }}); if n < 80 && n % 3 == 2 {{ load_scene(\"{scene}\"); }} }}");
+        let r = run(&format!("reload_{scene}"), RunPlan { scene: Some(scene.into()), frames: 120, bot: Some(bot), ..Default::default() });
+        assert_eq!(r["ok"], true, "{scene}: {:#}", serde_json::json!({"errors": r["errors"], "vars": r["vars"]}));
+        assert!(r["vars"]["t_n"].as_i64().is_some_and(|n| n > 21), "{scene}: o bot nao passou da troca: {}", r["vars"]);
+    }
+}
+
 /// Blend shape smile em 0, 50% e 100% (foto de perto com FORJA_FOTOS).
 #[test]
 fn smile_blend_shape_at_three_weights() {

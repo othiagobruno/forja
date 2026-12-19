@@ -189,13 +189,14 @@ fn models(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim), Without<ani
                     Some(mut t) => {
                         t.play(&mut player, node, fade).replay();
                         if let Some(x) = player.animation_mut(node) { x.set_repeat(repeat).set_speed(a.speed); }
-                        // O grafo pode ter sido refeito (arquivo trocado no disco).
-                        cmd.entity(*p).insert(AnimationGraphHandle(rig.graph.clone()));
+                        // O grafo pode ter sido refeito (arquivo trocado no disco). `try_`: o comando so roda no fim do
+                        // passo, e um load_scene no meio ja pode ter apagado o modelo (fechava com "Entity despawned").
+                        cmd.entity(*p).try_insert(AnimationGraphHandle(rig.graph.clone()));
                     }
                     None => {
                         let mut t = AnimationTransitions::new();
                         t.play(&mut player, node, fade).set_repeat(repeat).set_speed(a.speed);
-                        cmd.entity(*p).insert((AnimationGraphHandle(rig.graph.clone()), t));
+                        cmd.entity(*p).try_insert((AnimationGraphHandle(rig.graph.clone()), t));
                     }
                 }
             }

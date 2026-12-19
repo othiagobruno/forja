@@ -184,3 +184,31 @@ fn dark_glass_mixes_in_gamma() {
     assert!((lin - enc(dec(bg) * 0.5)).abs() < 3.0, "linear: mistura fisica ({bg}) -> {lin}");
     assert!(lin - gam > 15.0, "em gama o vidro escuro fica mais escuro: linear {lin}, gama {gam}");
 }
+
+/// Pedidos da migracao: irmaos seguem a ordem da cena (raiz, dentro do painel e no modelo de lista), `set_image`
+/// troca a imagem e `ui_to` com scale leva sombra e contorno junto. Cena `order`: o que vem depois cobre o de antes.
+#[test]
+fn draw_order_follows_the_scene_and_set_image() {
+    let plan = serde_json::json!({"scene": "order", "frames": 30, "screen": [390, 844], "screenshots": [25], "inspect": [25]});
+    let (_, rep, tmp) = run_turn("ordem", "linear", plan);
+    let bytes = std::fs::read(tmp.join("out/frame_00025.png")).unwrap_or_else(|e| panic!("sem foto ({e}) {}", rep["errors"]));
+    if let Some(keep) = std::env::var_os("FORJA_FOTOS") { let _ = std::fs::copy(tmp.join("out/frame_00025.png"), PathBuf::from(keep).join("order.png")); }
+    let _ = std::fs::remove_dir_all(&tmp);
+    let img = bevy::image::Image::from_buffer(&bytes, bevy::image::ImageType::Extension("png"), bevy::image::CompressedImageFormats::NONE, true,
+        bevy::image::ImageSampler::Default, bevy::asset::RenderAssetUsages::all()).unwrap();
+    let px = |x: u32, y: u32| { let c = img.get_color_at(x, y).unwrap().to_srgba(); [c.red, c.green, c.blue].map(|v| (v * 255.0).round() as i32) };
+    let show = format!("erros {}: raiz {:?} {:?}, painel {:?}, lista {:?}, troca {:?}", rep["errors"], px(70, 104), px(250, 104), px(70, 204), px(70, 384), px(70, 504));
+    assert!(rep["errors"].as_array().is_some_and(|e| e.is_empty()), "{show}");
+    let is = |c: [i32; 3], want: [i32; 3]| c.iter().zip(want).all(|(a, b)| (a - b).abs() < 30);
+    assert!(is(px(70, 104), [0, 0, 255]), "raiz: painel depois da imagem fica na frente\n{show}");
+    assert!(px(250, 104)[0] > 150 && px(250, 104)[1] < 80, "raiz: imagem depois do painel fica na frente\n{show}");
+    assert!(is(px(70, 204), [0, 0, 255]), "dentro do painel: o filho de baixo na cena fica na frente\n{show}");
+    assert!(is(px(70, 384), [0, 0, 255]), "modelo de lista: filhos na ordem da cena\n{show}");
+    assert!(is(px(70, 504), [0, 0, 0]), "set_image trocou a imagem\n{show}");
+    // ui_to scale 2 num texto sem caixa: cresce em volta dele (antes ia para fora da tela, em volta do meio da tela),
+    // e a sombra e o contorno crescem junto (pixel vermelho da sombra a 8 pontos do texto, nao a 4).
+    let ui = rep["inspect"][0]["ui"].as_array().cloned().unwrap_or_default();
+    let r: [f64; 4] = ui.iter().find(|u| u["id"] == "loose").and_then(|u| serde_json::from_value(u["rect"].clone()).ok()).expect("loose");
+    assert!(r[3] < 1.0 && (r[3] - r[1]) * 844.0 > 50.0, "texto sem caixa com scale 2 fica na tela e dobra: {r:?}\n{show}");
+
+}

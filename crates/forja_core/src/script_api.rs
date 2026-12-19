@@ -190,6 +190,7 @@ pub const FUNCS: &[Func] = &[
     f("Screen", "tab", &["id"], "number", "Open tab of the tabs, from 0 up."),
     f("Screen", "set_tab", &["id", "index"], "", "Opens this tab: shows its page and hides the others."),
     f("Screen", "set_size", &["id", "w", "h"], "", "Changes the size of the screen item, in points like its size field: panel, image, button and bar (also list and text; a text gets a box of that width and breaks lines in it). For tags that grow with the text and bars that grow with the value. Children of a panel count from the new size."),
+    f("Screen", "set_image", &["id", "path"], "", "Swaps the picture of the object's image item at runtime: set_image(\"wheel\", \"images/wheel_red.png\"). Size, slice and tint stay. Inside a list, put \"{field}\" in the template path instead."),
     f("Screen", "set_rotation", &["id", "degrees"], "", "Turns the screen item (panel, image, button or text) around its center, in degrees; positive = counter-clockwise, like Unity. Children of a panel turn with it and touch follows the turned shape. For a steering wheel or a dial."),
     f("Screen", "ui_to", &["id", "options", "seconds"], "", "Animates the object's screen items (with the children of a panel) in real time, even with the game paused: #{offset: [0, -40], alpha: 0, scale: 1.2, size: [200, 48], rotation: 90}. To slide, appear, grow, resize and turn. At the end it calls on_tween_end(\"ui\")."),
     f("Screen", "ui_to", &["id", "options", "seconds", "curve"], "", "The same, with a curve (back, bounce, elastic...)."),
