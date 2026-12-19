@@ -68,7 +68,9 @@ pub struct Frame {
 /// Memory in MB. Total is what the system counts for the game (the footprint on Apple, resident memory elsewhere);
 /// the others are the engine's own count of what each kind of file uses.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Memory { pub at: u64, pub total: f32, pub images: f32, pub models: f32, pub sounds: f32, pub scripts: f32, pub other: f32,
+pub struct Memory { pub at: u64, pub total: f32, pub images: f32,
+    /// Of `images`, what still has a copy in the common memory (RAM) besides the video card.
+    pub images_ram: f32, pub models: f32, pub sounds: f32, pub scripts: f32, pub other: f32,
     /// Live objects of the scene, and all entities.
     pub objects: u32, pub entities: u32,
     /// The 10 biggest images and models: path and MB.
@@ -280,6 +282,7 @@ fn memory(world: &mut World) {
     let server = world.resource::<AssetServer>().clone();
     let mut files: Vec<(UntypedAssetId, f32)> = vec![];
     let images: f32 = world.resource::<Assets<Image>>().iter().map(|(id, i)| { let b = image_bytes(i) as f32 / MB; files.push((id.untyped(), b)); b }).sum();
+    let images_ram: f32 = world.resource::<Assets<Image>>().iter().filter_map(|(_, i)| i.data.as_ref()).map(|d| d.len() as f32).sum::<f32>() / MB;
     let models: f32 = world.resource::<Assets<Mesh>>().iter().map(|(id, m)| { let b = mesh_bytes(m) as f32 / MB; files.push((id.untyped(), b)); b }).sum();
     let mut by_path: HashMap<String, f32> = HashMap::new();
     let sounds: f32 = world.get_resource::<crate::sound::Sounds>().map_or(0.0, |s| s.kept().map(|(p, b)| { let b = b as f32 / MB; *by_path.entry(p.into()).or_default() += b; b }).sum());
@@ -296,7 +299,7 @@ fn memory(world: &mut World) {
     let mut p = world.resource_mut::<Profiler>();
     let at = p.n;
     if p.memory.len() == SAMPLES { p.memory.pop_front(); }
-    p.memory.push_back(Memory { at, total, images, models, sounds, scripts, other: (total - images - models - sounds - scripts).max(0.0), objects, entities, biggest });
+    p.memory.push_back(Memory { at, total, images, images_ram, models, sounds, scripts, other: (total - images - models - sounds - scripts).max(0.0), objects, entities, biggest });
 }
 
 /// Bytes of an image: its data, or (only on the video card) what its size and format take, with mip levels.
@@ -396,7 +399,7 @@ pub fn summary(p: &Profiler) -> Value {
 }
 
 fn memory_json(m: &Memory) -> Value {
-    json!({"total_mb": r2(m.total), "images_mb": r2(m.images), "models_mb": r2(m.models), "sounds_mb": r2(m.sounds), "scripts_mb": r2(m.scripts), "other_mb": r2(m.other),
+    json!({"total_mb": r2(m.total), "images_mb": r2(m.images), "images_ram_mb": r2(m.images_ram), "models_mb": r2(m.models), "sounds_mb": r2(m.sounds), "scripts_mb": r2(m.scripts), "other_mb": r2(m.other),
         "objects": m.objects, "entities": m.entities, "biggest": m.biggest.iter().map(|(p, b)| json!({"file": p, "mb": r2(*b)})).collect::<Vec<_>>()})
 }
 
