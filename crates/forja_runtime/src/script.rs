@@ -2429,6 +2429,49 @@ fn on_ws(c, tipo, dados) {{
         assert!(rep["expect"].as_array().unwrap().iter().all(|c| c["pass"] == true), "{:#}", rep["expect"]);
     }
 
+    /// Troca de cena varias vezes: cada script (o da cena e o bot do roteiro) roda no maximo um on_update por quadro,
+    /// tambem no quadro da troca.
+    #[test]
+    fn one_on_update_per_frame_across_scene_changes() {
+        use forja_core::{RunPlan, ops};
+        use serde_json::json;
+        let root = std::env::temp_dir().join(format!("forja-troca-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Teste", "com.teste.troca").unwrap();
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "conta", "components": {"script": {"path": "scripts/conta.rhai"}}})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        ops::save_scene(&root, "other", &s).unwrap();
+        let count = |p: &str| format!(r#"
+    let t = time();
+    if t == get_var("{p}_last", -1.0) {{ set_var("{p}_dup", get_var("{p}_dup", 0) + 1); }}
+    if dt == 0.0 {{ set_var("{p}_zero", get_var("{p}_zero", 0) + 1); }}
+    set_var("{p}_last", t);
+    let n = get_var("{p}_n", 0) + 1; set_var("{p}_n", n);"#);
+        ops::write(&root.join("scripts/conta.rhai"), &format!("fn on_update(dt) {{{}\n}}\n", count("s"))).unwrap();
+        let bot = format!(r#"fn on_update(dt) {{{}
+    if n % 4 == 0 {{ let other = !get_var("side", false); set_var("side", other); load_scene(if other {{ "other" }} else {{ "main" }}); set_var("swaps", get_var("swaps", 0) + 1); }}
+}}"#, count("b"));
+        let plan: RunPlan = serde_json::from_value(json!({"frames": 120, "bot": bot})).unwrap();
+        let out = root.join("out");
+        crate::auto::run(&root, plan, &out);
+        let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        // Antes: 159 chamadas em 120 quadros com 39 trocas (o quadro da troca rodava e nao contava) e mais 3 da cena
+        // aberta depois do fim.
+        let (v, frames) = (&rep["vars"], rep["frames"].as_i64().unwrap());
+        assert_eq!(rep["errors"], json!([]), "{:#}", rep["errors"]);
+        assert_eq!(frames, 120);
+        assert!(v["swaps"].as_i64().unwrap() >= 25, "{v:#}");
+        for p in ["b", "s"] {
+            let n = v[format!("{p}_n")].as_i64().unwrap();
+            assert!(n <= frames && n >= frames - 2, "{p}: {n} calls in {frames} frames: {v:#}");
+            assert!(v.get(format!("{p}_dup")).is_none() && v.get(format!("{p}_zero")).is_none(), "{p}: two calls in one frame: {v:#}");
+            // The game clock moved one step per call: no frame played without its scripts.
+            assert!((v[format!("{p}_last")].as_f64().unwrap() * 60.0 - n as f64).abs() < 1.5, "{p}: {v:#}");
+        }
+    }
+
     /// O limite de tempo real vem do plano (timeout_s): passou dele, o jogo para e o relatorio diz quanto era.
     #[test]
     fn run_stops_at_the_plan_time_limit() {
