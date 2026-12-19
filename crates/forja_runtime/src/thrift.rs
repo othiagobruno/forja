@@ -27,7 +27,29 @@ pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
     app.init_resource::<Sharp>().init_resource::<Tiled>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
-        .add_systems(PostUpdate, (images.after(AssetEventSystems), shadows));
+        .add_systems(PostUpdate, (images.after(AssetEventSystems), shadows))
+        .add_systems(Last, cascades);
+}
+
+/// Cameras e sois com sombra, para `cascades`.
+type Suns = (Query<'static, 'static, (Entity, &'static Camera)>, Query<'static, 'static, (&'static DirectionalLight, &'static bevy::light::Cascades)>);
+
+/// Toda camera ligada tem as cascatas de sombra de cada sol antes de desenhar.
+///
+/// A Bevy calcula as cascatas no PostUpdate, so para as cameras ja ligadas, e o desenho le `cascades[camera]` com
+/// unwrap (bevy_pbr light.rs). Camera ligada ou criada depois disso no mesmo quadro (as 6 da sonda de reflexo, o
+/// `forja run` que so desenha perto das fotos, o jogo voltando do segundo plano numa troca de cena) fechava o jogo.
+/// Aqui, no fim do quadro, quem ficou sem cascatas ganha o calculo de novo. Parado, e uma busca num mapa por camera.
+pub fn cascades(world: &mut World, mut state: Local<Option<bevy::ecs::system::SystemState<Suns>>>) {
+    let st = state.get_or_insert_with(|| bevy::ecs::system::SystemState::new(world));
+    let Ok((cams, suns)) = st.get(world) else { return };
+    let missing = suns.iter().filter(|(l, _)| l.shadow_maps_enabled)
+        .any(|(_, c)| cams.iter().any(|(e, cam)| cam.is_active && !c.cascades.contains_key(&e)));
+    if !missing { return; }
+    // Na ordem da Bevy: cascatas, os recortes delas e o que cada recorte ve (sem isso a sombra sai vazia).
+    let _ = world.run_system_cached(bevy::light::cascade::build_directional_light_cascades);
+    let _ = world.run_system_cached(bevy::light::update_directional_light_frusta);
+    let _ = world.run_system_cached(bevy::light::check_dir_light_mesh_visibility);
 }
 
 /// Marca a imagem como nitida. Se ela ja foi para a placa de video, carrega de novo.

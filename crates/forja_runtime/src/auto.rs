@@ -116,7 +116,7 @@ pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnc
             nav_start.after(script::run).after(tween::run).before(nav::run), nav_end.after(nav::run)))
         .add_systems(PostUpdate, (skel_start.before(bevy::app::AnimationSystems), skel_end.after(bevy::app::AnimationSystems).before(crate::ik::solve)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
-        .add_systems(Last, step.after(sound::tend));
+        .add_systems(Last, step.after(sound::tend).before(crate::thrift::cascades));
     setup(&mut app);
     app.run().is_success()
 }
