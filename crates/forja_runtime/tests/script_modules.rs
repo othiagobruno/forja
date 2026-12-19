@@ -34,6 +34,10 @@ fn import_reads_modules_from_the_game_files() {
 
 /// Modules that import modules, at any depth: a short name is looked for next to the file that imports it, a
 /// full path from the project root, at every level. 3 levels with short names, 4 with full paths and a subfolder.
+/// Levels 3 and 4 import inside a function, not at the top: the call into a module carries that module's own path
+/// (Rhai sets the source to the module's id, which the resolver gives as the file path), so the next import
+/// still looks next to it. auto::run has no DiskRoot: modules come through the game reader (the AssetServer),
+/// as in forja_player and on the phone.
 #[test]
 fn modules_import_modules_at_any_depth() {
     let root = std::env::temp_dir().join(format!("forja-modules-deep-{}", std::process::id()));
@@ -46,11 +50,11 @@ fn modules_import_modules_at_any_depth() {
         // Level 2.
         ("scripts/lib/b.rhai", "import \"c\" as c;\nfn f() { 10 + c::f() }\n"),
         ("scripts/lib/b_full.rhai", "import \"scripts/lib/c_full\" as c;\nfn f() { 10 + c::f() }\n"),
-        // Level 3: the short-name chain ends here; the other goes into a subfolder.
+        // Level 3: the short-name chain ends here; the other goes into a subfolder, importing inside the function.
         ("scripts/lib/c.rhai", "fn f() { 100 }\n"),
-        ("scripts/lib/c_full.rhai", "import \"deep/d\" as d;\nfn f() { 100 + d::f() }\n"),
-        // Level 4, in scripts/lib/deep/: its own short name looks next to it.
-        ("scripts/lib/deep/d.rhai", "import \"e\" as e;\nfn f() { 1000 + e::f() }\n"),
+        ("scripts/lib/c_full.rhai", "fn f() {\n    import \"deep/d\" as d;\n    100 + d::f()\n}\n"),
+        // Level 4, in scripts/lib/deep/: its own short name looks next to it, also inside a function.
+        ("scripts/lib/deep/d.rhai", "fn f() { import \"e\" as e; 1000 + e::f() }\n"),
         ("scripts/lib/deep/e.rhai", "fn f() { 10000 }\n"),
     ];
     for (p, t) in files { ops::write(&root.join(p), t).unwrap(); }
