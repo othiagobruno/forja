@@ -27,7 +27,17 @@ ver() {
     done
 }
 
-[ "$1" = "--ver" ] && { ver; exit 0; }
+# Heavy things that run outside the queue take a slot while they are open (user, 19/12: "o pc ta travando"):
+# the Android emulator and a Unity editor or import. At least 1 slot stays.
+vagas() {
+    n=$N
+    pgrep -q qemu-system && n=$((n - 1))
+    pgrep -qf 'Unity.app/Contents/MacOS/Unity' && n=$((n - 1))
+    [ $n -lt 1 ] && n=1
+    echo $n
+}
+
+[ "$1" = "--ver" ] && { ver; echo "vagas agora: $(vagas) de $N (emulador e Unity abertos ocupam uma cada)"; exit 0; }
 [ $# -gt 0 ] || { echo "uso: scripts/queue.sh comando... | scripts/queue.sh --ver" >&2; exit 2; }
 [ -n "$FORJA_FILA_VAGA" ] && exec "$@"
 
@@ -35,7 +45,8 @@ quem="$(basename "$PWD"): $*"
 esperou=0
 while :; do
     i=1
-    while [ $i -le "$N" ]; do
+    n=$(vagas)
+    while [ $i -le "$n" ]; do
         v="$D/vaga$i"
         if mkdir "$v" 2>/dev/null; then
             echo $$ > "$v/pid"; echo "$quem" > "$v/quem"; date +%s > "$v/desde"
@@ -58,7 +69,7 @@ while :; do
         i=$((i + 1))
     done
     if [ $((esperou % 120)) -eq 0 ]; then
-        echo "fila: $N compilacoes rodando, esperando vaga para: $*" >&2
+        echo "fila: $n vaga(s) ocupada(s) (emulador e Unity contam), esperando vaga para: $*" >&2
         ver >&2
     fi
     sleep 3

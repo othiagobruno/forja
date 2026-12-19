@@ -52,7 +52,7 @@ pub fn referenced(root: &Path) -> BTreeSet<String> {
 /// Caminho do astcenc; baixa na primeira vez (scripts/tools/astcenc.sh: versao fixa, SHA-256 conferido).
 fn astcenc() -> Result<PathBuf, String> {
     let engine = crate::mobile::engine_dir();
-    let o = Command::new("sh").arg(engine.join("scripts/tools/astcenc.sh")).current_dir(&engine).output().map_err(|e| format!("astcenc: {e}"))?;
+    let o = Command::new("sh").arg(engine.join("scripts/tools/astcenc.sh")).current_dir(&engine).env("FORJA_TOOLS", crate::mobile::tools_dir()).output().map_err(|e| format!("astcenc: {e}"))?;
     if !o.status.success() { return Err(format!("astcenc: {}", String::from_utf8_lossy(&o.stderr).trim())); }
     let p = PathBuf::from(String::from_utf8_lossy(&o.stdout).trim());
     if p.is_file() { Ok(p) } else { Err(format!("astcenc: program not found in {}", p.display())) }
