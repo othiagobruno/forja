@@ -902,3 +902,40 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 - 41 test programs became 3 (`tests/all.rs`, `packs`, `multiplayer`). Dependencies have no debug info in dev.
 - 2 threads: same report as with 18 in the 6 scenes, and no scene slower.
 - `check.sh` no longer runs `cargo check` before clippy, which checks the same code.
+
+## Open world: view distance measured, unseen characters stop posing (19/12/2026, Dev Senior)
+Large open-world game scene (1,002 models over ~1,360 x 1,130 m, 51 animated people), standalone player, release,
+medium quality, 1280x720, bot driving, 900 frames, `FORJA_PERF=1 FORJA_PERF_GPU=1`. Rounds interleaved; Mac at load 5
+to 8 (emulator and builds of other agents), so the absolute times are high and only the A/B side by side counts.
+
+**View distance (not turned on):** the camera's far plane cut from 1000 m to 250 m (temporary build, not on main):
+
+| | 1000 m | 250 m |
+|---|---|---|
+| GPU per frame | 5.56 to 5.75 ms | 5.49 ms |
+| `r_preparar` | 5.36 ms | 5.17 ms |
+| Frame p50 | 18.3 to 18.5 ms | 17.9 to 18.3 ms |
+
+- Under 2%, inside the noise: the cost is the city near the camera (half the models within 220 m of the map's middle),
+  and copies of a model already go in one draw. A cut changes the horizon (needs fog) for almost nothing: no option now.
+- LOD: the engine has it (`lod`), but it needs lighter models made by the game. The most repeated models first.
+- The sun's shadow is already short: 1 cascade up to 30 m on low, 2 up to 45 m on medium and high.
+
+**Unseen characters stop posing (`offscreen.rs`, on by default):** a probe of `Changed<Transform>` showed 1,275 bones
+written per frame, all of them really moving (only 18 rewrites with the same value): the 51 people's skeletons, also
+behind the camera. Now a model whose skinned meshes no camera and no shadow saw last frame leaves the animation step
+(the clip time keeps running). `FORJA_X_ANIM_ALL=1` turns it off for an A/B.
+
+| | Every model posed | Only seen ones |
+|---|---|---|
+| Bones written per frame | 1,275 | 941 (11 to 27 of 51 people resting) |
+| `animation` part of the profiler | 3.82 / 3.89 ms | **2.52 / 2.85 ms** |
+| `p_transform` | 3.84 / 4.18 ms | 3.27 / 3.47 ms |
+| Instructions (900 frames, whole run) | 208.4 / 207.9 G | 207.7 / 207.3 G (-0.4%) |
+| Frame p50 | 13.85 / 14.14 ms | 13.64 / 14.40 ms (noise) |
+
+- Small on the Mac (the animation step is parallel, so the frame barely changes); on a phone with 4 to 8 slower cores
+  the parallel step weighs more. Most people stay posed because the sun's shadow sees them (correct: their shadow shows).
+- Nothing changes on screen except the frame a model comes into view: it still has the pose it had when it left.
+- Test: `animation_scene::unseen_figures_rest_and_wake_up` (camera away: 40 of 40 rest; turned around: all move).
+  The `run` report has `timing.offscreen` (models, asleep_avg, asleep_max).

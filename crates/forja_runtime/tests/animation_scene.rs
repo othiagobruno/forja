@@ -163,3 +163,19 @@ fn thirty_characters_with_animator() {
     assert!(r["animators"]["a0"]["params"]["speed"].as_f64().unwrap() > 1.0);
     eprintln!("30 com animator (debug, sem desenho): quadro p50 {} ms, animator {} ms, esqueleto {} ms", r["timing"]["frame_ms"]["p50"], r["timing"]["animator_ms_avg"], r["timing"]["skeleton_ms_avg"]);
 }
+
+/// Figures nobody sees do not pose their bones; facing them again, all of them move.
+#[test]
+fn unseen_figures_rest_and_wake_up() {
+    clean("crowd_behind");
+    // `profile` keeps the camera drawing every frame (without it the headless run poses everything).
+    let r = run("crowd_behind", RunPlan { scene: Some("crowd_behind".into()), frames: 120, profile: true,
+        expect: vec!["get_var(\"virou\") == true".into(), "animation(\"p1\") == \"andar\"".into()], ..Default::default() });
+    assert_eq!(r["ok"], true, "{r:#}");
+    let o = &r["timing"]["offscreen"];
+    assert_eq!(o["models"], 40, "{o}");
+    assert_eq!(o["asleep_max"], 40, "with the camera away, nobody is posed: {o}");
+    // About 1 s of 2 away, then all of them are seen (the crowd fits the view).
+    let avg = o["asleep_avg"].as_f64().unwrap();
+    assert!((12.0..=28.0).contains(&avg), "{o}");
+}

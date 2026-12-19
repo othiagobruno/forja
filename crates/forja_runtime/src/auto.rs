@@ -347,6 +347,7 @@ fn finish(world: &mut World) {
     if cam.frames > 0 { timing["camera_ms_avg"] = json!((cam.total.as_secs_f64() * 1000.0 / cam.frames as f64 * 1000.0).round() / 1000.0); }
     // Malhas que a camera principal desenha por quadro (peca 20).
     if let Some(d) = world.get_resource::<crate::cull::Drawn>().and_then(crate::cull::report) { timing["drawn"] = d; }
+    if let Some(d) = crate::offscreen::report(world) { timing["offscreen"] = d; }
     if let Some(mut d) = world.get_resource::<crate::region::Streaming>().and_then(crate::region::report) { d["anim_models"] = json!(crate::anim::cached(world)); timing["regions"] = d; }
     let keys = crate::fx::keys(world);
     let view = world.resource::<crate::view::Cost>();
