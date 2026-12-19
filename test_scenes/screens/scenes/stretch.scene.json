@@ -1,0 +1,11 @@
+{
+  "objects": [
+    {"id": "camera", "position": [0, 2, 8], "components": {"camera": {"fov": 60.0}}},
+    {"id": "game", "components": {"script": {"path": "scripts/stretch.rhai"}}},
+    {"id": "bg", "components": {"panel": {"stretch": "both", "radius": 0, "padding": 0, "color": "#20202080", "block": false}}},
+    {"id": "bar", "components": {"panel": {"anchor": "top", "size": [100, 60], "stretch": "x", "offset": [10, 0], "radius": 0, "padding": 0, "block": false, "clip": true}}},
+    {"id": "right", "parent": "bar", "components": {"button": {"action": "right", "label": "R", "anchor": "right", "size": [80, 40]}}},
+    {"id": "fill", "parent": "bar", "components": {"panel": {"anchor": "bottom", "size": [10, 10], "stretch": "x", "offset": [5, 0], "radius": 0, "padding": 0, "color": "#ffcc00", "block": false}}},
+    {"id": "side", "components": {"panel": {"anchor": "left", "size": [50, 10], "stretch": "y", "offset": [0, 20], "radius": 0, "padding": 0, "block": false}}}
+  ]
+}

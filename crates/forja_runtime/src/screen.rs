@@ -99,6 +99,9 @@ pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: O
 /// Giro do item de tela, em graus em volta do centro: positivo = anti-horario, como o Unity.
 #[derive(Component, Clone, Copy, PartialEq)]
 pub(crate) struct Turn(pub f32);
+/// panel ou image que estica ate as bordas do pai ou da tela (`stretch`); o layout (fx.rs) faz a conta.
+#[derive(Component, Clone, Copy)]
+pub(crate) struct Spread(pub core::Stretch);
 /// Escala do item de tela (ui_to com scale), em volta do centro.
 #[derive(Component, Clone, Copy, PartialEq)]
 pub(crate) struct Zoom(pub f32);
@@ -145,6 +148,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         if let Some(st) = &i.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, i.size, 0.0);
         if i.rotation != 0.0 { world.entity_mut(n).insert(Turn(i.rotation)); }
+        if let Some(s) = i.stretch { world.entity_mut(n).insert(Spread(s)); }
         out.push(n);
     }
     if let Some(p) = &c.panel {
@@ -155,6 +159,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         if let Some(st) = &p.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, p.size, p.padding);
         if p.rotation != 0.0 { world.entity_mut(n).insert(Turn(p.rotation)); }
+        if let Some(s) = p.stretch { world.entity_mut(n).insert(Spread(s)); }
         out.push(n);
     }
     if let Some(l) = &c.list {

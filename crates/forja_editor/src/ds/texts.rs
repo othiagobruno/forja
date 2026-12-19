@@ -3797,6 +3797,12 @@ pub mod opcao {
     pub const VERTICAL: Txt = Txt(["Para baixo", "Vertical"]);
     /// `opcao.horizontal`
     pub const HORIZONTAL: Txt = Txt(["Para o lado", "Horizontal"]);
+    /// `opcao.x`
+    pub const X: Txt = Txt(["Na largura", "Width"]);
+    /// `opcao.y`
+    pub const Y: Txt = Txt(["Na altura", "Height"]);
+    /// `opcao.both`
+    pub const BOTH: Txt = Txt(["Nas duas", "Both"]);
     /// `opcao.text`
     pub const TEXT: Txt = Txt(["Letras", "Letters"]);
     /// `opcao.number`
@@ -5846,6 +5852,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.vertical", opcao::VERTICAL),
     ("opcao.horizontal", opcao::HORIZONTAL),
     ("campo.rotation", campo::ROTATION),
+    ("opcao.x", opcao::X),
+    ("opcao.y", opcao::Y),
+    ("opcao.both", opcao::BOTH),
     ("comp.terrain", comp::TERRAIN),
     ("campo.heightmap", campo::HEIGHTMAP),
     ("campo.layers", campo::LAYERS),

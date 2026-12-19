@@ -856,3 +856,17 @@ in turn: 4,135 objects, ~12,900 entities), all closed with `set_visible(root, fa
 - What is left (~3 M) is Bevy scanning components that still exist (text, colors) for changes.
 - Also: the button color system only looks at buttons when the pressed actions change, the joystick knob only writes
   its Node when it moves (it rewrote it every frame, which redid the layout), and bars only when their value changes.
+
+## `stretch` on panel and image (19/12/2026, Dev Senior)
+
+Same A/B (instructions retired, 5 interleaved runs of `lista_rola_toca_digita_e_pausa`), base `a8d6d64` built in its
+own target folder.
+
+| | Median | Runs (billions) |
+|---|---|---|
+| Before | 4.024 | 4.167, 4.011, 4.024, 4.000, 4.041 |
+| After | 4.030 (+0.15%, noise) | 4.181, 4.050, 4.028, 4.029, 4.030 |
+
+- Nothing per frame when nothing changes: stretch is part of the screen layout, which only runs when the screen size
+  changes or an item is added, moves or is resized. Stretched items are placed outside-in in that pass, so a child
+  that also stretches (or is anchored right) counts from its parent's new size in the same frame.

@@ -749,6 +749,9 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `opcao.vertical` | Vertical | |
 | `opcao.horizontal` | Horizontal | |
 | `campo.rotation` | Rotation | |
+| `opcao.x` | Width | |
+| `opcao.y` | Height | |
+| `opcao.both` | Both | |
 | `campo.slice` | Fixed border | |
 | `campo.corner_radius` | Corners | |
 | `campo.padding` | Inner margin | |
