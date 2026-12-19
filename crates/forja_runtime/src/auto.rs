@@ -182,9 +182,10 @@ pub fn clock(world: &World) -> Option<f32> { world.get_resource::<Auto>().filter
 
 fn step(world: &mut World) {
     let failed = matches!(*world.resource::<Flow>(), Flow::Failed);
-    let late = world.resource::<Auto>().born.elapsed() > Duration::from_secs(120);
+    let limit = world.resource::<Auto>().plan.timeout();
+    let late = world.resource::<Auto>().born.elapsed() > Duration::from_secs(limit as u64);
     if failed || late {
-        if late { script::error(world, "time is up: the run went over 120 seconds".into()); }
+        if late { script::error(world, format!("time is up: the run went over {limit} seconds (raise timeout_s in the plan, up to 3600)")); }
         return finish(world);
     }
     if !running(world) { return; }

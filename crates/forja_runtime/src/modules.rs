@@ -114,4 +114,32 @@ mod tests {
         let err = e.call_fn::<()>(&mut Scope::new(), &bad, "play", ()).unwrap_err().to_string();
         assert!(err.contains("nope.rhai"), "{err}");
     }
+
+    /// A script and a module with a function of the same name and parameters each run their own.
+    /// Rhai 1.27.0 shared the caller's function cache with the call into the module, so the second
+    /// look-up of `lerp` answered with whichever one was looked up before: the script ran the module's
+    /// (and failed on its clamp01) or the module ran the script's, silently. Fixed by the patch in
+    /// third_party/rhai (Rhai commit 325bce42).
+    #[test]
+    fn same_function_name_in_script_and_module_stays_apart() {
+        let r = Resolver::default();
+        r.set_reader(Arc::new(|p| (p == "scripts/lib/audio.rhai").then(|| {
+            "fn clamp01(t) { if t < 0 { 0 } else if t > 10 { 10 } else { t } }\n\
+             fn lerp(a, b, t) { a + (b - a) * clamp01(t) / 10 }\n\
+             fn engine(t) { lerp(0, 100, t) }".to_string()
+        })));
+        let mut e = Engine::new();
+        e.set_module_resolver(r);
+        let mut ast = e.compile("import \"scripts/lib/audio\" as audio;\n\
+            fn lerp(a, b, t) { a + (b - a) * t / 10 }\n\
+            fn module_first() { audio::engine(20) + audio::engine(20) + lerp(0, 100, 20) }\n\
+            fn script_first() { lerp(0, 100, 20) + lerp(0, 100, 20) + audio::engine(20) }").unwrap();
+        ast.set_source("scripts/car.rhai");
+        // Like the runtime: each call runs the imports again (eval_ast), many frames in a row.
+        let call = |f: &str| e.call_fn_with_options::<i64>(rhai::CallFnOptions::new().eval_ast(true), &mut Scope::new(), &ast, f, ()).map_err(|x| x.to_string());
+        for _ in 0..50 {
+            assert_eq!(call("module_first"), Ok(100 + 100 + 200), "the script's lerp runs the script's body");
+            assert_eq!(call("script_first"), Ok(200 + 200 + 100), "the module's lerp runs the module's body");
+        }
+    }
 }

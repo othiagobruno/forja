@@ -1348,7 +1348,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.the_object_has_no_model` | the object has no model | |
 | `cli.jogo.language_the_game_has_no` | language: the game has no idiomas/{l}.json | |
 | `cli.jogo.inputs_key_doesn_t_exist` | inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...) | |
-| `cli.jogo.time_is_up_the_run` | time is up: the run went over 120 seconds | |
+| `cli.jogo.time_is_up_the_run` | time is up: the run went over {a} seconds (raise timeout_s in the plan, up to 3600) | |
 | `cli.jogo.isn_t_on_the_screen` | '{a}' isn't on the screen in this frame | |
 | `cli.jogo.capture_wasn_t_saved` | capture wasn't saved: {motivo} | |
 | `cli.jogo.no_scene_is_loaded` | no scene is loaded | |

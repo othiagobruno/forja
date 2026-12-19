@@ -29,26 +29,24 @@ fn text(e: &JsValue) -> String {
 }
 
 #[allow(clippy::too_many_arguments)] // o mesmo jeito do net.rs (native)
-pub(super) fn spawn_http(tx: Sender<Event>, epoch: u64, owner: String, id: i64, url: String, body: Option<(String, &'static str)>,
-    headers: Vec<(String, String)>, busy: Arc<AtomicUsize>) -> Result<(), String> {
+pub(super) fn spawn_http(tx: Sender<Event>, epoch: u64, owner: String, id: i64, method: &'static str, url: String,
+    body: Option<(String, &'static str)>, headers: Vec<(String, String)>, busy: Arc<AtomicUsize>) -> Result<(), String> {
     wasm_bindgen_futures::spawn_local(async move {
-        let (status, body) = match fetch(&url, body, &headers).await { Ok(r) => r, Err(e) => (0, e) };
+        let (status, body) = match fetch(method, &url, body, &headers).await { Ok(r) => r, Err(e) => (0, e) };
         busy.fetch_sub(1, Ordering::Relaxed);
         let _ = tx.send(Event::Http { epoch, owner, id, status, body });
     });
     Ok(())
 }
 
-async fn fetch(url: &str, body: Option<(String, &'static str)>, headers: &[(String, String)]) -> Result<(i64, String), String> {
+async fn fetch(method: &str, url: &str, body: Option<(String, &'static str)>, headers: &[(String, String)]) -> Result<(i64, String), String> {
     let win = web_sys::window().ok_or("couldn't talk to the server: no browser window")?;
     let fail = |e: JsValue| why(&text(&e));
     let init = web_sys::RequestInit::new();
     let h = web_sys::Headers::new().map_err(fail)?;
     for (k, v) in headers { h.set(k, v).map_err(fail)?; }
-    match &body {
-        Some((b, kind)) => { init.set_method("POST"); h.set("content-type", kind).map_err(fail)?; init.set_body(&JsValue::from_str(b)); }
-        None => init.set_method("GET"),
-    }
+    init.set_method(method);
+    if let Some((b, kind)) = &body { h.set("content-type", kind).map_err(fail)?; init.set_body(&JsValue::from_str(b)); }
     init.set_headers(&h);
     // Tempo esgotado: 15 s, como fora da Web. O relogio so existe enquanto o pedido espera.
     let abort = web_sys::AbortController::new().ok();

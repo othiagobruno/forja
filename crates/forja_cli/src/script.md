@@ -82,6 +82,12 @@ fn on_http(request, status, body) {
     if request == this.board && status == 200 { set_text("leader", body.top[0].name); }
     if status == 0 { log("no internet: " + body); }   // 0 = did not reach the server
 }
+// Save in the cloud: PUT replaces it, PATCH changes some fields, DELETE erases it. Same on_http answer.
+fn save_online() {
+    let auth = #{"Authorization": "Bearer " + load("token", "")};
+    this.saving = http_put("https://api.example.com/saves/" + load("player_id", ""), #{coins: get_var("coins"), level: 3}, auth);
+    // http_patch(url, #{coins: 12}, auth)   http_delete(url, auth)
+}
 fn on_update(dt) {
     // Car position in 12 bytes (blob), 20 times per second.
     this.sent = (this.sent ?? 0.0) + dt;

@@ -519,7 +519,7 @@ fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) 
     v["quick"] = d;
     Ok(v)
 }
-/// Scripts que usam a rede (`http_get`, `http_post`, `ws_connect`): sem a permissao INTERNET, o app
+/// Scripts que usam a rede (`http_get`, `http_post`, `http_put`, `http_patch`, `http_delete`, `ws_connect`): sem a permissao INTERNET, o app
 /// de verdade falha calado. Busca simples no texto dos .rhai (um comentario com o nome tambem conta,
 /// o que so acrescenta uma permissao inofensiva).
 /// O que os scripts pedem do aparelho: decide permissoes e partes do manifesto, sem a pessoa configurar nada.
@@ -533,7 +533,7 @@ pub(crate) fn script_uses(root: &Path) -> Uses {
             if p.is_dir() { scan(&p, u); continue; }
             if !p.extension().is_some_and(|x| x == "rhai") { continue; }
             let Ok(t) = fs::read_to_string(&p) else { continue };
-            u.net |= ["http_get", "http_post", "ws_connect"].iter().any(|n| t.contains(n));
+            u.net |= ["http_get", "http_post", "http_put", "http_patch", "http_delete", "ws_connect"].iter().any(|n| t.contains(n));
             u.vibrate |= t.contains("vibrate(");
             u.gallery |= t.contains("save_image(");
             u.share |= t.contains("share(");
