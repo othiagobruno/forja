@@ -655,3 +655,17 @@ question changed.
   the scene drawn 6 more times, plus 1.0 ms of CPU to build the cube, as the Console says).
 - Memory: probe above; fog: no texture (the pass reads the depth that already exists, plus a 144-byte uniform per
   camera); decals: the image (once) and one mesh per image with the cut triangles.
+
+## Lens shift (Renan), 19/12
+`camera.lens_shift: [x, y]` moves the picture on the screen without turning the camera (lines stay straight), in
+screen units: 0.3 = up 15% of the screen. Unity: projection m02/m12 = -x/-y. `virtual_camera.lens_shift` blends in
+the switch like the lens and goes back to the game camera's after; `camera_to` another camera takes its shift.
+- How: Bevy's own sub view (`Camera::sub_camera_view`, full size = viewport, offset = shift), so the projection
+  stays perspective/2D (fov, zoom, depth of field, tapping the screen unchanged). Bevy culls with the frustum
+  without the sub view; `lens_shift.rs` rebuilds the frustum with it (else objects at the shifted edge vanish).
+- Cost: zero without use; the `LensShift` component only exists when the scene asks (camera, or a virtual camera
+  that takes over). With it: one sub view write when the shift or screen size changes, one frustum per frame.
+- Proof (`forja run`, 960 x 540, fov 60): with [0, 0.3] the sphere at the center goes up 81 px (0.3 x 270); a box
+  just below the unshifted bottom edge shows whole; the one just above the new top edge is gone.
+- Limit: directional shadow cascades are sized from the unshifted frustum (Bevy); with big shifts, shadows at the
+  far shifted edge may cut. Not seen at 0.3.

@@ -702,9 +702,15 @@ pub struct Camera {
     pub follow: Option<String>,
     /// How fast it follows. Higher = closer
     pub follow_speed: f32,
+    /// Lens shift [x, y]: moves the picture on the screen without turning the camera, in screen units (-1 to 1 is the
+    /// whole screen; 0.3 = 15% of the screen). Positive y = the picture goes up, positive x = right. Keeps lines
+    /// straight (no tilt), like a panel at the bottom that should not cover the subject. Unity: projection
+    /// matrix m02/m12 = -x/-y (Camera.lensShift s = -2 s)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lens_shift: Option<[f32; 2]>,
 }
 impl Default for Camera {
-    fn default() -> Self { Self { fov: 60.0, orthographic: None, follow: None, follow_speed: 8.0 } }
+    fn default() -> Self { Self { fov: 60.0, orthographic: None, follow: None, follow_speed: 8.0, lens_shift: None } }
 }
 
 /// Cinema camera. Goes on the object that has `camera`; with it, `camera.follow` no longer applies.
@@ -868,6 +874,10 @@ pub struct VirtualCamera {
     /// Lens: vertical degrees. Without this, the lens of the game camera
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fov: Option<f32>,
+    /// Lens shift [x, y] while this camera is on screen, blended in the change like the lens (see camera.lens_shift).
+    /// Without this, the one of the game camera
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lens_shift: Option<[f32; 2]>,
     /// Doesn't go through walls: gets closer to the target when something is in between
     pub collide: bool,
     /// Objects between the camera and the target turn see-through instead (the camera stays where it is). Objects with the
@@ -879,7 +889,7 @@ pub struct VirtualCamera {
     pub see_through_alpha: f32,
 }
 impl Default for VirtualCamera {
-    fn default() -> Self { Self { priority: 10, blend: None, curve: None, zone: None, target: None, kind: None, distance: None, height: None, fov: None, collide: true, see_through: false, see_through_alpha: SEE_THROUGH_ALPHA } }
+    fn default() -> Self { Self { priority: 10, blend: None, curve: None, zone: None, target: None, kind: None, distance: None, height: None, fov: None, lens_shift: None, collide: true, see_through: false, see_through_alpha: SEE_THROUGH_ALPHA } }
 }
 /// Transparencia padrao de quem fica entre a camera e o alvo.
 pub const SEE_THROUGH_ALPHA: f32 = 0.25;
@@ -1380,6 +1390,9 @@ pub struct Text {
     pub size: f32,
     #[serde(default = "white")]
     pub color: String,
+    /// Corner or side of the screen (or panel) it sits at. Without width, the text stays 16 points in from the left
+    /// and right sides of the screen (not inside a panel), so top_left text starts 16 points further in than an
+    /// image; with width, the box sits exactly like an image
     #[serde(default)]
     pub anchor: Anchor,
     /// Offset in points (screen = 390 on the short side). Y grows downward
@@ -1388,8 +1401,63 @@ pub struct Text {
     /// Project style (styles/<name>.style.json) or library style. Wins over the color and size written here
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
+    /// Box width in points: long lines break inside it, and the anchor places the box like an image. 0 = no box: one
+    /// line per line written, 16 points in from the screen side (not inside a panel). In scripts: set_size(id, w, h)
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub width: f32,
+    /// Box height in points, for valign. 0 = the whole height of the screen or panel
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub height: f32,
+    /// Lines to the left, center or right. Empty = follows the anchor
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub align: Option<TextAlign>,
+    /// Text at the top, middle or bottom of the box. Empty = follows the anchor
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valign: Option<TextValign>,
+    /// Space between lines: 1 = normal, 2 = double
+    #[serde(default = "one", skip_serializing_if = "is_one_f")]
+    pub line_spacing: f32,
+    /// Shadow behind the letters, {color, offset}. null = no shadow
+    #[serde(default = "text_shadow", skip_serializing_if = "is_text_shadow")]
+    pub shadow: Option<TextShade>,
+    /// Outline around the letters, {color, width}
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outline: Option<TextOutline>,
 }
 fn font() -> f32 { 24.0 }
+/// Text shadow.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TextShade {
+    #[serde(default = "shadow_color")]
+    pub color: String,
+    /// Distance in points [right, down]
+    #[serde(default = "shadow_offset")]
+    pub offset: [f32; 2],
+}
+fn shadow_color() -> String { "#00000073".into() }
+fn shadow_offset() -> [f32; 2] { [1.5, 1.5] }
+fn text_shadow() -> Option<TextShade> { Some(TextShade { color: shadow_color(), offset: shadow_offset() }) }
+fn is_text_shadow(v: &Option<TextShade>) -> bool { *v == text_shadow() }
+/// Text outline.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct TextOutline {
+    #[serde(default = "black")]
+    pub color: String,
+    /// Thickness in points
+    #[serde(default = "one")]
+    pub width: f32,
+}
+fn black() -> String { "#000000".into() }
+/// Lines of a text inside its box.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TextAlign { Left, Center, Right }
+/// Text inside its box, top to bottom.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TextValign { Top, Middle, Bottom }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -1529,6 +1597,10 @@ pub struct Panel {
     pub layer: i32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
+    /// Cuts what is inside to the panel rectangle: a card past the edge only shows up to the edge, and a touch
+    /// outside the panel does not reach it
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub clip: bool,
 }
 fn panel_size() -> [f32; 2] { [300.0, 200.0] }
 fn panel_color() -> String { "#14161ccc".into() }
@@ -1550,7 +1622,10 @@ pub struct List {
     /// Size of each item, in points
     #[serde(default = "list_item")]
     pub item_size: [f32; 2],
-    /// Columns: 1 = list, 2 to 4 = grid
+    /// Vertical scrolls up and down; horizontal scrolls sideways (cards in a row)
+    #[serde(default, skip_serializing_if = "ListDirection::is_vertical")]
+    pub direction: ListDirection,
+    /// Columns: 1 = list, 2 to 4 = grid. In a horizontal list, rows
     #[serde(default = "one_u")]
     pub columns: u32,
     /// Space between items, in points
@@ -1559,12 +1634,17 @@ pub struct List {
     /// List background
     #[serde(default = "clear")]
     pub color: String,
-    /// Thin bar on the right showing where the list is (only shows when there is something to scroll)
+    /// Thin bar on the right (at the bottom, horizontal) showing where the list is (only when there is something to scroll)
     #[serde(default, skip_serializing_if = "is_false")]
     pub scrollbar: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
 }
+/// Which way a list scrolls.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ListDirection { #[default] Vertical, Horizontal }
+impl ListDirection { fn is_vertical(&self) -> bool { *self == ListDirection::Vertical } }
 fn list_size() -> [f32; 2] { [300.0, 400.0] }
 fn list_item() -> [f32; 2] { [300.0, 64.0] }
 fn list_spacing() -> f32 { 8.0 }

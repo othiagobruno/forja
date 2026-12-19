@@ -902,7 +902,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
             ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into()),
             ("time_scale".into(), (if c.time_scale > 0.0 { c.time_scale } else { 1.0 }).into()), ("director".into(), c.director.into()),
             ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into()),
-            ("live".into(), c.live.clone().into()), ("see_through".into(), (c.see_through as i64).into())]))
+            ("live".into(), c.live.clone().into()), ("see_through".into(), (c.see_through as i64).into()),
+            ("lens_shift".into(), Dynamic::from_array(c.lens_shift.iter().map(|v| Dynamic::from_float(*v as rhai::FLOAT)).collect()))]))
     });
     f!("set_visual", |s, name: &str| -> () {
         let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("style '{name}' doesn't exist; use day, sunset, night, retro or neutro"))?;
@@ -1138,6 +1139,12 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_list(w, &id, v))));
         Ok(())
     });
+    f!("set_size", |s, id: &str, w: Dynamic, h: Dynamic| -> () {
+        ui!(s, id, "panel, image, button, bar, list or text");
+        let (size, id) = ([num(&w)?.max(0.0), num(&h)?.max(0.0)], id.to_string());
+        s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_size(w, &id, size))));
+        Ok(())
+    });
     f!("list_tapped", |s, id: &str| -> rhai::INT { ui!(s, id, "list"); Ok(ray::with_world(|w| screen::tapped(w, id)).unwrap_or(-1)) });
     f!("scroll_to", |s, id: &str, i: rhai::INT| -> () { ui!(s, id, "list"); let id = id.to_string(); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::scroll_to(w, &id, i.max(0) as usize)))); Ok(()) });
     f!("field_text", |s, id: &str| -> String { ui!(s, id, "text_field"); Ok(ray::with_world(|w| screen::field_text(w, id)).unwrap_or_default()) });
@@ -1152,7 +1159,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
                 "offset" => { let a = v.clone().into_typed_array::<Dynamic>().map_err(|_| "offset is [x, y]")?; if a.len() != 2 { return Err("offset is [x, y]".into()); } l.offset = Some(Vec2::new(num(&a[0])?, num(&a[1])?)); }
                 "alpha" => l.alpha = Some(num(v)?.clamp(0.0, 1.0)),
                 "scale" => l.scale = Some(num(v)?.max(0.0)),
-                _ => return Err(format!("option '{k}' doesn't exist; use offset, alpha and scale").into()),
+                "size" => { let a = v.clone().into_typed_array::<Dynamic>().map_err(|_| "size is [w, h]")?; if a.len() != 2 { return Err("size is [w, h]".into()); } l.size = Some(Vec2::new(num(&a[0])?, num(&a[1])?).max(Vec2::ZERO)); }
+                _ => return Err(format!("option '{k}' doesn't exist; use offset, alpha, scale and size").into()),
             }
         }
         Ok(l)

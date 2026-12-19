@@ -32,6 +32,7 @@ pub mod ragdoll;
 mod ray;
 pub mod retarget;
 pub mod rig;
+pub mod lens_shift;
 mod see_through;
 pub mod view;
 pub mod script;

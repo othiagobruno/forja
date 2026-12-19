@@ -215,7 +215,7 @@ fn make_shot(kind: Kind, target: Entity, id: String, secs: f32, d: Option<f32>, 
     // O orbit gira sozinho desde o comeco (idle alto); os outros contam do zero.
     let pl = Plan { kind, target, d: d.unwrap_or(dd), h: h.unwrap_or(hh), to, speed, point, yaw: None, clock: 0.0, theta: None, anchor: None, roll: 0.0,
         drag: Vec2::ZERO, pinch: 1.0, spin: 0.0, idle: if kind == Kind::Orbit { 99.0 } else { 0.0 }, pitch: None, zoom: 1.0, walk: Vec2::ZERO, action: None, tilt: 0.0 };
-    Shot { id, to: None, plan: Some(pl), from: None, lens: Some((false, fov.unwrap_or(ff).to_radians())), lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth, aim: None, walls: None, prev: None }
+    Shot { id, to: None, plan: Some(pl), from: None, lens: Some((false, fov.unwrap_or(ff).to_radians())), lens_from: f32::NAN, lens_to: f32::NAN, shift: None, shift_from: None, at: 0.0, secs, ease: Curva::Smooth, aim: None, walls: None, prev: None }
 }
 
 /// Congelar no impacto: velocidade do tempo antes e segundos (do video) que faltam.
@@ -232,6 +232,8 @@ pub struct Info { pub zoom: f32, pub shake: f32, pub fade: f32, pub view: String
     pub director: bool, pub focus: f32, pub orbit: f32, pub pulled: bool,
     /// Camera virtual no comando ("" = nenhuma) e quantos objetos estao transparentes na frente do alvo.
     pub live: String, pub see_through: u32,
+    /// Deslocamento de lente mostrado agora (unidades de tela).
+    pub lens_shift: [f32; 2],
     /// Pasta onde screenshot() grava.
     pub shot_dir: String }
 
@@ -239,7 +241,10 @@ pub struct Info { pub zoom: f32, pub shake: f32, pub fade: f32, pub view: String
 enum Lens { Fov, Ortho, Other }
 
 /// Troca de camera. Comeco e lente se acertam no primeiro quadro, com a camera ja medida.
-struct Shot { id: String, to: Option<Entity>, plan: Option<Plan>, from: Option<Transform>, lens: Option<(bool, f32)>, lens_from: f32, lens_to: f32, at: f32, secs: f32, ease: Curva,
+struct Shot { id: String, to: Option<Entity>, plan: Option<Plan>, from: Option<Transform>, lens: Option<(bool, f32)>, lens_from: f32, lens_to: f32,
+    /// Deslocamento de lente desta camera (None = o da camera do jogo) e de onde a troca saiu (medido no 1o quadro).
+    shift: Option<Vec2>, shift_from: Option<Vec2>,
+    at: f32, secs: f32, ease: Curva,
     /// Ponto de vista que gira para olhar este objeto (camera virtual sem tipo).
     aim: Option<Entity>,
     /// Parede da camera virtual: (chega perto, fica transparente, quanto). None = a do camera_rig.
@@ -291,6 +296,9 @@ pub struct Rig {
     lens: Option<(Lens, f32)>,
     /// Lente antes do zoom (fov em radianos ou altura da camera 2D).
     now_lens: f32,
+    /// Deslocamento de lente da camera do jogo (o de casa) e o mostrado agora.
+    base_shift: Option<Vec2>,
+    now_shift: Vec2,
     zoom: (f32, f32, f32, f32),
     shake: (f32, f32, f32),
     /// Ritmo da tremida (1 = normal) e se ela segura a forca ate o fim (terremoto).
@@ -322,7 +330,7 @@ pub struct Rig {
 }
 impl Rig {
     pub fn new(def: core::CameraRig) -> Self {
-        Self { offset: def.offset.map(Vec3::from), def, home: None, written: None, view: None, last_target: None, lead: Vec3::ZERO, yaw: None, turn_rate: 0.0, roll: 0.0, lens: None, now_lens: 0.0,
+        Self { offset: def.offset.map(Vec3::from), def, home: None, written: None, view: None, last_target: None, lead: Vec3::ZERO, yaw: None, turn_rate: 0.0, roll: 0.0, lens: None, now_lens: 0.0, base_shift: None, now_shift: Vec2::ZERO,
             zoom: (1.0, 1.0, 0.0, 0.0), shake: (0.0, 0.0, 0.0), shake_freq: 1.0, shake_hold: false, clock: 0.0,
             orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_zoom: 1.0, idle: 0.0, fingers: vec![], speed: 0.0, pull: None, director: None, focus_d: None, shot: None, ride: None, started: false,
             live: None, forced: None, next_blend: None, live_blend: 0.0, blockers: vec![], see_clock: 0.0 }
@@ -350,12 +358,17 @@ pub struct Curtain { rgb: [f32; 3], from: f32, to: f32, at: f32, secs: f32, pub 
 #[derive(Resource, Default)]
 pub struct Cost { pub total: Duration, pub frames: u32 }
 
+/// Sistemas da camera de cinema (quem escreve depois dela, como o deslocamento de lente, vem depois).
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct RigSystems;
+
 pub fn plugin(app: &mut App) {
+    crate::lens_shift::plugin(app);
     app.init_resource::<Curtain>().init_resource::<Cost>().init_resource::<HitStop>().init_resource::<Captures>().init_resource::<SeeThrough>()
         .add_systems(Startup, shot_dir)
         // No editor o projeto abre depois do Startup (e pode trocar): refaz a pasta quando a raiz muda.
         .add_systems(PreUpdate, shot_dir.run_if(resource_exists_and_changed::<DiskRoot>))
-        .add_systems(PostUpdate, (autoplay.run_if(any_with_component::<PendingRail>), vcam_rig.run_if(any_with_component::<VCam>).run_if(not(any_with_component::<Rig>)).run_if(not(resource_exists::<EditMode>)), run, curtain).chain().before(TransformSystems::Propagate))
+        .add_systems(PostUpdate, (autoplay.run_if(any_with_component::<PendingRail>), vcam_rig.run_if(any_with_component::<VCam>).run_if(not(any_with_component::<Rig>)).run_if(not(resource_exists::<EditMode>)), run, curtain).chain().in_set(RigSystems).before(TransformSystems::Propagate))
         .add_systems(PostUpdate, see_through::fade.after(run).before(TransformSystems::Propagate).run_if(|s: Res<SeeThrough>| s.busy()))
         .add_systems(PostUpdate, capture.run_if(|p: Res<Captures>| p.pending()).after(TransformSystems::Propagate));
 }
@@ -457,6 +470,11 @@ pub fn order(world: &mut World, o: Order) {
         Some(match c.orthographic { Some(h) => (true, h), None => (false, c.fov.to_radians()) })
     };
     let view = match &o { Order::To(id, ..) if found(world, id) != Some(cam) => lens_of(world, id), _ => None };
+    let view_shift = match &o {
+        Order::To(id, ..) if found(world, id) != Some(cam) => world.resource::<Current>().scene.as_ref()
+            .and_then(|s| s.objects.iter().find(|x| &x.id == id)).and_then(|x| x.components.camera.as_ref()?.lens_shift).map(Vec2::from),
+        _ => None,
+    };
     let target = match &o { Order::To(id, ..) | Order::Rail(id) => found(world, id), _ => None };
     // Pontos do trilho no mundo, a partir do objeto que tem o trilho.
     let ride = match (&o, target) {
@@ -491,7 +509,7 @@ pub fn order(world: &mut World, o: Order) {
             let Some(e) = target else { return };
             let to = (e != cam).then_some(e);
             (r.ride, r.director) = (None, None);
-            r.shot = Some(Shot { id: if to.is_some() { id } else { String::new() }, to, plan: None, from: None, lens: view, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs: secs.max(0.0), ease, aim: None, walls: None, prev: None });
+            r.shot = Some(Shot { id: if to.is_some() { id } else { String::new() }, to, plan: None, from: None, lens: view, lens_from: f32::NAN, lens_to: f32::NAN, shift: view_shift, shift_from: None, at: 0.0, secs: secs.max(0.0), ease, aim: None, walls: None, prev: None });
         }
         Order::Rail(_) => { (r.shot, r.director) = (None, None); r.ride = ride; }
         Order::RailStop => if let Some(ride) = r.ride.take() { r.shot = Some(back_home(ride.blend)); },
@@ -559,16 +577,16 @@ fn capture(world: &mut World) {
 }
 
 /// Volta para a pose de casa a partir do que aparece agora.
-fn back_home(secs: f32) -> Shot { Shot { id: String::new(), to: None, plan: None, from: None, lens: None, lens_from: f32::NAN, lens_to: f32::NAN, at: 0.0, secs, ease: Curva::Smooth, aim: None, walls: None, prev: None } }
+fn back_home(secs: f32) -> Shot { Shot { id: String::new(), to: None, plan: None, from: None, lens: None, lens_from: f32::NAN, lens_to: f32::NAN, shift: None, shift_from: None, at: 0.0, secs, ease: Curva::Smooth, aim: None, walls: None, prev: None } }
 
-type Cams<'a> = (&'a mut Rig, &'a mut Transform, &'a mut Projection, Option<&'a mut bevy::post_process::dof::DepthOfField>);
+type Cams<'a> = (Entity, &'a mut Rig, &'a mut Transform, &'a mut Projection, Option<&'a mut bevy::post_process::dof::DepthOfField>, Option<&'a mut crate::lens_shift::LensShift>);
 type Poses<'a> = (&'a Transform, Option<&'a ChildOf>);
 type VCams<'a> = (Entity, &'a VCam, Option<&'a Visibility>, &'a Obj);
 
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
 fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>, mut time: ResMut<Time<Virtual>>, edit: Option<Res<EditMode>>,
     mut curtain: ResMut<Curtain>, mut cost: ResMut<Cost>, sc: Option<Res<script::Scripts>>, (inp, screen): (Res<crate::input::Input>, Res<Screen>),
-    (space, sensors, objs): (SpatialQuery, Query<(), With<Sensor>>, Query<&Obj>), (vcams, mut see, cur): (Query<VCams>, ResMut<SeeThrough>, Res<Current>)) {
+    (space, sensors, objs): (SpatialQuery, Query<(), With<Sensor>>, Query<&Obj>), (vcams, mut see, cur, mut cmd): (Query<VCams>, ResMut<SeeThrough>, Res<Current>, Commands)) {
     if edit.is_some() || cams.is_empty() { return; }
     let t0 = Instant::now();
     let dt = time.delta_secs();
@@ -588,7 +606,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
     let pose = |id: &str| -> Option<Transform> { pose_of(*ix.0.get(id)?) };
     // Tempo do video: sem a camera lenta (o diretor e o congelamento contam por ele).
     let real_dt = if time.relative_speed() > 0.0 { dt / time.relative_speed() } else { 0.0 };
-    for (mut r, mut t, mut proj, mut dof) in &mut cams {
+    for (cam_e, mut r, mut t, mut proj, mut dof, mut shift_c) in &mut cams {
         let r = &mut *r;
         if !r.started {
             r.started = true;
@@ -604,6 +622,8 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             });
             r.now_lens = r.lens.unwrap().1;
         }
+        let base_shift = *r.base_shift.get_or_insert(shift_c.as_deref().map_or(Vec2::ZERO, |l| l.0));
+        let mut shift = base_shift;
         let (kind, base) = r.lens.unwrap();
         // Alguem mexeu na camera por fora: o que ficou e a nova casa.
         let ours = r.written == Some(*t);
@@ -806,6 +826,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
                         };
                         (s.id, s.to, s.ease, s.prev) = (o.def.id.clone(), s.to.or(s.plan.is_none().then_some(e)), ease, prev);
                         s.walls = Some((d.collide, d.see_through, d.see_through_alpha));
+                        s.shift = d.lens_shift.map(Vec2::from);
                         (r.ride, r.director, r.shot, r.live_blend) = (None, None, Some(s), secs);
                     }
                     // Nenhuma ativa: volta para casa, se quem estava na tela era a camera virtual.
@@ -840,12 +861,20 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             let m = mix(from, goal, k);
             (view.translation, view.rotation) = (m.translation, m.rotation);
             lens = s.lens_from + (s.lens_to - s.lens_from) * k;
+            let sf = *s.shift_from.get_or_insert(r.now_shift);
+            shift = sf.lerp(s.shift.unwrap_or(base_shift), k);
             if s.at >= s.secs { s.prev = None; }
             // De volta em casa, a troca acabou; num ponto de vista, fica nele.
             back = s.to.is_none() && s.plan.is_none() && s.at >= s.secs;
         }
         if back { r.shot = None; }
         if r.lens.is_some() { r.now_lens = lens; }
+        // Deslocamento de lente: so existe o componente quando alguma camera pede (custo zero sem uso).
+        r.now_shift = shift;
+        match shift_c.as_deref_mut() {
+            Some(l) => if l.0 != shift { l.0 = shift; },
+            None => if shift != Vec2::ZERO { cmd.entity(cam_e).insert(crate::lens_shift::LensShift(shift)); },
+        }
 
         // Quem a camera acompanha agora: o alvo do plano, ou o de follow/look_at.
         let plan_target = r.shot.as_ref().and_then(|s| s.plan.as_ref()).map(|p| (p.target, p.kind));
@@ -957,6 +986,7 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             info.pulled = pulled;
             info.live = r.live.and_then(|e| vcams.get(e).ok()).map(|(.., o)| o.def.id.clone()).unwrap_or_default();
             info.see_through = see.shown() as u32;
+            info.lens_shift = r.now_shift.to_array();
         }
     }
     cost.total += t0.elapsed();
@@ -1309,6 +1339,27 @@ mod tests {
             "get_var(\"d\").y > 19.99 && get_var(\"d_live\") == \"alto\"",
             // Olhando para o heroi, e no fim de volta em casa, sem camera virtual no comando.
             "camera_info().live == \"\"", "position(\"camera\").y > 3.99 && position(\"camera\").y < 4.01 && position(\"camera\").z > 8.99",
+        ]}));
+    }
+
+    /// lens_shift: o da camera do jogo vale em casa; a camera virtual traz o seu, misturado na troca como a lente; ao
+    /// sair, volta para o da camera do jogo.
+    #[test]
+    fn lens_shift_blends_between_cameras() {
+        let at = |t: f64, name: &str| format!("  if time() > {t} && this.{name} == () {{ this.{name} = 1; set_var(\"{name}\", camera_info().lens_shift); }}\n");
+        let script = format!("fn on_update(dt) {{\n{}{}{}{}  if time() > 0.4 && this.p == () {{ this.p = 1; camera_priority(\"lado\", 20); }}\n\
+              if time() > 1.6 && this.q == () {{ this.q = 1; set_visible(\"lado\", false); }}\n}}\n",
+            at(0.3, "a"), at(0.65, "b"), at(1.5, "c"), at(2.4, "d"));
+        run("lens_shift", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {"lens_shift": [0, 0.3]}}}),
+            json!({"id": "heroi", "components": {"mesh": {"shape": "capsule"}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "lado", "position": [10, 2, 0], "components": {"virtual_camera": {"priority": 0, "blend": 0.5, "curve": "linear", "target": "heroi", "lens_shift": [0.2, -0.1]}}}),
+        ], &script, json!({"frames": 180, "expect": [
+            "get_var(\"a\")[0] == 0.0 && get_var(\"a\")[1] > 0.299 && get_var(\"a\")[1] < 0.301",
+            // No meio da troca (0,25 s de 0,5): metade do caminho entre [0, 0.3] e [0.2, -0.1].
+            "get_var(\"b\")[0] > 0.05 && get_var(\"b\")[0] < 0.15 && get_var(\"b\")[1] > 0.0 && get_var(\"b\")[1] < 0.2",
+            "get_var(\"c\")[0] > 0.199 && get_var(\"c\")[1] < -0.099",
+            "get_var(\"d\")[0] < 0.001 && get_var(\"d\")[1] > 0.299",
         ]}));
     }
 
