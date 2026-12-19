@@ -1,0 +1,16 @@
+{
+  "objects": [
+    {"id": "camera", "position": [0, 2, 8], "components": {"camera": {"fov": 60.0}}},
+    {"id": "game", "components": {"script": {"path": "scripts/reopen.rhai"}}},
+    {"id": "fixed", "components": {"text": {"text": "Fixed", "size": 28, "anchor": "top_left", "offset": [20, 10]}}},
+    {"id": "loose", "components": {"text": {"text": "Loose text", "size": 28, "anchor": "top_left", "offset": [20, 60], "width": 300}}},
+    {"id": "plain", "components": {"text": {"text": "No width", "size": 28, "anchor": "top_left", "offset": [0, 110]}}},
+    {"id": "box", "components": {"panel": {"anchor": "top_left", "offset": [20, 170], "size": [300, 100], "color": "#203040"}}},
+    {"id": "box_text", "parent": "box", "components": {"text": {"text": "In panel", "size": 28, "anchor": "center"}}},
+    {"id": "layered", "components": {"panel": {"anchor": "top_left", "offset": [20, 290], "size": [300, 100], "color": "#402030", "layer": 3}}},
+    {"id": "layered_text", "parent": "layered", "components": {"text": {"text": "On a layer", "size": 28, "anchor": "center"}}},
+    {"id": "picture", "components": {"image": {"path": "images/button_frame.png", "color": "#ff8800", "anchor": "top_left", "offset": [20, 410], "size": [140, 70]}}},
+    {"id": "push", "components": {"button": {"action": "push", "label": "Push", "anchor": "top_left", "offset": [180, 410], "size": [140, 70]}}},
+    {"id": "meter", "components": {"bar": {"value": 0.6, "anchor": "top_left", "offset": [20, 500], "size": [300, 24]}}}
+  ]
+}

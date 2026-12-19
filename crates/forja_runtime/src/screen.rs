@@ -249,7 +249,14 @@ fn stow(w: &mut World, root: Entity, away: bool) {
         todo.extend(w.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
         let Ok(mut e) = w.get_entity_mut(x) else { continue };
         if away { if let Some(n) = e.take::<Node>() { e.insert(Stowed(n)); } }
-        else if let Some(Stowed(n)) = e.take::<Stowed>() { e.insert(n); }
+        else if let Some(Stowed(n)) = e.take::<Stowed>() {
+            e.insert(n);
+            // O layout perdeu a medida do conteudo (texto, imagem) quando o Node saiu: mede de novo neste quadro.
+            if let Some(mut t) = e.get_mut::<bevy::prelude::Text>() { t.set_changed(); }
+            if let Some(mut f) = e.get_mut::<TextFont>() { f.set_changed(); }
+            if let Some(mut i) = e.get_mut::<ImageNode>() { i.set_changed(); }
+            if let Some(mut c) = e.get_mut::<bevy::ui::ContentSize>() { c.set_changed(); }
+        }
     }
     // Itens de dentro que fecharam junto com a tela (no mesmo passo do hide) voltam a aparecer, menos os que tem
     // um objeto escondido no caminho.
