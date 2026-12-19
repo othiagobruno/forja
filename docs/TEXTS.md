@@ -1620,6 +1620,17 @@ Fields reused: blend (Mistura).
 | `opcao.normal` | Normal | Material blend: opaque, or transparent with opacity below 1 |
 | `opcao.additive` | Somar luz | Material blend: adds its light to what is behind (neon, glow, halo); same words as `opcao.add` of particles |
 
+### 21.11 Smooth image: edge smoothing (Júlio)
+
+| Key | Text | Notes |
+|---|---|---|
+| `campo.antialias` | Suavizar bordas | Camera visual (Advanced): antialiasing; empty = by quality (off on low, FXAA on medium, MSAA on high) |
+| `opcao.off` | Desligado | Antialias: no smoothing |
+| `opcao.fxaa` | FXAA (rápido) | Antialias: cheap blur of the edges after the image |
+| `opcao.smaa` | SMAA (nítido) | Antialias: edge search after the image, a bit more cost |
+| `opcao.msaa` | MSAA 4x (melhor) | Antialias: 4 samples per pixel on object edges; heavy on phones (becomes FXAA on Android) |
+| `campo.sharpen` | Realçar | Camera visual (Advanced): light sharpening (CAS) of the finished image, 0 to 1; 0 = off |
+
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 
 User request: dragging files into the editor brings them in and converts them for the project (Heitor leads, Fernanda builds the screen).

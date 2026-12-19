@@ -963,6 +963,10 @@ pub mod campo {
     pub const RENDER_LAYERS: Txt = Txt(["Camadas vistas", "Render layers"]);
     /// `campo.faces`
     pub const FACES: Txt = Txt(["Faces prontas", "Ready-made faces"]);
+    /// `campo.antialias`
+    pub const ANTIALIAS: Txt = Txt(["Suavizar bordas", "Smooth edges"]);
+    /// `campo.sharpen`
+    pub const SHARPEN: Txt = Txt(["Realçar", "Sharpen"]);
     /// `campo.clearcoat`
     pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
     /// `campo.clearcoat_roughness`
@@ -3981,6 +3985,14 @@ pub mod opcao {
     pub const NORMAL: Txt = Txt(["Normal", "Normal"]);
     /// `opcao.additive`
     pub const ADDITIVE: Txt = Txt(["Somar luz", "Additive"]);
+    /// `opcao.off`
+    pub const OFF: Txt = Txt(["Desligado", "Off"]);
+    /// `opcao.fxaa`
+    pub const FXAA: Txt = Txt(["FXAA (rápido)", "FXAA (fast)"]);
+    /// `opcao.smaa`
+    pub const SMAA: Txt = Txt(["SMAA (nítido)", "SMAA (sharp)"]);
+    /// `opcao.msaa`
+    pub const MSAA: Txt = Txt(["MSAA 4x (melhor)", "MSAA 4x (best)"]);
     /// `opcao.sem_conjunto`
     pub const SEM_CONJUNTO: Txt = Txt(["Nenhum", "None"]);
     /// `opcao.install_time`
@@ -6311,6 +6323,12 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.faces", campo::FACES),
     ("opcao.normal", opcao::NORMAL),
     ("opcao.additive", opcao::ADDITIVE),
+    ("campo.antialias", campo::ANTIALIAS),
+    ("opcao.off", opcao::OFF),
+    ("opcao.fxaa", opcao::FXAA),
+    ("opcao.smaa", opcao::SMAA),
+    ("opcao.msaa", opcao::MSAA),
+    ("campo.sharpen", campo::SHARPEN),
     ("importar.solte", importar::SOLTE),
     ("importar.trazendo", importar::TRAZENDO),
     ("importar.convertendo", importar::CONVERTENDO),
