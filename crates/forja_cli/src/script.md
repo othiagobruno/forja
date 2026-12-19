@@ -86,6 +86,22 @@ fn on_start() {
 }
 ```
 ```rust
+// Save from the old version of the app (another engine, same store id): read it once on the first start.
+// The app's own data folder: Android files (and its external files folder), iPhone Documents. Both stay when the
+// store updates the app. On the computer and in run: put a copy in the project's .forja/app_files/ to test
+// (in run, delete_app_file leaves it there).
+fn on_start() {
+    if load("migrated", false) { return; }
+    let text = read_app_file("progress.json");          // () if there is no such file
+    if text != () {
+        let old = parse_json(text);                      // () if it is not valid JSON
+        if old != () { save("coins", old.coins); save("level", old.level); }
+        delete_app_file("progress.json");
+    }
+    save("migrated", true);
+}
+```
+```rust
 // Phone services: rewarded ad, store and login. On the computer and in run, test mode answers
 // (the ad gives the reward, the store approves, a test player); in run, bot_ad and bot_purchase pick another answer.
 fn on_start() {

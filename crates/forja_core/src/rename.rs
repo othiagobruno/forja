@@ -77,7 +77,8 @@ pub fn replace(code: &str, old: &str, new: &str) -> String {
 /// true quando o argumento `n` desta funcao nunca e o nome de um objeto.
 fn other_meaning(f: &str, n: usize) -> bool {
     match f {
-        "find_tag" | "play_sound" | "set_visual" | "set_quality" | "axis" | "pressed" | "just_pressed" | "load_scene" | "bot_axis" | "bot_press" | "log" | "print" | "debug" => true,
+        "find_tag" | "play_sound" | "set_visual" | "set_quality" | "axis" | "pressed" | "just_pressed" | "load_scene" | "bot_axis" | "bot_press" | "log" | "print" | "debug"
+        | "app_file_exists" | "read_app_file" | "delete_app_file" | "parse_json" => true,
         "get_var" | "set_var" | "save" | "load" => n == 0,
         "has_tag" | "set_text" | "set_color" | "color_to" | "tween" | "emit" | "set_emitter" => n == 1,
         "light_flicker" => n == 3,
