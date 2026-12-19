@@ -457,13 +457,21 @@ fn script_info(p: &Path) -> Arc<ScriptInfo> {
     i
 }
 
-/// Text of the module a script imports (`import "scripts/audio" as audio;`), found as the game finds it: from the
-/// project folder (where the game runs), else next to the script; `.rhai` is added when the path has no extension.
-/// None = not found or outside the project.
+/// Where the game looks for the module of `import "<import>" as m;` in the script `script` (project paths, in order):
+/// from the project folder, then next to the script; `.rhai` is added when the path has no extension. The runtime's
+/// module resolver and validate use this same list.
+pub fn module_paths(script: &str, import: &str) -> Vec<String> {
+    let file = import.trim_start_matches("./");
+    let file = if Path::new(file).extension().is_some() { file.to_string() } else { format!("{file}.rhai") };
+    let mut out = vec![file.clone()];
+    if let Some((dir, _)) = script.rsplit_once('/') && !file.starts_with(&format!("{dir}/")) { out.push(format!("{dir}/{file}")); }
+    out
+}
+/// Text of the module a script imports (`import "scripts/audio" as audio;`), found as the game finds it
+/// ([`module_paths`]). None = not found or outside the project.
 pub fn module_source(root: &Path, script: &Path, import: &str) -> Option<String> {
-    let file = if Path::new(import).extension().is_some() { import.to_string() } else { format!("{import}.rhai") };
-    let next_to = script.parent().and_then(|d| d.strip_prefix(root).ok()).map(|d| d.join(&file).to_string_lossy().replace('\\', "/"));
-    [Some(file.clone()), next_to].into_iter().flatten().find_map(|f| std::fs::read_to_string(ops::inside(root, &f).ok()?).ok())
+    let rel = script.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
+    module_paths(&rel, import).into_iter().find_map(|f| std::fs::read_to_string(ops::inside(root, &f).ok()?).ok())
 }
 
 /// Erro de sintaxe de um script, com linha e coluna.

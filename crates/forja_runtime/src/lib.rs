@@ -41,6 +41,7 @@ pub mod region;
 mod spawn;
 pub mod sound;
 mod missing_image;
+pub mod modules;
 pub mod style;
 pub mod thrift;
 mod tilemap;
