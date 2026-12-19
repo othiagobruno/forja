@@ -216,29 +216,44 @@ pub struct Owns(Vec<Entity>);
 
 /// O layout so refaz as contas quando a tela muda de tamanho ou um item nasce, anda ou troca de pai.
 #[allow(clippy::type_complexity)] // sistema do Bevy
-fn layout_dirty(screen: Res<Screen>, boxes: Query<(), Or<(Changed<UiBox>, Changed<TextBox>, Added<TextLabel>, Added<ShadowAt>, Added<crate::screen::Slice>, Added<crate::screen::Round>)>>,
+fn layout_dirty(screen: Res<Screen>, boxes: Query<(), Or<(Changed<UiBox>, Changed<TextBox>, Added<TextLabel>, Added<ShadowAt>, Added<crate::screen::Slice>, Added<crate::screen::Round>, Added<crate::screen::Spread>)>>,
     moved: Query<(), (With<Node>, Or<(Changed<ChildOf>, Changed<crate::screen::Inner>)>)>) -> bool {
     screen.is_changed() || !boxes.is_empty() || !moved.is_empty()
 }
 #[allow(clippy::type_complexity, clippy::too_many_arguments)] // sistema do Bevy
-pub(crate) fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node, Option<&ChildOf>, Option<&crate::screen::Round>), Without<TextBox>>,
+pub(crate) fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node, Option<&ChildOf>, Option<&crate::screen::Round>, Option<&crate::screen::Spread>), Without<TextBox>>,
     mut texts: Query<(&TextBox, &mut Node, Option<&ChildOf>, Option<&Children>), Without<UiBox>>, mut fonts: Query<(&TextLabel, &mut TextFont)>,
     mut inks: Query<(&Ink, &mut Node), (Without<TextBox>, Without<UiBox>)>, mut shadows: Query<(&ShadowAt, &mut TextShadow), Without<crate::style::StyledText>>,
-    inner: Query<&crate::screen::Inner>, mut slices: Query<(&crate::screen::Slice, &mut ImageNode)>) {
+    mut inner: Query<&mut crate::screen::Inner>, mut slices: Query<(&crate::screen::Slice, &mut ImageNode)>,
+    spread: Query<(Entity, &UiBox, &crate::screen::Spread, Option<&ChildOf>, Option<&Children>)>, ups: Query<&ChildOf>) {
     if screen.0.min_element() <= 0.0 { return; }
     let s = [screen.0.x, screen.0.y];
     let k = screen.0.min_element() / UI_SHORT_SIDE;
     // Item dentro de panel, image ou linha de lista conta da area de dentro do pai (ui_rect_in), sem area segura.
-    let room = |up: Option<&ChildOf>| up.and_then(|p| inner.get(p.parent()).ok());
-    for (b, mut n, up, round) in &mut boxes {
-        let r = match room(up) { Some(i) => ui_rect_in(b.0, b.1, b.2, i.size, i.pad).map(|v| v * k), None => ui_rect(b.0, b.1, b.2, s) };
+    // stretch: o que estica tem a area de dentro (Inner) do tamanho novo. De fora para dentro, para o filho que
+    // tambem estica (ou ancora a direita) contar do tamanho certo no mesmo quadro.
+    if !spread.is_empty() {
+        let depth = |mut e: Entity| { let mut d = 0; while let Ok(p) = ups.get(e) { e = p.parent(); d += 1; } d };
+        let mut order: Vec<(u32, Entity)> = spread.iter().map(|(e, ..)| (depth(e), e)).collect();
+        order.sort_unstable();
+        for (_, e) in order {
+            let Ok((_, b, st, up, kids)) = spread.get(e) else { continue };
+            let room = up.and_then(|p| inner.get(p.parent()).ok()).map(|i| (i.size, i.pad));
+            let r = place(b, Some(st.0), room, s, k);
+            let size = [r[2] / k, r[3] / k];
+            for c in kids.into_iter().flatten() { if let Ok(mut i) = inner.get_mut(*c) && i.size != size { i.size = size; } }
+        }
+    }
+    let room = |up: Option<&ChildOf>| up.and_then(|p| inner.get(p.parent()).ok()).map(|i| (i.size, i.pad));
+    for (b, mut n, up, round, st) in &mut boxes {
+        let r = place(b, st.map(|x| x.0), room(up), s, k);
         let want = (px(r[0]), px(r[1]), px(r[2]), px(r[3]));
         if (n.left, n.top, n.width, n.height) != want { (n.left, n.top, n.width, n.height) = want; }
         if let Some(rd) = round { let want = BorderRadius::all(px(rd.0 * k)); if n.border_radius != want { n.border_radius = want; } }
     }
     let i = safe_insets(s);
     for (t, mut n, up, kids) in &mut texts {
-        let inside = room(up);
+        let inside = up.and_then(|p| inner.get(p.parent()).ok());
         let (want, pad) = match t.size {
             // Sem caixa: a tela (ou o painel) toda, com 16 pontos de respiro nos lados da tela.
             None => {
@@ -274,6 +289,21 @@ pub(crate) fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node, O
             && let bevy::ui::widget::NodeImageMode::Sliced(t) = &mut img.image_mode { t.max_corner_scale = sl.0 * k; }
     }
 }
+/// Retangulo de um item de tela em pixels: pelo anchor, na area de dentro do pai (`room` = tamanho e margem, em
+/// pontos) ou na tela; com stretch, esticado ate as bordas do pai (ou da tela inteira) com o offset de margem.
+fn place(b: &UiBox, st: Option<core::Stretch>, room: Option<([f32; 2], f32)>, s: [f32; 2], k: f32) -> [f32; 4] {
+    match room {
+        Some((size, pad)) => {
+            let r = ui_rect_in(b.0, b.1, b.2, size, pad);
+            let r = st.map_or(r, |st| ui_stretch(r, st, [pad, pad, (size[0] - 2.0 * pad).max(0.0), (size[1] - 2.0 * pad).max(0.0)], b.1));
+            r.map(|v| v * k)
+        }
+        None => {
+            let r = ui_rect(b.0, b.1, b.2, s);
+            st.map_or(r, |st| ui_stretch(r, st, [0.0, 0.0, s[0], s[1]], [b.1[0] * k, b.1[1] * k]))
+        }
+    }
+}
 /// Texto que ganhou caixa (set_size): a linha ocupa a largura dela e quebra ali.
 pub(crate) fn box_text(world: &mut World, n: Entity) {
     if let Some(mut nd) = world.get_mut::<Node>(n) { nd.justify_content = JustifyContent::FlexStart; }
@@ -295,11 +325,19 @@ fn ink(labels: Query<(&bevy::prelude::Text, &TextFont, &Inked), Or<(Changed<bevy
         }
     }
 }
-fn controls(inp: Res<Input>, mut knobs: Query<(&Knob, &mut Node), Without<BarFill>>, mut faces: Query<(&ButtonFace, &mut BackgroundColor), Without<crate::style::Styled>>, mut bars: Query<(&BarFill, &mut Node), Without<Knob>>) {
+/// Controle (bolinha), cor do botao apertado e parte cheia da barra. So escreve o que muda (Node mudado refaz o
+/// layout); os botoes so sao conferidos quando o conjunto de acoes apertadas muda ou nasce botao.
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn controls(inp: Res<Input>, mut knobs: Query<(&Knob, &mut Node), Without<BarFill>>, mut faces: Query<(&ButtonFace, &mut BackgroundColor), Without<crate::style::Styled>>,
+    new_faces: Query<(), Added<ButtonFace>>, mut bars: Query<(&BarFill, &mut Node), (Without<Knob>, Changed<BarFill>)>, mut held: Local<std::collections::BTreeSet<String>>) {
     for (k, mut n) in &mut knobs {
         let v = inp.axes.get(&k.0).copied().unwrap_or_default();
-        (n.left, n.top) = (Val::Percent(28.0 + v.x * 28.0), Val::Percent(28.0 - v.y * 28.0));
+        let want = (Val::Percent(28.0 + v.x * 28.0), Val::Percent(28.0 - v.y * 28.0));
+        if (n.left, n.top) != want { (n.left, n.top) = want; }
     }
-    for (f, mut c) in &mut faces { let want = if inp.held.contains(&f.0) { f.1.lighter(0.18) } else { f.1 }; if c.0 != want { c.0 = want; } }
+    if inp.held != *held || !new_faces.is_empty() {
+        held.clone_from(&inp.held);
+        for (f, mut c) in &mut faces { let want = if inp.held.contains(&f.0) { f.1.lighter(0.18) } else { f.1 }; if c.0 != want { c.0 = want; } }
+    }
     for (b, mut n) in &mut bars { let want = Val::Percent(b.0.clamp(0.0, 1.0) * 100.0); if n.width != want { n.width = want; } }
 }

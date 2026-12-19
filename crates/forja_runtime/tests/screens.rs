@@ -212,3 +212,61 @@ fn draw_order_follows_the_scene_and_set_image() {
     assert!(r[3] < 1.0 && (r[3] - r[1]) * 844.0 > 50.0, "texto sem caixa com scale 2 fica na tela e dobra: {r:?}\n{show}");
 
 }
+
+/// Tela fechada sai do Bevy UI (o Node fica guardado) e volta igual: mesmo lugar no quadro em que abre, toque de
+/// novo; fechada, o toque no lugar do botao nao pega.
+#[test]
+fn closed_screen_leaves_ui_and_comes_back_the_same() {
+    let (w, h) = (390.0, 844.0);
+    let (cx, cy) = (0.5, (54.0 + (844.0 - 54.0 - 30.0) / 2.0) / h);
+    let open_y = 1.0 - (30.0 + 40.0 + 30.0) / h;
+    let plan = serde_json::json!({
+        "scene": "hidden", "frames": 60, "screen": [390, 844], "inspect": [5, 31],
+        "inputs": [
+            {"do": "touch", "frame": 10, "x": cx, "y": cy, "frames": 3},
+            {"do": "touch", "frame": 20, "x": cx, "y": cy, "frames": 3},
+            {"do": "touch", "frame": 29, "x": 0.5, "y": open_y, "frames": 2},
+            {"do": "touch", "frame": 40, "x": cx, "y": cy, "frames": 3}
+        ],
+        "expect": [r#"get_var("ok", 0) == 2"#]
+    });
+    let (ok, rep, tmp) = run_turn("fechada", "linear", plan);
+    let _ = std::fs::remove_dir_all(&tmp);
+    let rect = |i: usize, id: &str| rep["inspect"][i]["ui"].as_array().and_then(|u| u.iter().find(|u| u["id"] == id).cloned()).map(|u| (u["rect"].clone(), u["visible"].clone()));
+    let show = serde_json::to_string_pretty(&serde_json::json!({"errors": rep["errors"], "expect": rep["expect"], "vars": rep["vars"], "a": rect(0, "ok"), "b": rect(1, "ok")})).unwrap();
+    assert!(ok && rep["expect"][0]["pass"] == true, "{show}");
+    let (a, b) = (rect(0, "ok").expect("ok antes"), rect(1, "ok").expect("ok depois"));
+    assert_eq!(a, b, "aberto de novo: mesmo lugar, visivel\n{show}");
+    assert_eq!(a.1, true, "{show}");
+    let _ = w;
+}
+
+/// Pedido da migracao: `stretch` em panel e image. Em 16:9 e 20:9 (deitado, 390 pontos no lado menor), o fundo cobre a
+/// tela, a barra vai de borda a borda com 10 pontos de margem, o botao ancorado a direita dela fica na borda e pega o
+/// toque, o filho que tambem estica conta da barra e o painel em pe vai de cima a baixo com 20 de margem.
+#[test]
+fn stretch_fills_long_screens() {
+    for (name, w) in [("16x9", 1600.0), ("20x9", 2000.0)] {
+        let h = 900.0;
+        let k = h / 390.0;
+        let (bx, by) = ((w - 10.0 * k - 40.0 * k) / w, 30.0 * k / h);
+        let plan = serde_json::json!({
+            "scene": "stretch", "frames": 30, "screen": [w as u32, h as u32], "inspect": [20],
+            "inputs": [{"do": "touch", "frame": 10, "x": bx, "y": by, "frames": 3}],
+            "expect": [r#"get_var("right", 0) == 1"#]
+        });
+        let (ok, rep, tmp) = run_turn(&format!("estica-{name}"), "linear", plan);
+        let _ = std::fs::remove_dir_all(&tmp);
+        let ui = rep["inspect"][0]["ui"].as_array().cloned().unwrap_or_default();
+        let rect = |id: &str| -> [f64; 4] { ui.iter().find(|u| u["id"] == id).and_then(|u| serde_json::from_value(u["rect"].clone()).ok()).unwrap_or_default() };
+        let show = serde_json::to_string_pretty(&serde_json::json!({"name": name, "errors": rep["errors"], "expect": rep["expect"], "ui": ui})).unwrap();
+        assert!(ok && rep["expect"][0]["pass"] == true, "{show}");
+        let near = |a: f64, b: f64| (a - b).abs() < 0.002;
+        let (bg, bar, fill, right, side) = (rect("bg"), rect("bar"), rect("fill"), rect("right"), rect("side"));
+        assert!(near(bg[0], 0.0) && near(bg[1], 0.0) && near(bg[2], 1.0) && near(bg[3], 1.0), "{name}: fundo cobre a tela\n{show}");
+        assert!(near(bar[0], 10.0 * k / w) && near(bar[2], 1.0 - 10.0 * k / w), "{name}: barra de borda a borda\n{show}");
+        assert!(near(right[2], bar[2]), "{name}: botao na borda direita da barra\n{show}");
+        assert!(near(fill[0], 15.0 * k / w) && near(fill[2], 1.0 - 15.0 * k / w), "{name}: filho que estica conta da barra\n{show}");
+        assert!(near(side[1], 20.0 * k / h) && near(side[3], 1.0 - 20.0 * k / h) && ((side[2] - side[0]) * w - 50.0 * k).abs() < 2.0, "{name}: em pe\n{show}");
+    }
+}

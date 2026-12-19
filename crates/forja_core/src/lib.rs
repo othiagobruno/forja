@@ -1416,6 +1416,21 @@ pub fn ui_rect(anchor: Anchor, offset: [f32; 2], size: [f32; 2], screen: [f32; 2
     [l + f[0] * (screen[0] - l - r - w) + offset[0] * k, t + f[1] * (screen[1] - t - b - h) + offset[1] * k, w, h]
 }
 
+/// Eixos em que um panel ou image estica ate as bordas do pai (ou da tela).
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Stretch { X, Y, Both }
+impl Stretch {
+    /// Estica no eixo `a` (0 = x, 1 = y).
+    pub fn on(self, a: usize) -> bool { matches!((self, a), (Stretch::Both, _) | (Stretch::X, 0) | (Stretch::Y, 1)) }
+}
+/// Retangulo [x, y, largura, altura] esticado nos eixos de `s` ate a regiao [x, y, largura, altura], com `margin`
+/// de cada borda. Mesma unidade nos tres (pontos ou pixels).
+pub fn ui_stretch(mut r: [f32; 4], s: Stretch, region: [f32; 4], margin: [f32; 2]) -> [f32; 4] {
+    for a in 0..2 { if s.on(a) { r[a] = region[a] + margin[a]; r[a + 2] = (region[a + 2] - 2.0 * margin[a]).max(0.0); } }
+    r
+}
+
 /// Item de tela dentro de um panel ou image: retangulo [x, y, largura, altura] em pontos, a partir do canto do
 /// pai. `parent` e o tamanho do pai e `padding` a margem dele, em pontos; sem area segura. Para pixels, multiplique
 /// tudo pelo k da tela (lado menor / 390).
@@ -1619,6 +1634,11 @@ pub struct UiImage {
     /// Style from styles/<name>.style.json
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
+    /// Stretches to the edges of the parent panel or image (of the screen, without a parent, ignoring the safe area)
+    /// on one axis or both: x, y or both. offset becomes the margin from those edges, and children anchored to the
+    /// right or bottom follow the new size. For backgrounds and bars that fill a long phone
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stretch: Option<Stretch>,
     /// Turn in degrees around the item center; positive = counter-clockwise (like Unity). Touch follows the turned shape.
     /// In scripts: set_rotation(id, degrees) and ui_to(id, #{rotation: ...}, secs)
     #[serde(default, skip_serializing_if = "is_zero_f")]
@@ -1656,6 +1676,11 @@ pub struct Panel {
     /// outside the panel does not reach it
     #[serde(default, skip_serializing_if = "is_false")]
     pub clip: bool,
+    /// Stretches to the edges of the parent panel or image (of the screen, without a parent, ignoring the safe area)
+    /// on one axis or both: x, y or both. offset becomes the margin from those edges, and children anchored to the
+    /// right or bottom follow the new size. For backgrounds and bars that fill a long phone
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stretch: Option<Stretch>,
     /// Turn in degrees around the item center; positive = counter-clockwise (like Unity). Touch follows the turned shape.
     /// In scripts: set_rotation(id, degrees) and ui_to(id, #{rotation: ...}, secs)
     #[serde(default, skip_serializing_if = "is_zero_f")]

@@ -427,6 +427,7 @@
 "Stiffness: 1.5 = soft, 2.5 = normal, 4 = stiff. Doesn't depend on mass": "Dureza: 1.5 = macia, 2.5 = normal, 4 = dura. Nao depende da massa",
 "Stops at this distance from the target, in meters": "Para a esta distancia do alvo, em metros",
 "Stretches the particle in the direction it moves, in seconds of movement. 0 = round (sparks and rain use it)": "Alonga a particula na direcao em que anda, em segundos de movimento. 0 = redonda (faisca e chuva usam)",
+"Stretches to the edges of the parent panel or image (of the screen, without a parent, ignoring the safe area)\non one axis or both: x, y or both. offset becomes the margin from those edges, and children anchored to the\nright or bottom follow the new size. For backgrounds and bars that fill a long phone": "Estica até as bordas do painel ou imagem pai (da tela, sem pai, ignorando a área segura)\nnum eixo ou nos dois: x, y ou both. O offset vira a margem dessas bordas, e os filhos ancorados à\ndireita ou embaixo seguem o tamanho novo. Para fundos e barras que preenchem um celular comprido",
 "Style from styles/<name>.style.json": "Estilo de styles/<nome>.style.json",
 "Suspension stiffness of this wheel. Empty = the vehicle's": "Dureza da suspensao desta roda. Vazio = a do veiculo",
 "Suspension travel of this wheel, in meters. Empty = the vehicle's": "Curso da suspensao desta roda, em metros. Vazio = o do veiculo",

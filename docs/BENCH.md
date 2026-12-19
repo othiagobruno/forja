@@ -833,3 +833,40 @@ Same A/B (instructions retired, 5 interleaved runs of `lista_rola_toca_digita_e_
 
 - Draw order costs nothing per frame: each screen item gets a `ZIndex` from its place in the scene once, when it spawns.
 - `ui_to` scale now goes through the same pose system as rotation, which only runs while an item is turned or scaled.
+
+## Closed screens cost (almost) nothing (19/12/2026, Dev Senior)
+
+Neutral scene: camera, ground, a HUD text and 5 screens (`panel` roots) with 826 items each (text, image, panel, button
+in turn: 4,135 objects, ~12,900 entities), all closed with `set_visible(root, false)` in `on_start`. Control: the same
+4,135 objects with no screen components. Instructions retired per frame (`forja_player` under `/usr/bin/time -l`,
+(1,500 frames - 300 frames) / 1,200), 3 interleaved runs each, base `1ca0747`.
+
+| Per frame | Base | After |
+|---|---|---|
+| 5 closed screens | 35.7 M (35.7, 36.0, 35.7) | 10.96 M (10.3, 11.0, 10.96) |
+| Same objects, no screens | 7.9 M | 7.9 M |
+| Cost of the closed screens | 27.8 M | 3.1 M (-89%) |
+
+`forja run` wall time p50 on the same scene after the change: 0.97 ms closed screens vs 0.80 ms control.
+
+- A closed root takes the `Node` off itself and everything inside (kept in `Stowed`): Bevy UI walks the tree from
+  rooted Nodes every frame (layout sync, stack, clipping), so the closed subtree is no longer walked. Opening puts the
+  Nodes back before the layout of the same frame (test `closed_screen_leaves_ui_and_comes_back_the_same`).
+- An item closed inside an open screen leaves the layout with `Display::None` and comes back with its old display.
+- What is left (~3 M) is Bevy scanning components that still exist (text, colors) for changes.
+- Also: the button color system only looks at buttons when the pressed actions change, the joystick knob only writes
+  its Node when it moves (it rewrote it every frame, which redid the layout), and bars only when their value changes.
+
+## `stretch` on panel and image (19/12/2026, Dev Senior)
+
+Same A/B (instructions retired, 5 interleaved runs of `lista_rola_toca_digita_e_pausa`), base `a8d6d64` built in its
+own target folder.
+
+| | Median | Runs (billions) |
+|---|---|---|
+| Before | 4.024 | 4.167, 4.011, 4.024, 4.000, 4.041 |
+| After | 4.030 (+0.15%, noise) | 4.181, 4.050, 4.028, 4.029, 4.030 |
+
+- Nothing per frame when nothing changes: stretch is part of the screen layout, which only runs when the screen size
+  changes or an item is added, moves or is resized. Stretched items are placed outside-in in that pass, so a child
+  that also stretches (or is anchored right) counts from its parent's new size in the same frame.

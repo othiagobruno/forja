@@ -1072,6 +1072,9 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `opcao.vertical` | Para baixo | list that scrolls up and down |
 | `opcao.horizontal` | Para o lado | list that scrolls sideways |
 | `campo.rotation` | Giro | screen item turn in degrees, counter-clockwise |
+| `opcao.x` | Na largura | stretch: panel or image fills the width |
+| `opcao.y` | Na altura | stretch: fills the height |
+| `opcao.both` | Nas duas | stretch: fills width and height |
 | `comp.terrain` | Terreno | |
 | `campo.heightmap` | Relevo | grayscale image: light = high |
 | `campo.layers` | Texturas | 2 to 4 |

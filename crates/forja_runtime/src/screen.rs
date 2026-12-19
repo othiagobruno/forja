@@ -99,6 +99,9 @@ pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: O
 /// Giro do item de tela, em graus em volta do centro: positivo = anti-horario, como o Unity.
 #[derive(Component, Clone, Copy, PartialEq)]
 pub(crate) struct Turn(pub f32);
+/// panel ou image que estica ate as bordas do pai ou da tela (`stretch`); o layout (fx.rs) faz a conta.
+#[derive(Component, Clone, Copy)]
+pub(crate) struct Spread(pub core::Stretch);
 /// Escala do item de tela (ui_to com scale), em volta do centro.
 #[derive(Component, Clone, Copy, PartialEq)]
 pub(crate) struct Zoom(pub f32);
@@ -145,6 +148,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         if let Some(st) = &i.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, i.size, 0.0);
         if i.rotation != 0.0 { world.entity_mut(n).insert(Turn(i.rotation)); }
+        if let Some(s) = i.stretch { world.entity_mut(n).insert(Spread(s)); }
         out.push(n);
     }
     if let Some(p) = &c.panel {
@@ -155,6 +159,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         if let Some(st) = &p.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, p.size, p.padding);
         if p.rotation != 0.0 { world.entity_mut(n).insert(Turn(p.rotation)); }
+        if let Some(s) = p.stretch { world.entity_mut(n).insert(Spread(s)); }
         out.push(n);
     }
     if let Some(l) = &c.list {
@@ -208,11 +213,15 @@ fn nest(mut cmds: Commands, parts: Query<(Entity, &OwnedBy), (Without<ChildOf>, 
 }
 
 /// set_visible num grupo esconde a tela dos filhos tambem (a tela nao fica dentro do objeto 3D).
+/// Tela fechada nao custa: o item de cima escondido guarda o `Node` (o Bevy UI anda pela arvore a partir das raizes
+/// com Node a cada quadro: layout, pilha, recorte) e o item de dentro de outro sai do layout (`Display::None`).
+/// Mostrar de novo devolve o Node no mesmo quadro, antes do layout: nada aparece fora do lugar.
 #[allow(clippy::type_complexity)] // sistema do Bevy
-fn hide(mut parts: Query<(&OwnedBy, &mut Visibility), (With<Node>, Without<Obj>)>, objs: Query<(Option<&Visibility>, Option<&ChildOf>), With<Obj>>,
-    changed: Query<(), (With<Obj>, Changed<Visibility>)>, added: Query<(), Added<OwnedBy>>) {
+fn hide(mut parts: Query<(Entity, &OwnedBy, &mut Visibility, Option<&mut Node>, Has<ChildOf>, Option<&Folded>), (Or<(With<Node>, With<Stowed>)>, Without<Obj>)>,
+    objs: Query<(Option<&Visibility>, Option<&ChildOf>), With<Obj>>, changed: Query<(), (With<Obj>, Changed<Visibility>)>, added: Query<(), Added<OwnedBy>>,
+    stowed: Query<(), With<Stowed>>, mut cmds: Commands) {
     if changed.is_empty() && added.is_empty() { return; }
-    for (own, mut vis) in &mut parts {
+    for (p, own, mut vis, node, nested, folded) in &mut parts {
         let (mut e, mut hidden) = (own.0, false);
         while let Ok((v, up)) = objs.get(e) {
             if v == Some(&Visibility::Hidden) { hidden = true; break; }
@@ -221,8 +230,58 @@ fn hide(mut parts: Query<(&OwnedBy, &mut Visibility), (With<Node>, Without<Obj>)
         }
         let want = if hidden { Visibility::Hidden } else { Visibility::Inherited };
         if *vis != want { *vis = want; }
+        match (hidden, node, nested) {
+            // Raiz escondida: o Node dela e de tudo dentro vai para a gaveta.
+            (true, Some(_), false) => { cmds.queue(move |w: &mut World| stow(w, p, true)); }
+            // Raiz mostrada: os Nodes voltam e o layout da tela refaz a conta dela.
+            (false, None, false) => if stowed.contains(p) { cmds.queue(move |w: &mut World| stow(w, p, false)); },
+            // Item dentro de outro: so sai do layout, guardando como era.
+            (true, Some(mut n), true) => if folded.is_none() { cmds.entity(p).insert(Folded(n.display)); n.display = Display::None; },
+            (false, Some(mut n), _) => if let Some(f) = folded { n.display = f.0; cmds.entity(p).remove::<Folded>(); },
+            _ => {}
+        }
     }
 }
+/// Guarda (ou devolve) o Node de um item de cima e de tudo dentro dele. Sem Node, o Bevy UI nao anda por eles.
+fn stow(w: &mut World, root: Entity, away: bool) {
+    let mut todo = vec![root];
+    while let Some(x) = todo.pop() {
+        todo.extend(w.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
+        let Ok(mut e) = w.get_entity_mut(x) else { continue };
+        if away { if let Some(n) = e.take::<Node>() { e.insert(Stowed(n)); } }
+        else if let Some(Stowed(n)) = e.take::<Stowed>() { e.insert(n); }
+    }
+    // Itens de dentro que fecharam junto com a tela (no mesmo passo do hide) voltam a aparecer, menos os que tem
+    // um objeto escondido no caminho.
+    if !away {
+        let mut todo = vec![root];
+        while let Some(x) = todo.pop() {
+            todo.extend(w.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
+            let Some(f) = w.get::<Folded>(x).map(|f| f.0) else { continue };
+            if w.get::<OwnedBy>(x).is_some_and(|o| obj_hidden(w, o.0)) { continue; }
+            w.entity_mut(x).remove::<Folded>();
+            if let Some(mut n) = w.get_mut::<Node>(x) { n.display = f; }
+        }
+    }
+    // De volta: o layout da tela refaz a conta da raiz (e dos filhos, pelo Node novo).
+    if !away && let Ok(mut e) = w.get_entity_mut(root) {
+        if let Some(mut b) = e.get_mut::<fx::UiBox>() { b.set_changed(); } else if let Some(mut b) = e.get_mut::<fx::TextBox>() { b.set_changed(); }
+    }
+}
+/// O objeto (ou um pai dele) esta escondido por set_visible.
+fn obj_hidden(w: &World, mut e: Entity) -> bool {
+    while w.get::<Obj>(e).is_some() {
+        if w.get::<Visibility>(e) == Some(&Visibility::Hidden) { return true; }
+        match w.get::<ChildOf>(e) { Some(p) => e = p.parent(), None => return false }
+    }
+    false
+}
+/// Node guardado de um item de uma tela fechada (hide).
+#[derive(Component)]
+pub(crate) struct Stowed(Node);
+/// Como o item de dentro era mostrado antes de a tela fechar (hide).
+#[derive(Component)]
+pub(crate) struct Folded(Display);
 
 /// Retangulo do no na tela, em pixels logicos.
 fn rect_of(n: &ComputedNode, t: &UiGlobalTransform) -> Rect {
