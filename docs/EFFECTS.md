@@ -715,3 +715,18 @@ the switch like the lens and goes back to the game camera's after; `camera_to` a
   just below the unshifted bottom edge shows whole; the one just above the new top edge is gone.
 - Limit: directional shadow cascades are sized from the unshifted frustum (Bevy); with big shifts, shadows at the
   far shifted edge may cut. Not seen at 0.3.
+
+## Exposure with tonemapping "none" (Júlio), 19/12
+`visual.exposure` did nothing with `tonemapping: "none"`: Bevy's `Tonemapping::None` skips the whole tonemapping pass,
+and the exposure, color and contrast live in that pass. Now "none" is Bevy's `Tonemapping::Linear`: no curve, but the
+grading runs, as in Unity (exposure works with any tonemapping). Cost: the same single pass every other curve already
+runs (the default, neutral, pays it too).
+
+Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lux sun, seen from above; center pixel, sRGB):
+
+| scene | before | after |
+|---|---|---|
+| none, exposure 0 | 92 | 92 |
+| none, exposure 1 | 92 | 127 (linear 0.107 x 2 = 0.214: exactly +1 EV) |
+| neutral, exposure 0 | 73 | 73 |
+| neutral, exposure 1 | 116 | 116 |
