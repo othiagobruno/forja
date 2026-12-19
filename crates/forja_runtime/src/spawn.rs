@@ -153,6 +153,7 @@ pub fn settings(world: &mut World, s: &SceneSettings) {
     world.insert_resource(ClearColor(color(&s.sky_color)));
     world.insert_resource(GlobalAmbientLight { color: color(&s.ambient_color), brightness: s.ambient_brightness, ..default() });
     crate::visual::settings(world, s);
+    crate::layers::settings(world, s);
 }
 
 pub fn scene(world: &mut World, scene: core::Scene) {
@@ -173,7 +174,28 @@ pub fn join(world: &mut World, o: &GameObject) {
 pub fn link(world: &mut World, o: &GameObject) {
     let Some(p) = &o.parent else { return };
     let ix = &world.resource::<Index>().0;
-    if let (Some(&c), Some(&p)) = (ix.get(&o.id), ix.get(p)) { world.entity_mut(c).insert(ChildOf(p)); }
+    if let (Some(&c), Some(&p)) = (ix.get(&o.id), ix.get(p)) { compound(world, o, c); world.entity_mut(c).insert(ChildOf(p)); }
+}
+/// Collider sem rigidbody dentro de um corpo que se move entra no corpo do pai (colisor composto, como no Unity):
+/// sem corpo proprio, o avian o prende ao ancestral quando o ChildOf entra (por isso antes dele). A massa fica a do
+/// rigidbody do pai, sem somar a do filho.
+fn compound(world: &mut World, o: &GameObject, e: Entity) {
+    if o.components.collider.is_none() || o.components.rigidbody.is_some() { return; }
+    let (mut at, mut steps) = (o.parent.clone(), 0);
+    while let Some(id) = at.take() && steps < 64 {
+        steps += 1;
+        let Some(&p) = world.resource::<Index>().0.get(&id) else { return };
+        let Some(def) = world.get::<Obj>(p).map(|x| &x.def) else { return };
+        match &def.components.rigidbody {
+            Some(b) if b.kind == BodyKind::Static => return,
+            Some(_) => {
+                world.entity_mut(e).remove::<(RigidBody, avian3d::prelude::ActiveCollisionHooks)>();
+                world.entity_mut(p).insert(NoAutoMass);
+                return;
+            }
+            None => at = def.parent.clone(),
+        }
+    }
 }
 
 /// Copia um molde, com tudo que esta dentro dele.
@@ -267,6 +289,8 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         if b.lock_2d { lock = lock.lock_translation_z().lock_rotation_x().lock_rotation_y(); }
         let mut w = world.entity_mut(e);
         w.insert((kind, Mass(b.mass), GravityScale(b.gravity_scale), LinearDamping(b.linear_damping), AngularDamping(b.angular_damping), lock));
+        // Centro de massa fixo: so o pedido vale, sem somar o dos colliders filhos.
+        if let Some(c) = b.center_of_mass { w.insert((CenterOfMass(Vec3::from(c)), NoAutoCenterOfMass)); }
         if b.kind != BodyKind::Static { w.insert(TransformInterpolation); }
     }
     if world.get::<RigidBody>(e).is_some_and(|b| b.is_kinematic()) && world.get::<avian3d::prelude::Collider>(e).is_some() { world.entity_mut(e).insert(avian3d::prelude::ActiveCollisionHooks::FILTER_PAIRS); }
@@ -294,6 +318,8 @@ pub fn solid(world: &mut World, e: Entity, c: &Components, shape: avian3d::prelu
     let mut w = world.entity_mut(e);
     w.insert((shape, Friction::new(k.friction), Restitution::new(k.bounce), CollisionEventsEnabled));
     if k.sensor { w.insert(Sensor); }
+    if let Some(l) = crate::layers::of(world, k) { world.entity_mut(e).insert(l); }
+    let mut w = world.entity_mut(e);
     // Com script, o objeto costuma ser movido todo quadro: cinematico custa menos que mover um estatico.
     if c.rigidbody.is_none() { w.insert(if c.script.is_some() { RigidBody::Kinematic } else { RigidBody::Static }); }
 }

@@ -1,5 +1,6 @@
 //! Motor da Forja: carrega um projeto, monta a cena e executa fisica, scripts, entrada e interface.
 mod anim;
+pub mod layers;
 pub mod animator;
 pub mod device;
 pub mod services;

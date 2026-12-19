@@ -1096,7 +1096,7 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `comp.tabs` | Abas na tela | game screen |
 | `campo.placeholder` | Texto de dica | shows while the field is empty |
 | `campo.block` | Segura o toque | a touch on the panel does not reach what is behind it |
-| `campo.layer` | Camada | higher stays on top |
+| `campo.layer` | Camada | higher stays on top; in the Collider, the collision layer |
 | `campo.font_size` | Tamanho da letra |  |
 | `campo.item` | Molde do item | object copied for each item in the list |
 | `campo.item_size` | Tamanho do item | points |
@@ -1317,6 +1317,8 @@ The tag `never_fade` (typed in Tags, like any tag) keeps an object solid in fron
 | `campo.see_through_alpha` | Transparência | Cinema camera and Virtual camera: how much whoever stands between the camera and the target fades, from 0 (gone) to 1 (solid); default 0.25. Same word as `campo.opacity` (0 = invisible, 1 = normal) |
 | `campo.camera_blend` | Troca câmeras | Scene settings: seconds of the smooth switch for Virtual cameras with no Blend time of their own; default 1 |
 | `campo.camera_curve` | Curva câmeras | Scene settings: the pace of that switch |
+| `campo.center_of_mass` | Centro de massa | Rigidbody: meters from the object's center, on its own axes; empty = the middle of the collider |
+| `campo.ignore_collision` | Camadas que não batem | Scene settings: pairs of collider layers that pass through each other, like Unity's layer collision matrix |
 | `campo.lens_shift` | Mover imagem | Camera and Virtual camera: moves the picture on the screen without turning the camera, in screen units (0,3 = 15% up); lines stay straight. Unity "lens shift". Proposed by Renan, Lara to review |
 | `campo.camera` | Câmera | Timeline, Cameras mark: the Virtual camera that takes the game camera; empty goes back to the priorities |
 | `comp.camera_rail` | Trilho câmera | opening ride |

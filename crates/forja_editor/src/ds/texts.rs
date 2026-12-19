@@ -771,6 +771,10 @@ pub mod campo {
     pub const CAMERA_BLEND: Txt = Txt(["Troca câmeras", "Camera blend"]);
     /// `campo.camera_curve`
     pub const CAMERA_CURVE: Txt = Txt(["Curva câmeras", "Camera curve"]);
+    /// `campo.center_of_mass`
+    pub const CENTER_OF_MASS: Txt = Txt(["Centro de massa", "Center of mass"]);
+    /// `campo.ignore_collision`
+    pub const IGNORE_COLLISION: Txt = Txt(["Camadas que não batem", "Ignore collision"]);
     /// `campo.lens_shift`
     pub const LENS_SHIFT: Txt = Txt(["Mover imagem", "Lens shift"]);
     /// `campo.camera`
@@ -6026,6 +6030,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.see_through_alpha", campo::SEE_THROUGH_ALPHA),
     ("campo.camera_blend", campo::CAMERA_BLEND),
     ("campo.camera_curve", campo::CAMERA_CURVE),
+    ("campo.center_of_mass", campo::CENTER_OF_MASS),
+    ("campo.ignore_collision", campo::IGNORE_COLLISION),
     ("campo.lens_shift", campo::LENS_SHIFT),
     ("campo.camera", campo::CAMERA),
     ("comp.camera_rail", comp::CAMERA_RAIL),

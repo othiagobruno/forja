@@ -172,6 +172,10 @@ pub struct SceneSettings {
     /// Pace of that change: smooth, linear and the other curves
     #[serde(skip_serializing_if = "is_default")]
     pub camera_curve: curve::Curve,
+    /// Collider layers that pass through each other, in pairs: [["curb", "body"]]. The collider `layer` names them;
+    /// a collider without layer is "default". Rays see every layer unless they ask for a few (raycast `layers`)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ignore_collision: Vec<[String; 2]>,
 }
 
 /// Scene in regions (piece 20). The objects of each ground square (x, z) appear when the camera comes near and leave
@@ -199,7 +203,7 @@ impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false, wind: [0.0; 3], regions: None, occlusion: false, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth }
+            ambient_from_sky: false, wind: [0.0; 3], regions: None, occlusion: false, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth, ignore_collision: vec![] }
     }
 }
 
@@ -1070,6 +1074,10 @@ pub struct Rigidbody {
     /// Locks the body to the XY plane, for 2D games
     #[serde(default)]
     pub lock_2d: bool,
+    /// Center of mass, in meters from the object's center (its own axes). Empty = the middle of the collider.
+    /// Lower = harder to tip over (a car: about a third of the height below the middle)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub center_of_mass: Option<V3>,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
@@ -1096,6 +1104,10 @@ pub struct Collider {
     /// 0 = doesn't bounce, 1 = bounces fully
     #[serde(default)]
     pub bounce: f32,
+    /// Collision layer (any name, up to 32 per game). The scene's ignore_collision says which layers pass through each
+    /// other. Empty = "default"
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer: Option<String>,
 }
 fn half() -> f32 { 0.5 }
 
