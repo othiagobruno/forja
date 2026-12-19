@@ -35,7 +35,7 @@ struct Rooms {
 }
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, prefab (prefab file format), store (store page files), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
+    /// overview, script, components, object, settings, run, prefab (prefab file format), store (store page files), store_capture (raw store screens made by playing), shader (project shaders: the .wgsl file, parameters, textures and the shader graph blocks), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
     #[serde(default)]
     topic: String,
 }

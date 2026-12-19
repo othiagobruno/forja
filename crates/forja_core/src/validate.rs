@@ -20,6 +20,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     let by_id: HashMap<&str, &GameObject> = scene.objects.iter().rev().map(|o| (o.id.as_str(), o)).collect();
     // Muitos objetos dividem os mesmos arquivos: cada um e conferido uma vez so.
     let (mut exists, mut scripts): (HashMap<&String, bool>, HashMap<&String, Arc<ScriptInfo>>) = Default::default();
+    // Files each model needs next to it and that are missing (read once per model).
+    let mut model_missing: HashMap<&String, Vec<String>> = HashMap::new();
     let mut ground = None;
     let mut seen = HashSet::new();
     // Shaders do projeto: cada arquivo e compilado uma vez so.
@@ -54,6 +56,13 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             match ops::inside(root, f) {
                 Err(e) => add("error", "bad_path", id, e, "use a path relative to the project"),
                 Ok(p) if !*exists.entry(f).or_insert_with(|| p.is_file()) => add("error", "missing_file", id, format!("file '{f}' does not exist"), "create the file or fix the path"),
+                Ok(p) if f.ends_with(".glb") || f.ends_with(".gltf") => {
+                    let dir = f.rsplit_once('/').map_or("", |(d, _)| d);
+                    for m in model_missing.entry(f).or_insert_with(|| crate::glb::missing_files(&p).unwrap_or_default()).iter() {
+                        let need = if dir.is_empty() { m.clone() } else { format!("{dir}/{m}") };
+                        add("error", "model_file_missing", id, format!("the model '{f}' needs '{need}', which does not exist (the game opens the model without it)"), "copy that file next to the model, or import the model again so its textures go inside the .glb");
+                    }
+                }
                 Ok(p) if f.ends_with(".rhai") => {
                     let s = scripts.entry(f).or_insert_with(|| script_info(&p));
                     if let Some(e) = &s.error { add("error", "script_syntax", id, format!("{f}: {e}"), "fix the line shown"); continue; }

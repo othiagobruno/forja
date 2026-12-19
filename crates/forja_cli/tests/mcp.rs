@@ -90,6 +90,12 @@ fn guia() {
     assert!(overview.as_str().is_some_and(|s| s.len() > 200), "overview vazio");
     let mesh = m.ok("guide", json!({"topic": "mesh"}));
     assert!(mesh.is_object(), "esquema do componente mesh: {mesh}");
+    // O guia de shaders inteiro, nao so o esquema do componente.
+    let sh = m.ok("guide", json!({"topic": "shader"}));
+    assert!(sh["doc"].as_str().is_some_and(|d| d.contains("fn surface(s: Surface, p: Params)") && d.contains("@param") && d.contains("shadergraph.json")), "{sh}");
+    assert!(sh["component"]["properties"]["path"].is_object() && sh["graph_blocks"].as_str().is_some_and(|b| b.contains("sample_texture(")), "{sh}");
+    assert!(sh["examples"]["wgsl"].as_array().is_some_and(|e| !e.is_empty()));
+    assert!(overview.as_str().is_some_and(|s| s.contains("guide('shader')")));
     m.fails("guide", json!({"topic": "nao_existe"}), "does not exist");
 }
 

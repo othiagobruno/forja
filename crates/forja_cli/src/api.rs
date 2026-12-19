@@ -52,26 +52,33 @@ pub fn guide(topic: &str) -> Res {
         "ci" => json!(include_str!("../../../skills/forja-ci/SKILL.md")),
         // Como criar o jogo da pessoa: menor versao jogavel, duas jogadas de prova, conserto mais barato.
         "jogo" | "game" => json!(include_str!("../../../skills/forja-game/SKILL.md")),
-        one => {
-            let all = schema(schemars::schema_for!(Components));
-            let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, prefab, store, video, store_capture, mixamo, styles, app, build, ci, game or a component: {}",
-                all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
-            let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
-            let mut d = all["$defs"][&name].clone();
-            // Junta os tipos citados (formas, ancoras), e os citados por eles (animator: camada > estado > blend tree),
-            // para o esquema ficar completo sozinho.
-            let defs = all["$defs"].as_object().unwrap();
-            let mut used = serde_json::Map::new();
-            let mut text = d.to_string();
-            loop {
-                let new: Vec<(String, Value)> = defs.iter().filter(|(k, _)| !used.contains_key(*k) && text.contains(&format!("$defs/{k}\""))).map(|(k, v)| (k.clone(), v.clone())).collect();
-                if new.is_empty() { break; }
-                for (k, v) in new { text.push_str(&v.to_string()); used.insert(k, v); }
-            }
-            if !used.is_empty() { d["$defs"] = Value::Object(used); }
-            d
-        }
+        // Guia inteiro de shaders (antes so no meio do overview), o esquema do componente e os blocos do grafo.
+        "shader" | "shaders" | "shader_graph" => json!({"doc": include_str!("shader.md"), "component": component("shader")?,
+            "graph_file": schema(schemars::schema_for!(forja_core::shader_graph::Graph)), "graph_blocks": forja_core::shader_graph::catalog(),
+            "examples": {"wgsl": forja_core::shader::LIBRARY.iter().map(|e| e.0).collect::<Vec<_>>(), "graph": forja_core::shader_graph::LIBRARY.iter().map(|e| e.0).collect::<Vec<_>>()}}),
+        one => component(one)?,
     })
+}
+
+/// Esquema de um componente, com os tipos que ele cita.
+fn component(one: &str) -> Res {
+    let all = serde_json::to_value(schemars::schema_for!(Components)).unwrap();
+    let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, prefab, store, video, store_capture, shader, mixamo, styles, app, build, ci, game or a component: {}",
+        all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
+    let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
+    let mut d = all["$defs"][&name].clone();
+    // Junta os tipos citados (formas, ancoras), e os citados por eles (animator: camada > estado > blend tree),
+    // para o esquema ficar completo sozinho.
+    let defs = all["$defs"].as_object().unwrap();
+    let mut used = serde_json::Map::new();
+    let mut text = d.to_string();
+    loop {
+        let new: Vec<(String, Value)> = defs.iter().filter(|(k, _)| !used.contains_key(*k) && text.contains(&format!("$defs/{k}\""))).map(|(k, v)| (k.clone(), v.clone())).collect();
+        if new.is_empty() { break; }
+        for (k, v) in new { text.push_str(&v.to_string()); used.insert(k, v); }
+    }
+    if !used.is_empty() { d["$defs"] = Value::Object(used); }
+    Ok(d)
 }
 
 pub fn create(root: &Path, name: &str, bundle: &str) -> Res {

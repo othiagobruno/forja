@@ -282,7 +282,7 @@ fn stream(world: &mut World) {
     let ready: Vec<Cell> = {
         let s = world.resource::<AssetServer>();
         world.resource::<Streaming>().state.iter().filter_map(|(c, st)| match st {
-            State::Loading(h) if h.iter().all(|h| s.is_loaded_with_dependencies(h.id()) || s.load_state(h.id()).is_failed()) => Some(*c),
+            State::Loading(h) if h.iter().all(|h| crate::settled(s, h.id())) => Some(*c),
             _ => None,
         }).collect()
     };

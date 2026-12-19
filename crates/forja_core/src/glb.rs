@@ -13,6 +13,33 @@ fn index(p: &Path) -> Option<Value> {
     f.take(u32::from_le_bytes(h[12..16].try_into().ok()?) as u64).read_to_end(&mut v).ok()?;
     serde_json::from_slice(&v).ok()
 }
+/// Files the model needs next to it (`images` and `buffers` with a `uri` that is not `data:`) that do not exist, as
+/// written in the model. A missing one used to make the game wait forever. None = unreadable file.
+pub fn missing_files(p: &Path) -> Option<Vec<String>> {
+    let i = index(p)?;
+    let dir = p.parent().unwrap_or(Path::new(""));
+    let mut out: Vec<String> = vec![];
+    for x in ["images", "buffers"].iter().flat_map(|k| i[*k].as_array().into_iter().flatten()) {
+        let Some(u) = x["uri"].as_str().filter(|u| !u.starts_with("data:")) else { continue };
+        let u = percent_decode(u);
+        if !dir.join(&u).is_file() && !out.contains(&u) { out.push(u); }
+    }
+    Some(out)
+}
+/// "%20" and the like in a glTF uri.
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let hex = |c: u8| (c as char).to_digit(16);
+        match (b[i], b.get(i + 1).copied().and_then(hex), b.get(i + 2).copied().and_then(hex)) {
+            (b'%', Some(h), Some(l)) => { out.push((h * 16 + l) as u8); i += 3; }
+            (c, ..) => { out.push(c); i += 1; }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
 /// Nomes das animacoes do modelo, na ordem do arquivo. Sem nome, vale o numero dela. None = arquivo ilegivel.
 pub fn animations(p: &Path) -> Option<Vec<String>> {
     let a = index(p)?["animations"].as_array().cloned().unwrap_or_default();

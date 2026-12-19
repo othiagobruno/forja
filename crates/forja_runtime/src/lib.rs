@@ -237,6 +237,24 @@ fn screen_size(mut s: ResMut<Screen>, w: Query<&Window>, off: Option<Res<Offscre
     if let Ok(w) = w.single() && s.0 != Vec2::new(w.width(), w.height()) { s.0 = Vec2::new(w.width(), w.height()); }
 }
 
+/// Done waiting for a file: loaded with everything it needs, or it failed, or a file it needs failed (a texture next to
+/// a model that is not there). Waiting only for "loaded with everything" hung the game at frame 0 in the last case.
+pub(crate) fn settled(server: &AssetServer, id: impl Into<bevy::asset::UntypedAssetId> + Copy) -> bool {
+    server.load_state(id).is_failed() || server.is_loaded_with_dependencies(id) || server.recursive_dependency_load_state(id).is_failed()
+}
+/// The error of a file that did not load, or that loaded without a file it needs (with paths from the project folder).
+/// None = it loaded whole.
+pub(crate) fn load_error(world: &World, path: &str, id: impl Into<bevy::asset::UntypedAssetId> + Copy) -> Option<String> {
+    let server = world.resource::<AssetServer>();
+    if server.load_state(id).is_failed() { return Some(format!("file '{path}' didn't load")); }
+    let bevy::asset::RecursiveDependencyLoadState::Failed(e) = server.recursive_dependency_load_state(id) else { return None };
+    let mut e = e.to_string();
+    // The project folder: the editor's DiskRoot, or the one `forja run` plays from.
+    let root = world.get_resource::<DiskRoot>().map(|r| r.0.clone()).or_else(|| world.get_resource::<sound::SoundRoot>().map(|r| r.0.clone()));
+    if let Some(r) = root { e = e.replace(&format!("{}/", r.display()), ""); }
+    Some(format!("file '{path}' opened without a file it needs ({e}); it shows without it"))
+}
+
 fn flow(world: &mut World) {
     let server = world.resource::<AssetServer>().clone();
     let state = std::mem::take(&mut *world.resource_mut::<Flow>());
@@ -317,13 +335,10 @@ fn flow(world: &mut World) {
             } else { Flow::Scene(name, h) }
         }
         Flow::Files { scene, files } => {
-            let waiting = files.iter().any(|(_, f)| {
-                let s = server.load_state(f.id());
-                !s.is_failed() && !server.is_loaded_with_dependencies(f.id())
-            });
+            let waiting = files.iter().any(|(_, f)| !settled(&server, f.id()));
             if waiting { Flow::Files { scene, files } } else {
                 for (p, f) in &files {
-                    if server.load_state(f.id()).is_failed() { script::error(world, format!("file '{p}' didn't load")); }
+                    if let Some(e) = load_error(world, p, f.id()) { script::error(world, e); }
                 }
                 let def = world.resource::<Assets<SceneAsset>>().get(&scene).unwrap().0.clone();
                 // Com regioes, os modelos e texturas das regioes ficam com os objetos vivos e saem com eles.
