@@ -3,6 +3,7 @@
 //! Regra da LEVE: com o tempo parado (editor) nada aqui roda por quadro; so recalcula quando algo muda.
 use crate::{core::{Flicker, Quality, Sky, Tonemap, Visual, visual as look}, *};
 use bevy::{
+    anti_alias::fxaa::Fxaa,
     camera::Hdr,
     core_pipeline::{prepass::DepthPrepass, tonemapping::Tonemapping},
     render::occlusion_culling::OcclusionCulling,
@@ -328,6 +329,23 @@ fn dome_follow(cams: Query<(&Camera, &GlobalTransform), crate::view::GameCam>, m
     if t.translation != p { t.translation = p; }
 }
 
+/// How the edges of objects are smoothed on each quality: (MSAA, FXAA). Low: nothing.
+/// MSAA crashes the app on some Android phones (bevy#8229), so Android never uses it.
+/// FORJA_X_AA=off|fxaa|msaa changes it, only to measure and photograph the difference.
+fn smooth_edges(q: Quality) -> (Msaa, bool) {
+    match std::env::var("FORJA_X_AA").as_deref() {
+        Ok("off") => return (Msaa::Off, false),
+        Ok("fxaa") => return (Msaa::Off, true),
+        Ok("msaa") => return (Msaa::Sample4, false),
+        _ => {}
+    }
+    match q {
+        Quality::Low => (Msaa::Off, false),
+        Quality::High if !cfg!(target_os = "android") => (Msaa::Sample4, false),
+        Quality::Medium | Quality::High => (Msaa::Off, true),
+    }
+}
+
 /// Monta o visual da camera: tonemapping, cor, brilho, vinheta, borda colorida, desfoque, neblina e ceu.
 /// Tambem serve para trocar com o jogo rodando. `visual: None` mantem o visual antigo da cena (bloom das configuracoes).
 pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::SceneSettings) {
@@ -337,12 +355,13 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     let (_, hor, _) = colors(world);
     let fog_c = world.resource::<SkyState>().fog.unwrap_or(lin(hor));
     let mut w = world.entity_mut(e);
-    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass, OcclusionCulling)>();
+    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass, OcclusionCulling, Fxaa)>();
     // Reflexo do ceu nos metais lisos (envmap.rs): media e alta.
     crate::envmap::camera(world, e, q);
     let mut w = world.entity_mut(e);
-    // Em parte dos aparelhos Android o MSAA derruba o app (bevy#8229).
-    w.insert(if q == Quality::High && !cfg!(target_os = "android") { Msaa::Sample4 } else { Msaa::Off });
+    let (msaa, fxaa) = smooth_edges(q);
+    w.insert(msaa);
+    if fxaa { w.insert(Fxaa::default()); }
     // Profundidade da cena para a fase transparente (particulas somem macio onde encostam em qualquer objeto,
     // particles.wesl). So na alta: custa um passe a mais de todos os objetos (docs/EFFECTS.md).
     // FORJA_X_SEM_PREPASS=1 tira, so para medir o custo.
@@ -473,6 +492,18 @@ mod tests {
         w.insert_resource(QualityLevel(Quality::Medium));
         camera(&mut w, e, None, &core::SceneSettings::default());
         assert!(w.get::<DepthPrepass>(e).is_none(), "media sem prepass (celular, LEVE)");
+    }
+
+    /// Every quality but low smooths the edges, with only one of the two ways, and changing quality leaves nothing behind.
+    #[test]
+    fn edges_are_smooth_on_medium_and_high() {
+        let mut w = World::new();
+        let e = w.spawn(Camera3d::default()).id();
+        for (q, msaa, fxaa) in [(Quality::High, Msaa::Sample4, false), (Quality::Medium, Msaa::Off, true), (Quality::Low, Msaa::Off, false)] {
+            w.insert_resource(QualityLevel(q));
+            camera(&mut w, e, None, &core::SceneSettings::default());
+            assert_eq!((w.get::<Msaa>(e), w.get::<Fxaa>(e).is_some()), (Some(&msaa), fxaa), "{q:?}");
+        }
     }
 
     /// tonemapping "none" keeps exposure and color: Bevy's Linear (no curve, the grading pass runs), not None (no pass).

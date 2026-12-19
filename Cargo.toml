@@ -8,6 +8,7 @@ exclude = ["third_party"]
 version = "0.1.0"
 edition = "2024"
 publish = false
+# The tools. What goes inside the game (forja_core, forja_runtime, forja_player) is MIT OR Apache-2.0: LICENSING.md.
 license = "GPL-3.0-or-later"
 repository = "https://github.com/othiagobruno/forja"
 
@@ -51,6 +52,8 @@ forja_import = { path = "crates/forja_import" }
 # Dependencias otimizadas mesmo em debug: sem isso a fisica e o render ficam lentos demais.
 [profile.dev.package."*"]
 opt-level = 3
+# No debug info for dependencies: smaller programs, less to link. Our own crates keep file and line in a panic.
+debug = false
 [profile.dev]
 opt-level = 1
 debug = "line-tables-only"

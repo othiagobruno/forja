@@ -41,6 +41,10 @@ vagas() {
 [ $# -gt 0 ] || { echo "uso: scripts/queue.sh comando... | scripts/queue.sh --ver" >&2; exit 2; }
 [ -n "$FORJA_FILA_VAGA" ] && exec "$@"
 
+# Games without a window (`forja run` and the engine tests) use 2 threads: same report, less CPU and not slower
+# (docs/BENCH.md, "Agents' builds and tests"). Measurements keep every core. FORJA_THREADS=0 turns the limit off.
+case "$*" in *bench*|*lightweight*) ;; *) export FORJA_THREADS="${FORJA_THREADS:-2}" ;; esac
+
 quem="$(basename "$PWD"): $*"
 esperou=0
 while :; do

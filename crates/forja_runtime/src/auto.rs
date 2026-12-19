@@ -70,6 +70,13 @@ pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool { run_with(project
 #[derive(Resource)]
 pub struct Hook(pub Box<dyn FnMut(&mut World) + Send + Sync>);
 
+/// Threads of a run without a window. `FORJA_THREADS=n` limits them (scripts/queue.sh sets it, so test runs leave
+/// cores free); without it, every core.
+fn threads() -> TaskPoolPlugin {
+    let n = std::env::var("FORJA_THREADS").ok().and_then(|v| v.parse::<usize>().ok()).filter(|n| *n > 0);
+    n.map_or_else(default, |n| TaskPoolPlugin { task_pool_options: TaskPoolOptions::with_num_threads(n) })
+}
+
 /// Como `run`, com `setup` mexendo no App antes de rodar (recursos extras, Hook).
 pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnce(&mut App)) -> bool {
     let mut app = App::new();
@@ -86,7 +93,7 @@ pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnc
             .set(AssetPlugin { file_path: project.to_string_lossy().into(), ..default() })
             .set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() })
             .set(LogPlugin { filter: "error".into(), ..default() })
-            .set(render).disable::<WinitPlugin>().disable::<AudioPlugin>())
+            .set(threads()).set(render).disable::<WinitPlugin>().disable::<AudioPlugin>())
         .add_plugins(ScheduleRunnerPlugin::run_loop(Duration::ZERO))
         .insert_resource(TimeUpdateStrategy::FixedTimesteps(1))
         .insert_resource(Screen(Vec2::new(plan.screen[0] as f32, plan.screen[1] as f32)))

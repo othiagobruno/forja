@@ -1,5 +1,5 @@
 //! Animacao por nome em modelo 3D e em sprite, sem janela.
-//! `FORJA_FOTOS=pasta cargo test -p forja_runtime --test animation` tambem grava fotos (usa a placa de video).
+//! `FORJA_FOTOS=pasta cargo test -p forja_runtime --test all animation::` tambem grava fotos (usa a placa de video).
 use forja_core::{LiveEdit, RunPlan, ops, validate::{Issue, validate}};
 use serde_json::{Value, json};
 

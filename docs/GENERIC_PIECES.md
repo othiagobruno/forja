@@ -7,7 +7,7 @@ game builds its own parts (effects, screens, cameras, rules) with scripts, data 
 
 Standing rules: LEVE comes before everything (the commit states before/after). Each piece comes with a component in the schema,
 functions in the single table (`script_api`), fields in the inspector, texts in the catalog (PT and EN), a neutral test scene and
-a test in `forja run`. A new crate only with Rodrigo's ok and a license compatible with GPL-3. Nothing on a device, simulator
+a test in `forja run`. A new crate only with Rodrigo's ok and a license that fits its part (`LICENSING.md`). Nothing on a device, simulator
 or store; emulator only in Test mode. Acceptance criteria: `GAME_FEATURES.md`, section "Generic pieces".
 
 | # | Generic piece | Owner | Status |

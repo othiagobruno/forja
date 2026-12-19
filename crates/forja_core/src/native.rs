@@ -154,7 +154,7 @@ pub const PLAY_LATER_TOTAL: u64 = 30 << 30;
 /// Pacotes num AAB.
 pub const PLAY_PACKS: usize = 100;
 /// Biblioteca do Google que pede e acha os pacotes fast_follow e on_demand no aparelho. So entra no build.gradle
-/// gerado do jogo que tem um desses pacotes; vale pela excecao de SDKs das plataformas (LICENSE-EXCEPTION).
+/// gerado do jogo que tem um desses pacotes; a licenca do que vai no jogo permite (LICENSING.md).
 pub const PLAY_ASSET_LIB: &str = "com.google.android.play:asset-delivery:2.3.0";
 
 /// Bytes dos arquivos de uma pasta (e de dentro dela).

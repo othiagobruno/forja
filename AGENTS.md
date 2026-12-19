@@ -49,7 +49,11 @@ User decision (17/12/2026): "I don't want our engine niche; it must be configura
   (`.cargo/config.toml`; user, 18/12: "RAM and CPU are maxed out, let's be more careful").
 - **Running a game also takes a slot**: `forja run`, `forja_player`, benches, measuring scripts and the emulator go
   through `scripts/queue.sh` too (e.g. `scripts/queue.sh forja -p test_scenes/basic run proof.json`). Never run two
-  games or two measurements of your own at the same time.
+  games or two measurements of your own at the same time. The queue gives games without a window 2 threads
+  (`FORJA_THREADS`); anything that measures frame time and has no "bench" in its command sets `FORJA_THREADS=0`.
+- **New engine test file** (`crates/forja_runtime/tests/`): add its `mod` line to `tests/all.rs`, or `check.sh` fails. Never
+  a program of its own (each one is linked again after every engine change). Run only the file you need:
+  `scripts/queue.sh cargo test -p forja_runtime --test all camera::`.
 - **The emulator and Unity take a slot the whole time they are open** (user, 19/12: "o pc ta travando"): `queue.sh`
   counts them by itself, so with the emulator open only 1 build runs. One emulator on the Mac at a time, opened only for
   the test and closed right after (it holds ~6 GB). Before opening it, check `scripts/queue.sh --ver` and `pgrep qemu`.
@@ -58,9 +62,13 @@ User decision (17/12/2026): "I don't want our engine niche; it must be configura
 - Close what you open (games, emulator, watchers, servers) and delete your clean copies and their `target/` when done.
 - Each worktree or copy uses its own `target/` (its own `CARGO_TARGET_DIR`). Sharing one `target/` between folders
   mixes the project's crates and breaks the build. To avoid rebuilding everything, copy with `cp -c` (fast on APFS).
-- New crate only with the CTO's OK (Rodrigo) and a GPL-3 compatible license.
-- Platform or store SDK (Google Play, ads, purchases, Firebase, StoreKit...): allowed by the exception in
-  `LICENSE-EXCEPTION` (user, 17/12), always with the CTO's OK. It goes only into a game's generated Android/iOS
+- Licenses (user, 19/12; map in `LICENSING.md`): what goes inside the game (`forja_core`, `forja_runtime`,
+  `forja_player`, `templates/`) is MIT OR Apache-2.0, the library copied into projects is CC0, the tools are GPL-3.
+  Never move or copy code from the GPL tools into the game parts without the OK of its authors.
+- New crate only with the CTO's OK (Rodrigo). Inside the game: a license that allows closed games, never GPL or LGPL.
+  Only in the tools: a GPL-3 compatible license. After changing `Cargo.lock`, run `python3 scripts/notices.py`.
+- Platform or store SDK (Google Play, ads, purchases, Firebase, StoreKit...): allowed by the license of
+  the game parts (`LICENSING.md`), always with the CTO's OK. It goes only into a game's generated Android/iOS
   project and only when its `forja.json` uses the feature; never into the repository or the engine binary.
   Accounts, keys and sign-ups still wait for the user.
 - Nothing on a device, simulator, store or publishing unless the user asks.

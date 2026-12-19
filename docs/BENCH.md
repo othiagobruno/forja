@@ -870,3 +870,20 @@ own target folder.
 - Nothing per frame when nothing changes: stretch is part of the screen layout, which only runs when the screen size
   changes or an item is added, moves or is resized. Stretched items are placed outside-in in that pass, so a child
   that also stretches (or is anchored right) counts from its parent's new size in the same frame.
+
+## Agents' builds and tests (19/12/2026)
+User: the test builds the agents run use too much CPU and memory. Debug, 4 jobs, 2 test threads, through the queue, Mac at
+load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleaved rounds. CPU = user + system.
+
+| What | Before | After |
+|---|---|---|
+| `cargo test -p forja_runtime --no-run` after an engine change | 41.9 s, 223 s of CPU | **26.1 s, 104 s of CPU** |
+| Running those tests (the same 354, all passing) | 202 s, 261 s of CPU | **73 s, 103 s of CPU** |
+| `target/` after the first build of those tests | 17.0 GB | **5.6 GB** |
+| `forja run`, 4 scenes without photos (18 → 2 threads) | 1.09 to 2.34 s of CPU | **0.47 to 0.88 s** |
+| `forja run`, 2 scenes with photos (18 → 2 threads) | 2.54 to 2.58 s of CPU | **1.45 to 1.61 s** |
+| Largest process of the build (memory) | 2.2 to 2.4 GB | the same |
+
+- 41 test programs became 3 (`tests/all.rs`, `packs`, `multiplayer`). Dependencies have no debug info in dev.
+- 2 threads: same report as with 18 in the 6 scenes, and no scene slower.
+- `check.sh` no longer runs `cargo check` before clippy, which checks the same code.

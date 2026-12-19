@@ -10,9 +10,17 @@ export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
 echo "== jobs: $CARGO_BUILD_JOBS"
 # Engine generica (AGENTS.md): palavra de jogo barra (GUARDA_ESTRITO=0 so avisa).
 sh scripts/guard-generic.sh
-cargo check --workspace --all-targets
+# Licenses (LICENSING.md): nothing that blocks closed games inside the player, and the notices up to date.
+python3 scripts/notices.py --check
+# A test file missing from tests/all.rs would never run.
+for f in crates/forja_runtime/tests/*.rs; do
+  n=$(basename "$f" .rs)
+  case $n in all) continue ;; esac
+  grep -qx "mod $n;" crates/forja_runtime/tests/all.rs || grep -qx "name = \"$n\"" crates/forja_runtime/Cargo.toml || { echo "$f never runs: add \"mod $n;\" to crates/forja_runtime/tests/all.rs"; exit 1; }
+done
+# Clippy does everything `cargo check` does, so running both compiled the workspace twice. First: it fails fastest.
+cargo clippy --workspace --all-targets -- -D warnings
 # O teste de captura da loja (forja_cli/tests/capture.rs) roda o jogo: forja_player precisa existir ao lado do forja.
 cargo build -p forja_player
 cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
 echo "CHECK OK"

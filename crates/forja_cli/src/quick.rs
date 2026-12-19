@@ -80,6 +80,7 @@ pub(crate) fn native(root: &Path, p: &Project, release: bool) -> String {
     walk(&root.join("native/android"), "native/android", &[], &mut files);
     let mut one = |k: &str, p: &Path| if let Some(m) = meta(p) { files.insert(k.into(), m); };
     one("icone", &p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine.join("assets/icon-mobile.png")));
+    one("notices", &crate::mobile::notices());
     if let Some(img) = p.splash.as_ref().and_then(|s| s.image.as_ref()) { one("abertura", &root.join(img)); }
     let json = fs::read_to_string(root.join("forja.json")).unwrap_or_default();
     let key = if release { crate::signing::fingerprint(&p.bundle_id) } else { String::new() };

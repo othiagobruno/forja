@@ -213,6 +213,10 @@ impl Pick {
     }
 }
 
+/// Notices of the libraries inside every game (LICENSING.md), made by scripts/notices.py. Goes to the app's assets/.
+pub(crate) const NOTICES: &str = "THIRD_PARTY_NOTICES.txt";
+pub(crate) fn notices() -> PathBuf { engine().join("assets").join(NOTICES) }
+
 /// Sincroniza em vez de apagar e copiar tudo: no projeto grande, so o que mudou e copiado.
 pub(crate) fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Result<Synced, String> {
     let pick = Pick::of(root);
@@ -221,13 +225,15 @@ pub(crate) fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Re
     // O que nao e mais pasta do app (pasta apagada no projeto ou tirada pelo build.exclude) sai do app.
     for e in fs::read_dir(to).map_err(|e| e.to_string())?.flatten() {
         let n = e.file_name().to_string_lossy().to_string();
-        if n != "forja.json" && !(e.path().is_dir() && dirs.contains(&n)) {
+        if n != "forja.json" && n != NOTICES && !(e.path().is_dir() && dirs.contains(&n)) {
             let _ = if e.path().is_dir() { fs::remove_dir_all(e.path()) } else { fs::remove_file(e.path()) };
         }
     }
     let mut total = Synced::default();
     for d in &dirs { sync_in(&root.join(d), &to.join(d), true, swap, &mut total, Some((&pick, d)))?; }
     fs::copy(root.join("forja.json"), to.join("forja.json")).map_err(|e| e.to_string())?;
+    let from = notices();
+    fs::copy(&from, to.join(NOTICES)).map_err(|e| format!("The license notices that go inside the game were not copied from {} ({e}). Install Forja again, or run python3 scripts/notices.py in its source folder.", from.display()))?;
     Ok(total)
 }
 
@@ -705,7 +711,7 @@ mod tests {
         let swap: crate::textures::Swap = [(root.join("textures/cidade/rua.png"), ready)].into();
         super::assets(&root, &to, &swap).unwrap();
         let has = |f: &str| to.join(f).exists();
-        for f in ["shaders/agua.wgsl", "probes/main/sala.probe", "textures/cidade/rua.png", "textures/cidade/rua.png.meta", "fonts/titulo.ttf", "art/ok.png", "scripts/a.rhai", "forja.json"] { assert!(has(f), "{f} should be in the app"); }
+        for f in ["shaders/agua.wgsl", "probes/main/sala.probe", "textures/cidade/rua.png", "textures/cidade/rua.png.meta", "fonts/titulo.ttf", "art/ok.png", "scripts/a.rhai", "forja.json", super::NOTICES] { assert!(has(f), "{f} should be in the app"); }
         for f in ["textures/cidade/rua.psd", "docs", "art/raw", "store", "target", "build", ".git", "scripts/.tmp", "scripts/b.bak"] { assert!(!has(f), "{f} should stay out"); }
         assert_eq!(fs::read_to_string(to.join("textures/cidade/rua.png")).unwrap(), "ktx", "ASTC in any folder");
         let line = super::folders_line(&to);

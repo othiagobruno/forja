@@ -1,0 +1,45 @@
+//! Every integration test of the engine in one program.
+//!
+//! Each file in tests/ used to be its own program, linked again after every engine change: 41
+//! programs. A new test file gets a line here. Only what cannot share a process stays apart (Cargo.toml).
+//! Run one file: `cargo test -p forja_runtime --test all camera::`.
+mod animation;
+mod animation_scene;
+#[cfg(feature = "bake")]
+mod baked_light;
+mod basic;
+mod body;
+mod camera;
+mod data;
+mod decal_script;
+mod driver;
+mod joint;
+mod languages;
+mod life;
+mod live_edit;
+mod look;
+mod model_collider;
+mod model_missing_texture;
+mod nav;
+mod paths;
+mod phone;
+mod physics;
+mod pinch;
+mod prefab;
+mod profiler;
+mod regions;
+mod retarget;
+mod screens;
+mod script_modules;
+mod script_tools;
+mod services;
+mod shadow_scene_change;
+mod sleep;
+mod sound;
+mod styles;
+mod terrain;
+mod texture;
+mod tilemap;
+mod tire_smoke;
+mod tween;
+mod vehicle;

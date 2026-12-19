@@ -29,7 +29,7 @@ a fade, and an opening camera that tours the scene. Before and after photos, sid
 ## How each piece goes in
 Component in the schema (`forja_core`), functions in `script_api`, fields in the inspector, texts (Lara),
 a `forja run` test with a photo and `expect`, cost in `forja bench` (ms per frame and memory) and a quality
-level for phones. A new crate only with Rodrigo's OK and a GPL-3 compatible license (prefer what
+level for phones. A new crate only with Rodrigo's OK and a license that fits its part (`LICENSING.md`) (prefer what
 Bevy 0.20 already ships).
 
 ## Light and visual (Júlio), delivery 1, 17/12
@@ -61,7 +61,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Spot shadow | — | ✓ | ✓ |
 | Lamp (point) shadow | — | — | ✓ |
 | Atmosphere | gradient | gradient | ✓ |
-| MSAA 4x | — | — | ✓ (not on Android) |
+| Edge smoothing | — | FXAA | MSAA 4x (FXAA on Android) |
 | Color, tonemapping, fog, flicker, time of day | ✓ | ✓ | ✓ |
 Sabrina's particles follow the same quality (`particles::Quality`).
 
@@ -129,8 +129,8 @@ on the Mac (±0.4 ms noise). "Rest" = frame minus scripts and physics, which is 
 
 Debug (3 rounds): high 5.39 / p95 7.29 → medium 5.30 / p95 6.89.
 Conclusion: on the M5 Max, shadows, MSAA and bloom weigh little: high → medium saves ~0.4 ms, and the sun shadow with 1
-cascade costs almost nothing. FXAA instead of MSAA costs the same as MSAA (tested), so medium does without
-edge smoothing. Most of the frame is CPU: scripts, physics, extraction and egui (André and Dev Senior).
+cascade costs almost nothing. FXAA instead of MSAA costs the same as MSAA (tested), so medium did without
+edge smoothing until 19/12 (see "Smooth edges on medium quality"). Most of the frame is CPU: scripts, physics, extraction and egui (André and Dev Senior).
 
 ## Sky reflection on metals (Júlio), 17/12
 
@@ -753,3 +753,23 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   `decal::tests::malha_so_na_placa_nao_derruba`, `decal::tests::terreno_usa_os_triangulos_do_relevo`.
 
 ![Tire marks on the terrain: before (grid of heights) and after (relief triangles)](img/effects/decal_terrain.jpg)
+
+## Smooth edges on medium quality, 19/12
+Phones run on medium, and medium drew every edge as a staircase. Now medium smooths the edges with FXAA, one pass over the
+finished image, before the game's screens and texts. High keeps MSAA 4x; on Android, where MSAA crashes some phones
+(bevy#8229), high had nothing and now uses FXAA too. Low stays without it. Nothing to configure (`visual.rs`,
+`smooth_edges`).
+
+Measurement: `test_scenes/light`, scene `main`, medium, release, no window, 200 frames, median of 5 interleaved rounds, M5 Max
+with other builds running. Frame p50 (lowest and highest round):
+
+| Screen | nothing (before) | FXAA (now) | MSAA 4x |
+|---|---|---|---|
+| 1280x720 | 7.68 ms (5.71 to 8.11) | 7.96 (5.94 to 8.11) | 7.95 (7.59 to 8.32) |
+| 2868x1320 (large phone) | 8.43 (8.07 to 8.47) | 8.61 (8.19 to 8.83) | 8.43 (8.08 to 8.65) |
+| 4096x2304 | 10.24 (8.80 to 10.53) | 10.70 (9.05 to 10.93) | 10.62 (8.85 to 10.79) |
+
+The medians go up 0.2 to 0.5 ms, less than the rounds vary among themselves; memory is the same (at most 2 MB apart).
+**Not measured on a phone yet.** `FORJA_X_AA=off|fxaa|msaa` changes the way, only to measure and photograph.
+
+![Edges on medium quality, 3 times larger: nothing, FXAA and MSAA 4x](img/effects/edges_medium.jpg)

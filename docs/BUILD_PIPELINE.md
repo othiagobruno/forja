@@ -199,8 +199,8 @@ come with the phase 2 Xcode project.
   - Also pulled in: `androidx.work:work-runtime` 2.9.1 (Apache-2.0), `com.google.android.gms:play-services-basement`
     18.4.0 and `play-services-tasks` 18.2.0 (Google terms) and `com.google.android.play:core-common` 2.0.4 (Play
     Core ToS).
-  - Publishing a game with it is allowed by the **GPL-3 exception for platform SDKs** (`LICENSE-EXCEPTION`, GPL-3
-    §7), chosen by the user on 17/12/2026. The rule still holds: the SDK only goes into the generated Android project of the game
+  - Publishing a game with it is allowed: what goes inside the game is MIT OR Apache-2.0 (`LICENSING.md`, user,
+    19/12/2026). The rule still holds: the SDK only goes into the generated Android project of the game
     that uses the feature, never into the repository or the engine binary, and every new SDK goes through the CTO first.
 - **Without the library** (test APK, Test mode): the files go inside the app, and the Java side answers right away:
   "ready" for `pack.states` and `pack.fetch`, and "not installed" for `pack.remove`.
@@ -662,6 +662,10 @@ The project can leave out more in `forja.json`:
 ```json
 "build": { "exclude": ["docs", "tools", "art/raw", "*.wav"] }
 ```
+
+Every app also gets `assets/THIRD_PARTY_NOTICES.txt`: the licenses of the libraries inside the engine (`LICENSING.md`).
+It comes from `scripts/notices.py`, cannot be excluded and adds 222 KB (33 KB compressed). If the file is missing, the
+build stops and says how to fix it.
 
 Each entry is a project folder or file (path with `/`, no `..`) or `*.ext` for a kind of file. A folder taken out later
 is deleted from the app on the next build. The build log shows how many MB each folder adds, biggest first
