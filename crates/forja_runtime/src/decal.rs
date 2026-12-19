@@ -1,9 +1,12 @@
 //! Decals (U5, `decal` component and `add_decal` in scripts): an image projected onto what is under it.
 //!
-//! - **How:** when a decal appears, the triangles of the meshes inside its box (and the terrain relief, which has no
-//!   triangles on the CPU) are cut to the box once, on the CPU, and become a small mesh with the image's coordinates.
+//! - **How:** when a decal appears, the triangles of the meshes inside its box (and of the terrain relief, rebuilt from
+//!   its heights because the terrain has no triangles on the CPU) are cut to the box once, on the CPU, and become a small mesh with the image's coordinates.
 //!   All decals of the same image go into one mesh: 100 decals = one draw, lit like the floor (normals of the surface),
 //!   with fog. Nothing runs per frame, except while a decal fades out.
+//! - **Meshes only on the GPU:** a mesh whose data already went to the video card (terrain pieces, tile maps, anything
+//!   made with `RenderAssetUsages::RENDER_WORLD`) is never read: Bevy panics on that. Those receivers are skipped,
+//!   and the terrain is followed through its heights instead. No CPU copy of the meshes is kept for decals.
 //! - **Scripts:** `add_decal` makes decals at a point (tire marks, footprints, stains) up to a maximum per image; past
 //!   it, the oldest one fades out (core::decal::FADE_SECS).
 //! - **Limits:** the decal does not follow a receiver that moves later, and skinned models do not receive.
@@ -188,7 +191,9 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
     let box_world = corners(Affine3A::from_scale_rotation_translation(half, rot, at)).fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(p), b.max(p)));
     let mut geo = Geo::default();
     // Meshes with their data on the CPU (shapes and models; the terrain pieces have none: see below).
-    let found: Vec<(Handle<Mesh>, Affine3A)> = world.query_filtered::<(Entity, &Mesh3d, &GlobalTransform, Option<&Aabb>), (Without<Batch>, Without<NotShadowReceiver>)>().iter(world)
+    // Terrain pieces are left out even before they reach the GPU: their heights below give the same surface (cut twice,
+    // the decal was drawn twice on the first frames).
+    let found: Vec<(Handle<Mesh>, Affine3A)> = world.query_filtered::<(Entity, &Mesh3d, &GlobalTransform, Option<&Aabb>), (Without<Batch>, Without<NotShadowReceiver>, Without<crate::terrain::Made>)>().iter(world)
         .filter(|(e, ..)| Some(*e) != skip)
         .filter(|(_, _, g, aabb)| aabb.is_none_or(|b| {
             let a = g.affine();
@@ -201,10 +206,12 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
     for (h, a) in found {
         let Some(m) = meshes.get(&h) else { continue };
         if m.primitive_topology() != PrimitiveTopology::TriangleList { continue; }
-        let Some(VertexAttributeValues::Float32x3(pos)) = m.attribute(Mesh::ATTRIBUTE_POSITION) else { continue };
+        // Data already on the GPU only (RENDER_WORLD): nothing to read here, and `attribute` would panic.
+        let Ok(Some(VertexAttributeValues::Float32x3(pos))) = m.try_attribute_option(Mesh::ATTRIBUTE_POSITION) else { continue };
+        let Ok(indices) = m.try_indices_option() else { continue };
         let w: Vec<Vec3> = pos.iter().map(|p| a.transform_point3(Vec3::from(*p))).collect();
         let tri = |i: usize, j: usize, k: usize, geo: &mut Geo| cut([w[i], w[j], w[k]], &to_local, up, half, rot, geo);
-        match m.indices() {
+        match indices {
             Some(Indices::U32(ix)) => for t in ix.as_chunks::<3>().0 { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
             Some(Indices::U16(ix)) => for t in ix.as_chunks::<3>().0 { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
             None => for t in (0..w.len() / 3).map(|i| [i * 3, i * 3 + 1, i * 3 + 2]) { tri(t[0], t[1], t[2], &mut geo) },
@@ -214,30 +221,47 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
     geo
 }
 
-/// Terrain: its pieces live only on the GPU, so the decal follows the relief on a grid over the box.
+/// Terrain: its pieces live only on the GPU, so the decal is cut from the relief itself: the same grid triangles the
+/// full piece draws (same diagonal), so the mark lies on the drawn ground instead of under it in places (a 12 x 12
+/// grid of heights over the box cut through the terrain's own triangles and left holes in the mark). Huge boxes skip
+/// grid points so they cut at most MAX_CELLS cells. The lighter far versions of a piece are coarser: far away a mark may
+/// still sink a little.
 fn terrain(world: &World, to_local: &Affine3A, up: Vec3, half: Vec3, rot: Quat, at: Vec3, geo: &mut Geo) {
     let Some(sc) = world.get_resource::<script::Scripts>() else { return };
     let grounds: Vec<(String, std::sync::Arc<crate::terrain::Surface>)> = sc.shared.lock().unwrap().grounds.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
     let ix = world.resource::<Index>();
-    const N: usize = 12;
+    let decal = Affine3A::from_scale_rotation_translation(half, rot, at);
     for (id, s) in grounds {
         let Some(g) = ix.0.get(&id).and_then(|e| world.get::<GlobalTransform>(*e)) else { continue };
         let (a, inv) = (g.affine(), g.affine().inverse());
-        let point = |i: usize, j: usize| {
-            let (lx, lz) = (i as f32 / N as f32 * 2.0 - 1.0, j as f32 / N as f32 * 2.0 - 1.0);
-            let p = at + rot * Vec3::new(lx * half.x, 0.0, lz * half.z);
-            let l = inv.transform_point3(p);
-            let inside = l.x.abs() <= s.size[0] * 0.5 && l.z.abs() <= s.size[2] * 0.5;
-            (a.transform_point3(Vec3::new(l.x, s.height(l.x, l.z), l.z)), inside)
-        };
-        let pts: Vec<Vec<(Vec3, bool)>> = (0..=N).map(|i| (0..=N).map(|j| point(i, j)).collect()).collect();
-        for i in 0..N { for j in 0..N {
-            let q = [pts[i][j], pts[i + 1][j], pts[i + 1][j + 1], pts[i][j + 1]];
-            if q.iter().any(|x| !x.1) { continue; }
-            cut([q[0].0, q[2].0, q[1].0], to_local, up, half, rot, geo);
-            cut([q[0].0, q[3].0, q[2].0], to_local, up, half, rot, geo);
-        } }
+        for t in relief_triangles(&s.relief, s.size, inv * decal) { cut(t.map(|p| a.transform_point3(p)), to_local, up, half, rot, geo); }
     }
+}
+
+/// At most this many grid cells per decal on a terrain, 2048 triangles (a 3 x 9 m tire mark on a 1.5 m grid is about
+/// 3 x 7 cells; the old fixed grid was always 288 triangles). Bigger boxes skip grid points (coarser, may sink a little).
+const MAX_CELLS: usize = 1024;
+
+/// Grid triangles of the relief (terrain space) under the footprint of a box [-1, 1]^3 placed by `bx` (terrain space).
+fn relief_triangles(r: &forja_core::terrain::Relief, size: core::V3, bx: Affine3A) -> Vec<[Vec3; 3]> {
+    let (lo, hi) = world_box(bx, Vec3::ZERO, Vec3::ONE);
+    let (sx, sz) = r.step(size);
+    let cell = |v: f32, half: f32, step: f32, n: usize| ((v + half) / step).clamp(0.0, (n - 1) as f32);
+    let (x0, x1) = (cell(lo.x, size[0] * 0.5, sx, r.nx).floor() as usize, cell(hi.x, size[0] * 0.5, sx, r.nx).ceil() as usize);
+    let (z0, z1) = (cell(lo.z, size[2] * 0.5, sz, r.nz).floor() as usize, cell(hi.z, size[2] * 0.5, sz, r.nz).ceil() as usize);
+    if x1 <= x0 || z1 <= z0 { return vec![]; }
+    let k = (((x1 - x0) * (z1 - z0)) as f32 / MAX_CELLS as f32).sqrt().ceil().max(1.0) as usize;
+    let p = |x: usize, z: usize| Vec3::new(x as f32 * sx - size[0] * 0.5, r.get(x, z) * size[1], z as f32 * sz - size[2] * 0.5);
+    let ticks = |a: usize, b: usize| { let mut v: Vec<usize> = (a..b).step_by(k).collect(); v.push(b); v };
+    let (xs, zs) = (ticks(x0, x1), ticks(z0, z1));
+    let mut out = Vec::with_capacity((xs.len() - 1) * (zs.len() - 1) * 2);
+    for w in zs.windows(2) { for v in xs.windows(2) {
+        // Same split as the drawn piece (terrain.rs `piece`): a c b and b c e.
+        let (pa, pb, pc, pe) = (p(v[0], w[0]), p(v[1], w[0]), p(v[0], w[1]), p(v[1], w[1]));
+        out.push([pa, pc, pb]);
+        out.push([pb, pc, pe]);
+    } }
+    out
 }
 
 /// One triangle (world) cut to the box [-1, 1]^3 of the decal; only faces turned towards the decal's up receive.
@@ -320,6 +344,53 @@ mod tests {
         // The wall at x = 3 is out of the box; one inside the box but standing up does not receive (faces sideways)...
         let g2 = project(&mut w, Vec3::new(3.0, 1.0, 0.0), Quat::IDENTITY, Vec3::new(1.0, 1.0, 1.0), None);
         assert!(g2.nor.iter().all(|n| n[1] > 0.99), "only the wall's top, which faces up");
+    }
+
+    /// A mesh that already went to the GPU (as the game does after the first draw) is skipped, not read: before, this
+    /// panicked in bevy_mesh "Mesh has been extracted to RenderWorld". A terrain piece is never cut as triangles.
+    #[test]
+    fn malha_so_na_placa_nao_derruba() {
+        let mut w = World::new();
+        w.init_resource::<Assets<Mesh>>();
+        w.init_resource::<Decals>();
+        let mut gone = Plane3d::default().mesh().size(10.0, 10.0).build();
+        gone.asset_usage = RenderAssetUsages::RENDER_WORLD;
+        let _sent = gone.take_gpu_data().expect("first extraction");
+        assert!(gone.try_attribute_option(Mesh::ATTRIBUTE_POSITION).is_err(), "the mesh has no CPU data now");
+        let h = w.resource_mut::<Assets<Mesh>>().add(gone);
+        w.spawn((Mesh3d(h), GlobalTransform::default()));
+        let piece = w.resource_mut::<Assets<Mesh>>().add(Plane3d::default().mesh().size(10.0, 10.0).build());
+        w.spawn((Mesh3d(piece), GlobalTransform::default(), crate::terrain::Made));
+        add(&mut w, Request { image: "textures/x.png".into(), at: Vec3::ZERO, rotation: Quat::IDENTITY, size: Vec3::ONE, color: [1.0; 4], max: 3 });
+        assert_eq!(w.resource::<Decals>().triangles(), 0, "nothing to cut, and no panic");
+        // A mesh still on the CPU next to them keeps receiving.
+        let floor = w.resource_mut::<Assets<Mesh>>().add(Plane3d::default().mesh().size(10.0, 10.0).build());
+        w.spawn((Mesh3d(floor), GlobalTransform::default()));
+        add(&mut w, Request { image: "textures/x.png".into(), at: Vec3::ZERO, rotation: Quat::IDENTITY, size: Vec3::ONE, color: [1.0; 4], max: 3 });
+        assert!(w.resource::<Decals>().triangles() >= 2);
+    }
+
+    /// The terrain decal uses the relief's own grid triangles: every vertex of the mark lies on the drawn surface
+    /// (bilinear heights between grid points sank under the drawn triangles and left holes in tire marks).
+    #[test]
+    fn terreno_usa_os_triangulos_do_relevo() {
+        // A 65 x 65 bumpy relief over 64 x 64 m (1 m per cell), 10 m high.
+        let r = forja_core::terrain::Relief::new(65, 65, |x, z| ((x as f32 * 0.7).sin() * (z as f32 * 0.5).cos()) * 0.5 + 0.5, false);
+        let size = [64.0, 10.0, 64.0];
+        let bx = Affine3A::from_scale_rotation_translation(Vec3::new(1.5, 20.0, 4.0), Quat::from_rotation_y(0.3), Vec3::new(3.2, 5.0, -7.7));
+        let tris = relief_triangles(&r, size, bx);
+        assert!(!tris.is_empty() && tris.len() < 200, "{}", tris.len());
+        // Every corner is a grid point: x, z whole meters from the corner, y the height of that point.
+        for p in tris.iter().flatten() {
+            let (i, j) = (p.x + 32.0, p.z + 32.0);
+            assert!((i - i.round()).abs() < 1e-4 && (j - j.round()).abs() < 1e-4, "{p}");
+            assert!((p.y - r.get(i.round() as usize, j.round() as usize) * 10.0).abs() < 1e-4);
+        }
+        // A box bigger than the terrain: the whole grid once, every other point (64 x 64 cells > MAX_CELLS).
+        let huge = relief_triangles(&r, size, Affine3A::from_scale(Vec3::splat(1000.0)));
+        assert_eq!(huge.len(), 32 * 32 * 2);
+        let big = forja_core::terrain::Relief::new(1025, 1025, |_, _| 0.0, false);
+        assert!(relief_triangles(&big, [1024.0, 1.0, 1024.0], Affine3A::from_scale(Vec3::splat(1000.0))).len() <= MAX_CELLS * 2);
     }
 
     #[test]
