@@ -1,0 +1,302 @@
+{
+ "objects": [
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      14,
+      1,
+      14
+     ],
+     "color": "#30343c",
+     "roughness": 0.6
+    }
+   }
+  },
+  {
+   "id": "parede",
+   "position": [
+    0,
+    2.5,
+    -4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      14,
+      5,
+      0.2
+     ],
+     "color": "#4a505c"
+    }
+   }
+  },
+  {
+   "id": "faixa",
+   "position": [
+    -3.2,
+    1.6,
+    -2.4
+   ],
+   "cast_shadows": false,
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.15,
+      2.4,
+      0.15
+     ],
+     "color": "#ffffff",
+     "emissive": 6.0
+    }
+   }
+  },
+  {
+   "id": "caixa",
+   "position": [
+    -1.8,
+    0.6,
+    -2.4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.0,
+      1.2,
+      1.0
+     ],
+     "color": "#c08040"
+    }
+   }
+  },
+  {
+   "id": "brilho",
+   "position": [
+    -2.6,
+    0.9,
+    -1.6
+   ],
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "cast_shadows": false,
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      2.2,
+      1,
+      1.4
+     ],
+     "color": "#ff7a20"
+    },
+    "materials": {
+     "*": {
+      "blend": "additive",
+      "opacity": 0.7,
+      "unlit": true
+     }
+    }
+   }
+  },
+  {
+   "id": "esfera",
+   "position": [
+    1.4,
+    1.2,
+    -0.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.8,
+      1.8,
+      1.8
+     ],
+     "color": "#f4f4f4",
+     "metallic": 1.0,
+     "roughness": 0.04
+    }
+   }
+  },
+  {
+   "id": "painel",
+   "position": [
+    -0.8,
+    2.8,
+    1.6
+   ],
+   "rotation": [
+    -60,
+    20,
+    0
+   ],
+   "render_layer": 3,
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      3.0,
+      0.1,
+      1.6
+     ],
+     "color": "#ffffff",
+     "emissive": 8.0
+    }
+   }
+  },
+  {
+   "id": "anel",
+   "position": [
+    4.2,
+    1.4,
+    -1.6
+   ],
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "render_layer": 2,
+   "components": {
+    "mesh": {
+     "shape": "torus",
+     "size": [
+      1.4,
+      0.3,
+      1.4
+     ],
+     "color": "#ff3cc8",
+     "emissive": 5.0
+    }
+   }
+  },
+  {
+   "id": "halo",
+   "position": [
+    4.2,
+    1.4,
+    -1.0
+   ],
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "cast_shadows": false,
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      2.2,
+      1,
+      2.2
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/glow.wgsl"
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -35,
+    30,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 3000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "spot",
+   "position": [
+    -2.4,
+    4.5,
+    1.5
+   ],
+   "rotation": [
+    -65,
+    -20,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "spot",
+     "color": "#fff0dd",
+     "intensity": 120000,
+     "range": 12,
+     "angle": 55,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "camera",
+   "position": [
+    0,
+    2.2,
+    7.0
+   ],
+   "rotation": [
+    -10,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 55,
+     "render_layers": [
+      0,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "estudio",
+   "position": [
+    1.4,
+    1.2,
+    -0.6
+   ],
+   "components": {
+    "reflection_probe": {
+     "size": [
+      14,
+      6,
+      10
+     ],
+     "faces": [
+      "images/cube/px.png",
+      "images/cube/nx.png",
+      "images/cube/py.png",
+      "images/cube/ny.png",
+      "images/cube/pz.png",
+      "images/cube/nz.png"
+     ]
+    }
+   }
+  }
+ ],
+ "settings": {
+  "sky": "color",
+  "sky_color": "#05070c",
+  "ambient_color": "#8090b0",
+  "ambient_brightness": 15
+ }
+}

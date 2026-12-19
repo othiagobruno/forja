@@ -59,6 +59,7 @@ mod envmap;
 pub mod probe;
 pub mod fog;
 pub mod decal;
+pub mod render_layers;
 mod material;
 mod wgsl;
 mod vehicle;
@@ -196,7 +197,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(PreUpdate, screen_size)
             .add_systems(Update, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
-            .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, style::plugin, probe::plugin, fog::plugin, decal::plugin))
+            .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, style::plugin, probe::plugin, fog::plugin, decal::plugin, render_layers::plugin))
             .add_plugins((profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin));
     }
 }

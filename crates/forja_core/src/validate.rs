@@ -52,7 +52,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         let files = [c.model.as_ref().map(|m| &m.path), c.sprite.as_ref().map(|m| &m.image), c.tilemap.as_ref().map(|m| &m.image), c.mesh.as_ref().and_then(|m| m.texture.as_ref()),
             c.script.as_ref().map(|m| &m.path), c.audio.as_ref().map(|m| &m.path)];
         let from = c.model.iter().flat_map(|m| m.animation_files());
-        for f in files.into_iter().flatten().chain(from).chain(crate::terrain::files(c)) {
+        for f in files.into_iter().flatten().chain(from).chain(crate::terrain::files(c))
+            .chain(c.reflection_probe.iter().flat_map(|p| p.faces.iter())) {
             match ops::inside(root, f) {
                 Err(e) => add("error", "bad_path", id, e, "use a path relative to the project"),
                 Ok(p) if !*exists.entry(f).or_insert_with(|| p.is_file()) => add("error", "missing_file", id, format!("file '{f}' does not exist"), "create the file or fix the path"),
@@ -753,5 +754,12 @@ mod tests {
         let of = |c: &str| issues.iter().filter(|i| i.code == c).map(|i| i.object.as_str()).collect::<Vec<_>>();
         assert_eq!(of("visual_no_camera"), ["solto"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
+    }
+    #[test]
+    fn probe_faces_must_exist() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        ops::upsert(&mut s, &[json!({"id":"cubo","components":{"reflection_probe":{"faces":["images/a.png","images/b.png","images/c.png","images/d.png","images/e.png","images/f.png"]}}})]).unwrap();
+        let issues = validate(Path::new("/nonexistent-forja"), &s);
+        assert_eq!(issues.iter().filter(|i| i.code == "missing_file" && i.object == "cubo").count(), 6, "{issues:?}");
     }
 }

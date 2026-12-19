@@ -116,6 +116,7 @@ pub fn change(world: &mut World, new: core::Scene, still: bool) -> Applied {
             place(world, e, prev, o);
             if in_place.is_empty() { out.moved.push(o.id.clone()); }
         }
+        if prev.cast_shadows != o.cast_shadows || prev.render_layer != o.render_layer { crate::render_layers::apply(world, e, o.cast_shadows, o.render_layer); }
         if let Some(mut obj) = world.get_mut::<Obj>(e) { obj.def = o.clone().into_owned(); }
     }
 

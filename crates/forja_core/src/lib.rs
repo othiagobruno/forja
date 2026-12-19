@@ -56,6 +56,7 @@ fn one() -> f32 { 1.0 }
 fn v1() -> V3 { [1.0; 3] }
 fn white() -> String { "#ffffff".into() }
 fn is_true(b: &bool) -> bool { *b }
+fn is_zero_u8(v: &u8) -> bool { *v == 0 }
 fn is_zero(v: &V3) -> bool { *v == [0.0; 3] }
 fn is_one(v: &V3) -> bool { *v == [1.0; 3] }
 
@@ -231,6 +232,13 @@ pub struct GameObject {
     /// Needs a shape (box, plane or sphere) or a model with a second UV (TEXCOORD_1)
     #[serde(default, rename = "static", skip_serializing_if = "is_false")]
     pub fixed: bool,
+    /// false = casts no shadow (glowing strip, sign, halo), on its mesh and model parts. It still receives shadows
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub cast_shadows: bool,
+    /// Render layer, from 0 to 31 (0 = the normal one). A camera or reflection probe with render_layers only draws the
+    /// objects of those layers: one object only in the reflection, another only in the camera
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub render_layer: u8,
     #[serde(default)]
     pub components: Components,
     /// Instance of `prefabs/<name>.prefab.json`, on the instance root. The other parts come from the file, with ids
@@ -702,6 +710,9 @@ pub struct Camera {
     pub follow: Option<String>,
     /// How fast it follows. Higher = closer
     pub follow_speed: f32,
+    /// Render layers this camera draws (the objects' render_layer, 0 to 31). Empty = all
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub render_layers: Vec<u8>,
     /// Lens shift [x, y]: moves the picture on the screen without turning the camera, in screen units (-1 to 1 is the
     /// whole screen; 0.3 = 15% of the screen). Positive y = the picture goes up, positive x = right. Keeps lines
     /// straight (no tilt), like a panel at the bottom that should not cover the subject. Unity: projection
@@ -710,7 +721,7 @@ pub struct Camera {
     pub lens_shift: Option<[f32; 2]>,
 }
 impl Default for Camera {
-    fn default() -> Self { Self { fov: 60.0, orthographic: None, follow: None, follow_speed: 8.0, lens_shift: None } }
+    fn default() -> Self { Self { fov: 60.0, orthographic: None, follow: None, follow_speed: 8.0, lens_shift: None, render_layers: vec![] } }
 }
 
 /// Cinema camera. Goes on the object that has `camera`; with it, `camera.follow` no longer applies.
