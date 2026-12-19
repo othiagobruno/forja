@@ -1786,6 +1786,10 @@ pub struct RunPlan {
     pub scene: Option<String>,
     /// Frames to simulate, at 60 per second
     pub frames: u32,
+    /// Most seconds of real time the run may take (default 120, from 10 to 3600). Long plans, or a busy computer,
+    /// need more: for example 600
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_s: Option<u32>,
     /// Seed for random(): same seed, same result
     pub seed: u64,
     /// Fake date and time for now() and today(): seconds since 1970 (UTC) at the start, moving with the game.
@@ -1840,8 +1844,13 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None, profile: false }
+        Self { edits: vec![], scene: None, frames: 120, timeout_s: None, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None, profile: false }
     }
+}
+
+impl RunPlan {
+    /// Real-time limit of the run in seconds: `timeout_s`, or 120.
+    pub fn timeout(&self) -> u32 { self.timeout_s.unwrap_or(120) }
 }
 
 /// Filmed stretch of a run.

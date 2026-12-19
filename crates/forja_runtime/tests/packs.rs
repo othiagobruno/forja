@@ -92,4 +92,7 @@ fn unload_frees_the_pack_files_from_memory() {
     assert!((b - a - 2.0 * MB4).abs() < 0.5, "carregar devia somar 8 MB: {a} -> {b}");
     assert!((b - c - MB4).abs() < 0.5, "soltar devia tirar os 4 MB da foto A: {b} -> {c}");
     assert!((end - a).abs() < 0.5 && !has(samples.last().unwrap(), "photo_"), "sem as fotos a memoria volta ao comeco: {a} -> {end}");
+    // As fotos ficam so na placa de video: a copia na memoria comum (images_ram_mb) nao sobe com elas.
+    let ram = |i: usize| samples[i]["images_ram_mb"].as_f64().unwrap();
+    assert!((ram(loaded) - ram(before)).abs() < 0.5, "as fotos nao podem ficar na RAM: {} -> {}", ram(before), ram(loaded));
 }

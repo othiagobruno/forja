@@ -152,6 +152,7 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` and `CFBundleLocalizations`.
 | `background_modes` | none | audio, fetch, remote-notification, processing, location | |
 | `encryption_exempt` | true | only system encryption (HTTPS): skips the export question | |
 | `info_plist` | none | any other key (SDKs, `SKAdNetworkItems`...) in JSON | doesn't replace a key that another field controls (id, version, icon, `usage`...) |
+| `compress_textures` | true | material textures go into the app as ASTC 4x4 (KTX2), the same step as Android `compress_textures`: 4 times less video memory. Every iPhone GPU reads ASTC (Apple A8 and later), also the simulator on Apple Silicon | `ios_simulator` and `ios_release` |
 
 Universal links (`associated_domains`) and other special Apple permissions are signing "entitlements" and
 come with the phase 2 Xcode project.
@@ -643,3 +644,11 @@ start. Check the old app's file names before the release.
 
 Proof: `crates/forja_cli/tests/app_files.rs` runs a game with `forja run` that migrates `legacy/progress.json` (with a
 BOM) into `save()`. Not tested on a device yet (no device, simulator or store for now).
+
+## 16. What goes into the app
+Phone apps and computer exports take `forja.json` and these project folders (`mobile::ASSET_DIRS`): `scenes`,
+`scripts`, `models`, `images`, `sounds`, `languages`, `particles`, `materials`, `styles`, `data`, the old language
+folder, `prefabs`, and the folders the engine reads by itself: `shaders`, `probes` and `lightmaps`. Any other folder
+(for example `textures/`, `fonts/`, `docs/`, `tools/`) stays out, even when a scene points to a file in it: on the
+computer the game reads the whole project, so it works in `forja run` and breaks only on the phone. Keep game files
+in the folders above.

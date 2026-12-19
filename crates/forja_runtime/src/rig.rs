@@ -895,10 +895,11 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
             if *at >= *secs { r.shift_ease = None; }
         }
         // Deslocamento de lente: so existe o componente quando alguma camera pede (custo zero sem uso).
+        // try_insert: uma troca de cena no mesmo passo pode apagar a camera antes de o comando chegar.
         r.now_shift = shift;
         match shift_c.as_deref_mut() {
             Some(l) => if l.0 != shift { l.0 = shift; },
-            None => if shift != Vec2::ZERO { cmd.entity(cam_e).insert(crate::lens_shift::LensShift(shift)); },
+            None => if shift != Vec2::ZERO { cmd.entity(cam_e).try_insert(crate::lens_shift::LensShift(shift)); },
         }
 
         // Quem a camera acompanha agora: o alvo do plano, ou o de follow/look_at.
@@ -1091,7 +1092,9 @@ mod tests {
 
     fn run(name: &str, objs: &[Value], script: &str, plan: Value) -> Value { run_with(name, objs, script, plan, json!({})) }
     /// O mesmo, com configuracoes da cena (settings).
-    fn run_with(name: &str, objs: &[Value], script: &str, plan: Value, settings: Value) -> Value {
+    fn run_with(name: &str, objs: &[Value], script: &str, plan: Value, settings: Value) -> Value { run_setup(name, objs, script, plan, settings, |_| {}) }
+    /// O mesmo, com sistemas a mais no jogo (para provocar uma situacao).
+    fn run_setup(name: &str, objs: &[Value], script: &str, plan: Value, settings: Value, setup: impl FnOnce(&mut bevy::prelude::App)) -> Value {
         let root = std::env::temp_dir().join(format!("forja-rig-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         ops::create_project(&root, "Teste", "com.teste.rig").unwrap();
@@ -1103,7 +1106,7 @@ mod tests {
         ops::save_scene(&root, "main", &s).unwrap();
         ops::write(&root.join("scripts/dono.rhai"), script).unwrap();
         let out = root.join("out");
-        crate::auto::run(&root, serde_json::from_value::<RunPlan>(plan).unwrap(), &out);
+        crate::auto::run_with(&root, serde_json::from_value::<RunPlan>(plan).unwrap(), &out, setup);
         let rep: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(rep["errors"], json!([]), "{:#}", rep["errors"]);
@@ -1408,6 +1411,37 @@ mod tests {
             "get_var(\"c\")[0] > 0.199 && get_var(\"c\")[1].abs() < 0.001",
             "get_var(\"d\")[0].abs() < 0.001 && get_var(\"d\")[1] < -0.199",
         ]}));
+    }
+
+    /// Trocar de cena no mesmo passo em que a camera ganha o deslocamento de lente nao pode fechar o motor: o
+    /// componente chegava depois de a camera sumir ("Entity despawned" no insert<LensShift>). O script troca de cena
+    /// a cada poucos quadros, e o editor (Jogar) e o celular (mudancas chegando) reabrem a cena direto no mundo, no
+    /// meio do passo, logo depois de a camera pedir o componente.
+    #[test]
+    fn reloading_the_scene_while_lens_shift_changes_does_not_crash() {
+        use bevy::prelude::*;
+        use std::sync::{Arc, atomic::{AtomicUsize, Ordering}};
+        let script = "fn on_update(dt) { let n = (get_var(\"t_n\") ?? 0) + 1; set_var(\"t_n\", n);\n\
+              set_lens_shift(\"lado\", 0, if n % 2 == 0 { 0.3 } else { -0.2 }); set_lens_shift(\"camera\", 0.1, 0, 0.2);\n\
+              if n < 80 && n % 3 == 2 { load_scene(\"main\"); } }\n";
+        let reopened = Arc::new(AtomicUsize::new(0));
+        let count = reopened.clone();
+        // Cada camera nova vive um quadro a mais antes da troca (0, 1, 2...): uma delas cai no quadro em que a
+        // camera pede o componente, com a troca na fila antes do pedido.
+        let reopen = move |mut cmd: Commands, cams: Query<Entity, (With<Camera3d>, With<crate::Obj>)>, mut st: Local<(Option<Entity>, usize)>| {
+            let Some(cam) = cams.iter().next() else { return };
+            let n = count.load(Ordering::Relaxed);
+            if n >= 10 { return; }
+            if st.0 != Some(cam) { *st = (Some(cam), 0); } else { st.1 += 1; }
+            if st.1 == n { count.fetch_add(1, Ordering::Relaxed); cmd.queue(|w: &mut World| crate::open_scene(w, "main")); }
+        };
+        run_setup("reload_lens_shift", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "heroi", "components": {"mesh": {"shape": "capsule"}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "lado", "position": [10, 2, 0], "components": {"virtual_camera": {"priority": 10, "target": "heroi", "lens_shift": [0, 0.2]}}}),
+        ], script, json!({"frames": 600, "expect": ["get_var(\"t_n\") > 21", "camera_info().live == \"lado\""]}), json!({}),
+            |app| { app.add_systems(PostUpdate, reopen.before_ignore_deferred(super::run)); });
+        assert_eq!(reopened.load(Ordering::Relaxed), 10, "a cena nao foi reaberta em todos os quadros");
     }
 
     /// A timeline escolhe a camera virtual na hora marcada e depois devolve para as prioridades.

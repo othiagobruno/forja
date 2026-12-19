@@ -33,6 +33,9 @@ fn break_tile(x, y) {
 // The path is from the project folder, or next to this script; ".rhai" is optional. Keep modules in scripts/: it
 // goes into the app with the game, so the import works the same on the computer and on the phone.
 // `private fn` stays inside the module.
+// A module can import other modules, at any depth, with the same rule at every level: a short name ("mix",
+// "deep/curve") is looked for next to the file that imports it, a full path ("scripts/lib/mix") from the project
+// folder. scripts/car_sound.rhai can have `import "mix" as mix;` for scripts/mix.rhai.
 import "scripts/car_sound" as car_sound;
 fn on_start() { car_sound::start(this.id); }
 ```
@@ -81,6 +84,12 @@ fn on_start() {
 fn on_http(request, status, body) {
     if request == this.board && status == 200 { set_text("leader", body.top[0].name); }
     if status == 0 { log("no internet: " + body); }   // 0 = did not reach the server
+}
+// Save in the cloud: PUT replaces it, PATCH changes some fields, DELETE erases it. Same on_http answer.
+fn save_online() {
+    let auth = #{"Authorization": "Bearer " + load("token", "")};
+    this.saving = http_put("https://api.example.com/saves/" + load("player_id", ""), #{coins: get_var("coins"), level: 3}, auth);
+    // http_patch(url, #{coins: 12}, auth)   http_delete(url, auth)
 }
 fn on_update(dt) {
     // Car position in 12 bytes (blob), 20 times per second.
@@ -148,6 +157,26 @@ fn on_purchase(id, result) {
     if id == "no_ads" && (result == "ok" || result == "restored") { hide_banner(); }
 }
 fn on_login(player) { set_text("name", if player == () { "Sign in" } else { player.name }); }
+```
+```rust
+// Your game's server checks the player and the purchase. The token comes only in on_login (never save() it;
+// login_token() asks for a fresh one) and the receipt in on_receipt, right before on_purchase. In test mode they are
+// fake, with test: true, so the server can tell them apart.
+fn server() { "https://api.example.com" }
+fn on_login(player) {
+    if player == () { return; }
+    let token = player.id_token ?? player.server_auth_code ?? player.identity_token;
+    this.auth = http_post(server() + "/login", #{provider: player.provider, token: token, code: player.authorization_code});
+}
+fn on_receipt(id, receipt) {
+    this.check = http_post(server() + "/purchases", #{product: id, receipt: receipt}, #{"Authorization": "Bearer " + load("session", "")});
+    this.product = id;
+}
+fn on_http(request, status, body) {
+    if request == this.auth && status == 200 { save("session", body.session); }   // the server's own session, not the token
+    // Approved: give the coins and confirm in the store (Google Play refunds what is not confirmed in 3 days).
+    if request == this.check && status == 200 && body.valid { save("coins", load("coins", 0) + 100); finish_purchase(this.product); }
+}
 ```
 ```rust
 // Extra file pack (android.asset_packs, mode on_demand): downloads the big level, shows the progress and opens it

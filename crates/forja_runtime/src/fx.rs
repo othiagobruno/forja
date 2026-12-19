@@ -264,7 +264,9 @@ pub(crate) fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node, O
             }
         }
     }
-    for (l, mut f) in &mut fonts { let want = FontSize::Px(l.size * k); if f.font_size != want { f.font_size = want; } }
+    // Letra em pixels inteiros: cada tamanho diferente vira uma folha de letras de 512 x 512 (1 MB) na RAM e na placa, e
+    // com a escala da tela quebrada cada texto pedia a sua (109 folhas, 109 MB, numa tela com 112 textos).
+    for (l, mut f) in &mut fonts { let want = FontSize::Px((l.size * k).round().max(1.0)); if f.font_size != want { f.font_size = want; } }
     for (a, mut sh) in &mut shadows { let want = Vec2::from(a.0) * k; if sh.offset != want { sh.offset = want; } }
     // 9 fatias: canto = pixels da imagem x slice_scale x k (o Bevy limita pelo tamanho do item).
     for (sl, mut img) in &mut slices {

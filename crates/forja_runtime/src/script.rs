@@ -1214,10 +1214,18 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("time_at", |_s, y: i64, m: i64, d: i64| -> i64 { Ok(data::make(y, m, d, 0, 0, 0)?) });
     f!("time_at", |_s, y: i64, m: i64, d: i64, h: i64, mi: i64| -> i64 { Ok(data::make(y, m, d, h, mi, 0)?) });
     f!("random", |s, a: Dynamic, b: Dynamic| -> f32 { let (a, b) = (num(&a)?, num(&b)?); Ok(a + (b - a) * s.random()) });
-    f!("http_get", |s, url: &str| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, None, vec![])?) });
-    f!("http_get", |s, url: &str, headers: Map| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, None, headers_of(headers))?) });
-    f!("http_post", |s, url: &str, body: Dynamic| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, Some(post_body(&body)?), vec![])?) });
-    f!("http_post", |s, url: &str, body: Dynamic, headers: Map| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, url, Some(post_body(&body)?), headers_of(headers))?) });
+    f!("http_get", |s, url: &str| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, "GET", url, None, vec![])?) });
+    f!("http_get", |s, url: &str, headers: Map| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, "GET", url, None, headers_of(headers))?) });
+    f!("http_delete", |s, url: &str| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, "DELETE", url, None, vec![])?) });
+    f!("http_delete", |s, url: &str, headers: Map| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, "DELETE", url, None, headers_of(headers))?) });
+    // POST, PUT and PATCH carry a body: a map or list goes as JSON, text as text.
+    macro_rules! send { ($name:literal, $m:literal) => {
+        f!($name, |s, url: &str, body: Dynamic| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, $m, url, Some(post_body(&body)?), vec![])?) });
+        f!($name, |s, url: &str, body: Dynamic, headers: Map| -> i64 { let o = s.owner()?; Ok(s.net.http(&o, $m, url, Some(post_body(&body)?), headers_of(headers))?) });
+    } }
+    send!("http_post", "POST");
+    send!("http_put", "PUT");
+    send!("http_patch", "PATCH");
     f!("ws_connect", |s, url: &str| -> i64 { let o = s.owner()?; Ok(s.net.ws_connect(&o, url)?) });
     f!("ws_send", |s, conexao: i64, value: Dynamic| -> () { Ok(s.net.ws_send(conexao, ws_data(&value)?)?) });
     f!("ws_close", |s, conexao: i64| -> bool { Ok(s.net.ws_close(conexao)) });
@@ -1348,11 +1356,19 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         svc(s, "iap.buy", serde_json::json!({"id": id, "kind": kind}), Ask::Buy(id.into())).map(|_| ())
     });
     f!("restore_purchases", |s| -> () { svc(s, "iap.restore", serde_json::json!({}), Ask::Restore).map(|_| ()) });
+    // After the game's server approved the receipt: consumes (consumable) or confirms the purchase in the store.
+    f!("finish_purchase", |s, id: &str| -> () {
+        let Some(kind) = s.svc.kind(id) else { return Err(format!("product '{id}' isn't in services.store.products of forja.json; it has: {}", s.svc.product_ids().join(", ")).into()) };
+        let receipt = s.svc.take_receipt(id);
+        svc(s, "iap.finish", serde_json::json!({"id": id, "kind": kind, "receipt": receipt}), Ask::Silent).map(|_| ())
+    });
     f!("owns", |s, id: &str| -> bool {
         if s.svc.asked.insert("owned") { svc(s, "iap.owned", serde_json::json!({}), Ask::Owned)?; }
         Ok(owned(s).iter().any(|x| x == id))
     });
-    f!("login", |s, provider: &str| -> () { sv::check_one("provedor", provider, &sv::PROVIDERS)?; svc(s, "login.start", serde_json::json!({"provider": provider}), Ask::Login).map(|_| ()) });
+    f!("login", |s, provider: &str| -> () { sv::check_one("provedor", provider, &sv::PROVIDERS)?; svc(s, "login.start", serde_json::json!({"provider": provider}), Ask::Login(provider.into())).map(|_| ()) });
+    // A fresh token for the game's server (they expire); it arrives in on_login.
+    f!("login_token", |s| -> () { let p = s.svc.provider(); svc(s, "login.token", serde_json::json!({"provider": p}), Ask::Login(p.unwrap_or_default())).map(|_| ()) });
     f!("logout", |s| -> () { svc(s, "login.out", serde_json::json!({}), Ask::Logout).map(|_| ()) });
     f!("player", |s| -> Dynamic { Ok(match s.svc.player() { Some(p) => rhai::serde::to_dynamic(p)?, None => Dynamic::UNIT }) });
     f!("notify", |s, title: &str, text: &str, secs: Dynamic| -> () {
@@ -2029,13 +2045,20 @@ fn vibrate(s: &mut Shared, force: f32, ms: u32) -> R<()> {
     if let Some(l) = s.device.vibrate(now, force, ms) { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
     Ok(())
 }
-/// Pedido de servico do celular (services.rs): sem dono, a resposta vira on_ad, on_purchase, on_login ou on_push.
+/// Pedido de servico do celular (services.rs): sem dono, a resposta vira on_ad, on_receipt, on_purchase, on_login ou on_push.
 /// No computador, sem resposta escolhida pelo bot, vale a do modo teste.
 fn svc(s: &mut Shared, name: &'static str, data: serde_json::Value, ask: crate::services::Ask) -> R<i64> {
-    let test = !cfg!(any(target_os = "android", target_os = "ios")) && !s.device.answers.contains_key(name);
-    if test { let o = owned(s); let a = s.svc.simulated(name, &data, &o); s.device.answers.insert(name.into(), a); }
+    let test = !cfg!(any(target_os = "android", target_os = "ios"));
+    // Test mode: the bot's answer or the simulated one, with the fake tokens and receipts a real store would send.
+    let bot = if test { s.device.answers.get(name).cloned() } else { None };
+    if test {
+        let o = owned(s);
+        let base = bot.clone().unwrap_or_else(|| s.svc.simulated(name, &data, &o));
+        let a = s.svc.test_values(name, &data, base, &o);
+        s.device.answers.insert(name.into(), a);
+    }
     let r = s.device.call("", name, data, None, None);
-    if test { s.device.answers.remove(name); }
+    if test { match bot { Some(b) => { s.device.answers.insert(name.into(), b); } None => { s.device.answers.remove(name); } } }
     let (id, line) = r?;
     if let Some(l) = line { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
     s.svc.pending.insert(id, ask);
@@ -2366,6 +2389,7 @@ mod tests {
     }
 
     /// HTTP e WebSocket pelo script, no forja run, com servidores de eco locais: GET, POST com mapa (vira JSON),
+    /// PUT, PATCH e DELETE (save na nuvem),
     /// resposta JSON vira mapa, endereco sem servidor da status 0, 20 mensagens e um blob voltam pelo on_ws.
     #[test]
     fn network_in_scripts() {
@@ -2382,6 +2406,9 @@ mod tests {
   this.get = http_get("http://127.0.0.1:{hp}/oi", #{{"x-jogo": "teste"}});
   this.post = http_post("http://127.0.0.1:{hp}/placar", #{{nome: "ana", pontos: 7}});
   this.ruim = http_get("http://127.0.0.1:1/nada");
+  this.put = http_put("http://127.0.0.1:{hp}/save/1", #{{coins: 5}});
+  this.patch = http_patch("http://127.0.0.1:{hp}/save/1", "coins=6", #{{"x-jogo": "teste"}});
+  this.del = http_delete("http://127.0.0.1:{hp}/save/1");
   this.ws = ws_connect("ws://127.0.0.1:{wp}/");
   set_var("nn", this.nada ?? 5);
 }}
@@ -2389,6 +2416,7 @@ fn on_http(pedido, status, corpo) {{
   if pedido == this.get {{ set_var("get", corpo.path); set_var("status", status); }}
   if pedido == this.post {{ set_var("post", corpo.body); }}
   if pedido == this.ruim {{ set_var("ruim", status); }}
+  if pedido == this.put || pedido == this.patch || pedido == this.del {{ set_var(corpo.method, corpo.path + " " + corpo.body); }}
 }}
 fn on_ws(c, tipo, dados) {{
   if tipo == "open" {{
@@ -2403,9 +2431,10 @@ fn on_ws(c, tipo, dados) {{
 }}
 "#);
         ops::write(&root.join("scripts/rede.rhai"), &src).unwrap();
-        let until = r#"get_var("eco", 0) == 20 && get_var("blob", 0.0) == 3.5 && get_var("post", "") != "" && get_var("get", "") != "" && get_var("ruim", -1) == 0"#;
+        let until = r#"get_var("eco", 0) == 20 && get_var("blob", 0.0) == 3.5 && get_var("post", "") != "" && get_var("get", "") != "" && get_var("ruim", -1) == 0 && get_var("DELETE", "") != "" && get_var("PUT", "") != "" && get_var("PATCH", "") != """#;
         let expect = [r#"get_var("status") == 200"#, r#"get_var("get") == "/oi""#, r#"get_var("post") == "{\"nome\":\"ana\",\"pontos\":7}""#,
-            r#"get_var("ruim") == 0"#, r#"get_var("aberto") == true"#, r#"get_var("eco") == 20"#, r#"get_var("ultimo") == 19"#, r#"get_var("blob") == 3.5"#, r#"get_var("nn") == 5"#];
+            r#"get_var("ruim") == 0"#, r#"get_var("aberto") == true"#, r#"get_var("eco") == 20"#, r#"get_var("ultimo") == 19"#, r#"get_var("blob") == 3.5"#, r#"get_var("nn") == 5"#,
+            r#"get_var("PUT") == "/save/1 {\"coins\":5}""#, r#"get_var("PATCH") == "/save/1 coins=6""#, r#"get_var("DELETE") == "/save/1 ""#];
         let plan: RunPlan = serde_json::from_value(json!({"frames": 200000, "until": until, "expect": expect})).unwrap();
         let out = root.join("out");
         crate::auto::run(&root, plan, &out);
@@ -2413,6 +2442,66 @@ fn on_ws(c, tipo, dados) {{
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(rep["errors"], json!([]), "{:#}", rep["errors"]);
         assert!(rep["expect"].as_array().unwrap().iter().all(|c| c["pass"] == true), "{:#}", rep["expect"]);
+    }
+
+    /// Troca de cena varias vezes: cada script (o da cena e o bot do roteiro) roda no maximo um on_update por quadro,
+    /// tambem no quadro da troca.
+    #[test]
+    fn one_on_update_per_frame_across_scene_changes() {
+        use forja_core::{RunPlan, ops};
+        use serde_json::json;
+        let root = std::env::temp_dir().join(format!("forja-troca-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Teste", "com.teste.troca").unwrap();
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "conta", "components": {"script": {"path": "scripts/conta.rhai"}}})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        ops::save_scene(&root, "other", &s).unwrap();
+        let count = |p: &str| format!(r#"
+    let t = time();
+    if t == get_var("{p}_last", -1.0) {{ set_var("{p}_dup", get_var("{p}_dup", 0) + 1); }}
+    if dt == 0.0 {{ set_var("{p}_zero", get_var("{p}_zero", 0) + 1); }}
+    set_var("{p}_last", t);
+    let n = get_var("{p}_n", 0) + 1; set_var("{p}_n", n);"#);
+        ops::write(&root.join("scripts/conta.rhai"), &format!("fn on_update(dt) {{{}\n}}\n", count("s"))).unwrap();
+        let bot = format!(r#"fn on_update(dt) {{{}
+    if n % 4 == 0 {{ let other = !get_var("side", false); set_var("side", other); load_scene(if other {{ "other" }} else {{ "main" }}); set_var("swaps", get_var("swaps", 0) + 1); }}
+}}"#, count("b"));
+        let plan: RunPlan = serde_json::from_value(json!({"frames": 120, "bot": bot})).unwrap();
+        let out = root.join("out");
+        crate::auto::run(&root, plan, &out);
+        let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        // Antes: 159 chamadas em 120 quadros com 39 trocas (o quadro da troca rodava e nao contava) e mais 3 da cena
+        // aberta depois do fim.
+        let (v, frames) = (&rep["vars"], rep["frames"].as_i64().unwrap());
+        assert_eq!(rep["errors"], json!([]), "{:#}", rep["errors"]);
+        assert_eq!(frames, 120);
+        assert!(v["swaps"].as_i64().unwrap() >= 25, "{v:#}");
+        for p in ["b", "s"] {
+            let n = v[format!("{p}_n")].as_i64().unwrap();
+            assert!(n <= frames && n >= frames - 2, "{p}: {n} calls in {frames} frames: {v:#}");
+            assert!(v.get(format!("{p}_dup")).is_none() && v.get(format!("{p}_zero")).is_none(), "{p}: two calls in one frame: {v:#}");
+            // The game clock moved one step per call: no frame played without its scripts.
+            assert!((v[format!("{p}_last")].as_f64().unwrap() * 60.0 - n as f64).abs() < 1.5, "{p}: {v:#}");
+        }
+    }
+
+    /// O limite de tempo real vem do plano (timeout_s): passou dele, o jogo para e o relatorio diz quanto era.
+    #[test]
+    fn run_stops_at_the_plan_time_limit() {
+        use forja_core::{RunPlan, ops};
+        let root = std::env::temp_dir().join(format!("forja-limite-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Teste", "com.teste.limite").unwrap();
+        let plan: RunPlan = serde_json::from_value(serde_json::json!({"frames": 36000, "timeout_s": 0})).unwrap();
+        assert_eq!(plan.timeout(), 0);
+        assert_eq!(RunPlan::default().timeout(), 120);
+        let out = root.join("out");
+        crate::auto::run(&root, plan, &out);
+        let rep: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
+        assert!(rep["errors"].to_string().contains("went over 0 seconds (raise timeout_s"), "{:#}", rep["errors"]);
     }
 
     /// Script que cresce sem parar vira erro, nao trava nem esgota a memoria.

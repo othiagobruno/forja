@@ -267,11 +267,14 @@ pub struct Ios {
     /// Other Info.plist keys (the ones Forja sets are not allowed)
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub info_plist: BTreeMap<String, Value>,
+    /// Material textures compressed to ASTC in the build, as on Android (4 times less video memory). false = PNG as it is
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub compress_textures: bool,
 }
 impl Default for Ios {
     fn default() -> Self {
         Ios { min_ios: ios_min(), devices: both(), status_bar_hidden: true, usage: BTreeMap::new(), url_schemes: vec![], background_modes: vec![],
-            encryption_exempt: true, info_plist: BTreeMap::new() }
+            encryption_exempt: true, info_plist: BTreeMap::new(), compress_textures: true }
     }
 }
 impl Ios { pub fn is_default(&self) -> bool { *self == Ios::default() } }
@@ -365,6 +368,8 @@ mod tests {
         assert!(check(&d, None, &BTreeMap::new(), &Android::default(), &Ios::default()).is_empty());
         let a = Android { min_sdk: 21, abis: vec![], permissions: vec!["CAMERA".into(), "bad perm".into()], dependencies: vec!["so-um-nome".into()],
             deep_links: vec![DeepLink { scheme: "http".into(), host: None, path_prefix: Some("sem-barra".into()), auto_verify: true }], ..Android::default() };
+        assert!(Ios::default().compress_textures && serde_json::from_str::<Ios>("{}").unwrap().compress_textures);
+        assert!(!serde_json::from_str::<Ios>(r#"{"compress_textures": false}"#).unwrap().compress_textures);
         let mut i = Ios { min_ios: "12.0".into(), ..Ios::default() };
         i.usage.insert("camera".into(), "curto".into());
         i.usage.insert("telepatia".into(), "um motivo bem explicado".into());
