@@ -64,7 +64,9 @@ impl Stage<'_, '_> {
     /// Deixa a imagem do tamanho exato em que ela aparece, para ficar nitida.
     fn fit(&mut self, logical: egui::Vec2, scale: f32) -> egui::TextureId {
         let px = UVec2::new((logical.x * scale).round().max(8.0) as u32, (logical.y * scale).round().max(8.0) as u32);
-        self.screen.0 = Vec2::new(logical.x, logical.y);
+        // So quando muda: Screen mudada refaz o estilo e o layout de todas as telas do jogo (8 ms por quadro numa cena grande).
+        let size = Vec2::new(logical.x, logical.y);
+        if self.screen.0 != size { self.screen.0 = size; }
         if self.view.size != px || self.view.tex.is_none() {
             let img = self.images.add(Image::new_target_texture(px.x, px.y, TextureFormat::Rgba8UnormSrgb, None));
             let tex = self.textures.add_image(EguiTextureHandle::Strong(img.clone()));

@@ -870,3 +870,19 @@ own target folder.
 - Nothing per frame when nothing changes: stretch is part of the screen layout, which only runs when the screen size
   changes or an item is added, moves or is resized. Stretched items are placed outside-in in that pass, so a child
   that also stretches (or is anchored right) counts from its parent's new size in the same frame.
+
+## The editor's Play on a large scene: 20.6 -> 7.3 ms per frame (19/12/2026, Dev Senior)
+
+A large open-world game scene (2,571 objects, ~1,000 screen items), Play in the release editor (1440x900 window),
+`FORJA_EDITOR_SUITE=jogar FORJA_EDITOR_CENAS=<scene>` (new selftest suite: frames in the editor and in Play, with the
+per-phase meter of perf.rs). Found with a `bevy/trace_chrome` build: `style::paint` took 8.2 ms of every frame.
+
+| | Before | After |
+|---|---|---|
+| Editor, scene open (avg / p95) | 16.1 / 18.1 ms | 5.4 / 6.3 ms |
+| Play in the editor (avg / p95) | 20.6 / 32.0 ms (49 fps) | 7.3 / 10.4 ms (138 fps) |
+| Update phase in Play | 9.3 ms | 0.37 ms |
+
+- Cause: the editor viewport wrote `Screen` every frame (same size), and a changed `Screen` repaints every styled
+  screen item and redoes the screen layout. It now writes only when the size changes.
+- The standalone player never had it (p50 11.2 ms medium 1280x720 with the car driving, profile draws every frame now).

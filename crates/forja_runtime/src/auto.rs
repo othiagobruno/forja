@@ -76,7 +76,8 @@ pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnc
     // Foto de perto sai da captura do quadro. inspect nao precisa da placa de video.
     for c in &plan.closeups { if !plan.screenshots.contains(&c.frame) { plan.screenshots.push(c.frame); } }
     // screenshot() no jogo ou no bot tambem precisa da placa de video.
-    let draw = !plan.screenshots.is_empty() || plan.video.is_some() || plan.bot.as_deref().is_some_and(|b| b.contains("screenshot(")) || mentions(&project.join("scripts"), "screenshot(", 4);
+    // profile mede o quadro inteiro, desenho incluido: desenha todo quadro (fora da tela), como o jogo de verdade.
+    let draw = plan.profile || !plan.screenshots.is_empty() || plan.video.is_some() || plan.bot.as_deref().is_some_and(|b| b.contains("screenshot(")) || mentions(&project.join("scripts"), "screenshot(", 4);
     let film = plan.video.as_ref().map(|v| v.frames(plan.frames).collect()).unwrap_or_default();
     if plan.video.is_some() { let _ = std::fs::create_dir_all(out.join("video")); }
     let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..default() };
@@ -93,8 +94,9 @@ pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnc
         .insert_resource(Sandbox).insert_resource(sound::SoundRoot(project.into()))
         .insert_resource(SceneOverride(plan.scene.clone()))
         .add_plugins(ForjaPlugin);
-    // FORJA_PERF=1: tempo por fase do quadro no relatorio (timing.fases).
-    if std::env::var_os("FORJA_PERF").is_some() { crate::perf::plugin(&mut app, false); }
+    // FORJA_PERF=1: tempo por fase do quadro no relatorio (timing.fases); FORJA_PERF_GPU=1 espera a placa no fim de
+    // cada quadro e da o tempo dela (gpu_espera).
+    if std::env::var_os("FORJA_PERF").is_some() { crate::perf::plugin(&mut app, std::env::var_os("FORJA_PERF_GPU").is_some()); }
     // Sem janela nada segura o ritmo: os quadros se acumulam na fila da placa de video e ocupam centenas de MB.
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
         r.add_systems(Render, (|d: Res<RenderDevice>| { let _ = d.poll(PollType::wait_indefinitely()); }).in_set(RenderSystems::PostCleanup));
@@ -247,7 +249,7 @@ fn step(world: &mut World) {
         // So desenha perto das fotos: o resto da simulacao nao precisa da placa de video.
         // Foto pedida pelo script (screenshot) tambem: desenha ate ela sair.
         let photo = world.resource::<rig::Captures>().pending() || world.query::<&Screenshot>().iter(world).next().is_some();
-        let draw = photo || a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(t..=t + 4)).any(|f| (t..=t + 4).contains(f));
+        let draw = photo || a.plan.profile || a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(t..=t + 4)).any(|f| (t..=t + 4).contains(f));
         // A camera_view liga a propria camera so nos quadros em que redesenha.
         for mut c in world.query_filtered::<&mut Camera, Without<crate::view::ViewCam>>().iter_mut(world) { if c.is_active != draw { c.is_active = draw; } }
         if a.plan.inspect.contains(&t) || a.plan.closeups.iter().any(|c| c.frame == t) {

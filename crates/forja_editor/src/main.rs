@@ -30,7 +30,7 @@ fn main() {
     let mut ed = Ed { muted: panels::prefs::muted(), ..Ed::default() };
     if let Some(p) = std::env::args().nth(1).filter(|a| !a.starts_with('-')) { ed.acts.push(Act::Open(p.into())); }
     // Suite bench do selftest: sem teto da tela (vsync) e com o medidor por fase (perf).
-    let bench = std::env::var("FORJA_EDITOR_SUITE").is_ok_and(|s| s.split(',').any(|x| x.trim() == "bench"));
+    let bench = std::env::var("FORJA_EDITOR_SUITE").is_ok_and(|s| s.split(',').any(|x| matches!(x.trim(), "bench" | "jogar")));
     // macOS: barra de titulo transparente e conteudo por baixo dela; a toolbar faz o papel dela (EDITOR_THEME §2.1).
     let mut win = Window { title: "Forja".into(), resolution: (1440, 900).into(), titlebar_transparent: true, fullsize_content_view: true, titlebar_show_title: false, present_mode: if bench { bevy::window::PresentMode::AutoNoVsync } else { default() }, ..default() };
     // Modo dev (FORJA_DEV_RESTORE): reabre o projeto, a cena e a janela de antes (session.rs).

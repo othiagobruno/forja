@@ -657,6 +657,27 @@ fn escala() -> Vec<Step> {
     v
 }
 
+/// Suite jogar: quadros do editor e do Jogar numa cena de um projeto qualquer (`FORJA_EDITOR_CENAS=cena`, padrao a
+/// inicial), sem copiar o projeto. Para medir onde o usuario joga: `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=jogar
+/// FORJA_EDITOR_CENAS=world forja_editor /tmp/copia` (com o medidor por fase e sem teto da tela, como a bench).
+fn jogar_cena() -> Vec<Step> {
+    let scene: &'static str = Box::leak(std::env::var("FORJA_EDITOR_CENAS").unwrap_or_default().split(',').next().unwrap_or("").trim().to_string().into_boxed_str());
+    vec![
+        until("abrir o projeto", 60.0, |ed, _| ed.doc.is_some()),
+        act("jogar: so a cena", |ed, _| { ed.tab = Tab::Scene; ed.selected = None; ed.show_ai = false; ed.problems = false; ed.build.open = false; ed.code.clear(); Ok(()) }),
+        trigger("abrir a cena", move |ed, _| { if !scene.is_empty() { ed.acts.push(Act::Scene(scene.into())); } Ok(()) }),
+        measure("abrir a cena", 120.0, true, move |w, _| w.resource::<Ed>().doc.as_ref().is_some_and(|d| scene.is_empty() || d.name == scene)),
+        settle(120),
+        frame_times("editor com a cena", std::env::var("FORJA_JOGAR_QUADROS_EDITOR").ok().and_then(|v| v.parse().ok()).unwrap_or(240)),
+        trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }),
+        measure("entrar no Jogar", 120.0, true, |w, _| w.resource::<Ed>().mode == Mode::Play),
+        settle(120),
+        frame_times("jogo no editor", 600),
+        trigger("parar", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }),
+        measure("parar", 60.0, true, |w, _| w.resource::<Ed>().mode == Mode::Edit),
+    ]
+}
+
 /// Suite andar: 20 agentes com caminhos longos num terreno de relevo (`test_scenes/terrain`, cena `walk`): quadros do
 /// editor parado na cena, tempo do botao que mostra onde da para andar e quadros com o jogo rodando.
 /// `FORJA_EDITOR_TEST=saida FORJA_EDITOR_SUITE=andar forja_editor test_scenes/terrain`.
@@ -1364,6 +1385,9 @@ fn plan() -> Vec<Step> {
     let mut v = vec![];
     let escala_on = suite.split(',').any(|x| x.trim() == "escala");
     if has("bench") || escala_on { v.push(app_open()); }
+    // jogar: mede um projeto que ja e uma copia (pode ser grande): abre direto, sem copiar de novo.
+    let jogar = suite.split(',').any(|x| x.trim() == "jogar");
+    if jogar { v.extend(jogar_cena()); return v; }
     v.extend(open_copy());
     if has("fluxo") { v.extend(fluxo()); }
     if has("telas") { v.extend(telas()); }
