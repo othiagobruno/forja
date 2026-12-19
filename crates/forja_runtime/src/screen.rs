@@ -42,11 +42,15 @@ pub(crate) struct Touchable(pub Hit, pub f32);
 
 /// Onde cada item tocavel esta na tela (pixels logicos), lido do layout do quadro anterior.
 #[derive(Resource, Default)]
-pub struct Hits { pub(crate) ready: bool, list: Vec<(Rect, u32, Hit)> }
+pub struct Hits { pub(crate) ready: bool, list: Vec<(Rect, u32, Hit, Option<Tilt>)> }
+/// Item girado: o dedo volta para o espaco do item (pontos, centro em 0) e confere a caixa de verdade, nao a de fora.
+#[derive(Clone, Copy)]
+struct Tilt { back: bevy::math::Affine2, half: Vec2 }
 impl Hits {
     /// O item de cima neste ponto.
     pub(crate) fn pick(&self, p: Vec2) -> Option<&Hit> {
-        self.list.iter().filter(|(r, ..)| r.contains(p)).max_by_key(|(_, s, _)| *s).map(|(_, _, h)| h)
+        self.list.iter().filter(|(r, _, _, t)| r.contains(p) && t.is_none_or(|t| t.back.transform_point2(p).abs().cmple(t.half).all()))
+            .max_by_key(|(_, s, ..)| *s).map(|(_, _, h, _)| h)
     }
 }
 
@@ -91,7 +95,10 @@ struct BaseAlpha { bg: f32, text: Option<f32>, image: Option<f32>, shadow: Optio
 #[derive(Component)]
 pub(crate) struct Anim { to: Look, from: Option<Look>, secs: f32, curve: tween::Curve, t: f32, id: String }
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: Option<f32>, pub size: Option<Vec2> }
+pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: Option<f32>, pub size: Option<Vec2>, pub rotation: Option<f32> }
+/// Giro do item de tela, em graus em volta do centro: positivo = anti-horario, como o Unity.
+#[derive(Component, Clone, Copy, PartialEq)]
+pub(crate) struct Turn(pub f32);
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Hits>().init_resource::<Focus>()
@@ -100,6 +107,7 @@ pub fn plugin(app: &mut App) {
         // Pausa do mundo (set_time_scale(0)): fisica, animacoes e passos fixos param, mas as telas e os scripts
         // seguem, uma vez por quadro e com dt 0, para a tela de pausa responder.
         .add_systems(Update, (script::snapshot, script::run, forget).chain().after(tabs).run_if(running).run_if(world_paused))
+        .add_systems(PostUpdate, spin.run_if(any_with_component::<Turn>).before(UiSystems::Layout))
         .add_systems(PostUpdate, collect.after(UiSystems::Layout).after(UiSystems::Stack).after(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate));
 }
 
@@ -118,7 +126,8 @@ fn inner(world: &mut World, n: Entity, size: [f32; 2], pad: f32) { world.spawn((
 /// Nos de tela dos componentes novos (o fx::nodes chama). Devolve os de cima em `out`.
 pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
     if let Some(i) = &c.image {
-        let image = if i.path.is_empty() || i.path.contains('{') { Handle::default() } else { world.resource::<AssetServer>().load::<Image>(i.path.clone()) };
+        let gamma = world.contains_resource::<crate::ui_blend::UiGamma>();
+        let image = if i.path.is_empty() || i.path.contains('{') { Handle::default() } else { crate::ui_blend::load(world.resource::<AssetServer>(), i.path.clone(), gamma) };
         let image_mode = match i.slice {
             // O layout acerta max_corner_scale pelo tamanho da tela (Slice): canto = pixels x slice_scale x k.
             Some([t, r, b, l]) => NodeImageMode::Sliced(TextureSlicer { border: BorderRect { min_inset: Vec2::new(l, t), max_inset: Vec2::new(r, b) }, max_corner_scale: i.slice_scale, ..default() }),
@@ -129,6 +138,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         if i.path.contains('{') { world.entity_mut(n).insert(PathBind(i.path.clone())); }
         if let Some(st) = &i.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, i.size, 0.0);
+        if i.rotation != 0.0 { world.entity_mut(n).insert(Turn(i.rotation)); }
         out.push(n);
     }
     if let Some(p) = &c.panel {
@@ -138,6 +148,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         if p.clip { world.entity_mut(n).insert((Node { overflow: Overflow::clip(), ..abs() }, Clip)); }
         if let Some(st) = &p.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, p.size, p.padding);
+        if p.rotation != 0.0 { world.entity_mut(n).insert(Turn(p.rotation)); }
         out.push(n);
     }
     if let Some(l) = &c.list {
@@ -210,8 +221,13 @@ fn hide(mut parts: Query<(&OwnedBy, &mut Visibility), (With<Node>, Without<Obj>)
 /// Retangulo do no na tela, em pixels logicos.
 fn rect_of(n: &ComputedNode, t: &UiGlobalTransform) -> Rect {
     let h = n.size * 0.5;
-    Rect::from_corners(t.transform_point2(-h) * n.inverse_scale_factor, t.transform_point2(h) * n.inverse_scale_factor)
+    let r = Rect::from_corners(t.transform_point2(-h) * n.inverse_scale_factor, t.transform_point2(h) * n.inverse_scale_factor);
+    if !turned(t) { return r; }
+    // Girado: a caixa de fora pega os 4 cantos.
+    r.union_point(t.transform_point2(Vec2::new(h.x, -h.y)) * n.inverse_scale_factor).union_point(t.transform_point2(Vec2::new(-h.x, h.y)) * n.inverse_scale_factor)
 }
+/// O no (ou um pai) esta girado.
+fn turned(t: &UiGlobalTransform) -> bool { t.matrix2.x_axis.y.abs() > 1e-5 || t.matrix2.y_axis.x.abs() > 1e-5 }
 
 #[allow(clippy::type_complexity, clippy::too_many_arguments)] // sistema do Bevy
 fn collect(mut hits: ResMut<Hits>, screen: Res<Screen>, q: Query<(Entity, &Touchable, &ComputedNode, &UiGlobalTransform, &InheritedVisibility, &ComputedStackIndex)>,
@@ -228,13 +244,16 @@ fn collect(mut hits: ResMut<Hits>, screen: Res<Screen>, q: Query<(Entity, &Touch
         hits.ready = true;
         if !vis.get() { continue; }
         let mut r = rect_of(n, g).inflate(t.1 * k);
+        // Girado: guarda a volta do ponto (pontos da tela -> pontos do item) e a meia caixa com a folga do dedo.
+        let tilt = turned(g).then(|| g.inverse()).filter(|b| b.is_finite())
+            .map(|b| Tilt { back: bevy::math::Affine2::from_scale(Vec2::splat(n.inverse_scale_factor)) * b * bevy::math::Affine2::from_scale(Vec2::splat(1.0 / n.inverse_scale_factor)), half: n.size * 0.5 * n.inverse_scale_factor + t.1 * k });
         // Dentro de lista ou painel que corta, so pega dentro dele (a parte cortada nao existe para o dedo).
         let mut up = e;
         while let Ok(p) = ups.get(up) {
             up = p.parent();
             if let Ok((cn, cg)) = clips.get(up) { r = r.intersect(rect_of(cn, cg)); }
         }
-        if !r.is_empty() { hits.list.push((r, s.0, t.0.clone())); }
+        if !r.is_empty() { hits.list.push((r, s.0, t.0.clone(), tilt)); }
     }
 }
 
@@ -512,7 +531,8 @@ fn bind(world: &mut World, row: Entity, list: Entity, i: usize, item: &serde_jso
         if let Some(Touchable(Hit::Row(l, j, a), g)) = world.get::<Touchable>(x).cloned() && (l, j) != (list, i) { world.entity_mut(x).insert(Touchable(Hit::Row(l, i, a), g)); }
         if let Some(b) = world.get::<Bind>(x).map(|b| fill_str(&b.0, item, i)) && let Some(mut t) = world.get_mut::<bevy::prelude::Text>(x) && t.0 != b { t.0 = b; }
         if let Some(p) = world.get::<PathBind>(x).map(|b| fill_str(&b.0, item, i)) {
-            let h = if p.contains('{') || p.is_empty() { Handle::default() } else { world.resource::<AssetServer>().load::<Image>(p) };
+            let gamma = world.contains_resource::<crate::ui_blend::UiGamma>();
+            let h = if p.contains('{') || p.is_empty() { Handle::default() } else { crate::ui_blend::load(world.resource::<AssetServer>(), p, gamma) };
             if let Some(mut img) = world.get_mut::<ImageNode>(x) && img.image != h { img.image = h; }
         }
         stack.extend(world.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
@@ -557,6 +577,7 @@ fn animate(world: &mut World) {
         }
         if let (Some(f), Some(t)) = (from.size, to.size) { resize(world, e, (f + (t - f) * k).to_array()); }
         if let (Some(f), Some(t)) = (from.alpha, to.alpha) { world.entity_mut(e).insert(Alpha((f + (t - f) * k).clamp(0.0, 1.0))); }
+        if let (Some(f), Some(t)) = (from.rotation, to.rotation) { world.entity_mut(e).insert(Turn(f + (t - f) * k)); }
         if let (Some(f), Some(t)) = (from.scale, to.scale) {
             let s = Vec2::splat(f + (t - f) * k);
             match world.get_mut::<UiTransform>(e) { Some(mut u) => u.scale = s, None => { world.entity_mut(e).insert(UiTransform { scale: s, ..default() }); } }
@@ -569,7 +590,7 @@ fn animate(world: &mut World) {
 fn look(world: &World, e: Entity) -> Look {
     let offset = world.get::<UiBox>(e).map(|b| b.1).or(world.get::<fx::TextBox>(e).map(|b| b.off)).map(Vec2::from);
     let size = world.get::<UiBox>(e).map(|b| b.2).or(world.get::<fx::TextBox>(e).and_then(|b| b.size)).map(Vec2::from);
-    Look { offset, alpha: Some(world.get::<Alpha>(e).map_or(1.0, |a| a.0)), scale: Some(world.get::<UiTransform>(e).map_or(1.0, |u| u.scale.x)), size }
+    Look { offset, alpha: Some(world.get::<Alpha>(e).map_or(1.0, |a| a.0)), scale: Some(world.get::<UiTransform>(e).map_or(1.0, |u| u.scale.x)), size, rotation: Some(world.get::<Turn>(e).map_or(0.0, |t| t.0)) }
 }
 
 /// Transparencia vale para o item e tudo dentro dele.
@@ -610,6 +631,7 @@ pub fn has(world: &World, id: &str, comp: &str) -> bool {
     let c = &o.def.components;
     match comp {
         "list" => c.list.is_some(), "text_field" => c.text_field.is_some(), "tabs" => c.tabs.is_some(),
+        "panel, image, button or text" => c.panel.is_some() || c.image.is_some() || c.button.is_some() || c.text.is_some(),
         "panel, image, button, bar, list or text" => c.panel.is_some() || c.image.is_some() || c.button.is_some() || c.bar.is_some() || c.list.is_some() || c.text.is_some(),
         _ => false,
     }
@@ -651,6 +673,26 @@ fn resize(world: &mut World, e: Entity, size: [f32; 2]) {
 /// set_size: o tamanho dos itens de tela do objeto (panel, image, button, bar, list, text), em pontos.
 pub fn set_size(world: &mut World, id: &str, size: [f32; 2]) {
     for p in parts(world, id) { resize(world, p, size); }
+}
+/// set_rotation de item de tela: graus, positivo = anti-horario.
+pub fn set_rotation(world: &mut World, id: &str, deg: f32) {
+    for p in parts(world, id) { world.entity_mut(p).insert(Turn(deg)); }
+}
+/// Aplica o giro no UiTransform (o estilo troca o UiTransform inteiro, entao confere todo quadro; so le quando igual).
+/// Texto sem caixa ocupa a tela toda: gira a linha (e as copias do contorno) em volta do centro dela, nao a tela.
+fn spin(turns: Query<(Entity, &Turn, Option<&fx::TextBox>, Option<&Children>)>, labels: Query<Option<&fx::Inked>, With<fx::TextLabel>>, mut tf: Query<&mut UiTransform>) {
+    let mut set = |e: Entity, deg: f32| if let Ok(mut u) = tf.get_mut(e) { let want = Rot2::degrees(-deg); if u.rotation != want { u.rotation = want; } };
+    for (e, t, tb, kids) in &turns {
+        let free = tb.is_some_and(|b| b.size.is_none());
+        set(e, if free { 0.0 } else { t.0 });
+        if tb.is_none() { continue; }
+        for c in kids.into_iter().flatten() {
+            let Ok(ink) = labels.get(*c) else { continue };
+            let d = if free { t.0 } else { 0.0 };
+            set(*c, d);
+            for x in ink.into_iter().flat_map(|i| i.0.iter()) { set(*x, d); }
+        }
+    }
 }
 /// ui_to: leva os itens de tela do objeto ate `to` em `secs`, no tempo real.
 pub fn animate_to(world: &mut World, id: &str, to: Look, secs: f32, curve: tween::Curve) {
@@ -716,9 +758,9 @@ mod tests {
     fn toque_pega_o_item_de_cima() {
         let mut h = Hits::default();
         let e = Entity::PLACEHOLDER;
-        h.list.push((Rect::new(0.0, 0.0, 100.0, 100.0), 1, Hit::Action("pular".into())));
-        h.list.push((Rect::new(0.0, 0.0, 300.0, 300.0), 5, Hit::Block));
-        h.list.push((Rect::new(10.0, 10.0, 50.0, 50.0), 9, Hit::Row(e, 2, Some("comprar".into()))));
+        h.list.push((Rect::new(0.0, 0.0, 100.0, 100.0), 1, Hit::Action("pular".into()), None));
+        h.list.push((Rect::new(0.0, 0.0, 300.0, 300.0), 5, Hit::Block, None));
+        h.list.push((Rect::new(10.0, 10.0, 50.0, 50.0), 9, Hit::Row(e, 2, Some("comprar".into())), None));
         assert_eq!(h.pick(Vec2::new(20.0, 20.0)), Some(&Hit::Row(e, 2, Some("comprar".into()))), "botao da linha por cima do painel");
         assert_eq!(h.pick(Vec2::new(80.0, 80.0)), Some(&Hit::Block), "painel por cima segura o toque no botao de tras");
         assert_eq!(h.pick(Vec2::new(400.0, 400.0)), None);

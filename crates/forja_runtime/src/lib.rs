@@ -69,6 +69,7 @@ mod paths;
 mod pool;
 mod parts;
 pub mod visual;
+pub mod ui_blend;
 
 use avian3d::prelude::*;
 use bevy::{asset::{AssetLoader, LoadContext, UntypedHandle, io::Reader}, prelude::*};
@@ -198,7 +199,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(Update, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
             .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, style::plugin, probe::plugin, fog::plugin, decal::plugin, render_layers::plugin))
-            .add_plugins((profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin));
+            .add_plugins((profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, ui_blend::plugin));
     }
 }
 
@@ -275,9 +276,11 @@ fn flow(world: &mut World) {
                 let services = p.0.services.clone();
                 let packs = p.0.android.asset_packs.clone();
                 let main_lang = p.0.main_language.clone();
+                let blend = p.0.ui_blend;
                 let name = world.resource_mut::<SceneOverride>().0.take().unwrap_or(start);
                 // Servicos do celular (anuncios, loja, config remota) do forja.json.
                 script::with(world, |s| { s.svc.config = services; script::set_packs(s, &packs); });
+                ui_blend::set(world, blend);
                 // Efeitos do projeto antes da cena. Do disco (editor) na hora; do pacote, a pasta inteira.
                 if let Some(root) = world.get_resource::<DiskRoot>().cloned() {
                     let (ok, bad) = core::particles::read_presets(&root.0.join("particles"));

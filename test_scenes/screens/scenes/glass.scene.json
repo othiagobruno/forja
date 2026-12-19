@@ -1,0 +1,9 @@
+{
+  "objects": [
+    {"id": "camera", "position": [0, 2, 8], "components": {"camera": {"fov": 60.0}}},
+    {"id": "black_half", "components": {"panel": {"anchor": "top_left", "offset": [0, 0], "size": [120, 120], "radius": 0, "padding": 0, "color": "#00000080", "block": false}}},
+    {"id": "white_half", "components": {"panel": {"anchor": "top_right", "offset": [0, 0], "size": [120, 120], "radius": 0, "padding": 0, "color": "#ffffff80", "block": false}}},
+    {"id": "gray", "components": {"panel": {"anchor": "left", "offset": [0, 0], "size": [120, 120], "radius": 0, "padding": 0, "color": "#808080ff", "block": false}}},
+    {"id": "black", "components": {"panel": {"anchor": "right", "offset": [0, 0], "size": [120, 120], "radius": 0, "padding": 0, "color": "#000000ff", "block": false}}}
+  ]
+}

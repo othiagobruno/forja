@@ -110,3 +110,77 @@ fn clip_horizontal_list_size_and_text_box() {
     let plain = rect("plain").expect("plain");
     assert!(near(plain[0] * w, 16.0), "sem width: 16 pontos de respiro\n{show}");
 }
+
+/// Roda a cena `turn` (telas giradas e o vidro escuro) e devolve o relatorio e a pasta das fotos.
+fn run_turn(tag: &str, blend: &str, plan: Value) -> (bool, Value, PathBuf) {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/screens");
+    let tmp = std::env::temp_dir().join(format!("forja-giro-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let project = tmp.join("telas");
+    copy_dir(&root, &project);
+    let pf = project.join("forja.json");
+    let mut p: Value = serde_json::from_str(&std::fs::read_to_string(&pf).unwrap()).unwrap();
+    if blend != "linear" { p["ui_blend"] = blend.into(); }
+    std::fs::write(&pf, p.to_string()).unwrap();
+    let out = tmp.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    let ok = forja_runtime::auto::run(&project, serde_json::from_value::<RunPlan>(plan).unwrap(), &out);
+    let rep: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).expect("o jogo fechou sem report.json")).unwrap();
+    (ok, rep, tmp)
+}
+
+/// Pedido da migracao: `rotation` em image, panel, button e text, `set_rotation(id, graus)` e `rotation` no `ui_to`.
+/// - set_rotation 90 na imagem larga: a caixa de fora fica em pe (60 x 200);
+/// - botao 240 x 40 girado 90 na cena: o toque na ponta de cima (fora da caixa sem giro) pega; o toque ao lado,
+///   dentro da caixa sem giro mas fora do botao girado, nao pega;
+/// - ui_to com rotation (0,2 s) deixa o painel em pe.
+#[test]
+fn screen_items_turn_and_touch_follows() {
+    let (w, h) = (390.0, 844.0);
+    let plan = serde_json::json!({
+        "scene": "turn", "frames": 60, "screen": [390, 844], "inspect": [50],
+        "inputs": [
+            {"do": "touch", "frame": 10, "x": 195.0 / w, "y": (422.0 - 100.0) / h, "frames": 3},
+            {"do": "touch", "frame": 20, "x": (195.0 + 100.0) / w, "y": 422.0 / h, "frames": 3}
+        ],
+        "expect": [r#"get_var("knob", 0) == 1"#]
+    });
+    let (ok, rep, tmp) = run_turn("toque", "linear", plan);
+    let _ = std::fs::remove_dir_all(&tmp);
+    let ui = rep["inspect"][0]["ui"].as_array().cloned().unwrap_or_default();
+    let item = |id: &str| ui.iter().find(|u| u["id"] == id).cloned().unwrap_or_default();
+    let size = |id: &str| { let r: [f64; 4] = serde_json::from_value(item(id)["rect"].clone()).unwrap_or_default(); ((r[2] - r[0]) * w, (r[3] - r[1]) * h) };
+    let show = serde_json::to_string_pretty(&serde_json::json!({"errors": rep["errors"], "expect": rep["expect"], "vars": rep["vars"], "ui": ui})).unwrap();
+    assert!(ok && rep["expect"].as_array().is_some_and(|c| c.len() == 1 && c.iter().all(|c| c["pass"] == true)), "{show}");
+    let near = |a: (f64, f64), b: (f64, f64)| (a.0 - b.0).abs() < 1.5 && (a.1 - b.1).abs() < 1.5;
+    assert!(near(size("wheel"), (60.0, 200.0)), "imagem girada 90: caixa em pe\n{show}");
+    assert!(near(size("dial"), (20.0, 100.0)), "ui_to rotation 90: painel em pe\n{show}");
+    assert_eq!(item("knob")["rotation"], 90.0, "{show}");
+}
+
+/// Pedido da migracao: `ui_blend: "gamma"` mistura a transparencia como o Unity em Gamma (cena `glass`). Vidro preto com alfa 0.5:
+/// em gama o pixel e metade do fundo (em numeros sRGB); em linear, bem mais claro. Linear continua o padrao.
+#[test]
+fn dark_glass_mixes_in_gamma() {
+    let pixel = |blend: &str| {
+        let plan = serde_json::json!({"scene": "glass", "frames": 12, "screen": [390, 844], "screenshots": [10]});
+        let (_, rep, tmp) = run_turn(blend, blend, plan);
+        let bytes = std::fs::read(tmp.join("out/frame_00010.png")).unwrap_or_else(|e| panic!("{blend}: sem foto ({e}) {}", rep["errors"]));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let img = bevy::image::Image::from_buffer(&bytes, bevy::image::ImageType::Extension("png"), bevy::image::CompressedImageFormats::NONE, true,
+            bevy::image::ImageSampler::Default, bevy::asset::RenderAssetUsages::all()).unwrap();
+        let px = |x: u32, y: u32| img.get_color_at(x, y).unwrap().to_srgba().red * 255.0;
+        // Fundo ao lado do vidro e o meio do vidro (painel 120 x 120 no canto de cima, abaixo da area segura).
+        // Cinza opaco sai igual nos dois modos: so a transparencia muda.
+        assert!((px(60, 422) - 128.0).abs() < 2.0, "{blend}: cinza opaco {}", px(60, 422));
+        (px(195, 110), px(60, 110))
+    };
+    let (bg, lin) = pixel("linear");
+    let (bg2, gam) = pixel("gamma");
+    let dec = |v: f32| bevy::color::LinearRgba::from(bevy::color::Srgba::new(v / 255.0, 0.0, 0.0, 1.0)).red;
+    let enc = |v: f32| bevy::color::Srgba::from(bevy::color::LinearRgba::new(v, 0.0, 0.0, 1.0)).red * 255.0;
+    assert!((bg - bg2).abs() < 2.0, "o fundo nao muda: {bg} {bg2}");
+    assert!((gam - bg * 0.5).abs() < 3.0, "gama: metade do fundo ({bg}) -> {gam}");
+    assert!((lin - enc(dec(bg) * 0.5)).abs() < 3.0, "linear: mistura fisica ({bg}) -> {lin}");
+    assert!(lin - gam > 15.0, "em gama o vidro escuro fica mais escuro: linear {lin}, gama {gam}");
+}

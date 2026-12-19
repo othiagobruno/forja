@@ -119,7 +119,7 @@ pub fn summary(scene: &Scene) -> Value {
 
 pub fn create_project(root: &Path, name: &str, bundle_id: &str) -> Res<()> {
     if root.join("forja.json").exists() { return Err(format!("there is already a project in {}", root.display())); }
-    let p = Project { name: name.into(), bundle_id: bundle_id.into(), version: version(), start_scene: "main".into(), orientation: Orientation::Portrait, icon: None, main_language: "pt".into(), splash: None, names: Default::default(), android: Default::default(), ios: Default::default(), services: Default::default(), lightmap: Default::default() };
+    let p = Project { name: name.into(), bundle_id: bundle_id.into(), version: version(), start_scene: "main".into(), orientation: Orientation::Portrait, icon: None, main_language: "pt".into(), splash: None, names: Default::default(), android: Default::default(), ios: Default::default(), services: Default::default(), lightmap: Default::default(), ui_blend: Default::default() };
     let mut s = Scene { settings: Default::default(), objects: vec![] };
     upsert(&mut s, &[
         json!({"id":"camera","position":[0,4,9],"rotation":[-18,0,0],"components":{"camera":{}}}),
