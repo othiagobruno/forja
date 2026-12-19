@@ -62,6 +62,10 @@ pub struct Shared {
     pub vars: Map,
     pub saves: BTreeMap<String, serde_json::Value>,
     saves_dirty: bool,
+    /// Pastas de dados do proprio app, onde read_app_file procura (app_dirs): a 1a que tiver o arquivo vale.
+    pub app_dirs: Vec<std::path::PathBuf>,
+    /// `forja run`: delete_app_file so finge, para o proximo run achar o arquivo de novo (como o save, que o run nao grava).
+    pub app_files_keep: bool,
     templates: HashSet<String>,
     /// Prefab files read by create and take, only for names that are not templates in the scene.
     prefabs: HashMap<String, Arc<Vec<core::GameObject>>>,
@@ -1098,6 +1102,30 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_language", |s, code: &str| -> () { s.set_language(code) });
     f!("save", |s, k: &str, v: Dynamic| -> () { s.saves.insert(k.into(), rhai::serde::from_dynamic(&v)?); s.saves_dirty = true; Ok(()) });
     f!("load", |s, k: &str, d: Dynamic| -> Dynamic { match s.saves.get(k) { Some(v) => rhai::serde::to_dynamic(v), None => Ok(d) } });
+    f!("app_file_exists", |s, name: &str| -> bool { Ok(app_file(s, name)?.is_some()) });
+    f!("read_app_file", |s, name: &str| -> Dynamic {
+        let Some(f) = app_file(s, name)? else { return Ok(Dynamic::UNIT) };
+        let n = std::fs::metadata(&f).map(|m| m.len()).unwrap_or(0);
+        if n > APP_FILE_MAX { return Err(format!("read_app_file('{name}'): the file has {} MB; the limit is 32 MB", n / 1_048_576).into()); }
+        let b = std::fs::read(&f).map_err(|e| format!("read_app_file('{name}'): {e}"))?;
+        let t = String::from_utf8(b).map_err(|_| format!("read_app_file('{name}'): the file is not text"))?;
+        Ok(t.strip_prefix('\u{feff}').map(String::from).unwrap_or(t).into())
+    });
+    f!("delete_app_file", |s, name: &str| -> bool {
+        if app_name(name)? == std::path::Path::new(SAVE_FILE) { return Err(format!("delete_app_file('{name}'): that is the game's own progress (save and load)").into()); }
+        let mut gone = false;
+        for d in s.app_dirs.clone() {
+            let f = d.join(name);
+            if !f.is_file() { continue; }
+            gone = true;
+            if s.app_files_keep { s.logs.push(format!("run: delete_app_file('{name}') kept the file, so the next run finds it again")); continue; }
+            std::fs::remove_file(&f).map_err(|e| format!("delete_app_file('{name}'): {e}"))?;
+        }
+        Ok(gone)
+    });
+    f!("parse_json", |_s, text: &str| -> Dynamic {
+        match serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}')) { Ok(v) => rhai::serde::to_dynamic(&v), Err(_) => Ok(Dynamic::UNIT) }
+    });
     f!("load_scene", |s, n: &str| -> () { s.next_scene = Some(n.into()); Ok(()) });
     f!("bot_axis", |s, a: &str, x: Dynamic, y: Dynamic| -> () { let v = v3(&x, &y, &Dynamic::ZERO)?; s.bot_axes.insert(a.into(), v.truncate()); Ok(()) });
     f!("bot_press", |s, a: &str| -> () { s.bot_held.insert(a.into()); Ok(()) });
@@ -2041,15 +2069,50 @@ fn screenshot(s: &mut Shared, name: &str) -> R<String> {
     Ok(path.to_string_lossy().into())
 }
 
+/// Arquivo do progresso do jogo (save e load), na pasta de dados do app.
+const SAVE_FILE: &str = "save.json";
+/// Maior arquivo que read_app_file le de uma vez.
+const APP_FILE_MAX: u64 = 32 * 1_048_576;
+
 fn save_path(_world: &World) -> Option<std::path::PathBuf> {
     #[cfg(target_os = "android")]
-    { return bevy::android::ANDROID_APP.get()?.internal_data_path().map(|p| p.join("save.json")); }
+    { return bevy::android::ANDROID_APP.get()?.internal_data_path().map(|p| p.join(SAVE_FILE)); }
     #[cfg(target_os = "ios")]
-    { return Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join("Documents/save.json")); }
+    { return Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join("Documents").join(SAVE_FILE)); }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    { Some(_world.get_resource::<DiskRoot>().map(|d| d.0.join(".forja")).or_else(|| std::env::var_os("FORJA_SAVE_DIR").map(Into::into))?.join("save.json")) }
+    { Some(_world.get_resource::<DiskRoot>().map(|d| d.0.join(".forja")).or_else(|| std::env::var_os("FORJA_SAVE_DIR").map(Into::into))?.join(SAVE_FILE)) }
+}
+
+/// Pastas de dados do proprio app, para ler arquivos deixados por uma versao antiga (outro motor) no mesmo id de loja.
+/// - Android: a interna (getFilesDir, /data/data/<pacote>/files) e a externa do app (getExternalFilesDir,
+///   /storage/emulated/0/Android/data/<pacote>/files, onde o Unity grava o persistentDataPath na maioria dos aparelhos).
+///   As duas sao so do pacote e ficam quando o app e atualizado pela loja; somem so ao desinstalar.
+/// - iPhone: Documents do app (o mesmo do Application.persistentDataPath do Unity), que fica na atualizacao pela loja.
+/// - Computador, editor e `forja run`: `.forja/app_files/` do projeto (ou FORJA_SAVE_DIR/app_files), para testar.
+fn app_dirs(_world: &World) -> Vec<std::path::PathBuf> {
+    #[cfg(target_os = "android")]
+    { return bevy::android::ANDROID_APP.get().map(|a| [a.internal_data_path(), a.external_data_path()].into_iter().flatten().collect()).unwrap_or_default(); }
+    #[cfg(target_os = "ios")]
+    { return std::env::var_os("HOME").map(|h| vec![std::path::PathBuf::from(h).join("Documents")]).unwrap_or_default(); }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    { _world.get_resource::<DiskRoot>().map(|d| d.0.join(".forja")).or_else(|| std::env::var_os("FORJA_SAVE_DIR").map(Into::into)).map(|d| vec![d.join("app_files")]).unwrap_or_default() }
+}
+
+/// Nome de um arquivo da pasta de dados do app: relativo, sem `..`, sem `/` no comeco e sem `\\`.
+fn app_name(name: &str) -> R<&std::path::Path> {
+    let p = std::path::Path::new(name);
+    let ok = !name.is_empty() && !name.contains('\\') && p.components().all(|c| matches!(c, std::path::Component::Normal(_)));
+    if ok { Ok(p) } else { Err(format!("app file '{name}': use a name inside the app's folder, like \"save.dat\" or \"data/player.json\" (no .., no / at the start)").into()) }
+}
+/// O arquivo na primeira pasta de dados que o tiver.
+fn app_file(s: &Shared, name: &str) -> R<Option<std::path::PathBuf>> {
+    let p = app_name(name)?;
+    Ok(s.app_dirs.iter().map(|d| d.join(p)).find(|f| f.is_file()))
 }
 pub fn load_saves(world: &mut World) {
+    // `forja run` ja disse a pasta (auto.rs): fica a dele.
+    let dirs = app_dirs(world);
+    with(world, |s| if s.app_dirs.is_empty() { s.app_dirs = dirs });
     if !world.contains_resource::<Sandbox>()
         && let Some(v) = save_path(world).and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()) { with(world, |s| s.saves = v); }
     // Rodando de uma pasta (editor, `forja run`): os idiomas vem direto do disco.
