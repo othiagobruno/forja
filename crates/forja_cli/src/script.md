@@ -159,6 +159,26 @@ fn on_purchase(id, result) {
 fn on_login(player) { set_text("name", if player == () { "Sign in" } else { player.name }); }
 ```
 ```rust
+// Your game's server checks the player and the purchase. The token comes only in on_login (never save() it;
+// login_token() asks for a fresh one) and the receipt in on_receipt, right before on_purchase. In test mode they are
+// fake, with test: true, so the server can tell them apart.
+fn server() { "https://api.example.com" }
+fn on_login(player) {
+    if player == () { return; }
+    let token = player.id_token ?? player.server_auth_code ?? player.identity_token;
+    this.auth = http_post(server() + "/login", #{provider: player.provider, token: token, code: player.authorization_code});
+}
+fn on_receipt(id, receipt) {
+    this.check = http_post(server() + "/purchases", #{product: id, receipt: receipt}, #{"Authorization": "Bearer " + load("session", "")});
+    this.product = id;
+}
+fn on_http(request, status, body) {
+    if request == this.auth && status == 200 { save("session", body.session); }   // the server's own session, not the token
+    // Approved: give the coins and confirm in the store (Google Play refunds what is not confirmed in 3 days).
+    if request == this.check && status == 200 && body.valid { save("coins", load("coins", 0) + 100); finish_purchase(this.product); }
+}
+```
+```rust
 // Extra file pack (android.asset_packs, mode on_demand): downloads the big level, shows the progress and opens it
 // when it arrives. On the computer and in run the download is simulated; bot_pack("level2", 2.0) makes it take 2 seconds.
 fn on_start() { pack_load("level2"); }

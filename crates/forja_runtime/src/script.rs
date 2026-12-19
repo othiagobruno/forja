@@ -1356,11 +1356,19 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         svc(s, "iap.buy", serde_json::json!({"id": id, "kind": kind}), Ask::Buy(id.into())).map(|_| ())
     });
     f!("restore_purchases", |s| -> () { svc(s, "iap.restore", serde_json::json!({}), Ask::Restore).map(|_| ()) });
+    // After the game's server approved the receipt: consumes (consumable) or confirms the purchase in the store.
+    f!("finish_purchase", |s, id: &str| -> () {
+        let Some(kind) = s.svc.kind(id) else { return Err(format!("product '{id}' isn't in services.store.products of forja.json; it has: {}", s.svc.product_ids().join(", ")).into()) };
+        let receipt = s.svc.take_receipt(id);
+        svc(s, "iap.finish", serde_json::json!({"id": id, "kind": kind, "receipt": receipt}), Ask::Silent).map(|_| ())
+    });
     f!("owns", |s, id: &str| -> bool {
         if s.svc.asked.insert("owned") { svc(s, "iap.owned", serde_json::json!({}), Ask::Owned)?; }
         Ok(owned(s).iter().any(|x| x == id))
     });
-    f!("login", |s, provider: &str| -> () { sv::check_one("provedor", provider, &sv::PROVIDERS)?; svc(s, "login.start", serde_json::json!({"provider": provider}), Ask::Login).map(|_| ()) });
+    f!("login", |s, provider: &str| -> () { sv::check_one("provedor", provider, &sv::PROVIDERS)?; svc(s, "login.start", serde_json::json!({"provider": provider}), Ask::Login(provider.into())).map(|_| ()) });
+    // A fresh token for the game's server (they expire); it arrives in on_login.
+    f!("login_token", |s| -> () { let p = s.svc.provider(); svc(s, "login.token", serde_json::json!({"provider": p}), Ask::Login(p.unwrap_or_default())).map(|_| ()) });
     f!("logout", |s| -> () { svc(s, "login.out", serde_json::json!({}), Ask::Logout).map(|_| ()) });
     f!("player", |s| -> Dynamic { Ok(match s.svc.player() { Some(p) => rhai::serde::to_dynamic(p)?, None => Dynamic::UNIT }) });
     f!("notify", |s, title: &str, text: &str, secs: Dynamic| -> () {
@@ -2037,13 +2045,20 @@ fn vibrate(s: &mut Shared, force: f32, ms: u32) -> R<()> {
     if let Some(l) = s.device.vibrate(now, force, ms) { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
     Ok(())
 }
-/// Pedido de servico do celular (services.rs): sem dono, a resposta vira on_ad, on_purchase, on_login ou on_push.
+/// Pedido de servico do celular (services.rs): sem dono, a resposta vira on_ad, on_receipt, on_purchase, on_login ou on_push.
 /// No computador, sem resposta escolhida pelo bot, vale a do modo teste.
 fn svc(s: &mut Shared, name: &'static str, data: serde_json::Value, ask: crate::services::Ask) -> R<i64> {
-    let test = !cfg!(any(target_os = "android", target_os = "ios")) && !s.device.answers.contains_key(name);
-    if test { let o = owned(s); let a = s.svc.simulated(name, &data, &o); s.device.answers.insert(name.into(), a); }
+    let test = !cfg!(any(target_os = "android", target_os = "ios"));
+    // Test mode: the bot's answer or the simulated one, with the fake tokens and receipts a real store would send.
+    let bot = if test { s.device.answers.get(name).cloned() } else { None };
+    if test {
+        let o = owned(s);
+        let base = bot.clone().unwrap_or_else(|| s.svc.simulated(name, &data, &o));
+        let a = s.svc.test_values(name, &data, base, &o);
+        s.device.answers.insert(name.into(), a);
+    }
     let r = s.device.call("", name, data, None, None);
-    if test { s.device.answers.remove(name); }
+    if test { match bot { Some(b) => { s.device.answers.insert(name.into(), b); } None => { s.device.answers.remove(name); } } }
     let (id, line) = r?;
     if let Some(l) = line { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
     s.svc.pending.insert(id, ask);

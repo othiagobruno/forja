@@ -54,3 +54,31 @@ fn on_purchase(id, r) { save("bot_compra", r); }"#;
     let r = run(plan, "cena");
     assert_eq!(r["expect"][0]["pass"], true, "{r:#}");
 }
+
+/// Tokens and receipts for the game's server, in test mode: the login event has the provider and a fake token
+/// (`player()` keeps neither the token nor `test`), login_token asks again, on_receipt arrives right before
+/// on_purchase "ok" (also when bot_purchase chose the answer) and finish_purchase goes to the phone.
+#[test]
+fn login_tokens_and_purchase_receipts() {
+    let bot = r#"
+fn on_start() { bot_purchase("ok"); login("google"); }
+fn on_update(dt) {
+    if time() > 0.1 && get_var("step", 0) == 0 { set_var("step", 1); buy("moedas_100"); login_token(); }
+}
+fn on_login(p) { if p != () { set_var("logins", get_var("logins", 0) + 1); set_var("tok", p.id_token); set_var("prov", p.provider); set_var("ptest", p.test); } }
+fn on_receipt(id, r) { set_var("last_r", id); set_var("rtoken", r.token); set_var("rjws", r.signed_transaction); set_var("rtest", r.test); set_var("rprod", r.product); finish_purchase(id); }
+fn on_purchase(id, res) {
+    // Every "ok" comes right after its receipt.
+    if res == "ok" { if get_var("last_r", "") != id { set_var("bad", id); } set_var("last_r", ""); set_var("oks", get_var("oks", 0) + 1); }
+}"#;
+    // The proof scene's own scripts also sign in and buy: at least the bot's login and login_token.
+    let expect = ["get_var(\"logins\") >= 2", "get_var(\"tok\") == \"test.google.teste\"", "get_var(\"prov\") == \"google\"", "get_var(\"ptest\") == true",
+        "get_var(\"oks\") >= 1 && get_var(\"bad\", \"\") == \"\"", "get_var(\"rtoken\").starts_with(\"test-purchase-\")", "get_var(\"rjws\").starts_with(\"test.jws.\")",
+        "get_var(\"rtest\") == true", "get_var(\"rprod\") == \"moedas_100\"",
+        "!(\"id_token\" in player()) && !(\"test\" in player()) && player().provider == \"google\""];
+    let plan = RunPlan { frames: 30, bot: Some(bot.into()), expect: expect.iter().map(|x| x.to_string()).collect(), ..Default::default() };
+    let r = run(plan, "tokens");
+    let failed: Vec<_> = r["expect"].as_array().unwrap().iter().filter(|e| e["pass"] != true).collect();
+    assert!(failed.is_empty() && r["errors"] == serde_json::json!([]), "{failed:?} {:#} {:#}", r["errors"], r["vars"]);
+    assert!(r["logs"].to_string().contains("iap.finish"), "{:#}", r["logs"]);
+}

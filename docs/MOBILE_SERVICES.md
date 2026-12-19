@@ -103,6 +103,35 @@ New functions and events. All of them work in test mode and in `run`.
 In `run`: `bot_ad(resultado)` and `bot_purchase(resultado)` choose what the simulated store and ad
 answer; `remote_set(chave, valor)` tests Remote Config variants.
 
+### 4.1 Tokens and receipts for the game's server (script side done; native side: Mateus)
+
+For a game whose own server checks the player and the purchases. Everything is added on top: a script that
+ignores it works as before.
+
+Script:
+- `on_login(player)`: the map also has `provider` ("google", "play_games", "apple") and that provider's tokens:
+  `id_token` (Google), `server_auth_code` (Play Games v2), `identity_token` and `authorization_code` (Apple).
+  The tokens come only in the event: `player()` keeps `#{id, name, provider}` without them, and nothing saves them.
+- `login_token()`: asks for a fresh token of the signed-in player; the answer arrives in `on_login`.
+- `on_receipt(id, receipt)`: right before `on_purchase` with "ok" or "restored" (a separate event because Rhai
+  finds a function by its number of arguments). Google: `#{store: "google", product, token, order_id, package}`;
+  Apple: `#{store: "apple", product, signed_transaction, transaction_id, original_transaction_id}`.
+- `finish_purchase(id)`: consumes (consumable) or confirms (acknowledge / finish) after the server approves.
+  Google Play refunds a purchase not confirmed within 3 days.
+- Test mode (computer and `run`, also under `bot_purchase`): `id_token: "test.google.<id>"` (Apple:
+  `identity_token: "test.apple.<id>"`, `authorization_code: "test.apple.code.<id>"`; Play Games:
+  `server_auth_code: "test.play_games.<id>"`), receipt `#{store: "test", product, token: "test-purchase-<n>",
+  signed_transaction: "test.jws.<n>", test: true}`, and `test: true` in the login map.
+
+What the native side answers (crates/forja_runtime/src/services.rs reads it):
+- `login.start {provider}` and `login.token {provider}`: `{"ok": true, "provider": "...", "player": {"id", "name"},
+  "id_token" | "server_auth_code" | "identity_token" + "authorization_code"}`. The tokens may also come inside
+  `player`; either way they never reach `player()`.
+- `iap.buy {id, kind}`: as today plus `"receipt": {...}` (the maps above). No `receipt` = only `on_purchase`, as before.
+- `iap.restore {}`: as today plus `"receipts": [{...}, ...]`, each with `product`.
+- `iap.finish {id, kind, receipt}`: new; `receipt` is the last one of that product (or null). The answer is not
+  sent to scripts.
+
 ## 5. `services` block in `forja.json` (example)
 
 ```json
