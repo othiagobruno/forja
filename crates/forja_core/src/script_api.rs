@@ -80,6 +80,8 @@ pub const FUNCS: &[Func] = &[
     f("Camera", "set_time_scale", &["value"], "", "Slow motion: 1 = normal, 0.3 = slow, 2 = fast. 0 = pauses the world: physics, animations and the clock stop, but screens and scripts keep going (on_update with dt 0) so the pause screen responds. Applies to the whole game until changed again."),
     f("Camera", "play_rail", &["id"], "", "The camera travels along this object's rail (camera_rail); at the end it goes back to normal in blend_time seconds."),
     f("Camera", "stop_rail", &[], "", "Stops the rail and the camera goes back to normal."),
+    f("Camera", "set_lens_shift", &["id", "x", "y"], "", "Lens shift of the game camera or of a virtual camera: moves the picture on the screen without turning the camera, in screen units (-2 to 2; 0.3 = up 15% of the screen). A virtual camera that is not on screen uses it on its next switch. Read it with camera_info().lens_shift."),
+    f("Camera", "set_lens_shift", &["id", "x", "y", "seconds"], "", "The same, with a smooth change from what shows now."),
     f("Camera", "camera_priority", &["id", "priority"], "", "Changes the priority of this virtual camera (virtual_camera): the active one with the highest priority takes the game camera, with a smooth change of its blend seconds; 0 or less = standby (only camera_use and the timeline call it). set_visible(id, false) turns it off; with none active, the camera goes back to normal."),
     f("Camera", "camera_use", &["id"], "", "The game camera goes to this virtual camera ahead of the priorities, with its blend. \"\" goes back to the priorities."),
     f("Camera", "camera_use", &["id", "seconds"], "", "The same, with this many seconds of smooth change (0 = hard cut)."),
