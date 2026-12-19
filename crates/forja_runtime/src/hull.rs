@@ -30,7 +30,7 @@ fn refit(world: &mut World) {
     let server = world.resource::<AssetServer>().clone();
     // So depois que o modelo e as malhas dele terminaram de carregar.
     let ready: Vec<String> = world.resource::<Changed>().0.iter()
-        .filter(|p| server.get_handle::<Gltf>(p.to_string()).is_some_and(|h| server.is_loaded_with_dependencies(h.id()))).cloned().collect();
+        .filter(|p| server.get_handle::<Gltf>(p.to_string()).is_some_and(|h| crate::settled(&server, h.id()))).cloned().collect();
     for path in ready {
         world.resource_mut::<Changed>().0.remove(&path);
         forget(&mut world.resource_mut::<Shapes>().0, &path);

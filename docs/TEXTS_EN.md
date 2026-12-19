@@ -924,6 +924,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.lightmap_no_uv` | Use a box, plane or sphere, or export the model with a second UV. | |
 | `problema.prefab_broken` | The copy "{objeto}" cannot open: its template file is missing or has an error. | |
 | `conserto.prefab_broken` | Fix or bring back the file in the prefabs folder, or delete the copy. | |
+| `problema.model_file_missing` | The model of "{objeto}" needs a file next to it that does not exist (a texture) and shows without it. | |
+| `conserto.model_file_missing` | Copy that file next to the model, or import the model again so its textures go inside the .glb. | |
 | `problema.wrong_arity` | The script of "{objeto}" calls a function with the wrong number of values. | |
 | `conserto.wrong_arity` | Fix the line shown. | |
 | `problema.unknown_function` | The script of "{objeto}" calls a function that does not exist. | |

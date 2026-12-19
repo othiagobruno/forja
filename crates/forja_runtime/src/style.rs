@@ -98,8 +98,7 @@ fn set_book(world: &mut World, book: Book, bad: Vec<String>, packed: Option<std:
 fn land(world: &mut World) {
     let server = world.resource::<AssetServer>().clone();
     let h = world.resource::<Pending>().0.clone();
-    let st = server.load_state(h.id());
-    if !st.is_failed() && !server.is_loaded_with_dependencies(h.id()) { return; }
+    if !crate::settled(&server, h.id()) { return; }
     world.remove_resource::<Pending>();
     // Sem pasta styles/ no pacote: so a biblioteca.
     let handles = world.resource::<Assets<LoadedFolder>>().get(&h).map(|f| f.handles.clone()).unwrap_or_default();

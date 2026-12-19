@@ -58,10 +58,9 @@ pub fn request(world: &mut World, new: core::Scene) -> Option<Applied> {
 /// Aplica a versao que espera, quando os arquivos dela chegaram (ou falharam).
 pub fn land(world: &mut World) -> Option<Applied> {
     let server = world.get_resource::<AssetServer>()?.clone();
-    let ready = |h: &UntypedHandle| server.load_state(h.id()).is_failed() || server.is_loaded_with_dependencies(h.id());
-    if !world.get_resource::<Waiting>()?.files.iter().all(|(_, h)| ready(h)) { return None; }
+    if !world.get_resource::<Waiting>()?.files.iter().all(|(_, h)| crate::settled(&server, h.id())) { return None; }
     let w = world.remove_resource::<Waiting>()?;
-    for (p, h) in &w.files { if server.load_state(h.id()).is_failed() { script::error(world, format!("file '{p}' didn't load")); } }
+    for (p, h) in &w.files { if let Some(e) = crate::load_error(world, p, h.id()) { script::error(world, e); } }
     // Segura os arquivos enquanto a cena viver, como os do comeco.
     world.resource_mut::<Current>().files.extend(w.files);
     Some(apply(world, w.scene))

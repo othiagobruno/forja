@@ -97,18 +97,27 @@ pub fn tokens(src: &str) -> Vec<Token> {
 }
 
 /// Chamada de funcao no texto: nome, numero de argumentos e onde esta (linha e coluna a partir de 1).
+/// `module` = o apelido antes de `::` (`audio::start()` de `import "scripts/audio" as audio;`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Call { pub name: String, pub args: usize, pub line: usize, pub col: usize }
+pub struct Call { pub name: String, pub args: usize, pub line: usize, pub col: usize, pub module: Option<String> }
 
 /// Chamadas de funcao solta (nao metodo) e nomes das funcoes definidas com `fn`.
 pub fn calls(src: &str) -> (Vec<Call>, Vec<String>) {
+    let (calls, fns) = scan(src);
+    (calls, fns.into_iter().map(|f| f.name).collect())
+}
+
+/// Funcao definida com `fn` no script: nome, numero de parametros e se e `private` (fora do modulo nao se ve).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Defined { pub name: String, pub params: usize, pub private: bool }
+
+fn scan(src: &str) -> (Vec<Call>, Vec<Defined>) {
     let t: Vec<Token> = tokens(src).into_iter().filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment)).collect();
     let text = |k: usize| &src[t[k].range.clone()];
     let (mut calls, mut defined) = (vec![], vec![]);
     for k in 0..t.len() {
         if !matches!(t[k].kind, Kind::Func | Kind::Api) || t.get(k + 1).is_none_or(|n| &src[n.range.clone()] != "(") { continue; }
         if k > 0 && text(k - 1) == "." { continue; }
-        if k > 0 && text(k - 1) == "fn" { defined.push(text(k).to_string()); continue; }
         // Conta virgulas no primeiro nivel ate fechar o parentese.
         let (mut depth, mut args, mut any) = (0, 0, false);
         for j in k + 1..t.len() {
@@ -120,12 +129,50 @@ pub fn calls(src: &str) -> (Vec<Call>, Vec<String>) {
             }
             if depth >= 1 && j > k + 1 { any = true; }
         }
+        let args = if any { args + 1 } else { 0 };
+        if k > 0 && text(k - 1) == "fn" { defined.push(Defined { name: text(k).to_string(), params: args, private: k > 1 && text(k - 2) == "private" }); continue; }
         let before = &src[..t[k].range.start];
         let line = before.matches('\n').count() + 1;
         let col = before.len() - before.rfind('\n').map_or(0, |p| p + 1) + 1;
-        calls.push(Call { name: text(k).to_string(), args: if any { args + 1 } else { 0 }, line, col });
+        let module = (k > 1 && text(k - 1) == "::").then(|| text(k - 2).to_string());
+        calls.push(Call { name: text(k).to_string(), args, line, col, module });
     }
     (calls, defined)
+}
+
+/// `import "caminho" as apelido;` do script: (apelido, caminho como escrito).
+pub fn imports(src: &str) -> Vec<(String, String)> {
+    let t: Vec<Token> = tokens(src).into_iter().filter(|t| !matches!(t.kind, Kind::Space | Kind::Comment)).collect();
+    let text = |k: usize| &src[t[k].range.clone()];
+    (0..t.len().saturating_sub(3)).filter(|&k| text(k) == "import" && t[k + 1].kind == Kind::Str && text(k + 2) == "as" && t[k + 3].kind == Kind::Ident)
+        .map(|k| (text(k + 3).to_string(), text(k + 1).trim_matches(|c| c == '"' || c == '\'' || c == '`').to_string())).collect()
+}
+
+/// Calls like `audio::start()` checked against the module file of `import "..." as audio;`. `read` gets the import
+/// path as written and returns the module's text (None = not found: nothing is said, the game shows that error).
+pub fn check_modules(src: &str, read: &dyn Fn(&str) -> Option<String>) -> Vec<(&'static str, usize, usize, String)> {
+    let alias = imports(src);
+    if alias.is_empty() { return vec![]; }
+    let mut fns: std::collections::HashMap<&str, Option<Vec<Defined>>> = Default::default();
+    let mut out = vec![];
+    for c in scan(src).0 {
+        let Some(m) = &c.module else { continue };
+        let Some((_, path)) = alias.iter().find(|(a, _)| a == m) else { continue };
+        let Some(list) = fns.entry(path).or_insert_with(|| read(path).map(|t| scan(&t).1.into_iter().filter(|f| !f.private).collect())) else { continue };
+        let same: Vec<&Defined> = list.iter().filter(|f| f.name == c.name).collect();
+        if same.is_empty() {
+            let near = list.iter().map(|f| f.name.as_str()).filter(|n| distance(n, &c.name) <= 2).min_by_key(|n| distance(n, &c.name));
+            let mut all: Vec<&str> = list.iter().map(|f| f.name.as_str()).collect();
+            all.sort_unstable();
+            all.dedup();
+            let hint = match near { Some(n) => format!("did you mean {m}::{n}?"), None if all.is_empty() => "the module has no public functions".into(), None => format!("it has: {}", all.join(", ")) };
+            out.push(("unknown_function", c.line, c.col, format!("function '{}' does not exist in module '{m}' ({path}); {hint}", c.name)));
+        } else if !same.iter().any(|f| f.params == c.args) {
+            let n: Vec<String> = same.iter().map(|f| f.params.to_string()).collect();
+            out.push(("wrong_arity", c.line, c.col, format!("{m}::{} takes {} parameters, not {}", c.name, n.join(" or "), c.args)));
+        }
+    }
+    out
 }
 
 pub(crate) fn distance(a: &str, b: &str) -> usize {
@@ -157,6 +204,8 @@ pub fn check(src: &str) -> Vec<(&'static str, usize, usize, String)> {
     let (calls, defined) = calls(src);
     let mut out = vec![];
     for c in calls {
+        // Function of an imported module: check_modules looks inside the module file.
+        if c.module.is_some() { continue; }
         if defined.contains(&c.name) || script_api::CALLBACKS.iter().any(|f| f.name == c.name) || RHAI_STD.contains(&c.name.as_str()) { continue; }
         let same: Vec<_> = script_api::FUNCS.iter().filter(|f| f.name == c.name).collect();
         if !same.is_empty() {
@@ -217,6 +266,22 @@ mod tests {
         assert!(p[0].3.contains("set_position"));
         assert_eq!((p[1].0, p[1].1), ("wrong_arity", 3));
         assert!(p[1].3.contains("play_sound("), "{p:?}");
+    }
+    #[test]
+    fn module_calls_are_checked_in_the_module() {
+        let src = "import \"scripts/car_sound\" as car_sound;\nfn on_start() {\n  car_sound::start(this.id);\n  car_sound::stopp();\n  car_sound::start();\n  car_sound::helper();\n}";
+        // Not a Forja function named start (did you mean state?): it is the module's.
+        assert!(check(src).is_empty(), "{:?}", check(src));
+        let module = "fn start(id) { }\nfn stop() { }\nprivate fn helper() { }";
+        let read = |p: &str| (p == "scripts/car_sound").then(|| module.to_string());
+        let p = check_modules(src, &read);
+        assert_eq!(p.len(), 3, "{p:?}");
+        assert_eq!((p[0].0, p[0].1), ("unknown_function", 4));
+        assert!(p[0].3.contains("did you mean car_sound::stop?"), "{p:?}");
+        assert_eq!((p[1].0, p[1].1), ("wrong_arity", 5));
+        assert!(p[2].3.contains("'helper' does not exist in module"), "a private fn is not seen outside: {p:?}");
+        assert!(check_modules(src, &|_| None).is_empty(), "module not found: the game says it");
+        assert_eq!(imports(src), [("car_sound".to_string(), "scripts/car_sound".to_string())]);
     }
     #[test]
     fn ilha_scripts_are_clean() {
