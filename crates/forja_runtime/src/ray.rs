@@ -24,14 +24,17 @@ pub fn scope<T>(world: &World, f: impl FnOnce() -> T) -> T {
 }
 
 /// Primeiro collider no caminho, sem contar sensores nem `skip` e os filhos dele.
-pub fn cast(from: Vec3, dir: Vec3, max: f32, skip: &str) -> Option<Hit> {
+pub fn cast(from: Vec3, dir: Vec3, max: f32, skip: &str) -> Option<Hit> { cast_in(from, dir, max, skip, None) }
+/// O mesmo, so com os colliders destas camadas (`collider.layer`; sem camada = "default").
+pub fn cast_in(from: Vec3, dir: Vec3, max: f32, skip: &str, layers: Option<&[String]>) -> Option<Hit> {
     let d = Dir3::new(dir).ok()?;
     // SAFETY: o ponteiro so existe dentro de `scope`, que segura um `&World` vivo nesta mesma thread.
     let world = unsafe { WORLD.get()?.as_ref() };
     let mut st = world.resource::<Rays>().0.lock().unwrap();
     let (space, kids, sensors) = st.get(world).ok()?;
     let own = world.resource::<Index>().0.get(skip).copied();
-    let filter = SpatialQueryFilter::from_excluded_entities(own.into_iter().flat_map(|e| std::iter::once(e).chain(kids.iter_descendants(e))));
+    let mut filter = SpatialQueryFilter::from_excluded_entities(own.into_iter().flat_map(|e| std::iter::once(e).chain(kids.iter_descendants(e))));
+    if let Some(n) = layers { filter = filter.with_mask(world.get_resource::<crate::layers::Layers>().map_or(LayerMask(u32::from(n.iter().any(|x| x == crate::layers::DEFAULT))), |l| l.mask(n))); }
     let h = space.cast_ray_predicate(from, d, max, true, &filter, &|e| !sensors.contains(e))?;
     let id = world.get::<Obj>(h.entity).map(|o| o.def.id.clone()).unwrap_or_default();
     Some(Hit { id, at: from + *d * h.distance, normal: h.normal, distance: h.distance })

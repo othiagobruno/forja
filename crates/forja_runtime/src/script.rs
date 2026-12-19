@@ -422,6 +422,12 @@ fn preset(n: &str) -> R<String> {
         format!("particle effect '{n}' isn't in particles/ or in the library; use {}", all.join(", ")).into()
     })
 }
+/// `layers` das opcoes de um raio: lista de nomes de camada.
+fn layers(o: &Map) -> R<Option<Vec<String>>> {
+    let Some(v) = o.get("layers") else { return Ok(None) };
+    let Some(a) = v.clone().try_cast::<rhai::Array>() else { return Err("layers: a list of layer names, like [\"curb\"]".into()) };
+    Ok(Some(a.into_iter().map(|x| x.to_string()).collect()))
+}
 fn map3(v: Vec3) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into()), ("z".into(), v.z.into())]) }
 fn map2(v: Vec2) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into())]) }
 
@@ -541,6 +547,15 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_scale", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?.scale = v3(&x, &y, &z)?.max(Vec3::splat(0.001)); s.cmds.push(Cmd::Scale(id.into())); Ok(()) });
     f!("set_velocity", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?.vel = v3(&x, &y, &z)?; s.cmds.push(Cmd::Vel(id.into())); Ok(()) });
     f!("set_spin", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Spin(id.into(), v3(&x, &y, &z)? * std::f32::consts::PI / 180.0)); Ok(()) });
+    // Giro em graus por segundo, nos eixos do mundo (como set_spin). Pedido #6c do TCR.
+    f!("set_angular_velocity", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Spin(id.into(), v3(&x, &y, &z)? * std::f32::consts::PI / 180.0)); Ok(()) });
+    f!("angular_velocity", |s, id: &str| -> Map {
+        s.obj(id)?;
+        // O pedido deste passo vale antes do mundo, como em velocity depois de set_velocity.
+        let asked = s.cmds.iter().rev().find_map(|c| match c { Cmd::Spin(x, r) if x == id => Some(*r), _ => None });
+        let w = asked.or_else(|| ray::with_world(|w| w.resource::<Index>().0.get(id).and_then(|e| w.get::<AngularVelocity>(*e)).map(|v| v.0)).flatten()).unwrap_or_default();
+        Ok(map3(w * 180.0 / std::f32::consts::PI))
+    });
     f!("impulse", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Impulse(id.into(), v3(&x, &y, &z)?)); Ok(()) });
     f!("grounded", |s, id: &str| -> bool {
         // So custa para quem pergunta, e uma vez por passo.
@@ -701,6 +716,9 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("raycast", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic, max: Dynamic| -> Map { let from = s.obj(id)?.at(); Ok(hit(ray::cast(from, v3(&x, &y, &z)?, num(&max)?, id))) });
     f!("raycast_from", |_s, x: Dynamic, y: Dynamic, z: Dynamic, dx: Dynamic, dy: Dynamic, dz: Dynamic, max: Dynamic| -> Map { Ok(hit(ray::cast(v3(&x, &y, &z)?, v3(&dx, &dy, &dz)?, num(&max)?, ""))) });
+    // Com #{layers: ["curb", "default"]}: so essas camadas de colisao (collider.layer). Pedido #8 do TCR.
+    f!("raycast", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic, max: Dynamic, opts: Map| -> Map { let from = s.obj(id)?.at(); Ok(hit(ray::cast_in(from, v3(&x, &y, &z)?, num(&max)?, id, layers(&opts)?.as_deref()))) });
+    f!("raycast_from", |_s, x: Dynamic, y: Dynamic, z: Dynamic, dx: Dynamic, dy: Dynamic, dz: Dynamic, max: Dynamic, opts: Map| -> Map { Ok(hit(ray::cast_in(v3(&x, &y, &z)?, v3(&dx, &dy, &dz)?, num(&max)?, "", layers(&opts)?.as_deref()))) });
     f!("sees", |s, a: &str, b: &str| -> bool {
         let (p, q) = (s.obj(a)?.at(), s.obj(b)?.at());
         Ok(ray::cast(p, q - p, p.distance(q), a).is_none_or(|h| ray::inside(&h.id, b)))
@@ -1752,6 +1770,9 @@ pub fn forget(world: &mut World, e: Entity) { if let Some(id) = world.get::<Obj>
 
 fn apply(world: &mut World) {
     let (cmds, objs) = with(world, |s| { let s = &mut *s; s.maps.retain(|id, _| s.objs.contains_key(id)); (std::mem::take(&mut s.cmds), std::mem::take(&mut s.objs)) });
+    // Forcas e impulsos deste passo, para set_velocity e set_angular_velocity nao apagarem (como no Unity: a forca
+    // vale no passo de fisica, depois da velocidade pedida). Pedido #2 do TCR.
+    let mut kick: HashMap<Entity, (Vec3, Vec3)> = HashMap::new();
     for c in cmds {
         let ent = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();
         match c {
@@ -1775,12 +1796,16 @@ fn apply(world: &mut World) {
             Cmd::Scale(id) => if let Some(e) = ent(world, &id) && let Some(mut t) = world.get_mut::<Transform>(e) { t.scale = objs[&id].scale; tween::stop(world, e, Some(Field::Scale)); },
             Cmd::Vel(id) => if let (Some(e), Some(o)) = (ent(world, &id), objs.get(&id)) {
                 tween::stop(world, e, Some(Field::Position));
-                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = o.vel; }
+                let k = kick.get(&e).map_or(Vec3::ZERO, |k| k.0);
+                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 = o.vel + k; }
             },
-            Cmd::Spin(id, r) => if let Some(e) = ent(world, &id) && let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 = r; },
+            Cmd::Spin(id, r) => if let Some(e) = ent(world, &id) {
+                let k = kick.get(&e).map_or(Vec3::ZERO, |k| k.1);
+                if let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 = r + k; }
+            },
             Cmd::Impulse(id, j) => if let Some(e) = ent(world, &id) {
                 let m = world.get::<Obj>(e).and_then(|o| o.def.components.rigidbody.as_ref().map(|b| b.mass)).unwrap_or(1.0);
-                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j / m; }
+                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j / m; kick.entry(e).or_default().0 += j / m; }
             },
             Cmd::Text(id, t) => if let Some(e) = ent(world, &id) { for x in ui_parts(world, e) { if let Some(mut l) = world.get_mut::<bevy::prelude::Text>(x) && l.0 != t { l.0 = t.clone(); } } },
             // Chave com valores: mostra ja no idioma atual e guarda os valores para a troca de idioma (fx::words).
@@ -1827,8 +1852,8 @@ fn apply(world: &mut World) {
             Cmd::ImpulseAt(id, at, j) => if let Some(e) = ent(world, &id) && let (Some(m), Some(i), Some(c)) = (world.get::<ComputedMass>(e).map(|m| m.inverse()), world.get::<ComputedAngularInertia>(e).copied(), world.get::<ComputedCenterOfMass>(e).map(|c| c.0)) {
                 let t = joint::pose(world, e);
                 let turn = i.rotated(t.rotation).inverse() * (at - (t.translation + t.rotation * c)).cross(j);
-                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j * m; }
-                if let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 += turn; }
+                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j * m; kick.entry(e).or_default().0 += j * m; }
+                if let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 += turn; kick.entry(e).or_default().1 += turn; }
             },
             Cmd::Parent(id, to) => if let Some(e) = ent(world, &id) {
                 // Fica no mesmo lugar do mundo; set_position e set_rotation passam a contar a partir do pai.

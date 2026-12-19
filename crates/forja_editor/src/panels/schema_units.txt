@@ -87,6 +87,7 @@ ReflectionProbe.blend 0-1
 ReflectionProbe.size m
 Regions.load m
 Regions.size m
+Rigidbody.center_of_mass m
 ShapeTrack.keys 0-1
 Terrain.lod_distance m
 Terrain.size m
