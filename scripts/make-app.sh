@@ -13,6 +13,12 @@ sh scripts/queue.sh cargo build --release -p forja_editor -p forja_cli -p forja_
 A=dist/Forja.app/Contents; rm -rf dist/Forja.app; mkdir -p $A/MacOS $A/Resources
 R="${CARGO_TARGET_DIR:-target}/release"
 cp "$R/forja_editor" "$R/forja" "$R/forja_player" $A/MacOS/
+# The engine source the game builds compile (Android, iPhone, Mac export): the app must not depend on the folder it
+# was compiled in. Builds write to ~/Library/Caches/Forja (crates/forja_cli/src/mobile.rs, engine and target_dir).
+E=$A/Resources/engine; mkdir -p $E/scripts
+cp -R Cargo.toml Cargo.lock rust-toolchain.toml LICENSE LICENSE-EXCEPTION .cargo assets templates third_party $E/
+cp -R scripts/tools $E/scripts/
+mkdir -p $E/crates; for c in crates/*/; do rsync -a --exclude target "$c" "$E/$c"; done
 T=$(mktemp -d); cp assets/icon.png $T/i.png
 mkdir $T/i.iconset
 for s in 16 32 128 256 512; do sips -z $s $s $T/i.png --out $T/i.iconset/icon_${s}x${s}.png >/dev/null; d=$((s*2)); sips -z $d $d $T/i.png --out $T/i.iconset/icon_${s}x${s}@2x.png >/dev/null; done

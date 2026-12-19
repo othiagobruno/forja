@@ -80,7 +80,7 @@ fn compile(t: Target, triple: &str, f: &mut Feed, span: (f64, f64), icon: Option
     if let Some(i) = icon { c.env("FORJA_WINDOWS_ICON", i); }
     let mingw = use_mingw(t);
     // Perfil desktop do Cargo.toml: menor (LTO fat, opt-level "s", panic abort) com o mesmo custo por quadro.
-    c.arg(if cross(t) && !mingw { "zigbuild" } else { "build" }).args(["--profile", "desktop", "-p", "forja_player", "--bin", "forja_player"]).current_dir(engine());
+    c.arg(if cross(t) && !mingw { "zigbuild" } else { "build" }).args(["--profile", "desktop", "-p", "forja_player", "--bin", "forja_player"]).current_dir(engine()).env("CARGO_TARGET_DIR", target_dir());
     // Controle de videogame so no computador (na Web fica de fora).
     if t != Target::Web { c.args(["--features", "gamepad"]); }
     if mingw { c.env("CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER", MINGW); }

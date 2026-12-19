@@ -30,11 +30,32 @@ impl Target {
     pub fn desktop(self) -> bool { matches!(self, Target::Mac | Target::Windows | Target::Linux | Target::Web) }
 }
 
+/// Engine source the game builds compile: FORJA_HOME, else the copy inside Forja.app (Contents/Resources/engine,
+/// so the installed app does not depend on the folder it was compiled in), else the source tree of this binary.
 pub(crate) fn engine() -> PathBuf {
-    std::env::var_os("FORJA_HOME").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap().into())
+    if let Some(h) = std::env::var_os("FORJA_HOME") { return h.into(); }
+    bundled().unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap().into())
 }
-/// Pasta de build do cargo: respeita CARGO_TARGET_DIR (target compartilhado do time).
-pub(crate) fn target_dir() -> PathBuf { std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from).unwrap_or_else(|| engine().join("target")) }
+/// The engine source shipped in the app bundle, next to this binary (Contents/MacOS/forja -> Contents/Resources/engine).
+fn bundled() -> Option<PathBuf> { bundled_from(&std::env::current_exe().ok()?.canonicalize().ok()?) }
+fn bundled_from(exe: &Path) -> Option<PathBuf> {
+    let d = exe.parent()?.parent()?.join("Resources/engine");
+    d.join("Cargo.toml").is_file().then_some(d)
+}
+/// Pasta de build do cargo: respeita CARGO_TARGET_DIR (target compartilhado do time). With the engine inside the
+/// app (read-only and signed), builds go to ~/Library/Caches/Forja/target instead.
+pub(crate) fn target_dir() -> PathBuf {
+    if let Some(t) = std::env::var_os("CARGO_TARGET_DIR") { return t.into(); }
+    if std::env::var_os("FORJA_HOME").is_none() && bundled().is_some() { return home("Library/Caches/Forja/target"); }
+    engine().join("target")
+}
+/// Where downloaded build tools (astcenc) are kept: the engine's tools/, or the user's cache with the app's engine.
+pub(crate) fn tools_dir() -> PathBuf {
+    if std::env::var_os("FORJA_HOME").is_none() && bundled().is_some() { return home("Library/Caches/Forja/tools"); }
+    engine().join("tools")
+}
+/// A cargo command run in the engine folder, writing to [`target_dir`].
+fn in_engine(c: &mut Command) -> &mut Command { c.current_dir(engine()).env("CARGO_TARGET_DIR", target_dir()) }
 fn home(p: &str) -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(p) }
 
 /// Build ao vivo: etapa, progresso de 0 a 1 e cada linha do log, para o painel Build e `forja build --stream`.
@@ -319,7 +340,7 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     const T: &str = "aarch64-apple-ios-sim";
     f.stage("compile", "Compiling the game for iOS (the first time takes a few minutes)", 0.10);
     // O simulador e so para teste: leva o modo de desenvolvimento ("Ver no celular").
-    exec(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player", "--features", "dev"]).current_dir(engine()),
+    exec(in_engine(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player", "--features", "dev"])),
         "compile for iOS", f, (0.10, 0.85), "Compiling ", crates())?;
     f.stage("package", "Packaging the app with the game files", 0.85);
     // Sem apagar o app inteiro: os arquivos do jogo so sao copiados se mudaram (projeto grande).
@@ -360,7 +381,7 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     };
     f.stage("compile", "Compiling the game for iPhone (the first time takes a few minutes)", 0.10);
     // O binario leva o mesmo iOS minimo do Info.plist (senao o rustc usa o 10.0).
-    exec(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player"]).env("IPHONEOS_DEPLOYMENT_TARGET", &p.ios.min_ios).current_dir(engine()),
+    exec(in_engine(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player"]).env("IPHONEOS_DEPLOYMENT_TARGET", &p.ios.min_ios)),
         "compile for iPhone", f, (0.10, 0.80), "Compiling ", crates())?;
     f.stage("package", "Packaging the app with the game files", 0.80);
     let stage = root.join(".forja/ios-store");
@@ -539,7 +560,7 @@ fn cargo_ndk(p: &Project, main: &Path, release: bool, f: &mut Feed) -> Result<()
     ndk_cmd.arg("ndk");
     for a in &p.android.abis { ndk_cmd.args(["-t", a.android()]); }
     exec(ndk_cmd.args(["-P", &p.android.min_sdk.to_string(), "-o"]).arg(main.join("jniLibs"))
-        .args(["build", "--release", "-p", "forja_player", "--lib"]).args(if release { &[][..] } else { &["--features", "dev"][..] }).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()),
+        .args(["build", "--release", "-p", "forja_player", "--lib"]).args(if release { &[][..] } else { &["--features", "dev"][..] }).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()).env("CARGO_TARGET_DIR", target_dir()),
         "compile for Android", f, (0.10, 0.80), "Compiling ", crates())
 }
 
@@ -654,6 +675,20 @@ fn newest(dirs: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    /// The installed Forja.app finds the engine source it carries (Contents/Resources/engine), not the folder it was
+    /// compiled in (0.2.0 built in a clean copy that was deleted afterwards: every build failed with os error 2).
+    #[test]
+    fn installed_app_uses_the_engine_it_carries() {
+        let app = std::env::temp_dir().join(format!("forja-mobile-{}-app/Forja.app/Contents", std::process::id()));
+        let _ = fs::remove_dir_all(&app);
+        fs::create_dir_all(app.join("MacOS")).unwrap();
+        let exe = app.join("MacOS/forja");
+        assert_eq!(super::bundled_from(&exe), None, "no engine in the app: the source tree is used");
+        fs::create_dir_all(app.join("Resources/engine")).unwrap();
+        fs::write(app.join("Resources/engine/Cargo.toml"), "[workspace]").unwrap();
+        assert_eq!(super::bundled_from(&exe), Some(app.join("Resources/engine")));
+        let _ = fs::remove_dir_all(app.parent().unwrap().parent().unwrap());
+    }
     /// O app leva toda pasta do projeto (as proprias tambem, como textures/ e fonts/), menos as ocultas, as de build, a
     /// da loja, os arquivos de origem e o build.exclude; a textura comprimida vale em qualquer pasta.
     #[test]
