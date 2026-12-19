@@ -4,6 +4,7 @@ Audio.far m
 Audio.far_muffle 0-1
 Audio.near m
 Bar.value 0-1
+Button.rotation °
 Camera.fov °
 Camera.orthographic m
 CameraMark.blend s
@@ -66,6 +67,7 @@ NavAgent.speed m/s
 NavAgent.stop_distance m
 NavObstacle.still_time s
 NetSync.delay s
+Panel.rotation °
 Particles.area m
 Particles.delay s
 Particles.gravity m/s
@@ -92,6 +94,7 @@ ShapeTrack.keys 0-1
 Terrain.lod_distance m
 Terrain.size m
 Terrain.texture_scale m
+Text.rotation °
 Tilemap.tile_size m
 Tilt.sensitivity °
 Timeline.shapes 0-1
@@ -99,6 +102,7 @@ Trail.lifetime s
 Trail.width m
 Transition.exit_time 0-1
 Transition.fade s
+UiImage.rotation °
 Vehicle.balance °
 Vehicle.engine_curve 0-1
 Vehicle.max_speed m/s
