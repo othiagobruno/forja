@@ -131,7 +131,7 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` and `CFBundleLocalizations`.
 | `allow_backup` | false | data backup to Google Drive | |
 | `large_heap` | false | more memory for big games | |
 | `asset_packs` | none | extra packs of files in the Play AAB: `[{"name": "fase2", "folders": ["models/fase2", "sounds/fase2"], "mode": "on_demand"}]` | Play asset packs, with 3 delivery modes (`mode`): `install_time` (default, together with the app), `fast_follow` (right after install, on its own) and `on_demand` (only when the script asks, `pack_load`). The folders leave the base app and go into their own module. The game reads them by the same paths; `pack_load(name)`, `pack_unload(name)`, `pack_state(name)` and `on_pack(name, state)` download, release and show progress (item 22). In the test APK and on the computer everything stays together. Scenes and scripts stay in the base app. Limits, library and license: §7.6 |
-| `compress_textures` | true | material textures (`texture` field in scenes and in `materials/`) go into the app as ASTC 4x4 (KTX2): 4 times less video memory | the official astcenc is downloaded the first time to `tools/astcenc/` (fixed version, SHA-256 checked, `scripts/tools/astcenc.sh`); each texture is compressed once and kept in `.forja/textures/`. Sides that aren't a multiple of 4, sprites, tile maps, screens and terrain stay PNG. The build log shows the memory before and after |
+| `compress_textures` | true | material textures (`texture` field in scenes and in `materials/`) go into the app as ASTC 4x4 (KTX2): 4 times less video memory | the official astcenc is downloaded the first time to `tools/astcenc/` (fixed version, SHA-256 checked, `scripts/tools/astcenc.sh`); each texture is compressed once and kept in `.forja/textures/`. Sides that aren't a multiple of 4, sprites, tile maps, screens and terrain stay PNG. Each KTX2 carries the full mipmap chain down to 1 x 1 (each level half the side, 2x2 average in linear light, the same rule the engine uses for PNG and JPG when loading), so far textures don't look grainy; the engine does not make mips for compressed textures. The build log shows the memory before and after, both with mips |
 
 ### 7.3 `ios` block
 ```json
@@ -199,8 +199,8 @@ come with the phase 2 Xcode project.
   - Also pulled in: `androidx.work:work-runtime` 2.9.1 (Apache-2.0), `com.google.android.gms:play-services-basement`
     18.4.0 and `play-services-tasks` 18.2.0 (Google terms) and `com.google.android.play:core-common` 2.0.4 (Play
     Core ToS).
-  - Publishing a game with it is allowed by the **GPL-3 exception for platform SDKs** (`LICENSE-EXCEPTION`, GPL-3
-    §7), chosen by the user on 17/12/2026. The rule still holds: the SDK only goes into the generated Android project of the game
+  - Publishing a game with it is allowed: what goes inside the game is MIT OR Apache-2.0 (`LICENSING.md`, user,
+    19/12/2026). The rule still holds: the SDK only goes into the generated Android project of the game
     that uses the feature, never into the repository or the engine binary, and every new SDK goes through the CTO first.
 - **Without the library** (test APK, Test mode): the files go inside the app, and the Java side answers right away:
   "ready" for `pack.states` and `pack.fetch`, and "not installed" for `pack.remove`.
@@ -662,6 +662,10 @@ The project can leave out more in `forja.json`:
 ```json
 "build": { "exclude": ["docs", "tools", "art/raw", "*.wav"] }
 ```
+
+Every app also gets `assets/THIRD_PARTY_NOTICES.txt`: the licenses of the libraries inside the engine (`LICENSING.md`).
+It comes from `scripts/notices.py`, cannot be excluded and adds 222 KB (33 KB compressed). If the file is missing, the
+build stops and says how to fix it.
 
 Each entry is a project folder or file (path with `/`, no `..`) or `*.ext` for a kind of file. A folder taken out later
 is deleted from the app on the next build. The build log shows how many MB each folder adds, biggest first

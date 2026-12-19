@@ -77,7 +77,7 @@ pub fn android_gradle(template: &str, p: &Project, code: u32) -> String {
     let abis = a.abis.iter().map(|x| format!("'{}'", x.android())).collect::<Vec<_>>().join(", ");
     let mut deps = a.dependencies.iter().map(|d| format!("    implementation '{d}'\n")).collect::<String>();
     // Pacotes que chegam depois da instalacao: a biblioteca da Play que pede e acha eles. So neste jogo gerado,
-    // nunca na engine (excecao de SDKs das plataformas, LICENSE-EXCEPTION; docs/BUILD_PIPELINE.md §7.6).
+    // nunca na engine (LICENSING.md; docs/BUILD_PIPELINE.md §7.6).
     if later_packs(p) { deps += &format!("    implementation '{}'\n", forja_core::native::PLAY_ASSET_LIB); }
     template.replace("__ID__", &p.bundle_id).replace("__VERSION_CODE__", &code.to_string()).replace("__VERSION__", &p.version)
         .replace("__MIN_SDK__", &a.min_sdk.to_string()).replace("__TARGET_SDK__", &a.target_sdk.to_string())

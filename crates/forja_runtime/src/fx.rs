@@ -72,9 +72,9 @@ fn words(scripts: Option<Res<crate::script::Scripts>>, mut q: ParamSet<(Query<(E
             let key = std::mem::take(&mut t.0);
             t.0 = s.text(&key);
             let shown = t.0.clone();
-            match k { Some(mut k) => { k.key = key; k.vars.clear(); k.shown = shown; } None => { cmds.entity(e).insert(Keyed { key, vars: Default::default(), shown }); } }
+            match k { Some(mut k) => { k.key = key; k.vars.clear(); k.shown = shown; } None => { cmds.entity(e).try_insert(Keyed { key, vars: Default::default(), shown }); } }
         } else if k.is_some() {
-            cmds.entity(e).remove::<Keyed>();
+            cmds.entity(e).try_remove::<Keyed>();
         }
     }
 }

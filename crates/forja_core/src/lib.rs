@@ -43,7 +43,7 @@ pub mod watch;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-pub use visual::{Flicker, Quality, Sky, Tonemap, Visual, VisualPreset};
+pub use visual::{Antialias, Flicker, Quality, Sky, Tonemap, Visual, VisualPreset};
 pub use material::{MaterialSpec, Materials};
 pub use shader::CustomShader;
 pub use particles::{Blend, EmitFrom, EmitShape, ParticlePreset, ParticleTexture, Particles};

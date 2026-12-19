@@ -138,9 +138,9 @@ fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Ob
                     h
                 }
             };
-            cmds.entity(e).insert((Mesh3d(h), Lightmap { image, uv_rect: rect(entry.rect), bicubic_sampling: false }, bevy::light::NotShadowReceiver, bevy::light::NotShadowCaster));
+            cmds.entity(e).try_insert((Mesh3d(h), Lightmap { image, uv_rect: rect(entry.rect), bicubic_sampling: false }, bevy::light::NotShadowReceiver, bevy::light::NotShadowCaster));
         } else if o.def.components.model.is_some() {
-            cmds.entity(e).insert(Wants(image, rect(entry.rect)));
+            cmds.entity(e).try_insert(Wants(image, rect(entry.rect)));
         }
     }
 }
@@ -150,7 +150,7 @@ fn models(mut cmds: Commands, q: Query<(Entity, &Mesh3d), Added<Mesh3d>>, up: Qu
     for (e, m) in &q {
         let Some(w) = up.iter_ancestors(e).find_map(|a| wants.get(a).ok()) else { continue };
         if meshes.get(&m.0).is_some_and(|m| m.attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_1).is_some()) {
-            cmds.entity(e).insert(Lightmap { image: w.0.clone(), uv_rect: w.1, bicubic_sampling: false });
+            cmds.entity(e).try_insert(Lightmap { image: w.0.clone(), uv_rect: w.1, bicubic_sampling: false });
         }
     }
 }

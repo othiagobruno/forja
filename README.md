@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
+  <a href="LICENSING.md"><img alt="License: engine MIT or Apache-2.0, editor GPL-3.0" src="https://img.shields.io/badge/license-engine%20MIT%2FApache--2.0%20%7C%20editor%20GPL--3.0-blue"></a>
   <img alt="Rust 1.100" src="https://img.shields.io/badge/rust-1.100-orange">
   <img alt="Bevy 0.20" src="https://img.shields.io/badge/bevy-0.20-232326">
   <img alt="Status: in development" src="https://img.shields.io/badge/status-in%20development-yellow">
 </p>
 
-> Forja is a free and open source (GPL-3.0-or-later) mobile game engine written in Rust. It has a
+> Forja is a free and open source mobile game engine written in Rust. It has a
 > desktop editor inspired by the Unity workflow (scenes, components, scripts, play mode, mobile builds),
 > plain-text projects (JSON scenes, Rhai scripts) and a built-in MCP server, so an AI such as Claude Code
 > or Codex can build, test and fix games alongside you.
@@ -37,7 +37,8 @@
   for touch screens. Real iPhones and sending to the stores are in progress.
 - **Fast every day.** Rust + Bevy, avian3d physics, scripts with time and memory limits.
   Playing, stopping and changing a script while the game is playing take milliseconds (see below).
-- **Free.** Open source under GPL-3.0-or-later.
+- **Free, and your game is yours.** The engine inside the game is MIT or Apache-2.0, so a game can be closed and sold.
+  The editor and the tools are GPL-3.0-or-later ([LICENSING.md](LICENSING.md)).
 
 ## Forja × Unity
 
@@ -244,27 +245,23 @@ texts, test plan, real time and mobile services. The guides for people who use F
    and the colors and sizes from `ds::tokens`.
 4. Visual changes come with screenshots from the test plan (`FORJA_EDITOR_TEST=pasta forja_editor test_scenes/basic`).
 
-By contributing, you agree that your contribution is licensed under the same license as the project, with the
-platform SDK exception ([`LICENSE-EXCEPTION`](LICENSE-EXCEPTION)).
+By contributing, you agree that your contribution is licensed under the license of the part you change
+([LICENSING.md](LICENSING.md)).
 
 ## License
 
 Copyright (C) 2026 Thiago Bruno Miranda and Forja contributors.
 
-Forja is free software: you can redistribute it and/or modify it under the terms of the
-**GNU General Public License** as published by the Free Software Foundation, either **version 3** of the
-License, or (at your option) any later version.
+**Your game is yours: you can sell it and keep its code closed.**
 
-Forja is distributed in the hope that it will be useful, but **without any warranty**; without even the
-implied warranty of merchantability or fitness for a particular purpose. See the GNU General Public
-License for more details. You should have received a copy of it along with this program, in the
-file [`LICENSE`](LICENSE); if not, see <https://www.gnu.org/licenses/>.
+| Part | License |
+|---|---|
+| What goes inside the game: `forja_core`, `forja_runtime`, `forja_player`, `templates/` | [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), you choose |
+| Library copied into your project: materials, particles, styles, shaders, terrain | [CC0-1.0](LICENSE-CC0), free use |
+| The tools: editor, `forja` command line and MCP server, model importer | [GPL-3.0-or-later](LICENSE) |
 
-SPDX identifier: `GPL-3.0-or-later`.
-
-**Platform SDK exception** ([`LICENSE-EXCEPTION`](LICENSE-EXCEPTION), GPL-3 §7): a game made with
-Forja can be published together with the official libraries of platforms and stores (Android, iPhone, Google Play,
-ads, purchases, Firebase, login, notifications), even if they are not free. Forja's code stays GPL-3.
+The full map, with platform SDKs and what the tools write, is in [LICENSING.md](LICENSING.md). Forja comes
+**without any warranty**; see each license for details.
 
 ### Third-party components
 
@@ -275,4 +272,5 @@ ads, purchases, Firebase, login, notifications), even if they are not free. Forj
 | Inter and JetBrains Mono fonts (`crates/forja_editor/assets/fonts`) | SIL Open Font License 1.1 |
 | Nunito font (`crates/forja_runtime/assets`) | SIL Open Font License 1.1 |
 
-The font licenses are next to each font file.
+The font licenses are next to each font file. Every game build carries the notices of the libraries inside it, in
+`assets/THIRD_PARTY_NOTICES.txt`.

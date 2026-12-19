@@ -236,8 +236,8 @@ fn hide(mut parts: Query<(Entity, &OwnedBy, &mut Visibility, Option<&mut Node>, 
             // Raiz mostrada: os Nodes voltam e o layout da tela refaz a conta dela.
             (false, None, false) => if stowed.contains(p) { cmds.queue(move |w: &mut World| stow(w, p, false)); },
             // Item dentro de outro: so sai do layout, guardando como era.
-            (true, Some(mut n), true) => if folded.is_none() { cmds.entity(p).insert(Folded(n.display)); n.display = Display::None; },
-            (false, Some(mut n), _) => if let Some(f) = folded { n.display = f.0; cmds.entity(p).remove::<Folded>(); },
+            (true, Some(mut n), true) => if folded.is_none() { cmds.entity(p).try_insert(Folded(n.display)); n.display = Display::None; },
+            (false, Some(mut n), _) => if let Some(f) = folded { n.display = f.0; cmds.entity(p).try_remove::<Folded>(); },
             _ => {}
         }
     }
@@ -497,7 +497,7 @@ fn tabs(mut q: Query<&mut TabRow>, mut faces: Query<(&mut BackgroundColor, Optio
         // As paginas podem nascer depois das abas: tenta de novo ate achar todas.
         let pages: Vec<Option<Entity>> = t.def.pages.iter().map(|p| ix.0.get(p).copied()).collect();
         for (i, p) in pages.iter().enumerate() {
-            if let Some(p) = p { cmds.entity(*p).insert(if i == open { Visibility::Inherited } else { Visibility::Hidden }); }
+            if let Some(p) = p { cmds.entity(*p).try_insert(if i == open { Visibility::Inherited } else { Visibility::Hidden }); }
         }
         if pages.iter().all(Option::is_some) { t.shown = Some(open); }
     }

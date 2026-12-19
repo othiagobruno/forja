@@ -19,8 +19,8 @@ shader, particles from data, configurable vehicle, sound, network, phone service
 
 ## Unity parity (user, 18/12: "let's implement everything")
 Goal: Unity level **for mobile games**. Same rules as always: LEVE first (commit cites before/after), generic engine,
-English outside the editor UI, builds through `scripts/queue.sh`, a new crate only with Rodrigo's ok and a GPL-3
-compatible license. Each piece comes with schema, `script_api`, inspector, texts (Lara), test scene and `run` test (Thaís).
+English outside the editor UI, builds through `scripts/queue.sh`, a new crate only with Rodrigo's ok and a
+license that fits its part (`LICENSING.md`). Each piece comes with schema, `script_api`, inspector, texts (Lara), test scene and `run` test (Thaís).
 
 | # | Piece | Owner | Help |
 |---|---|---|---|
@@ -86,4 +86,4 @@ Out for now: custom effects (water, outline) and online play.
 
 Each feature comes with: a component in the schema, script functions in the single table (`script_api`),
 fields in the inspector, texts in the catalog (Lara), a test scene and a test in `run` (Thaís).
-A new crate only with Rodrigo's ok and a license compatible with GPL-3.
+A new crate only with Rodrigo's ok and a license that fits its part (`LICENSING.md`).

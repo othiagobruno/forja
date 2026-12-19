@@ -93,7 +93,7 @@ fn refresh(world: &mut World, e: Entity) {
 /// Cameras and lights without a mask see and light every layer (only runs once some layer is in use).
 #[allow(clippy::type_complexity)]
 fn fill(mut cmd: Commands, q: Query<Entity, (Or<(With<Camera>, With<PointLight>, With<SpotLight>, With<DirectionalLight>)>, Without<RenderLayers>)>) {
-    for e in &q { cmd.entity(e).insert(all()); }
+    for e in &q { cmd.entity(e).try_insert(all()); }
 }
 
 #[cfg(test)]

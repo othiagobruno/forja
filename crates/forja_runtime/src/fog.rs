@@ -101,7 +101,7 @@ fn update(mut cams: Query<(Entity, &Camera, &GlobalTransform, &FogSettings, Opti
             _ => (Vec4::new(0.0, 1.0, 0.0, 8.0), Vec4::ZERO),
         };
         let k = f.height.map_or(0.0, |_| 1.0 / f.thickness);
-        cmd.entity(e).insert(HeightFog {
+        cmd.entity(e).try_insert(HeightFog {
             world_from_clip,
             camera: g.translation().extend(2000.0),
             color: Vec4::new(c.red, c.green, c.blue, 1.0),
@@ -146,7 +146,7 @@ fn prepare(mut cmd: Commands, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>
                 ..default()
             })
         });
-        if had.is_none_or(|h| h.0 != id) { cmd.entity(e).insert(PipeId(id, ms)); }
+        if had.is_none_or(|h| h.0 != id) { cmd.entity(e).try_insert(PipeId(id, ms)); }
     }
 }
 

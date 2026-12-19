@@ -127,6 +127,32 @@ pub enum Tonemap {
     None,
 }
 
+/// Smoothing of jagged edges (antialiasing). Empty = by quality: off on low, FXAA on medium (phones too), MSAA 4x on
+/// high (FXAA on Android, where MSAA crashes some devices).
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Antialias {
+    /// No smoothing: sharpest and cheapest, edges shimmer
+    Off,
+    /// Fast blur of the edges after the image is done (cheap, a little soft)
+    Fxaa,
+    /// Edge search after the image is done (sharper than FXAA, costs a bit more)
+    Smaa,
+    /// 4 samples per pixel on the edges of objects (best edges; heavy on phones; FXAA on Android)
+    Msaa,
+}
+
+impl Antialias {
+    /// What each quality uses when the camera does not choose.
+    pub fn for_quality(q: Quality, android: bool) -> Self {
+        match q {
+            Quality::Low => Self::Off,
+            Quality::Medium => Self::Fxaa,
+            Quality::High => if android { Self::Fxaa } else { Self::Msaa },
+        }
+    }
+}
+
 /// Camera look profile: color, glow and image finish. Goes on the same object as the camera.
 /// Empty field = the style's value (preset).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
@@ -168,6 +194,13 @@ pub struct Visual {
     /// Quality cap for this camera. Empty = the device's quality
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<Quality>,
+    /// Smoothing of jagged edges: fxaa, smaa, msaa or off. Empty = by quality (off on low, fxaa on medium, msaa on high)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub antialias: Option<Antialias>,
+    /// Light sharpening of the finished image (CAS), from 0 to 1. 0 = off. Brings back detail softened by FXAA or a
+    /// reduced resolution
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sharpen: Option<f32>,
 }
 
 /// Valores finais de um visual, ja com o estilo aplicado.
@@ -209,7 +242,7 @@ impl Visual {
     }
     /// Algum campo mudado por cima do estilo: o editor mostra "Do meu jeito".
     pub fn customized(&self) -> bool {
-        let Self { preset: _, quality: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
+        let Self { preset: _, quality: _, antialias: _, sharpen: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
             chromatic_aberration, depth_of_field, focus_distance } = self;
         tonemapping.is_some() || [exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette, chromatic_aberration,
             depth_of_field, focus_distance].iter().any(|v| v.is_some())

@@ -128,12 +128,12 @@ pub fn switches(app: &mut App) {
 fn switches_with(app: &mut App, retido: bool, sem_indireto: bool) {
     if retido {
         app.add_systems(PostUpdate, (|mut cmd: Commands, q: Query<Entity, (Added<Mesh3d>, Without<bevy::camera::visibility::NoCpuCulling>)>| {
-            for e in &q { cmd.entity(e).insert(bevy::camera::visibility::NoCpuCulling); }
+            for e in &q { cmd.entity(e).try_insert(bevy::camera::visibility::NoCpuCulling); }
         }).before(bevy::camera::visibility::VisibilitySystems::CheckVisibility));
     }
     if sem_indireto {
         app.add_systems(PostUpdate, |mut cmd: Commands, q: Query<Entity, (Added<Camera3d>, Without<bevy::render::view::NoIndirectDrawing>)>| {
-            for e in &q { cmd.entity(e).insert(bevy::render::view::NoIndirectDrawing); }
+            for e in &q { cmd.entity(e).try_insert(bevy::render::view::NoIndirectDrawing); }
         });
     }
 }

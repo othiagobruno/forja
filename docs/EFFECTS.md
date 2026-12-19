@@ -29,7 +29,7 @@ a fade, and an opening camera that tours the scene. Before and after photos, sid
 ## How each piece goes in
 Component in the schema (`forja_core`), functions in `script_api`, fields in the inspector, texts (Lara),
 a `forja run` test with a photo and `expect`, cost in `forja bench` (ms per frame and memory) and a quality
-level for phones. A new crate only with Rodrigo's OK and a GPL-3 compatible license (prefer what
+level for phones. A new crate only with Rodrigo's OK and a license that fits its part (`LICENSING.md`) (prefer what
 Bevy 0.20 already ships).
 
 ## Light and visual (Júlio), delivery 1, 17/12
@@ -61,7 +61,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Spot shadow | — | ✓ | ✓ |
 | Lamp (point) shadow | — | — | ✓ |
 | Atmosphere | gradient | gradient | ✓ |
-| MSAA 4x | — | — | ✓ (not on Android) |
+| Edge smoothing (`antialias`) | — | FXAA | MSAA 4x (FXAA on Android) |
 | Color, tonemapping, fog, flicker, time of day | ✓ | ✓ | ✓ |
 Sabrina's particles follow the same quality (`particles::Quality`).
 
@@ -129,8 +129,8 @@ on the Mac (±0.4 ms noise). "Rest" = frame minus scripts and physics, which is 
 
 Debug (3 rounds): high 5.39 / p95 7.29 → medium 5.30 / p95 6.89.
 Conclusion: on the M5 Max, shadows, MSAA and bloom weigh little: high → medium saves ~0.4 ms, and the sun shadow with 1
-cascade costs almost nothing. FXAA instead of MSAA costs the same as MSAA (tested), so medium does without
-edge smoothing. Most of the frame is CPU: scripts, physics, extraction and egui (André and Dev Senior).
+cascade costs almost nothing. FXAA instead of MSAA costs the same as MSAA (tested), so medium did without
+edge smoothing until 19/12 (see "Smooth edges"). Most of the frame is CPU: scripts, physics, extraction and egui (André and Dev Senior).
 
 ## Sky reflection on metals (Júlio), 17/12
 
@@ -753,3 +753,63 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   `decal::tests::malha_so_na_placa_nao_derruba`, `decal::tests::terreno_usa_os_triangulos_do_relevo`.
 
 ![Tire marks on the terrain: before (grid of heights) and after (relief triangles)](img/effects/decal_terrain.jpg)
+
+## Mipmaps on every 3D texture (Júlio), 19/12
+- **Problem:** the player image was grainy: asphalt, stone sidewalks and sand "rained" in black and white and
+  shimmered, and a car's paint had dark dots. Only the terrain had mipmaps; every other 3D texture had one level, so
+  each far pixel picked one random texel.
+- **Fix (`crates/forja_runtime/src/mips.rs`):** every image a 3D material uses (models' .glb/.gltf textures, the
+  `texture` of shapes and materials, project shader textures, cloth, decals) gets the chain of smaller versions when it
+  loads: 2 x 2 average in linear light (sRGB images) or plain (data), and normal maps average the directions and
+  renormalize. Not UI images, particles or `pixel_art`. It goes to the video card with the image and the RAM copy is
+  dropped as before (thrift.rs). KTX2 from the phone build already has its levels (Mateus, build) and only gets the
+  filter. A shader texture used as a table reads `tex_<name>_level(uv, 0.0)`, always the full image.
+- **Angled filter (anisotropic):** 4x on medium, 8x on high, off on low. With mipmaps alone a floor seen almost from
+  the side blurs (middle of the photo); with the filter it stays sharp (right).
+- **Cost** (release, Mac, medium, 1280x576; an open-map game scene, 286 textures):
+
+| | before | mipmaps | mipmaps + angled filter |
+|---|---|---|---|
+| video memory of images (profile `images_mb`) | 548 MB | 691 MB | 691 MB |
+| loading, CPU (all textures) | | 219 ms (0.76 ms each; slowest frame 73 ms) | 210 ms |
+| frame p50, 1800-frame drive, 2 interleaved rounds | 13.72 ms | 14.32 ms (one noisy round) | 13.83 ms |
+| frame p95 | 21.66 ms | 29.31 ms | 22.31 ms |
+
+  +26% of image memory (+33% on the textures that got levels; UI images did not). Per frame there is no difference
+  beyond the noise of the Mac under load (rounds vary by 1 ms). The video card's own time is not measured by
+  `forja run` yet; the angled filter is read there.
+- **Every quality**, editor and player. `FORJA_X_SEM_MIPS=1` (no mipmaps) and `FORJA_X_SEM_ANISO=1` (no angled
+  filter) exist only to photograph and measure; `FORJA_X_MIPS_TEMPO=1` writes the loading time on stderr.
+- **Proof:** `test_scenes/light`, scene `street` (`generate_street.py`): a long street of planks with grass and
+  poles, camera low. Left: before (grainy grass, noisy far planks); middle: mipmaps only (blurred); right: mipmaps and
+  the angled filter. Tests: `mips::tests::*` (checker becomes gray in linear light, normals keep length 1, repeat kept,
+  filter per quality).
+
+![Street before, with mipmaps only, with mipmaps and the angled filter](img/effects/mipmaps_street.jpg)
+
+## Smooth edges: FXAA on medium, choice per camera, SMAA and sharpening (Júlio), 19/12
+- **Problem:** phones run on medium, and medium drew every edge as a staircase that trembles while moving (poles,
+  curbs, car outlines). Android had nothing on high either (MSAA crashes some phones, bevy#8229).
+- **Default per quality:** low nothing; medium FXAA (one pass over the finished image, before the game's screens);
+  high MSAA 4x, FXAA on Android.
+- **Choice per camera:** `visual.antialias` = `fxaa`, `smaa`, `msaa` or `off` (empty = the quality's default;
+  `msaa` becomes FXAA on Android). `visual.sharpen` (0 to 1, CAS) gives back the detail FXAA or a reduced resolution
+  softens; 0 = off. Both are in the inspector (Visual, Advanced) and are kept when a script picks a style.
+- **Which is better:** on the street below, FXAA smooths the poles more than SMAA (medium preset) and costs the same;
+  FXAA with sharpening 0.4 keeps the edges smooth and the texture sharp. MSAA 4x is the cleanest on high.
+- **Cost**, `test_scenes/light` street (`proof_street.py`), release, Mac under load, 1280x720, p50 of 300 drawn
+  frames, median of 3 interleaved rounds (min-max):
+
+| medium | ms | high | ms |
+|---|---|---|---|
+| off | 3.93 (3.45-4.28) | off | 4.51 (4.34-4.73) |
+| FXAA (default) | 4.10 (4.07-4.12) | MSAA 4x (default) | 4.70 (4.37-4.93) |
+| SMAA | 3.96 (3.95-4.13) | SMAA | 4.62 (3.82-5.07) |
+| FXAA + sharpen 0.4 | 3.48 (3.44-4.17) | | |
+
+  Every option is within the noise of the rounds. A first measurement (scene `main`, medium, 5 rounds) at three
+  screen sizes gave the same: off / FXAA / MSAA 7.68 / 7.96 / 7.95 ms at 1280x720, 8.43 / 8.61 / 8.43 at 2868x1320 and
+  10.24 / 10.70 / 10.62 at 4096x2304, memory the same. **Not measured on a phone yet.**
+- Tests: `visual::tests::bordas_por_qualidade_e_por_escolha`.
+
+![Poles at 3 times their size: off, FXAA, SMAA, FXAA + sharpen 0.4, MSAA 4x](img/effects/edges.jpg)

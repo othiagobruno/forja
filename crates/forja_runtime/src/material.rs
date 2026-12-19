@@ -112,7 +112,10 @@ fn made(world: &mut World, base: &Handle<StandardMaterial>, spec: &MaterialSpec)
         let c = spec.emissive_color.as_deref().map_or(m.base_color, spawn::color).to_linear();
         m.emissive = c * spec.emissive.unwrap_or(1.0).max(0.0);
     }
-    if let Some(t) = &spec.texture { m.base_color_texture = (!t.is_empty()).then(|| world.resource::<AssetServer>().load::<Image>(t.clone())); }
+    if let Some(t) = &spec.texture {
+        if !t.is_empty() { crate::mips::want(world, t); }
+        m.base_color_texture = (!t.is_empty()).then(|| world.resource::<AssetServer>().load::<Image>(t.clone()));
+    }
     if let Some(u) = spec.unlit { m.unlit = u; }
     // Additive: Bevy adds color x alpha to what is behind (dst + src.rgb * src.a), with no sorting by alpha.
     match spec.blend {

@@ -105,10 +105,10 @@ fn run(mut cmd: Commands, mut q: Query<Body>, others: Query<&GlobalTransform>, s
                     // Passa pelo canto sem parar nele.
                     if (last && !m.lap) || (p - pos).with_y(0.0).length() > a.pace(v) * 0.2 + 0.3 { a.go(Some(nav::Goal::Point(p)), v); a.stop_at(None); }
                     else { m.at = if last { 1 } else { m.at + 1 }; a.go(Some(nav::Goal::Point(m.line[m.at])), v); a.stop_at(None); }
-                    if last && !m.lap { cmd.entity(me).remove::<Mover>(); }
+                    if last && !m.lap { cmd.entity(me).try_remove::<Mover>(); }
                 }
                 Goal::Flee(who) => {
-                    let Some((_, p)) = find(who) else { events.push((id.clone(), false)); a.go(None, None); cmd.entity(me).remove::<Mover>(); continue };
+                    let Some((_, p)) = find(who) else { events.push((id.clone(), false)); a.go(None, None); cmd.entity(me).try_remove::<Mover>(); continue };
                     m.wait -= DT;
                     if m.wait > 0.0 { continue; }
                     m.wait = 0.3;
@@ -129,7 +129,7 @@ fn run(mut cmd: Commands, mut q: Query<Body>, others: Query<&GlobalTransform>, s
                     m.wait -= DT;
                     if m.wait <= 0.0 { a.go(Some(nav::Goal::Point(spot(*r, 0.0))), v); a.stop_at(None); m.wait = 0.5 + (pos.x * 7.3 + pos.z * 3.1).sin().abs() * 1.5; }
                 },
-                Goal::Point(_) | Goal::Chase(..) => { cmd.entity(me).remove::<Mover>(); }
+                Goal::Point(_) | Goal::Chase(..) => { cmd.entity(me).try_remove::<Mover>(); }
             }
             continue;
         }
@@ -196,7 +196,7 @@ fn run(mut cmd: Commands, mut q: Query<Body>, others: Query<&GlobalTransform>, s
         if let Some(ok) = done {
             events.push((id.clone(), ok));
             if let Some(mut x) = vel { x.0 = if rolls { x.0 * Vec3::Y } else { Vec3::ZERO }; }
-            cmd.entity(me).remove::<Mover>();
+            cmd.entity(me).try_remove::<Mover>();
             continue;
         }
         // Desvia do que esta na frente: para os lados, e por cima quando voa. Quem tem caminho confia nele.

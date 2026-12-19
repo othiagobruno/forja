@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 /// Imagens pedidas com pixel_art: sem suavizar.
 #[derive(Resource, Default)]
-struct Sharp(HashSet<String>);
+pub(crate) struct Sharp(pub(crate) HashSet<String>);
 /// Imagens usadas com `texture_tile`: repetem em vez de esticar a borda.
 #[derive(Resource, Default)]
 struct Tiled(HashSet<String>);

@@ -42,7 +42,7 @@ fn update(mut cmd: Commands, mut q: Query<Drawn>, owners: Query<(&Trail, &Global
         let head = owner.filter(|(t, _)| t.on).map(|(_, g)| g.translation());
         advance(&mut r.points, head, dt, life, width);
         if r.points.len() < 2 {
-            if owner.is_none() && r.points.is_empty() { cmd.entity(e).despawn(); }
+            if owner.is_none() && r.points.is_empty() { cmd.entity(e).try_despawn(); }
             vis.set_if_neq(Visibility::Hidden);
             continue;
         }
