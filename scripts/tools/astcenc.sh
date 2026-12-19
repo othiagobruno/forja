@@ -1,7 +1,7 @@
 #!/bin/sh
 # astcenc (ARM-software/astc-encoder, Apache-2.0): compressor de texturas ASTC usado pelo `forja build` (peca 17).
 # Aprovado pelo usuario so dentro do projeto: baixa o release oficial na versao fixa, confere o SHA-256 e guarda em
-# tools/astcenc/<versao>/ (ignorada pelo git). Nada de brew, nada no PATH. Imprime o caminho do executavel.
+# tools/astcenc/<versao>/ (ignorada pelo git; ou $FORJA_TOOLS/astcenc/<versao>/). Nada de brew, nada no PATH. Imprime o caminho do executavel.
 # Uso: sh scripts/tools/astcenc.sh
 set -eu
 cd "$(dirname "$0")/../.."
@@ -12,7 +12,8 @@ case "$(uname -s)-$(uname -m)" in
   Linux-aarch64)   ZIP=astcenc-$VERSAO-linux-arm64.zip;     SHA=d87287e02e3fd335334dace5a6a1ffcb705ed5aa9d5a5c5624fa50860f665fde ;;
   *) echo "astcenc: sistema sem release conhecido ($(uname -s) $(uname -m))" >&2; exit 1 ;;
 esac
-DIR=tools/astcenc/$VERSAO
+# FORJA_TOOLS: where to keep it (the installed Forja.app uses ~/Library/Caches/Forja/tools; the app itself stays read-only).
+DIR=${FORJA_TOOLS:-$PWD/tools}/astcenc/$VERSAO
 achar() { find "$DIR" -type f -name 'astcenc*' ! -name '*.zip' -perm -u+x 2>/dev/null | sort | head -1; }
 EXE=$(achar)
 if [ -z "$EXE" ]; then
@@ -26,4 +27,4 @@ if [ -z "$EXE" ]; then
   EXE=$(achar)
   [ -n "$EXE" ] || { echo "astcenc: o pacote nao trouxe o executavel" >&2; exit 1; }
 fi
-echo "$PWD/$EXE"
+echo "$EXE"

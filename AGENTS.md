@@ -50,6 +50,9 @@ User decision (17/12/2026): "I don't want our engine niche; it must be configura
 - **Running a game also takes a slot**: `forja run`, `forja_player`, benches, measuring scripts and the emulator go
   through `scripts/queue.sh` too (e.g. `scripts/queue.sh forja -p test_scenes/basic run proof.json`). Never run two
   games or two measurements of your own at the same time.
+- **The emulator and Unity take a slot the whole time they are open** (user, 19/12: "o pc ta travando"): `queue.sh`
+  counts them by itself, so with the emulator open only 1 build runs. One emulator on the Mac at a time, opened only for
+  the test and closed right after (it holds ~6 GB). Before opening it, check `scripts/queue.sh --ver` and `pgrep qemu`.
 - Run the full `check.sh` only when code changed, and once per delivery. Docs, texts and images only:
   `sh scripts/guard-generic.sh` is enough. While working, test only your crate (`scripts/queue.sh cargo test -p ...`).
 - Close what you open (games, emulator, watchers, servers) and delete your clean copies and their `target/` when done.
