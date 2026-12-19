@@ -164,7 +164,8 @@ fn drive(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim, &mut Machine)
                 player.stop_all();
                 // Todos os clipes "tocando" parados no tempo: quem anda e o animator (seek), com peso 0 ate entrar.
                 for n in &shared.all { player.play(*n).set_speed(0.0).set_weight(0.0); }
-                cmd.entity(*p).insert(AnimationGraphHandle(shared.graph.clone())).remove::<AnimationTransitions>();
+                // `try_`: como em anim::models, a cena pode ter sido trocada antes de o comando rodar.
+                cmd.entity(*p).try_insert(AnimationGraphHandle(shared.graph.clone())).try_remove::<AnimationTransitions>();
             }
             m.built = Some(Built { key: gkey, shared, players: mine.clone() });
             m.lit.clear();
@@ -192,7 +193,7 @@ fn drive(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim, &mut Machine)
         // Estado da primeira camada (o de partida e cada troca): o script ve em state(id) e animation(id).
         if let Some(s) = m.run.state(&m.def, 0) && s != a.name {
             a.name = s.to_string();
-            cmd.entity(e).queue(|mut w: EntityWorldMut| { if let Some(mut a) = w.get_mut::<Anim>() { a.set_changed(); } });
+            cmd.entity(e).queue_silenced(|mut w: EntityWorldMut| { if let Some(mut a) = w.get_mut::<Anim>() { a.set_changed(); } });
         }
         if !out.is_empty() {
             let mut sh = load.sc.shared.lock().unwrap();

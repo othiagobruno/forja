@@ -821,3 +821,15 @@ Load-independent A/B: instructions retired (`/usr/bin/time -l`), 5 interleaved r
   aren't turned and only maps the finger into a turned item's own space for turned ones.
 - `ui_blend: "gamma"`: off by default, nothing runs. On, it costs two full-screen passes per frame on the interface camera
   (image to gamma before the UI, back to linear after) and re-encodes the colors of UI items only when they are re-extracted.
+
+## Screens for the migration: draw order, list template order, scale with shadow and outline, set_image (19/12/2026, Dev Senior)
+
+Same A/B (instructions retired, 5 interleaved runs of `lista_rola_toca_digita_e_pausa`), base `3d46615`.
+
+| | Median | Runs (billions) |
+|---|---|---|
+| Before | 4.232 | 4.325, 4.172, 4.222, 4.251, 4.232 |
+| After | 4.234 (+0.05%, noise) | 4.362, 4.194, 4.212, 4.241, 4.234 |
+
+- Draw order costs nothing per frame: each screen item gets a `ZIndex` from its place in the scene once, when it spawns.
+- `ui_to` scale now goes through the same pose system as rotation, which only runs while an item is turned or scaled.

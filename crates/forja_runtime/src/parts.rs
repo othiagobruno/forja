@@ -113,7 +113,7 @@ fn run(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Parts)>, tree: Query<
                 sc.shared.lock().unwrap().errors.push(format!("set_part: the model of '{}' has no part '{}'; it has: {}", o.def.id, x.name, names.join(", ")));
                 continue;
             };
-            if let Some(v) = x.pose.visible { cmd.entity(n).insert(if v { Visibility::Inherited } else { Visibility::Hidden }); }
+            if let Some(v) = x.pose.visible { cmd.entity(n).try_insert(if v { Visibility::Inherited } else { Visibility::Hidden }); }
             let Ok(now) = poses.get(n).copied() else { continue };
             let rest = *p.rest.entry(n).or_insert(now);
             // O que o pedido nao traz fica como esta.

@@ -109,7 +109,42 @@ pub fn ui(world: &mut World, e: Entity, c: &Components) {
     // A interface fica em entidades proprias, presas ao objeto por OwnedBy, para nao herdar a posicao 3D.
     let mut tops = vec![];
     nodes(world, c, &mut tops);
-    for t in tops { world.entity_mut(t).insert(OwnedBy(e)); }
+    if tops.is_empty() { return; }
+    // Ordem de desenho = ordem da cena, como os irmaos no Unity (o de baixo na lista fica na frente). Sem isto o Bevy
+    // desenha irmaos de tipos diferentes na ordem em que os guarda. Itens do mesmo objeto: fundo antes, texto por cima.
+    let rank = rank(world, e);
+    sort_parts(world, &mut tops);
+    for (i, t) in tops.into_iter().enumerate() { world.entity_mut(t).insert((OwnedBy(e), ZIndex(rank.saturating_mul(8).saturating_add(i as i32)))); }
+}
+/// Posicao do objeto na cena (ordem de desenho dos itens de tela). Objeto criado pelo script: depois de todos.
+#[derive(Resource, Default)]
+struct Ranks { scene: usize, of: HashMap<String, i32>, next: i32 }
+fn rank(world: &mut World, e: Entity) -> i32 {
+    let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
+    let scene = world.get_resource::<Current>().and_then(|c| c.scene.clone());
+    let mut r = world.get_resource_or_insert_with(Ranks::default);
+    let key = scene.as_ref().map_or(0, |s| std::sync::Arc::as_ptr(s) as usize);
+    if r.scene != key {
+        r.scene = key;
+        r.of = scene.iter().flat_map(|s| s.objects.iter()).enumerate().map(|(i, o)| (o.id.clone(), i as i32)).collect();
+        r.next = r.of.len() as i32;
+    }
+    if let Some(&i) = r.of.get(&id) { return i; }
+    r.next += 1;
+    r.next
+}
+/// Itens de tela de um objeto do fundo para a frente: painel, lista, imagem, barra, campo e abas, controle, botao, texto.
+pub(crate) fn sort_parts(world: &World, tops: &mut [Entity]) {
+    let kind = |t: &Entity| {
+        let t = *t;
+        let kid = |f: &dyn Fn(Entity) -> bool| world.get::<Children>(t).is_some_and(|c| c.iter().any(f));
+        if world.get::<TextBox>(t).is_some() { 7 } else if world.get::<ButtonFace>(t).is_some() { 6 }
+        else if world.get::<crate::screen::Field>(t).is_some() || world.get::<crate::screen::TabRow>(t).is_some() { 4 }
+        else if world.get::<crate::screen::ListView>(t).is_some() { 1 }
+        else if kid(&|x| world.get::<BarFill>(x).is_some()) { 3 } else if kid(&|x| world.get::<Knob>(x).is_some()) { 5 }
+        else if world.get::<ImageNode>(t).is_some() { 2 } else { 0 }
+    };
+    tops.sort_by_key(kind);
 }
 /// Nos de tela dos componentes, sem dono: o objeto (ui) ou uma linha de lista (screen.rs) prende os de cima.
 pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
