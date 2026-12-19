@@ -1,0 +1,21 @@
+{
+  "objects": [
+    {"id": "camera", "position": [0, 2, 8], "components": {"camera": {"fov": 60.0}}},
+    {"id": "game", "components": {"script": {"path": "scripts/order.rhai"}}},
+    {"id": "image_under", "components": {"image": {"path": "images/button_frame.png", "color": "#ff0000", "anchor": "top_left", "offset": [20, 20], "size": [100, 60]}}},
+    {"id": "panel_over", "components": {"panel": {"anchor": "top_left", "offset": [20, 20], "size": [100, 60], "radius": 0, "padding": 0, "color": "#0000ff", "block": false}}},
+    {"id": "panel_under", "components": {"panel": {"anchor": "top_left", "offset": [200, 20], "size": [100, 60], "radius": 0, "padding": 0, "color": "#00ff00", "block": false}}},
+    {"id": "image_over", "components": {"image": {"path": "images/button_frame.png", "color": "#ff0000", "anchor": "top_left", "offset": [200, 20], "size": [100, 60]}}},
+    {"id": "holder", "components": {"panel": {"anchor": "top_left", "offset": [20, 120], "size": [300, 100], "radius": 0, "padding": 0, "color": "#202020", "block": false}}},
+    {"id": "inner_image", "parent": "holder", "components": {"image": {"path": "images/button_frame.png", "color": "#ff0000", "anchor": "top_left", "size": [100, 60]}}},
+    {"id": "inner_panel", "parent": "holder", "components": {"panel": {"anchor": "top_left", "size": [100, 60], "radius": 0, "padding": 0, "color": "#0000ff", "block": false}}},
+    {"id": "row", "active": false, "components": {"panel": {"anchor": "top_left", "size": [100, 60], "radius": 0, "padding": 0, "color": "#00000000", "block": false}}},
+    {"id": "row_back", "parent": "row", "components": {"panel": {"anchor": "top_left", "size": [100, 60], "radius": 0, "padding": 0, "color": "#00ff00", "block": false}}},
+    {"id": "row_front", "parent": "row", "components": {"panel": {"anchor": "top_left", "size": [100, 60], "radius": 0, "padding": 0, "color": "#0000ff", "block": false}}},
+    {"id": "rows", "components": {"list": {"item": "row", "anchor": "top_left", "offset": [20, 300], "size": [300, 70], "item_size": [100, 60]}}},
+    {"id": "swap", "components": {"image": {"path": "images/button_frame.png", "anchor": "top_left", "offset": [20, 420], "size": [100, 60]}}},
+    {"id": "big", "components": {"text": {"text": "Scale", "size": 24, "anchor": "bottom", "offset": [0, -200], "width": 200, "height": 60, "align": "center", "valign": "middle", "shadow": {"color": "#ff0000", "offset": [4, 4]}, "outline": {"color": "#0000ff", "width": 2}}}},
+    {"id": "ref", "components": {"text": {"text": "Scale", "size": 48, "anchor": "bottom", "offset": [0, -80], "width": 400, "height": 120, "align": "center", "valign": "middle", "shadow": {"color": "#ff0000", "offset": [8, 8]}, "outline": {"color": "#0000ff", "width": 4}}}},
+    {"id": "loose", "components": {"text": {"text": "Loose", "size": 24, "anchor": "bottom", "offset": [0, -10], "shadow": {"color": "#ff0000", "offset": [4, 4]}, "outline": {"color": "#0000ff", "width": 2}}}}
+  ]
+}

@@ -1167,6 +1167,12 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_size(w, &id, size))));
         Ok(())
     });
+    f!("set_image", |s, id: &str, path: &str| -> () {
+        ui!(s, id, "image");
+        let (id, path) = (id.to_string(), path.to_string());
+        s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_image(w, &id, &path))));
+        Ok(())
+    });
     // Item de tela gira no plano da tela: um numero so, em graus (positivo = anti-horario). Objeto 3D usa x, y, z.
     f!("set_rotation", |s, id: &str, deg: Dynamic| -> () {
         ui!(s, id, "panel, image, button or text");
