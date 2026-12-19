@@ -270,3 +270,35 @@ fn stretch_fills_long_screens() {
         assert!(near(side[1], 20.0 * k / h) && near(side[3], 1.0 - 20.0 * k / h) && ((side[2] - side[0]) * w - 50.0 * k).abs() < 2.0, "{name}: em pe\n{show}");
     }
 }
+
+/// Regressao da 0.2.0: tela fechada (Node guardado) e aberta de novo tem que desenhar igual, inclusive o texto (que
+/// precisa medir de novo). Teste por foto: antes (10), fechado (25) e depois (50); os pixels voltam iguais.
+#[test]
+fn reopened_items_draw_the_same() {
+    let plan = serde_json::json!({"scene": "reopen", "frames": 52, "screen": [390, 844], "screenshots": [10, 25, 50]});
+    let (_, rep, tmp) = run_turn("reabre", "linear", plan);
+    let load = |f: u32| {
+        let bytes = std::fs::read(tmp.join(format!("out/frame_{f:05}.png"))).unwrap_or_else(|e| panic!("sem foto {f} ({e}) {}", rep["errors"]));
+        if let Some(keep) = std::env::var_os("FORJA_FOTOS") { let _ = std::fs::write(PathBuf::from(keep).join(format!("reopen_{f}.png")), &bytes); }
+        bevy::image::Image::from_buffer(&bytes, bevy::image::ImageType::Extension("png"), bevy::image::CompressedImageFormats::NONE, true,
+            bevy::image::ImageSampler::Default, bevy::asset::RenderAssetUsages::all()).unwrap()
+    };
+    let (a, mid, b) = (load(10), load(25), load(50));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let diff = |x: &bevy::image::Image, y: &bevy::image::Image, y0: u32, y1: u32| {
+        let mut n = 0;
+        for py in y0..y1 { for px in 0..390 {
+            let (c, d) = (x.get_color_at(px, py).unwrap().to_srgba(), y.get_color_at(px, py).unwrap().to_srgba());
+            if (c.red - d.red).abs() + (c.green - d.green).abs() + (c.blue - d.blue).abs() > 0.06 { n += 1; }
+        } }
+        n
+    };
+    // Faixas (y em pixels, area segura de 54 em cima): texto solto, sem largura, painel, layer, imagem+botao, barra.
+    for (name, y0, y1) in [("texto solto", 114, 150), ("texto sem largura", 164, 200), ("texto no painel", 224, 324),
+        ("texto com layer", 344, 444), ("imagem e botao", 464, 534), ("barra", 554, 578)] {
+        assert!(diff(&a, &mid, y0, y1) > 50, "{name}: fechado tem que sumir (o teste nao ve nada)");
+        let d = diff(&a, &b, y0, y1);
+        assert!(d < 20, "{name}: aberto de novo tem que voltar igual ({d} pixels diferentes) {}", rep["errors"]);
+    }
+    assert!(diff(&a, &b, 54, 100) < 20, "o texto que nunca fechou fica igual");
+}
