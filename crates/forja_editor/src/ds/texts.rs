@@ -607,6 +607,8 @@ pub mod campo {
     pub const SHADOW: Txt = Txt(["Sombra", "Shadow"]);
     /// `campo.outline`
     pub const OUTLINE: Txt = Txt(["Contorno", "Outline"]);
+    /// `campo.rotation`
+    pub const ROTATION: Txt = Txt(["Giro", "Rotation"]);
     /// `campo.heightmap`
     pub const HEIGHTMAP: Txt = Txt(["Relevo", "Height map"]);
     /// `campo.layers`
@@ -772,9 +774,9 @@ pub mod campo {
     /// `campo.camera_curve`
     pub const CAMERA_CURVE: Txt = Txt(["Curva câmeras", "Camera curve"]);
     /// `campo.center_of_mass`
-    pub const CENTER_OF_MASS: Txt = Txt(["Centro de massa", "Center of mass"]);
+    pub const CENTER_OF_MASS: Txt = Txt(["Centro de massa", "Centro de massa"]);
     /// `campo.ignore_collision`
-    pub const IGNORE_COLLISION: Txt = Txt(["Camadas que não batem", "Ignore collision"]);
+    pub const IGNORE_COLLISION: Txt = Txt(["Camadas que não batem", "Camadas que não batem"]);
     /// `campo.lens_shift`
     pub const LENS_SHIFT: Txt = Txt(["Mover imagem", "Lens shift"]);
     /// `campo.camera`
@@ -5827,6 +5829,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.middle", opcao::MIDDLE),
     ("opcao.vertical", opcao::VERTICAL),
     ("opcao.horizontal", opcao::HORIZONTAL),
+    ("campo.rotation", campo::ROTATION),
     ("comp.terrain", comp::TERRAIN),
     ("campo.heightmap", campo::HEIGHTMAP),
     ("campo.layers", campo::LAYERS),

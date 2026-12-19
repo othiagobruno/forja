@@ -1145,6 +1145,13 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_size(w, &id, size))));
         Ok(())
     });
+    // Item de tela gira no plano da tela: um numero so, em graus (positivo = anti-horario). Objeto 3D usa x, y, z.
+    f!("set_rotation", |s, id: &str, deg: Dynamic| -> () {
+        ui!(s, id, "panel, image, button or text");
+        let (d, id) = (num(&deg)?, id.to_string());
+        s.cmds.push(Cmd::Ui(Box::new(move |w| screen::set_rotation(w, &id, d))));
+        Ok(())
+    });
     f!("list_tapped", |s, id: &str| -> rhai::INT { ui!(s, id, "list"); Ok(ray::with_world(|w| screen::tapped(w, id)).unwrap_or(-1)) });
     f!("scroll_to", |s, id: &str, i: rhai::INT| -> () { ui!(s, id, "list"); let id = id.to_string(); s.cmds.push(Cmd::Ui(Box::new(move |w| screen::scroll_to(w, &id, i.max(0) as usize)))); Ok(()) });
     f!("field_text", |s, id: &str| -> String { ui!(s, id, "text_field"); Ok(ray::with_world(|w| screen::field_text(w, id)).unwrap_or_default()) });
@@ -1160,7 +1167,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
                 "alpha" => l.alpha = Some(num(v)?.clamp(0.0, 1.0)),
                 "scale" => l.scale = Some(num(v)?.max(0.0)),
                 "size" => { let a = v.clone().into_typed_array::<Dynamic>().map_err(|_| "size is [w, h]")?; if a.len() != 2 { return Err("size is [w, h]".into()); } l.size = Some(Vec2::new(num(&a[0])?, num(&a[1])?).max(Vec2::ZERO)); }
-                _ => return Err(format!("option '{k}' doesn't exist; use offset, alpha, scale and size").into()),
+                "rotation" => l.rotation = Some(num(v)?),
+                _ => return Err(format!("option '{k}' doesn't exist; use offset, alpha, scale, size and rotation").into()),
             }
         }
         Ok(l)

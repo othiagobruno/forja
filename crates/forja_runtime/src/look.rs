@@ -45,8 +45,11 @@ fn past_edge(b: [f32; 4]) -> bool { b[0] < -0.005 || b[1] < -0.005 || b[2] > 1.0
 /// Caixa de um no de interface, de 0 a 1.
 fn node_rect(world: &World, e: Entity, phys: Vec2) -> Option<[f32; 4]> {
     let (n, t) = (world.get::<ComputedNode>(e)?, world.get::<UiGlobalTransform>(e)?);
-    let c = t.to_scale_angle_translation().2;
-    let (a, b) = ((c - n.size / 2.0) / phys, (c + n.size / 2.0) / phys);
+    // Girado: a caixa que cobre os 4 cantos.
+    let h = n.size / 2.0;
+    let (mut a, mut b) = (Vec2::MAX, Vec2::MIN);
+    for p in [Vec2::new(-h.x, -h.y), Vec2::new(h.x, -h.y), Vec2::new(-h.x, h.y), h] { let q = t.transform_point2(p); a = a.min(q); b = b.max(q); }
+    let (a, b) = (a / phys, b / phys);
     Some([a.x, a.y, b.x, b.y])
 }
 
@@ -98,6 +101,8 @@ pub fn inspect(world: &mut World) -> Value {
         };
         let Some(b) = rect else { continue };
         let mut j = json!({"id": od.id, "kind": kind, "rect": rect_json(b), "center": center(b), "visible": visible && on_screen(b)});
+        // Item girado: o rect e a caixa de fora; o giro vai junto, em graus (positivo = anti-horario).
+        if let Some(t) = world.get::<crate::screen::Turn>(e) && t.0 != 0.0 { j["rotation"] = json!(r(t.0)); }
         if past_edge(b) { j["cut"] = json!(true); }
         if let Some((_, t)) = text { j["text"] = json!(t); }
         if kind == "bar" && let Some(f) = world.get::<Children>(e).and_then(|ch| ch.iter().find_map(|x| world.get::<fx::BarFill>(x).map(|f| f.0))) { j["value"] = json!(r(f)); }

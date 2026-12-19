@@ -17,7 +17,7 @@ pub(crate) struct ShadowAt(pub [f32; 2]);
 pub(crate) struct Ink(pub Vec2);
 /// Texto com contorno: as copias que seguem o texto e o tamanho dele.
 #[derive(Component)]
-pub(crate) struct Inked(Vec<Entity>);
+pub(crate) struct Inked(pub(crate) Vec<Entity>);
 #[derive(Component)]
 pub(crate) struct UiBox(pub Anchor, pub [f32; 2], pub [f32; 2]);
 #[derive(Component)]
@@ -144,6 +144,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
             world.entity_mut(label).insert(Inked(copies));
         }
         world.entity_mut(n).add_child(label);
+        if t.rotation != 0.0 { world.entity_mut(n).insert(crate::screen::Turn(t.rotation)); }
         out.push(n);
     }
     if let Some(b) = &c.button {
@@ -153,6 +154,7 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         let square = (b.size[0] - b.size[1]).abs() < 1.0;
         let n = if square { round(n, 50.0) } else { Node { border_radius: BorderRadius::all(px(18)), ..n } };
         let face = world.spawn((n, BackgroundColor(col), UiBox(b.anchor, b.offset, b.size), ButtonFace(b.action.clone(), col), crate::screen::Touchable(if b.disabled { crate::screen::Hit::Block } else { crate::screen::Hit::Action(b.action.clone()) }, 0.0))).add_child(label).id();
+        if b.rotation != 0.0 { world.entity_mut(face).insert(crate::screen::Turn(b.rotation)); }
         out.push(face);
         if let Some(s) = &b.style { world.entity_mut(face).insert(crate::style::Styled { disabled: b.disabled, ..crate::style::Styled::new(s) }); world.entity_mut(label).insert(crate::style::StyledText); }
     }

@@ -147,7 +147,7 @@ type Fills = Or<(With<fx::BarFill>, With<crate::screen::Thumb>)>;
 type Look<'a> = (Option<&'a mut Node>, Option<&'a mut BackgroundColor>, Option<&'a mut TextColor>, Option<&'a mut TextFont>, Option<&'a mut fx::TextLabel>, Option<&'a mut TextShadow>, Option<&'a FromStyle>);
 #[allow(clippy::too_many_arguments)]
 fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<DiskRoot>>, server: Res<AssetServer>, mut images: ResMut<Assets<Image>>, mut lib: Local<HashMap<String, Handle<Image>>>,
-    mut errors: ResMut<Errors>, items: Query<(Entity, Ref<Styled>, Option<&Children>)>, texts: Query<(), With<StyledText>>, fills: Query<(), Fills>, mut looks: Query<Look>, mut c: Commands) {
+    mut errors: ResMut<Errors>, gamma: Option<Res<crate::ui_blend::UiGamma>>, items: Query<(Entity, Ref<Styled>, Option<&Children>)>, texts: Query<(), With<StyledText>>, fills: Query<(), Fills>, mut looks: Query<Look>, mut c: Commands) {
     let Some(st) = styles else { return };
     let all = st.is_changed() || screen.is_changed();
     let k = if screen.0.min_element() > 0.0 { screen.0.min_element() / core::UI_SHORT_SIDE } else { 1.0 };
@@ -175,7 +175,7 @@ fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<Disk
         // Texto solto: a sombra do estilo vira sombra das letras; sem sombra no estilo, as letras ficam limpas.
         if let Some(mut sh) = tsh { match p.shadow { Some((col, [x, y, ..])) if p.background.is_none() => { sh.color = a(col); sh.offset = Vec2::new(x, y) * k; } _ => sh.color = Color::NONE } }
         match &p.image {
-            Some(path) => if let Some(h) = image(path, root.as_deref(), st.packed.as_ref(), &server, &mut images, &mut lib, &mut errors) {
+            Some(path) => if let Some(h) = image(path, root.as_deref(), st.packed.as_ref(), &server, &mut images, &mut lib, &mut errors, gamma.is_some()) {
                 let [t, r, b, l] = p.slices;
                 let mode = if p.slices == [0.0; 4] { NodeImageMode::Stretch } else { NodeImageMode::Sliced(TextureSlicer { border: BorderRect { min_inset: Vec2::new(l, t), max_inset: Vec2::new(r, b) }, center_scale_mode: SliceScaleMode::Stretch, sides_scale_mode: SliceScaleMode::Stretch, max_corner_scale: k }) };
                 c.entity(e).insert((ImageNode { image: h, color: a(p.image_color), image_mode: mode, visual_box: VisualBox::BorderBox, ..default() }, FromStyle));
@@ -199,13 +199,15 @@ fn set_text(p: &Paint, a: &dyn Fn([f32; 4]) -> Color, tc: Option<Mut<TextColor>>
     if let (Some(mut f), Some(path)) = (tf, &p.font) { f.font = server.load::<Font>(path.clone()).into(); }
 }
 /// Imagem do estilo: do projeto, ou da biblioteca enquanto o projeto nao tem a copia.
-fn image(path: &str, root: Option<&DiskRoot>, packed: Option<&std::collections::HashSet<String>>, server: &AssetServer, images: &mut Assets<Image>, lib: &mut HashMap<String, Handle<Image>>, errors: &mut Errors) -> Option<Handle<Image>> {
+#[allow(clippy::too_many_arguments)]
+fn image(path: &str, root: Option<&DiskRoot>, packed: Option<&std::collections::HashSet<String>>, server: &AssetServer, images: &mut Assets<Image>, lib: &mut HashMap<String, Handle<Image>>, errors: &mut Errors, gamma: bool) -> Option<Handle<Image>> {
     // No disco, olha o arquivo; no pacote, a lista de styles/ que veio (fora de styles/ nao da para saber: carrega).
     let in_project = match (root, packed) { (Some(r), _) => r.0.join(path).is_file(), (None, Some(p)) => !path.starts_with("styles/") || p.contains(path), (None, None) => true };
-    if in_project { return Some(server.load(path.to_string())); }
+    // ui_blend gamma: sem a conversao sRGB (ui_blend.rs).
+    if in_project { return Some(crate::ui_blend::load(server, path.to_string(), gamma)); }
     if let Some(h) = lib.get(path) { return Some(h.clone()); }
     let Some(bytes) = core::style::library_image(path) else { errors.new.push(format!("style: image '{path}' isn't in the project")); return None };
-    let img = Image::from_buffer(bytes, ImageType::Extension("png"), CompressedImageFormats::NONE, true, ImageSampler::linear(), RenderAssetUsages::RENDER_WORLD).ok()?;
+    let img = Image::from_buffer(bytes, ImageType::Extension("png"), CompressedImageFormats::NONE, !gamma, ImageSampler::linear(), RenderAssetUsages::RENDER_WORLD).ok()?;
     let h = images.add(img);
     lib.insert(path.to_string(), h.clone());
     Some(h)

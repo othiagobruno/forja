@@ -98,7 +98,15 @@ pub struct Project {
     /// Baked light (lightmap): density and memory cap
     #[serde(default, skip_serializing_if = "is_default")]
     pub lightmap: lightmap::Settings,
+    /// How see-through screen items mix with what is behind them. linear (default) = physically right;
+    /// gamma = like Unity in a Gamma color space project: a dark glass at the same alpha looks darker
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub ui_blend: UiBlend,
 }
+/// Mixing of see-through screen items (`ui_blend` in forja.json).
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum UiBlend { #[default] Linear, Gamma }
 fn version() -> String { "0.1.0".into() }
 fn pt() -> String { "pt".into() }
 fn is_pt(s: &String) -> bool { s == "pt" }
@@ -1423,6 +1431,10 @@ pub struct Text {
     /// Outline around the letters, {color, width}
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outline: Option<TextOutline>,
+    /// Turn in degrees around the item center; positive = counter-clockwise (like Unity). Touch follows the turned shape.
+    /// In scripts: set_rotation(id, degrees) and ui_to(id, #{rotation: ...}, secs)
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub rotation: f32,
 }
 fn font() -> f32 { 24.0 }
 /// Text shadow.
@@ -1483,6 +1495,10 @@ pub struct Button {
     /// Off: doesn't respond to touch and uses the style's disabled look. In scripts: set_enabled(id, on)
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub disabled: bool,
+    /// Turn in degrees around the item center; positive = counter-clockwise (like Unity). Touch follows the turned shape.
+    /// In scripts: set_rotation(id, degrees) and ui_to(id, #{rotation: ...}, secs)
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub rotation: f32,
 }
 fn btn() -> [f32; 2] { [88.0, 88.0] }
 fn btn_color() -> String { "#2f6fedcc".into() }
@@ -1568,6 +1584,10 @@ pub struct UiImage {
     /// Style from styles/<name>.style.json
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
+    /// Turn in degrees around the item center; positive = counter-clockwise (like Unity). Touch follows the turned shape.
+    /// In scripts: set_rotation(id, degrees) and ui_to(id, #{rotation: ...}, secs)
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub rotation: f32,
 }
 fn img_size() -> [f32; 2] { [100.0, 100.0] }
 
@@ -1601,6 +1621,10 @@ pub struct Panel {
     /// outside the panel does not reach it
     #[serde(default, skip_serializing_if = "is_false")]
     pub clip: bool,
+    /// Turn in degrees around the item center; positive = counter-clockwise (like Unity). Touch follows the turned shape.
+    /// In scripts: set_rotation(id, degrees) and ui_to(id, #{rotation: ...}, secs)
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub rotation: f32,
 }
 fn panel_size() -> [f32; 2] { [300.0, 200.0] }
 fn panel_color() -> String { "#14161ccc".into() }

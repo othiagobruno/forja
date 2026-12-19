@@ -806,3 +806,18 @@ binary at base `e7121d9` vs this change.
 - Touch clipping walks up each touchable's parents only when the screen moved (same rule as before for list rows).
 - Outline = 4 copies of the text behind it (like Unity's Outline); they only update when that text or its size changes.
 - Text shadow offset now scales with the screen like everything else (same 1.5 points; 1.5 px on a 390-point phone).
+
+## Screens for the migration: rotation and `ui_blend` (19/12/2026, Dev Senior)
+
+Load-independent A/B: instructions retired (`/usr/bin/time -l`), 5 interleaved runs of the screen test
+`lista_rola_toca_digita_e_pausa`, test binary at base `4cea3f0` vs this change.
+
+| | Median | Runs (billions) |
+|---|---|---|
+| Before | 4.072 | 4.033, 4.062, 4.103, 4.072, 4.080 |
+| After | 4.081 (+0.2%, noise) | 4.197, 4.036, 4.084, 4.081, 4.074 |
+
+- `rotation`: the turn system only runs while some screen item has a turn; touch keeps the plain box test for items that
+  aren't turned and only maps the finger into a turned item's own space for turned ones.
+- `ui_blend: "gamma"`: off by default, nothing runs. On, it costs two full-screen passes per frame on the interface camera
+  (image to gamma before the UI, back to linear after) and re-encodes the colors of UI items only when they are re-extracted.
