@@ -613,3 +613,33 @@ Fallbacks:
   profile, `opt-level "s"`, would make it about half). The test `sign_app_with_saved_certificate_and_profile`
   signs a fake app with a throwaway certificate on every `check.sh`.
 - To confirm on the first real upload (it waits for the user): Apple's checks of the `.ipa` (icon, keys above).
+
+## 15. Replacing an older app: its data folder
+A Forja game can replace an app made with another engine under the same store id (Android package, iOS bundle id).
+Its scripts can read, once, the files that the old app left in its own data folder:
+
+- `app_file_exists(name)`, `read_app_file(name)` (the text, or `()`), `delete_app_file(name)` (after moving what you
+  need into `save()`), and `parse_json(text)` (a map or list, or `()`). Example in `guide('script')`.
+- Only names inside the folder: no `..`, no `/` at the start, no `\`. The game's own `save.json` cannot be deleted.
+  Files up to 32 MB, UTF-8 text (a BOM at the start is dropped).
+
+Where each one looks (`app_dirs` in `forja_runtime/src/script.rs`), first folder that has the file:
+
+| Where | Folder | Old Unity app |
+|---|---|---|
+| Android | `getFilesDir()`: `/data/data/<package>/files` (also `/data/user/0/...`) | `Application.persistentDataPath` on devices without external storage |
+| Android | `getExternalFilesDir(null)`: `/storage/emulated/0/Android/data/<package>/files` | `Application.persistentDataPath` on most devices |
+| iPhone | the app's `Documents` (`$HOME/Documents`) | `Application.persistentDataPath` |
+| Computer, editor | `.forja/app_files/` in the project (or `FORJA_SAVE_DIR/app_files`) | put a copy there to test |
+| `forja run` | `.forja/app_files/` in the project; `delete_app_file` keeps the file so the next run finds it again | |
+
+Both platforms keep these folders when the store updates the app (same package or bundle id, same signing key on
+Android, same team on iOS). They go away only when the person uninstalls the app. Unity's `PlayerPrefs` are not files
+in these folders (Android `shared_prefs`, iOS `NSUserDefaults`): these functions do not read them.
+
+Name clash: Forja keeps its own progress in `save.json` in the same folder (Android internal folder, iPhone
+`Documents`). If the old app also wrote a file named `save.json` there, Forja reads it as its progress on the first
+start. Check the old app's file names before the release.
+
+Proof: `crates/forja_cli/tests/app_files.rs` runs a game with `forja run` that migrates `legacy/progress.json` (with a
+BOM) into `save()`. Not tested on a device yet (no device, simulator or store for now).
