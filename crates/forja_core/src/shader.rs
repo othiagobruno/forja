@@ -18,6 +18,8 @@
 //! U5: `forja_light` also adds the lamps and spotlights with their shadows (`forja_lamps`), and `forja_reflect`
 //! gives what the surroundings reflect in a direction (reflection probe, sky cube or ambient).
 //!
+//! `@additive` (or `@blend additive`) adds the color x alpha to what is behind (neon, glow, halo); the component's
+//! `blend` field overrides the file.
 //! `@blend` deixa o objeto transparente (o alfa da cor mistura com o que esta atras), `@double_sided` desenha os
 //! dois lados (esfera de ceu vista por dentro) e `@no_shadow` tira a sombra (nao faz nem recebe). Nao depende do motor: o
 //! runtime monta o shader de verdade com [`compose`]. A checagem com o compilador (naga) fica na feature
@@ -50,6 +52,10 @@ pub struct CustomShader {
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     #[schemars(with = "std::collections::BTreeMap<String, Value>")]
     pub params: Map<String, Value>,
+    /// How the color mixes with what is behind; empty = as the file says (// @blend, // @additive). additive adds
+    /// color x alpha (neon, glow, halo)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blend: Option<crate::material::Blend>,
 }
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,6 +125,8 @@ pub struct Header {
     pub double_sided: bool,
     /// Nao faz nem recebe sombra (ceu em volta da cena, vidro).
     pub no_shadow: bool,
+    /// Additive (`// @additive` or `// @blend additive`): adds color x alpha to what is behind (neon, glow, halo).
+    pub additive: bool,
 }
 impl Header {
     /// Parametros que vao no uniform (sem as texturas), na ordem: o indice e a posicao no uniform.
@@ -152,7 +160,7 @@ pub fn header(src: &str) -> Result<Header, Error> {
     let mut h = Header::default();
     for (i, line) in src.lines().enumerate() {
         let Some(rest) = line.trim().strip_prefix("//").map(str::trim) else { continue };
-        match rest { "@blend" => { h.blend = true; continue; } "@double_sided" => { h.double_sided = true; continue; } "@no_shadow" => { h.no_shadow = true; continue; } _ => {} }
+        match rest { "@blend" => { h.blend = true; continue; } "@additive" | "@blend additive" => { h.additive = true; continue; } "@double_sided" => { h.double_sided = true; continue; } "@no_shadow" => { h.no_shadow = true; continue; } _ => {} }
         let Some(rest) = rest.strip_prefix("@param") else { continue };
         let n = i + 1;
         let bad = |m: &str| Error::at(n, format!("{m}. Write: // @param name float = 1 0..4 Help text"));
@@ -473,6 +481,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0
     c.a = c.a * (1.0 - forja_values[16].z);
     @if(DISTANCE_FOG) {{ c = apply_fog(fog, c, s.position, view.world_position, in.position.xy); }}
     @if(TONEMAP_IN_SHADER) {{ c = tone_mapping(c, view.color_grading); }}
+    @if(FORJA_ADDITIVE) {{ c = vec4(c.rgb * c.a, 0.0); }}
     return c;
 }}
 "));
@@ -573,6 +582,15 @@ mod tests {
             assert!(full.contains("velocidade: f32") && full.contains("forja_values[1]"));
         }
         assert!(compose(OK, &h, Target::Gpu).0.contains("@fragment\nfn fragment("));
+    }
+
+    /// `// @additive` (or `// @blend additive`): Bevy's Add blends premultiplied, so the color goes out as (rgb x a, 0).
+    #[test]
+    fn aditivo_no_cabecalho() {
+        let add = "// @additive\nfn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0); }\n";
+        assert!(header(add).unwrap().additive && header(&add.replace("@additive", "@blend additive")).unwrap().additive);
+        assert!(!header(add).unwrap().blend, "additive is not alpha blend");
+        assert!(compose(add, &header(add).unwrap(), Target::Gpu).0.contains("@if(FORJA_ADDITIVE) { c = vec4(c.rgb * c.a, 0.0); }"));
     }
 
     #[cfg(all(feature = "library", feature = "shader_check"))]

@@ -33,6 +33,8 @@ pub struct Probe {
     pub region: Entity,
     cube: Option<Handle<Image>>,
     file: Option<Handle<Image>>,
+    /// The 6 ready-made faces (`faces`) while they load.
+    faces: Vec<Handle<Image>>,
     cams: Vec<(Entity, Handle<Image>)>,
     got: Vec<Option<Vec<u8>>>,
     step: Step,
@@ -43,7 +45,7 @@ pub struct Probe {
     started: Option<Instant>,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Step { Loading, Wait(u16), Draw(u8), Reading, Filter(u8), Idle }
+enum Step { Loading, Faces, Wait(u16), Draw(u8), Reading, Filter(u8), Idle }
 
 /// The box of a probe: whose object (and itself, to tell an old box from the current one).
 #[derive(Component)]
@@ -140,8 +142,14 @@ fn spawn(world: &mut World, owner: Entity, def: pr::ReflectionProbe) {
         .then(|| world.get_resource::<AssetServer>().map(|a| a.load::<Image>(path.clone()))).flatten();
     // Without a file: waits for the scene's models and images to arrive before the photos (WAIT frames).
     let wait = if world.contains_resource::<EditMode>() { 3 } else { WAIT };
-    let step = if file.is_some() { Step::Loading } else { Step::Wait(wait) };
-    world.entity_mut(owner).insert(Probe { def, region, cube: None, file, cams: vec![], got: vec![], step, since: 0, save: rebake, started: None });
+    // Ready-made cube (faces): loads the 6 images and keeps their pixels on the CPU until the cube is built.
+    if !def.faces.is_empty() && def.faces.len() != 6 { say(world, format!("probe {id}: faces needs 6 images (+X, -X, +Y, -Y, +Z, -Z), it has {}; capturing the place instead", def.faces.len())); }
+    let faces: Vec<Handle<Image>> = if def.faces.len() == 6 && let Some(a) = world.get_resource::<AssetServer>() {
+        def.faces.iter().map(|f| a.load_builder().with_settings(|s: &mut bevy::image::ImageLoaderSettings| s.asset_usage = RenderAssetUsages::MAIN_WORLD).load(f.clone())).collect()
+    } else { vec![] };
+    let file = file.filter(|_| faces.is_empty());
+    let step = if !faces.is_empty() { Step::Faces } else if file.is_some() { Step::Loading } else { Step::Wait(wait) };
+    world.entity_mut(owner).insert(Probe { def, region, cube: None, file, faces, cams: vec![], got: vec![], step, since: 0, save: rebake && step != Step::Faces, started: None });
 }
 
 /// Where the calculated file goes: the editor's project folder, or the folder in `FORJA_BAKE_PROBES` (a `forja run`
@@ -154,6 +162,7 @@ fn save_root(world: &World) -> Option<std::path::PathBuf> {
 /// Calculate (editor button, MCP): captures again now and writes `probes/<scene>/<id>.probe`.
 pub fn calculate(world: &mut World, owner: Entity) -> Result<(), String> {
     if save_root(world).is_none() { return Err("no project folder to save the probe in".into()); }
+    if world.get::<Probe>(owner).is_some_and(|p| p.def.faces.len() == 6) { return Err("the probe uses ready-made faces: nothing to calculate".into()); }
     let Some(mut p) = world.get_mut::<Probe>(owner) else { return Err("the object has no reflection probe (or the quality is low)".into()) };
     p.save = true;
     if matches!(p.step, Step::Idle | Step::Loading | Step::Wait(_)) { start(world, owner); }
@@ -163,7 +172,7 @@ pub fn calculate(world: &mut World, owner: Entity) -> Result<(), String> {
 /// Turns on the 6 face cameras (creates them the first time).
 fn start(world: &mut World, owner: Entity) {
     let Some(p) = world.get::<Probe>(owner) else { return };
-    let (side, region, have) = (p.def.side(), p.region, !p.cams.is_empty());
+    let (side, region, have, layers) = (p.def.side(), p.region, !p.cams.is_empty(), p.def.render_layers.clone());
     // Same exposure, fog and atmosphere as the game camera: the reflection matches the scene.
     let main = world.query_filtered::<Entity, (crate::view::GameCam, With<Camera>)>().iter(world).next();
     let exposure = main.and_then(|m| world.get::<Exposure>(m).copied()).unwrap_or_default();
@@ -182,6 +191,8 @@ fn start(world: &mut World, owner: Entity) {
                 if let Some(f) = world.get::<bevy::pbr::DistanceFog>(m).cloned() { world.entity_mut(cam).insert(f); }
                 if let Some(a) = world.get::<bevy::pbr::AtmosphereSettings>(m).cloned() { world.entity_mut(cam).insert(a); }
             }
+            // Render layers the reflection draws (empty = all once some layer is in use).
+            crate::render_layers::view(world, cam, &layers);
             world.entity_mut(cam).observe(got_face);
             cams.push((cam, img));
         }
@@ -210,7 +221,8 @@ fn step(world: &mut World) {
     }
     for e in list {
         let Some(p) = world.get::<Probe>(e) else { continue };
-        let (st, every, since) = (p.step, p.def.update_every, p.since);
+        // Ready-made faces never capture again.
+        let (st, every, since) = (p.step, if p.def.faces.len() == 6 { 0 } else { p.def.update_every }, p.since);
         // The box follows the object (a door that opens, a car's garage): only writes when it moved.
         let want = { let d = p.def.clone(); region_transform(world, e, &d) };
         let region = world.get::<Probe>(e).unwrap().region;
@@ -224,6 +236,7 @@ fn step(world: &mut World) {
                     _ => {}
                 }
             }
+            Step::Faces => faces(world, e),
             Step::Wait(0) => start(world, e),
             Step::Wait(n) => world.get_mut::<Probe>(e).unwrap().step = Step::Wait(n - 1),
             // The cameras drew one frame: ask for the photos (they still draw this frame, the copy comes after).
@@ -251,6 +264,61 @@ fn step(world: &mut World) {
             Step::Idle => {}
         }
     }
+}
+
+/// Ready-made faces: when the 6 images arrive, one RGB9E5 cube (same path as a capture: the faces are taken as photos
+/// with the camera's exposure; `intensity` scales them). A missing or wrong image: says why and captures the place.
+fn faces(world: &mut World, e: Entity) {
+    let hs = world.get::<Probe>(e).unwrap().faces.clone();
+    let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
+    let names = world.get::<Probe>(e).unwrap().def.faces.clone();
+    let server = world.resource::<AssetServer>();
+    let mut fail = None;
+    for (h, n) in hs.iter().zip(&names) {
+        match server.load_state(h) {
+            bevy::asset::LoadState::Loaded => {}
+            bevy::asset::LoadState::Failed(err) => { fail = Some(format!("{n} did not load: {err}")); break; }
+            _ => return,
+        }
+    }
+    let built = match fail {
+        Some(f) => Err(f),
+        None => { let imgs = world.resource::<Assets<Image>>(); cube_from(&hs.iter().zip(&names).map(|(h, n)| (imgs.get(h), n.as_str())).collect::<Vec<_>>()) }
+    };
+    world.get_mut::<Probe>(e).unwrap().faces.clear();
+    match built {
+        Ok((side, px)) => {
+            let bytes: Vec<u8> = px.iter().flat_map(|p| p.to_le_bytes()).collect();
+            let h = world.resource_mut::<Assets<Image>>().add(cube(side, bytes));
+            world.get_mut::<Probe>(e).unwrap().cube = Some(h);
+            say(world, format!("probe {id}: ready-made faces, {side} px ({:.1} MB on the GPU)", (side * side * 6 * 4) as f64 / 1_048_576.0));
+            filter(world, e);
+        }
+        Err(m) => {
+            world.get_mut::<Probe>(e).unwrap().step = Step::Wait(WAIT);
+            say(world, format!("probe {id}: {m}; capturing the place instead"));
+        }
+    }
+}
+
+/// The 6 face images to RGB9E5 pixels, in the cube's order. Square, same side, a power of two from 16 to 1024.
+fn cube_from(imgs: &[(Option<&Image>, &str)]) -> Result<(u32, Vec<u32>), String> {
+    let mut side = 0;
+    let mut px = vec![];
+    for (img, name) in imgs {
+        let Some(img) = img else { return Err(format!("{name} is not in memory")) };
+        let (w, h) = (img.width(), img.height());
+        if w != h || !w.is_power_of_two() || !(16..=1024).contains(&w) { return Err(format!("{name} is {w} x {h}; faces must be square, a power of two from 16 to 1024")); }
+        if side != 0 && w != side { return Err(format!("{name} is {w} px and the first face {side} px; all faces need the same size")); }
+        side = w;
+        for y in 0..h {
+            for x in 0..w {
+                let c = img.get_color_at(x, y).map_err(|err| format!("{name}: {err}"))?.to_linear();
+                px.push(pr::rgb9e5([c.red, c.green, c.blue]));
+            }
+        }
+    }
+    Ok((side, px))
 }
 
 /// The 6 photos arrived: cube in RGB9E5, file (Calculate) and filter.
@@ -385,5 +453,29 @@ mod tests {
         let e2 = w.spawn((Obj { def }, GlobalTransform::default())).id();
         w.run_system_once(attach).unwrap();
         assert!(w.get::<Probe>(e2).is_none());
+    }
+
+    /// Ready-made faces: 6 square images of the same size become the cube in their order; wrong sizes say why.
+    #[test]
+    fn faces_prontas_viram_o_cubo() {
+        use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+        let face = |side: u32, c: [u8; 4]| Image::new_fill(Extent3d { width: side, height: side, depth_or_array_layers: 1 }, TextureDimension::D2, &c,
+            TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::MAIN_WORLD);
+        let colors = [[255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255], [255, 255, 255, 255], [0, 0, 0, 255], [255, 128, 0, 255]];
+        let imgs: Vec<Image> = colors.iter().map(|c| face(16, *c)).collect();
+        let list: Vec<(Option<&Image>, &str)> = imgs.iter().map(|i| (Some(i), "f.png")).collect();
+        let (side, px) = cube_from(&list).unwrap();
+        assert_eq!((side, px.len()), (16, 16 * 16 * 6));
+        let at = |f: usize| pr::from_rgb9e5(px[f * 256 + 37]);
+        assert!(at(0)[0] > 0.95 && at(0)[1] < 0.01, "+X red: {:?}", at(0));
+        assert!(at(2)[2] > 0.95 && at(2)[0] < 0.01, "+Y blue");
+        assert!((at(5)[1] - 0.2158).abs() < 0.01, "sRGB 128 -> linear 0.216: {:?}", at(5));
+        let odd = face(32, [0; 4]);
+        let mut bad = list.clone();
+        bad[3] = (Some(&odd), "menor.png");
+        assert!(cube_from(&bad).unwrap_err().contains("same size"));
+        let rect = Image::new_fill(Extent3d { width: 16, height: 8, depth_or_array_layers: 1 }, TextureDimension::D2, &[0; 4], TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::MAIN_WORLD);
+        bad[3] = (Some(&rect), "torta.png");
+        assert!(cube_from(&bad).unwrap_err().contains("square"));
     }
 }

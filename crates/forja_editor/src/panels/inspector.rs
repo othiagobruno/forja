@@ -177,12 +177,20 @@ pub const PREVIEW_ONE: &str = "forja_previa_objeto";
 /// Campos das particulas a vista (UI_AUDIT §3, ate 6); o resto fica em Avancado.
 const PARTICLES_SHOWN: [&str; 6] = ["preset", "rate", "burst", "color", "color_end", "size"];
 
+/// Descricoes dos campos do objeto (as mesmas do forja_core, chave das dicas em portugues).
+const OBJ_CAST_SHADOWS: &str = "false = casts no shadow (glowing strip, sign, halo), on its mesh and model parts. It still receives shadows";
+const OBJ_RENDER_LAYER: &str = "Render layer, from 0 to 31 (0 = the normal one). A camera or reflection probe with render_layers only draws the\nobjects of those layers: one object only in the reflection, another only in the camera";
 fn probe_click() -> egui::Id { egui::Id::new("reflexo-calcular") }
 /// Reflexo do lugar: os campos e, embaixo, Calcular (o app chama `forja_runtime::probe::calculate`) com o
 /// tamanho do arquivo ja calculado. O tamanho e conferido no disco no maximo uma vez por segundo.
 fn probe(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
     use crate::ds::texts::{preencher, probe as tx};
     let ch = fields(ui, &SCHEMA, s, v.as_object_mut().unwrap(), "reflection_probe", f);
+    // Cubo pronto (6 faces): nada para calcular.
+    if v.get("faces").and_then(Value::as_array).is_some_and(|a| a.len() == 6) {
+        ui.label(RichText::new(tx::FACES_PRONTAS.get()).size(text::SMALL).color(color::TEXT_MUTED));
+        return ch;
+    }
     let rel = forja_core::probe::path(f.scene, f.id);
     let key = egui::Id::new(("reflexo-arquivo", rel.as_str()));
     let now = ui.input(|i| i.time);
@@ -656,6 +664,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
             changed |= strings(ui, v, name, f);
             continue;
         }
+        if name == "render_layers" { changed |= layer_list(ui, v, owner, help); continue; }
         row(ui, |ui| {
             // Mesmo campo, sentido diferente: "collide" da junta (batem entre si) e da camera (nao atravessa).
             let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig" | "virtual_camera", "collide") => label("collide_camera"), ("virtual_camera", "blend") => label("blend_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), ("panel", "clip") => label("clip_panel"), (o, _) if anim(o) => anim_label(name, kind(s)), _ => named(name, kind(s)) };
@@ -687,6 +696,26 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
     }
     if changed { drop_empty_text(root, schema, v); }
     changed
+}
+/// Camadas vistas (camera e reflexo do lugar): numeros de 0 a 31 separados por virgula; vazio = todas.
+fn layer_list(ui: &mut Ui, v: &mut Map<String, Value>, owner: &str, help: &str) -> bool {
+    row(ui, |ui| {
+        let t = label("render_layers");
+        name(ui, t).on_hover_text(format!("{t}\n{}", crate::engine::dica(help)));
+        let k = egui::Id::new(("camadas-vistas", owner));
+        let cur: Vec<u64> = v.get("render_layers").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default();
+        let mut txt: String = ui.data(|d| d.get_temp(k)).unwrap_or_else(|| cur.iter().map(u64::to_string).collect::<Vec<_>>().join(", "));
+        let w = ui.available_width();
+        let r = ui.add(line(&mut txt, w).hint_text("0, 2"));
+        let mut ch = false;
+        if r.changed() {
+            let mut list: Vec<u64> = txt.split(',').filter_map(|x| x.trim().parse::<u64>().ok()).filter(|n| *n <= 31).collect();
+            list.dedup();
+            if list != cur { if list.is_empty() { v.shift_remove("render_layers"); } else { v.insert("render_layers".into(), json!(list)); } ch = true; }
+        }
+        if r.has_focus() { ui.data_mut(|d| d.insert_temp(k, txt)); } else { ui.data_mut(|d| d.remove::<String>(k)); }
+        ch
+    })
 }
 /// Campo opcional de texto vazio ("") sai do componente: no JSON, vazio e "sem valor" (None). Vale para os
 /// alvos (follow, look_at, focus, look_action...); o validate recusa "" (missing_target).
@@ -1068,6 +1097,26 @@ pub fn inspect(ui: &mut egui::Ui, ed: &mut Ed) {
             let mut m = !o.active;
             if ui.add(Switch::new(&mut m, "Molde")).on_hover_text(tip).changed() { v["active"] = json!(!m); ch = true; }
         }); }
+        // Sombra e camada de render do objeto (port de outra engine): valem para a malha e as partes do modelo.
+        row(ui, |ui| {
+            let t = label("cast_shadows");
+            let tip = crate::engine::dica(OBJ_CAST_SHADOWS);
+            name(ui, t).on_hover_text(tip);
+            let mut b = o.cast_shadows;
+            if ui.add(Switch::new(&mut b, t)).on_hover_text(tip).changed() { if b { v.as_object_mut().unwrap().shift_remove("cast_shadows"); } else { v["cast_shadows"] = json!(false); } ch = true; }
+        });
+        row(ui, |ui| {
+            let t = label("render_layer");
+            let tip = crate::engine::dica(OBJ_RENDER_LAYER);
+            name(ui, t).on_hover_text(tip);
+            let mut x = json!(o.render_layer);
+            let w = ui.available_width();
+            if number(ui, &mut x, 0.1, true, w, None) {
+                let n = x.as_f64().unwrap_or(0.0).round().clamp(0.0, 31.0) as u64;
+                if n == 0 { v.as_object_mut().unwrap().shift_remove("render_layer"); } else { v["render_layer"] = json!(n); }
+                ch = true;
+            }
+        });
         ui.add_space(space::S8);
         if let Some(i) = &copy { super::prefab::bar(ui, i); }
         folding(ui, "transform", ph::ARROWS_OUT_CARDINAL, "Transformação", |_| {});
@@ -1369,7 +1418,7 @@ mod tests {
         assert_eq!(h.params.len(), 8);
         // Fase 2, item 28: parametro de imagem vira escolha de arquivo; olhar tambem nao muda a cena.
         assert_eq!(sh::install(&root, "textured").unwrap(), "shaders/textured.wgsl");
-        ed.doc.as_mut().unwrap().scene.objects.iter_mut().find(|o| o.id == "lago").unwrap().components.shader = Some(sh::CustomShader { path: "shaders/textured.wgsl".into(), params: Default::default() });
+        ed.doc.as_mut().unwrap().scene.objects.iter_mut().find(|o| o.id == "lago").unwrap().components.shader = Some(sh::CustomShader { path: "shaders/textured.wgsl".into(), ..Default::default() });
         let before = json!(ed.doc.as_ref().unwrap().scene);
         for n in 30..40 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 2000.0))), time: Some(n as f64 * 0.1), ..Default::default() };

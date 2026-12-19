@@ -52,7 +52,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         let files = [c.model.as_ref().map(|m| &m.path), c.sprite.as_ref().map(|m| &m.image), c.tilemap.as_ref().map(|m| &m.image), c.mesh.as_ref().and_then(|m| m.texture.as_ref()),
             c.script.as_ref().map(|m| &m.path), c.audio.as_ref().map(|m| &m.path)];
         let from = c.model.iter().flat_map(|m| m.animation_files());
-        for f in files.into_iter().flatten().chain(from).chain(crate::terrain::files(c)) {
+        for f in files.into_iter().flatten().chain(from).chain(crate::terrain::files(c))
+            .chain(c.reflection_probe.iter().flat_map(|p| p.faces.iter())) {
             match ops::inside(root, f) {
                 Err(e) => add("error", "bad_path", id, e, "use a path relative to the project"),
                 Ok(p) if !*exists.entry(f).or_insert_with(|| p.is_file()) => add("error", "missing_file", id, format!("file '{f}' does not exist"), "create the file or fix the path"),
@@ -457,13 +458,21 @@ fn script_info(p: &Path) -> Arc<ScriptInfo> {
     i
 }
 
-/// Text of the module a script imports (`import "scripts/audio" as audio;`), found as the game finds it: from the
-/// project folder (where the game runs), else next to the script; `.rhai` is added when the path has no extension.
-/// None = not found or outside the project.
+/// Where the game looks for the module of `import "<import>" as m;` in the script `script` (project paths, in order):
+/// from the project folder, then next to the script; `.rhai` is added when the path has no extension. The runtime's
+/// module resolver and validate use this same list.
+pub fn module_paths(script: &str, import: &str) -> Vec<String> {
+    let file = import.trim_start_matches("./");
+    let file = if Path::new(file).extension().is_some() { file.to_string() } else { format!("{file}.rhai") };
+    let mut out = vec![file.clone()];
+    if let Some((dir, _)) = script.rsplit_once('/') && !file.starts_with(&format!("{dir}/")) { out.push(format!("{dir}/{file}")); }
+    out
+}
+/// Text of the module a script imports (`import "scripts/audio" as audio;`), found as the game finds it
+/// ([`module_paths`]). None = not found or outside the project.
 pub fn module_source(root: &Path, script: &Path, import: &str) -> Option<String> {
-    let file = if Path::new(import).extension().is_some() { import.to_string() } else { format!("{import}.rhai") };
-    let next_to = script.parent().and_then(|d| d.strip_prefix(root).ok()).map(|d| d.join(&file).to_string_lossy().replace('\\', "/"));
-    [Some(file.clone()), next_to].into_iter().flatten().find_map(|f| std::fs::read_to_string(ops::inside(root, &f).ok()?).ok())
+    let rel = script.strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/");
+    module_paths(&rel, import).into_iter().find_map(|f| std::fs::read_to_string(ops::inside(root, &f).ok()?).ok())
 }
 
 /// Erro de sintaxe de um script, com linha e coluna.
@@ -745,5 +754,12 @@ mod tests {
         let of = |c: &str| issues.iter().filter(|i| i.code == c).map(|i| i.object.as_str()).collect::<Vec<_>>();
         assert_eq!(of("visual_no_camera"), ["solto"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
+    }
+    #[test]
+    fn probe_faces_must_exist() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        ops::upsert(&mut s, &[json!({"id":"cubo","components":{"reflection_probe":{"faces":["images/a.png","images/b.png","images/c.png","images/d.png","images/e.png","images/f.png"]}}})]).unwrap();
+        let issues = validate(Path::new("/nonexistent-forja"), &s);
+        assert_eq!(issues.iter().filter(|i| i.code == "missing_file" && i.object == "cubo").count(), 6, "{issues:?}");
     }
 }

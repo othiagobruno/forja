@@ -393,6 +393,13 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `probe.nao_calculado` | Not calculated yet: the game captures it when the scene starts |  |
 | `comp.decal` | Decal | |
 | `campo.update_every` | Update every | |
+| `probe.faces_prontas` | Uses the 6 ready-made faces: nothing to calculate | |
+| `campo.cast_shadows` | Casts shadows | |
+| `campo.render_layer` | Render layer | |
+| `campo.render_layers` | Render layers | |
+| `campo.faces` | Ready-made faces | |
+| `opcao.normal` | Normal | |
+| `opcao.additive` | Additive | |
 | `campo.fog_density` | Fog density | |
 | `campo.fog_height` | Fog height | |
 | `campo.fog_thickness` | Fog layer | |
@@ -1182,6 +1189,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.build.use_lowercase_letters_digits_and` | Use lowercase letters, digits and _, starting with a letter, like level_2 (not app or base) | |
 | `cli.build.no_project_folder_to_save_the_probe` | no project folder to save the probe in | |
 | `cli.build.the_object_has_no_reflection_probe` | the object has no reflection probe (or the quality is low) | |
+| `cli.build.the_probe_uses_ready_made_faces_nothing_to_calculate` | the probe uses ready-made faces: nothing to calculate | |
 | `cli.build.compiling_the_game_for_mac` | Compiling the game for Mac (the first time takes a few minutes) | |
 | `cli.build.compiling_the_game_for_windows` | Compiling the game for Windows (the first time takes a few minutes) | |
 | `cli.build.compiling_the_game_for_linux` | Compiling the game for Linux (the first time takes a few minutes) | |

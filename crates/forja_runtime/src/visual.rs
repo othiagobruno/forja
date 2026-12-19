@@ -371,7 +371,9 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     w.insert(match l.tonemapping {
         Tonemap::Neutral => Tonemapping::KhronosPbrNeutral, Tonemap::Aces => Tonemapping::AcesFitted, Tonemap::Agx => Tonemapping::AgX,
         Tonemap::Film => Tonemapping::TonyMcMapface, Tonemap::Blender => Tonemapping::BlenderFilmic, Tonemap::Reinhard => Tonemapping::Reinhard,
-        Tonemap::None => Tonemapping::None,
+        // No curve, but exposure, color and contrast still apply (Bevy's None skips the whole pass, so the exposure
+        // did nothing; Unity applies it with any tonemapping). Same cost as any other curve: one pass.
+        Tonemap::None => Tonemapping::Linear,
     });
     // Cor sai de graca: vai no mesmo passo do tonemapping.
     let global = ColorGradingGlobal { exposure: l.exposure, temperature: l.temperature * 0.06, ..default() };
@@ -471,6 +473,19 @@ mod tests {
         w.insert_resource(QualityLevel(Quality::Medium));
         camera(&mut w, e, None, &core::SceneSettings::default());
         assert!(w.get::<DepthPrepass>(e).is_none(), "media sem prepass (celular, LEVE)");
+    }
+
+    /// tonemapping "none" keeps exposure and color: Bevy's Linear (no curve, the grading pass runs), not None (no pass).
+    #[test]
+    fn sem_curva_a_exposicao_vale() {
+        let mut w = World::new();
+        let e = w.spawn(Camera3d::default()).id();
+        w.insert_resource(QualityLevel(Quality::High));
+        let v: Visual = serde_json::from_value(serde_json::json!({"tonemapping": "none", "exposure": 1.0})).unwrap();
+        camera(&mut w, e, Some(&v), &core::SceneSettings::default());
+        assert_eq!(w.get::<Tonemapping>(e), Some(&Tonemapping::Linear));
+        assert!(w.get::<Tonemapping>(e).unwrap().is_enabled(), "the tonemapping pass (with the grading) runs");
+        assert_eq!(w.get::<ColorGrading>(e).unwrap().global.exposure, 1.0);
     }
 
     /// Fase 2, item 29: ao meio-dia o fundo da atmosfera e preto (nao clareia o ceu fisico); no crepusculo entra a cor

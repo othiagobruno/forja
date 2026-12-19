@@ -53,6 +53,7 @@ Up to 4:
 ## Options
 
 - `// @blend`: transparent by alpha.
+- `// @additive` (or `// @blend additive`): adds color × alpha to what is behind (glow, halo, neon); black adds nothing. The component's `"blend": "additive"` or `"normal"` overrides the file. It still casts shadows: give the object `"cast_shadows": false`.
 - `// @double_sided`: draws both sides.
 - `// @no_shadow`: no shadow.
 

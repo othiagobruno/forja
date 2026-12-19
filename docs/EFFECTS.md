@@ -656,6 +656,52 @@ question changed.
 - Memory: probe above; fog: no texture (the pass reads the depth that already exists, plus a 144-byte uniform per
   camera); decals: the image (once) and one mesh per image with the cut triangles.
 
+## Render options for ports from other engines (Júlio), 18/12
+Asked by the port of a 3D garage from Unity. Four generic options, each one costing nothing in a scene that does not use it.
+
+- **`cast_shadows: false` on the object:** its mesh and model parts get Bevy's `NotShadowCaster` (also when the model
+  finishes loading); child objects keep their own. It still receives shadows. Additive surfaces still cast shadows, so a
+  halo or light strip takes `cast_shadows: false` too.
+- **Additive blend:** `"materials": {"*": {"blend": "additive"}}` (Bevy's `AlphaMode::Add`: `dst + color × alpha`, no
+  sorting by alpha; `opacity` sets how much, black adds nothing). In a project shader: `// @additive` (or
+  `// @blend additive`) in the file, or `"blend"` in the `shader` component, which overrides the file; the composed
+  shader sends `(rgb × a, 0)` under the `FORJA_ADDITIVE` define, because Bevy blends Add as premultiplied.
+- **Render layers:** `render_layer` (0 to 31) on the object; `render_layers` on the `camera` and on the
+  `reflection_probe` (empty = all). Bevy's `RenderLayers` (render_layers.rs). Once any layer is in use, every camera and light
+  without its own mask gets all 32 layers (Unity's "Everything"): the editor camera, extra camera views and the lights
+  keep seeing and lighting everything. Before that, nothing is inserted and the system that fills them does not run.
+- **Ready-made cube in the probe:** `faces` with 6 project images (+X, -X, +Y, -Y, +Z, -Z; square, the same size, a power
+  of two from 16 to 1024). They load with their pixels on the CPU, turn into the same RGB9E5 cube as a capture (taken as a
+  photo with the camera's exposure; `intensity` scales it), and the images leave memory. No capture, no Calculate, and
+  `update_every` is ignored. Unity's faces go in as they are when the export turns Unity's (x, y, z) into (x, y, -z):
+  Bevy reads the cube with z flipped, which matches Unity's left-handed cube. A wrong image says why in the Console and
+  the probe captures the place instead. GPU memory: 6 × side² × 4 bytes (128 px = 0.4 MB) plus Bevy's filtered levels,
+  as a captured probe.
+
+Proof: `test_scenes/light/generate_port.py` (scenes `port`, `port_plain`, `port_faces`; `faces_from_probe.py` turns
+the probe that `port` calculated into the 6 images of `port_faces`).
+
+![port (top left), port_plain (top right), port_faces (bottom left), sphere of port and of port_faces (bottom right)](img/effects/port_options.jpg)
+
+- `port`: the strip makes no shadow on the wall (in `port_plain` it does); through the orange additive glow the strip
+  stays white and the box shows (in `port_plain` they fade into the orange); the blue glow of the project shader adds
+  light around the ring (with `"blend": "normal"` it is an opaque square); the white panel on layer 3 shows only in the
+  sphere (the camera draws 0 and 2; in `port_plain` it is in front of the wall), and the pink ring on layer 2 shows in the
+  camera but not in the reflection (in `port_plain` it lights the floor's reflection pink).
+- `port_faces`: the sphere reflects the same as in `port` (same place and direction of the panel and the box), from the
+  images; only the brightest part is clipped, because a PNG stops at 1.
+
+Cost (release, high, 1280x720, 300 frames drawing, 5 interleaved rounds, load ~7):
+`python3 test_scenes/light/measure_u5.py 5 high <player> port_plain port port_faces`
+
+| p50 median (range) | p95 median |
+|---|---|
+| `port_plain` (no option) | 1.43 ms (1.34 to 1.89) | 1.71 ms |
+| `port` (all four but the faces) | 1.43 ms (1.37 to 1.54) | 1.86 ms |
+| `port_faces` (ready-made cube) | 1.44 ms (1.42 to 1.46) | 1.67 ms |
+
+Within the noise. Phone: the four options work on every quality (the probe itself, as before, only on medium and high).
+
 ## Lens shift (Renan), 19/12
 `camera.lens_shift: [x, y]` moves the picture on the screen without turning the camera (lines stay straight), in
 screen units: 0.3 = up 15% of the screen. Unity: projection m02/m12 = -x/-y. `virtual_camera.lens_shift` blends in
@@ -669,3 +715,18 @@ the switch like the lens and goes back to the game camera's after; `camera_to` a
   just below the unshifted bottom edge shows whole; the one just above the new top edge is gone.
 - Limit: directional shadow cascades are sized from the unshifted frustum (Bevy); with big shifts, shadows at the
   far shifted edge may cut. Not seen at 0.3.
+
+## Exposure with tonemapping "none" (Júlio), 19/12
+`visual.exposure` did nothing with `tonemapping: "none"`: Bevy's `Tonemapping::None` skips the whole tonemapping pass,
+and the exposure, color and contrast live in that pass. Now "none" is Bevy's `Tonemapping::Linear`: no curve, but the
+grading runs, as in Unity (exposure works with any tonemapping). Cost: the same single pass every other curve already
+runs (the default, neutral, pays it too).
+
+Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lux sun, seen from above; center pixel, sRGB):
+
+| scene | before | after |
+|---|---|---|
+| none, exposure 0 | 92 | 92 |
+| none, exposure 1 | 92 | 127 (linear 0.107 x 2 = 0.214: exactly +1 EV) |
+| neutral, exposure 0 | 73 | 73 |
+| neutral, exposure 1 | 116 | 116 |

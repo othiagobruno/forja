@@ -1602,6 +1602,20 @@ Fields reused: size (Tamanho), intensity (Intensidade), resolution (Resolução)
 | `probe.calcular_dica` | Fotografa o lugar agora e grava em {caminho}. Leva alguns quadros. |  |
 | `probe.calculado` | Calculado: {mb} MB | the file exists; one decimal digit |
 | `probe.nao_calculado` | Ainda não calculado: o jogo fotografa ao começar a cena |  |
+| `probe.faces_prontas` | Usa as 6 faces prontas: nada para calcular | reflection probe card when `faces` has the 6 images (cube exported from another engine) |
+
+### 21.10 Render options for a port from Unity (Júlio)
+
+Fields reused: blend (Mistura).
+
+| Key | Text | Notes |
+|---|---|---|
+| `campo.cast_shadows` | Faz sombra | Object (Inspector, under Tags): off = the mesh and model parts cast no shadow (glowing strip, sign); still receives shadows |
+| `campo.render_layer` | Camada de render | Object: 0 to 31; cameras and reflection probes with Render layers only draw their layers |
+| `campo.render_layers` | Camadas vistas | Camera and reflection probe: which render layers they draw; empty = all |
+| `campo.faces` | Faces prontas | Reflection probe: 6 images (+X, -X, +Y, -Y, +Z, -Z) instead of capturing the place |
+| `opcao.normal` | Normal | Material blend: opaque, or transparent with opacity below 1 |
+| `opcao.additive` | Somar luz | Material blend: adds its light to what is behind (neon, glow, halo); same words as `opcao.add` of particles |
 
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 
@@ -2176,6 +2190,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.build.use_lowercase_letters_digits_and` | Use letras minúsculas, números e _, começando por letra, como cenario_2 (não app nem base) |
 | `cli.build.no_project_folder_to_save_the_probe` | sem pasta de projeto para gravar o reflexo |
 | `cli.build.the_object_has_no_reflection_probe` | o objeto não tem reflexo do lugar (ou a qualidade está baixa) |
+| `cli.build.the_probe_uses_ready_made_faces_nothing_to_calculate` | o reflexo usa faces prontas: nada para calcular |
 | `cli.build.compiling_the_game_for_mac` | Compilando o jogo para Mac (a primeira vez leva alguns minutos) |
 | `cli.build.compiling_the_game_for_windows` | Compilando o jogo para Windows (a primeira vez leva alguns minutos) |
 | `cli.build.compiling_the_game_for_linux` | Compilando o jogo para Linux (a primeira vez leva alguns minutos) |

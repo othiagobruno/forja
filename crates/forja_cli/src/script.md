@@ -29,6 +29,14 @@ fn break_tile(x, y) {
 }
 ```
 ```rust
+// Shared code in another file (a module): scripts/car_sound.rhai has fn start(id) { ... } and fn stop(id) { ... }.
+// The path is from the project folder, or next to this script; ".rhai" is optional. Keep modules in scripts/: it
+// goes into the app with the game, so the import works the same on the computer and on the phone.
+// `private fn` stays inside the module.
+import "scripts/car_sound" as car_sound;
+fn on_start() { car_sound::start(this.id); }
+```
+```rust
 // Cinema camera: shakes on jump, zooms in on the treasure and changes scene with a fade.
 fn on_update(dt) { if just_pressed("jump") && grounded(this.id) { impulse(this.id, 0, 6, 0); shake(0.3, 0.25); } }
 fn on_collision(other) {

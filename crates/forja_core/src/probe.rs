@@ -40,13 +40,20 @@ pub struct ReflectionProbe {
     /// calculated file, or captures once at the start. Each capture draws the scene 6 times
     #[serde(default, skip_serializing_if = "is_zero_u")]
     pub update_every: u32,
+    /// Render layers this reflection draws (the objects' render_layer, 0 to 31). Empty = all
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub render_layers: Vec<u8>,
+    /// Ready-made cube instead of the capture: 6 project images, in the order +X, -X, +Y, -Y, +Z, -Z (a cube exported
+    /// from Unity keeps its order and orientation). Square, all the same size. Empty = captures the place
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub faces: Vec<String>,
 }
 fn size() -> V3 { [10.0, 4.0, 10.0] }
 fn side() -> u32 { 128 }
 fn edge() -> f32 { 0.25 }
 fn is_zero_u(v: &u32) -> bool { *v == 0 }
 impl Default for ReflectionProbe {
-    fn default() -> Self { Self { size: size(), resolution: side(), intensity: 1.0, blend: edge(), update_every: 0 } }
+    fn default() -> Self { Self { size: size(), resolution: side(), intensity: 1.0, blend: edge(), update_every: 0, render_layers: vec![], faces: vec![] } }
 }
 impl ReflectionProbe {
     /// The side actually used: the nearest allowed one.

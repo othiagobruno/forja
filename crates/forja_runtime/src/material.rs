@@ -114,6 +114,12 @@ fn made(world: &mut World, base: &Handle<StandardMaterial>, spec: &MaterialSpec)
     }
     if let Some(t) = &spec.texture { m.base_color_texture = (!t.is_empty()).then(|| world.resource::<AssetServer>().load::<Image>(t.clone())); }
     if let Some(u) = spec.unlit { m.unlit = u; }
+    // Additive: Bevy adds color x alpha to what is behind (dst + src.rgb * src.a), with no sorting by alpha.
+    match spec.blend {
+        Some(core::material::Blend::Additive) => m.alpha_mode = AlphaMode::Add,
+        Some(core::material::Blend::Normal) if m.alpha_mode == AlphaMode::Add => m.alpha_mode = if m.base_color.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque },
+        _ => {}
+    }
     let h = world.resource_mut::<Assets<StandardMaterial>>().add(m);
     let cache = &mut world.resource_mut::<Made>().0;
     if cache.len() >= CACHE_MAX { cache.retain(|_, h| !thrift::idle(h)); if cache.len() >= CACHE_MAX { cache.clear(); } }
@@ -138,6 +144,23 @@ mod tests {
         assert!(!m.0.contains_key("tinta"));
         assert!(merge(&m, "x", Some(&json!({"cor": "#fff"}))).is_err(), "campo que nao existe");
         assert!(merge(&m, "x", Some(&json!({"color": "vermelho"}))).is_err(), "cor invalida");
+    }
+
+    /// blend additive: Bevy's Add (color x alpha added to what is behind); normal goes back to blend or opaque.
+    #[test]
+    fn aditivo_soma_e_normal_volta() {
+        use forja_core::material::Blend;
+        let mut w = World::new();
+        w.init_resource::<Assets<StandardMaterial>>();
+        w.init_resource::<Made>();
+        let base = w.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial::default());
+        let mode = |w: &World, h: &Handle<StandardMaterial>| w.resource::<Assets<StandardMaterial>>().get(h).unwrap().alpha_mode;
+        let add = made(&mut w, &base, &MaterialSpec { blend: Some(Blend::Additive), opacity: Some(0.5), ..default() });
+        assert_eq!(mode(&w, &add), AlphaMode::Add);
+        let back = made(&mut w, &add, &MaterialSpec { blend: Some(Blend::Normal), ..default() });
+        assert_eq!(mode(&w, &back), AlphaMode::Blend, "opacity 0.5 stays transparent");
+        let solid = made(&mut w, &base, &MaterialSpec { blend: Some(Blend::Normal), ..default() });
+        assert_eq!(mode(&w, &solid), AlphaMode::Opaque);
     }
 
     /// Numa malha simples, set_material troca o material no lugar (mesma entidade) e reset_material volta.

@@ -39,6 +39,8 @@ pub struct ProjectMaterial {
     t3: Option<Handle<Image>>,
     slot: u32,
     blend: bool,
+    /// Adds color x alpha to what is behind (`@additive` or the component's `blend: additive`).
+    additive: bool,
     double_sided: bool,
     /// `@blend` in the file: what `set_fade(.., 1.0)` goes back to.
     #[allow(dead_code)] // read by set_fade, which the camera see-through (U9) calls
@@ -46,16 +48,20 @@ pub struct ProjectMaterial {
 }
 /// Qual shader montado o pipeline usa e se desenha os dois lados.
 #[derive(Clone, Copy, Hash, PartialEq, Eq, Debug)]
-pub struct Key { slot: u32, double_sided: bool }
-impl From<&ProjectMaterial> for Key { fn from(m: &ProjectMaterial) -> Key { Key { slot: m.slot, double_sided: m.double_sided } } }
+pub struct Key { slot: u32, double_sided: bool, additive: bool }
+impl From<&ProjectMaterial> for Key { fn from(m: &ProjectMaterial) -> Key { Key { slot: m.slot, double_sided: m.double_sided, additive: m.additive } } }
 
 impl Material for ProjectMaterial {
-    fn alpha_mode(&self) -> AlphaMode { if self.blend { AlphaMode::Blend } else { AlphaMode::Opaque } }
+    fn alpha_mode(&self) -> AlphaMode { if self.additive { AlphaMode::Add } else if self.blend { AlphaMode::Blend } else { AlphaMode::Opaque } }
     fn specialize(_: &MaterialPipeline, d: &mut RenderPipelineDescriptor, _: &MeshVertexBufferLayoutRef, key: MaterialPipelineKey<Self>) -> Result<(), SpecializedMeshPipelineError> {
         if key.bind_group_data.double_sided { d.primitive.cull_mode = None; }
         // Sombra e profundidade ficam com o shader do motor: so a cor vem do arquivo.
         if d.label.as_deref() == Some("prepass_pipeline") { return Ok(()); }
-        if let Some(f) = d.fragment.as_mut() { f.shader = handle(key.bind_group_data.slot); }
+        if let Some(f) = d.fragment.as_mut() {
+            f.shader = handle(key.bind_group_data.slot);
+            // Bevy blends Add as premultiplied: the file's color goes out as (rgb x alpha, 0).
+            if key.bind_group_data.additive { f.shader_defs.push("FORJA_ADDITIVE".into()); }
+        }
         Ok(())
     }
 }
@@ -115,7 +121,7 @@ fn known(world: &mut World, h: &Handle<Image>, path: &str) -> bool {
 struct Holding(#[allow(dead_code)] Vec<Handle<Image>>);
 /// O shader pediu sem sombra (`@no_shadow`): a Forja pos o NotShadowCaster e tira quando o shader sai.
 #[derive(Component)]
-struct NoShadow;
+pub(crate) struct NoShadow;
 
 pub fn plugin(app: &mut App) {
     // Sem placa de video (testes sem janela) nao ha onde desenhar: o componente fica so como dado.
@@ -342,7 +348,8 @@ fn apply(world: &mut World, e: Entity) {
     let mut v = values(world, &id, h.as_ref(), &s);
     v[sh::EXTRA].y = srgb_bits(world, [&t0, &t1, &t2, &t3]) as f32;
     let blend = found && flag(|h| h.blend);
-    let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend, double_sided: flag(|h| h.double_sided), file_blend: blend };
+    let additive = found && match s.blend { Some(b) => b == core::material::Blend::Additive, None => flag(|h| h.additive) };
+    let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend, additive, double_sided: flag(|h| h.double_sided), file_blend: blend };
     let no_shadow = flag(|h| h.no_shadow);
     let had = world.get::<Mat>(e).map(|m| m.0.clone());
     let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return };
@@ -363,7 +370,8 @@ fn shadow(world: &mut World, x: Entity, off: bool) {
     use bevy::light::NotShadowCaster;
     let mut w = world.entity_mut(x);
     if off && !w.contains::<NotShadowCaster>() { w.insert((NotShadowCaster, NoShadow)); }
-    if !off && w.take::<NoShadow>().is_some() { w.remove::<NotShadowCaster>(); }
+    // The object's cast_shadows: false (render_layers.rs) keeps it.
+    if !off && w.take::<NoShadow>().is_some() && !w.contains::<crate::render_layers::NoCast>() { w.remove::<NotShadowCaster>(); }
 }
 
 /// Fade of a mesh drawn with a project shader (camera see-through, U9): `alpha` 1 = as the file draws it, less = more
@@ -458,7 +466,7 @@ mod tests {
         w.insert_resource(DiskRoot(root.clone()));
         let (slot, h) = file(&mut w, "shaders/a.wgsl");
         assert_eq!(h.unwrap().params.len(), 2);
-        let e = w.spawn(Active(core::CustomShader { path: "shaders/a.wgsl".into(), params: Default::default() })).id();
+        let e = w.spawn(Active(core::CustomShader { path: "shaders/a.wgsl".into(), ..Default::default() })).id();
         w.clear_trackers();
         core::ops::write(&root.join("shaders/a.wgsl"), &format!("// @param brilho float = 2 0..4 Brilho\n{PULSA}")).unwrap();
         assert_eq!(reload(&mut w, "shaders/a.wgsl"), 1);
@@ -480,7 +488,7 @@ mod tests {
     fn fade_liga_mistura_e_volta() {
         let mut w = World::new();
         w.init_resource::<Assets<ProjectMaterial>>();
-        let mk = |file_blend| ProjectMaterial { values: [Vec4::ZERO; sh::MAX_PARAMS + 1], t0: None, t1: None, t2: None, t3: None, slot: 1, blend: file_blend, double_sided: false, file_blend };
+        let mk = |file_blend| ProjectMaterial { values: [Vec4::ZERO; sh::MAX_PARAMS + 1], t0: None, t1: None, t2: None, t3: None, slot: 1, blend: file_blend, additive: false, double_sided: false, file_blend };
         let opaque = w.resource_mut::<Assets<ProjectMaterial>>().add(mk(false));
         let glass = w.resource_mut::<Assets<ProjectMaterial>>().add(mk(true));
         let a = w.spawn(MeshMaterial3d(opaque.clone())).id();

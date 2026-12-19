@@ -139,7 +139,7 @@ pub const FUNCS: &[Func] = &[
     f("Physics", "is_ragdoll", &["id"], "bool", "true while the character is a ragdoll (fallen, physics on)."),
     f("Physics", "set_cloth_wind", &["id", "x", "y", "z"], "", "Wind on this cloth, in m/s in the world (replaces the component's wind). 0, 0, 0 = no wind."),
     f("Physics", "cloth_pin", &["id", "on"], "", "Holds (true) or lets go (false) the cloth's fixed points: a flag torn from the pole, a cape that falls."),
-    f("Physics", "set_spin", XYZ, "", "Continuous spin in degrees per second."),
+    f("Physics", "set_spin", XYZ, "", "Spin in degrees per second, the same as set_angular_velocity: a kinematic body keeps turning; a dynamic one then follows physics (collisions, damping)."),
     f("Physics", "grounded", &["id"], "true or false", "There is ground right below (only objects with a script and a body)."),
     f("Vehicle", "drive", &["id", "throttle", "steering", "brake"], "", "Controls a car (vehicle): throttle -1 to 1 (negative = reverse), steering -1 to 1 (positive = right), brake 0 to 1. Lasts until the next call."),
     f("Vehicle", "drive_to", &["id", "point"], "", "The car drives itself to the point ([x, y, z] or position(id)), going around what is ahead, and brakes on arrival: its script gets on_arrive(). Works for AI cars and for the player's car in a video or test. drive() or stop() take the driver out."),

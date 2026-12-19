@@ -261,7 +261,7 @@ impl Shared {
         let mut v: serde_json::Value = rhai::serde::from_dynamic(&comps.into()).map_err(|e| e.to_string())?;
         v["model_part"] = serde_json::json!({"of": id, "part": part});
         let components: core::Components = serde_json::from_value(v).map_err(|e| format!("split_part: {e}"))?;
-        let o = core::GameObject { id: name.clone(), parent: None, active: true, tags: vec![], position: at.translation.into(), rotation: live::degrees(at.rotation).into(), scale: at.scale.into(), fixed: false, components, prefab: None, overrides: Default::default() };
+        let o = core::GameObject { id: name.clone(), parent: None, active: true, tags: vec![], position: at.translation.into(), rotation: live::degrees(at.rotation).into(), scale: at.scale.into(), fixed: false, cast_shadows: true, render_layer: 0, components, prefab: None, overrides: Default::default() };
         self.objs.insert(name.clone(), State { pos: at.translation, rot: live::degrees(at.rotation), scale: at.scale, ..default() });
         self.cmds.push(Cmd::Split(Box::new(o)));
         Ok(name)
@@ -336,7 +336,11 @@ impl Code {
 
 struct Inst { id: String, path: String, ast: Arc<Code>, this: Dynamic, started: bool }
 #[derive(Resource)]
-pub struct Scripts { engine: Arc<Engine>, pub shared: Arc<Mutex<Shared>>, list: Vec<Inst>, asts: HashMap<String, Arc<Code>> }
+pub struct Scripts { engine: Arc<Engine>, pub shared: Arc<Mutex<Shared>>, list: Vec<Inst>, asts: HashMap<String, Arc<Code>>, modules: crate::modules::Resolver }
+impl Scripts {
+    /// Where `import` finds modules (modules.rs).
+    pub fn modules(&self) -> &crate::modules::Resolver { &self.modules }
+}
 #[derive(Resource, Default)]
 struct Contacts(Vec<(Entity, Entity)>);
 
@@ -364,10 +368,15 @@ pub fn restart(world: &mut World) {
 
 pub fn plugin(app: &mut App) {
     let shared = Arc::new(Mutex::new(Shared { rng: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1), ..default() }));
-    app.insert_resource(Scripts { engine: Arc::new(engine(shared.clone(), &mut vec![])), shared, list: vec![], asts: default() })
+    // import finds modules among the game files, not in the folder the process runs in (modules.rs).
+    let modules = crate::modules::Resolver::default();
+    let mut eng = engine(shared.clone(), &mut vec![]);
+    eng.set_module_resolver(modules.clone());
+    app.insert_resource(Scripts { engine: Arc::new(eng), shared, list: vec![], asts: default(), modules })
         .init_resource::<Contacts>().init_resource::<Gone>()
         .insert_resource(LiveScripts(Mutex::new(core::live::Hub::global().subscribe("jogo-scripts"))))
         .add_systems(Update, live_scripts)
+        .add_systems(PreUpdate, crate::modules::follow)
         .add_systems(Startup, load_saves)
         .add_systems(FixedUpdate, (contacts, snapshot, run).chain().run_if(running));
 }
@@ -1366,7 +1375,7 @@ pub fn attach(world: &mut World, id: &str, s: &core::Script) {
         };
         let Some(src) = src else { error(world, format!("script '{}' didn't load", s.path)); return };
         match world.resource::<Scripts>().engine.compile(src) {
-            Ok(a) => { let a = Code::new(a); world.resource_mut::<Scripts>().asts.insert(s.path.clone(), a.clone()); a }
+            Ok(mut a) => { a.set_source(s.path.clone()); let a = Code::new(a); world.resource_mut::<Scripts>().asts.insert(s.path.clone(), a.clone()); a }
             Err(e) => { error(world, format!("{}: {}", s.path, core::validate::parse_error(&e))); return }
         }
     } };
@@ -1402,8 +1411,10 @@ pub fn refresh_templates(world: &World) { if let Some(sc) = world.get_resource::
 /// para o Console. Devolve quantos objetos trocaram.
 pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String> {
     let engine = world.resource::<Scripts>().engine.clone();
+    // A module may have changed: imports compile it again.
+    world.resource::<Scripts>().modules.forget();
     let ast = match engine.compile(src) {
-        Ok(a) => Code::new(a),
+        Ok(mut a) => { a.set_source(path); Code::new(a) }
         Err(e) => { let m = format!("{path}: {} (the game keeps the previous version)", core::validate::parse_error(&e)); error(world, m.clone()); return Err(m) }
     };
     let sh = world.resource::<Scripts>().shared.clone();
@@ -2307,7 +2318,7 @@ mod tests {
         let v1 = Code::new(engine.compile("fn on_update(dt) { this.pontos += 1; }").unwrap());
         let this: Dynamic = Map::from([("id".into(), "a".into()), ("pontos".into(), Dynamic::from(7_i64))]).into();
         let inst = |id: &str, this: Dynamic| Inst { id: id.into(), path: "scripts/a.rhai".into(), ast: v1.clone(), this, started: true };
-        world.insert_resource(Scripts { engine, shared, list: vec![inst("a", this.clone()), inst("b", this)], asts: default() });
+        world.insert_resource(Scripts { engine, shared, list: vec![inst("a", this.clone()), inst("b", this)], asts: default(), modules: default() });
         let n = reload(&mut world, "scripts/a.rhai", "fn on_update(dt) { this.pontos += 10; } fn on_reload() { this.vidas = 3; }").unwrap();
         assert_eq!(n, 2);
         let sc = world.resource::<Scripts>();
