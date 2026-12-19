@@ -473,6 +473,7 @@ fn run_with(root: &Path, mut plan: RunPlan, bake_probes: bool) -> Res {
     if !bad.is_empty() { return Ok(json!({"ok": false, "stage": "validate", "issues": bad})); }
     if plan.frames == 0 || plan.frames > 36000 { return Err("frames must be between 1 and 36000".into()); }
     if plan.screen.iter().any(|v| !(64..=4096).contains(v)) { return Err("screen must be between 64 and 4096".into()); }
+    if plan.timeout_s.is_some_and(|t| !(10..=3600).contains(&t)) { return Err("timeout_s must be between 10 and 3600 seconds".into()); }
     if let Some(f) = plan.screenshots.iter().find(|f| **f == 0 || **f > plan.frames) { return Err(format!("screenshot at frame {f}, outside 1 to {}", plan.frames)); }
     if let Some(f) = plan.inspect.iter().chain(plan.closeups.iter().map(|c| &c.frame)).find(|f| **f == 0 || **f > plan.frames) { return Err(format!("inspect or closeup at frame {f}, outside 1 to {}", plan.frames)); }
     if plan.inspect.len() > 20 || plan.closeups.len() > 12 { return Err("at most 20 frames in inspect and 12 closeups per run".into()); }
@@ -484,7 +485,8 @@ fn run_with(root: &Path, mut plan: RunPlan, bake_probes: bool) -> Res {
         if let Some(n) = &v.name && (n.is_empty() || n.len() > 64 || !n.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))) { return Err("video.name: use letters, digits, _ or -".into()); }
         if v.frames(plan.frames).count() > 3600 { return Err("video of at most 1 minute at 60 frames per second, or 2 minutes at 30".into()); }
     }
-    let (plan_video, plan_screen) = (plan.video.clone(), plan.screen);
+    // The game stops itself at the plan's limit and writes the report; this one only catches a game that froze.
+    let (plan_video, plan_screen, stuck) = (plan.video.clone(), plan.screen, plan.timeout() as u64 + 60);
     let (out, _alone) = run_dir(&root)?;
     let _ = std::fs::remove_dir_all(&out);
     let file = out.join("plan.json");
@@ -497,7 +499,7 @@ fn run_with(root: &Path, mut plan: RunPlan, bake_probes: bool) -> Res {
     let start = Instant::now();
     loop {
         if child.try_wait().map_err(|e| e.to_string())?.is_some() { break; }
-        if start.elapsed() > Duration::from_secs(180) { let _ = child.kill(); let _ = child.wait(); return Err("the run got stuck and was stopped after 180 s".into()); }
+        if start.elapsed() > Duration::from_secs(stuck) { let _ = child.kill(); let _ = child.wait(); return Err(format!("the run got stuck and was stopped after {stuck} s")); }
         std::thread::sleep(Duration::from_millis(15));
     }
     match std::fs::read_to_string(out.join("report.json")) {

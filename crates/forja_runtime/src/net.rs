@@ -75,15 +75,15 @@ impl Net {
     /// Novo numero de pedido ou conexao (unico no jogo todo, comeca em 1).
     fn id(&mut self) -> i64 { self.next += 1; self.next }
 
-    /// Comeca um pedido HTTP e devolve o numero dele. `body` None = GET.
-    pub fn http(&mut self, owner: &str, url: &str, body: Option<(String, &'static str)>, headers: Vec<(String, String)>) -> Result<i64, String> {
+    /// Comeca um pedido HTTP (GET, POST, PUT, PATCH ou DELETE) e devolve o numero dele. `body` so em POST, PUT e PATCH.
+    pub fn http(&mut self, owner: &str, method: &'static str, url: &str, body: Option<(String, &'static str)>, headers: Vec<(String, String)>) -> Result<i64, String> {
         check_url(url, &["https", "http"])?;
         if self.http_busy.load(Ordering::Relaxed) >= MAX_HTTP {
             return Err(format!("there are already {MAX_HTTP} requests waiting for an answer; wait for an on_http"));
         }
         let id = self.id();
         self.http_busy.fetch_add(1, Ordering::Relaxed);
-        io::spawn_http(self.tx.clone(), self.epoch, owner.to_string(), id, url.to_string(), body, headers, self.http_busy.clone())
+        io::spawn_http(self.tx.clone(), self.epoch, owner.to_string(), id, method, url.to_string(), body, headers, self.http_busy.clone())
             .inspect_err(|_| { self.http_busy.fetch_sub(1, Ordering::Relaxed); })?;
         Ok(id)
     }
@@ -170,10 +170,10 @@ mod native {
     pub(super) type Link = Sender<Out>;
 
     #[allow(clippy::too_many_arguments)] // o mesmo jeito do net_web.rs: tudo que o pedido leva para a outra linha
-    pub(super) fn spawn_http(tx: Sender<Event>, epoch: u64, owner: String, id: i64, url: String, body: Option<(String, &'static str)>,
-        headers: Vec<(String, String)>, busy: Arc<AtomicUsize>) -> Result<(), String> {
+    pub(super) fn spawn_http(tx: Sender<Event>, epoch: u64, owner: String, id: i64, method: &'static str, url: String,
+        body: Option<(String, &'static str)>, headers: Vec<(String, String)>, busy: Arc<AtomicUsize>) -> Result<(), String> {
         std::thread::Builder::new().name("forja-http".into()).spawn(move || {
-            let (status, body) = match request(&url, body, &headers) { Ok(r) => r, Err(e) => (0, e) };
+            let (status, body) = match request(method, &url, body, &headers) { Ok(r) => r, Err(e) => (0, e) };
             busy.fetch_sub(1, Ordering::Relaxed);
             let _ = tx.send(Event::Http { epoch, owner, id, status, body });
         }).map(|_| ()).map_err(|e| format!("couldn't start the request: {e}"))
@@ -214,11 +214,18 @@ mod native {
         })
     }
 
-    fn request(url: &str, body: Option<(String, &'static str)>, headers: &[(String, String)]) -> Result<(i64, String), String> {
-        let res = match body {
-            None => { let mut r = agent().get(url); for (k, v) in headers { r = r.header(k, v); } r.call() }
-            Some((b, kind)) => {
-                let mut r = agent().post(url).header("content-type", kind);
+    fn request(method: &str, url: &str, body: Option<(String, &'static str)>, headers: &[(String, String)]) -> Result<(i64, String), String> {
+        let a = agent();
+        let res = match (method, body) {
+            ("GET" | "DELETE", _) => {
+                let mut r = if method == "GET" { a.get(url) } else { a.delete(url) };
+                for (k, v) in headers { r = r.header(k, v); }
+                r.call()
+            }
+            (m, body) => {
+                let mut r = match m { "PUT" => a.put(url), "PATCH" => a.patch(url), _ => a.post(url) };
+                let (b, kind) = body.unwrap_or_default();
+                if !kind.is_empty() { r = r.header("content-type", kind); }
                 for (k, v) in headers { r = r.header(k, v); }
                 r.send(b.as_str())
             }
@@ -366,11 +373,15 @@ pub(crate) mod tests {
     fn http_get_post_and_errors() {
         let port = http_echo();
         let mut net = Net::default();
-        let a = net.http("o", &format!("http://127.0.0.1:{port}/oi"), None, vec![]).unwrap();
-        let b = net.http("o", &format!("http://127.0.0.1:{port}/p"), Some(("{\"x\":1}".into(), "application/json")), vec![("x-teste".into(), "1".into())]).unwrap();
-        let c = net.http("o", "http://127.0.0.1:1/nada", None, vec![]).unwrap();
-        assert!(net.http("o", "ftp://x", None, vec![]).unwrap_err().contains("https://"));
-        let ev = wait(&mut net, 10.0, |e| e.len() == 3);
+        let a = net.http("o", "GET", &format!("http://127.0.0.1:{port}/oi"), None, vec![]).unwrap();
+        let b = net.http("o", "POST", &format!("http://127.0.0.1:{port}/p"), Some(("{\"x\":1}".into(), "application/json")), vec![("x-teste".into(), "1".into())]).unwrap();
+        let c = net.http("o", "GET", "http://127.0.0.1:1/nada", None, vec![]).unwrap();
+        assert!(net.http("o", "GET", "ftp://x", None, vec![]).unwrap_err().contains("https://"));
+        // Save in the cloud: PUT and PATCH carry the body, DELETE has none.
+        let put = net.http("o", "PUT", &format!("http://127.0.0.1:{port}/save/1"), Some(("{\"coins\":5}".into(), "application/json")), vec![]).unwrap();
+        let patch = net.http("o", "PATCH", &format!("http://127.0.0.1:{port}/save/1"), Some(("{\"coins\":6}".into(), "application/json")), vec![]).unwrap();
+        let del = net.http("o", "DELETE", &format!("http://127.0.0.1:{port}/save/1"), None, vec![("x-teste".into(), "1".into())]).unwrap();
+        let ev = wait(&mut net, 10.0, |e| e.len() == 6);
         let get = |want: i64| ev.iter().find_map(|e| match e { Event::Http { id, status, body, .. } if *id == want => Some((*status, body.clone())), _ => None }).unwrap();
         let (s, body) = get(a);
         assert_eq!(s, 200);
@@ -381,6 +392,11 @@ pub(crate) mod tests {
         let (s, body) = get(c);
         assert_eq!(s, 0);
         assert!(body.contains("refused the connection"), "{body}");
+        for (id, method, sent) in [(put, "PUT", "{\\\"coins\\\":5}"), (patch, "PATCH", "{\\\"coins\\\":6}"), (del, "DELETE", "\"body\":\"\"")] {
+            let (s, body) = get(id);
+            assert_eq!(s, 200, "{method}");
+            assert!(body.contains(&format!("\"method\":\"{method}\"")) && body.contains("/save/1") && body.contains(sent), "{method}: {body}");
+        }
     }
 
     /// 20 mensagens por segundo durante 3 s: todas voltam, e o custo no quadro (enviar + ler a fila) fica em microssegundos.

@@ -1924,7 +1924,7 @@ pub mod cli {
     /// `cli.jogo.inputs_key_doesn_t_exist`
     pub const JOGO_INPUTS_KEY_DOESN_T_EXIST: Txt = Txt(["inputs: tecla '{key}' não existe (use KeyW, ArrowUp, Space...)", "inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...)"]);
     /// `cli.jogo.time_is_up_the_run`
-    pub const JOGO_TIME_IS_UP_THE_RUN: Txt = Txt(["tempo esgotado: a execução passou de 120 segundos", "time is up: the run went over 120 seconds"]);
+    pub const JOGO_TIME_IS_UP_THE_RUN: Txt = Txt(["tempo esgotado: a execução passou de {a} segundos (aumente timeout_s no plano, até 3600)", "time is up: the run went over {a} seconds (raise timeout_s in the plan, up to 3600)"]);
     /// `cli.jogo.isn_t_on_the_screen`
     pub const JOGO_ISN_T_ON_THE_SCREEN: Txt = Txt(["'{a}' não aparece na tela neste quadro", "'{a}' isn't on the screen in this frame"]);
     /// `cli.jogo.capture_wasn_t_saved`

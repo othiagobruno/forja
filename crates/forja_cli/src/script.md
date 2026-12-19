@@ -33,6 +33,9 @@ fn break_tile(x, y) {
 // The path is from the project folder, or next to this script; ".rhai" is optional. Keep modules in scripts/: it
 // goes into the app with the game, so the import works the same on the computer and on the phone.
 // `private fn` stays inside the module.
+// A module can import other modules, at any depth, with the same rule at every level: a short name ("mix",
+// "deep/curve") is looked for next to the file that imports it, a full path ("scripts/lib/mix") from the project
+// folder. scripts/car_sound.rhai can have `import "mix" as mix;` for scripts/mix.rhai.
 import "scripts/car_sound" as car_sound;
 fn on_start() { car_sound::start(this.id); }
 ```
@@ -81,6 +84,12 @@ fn on_start() {
 fn on_http(request, status, body) {
     if request == this.board && status == 200 { set_text("leader", body.top[0].name); }
     if status == 0 { log("no internet: " + body); }   // 0 = did not reach the server
+}
+// Save in the cloud: PUT replaces it, PATCH changes some fields, DELETE erases it. Same on_http answer.
+fn save_online() {
+    let auth = #{"Authorization": "Bearer " + load("token", "")};
+    this.saving = http_put("https://api.example.com/saves/" + load("player_id", ""), #{coins: get_var("coins"), level: 3}, auth);
+    // http_patch(url, #{coins: 12}, auth)   http_delete(url, auth)
 }
 fn on_update(dt) {
     // Car position in 12 bytes (blob), 20 times per second.

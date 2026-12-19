@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/forja_core", "crates/forja_runtime", "crates/forja_player", "crates/forja_cli", "crates/forja_editor", "crates/forja_import"]
+# Copies of dependencies with a fix not yet released (third_party/README.md): not part of the workspace.
+exclude = ["third_party"]
 
 [workspace.package]
 version = "0.1.0"
@@ -64,3 +66,8 @@ inherits = "release"
 opt-level = "s"
 lto = "fat"
 panic = "abort"
+
+# Rhai 1.27.0 plus upstream commit 325bce42: a function called inside a module resolves in that module
+# (third_party/README.md). Remove when a Rhai release has it.
+[patch.crates-io]
+rhai = { path = "third_party/rhai" }
