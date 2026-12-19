@@ -88,9 +88,10 @@ fn unload_frees_the_pack_files_from_memory() {
     let released = samples.iter().position(|m| !has(m, "photo_a") && has(m, "photo_b")).expect("amostra com o pacote solto e a foto B na cena");
     assert!(before < loaded && loaded < released, "{images:?}");
     let (a, b, c, end) = (images[before], images[loaded], images[released], *images.last().unwrap());
-    const MB4: f64 = 4.0;
-    assert!((b - a - 2.0 * MB4).abs() < 0.5, "carregar devia somar 8 MB: {a} -> {b}");
-    assert!((b - c - MB4).abs() < 0.5, "soltar devia tirar os 4 MB da foto A: {b} -> {c}");
+    // 4 MB por foto, mais um terco com as versoes menores (mipmaps, mips.rs), que a foto de um objeto 3D ganha.
+    let mb4: f64 = if std::env::var_os("FORJA_X_SEM_MIPS").is_some() { 4.0 } else { 4.0 * 4.0 / 3.0 };
+    assert!((b - a - 2.0 * mb4).abs() < 0.5, "carregar devia somar as duas fotos ({:.2} MB): {a} -> {b}", 2.0 * mb4);
+    assert!((b - c - mb4).abs() < 0.5, "soltar devia tirar a foto A ({mb4:.2} MB): {b} -> {c}");
     assert!((end - a).abs() < 0.5 && !has(samples.last().unwrap(), "photo_"), "sem as fotos a memoria volta ao comeco: {a} -> {end}");
     // As fotos ficam so na placa de video: a copia na memoria comum (images_ram_mb) nao sobe com elas.
     let ram = |i: usize| samples[i]["images_ram_mb"].as_f64().unwrap();
