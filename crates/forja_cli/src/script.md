@@ -33,6 +33,9 @@ fn break_tile(x, y) {
 // The path is from the project folder, or next to this script; ".rhai" is optional. Keep modules in scripts/: it
 // goes into the app with the game, so the import works the same on the computer and on the phone.
 // `private fn` stays inside the module.
+// A module can import other modules, at any depth, with the same rule at every level: a short name ("mix",
+// "deep/curve") is looked for next to the file that imports it, a full path ("scripts/lib/mix") from the project
+// folder. scripts/car_sound.rhai can have `import "mix" as mix;` for scripts/mix.rhai.
 import "scripts/car_sound" as car_sound;
 fn on_start() { car_sound::start(this.id); }
 ```
