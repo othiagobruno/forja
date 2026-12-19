@@ -28,7 +28,7 @@ pub struct Input {
     /// Pinch since the script last read it (pinch() in scripts)
     pub pinch: Pinch,
     /// The two free fingers of the last frame, to measure the pinch
-    fingers: Vec<(u64, Vec2)>,
+    pub(crate) fingers: Vec<(u64, Vec2)>,
 }
 /// Two-finger pinch since the script last read it. `scale` > 1 = fingers apart (zoom in), < 1 = together;
 /// `moved` = how the fingers' middle moved, as a fraction of the screen (like touch()); `active` = two fingers down,
