@@ -698,9 +698,15 @@ pub struct Camera {
     pub follow: Option<String>,
     /// How fast it follows. Higher = closer
     pub follow_speed: f32,
+    /// Lens shift [x, y]: moves the picture on the screen without turning the camera, in screen units (-1 to 1 is the
+    /// whole screen; 0.3 = 15% of the screen). Positive y = the picture goes up, positive x = right. Keeps lines
+    /// straight (no tilt), like a panel at the bottom that should not cover the subject. Unity: projection
+    /// matrix m02/m12 = -x/-y (Camera.lensShift s = -2 s)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lens_shift: Option<[f32; 2]>,
 }
 impl Default for Camera {
-    fn default() -> Self { Self { fov: 60.0, orthographic: None, follow: None, follow_speed: 8.0 } }
+    fn default() -> Self { Self { fov: 60.0, orthographic: None, follow: None, follow_speed: 8.0, lens_shift: None } }
 }
 
 /// Cinema camera. Goes on the object that has `camera`; with it, `camera.follow` no longer applies.
@@ -864,6 +870,10 @@ pub struct VirtualCamera {
     /// Lens: vertical degrees. Without this, the lens of the game camera
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fov: Option<f32>,
+    /// Lens shift [x, y] while this camera is on screen, blended in the change like the lens (see camera.lens_shift).
+    /// Without this, the one of the game camera
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lens_shift: Option<[f32; 2]>,
     /// Doesn't go through walls: gets closer to the target when something is in between
     pub collide: bool,
     /// Objects between the camera and the target turn see-through instead (the camera stays where it is). Objects with the
@@ -875,7 +885,7 @@ pub struct VirtualCamera {
     pub see_through_alpha: f32,
 }
 impl Default for VirtualCamera {
-    fn default() -> Self { Self { priority: 10, blend: None, curve: None, zone: None, target: None, kind: None, distance: None, height: None, fov: None, collide: true, see_through: false, see_through_alpha: SEE_THROUGH_ALPHA } }
+    fn default() -> Self { Self { priority: 10, blend: None, curve: None, zone: None, target: None, kind: None, distance: None, height: None, fov: None, lens_shift: None, collide: true, see_through: false, see_through_alpha: SEE_THROUGH_ALPHA } }
 }
 /// Transparencia padrao de quem fica entre a camera e o alvo.
 pub const SEE_THROUGH_ALPHA: f32 = 0.25;

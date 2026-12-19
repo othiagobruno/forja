@@ -884,7 +884,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
             ("view".into(), c.view.clone().into()), ("follow".into(), c.follow.clone().into()), ("look".into(), c.look.clone().into()), ("rail".into(), c.rail.clone().into()),
             ("time_scale".into(), (if c.time_scale > 0.0 { c.time_scale } else { 1.0 }).into()), ("director".into(), c.director.into()),
             ("focus".into(), c.focus.into()), ("orbit".into(), c.orbit.into()), ("pulled".into(), c.pulled.into()),
-            ("live".into(), c.live.clone().into()), ("see_through".into(), (c.see_through as i64).into())]))
+            ("live".into(), c.live.clone().into()), ("see_through".into(), (c.see_through as i64).into()),
+            ("lens_shift".into(), Dynamic::from_array(c.lens_shift.iter().map(|v| Dynamic::from_float(*v as rhai::FLOAT)).collect()))]))
     });
     f!("set_visual", |s, name: &str| -> () {
         let p = core::VisualPreset::from_name(name).ok_or_else(|| format!("style '{name}' doesn't exist; use day, sunset, night, retro or neutro"))?;

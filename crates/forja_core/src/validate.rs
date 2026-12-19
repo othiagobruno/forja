@@ -315,6 +315,12 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if let Some(k) = &v.kind && !SHOT_KINDS.contains(&k.as_str()) { add("error", "virtual_camera_kind", id, format!("virtual_camera.kind '{k}' does not exist"), &format!("use: {}", SHOT_KINDS.join(", "))); }
             if v.kind.is_some() && v.target.is_none() { add("error", "virtual_camera_kind", id, "virtual_camera.kind needs a target".into(), "put the id of the object to watch in target"); }
         }
+        // Lens shift beyond 2 screen units puts the subject off screen; NaN breaks the projection.
+        for (k, ls) in [("camera", c.camera.as_ref().and_then(|x| x.lens_shift)), ("virtual_camera", c.virtual_camera.as_ref().and_then(|x| x.lens_shift))] {
+            if let Some(v) = ls && v.iter().any(|x| !x.is_finite() || x.abs() > 2.0) {
+                add("error", "lens_shift", id, format!("{k}.lens_shift {v:?} is outside -2 to 2"), "use screen units: 0.3 moves the picture up 15% of the screen");
+            }
+        }
         for m in c.timeline.iter().flat_map(|t| &t.cameras).filter(|m| !m.camera.is_empty()) {
             if !scene.objects.iter().any(|o| o.id == m.camera && o.components.virtual_camera.is_some()) {
                 add("error", "missing_target", id, format!("timeline.cameras at {} second(s): '{}' is not an object with virtual_camera", m.time, m.camera), "use the id of a virtual camera, or \"\" to go back to the priorities");
@@ -606,6 +612,15 @@ mod tests {
         assert!(codes.iter().any(|(c, _, m)| *c == "translation_missing" && m.contains("en.json: titulo")), "{codes:?}");
         assert_eq!(codes.len(), 3, "{codes:?}");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn lens_shift_stays_on_screen() {
+        let s: Scene = serde_json::from_value(json!({"objects": [{"id": "cam", "components": {"camera": {"lens_shift": [0, 0.3]}}},
+            {"id": "vc", "components": {"virtual_camera": {"lens_shift": [3, 0]}}}]})).unwrap();
+        let v = validate(std::path::Path::new("/nonexistent"), &s);
+        let bad: Vec<_> = v.iter().filter(|i| i.code == "lens_shift").map(|i| i.object.as_str()).collect();
+        assert_eq!(bad, ["vc"], "{v:?}");
     }
 
     #[test]
