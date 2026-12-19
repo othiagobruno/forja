@@ -99,6 +99,9 @@ pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: O
 /// Giro do item de tela, em graus em volta do centro: positivo = anti-horario, como o Unity.
 #[derive(Component, Clone, Copy, PartialEq)]
 pub(crate) struct Turn(pub f32);
+/// Escala do item de tela (ui_to com scale), em volta do centro.
+#[derive(Component, Clone, Copy, PartialEq)]
+pub(crate) struct Zoom(pub f32);
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Hits>().init_resource::<Focus>()
@@ -107,7 +110,7 @@ pub fn plugin(app: &mut App) {
         // Pausa do mundo (set_time_scale(0)): fisica, animacoes e passos fixos param, mas as telas e os scripts
         // seguem, uma vez por quadro e com dt 0, para a tela de pausa responder.
         .add_systems(Update, (script::snapshot, script::run, forget).chain().after(tabs).run_if(running).run_if(world_paused))
-        .add_systems(PostUpdate, spin.run_if(any_with_component::<Turn>).before(UiSystems::Layout))
+        .add_systems(PostUpdate, pose.run_if(|q: Query<(), Or<(With<Turn>, With<Zoom>)>>| !q.is_empty()).before(UiSystems::Layout))
         .add_systems(PostUpdate, collect.after(UiSystems::Layout).after(UiSystems::Stack).after(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate));
 }
 
@@ -499,11 +502,13 @@ fn lists(world: &mut World) {
 fn build_row(world: &mut World, list: Entity, track: Entity, def: &core::List) -> Entity {
     let r = world.spawn((abs(), Inner { size: def.item_size, pad: 0.0 }, Touchable(Hit::Row(list, 0, None), 0.0), ChildOf(track))).id();
     let Some(scene) = world.resource::<Current>().scene.clone() else { return r };
-    let mut todo = vec![(def.item.clone(), r)];
-    while let Some((id, parent)) = todo.pop() {
+    // Na ordem da cena (fila, nao pilha): o filho de baixo na lista fica na frente, como fora da lista.
+    let mut todo = std::collections::VecDeque::from([(def.item.clone(), r)]);
+    while let Some((id, parent)) = todo.pop_front() {
         let Some(o) = scene.objects.iter().find(|o| o.id == id) else { continue };
         let mut tops = vec![];
         fx::nodes(world, &o.components, &mut tops);
+        fx::sort_parts(world, &mut tops);
         let mut room = parent;
         for t in tops {
             world.entity_mut(t).insert(ChildOf(parent));
@@ -519,7 +524,7 @@ fn build_row(world: &mut World, list: Entity, track: Entity, def: &core::List) -
                 stack.extend(world.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
             }
         }
-        for k in scene.objects.iter().filter(|k| k.parent.as_deref() == Some(&o.id)) { todo.push((k.id.clone(), room)); }
+        for k in scene.objects.iter().filter(|k| k.parent.as_deref() == Some(&o.id)) { todo.push_back((k.id.clone(), room)); }
     }
     r
 }
@@ -578,10 +583,7 @@ fn animate(world: &mut World) {
         if let (Some(f), Some(t)) = (from.size, to.size) { resize(world, e, (f + (t - f) * k).to_array()); }
         if let (Some(f), Some(t)) = (from.alpha, to.alpha) { world.entity_mut(e).insert(Alpha((f + (t - f) * k).clamp(0.0, 1.0))); }
         if let (Some(f), Some(t)) = (from.rotation, to.rotation) { world.entity_mut(e).insert(Turn(f + (t - f) * k)); }
-        if let (Some(f), Some(t)) = (from.scale, to.scale) {
-            let s = Vec2::splat(f + (t - f) * k);
-            match world.get_mut::<UiTransform>(e) { Some(mut u) => u.scale = s, None => { world.entity_mut(e).insert(UiTransform { scale: s, ..default() }); } }
-        }
+        if let (Some(f), Some(t)) = (from.scale, to.scale) { world.entity_mut(e).insert(Zoom(f + (t - f) * k)); }
     }
     for id in ended { script::with(world, |s| s.tween_ended.push((id, Some("ui".into())))); }
 }
@@ -590,7 +592,7 @@ fn animate(world: &mut World) {
 fn look(world: &World, e: Entity) -> Look {
     let offset = world.get::<UiBox>(e).map(|b| b.1).or(world.get::<fx::TextBox>(e).map(|b| b.off)).map(Vec2::from);
     let size = world.get::<UiBox>(e).map(|b| b.2).or(world.get::<fx::TextBox>(e).and_then(|b| b.size)).map(Vec2::from);
-    Look { offset, alpha: Some(world.get::<Alpha>(e).map_or(1.0, |a| a.0)), scale: Some(world.get::<UiTransform>(e).map_or(1.0, |u| u.scale.x)), size, rotation: Some(world.get::<Turn>(e).map_or(0.0, |t| t.0)) }
+    Look { offset, alpha: Some(world.get::<Alpha>(e).map_or(1.0, |a| a.0)), scale: Some(world.get::<Zoom>(e).map_or(1.0, |z| z.0)), size, rotation: Some(world.get::<Turn>(e).map_or(0.0, |t| t.0)) }
 }
 
 /// Transparencia vale para o item e tudo dentro dele.
@@ -631,6 +633,7 @@ pub fn has(world: &World, id: &str, comp: &str) -> bool {
     let c = &o.def.components;
     match comp {
         "list" => c.list.is_some(), "text_field" => c.text_field.is_some(), "tabs" => c.tabs.is_some(),
+        "image" => c.image.is_some(),
         "panel, image, button or text" => c.panel.is_some() || c.image.is_some() || c.button.is_some() || c.text.is_some(),
         "panel, image, button, bar, list or text" => c.panel.is_some() || c.image.is_some() || c.button.is_some() || c.bar.is_some() || c.list.is_some() || c.text.is_some(),
         _ => false,
@@ -674,23 +677,49 @@ fn resize(world: &mut World, e: Entity, size: [f32; 2]) {
 pub fn set_size(world: &mut World, id: &str, size: [f32; 2]) {
     for p in parts(world, id) { resize(world, p, size); }
 }
+/// set_image: troca a imagem do item `image` do objeto (fora de lista; na lista, use "{campo}" no path).
+pub fn set_image(world: &mut World, id: &str, path: &str) {
+    let gamma = world.contains_resource::<crate::ui_blend::UiGamma>();
+    let h = if path.is_empty() { Handle::default() } else { crate::ui_blend::load(world.resource::<AssetServer>(), path.to_string(), gamma) };
+    let Some(p) = parts(world, id).into_iter().find(|p| world.get::<ImageNode>(*p).is_some() && world.get::<fx::UiBox>(*p).is_some() && world.get::<fx::ButtonFace>(*p).is_none()) else { return };
+    world.entity_mut(p).remove::<PathBind>();
+    if let Some(mut img) = world.get_mut::<ImageNode>(p) && img.image != h { img.image = h; }
+    // O objeto guarda o caminho novo (relatorio e uma copia do objeto mostram a imagem de agora).
+    let e = world.resource::<Index>().0.get(id).copied();
+    if let Some(e) = e && let Some(mut o) = world.get_mut::<Obj>(e) && let Some(i) = o.def.components.image.as_mut() { i.path = path.to_string(); }
+}
 /// set_rotation de item de tela: graus, positivo = anti-horario.
 pub fn set_rotation(world: &mut World, id: &str, deg: f32) {
     for p in parts(world, id) { world.entity_mut(p).insert(Turn(deg)); }
 }
-/// Aplica o giro no UiTransform (o estilo troca o UiTransform inteiro, entao confere todo quadro; so le quando igual).
-/// Texto sem caixa ocupa a tela toda: gira a linha (e as copias do contorno) em volta do centro dela, nao a tela.
-fn spin(turns: Query<(Entity, &Turn, Option<&fx::TextBox>, Option<&Children>)>, labels: Query<Option<&fx::Inked>, With<fx::TextLabel>>, mut tf: Query<&mut UiTransform>) {
-    let mut set = |e: Entity, deg: f32| if let Ok(mut u) = tf.get_mut(e) { let want = Rot2::degrees(-deg); if u.rotation != want { u.rotation = want; } };
-    for (e, t, tb, kids) in &turns {
+/// Aplica o giro e a escala do ui_to no UiTransform (o estilo troca o UiTransform inteiro, entao confere todo quadro;
+/// so escreve quando muda). Texto sem caixa ocupa a tela toda: gira e cresce a linha em volta do centro dela, nao da
+/// tela, e as copias do contorno andam junto (o canto delas gira e cresce), para sombra e contorno seguirem o texto.
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn pose(items: Query<(Entity, Option<&Turn>, Option<&Zoom>, Option<&fx::TextBox>, Option<&Children>), Or<(With<Turn>, With<Zoom>)>>,
+    labels: Query<Option<&fx::Inked>, With<fx::TextLabel>>, inks: Query<(&fx::Ink, &Children)>, screen: Res<Screen>, mut tf: Query<&mut UiTransform>) {
+    let k = screen.0.min_element() / UI_SHORT_SIDE;
+    let mut set = |e: Entity, rot: Rot2, s: f32, at: Option<Val2>| if let Ok(mut u) = tf.get_mut(e) {
+        let s = Vec2::splat(s);
+        if u.rotation != rot { u.rotation = rot; }
+        if u.scale != s { u.scale = s; }
+        if let Some(at) = at && u.translation != at { u.translation = at; }
+    };
+    for (e, t, z, tb, kids) in &items {
+        let (rot, s) = (Rot2::degrees(-t.map_or(0.0, |t| t.0)), z.map_or(1.0, |z| z.0));
         let free = tb.is_some_and(|b| b.size.is_none());
-        set(e, if free { 0.0 } else { t.0 });
+        if free { set(e, Rot2::IDENTITY, 1.0, None) } else { set(e, rot, s, None) }
         if tb.is_none() { continue; }
+        let (r, sc) = if free { (rot, s) } else { (Rot2::IDENTITY, 1.0) };
         for c in kids.into_iter().flatten() {
-            let Ok(ink) = labels.get(*c) else { continue };
-            let d = if free { t.0 } else { 0.0 };
-            set(*c, d);
-            for x in ink.into_iter().flat_map(|i| i.0.iter()) { set(*x, d); }
+            if let Ok(ink) = labels.get(*c) {
+                set(*c, r, sc, None);
+                for x in ink.into_iter().flat_map(|i| i.0.iter()) { set(*x, r, sc, None); }
+            } else if let Ok((d, _)) = inks.get(*c) {
+                // Copia do contorno: o canto (d) gira e cresce com o texto.
+                let v = (r * d.0 * sc - d.0) * k;
+                set(*c, Rot2::IDENTITY, 1.0, Some(Val2::new(Val::Px(v.x), Val::Px(v.y))));
+            }
         }
     }
 }
