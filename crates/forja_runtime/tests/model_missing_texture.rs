@@ -37,7 +37,7 @@ fn a_missing_texture_does_not_stop_the_game() {
     // validate finds it before the game runs.
     let s = ops::load_scene(&root, "main").unwrap();
     let issues = forja_core::validate::validate(&root, &s);
-    assert!(issues.iter().any(|i| i.code == "model_file_missing" && i.message.contains("models/tri_color.png")), "{issues:?}");
+    assert!(issues.iter().any(|i| i.code == "model_file_missing" && i.level == "warning" && i.message.contains("models/tri_color.png")), "{issues:?}");
     let plan = RunPlan { frames: 5, expect: vec!["exists(\"tri\")".into()], ..Default::default() };
     let out = root.join("out");
     let t = std::time::Instant::now();
