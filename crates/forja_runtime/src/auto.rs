@@ -140,6 +140,7 @@ pub fn key_code(name: &str) -> Option<KeyCode> {
 }
 
 /// Entradas do proximo passo.
+#[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
 fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<Input>, hits: Res<crate::screen::Hits>, sc: Res<script::Scripts>, mut touch: MessageWriter<TouchInput>, mut keys: Option<ResMut<ButtonInput<KeyCode>>>) {
     if !matches!(*flow, Flow::Running) || a.tick >= a.plan.frames { return; }
     let t = a.tick + 1;
