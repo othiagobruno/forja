@@ -140,7 +140,24 @@ fn remember(world: &mut World) {
     }
 }
 
+/// Os ossos que o ragdoll guardou sumiram (set_model trocou o modelo, ou o modelo saiu): esquece as partes e, se estava
+/// caido, desliga as pecas e devolve o corpo do objeto. Caido, cai de novo assim que o modelo novo carregar os ossos.
+fn stale(world: &mut World) {
+    let gone = |w: &World, x: Entity| w.get::<Transform>(x).is_none();
+    let mut q = world.query::<(Entity, &Ragdoll)>();
+    let todo: Vec<Entity> = q.iter(world).filter(|(_, r)| r.parts.as_ref().is_some_and(|ps| ps.iter().any(|p| gone(world, p.bone) || p.end.is_some_and(|x| gone(world, x)) || p.chain.iter().any(|c| gone(world, *c))))).map(|x| x.0).collect();
+    for e in todo {
+        let (on, bodies, joints) = { let r = world.get::<Ragdoll>(e).unwrap(); (r.on, r.bodies.clone(), r.joints.clone()) };
+        for x in joints.into_iter().chain(bodies) { if let Ok(w) = world.get_entity_mut(x) { w.despawn(); } }
+        if on { world.entity_mut(e).remove::<(ColliderDisabled, RigidBodyDisabled)>(); }
+        let mut r = world.get_mut::<Ragdoll>(e).unwrap();
+        (r.on, r.parts, r.bodies, r.joints, r.last, r.before, r.blend) = (false, None, vec![], vec![], vec![], vec![], None);
+        if on && r.want.is_none() { r.want = Some(true); }
+    }
+}
+
 fn switch(world: &mut World) {
+    stale(world);
     let mut q = world.query::<(Entity, &Ragdoll)>();
     let todo: Vec<(Entity, bool)> = q.iter(world).filter_map(|(e, r)| r.want.map(|w| (e, w))).collect();
     for (e, want) in todo {
@@ -293,13 +310,14 @@ fn pose(world: &mut World) {
             r.blend = if t + dt >= secs { None } else { Some((rises, t + dt)) };
             continue;
         }
-        let (parts, bodies, offset) = (r.parts.clone().unwrap(), r.bodies.clone(), r.offset);
+        let Some(parts) = r.parts.clone() else { continue };
+        let (bodies, offset) = (r.bodies.clone(), r.offset);
         let body: Vec<Option<Transform>> = bodies.iter().map(|b| world.get::<Transform>(*b).copied()).collect();
         let Some(pelvis) = body[0] else { continue };
         // The object goes with the pelvis (camera and script follow it).
         let root = {
             let parent = world.get::<ChildOf>(e).map(|p| global(world, p.parent()).affine()).unwrap_or_default();
-            let mut t = world.get_mut::<Transform>(e).unwrap();
+            let Some(mut t) = world.get_mut::<Transform>(e) else { continue };
             t.translation = parent.inverse().transform_point3(pelvis.translation - offset);
             parent * t.compute_affine()
         };
@@ -312,11 +330,11 @@ fn pose(world: &mut World) {
             for c in &p.chain { if let Some(t) = world.get::<Transform>(*c) { above *= t.compute_affine(); } }
             let Some(b) = body[k] else { continue };
             let (_, up_rot, _) = above.to_scale_rotation_translation();
-            let mut tf = *world.get::<Transform>(p.bone).unwrap();
+            let Some(mut tf) = world.get::<Transform>(p.bone).copied() else { continue };
             tf.rotation = up_rot.inverse() * b.rotation;
             if d.parent.is_none() { tf.translation = above.inverse().transform_point3(b.translation); }
             placed[k] = Some(above * tf.compute_affine());
-            *world.get_mut::<Transform>(p.bone).unwrap() = tf;
+            if let Some(mut t) = world.get_mut::<Transform>(p.bone) { *t = tf; }
         }
     }
 }

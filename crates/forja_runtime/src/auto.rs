@@ -9,7 +9,10 @@ use bevy::platform::time::Instant;
 #[derive(Resource)]
 struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map,
     /// In a multiplayer room the run keeps real time (60 steps per second), as the other players do: (start, step).
-    pace: Option<(Instant, u32)>, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32 }
+    pace: Option<(Instant, u32)>, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32,
+    /// The game was running at the start of this frame, so its scripts ran: the frame counts even when a script
+    /// asked for another scene in it (the change starts before `step` looks).
+    live: bool }
 type Map = serde_json::Map<String, Value>;
 
 /// Medidas de desempenho do relatorio (`forja bench` e `forja run`). Sem placa de video: so motor, sem desenho.
@@ -109,7 +112,7 @@ pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnc
         if let Err(e) = app.world_mut().resource_mut::<sound::Sounds>().record(&out.join("audio.wav")) { script::error(app.world(), format!("audio.wav: {e}")); }
     }
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
-        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, pace: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0 })
+        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, pace: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0, live: false })
         .add_systems(First, inject)
         .insert_resource(Timing { series: std::env::var("FORJA_SERIE").is_ok_and(|v| v == "1"), ..default() })
         .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run),
@@ -141,8 +144,9 @@ pub fn key_code(name: &str) -> Option<KeyCode> {
 
 /// Entradas do proximo passo.
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
-fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<Input>, hits: Res<crate::screen::Hits>, sc: Res<script::Scripts>, mut touch: MessageWriter<TouchInput>, mut keys: Option<ResMut<ButtonInput<KeyCode>>>) {
-    if !matches!(*flow, Flow::Running) || a.tick >= a.plan.frames { return; }
+fn inject(mut a: ResMut<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<Input>, hits: Res<crate::screen::Hits>, sc: Res<script::Scripts>, mut touch: MessageWriter<TouchInput>, mut keys: Option<ResMut<ButtonInput<KeyCode>>>) {
+    a.live = matches!(*flow, Flow::Running);
+    if !a.live || a.tick >= a.plan.frames { return; }
     let t = a.tick + 1;
     {
         let mut s = sc.shared.lock().unwrap();
@@ -188,10 +192,13 @@ fn step(world: &mut World) {
         if late { script::error(world, format!("time is up: the run went over {limit} seconds (raise timeout_s in the plan, up to 3600)")); }
         return finish(world);
     }
-    if !running(world) { return; }
+    // The frame where a script calls load_scene still played (scripts, time): it counts, or the next frame's
+    // inputs would go in twice and a plan of 120 frames would play one more per scene change.
+    let running = running(world);
+    if !running && !world.resource::<Auto>().live { return; }
     let mut a = world.remove_resource::<Auto>().unwrap();
-    // Ligado de novo quando o jogo troca de cena.
-    if let Some(b) = &a.plan.bot && !script::has_bot(world) && a.tick < a.plan.frames {
+    // Ligado de novo quando o jogo troca de cena (depois que a cena nova abre).
+    if running && let Some(b) = &a.plan.bot && !script::has_bot(world) && a.tick < a.plan.frames {
         script::attach_bot(world, b);
         if !script::has_bot(world) { a.plan.bot = None; }
     }
@@ -269,6 +276,9 @@ fn step(world: &mut World) {
         if t == a.plan.frames { world.resource_mut::<Time<Virtual>>().pause(); }
         world.insert_resource(a);
     } else {
+        // The plan is over: the game stays still while the last pictures are saved, even if a scene that opened
+        // after the end let the time run again.
+        world.resource_mut::<Time<Virtual>>().pause();
         let busy = world.query::<&Screenshot>().iter(world).count() > 0;
         a.drain += 1;
         let done = !busy && a.drain > 3;
