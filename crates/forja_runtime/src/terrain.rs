@@ -320,35 +320,8 @@ fn mips(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>
         chain(i);
     }
 }
-/// Media de 2 x 2 em luz linear, nivel por nivel, ate 1 pixel.
-pub fn chain(i: &mut Image) {
-    let srgb = match i.texture_descriptor.format { TextureFormat::Rgba8UnormSrgb => true, TextureFormat::Rgba8Unorm => false, _ => return };
-    if i.texture_descriptor.mip_level_count > 1 || i.texture_descriptor.size.depth_or_array_layers > 1 { return; }
-    let Some(data) = i.data.as_mut() else { return };
-    let (mut w, mut h) = (i.texture_descriptor.size.width as usize, i.texture_descriptor.size.height as usize);
-    let lin: Vec<f32> = (0..256).map(|v| { let c = v as f32 / 255.0; if srgb { if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) } } else { c } }).collect();
-    let back = |x: f32| { let c = if srgb { if x <= 0.0031308 { x * 12.92 } else { 1.055 * x.powf(1.0 / 2.4) - 0.055 } } else { x }; (c * 255.0).round().clamp(0.0, 255.0) as u8 };
-    let mut level: Vec<u8> = data.clone();
-    let mut count = 1;
-    while w > 1 || h > 1 {
-        let (nw, nh) = ((w / 2).max(1), (h / 2).max(1));
-        let mut next = vec![0u8; nw * nh * 4];
-        for y in 0..nh {
-            for x in 0..nw {
-                for c in 0..4 {
-                    let px = |xx: usize, yy: usize| level[((yy.min(h - 1)) * w + xx.min(w - 1)) * 4 + c];
-                    let s = [px(2 * x, 2 * y), px(2 * x + 1, 2 * y), px(2 * x, 2 * y + 1), px(2 * x + 1, 2 * y + 1)];
-                    next[(y * nw + x) * 4 + c] = if c == 3 { ((s.iter().map(|&v| v as u32).sum::<u32>() + 2) / 4) as u8 } else { back(s.iter().map(|&v| lin[v as usize]).sum::<f32>() / 4.0) };
-                }
-            }
-        }
-        data.extend_from_slice(&next);
-        level = next;
-        (w, h) = (nw, nh);
-        count += 1;
-    }
-    i.texture_descriptor.mip_level_count = count;
-}
+/// Media de 2 x 2 em luz linear, nivel por nivel, ate 1 pixel (mips.rs, o mesmo das texturas dos objetos).
+pub fn chain(i: &mut Image) { crate::mips::chain(i) }
 
 #[cfg(test)]
 mod tests {

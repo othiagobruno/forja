@@ -62,6 +62,7 @@ fn material_uv(world: &mut World, c: &str, metallic: f32, roughness: f32, emissi
     let key = format!("{c}|{metallic}|{roughness}|{emissive}|{texture:?}|{unlit}|{uv}");
     if let Some(h) = world.resource::<Cache>().materials.get(&key) { return h.clone(); }
     if uv != Vec2::ONE && let Some(t) = texture { thrift::tile(world, t); }
+    if let Some(t) = texture { crate::mips::want(world, t); }
     let tex = texture.map(|t| world.resource::<AssetServer>().load::<Image>(t.to_string()));
     let base = color(c);
     let alpha = if unlit || base.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque };

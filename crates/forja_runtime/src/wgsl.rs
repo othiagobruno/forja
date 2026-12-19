@@ -264,6 +264,8 @@ fn image(world: &mut World, path: Option<&str>) -> Option<Handle<Image>> {
     let path = path?;
     let server = world.get_resource::<AssetServer>()?.clone();
     crate::thrift::tile(world, path);
+    // Mipmaps like any 3D texture; a table read at an exact spot uses tex_<name>_level(uv, 0.0) and is not blurred.
+    crate::mips::want(world, path);
     let h = server.load::<Image>(path.to_string());
     if let Some(mut f) = world.get_resource_mut::<Formats>() { f.asked.insert(h.id()); }
     Some(h)
