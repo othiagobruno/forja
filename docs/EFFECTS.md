@@ -706,6 +706,8 @@ Within the noise. Phone: the four options work on every quality (the probe itsel
 `camera.lens_shift: [x, y]` moves the picture on the screen without turning the camera (lines stay straight), in
 screen units: 0.3 = up 15% of the screen. Unity: projection m02/m12 = -x/-y. `virtual_camera.lens_shift` blends in
 the switch like the lens and goes back to the game camera's after; `camera_to` another camera takes its shift.
+Script: `set_lens_shift(id, x, y[, seconds])` on the game camera or a virtual camera (on screen = now, else on its
+next switch); with seconds it eases from what shows now.
 - How: Bevy's own sub view (`Camera::sub_camera_view`, full size = viewport, offset = shift), so the projection
   stays perspective/2D (fov, zoom, depth of field, tapping the screen unchanged). Bevy culls with the frustum
   without the sub view; `lens_shift.rs` rebuilds the frustum with it (else objects at the shifted edge vanish).

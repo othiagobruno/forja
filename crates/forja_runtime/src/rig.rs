@@ -54,6 +54,8 @@ pub enum Order {
     Use(String, Option<f32>),
     /// Tremida que nasce num objeto: forte perto da camera, nada alem do raio.
     ShakeAt { at: String, shake: Shake, radius: f32 },
+    /// Deslocamento de lente da camera do jogo ou de uma camera virtual, em tantos segundos (0 = na hora).
+    LensShift(String, Vec2, f32),
 }
 /// Tremida de `shake_at`: forca e segundos, ou uma pronta pelo nome.
 pub enum Shake { Force(f32, f32), Kind(String) }
@@ -299,6 +301,8 @@ pub struct Rig {
     /// Deslocamento de lente da camera do jogo (o de casa) e o mostrado agora.
     base_shift: Option<Vec2>,
     now_shift: Vec2,
+    /// set_lens_shift com segundos: sai do mostrado (de, tempo, segundos) ate o novo.
+    shift_ease: Option<(Vec2, f32, f32)>,
     zoom: (f32, f32, f32, f32),
     shake: (f32, f32, f32),
     /// Ritmo da tremida (1 = normal) e se ela segura a forca ate o fim (terremoto).
@@ -330,7 +334,7 @@ pub struct Rig {
 }
 impl Rig {
     pub fn new(def: core::CameraRig) -> Self {
-        Self { offset: def.offset.map(Vec3::from), def, home: None, written: None, view: None, last_target: None, lead: Vec3::ZERO, yaw: None, turn_rate: 0.0, roll: 0.0, lens: None, now_lens: 0.0, base_shift: None, now_shift: Vec2::ZERO,
+        Self { offset: def.offset.map(Vec3::from), def, home: None, written: None, view: None, last_target: None, lead: Vec3::ZERO, yaw: None, turn_rate: 0.0, roll: 0.0, lens: None, now_lens: 0.0, base_shift: None, now_shift: Vec2::ZERO, shift_ease: None,
             zoom: (1.0, 1.0, 0.0, 0.0), shake: (0.0, 0.0, 0.0), shake_freq: 1.0, shake_hold: false, clock: 0.0,
             orbit_yaw: 0.0, orbit_pitch: 0.0, orbit_zoom: 1.0, idle: 0.0, fingers: vec![], speed: 0.0, pull: None, director: None, focus_d: None, shot: None, ride: None, started: false,
             live: None, forced: None, next_blend: None, live_blend: 0.0, blockers: vec![], see_clock: 0.0 }
@@ -420,6 +424,22 @@ pub fn order(world: &mut World, o: Order) {
             Some(mut v) => v.priority = *n,
             None => script::error(world, format!("camera_priority: '{id}' has no virtual_camera")),
         }
+        return;
+    }
+    if let Order::LensShift(id, v, secs) = &o {
+        let Some(e) = world.resource::<Index>().0.get(id).copied() else { script::error(world, format!("set_lens_shift: '{id}' doesn't exist")); return };
+        let is_vcam = match world.get_mut::<VCam>(e) { Some(mut c) => { c.def.lens_shift = Some(v.to_array()); true } None => false };
+        if !is_vcam && world.get::<Camera3d>(e).is_none() { script::error(world, format!("set_lens_shift: '{id}' has no camera or virtual_camera")); return; }
+        let Some(cam) = ensure(world) else { return };
+        let mut r = world.get_mut::<Rig>(cam).expect("ensure just turned it on");
+        if is_vcam {
+            // Na tela agora: muda ja; senao vale na proxima troca para ela.
+            if r.live == Some(e) && let Some(s) = r.shot.as_mut() { s.shift = Some(*v); } else { return; }
+        } else if e == cam {
+            r.base_shift = Some(*v);
+        } else { script::error(world, format!("set_lens_shift: '{id}' is not the game camera")); return; }
+        let from = r.now_shift;
+        r.shift_ease = (*secs > 0.0).then_some((from, 0.0, *secs));
         return;
     }
     if let Order::HitStop(secs) = o {
@@ -513,7 +533,7 @@ pub fn order(world: &mut World, o: Order) {
         }
         Order::Rail(_) => { (r.shot, r.director) = (None, None); r.ride = ride; }
         Order::RailStop => if let Some(ride) = r.ride.take() { r.shot = Some(back_home(ride.blend)); },
-        Order::Fade(..) | Order::Plan(_) | Order::TimeScale(_) | Order::HitStop(_) | Order::Screenshot(_) | Order::Priority(..) => unreachable!(),
+        Order::Fade(..) | Order::Plan(_) | Order::TimeScale(_) | Order::HitStop(_) | Order::Screenshot(_) | Order::Priority(..) | Order::LensShift(..) => unreachable!(),
     }
 }
 
@@ -869,6 +889,11 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
         }
         if back { r.shot = None; }
         if r.lens.is_some() { r.now_lens = lens; }
+        if let Some((from, at, secs)) = &mut r.shift_ease {
+            *at += dt;
+            shift = from.lerp(shift, tween::smooth((*at / *secs).min(1.0)));
+            if *at >= *secs { r.shift_ease = None; }
+        }
         // Deslocamento de lente: so existe o componente quando alguma camera pede (custo zero sem uso).
         r.now_shift = shift;
         match shift_c.as_deref_mut() {
@@ -1360,6 +1385,28 @@ mod tests {
             "get_var(\"b\")[0] > 0.05 && get_var(\"b\")[0] < 0.15 && get_var(\"b\")[1] > 0.0 && get_var(\"b\")[1] < 0.2",
             "get_var(\"c\")[0] > 0.199 && get_var(\"c\")[1] < -0.099",
             "get_var(\"d\")[0] < 0.001 && get_var(\"d\")[1] > 0.299",
+        ]}));
+    }
+
+    /// set_lens_shift: na camera do jogo, na hora e suave (sai do mostrado); numa camera virtual na tela, muda ja.
+    #[test]
+    fn set_lens_shift_from_script() {
+        let at = |t: f64, name: &str| format!("  if time() > {t} && this.{name} == () {{ this.{name} = 1; set_var(\"{name}\", camera_info().lens_shift); }}\n");
+        let script = format!("fn on_update(dt) {{\n{}{}{}{}  if time() > 0.2 && this.p == () {{ this.p = 1; set_lens_shift(\"camera\", 0, 0.3); }}\n\
+              if time() > 0.5 && this.q == () {{ this.q = 1; set_lens_shift(\"camera\", 0.2, 0.0, 1.0); }}\n\
+              if time() > 1.8 && this.u == () {{ this.u = 1; camera_use(\"lado\", 0); }}\n\
+              if time() > 2.0 && this.v == () {{ this.v = 1; set_lens_shift(\"lado\", 0, -0.2); }}\n}}\n",
+            at(0.3, "a"), at(1.0, "b"), at(1.7, "c"), at(2.2, "d"));
+        run("set_lens_shift", &[
+            json!({"id": "camera", "position": [0, 4, 9], "components": {"camera": {}}}),
+            json!({"id": "heroi", "components": {"mesh": {"shape": "capsule"}, "script": {"path": "scripts/dono.rhai"}}}),
+            json!({"id": "lado", "position": [10, 2, 0], "components": {"virtual_camera": {"priority": 0, "target": "heroi"}}}),
+        ], &script, json!({"frames": 150, "expect": [
+            "get_var(\"a\")[0] == 0.0 && get_var(\"a\")[1] > 0.299",
+            // Meio da troca suave de 1 s: entre [0, 0.3] e [0.2, 0].
+            "get_var(\"b\")[0] > 0.02 && get_var(\"b\")[0] < 0.18 && get_var(\"b\")[1] > 0.02 && get_var(\"b\")[1] < 0.28",
+            "get_var(\"c\")[0] > 0.199 && get_var(\"c\")[1].abs() < 0.001",
+            "get_var(\"d\")[0].abs() < 0.001 && get_var(\"d\")[1] < -0.199",
         ]}));
     }
 
