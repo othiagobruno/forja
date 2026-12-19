@@ -162,10 +162,14 @@ fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n:
 }
 /// So o que o jogo usa vai para o app: nada de pasta de build nem arquivos ocultos. Sincroniza em vez
 /// de apagar e copiar tudo: no projeto grande, so o que mudou e copiado.
-/// Pastas do jogo que vao para o app.
-pub(crate) const ASSET_DIRS: [&str; 12] = forja_core::files::GAME_DIRS;
+/// Pastas do jogo que vao para o app: as do projeto (GAME_DIRS) e as que o motor le sozinho (shaders das cenas,
+/// sondas de reflexo e luz pronta). Sem estas, shader proprio, reflexo e luz pronta somem no celular.
+pub(crate) const ASSET_DIRS: [&str; 15] = {
+    let g = forja_core::files::GAME_DIRS;
+    [g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], g[9], g[10], g[11], forja_core::shader::DIR, forja_core::probe::DIR, forja_core::lightmap::DIR]
+};
 pub(crate) fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Result<Synced, String> {
-    const DIRS: [&str; 12] = ASSET_DIRS;
+    const DIRS: [&str; 15] = ASSET_DIRS;
     fs::create_dir_all(to).map_err(|e| e.to_string())?;
     // O que nao e mais pasta do jogo (ou pasta apagada no projeto) sai do app.
     for e in fs::read_dir(to).map_err(|e| e.to_string())?.flatten() {
@@ -214,8 +218,10 @@ fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::S
 }
 
 /// Texturas de material em ASTC (crate::textures), se o forja.json nao desligou (android.compress_textures).
-fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::Swap, String> {
-    if !p.android.compress_textures { return Ok(Default::default()); }
+fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::Swap, String> { textures_if(root, p.android.compress_textures, f) }
+/// O mesmo para o iPhone (ios.compress_textures): a GPU de todo iPhone (Apple A8 em diante) le ASTC direto.
+fn textures_if(root: &Path, on: bool, f: &mut Feed) -> Result<crate::textures::Swap, String> {
+    if !on { return Ok(Default::default()); }
     let (swap, r) = crate::textures::prepare(root)?;
     if r.textures > 0 { f.line(&r.line()); }
     Ok(swap)
@@ -291,7 +297,8 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let app = root.join(".forja/ios/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
-    let a = assets(root, &app.join("assets"), &Default::default())?;
+    let swap = textures_if(root, p.ios.compress_textures, f)?;
+    let a = assets(root, &app.join("assets"), &swap)?;
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     // Icones soltos + CFBundleIconFiles: o simulador aceita sem catalogo de assets (actool).
     let icons = [("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.png", 180), ("AppIcon76x76@2x~ipad.png", 152)]
@@ -330,7 +337,8 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let app = stage.join("Payload/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
-    let a = assets(root, &app.join("assets"), &Default::default())?;
+    let swap = textures_if(root, p.ios.compress_textures, f)?;
+    let a = assets(root, &app.join("assets"), &swap)?;
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     let icons = app_icon(root, p, &stage, &app, f)?;
     let splash = p.splash.as_ref().and_then(|s| s.image.as_ref());
@@ -613,6 +621,23 @@ fn newest(dirs: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    /// O app leva as pastas do projeto e as que o motor le sozinho (shaders, sondas, luz pronta).
+    #[test]
+    fn app_takes_engine_folders_too() {
+        for d in forja_core::files::GAME_DIRS.iter().chain(&["shaders", "probes", "lightmaps"]) { assert!(super::ASSET_DIRS.contains(d), "{d}"); }
+        let root = std::env::temp_dir().join(format!("forja-mobile-{}-pastas", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        for d in ["shaders", "probes/main", "docs"] { fs::create_dir_all(root.join(d)).unwrap(); }
+        fs::write(root.join("forja.json"), "{}").unwrap();
+        fs::write(root.join("shaders/agua.wgsl"), "x").unwrap();
+        fs::write(root.join("probes/main/sala.probe"), "x").unwrap();
+        fs::write(root.join("docs/notas.md"), "x").unwrap();
+        let to = root.join(".forja/app");
+        super::assets(&root, &to, &Default::default()).unwrap();
+        assert!(to.join("shaders/agua.wgsl").is_file() && to.join("probes/main/sala.probe").is_file() && !to.join("docs").exists());
+        let _ = fs::remove_dir_all(&root);
+    }
+
     use std::time::Instant;
     fn tmp(n: &str) -> PathBuf { let d = std::env::temp_dir().join(format!("forja-sync-{}-{n}", std::process::id())); let _ = fs::remove_dir_all(&d); d }
 
