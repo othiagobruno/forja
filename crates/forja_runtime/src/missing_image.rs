@@ -31,6 +31,6 @@ fn drop_failed(mut f: ResMut<Failed>, mut mats: ResMut<Assets<StandardMaterial>>
         else { added.into_iter().filter(|id| mats.get(*id).is_some_and(uses)).collect() };
     for id in bad {
         let Some(mut m) = mats.get_mut(id) else { continue };
-        for s in slots(&mut *m) { if s.as_ref().is_some_and(|h| f.images.contains(&h.id())) { *s = None; } }
+        for s in slots(&mut m) { if s.as_ref().is_some_and(|h| f.images.contains(&h.id())) { *s = None; } }
     }
 }
