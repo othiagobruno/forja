@@ -74,7 +74,7 @@ pub struct Shared {
     /// Decal images already found in the game files.
     decal_images: HashSet<String>,
     prefab_read: Option<PrefabRead>,
-    held: BTreeSet<String>, just: BTreeSet<String>, axes: BTreeMap<String, Vec2>, touch: Option<Vec2>,
+    held: BTreeSet<String>, just: BTreeSet<String>, axes: BTreeMap<String, Vec2>, touch: Option<Vec2>, pinch: crate::input::Pinch, screen: Vec2, screen_px: Vec2,
     pub(crate) time: f32,
     /// Script que esta rodando agora, e as chamadas marcadas de cada objeto.
     current: Option<(String, Arc<Code>)>,
@@ -1101,6 +1101,17 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("axis", |s, a: &str| -> Map { Ok(map2(s.axes.get(a).copied().unwrap_or_default())) });
     f!("pressed", |s, a: &str| -> bool { Ok(s.held.contains(a) || s.just.contains(a)) });
     f!("just_pressed", |s, a: &str| -> bool { Ok(s.just.contains(a)) });
+    f!("pinch", |s| -> Map {
+        let p = s.pinch;
+        Ok(Map::from([("scale".into(), p.scale.into()), ("dx".into(), p.moved.x.into()), ("dy".into(), p.moved.y.into()), ("active".into(), p.active.into())]))
+    });
+    f!("screen_size", |s| -> Map {
+        // Points: the unit of screen items (the short side has core::UI_SHORT_SIDE points).
+        let k = (s.screen.min_element() / core::UI_SHORT_SIDE).max(1e-3);
+        let (w, h) = (s.screen.x / k, s.screen.y / k);
+        Ok(Map::from([("w".into(), w.into()), ("h".into(), h.into()), ("aspect".into(), (w / h.max(1e-3)).into()),
+            ("pixels_w".into(), s.screen_px.x.round().into()), ("pixels_h".into(), s.screen_px.y.round().into())]))
+    });
     f!("touch", |s| -> Map { let mut m = map2(s.touch.unwrap_or_default()); m.insert("down".into(), s.touch.is_some().into()); Ok(m) });
     f!("get_var", |s, k: &str| -> Dynamic { Ok(s.vars.get(k).cloned().unwrap_or(Dynamic::UNIT)) });
     f!("get_var", |s, k: &str, d: Dynamic| -> Dynamic { Ok(s.vars.get(k).cloned().unwrap_or(d)) });
@@ -1644,7 +1655,12 @@ pub fn run(world: &mut World) {
         s.held = i.held.clone();
         s.axes = i.axes.clone();
         s.touch = i.free_touch().map(|p| p / screen.max(Vec2::ONE));
+        s.pinch = i.take_pinch();
+        s.screen = screen;
     }
+    // Real pixels: the window's scale (2 on a Retina Mac, 3 on many phones); 1 without a window (run).
+    let scale = world.query::<&Window>().iter(world).next().map_or(1.0, |w| w.scale_factor());
+    sh.lock().unwrap().screen_px = screen * scale;
     let pairs = std::mem::take(&mut world.resource_mut::<Contacts>().0);
     let name = |e: Entity| world.get::<Obj>(e).map(|o| o.def.id.clone());
     let pairs: Vec<(String, String)> = pairs.into_iter().filter_map(|(a, b)| Some((name(a)?, name(b)?))).collect();

@@ -140,7 +140,7 @@ pub fn key_code(name: &str) -> Option<KeyCode> {
 }
 
 /// Entradas do proximo passo.
-fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<Input>, sc: Res<script::Scripts>, mut touch: MessageWriter<TouchInput>, mut keys: Option<ResMut<ButtonInput<KeyCode>>>) {
+fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<Input>, hits: Res<crate::screen::Hits>, sc: Res<script::Scripts>, mut touch: MessageWriter<TouchInput>, mut keys: Option<ResMut<ButtonInput<KeyCode>>>) {
     if !matches!(*flow, Flow::Running) || a.tick >= a.plan.frames { return; }
     let t = a.tick + 1;
     {
@@ -166,7 +166,7 @@ fn inject(a: Res<Auto>, flow: Res<Flow>, screen: Res<Screen>, mut inp: ResMut<In
                 touch.write(TouchInput { phase, position: p * screen.0, window: Entity::PLACEHOLDER, force: None, id: i as u64 });
             }
             InputEvent::Text { frame, text } => if *frame == t { inp.typed.push_str(text); },
-            InputEvent::Scroll { frame, x, y, dy } => if *frame == t { inp.wheel.push((Vec2::new(*x, *y) * screen.0, *dy)); },
+            InputEvent::Scroll { frame, x, y, dy } => if *frame == t { inp.scroll(Vec2::new(*x, *y) * screen.0, *dy, &hits); },
         }
     }
 }
