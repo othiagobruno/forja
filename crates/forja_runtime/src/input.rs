@@ -25,7 +25,17 @@ pub struct Input {
     pub typing: bool,
     /// Roda do mouse desde o ultimo quadro: ponto da tela e pontos a rolar (positivo = desce)
     pub wheel: Vec<(Vec2, f32)>,
+    /// Pinch since the script last read it (pinch() in scripts)
+    pub pinch: Pinch,
+    /// The two free fingers of the last frame, to measure the pinch
+    pub(crate) fingers: Vec<(u64, Vec2)>,
 }
+/// Two-finger pinch since the script last read it. `scale` > 1 = fingers apart (zoom in), < 1 = together;
+/// `moved` = how the fingers' middle moved, as a fraction of the screen (like touch()); `active` = two fingers down,
+/// or a wheel or trackpad pinch since then.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pinch { pub scale: f32, pub moved: Vec2, pub active: bool }
+impl Default for Pinch { fn default() -> Self { Self { scale: 1.0, moved: Vec2::ZERO, active: false } } }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Phase { Start, Move, End }
 /// Um toque e o item de tela embaixo dele quando comecou.
@@ -36,19 +46,50 @@ impl Input {
     pub fn free_touch(&self) -> Option<Vec2> { self.touches.values().find(|t| t.owner.is_none()).map(|t| t.pos) }
     /// Dedos livres (fora dos controles), com o numero de cada um: a camera do jogador usa para girar e fazer pinca.
     pub fn free_touches(&self) -> impl Iterator<Item = (u64, Vec2)> + '_ { self.touches.iter().filter(|(_, t)| t.owner.is_none()).map(|(k, t)| (*k, t.pos)) }
+    /// Mouse wheel at a screen point: scrolls the list under it (screen.rs); anywhere else it is a pinch, one line
+    /// (40 points) = 10%, up = zoom in.
+    pub fn scroll(&mut self, pos: Vec2, dy: f32, hits: &crate::screen::Hits) {
+        self.wheel.push((pos, dy));
+        if hits.ready && matches!(hits.pick(pos), Some(crate::screen::Hit::List(_))) { return; }
+        self.pinch.scale *= 1.1f32.powf(-dy / 40.0);
+        self.pinch.active = true;
+    }
+    /// The script read the pinch: it starts again, still active while two fingers are down.
+    pub fn take_pinch(&mut self) -> Pinch {
+        let p = std::mem::take(&mut self.pinch);
+        self.pinch.active = self.fingers.len() == 2;
+        p
+    }
+    /// Two free fingers (not on a control): how far apart they moved and where their middle went.
+    fn two_fingers(&mut self, screen: Vec2) {
+        let now: Vec<(u64, Vec2)> = self.free_touches().take(2).collect();
+        if now.len() == 2 {
+            self.pinch.active = true;
+            if self.fingers.len() == 2 && self.fingers[0].0 == now[0].0 && self.fingers[1].0 == now[1].0 {
+                let gap = |v: &[(u64, Vec2)]| v[0].1.distance(v[1].1);
+                let mid = |v: &[(u64, Vec2)]| (v[0].1 + v[1].1) / 2.0;
+                if gap(&self.fingers) > 1.0 { self.pinch.scale *= gap(&now) / gap(&self.fingers); }
+                self.pinch.moved += (mid(&now) - mid(&self.fingers)) / screen.max(Vec2::ONE);
+            }
+        }
+        self.fingers = now;
+    }
 }
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Input>().add_systems(PreUpdate, gather.after(bevy::input::InputSystems).after(screen_size));
+    // The trackpad pinch (Mac) is a pinch too; registered here for runs without the input plugin.
+    app.init_resource::<Input>().add_message::<bevy::input::gestures::PinchGesture>()
+        .add_systems(PreUpdate, gather.after(bevy::input::InputSystems).after(screen_size));
 }
 
 const MOUSE: u64 = u64::MAX;
 
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
-fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel: MessageReader<bevy::input::mouse::MouseWheel>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
+fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel: MessageReader<bevy::input::mouse::MouseWheel>, mut gesture: MessageReader<bevy::input::gestures::PinchGesture>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
     windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>, hits: Res<crate::screen::Hits>,
     pads: Query<&bevy::input::gamepad::Gamepad>) {
-    if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); inp.ui.clear(); inp.typed.clear(); inp.wheel.clear(); wheel.clear(); crate::device::want_tilt(false); return; }
+    if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); inp.ui.clear(); inp.typed.clear(); inp.wheel.clear(); wheel.clear(); gesture.clear(); inp.pinch = Pinch::default(); inp.fingers.clear(); crate::device::want_tilt(false); return; }
+    for g in gesture.read() { inp.pinch.scale *= (1.0 + g.0).max(0.1); inp.pinch.active = true; }
     let mut ev: Vec<(u64, TouchPhase, Vec2)> = msgs.read().map(|m| (m.id, m.phase, m.position)).collect();
     if let (Some(m), Ok(w)) = (mouse, windows.single()) && off.is_none() && let Some(p) = w.cursor_position() {
         if m.just_pressed(MouseButton::Left) { ev.push((MOUSE, TouchPhase::Started, p)); }
@@ -58,7 +99,7 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel
         let k = (screen.0.min_element() / core::UI_SHORT_SIDE).max(1e-3);
         for w in wheel.read() {
             let dy = match w.unit { bevy::input::mouse::MouseScrollUnit::Line => -w.y * 40.0, bevy::input::mouse::MouseScrollUnit::Pixel => -w.y / k };
-            inp.wheel.push((p, dy));
+            inp.scroll(p, dy, &hits);
         }
     }
     wheel.clear();
@@ -87,6 +128,7 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel
             TouchPhase::Ended | TouchPhase::Canceled => { inp.touches.remove(&id); inp.ui.push(UiTouch { id, phase: Phase::End, pos, hit: None }); }
         }
     }
+    inp.two_fingers(screen.0);
     let mut axes = BTreeMap::new();
     // Campo de texto aberto: as letras nao andam com o jogador.
     let keys = keys.filter(|_| !inp.typing);

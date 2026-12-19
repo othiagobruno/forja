@@ -37,6 +37,28 @@ import "scripts/car_sound" as car_sound;
 fn on_start() { car_sound::start(this.id); }
 ```
 ```rust
+// Showroom camera around the point (0, 1, 0): one finger turns it, two fingers zoom (the mouse wheel or the
+// trackpad pinch on the computer). The turn follows the finger by the screen height: touch() x is a fraction of
+// the width, so times aspect.
+fn on_start() { this.yaw = 0.0; this.pitch = 15.0; this.dist = 6.0; this.last = (); }
+fn on_update(dt) {
+    let t = touch();
+    let p = pinch();
+    if t.down && !p.active {
+        if this.last != () {
+            this.yaw -= (t.x - this.last.x) * screen_size().aspect * 180.0;
+            this.pitch = max(5.0, min(60.0, this.pitch + (t.y - this.last.y) * 90.0));
+        }
+        this.last = t;
+    } else { this.last = (); }
+    this.dist = max(3.0, min(12.0, this.dist / p.scale));
+    let yaw = this.yaw * PI() / 180.0;
+    let pitch = this.pitch * PI() / 180.0;
+    set_position(this.id, this.dist * cos(pitch) * sin(yaw), 1.0 + this.dist * sin(pitch), this.dist * cos(pitch) * cos(yaw));
+    look_at(this.id, 0, 1, 0);
+}
+```
+```rust
 // Cinema camera: shakes on jump, zooms in on the treasure and changes scene with a fade.
 fn on_update(dt) { if just_pressed("jump") && grounded(this.id) { impulse(this.id, 0, 6, 0); shake(0.3, 0.25); } }
 fn on_collision(other) {

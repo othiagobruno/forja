@@ -249,6 +249,8 @@ pub const FUNCS: &[Func] = &[
     f("Controls", "pressed", &["action"], "true or false", "The button is held down."),
     f("Controls", "just_pressed", &["action"], "true or false", "The button was pressed in this step."),
     f("Controls", "touch", &[], "#{x, y, down}", "Free finger on the screen; x and y from 0 to 1."),
+    f("Controls", "pinch", &[], "#{scale, dx, dy, active}", "Two-finger pinch since the last frame: scale > 1 = fingers apart (zoom in), < 1 = together, 1 = none; dx, dy = how the fingers' middle moved, 0 to 1 of the screen like touch(); active = two fingers down. On the computer: the mouse wheel (not over a list) and the trackpad pinch. Zoom: dist = dist / pinch().scale."),
+    f("Controls", "screen_size", &[], "#{w, h, aspect, pixels_w, pixels_h}", "Screen size: w and h in points (the unit of screen items), aspect = w / h, pixels_w and pixels_h in real pixels. A finger move by the screen height, like many camera scripts: touch() x is a fraction of the width, so dx * aspect."),
     f("Data", "get_var", &["name"], "value", "Global game value, kept between scenes. No value: ()."),
     f("Data", "get_var", &["name", "default"], "value", "Global game value, or the default if it does not exist."),
     f("Data", "set_var", &["name", "value"], "", "Stores a global game value."),
