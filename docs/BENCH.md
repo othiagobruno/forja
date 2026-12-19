@@ -790,3 +790,19 @@ graphics 1024 x 500 and 2 preview videos of 20 s at 886 x 1920.
 - `crates/forja_cli/tests/capture.rs` (in `check.sh`, 8 s): short bot plan, 2 sizes, 2 languages and the feature graphic;
   checks size, no alpha, that the game runs in each language (the title changes), no flat band at the top, and that an
   image in `store/screenshots/` survives a new capture. The video is only checked by hand (it needs ffmpeg on the Mac).
+
+## Screens for the migration: clip, horizontal list, set_size, text box (18/12/2026, Dev Senior)
+
+Load-independent A/B: instructions retired (`/usr/bin/time -l`), 5 interleaved runs of the existing screen test
+`lista_rola_toca_digita_e_pausa` (80-item vertical list scrolled by finger and wheel, tabs, field, pause panel), test
+binary at base `e7121d9` vs this change.
+
+| | Median | Runs (billions) |
+|---|---|---|
+| Before | 4.009 | 4.215, 4.009, 3.986, 3.999, 4.014 |
+| After | 4.022 (+0.3%, noise) | 4.220, 4.022, 3.995, 4.016, 4.037 |
+
+- Everything is opt-in: a scene without `clip`, `direction`, text `width` or `outline` builds the same nodes as before.
+- Touch clipping walks up each touchable's parents only when the screen moved (same rule as before for list rows).
+- Outline = 4 copies of the text behind it (like Unity's Outline); they only update when that text or its size changes.
+- Text shadow offset now scales with the screen like everything else (same 1.5 points; 1.5 px on a 390-point phone).

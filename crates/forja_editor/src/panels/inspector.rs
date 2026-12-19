@@ -658,7 +658,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
         }
         row(ui, |ui| {
             // Mesmo campo, sentido diferente: "collide" da junta (batem entre si) e da camera (nao atravessa).
-            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig" | "virtual_camera", "collide") => label("collide_camera"), ("virtual_camera", "blend") => label("blend_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), (o, _) if anim(o) => anim_label(name, kind(s)), _ => named(name, kind(s)) };
+            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig" | "virtual_camera", "collide") => label("collide_camera"), ("virtual_camera", "blend") => label("blend_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), ("panel", "clip") => label("clip_panel"), (o, _) if anim(o) => anim_label(name, kind(s)), _ => named(name, kind(s)) };
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
             label_of(ui, t, owner, name).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{}", crate::engine::dica(help)) });
             let on = v.get(name).is_some_and(|x| !x.is_null());
@@ -673,7 +673,8 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
                 let mut b = on;
                 if ui.add(Switch::new(&mut b, t)).changed() {
                     changed = true;
-                    if b { v.insert(name.clone(), blank(s)); } else { v.shift_remove(name); }
+                    // Deslocamento de lente liga parado (0, 0); o padrao de vetor (1, 1) jogaria a imagem para fora.
+                    if b { v.insert(name.clone(), if name == "lens_shift" { json!([0.0, 0.0]) } else { blank(s) }); } else { v.shift_remove(name); }
                 }
                 if !b { return; }
             }

@@ -16,6 +16,9 @@ pub(crate) struct Inner { pub size: [f32; 2], pub pad: f32 }
 /// Cantos redondos em pontos (o layout multiplica pelo tamanho da tela).
 #[derive(Component)]
 pub(crate) struct Round(pub f32);
+/// Corta o que esta dentro ao retangulo dele (panel.clip e lista): o desenho e o toque.
+#[derive(Component)]
+pub(crate) struct Clip;
 /// 9 fatias: pontos de tela por pixel da imagem nos cantos.
 #[derive(Component)]
 pub(crate) struct Slice(pub f32);
@@ -58,6 +61,8 @@ pub(crate) struct ListView {
 }
 impl ListView {
     fn count(&self, edit: bool) -> usize { self.data.as_ref().map_or(if edit { 3 } else { 0 }, Vec::len) }
+    /// Eixo que rola: 1 = para baixo, 0 = para o lado.
+    fn axis(&self) -> usize { if self.def.direction == core::ListDirection::Horizontal { 0 } else { 1 } }
 }
 /// Texto do molde com "{campo}": a linha reaproveitada troca so isto.
 #[derive(Component)]
@@ -86,7 +91,7 @@ struct BaseAlpha { bg: f32, text: Option<f32>, image: Option<f32>, shadow: Optio
 #[derive(Component)]
 pub(crate) struct Anim { to: Look, from: Option<Look>, secs: f32, curve: tween::Curve, t: f32, id: String }
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: Option<f32> }
+pub struct Look { pub offset: Option<Vec2>, pub alpha: Option<f32>, pub scale: Option<f32>, pub size: Option<Vec2> }
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Hits>().init_resource::<Focus>()
@@ -130,13 +135,14 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
         let n = world.spawn((abs(), BackgroundColor(spawn::color(&p.color)), UiBox(p.anchor, p.offset, p.size), Round(p.radius))).id();
         if p.block { world.entity_mut(n).insert(Touchable(Hit::Block, 0.0)); }
         if p.layer != 0 { world.entity_mut(n).insert(GlobalZIndex(p.layer)); }
+        if p.clip { world.entity_mut(n).insert((Node { overflow: Overflow::clip(), ..abs() }, Clip)); }
         if let Some(st) = &p.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         inner(world, n, p.size, p.padding);
         out.push(n);
     }
     if let Some(l) = &c.list {
         let track = world.spawn(full()).id();
-        let n = world.spawn((Node { overflow: Overflow::clip(), ..abs() }, BackgroundColor(spawn::color(&l.color)), UiBox(l.anchor, l.offset, l.size))).add_child(track).id();
+        let n = world.spawn((Node { overflow: Overflow::clip(), ..abs() }, BackgroundColor(spawn::color(&l.color)), UiBox(l.anchor, l.offset, l.size), Clip)).add_child(track).id();
         if let Some(st) = &l.style { world.entity_mut(n).insert(crate::style::Styled::new(st)); }
         let thumb = l.scrollbar.then(|| world.spawn((Node { position_type: PositionType::Absolute, border_radius: BorderRadius::all(px(3)), display: Display::None, ..default() },
             BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.45)), Thumb, ChildOf(n))).id());
@@ -207,23 +213,27 @@ fn rect_of(n: &ComputedNode, t: &UiGlobalTransform) -> Rect {
     Rect::from_corners(t.transform_point2(-h) * n.inverse_scale_factor, t.transform_point2(h) * n.inverse_scale_factor)
 }
 
-#[allow(clippy::type_complexity)] // sistema do Bevy
-fn collect(mut hits: ResMut<Hits>, screen: Res<Screen>, q: Query<(&Touchable, &ComputedNode, &UiGlobalTransform, &InheritedVisibility, &ComputedStackIndex)>,
-    lists: Query<(&ComputedNode, &UiGlobalTransform), With<ListView>>,
+#[allow(clippy::type_complexity, clippy::too_many_arguments)] // sistema do Bevy
+fn collect(mut hits: ResMut<Hits>, screen: Res<Screen>, q: Query<(Entity, &Touchable, &ComputedNode, &UiGlobalTransform, &InheritedVisibility, &ComputedStackIndex)>,
+    clips: Query<(&ComputedNode, &UiGlobalTransform), With<Clip>>, ups: Query<&ChildOf, With<Node>>,
     moved: Query<(), (With<Touchable>, Or<(Changed<Touchable>, Changed<ComputedNode>, Changed<UiGlobalTransform>, Changed<InheritedVisibility>, Changed<ComputedStackIndex>)>)>,
-    lists_moved: Query<(), (With<ListView>, Or<(Changed<ComputedNode>, Changed<UiGlobalTransform>)>)>, mut gone: RemovedComponents<Touchable>) {
+    lists_moved: Query<(), (With<Clip>, Or<(Changed<ComputedNode>, Changed<UiGlobalTransform>)>)>, mut gone: RemovedComponents<Touchable>) {
     // Tela parada: os retangulos de ontem valem.
     if moved.is_empty() && lists_moved.is_empty() && gone.read().count() == 0 { return; }
     let k = screen.0.min_element() / UI_SHORT_SIDE;
     hits.list.clear();
     hits.ready = false;
-    for (t, n, g, vis, s) in &q {
+    for (e, t, n, g, vis, s) in &q {
         if n.size == Vec2::ZERO { continue; }
         hits.ready = true;
         if !vis.get() { continue; }
         let mut r = rect_of(n, g).inflate(t.1 * k);
-        // Linha de lista so pega dentro da lista (a parte rolada para fora nao existe para o dedo).
-        if let Hit::Row(l, ..) = &t.0 && let Ok((ln, lg)) = lists.get(*l) { r = r.intersect(rect_of(ln, lg)); }
+        // Dentro de lista ou painel que corta, so pega dentro dele (a parte cortada nao existe para o dedo).
+        let mut up = e;
+        while let Ok(p) = ups.get(up) {
+            up = p.parent();
+            if let Ok((cn, cg)) = clips.get(up) { r = r.intersect(rect_of(cn, cg)); }
+        }
         if !r.is_empty() { hits.list.push((r, s.0, t.0.clone())); }
     }
 }
@@ -241,6 +251,7 @@ fn touch(mut inp: ResMut<Input>, time: Res<Time<Real>>, screen: Res<Screen>, hit
         // Roda do mouse: rola a lista embaixo do ponteiro (pontos; positivo = desce).
         for (pos, dy) in std::mem::take(&mut inp.wheel) {
             let l = match hits.pick(pos) { Some(Hit::List(l)) | Some(Hit::Row(l, ..)) => *l, _ => continue };
+            // Lista de lado rola com a roda tambem.
             if let Ok(mut lv) = lists.get_mut(l) { lv.scroll += dy; lv.vel = 0.0; }
         }
     }
@@ -265,7 +276,8 @@ fn touch(mut inp: ResMut<Input>, time: Res<Time<Real>>, screen: Res<Screen>, hit
                 // Passou de 8 pontos: e rolagem, nao toque.
                 if (ev.pos - d.start).length() > 8.0 * k { d.moved = true; }
                 if d.moved && let Ok(mut lv) = lists.get_mut(d.list) {
-                    let dy = (ev.pos.y - d.last.y) / k;
+                    let a = lv.axis();
+                    let dy = (ev.pos[a] - d.last[a]) / k;
                     lv.scroll -= dy;
                     let dt = (now - d.at).max(1.0 / 240.0);
                     lv.vel = lv.vel * 0.3 + (-dy / dt) * 0.7;
@@ -413,7 +425,9 @@ fn lists(world: &mut World) {
         let cols = lv.def.columns.clamp(1, 4) as usize;
         let cell = Vec2::from(lv.def.item_size) + lv.def.spacing;
         let lines = n.div_ceil(cols);
-        let max = (lines as f32 * cell.y - lv.def.spacing - lv.def.size[1]).max(0.0);
+        // a = eixo que rola, b = o outro (colunas na vertical, fileiras na horizontal).
+        let a = lv.axis();
+        let max = (lines as f32 * cell[a] - lv.def.spacing - lv.def.size[a]).max(0.0);
         // Inercia: a lista continua depois do dedo e para devagar.
         if !lv.held && lv.vel != 0.0 {
             lv.scroll += lv.vel * dt;
@@ -423,8 +437,8 @@ fn lists(world: &mut World) {
         let s = lv.scroll.clamp(0.0, max);
         if s != lv.scroll { lv.scroll = s; lv.vel = 0.0; }
         lv.shown = Some((s, n));
-        let first = (s / cell.y).floor() as usize * cols;
-        let last = ((((s + lv.def.size[1]) / cell.y).floor() as usize + 1) * cols).min(n);
+        let first = (s / cell[a]).floor() as usize * cols;
+        let last = ((((s + lv.def.size[a]) / cell[a]).floor() as usize + 1) * cols).min(n);
         let dirty = std::mem::take(&mut lv.dirty);
         // Quem saiu da vista vai para a reserva; com itens novos, todas as linhas se refazem os textos.
         let out: Vec<usize> = lv.rows.keys().copied().filter(|i| dirty || *i < first || *i >= last).collect();
@@ -441,18 +455,23 @@ fn lists(world: &mut World) {
         let (rows, spare): (Vec<(usize, Entity)>, Vec<Entity>) = world.get::<ListView>(l).map(|v| (v.rows.iter().map(|(i, e)| (*i, *e)).collect(), v.spare.clone())).unwrap_or_default();
         for e in spare { if let Some(mut nd) = world.get_mut::<Node>(e) && nd.display != Display::None { nd.display = Display::None; } }
         for (i, e) in rows {
-            let at = Vec2::new((i % cols) as f32 * cell.x, (i / cols) as f32 * cell.y - s) * k;
+            let mut at = Vec2::ZERO;
+            at[a] = (i / cols) as f32 * cell[a] - s;
+            at[1 - a] = (i % cols) as f32 * cell[1 - a];
+            let at = at * k;
             let want = (px(at.x), px(at.y), px(def.item_size[0] * k), px(def.item_size[1] * k), Display::Flex);
             if let Some(mut nd) = world.get_mut::<Node>(e) && (nd.left, nd.top, nd.width, nd.height, nd.display) != want { (nd.left, nd.top, nd.width, nd.height, nd.display) = want; }
         }
-        // Barra de rolagem: alca do tamanho da parte vista, so quando ha o que rolar.
+        // Barra de rolagem: alca do tamanho da parte vista, so quando ha o que rolar (na direita, ou embaixo de lado).
         if let Some(t) = thumb && let Some(mut nd) = world.get_mut::<Node>(t) {
-            let view = def.size[1];
+            let view = def.size[a];
             let total = (max + view).max(1.0);
             let h = (view * view / total).max(24.0).min(view);
-            let top = if max > 0.0 { s / max * (view - h) } else { 0.0 };
-            let want = (px(top * k), px(3.0 * k), px(4.0 * k), px(h * k), if max > 0.0 { Display::Flex } else { Display::None });
-            if (nd.top, nd.right, nd.width, nd.height, nd.display) != want { (nd.top, nd.right, nd.width, nd.height, nd.display) = want; }
+            let at = if max > 0.0 { s / max * (view - h) } else { 0.0 };
+            let show = if max > 0.0 { Display::Flex } else { Display::None };
+            let want = if a == 1 { (px(at * k), Val::Auto, px(3.0 * k), Val::Auto, px(4.0 * k), px(h * k), show) }
+                else { (Val::Auto, px(at * k), Val::Auto, px(3.0 * k), px(h * k), px(4.0 * k), show) };
+            if (nd.top, nd.left, nd.right, nd.bottom, nd.width, nd.height, nd.display) != want { (nd.top, nd.left, nd.right, nd.bottom, nd.width, nd.height, nd.display) = want; }
         }
     }
 }
@@ -534,8 +553,9 @@ fn animate(world: &mut World) {
         if done { world.entity_mut(e).remove::<Anim>(); if !ended.contains(&id) { ended.push(id); } }
         if let (Some(f), Some(t)) = (from.offset, to.offset) {
             let o = (f + (t - f) * k).to_array();
-            if let Some(mut b) = world.get_mut::<UiBox>(e) { b.1 = o; } else if let Some(mut b) = world.get_mut::<fx::TextBox>(e) { b.0 = o; }
+            if let Some(mut b) = world.get_mut::<UiBox>(e) { b.1 = o; } else if let Some(mut b) = world.get_mut::<fx::TextBox>(e) { b.off = o; }
         }
+        if let (Some(f), Some(t)) = (from.size, to.size) { resize(world, e, (f + (t - f) * k).to_array()); }
         if let (Some(f), Some(t)) = (from.alpha, to.alpha) { world.entity_mut(e).insert(Alpha((f + (t - f) * k).clamp(0.0, 1.0))); }
         if let (Some(f), Some(t)) = (from.scale, to.scale) {
             let s = Vec2::splat(f + (t - f) * k);
@@ -547,8 +567,9 @@ fn animate(world: &mut World) {
 
 /// Como o item esta agora.
 fn look(world: &World, e: Entity) -> Look {
-    let offset = world.get::<UiBox>(e).map(|b| b.1).or(world.get::<fx::TextBox>(e).map(|b| b.0)).map(Vec2::from);
-    Look { offset, alpha: Some(world.get::<Alpha>(e).map_or(1.0, |a| a.0)), scale: Some(world.get::<UiTransform>(e).map_or(1.0, |u| u.scale.x)) }
+    let offset = world.get::<UiBox>(e).map(|b| b.1).or(world.get::<fx::TextBox>(e).map(|b| b.off)).map(Vec2::from);
+    let size = world.get::<UiBox>(e).map(|b| b.2).or(world.get::<fx::TextBox>(e).and_then(|b| b.size)).map(Vec2::from);
+    Look { offset, alpha: Some(world.get::<Alpha>(e).map_or(1.0, |a| a.0)), scale: Some(world.get::<UiTransform>(e).map_or(1.0, |u| u.scale.x)), size }
 }
 
 /// Transparencia vale para o item e tudo dentro dele.
@@ -587,14 +608,19 @@ fn part_with<T: Component>(world: &World, id: &str) -> Option<Entity> { parts(wo
 pub fn has(world: &World, id: &str, comp: &str) -> bool {
     let Some(o) = world.resource::<Index>().0.get(id).and_then(|e| world.get::<Obj>(*e)) else { return false };
     let c = &o.def.components;
-    match comp { "list" => c.list.is_some(), "text_field" => c.text_field.is_some(), "tabs" => c.tabs.is_some(), _ => false }
+    match comp {
+        "list" => c.list.is_some(), "text_field" => c.text_field.is_some(), "tabs" => c.tabs.is_some(),
+        "panel, image, button, bar, list or text" => c.panel.is_some() || c.image.is_some() || c.button.is_some() || c.bar.is_some() || c.list.is_some() || c.text.is_some(),
+        _ => false,
+    }
 }
 pub fn set_list(world: &mut World, id: &str, items: Vec<serde_json::Value>) {
     if let Some(p) = part_with::<ListView>(world, id) && let Some(mut l) = world.get_mut::<ListView>(p) { l.data = Some(items); l.dirty = true; }
 }
 pub fn scroll_to(world: &mut World, id: &str, i: usize) {
     if let Some(p) = part_with::<ListView>(world, id) && let Some(mut l) = world.get_mut::<ListView>(p) {
-        l.scroll = (i / l.def.columns.clamp(1, 4) as usize) as f32 * (l.def.item_size[1] + l.def.spacing);
+        let a = l.axis();
+        l.scroll = (i / l.def.columns.clamp(1, 4) as usize) as f32 * (l.def.item_size[a] + l.def.spacing);
         l.vel = 0.0;
     }
 }
@@ -608,6 +634,23 @@ pub fn set_field_text(world: &mut World, id: &str, t: &str) {
 pub fn tab(world: &World, id: &str) -> i64 { part_with::<TabRow>(world, id).and_then(|p| world.get::<TabRow>(p).map(|t| t.open as i64)).unwrap_or(-1) }
 pub fn set_tab(world: &mut World, id: &str, i: usize) {
     if let Some(p) = part_with::<TabRow>(world, id) && let Some(mut t) = world.get_mut::<TabRow>(p) { t.open = i; }
+}
+/// Novo tamanho de um no de tela, em pontos: a caixa, a area de dentro (filhos de panel e image) e a vista da lista.
+/// Texto ganha caixa (como `width`). Mesmo tamanho: nada muda.
+fn resize(world: &mut World, e: Entity, size: [f32; 2]) {
+    let size = size.map(|v| v.max(0.0));
+    if let Some(mut b) = world.get_mut::<UiBox>(e) && b.2 != size { b.2 = size; }
+    if let Some(mut b) = world.get_mut::<fx::TextBox>(e) && b.size != Some(size) {
+        // Texto sem caixa ganha uma: as letras passam a medir dela, sem o respiro da tela.
+        if b.size.is_none() { b.size = Some(size); fx::box_text(world, e); } else { b.size = Some(size); }
+    }
+    if let Some(mut l) = world.get_mut::<ListView>(e) && l.def.size != size { l.def.size = size; l.shown = None; }
+    let kids: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().collect()).unwrap_or_default();
+    for c in kids { if let Some(mut i) = world.get_mut::<Inner>(c) && i.size != size { i.size = size; } }
+}
+/// set_size: o tamanho dos itens de tela do objeto (panel, image, button, bar, list, text), em pontos.
+pub fn set_size(world: &mut World, id: &str, size: [f32; 2]) {
+    for p in parts(world, id) { resize(world, p, size); }
 }
 /// ui_to: leva os itens de tela do objeto ate `to` em `secs`, no tempo real.
 pub fn animate_to(world: &mut World, id: &str, to: Look, secs: f32, curve: tween::Curve) {

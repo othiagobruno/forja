@@ -247,6 +247,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         };
         let mut w = world.entity_mut(e);
         w.insert((Camera3d::default(), proj, IsDefaultUiCamera));
+        if let Some(s) = k.lens_shift.filter(|s| *s != [0.0, 0.0]) { w.insert(crate::lens_shift::LensShift(Vec2::from(s))); }
         if let Some(t) = target { w.insert(RenderTarget::Image(bevy::camera::ImageRenderTarget { handle: t.image, scale_factor: t.scale })); }
         // A camera de cinema substitui o seguir simples.
         if let Some(r) = &c.camera_rig { w.insert(rig::Rig::new(r.clone())); }
