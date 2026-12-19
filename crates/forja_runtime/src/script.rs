@@ -551,7 +551,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_scale", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?.scale = v3(&x, &y, &z)?.max(Vec3::splat(0.001)); s.cmds.push(Cmd::Scale(id.into())); Ok(()) });
     f!("set_velocity", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?.vel = v3(&x, &y, &z)?; s.cmds.push(Cmd::Vel(id.into())); Ok(()) });
     f!("set_spin", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Spin(id.into(), v3(&x, &y, &z)? * std::f32::consts::PI / 180.0)); Ok(()) });
-    // Giro em graus por segundo, nos eixos do mundo (como set_spin). Pedido #6c do TCR.
+    // Giro em graus por segundo, nos eixos do mundo (como set_spin).
     f!("set_angular_velocity", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Spin(id.into(), v3(&x, &y, &z)? * std::f32::consts::PI / 180.0)); Ok(()) });
     f!("angular_velocity", |s, id: &str| -> Map {
         s.obj(id)?;
@@ -720,7 +720,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("raycast", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic, max: Dynamic| -> Map { let from = s.obj(id)?.at(); Ok(hit(ray::cast(from, v3(&x, &y, &z)?, num(&max)?, id))) });
     f!("raycast_from", |_s, x: Dynamic, y: Dynamic, z: Dynamic, dx: Dynamic, dy: Dynamic, dz: Dynamic, max: Dynamic| -> Map { Ok(hit(ray::cast(v3(&x, &y, &z)?, v3(&dx, &dy, &dz)?, num(&max)?, ""))) });
-    // Com #{layers: ["curb", "default"]}: so essas camadas de colisao (collider.layer). Pedido #8 do TCR.
+    // Com #{layers: ["curb", "default"]}: so essas camadas de colisao (collider.layer).
     f!("raycast", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic, max: Dynamic, opts: Map| -> Map { let from = s.obj(id)?.at(); Ok(hit(ray::cast_in(from, v3(&x, &y, &z)?, num(&max)?, id, layers(&opts)?.as_deref()))) });
     f!("raycast_from", |_s, x: Dynamic, y: Dynamic, z: Dynamic, dx: Dynamic, dy: Dynamic, dz: Dynamic, max: Dynamic, opts: Map| -> Map { Ok(hit(ray::cast_in(v3(&x, &y, &z)?, v3(&dx, &dy, &dz)?, num(&max)?, "", layers(&opts)?.as_deref()))) });
     f!("sees", |s, a: &str, b: &str| -> bool {
@@ -1799,7 +1799,7 @@ pub fn forget(world: &mut World, e: Entity) { if let Some(id) = world.get::<Obj>
 fn apply(world: &mut World) {
     let (cmds, objs) = with(world, |s| { let s = &mut *s; s.maps.retain(|id, _| s.objs.contains_key(id)); (std::mem::take(&mut s.cmds), std::mem::take(&mut s.objs)) });
     // Forcas e impulsos deste passo, para set_velocity e set_angular_velocity nao apagarem (como no Unity: a forca
-    // vale no passo de fisica, depois da velocidade pedida). Pedido #2 do TCR.
+    // vale no passo de fisica, depois da velocidade pedida).
     let mut kick: HashMap<Entity, (Vec3, Vec3)> = HashMap::new();
     for c in cmds {
         let ent = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();

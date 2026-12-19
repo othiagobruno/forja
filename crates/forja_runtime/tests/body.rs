@@ -1,4 +1,4 @@
-//! Corpo rigido como no Unity (pedidos #2, #6 e #8 do TCR): forca junto com set_velocity, giro lido e pedido no script,
+//! Corpo rigido como no Unity: forca junto com set_velocity, giro lido e pedido no script,
 //! centro de massa, collider do filho no corpo do pai e camadas de colisao. Sem janela nem placa de video.
 use forja_core::{RunPlan, ops};
 use serde_json::{Value, json};
