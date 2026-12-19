@@ -63,7 +63,19 @@ pub struct Report { pub captures: u32, pub cpu_ms: f32, pub saved: Vec<String>, 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Report>().init_asset_loader::<ProbeLoader>()
         .add_systems(PostUpdate, attach.before(TransformSystems::Propagate))
-        .add_systems(PostUpdate, (step, camera_fallback).chain().after(TransformSystems::Propagate).run_if(any_with_component::<Probe>));
+        .add_systems(PostUpdate, (step, camera_fallback).chain().after(TransformSystems::Propagate).run_if(any_with_component::<Probe>))
+        .add_systems(PostUpdate, show.before(bevy::camera::visibility::VisibilitySystems::CheckVisibility));
+}
+
+/// The box is seen only once its reflection exists (`EnvironmentMapLight`, Bevy makes it from the cube). Before that
+/// (file loading, capture, filter) a visible box without a map is a light probe Bevy cannot place: on phones without
+/// GPU clustering (Android emulator, older phones) it wrote "Couldn't find clustered object" once per cluster, every
+/// frame, thousands of lines. Hidden, it stays out of the clusters until the map arrives.
+fn show(mut q: Query<(&mut Visibility, Has<EnvironmentMapLight>), With<Region>>) {
+    for (mut v, has) in &mut q {
+        let want = if has { Visibility::Inherited } else { Visibility::Hidden };
+        if *v != want { *v = want; }
+    }
 }
 
 #[derive(Default, TypePath)]
@@ -129,7 +141,7 @@ fn region_transform(world: &World, owner: Entity, def: &pr::ReflectionProbe) -> 
 
 fn spawn(world: &mut World, owner: Entity, def: pr::ReflectionProbe) {
     let t = region_transform(world, owner, &def);
-    let region = world.spawn((LightProbe { falloff: Vec3::splat(def.blend.clamp(0.0, 1.0)) }, t, Name::new("reflection_probe"))).id();
+    let region = world.spawn((LightProbe { falloff: Vec3::splat(def.blend.clamp(0.0, 1.0)) }, t, Visibility::Hidden, Name::new("reflection_probe"))).id();
     world.entity_mut(region).insert(Region(owner, region));
     let id = world.get::<Obj>(owner).map(|o| o.def.id.clone()).unwrap_or_default();
     let scene = world.get_resource::<Current>().map(|c| c.name.clone()).unwrap_or_default();
@@ -442,6 +454,12 @@ mod tests {
         assert_eq!((t.translation, t.scale), (Vec3::new(1.0, 2.0, 3.0), Vec3::new(8.0, 3.0, 6.0)));
         assert_eq!(w.get::<LightProbe>(region).unwrap().falloff, Vec3::splat(0.5));
         assert!(matches!(w.get::<Probe>(e).unwrap().step, Step::Wait(WAIT)), "no file: waits for the scene, then captures");
+        // Without its map the box is hidden (out of Bevy's clusters); with the map it shows.
+        w.run_system_once(show).unwrap();
+        assert_eq!(*w.get::<Visibility>(region).unwrap(), Visibility::Hidden, "no map yet: hidden");
+        w.entity_mut(region).insert(EnvironmentMapLight::default());
+        w.run_system_once(show).unwrap();
+        assert_eq!(*w.get::<Visibility>(region).unwrap(), Visibility::Inherited, "map ready: seen");
         // Component removed: the probe and its box leave.
         let mut none = def.clone();
         none.components.reflection_probe = None;
