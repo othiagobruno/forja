@@ -31,13 +31,16 @@ pub fn plugin(app: &mut App) {
         .add_systems(Last, cascades);
 }
 
+/// Cameras e sois com sombra, para `cascades`.
+type Suns = (Query<'static, 'static, (Entity, &'static Camera)>, Query<'static, 'static, (&'static DirectionalLight, &'static bevy::light::Cascades)>);
+
 /// Toda camera ligada tem as cascatas de sombra de cada sol antes de desenhar.
 ///
 /// A Bevy calcula as cascatas no PostUpdate, so para as cameras ja ligadas, e o desenho le `cascades[camera]` com
 /// unwrap (bevy_pbr light.rs). Camera ligada ou criada depois disso no mesmo quadro (as 6 da sonda de reflexo, o
 /// `forja run` que so desenha perto das fotos, o jogo voltando do segundo plano numa troca de cena) fechava o jogo.
 /// Aqui, no fim do quadro, quem ficou sem cascatas ganha o calculo de novo. Parado, e uma busca num mapa por camera.
-pub fn cascades(world: &mut World, mut state: Local<Option<bevy::ecs::system::SystemState<(Query<(Entity, &Camera)>, Query<(&DirectionalLight, &bevy::light::Cascades)>)>>>) {
+pub fn cascades(world: &mut World, mut state: Local<Option<bevy::ecs::system::SystemState<Suns>>>) {
     let st = state.get_or_insert_with(|| bevy::ecs::system::SystemState::new(world));
     let Ok((cams, suns)) = st.get(world) else { return };
     let missing = suns.iter().filter(|(l, _)| l.shadow_maps_enabled)
