@@ -23,13 +23,13 @@ impl State {
 /// Chamada marcada por after ou every.
 struct Timer { f: String, left: f32, every: Option<f32> }
 enum Cmd {
-    Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3), Destroy(String), Spawn(String, String, Vec3),
+    Pos(String), Rot(String), Scale(String), Vel(String), Spin(String, Vec3), Impulse(String, Vec3, bool), Destroy(String), Spawn(String, String, Vec3),
     /// Copy of a prefab: its objects already with the copy's ids.
     Place(Vec<core::GameObject>, Vec3),
     /// Decal made by add_decal, and clear_decals.
     Decal(Box<crate::decal::Request>), ClearDecals,
     Text(String, String), TextKey(String, String, serde_json::Map<String, serde_json::Value>), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
-    Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
+    Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3, bool), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Param(String, String, f32), Trigger(String, String), LayerWeight(String, String, f32), Shape(String, String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
     Travel(String, String, paths::To, Option<f32>), Hold(String, usize, usize, bool), Take(String, Vec3), Give(String), Crowd(String, usize),
@@ -560,7 +560,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         let w = asked.or_else(|| ray::with_world(|w| w.resource::<Index>().0.get(id).and_then(|e| w.get::<AngularVelocity>(*e)).map(|v| v.0)).flatten()).unwrap_or_default();
         Ok(map3(w * 180.0 / std::f32::consts::PI))
     });
-    f!("impulse", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Impulse(id.into(), v3(&x, &y, &z)?)); Ok(()) });
+    f!("impulse", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Impulse(id.into(), v3(&x, &y, &z)?, false)); Ok(()) });
     f!("grounded", |s, id: &str| -> bool {
         // So custa para quem pergunta, e uma vez por passo.
         let step = s.step;
@@ -615,9 +615,9 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(m)
     });
     // Forca continua: chamada a cada passo, soma a mesma aceleracao em qualquer aparelho.
-    f!("force", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Impulse(id.into(), v3(&x, &y, &z)? / 60.0)); Ok(()) });
-    f!("force_at", |s, id: &str, at: Dynamic, j: Dynamic| -> () { s.obj(id)?; let (p, j) = (point(&at)?, point(&j)?); s.cmds.push(Cmd::ImpulseAt(id.into(), p, j / 60.0)); Ok(()) });
-    f!("impulse_at", |s, id: &str, at: Dynamic, j: Dynamic| -> () { s.obj(id)?; let (p, j) = (point(&at)?, point(&j)?); s.cmds.push(Cmd::ImpulseAt(id.into(), p, j)); Ok(()) });
+    f!("force", |s, id: &str, x: Dynamic, y: Dynamic, z: Dynamic| -> () { s.obj(id)?; s.cmds.push(Cmd::Impulse(id.into(), v3(&x, &y, &z)? / 60.0, true)); Ok(()) });
+    f!("force_at", |s, id: &str, at: Dynamic, j: Dynamic| -> () { s.obj(id)?; let (p, j) = (point(&at)?, point(&j)?); s.cmds.push(Cmd::ImpulseAt(id.into(), p, j / 60.0, true)); Ok(()) });
+    f!("impulse_at", |s, id: &str, at: Dynamic, j: Dynamic| -> () { s.obj(id)?; let (p, j) = (point(&at)?, point(&j)?); s.cmds.push(Cmd::ImpulseAt(id.into(), p, j, false)); Ok(()) });
     f!("set_parent", |s, id: &str, to: &str| -> () {
         s.obj(id)?;
         if !to.is_empty() { s.obj(to)?; }
@@ -1798,8 +1798,8 @@ pub fn forget(world: &mut World, e: Entity) { if let Some(id) = world.get::<Obj>
 
 fn apply(world: &mut World) {
     let (cmds, objs) = with(world, |s| { let s = &mut *s; s.maps.retain(|id, _| s.objs.contains_key(id)); (std::mem::take(&mut s.cmds), std::mem::take(&mut s.objs)) });
-    // Forcas e impulsos deste passo, para set_velocity e set_angular_velocity nao apagarem (como no Unity: a forca
-    // vale no passo de fisica, depois da velocidade pedida).
+    // Forcas (force, force_at) deste passo, para set_velocity e set_angular_velocity nao apagarem (como no Unity: a
+    // forca vale no passo de fisica, depois da velocidade pedida). Impulso continua imediato: set_velocity depois o troca.
     let mut kick: HashMap<Entity, (Vec3, Vec3)> = HashMap::new();
     for c in cmds {
         let ent = |w: &World, id: &str| w.resource::<Index>().0.get(id).copied();
@@ -1831,9 +1831,9 @@ fn apply(world: &mut World) {
                 let k = kick.get(&e).map_or(Vec3::ZERO, |k| k.1);
                 if let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 = r + k; }
             },
-            Cmd::Impulse(id, j) => if let Some(e) = ent(world, &id) {
+            Cmd::Impulse(id, j, keep) => if let Some(e) = ent(world, &id) {
                 let m = world.get::<Obj>(e).and_then(|o| o.def.components.rigidbody.as_ref().map(|b| b.mass)).unwrap_or(1.0);
-                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j / m; kick.entry(e).or_default().0 += j / m; }
+                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j / m; if keep { kick.entry(e).or_default().0 += j / m; } }
             },
             Cmd::Text(id, t) => if let Some(e) = ent(world, &id) { for x in ui_parts(world, e) { if let Some(mut l) = world.get_mut::<bevy::prelude::Text>(x) && l.0 != t { l.0 = t.clone(); } } },
             // Chave com valores: mostra ja no idioma atual e guarda os valores para a troca de idioma (fx::words).
@@ -1877,11 +1877,11 @@ fn apply(world: &mut World) {
             },
             Cmd::Car(id, f) => if let Some(e) = ent(world, &id) && let Some(mut c) = world.get_mut::<vehicle::Vehicle>(e) { f(&mut c); },
             Cmd::Part(id, name, p) => if let Some(e) = ent(world, &id) { parts::order(world, e, &name, p); },
-            Cmd::ImpulseAt(id, at, j) => if let Some(e) = ent(world, &id) && let (Some(m), Some(i), Some(c)) = (world.get::<ComputedMass>(e).map(|m| m.inverse()), world.get::<ComputedAngularInertia>(e).copied(), world.get::<ComputedCenterOfMass>(e).map(|c| c.0)) {
+            Cmd::ImpulseAt(id, at, j, keep) => if let Some(e) = ent(world, &id) && let (Some(m), Some(i), Some(c)) = (world.get::<ComputedMass>(e).map(|m| m.inverse()), world.get::<ComputedAngularInertia>(e).copied(), world.get::<ComputedCenterOfMass>(e).map(|c| c.0)) {
                 let t = joint::pose(world, e);
                 let turn = i.rotated(t.rotation).inverse() * (at - (t.translation + t.rotation * c)).cross(j);
-                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j * m; kick.entry(e).or_default().0 += j * m; }
-                if let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 += turn; kick.entry(e).or_default().1 += turn; }
+                if let Some(mut v) = world.get_mut::<LinearVelocity>(e) { v.0 += j * m; if keep { kick.entry(e).or_default().0 += j * m; } }
+                if let Some(mut v) = world.get_mut::<AngularVelocity>(e) { v.0 += turn; if keep { kick.entry(e).or_default().1 += turn; } }
             },
             Cmd::Parent(id, to) => if let Some(e) = ent(world, &id) {
                 // Fica no mesmo lugar do mundo; set_position e set_rotation passam a contar a partir do pai.
