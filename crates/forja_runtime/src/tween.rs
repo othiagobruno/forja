@@ -302,7 +302,7 @@ pub fn recolor(world: &mut World, e: Entity) {
         if let Some(mut m) = world.resource_mut::<Assets<StandardMaterial>>().get_mut(&h) {
             m.base_color = col;
             m.emissive = col.to_linear() * glow;
-            if !m.unlit { m.alpha_mode = if col.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque }; }
+            if !m.unlit && m.alpha_mode != AlphaMode::Add { m.alpha_mode = if col.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque }; }
         }
     }
     let lc = Color::srgb(c.x, c.y, c.z);

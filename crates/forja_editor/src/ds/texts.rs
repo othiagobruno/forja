@@ -953,6 +953,14 @@ pub mod campo {
     pub const FOG_HEIGHT: Txt = Txt(["Altura névoa", "Fog height"]);
     /// `campo.fog_thickness`
     pub const FOG_THICKNESS: Txt = Txt(["Camada névoa", "Fog layer"]);
+    /// `campo.cast_shadows`
+    pub const CAST_SHADOWS: Txt = Txt(["Faz sombra", "Casts shadows"]);
+    /// `campo.render_layer`
+    pub const RENDER_LAYER: Txt = Txt(["Camada de render", "Render layer"]);
+    /// `campo.render_layers`
+    pub const RENDER_LAYERS: Txt = Txt(["Camadas vistas", "Render layers"]);
+    /// `campo.faces`
+    pub const FACES: Txt = Txt(["Faces prontas", "Ready-made faces"]);
     /// `campo.clearcoat`
     pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
     /// `campo.clearcoat_roughness`
@@ -1595,6 +1603,8 @@ pub mod cli {
     pub const BUILD_NO_PROJECT_FOLDER_TO_SAVE_THE_PROBE: Txt = Txt(["sem pasta de projeto para gravar o reflexo", "no project folder to save the probe in"]);
     /// `cli.build.the_object_has_no_reflection_probe`
     pub const BUILD_THE_OBJECT_HAS_NO_REFLECTION_PROBE: Txt = Txt(["o objeto não tem reflexo do lugar (ou a qualidade está baixa)", "the object has no reflection probe (or the quality is low)"]);
+    /// `cli.build.the_probe_uses_ready_made_faces_nothing_to_calculate`
+    pub const BUILD_THE_PROBE_USES_READY_MADE_FACES_NOTHING_TO_CALCULATE: Txt = Txt(["o reflexo usa faces prontas: nada para calcular", "the probe uses ready-made faces: nothing to calculate"]);
     /// `cli.build.compiling_the_game_for_mac`
     pub const BUILD_COMPILING_THE_GAME_FOR_MAC: Txt = Txt(["Compilando o jogo para Mac (a primeira vez leva alguns minutos)", "Compiling the game for Mac (the first time takes a few minutes)"]);
     /// `cli.build.compiling_the_game_for_windows`
@@ -3959,6 +3969,10 @@ pub mod opcao {
     pub const IF: Txt = Txt(["é sim", "is yes"]);
     /// `opcao.not`
     pub const NOT: Txt = Txt(["é não", "is no"]);
+    /// `opcao.normal`
+    pub const NORMAL: Txt = Txt(["Normal", "Normal"]);
+    /// `opcao.additive`
+    pub const ADDITIVE: Txt = Txt(["Somar luz", "Additive"]);
     /// `opcao.sem_conjunto`
     pub const SEM_CONJUNTO: Txt = Txt(["Nenhum", "None"]);
     /// `opcao.install_time`
@@ -4123,6 +4137,8 @@ pub mod probe {
     pub const CALCULADO: Txt = Txt(["Calculado: {mb} MB", "Calculated: {mb} MB"]);
     /// `probe.nao_calculado`
     pub const NAO_CALCULADO: Txt = Txt(["Ainda não calculado: o jogo fotografa ao começar a cena", "Not calculated yet: the game captures it when the scene starts"]);
+    /// `probe.faces_prontas`
+    pub const FACES_PRONTAS: Txt = Txt(["Usa as 6 faces prontas: nada para calcular", "Uses the 6 ready-made faces: nothing to calculate"]);
 }
 
 pub mod problema {
@@ -6276,6 +6292,13 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("probe.calcular_dica", probe::CALCULAR_DICA),
     ("probe.calculado", probe::CALCULADO),
     ("probe.nao_calculado", probe::NAO_CALCULADO),
+    ("probe.faces_prontas", probe::FACES_PRONTAS),
+    ("campo.cast_shadows", campo::CAST_SHADOWS),
+    ("campo.render_layer", campo::RENDER_LAYER),
+    ("campo.render_layers", campo::RENDER_LAYERS),
+    ("campo.faces", campo::FACES),
+    ("opcao.normal", opcao::NORMAL),
+    ("opcao.additive", opcao::ADDITIVE),
     ("importar.solte", importar::SOLTE),
     ("importar.trazendo", importar::TRAZENDO),
     ("importar.convertendo", importar::CONVERTENDO),
@@ -6780,6 +6803,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.build.use_lowercase_letters_digits_and", cli::BUILD_USE_LOWERCASE_LETTERS_DIGITS_AND),
     ("cli.build.no_project_folder_to_save_the_probe", cli::BUILD_NO_PROJECT_FOLDER_TO_SAVE_THE_PROBE),
     ("cli.build.the_object_has_no_reflection_probe", cli::BUILD_THE_OBJECT_HAS_NO_REFLECTION_PROBE),
+    ("cli.build.the_probe_uses_ready_made_faces_nothing_to_calculate", cli::BUILD_THE_PROBE_USES_READY_MADE_FACES_NOTHING_TO_CALCULATE),
     ("cli.build.compiling_the_game_for_mac", cli::BUILD_COMPILING_THE_GAME_FOR_MAC),
     ("cli.build.compiling_the_game_for_windows", cli::BUILD_COMPILING_THE_GAME_FOR_WINDOWS),
     ("cli.build.compiling_the_game_for_linux", cli::BUILD_COMPILING_THE_GAME_FOR_LINUX),

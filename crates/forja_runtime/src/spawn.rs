@@ -267,8 +267,10 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
             Some(h) => Projection::Orthographic(OrthographicProjection { scaling_mode: ScalingMode::FixedVertical { viewport_height: h }, ..OrthographicProjection::default_3d() }),
             None => Projection::Perspective(PerspectiveProjection { fov: k.fov.to_radians(), ..default() }),
         };
+        world.entity_mut(e).insert((Camera3d::default(), proj, IsDefaultUiCamera));
+        // Render layers it draws (empty = all once some layer is in use).
+        crate::render_layers::view(world, e, &k.render_layers);
         let mut w = world.entity_mut(e);
-        w.insert((Camera3d::default(), proj, IsDefaultUiCamera));
         if let Some(s) = k.lens_shift.filter(|s| *s != [0.0, 0.0]) { w.insert(crate::lens_shift::LensShift(Vec2::from(s))); }
         if let Some(t) = target { w.insert(RenderTarget::Image(bevy::camera::ImageRenderTarget { handle: t.image, scale_factor: t.scale })); }
         // A camera de cinema substitui o seguir simples.
@@ -310,6 +312,9 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     if let Some(a) = &c.audio { sound::start(world, e, a); }
     fx::ui(world, e, &c);
     if let Some(s) = &c.script && script { script::attach(world, &id, s); }
+    // No shadow and render layer (render_layers.rs): only objects that use them.
+    let (cast, layer) = world.get::<Obj>(e).map_or((true, 0), |o| (o.def.cast_shadows, o.def.render_layer));
+    if !cast || layer != 0 { crate::render_layers::apply(world, e, cast, layer); }
     e
 }
 /// Liga a forma de colisao no objeto.

@@ -43,6 +43,21 @@ pub struct MaterialSpec {
     /// true = no light or shadow (color only)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlit: Option<bool>,
+    /// How the color mixes with what is behind: normal, or additive (adds light: neon, glow, halo; black adds nothing,
+    /// opacity sets how much)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blend: Option<Blend>,
+}
+
+/// How a material mixes with what is behind it.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum Blend {
+    /// Opaque, or transparent with opacity below 1
+    #[default]
+    Normal,
+    /// Adds its light to what is behind (color x opacity): neon, glow, halo. Black adds nothing
+    Additive,
 }
 
 impl MaterialSpec {
@@ -50,7 +65,7 @@ impl MaterialSpec {
     /// `other` por cima deste: so os campos preenchidos de `other` trocam.
     pub fn layered(&self, other: &MaterialSpec) -> MaterialSpec {
         macro_rules! pick { ($($f:ident),*) => { MaterialSpec { $($f: other.$f.clone().or_else(|| self.$f.clone()),)* } } }
-        pick!(color, metallic, roughness, clearcoat, clearcoat_roughness, emissive, emissive_color, opacity, texture, texture_tile, unlit)
+        pick!(color, metallic, roughness, clearcoat, clearcoat_roughness, emissive, emissive_color, opacity, texture, texture_tile, unlit, blend)
     }
 }
 
