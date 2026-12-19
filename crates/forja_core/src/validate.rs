@@ -67,7 +67,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             }
         }
         let colors = [c.mesh.as_ref().map(|m| &m.color), c.sprite.as_ref().map(|m| &m.color), c.light.as_ref().map(|m| &m.color), c.particles.as_ref().map(|m| &m.color), c.particles.as_ref().and_then(|m| m.color_end.as_ref()), c.trail.as_ref().map(|m| &m.color),
-            c.text.as_ref().map(|m| &m.color), c.button.as_ref().map(|m| &m.color), c.bar.as_ref().map(|m| &m.color)];
+            c.text.as_ref().map(|m| &m.color), c.button.as_ref().map(|m| &m.color), c.bar.as_ref().map(|m| &m.color),
+            c.text.as_ref().and_then(|m| m.shadow.as_ref()).map(|m| &m.color), c.text.as_ref().and_then(|m| m.outline.as_ref()).map(|m| &m.color)];
         for x in colors.into_iter().flatten().chain(c.materials.iter().flat_map(|m| m.colors())) {
             if parse_color(x).is_none() { add("error", "bad_color", id, format!("invalid color '{x}'"), "use #rrggbb or #rrggbbaa"); }
         }

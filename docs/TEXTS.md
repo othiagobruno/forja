@@ -1060,6 +1060,15 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `comp.nav_obstacle` | Obstáculo | enemies go around it |
 | `campo.still_time` | Parado por | seconds still before it blocks the way |
 | `campo.carve` | Bloqueia | cuts the walkable area when it stops |
+| `campo.clip_panel` | Cortar o que passa | panel.clip: children past the edge show only up to the edge |
+| `campo.align` | Alinhar | text lines: left, center or right |
+| `campo.valign` | Alinhar na altura | text at the top, middle or bottom of its box |
+| `campo.line_spacing` | Espaço entre linhas | 1 = normal |
+| `campo.shadow` | Sombra | text shadow |
+| `campo.outline` | Contorno | text outline |
+| `opcao.middle` | Meio | |
+| `opcao.vertical` | Para baixo | list that scrolls up and down |
+| `opcao.horizontal` | Para o lado | list that scrolls sideways |
 | `comp.terrain` | Terreno | |
 | `campo.heightmap` | Relevo | grayscale image: light = high |
 | `campo.layers` | Texturas | 2 to 4 |

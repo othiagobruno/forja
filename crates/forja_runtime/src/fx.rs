@@ -5,8 +5,19 @@ use crate::{core::*, input::Input, *};
 pub struct Follow { pub target: String, pub speed: f32, pub offset: Option<Vec3> }
 #[derive(Component)]
 pub struct TextLabel { pub(crate) size: f32 }
+/// Caixa de um texto de tela: deslocamento e, com `width`, a caixa [largura, altura] (altura 0 = a altura toda) que o
+/// anchor posiciona como uma imagem. Em pontos.
 #[derive(Component)]
-pub(crate) struct TextBox(pub(crate) [f32; 2]);
+pub(crate) struct TextBox { pub(crate) off: [f32; 2], pub(crate) size: Option<[f32; 2]>, pub(crate) anchor: Anchor }
+/// Sombra do texto em pontos (o layout multiplica pelo tamanho da tela).
+#[derive(Component)]
+pub(crate) struct ShadowAt(pub [f32; 2]);
+/// Copia do texto atras dele, para o contorno (como o Outline do Unity): o canto para onde ela anda, em pontos.
+#[derive(Component)]
+pub(crate) struct Ink(pub Vec2);
+/// Texto com contorno: as copias que seguem o texto e o tamanho dele.
+#[derive(Component)]
+pub(crate) struct Inked(Vec<Entity>);
 #[derive(Component)]
 pub(crate) struct UiBox(pub Anchor, pub [f32; 2], pub [f32; 2]);
 #[derive(Component)]
@@ -26,7 +37,7 @@ const SIDE: f32 = 16.0;
 pub fn plugin(app: &mut App) {
     let _ = app.world_mut().resource_mut::<Assets<Font>>().insert(AssetId::default(), Font::from_bytes(FONT.to_vec()));
     app.add_systems(Update, (layout.run_if(layout_dirty), controls))
-        .add_systems(PostUpdate, (follow.before(TransformSystems::Propagate), words.before(bevy::ui::UiSystems::Prepare)));
+        .add_systems(PostUpdate, (follow.before(TransformSystems::Propagate), (words, ink).chain().before(bevy::ui::UiSystems::Prepare)));
 }
 
 /// Texto de tela que veio de `@chave`: guarda a chave e o que mostra, para trocar na hora quando o idioma muda.
@@ -106,11 +117,34 @@ pub(crate) fn nodes(world: &mut World, c: &Components, out: &mut Vec<Entity>) {
     let round = |n: Node, r: f32| Node { border_radius: BorderRadius::all(Val::Percent(r)), ..n };
     if let Some(t) = &c.text {
         let f = t.anchor.fraction();
+        let fx = t.align.map_or(f[0], |a| match a { TextAlign::Left => 0.0, TextAlign::Center => 0.5, TextAlign::Right => 1.0 });
+        let fy = t.valign.map_or(f[1], |v| match v { TextValign::Top => 0.0, TextValign::Middle => 0.5, TextValign::Bottom => 1.0 });
         let pick = |v: f32| if v == 0.0 { (JustifyContent::FlexStart, AlignItems::FlexStart) } else if v == 0.5 { (JustifyContent::Center, AlignItems::Center) } else { (JustifyContent::FlexEnd, AlignItems::FlexEnd) };
-        let label = world.spawn((bevy::prelude::Text::new(t.text.clone()), TextColor(spawn::color(&t.color)), font(t.size),
-            TextShadow { offset: Vec2::splat(1.5), color: Color::srgba(0.0, 0.0, 0.0, 0.45) }, TextLayout::justify(if f[0] == 0.0 { Justify::Left } else if f[0] == 0.5 { Justify::Center } else { Justify::Right }), TextLabel { size: t.size })).id();
+        let justify = TextLayout::justify(if fx == 0.0 { Justify::Left } else if fx == 0.5 { Justify::Center } else { Justify::Right });
+        // Com width, a caixa tem o tamanho pedido e o texto quebra dentro dela; sem, o texto fica do tamanho dele.
+        let boxed = t.width > 0.0;
+        let line = (t.line_spacing != 1.0).then(|| bevy::text::LineHeight::RelativeToFont(1.2 * t.line_spacing.max(0.1)));
+        let leaf = || if boxed { Node { width: Val::Percent(100.0), ..default() } } else { Node::default() };
+        let label = world.spawn((bevy::prelude::Text::new(t.text.clone()), TextColor(spawn::color(&t.color)), font(t.size), justify, TextLabel { size: t.size }, leaf())).id();
+        if let Some(l) = line { world.entity_mut(label).insert(l); }
+        if let Some(sh) = &t.shadow { world.entity_mut(label).insert((TextShadow { offset: Vec2::from(sh.offset), color: spawn::color(&sh.color) }, ShadowAt(sh.offset))); }
         if let Some(s) = &t.style { world.entity_mut(label).insert((crate::style::Styled::new(s), crate::style::StyledText)); }
-        out.push(world.spawn((Node { width: Val::Percent(100.0), height: Val::Percent(100.0), justify_content: pick(f[0]).0, align_items: pick(f[1]).1, ..abs() }, TextBox(t.offset))).add_child(label).id());
+        let (jc, ai) = (if boxed { JustifyContent::FlexStart } else { pick(f[0]).0 }, pick(fy).1);
+        let full = Node { width: Val::Percent(100.0), height: Val::Percent(100.0), justify_content: jc, align_items: ai, ..abs() };
+        let size = boxed.then_some([t.width, t.height]);
+        let n = world.spawn((full.clone(), TextBox { off: t.offset, size, anchor: t.anchor })).id();
+        // Contorno: 4 copias na cor do contorno, uma em cada canto, desenhadas antes (atras) do texto.
+        if let Some(o) = t.outline.as_ref().filter(|o| o.width > 0.0) {
+            let copies: Vec<Entity> = [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)].iter().map(|&(x, y)| {
+                let c = world.spawn((bevy::prelude::Text::new(""), TextColor(spawn::color(&o.color)), font(t.size), justify, leaf())).id();
+                if let Some(l) = line { world.entity_mut(c).insert(l); }
+                world.spawn((full.clone(), Ink(Vec2::new(x, y) * o.width), ChildOf(n))).add_child(c);
+                c
+            }).collect();
+            world.entity_mut(label).insert(Inked(copies));
+        }
+        world.entity_mut(n).add_child(label);
+        out.push(n);
     }
     if let Some(b) = &c.button {
         let col = spawn::color(&b.color);
@@ -145,13 +179,14 @@ pub struct Owns(Vec<Entity>);
 
 /// O layout so refaz as contas quando a tela muda de tamanho ou um item nasce, anda ou troca de pai.
 #[allow(clippy::type_complexity)] // sistema do Bevy
-fn layout_dirty(screen: Res<Screen>, boxes: Query<(), Or<(Changed<UiBox>, Changed<TextBox>, Added<TextLabel>, Added<crate::screen::Slice>, Added<crate::screen::Round>)>>,
+fn layout_dirty(screen: Res<Screen>, boxes: Query<(), Or<(Changed<UiBox>, Changed<TextBox>, Added<TextLabel>, Added<ShadowAt>, Added<crate::screen::Slice>, Added<crate::screen::Round>)>>,
     moved: Query<(), (With<Node>, Or<(Changed<ChildOf>, Changed<crate::screen::Inner>)>)>) -> bool {
     screen.is_changed() || !boxes.is_empty() || !moved.is_empty()
 }
-#[allow(clippy::type_complexity)] // sistema do Bevy
+#[allow(clippy::type_complexity, clippy::too_many_arguments)] // sistema do Bevy
 pub(crate) fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node, Option<&ChildOf>, Option<&crate::screen::Round>), Without<TextBox>>,
-    mut texts: Query<(&TextBox, &mut Node, Option<&ChildOf>), Without<UiBox>>, mut fonts: Query<(&TextLabel, &mut TextFont)>,
+    mut texts: Query<(&TextBox, &mut Node, Option<&ChildOf>, Option<&Children>), Without<UiBox>>, mut fonts: Query<(&TextLabel, &mut TextFont)>,
+    mut inks: Query<(&Ink, &mut Node), (Without<TextBox>, Without<UiBox>)>, mut shadows: Query<(&ShadowAt, &mut TextShadow), Without<crate::style::StyledText>>,
     inner: Query<&crate::screen::Inner>, mut slices: Query<(&crate::screen::Slice, &mut ImageNode)>) {
     if screen.0.min_element() <= 0.0 { return; }
     let s = [screen.0.x, screen.0.y];
@@ -165,16 +200,60 @@ pub(crate) fn layout(screen: Res<Screen>, mut boxes: Query<(&UiBox, &mut Node, O
         if let Some(rd) = round { let want = BorderRadius::all(px(rd.0 * k)); if n.border_radius != want { n.border_radius = want; } }
     }
     let i = safe_insets(s);
-    for (t, mut n, up) in &mut texts {
-        let pad = match room(up) { Some(r) => UiRect::all(px(r.pad * k)), None => UiRect { top: px(i[0]), right: px(i[1] + SIDE * k), bottom: px(i[2]), left: px(i[3] + SIDE * k) } };
-        let want = (px(t.0[0] * k), px(t.0[1] * k), pad);
-        if (n.left, n.top, n.padding) != want { (n.left, n.top, n.padding) = want; }
+    for (t, mut n, up, kids) in &mut texts {
+        let inside = room(up);
+        let (want, pad) = match t.size {
+            // Sem caixa: a tela (ou o painel) toda, com 16 pontos de respiro nos lados da tela.
+            None => {
+                let pad = match inside { Some(r) => UiRect::all(px(r.pad * k)), None => UiRect { top: px(i[0]), right: px(i[1] + SIDE * k), bottom: px(i[2]), left: px(i[3] + SIDE * k) } };
+                ((px(t.off[0] * k), px(t.off[1] * k), Val::Percent(100.0), Val::Percent(100.0)), pad)
+            }
+            // Caixa: posta pelo anchor como uma imagem; altura 0 = a altura toda, com o texto alinhado nela.
+            Some([w, h]) => {
+                let reg = match inside { Some(r) => [r.pad * k, r.pad * k, (r.size[0] - 2.0 * r.pad).max(0.0) * k, (r.size[1] - 2.0 * r.pad).max(0.0) * k], None => [i[3], i[0], s[0] - i[1] - i[3], s[1] - i[0] - i[2]] };
+                let f = t.anchor.fraction();
+                let (w, h) = (w.max(0.0) * k, h.max(0.0) * k);
+                let left = reg[0] + f[0] * (reg[2] - w) + t.off[0] * k;
+                let (top, tall) = if h > 0.0 { (reg[1] + f[1] * (reg[3] - h) + t.off[1] * k, h) } else { (reg[1] + t.off[1] * k, reg[3]) };
+                ((px(left), px(top), px(w), px(tall)), UiRect::ZERO)
+            }
+        };
+        if (n.left, n.top, n.width, n.height, n.padding) != (want.0, want.1, want.2, want.3, pad) { (n.left, n.top, n.width, n.height, n.padding) = (want.0, want.1, want.2, want.3, pad); }
+        // Copias do contorno: mesma margem, um pouco para o canto delas.
+        for c in kids.into_iter().flatten() {
+            if let Ok((d, mut cn)) = inks.get_mut(*c) {
+                let want = (px(d.0.x * k), px(d.0.y * k), pad);
+                if (cn.left, cn.top, cn.padding) != want { (cn.left, cn.top, cn.padding) = want; }
+            }
+        }
     }
     for (l, mut f) in &mut fonts { let want = FontSize::Px(l.size * k); if f.font_size != want { f.font_size = want; } }
+    for (a, mut sh) in &mut shadows { let want = Vec2::from(a.0) * k; if sh.offset != want { sh.offset = want; } }
     // 9 fatias: canto = pixels da imagem x slice_scale x k (o Bevy limita pelo tamanho do item).
     for (sl, mut img) in &mut slices {
         if let bevy::ui::widget::NodeImageMode::Sliced(t) = &img.image_mode && t.max_corner_scale != sl.0 * k
             && let bevy::ui::widget::NodeImageMode::Sliced(t) = &mut img.image_mode { t.max_corner_scale = sl.0 * k; }
+    }
+}
+/// Texto que ganhou caixa (set_size): a linha ocupa a largura dela e quebra ali.
+pub(crate) fn box_text(world: &mut World, n: Entity) {
+    if let Some(mut nd) = world.get_mut::<Node>(n) { nd.justify_content = JustifyContent::FlexStart; }
+    let mut todo: Vec<Entity> = world.get::<Children>(n).map(|c| c.iter().collect()).unwrap_or_default();
+    while let Some(x) = todo.pop() {
+        if world.get::<Ink>(x).is_some() { if let Some(mut nd) = world.get_mut::<Node>(x) { nd.justify_content = JustifyContent::FlexStart; } }
+        if world.get::<bevy::prelude::Text>(x).is_some() && let Some(mut nd) = world.get_mut::<Node>(x) { nd.width = Val::Percent(100.0); }
+        todo.extend(world.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
+    }
+}
+/// Contorno: as copias seguem o texto (set_text, idioma) e o tamanho da letra. So roda quando um texto com contorno muda.
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn ink(labels: Query<(&bevy::prelude::Text, &TextFont, &Inked), Or<(Changed<bevy::prelude::Text>, Changed<TextFont>)>>, mut copies: Query<(&mut bevy::prelude::Text, &mut TextFont), Without<Inked>>) {
+    for (t, f, ink) in &labels {
+        for c in &ink.0 {
+            let Ok((mut ct, mut cf)) = copies.get_mut(*c) else { continue };
+            if ct.0 != t.0 { ct.0 = t.0.clone(); }
+            if cf.font_size != f.font_size { cf.font_size = f.font_size; }
+        }
     }
 }
 fn controls(inp: Res<Input>, mut knobs: Query<(&Knob, &mut Node), Without<BarFill>>, mut faces: Query<(&ButtonFace, &mut BackgroundColor), Without<crate::style::Styled>>, mut bars: Query<(&BarFill, &mut Node), Without<Knob>>) {

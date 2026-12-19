@@ -731,6 +731,15 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `comp.nav_obstacle` | Obstacle | |
 | `campo.still_time` | Still for | |
 | `campo.carve` | Blocks path | |
+| `campo.clip_panel` | Clip children | |
+| `campo.align` | Align | |
+| `campo.valign` | Vertical align | |
+| `campo.line_spacing` | Line spacing | |
+| `campo.shadow` | Shadow | |
+| `campo.outline` | Outline | |
+| `opcao.middle` | Middle | |
+| `opcao.vertical` | Vertical | |
+| `opcao.horizontal` | Horizontal | |
 | `campo.slice` | Fixed border | |
 | `campo.corner_radius` | Corners | |
 | `campo.padding` | Inner margin | |

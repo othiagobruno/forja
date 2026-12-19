@@ -595,6 +595,18 @@ pub mod campo {
     pub const STILL_TIME: Txt = Txt(["Parado por", "Still for"]);
     /// `campo.carve`
     pub const CARVE: Txt = Txt(["Bloqueia", "Blocks path"]);
+    /// `campo.clip_panel`
+    pub const CLIP_PANEL: Txt = Txt(["Cortar o que passa", "Clip children"]);
+    /// `campo.align`
+    pub const ALIGN: Txt = Txt(["Alinhar", "Align"]);
+    /// `campo.valign`
+    pub const VALIGN: Txt = Txt(["Alinhar na altura", "Vertical align"]);
+    /// `campo.line_spacing`
+    pub const LINE_SPACING: Txt = Txt(["Espaço entre linhas", "Line spacing"]);
+    /// `campo.shadow`
+    pub const SHADOW: Txt = Txt(["Sombra", "Shadow"]);
+    /// `campo.outline`
+    pub const OUTLINE: Txt = Txt(["Contorno", "Outline"]);
     /// `campo.heightmap`
     pub const HEIGHTMAP: Txt = Txt(["Relevo", "Height map"]);
     /// `campo.layers`
@@ -3757,6 +3769,12 @@ pub mod opcao {
     pub const REMOVE: Txt = Txt(["Some", "Removed"]);
     /// `opcao.host`
     pub const HOST: Txt = Txt(["Fica com o anfitrião", "Host keeps it"]);
+    /// `opcao.middle`
+    pub const MIDDLE: Txt = Txt(["Meio", "Middle"]);
+    /// `opcao.vertical`
+    pub const VERTICAL: Txt = Txt(["Para baixo", "Vertical"]);
+    /// `opcao.horizontal`
+    pub const HORIZONTAL: Txt = Txt(["Para o lado", "Horizontal"]);
     /// `opcao.text`
     pub const TEXT: Txt = Txt(["Letras", "Letters"]);
     /// `opcao.number`
@@ -5784,6 +5802,15 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("comp.nav_obstacle", comp::NAV_OBSTACLE),
     ("campo.still_time", campo::STILL_TIME),
     ("campo.carve", campo::CARVE),
+    ("campo.clip_panel", campo::CLIP_PANEL),
+    ("campo.align", campo::ALIGN),
+    ("campo.valign", campo::VALIGN),
+    ("campo.line_spacing", campo::LINE_SPACING),
+    ("campo.shadow", campo::SHADOW),
+    ("campo.outline", campo::OUTLINE),
+    ("opcao.middle", opcao::MIDDLE),
+    ("opcao.vertical", opcao::VERTICAL),
+    ("opcao.horizontal", opcao::HORIZONTAL),
     ("comp.terrain", comp::TERRAIN),
     ("campo.heightmap", campo::HEIGHTMAP),
     ("campo.layers", campo::LAYERS),

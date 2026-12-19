@@ -1,0 +1,14 @@
+{
+  "objects": [
+    {"id": "camera", "position": [0, 2, 8], "components": {"camera": {"fov": 60.0}}},
+    {"id": "game", "components": {"script": {"path": "scripts/cards.rhai"}}},
+    {"id": "frame", "components": {"panel": {"anchor": "top_left", "offset": [20, 100], "size": [200, 100], "padding": 0, "block": false, "clip": true}}},
+    {"id": "half", "parent": "frame", "components": {"button": {"action": "half", "label": "Half", "anchor": "top_left", "offset": [150, 20], "size": [100, 60]}}},
+    {"id": "grow", "components": {"button": {"action": "grow", "label": "Grow", "anchor": "top_left", "offset": [20, 300], "size": [60, 60]}}},
+    {"id": "bar", "components": {"bar": {"value": 0.5, "anchor": "top_left", "offset": [20, 430], "size": [100, 16]}}},
+    {"id": "wrap", "components": {"text": {"text": "A long sentence that has to break into several lines", "size": 20, "anchor": "top_left", "offset": [20, 460], "width": 150, "align": "center", "line_spacing": 1.2, "outline": {"color": "#000000", "width": 2}}}},
+    {"id": "plain", "components": {"text": {"text": "Plain", "size": 20, "anchor": "top_left", "offset": [0, 0], "shadow": null}}},
+    {"id": "card", "active": false, "components": {"button": {"action": "car", "label": "{name}", "anchor": "top_left", "size": [100, 120]}}},
+    {"id": "cars", "components": {"list": {"item": "card", "direction": "horizontal", "anchor": "bottom", "offset": [0, -40], "size": [300, 120], "item_size": [100, 120], "spacing": 10, "scrollbar": true}}}
+  ]
+}
