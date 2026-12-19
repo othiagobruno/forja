@@ -213,7 +213,7 @@ fn rect_of(n: &ComputedNode, t: &UiGlobalTransform) -> Rect {
     Rect::from_corners(t.transform_point2(-h) * n.inverse_scale_factor, t.transform_point2(h) * n.inverse_scale_factor)
 }
 
-#[allow(clippy::type_complexity)] // sistema do Bevy
+#[allow(clippy::type_complexity, clippy::too_many_arguments)] // sistema do Bevy
 fn collect(mut hits: ResMut<Hits>, screen: Res<Screen>, q: Query<(Entity, &Touchable, &ComputedNode, &UiGlobalTransform, &InheritedVisibility, &ComputedStackIndex)>,
     clips: Query<(&ComputedNode, &UiGlobalTransform), With<Clip>>, ups: Query<&ChildOf, With<Node>>,
     moved: Query<(), (With<Touchable>, Or<(Changed<Touchable>, Changed<ComputedNode>, Changed<UiGlobalTransform>, Changed<InheritedVisibility>, Changed<ComputedStackIndex>)>)>,

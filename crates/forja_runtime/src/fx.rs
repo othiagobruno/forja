@@ -240,7 +240,7 @@ pub(crate) fn box_text(world: &mut World, n: Entity) {
     if let Some(mut nd) = world.get_mut::<Node>(n) { nd.justify_content = JustifyContent::FlexStart; }
     let mut todo: Vec<Entity> = world.get::<Children>(n).map(|c| c.iter().collect()).unwrap_or_default();
     while let Some(x) = todo.pop() {
-        if world.get::<Ink>(x).is_some() { if let Some(mut nd) = world.get_mut::<Node>(x) { nd.justify_content = JustifyContent::FlexStart; } }
+        if world.get::<Ink>(x).is_some() && let Some(mut nd) = world.get_mut::<Node>(x) { nd.justify_content = JustifyContent::FlexStart; }
         if world.get::<bevy::prelude::Text>(x).is_some() && let Some(mut nd) = world.get_mut::<Node>(x) { nd.width = Val::Percent(100.0); }
         todo.extend(world.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
     }
