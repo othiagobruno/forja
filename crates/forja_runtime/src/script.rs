@@ -886,6 +886,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("add_decal", |s, image: &str, x: Dynamic, y: Dynamic, z: Dynamic, opts: Map| -> () { let p = v3(&x, &y, &z)?; s.decal(image, p, &opts) });
     f!("clear_decals", |s| -> () { s.cmds.push(Cmd::ClearDecals); Ok(()) });
     f!("stop_rail", |s| -> () { s.cmds.push(Cmd::Camera(rig::Order::RailStop)); Ok(()) });
+    f!("set_lens_shift", |s, id: &str, x: Dynamic, y: Dynamic| -> () { lens_shift(s, id, &x, &y, 0.0) });
+    f!("set_lens_shift", |s, id: &str, x: Dynamic, y: Dynamic, secs: Dynamic| -> () { let t = num(&secs)?; lens_shift(s, id, &x, &y, t) });
     f!("camera_priority", |s, id: &str, n: i64| -> () { s.obj(id)?; s.cmds.push(Cmd::Camera(rig::Order::Priority(id.into(), n.clamp(i32::MIN as i64, i32::MAX as i64) as i32))); Ok(()) });
     f!("camera_use", |s, id: &str| -> () { if !id.is_empty() { s.obj(id)?; } s.cmds.push(Cmd::Camera(rig::Order::Use(id.into(), None))); Ok(()) });
     f!("camera_use", |s, id: &str, secs: Dynamic| -> () { if !id.is_empty() { s.obj(id)?; } let t = num(&secs)?; s.cmds.push(Cmd::Camera(rig::Order::Use(id.into(), Some(t.max(0.0))))); Ok(()) });
@@ -2092,6 +2094,15 @@ fn native(s: &mut Shared, name: &str, data: serde_json::Value, image: Option<&st
     let (id, line) = s.device.call(&owner, name, data, image, gallery)?;
     if let Some(l) = line { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
     Ok(id)
+}
+
+/// set_lens_shift: deslocamento de lente da camera do jogo ou de uma camera virtual (unidades de tela, -2 a 2).
+fn lens_shift(s: &mut Shared, id: &str, x: &Dynamic, y: &Dynamic, secs: f32) -> R<()> {
+    s.obj(id)?;
+    let v = Vec2::new(num(x)?, num(y)?);
+    if !v.is_finite() || v.abs().max_element() > 2.0 { return Err(format!("set_lens_shift: use -2 to 2 (screen units: 0.3 moves the picture up 15% of the screen), got {}, {}", v.x, v.y).into()); }
+    s.cmds.push(Cmd::Camera(rig::Order::LensShift(id.into(), v, if secs.is_finite() { secs.max(0.0) } else { 0.0 })));
+    Ok(())
 }
 
 /// Caminho da foto na pasta de capturas (rig::Info.shot_dir), so com letras, numeros, - e _ no nome.
