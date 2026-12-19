@@ -63,7 +63,7 @@ pub(crate) fn load(server: &AssetServer, path: String, gamma: bool) -> Handle<Im
 
 /// The camera that draws the interface carries the passes (probes and camera views don't).
 fn mark(cams: Query<Entity, (With<IsDefaultUiCamera>, Without<GammaView>)>, mut cmd: Commands) {
-    for e in &cams { cmd.entity(e).insert(GammaView); }
+    for e in &cams { cmd.entity(e).try_insert(GammaView); }
 }
 
 /// Linear color -> the same color in gamma numbers (the shader takes them as they are).
@@ -117,7 +117,7 @@ fn prepare(mut cmd: Commands, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>
                 targets: vec![Some(ColorTargetState { format: view.target_format, blend: None, write_mask: ColorWrites::ALL })], ..default() }),
             ..default()
         })));
-        if had.is_none_or(|h| h.0 != ids) { cmd.entity(e).insert(PipeIds(ids)); }
+        if had.is_none_or(|h| h.0 != ids) { cmd.entity(e).try_insert(PipeIds(ids)); }
     }
 }
 

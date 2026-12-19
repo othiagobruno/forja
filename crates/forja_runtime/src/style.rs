@@ -166,11 +166,11 @@ fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<Disk
         }
         // Com estilo, o estilo manda: sem background, o item fica sem fundo (a cor do componente nao aparece).
         let fill = p.background.map_or(Color::NONE, a);
-        match bg { Some(mut b) => if b.0 != fill { b.0 = fill; }, None => if p.background.is_some() { c.entity(e).insert(BackgroundColor(fill)); } }
-        c.entity(e).insert((BorderColor::all(p.border_color.map_or(Color::NONE, a)), UiTransform { scale: Vec2::splat(p.scale), ..default() }));
+        match bg { Some(mut b) => if b.0 != fill { b.0 = fill; }, None => if p.background.is_some() { c.entity(e).try_insert(BackgroundColor(fill)); } }
+        c.entity(e).try_insert((BorderColor::all(p.border_color.map_or(Color::NONE, a)), UiTransform { scale: Vec2::splat(p.scale), ..default() }));
         match p.shadow {
-            Some((col, [x, y, blur, spread])) if !is_text || p.background.is_some() => { c.entity(e).insert(BoxShadow(vec![ShadowStyle { color: a(col), x_offset: pt(x), y_offset: pt(y), blur_radius: pt(blur), spread_radius: pt(spread) }])); }
-            _ => { c.entity(e).remove::<BoxShadow>(); }
+            Some((col, [x, y, blur, spread])) if !is_text || p.background.is_some() => { c.entity(e).try_insert(BoxShadow(vec![ShadowStyle { color: a(col), x_offset: pt(x), y_offset: pt(y), blur_radius: pt(blur), spread_radius: pt(spread) }])); }
+            _ => { c.entity(e).try_remove::<BoxShadow>(); }
         }
         // Texto solto: a sombra do estilo vira sombra das letras; sem sombra no estilo, as letras ficam limpas.
         if let Some(mut sh) = tsh { match p.shadow { Some((col, [x, y, ..])) if p.background.is_none() => { sh.color = a(col); sh.offset = Vec2::new(x, y) * k; } _ => sh.color = Color::NONE } }
@@ -178,9 +178,9 @@ fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<Disk
             Some(path) => if let Some(h) = image(path, root.as_deref(), st.packed.as_ref(), &server, &mut images, &mut lib, &mut errors, gamma.is_some()) {
                 let [t, r, b, l] = p.slices;
                 let mode = if p.slices == [0.0; 4] { NodeImageMode::Stretch } else { NodeImageMode::Sliced(TextureSlicer { border: BorderRect { min_inset: Vec2::new(l, t), max_inset: Vec2::new(r, b) }, center_scale_mode: SliceScaleMode::Stretch, sides_scale_mode: SliceScaleMode::Stretch, max_corner_scale: k }) };
-                c.entity(e).insert((ImageNode { image: h, color: a(p.image_color), image_mode: mode, visual_box: VisualBox::BorderBox, ..default() }, FromStyle));
+                c.entity(e).try_insert((ImageNode { image: h, color: a(p.image_color), image_mode: mode, visual_box: VisualBox::BorderBox, ..default() }, FromStyle));
             },
-            None => if from.is_some() { c.entity(e).remove::<(ImageNode, FromStyle)>(); },
+            None => if from.is_some() { c.entity(e).try_remove::<(ImageNode, FromStyle)>(); },
         }
         let text = |x: Entity, looks: &mut Query<Look>| if let Ok((_, _, tc, tf, label, ..)) = looks.get_mut(x) { set_text(&p, &a, tc, tf, label, &server); };
         if is_text { let _ = (tf, label); text(e, &mut looks); }

@@ -16,6 +16,7 @@ pub fn app(project: Option<String>) -> App {
     // Jogo exportado (app do Mac, pasta do Windows ou do Linux): roda sem projeto ao lado, como no celular. Na Web
     // quem segura os quadros e o navegador (e o sleep travaria a pagina).
     let exported = project.is_none() && !mobile && !cfg!(target_arch = "wasm32");
+    let shipped = project.is_none() && !cfg!(feature = "dev");
     let project = project.or_else(bundled);
     #[cfg(not(target_arch = "wasm32"))]
     let root = project.as_ref().map(|p| forja_runtime::SoundRoot(bevy::asset::io::file::FileAssetReader::get_base_path().join(p)));
@@ -25,7 +26,12 @@ pub fn app(project: Option<String>) -> App {
         unsafe { std::env::set_var("FORJA_SAVE_DIR", dir) };
     }
     if let Some(p) = project { assets.file_path = p; }
+    #[cfg(all(feature = "dev", any(target_os = "android", target_os = "ios")))]
+    trace_panics();
     let mut app = App::new();
+    // Jogo publicado (celular, Web e jogo exportado, sem o modo de teste): um erro de comando nao fecha o jogo.
+    // `forja run`, o APK de teste e os testes continuam fechando, para o erro aparecer.
+    if shipped { app.set_error_handler(keep_playing); }
     // Modo de teste: baixa o projeto do editor antes de abrir e le os arquivos dessa copia.
     #[cfg(feature = "dev")]
     let dev = dev::start();
@@ -72,6 +78,26 @@ pub fn app(project: Option<String>) -> App {
     #[cfg(feature = "dev")]
     if let Some(s) = dev { dev::plugin(&mut app, s); }
     app
+}
+/// Jogo publicado: o erro que um comando ou sistema devolve (o mais comum: comando para um objeto que ja saiu da cena)
+/// vira uma linha de aviso no log e o jogo segue. Um panico de verdade continua fechando o jogo.
+fn keep_playing(mut e: bevy::ecs::error::BevyError, ctx: bevy::ecs::error::ErrorContext) {
+    use bevy::ecs::error::{Severity, match_severity, warn};
+    if let Some(p) = e.take_payload() { std::panic::resume_unwind(p); }
+    if matches!(e.severity(), Severity::Panic) { warn(e, ctx) } else { match_severity(e, ctx) }
+}
+/// APK e app de teste: a queda vai para o log do aparelho (logcat no Android) com o rastro, para quem testa ver onde
+/// foi. Sem isso o Android joga a mensagem fora e a tela so fica parada.
+#[cfg(all(feature = "dev", any(target_os = "android", target_os = "ios")))]
+fn trace_panics() {
+    // SAFETY: antes do App::new, quando o programa ainda nao abriu nenhuma outra thread.
+    unsafe { std::env::set_var("RUST_BACKTRACE", "1") };
+    let before = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let thread = std::thread::current().name().unwrap_or("?").to_string();
+        bevy::log::error!("PANIC in thread '{thread}': {info}\n{}", std::backtrace::Backtrace::force_capture());
+        before(info);
+    }));
 }
 /// Jogo exportado para computador (forja_cli/src/desktop.rs): no app do Mac os arquivos do jogo ficam em
 /// Contents/Resources/assets. No Windows e no Linux ficam em assets/ ao lado do programa, o padrao do Bevy.
@@ -142,6 +168,32 @@ fn main() { app(None).run(); }
 
 #[cfg(test)]
 mod tests {
+    use bevy::prelude::*;
+
+    /// Jogo publicado: comando para um objeto que ja saiu vira aviso; o jogo segue e o comando seguinte vale.
+    /// Panico de verdade continua panico.
+    #[test]
+    fn shipped_game_keeps_playing_after_a_command_on_a_gone_object() {
+        #[derive(Component)]
+        struct Mark;
+        let mut app = App::new();
+        app.set_error_handler(super::keep_playing).add_plugins(MinimalPlugins);
+        let gone = app.world_mut().spawn_empty().id();
+        let kept = app.world_mut().spawn_empty().id();
+        app.add_systems(Update, move |mut c: Commands, mut n: Local<u32>| {
+            *n += 1;
+            if *n == 1 { c.entity(gone).despawn(); c.entity(gone).insert(Mark); c.entity(kept).insert(Mark); }
+        });
+        app.update();
+        app.update();
+        assert!(app.world().get::<Mark>(kept).is_some());
+        assert!(!app.world().entities().contains(gone));
+        let mut boom = App::new();
+        boom.set_error_handler(super::keep_playing).add_plugins(MinimalPlugins).add_systems(Update, || panic!("real panic"));
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| boom.update()));
+        assert!(r.is_err(), "a real panic must still stop the game");
+    }
+
     #[test]
     fn exported_game_saves_in_the_user_folder() {
         assert_eq!(super::save_dir(""), None);

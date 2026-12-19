@@ -181,10 +181,18 @@ pub struct Index(pub HashMap<String, Entity, bevy::platform::hash::FixedHasher>)
 #[derive(Resource, Default)]
 pub struct Current { pub name: String, pub scene: Option<std::sync::Arc<core::Scene>>, files: Vec<(String, UntypedHandle)> }
 
+/// Passo so da troca de cena (o `flow`), entre o passo fixo e o Update. Aqui nenhum sistema tem comando na fila: o
+/// fim de cada passo do Bevy aplica os comandos de todos. No Update, um sistema que rodou antes do `flow` no mesmo
+/// quadro deixava o comando para depois e ele caia num objeto que a troca ja tinha apagado ("Entity despawned": a
+/// ordem dos sistemas muda com os nucleos, por isso so o celular caia, e em 3 de 5 aberturas).
+#[derive(bevy::ecs::schedule::ScheduleLabel, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SceneSwitch;
+
 pub struct ForjaPlugin;
 impl Plugin for ForjaPlugin {
     fn build(&self, app: &mut App) {
         perf::switches(app);
+        app.world_mut().resource_mut::<bevy::app::MainScheduleOrder>().insert_before(Update, SceneSwitch);
         wgsl::plugin(app);
         app.add_plugins(PhysicsPlugins::default().with_collision_hooks::<script::Quiet>())
             .init_asset::<ProjectAsset>().init_asset::<SceneAsset>().init_asset::<ScriptAsset>().init_asset::<PresetAsset>().init_asset_loader::<PresetLoader>()
@@ -193,10 +201,11 @@ impl Plugin for ForjaPlugin {
             .init_resource::<Flow>().init_resource::<Index>().init_resource::<Current>()
             .init_resource::<Screen>().init_resource::<SceneOverride>()
             .init_resource::<spawn::Cache>()
+            .init_schedule(SceneSwitch)
             .add_systems(Startup, |mut t: ResMut<Time<Virtual>>| t.pause())
             .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
             .add_systems(PreUpdate, screen_size)
-            .add_systems(Update, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
+            .add_systems(SceneSwitch, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
             .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, style::plugin, probe::plugin, fog::plugin, decal::plugin, render_layers::plugin))
             .add_plugins((profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, ui_blend::plugin));
