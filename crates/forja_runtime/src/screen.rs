@@ -110,10 +110,12 @@ pub fn plugin(app: &mut App) {
         // Pausa do mundo (set_time_scale(0)): fisica, animacoes e passos fixos param, mas as telas e os scripts
         // seguem, uma vez por quadro e com dt 0, para a tela de pausa responder.
         .add_systems(Update, (script::snapshot, script::run, forget).chain().after(tabs).run_if(running).run_if(world_paused))
-        .add_systems(PostUpdate, pose.run_if(|q: Query<(), Or<(With<Turn>, With<Zoom>)>>| !q.is_empty()).before(UiSystems::Layout))
+        .add_systems(PostUpdate, pose.run_if(posed).before(UiSystems::Layout))
         .add_systems(PostUpdate, collect.after(UiSystems::Layout).after(UiSystems::Stack).after(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate));
 }
 
+/// Algum item de tela girado ou com escala do ui_to.
+fn posed(q: Query<(), Or<(With<Turn>, With<Zoom>)>>) -> bool { !q.is_empty() }
 fn world_paused(t: Res<Time<Virtual>>) -> bool { t.relative_speed() == 0.0 }
 fn alpha_changed(q: Query<(), Changed<Alpha>>) -> bool { !q.is_empty() }
 /// A lista so remonta quando rolou, mudou de itens ou a tela mudou de tamanho.
