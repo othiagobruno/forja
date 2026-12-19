@@ -1,0 +1,10 @@
+{
+  "objects": [
+    {"id": "camera", "position": [0, 2, 8], "components": {"camera": {"fov": 60.0}}},
+    {"id": "game", "components": {"script": {"path": "scripts/hidden.rhai"}}},
+    {"id": "menu", "components": {"panel": {"size": [300, 400], "anchor": "center"}}},
+    {"id": "ok", "parent": "menu", "components": {"button": {"action": "ok", "label": "OK", "anchor": "center", "size": [100, 60]}}},
+    {"id": "title", "parent": "menu", "components": {"text": {"text": "Menu", "size": 24, "anchor": "top"}}},
+    {"id": "open", "components": {"button": {"action": "open", "label": "Open", "anchor": "bottom", "offset": [0, -40], "size": [120, 60]}}}
+  ]
+}

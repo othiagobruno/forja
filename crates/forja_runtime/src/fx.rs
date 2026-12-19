@@ -293,11 +293,19 @@ fn ink(labels: Query<(&bevy::prelude::Text, &TextFont, &Inked), Or<(Changed<bevy
         }
     }
 }
-fn controls(inp: Res<Input>, mut knobs: Query<(&Knob, &mut Node), Without<BarFill>>, mut faces: Query<(&ButtonFace, &mut BackgroundColor), Without<crate::style::Styled>>, mut bars: Query<(&BarFill, &mut Node), Without<Knob>>) {
+/// Controle (bolinha), cor do botao apertado e parte cheia da barra. So escreve o que muda (Node mudado refaz o
+/// layout); os botoes so sao conferidos quando o conjunto de acoes apertadas muda ou nasce botao.
+#[allow(clippy::type_complexity)] // sistema do Bevy
+fn controls(inp: Res<Input>, mut knobs: Query<(&Knob, &mut Node), Without<BarFill>>, mut faces: Query<(&ButtonFace, &mut BackgroundColor), Without<crate::style::Styled>>,
+    new_faces: Query<(), Added<ButtonFace>>, mut bars: Query<(&BarFill, &mut Node), (Without<Knob>, Changed<BarFill>)>, mut held: Local<std::collections::BTreeSet<String>>) {
     for (k, mut n) in &mut knobs {
         let v = inp.axes.get(&k.0).copied().unwrap_or_default();
-        (n.left, n.top) = (Val::Percent(28.0 + v.x * 28.0), Val::Percent(28.0 - v.y * 28.0));
+        let want = (Val::Percent(28.0 + v.x * 28.0), Val::Percent(28.0 - v.y * 28.0));
+        if (n.left, n.top) != want { (n.left, n.top) = want; }
     }
-    for (f, mut c) in &mut faces { let want = if inp.held.contains(&f.0) { f.1.lighter(0.18) } else { f.1 }; if c.0 != want { c.0 = want; } }
+    if inp.held != *held || !new_faces.is_empty() {
+        held.clone_from(&inp.held);
+        for (f, mut c) in &mut faces { let want = if inp.held.contains(&f.0) { f.1.lighter(0.18) } else { f.1 }; if c.0 != want { c.0 = want; } }
+    }
     for (b, mut n) in &mut bars { let want = Val::Percent(b.0.clamp(0.0, 1.0) * 100.0); if n.width != want { n.width = want; } }
 }

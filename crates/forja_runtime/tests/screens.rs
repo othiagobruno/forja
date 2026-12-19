@@ -212,3 +212,31 @@ fn draw_order_follows_the_scene_and_set_image() {
     assert!(r[3] < 1.0 && (r[3] - r[1]) * 844.0 > 50.0, "texto sem caixa com scale 2 fica na tela e dobra: {r:?}\n{show}");
 
 }
+
+/// Tela fechada sai do Bevy UI (o Node fica guardado) e volta igual: mesmo lugar no quadro em que abre, toque de
+/// novo; fechada, o toque no lugar do botao nao pega.
+#[test]
+fn closed_screen_leaves_ui_and_comes_back_the_same() {
+    let (w, h) = (390.0, 844.0);
+    let (cx, cy) = (0.5, (54.0 + (844.0 - 54.0 - 30.0) / 2.0) / h);
+    let open_y = 1.0 - (30.0 + 40.0 + 30.0) / h;
+    let plan = serde_json::json!({
+        "scene": "hidden", "frames": 60, "screen": [390, 844], "inspect": [5, 31],
+        "inputs": [
+            {"do": "touch", "frame": 10, "x": cx, "y": cy, "frames": 3},
+            {"do": "touch", "frame": 20, "x": cx, "y": cy, "frames": 3},
+            {"do": "touch", "frame": 29, "x": 0.5, "y": open_y, "frames": 2},
+            {"do": "touch", "frame": 40, "x": cx, "y": cy, "frames": 3}
+        ],
+        "expect": [r#"get_var("ok", 0) == 2"#]
+    });
+    let (ok, rep, tmp) = run_turn("fechada", "linear", plan);
+    let _ = std::fs::remove_dir_all(&tmp);
+    let rect = |i: usize, id: &str| rep["inspect"][i]["ui"].as_array().and_then(|u| u.iter().find(|u| u["id"] == id).cloned()).map(|u| (u["rect"].clone(), u["visible"].clone()));
+    let show = serde_json::to_string_pretty(&serde_json::json!({"errors": rep["errors"], "expect": rep["expect"], "vars": rep["vars"], "a": rect(0, "ok"), "b": rect(1, "ok")})).unwrap();
+    assert!(ok && rep["expect"][0]["pass"] == true, "{show}");
+    let (a, b) = (rect(0, "ok").expect("ok antes"), rect(1, "ok").expect("ok depois"));
+    assert_eq!(a, b, "aberto de novo: mesmo lugar, visivel\n{show}");
+    assert_eq!(a.1, true, "{show}");
+    let _ = w;
+}
