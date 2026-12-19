@@ -773,3 +773,36 @@ The medians go up 0.2 to 0.5 ms, less than the rounds vary among themselves; mem
 **Not measured on a phone yet.** `FORJA_X_AA=off|fxaa|msaa` changes the way, only to measure and photograph.
 
 ![Edges on medium quality, 3 times larger: nothing, FXAA and MSAA 4x](img/effects/edges_medium.jpg)
+
+## Mipmaps on every 3D texture (Júlio), 19/12
+- **Problem:** the player image was grainy: asphalt, stone sidewalks and sand "rained" in black and white and
+  shimmered, and a car's paint had dark dots. Only the terrain had mipmaps; every other 3D texture had one level, so
+  each far pixel picked one random texel.
+- **Fix (`crates/forja_runtime/src/mips.rs`):** every image a 3D material uses (models' .glb/.gltf textures, the
+  `texture` of shapes and materials, project shader textures, cloth, decals) gets the chain of smaller versions when it
+  loads: 2 x 2 average in linear light (sRGB images) or plain (data), and normal maps average the directions and
+  renormalize. Not UI images, particles or `pixel_art`. It goes to the video card with the image and the RAM copy is
+  dropped as before (thrift.rs). KTX2 from the phone build already has its levels (Mateus, build) and only gets the
+  filter. A shader texture used as a table reads `tex_<name>_level(uv, 0.0)`, always the full image.
+- **Angled filter (anisotropic):** 4x on medium, 8x on high, off on low. With mipmaps alone a floor seen almost from
+  the side blurs (middle of the photo); with the filter it stays sharp (right).
+- **Cost** (release, Mac, medium, 1280x576; an open-map game scene, 286 textures):
+
+| | before | mipmaps | mipmaps + angled filter |
+|---|---|---|---|
+| video memory of images (profile `images_mb`) | 548 MB | 691 MB | 691 MB |
+| loading, CPU (all textures) | | 219 ms (0.76 ms each; slowest frame 73 ms) | 210 ms |
+| frame p50, 1800-frame drive, 2 interleaved rounds | 13.72 ms | 14.32 ms (one noisy round) | 13.83 ms |
+| frame p95 | 21.66 ms | 29.31 ms | 22.31 ms |
+
+  +26% of image memory (+33% on the textures that got levels; UI images did not). Per frame there is no difference
+  beyond the noise of the Mac under load (rounds vary by 1 ms). The video card's own time is not measured by
+  `forja run` yet; the angled filter is read there.
+- **Every quality**, editor and player. `FORJA_X_SEM_MIPS=1` (no mipmaps) and `FORJA_X_SEM_ANISO=1` (no angled
+  filter) exist only to photograph and measure; `FORJA_X_MIPS_TEMPO=1` writes the loading time on stderr.
+- **Proof:** `test_scenes/light`, scene `street` (`generate_street.py`): a long street of planks with grass and
+  poles, camera low. Left: before (grainy grass, noisy far planks); middle: mipmaps only (blurred); right: mipmaps and
+  the angled filter. Tests: `mips::tests::*` (checker becomes gray in linear light, normals keep length 1, repeat kept,
+  filter per quality).
+
+![Street before, with mipmaps only, with mipmaps and the angled filter](img/effects/mipmaps_street.jpg)

@@ -499,7 +499,7 @@ fn simulate(mut cmd: Commands, mut q: Query<Sim>, (time, real): (Res<Time<Virtua
         }
         lamp(&mut cmd, e, &mut em, &mut lamps, dt, &k, g.translation().y);
         let n = em.alive();
-        if shot && n == 0 && em.layers.iter().all(|l| l.burst == 0) { cmd.entity(e).despawn(); }
+        if shot && n == 0 && em.layers.iter().all(|l| l.burst == 0) { cmd.entity(e).try_despawn(); }
         if !editing { counts.push((em.owner.clone(), n as u32)); }
     }
     if editing || counts.is_empty() { return; }

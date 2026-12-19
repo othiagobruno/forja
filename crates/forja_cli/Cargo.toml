@@ -19,7 +19,8 @@ rmcp = { version = "3.15", features = ["server", "macros", "transport-io"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 base64 = "0.22"
 # Icones do app sem o sips do macOS (pipeline em Linux). So PNG, sem os formatos padrao. Aprovada pelo CTO.
-image = { version = "0.25", default-features = false, features = ["png"] }
+# jpeg: os mipmaps das texturas JPG do build (crate::textures). O zune-jpeg ja estava no Cargo.lock (Bevy).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 # Publicar nas lojas (crate::store): JWT RS256/ES256 assinado com o ring e HTTPS com o ureq + rustls. Todas ja estavam
 # no Cargo.lock (rustls e forja_runtime). Aprovadas pelo CTO (18/12): ring Apache-2.0 AND ISC, ureq e rustls MIT/Apache.
 ring = "0.17.14"

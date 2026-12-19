@@ -102,7 +102,7 @@ fn tune(mut cmd: Commands, mut q: Query<(Entity, &Spring, &mut DistanceJoint)>, 
         if m.value() <= 0.0 || !m.value().is_finite() { continue; }
         let w = TAU * s.hz;
         j.compliance = 1.0 / (m.value() * w * w);
-        cmd.entity(e).remove::<Spring>();
+        cmd.entity(e).try_remove::<Spring>();
     }
 }
 /// Quebra a junta forcada demais e solta quem estava preso em algo que sumiu.
@@ -111,5 +111,5 @@ fn watch(mut cmd: Commands, q: Query<(Entity, &Joint)>, forces: Query<&JointForc
         let broke = j.def.break_force.zip(forces.get(j.link).ok()).is_some_and(|(max, f)| f.force().length() > max);
         if broke || !bodies.contains(j.other) { cmd.queue(move |w: &mut World| cut(w, e)); }
     }
-    for (e, p) in &pins { if !bodies.contains(p.0) { cmd.entity(e).despawn(); } }
+    for (e, p) in &pins { if !bodies.contains(p.0) { cmd.entity(e).try_despawn(); } }
 }

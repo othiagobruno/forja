@@ -17,7 +17,7 @@ fn mark(t: On<Insert<Collider>>, q: Query<(&Collider, Option<&ActiveCollisionHoo
     let s = c.shape_scaled();
     if s.as_heightfield().is_none() && s.as_trimesh().is_none() { return; }
     let h = hooks.copied().unwrap_or(ActiveCollisionHooks::empty());
-    if !h.contains(ActiveCollisionHooks::MODIFY_CONTACTS) { cmd.entity(t.entity).insert(h | ActiveCollisionHooks::MODIFY_CONTACTS); }
+    if !h.contains(ActiveCollisionHooks::MODIFY_CONTACTS) { cmd.entity(t.entity).try_insert(h | ActiveCollisionHooks::MODIFY_CONTACTS); }
 }
 
 /// Joins manifolds with nearly the same normal (within about 11°), then the closest ones until there are 4.

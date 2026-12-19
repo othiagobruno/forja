@@ -48,7 +48,9 @@ Up to 4:
   the file.
 - Read it with `tex_stone(uv)`, outside an `if` that depends on the pixel, or with `tex_stone_level(uv, 0.0)`
   anywhere.
-- The image repeats at the edges. The value in the scene is the image path.
+- The image repeats at the edges and gets smaller versions (mipmaps): far away `tex_stone(uv)` reads an averaged
+  version, with no shimmer. A table read at an exact spot (palette, color ramp) uses `tex_stone_level(uv, 0.0)`,
+  which always reads the full image. The value in the scene is the image path.
 
 ## Options
 

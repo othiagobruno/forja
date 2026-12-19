@@ -225,7 +225,7 @@ fn build(mut cmd: Commands, q: Query<(Entity, &Obj), Redrawn>, at: TransformHelp
         let net = Arc::new(Net::new(g, &at.compute_global_transform(e).unwrap_or_default()));
         let held = old.get(e).map(|n| n.held.iter().copied().filter(|e| *e < net.edges.len()).collect()).unwrap_or_default();
         sc.shared.lock().unwrap().nets.insert(o.def.id.clone(), net.clone());
-        cmd.entity(e).insert(PathNet { net, held });
+        cmd.entity(e).try_insert(PathNet { net, held });
     }
 }
 /// Refaz os cruzamentos entre faixas quando alguma rede muda.
@@ -371,9 +371,9 @@ fn run(mut cmd: Commands, mut q: Query<Body>, nets: Query<&PathNet>, globals: Qu
     for (_, e) in &b.order {
         let Ok((e, _, mut r, t, _, vel, _, car, _, up)) = q.get_mut(*e) else { continue };
         let r = r.bypass_change_detection();
-        let Ok(n) = nets.get(r.net) else { cmd.entity(e).remove::<Rider>(); continue };
+        let Ok(n) = nets.get(r.net) else { cmd.entity(e).try_remove::<Rider>(); continue };
         let net = &*n.net;
-        if r.edge >= net.edges.len() || r.plan.iter().any(|e| *e >= net.edges.len()) { cmd.entity(e).remove::<Rider>(); continue; }
+        if r.edge >= net.edges.len() || r.plan.iter().any(|e| *e >= net.edges.len()) { cmd.entity(e).try_remove::<Rider>(); continue; }
         // Passeio: sempre com duas ligacoes sorteadas na frente.
         while r.roam && r.plan.len() < 2 {
             let t = &net.edges[*r.plan.back().unwrap_or(&r.edge)].turns;
@@ -629,7 +629,7 @@ fn run(mut cmd: Commands, mut q: Query<Body>, nets: Query<&PathNet>, globals: Qu
         }
         if arrive {
             s.reached.push((o.def.id.clone(), true));
-            cmd.entity(me).queue(|mut w: EntityWorldMut| { let e = w.id(); w.world_scope(|w| { self::stop(w, e); }); });
+            cmd.entity(me).queue_silenced(|mut w: EntityWorldMut| { let e = w.id(); w.world_scope(|w| { self::stop(w, e); }); });
         }
     }
 }

@@ -10,7 +10,8 @@ crate-type = ["lib", "cdylib"]
 [features]
 # Modo de desenvolvimento ("Ver no celular"): conecta no editor e aplica as mudancas ao vivo.
 # Ligado no APK de teste e no simulador; nunca no pacote da loja.
-dev = []
+# `bevy/debug`: o erro de um comando diz o nome dele ("Command `Insert<...>` failed"), no lugar de "<Enable the debug feature>".
+dev = ["bevy/debug"]
 # Controle de videogame (gilrs) so no jogo exportado para computador: o `forja build mac|windows|linux` liga.
 # Nem editor nem celular. Aprovado pelo CTO (U10), so com custo zero sem controle ligado.
 gamepad = ["bevy/bevy_gilrs"]

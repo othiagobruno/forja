@@ -29,6 +29,7 @@ mod prefab;
 mod profiler;
 mod regions;
 mod retarget;
+mod scene_switch;
 mod screens;
 mod script_modules;
 mod script_tools;

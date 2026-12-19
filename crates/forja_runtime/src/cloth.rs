@@ -48,6 +48,7 @@ pub fn attach(world: &mut World, e: Entity, def: &core::physics::Cloth) {
     detach(world, e);
     let mut sheet = Sheet::new(def);
     sheet.mesh = world.resource_mut::<Assets<Mesh>>().add(grid(&sheet.rest, sheet.w, sheet.h));
+    if let Some(t) = &def.texture { crate::mips::want(world, t); }
     let texture = def.texture.as_ref().map(|t| world.resource::<AssetServer>().load(t.clone()));
     let mat = world.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial {
         base_color: spawn::color(&def.color), base_color_texture: texture, double_sided: true, cull_mode: None, perceptual_roughness: 0.9, ..default()
