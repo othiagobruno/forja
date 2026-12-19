@@ -61,7 +61,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Spot shadow | — | ✓ | ✓ |
 | Lamp (point) shadow | — | — | ✓ |
 | Atmosphere | gradient | gradient | ✓ |
-| Edge smoothing | — | FXAA | MSAA 4x (FXAA on Android) |
+| Edge smoothing (`antialias`) | — | FXAA | MSAA 4x (FXAA on Android) |
 | Color, tonemapping, fog, flicker, time of day | ✓ | ✓ | ✓ |
 Sabrina's particles follow the same quality (`particles::Quality`).
 
@@ -130,7 +130,7 @@ on the Mac (±0.4 ms noise). "Rest" = frame minus scripts and physics, which is 
 Debug (3 rounds): high 5.39 / p95 7.29 → medium 5.30 / p95 6.89.
 Conclusion: on the M5 Max, shadows, MSAA and bloom weigh little: high → medium saves ~0.4 ms, and the sun shadow with 1
 cascade costs almost nothing. FXAA instead of MSAA costs the same as MSAA (tested), so medium did without
-edge smoothing until 19/12 (see "Smooth edges on medium quality"). Most of the frame is CPU: scripts, physics, extraction and egui (André and Dev Senior).
+edge smoothing until 19/12 (see "Smooth edges"). Most of the frame is CPU: scripts, physics, extraction and egui (André and Dev Senior).
 
 ## Sky reflection on metals (Júlio), 17/12
 
@@ -754,26 +754,6 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 
 ![Tire marks on the terrain: before (grid of heights) and after (relief triangles)](img/effects/decal_terrain.jpg)
 
-## Smooth edges on medium quality, 19/12
-Phones run on medium, and medium drew every edge as a staircase. Now medium smooths the edges with FXAA, one pass over the
-finished image, before the game's screens and texts. High keeps MSAA 4x; on Android, where MSAA crashes some phones
-(bevy#8229), high had nothing and now uses FXAA too. Low stays without it. Nothing to configure (`visual.rs`,
-`smooth_edges`).
-
-Measurement: `test_scenes/light`, scene `main`, medium, release, no window, 200 frames, median of 5 interleaved rounds, M5 Max
-with other builds running. Frame p50 (lowest and highest round):
-
-| Screen | nothing (before) | FXAA (now) | MSAA 4x |
-|---|---|---|---|
-| 1280x720 | 7.68 ms (5.71 to 8.11) | 7.96 (5.94 to 8.11) | 7.95 (7.59 to 8.32) |
-| 2868x1320 (large phone) | 8.43 (8.07 to 8.47) | 8.61 (8.19 to 8.83) | 8.43 (8.08 to 8.65) |
-| 4096x2304 | 10.24 (8.80 to 10.53) | 10.70 (9.05 to 10.93) | 10.62 (8.85 to 10.79) |
-
-The medians go up 0.2 to 0.5 ms, less than the rounds vary among themselves; memory is the same (at most 2 MB apart).
-**Not measured on a phone yet.** `FORJA_X_AA=off|fxaa|msaa` changes the way, only to measure and photograph.
-
-![Edges on medium quality, 3 times larger: nothing, FXAA and MSAA 4x](img/effects/edges_medium.jpg)
-
 ## Mipmaps on every 3D texture (Júlio), 19/12
 - **Problem:** the player image was grainy: asphalt, stone sidewalks and sand "rained" in black and white and
   shimmered, and a car's paint had dark dots. Only the terrain had mipmaps; every other 3D texture had one level, so
@@ -806,3 +786,30 @@ The medians go up 0.2 to 0.5 ms, less than the rounds vary among themselves; mem
   filter per quality).
 
 ![Street before, with mipmaps only, with mipmaps and the angled filter](img/effects/mipmaps_street.jpg)
+
+## Smooth edges: FXAA on medium, choice per camera, SMAA and sharpening (Júlio), 19/12
+- **Problem:** phones run on medium, and medium drew every edge as a staircase that trembles while moving (poles,
+  curbs, car outlines). Android had nothing on high either (MSAA crashes some phones, bevy#8229).
+- **Default per quality:** low nothing; medium FXAA (one pass over the finished image, before the game's screens);
+  high MSAA 4x, FXAA on Android.
+- **Choice per camera:** `visual.antialias` = `fxaa`, `smaa`, `msaa` or `off` (empty = the quality's default;
+  `msaa` becomes FXAA on Android). `visual.sharpen` (0 to 1, CAS) gives back the detail FXAA or a reduced resolution
+  softens; 0 = off. Both are in the inspector (Visual, Advanced) and are kept when a script picks a style.
+- **Which is better:** on the street below, FXAA smooths the poles more than SMAA (medium preset) and costs the same;
+  FXAA with sharpening 0.4 keeps the edges smooth and the texture sharp. MSAA 4x is the cleanest on high.
+- **Cost**, `test_scenes/light` street (`proof_street.py`), release, Mac under load, 1280x720, p50 of 300 drawn
+  frames, median of 3 interleaved rounds (min-max):
+
+| medium | ms | high | ms |
+|---|---|---|---|
+| off | 3.93 (3.45-4.28) | off | 4.51 (4.34-4.73) |
+| FXAA (default) | 4.10 (4.07-4.12) | MSAA 4x (default) | 4.70 (4.37-4.93) |
+| SMAA | 3.96 (3.95-4.13) | SMAA | 4.62 (3.82-5.07) |
+| FXAA + sharpen 0.4 | 3.48 (3.44-4.17) | | |
+
+  Every option is within the noise of the rounds. A first measurement (scene `main`, medium, 5 rounds) at three
+  screen sizes gave the same: off / FXAA / MSAA 7.68 / 7.96 / 7.95 ms at 1280x720, 8.43 / 8.61 / 8.43 at 2868x1320 and
+  10.24 / 10.70 / 10.62 at 4096x2304, memory the same. **Not measured on a phone yet.**
+- Tests: `visual::tests::bordas_por_qualidade_e_por_escolha`.
+
+![Poles at 3 times their size: off, FXAA, SMAA, FXAA + sharpen 0.4, MSAA 4x](img/effects/edges.jpg)

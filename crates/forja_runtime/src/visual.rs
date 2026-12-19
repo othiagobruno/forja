@@ -1,9 +1,9 @@
 //! Luz e pos-processamento (docs/EFFECTS.md): hora do dia, luz que pisca, ceu em degrade ou atmosfera,
 //! neblina e o perfil visual da camera, cada um com nivel de qualidade para o celular.
 //! Regra da LEVE: com o tempo parado (editor) nada aqui roda por quadro; so recalcula quando algo muda.
-use crate::{core::{Flicker, Quality, Sky, Tonemap, Visual, visual as look}, *};
+use crate::{core::{Antialias, Flicker, Quality, Sky, Tonemap, Visual, visual as look}, *};
 use bevy::{
-    anti_alias::fxaa::Fxaa,
+    anti_alias::{contrast_adaptive_sharpening::ContrastAdaptiveSharpening, fxaa::Fxaa, smaa::{Smaa, SmaaPreset}},
     camera::Hdr,
     core_pipeline::{prepass::DepthPrepass, tonemapping::Tonemapping},
     render::occlusion_culling::OcclusionCulling,
@@ -329,23 +329,6 @@ fn dome_follow(cams: Query<(&Camera, &GlobalTransform), crate::view::GameCam>, m
     if t.translation != p { t.translation = p; }
 }
 
-/// How the edges of objects are smoothed on each quality: (MSAA, FXAA). Low: nothing.
-/// MSAA crashes the app on some Android phones (bevy#8229), so Android never uses it.
-/// FORJA_X_AA=off|fxaa|msaa changes it, only to measure and photograph the difference.
-fn smooth_edges(q: Quality) -> (Msaa, bool) {
-    match std::env::var("FORJA_X_AA").as_deref() {
-        Ok("off") => return (Msaa::Off, false),
-        Ok("fxaa") => return (Msaa::Off, true),
-        Ok("msaa") => return (Msaa::Sample4, false),
-        _ => {}
-    }
-    match q {
-        Quality::Low => (Msaa::Off, false),
-        Quality::High if !cfg!(target_os = "android") => (Msaa::Sample4, false),
-        Quality::Medium | Quality::High => (Msaa::Off, true),
-    }
-}
-
 /// Monta o visual da camera: tonemapping, cor, brilho, vinheta, borda colorida, desfoque, neblina e ceu.
 /// Tambem serve para trocar com o jogo rodando. `visual: None` mantem o visual antigo da cena (bloom das configuracoes).
 pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::SceneSettings) {
@@ -355,13 +338,11 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     let (_, hor, _) = colors(world);
     let fog_c = world.resource::<SkyState>().fog.unwrap_or(lin(hor));
     let mut w = world.entity_mut(e);
-    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass, OcclusionCulling, Fxaa)>();
+    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass, OcclusionCulling, Fxaa, Smaa, ContrastAdaptiveSharpening)>();
     // Reflexo do ceu nos metais lisos (envmap.rs): media e alta.
     crate::envmap::camera(world, e, q);
     let mut w = world.entity_mut(e);
-    let (msaa, fxaa) = smooth_edges(q);
-    w.insert(msaa);
-    if fxaa { w.insert(Fxaa::default()); }
+    antialias(&mut w, visual.and_then(|v| v.antialias), visual.and_then(|v| v.sharpen).unwrap_or(0.0), q);
     // Profundidade da cena para a fase transparente (particulas somem macio onde encostam em qualquer objeto,
     // particles.wesl). So na alta: custa um passe a mais de todos os objetos (docs/EFFECTS.md).
     // FORJA_X_SEM_PREPASS=1 tira, so para medir o custo.
@@ -413,6 +394,21 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     world.resource_mut::<SkyState>().dirty = true;
 }
 
+/// Smoothing of jagged edges (`visual.antialias`; empty = by quality: off on low, FXAA on medium, MSAA 4x on high) and
+/// the optional light sharpening (`visual.sharpen`, CAS, any quality). On part of the Android devices MSAA crashes the
+/// app (bevy#8229): there MSAA becomes FXAA. Cost and photos in docs/EFFECTS.md ("Smooth edges").
+fn antialias(w: &mut EntityWorldMut, pick: Option<Antialias>, sharpen: f32, q: Quality) {
+    let android = cfg!(target_os = "android");
+    let aa = match pick.unwrap_or(Antialias::for_quality(q, android)) { Antialias::Msaa if android => Antialias::Fxaa, a => a };
+    if sharpen > 0.0 { w.insert(ContrastAdaptiveSharpening { enabled: true, sharpening_strength: sharpen.min(1.0), denoise: false }); }
+    w.insert(if aa == Antialias::Msaa { Msaa::Sample4 } else { Msaa::Off });
+    match aa {
+        Antialias::Fxaa => { w.insert(Fxaa::default()); }
+        Antialias::Smaa => { w.insert(Smaa { preset: if q == Quality::High { SmaaPreset::High } else { SmaaPreset::Medium } }); }
+        Antialias::Off | Antialias::Msaa => {}
+    }
+}
+
 /// Qualidade mudou: remonta luzes, cameras e ceu.
 fn requality(world: &mut World) {
     // Particulas (Sabrina) seguem a mesma qualidade: menos particulas na media e na baixa.
@@ -449,6 +445,11 @@ pub fn set_visual(world: &mut World, v: Visual, with_hour: bool) {
     let Some(settings) = world.resource::<Current>().scene.as_ref().map(|s| s.settings.clone()) else { return };
     let cams: Vec<Entity> = world.query::<(Entity, &Obj)>().iter(world).filter(|(_, o)| o.def.components.camera.is_some()).map(|(e, _)| e).collect();
     for e in cams {
+        // A style picked by a script keeps the camera's edge smoothing and sharpening (not part of the look).
+        let mut v = v.clone();
+        let old = world.get::<Obj>(e).and_then(|o| o.def.components.visual.as_ref());
+        if v.antialias.is_none() { v.antialias = old.and_then(|o| o.antialias); }
+        if v.sharpen.is_none() { v.sharpen = old.and_then(|o| o.sharpen); }
         if let Some(mut o) = world.get_mut::<Obj>(e) { o.def.components.visual = Some(v.clone()); }
         camera(world, e, Some(&v), &settings);
     }
@@ -494,16 +495,26 @@ mod tests {
         assert!(w.get::<DepthPrepass>(e).is_none(), "media sem prepass (celular, LEVE)");
     }
 
-    /// Every quality but low smooths the edges, with only one of the two ways, and changing quality leaves nothing behind.
+    /// Every quality but low smooths the edges, with only one way at a time; the camera's choice wins and changing it
+    /// leaves nothing behind; sharpening only when asked.
     #[test]
-    fn edges_are_smooth_on_medium_and_high() {
+    fn bordas_por_qualidade_e_por_escolha() {
         let mut w = World::new();
         let e = w.spawn(Camera3d::default()).id();
+        let s = core::SceneSettings::default();
         for (q, msaa, fxaa) in [(Quality::High, Msaa::Sample4, false), (Quality::Medium, Msaa::Off, true), (Quality::Low, Msaa::Off, false)] {
             w.insert_resource(QualityLevel(q));
-            camera(&mut w, e, None, &core::SceneSettings::default());
-            assert_eq!((w.get::<Msaa>(e), w.get::<Fxaa>(e).is_some()), (Some(&msaa), fxaa), "{q:?}");
+            camera(&mut w, e, None, &s);
+            assert_eq!((w.get::<Msaa>(e), w.get::<Fxaa>(e).is_some(), w.get::<Smaa>(e).is_some()), (Some(&msaa), fxaa, false), "{q:?}");
         }
+        w.insert_resource(QualityLevel(Quality::High));
+        let smaa = Visual { antialias: Some(Antialias::Smaa), sharpen: Some(0.4), ..default() };
+        camera(&mut w, e, Some(&smaa), &s);
+        assert_eq!((w.get::<Msaa>(e), w.get::<Fxaa>(e).is_some(), w.get::<Smaa>(e).is_some()), (Some(&Msaa::Off), false, true));
+        assert_eq!(w.get::<ContrastAdaptiveSharpening>(e).map(|c| c.sharpening_strength), Some(0.4));
+        camera(&mut w, e, Some(&Visual { antialias: Some(Antialias::Off), ..default() }), &s);
+        assert_eq!((w.get::<Msaa>(e), w.get::<Fxaa>(e).is_some(), w.get::<Smaa>(e).is_some()), (Some(&Msaa::Off), false, false));
+        assert!(w.get::<ContrastAdaptiveSharpening>(e).is_none());
     }
 
     /// tonemapping "none" keeps exposure and color: Bevy's Linear (no curve, the grading pass runs), not None (no pass).

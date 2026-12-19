@@ -1,13 +1,17 @@
-"""Smooth image: a long straight street with a repeated texture, thin poles on both sides and the camera low, looking
-down the street (the floor seen almost from the side). Without mipmaps the far planks "rain" and shimmer.
-Run in test_scenes/light: python3 generate_street.py (scene street)."""
+"""Smooth image (mipmaps and edges): a long straight street with a repeated texture, thin poles on both sides and the camera low, looking
+down the street (the floor seen almost from the side). Without mipmaps the far planks "rain" and shimmer; without
+antialiasing the poles and the edges of the street are jagged and tremble.
+Run in test_scenes/light: python3 generate_street.py (scenes street, street_off, street_fxaa, street_smaa,
+street_msaa and street_fxaa_cas (FXAA with sharpening 0.4); `street` uses the quality's default). Proof and costs: proof_street.py."""
 import json
 
 
-def scene(antialias):
+def scene(antialias, sharpen):
     visual = {"preset": "dia"}
     if antialias:
         visual["antialias"] = antialias
+    if sharpen:
+        visual["sharpen"] = sharpen
     objs = [
         {"id": "camera", "position": [0, 1.4, 0], "rotation": [-4, 0, 0],
          "components": {"camera": {"fov": 60}, "visual": visual}},
@@ -24,4 +28,6 @@ def scene(antialias):
     return {"settings": {"sky": "gradient", "bloom": False}, "objects": objs}
 
 
-json.dump(scene(None), open("scenes/street.scene.json", "w"), indent=1)
+for name, aa, sharpen in [("street", None, 0), ("street_off", "off", 0), ("street_fxaa", "fxaa", 0), ("street_smaa", "smaa", 0),
+                          ("street_msaa", "msaa", 0), ("street_fxaa_cas", "fxaa", 0.4)]:
+    json.dump(scene(aa, sharpen), open(f"scenes/{name}.scene.json", "w"), indent=1)
