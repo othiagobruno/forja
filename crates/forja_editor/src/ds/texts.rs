@@ -2683,6 +2683,8 @@ pub mod conserto {
     pub const LIGHTMAP_NO_UV: Txt = Txt(["Use caixa, plano ou esfera, ou exporte o modelo com o segundo UV.", "Use a box, plane or sphere, or export the model with a second UV."]);
     /// `conserto.prefab_broken`
     pub const PREFAB_BROKEN: Txt = Txt(["Conserte ou traga de volta o arquivo na pasta prefabs, ou apague a cópia.", "Fix or bring back the file in the prefabs folder, or delete the copy."]);
+    /// `conserto.model_file_missing`
+    pub const MODEL_FILE_MISSING: Txt = Txt(["Copie esse arquivo para junto do modelo, ou importe o modelo de novo para as texturas irem dentro do .glb.", "Copy that file next to the model, or import the model again so its textures go inside the .glb."]);
     /// `conserto.wrong_arity`
     pub const WRONG_ARITY: Txt = Txt(["Corrija a linha indicada.", "Fix the line shown."]);
     /// `conserto.unknown_function`
@@ -4217,6 +4219,8 @@ pub mod problema {
     pub const LIGHTMAP_NO_UV: Txt = Txt(["\"{objeto}\" não pode receber luz calculada e fica com luz em tempo real.", "\"{objeto}\" cannot get calculated lighting, so it keeps real-time lighting."]);
     /// `problema.prefab_broken`
     pub const PREFAB_BROKEN: Txt = Txt(["A cópia \"{objeto}\" não abre: o arquivo de molde sumiu ou está com erro.", "The copy \"{objeto}\" cannot open: its template file is missing or has an error."]);
+    /// `problema.model_file_missing`
+    pub const MODEL_FILE_MISSING: Txt = Txt(["O modelo de \"{objeto}\" precisa de um arquivo ao lado que não existe (uma textura) e aparece sem ele.", "The model of \"{objeto}\" needs a file next to it that does not exist (a texture) and shows without it."]);
     /// `problema.wrong_arity`
     pub const WRONG_ARITY: Txt = Txt(["O script de \"{objeto}\" chama uma função com o número errado de valores.", "The script of \"{objeto}\" calls a function with the wrong number of values."]);
     /// `problema.unknown_function`
@@ -5574,6 +5578,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.lightmap_no_uv", conserto::LIGHTMAP_NO_UV),
     ("problema.prefab_broken", problema::PREFAB_BROKEN),
     ("conserto.prefab_broken", conserto::PREFAB_BROKEN),
+    ("problema.model_file_missing", problema::MODEL_FILE_MISSING),
+    ("conserto.model_file_missing", conserto::MODEL_FILE_MISSING),
     ("problema.wrong_arity", problema::WRONG_ARITY),
     ("conserto.wrong_arity", conserto::WRONG_ARITY),
     ("problema.unknown_function", problema::UNKNOWN_FUNCTION),

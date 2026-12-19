@@ -66,7 +66,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 Ok(p) if f.ends_with(".rhai") => {
                     let s = scripts.entry(f).or_insert_with(|| script_info(&p));
                     if let Some(e) = &s.error { add("error", "script_syntax", id, format!("{f}: {e}"), "fix the line shown"); continue; }
-                    for (code, line, col, m) in &s.checks {
+                    let modules = if s.src.contains("::") { crate::rhai_lex::check_modules(&s.src, &|i| module_source(root, &p, i)) } else { vec![] };
+                    for (code, line, col, m) in s.checks.iter().chain(&modules) {
                         let (level, fix) = if *code == "wrong_arity" { ("error", "fix the number of parameters") } else { ("warning", "fix the function name") };
                         add(level, code, id, format!("{f}:{line}:{col}: {m}"), fix);
                     }
@@ -449,6 +450,15 @@ fn script_info(p: &Path) -> Arc<ScriptInfo> {
     i
 }
 
+/// Text of the module a script imports (`import "scripts/audio" as audio;`), found as the game finds it: from the
+/// project folder (where the game runs), else next to the script; `.rhai` is added when the path has no extension.
+/// None = not found or outside the project.
+pub fn module_source(root: &Path, script: &Path, import: &str) -> Option<String> {
+    let file = if Path::new(import).extension().is_some() { import.to_string() } else { format!("{import}.rhai") };
+    let next_to = script.parent().and_then(|d| d.strip_prefix(root).ok()).map(|d| d.join(&file).to_string_lossy().replace('\\', "/"));
+    [Some(file.clone()), next_to].into_iter().flatten().find_map(|f| std::fs::read_to_string(ops::inside(root, &f).ok()?).ok())
+}
+
 /// Erro de sintaxe de um script, com linha e coluna.
 pub fn script_error(path: &Path) -> Option<String> {
     let src = match std::fs::read_to_string(path) { Ok(s) => s, Err(e) => return Some(e.to_string()) };
@@ -614,6 +624,24 @@ mod tests {
         assert!(codes.iter().any(|(c, _, m)| *c == "translation_missing" && m.contains("en.json: titulo")), "{codes:?}");
         assert_eq!(codes.len(), 3, "{codes:?}");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn imported_module_functions_are_found_in_the_module() {
+        let root = std::env::temp_dir().join(format!("forja-val-module-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("scripts")).unwrap();
+        // A module named like the game's car sound, with start (close to the Forja function `state`).
+        std::fs::write(root.join("scripts/car_sound.rhai"), "fn start(id) { log(id); }\nfn stop(id) { }\n").unwrap();
+        std::fs::write(root.join("scripts/helpers.rhai"), "fn twice(x) { x * 2 }\n").unwrap();
+        std::fs::write(root.join("scripts/car.rhai"), "import \"scripts/car_sound\" as car_sound;\nimport \"helpers\" as h;\n\
+            fn on_start() {\n  car_sound::start(this.id);\n  car_sound::stpo(this.id);\n  log(h::twice(2));\n}\n").unwrap();
+        let s: Scene = serde_json::from_value(json!({"objects": [{"id": "car", "components": {"script": {"path": "scripts/car.rhai"}}}]})).unwrap();
+        let v: Vec<_> = validate(&root, &s).into_iter().filter(|i| i.code == "unknown_function" || i.code == "wrong_arity").collect();
+        let _ = std::fs::remove_dir_all(&root);
+        // start exists in the module (no "did you mean state?"); the typo is found in the module; helpers is next to the script.
+        assert_eq!(v.len(), 1, "{v:?}");
+        assert!(v[0].message.starts_with("scripts/car.rhai:5:") && v[0].message.contains("did you mean car_sound::stop?"), "{v:?}");
     }
 
     #[test]

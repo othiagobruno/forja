@@ -318,7 +318,8 @@ pub fn script_write(root: &Path, by: &str, path: &str, source: &str) -> Res {
     if before.as_deref() != Some(source) { live::net::send(root, by, live::Change::Script { path: path.into(), source: source.into() }); }
     let mut out = match script_error(&p) {
         None => {
-            let issues: Vec<Value> = forja_core::rhai_lex::check(source).into_iter().map(|(code, line, col, message)| {
+            let modules = forja_core::rhai_lex::check_modules(source, &|i| forja_core::validate::module_source(root, &p, i));
+            let issues: Vec<Value> = forja_core::rhai_lex::check(source).into_iter().chain(modules).map(|(code, line, col, message)| {
                 json!({"level": if code == "wrong_arity" { "error" } else { "warning" }, "code": code, "line": line, "col": col, "message": message})
             }).collect();
             json!({"written": path, "ok": !issues.iter().any(|i| i["level"] == "error"), "issues": issues})

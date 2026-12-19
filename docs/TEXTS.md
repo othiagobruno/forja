@@ -818,6 +818,8 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `conserto.lightmap_no_uv` | Use caixa, plano ou esfera, ou exporte o modelo com o segundo UV. |
 | `problema.prefab_broken` | A cópia "{objeto}" não abre: o arquivo de molde sumiu ou está com erro. |
 | `conserto.prefab_broken` | Conserte ou traga de volta o arquivo na pasta prefabs, ou apague a cópia. |
+| `problema.model_file_missing` | O modelo de "{objeto}" precisa de um arquivo ao lado que não existe (uma textura) e aparece sem ele. |
+| `conserto.model_file_missing` | Copie esse arquivo para junto do modelo, ou importe o modelo de novo para as texturas irem dentro do .glb. |
 | `problema.wrong_arity` | O script de "{objeto}" chama uma função com o número errado de valores. |
 | `conserto.wrong_arity` | Corrija a linha indicada. |
 | `problema.unknown_function` | O script de "{objeto}" chama uma função que não existe. |
